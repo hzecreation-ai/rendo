@@ -1,6 +1,6 @@
 # Ticket 004 — Logique métier : statuts, rappels à planifier, fenêtre de visio, compteurs
 
-- **Statut** : recette PO faite, à fusionner
+- **Statut** : terminé — fusionné dans develop (2026-12-14)
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -184,3 +184,13 @@ Mineur :
   - Pour l'architecte (pas une réserve métier) : aligner `docs/architecture.md`, 6.1 (« `DAY_BEFORE` à J-1 même heure ») sur l'ADR 006 et S-005 (« 24 h avant l'instant »).
 
 ## PR
+**PR locale** (pas de dépôt distant), revue par le tech-lead le 2026-12-14 : diff `develop...feature/004-statuts-rappels-visio`.
+
+- **Forme** : un seul ticket ; 6 commits au format `type(portée): résumé` avec `Ticket : 004` ; aucune mention d'IA ni de co-auteur ; aucun secret ni chemin du poste ; fichiers dans le périmètre (`packages/domain/src/appointments/`, `reminders/`, `video/`, `usage/`, un bloc dans `packages/domain/src/index.ts`, `docs/tests.md`, ce ticket). Écart de nom de branche justifié et corrigé dans la fiche.
+- **Mise à jour** : `git merge develop` (sans rebase), après la fusion du ticket 003. Deux conflits, résolus en gardant les deux côtés :
+  - `packages/domain/src/index.ts` : bloc `export * from "./slots"` (003) puis bloc des exports du 004. Aucun nom exporté en double (listes comparées ; `tsc` vert).
+  - `docs/tests.md` (non annoncé par la QA) : partie 003 en § 3, partie 004 numérotée § 4, modèle de section en § 5 ; ligne « Historique » réunie.
+- **Vérifications** : CI non exécutée (pas de dépôt distant) ; la suite locale fait foi. Après la mise à jour, `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint 0 avertissement, types ; tests racine 30, domain 171 (003 et 004 réunis), db 2, web 10 ; couverture `domain` 100 % des lignes, 98,19 % des branches, seuil 90 % ; build).
+- **4 conditions** : (1) revue + QA verte écrite dans le ticket : oui ; (2) CI : sans dépôt distant, suite locale verte ; (3) changement visible : sans objet (aucun écran) ; (4) accord du porteur : non applicable (PR locale). Recette PO : acceptée avec réserves, réserves reportées dans les tickets concernés (fusion `docs/recette-003-004`).
+- **Points suivis** : doublons de types `AppointmentMode`/`AvailabilityMode` et `MessageLocale`/`DisplayLocale`, statut en texte libre côté 003 : ticket 038. Relance d'un rappel `FAILED` après annulation : critère reporté au ticket 021-c par la recette.
+- **Décision** : **approuvée**, fusionnée dans `develop` le 2026-12-14 (`git merge --no-ff`).
