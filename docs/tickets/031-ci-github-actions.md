@@ -1,6 +1,6 @@
 # Ticket 031 — Vérifications automatiques sur GitHub (intégration continue)
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : PR approuvée par le tech-lead, en attente de l'accord du porteur pour la fusion
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
@@ -143,3 +143,14 @@ Sécurité et lisibilité : rien à redire. Les commentaires en français expliq
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+- **PR** : [#1](https://github.com/hzecreation-ai/rendo/pull/1), `ci/031-ci-github-actions` → `develop`. Branche à jour avec `origin/develop` (`6ddc607`), mise à jour par fusion ; GitHub : « CLEAN », fusionnable.
+- **Forme** : un ticket ; commits conformes (`ci:`, `docs(ci):`, `docs(tickets):`) ; aucune mention d'IA ni de co-auteur ; aucun secret, aucun chemin du poste dans le diff ; fichiers tous dans le périmètre (`.github/`, `docs/deploiement.md`, `docs/tests.md`, ce ticket).
+- **Vérifications locales (tech-lead, 2026-12-14, commit `0b127c6`)** : `pnpm install --frozen-lockfile`, `pnpm check` vert ; `E2E_PORT=3141 pnpm test:e2e` : 16/16 verts.
+- **CI GitHub, commit `0b127c6`** (run [49369045809](https://github.com/hzecreation-ai/rendo/actions/runs/49369045809)), liste complète relue après `gh pr checks 1 --watch` : `changes` pass (3 s), `check` pass (30 s), `integration` pass (48 s), `build` pass (34 s), `e2e` pass (1 min 37 s). Les 5 vérifications attendues de `docs/deploiement.md` sont présentes et réussies.
+- **4 conditions** :
+  1. revue + QA verte écrite dans ce ticket : oui (14/12/2026) ;
+  2. CI réellement verte : oui (liste ci-dessus) ;
+  3. changement visible : sans objet (aucun écran) ;
+  4. accord du porteur pour cette fusion : **en attente** (le porteur veut être consulté avant chaque fusion, précision du 2026-12-14).
+- **Points ouverts, non bloquants** : CA4 et CA5 restent partiels tant que le porteur n'a pas activé la protection de `develop` et `main` (réglages dans `docs/deploiement.md`) ; PR « documentation seule » à constater sur GitHub (la PR #3 le montrera).
+- **Décision (tech-lead, 2026-12-14)** : **approuvée**, fusion à faire dès l'accord du porteur : `gh pr merge 1 --merge --subject "Fusion PR #1 : vérifications automatiques GitHub (ticket 031)"`. Après la fusion : statut → « terminé — fusionné dans develop (date) ».
