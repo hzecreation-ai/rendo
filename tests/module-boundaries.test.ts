@@ -51,6 +51,19 @@ describe("dépendances entre modules (architecture, partie 4)", () => {
         'import { AccessToken } from "livekit-server-sdk";',
       ],
       ["jobs → web-push hors d'integrations", "apps/jobs/src/sample.ts", 'import webPush from "web-push";'],
+      // Cas ajoutés par la QA (ticket 001) : chaque zone de la règle a au moins un cas.
+      ["domain → i18n", "packages/domain/src/sample.ts", 'import "@rdv/i18n";'],
+      ["domain → db (import dynamique)", "packages/domain/src/sample.ts", 'await import("@rdv/db");'],
+      ["db → i18n", "packages/db/src/sample.ts", 'import "@rdv/i18n";'],
+      ["i18n → db", "packages/i18n/src/sample.ts", 'import { getDb } from "@rdv/db";'],
+      [
+        "integrations → db (chemin relatif)",
+        "packages/integrations/src/sample.ts",
+        'import "../../db/src/client";',
+      ],
+      ["jobs → web", "apps/jobs/src/sample.ts", 'import "../../web/src/security-headers";'],
+      ["web → jobs", "apps/web/src/sample.ts", 'import "../../jobs/src/index";'],
+      ["domain → Next.js", "packages/domain/src/sample.ts", 'import { headers } from "next/headers";'],
     ])("%s", async (_label, filePath, code) => {
       const errors = await boundaryErrors(filePath, `${code}\nexport {};\n`);
       expect(errors.length).toBeGreaterThan(0);
