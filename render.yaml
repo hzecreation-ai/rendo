@@ -1,0 +1,74 @@
+# Environnement de recette sur Render (ticket 005) : la branche `develop`, publiée à une adresse en .onrender.com.
+# Le porteur crée la recette depuis ce fichier (« Blueprint ») : pas-à-pas dans docs/deploiement.md, partie « Recette ».
+#
+# Dépôt public : ce fichier ne contient AUCUNE valeur secrète ni identifiant de compte. L'adresse de la base est
+# fournie par Render (`fromDatabase`) ; les clés des services externes seront saisies par le porteur dans le
+# tableau de bord de Render, au ticket qui branche chaque service.
+#
+# Offre GRATUITE jusqu'à l'étape 4 (décision du 2026-12-14, ticket 005). Syntaxe vérifiée le 2026-12-14 dans
+# https://render.com/docs/blueprint-spec et limites dans https://render.com/docs/free :
+# - site en veille après 15 minutes sans visite, réveil en une minute environ ;
+# - pas de commande « pre-deploy » en gratuit : migrations et démonstration passent dans `buildCommand` ;
+# - base gratuite de 1 Go, SUPPRIMÉE 30 jours après sa création (14 jours de grâce), sans sauvegarde ;
+# - pas de tâche planifiée gratuite (1 $ par mois minimum) : elle sera ajoutée au passage en payant (étape 5).
+# Passage en payant : `plan: 0.5c-512mb` pour le site (7 $/mois), `plan: 0.1c-256mb` pour la base (6 $/mois),
+# `buildCommand` sans migrations ni démonstration, et `preDeployCommand: pnpm db:deploy`.
+
+services:
+  - type: web
+    name: rendo-recette
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: develop
+    # Déploie un commit de `develop` seulement quand toutes ses vérifications de CI sont vertes.
+    autoDeployTrigger: checksPass
+    # Pas de nouveau déploiement quand seuls la documentation, les tests ou la CI changent
+    # (économise les 500 minutes de build par mois de l'offre gratuite).
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - research_notes/**
+        - .claude/**
+        - .github/**
+        - e2e/**
+        - tests/**
+        - "**/*.md"
+    # Node : version lue dans `.nvmrc` (24.24.0). pnpm : `corepack` installe la version écrite dans
+    # `packageManager` de package.json (10.22.0). La variable NODE_ENV n'existe pas pendant le build chez Render :
+    # les outils de développement (Prisma, Vite) sont installés, et le jeu de démonstration accepte de se charger.
+    # Ordre : installer, appliquer les migrations, recharger la démonstration (trois professionnels fictifs,
+    # remis à neuf à chaque déploiement ; les autres données ne sont pas touchées), construire le site.
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm db:deploy && pnpm db:seed && pnpm build
+    # Démarrage sans passer par pnpm (réveil plus rapide). Next.js écoute sur le port de la variable PORT.
+    startCommand: cd apps/web && node_modules/.bin/next start --hostname 0.0.0.0
+    # Render vérifie cette adresse avant de basculer sur une nouvelle version, puis la surveille.
+    # Elle répond { "status": "ok" } si la base répond, une erreur 503 sinon.
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "10000"
+      # Évite que corepack attende une confirmation avant de télécharger pnpm.
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
+      # Pas d'envoi de statistiques d'usage de Next.js à Vercel.
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Adresse interne de la base (réseau privé de Render, région Francfort), fournie par Render.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rendo-recette-db
+          property: connectionString
+      # Clé de la connexion (Better Auth, ticket 012) : tirée au hasard par Render à la création, jamais écrite ici.
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+
+databases:
+  - name: rendo-recette-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "18"
+    databaseName: rdv
+    user: rdv
+    # Aucune connexion depuis Internet : seul le site (réseau privé de Render) parle à la base.
+    ipAllowList: []
