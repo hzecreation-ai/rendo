@@ -85,6 +85,32 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 18. **Tableau des tickets.** Le porteur a demandé une interface pour voir les tickets : « Est-ce qu'on pourrait utiliser un skill pour gestion ticket qui nous donne une interface pour voir ! » Aucun skill tout prêt de son catalogue ne lit les fiches du kit ; les plugins de gestion de tâches apportent chacun leur propre format. Son choix : « Un tableau fait pour nos fiches ». Un petit skill `/tableau` lit les fiches de `docs/tickets/` et affiche un tableau (à faire, en cours, en revue, terminé). Les fiches restent la référence et les agents travaillent comme avant ; rien ne sort de l'ordinateur.
 
+19. **« Multi domaine » veut dire « multi site » : chaque professionnel a sa page à son image, par un choix de thèmes.** En réponse aux trois directions d'identité visuelle proposées par le designer : « Vu que l'app est une app multi domaine, que j'ai pas encore expliqué suite à ta demande, [ça] veut dire multi site, du coup chaque pro doit avoir sa propre identité en personnalisant sa page ! Du coup je pense [que] toutes ces directions proposées doivent être au choix via un menu thème. L'idée est présentée d'une manière simple ! On peut la rendre plus complexe en donnant la possibilité au user de sélectionner des couleurs et polices... mais je pense [qu']on va rester sur des thèmes pour l'instant ! » Précisions données le même jour :
+    1. **Ce que le thème habille** : « De son outil en entier, [...] tous ses menus ! Et ce thème est appliqué aussi à ses clients ! » Le thème choisi par le professionnel s'applique donc à tout son espace et aux pages vues par ses clients. La proposition de l'équipe était de le limiter aux pages vues par les clients.
+    2. **Le produit lui-même** : aucune des trois directions. « Je pense à avoir une page qui représente notre outil, qui est très bien designée... Ensuite quand un pro crée son compte, il bascule vers la vraie app, en attribuant un thème par défaut (direction A) pour ensuite donner au pro [la possibilité] de modifier le thème. »
+    3. **Adresse de la page du professionnel** : sous notre adresse (du type `notre-site/nom-du-professionnel`), comme le prévoit l'architecture validée. Ni sous-domaine ni nom de domaine propre pour l'instant.
+
+    Conséquences : les directions A « Argile », B « Nuit et safran » et C « Encre » deviennent **trois thèmes** ; le thème par défaut d'un nouveau professionnel est **A** ; pas de choix libre des couleurs ni des polices pour l'instant ; une **page de présentation du produit**, très soignée, s'ajoute, avec sa propre identité. La décision 4 (« pas de métier privilégié ») reste vraie : « multi domaine » avait d'abord été compris comme « tous métiers » seulement. Ces points complètent le périmètre de la décision 16.
+
+20. **Réponses sur le découpage.** Questions de l'architecte et du product-owner (`docs/tickets/LISEZMOI.md`, `docs/revues/2026-12-14-ordre-des-etapes-po.md`), posées le 2026-12-14 :
+    1. **Dépôt GitHub** : « Public ». La proposition de l'équipe était « privé ». Conséquence : tout le code et tous les documents du projet seront visibles de tout le monde ; avant le premier envoi, vérifier qu'aucun secret ni aucune donnée personnelle n'est publié, historique compris. Le porteur crée lui-même le dépôt et autorise le premier envoi.
+    2. **Page « confidentialité »** : « Oui ». Google Play l'exige pour publier une appli.
+    3. **Corriger et supprimer** : « Oui ». Le professionnel corrige son nom et son métier, supprime un client, supprime son compte ; le client supprime le sien.
+    4. **Visio et sur place** : « Oui, par plage horaire ». Un professionnel peut recevoir en visio sur certaines plages et sur place sur d'autres ; le client voit le mode à côté de chaque heure.
+    5. **Essai de l'appli Android (ticket 006)** : sur la recette en ligne. Réponse par défaut retenue par le chef de projet, sans enjeu pour le porteur.
+
+    Les points 2, 3 et 4 complètent le périmètre de la décision 16. Le découpage lui-même (jalon 3) reste à valider, une fois les thèmes et ces réponses intégrés.
+
+21. **La page de présentation ne parle pas des thèmes.** En voyant un brouillon du designer pour la page de présentation du produit (une vitrine des trois thèmes et la phrase « trois thèmes au choix ») : « Faut pas parler de thème sur la page ! » La page de présentation et la page de connexion et d'inscription présentent l'outil lui-même, sans mention des thèmes ; les thèmes n'apparaissent que dans l'espace du professionnel, au menu « Thème ». Le thème A reste attribué d'office à la création du compte, sans texte qui l'annonce. Le porteur a aussi demandé si ce qu'il voyait était la maquette finale : les planches doivent dire clairement, en mots simples, qu'elles servent à choisir un style et ne sont pas la page finale.
+
+22. **Découpage, thèmes et identité du produit validés.** Le porteur a validé d'un coup les quatre propositions présentées : « Je valide tout ». Sont donc décidés :
+    1. **Le découpage** de la première version en 10 étapes et 53 tickets (`docs/tickets/LISEZMOI.md`), dans l'ordre revu par le product-owner (jalon 3).
+    2. **Le système de thèmes** (`docs/design/themes.md`) : « Argile » par défaut, « Nuit et safran », « Encre » ; l'annulation réglée de la même façon dans les trois (statut « annulé » en gris, danger en framboise, bouton d'annulation à contour) ; le thème suit le professionnel, les pages communes à tous portent l'identité du produit ; pas de thème sombre dans la première version.
+    3. **L'identité du produit** : la piste 1 « Carnet » (fond crème, couleur prune, titres à empattements) pour la page de présentation, la connexion et l'icône ; l'accroche au « vous » : « Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit. »
+    4. **Le tableau des tickets** (skill `/tableau`) lui convient ; le tout est fusionné dans `develop`.
+
+    L'identité visuelle est donc validée avant le premier écran (jalon 3 bis). Restent à valider, une par une, les maquettes de chaque écran avant son ticket.
+
 ## Points pas encore tranchés
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).

@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Thème B « Nuit et safran » - planche d'intention - RDV Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ===== Jetons de la direction B ===== */
+:root{
+  --fond:#F7F7FB;
+  --surface:#FFFFFF;
+  --texte:#1B1A33;
+  --texte-2:#55536E;
+  --primaire:#3A35A8;
+  --primaire-survol:#2C2885;
+  --primaire-clair:#ECEBFB;
+  --primaire-texte:#3A35A8;
+  --sur-primaire:#FFFFFF;
+  --accent:#E8A317;
+  --accent-texte:#1B1A33;
+  --bordure:#D6D5E3;
+  --bordure-champ:#8C8AA3;
+  --desactive-fond:#E4E3EE;
+  --desactive-texte:#6E6C86;
+  --focus:#3A35A8;
+  --succes:#1E6B45; --succes-fond:#E4F3EA;
+  --attente:#8A5300; --attente-fond:#FDF0D5;
+  --erreur:#B0144A; --erreur-fond:#FCE8EE; --erreur-survol:#8E0F3B;
+  --annule:#4F4F5A; --annule-fond:#ECECEF;
+  --r-bouton:12px;
+  --r-puce:12px;
+  --r-carte:16px;
+  --r-avatar:50%;
+  --ombre:0 1px 2px rgba(27,26,51,.06),0 4px 16px rgba(27,26,51,.06);
+  --trait:1.75;
+  --bout:round;
+  --police:"Readex Pro",system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;
+}
+
+/* ===== Planche (cadre neutre) ===== */
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:var(--police);color:#26262b;background:#E8E8EC;line-height:1.5}
+.planche{max-width:1840px;margin:0 auto;padding:32px 24px 72px}
+.planche>header h1{font-size:1.75rem;line-height:1.25;margin:0 0 .25rem}
+.chapeau{max-width:72ch;margin:.25rem 0 .75rem;color:#3d3d44}
+.note{display:inline-block;background:#fff;border-radius:8px;padding:.5rem .75rem;font-size:.875rem;color:#3d3d44}
+.planche h2.section{font-size:1.25rem;margin:48px 0 16px;padding-block-start:16px;border-block-start:1px solid #c9c9d1}
+.ecrans{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:32px}
+figure{margin:0}
+figcaption{font-size:.9375rem;font-weight:600;margin-block-end:.75rem;color:#2f2f36}
+
+/* ===== Icônes ===== */
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:var(--trait);stroke-linecap:var(--bout);stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+
+/* ===== Écrans de l'appli ===== */
+.app{font-family:var(--police);color:var(--texte);background:var(--fond)}
+.app [lang="ar"],.app[lang="ar"]{line-height:1.7}
+
+/* Téléphone */
+.tel{width:360px;height:780px;border:10px solid #1f1f24;border-radius:44px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);display:flex;flex-direction:column}
+.barre-nav{flex:none;background:#EDEDF0;color:#4a4a52;font-size:.75rem;padding:10px 16px 8px;display:flex;justify-content:center}
+.barre-nav span{background:#fff;border-radius:999px;padding:2px 12px;direction:ltr}
+.tel .contenu{flex:1;overflow-y:auto;padding:16px 16px 24px}
+.tel .bas{flex:none;background:var(--surface);border-block-start:1px solid var(--bordure);padding:12px 16px 16px}
+.haut{display:flex;justify-content:flex-end;margin-block-end:8px}
+.lien-langue{display:inline-flex;align-items:center;min-height:48px;padding-inline:12px;color:var(--primaire-texte);font-weight:600;text-decoration:underline;text-underline-offset:3px;border-radius:8px}
+.pro{display:flex;gap:12px;align-items:center}
+.avatar{width:56px;height:56px;border-radius:var(--r-avatar);background:var(--primaire-clair);color:var(--primaire-texte);display:grid;place-items:center;font-weight:600;font-size:1.125rem;flex:none}
+.pro-nom{font-size:1.125rem;font-weight:600;margin:0}
+.pro-metier{margin:0;color:var(--texte-2);font-size:.9375rem}
+.infos{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.infos li{display:inline-flex;align-items:center;gap:6px;font-size:.875rem;color:var(--texte-2);background:var(--surface);border:1px solid var(--bordure);border-radius:999px;padding:4px 12px}
+.titre{font-size:1.5rem;line-height:1.25;margin:24px 0 12px;font-weight:600}
+.semaine{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block-end:8px}
+.semaine strong{font-weight:600}
+.btn-icone{width:48px;height:48px;display:grid;place-items:center;border-radius:var(--r-bouton);border:1px solid var(--bordure-champ);background:var(--surface);color:var(--texte);cursor:pointer;padding:0}
+.btn-icone:disabled{color:var(--desactive-texte);background:var(--desactive-fond);border-color:transparent;cursor:not-allowed}
+.jours{display:flex;gap:8px;overflow-x:auto;margin-inline:-16px;padding:4px 16px 8px;list-style:none;margin-block:0}
+.jour{flex:none;min-width:64px;min-height:64px;padding:6px 8px;border-radius:var(--r-puce);border:1px solid var(--bordure-champ);background:var(--surface);color:var(--texte);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;line-height:1.3}
+.jour .j-nom{font-size:.8125rem;color:var(--texte-2)}
+.jour .j-num{font-size:1.125rem;font-weight:600}
+.jour[aria-pressed="true"]{background:var(--primaire);border-color:var(--primaire);color:var(--sur-primaire)}
+.jour[aria-pressed="true"] .j-nom{color:inherit}
+.jour:disabled{background:var(--desactive-fond);border-color:transparent;color:var(--desactive-texte);cursor:not-allowed}
+.jour:disabled .j-nom{color:inherit}
+.sous-titre{font-size:1.0625rem;margin:20px 0 10px;font-weight:600}
+.creneaux{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;padding:0;margin:0}
+.creneau{width:100%;min-height:48px;border-radius:var(--r-puce);border:1px solid var(--bordure-champ);background:var(--surface);color:var(--texte);font:inherit;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.creneau:hover{border-color:var(--primaire);background:var(--primaire-clair)}
+.creneau[aria-pressed="true"]{background:var(--primaire);border-color:var(--primaire);color:var(--sur-primaire)}
+.fuseau{display:flex;gap:6px;align-items:center;font-size:.875rem;color:var(--texte-2);margin:16px 0 0}
+.recap{margin:0 0 8px;font-size:.9375rem;color:var(--texte-2)}
+.recap strong{color:var(--texte);font-weight:600}
+.signature{text-align:center;font-size:.8125rem;color:var(--texte-2);margin:12px 0 0}
+
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:var(--r-bouton);font:inherit;font-weight:600;font-size:1rem;border:2px solid transparent;cursor:pointer;text-decoration:none;line-height:1.2}
+.btn-plein{width:100%}
+.btn-primaire{background:var(--primaire);color:var(--sur-primaire)}
+.btn-primaire:hover,.btn-primaire.est-survol{background:var(--primaire-survol)}
+.btn-secondaire{background:var(--surface);color:var(--texte);border-color:var(--bordure-champ)}
+.btn-secondaire:hover,.btn-secondaire.est-survol{background:var(--primaire-clair);border-color:var(--primaire)}
+.btn-danger{background:var(--surface);color:var(--erreur);border-color:var(--erreur)}
+.btn-danger:hover,.btn-danger.est-survol{background:var(--erreur-fond)}
+.btn-danger-plein{background:var(--erreur);color:#fff;border-color:var(--erreur)}
+.btn-danger-plein:hover,.btn-danger-plein.est-survol{background:var(--erreur-survol);border-color:var(--erreur-survol)}
+.alerte{display:flex;gap:10px;align-items:flex-start;max-width:440px;background:var(--erreur-fond);border-inline-start:4px solid var(--erreur);border-radius:8px;padding:12px 14px;color:var(--texte);font-size:.9375rem;margin:0}
+.alerte .ic{color:var(--erreur);margin-block-start:2px}
+.btn:disabled{background:var(--desactive-fond);color:var(--desactive-texte);border-color:transparent;cursor:not-allowed}
+.btn:focus-visible,.btn.est-focus,.btn-icone:focus-visible,.jour:focus-visible,.creneau:focus-visible,.lien-langue:focus-visible,.ligne:focus-visible,.nav a:focus-visible,.bande a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+
+/* Ordinateur */
+.ordi{width:1120px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #c4c4cc}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:.75rem;color:#55555d;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.ordi .corps{display:grid;grid-template-columns:232px 1fr;min-height:660px}
+.lateral{background:var(--surface);border-inline-end:1px solid var(--bordure);padding:20px 12px;display:flex;flex-direction:column}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:1.0625rem;padding:4px 10px 20px}
+.marque{width:30px;height:30px;border-radius:10px;background:var(--primaire);position:relative;flex:none}
+.marque::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--accent);inset-block-start:6px;inset-inline-end:6px}
+.nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 12px;border-radius:var(--r-puce);color:var(--texte);text-decoration:none}
+.nav a:hover{background:var(--fond)}
+.nav a[aria-current="page"]{background:var(--primaire-clair);color:var(--primaire-texte);font-weight:600}
+.moi{margin-block-start:auto;display:flex;align-items:center;gap:10px;padding:12px 10px 0;border-block-start:1px solid var(--bordure);font-size:.9375rem}
+.moi .avatar{width:36px;height:36px;font-size:.8125rem}
+.principal{padding:28px 36px;background:var(--fond)}
+.entete{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.entete h1{font-size:1.75rem;line-height:1.2;margin:0}
+.nav-semaine{display:flex;align-items:center;gap:8px}
+.nav-semaine strong{min-width:200px;text-align:center}
+.bande{list-style:none;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:20px 0 28px}
+.bande a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:var(--r-puce);background:var(--surface);border:1px solid var(--bordure);color:var(--texte);text-decoration:none;min-height:48px}
+.bande .b-nom{font-size:.8125rem;color:var(--texte-2)}
+.bande .b-num{font-size:1.25rem;font-weight:600;line-height:1.2}
+.bande .b-nb{font-size:.8125rem;color:var(--texte-2)}
+.bande a[aria-current="date"]{border:2px solid var(--primaire);background:var(--primaire-clair)}
+.bande a[aria-current="date"] .b-nom,.bande a[aria-current="date"] .b-nb{color:var(--primaire-texte)}
+.groupe h2{font-size:1rem;color:var(--texte-2);font-weight:600;margin:0 0 10px}
+.liste{list-style:none;margin:0 0 28px;padding:0;background:var(--surface);border-radius:var(--r-carte);border:1px solid var(--bordure);box-shadow:var(--ombre);overflow:hidden}
+.ligne{display:grid;grid-template-columns:150px minmax(0,1fr) 110px 200px 20px;align-items:center;gap:16px;min-height:64px;padding:8px 20px;color:var(--texte);text-decoration:none;border-block-start:1px solid var(--bordure)}
+.liste li:first-child .ligne{border-block-start:0}
+.ligne:hover{background:var(--fond)}
+.heure{font-weight:600;font-variant-numeric:tabular-nums}
+.client{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;display:flex;align-items:center;gap:10px}
+.client span{overflow:hidden;text-overflow:ellipsis}
+.mode{display:inline-flex;gap:6px;align-items:center;color:var(--texte-2);font-size:.9375rem}
+.badge{justify-self:start;display:inline-flex;align-items:center;gap:6px;font-size:.875rem;font-weight:600;padding:4px 12px;border-radius:999px;line-height:1.4}
+.badge .ic{width:16px;height:16px}
+.badge-ok{background:var(--succes-fond);color:var(--succes)}
+.badge-attente{background:var(--attente-fond);color:var(--attente)}
+.badge-annule{background:var(--annule-fond);color:var(--annule)}
+.bientot{font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--accent-texte);white-space:nowrap;flex:none}
+.ligne.est-annule .heure,.ligne.est-annule .client{color:var(--texte-2);font-weight:400}
+
+/* ===== Nuancier, typographie, composants ===== */
+.bloc{background:#fff;border-radius:14px;padding:24px;max-width:1240px}
+.nuancier{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.teinte{border:1px solid #dedee4;border-radius:12px;overflow:hidden;background:#fff}
+.pastille{height:72px;display:flex;align-items:flex-end;padding:8px 12px;font-weight:600;font-size:.875rem}
+.teinte p{margin:0;padding:0 12px;font-size:.875rem}
+.teinte .t-nom{padding-block-start:10px;font-weight:600}
+.teinte .t-hex{font-family:ui-monospace,Consolas,monospace;color:#4a4a52;direction:ltr;text-align:start}
+.teinte .t-ratio{padding-block:4px 12px;color:#3d3d44}
+.typo-ligne{display:grid;grid-template-columns:180px 1fr;gap:16px;align-items:baseline;padding-block:10px;border-block-end:1px solid #ececf0}
+.typo-ligne .etiq{font-size:.8125rem;color:#55555d}
+.composants{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.etat{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.etat small{color:#55555d;font-size:.8125rem}
+.icones{display:flex;flex-wrap:wrap;gap:20px;list-style:none;padding:0;margin:0}
+.icones li{display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;font-size:.8125rem;color:#3d3d44;text-align:center}
+.icones .ic{width:28px;height:28px;color:var(--texte)}
+.formes{display:flex;flex-wrap:wrap;gap:20px}
+.forme{width:160px;height:96px;background:var(--surface);border:1px solid var(--bordure);display:grid;place-items:center;font-size:.8125rem;color:#3d3d44;text-align:center;padding:8px}
+.sombre{background:#12111F;color:#ECEBF7;border-radius:14px;padding:20px;max-width:1240px;margin-block-start:16px}
+.sombre .nuancier .teinte{background:#1C1B2E;border-color:#2c2b44}
+.sombre .teinte p{color:#ECEBF7}
+.sombre .teinte .t-hex,.sombre .teinte .t-ratio{color:#ABA9C6}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;font-size:1.0625rem;margin:0 0 24px;max-width:1180px}
+.bandeau strong{display:block;font-size:1.25rem;margin-block-end:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<!-- Icônes (dessinées pour la planche) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-heure" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+  <symbol id="i-lieu" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-personne" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></symbol>
+  <symbol id="i-lien" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-partager" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.7 10.8l6.6-4M8.7 13.2l6.6 4"/></symbol>
+  <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-suivant" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-precedent" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-coche" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-attente" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></symbol>
+  <symbol id="i-alerte" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Planche pour voir un thème. Ce n'est pas l'écran final.</strong>Les textes, les noms et les créneaux sont des exemples. Les vrais écrans seront dessinés un par un, avant d'être construits.</p>
+  <header>
+    <h1>Thème B — Nuit et safran</h1>
+    <p class="chapeau"><strong>L'idée :</strong> un outil calme et sûr de lui, comme un bon carnet de rendez-vous. Un indigo profond pour agir, beaucoup de blanc, et une petite touche safran pour la chaleur. Le professionnel le choisit dans Réglages &gt; Thème.</p>
+    <p class="note">Planche d'intention, pas une maquette finale. Nom de travail : RDV Pro. Personnes et créneaux inventés. Système des thèmes : <code>docs/design/themes.md</code>. Mise à jour du 2026-12-14 : nouvelle couleur d'erreur (framboise), statut « Annulé » en gris, bouton d'annulation à contour avec icône, icônes communes aux trois thèmes.</p>
+  </header>
+
+  <div class="ecrans">
+    <!-- ================= 1. Téléphone, français ================= -->
+    <figure>
+      <figcaption>1. Le client choisit un créneau - téléphone, français</figcaption>
+      <div class="tel app" lang="fr" dir="ltr" aria-label="Exemple d'écran téléphone en français">
+        <div class="barre-nav"><span>rdv-pro.exemple/nadia-tazi</span></div>
+        <div class="contenu">
+          <div class="haut"><a class="lien-langue" href="#" lang="ar" hreflang="ar">العربية</a></div>
+          <div class="pro">
+            <div class="avatar" aria-hidden="true">NT</div>
+            <div>
+              <p class="pro-nom">Nadia Tazi</p>
+              <p class="pro-metier">Coach en prise de parole</p>
+            </div>
+          </div>
+          <ul class="infos">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-heure"/></svg>Séance de 45 min</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>En visio</li>
+          </ul>
+          <h1 class="titre">Choisissez un créneau</h1>
+          <div class="semaine">
+            <button class="btn-icone" type="button" disabled aria-label="Semaine précédente"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-precedent"/></svg></button>
+            <strong>21 – 27 décembre</strong>
+            <button class="btn-icone" type="button" aria-label="Semaine suivante"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-suivant"/></svg></button>
+          </div>
+          <ul class="jours">
+            <li><button class="jour" type="button" disabled aria-label="Lundi 21 décembre, complet"><span class="j-nom">lun.</span><span class="j-num">21</span></button></li>
+            <li><button class="jour" type="button" aria-pressed="true"><span class="j-nom">mar.</span><span class="j-num">22</span></button></li>
+            <li><button class="jour" type="button" aria-pressed="false"><span class="j-nom">mer.</span><span class="j-num">23</span></button></li>
+            <li><button class="jour" type="button" aria-pressed="false"><span class="j-nom">jeu.</span><span class="j-num">24</span></button></li>
+            <li><button class="jour" type="button" aria-pressed="false"><span class="j-nom">ven.</span><span class="j-num">25</span></button></li>
+            <li><button class="jour" type="button" disabled aria-label="Samedi 26 décembre, pas de créneau"><span class="j-nom">sam.</span><span class="j-num">26</span></button></li>
+          </ul>
+          <h2 class="sous-titre">Mardi 22 décembre</h2>
+          <ul class="creneaux">
+            <li><button class="creneau" type="button" aria-pressed="false">9 h 45</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">10 h 30</button></li>
+            <li><button class="creneau" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true" style="width:16px;height:16px"><use href="#i-coche"/></svg>11 h 15</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">14 h 45</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">15 h 30</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">16 h 15</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">17 h 00</button></li>
+          </ul>
+          <p class="fuseau"><svg class="ic" aria-hidden="true"><use href="#i-heure"/></svg>Heures du Maroc (GMT)</p>
+        </div>
+        <div class="bas">
+          <p class="recap">Votre choix : <strong>mardi 22 décembre à 11 h 15</strong></p>
+          <button class="btn btn-primaire btn-plein" type="button">Continuer</button>
+          <p class="signature">Rendez-vous gérés avec RDV Pro</p>
+        </div>
+      </div>
+    </figure>
+
+    <!-- ================= 2. Téléphone, arabe ================= -->
+    <figure>
+      <figcaption>2. La même page en arabe, de droite à gauche</figcaption>
+      <div class="tel app" lang="ar" dir="rtl" aria-label="مثال لشاشة الهاتف بالعربية">
+        <div class="barre-nav"><span>rdv-pro.exemple/nadia-tazi</span></div>
+        <div class="contenu">
+          <div class="haut"><a class="lien-langue" href="#" lang="fr" hreflang="fr">Français</a></div>
+          <div class="pro">
+            <div class="avatar" aria-hidden="true">ن ت</div>
+            <div>
+              <p class="pro-nom">نادية التازي</p>
+              <p class="pro-metier">مدربة في فن الخطابة</p>
+            </div>
+          </div>
+          <ul class="infos">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-heure"/></svg>جلسة مدتها 45 دقيقة</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>عبر الفيديو</li>
+          </ul>
+          <h1 class="titre">اختاروا موعدًا</h1>
+          <div class="semaine">
+            <button class="btn-icone" type="button" disabled aria-label="الأسبوع السابق"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-precedent"/></svg></button>
+            <strong>21 – 27 دجنبر</strong>
+            <button class="btn-icone" type="button" aria-label="الأسبوع التالي"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-suivant"/></svg></button>
+          </div>
+          <ul class="jours">
+            <li><button class="jour" type="button" disabled aria-label="الاثنين 21 دجنبر، لا مواعيد متاحة"><span class="j-nom">الاثنين</span><span class="j-num">21</span></button></li>
+            <li><button class="jour" type="button" aria-pressed="true"><span class="j-nom">الثلاثاء</span><span class="j-num">22</span></button></li>
+            <li><button class="jour" type="button" aria-pressed="false"><span class="j-nom">الأربعاء</span><span class="j-num">23</span></button></li>
+            <li><button class="jour" type="button" aria-pressed="false"><span class="j-nom">الخميس</span><span class="j-num">24</span></button></li>
+            <li><button class="jour" type="button" aria-pressed="false"><span class="j-nom">الجمعة</span><span class="j-num">25</span></button></li>
+            <li><button class="jour" type="button" disabled aria-label="السبت 26 دجنبر، لا مواعيد متاحة"><span class="j-nom">السبت</span><span class="j-num">26</span></button></li>
+          </ul>
+          <h2 class="sous-titre">الثلاثاء 22 دجنبر</h2>
+          <ul class="creneaux">
+            <li><button class="creneau" type="button" aria-pressed="false">09:45</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">10:30</button></li>
+            <li><button class="creneau" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true" style="width:16px;height:16px"><use href="#i-coche"/></svg>11:15</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">14:45</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">15:30</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">16:15</button></li>
+            <li><button class="creneau" type="button" aria-pressed="false">17:00</button></li>
+          </ul>
+          <p class="fuseau"><svg class="ic" aria-hidden="true"><use href="#i-heure"/></svg>بتوقيت المغرب (GMT)</p>
+        </div>
+        <div class="bas">
+          <p class="recap">اختياركم: <strong>الثلاثاء 22 دجنبر على الساعة 11:15</strong></p>
+          <button class="btn btn-primaire btn-plein" type="button">متابعة</button>
+          <p class="signature">مواعيد تُدار عبر <bdi>RDV Pro</bdi></p>
+        </div>
+      </div>
+    </figure>
+
+    <!-- ================= 3. Ordinateur, agenda ================= -->
+    <figure>
+      <figcaption>3. L'agenda du professionnel - ordinateur, français</figcaption>
+      <div class="ordi app" lang="fr" dir="ltr" aria-label="Exemple d'écran ordinateur">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rdv-pro.exemple/agenda</div></div>
+        <div class="corps">
+          <nav class="lateral" aria-label="Menu principal">
+            <div class="logo"><span class="marque" aria-hidden="true"></span>RDV Pro</div>
+            <ul class="nav">
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-personne"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg>Votre lien</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-reglages"/></svg>Réglages</a></li>
+            </ul>
+            <div class="moi"><span class="avatar" aria-hidden="true">NT</span>Nadia Tazi</div>
+          </nav>
+          <main class="principal">
+            <div class="entete">
+              <h1>Agenda</h1>
+              <div class="nav-semaine">
+                <button class="btn-icone" type="button" aria-label="Semaine précédente"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-precedent"/></svg></button>
+                <strong>21 – 27 décembre 2026</strong>
+                <button class="btn-icone" type="button" aria-label="Semaine suivante"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-suivant"/></svg></button>
+              </div>
+            </div>
+            <ul class="bande" aria-label="Jours de la semaine">
+              <li><a href="#" aria-current="date"><span class="b-nom">lun.</span><span class="b-num">21</span><span class="b-nb">4 rendez-vous</span></a></li>
+              <li><a href="#"><span class="b-nom">mar.</span><span class="b-num">22</span><span class="b-nb">2 rendez-vous</span></a></li>
+              <li><a href="#"><span class="b-nom">mer.</span><span class="b-num">23</span><span class="b-nb">aucun</span></a></li>
+              <li><a href="#"><span class="b-nom">jeu.</span><span class="b-num">24</span><span class="b-nb">3 rendez-vous</span></a></li>
+              <li><a href="#"><span class="b-nom">ven.</span><span class="b-num">25</span><span class="b-nb">1 rendez-vous</span></a></li>
+              <li><a href="#"><span class="b-nom">sam.</span><span class="b-num">26</span><span class="b-nb">aucun</span></a></li>
+              <li><a href="#"><span class="b-nom">dim.</span><span class="b-num">27</span><span class="b-nb">aucun</span></a></li>
+            </ul>
+            <section class="groupe">
+              <h2>Aujourd'hui · lundi 21 décembre</h2>
+              <ul class="liste">
+                <li><a class="ligne" href="#"><span class="heure">9 h 00 – 9 h 45</span><span class="client"><span>Karim Benjelloun</span></span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>En visio</span><span class="badge badge-ok"><svg class="ic" aria-hidden="true"><use href="#i-coche"/></svg>Confirmé</span><svg class="ic ic-sens" aria-hidden="true"><use href="#i-suivant"/></svg></a></li>
+                <li><a class="ligne" href="#"><span class="heure">10 h 30 – 11 h 15</span><span class="client"><span>Leïla Mansouri</span><span class="bientot">Dans 12 min</span></span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>En visio</span><span class="badge badge-attente"><svg class="ic" aria-hidden="true"><use href="#i-attente"/></svg>En attente de réponse</span><svg class="ic ic-sens" aria-hidden="true"><use href="#i-suivant"/></svg></a></li>
+                <li><a class="ligne" href="#"><span class="heure">14 h 00 – 14 h 45</span><span class="client"><span>Youssef Amrani</span></span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-lieu"/></svg>Sur place</span><span class="badge badge-ok"><svg class="ic" aria-hidden="true"><use href="#i-coche"/></svg>Confirmé</span><svg class="ic ic-sens" aria-hidden="true"><use href="#i-suivant"/></svg></a></li>
+                <li><a class="ligne est-annule" href="#"><span class="heure">16 h 15 – 17 h 00</span><span class="client"><span>Sara El Idrissi</span></span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>En visio</span><span class="badge badge-annule"><svg class="ic" aria-hidden="true"><use href="#i-croix"/></svg>Annulé par le client</span><svg class="ic ic-sens" aria-hidden="true"><use href="#i-suivant"/></svg></a></li>
+              </ul>
+            </section>
+            <section class="groupe">
+              <h2>Demain · mardi 22 décembre</h2>
+              <ul class="liste">
+                <li><a class="ligne" href="#"><span class="heure">9 h 00 – 9 h 45</span><span class="client"><span>Hamza Rami</span></span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>En visio</span><span class="badge badge-attente"><svg class="ic" aria-hidden="true"><use href="#i-attente"/></svg>En attente de réponse</span><svg class="ic ic-sens" aria-hidden="true"><use href="#i-suivant"/></svg></a></li>
+                <li><a class="ligne" href="#" title="Mohammed Amine Ben Abdeslam El Ouazzani Chahdi"><span class="heure">14 h 00 – 14 h 45</span><span class="client"><span>Mohammed Amine Ben Abdeslam El Ouazzani Chahdi</span></span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-lieu"/></svg>Sur place</span><span class="badge badge-ok"><svg class="ic" aria-hidden="true"><use href="#i-coche"/></svg>Confirmé</span><svg class="ic ic-sens" aria-hidden="true"><use href="#i-suivant"/></svg></a></li>
+              </ul>
+            </section>
+          </main>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <!-- ================= Palette ================= -->
+  <h2 class="section">Palette (thème clair)</h2>
+  <div class="bloc">
+    <div class="nuancier">
+      <div class="teinte"><div class="pastille" style="background:#3A35A8;color:#fff">Aa</div><p class="t-nom">Indigo nuit - action principale</p><p class="t-hex">#3A35A8</p><p class="t-ratio">Texte blanc dessus : 9,3:1. Sur le fond de page : 8,7:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#2C2885;color:#fff">Aa</div><p class="t-nom">Indigo foncé - survol</p><p class="t-hex">#2C2885</p><p class="t-ratio">Texte blanc dessus : 12,0:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#ECEBFB;color:#3A35A8">Aa</div><p class="t-nom">Indigo clair - sélection douce, menu actif</p><p class="t-hex">#ECEBFB</p><p class="t-ratio">Texte indigo dessus : 7,9:1. Texte encre : 14,4:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#E8A317;color:#1B1A33">Aa</div><p class="t-nom">Safran - touche de chaleur</p><p class="t-hex">#E8A317</p><p class="t-ratio">Texte encre dessus : 7,8:1. Jamais en texte ni en contour sur blanc (2,2:1).</p></div>
+      <div class="teinte"><div class="pastille" style="background:#1B1A33;color:#fff">Aa</div><p class="t-nom">Encre - texte principal</p><p class="t-hex">#1B1A33</p><p class="t-ratio">Sur blanc : 16,9:1. Sur le fond de page : 15,8:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#55536E;color:#fff">Aa</div><p class="t-nom">Ardoise - texte secondaire</p><p class="t-hex">#55536E</p><p class="t-ratio">Sur blanc : 7,4:1. Sur le fond de page : 6,9:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#F7F7FB;color:#1B1A33;border-block-end:1px solid #dedee4">Aa</div><p class="t-nom">Brume - fond de page</p><p class="t-hex">#F7F7FB</p><p class="t-ratio">Les cartes et la barre du bas sont en blanc #FFFFFF.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#fff;border:3px solid #8C8AA3;color:#1B1A33">Aa</div><p class="t-nom">Bord des champs et des cases</p><p class="t-hex">#8C8AA3</p><p class="t-ratio">Sur blanc : 3,3:1 (seuil 3:1). Bords décoratifs : #D6D5E3.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#E4F3EA;color:#1E6B45">Confirmé</div><p class="t-nom">État : confirmé</p><p class="t-hex">#1E6B45 sur #E4F3EA</p><p class="t-ratio">5,6:1 (sur blanc : 6,5:1).</p></div>
+      <div class="teinte"><div class="pastille" style="background:#FDF0D5;color:#8A5300">En attente</div><p class="t-nom">État : en attente</p><p class="t-hex">#8A5300 sur #FDF0D5</p><p class="t-ratio">5,6:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#ECECEF;color:#4F4F5A">Annulé</div><p class="t-nom">État : annulé (commun aux trois thèmes)</p><p class="t-hex">#4F4F5A sur #ECECEF</p><p class="t-ratio">6,9:1 (sur blanc : 8,1:1). Gris neutre : une annulation est un fait, pas une alerte.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#FCE8EE;color:#B0144A">Erreur</div><p class="t-nom">Erreur et action qui détruit (commun)</p><p class="t-hex">#B0144A sur #FCE8EE</p><p class="t-ratio">5,9:1 ; sur blanc 6,9:1 ; sur le fond 6,5:1.</p></div>
+    </div>
+  </div>
+
+  <h2 class="section">Palette sombre (remise à plus tard ; pourrait devenir un quatrième thème)</h2>
+  <div class="sombre" lang="fr">
+    <div class="nuancier">
+      <div class="teinte"><div class="pastille" style="background:#12111F;color:#ECEBF7;border-block-end:1px solid #2c2b44">Aa</div><p class="t-nom">Fond</p><p class="t-hex">#12111F</p><p class="t-ratio">Texte #ECEBF7 dessus : 15,8:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#1C1B2E;color:#ECEBF7">Aa</div><p class="t-nom">Surface (cartes)</p><p class="t-hex">#1C1B2E</p><p class="t-ratio">Texte : 14,3:1. Texte secondaire #ABA9C6 : 7,4:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#8F8AF0;color:#12111F">Aa</div><p class="t-nom">Indigo lumineux - action</p><p class="t-hex">#8F8AF0</p><p class="t-ratio">Texte #12111F dessus : 6,3:1. Contre le fond : 6,3:1.</p></div>
+    </div>
+  </div>
+
+  <!-- ================= Typographie ================= -->
+  <h2 class="section">Typographie : Readex Pro (latin et arabe, licence libre OFL)</h2>
+  <div class="bloc">
+    <div class="typo-ligne"><span class="etiq">Titre d'écran - 24 px, 600</span><span style="font-size:1.5rem;font-weight:600;line-height:1.25">Choisissez un créneau</span></div>
+    <div class="typo-ligne" lang="ar" dir="rtl"><span class="etiq" lang="fr" dir="ltr">Titre en arabe - 24 px, 600</span><span style="font-size:1.5rem;font-weight:600;line-height:1.5">اختاروا موعدًا</span></div>
+    <div class="typo-ligne"><span class="etiq">Sous-titre - 18 px, 600</span><span style="font-size:1.125rem;font-weight:600">Mardi 22 décembre</span></div>
+    <div class="typo-ligne"><span class="etiq">Texte courant - 16 px, 400</span><span>Vous recevrez un rappel sur WhatsApp la veille du rendez-vous.</span></div>
+    <div class="typo-ligne" lang="ar" dir="rtl"><span class="etiq" lang="fr" dir="ltr">Texte arabe - 16 px, 400, interligne 1,7</span><span style="line-height:1.7">ستصلكم رسالة تذكير عبر واتساب قبل يوم من الموعد.</span></div>
+    <div class="typo-ligne"><span class="etiq">Texte secondaire - 14 px, 400 (minimum)</span><span style="font-size:.875rem;color:#55536E">Heures du Maroc (GMT)</span></div>
+    <div class="typo-ligne"><span class="etiq">Chiffres</span><span style="font-variant-numeric:tabular-nums">0 1 2 3 4 5 6 7 8 9 · 9 h 45 · 17:00</span></div>
+  </div>
+
+  <!-- ================= Composants ================= -->
+  <h2 class="section">Boutons et cases</h2>
+  <div class="bloc app" style="background:#fff">
+    <div class="composants">
+      <div class="etat"><small>Normal</small><button class="btn btn-primaire" type="button">Réserver</button></div>
+      <div class="etat"><small>Survol</small><button class="btn btn-primaire est-survol" type="button">Réserver</button></div>
+      <div class="etat"><small>Désactivé (texte 4,0:1)</small><button class="btn btn-primaire" type="button" disabled>Réserver</button></div>
+      <div class="etat"><small>Focus clavier (contour 3 px)</small><button class="btn btn-primaire est-focus" type="button">Réserver</button></div>
+      <div class="etat"><small>Secondaire</small><button class="btn btn-secondaire" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg>Copier le lien</button></div>
+      <div class="etat"><small>Secondaire, survol</small><button class="btn btn-secondaire est-survol" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg>Copier le lien</button></div>
+      <div class="etat"><small>Annulation : contour framboise et icône, jamais plein</small><button class="btn btn-danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-croix"/></svg>Annuler le rendez-vous</button></div>
+      <div class="etat"><small>Confirmation de l'annulation (seule action de l'étape)</small><button class="btn btn-danger-plein" type="button"><svg class="ic" aria-hidden="true"><use href="#i-croix"/></svg>Oui, annuler le rendez-vous</button></div>
+    </div>
+    <div class="composants" style="margin-block-start:24px">
+      <div class="etat"><small>Message d'erreur : encadré, icône, texte de couleur normale</small><p class="alerte" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alerte"/></svg><span>Ce créneau vient d'être pris. Choisissez-en un autre.</span></p></div>
+      <div class="etat"><small>Côte à côte : action principale et annulation</small><span style="display:flex;gap:16px;flex-wrap:wrap"><button class="btn btn-primaire" type="button">Rejoindre la visio</button><button class="btn btn-danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-croix"/></svg>Annuler</button></span></div>
+    </div>
+    <div class="composants" style="margin-block-start:24px">
+      <div class="etat"><small>Créneau libre</small><button class="creneau" type="button" aria-pressed="false" style="width:110px">10 h 30</button></div>
+      <div class="etat"><small>Créneau choisi</small><button class="creneau" type="button" aria-pressed="true" style="width:110px"><svg class="ic" aria-hidden="true" style="width:16px;height:16px"><use href="#i-coche"/></svg>11 h 15</button></div>
+      <div class="etat"><small>Jour sans créneau</small><button class="jour" type="button" disabled><span class="j-nom">sam.</span><span class="j-num">26</span></button></div>
+      <div class="etat"><small>Statuts</small><span class="badge badge-ok"><svg class="ic" aria-hidden="true"><use href="#i-coche"/></svg>Confirmé</span><span class="badge badge-attente"><svg class="ic" aria-hidden="true"><use href="#i-attente"/></svg>En attente de réponse</span><span class="badge badge-annule"><svg class="ic" aria-hidden="true"><use href="#i-croix"/></svg>Annulé</span></div>
+    </div>
+  </div>
+
+  <!-- ================= Formes et icônes ================= -->
+  <h2 class="section">Formes et icônes</h2>
+  <div class="bloc app" style="background:#fff">
+    <div class="formes">
+      <div class="forme" style="border-radius:12px">Boutons et cases : arrondi 12 px</div>
+      <div class="forme" style="border-radius:16px;box-shadow:var(--ombre)">Cartes : arrondi 16 px, ombre très légère</div>
+      <div class="forme" style="border-radius:999px;height:48px">Étiquettes : pilule</div>
+      <div class="forme" style="border:none;background:transparent"><span class="logo" style="padding:0"><span class="marque" aria-hidden="true"></span>RDV Pro</span><br>symbole d'intention, pas un logo</div>
+    </div>
+    <p style="margin:20px 0 12px;font-size:.9375rem">Icônes communes aux trois thèmes : au trait de 1,75 px, bouts arrondis, sur une grille de 24 px. Les flèches de direction s'inversent en arabe ; les autres non.</p>
+    <ul class="icones">
+      <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-heure"/></svg>Heure</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-lieu"/></svg>Sur place</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-personne"/></svg>Client</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg>Lien</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-partager"/></svg>Partager</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-reglages"/></svg>Réglages</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-coche"/></svg>Confirmé</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-croix"/></svg>Annulé</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-suivant"/></svg>Suivant (s'inverse)</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

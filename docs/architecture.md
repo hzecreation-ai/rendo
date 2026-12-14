@@ -4,9 +4,9 @@
 > Chaque choix important a son ADR dans `docs/decisions/` (modèle : `docs/modeles/adr.md`).
 > Légende : **[VÉRIFIÉ le 2026-12-14]** = lu ce jour dans la documentation officielle (lien donné) ; **[NON VÉRIFIÉ]** = source officielle non lue, chiffre à confirmer ; **[ESTIMATION]** = calcul de l'architecte.
 
-- **Statut** : validé par le porteur le 2026-12-14 (« Je valide tout »)
-- **Sources** : `CLAUDE.md` (périmètre en 7 points), `docs/decisions.md` (décisions 1 à 16), `docs/besoins.md` (validé le 2026-12-14), `docs/etude-marche.md`, `research_notes/…/faisabilite_couts_regles.md` (chiffres du 2026-12-13, revérifiés ici quand ils servent).
-- **ADR** : 001 technologie web et mobile ; 002 serveur, données, hébergement ; 003 visio ; 004 rappels WhatsApp ; 005 comptes et connexion ; 006 heures et fuseaux horaires.
+- **Statut** : validé par le porteur le 2026-12-14 (« Je valide tout ») ; complété le 2026-12-14 après les décisions 19 et 20 (thèmes, page de présentation, dépôt public, confidentialité, corriger et supprimer, mode par plage horaire) : ces ajouts sont à valider avec le découpage (jalon 3).
+- **Sources** : `CLAUDE.md` (périmètre en 7 points et précisions), `docs/decisions.md` (décisions 1 à 20), `docs/besoins.md` (validé le 2026-12-14), `docs/etude-marche.md`, `docs/revues/2026-12-14-ordre-des-etapes-po.md`, `research_notes/…/faisabilite_couts_regles.md` (chiffres du 2026-12-13, revérifiés ici quand ils servent).
+- **ADR** : 001 technologie web et mobile ; 002 serveur, données, hébergement ; 003 visio ; 004 rappels WhatsApp ; 005 comptes et connexion ; 006 heures et fuseaux horaires ; 007 thèmes du professionnel, identité du produit et page de présentation (proposé).
 
 ---
 
@@ -22,6 +22,8 @@
 8. **Ce que ça coûte** : environ **400 à 700 DH au départ** (compte Play Store, nom de domaine pour un an, carte SIM pour WhatsApp), puis **400 à 1 100 DH par mois** pendant un pilote de 30 professionnels, puis **environ 45 DH par mois et par professionnel actif** qui fait 20 visios (20 DH sans visio), à comparer au prix visé de 50 à 150 DH. Détail en partie 8.4.
 9. Une nouvelle qui simplifie : depuis le **20 septembre 2026, le Maroc est revenu définitivement à l'heure GMT** ; il n'y a plus de changement d'heure pendant le ramadan. Le produit saura quand même suivre un futur changement.
 10. Les **12 questions** de la partie 13 ont été tranchées le 2026-12-14 : tu as accepté toutes les réponses proposées par défaut.
+11. **Chaque professionnel a sa page à son image** (décision 19) : il choisit l'un des trois **thèmes** (A « Argile » par défaut, B « Nuit et safran », C « Encre ») dans un menu « Thème » ; le thème habille tout son espace et les pages vues par ses clients. Techniquement, un thème est un jeu de réglages (couleurs, police, arrondis, ombres) que le serveur applique à la page avant de l'envoyer : aucun clignotement, et la page de réservation reste légère, car le téléphone ne télécharge que la police du thème affiché. Le produit garde sa propre identité sur une **page de présentation** soignée, en français et en arabe, d'où le professionnel crée son compte (ADR 007).
+12. **Décisions 20** : dépôt GitHub **public** (relecture de tout ce qui sera publié avant le premier envoi) ; page « confidentialité » ; le professionnel corrige son nom et son métier, supprime un client, supprime son compte, et le client supprime le sien ; le mode (visio ou sur place) se choisit **par plage horaire**. Aucun coût mensuel nouveau.
 
 ---
 
@@ -37,6 +39,9 @@
 - **Pas de paiement** dans l'appli ; pas d'annuaire ; pas de fonction propre à un métier.
 - **Clients à l'étranger** (autre fuseau horaire).
 - **Données personnelles** : le moins possible ; chaque professionnel ne voit que ses clients ; formalité CNDP (loi 09-08).
+- **Multi site** (décision 19) : trois thèmes au choix du professionnel, appliqués à tout son espace et aux pages de ses clients ; pas de choix libre des couleurs ni des polices ; le produit a sa propre identité et une page de présentation ; la page du professionnel reste à `/{slug}`.
+- **Corriger et supprimer** (décision 20.3) : nom et métier corrigeables ; suppression d'un client, du compte du professionnel (depuis l'appli et par un lien web, exigence de Google Play) et du compte du client.
+- **Dépôt public** (décision 20.1) : tout ce qui est versionné est visible de tous ; aucun secret ni donnée personnelle, historique compris.
 - **Équipe** : agents sans mémoire, poste Windows sans Mac. Outils installés : Node 22.20.0, pnpm 10.22.0, Flutter/Dart 3.10.0, Java 23.0.2, Docker 28.5.1, GitHub CLI.
 
 ---
@@ -115,6 +120,8 @@ rdv-pro/
 └── .env.example        Liste des variables, sans aucune valeur
 ```
 
+**Thèmes** (ADR 007) : la liste des thèmes et le thème par défaut sont des constantes de `packages/domain` ; les jeux de valeurs (couleurs, police, arrondis, ombres) sont des fichiers CSS de `apps/web` (`styles/themes/clay.css`, `night-saffron.css`, `ink.css`, `brand.css` pour l'identité du produit) ; les écrans n'utilisent que des noms de rôle (`bg-primary`, `rounded-card`, `font-body`…).
+
 **Dépendances autorisées** (vérifiées par une règle ESLint `import/no-restricted-paths` ou équivalent) :
 - `domain` ne dépend de rien (ni base, ni réseau, ni React).
 - `db` dépend de `domain` (types) seulement.
@@ -152,15 +159,15 @@ Toutes les heures sont des instants UTC (`timestamptz`) ; voir partie 6.2. Ident
 |---|---|---|
 | `User` (Better Auth) | id, name, email?, emailVerified, phoneNumber? (E.164), phoneNumberVerified, createdAt | Une personne qui peut se connecter. Professionnel s'il a un `Professional`. |
 | `Session`, `Account`, `Verification` (Better Auth) | tables standard | Sessions par cookie `httpOnly` ; `Account` porte la liaison Google. |
-| `Professional` | id, userId (unique), displayName, profession (texte libre), slug (unique, lien de réservation), timeZone (IANA, défaut `Africa/Casablanca`), locale (`fr`/`ar`), appointmentDurationMin, defaultMode (`VIDEO`/`IN_PERSON`), createdAt | Le métier n'est qu'un texte ; aucune règle n'en dépend. |
-| `WeeklyAvailability` | id, professionalId, weekday (0 = dimanche … 6), startLocal `HH:MM`, endLocal `HH:MM` | Heures **locales du professionnel**, dans son fuseau. |
-| `Client` | id, professionalId, displayName, phoneE164, userId? (si le client a un compte), createdAt | Unique (professionalId, phoneE164). Fiche vue **seulement** par ce professionnel. |
-| `Appointment` | id, professionalId, clientId, startsAt, endsAt, mode, status, clientTimeZone (IANA donné par le navigateur), videoRoomName?, confirmedAt?, cancelledAt?, cancelledBy?, createdAt | Contrainte PostgreSQL d'exclusion : deux rendez-vous non annulés d'un même professionnel ne se chevauchent pas (`EXCLUDE USING gist`, extension `btree_gist`). |
+| `Professional` | id, userId (unique), displayName, profession (texte libre), slug (unique, lien de réservation), timeZone (IANA, défaut `Africa/Casablanca`), locale (`fr`/`ar`), appointmentDurationMin, theme (`CLAY`/`NIGHT_SAFFRON`/`INK`, défaut `CLAY`), deletionRequestedAt?, createdAt | Le métier n'est qu'un texte ; aucune règle n'en dépend. `theme` : ADR 007 (A « Argile » = `CLAY`). `deletionRequestedAt` : suppression du compte en cours (partie 5.5). *Modifié le 2026-12-14 : `defaultMode` retiré (le mode est porté par la plage horaire), `theme` et `deletionRequestedAt` ajoutés.* |
+| `WeeklyAvailability` | id, professionalId, weekday (0 = dimanche … 6), startLocal `HH:MM`, endLocal `HH:MM`, mode (`VIDEO`/`IN_PERSON`) | Heures **locales du professionnel**, dans son fuseau. `mode` : visio ou sur place **pour cette plage** (décision 20.4) ; une nouvelle plage est proposée en `VIDEO`. Deux plages d'un même jour ne se chevauchent pas, quel que soit leur mode. |
+| `Client` | id, professionalId, displayName, phoneE164, userId? (si le client a un compte), createdAt | Unique (professionalId, phoneE164). Fiche vue **seulement** par ce professionnel. `userId` remis à vide si le compte du client est supprimé. |
+| `Appointment` | id, professionalId, clientId, startsAt, endsAt, mode (recopié de la plage au moment de la réservation ; un changement de plage ne modifie pas les rendez-vous déjà pris), status, clientTimeZone (IANA donné par le navigateur), videoRoomName?, confirmedAt?, cancelledAt?, cancelledBy?, createdAt | Contrainte PostgreSQL d'exclusion : deux rendez-vous non annulés d'un même professionnel ne se chevauchent pas (`EXCLUDE USING gist`, extension `btree_gist`). |
 | `AccessLink` | id, appointmentId, purpose (`MANAGE`, `JOIN_VIDEO`), tokenHash, expiresAt | Lien personnel envoyé dans le rappel ; seul le **hash** du jeton est gardé. |
-| `Reminder` | id, appointmentId, kind (`DAY_BEFORE`, `HOUR_BEFORE`), dueAt, sentAt?, waMessageId?, status (`PLANNED`, `SENT`, `DELIVERED`, `READ`, `FAILED`, `SKIPPED`), errorCode? | `waMessageId` relie la réponse du client (bouton) au rendez-vous. |
+| `Reminder` | id, appointmentId, kind (`DAY_BEFORE`, `HOUR_BEFORE`, `CANCELLED_BY_PROFESSIONAL`), templateName, locale (`fr`/`ar`), dueAt, attempts (0 à 3), sentAt?, waMessageId?, status (`PLANNED`, `SENT`, `DELIVERED`, `READ`, `FAILED`, `SKIPPED`), errorCode? | Porte **tous les messages WhatsApp liés à un rendez-vous** (le nom `Reminder` est gardé). `waMessageId` relie la réponse du client (bouton) au rendez-vous. Unique (appointmentId, kind). Message d'annulation (`CANCELLED_BY_PROFESSIONAL`, modèle `annulation_par_le_professionnel`, sans bouton) : créé `PLANNED` avec `dueAt` = instant de l'annulation, seulement si le rendez-vous n'a pas encore commencé ; envoyé par la tâche planifiée à son passage suivant (5 minutes au plus) ; jamais mis à `SKIPPED` par l'annulation, contrairement aux deux rappels. Chaque envoi réussi compte un `UsageEvent` `WA_UTILITY` (refId = id du `Reminder`). |
 | `UsageEvent` | id, professionalId?, kind (`WA_UTILITY`, `WA_AUTH`, `VIDEO_PARTICIPANT_MINUTES`), quantity, occurredAt, refId | Compteur d'usage ; agrégé par professionnel et par mois. |
 | `PushSubscription` | id, userId, endpoint, p256dh, auth, createdAt | Notifications au professionnel. |
-| `ProcessedWebhook` | provider, externalId (unique), receivedAt | Rend le traitement des webhooks idempotent (un même événement reçu deux fois n'est traité qu'une fois). |
+| `ProcessedWebhook` | provider, externalId (unique), kind (par ex. `BUTTON_REPLY`, `STATUS`, `INBOUND_TEXT`, `LIVEKIT_EVENT` ; ajouté le 2026-12-14 pour compter les messages libres sans garder leur texte), receivedAt | Rend le traitement des webhooks idempotent (un même événement reçu deux fois n'est traité qu'une fois). |
 
 **Statuts d'un rendez-vous** : `BOOKED` (réservé) → `CONFIRMED` (le client a appuyé sur « Je confirme ») ; `BOOKED`/`CONFIRMED` → `CANCELLED` (par le client ou le professionnel) ; après l'heure de fin, un rendez-vous non annulé compte comme passé (`COMPLETED`, calculé, sans action du professionnel). `NO_SHOW` (rendez-vous manqué) est prévu dans le modèle mais **n'est pas utilisé en V1** : marquer une absence n'est pas dans le périmètre (partie 13.4). Transitions définies et testées dans `domain`.
 
@@ -175,6 +182,15 @@ Toutes les heures sont des instants UTC (`timestamptz`) ; voir partie 6.2. Ident
 - Variables d'environnement seulement : `DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `RESEND_API_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `LIVEKIT_URL/API_KEY/API_SECRET`, `VAPID_PUBLIC_KEY/PRIVATE_KEY`.
 - En local : `.env.local` (ignoré par Git). En ligne : variables de Render, saisies **par le porteur**. Dans le dépôt : `.env.example` sans aucune valeur.
 - Jamais de secret dans les journaux ; les numéros de téléphone sont masqués dans les journaux (`+2126••••12`).
+- **Dépôt public** (décision 20.1, ajouté le 2026-12-14) : avant le premier envoi, le tech-lead relit tout ce qui sera publié, **historique compris** (secrets, données personnelles, chemins du poste de travail, fichiers qui n'ont pas à être publics) et le porteur donne son accord (ticket 030). Ensuite : l'analyse des secrets de GitHub tourne d'office et gratuitement sur un dépôt public, sur tout l'historique [VÉRIFIÉ le 2026-12-14, [GitHub](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning)] ; le blocage d'un envoi qui contient un secret (« push protection ») est à vérifier et activer au ticket 030 [NON VÉRIFIÉ]. Les données de démonstration sont fictives.
+
+### 5.5 Corriger et supprimer (décision 20.3, ajouté le 2026-12-14)
+| Action | Qui | Effet sur les données |
+|---|---|---|
+| Corriger son nom affiché et son métier | professionnel (écran P11 « Votre compte ») | `Professional.displayName`, `profession` modifiés ; le **lien (`slug`) ne change pas** (il a déjà été partagé) ; les messages déjà envoyés restent tels quels, les suivants prennent le nouveau nom. |
+| Supprimer un client | professionnel (fiche client P8) | Suppression de la fiche `Client` et, en cascade, de ses rendez-vous, messages (`Reminder`) et liens personnels (`AccessLink`). Aucun message n'est envoyé au client. Les `UsageEvent` restent (ils ne contiennent aucune donnée personnelle). Le compte du client, s'il existe, n'est pas touché. |
+| Supprimer son compte de professionnel | professionnel (P11), ou par la page web `/suppression-compte` qui explique la démarche (exigence de Google Play) | **En deux temps.** 1) Tout de suite : `deletionRequestedAt` posé, sessions supprimées, connexion refusée, `/{slug}` répond « introuvable », rendez-vous à venir annulés par le professionnel (message WhatsApp d'annulation planifié, comme au ticket 018). 2) La tâche planifiée efface ensuite tout (`User`, `Account`, `Session`, `Professional` et, en cascade, créneaux, clients, rendez-vous, messages, liens, compteurs, abonnements aux notifications) dès que les messages d'annulation sont partis ou en échec, et au plus tard **1 heure** après la demande. Règle exacte à confirmer par le PO (ticket 036). |
+| Supprimer son compte de client | client (C7 « Mes rendez-vous ») | Suppression du `User` du client et de ses sessions ; `Client.userId` remis à vide sur toutes ses fiches. Les fiches et rendez-vous restent chez chaque professionnel, qui peut les supprimer (ligne 2). |
 
 ---
 
@@ -183,14 +199,16 @@ Toutes les heures sont des instants UTC (`timestamptz`) ; voir partie 6.2. Ident
 Toute la logique vit dans `packages/domain`, en fonctions pures testables sans base ni réseau.
 
 ### 6.1 Règles principales
-- **Créneaux libres** = créneaux hebdomadaires du professionnel, découpés selon la durée, dans son fuseau, convertis en instants UTC, moins les rendez-vous non annulés, moins le passé (délai minimal de réservation : valeur par défaut fixée par le PO). Horizon proposé : valeur par défaut fixée par le PO.
+- **Créneaux libres** = créneaux hebdomadaires du professionnel, découpés selon la durée, dans son fuseau, convertis en instants UTC, moins les rendez-vous non annulés, moins le passé (délai minimal de réservation : 4 heures, fixé par le PO). Horizon : 30 jours glissants (PO). **Chaque créneau libre porte le mode de sa plage** (visio ou sur place), affiché à côté de l'heure ; le rendez-vous le recopie (décision 20.4).
 - **Réservation** : vérification du créneau côté serveur, puis insertion protégée par la contrainte d'exclusion (deux clients sur le même créneau : le second reçoit « ce créneau vient d'être pris »).
 - **Fiche client** : à la réservation, on retrouve la fiche du professionnel par numéro de téléphone, sinon on la crée. Un client qui revient sans compte retrouve donc son historique chez ce professionnel.
 - **Rappels à planifier** : à la création ou au déplacement d'un rendez-vous, `domain` calcule les rappels (`DAY_BEFORE` à J-1 même heure, `HOUR_BEFORE` à H-1 ; un rappel dont l'heure est déjà passée est `SKIPPED`). Le nombre de rappels est un réglage (question 6).
 - **Réponse au rappel** : « Je confirme » → `CONFIRMED` ; « J'annule » → `CANCELLED` (par le client) et le créneau redevient libre ; réponse sur un rendez-vous déjà passé ou annulé → ignorée et notée.
-- **Annulation par le professionnel** (question 12, validée le 2026-12-14) : le rendez-vous passe à `CANCELLED`, le créneau redevient libre, les rappels restants sont `SKIPPED`, et le client reçoit un message WhatsApp automatique (modèle « utilitaire » `annulation_par_le_professionnel`, compté dans l'usage). Le modèle de données de la partie 5.2 est à compléter au découpage pour garder la trace de ce message.
+- **Annulation par le professionnel** (question 12, validée le 2026-12-14) : le rendez-vous passe à `CANCELLED`, le créneau redevient libre, les rappels restants sont `SKIPPED`, et le client reçoit un message WhatsApp automatique (modèle « utilitaire » `annulation_par_le_professionnel`, compté dans l'usage). La trace de ce message est gardée dans `Reminder` (type `CANCELLED_BY_PROFESSIONAL`, partie 5.2).
 - **Fenêtre d'accès à la visio** : de 15 minutes avant le début à 30 minutes après la fin (valeurs par défaut, réglables).
 - **Compteurs d'usage** : messages WhatsApp envoyés et minutes de visio, par professionnel et par mois ; fonction `isOverMonthlyCap()` prévue mais **sans plafond** tant que le porteur ne l'a pas fixé.
+- **Corriger et supprimer** : règles de la partie 5.5 ; la suppression du compte d'un professionnel annule d'abord ses rendez-vous à venir (même effet qu'une annulation par le professionnel), puis tout est effacé.
+- **Thème** : le thème d'un professionnel ne change aucune règle métier ; il ne sert qu'à l'affichage (ADR 007).
 
 ### 6.2 Heures et fuseaux horaires (détail : ADR 006)
 - **Fait nouveau** : décret n° 2.26.530 du 2026-06-25 (BO n° 7521) — le Maroc est revenu **définitivement à GMT (UTC+0) le 2026-09-20 à 2 h** ; la base de fuseaux horaires de référence (IANA, version 2026c et suivantes, dernière 2026f du 2026-10-27) ne prévoit plus aucun changement pour `Africa/Casablanca` [VÉRIFIÉ le 2026-12-14, [tz africa](https://raw.githubusercontent.com/eggert/tz/main/africa), [tz NEWS](https://raw.githubusercontent.com/eggert/tz/main/NEWS), [Le360](https://fr.le360.ma/societe/retour-definitif-a-lheure-gmt-dimanche-20-septembre-2026_ZI5T7JUP7VG7ZLP7KJVY3CGA3E/)]. La consigne « le Maroc change d'heure pendant le ramadan » ne vaut donc plus ; la conception reste prête pour un futur changement.
@@ -204,33 +222,46 @@ Toute la logique vit dans `packages/domain`, en fonctions pures testables sans b
 
 Règle : **un écran, une action principale** (en gras ci-dessous). Chaque écran existe en fr et en ar, sur téléphone et sur ordinateur. Les maquettes viennent du designer (jalon 3 bis) ; cette liste n'est qu'un squelette.
 
+**Thème ou identité du produit** (ADR 007, ajouté le 2026-12-14) : les écrans du professionnel à partir de P2, et les écrans C1 à C5 vus par ses clients, prennent le **thème du professionnel** (A « Argile » pour un nouveau compte) ; ils existent donc dans les trois thèmes. Prennent l'**identité du produit**, jamais un thème : la page de présentation, P1, C6, C7, les pages communes (confidentialité, suppression de compte, « introuvable », lien expiré, « hors ligne »), l'icône et le nom de l'appli Android, le manifeste, l'e-mail du code de connexion. L'aperçu du lien d'un professionnel prend les couleurs de son thème ; l'aperçu générique, l'identité du produit.
+
+### 7.0 Pages du produit (ajouté le 2026-12-14)
+| Écran | Adresse | Action principale |
+|---|---|---|
+| Page de présentation | `/` (français), `/ar` (arabe) ; rendue à l'avance, indexée en production ; présente l'outil (lien, réservation, rappel WhatsApp, visio), sans prix, témoignage ni chiffre inventé, et **sans parler des thèmes** (porteur, 2026-12-14) | **Créer mon compte** (vers P1) |
+| Confidentialité | `/confidentialite` | aucune (page d'information, liens depuis C2, P1, P9, la page de présentation et l'appli) |
+| Demande de suppression de compte | `/suppression-compte` | aucune (explique comment supprimer son compte ; lien exigé par Google Play) |
+
+Les adresses du professionnel sont regroupées sous `/pro/…` (P1 : `/pro/connexion`). Mots refusés comme lien de professionnel : notamment `pro`, `ar`, `fr`, `en`, `connexion`, `rdv`, `visio`, `api`, `mes-rendez-vous`, `confidentialite`, `suppression-compte` (liste complète au ticket 009).
+
 ### 7.1 Client (navigateur du téléphone, sans installation)
 | Écran | Adresse | Action principale |
 |---|---|---|
-| C1 Choisir un créneau | `/{slug}` (lien partagé) | **Choisir un créneau** (jour puis heure) |
+| C1 Choisir un créneau | `/{slug}` (lien partagé) | **Choisir un créneau** (jour puis heure ; le mode, visio ou sur place, est écrit à côté de chaque heure) |
 | C2 Vos coordonnées | `/{slug}/reserver` | **Réserver** (nom + numéro WhatsApp, mention d'information sur les rappels) |
 | C3 Rendez-vous réservé | `/{slug}/merci` | **Terminé** ; proposition secondaire : créer un compte |
-| C4 Votre rendez-vous | `/rdv/{jeton}` (bouton du rappel) | Selon le moment : **Rejoindre la visio**, sinon **Annuler** |
+| C4 Votre rendez-vous | `/rdv/{jeton}` (lien dans le texte du rappel) | Selon le moment : **Rejoindre la visio**, sinon **Annuler** |
 | C5 Visio | `/visio/{jeton}` (bouton du rappel) | **Entrer** (aperçu caméra/micro, puis la salle : micro, caméra, raccrocher) |
 | C6 Connexion client | `/connexion` | **Recevoir le code sur WhatsApp**, puis **Valider** |
-| C7 Mes rendez-vous | `/mes-rendez-vous` | **Ouvrir un rendez-vous** (chez tous les professionnels où le numéro est connu) |
+| C7 Mes rendez-vous | `/mes-rendez-vous` | **Ouvrir un rendez-vous** (chez tous les professionnels où le numéro est connu) ; en secondaire : **Supprimer mon compte** (avec confirmation) |
 
 « Un geste » (règle 2) : le bouton **Rejoindre la visio** du rappel WhatsApp ouvre C5 directement. Le navigateur demande ensuite l'accès à la caméra et au micro : cette autorisation est imposée par les navigateurs et ne peut pas être évitée ; on la limite à une seule fois.
 
 ### 7.2 Professionnel (ordinateur ; téléphone par l'appli)
 | Écran | Action principale |
 |---|---|
-| P1 Connexion / inscription | **Continuer avec Google** (ou code par e-mail) |
+| P1 Connexion / inscription (`/pro/connexion`, identité du produit) | **Continuer avec Google** (ou code par e-mail) |
 | P2 Votre profil (nom affiché, métier) | **Continuer** |
-| P3 Vos créneaux (jours et heures, durée, visio ou sur place ; propositions prêtes à cocher) | **Enregistrer** |
+| P3 Vos créneaux (jours et heures, durée, visio ou sur place **pour chaque plage** ; propositions prêtes à cocher) | **Enregistrer** |
 | P4 Votre lien | **Partager sur WhatsApp** (copier en secondaire) |
 | P5 Agenda (accueil) | **Ouvrir un rendez-vous** ; mise à jour automatique (toutes les 30 s et au retour sur l'onglet) |
 | P6 Rendez-vous | **Rejoindre la visio** (près de l'heure), sinon **Annuler** |
 | P7 Clients (liste, nombre de rendez-vous) | **Ouvrir un client** |
-| P8 Fiche client (historique, nombre de rendez-vous) | **Voir un rendez-vous** |
-| P9 Réglages (créneaux, langue, lien, notifications, déconnexion) | une action par sous-écran |
+| P8 Fiche client (historique, nombre de rendez-vous) | **Voir un rendez-vous** ; en secondaire : **Supprimer ce client** (avec confirmation) |
+| P9 Réglages (créneaux, langue, lien, notifications, **thème**, **votre compte**, confidentialité, déconnexion) | une action par sous-écran |
+| P10 Thème (ajouté le 2026-12-14) : les trois thèmes, chacun avec un aperçu de la page du client | **Enregistrer** le thème choisi |
+| P11 Votre compte (ajouté le 2026-12-14) : nom affiché et métier ; en bas, la suppression du compte | **Enregistrer** ; en secondaire : **Supprimer mon compte** (confirmation qui redit l'effet) |
 
-P1 → P4 forment le parcours « prêt en deux minutes » (règle 1) ; le chronométrer fait partie de la recette.
+P1 → P4 forment le parcours « prêt en deux minutes » (règle 1) ; le chronométrer fait partie de la recette. Le choix du thème n'est **pas** dans ce parcours : un nouveau compte reçoit le thème A, qu'il change quand il veut dans les Réglages (décision 19.2).
 
 **Notifications** au professionnel (nouveau rendez-vous, confirmation, annulation) : Web Push, gratuit ; sur Android via l'appli Play Store, sur iPhone seulement si le site est ajouté à l'écran d'accueil (iOS 16.4 ou plus) [VÉRIFIÉ le 2026-12-14, [WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)]. Interprétation de « le voit aussitôt » : à confirmer (question 8).
 
@@ -244,7 +275,8 @@ P1 → P4 forment le parcours « prêt en deux minutes » (règle 1) ; le chrono
   - Boutons : jusqu'à 10 au total, dont au plus 2 boutons « lien » ; un bouton lien accepte **une** variable en fin d'adresse ; les boutons « réponse rapide » sont regroupés à part [VÉRIFIÉ le 2026-12-14, [Meta, composants](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/components)]. Rappel visio : « Je confirme », « J'annule », « Rejoindre la visio » (`https://<domaine>/visio/{jeton}`). Rappel sur place : les deux premiers seulement.
   - Un modèle avec réponse rapide et un autre type de bouton ne s'affiche pas sur WhatsApp ordinateur (le client est sur téléphone : accepté).
   - Réponse : webhook `messages` de type `button`, avec `context.id` = identifiant du message d'origine [VÉRIFIÉ le 2026-12-14, [Meta, webhook button](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/button)]. Signature du webhook vérifiée (en-tête `X-Hub-Signature-256`, clé secrète de l'appli).
-  - Messages libres du client (en darija ou autre) : enregistrés, non traités en V1 (point 13.3).
+  - Messages libres du client (en darija ou autre) : non traités en V1. *Précisé le 2026-12-14 (décision du PO)* : on garde **seulement la trace** de l'événement (`ProcessedWebhook` de type `INBOUND_TEXT`, pour l'idempotence et le comptage), **jamais le texte** ; pas de réponse automatique. Le texte des rappels dit que ce numéro ne lit pas les messages.
+  - *Précisé le 2026-12-14 (décision du PO)* : le lien vers C4 « Votre rendez-vous » est placé **dans le texte** des deux rappels, en fin de message, et non dans un bouton : au-delà de trois boutons, WhatsApp cache les suivants, et « Rejoindre la visio » doit rester à un geste.
 - **Limites** : un nouveau portefeuille d'entreprise peut écrire à **250 personnes différentes par 24 h** ; vérification de l'entreprise ou 2 000 messages de qualité en 30 jours pour passer à 2 000, puis 10 000, 100 000, illimité [VÉRIFIÉ le 2026-12-14, [Meta, limites](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)]. 250 suffit pour le pilote.
 - **Tarif** : facturation **par message livré** depuis le 2025-07-01 ; le Maroc a ses propres tarifs depuis le **2026-10-01** ; les messages utilitaires sont payants même dans les 24 h après un message du client ; changements de prix seulement au 1er jour d'un trimestre, avec un mois de préavis [VÉRIFIÉ le 2026-12-14, [Meta, tarifs](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)]. Montant Maroc : **0,023 USD** (utilitaire et authentification), 0,0414 USD (marketing) [NON VÉRIFIÉ sur la grille Meta, illisible par l'outil ; confirmé par [Gupshup](https://partner-docs.gupshup.io/changelog/october-2026) et cohérent avec [Gallabox](https://docs.gallabox.com/pricing-and-billing/whatsapp-pricing/rate-card.md), qui affiche 0,0264 soit 0,023 + 15 % de marge]. Soit **≈ 0,23 DH par rappel**. Un client à l'étranger est facturé au tarif de **son** pays [tarifs des autres pays NON VÉRIFIÉS].
 - **Hors réseau / panne** : un rappel en échec est marqué `FAILED` et visible du professionnel ; pas de nouvel essai automatique au-delà de 3 tentatives sur 30 minutes.
@@ -308,6 +340,8 @@ Si le pilote fait **moins de 55 séances de visio par mois**, la visio reste dan
 
 Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli iPhone.
 
+*Complété le 2026-12-14* : les décisions 19 et 20 ne changent **aucun coût mensuel** : les polices sont gratuites (licence libre) et servies par notre site, la page de présentation est servie par le même hébergement, et un dépôt public ne coûte rien. Elles ajoutent du **travail** (12 tickets de plus, partie « Historique ») et des vérifications (captures dans trois thèmes).
+
 ---
 
 ## 9. Sécurité et vie privée
@@ -335,7 +369,8 @@ Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli i
 - Limitation de débit sur la réservation, l'envoi de codes et la connexion (anti-abus et anti-facture).
 - HTTPS partout, cookies `httpOnly`, `Secure`, `SameSite=Lax` ; en-têtes de sécurité (CSP).
 - Pas de secret dans le dépôt (partie 5.4) ; journaux sans données personnelles complètes.
-- Suppression : le professionnel peut supprimer un client (et ses rendez-vous) ; la suppression d'un compte professionnel supprime toutes ses données.
+- Suppression : le professionnel peut supprimer un client (et ses rendez-vous) ; la suppression d'un compte professionnel supprime toutes ses données ; le client peut supprimer son compte. Règles détaillées en partie 5.5 (complété le 2026-12-14, décision 20.3).
+- Information des personnes : une page « confidentialité » publique (`/confidentialite`, fr et ar) dit qui édite le produit, comment le joindre, quelles données sont gardées, où elles vont (partie 9.2), combien de temps, et comment les corriger ou les supprimer ; lien depuis le formulaire C2, P1, les Réglages, la page de présentation et l'appli (exigé par Google Play ; demandé par la CNDP pour les formulaires).
 
 ### 9.4 Rappels factuels
 - La loi 09-08 prévoit une **formalité auprès de la CNDP** (déclaration, ou autorisation pour les données sensibles) avant de traiter des données personnelles, et l'encadrement des transferts hors du Maroc (WhatsApp, visio, hébergement).
@@ -363,8 +398,9 @@ Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli i
 | Services externes | Vitest + faux clients (`integrations/fakes`) | envoi WhatsApp, webhooks (signature, bouton, doublon), jetons LiveKit, webhooks LiveKit | aucun appel réseau réel en test |
 | Interface et parcours | Playwright (Chromium et WebKit, formats téléphone et ordinateur, fr et ar) | les 7 points du périmètre ; « prêt en deux minutes » | parcours principaux verts |
 | Accessibilité | @axe-core/playwright ; essais police 200 % et clavier | pages C1 à C5, P1 à P8 | aucune violation « critique » ou « sérieuse » |
-| Performance | Lighthouse (mobile, réseau lent simulé) sur C1 | page de réservation | JavaScript initial ≤ 100 Ko compressé ; affichage principal ≤ 2,5 s |
-| Manuel | vrais téléphones | visio Android/Chrome et iPhone/Safari, rappel WhatsApp réel, aperçu du lien dans WhatsApp et Instagram, lecteur d'écran (TalkBack, VoiceOver) | protocole dans `docs/tests.md` |
+| Performance | Lighthouse (mobile, réseau lent simulé) sur C1, dans les trois thèmes, et sur la page de présentation | page de réservation, page de présentation | JavaScript initial ≤ 100 Ko compressé ; affichage principal ≤ 2,5 s ; **une seule famille de police téléchargée** (deux pour le thème C en arabe), **≤ 100 Ko de polices** [à confirmer par mesure au ticket 032-a] |
+| Thèmes (ajouté le 2026-12-14, ADR 007) | Vitest (jetons), Playwright (captures, réseau), axe | chaque jeu (A, B, C, produit) complet ; contrastes calculés automatiquement ; aucune couleur hors des fichiers de thème ; par écran : comportement testé dans le thème A, **6 captures** en matrice réduite (A-fr-téléphone, A-ar-ordinateur, B-ar-téléphone, B-fr-ordinateur, C-fr-téléphone, C-ar-ordinateur), axe dans les trois thèmes, police à 200 % dans A et dans le thème à la police la plus large | voir ADR 007, « Stratégie de test », et ce qu'elle ne couvre pas |
+| Manuel | vrais téléphones | visio Android/Chrome et iPhone/Safari, rappel WhatsApp réel, aperçu du lien dans WhatsApp et Instagram, lecteur d'écran (TalkBack, VoiceOver) ; le porteur essaie dans le thème A (et le sien), les autres par les captures | protocole dans `docs/tests.md` |
 
 ---
 
@@ -372,6 +408,8 @@ Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli i
 
 ### 12.1 Intégration continue (GitHub Actions, Linux)
 Jobs : `changes` (filtre de chemins) → `check` (format, lint, types, tests unitaires) ; `integration` (avec service PostgreSQL 18) ; `e2e` (Playwright Chromium + WebKit) ; `build` (Next.js). Jobs en parallèle après `changes`. Détail dans `docs/deploiement.md` (devops).
+
+*Complété le 2026-12-14* : le dépôt sera **public** (décision 20.1) ; les minutes de vérification ne sont donc plus une contrainte. La CI est un ticket à part (031), après la relecture de ce qui sera publié (030) et la création du dépôt par le porteur ; le squelette (001) ne dépend plus du dépôt distant.
 
 ### 12.2 Environnements et publication
 - **Recette** : branche `develop` déployée sur Render (environnement séparé, numéro WhatsApp de test de Meta, projet LiveKit de test).
@@ -425,6 +463,7 @@ Téléphone Android du porteur (Chrome, WhatsApp) : ouvrir l'adresse de recette 
 - Aperçu du lien dans WhatsApp (taille d'image acceptée) : à vérifier sur appareil.
 - Liste CNDP en vigueur des pays « à protection suffisante » : non relue.
 - Version de JDK attendue par Bubblewrap 1.28 : à vérifier au ticket Android.
+- *Ajoutés le 2026-12-14 (ADR 007)* : poids réel des polices des trois thèmes (et existence de versions « variables ») ; téléchargement d'une seule famille par page sans préchargement (à prouver par un test au ticket 032-a) ; rendu de l'arabe dans l'image d'aperçu du lien selon la police du thème (ticket 017) ; mise à jour de l'aperçu déjà partagé dans WhatsApp après un changement de thème (probablement non) ; blocage des envois contenant un secret sur GitHub (ticket 030).
 
 ### 13.3 Précisions laissées au PO et au designer (sans nouvelle fonction)
 Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de réservation, textes exacts des modèles WhatsApp (fr, ar, vouvoiement), réponse aux messages libres envoyés au numéro WhatsApp, chiffres arabes ou occidentaux en arabe, ce que voit le client « avec compte » au-delà de la liste de ses rendez-vous.
@@ -442,6 +481,7 @@ Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de r
 - Adresse du lieu pour les rendez-vous sur place.
 - Encaissement de l'abonnement et plafond mensuel d'usage (après le pilote).
 - Appli iPhone sur l'App Store.
+- *Ajoutés le 2026-12-14 (décision 19, ADR 007)* : choix libre des couleurs et des polices par le professionnel ; logo ou photo téléversés ; plus de trois thèmes ; thème différent pour l'espace du professionnel et pour ses clients ; sous-domaine par professionnel ; nom de domaine propre au professionnel ; thème sombre (question du designer en attente).
 
 ---
 
@@ -449,3 +489,5 @@ Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de r
 - 2026-12-14 — création (architecte), statut brouillon à valider par le porteur ; ADR 001 à 006 proposées.
 - 2026-12-14 — relecture du chef de projet : versions d'outils et retour du Maroc à GMT recoupés (registre npm, base de fuseaux IANA) ; réserve ajoutée sur la liste CNDP (résumé et question 3) ; « rendez-vous manqué » sorti de la V1 (5.2, 13.4) ; question 12 ajoutée (client prévenu quand le professionnel annule) ; visio dans l'appli Play Store ajoutée à l'essai prévu (13.2).
 - 2026-12-14 — **validé par le porteur** (« Je valide tout ») : les douze réponses par défaut de la partie 13.1 sont acceptées ; ADR 001 à 006 passées au statut « accepté » ; règle « annulation par le professionnel » ajoutée en 6.1.
+- 2026-12-14 — découpage en tickets (architecte) : modèle de données complété en 5.2 pour garder la trace du message WhatsApp envoyé au client quand le professionnel annule (question 12) : `Reminder` reçoit le type `CANCELLED_BY_PROFESSIONAL` et les champs `templateName`, `locale`, `attempts` ; renvoi ajouté en 6.1. Aucun autre choix validé n'est modifié. Tickets : `docs/tickets/LISEZMOI.md`.
+- 2026-12-14 — décisions 19 et 20 du porteur et avis du PO intégrés (architecte). **Ce qui change** : thèmes par professionnel et identité du produit (ADR 007 proposée ; résumé 11, parties 2, 4, 7, 11, 13.2, 13.4) ; modèle de données : `Professional.theme` (défaut `CLAY`) et `deletionRequestedAt` ajoutés, `defaultMode` remplacé par `WeeklyAvailability.mode` (mode par plage horaire, décision 20.4) ; nouvelle partie 5.5 « Corriger et supprimer » (décision 20.3) ; dépôt public (5.4, 12.1, décision 20.1) ; page de présentation, page de confidentialité, page de suppression de compte, écrans P10 « Thème » et P11 « Votre compte » (partie 7) ; budget de polices ajouté à la partie 11 ; coûts mensuels inchangés (8.4) ; deux décisions du PO reportées en 8.1 (lien vers C4 dans le texte du rappel ; messages libres : la trace seulement, d'où `ProcessedWebhook.kind`). **Pourquoi** : décisions du porteur du 2026-12-14 (19, 20) et avis du PO (`docs/revues/2026-12-14-ordre-des-etapes-po.md`). Aucun autre choix validé n'est modifié. Découpage : 53 tickets (12 de plus).

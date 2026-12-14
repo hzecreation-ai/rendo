@@ -1,0 +1,31 @@
+# Ticket 027 — Compte client facultatif, par code WhatsApp (fiche parent)
+
+- **Statut** : à faire
+- **Besoins** : principe « deux types de comptes » ; précision « compte client facultatif, par un code reçu sur WhatsApp ; il regroupe ses rendez-vous chez tous les professionnels » ; architecture parties 5.2 (`User`, `Client.userId`), 7.1 (C3, C6, C7), 9.3 ; question 7
+- **ADR** : 005 (comptes et connexion), 004 (modèle `code_connexion`)
+
+## Besoin (porteur)
+« Parce que sinon le client a déjà un compte aussi comme le pro » (décision 8) ; « code reçu sur WhatsApp pour le client. Ni mot de passe ni SMS » (décision 17.7).
+
+## Ce que tu pourras faire à la fin
+Après avoir réservé, un client peut, s'il le veut, créer son compte en recevant un code sur WhatsApp. Il retrouve alors en un seul endroit tous ses rendez-vous, chez tous les professionnels qui utilisent l'appli.
+
+## Découpage
+| Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Statut |
+|---|---|---|---|---|
+| 027-a | Connexion du client par code WhatsApp (écran C6) et rattachement de ses fiches | rien (caché : aucun lien vers `/connexion`) | M | à faire |
+| 027-b | Écran C7 « Mes rendez-vous » | rien (caché) | S | à faire |
+| 027-c | Le client supprime son compte depuis C7 (ajouté le 2026-12-14, décision 20.3) | rien (caché) | S | à faire |
+| 027-z | **Rendre visible** : proposition depuis C3, modèle `code_connexion` chez Meta, essai réel | le compte client apparaît | S | à faire |
+
+## Comment la fonction reste cachée
+- Interrupteur `CLIENT_ACCOUNT_VISIBLE` = faux : `/connexion` et `/mes-rendez-vous` répondent « introuvable » ; C3 ne propose pas de créer un compte. Tests des deux positions.
+
+## Décisions communes à tous les sous-tickets
+- 2026-12-14, architecte : le compte client est un `User` avec un numéro vérifié ; à la vérification, toutes les fiches `Client` portant ce numéro, chez tous les professionnels, sont reliées au compte. Un client connecté ne voit que les rendez-vous liés à son numéro vérifié.
+- 2026-12-14, architecte : un professionnel qui a aussi des rendez-vous comme client garde deux usages séparés (pas de mélange des écrans) ; cas rare, à confirmer par le PO.
+- 2026-12-14, PO : **confirmé** — deux usages séparés, sans mélange des écrans.
+- 2026-12-14, architecte : C6 et C7 portent l'identité du produit (communs à plusieurs professionnels) ; un rendez-vous ouvert depuis C7 s'affiche dans le thème de son professionnel (ADR 007). Suppression du compte client : sous-ticket 027-c.
+
+## Points à relire par un professionnel (domaine sensible)
+Sans objet (domaine « courant »). Rappel : la liste des rendez-vous d'un client chez un thérapeute peut révéler un état de santé ; le client ne voit que les siens.
