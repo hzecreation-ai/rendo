@@ -101,6 +101,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
     Les points 2, 3 et 4 complètent le périmètre de la décision 16. Le découpage lui-même (jalon 3) reste à valider, une fois les thèmes et ces réponses intégrés.
 
+21. **La page de présentation ne parle pas des thèmes.** En voyant un brouillon du designer pour la page de présentation du produit (une vitrine des trois thèmes et la phrase « trois thèmes au choix ») : « Faut pas parler de thème sur la page ! » La page de présentation et la page de connexion et d'inscription présentent l'outil lui-même, sans mention des thèmes ; les thèmes n'apparaissent que dans l'espace du professionnel, au menu « Thème ». Le thème A reste attribué d'office à la création du compte, sans texte qui l'annonce. Le porteur a aussi demandé si ce qu'il voyait était la maquette finale : les planches doivent dire clairement, en mots simples, qu'elles servent à choisir un style et ne sont pas la page finale.
+
 ## Points pas encore tranchés
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).

@@ -43,7 +43,7 @@ Précisions validées avec l'architecture le 2026-12-14 (elles complètent les s
 
 Précisions du porteur du 2026-12-14 sur l'identité (décision 19 de `docs/decisions.md`) :
 - **Thèmes** : trois thèmes au choix du professionnel, par un menu « thème » : A « Argile » (**thème par défaut** d'un nouveau compte), B « Nuit et safran », C « Encre ». Le professionnel peut en changer quand il veut.
-- **Page de présentation du produit** : une page « très bien designée » qui représente l'outil, avec sa propre identité (aucun des trois thèmes). C'est de là qu'un professionnel crée son compte, avant de basculer dans l'appli avec le thème A.
+- **Page de présentation du produit** : une page « très bien designée » qui représente l'outil, avec sa propre identité (aucun des trois thèmes). C'est de là qu'un professionnel crée son compte, avant de basculer dans l'appli avec le thème A. **Cette page ne parle pas des thèmes**, pas plus que la page de connexion et d'inscription : elles présentent l'outil lui-même (décision 21). Les thèmes n'apparaissent que dans l'espace du professionnel, au menu « Thème ».
 - **Adresse de la page du professionnel** : sous l'adresse du produit (`notre-site/nom-du-professionnel`).
 
 Précisions du porteur du 2026-12-14 sur le découpage (décision 20) :
