@@ -1,6 +1,6 @@
 # Ticket 002 — Modèle de données et cloisonnement entre professionnels
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -95,7 +95,71 @@ Aucune.
 - Une base jetable peut rester si un lancement de tests est interrompu brutalement (nom `rdv_test_run_…`) ; `dropTestDatabase` refuse tout autre nom.
 - Conditions de vérification : base vide (listes vides, migration sur base neuve), insertion refusée (chevauchement, client d'un autre professionnel, plages et numéros mal formés, doublons) ; valeurs extrêmes : nom arabe + latin de plus de 500 caractères, numéros marocain, français, canadien et de 15 chiffres. Les autres conditions (thème, police, écran, réseau) sont sans objet : aucun écran.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (14/12/2026)
+
+**Verdict : vert.** Schéma, migration et couche d'accès conformes ; chaque critère a sa preuve ; un défaut de concurrence mineur trouvé dans `findOrCreateClient` (BUG-001, à corriger avant le ticket 015) ; quatre écarts à faire trancher par l'architecte (voir « Important »).
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, puis `E2E_PORT=3112 pnpm test:e2e`, dans le worktree QA `qa/002` (base Docker partagée, port 5433).
+- Avant les ajouts QA : vert ; 30 + 7 + 66 (`@rdv/db`, 7 fichiers) + 16 tests ; build compris ; e2e 16/16.
+- Après les ajouts QA : vert ; 30 (architecture) + 7 (`domain`) + **72 réussis, 1 ignoré** (`db` ; l'ignoré est le reproducteur de BUG-001) + 16 (`web`) ; e2e 16/16. Le test « réservations simultanées » rejoué seul 5 fois : 5 fois vert.
+
+### Critères d'acceptation
+- CA1 : ✅ lecture du schéma et de la migration (13 tables, 11 énumérations, `Reminder.kind` avec `CANCELLED_BY_PROFESSIONAL`, `UsageEvent`, `PushSubscription`, `ProcessedWebhook.kind`, `AccessLink`) ; UUID et `timestamptz` vérifiés en base (`schema.int.test.ts`) ; tables Better Auth vérifiées par `auth-tables.test.ts` (écrites à la main : voir « Important »).
+- CA1 bis : ✅ `Theme` à trois valeurs, colonne `NOT NULL DEFAULT 'CLAY'` (vérifié par Prisma **et** par une insertion SQL brute, test QA) ; `deletionRequestedAt` facultatif ; `WeeklyAvailability.mode` obligatoire sans défaut (insertion sans mode refusée) ; pas de `defaultMode` ; `Appointment.mode` gardé quand la plage change.
+- CA2 : ✅ `btree_gist` + `Appointment_no_overlap` (`[)`, hors `CANCELLED`) ; seconde insertion → `SlotTakenError` ; **deux réservations lancées en même temps** : une passe, l'autre reçoit « créneau pris » (test QA) ; `NO_SHOW` garde le créneau (test QA).
+- CA3 : ✅ les cinq unicités demandées, testées une à une (`schema.int.test.ts`).
+- CA4 : ✅ chaque fonction de `forProfessional` filtre sur `professionalId` (lecture du code) ; liste des exports figée (`index.test.ts`). Réserve : `getDb()` et `createDbClient()` restent exportés et donnent un accès sans filtre (voir « Important »).
+- CA5 : ✅ les 14 fonctions (`getProfile`, `updateProfile`, 3 pour les plages, 4 pour les clients, 5 pour les rendez-vous) plus `findProfessionalByUserId` ont leur test « A ne voit ni ne modifie rien de B » ; la QA a ajouté les champs en trop (`professionalId`, `status`, `startsAt`, `id`, `userId`) sur `findOrCreateClient`, `createAppointment`, `updateAppointmentStatus`, `updateProfile`.
+- CA6 : ✅ trois cascades de la partie 5.5 testées (`cascade.int.test.ts`) ; lecture des `ON DELETE` de la migration conforme (`SET NULL` pour `Client.userId`, `UsageEvent` gardé quand un client est supprimé).
+- CA7 : ✅ chaque lancement des tests crée une base vide, y rejoue `migrate deploy`, la supprime (aucune base `rdv_test_run_…` restante après la passe) ; absence de dérive vérifiée à la main : `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma` sur une base migrée → « empty migration ». `pnpm db:migrate` **non lancé** sur la base partagée `rdv` (consigne) ; CI : ticket 031.
+- CA8 : ✅ `pnpm db:seed` lancé deux fois sur une base jetable QA : 3 professionnels (`demo-salma` CLAY fr, `demo-karim` NIGHT_SAFFRON fr, `demo-yasmine` INK ar), visio et sur place chez chacun, 3 clients et 4 ou 5 rendez-vous chacun, sans doublon ; refus avec `NODE_ENV=production` ; une `DATABASE_URL` posée garde la priorité sur `.env.local`. Données fictives : e-mails `example.com`, numéros français 06 39 98 et nord-américain 555-01xx réservés à la fiction (voir « Mineur » pour les numéros marocains). Pas encore utilisé par un test de bout en bout (écart déclaré, normal).
+- CA9 : ✅ suite complète verte.
+
+### Conditions de vérification
+- Thème, police agrandie, petit écran, hors ligne, conditions d'usage : sans objet (aucun écran).
+- États vide / erreur : ✅ listes vides pour un professionnel sans données ; insertions refusées (chevauchement, client d'un autre professionnel, plages et numéros mal formés, doublons, tentatives > 3).
+- Valeurs extrêmes : ✅ nom arabe + latin de plus de 500 caractères ; numéros marocain, français, canadien, 15 chiffres ; 16 chiffres refusé.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important (à trancher par l'architecte, aucun ne bloque la fusion) :
+- **Tables de connexion écrites à la main** : acceptable ; `auth-tables.test.ts` compare les **noms** de champs à `getAuthTables` (types, caractère obligatoire et unicité ne sont pas comparés). Au ticket 008, confirmer avec la vraie configuration et le générateur de Better Auth s'il est installé ; garder la liste des plugins du test égale à la configuration réelle.
+- **Identifiants UUID et Better Auth** : Better Auth fabrique par défaut ses propres identifiants (texte non UUID) ; avec `@db.Uuid`, ses insertions échoueront tant que `advanced.database.generateId` n'est pas réglé (ticket 008). À écrire dans le ticket 008 comme critère.
+- **`User.email` obligatoire et unique** (5.2 dit `email?`) : cohérent avec Better Auth, mais l'ADR 005 rejette l'e-mail pour le client (option 8) ; un client WhatsApp aura une adresse technique fabriquée (`getTempEmail`). À décider : garder (recommandé, moins de friction avec Better Auth) en notant dans 5.2 et l'ADR 005 que cette adresse n'est ni montrée ni utilisée pour écrire, ou rendre la colonne facultative.
+- **Accès sans filtre encore exportés** : `getDb()` / `createDbClient()` (ticket 001) permettent à `apps/web` d'écrire `getDb().client.findMany()` sans filtre. CA4 est tenu par convention et par la liste figée des exports, pas par un outil. Proposition : règle de lint (par ex. `no-restricted-syntax` sur `.client.` / `.appointment.` hors de `packages/db`) ou ne plus exporter `getDb` mais une fabrique `forProfessional` déjà reliée.
+
+Mineur :
+- `packages/db/src/professional-scope.ts:158` — `findOrCreateClient` n'est pas sûr en cas d'appels simultanés (erreur `P2002`) : **BUG-001**, reproducteur désactivé ajouté.
+- `packages/db/scripts/seed.mjs` — `vite` n'est pas déclaré dans `@rdv/db` (trouvé à la racine) : fonctionne, à déclarer si le paquet doit rester autonome. `db:seed` à ajouter au tableau « Commandes exactes » du `CLAUDE.md` (chef de projet).
+- `migration.sql:357` — `"startLocal" < "endLocal"` compare des textes avec le classement de la base (`en_US.utf8`) ; juste pour le format « HH:MM » imposé juste au-dessus, mais `COLLATE "C"` le rendrait indépendant du classement. Pas de contrainte sur `cancelledAt`/`cancelledBy` cohérents avec `CANCELLED` (laissé à `domain`, acceptable).
+- Numéros marocains de démonstration `+212 6 00 00 0x xx` : aucune plage « fiction » officielle au Maroc, donc rien ne garantit qu'ils ne sont pas attribués. Sans risque tant que les messages de recette ne partent qu'aux numéros déclarés chez Meta et que le jeu est refusé en production ; à garder en tête au ticket des rappels.
+- `index.ts:2` — commentaire « Dépend de `@rdv/domain` (types) seulement » : rien n'est encore importé de `domain`.
+- `docs/tests.md` : les branches 003 et 004 ajoutent aussi leur section juste après la partie 2 ; conflit de fusion simple attendu (garder les trois sections).
+
+Préparation de la fusion avec 003 et 004 (`packages/domain`) : **aucune différence de valeurs**. Mode `VIDEO`/`IN_PERSON` (003 `AvailabilityMode`, 004 `AppointmentMode`) ; statuts 004 = `BOOKED`, `CONFIRMED`, `CANCELLED`, `NO_SHOW` + `COMPLETED` calculé, absent de l'énumération Prisma comme prévu (le type de `domain` est plus large : un `COMPLETED` passé à `updateAppointmentStatus` est refusé par TypeScript, ce qui est voulu) ; `CancelledBy`, `ReminderKind`, `ReminderStatus`, `UsageKind`, langues `fr`/`ar` identiques. Mêmes noms de types dans `@rdv/db` et `@rdv/domain` (`AppointmentStatus`, `AppointmentMode`, `CancelledBy`, `ReminderKind`, `ReminderStatus`, `UsageKind`) : importer l'un ou l'autre explicitement ; un test de correspondance des valeurs serait utile au premier ticket qui relie les deux.
+
+### Petites corrections faites par la QA (commit séparé)
+- Aucune.
+
+### Tests ajoutés par la QA
+- `schema.int.test.ts` : « deux réservations simultanées du même créneau : une seule passe, l'autre reçoit « créneau pris » » ; « un rendez-vous NO_SHOW garde son créneau occupé » ; « la base elle-même met CLAY par défaut, même pour une ligne écrite hors de Prisma ».
+- `professional-scope.int.test.ts` : bloc « champs en trop (QA) » (3 tests) ; reproducteur désactivé « BUG-001 : findOrCreateClient simultané… ».
+
+### Contre-épreuves
+- Filtre `...owned` retiré de `getClient` → « getClient : la fiche de B est introuvable pour A » échoue (`expected { … } to be null`) ; annulée.
+- Contrainte `Appointment_no_overlap` retirée de la migration (rejouée sur la base jetable) → 5 tests du chevauchement échouent, dont « deux réservations simultanées » ; annulée.
+- `createAppointment` qui recopie tout l'objet (`{ professionalId, ...appointment }`) → « … ignorent un professionalId glissé » échoue ; annulée.
+- Défaut de la colonne `theme` passé à `'INK'` dans la migration → les tests du développeur **restent verts** (Prisma remplit lui-même `@default(CLAY)`) ; le test QA ajouté échoue ; annulée.
+- Reproducteur BUG-001 activé → échoue (`P2002`) ; remis en `it.skip`.
+- `git diff` vide après chaque contre-épreuve.
+
+### Non vérifié
+- `pnpm db:migrate` sur la base partagée `rdv` (consigne : ne pas y appliquer de migration) ; remplacé par `migrate deploy` + `migrate diff` sur une base jetable.
+- Fonctionnement réel avec Better Auth (aucune configuration avant le ticket 008).
+- Migration en CI (ticket 031). Aucun essai sur appareil : sans objet, aucun écran.
 
 ## Recette PO (JJ/MM/AAAA)
 
