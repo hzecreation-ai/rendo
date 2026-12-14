@@ -1,13 +1,13 @@
 # Ticket 003 — Logique métier : créneaux libres et fuseaux horaires
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
 - **Dépendances** : 001
 - **Besoins** : périmètre points 1 et 3 ; architecture parties 6.1 (créneaux libres) et 6.2 ; ADR 006
 - **Recette PO** : requise (valeurs par défaut : durée d'un rendez-vous, délai minimal pour réserver, horizon de réservation)
-- **Branche** : `feature/003-logique-creneaux-fuseaux`
+- **Branche** : `feature/003-creneaux-fuseaux`
 
 ## Besoin (porteur)
 « On réserve un créneau, et la visio a lieu le jour du rendez-vous » (modèle Doctolib, `CLAUDE.md`). Certains clients vivent à l'étranger : une erreur d'une heure fait rater le rendez-vous.
