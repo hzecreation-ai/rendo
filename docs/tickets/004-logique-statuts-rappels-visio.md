@@ -1,6 +1,6 @@
 # Ticket 004 — Logique métier : statuts, rappels à planifier, fenêtre de visio, compteurs
 
-- **Statut** : revue + QA verte, à fusionner (recette PO requise avant la PR)
+- **Statut** : recette PO faite, à fusionner
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -47,6 +47,12 @@ Aucune.
 ## Décisions
 - 2026-12-14, PO : rappels à **24 h avant** et **60 minutes avant** validés (décision du porteur 17.6) ; conséquence acceptée : un rendez-vous pris moins de 24 h à l'avance n'a que le rappel d'une heure avant (S-005).
 - 2026-12-14, PO : fenêtre d'accès à la visio **de 15 minutes avant le début à 30 minutes après la fin** validée [P] (S-006).
+- 2026-12-14, PO (recette) : réponse au rappel (« Je confirme » ou « J'annule ») **ignorée dès l'heure de début**, avec la raison `APPOINTMENT_PAST` : accepté [P] (S-021). Raisons : même borne que le message d'annulation, règle simple ; à partir de l'heure de début, le rendez-vous se règle directement entre le professionnel et son client (il a son numéro). Risque assumé : un client qui appuie sur « J'annule » à 18 h 05 croit avoir annulé, et le professionnel ne le voit pas. À mesurer pendant le pilote (ticket 021-d).
+- 2026-12-14, PO (recette) : quand le **client** annule, les rappels restants sont aussi sautés (`SKIPPED`) : accepté [P] (S-022). Un rappel pour un rendez-vous annulé serait une erreur pour le client.
+- 2026-12-14, PO (recette) : rappel « la veille » = **24 h avant l'instant** du rendez-vous (ADR 006, S-005), et non « la veille à la même heure » : accepté [P] (S-018). Conséquence connue : pour un client dont le pays change d'heure dans ces 24 h, le rappel arrive une heure plus tôt ou plus tard à sa montre (R-R02 : 9 h au lieu de 10 h à Paris) ; sans effet au Maroc. Les textes des rappels ne disent donc jamais « demain » ni « dans une heure », mais la date et l'heure (ticket 021-c).
+- 2026-12-14, PO (recette) : le professionnel qui annule **après l'heure de début** : le domaine le permet sans message au client, accepté ; mais l'écran P6 ne propose **pas** le bouton « Annuler » une fois l'heure de début atteinte (ticket 018) [P] (S-023). Raisons : un message « votre rendez-vous est annulé » qui arrive pendant la séance n'aide plus le client ; sans `NO_SHOW` en V1, ce bouton servirait à noter un client absent et fausserait le nombre d'« annulés par le professionnel » ; à la dernière minute, le professionnel prévient son client directement (son numéro est sur P6).
+- 2026-12-14, PO (recette) : valeurs confirmées : 24 h et 60 min avant (décision du porteur 17.6, S-005) ; visio ouverte 15 min avant (temps d'autoriser caméra et micro et de vérifier le son) et jusqu'à 30 min après la fin (séance qui déborde, reconnexion après une coupure) (S-006) [P]. La fermeture empêche d'entrer ou de revenir ; elle ne doit pas couper net une séance en cours (ticket 022-b).
+- 2026-12-14, PO (recette) : statut `COMPLETED` dès l'heure de fin, `NO_SHOW` jamais produit ; un rappel dû exactement maintenant reste à envoyer ; deux rappels par défaut, réglage sous forme de liste ; `rappel_sur_place` tant que la visio est cachée : acceptés [P] (S-024, S-025).
 
 ## Réalisation (développeur, 14/12/2026)
 
@@ -164,6 +170,17 @@ Mineur :
 - Rien sur appareil : sans objet (aucun écran, aucun envoi réel).
 - Comportement réel de la tâche planifiée et du webhook WhatsApp : hors périmètre (021-c).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (14/12/2026)
+**Verdict : accepté avec réserves**, **sur dossier** (lecture du ticket, de la revue + QA et des cas recalculés R-R01, R-R02, R-L01 à R-L04 ; aucun écran, aucun envoi réel, pas d'appareil).
+- Comportement : juste. Transitions conformes à l'architecture (5.2) ; rappels à 24 h et 60 min, rappel dont l'heure est passée non envoyé ; message d'annulation seulement avant l'heure de début et jamais sauté ; réponses tardives ignorées avec une raison ; fenêtre de visio 15 min / 30 min ; modèle `rappel_sur_place` tant que la visio est cachée ; plafond sans effet. Les quatre points soumis au PO sont acceptés (partie « Décisions »).
+- Textes : aucun texte visible dans ce ticket. Contrainte reportée aux textes des rappels (021-c) : jamais « demain » ni « dans une heure ».
+- Utile à l'utilisateur dans ses conditions d'usage réelles : oui ; le professionnel n'a rien à faire pour que les rappels partent ou s'arrêtent, et le client n'en reçoit pas pour un rendez-vous annulé.
+- Sources : S-005 et S-006 déjà au registre ; ajoutés le 2026-12-14 : S-018 (rappel de la veille = 24 h avant l'instant), S-021 à S-025.
+- Suite (réserves, écrites dans les tickets qui les reprennent, dépôt principal, branche `docs/recette-003-004`) :
+  - **018** : pas de bouton « Annuler » une fois l'heure de début atteinte ; le numéro du client reste visible.
+  - **021-c** : relire le statut du rendez-vous avant **chaque** envoi, y compris un nouvel essai après un échec ; textes des rappels avec la date et l'heure, jamais « demain » ni « dans une heure ».
+  - **021-d** : réponses ignorées notées avec leur raison, comptables pendant le pilote.
+  - **022-b** : la fermeture de l'accès (fin + 30 min) empêche d'entrer ou de revenir, sans couper net une séance en cours.
+  - Pour l'architecte (pas une réserve métier) : aligner `docs/architecture.md`, 6.1 (« `DAY_BEFORE` à J-1 même heure ») sur l'ADR 006 et S-005 (« 24 h avant l'instant »).
 
 ## PR
