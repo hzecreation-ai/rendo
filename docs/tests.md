@@ -174,7 +174,7 @@ Envoi réel et relances (021-c) ; webhook et idempotence (021-c/d) ; salle de vi
 
 ## 5. Modèle de données et cloisonnement (ticket 002) — architecture 5.2, 5.5, 9.3 ; ADR 002, 005, 007
 
-Tests dans `packages/db/src/` : `schema.int.test.ts`, `professional-scope.int.test.ts`, `cascade.int.test.ts`, `demo-data.int.test.ts`, `errors.test.ts`, `index.test.ts` ; `apps/web/src/auth-tables.test.ts`.
+Tests dans `packages/db/src/` : `schema.int.test.ts`, `professional-scope.int.test.ts`, `cascade.int.test.ts`, `demo-data.int.test.ts`, `errors.test.ts`, `professional-scope.test.ts`, `index.test.ts` ; `apps/web/src/auth-tables.test.ts`.
 
 ### Référence et nominal
 | Id | Entrée | Attendu | Test |
@@ -219,8 +219,16 @@ Tests dans `packages/db/src/` : `schema.int.test.ts`, `professional-scope.int.te
 | D-I02 | Plage : jour 7 ou −1, « 9:00 », « 25:00 », début ≥ fin | refusée | idem |
 | D-I03 | Doublons : `slug`, `userId`, (professionnel, numéro), (rendez-vous, type de message), (fournisseur, id de webhook) ; tentatives > 3 | refusés | idem |
 
-### Bugs connus
-- BUG-001 : `findOrCreateClient` appelé en même temps pour un nouveau numéro → erreur `P2002`. Reproducteur désactivé dans `professional-scope.int.test.ts`.
+### Fiche client créée en même temps (BUG-001, corrigé)
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| D-B01 | 3 appels simultanés de `findOrCreateClient` pour un nouveau numéro (10 fois) | même fiche pour tous, sans erreur | `professional-scope.int.test.ts` (« BUG-001 : … renvoie la même fiche ») |
+| D-B02 | A et B créent en même temps, deux fois chacun, une fiche pour le même nouveau numéro (5 fois) | une fiche par professionnel, chacune avec son nom | idem (« BUG-001 : … garde deux fiches séparées ») |
+| D-B03 | `upsert` échoue sur une autre erreur que l'unicité (vérification, clé étrangère, erreur quelconque) | l'erreur d'origine remonte, aucune relecture | `professional-scope.test.ts` (QA, sans base) |
+| D-B04 | Violation d'unicité mais fiche introuvable à la relecture | l'erreur d'origine remonte | idem (QA) |
+| D-B05 | Reconnaissance de la violation d'unicité (`P2002`, `23505`) | vrai ; faux pour `23P01`, une erreur quelconque, un objet, `null` | `errors.test.ts` |
+
+Contre-épreuves (QA BUG-001, 2026-12-14) : correction retirée → D-B01 et D-B02 rouges (`P2002`) ; relecture sans le filtre du professionnel → D-B02 rouge ; relecture sur toute erreur → D-B03 rouge (aucun test d'avant la QA ne le voyait).
 
 ### Non couvert par un test automatique
 - `pnpm db:seed` en ligne de commande (chargement par Vite, refus si `NODE_ENV=production`, priorité d'une `DATABASE_URL` posée sur `.env.local`) : vérifié à la main par la QA 002 sur une base jetable.
