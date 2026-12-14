@@ -1,0 +1,61 @@
+# Maquettes de l'étape 3 — à valider
+
+*Statut : **validées par le porteur le 2026-12-14** (« Je valide tout », décision 23 de `docs/decisions.md`), avec les trois réponses par défaut.*
+
+*Préparé par le designer le 2026-12-14. Statut : **à valider par toi**. Les textes sont aussi relus par le product-owner ; les textes arabes doivent être relus par une personne dont l'arabe est la langue maternelle avant le code.*
+
+## En bref
+- Voici les **six maquettes** des écrans de l'étape 3 : ta page de présentation, et le chemin d'un professionnel de « Créer votre compte » jusqu'à son lien partagé sur WhatsApp.
+- Chaque maquette est **une page à ouvrir d'un double-clic** (fichier `.html`). Un bandeau jaune en haut rappelle que ce sont des maquettes : les noms et les créneaux sont des exemples.
+- Chaque maquette a sa **fiche** (fichier `.md` du même nom) pour l'équipe : textes, règles, ce que le développeur devra vérifier.
+- Tu peux **cliquer** sur les cases, les durées et les choix « Visio | Sur place » : ils réagissent. Le reste ne fait rien (ce sont des images de l'écran).
+- Le chemin complet tient en **7 gestes avec Google** (aucun champ à taper) et **10 gestes avec un code par e-mail** (3 champs). Estimation : moins d'une minute avec Google, une minute et demie avec l'e-mail. Le vrai chronométrage se fera sur la recette.
+
+## L'ordre conseillé pour les regarder
+
+| # | Fichier | Ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `page-de-presentation.html` | La page du produit, en entier, en français et en arabe | 033 |
+| 2 | `p1-connexion.html` | Créer son compte ou se connecter : Google, ou un code reçu par e-mail | 008, 013 |
+| 3 | `p2-votre-profil.html` | Étape 1 sur 3 : son nom et, s'il veut, son métier | 009 |
+| 4 | `p3-vos-creneaux.html` | Étape 2 sur 3 : la durée, les propositions à cocher, la semaine, visio ou sur place pour chaque plage | 010 |
+| 5 | `p4-votre-lien.html` | Étape 3 sur 3 : « Votre lien est prêt », « Partager sur WhatsApp » | 011 |
+| 6 | `elements-de-base.html` | Les briques communes (boutons, champs, messages, menu) dans les trois thèmes et l'identité du produit | 007, 032-a |
+
+Les écrans 1 et 2 sont dans l'identité du produit (« Carnet », crème et prune), **sans aucune mention des thèmes**. Les écrans 3 à 5 sont dans le thème « Argile », que reçoit tout nouveau compte, avec à chaque fois une vue en « Nuit et safran » et une en « Encre » pour montrer que rien ne bouge d'un thème à l'autre.
+
+Dans chaque maquette : téléphone et ordinateur, français et arabe, puis les cas particuliers (chargement, erreur, hors ligne, texte très long, grande police).
+
+## Ce que tu valides
+1. **La page de présentation** : l'ordre des blocs et ce qu'elle dit (rien d'inventé : pas de prix, pas de témoignage, pas de chiffre).
+2. **Le parcours P1 → P4** : une seule page pour « créer son compte » et « se connecter » ; puis trois étapes numérotées, sans menu, jusqu'au lien.
+3. **L'écran des créneaux** : la durée en un geste (60 minutes déjà choisies), les trois propositions à cocher, et « Visio | Sur place » sur chaque plage.
+4. **L'écran du lien** : « Partager sur WhatsApp » en bouton principal, « Copier le lien » en second, et le message envoyé avec le lien : « Bonjour, vous pouvez prendre rendez-vous avec moi ici : {lien} ».
+5. **Les briques communes** : leur allure dans les trois thèmes.
+
+Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te déplaît.
+
+## Trois questions (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
+
+1. **Pendant la mise en route (profil, créneaux, lien), on cache le menu et on affiche seulement « Étape 1 sur 3 », « 2 sur 3 », « 3 sur 3 » ?**
+   Le professionnel n'a qu'un chemin, vers l'avant ; le menu (Agenda, Clients, Votre lien, Réglages) apparaît une fois son lien prêt.
+   **Par défaut : oui.**
+
+2. **Sur l'écran des créneaux, rien n'est coché à l'arrivée : c'est le professionnel qui coche « En semaine, en journée » (ou une autre proposition) ?**
+   L'autre choix serait de cocher d'avance « En semaine, en journée » : un geste de moins, mais le risque qu'un professionnel publie sans les lire des horaires qui ne sont pas les siens.
+   **Par défaut : rien de coché.**
+
+3. **La page de présentation garde ses trois blocs sous le haut de page (« Comment ça marche », « Pour vos clients aussi, c'est simple », « Tout au même endroit ») ?**
+   L'autre choix : une page plus courte, réduite au haut de page et aux trois points.
+   **Par défaut : on garde les trois blocs.**
+
+## Ce qui reste à toi par ailleurs
+- **Le nom du produit** : « RDV Pro » n'est qu'un nom de travail. La page de présentation (ticket 033) attend ton choix (voir `docs/design/nom-du-produit.md`).
+
+## Ce que l'équipe vérifiera sans toi
+- Les textes (product-owner) et la relecture de l'arabe par une personne de langue maternelle arabe.
+- Quelques petites règles techniques signalées dans les fiches (deux réglages de style en plus pour l'identité du produit, une règle pour le menu quand la police est très grande).
+- Le rendu sur un vrai téléphone, avec la police au maximum : ces maquettes n'ont pas pu y être ouvertes.
+
+## Historique
+- 2026-12-14 — création (designer) : six maquettes de l'étape 3 et leurs fiches.
