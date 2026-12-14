@@ -1,6 +1,6 @@
 # Ticket 031 — Vérifications automatiques sur GitHub (intégration continue)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
@@ -21,7 +21,7 @@
 - [x] CA3 : aucune clé ni secret nécessaire aux vérifications (les services externes passent par leurs faux) ; une PR venue d'une copie du dépôt (« fork ») ne reçoit aucun secret.
 - [ ] CA4 : noms exacts des vérifications écrits dans `docs/deploiement.md` (le tech-lead les relit à chaque fusion) ; règle de protection de `develop` et `main` proposée au porteur (vérifications obligatoires), qu'il active lui-même.
 - [ ] CA5 : une PR d'essai montre toutes les vérifications vertes ; une PR d'essai avec un test cassé montre la vérification rouge et la fusion bloquée ; captures ou liens notés.
-- [ ] CA6 : `CLAUDE.md` (« Commandes exactes ») inchangé ou corrigé par le chef de projet d'après le rapport, si la CI révèle un écart avec les commandes locales.
+- [x] CA6 : `CLAUDE.md` (« Commandes exactes ») inchangé ou corrigé par le chef de projet d'après le rapport, si la CI révèle un écart avec les commandes locales.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre
@@ -47,6 +47,7 @@ Aucune (créer le dépôt et autoriser le premier envoi sont ses actions, après
 
 - 2026-12-14, devops : le dépôt est **privé** (décision 24, qui remplace la 20.1) : les minutes de CI sont limitées. La CI est donc sobre (filtre de chemins, annulation, caches, artefact seulement en cas d'échec, 3 jours) ; estimation et quota dans `docs/deploiement.md`, « Quotas GitHub ».
 - 2026-12-14, devops : sur un dépôt privé, la **protection de branche** (qui bloque techniquement la fusion d'une PR rouge, CA4 et CA5) demande **GitHub Pro** (compte personnel) ou **Team** (organisation) ; elle n'existe pas avec GitHub Free. Choix à présenter au porteur.
+- 2026-12-14, QA : depuis la décision 32, le dépôt est **public**. Les minutes de CI sont gratuites, et la protection de branche est disponible avec GitHub Free (décision 30 respectée). Les deux décisions devops ci-dessus ne valent plus que si le dépôt redevenait privé. `docs/deploiement.md` a été mis à jour.
 
 ## Réalisation (devops, 14/12/2026)
 
@@ -77,7 +78,67 @@ Reste à faire sur GitHub (CA5, après accord du porteur pour l'envoi) : PR d'es
 - Estimation des durées à corriger avec les vrais temps des premiers runs (« Billable time »).
 - CA4 : la protection de branche dépend de l'offre GitHub du porteur (décision ci-dessus). Sans elle, CA5 ne pourra montrer que la vérification rouge, pas le refus technique de fusion.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (14/12/2026)
+
+**Verdict : vert**. La CI fait exactement la suite de `CLAUDE.md`, sobre et sûre (actions figées par SHA, jeton en lecture seule, aucun secret) ; elle est verte sur GitHub et sait passer au rouge. Seul reste le blocage *technique* de la fusion (CA4/CA5), qui dépend d'un réglage du porteur, désormais possible gratuitement puisque le dépôt est public.
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, puis `E2E_PORT=3131 pnpm test:e2e` (worktree `rdv-pro-031-qa`, commit `e874510`, base locale partagée).
+- Résultat : vert. Tests du dépôt 30 ; `@rdv/domain` 171 ; `@rdv/db` 79 + 1 ignoré (`BUG-001`, déjà connu) ; `apps/web` 16 ; build réussi ; bout en bout 16/16 (Chromium et WebKit). 0 échec.
+- Sur GitHub, même commit `e874510` : run [49355202001](https://github.com/hzecreation-ai/rendo/actions/runs/49355202001) vert.
+
+### Critères d'acceptation
+- CA1 : ✅ par lecture et par les runs. Cinq jobs ; `check`, `integration` (service `postgres:18.7`), `build`, `e2e` (Chromium + WebKit) partent ensemble après `changes` (même heure de départ, 18:06:58). Filtre de chemins au niveau des jobs (pas de `paths-ignore`), donc les jobs sont « sautés », jamais absents. Script du filtre rejoué en local avec un faux `gh` : docs + `CLAUDE.md` → sauté ; `docs/` + `.claude/` + `research_notes/` → sauté ; `apps/web/README.md`, `package.json`, `.github/…`, `docs/` + `schema.prisma`, liste vide, nouvelle branche, plus de 300 fichiers, erreur d'API → tout construit. Le garde-fou « si `changes` échoue, tout tourne quand même » est prouvé sur GitHub : à la tentative 1 des deux runs (dépôt encore privé, facturation bloquée), `changes` a échoué et les quatre autres jobs ont quand même été lancés.
+- CA2 : ✅ par lecture. Les 5 actions sont figées par SHA de 40 caractères. **Les 5 SHA ont été vérifiés** avec `git ls-remote` dans le dépôt officiel le 14/12/2026 : `actions/checkout` v7.0.1 `3d3c42e…`, `actions/setup-node` v7.2.0 `8fccf15…`, `pnpm/action-setup` v6.1.1 `73e4699…` (commit visé par l'étiquette annotée, ligne `^{}`), `actions/cache` v6.1.0 `55cc834…`, `actions/upload-artifact` v7.0.2 `cf430e0…`. Tous concordent. Jeton : `contents: read` pour tout le workflow ; seul `changes` ajoute `pull-requests: read` ; aucun `write`. `persist-credentials: false` à chaque `checkout`.
+- CA3 : ✅ par lecture. Aucun `secrets.` dans `ci.yml` ni dans `preparer/action.yml`. Déclenchement `pull_request` seulement, jamais `pull_request_target` : une PR venue d'une copie (fork) n'a ni secret ni droit d'écriture. Les caches ne sont écrits que sur un push vers `main`/`develop`, donc une PR ne peut pas glisser de cache piégé. Les valeurs venues de GitHub passent par des variables d'environnement, jamais directement dans le script. Les identifiants PostgreSQL désignent un serveur jetable ; ce ne sont pas des secrets.
+- CA4 : ⚠️ en partie. Les noms exacts des vérifications sont bien dans `docs/deploiement.md` et identiques à ceux affichés par `gh pr checks 1`. Les réglages de protection sont écrits et proposés, mais **pas encore activés** : c'est une action du porteur (voir « Non vérifié »).
+- CA5 : ✅ pour le vert et le rouge, ⚠️ pour le blocage de la fusion.
+  - Vert : [PR #1](https://github.com/hzecreation-ai/rendo/pull/1), `gh pr checks 1` donne `changes` 9 s, `check` 39 s, `integration` 53 s, `build` 27 s, `e2e` 2 min 31 s, tous `pass`.
+  - Rouge : [PR #2](https://github.com/hzecreation-ai/rendo/pull/2) (fermée), run [49355246697](https://github.com/hzecreation-ai/rendo/actions/runs/49355246697). `integration` échoue sur « essai CI : doit échouer », `AssertionError: expected 1 to be 2` (`time-zone.test.ts:41`) ; les quatre autres vérifications sont vertes.
+  - Blocage : GitHub indiquait pour la PR #2 `mergeStateStatus: UNSTABLE`, c'est-à-dire **rouge mais pas bloquée techniquement**. C'est normal tant que la protection de branche n'est pas activée.
+- CA6 : ✅ par comparaison avec `CLAUDE.md` : `check` + `integration` + `build` = `pnpm check`, et `e2e` = `pnpm test:e2e`. Les ajouts propres à la CI (`install-deps`, `store prune`, comparaison migrations/schéma) ne créent pas d'écart avec le poste. `CLAUDE.md` n'a pas à changer.
+
+### Durée réelle
+Le run vert dure **2 min 49 s** avec des caches **froids** : aucun cache n'existait sur `develop`, car l'ancien `ci.yml` de `develop` était invalide. **0 minute facturée** (« Billable time » 0 ms), car le dépôt est public. L'estimation du devops (4 à 5 min, ≈ 13 min facturées) était donc trop haute : sur un dépôt privé, ce run aurait coûté ≈ 7 min facturées. Le poste le plus long est `install-deps` (1 min 34 s sur les 2 min 31 s de `e2e`). Chiffres reportés dans `docs/deploiement.md`.
+
+### Conditions de vérification
+- États d'erreur : test cassé (PR #2) ✅ ; filtre « documentation seule » ✅ en local, mais pas encore vu sur GitHub (voir « Non vérifié »). Thème, police, petit écran, hors ligne : sans objet (aucun écran).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun dans le diff)
+- Hors diff, pour information : les push récents (`develop`, `docs/menage-depot-public`) déclenchent des runs en échec en 0 s, « workflow file issue ». En cause : l'ancien `ci.yml` et `release.yml` de `develop`, encore invalides. Ce ticket les corrige, donc ces échecs cesseront à la fusion. Il n'y a pas de bug à ouvrir.
+
+Mineur :
+- `ci.yml`, job `e2e` : on pourrait regrouper `install` et `install-deps` en une seule commande (`playwright install --with-deps chromium webkit`). Ce ne serait pas plus rapide (les bibliothèques système restent à installer) ; c'est seulement plus court à lire. À laisser tel quel.
+- `docs/decisions.md` (sur `develop`) : pas de décision 31 entre la 30 et la 32. C'est hors ticket ; à vérifier par le chef de projet.
+- Ce ticket, « Dépendances » et « Décisions » : elles parlent encore d'un dépôt privé. L'historique est gardé, et la décision 32 est notée ci-dessous.
+
+Sécurité et lisibilité : rien à redire. Les commentaires en français expliquent le « pourquoi » ; `ubuntu-24.04` est figé ; chaque job a un délai maximal ; l'artefact n'est publié qu'en cas d'échec et gardé 3 jours. Aucun commit ne mentionne d'IA ni de co-auteur (vérifié sur `develop..HEAD`).
+
+### Petites corrections faites par la QA (commit séparé `1e2859f`)
+- `docs/deploiement.md` : mis à jour pour le dépôt **public** (décision 32).
+  - La protection de branche est disponible avec GitHub Free.
+  - Réglage des PR venues d'une copie : « Require approval for all external contributors ».
+  - Minutes gratuites, 0 minute facturée constatée ; journaux publics.
+  - La partie quotas est marquée « dépôt privé seulement ».
+  - Durées réelles ajoutées.
+
+### Tests ajoutés par la QA
+- Aucun test versionné. Le script du filtre de chemins a été rejoué hors du dépôt, avec un faux `gh` (cas listés en CA1).
+
+### Contre-épreuves
+- Filtre de chemins : sur une **copie** du script, la ligne `*/*) build_all …` remplacée par `*/*) ;;` fait passer `apps/web/README.md` et `schema.prisma` à `app=false` (code sauté à tort). Le banc d'essai détecte donc bien l'erreur. Le dépôt n'a pas été touché (`git status` vide).
+- Le test qui casse et fait passer la CI au rouge a été prouvé par la PR #2. Le cas « `changes` échoue, tout tourne quand même » a été prouvé par la tentative 1 des runs.
+
+### Non vérifié
+- **Fusion techniquement bloquée** (fin de CA4 et CA5) : la protection de `develop` et `main` n'est pas encore activée. C'est au porteur de le faire (réglages dans `docs/deploiement.md`). Ensuite, rouvrir une PR rouge pour constater que le bouton de fusion est refusé.
+- **PR « documentation seule » sur GitHub** (quatre jobs « sautés », `changes` `pass`) : vérifié seulement en local.
+- **Run sur push vers `develop`** (écriture des caches) et **run avec caches chauds** : ils n'auront lieu qu'après la fusion.
+- Artefact `rapport-e2e` publié en cas d'échec de `e2e` : jamais déclenché (dans la PR #2, `e2e` est resté vert).
 
 ## Recette PO (JJ/MM/AAAA)
 
