@@ -1,6 +1,6 @@
 # Ticket 001 — Squelette du projet et commandes locales
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -228,6 +228,18 @@ Mineur :
 - Non vérifié sur l'appareil de test (téléphone du porteur) : page provisoire sans enjeu visuel ; formats téléphone couverts par Playwright.
 - Arrêt réel du conteneur de base (partagé entre agents) : remplacé par une adresse injoignable.
 - CI GitHub Actions (ticket 031).
+
+### Seconde passe (14/12/2026)
+
+**Verdict : vert.** Le bloquant et le point important sont corrigés et prouvés ; la suite complète est verte. Passe faite dans le worktree `rdv-pro-001-qa2` (branche `qa/001-squelette-2`, partie de `f39fd90`).
+
+- **Bloquant (`.env.local` racine)** : ✅ corrigé (`apps/web/src/load-root-env.ts`, `process.loadEnvFile`). Essai réel avec `DATABASE_URL` seulement dans `.env.local` à la racine, rien dans le terminal : `pnpm dev` → `/api/health` 200 `{"status":"ok"}` ; `next start` → 200 `{"status":"ok"}`. Priorité du terminal : `DATABASE_URL` posée dans le terminal vers une base injoignable → 503 sous `pnpm dev` et sous `next start` (la variable du terminal l'emporte sur le fichier). Le choix de `process.loadEnvFile` plutôt que le rechargement forcé de `@next/env` (qui efface les variables posées entre-temps) est justifié.
+- **Important (`crypto` dans `domain`)** : ✅ `import { randomUUID } from "crypto"` dans `packages/domain/src/` → `eslint` code 1, « Dépendance interdite entre modules … `domain` est une logique pure » ; 3 cas ajoutés au test (`crypto`, `fs/promises`, `os`).
+- **Mineur `testing.ts`** : ✅ `||` à la place de `??`.
+- **Suite complète** : `pnpm check` vert, Vitest **49 tests** (30 règles d'architecture, 7 `domain` à 100 % des lignes, 2 `db`, 10 `web` dont 3 nouveaux pour `loadRootEnv`), 0 échec ; `pnpm test:e2e` (`E2E_PORT=3197`) **16 tests** verts.
+- **Contre-épreuve** : `loadRootEnv` rendu inopérant (appel à `process.loadEnvFile` retiré) → le test « lit .env.local de la racine même après le premier chargement de Next.js » échoue, et `pnpm dev` → `/api/health` 503 ; annulée, `git diff` vide.
+- Remarques mineures de la première passe non reprises (`AGENTS.md`, `pnpm audit`, points pour le ticket 030) : non bloquantes, toujours à trancher au ticket 030.
+- Non vérifié : appareil de test (sans enjeu visuel), CI (ticket 031).
 
 ## Recette PO (JJ/MM/AAAA)
 
