@@ -1,6 +1,6 @@
 # Ticket 004 — Logique métier : statuts, rappels à planifier, fenêtre de visio, compteurs
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -48,13 +48,45 @@ Aucune.
 - 2026-12-14, PO : rappels à **24 h avant** et **60 minutes avant** validés (décision du porteur 17.6) ; conséquence acceptée : un rendez-vous pris moins de 24 h à l'avance n'a que le rappel d'une heure avant (S-005).
 - 2026-12-14, PO : fenêtre d'accès à la visio **de 15 minutes avant le début à 30 minutes après la fin** validée [P] (S-006).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 14/12/2026)
+
+Fonctions pures dans `packages/domain`, sans base ni réseau, toutes exportées par `src/index.ts`. Aucune ne lit l'horloge : l'instant `now` est toujours passé en paramètre.
+
+| CA | Fonction(s) | Règle |
+|---|---|---|
+| CA1 | `transitionStatus`, `canTransition`, `getEffectiveStatus`, `hasStarted` | `BOOKED` → `CONFIRMED` ; `BOOKED`/`CONFIRMED` → `CANCELLED` (auteur gardé) ; le reste refusé (`TRANSITION_NOT_ALLOWED` avec le statut de départ). `COMPLETED` calculé dès l'heure de fin pour un rendez-vous non annulé ; un rendez-vous terminé ne change plus. `NO_SHOW` jamais produit. |
+| CA2 | `planReminders`, `REMINDER_OFFSET_MIN`, `DEFAULT_REMINDER_SETTINGS` | `DAY_BEFORE` = début − 1 440 min, `HOUR_BEFORE` = début − 60 min ; `SKIPPED` si l'heure d'envoi est déjà passée (un rappel dû exactement maintenant reste `PLANNED`). Le réglage est la liste des rappels (défaut : les deux) ; leur nombre = la longueur de la liste. |
+| CA3 | `planCancellation`, `getRemindersToSkip` | Rappels encore `PLANNED` → à sauter ; message `CANCELLED_BY_PROFESSIONAL` `PLANNED`, dû à l'instant de l'annulation, seulement si le professionnel annule **avant l'heure de début** ; le message d'annulation n'est jamais sauté. |
+| CA4 | `handleReminderReply` | « Je confirme » → `CONFIRMED` ; « J'annule » → plan d'annulation par le client. Ignorée avec une raison : `APPOINTMENT_CANCELLED`, `APPOINTMENT_PAST`, `ALREADY_CONFIRMED`, `TRANSITION_NOT_ALLOWED` (statut inattendu). |
+| CA5 | `getVideoAccessWindow`, `isVideoAccessOpen`, `checkVideoAccess`, `DEFAULT_VIDEO_ACCESS_SETTINGS` | Ouverte de début − 15 min (compris) à fin + 30 min (exclu) ; réglages négatifs ou non finis → `RangeError`. `checkVideoAccess` (pour 022-b) refuse avec `NOT_VIDEO`, `CANCELLED`, `TOO_EARLY` ou `CLOSED` et renvoie toujours l'heure d'ouverture et de fermeture. |
+| CA6 | `selectReminderTemplate`, `DEFAULT_IS_VIDEO_VISIBLE` (= faux) | Visio et interrupteur vrai → `rappel_visio` ; sinon `rappel_sur_place` ; `CANCELLED_BY_PROFESSIONAL` → `annulation_par_le_professionnel` ; langue = celle du rendez-vous (`fr`/`ar`). |
+| CA7 | `aggregateMonthlyUsage`, `getUsageMonth`, `isOverMonthlyCap`, `MONTHLY_USAGE_CAP` (= aucun) | Totaux par professionnel (ou sans professionnel) et par mois UTC `AAAA-MM`. `isOverMonthlyCap()` répond « non » tant que le plafond vaut `null`. |
+| CA8 | tests | 53 nouveaux tests ; couverture du paquet : 100 % des lignes, 98,6 % des branches. Cas limites : réservé 3 h avant, 30 min avant, 1 min avant, 1 an avant ; bornes à la milliseconde. |
 
 ### Fichiers modifiés
+- `packages/domain/src/appointments/appointment-status.ts` (+ `.test.ts`)
+- `packages/domain/src/appointments/cancellation.ts` (+ `.test.ts`)
+- `packages/domain/src/reminders/reminder-schedule.ts` (+ `.test.ts`)
+- `packages/domain/src/reminders/reminder-reply.ts` (+ `.test.ts`)
+- `packages/domain/src/reminders/reminder-template.ts` (+ `.test.ts`)
+- `packages/domain/src/video/video-access.ts` (+ `.test.ts`)
+- `packages/domain/src/usage/usage-counters.ts` (+ `.test.ts`)
+- `packages/domain/src/index.ts` (un bloc d'exports ajouté à la fin)
+- ce ticket (statut, branche, réalisation)
 
 ### Comment tester
+- `pnpm --filter @rdv/domain test` (83 tests du paquet, couverture affichée).
+- Suite complète, le 14/12/2026 : `pnpm check` vert (format, lint, types ; tests : racine 30, domain 83, db 2, web 10 ; build) puis `pnpm test:e2e` vert (16 tests, lancé avec `E2E_PORT=3104` pour ne pas gêner les autres worktrees).
 
 ### Points d'attention pour la revue
+1. **Branche** : le ticket indiquait `feature/004-logique-statuts-rappels` ; la branche créée sur consigne du chef de projet est `feature/004-statuts-rappels-visio` (champ « Branche » corrigé).
+2. **« Rendez-vous passé » pour une réponse au rappel (CA4)** : interprété comme « commencé » (dès l'heure de début), même borne que le message d'annulation. Une réponse pendant la séance est donc ignorée. À confirmer en recette PO.
+3. **Annulation par le client** : les rappels restants passent aussi à `SKIPPED` (le ticket ne l'écrit que pour le professionnel, mais envoyer un rappel pour un rendez-vous annulé n'a pas de sens). À confirmer en recette PO.
+4. **Annulation après le début** : permise par les statuts tant que l'heure de fin n'est pas atteinte (sans message au client) ; refusée ensuite (`COMPLETED`). Les écrans (ticket 018) décideront s'ils proposent ce bouton pendant la séance.
+5. **Réglage du nombre de rappels** : c'est la liste des rappels (`kinds`), pas un nombre, pour ne pas choisir à la place du PO lequel garder s'il n'en reste qu'un.
+6. **Plafond** : `isOverMonthlyCap(usage, cap)` accepte déjà un plafond par type d'usage (dépassement strict) pour être testable ; sa forme réelle (en nombre de messages, en minutes, en dirhams) sera fixée après le pilote. Mois compté en UTC (= heure du Maroc).
+7. **Fusion avec le ticket 003** : `AppointmentMode` (`VIDEO`/`IN_PERSON`) est défini ici dans `appointments/appointment-status.ts`. Si le 003 définit son propre type de mode, il faudra n'en garder qu'un à la fusion (exports de `index.ts` en double sinon).
+8. Le lien avec l'interrupteur `VIDEO_VISIBLE` (variable d'environnement) se fera dans `apps/` : le domaine reçoit seulement un booléen, faux par défaut.
 
 ## Revue + QA (JJ/MM/AAAA)
 
