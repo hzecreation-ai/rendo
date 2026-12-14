@@ -1,4 +1,6 @@
-# Projet : RDV Pro (nom de travail provisoire)
+# Projet : Rendo
+
+Nom du produit : **Rendo**, choisi par le porteur le 2026-12-14 (décision 28 ; « RDV Pro » était le nom de travail, encore présent dans les documents anciens). Domaine visé : `rendo.ma`.
 
 Une appli web et mobile où tout professionnel de service au Maroc gère ses rendez-vous clients : réservation, rappel, et visio le jour du rendez-vous. C'est un SaaS : le professionnel s'abonne. (phrase confirmée par le porteur le 2026-12-14)
 
@@ -213,7 +215,6 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 - **Projet antérieur du porteur** (`C:\DEV\projects\coach-saas-project`, décembre 2025) : un début de serveur et de modèle de données sur une idée proche. L'architecte dit ce qui est réutilisable ; pas de reprise d'office (décision du 2026-12-14). **Ne jamais ouvrir ses fichiers `notes.txt` et `.env`, qui contiennent des secrets.**
 
 ### Points pas encore tranchés
-- Le nom du produit (« RDV Pro » est un nom de travail). À choisir pendant la phase de design, **avant le ticket « rappels WhatsApp »** : Meta contrôle le nom affiché. (décision du 2026-12-14)
 - La structure légale au nom de laquelle ouvrir les comptes (Meta, Google Play) : celle du porteur si elle existe, sinon son nom. (décision du 2026-12-14)
 - Le prix de l'abonnement et le plafond mensuel de visio et de rappels (après les entretiens de terrain et le pilote).
 - Les fonctionnalités au-delà de la première version.
