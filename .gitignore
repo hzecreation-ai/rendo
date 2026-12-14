@@ -55,3 +55,4 @@ docs/tableau.html
 
 # Fichier écrit par Next.js à chaque lancement (consignes génériques), propre à chaque poste
 apps/web/AGENTS.md
+.bin/
