@@ -1,0 +1,57 @@
+// Erreurs métier de la couche d'accès : le reste du code ne voit jamais un code d'erreur PostgreSQL.
+
+/** Le créneau est déjà pris par un autre rendez-vous non annulé du même professionnel. */
+export class SlotTakenError extends Error {
+  constructor() {
+    super("Ce créneau est déjà pris par un autre rendez-vous.");
+    this.name = "SlotTakenError";
+  }
+}
+
+/** L'enregistrement demandé n'existe pas chez ce professionnel (ou appartient à un autre). */
+export class RecordNotFoundError extends Error {
+  constructor(readonly entity: string) {
+    super(`${entity} introuvable pour ce professionnel.`);
+    this.name = "RecordNotFoundError";
+  }
+}
+
+/** Code PostgreSQL d'une violation de contrainte d'exclusion. */
+const EXCLUSION_VIOLATION = "23P01";
+
+/** Profondeur maximale explorée : l'erreur PostgreSQL est rangée à 3 niveaux sous l'erreur Prisma. */
+const MAX_DEPTH = 6;
+
+/**
+ * Cherche le code PostgreSQL d'origine dans une erreur Prisma. Avec l'adaptateur `pg`, il est rangé
+ * dans `meta.driverAdapterError.cause.originalCode` (constaté avec Prisma 7.10.1) ; on le cherche
+ * sans dépendre du chemin exact, pour résister à un changement de version.
+ */
+function findPostgresCodes(value: unknown, depth = 0, found: Set<string> = new Set()): Set<string> {
+  if (depth > MAX_DEPTH || value === null || typeof value !== "object") {
+    return found;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    if ((key === "originalCode" || key === "code") && typeof child === "string") {
+      found.add(child);
+    } else if (typeof child === "object") {
+      findPostgresCodes(child, depth + 1, found);
+    }
+  }
+  return found;
+}
+
+/** Vrai si l'erreur vient de la contrainte anti-chevauchement des rendez-vous. */
+export function isSlotOverlapError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  const holder = error as Error & { meta?: unknown; cause?: unknown };
+  const codes = findPostgresCodes({ meta: holder.meta, cause: holder.cause });
+  return codes.has(EXCLUSION_VIOLATION);
+}
+
+/** Traduit l'erreur anti-chevauchement en `SlotTakenError` ; laisse passer toute autre erreur. */
+export function translateSlotOverlap(error: unknown): unknown {
+  return isSlotOverlapError(error) ? new SlotTakenError() : error;
+}

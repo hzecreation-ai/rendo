@@ -1,4 +1,10 @@
 // Aides pour les tests d'intégration (importées par `@rdv/db/testing`, jamais par le code de production).
+import { execFileSync } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { createDbClient, type DbClient } from "./client";
+import type { Prisma, Professional } from "./generated/prisma/client";
 
 /**
  * Base des tests d'intégration : la base `rdv_test` du service `db` de docker-compose.yml.
@@ -10,3 +16,96 @@ export const testDatabaseUrl =
 
 /** Adresse d'une base qui ne répond pas (port fermé), pour tester les cas d'erreur. */
 export const unreachableDatabaseUrl = "postgresql://rdv:rdv@127.0.0.1:1/rdv_test";
+
+/** Nom des bases jetables créées par les tests ; jamais celui d'une vraie base. */
+const DISPOSABLE_DATABASE_PREFIX = "rdv_test_run_";
+const DISPOSABLE_DATABASE_NAME = /^rdv_test_run_[0-9a-z_]+$/;
+
+const packageRoot = path.resolve(import.meta.dirname, "..");
+
+/** Adresse de la même instance PostgreSQL que `serverUrl`, mais sur la base `databaseName`. */
+function withDatabaseName(serverUrl: string, databaseName: string): string {
+  const url = new URL(serverUrl);
+  url.pathname = `/${databaseName}`;
+  return url.toString();
+}
+
+/**
+ * Crée une base vide et y applique toutes les migrations (`prisma migrate deploy`), comme le fera
+ * le déploiement. Une base par lancement de tests : plusieurs worktrees peuvent tester en même temps
+ * sur le même PostgreSQL sans se gêner. Renvoie l'adresse de la base.
+ */
+export async function createMigratedTestDatabase(serverUrl: string = testDatabaseUrl): Promise<string> {
+  const databaseName = `${DISPOSABLE_DATABASE_PREFIX}${Date.now()}_${randomBytes(4).toString("hex")}`;
+  const admin = createDbClient(serverUrl);
+  try {
+    // Nom fabriqué ici (lettres, chiffres, soulignés) : aucune donnée extérieure dans la requête.
+    await admin.$executeRawUnsafe(`CREATE DATABASE "${databaseName}"`);
+  } finally {
+    await admin.$disconnect();
+  }
+
+  const databaseUrl = withDatabaseName(serverUrl, databaseName);
+  const prismaCli = createRequire(import.meta.url).resolve("prisma/build/index.js");
+  execFileSync(process.execPath, [prismaCli, "migrate", "deploy"], {
+    cwd: packageRoot,
+    env: { ...process.env, DATABASE_URL: databaseUrl },
+    stdio: "pipe",
+  });
+  return databaseUrl;
+}
+
+/** Professionnel fictif et son compte, avec des valeurs uniques (les tests partagent la même base). */
+export async function createTestProfessional(
+  db: DbClient,
+  overrides: Partial<Pick<Professional, "displayName" | "profession" | "slug">> = {},
+): Promise<Professional> {
+  const unique = randomUUID();
+  const user = await db.user.create({
+    data: { name: overrides.displayName ?? "Professionnel test", email: `pro-${unique}@example.com` },
+  });
+  return db.professional.create({
+    data: {
+      userId: user.id,
+      displayName: overrides.displayName ?? "Professionnel test",
+      profession: overrides.profession ?? "Coach",
+      slug: overrides.slug ?? `test-${unique}`,
+    },
+  });
+}
+
+/** Rendez-vous fictif d'une heure, sans passer par la couche d'accès (pour préparer un test). */
+export function testAppointmentData(
+  professionalId: string,
+  clientId: string,
+  startsAt: Date,
+  durationMin = 60,
+): Prisma.AppointmentUncheckedCreateInput {
+  return {
+    professionalId,
+    clientId,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + durationMin * 60 * 1000),
+    mode: "VIDEO",
+    clientTimeZone: "Africa/Casablanca",
+  };
+}
+
+/** Supprime une base créée par `createMigratedTestDatabase` (refuse toute autre base). */
+export async function dropTestDatabase(
+  databaseUrl: string,
+  serverUrl: string = testDatabaseUrl,
+): Promise<void> {
+  const databaseName = decodeURIComponent(new URL(databaseUrl).pathname.slice(1));
+  if (!DISPOSABLE_DATABASE_NAME.test(databaseName)) {
+    throw new Error(
+      `Refus de supprimer la base « ${databaseName} » : ce n'est pas une base jetable de test.`,
+    );
+  }
+  const admin = createDbClient(serverUrl);
+  try {
+    await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`);
+  } finally {
+    await admin.$disconnect();
+  }
+}

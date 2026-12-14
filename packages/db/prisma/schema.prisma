@@ -1,5 +1,11 @@
-// Schéma de la base PostgreSQL 18. Les modèles arrivent au ticket 002 (architecture, partie 5.2).
+// Schéma de la base PostgreSQL 18 (architecture, parties 5.2 et 5.5 ; ticket 002).
 // L'adresse de la base n'est pas ici : elle est lue dans `prisma.config.ts` (variable DATABASE_URL).
+//
+// Règles communes :
+// - identifiants UUID ; instants en `timestamptz` (UTC, ADR 006) ;
+// - les contraintes que Prisma ne sait pas décrire (exclusion anti-chevauchement, vérifications CHECK)
+//   sont écrites à la main dans la migration `init` ; toute modification du schéma passe par une
+//   nouvelle migration, dans le ticket qui en a besoin.
 
 generator client {
   provider = "prisma-client"
@@ -8,4 +14,317 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Énumérations
+// ---------------------------------------------------------------------------------------------------
+
+/// Thème du professionnel (ADR 007) : A « Argile », B « Nuit et safran », C « Encre ».
+enum Theme {
+  CLAY
+  NIGHT_SAFFRON
+  INK
+}
+
+/// Langue des écrans et des messages (codes de langue, comme dans les traductions).
+enum Locale {
+  fr
+  ar
+}
+
+/// Visio ou sur place : porté par la plage horaire, recopié sur le rendez-vous (décision 20.4).
+enum AppointmentMode {
+  VIDEO
+  IN_PERSON
+}
+
+/// Statuts enregistrés d'un rendez-vous. « Passé » (COMPLETED) est calculé, jamais enregistré ;
+/// NO_SHOW est prévu mais pas utilisé en V1 (architecture, partie 13.4).
+enum AppointmentStatus {
+  BOOKED
+  CONFIRMED
+  CANCELLED
+  NO_SHOW
+}
+
+enum CancelledBy {
+  CLIENT
+  PROFESSIONAL
+}
+
+enum AccessLinkPurpose {
+  MANAGE
+  JOIN_VIDEO
+}
+
+/// Tous les messages WhatsApp liés à un rendez-vous (le nom `Reminder` est gardé).
+enum ReminderKind {
+  DAY_BEFORE
+  HOUR_BEFORE
+  CANCELLED_BY_PROFESSIONAL
+}
+
+enum ReminderStatus {
+  PLANNED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  SKIPPED
+}
+
+enum UsageKind {
+  WA_UTILITY
+  WA_AUTH
+  VIDEO_PARTICIPANT_MINUTES
+}
+
+enum WebhookProvider {
+  WHATSAPP
+  LIVEKIT
+}
+
+/// Type d'événement reçu ; un message libre (INBOUND_TEXT) est compté sans garder son texte.
+enum WebhookEventKind {
+  BUTTON_REPLY
+  STATUS
+  INBOUND_TEXT
+  LIVEKIT_EVENT
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Tables de connexion (Better Auth 1.7 : base + plugins « code par e-mail », « numéro de téléphone »,
+// fournisseur Google). Les champs suivent `getAuthTables` de Better Auth ; un test de `apps/web`
+// vérifie qu'il n'en manque aucun. Identifiants en UUID : Better Auth doit laisser la base les créer
+// (réglage `advanced.database.generateId`, ticket 008).
+// ---------------------------------------------------------------------------------------------------
+
+/// Une personne qui peut se connecter. Professionnel s'il a un `Professional`.
+model User {
+  id                  String   @id @default(uuid()) @db.Uuid
+  name                String
+  email               String   @unique
+  emailVerified       Boolean  @default(false)
+  image               String?
+  phoneNumber         String?  @unique
+  phoneNumberVerified Boolean?
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  sessions          Session[]
+  accounts          Account[]
+  professional      Professional?
+  clients           Client[]
+  pushSubscriptions PushSubscription[]
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String
+  providerId            String
+  userId                String    @db.Uuid
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Données du produit (architecture, partie 5.2)
+// ---------------------------------------------------------------------------------------------------
+
+/// Le professionnel. Le métier n'est qu'un texte : aucune règle n'en dépend.
+model Professional {
+  id                     String    @id @default(uuid()) @db.Uuid
+  userId                 String    @unique @db.Uuid
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName            String
+  profession             String
+  /// Lien de réservation (`/{slug}`) ; ne change pas quand le nom change (partie 5.5).
+  slug                   String    @unique
+  /// Fuseau IANA, jamais un décalage fixe (ADR 006).
+  timeZone               String    @default("Africa/Casablanca")
+  locale                 Locale    @default(fr)
+  appointmentDurationMin Int       @default(60)
+  theme                  Theme     @default(CLAY)
+  /// Suppression du compte en cours (partie 5.5) ; vide sinon.
+  deletionRequestedAt    DateTime? @db.Timestamptz(3)
+  createdAt              DateTime  @default(now()) @db.Timestamptz(3)
+
+  weeklyAvailabilities WeeklyAvailability[]
+  clients              Client[]
+  appointments         Appointment[]
+  usageEvents          UsageEvent[]
+}
+
+/// Plage hebdomadaire, en heures locales du professionnel, dans son fuseau.
+model WeeklyAvailability {
+  id             String          @id @default(uuid()) @db.Uuid
+  professionalId String          @db.Uuid
+  professional   Professional    @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  /// 0 = dimanche … 6 = samedi.
+  weekday        Int
+  /// « HH:MM », heure locale du professionnel.
+  startLocal     String
+  endLocal       String
+  mode           AppointmentMode
+
+  @@index([professionalId, weekday])
+}
+
+/// Fiche d'un client chez UN professionnel, vue seulement par lui.
+model Client {
+  id             String       @id @default(uuid()) @db.Uuid
+  professionalId String       @db.Uuid
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  displayName    String
+  /// Numéro WhatsApp au format E.164 (+212…).
+  phoneE164      String
+  /// Compte du client, s'il en a un ; remis à vide si ce compte est supprimé (partie 5.5).
+  userId         String?      @db.Uuid
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  appointments Appointment[]
+
+  @@unique([professionalId, phoneE164])
+  // Cible de la clé étrangère composée de `Appointment` : un rendez-vous ne peut viser
+  // qu'un client du même professionnel.
+  @@unique([id, professionalId])
+  @@index([userId])
+}
+
+/// Rendez-vous. Deux rendez-vous non annulés d'un même professionnel ne se chevauchent pas
+/// (contrainte d'exclusion `Appointment_no_overlap`, écrite dans la migration).
+model Appointment {
+  id             String            @id @default(uuid()) @db.Uuid
+  professionalId String            @db.Uuid
+  professional   Professional      @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  clientId       String            @db.Uuid
+  client         Client            @relation(fields: [clientId, professionalId], references: [id, professionalId], onDelete: Cascade)
+  startsAt       DateTime          @db.Timestamptz(3)
+  endsAt         DateTime          @db.Timestamptz(3)
+  /// Recopié de la plage au moment de la réservation.
+  mode           AppointmentMode
+  status         AppointmentStatus @default(BOOKED)
+  /// Fuseau IANA donné par le navigateur du client.
+  clientTimeZone String
+  videoRoomName  String?           @unique
+  confirmedAt    DateTime?         @db.Timestamptz(3)
+  cancelledAt    DateTime?         @db.Timestamptz(3)
+  cancelledBy    CancelledBy?
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+
+  accessLinks AccessLink[]
+  reminders   Reminder[]
+
+  @@index([professionalId, startsAt])
+  @@index([clientId])
+}
+
+/// Lien personnel envoyé dans le rappel ; seul le hash du jeton est gardé.
+model AccessLink {
+  id            String            @id @default(uuid()) @db.Uuid
+  appointmentId String            @db.Uuid
+  appointment   Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  purpose       AccessLinkPurpose
+  tokenHash     String            @unique
+  expiresAt     DateTime          @db.Timestamptz(3)
+
+  @@index([appointmentId])
+}
+
+/// Message WhatsApp lié à un rendez-vous (deux rappels, ou annulation par le professionnel).
+model Reminder {
+  id            String         @id @default(uuid()) @db.Uuid
+  appointmentId String         @db.Uuid
+  appointment   Appointment    @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  kind          ReminderKind
+  templateName  String
+  locale        Locale
+  dueAt         DateTime       @db.Timestamptz(3)
+  /// 0 à 3 tentatives (vérifié par la base).
+  attempts      Int            @default(0)
+  sentAt        DateTime?      @db.Timestamptz(3)
+  /// Relie la réponse du client (bouton) au rendez-vous.
+  waMessageId   String?        @unique
+  status        ReminderStatus @default(PLANNED)
+  errorCode     String?
+
+  @@unique([appointmentId, kind])
+  @@index([status, dueAt])
+}
+
+/// Compteur d'usage, sans donnée personnelle ; agrégé par professionnel et par mois.
+model UsageEvent {
+  id             String        @id @default(uuid()) @db.Uuid
+  /// Vide pour un code de connexion d'un client (WA_AUTH), qui n'appartient à aucun professionnel.
+  professionalId String?       @db.Uuid
+  professional   Professional? @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  kind           UsageKind
+  quantity       Int
+  occurredAt     DateTime      @default(now()) @db.Timestamptz(3)
+  /// Identifiant de l'objet compté (par exemple l'id du `Reminder`) ; pas de clé étrangère :
+  /// le compteur reste quand un client est supprimé (partie 5.5).
+  refId          String
+
+  @@index([professionalId, occurredAt])
+}
+
+/// Abonnement aux notifications du navigateur (Web Push) d'un professionnel.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+/// Événement de webhook déjà traité : un même événement reçu deux fois n'est traité qu'une fois.
+model ProcessedWebhook {
+  id         String           @id @default(uuid()) @db.Uuid
+  provider   WebhookProvider
+  externalId String
+  kind       WebhookEventKind
+  receivedAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@unique([provider, externalId])
 }

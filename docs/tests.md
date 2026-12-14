@@ -2,7 +2,7 @@
 
 Tenu par l'agent `qa`. Références : `docs/besoins.md`, `docs/architecture.md` (stratégie de test), tickets `docs/tickets/`.
 
-Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.1 complété pour la logique métier (QA ticket 003) ; § 4 « Statuts, rappels, visio et compteurs » ajouté (QA ticket 004).
+Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.1 complété pour la logique métier (QA ticket 003) ; § 4 « Statuts, rappels, visio et compteurs » ajouté (QA ticket 004) ; § 5 « Modèle de données et cloisonnement » ajouté (QA ticket 002).
 
 ---
 
@@ -29,7 +29,7 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.
 - Identifiants de cas stables (`X-NNN`), repris dans le nom ou le commentaire du test.
 
 ### 1.3 Commandes
-**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0**, pnpm **10.22.0**, Docker 28 démarré (base PostgreSQL 18 locale : `docker compose up -d db`), navigateurs de Playwright installés (`pnpm exec playwright install chromium webkit`, depuis `e2e/`). Aucune variable à poser pour les tests : la base de test est `rdv_test` du conteneur local (remplaçable par `TEST_DATABASE_URL`). Commandes vérifiées au ticket 001 (2026-12-14).
+**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0**, pnpm **10.22.0**, Docker 28 démarré (base PostgreSQL 18 locale : `docker compose up -d db`), navigateurs de Playwright installés (`pnpm exec playwright install chromium webkit`, depuis `e2e/`). Aucune variable à poser pour les tests : la base de test est `rdv_test` du conteneur local (remplaçable par `TEST_DATABASE_URL`). Commandes vérifiées au ticket 001 (2026-12-14). Depuis le ticket 002, les tests de `@rdv/db` créent à chaque lancement leur propre base jetable `rdv_test_run_…` sur ce serveur, y rejouent toutes les migrations, puis la suppriment (le compte doit avoir le droit `CREATEDB`) ; plusieurs worktrees peuvent donc tester en même temps.
 
 | Besoin | Commande |
 |---|---|
@@ -172,7 +172,64 @@ Envoi réel et relances (021-c) ; webhook et idempotence (021-c/d) ; salle de vi
 
 ---
 
-## 5. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
+## 5. Modèle de données et cloisonnement (ticket 002) — architecture 5.2, 5.5, 9.3 ; ADR 002, 005, 007
+
+Tests dans `packages/db/src/` : `schema.int.test.ts`, `professional-scope.int.test.ts`, `cascade.int.test.ts`, `demo-data.int.test.ts`, `errors.test.ts`, `index.test.ts` ; `apps/web/src/auth-tables.test.ts`.
+
+### Référence et nominal
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| D-R01 | Base vide, `prisma migrate deploy` | toutes les migrations du dépôt appliquées ; `btree_gist` active ; 13 `id` en UUID ; tous les instants en `timestamptz` | `schema.int.test.ts` (« migrations (CA7) ») |
+| D-R02 | Nouveau professionnel (par Prisma, et par SQL brut) | thème `CLAY`, fuseau `Africa/Casablanca`, `fr`, 60 min, pas de `defaultMode` ; colonne `theme` non vide, défaut `'CLAY'` | `schema.int.test.ts` |
+| D-R03 | Rendez-vous pris sur une plage, puis plage modifiée | le rendez-vous garde son mode | `schema.int.test.ts` |
+| D-R04 | `seedDemoData` (date fixe) | 3 professionnels (`CLAY`, `NIGHT_SAFFRON`, `INK`), e-mails `@example.com`, chacun en visio et sur place, rendez-vous passés et à venir, chaque rendez-vous dans une plage du même mode ; relançable sans doublon | `demo-data.int.test.ts` |
+| D-R05 | Tables Better Auth (plugins e-mail OTP, téléphone, Google) | aucun champ attendu par `getAuthTables` ne manque | `auth-tables.test.ts` |
+
+### Anti-chevauchement (CA2)
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| D-C01 | Deuxième rendez-vous qui chevauche, même créneau, créneau englobant | `SlotTakenError` | `schema.int.test.ts` |
+| D-C02 | Deux réservations **simultanées** du même créneau | une passe, l'autre `SlotTakenError` | idem (QA) |
+| D-C03 | Fin = début du suivant ; deux professionnels à la même heure | acceptés | idem |
+| D-C04 | Rendez-vous annulé | créneau libéré ; le remettre en `BOOKED` sur un créneau repris → `SlotTakenError` | idem |
+| D-C05 | Rendez-vous `NO_SHOW` | le créneau reste occupé | idem (QA) |
+
+### Cloisonnement (CA4, CA5) — chaque fonction de `forProfessional`
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| D-S01 | A lit / modifie / supprime une plage, un client, un rendez-vous de B | `null`, liste vide ou `RecordNotFoundError` ; rien ne change chez B | `professional-scope.int.test.ts` |
+| D-S02 | Identifiant mal formé (`pas-un-uuid`, `1 OR 1=1`) | comme un identifiant inexistant | idem |
+| D-S03 | Champ en trop (`professionalId`, `slug`, `status`, `id`) dans les données | ignoré | idem (QA pour `findOrCreateClient`, `createAppointment`, `updateAppointmentStatus`, `updateProfile`) |
+| D-S04 | Rendez-vous qui vise le client d'un autre professionnel, écrit directement en base | refusé par la clé étrangère composée | `schema.int.test.ts` |
+| D-S05 | Liste des fonctions exportées par `@rdv/db` | figée | `index.test.ts` |
+
+### Suppressions en cascade (CA6)
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| D-D01 | Suppression du `User` d'un professionnel | profil, sessions, comptes, plages, clients, rendez-vous, rappels, liens, compteurs, abonnements supprimés ; l'autre professionnel intact | `cascade.int.test.ts` |
+| D-D02 | Suppression d'un client | rendez-vous, rappels, liens supprimés ; compteurs, compte du client et autres fiches gardés | idem |
+| D-D03 | Suppression du compte d'un client | `Client.userId` vide sur toutes ses fiches ; fiches et rendez-vous gardés | idem |
+
+### Limites et invalides
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| D-L01 | Nom arabe + latin de plus de 500 caractères | gardé tel quel | `schema.int.test.ts` |
+| D-L02 | Numéros marocain, français, canadien, 15 chiffres | acceptés | idem |
+| D-I01 | Numéro sans `+`, local, avec espaces, 16 chiffres, vide | refusés par la base | idem |
+| D-I02 | Plage : jour 7 ou −1, « 9:00 », « 25:00 », début ≥ fin | refusée | idem |
+| D-I03 | Doublons : `slug`, `userId`, (professionnel, numéro), (rendez-vous, type de message), (fournisseur, id de webhook) ; tentatives > 3 | refusés | idem |
+
+### Bugs connus
+- BUG-001 : `findOrCreateClient` appelé en même temps pour un nouveau numéro → erreur `P2002`. Reproducteur désactivé dans `professional-scope.int.test.ts`.
+
+### Non couvert par un test automatique
+- `pnpm db:seed` en ligne de commande (chargement par Vite, refus si `NODE_ENV=production`, priorité d'une `DATABASE_URL` posée sur `.env.local`) : vérifié à la main par la QA 002 sur une base jetable.
+- Absence de dérive entre `schema.prisma` et la migration : vérifiée à la main (`prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma` vide sur une base migrée) ; à automatiser en CI au ticket 031.
+- Plages qui se chevauchent un même jour : pas de contrainte en base ; refusées par le ticket 010 (CA4).
+
+---
+
+## 6. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
 | Id | Entrée | Attendu | Test |

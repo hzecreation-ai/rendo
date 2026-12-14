@@ -19,6 +19,7 @@
     "dev": "pnpm --filter @rdv/web dev",
     "db:generate": "pnpm --filter @rdv/db db:generate",
     "db:migrate": "pnpm --filter @rdv/db db:migrate",
+    "db:seed": "pnpm --filter @rdv/db db:seed",
     "db:deploy": "pnpm --filter @rdv/db db:deploy"
   },
   "devDependencies": {

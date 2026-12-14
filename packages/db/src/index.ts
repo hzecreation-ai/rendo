@@ -1,4 +1,44 @@
-// Accès aux données : client Prisma et, à partir du ticket 002, couche d'accès « par professionnel ».
+// Accès aux données : client Prisma et couche d'accès « par professionnel » (ticket 002).
 // Dépend de `@rdv/domain` (types) seulement (architecture, partie 4).
+//
+// Règle (ticket 002, CA4) : aucune fonction exportée ne lit `Client` ou `Appointment` sans le filtre du
+// professionnel, hors fonctions réservées à la tâche planifiée et aux webhooks, nommées comme telles.
+// La liste des exports est vérifiée par `index.test.ts` : un ajout se fait en connaissance de cause.
 export { createDbClient, getDb, type DbClient } from "./client";
 export { isDatabaseReachable } from "./health";
+export { RecordNotFoundError, SlotTakenError, isSlotOverlapError } from "./errors";
+export {
+  findProfessionalByUserId,
+  forProfessional,
+  type AppointmentStatusChange,
+  type ClientIdentity,
+  type InstantRange,
+  type NewAppointment,
+  type NewWeeklyAvailability,
+  type ProfessionalProfileChanges,
+  type ProfessionalScope,
+} from "./professional-scope";
+export {
+  AccessLinkPurpose,
+  AppointmentMode,
+  AppointmentStatus,
+  CancelledBy,
+  Locale,
+  Prisma,
+  ReminderKind,
+  ReminderStatus,
+  Theme,
+  UsageKind,
+  WebhookEventKind,
+  WebhookProvider,
+  type AccessLink,
+  type Appointment,
+  type Client,
+  type ProcessedWebhook,
+  type Professional,
+  type PushSubscription,
+  type Reminder,
+  type UsageEvent,
+  type User,
+  type WeeklyAvailability,
+} from "./generated/prisma/client";
