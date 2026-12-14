@@ -5,10 +5,8 @@
  * un rendez-vous en visio reçoit lui aussi `rappel_sur_place` : ce modèle ne parle donc jamais du lieu.
  */
 import type { AppointmentMode } from "../appointments/appointment-status";
+import type { Locale } from "../locale/locale";
 import type { ReminderKind } from "./reminder-schedule";
-
-/** Langues des modèles WhatsApp (français et arabe dès le lancement). */
-export type MessageLocale = "fr" | "ar";
 
 export type WhatsAppTemplateName = "rappel_visio" | "rappel_sur_place" | "annulation_par_le_professionnel";
 
@@ -19,12 +17,12 @@ export interface ReminderTemplateInput {
   kind: ReminderKind;
   mode: AppointmentMode;
   /** Langue du rendez-vous. */
-  locale: MessageLocale;
+  locale: Locale;
 }
 
 export interface ReminderTemplate {
   templateName: WhatsAppTemplateName;
-  locale: MessageLocale;
+  locale: Locale;
 }
 
 /** Modèle et langue du message à envoyer. */

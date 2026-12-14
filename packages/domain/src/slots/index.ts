@@ -8,13 +8,7 @@ export {
   WEEKDAYS_FROM_MONDAY,
 } from "./slot-settings";
 export { computeFreeSlots } from "./free-slots";
-export type {
-  AvailabilityMode,
-  ExistingAppointment,
-  FreeSlot,
-  FreeSlotsInput,
-  WeeklyAvailabilityRange,
-} from "./free-slots";
+export type { ExistingAppointment, FreeSlot, FreeSlotsInput, WeeklyAvailabilityRange } from "./free-slots";
 export { normalizeTimeZone, resolveClientTimeZone } from "./client-time-zone";
 export { formatTimeForClient, formatTimeOfDay, formatTimeZoneLabel } from "./format-time";
-export type { ClientTimeDisplay, DisplayLocale, ZonedTimeText } from "./format-time";
+export type { ClientTimeDisplay, ZonedTimeText } from "./format-time";
