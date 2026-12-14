@@ -5,11 +5,11 @@
 ## Builder et tester en local
 **Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS), pnpm **10.22.0**, Docker 28 (Docker Desktop démarré pour les tests d'intégration et `pnpm dev`). Identique à `CLAUDE.md` ; confirmé au ticket 001 (2026-12-14). `package.json` impose ces deux versions (`engines`, `packageManager`) et `.npmrc` (`engine-strict=true`) refuse l'installation avec une autre version de Node ; `.nvmrc` donne la version de Node aux outils qui la lisent.
 
-### Installer Node 24.24.0 sur le poste (action du porteur, avant le ticket 001)
-L'outil d'installation de Windows (`winget`) ne propose que la 24.22.3 (vérifié le 2026-12-14) : on prend l'installateur officiel.
+### Installer Node 24.24.0 (action du porteur, avant le ticket 001)
+Le gestionnaire de paquets du système ne proposait pas encore cette version (vérifié le 2026-12-14) : on prend l'installateur officiel.
 1. Télécharger `https://nodejs.org/dist/v24.24.0/node-v24.24.0-x64.msi` (site officiel de Node).
-2. Facultatif, pour vérifier que le fichier est intact : `Get-FileHash $env:USERPROFILE\Downloads\node-v24.24.0-x64.msi` doit donner `50F26AD6F4EDF20C2E85800D344ADDC9C8173B174C2920CB926D4514282622C6` (empreinte publiée par nodejs.org, relevée le 2026-12-14).
-3. Double-cliquer le fichier et accepter les choix proposés. Il remplace Node 22 au même endroit (`C:\Program Files\nodejs`). Kerozen n'utilise pas Node : il n'est pas touché.
+2. Facultatif, pour vérifier que le fichier est intact : l'empreinte SHA-256 du fichier téléchargé (dans le dossier Téléchargements) doit être `50F26AD6F4EDF20C2E85800D344ADDC9C8173B174C2920CB926D4514282622C6` (empreinte publiée par nodejs.org, relevée le 2026-12-14).
+3. Double-cliquer le fichier et accepter les choix proposés. Il remplace l'ancienne version de Node dans son dossier d'installation.
 4. Fermer et rouvrir le terminal, puis vérifier : `node --version` doit afficher `v24.24.0`, et `pnpm --version` `10.22.0` (pnpm est déjà installé et reste en place).
 
 Commandes (vérifiées au ticket 001, 2026-12-14 ; identiques à `CLAUDE.md`), à lancer à la racine du dépôt :

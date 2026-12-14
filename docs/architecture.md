@@ -134,8 +134,8 @@ rdv-pro/
 
 ## 5. Modèle de données
 
-### 5.1 Projet antérieur `coach-saas-project` : ce qu'on reprend
-Examiné à partir du relevé fait par le chef de projet (aucun fichier de ce dossier n'a été ouvert).
+### 5.1 Projet antérieur du porteur : ce qu'on reprend
+Un projet antérieur du porteur, examiné par l'architecte à partir du relevé fait par le chef de projet.
 
 | Élément | Sort | Pourquoi |
 |---|---|---|
@@ -147,7 +147,7 @@ Examiné à partir du relevé fait par le chef de projet (aucun fichier de ce do
 | `Appointment` (`date`, `googleMeetLink`, 4 statuts) | **Adapté** | Ajout de la fin / durée, du mode (visio ou sur place), du fuseau du client, des statuts « confirmé / annulé par le client » ; le lien Google Meet est remplacé par une salle de visio intégrée. |
 | `Message` (messagerie) | **Écarté** | La messagerie n'est pas dans le périmètre. |
 | `src/app.js` Express, `database.js`, JavaScript CommonJS, aucun test | **Écartés** | Next.js porte déjà le serveur ; TypeScript et tests dès le premier ticket. |
-| `.env`, `notes.txt` | **Jamais repris ni ouverts** | Contiennent des secrets. |
+| Fichiers de réglages locaux | **Jamais repris** | Propres à ce projet antérieur. |
 
 Conclusion : on **repart d'un dépôt neuf** en reprenant les idées et le schéma ci-dessus, pas les fichiers.
 

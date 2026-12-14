@@ -2,6 +2,8 @@
 
 Chaque décision est datée et garde les mots du porteur. En cas de contradiction, la plus récente l'emporte.
 
+> Chemins et noms d'autres projets retirés le 2026-12-14 avant publication ; le sens des décisions n'a pas changé.
+
 > Ce fichier est le **journal des décisions du porteur**. Les décisions techniques (fiches de décision d'architecture, ou ADR, écrites par l'architecte) sont rangées à part, dans le dossier `docs/decisions/`.
 
 ## 2026-12-13
@@ -28,14 +30,14 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 11. **Lancement de l'étude**, sans installer d'outil supplémentaire. Périmètre confirmé : les besoins, les concurrents, et ce qui distinguera le produit.
 
-12. **Emplacement du projet.** Le dossier, créé d'abord dans `C:\DEV\projects`, a été déplacé dans `C:\DEV\claude\rdv-pro`, à côté des autres projets d'équipe : « Oui, déplace-le ».
+12. **Emplacement du projet.** Le dossier du projet a été déplacé à côté des autres projets de l'équipe : « Oui, déplace-le ».
 
 ## 2026-12-14
 
 13. **Besoins validés.** Le porteur a validé la version 1 de `docs/besoins.md` et accepté d'un coup les dix propositions de sa partie 8 : « OK pour tout ». Sont donc décidés :
     1. **Vétérinaires** : pas de fonctions propres dans ce produit pour l'instant. Un vétérinaire peut l'utiliser pour ses rendez-vous ; le carnet de santé de l'animal et les rappels de vaccins restent une idée à part.
     2. **Trois règles de simplicité adoptées** : le professionnel est prêt en deux minutes ; la visio s'ouvre en un geste depuis le rappel ; un écran, une seule action principale.
-    3. **Projet antérieur `coach-saas-project`** : l'architecte l'examine et dit ce qui est réutilisable ; pas de reprise d'office.
+    3. **Projet antérieur du porteur** : l'architecte l'examine et dit ce qui est réutilisable ; pas de reprise d'office.
     4. **Coût des rappels et de la visio** : inclus dans l'abonnement du professionnel, jamais facturé au client, avec un plafond mensuel à fixer après le pilote.
     5. **Langues** : français et arabe dès le lancement ; les clients peuvent écrire en darija ; l'anglais plus tard si besoin.
     6. **Premiers professionnels à démarcher** : profs particuliers et coachs, l'appli restant ouverte à tous ; psychologues et thérapeutes ensuite, une fois le volet données personnelles réglé.

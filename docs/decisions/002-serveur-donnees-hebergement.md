@@ -1,13 +1,13 @@
 # ADR 002 — Serveur, données et hébergement
 
 - **Statut** : accepté (2026-12-14, par le porteur : « Je valide tout »)
-- **Besoins** : périmètre points 1 à 6 ; données personnelles (loi 09-08) ; projet antérieur `coach-saas-project` (décision 13.3). ADR liées : 001, 004, 006.
+- **Besoins** : périmètre points 1 à 6 ; données personnelles (loi 09-08) ; projet antérieur du porteur (décision 13.3). ADR liées : 001, 004, 006.
 - **Ticket** : 001 (squelette + CI), puis tickets « modèle de données ».
 
 ## Contexte
 Il faut un serveur pour : les comptes, les créneaux et rendez-vous, les rappels qui partent « tout seuls » à l'heure dite, la réception des réponses WhatsApp et des événements de visio, et les statistiques. Équipe d'agents, porteur non développeur : il faut le moins de pièces possible, un hébergement géré (pas de serveur à administrer), et les données dans un pays reconnu protecteur par la CNDP.
 
-Le porteur a commencé en décembre 2025 un projet proche (`coach-saas-project`, Node + Express 5 + Prisma 7 + PostgreSQL, 5 tables, 2 routes, aucun test). Examiné à partir du relevé du chef de projet, sans ouvrir aucun fichier de ce dossier (deux contiennent des secrets).
+Le porteur a commencé en décembre 2025 un projet proche (Node + Express 5 + Prisma 7 + PostgreSQL, 5 tables, 2 routes, aucun test), examiné par l'architecte à partir du relevé du chef de projet.
 
 Documentation vérifiée le 2026-12-14 :
 - Node.js : 24.x « Maintenance LTS » jusqu'au 2028-04-30 (dernière 24.24.0) ; 22.x jusqu'au 2027-04-30 ; 26.x « Active LTS » — https://nodejs.org/en/about/previous-releases , https://github.com/nodejs/Release
