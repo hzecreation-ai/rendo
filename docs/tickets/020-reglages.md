@@ -1,0 +1,67 @@
+# Ticket 020 — Réglages du professionnel (écran P9)
+
+- **Statut** : à faire
+- **Taille** : S
+- **Étape** : 5 — Tes rendez-vous et tes clients
+- **Ticket parent** : aucun
+- **Dépendances** : 010, 011, 016 ; identité visuelle validée ; maquette de l'écran P9 validée
+- **Besoins** : périmètre points 1, 2 et 7 ; règle de conception 3 ; architecture partie 7.2 (P9)
+- **Recette PO** : requise (textes)
+- **Branche** : `feature/020-reglages`
+
+## Besoin (porteur)
+« Une appli tellement simple à utiliser et ergonomique que ça donne envie de l'utiliser » (décision 7) : retrouver facilement ses créneaux, son lien et sa langue.
+
+## Objectif
+Depuis la navigation, le professionnel ouvre ses Réglages : modifier ses créneaux (P3), revoir et partager son lien (P4), changer de langue, se déconnecter. L'entrée « Notifications » viendra au ticket 024.
+
+## Critères d'acceptation
+- [ ] CA1 : écran P9 conforme à la maquette : une liste d'entrées, une action par sous-écran.
+- [ ] CA2 : « Vos créneaux » ouvre P3 ; « Enregistrer » y revient aux Réglages ; les rendez-vous déjà pris ne sont pas modifiés par un changement de créneaux.
+- [ ] CA3 : « Votre lien » ouvre P4.
+- [ ] CA4 : changement de langue (`fr` / `ar`) : l'interface bascule aussitôt ; la langue du professionnel est enregistrée (elle sert à l'aperçu du lien et au message prérempli).
+- [ ] CA5 : déconnexion (remplace le lien provisoire du ticket 008).
+- [ ] CA6 : tests automatiques (Playwright `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur.
+
+## Conditions de vérification
+- [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Police agrandie (taille de texte maximale du système)
+- [x] Petit écran (et grand écran / paysage si pertinent)
+- [x] Hors ligne / réseau lent
+- [x] États vide, chargement, erreur
+- [ ] Valeurs extrêmes (textes très longs, nombres très grands, zéro)
+- [x] Conditions d'usage réelles du `CLAUDE.md` (ex. en mouvement, en plein soleil)
+- [x] Français et arabe (droite à gauche)
+- [x] Téléphone et ordinateur
+- [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
+- [x] Réseau lent
+
+## Textes exacts
+| Clé | Texte | Relu PO |
+|---|---|---|
+| `proSettings.title` | à fixer par le PO (fr, ar) | ☐ |
+| `proSettings.slots` / `proSettings.link` / `proSettings.language` / `proSettings.logout` | à fixer par le PO | ☐ |
+
+## Hors périmètre
+- Notifications (ticket 024).
+- Modifier le nom ou le métier, supprimer son compte : non prévus dans le périmètre (voir la question sur la suppression dans `docs/tickets/LISEZMOI.md`).
+- Abonnement et paiement.
+
+## Questions au porteur
+Aucune propre à ce ticket.
+
+## Décisions
+
+## Réalisation (développeur, JJ/MM/AAAA)
+
+### Fichiers modifiés
+
+### Comment tester
+
+### Points d'attention pour la revue
+
+## Revue + QA (JJ/MM/AAAA)
+
+## Recette PO (JJ/MM/AAAA)
+
+## PR

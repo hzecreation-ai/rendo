@@ -1,0 +1,61 @@
+# Ticket 021-z — Rendre visible les rappels : branchement réel de WhatsApp (Meta)
+
+- **Statut** : à faire
+- **Taille** : S
+- **Étape** : 6 — Les rappels WhatsApp
+- **Ticket parent** : 021
+- **Dépendances** : 021-a à 021-f ; 005 ; nom du produit choisi par le porteur ; comptes Meta ouverts par le porteur (compte développeur, portefeuille d'entreprise, compte WhatsApp Business avec le numéro de test fourni par Meta) et clés saisies par lui dans la recette ; textes des modèles fixés par le PO
+- **Besoins** : périmètre point 4 ; architecture parties 8.1, 12.2 (recette avec le numéro de test de Meta) ; ADR 004
+- **Recette PO** : requise (messages reçus sur un vrai téléphone, en `fr` et `ar`)
+- **Branche** : `feature/021-z-rappels-reels`
+
+## Besoin (porteur)
+« Le rappel part tout seul par WhatsApp, avec "je confirme / j'annule" » (décision 16.4) ; « WhatsApp : en direct avec Meta […] Le porteur ouvre lui-même les comptes » (décision 17.4).
+
+## Objectif
+En recette, les rappels et le message d'annulation partent vraiment sur WhatsApp, depuis le numéro de test de Meta, vers le téléphone du porteur ; ses appuis sur les boutons reviennent dans l'agenda. L'état des rappels devient visible dans l'agenda.
+
+## Critères d'acceptation
+- [ ] CA1 : pas-à-pas pour le porteur dans `docs/deploiement.md`, vérifié dans la documentation officielle de Meta le jour du ticket (date notée) : comptes à ouvrir, numéro de test, numéros destinataires autorisés, jeton d'accès, clé secrète de l'appli, adresse du webhook de la recette ; aucune clé dans le dépôt.
+- [ ] CA2 : modèles `rappel_sur_place` et `annulation_par_le_professionnel` soumis à Meta en `fr` et `ar` (catégorie utilitaire) et acceptés ; `rappel_visio` soumis aussi, utilisé seulement après le ticket 022-z.
+- [ ] CA3 : `WHATSAPP_MODE=real` et `REMINDERS_VISIBLE=vrai` en recette ; le faux reste en local et en test.
+- [ ] CA4 : essai réel noté dans le ticket : réservation faite pour dans un peu plus d'une heure → rappel « une heure avant » reçu sur le téléphone du porteur ; « Je confirme » → confirmé dans l'agenda ; nouvelle réservation, « J'annule » → annulé et créneau libre ; rendez-vous annulé par le professionnel → message reçu ; en `fr` et en `ar`.
+- [ ] CA5 : le rappel de la veille est vérifié sur au moins un rendez-vous réservé plus de 24 h à l'avance.
+- [ ] CA6 : compteurs d'usage : chaque message envoyé est compté pour le bon professionnel (vérifié en base).
+- [ ] CA7 : limites notées dans « Réalisation » : nombre de destinataires autorisés avec le numéro de test, plafond de 250 personnes par 24 h, ce qui changera avec le vrai numéro (ticket 028).
+
+## Conditions de vérification
+- [ ] Thème clair et thème sombre
+- [ ] Police agrandie (taille de texte maximale du système)
+- [x] Petit écran (et grand écran / paysage si pertinent) : message lu sur le téléphone du porteur
+- [x] Hors ligne / réseau lent : téléphone hors réseau à l'heure du rappel, puis de retour
+- [x] États vide, chargement, erreur : numéro non autorisé → `FAILED` visible
+- [ ] Valeurs extrêmes (textes très longs, nombres très grands, zéro)
+- [x] Conditions d'usage réelles du `CLAUDE.md` (ex. en mouvement, en plein soleil) : vrai WhatsApp, vrai téléphone
+- [x] Français et arabe (droite à gauche)
+
+## Textes exacts
+Ceux des modèles du ticket 021-c, relus par le PO avant la soumission à Meta.
+
+## Hors périmètre
+- Vérification de l'entreprise, numéro dédié, nom affiché, passage en production (ticket 028).
+- Visio dans le rappel (ticket 022-z).
+
+## Questions au porteur
+Aucune nouvelle (le nom du produit doit être choisi avant ce ticket : décision 17.9).
+
+## Décisions
+
+## Réalisation (développeur, JJ/MM/AAAA)
+
+### Fichiers modifiés
+
+### Comment tester
+
+### Points d'attention pour la revue
+
+## Revue + QA (JJ/MM/AAAA)
+
+## Recette PO (JJ/MM/AAAA)
+
+## PR

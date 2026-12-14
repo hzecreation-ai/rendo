@@ -1,0 +1,28 @@
+# Ticket 027 — Compte client facultatif, par code WhatsApp (fiche parent)
+
+- **Statut** : à faire
+- **Besoins** : principe « deux types de comptes » ; précision « compte client facultatif, par un code reçu sur WhatsApp ; il regroupe ses rendez-vous chez tous les professionnels » ; architecture parties 5.2 (`User`, `Client.userId`), 7.1 (C3, C6, C7), 9.3 ; question 7
+- **ADR** : 005 (comptes et connexion), 004 (modèle `code_connexion`)
+
+## Besoin (porteur)
+« Parce que sinon le client a déjà un compte aussi comme le pro » (décision 8) ; « code reçu sur WhatsApp pour le client. Ni mot de passe ni SMS » (décision 17.7).
+
+## Ce que tu pourras faire à la fin
+Après avoir réservé, un client peut, s'il le veut, créer son compte en recevant un code sur WhatsApp. Il retrouve alors en un seul endroit tous ses rendez-vous, chez tous les professionnels qui utilisent l'appli.
+
+## Découpage
+| Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Statut |
+|---|---|---|---|---|
+| 027-a | Connexion du client par code WhatsApp (écran C6) et rattachement de ses fiches | rien (caché : aucun lien vers `/connexion`) | M | à faire |
+| 027-b | Écran C7 « Mes rendez-vous » | rien (caché) | S | à faire |
+| 027-z | **Rendre visible** : proposition depuis C3, modèle `code_connexion` chez Meta, essai réel | le compte client apparaît | S | à faire |
+
+## Comment la fonction reste cachée
+- Interrupteur `CLIENT_ACCOUNT_VISIBLE` = faux : `/connexion` et `/mes-rendez-vous` répondent « introuvable » ; C3 ne propose pas de créer un compte. Tests des deux positions.
+
+## Décisions communes à tous les sous-tickets
+- 2026-12-14, architecte : le compte client est un `User` avec un numéro vérifié ; à la vérification, toutes les fiches `Client` portant ce numéro, chez tous les professionnels, sont reliées au compte. Un client connecté ne voit que les rendez-vous liés à son numéro vérifié.
+- 2026-12-14, architecte : un professionnel qui a aussi des rendez-vous comme client garde deux usages séparés (pas de mélange des écrans) ; cas rare, à confirmer par le PO.
+
+## Points à relire par un professionnel (domaine sensible)
+Sans objet (domaine « courant »). Rappel : la liste des rendez-vous d'un client chez un thérapeute peut révéler un état de santé ; le client ne voit que les siens.

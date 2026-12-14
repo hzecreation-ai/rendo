@@ -1,0 +1,67 @@
+# Ticket 027-b — Le client retrouve tous ses rendez-vous (écran C7)
+
+- **Statut** : à faire
+- **Taille** : S
+- **Étape** : 9 — Le compte client
+- **Ticket parent** : 027
+- **Dépendances** : 027-a ; 021-e (C4) ; identité visuelle validée ; maquette de l'écran C7 validée
+- **Besoins** : précision « il regroupe ses rendez-vous chez tous les professionnels » ; architecture partie 7.1 (C7), 9.3 ; ADR 005
+- **Recette PO** : requise (ce que voit le client « avec compte », partie 13.3 de l'architecture ; textes)
+- **Branche** : `feature/027-b-mes-rendez-vous`
+
+## Besoin (porteur)
+« Gère tous tes rendez-vous clients en un seul endroit ! » (accroche) — vu du client : tous ses rendez-vous, chez tous ses professionnels.
+
+## Objectif
+Le client connecté voit la liste de ses rendez-vous à venir et passés, chez tous les professionnels où son numéro est connu, et ouvre un rendez-vous (même contenu et mêmes actions que C4).
+
+## Critères d'acceptation
+- [ ] CA1 : écran C7 conforme à la maquette ; action principale : ouvrir un rendez-vous ; à venir d'abord, passés ensuite.
+- [ ] CA2 : chaque ligne : professionnel (nom, métier), jour, heure dans le fuseau du client (et du professionnel si différent), mode, statut.
+- [ ] CA3 : ouvrir un rendez-vous affiche le même contenu que C4, avec les mêmes actions (annuler ; rejoindre la visio si visible), sans jeton : l'accès est vérifié par la session et le numéro vérifié.
+- [ ] CA4 : seulement les rendez-vous liés au numéro vérifié (test) ; état vide clair.
+- [ ] CA5 : déconnexion.
+- [ ] CA6 : derrière l'interrupteur `CLIENT_ACCOUNT_VISIBLE` ; tests (Playwright Chromium et WebKit `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur.
+
+## Conditions de vérification
+- [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Police agrandie (taille de texte maximale du système)
+- [x] Petit écran (et grand écran / paysage si pertinent)
+- [x] Hors ligne / réseau lent
+- [x] États vide, chargement, erreur
+- [x] Valeurs extrêmes (textes très longs, nombres très grands, zéro) : 100 rendez-vous chez 5 professionnels
+- [x] Conditions d'usage réelles du `CLAUDE.md` (ex. en mouvement, en plein soleil)
+- [x] Français et arabe (droite à gauche)
+- [x] Téléphone et ordinateur
+- [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
+- [x] Réseau lent
+
+## Textes exacts
+| Clé | Texte | Relu PO |
+|---|---|---|
+| `clientAppointments.title` | à fixer par le PO (fr, ar) | ☐ |
+| `clientAppointments.upcoming` / `.past` / `.empty` | à fixer par le PO | ☐ |
+| `clientAppointments.logout` | à fixer par le PO | ☐ |
+
+## Hors périmètre
+- Réserver depuis C7 (pas d'annuaire : on réserve par le lien du professionnel).
+- Profil du client, préférences (non prévus).
+
+## Questions au porteur
+Aucune.
+
+## Décisions
+
+## Réalisation (développeur, JJ/MM/AAAA)
+
+### Fichiers modifiés
+
+### Comment tester
+
+### Points d'attention pour la revue
+
+## Revue + QA (JJ/MM/AAAA)
+
+## Recette PO (JJ/MM/AAAA)
+
+## PR

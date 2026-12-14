@@ -1,0 +1,78 @@
+# Ticket 015 — Le client réserve sans compte (écrans C2 « Vos coordonnées » et C3 « Rendez-vous réservé »)
+
+- **Statut** : à faire
+- **Taille** : M
+- **Étape** : 4 — Le client réserve
+- **Ticket parent** : aucun
+- **Dépendances** : 002, 004, 014 ; identité visuelle validée ; maquettes des écrans C2 et C3 validées
+- **Besoins** : périmètre point 3 ; principe « deux types de comptes » (réserver sans compte la première fois) ; architecture parties 5.2, 6.1 (réservation, fiche client), 7.1 (C2, C3), 9.1, 9.3, 10 ; ADR 005, 006
+- **Recette PO** : requise (mention d'information sur les rappels, textes, règle « créneau pris »)
+- **Branche** : `feature/015-reserver-sans-compte`
+
+## Besoin (porteur)
+« Le 1er point oui ça peut être une option pour un premier client ! » (décision 8) ; « Le client réserve par ce lien, sans compte la première fois, et le professionnel le voit aussitôt dans son agenda » (décision 16.3).
+
+## Objectif
+Après avoir choisi un créneau, le client donne son nom et son numéro WhatsApp, réserve, et voit une page de confirmation. Le rendez-vous est enregistré, sa fiche client est retrouvée ou créée chez ce professionnel, et ses rappels sont planifiés (envoyés plus tard, ticket 021).
+
+## Critères d'acceptation
+- [ ] CA1 : écran C2 conforme à la maquette : nom (alphabet arabe ou latin), numéro WhatsApp (indicatif `+212` proposé, numéros étrangers acceptés, validé par libphonenumber-js, enregistré au format international), mention d'information sur les rappels WhatsApp ; une action principale « Réserver ».
+- [ ] CA2 : le créneau est revérifié sur le serveur ; insertion protégée par la contrainte anti-chevauchement ; deux clients sur le même créneau → le second voit « ce créneau vient d'être pris » et revient au choix (test d'intégration en parallèle).
+- [ ] CA3 : double envoi impossible (clé d'idempotence par réservation) ; formulaire utilisable sur réseau lent, sans JavaScript lourd.
+- [ ] CA4 : fiche `Client` retrouvée par (professionnel, numéro), sinon créée ; un client qui revient sans compte retrouve son historique chez ce professionnel.
+- [ ] CA5 : fuseau du client enregistré sur le rendez-vous ; langue du rendez-vous = langue de l'interface du client (sert aux rappels).
+- [ ] CA6 : rappels `DAY_BEFORE` et `HOUR_BEFORE` créés en `PLANNED` ou `SKIPPED` (ticket 004) ; rien n'est envoyé dans ce ticket.
+- [ ] CA7 : écran C3 conforme à la maquette : récapitulatif (professionnel, jour, heure dans le fuseau du client et du professionnel si différents, mode), annonce des rappels sur WhatsApp ; action principale « Terminé ». La proposition de créer un compte n'apparaît pas encore (ticket 027-z).
+- [ ] CA8 : limitation de débit sur la réservation (par adresse IP et par numéro) ; valeurs notées dans « Décisions ».
+- [ ] CA9 : journaux sans numéro complet (masqué `+2126••••12`).
+- [ ] CA10 : tests automatiques (réservation, créneau pris, idempotence, fiche client, Playwright Chromium et WebKit `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur ; essai sur le téléphone du porteur en recette.
+
+## Conditions de vérification
+- [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Police agrandie (taille de texte maximale du système)
+- [x] Petit écran (et grand écran / paysage si pertinent)
+- [x] Hors ligne / réseau lent
+- [x] États vide, chargement, erreur
+- [x] Valeurs extrêmes (textes très longs, nombres très grands, zéro) : nom très long, numéro avec espaces ou `00212`, numéro français ou canadien
+- [x] Conditions d'usage réelles du `CLAUDE.md` (ex. en mouvement, en plein soleil) : client sur téléphone, clavier numérique pour le numéro
+- [x] Français et arabe (droite à gauche) : numéro de téléphone toujours affiché de gauche à droite
+- [x] Téléphone et ordinateur
+- [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
+- [x] Réseau lent
+
+## Textes exacts
+| Clé | Texte | Relu PO |
+|---|---|---|
+| `booking.details.title` | à fixer par le PO (fr, ar) | ☐ |
+| `booking.details.nameLabel` | à fixer par le PO | ☐ |
+| `booking.details.phoneLabel` | à fixer par le PO | ☐ |
+| `booking.details.remindersNotice` (mention d'information) | à fixer par le PO | ☐ |
+| `booking.details.submit` | à fixer par le PO | ☐ |
+| `booking.error.slotTaken` | à fixer par le PO | ☐ |
+| `booking.error.invalidPhone` | à fixer par le PO | ☐ |
+| `booking.done.title` / `booking.done.summary` / `booking.done.remindersInfo` / `booking.done.finish` | à fixer par le PO | ☐ |
+
+## Hors périmètre
+- Compte client et connexion (ticket 027).
+- E-mail de confirmation au client (partie 13.4).
+- Motif du rendez-vous, notes (jamais gardés, partie 9.1).
+- Paiement.
+
+## Questions au porteur
+Aucune.
+
+## Décisions
+
+## Réalisation (développeur, JJ/MM/AAAA)
+
+### Fichiers modifiés
+
+### Comment tester
+
+### Points d'attention pour la revue
+
+## Revue + QA (JJ/MM/AAAA)
+
+## Recette PO (JJ/MM/AAAA)
+
+## PR

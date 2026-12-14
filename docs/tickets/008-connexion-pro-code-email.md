@@ -1,0 +1,78 @@
+# Ticket 008 — Connexion et inscription du professionnel par code e-mail (écran P1)
+
+- **Statut** : à faire
+- **Taille** : M
+- **Étape** : 3 — Le professionnel prêt en deux minutes
+- **Ticket parent** : aucun
+- **Dépendances** : 002, 007 ; identité visuelle validée ; maquette de l'écran P1 validée
+- **Besoins** : périmètre point 1 ; règle de conception 1 ; architecture parties 7.2 (P1), 9.3, 10 ; ADR 005
+- **Recette PO** : requise (textes visibles, e-mail du code)
+- **Branche** : `feature/008-connexion-pro-email`
+
+## Besoin (porteur)
+« Le professionnel crée son compte et indique ses créneaux en deux minutes » (décision 16.1) ; « Google ou code par e-mail pour le professionnel ; […] Ni mot de passe ni SMS » (décision 17.7).
+
+## Objectif
+Un professionnel saisit son adresse e-mail, reçoit un code à 6 chiffres, le saisit, et entre dans l'appli ; à la première connexion, son compte est créé et il arrive sur « Votre profil » (P2). L'envoi de l'e-mail passe par une interface de `packages/integrations` avec un **faux** (en local et en test, le code est écrit dans le journal du serveur) ; l'envoi réel vient au ticket 012.
+
+## Critères d'acceptation
+- [ ] CA1 : Better Auth installé dans `apps/web` (adaptateur Prisma, plugin code par e-mail) ; code à 6 chiffres valable 5 minutes, 3 essais ; session par cookie `httpOnly`, `Secure`, `SameSite=Lax`, durée 60 jours glissants.
+- [ ] CA2 : écran P1 conforme à la maquette : une action principale (recevoir le code), puis saisie du code (une action : valider) ; le bouton Google n'apparaît pas encore (ticket 013).
+- [ ] CA3 : interface `EmailSender` dans `packages/integrations` avec son faux ; aucun appel réseau en test.
+- [ ] CA4 : première connexion → compte créé → redirection vers P2 (écran provisoire si 009 n'est pas fusionné) ; connexion suivante → agenda (écran provisoire si 016 n'est pas fusionné).
+- [ ] CA5 : erreurs claires au vouvoiement : adresse invalide, code faux, code expiré, trop d'essais ; jamais de code technique affiché.
+- [ ] CA6 : limitation de débit sur l'envoi de codes, par adresse e-mail et par adresse IP (valeurs notées dans « Décisions ») ; outil de limitation réutilisable par les tickets suivants.
+- [ ] CA7 : déconnexion possible (lien provisoire, déplacé dans les Réglages au ticket 020) ; pages du professionnel inaccessibles sans session (redirection vers P1), test pour chaque page.
+- [ ] CA8 : la page d'accueil `/` mène à P1 (remplace la page provisoire du ticket 001).
+- [ ] CA9 : tests automatiques (unitaires, intégration, Playwright du parcours en `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur.
+
+## Conditions de vérification
+- [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Police agrandie (taille de texte maximale du système)
+- [x] Petit écran (et grand écran / paysage si pertinent)
+- [x] Hors ligne / réseau lent
+- [x] États vide, chargement, erreur
+- [x] Valeurs extrêmes (textes très longs, nombres très grands, zéro) : adresse e-mail très longue
+- [x] Conditions d'usage réelles du `CLAUDE.md` (ex. en mouvement, en plein soleil) : surtout sur ordinateur, aussi sur téléphone
+- [x] Français et arabe (droite à gauche)
+- [x] Téléphone et ordinateur
+- [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
+- [x] Réseau lent
+
+## Textes exacts
+| Clé | Texte | Relu PO |
+|---|---|---|
+| `proLogin.title` | à fixer par le PO (fr, ar) | ☐ |
+| `proLogin.emailLabel` | à fixer par le PO | ☐ |
+| `proLogin.sendCode` | à fixer par le PO | ☐ |
+| `proLogin.codeLabel` | à fixer par le PO | ☐ |
+| `proLogin.validate` | à fixer par le PO | ☐ |
+| `proLogin.error.invalidEmail` | à fixer par le PO | ☐ |
+| `proLogin.error.wrongCode` | à fixer par le PO | ☐ |
+| `proLogin.error.expiredCode` | à fixer par le PO | ☐ |
+| `proLogin.error.tooManyAttempts` | à fixer par le PO | ☐ |
+| `email.loginCode.subject` / `email.loginCode.body` | à fixer par le PO (fr, ar) | ☐ |
+
+## Hors périmètre
+- « Continuer avec Google » (ticket 013) ; envoi réel des e-mails (ticket 012).
+- Mot de passe, SMS (décision 17.7).
+- Page de présentation du produit (« vitrine ») : non prévue dans le périmètre.
+
+## Questions au porteur
+Aucune.
+
+## Décisions
+
+## Réalisation (développeur, JJ/MM/AAAA)
+
+### Fichiers modifiés
+
+### Comment tester
+
+### Points d'attention pour la revue
+
+## Revue + QA (JJ/MM/AAAA)
+
+## Recette PO (JJ/MM/AAAA)
+
+## PR
