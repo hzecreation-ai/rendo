@@ -93,7 +93,76 @@ Langue `fr` / `ar` posée par le serveur (`<html lang dir>`), retenue par cookie
 - Police à 200 % : le bouton « Enregistrement… » débordait à 412 px ; corrigé (marge intérieure qui se réduit sur petit écran, retour à la ligne permis).
 - **Non vérifié sur appareil** (téléphone Android du porteur), ni au lecteur d'écran réel (TalkBack / VoiceOver), ni avec le mode sombre forcé du téléphone.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (14/12/2026)
+
+**Verdict : vert.** Les huit critères sont tenus ; deux petits défauts trouvés en revue sont corrigés par la QA (commit séparé), le reste est mineur ou relève de 032-a et 033. Validation des captures par le porteur encore à obtenir (CA8).
+
+### Suite complète
+- Commande : `pnpm check` puis `E2E_PORT=3171 pnpm test:e2e`, dans le worktree QA (branche `qa/007`, après les corrections QA).
+- Résultat : `pnpm check` vert (format, lint, types, build) ; tests unitaires et d'intégration : racine 55, `i18n` 22, `domain` 171, `db` 79 (+1 sauté), `web` 37 ; 0 échec. Playwright : 94 réussis, 2 sautés (Tab dans Safari), 0 échec (avant les ajouts QA : 70 réussis, 2 sautés, identique au développeur).
+
+### Critères d'acceptation
+- CA1 : ✅ `<html lang dir>` posé par le serveur (vu dans le HTML : `Accept-Language: ar-MA` → `lang="ar" dir="rtl"` ; cookie `xx` → `fr`) ; cookie `NEXT_LOCALE` un an, `HttpOnly`, `SameSite=Lax` ; tests unitaires et e2e.
+- CA2 : ✅ un fichier par écran et par langue ; test de parité ; contre-épreuve faite (clé retirée → rouge).
+- CA3 : ✅ jetons sans `inline`, valeurs de `clay.css` identiques à `themes.md` et à la planche (relu ligne à ligne) ; Cairo servie par notre site, `preload: false`, `swap`, latin + arabe : aucune requête hors du site, 2 fichiers (33 Ko latin + 31 Ko arabe, sous les 100 Ko de l'ADR) ; garde-fou gauche / droite avec contre-épreuve. Réserve mineure : `rounded-lg` du message est un arrondi Tailwind, pas un jeton (même valeur que la planche, 8 px).
+- CA4 : ✅ bouton principal, secondaire, désactivé, en cours, pleine largeur ; champ avec étiquette, aide, erreur ; messages information / réussite / erreur ; lien de langue. Hauteurs ≥ 48 px et boutons ≥ 52 px (e2e) ; noms accessibles (axe, rôles `status` / `alert`). Contrastes : valeurs du designer reprises, non recalculées (test au 032-a).
+- CA5 : ✅ page non liée ; **404 en production** sans `ENABLE_SAMPLE_PAGES` (vérifié avec `next start`) ; `render.yaml` ne pose pas cette variable. Le titre de la page partait dans la réponse 404 : corrigé par la QA.
+- CA6 : ✅ test e2e fr / ar, téléphone et ordinateur ; ajout QA : 320 px à 200 %, et détection du texte qui déborde de son bouton (le test d'origine ne la voyait pas, voir contre-épreuves).
+- CA7 : ✅ axe sans violation critique ou sérieuse (fr, ar, quatre projets) ; ordre de tabulation vérifié en arabe (boutons, champs, lien ; désactivé sauté) ; contour 3 px terre cuite visible (capture `ar-ordinateur-focus.png`).
+- CA8 : ⚠️ tests ajoutés et suite verte ; captures prêtes, **validation du porteur à obtenir** (voir « Non vérifié »).
+
+### Conditions de vérification
+- Thème A seulement : ✅ ; police agrandie : ✅ (simulée, 200 % sur `html`) ; petit écran : ✅ (320, 393, 412 px) et ordinateur 1280 px ; hors ligne : sans objet ; états erreur / en cours : ✅ ; libellés longs en arabe : ✅ (retour à la ligne, rien de coupé) ; français et arabe : ✅ (icônes et trait des messages à droite, rond du bouton à droite, e-mail aligné à droite) ; chiffres 0-9 : sans objet (aucun chiffre sur la page) ; réseau lent : une seule famille, sans préchargement ; plein jour : contrastes du designer, non mesurés sur appareil.
+
+### Conformité à la maquette validée (captures QA comparées à la planche, partie 1 et 2, panneau Argile)
+Couleurs, arrondis (16 px), hauteurs (52 px), bord des champs (1,5 px, 2 px framboise en erreur), aide sous le champ, message d'erreur avec icône, messages à trait de 4 px au début, bouton en cours avec rond, lien de langue souligné : **conformes**. Écarts, tous hors des éléments demandés par CA4 (à placer dans un ticket, avis du PO) : la page d'exemple ne montre pas le lien texte, le bouton d'annulation à contour avec croix, le bouton de danger plein, les cases en carte, le choix à deux boutons, les pastilles de durée, le message hors ligne, le squelette ni la pastille d'initiales. Ordre des messages différent (information en premier) : sans effet.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `apps/web/src/app/layout.tsx` — la mise en page racine lit le cookie : **toutes les pages deviennent rendues à la demande**. Acceptable pour 007, mais incompatible avec la page de présentation statique `/` et `/ar` exigée par l'ADR 007 (ticket 033) : il faudra soit des groupes de pages avec leur propre mise en page racine, soit une langue lue dans l'adresse (`setRequestLocale`). À trancher par l'architecte **avant** 033 (avis QA : groupes de pages).
+- Vérification des clés par TypeScript non branchée (point ouvert du développeur) : une faute de frappe dans `t("…")` ne se voit qu'à l'écran. La parité fr / ar est couverte, pas l'appel. Avis QA : à brancher avant les premiers écrans (008 et suivants), par exemple en déclarant `use-intl` comme dépendance directe de `apps/web` pour que l'augmentation `AppConfig` l'atteigne ; à voir avec l'architecte.
+
+Mineur :
+- `apps/web/src/components/ui/message.tsx:43` — `rounded-lg` : arrondi hors jetons (à remplacer par un jeton au 032-a, quand la palette Tailwind sera vidée).
+- `packages/i18n/src/messages/messages.test.ts`, « contre-épreuve » : elle teste `flattenKeys` sur un objet écrit dans le test, pas la vraie comparaison ; la vraie contre-épreuve a été faite à la main par la QA.
+- `e2e/tests/elements-de-base.spec.ts`, « couleurs du thème A seulement » : ne vérifie qu'une couleur ; le vrai garde-fou (« pas de couleur en dur ») est au 032-a.
+- Page d'accueil provisoire : texte « RDV Pro » en dur, en français même avec `dir="rtl"` (connu, tickets 008 / 033).
+- `/langue` change la langue par un simple lien GET : un autre site peut changer la langue du visiteur. Sans risque (simple préférence) ; noté.
+- Champ e-mail à 320 px et 200 % : l'adresse est coupée dans le champ (le champ défile, comportement normal d'un champ).
+
+Avis QA sur les points ouverts du développeur :
+- `--font-body` au lieu de `--font-family` : **d'accord** (nom de l'ADR 007 et du ticket ; dans Tailwind, `--font-family` donnerait la classe `font-family`, ambiguë). Le designer met `themes.md` à jour.
+- `--radius-button` et `--font-heading` : **d'accord**, indispensables à l'identité du produit (boutons en pilule, titres Fraunces) ; à ajouter à `themes.md` partie 3 et au test de complétude du 032-a. Décision au chef de projet avec l'architecte, comme le dit la maquette.
+- Pages rendues à la demande : voir « Important ».
+- Types des clés : voir « Important ».
+- `ENABLE_SAMPLE_PAGES` à ajouter à `.env.example` en commentaire : utile, au devops.
+- `/langue` et `/exemples` dans les mots refusés comme lien de professionnel (009) : **à reporter dans le ticket 009**.
+
+### Petites corrections faites par la QA (commit séparé `36f1d5f`)
+- `apps/web/src/i18n/return-path.ts` : un caractère non ASCII brut dans l'adresse de retour (`/langue?vers=ar&retour=/pro?q=ن`, ou une espace spéciale) provoquait une **erreur 500** (en-tête `Location` impossible) ; il renvoie maintenant à l'accueil. Le lien produit par le sélecteur, déjà encodé, n'est pas touché.
+- `apps/web/src/app/exemples/elements-de-base/page.tsx` : `notFound()` aussi dans `generateMetadata` ; avant, la réponse 404 de production contenait le titre « Éléments de base · Rendo ».
+
+### Tests ajoutés par la QA
+- `adresse de retour…` : chemin encodé gardé ; caractère arabe ou espace idéographique non encodé refusé.
+- e2e `à 320 px de large, rien n'est coupé ni superposé (fr / ar)`, à 200 %.
+- e2e `layoutProblems` : détecte aussi un texte qui déborde de sa propre boîte (bouton).
+- e2e `lien de langue fabriqué` : `//exemple.com`, `/\exemple.com`, `https://exemple.com`, `/نادية` restent sur notre site (303).
+
+### Contre-épreuves
+- `ml-1` ajouté au rond du bouton (`button.tsx`) → `propriétés logiques seulement` rouge ; annulé.
+- Contrôle `//` retiré de `safeReturnPath` → 2 tests rouges (`return-path`, `route`) ; annulé.
+- Clé `saving` retirée de `ar/common.json` → test de parité rouge ; annulé.
+- Bouton à marge fixe `px-6` sans coupure des mots → test 200 % du développeur **vert** (il ne voyait pas le texte sortir du bouton) ; avec l'ajout QA, rouge à 320 px (« texte qui déborde : button « Enregistrement… » ») ; annulé.
+- `git diff` vide après chaque annulation.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur) ; lecteur d'écran réel (TalkBack, VoiceOver) ; mode sombre forcé par le téléphone ; vraie taille de texte maximale du système (simulée).
+- Contrastes non recalculés (test automatique prévu au 032-a).
+- Textes arabes de la page d'exemple non relus par un locuteur natif ; textes `common.*` encore à fixer par le PO (recette PO requise).
+- Validation des captures par le porteur (CA8). Captures QA : `docs/captures/007-qa/` du dépôt principal (ignoré par Git).
 
 ## Recette PO (JJ/MM/AAAA)
 
