@@ -54,9 +54,9 @@ describe("render.yaml (recette)", () => {
       "corepack enable --install-directory .bin",
       'export PATH="$PWD/.bin:$PATH"',
       "pnpm install --frozen-lockfile",
-      "pnpm db:deploy",
-      "pnpm db:seed",
-      "pnpm build",
+      "pnpm --filter @rdv/db db:deploy",
+      "pnpm --filter @rdv/db db:seed",
+      "pnpm --filter @rdv/web build",
     ]);
   });
 
