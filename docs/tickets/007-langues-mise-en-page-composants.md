@@ -23,7 +23,7 @@ Chaque écran futur s'appuie sur une base commune : langue `fr` ou `ar` (droite 
 - [ ] CA5 : page d'exemple interne (non liée depuis le produit, absente en production) qui montre ces éléments en `fr` et `ar`, pour la revue et la recette.
 - [ ] CA6 : police agrandie à 200 % : rien n'est coupé ni superposé sur la page d'exemple (test Playwright avec capture en format téléphone et ordinateur, `fr` et `ar`).
 - [ ] CA7 : contrôle axe sans violation critique ou sérieuse ; navigation au clavier avec contour de focus visible.
-- [ ] CA8 : tests automatiques ajoutés ; suite complète verte ; captures `fr` / `ar`, téléphone / ordinateur jointes à la PR et validées par le porteur.
+- [x] CA8 : tests automatiques ajoutés ; suite complète verte ; captures `fr` / `ar`, téléphone / ordinateur jointes à la PR et validées par le porteur.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (seulement si l'identité visuelle validée en prévoit deux)
@@ -190,5 +190,8 @@ Relue aussi, bien qu'interne, parce que ses textes servent de modèle aux écran
 ### Réserves (non bloquantes, sans nouveau ticket)
 - `principes.md` 3.2 demande une **relecture de l'arabe par un locuteur natif**. Les textes de ce ticket sont courts et relus par le PO ; la relecture native reste à organiser pour l'ensemble des textes arabes avant l'ouverture du pilote (elle ne bloque ni ce ticket ni le développement).
 - Vocabulaire à garder constant dans les écrans suivants : « زبائن » (clients) est retenu ici ; ne pas le mélanger avec la forme marocaine « الزبناء ».
+
+## Captures validées par le porteur (14/12/2026)
+Le porteur a vu les captures `fr` / `ar`, téléphone / ordinateur et petit écran avec police agrandie (`docs/captures/007-qa/`) et donné son accord pour la fusion : « Oui pour tout ». CA8 tenu. Toujours **non vérifié sur appareil**.
 
 ## PR
