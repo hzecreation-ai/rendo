@@ -7,7 +7,7 @@
 - **Dépendances** : 002, 003, 004 (fusionnés dans `develop`)
 - **Besoins** : aucun besoin nouveau ; rangement technique relevé par les passes « revue + QA » des tickets 003 et 004 (parties « Important ») et par la recette PO du ticket 003 (point « Pour le tech-lead »)
 - **Recette PO** : sans objet (aucune règle, valeur ni texte ne change)
-- **Branche** : `feature/038-rangement-types-domain`
+- **Branche** : `feature/038-rangement-types`
 
 ## Besoin (porteur)
 Aucun besoin du porteur : ticket de rangement demandé par le tech-lead le 2026-12-14, à la fusion des tickets 003 et 004, développés en parallèle. Sans lui, deux types qui disent la même chose peuvent finir par diverger, et une erreur de statut passerait sans que les types la voient.
