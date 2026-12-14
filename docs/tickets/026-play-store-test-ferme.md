@@ -2,9 +2,9 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 8 — Notifications et appli Android
+- **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
-- **Dépendances** : 024, 025 ; compte Google Play ouvert par le porteur (25 USD) ; page de confidentialité en ligne (voir la question au porteur dans `docs/tickets/LISEZMOI.md`) ; si compte personnel : 12 testeurs trouvés par le porteur
+- **Dépendances** : 024, 025, 036 (suppression du compte depuis l'appli et par un lien web), 037 (page de confidentialité) ; compte Google Play ouvert par le porteur (25 USD) ; si compte personnel : 12 testeurs trouvés par le porteur
 - **Besoins** : périmètre point 7 ; architecture parties 8.3 (Google Play), 12.2, 12.4 ; ADR 001
 - **Recette PO** : requise (fiche du Play Store : textes, captures)
 - **Branche** : `ci/026-play-store-test-ferme`
@@ -42,10 +42,11 @@ L'appli est disponible en test fermé sur le Play Store pour le porteur et ses t
 - App Store.
 
 ## Questions au porteur
-Aucune nouvelle (voir LISEZMOI : page de confidentialité ; compte personnel ou au nom de la structure).
+Aucune nouvelle (voir LISEZMOI : compte personnel ou au nom de la structure ; responsable et contact affichés publiquement).
 
 ## Décisions
 - 2026-12-14, PO : deux conditions de Google Play à ajouter aux dépendances [F] : un lien vers la politique de confidentialité dans la console **et dans l'appli** (S-015), et, puisque le professionnel crée un compte dans l'appli, la **suppression du compte depuis l'appli et depuis un lien web** (S-013). Le ticket dépend donc des réponses du porteur aux questions 3 et 4 (`docs/tickets/LISEZMOI.md`).
+- 2026-12-14, porteur : oui aux deux (décisions 20.2 et 20.3). Dépendances ajoutées par l'architecte : 036 (suppression du compte depuis l'appli et adresse web `/suppression-compte` à déclarer dans la console) et 037 (page de confidentialité).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

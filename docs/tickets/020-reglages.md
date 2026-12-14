@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 7 — Tes clients et tes réglages
+- **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
 - **Dépendances** : 010, 011, 016 ; identité visuelle validée ; maquette de l'écran P9 validée
 - **Besoins** : périmètre points 1, 2 et 7 ; règle de conception 3 ; architecture partie 7.2 (P9)
@@ -13,7 +13,7 @@
 « Une appli tellement simple à utiliser et ergonomique que ça donne envie de l'utiliser » (décision 7) : retrouver facilement ses créneaux, son lien et sa langue.
 
 ## Objectif
-Depuis la navigation, le professionnel ouvre ses Réglages : modifier ses créneaux (P3), revoir et partager son lien (P4), changer de langue, se déconnecter. L'entrée « Notifications » viendra au ticket 024.
+Depuis la navigation, le professionnel ouvre ses Réglages : modifier ses créneaux (P3), revoir et partager son lien (P4), changer de langue, se déconnecter. D'autres entrées s'ajoutent ensuite, chacune par son ticket : « Thème » (032-z), « Votre compte » (034, 036), « Notifications » (024), « Confidentialité » (037). La liste est conçue pour les recevoir sans refaire l'écran.
 
 ## Critères d'acceptation
 - [ ] CA1 : écran P9 conforme à la maquette : une liste d'entrées, une action par sous-écran.
@@ -25,6 +25,7 @@ Depuis la navigation, le professionnel ouvre ses Réglages : modifier ses créne
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Dans les trois thèmes (A, B, C) : 6 captures en matrice réduite, axe dans chaque thème, police à 200 % aussi dans le thème à la police la plus large (ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent
@@ -44,7 +45,7 @@ Depuis la navigation, le professionnel ouvre ses Réglages : modifier ses créne
 
 ## Hors périmètre
 - Notifications (ticket 024).
-- Modifier le nom ou le métier, supprimer son compte : non prévus dans le périmètre (voir la question sur la suppression dans `docs/tickets/LISEZMOI.md`).
+- Modifier le nom ou le métier (ticket 034), supprimer son compte (036), choisir son thème (032-z), page de confidentialité (037).
 - Abonnement et paiement.
 
 ## Questions au porteur

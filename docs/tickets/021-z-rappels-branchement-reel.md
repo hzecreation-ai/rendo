@@ -19,7 +19,7 @@ En recette, les rappels et le message d'annulation partent vraiment sur WhatsApp
 - [ ] CA1 : pas-à-pas pour le porteur dans `docs/deploiement.md`, vérifié dans la documentation officielle de Meta le jour du ticket (date notée) : comptes à ouvrir, numéro de test, numéros destinataires autorisés, jeton d'accès, clé secrète de l'appli, adresse du webhook de la recette ; aucune clé dans le dépôt.
 - [ ] CA2 : modèles `rappel_sur_place` et `annulation_par_le_professionnel` soumis à Meta en `fr` et `ar` (catégorie utilitaire) et acceptés ; `rappel_visio` soumis aussi, utilisé seulement après le ticket 022-z.
 - [ ] CA3 : `WHATSAPP_MODE=real` et `REMINDERS_VISIBLE=vrai` en recette ; le faux reste en local et en test.
-- [ ] CA4 : essai réel noté dans le ticket : réservation faite pour dans un peu plus d'une heure → rappel « une heure avant » reçu sur le téléphone du porteur ; « Je confirme » → confirmé dans l'agenda ; nouvelle réservation, « J'annule » → annulé et créneau libre ; rendez-vous annulé par le professionnel → message reçu ; en `fr` et en `ar`.
+- [ ] CA4 : essai réel noté dans le ticket, **avec le délai minimal de production (4 heures), sans réglage spécial** : le matin, le porteur réserve d'un coup quatre rendez-vous à 4 heures ou plus, avec son numéro (deux en `fr`, deux en `ar`) ; environ 3 heures plus tard arrive le rappel « une heure avant » de chacun ; sur l'un, « Je confirme » → confirmé dans l'agenda ; sur un autre, « J'annule » → annulé et créneau libre ; le professionnel annule un troisième → message d'annulation reçu (il part dans les 5 minutes, sans attendre). Heures de réservation et de réception notées.
 - [ ] CA5 : le rappel de la veille est vérifié sur au moins un rendez-vous réservé plus de 24 h à l'avance.
 - [ ] CA6 : compteurs d'usage : chaque message envoyé est compté pour le bon professionnel (vérifié en base).
 - [ ] CA7 : limites notées dans « Réalisation » : nombre de destinataires autorisés avec le numéro de test, plafond de 250 personnes par 24 h, ce qui changera avec le vrai numéro (ticket 028).
@@ -46,6 +46,7 @@ Aucune nouvelle (le nom du produit doit être choisi avant ce ticket : décision
 
 ## Décisions
 - 2026-12-14, PO : CA4 à reprendre — avec un délai minimal de réservation de 4 heures (ticket 003), on ne peut pas réserver « pour dans un peu plus d'une heure ». Soit l'essai se fait sur un rendez-vous pris au moins 4 h à l'avance (on attend le rappel d'une heure avant), soit le délai minimal est réduit **en recette seulement** par une variable d'environnement. Choix laissé à l'architecte ; la valeur de production reste 4 heures.
+- 2026-12-14, architecte : contradiction levée en choisissant la première voie : l'essai se fait avec des rendez-vous pris au moins 4 heures à l'avance, réservés ensemble pour n'attendre qu'une fois (CA4 réécrit). **Aucune variable pour réduire le délai en recette** : la recette reste identique à la production, et aucun réglage d'essai ne risque de passer en production.
 - 2026-12-14, PO : ticket placé à l'étape 5 (ordre revu) ; les démarches Meta du porteur sont à lancer dès que le nom du produit est choisi.
 
 ## Réalisation (développeur, JJ/MM/AAAA)

@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : M
-- **Étape** : 7 — Tes clients et tes réglages
+- **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
 - **Dépendances** : 016 ; identité visuelle validée ; maquettes des écrans P7 et P8 validées
 - **Besoins** : périmètre point 6 ; principe « statistiques et historique » ; architecture parties 5.2 (statistiques calculées à la volée), 7.2 (P7, P8), 9.3
@@ -26,6 +26,7 @@ Le professionnel voit la liste de ses clients avec le nombre de rendez-vous de c
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Dans les trois thèmes (A, B, C) : 6 captures en matrice réduite pour P7 et pour P8, axe dans chaque thème, police à 200 % aussi dans le thème à la police la plus large (ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent
@@ -49,7 +50,7 @@ Le professionnel voit la liste de ses clients avec le nombre de rendez-vous de c
 ## Hors périmètre
 - Graphiques ou tableau de bord détaillé : « le détail des statistiques sera défini avec les fonctionnalités » (`docs/besoins.md`, partie 5).
 - Notes sur le client, motif (jamais gardés, partie 9.1).
-- Supprimer un client : voir la question posée au porteur dans `docs/tickets/LISEZMOI.md`.
+- Supprimer un client : ticket 035 (décision 20.3) ; P8 lui laisse la place d'une action secondaire.
 
 ## Questions au porteur
 Aucune propre à ce ticket.

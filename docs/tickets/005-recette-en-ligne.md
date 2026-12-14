@@ -2,9 +2,9 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 2 — Premier essai sur ton téléphone
+- **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
-- **Dépendances** : 001, 002 ; dépôt GitHub créé par le porteur ; compte Render ouvert par le porteur (carte de paiement)
+- **Dépendances** : 001, 002 ; 030 (relecture avant le premier envoi) ; dépôt GitHub **public** créé par le porteur et premier envoi autorisé par lui ; 031 (CI) recommandé avant ; compte Render ouvert par le porteur (carte de paiement)
 - **Besoins** : périmètre point 7 (sur le web) ; architecture parties 8.3, 12.2 ; ADR 002
 - **Recette PO** : sans objet
 - **Branche** : `ci/005-recette-render`
@@ -44,6 +44,7 @@ Aucun.
 - Ouvrir le compte Render et payer l'environnement de recette (≈ 140 DH par mois, prévu au budget du pilote, partie 8.4). *Recommandation : oui, dès maintenant ; il sert aussi à l'essai du ticket 006.* **Par défaut : oui.**
 
 ## Décisions
+- 2026-12-14, architecte : le dépôt étant public (décision 20.1), `render.yaml` et `docs/deploiement.md` ne contiennent que des **noms** de variables, jamais de valeur ni d'identifiant de compte.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

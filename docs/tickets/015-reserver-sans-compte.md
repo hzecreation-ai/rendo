@@ -4,7 +4,7 @@
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : aucun
-- **Dépendances** : 002, 004, 014 ; identité visuelle validée ; maquettes des écrans C2 et C3 validées
+- **Dépendances** : 002, 004, 014 (C2 et C3 héritent du thème du professionnel, ticket 032-b) ; identité visuelle validée ; maquettes des écrans C2 et C3 validées
 - **Besoins** : périmètre point 3 ; principe « deux types de comptes » (réserver sans compte la première fois) ; architecture parties 5.2, 6.1 (réservation, fiche client), 7.1 (C2, C3), 9.1, 9.3, 10 ; ADR 005, 006
 - **Recette PO** : requise (mention d'information sur les rappels, textes, règle « créneau pris »)
 - **Branche** : `feature/015-reserver-sans-compte`
@@ -20,7 +20,7 @@ Après avoir choisi un créneau, le client donne son nom et son numéro WhatsApp
 - [ ] CA2 : le créneau est revérifié sur le serveur ; insertion protégée par la contrainte anti-chevauchement ; deux clients sur le même créneau → le second voit « ce créneau vient d'être pris » et revient au choix (test d'intégration en parallèle).
 - [ ] CA3 : double envoi impossible (clé d'idempotence par réservation) ; formulaire utilisable sur réseau lent, sans JavaScript lourd.
 - [ ] CA4 : fiche `Client` retrouvée par (professionnel, numéro), sinon créée ; un client qui revient sans compte retrouve son historique chez ce professionnel.
-- [ ] CA5 : fuseau du client enregistré sur le rendez-vous ; langue du rendez-vous = langue de l'interface du client (sert aux rappels).
+- [ ] CA5 : fuseau du client enregistré sur le rendez-vous ; langue du rendez-vous = langue de l'interface du client (sert aux rappels) ; mode du rendez-vous recopié de la plage du créneau choisi (décision 20.4), revérifié sur le serveur.
 - [ ] CA6 : rappels `DAY_BEFORE` et `HOUR_BEFORE` créés en `PLANNED` ou `SKIPPED` (ticket 004) ; rien n'est envoyé dans ce ticket.
 - [ ] CA7 : écran C3 conforme à la maquette : récapitulatif (professionnel, jour, heure dans le fuseau du client et du professionnel si différents, mode), annonce des rappels sur WhatsApp ; action principale « Terminé ». La proposition de créer un compte n'apparaît pas encore (ticket 027-z).
 - [ ] CA8 : limitation de débit sur la réservation (par adresse IP et par numéro) ; valeurs notées dans « Décisions ».
@@ -29,6 +29,7 @@ Après avoir choisi un créneau, le client donne son nom et son numéro WhatsApp
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Dans les trois thèmes (A, B, C) : 6 captures en matrice réduite pour C2 et pour C3, axe dans chaque thème, police à 200 % aussi dans le thème à la police la plus large (ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent
@@ -64,6 +65,7 @@ Aucune.
 ## Décisions
 - 2026-12-14, PO : la mention d'information de C2 suit le guide de la CNDP pour les formulaires (responsable, finalité, destinataires dont Meta pour WhatsApp, droits d'accès, de rectification et d'opposition, numéro de récépissé CNDP une fois obtenu) [F] (S-014) ; texte court à l'écran et lien vers la page de confidentialité si le porteur accepte la question 3. La question d'une case à cocher, évoquée par ce guide, est tranchée dans ce ticket avant le développement.
 - 2026-12-14, PO : aucun message WhatsApp ne part après la réservation ; C3 est la seule confirmation du client. Ses textes devront donc redire clairement le jour, l'heure et l'arrivée d'un rappel sur WhatsApp la veille.
+- 2026-12-14, porteur : page « confidentialité » acceptée (décision 20.2) ; elle arrive au ticket 037, qui ajoute le lien depuis C2. Mode par plage horaire accepté (décision 20.4) : CA5 précisé par l'architecte.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

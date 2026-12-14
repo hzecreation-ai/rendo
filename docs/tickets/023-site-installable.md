@@ -2,9 +2,9 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 8 — Notifications et appli Android
+- **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
-- **Dépendances** : 007 ; identité visuelle validée (icône de l'appli) ; nom du produit choisi (nom affiché sous l'icône) ; maquette de la page « hors ligne » validée
+- **Dépendances** : 007, 032-a ; identité du produit validée (icône de l'appli) ; nom du produit choisi (nom affiché sous l'icône) ; maquette de la page « hors ligne » validée
 - **Besoins** : périmètre point 7 (appli mobile) ; décision « iPhone : le professionnel ajoute le site à son écran d'accueil » ; architecture parties 3.1, 5.3 (rien hors ligne), 7.2 ; ADR 001
 - **Recette PO** : requise (nom, icône, texte hors ligne)
 - **Branche** : `feature/023-site-installable`
@@ -24,6 +24,7 @@ Le site peut être ajouté à l'écran d'accueil (Android et iPhone) avec son ic
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Identité du produit : manifeste, icônes, couleurs du manifeste et page « hors ligne » (une seule appli pour tous les professionnels, ADR 007) ; la couleur de barre de chaque page reste celle de son jeu (032-b)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent

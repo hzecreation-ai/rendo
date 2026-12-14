@@ -1,4 +1,4 @@
-# Ticket 001 — Squelette du projet et intégration continue
+# Ticket 001 — Squelette du projet et commandes locales
 
 - **Statut** : à faire
 - **Taille** : M
@@ -7,13 +7,13 @@
 - **Dépendances** : Node 24.24.0 installé sur le poste (action du porteur, voir `docs/tickets/LISEZMOI.md`) ; autorisations des commandes dans `.claude/settings.json` validées avec le porteur (devops, liste en `docs/architecture.md` partie 12.3)
 - **Besoins** : périmètre point 7 (web et mobile, une seule base de code) ; architecture parties 3, 4, 11, 12 ; ADR 001, 002, 006 (test garde-fou des fuseaux)
 - **Recette PO** : sans objet
-- **Branche** : `feature/001-squelette-ci`
+- **Branche** : `feature/001-squelette`
 
 ## Besoin (porteur)
-« Je pense que ça sera un SaaS multi domaine, avec une app web et mobile. » (décision 3) ; « Je valide tout » (décision 17, architecture). Il faut une base de projet propre, testée et vérifiée automatiquement, avant tout écran.
+« Je pense que ça sera un SaaS multi domaine, avec une app web et mobile. » (décision 3) ; « Je valide tout » (décision 17, architecture). Il faut une base de projet propre et testée avant tout écran.
 
 ## Objectif
-Le dépôt contient le squelette décrit en partie 4 de l'architecture, avec les outils figés (fichier de verrouillage) ; les commandes de `CLAUDE.md` existent et passent au vert en local et dans la CI GitHub Actions. Réalisé par le `devops` (CI) et un `developpeur` (squelette), ou par le `devops` seul.
+Le dépôt contient le squelette décrit en partie 4 de l'architecture, avec les outils figés (fichier de verrouillage) ; les commandes de `CLAUDE.md` existent et passent au vert **en local**. La CI GitHub Actions est un ticket à part (031), parce qu'elle dépend du dépôt distant. Réalisé par un `developpeur` ou par le `devops`.
 
 ## Critères d'acceptation
 - [ ] CA1 : espace de travail pnpm avec `apps/web` (Next.js 16, App Router, TypeScript, Tailwind CSS 4), `apps/jobs`, `packages/domain`, `packages/db`, `packages/integrations`, `packages/i18n`, `e2e/` ; noms de paquets `@rdv/*` ; `packageManager` figé à pnpm 10.22.0 ; `engines.node` = 24.24.0 ; `.nvmrc` ou équivalent. `apps/android` n'est pas créé ici (ticket 025).
@@ -25,9 +25,9 @@ Le dépôt contient le squelette décrit en partie 4 de l'architecture, avec les
 - [ ] CA7 : page d'accueil provisoire (texte neutre, sans design) qui s'affiche ; un test Playwright l'ouvre en Chromium et WebKit ; un contrôle axe ne trouve aucune violation critique ou sérieuse.
 - [ ] CA8 : test garde-fou des fuseaux (ADR 006) dans `packages/domain` : `Africa/Casablanca` est à UTC+0 le 2027-02-15 et le 2027-07-01.
 - [ ] CA9 : en-têtes de sécurité de base (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors`) posés par l'application ; test qui les vérifie.
-- [ ] CA10 : `.github/workflows/ci.yml` : jobs `changes`, `check`, `integration` (service PostgreSQL 18), `e2e`, `build`, en parallèle après `changes` ; une modification de `docs/` seule saute les jobs de build ; versions des actions vérifiées dans leur dépôt officiel (date notée). Les noms exacts des vérifications sont écrits dans `docs/deploiement.md`.
+- [ ] CA10 : *(retiré le 2026-12-14 : la CI GitHub Actions est le ticket 031.)*
 - [ ] CA11 : `CLAUDE.md` (« Commandes exactes » et « Prérequis ») confirmé ou corrigé par le chef de projet d'après le rapport ; `docs/deploiement.md` et `docs/tests.md` (partie 1.3) remplis avec les mêmes commandes ; conventions de nommage du code proposées dans le rapport.
-- [ ] CA12 : suite complète verte en local ; CI verte dès qu'un dépôt distant existe (sinon « CI non exécutée : pas de dépôt distant » écrit dans le ticket).
+- [ ] CA12 : suite complète verte en local (`pnpm check` puis `pnpm test:e2e`) ; aucun fichier personnel, chemin du poste ni secret dans les fichiers ajoutés (le dépôt sera public, décision 20.1).
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre
@@ -42,7 +42,8 @@ Le dépôt contient le squelette décrit en partie 4 de l'architecture, avec les
 Aucun texte définitif : la page d'accueil provisoire est remplacée au ticket 008.
 
 ## Hors périmètre
-- Langues, thème et composants (ticket 007) ; modèle de données (ticket 002) ; mise en ligne (ticket 005) ; appli Android (ticket 025).
+- Langues, thème et composants (tickets 007 et 032) ; modèle de données (ticket 002) ; mise en ligne (ticket 005) ; appli Android (ticket 025).
+- CI GitHub Actions (ticket 031) ; relecture avant le premier envoi (ticket 030).
 - Toute création de dépôt distant ou envoi (`git push`) : décision du porteur.
 
 ## Questions au porteur
@@ -51,6 +52,7 @@ Aucune.
 ## Décisions
 - 2026-12-14, architecte : les conventions de nommage du code sont proposées par le développeur dans son rapport et recopiées dans `CLAUDE.md` par le chef de projet.
 - 2026-12-14, PO : avis — ticket à découper en « squelette et commandes locales » puis « CI GitHub Actions » (deux chantiers ; la CI dépend du dépôt distant, décision du porteur). Décision de découpage laissée à l'architecte (`docs/revues/2026-12-14-ordre-des-etapes-po.md`, partie 2).
+- 2026-12-14, architecte : découpé comme le proposait le PO. Ce ticket garde le squelette et les commandes locales ; la CI devient le ticket 031 (étape 2), après la relecture de ce qui sera publié (030) et la création du dépôt public par le porteur (décision 20.1). Le nom du fichier du ticket est gardé.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

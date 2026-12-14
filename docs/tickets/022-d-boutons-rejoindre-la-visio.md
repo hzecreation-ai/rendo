@@ -23,6 +23,7 @@ Pour un rendez-vous en visio, le bouton « Rejoindre la visio » devient l'actio
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Dans les trois thèmes (A, B, C) : 6 captures en matrice réduite de C4 et P6 avec le bouton, axe dans chaque thème (ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent

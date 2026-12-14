@@ -27,6 +27,7 @@ Sur `/connexion`, le client saisit son numéro WhatsApp, reçoit un code à 6 ch
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Identité du produit (C6 est commun à plusieurs professionnels) : vérifiée une fois, avec le test « pas de thème de professionnel » (ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent

@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 3 — Le professionnel prêt en deux minutes
+- **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
 - **Dépendances** : 005, 008 ; compte Resend ouvert par le porteur et clé saisie par lui dans la recette
 - **Besoins** : périmètre point 1 ; architecture parties 8.3 (Resend), 9.2 ; ADR 005

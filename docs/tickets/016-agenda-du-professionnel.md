@@ -4,7 +4,7 @@
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : aucun
-- **Dépendances** : 002, 008 ; identité visuelle validée ; maquette de l'écran P5 validée (et de la navigation du professionnel)
+- **Dépendances** : 002, 008, 032-b (l'espace du professionnel prend son thème) ; identité visuelle validée ; maquette de l'écran P5 validée (et de la navigation du professionnel)
 - **Besoins** : périmètre point 3 (« le professionnel le voit aussitôt dans son agenda ») ; règle de conception 3 ; contexte d'usage (ordinateur au bureau, téléphone dehors) ; architecture parties 6.2, 7.2 (P5), 9.3
 - **Recette PO** : requise (textes, présentation des statuts)
 - **Branche** : `feature/016-agenda`
@@ -26,6 +26,7 @@ Le professionnel connecté arrive sur son agenda : ses rendez-vous à venir, ave
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Dans les trois thèmes (A, B, C) : 6 captures en matrice réduite (agenda et navigation), axe dans chaque thème, police à 200 % aussi dans le thème à la police la plus large (ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent : mise à jour qui échoue sans casser l'écran

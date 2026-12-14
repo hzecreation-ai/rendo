@@ -2,9 +2,9 @@
 
 - **Statut** : à faire
 - **Taille** : M
-- **Étape** : 2 — Premier essai sur ton téléphone
+- **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
-- **Dépendances** : 001 ; site accessible en HTTPS depuis le téléphone : 005 (recommandé) ou tunnel temporaire (voir « Questions au porteur »)
+- **Dépendances** : 001, 005 (l'essai se fait sur la recette, décision 20.5)
 - **Besoins** : précision « notification sur le téléphone du professionnel » ; périmètre points 5 et 7 ; architecture parties 7.2 (notifications), 12.2, 13.2 (deux doutes à lever) ; ADR 001
 - **Recette PO** : sans objet
 - **Branche** : `feature/006-essai-appli-android` (branche d'essai : **jamais fusionnée** ; seules les conclusions sont gardées)
@@ -24,7 +24,7 @@ Avant de construire les notifications et l'appli Android, prouver sur le vrai t�
 - [ ] CA4 : version de JDK et de SDK Android demandée par Bubblewrap 1.28.1 notée (point 13.2).
 - [ ] CA5 : les clés VAPID d'essai sont générées localement, gardées hors du dépôt, et supprimées à la fin de l'essai.
 - [ ] CA6 : conclusion écrite dans la partie « Réalisation » : « ça marche », « ça marche avec telle limite » ou « ça ne marche pas » pour chacun des deux doutes ; l'architecte met à jour la partie 13.2 de l'architecture et, si besoin, propose un plan B au porteur.
-- [ ] CA7 : rien ne reste en ligne après l'essai : si la recette sert, la branche d'essai y est déployée à la main puis la recette revient sur `develop` ; si un tunnel sert, il est fermé. La page d'essai n'est pas fusionnée dans `develop`.
+- [ ] CA7 : rien ne reste en ligne après l'essai : la branche d'essai est déployée à la main sur la recette, puis la recette revient sur `develop`. La page d'essai n'est pas fusionnée dans `develop`.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre
@@ -43,9 +43,10 @@ Aucun (page d'essai).
 - L'iPhone (le professionnel sur iPhone passe par le site ajouté à l'écran d'accueil ; essai iPhone au ticket 022-z pour la visio).
 
 ## Questions au porteur
-- Pour cet essai, le site doit être joignable en HTTPS depuis ton téléphone pendant quelques heures. *Recommandation : utiliser l'environnement de recette (ticket 005), qui servira ensuite à toutes tes vérifications. Autre possibilité, si tu veux faire l'essai avant d'ouvrir Render : un « tunnel » temporaire (un lien provisoire vers l'ordinateur de travail, fermé juste après l'essai), qui demande ton accord car il rend la page visible de l'extérieur.* **Par défaut : la recette (005).**
+Aucune (réponse du 2026-12-14 ci-dessous).
 
 ## Décisions
+- 2026-12-14, porteur : l'essai se fait sur la recette (décision 20.5, réponse par défaut retenue par le chef de projet) ; pas de tunnel.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

@@ -2,10 +2,10 @@
 
 - **Statut** : à faire
 - **Taille** : M
-- **Étape** : 3 — Le professionnel prêt en deux minutes
+- **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
 - **Dépendances** : 002, 007 ; identité visuelle validée ; maquette de l'écran P1 validée
-- **Besoins** : périmètre point 1 ; règle de conception 1 ; architecture parties 7.2 (P1), 9.3, 10 ; ADR 005
+- **Besoins** : périmètre point 1 ; règle de conception 1 ; décision 19.2 (P1 porte l'identité du produit) ; architecture parties 7.0, 7.2 (P1), 9.3, 10 ; ADR 005, 007
 - **Recette PO** : requise (textes visibles, e-mail du code)
 - **Branche** : `feature/008-connexion-pro-email`
 
@@ -23,11 +23,12 @@ Un professionnel saisit son adresse e-mail, reçoit un code à 6 chiffres, le sa
 - [ ] CA5 : erreurs claires au vouvoiement : adresse invalide, code faux, code expiré, trop d'essais ; jamais de code technique affiché.
 - [ ] CA6 : limitation de débit sur l'envoi de codes, par adresse e-mail et par adresse IP (valeurs notées dans « Décisions ») ; outil de limitation réutilisable par les tickets suivants.
 - [ ] CA7 : déconnexion possible (lien provisoire, déplacé dans les Réglages au ticket 020) ; pages du professionnel inaccessibles sans session (redirection vers P1), test pour chaque page.
-- [ ] CA8 : la page d'accueil `/` mène à P1 (remplace la page provisoire du ticket 001).
+- [ ] CA8 : P1 est à `/pro/connexion` ; les pages du professionnel sont sous `/pro/…` ; tant que la page de présentation (ticket 033) n'existe pas, `/` redirige vers P1 (remplace la page provisoire du ticket 001).
 - [ ] CA9 : tests automatiques (unitaires, intégration, Playwright du parcours en `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Identité du produit (P1 ne prend jamais un thème de professionnel) : vérifiée une fois, dès que le ticket 032-b l'applique ; avant, P1 s'affiche dans le thème A
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent
@@ -56,12 +57,15 @@ Un professionnel saisit son adresse e-mail, reçoit un code à 6 chiffres, le sa
 ## Hors périmètre
 - « Continuer avec Google » (ticket 013) ; envoi réel des e-mails (ticket 012).
 - Mot de passe, SMS (décision 17.7).
-- Page de présentation du produit (« vitrine ») : non prévue dans le périmètre.
+- Page de présentation du produit : ticket 033 (décision 19.2).
+- Lien vers la page de confidentialité : ajouté par le ticket 037.
 
 ## Questions au porteur
 Aucune.
 
 ## Décisions
+- 2026-12-14, architecte : P1 porte l'identité du produit, comme la page de présentation dont il est la suite ; dès P2, le professionnel est dans son thème (A pour un nouveau compte). Adresse `/pro/connexion` (ADR 007, architecture partie 7.0).
+- 2026-12-14, porteur (rapporté par le chef de projet) : « faut pas parler de theme sur la page ! » — P1 ne mentionne pas les thèmes ; le thème A est attribué d'office à la création du compte, sans écran ni texte qui l'annonce.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

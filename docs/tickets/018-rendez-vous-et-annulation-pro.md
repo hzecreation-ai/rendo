@@ -25,6 +25,7 @@ Depuis l'agenda, le professionnel ouvre un rendez-vous (client, numéro, jour, h
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Dans les trois thèmes (A, B, C) : 6 captures en matrice réduite, axe dans chaque thème, police à 200 % aussi dans le thème à la police la plus large (ADR 007) ; bouton « Annuler » bien distinct, en particulier dans le thème A
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent : annulation envoyée deux fois → un seul effet

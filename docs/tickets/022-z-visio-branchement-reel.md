@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
-- **Dépendances** : 022-a à 022-d ; 021-z (rappels réels) ; 005 ; compte LiveKit Cloud ouvert par le porteur (projet de recette en région « Union européenne (Francfort) ») et clés saisies par lui ; iPhone emprunté pour l'essai
+- **Dépendances** : 022-a à 022-e ; 021-z (rappels réels) ; 005 ; compte LiveKit Cloud ouvert par le porteur (projet de recette en région « Union européenne (Francfort) ») et clés saisies par lui ; iPhone emprunté pour l'essai
 - **Besoins** : périmètre point 5 ; architecture parties 8.2, 11 (essais manuels), 12.4 ; ADR 003 ; décision 17.11 (iPhone emprunté)
 - **Recette PO** : requise (séance réelle, en `fr` et `ar`)
 - **Branche** : `feature/022-z-visio-reelle`
@@ -47,6 +47,7 @@ Ceux des tickets 022-c et 022-d ; modèle `rappel_visio` du ticket 021-c.
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO (avis) : taille S gardée pour le code, mais le plan prévoit le temps des essais avec le porteur (Android, iPhone emprunté, 4G).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

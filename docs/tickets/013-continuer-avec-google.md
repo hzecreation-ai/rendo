@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 3 — Le professionnel prêt en deux minutes
+- **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
 - **Dépendances** : 005, 008 ; identité visuelle validée ; maquette de l'écran P1 validée ; identifiant de connexion Google (projet Google Cloud) créé par le porteur, clés saisies par lui dans la recette
 - **Besoins** : périmètre point 1 ; règle de conception 1 ; architecture parties 7.2 (P1), 8.3 ; ADR 005
@@ -26,6 +26,7 @@ Sur P1, le bouton « Continuer avec Google » devient l'action principale (le co
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Identité du produit (P1 ne prend jamais un thème de professionnel, ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent
@@ -46,7 +47,7 @@ Sur P1, le bouton « Continuer avec Google » devient l'action principale (le co
 
 ## Hors périmètre
 - Autres fournisseurs (Apple, Facebook) : non prévus.
-- Publication de l'écran d'autorisation Google pour tous les utilisateurs : ticket 028 (demande un nom de domaine et une page de confidentialité, voir LISEZMOI).
+- Publication de l'écran d'autorisation Google pour tous les utilisateurs : ticket 028 (demande un nom de domaine, une page d'accueil, ticket 033, et une page de confidentialité, ticket 037).
 
 ## Questions au porteur
 Aucune.

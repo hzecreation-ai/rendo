@@ -16,7 +16,7 @@
 `packages/domain` sait calculer les créneaux libres d'un professionnel et formater une heure pour le client et le professionnel, en fonctions pures (sans base ni réseau), couvertes par des tests.
 
 ## Critères d'acceptation
-- [ ] CA1 : fonction de calcul des créneaux libres : créneaux hebdomadaires (heure locale + fuseau IANA du professionnel) découpés selon la durée, convertis en instants UTC, moins les rendez-vous non annulés, moins le passé et le délai minimal, jusqu'à l'horizon.
+- [ ] CA1 : fonction de calcul des créneaux libres : créneaux hebdomadaires (heure locale + fuseau IANA du professionnel) découpés selon la durée, convertis en instants UTC, moins les rendez-vous non annulés, moins le passé et le délai minimal, jusqu'à l'horizon. **Chaque créneau libre porte le mode de sa plage** (`VIDEO` ou `IN_PERSON`) ; deux plages du même jour en modes différents donnent des créneaux de modes différents (test).
 - [ ] CA2 : cas de référence calculés à la main et écrits dans la partie « Réalisation », rejoués en test : professionnel à `Africa/Casablanca` (UTC+0), client à `Europe/Paris` en heure d'hiver et d'été, client à `America/Toronto` ou `America/Montreal`.
 - [ ] CA3 : formatage d'une heure côté serveur : heure du client dans son fuseau ; si les fuseaux diffèrent, l'heure du professionnel en plus (« 18 h 00 à Paris — 17 h 00 au Maroc », forme exacte à fixer par le PO et le designer) ; en `fr` et `ar` ; chiffres occidentaux en arabe sauf décision contraire du designer.
 - [ ] CA4 : fuseau inconnu ou invalide envoyé par le navigateur : repli sur le fuseau du professionnel, sans erreur.
@@ -50,6 +50,8 @@ Aucune (les valeurs par défaut sont fixées par le PO, partie 13.3 de l'archite
 - 2026-12-14, PO : délai minimal avant de pouvoir réserver **4 heures** [P] (S-003).
 - 2026-12-14, PO : horizon de réservation **30 jours glissants** à partir de maintenant [P] ; raison principale : en V1 le professionnel ne peut pas bloquer ses congés (S-004).
 - 2026-12-14, PO : si le porteur accepte la question 5, le mode (visio ou sur place) vient de la plage horaire et accompagne chaque créneau libre calculé.
+- 2026-12-14, porteur : question 5 acceptée (« Oui, par plage horaire », décision 20.4) ; CA1 précisé en conséquence (architecte).
+- 2026-12-14, architecte : le délai minimal de 4 heures est le même en recette et en production ; aucune variable pour le réduire (essai des rappels : ticket 021-z, CA4).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

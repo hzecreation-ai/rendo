@@ -25,6 +25,7 @@ Le client connecté voit la liste de ses rendez-vous à venir et passés, chez t
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Identité du produit pour la liste (C7) ; un rendez-vous ouvert s'affiche dans le thème de son professionnel : captures avec des rendez-vous chez les trois professionnels de démonstration (A, B, C) (ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent
@@ -53,6 +54,7 @@ Aucune.
 ## Décisions
 - 2026-12-14, PO : ce que voit le client « avec compte » (point 13.3 de l'architecture) : la liste de ses rendez-vous et, pour chacun, le contenu de C4 ; **rien de plus** en V1.
 - 2026-12-14, PO : « Supprimer mon compte » sur cet écran recommandé au porteur (question 4) : il supprime le compte de connexion et défait le lien avec les fiches ; les fiches restent chez chaque professionnel, qui peut les supprimer. À ajouter à ce ticket si le porteur l'accepte.
+- 2026-12-14, porteur : accepté (décision 20.3). Architecte : fait dans un sous-ticket à part, 027-c, pour garder celui-ci de taille S ; C7 lui laisse la place d'une action secondaire.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

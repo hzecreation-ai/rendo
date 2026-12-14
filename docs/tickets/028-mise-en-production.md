@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : aucun
-- **Dépendances** : 012, 013, 021-z, 022-z, 025, 027-z ; actions du porteur : nom de domaine acheté ; production ouverte chez Render ; vérification de l'entreprise chez Meta, numéro WhatsApp dédié et nom affiché accepté ; projet LiveKit de production (région UE) ; domaine vérifié chez Resend ; écran d'autorisation Google publié ; page de confidentialité prête ; toutes les clés de production saisies par le porteur
+- **Dépendances** : 012, 013, 021-z, 022-z, 025, 027-z ; actions du porteur : nom de domaine acheté ; production ouverte chez Render ; vérification de l'entreprise chez Meta, numéro WhatsApp dédié et nom affiché accepté ; projet LiveKit de production (région UE) ; domaine vérifié chez Resend ; écran d'autorisation Google publié (il demande une page d'accueil et une page de confidentialité sur le domaine : tickets 033 et 037) ; 036 (suppression de compte) ; toutes les clés de production saisies par le porteur
 - **Besoins** : périmètre points 1 à 7 ; architecture parties 5.3, 5.4, 8, 12.2 ; ADR 002, 003, 004, 005
 - **Recette PO** : requise (essai complet en production avant ouverture au pilote)
 - **Branche** : `ci/028-mise-en-production`
@@ -20,6 +20,7 @@ Un environnement de production identique à la recette existe sur le vrai nom de
 - [ ] CA2 : nom de domaine relié en HTTPS ; adresse du site mise à jour partout où elle sert (liens partagés, aperçu, `assetlinks.json`, adresses de retour Google, webhooks Meta et LiveKit).
 - [ ] CA3 : modèles WhatsApp soumis et acceptés sur le compte de production (`fr`, `ar`) ; webhook de production déclaré ; limite d'envoi notée.
 - [ ] CA4 : pas-à-pas complet pour le porteur dans `docs/deploiement.md` (chaque compte, chaque clé, dans l'ordre), vérifié dans les documentations officielles le jour du ticket (dates notées) ; aucune clé dans le dépôt.
+- [ ] CA4 bis : en production seulement, `sitemap.xml` et `robots.txt` de la page de présentation (ticket 033) servis sur le vrai domaine ; adresses de la page de confidentialité et de `/suppression-compte` reportées dans la console Google Play et l'écran d'autorisation Google.
 - [ ] CA5 : surveillance : `/api/health` surveillée par l'hébergeur ; alerte en cas de panne envoyée au porteur (moyen fourni par Render, à vérifier).
 - [ ] CA6 : essai complet en production par le porteur et le PO (parcours des sept points en `fr` et `ar`) avant d'ouvrir à de vrais professionnels ; données d'essai supprimées ensuite.
 

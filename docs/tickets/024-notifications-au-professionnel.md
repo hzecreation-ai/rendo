@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : M
-- **Étape** : 8 — Notifications et appli Android
+- **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
 - **Dépendances** : 006 (conclusions de l'essai), 015, 020, 021-d, 021-e, 023 ; identité visuelle validée ; maquette de l'entrée « Notifications » des Réglages et de la demande d'autorisation validée ; clés de notification (VAPID) générées et saisies par le porteur dans la recette
 - **Besoins** : précision « notification sur le téléphone du professionnel quand un client réserve, confirme ou annule » ; périmètre point 3 (« il le voit aussitôt ») ; architecture parties 5.2 (`PushSubscription`), 7.2 (notifications, P9), 8.3 ; ADR 001
@@ -27,6 +27,7 @@ Le professionnel active les notifications depuis ses Réglages ; il reçoit alor
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Dans les trois thèmes (A, B, C) pour l'entrée « Notifications » des Réglages : 6 captures en matrice réduite, axe dans chaque thème (ADR 007) ; icône de la notification : identité du produit
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent : téléphone hors réseau puis de retour

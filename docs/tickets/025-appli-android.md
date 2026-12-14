@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : M
-- **Étape** : 8 — Notifications et appli Android
+- **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
 - **Dépendances** : 005, 006 (conclusions de l'essai), 023 ; nom du produit choisi ; clé de signature de l'appli créée et gardée par le porteur, secrets de CI saisis par lui ; dépôt GitHub (pour le workflow `release.yml`)
 - **Besoins** : périmètre point 7 (appli mobile) ; décision « un seul site web qui sert aussi d'appli Android sur le Play Store » ; architecture parties 3.1, 12.2 ; ADR 001
@@ -25,6 +25,7 @@
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Identité du produit pour l'icône, le nom et l'écran de démarrage (une seule appli pour tous) ; dans l'appli, l'espace du professionnel s'affiche dans son thème (essai avec au moins deux thèmes, ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent : page hors ligne du ticket 023

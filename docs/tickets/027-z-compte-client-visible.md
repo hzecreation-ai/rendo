@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
-- **Dépendances** : 027-a, 027-b, 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
+- **Dépendances** : 027-a, 027-b, 027-c, 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
 - **Besoins** : précision « compte client facultatif, par un code reçu sur WhatsApp » ; architecture partie 7.1 (C3 : « proposition secondaire : créer un compte ») ; ADR 004, 005
 - **Recette PO** : requise (texte de la proposition, essai réel)
 - **Branche** : `feature/027-z-compte-client-visible`
@@ -24,6 +24,7 @@ Sur C3 « Rendez-vous réservé », une proposition secondaire invite le client 
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [x] Dans les trois thèmes (A, B, C) pour la proposition sur C3 (thème du professionnel) : 6 captures en matrice réduite, axe dans chaque thème ; C6 et C7 en identité du produit (ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent
