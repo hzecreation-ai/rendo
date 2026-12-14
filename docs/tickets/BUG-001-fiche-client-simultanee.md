@@ -1,6 +1,6 @@
 # BUG-001 — Deux réservations simultanées d'un nouveau client : l'une échoue sur une erreur technique (couche d'accès, `findOrCreateClient`)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Gravité** : mineure (cas rare : double appui sur « Réserver », ou deux onglets ; aucune donnée perdue ni mélangée)
 - **Trouvé le** : 14/12/2026, par QA du ticket 002
 - **Tickets liés** : 002 (fonction livrée), 015 (le client réserve sans compte : premier usage réel) ; à corriger avant ou dans le ticket 015
@@ -32,7 +32,7 @@ Réalisée le 14/12/2026.
 - Reproducteur réactivé (`it.skip` retiré) : `packages/db/src/professional-scope.int.test.ts`, « BUG-001 : findOrCreateClient simultané pour un nouveau numéro renvoie la même fiche, sans erreur ». **Rouge avant la correction** (rejet `P2002` sur `Client_professionalId_phoneE164_key`), **vert après**, rejoué seul 6 fois de suite : 6 fois vert.
 - Nouveau test de non-régression du cloisonnement : « BUG-001 : findOrCreateClient simultané chez A et chez B pour un même nouveau numéro garde deux fiches séparées » (A et B créent en même temps, deux fois chacun, une fiche pour le même numéro : une fiche par professionnel, chacune avec son nom).
 - Tests unitaires `isUniqueViolationError` dans `packages/db/src/errors.test.ts` (reconnaît `P2002` et `23505`, ignore `23P01`, une erreur quelconque, un objet qui n'est pas une `Error`, `null`).
-- Suite complète `pnpm check` : voir la PR.
+- Suite complète `pnpm check` verte le 14/12/2026 : racine 36 tests, `@rdv/domain` 171, `@rdv/db` 83, `@rdv/web` 17 ; format, lint, types et build OK.
 
 ## Comment tester
 - Test ciblé : `pnpm --filter @rdv/db test professional-scope.int.test.ts -t BUG-001`.
