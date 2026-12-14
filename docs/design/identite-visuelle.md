@@ -1,6 +1,11 @@
 # Identité visuelle : trois directions à choisir
 
-*Version 1 du 2026-12-14, rédigée par le designer. Statut : **à valider par le porteur** avant le premier écran codé (jalon 3 bis).*
+> **Mise à jour du 2026-12-14 : les trois directions sont devenues trois thèmes.** Le porteur n'a pas choisi une direction : chaque professionnel choisira la sienne dans un menu « Thème », et **A « Argile » est le thème par défaut** (voir « Décisions du porteur » en bas). Ce document reste la description d'origine de chaque direction. **Les règles à jour sont ailleurs** :
+> - `themes.md` : le système des thèmes (ce qui est commun, les valeurs par thème, la correction de l'annulation, où le thème s'applique, le menu « Thème »). **Les couleurs d'état ci-dessous sont remplacées** : erreur en framboise `#B0144A`, « Annulé » en gris `#4F4F5A`.
+> - `identite-du-produit.md` : l'identité propre du produit (page de présentation, connexion, pages communes).
+> - La recommandation « B » et la question 1 ci-dessous n'ont plus d'objet.
+
+*Version 1 du 2026-12-14, rédigée par le designer. Statut : **remplacé par `themes.md`** pour les règles ; décrit les trois thèmes d'origine.*
 *Sources : `CLAUDE.md`, `docs/besoins.md`, `docs/decisions.md`, `docs/architecture.md` (parties 3 et 7), `docs/etude-marche.md`. Principes communs : `principes.md`. Nom : `nom-du-produit.md`.*
 
 ---
@@ -254,8 +259,15 @@ Ces textes servent d'exemple ; les textes définitifs viendront avec chaque maqu
 - Le rendu quand le **navigateur assombrit lui-même la page** (mode sombre automatique de certains téléphones Android) reste à vérifier sur l'appareil de test.
 
 ## Décisions du porteur
-*(À remplir après sa réponse, avec la date et ses mots.)*
+
+- **2026-12-14 — Les trois directions deviennent trois thèmes au choix du professionnel.** « Vu que l'app est une app multi domaine, que j'ai pas encore expliqué suite à ta demande, [ça] veut dire multi site, du coup chaque pro doit avoir sa propre identité en personnalisant sa page ! Du coup je pense [que] toutes ces directions proposées doivent être au choix via un menu thème. L'idée est présentée d'une manière simple ! On peut la rendre plus complexe en donnant la possibilité au user de sélectionner des couleurs et polices... mais je pense [qu']on va rester sur des thèmes pour l'instant ! » (décision 19 de `docs/decisions.md`)
+- **2026-12-14 — Le thème habille tout.** « De son outil en entier, [...] tous ses menus ! Et ce thème est appliqué aussi à ses clients ! » (La proposition de l'équipe était de le limiter aux pages des clients.)
+- **2026-12-14 — Thème par défaut : A « Argile » ; le produit a sa propre identité.** « Je pense à avoir une page qui représente notre outil, qui est très bien designée... Ensuite quand un pro crée son compte, il bascule vers la vraie app, en attribuant un thème par défaut (direction A) pour ensuite donner au pro [la possibilité] de modifier le thème. »
+- **2026-12-14 — Adresse** : la page du professionnel reste sous l'adresse du produit (`notre-site/nom-du-professionnel`).
+- **2026-12-14 — Pas de thèmes sur la page de présentation.** « faut pas parler de theme sur la page ! c'est quoi d'ailleurs ce que je vois, c'est la maquette finale ? » (détail dans `identite-du-produit.md`).
+- **En attente** : le thème sombre (proposition maintenue : thèmes clairs seuls en V1, voir `themes.md`, partie 9) et le nom du produit (`nom-du-produit.md`).
 
 ## Historique
 - 2026-12-14 — création (designer) : trois directions, planches A, B, C ; recommandation B.
 - 2026-12-14 — relecture du chef de projet : les 41 rapports de contraste de ce document ont été recalculés par un script avec la formule WCAG 2, sans aucun écart ; dans les trois planches, l'agenda sur ordinateur a été élargi pour que les noms des clients ne soient plus coupés (seul le nom très long l'est, exprès).
+- 2026-12-14 — décision 19 du porteur (designer) : les trois directions deviennent trois thèmes, A par défaut ; décisions du porteur remplies ; planches renommées « Thème A — Argile (par défaut) », « Thème B — Nuit et safran », « Thème C — Encre » ; correction de l'annulation dans les trois (framboise `#B0144A`, « Annulé » en gris, bouton à contour avec croix), icônes et tailles de titre communes, bandeau « ce n'est pas l'écran final » en haut de chaque planche. Suite dans `themes.md` et `identite-du-produit.md`.

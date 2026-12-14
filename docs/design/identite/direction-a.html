@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Direction A « Argile » - planche d'intention - RDV Pro</title>
+<title>Thème A « Argile » (par défaut) - planche d'intention - RDV Pro</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&display=swap" rel="stylesheet">
@@ -29,13 +29,14 @@
   --focus:#A63D1F;
   --succes:#1E6B45; --succes-fond:#E4F3EA;
   --attente:#8A5300; --attente-fond:#FDF0D5;
-  --erreur:#B3261E; --erreur-fond:#FCE8E6;
+  --erreur:#B0144A; --erreur-fond:#FCE8EE; --erreur-survol:#8E0F3B;
+  --annule:#4F4F5A; --annule-fond:#ECECEF;
   --r-bouton:16px;
   --r-puce:14px;
   --r-carte:20px;
   --r-avatar:18px;
   --ombre:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);
-  --trait:2;
+  --trait:1.75;
   --bout:round;
   --police:"Cairo",system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;
 }
@@ -107,6 +108,10 @@ figcaption{font-size:.9375rem;font-weight:600;margin-block-end:.75rem;color:#2f2
 .btn-secondaire:hover,.btn-secondaire.est-survol{background:var(--primaire-clair);border-color:var(--primaire)}
 .btn-danger{background:var(--surface);color:var(--erreur);border-color:var(--erreur)}
 .btn-danger:hover,.btn-danger.est-survol{background:var(--erreur-fond)}
+.btn-danger-plein{background:var(--erreur);color:#fff;border-color:var(--erreur)}
+.btn-danger-plein:hover,.btn-danger-plein.est-survol{background:var(--erreur-survol);border-color:var(--erreur-survol)}
+.alerte{display:flex;gap:10px;align-items:flex-start;max-width:440px;background:var(--erreur-fond);border-inline-start:4px solid var(--erreur);border-radius:8px;padding:12px 14px;color:var(--texte);font-size:.9375rem;margin:0}
+.alerte .ic{color:var(--erreur);margin-block-start:2px}
 .btn:disabled{background:var(--desactive-fond);color:var(--desactive-texte);border-color:transparent;cursor:not-allowed}
 .btn:focus-visible,.btn.est-focus,.btn-icone:focus-visible,.jour:focus-visible,.creneau:focus-visible,.lien-langue:focus-visible,.ligne:focus-visible,.nav a:focus-visible,.bande a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 
@@ -151,7 +156,7 @@ figcaption{font-size:.9375rem;font-weight:600;margin-block-end:.75rem;color:#2f2
 .badge .ic{width:16px;height:16px}
 .badge-ok{background:var(--succes-fond);color:var(--succes)}
 .badge-attente{background:var(--attente-fond);color:var(--attente)}
-.badge-annule{background:var(--erreur-fond);color:var(--erreur)}
+.badge-annule{background:var(--annule-fond);color:var(--annule)}
 .bientot{font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--accent-texte);white-space:nowrap;flex:none}
 .ligne.est-annule .heure,.ligne.est-annule .client{color:var(--texte-2);font-weight:400}
 
@@ -174,15 +179,18 @@ figcaption{font-size:.9375rem;font-weight:600;margin-block-end:.75rem;color:#2f2
 .icones .ic{width:28px;height:28px;color:var(--texte)}
 .formes{display:flex;flex-wrap:wrap;gap:20px}
 .forme{width:160px;height:96px;background:var(--surface);border:1px solid var(--bordure);display:grid;place-items:center;font-size:.8125rem;color:#3d3d44;text-align:center;padding:8px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;font-size:1.0625rem;margin:0 0 24px;max-width:1180px}
+.bandeau strong{display:block;font-size:1.25rem;margin-block-end:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <!-- Icônes (dessinées pour la planche) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
   <symbol id="i-heure" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
-  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+  <symbol id="i-alerte" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
   <symbol id="i-lieu" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
   <symbol id="i-personne" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></symbol>
   <symbol id="i-lien" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
@@ -196,10 +204,11 @@ figcaption{font-size:.9375rem;font-weight:600;margin-block-end:.75rem;color:#2f2
 </svg>
 
 <div class="planche">
+  <p class="bandeau" role="note"><strong>Planche pour voir un thème. Ce n'est pas l'écran final.</strong>Les textes, les noms et les créneaux sont des exemples. Les vrais écrans seront dessinés un par un, avant d'être construits.</p>
   <header>
-    <h1>Direction A - « Argile »</h1>
-    <p class="chapeau"><strong>L'idée :</strong> la chaleur de l'accueil. Une terre cuite douce, un fond couleur sable, des formes rondes : on a l'impression d'être reçu, pas de remplir un formulaire.</p>
-    <p class="note">Planche d'intention, pas une maquette finale. Nom de travail : RDV Pro. Personnes et créneaux inventés.</p>
+    <h1>Thème A — Argile (par défaut)</h1>
+    <p class="chapeau"><strong>L'idée :</strong> la chaleur de l'accueil. Une terre cuite douce, un fond couleur sable, des formes rondes : on a l'impression d'être reçu, pas de remplir un formulaire. C'est le thème attribué d'office à chaque nouveau professionnel ; il peut le changer dans Réglages &gt; Thème.</p>
+    <p class="note">Planche d'intention, pas une maquette finale. Nom de travail : RDV Pro. Personnes et créneaux inventés. Système des thèmes : <code>docs/design/themes.md</code>. Mise à jour du 2026-12-14 : nouvelle couleur d'erreur (framboise), statut « Annulé » en gris, bouton d'annulation à contour avec icône, icônes communes aux trois thèmes.</p>
   </header>
 
   <div class="ecrans">
@@ -376,7 +385,8 @@ figcaption{font-size:.9375rem;font-weight:600;margin-block-end:.75rem;color:#2f2
       <div class="teinte"><div class="pastille" style="background:#fff;border:3px solid #9A8478;color:#2B1D17">Aa</div><p class="t-nom">Bord des champs et des cases</p><p class="t-hex">#9A8478</p><p class="t-ratio">Sur blanc : 3,5:1 ; sur sable : 3,3:1 (seuil 3:1). Bords décoratifs : #EADFD6.</p></div>
       <div class="teinte"><div class="pastille" style="background:#E4F3EA;color:#1E6B45">Confirmé</div><p class="t-nom">État : confirmé</p><p class="t-hex">#1E6B45 sur #E4F3EA</p><p class="t-ratio">5,6:1.</p></div>
       <div class="teinte"><div class="pastille" style="background:#FDF0D5;color:#8A5300">En attente</div><p class="t-nom">État : en attente</p><p class="t-hex">#8A5300 sur #FDF0D5</p><p class="t-ratio">5,6:1.</p></div>
-      <div class="teinte"><div class="pastille" style="background:#FCE8E6;color:#B3261E">Annulé</div><p class="t-nom">État : annulé, erreur</p><p class="t-hex">#B3261E sur #FCE8E6</p><p class="t-ratio">5,5:1. Attention : proche de la terre cuite, d'où un mot et une icône toujours.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#ECECEF;color:#4F4F5A">Annulé</div><p class="t-nom">État : annulé (commun aux trois thèmes)</p><p class="t-hex">#4F4F5A sur #ECECEF</p><p class="t-ratio">6,9:1 (sur blanc : 8,1:1). Gris neutre : une annulation est un fait, pas une alerte.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#FCE8EE;color:#B0144A">Erreur</div><p class="t-nom">Erreur et action qui détruit (commun)</p><p class="t-hex">#B0144A sur #FCE8EE</p><p class="t-ratio">5,9:1 ; sur blanc 6,9:1 ; sur sable 6,4:1. Framboise, nettement plus rose que la terre cuite.</p></div>
     </div>
   </div>
 
@@ -402,7 +412,12 @@ figcaption{font-size:.9375rem;font-weight:600;margin-block-end:.75rem;color:#2f2
       <div class="etat"><small>Focus clavier (contour 3 px)</small><button class="btn btn-primaire est-focus" type="button">Réserver</button></div>
       <div class="etat"><small>Secondaire</small><button class="btn btn-secondaire" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg>Copier le lien</button></div>
       <div class="etat"><small>Secondaire, survol</small><button class="btn btn-secondaire est-survol" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg>Copier le lien</button></div>
-      <div class="etat"><small>Annulation (toujours avec un mot)</small><button class="btn btn-danger" type="button">Annuler le rendez-vous</button></div>
+      <div class="etat"><small>Annulation : contour framboise et icône, jamais plein</small><button class="btn btn-danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-croix"/></svg>Annuler le rendez-vous</button></div>
+      <div class="etat"><small>Confirmation de l'annulation (seule action de l'étape)</small><button class="btn btn-danger-plein" type="button"><svg class="ic" aria-hidden="true"><use href="#i-croix"/></svg>Oui, annuler le rendez-vous</button></div>
+    </div>
+    <div class="composants" style="margin-block-start:24px">
+      <div class="etat"><small>Message d'erreur : encadré, icône, texte de couleur normale</small><p class="alerte" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alerte"/></svg><span>Ce créneau vient d'être pris. Choisissez-en un autre.</span></p></div>
+      <div class="etat"><small>Côte à côte : action principale et annulation (contraste de forme, pas seulement de couleur)</small><span style="display:flex;gap:16px;flex-wrap:wrap"><button class="btn btn-primaire" type="button">Rejoindre la visio</button><button class="btn btn-danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-croix"/></svg>Annuler</button></span></div>
     </div>
     <div class="composants" style="margin-block-start:24px">
       <div class="etat"><small>Créneau libre</small><button class="creneau" type="button" aria-pressed="false" style="width:110px">10 h 30</button></div>
@@ -421,7 +436,7 @@ figcaption{font-size:.9375rem;font-weight:600;margin-block-end:.75rem;color:#2f2
       <div class="forme" style="border-radius:999px;height:48px">Étiquettes : pilule</div>
       <div class="forme" style="border:none;background:transparent"><span class="logo" style="padding:0"><span class="marque" aria-hidden="true" style="--fond:#fff"></span>RDV Pro</span><br>symbole d'intention (une porte en arc), pas un logo</div>
     </div>
-    <p style="margin:20px 0 12px;font-size:.9375rem">Icônes au trait, 2 px, bouts et coins arrondis, sur une grille de 24 px. Les flèches de direction s'inversent en arabe ; les autres non.</p>
+    <p style="margin:20px 0 12px;font-size:.9375rem">Icônes communes aux trois thèmes : au trait de 1,75 px, bouts et coins arrondis, sur une grille de 24 px. Les flèches de direction s'inversent en arabe ; les autres non.</p>
     <ul class="icones">
       <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</li>
       <li><svg class="ic" aria-hidden="true"><use href="#i-heure"/></svg>Heure</li>

@@ -3,7 +3,7 @@
 *Version 1 du 2026-12-14, rédigée par le designer. Statut : **proposé**, à valider par le porteur en même temps que l'identité visuelle (`identite-visuelle.md`).*
 *Sources : `CLAUDE.md`, `docs/besoins.md`, `docs/decisions.md` (décisions 1 à 17), `docs/architecture.md` (parties 2, 3 et 7).*
 
-Ces principes valent **quelle que soit la direction visuelle choisie**. Chaque maquette d'écran (jalon 3 bis, deuxième partie) doit les respecter et le dire.
+Ces principes valent **dans les trois thèmes** (Argile, Nuit et safran, Encre ; voir `themes.md`) et pour l'identité du produit (`identite-du-produit.md`). Chaque maquette d'écran (jalon 3 bis, deuxième partie) doit les respecter et le dire.
 
 ---
 
@@ -93,7 +93,7 @@ Niveau choisi par le porteur le 2026-12-14. Il s'applique au minimum aux parcour
 - **Textes qui restent de gauche à droite** dans une page arabe : numéros de téléphone, adresses e-mail, liens, codes reçus. Le champ porte `dir="ltr"` et le texte est aligné au début du champ.
 - **Mots latins dans une phrase arabe** (nom d'un client écrit en lettres latines, nom du produit) : isolés pour ne pas mélanger l'ordre des mots (`<bdi>` ou `unicode-bidi: isolate`).
 - **Typographie arabe** : interligne plus grand (1,7 environ, contre 1,5 en français) ; jamais d'espacement entre les lettres (il casse les liaisons des lettres arabes) ; jamais d'italique ni de capitales ; si la police dessine l'arabe plus petit que le latin, l'arabe prend un cran de taille au-dessus.
-- La semaine commence le **lundi**, comme au Maroc.
+- La semaine commence le **lundi**, comme au Maroc, **dans les deux langues et sur tous les écrans** (C1, P3, P5). Confirmé par le designer le 2026-12-14 à la demande du product-owner. Le lundi est fixé dans le code, sans dépendre de la langue du navigateur (certaines langues arabes font commencer la semaine le samedi ou le dimanche).
 
 ## 6. Réseau faible et téléphones modestes
 
@@ -103,11 +103,40 @@ Niveau choisi par le porteur le 2026-12-14. Il s'applique au minimum aux parcour
 - Pas d'image décorative, pas de vidéo, pas d'animation lourde.
 - Pendant un chargement : des blocs gris à la place du contenu (« squelette »), jamais un écran blanc.
 
-## 7. Thème sombre
+## 7. Thèmes et identité du produit
 
-- Proposition : **thème clair seul dans la première version** ; l'écran de visio est sombre par nature. Voir la question 2 de `identite-visuelle.md`.
-- Toutes les couleurs sont des **variables** (jetons de couleur) dès le premier écran, pour ajouter un thème sombre plus tard sans reprendre les écrans.
-- Tant qu'il n'y a pas de thème sombre, la page le déclare (`color-scheme: light`) et chaque maquette vérifie le rendu quand le téléphone est réglé en mode sombre (certains navigateurs assombrissent d'eux-mêmes les pages : à vérifier sur l'appareil de test).
+Décision du porteur du 2026-12-14 (décision 19) ; détail dans `themes.md`.
+
+- **Trois thèmes** au choix du professionnel : A « Argile » (par défaut, attribué d'office sans étape de plus), B « Nuit et safran », C « Encre ».
+- **Un thème ne change que l'habit** : couleurs, police, arrondis, ombres, et quelques détails décrits par des valeurs. Jamais la structure, l'ordre, la place ou la taille des éléments : un professionnel qui change de thème retrouve tout au même endroit.
+- **Tout passe par des variables** (`--color-primary`, `--radius-card`, `--font-family`…) dès le premier écran ; aucune couleur ni police écrite en dur ; aucun composant ne teste le nom du thème.
+- **Communs à tous les thèmes** : icônes, tailles, espacements, couleurs d'état (confirmé, en attente, annulé en gris) et couleur d'erreur et de danger (framboise `#B0144A`).
+- **Annulation** : bouton toujours à contour framboise avec une croix, jamais plein, sauf à l'étape de confirmation où il est la seule action principale. Message d'erreur : encadré avec icône, texte de couleur normale.
+- **Où s'applique le thème** : le thème suit le professionnel connu (tout son espace, les pages de ses clients, l'entrée de la visio) ; sinon c'est l'identité du produit (page de présentation, connexion et inscription, connexion du client, « Mes rendez-vous », confidentialité, erreurs sans professionnel connu, icône, e-mails). La salle de visio est sombre et commune à tous.
+- **Les thèmes n'apparaissent jamais sur la page de présentation ni sur la page de connexion et d'inscription** (remarque du porteur du 2026-12-14 : « faut pas parler de theme sur la page ! »). Ces pages présentent l'outil lui-même. Les thèmes ne se voient que dans l'espace du professionnel, au menu « Thème ».
+- **Thème sombre** : pas dans la première version (proposition maintenue). S'il est demandé, il viendra plutôt comme un quatrième thème. Tant qu'il n'y en a pas, la page déclare `color-scheme: light` et chaque maquette vérifie le rendu quand le téléphone assombrit lui-même les pages (à vérifier sur l'appareil de test).
+
+## 7 bis. Planches et maquettes montrées au porteur
+
+Règle ajoutée le 2026-12-14, après que le porteur a pris une planche pour la page finale (« c'est quoi d'ailleurs ce que je vois, c'est la maquette finale ? ») :
+
+- **Chaque planche et chaque maquette porte en haut un bandeau bien visible**, en mots simples, qui dit ce que c'est : par exemple « Planche pour choisir un style. Ce n'est pas la page finale : les textes et le contenu sont des exemples. » Une petite note discrète ne suffit pas.
+- Le bandeau dit aussi **ce qu'on attend du porteur** quand c'est utile (choisir un style, valider un écran).
+- Une maquette d'écran prête pour un ticket le dit aussi clairement (« Maquette de l'écran X, à valider avant de le construire »).
+
+## 7 ter. Accès discret à « Mes rendez-vous » pour un client qui revient
+
+Point laissé par le product-owner (`docs/revues/2026-12-14-ordre-des-etapes-po.md`, ticket 027-z). Proposition, sans fonction nouvelle : un **simple lien « Mes rendez-vous »**, en texte, jamais en bouton principal, à trois endroits :
+1. sur **« Votre rendez-vous » (C4)**, en bas de page, sous les actions : « Voir tous mes rendez-vous » ;
+2. sur **la page de réservation (C1)**, en bas, à côté de la signature « Rendez-vous gérés avec {produit} » : « Mes rendez-vous » ;
+3. dans **l'en-tête de la page de présentation**, à côté de « Se connecter » (visible sur les planches de `identite-du-produit.md`).
+
+Le lien mène à « Mes rendez-vous » (C7) si le client est connecté, sinon à sa connexion par code WhatsApp (C6). La page C3 garde sa proposition de créer un compte.
+
+| Clé | Français | Arabe |
+|---|---|---|
+| `client.myAppointments.link` | Mes rendez-vous | مواعيدي |
+| `client.myAppointments.linkAll` | Voir tous mes rendez-vous | عرض جميع مواعيدي |
 
 ## 8. Ce que chaque future maquette doit contenir
 
@@ -120,9 +149,10 @@ Liste à cocher pour chaque écran :
 5. **Téléphone 320 et 360 px**, et **ordinateur 1280 px** (et 1440 px pour le professionnel).
 6. **Police agrandie à 200 %** : ce qui passe à la ligne, ce qui change de place.
 7. **Clavier et lecteur d'écran** : ordre de passage, ce qui est annoncé.
-8. **Thème** : rendu en thème clair, et comportement quand le téléphone est en mode sombre.
-9. **Critères d'acceptation testables** pour le développeur (par exemple : « À 320 px et police à 200 %, le bouton Continuer reste visible sans défilement horizontal »).
+8. **Vérifié dans les trois thèmes** (Argile, Nuit et safran, Encre) : mêmes places, contrastes tenus, rien qui dépende d'une couleur de thème ; ou, pour une page commune, **identité du produit** et pourquoi (`themes.md`, partie 5). Comportement quand le téléphone est en mode sombre.
+9. **Critères d'acceptation testables** pour le développeur (par exemple : « À 320 px et police à 200 %, le bouton Continuer reste visible sans défilement horizontal » ; « axe ne signale aucune erreur de contraste dans les trois thèmes »).
 10. Rien qui sorte du périmètre de `CLAUDE.md` (pas de paiement, pas d'annuaire, pas de messagerie, pas de fonction propre à un métier).
+11. **Bandeau de statut** en haut de la maquette (partie 7 bis).
 
 ## 9. Décisions du porteur utiles au design (datées)
 
@@ -135,8 +165,12 @@ Liste à cocher pour chaque écran :
 | 2026-12-14 | Vouvoiement partout | `docs/decisions.md`, 15.4 |
 | 2026-12-14 | Inspiration Doctolib et Calendly pour l'idée seulement, sans rien copier | `docs/decisions.md`, 15.7 |
 | 2026-12-14 | Accessibilité de niveau « courant » | `docs/decisions.md`, 15.8 |
+| 2026-12-14 | Trois thèmes au choix du professionnel, A « Argile » par défaut ; le thème habille tout son espace et les pages de ses clients ; pas de choix libre des couleurs ni des polices ; le produit a sa propre identité | `docs/decisions.md`, 19 |
+| 2026-12-14 | Visio ou sur place choisi par plage horaire ; le client voit le mode à côté de chaque heure | `docs/decisions.md`, 20.4 |
+| 2026-12-14 | Pas de thèmes sur la page de présentation ni à l'inscription ; chaque planche dit clairement qu'elle n'est pas la page finale : « faut pas parler de theme sur la page ! c'est quoi d'ailleurs ce que je vois, c'est la maquette finale ? » | remarque du porteur, notée dans `identite-du-produit.md` |
 
-**En attente du porteur** : la direction visuelle, le thème sombre en V1 ou non, le nom du produit (voir `identite-visuelle.md` et `nom-du-produit.md`).
+**En attente du porteur** : l'identité du produit (`identite-du-produit.md`), la validation du système des thèmes (`themes.md`, partie 10), le thème sombre en V1 ou non, le nom du produit (`nom-du-produit.md`).
 
 ## Historique
 - 2026-12-14 — création (designer), statut proposé.
+- 2026-12-14 — décision 19 du porteur (designer) : règles des thèmes (partie 7), bandeau de statut sur les planches (7 bis), accès discret à « Mes rendez-vous » (7 ter), semaine commençant le lundi confirmée, liste à cocher complétée (« vérifié dans les trois thèmes », bandeau), décisions datées ajoutées.

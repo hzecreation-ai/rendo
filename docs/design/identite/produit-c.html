@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Identité du produit - piste 3 « Trois fils » - planche d'intention - RDV Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&family=Cairo:wght@400;600&family=Readex+Pro:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ===== Jetons de l'identité du produit, piste 3 « Trois fils » ===== */
+:root{
+  --p-fond:#FFFFFF; --p-surface:#F5F5F3;
+  --p-texte:#1D1B20; --p-texte-2:#5A5760;
+  --p-action:#1D1B20; --p-action-survol:#3A3840; --p-sur-action:#FFFFFF;
+  --p-lien:#1D1B20;
+  --p-bord-champ:#85828C; --p-bord:#E6E5E8; --p-focus:#1D1B20;
+  --p-erreur:#B0144A;
+  --fil-1:#A63D1F; --fil-2:#3A35A8; --fil-3:#E8A317;
+  --p-r-bouton:999px; --p-r-carte:20px; --p-r-champ:14px;
+  --p-police:"Tajawal",system-ui,"Segoe UI",Roboto,Tahoma,"Noto Sans Arabic",Arial,sans-serif;
+}
+.t-a{--fond:#FBF6F1;--surface:#FFFFFF;--texte:#2B1D17;--texte-2:#6B5348;--primaire:#A63D1F;--sur-primaire:#FFFFFF;--avatar-fond:#F6E3DA;--avatar-texte:#A63D1F;--bordure:#EADFD6;--bordure-champ:#9A8478;--m-r-bouton:1em;--m-r-creneau:9em;--m-r-carte:1.25em;--m-r-avatar:1.1em;--ombre:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--police:"Cairo",system-ui,sans-serif}
+.t-b{--fond:#F7F7FB;--surface:#FFFFFF;--texte:#1B1A33;--texte-2:#55536E;--primaire:#3A35A8;--sur-primaire:#FFFFFF;--avatar-fond:#ECEBFB;--avatar-texte:#3A35A8;--bordure:#D6D5E3;--bordure-champ:#8C8AA3;--m-r-bouton:.75em;--m-r-creneau:.75em;--m-r-carte:1em;--m-r-avatar:50%;--ombre:0 1px 2px rgba(27,26,51,.06),0 4px 16px rgba(27,26,51,.06);--police:"Readex Pro",system-ui,sans-serif}
+.t-c{--fond:#FFFFFF;--surface:#FFFFFF;--texte:#16161D;--texte-2:#5C5C66;--primaire:#16161D;--sur-primaire:#FFFFFF;--avatar-fond:#16161D;--avatar-texte:#FFFFFF;--bordure:#E2E2DF;--bordure-champ:#8A8A93;--m-r-bouton:.375em;--m-r-creneau:.375em;--m-r-carte:.5em;--m-r-avatar:.375em;--ombre:none;--police:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif}
+
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;color:#26262b;background:#E8E8EC;line-height:1.5}
+.planche{max-width:1840px;margin:0 auto;padding:32px 24px 72px}
+.planche>header h1{font-size:1.75rem;line-height:1.25;margin:0 0 .25rem}
+.chapeau{max-width:80ch;margin:.25rem 0 .75rem;color:#3d3d44}
+.note{display:inline-block;background:#fff;border-radius:8px;padding:.5rem .75rem;font-size:.875rem;color:#3d3d44;max-width:110ch}
+.ecrans{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:32px}
+figure{margin:0}
+figcaption{font-size:.9375rem;font-weight:600;margin-block-end:.75rem;color:#2f2f36}
+.bloc{background:#fff;border-radius:14px;padding:24px;max-width:1240px;margin-block-start:40px}
+.bloc h2{font-size:1.25rem;margin:0 0 16px}
+.nuancier{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.teinte{border:1px solid #dedee4;border-radius:12px;overflow:hidden;background:#fff}
+.pastille{height:72px;display:flex;align-items:flex-end;padding:8px 12px;font-weight:600;font-size:.875rem}
+.teinte p{margin:0;padding:0 12px;font-size:.875rem}
+.teinte .t-nom{padding-block-start:10px;font-weight:600}
+.teinte .t-hex{font-family:ui-monospace,Consolas,monospace;color:#4a4a52;direction:ltr;text-align:start}
+.teinte .t-ratio{padding-block:4px 12px;color:#3d3d44}
+.typo-ligne{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:baseline;padding-block:10px;border-block-end:1px solid #ececf0}
+.typo-ligne .etiq{font-size:.8125rem;color:#55555d}
+
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #c4c4cc}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:.75rem;color:#55555d;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;height:780px;border:10px solid #1f1f24;border-radius:44px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);display:flex;flex-direction:column}
+.tel .defile{flex:1;overflow-y:auto}
+
+/* ===== Page du produit ===== */
+.p{font-family:var(--p-police);background:var(--p-fond);color:var(--p-texte);font-size:1.0625rem}
+.p[lang="ar"]{line-height:1.7}
+.fils{height:6px;display:flex}
+.fils i{flex:1;display:block}
+.fils i:nth-child(1){background:var(--fil-1)}
+.fils i:nth-child(2){background:var(--fil-2)}
+.fils i:nth-child(3){background:var(--fil-3)}
+.p-entete{display:flex;align-items:center;gap:8px;padding:12px 40px}
+.p-logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.3125rem;margin-inline-end:auto;color:var(--p-texte);text-decoration:none;min-height:48px}
+.p-symbole{width:28px;height:28px;flex:none;display:flex;flex-direction:column;justify-content:space-between}
+.p-symbole i{display:block;height:7px;border-radius:4px}
+.p-symbole i:nth-child(1){background:var(--fil-1);width:100%}
+.p-symbole i:nth-child(2){background:var(--fil-2);width:78%;margin-inline-start:22%}
+.p-symbole i:nth-child(3){background:var(--fil-3);width:56%}
+.p-nav{display:flex;align-items:center;gap:4px;list-style:none;margin:0;padding:0}
+.p-nav a{display:inline-flex;align-items:center;min-height:48px;padding-inline:16px;color:var(--p-texte);text-decoration:none;font-weight:700;font-size:.9375rem;border-radius:var(--p-r-bouton)}
+.p-nav a.discret{font-weight:400;color:var(--p-texte-2)}
+.p-nav a.contour{background:var(--p-surface)}
+.p-nav a:focus-visible,.p-btn:focus-visible,.p-lien:focus-visible{outline:3px solid var(--p-focus);outline-offset:3px}
+.p-hero{display:grid;grid-template-columns:minmax(0,1fr) 540px;gap:40px;align-items:center;padding:48px 40px 40px}
+.p-surtitre{margin:0 0 14px;font-size:1rem;font-weight:700;color:var(--p-texte-2)}
+.p-titre{font-weight:700;font-size:3.125rem;line-height:1.08;margin:0 0 20px;letter-spacing:-.02em}
+.p[lang="ar"] .p-titre{letter-spacing:0;line-height:1.45}
+.p-titre mark{background:linear-gradient(transparent 62%,rgba(232,163,23,.45) 62%);color:inherit;padding-inline:2px}
+.p-explication{font-size:1.25rem;color:var(--p-texte-2);margin:0 0 28px;max-width:44ch}
+.p-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.p-btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 34px;border-radius:var(--p-r-bouton);background:var(--p-action);color:var(--p-sur-action);font:inherit;font-weight:700;font-size:1.0625rem;border:0;text-decoration:none;cursor:pointer}
+.p-btn:hover{background:var(--p-action-survol)}
+.p-deja{margin:0;font-size:.9375rem;color:var(--p-texte-2)}
+.p-lien{color:var(--p-lien);font-weight:700;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:48px;padding-inline:4px}
+/* Vitrine : chaque page posée sur un bloc de la couleur de son thème */
+.p-vitrine{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;list-style:none;margin:0;padding:0}
+.p-vitrine li{display:flex;flex-direction:column;gap:14px;font-weight:700;font-size:.9375rem}
+.socle{position:relative;padding:0 10px 10px 0}
+.socle::before{content:"";position:absolute;inset:14px 0 0 14px;border-radius:18px}
+.socle.sa::before{background:var(--fil-1)}
+.socle.sb::before{background:var(--fil-2)}
+.socle.sc::before{background:var(--fil-3)}
+.p-page{position:relative;height:330px;border-radius:16px;overflow:hidden;font-size:10.5px;border:1px solid rgba(0,0,0,.10)}
+.p-vitrine li:nth-child(2){margin-block-start:-28px}
+.p-points{list-style:none;margin:0;padding:28px 40px 44px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;background:var(--p-surface)}
+.p-points li{display:flex;gap:12px;align-items:flex-start}
+
+.tel .p-entete{padding-block:8px;padding-inline:16px 8px;gap:0}
+.tel .p-logo{font-size:1.1875rem}
+.tel .p-nav a{padding-inline:12px;font-size:.875rem}
+.tel .p-hero{display:block;padding:24px 20px 8px}
+.tel .p-titre{font-size:2rem;line-height:1.12}
+.tel[lang="ar"] .p-titre{font-size:1.75rem;line-height:1.5}
+.tel .p-explication{font-size:1.0625rem;margin-block-end:20px}
+.tel .p-btn{width:100%}
+.tel .p-actions{display:block}
+.tel .p-deja{text-align:center;margin-block-start:4px}
+.vitrine-tel{padding:20px 20px 12px}
+.vitrine-tel h2{font-weight:700;font-size:1.125rem;margin:0 0 14px;line-height:1.35}
+.rangee{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;list-style:none;margin:0;padding:0}
+.rangee li{text-align:center;font-size:.875rem;font-weight:700}
+.rangee .socle{padding:0 5px 5px 0;margin-block-end:8px}
+.rangee .socle::before{inset:8px 0 0 8px;border-radius:12px}
+.rangee .vg{position:relative;height:148px;border-radius:10px;overflow:hidden;font-size:5.4px;border:1px solid rgba(0,0,0,.10)}
+.tel .p-points{grid-template-columns:1fr;padding:18px 20px 28px;gap:14px}
+.tel .p-points li{font-size:1rem}
+
+.mini{font-family:var(--police);background:var(--fond);color:var(--texte);padding:1.1em;display:flex;flex-direction:column;gap:.85em;height:100%;line-height:1.25;text-align:start;font-weight:400}
+.mini-pro{display:flex;gap:.7em;align-items:center;background:var(--surface);padding:.7em;border-radius:var(--m-r-carte);box-shadow:var(--ombre);border:1px solid var(--bordure)}
+.mini-av{width:2.6em;height:2.6em;border-radius:var(--m-r-avatar);background:var(--avatar-fond);color:var(--avatar-texte);display:grid;place-items:center;font-weight:600;font-size:.9em;flex:none}
+.mini-pro b{display:block;font-weight:600}
+.mini-pro small{display:block;color:var(--texte-2);font-size:.8em}
+.mini-titre{margin:0;font-weight:600;font-size:1.25em}
+.mini-jours{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em}
+.mini-jours span{border:1px solid var(--bordure-champ);border-radius:var(--m-r-bouton);background:var(--surface);text-align:center;font-size:.75em;color:var(--texte-2);padding:.4em 0}
+.mini-jours b{display:block;color:var(--texte);font-size:1.3em;font-weight:600}
+.mini-jours .on{background:var(--primaire);border-color:var(--primaire);color:var(--sur-primaire)}
+.mini-jours .on b{color:var(--sur-primaire)}
+.mini-creneaux{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em}
+.mini-creneaux span{border:1px solid var(--bordure-champ);border-radius:var(--m-r-creneau);background:var(--surface);text-align:center;font-weight:600;font-size:.85em;padding:.55em 0;font-variant-numeric:tabular-nums}
+.mini-creneaux .on{background:var(--primaire);border-color:var(--primaire);color:var(--sur-primaire)}
+.mini-btn{display:block;text-align:center;background:var(--primaire);color:var(--sur-primaire);border-radius:var(--m-r-bouton);padding:.8em;font-weight:600;margin-block-start:auto}
+
+/* ===== Connexion ===== */
+.cx{display:grid;grid-template-columns:1fr 520px;min-height:640px}
+.cx-gauche{padding:40px;display:flex;flex-direction:column;justify-content:space-between;background:var(--p-surface)}
+.cx-phrase{margin:0;font-weight:700;font-size:2.25rem;line-height:1.1;max-width:15ch;letter-spacing:-.02em}
+.cx-gauche p.petit{margin:0;color:var(--p-texte-2);font-size:.9375rem;max-width:44ch}
+.cx-droite{padding:56px 56px 40px;display:flex;flex-direction:column}
+.cx-droite h1{font-weight:700;font-size:1.875rem;line-height:1.15;margin:0 0 8px}
+.cx-droite .intro{margin:0 0 28px;color:var(--p-texte-2)}
+.g-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;border-radius:999px;background:#FFFFFF;border:1px solid #747775;color:#1F1F1F;font:inherit;font-weight:700;font-size:1rem;cursor:pointer}
+.g-btn:focus-visible{outline:3px solid var(--p-focus);outline-offset:3px}
+.g-logo{width:22px;height:22px;border-radius:50%;border:2px solid #747775;display:grid;place-items:center;font-weight:700;font-size:.8125rem;color:#1F1F1F;font-family:Arial,sans-serif}
+.ou{display:flex;align-items:center;gap:12px;color:var(--p-texte-2);font-size:.9375rem;margin:24px 0}
+.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--p-bord)}
+.champ label{display:block;font-weight:700;margin-block-end:6px}
+.champ input{width:100%;min-height:52px;border:1.5px solid var(--p-bord-champ);border-radius:var(--p-r-champ);padding:0 16px;font:inherit;font-size:1rem;color:var(--p-texte);background:#fff}
+.champ input:focus-visible{outline:3px solid var(--p-focus);outline-offset:2px}
+.btn-sec{margin-block-start:12px;display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:var(--p-r-bouton);background:var(--p-surface);border:1.5px solid var(--p-bord-champ);color:var(--p-texte);font:inherit;font-weight:700;cursor:pointer}
+.btn-sec:focus-visible{outline:3px solid var(--p-focus);outline-offset:3px}
+.cx-pied{margin-block-start:auto;padding-block-start:24px;display:flex;justify-content:space-between;font-size:.9375rem}
+/* ===== Exemple : une page de professionnel posée sur les trois fils, et un rappel ===== */
+.demo{position:relative;height:470px}
+.demo-socle{position:absolute;inset-block-start:24px;inset-inline-end:16px;width:282px;height:410px;border-radius:20px;background:linear-gradient(160deg,var(--fil-1) 0 33%,var(--fil-2) 33% 66%,var(--fil-3) 66%)}
+.demo-page{position:absolute;inset-block-start:0;inset-inline-end:40px;width:270px;height:410px;border-radius:18px;overflow:hidden;font-size:12px;border:1px solid rgba(0,0,0,.10)}
+.demo-rappel{position:absolute;inset-block-end:0;inset-inline-start:0;width:300px;background:#FFFFFF;color:#1F1F24;border-radius:16px;padding:14px 16px;box-shadow:0 14px 32px rgba(0,0,0,.16);border:1px solid rgba(0,0,0,.10);font-family:system-ui,"Segoe UI",Roboto,Tahoma,Arial,sans-serif;font-size:.9375rem;line-height:1.45}
+.demo-rappel p{margin:0}
+.demo-rappel .de{margin:0 0 4px;font-size:.8125rem;font-weight:600;color:#55555D}
+.demo-choix{display:flex;gap:8px;margin-block-start:10px}
+.demo-choix span{flex:1;text-align:center;border-block-start:1px solid #E2E2E6;padding-block-start:8px;font-weight:600}
+.demo-legende{margin:12px 0 0;font-size:.9375rem;color:var(--p-texte-2)}
+.demo-tel{padding:20px 20px 8px}
+.tel .demo{height:390px}
+.tel .demo-socle{width:216px;height:310px;inset-inline-end:0;inset-block-start:14px}
+.tel .demo-page{width:210px;height:310px;font-size:9px;inset-inline-end:12px}
+.tel .demo-rappel{width:230px;font-size:.8125rem;padding:10px 12px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;font-size:1.0625rem;margin:0 0 24px;max-width:1180px}
+.bandeau strong{display:block;font-size:1.25rem;margin-block-end:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-lien" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M4.5 18.5l1.2-3.6A7.5 7.5 0 1 1 9 18.1z"/><path d="M9 11.5l2 2 4-4"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Planche pour choisir un style. Ce n'est pas la page finale.</strong>Les textes, les noms et le contenu sont des exemples. La vraie page sera dessinée plus tard, une fois le style choisi.</p>
+  <header>
+    <h1>Identité du produit — piste 3 « Trois fils »</h1>
+    <p class="chapeau"><strong>L'idée :</strong> trois fils de couleur (terre cuite, indigo, safran) qui relient le professionnel, son client et le rendez-vous. Une page blanche et franche, une police arrondie très lisible, et ces trois fils qui reviennent partout : dans le symbole, en haut de page, derrière l'exemple.</p>
+    <p class="note">Planche d'intention, pas une maquette finale. Nom de travail : RDV Pro ; le symbole (trois fils) est une intention, pas un logo. Personnes inventées. Aucun prix, aucun témoignage, aucun chiffre. Textes et clés : <code>docs/design/identite-du-produit.md</code>.</p>
+  </header>
+
+  <div class="ecrans">
+    <figure>
+      <figcaption>1. Haut de la page de présentation — ordinateur, français</figcaption>
+      <div class="ordi p" lang="fr" dir="ltr" aria-label="Exemple de page de présentation sur ordinateur">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rdv-pro.exemple</div></div>
+        <div class="fils" aria-hidden="true"><i></i><i></i><i></i></div>
+        <header class="p-entete">
+          <a class="p-logo" href="#"><span class="p-symbole" aria-hidden="true"><i></i><i></i><i></i></span>RDV Pro</a>
+          <ul class="p-nav">
+            <li><a class="discret" href="#">Mes rendez-vous</a></li>
+            <li><a href="#" lang="ar" hreflang="ar">العربية</a></li>
+            <li><a class="contour" href="#">Se connecter</a></li>
+          </ul>
+        </header>
+        <main>
+          <section class="p-hero">
+            <div>
+              <p class="p-surtitre">Pour tous les professionnels qui reçoivent sur rendez-vous</p>
+              <h1 class="p-titre">Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients <mark>en un seul endroit</mark>.</h1>
+              <p class="p-explication">Partagez votre lien : vos clients choisissent leur créneau. Le rappel part tout seul sur WhatsApp, et la visio s'ouvre en un geste.</p>
+              <div class="p-actions">
+                <a class="p-btn" href="#">Créer votre compte</a>
+                <p class="p-deja">Vous avez déjà un compte ? <a class="p-lien" href="#">Se connecter</a></p>
+              </div>
+            </div>
+            <div>
+              <div class="demo" role="img" aria-label="Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client sur WhatsApp">
+                <div class="demo-socle" aria-hidden="true"></div>
+                <div class="demo-page t-a"><div class="mini"><div class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach en prise de parole</small></span></div><p class="mini-titre">Choisissez un créneau</p><div class="mini-jours"><span>lun.<b>21</b></span><span class="on">mar.<b>22</b></span><span>mer.<b>23</b></span><span>jeu.<b>24</b></span></div><div class="mini-creneaux"><span>9 h 45</span><span>10 h 30</span><span class="on">11 h 15</span><span>14 h 45</span><span>15 h 30</span><span>16 h 15</span></div><span class="mini-btn">Continuer</span></div></div>
+                <div class="demo-rappel"><p class="de">Rappel sur WhatsApp</p><p>Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15.</p><div class="demo-choix"><span>Je confirme</span><span>J'annule</span></div></div>
+              </div>
+              <p class="demo-legende">Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client.</p>
+            </div>
+          </section>
+          <ul class="p-points">
+            <li><svg class="ic" aria-hidden="true" style="color:var(--fil-1)"><use href="#i-lien"/></svg>Un lien à partager. Vos clients n'installent rien.</li>
+            <li><svg class="ic" aria-hidden="true" style="color:var(--fil-2)"><use href="#i-message"/></svg>Un rappel sur WhatsApp, pour confirmer ou annuler.</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>La visio s'ouvre depuis le rappel, en un geste.</li>
+          </ul>
+        </main>
+      </div>
+    </figure>
+  </div>
+
+  <div class="ecrans">
+    <figure>
+      <figcaption>2. Même page — téléphone, français</figcaption>
+      <div class="tel p" lang="fr" dir="ltr" aria-label="Exemple de page de présentation sur téléphone">
+        <div class="defile">
+          <div class="fils" aria-hidden="true"><i></i><i></i><i></i></div>
+          <header class="p-entete">
+            <a class="p-logo" href="#"><span class="p-symbole" aria-hidden="true"><i></i><i></i><i></i></span>RDV Pro</a>
+            <ul class="p-nav">
+              <li><a href="#" lang="ar" hreflang="ar">العربية</a></li>
+              <li><a class="contour" href="#">Se connecter</a></li>
+            </ul>
+          </header>
+          <section class="p-hero">
+            <p class="p-surtitre">Pour tous les professionnels qui reçoivent sur rendez-vous</p>
+            <h1 class="p-titre">Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients <mark>en un seul endroit</mark>.</h1>
+            <p class="p-explication">Partagez votre lien : vos clients choisissent leur créneau. Le rappel part tout seul sur WhatsApp, et la visio s'ouvre en un geste.</p>
+            <div class="p-actions">
+              <a class="p-btn" href="#">Créer votre compte</a>
+              <p class="p-deja">Vous avez déjà un compte ? <a class="p-lien" href="#">Se connecter</a></p>
+            </div>
+          </section>
+          <section class="demo-tel">
+            <div class="demo" role="img" aria-label="Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client sur WhatsApp">
+              <div class="demo-socle" aria-hidden="true"></div>
+              <div class="demo-page t-a"><div class="mini"><div class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach en prise de parole</small></span></div><p class="mini-titre">Choisissez un créneau</p><div class="mini-jours"><span>lun.<b>21</b></span><span class="on">mar.<b>22</b></span><span>mer.<b>23</b></span><span>jeu.<b>24</b></span></div><div class="mini-creneaux"><span>9 h 45</span><span>10 h 30</span><span class="on">11 h 15</span><span>14 h 45</span><span>15 h 30</span><span>16 h 15</span></div><span class="mini-btn">Continuer</span></div></div>
+              <div class="demo-rappel"><p class="de">Rappel sur WhatsApp</p><p>Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15.</p><div class="demo-choix"><span>Je confirme</span><span>J'annule</span></div></div>
+            </div>
+            <p class="demo-legende">Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client.</p>
+          </section>
+          <ul class="p-points">
+            <li><svg class="ic" aria-hidden="true" style="color:var(--fil-1)"><use href="#i-lien"/></svg>Un lien à partager. Vos clients n'installent rien.</li>
+            <li><svg class="ic" aria-hidden="true" style="color:var(--fil-2)"><use href="#i-message"/></svg>Un rappel sur WhatsApp, pour confirmer ou annuler.</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>La visio s'ouvre depuis le rappel, en un geste.</li>
+          </ul>
+        </div>
+      </div>
+    </figure>
+
+    <figure>
+      <figcaption>3. Même page — téléphone, arabe, de droite à gauche</figcaption>
+      <div class="tel p" lang="ar" dir="rtl" aria-label="مثال لصفحة التقديم على الهاتف">
+        <div class="defile">
+          <div class="fils" aria-hidden="true"><i></i><i></i><i></i></div>
+          <header class="p-entete">
+            <a class="p-logo" href="#"><span class="p-symbole" aria-hidden="true"><i></i><i></i><i></i></span><bdi>RDV Pro</bdi></a>
+            <ul class="p-nav">
+              <li><a href="#" lang="fr" hreflang="fr">Français</a></li>
+              <li><a class="contour" href="#">تسجيل الدخول</a></li>
+            </ul>
+          </header>
+          <section class="p-hero">
+            <p class="p-surtitre">لجميع المهنيين الذين يعملون بالمواعيد</p>
+            <h1 class="p-titre">سواء كنتم أساتذة أو مدربين أو غير ذلك، أديروا جميع مواعيد زبائنكم <mark>في مكان واحد</mark>.</h1>
+            <p class="p-explication">شاركوا رابطكم: يختار زبائنكم الموعد الذي يناسبهم. يُرسَل التذكير تلقائيًا عبر واتساب، وتُفتح مكالمة الفيديو بلمسة واحدة.</p>
+            <div class="p-actions">
+              <a class="p-btn" href="#">أنشئوا حسابكم</a>
+              <p class="p-deja">لديكم حساب؟ <a class="p-lien" href="#">تسجيل الدخول</a></p>
+            </div>
+          </section>
+          <section class="demo-tel">
+            <div class="demo" role="img" aria-label="مثال: صفحة الحجز لدى مهنية، والتذكير الذي يتلقاه زبونها عبر واتساب">
+              <div class="demo-socle" aria-hidden="true"></div>
+              <div class="demo-page t-a"><div class="mini"><div class="mini-pro"><span class="mini-av">ن ت</span><span><b>نادية التازي</b><small>مدربة في فن الخطابة</small></span></div><p class="mini-titre">اختاروا موعدًا</p><div class="mini-jours"><span>الاثنين<b>21</b></span><span class="on">الثلاثاء<b>22</b></span><span>الأربعاء<b>23</b></span><span>الخميس<b>24</b></span></div><div class="mini-creneaux"><span>09:45</span><span>10:30</span><span class="on">11:15</span><span>14:45</span><span>15:30</span><span>16:15</span></div><span class="mini-btn">متابعة</span></div></div>
+              <div class="demo-rappel"><p class="de">تذكير عبر واتساب</p><p>موعدكم مع نادية التازي غدًا، الثلاثاء 22 دجنبر، على الساعة 11:15.</p><div class="demo-choix"><span>أؤكد</span><span>ألغي</span></div></div>
+            </div>
+            <p class="demo-legende">مثال: صفحة الحجز لدى مهنية، والتذكير الذي يتلقاه زبونها.</p>
+          </section>
+          <ul class="p-points">
+            <li><svg class="ic" aria-hidden="true" style="color:var(--fil-1)"><use href="#i-lien"/></svg>رابط تشاركونه. لا يحتاج زبائنكم إلى تثبيت أي شيء.</li>
+            <li><svg class="ic" aria-hidden="true" style="color:var(--fil-2)"><use href="#i-message"/></svg>تذكير عبر واتساب للتأكيد أو الإلغاء.</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>تُفتح مكالمة الفيديو من التذكير بلمسة واحدة.</li>
+          </ul>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="ecrans">
+    <figure>
+      <figcaption>4. Connexion et inscription du professionnel — ordinateur, français (sur téléphone : la colonne de droite seule)</figcaption>
+      <div class="ordi p" lang="fr" dir="ltr" aria-label="Exemple de page de connexion">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rdv-pro.exemple/connexion</div></div>
+        <div class="fils" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="cx">
+          <div class="cx-gauche">
+            <a class="p-logo" href="#"><span class="p-symbole" aria-hidden="true"><i></i><i></i><i></i></span>RDV Pro</a>
+            <p class="cx-phrase">Tous vos rendez-vous clients, en un seul endroit.</p>
+            <p class="petit">Créez votre lien, partagez-le, et vos clients réservent.</p>
+          </div>
+          <main class="cx-droite">
+            <h1>Votre espace professionnel</h1>
+            <p class="intro">Première visite ou retour : le chemin est le même.</p>
+            <button class="g-btn" type="button"><span class="g-logo" aria-hidden="true">G</span>Continuer avec Google</button>
+            <p class="ou">ou</p>
+            <div class="champ">
+              <label for="email-c">Votre adresse e-mail</label>
+              <input id="email-c" type="email" autocomplete="email" inputmode="email" dir="ltr">
+            </div>
+            <button class="btn-sec" type="button">Recevoir un code par e-mail</button>
+            <div class="cx-pied">
+              <a class="p-lien" href="#">Retour à l'accueil</a>
+              <a class="p-lien" href="#">Confidentialité</a>
+            </div>
+          </main>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <section class="bloc">
+    <h2>Palette de la piste « Trois fils » (contrastes calculés, formule WCAG 2)</h2>
+    <div class="nuancier">
+      <div class="teinte"><div class="pastille" style="background:#1D1B20;color:#fff">Aa</div><p class="t-nom">Encre - texte, action principale, focus</p><p class="t-hex">#1D1B20</p><p class="t-ratio">Sur blanc (et texte blanc dessus) : 17,1:1. Sur la zone grise : 15,6:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#3A3840;color:#fff">Aa</div><p class="t-nom">Survol</p><p class="t-hex">#3A3840</p><p class="t-ratio">Texte blanc dessus : 11,5:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#5A5760;color:#fff">Aa</div><p class="t-nom">Texte secondaire</p><p class="t-hex">#5A5760</p><p class="t-ratio">Sur blanc : 7,1:1. Sur la zone grise : 6,5:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#F5F5F3;color:#1D1B20">Aa</div><p class="t-nom">Zone grise</p><p class="t-hex">#F5F5F3</p><p class="t-ratio">Bandeaux, boutons secondaires.</p></div>
+      <div class="teinte"><div class="pastille" style="background:#fff;border:3px solid #85828C;color:#1D1B20">Aa</div><p class="t-nom">Bord des champs</p><p class="t-hex">#85828C</p><p class="t-ratio">Sur blanc : 3,8:1.</p></div>
+      <div class="teinte"><div class="pastille" style="background:linear-gradient(90deg,#A63D1F 0 33%,#3A35A8 33% 66%,#E8A317 66%);color:#fff"></div><p class="t-nom">Les trois fils (décor seulement)</p><p class="t-hex">#A63D1F · #3A35A8 · #E8A317</p><p class="t-ratio">Jamais pour du texte ni pour un bouton : décor seulement.</p></div>
+    </div>
+  </section>
+
+  <section class="bloc">
+    <h2>Typographie : Tajawal (latin et arabe, licence libre OFL), deux poids</h2>
+    <div class="typo-ligne"><span class="etiq">Grands titres - 700</span><span style="font-family:'Tajawal',sans-serif;font-weight:700;font-size:2.5rem;line-height:1.1">Tous vos rendez-vous, en un seul endroit.</span></div>
+    <div class="typo-ligne" lang="ar" dir="rtl"><span class="etiq" lang="fr" dir="ltr">Grands titres arabes - 700</span><span style="font-family:'Tajawal',sans-serif;font-weight:700;font-size:2.125rem;line-height:1.45">جميع مواعيدكم في مكان واحد.</span></div>
+    <div class="typo-ligne"><span class="etiq">Texte courant - 400, 17 px</span><span style="font-family:'Tajawal',sans-serif;font-size:1.0625rem">Partagez votre lien : vos clients choisissent leur créneau.</span></div>
+  </section>
+</div>
+</body>
+</html>
