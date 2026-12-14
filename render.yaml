@@ -35,11 +35,13 @@ services:
         - tests/**
         - "**/*.md"
     # Node : version lue dans `.nvmrc` (24.24.0). pnpm : `corepack` installe la version écrite dans
-    # `packageManager` de package.json (10.22.0). La variable NODE_ENV n'existe pas pendant le build chez Render :
+    # `packageManager` de package.json (10.22.0). Chez Render, `/usr/bin` est en lecture seule : corepack pose
+    # le raccourci `pnpm` dans `.bin/` du projet, ajouté au PATH pour la suite de la commande (échec du 2026-12-14).
+    # La variable NODE_ENV n'existe pas pendant le build chez Render :
     # les outils de développement (Prisma, Vite) sont installés, et le jeu de démonstration accepte de se charger.
     # Ordre : installer, appliquer les migrations, recharger la démonstration (trois professionnels fictifs,
     # remis à neuf à chaque déploiement ; les autres données ne sont pas touchées), construire le site.
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm db:deploy && pnpm db:seed && pnpm build
+    buildCommand: mkdir -p .bin && corepack enable --install-directory .bin && export PATH="$PWD/.bin:$PATH" && pnpm install --frozen-lockfile && pnpm db:deploy && pnpm db:seed && pnpm build
     # Démarrage sans passer par pnpm (réveil plus rapide). Next.js écoute sur le port de la variable PORT.
     startCommand: cd apps/web && node_modules/.bin/next start --hostname 0.0.0.0
     # Render vérifie cette adresse avant de basculer sur une nouvelle version, puis la surveille.

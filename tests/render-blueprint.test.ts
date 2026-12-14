@@ -50,7 +50,9 @@ describe("render.yaml (recette)", () => {
   it("applique les migrations avant de construire le site (pas de pre-deploy en gratuit)", () => {
     const buildCommand = /^\s*buildCommand: (.+)$/m.exec(blueprint)?.[1] ?? "";
     expect(buildCommand.split(" && ")).toEqual([
-      "corepack enable",
+      "mkdir -p .bin",
+      "corepack enable --install-directory .bin",
+      "export PATH=\"$PWD/.bin:$PATH\"",
       "pnpm install --frozen-lockfile",
       "pnpm db:deploy",
       "pnpm db:seed",
