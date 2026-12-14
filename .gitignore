@@ -52,3 +52,6 @@ docs/captures/
 
 # Tableau des tickets : page refaite à la demande par le skill « tableau » à partir des fiches
 docs/tableau.html
+
+# Fichier écrit par Next.js à chaque lancement (consignes génériques), propre à chaque poste
+apps/web/AGENTS.md
