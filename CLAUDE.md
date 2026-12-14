@@ -98,7 +98,7 @@ Les agents démarrent sans mémoire : **tout ce qui compte est écrit dans `docs
 - [x] Architecture validée le 2026-12-14 (« Je valide tout » ; `docs/architecture.md`, ADR 001 à 006)
 - [x] Découpage en étapes validé le 2026-12-14 (« Je valide tout » ; 10 étapes, 53 tickets, `docs/tickets/LISEZMOI.md`)
 - [x] Identité visuelle validée le 2026-12-14 : trois thèmes (`docs/design/themes.md`, « Argile » par défaut) et identité du produit, piste « Carnet » (`docs/design/identite-du-produit.md`)
-- [ ] Maquettes des écrans validées au fil des étapes : étape 3 validée le 2026-12-14 ()
+- [ ] Maquettes des écrans validées au fil des étapes : étape 3 validée le 2026-12-14 (`docs/design/maquettes/`)
 - [ ] Entretiens avec 15 à 20 vrais professionnels faits le <!-- date --> (avant de figer le prix et la liste des fonctionnalités ; ne bloquent pas l'architecture — décision du 2026-12-14)
 - Relecture professionnelle des valeurs [P] : **sans objet** (domaine classé « courant » par le porteur le 2026-12-14 ; voir « Domaine métier et niveau de risque »)
 - [ ] Première version livrée le <!-- date -->
