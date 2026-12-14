@@ -36,14 +36,16 @@
       "Bash(docker compose up -d db)",
       "Bash(docker compose ps *)",
       "Bash(docker compose logs *)",
-      "Bash(node .claude/skills/tableau/scripts/tableau.mjs *)"
+      "Bash(node .claude/skills/tableau/scripts/tableau.mjs *)",
+	  "Bash(git push origin main*)",
+	  "Bash(gh release *)",
+      "Bash(gh pr create *)"
     ],
     "ask": [
       "Bash(git push origin main*)",
 	  "Bash(gh release *)",
       "Bash(gh pr create *)",          
       "Bash(gh repo *)",
-      "Bash(gh release *)",
       "Bash(pnpm add *)",
       "Bash(pnpm remove *)",
       "Bash(pnpm update *)"

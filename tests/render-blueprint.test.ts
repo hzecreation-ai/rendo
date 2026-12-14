@@ -52,7 +52,7 @@ describe("render.yaml (recette)", () => {
     expect(buildCommand.split(" && ")).toEqual([
       "mkdir -p .bin",
       "corepack enable --install-directory .bin",
-      "export PATH=\"$PWD/.bin:$PATH\"",
+      'export PATH="$PWD/.bin:$PATH"',
       "pnpm install --frozen-lockfile",
       "pnpm db:deploy",
       "pnpm db:seed",
