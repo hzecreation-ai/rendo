@@ -42,12 +42,12 @@ Chaque écran futur s'appuie sur une base commune : langue `fr` ou `ar` (droite 
 ## Textes exacts
 | Clé | Texte | Relu PO |
 |---|---|---|
-| `common.language.fr` | à fixer par le PO — provisoire (maquette) : « Français » dans les deux langues | ☐ |
-| `common.language.ar` | à fixer par le PO — provisoire (maquette) : « العربية » dans les deux langues | ☐ |
-| `common.language.label` | à fixer par le PO — provisoire (maquette) : « Langue » / « اللغة » | ☐ |
-| `common.error.generic` | à fixer par le PO — provisoire (maquette) : « Une erreur est survenue. Réessayez dans un instant. » / « حدث خطأ. أعيدوا المحاولة بعد قليل. » | ☐ |
-| `common.loading` | à fixer par le PO — provisoire (maquette) : « Chargement… » / « جارٍ التحميل… » | ☐ |
-| `common.saving` *(nouvelle, proposée par la maquette ; bouton en cours)* | à fixer par le PO — provisoire : « Enregistrement… » / « جارٍ الحفظ… » | ☐ |
+| `common.language.fr` | « Français » dans les deux langues (nom de la langue écrit dans la langue elle-même) | ☑ (PO, 14/12/2026) |
+| `common.language.ar` | « العربية » dans les deux langues | ☑ (PO, 14/12/2026) |
+| `common.language.label` | « Langue » / « اللغة » | ☑ (PO, 14/12/2026) |
+| `common.error.generic` | « Une erreur est survenue. Réessayez dans un instant. » / « حدث خطأ. أعيدوا المحاولة بعد قليل. » | ☑ (PO, 14/12/2026) |
+| `common.loading` | « Chargement… » / « جارٍ التحميل… » | ☑ (PO, 14/12/2026) |
+| `common.saving` *(nouvelle, proposée par la maquette ; bouton en cours)* | « Enregistrement… » / « جارٍ الحفظ… » | ☑ (PO, 14/12/2026) |
 
 Textes de la page d'exemple interne (espace `sampleElements`, jamais montrée aux utilisateurs) : repris de la maquette « Éléments de base » ; l'arabe de `sampleElements.intro`, `disabled`, `longLabel` et `info` a été écrit par le développeur. Non relus par le PO ni par un locuteur natif.
 
@@ -164,6 +164,31 @@ Avis QA sur les points ouverts du développeur :
 - Textes arabes de la page d'exemple non relus par un locuteur natif ; textes `common.*` encore à fixer par le PO (recette PO requise).
 - Validation des captures par le porteur (CA8). Captures QA : `docs/captures/007-qa/` du dépôt principal (ignoré par Git).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (14/12/2026)
+
+**Verdict : acceptée.** Recette **sur dossier** : lecture du ticket, des fichiers de messages `packages/i18n/src/messages/{fr,ar}/common.json` et `sampleElements.json`, du sélecteur de langue (`language-switcher.tsx`) et des captures `docs/captures/007-qa/` (dépôt principal). Non faite sur appareil.
+
+**Aucune correction de texte demandée.**
+
+### Textes communs (`common.*`)
+- Les six textes du code sont identiques à la table « Textes exacts », en français et en arabe. Ils sont fixés (provisoire levé) et cochés « Relu PO ».
+- Vouvoiement : « Réessayez » ; en arabe, forme polie au pluriel « أعيدوا » (règle de `principes.md`, partie 3.2). Les autres textes sont des formes nominales (« جارٍ التحميل… », « جارٍ الحفظ… »), sans verbe à conjuguer.
+- Message d'erreur générique : court, ne rejette pas la faute sur l'utilisateur, ne promet rien. Conforme.
+- Arabe : standard simple, compréhensible au Maroc, sans darija. Conforme.
+
+### Choix de langue
+- Clair : le lien montre l'autre langue, écrite dans sa propre langue (« العربية » sur une page française, « Français » sur une page arabe), avec `lang` et `hreflang` pour une prononciation juste au lecteur d'écran. C'est l'usage le plus lisible pour quelqu'un qui ne lit pas la langue affichée. Pas de drapeau : bien (une langue n'est pas un pays).
+- `common.language.label` (« Langue » / « اللغة ») ne sert pour l'instant que de titre sur la page d'exemple. À réutiliser seulement si un écran a besoin d'un titre visible ; le lien seul suffit en général.
+
+### Page d'exemple interne (`sampleElements.*`, jamais montrée aux utilisateurs)
+Relue aussi, bien qu'interne, parce que ses textes servent de modèle aux écrans suivants : vouvoiement partout (« Votre nom », « Indiquez… » / « اسمكم », « أدخلوا… », « زبائنكم ») ; arabe correct et naturel ; « Rendo » laissé en lettres latines dans le titre arabe, en attendant l'écriture arabe du nom (en attente du porteur, `principes.md`). Aucune correction.
+
+### Parité des clés et périmètre
+- Mêmes clés en `fr` et en `ar` dans les deux fichiers (vérifié à la lecture, en plus du test de parité).
+- Rien hors du périmètre : aucun texte ne parle de paiement, d'annuaire, de métier particulier ni de thèmes visibles par le client.
+
+### Réserves (non bloquantes, sans nouveau ticket)
+- `principes.md` 3.2 demande une **relecture de l'arabe par un locuteur natif**. Les textes de ce ticket sont courts et relus par le PO ; la relecture native reste à organiser pour l'ensemble des textes arabes avant l'ouverture du pilote (elle ne bloque ni ce ticket ni le développement).
+- Vocabulaire à garder constant dans les écrans suivants : « زبائن » (clients) est retenu ici ; ne pas le mélanger avec la forme marocaine « الزبناء ».
 
 ## PR
