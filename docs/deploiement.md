@@ -5,6 +5,8 @@
 ## Builder et tester en local
 **Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS), pnpm **10.22.0**, Docker 28 (Docker Desktop démarré pour les tests d'intégration et `pnpm dev`). Identique à `CLAUDE.md` ; confirmé au ticket 001 (2026-12-14). `package.json` impose ces deux versions (`engines`, `packageManager`) et `.npmrc` (`engine-strict=true`) refuse l'installation avec une autre version de Node ; `.nvmrc` donne la version de Node aux outils qui la lisent.
 
+**Pour l'appli Android seulement** (relevé au ticket 006 le 2026-12-14 dans le code de Bubblewrap 1.28.1, publié sur npm le 2026-12-01) : Bubblewrap exige un **JDK 17 exactement** (il refuse le Java 23 installé et le JDK 21 d'Android Studio), les **build-tools 36.1.0** et la plateforme **Android 36** (son modèle de projet : Android Gradle Plugin 8.9.1, Gradle 8.11.1, `targetSdkVersion` 36, `minSdkVersion` 24). Rien de cela n'est à installer sur le poste : la fabrication se fait dans un conteneur Docker (`essais/006-android/Dockerfile` : JDK Eclipse Temurin 17.0.21.1, Node 24.24.0, outils Android 17093898), réutilisable au ticket 025 et en CI.
+
 ### Installer Node 24.24.0 (action du porteur, avant le ticket 001)
 Le gestionnaire de paquets du système ne proposait pas encore cette version (vérifié le 2026-12-14) : on prend l'installateur officiel.
 1. Télécharger `https://nodejs.org/dist/v24.24.0/node-v24.24.0-x64.msi` (site officiel de Node).
@@ -98,7 +100,72 @@ Note l'adresse dans tes favoris. Elle ne change pas tant que le service `rendo-r
 
 **Ordinateur** : ouvrir la même adresse dans le navigateur, l'ajouter aux favoris.
 
-**Appli Android** (piste de test fermé du Play Store) : à écrire au ticket 025.
+**Appli Android** (piste de test fermé du Play Store) : à écrire au ticket 025. Pour l'appli d'**essai** du ticket 006, installée sans le Play Store : voir « Essai 006 » ci-dessous.
+
+## Essai 006 : appli Android d'essai (pas-à-pas du porteur)
+Écrit au ticket 006 (2026-12-14). **Tout est jetable** : cette appli sert seulement à vérifier deux choses sur ton téléphone, avant de construire les vraies notifications et la vraie appli :
+1. une **notification** envoyée par le site arrive bien dans l'appli, ouverte, en arrière-plan et fermée ;
+2. la **caméra et le micro** marchent dans l'appli (c'est ce qui servira pour la visio).
+
+Ce que l'équipe a préparé (hors du dépôt, sur ton ordinateur, dans le dossier `rdv-pro-essai-006` posé à côté du dossier du projet) :
+- `rendo-essai-006.apk` : l'appli d'essai (« APK » = le fichier d'installation d'une appli Android) ;
+- `cles-vapid.txt` : deux clés d'essai pour les notifications (« VAPID » = la paire de clés qui prouve aux services de Google que c'est bien notre site qui envoie). **Secrètes** : à coller chez Render, jamais ailleurs ;
+- `empreinte-sha256.txt` : l'empreinte de la signature de l'appli d'essai (publique) ;
+- `essai-006.keystore` et `mot-de-passe-cle-essai.txt` : la clé d'essai qui a signé l'appli. **Ce n'est pas ta future clé de publication** : elle sera jetée à la fin.
+
+Durée : environ 30 minutes en tout. Il te faut ton ordinateur (Render) et ton téléphone Android.
+
+### Étape A : mettre l'essai en ligne sur la recette (ordinateur, 10 minutes)
+L'essai vit sur une branche à part (`feature/006-essai-android`), qui n'est pas mélangée à `develop` (ticket 006, CA7). On demande à Render de montrer cette branche le temps de l'essai, puis on revient à `develop`.
+1. **Saisir les trois réglages** : https://dashboard.render.com > **`rendo-recette`** > **Environment** > **« + Add Environment Variable »**, trois fois. Ouvre les fichiers avec le Bloc-notes et copie seulement ce qui est **après** le signe `=` :
+
+   | Nom (à copier tel quel) | Valeur |
+   |---|---|
+   | `VAPID_PUBLIC_KEY` | dans `cles-vapid.txt`, la ligne `VAPID_PUBLIC_KEY=…` |
+   | `VAPID_PRIVATE_KEY` | dans `cles-vapid.txt`, la ligne `VAPID_PRIVATE_KEY=…` |
+   | `ESSAI_ANDROID_SHA256` | tout le contenu de `empreinte-sha256.txt` (une suite de paires de lettres et chiffres séparées par « : ») |
+
+   Puis **« Save only »** (enregistrer sans déployer ; si ce choix n'existe pas, « Save, rebuild, and deploy » convient aussi).
+2. **Montrer la branche d'essai** : **`rendo-recette`** > **Settings** > partie *Build & Deploy* > **Branch** > **Edit** > choisir **`feature/006-essai-android`** > **Save**.
+3. **Déployer** : en haut, **« Manual Deploy »** > **« Deploy latest commit »**. Attendre **« Live »** (5 à 10 minutes). Pendant l'essai, ne clique pas sur « Sync » du Blueprint : il remettrait `develop`.
+4. **Vérifier** sur l'ordinateur (remplace `<adresse>` par l'adresse de ta recette, celle de tes favoris) :
+   - `https://<adresse>/.well-known/assetlinks.json` affiche une ligne de texte qui contient `ma.rendo.essai` ;
+   - `https://<adresse>/essai-006` affiche « Essai : notifications, caméra et micro » et un bouton **« S'abonner aux notifications »**. Si tu lis « Notifications non configurées », une clé VAPID est mal collée : refais l'étape 1.
+
+### Étape B : installer l'appli d'essai sur le téléphone (5 minutes)
+L'appli ne vient pas du Play Store : Android va te prévenir, c'est normal pour une appli d'essai.
+1. **Copier l'appli sur le téléphone**, au choix :
+   - par **Google Drive** : sur l'ordinateur, dépose `rendo-essai-006.apk` dans ton Drive ; sur le téléphone, ouvre l'appli Drive et touche le fichier ;
+   - par **câble USB** : branche le téléphone, choisis « Transfert de fichiers » sur le téléphone, copie le fichier dans le dossier `Download` du téléphone, puis ouvre l'appli **Fichiers** > **Téléchargements** et touche le fichier.
+2. Android dit que l'installation depuis cette source n'est pas autorisée : touche **« Paramètres »**, active **« Autoriser cette source »**, puis reviens en arrière.
+3. Touche **« Installer »**. Si **Play Protect** affiche « Appli non reconnue » ou propose d'analyser l'appli : choisis **« Plus de détails »** puis **« Installer quand même »** (ou « Installer sans analyser »). Les libellés varient un peu selon les téléphones.
+4. Une icône **« Rendo essai »** apparaît (un disque clair avec un E, sur fond terre cuite).
+
+### Étape C : essai des notifications (10 minutes)
+Note ce que tu vois à chaque point (« oui », « non », ou une capture d'écran) : le tableau à remplir est dans le ticket 006.
+1. **Ouvre « Rendo essai »**. Au premier affichage de la journée, compte une minute d'attente (recette endormie).
+   - Tu dois voir la page d'essai **en plein écran, sans barre d'adresse** en haut, et la phrase « Page ouverte dans : **l'appli d'essai Android** ».
+   - Si une **barre avec l'adresse du site** apparaît en haut : le lien entre le site et l'appli n'est pas reconnu. Fais une capture d'écran et continue quand même.
+2. Touche **« S'abonner aux notifications »**. Le téléphone demande s'il peut autoriser les notifications de « Rendo essai » : **Autoriser**. Tu dois lire « Autorisation des notifications : **granted** ; abonnement actif » et « Abonnement réussi ».
+3. **Appli ouverte** : touche **« Recevoir maintenant »**. En quelques secondes, une notification « **Rendo : essai réussi** » arrive, avec l'heure.
+4. **Appli en arrière-plan** : touche **« Dans 30 secondes »**, puis tout de suite le bouton **Accueil** du téléphone. Attends : la notification doit arriver dans les 30 secondes à 1 minute.
+5. **Appli fermée** : rouvre l'appli, touche **« Dans 2 minutes »**, puis ouvre la liste des applis récentes et **balaie « Rendo essai »** pour la fermer. Attends 2 minutes : la notification doit arriver. **Touche-la** : l'appli doit s'ouvrir sur la page d'essai.
+6. **Sur réseau mobile** : coupe le Wi-Fi, puis refais le point 5.
+7. **Notifications refusées** : Paramètres du téléphone > Applis > **Rendo essai** > Notifications > **désactiver**. Reviens dans l'appli et touche « Recevoir maintenant » : **rien ne doit s'afficher**. Puis réactive les notifications au même endroit et touche de nouveau « Recevoir maintenant » : elle doit revenir.
+
+### Étape D : essai de la caméra et du micro (5 minutes)
+1. Dans l'appli, touche **« Afficher la caméra et le micro »**. Le téléphone demande l'accès à la caméra puis au micro (parfois au nom de Chrome) : **Autoriser** les deux.
+   - Tu dois te voir (**caméra avant**), lire une ligne « Caméra : … (avant). Micro : … », et la **barre « Niveau du micro » doit bouger quand tu parles**.
+2. Touche **« Arrêter la caméra et le micro »** : l'image disparaît, et le voyant de caméra du téléphone (petit point vert en haut) s'éteint.
+3. **Autorisation refusée puis redonnée** : appui long sur l'icône « Rendo essai » > **« Paramètres du site »** (ou Infos sur l'appli > Autorisations) > Caméra > **Bloquer** (ou Refuser). Reviens dans l'appli et touche « Afficher la caméra et le micro » : tu dois lire « **Autorisation refusée** » et la marche à suivre. Redonne l'accès au même endroit et réessaie : l'image doit revenir.
+
+### Étape E : remettre tout en ordre (5 minutes, après l'essai)
+1. Render > **`rendo-recette`** > **Settings** > **Branch** > **Edit** > **`develop`** > **Save**, puis **« Manual Deploy »** > **« Deploy latest commit »**. Attendre « Live ».
+2. Render > **`rendo-recette`** > **Environment** : **supprimer** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` et `ESSAI_ANDROID_SHA256` (icône corbeille), puis enregistrer. Les vraies clés des notifications seront tirées à nouveau au ticket 024.
+3. Téléphone : appui long sur « Rendo essai » > **Désinstaller**. Supprime aussi le fichier `rendo-essai-006.apk` de ton Drive ou du dossier Téléchargements. Tu peux remettre « Autoriser cette source » sur « non » (Paramètres > Applis > accès spécial > Installer des applis inconnues).
+4. Ordinateur : le chef de projet supprime le dossier `rdv-pro-essai-006` (clé d'essai et clés VAPID) et l'image Docker de fabrication. Tu peux aussi le faire toi-même : supprimer le dossier, et vider la corbeille.
+
+Si l'étape A.2 n'est pas possible (Render refuse de changer la branche d'un service créé par Blueprint) : arrête-toi et préviens le chef de projet. L'autre voie est de fusionner la PR d'essai dans `develop` (pages cachées et inactives sans les réglages), puis de la retirer par une seconde PR : c'est une décision à prendre avec toi.
 
 La recette n'est pas proposée aux moteurs de recherche : chaque page porte la consigne « noindex, nofollow », et Render répond « tout interdit » à `/robots.txt` pendant que le site dort.
 
@@ -127,6 +194,7 @@ Onglet **Environment** du service `rendo-recette`.
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | **saisies par le porteur** (numéro de test de Meta en recette) | ticket 021-z |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | **saisies par le porteur** (projet LiveKit de test) | ticket 022-z |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** | ticket 024 |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
 
 Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses variables n'existe et le site utilise le « faux » de ce service. Pour en ajouter une le moment venu : *Environment* > **« + Add Environment Variable »**, coller le nom exact du tableau, coller la valeur, **« Save, rebuild, and deploy »**. Les valeurs ne s'écrivent jamais dans le dépôt, un ticket, un message ou un journal. (Render ne demande les variables marquées `sync: false` dans `render.yaml` qu'à la création du Blueprint ; celles ajoutées plus tard se saisissent donc toujours dans cet onglet.)
 
@@ -303,8 +371,9 @@ Règles de sobriété appliquées par `ci.yml` :
 2. Régler le dépôt GitHub (branche par défaut, rétention, actions autorisées, budget, protection des branches) : liste dans « Réglages du dépôt à faire par le porteur » ci-dessus.
 3. Autoriser chaque envoi (`git push`), ouverture et fusion de PR.
 4. **Recette Render** : la créer depuis le Blueprint (une fois, après la fusion du ticket 005), recréer la base gratuite tous les 30 jours, saisir les clés des services au fil des tickets de branchement, valider le passage en payant avant l'étape 5. Pas-à-pas : « Recette en ligne (Render) » ci-dessus.
-5. Créer et garder la clé de signature ; renseigner les secrets de CI.
-6. Lancer le build de livraison et publier.
+5. **Essai 006** : saisir les trois réglages d'essai chez Render, montrer la branche d'essai, installer l'appli d'essai sur le téléphone, faire les essais, puis tout remettre en ordre. Pas-à-pas : « Essai 006 » ci-dessus.
+6. Créer et garder la clé de signature ; renseigner les secrets de CI.
+7. Lancer le build de livraison et publier.
 
 ## Points à trancher
 - Passage de la recette en payant (avant l'étape 5) : passer la base gratuite en payant avant son expiration, ou en recréer une payante (voir « Passer la recette en payant »).
