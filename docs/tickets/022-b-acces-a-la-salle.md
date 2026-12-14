@@ -16,7 +16,7 @@
 Le serveur remet un jeton d'accès à la salle d'un rendez-vous en visio seulement pendant la fenêtre d'accès, au client qui présente son lien `JOIN_VIDEO` ou au professionnel connecté ; les minutes passées en salle sont comptées par professionnel.
 
 ## Critères d'acceptation
-- [ ] CA1 : route serveur « entrer dans la salle » : vérifie le lien `JOIN_VIDEO` (021-b) ou la session du professionnel du rendez-vous ; rendez-vous en mode visio, non annulé, fenêtre ouverte (ticket 004) ; sinon refus avec une raison affichable (trop tôt avec l'heure d'ouverture, terminé, annulé, lien invalide).
+- [ ] CA1 : route serveur « entrer dans la salle » : vérifie le lien `JOIN_VIDEO` (021-b) ou la session du professionnel du rendez-vous ; rendez-vous en mode visio, non annulé, fenêtre ouverte (ticket 004) ; sinon refus avec une raison affichable (trop tôt avec l'heure d'ouverture, à l'heure du Maroc ; terminé, annulé, lien invalide).
 - [ ] CA2 : salle créée à la première entrée (nom aléatoire gardé dans `videoRoomName`), 2 participants maximum ; une troisième personne est refusée.
 - [ ] CA3 : jeton d'accès court (durée notée), identité « professionnel » ou « client » sans numéro de téléphone ; nom affiché = nom du professionnel ou nom saisi par le client.
 - [ ] CA4 : route `/api/webhooks/livekit` : signature vérifiée, idempotence (`ProcessedWebhook`), minutes-participant calculées et enregistrées en `UsageEvent` `VIDEO_PARTICIPANT_MINUTES` pour le bon professionnel.
@@ -45,6 +45,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, PO (recette du ticket 004) : la fermeture de l'accès (fin + 30 min) empêche d'**entrer** ou de **revenir** dans la salle ; elle ne coupe pas net une séance en cours à cette heure [P] (S-006). Si une limite de durée est techniquement nécessaire, elle est proposée par l'architecte et soumise au PO avant le développement (un coach ou un prof dont la séance déborde ne doit pas être coupé sans prévenir). À tester : participants toujours connectés à fin + 31 min.
+- 2026-12-14, PO : décision 25 du porteur (le Maroc seulement) : l'heure d'ouverture renvoyée avec le refus « trop tôt » (CA1) est l'heure du Maroc, affichée par C5 (ticket 022-c) avec `time.oneZone` ; jamais convertie vers l'heure du client [P] (S-026). La fenêtre elle-même est calculée sur des instants et ne change pas.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

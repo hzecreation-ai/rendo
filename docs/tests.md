@@ -123,7 +123,7 @@ Code : `packages/domain/src/slots/`. Les heures attendues sont recalculées hors
 Délai `<` → `<=` ; statut annulé ignoré ; dernier jour pris en UTC ; « même heure » remplacé par « même nom de fuseau » ; heure sautée avec le décalage d'après : chaque mutation fait échouer au moins un test (détail dans le ticket 003).
 
 ### 3.6 Non couvert
-- Phrase finale « heure du client — heure du professionnel » (clé `time.twoZones`) : texte à fixer par le PO ; à tester avec les écrans (tickets 007, 014).
+- Phrase « heure du client — heure du professionnel » (`time.twoZones`) : non utilisée en V1 (décision 25, S-026) ; toutes les heures s'affichent à l'heure du Maroc avec `time.oneZone`.
 - Performance : mesurée à la main (30 jours, 14 plages de 12 h, créneaux de 5 min, 300 rendez-vous : environ 50 ms) ; pas de test automatique (il serait instable).
 
 ---

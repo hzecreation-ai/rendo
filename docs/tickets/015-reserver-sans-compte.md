@@ -20,9 +20,9 @@ Après avoir choisi un créneau, le client donne son nom et son numéro WhatsApp
 - [ ] CA2 : le créneau est revérifié sur le serveur ; insertion protégée par la contrainte anti-chevauchement ; deux clients sur le même créneau → le second voit « ce créneau vient d'être pris » et revient au choix (test d'intégration en parallèle).
 - [ ] CA3 : double envoi impossible (clé d'idempotence par réservation) ; formulaire utilisable sur réseau lent, sans JavaScript lourd.
 - [ ] CA4 : fiche `Client` retrouvée par (professionnel, numéro), sinon créée ; un client qui revient sans compte retrouve son historique chez ce professionnel.
-- [ ] CA5 : fuseau du client enregistré sur le rendez-vous ; langue du rendez-vous = langue de l'interface du client (sert aux rappels) ; mode du rendez-vous recopié de la plage du créneau choisi (décision 20.4), revérifié sur le serveur.
+- [ ] CA5 : fuseau du navigateur du client enregistré sur le rendez-vous s'il est connu (gardé pour plus tard, jamais affiché en V1, décision 25) ; langue du rendez-vous = langue de l'interface du client (sert aux rappels) ; mode du rendez-vous recopié de la plage du créneau choisi (décision 20.4), revérifié sur le serveur.
 - [ ] CA6 : rappels `DAY_BEFORE` et `HOUR_BEFORE` créés en `PLANNED` ou `SKIPPED` (ticket 004) ; rien n'est envoyé dans ce ticket.
-- [ ] CA7 : écran C3 conforme à la maquette : récapitulatif (professionnel, jour, heure dans le fuseau du client et du professionnel si différents, mode), annonce des rappels sur WhatsApp ; action principale « Terminé ». La proposition de créer un compte n'apparaît pas encore (ticket 027-z).
+- [ ] CA7 : écran C3 conforme à la maquette : récapitulatif (professionnel, jour et heure à l'heure du Maroc avec le texte `time.oneZone` du ticket 003, mode), annonce des rappels sur WhatsApp ; action principale « Terminé ». La proposition de créer un compte n'apparaît pas encore (ticket 027-z).
 - [ ] CA8 : limitation de débit sur la réservation (par adresse IP et par numéro) ; valeurs notées dans « Décisions ».
 - [ ] CA9 : journaux sans numéro complet (masqué `+2126••••12`).
 - [ ] CA10 : tests automatiques (réservation, créneau pris, idempotence, fiche client, Playwright Chromium et WebKit `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur ; essai sur le téléphone du porteur en recette.
@@ -58,6 +58,7 @@ Après avoir choisi un créneau, le client donne son nom et son numéro WhatsApp
 - E-mail de confirmation au client (partie 13.4).
 - Motif du rendez-vous, notes (jamais gardés, partie 9.1).
 - Paiement.
+- Heure du client à l'étranger (décision 25). Les numéros étrangers restent acceptés (CA1) : un client hors du Maroc peut réserver, il lit l'heure du Maroc.
 
 ## Questions au porteur
 Aucune.
@@ -67,6 +68,7 @@ Aucune.
 - 2026-12-14, PO : aucun message WhatsApp ne part après la réservation ; C3 est la seule confirmation du client. Ses textes devront donc redire clairement le jour, l'heure et l'arrivée d'un rappel sur WhatsApp la veille.
 - 2026-12-14, porteur : page « confidentialité » acceptée (décision 20.2) ; elle arrive au ticket 037, qui ajoute le lien depuis C2. Mode par plage horaire accepté (décision 20.4) : CA5 précisé par l'architecte.
 - 2026-12-14, PO (recette du ticket 003) : l'heure du récapitulatif C3 (CA7) est écrite avec les textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (le Maroc toujours en clair, date du Maroc en entier si le jour diffère, aucun nom de fuseau d'`Intl`) ; la date est celle du calendrier du client [P] (S-019).
+- 2026-12-14, PO : décision 25 du porteur appliquée ; elle remplace la ligne précédente. L'heure de C3 (CA7) est l'heure du Maroc, écrite avec `time.oneZone` (« 17 h 00 (heure du Maroc) ») ; la date est celle du Maroc ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » [P] (S-026). Le fuseau du navigateur reste enregistré (CA5) sans être affiché.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

@@ -17,7 +17,7 @@ Le client connecté voit la liste de ses rendez-vous à venir et passés, chez t
 
 ## Critères d'acceptation
 - [ ] CA1 : écran C7 conforme à la maquette ; action principale : ouvrir un rendez-vous ; à venir d'abord, passés ensuite.
-- [ ] CA2 : chaque ligne : professionnel (nom, métier), jour, heure dans le fuseau du client (et du professionnel si différent), mode, statut.
+- [ ] CA2 : chaque ligne : professionnel (nom, métier), jour et heure du Maroc, mode, statut ; « Heures du Maroc » dit une seule fois en haut de la liste, discrètement (même texte que `booking.chooseSlot.timeZoneNote`, ticket 014), pas sur chaque ligne (décision 25).
 - [ ] CA3 : ouvrir un rendez-vous affiche le même contenu que C4, avec les mêmes actions (annuler ; rejoindre la visio si visible), sans jeton : l'accès est vérifié par la session et le numéro vérifié.
 - [ ] CA4 : seulement les rendez-vous liés au numéro vérifié (test) ; état vide clair.
 - [ ] CA5 : déconnexion.
@@ -47,6 +47,7 @@ Le client connecté voit la liste de ses rendez-vous à venir et passés, chez t
 ## Hors périmètre
 - Réserver depuis C7 (pas d'annuaire : on réserve par le lien du professionnel).
 - Profil du client, préférences (non prévus).
+- Heure du client à l'étranger (décision 25).
 
 ## Questions au porteur
 Aucune.
@@ -56,6 +57,7 @@ Aucune.
 - 2026-12-14, PO : « Supprimer mon compte » sur cet écran recommandé au porteur (question 4) : il supprime le compte de connexion et défait le lien avec les fiches ; les fiches restent chez chaque professionnel, qui peut les supprimer. À ajouter à ce ticket si le porteur l'accepte.
 - 2026-12-14, porteur : accepté (décision 20.3). Architecte : fait dans un sous-ticket à part, 027-c, pour garder celui-ci de taille S ; C7 lui laisse la place d'une action secondaire.
 - 2026-12-14, PO (recette du ticket 003) : l'heure de chaque ligne (CA2) est écrite avec les textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (aucun nom de fuseau d'`Intl`) ; si un professionnel n'est pas dans un fuseau du Maroc, nouveaux textes à demander au PO [P] (S-019).
+- 2026-12-14, PO : décision 25 du porteur appliquée ; elle remplace la ligne précédente. Chaque ligne donne le jour et l'heure du Maroc, sans mention répétée ; « Heures du Maroc » est dit une fois en haut de la liste ; un rendez-vous ouvert reprend C4 (`time.oneZone`) ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » (CA2 réécrit) [P] (S-026).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

@@ -37,8 +37,8 @@
 | Clé | Texte | Relu PO |
 |---|---|---|
 | `time.oneZone` (une seule heure : client au Maroc, à la même heure que le Maroc, ou fuseau du client inconnu) | fr : « {time} (heure du Maroc) » — ar : « {time} (بتوقيت المغرب) » | ☑ 2026-12-14 |
-| `time.twoZones` (forme « heure du client — heure du professionnel », même jour) | fr : « {clientTime} chez vous ({proTime} au Maroc) » — ar : « {clientTime} بتوقيتكم ({proTime} بتوقيت المغرب) » | ☑ 2026-12-14 |
-| `time.twoZonesOtherDay` (le jour du Maroc diffère de celui du client, `dayOffset` ≠ 0) | fr : « {clientTime} chez vous ({proTime} au Maroc, {proDate}) » — ar : « {clientTime} بتوقيتكم ({proTime} بتوقيت المغرب، {proDate}) » | ☑ 2026-12-14 |
+| `time.twoZones` (forme « heure du client — heure du professionnel », même jour) — **non utilisé en V1 (décision 25)** | fr : « {clientTime} chez vous ({proTime} au Maroc) » — ar : « {clientTime} بتوقيتكم ({proTime} بتوقيت المغرب) » | ☑ 2026-12-14 |
+| `time.twoZonesOtherDay` (le jour du Maroc diffère de celui du client, `dayOffset` ≠ 0) — **non utilisé en V1 (décision 25)** | fr : « {clientTime} chez vous ({proTime} au Maroc, {proDate}) » — ar : « {clientTime} بتوقيتكم ({proTime} بتوقيت المغرب، {proDate}) » | ☑ 2026-12-14 |
 
 Variables : `{time}`, `{clientTime}`, `{proTime}` = heures rendues par `formatTimeForClient` (« 18 h 00 » / « 18:00 ») ; `{proDate}` = date du rendez-vous **au Maroc**, jour de la semaine, jour et mois, sans année : « mardi 19 janvier » / « الثلاثاء 19 يناير » (règle des dates de `docs/design/principes.md`). Exemples : « 18 h 00 chez vous (17 h 00 au Maroc) » ; « 21 h 00 chez vous (2 h 00 au Maroc, mardi 19 janvier) ». Ces textes ne s'emploient que si le fuseau du professionnel est un fuseau du Maroc (`Africa/Casablanca`, `Africa/El_Aaiun`) : c'est le cas de tous les professionnels en V1 (ticket 009, CA5). Les noms de fuseau d'`Intl` (`zoneLabel`) ne sont **jamais affichés**. Arabe : forme polie au pluriel (`docs/design/principes.md`, partie 3), à relire par le porteur sur les captures du ticket 014.
 
@@ -64,6 +64,7 @@ Aucune (les valeurs par défaut sont fixées par le PO, partie 13.3 de l'archite
 - 2026-12-14, PO (recette) : heures des rendez-vous toujours avec les minutes (« 9 h 00 », « 09:00 ») : une liste de créneaux reste alignée et une heure dans un message ne se lit pas de travers [P] ; la maquette P3 écrit « 9 h » pour les plages saisies par le professionnel : au designer de confirmer la forme des créneaux au ticket 014.
 - 2026-12-14, PO (recette) : bornes comprises pour le délai minimal et l'horizon (un créneau qui commence exactement à maintenant + 4 h ou + 30 jours est proposé) ; horizon compté en 30 × 24 h (sans effet au Maroc) : acceptés [P] (S-003, S-004).
 - 2026-12-14, PO (recette) : découpe depuis le début de la plage, un créneau finit au plus tard à la fin de la plage ; heure sautée au changement d'heure avancée, heure doublée prise une fois : acceptés [P] (S-020).
+- 2026-12-14, PO : décision 25 du porteur (« d'abord le Maroc seulement ») : en V1, toutes les heures montrées au client (écrans, rappels, messages) sont l'heure du Maroc, avec `time.oneZone` ou la note « Heures du Maroc » (ticket 014) ; `time.twoZones` et `time.twoZonesOtherDay` ne sont pas utilisés, ni les règles « chez vous », « calendrier du client » et « heure du Maroc sur chaque créneau » ci-dessus [P] (S-026, qui remplace S-019 en V1). Le code de ce ticket ne change pas : le calcul des fuseaux reste en place, sans être affiché, pour plus tard si la diaspora le demande.
 
 ## Réalisation (développeur, 14/12/2026)
 
