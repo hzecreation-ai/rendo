@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
-- **Dépendances** : 001, 002 ; 030 (relecture avant le premier envoi) ; dépôt GitHub **public** créé par le porteur et premier envoi autorisé par lui ; 031 (CI) recommandé avant ; compte Render ouvert par le porteur (carte de paiement)
+- **Dépendances** : 001, 002 ; 030 (relecture avant le premier envoi) ; dépôt GitHub **privé** créé par le porteur (décision 24) et premier envoi autorisé par lui ; 031 (CI) recommandé avant ; compte Render ouvert par le porteur (carte de paiement)
 - **Besoins** : périmètre point 7 (sur le web) ; architecture parties 8.3, 12.2 ; ADR 002
 - **Recette PO** : sans objet
 - **Branche** : `ci/005-recette-render`

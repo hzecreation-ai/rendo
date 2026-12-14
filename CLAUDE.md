@@ -202,7 +202,8 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 - Pas de secret (clé API, clé de signature, mot de passe) dans le dépôt.
 - Toute action visible de l'extérieur (push, publication) demande l'accord du porteur.
 - Dépôt Git **local** créé le 2026-12-14 avec l'accord du porteur. Aucun dépôt distant pour l'instant : le créer et pousser restent des actions du porteur.
-- Le futur dépôt GitHub sera **public** (choix du porteur du 2026-12-14 ; la proposition de l'équipe était « privé »). Tout ce qui est versionné sera donc visible de tous : avant le premier envoi, le tech-lead passe en revue ce qui sera publié, historique compris (aucun secret, aucune donnée personnelle), et le porteur donne son accord.
+- Le futur dépôt GitHub sera **privé pour l'instant** (décision 24 du 2026-12-14, après la relecture du ticket 030 ; elle remplace « public » de la décision 20.1). Il pourra devenir public plus tard, après un ménage : adresse e-mail des enregistrements, étude de marché et ses notes, chemins du poste (détail : `docs/revues/2026-12-14-relecture-depot-public-tech-lead.md`). Le porteur garde son adresse e-mail dans les enregistrements.
+- **Règle « aucune mention d'IA »** (précisée par le porteur le 2026-12-14, décision 24) : elle vise les **signatures** dans les commits, les PR et le code (« co-auteur », « généré par », signature d'assistant). Les fichiers de travail de l'équipe d'agents (`CLAUDE.md`, `.claude/`, documents de `docs/`) restent versionnés : sans eux, les agents ne peuvent pas travailler dans leurs worktrees.
 - Fusion d'une PR dans `develop` : les 4 conditions de `docs/git-workflow.md` (revue + QA verte écrite, CI réellement verte, changement visible validé par le porteur, accord du porteur — éventuellement pour un lot ; sans dépôt distant, la 4ᵉ ne s'applique pas).
 - **Premiers professionnels à démarcher** : profs particuliers et coachs ; l'appli reste ouverte à tous. Psychologues et thérapeutes ensuite, une fois le volet données personnelles réglé. (décision du 2026-12-14)
 - **Avant de figer le prix et la liste des fonctionnalités** : entretiens avec 15 à 20 vrais professionnels (questions dans `docs/besoins.md`, partie 9). (décision du 2026-12-14)
@@ -218,7 +219,7 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 - **Décisions du porteur** (journal daté, avec ses mots) : `docs/decisions.md`
 - **Décisions d'architecture** (ADR, écrites par l'architecte) : le dossier `docs/decisions/`
 - Besoins : `docs/besoins.md` (validé le 2026-12-14) ; sources métier : `docs/sources.md`
-- Étude de marché : `docs/etude-marche.md` ; ses quatre dossiers de recherche : `research_notes/` ; copie du rapport d'origine : `reports/`
+- Étude de marché : `docs/etude-marche.md` ; ses quatre dossiers de recherche : `research_notes/` (la copie en double `reports/` a été retirée le 2026-12-14)
 - Architecture : `docs/architecture.md`
 - Tickets : `docs/tickets/` ; avis : `docs/revues/`
 - Tests : `docs/tests.md`

@@ -1,6 +1,6 @@
 # Ticket 030 — Relire tout ce qui sera publié avant le premier envoi vers le dépôt public
 
-- **Statut** : en attente du porteur (relecture faite le 2026-12-14 ; réponses aux questions et accord à recueillir)
+- **Statut** : terminé — réponses du porteur reçues le 2026-12-14 (décision 24 : dépôt privé pour l'instant), fusionné dans develop (2026-12-14)
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
@@ -97,3 +97,6 @@ Relire le compte rendu ; les recherches se rejouent avec `git grep` sur `$(git r
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+
+## Décisions du porteur (2026-12-14)
+Voir la décision 24 de `docs/decisions.md` : dépôt **privé pour l'instant** ; adresse e-mail gardée dans les enregistrements ; règle « aucune mention d'IA » précisée (elle vise les signatures) ; doublon `reports/` retiré, étude de marché gardée. Le ménage complet (chemins, historique, étude) ne sera fait que si le dépôt devient public : la relecture reste valable comme liste de départ. CA9 : sans objet tant que le dépôt est privé ; l'accord du porteur pour créer le dépôt et faire le premier envoi sera demandé au ticket 031.
