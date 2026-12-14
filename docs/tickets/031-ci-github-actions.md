@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
-- **Dépendances** : 001 ; 030 (relecture faite et accord du porteur) ; dépôt GitHub public créé par le porteur et premier envoi autorisé par lui ; réalisé par le `devops`
+- **Dépendances** : 001 ; 030 (relecture faite et accord du porteur) ; dépôt GitHub privé créé par le porteur (décision 24) et premier envoi autorisé par lui ; réalisé par le `devops`
 - **Besoins** : périmètre point 7 ; architecture parties 11, 12.1 ; ADR 001, 002
 - **Recette PO** : sans objet
 - **Branche** : `ci/031-ci-github-actions`

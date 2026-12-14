@@ -113,6 +113,16 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 23. **Maquettes de l'étape 3 validées.** « Je valide tout » : page de présentation, connexion (P1), profil (P2), créneaux (P3), lien (P4) et éléments de base (`docs/design/maquettes/`), avec les trois réponses par défaut du designer : pendant l'inscription, menu caché et seulement « Étape N sur 3 » ; sur « Vos créneaux », rien de coché à l'arrivée ; les trois blocs de la page de présentation gardés. Les détails techniques relevés par le designer (réglages de thème, clés de texte, longueurs de champs) sont confiés au product-owner et à l'architecte au moment des tickets.
 
+24. **Dépôt GitHub, après la relecture du ticket 030.** Le tech-lead a relu tout ce qui serait publié (`docs/revues/2026-12-14-relecture-depot-public-tech-lead.md`) : aucun secret, mais l'adresse e-mail du porteur dans chaque enregistrement, l'étude de marché et ses notes, des chemins du poste et le nom d'autres projets. Réponses du porteur :
+    1. **Privé pour l'instant** (« Privé pour l'instant ») : remplace le choix « public » de la décision 20.1. Il pourra devenir public plus tard, après un ménage.
+    2. **Adresse e-mail** : « Non, garder mon adresse ». La proposition de l'équipe était une adresse anonyme fournie par GitHub pour les nouveaux enregistrements. Si le dépôt devient public, la question se reposera.
+    3. **Règle « aucune mention d'IA »** : « Oui, elle vise les signatures » : sont interdits « co-auteur », « généré par » et les signatures d'assistant dans les commits, les PR et le code ; les fichiers de travail de l'équipe d'agents restent versionnés.
+    4. **Étude de marché** : « Supprimer le doublon, garder le reste » : la copie en double `reports/` est retirée ; l'étude et ses notes restent tant que le dépôt est privé.
+
+    Conséquence : les tickets 005 et 031 visent un dépôt **privé** ; les minutes de vérification automatique gratuites sont limitées, la CI reste sobre (filtre de chemins, artefacts seulement en cas d'échec).
+
+25. **D'abord le Maroc seulement.** À la question du product-owner sur l'affichage de l'heure pour un client à l'étranger : « On va d'abord faire que pour le Maroc ! Donc pas [de] client à l'étranger ; s'il y en a un, qu'il s'adapte à l'horaire pour l'instant ! » Toutes les heures (écrans, rappels WhatsApp) s'affichent à l'heure du Maroc, avec la mention « heure du Maroc » ; aucune conversion vers l'heure du client. Le calcul des fuseaux déjà construit (ticket 003) reste en place sans être affiché, pour plus tard si la diaspora le demande. Cela remplace, pour la première version, les textes `time.twoZones` et `time.twoZonesOtherDay` fixés par le PO le même jour.
+
 ## Points pas encore tranchés
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).
