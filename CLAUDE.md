@@ -18,6 +18,7 @@ Le porteur a choisi ensuite le **vouvoiement partout** (voir « Ton ») : l'accr
 - **Deux types de comptes** : le professionnel et le client ont chacun un compte. Réserver sans compte est une option pour un premier rendez-vous.
 - **Statistiques et historique** des rendez-vous par client : gardés.
 - **Forme** : un SaaS (le professionnel s'abonne), en appli web et en appli mobile.
+- **Multi site** (précisé par le porteur le 2026-12-14 ; c'est le sens de son « multi domaine ») : chaque professionnel a sa page à son image. Il choisit un **thème** dans un menu ; ce thème habille tout son espace (tous ses menus) et les pages vues par ses clients. Pas de choix libre des couleurs ni des polices pour l'instant. Le produit lui-même a sa propre identité, sur une page de présentation très soignée.
 
 ### Trois règles de conception (décision du 2026-12-14)
 1. Le professionnel est prêt en deux minutes.
@@ -39,6 +40,16 @@ Précisions validées avec l'architecture le 2026-12-14 (elles complètent les s
 - **Notification** sur le téléphone du professionnel quand un client réserve, confirme ou annule.
 - **Quand le professionnel annule**, le client reçoit automatiquement un message WhatsApp.
 - **Compte client** : facultatif, par un code reçu sur WhatsApp ; il regroupe ses rendez-vous chez tous les professionnels.
+
+Précisions du porteur du 2026-12-14 sur l'identité (décision 19 de `docs/decisions.md`) :
+- **Thèmes** : trois thèmes au choix du professionnel, par un menu « thème » : A « Argile » (**thème par défaut** d'un nouveau compte), B « Nuit et safran », C « Encre ». Le professionnel peut en changer quand il veut.
+- **Page de présentation du produit** : une page « très bien designée » qui représente l'outil, avec sa propre identité (aucun des trois thèmes). C'est de là qu'un professionnel crée son compte, avant de basculer dans l'appli avec le thème A.
+- **Adresse de la page du professionnel** : sous l'adresse du produit (`notre-site/nom-du-professionnel`).
+
+Précisions du porteur du 2026-12-14 sur le découpage (décision 20) :
+- **Page « confidentialité »** : une page simple qui dit quelles données l'appli garde et où elles vont.
+- **Corriger et supprimer** : le professionnel corrige son nom et son métier, supprime un client, supprime son compte ; le client supprime le sien.
+- **Visio et sur place par plage horaire** : un professionnel peut recevoir en visio sur certaines plages et sur place sur d'autres ; le client voit le mode à côté de chaque heure.
 
 Ce périmètre pourra bouger après les entretiens avec de vrais professionnels. Les idées écartées pour l'instant sont listées dans `docs/architecture.md`, partie 13.4.
 
@@ -180,7 +191,8 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 ## Règles propres au projet
 - Pas de secret (clé API, clé de signature, mot de passe) dans le dépôt.
 - Toute action visible de l'extérieur (push, publication) demande l'accord du porteur.
-- Dépôt Git **local** créé le 2026-12-14 avec l'accord du porteur. Aucun dépôt distant : le créer et pousser restent des décisions du porteur.
+- Dépôt Git **local** créé le 2026-12-14 avec l'accord du porteur. Aucun dépôt distant pour l'instant : le créer et pousser restent des actions du porteur.
+- Le futur dépôt GitHub sera **public** (choix du porteur du 2026-12-14 ; la proposition de l'équipe était « privé »). Tout ce qui est versionné sera donc visible de tous : avant le premier envoi, le tech-lead passe en revue ce qui sera publié, historique compris (aucun secret, aucune donnée personnelle), et le porteur donne son accord.
 - Fusion d'une PR dans `develop` : les 4 conditions de `docs/git-workflow.md` (revue + QA verte écrite, CI réellement verte, changement visible validé par le porteur, accord du porteur — éventuellement pour un lot ; sans dépôt distant, la 4ᵉ ne s'applique pas).
 - **Premiers professionnels à démarcher** : profs particuliers et coachs ; l'appli reste ouverte à tous. Psychologues et thérapeutes ensuite, une fois le volet données personnelles réglé. (décision du 2026-12-14)
 - **Avant de figer le prix et la liste des fonctionnalités** : entretiens avec 15 à 20 vrais professionnels (questions dans `docs/besoins.md`, partie 9). (décision du 2026-12-14)
