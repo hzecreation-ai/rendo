@@ -26,6 +26,7 @@ test.describe("page d'accueil provisoire", () => {
     expect(headers["content-security-policy"]).toContain("default-src 'self'");
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(headers["strict-transport-security"]).toBe("max-age=63072000");
     expect(headers["x-powered-by"]).toBeUndefined();
   });
 

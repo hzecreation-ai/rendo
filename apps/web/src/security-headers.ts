@@ -26,10 +26,19 @@ export function buildContentSecurityPolicy({ isDev }: { isDev: boolean }): strin
     .join("; ");
 }
 
+/**
+ * HTTPS obligatoire (HSTS) : une fois le site ouvert en HTTPS, le navigateur refuse pendant deux ans de le
+ * rouvrir en HTTP simple. L'hébergeur (Render) fournit déjà le HTTPS et redirige le HTTP. Les navigateurs
+ * ignorent cet en-tête sur une adresse en HTTP (poste local, tests) ; jamais envoyé en développement.
+ * Sans `includeSubDomains` ni `preload` : à décider avec le nom de domaine (ticket 028).
+ */
+export const STRICT_TRANSPORT_SECURITY = "max-age=63072000";
+
 export function buildSecurityHeaders({ isDev }: { isDev: boolean }): { key: string; value: string }[] {
   return [
     { key: "Content-Security-Policy", value: buildContentSecurityPolicy({ isDev }) },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: STRICT_TRANSPORT_SECURITY }]),
   ];
 }

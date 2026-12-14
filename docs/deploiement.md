@@ -44,8 +44,98 @@ Détail des scripts :
 - `pnpm db:migrate` = `prisma migrate dev` ; `pnpm db:deploy` = `prisma migrate deploy` (mise en ligne) ; `pnpm db:generate` regénère le client Prisma.
 - Le service `db` a un nom de projet fixe (`rdv-pro`) : tous les worktrees partagent le même conteneur et le même volume. Jamais de `docker compose down -v`.
 
+## Recette en ligne (Render)
+Mis en place au ticket 005 (2026-12-14). La « recette » est une copie du site en ligne, à une adresse en `.onrender.com`, qui montre toujours la dernière version de `develop`. Elle sert à essayer chaque étape sur ton téléphone et ton ordinateur sans rien installer. Ce n'est **pas** la production (ticket 028) : seulement des données de démonstration et d'essai.
+
+Fichier : `render.yaml` à la racine du dépôt (un « Blueprint » : la description, lue par Render, de ce qu'il doit créer). Il ne contient aucune valeur secrète : le dépôt est public.
+
+### Ce que Render crée
+| Élément | Nom chez Render | Offre | Région |
+|---|---|---|---|
+| Le site (Next.js) | `rendo-recette` | gratuite (`free`) | Francfort |
+| La base PostgreSQL 18 | `rendo-recette-db` | gratuite (`free`) | Francfort |
+
+À chaque déploiement, Render : installe les paquets (`pnpm install --frozen-lockfile`, versions de Node et pnpm du dépôt), applique les migrations (`pnpm db:deploy`), **recharge le jeu de démonstration** (`pnpm db:seed` : les trois professionnels fictifs `demo-salma`, `demo-karim`, `demo-yasmine` sont remis à neuf ; le reste n'est pas touché), construit le site (`pnpm build`), le démarre, puis attend que `/api/health` réponde « ok » avant de basculer sur la nouvelle version. Si une étape échoue, l'ancienne version reste en ligne.
+
+**Quand la recette se met à jour** : à chaque fusion dans `develop`, **une fois la CI verte** sur ce commit (réglage « After CI Checks Pass »). Pas de nouveau déploiement quand seuls la documentation, les tests ou la CI changent (filtre de chemins : économise les minutes de build).
+
+### Offre gratuite : ce qu'il faut savoir (relevé le 2026-12-14, https://render.com/docs/free)
+Décision du 2026-12-14 : la recette reste gratuite jusqu'à l'étape 4, puis passe en payant juste avant l'étape 5 (rappels).
+- **Le site s'endort** après 15 minutes sans visite. La visite suivante attend **environ une minute** (page d'attente de Render), puis tout redevient normal. Ce n'est pas une panne.
+- 750 heures de fonctionnement par mois pour tout le compte (un site seul ne les dépasse pas), 512 Mo de mémoire, 500 minutes de build et 5 Go de trafic par mois (offre « Hobby », https://render.com/pricing).
+- **La base gratuite est supprimée 30 jours après sa création** (14 jours de grâce pour passer en payant, puis tout est effacé), sans sauvegarde. Une seule base gratuite par compte. Pas grave pour une recette : voir « Quand la base gratuite expire ».
+- **Pas de commande « avant déploiement » en gratuit** : les migrations et la démonstration passent donc dans la commande de build.
+- **Pas de tâche planifiée gratuite** (1 $ par mois minimum, https://render.com/docs/cronjobs) : la tâche des rappels sera ajoutée au passage en payant (étape 5).
+- **Envoi d'e-mails par SMTP bloqué** (ports 465 et 587) : l'envoi des codes de connexion (ticket 012) passera par l'API web de Resend, pas par SMTP.
+- Région Francfort : la documentation ne réserve l'offre gratuite à aucune région (vérifié le 2026-12-14). Si l'écran de création refusait Francfort, s'arrêter et prévenir le chef de projet (ne pas changer de région : elle ne se modifie plus ensuite).
+
+### Créer la recette (action du porteur, une seule fois)
+**Quand** : après la fusion de la PR du ticket 005 dans `develop` (le fichier `render.yaml` doit être sur `develop`). Tu n'as rien à saisir de secret : Render tire lui-même la clé de connexion et fournit l'adresse de la base.
+
+1. **Ouvrir Render** : https://dashboard.render.com, connecté à ton compte.
+2. **Créer depuis le Blueprint** : bouton **« + New »** en haut, puis **« Blueprint »**.
+3. **Relier GitHub** (la première fois seulement) : Render propose **« Connect GitHub »** (ou « Configure account »). Une page GitHub s'ouvre (« Install Render ») : choisir ton compte, puis **« Only select repositories »**, choisir **`rendo`**, puis **« Install »** (GitHub peut redemander ton mot de passe ou ta double authentification : c'est normal, c'est toi qui le saisis). Tu reviens sur Render.
+4. **Choisir le dépôt** : dans la liste, `rendo`, bouton **« Connect »**.
+5. **Remplir l'écran du Blueprint** :
+   - *Blueprint Name* : `rendo-recette` ;
+   - *Branch* : **`develop`** (important : pas `main`) ;
+   - *Blueprint Path* : laisser `render.yaml`.
+6. **Relire ce que Render va créer** : deux lignes, `rendo-recette` (Web Service, **Free**, Frankfurt) et `rendo-recette-db` (PostgreSQL, **Free**, Frankfurt). Si tu vois un prix autre que 0 $, ne valide pas et préviens le chef de projet. Aucune case à remplir n'est attendue.
+7. Cliquer **« Deploy Blueprint »** (ou « Apply »). Render crée la base, puis construit le site : **compter 5 à 10 minutes** la première fois. Tu peux suivre l'avancement dans `rendo-recette` > *Events* ou *Logs*.
+8. **C'est prêt** quand `rendo-recette` affiche **« Live »** (pastille verte) et que le dernier déploiement est marqué *Deploy live*. Si c'est rouge (« Build failed » ou « Deploy failed ») : copier les dernières lignes de *Logs* et les donner au chef de projet (elles ne contiennent pas de secret).
+
+### Retrouver l'adresse de la recette
+Dashboard Render > **`rendo-recette`** : l'adresse est écrite en haut de la page, sous le nom, de la forme `https://rendo-recette.onrender.com` (Render ajoute quelques lettres à la fin si ce nom est déjà pris ailleurs). Clic droit > copier l'adresse.
+
+Vérifications :
+- `https://<adresse>/api/health` doit afficher `{"status":"ok"}` (si la page met une minute à venir, le site dormait : c'est normal).
+- `https://<adresse>/` affiche la page d'accueil provisoire.
+
+Note l'adresse dans tes favoris. Elle ne change pas tant que le service `rendo-recette` existe. Le chef de projet l'utilise pour les essais ; elle n'est pas secrète, mais elle n'est pas écrite dans le dépôt.
+
 ## Installer sur l'appareil de test
-<!-- À REMPLIR : pas à pas, sans numéro de série ni identifiant personnel. -->
+**Téléphone Android (Chrome)** : ouvrir l'adresse de la recette dans Chrome. Pour la retrouver d'un geste : menu ⋮ > **« Ajouter à l'écran d'accueil »**. Au premier affichage de la journée, compter une minute d'attente (site endormi).
+
+**Ordinateur** : ouvrir la même adresse dans le navigateur, l'ajouter aux favoris.
+
+**Appli Android** (piste de test fermé du Play Store) : à écrire au ticket 025.
+
+La recette n'est pas proposée aux moteurs de recherche : chaque page porte la consigne « noindex, nofollow », et Render répond « tout interdit » à `/robots.txt` pendant que le site dort.
+
+### Quand la base gratuite expire (tous les 30 jours)
+Render prévient par e-mail avant l'expiration. Le site affiche alors des erreurs et `/api/health` répond une erreur : c'est attendu. On recrée une base neuve, et le jeu de démonstration se recharge tout seul. **Les données d'essai saisies à la main sont perdues** (seulement de la démonstration).
+
+1. Dashboard Render > **`rendo-recette-db`** > **Settings** (ou *Info*), tout en bas : **« Delete Database »**, puis taper le nom demandé pour confirmer. (Une seule base gratuite par compte : il faut supprimer l'ancienne avant d'en créer une nouvelle.)
+2. Dashboard > **Blueprints** > **`rendo-recette`** > **« Manual Sync »** (ou « Sync »). Render voit que la base manque et la recrée, gratuite, à Francfort, et la relie au site.
+3. Dashboard > **`rendo-recette`** > **« Manual Deploy »** > **« Deploy latest commit »**. Le build réapplique les migrations et recharge la démonstration (5 à 10 minutes).
+4. Vérifier `https://<adresse>/api/health` → `{"status":"ok"}`.
+
+Si l'étape 2 ne recrée pas la base (libellés changés par Render) : *+ New > Postgres*, nom `rendo-recette-db`, base `rdv`, utilisateur `rdv`, région **Frankfurt**, version **18**, offre **Free**, puis refaire les étapes 2 et 3. L'adresse du site ne change pas.
+
+Ce rendez-vous disparaît au passage en payant (base payante, sauvegardée, sans expiration).
+
+### Variables d'environnement de la recette (noms seulement)
+Onglet **Environment** du service `rendo-recette`.
+
+| Nom | D'où vient la valeur | Quand |
+|---|---|---|
+| `DATABASE_URL` | fournie par Render (adresse interne de `rendo-recette-db`) | dès la création |
+| `BETTER_AUTH_SECRET` | tirée au hasard par Render à la création (`generateValue`) ; personne n'a à la taper | dès la création |
+| `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT` | réglages publics écrits dans `render.yaml` | dès la création |
+| `RESEND_API_KEY` | **saisie par le porteur** | ticket 012 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **saisies par le porteur** | ticket 013 |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | **saisies par le porteur** (numéro de test de Meta en recette) | ticket 021-z |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | **saisies par le porteur** (projet LiveKit de test) | ticket 022-z |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** | ticket 024 |
+
+Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses variables n'existe et le site utilise le « faux » de ce service. Pour en ajouter une le moment venu : *Environment* > **« + Add Environment Variable »**, coller le nom exact du tableau, coller la valeur, **« Save, rebuild, and deploy »**. Les valeurs ne s'écrivent jamais dans le dépôt, un ticket, un message ou un journal. (Render ne demande les variables marquées `sync: false` dans `render.yaml` qu'à la création du Blueprint ; celles ajoutées plus tard se saisissent donc toujours dans cet onglet.)
+
+### Passer la recette en payant (juste avant l'étape 5)
+Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le porteur valide la dépense :
+- site : `plan: 0.5c-512mb` (7 $/mois, ne s'endort plus) ; base : `plan: 0.1c-256mb` (6 $/mois, sauvegardée, sans expiration) ;
+- migrations déplacées dans `preDeployCommand: pnpm db:deploy` ;
+- ajout de la tâche planifiée des rappels (`apps/jobs`, toutes les 5 minutes, ≈ 0,00016 $ la minute de calcul, 1 $/mois minimum) ;
+- **la base gratuite ne devient pas payante d'elle-même** : soit on la passe en payant depuis son écran avant son expiration (bouton *Upgrade*), soit on en recrée une payante. À trancher dans ce ticket.
 
 ## Autorisations des agents (`.claude/settings.json`)
 Les agents qui tournent en arrière-plan **ne peuvent pas répondre à une demande d'autorisation** : une commande non autorisée est simplement refusée (commit impossible, build impossible). Le fichier `.claude/settings.json` du dépôt autorise donc dès le premier jour les commandes courantes (git en lecture et commit, worktrees, `gh pr checks/view`, commande de build), demande confirmation pour ce qui sort du poste (`git push`, `gh pr create/merge`, `gh repo`) et interdit le reste (push forcé, `git stash`, lecture des fichiers de secrets). À tenir à jour quand les commandes changent.
@@ -212,7 +302,9 @@ Règles de sobriété appliquées par `ci.yml` :
 1. Créer les comptes (dépôt, boutique, services).
 2. Régler le dépôt GitHub (branche par défaut, rétention, actions autorisées, budget, protection des branches) : liste dans « Réglages du dépôt à faire par le porteur » ci-dessus.
 3. Autoriser chaque envoi (`git push`), ouverture et fusion de PR.
-4. Créer et garder la clé de signature ; renseigner les secrets de CI.
-5. Lancer le build de livraison et publier.
+4. **Recette Render** : la créer depuis le Blueprint (une fois, après la fusion du ticket 005), recréer la base gratuite tous les 30 jours, saisir les clés des services au fil des tickets de branchement, valider le passage en payant avant l'étape 5. Pas-à-pas : « Recette en ligne (Render) » ci-dessus.
+5. Créer et garder la clé de signature ; renseigner les secrets de CI.
+6. Lancer le build de livraison et publier.
 
 ## Points à trancher
+- Passage de la recette en payant (avant l'étape 5) : passer la base gratuite en payant avant son expiration, ou en recréer une payante (voir « Passer la recette en payant »).

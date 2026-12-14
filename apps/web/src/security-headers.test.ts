@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildContentSecurityPolicy, buildSecurityHeaders } from "./security-headers";
+import {
+  buildContentSecurityPolicy,
+  buildSecurityHeaders,
+  STRICT_TRANSPORT_SECURITY,
+} from "./security-headers";
 
 function headersAsMap(isDev: boolean): Map<string, string> {
   return new Map(buildSecurityHeaders({ isDev }).map(({ key, value }) => [key, value]));
@@ -22,6 +26,12 @@ describe("en-têtes de sécurité", () => {
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");
+  });
+
+  it("impose le HTTPS pendant deux ans (HSTS), sauf en développement", () => {
+    expect(STRICT_TRANSPORT_SECURITY).toBe("max-age=63072000");
+    expect(headersAsMap(false).get("Strict-Transport-Security")).toBe(STRICT_TRANSPORT_SECURITY);
+    expect(headersAsMap(true).has("Strict-Transport-Security")).toBe(false);
   });
 
   it("n'autorise 'unsafe-eval' qu'en développement", () => {

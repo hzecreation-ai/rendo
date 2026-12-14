@@ -1,0 +1,55 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+// Garde-fous sur la description de la recette Render (ticket 005). Le dépôt est public : aucune valeur
+// secrète ne doit y entrer. Lecture du texte, sans analyseur YAML (aucune bibliothèque de plus).
+const repositoryRoot = path.resolve(import.meta.dirname, "..");
+const blueprint = readFileSync(path.join(repositoryRoot, "render.yaml"), "utf8");
+const lines = blueprint.split(/\r?\n/).filter((line) => !line.trimStart().startsWith("#"));
+
+/** Variables dont la valeur est écrite en clair dans le fichier : seulement des réglages publics. */
+const PUBLIC_VALUES = new Set(["PORT", "COREPACK_ENABLE_DOWNLOAD_PROMPT"]);
+
+describe("render.yaml (recette)", () => {
+  it("n'écrit en clair que des réglages publics", () => {
+    const keysWithValue: string[] = [];
+    lines.forEach((line, index) => {
+      const key = /^\s*- key: (\S+)/.exec(line)?.[1];
+      if (key && /^\s*value:/.test(lines[index + 1] ?? "")) keysWithValue.push(key);
+    });
+    expect(keysWithValue.filter((key) => !PUBLIC_VALUES.has(key))).toEqual([]);
+  });
+
+  it("reste sur l'offre gratuite, en région Francfort, pour le site et la base", () => {
+    expect(lines.filter((line) => /^\s*plan:/.test(line)).map((line) => line.trim())).toEqual([
+      "plan: free",
+      "plan: free",
+    ]);
+    expect(lines.filter((line) => /^\s*region:/.test(line)).map((line) => line.trim())).toEqual([
+      "region: frankfurt",
+      "region: frankfurt",
+    ]);
+  });
+
+  it("publie la branche develop, surveillée par /api/health", () => {
+    expect(blueprint).toMatch(/^\s*branch: develop$/m);
+    expect(blueprint).toMatch(/^\s*healthCheckPath: \/api\/health$/m);
+  });
+
+  it("applique les migrations avant de construire le site (pas de pre-deploy en gratuit)", () => {
+    const buildCommand = /^\s*buildCommand: (.+)$/m.exec(blueprint)?.[1] ?? "";
+    expect(buildCommand.split(" && ")).toEqual([
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "pnpm db:deploy",
+      "pnpm db:seed",
+      "pnpm build",
+    ]);
+  });
+
+  it("prend l'adresse de la base chez Render, jamais en clair", () => {
+    expect(blueprint).toMatch(/- key: DATABASE_URL\n\s+fromDatabase:/);
+    expect(blueprint).not.toMatch(/postgres(ql)?:\/\//);
+  });
+});
