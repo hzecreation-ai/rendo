@@ -132,6 +132,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 29. **Logo de Rendo.** « Oui, la 3 » : proposition 3 « Le jour entouré » (`docs/design/logo.md`), avec les réponses par défaut du designer : nom arabe **روندو**, à faire relire par des locuteurs natifs ; sur les pages en arabe, l'en-tête montre le symbole et le nom arabe, partout ailleurs (WhatsApp, Play Store, adresse) le nom reste « Rendo » ; icône de l'appli sur fond crème. Une recherche de dessins proches à l'OMPIC reste à faire par le porteur.
 
+30. **Offre GitHub gratuite.** « Rester gratuit pour l'instant » : pas de GitHub Pro. Sur un dépôt privé gratuit, une vérification rouge ne bloque pas techniquement la fusion ; seule la règle d'équipe (les 4 conditions) la protège.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
