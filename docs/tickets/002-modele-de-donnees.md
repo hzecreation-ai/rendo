@@ -1,6 +1,6 @@
 # Ticket 002 — Modèle de données et cloisonnement entre professionnels
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
