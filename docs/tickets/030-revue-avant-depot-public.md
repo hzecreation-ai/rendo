@@ -97,6 +97,20 @@ Relire le compte rendu ; les recherches se rejouent avec `git grep` sur `$(git r
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+- **PR** : [#3](https://github.com/hzecreation-ai/rendo/pull/3), `docs/menage-depot-public` → `develop` : ménage des documents publiés (décision 32 ; compte rendu, points P2, P6 à P9). Elle contient aussi les décisions 30 et 32 du `develop` local, pas encore envoyées.
+- **Forme (tech-lead, 2026-12-14)** : un sujet ; commits conformes ; aucune signature d'IA ni co-auteur ; aucun secret. Branche déjà à jour avec `origin/develop` (`6ddc607`), rien à fusionner aujourd'hui. `git grep` sur la branche : aucun chemin du poste, aucun nom d'un autre projet du porteur. Fusions d'essai faites sans rien écrire (`git merge-tree`) avec la PR #1 et avec le `develop` local : aucun conflit, et aucun de ces textes ne revient dans le résultat. Les 8 commits du `develop` local non envoyés n'en ajoutent pas.
+- **Vérifications** : **aucune vérification sur GitHub** (`gh pr checks 3` : « no checks reported »). Les runs de la branche échouent en 0 s, « workflow file issue », parce que `ci.yml` et `release.yml` de `develop` sont encore invalides. La PR #1 les corrige. Ce n'est pas un feu vert.
+- **4 conditions** :
+  1. revue + QA verte écrite dans ce ticket : **non**. Le ménage est le travail du tech-lead lui-même ; une passe indépendante (`qa` ou `relecteur`) est nécessaire ;
+  2. CI réellement verte : **non** (aucune vérification) ;
+  3. changement visible : sans objet (documents seulement) ;
+  4. accord du porteur : à demander.
+- **Décision (tech-lead, 2026-12-14)** : **changements demandés**, fusion impossible pour l'instant :
+  1. fusionner d'abord la PR #1 (avec l'accord du porteur) ;
+  2. dans le worktree `rdv-pro-menage`, `git merge origin/develop`, refaire le `git grep` (chemins du poste, noms d'autres projets), puis envoyer ;
+  3. attendre la CI : `changes` doit être `pass`, et `check`, `integration`, `build`, `e2e` `skipping` (documentation seule), ou `pass` ;
+  4. faire une passe revue + QA indépendante et l'écrire ci-dessus ;
+  5. obtenir l'accord du porteur, puis `gh pr merge 3 --merge --subject "Fusion PR #3 : ménage des documents publiés"`.
 
 ## Décisions du porteur (2026-12-14)
 Voir la décision 24 de `docs/decisions.md` : dépôt **privé pour l'instant** ; adresse e-mail gardée dans les enregistrements ; règle « aucune mention d'IA » précisée (elle vise les signatures) ; doublon `reports/` retiré, étude de marché gardée. Le ménage complet (chemins, historique, étude) ne sera fait que si le dépôt devient public : la relecture reste valable comme liste de départ. CA9 : sans objet tant que le dépôt est privé ; l'accord du porteur pour créer le dépôt et faire le premier envoi sera demandé au ticket 031.
