@@ -1,6 +1,6 @@
 # Ticket 003 — Logique métier : créneaux libres et fuseaux horaires
 
-- **Statut** : revue + QA verte, à fusionner (après la recette PO, requise)
+- **Statut** : recette PO faite, à fusionner
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -18,7 +18,7 @@
 ## Critères d'acceptation
 - [x] CA1 : fonction de calcul des créneaux libres : créneaux hebdomadaires (heure locale + fuseau IANA du professionnel) découpés selon la durée, convertis en instants UTC, moins les rendez-vous non annulés, moins le passé et le délai minimal, jusqu'à l'horizon. **Chaque créneau libre porte le mode de sa plage** (`VIDEO` ou `IN_PERSON`) ; deux plages du même jour en modes différents donnent des créneaux de modes différents (test).
 - [x] CA2 : cas de référence calculés à la main et écrits dans la partie « Réalisation », rejoués en test : professionnel à `Africa/Casablanca` (UTC+0), client à `Europe/Paris` en heure d'hiver et d'été, client à `America/Toronto` ou `America/Montreal`.
-- [ ] CA3 : formatage d'une heure côté serveur : heure du client dans son fuseau ; si les fuseaux diffèrent, l'heure du professionnel en plus (« 18 h 00 à Paris — 17 h 00 au Maroc », forme exacte à fixer par le PO et le designer) ; en `fr` et `ar` ; chiffres occidentaux en arabe sauf décision contraire du designer. *(Fait sauf la phrase finale, qui attend le texte de la clé `time.twoZones` : voir « Points d’attention », 1.)*
+- [x] CA3 : formatage d'une heure côté serveur : heure du client dans son fuseau ; si les fuseaux diffèrent, l'heure du professionnel en plus (« 18 h 00 à Paris — 17 h 00 au Maroc », forme exacte à fixer par le PO et le designer) ; en `fr` et `ar` ; chiffres occidentaux en arabe sauf décision contraire du designer. *(Fait pour le domaine, qui rend les morceaux. Textes fixés par le PO le 2026-12-14, voir « Textes exacts » ; l'assemblage de la phrase à l'écran est reporté au ticket 014, puis 015, 021-c, 021-e et 027-b.)*
 - [x] CA4 : fuseau inconnu ou invalide envoyé par le navigateur : repli sur le fuseau du professionnel, sans erreur.
 - [x] CA5 : limites testées : créneau qui finit exactement à la fin de la plage ; plage plus courte que la durée ; rendez-vous annulé qui libère le créneau ; minuit ; dernier jour de l'horizon.
 - [x] CA6 : les valeurs par défaut (durée, délai minimal, horizon) sont des constantes nommées, regroupées, avec la valeur fixée par le PO dans ce ticket.
@@ -36,7 +36,11 @@
 ## Textes exacts
 | Clé | Texte | Relu PO |
 |---|---|---|
-| `time.twoZones` (forme « heure du client — heure du professionnel ») | à fixer par le PO (fr, ar) | ☐ |
+| `time.oneZone` (une seule heure : client au Maroc, à la même heure que le Maroc, ou fuseau du client inconnu) | fr : « {time} (heure du Maroc) » — ar : « {time} (بتوقيت المغرب) » | ☑ 2026-12-14 |
+| `time.twoZones` (forme « heure du client — heure du professionnel », même jour) | fr : « {clientTime} chez vous ({proTime} au Maroc) » — ar : « {clientTime} بتوقيتكم ({proTime} بتوقيت المغرب) » | ☑ 2026-12-14 |
+| `time.twoZonesOtherDay` (le jour du Maroc diffère de celui du client, `dayOffset` ≠ 0) | fr : « {clientTime} chez vous ({proTime} au Maroc, {proDate}) » — ar : « {clientTime} بتوقيتكم ({proTime} بتوقيت المغرب، {proDate}) » | ☑ 2026-12-14 |
+
+Variables : `{time}`, `{clientTime}`, `{proTime}` = heures rendues par `formatTimeForClient` (« 18 h 00 » / « 18:00 ») ; `{proDate}` = date du rendez-vous **au Maroc**, jour de la semaine, jour et mois, sans année : « mardi 19 janvier » / « الثلاثاء 19 يناير » (règle des dates de `docs/design/principes.md`). Exemples : « 18 h 00 chez vous (17 h 00 au Maroc) » ; « 21 h 00 chez vous (2 h 00 au Maroc, mardi 19 janvier) ». Ces textes ne s'emploient que si le fuseau du professionnel est un fuseau du Maroc (`Africa/Casablanca`, `Africa/El_Aaiun`) : c'est le cas de tous les professionnels en V1 (ticket 009, CA5). Les noms de fuseau d'`Intl` (`zoneLabel`) ne sont **jamais affichés**. Arabe : forme polie au pluriel (`docs/design/principes.md`, partie 3), à relire par le porteur sur les captures du ticket 014.
 
 ## Hors périmètre
 - Congés, jours bloqués, rendez-vous ajouté à la main (partie 13.4).
@@ -52,6 +56,14 @@ Aucune (les valeurs par défaut sont fixées par le PO, partie 13.3 de l'archite
 - 2026-12-14, PO : si le porteur accepte la question 5, le mode (visio ou sur place) vient de la plage horaire et accompagne chaque créneau libre calculé.
 - 2026-12-14, porteur : question 5 acceptée (« Oui, par plage horaire », décision 20.4) ; CA1 précisé en conséquence (architecte).
 - 2026-12-14, architecte : le délai minimal de 4 heures est le même en recette et en production ; aucune variable pour le réduire (essai des rappels : ticket 021-z, CA4).
+- 2026-12-14, PO (recette) : textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` fixés en `fr` et `ar` (partie « Textes exacts ») [P] (S-019). L'heure du client est désignée par « chez vous » / « بتوقيتكم », pas par un nom de lieu : le client lit sa propre heure, sur son propre téléphone ; seul le Maroc est nommé. Registre poli (vouvoiement, forme polie au pluriel en arabe) conforme à la décision 15.4.
+- 2026-12-14, PO (recette) : on n'affiche **jamais** les noms de fuseau d'`Intl` (« heure : France », « heure : Toronto ») [P], pour trois raisons : la forme « heure : France » est maladroite ; un client de Montréal lirait « Toronto » (le fuseau `America/Toronto` couvre la plupart de l'Ontario et du Québec [F] base IANA, `zone1970.tab`) ; et la base IANA range le fuseau `Africa/El_Aaiun` (Laâyoune, Dakhla) sous le code de pays « EH » [F] `zone1970.tab` : un nom de pays tiré de cette base ne doit jamais apparaître pour une ville du Maroc [P]. `zoneLabel` peut rester dans le domaine, inutilisé à l'écran.
+- 2026-12-14, PO (recette) : quand le jour diffère entre le client et le Maroc, on écrit la **date du Maroc en entier** (« mardi 19 janvier »), jamais « la veille » ou « le lendemain », trop faciles à lire à l'envers [P] (S-019). Les jours proposés au client (écran C1) sont ceux **de son calendrier** à lui.
+- 2026-12-14, PO (recette) : « fuseaux différents » = heure différente à cet instant (un client à Londres voit une heure en hiver, deux en été) : accepté [P]. Quand une seule heure est affichée, elle est toujours dite « heure du Maroc » (`time.oneZone`) : c'est vrai aussi pour Londres en hiver et pour un fuseau du client inconnu (repli sur le fuseau du professionnel).
+- 2026-12-14, PO (recette) : retour à l'heure d'hiver dans le pays du client (deux créneaux à la même heure locale, par ex. « 1 h 30 » deux fois à Montréal le 07/11/2027) : accepté sans texte de plus ; cas très rare (créneau au Maroc entre 5 h et 7 h un dimanche, ou entre 0 h et 2 h pour Paris). Ce qui les distingue : l'heure du Maroc, écrite **sur chaque créneau** dès qu'elle diffère (règle reportée au ticket 014) [P].
+- 2026-12-14, PO (recette) : heures des rendez-vous toujours avec les minutes (« 9 h 00 », « 09:00 ») : une liste de créneaux reste alignée et une heure dans un message ne se lit pas de travers [P] ; la maquette P3 écrit « 9 h » pour les plages saisies par le professionnel : au designer de confirmer la forme des créneaux au ticket 014.
+- 2026-12-14, PO (recette) : bornes comprises pour le délai minimal et l'horizon (un créneau qui commence exactement à maintenant + 4 h ou + 30 jours est proposé) ; horizon compté en 30 × 24 h (sans effet au Maroc) : acceptés [P] (S-003, S-004).
+- 2026-12-14, PO (recette) : découpe depuis le début de la plage, un créneau finit au plus tard à la fin de la plage ; heure sautée au changement d'heure avancée, heure doublée prise une fois : acceptés [P] (S-020).
 
 ## Réalisation (développeur, 14/12/2026)
 
@@ -171,6 +183,16 @@ Chaque mutation annulée (`git checkout` du fichier) ; `git diff` vide ensuite.
 - Essai sur appareil : sans objet (aucun écran).
 - Comportement sur un serveur dont la base de fuseaux serait ancienne (avant 2026c) : non testé ici ; le garde-fou S-R01 (ticket 001) le détecte.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (14/12/2026)
+**Verdict : accepté avec réserves**, **sur dossier** (lecture du ticket, de la revue + QA, de `packages/domain/src/slots/format-time.ts` et des cas de référence ; aucun écran, pas d'appareil).
+- Comportement : juste. Valeurs conformes aux décisions du PO (60 min, 15 à 120 min, 4 h, 30 jours, lundi) ; cas de référence (Maroc UTC+0, Paris hiver et été, Montréal, ramadan 2027) justes, recalculés par la QA hors du code ; repli sur le fuseau du professionnel sans erreur ; changements d'heure du client couverts par la QA.
+- Textes : `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` fixés en `fr` et `ar` (partie « Textes exacts »), prudents (le Maroc est toujours écrit en clair, jamais de « la veille » ambigu), vouvoiement et forme polie en arabe. Les noms de fuseau d'`Intl` ne sont pas affichés (partie « Décisions »).
+- Utile à l'utilisateur dans ses conditions d'usage réelles : oui. Le client de la diaspora lit d'abord **son** heure, et l'heure du Maroc le protège d'une erreur d'une heure (téléphone mal réglé, voyage, changement d'heure). Le client au Maroc ne voit qu'une heure.
+- Sources : S-001 à S-004 et S-012 déjà au registre ; ajoutés le 2026-12-14 : S-017 (fuseau par défaut du professionnel), S-019 (affichage des heures), S-020 (découpe des plages) ; S-003 et S-004 précisés (bornes comprises).
+- Suite (réserves, écrites dans les tickets qui les reprennent, dépôt principal, branche `docs/recette-003-004`) :
+  - **014** : assembler les textes `time.*` ; heure du Maroc sur chaque créneau quand elle diffère ; jours du calendrier du client ; date du Maroc fournie par le serveur quand le jour diffère ; « heure du Maroc » dite une fois quand une seule heure est affichée (premier affichage compris) ; aucun nom de fuseau d'`Intl` ; « Maroc » seulement pour un fuseau du Maroc ; forme « 9 h 00 » à confirmer avec le designer ; parenthèses vérifiées en arabe sur capture.
+  - **015, 021-e, 027-b** : récapitulatif avec les mêmes textes `time.*` (lignes ajoutées à 021-c pour les messages ; 015, 021-e et 027-b renvoient déjà au ticket 003).
+  - **021-c** : format de l'heure dans les messages = textes `time.*`.
+  - Pour le tech-lead (pas une réserve métier) : resserrer `ExistingAppointment.status` et unifier `AvailabilityMode` / `AppointmentMode` après la fusion de 003 et 004 (revue + QA, « Important »).
 
 ## PR
