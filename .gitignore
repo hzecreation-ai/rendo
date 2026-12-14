@@ -41,3 +41,6 @@ coverage/
 
 # Captures générées par les tests (gardées hors du dépôt ; les montrer au porteur à part)
 docs/captures/
+
+# Tableau des tickets : page refaite à la demande par le skill « tableau » à partir des fiches
+docs/tableau.html
