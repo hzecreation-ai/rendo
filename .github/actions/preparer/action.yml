@@ -1,0 +1,53 @@
+# Préparation commune aux jobs de la CI : pnpm et Node aux versions exactes du dépôt, cache des paquets, installation.
+# Versions lues dans le dépôt (une seule source) : pnpm dans `packageManager` (package.json), Node dans `.nvmrc`.
+# Le cache des paquets est seulement RESTAURÉ ici ; il est sauvegardé par le job `check` sur push main/develop.
+# Actions figées par SHA de commit (version en commentaire), vérifiées le 2026-12-14 (ticket 031).
+name: Préparer
+description: Installe pnpm, Node et les dépendances du dépôt (fichier de verrouillage respecté à la lettre).
+
+outputs:
+  store-path:
+    description: Dossier du magasin de paquets pnpm (pour la sauvegarde du cache).
+    value: ${{ steps.store.outputs.path }}
+  store-key:
+    description: Clé du cache des paquets.
+    value: ${{ steps.store.outputs.key }}
+  store-hit:
+    description: "'true' si le cache des paquets correspondait exactement au fichier de verrouillage."
+    value: ${{ steps.store-cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Installer pnpm (version de packageManager)
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: Installer Node (version de .nvmrc)
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        # Cache géré à la main ci-dessous (écrit seulement sur main/develop).
+        package-manager-cache: false
+
+    - name: Situer le magasin de paquets
+      id: store
+      shell: bash
+      run: |
+        prefix="pnpm-store-${RUNNER_OS}-node$(node --version)-"
+        echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+        echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+        echo "key=${prefix}${{ hashFiles('pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
+
+    - name: Restaurer le cache des paquets
+      id: store-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: ${{ steps.store.outputs.key }}
+        # Cache d'un fichier de verrouillage voisin : pnpm ne télécharge alors que la différence.
+        restore-keys: ${{ steps.store.outputs.prefix }}
+
+    # Commande de CLAUDE.md ; génère aussi le client Prisma (postinstall de @rdv/db).
+    - name: Installer les dépendances
+      shell: bash
+      run: pnpm install --frozen-lockfile

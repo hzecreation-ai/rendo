@@ -224,7 +224,7 @@ Tests dans `packages/db/src/` : `schema.int.test.ts`, `professional-scope.int.te
 
 ### Non couvert par un test automatique
 - `pnpm db:seed` en ligne de commande (chargement par Vite, refus si `NODE_ENV=production`, priorité d'une `DATABASE_URL` posée sur `.env.local`) : vérifié à la main par la QA 002 sur une base jetable.
-- Absence de dérive entre `schema.prisma` et la migration : vérifiée à la main (`prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma` vide sur une base migrée) ; à automatiser en CI au ticket 031.
+- Absence de dérive entre `schema.prisma` et la migration : vérifiée en CI depuis le ticket 031 (job `integration`, étape « Migrations conformes au schéma Prisma » : `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` sur une base migrée ; contre-épreuve faite le 2026-12-14 : un champ ajouté au schéma sans migration donne le code 2). Pas de test Vitest.
 - Plages qui se chevauchent un même jour : pas de contrainte en base ; refusées par le ticket 010 (CA4).
 
 ### Alignement des types du domaine sur les énumérations (ticket 038)
