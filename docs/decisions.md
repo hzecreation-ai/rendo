@@ -121,6 +121,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
     Conséquence : les tickets 005 et 031 visent un dépôt **privé** ; les minutes de vérification automatique gratuites sont limitées, la CI reste sobre (filtre de chemins, artefacts seulement en cas d'échec).
 
+25. **D'abord le Maroc seulement.** À la question du product-owner sur l'affichage de l'heure pour un client à l'étranger : « On va d'abord faire que pour le Maroc ! Donc pas [de] client à l'étranger ; s'il y en a un, qu'il s'adapte à l'horaire pour l'instant ! » Toutes les heures (écrans, rappels WhatsApp) s'affichent à l'heure du Maroc, avec la mention « heure du Maroc » ; aucune conversion vers l'heure du client. Le calcul des fuseaux déjà construit (ticket 003) reste en place sans être affiché, pour plus tard si la diaspora le demande. Cela remplace, pour la première version, les textes `time.twoZones` et `time.twoZonesOtherDay` fixés par le PO le même jour.
+
 ## Points pas encore tranchés
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).

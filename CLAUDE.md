@@ -46,6 +46,8 @@ Précisions du porteur du 2026-12-14 sur l'identité (décision 19 de `docs/deci
 - **Page de présentation du produit** : une page « très bien designée » qui représente l'outil, avec sa propre identité (aucun des trois thèmes). C'est de là qu'un professionnel crée son compte, avant de basculer dans l'appli avec le thème A. **Cette page ne parle pas des thèmes**, pas plus que la page de connexion et d'inscription : elles présentent l'outil lui-même (décision 21). Les thèmes n'apparaissent que dans l'espace du professionnel, au menu « Thème ».
 - **Adresse de la page du professionnel** : sous l'adresse du produit (`notre-site/nom-du-professionnel`).
 
+**D'abord le Maroc seulement** (décision 25 du 2026-12-14) : toutes les heures s'affichent à l'heure du Maroc, avec la mention « heure du Maroc » ; pas de conversion vers l'heure d'un client à l'étranger, qui s'adapte pour l'instant.
+
 Précisions du porteur du 2026-12-14 sur le découpage (décision 20) :
 - **Page « confidentialité »** : une page simple qui dit quelles données l'appli garde et où elles vont.
 - **Corriger et supprimer** : le professionnel corrige son nom et son métier, supprime un client, supprime son compte ; le client supprime le sien.
