@@ -44,7 +44,30 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     9. **Rappel avec « je confirme / j'annule »** : indispensable dès la première version, par WhatsApp en priorité.
     10. **Relecture par un juriste marocain** (CNDP, données à l'étranger, données de santé) : avant d'ouvrir le pilote à de vrais clients.
 
+14. **Dépôt Git local.** Après l'installation du modèle de dépôt du kit, le porteur a accepté la création du dépôt Git local (premier enregistrement sur `main`, puis branche `develop`) : « Oui, crée-le ». Aucun dépôt distant, aucun envoi.
+
+15. **Fiche du projet remplie en 8 questions.** Réponses du porteur, une par une :
+    1. **Le produit en une phrase** : « Une appli web et mobile où tout professionnel de service au Maroc gère ses rendez-vous clients : réservation, rappel, et visio le jour du rendez-vous. » Réponse : « Oui, c'est ça ».
+    2. **Conditions d'usage** : « Les clients vont surtout utiliser leur mobile, mais le pro, il sera sûrement sur son ordinateur, mais utilise aussi l'app mobile quand il est en dehors du bureau. Donc tout doit être soigné. » L'écran d'ordinateur et l'écran de téléphone sont donc aussi importants l'un que l'autre.
+    3. **Ce que le produit ne fait pas** : « D'accord pour les 4 ». Pas de paiement dans l'appli pour l'instant ; pas de fonctions propres à un métier ; pas d'annuaire où les clients cherchent un professionnel (chaque professionnel amène ses propres clients avec son lien) ; rien n'est facturé au client.
+    4. **Ton** : « Vouvoiement partout ». La proposition de l'équipe était « tu pour le professionnel, vous pour ses clients ». Conséquence : l'accroche (décision 5), écrite au « tu », est à réécrire au « vous ».
+    5. **Niveau de risque du domaine** : « Courant ». La proposition de l'équipe était « sensible ».
+    6. **Relecture juridique** : « Non, aucune relecture ». Ce choix **remplace le point 10 de la décision 13** (relecture par un juriste marocain avant d'ouvrir le pilote). À retenir : la formalité auprès de la CNDP reste une obligation de la loi 09-08, quel que soit ce choix.
+    7. **Inspiration** : « Doctolib et Calendly », pour l'idée seulement, sans rien copier.
+    8. **Accessibilité** : « Courant » (utilisable avec une police très agrandie, au clavier et au lecteur d'écran sur les parcours principaux). La proposition de l'équipe était « minimal ».
+
+16. **Périmètre de la première version.** « D'accord pour tout ». Sept points, tirés uniquement des besoins validés ; tout le reste attend :
+    1. le professionnel crée son compte et indique ses créneaux en deux minutes ;
+    2. il reçoit son lien de réservation à partager ;
+    3. le client réserve par ce lien, sans compte la première fois, et le professionnel le voit aussitôt dans son agenda ;
+    4. le rappel part tout seul par WhatsApp, avec « je confirme / j'annule » ;
+    5. la visio s'ouvre en un geste depuis le rappel, sans rien installer ;
+    6. le professionnel retrouve l'historique par client et le nombre de ses rendez-vous ;
+    7. en français et en arabe, sur le web et en appli mobile.
+
+    Ce périmètre remplace la décision 10 (« pour les fonctionnalités on verra après ») pour la première version. Il pourra bouger après les entretiens de terrain.
+
 ## Points pas encore tranchés
-- La liste des fonctionnalités de la première version (le porteur : « on verra après »).
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).
+- Les fonctionnalités au-delà de la première version.
