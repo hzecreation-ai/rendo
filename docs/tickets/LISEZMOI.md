@@ -5,7 +5,7 @@
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
-- **10 étapes**, **53 tickets** (24 de taille M, 29 de taille S) et **4 fiches parent** (thèmes, rappels, visio, compte client). Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO.
+- **10 étapes**, **54 tickets** (24 de taille M, 30 de taille S) et **4 fiches parent** (thèmes, rappels, visio, compte client). Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead.
 - Un **ticket** = un petit morceau de travail fait par un agent, vérifié, puis ajouté au produit. Taille **S** = une demi-journée d'agent ; **M** = une journée.
 - Une **fiche parent** regroupe un gros morceau découpé en petits tickets ; la fonction reste **cachée** jusqu'au dernier ticket (« rendre visible »), pour que le produit reste toujours en état de marche.
 - Rien d'autre que les sept points du périmètre et leurs précisions (dont les thèmes, la page de présentation, la confidentialité, corriger et supprimer). Aucun ticket pour les idées mises de côté (partie 13.4 de l'architecture).
@@ -33,6 +33,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 002 | Modèle de données et cloisonnement entre professionnels | M | 001 |
 | 003 | Logique métier : créneaux libres et fuseaux horaires | M | 001 |
 | 004 | Logique métier : statuts, rappels à planifier, fenêtre de visio, compteurs | M | 001 |
+| 038 | Rangement des types en double dans `packages/domain` (ajouté par le tech-lead le 2026-12-14) | S | 002, 003, 004 |
 
 ## Étape 2 — Le code en ligne et premier essai sur ton téléphone
 **Ce que tu pourras faire après cette étape** : lire le compte rendu de ce qui sera publié sur GitHub et donner ton accord ; créer le dépôt public et autoriser le premier envoi ; voir sur GitHub les vérifications automatiques passer au vert ; ouvrir l'adresse de recette (une page provisoire, sans design) sur ton téléphone et ton ordinateur ; avec l'aide de l'équipe, installer sur ton téléphone Android une appli d'essai jetable (pas encore la vraie) et vérifier qu'elle reçoit une notification et montre ta caméra. Cet essai lève les deux doutes techniques **avant** de construire les notifications et l'appli. Il te faut le compte GitHub et le compte Render.
