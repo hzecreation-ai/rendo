@@ -1,6 +1,6 @@
 # Ticket 003 — Logique métier : créneaux libres et fuseaux horaires
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner (après la recette PO, requise)
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -95,7 +95,81 @@ Avant le 2026-09-20, le Maroc était à UTC+1 : le même 17 h aurait valu 16:00 
 7. **Branche** : `feature/003-creneaux-fuseaux` (nom donné au lancement), au lieu de `feature/003-logique-creneaux-fuseaux` prévu dans la fiche ; la fiche est corrigée.
 8. **Recette PO requise** : valeurs par défaut (CA6) et texte `time.twoZones`.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (2026-12-14)
+
+**Verdict : vert.** Calculs justes (recalculés hors du code), règles et valeurs conformes à l'architecture et à `docs/sources.md`, aucun bloquant ; CA3 reste ouvert pour la seule phrase finale, qui attend le texte du PO.
+
+Branche de QA : `qa/003` (worktree `rdv-pro-003-qa`), partie de `feature/003-creneaux-fuseaux` (3bfe8b7).
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, puis `E2E_PORT=3113 pnpm test:e2e`.
+- Résultat sur le code du développeur : format, lint (0 avertissement), types et build verts ; tests racine 30, domain 80, db 2, web 10 ; e2e 16/16 ; 0 échec, 0 ignoré.
+- Avec les tests ajoutés par la QA : domain 89 (7 fichiers), suite complète relancée verte (voir plus bas). Couverture du paquet domain : 100 % des lignes, 97,6 % des branches.
+
+### Critères d'acceptation
+- CA1 : ✅ lecture de `free-slots.ts` + tests « découpe une plage… », « donne à chaque créneau le mode de sa plage… » (visio et sur place le même jour), délai, horizon, annulés ; contre-épreuves 1 à 3.
+- CA2 : ✅ les quatre cas du tableau recalculés par la QA avec deux sources indépendantes du code (`Intl.DateTimeFormat` avec décalage affiché, et base de fuseaux de Windows) : hiver 17:00 UTC = Paris 18 h, Montréal 12 h ; 16/03/2027 = Paris 18 h, Montréal 13 h ; été = Paris 19 h, Montréal 13 h ; ramadan, lundi 15/02/2027 10 h au Maroc = 10:00 UTC = Paris 11 h. Les deux sources mettent bien le Maroc à UTC+0 ces jours-là (Node : base IANA 2026e). Rejoués dans `reference-cases.test.ts`.
+- CA3 : ⚠️ partiel, laissé non coché à juste titre. Heure du client, heure du professionnel seulement si elle diffère, `fr` (« 18 h 00 », espaces insécables vérifiés octet par octet) et `ar` (« 18:00 », chiffres occidentaux, noms de fuseaux en `ar-MA-u-nu-latn`) : ✅ testés. La phrase « … à Paris — … au Maroc » attend la clé `time.twoZones` (PO). Avis QA : ce n'est pas un défaut du code ; le domaine rend les morceaux, la phrase s'assemble à l'écran. Le PO fixe le texte en recette, ou le chef de projet reporte explicitement la phrase au ticket qui affiche l'heure (007 ou 014), pour qu'elle ne se perde pas.
+- CA4 : ✅ `client-time-zone.test.ts` (inventé, vide, espaces, décalage fixe, nombre, `null`, objet, texte de 200 signes) et `format-time.test.ts` (repli en arabe).
+- CA5 : ✅ fin exacte de plage, plage trop courte, annulé qui libère, minuit (« 00:00 », « 24:00 »), dernier jour de l'horizon (limite comprise), tous testés ; la QA ajoute le dernier jour vu dans le fuseau du professionnel (D-08).
+- CA6 : ✅ `slot-settings.ts` : 60 min (S-001), 15/30/45/60/90/120 (S-002), 240 min = 4 h (S-003), 30 jours (S-004), semaine du lundi (S-012) ; mêmes valeurs que la partie « Décisions ». Test de valeurs renforcé (D-09 : ordre complet des sept jours).
+- CA7 : ✅ couverture 100 % des lignes ; suite complète verte.
+
+### Conditions de vérification
+- États vides (aucune plage, tout pris) : ✅ ; valeurs extrêmes (5 min, 8 h, horizon 0) : ✅ ; thème, police agrandie, petit écran, hors ligne, usage réel : sans objet (aucun écran).
+- Changement d'heure dans le fuseau du client : ✅ ajouté par la QA (Paris 28/03 et 31/10/2027, Montréal 14/03 et 07/11/2027).
+- Performance (30 jours) : mesurée à la main, 14 plages de 12 h, créneaux de 5 min, 300 rendez-vous : 5 017 créneaux en 40 à 50 ms ; cas réaliste (60 min) : 36 ms. Suffisant.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important (à régler à la fusion avec le ticket 004, développé en parallèle) :
+- `packages/domain/src/index.ts` : conflit de fusion certain avec 004 (les deux ajoutent leurs exports ; essai `git merge-tree`). Résolution simple : garder les deux blocs. Aucun nom exporté en double entre les deux tickets (vérifié).
+- `free-slots.ts:12` `AvailabilityMode` et `AppointmentMode` du ticket 004 (`appointment-status.ts:15`) sont le même type `"VIDEO" | "IN_PERSON"` ; le créneau libre est recopié dans le rendez-vous : n'en garder qu'un (l'un alias de l'autre), dans le premier ticket fusionné après les deux.
+- `free-slots.ts:30` `ExistingAppointment.status: string` → à resserrer en `AppointmentStatus` (ticket 004) ; garder la comparaison avec `CANCELLED`. Le ticket 002 (en cours) déclare aussi `AppointmentMode` et `AppointmentStatus` en enum Prisma : mêmes valeurs à garder.
+
+Mineur :
+- `free-slots.ts:108` horizon = 30 × 24 h exactement, et non 30 jours de calendrier : pour un professionnel dans un fuseau à changement d'heure, la limite bouge d'une heure. Sans effet au Maroc ; à écrire dans la doc de la fonction si on le garde.
+- `free-slots.ts:81` un `now` invalide (`new Date("x")`) rend une liste vide sans erreur, alors que les autres paramètres invalides lèvent une `RangeError`. Proposition : vérifier `now` comme les autres.
+- `client-time-zone.ts:15` le commentaire dit les décalages fixes refusés, mais `Etc/GMT-1` ou `EST5EDT` (noms IANA de décalage fixe ou anciens) sont acceptés. Sans risque réel (un navigateur envoie un nom de ville) ; préciser le commentaire.
+- `free-slots.ts:132` seuls deux créneaux au **même** début sont dédoublonnés ; deux plages qui se chevauchent avec des débuts différents donneraient des créneaux qui se chevauchent. L'architecture interdit ce chevauchement : la validation à l'enregistrement (ticket 010) doit le garantir.
+- `time/time-zone.ts` (code du ticket 001, non modifié) crée un `Intl.DateTimeFormat` à chaque appel ; c'est l'essentiel du temps de calcul. Un cache par fuseau est possible si la page de réservation devient lente ; pas utile aujourd'hui.
+- `client-time-zone.test.ts:12` « ancien nom (America/Montreal) » ne vérifie que « non nul » (le nom rendu dépend de la version d'ICU) : acceptable.
+
+Pureté de `packages/domain` : ✅ aucun import hors du paquet, seulement `Intl` ; règle de lint et `module-boundaries.test.ts` verts. Conventions (`kebab-case`, `…Min`, `…At`, `timeZone`, intitulés de tests en français, commentaires en français) : ✅. Commits : aucune mention d'IA ni de co-auteur.
+
+### Petites corrections faites par la QA (commit séparé)
+- Aucune dans le code. Ajouts : tests (commit `test(domain): changements d'heure…`) et `docs/tests.md` § 3.
+
+### Tests ajoutés par la QA
+`packages/domain/src/slots/daylight-saving.test.ts` (9 tests) :
+- D-01 : client à Paris le 28/03/2027 ; créneaux 0, 1, 2 h au Maroc → 1 h, 3 h, 4 h à Paris.
+- D-02 : client à Montréal le 14/03/2027 : 6 h UTC = 1 h, 7 h UTC = 3 h.
+- D-03, D-04 : retour à l'heure d'hiver (Montréal 07/11, Paris 31/10) : même heure affichée deux fois.
+- D-05 : la veille à Montréal le 28/03 (`dayOffset` −1, déjà en heure d'été).
+- D-06, D-07 : professionnel à Toronto, plages coupées par le changement d'heure (2 et 3 créneaux).
+- D-08 : professionnel à Auckland : le dernier jour de l'horizon est pris dans son fuseau, pas en UTC (aucun test du développeur ne le prouvait : contre-épreuve 3).
+- D-09 : ordre des jours du lundi au dimanche (S-012).
+
+### Contre-épreuves
+1. `free-slots.ts:130` `startMs < earliestStartMs` → `<=` : 3 tests échouent (délai de 4 h, limite comprise, créneau passé).
+2. `free-slots.ts:109` statut annulé ignoré (tous les rendez-vous occupent) : « rend libre le créneau d'un rendez-vous annulé » échoue.
+3. `free-slots.ts:118` dernier jour calculé en UTC : seul D-08 (QA) échoue.
+4. `format-time.ts:91` « même heure » remplacé par « même nom de fuseau » : le test « Londres en hiver » échoue.
+5. `zoned-time.ts:61` heure sautée avec le décalage d'après : « avance une heure sautée… » échoue.
+Chaque mutation annulée (`git checkout` du fichier) ; `git diff` vide ensuite.
+
+### Points pour la recette PO (la QA ne tranche pas)
+- Texte de `time.twoZones` (fr, ar) et choix entre les noms de `Intl` (« heure : France », « توقيت فرنسا ») et des textes à nous (« à Paris », « au Maroc »).
+- Client à Montréal : `Intl` nomme le fuseau « heure : Toronto » / « توقيت تورونتو » (et ramène `America/Montreal` à `America/Toronto`).
+- Jour différent (`dayOffset` ≠ 0) : que dire au client (« la veille », la date complète…).
+- Retour à l'heure d'hiver chez le client : deux créneaux peuvent afficher la même heure (« 1 h 30 » deux fois à Montréal le 07/11/2027) ; l'heure du Maroc, affichée en plus, les distingue.
+- « Fuseaux différents » = heure différente à cet instant (Londres : une heure en hiver, deux en été).
+
+### Non vérifié
+- Essai sur appareil : sans objet (aucun écran).
+- Comportement sur un serveur dont la base de fuseaux serait ancienne (avant 2026c) : non testé ici ; le garde-fou S-R01 (ticket 001) le détecte.
 
 ## Recette PO (JJ/MM/AAAA)
 
