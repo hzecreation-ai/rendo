@@ -2,7 +2,7 @@
 
 Tenu par l'agent `qa`. Références : `docs/besoins.md`, `docs/architecture.md` (stratégie de test), tickets `docs/tickets/`.
 
-Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; partie « Statuts, rappels, visio et compteurs » ajoutée (QA ticket 004).
+Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.1 complété pour la logique métier (QA ticket 003) ; § 4 « Statuts, rappels, visio et compteurs » ajouté (QA ticket 004).
 
 ---
 
@@ -11,7 +11,7 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; partie « Statuts, ra
 ### 1.1 Niveaux de test
 | Niveau | Outil | Portée | Seuil / règle |
 |---|---|---|---|
-| Unitaire logique métier | <!-- À REMPLIR --> | Règles, calculs, cas de référence, bornes | <!-- ex. couverture ≥ 90 % --> |
+| Unitaire logique métier | Vitest (`packages/domain`, couverture v8) | Règles, calculs, cas de référence, bornes | couverture ≥ 90 % des lignes (`packages/domain/vitest.config.ts`) ; heures recalculées hors du code testé |
 | Données | | Stockage, migrations, export → import = identité | Chaque migration testée |
 | Réseau | | Services externes simulés, erreurs (401, 429, hors réseau) | Pas de réseau réel en test |
 | Interface | | Parcours principaux, textes, disposition | |
@@ -77,7 +77,58 @@ Ne pas lancer de « clean » global ni arrêter un démon de build partagé quan
 
 ---
 
-## Statuts, rappels, visio et compteurs (ticket 004)
+## 3. Créneaux libres et fuseaux horaires (ticket 003) — périmètre points 1 et 3, architecture 6.1 et 6.2, ADR 006
+
+Code : `packages/domain/src/slots/`. Les heures attendues sont recalculées hors du code testé : `Intl.DateTimeFormat` (décalage affiché) et la base de fuseaux de Windows (.NET `TimeZoneInfo`), qui concordent (QA 003, 14/12/2026). Professionnel de référence : `Africa/Casablanca` (UTC+0 toute l'année depuis le 2026-09-20).
+
+### 3.1 Référence et nominal
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| C-R01 | Plage du mardi 17–19 h (visio), maintenant = lundi 18/01/2027 8 h | 1ᵉʳ créneau mardi 19/01 17:00 UTC ; Paris « 18 h 00 » + « 17 h 00 » ; Montréal « 12 h 00 » ; arabe « 18:00 » / « 17:00 » | `reference-cases.test.ts` |
+| C-R02 | Mardi 16/03/2027 17 h au Maroc | Paris 18 h (encore UTC+1) ; Montréal 13 h (UTC−4 depuis le 14/03) | idem |
+| C-R03 | Mardi 06/07/2027 17 h au Maroc | Paris 19 h ; Montréal 13 h | idem |
+| C-R04 | Ramadan : lundi 15/02/2027 10 h sur place | 10:00 UTC ; Paris 11 h | idem ; garde-fou S-R01 |
+| C-R05 | Client au Maroc ou à Londres en hiver | une seule heure (`professional = null`) | `format-time.test.ts` |
+| C-R06 | Deux plages du même jour, visio et sur place | chaque créneau porte le mode de sa plage | `free-slots.test.ts` |
+| C-R07 | Valeurs par défaut | 60 min ; 15/30/45/60/90/120 ; 4 h ; 30 jours ; `Africa/Casablanca` ; semaine du lundi (S-001 à S-004, S-012) | `free-slots.test.ts`, `daylight-saving.test.ts` (D-09) |
+
+### 3.2 Changements d'heure
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| C-D01 | Client à Paris le 28/03/2027 ; créneaux 0, 1, 2 h au Maroc | 1 h, 3 h, 4 h à Paris | `daylight-saving.test.ts` (D-01) |
+| C-D02 | Client à Montréal le 14/03/2027, 6 h et 7 h UTC | 1 h puis 3 h | D-02 |
+| C-D03 | Retour à l'heure d'hiver (Montréal 07/11, Paris 31/10) | même heure affichée deux fois, heure du Maroc différente | D-03, D-04 |
+| C-D04 | Professionnel à Paris, plage 1–5 h le 28/03 ; 1–4 h le 31/10 | 3 créneaux ; 4 créneaux (durée réelle) | `free-slots.test.ts` |
+| C-D05 | Professionnel à Toronto, 1–4 h le 14/03 ; 1–3 h le 07/11 | 2 créneaux ; 3 créneaux | D-06, D-07 |
+| C-D06 | Heure sautée / doublée (2 h 30 à Paris) | avancée à 3 h 30 / première des deux | `zoned-time.test.ts` |
+
+### 3.3 Limites
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| C-L01 | Créneau qui finit à la fin de la plage ; plage trop courte | gardé ; aucun créneau | `free-slots.test.ts` |
+| C-L02 | Début exactement à maintenant + 4 h ; à maintenant + 30 jours | gardés (limites comprises) | idem |
+| C-L03 | Minuit : « 00:00 » de début, « 24:00 » ou « 00:00 » de fin | plage jusqu'à minuit du jour | idem |
+| C-L04 | Rendez-vous annulé ; rendez-vous qui touche sans chevaucher ; rendez-vous décalé | libère ; ne retire pas ; retire les deux créneaux touchés | idem |
+| C-L05 | Durées de 5 min et 8 h ; horizon 0 ; aucune plage ; tout pris | 12 créneaux / 1 ; aucun ; aucun ; aucun | idem |
+| C-L06 | Professionnel à Auckland (UTC+13) : jour de l'horizon déjà commencé chez lui, pas en UTC | créneau gardé | D-08 |
+| C-L07 | Jour différent chez le client (21 h la veille à Montréal ; minuit le lendemain à Paris) | `dayOffset` −1 / +1 | `format-time.test.ts`, D-05 |
+
+### 3.4 Invalides
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| C-E01 | Fuseau du navigateur inventé, vide, décalage fixe, nombre, absent, trop long | repli sur le fuseau du professionnel, sans erreur | `client-time-zone.test.ts`, `format-time.test.ts` |
+| C-E02 | Durée nulle ou non entière, délai ou horizon négatif, jour 7 ou −1, heure mal écrite, fuseau du professionnel inconnu | `RangeError` | `free-slots.test.ts`, `zoned-time.test.ts` |
+
+### 3.5 Contre-épreuves faites (QA 003)
+Délai `<` → `<=` ; statut annulé ignoré ; dernier jour pris en UTC ; « même heure » remplacé par « même nom de fuseau » ; heure sautée avec le décalage d'après : chaque mutation fait échouer au moins un test (détail dans le ticket 003).
+
+### 3.6 Non couvert
+- Phrase finale « heure du client — heure du professionnel » (clé `time.twoZones`) : texte à fixer par le PO ; à tester avec les écrans (tickets 007, 014).
+- Performance : mesurée à la main (30 jours, 14 plages de 12 h, créneaux de 5 min, 300 rendez-vous : environ 50 ms) ; pas de test automatique (il serait instable).
+
+---
+
+## 4. Statuts, rappels, visio et compteurs (ticket 004)
 
 Fonctions pures de `packages/domain` ; aucune ne lit l'horloge (`now` en paramètre). Valeurs : `docs/sources.md` S-005 (rappels 24 h et 60 min avant) et S-006 (visio de 15 min avant le début à 30 min après la fin). Toutes les heures sont des instants UTC ; « la veille » = 24 h avant l'instant, même si le fuseau du client change d'heure (ADR 006).
 
@@ -121,7 +172,7 @@ Envoi réel et relances (021-c) ; webhook et idempotence (021-c/d) ; salle de vi
 
 ---
 
-## 3. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
+## 5. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
 | Id | Entrée | Attendu | Test |
