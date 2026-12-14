@@ -67,6 +67,24 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
     Ce périmètre remplace la décision 10 (« pour les fonctionnalités on verra après ») pour la première version. Il pourra bouger après les entretiens de terrain.
 
+17. **Architecture validée.** Le porteur a validé `docs/architecture.md` et accepté d'un coup les douze réponses par défaut de sa partie 13 : « Je valide tout ». Sont donc décidés :
+    1. **Technologie** : un seul site web très soigné, qui sert aussi d'appli Android sur le Play Store.
+    2. **iPhone** : pas d'App Store dans la première version. Le client sur iPhone est servi dans son navigateur ; le professionnel sur iPhone ajoute le site à son écran d'accueil. À rouvrir si le pilote montre beaucoup de professionnels sur iPhone.
+    3. **Hébergement des données** : en Europe (Francfort).
+    4. **WhatsApp** : en direct avec Meta, sans intermédiaire. Le porteur ouvre lui-même les comptes.
+    5. **Comptes** (Meta, Google Play) : au nom de sa structure légale si elle existe, sinon à son nom.
+    6. **Rappels** : deux par rendez-vous, la veille et une heure avant.
+    7. **Connexion** : Google ou code par e-mail pour le professionnel ; code reçu sur WhatsApp pour le client. Ni mot de passe ni SMS.
+    8. **Notification** sur le téléphone du professionnel quand un client réserve, confirme ou annule.
+    9. **Nom du produit** : à choisir avant le ticket « rappels WhatsApp », pendant la phase de design.
+    10. **Budget du pilote** : environ 400 à 1 100 DH par mois, payés en dollars par carte. Accepté.
+    11. **iPhone pour les essais** : emprunté au besoin.
+    12. **Quand le professionnel annule** : le client reçoit automatiquement un message WhatsApp.
+
+    Les points 8 et 12 complètent le périmètre de la décision 16.
+
+18. **Tableau des tickets.** Le porteur a demandé une interface pour voir les tickets : « Est-ce qu'on pourrait utiliser un skill pour gestion ticket qui nous donne une interface pour voir ! » Aucun skill tout prêt de son catalogue ne lit les fiches du kit ; les plugins de gestion de tâches apportent chacun leur propre format. Son choix : « Un tableau fait pour nos fiches ». Un petit skill `/tableau` lit les fiches de `docs/tickets/` et affiche un tableau (à faire, en cours, en revue, terminé). Les fiches restent la référence et les agents travaillent comme avant ; rien ne sort de l'ordinateur.
+
 ## Points pas encore tranchés
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).

@@ -1,6 +1,6 @@
 # ADR 005 — Comptes et connexion
 
-- **Statut** : proposé (2026-12-14)
+- **Statut** : accepté (2026-12-14, par le porteur : « Je valide tout »)
 - **Besoins** : principe « deux types de comptes » (décision 8) ; périmètre points 1 (prêt en deux minutes) et 3 (réserver sans compte la première fois). ADR liées : 002, 004.
 - **Ticket** : à créer au découpage (connexion du professionnel ; compte client).
 
@@ -42,6 +42,8 @@ Documentation vérifiée le 2026-12-14 :
 
 ## Choix du porteur
 Question 7 de `docs/architecture.md`, partie 13.
+
+**Réponse du porteur (2026-12-14)** : « Je valide tout ». Question 7 : Google ou code par e-mail pour le professionnel, code WhatsApp pour le client ; ni mot de passe ni SMS.
 
 ## Conséquences
 - \+ Aucun mot de passe ; inscription du professionnel en un clic.

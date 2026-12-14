@@ -4,7 +4,7 @@
 > Chaque choix important a son ADR dans `docs/decisions/` (modèle : `docs/modeles/adr.md`).
 > Légende : **[VÉRIFIÉ le 2026-12-14]** = lu ce jour dans la documentation officielle (lien donné) ; **[NON VÉRIFIÉ]** = source officielle non lue, chiffre à confirmer ; **[ESTIMATION]** = calcul de l'architecte.
 
-- **Statut** : brouillon, à valider par le porteur (2026-12-14)
+- **Statut** : validé par le porteur le 2026-12-14 (« Je valide tout »)
 - **Sources** : `CLAUDE.md` (périmètre en 7 points), `docs/decisions.md` (décisions 1 à 16), `docs/besoins.md` (validé le 2026-12-14), `docs/etude-marche.md`, `research_notes/…/faisabilite_couts_regles.md` (chiffres du 2026-12-13, revérifiés ici quand ils servent).
 - **ADR** : 001 technologie web et mobile ; 002 serveur, données, hébergement ; 003 visio ; 004 rappels WhatsApp ; 005 comptes et connexion ; 006 heures et fuseaux horaires.
 
@@ -21,7 +21,7 @@
 7. Les données sont gardées dans une base hébergée en **Europe** (Francfort, en Allemagne). Les pays de l'Union européenne figureraient sur la liste de la CNDP des pays qui protègent assez les données ; nous n'avons pas pu relire la liste en vigueur : à confirmer.
 8. **Ce que ça coûte** : environ **400 à 700 DH au départ** (compte Play Store, nom de domaine pour un an, carte SIM pour WhatsApp), puis **400 à 1 100 DH par mois** pendant un pilote de 30 professionnels, puis **environ 45 DH par mois et par professionnel actif** qui fait 20 visios (20 DH sans visio), à comparer au prix visé de 50 à 150 DH. Détail en partie 8.4.
 9. Une nouvelle qui simplifie : depuis le **20 septembre 2026, le Maroc est revenu définitivement à l'heure GMT** ; il n'y a plus de changement d'heure pendant le ramadan. Le produit saura quand même suivre un futur changement.
-10. Avant de coder, il te reste **12 questions** (partie 13), chacune avec une réponse proposée par défaut.
+10. Les **12 questions** de la partie 13 ont été tranchées le 2026-12-14 : tu as accepté toutes les réponses proposées par défaut.
 
 ---
 
@@ -188,6 +188,7 @@ Toute la logique vit dans `packages/domain`, en fonctions pures testables sans b
 - **Fiche client** : à la réservation, on retrouve la fiche du professionnel par numéro de téléphone, sinon on la crée. Un client qui revient sans compte retrouve donc son historique chez ce professionnel.
 - **Rappels à planifier** : à la création ou au déplacement d'un rendez-vous, `domain` calcule les rappels (`DAY_BEFORE` à J-1 même heure, `HOUR_BEFORE` à H-1 ; un rappel dont l'heure est déjà passée est `SKIPPED`). Le nombre de rappels est un réglage (question 6).
 - **Réponse au rappel** : « Je confirme » → `CONFIRMED` ; « J'annule » → `CANCELLED` (par le client) et le créneau redevient libre ; réponse sur un rendez-vous déjà passé ou annulé → ignorée et notée.
+- **Annulation par le professionnel** (question 12, validée le 2026-12-14) : le rendez-vous passe à `CANCELLED`, le créneau redevient libre, les rappels restants sont `SKIPPED`, et le client reçoit un message WhatsApp automatique (modèle « utilitaire » `annulation_par_le_professionnel`, compté dans l'usage). Le modèle de données de la partie 5.2 est à compléter au découpage pour garder la trace de ce message.
 - **Fenêtre d'accès à la visio** : de 15 minutes avant le début à 30 minutes après la fin (valeurs par défaut, réglables).
 - **Compteurs d'usage** : messages WhatsApp envoyés et minutes de visio, par professionnel et par mois ; fonction `isOverMonthlyCap()` prévue mais **sans plafond** tant que le porteur ne l'a pas fixé.
 
@@ -401,6 +402,8 @@ Téléphone Android du porteur (Chrome, WhatsApp) : ouvrir l'adresse de recette 
 
 ### 13.1 Questions au porteur (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
 
+> **Réponse du porteur, 2026-12-14 : « Je valide tout ».** Les douze réponses par défaut ci-dessous sont donc des décisions. Elles sont reprises dans `docs/decisions.md` (décision 17) et dans les ADR concernées.
+
 1. **La technologie** : un seul site web très soigné, qui sert aussi d'appli Android sur le Play Store. *Recommandation : oui. C'est la solution la plus simple, une seule base de code, et la meilleure pour le client qui arrive depuis WhatsApp sans rien installer.* **Par défaut : oui.**
 2. **L'iPhone dans la première version.** Au Maroc, en novembre 2026, 78 % des téléphones sont sous Android et 22 % sous iPhone ([StatCounter](https://gs.statcounter.com/os-market-share/mobile/morocco)). Le **client** sur iPhone est servi de toute façon (visio dans Safari). La question ne concerne que **l'appli du professionnel**. Publier sur l'App Store demande : un compte Apple à 99 USD par an (≈ 1 000 DH), un Mac pour fabriquer l'appli — tu n'en as pas : soit une machine Mac louée à la minute dans GitHub (≈ 0,6 DH la minute, quelques dirhams par version), soit un Mac d'occasion (plusieurs milliers de dirhams, non vérifié) — et Apple refuse les applis qui ne sont « qu'un site emballé » : il faudrait y ajouter des fonctions propres au téléphone. *Recommandation : pas d'App Store en V1 ; un professionnel sur iPhone ajoute le site à son écran d'accueil (icône et notifications). On rouvre la question si le pilote montre beaucoup de professionnels sur iPhone.* **Par défaut : pas d'App Store en V1.**
 3. **Où héberger les données.** *Recommandation : en Europe (Francfort, Allemagne), chez un hébergeur simple (Render) à ≈ 140 DH par mois. Les pays de l'Union européenne figureraient sur la liste de la CNDP des pays à protection suffisante (liste en vigueur non relue, voir 13.2). Un hébergement au Maroc est possible mais plus cher et plus lourd à gérer (non chiffré), et la visio et WhatsApp passent de toute façon par l'étranger.* **Par défaut : Europe.**
@@ -445,3 +448,4 @@ Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de r
 ## Historique
 - 2026-12-14 — création (architecte), statut brouillon à valider par le porteur ; ADR 001 à 006 proposées.
 - 2026-12-14 — relecture du chef de projet : versions d'outils et retour du Maroc à GMT recoupés (registre npm, base de fuseaux IANA) ; réserve ajoutée sur la liste CNDP (résumé et question 3) ; « rendez-vous manqué » sorti de la V1 (5.2, 13.4) ; question 12 ajoutée (client prévenu quand le professionnel annule) ; visio dans l'appli Play Store ajoutée à l'essai prévu (13.2).
+- 2026-12-14 — **validé par le porteur** (« Je valide tout ») : les douze réponses par défaut de la partie 13.1 sont acceptées ; ADR 001 à 006 passées au statut « accepté » ; règle « annulation par le professionnel » ajoutée en 6.1.

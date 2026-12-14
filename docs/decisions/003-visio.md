@@ -1,6 +1,6 @@
 # ADR 003 — Service de visio
 
-- **Statut** : proposé (2026-12-14)
+- **Statut** : accepté (2026-12-14, par le porteur : « Je valide tout »)
 - **Besoins** : périmètre point 5 « la visio s'ouvre en un geste depuis le rappel, sans rien installer » ; règle de conception 2 ; décision 13.4 (visio incluse dans l'abonnement, plafond après le pilote). ADR liées : 001, 004.
 - **Ticket** : à créer au découpage (salle de visio).
 
@@ -36,6 +36,8 @@ Coûts pour une séance de 45 minutes à deux (90 minutes-participant, ≈ 0,7 G
 
 ## Choix du porteur
 Aucun choix propre à la visio ; le budget du pilote est la question 10 de l'architecture.
+
+**Réponse du porteur (2026-12-14)** : « Je valide tout » ; budget du pilote accepté (question 10).
 
 ## Conséquences
 - \+ Coût par séance environ deux à trois fois plus bas que les autres services ; marge préservée pour un abonnement de 50 à 150 DH.

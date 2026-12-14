@@ -1,6 +1,6 @@
 # ADR 004 — Rappels par WhatsApp
 
-- **Statut** : proposé (2026-12-14)
+- **Statut** : accepté (2026-12-14, par le porteur : « Je valide tout »)
 - **Besoins** : périmètre point 4 « le rappel part tout seul par WhatsApp, avec je confirme / j'annule » ; point 5 (visio depuis le rappel) ; décisions 13.4 et 13.9. ADR liées : 003, 005.
 - **Ticket** : à créer au découpage (rappels).
 
@@ -38,6 +38,8 @@ Documentation vérifiée le 2026-12-14 :
 
 ## Choix du porteur
 Questions 4 (direct ou intermédiaire), 5 (au nom de qui), 6 (nombre de rappels), 9 (nom du produit, qui devient le nom affiché sur WhatsApp) et 12 (message au client quand le professionnel annule : un modèle « utilitaire » de plus si la réponse est oui) de `docs/architecture.md`, partie 13.
+
+**Réponse du porteur (2026-12-14)** : « Je valide tout ». Question 4 : en direct avec Meta. Question 5 : comptes au nom de sa structure légale si elle existe, sinon à son nom. Question 6 : deux rappels, la veille et une heure avant. Question 9 : nom du produit à choisir avant le ticket « rappels WhatsApp ». Question 12 : oui, le client reçoit un message WhatsApp automatique quand le professionnel annule ; un quatrième modèle « utilitaire », `annulation_par_le_professionnel`, s'ajoute donc aux trois de la partie « Décision ».
 
 ## Conséquences
 - \+ Environ 0,23 DH par rappel ; boutons natifs ; réponse visible aussitôt.

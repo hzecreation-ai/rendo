@@ -1,6 +1,6 @@
 # ADR 002 — Serveur, données et hébergement
 
-- **Statut** : proposé (2026-12-14)
+- **Statut** : accepté (2026-12-14, par le porteur : « Je valide tout »)
 - **Besoins** : périmètre points 1 à 6 ; données personnelles (loi 09-08) ; projet antérieur `coach-saas-project` (décision 13.3). ADR liées : 001, 004, 006.
 - **Ticket** : 001 (squelette + CI), puis tickets « modèle de données ».
 
@@ -44,6 +44,8 @@ Documentation vérifiée le 2026-12-14 :
 
 ## Choix du porteur
 Question 3 (hébergement en Europe) et question 10 (budget) de `docs/architecture.md`, partie 13.
+
+**Réponse du porteur (2026-12-14)** : « Je valide tout ». Question 3 : hébergement en Europe (Francfort). Question 10 : budget du pilote accepté (environ 400 à 1 100 DH par mois, payés en dollars par carte).
 
 ## Conséquences
 - \+ Une seule application à déployer, plus une tâche planifiée.

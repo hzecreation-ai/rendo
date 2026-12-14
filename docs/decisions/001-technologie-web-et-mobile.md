@@ -1,6 +1,6 @@
 # ADR 001 — Technologie pour le web et le mobile
 
-- **Statut** : proposé (2026-12-14)
+- **Statut** : accepté (2026-12-14, par le porteur : « Je valide tout »)
 - **Besoins** : périmètre points 1 à 7 (`CLAUDE.md`), surtout le point 7 « en français et en arabe, sur le web et en appli mobile » ; trois règles de conception ; contexte d'usage (décision 15.2) ; accessibilité « courante » (décision 15.8). ADR liées : 002, 003, 005.
 - **Ticket** : 001 (squelette du projet + CI), après validation.
 
@@ -38,7 +38,9 @@ Documentation vérifiée le 2026-12-14 :
 - Interdits : pas de seconde base de code d'interface ; pas de bibliothèque d'interface qui force la gauche / droite physique.
 
 ## Choix du porteur
-Questions 1 (technologie) et 2 (iPhone) de `docs/architecture.md`, partie 13. Réponse à noter ici et dans `docs/decisions.md`.
+Questions 1 (technologie) et 2 (iPhone) de `docs/architecture.md`, partie 13.
+
+**Réponse du porteur (2026-12-14)** : « Je valide tout ». Question 1 : oui, un seul site web qui sert aussi d'appli Android sur le Play Store. Question 2 : pas d'App Store en V1 ; le professionnel sur iPhone ajoute le site à son écran d'accueil. Noté aussi dans `docs/decisions.md` (décision 17).
 
 ## Conséquences
 - \+ Une seule base de code pour le client, le professionnel, l'ordinateur et le téléphone.

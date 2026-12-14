@@ -1,6 +1,6 @@
 # ADR 006 — Heures et fuseaux horaires
 
-- **Statut** : proposé (2026-12-14)
+- **Statut** : accepté (2026-12-14, par le porteur : « Je valide tout »)
 - **Besoins** : clients vivant à l'étranger (`docs/besoins.md`, partie 2) ; rappels « la veille » et « une heure avant » ; consigne du chef de projet : « le Maroc change d'heure pendant le ramadan ». ADR liées : 002, 004.
 - **Ticket** : 001 (test garde-fou), puis tickets « créneaux » et « réservation ».
 
@@ -26,6 +26,8 @@ Documentation vérifiée le 2026-12-14 :
 
 ## Choix du porteur
 Aucun. À noter pour lui : la consigne « changement d'heure pendant le ramadan » n'est plus d'actualité depuis le 2026-09-20.
+
+**Réponse du porteur (2026-12-14)** : « Je valide tout » (aucun choix n'était demandé ; l'information lui a été signalée).
 
 ## Conséquences
 - \+ Exact pour le Maroc comme pour la diaspora, y compris sur des téléphones non mis à jour.
