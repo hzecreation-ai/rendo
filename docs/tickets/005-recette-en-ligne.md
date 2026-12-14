@@ -1,6 +1,6 @@
 # Ticket 005 — Environnement de recette en ligne (Render, Francfort)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-14, PR #5, accord du porteur) ; CA7 (essai sur appareil) à faire après la création de la recette par le porteur
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
