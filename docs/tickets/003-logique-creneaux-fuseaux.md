@@ -36,7 +36,7 @@
 ## Textes exacts
 | Clé | Texte | Relu PO |
 |---|---|---|
-| `time.oneZone` (une seule heure : client au Maroc, à la même heure que le Maroc, ou fuseau du client inconnu) | fr : « {time} (heure du Maroc) » — ar : « {time} (بتوقيت المغرب) » | ☑ 2026-12-14 |
+| `time.oneZone` (une seule heure : client au Maroc, à la même heure que le Maroc, ou fuseau du client inconnu) | fr : « {time} (heure du Maroc, GMT) » — ar : « {time} (بتوقيت المغرب، GMT) » | ☑ 2026-12-14 |
 | `time.twoZones` (forme « heure du client — heure du professionnel », même jour) — **non utilisé en V1 (décision 25)** | fr : « {clientTime} chez vous ({proTime} au Maroc) » — ar : « {clientTime} بتوقيتكم ({proTime} بتوقيت المغرب) » | ☑ 2026-12-14 |
 | `time.twoZonesOtherDay` (le jour du Maroc diffère de celui du client, `dayOffset` ≠ 0) — **non utilisé en V1 (décision 25)** | fr : « {clientTime} chez vous ({proTime} au Maroc, {proDate}) » — ar : « {clientTime} بتوقيتكم ({proTime} بتوقيت المغرب، {proDate}) » | ☑ 2026-12-14 |
 
@@ -64,7 +64,7 @@ Aucune (les valeurs par défaut sont fixées par le PO, partie 13.3 de l'archite
 - 2026-12-14, PO (recette) : heures des rendez-vous toujours avec les minutes (« 9 h 00 », « 09:00 ») : une liste de créneaux reste alignée et une heure dans un message ne se lit pas de travers [P] ; la maquette P3 écrit « 9 h » pour les plages saisies par le professionnel : au designer de confirmer la forme des créneaux au ticket 014.
 - 2026-12-14, PO (recette) : bornes comprises pour le délai minimal et l'horizon (un créneau qui commence exactement à maintenant + 4 h ou + 30 jours est proposé) ; horizon compté en 30 × 24 h (sans effet au Maroc) : acceptés [P] (S-003, S-004).
 - 2026-12-14, PO (recette) : découpe depuis le début de la plage, un créneau finit au plus tard à la fin de la plage ; heure sautée au changement d'heure avancée, heure doublée prise une fois : acceptés [P] (S-020).
-- 2026-12-14, PO : décision 25 du porteur (« d'abord le Maroc seulement ») : en V1, toutes les heures montrées au client (écrans, rappels, messages) sont l'heure du Maroc, avec `time.oneZone` ou la note « Heures du Maroc » (ticket 014) ; `time.twoZones` et `time.twoZonesOtherDay` ne sont pas utilisés, ni les règles « chez vous », « calendrier du client » et « heure du Maroc sur chaque créneau » ci-dessus [P] (S-026, qui remplace S-019 en V1). Le code de ce ticket ne change pas : le calcul des fuseaux reste en place, sans être affiché, pour plus tard si la diaspora le demande.
+- 2026-12-14, PO : décision 25 du porteur (« d'abord le Maroc seulement ») : en V1, toutes les heures montrées au client (écrans, rappels, messages) sont l'heure du Maroc, avec `time.oneZone` ou la note « Heures du Maroc (GMT) » (ticket 014) ; `time.twoZones` et `time.twoZonesOtherDay` ne sont pas utilisés, ni les règles « chez vous », « calendrier du client » et « heure du Maroc sur chaque créneau » ci-dessus [P] (S-026, qui remplace S-019 en V1). Le code de ce ticket ne change pas : le calcul des fuseaux reste en place, sans être affiché, pour plus tard si la diaspora le demande.
 
 ## Réalisation (développeur, 14/12/2026)
 
@@ -205,3 +205,4 @@ Chaque mutation annulée (`git checkout` du fichier) ; `git diff` vide ensuite.
 - **4 conditions** : (1) revue + QA verte écrite dans le ticket : oui ; (2) CI : sans dépôt distant, suite locale verte ; (3) changement visible : sans objet (aucun écran) ; (4) accord du porteur : non applicable (PR locale). Recette PO : acceptée avec réserves, réserves reportées dans les tickets concernés (fusion `docs/recette-003-004`).
 - **Points suivis** : conflit attendu avec 004 dans `packages/domain/src/index.ts` (traité à la fusion de 004) ; doublons de types (`AvailabilityMode`/`AppointmentMode`, `DisplayLocale`/`MessageLocale`, `ExistingAppointment.status` en texte libre) confiés au ticket 038.
 - **Décision** : **approuvée**, fusionnée dans `develop` le 2026-12-14 (`git merge --no-ff`).
+- 2026-12-14, chef de projet : décision 26 du porteur : sur les écrans du client et dans les rappels, le fuseau est précisé : « heure du Maroc, GMT » (fr) / « بتوقيت المغرب، GMT » (ar, à faire relire) ; aucune mention de l'heure sur les écrans du professionnel.

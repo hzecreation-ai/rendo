@@ -54,7 +54,7 @@ Le client qui ouvre le lien du professionnel voit son nom et son métier, choisi
 | `booking.chooseSlot.title` | à fixer par le PO (fr, ar) | ☐ |
 | `booking.chooseSlot.mode.video` / `booking.chooseSlot.mode.inPerson` | à fixer par le PO | ☐ |
 | `booking.chooseSlot.noSlot` | à fixer par le PO | ☐ |
-| `booking.chooseSlot.timeZoneNote` (dite une fois, discrète) | fr : « Heures du Maroc » — ar : « بتوقيت المغرب » (arabe à faire relire par un locuteur natif sur capture) | ☑ 2026-12-14 |
+| `booking.chooseSlot.timeZoneNote` (dite une fois, discrète) | fr : « Heures du Maroc (GMT) » — ar : « بتوقيت المغرب (GMT) » (arabe à faire relire par un locuteur natif sur capture) | ☑ 2026-12-14 |
 | `booking.notFound` | à fixer par le PO | ☐ |
 
 ## Hors périmètre
@@ -71,7 +71,7 @@ Aucune.
 - 2026-12-14, PO : si le porteur accepte la question 5 (mode par plage horaire), le mode (visio ou sur place) est indiqué à côté de chaque heure, sans étape de choix en plus.
 - 2026-12-14, porteur : « Oui, par plage horaire » (décision 20.4) ; « ce thème est appliqué aussi à ses clients » (décision 19). CA4 et CA6 précisés par l'architecte.
 - 2026-12-14, PO (recette du ticket 003) : CA10 ajouté (affichage des heures, textes `time.*` fixés au ticket 003) [P] (S-019).
-- 2026-12-14, PO : décision 25 du porteur (« d'abord le Maroc seulement ») appliquée : jours et heures toujours à l'heure du Maroc, « Heures du Maroc » dit une fois et discrètement (`booking.chooseSlot.timeZoneNote`) ; plus d'heure « chez vous », de deuxième heure, de calendrier du client ni de bascule après le premier affichage (CA2, CA3, CA9, CA10 réécrits) [P] (S-026, qui remplace S-019 en V1). Le calcul des fuseaux du ticket 003 (`formatTimeForClient`, `resolveClientTimeZone`) **reste dans le code, sans être affiché**, pour plus tard si la diaspora le demande. « (GMT) », présent sur les planches d'identité, n'est pas repris : l'heure légale du Maroc a changé en 2018 et en 2026, « heure du Maroc » reste vrai dans tous les cas.
+- 2026-12-14, PO : décision 25 du porteur (« d'abord le Maroc seulement ») appliquée : jours et heures toujours à l'heure du Maroc, « Heures du Maroc (GMT) » dit une fois et discrètement (`booking.chooseSlot.timeZoneNote`) ; plus d'heure « chez vous », de deuxième heure, de calendrier du client ni de bascule après le premier affichage (CA2, CA3, CA9, CA10 réécrits) [P] (S-026, qui remplace S-019 en V1). Le calcul des fuseaux du ticket 003 (`formatTimeForClient`, `resolveClientTimeZone`) **reste dans le code, sans être affiché**, pour plus tard si la diaspora le demande. « (GMT) », présent sur les planches d'identité, n'est pas repris : l'heure légale du Maroc a changé en 2018 et en 2026, « heure du Maroc » reste vrai dans tous les cas.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
@@ -86,3 +86,4 @@ Aucune.
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+- 2026-12-14, chef de projet : décision 26 du porteur : sur les écrans du client et dans les rappels, le fuseau est précisé : « heure du Maroc, GMT » (fr) / « بتوقيت المغرب، GMT » (ar, à faire relire) ; aucune mention de l'heure sur les écrans du professionnel.

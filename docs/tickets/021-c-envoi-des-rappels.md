@@ -41,7 +41,7 @@ Toutes les 5 minutes, la tâche planifiée envoie les messages dus (`Reminder` `
 | Modèle `rappel_sur_place` (fr, ar) : corps et boutons « Je confirme », « J'annule » | à fixer par le PO, vouvoiement, catégorie utilitaire sans contenu promotionnel | ☐ |
 | Modèle `rappel_visio` (fr, ar) : corps et boutons « Je confirme », « J'annule », « Rejoindre la visio » | à fixer par le PO | ☐ |
 | Modèle `annulation_par_le_professionnel` (fr, ar) : corps, sans bouton | à fixer par le PO | ☐ |
-| Format de l'heure dans le message | texte `time.oneZone` du ticket 003 (« 17 h 00 (heure du Maroc) »), dit une fois dans le message, précédé de la date au Maroc (« mardi 19 janvier ») ; texte exact du message à fixer avec les modèles | ☐ |
+| Format de l'heure dans le message | texte `time.oneZone` du ticket 003 (« 17 h 00 (heure du Maroc, GMT) »), dit une fois dans le message, précédé de la date au Maroc (« mardi 19 janvier ») ; texte exact du message à fixer avec les modèles | ☐ |
 
 ## Hors périmètre
 - Réception des réponses (021-d) ; branchement réel (021-z).
@@ -56,7 +56,7 @@ Aucune.
 - 2026-12-14, PO : les deux modèles de rappel disent que ce numéro n'envoie que des rappels et ne lit pas les messages, et invitent à contacter directement le professionnel (S-008). Texte exact fixé juste avant le développement.
 - 2026-12-14, PO : le texte de `rappel_sur_place` ne mentionne jamais le lieu (« sur place ») : il sert aussi aux rendez-vous en visio tant que la visio est cachée (ticket 004, CA6).
 - 2026-12-14, PO (recette des tickets 003 et 004) : les modèles de rappel donnent **la date et l'heure** du rendez-vous, jamais « demain », « ce soir » ni « dans une heure » [P] (S-018). Raisons : le rappel de la veille part 24 h avant l'instant (ADR 006) et peut tomber le même jour à la montre d'un client dont le pays change d'heure ; la tâche passe toutes les 5 minutes et un nouvel essai peut partir jusqu'à 30 minutes plus tard. Heure écrite avec les textes `time.*` du ticket 003 (le Maroc toujours en clair) ; aucun nom de fuseau d'`Intl`.
-- 2026-12-14, PO : décision 25 du porteur appliquée. Les rappels et le message d'annulation donnent la date et l'heure **du Maroc**, avec `time.oneZone` (« 17 h 00 (heure du Maroc) ») ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » ni de date dans le calendrier du client (CA2 et « Textes exacts » réécrits) [P] (S-026). La règle « date et heure, jamais demain ni dans une heure » reste (S-018) : la tâche peut envoyer jusqu'à 30 minutes en retard, et un client hors du Maroc lit le message à une autre heure que la sienne.
+- 2026-12-14, PO : décision 25 du porteur appliquée. Les rappels et le message d'annulation donnent la date et l'heure **du Maroc**, avec `time.oneZone` (« 17 h 00 (heure du Maroc, GMT) ») ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » ni de date dans le calendrier du client (CA2 et « Textes exacts » réécrits) [P] (S-026). La règle « date et heure, jamais demain ni dans une heure » reste (S-018) : la tâche peut envoyer jusqu'à 30 minutes en retard, et un client hors du Maroc lit le message à une autre heure que la sienne.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
@@ -71,3 +71,4 @@ Aucune.
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+- 2026-12-14, chef de projet : décision 26 du porteur : sur les écrans du client et dans les rappels, le fuseau est précisé : « heure du Maroc, GMT » (fr) / « بتوقيت المغرب، GMT » (ar, à faire relire) ; aucune mention de l'heure sur les écrans du professionnel.
