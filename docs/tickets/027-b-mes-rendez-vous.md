@@ -55,6 +55,7 @@ Aucune.
 - 2026-12-14, PO : ce que voit le client « avec compte » (point 13.3 de l'architecture) : la liste de ses rendez-vous et, pour chacun, le contenu de C4 ; **rien de plus** en V1.
 - 2026-12-14, PO : « Supprimer mon compte » sur cet écran recommandé au porteur (question 4) : il supprime le compte de connexion et défait le lien avec les fiches ; les fiches restent chez chaque professionnel, qui peut les supprimer. À ajouter à ce ticket si le porteur l'accepte.
 - 2026-12-14, porteur : accepté (décision 20.3). Architecte : fait dans un sous-ticket à part, 027-c, pour garder celui-ci de taille S ; C7 lui laisse la place d'une action secondaire.
+- 2026-12-14, PO (recette du ticket 003) : l'heure de chaque ligne (CA2) est écrite avec les textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (aucun nom de fuseau d'`Intl`) ; si un professionnel n'est pas dans un fuseau du Maroc, nouveaux textes à demander au PO [P] (S-019).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

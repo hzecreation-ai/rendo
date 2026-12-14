@@ -66,6 +66,7 @@ Aucune.
 - 2026-12-14, PO : la mention d'information de C2 suit le guide de la CNDP pour les formulaires (responsable, finalité, destinataires dont Meta pour WhatsApp, droits d'accès, de rectification et d'opposition, numéro de récépissé CNDP une fois obtenu) [F] (S-014) ; texte court à l'écran et lien vers la page de confidentialité si le porteur accepte la question 3. La question d'une case à cocher, évoquée par ce guide, est tranchée dans ce ticket avant le développement.
 - 2026-12-14, PO : aucun message WhatsApp ne part après la réservation ; C3 est la seule confirmation du client. Ses textes devront donc redire clairement le jour, l'heure et l'arrivée d'un rappel sur WhatsApp la veille.
 - 2026-12-14, porteur : page « confidentialité » acceptée (décision 20.2) ; elle arrive au ticket 037, qui ajoute le lien depuis C2. Mode par plage horaire accepté (décision 20.4) : CA5 précisé par l'architecte.
+- 2026-12-14, PO (recette du ticket 003) : l'heure du récapitulatif C3 (CA7) est écrite avec les textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (le Maroc toujours en clair, date du Maroc en entier si le jour diffère, aucun nom de fuseau d'`Intl`) ; la date est celle du calendrier du client [P] (S-019).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
