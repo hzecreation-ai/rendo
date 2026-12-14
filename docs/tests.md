@@ -2,7 +2,7 @@
 
 Tenu par l'agent `qa`. Références : `docs/besoins.md`, `docs/architecture.md` (stratégie de test), tickets `docs/tickets/`.
 
-Historique : <!-- JJ/MM/AAAA — § N ajouté (QA ticket NNN) -->
+Historique : 14/12/2026 — § 2 ajouté (QA ticket 001).
 
 ---
 
@@ -46,7 +46,38 @@ Ne pas lancer de « clean » global ni arrêter un démon de build partagé quan
 
 ---
 
-## 2. Fonctionnalité A (ticket NNN) — besoins AAA-1
+## 2. Squelette et garde-fous (ticket 001)
+
+### 2.1 Référence et nominal
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| S-R01 | `Africa/Casablanca` le 2027-02-15 et le 2027-07-01 | décalage 0 (ADR 006) | `packages/domain/src/time/time-zone.test.ts` |
+| S-R02 | Paris hiver / été, Toronto hiver, Kolkata, UTC | +60 / +120, −300, +330, 0 | idem |
+| S-R03 | `GET /api/health`, base `rdv_test` démarrée | 200 `{"status":"ok"}`, `Cache-Control: no-store` | `apps/web/src/app/api/health/route.int.test.ts` |
+| S-R04 | Page `/` (Chromium, WebKit ; téléphone, ordinateur) | 200, titre « RDV Pro », `lang="fr"`, axe sans violation critique ou sérieuse, aucune erreur console | `e2e/tests/home.spec.ts` |
+| S-R05 | En-têtes de toute réponse | CSP avec `frame-ancestors 'none'`, `default-src 'self'`, `object-src 'none'` ; `nosniff` ; `strict-origin-when-cross-origin` ; pas de `X-Powered-By` | `apps/web/src/security-headers.test.ts`, `e2e/tests/home.spec.ts` |
+
+### 2.2 Erreurs
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| S-E01 | Base injoignable (port 1) | 503 `{"status":"error"}`, sans détail technique | `route.int.test.ts`, `packages/db/src/health.int.test.ts` |
+| S-E02 | `DATABASE_URL` absente | 503 `{"status":"error"}` | `route.int.test.ts` |
+| S-E03 | Fuseau inconnu | `RangeError` | `time-zone.test.ts` |
+| S-E04 | Base de test arrêtée | les tests `*.int.test.ts` échouent (jamais sautés) | contre-épreuve QA 001 (`TEST_DATABASE_URL` vers le port 1) |
+
+### 2.3 Garde-fous d'architecture
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| S-A01 | Import interdit entre modules (partie 4 de l'architecture), par nom de paquet, chemin relatif ou import dynamique | `pnpm lint` échoue avec « Dépendance interdite entre modules » | `tests/module-boundaries.test.ts` (20 interdits, 7 autorisés) |
+| S-A02 | `domain` importe React, Next.js, Prisma, `node:*` | erreur de lint | idem |
+
+### 2.4 Non couvert par un test automatique
+- `pnpm dev` et `next start` lisent le `.env.local` de la racine : vérifié à la main (QA 001), pas de test.
+- Police agrandie, thème sombre, arabe : sans objet pour la page provisoire (tickets 007, 032).
+
+---
+
+## 3. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
 | Id | Entrée | Attendu | Test |

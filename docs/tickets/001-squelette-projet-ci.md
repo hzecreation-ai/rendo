@@ -1,6 +1,6 @@
 # Ticket 001 — Squelette du projet et commandes locales
 
-- **Statut** : en revue
+- **Statut** : revue + QA rouge (14/12/2026), retour au développeur
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -143,7 +143,78 @@ Résultats du 14/12/2026 (poste Windows, Docker démarré) :
 - `.editorconfig` modifié (2 espaces pour le code), hors liste du ticket mais nécessaire pour être cohérent avec Prettier.
 - Non vérifié sur l'appareil de test (téléphone du porteur) : page provisoire sans enjeu visuel ; formats téléphone couverts par Playwright (Pixel 7, iPhone 15).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (14/12/2026)
+
+**Verdict : rouge** (un bloquant, petit à corriger). Le squelette est propre, les tests sont solides et la suite est verte, mais `pnpm dev` ne lit pas le `.env.local` de la racine : en local, `/api/health` répond 503 alors que la base tourne.
+
+Passe faite dans un worktree séparé (`rdv-pro-001-qa`, branche `qa/001-squelette` partie de `feature/001-squelette`, la branche étant prise par le worktree du développeur) : le commit de test et ce commit de revue sont à reporter sur `feature/001-squelette` (avance rapide).
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, puis `pnpm test:e2e` (`E2E_PORT=3197` pour ne pas gêner le worktree du développeur). Base `rdv-pro-db-1` (port 5433) démarrée.
+- Résultat `pnpm check` : vert. Prettier, ESLint (0 avertissement), types, build Next.js (`/` statique, `/api/health` dynamique). Vitest : **43 tests**, 0 échec, 0 ignoré (27 règles d'architecture dont 8 ajoutées par la QA, 7 `domain` avec couverture 100 % des lignes, 2 `db`, 7 `web` dont 3 d'intégration).
+- Résultat `pnpm test:e2e` : **16 tests** verts (4 tests × Chromium/WebKit × téléphone/ordinateur), 0 échec.
+
+### Critères d'acceptation
+- CA1 : ✅ lecture : 7 paquets `@rdv/*` aux bons emplacements, `packageManager: pnpm@10.22.0`, `engines.node` 24.24.0, `.nvmrc`, `engine-strict=true` ; pas d'`apps/android`.
+- CA2 : ✅ versions installées conformes à la partie 3.3 (`pnpm -r list`), sans `^` ni `~`, figées dans `pnpm-lock.yaml`. Écarts TypeScript et ESLint vérifiés sur le registre npm (voir « Écarts déclarés »).
+- CA3 : ❌ `pnpm check`, `pnpm format` (aucune modification), `pnpm test:e2e`, `pnpm build`, `pnpm db:migrate` (« Already in sync », `.env.local` racine lu par Prisma), `pnpm --filter @rdv/domain test` et la forme « un seul fichier » sans `--` (1 fichier lancé ; avec `--` : 2 sur 2, l'écart est confirmé) fonctionnent. **Mais `pnpm dev` ne lit pas `.env.local` à la racine** : voir le bloquant.
+- CA4 : ✅ `tests/module-boundaries.test.ts` + contre-épreuves (ci-dessous).
+- CA5 : ✅ `docker-compose.yml` (`postgres:18.7`, service `db`, port lié à `127.0.0.1` seulement) ; `.env.example` : les 14 variables de la partie 5.4, toutes vides ; `git check-ignore` confirme `.env`, `.env.local`, `.env.production` ignorés et `.env.example` suivi.
+- CA6 : ✅ route et tests d'intégration (base OK → 200, base injoignable → 503, sans `DATABASE_URL` → 503). Réserve : en usage local la route répond 503 (bloquant ci-dessous), ce que les tests ne voient pas parce qu'ils posent `DATABASE_URL` eux-mêmes.
+- CA7 : ✅ `e2e/tests/home.spec.ts` : page affichée, axe sans violation critique ou sérieuse, Chromium et WebKit.
+- CA8 : ✅ `time-zone.test.ts` (2027-02-15 et 2027-07-01 à UTC+0) + contre-épreuve.
+- CA9 : ✅ unitaire + Playwright sur le site construit ; vu aussi à la main sur `pnpm dev` (CSP avec `'unsafe-eval'` en développement seulement, `X-Powered-By` absent).
+- CA11 : sans objet pour la QA (chef de projet). À noter pour lui : `CLAUDE.md` garde encore `test -- slots.test.ts` et « Node 24 est à installer ».
+- CA12 : ⚠️ suite verte ; aucun secret ni chemin du poste dans le diff (recherche sur `C:\`, nom d'utilisateur, adresses, mots de passe, jetons ; `pnpm-lock.yaml` sans chemin absolu). Points à trancher au ticket 030 : voir « Mineur ».
+
+### Conditions de vérification
+- Petit écran : ✅ (Pixel 7, iPhone 15 et ordinateur, Playwright) ; états erreur : ✅ (`/api/health` sans base et sans `DATABASE_URL`) ; thème, police agrandie, hors ligne, valeurs extrêmes : sans objet (page provisoire, non cochées).
+
+### Revue de code
+Bloquant :
+- `apps/web/next.config.ts:9` — `loadEnvConfig(repositoryRoot)` ne charge rien : `@next/env` garde en cache le premier chargement (celui que Next.js fait pour `apps/web`) et sort aussitôt si `__NEXT_PROCESSED_ENV` est posé. Résultat mesuré avec `DATABASE_URL` dans `.env.local` à la racine : `pnpm dev` → `/api/health` **503** ; même chose avec `next start`. Avec la même adresse posée dans le terminal : 200 `{"status":"ok"}`. Le pas 6 de « Comment tester » et la ligne « `pnpm dev` : … `{"status":"ok"}` » ne se reproduisent donc pas sur un poste propre. Correction essayée par la QA puis annulée : `loadEnvConfig(repositoryRoot, isDev, undefined, true)` (rechargement forcé) → 200 `{"status":"ok"}` sous `pnpm dev`. À corriger par le développeur, avec une preuve (test ou contre-épreuve consignée), et à revérifier sous `next start`.
+
+Important :
+- `eslint.config.mjs:21-40` — la liste des modules Node interdits dans `domain` est partielle : `import { randomUUID } from "crypto"` (ou `"path"`, `"os"`…, sans le préfixe `node:`) passe le lint **et** les types (vérifié : `tsc` à 0 dans `packages/domain`, `types: []` ne suffit pas). Proposition : remplacer `"fs"`, `"net"`, `"http"`, `"https"`, `"child_process"` par `...builtinModules` de `node:module` (et leurs sous-chemins `x/*`), et ajouter un cas « domain → crypto (sans node:) » au test.
+
+Mineur :
+- `apps/web/AGENTS.md` — fichier écrit par `next dev` pour les assistants de code, versionné mais absent de la liste « Fichiers ». Le garder ou l'ignorer (`.gitignore`) est à trancher par le tech-lead avant la publication (ticket 030).
+- `pnpm audit` : 1 faille « haute » (`effect` ≤ 3.22.0, déni de service par expression régulière), amenée par l'outil `prisma` (dépendance de développement, pas dans le site). À suivre à la prochaine montée de Prisma 7.x.
+- `packages/db/src/testing.ts:9` — `??` : une `TEST_DATABASE_URL` vide donne une adresse vide ; `||` serait plus sûr. Sans effet aujourd'hui.
+- Pour le ticket 030 (dépôt public), hors de ce diff : les commits portent l'adresse e-mail personnelle de l'auteur ; `docs/deploiement.md` (texte antérieur au ticket) cite un logiciel installé sur le poste et le dossier d'installation de Node.
+- Prisma affiche à chaque commande un encart « mettez à jour vers `prisma@latest` » (une 8.0 rc) : à ne pas suivre (partie 3.3).
+
+Écarts déclarés par le développeur :
+- TypeScript 6.0.3 : **justifié** (vérifié : `typescript-eslint` 8.75.0 et `eslint-config-next` 16.5.1 demandent `typescript >=4.8.4 <6.1.0` ; 6.0.3 est la dernière 6.x). À signaler à l'architecte (13.2).
+- ESLint 9.39.5 : **justifié** (`eslint-plugin-react` 7.37.5, dernière version, demande `eslint ^9.7` au plus) ; 9.39.5 porte l'étiquette npm `maintenance` mais aussi la mention « no longer supported ». Risque accepté pour un outil de développement ; à rouvrir dès qu'`eslint-config-next` accepte ESLint 10.
+- Port 5433 et nom de projet compose fixe : **justifiés** (port lié à `127.0.0.1` seulement ; un seul conteneur et un seul volume pour tous les worktrees, cohérent avec « jamais de `down -v` »).
+- Bibliothèques installées sans usage : **acceptable** (CA2 demande de figer les versions) ; `livekit-server-sdk` et `web-push` déjà fermés hors d'`integrations` par le lint.
+- CSP avec `'unsafe-inline'` pour les scripts : **acceptable pour la page provisoire**, avec `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`. À réexaminer à la mise en ligne (ticket 005, avec `Strict-Transport-Security`), quand les pages réelles existeront.
+- `.editorconfig` : **justifié** (aligné sur Prettier, 2 espaces).
+- Commande « un seul test » sans `--` : **confirmée** par la QA (avec `--` : 2 fichiers sur 2 ; sans : 1).
+- Vite 8.4.3 ajouté : justifié (dépendance « paire » de Vitest 5).
+
+### Petites corrections faites par la QA (commit séparé)
+- Aucune dans le code.
+
+### Tests ajoutés par la QA
+- `tests/module-boundaries.test.ts`, 8 cas interdits (commit séparé) : domain → i18n, domain → db par import dynamique, db → i18n, i18n → db, integrations → db par chemin relatif, jobs → web, web → jobs, domain → Next.js. Chaque zone de la règle a maintenant au moins un cas.
+- `docs/tests.md` : partie 2 (cas S-R, S-E, S-A du squelette).
+
+### Contre-épreuves
+- Fichier `packages/domain/src/forbidden-sample.ts` avec `import { getDb } from "@rdv/db"` → `pnpm lint` code 1, « Dépendance interdite entre modules … `domain` ne dépend d'aucun autre module » ; fichier supprimé.
+- Zone `domain` réduite dans `eslint.config.mjs` → 3 cas de `module-boundaries` échouent ; zone `i18n` réduite → les 2 cas `i18n` échouent (dont un ajouté par la QA) ; annulées.
+- `security-headers.ts` : `frame-ancestors 'self'` → « interdit l'affichage du site dans un cadre » échoue ; annulée.
+- `packages/db/src/health.ts` : `return true` dans le `catch` → « répond faux … quand la base ne répond pas » échoue ; annulée.
+- `route.ts` : `reachable = true` en cas d'erreur → « répond 503 quand DATABASE_URL n'est pas définie » échoue ; annulée.
+- `time-zone.ts` : +60 au résultat → les 2 garde-fous Casablanca et 3 autres cas échouent ; annulée.
+- Base injoignable (`TEST_DATABASE_URL` vers le port 1) → « répond vrai quand la base répond » échoue (pas sauté).
+- `git status` et `git diff` vides après chaque annulation.
+
+### Non vérifié
+- Non vérifié sur l'appareil de test (téléphone du porteur) : page provisoire sans enjeu visuel ; formats téléphone couverts par Playwright.
+- Arrêt réel du conteneur de base (partagé entre agents) : remplacé par une adresse injoignable.
+- CI GitHub Actions (ticket 031).
 
 ## Recette PO (JJ/MM/AAAA)
 
