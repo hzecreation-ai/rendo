@@ -39,6 +39,10 @@ async function layoutProblems(page: Page): Promise<string[]> {
     for (const element of elements) {
       const box = element.getBoundingClientRect();
       if (box.right > root.clientWidth + 1 || box.left < -1) problems.push(`coupé : ${describe(element)}`);
+      // Texte qui déborde de sa propre boîte (libellé trop long pour son bouton) ; un champ défile, lui.
+      if (element.tagName !== "INPUT" && element.scrollWidth > element.clientWidth + 1) {
+        problems.push(`texte qui déborde : ${describe(element)}`);
+      }
     }
     for (let i = 0; i < elements.length; i += 1) {
       for (let j = i + 1; j < elements.length; j += 1) {
@@ -236,6 +240,29 @@ test.describe("police agrandie à 200 %", () => {
         fullPage: true,
       });
       await testInfo.attach(`elements-${locale}-200`, { body: capture, contentType: "image/png" });
+    });
+
+    // Ajouté par la QA (maquette « Éléments de base », critère 10) : le plus petit téléphone visé.
+    test(`à 320 px de large, rien n'est coupé ni superposé (${locale})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      if (locale === "ar") await openInArabic(page);
+      else await page.goto(PAGE_PATH);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      expect(await layoutProblems(page)).toEqual([]);
+    });
+  }
+});
+
+// Ajouté par la QA : le lien de langue ne sort jamais du site, même avec une adresse de retour fabriquée.
+test.describe("lien de langue fabriqué", () => {
+  for (const returnTo of ["//exemple.com", "/\\exemple.com", "https://exemple.com", "/نادية"]) {
+    test(`retour « ${returnTo} » : reste sur notre site`, async ({ request, baseURL }) => {
+      const response = await request.get(`/langue?vers=ar&retour=${encodeURIComponent(returnTo)}`, {
+        maxRedirects: 0,
+      });
+      expect(response.status()).toBe(303);
+      const location = new URL(response.headers()["location"] ?? "", baseURL);
+      expect(location.origin).toBe(new URL(baseURL!).origin);
     });
   }
 });

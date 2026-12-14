@@ -14,6 +14,8 @@ const PAGE_PATH = "/exemples/elements-de-base";
 const SAMPLE_EMAIL = "nadia.tazi@example.com";
 
 export async function generateMetadata(): Promise<Metadata> {
+  // Sans cette ligne, le titre de la page partait dans la réponse « introuvable » de la production.
+  if (!areSamplePagesEnabled(process.env)) notFound();
   const t = await getTranslations("sampleElements");
   return { title: t("metaTitle"), robots: { index: false, follow: false } };
 }
