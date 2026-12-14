@@ -2,6 +2,7 @@
 
 *Version 1 du 2026-12-14, rédigée par le designer. Statut : **validé par le porteur le 2026-12-14** : piste 1 « Carnet » retenue, accroche au « vous » acceptée (« Je valide tout », décision 22 de `docs/decisions.md`).*
 *Sources : décision 19 de `docs/decisions.md`, `CLAUDE.md` (périmètre, ton), `themes.md`, `principes.md`, `nom-du-produit.md`.*
+*Nom du produit : **Rendo** (décision 28 du 2026-12-14). Le logo est proposé dans `logo.md` ; les planches `identite/produit-*.html` gardent le nom de travail de l'époque.*
 
 ---
 
@@ -156,7 +157,7 @@ Les phrases « Le rappel part tout seul » et « en un geste » décrivent le p�
 - **Accessibilité « courante »** : contrastes ci-dessus ; zones à toucher de 48 px ; focus visible de 3 px ; l'exemple de l'outil est une image pour le lecteur d'écran, avec un texte de remplacement ; lisible à 200 % (le titre passe sur plus de lignes, rien n'est coupé, pas de défilement horizontal à 320 px).
 - **Réseau faible** : l'exemple de l'outil est fait en code (pas en image lourde) ou en image légère chargée après le texte ; la promesse et le bouton s'affichent d'abord.
 - **États à dessiner dans la maquette** : connexion en cours (bouton « Connexion… »), e-mail mal écrit (« Cette adresse e-mail semble incomplète. Vérifiez-la. »), code non reçu, hors ligne (`commun.horsLigne`), refus de Google. Pas d'état « vide » sur ces pages.
-- **Icône de l'appli** : elle reprendra le symbole de la piste choisie, une fois le nom du produit choisi (voir `nom-du-produit.md`).
+- **Icône de l'appli** : elle reprendra le symbole de la piste choisie, une fois le nom du produit choisi (voir `nom-du-produit.md`). *Mise à jour du 2026-12-14 : le produit s'appelle **Rendo** (décision 28) ; logo et icône proposés dans `logo.md`.*
 
 ## Questions pour toi (une réponse par défaut pour chacune ; tu peux toutes les accepter d'un coup)
 
@@ -187,3 +188,4 @@ Les phrases « Le rappel part tout seul » et « en un geste » décrivent le p�
 ## Historique
 - 2026-12-14 — création (designer) : trois pistes, planches `produit-a.html`, `produit-b.html`, `produit-c.html` ; recommandation « Carnet ».
 - 2026-12-14 — correction après la remarque du porteur : la vitrine des trois thèmes, la phrase « Votre page, à votre image : trois thèmes au choix. », la légende des thèmes et la mention du thème Argile à l'inscription sont retirées des trois planches ; elles sont remplacées par un exemple de page de réservation et de rappel WhatsApp ; bandeau « ce n'est pas la page finale » ajouté.
+- 2026-12-14 — nom du produit (designer) : le produit s'appelle Rendo (décision 28) ; renvoi vers `logo.md` pour le logo et l'icône. Les planches de cette étape (`identite/produit-a.html`, `-b`, `-c`) sont gardées telles quelles, avec l'ancien nom de travail.

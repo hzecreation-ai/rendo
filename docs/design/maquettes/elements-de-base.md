@@ -135,3 +135,4 @@ Les clés marquées *(nouvelle)* ne figurent pas encore dans les tickets : le PO
 
 ## Historique
 - 2026-12-14 — création (designer).
+- 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple par `rendo.ma` dans la maquette (décision 28). Le symbole à côté du nom reste provisoire jusqu'au choix du logo (`docs/design/logo.md`).

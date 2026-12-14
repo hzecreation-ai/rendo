@@ -10,7 +10,7 @@ Le lien de réservation est **l'indispensable n° 1** du porteur (décision 13.8
 
 ## 2. Proposition
 - **Premier passage** (étape 3 sur 3) : une coche dans un rond vert, le titre **« Votre lien est prêt »**, une phrase qui dit ce que feront les clients.
-- **Le lien** dans une carte, en grand, lisible en entier, de gauche à droite (`rdv-pro.exemple/nadia-tazi`, sans « https:// » à l'écran ; copié et partagé avec).
+- **Le lien** dans une carte, en grand, lisible en entier, de gauche à droite (`rendo.ma/nadia-tazi`, sans « https:// » à l'écran ; copié et partagé avec).
 - **Action principale : « Partager sur WhatsApp »** : ouvre WhatsApp (l'appli sur téléphone, WhatsApp Web sur ordinateur) avec un **message préparé** dans la langue du professionnel : « Bonjour, vous pouvez prendre rendez-vous avec moi ici : {lien} ». Le professionnel choisit ses contacts dans WhatsApp et peut modifier le message.
 - **En second : « Copier le lien »** (bouton à contour). Après la copie, il devient « Lien copié » avec une coche, annoncé au lecteur d'écran.
 - **Le message préparé est affiché** sous les boutons : le professionnel sait ce qui partira.
@@ -107,3 +107,4 @@ Exception : si le lien n'a pas pu s'afficher, l'action principale devient « Ré
 
 ## Historique
 - 2026-12-14 — création (designer).
+- 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple `rdv-pro.exemple` par `rendo.ma` (décision 28). L'adresse réelle reste celle de la variable d'environnement (critère 1).

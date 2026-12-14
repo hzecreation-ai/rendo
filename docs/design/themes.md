@@ -142,10 +142,10 @@ Ces changements sont visibles dans les trois planches (partie « Palette » et �
 | Pages d'erreur | **Selon la règle** : thème du professionnel s'il est connu (lien de rendez-vous expiré, page d'un professionnel indisponible) ; sinon identité du produit (adresse inconnue, erreur générale) | Le client reste « chez » son professionnel tant qu'on le sait. |
 | Page « Confidentialité » | **Identité du produit** | Elle est la même pour tous et engage le produit, pas le professionnel. |
 | Aperçu du lien dans WhatsApp (titre, texte, petite image) | **Titre et texte du professionnel** ; image **aux couleurs de son thème** (trois images préparées une fois, une par thème, sans texte) | Le client reconnaît la page en l'ouvrant. Trois images fixes : rien à fabriquer pour chaque professionnel. Proposition, à confirmer par toi (partie 10). |
-| Icône de l'appli Android, icône de l'onglet, écran de démarrage, notifications | **Identité du produit** | Une seule appli pour tous les professionnels. L'icône sera dessinée avec le logo, une fois le nom choisi. |
+| Icône de l'appli Android, icône de l'onglet, écran de démarrage, notifications | **Identité du produit** | Une seule appli pour tous les professionnels. L'icône sera dessinée avec le logo, une fois le nom choisi. *Nom choisi le 2026-12-14 : Rendo ; propositions de logo dans `logo.md`.* |
 | Couleur de la barre du navigateur sur téléphone (`theme-color`) | **Fond du thème** dans l'espace du professionnel et chez ses clients ; produit ailleurs | Petit détail qui rend la page « à son image ». |
 | E-mails (code de connexion) | **Identité du produit**, texte simple | Envoyés avant de savoir qui se connecte. |
-| Messages WhatsApp (rappels, annulation) | **Aucun habillage possible** | WhatsApp ne permet pas de les habiller. Le nom affiché est celui du produit. |
+| Messages WhatsApp (rappels, annulation) | **Aucun habillage possible** | WhatsApp ne permet pas de les habiller. Le nom affiché est celui du produit (Rendo). |
 
 ---
 
@@ -255,6 +255,7 @@ Poids des fichiers : **non mesuré** ; à vérifier au premier ticket d'interfac
 
 ## Historique
 - 2026-12-14 — création (designer), après la décision 19 du porteur : trois thèmes, A par défaut, correction de l'annulation, menu « Thème », règle d'application ; correction du porteur du même jour intégrée (les thèmes n'apparaissent pas sur la page de présentation ni sur l'inscription).
+- 2026-12-14 — nom du produit (designer) : le produit s'appelle Rendo (décision 28) ; renvois vers `logo.md`. Le logo ne contient aucune couleur ni police des thèmes. Les planches `identite/direction-*.html` et `menu-theme.html` gardent l'ancien nom de travail.
 
 ## Validation du porteur
 - **2026-12-14 — Système de thèmes validé.** « Je valide tout » : les trois thèmes, la solution pour l'annulation, la règle d'application du thème et « pas de thème sombre dans la première version » sont acceptés (décision 22 de `docs/decisions.md`).

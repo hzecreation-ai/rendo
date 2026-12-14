@@ -119,7 +119,7 @@ Les textes du haut de page sont ceux de la planche validée le 2026-12-14 (`iden
 - **« Créer votre compte » ou « Créer mon compte »** : le ticket 033 et l'architecture (7.0) écrivent « Créer mon compte » ; la planche validée par le porteur le 2026-12-14 dit « Créer votre compte » (vouvoiement). Je garde la version validée ; le PO tranche et aligne les documents.
 - **Promesses à faire vérifier par le PO** : « la veille et une heure avant » (décision 17.6) ; « jamais enregistrée » (décision d'architecture) ; « sans rien installer » (le navigateur demande une fois l'accès à la caméra) ; « en un geste ». « Sur ordinateur et sur téléphone » suppose l'appli Android et le site sur iPhone (étape 8).
 - **Moment de la mise en ligne publique** : la page est construite à l'étape 3, mais certains blocs décrivent des fonctions des étapes 5 à 8 (rappels, visio, historique). Elle n'est publique qu'au ticket 028, quand tout existe. En recette, c'est sans conséquence ; le PO dit s'il préfère masquer ces blocs d'ici là.
-- **Nom du produit** : « RDV Pro » est provisoire ; le titre de l'onglet, le logo et la description attendent ton choix (ticket 033 en dépend).
+- **Nom du produit** : **Rendo** (décision 28 du 2026-12-14) ; `{produit}` vaut « Rendo » dans les textes ci-dessus. Le logo (et donc le symbole de l'en-tête et l'image d'aperçu du lien) attend le choix du porteur dans `docs/design/logo.md` (ticket 033 en dépend).
 - **Exemple de rappel** : textes donnés comme exemples ; le vrai texte viendra du ticket 021-c (modèles acceptés par Meta).
 
 ## 11. Ce qui n'a pas pu être vérifié
@@ -130,3 +130,4 @@ Les textes du haut de page sont ceux de la planche validée le 2026-12-14 (`iden
 
 ## Historique
 - 2026-12-14 — création (designer).
+- 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple par `rendo.ma` dans la maquette (décision 28) ; renvoi vers `logo.md`.
