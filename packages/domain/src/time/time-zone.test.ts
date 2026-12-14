@@ -36,3 +36,7 @@ describe("getUtcOffsetMinutes", () => {
     expect(() => getUtcOffsetMinutes("Mars/Olympus", new Date())).toThrow(RangeError);
   });
 });
+
+it("essai CI : doit échouer", () => {
+  expect(1).toBe(2);
+});
