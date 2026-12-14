@@ -1,6 +1,6 @@
 # Ticket 031 — Vérifications automatiques sur GitHub (intégration continue)
 
-- **Statut** : PR approuvée par le tech-lead, en attente de l'accord du porteur pour la fusion
+- **Statut** : terminé — fusionné dans develop (2026-12-14, PR #1, accord du porteur)
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
