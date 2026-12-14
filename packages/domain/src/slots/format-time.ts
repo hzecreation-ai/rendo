@@ -1,15 +1,13 @@
+import type { Locale } from "../locale/locale";
 import { getUtcOffsetMinutes } from "../time/time-zone";
 import { resolveClientTimeZone } from "./client-time-zone";
 import { DAY_MS, MINUTE_MS, getCalendarDay } from "./zoned-time";
-
-/** Langues de l'interface (décision du 2026-12-14). */
-export type DisplayLocale = "fr" | "ar";
 
 /** Espace insécable : « 18 h 00 » ne doit jamais être coupé en fin de ligne. */
 const NO_BREAK_SPACE = " ";
 
 /** Langue passée à `Intl` : arabe du Maroc avec chiffres occidentaux (`docs/design/principes.md`, partie 5). */
-const INTL_LOCALES: Record<DisplayLocale, string> = { fr: "fr", ar: "ar-MA-u-nu-latn" };
+const INTL_LOCALES: Record<Locale, string> = { fr: "fr", ar: "ar-MA-u-nu-latn" };
 
 /** Heure et nom de fuseau dans un fuseau donné. */
 export interface ZonedTimeText {
@@ -39,7 +37,7 @@ export interface ClientTimeDisplay {
  * Heure d'un instant dans un fuseau, sur 24 heures, sans dépendre des réglages du navigateur :
  * « 9 h 05 » en français (espaces insécables), « 09:05 » en arabe, chiffres occidentaux dans les deux langues.
  */
-export function formatTimeOfDay(instant: Date, timeZone: string, locale: DisplayLocale): string {
+export function formatTimeOfDay(instant: Date, timeZone: string, locale: Locale): string {
   const wallClockMs = instant.getTime() + getUtcOffsetMinutes(timeZone, instant) * MINUTE_MS;
   const minutesOfDay = Math.floor((wallClockMs - Math.floor(wallClockMs / DAY_MS) * DAY_MS) / MINUTE_MS);
   const hours = Math.floor(minutesOfDay / 60);
@@ -51,14 +49,14 @@ export function formatTimeOfDay(instant: Date, timeZone: string, locale: Display
 }
 
 /** Nom court d'un fuseau dans la langue de l'interface (« heure : France », « توقيت المغرب »). */
-export function formatTimeZoneLabel(instant: Date, timeZone: string, locale: DisplayLocale): string {
+export function formatTimeZoneLabel(instant: Date, timeZone: string, locale: Locale): string {
   const part = new Intl.DateTimeFormat(INTL_LOCALES[locale], { timeZone, timeZoneName: "shortGeneric" })
     .formatToParts(instant)
     .find((candidate) => candidate.type === "timeZoneName");
   return part?.value ?? timeZone;
 }
 
-function toZonedTimeText(instant: Date, timeZone: string, locale: DisplayLocale): ZonedTimeText {
+function toZonedTimeText(instant: Date, timeZone: string, locale: Locale): ZonedTimeText {
   return {
     timeZone,
     time: formatTimeOfDay(instant, timeZone, locale),
@@ -82,7 +80,7 @@ export function formatTimeForClient(input: {
   instant: Date;
   clientTimeZone: unknown;
   professionalTimeZone: string;
-  locale: DisplayLocale;
+  locale: Locale;
 }): ClientTimeDisplay {
   const { instant, professionalTimeZone, locale } = input;
   const clientTimeZone = resolveClientTimeZone(input.clientTimeZone, professionalTimeZone);

@@ -9,9 +9,18 @@
  * - `NO_SHOW` existe dans le modèle mais n'est jamais produit en V1 (partie 13.4).
  */
 
+/**
+ * Mêmes valeurs que l'énumération `AppointmentStatus` du modèle de données (ticket 002), plus `COMPLETED` :
+ * exception voulue, car ce statut est calculé (`getEffectiveStatus`) et jamais enregistré (ticket 004, CA1).
+ * L'alignement est vérifié par `packages/db/src/domain-enums.test.ts` (ticket 038).
+ */
 export type AppointmentStatus = "BOOKED" | "CONFIRMED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
 
-/** Mode d'un rendez-vous, recopié de la plage horaire au moment de la réservation (décision 20.4). */
+/**
+ * Visio ou sur place : porté par la plage horaire, recopié sur chaque créneau libre puis sur le rendez-vous
+ * au moment de la réservation (décision 20.4). Seul type du mode dans le paquet ; mêmes valeurs que
+ * l'énumération `AppointmentMode` du modèle de données (ticket 002, vérifié par `domain-enums.test.ts`).
+ */
 export type AppointmentMode = "VIDEO" | "IN_PERSON";
 
 /** Auteur d'une annulation. */

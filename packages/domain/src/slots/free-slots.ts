@@ -1,3 +1,4 @@
+import type { AppointmentMode, AppointmentStatus } from "../appointments/appointment-status";
 import { BOOKING_HORIZON_DAYS, MIN_BOOKING_NOTICE_MIN } from "./slot-settings";
 import {
   DAY_MS,
@@ -8,9 +9,6 @@ import {
   zonedWallTimeToInstant,
 } from "./zoned-time";
 
-/** Mode d'une plage horaire, recopié sur chaque créneau libre (décision du porteur 20.4). */
-export type AvailabilityMode = "VIDEO" | "IN_PERSON";
-
 /** Plage hebdomadaire du professionnel, en heure locale de son fuseau (`WeeklyAvailability`, partie 5.2). */
 export interface WeeklyAvailabilityRange {
   /** 0 = dimanche … 6 = samedi. */
@@ -19,22 +17,23 @@ export interface WeeklyAvailabilityRange {
   startLocal: string;
   /** « HH:MM » ; « 24:00 » ou « 00:00 » = minuit à la fin du jour. */
   endLocal: string;
-  mode: AvailabilityMode;
+  /** Visio ou sur place pour cette plage, recopié sur chaque créneau libre (décision du porteur 20.4). */
+  mode: AppointmentMode;
 }
 
 /** Rendez-vous déjà pris (seuls les instants et le statut comptent ici). */
 export interface ExistingAppointment {
   startsAt: Date;
   endsAt: Date;
-  /** Statut du rendez-vous (`BOOKED`, `CONFIRMED`, `CANCELLED`…) ; seul `CANCELLED` libère le créneau. */
-  status: string;
+  /** Statut du rendez-vous (ticket 004) ; seul `CANCELLED` libère le créneau. */
+  status: AppointmentStatus;
 }
 
 /** Créneau libre, en instants UTC, avec le mode de sa plage. */
 export interface FreeSlot {
   startsAt: Date;
   endsAt: Date;
-  mode: AvailabilityMode;
+  mode: AppointmentMode;
 }
 
 export interface FreeSlotsInput {
@@ -52,7 +51,7 @@ export interface FreeSlotsInput {
   horizonDays?: number;
 }
 
-const CANCELLED_STATUS = "CANCELLED";
+const CANCELLED_STATUS: AppointmentStatus = "CANCELLED";
 
 function assertWholeNumber(name: string, value: number, minimum: number): void {
   if (!Number.isInteger(value) || value < minimum) {

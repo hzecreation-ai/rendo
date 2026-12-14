@@ -227,6 +227,18 @@ Tests dans `packages/db/src/` : `schema.int.test.ts`, `professional-scope.int.te
 - Absence de dérive entre `schema.prisma` et la migration : vérifiée à la main (`prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma` vide sur une base migrée) ; à automatiser en CI au ticket 031.
 - Plages qui se chevauchent un même jour : pas de contrainte en base ; refusées par le ticket 010 (CA4).
 
+### Alignement des types du domaine sur les énumérations (ticket 038)
+Fichier : `packages/db/src/domain-enums.test.ts` (sans base). Une valeur ajoutée ou retirée **dans `schema.prisma`** fait échouer `pnpm test` et `pnpm typecheck` ; **dans le domaine**, elle fait échouer `pnpm typecheck` seulement (les listes `satisfies Record<…>` sont des copies : à mettre à jour avec le type).
+
+| Id | Type du domaine | Énumération Prisma | Attendu |
+|---|---|---|---|
+| D-E01 | `AppointmentMode` | `AppointmentMode` | mêmes valeurs |
+| D-E02 | `Locale` | `Locale` | mêmes valeurs |
+| D-E03 | `AppointmentStatus` | `AppointmentStatus` | mêmes valeurs, plus `COMPLETED` côté domaine seulement (calculé, jamais enregistré) |
+| D-E04 | `CancelledBy`, `ReminderKind`, `ReminderStatus`, `UsageKind` | mêmes noms | mêmes valeurs (ajoutés par la QA 038) |
+
+Non couverts (pas de type recopié dans le domaine aujourd'hui) : `Theme`, `AccessLinkPurpose`, `WebhookProvider`, `WebhookEventKind`. Contre-épreuves faites (QA 038) : `"en"` ajouté à `Locale` et `"EXPIRED"` à `AppointmentStatus` du domaine, `"QUEUED"` à `ReminderStatus` du domaine → `pnpm typecheck` rouge ; `PHONE` ajouté à `AppointmentMode` et `SMS` à `UsageKind` dans `schema.prisma` puis `pnpm db:generate` → test rouge ; tout annulé.
+
 ---
 
 ## 6. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
