@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Logique pure : pas d'API Node.js disponible dans les types (ni fichiers, ni réseau).
+    "types": []
+  },
+  "include": ["src", "*.config.ts"]
+}

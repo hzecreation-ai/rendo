@@ -156,20 +156,23 @@ TypeScript partout. Application web **Next.js 16** (App Router, rendu côté ser
 Les versions sont figées au ticket 001 (fichier de verrouillage) ; toute montée de version passe par un ticket.
 
 ## Commandes exactes
-**Ces commandes sont prévues par l'architecture ; elles n'existeront qu'à la fin du ticket 001 (squelette du projet + CI), qui les confirme ou les corrige ici.** Les agents les copient telles quelles.
+Confirmées par le ticket 001 le 2026-12-14. Les agents les copient telles quelles.
 
-**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS) ; pnpm **10.22.0** (`corepack enable`) ; Docker 28 (PostgreSQL 18 en local) ; fichier `.env.local` copié de `.env.example` (les clés réelles sont saisies par le porteur ; les tests n'en ont pas besoin). Le poste a aujourd'hui Node 22.20.0 : Node 24 est à installer avant le ticket 001. Pour l'appli Android seulement : JDK et SDK Android demandés par Bubblewrap (version à vérifier au ticket concerné).
+**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS) ; pnpm **10.22.0** ; **Docker Desktop démarré** (base PostgreSQL 18.7 locale sur le port **5433**, partagée par tous les worktrees ; sans elle, les tests d'intégration `*.int.test.ts` échouent, ils ne sont pas sautés) ; fichier `.env.local` à la racine, copié de `.env.example`, avec `DATABASE_URL=postgresql://…@localhost:5433/rdv` (les clés réelles sont saisies par le porteur ; les tests n'en ont pas besoin). Une fois par poste : `pnpm exec playwright install chromium webkit`, depuis `e2e/`. Pour l'appli Android seulement : JDK et SDK Android demandés par Bubblewrap (version à vérifier au ticket 025).
 
-| Besoin | Commande prévue |
+Versions figées au ticket 001 (détail dans le ticket) : Next 16.5.1, React 19.3.1, Tailwind 4.3.5, Prisma 7.10.1 (jamais la 8.0 rc, même si Prisma la suggère), **TypeScript 6.0.3** et **ESLint 9.39.5** (les outils de lint n'acceptent pas encore TypeScript 7 ni ESLint 10 ; à rouvrir quand ce sera le cas).
+
+| Besoin | Commande |
 |---|---|
 | Installer | `pnpm install --frozen-lockfile` |
-| Suite complète (= ce que lance la CI) | `pnpm check` (format, lint, types, tests unitaires et d'intégration, build) puis `pnpm test:e2e` |
+| Suite complète (= ce que lance la CI) | `pnpm check` (format, lint, types, tests unitaires et d'intégration, build) puis `pnpm test:e2e` (reconstruit le site, Playwright sur le port 3100, modifiable par `E2E_PORT`) |
 | Corriger la mise en forme | `pnpm format` |
-| Tests d'un seul module / d'un seul test | `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/domain test -- slots.test.ts` |
+| Tests d'un seul module / d'un seul test | `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/domain test slots.test.ts` (**sans `--`** : avec `--`, le filtre est ignoré) |
 | Lancer le produit en local | `docker compose up -d db` puis `pnpm db:migrate` puis `pnpm dev` |
 | Build de livraison | web : `pnpm build` ; Android : workflow `release.yml` lancé à la main |
+| Autres | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check`, `pnpm db:generate`, `pnpm db:deploy` |
 
-Ces commandes devront aussi être autorisées dans `.claude/settings.json` (les agents en arrière-plan ne peuvent pas répondre à une demande d'autorisation) : la liste proposée est dans `docs/architecture.md`, partie 12.3. **À faire avec le porteur avant le ticket 001 ; pas encore fait.**
+Ces commandes sont autorisées dans `.claude/settings.json` (mis en place par le porteur le 2026-12-14 ; les agents en arrière-plan ne peuvent pas répondre à une demande d'autorisation).
 Ne jamais lancer de « clean » global ni arrêter un démon de build partagé quand plusieurs agents travaillent en parallèle. Pas de `docker compose down -v` ni de suppression de volume : la base locale est partagée entre agents.
 
 ## Appareil de test
@@ -186,7 +189,14 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 - Avis séparés (PO, architecte, designer) : `docs/revues/AAAA-MM-JJ-sujet-auteur.md`.
 - Textes visibles : une clé par texte, fixée dans le ticket par le PO.
 - Branches et commits : voir `docs/git-workflow.md`.
-- Code : modules et dépendances autorisées entre eux dans `docs/architecture.md`, partie 4 (`apps/web`, `apps/jobs`, `apps/android`, `packages/domain`, `packages/db`, `packages/integrations`, `packages/i18n`). La logique métier vit dans `packages/domain`, sans base ni réseau. Les conventions de nommage du code sont fixées au ticket 001.
+- Code : modules et dépendances autorisées entre eux dans `docs/architecture.md`, partie 4 (`apps/web`, `apps/jobs`, `apps/android`, `packages/domain`, `packages/db`, `packages/integrations`, `packages/i18n`). La logique métier vit dans `packages/domain`, sans base ni réseau (aucun module Node ni import d'un autre paquet ; une règle de lint l'impose).
+- Conventions du code (ticket 001, 2026-12-14) :
+  - **Paquets** `@rdv/<module>` ; chaque paquet n'expose que `src/index.ts` (pas d'import d'un fichier interne d'un autre paquet).
+  - **Fichiers** en `kebab-case.ts` / `.tsx` ; fichiers spéciaux de Next.js tels que Next les nomme (`page.tsx`, `route.ts`).
+  - **Tests** à côté du fichier testé : `*.test.ts` (sans base ni réseau), `*.int.test.ts` (avec PostgreSQL, base `rdv_test`), `e2e/tests/*.spec.ts` (Playwright) ; intitulés en français.
+  - **Identifiants** en anglais : `camelCase` (variables, fonctions, verbe d'abord), `PascalCase` (types, composants), `SCREAMING_SNAKE_CASE` (constantes de module, valeurs d'énumération) ; booléens en `is…`/`has…`/`can…` ; instants suffixés `At` ; durées avec leur unité (`…Min`, `…Ms`) ; fuseaux IANA en `timeZone`.
+  - **Commentaires** en français ; textes visibles uniquement par clés de traduction.
+  - **Mise en forme** imposée par Prettier (2 espaces, guillemets doubles, point-virgule, 110 colonnes).
 
 ## Règles propres au projet
 - Pas de secret (clé API, clé de signature, mot de passe) dans le dépôt.

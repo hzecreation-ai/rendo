@@ -1,0 +1,17 @@
+# Fichiers générés ou installés
+pnpm-lock.yaml
+**/node_modules/
+**/.next/
+**/coverage/
+**/generated/
+**/next-env.d.ts
+e2e/playwright-report/
+e2e/test-results/
+
+# Documentation et fichiers de pilotage : rédigés à la main, hors du périmètre de Prettier
+*.md
+docs/
+research_notes/
+reports/
+.github/
+.claude/

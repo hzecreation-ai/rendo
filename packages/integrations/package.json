@@ -1,0 +1,21 @@
+{
+  "name": "@rdv/integrations",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@rdv/domain": "workspace:*",
+    "livekit-server-sdk": "2.20.2",
+    "web-push": "4.0.0"
+  },
+  "devDependencies": {
+    "@types/web-push": "3.6.4"
+  }
+}

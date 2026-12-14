@@ -1,0 +1,2 @@
+/* Styles de base. Les jetons de thème (couleurs, polices, arrondis) arrivent au ticket 032-a (ADR 007). */
+@import "tailwindcss";

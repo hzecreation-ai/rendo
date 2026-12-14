@@ -3,7 +3,7 @@
 > Tenu par l'agent `devops`. Comptes, clés et mots de passe restent gérés par le porteur uniquement.
 
 ## Builder et tester en local
-**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS), pnpm **10.22.0**, Docker 28. Identique à `CLAUDE.md` ; confirmé ou corrigé au ticket 001.
+**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS), pnpm **10.22.0**, Docker 28 (Docker Desktop démarré pour les tests d'intégration et `pnpm dev`). Identique à `CLAUDE.md` ; confirmé au ticket 001 (2026-12-14). `package.json` impose ces deux versions (`engines`, `packageManager`) et `.npmrc` (`engine-strict=true`) refuse l'installation avec une autre version de Node ; `.nvmrc` donne la version de Node aux outils qui la lisent.
 
 ### Installer Node 24.24.0 sur le poste (action du porteur, avant le ticket 001)
 L'outil d'installation de Windows (`winget`) ne propose que la 24.22.3 (vérifié le 2026-12-14) : on prend l'installateur officiel.
@@ -12,13 +12,37 @@ L'outil d'installation de Windows (`winget`) ne propose que la 24.22.3 (vérifi�
 3. Double-cliquer le fichier et accepter les choix proposés. Il remplace Node 22 au même endroit (`C:\Program Files\nodejs`). Kerozen n'utilise pas Node : il n'est pas touché.
 4. Fermer et rouvrir le terminal, puis vérifier : `node --version` doit afficher `v24.24.0`, et `pnpm --version` `10.22.0` (pnpm est déjà installé et reste en place).
 
+Commandes (vérifiées au ticket 001, 2026-12-14 ; identiques à `CLAUDE.md`), à lancer à la racine du dépôt :
+
 ```bash
-# À REMPLIR : commandes identiques à celles de CLAUDE.md
-# suite complète (= ce que lance la CI)
+# installer (fichier de verrouillage respecté à la lettre ; génère aussi le client Prisma)
+pnpm install --frozen-lockfile
+# navigateurs des tests de bout en bout (une fois par poste)
+pnpm exec playwright install chromium webkit      # depuis le dossier e2e/
+# base PostgreSQL 18 locale (port 5433 du poste ; crée aussi la base rdv_test des tests)
+docker compose up -d db
+# suite complète (= ce que lancera la CI) : mise en forme, lint, types, tests unitaires et d'intégration, build
+pnpm check
+pnpm test:e2e                                     # reconstruit le site puis lance Playwright (port 3100)
 # corriger la mise en forme
-# installer sur l'appareil de test
-# build de livraison
+pnpm format
+# tests d'un seul module / d'un seul fichier
+pnpm --filter @rdv/domain test
+pnpm --filter @rdv/domain test time-zone.test.ts   # sans « -- » : pnpm le transmettrait tel quel et Vitest ignorerait le filtre
+# lancer le produit en local (DATABASE_URL lue dans .env.local à la racine)
+pnpm db:migrate
+pnpm dev                                          # http://localhost:3000
+# build de livraison (web)
+pnpm build
 ```
+
+Détail des scripts :
+- `pnpm check` = `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+- `pnpm test` lance les tests du dépôt (règles d'architecture, `tests/`) puis ceux de chaque paquet. Les tests `*.int.test.ts` ont besoin de la base locale (`docker compose up -d db`) : sans elle, ils échouent (ils ne sont jamais sautés en silence). Adresse de la base de test : variable `TEST_DATABASE_URL`, par défaut la base `rdv_test` du conteneur.
+- `pnpm --filter @rdv/domain test` mesure aussi la couverture (seuil : 90 % des lignes).
+- `pnpm test:e2e` : Chromium et WebKit, formats téléphone (Pixel 7, iPhone 15) et ordinateur. Port changeable par la variable `E2E_PORT` si deux worktrees lancent leurs tests en même temps.
+- `pnpm db:migrate` = `prisma migrate dev` ; `pnpm db:deploy` = `prisma migrate deploy` (mise en ligne) ; `pnpm db:generate` regénère le client Prisma.
+- Le service `db` a un nom de projet fixe (`rdv-pro`) : tous les worktrees partagent le même conteneur et le même volume. Jamais de `docker compose down -v`.
 
 ## Installer sur l'appareil de test
 <!-- À REMPLIR : pas à pas, sans numéro de série ni identifiant personnel. -->

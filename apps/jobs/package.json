@@ -1,0 +1,16 @@
+{
+  "name": "@rdv/jobs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@rdv/db": "workspace:*",
+    "@rdv/domain": "workspace:*",
+    "@rdv/i18n": "workspace:*",
+    "@rdv/integrations": "workspace:*"
+  }
+}
