@@ -1,0 +1,37 @@
+{
+  "packageId": "ma.rendo.essai",
+  "host": "ADRESSE-DE-LA-RECETTE",
+  "name": "Rendo essai",
+  "launcherName": "Rendo essai",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#A84A2A",
+  "themeColorDark": "#000000",
+  "navigationColor": "#FFFFFF",
+  "navigationColorDark": "#000000",
+  "backgroundColor": "#FAF3EA",
+  "enableNotifications": true,
+  "startUrl": "/essai-006",
+  "iconUrl": "http://127.0.0.1:8099/icone.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/sortie/essai-006.keystore",
+    "alias": "essai"
+  },
+  "appVersion": "0.0.6",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}
