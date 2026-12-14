@@ -1,6 +1,6 @@
 # Ticket 003 — Logique métier : créneaux libres et fuseaux horaires
 
-- **Statut** : recette PO faite, à fusionner
+- **Statut** : terminé — fusionné dans develop (2026-12-14)
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -196,3 +196,11 @@ Chaque mutation annulée (`git checkout` du fichier) ; `git diff` vide ensuite.
   - Pour le tech-lead (pas une réserve métier) : resserrer `ExistingAppointment.status` et unifier `AvailabilityMode` / `AppointmentMode` après la fusion de 003 et 004 (revue + QA, « Important »).
 
 ## PR
+**PR locale** (pas de dépôt distant), revue par le tech-lead le 2026-12-14 : diff `develop...feature/003-creneaux-fuseaux`.
+
+- **Forme** : un seul ticket ; 6 commits au format `type(portée): résumé` avec `Ticket : 003` ; aucune mention d'IA ni de co-auteur ; aucun secret ni chemin du poste ; fichiers dans le périmètre (`packages/domain/src/slots/`, une ligne dans `packages/domain/src/index.ts`, `docs/tests.md`, ce ticket). Écart de nom de branche (`feature/003-creneaux-fuseaux`) justifié et corrigé dans la fiche.
+- **Mise à jour** : `git merge develop` (sans rebase), sans conflit.
+- **Vérifications** : CI non exécutée (pas de dépôt distant) ; la suite locale fait foi. Après la mise à jour, `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint 0 avertissement, types ; tests racine 30, domain 89, db 2, web 10 ; couverture `domain` 100 % des lignes, seuil 90 % ; build).
+- **4 conditions** : (1) revue + QA verte écrite dans le ticket : oui ; (2) CI : sans dépôt distant, suite locale verte ; (3) changement visible : sans objet (aucun écran) ; (4) accord du porteur : non applicable (PR locale). Recette PO : acceptée avec réserves, réserves reportées dans les tickets concernés (fusion `docs/recette-003-004`).
+- **Points suivis** : conflit attendu avec 004 dans `packages/domain/src/index.ts` (traité à la fusion de 004) ; doublons de types (`AvailabilityMode`/`AppointmentMode`, `DisplayLocale`/`MessageLocale`, `ExistingAppointment.status` en texte libre) confiés au ticket 038.
+- **Décision** : **approuvée**, fusionnée dans `develop` le 2026-12-14 (`git merge --no-ff`).
