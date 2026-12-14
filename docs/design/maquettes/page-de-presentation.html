@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette - page de présentation du produit (ticket 033) - RDV Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Noto+Naskh+Arabic:wght@600&family=Cairo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ===================== BASE COMMUNE DES MAQUETTES (voir elements-de-base.html) ===================== */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--color-danger-hover:#8E0F3B;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-hover:#83301A;--color-primary-soft:#F6E3DA;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-border-input:#9A8478;--color-border:#EADFD6;--color-avatar-bg:#F6E3DA;--color-avatar-text:#A63D1F;--radius-control:16px;--radius-button:16px;--radius-slot:999px;--radius-card:20px;--radius-avatar:18px;--shadow-card:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--font-family:"Cairo",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="brand"]{--color-primary:#5B2A63;--color-on-primary:#FFFFFF;--color-primary-hover:#45204B;--color-primary-soft:#EFE4F0;--color-primary-text:#5B2A63;--color-text:#2A1830;--color-text-muted:#5E4F63;--color-bg:#F6F1E9;--color-surface:#FFFFFF;--color-border-input:#8E8293;--color-border:#E3DACD;--color-focus:#5B2A63;--radius-control:12px;--radius-button:999px;--radius-card:18px;--shadow-card:0 2px 6px rgba(42,24,48,.05),0 12px 28px rgba(42,24,48,.08);--font-family:var(--font-fallback);--font-heading:"Fraunces",Georgia,"Times New Roman",serif}
+[data-theme="brand"][lang="ar"]{--font-heading:"Noto Naskh Arabic","Traditional Arabic","Times New Roman",serif}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:96ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px;font-family:system-ui,sans-serif}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:320px}
+.tel.defile>.ecran{height:780px;overflow-y:auto}
+.ecran{font-family:var(--font-family);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol){margin:0;padding:0}
+.ecran :where(ul,ol){list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+/* ===================== FIN DE LA BASE COMMUNE ===================== */
+
+/* ---------- Page de présentation (identité « Carnet ») ---------- */
+.lp-entete{display:flex;align-items:center;gap:8px;padding:10px 40px;border-block-end:1px solid var(--color-border);flex-wrap:wrap}
+.lp-logo{display:flex;align-items:center;gap:10px;font-family:var(--font-heading);font-weight:600;font-size:1.25em;margin-inline-end:auto;color:var(--color-text);text-decoration:none;min-height:3em}
+.lp-symbole{width:1.75em;height:2em;border-radius:6px;background:var(--color-primary);position:relative;flex:none}
+.lp-symbole::before{content:"";position:absolute;inset-inline:.375em;inset-block-start:.55em;height:2px;background:var(--color-bg);box-shadow:0 .375em 0 var(--color-bg),0 .75em 0 var(--color-bg);border-radius:1px}
+.lp-symbole::after{content:"";position:absolute;inset-block-start:0;inset-inline-end:0;width:.625em;height:.625em;background:linear-gradient(225deg,var(--color-bg) 50%,#8B5A93 50%);border-start-end-radius:6px}
+.lp-nav{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.lp-nav a{display:inline-flex;align-items:center;min-height:3em;padding-inline:14px;color:var(--color-text);text-decoration:none;font-weight:600;font-size:.9375em;border-radius:999px}
+.lp-nav a.discret{font-weight:400;color:var(--color-text-muted)}
+.lp-nav a.langue{text-decoration:underline;text-underline-offset:3px}
+.lp-nav a.contour{border:1.5px solid var(--color-text)}
+.lp-hero{display:grid;grid-template-columns:minmax(0,1fr) 470px;gap:48px;align-items:center;padding:64px 40px 48px}
+.lp-kicker{font-size:.9375em;font-weight:600;color:var(--color-text-muted);display:flex;align-items:center;gap:10px;margin-block-end:18px!important}
+.lp-kicker::before{content:"";width:28px;height:2px;background:var(--color-primary);flex:none}
+.lp-titre{font-family:var(--font-heading);font-weight:600;font-size:2.875em;line-height:1.12;letter-spacing:-.01em;margin-block-end:20px!important}
+.ecran[lang="ar"] .lp-titre{letter-spacing:0;line-height:1.5}
+.lp-sous{font-size:1.1875em;color:var(--color-text-muted);max-width:46ch;margin-block-end:28px!important}
+.lp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.lp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:3.5em;padding:.5em 2em;border-radius:var(--radius-button);background:var(--color-primary);color:var(--color-on-primary);font:inherit;font-weight:600;font-size:1.0625em;text-decoration:none;text-align:center;line-height:1.25}
+.lp-btn:hover{background:var(--color-primary-hover)}
+.lp-deja{font-size:.9375em;color:var(--color-text-muted)}
+.lp-lien{color:var(--color-primary-text);font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:3em;padding-inline:4px}
+.lp-points{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:24px 40px 40px;border-block-start:1px solid var(--color-border)}
+.lp-points li{display:flex;gap:12px;align-items:flex-start}
+.lp-points .ic,.lp-liste .ic{color:var(--color-primary);margin-block-start:2px}
+.lp-section{padding:56px 40px;border-block-start:1px solid var(--color-border)}
+.lp-h2{font-family:var(--font-heading);font-weight:600;font-size:2em;line-height:1.2;margin-block-end:28px!important;max-width:24ch}
+.ecran[lang="ar"] .lp-h2{line-height:1.6}
+.lp-etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;counter-reset:etape}
+.lp-etapes li{display:flex;flex-direction:column;gap:8px;padding-inline-start:20px;border-inline-start:1px solid var(--color-primary)}
+.lp-num{font-family:var(--font-heading);font-weight:600;font-size:2.5em;line-height:1;color:var(--color-primary)}
+.lp-etapes h3{font-size:1.125em;font-weight:600}
+.lp-etapes p,.lp-liste p{color:var(--color-text-muted)}
+.lp-deux{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:48px;align-items:center}
+.lp-liste{display:flex;flex-direction:column;gap:18px}
+.lp-liste li{display:flex;gap:12px;align-items:flex-start}
+.lp-liste li span{color:var(--color-text)}
+.lp-trois{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.lp-trois li{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);padding:20px;display:flex;flex-direction:column;gap:10px}
+.lp-final{background:var(--color-primary-soft);padding:56px 40px;display:flex;flex-direction:column;align-items:flex-start;gap:20px}
+.lp-final .lp-h2{margin:0!important;color:var(--color-text)}
+.lp-pied{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:20px 40px 28px;border-block-start:1px solid var(--color-border);font-size:.9375em}
+.lp-pied .lp-logo{font-size:1em;margin-inline-end:auto}
+.lp-pied a.lp-lien{font-weight:400;color:var(--color-text-muted)}
+/* Exemple de l'outil : page de réservation (thème Argile) et rappels */
+.demo{position:relative;height:460px}
+.demo-page{position:absolute;inset-block-start:0;inset-inline-end:0;width:270px;height:396px;border-radius:18px;overflow:hidden;font-size:12px;box-shadow:0 18px 40px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.08);border:1px solid rgba(0,0,0,.10)}
+.mini{font-family:var(--font-family);background:var(--color-bg);color:var(--color-text);padding:1.1em;display:flex;flex-direction:column;gap:.85em;height:100%;line-height:1.25}
+.mini-pro{display:flex;gap:.7em;align-items:center;background:var(--color-surface);padding:.7em;border-radius:var(--radius-card);box-shadow:var(--shadow-card);border:1px solid var(--color-border)}
+.mini-av{width:2.6em;height:2.6em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none}
+.mini-pro b{display:block;font-weight:600}
+.mini-pro small{display:block;color:var(--color-text-muted);font-size:.85em}
+.mini-titre{font-weight:600;font-size:1.25em}
+.mini-jours{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em}
+.mini-jours span{border:1px solid var(--color-border-input);border-radius:var(--radius-control);background:var(--color-surface);text-align:center;font-size:.8em;color:var(--color-text-muted);padding:.4em 0}
+.mini-jours b{display:block;color:var(--color-text);font-size:1.3em;font-weight:600}
+.mini-jours .on{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.mini-jours .on b{color:var(--color-on-primary)}
+.mini-creneaux{display:grid;grid-template-columns:repeat(2,1fr);gap:.4em}
+.mini-creneaux span{display:flex;align-items:center;justify-content:center;gap:.35em;border:1px solid var(--color-border-input);border-radius:var(--radius-slot);background:var(--color-surface);font-weight:600;font-size:.9em;padding:.5em 0;font-variant-numeric:tabular-nums}
+.mini-creneaux .ic{width:1.1em;height:1.1em}
+.mini-creneaux .on{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.mini-btn{display:block;text-align:center;background:var(--color-primary);color:var(--color-on-primary);border-radius:var(--radius-button);padding:.8em;font-weight:600;margin-block-start:auto}
+.rappel{position:absolute;inset-block-end:0;inset-inline-start:0;width:300px;background:#FFFFFF;color:#1F1F24;border-radius:16px;padding:14px 16px;box-shadow:0 14px 32px rgba(0,0,0,.18);border:1px solid rgba(0,0,0,.08);font-family:system-ui,"Segoe UI",Roboto,Tahoma,Arial,sans-serif;font-size:.9375em;line-height:1.45}
+.rappel.statique{position:static;width:100%;max-width:360px}
+.rappel .de{margin:0 0 4px!important;font-size:.8125em;font-weight:600;color:#55555D}
+.rappel-choix{display:flex;flex-wrap:wrap;gap:0 8px;margin-block-start:10px}
+.rappel-choix span{flex:1 1 30%;text-align:center;border-block-start:1px solid #E2E2E6;padding-block-start:8px;font-weight:600;white-space:nowrap}
+.rappel-choix span.large{flex-basis:100%;margin-block-start:6px}
+.demo-legende{margin-block-start:12px!important;font-size:.875em;color:var(--color-text-muted)}
+/* Téléphone */
+.tel .lp-entete{padding:6px 12px 6px 16px;gap:0}
+.tel .lp-logo{font-size:1.125em}
+.tel .lp-nav a{padding-inline:10px;font-size:.875em}
+.tel .lp-hero{display:block;padding:28px 20px 8px}
+.tel .lp-titre{font-size:1.875em;line-height:1.18}
+.tel .ecran[lang="ar"] .lp-titre,.tel .ecran[lang="ar"] .lp-titre{font-size:1.75em;line-height:1.55}
+.tel .lp-sous{font-size:1em;margin-block-end:20px!important}
+.tel .lp-actions{display:block}
+.tel .lp-btn{width:100%}
+.tel .lp-deja{text-align:center;margin-block-start:4px!important}
+.tel .demo-zone{padding:20px 20px 8px}
+.tel .demo{height:380px}
+.tel .demo-page{width:210px;height:312px;font-size:9.5px}
+.tel .rappel{width:236px;font-size:.8125em;padding:10px 12px}
+.tel .lp-points{grid-template-columns:1fr;padding:12px 20px 28px;gap:14px;border:0}
+.tel .lp-section{padding:36px 20px}
+.tel .lp-h2{font-size:1.5em;margin-block-end:20px!important}
+.tel .lp-etapes,.tel .lp-trois{grid-template-columns:1fr;gap:20px}
+.tel .lp-deux{grid-template-columns:1fr;gap:24px}
+.tel .lp-final{padding:36px 20px}
+.tel .lp-final .lp-btn{width:100%}
+.tel .lp-pied{padding:16px 20px 24px}
+.x2 .lp-titre{font-size:1.5em!important}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-lien" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M4.5 18.5l1.2-3.6A7.5 7.5 0 1 1 9 18.1z"/><path d="M9 11.5l2 2 4-4"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/></symbol>
+  <symbol id="i-langue" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette à valider. Les noms et les créneaux sont des exemples.</strong>La page de présentation entière, dans l'identité du produit « Carnet ». Ce que tu valides : l'ordre des blocs et ce que dit la page. « RDV Pro » est le nom de travail : il sera remplacé par le nom que tu choisiras. Nadia Tazi est une personne inventée ; les rappels montrés sont des exemples.</p>
+  <header>
+    <h1>Page de présentation du produit (ticket 033)</h1>
+    <p class="chapeau">Aucune mention des thèmes, aucun prix, aucun témoignage, aucun chiffre. La page ne dit que ce qui est décidé : le lien à partager, la réservation sans compte, le rappel WhatsApp, la visio dans le navigateur, l'agenda et l'historique, le français et l'arabe. Une seule action : « Créer votre compte ». Fiche : <code>page-de-presentation.md</code>.</p>
+  </header>
+
+  <!-- ===================================== 1. Ordinateur, français ===================================== -->
+  <h2 class="section">1. Ordinateur, français — la page entière</h2>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1a. Adresse : la racine du site (<code>/</code>)</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rdv-pro.exemple</div></div>
+        <div class="ecran" data-theme="brand" lang="fr" dir="ltr">
+          <header class="lp-entete">
+            <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span>RDV Pro</a>
+            <nav class="lp-nav" aria-label="Navigation">
+              <a class="discret" href="#">Mes rendez-vous</a>
+              <a class="langue" href="#" lang="ar" hreflang="ar">العربية</a>
+              <a class="contour" href="#">Se connecter</a>
+            </nav>
+          </header>
+          <main>
+            <section class="lp-hero">
+              <div>
+                <p class="lp-kicker">Pour tous les professionnels qui reçoivent sur rendez-vous</p>
+                <h1 class="lp-titre">Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit.</h1>
+                <p class="lp-sous">Partagez votre lien : vos clients choisissent leur créneau. Le rappel part tout seul sur WhatsApp, et la visio s'ouvre en un geste.</p>
+                <div class="lp-actions">
+                  <a class="lp-btn" href="#">Créer votre compte</a>
+                  <p class="lp-deja">Vous avez déjà un compte ? <a class="lp-lien" href="#">Se connecter</a></p>
+                </div>
+              </div>
+              <div>
+                <div class="demo" role="img" aria-label="Exemple : la page de réservation d'une professionnelle, avec visio ou sur place à côté de chaque heure, et le rappel reçu par son client sur WhatsApp, avec Je confirme et J'annule.">
+                  <div class="demo-page" data-theme="clay" lang="fr"><div class="mini"><div class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach en prise de parole</small></span></div><p class="mini-titre">Choisissez un créneau</p><div class="mini-jours"><span>lun.<b>21</b></span><span class="on">mar.<b>22</b></span><span>mer.<b>23</b></span><span>jeu.<b>24</b></span></div><div class="mini-creneaux"><span><svg class="ic"><use href="#i-video"/></svg>9 h 45</span><span><svg class="ic"><use href="#i-video"/></svg>10 h 30</span><span class="on"><svg class="ic"><use href="#i-video"/></svg>11 h 15</span><span><svg class="ic"><use href="#i-pin"/></svg>14 h 45</span><span><svg class="ic"><use href="#i-pin"/></svg>15 h 30</span><span><svg class="ic"><use href="#i-pin"/></svg>16 h 15</span></div><span class="mini-btn">Continuer</span></div></div>
+                  <div class="rappel"><p class="de">Rappel sur WhatsApp</p><p>Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15.</p><div class="rappel-choix"><span>Je confirme</span><span>J'annule</span></div></div>
+                </div>
+                <p class="demo-legende">Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client.</p>
+              </div>
+            </section>
+            <ul class="lp-points">
+              <li><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg><span>Un lien à partager. Vos clients n'installent rien.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg><span>Un rappel sur WhatsApp, pour confirmer ou annuler.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>La visio s'ouvre depuis le rappel, en un geste.</span></li>
+            </ul>
+
+            <section class="lp-section" aria-labelledby="f-etapes">
+              <h2 class="lp-h2" id="f-etapes">Comment ça marche</h2>
+              <ol class="lp-etapes">
+                <li><span class="lp-num" aria-hidden="true">1</span><h3>Créez votre compte</h3><p>Avec Google, ou avec un code reçu par e-mail. Aucun mot de passe à retenir.</p></li>
+                <li><span class="lp-num" aria-hidden="true">2</span><h3>Indiquez vos créneaux</h3><p>Cochez vos jours et vos heures. Pour chaque plage : visio ou sur place.</p></li>
+                <li><span class="lp-num" aria-hidden="true">3</span><h3>Partagez votre lien</h3><p>Envoyez-le sur WhatsApp. Vos clients réservent, et le rendez-vous arrive dans votre agenda.</p></li>
+              </ol>
+            </section>
+
+            <section class="lp-section lp-deux" aria-labelledby="f-clients">
+              <div>
+                <h2 class="lp-h2" id="f-clients">Pour vos clients aussi, c'est simple</h2>
+                <ul class="lp-liste">
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>Pas de compte à créer pour réserver la première fois : un nom et un numéro WhatsApp suffisent.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg><span>Un rappel sur WhatsApp la veille et une heure avant, pour confirmer ou annuler d'un geste.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>La visio s'ouvre dans le navigateur, sans rien installer. Elle n'est jamais enregistrée.</span></li>
+                </ul>
+              </div>
+              <div role="img" aria-label="Exemple : le rappel reçu une heure avant un rendez-vous en visio, avec Je confirme, J'annule et Rejoindre la visio.">
+                <div class="rappel statique"><p class="de">Rappel sur WhatsApp, une heure avant</p><p>Votre rendez-vous en visio avec Nadia Tazi commence à 11 h 15.</p><div class="rappel-choix"><span>Je confirme</span><span>J'annule</span><span class="large">Rejoindre la visio</span></div></div>
+                <p class="demo-legende">Exemple de rappel. Son texte exact sera fixé plus tard.</p>
+              </div>
+            </section>
+
+            <section class="lp-section" aria-labelledby="f-tout">
+              <h2 class="lp-h2" id="f-tout">Tout au même endroit</h2>
+              <ul class="lp-trois">
+                <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-cal"/></svg><span>Votre agenda, sur ordinateur et sur téléphone.</span></li>
+                <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-liste"/></svg><span>L'historique de chaque client et le nombre de vos rendez-vous.</span></li>
+                <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-langue"/></svg><span>En français et en arabe.</span></li>
+              </ul>
+            </section>
+
+            <section class="lp-final" aria-labelledby="f-final">
+              <h2 class="lp-h2" id="f-final">Commencez par votre lien.</h2>
+              <a class="lp-btn" href="#">Créer votre compte</a>
+            </section>
+          </main>
+          <footer class="lp-pied">
+            <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span>RDV Pro</a>
+            <a class="lp-lien" href="#">Confidentialité</a>
+            <a class="lp-lien" href="#">Mes rendez-vous</a>
+            <a class="lp-lien" href="#">Se connecter</a>
+            <a class="lp-lien" href="#" lang="ar" hreflang="ar">العربية</a>
+          </footer>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <!-- ===================================== 2. Ordinateur, arabe ===================================== -->
+  <h2 class="section">2. Ordinateur, arabe — la page entière (<code>/ar</code>)</h2>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>2a. Tout s'inverse ; l'exemple de page reste de droite à gauche lui aussi</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rdv-pro.exemple/ar</div></div>
+        <div class="ecran" data-theme="brand" lang="ar" dir="rtl">
+          <header class="lp-entete">
+            <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span><bdi>RDV Pro</bdi></a>
+            <nav class="lp-nav" aria-label="التنقل">
+              <a class="discret" href="#">مواعيدي</a>
+              <a class="langue" href="#" lang="fr" hreflang="fr">Français</a>
+              <a class="contour" href="#">تسجيل الدخول</a>
+            </nav>
+          </header>
+          <main>
+            <section class="lp-hero">
+              <div>
+                <p class="lp-kicker">لجميع المهنيين الذين يعملون بالمواعيد</p>
+                <h1 class="lp-titre">سواء كنتم أساتذة أو مدربين أو غير ذلك، أديروا جميع مواعيد زبائنكم في مكان واحد.</h1>
+                <p class="lp-sous">شاركوا رابطكم: يختار زبائنكم الموعد الذي يناسبهم. يُرسَل التذكير تلقائيًا عبر واتساب، وتُفتح مكالمة الفيديو بلمسة واحدة.</p>
+                <div class="lp-actions">
+                  <a class="lp-btn" href="#">أنشئوا حسابكم</a>
+                  <p class="lp-deja">لديكم حساب؟ <a class="lp-lien" href="#">تسجيل الدخول</a></p>
+                </div>
+              </div>
+              <div>
+                <div class="demo" role="img" aria-label="مثال: صفحة الحجز لدى مهنية، مع نوع الموعد بجانب كل ساعة، والتذكير الذي يتلقاه زبونها عبر واتساب.">
+                  <div class="demo-page" data-theme="clay" lang="ar" dir="rtl"><div class="mini" style="line-height:1.5"><div class="mini-pro"><span class="mini-av">ن ت</span><span><b>نادية التازي</b><small>مدربة في فن الخطابة</small></span></div><p class="mini-titre">اختاروا موعدًا</p><div class="mini-jours"><span>الاثنين<b>21</b></span><span class="on">الثلاثاء<b>22</b></span><span>الأربعاء<b>23</b></span><span>الخميس<b>24</b></span></div><div class="mini-creneaux"><span><svg class="ic"><use href="#i-video"/></svg>09:45</span><span><svg class="ic"><use href="#i-video"/></svg>10:30</span><span class="on"><svg class="ic"><use href="#i-video"/></svg>11:15</span><span><svg class="ic"><use href="#i-pin"/></svg>14:45</span><span><svg class="ic"><use href="#i-pin"/></svg>15:30</span><span><svg class="ic"><use href="#i-pin"/></svg>16:15</span></div><span class="mini-btn">متابعة</span></div></div>
+                  <div class="rappel" dir="rtl"><p class="de">تذكير عبر واتساب</p><p>موعدكم مع نادية التازي غدًا، الثلاثاء 22 دجنبر، على الساعة 11:15.</p><div class="rappel-choix"><span>أؤكد</span><span>ألغي</span></div></div>
+                </div>
+                <p class="demo-legende">مثال: صفحة الحجز لدى مهنية، والتذكير الذي يتلقاه زبونها.</p>
+              </div>
+            </section>
+            <ul class="lp-points">
+              <li><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg><span>رابط تشاركونه. لا يحتاج زبائنكم إلى تثبيت أي شيء.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg><span>تذكير عبر واتساب للتأكيد أو الإلغاء.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>تُفتح مكالمة الفيديو من التذكير بلمسة واحدة.</span></li>
+            </ul>
+            <section class="lp-section" aria-labelledby="a-etapes">
+              <h2 class="lp-h2" id="a-etapes">كيف يعمل؟</h2>
+              <ol class="lp-etapes">
+                <li><span class="lp-num" aria-hidden="true">1</span><h3>أنشئوا حسابكم</h3><p>عبر Google، أو برمز يصلكم عبر البريد الإلكتروني. لا كلمة مرور لتتذكروها.</p></li>
+                <li><span class="lp-num" aria-hidden="true">2</span><h3>حدّدوا أوقاتكم</h3><p>اختاروا أيامكم وساعاتكم. لكل فترة: فيديو أو حضوريًا.</p></li>
+                <li><span class="lp-num" aria-hidden="true">3</span><h3>شاركوا رابطكم</h3><p>أرسلوه عبر واتساب. يحجز زبائنكم، ويظهر الموعد في جدول مواعيدكم.</p></li>
+              </ol>
+            </section>
+            <section class="lp-section lp-deux" aria-labelledby="a-clients">
+              <div>
+                <h2 class="lp-h2" id="a-clients">وبالنسبة لزبائنكم، الأمر بسيط أيضًا</h2>
+                <ul class="lp-liste">
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>لا حاجة لإنشاء حساب للحجز أول مرة: يكفي الاسم ورقم واتساب.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg><span>تذكير عبر واتساب في اليوم السابق وقبل ساعة، للتأكيد أو الإلغاء بلمسة واحدة.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>تُفتح مكالمة الفيديو في المتصفح دون تثبيت أي شيء، ولا تُسجَّل أبدًا.</span></li>
+                </ul>
+              </div>
+              <div role="img" aria-label="مثال: التذكير قبل ساعة من موعد عبر الفيديو، مع أؤكد وألغي والانضمام إلى مكالمة الفيديو.">
+                <div class="rappel statique" dir="rtl"><p class="de">تذكير عبر واتساب، قبل ساعة</p><p>يبدأ موعدكم عبر الفيديو مع نادية التازي على الساعة 11:15.</p><div class="rappel-choix"><span>أؤكد</span><span>ألغي</span><span class="large">الانضمام إلى مكالمة الفيديو</span></div></div>
+                <p class="demo-legende">مثال للتذكير. سيُحدَّد نصه النهائي لاحقًا.</p>
+              </div>
+            </section>
+            <section class="lp-section" aria-labelledby="a-tout">
+              <h2 class="lp-h2" id="a-tout">كل شيء في مكان واحد</h2>
+              <ul class="lp-trois">
+                <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-cal"/></svg><span>جدول مواعيدكم، على الحاسوب وعلى الهاتف.</span></li>
+                <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-liste"/></svg><span>سجل كل زبون وعدد مواعيدكم.</span></li>
+                <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-langue"/></svg><span>بالعربية وبالفرنسية.</span></li>
+              </ul>
+            </section>
+            <section class="lp-final" aria-labelledby="a-final">
+              <h2 class="lp-h2" id="a-final">ابدؤوا برابطكم.</h2>
+              <a class="lp-btn" href="#">أنشئوا حسابكم</a>
+            </section>
+          </main>
+          <footer class="lp-pied">
+            <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span><bdi>RDV Pro</bdi></a>
+            <a class="lp-lien" href="#">الخصوصية</a>
+            <a class="lp-lien" href="#">مواعيدي</a>
+            <a class="lp-lien" href="#">تسجيل الدخول</a>
+            <a class="lp-lien" href="#" lang="fr" hreflang="fr">Français</a>
+          </footer>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <!-- ===================================== 3. Téléphone ===================================== -->
+  <h2 class="section">3. Téléphone — la page entière (faites défiler dans le téléphone)</h2>
+  <p class="section-note">Une colonne. « Créer votre compte » sur toute la largeur, visible dès l'arrivée sans faire défiler. Le lien « Mes rendez-vous » (pour un client qui revient) passe dans le pied de page, pour laisser l'en-tête léger.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>3a. Téléphone, français</figcaption>
+      <div class="tel defile"><div class="ecran" data-theme="brand" lang="fr" dir="ltr">
+        <header class="lp-entete">
+          <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span>RDV Pro</a>
+          <nav class="lp-nav" aria-label="Navigation"><a class="langue" href="#" lang="ar" hreflang="ar">العربية</a><a class="contour" href="#">Se connecter</a></nav>
+        </header>
+        <main>
+          <section class="lp-hero">
+            <p class="lp-kicker">Pour tous les professionnels qui reçoivent sur rendez-vous</p>
+            <h1 class="lp-titre">Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit.</h1>
+            <p class="lp-sous">Partagez votre lien : vos clients choisissent leur créneau. Le rappel part tout seul sur WhatsApp, et la visio s'ouvre en un geste.</p>
+            <div class="lp-actions"><a class="lp-btn" href="#">Créer votre compte</a><p class="lp-deja">Vous avez déjà un compte ? <a class="lp-lien" href="#">Se connecter</a></p></div>
+          </section>
+          <div class="demo-zone">
+            <div class="demo" role="img" aria-label="Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client sur WhatsApp.">
+              <div class="demo-page" data-theme="clay" lang="fr"><div class="mini"><div class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach en prise de parole</small></span></div><p class="mini-titre">Choisissez un créneau</p><div class="mini-jours"><span>lun.<b>21</b></span><span class="on">mar.<b>22</b></span><span>mer.<b>23</b></span><span>jeu.<b>24</b></span></div><div class="mini-creneaux"><span><svg class="ic"><use href="#i-video"/></svg>9 h 45</span><span><svg class="ic"><use href="#i-video"/></svg>10 h 30</span><span class="on"><svg class="ic"><use href="#i-video"/></svg>11 h 15</span><span><svg class="ic"><use href="#i-pin"/></svg>14 h 45</span></div><span class="mini-btn">Continuer</span></div></div>
+              <div class="rappel"><p class="de">Rappel sur WhatsApp</p><p>Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15.</p><div class="rappel-choix"><span>Je confirme</span><span>J'annule</span></div></div>
+            </div>
+            <p class="demo-legende">Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client.</p>
+          </div>
+          <ul class="lp-points">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg><span>Un lien à partager. Vos clients n'installent rien.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg><span>Un rappel sur WhatsApp, pour confirmer ou annuler.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>La visio s'ouvre depuis le rappel, en un geste.</span></li>
+          </ul>
+          <section class="lp-section" aria-labelledby="t-etapes">
+            <h2 class="lp-h2" id="t-etapes">Comment ça marche</h2>
+            <ol class="lp-etapes">
+              <li><span class="lp-num" aria-hidden="true">1</span><h3>Créez votre compte</h3><p>Avec Google, ou avec un code reçu par e-mail. Aucun mot de passe à retenir.</p></li>
+              <li><span class="lp-num" aria-hidden="true">2</span><h3>Indiquez vos créneaux</h3><p>Cochez vos jours et vos heures. Pour chaque plage : visio ou sur place.</p></li>
+              <li><span class="lp-num" aria-hidden="true">3</span><h3>Partagez votre lien</h3><p>Envoyez-le sur WhatsApp. Vos clients réservent, et le rendez-vous arrive dans votre agenda.</p></li>
+            </ol>
+          </section>
+          <section class="lp-section lp-deux" aria-labelledby="t-clients">
+            <div>
+              <h2 class="lp-h2" id="t-clients">Pour vos clients aussi, c'est simple</h2>
+              <ul class="lp-liste">
+                <li><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>Pas de compte à créer pour réserver la première fois : un nom et un numéro WhatsApp suffisent.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg><span>Un rappel sur WhatsApp la veille et une heure avant, pour confirmer ou annuler d'un geste.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>La visio s'ouvre dans le navigateur, sans rien installer. Elle n'est jamais enregistrée.</span></li>
+              </ul>
+            </div>
+            <div role="img" aria-label="Exemple : le rappel reçu une heure avant un rendez-vous en visio, avec Je confirme, J'annule et Rejoindre la visio.">
+              <div class="rappel statique"><p class="de">Rappel sur WhatsApp, une heure avant</p><p>Votre rendez-vous en visio avec Nadia Tazi commence à 11 h 15.</p><div class="rappel-choix"><span>Je confirme</span><span>J'annule</span><span class="large">Rejoindre la visio</span></div></div>
+              <p class="demo-legende">Exemple de rappel. Son texte exact sera fixé plus tard.</p>
+            </div>
+          </section>
+          <section class="lp-section" aria-labelledby="t-tout">
+            <h2 class="lp-h2" id="t-tout">Tout au même endroit</h2>
+            <ul class="lp-trois">
+              <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-cal"/></svg><span>Votre agenda, sur ordinateur et sur téléphone.</span></li>
+              <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-liste"/></svg><span>L'historique de chaque client et le nombre de vos rendez-vous.</span></li>
+              <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-langue"/></svg><span>En français et en arabe.</span></li>
+            </ul>
+          </section>
+          <section class="lp-final" aria-labelledby="t-final">
+            <h2 class="lp-h2" id="t-final">Commencez par votre lien.</h2>
+            <a class="lp-btn" href="#">Créer votre compte</a>
+          </section>
+        </main>
+        <footer class="lp-pied">
+          <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span>RDV Pro</a>
+          <a class="lp-lien" href="#">Confidentialité</a>
+          <a class="lp-lien" href="#">Mes rendez-vous</a>
+        </footer>
+      </div></div>
+    </figure>
+
+    <figure>
+      <figcaption>3b. Téléphone, arabe</figcaption>
+      <div class="tel defile"><div class="ecran" data-theme="brand" lang="ar" dir="rtl">
+        <header class="lp-entete">
+          <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span><bdi>RDV Pro</bdi></a>
+          <nav class="lp-nav" aria-label="التنقل"><a class="langue" href="#" lang="fr" hreflang="fr">Français</a><a class="contour" href="#">تسجيل الدخول</a></nav>
+        </header>
+        <main>
+          <section class="lp-hero">
+            <p class="lp-kicker">لجميع المهنيين الذين يعملون بالمواعيد</p>
+            <h1 class="lp-titre">سواء كنتم أساتذة أو مدربين أو غير ذلك، أديروا جميع مواعيد زبائنكم في مكان واحد.</h1>
+            <p class="lp-sous">شاركوا رابطكم: يختار زبائنكم الموعد الذي يناسبهم. يُرسَل التذكير تلقائيًا عبر واتساب، وتُفتح مكالمة الفيديو بلمسة واحدة.</p>
+            <div class="lp-actions"><a class="lp-btn" href="#">أنشئوا حسابكم</a><p class="lp-deja">لديكم حساب؟ <a class="lp-lien" href="#">تسجيل الدخول</a></p></div>
+          </section>
+          <div class="demo-zone">
+            <div class="demo" role="img" aria-label="مثال: صفحة الحجز لدى مهنية، والتذكير الذي يتلقاه زبونها عبر واتساب.">
+              <div class="demo-page" data-theme="clay" lang="ar" dir="rtl"><div class="mini" style="line-height:1.5"><div class="mini-pro"><span class="mini-av">ن ت</span><span><b>نادية التازي</b><small>مدربة في فن الخطابة</small></span></div><p class="mini-titre">اختاروا موعدًا</p><div class="mini-jours"><span>الاثنين<b>21</b></span><span class="on">الثلاثاء<b>22</b></span><span>الأربعاء<b>23</b></span><span>الخميس<b>24</b></span></div><div class="mini-creneaux"><span><svg class="ic"><use href="#i-video"/></svg>09:45</span><span><svg class="ic"><use href="#i-video"/></svg>10:30</span><span class="on"><svg class="ic"><use href="#i-video"/></svg>11:15</span><span><svg class="ic"><use href="#i-pin"/></svg>14:45</span></div><span class="mini-btn">متابعة</span></div></div>
+              <div class="rappel" dir="rtl"><p class="de">تذكير عبر واتساب</p><p>موعدكم مع نادية التازي غدًا، الثلاثاء 22 دجنبر، على الساعة 11:15.</p><div class="rappel-choix"><span>أؤكد</span><span>ألغي</span></div></div>
+            </div>
+            <p class="demo-legende">مثال: صفحة الحجز لدى مهنية، والتذكير الذي يتلقاه زبونها.</p>
+          </div>
+          <ul class="lp-points">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-lien"/></svg><span>رابط تشاركونه. لا يحتاج زبائنكم إلى تثبيت أي شيء.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg><span>تذكير عبر واتساب للتأكيد أو الإلغاء.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>تُفتح مكالمة الفيديو من التذكير بلمسة واحدة.</span></li>
+          </ul>
+          <section class="lp-section" aria-labelledby="b-etapes">
+            <h2 class="lp-h2" id="b-etapes">كيف يعمل؟</h2>
+            <ol class="lp-etapes">
+              <li><span class="lp-num" aria-hidden="true">1</span><h3>أنشئوا حسابكم</h3><p>عبر Google، أو برمز يصلكم عبر البريد الإلكتروني. لا كلمة مرور لتتذكروها.</p></li>
+              <li><span class="lp-num" aria-hidden="true">2</span><h3>حدّدوا أوقاتكم</h3><p>اختاروا أيامكم وساعاتكم. لكل فترة: فيديو أو حضوريًا.</p></li>
+              <li><span class="lp-num" aria-hidden="true">3</span><h3>شاركوا رابطكم</h3><p>أرسلوه عبر واتساب. يحجز زبائنكم، ويظهر الموعد في جدول مواعيدكم.</p></li>
+            </ol>
+          </section>
+          <section class="lp-section lp-deux" aria-labelledby="b-clients">
+            <div>
+              <h2 class="lp-h2" id="b-clients">وبالنسبة لزبائنكم، الأمر بسيط أيضًا</h2>
+              <ul class="lp-liste">
+                <li><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>لا حاجة لإنشاء حساب للحجز أول مرة: يكفي الاسم ورقم واتساب.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg><span>تذكير عبر واتساب في اليوم السابق وقبل ساعة، للتأكيد أو الإلغاء بلمسة واحدة.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>تُفتح مكالمة الفيديو في المتصفح دون تثبيت أي شيء، ولا تُسجَّل أبدًا.</span></li>
+              </ul>
+            </div>
+            <div role="img" aria-label="مثال: التذكير قبل ساعة من موعد عبر الفيديو، مع أؤكد وألغي والانضمام إلى مكالمة الفيديو.">
+              <div class="rappel statique" dir="rtl"><p class="de">تذكير عبر واتساب، قبل ساعة</p><p>يبدأ موعدكم عبر الفيديو مع نادية التازي على الساعة 11:15.</p><div class="rappel-choix"><span>أؤكد</span><span>ألغي</span><span class="large">الانضمام إلى مكالمة الفيديو</span></div></div>
+              <p class="demo-legende">مثال للتذكير. سيُحدَّد نصه النهائي لاحقًا.</p>
+            </div>
+          </section>
+          <section class="lp-section" aria-labelledby="b-tout">
+            <h2 class="lp-h2" id="b-tout">كل شيء في مكان واحد</h2>
+            <ul class="lp-trois">
+              <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-cal"/></svg><span>جدول مواعيدكم، على الحاسوب وعلى الهاتف.</span></li>
+              <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-liste"/></svg><span>سجل كل زبون وعدد مواعيدكم.</span></li>
+              <li><svg class="ic" aria-hidden="true" style="color:var(--color-primary)"><use href="#i-langue"/></svg><span>بالعربية وبالفرنسية.</span></li>
+            </ul>
+          </section>
+          <section class="lp-final" aria-labelledby="b-final">
+            <h2 class="lp-h2" id="b-final">ابدؤوا برابطكم.</h2>
+            <a class="lp-btn" href="#">أنشئوا حسابكم</a>
+          </section>
+        </main>
+        <footer class="lp-pied">
+          <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span><bdi>RDV Pro</bdi></a>
+          <a class="lp-lien" href="#">الخصوصية</a>
+          <a class="lp-lien" href="#">مواعيدي</a>
+        </footer>
+      </div></div>
+    </figure>
+
+    <figure>
+      <figcaption>3c. Petit téléphone (320 px), police à 200 %, arabe — haut de page</figcaption>
+      <div class="tel w320 defile"><div class="ecran x2" data-theme="brand" lang="ar" dir="rtl">
+        <header class="lp-entete">
+          <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span><bdi>RDV Pro</bdi></a>
+          <nav class="lp-nav" aria-label="التنقل"><a class="langue" href="#" lang="fr" hreflang="fr">Français</a><a class="contour" href="#">تسجيل الدخول</a></nav>
+        </header>
+        <main>
+          <section class="lp-hero">
+            <p class="lp-kicker">لجميع المهنيين الذين يعملون بالمواعيد</p>
+            <h1 class="lp-titre">سواء كنتم أساتذة أو مدربين أو غير ذلك، أديروا جميع مواعيد زبائنكم في مكان واحد.</h1>
+            <div class="lp-actions"><a class="lp-btn" href="#">أنشئوا حسابكم</a></div>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Le titre passe sur beaucoup de lignes (titre long en arabe) ; les liens de l'en-tête passent sous le nom ; rien n'est coupé, pas de défilement de côté. Le bouton arrive après le titre : on fait défiler pour l'atteindre.</p>
+    </figure>
+  </div>
+
+  <!-- ===================================== 4. Variante ===================================== -->
+  <h2 class="section">4. Professionnel déjà connecté</h2>
+  <p class="section-note">Proposition retenue : la page reste la même pour tous (elle est préparée à l'avance, donc rapide). « Se connecter » et « Créer votre compte » mènent un professionnel déjà connecté directement dans son espace, sans redemander quoi que ce soit. Si l'équipe technique peut le faire sans ralentir la page, l'en-tête affiche à la place « Ouvrir votre espace » :</p>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>4a. En-tête quand le professionnel est connecté (option)</figcaption>
+      <div class="ordi" style="width:760px"><div class="ecran" data-theme="brand" lang="fr" dir="ltr">
+        <header class="lp-entete">
+          <a class="lp-logo" href="#"><span class="lp-symbole" aria-hidden="true"></span>RDV Pro</a>
+          <nav class="lp-nav" aria-label="Navigation"><a class="discret" href="#">Mes rendez-vous</a><a class="langue" href="#" lang="ar" hreflang="ar">العربية</a><a class="contour" href="#">Ouvrir votre espace</a></nav>
+        </header>
+      </div></div>
+    </figure>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette P3 - Vos créneaux (ticket 010) - RDV Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&family=Readex+Pro:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ===================== BASE COMMUNE DES MAQUETTES (voir elements-de-base.html) ===================== */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--color-danger-hover:#8E0F3B;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-hover:#83301A;--color-primary-soft:#F6E3DA;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-nav-bg:#FBF6F1;--color-border-input:#9A8478;--color-border:#EADFD6;--color-disabled-bg:#EDE4DE;--color-disabled-text:#7A675E;--color-focus:#A63D1F;--color-avatar-bg:#F6E3DA;--color-avatar-text:#A63D1F;--radius-control:16px;--radius-button:16px;--radius-slot:999px;--radius-tag:999px;--radius-card:20px;--radius-avatar:18px;--shadow-card:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--nav-active-mark:0px;--font-family:"Cairo",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="night-saffron"]{--color-primary:#3A35A8;--color-on-primary:#FFFFFF;--color-primary-hover:#2C2885;--color-primary-soft:#ECEBFB;--color-primary-text:#3A35A8;--color-text:#1B1A33;--color-text-muted:#55536E;--color-bg:#F7F7FB;--color-surface:#FFFFFF;--color-nav-bg:#FFFFFF;--color-border-input:#8C8AA3;--color-border:#D6D5E3;--color-disabled-bg:#E4E3EE;--color-disabled-text:#6E6C86;--color-focus:#3A35A8;--color-avatar-bg:#ECEBFB;--color-avatar-text:#3A35A8;--radius-control:12px;--radius-button:12px;--radius-slot:12px;--radius-tag:999px;--radius-card:16px;--radius-avatar:50%;--shadow-card:0 1px 2px rgba(27,26,51,.06),0 4px 16px rgba(27,26,51,.06);--nav-active-mark:0px;--font-family:"Readex Pro",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="ink"]{--color-primary:#16161D;--color-on-primary:#FFFFFF;--color-primary-hover:#3A3A46;--color-primary-soft:#F4F4F2;--color-primary-text:#16161D;--color-text:#16161D;--color-text-muted:#5C5C66;--color-bg:#FFFFFF;--color-surface:#FFFFFF;--color-nav-bg:#F4F4F2;--color-border-input:#8A8A93;--color-border:#E2E2DF;--color-disabled-bg:#E6E6E3;--color-disabled-text:#6B6B73;--color-focus:#16161D;--color-avatar-bg:#16161D;--color-avatar-text:#FFFFFF;--radius-control:6px;--radius-button:6px;--radius-slot:6px;--radius-tag:4px;--radius-card:8px;--radius-avatar:6px;--shadow-card:none;--nav-active-mark:3px;--font-family:"IBM Plex Sans","IBM Plex Sans Arabic",var(--font-fallback);--font-heading:var(--font-family)}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:96ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px;font-family:system-ui,sans-serif}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:320px}
+.tel>.ecran{min-height:640px;display:flex;flex-direction:column}
+.tel.defile>.ecran{height:760px;min-height:0}
+.tel.defile .content{overflow-y:auto;min-height:0}
+.extrait{width:360px;border-radius:16px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.12);border:1px solid #C4C4CC}
+.ecran{font-family:var(--font-family);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol,fieldset,legend,dl,dd){margin:0;padding:0}
+.ecran :where(ul,ol){list-style:none}
+.ecran fieldset{border:0;min-width:0}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+.h1{font-family:var(--font-heading);font-size:1.5em;line-height:1.3;font-weight:600}
+.ordi .h1{font-size:1.75em}
+.h2{font-size:1.125em;line-height:1.35;font-weight:600}
+.muted{color:var(--color-text-muted)}
+.small{font-size:.875em}
+.stack{display:flex;flex-direction:column;gap:1em}
+.row{display:flex;flex-wrap:wrap;gap:.75em;align-items:center}
+.wrap{overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.5em;border-radius:var(--radius-button);border:2px solid transparent;font:inherit;font-weight:600;line-height:1.25;text-decoration:none;cursor:pointer;text-align:center}
+.btn-block{display:flex;width:100%}
+.btn-primary{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-primary:hover{background:var(--color-primary-hover)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-secondary:hover{background:var(--color-primary-soft);border-color:var(--color-primary)}
+.btn.is-loading{cursor:progress}
+.spin{width:1.1em;height:1.1em;border-radius:50%;border:2px solid currentColor;border-inline-end-color:transparent;flex:none;display:inline-block}
+@media (prefers-reduced-motion:no-preference){.spin{animation:tourne 1s linear infinite}}
+@keyframes tourne{to{transform:rotate(360deg)}}
+.link{color:var(--color-primary-text);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:.35em;min-height:3em;padding-inline:.25em;background:none;border:0;cursor:pointer}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.input{width:100%;min-height:3.25em;padding:.5em .875em;border:1.5px solid var(--color-border-input);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text);font:inherit}
+.input:focus-visible,.input.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+.field-error{display:flex;gap:.4em;align-items:flex-start;color:var(--color-danger);font-size:.9375em;font-weight:600}
+.field-error .ic{margin-block-start:.15em}
+.choice{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.75em;align-items:start;padding:.875em 1em;border:1.5px solid var(--color-border-input);border-radius:var(--radius-card);background:var(--color-surface);cursor:pointer}
+.choice input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.choice:has(input:checked){border:2px solid var(--color-primary);background:var(--color-primary-soft);padding:calc(.875em - .5px) calc(1em - .5px)}
+.choice:has(input:focus-visible){outline:3px solid var(--color-focus);outline-offset:3px}
+.box{width:1.5em;height:1.5em;border:2px solid var(--color-border-input);border-radius:6px;background:var(--color-surface);display:grid;place-items:center;color:var(--color-on-primary);margin-block-start:.1em}
+.box .ic{width:1em;height:1em;stroke-width:3;visibility:hidden}
+.choice:has(input:checked) .box{background:var(--color-primary);border-color:var(--color-primary)}
+.choice:has(input:checked) .box .ic{visibility:visible}
+.choice-title{display:block;font-weight:600}
+.choice-detail{display:block;font-size:.9375em;color:var(--color-text-muted)}
+.seg{display:flex;border:1.5px solid var(--color-border-input);border-radius:var(--radius-slot);background:var(--color-surface);padding:2px;gap:2px}
+.seg label{position:relative;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:2.75em;padding:.25em .9em;border-radius:var(--radius-slot);font-weight:600;cursor:pointer;text-align:center;line-height:1.25}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--color-primary);color:var(--color-on-primary)}
+.seg label:has(input:focus-visible){outline:3px solid var(--color-focus);outline-offset:2px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.5em,1fr));gap:.5em}
+.chip{position:relative;display:flex;align-items:center;justify-content:center;min-height:3em;padding-inline:.5em;border:1.5px solid var(--color-border-input);border-radius:var(--radius-slot);background:var(--color-surface);font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip:has(input:checked){background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.chip:has(input:focus-visible){outline:3px solid var(--color-focus);outline-offset:3px}
+.msg{display:flex;gap:.625em;align-items:flex-start;padding:.75em .875em;border-radius:8px;border-inline-start:4px solid;font-size:.9375em;color:var(--color-text)}
+.msg>.ic{margin-block-start:.15em}
+.msg strong{display:block;font-weight:600}
+.msg-error{background:var(--color-danger-bg);border-color:var(--color-danger)}.msg-error>.ic{color:var(--color-danger)}
+.msg-success{background:var(--color-success-bg);border-color:var(--color-success)}.msg-success>.ic{color:var(--color-success)}
+.msg-info{background:var(--color-primary-soft);border-color:var(--color-primary-text)}.msg-info>.ic{color:var(--color-primary-text)}
+.msg-offline{background:var(--color-cancelled-bg);border-color:var(--color-cancelled)}.msg-offline>.ic{color:var(--color-cancelled)}
+.skel{display:block;background:var(--color-border);border-radius:8px;height:1em}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:1.25em}
+.brandmark{display:flex;align-items:center;gap:10px;font-weight:600;font-size:1.125em;padding:4px 10px 20px}
+.mark{width:26px;height:30px;border-radius:13px 13px 4px 4px;background:var(--color-primary);flex:none}
+.topbar{display:flex;align-items:center;gap:.5em;min-height:3.5em;padding:.25em 1em .25em .25em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.topbar .h1{font-size:1.25em;flex:1;min-width:0}
+.icon-btn{display:inline-grid;place-items:center;min-width:3em;min-height:3em;border-radius:var(--radius-control);background:none;border:0;color:var(--color-text);cursor:pointer;font:inherit}
+.content{flex:1;padding:1em 1em 1.5em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
+.actionbar{background:var(--color-surface);border-block-start:1px solid var(--color-border);padding:.75em 1em 1em;display:flex;flex-direction:column;gap:.5em;box-shadow:0 -6px 18px rgba(0,0,0,.05)}
+.setup{display:flex;align-items:center;gap:.75em 1.5em;flex-wrap:wrap;padding:.75em 1em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.setup .brandmark{padding:0;font-size:1em}
+.steps{display:flex;flex-direction:column;gap:.375em;flex:1;min-width:9em}
+.steps-text{font-size:.875em;color:var(--color-text-muted);font-weight:600}
+.steps-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.steps-bar li{height:6px;border-radius:3px;background:var(--color-border)}
+.steps-bar li.done{background:var(--color-primary)}
+.ordi .setup{padding:14px 40px}
+.ordi .setup .steps{flex:0 1 320px;margin-inline-start:auto}
+/* ===================== FIN DE LA BASE COMMUNE ===================== */
+
+/* ---------- Propre à P3 ---------- */
+.p3-desk{max-width:900px;margin:0 auto;padding:32px 40px 24px;display:flex;flex-direction:column;gap:1.75em}
+.bloc{display:flex;flex-direction:column;gap:.875em}
+.bloc-titre{font-size:1.125em;font-weight:600;line-height:1.35}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:.75em}
+.semaine-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5em 1em}
+.tout{display:flex;flex-wrap:wrap;align-items:center;gap:.5em}
+.tout-label{font-size:.9375em;color:var(--color-text-muted)}
+.btn-sm{min-height:3em;padding:.25em 1em;font-size:.9375em}
+.jours{display:flex;flex-direction:column}
+.jour{display:grid;grid-template-columns:8em minmax(0,1fr);gap:.5em 1.5em;padding-block:1em;border-block-start:1px solid var(--color-border)}
+.jour:first-child{border-block-start:0;padding-block-start:.25em}
+.jour-nom{font-weight:600;font-size:1em;padding-block-start:.7em}
+.plages-col{display:flex;flex-direction:column;gap:.5em;align-items:flex-start;min-width:0}
+.plages{display:flex;flex-direction:column;gap:.625em;width:100%}
+.plage{display:flex;flex-wrap:wrap;align-items:center;gap:.5em .75em}
+.heures{display:flex;flex-wrap:wrap;align-items:center;gap:.5em}
+.heures label{display:block}
+.input-time{width:7.25em;min-height:3em;padding:.25em .625em;font-variant-numeric:tabular-nums}
+.plage .seg{min-width:15em;flex-wrap:wrap}
+.x2 .plage .seg{min-width:0}
+.del{border:1.5px solid transparent;color:var(--color-text-muted)}
+.del:hover{border-color:var(--color-border-input);color:var(--color-text)}
+.jour-vide{color:var(--color-text-muted);padding-block-start:.7em}
+.plage.is-error .input-time{border:2px solid var(--color-danger)}
+.plage-msg{flex-basis:100%}
+.pied-desk{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:16px 40px;background:var(--color-surface);border-block-start:1px solid var(--color-border);position:sticky;inset-block-end:0}
+.resume{font-size:.9375em;color:var(--color-text-muted)}
+/* Téléphone : chaque plage devient une petite carte sur deux lignes */
+.tel .jour,.extrait .jour{grid-template-columns:minmax(0,1fr);gap:.5em}
+.tel .jour-nom,.extrait .jour-nom,.tel .jour-vide,.extrait .jour-vide{padding-block-start:0}
+.tel .plage,.extrait .plage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5em;padding:.625em;border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);align-items:center}
+.tel .plage .seg,.extrait .plage .seg{grid-column:1 / -1;min-width:0}
+.tel .plage .plage-msg,.extrait .plage .plage-msg{grid-column:1 / -1}
+.tel .input-time,.extrait .input-time{width:6.25em}
+.tel .presets,.extrait .presets{grid-template-columns:minmax(0,1fr)}
+.retour{align-self:flex-start}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.4M14.5 10.6A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M11 5.6A15 15 0 0 1 22 9.5M12 20v.01"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette à valider. Les noms et les créneaux sont des exemples.</strong>Écran P3 : le professionnel dit quand ses clients peuvent réserver. Ce que tu valides : la durée choisie d'un geste, les trois propositions à cocher, la semaine modifiable jour par jour, et le choix « Visio » ou « Sur place » pour chaque plage.</p>
+  <header>
+    <h1>P3 — Vos créneaux (ticket 010)</h1>
+    <p class="chapeau">Étape 2 sur 3 de la mise en route. Une seule action : « Enregistrer ». Le plus court : cocher une proposition, puis « Enregistrer ». La semaine commence le lundi. Chaque plage est en visio par défaut et passe « sur place » d'un seul geste. Les cases et les choix de cette planche réagissent au clic. Fiche : <code>p3-vos-creneaux.md</code>.</p>
+  </header>
+
+  <!-- ======================================== 1. Ordinateur ======================================== -->
+  <h2 class="section">1. Ordinateur, Argile, français</h2>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1a. Deux propositions cochées, mercredi après-midi et samedi passés « sur place »</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rdv-pro.exemple/pro/creneaux</div></div>
+        <div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+          <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span>RDV Pro</div>
+            <div class="steps"><p class="steps-text">Étape 2 sur 3 : vos créneaux</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li></li></ol></div>
+          </header>
+          <main class="p3-desk">
+            <div class="stack" style="gap:.5em"><h1 class="h1">Vos créneaux</h1><p class="muted">Indiquez quand vos clients peuvent réserver. Vous pourrez tout changer plus tard.</p></div>
+
+            <fieldset class="bloc"><legend class="bloc-titre">Durée d'un rendez-vous</legend>
+              <div class="chips">
+                <label class="chip"><input type="radio" name="d1">15 min</label>
+                <label class="chip"><input type="radio" name="d1">30 min</label>
+                <label class="chip"><input type="radio" name="d1">45 min</label>
+                <label class="chip"><input type="radio" name="d1" checked>60 min</label>
+                <label class="chip"><input type="radio" name="d1">90 min</label>
+                <label class="chip"><input type="radio" name="d1">120 min</label>
+              </div>
+            </fieldset>
+
+            <fieldset class="bloc"><legend class="bloc-titre">Pour aller vite, cochez une ou plusieurs propositions</legend>
+              <div class="presets">
+                <label class="choice"><input type="checkbox" checked><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">En semaine, en journée</span><span class="choice-detail">Du lundi au vendredi, 9 h – 12 h et 14 h – 18 h</span></span></label>
+                <label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">En semaine, le soir</span><span class="choice-detail">Du lundi au vendredi, 18 h – 21 h</span></span></label>
+                <label class="choice"><input type="checkbox" checked><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">Le samedi matin</span><span class="choice-detail">9 h – 13 h</span></span></label>
+              </div>
+            </fieldset>
+
+            <section class="bloc card" aria-labelledby="sem1">
+              <div class="semaine-tete">
+                <h2 class="bloc-titre" id="sem1">Votre semaine</h2>
+                <div class="tout"><span class="tout-label" id="tout1">Toutes les plages :</span><button class="btn btn-secondary btn-sm" type="button" aria-describedby="tout1"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Tout en visio</button><button class="btn btn-secondary btn-sm" type="button" aria-describedby="tout1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Tout sur place</button></div>
+              </div>
+              <p class="muted small">Changez les heures jour par jour. Pour chaque plage, choisissez visio ou sur place.</p>
+              <ul class="jours">
+                <li class="jour"><h3 class="jour-nom">Lundi</h3><div class="plages-col"><ul class="plages">
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><fieldset class="seg"><legend class="sr">Lundi, 9 h – 12 h</legend><label><input type="radio" name="o-lu1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-lu1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><fieldset class="seg"><legend class="sr">Lundi, 14 h – 18 h</legend><label><input type="radio" name="o-lu2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-lu2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+                <li class="jour"><h3 class="jour-nom">Mardi</h3><div class="plages-col"><ul class="plages">
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><fieldset class="seg"><legend class="sr">Mardi, 9 h – 12 h</legend><label><input type="radio" name="o-ma1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-ma1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du mardi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><fieldset class="seg"><legend class="sr">Mardi, 14 h – 18 h</legend><label><input type="radio" name="o-ma2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-ma2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du mardi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+                <li class="jour"><h3 class="jour-nom">Mercredi</h3><div class="plages-col"><ul class="plages">
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><fieldset class="seg"><legend class="sr">Mercredi, 9 h – 12 h</legend><label><input type="radio" name="o-me1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-me1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du mercredi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><fieldset class="seg"><legend class="sr">Mercredi, 14 h – 18 h</legend><label><input type="radio" name="o-me2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-me2" checked><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du mercredi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+                <li class="jour"><h3 class="jour-nom">Jeudi</h3><div class="plages-col"><ul class="plages">
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><fieldset class="seg"><legend class="sr">Jeudi, 9 h – 12 h</legend><label><input type="radio" name="o-je1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-je1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du jeudi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><fieldset class="seg"><legend class="sr">Jeudi, 14 h – 18 h</legend><label><input type="radio" name="o-je2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-je2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du jeudi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+                <li class="jour"><h3 class="jour-nom">Vendredi</h3><div class="plages-col"><ul class="plages">
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><fieldset class="seg"><legend class="sr">Vendredi, 9 h – 12 h</legend><label><input type="radio" name="o-ve1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-ve1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du vendredi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><fieldset class="seg"><legend class="sr">Vendredi, 14 h – 18 h</legend><label><input type="radio" name="o-ve2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-ve2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du vendredi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+                <li class="jour"><h3 class="jour-nom">Samedi</h3><div class="plages-col"><ul class="plages">
+                  <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="13:00"></label></span><fieldset class="seg"><legend class="sr">Samedi, 9 h – 13 h</legend><label><input type="radio" name="o-sa1"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="o-sa1" checked><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset><button class="icon-btn del" type="button" aria-label="Retirer la plage du samedi, 9 h – 13 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+                </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+                <li class="jour"><h3 class="jour-nom">Dimanche</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              </ul>
+            </section>
+          </main>
+          <div class="pied-desk">
+            <a class="link" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Retour</a>
+            <button class="btn btn-primary" type="button">Enregistrer</button>
+          </div>
+        </div>
+      </div>
+      <p class="legende" style="max-width:none">Le pied de page avec « Enregistrer » reste visible pendant qu'on fait défiler la semaine.</p>
+    </figure>
+  </div>
+
+  <!-- ======================================== 2. Téléphone ======================================== -->
+  <h2 class="section">2. Téléphone</h2>
+  <p class="section-note">Chaque plage devient une petite carte : les heures et la corbeille sur une ligne, « Visio | Sur place » dessous, pleine largeur. Les écrans ci-dessous défilent à l'intérieur du téléphone ; « Enregistrer » reste en bas.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Argile, français — arrivée : rien n'est coché, 60 min proposé</figcaption>
+      <div class="tel defile"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span>RDV Pro</div>
+          <div class="steps"><p class="steps-text">Étape 2 sur 3 : vos créneaux</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li></li></ol></div>
+        </header>
+        <main class="content">
+          <div class="stack" style="gap:.5em"><h1 class="h1">Vos créneaux</h1><p class="muted">Indiquez quand vos clients peuvent réserver. Vous pourrez tout changer plus tard.</p></div>
+          <fieldset class="bloc"><legend class="bloc-titre">Durée d'un rendez-vous</legend>
+            <div class="chips"><label class="chip"><input type="radio" name="t1d">15 min</label><label class="chip"><input type="radio" name="t1d">30 min</label><label class="chip"><input type="radio" name="t1d">45 min</label><label class="chip"><input type="radio" name="t1d" checked>60 min</label><label class="chip"><input type="radio" name="t1d">90 min</label><label class="chip"><input type="radio" name="t1d">120 min</label></div>
+          </fieldset>
+          <fieldset class="bloc"><legend class="bloc-titre">Pour aller vite, cochez une ou plusieurs propositions</legend>
+            <div class="presets">
+              <label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">En semaine, en journée</span><span class="choice-detail">Du lundi au vendredi, 9 h – 12 h et 14 h – 18 h</span></span></label>
+              <label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">En semaine, le soir</span><span class="choice-detail">Du lundi au vendredi, 18 h – 21 h</span></span></label>
+              <label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">Le samedi matin</span><span class="choice-detail">9 h – 13 h</span></span></label>
+            </div>
+          </fieldset>
+          <section class="bloc" aria-labelledby="t1s">
+            <h2 class="bloc-titre" id="t1s">Votre semaine</h2>
+            <p class="muted small">Changez les heures jour par jour. Pour chaque plage, choisissez visio ou sur place.</p>
+            <ul class="jours">
+              <li class="jour"><h3 class="jour-nom">Lundi</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Mardi</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Mercredi</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Jeudi</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Vendredi</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Samedi</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Dimanche</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+            </ul>
+          </section>
+          <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Retour</a>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Enregistrer</button></div>
+      </div></div>
+      <p class="legende">« Vide » : la semaine est vide tant que rien n'est coché ni ajouté. Le bouton reste actif ; s'il est touché, il explique ce qui manque (voir 3b).</p>
+    </figure>
+
+    <figure>
+      <figcaption>2b. Argile, français — « En semaine, en journée » cochée (faites défiler)</figcaption>
+      <div class="tel defile"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span>RDV Pro</div>
+          <div class="steps"><p class="steps-text">Étape 2 sur 3 : vos créneaux</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li></li></ol></div>
+        </header>
+        <main class="content">
+          <div class="stack" style="gap:.5em"><h1 class="h1">Vos créneaux</h1><p class="muted">Indiquez quand vos clients peuvent réserver. Vous pourrez tout changer plus tard.</p></div>
+          <fieldset class="bloc"><legend class="bloc-titre">Durée d'un rendez-vous</legend>
+            <div class="chips"><label class="chip"><input type="radio" name="t2d">15 min</label><label class="chip"><input type="radio" name="t2d">30 min</label><label class="chip"><input type="radio" name="t2d">45 min</label><label class="chip"><input type="radio" name="t2d" checked>60 min</label><label class="chip"><input type="radio" name="t2d">90 min</label><label class="chip"><input type="radio" name="t2d">120 min</label></div>
+          </fieldset>
+          <fieldset class="bloc"><legend class="bloc-titre">Pour aller vite, cochez une ou plusieurs propositions</legend>
+            <div class="presets">
+              <label class="choice"><input type="checkbox" checked><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">En semaine, en journée</span><span class="choice-detail">Du lundi au vendredi, 9 h – 12 h et 14 h – 18 h</span></span></label>
+              <label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">En semaine, le soir</span><span class="choice-detail">Du lundi au vendredi, 18 h – 21 h</span></span></label>
+              <label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">Le samedi matin</span><span class="choice-detail">9 h – 13 h</span></span></label>
+            </div>
+          </fieldset>
+          <section class="bloc" aria-labelledby="t2s">
+            <h2 class="bloc-titre" id="t2s">Votre semaine</h2>
+            <div class="tout"><span class="tout-label" id="t2tout">Toutes les plages :</span><button class="btn btn-secondary btn-sm" type="button" aria-describedby="t2tout"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Tout en visio</button><button class="btn btn-secondary btn-sm" type="button" aria-describedby="t2tout"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Tout sur place</button></div>
+            <ul class="jours">
+              <li class="jour"><h3 class="jour-nom">Lundi</h3><div class="plages-col"><ul class="plages">
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Lundi, 9 h – 12 h</legend><label><input type="radio" name="p-lu1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-lu1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Lundi, 14 h – 18 h</legend><label><input type="radio" name="p-lu2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-lu2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+              </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Mardi</h3><div class="plages-col"><ul class="plages">
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du mardi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Mardi, 9 h – 12 h</legend><label><input type="radio" name="p-ma1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-ma1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du mardi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Mardi, 14 h – 18 h</legend><label><input type="radio" name="p-ma2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-ma2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+              </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Mercredi</h3><div class="plages-col"><ul class="plages">
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du mercredi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Mercredi, 9 h – 12 h</legend><label><input type="radio" name="p-me1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-me1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du mercredi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Mercredi, 14 h – 18 h</legend><label><input type="radio" name="p-me2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-me2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+              </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Jeudi</h3><div class="plages-col"><ul class="plages">
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du jeudi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Jeudi, 9 h – 12 h</legend><label><input type="radio" name="p-je1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-je1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du jeudi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Jeudi, 14 h – 18 h</legend><label><input type="radio" name="p-je2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-je2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+              </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Vendredi</h3><div class="plages-col"><ul class="plages">
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du vendredi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Vendredi, 9 h – 12 h</legend><label><input type="radio" name="p-ve1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-ve1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du vendredi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Vendredi, 14 h – 18 h</legend><label><input type="radio" name="p-ve2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="p-ve2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+              </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Samedi</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Dimanche</h3><div class="plages-col"><p class="jour-vide">Aucune plage</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+            </ul>
+          </section>
+          <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Retour</a>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Enregistrer</button></div>
+      </div></div>
+      <p class="legende">Les plages cochées arrivent toutes en « Visio ». Un geste sur « Sur place » change une plage ; « Tout sur place » les change toutes.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2c. Argile, arabe — semaine à partir du lundi, de droite à gauche</figcaption>
+      <div class="tel defile"><div class="ecran" data-theme="clay" lang="ar" dir="rtl">
+        <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span><bdi>RDV Pro</bdi></div>
+          <div class="steps"><p class="steps-text">الخطوة 2 من 3: أوقاتكم</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li></li></ol></div>
+        </header>
+        <main class="content">
+          <div class="stack" style="gap:.5em"><h1 class="h1">أوقاتكم المتاحة</h1><p class="muted">حدّدوا متى يمكن لزبائنكم الحجز. يمكنكم تغيير كل شيء لاحقًا.</p></div>
+          <fieldset class="bloc"><legend class="bloc-titre">مدة الموعد</legend>
+            <div class="chips"><label class="chip"><input type="radio" name="a1d">15 دقيقة</label><label class="chip"><input type="radio" name="a1d">30 دقيقة</label><label class="chip"><input type="radio" name="a1d">45 دقيقة</label><label class="chip"><input type="radio" name="a1d" checked>60 دقيقة</label><label class="chip"><input type="radio" name="a1d">90 دقيقة</label><label class="chip"><input type="radio" name="a1d">120 دقيقة</label></div>
+          </fieldset>
+          <fieldset class="bloc"><legend class="bloc-titre">للسرعة، اختاروا اقتراحًا أو أكثر</legend>
+            <div class="presets">
+              <label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">أيام الأسبوع، خلال النهار</span><span class="choice-detail">من الاثنين إلى الجمعة، 9:00 – 12:00 و14:00 – 18:00</span></span></label>
+              <label class="choice"><input type="checkbox" checked><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">أيام الأسبوع، في المساء</span><span class="choice-detail">من الاثنين إلى الجمعة، 18:00 – 21:00</span></span></label>
+              <label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">صباح السبت</span><span class="choice-detail">9:00 – 13:00</span></span></label>
+            </div>
+          </fieldset>
+          <section class="bloc" aria-labelledby="a1s">
+            <h2 class="bloc-titre" id="a1s">أسبوعكم</h2>
+            <div class="tout"><span class="tout-label" id="a1tout">كل الفترات:</span><button class="btn btn-secondary btn-sm" type="button" aria-describedby="a1tout"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>الكل عبر الفيديو</button><button class="btn btn-secondary btn-sm" type="button" aria-describedby="a1tout"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>الكل حضوريًا</button></div>
+            <ul class="jours">
+              <li class="jour"><h3 class="jour-nom">الاثنين</h3><div class="plages-col"><ul class="plages"><li class="plage"><span class="heures" dir="ltr"><label><span class="sr">البداية</span><input class="input input-time" type="time" step="900" value="18:00"></label><span aria-hidden="true">–</span><label><span class="sr">النهاية</span><input class="input input-time" type="time" step="900" value="21:00"></label></span><button class="icon-btn del" type="button" aria-label="حذف فترة الاثنين، 18:00 – 21:00"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">الاثنين، 18:00 – 21:00</legend><label><input type="radio" name="a-lu" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</label><label><input type="radio" name="a-lu"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</label></fieldset></li></ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>إضافة فترة</button></div></li>
+              <li class="jour"><h3 class="jour-nom">الثلاثاء</h3><div class="plages-col"><ul class="plages"><li class="plage"><span class="heures" dir="ltr"><label><span class="sr">البداية</span><input class="input input-time" type="time" step="900" value="18:00"></label><span aria-hidden="true">–</span><label><span class="sr">النهاية</span><input class="input input-time" type="time" step="900" value="21:00"></label></span><button class="icon-btn del" type="button" aria-label="حذف فترة الثلاثاء، 18:00 – 21:00"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">الثلاثاء، 18:00 – 21:00</legend><label><input type="radio" name="a-ma" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</label><label><input type="radio" name="a-ma"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</label></fieldset></li></ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>إضافة فترة</button></div></li>
+              <li class="jour"><h3 class="jour-nom">الأربعاء</h3><div class="plages-col"><ul class="plages"><li class="plage"><span class="heures" dir="ltr"><label><span class="sr">البداية</span><input class="input input-time" type="time" step="900" value="18:00"></label><span aria-hidden="true">–</span><label><span class="sr">النهاية</span><input class="input input-time" type="time" step="900" value="21:00"></label></span><button class="icon-btn del" type="button" aria-label="حذف فترة الأربعاء، 18:00 – 21:00"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">الأربعاء، 18:00 – 21:00</legend><label><input type="radio" name="a-me"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</label><label><input type="radio" name="a-me" checked><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</label></fieldset></li></ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>إضافة فترة</button></div></li>
+              <li class="jour"><h3 class="jour-nom">الخميس</h3><div class="plages-col"><ul class="plages"><li class="plage"><span class="heures" dir="ltr"><label><span class="sr">البداية</span><input class="input input-time" type="time" step="900" value="18:00"></label><span aria-hidden="true">–</span><label><span class="sr">النهاية</span><input class="input input-time" type="time" step="900" value="21:00"></label></span><button class="icon-btn del" type="button" aria-label="حذف فترة الخميس، 18:00 – 21:00"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">الخميس، 18:00 – 21:00</legend><label><input type="radio" name="a-je" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</label><label><input type="radio" name="a-je"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</label></fieldset></li></ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>إضافة فترة</button></div></li>
+              <li class="jour"><h3 class="jour-nom">الجمعة</h3><div class="plages-col"><ul class="plages"><li class="plage"><span class="heures" dir="ltr"><label><span class="sr">البداية</span><input class="input input-time" type="time" step="900" value="18:00"></label><span aria-hidden="true">–</span><label><span class="sr">النهاية</span><input class="input input-time" type="time" step="900" value="21:00"></label></span><button class="icon-btn del" type="button" aria-label="حذف فترة الجمعة، 18:00 – 21:00"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">الجمعة، 18:00 – 21:00</legend><label><input type="radio" name="a-ve" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</label><label><input type="radio" name="a-ve"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</label></fieldset></li></ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>إضافة فترة</button></div></li>
+              <li class="jour"><h3 class="jour-nom">السبت</h3><div class="plages-col"><p class="jour-vide">لا توجد فترات</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>إضافة فترة</button></div></li>
+              <li class="jour"><h3 class="jour-nom">الأحد</h3><div class="plages-col"><p class="jour-vide">لا توجد فترات</p><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>إضافة فترة</button></div></li>
+            </ul>
+          </section>
+          <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>رجوع</a>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">حفظ</button></div>
+      </div></div>
+      <p class="legende">Les heures restent écrites de gauche à droite (« 18:00 – 21:00 ») : début à gauche, fin à droite, comme sur une horloge.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>2d. Nuit et safran, français — haut de l'écran</figcaption>
+      <div class="tel defile"><div class="ecran" data-theme="night-saffron" lang="fr" dir="ltr">
+        <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span>RDV Pro</div>
+          <div class="steps"><p class="steps-text">Étape 2 sur 3 : vos créneaux</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li></li></ol></div>
+        </header>
+        <main class="content">
+          <div class="stack" style="gap:.5em"><h1 class="h1">Vos créneaux</h1><p class="muted">Indiquez quand vos clients peuvent réserver. Vous pourrez tout changer plus tard.</p></div>
+          <fieldset class="bloc"><legend class="bloc-titre">Durée d'un rendez-vous</legend>
+            <div class="chips"><label class="chip"><input type="radio" name="n1d">15 min</label><label class="chip"><input type="radio" name="n1d">30 min</label><label class="chip"><input type="radio" name="n1d" checked>45 min</label><label class="chip"><input type="radio" name="n1d">60 min</label><label class="chip"><input type="radio" name="n1d">90 min</label><label class="chip"><input type="radio" name="n1d">120 min</label></div>
+          </fieldset>
+          <fieldset class="bloc"><legend class="bloc-titre">Pour aller vite, cochez une ou plusieurs propositions</legend>
+            <div class="presets">
+              <label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">En semaine, en journée</span><span class="choice-detail">Du lundi au vendredi, 9 h – 12 h et 14 h – 18 h</span></span></label>
+              <label class="choice"><input type="checkbox" checked><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">En semaine, le soir</span><span class="choice-detail">Du lundi au vendredi, 18 h – 21 h</span></span></label>
+              <label class="choice"><input type="checkbox" checked><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">Le samedi matin</span><span class="choice-detail">9 h – 13 h</span></span></label>
+            </div>
+          </fieldset>
+          <section class="bloc" aria-labelledby="n1s">
+            <h2 class="bloc-titre" id="n1s">Votre semaine</h2>
+            <ul class="jours">
+              <li class="jour"><h3 class="jour-nom">Lundi</h3><div class="plages-col"><ul class="plages"><li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="18:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="21:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi, 18 h – 21 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Lundi, 18 h – 21 h</legend><label><input type="radio" name="n-lu" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="n-lu"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li></ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+              <li class="jour"><h3 class="jour-nom">Samedi</h3><div class="plages-col"><ul class="plages"><li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="13:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du samedi, 9 h – 13 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Samedi, 9 h – 13 h</legend><label><input type="radio" name="n-sa"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="n-sa" checked><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li></ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+            </ul>
+            <p class="small muted">(Mardi à vendredi et dimanche non montrés dans cet extrait.)</p>
+          </section>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Enregistrer</button></div>
+      </div></div>
+    </figure>
+
+    <figure>
+      <figcaption>2e. Encre, français, petit téléphone (320 px)</figcaption>
+      <div class="tel w320 defile"><div class="ecran" data-theme="ink" lang="fr" dir="ltr">
+        <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span>RDV Pro</div>
+          <div class="steps"><p class="steps-text">Étape 2 sur 3 : vos créneaux</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li></li></ol></div>
+        </header>
+        <main class="content">
+          <h1 class="h1">Vos créneaux</h1>
+          <fieldset class="bloc"><legend class="bloc-titre">Durée d'un rendez-vous</legend>
+            <div class="chips"><label class="chip"><input type="radio" name="i1d">15 min</label><label class="chip"><input type="radio" name="i1d">30 min</label><label class="chip"><input type="radio" name="i1d">45 min</label><label class="chip"><input type="radio" name="i1d" checked>60 min</label><label class="chip"><input type="radio" name="i1d">90 min</label><label class="chip"><input type="radio" name="i1d">120 min</label></div>
+          </fieldset>
+          <section class="bloc" aria-labelledby="i1s">
+            <h2 class="bloc-titre" id="i1s">Votre semaine</h2>
+            <ul class="jours">
+              <li class="jour"><h3 class="jour-nom">Mercredi</h3><div class="plages-col"><ul class="plages">
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="12:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du mercredi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Mercredi, 9 h – 12 h</legend><label><input type="radio" name="i-me1" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="i-me1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+                <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" step="900" value="14:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" step="900" value="18:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du mercredi, 14 h – 18 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Mercredi, 14 h – 18 h</legend><label><input type="radio" name="i-me2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="i-me2" checked><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+              </ul><button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une plage</button></div></li>
+            </ul>
+            <p class="small muted">(Extrait : un jour avec une plage en visio et une sur place.)</p>
+          </section>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Enregistrer</button></div>
+      </div></div>
+    </figure>
+  </div>
+
+  <!-- ======================================== 3. États ======================================== -->
+  <h2 class="section">3. États (extraits, téléphone, Argile, français sauf mention)</h2>
+  <div class="rangee">
+    <figure>
+      <figcaption>3a. Chargement (ouvert depuis les Réglages)</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="icon-btn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Vos créneaux</h1></header>
+        <div class="content" aria-busy="true"><span class="sr" role="status">Chargement…</span>
+          <span class="skel" style="width:55%;height:1.25em" aria-hidden="true"></span>
+          <span class="skel" style="height:3em;border-radius:999px" aria-hidden="true"></span>
+          <span class="skel" style="width:40%;height:1.25em" aria-hidden="true"></span>
+          <span class="skel" style="height:5.5em;border-radius:20px" aria-hidden="true"></span>
+          <span class="skel" style="height:5.5em;border-radius:20px" aria-hidden="true"></span>
+        </div>
+      </div></div>
+      <p class="legende">Au premier passage, rien à charger : l'écran arrive déjà rempli (vide ou avec la durée de 60 min).</p>
+    </figure>
+    <figure>
+      <figcaption>3b. « Enregistrer » sans aucune plage</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="msg msg-error" role="alert" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Ajoutez au moins une plage, ou cochez une proposition.</span></div>
+        <fieldset class="bloc"><legend class="bloc-titre">Pour aller vite, cochez une ou plusieurs propositions</legend>
+          <div class="presets"><label class="choice"><input type="checkbox"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="choice-title">En semaine, en journée</span><span class="choice-detail">Du lundi au vendredi, 9 h – 12 h et 14 h – 18 h</span></span></label></div>
+        </fieldset>
+      </div></div></div>
+      <p class="legende">L'écran remonte au message, qui reçoit le focus.</p>
+    </figure>
+    <figure>
+      <figcaption>3c. Heures incohérentes et plages qui se chevauchent</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="msg msg-error" role="alert" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span><strong>Vérifiez vos créneaux :</strong><a class="link" href="#e-lu" style="min-height:2.5em">Lundi : la fin est avant le début</a><br><a class="link" href="#e-je" style="min-height:2.5em">Jeudi : deux plages se chevauchent</a></span></div>
+        <ul class="jours">
+          <li class="jour"><h3 class="jour-nom">Lundi</h3><div class="plages-col"><ul class="plages">
+            <li class="plage is-error" id="e-lu"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" value="14:00" aria-invalid="true" aria-describedby="e-lu-m"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" value="12:00" aria-invalid="true" aria-describedby="e-lu-m"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><p class="field-error plage-msg" id="e-lu-m"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>L'heure de fin doit être après l'heure de début.</p></li>
+          </ul></div></li>
+          <li class="jour"><h3 class="jour-nom">Jeudi</h3><div class="plages-col"><ul class="plages">
+            <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" value="12:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du jeudi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></li>
+            <li class="plage is-error" id="e-je"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" value="11:00" aria-invalid="true" aria-describedby="e-je-m"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" value="13:00" aria-invalid="true" aria-describedby="e-je-m"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du jeudi, 11 h – 13 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><p class="field-error plage-msg" id="e-je-m"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Cette plage chevauche celle de 9 h – 12 h. Changez l'une des heures.</p></li>
+          </ul></div></li>
+        </ul>
+      </div></div></div>
+      <p class="legende">Le choix visio ou sur place est masqué dans cet extrait pour la lisibilité. Les erreurs s'affichent à l'envoi, pas pendant la frappe.</p>
+    </figure>
+    <figure>
+      <figcaption>3d. Plage plus courte qu'un rendez-vous (avertissement, ne bloque pas)</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <ul class="plages"><li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" value="12:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" value="12:30"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du vendredi, 12 h – 12 h 30"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><p class="msg msg-info plage-msg"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Cette plage est plus courte qu'un rendez-vous de 60 min : aucun client ne pourra la réserver.</span></p></li></ul>
+      </div></div></div>
+    </figure>
+    <figure>
+      <figcaption>3e. Enregistrement en cours, puis échec</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <div class="content"><p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Vos créneaux n'ont pas pu être enregistrés. Réessayez dans un instant.</span></p></div>
+        <div class="actionbar"><button class="btn btn-primary btn-block is-loading" type="button" aria-busy="true"><span class="spin" aria-hidden="true"></span>Enregistrement…</button><button class="btn btn-primary btn-block" type="button">Enregistrer</button></div>
+      </div></div>
+      <p class="legende">Les deux boutons montrent deux moments : pendant l'envoi, puis après l'échec. Rien de ce qui a été coché n'est perdu.</p>
+    </figure>
+    <figure>
+      <figcaption>3f. Hors ligne</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <p class="msg msg-offline" role="status"><svg class="ic" aria-hidden="true"><use href="#i-offline"/></svg><span>Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.</span></p>
+      </div></div></div>
+      <p class="legende">On peut continuer à cocher et à changer les heures ; « Enregistrer » renvoie le même message tant que le réseau manque.</p>
+    </figure>
+    <figure>
+      <figcaption>3g. Valeurs extrêmes : 7 jours sur 7, de minuit à minuit, trois plages un même jour</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <ul class="jours">
+          <li class="jour"><h3 class="jour-nom">Dimanche</h3><div class="plages-col"><ul class="plages">
+            <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" value="00:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" value="00:00" aria-describedby="m-min"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du dimanche, de minuit à minuit"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><p class="small muted plage-msg" id="m-min">Fin à 00:00 = minuit, à la fin de la journée.</p><fieldset class="seg"><legend class="sr">Dimanche, toute la journée</legend><label><input type="radio" name="x-di" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="x-di"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+          </ul></div></li>
+          <li class="jour"><h3 class="jour-nom">Lundi</h3><div class="plages-col"><ul class="plages">
+            <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" value="08:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" value="10:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi, 8 h – 10 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Lundi, 8 h – 10 h</legend><label><input type="radio" name="x-l1"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="x-l1" checked><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+            <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" value="12:15"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" value="13:45"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi, 12 h 15 – 13 h 45"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Lundi, 12 h 15 – 13 h 45</legend><label><input type="radio" name="x-l2" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="x-l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+            <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" value="19:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" value="22:30"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi, 19 h – 22 h 30"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Lundi, 19 h – 22 h 30</legend><label><input type="radio" name="x-l3" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="x-l3"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+          </ul></div></li>
+        </ul>
+      </div></div></div>
+    </figure>
+    <figure>
+      <figcaption>3h. Depuis les Réglages (ticket 020) : retour aux Réglages après « Enregistrer »</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="icon-btn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Vos créneaux</h1></header>
+        <div class="content"><p class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Les rendez-vous déjà pris ne changent pas.</span></p><p class="muted small">(Le reste de l'écran est le même qu'au premier passage, sans l'étape « 2 sur 3 ».)</p></div>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Enregistrer</button></div>
+      </div></div>
+      <p class="legende">Après enregistrement : retour aux Réglages avec le message « Vos créneaux sont enregistrés. »</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>3i. Police agrandie à 200 % (Argile, français)</figcaption>
+      <div class="tel defile"><div class="ecran x2" data-theme="clay" lang="fr" dir="ltr">
+        <main class="content">
+          <h1 class="h1">Vos créneaux</h1>
+          <fieldset class="bloc"><legend class="bloc-titre">Durée d'un rendez-vous</legend>
+            <div class="chips"><label class="chip"><input type="radio" name="z1d">30 min</label><label class="chip"><input type="radio" name="z1d" checked>60 min</label><label class="chip"><input type="radio" name="z1d">90 min</label></div>
+          </fieldset>
+          <ul class="jours"><li class="jour"><h3 class="jour-nom">Lundi</h3><div class="plages-col"><ul class="plages">
+            <li class="plage"><span class="heures"><label><span class="sr">Début</span><input class="input input-time" type="time" value="09:00"></label><span aria-hidden="true">à</span><label><span class="sr">Fin</span><input class="input input-time" type="time" value="12:00"></label></span><button class="icon-btn del" type="button" aria-label="Retirer la plage du lundi, 9 h – 12 h"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button><fieldset class="seg"><legend class="sr">Lundi, 9 h – 12 h</legend><label><input type="radio" name="z-lu" checked><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</label><label><input type="radio" name="z-lu"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</label></fieldset></li>
+          </ul></div></li></ul>
+          <button class="btn btn-primary btn-block" type="button">Enregistrer</button>
+        </main>
+      </div></div>
+      <p class="legende">Les durées passent sur plusieurs lignes ; les deux heures passent l'une sous l'autre ; « Visio | Sur place » peut s'empiler. La barre du bas n'est plus fixée : « Enregistrer » est à la fin (règle des 30 em). Extrait : un seul jour montré.</p>
+    </figure>
+  </div>
+</div>
+</body>
+</html>

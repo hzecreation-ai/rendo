@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette P4 - Votre lien (ticket 011) - RDV Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&family=Readex+Pro:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ===================== BASE COMMUNE DES MAQUETTES (voir elements-de-base.html) ===================== */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--color-danger-hover:#8E0F3B;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-hover:#83301A;--color-primary-soft:#F6E3DA;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-nav-bg:#FBF6F1;--color-border-input:#9A8478;--color-border:#EADFD6;--color-disabled-bg:#EDE4DE;--color-disabled-text:#7A675E;--color-focus:#A63D1F;--color-avatar-bg:#F6E3DA;--color-avatar-text:#A63D1F;--radius-control:16px;--radius-button:16px;--radius-slot:999px;--radius-tag:999px;--radius-card:20px;--radius-avatar:18px;--shadow-card:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--nav-active-mark:0px;--font-family:"Cairo",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="night-saffron"]{--color-primary:#3A35A8;--color-on-primary:#FFFFFF;--color-primary-hover:#2C2885;--color-primary-soft:#ECEBFB;--color-primary-text:#3A35A8;--color-text:#1B1A33;--color-text-muted:#55536E;--color-bg:#F7F7FB;--color-surface:#FFFFFF;--color-nav-bg:#FFFFFF;--color-border-input:#8C8AA3;--color-border:#D6D5E3;--color-disabled-bg:#E4E3EE;--color-disabled-text:#6E6C86;--color-focus:#3A35A8;--color-avatar-bg:#ECEBFB;--color-avatar-text:#3A35A8;--radius-control:12px;--radius-button:12px;--radius-slot:12px;--radius-tag:999px;--radius-card:16px;--radius-avatar:50%;--shadow-card:0 1px 2px rgba(27,26,51,.06),0 4px 16px rgba(27,26,51,.06);--nav-active-mark:0px;--font-family:"Readex Pro",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="ink"]{--color-primary:#16161D;--color-on-primary:#FFFFFF;--color-primary-hover:#3A3A46;--color-primary-soft:#F4F4F2;--color-primary-text:#16161D;--color-text:#16161D;--color-text-muted:#5C5C66;--color-bg:#FFFFFF;--color-surface:#FFFFFF;--color-nav-bg:#F4F4F2;--color-border-input:#8A8A93;--color-border:#E2E2DF;--color-disabled-bg:#E6E6E3;--color-disabled-text:#6B6B73;--color-focus:#16161D;--color-avatar-bg:#16161D;--color-avatar-text:#FFFFFF;--radius-control:6px;--radius-button:6px;--radius-slot:6px;--radius-tag:4px;--radius-card:8px;--radius-avatar:6px;--shadow-card:none;--nav-active-mark:3px;--font-family:"IBM Plex Sans","IBM Plex Sans Arabic",var(--font-fallback);--font-heading:var(--font-family)}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:96ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px;font-family:system-ui,sans-serif}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:320px}
+.tel>.ecran{min-height:640px;display:flex;flex-direction:column}
+.extrait{width:360px;border-radius:16px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.12);border:1px solid #C4C4CC}
+.ecran{font-family:var(--font-family);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol,fieldset,legend,dl,dd){margin:0;padding:0}
+.ecran :where(ul,ol){list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+.h1{font-family:var(--font-heading);font-size:1.5em;line-height:1.3;font-weight:600}
+.ordi .h1{font-size:1.75em}
+.muted{color:var(--color-text-muted)}
+.small{font-size:.875em}
+.stack{display:flex;flex-direction:column;gap:1em}
+.row{display:flex;flex-wrap:wrap;gap:.75em;align-items:center}
+.wrap{overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.5em;border-radius:var(--radius-button);border:2px solid transparent;font:inherit;font-weight:600;line-height:1.25;text-decoration:none;cursor:pointer;text-align:center}
+.btn-block{display:flex;width:100%}
+.btn-primary{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-primary:hover{background:var(--color-primary-hover)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-secondary:hover{background:var(--color-primary-soft);border-color:var(--color-primary)}
+.link{color:var(--color-primary-text);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:.35em;min-height:3em;padding-inline:.25em;background:none;border:0;cursor:pointer}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.msg{display:flex;gap:.625em;align-items:flex-start;padding:.75em .875em;border-radius:8px;border-inline-start:4px solid;font-size:.9375em;color:var(--color-text)}
+.msg>.ic{margin-block-start:.15em}
+.msg-error{background:var(--color-danger-bg);border-color:var(--color-danger)}.msg-error>.ic{color:var(--color-danger)}
+.msg-success{background:var(--color-success-bg);border-color:var(--color-success)}.msg-success>.ic{color:var(--color-success)}
+.msg-info{background:var(--color-primary-soft);border-color:var(--color-primary-text)}.msg-info>.ic{color:var(--color-primary-text)}
+.msg-offline{background:var(--color-cancelled-bg);border-color:var(--color-cancelled)}.msg-offline>.ic{color:var(--color-cancelled)}
+.skel{display:block;background:var(--color-border);border-radius:8px;height:1em}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:1.25em}
+.avatar{width:2.75em;height:2.75em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none}
+.pro-desk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:600px}
+.side{background:var(--color-nav-bg);border-inline-end:1px solid var(--color-border);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.brandmark{display:flex;align-items:center;gap:10px;font-weight:600;font-size:1.125em;padding:4px 10px 20px}
+.mark{width:26px;height:30px;border-radius:13px 13px 4px 4px;background:var(--color-primary);flex:none}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:3em;padding-inline:14px;border-radius:var(--radius-slot);color:var(--color-text);text-decoration:none;border-inline-start:0 solid currentColor}
+.nav a[aria-current="page"]{background:var(--color-primary-soft);color:var(--color-primary-text);font-weight:600;border-inline-start-width:var(--nav-active-mark)}
+.me{margin-block-start:auto;display:flex;align-items:center;gap:10px;padding:12px 10px 0;border-block-start:1px solid var(--color-border);font-size:.9375em;min-width:0}
+.me .avatar{width:2.25em;height:2.25em;font-size:.875em}
+.main{padding:28px 40px 40px;min-width:0;display:flex;flex-direction:column;gap:1.25em}
+.topbar{display:flex;align-items:center;gap:.5em;min-height:3.5em;padding:.25em .5em .25em 1em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.topbar .h1{font-size:1.25em;flex:1;min-width:0}
+.content{flex:1;padding:1em 1em 1.5em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
+.actionbar{background:var(--color-surface);border-block-start:1px solid var(--color-border);padding:.75em 1em 1em;display:flex;flex-direction:column;gap:.5em;box-shadow:0 -6px 18px rgba(0,0,0,.05)}
+.tabbar{display:grid;grid-template-columns:repeat(4,1fr);background:var(--color-surface);border-block-start:1px solid var(--color-border);padding:.25em .25em .5em}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em;min-height:3.5em;font-size:.875em;color:var(--color-text-muted);text-decoration:none;border-radius:var(--radius-control);text-align:center;line-height:1.2;padding:.25em}
+.tabbar .pill{display:grid;place-items:center;width:3.5em;height:1.9em;border-radius:999px}
+.tabbar a[aria-current="page"]{color:var(--color-primary-text);font-weight:600}
+.tabbar a[aria-current="page"] .pill{background:var(--color-primary-soft)}
+.setup{display:flex;align-items:center;gap:.75em 1.5em;flex-wrap:wrap;padding:.75em 1em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.setup .brandmark{padding:0;font-size:1em}
+.steps{display:flex;flex-direction:column;gap:.375em;flex:1;min-width:9em}
+.steps-text{font-size:.875em;color:var(--color-text-muted);font-weight:600}
+.steps-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.steps-bar li{height:6px;border-radius:3px;background:var(--color-border)}
+.steps-bar li.done{background:var(--color-primary)}
+.ordi .setup{padding:14px 40px}
+.ordi .setup .steps{flex:0 1 320px;margin-inline-start:auto}
+/* ===================== FIN DE LA BASE COMMUNE ===================== */
+
+/* ---------- Propre à P4 ---------- */
+.p4-col{max-width:640px;margin:0 auto;padding:40px 40px 48px;display:flex;flex-direction:column;gap:1.25em}
+.pret{display:grid;place-items:center;width:3em;height:3em;border-radius:50%;background:var(--color-success-bg);color:var(--color-success)}
+.pret .ic{width:1.75em;height:1.75em;stroke-width:2}
+.lien-boite{display:flex;flex-direction:column;gap:.375em}
+.lien-label{font-size:.875em;font-weight:600;color:var(--color-text-muted)}
+.lien-url{font-size:1.25em;font-weight:600;color:var(--color-primary-text);line-height:1.35;overflow-wrap:anywhere;user-select:all}
+.message-prepare{font-size:.875em;color:var(--color-text-muted)}
+.message-prepare q{quotes:"« " " »";color:var(--color-text)}
+.ecran[lang="ar"] .message-prepare q{quotes:"«" "»"}
+.astuce{font-size:.9375em;color:var(--color-text-muted)}
+.separe{border-block-start:1px solid var(--color-border);padding-block-start:.5em}
+.copie-ok{color:var(--color-success);border-color:var(--color-success)}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 9 19.1z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.4M14.5 10.6A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M11 5.6A15 15 0 0 1 22 9.5M12 20v.01"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette à valider. Les noms et les créneaux sont des exemples.</strong>Écran P4 : le professionnel reçoit son lien et l'envoie à ses clients. Ce que tu valides : « Partager sur WhatsApp » en action principale, « Copier le lien » en second, et le message préparé qui accompagne le lien.</p>
+  <header>
+    <h1>P4 — Votre lien (ticket 011)</h1>
+    <p class="chapeau">Deux situations : au <strong>premier passage</strong> (étape 3 sur 3, « Votre lien est prêt »), puis depuis le menu, entrée « Votre lien ». Thème « Argile », avec une vue dans « Nuit et safran » et une dans « Encre ». Fiche : <code>p4-votre-lien.md</code>.</p>
+  </header>
+
+  <!-- ======================================== 1. Ordinateur ======================================== -->
+  <h2 class="section">1. Ordinateur</h2>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1a. Premier passage, Argile, français — fin de la mise en route</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rdv-pro.exemple/pro/lien</div></div>
+        <div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+          <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span>RDV Pro</div>
+            <div class="steps"><p class="steps-text">Étape 3 sur 3 : votre lien</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li class="done"></li></ol></div>
+          </header>
+          <main class="p4-col">
+            <span class="pret" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <div class="stack" style="gap:.5em"><h1 class="h1">Votre lien est prêt</h1><p class="muted">Partagez-le à vos clients. Ils choisiront leur créneau, sans rien installer.</p></div>
+            <div class="card lien-boite"><p class="lien-label" id="o-ll">Votre lien de réservation</p><p class="lien-url" aria-labelledby="o-ll"><bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></p></div>
+            <div class="row">
+              <a class="btn btn-primary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Partager sur WhatsApp</a>
+              <button class="btn btn-secondary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copier le lien</button>
+            </div>
+            <p class="message-prepare">Message préparé : <q>Bonjour, vous pouvez prendre rendez-vous avec moi ici : rdv-pro.exemple/nadia-tazi</q></p>
+            <p class="astuce">Vous pouvez aussi le mettre dans votre bio Instagram ou votre statut WhatsApp.</p>
+            <div class="separe"><a class="link" href="#">Aller à votre agenda<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div>
+          </main>
+        </div>
+      </div>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1b. Depuis le menu, Encre, arabe — même contenu, sans « Votre lien est prêt » ni lien vers l'agenda (le menu suffit)</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rdv-pro.exemple/ar/pro/lien</div></div>
+        <div class="ecran pro-desk" data-theme="ink" lang="ar" dir="rtl">
+          <nav class="side" aria-label="القائمة الرئيسية">
+            <div class="brandmark"><span class="mark" aria-hidden="true"></span><bdi>RDV Pro</bdi></div>
+            <ul class="nav">
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>جدول المواعيد</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>الزبائن</a></li>
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>رابطكم</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>الإعدادات</a></li>
+            </ul>
+            <div class="me"><span class="avatar" aria-hidden="true">ن ت</span><span class="wrap">نادية التازي</span></div>
+          </nav>
+          <main class="main" style="max-width:720px">
+            <div class="stack" style="gap:.5em"><h1 class="h1">رابطكم</h1><p class="muted">شاركوه مع زبائنكم. سيختارون موعدهم دون تثبيت أي شيء.</p></div>
+            <div class="card lien-boite"><p class="lien-label" id="a-ll">رابط الحجز الخاص بكم</p><p class="lien-url" aria-labelledby="a-ll"><bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></p></div>
+            <div class="row">
+              <a class="btn btn-primary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>المشاركة عبر واتساب</a>
+              <button class="btn btn-secondary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>نسخ الرابط</button>
+            </div>
+            <p class="message-prepare">الرسالة المُعدّة: <q>مرحبًا، يمكنكم حجز موعد معي من هنا: <bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></q></p>
+            <p class="astuce">يمكنكم أيضًا وضعه في نبذتكم على إنستغرام أو في حالتكم على واتساب.</p>
+          </main>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <!-- ======================================== 2. Téléphone ======================================== -->
+  <h2 class="section">2. Téléphone</h2>
+  <p class="section-note">Les deux boutons sont en bas, sous le pouce. Sur téléphone seulement, un lien « Partager autrement » ouvre le partage du téléphone (SMS, Instagram…), s'il existe.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Premier passage, Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span>RDV Pro</div>
+          <div class="steps"><p class="steps-text">Étape 3 sur 3 : votre lien</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li class="done"></li></ol></div>
+        </header>
+        <main class="content">
+          <span class="pret" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <div class="stack" style="gap:.5em"><h1 class="h1">Votre lien est prêt</h1><p class="muted">Partagez-le à vos clients. Ils choisiront leur créneau, sans rien installer.</p></div>
+          <div class="card lien-boite"><p class="lien-label" id="t-ll">Votre lien de réservation</p><p class="lien-url" aria-labelledby="t-ll"><bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></p></div>
+          <p class="message-prepare">Message préparé : <q>Bonjour, vous pouvez prendre rendez-vous avec moi ici : rdv-pro.exemple/nadia-tazi</q></p>
+          <a class="link" href="#"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Partager autrement</a>
+          <div class="separe"><a class="link" href="#">Aller à votre agenda<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Partager sur WhatsApp</a>
+          <button class="btn btn-secondary btn-block" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copier le lien</button>
+        </div>
+      </div></div>
+    </figure>
+    <figure>
+      <figcaption>2b. Premier passage, Argile, arabe</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="ar" dir="rtl">
+        <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span><bdi>RDV Pro</bdi></div>
+          <div class="steps"><p class="steps-text">الخطوة 3 من 3: رابطكم</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li class="done"></li></ol></div>
+        </header>
+        <main class="content">
+          <span class="pret" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <div class="stack" style="gap:.5em"><h1 class="h1">رابطكم جاهز</h1><p class="muted">شاركوه مع زبائنكم. سيختارون موعدهم دون تثبيت أي شيء.</p></div>
+          <div class="card lien-boite"><p class="lien-label" id="b-ll">رابط الحجز الخاص بكم</p><p class="lien-url" aria-labelledby="b-ll"><bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></p></div>
+          <p class="message-prepare">الرسالة المُعدّة: <q>مرحبًا، يمكنكم حجز موعد معي من هنا: <bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></q></p>
+          <a class="link" href="#"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>مشاركة بطريقة أخرى</a>
+          <div class="separe"><a class="link" href="#">الذهاب إلى جدول مواعيدكم<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>المشاركة عبر واتساب</a>
+          <button class="btn btn-secondary btn-block" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>نسخ الرابط</button>
+        </div>
+      </div></div>
+    </figure>
+    <figure>
+      <figcaption>2c. Depuis le menu, Nuit et safran, français — lien déjà copié</figcaption>
+      <div class="tel"><div class="ecran" data-theme="night-saffron" lang="fr" dir="ltr">
+        <header class="topbar"><h1 class="h1">Votre lien</h1></header>
+        <main class="content">
+          <p class="muted">Partagez-le à vos clients. Ils choisiront leur créneau, sans rien installer.</p>
+          <div class="card lien-boite"><p class="lien-label" id="n-ll">Votre lien de réservation</p><p class="lien-url" aria-labelledby="n-ll"><bdi dir="ltr">rdv-pro.exemple/karim-alaoui</bdi></p></div>
+          <p class="message-prepare">Message préparé : <q>Bonjour, vous pouvez prendre rendez-vous avec moi ici : rdv-pro.exemple/karim-alaoui</q></p>
+          <a class="link" href="#"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Partager autrement</a>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Partager sur WhatsApp</a>
+          <button class="btn btn-secondary btn-block copie-ok" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Lien copié</button>
+          <p class="sr" role="status">Lien copié.</p>
+        </div>
+        <nav aria-label="Menu principal"><ul class="tabbar">
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>Agenda</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>Clients</a></li>
+          <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span>Votre lien</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>Réglages</a></li>
+        </ul></nav>
+      </div></div>
+      <p class="legende">« Copier le lien » devient « Lien copié » avec une coche (vert) ; le lecteur d'écran annonce « Lien copié. ». Le bouton redevient « Copier le lien » au geste suivant.</p>
+    </figure>
+  </div>
+
+  <!-- ======================================== 3. États ======================================== -->
+  <h2 class="section">3. États (extraits, téléphone, Argile, français)</h2>
+  <div class="rangee">
+    <figure>
+      <figcaption>3a. Chargement (ouvert depuis le menu)</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content" aria-busy="true"><span class="sr" role="status">Chargement…</span>
+        <span class="skel" style="width:80%" aria-hidden="true"></span>
+        <span class="skel" style="height:4.5em;border-radius:20px" aria-hidden="true"></span>
+        <span class="skel" style="height:3.25em;border-radius:16px" aria-hidden="true"></span>
+        <span class="skel" style="height:3.25em;border-radius:16px" aria-hidden="true"></span>
+      </div></div></div>
+      <p class="legende">Au premier passage, rien à charger : le lien vient d'être créé.</p>
+    </figure>
+    <figure>
+      <figcaption>3b. Le lien n'a pas pu s'afficher</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Votre lien n'a pas pu s'afficher. Réessayez dans un instant.</span></p>
+        <button class="btn btn-primary" type="button">Réessayer</button>
+      </div></div></div>
+      <p class="legende">Ici, « Réessayer » est l'action principale de l'écran tant que le lien manque ; les boutons de partage sont absents.</p>
+    </figure>
+    <figure>
+      <figcaption>3c. Copie refusée par le navigateur</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="card lien-boite"><p class="lien-label">Votre lien de réservation</p><p class="lien-url is-focus" style="background:var(--color-primary-soft)"><bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></p></div>
+        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Le lien n'a pas pu être copié. Sélectionnez-le, puis copiez-le.</span></p>
+      </div></div></div>
+      <p class="legende">Le lien est alors sélectionné tout entier, prêt à être copié à la main (un appui long sur téléphone).</p>
+    </figure>
+    <figure>
+      <figcaption>3d. Pas encore de créneaux (« vide »)</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <p class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Vous n'avez pas encore de créneaux : vos clients ne peuvent pas encore réserver.<br><a class="link" href="#">Indiquer vos créneaux</a></span></p>
+        <div class="card lien-boite"><p class="lien-label">Votre lien de réservation</p><p class="lien-url"><bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></p></div>
+      </div></div></div>
+      <p class="legende">Cas rare (toutes les plages retirées depuis les Réglages). Le partage reste possible.</p>
+    </figure>
+    <figure>
+      <figcaption>3e. Hors ligne</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <p class="msg msg-offline" role="status"><svg class="ic" aria-hidden="true"><use href="#i-offline"/></svg><span>Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.</span></p>
+        <div class="card lien-boite"><p class="lien-label">Votre lien de réservation</p><p class="lien-url"><bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></p></div>
+      </div></div></div>
+      <p class="legende">Si le lien est déjà affiché, « Copier » marche encore ; WhatsApp enverra le message au retour du réseau.</p>
+    </figure>
+    <figure>
+      <figcaption>3f. Lien très long</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="card lien-boite"><p class="lien-label">Votre lien de réservation</p><p class="lien-url"><bdi dir="ltr">rdv-pro.exemple/centre-de-soutien-scolaire-les-jardins-de-la-reussite-fes</bdi></p></div>
+      </div></div></div>
+      <p class="legende">Le lien passe à la ligne n'importe où, jamais coupé par « … » : le professionnel doit pouvoir le lire en entier.</p>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure>
+      <figcaption>3g. Police agrandie à 200 % (Argile, français)</figcaption>
+      <div class="tel"><div class="ecran x2" data-theme="clay" lang="fr" dir="ltr">
+        <main class="content">
+          <h1 class="h1">Votre lien est prêt</h1>
+          <div class="card lien-boite"><p class="lien-label">Votre lien de réservation</p><p class="lien-url"><bdi dir="ltr">rdv-pro.exemple/nadia-tazi</bdi></p></div>
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Partager sur WhatsApp</a>
+          <button class="btn btn-secondary btn-block" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copier le lien</button>
+        </main>
+      </div></div>
+      <p class="legende">Le lien et les boutons passent à la ligne ; les boutons suivent le lien au lieu d'être fixés en bas (règle des 30 em). Le message préparé et l'astuce sont plus bas.</p>
+    </figure>
+    <figure>
+      <figcaption>3h. Petit téléphone (320 px), Argile, arabe</figcaption>
+      <div class="tel w320"><div class="ecran" data-theme="clay" lang="ar" dir="rtl">
+        <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span><bdi>RDV Pro</bdi></div>
+          <div class="steps"><p class="steps-text">الخطوة 3 من 3: رابطكم</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li class="done"></li><li class="done"></li></ol></div>
+        </header>
+        <main class="content">
+          <div class="stack" style="gap:.5em"><h1 class="h1">رابطكم جاهز</h1><p class="muted">شاركوه مع زبائنكم. سيختارون موعدهم دون تثبيت أي شيء.</p></div>
+          <div class="card lien-boite"><p class="lien-label">رابط الحجز الخاص بكم</p><p class="lien-url"><bdi dir="ltr">rdv-pro.exemple/centre-atlas-fes</bdi></p></div>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>المشاركة عبر واتساب</a>
+          <button class="btn btn-secondary btn-block" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>نسخ الرابط</button>
+        </div>
+      </div></div>
+    </figure>
+  </div>
+</div>
+</body>
+</html>
