@@ -125,6 +125,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 26. **Mention de l'heure.** « Oui, pas de mention sur mes écrans. Et pour les clients ! On va préciser le fuseau horaire plutôt. » Puis, au choix proposé : « Heure du Maroc (GMT) ». Les écrans du professionnel ne portent aucune mention ; les écrans du client et les rappels WhatsApp écrivent « heure du Maroc, GMT » (par exemple « 17 h 00 (heure du Maroc, GMT) »). Précise la décision 25.
 
+27. **Nom du produit : Rendo, piste préférée.** Après la seconde série du designer (`docs/design/nom-du-produit.md`) : « Rendo j'aime bien ! » Ce n'est pas encore un choix définitif : la marque (OMPIC) reste à vérifier par le porteur. Relevé le 2026-12-14 dans l'annuaire public des noms de domaine : `rendo.com` est pris depuis 2001, `rendoapp.com` depuis 2026, `rendo.app` est pris ; la disponibilité de `rendo.ma` n'a pas pu être lue ainsi. Un logiciel de caisse « Rendo » et une plateforme « RendV » existent (recherche du designer).
+
 ## Points pas encore tranchés
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).
