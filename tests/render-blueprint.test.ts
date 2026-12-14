@@ -19,6 +19,16 @@ describe("render.yaml (recette)", () => {
       if (key && /^\s*value:/.test(lines[index + 1] ?? "")) keysWithValue.push(key);
     });
     expect(keysWithValue.filter((key) => !PUBLIC_VALUES.has(key))).toEqual([]);
+    // Toute autre écriture d'une valeur (par ex. `- { key: X, value: Y }` sur une ligne) est refusée :
+    // il y a exactement une valeur en clair par réglage public.
+    expect(lines.filter((line) => /\bvalue:/.test(line))).toHaveLength(PUBLIC_VALUES.size);
+  });
+
+  it("ferme la base à Internet et ne déploie qu'une fois la CI verte", () => {
+    const databases = blueprint.slice(blueprint.search(/^databases:/m));
+    expect(databases).toMatch(/^\s*ipAllowList: \[\]$/m);
+    expect(databases).toMatch(/^\s*postgresMajorVersion: "18"$/m);
+    expect(blueprint).toMatch(/^\s*autoDeployTrigger: checksPass$/m);
   });
 
   it("reste sur l'offre gratuite, en région Francfort, pour le site et la base", () => {

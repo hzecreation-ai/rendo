@@ -241,7 +241,26 @@ Non couverts (pas de type recopié dans le domaine aujourd'hui) : `Theme`, `Acce
 
 ---
 
-## 6. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
+## 6. Recette en ligne sur Render (ticket 005) — `render.yaml`, `docs/deploiement.md`
+Fichier : `tests/render-blueprint.test.ts` (lancé par `pnpm test`, lecture du texte de `render.yaml`, sans analyseur YAML). En-tête HTTPS : `apps/web/src/security-headers.test.ts` et `e2e/tests/home.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| R-01 | valeurs écrites en clair | seulement `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED` ; aucune autre ligne `value:` (forme sur une ligne comprise, ajout QA 005) | `n'écrit en clair que des réglages publics` |
+| R-02 | offre et région | `plan: free` et `region: frankfurt`, exactement deux fois (site et base) ; une base sans `plan` serait payante (`0.1c-256mb`) | `reste sur l'offre gratuite…` |
+| R-03 | branche, santé | `branch: develop`, `healthCheckPath: /api/health` | `publie la branche develop…` |
+| R-04 | commande de build | installer, migrer, démonstration, construire, dans cet ordre | `applique les migrations avant de construire…` |
+| R-05 | adresse de la base | `fromDatabase` ; aucune adresse `postgres://` | `prend l'adresse de la base chez Render…` |
+| R-06 | base fermée, CI verte | `ipAllowList: []` dans la base, PostgreSQL `"18"`, `autoDeployTrigger: checksPass` (ajout QA 005) | `ferme la base à Internet…` |
+| R-07 | HSTS | `Strict-Transport-Security: max-age=63072000` hors développement, absent en développement ; présent sur le site construit | test unitaire + e2e |
+
+Contre-épreuves faites (QA 005) : HSTS envoyé aussi en développement → test unitaire rouge ; `plan: free` retiré de la base → R-02 rouge ; `RESEND_API_KEY` en clair (sur deux lignes, puis sur une ligne) → R-01 rouge (la forme sur une ligne passait avant l'ajout QA) ; `ipAllowList: []` retiré, `autoDeployTrigger: commit` → R-06 rouge. Tout annulé.
+
+Non couvert par un test automatique (vérifiable seulement chez Render, après création par le porteur) : acceptation de Francfort en gratuit, `corepack enable` sur la machine de build, accès à la base depuis le build, `/api/health` à l'adresse de recette, durée et mémoire du build, recréation de la base expirée par « Manual Sync ». Vérifié à la main (QA 005) : site construit lancé comme chez Render (`next start`, `NODE_ENV` de production) → `/api/health` 200 `{"status":"ok"}`, HSTS présent, `noindex, nofollow` sur `/` ; `pnpm db:seed` avec `NODE_ENV=production` refusé. Relance du jeu de démonstration sans doublon : `demo-data.int.test.ts`.
+
+---
+
+## 7. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
 | Id | Entrée | Attendu | Test |
