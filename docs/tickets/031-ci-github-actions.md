@@ -1,6 +1,6 @@
 # Ticket 031 — Vérifications automatiques sur GitHub (intégration continue)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
