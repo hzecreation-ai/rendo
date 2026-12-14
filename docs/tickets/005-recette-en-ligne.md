@@ -76,7 +76,66 @@ Rien à changer pour le port (Next.js lit `PORT`) ni pour `/api/health` (déjà 
 - **Région Francfort en gratuit** : aucune restriction documentée ; confirmé seulement à la création.
 - `autoDeployTrigger: checksPass` : Render attend que les vérifications GitHub du commit de `develop` soient vertes. Si la CI est rouge sur `develop`, la recette ne bouge pas.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (14/12/2026)
+
+**Verdict : vert.** `render.yaml` est conforme à la spécification officielle de Render (gratuit partout, Francfort, `develop`, CI verte, base fermée, aucun secret) et le pas-à-pas du porteur est exact. Il reste un point important à régler avant la production (ticket 028) et ce qui ne se vérifie que chez Render.
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, puis `E2E_PORT=3150 pnpm test:e2e` (worktree `qa/005`, base partagée sur le port 5433).
+- Résultat : format, lint et types verts ; tests à la racine 36 réussis (35 avant l'ajout de la QA), domaine 171, db 79 réussis + 1 ignoré (connu), web 17, jobs 0 ; build vert ; e2e 16 sur 16 (Chromium et WebKit, téléphone et ordinateur). CI de la PR #5 : 5 vérifications `pass` (`changes`, `check`, `integration`, `build`, `e2e`).
+
+### Critères d'acceptation
+- CA1 : ✅ lu dans `render.yaml` et comparé à https://render.com/docs/blueprint-spec (consulté le 2026-12-14) : `plan: free` pour le site et pour la base (sans `plan`, la base serait créée en `0.1c-256mb`, payante, et le site en `0.5c-512mb`) ; `region: frankfurt` (valeur valide, non modifiable ensuite) ; `postgresMajorVersion: "18"`. Garde-fou R-02 de `tests/render-blueprint.test.ts`. Tâche planifiée reportée : conforme à la décision du 2026-12-14.
+- CA2 : ✅ `branch: develop` ; `autoDeployTrigger: checksPass` (la doc https://render.com/docs/deploys : déploiement seulement si toutes les vérifications GitHub sont `success`, `neutral` ou `skipped`, jamais si aucune n'est trouvée) ; vérifié que `ci.yml` se lance bien au `push` sur `develop`, sinon la recette ne se serait jamais mise à jour. Migrations dans la commande de build (pas de pre-deploy en gratuit : confirmé par la spécification et le guide Rails de Render). Ordre de la commande : garde-fou R-04.
+- CA3 : ✅ en local : site construit lancé comme chez Render (`next start`, `NODE_ENV` de production) → `/api/health` 200 `{"status":"ok"}` ; `healthCheckPath: /api/health` dans `render.yaml` (R-03). ⚠️ À l'adresse de recette : après création par le porteur.
+- CA4 : ✅ tableau de `docs/deploiement.md` (noms seulement) identique à `.env.example` ; `DATABASE_URL` par `fromDatabase` (adresse interne), `BETTER_AUTH_SECRET` par `generateValue` (tiré une seule fois, conservé aux synchronisations suivantes d'après la doc).
+- CA5 : ✅ pas-à-pas relu contre https://render.com/docs/infrastructure-as-code : *New > Blueprint*, *Connect*, nom, branche, *Blueprint Path*, liste des changements, *Deploy Blueprint* : libellés exacts. Recréation de la base expirée : la doc confirme qu'une ressource supprimée à la main est recréée au *Manual sync* suivant, qu'une seule base gratuite est permise par compte, qu'elle expire à 30 jours avec 14 jours de grâce et que Render prévient par e-mail. Aucun identifiant ni adresse personnelle. Tutoiement du porteur, termes expliqués (Blueprint, recette).
+- CA6 : ✅ `<meta name="robots" content="noindex, nofollow">` sur `/` du site construit ; réponse « tout interdire » de Render à `/robots.txt` pendant la veille confirmée par https://render.com/docs/free. Éveillé, le site répond 404 à `/robots.txt` : sans conséquence, la consigne `noindex` suffit à empêcher l'indexation.
+- CA7 : ⚠️ non vérifié : la recette n'existe pas encore (création par le porteur après la fusion). **Non vérifié sur appareil.**
+- CA8 : ✅ limites du gratuit relues sur https://render.com/docs/free et https://render.com/pricing (veille 15 min, réveil ≈ 1 min, 750 h, base 1 Go supprimée à 30 + 14 jours sans sauvegarde, SMTP bloqué, 5 Go de trafic) : exactes.
+
+### Conditions de vérification
+- Petit et grand écran : ✅ e2e téléphone et ordinateur. États d'erreur : ✅ `/api/health` répond 503 sans base (test existant du ticket 002). Thèmes, police agrandie, hors ligne, valeurs extrêmes : sans objet (aucun écran modifié).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `render.yaml:42` et `packages/db/src/seed.ts:7` — le seul garde-fou du jeu de démonstration est `NODE_ENV === "production"`, or Render ne pose `NODE_ENV` qu'au démarrage, jamais pendant le build (https://render.com/docs/environment-variables, « production (runtime only) »). Pendant le build, `pnpm db:seed` tourne donc sur **toute** base désignée par `DATABASE_URL`. Sans danger aujourd'hui (une seule base, de recette), mais si le ticket 028 recopie cette commande de build pour la production, le jeu de démonstration y serait chargé sans refus. Correction proposée (au ticket 028 au plus tard, ou maintenant si le chef de projet préfère) : accord explicite, par exemple `DEMO_DATA=allowed` déclaré dans `render.yaml` pour `rendo-recette` seulement, et `runSeed` qui refuse quand `RENDER=true` sans cet accord ; à défaut, ajouter au ticket 028 un critère « la commande de build de production ne contient pas `db:seed` ». Retour au devops / chef de projet.
+
+Mineur :
+- `docs/deploiement.md`, « Quand la base gratuite expire », étapes 2 et 3 : la synchronisation met à jour `DATABASE_URL` et Render redéploie de lui-même les services touchés (https://render.com/docs/infrastructure-as-code) ; le « Manual Deploy » de l'étape 3 peut lancer un second build inutile (minutes de build). Proposer : « si un déploiement a démarré tout seul après l'étape 2, attendre qu'il finisse au lieu d'en relancer un ».
+- La synchronisation automatique du Blueprint applique un changement de `render.yaml` dès son arrivée sur `develop`, sans attendre la CI (`checksPass` ne concerne que le déploiement du code). Acceptable en recette ; à garder en tête pour la production.
+- `buildFilter` ignore `**/*.md` : si un jour le site lit un contenu en Markdown (par ex. page « confidentialité »), sa modification seule ne redéploiera pas la recette. À revoir le moment venu.
+- Le jeu de démonstration échoue (et le build avec) si un compte d'essai prend l'adresse `demo-a@example.com` … ou une adresse de page `demo-salma` … sous un autre e-mail. Peu probable ; l'ancienne version reste en ligne et le journal l'indique.
+- Commentaire d'en-tête de `render.yaml` : au passage en payant, « `buildCommand` sans migrations ni démonstration » signifie que la démonstration ne sera plus rechargée ; à décider dans ce ticket-là (le pas-à-pas « Passer la recette en payant » ne le dit pas).
+
+Points examinés sans remarque : HSTS (`max-age=63072000`, sans `includeSubDomains` ni `preload`) absent en développement (`isDev` = `NODE_ENV === "development"`), présent sur le site construit ; ignoré par les navigateurs sur `http://localhost` (tests, poste local) ; Render force déjà le HTTPS sur `onrender.com` : aucun risque pour la recette. `ipAllowList: []` sur la base : conforme à la doc (« bloquer toutes les connexions externes ») ; le site gratuit garde l'accès par le réseau privé (« Free web services … can send private network requests to your data stores … in the same region »). Relance du jeu de démonstration au second déploiement : idempotente (test `demo-data.int.test.ts`, « peut être relancé ») et refus en production vérifié à la main (`NODE_ENV=production pnpm db:seed` → « Le jeu de démonstration ne se charge jamais en production. »). Commits : aucune mention d'IA ni de co-auteur.
+
+**Avis sur l'absence de variables `sync: false`** : d'accord avec le devops. Render ne demande ces valeurs qu'à la création du Blueprint et les ignore ensuite ; les déclarer aujourd'hui obligerait le porteur à remplir des champs dont il n'a pas les valeurs, pour un code qui ne les lit pas encore, et toute clé ajoutée plus tard se saisit de toute façon dans l'onglet *Environment*. La liste des noms vit dans `docs/deploiement.md`, c'est suffisant. À réexaminer pour le Blueprint de production (ticket 028), où les clés seront connues dès la création.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA (commit `test(recette)` sur `qa/005`)
+- `n'écrit en clair que des réglages publics` : compte aussi toute ligne `value:` ; une valeur écrite sur une ligne (`- { key: RESEND_API_KEY, value: … }`) passait le garde-fou.
+- `ferme la base à Internet et ne déploie qu'une fois la CI verte` : `ipAllowList: []` dans la base, PostgreSQL `"18"`, `autoDeployTrigger: checksPass`.
+- `docs/tests.md`, partie 6 : cas de test de la recette.
+
+### Contre-épreuves
+- `apps/web/src/security-headers.ts` : HSTS envoyé aussi en développement → « impose le HTTPS pendant deux ans (HSTS), sauf en développement » échoue ; annulé.
+- `render.yaml` : `plan: free` retiré de la base → « reste sur l'offre gratuite… » échoue ; annulé.
+- `render.yaml` : `RESEND_API_KEY` avec une valeur sur deux lignes → garde-fou rouge ; sur une ligne → vert avant l'ajout de la QA, rouge après ; annulé.
+- `render.yaml` : `ipAllowList: []` retiré, puis `autoDeployTrigger: commit` → nouveau test rouge à chaque fois ; annulé. `git diff` vide après chaque essai.
+
+### Non vérifié (seulement chez Render, après création par le porteur)
+- Acceptation de Francfort en offre gratuite et prix 0 $ affiché à la création.
+- `corepack enable` sur la machine de build de Render (repli documenté : `npm install -g pnpm@10.22.0`), durée et mémoire du build (500 minutes de build par mois).
+- Accès à la base par l'adresse interne pendant le build.
+- `/api/health` à l'adresse de recette, en-tête HSTS servi derrière Render, page d'attente au réveil.
+- Recréation de la base expirée par *Manual sync* (dans 30 jours).
+- CA7 : ouverture sur le téléphone Android du porteur et sur un ordinateur. **Non vérifié sur appareil.**
 
 ## Recette PO (JJ/MM/AAAA)
 
