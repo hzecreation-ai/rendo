@@ -1,6 +1,6 @@
 # Ticket 001 — Squelette du projet et commandes locales
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé — fusionné dans develop (2026-12-14)
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -242,5 +242,17 @@ Mineur :
 - Non vérifié : appareil de test (sans enjeu visuel), CI (ticket 031).
 
 ## Recette PO (JJ/MM/AAAA)
+Sans objet (voir en-tête).
 
 ## PR
+**PR locale** (pas de dépôt distant : tickets 030 puis 031), `feature/001-squelette` → `develop`. Décision du tech-lead, 2026-12-14 : **approuvée**, fusion par `git merge --no-ff`.
+
+- **Forme** : un seul ticket ; branche à jour avec `develop` ; 9 commits conformes aux conventions, sans mention d'IA ni co-auteur ; les commits de la revue + QA (`qa/001-squelette`, `qa/001-squelette-2`) sont déjà dans la branche. Diff relu : aucun secret (`.env.example` sans valeur ; `rdv`/`rdv` = identifiants du conteneur local, lié à `127.0.0.1`, commentés comme tels), aucun chemin du poste ni donnée personnelle dans les fichiers ajoutés, `pnpm-lock.yaml` sans chemin absolu. Fichiers hors liste justifiés (`.editorconfig` ; `apps/web/AGENTS.md`, voir ticket 030).
+- **Fond** : CA1 à CA9, CA11, CA12 cochés (CA10 retiré, ticket 031) ; revue + QA verte écrite (seconde passe), bloquant, point important et mineur traités et prouvés ; écarts TypeScript 6.0.3 et ESLint 9.39.5 justifiés, à signaler à l'architecte (13.2) ; `docs/deploiement.md`, `docs/tests.md` et `CLAUDE.md` à jour.
+- **4 conditions** : (1) revue + QA verte : oui ; (2) CI non exécutée : pas de dépôt distant ; la suite locale fait foi : `pnpm check` relancé par le tech-lead dans `rdv-pro-001` → vert (Prettier, ESLint, types, Vitest 49 tests : 30 architecture, 7 `domain`, 2 `db`, 10 `web`, build Next.js) ; `pnpm test:e2e` vert à la seconde passe QA (16 tests) ; (3) changement visible : sans objet (page provisoire) ; (4) accord du porteur : non applicable sans dépôt distant.
+- **À traiter au ticket 030 (dépôt public)**, non traité ici :
+  1. Adresse e-mail personnelle de l'auteur dans tous les commits (à remplacer par une adresse « noreply » avant le premier envoi, ou à accepter par le porteur).
+  2. `apps/web/AGENTS.md` : texte écrit par `next dev` pour les assistants de code ; recommandation : le retirer du dépôt et l'ajouter au `.gitignore` (il reste dans l'historique ; à accepter ou non).
+  3. `docs/deploiement.md` (texte antérieur au ticket) : nom d'un logiciel installé sur le poste et dossier d'installation de Node ; à généraliser.
+  4. `CLAUDE.md`, `.claude/` et les mentions des agents dans `docs/` : décider ce qui est publié.
+  5. `pnpm audit` : faille « haute » dans `effect` (outil `prisma`, développement seulement) ; à suivre à la prochaine 7.x.
