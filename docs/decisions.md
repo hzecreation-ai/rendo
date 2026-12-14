@@ -103,6 +103,14 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 21. **La page de présentation ne parle pas des thèmes.** En voyant un brouillon du designer pour la page de présentation du produit (une vitrine des trois thèmes et la phrase « trois thèmes au choix ») : « Faut pas parler de thème sur la page ! » La page de présentation et la page de connexion et d'inscription présentent l'outil lui-même, sans mention des thèmes ; les thèmes n'apparaissent que dans l'espace du professionnel, au menu « Thème ». Le thème A reste attribué d'office à la création du compte, sans texte qui l'annonce. Le porteur a aussi demandé si ce qu'il voyait était la maquette finale : les planches doivent dire clairement, en mots simples, qu'elles servent à choisir un style et ne sont pas la page finale.
 
+22. **Découpage, thèmes et identité du produit validés.** Le porteur a validé d'un coup les quatre propositions présentées : « Je valide tout ». Sont donc décidés :
+    1. **Le découpage** de la première version en 10 étapes et 53 tickets (`docs/tickets/LISEZMOI.md`), dans l'ordre revu par le product-owner (jalon 3).
+    2. **Le système de thèmes** (`docs/design/themes.md`) : « Argile » par défaut, « Nuit et safran », « Encre » ; l'annulation réglée de la même façon dans les trois (statut « annulé » en gris, danger en framboise, bouton d'annulation à contour) ; le thème suit le professionnel, les pages communes à tous portent l'identité du produit ; pas de thème sombre dans la première version.
+    3. **L'identité du produit** : la piste 1 « Carnet » (fond crème, couleur prune, titres à empattements) pour la page de présentation, la connexion et l'icône ; l'accroche au « vous » : « Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit. »
+    4. **Le tableau des tickets** (skill `/tableau`) lui convient ; le tout est fusionné dans `develop`.
+
+    L'identité visuelle est donc validée avant le premier écran (jalon 3 bis). Restent à valider, une par une, les maquettes de chaque écran avant son ticket.
+
 ## Points pas encore tranchés
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).

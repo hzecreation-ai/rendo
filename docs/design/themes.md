@@ -1,6 +1,6 @@
 # Le système des thèmes
 
-*Version 1 du 2026-12-14, rédigée par le designer. Statut : **à valider par le porteur**.*
+*Version 1 du 2026-12-14, rédigée par le designer. Statut : **validé par le porteur le 2026-12-14** (« Je valide tout », décision 22 de `docs/decisions.md`).*
 *Sources : décision 19 de `docs/decisions.md` (avec la correction du porteur du 2026-12-14 sur la page de présentation), `CLAUDE.md` (principe « multi site »), `identite-visuelle.md` (les trois directions de ce matin), `principes.md`.*
 *Planches : `identite/direction-a.html` (Argile, par défaut), `identite/direction-b.html` (Nuit et safran), `identite/direction-c.html` (Encre), `identite/menu-theme.html` (le menu « Thème »).*
 
@@ -255,3 +255,6 @@ Poids des fichiers : **non mesuré** ; à vérifier au premier ticket d'interfac
 
 ## Historique
 - 2026-12-14 — création (designer), après la décision 19 du porteur : trois thèmes, A par défaut, correction de l'annulation, menu « Thème », règle d'application ; correction du porteur du même jour intégrée (les thèmes n'apparaissent pas sur la page de présentation ni sur l'inscription).
+
+## Validation du porteur
+- **2026-12-14 — Système de thèmes validé.** « Je valide tout » : les trois thèmes, la solution pour l'annulation, la règle d'application du thème et « pas de thème sombre dans la première version » sont acceptés (décision 22 de `docs/decisions.md`).

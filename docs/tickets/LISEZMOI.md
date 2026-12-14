@@ -1,6 +1,6 @@
 # Plan de la première version, étape par étape
 
-*Proposé par l'architecte le 2026-12-14, à valider par le porteur (jalon 3).*
+*Proposé par l'architecte le 2026-12-14, **validé par le porteur le 2026-12-14** (« Je valide tout », jalon 3).*
 *Ordre revu par le PO le 2026-12-14 : les rappels WhatsApp passent avant l'historique des clients, et la visio juste après eux. Raisons dans `docs/revues/2026-12-14-ordre-des-etapes-po.md`.*
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 

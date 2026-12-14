@@ -10,7 +10,7 @@ Les règles générales du porteur (rôle de chef de projet, accords, Git, budge
 ## Promesse
 Accroche imaginée par le porteur (2026-12-13) : « Que tu sois prof, coach ou ..., gère tous tes rendez-vous clients en un seul endroit ! »
 
-Le porteur a choisi ensuite le **vouvoiement partout** (voir « Ton ») : l'accroche est à réécrire au « vous » par le PO et le designer, en gardant l'idée.
+Le porteur a choisi ensuite le **vouvoiement partout** (voir « Ton »). Accroche au « vous », validée le 2026-12-14 : « Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit. »
 
 ## Principes produit (décidés par le porteur le 2026-12-13)
 - **Simplicité d'usage avant tout** : une appli si simple et ergonomique qu'elle donne envie de l'utiliser. Ce principe passe avant l'ajout de fonctions.
@@ -96,8 +96,8 @@ Les agents démarrent sans mémoire : **tout ce qui compte est écrit dans `docs
 - [x] Fiche du projet remplie avec le porteur le 2026-12-14 (8 questions)
 - [x] Périmètre de la première version validé le 2026-12-14
 - [x] Architecture validée le 2026-12-14 (« Je valide tout » ; `docs/architecture.md`, ADR 001 à 006)
-- [ ] Découpage en étapes validé le <!-- date -->
-- [ ] Identité visuelle validée le <!-- date -->
+- [x] Découpage en étapes validé le 2026-12-14 (« Je valide tout » ; 10 étapes, 53 tickets, `docs/tickets/LISEZMOI.md`)
+- [x] Identité visuelle validée le 2026-12-14 : trois thèmes (`docs/design/themes.md`, « Argile » par défaut) et identité du produit, piste « Carnet » (`docs/design/identite-du-produit.md`)
 - [ ] Maquettes des écrans du MVP validées le <!-- date (ou au fil des tickets) -->
 - [ ] Entretiens avec 15 à 20 vrais professionnels faits le <!-- date --> (avant de figer le prix et la liste des fonctionnalités ; ne bloquent pas l'architecture — décision du 2026-12-14)
 - Relecture professionnelle des valeurs [P] : **sans objet** (domaine classé « courant » par le porteur le 2026-12-14 ; voir « Domaine métier et niveau de risque »)
@@ -214,5 +214,6 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 - Tests : `docs/tests.md`
 - Design : `docs/design/`
 - Build, CI, publication : `docs/deploiement.md` ; versions : `CHANGELOG.md`
+- Tableau des tickets : skill `/tableau` (`.claude/skills/tableau/`), qui lit `docs/tickets/` et écrit `docs/tableau.html` (ignoré par Git). À refaire à chaque point d'étape et après un changement de statut.
 - Workflow Git : `docs/git-workflow.md`
 - Modèles (ticket, ticket parent, bug, ADR, revue, besoins) : `docs/modeles/`

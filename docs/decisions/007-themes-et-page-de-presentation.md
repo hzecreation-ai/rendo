@@ -1,6 +1,6 @@
 # ADR 007 — Thèmes du professionnel, identité du produit et page de présentation
 
-- **Statut** : proposé
+- **Statut** : accepté (2026-12-14, par le porteur : « Je valide tout », décision 22 de `docs/decisions.md` ; son choix de fond est la décision 19)
 - **Besoins** : décision 19 du porteur (« multi site » : un thème par professionnel, A par défaut, page de présentation du produit) ; principe « Multi site » de `CLAUDE.md` ; périmètre point 7 (français et arabe, web et mobile) ; accessibilité « courante » ; contexte d'usage (réseau mobile faible). ADR liées : 001 (technologie, budget de la page de réservation), 005 (comptes et connexion).
 - **Ticket** : fiche parent 032 (032-a, 032-b, 032-z) ; 033 (page de présentation) ; 007 (éléments de base).
 

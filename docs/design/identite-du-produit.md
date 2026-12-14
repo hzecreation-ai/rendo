@@ -1,6 +1,6 @@
 # Identité du produit : trois pistes à choisir
 
-*Version 1 du 2026-12-14, rédigée par le designer. Statut : **à valider par le porteur**.*
+*Version 1 du 2026-12-14, rédigée par le designer. Statut : **validé par le porteur le 2026-12-14** : piste 1 « Carnet » retenue, accroche au « vous » acceptée (« Je valide tout », décision 22 de `docs/decisions.md`).*
 *Sources : décision 19 de `docs/decisions.md`, `CLAUDE.md` (périmètre, ton), `themes.md`, `principes.md`, `nom-du-produit.md`.*
 
 ---
@@ -178,6 +178,8 @@ Les phrases « Le rappel part tout seul » et « en un geste » décrivent le p�
 - **Ressemblance avec des concurrents** : jugée sur leurs couleurs et leur style connus (bleu et police droite pour les principaux outils de rendez-vous), sans recherche systématique des sites marocains.
 
 ## Décisions du porteur
+
+- **2026-12-14 — Piste 1 « Carnet » retenue.** « Je valide tout » : la piste 1 « Carnet » devient l'identité du produit, et l'accroche au « vous » est acceptée (décision 22 de `docs/decisions.md`).
 
 - **2026-12-14 — Le produit a sa propre identité.** « Je pense à avoir une page qui représente notre outil, qui est très bien designée... Ensuite quand un pro crée son compte, il bascule vers la vraie app, en attribuant un thème par défaut (direction A) pour ensuite donner au pro [la possibilité] de modifier le thème. » (décision 19 de `docs/decisions.md`)
 - **2026-12-14 — Pas de thèmes sur la page de présentation.** En ouvrant la première version de la planche 1 : « faut pas parler de theme sur la page ! c'est quoi d'ailleurs ce que je vois, c'est la maquette finale ? » Conséquences : la page de présentation et la page de connexion et d'inscription ne mentionnent jamais les thèmes ; elles présentent l'outil lui-même (lien, réservation, rappel WhatsApp, visio) ; les thèmes n'apparaissent que dans l'espace du professionnel, au menu « Thème » ; le thème A reste attribué d'office sans que la page le dise. Et chaque planche porte désormais en haut un bandeau bien visible qui dit, en mots simples, qu'elle sert à choisir un style et n'est pas la page finale.
