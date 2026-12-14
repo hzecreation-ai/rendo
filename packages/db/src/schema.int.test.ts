@@ -67,6 +67,20 @@ describe("valeurs par défaut et champs obligatoires (CA1, CA1 bis)", () => {
     expect(professional).not.toHaveProperty("defaultMode");
   });
 
+  it("la base elle-même met CLAY par défaut, même pour une ligne écrite hors de Prisma (QA)", async () => {
+    // Prisma remplit lui-même `@default(CLAY)` : ce test vérifie aussi la valeur par défaut de la colonne.
+    const user = await db.user.create({ data: { name: "Brut", email: `brut-${Date.now()}@example.com` } });
+    const rows = await db.$queryRaw<{ theme: string }[]>`
+      INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug")
+      VALUES (gen_random_uuid(), ${user.id}::uuid, 'Brut', 'Coach', ${`brut-${user.id}`})
+      RETURNING "theme"::text AS "theme"`;
+    expect(rows).toEqual([{ theme: "CLAY" }]);
+    const defaults = await db.$queryRaw<{ column_default: string | null; is_nullable: string }[]>`
+      SELECT column_default, is_nullable FROM information_schema.columns
+      WHERE table_name = 'Professional' AND column_name = 'theme'`;
+    expect(defaults).toEqual([{ column_default: `'CLAY'::"Theme"`, is_nullable: "NO" }]);
+  });
+
   it("le thème n'accepte que les trois valeurs prévues", async () => {
     const professional = await createTestProfessional(db);
     await expect(
