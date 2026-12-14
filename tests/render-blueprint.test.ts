@@ -9,7 +9,7 @@ const blueprint = readFileSync(path.join(repositoryRoot, "render.yaml"), "utf8")
 const lines = blueprint.split(/\r?\n/).filter((line) => !line.trimStart().startsWith("#"));
 
 /** Variables dont la valeur est écrite en clair dans le fichier : seulement des réglages publics. */
-const PUBLIC_VALUES = new Set(["PORT", "COREPACK_ENABLE_DOWNLOAD_PROMPT"]);
+const PUBLIC_VALUES = new Set(["PORT", "COREPACK_ENABLE_DOWNLOAD_PROMPT", "NEXT_TELEMETRY_DISABLED"]);
 
 describe("render.yaml (recette)", () => {
   it("n'écrit en clair que des réglages publics", () => {

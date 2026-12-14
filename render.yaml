@@ -51,6 +51,9 @@ services:
       # Évite que corepack attende une confirmation avant de télécharger pnpm.
       - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
         value: "0"
+      # Pas d'envoi de statistiques d'usage de Next.js à Vercel.
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
       # Adresse interne de la base (réseau privé de Render, région Francfort), fournie par Render.
       - key: DATABASE_URL
         fromDatabase:

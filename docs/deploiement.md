@@ -121,7 +121,7 @@ Onglet **Environment** du service `rendo-recette`.
 |---|---|---|
 | `DATABASE_URL` | fournie par Render (adresse interne de `rendo-recette-db`) | dès la création |
 | `BETTER_AUTH_SECRET` | tirée au hasard par Render à la création (`generateValue`) ; personne n'a à la taper | dès la création |
-| `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT` | réglages publics écrits dans `render.yaml` | dès la création |
+| `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED` | réglages publics écrits dans `render.yaml` | dès la création |
 | `RESEND_API_KEY` | **saisie par le porteur** | ticket 012 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **saisies par le porteur** | ticket 013 |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | **saisies par le porteur** (numéro de test de Meta en recette) | ticket 021-z |
