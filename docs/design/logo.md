@@ -1,6 +1,6 @@
 # Logo de Rendo : trois propositions
 
-*Version 1 du 2026-12-14, rédigée par le designer. Statut : **à choisir par le porteur**.*
+*Version 1 du 2026-12-14, rédigée par le designer. Statut : **validé par le porteur le 2026-12-14** : proposition 3 « Le jour entouré », avec les réponses par défaut (décision 29 de `docs/decisions.md`).*
 *Sources : décisions 19 à 28 de `docs/decisions.md` (nom « Rendo », décision 28 ; pas de thèmes sur la page de présentation, décision 21 ; identité « Carnet », décision 22), `identite-du-produit.md`, `themes.md` (partie 5 : où va l'identité du produit), `nom-du-produit.md`, `principes.md`.*
 *Planche : `identite/logo.html` (double-clic pour l'ouvrir ; un bandeau jaune rappelle que ce n'est pas le logo final).*
 
@@ -175,3 +175,4 @@ Si tu préfères la continuité avec ce que tu as déjà vu, la proposition 1 es
 ## Historique
 
 - 2026-12-14 — création (designer) : trois propositions, planche `identite/logo.html`, recommandation « Le jour entouré ».
+- 2026-12-14 — validé par le porteur (« Oui, la 3 ») : proposition 3 « Le jour entouré » ; nom arabe روندو après relecture par des locuteurs natifs ; nom arabe dans l'en-tête des pages en arabe ; icône d'appli sur fond crème.
