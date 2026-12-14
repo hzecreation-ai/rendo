@@ -1,0 +1,19 @@
+{
+  "metaTitle": "Éléments de base · Rendo",
+  "title": "Éléments de base",
+  "intro": "Page interne pour la revue. Elle n'est pas reliée au produit.",
+  "buttons": "Boutons",
+  "primary": "Continuer",
+  "secondary": "Copier le lien",
+  "disabled": "Indisponible",
+  "fields": "Champs",
+  "nameLabel": "Votre nom",
+  "nameHint": "Votre nom, ou celui de votre activité.",
+  "nameExample": "Nadia Tazi",
+  "nameError": "Indiquez le nom que verront vos clients.",
+  "emailLabel": "Votre adresse e-mail",
+  "longLabel": "Le nom que vos clients verront sur votre page de réservation et dans chacun de leurs rappels",
+  "messages": "Messages",
+  "info": "Les rendez-vous déjà pris ne changent pas.",
+  "success": "Lien copié."
+}

@@ -1,0 +1,12 @@
+{
+  "language": {
+    "fr": "Français",
+    "ar": "العربية",
+    "label": "Langue"
+  },
+  "error": {
+    "generic": "Une erreur est survenue. Réessayez dans un instant."
+  },
+  "loading": "Chargement…",
+  "saving": "Enregistrement…"
+}

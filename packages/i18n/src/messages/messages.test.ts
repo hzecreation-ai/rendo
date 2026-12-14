@@ -1,0 +1,71 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { LOCALES } from "../locales";
+import { MESSAGES } from "./index";
+
+// Ticket 007, CA2 : chaque clé existe dans les deux langues, et chaque fichier d'écran est déclaré.
+const messagesDirectory = import.meta.dirname;
+
+type MessageTree = { [key: string]: string | MessageTree };
+
+/** Liste à plat des clés d'un arbre de messages (`language.fr`, `error.generic`…). */
+function flattenKeys(tree: MessageTree, prefix = ""): string[] {
+  return Object.entries(tree).flatMap(([key, value]) => {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+    return typeof value === "string" ? [fullKey] : flattenKeys(value, fullKey);
+  });
+}
+
+function namespaceFiles(locale: string): string[] {
+  return readdirSync(path.join(messagesDirectory, locale))
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => file.replace(/\.json$/, ""))
+    .sort();
+}
+
+function readNamespace(locale: string, namespace: string): MessageTree {
+  return JSON.parse(readFileSync(path.join(messagesDirectory, locale, `${namespace}.json`), "utf8"));
+}
+
+describe("messages fr / ar", () => {
+  it("les deux langues ont les mêmes fichiers d'écran", () => {
+    expect(namespaceFiles("ar")).toEqual(namespaceFiles("fr"));
+  });
+
+  it("chaque fichier d'écran est déclaré dans messages/index.ts", () => {
+    for (const locale of LOCALES) {
+      expect(Object.keys(MESSAGES[locale]).sort()).toEqual(namespaceFiles(locale));
+    }
+  });
+
+  it.each(namespaceFiles("fr"))(
+    "« %s » : aucune clé n'existe dans une langue et pas dans l'autre",
+    (namespace) => {
+      const frKeys = flattenKeys(readNamespace("fr", namespace)).sort();
+      const arKeys = flattenKeys(readNamespace("ar", namespace)).sort();
+      const missingInAr = frKeys.filter((key) => !arKeys.includes(key));
+      const missingInFr = arKeys.filter((key) => !frKeys.includes(key));
+      expect({ missingInAr, missingInFr }).toEqual({ missingInAr: [], missingInFr: [] });
+    },
+  );
+
+  it.each(namespaceFiles("fr"))("« %s » : aucun texte vide", (namespace) => {
+    for (const locale of LOCALES) {
+      const tree = readNamespace(locale, namespace);
+      const empty = flattenKeys(tree).filter((key) => {
+        const value = key.split(".").reduce<MessageTree | string | undefined>((node, part) => {
+          return typeof node === "object" ? node[part] : undefined;
+        }, tree);
+        return typeof value !== "string" || value.trim() === "";
+      });
+      expect(empty, `${locale}/${namespace}.json`).toEqual([]);
+    }
+  });
+
+  it("la détection d'une clé manquante fonctionne (contre-épreuve)", () => {
+    const frKeys = flattenKeys({ a: "x", b: { c: "y" } });
+    const arKeys = flattenKeys({ a: "x" });
+    expect(frKeys.filter((key) => !arKeys.includes(key))).toEqual(["b.c"]);
+  });
+});

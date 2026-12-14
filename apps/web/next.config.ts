@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 import { loadRootEnv } from "./src/load-root-env";
 import { buildSecurityHeaders } from "./src/security-headers";
 
@@ -22,4 +23,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Traductions (next-intl, ticket 007) : langue de chaque requête et messages dans `src/i18n/request.ts`.
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default withNextIntl(nextConfig);

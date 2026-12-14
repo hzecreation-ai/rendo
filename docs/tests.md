@@ -268,7 +268,32 @@ Non couvert par un test automatique (vérifiable seulement chez Render, après c
 
 ---
 
-## 7. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
+## 7. Langues, jetons du thème et éléments de base (ticket 007) — périmètre point 7, ADR 007
+Fichiers : `packages/i18n/src/locales.test.ts`, `messages/messages.test.ts` ; `apps/web/src/i18n/return-path.test.ts`, `app/langue/route.test.ts`, `sample-pages.test.ts`, `i18n/locale-alignment.test.ts` ; `tests/logical-properties.test.ts` ; `e2e/tests/elements-de-base.spec.ts` (page d'exemple `/exemples/elements-de-base`, servie seulement avec `ENABLE_SAMPLE_PAGES=1`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| L-01 | langue au premier passage | `Accept-Language` : première langue connue par qualité puis ordre ; `fr` sinon | `langue proposée par le navigateur` + e2e `navigateur réglé en arabe` |
+| L-02 | langue retenue | cookie `NEXT_LOCALE` valide l'emporte ; cookie inconnu ignoré | `langue de la page` + e2e `le lien de langue passe en arabe…` |
+| L-03 | `<html lang dir>` | posé par le serveur : `fr`/`ltr`, `ar`/`rtl` | e2e |
+| L-04 | parité des messages | mêmes fichiers d'écran, mêmes clés, aucun texte vide en `fr` et `ar` | `messages fr / ar` |
+| L-05 | lien de langue | `/langue?vers=…&retour=…` : 303 vers un chemin de notre site ; `//x`, `/\x`, `https://x`, caractère de contrôle ou non ASCII brut → `/` | `adresse de retour…`, `lien de langue`, e2e `lien de langue fabriqué` (ajout QA) |
+| L-06 | page d'exemple | 404 sans `ENABLE_SAMPLE_PAGES=1` en production, titre compris | `pages d'exemple internes` ; vérifié à la main (QA 007) |
+| E-01 | propriétés logiques | aucune marge, retrait, bord, position gauche / droite écrits en dur dans `apps/web/src` | `propriétés logiques seulement` |
+| E-02 | champs | erreur : `aria-invalid`, bord framboise 2 px, message relié ; nom `dir="auto"` ; e-mail `dir="ltr"` aligné au début en arabe | e2e |
+| E-03 | bouton en cours | `aria-busy`, `type="button"`, second appui sans effet | e2e |
+| E-04 | zones à toucher | hauteur ≥ 48 px ; boutons ≥ 52 px | e2e |
+| E-05 | focus clavier | contour 3 px couleur du focus sur chaque élément atteint (Chromium ; Tab de Safari sauté) | e2e |
+| E-06 | axe | aucune violation critique ou sérieuse, `fr` et `ar`, quatre projets | e2e |
+| E-07 | police à 200 % | aucun élément coupé, superposé, ni texte qui déborde de sa boîte ; format de l'appareil et 320 px (ajout QA) | e2e |
+
+Contre-épreuves faites (QA 007) : `ml-1` ajouté au rond du bouton → E-01 rouge ; contrôle `//` retiré de `safeReturnPath` → L-05 rouge (deux tests) ; clé `saving` retirée de `ar/common.json` → L-04 rouge ; marge intérieure fixe `px-6` et coupure des mots retirée du bouton → E-07 **vert** avec le test du développeur (il ne voyait pas le texte qui sort du bouton), rouge après l'ajout QA « texte qui déborde » à 320 px. Tout annulé.
+
+Non couvert par un test automatique : rendu sur le téléphone Android du porteur ; lecteur d'écran réel (TalkBack, VoiceOver) ; mode sombre forcé par le téléphone ; taille de texte du système (simulée par `font-size: 200%`) ; contrastes (calculés par le designer, test automatique au ticket 032-a) ; palette Tailwind non vidée (032-a) ; aucun chiffre sur la page (chiffres 0-9 à vérifier au premier écran qui en affiche).
+
+---
+
+## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
 | Id | Entrée | Attendu | Test |
