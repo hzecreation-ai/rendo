@@ -115,7 +115,7 @@ Si une vérification est rouge : ouvrir le run (lien dans `gh pr checks`), lire 
 ### Protection des branches `develop` et `main` (réglage du porteur)
 Une « protection de branche » est une règle de GitHub qui **refuse techniquement** la fusion d'une PR tant que les vérifications ne sont pas vertes. Sans elle, une CI rouge reste visible mais n'empêche pas de cliquer sur « Merge » : seule la règle d'équipe (les 4 conditions de `docs/git-workflow.md`) protège alors `develop`.
 
-**Disponibilité** (documentation « GitHub's plans », relevée le 2026-12-14) : pour un dépôt **privé**, la protection de branche fait partie des « outils avancés pour dépôts privés » de **GitHub Pro** (compte personnel, 4 $/mois) ou **GitHub Team** (organisation). Avec **GitHub Free**, elle n'existe que pour les dépôts publics.
+**Disponibilité** (documentation « GitHub's plans », relevée le 2026-12-14) : le dépôt est **public** depuis le 2026-12-14 (décision 32) : la protection de branche est donc **disponible avec GitHub Free**, sans abonnement (décision 30 : rester gratuit). Si le dépôt redevenait privé, elle demanderait **GitHub Pro** (compte personnel, 4 $/mois) ou **GitHub Team** (organisation).
 
 Réglages proposés (Settings > Branches > *Add classic branch protection rule*, ou Settings > Rules > *Rulesets* ; une règle pour `develop`, la même pour `main`) :
 - **Exiger une PR avant de fusionner** : oui ; **nombre d'approbations : 0** (le porteur est le seul compte : GitHub n'accepte pas qu'on approuve sa propre PR ; la revue est tracée dans le ticket).
@@ -130,9 +130,9 @@ Réglages proposés (Settings > Branches > *Add classic branch protection rule*,
 2. **Rétention des artefacts et journaux : 7 jours** : Settings > Actions > General > *Artifact and log retention* (au lieu de 90 jours).
 3. **Actions autorisées** : Settings > Actions > General > *Actions permissions* : « Allow … and select non-…, actions and reusable workflows », cocher « Allow actions created by GitHub », et ajouter `pnpm/action-setup@*` dans la liste ; cocher aussi « Require actions to be pinned to a full-length commit SHA » si l'option est proposée.
 4. **Droits du jeton** : Settings > Actions > General > *Workflow permissions* : « Read repository contents and packages permissions » (lecture seule), et laisser décochée l'autorisation de créer ou approuver des PR.
-5. **PR venues d'une copie (fork)** : laisser décochée l'exécution des workflows pour les forks (réglage par défaut d'un dépôt privé).
-6. **Budget** : Settings (du compte) > Billing and licensing > *Budgets and alerts* : garder un budget Actions à **0 $** (aucun dépassement facturé : la CI s'arrête à la fin du quota) et une alerte à 75 %.
-7. **Protection de `develop` et `main`** (si GitHub Pro / Team, ou si le dépôt devient public) : voir ci-dessus.
+5. **PR venues d'une copie (fork)** : sur un dépôt public, n'importe qui peut proposer une PR depuis sa copie, et la CI la vérifie (jeton en lecture seule, aucun secret). Settings > Actions > General > *Approval for running fork pull request workflows from contributors* : choisir « **Require approval for all external contributors** » (le porteur valide d'un clic avant que la CI d'un inconnu ne tourne).
+6. **Budget** : Settings (du compte) > Billing and licensing > *Budgets and alerts* : garder un budget Actions à **0 $** (filet de sécurité : rien n'est jamais facturé, même si le dépôt redevient privé) et une alerte à 75 %.
+7. **Protection de `develop` et `main`** (disponible depuis que le dépôt est public) : voir ci-dessus.
 
 ### Versions des actions
 Vérifiées dans le dépôt officiel de chaque action le **2026-12-14** (ticket 031) et **figées par SHA de commit** (version en commentaire) dans `ci.yml` et `.github/actions/preparer/action.yml` :
@@ -155,9 +155,13 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/repo" -w /r
 `release.yml` : ses actions seront figées par SHA au ticket 025 (build Android), avec les mêmes versions.
 
 ## Quotas GitHub
-Le dépôt est **privé** (décision 24) : il a un quota mensuel de calcul et de stockage d'artefacts ; une fois épuisé, la CI s'arrête (ou devient payante si le porteur a fixé un budget) et plus aucune PR ne peut être vérifiée.
+Le dépôt est **public** depuis le 2026-12-14 (décision 32, qui remplace le « privé pour l'instant » de la décision 24). Sur un dépôt public, les **minutes de CI sur les machines standards sont gratuites et sans plafond**, et le stockage des artefacts n'est pas décompté : le run vert de la PR #1 affiche **0 minute facturée** (« Billable time », relevé le 2026-12-14). Restent les limites techniques : 10 Go de caches par dépôt, et des délais maximaux par job (`timeout-minutes`).
 
-**Quota en vigueur** (documentation GitHub, « GitHub Actions billing » et « Actions runner pricing », relevée le 2026-12-14) : le quota s'exprime en dollars de calcul inclus par mois. Machine Linux 2 cœurs : 0,006 $ la minute ; **chaque job est arrondi à la minute supérieure**.
+Conséquences d'un dépôt public pour la CI : les journaux des runs sont **visibles de tous** (n'y afficher aucune donnée personnelle ni secret ; aujourd'hui la CI n'en lit aucun) ; une PR venue d'une copie (fork) peut lancer la CI (réglage 5 ci-dessus).
+
+Les règles de sobriété ci-dessous restent utiles (attente plus courte, CI prête si le dépôt redevenait privé). Le reste de cette partie ne vaut **que pour un dépôt privé** : quota mensuel de calcul et de stockage d'artefacts ; une fois épuisé, la CI s'arrête (ou devient payante si le porteur a fixé un budget) et plus aucune PR ne peut être vérifiée.
+
+**Quota d'un dépôt privé** (documentation GitHub, « GitHub Actions billing » et « Actions runner pricing », relevée le 2026-12-14) : le quota s'exprime en dollars de calcul inclus par mois. Machine Linux 2 cœurs : 0,006 $ la minute ; **chaque job est arrondi à la minute supérieure**.
 
 | Offre du compte propriétaire | Calcul inclus / mois | ≈ minutes Linux | Stockage d'artefacts |
 |---|---|---|---|
@@ -177,9 +181,11 @@ Le dépôt est **privé** (décision 24) : il a un quota mensuel de calcul et de
 | **Run complet** | **4 à 5 min d'attente** (jobs en parallèle) | **≈ 13** |
 | Run « documentation seule » | 15 s | 1 |
 
-Premier run, ou après un changement de `pnpm-lock.yaml` ou de version de Playwright : 2 à 3 minutes de plus (caches à refaire). Ces chiffres sont à corriger avec les vrais temps des premiers runs (onglet Actions, « Billable time » de chaque run).
+Premier run, ou après un changement de `pnpm-lock.yaml` ou de version de Playwright : 2 à 3 minutes de plus (caches à refaire).
 
-**Ce que permet le quota gratuit** (GitHub Free, ≈ 2 000 min) : environ **150 runs complets par mois**. Une PR fusionnée coûte au moins 2 runs (celui de la PR, puis celui du push sur `develop`), plus un par nouvel envoi sur la PR (un run annulé est facturé pour le temps déjà passé) : compter **environ 3 runs, soit ≈ 40 minutes, par PR**, donc **≈ 50 PR par mois** (≈ 75 avec GitHub Pro). Au-delà, regrouper des tickets déjà verts (`integration/vagueN`, accord du porteur) ou éviter les envois inutiles sur une PR ouverte.
+**Durées réelles** (run vert de la PR #1, 2026-12-14, caches **froids** : aucun cache n'existait encore sur `develop`) : `changes` 9 s, `check` 39 s, `integration` 53 s, `build` 27 s, `e2e` 2 min 31 s (dont 1 min 34 s pour les bibliothèques système des navigateurs, `install-deps`, non gardées en cache) ; **run complet : 2 min 49 s d'attente**. Sur un dépôt privé, cela ferait ≈ **7 minutes facturées** (1 + 1 + 1 + 1 + 3, chaque job arrondi à la minute), soit environ la moitié de l'estimation ci-dessus, qui reste une borne haute.
+
+**Ce que permettrait le quota gratuit d'un dépôt privé** (GitHub Free, ≈ 2 000 min) : environ **150 runs complets par mois**. Une PR fusionnée coûte au moins 2 runs (celui de la PR, puis celui du push sur `develop`), plus un par nouvel envoi sur la PR (un run annulé est facturé pour le temps déjà passé) : compter **environ 3 runs, soit ≈ 40 minutes, par PR**, donc **≈ 50 PR par mois** (≈ 75 avec GitHub Pro). Au-delà, regrouper des tickets déjà verts (`integration/vagueN`, accord du porteur) ou éviter les envois inutiles sur une PR ouverte.
 
 Règles de sobriété appliquées par `ci.yml` :
 - **Filtre de chemins** : une PR de documentation seule coûte 1 minute.
@@ -188,9 +194,7 @@ Règles de sobriété appliquées par `ci.yml` :
 - **Artefacts seulement en cas d'échec** (`rapport-e2e`), **rétention 3 jours** au lieu de 90 par défaut.
 - **Délais maximaux** par job (5 à 20 minutes) : un job bloqué ne vide pas le quota.
 
-À surveiller : Settings > Billing and plans (ou « Billing and licensing » > Usage) : minutes consommées dans le mois. Si le stockage d'artefacts approche du quota : supprimer les anciens artefacts (onglet Actions, run concerné, « Artifacts », icône corbeille).
-
-Un dépôt **public** a des minutes de CI gratuites et illimitées sur les machines standards : à reconsidérer si le dépôt devient public après le ménage prévu (décision 24).
+À surveiller (dépôt privé seulement) : Settings > Billing and plans (ou « Billing and licensing » > Usage) : minutes consommées dans le mois. Si le stockage d'artefacts approche du quota : supprimer les anciens artefacts (onglet Actions, run concerné, « Artifacts », icône corbeille).
 
 ## Versions
 <!-- À REMPLIR : où se règle le numéro de version, règle d'incrément. Notes de version : CHANGELOG.md. -->
