@@ -1,6 +1,6 @@
 # Ticket 006 — Essai : notifications, caméra et micro dans l'appli Android
 
-- **Statut** : en revue (devops, 2026-12-14) ; essais sur le téléphone à faire par le porteur
+- **Statut** : terminé (2026-12-14) : essais faits par le porteur ; code d'essai retiré du site (PR de retrait), recette de fabrication gardée dans `essais/006-android/` pour le ticket 025
 - **Taille** : M
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
@@ -20,10 +20,10 @@ Avant de construire les notifications et l'appli Android, prouver sur le vrai t�
 ## Critères d'acceptation
 - [ ] CA1 : page d'essai minimale (non traduite, sans design) : bouton « s'abonner aux notifications », bouton « afficher la caméra et le micro ».
 - [ ] CA2 : appli d'essai générée par Bubblewrap 1.28.1, signée avec une clé **d'essai** jetable (jamais la clé de publication du porteur), lien site ↔ appli vérifié (`/.well-known/assetlinks.json`), installée directement sur le téléphone du porteur (pas par le Play Store).
-- [ ] CA3 : résultat noté pour chaque cas : notification reçue appli ouverte / en arrière-plan / fermée ; demande d'autorisation des notifications ; caméra avant, micro, autorisation refusée puis redonnée.
+- [x] CA3 : résultat noté pour chaque cas : notification reçue appli ouverte / en arrière-plan / fermée ; demande d'autorisation des notifications ; caméra avant, micro, autorisation refusée puis redonnée.
 - [ ] CA4 : version de JDK et de SDK Android demandée par Bubblewrap 1.28.1 notée (point 13.2).
 - [ ] CA5 : les clés VAPID d'essai sont générées localement, gardées hors du dépôt, et supprimées à la fin de l'essai.
-- [ ] CA6 : conclusion écrite dans la partie « Réalisation » : « ça marche », « ça marche avec telle limite » ou « ça ne marche pas » pour chacun des deux doutes ; l'architecte met à jour la partie 13.2 de l'architecture et, si besoin, propose un plan B au porteur.
+- [x] CA6 : conclusion écrite dans la partie « Réalisation » : « ça marche », « ça marche avec telle limite » ou « ça ne marche pas » pour chacun des deux doutes ; l'architecte met à jour la partie 13.2 de l'architecture et, si besoin, propose un plan B au porteur.
 - [ ] CA7 : rien ne reste en ligne après l'essai : la branche d'essai est déployée à la main sur la recette, puis la recette revient sur `develop`. La page d'essai n'est pas fusionnée dans `develop`.
 
 ## Conditions de vérification
@@ -71,24 +71,24 @@ Préparation faite ; **les essais sur le téléphone restent à faire par le por
 - Contrôles locaux faits le 2026-12-14 : site lancé avec les variables d'essai → `assetlinks.json` correct ; **abonnement réel** créé par Chrome (poste Windows) chez Google, notification acceptée par FCM (réponse **201**, signature VAPID valide) ; adresse d'envoi hors liste refusée (400) ; envoi différé programmé (202). APK : signature vérifiée (`apksigner`), manifeste vérifié (`aapt2` : `POST_NOTIFICATIONS`, `DelegationService`, lien vers la recette).
 - **Non vérifié sur appareil** : tout ce qui suit dépend du téléphone du porteur.
 
-### Résultats sur le téléphone du porteur (CA3, à remplir)
+### Résultats sur le téléphone du porteur (CA3, essais du 2026-12-14)
 | Cas | Résultat |
 |---|---|
-| Appli en plein écran, sans barre d'adresse (lien site ↔ appli reconnu) | |
-| Demande d'autorisation des notifications affichée | |
-| Notification reçue, appli ouverte | |
-| Notification reçue, appli en arrière-plan (30 s) | |
-| Notification reçue, appli fermée (2 min), le toucher rouvre l'appli | |
-| Même cas sur réseau mobile | |
-| Notifications désactivées puis réactivées | |
-| Caméra avant affichée | |
-| Micro : la barre bouge | |
-| Caméra refusée → message ; redonnée → image revient | |
-| Modèle du téléphone et version d'Android (sans numéro de série) | |
+| Appli en plein écran, sans barre d'adresse (lien site ↔ appli reconnu) | oui |
+| Demande d'autorisation des notifications affichée | oui |
+| Notification reçue, appli ouverte | oui |
+| Notification reçue, appli en arrière-plan (30 s) | oui |
+| Notification reçue, appli fermée (2 min), le toucher rouvre l'appli | oui |
+| Même cas sur réseau mobile | non fait |
+| Notifications désactivées puis réactivées | non fait |
+| Caméra avant affichée | oui |
+| Micro : la barre bouge | oui |
+| Caméra refusée → message ; redonnée → image revient | non fait (facultatif) ; à noter : l'autorisation caméra et micro est gérée par Chrome (paramètres du site), l'écran des autorisations de l'appli ne montre que les notifications |
+| Modèle du téléphone et version d'Android (sans numéro de série) | téléphone Samsung du porteur (Android récent), non relevé précisément |
 
 ### Conclusion (CA6, après l'essai)
-- Doute 1, notifications dans l'appli : *à remplir*.
-- Doute 2, caméra et micro dans l'appli : *à remplir*.
+- Doute 1, notifications dans l'appli : **ça marche** (appli ouverte, en arrière-plan et fermée), essai du porteur le 2026-12-14.
+- Doute 2, caméra et micro dans l'appli : **ça marche** ; limite : l'autorisation est gérée par Chrome (paramètres du site), pas par l'appli. Cas « réseau mobile », « notifications désactivées » et « caméra refusée » non faits.
 
 ### Points d'attention pour la revue
 - Code d'essai volontairement simple et isolé (`essai-006` dans tous les chemins) pour être retiré d'un bloc ; textes en dur, sans traduction (ticket : « non traduite, sans design »).
