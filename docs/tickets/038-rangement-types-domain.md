@@ -1,6 +1,6 @@
 # Ticket 038 — Rangement des types en double dans `packages/domain`
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : S
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -82,7 +82,56 @@ Ce qui a été fait, critère par critère :
 - `slots/free-slots.ts` importe maintenant un type de `appointments/` (dépendance interne au paquet, comme `reminders/` et `video/` le faisaient déjà).
 - Hors périmètre, à décider par le tech-lead : `CancelledBy`, `ReminderKind`, `ReminderStatus` et `UsageKind` du domaine recopient eux aussi des énumérations Prisma ; ils sont alignés aujourd'hui mais pas couverts par le garde-fou. Les ajouter à `domain-enums.test.ts` serait un petit ticket.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (14/12/2026)
+
+**Verdict : vert**. Les doublons sont retirés, le statut n'est plus un texte libre, le garde-fou d'alignement échoue bien dans les deux sens, et aucun comportement ni aucune attente de test n'a changé.
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, puis `E2E_PORT=3139 pnpm test:e2e` (worktree `qa/038`, base partagée sur le port 5433, aucune migration appliquée).
+- Résultat (après les ajouts de la QA) : `pnpm check` vert ; racine 30 tests ; `domain` 171 (couverture des lignes 100 %, 178/178 ; branches 98,19 %) ; `db` 79 réussis + 1 sauté (BUG-001, déjà désactivé) ; `web` 16. E2E : 16 réussis.
+- Avant / après : sur `develop`, racine 30, `domain` 171, `db` 72 + 1 sauté, `web` 16. Sur la branche du développeur : `db` 75 + 1 (+3 tests d'alignement), le reste identique. Avec la QA : `db` 79 + 1 (+4).
+
+### Critères d'acceptation
+- CA1 : ✅ `AvailabilityMode` retiré (sans alias, choix écrit) ; `WeeklyAvailabilityRange.mode` et `FreeSlot.mode` en `AppointmentMode` (lecture du diff ; recherche : plus aucun usage dans le code).
+- CA2 : ✅ `Locale` dans `packages/domain/src/locale/locale.ts` (endroit neutre), exporté une fois ; `DisplayLocale` et `MessageLocale` retirés, plus aucun usage dans le code.
+- CA3 : ✅ `ExistingAppointment.status: AppointmentStatus` ; filtre `!== "CANCELLED"` inchangé ; tests des créneaux inchangés et verts. Les statuts Prisma (sans `COMPLETED`) restent acceptés, ce sont un sous-ensemble.
+- CA4 : ✅ commentaires d'alignement et exception `COMPLETED` expliquée ; `domain` n'importe rien de `db` (le test vit dans `db`). Garde-fou `packages/db/src/domain-enums.test.ts` : contre-épreuves ci-dessous.
+- CA5 : ✅ `index.ts` n'exporte chaque nom qu'une fois (`pnpm typecheck` vert, un doublon via `export *` serait signalé) ; aucun nom retiré utilisé dans `apps/`, `packages/`, `e2e/` (seulement cités dans les tickets).
+- CA6 : ✅ `git diff develop...feature/038-rangement-types` ne touche **aucun** fichier de test existant (un seul fichier de test, ajouté) ; nombres de tests identiques hors ajouts ; couverture `domain` 100 % des lignes ; suite complète verte.
+
+### Conditions de vérification
+Sans objet : aucun écran ni comportement modifié.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `domain-enums.test.ts` : une valeur ajoutée **côté domaine** seulement n'est vue que par `pnpm typecheck` (le test passe à l'exécution, car les listes `satisfies Record<…>` sont des copies). Suffisant, `pnpm check` et la CI lancent le typecheck ; c'est écrit dans `docs/tests.md`.
+- `Locale`, `AppointmentMode`, `AppointmentStatus` portent le même nom dans `@rdv/domain` et `@rdv/db` : un fichier qui importe les deux devra en renommer un (déjà signalé par le développeur ; acceptable).
+- En-tête du ticket : branche corrigée en `feature/038-rangement-types` (fait par la QA).
+
+### Point ouvert : autres énumérations recopiées
+Avis : à couvrir, l'ajout est petit et sans risque (test seulement, mêmes valeurs aujourd'hui). Fait par la QA : `CancelledBy`, `ReminderKind`, `ReminderStatus`, `UsageKind` ajoutés au garde-fou. `Theme`, `AccessLinkPurpose`, `WebhookProvider`, `WebhookEventKind` n'ont pas de copie dans le domaine aujourd'hui : rien à couvrir.
+
+### Petites corrections faites par la QA (commit séparé)
+- Branche réelle dans l'en-tête du ticket.
+
+### Tests ajoutés par la QA
+- `domain-enums.test.ts` : « CancelledBy / ReminderKind / ReminderStatus / UsageKind : mêmes valeurs des deux côtés » (liste exhaustive `satisfies Record<…>`, `expectTypeOf` et comparaison des valeurs à l'exécution).
+
+### Contre-épreuves
+- `"en"` ajouté à `Locale` du domaine → `pnpm typecheck` de `db` rouge (`satisfies` et `toEqualTypeOf`) ; annulé, `git diff` vide.
+- `"EXPIRED"` ajouté à `AppointmentStatus` du domaine → `pnpm typecheck` rouge ; annulé, `git diff` vide.
+- `PHONE` ajouté à `AppointmentMode` dans `schema.prisma`, puis `pnpm db:generate` → test rouge (« expected [ 'IN_PERSON', 'VIDEO' ] to deeply equal [ 'IN_PERSON', 'PHONE', 'VIDEO' ] ») et typecheck rouge ; annulé, client régénéré, test vert, `git diff` vide.
+- Sur les ajouts de la QA : `"QUEUED"` ajouté à `ReminderStatus` du domaine → typecheck rouge ; `SMS` ajouté à `UsageKind` dans `schema.prisma` + `pnpm db:generate` → test rouge ; annulés, client régénéré, `git diff` vide.
+
+### Non vérifié
+- CI distante (aucune PR ouverte à ce stade).
+- Appareil de test : sans objet (aucun écran).
 
 ## Recette PO (JJ/MM/AAAA)
 Sans objet.
