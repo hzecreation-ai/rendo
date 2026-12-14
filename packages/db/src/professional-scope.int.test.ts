@@ -217,6 +217,53 @@ describe("rendez-vous", () => {
   });
 });
 
+describe("champs en trop (QA)", () => {
+  // Un objet venu d'un formulaire peut porter un `professionalId` ou un `id` : ils n'atteignent pas la base.
+  it("findOrCreateClient et createAppointment ignorent un professionalId glissé dans les données", async () => {
+    const client = await world.a.findOrCreateClient({
+      displayName: "Glissé",
+      phoneE164: "+212600000043",
+      professionalId: world.proB.id,
+    } as never);
+    expect(client.professionalId).toBe(world.a.professionalId);
+    expect(await world.b.listClients()).toHaveLength(1);
+
+    const appointment = await world.a.createAppointment({
+      clientId: client.id,
+      startsAt: new Date("2030-05-08T10:00:00Z"),
+      endsAt: new Date("2030-05-08T11:00:00Z"),
+      mode: "VIDEO",
+      clientTimeZone: "Africa/Casablanca",
+      professionalId: world.proB.id,
+      status: "CONFIRMED",
+    } as never);
+    expect(appointment.professionalId).toBe(world.a.professionalId);
+    expect(appointment.status).toBe("BOOKED");
+    expect(await world.b.listAppointments()).toHaveLength(1);
+  });
+
+  it("updateAppointmentStatus ne déplace pas un rendez-vous vers un autre professionnel", async () => {
+    const updated = await world.a.updateAppointmentStatus(world.appointmentA.id, {
+      status: "CONFIRMED",
+      professionalId: world.proB.id,
+      startsAt: new Date("2031-01-01T00:00:00Z"),
+    } as never);
+    expect(updated.professionalId).toBe(world.a.professionalId);
+    expect(updated.startsAt).toEqual(world.appointmentA.startsAt);
+    expect(await world.b.listAppointments()).toHaveLength(1);
+  });
+
+  it("updateProfile de A ne touche pas un autre professionnel même avec un id glissé", async () => {
+    await world.a.updateProfile({
+      displayName: "A modifié",
+      id: world.proB.id,
+      userId: world.proB.userId,
+    } as never);
+    expect(await world.b.getProfile()).toEqual(world.proB);
+    expect((await world.a.getProfile())?.displayName).toBe("A modifié");
+  });
+});
+
 describe("base vide", () => {
   it("un professionnel sans données voit des listes vides", async () => {
     const empty = forProfessional(db, (await createTestProfessional(db)).id);

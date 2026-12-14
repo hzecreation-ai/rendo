@@ -169,6 +169,40 @@ describe("contrainte anti-chevauchement (CA2)", () => {
     expect(await scope.listAppointments()).toHaveLength(1);
   });
 
+  it("deux réservations simultanées du même créneau : une seule passe, l'autre reçoit « créneau pris » (QA)", async () => {
+    const { professional, scope } = await proWithClient();
+    const other = await db.client.create({
+      data: { professionalId: professional.id, displayName: "Autre client", phoneE164: "+212600000002" },
+    });
+    const clientIds = (await scope.listClients()).map((client) => client.id);
+    expect(clientIds).toContain(other.id);
+    // Lancées en même temps, sur deux connexions : la vérification se fait dans la base, pas dans le code.
+    const results = await Promise.allSettled(
+      clientIds.map((clientId) =>
+        scope.createAppointment({
+          clientId,
+          startsAt: at("2030-01-14T10:00:00Z"),
+          endsAt: at("2030-01-14T11:00:00Z"),
+          mode: "VIDEO",
+          clientTimeZone: "Africa/Casablanca",
+        }),
+      ),
+    );
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.filter((result) => result.status === "rejected");
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(SlotTakenError);
+    expect(await scope.listAppointments()).toHaveLength(1);
+  });
+
+  it("un rendez-vous NO_SHOW garde son créneau occupé (seul CANCELLED le libère) (QA)", async () => {
+    const { professional, client } = await proWithClient();
+    const data = testAppointmentData(professional.id, client.id, at("2030-01-15T10:00:00Z"));
+    await db.appointment.create({ data: { ...data, status: "NO_SHOW" } });
+    const error = await db.appointment.create({ data }).catch((caught: unknown) => caught);
+    expect(isSlotOverlapError(error)).toBe(true);
+  });
+
   it("l'erreur brute de la base est bien reconnue comme un chevauchement", async () => {
     const { professional, client } = await proWithClient();
     const data = testAppointmentData(professional.id, client.id, at("2030-01-08T10:00:00Z"));
