@@ -29,9 +29,18 @@ Historique : <!-- JJ/MM/AAAA — § N ajouté (QA ticket NNN) -->
 - Identifiants de cas stables (`X-NNN`), repris dans le nom ou le commentaire du test.
 
 ### 1.3 Commandes
-**Prérequis d'environnement (OBLIGATOIRE)** : <!-- À REMPLIR : version exacte des outils, variables à poser (copie de CLAUDE.md). -->
+**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0**, pnpm **10.22.0**, Docker 28 démarré (base PostgreSQL 18 locale : `docker compose up -d db`), navigateurs de Playwright installés (`pnpm exec playwright install chromium webkit`, depuis `e2e/`). Aucune variable à poser pour les tests : la base de test est `rdv_test` du conteneur local (remplaçable par `TEST_DATABASE_URL`). Commandes vérifiées au ticket 001 (2026-12-14).
 
-<!-- À REMPLIR : copier les commandes de CLAUDE.md (suite complète, test ciblé, couverture). -->
+| Besoin | Commande |
+|---|---|
+| Suite complète (= CI) | `pnpm check` (mise en forme, lint, types, tests unitaires et d'intégration, build) puis `pnpm test:e2e` |
+| Tests unitaires et d'intégration seuls | `pnpm test` |
+| Un module | `pnpm --filter @rdv/domain test` (avec couverture, seuil 90 % des lignes) ; `pnpm --filter @rdv/db test` ; `pnpm --filter @rdv/web test` |
+| Un seul fichier | `pnpm --filter @rdv/domain test time-zone.test.ts` (sans `--` : avec, pnpm le transmet tel quel et Vitest ignore le filtre) |
+| Bout en bout | `pnpm test:e2e` (reconstruit le site ; Chromium et WebKit, téléphone et ordinateur ; port 3100, ou `E2E_PORT`) ; rapport dans `e2e/playwright-report/` |
+| Règles d'architecture | comprises dans `pnpm test` (`tests/module-boundaries.test.ts`, lancé en premier) ; un import interdit fait aussi échouer `pnpm lint` |
+
+Conventions de fichiers de test : `*.test.ts` (sans base ni réseau), `*.int.test.ts` (tests d'intégration avec PostgreSQL ; ils échouent si la base n'est pas démarrée, jamais sautés en silence), `e2e/tests/*.spec.ts` (Playwright).
 
 Ne pas lancer de « clean » global ni arrêter un démon de build partagé quand plusieurs agents travaillent en parallèle.
 
