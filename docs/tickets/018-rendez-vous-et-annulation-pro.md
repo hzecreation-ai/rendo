@@ -57,6 +57,7 @@ Aucune.
 ## Décisions
 - 2026-12-14, PO : ticket placé à l'étape 5, avec les rappels : son effet principal (le message WhatsApp au client quand le professionnel annule) n'existe qu'avec eux, et 021-c en dépend.
 - 2026-12-14, PO (recette du ticket 004) : plus de bouton « Annuler » dès l'heure de début (CA2) [P] (S-023). Raisons : le message d'annulation n'est plus envoyé après le début (règle 5.2), un client qui attend ne serait donc pas prévenu ; sans « absent » en V1, le bouton servirait à noter un client absent et fausserait le nombre d'annulations par le professionnel. Le domaine (004) permet encore l'annulation pendant la séance ; c'est l'écran qui ne la propose pas.
+- 2026-12-14, PO : décision 25 du porteur (le Maroc seulement) : P6 montre le jour et l'heure du Maroc, comme tous les écrans ; le fuseau enregistré du client n'est pas affiché. Sur les écrans du professionnel, la mention « heure du Maroc » n'est pas ajoutée : il est au Maroc et lit sa propre heure (règle « un écran, une seule action principale », moins de texte) [P] (S-026). Le message d'annulation au client donne l'heure du Maroc (ticket 021-c).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

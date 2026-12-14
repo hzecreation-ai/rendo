@@ -173,6 +173,7 @@ Versions figées au ticket 001 (détail dans le ticket) : Next 16.5.1, React 19.
 | Lancer le produit en local | `docker compose up -d db` puis `pnpm db:migrate` puis `pnpm dev` |
 | Build de livraison | web : `pnpm build` ; Android : workflow `release.yml` lancé à la main |
 | Autres | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check`, `pnpm db:generate`, `pnpm db:deploy` |
+| Jeu de démonstration | `pnpm db:seed` (trois professionnels fictifs, un par thème ; refusé en production) |
 
 Ces commandes sont autorisées dans `.claude/settings.json` (mis en place par le porteur le 2026-12-14 ; les agents en arrière-plan ne peuvent pas répondre à une demande d'autorisation).
 Ne jamais lancer de « clean » global ni arrêter un démon de build partagé quand plusieurs agents travaillent en parallèle. Pas de `docker compose down -v` ni de suppression de volume : la base locale est partagée entre agents.

@@ -6,7 +6,7 @@
 - **Ticket parent** : 021
 - **Dépendances** : 004, 005, 015, 018, 021-a, 021-b
 - **Besoins** : périmètre point 4 ; précisions « deux rappels » et « quand le professionnel annule » ; architecture parties 5.2, 6.1, 8.1 (hors réseau, 3 tentatives), 10 ; ADR 002, 004, 006
-- **Recette PO** : requise (variables des modèles : nom du professionnel, date, heure avec fuseau en clair)
+- **Recette PO** : requise (variables des modèles : nom du professionnel, date, heure du Maroc dite en clair)
 - **Branche** : `feature/021-c-envoi-des-rappels`
 
 ## Besoin (porteur)
@@ -17,7 +17,7 @@ Toutes les 5 minutes, la tâche planifiée envoie les messages dus (`Reminder` `
 
 ## Critères d'acceptation
 - [ ] CA1 : script `apps/jobs` lancé toutes les 5 minutes (déjà prévu dans `render.yaml`) ; sélection `FOR UPDATE SKIP LOCKED` : deux exécutions simultanées n'envoient jamais deux fois le même message (test d'intégration).
-- [ ] CA2 : variables du message calculées sur le serveur : nom du professionnel, date et heure dans le fuseau du client avec le lieu du fuseau en clair (et l'heure du professionnel si différente) ; langue du rendez-vous.
+- [ ] CA2 : variables du message calculées sur le serveur : nom du professionnel, date et heure **à l'heure du Maroc** avec la mention « heure du Maroc » (texte `time.oneZone` du ticket 003), quel que soit le fuseau enregistré du client (décision 25) ; langue du rendez-vous.
 - [ ] CA3 : modèle choisi par la règle du ticket 004 (`rappel_sur_place` tant que la visio n'est pas visible) ; pour `rappel_visio`, lien personnel `JOIN_VIDEO` créé (ticket 021-b) et passé en variable du bouton ; pour chaque rappel, lien personnel `MANAGE` (écran C4) créé et placé selon la décision du ticket 021-e (corps du message ou bouton lien).
 - [ ] CA4 : avant l'envoi, le rendez-vous est revérifié : annulé ou passé → `SKIPPED` (sauf le message d'annulation). Cette vérification est refaite avant **chaque** envoi, y compris un nouvel essai après un échec : un rappel en échec puis rendez-vous annulé n'est jamais envoyé (test) (recette PO du ticket 004, 2026-12-14 ; `getRemindersToSkip` ne saute que les rappels `PLANNED`).
 - [ ] CA5 : succès → `SENT`, `sentAt`, `waMessageId` ; un `UsageEvent` `WA_UTILITY` (refId = id du `Reminder`) ; échec → nouvel essai au passage suivant, 3 tentatives au plus sur 30 minutes, puis `FAILED` avec `errorCode` ; numéro sans WhatsApp → `FAILED` sans nouvel essai.
@@ -41,11 +41,12 @@ Toutes les 5 minutes, la tâche planifiée envoie les messages dus (`Reminder` `
 | Modèle `rappel_sur_place` (fr, ar) : corps et boutons « Je confirme », « J'annule » | à fixer par le PO, vouvoiement, catégorie utilitaire sans contenu promotionnel | ☐ |
 | Modèle `rappel_visio` (fr, ar) : corps et boutons « Je confirme », « J'annule », « Rejoindre la visio » | à fixer par le PO | ☐ |
 | Modèle `annulation_par_le_professionnel` (fr, ar) : corps, sans bouton | à fixer par le PO | ☐ |
-| Format de l'heure avec fuseau en clair dans le message | textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (« 17 h 00 (heure du Maroc) », « 18 h 00 chez vous (17 h 00 au Maroc) », « 21 h 00 chez vous (2 h 00 au Maroc, mardi 19 janvier) »), précédés de la date dans le calendrier du client ; texte exact du message à fixer avec les modèles | ☐ |
+| Format de l'heure dans le message | texte `time.oneZone` du ticket 003 (« 17 h 00 (heure du Maroc) »), dit une fois dans le message, précédé de la date au Maroc (« mardi 19 janvier ») ; texte exact du message à fixer avec les modèles | ☐ |
 
 ## Hors périmètre
 - Réception des réponses (021-d) ; branchement réel (021-z).
 - SMS de secours, rappels depuis le numéro du professionnel (partie 13.4).
+- Heure du client à l'étranger (décision 25) : le rappel donne l'heure du Maroc à tous les clients.
 
 ## Questions au porteur
 Aucune.
@@ -55,6 +56,7 @@ Aucune.
 - 2026-12-14, PO : les deux modèles de rappel disent que ce numéro n'envoie que des rappels et ne lit pas les messages, et invitent à contacter directement le professionnel (S-008). Texte exact fixé juste avant le développement.
 - 2026-12-14, PO : le texte de `rappel_sur_place` ne mentionne jamais le lieu (« sur place ») : il sert aussi aux rendez-vous en visio tant que la visio est cachée (ticket 004, CA6).
 - 2026-12-14, PO (recette des tickets 003 et 004) : les modèles de rappel donnent **la date et l'heure** du rendez-vous, jamais « demain », « ce soir » ni « dans une heure » [P] (S-018). Raisons : le rappel de la veille part 24 h avant l'instant (ADR 006) et peut tomber le même jour à la montre d'un client dont le pays change d'heure ; la tâche passe toutes les 5 minutes et un nouvel essai peut partir jusqu'à 30 minutes plus tard. Heure écrite avec les textes `time.*` du ticket 003 (le Maroc toujours en clair) ; aucun nom de fuseau d'`Intl`.
+- 2026-12-14, PO : décision 25 du porteur appliquée. Les rappels et le message d'annulation donnent la date et l'heure **du Maroc**, avec `time.oneZone` (« 17 h 00 (heure du Maroc) ») ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » ni de date dans le calendrier du client (CA2 et « Textes exacts » réécrits) [P] (S-026). La règle « date et heure, jamais demain ni dans une heure » reste (S-018) : la tâche peut envoyer jusqu'à 30 minutes en retard, et un client hors du Maroc lit le message à une autre heure que la sienne.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
