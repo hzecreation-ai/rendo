@@ -1,6 +1,6 @@
 # Ticket 001 — Squelette du projet et commandes locales
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
