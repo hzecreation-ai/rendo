@@ -1,0 +1,11 @@
+// Schéma de la base PostgreSQL 18. Les modèles arrivent au ticket 002 (architecture, partie 5.2).
+// L'adresse de la base n'est pas ici : elle est lue dans `prisma.config.ts` (variable DATABASE_URL).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

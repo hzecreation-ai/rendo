@@ -1,0 +1,33 @@
+{
+  "name": "@rdv/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@livekit/components-react": "2.9.26",
+    "@next/env": "16.5.1",
+    "@rdv/db": "workspace:*",
+    "@rdv/domain": "workspace:*",
+    "@rdv/i18n": "workspace:*",
+    "@rdv/integrations": "workspace:*",
+    "better-auth": "1.7.30",
+    "livekit-client": "2.26.3",
+    "next": "16.5.1",
+    "next-intl": "4.17.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5"
+  }
+}

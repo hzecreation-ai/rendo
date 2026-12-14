@@ -12,6 +12,10 @@ indent_size = 4
 [*.{md,yml,yaml,json}]
 indent_size = 2
 
+# TypeScript, JavaScript, CSS, SQL : deux espaces, comme Prettier (`.prettierrc.json`).
+[*.{ts,tsx,js,jsx,mjs,cjs,css,sql,prisma}]
+indent_size = 2
+
 [*.md]
 # Deux espaces en fin de ligne = saut de ligne en Markdown.
 trim_trailing_whitespace = false

@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+
+# Versions figées : les dépendances s'ajoutent sans « ^ » ni « ~ » (toute montée de version passe par un ticket).
+savePrefix: ""
+
+# Scripts d'installation volontairement non exécutés (vérifié au ticket 001 : génération Prisma, migrations,
+# build et tests fonctionnent sans eux). Prisma télécharge ses moteurs à la demande ; @swc/core et
+# @parcel/watcher (amenés par next-intl) ont leurs binaires dans des paquets optionnels.
+ignoredBuiltDependencies:
+  - "@parcel/watcher"
+  - "@prisma/engines"
+  - "@swc/core"
+  - prisma

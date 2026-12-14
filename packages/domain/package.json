@@ -1,0 +1,19 @@
+{
+  "name": "@rdv/domain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "libphonenumber-js": "1.13.18"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2"
+  }
+}
