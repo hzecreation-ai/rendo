@@ -42,7 +42,7 @@
 - **Multi site** (décision 19) : trois thèmes au choix du professionnel, appliqués à tout son espace et aux pages de ses clients ; pas de choix libre des couleurs ni des polices ; le produit a sa propre identité et une page de présentation ; la page du professionnel reste à `/{slug}`.
 - **Corriger et supprimer** (décision 20.3) : nom et métier corrigeables ; suppression d'un client, du compte du professionnel (depuis l'appli et par un lien web, exigence de Google Play) et du compte du client.
 - **Dépôt public** (décision 20.1) : tout ce qui est versionné est visible de tous ; aucun secret ni donnée personnelle, historique compris.
-- **Équipe** : agents sans mémoire, poste Windows sans Mac. Outils installés : Node 22.20.0, pnpm 10.22.0, Flutter/Dart 3.10.0, Java 23.0.2, Docker 28.5.1, GitHub CLI.
+- **Équipe** : agents sans mémoire, poste Windows sans Mac. Outils de développement : Node, pnpm, Docker et GitHub CLI (versions exactes dans `CLAUDE.md`, partie « Commandes exactes »).
 
 ---
 
