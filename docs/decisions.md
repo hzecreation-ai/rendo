@@ -128,7 +128,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 27. **Nom du produit : Rendo, piste préférée.** Après la seconde série du designer (`docs/design/nom-du-produit.md`) : « Rendo j'aime bien ! » Ce n'est pas encore un choix définitif : la marque (OMPIC) reste à vérifier par le porteur. Relevé le 2026-12-14 dans l'annuaire public des noms de domaine : `rendo.com` est pris depuis 2001, `rendoapp.com` depuis 2026, `rendo.app` est pris ; la disponibilité de `rendo.ma` n'a pas pu être lue ainsi. Un logiciel de caisse « Rendo » et une plateforme « RendV » existent (recherche du designer).
     - Vérifications faites par le porteur le 2026-12-14 : `rendo.ma` est **libre** chez Hostinger (34,99 USD la première année, puis 39,99 USD par an) ; sur `directinfo.ma` (OMPIC), la recherche « rendo » ne donne **aucun résultat** (entreprises, marques nationales, dessins et modèles, brevets ; base mise à jour le 2026-12-12). Non couverts par cette recherche : les marques internationales qui désignent le Maroc, et les noms proches à l'oreille.
 
+28. **Nom du produit : Rendo.** « Oui, c'est Rendo. » Le produit s'appelle **Rendo** ; « RDV Pro » n'était qu'un nom de travail. Domaine visé : `rendo.ma`, à acheter par le porteur. Le dépôt de la marque à l'OMPIC reste un choix du porteur (conseillé). Les noms techniques du code (`@rdv/…`) ne changent pas.
+
 ## Points pas encore tranchés
-- Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
