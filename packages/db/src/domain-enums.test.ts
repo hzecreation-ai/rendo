@@ -1,10 +1,22 @@
 import type {
   AppointmentMode as DomainAppointmentMode,
   AppointmentStatus as DomainAppointmentStatus,
+  CancelledBy as DomainCancelledBy,
   Locale as DomainLocale,
+  ReminderKind as DomainReminderKind,
+  ReminderStatus as DomainReminderStatus,
+  UsageKind as DomainUsageKind,
 } from "@rdv/domain";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { AppointmentMode, AppointmentStatus, Locale } from "./index";
+import {
+  AppointmentMode,
+  AppointmentStatus,
+  CancelledBy,
+  Locale,
+  ReminderKind,
+  ReminderStatus,
+  UsageKind,
+} from "./index";
 
 // Garde-fou du ticket 038 : les types de `@rdv/domain` ont exactement les valeurs des énumérations Prisma
 // (ticket 002). Le test vit ici, car `domain` ne dépend de rien (architecture, partie 4) alors que `db`
@@ -35,6 +47,30 @@ const DOMAIN_STORED_APPOINTMENT_STATUSES = {
 
 const COMPUTED_ONLY_STATUS: ComputedOnlyStatus = "COMPLETED";
 
+// Énumérations recopiées sans exception, ajoutées au garde-fou par la passe « revue + QA » du ticket 038.
+const DOMAIN_CANCELLED_BY = { CLIENT: true, PROFESSIONAL: true } satisfies Record<DomainCancelledBy, true>;
+
+const DOMAIN_REMINDER_KINDS = {
+  DAY_BEFORE: true,
+  HOUR_BEFORE: true,
+  CANCELLED_BY_PROFESSIONAL: true,
+} satisfies Record<DomainReminderKind, true>;
+
+const DOMAIN_REMINDER_STATUSES = {
+  PLANNED: true,
+  SENT: true,
+  DELIVERED: true,
+  READ: true,
+  FAILED: true,
+  SKIPPED: true,
+} satisfies Record<DomainReminderStatus, true>;
+
+const DOMAIN_USAGE_KINDS = {
+  WA_UTILITY: true,
+  WA_AUTH: true,
+  VIDEO_PARTICIPANT_MINUTES: true,
+} satisfies Record<DomainUsageKind, true>;
+
 function sortedKeys(values: object): string[] {
   return Object.keys(values).sort();
 }
@@ -59,5 +95,25 @@ describe("types du domaine alignés sur les énumérations Prisma", () => {
     expectTypeOf<ComputedOnlyStatus>().toExtend<DomainAppointmentStatus>();
     expect(sortedKeys(DOMAIN_STORED_APPOINTMENT_STATUSES)).toEqual(sortedValues(AppointmentStatus));
     expect(sortedValues(AppointmentStatus)).not.toContain(COMPUTED_ONLY_STATUS);
+  });
+
+  it("CancelledBy : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainCancelledBy>().toEqualTypeOf<CancelledBy>();
+    expect(sortedKeys(DOMAIN_CANCELLED_BY)).toEqual(sortedValues(CancelledBy));
+  });
+
+  it("ReminderKind : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainReminderKind>().toEqualTypeOf<ReminderKind>();
+    expect(sortedKeys(DOMAIN_REMINDER_KINDS)).toEqual(sortedValues(ReminderKind));
+  });
+
+  it("ReminderStatus : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainReminderStatus>().toEqualTypeOf<ReminderStatus>();
+    expect(sortedKeys(DOMAIN_REMINDER_STATUSES)).toEqual(sortedValues(ReminderStatus));
+  });
+
+  it("UsageKind : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainUsageKind>().toEqualTypeOf<UsageKind>();
+    expect(sortedKeys(DOMAIN_USAGE_KINDS)).toEqual(sortedValues(UsageKind));
   });
 });
