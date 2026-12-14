@@ -1,6 +1,6 @@
 # Ticket 001 — Squelette du projet et commandes locales
 
-- **Statut** : revue + QA rouge (14/12/2026), retour au développeur
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -121,7 +121,7 @@ Aucune.
 Résultats du 14/12/2026 (poste Windows, Docker démarré) :
 - `pnpm check` : vert. Vitest : **35 tests** (19 règles d'architecture, 7 domain, 2 db, 7 web dont 3 d'intégration sur la vraie base), build Next.js réussi.
 - `pnpm test:e2e` : **16 tests** verts (4 tests × Chromium/WebKit × téléphone/ordinateur).
-- `pnpm dev` : page d'accueil 200 avec en-têtes ; `/api/health` → `{"status":"ok"}`. `pnpm db:migrate` : « Already in sync » ; sans `DATABASE_URL` : « Connection url is empty ».
+- `pnpm dev` : page d'accueil 200 avec en-têtes ; `/api/health` → `{"status":"ok"}` *(rectifié après la revue + QA : ce premier essai passait `DATABASE_URL` par le terminal, pas par `.env.local` ; avec `.env.local` seul, la route répondait 503 — voir « Corrections après revue + QA »)*. `pnpm db:migrate` : « Already in sync » ; sans `DATABASE_URL` : « Connection url is empty ».
 
 ### Conventions de nommage du code (proposition, à recopier dans `CLAUDE.md`)
 - **Paquets** : `@rdv/<module>` ; dossiers `apps/<appli>`, `packages/<module>` ; chaque paquet expose son point d'entrée `src/index.ts` (pas d'import d'un fichier interne d'un autre paquet).
@@ -142,6 +142,19 @@ Résultats du 14/12/2026 (poste Windows, Docker démarré) :
 - **Commande « un seul test » corrigée** : la forme prévue `pnpm --filter @rdv/domain test -- slots.test.ts` ne filtre pas (pnpm transmet `--` tel quel à Vitest, qui ignore ce qui suit : vérifié sur `@rdv/web`, 2 fichiers lancés au lieu de 1). Forme qui marche : `pnpm --filter @rdv/domain test slots.test.ts` (vérifié : 1 fichier sur 2). Avec un seul fichier choisi dans `domain`, le seuil de couverture (90 %) pourra échouer quand `domain` aura plusieurs modules : à ajuster au ticket 003 si besoin.
 - `.editorconfig` modifié (2 espaces pour le code), hors liste du ticket mais nécessaire pour être cohérent avec Prettier.
 - Non vérifié sur l'appareil de test (téléphone du porteur) : page provisoire sans enjeu visuel ; formats téléphone couverts par Playwright (Pixel 7, iPhone 15).
+
+### Corrections après revue + QA, 2026-12-14
+1. **Bloquant — `.env.local` de la racine non lu par `next dev` ni `next start`.** Cause confirmée dans le code de `@next/env` : `loadEnvConfig` renvoie son premier chargement en mémoire (celui que Next.js fait pour `apps/web`) ; et le rechargement forcé proposé par la QA (`forceReload`) remet `process.env` à son état initial, en effaçant les variables posées entre-temps (sauf `__NEXT_PRIVATE*`). Correction : nouvelle fonction `loadRootEnv` (`apps/web/src/load-root-env.ts`), appelée par `next.config.ts`, qui lit `.env.local` à la racine avec `process.loadEnvFile` de Node.js : relu à chaque appel, sans rien effacer, et sans jamais remplacer une variable déjà posée (terminal, CI, hébergeur). `@next/env` passe en dépendance de développement (il ne sert plus qu'au test).
+   - Test `apps/web/src/load-root-env.test.ts` (3 cas) : lecture **après** un premier chargement de `@next/env` (le cas du bogue) ; une variable déjà posée garde la priorité ; sans fichier, rien n'est fait.
+   - Contre-épreuve : en remettant l'ancien appel (`loadEnvConfig(repositoryRoot)`) dans la fonction, le premier cas échoue (`expected undefined to be 'depuis-la-racine'`) ; code rétabli, 3/3 verts.
+   - Essai réel, avec un `.env.local` temporaire à la racine du worktree (seulement `DATABASE_URL` vers la base `rdv`) et **aucune** `DATABASE_URL` dans le terminal : `pnpm dev` → `/api/health` **200 `{"status":"ok"}`** ; `pnpm build` puis `next start` → **200 `{"status":"ok"}`**. Serveurs arrêtés, fichier temporaire supprimé.
+2. **Important — modules Node sans préfixe `node:` permis dans `domain`.** `eslint.config.mjs` interdit maintenant toute la liste `builtinModules` de `node:module` (72 modules) et leurs sous-chemins (`crypto`, `fs/promises`, `os`…), en plus de `node:*`. Trois cas ajoutés à `tests/module-boundaries.test.ts` (`crypto`, `fs/promises`, `os`). Contre-épreuve : sans la liste, ces 3 cas échouent ; liste remise, 30/30 verts.
+3. **Mineur — `packages/db/src/testing.ts`** : `||` au lieu de `??` ; une `TEST_DATABASE_URL` vide compte comme absente.
+4. **Non traités ici, relevant du ticket 030** (cités sur demande du chef de projet) : `apps/web/AGENTS.md` (fichier écrit par `next dev`, à garder ou ignorer) ; faille « haute » signalée par `pnpm audit` dans `effect` (amené par l'outil `prisma`, dépendance de développement, absent du site) ; adresse e-mail de l'auteur dans les commits.
+
+Fichiers touchés : `apps/web/next.config.ts`, `apps/web/src/load-root-env.ts`, `apps/web/src/load-root-env.test.ts`, `apps/web/package.json`, `pnpm-lock.yaml`, `eslint.config.mjs`, `tests/module-boundaries.test.ts`, `packages/db/src/testing.ts`, cette fiche.
+
+Suite complète après corrections (14/12/2026, Docker démarré) : `pnpm check` vert, Vitest **49 tests** (30 règles d'architecture, 7 `domain` à 100 % de couverture, 2 `db`, 10 `web` dont 3 d'intégration) ; `pnpm test:e2e` **16 tests** verts. Aucun serveur laissé en marche.
 
 ## Revue + QA (14/12/2026)
 
