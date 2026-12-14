@@ -1,6 +1,6 @@
 # Ticket 038 — Rangement des types en double dans `packages/domain`
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
