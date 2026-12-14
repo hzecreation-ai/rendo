@@ -26,7 +26,7 @@ Le dépôt contient le squelette décrit en partie 4 de l'architecture, avec les
 - [x] CA8 : test garde-fou des fuseaux (ADR 006) dans `packages/domain` : `Africa/Casablanca` est à UTC+0 le 2027-02-15 et le 2027-07-01.
 - [x] CA9 : en-têtes de sécurité de base (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors`) posés par l'application ; test qui les vérifie.
 - [ ] CA10 : *(retiré le 2026-12-14 : la CI GitHub Actions est le ticket 031.)*
-- [ ] CA11 : `CLAUDE.md` (« Commandes exactes » et « Prérequis ») confirmé ou corrigé par le chef de projet d'après le rapport ; `docs/deploiement.md` et `docs/tests.md` (partie 1.3) remplis avec les mêmes commandes ; conventions de nommage du code proposées dans le rapport.
+- [x] CA11 : `CLAUDE.md` (« Commandes exactes » et « Prérequis ») confirmé ou corrigé par le chef de projet d'après le rapport ; `docs/deploiement.md` et `docs/tests.md` (partie 1.3) remplis avec les mêmes commandes ; conventions de nommage du code proposées dans le rapport.
 - [x] CA12 : suite complète verte en local (`pnpm check` puis `pnpm test:e2e`) ; aucun fichier personnel, chemin du poste ni secret dans les fichiers ajoutés (le dépôt sera public, décision 20.1).
 
 ## Conditions de vérification
