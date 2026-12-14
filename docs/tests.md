@@ -2,7 +2,7 @@
 
 Tenu par l'agent `qa`. Références : `docs/besoins.md`, `docs/architecture.md` (stratégie de test), tickets `docs/tickets/`.
 
-Historique : 14/12/2026 — § 2 ajouté (QA ticket 001).
+Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; partie « Statuts, rappels, visio et compteurs » ajoutée (QA ticket 004).
 
 ---
 
@@ -74,6 +74,50 @@ Ne pas lancer de « clean » global ni arrêter un démon de build partagé quan
 ### 2.4 Non couvert par un test automatique
 - `pnpm dev` et `next start` lisent le `.env.local` de la racine : vérifié à la main (QA 001), pas de test.
 - Police agrandie, thème sombre, arabe : sans objet pour la page provisoire (tickets 007, 032).
+
+---
+
+## Statuts, rappels, visio et compteurs (ticket 004)
+
+Fonctions pures de `packages/domain` ; aucune ne lit l'horloge (`now` en paramètre). Valeurs : `docs/sources.md` S-005 (rappels 24 h et 60 min avant) et S-006 (visio de 15 min avant le début à 30 min après la fin). Toutes les heures sont des instants UTC ; « la veille » = 24 h avant l'instant, même si le fuseau du client change d'heure (ADR 006).
+
+### Référence (calculés à la main)
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| R-R01 | RDV 10/01/2027 18 h–19 h au Maroc (UTC+0), pris le 03/01 | rappels 09/01 18 h et 10/01 17 h UTC, `PLANNED` ; visio 17 h 45 – 19 h 30 | `packages/domain/src/reminders/reference-cases.test.ts` |
+| R-R02 | RDV 28/03/2027 10 h heure de Paris (8 h UTC), jour du passage à l'heure d'été | rappel de la veille 27/03 8 h UTC (= 9 h à Paris) | idem |
+
+### Nominal et règles
+| Id | Règle | Test |
+|---|---|---|
+| R-N01 | `BOOKED` → `CONFIRMED` ; `BOOKED`/`CONFIRMED` → `CANCELLED` (auteur gardé) ; tout le reste refusé ; `COMPLETED` dès l'heure de fin ; `NO_SHOW` jamais produit | `appointments/appointment-status.test.ts` |
+| R-N02 | Annulation : rappels `PLANNED` à sauter (client et professionnel) ; message `CANCELLED_BY_PROFESSIONAL` seulement si le professionnel annule avant le début ; ce message n'est jamais sauté | `appointments/cancellation.test.ts`, `reminders/reminder-schedule.test.ts` |
+| R-N03 | Réponse au rappel : confirmer, annuler ; ignorée avec raison (annulé, commencé, déjà confirmé, statut inattendu) | `reminders/reminder-reply.test.ts` |
+| R-N04 | Modèle WhatsApp : `rappel_visio` seulement si visio **et** `VIDEO_VISIBLE` vrai (faux par défaut) ; langue du rendez-vous | `reminders/reminder-template.test.ts` |
+| R-N05 | Compteurs par professionnel et mois UTC ; `isOverMonthlyCap()` toujours « non » sans plafond | `usage/usage-counters.test.ts` |
+
+### Limites
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| R-L01 | Réservé exactement 24 h avant ; puis 1 ms plus tard | veille `PLANNED` ; puis `SKIPPED` | `reference-cases.test.ts` |
+| R-L02 | Réservé 3 h / 30 min / 1 min avant ; 1 an avant ; déjà commencé | (`SKIPPED`, `PLANNED`) / deux `SKIPPED` / deux `SKIPPED` / deux `PLANNED` / deux `SKIPPED` | `reminder-schedule.test.ts`, `reference-cases.test.ts` |
+| R-L03 | Rappel dû exactement maintenant | `PLANNED` (1 ms plus tard : `SKIPPED`) | `reminder-schedule.test.ts` |
+| R-L04 | Annulation par le professionnel 1 ms avant le début ; à l'heure de début | message créé ; aucun message | `reference-cases.test.ts`, `cancellation.test.ts` |
+| R-L05 | Réponse au rappel 1 ms avant le début ; à l'heure de début | appliquée ; ignorée `APPOINTMENT_PAST` | `reference-cases.test.ts`, `reminder-reply.test.ts` |
+| R-L06 | Visio : début − 15 min − 1 ms ; début − 15 min ; fin + 30 min − 1 ms ; fin + 30 min | fermé ; ouvert ; ouvert ; fermé | `video/video-access.test.ts` |
+| R-L07 | Mois d'usage : 31/12 23:59:59.999 UTC ; 01/01 0 h UTC | `2026-12` ; `2027-01` | `usage-counters.test.ts` |
+
+### Invalides
+| Id | Entrée | Attendu | Test |
+|---|---|---|---|
+| R-E01 | Réglage de fenêtre visio négatif, `NaN` ou infini | `RangeError` | `video-access.test.ts` |
+| R-E02 | Confirmer/annuler un rendez-vous annulé, terminé ou `NO_SHOW` | refusé (`TRANSITION_NOT_ALLOWED`) | `appointment-status.test.ts`, `cancellation.test.ts` |
+
+### Contre-épreuves faites (QA 004)
+`<` → `<=` dans `planReminders` ; message d'annulation sans condition de début ; borne de fermeture de la visio incluse ; interrupteur `VIDEO_VISIBLE` ignoré ; rappel de la veille à 23 h : chaque fois au moins un test échoue.
+
+### Hors périmètre (tickets suivants)
+Envoi réel et relances (021-c) ; webhook et idempotence (021-c/d) ; salle de visio et jeton (022-b) ; plafond réel (après le pilote).
 
 ---
 
