@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : M
-- **Étape** : 5 — Tes rendez-vous et tes clients
+- **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : aucun
 - **Dépendances** : 004, 016 ; identité visuelle validée ; maquette de l'écran P6 validée
 - **Besoins** : précision « quand le professionnel annule, le client reçoit automatiquement un message WhatsApp » ; règle de conception 3 ; architecture parties 5.2 (`Reminder` de type `CANCELLED_BY_PROFESSIONAL`), 6.1 (annulation par le professionnel), 7.2 (P6) ; ADR 004
@@ -54,6 +54,7 @@ Depuis l'agenda, le professionnel ouvre un rendez-vous (client, numéro, jour, h
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO : ticket placé à l'étape 5, avec les rappels : son effet principal (le message WhatsApp au client quand le professionnel annule) n'existe qu'avec eux, et 021-c en dépend.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : M
-- **Étape** : 5 — Tes rendez-vous et tes clients
+- **Étape** : 7 — Tes clients et tes réglages
 - **Ticket parent** : aucun
 - **Dépendances** : 016 ; identité visuelle validée ; maquettes des écrans P7 et P8 validées
 - **Besoins** : périmètre point 6 ; principe « statistiques et historique » ; architecture parties 5.2 (statistiques calculées à la volée), 7.2 (P7, P8), 9.3
@@ -55,6 +55,9 @@ Le professionnel voit la liste de ses clients avec le nombre de rendez-vous de c
 Aucune propre à ce ticket.
 
 ## Décisions
+- 2026-12-14, PO : ticket placé à l'étape 7 (après les rappels et la visio) : peu de risque, aucune dépendance extérieure ; il peut être développé plus tôt pour occuper une attente.
+- 2026-12-14, PO : nombres affichés [P] — total des rendez-vous **ce mois-ci**, **le mois dernier**, **depuis le début** ; par statut : **à venir**, **passés**, **annulés** (par le client ou par le professionnel). Mêmes statuts sur la fiche client (S-010).
+- 2026-12-14, PO : « Supprimer ce client » sur P8 recommandé au porteur (question 4) ; s'il l'accepte, c'est un ticket à part ajouté par l'architecte, pas un ajout à celui-ci.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

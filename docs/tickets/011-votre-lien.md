@@ -53,6 +53,7 @@ Le professionnel voit son lien de réservation et le partage sur WhatsApp en un 
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO : CA5 précisé — le chronométrage « deux minutes » est fait **par le porteur ou un proche qui découvre l'appli**, sur la recette, en `fr` puis en `ar` ; le temps est noté dans ce ticket. Le PO ne manipule pas d'appareil : il relit le temps noté lors de sa recette.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

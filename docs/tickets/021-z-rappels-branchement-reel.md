@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 6 — Les rappels WhatsApp
+- **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
 - **Dépendances** : 021-a à 021-f ; 005 ; nom du produit choisi par le porteur ; comptes Meta ouverts par le porteur (compte développeur, portefeuille d'entreprise, compte WhatsApp Business avec le numéro de test fourni par Meta) et clés saisies par lui dans la recette ; textes des modèles fixés par le PO
 - **Besoins** : périmètre point 4 ; architecture parties 8.1, 12.2 (recette avec le numéro de test de Meta) ; ADR 004
@@ -45,6 +45,8 @@ Ceux des modèles du ticket 021-c, relus par le PO avant la soumission à Meta.
 Aucune nouvelle (le nom du produit doit être choisi avant ce ticket : décision 17.9).
 
 ## Décisions
+- 2026-12-14, PO : CA4 à reprendre — avec un délai minimal de réservation de 4 heures (ticket 003), on ne peut pas réserver « pour dans un peu plus d'une heure ». Soit l'essai se fait sur un rendez-vous pris au moins 4 h à l'avance (on attend le rappel d'une heure avant), soit le délai minimal est réduit **en recette seulement** par une variable d'environnement. Choix laissé à l'architecte ; la valeur de production reste 4 heures.
+- 2026-12-14, PO : ticket placé à l'étape 5 (ordre revu) ; les démarches Meta du porteur sont à lancer dès que le nom du produit est choisi.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

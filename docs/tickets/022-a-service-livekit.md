@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 7 — La visio
+- **Étape** : 6 — La visio
 - **Ticket parent** : 022
 - **Dépendances** : 001
 - **Besoins** : périmètre point 5 ; architecture parties 4 (`integrations`), 8.2, 11 ; ADR 003

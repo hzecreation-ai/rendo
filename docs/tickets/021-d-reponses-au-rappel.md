@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : M
-- **Étape** : 6 — Les rappels WhatsApp
+- **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
 - **Dépendances** : 021-a, 021-c
 - **Besoins** : périmètre point 4 ; architecture parties 5.2 (`ProcessedWebhook`, `Reminder`), 6.1 (réponse au rappel), 8.1, 9.3 ; ADR 004
@@ -47,6 +47,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, architecte : l'architecture (partie 8.1) dit « messages libres enregistrés » sans table prévue ; proposition : ne garder que la trace de l'événement, pas le texte. À confirmer par le PO avant le développement.
+- 2026-12-14, PO : **confirmé** — pour un message libre, on garde seulement la trace de l'événement (pour l'idempotence et le comptage), **jamais son texte** : personne ne le lit en V1 et il peut contenir des données personnelles, voire de santé (principe de données « adéquates, pertinentes et non excessives » de la loi 09-08). **Pas de réponse automatique** en V1 : Meta fait payer les messages de service depuis le 2026-10-01. Le client est prévenu dans le texte des rappels (ticket 021-c) [P] (S-008).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

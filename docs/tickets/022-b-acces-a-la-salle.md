@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : M
-- **Étape** : 7 — La visio
+- **Étape** : 6 — La visio
 - **Ticket parent** : 022
 - **Dépendances** : 004, 021-b, 022-a
 - **Besoins** : périmètre point 5 ; décision « rappels et visio inclus dans l'abonnement » (compter l'usage) ; architecture parties 5.2, 6.1 (fenêtre d'accès, compteurs), 8.2, 9.3 ; ADR 003, 005

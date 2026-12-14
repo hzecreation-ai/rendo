@@ -50,6 +50,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, architecte : les conventions de nommage du code sont proposées par le développeur dans son rapport et recopiées dans `CLAUDE.md` par le chef de projet.
+- 2026-12-14, PO : avis — ticket à découper en « squelette et commandes locales » puis « CI GitHub Actions » (deux chantiers ; la CI dépend du dépôt distant, décision du porteur). Décision de découpage laissée à l'architecte (`docs/revues/2026-12-14-ordre-des-etapes-po.md`, partie 2).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

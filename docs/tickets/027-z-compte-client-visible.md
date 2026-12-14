@@ -47,6 +47,7 @@ Sur C3 « Rendez-vous réservé », une proposition secondaire invite le client 
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO : à préciser par le designer avant ce ticket — un client qui revient doit pouvoir retrouver « Mes rendez-vous » (accès discret, par exemple depuis C4) ; aujourd'hui seule la page C3 y mène. Aucune fonction nouvelle : un simple lien.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

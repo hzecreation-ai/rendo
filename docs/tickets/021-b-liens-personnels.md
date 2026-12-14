@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 6 — Les rappels WhatsApp
+- **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
 - **Dépendances** : 002, 004
 - **Besoins** : périmètre points 4 et 5 (« un geste depuis le rappel ») ; architecture parties 5.2 (`AccessLink`), 9.3 ; ADR 005

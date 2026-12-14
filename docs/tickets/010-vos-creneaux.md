@@ -57,6 +57,10 @@ Le professionnel indique en quelques gestes ses jours et heures de travail, la d
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO : durée par défaut **60 minutes**, choix parmi 15, 30, 45, 60, 90, 120 minutes [P] (S-001, S-002).
+- 2026-12-14, PO : propositions prêtes à cocher, cumulables et modifiables jour par jour [P] : « en semaine, en journée » (lundi à vendredi, 9 h – 12 h et 14 h – 18 h) ; « en semaine, le soir » (lundi à vendredi, 18 h – 21 h) ; « le samedi matin » (9 h – 13 h). Libellés exacts fixés juste avant le développement (S-011).
+- 2026-12-14, PO : la semaine commence le **lundi** [P], à confirmer par le designer (S-012).
+- 2026-12-14, PO : visio ou sur place — question 5 posée au porteur ; recommandation : le mode se choisit **pour chaque plage horaire**, visio proposée par défaut. Si le porteur répond non : un seul mode pour tous les rendez-vous du professionnel (CA3 tel quel).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

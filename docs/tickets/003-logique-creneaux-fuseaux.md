@@ -46,6 +46,10 @@
 Aucune (les valeurs par défaut sont fixées par le PO, partie 13.3 de l'architecture).
 
 ## Décisions
+- 2026-12-14, PO : durée d'un rendez-vous par défaut **60 minutes** ; durées proposées 15, 30, 45, 60, 90, 120 minutes [P] (`docs/sources.md`, S-001, S-002).
+- 2026-12-14, PO : délai minimal avant de pouvoir réserver **4 heures** [P] (S-003).
+- 2026-12-14, PO : horizon de réservation **30 jours glissants** à partir de maintenant [P] ; raison principale : en V1 le professionnel ne peut pas bloquer ses congés (S-004).
+- 2026-12-14, PO : si le porteur accepte la question 5, le mode (visio ou sur place) vient de la plage horaire et accompagne chaque créneau libre calculé.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

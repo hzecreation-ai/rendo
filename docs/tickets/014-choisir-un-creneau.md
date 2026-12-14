@@ -57,6 +57,8 @@ Le client qui ouvre le lien du professionnel voit son nom et son métier, choisi
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO : créneaux proposés à partir de **4 heures** après maintenant et jusqu'à **30 jours** [P] (S-003, S-004, ticket 003).
+- 2026-12-14, PO : si le porteur accepte la question 5 (mode par plage horaire), le mode (visio ou sur place) est indiqué à côté de chaque heure, sans étape de choix en plus.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

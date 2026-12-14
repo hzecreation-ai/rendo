@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 6 — Les rappels WhatsApp
+- **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
 - **Dépendances** : 001
 - **Besoins** : périmètre point 4 ; architecture parties 4 (`integrations`), 8.1, 9.3, 11 (services externes) ; ADR 004

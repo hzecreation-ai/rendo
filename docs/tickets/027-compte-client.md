@@ -23,6 +23,7 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
 ## Décisions communes à tous les sous-tickets
 - 2026-12-14, architecte : le compte client est un `User` avec un numéro vérifié ; à la vérification, toutes les fiches `Client` portant ce numéro, chez tous les professionnels, sont reliées au compte. Un client connecté ne voit que les rendez-vous liés à son numéro vérifié.
 - 2026-12-14, architecte : un professionnel qui a aussi des rendez-vous comme client garde deux usages séparés (pas de mélange des écrans) ; cas rare, à confirmer par le PO.
+- 2026-12-14, PO : **confirmé** — deux usages séparés, sans mélange des écrans.
 
 ## Points à relire par un professionnel (domaine sensible)
 Sans objet (domaine « courant »). Rappel : la liste des rendez-vous d'un client chez un thérapeute peut révéler un état de santé ; le client ne voit que les siens.

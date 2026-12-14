@@ -47,6 +47,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, architecte : schéma complet posé dès ce ticket ; une modification ultérieure du schéma passe par une nouvelle migration dans le ticket qui en a besoin, signalée dans sa partie « Réalisation ».
+- 2026-12-14, PO : question 5 posée au porteur (visio et sur place pour un même professionnel) ; recommandation : un mode par plage horaire (`WeeklyAvailability.mode`, recopié sur le rendez-vous). À trancher **avant** ce ticket, car le schéma est posé en une fois.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

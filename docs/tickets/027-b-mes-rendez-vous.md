@@ -51,6 +51,8 @@ Le client connecté voit la liste de ses rendez-vous à venir et passés, chez t
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO : ce que voit le client « avec compte » (point 13.3 de l'architecture) : la liste de ses rendez-vous et, pour chacun, le contenu de C4 ; **rien de plus** en V1.
+- 2026-12-14, PO : « Supprimer mon compte » sur cet écran recommandé au porteur (question 4) : il supprime le compte de connexion et défait le lien avec les fiches ; les fiches restent chez chaque professionnel, qui peut les supprimer. À ajouter à ce ticket si le porteur l'accepte.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

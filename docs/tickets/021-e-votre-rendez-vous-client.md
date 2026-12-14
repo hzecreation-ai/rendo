@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 6 — Les rappels WhatsApp
+- **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
 - **Dépendances** : 004, 007, 021-b ; identité visuelle validée ; maquette de l'écran C4 validée
 - **Besoins** : périmètre points 4 et 5 ; règle de conception 3 ; architecture parties 6.1, 7.1 (C4) ; ADR 005, 006
@@ -53,6 +53,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, architecte : la partie 7.1 de l'architecture place C4 « derrière un bouton du rappel », mais le rappel visio a déjà trois boutons (ADR 004). Le PO et le designer choisissent entre un lien dans le texte du message et un second bouton lien ; à noter ici avant le développement de 021-c.
+- 2026-12-14, PO : **lien dans le texte du message**, pas un second bouton lien (CA5 tranché). Raison [F] : un modèle de plus de trois boutons n'en montre que deux et cache les autres derrière « Voir toutes les options » ; « Rejoindre la visio » doit rester visible en un geste (S-007). Détail dans le ticket 021-c.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

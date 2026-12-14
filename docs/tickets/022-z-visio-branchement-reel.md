@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 7 — La visio
+- **Étape** : 6 — La visio
 - **Ticket parent** : 022
 - **Dépendances** : 022-a à 022-d ; 021-z (rappels réels) ; 005 ; compte LiveKit Cloud ouvert par le porteur (projet de recette en région « Union européenne (Francfort) ») et clés saisies par lui ; iPhone emprunté pour l'essai
 - **Besoins** : périmètre point 5 ; architecture parties 8.2, 11 (essais manuels), 12.4 ; ADR 003 ; décision 17.11 (iPhone emprunté)

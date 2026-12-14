@@ -45,6 +45,8 @@ Aucun texte visible.
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO : rappels à **24 h avant** et **60 minutes avant** validés (décision du porteur 17.6) ; conséquence acceptée : un rendez-vous pris moins de 24 h à l'avance n'a que le rappel d'une heure avant (S-005).
+- 2026-12-14, PO : fenêtre d'accès à la visio **de 15 minutes avant le début à 30 minutes après la fin** validée [P] (S-006).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

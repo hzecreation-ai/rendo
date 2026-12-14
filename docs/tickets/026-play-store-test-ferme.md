@@ -45,6 +45,7 @@ L'appli est disponible en test fermé sur le Play Store pour le porteur et ses t
 Aucune nouvelle (voir LISEZMOI : page de confidentialité ; compte personnel ou au nom de la structure).
 
 ## Décisions
+- 2026-12-14, PO : deux conditions de Google Play à ajouter aux dépendances [F] : un lien vers la politique de confidentialité dans la console **et dans l'appli** (S-015), et, puisque le professionnel crée un compte dans l'appli, la **suppression du compte depuis l'appli et depuis un lien web** (S-013). Le ticket dépend donc des réponses du porteur aux questions 3 et 4 (`docs/tickets/LISEZMOI.md`).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

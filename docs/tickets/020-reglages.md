@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 5 — Tes rendez-vous et tes clients
+- **Étape** : 7 — Tes clients et tes réglages
 - **Ticket parent** : aucun
 - **Dépendances** : 010, 011, 016 ; identité visuelle validée ; maquette de l'écran P9 validée
 - **Besoins** : périmètre points 1, 2 et 7 ; règle de conception 3 ; architecture partie 7.2 (P9)
@@ -51,6 +51,8 @@ Depuis la navigation, le professionnel ouvre ses Réglages : modifier ses créne
 Aucune propre à ce ticket.
 
 ## Décisions
+- 2026-12-14, PO : ticket placé à l'étape 7, avant les notifications (024 en dépend).
+- 2026-12-14, PO : « Votre compte » (modifier le nom affiché et le métier, supprimer le compte) recommandé au porteur (question 4) : sans lui, une faute de frappe dans le nom reste dans tous les rappels WhatsApp. S'il l'accepte, c'est un ticket à part ajouté par l'architecte.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

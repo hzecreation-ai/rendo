@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 7 — La visio
+- **Étape** : 6 — La visio
 - **Ticket parent** : 022
 - **Dépendances** : 018, 021-c, 021-e, 022-c ; maquettes des écrans C4 et P6 (bouton visio) validées
 - **Besoins** : périmètre point 5 ; règle de conception 2 ; architecture parties 7.1 (C4), 7.2 (P6), 8.1 (bouton lien du rappel) ; ADR 003, 004
@@ -48,6 +48,7 @@ Pour un rendez-vous en visio, le bouton « Rejoindre la visio » devient l'actio
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO : `rappel_visio` garde **trois boutons** (« Je confirme », « J'annule », « Rejoindre la visio »), tous visibles ; le lien vers C4 est dans le texte du message (ticket 021-c, S-007).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

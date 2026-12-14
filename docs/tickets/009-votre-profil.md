@@ -54,6 +54,7 @@ Après sa première connexion, le professionnel indique son nom affiché et son 
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO : métier **facultatif**, texte libre [P] ; s'il est vide, C1 et l'aperçu du lien n'affichent que le nom (S-009).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
