@@ -1,6 +1,6 @@
 # Ticket 002 — Modèle de données et cloisonnement entre professionnels
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé — fusionné dans develop (2026-12-14)
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -161,6 +161,15 @@ Préparation de la fusion avec 003 et 004 (`packages/domain`) : **aucune différ
 - Fonctionnement réel avec Better Auth (aucune configuration avant le ticket 008).
 - Migration en CI (ticket 031). Aucun essai sur appareil : sans objet, aucun écran.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO
+Sans objet (aucun texte visible, aucune valeur métier nouvelle).
 
 ## PR
+**PR locale** (pas de dépôt distant), revue par le tech-lead le 2026-12-14 : diff `develop...feature/002-modele-de-donnees`.
+
+- **Forme** : un seul ticket (plus la fiche `BUG-001`, défaut trouvé par la QA, justifiée) ; 9 commits au format `type(portée): résumé` avec `Ticket : 002` ; aucune mention d'IA ni de co-auteur ; aucun secret (seul `DATABASE_URL=postgresql://…` masqué dans « Comment tester ») ni chemin du poste ; fichiers dans le périmètre (`packages/db/`, `apps/web/src/auth-tables.test.ts`, script `db:seed` dans les deux `package.json`, `docs/tests.md`, ce ticket).
+- **Mise à jour** : `git merge develop` (sans rebase), après les fusions de 003, 004 et 038. Un conflit dans `docs/tests.md`, résolu en gardant toutes les sections : 003 reste § 3, 004 § 4 (numéros déjà cités dans leurs tickets), 002 devient § 5, modèle de section § 6 ; ligne « Historique » réunie.
+- **Vérifications** : CI non exécutée (pas de dépôt distant ; migration en CI au ticket 031) ; la suite locale fait foi. Après la mise à jour, `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint 0 avertissement, types ; tests racine 30, domain 171, db 72 réussis et 1 ignoré (reproducteur désactivé de BUG-001, voulu), web 16 ; couverture `domain` 100 % des lignes ; build).
+- **4 conditions** : (1) revue + QA verte écrite dans le ticket : oui ; (2) CI : sans dépôt distant, suite locale verte ; (3) changement visible : sans objet (aucun écran) ; (4) accord du porteur : non applicable (PR locale). Recette PO : sans objet.
+- **Points suivis, non corrigés ici** : BUG-001 (`findOrCreateClient` simultané, à corriger avant le ticket 015) ; les quatre écarts « Important » de la revue + QA (tables Better Auth écrites à la main, identifiants UUID et Better Auth, `User.email` obligatoire, `getDb()` sans filtre encore exporté) sont laissés à l'architecte ; alignement des types de `domain` sur les énumérations de ce ticket : ticket 038.
+- **Décision** : **approuvée**, fusionnée dans `develop` le 2026-12-14 (`git merge --no-ff`).
