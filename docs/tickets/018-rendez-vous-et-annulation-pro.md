@@ -17,7 +17,7 @@ Depuis l'agenda, le professionnel ouvre un rendez-vous (client, numéro, jour, h
 
 ## Critères d'acceptation
 - [ ] CA1 : écran P6 conforme à la maquette ; action principale « Annuler » (le bouton « Rejoindre la visio » viendra au ticket 022-d) ; lien vers la fiche du client (écran provisoire si 019 n'est pas fusionné).
-- [ ] CA2 : annulation après une confirmation explicite (pas d'annulation en un seul clic accidentel) ; rendez-vous passé ou déjà annulé : pas de bouton.
+- [ ] CA2 : annulation après une confirmation explicite (pas d'annulation en un seul clic accidentel) ; rendez-vous **commencé** (heure de début atteinte), passé ou déjà annulé : pas de bouton « Annuler » ; le numéro du client reste visible pour le prévenir directement (recette PO du ticket 004, S-023). Test : bouton présent 1 minute avant le début, absent à l'heure de début.
 - [ ] CA3 : effet de l'annulation dans une seule transaction : statut `CANCELLED`, `cancelledBy` = professionnel, `cancelledAt` ; rappels restants `SKIPPED` ; un `Reminder` `CANCELLED_BY_PROFESSIONAL` créé `PLANNED` si le rendez-vous n'a pas commencé (règle 5.2) ; créneau de nouveau libre sur C1.
 - [ ] CA4 : seul le professionnel du rendez-vous peut l'ouvrir et l'annuler (test « A ne peut rien faire chez B »).
 - [ ] CA5 : le numéro du client s'affiche en entier pour son professionnel, de gauche à droite aussi en arabe.
@@ -56,6 +56,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, PO : ticket placé à l'étape 5, avec les rappels : son effet principal (le message WhatsApp au client quand le professionnel annule) n'existe qu'avec eux, et 021-c en dépend.
+- 2026-12-14, PO (recette du ticket 004) : plus de bouton « Annuler » dès l'heure de début (CA2) [P] (S-023). Raisons : le message d'annulation n'est plus envoyé après le début (règle 5.2), un client qui attend ne serait donc pas prévenu ; sans « absent » en V1, le bouton servirait à noter un client absent et fausserait le nombre d'annulations par le professionnel. Le domaine (004) permet encore l'annulation pendant la séance ; c'est l'écran qui ne la propose pas.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

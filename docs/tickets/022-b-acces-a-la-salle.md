@@ -44,6 +44,7 @@ Les raisons de refus sont affichées par l'écran C5 (ticket 022-c).
 Aucune.
 
 ## Décisions
+- 2026-12-14, PO (recette du ticket 004) : la fermeture de l'accès (fin + 30 min) empêche d'**entrer** ou de **revenir** dans la salle ; elle ne coupe pas net une séance en cours à cette heure [P] (S-006). Si une limite de durée est techniquement nécessaire, elle est proposée par l'architecte et soumise au PO avant le développement (un coach ou un prof dont la séance déborde ne doit pas être coupé sans prévenir). À tester : participants toujours connectés à fin + 31 min.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
