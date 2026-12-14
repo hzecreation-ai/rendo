@@ -123,6 +123,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 25. **D'abord le Maroc seulement.** À la question du product-owner sur l'affichage de l'heure pour un client à l'étranger : « On va d'abord faire que pour le Maroc ! Donc pas [de] client à l'étranger ; s'il y en a un, qu'il s'adapte à l'horaire pour l'instant ! » Toutes les heures (écrans, rappels WhatsApp) s'affichent à l'heure du Maroc, avec la mention « heure du Maroc » ; aucune conversion vers l'heure du client. Le calcul des fuseaux déjà construit (ticket 003) reste en place sans être affiché, pour plus tard si la diaspora le demande. Cela remplace, pour la première version, les textes `time.twoZones` et `time.twoZonesOtherDay` fixés par le PO le même jour.
 
+26. **Mention de l'heure.** « Oui, pas de mention sur mes écrans. Et pour les clients ! On va préciser le fuseau horaire plutôt. » Puis, au choix proposé : « Heure du Maroc (GMT) ». Les écrans du professionnel ne portent aucune mention ; les écrans du client et les rappels WhatsApp écrivent « heure du Maroc, GMT » (par exemple « 17 h 00 (heure du Maroc, GMT) »). Précise la décision 25.
+
 ## Points pas encore tranchés
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).
