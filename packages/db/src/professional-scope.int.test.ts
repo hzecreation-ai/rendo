@@ -147,6 +147,20 @@ describe("clients", () => {
     expect((await world.b.getClient(world.clientB.id))?.displayName).toBe("Client chez B");
   });
 
+  // BUG-001 : deux appels simultanés pour un nouveau numéro → l'un échoue (P2002, unicité). À réactiver
+  // avec la correction (docs/tickets/BUG-001-fiche-client-simultanee.md).
+  it.skip("BUG-001 : findOrCreateClient simultané pour un nouveau numéro renvoie la même fiche, sans erreur", async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const phoneE164 = `+21261000010${attempt}`;
+      const results = await Promise.allSettled(
+        [1, 2, 3].map(() => world.a.findOrCreateClient({ displayName: "Simultané", phoneE164 })),
+      );
+      expect(results.filter((result) => result.status === "rejected")).toEqual([]);
+      const ids = results.map((result) => (result as PromiseFulfilledResult<Client>).value.id);
+      expect(new Set(ids).size).toBe(1);
+    }
+  });
+
   it("deleteClient : A ne peut pas supprimer un client de B", async () => {
     await expect(world.a.deleteClient(world.clientB.id)).rejects.toBeInstanceOf(RecordNotFoundError);
     await expect(world.a.deleteClient("pas-un-uuid")).rejects.toBeInstanceOf(RecordNotFoundError);
