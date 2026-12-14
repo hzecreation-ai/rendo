@@ -26,14 +26,11 @@ L'outil d'installation de Windows (`winget`) ne propose que la 24.22.3 (vérifi�
 ## Autorisations des agents (`.claude/settings.json`)
 Les agents qui tournent en arrière-plan **ne peuvent pas répondre à une demande d'autorisation** : une commande non autorisée est simplement refusée (commit impossible, build impossible). Le fichier `.claude/settings.json` du dépôt autorise donc dès le premier jour les commandes courantes (git en lecture et commit, worktrees, `gh pr checks/view`, commande de build), demande confirmation pour ce qui sort du poste (`git push`, `gh pr create/merge`, `gh repo`) et interdit le reste (push forcé, `git stash`, lecture des fichiers de secrets). À tenir à jour quand les commandes changent.
 
-**Proposition du 2026-12-14, avant le ticket 001** : `docs/proposition-settings.json`. Par rapport au fichier actuel, elle :
+**Mis en place par le porteur le 2026-12-14**, avant le ticket 001. Par rapport au fichier du kit, il :
 - remplace la ligne d'exemple `<commande de build du projet>` par les commandes du projet (`pnpm install`, `check`, `format`, `lint`, `typecheck`, `test`, `test:e2e`, `build`, `dev`, `db:*`, `--filter`, Playwright, `docker compose up -d db`, `ps`, `logs`) et par le tableau des tickets ;
 - demande confirmation pour ajouter, retirer ou mettre à jour une bibliothèque (`pnpm add`, `remove`, `update`) ;
 - interdit d'effacer la base locale partagée entre agents (`docker compose down -v`, `docker volume rm`).
 
-Ce fichier règle ce que les agents peuvent faire sans demander : **c'est le porteur qui le met en place**, pas un agent. Après relecture, depuis la racine du dépôt :
-`Copy-Item docs\proposition-settings.json .claude\settings.json`
-puis le chef de projet enregistre le changement et supprime la proposition. Le ticket 001 complète la liste si les commandes réelles diffèrent.
 
 ## Intégration continue (GitHub Actions)
 Fichier : `.github/workflows/ci.yml`.
