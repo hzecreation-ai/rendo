@@ -69,6 +69,7 @@ Aucune.
 - 2026-12-14, porteur : page « confidentialité » acceptée (décision 20.2) ; elle arrive au ticket 037, qui ajoute le lien depuis C2. Mode par plage horaire accepté (décision 20.4) : CA5 précisé par l'architecte.
 - 2026-12-14, PO (recette du ticket 003) : l'heure du récapitulatif C3 (CA7) est écrite avec les textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (le Maroc toujours en clair, date du Maroc en entier si le jour diffère, aucun nom de fuseau d'`Intl`) ; la date est celle du calendrier du client [P] (S-019).
 - 2026-12-14, PO : décision 25 du porteur appliquée ; elle remplace la ligne précédente. L'heure de C3 (CA7) est l'heure du Maroc, écrite avec `time.oneZone` (« 17 h 00 (heure du Maroc, GMT) ») ; la date est celle du Maroc ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » [P] (S-026). Le fuseau du navigateur reste enregistré (CA5) sans être affiché.
+- 2026-12-14, chef de projet (leçon du BUG-001) : `findOrCreateClient` relit la fiche après une erreur d'unicité (`P2002`), mais cette relecture **ne marche pas dans une transaction PostgreSQL** (la transaction est interrompue après l'échec, code `25P02`). Si ce ticket crée la fiche client et le rendez-vous dans une même transaction, passer par une insertion qui ignore le doublon (`INSERT … ON CONFLICT DO NOTHING` ou `createMany({ skipDuplicates: true })`) puis une lecture, et ajouter un test simultané dans la transaction. Détail : `docs/tickets/BUG-001-fiche-client-simultanee.md`.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
