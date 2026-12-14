@@ -4,7 +4,7 @@
 - **Taille** : M
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
-- **Dépendances** : 002, 007 ; identité visuelle validée ; maquette de l'écran P1 validée
+- **Dépendances** : 002, 007, 039 (pages dans le groupe `(app)`, clés de traduction vérifiées par TypeScript) ; identité visuelle validée ; maquette de l'écran P1 validée
 - **Besoins** : périmètre point 1 ; règle de conception 1 ; décision 19.2 (P1 porte l'identité du produit) ; architecture parties 7.0, 7.2 (P1), 9.3, 10 ; ADR 005, 007
 - **Recette PO** : requise (textes visibles, e-mail du code)
 - **Branche** : `feature/008-connexion-pro-email`
@@ -19,11 +19,12 @@ Un professionnel saisit son adresse e-mail, reçoit un code à 6 chiffres, le sa
 - [ ] CA1 : Better Auth installé dans `apps/web` (adaptateur Prisma, plugin code par e-mail) ; code à 6 chiffres valable 5 minutes, 3 essais ; session par cookie `httpOnly`, `Secure`, `SameSite=Lax`, durée 60 jours glissants.
 - [ ] CA2 : écran P1 conforme à la maquette : une action principale (recevoir le code), puis saisie du code (une action : valider) ; le bouton Google n'apparaît pas encore (ticket 013).
 - [ ] CA3 : interface `EmailSender` dans `packages/integrations` avec son faux ; aucun appel réseau en test.
-- [ ] CA4 : première connexion → compte créé → redirection vers P2 (écran provisoire si 009 n'est pas fusionné) ; connexion suivante → agenda (écran provisoire si 016 n'est pas fusionné).
+- [ ] CA4 : première connexion → compte créé → redirection vers P2 (écran provisoire si 009 n'est pas fusionné) ; connexion suivante → agenda (écran provisoire si 016 n'est pas fusionné) ; P1 ouvert par un professionnel **déjà connecté** → directement son espace, sans rien redemander (maquette P1 ; nécessaire à la page de présentation, identique pour tous, ticket 033).
 - [ ] CA5 : erreurs claires au vouvoiement : adresse invalide, code faux, code expiré, trop d'essais ; jamais de code technique affiché.
 - [ ] CA6 : limitation de débit sur l'envoi de codes, par adresse e-mail et par adresse IP (valeurs notées dans « Décisions ») ; outil de limitation réutilisable par les tickets suivants.
 - [ ] CA7 : déconnexion possible (lien provisoire, déplacé dans les Réglages au ticket 020) ; pages du professionnel inaccessibles sans session (redirection vers P1), test pour chaque page.
-- [ ] CA8 : P1 est à `/pro/connexion` ; les pages du professionnel sont sous `/pro/…` ; tant que la page de présentation (ticket 033) n'existe pas, `/` redirige vers P1 (remplace la page provisoire du ticket 001).
+- [ ] CA8 : P1 est à `/pro/connexion` ; les pages du professionnel sont sous `/pro/…`, dans le groupe de pages `(app)` (ticket 039) ; tant que la page de présentation (ticket 033) n'existe pas, `/` redirige vers P1 (remplace la page provisoire du ticket 001, `app/(app)/page.tsx`, que 033 supprimera).
+- [ ] CA8 bis : chaque appel `t("…")` / `getTranslations("…")` de ce ticket est vérifié par TypeScript (ticket 039) : `pnpm typecheck` vert, sans contournement (`as any`, clé construite par concaténation de texte libre).
 - [ ] CA9 : tests automatiques (unitaires, intégration, Playwright du parcours en `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur.
 
 ## Conditions de vérification
@@ -66,6 +67,7 @@ Aucune.
 ## Décisions
 - 2026-12-14, architecte : P1 porte l'identité du produit, comme la page de présentation dont il est la suite ; dès P2, le professionnel est dans son thème (A pour un nouveau compte). Adresse `/pro/connexion` (ADR 007, architecture partie 7.0).
 - 2026-12-14, porteur (rapporté par le chef de projet) : « faut pas parler de theme sur la page ! » — P1 ne mentionne pas les thèmes ; le thème A est attribué d'office à la création du compte, sans écran ni texte qui l'annonce.
+- 2026-12-14, architecte (après la revue + QA du ticket 007 ; ADR 007, « Complément du 2026-12-14 ») : ce ticket part de la base du ticket 039 (mise en page de l'application dans `app/(app)/`, clés de traduction vérifiées par TypeScript), d'où CA8 et CA8 bis. La page de présentation sera rendue à l'avance et identique pour tous : c'est P1 qui envoie un professionnel déjà connecté dans son espace (CA4). P1 garde la langue par cookie ; la page de présentation y mène par `/langue` pour que la langue suive.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

@@ -109,7 +109,7 @@ Décision du porteur du 2026-12-14 (décision 19) ; détail dans `themes.md`.
 
 - **Trois thèmes** au choix du professionnel : A « Argile » (par défaut, attribué d'office sans étape de plus), B « Nuit et safran », C « Encre ».
 - **Un thème ne change que l'habit** : couleurs, police, arrondis, ombres, et quelques détails décrits par des valeurs. Jamais la structure, l'ordre, la place ou la taille des éléments : un professionnel qui change de thème retrouve tout au même endroit.
-- **Tout passe par des variables** (`--color-primary`, `--radius-card`, `--font-family`…) dès le premier écran ; aucune couleur ni police écrite en dur ; aucun composant ne teste le nom du thème.
+- **Tout passe par des variables** (`--color-primary`, `--radius-card`, `--font-body`…) dès le premier écran ; aucune couleur ni police écrite en dur ; aucun composant ne teste le nom du thème.
 - **Communs à tous les thèmes** : icônes, tailles, espacements, couleurs d'état (confirmé, en attente, annulé en gris) et couleur d'erreur et de danger (framboise `#B0144A`).
 - **Annulation** : bouton toujours à contour framboise avec une croix, jamais plein, sauf à l'étape de confirmation où il est la seule action principale. Message d'erreur : encadré avec icône, texte de couleur normale.
 - **Où s'applique le thème** : le thème suit le professionnel connu (tout son espace, les pages de ses clients, l'entrée de la visio) ; sinon c'est l'identité du produit (page de présentation, connexion et inscription, connexion du client, « Mes rendez-vous », confidentialité, erreurs sans professionnel connu, icône, e-mails). La salle de visio est sombre et commune à tous.
