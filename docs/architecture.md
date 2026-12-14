@@ -459,7 +459,7 @@ Téléphone Android du porteur (Chrome, WhatsApp) : ouvrir l'adresse de recette 
 - Grille officielle Meta du Maroc non lue directement (0,023 USD confirmé par deux intermédiaires) ; tarifs des pays de la diaspora non lus.
 - Consommation réelle de données d'une visio sur réseau marocain (hypothèse 0,7 Go par séance) : à mesurer au pilote ; c'est le principal poste variable.
 - Notifications Web Push dans l'appli Play Store (délégation de notifications de la TWA) : à prouver par un petit ticket d'essai avant d'en dépendre. Le même essai vérifie que la visio (caméra et micro) s'ouvre bien depuis l'appli Play Store, puisque le professionnel la rejoint aussi par là.
-- Compatibilité TypeScript 7 / Next.js 16.5 : à vérifier au ticket 001.
+- Compatibilité TypeScript 7 / Next.js 16.5 : tranchée au ticket 001 (2026-12-14). TypeScript **6.0.3** et ESLint **9.39.5** retenus, car les outils de lint n'acceptent pas encore TypeScript 7 ni ESLint 10. ESLint 9 n'est plus suivi par ses auteurs : à rouvrir dès que `eslint-config-next` accepte ESLint 10.
 - Aperçu du lien dans WhatsApp (taille d'image acceptée) : à vérifier sur appareil.
 - Liste CNDP en vigueur des pays « à protection suffisante » : non relue.
 - Version de JDK attendue par Bubblewrap 1.28 : à vérifier au ticket Android.
