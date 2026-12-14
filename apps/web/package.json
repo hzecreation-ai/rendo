@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@livekit/components-react": "2.9.26",
-    "@next/env": "16.5.1",
     "@rdv/db": "workspace:*",
     "@rdv/domain": "workspace:*",
     "@rdv/i18n": "workspace:*",
@@ -25,6 +24,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@next/env": "16.5.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

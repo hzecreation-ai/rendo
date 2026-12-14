@@ -64,6 +64,18 @@ describe("dépendances entre modules (architecture, partie 4)", () => {
       ["jobs → web", "apps/jobs/src/sample.ts", 'import "../../web/src/security-headers";'],
       ["web → jobs", "apps/web/src/sample.ts", 'import "../../jobs/src/index";'],
       ["domain → Next.js", "packages/domain/src/sample.ts", 'import { headers } from "next/headers";'],
+      // Correction après revue + QA : modules intégrés de Node.js sans le préfixe `node:`.
+      [
+        "domain → crypto (sans node:)",
+        "packages/domain/src/sample.ts",
+        'import { randomUUID } from "crypto";',
+      ],
+      [
+        "domain → fs/promises (sous-chemin, sans node:)",
+        "packages/domain/src/sample.ts",
+        'import { readFile } from "fs/promises";',
+      ],
+      ["domain → os (sans node:)", "packages/domain/src/sample.ts", 'import os from "os";'],
     ])("%s", async (_label, filePath, code) => {
       const errors = await boundaryErrors(filePath, `${code}\nexport {};\n`);
       expect(errors.length).toBeGreaterThan(0);

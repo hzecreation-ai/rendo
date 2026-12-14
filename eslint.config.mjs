@@ -1,4 +1,5 @@
 // Configuration ESLint unique pour tout le dépôt (lancée à la racine par `pnpm lint`).
+import { builtinModules } from "node:module";
 import js from "@eslint/js";
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypeScript from "eslint-config-next/typescript";
@@ -31,12 +32,9 @@ const impureLibraries = [
   "livekit-client",
   "livekit-server-sdk",
   "web-push",
+  // Tous les modules intégrés de Node.js, avec ou sans le préfixe `node:` (`crypto`, `fs/promises`…).
   "node:*",
-  "fs",
-  "net",
-  "http",
-  "https",
-  "child_process",
+  ...builtinModules.flatMap((name) => [name, `${name}/*`]),
 ];
 
 export default tseslint.config(

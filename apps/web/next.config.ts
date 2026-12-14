@@ -1,12 +1,12 @@
 import path from "node:path";
-import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
+import { loadRootEnv } from "./src/load-root-env";
 import { buildSecurityHeaders } from "./src/security-headers";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
 
 // Les réglages locaux (`.env.local`) sont à la racine du dépôt, partagés avec `@rdv/db`.
-loadEnvConfig(repositoryRoot);
+loadRootEnv(repositoryRoot);
 
 const isDev = process.env.NODE_ENV === "development";
 
