@@ -1,6 +1,6 @@
 # Ticket 038 — Rangement des types en double dans `packages/domain`
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -48,16 +48,39 @@ Aucune.
 ## Décisions
 - 2026-12-14, tech-lead : ticket créé à la fusion de 003 et 004 dans `develop`. Doublons relevés : `AvailabilityMode` (003) / `AppointmentMode` (004) ; `DisplayLocale` (003) / `MessageLocale` (004) ; statut du rendez-vous en texte libre dans 003 (`ExistingAppointment.status: string`). À lancer **après** la fusion du ticket 002 (en vérification), pour s'aligner sur ses énumérations telles que fusionnées.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 14/12/2026)
+
+Branche réelle : `feature/038-rangement-types` (nom donné au lancement ; le ticket indiquait `feature/038-rangement-types-domain`).
+
+Ce qui a été fait, critère par critère :
+- **CA1** : `AvailabilityMode` est **retiré** (choix du développeur : pas d'alias, pour qu'il n'existe qu'un nom). `WeeklyAvailabilityRange.mode` et `FreeSlot.mode` utilisent `AppointmentMode` (`appointments/appointment-status.ts`).
+- **CA2** : nouveau type `Locale` (`"fr" | "ar"`, même nom que l'énumération Prisma) dans `packages/domain/src/locale/locale.ts`, exporté par `src/index.ts`. `DisplayLocale` et `MessageLocale` sont **retirés** ; `format-time.ts` et `reminder-template.ts` utilisent `Locale`.
+- **CA3** : `ExistingAppointment.status` est typé `AppointmentStatus` ; la constante `CANCELLED_STATUS` aussi. Le filtre (`status !== "CANCELLED"`) n'a pas changé.
+- **CA4** : commentaires d'alignement sur `AppointmentMode`, `AppointmentStatus` (exception `COMPLETED` expliquée) et `Locale`. Garde-fou : `packages/db/src/domain-enums.test.ts` (test sans base, côté `db`, qui a le droit de lire `domain` ; `domain` n'importe rien). Il échoue :
+  - si une valeur est ajoutée ou retirée **dans `schema.prisma`** : échec de `pnpm test` (comparaison des valeurs à l'exécution) et de `pnpm typecheck` (`expectTypeOf`) ;
+  - si une valeur est ajoutée ou retirée **dans le domaine** : échec de `pnpm typecheck` (listes `satisfies Record<…>` et `expectTypeOf`).
+  - Vérifié à la main dans les deux sens (ajout temporaire de `"PHONE"` au mode du domaine → 2 erreurs de types ; ajout temporaire de `en` dans l'énumération Prisma générée → test rouge), puis remis en état (`prisma generate`).
+- **CA5** : `src/index.ts` n'exporte chaque nom qu'une fois ; aucun usage des noms retirés dans `apps/`, `packages/db`, `packages/integrations`, `e2e/`.
+- **CA6** : aucun fichier de test du domaine modifié ; aucun test retiré ni assoupli.
 
 ### Fichiers modifiés
+- `packages/domain/src/locale/locale.ts` (nouveau)
+- `packages/domain/src/index.ts`
+- `packages/domain/src/appointments/appointment-status.ts` (commentaires seulement)
+- `packages/domain/src/slots/free-slots.ts`, `slots/format-time.ts`, `slots/index.ts`
+- `packages/domain/src/reminders/reminder-template.ts`
+- `packages/db/src/domain-enums.test.ts` (nouveau)
 
 ### Comment tester
 1. Suite complète : `pnpm check`, puis `pnpm test:e2e` → vert.
-2. Test ciblé : `pnpm --filter @rdv/domain test`.
-3. Sur l'appareil de test : sans objet.
+   Résultat le 14/12/2026 : `pnpm check` vert (racine 30 tests ; `domain` 171 tests, couverture des lignes 100 % ; `db` 75 réussis + 1 sauté, le test BUG-001 déjà désactivé ; `web` 16) ; `E2E_PORT=3138 pnpm test:e2e` : 16 réussis.
+2. Tests ciblés : `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/db test domain-enums`.
+3. Sur l'appareil de test : sans objet (aucun écran).
 
 ### Points d'attention pour la revue
+- `Locale` porte le même nom côté domaine et côté `@rdv/db` (comme `AppointmentMode` et `AppointmentStatus`, déjà en double de nom avant ce ticket). Un fichier qui a besoin des deux devra en renommer un à l'import (`import type { Locale as DomainLocale }`).
+- `slots/free-slots.ts` importe maintenant un type de `appointments/` (dépendance interne au paquet, comme `reminders/` et `video/` le faisaient déjà).
+- Hors périmètre, à décider par le tech-lead : `CancelledBy`, `ReminderKind`, `ReminderStatus` et `UsageKind` du domaine recopient eux aussi des énumérations Prisma ; ils sont alignés aujourd'hui mais pas couverts par le garde-fou. Les ajouter à `domain-enums.test.ts` serait un petit ticket.
 
 ## Revue + QA (JJ/MM/AAAA)
 
