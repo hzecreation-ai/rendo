@@ -111,6 +111,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
     L'identité visuelle est donc validée avant le premier écran (jalon 3 bis). Restent à valider, une par une, les maquettes de chaque écran avant son ticket.
 
+23. **Maquettes de l'étape 3 validées.** « Je valide tout » : page de présentation, connexion (P1), profil (P2), créneaux (P3), lien (P4) et éléments de base (), avec les trois réponses par défaut du designer : pendant l'inscription, menu caché et seulement « Étape N sur 3 » ; sur « Vos créneaux », rien de coché à l'arrivée ; les trois blocs de la page de présentation gardés. Les détails techniques relevés par le designer (réglages de thème, clés de texte, longueurs de champs) sont confiés au product-owner et à l'architecte au moment des tickets.
+
 ## Points pas encore tranchés
 - Le nom du produit (« RDV Pro » est un nom de travail).
 - Le prix de l'abonnement (après les entretiens de terrain).

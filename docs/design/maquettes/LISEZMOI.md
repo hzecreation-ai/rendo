@@ -1,5 +1,7 @@
 # Maquettes de l'étape 3 — à valider
 
+*Statut : **validées par le porteur le 2026-12-14** (« Je valide tout », décision 23 de `docs/decisions.md`), avec les trois réponses par défaut.*
+
 *Préparé par le designer le 2026-12-14. Statut : **à valider par toi**. Les textes sont aussi relus par le product-owner ; les textes arabes doivent être relus par une personne dont l'arabe est la langue maternelle avant le code.*
 
 ## En bref
