@@ -175,3 +175,4 @@ Les clés *(nouvelle)* sont à ajouter aux tickets 008 ou 013 par le PO s'il les
 
 ## Historique
 - 2026-12-14 — création (designer).
+- 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple par `rendo.ma` dans la maquette (décision 28) ; `{produit}` vaut « Rendo » dans l'e-mail du code.

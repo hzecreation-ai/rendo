@@ -162,3 +162,4 @@ Contrôles à l'enregistrement (ticket 010, CA4), pas pendant la frappe : fin ap
 
 ## Historique
 - 2026-12-14 — création (designer).
+- 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple par `rendo.ma` dans la maquette (décision 28).
