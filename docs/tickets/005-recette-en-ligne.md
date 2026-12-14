@@ -1,6 +1,6 @@
 # Ticket 005 — Environnement de recette en ligne (Render, Francfort)
 
-- **Statut** : terminé — fusionné dans develop (2026-12-14, PR #5, accord du porteur) ; CA7 (essai sur appareil) à faire après la création de la recette par le porteur
+- **Statut** : terminé — fusionné dans develop (2026-12-14, PR #5, accord du porteur) ; recette créée par le porteur et vérifiée le 2026-12-14 (PR #6 et #7 pour le build Render)
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
@@ -23,7 +23,7 @@ Ajustés le 2026-12-14 à l'offre gratuite de Render (voir « Décisions »).
 - [x] CA4 : variables d'environnement listées dans `docs/deploiement.md` (noms seulement) ; le porteur saisit lui-même les clés des services, au ticket de branchement de chacun ; d'ici là elles n'existent pas et les services externes restent sur leurs **faux**. `DATABASE_URL` est fournie par Render, `BETTER_AUTH_SECRET` tirée au hasard par Render.
 - [x] CA5 : pas-à-pas écrit dans `docs/deploiement.md` pour le porteur (relier le dépôt, créer la recette depuis le Blueprint, retrouver l'adresse, recréer la base gratuite quand elle expire, saisir les variables) et pour ouvrir la recette sur son téléphone ; aucune adresse personnelle ni identifiant dans le fichier.
 - [x] CA6 : la recette n'est pas indexée par les moteurs de recherche : « noindex, nofollow » sur chaque page (déjà posé au ticket 001, vérifié sur le site construit) ; Render répond « tout interdit » à `/robots.txt` pendant la veille.
-- [ ] CA7 : essai fait : l'adresse de recette s'ouvre sur le téléphone Android du porteur et sur un ordinateur. **Après création de la recette par le porteur** (non vérifié sur appareil à ce jour).
+- [x] CA7 : essai fait le 2026-12-14 : la recette s'ouvre sur l'ordinateur et sur le téléphone Android du porteur (confirmé par lui) ; `/api/health` répond `{"status":"ok"}`, HSTS présent (vérifié par le chef de projet).
 - [x] CA8 (ajouté avec le gratuit) : `docs/deploiement.md` dit ce que change l'offre gratuite (veille, base supprimée à 30 jours, pas de tâche planifiée, SMTP bloqué) et ce qu'il faudra changer au passage en payant.
 
 ## Conditions de vérification
