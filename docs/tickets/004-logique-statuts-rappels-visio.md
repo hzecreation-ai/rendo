@@ -1,13 +1,13 @@
 # Ticket 004 — Logique métier : statuts, rappels à planifier, fenêtre de visio, compteurs
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
 - **Dépendances** : 001
 - **Besoins** : périmètre points 4, 5 et précisions « deux rappels » et « quand le professionnel annule » ; architecture parties 5.2 (statuts), 6.1 ; ADR 003, 004, 006
 - **Recette PO** : requise (fenêtre d'accès à la visio, heures des rappels)
-- **Branche** : `feature/004-logique-statuts-rappels`
+- **Branche** : `feature/004-statuts-rappels-visio`
 
 ## Besoin (porteur)
 « Deux rappels, la veille et une heure avant » et « quand le professionnel annule, le client reçoit automatiquement un message WhatsApp » (décision 17, points 6 et 12).
