@@ -34,7 +34,25 @@ Tiré uniquement de `docs/besoins.md`. Ces sept points, ni plus ni moins ; tout 
 6. Le professionnel retrouve l'historique par client et le nombre de ses rendez-vous.
 7. En français et en arabe, sur le web et en appli mobile.
 
-Ce périmètre pourra bouger après les entretiens avec de vrais professionnels.
+Précisions validées avec l'architecture le 2026-12-14 (elles complètent les sept points) :
+- **Deux rappels** par rendez-vous : la veille et une heure avant.
+- **Notification** sur le téléphone du professionnel quand un client réserve, confirme ou annule.
+- **Quand le professionnel annule**, le client reçoit automatiquement un message WhatsApp.
+- **Compte client** : facultatif, par un code reçu sur WhatsApp ; il regroupe ses rendez-vous chez tous les professionnels.
+
+Ce périmètre pourra bouger après les entretiens avec de vrais professionnels. Les idées écartées pour l'instant sont listées dans `docs/architecture.md`, partie 13.4.
+
+## Décisions d'architecture (validées par le porteur le 2026-12-14 : « Je valide tout »)
+Détail et raisons dans `docs/architecture.md` et les ADR 001 à 006 de `docs/decisions/`.
+- **Un seul site web**, aussi soigné sur téléphone que sur ordinateur, qui sert aussi d'**appli Android** sur le Play Store. Une seule base de code.
+- **iPhone** : pas d'App Store dans la première version. Le client sur iPhone est servi dans son navigateur ; le professionnel sur iPhone ajoute le site à son écran d'accueil. À rouvrir si le pilote montre beaucoup de professionnels sur iPhone.
+- **Données hébergées en Europe** (Francfort).
+- **Rappels** : WhatsApp en direct avec Meta, depuis un seul numéro au nom du produit. Le porteur ouvre lui-même les comptes, au nom de sa structure légale si elle existe, sinon à son nom.
+- **Visio** : intégrée, dans le navigateur, à deux, **jamais enregistrée**.
+- **Connexion** sans mot de passe ni SMS : Google ou code par e-mail pour le professionnel ; code WhatsApp pour le client.
+- **Heures** : calculées sur le serveur. Le Maroc est revenu définitivement à l'heure GMT le 2026-09-20 : plus de changement d'heure pendant le ramadan.
+- **Budget du pilote** accepté : environ 400 à 1 100 DH par mois, payés en dollars par carte.
+- **Essais sur iPhone** : un iPhone emprunté au besoin (visio côté client).
 
 ## L'équipe
 Claude (session principale) est le **chef de projet** : il tient le plan, délègue aux agents, relit leur travail et fait valider le porteur du projet aux jalons.
@@ -66,7 +84,8 @@ Les agents démarrent sans mémoire : **tout ce qui compte est écrit dans `docs
 - [x] Besoins validés le 2026-12-14 (« OK pour tout »)
 - [x] Fiche du projet remplie avec le porteur le 2026-12-14 (8 questions)
 - [x] Périmètre de la première version validé le 2026-12-14
-- [ ] Architecture validée le <!-- date -->
+- [x] Architecture validée le 2026-12-14 (« Je valide tout » ; `docs/architecture.md`, ADR 001 à 006)
+- [ ] Découpage en étapes validé le <!-- date -->
 - [ ] Identité visuelle validée le <!-- date -->
 - [ ] Maquettes des écrans du MVP validées le <!-- date (ou au fil des tickets) -->
 - [ ] Entretiens avec 15 à 20 vrais professionnels faits le <!-- date --> (avant de figer le prix et la liste des fonctionnalités ; ne bloquent pas l'architecture — décision du 2026-12-14)
@@ -120,33 +139,33 @@ On ne monte d'un niveau que par décision datée du porteur.
 - [x] **Courant (niveau choisi)** : en plus, le produit reste utilisable avec une police très agrandie et au clavier ou au lecteur d'écran sur les parcours principaux, vérifié à la main de temps en temps.
 - [ ] **Complet** : conformité visée à une norme (ex. WCAG niveau AA) sur tout le produit, vérifiée à chaque ticket. Coûte nettement plus cher.
 
-## Stack
-<!-- À REMPLIR par l'architecte une fois l'architecture validée (détail dans docs/architecture.md et l'ADR 001) :
-     langage, framework, versions, outils de build, bibliothèques principales. -->
+## Stack (architecture validée le 2026-12-14 ; détail et versions exactes : `docs/architecture.md`, partie 3, et ADR 001 et 002)
+TypeScript partout. Application web **Next.js 16** (App Router, rendu côté serveur) avec **React 19**, **Tailwind CSS 4** et **next-intl** (français, arabe de droite à gauche). Serveur dans la même application (gestionnaires de routes et actions serveur) ; tâche planifiée séparée pour les rappels. **PostgreSQL 18** avec **Prisma 7**. Connexion **Better Auth**. Visio **LiveKit Cloud**. Rappels **WhatsApp Cloud API** (Meta). Appli Android = **Trusted Web Activity** générée par Bubblewrap (le site publié comme appli sur le Play Store). Hébergement **Render** (Francfort). Tests : Vitest, Playwright, axe. Dépôt pnpm à espaces de travail (`apps/`, `packages/`).
+
+Les versions sont figées au ticket 001 (fichier de verrouillage) ; toute montée de version passe par un ticket.
 
 ## Commandes exactes
-<!-- À REMPLIR par l'architecte ou le devops. Les agents copient ces commandes telles quelles. -->
+**Ces commandes sont prévues par l'architecture ; elles n'existeront qu'à la fin du ticket 001 (squelette du projet + CI), qui les confirme ou les corrige ici.** Les agents les copient telles quelles.
 
-**Prérequis d'environnement (OBLIGATOIRE)** : <!-- version exacte de chaque outil (ex. « JDK 21 », « Node 22.x ») et
-variable d'environnement à poser avant toute commande. Sans cela, les agents construisent avec une autre version et échouent. -->
+**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS) ; pnpm **10.22.0** (`corepack enable`) ; Docker 28 (PostgreSQL 18 en local) ; fichier `.env.local` copié de `.env.example` (les clés réelles sont saisies par le porteur ; les tests n'en ont pas besoin). Le poste a aujourd'hui Node 22.20.0 : Node 24 est à installer avant le ticket 001. Pour l'appli Android seulement : JDK et SDK Android demandés par Bubblewrap (version à vérifier au ticket concerné).
 
-| Besoin | Commande |
+| Besoin | Commande prévue |
 |---|---|
-| Suite complète (= ce que lance la CI) | <!-- ex. ./outil format-check lint test build --> |
-| Corriger la mise en forme | <!-- --> |
-| Tests d'un seul module / d'un seul test | <!-- --> |
-| Lancer le produit en local | <!-- --> |
-| Build de livraison | <!-- --> |
+| Installer | `pnpm install --frozen-lockfile` |
+| Suite complète (= ce que lance la CI) | `pnpm check` (format, lint, types, tests unitaires et d'intégration, build) puis `pnpm test:e2e` |
+| Corriger la mise en forme | `pnpm format` |
+| Tests d'un seul module / d'un seul test | `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/domain test -- slots.test.ts` |
+| Lancer le produit en local | `docker compose up -d db` puis `pnpm db:migrate` puis `pnpm dev` |
+| Build de livraison | web : `pnpm build` ; Android : workflow `release.yml` lancé à la main |
 
-Ces commandes sont aussi autorisées dans `.claude/settings.json` (les agents en arrière-plan ne peuvent pas répondre à une demande d'autorisation).
-Ne jamais lancer de « clean » global ni arrêter un démon de build partagé quand plusieurs agents travaillent en parallèle.
+Ces commandes devront aussi être autorisées dans `.claude/settings.json` (les agents en arrière-plan ne peuvent pas répondre à une demande d'autorisation) : la liste proposée est dans `docs/architecture.md`, partie 12.3. **À faire avec le porteur avant le ticket 001 ; pas encore fait.**
+Ne jamais lancer de « clean » global ni arrêter un démon de build partagé quand plusieurs agents travaillent en parallèle. Pas de `docker compose down -v` ni de suppression de volume : la base locale est partagée entre agents.
 
 ## Appareil de test
-<!-- À REMPLIR : sur quoi on essaie le produit en vrai, et comment y installer une version.
-     Exemple : « Téléphone du porteur, branché en USB : <commande d'installation>. »
-     Ne pas écrire de numéro de série ni d'identifiant personnel ici : la commande doit marcher
-     avec un seul appareil branché, ou lire l'identifiant dans une variable d'environnement locale.
-     Si le projet n'a pas d'appareil (site, outil serveur) : écrire « aucun » et dire comment on essaie à la main. -->
+- **Ordinateur du porteur** (navigateur) pour le côté professionnel ; **téléphone Android du porteur** (Chrome, WhatsApp) pour le côté client et l'appli du professionnel.
+- Tant que l'environnement de recette n'existe pas : essai en local (`pnpm dev`). Ensuite : adresse de recette ouverte sur le téléphone, puis appli installée depuis la piste de test fermé du Play Store. Le pas-à-pas est écrit par le devops dans `docs/deploiement.md`.
+- **Un iPhone** est nécessaire pour vérifier la visio côté client dans Safari : emprunté au besoin (décision du 2026-12-14).
+- Aucun numéro de série ni identifiant personnel dans les fichiers.
 
 Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusion importante dans `develop`.
 
@@ -156,7 +175,7 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 - Avis séparés (PO, architecte, designer) : `docs/revues/AAAA-MM-JJ-sujet-auteur.md`.
 - Textes visibles : une clé par texte, fixée dans le ticket par le PO.
 - Branches et commits : voir `docs/git-workflow.md`.
-<!-- À REMPLIR : conventions de code propres à la stack (packages, nommage des fichiers, tests). -->
+- Code : modules et dépendances autorisées entre eux dans `docs/architecture.md`, partie 4 (`apps/web`, `apps/jobs`, `apps/android`, `packages/domain`, `packages/db`, `packages/integrations`, `packages/i18n`). La logique métier vit dans `packages/domain`, sans base ni réseau. Les conventions de nommage du code sont fixées au ticket 001.
 
 ## Règles propres au projet
 - Pas de secret (clé API, clé de signature, mot de passe) dans le dépôt.
@@ -168,8 +187,9 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 - **Projet antérieur du porteur** (`C:\DEV\projects\coach-saas-project`, décembre 2025) : un début de serveur et de modèle de données sur une idée proche. L'architecte dit ce qui est réutilisable ; pas de reprise d'office (décision du 2026-12-14). **Ne jamais ouvrir ses fichiers `notes.txt` et `.env`, qui contiennent des secrets.**
 
 ### Points pas encore tranchés
-- Le nom du produit (« RDV Pro » est un nom de travail).
-- Le prix de l'abonnement (après les entretiens de terrain).
+- Le nom du produit (« RDV Pro » est un nom de travail). À choisir pendant la phase de design, **avant le ticket « rappels WhatsApp »** : Meta contrôle le nom affiché. (décision du 2026-12-14)
+- La structure légale au nom de laquelle ouvrir les comptes (Meta, Google Play) : celle du porteur si elle existe, sinon son nom. (décision du 2026-12-14)
+- Le prix de l'abonnement et le plafond mensuel de visio et de rappels (après les entretiens de terrain et le pilote).
 - Les fonctionnalités au-delà de la première version.
 
 ## Documents

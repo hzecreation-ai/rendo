@@ -1,44 +1,451 @@
-# Architecture — <!-- À REMPLIR : nom du projet -->
+# Architecture — RDV Pro (nom de travail provisoire)
 
 > Tenu par l'agent `architecte`, une fois `docs/besoins.md` validé. Jalon 2 : **validé par le porteur** avant le code.
 > Chaque choix important a son ADR dans `docs/decisions/` (modèle : `docs/modeles/adr.md`).
+> Légende : **[VÉRIFIÉ le 2026-12-14]** = lu ce jour dans la documentation officielle (lien donné) ; **[NON VÉRIFIÉ]** = source officielle non lue, chiffre à confirmer ; **[ESTIMATION]** = calcul de l'architecte.
 
-- **Statut** : à rédiger <!-- brouillon | validé par le porteur le JJ/MM/AAAA -->
+- **Statut** : validé par le porteur le 2026-12-14 (« Je valide tout »)
+- **Sources** : `CLAUDE.md` (périmètre en 7 points), `docs/decisions.md` (décisions 1 à 16), `docs/besoins.md` (validé le 2026-12-14), `docs/etude-marche.md`, `research_notes/…/faisabilite_couts_regles.md` (chiffres du 2026-12-13, revérifiés ici quand ils servent).
+- **ADR** : 001 technologie web et mobile ; 002 serveur, données, hébergement ; 003 visio ; 004 rappels WhatsApp ; 005 comptes et connexion ; 006 heures et fuseaux horaires.
 
-## 1. Résumé
-<!-- En 10 lignes, pour le porteur : ce qu'on construit et avec quoi. -->
+---
+
+## 1. Résumé (pour le porteur)
+
+1. On construit **un seul site web**, très soigné sur téléphone comme sur ordinateur. Le client y réserve depuis le lien reçu sur WhatsApp, sans rien installer ; le professionnel y gère son agenda depuis son ordinateur.
+2. L'**appli mobile du professionnel** est ce même site, présenté comme une vraie appli sur le Play Store (Android). Sur iPhone, le professionnel « ajoute le site à son écran d'accueil » : il a une icône et des notifications, sans passer par l'App Store pour l'instant (question 2).
+3. Une seule base de code, en TypeScript (un langage très répandu pour le web) : moins de travail, moins d'erreurs, et la même qualité partout.
+4. Les **rappels** partent par **WhatsApp** avec deux boutons « Je confirme » / « J'annule » et un bouton « Rejoindre la visio ». Le professionnel voit la réponse dans son agenda.
+5. La **visio** s'ouvre dans le navigateur, sans compte ni installation, grâce à un service spécialisé (LiveKit) ; elle reste utilisable en coupant la caméra si le réseau est faible.
+6. **Connexion** : le professionnel entre avec son compte Google ou un code reçu par e-mail ; le client avec un code reçu sur WhatsApp. Aucun mot de passe, aucun SMS (trop cher au Maroc).
+7. Les données sont gardées dans une base hébergée en **Europe** (Francfort, en Allemagne). Les pays de l'Union européenne figureraient sur la liste de la CNDP des pays qui protègent assez les données ; nous n'avons pas pu relire la liste en vigueur : à confirmer.
+8. **Ce que ça coûte** : environ **400 à 700 DH au départ** (compte Play Store, nom de domaine pour un an, carte SIM pour WhatsApp), puis **400 à 1 100 DH par mois** pendant un pilote de 30 professionnels, puis **environ 45 DH par mois et par professionnel actif** qui fait 20 visios (20 DH sans visio), à comparer au prix visé de 50 à 150 DH. Détail en partie 8.4.
+9. Une nouvelle qui simplifie : depuis le **20 septembre 2026, le Maroc est revenu définitivement à l'heure GMT** ; il n'y a plus de changement d'heure pendant le ramadan. Le produit saura quand même suivre un futur changement.
+10. Les **12 questions** de la partie 13 ont été tranchées le 2026-12-14 : tu as accepté toutes les réponses proposées par défaut.
+
+---
 
 ## 2. Contraintes structurantes (rappel des besoins)
-<!-- Les exigences qui orientent les choix : hors-ligne, confidentialité, plateformes, budget, etc. -->
 
-## 3. Stack technique (détail : ADR 001)
-<!-- Langage, framework, versions, outils de build, bibliothèques ; justification courte. Reporter l'essentiel dans CLAUDE.md. -->
+- **Périmètre de la première version : 7 points, ni plus ni moins** (`CLAUDE.md`, validé le 2026-12-14). Rien d'autre n'est construit ; les idées hors périmètre sont listées en partie 13.4.
+- **Simplicité d'abord** et trois règles : prêt en deux minutes ; visio en un geste depuis le rappel ; un écran, une seule action principale.
+- **Deux publics, deux appareils** : le client surtout sur téléphone, dans le navigateur, par un lien WhatsApp, sans rien installer (y compris sur iPhone) ; le professionnel surtout sur ordinateur, et sur l'appli mobile hors du bureau. Les deux tailles d'écran sont aussi soignées l'une que l'autre.
+- **Réseau mobile parfois faible** : page de réservation légère, visio qui se dégrade proprement.
+- **Français et arabe** dès le lancement (arabe de droite à gauche) ; saisies libres acceptant l'alphabet arabe et latin (darija). **Vouvoiement partout.**
+- **Accessibilité « courante »** : police très agrandie, clavier, lecteur d'écran sur les parcours principaux.
+- **Rappels et visio inclus dans l'abonnement**, jamais facturés au client ; **compter l'usage par professionnel** pour fixer un plafond après le pilote.
+- **Pas de paiement** dans l'appli ; pas d'annuaire ; pas de fonction propre à un métier.
+- **Clients à l'étranger** (autre fuseau horaire).
+- **Données personnelles** : le moins possible ; chaque professionnel ne voit que ses clients ; formalité CNDP (loi 09-08).
+- **Équipe** : agents sans mémoire, poste Windows sans Mac. Outils installés : Node 22.20.0, pnpm 10.22.0, Flutter/Dart 3.10.0, Java 23.0.2, Docker 28.5.1, GitHub CLI.
+
+---
+
+## 3. Stack technique (détail : ADR 001 et 002)
+
+### 3.1 Le choix en une phrase
+Une application web **Next.js** (TypeScript, rendu côté serveur), installable (PWA), publiée sur le Play Store sous forme de **Trusted Web Activity** ; un serveur dans la même application ; **PostgreSQL** ; hébergement **Render** à Francfort ; visio **LiveKit Cloud** ; rappels **WhatsApp Cloud API** de Meta en direct.
+
+Termes : *PWA* = site qu'on peut installer comme une appli (icône, plein écran, notifications). *Trusted Web Activity (TWA)* = méthode officielle de Google pour publier un site comme appli Android sur le Play Store ; l'appli affiche le site en plein écran avec le moteur de Chrome.
+
+### 3.2 Comparaison des technologies (résumé ; détail ADR 001)
+
+| Critère | Web Next.js + PWA + TWA (**retenu**) | Flutter (web + mobile) | React Native / Expo (web + mobile) | Kotlin Multiplatform + Compose | Web client + appli Android native pro |
+|---|---|---|---|---|---|
+| Page de réservation sur téléphone, réseau faible | Excellente : HTML rendu par le serveur, peu de JavaScript | Faible : moteur graphique lourd à télécharger ; Flutter se dit lui-même inadapté aux contenus « type document » | Correcte | Faible (web en bêta) | Excellente |
+| Aperçu du lien dans WhatsApp / Instagram | Natif (balises par page, image générée) | Demande un serveur à part | Possible (SDK 58, rendu serveur) | Demande un serveur à part | Natif |
+| Visio dans le navigateur, iPhone compris | Oui (WebRTC) | Oui côté client web, mais le web Flutter est lourd | Oui | Incertain | Oui |
+| Arabe de droite à gauche | Natif du web (`dir="rtl"`, propriétés logiques CSS) | Bon | Moyen (bascule délicate sur mobile) | Bon | Bon, mais deux fois à faire |
+| Accessibilité (police agrandie, clavier, lecteur d'écran) | La meilleure (HTML sémantique) | Moyenne sur le web (arbre de sémantique simulé) | Correcte | Faible sur le web | Bonne, mais deux fois |
+| Kit de visio | LiveKit, Daily, Whereby… (web) | LiveKit, Daily (Flutter) | LiveKit, Daily (RN) | Limité | Deux kits (web + Android) |
+| Notifications au professionnel | Web Push (Android ; iPhone si ajouté à l'écran d'accueil, iOS 16.4+) | Natives | Natives | Natives | Natives (Android) |
+| Tests automatiques | Vitest + Playwright (Chrome et moteur Safari) : très outillé | Bons en mobile, faibles en web | Moyens | Moyens | Deux chaînes de test |
+| Bases de code | **Une** | Une | Une | Une | **Deux** |
+| Appli iPhone sans Mac | Pas d'App Store en V1 ; PWA sur iPhone | Mac ou build dans le cloud | Build cloud Expo possible | Mac obligatoire | Pas d'iPhone |
+
+Versions et sources : partie 3.3 et ADR 001.
+
+### 3.3 Outils retenus et versions stables vérifiées
+
+| Brique | Choix | Version vérifiée le 2026-12-14 | Source |
+|---|---|---|---|
+| Moteur JavaScript | Node.js LTS | **24.24.0** (« Maintenance LTS » jusqu'au 2028-04-30). Node 22 installé s'arrête le 2027-04-30 : à remplacer. | [nodejs.org](https://nodejs.org/en/about/previous-releases), [calendrier](https://github.com/nodejs/Release) |
+| Gestionnaire de paquets | pnpm | **10.22.0** (déjà installé ; figé dans `packageManager`). Dernière : 12.29.0, montée à décider plus tard. | [npm](https://registry.npmjs.org/pnpm/latest) |
+| Langage | TypeScript | 7.0.2 publié ; **compatibilité avec Next 16.5 à confirmer au ticket 001**, sinon dernière 6.x | [npm](https://registry.npmjs.org/typescript/latest) |
+| Application web + serveur | Next.js (App Router) | **16.5.1** | [npm](https://registry.npmjs.org/next/latest) |
+| Interface | React | **19.3.1** | [npm](https://registry.npmjs.org/react/latest) |
+| Styles | Tailwind CSS (variantes `rtl:`, propriétés logiques) | **4.3.5** | [npm](https://registry.npmjs.org/tailwindcss/latest) |
+| Traductions | next-intl (messages ICU, fr / ar) | **4.17.3** (compatible Next 16) | [npm](https://registry.npmjs.org/next-intl/latest) |
+| Numéros de téléphone | libphonenumber-js | **1.13.18** | [npm](https://registry.npmjs.org/libphonenumber-js/latest) |
+| Base de données | PostgreSQL | **18** (18.7 ; fin de support 2030-11-14) | [postgresql.org](https://www.postgresql.org/support/versioning/) |
+| Accès aux données | Prisma ORM | **7.10.1** (dernière stable ; l'étiquette npm `latest` pointe une 8.0.0-rc : ne pas l'utiliser) | [npm](https://registry.npmjs.org/-/package/prisma/dist-tags) |
+| Connexion | Better Auth (plugins e-mail OTP, numéro de téléphone, Google) | **1.7.30** | [npm](https://registry.npmjs.org/better-auth/latest), [doc](https://www.better-auth.com/docs/plugins/phone-number) |
+| Visio (navigateur) | livekit-client + @livekit/components-react | **2.26.3** / **2.9.26** | [npm](https://registry.npmjs.org/livekit-client/latest) |
+| Visio (serveur) | livekit-server-sdk | **2.20.2** | [npm](https://registry.npmjs.org/livekit-server-sdk/latest) |
+| Notifications | web-push | **4.0.0** | [npm](https://registry.npmjs.org/web-push/latest) |
+| Appli Android | Bubblewrap CLI (génère la TWA) | **1.28.1** | [npm](https://registry.npmjs.org/@bubblewrap/cli/latest), [doc TWA](https://developer.chrome.com/docs/android/trusted-web-activity) |
+| Tests unitaires | Vitest | **5.1.2** | [npm](https://registry.npmjs.org/vitest/latest) |
+| Tests de bout en bout | Playwright + @axe-core/playwright | **1.66.0** / **4.14.1** | [npm](https://registry.npmjs.org/@playwright/test/latest) |
+| Qualité | ESLint + Prettier | dernières stables, figées au ticket 001 | — |
+
+Les versions sont **figées** (fichier de verrouillage `pnpm-lock.yaml`) au ticket 001 ; toute montée de version passe par un ticket.
+
+### 3.4 Proposition pour la section « Stack » de `CLAUDE.md` (à recopier après validation)
+> TypeScript partout. Application web Next.js 16 (App Router, rendu serveur) avec React 19, Tailwind CSS 4 et next-intl (fr, ar). Serveur dans la même application (gestionnaires de routes et actions serveur) ; tâche planifiée séparée pour les rappels. PostgreSQL 18 avec Prisma 7. Connexion Better Auth. Visio LiveKit Cloud. Rappels WhatsApp Cloud API (Meta). Appli Android = Trusted Web Activity générée par Bubblewrap. Hébergement Render (Francfort). Tests : Vitest, Playwright, axe. Dépôt pnpm à espaces de travail (`apps/`, `packages/`).
+
+---
 
 ## 4. Modules et packages
-<!-- Découpage, responsabilités, dépendances autorisées entre modules. -->
+
+Dépôt unique, espaces de travail pnpm. Code et identifiants en anglais.
+
+```
+rdv-pro/
+├── apps/
+│   ├── web/            Next.js : pages client et professionnel, API, webhooks, PWA (manifeste, service worker)
+│   ├── jobs/           Petits scripts lancés par la tâche planifiée : envoi des rappels dus, purge des jetons expirés
+│   └── android/        Projet TWA généré par Bubblewrap (Gradle) : icône, nom, lien vérifié vers le site
+├── packages/
+│   ├── domain/         Logique métier PURE (aucune entrée-sortie) : créneaux, fuseaux, statuts, rappels à planifier, compteurs d'usage
+│   ├── db/             Schéma Prisma, migrations, client, couche d'accès « par professionnel »
+│   ├── integrations/   Clients des services externes derrière des interfaces : whatsapp, livekit, email, webpush ; et leurs « faux » pour les tests
+│   └── i18n/           Messages fr / ar (ICU), noms des modèles WhatsApp, formats de date
+├── e2e/                Tests Playwright
+├── docker-compose.yml  PostgreSQL 18 local (développement et tests d'intégration)
+└── .env.example        Liste des variables, sans aucune valeur
+```
+
+**Dépendances autorisées** (vérifiées par une règle ESLint `import/no-restricted-paths` ou équivalent) :
+- `domain` ne dépend de rien (ni base, ni réseau, ni React).
+- `db` dépend de `domain` (types) seulement.
+- `integrations` dépend de `domain` (types) seulement ; jamais de `db`.
+- `i18n` ne dépend de rien.
+- `apps/web` et `apps/jobs` assemblent `domain`, `db`, `integrations`, `i18n`.
+- Aucun module n'appelle directement l'API de Meta ou de LiveKit hors de `integrations`.
+
+---
 
 ## 5. Modèle de données
-<!-- Entités, stockage local / distant, migrations, secrets (où, comment, jamais exportés ni journalisés), export/import. -->
+
+### 5.1 Projet antérieur `coach-saas-project` : ce qu'on reprend
+Examiné à partir du relevé fait par le chef de projet (aucun fichier de ce dossier n'a été ouvert).
+
+| Élément | Sort | Pourquoi |
+|---|---|---|
+| PostgreSQL + Prisma | **Repris** (même outil, version 7) | Bon choix, déjà connu du porteur ; migrations sûres. |
+| Route `/api/health` qui vérifie la base | **Repris (l'idée)** | Utile pour l'hébergeur et la surveillance. |
+| `Availability` (jour de semaine 0–6, `HH:MM` début/fin) | **Repris presque tel quel** | Bon modèle de créneaux hebdomadaires ; on ajoute le fuseau horaire du professionnel et la durée des rendez-vous. |
+| `Tenant` (le coach) | **Adapté** → `Professional` | L'e-mail et `googleId` passent dans les tables de connexion (Better Auth) ; on ajoute métier, lien de réservation, langue, fuseau. `logoUrl` et `primaryColor` écartés (hors périmètre). |
+| `User` (le client, lié à un seul coach, e-mail unique) | **Adapté**, séparé en deux | Ici un client peut réserver chez plusieurs professionnels, d'abord **sans compte**, et il est joint par **WhatsApp** : on garde une fiche `Client` **par professionnel** identifiée par son **numéro de téléphone**, et un compte de connexion (`User`) facultatif qui relie ces fiches. Plus d'e-mail unique obligatoire. |
+| `Appointment` (`date`, `googleMeetLink`, 4 statuts) | **Adapté** | Ajout de la fin / durée, du mode (visio ou sur place), du fuseau du client, des statuts « confirmé / annulé par le client » ; le lien Google Meet est remplacé par une salle de visio intégrée. |
+| `Message` (messagerie) | **Écarté** | La messagerie n'est pas dans le périmètre. |
+| `src/app.js` Express, `database.js`, JavaScript CommonJS, aucun test | **Écartés** | Next.js porte déjà le serveur ; TypeScript et tests dès le premier ticket. |
+| `.env`, `notes.txt` | **Jamais repris ni ouverts** | Contiennent des secrets. |
+
+Conclusion : on **repart d'un dépôt neuf** en reprenant les idées et le schéma ci-dessus, pas les fichiers.
+
+### 5.2 Entités (PostgreSQL)
+
+Toutes les heures sont des instants UTC (`timestamptz`) ; voir partie 6.2. Identifiants : UUID.
+
+| Entité | Champs principaux | Règles |
+|---|---|---|
+| `User` (Better Auth) | id, name, email?, emailVerified, phoneNumber? (E.164), phoneNumberVerified, createdAt | Une personne qui peut se connecter. Professionnel s'il a un `Professional`. |
+| `Session`, `Account`, `Verification` (Better Auth) | tables standard | Sessions par cookie `httpOnly` ; `Account` porte la liaison Google. |
+| `Professional` | id, userId (unique), displayName, profession (texte libre), slug (unique, lien de réservation), timeZone (IANA, défaut `Africa/Casablanca`), locale (`fr`/`ar`), appointmentDurationMin, defaultMode (`VIDEO`/`IN_PERSON`), createdAt | Le métier n'est qu'un texte ; aucune règle n'en dépend. |
+| `WeeklyAvailability` | id, professionalId, weekday (0 = dimanche … 6), startLocal `HH:MM`, endLocal `HH:MM` | Heures **locales du professionnel**, dans son fuseau. |
+| `Client` | id, professionalId, displayName, phoneE164, userId? (si le client a un compte), createdAt | Unique (professionalId, phoneE164). Fiche vue **seulement** par ce professionnel. |
+| `Appointment` | id, professionalId, clientId, startsAt, endsAt, mode, status, clientTimeZone (IANA donné par le navigateur), videoRoomName?, confirmedAt?, cancelledAt?, cancelledBy?, createdAt | Contrainte PostgreSQL d'exclusion : deux rendez-vous non annulés d'un même professionnel ne se chevauchent pas (`EXCLUDE USING gist`, extension `btree_gist`). |
+| `AccessLink` | id, appointmentId, purpose (`MANAGE`, `JOIN_VIDEO`), tokenHash, expiresAt | Lien personnel envoyé dans le rappel ; seul le **hash** du jeton est gardé. |
+| `Reminder` | id, appointmentId, kind (`DAY_BEFORE`, `HOUR_BEFORE`), dueAt, sentAt?, waMessageId?, status (`PLANNED`, `SENT`, `DELIVERED`, `READ`, `FAILED`, `SKIPPED`), errorCode? | `waMessageId` relie la réponse du client (bouton) au rendez-vous. |
+| `UsageEvent` | id, professionalId?, kind (`WA_UTILITY`, `WA_AUTH`, `VIDEO_PARTICIPANT_MINUTES`), quantity, occurredAt, refId | Compteur d'usage ; agrégé par professionnel et par mois. |
+| `PushSubscription` | id, userId, endpoint, p256dh, auth, createdAt | Notifications au professionnel. |
+| `ProcessedWebhook` | provider, externalId (unique), receivedAt | Rend le traitement des webhooks idempotent (un même événement reçu deux fois n'est traité qu'une fois). |
+
+**Statuts d'un rendez-vous** : `BOOKED` (réservé) → `CONFIRMED` (le client a appuyé sur « Je confirme ») ; `BOOKED`/`CONFIRMED` → `CANCELLED` (par le client ou le professionnel) ; après l'heure de fin, un rendez-vous non annulé compte comme passé (`COMPLETED`, calculé, sans action du professionnel). `NO_SHOW` (rendez-vous manqué) est prévu dans le modèle mais **n'est pas utilisé en V1** : marquer une absence n'est pas dans le périmètre (partie 13.4). Transitions définies et testées dans `domain`.
+
+**Statistiques (point 6 du périmètre)** : calculées à la volée par requête (nombre de rendez-vous par client et par période, par statut) ; pas de table dédiée.
+
+### 5.3 Stockage, migrations, sauvegardes
+- Une seule base PostgreSQL managée (Render, Francfort). Sauvegarde continue avec retour en arrière possible sur 3 jours (offre « Hobby ») ou 7 jours (offre « Pro ») [VÉRIFIÉ le 2026-12-14, [Render](https://render.com/docs/postgresql-backups)].
+- Migrations Prisma versionnées, appliquées au déploiement (`prisma migrate deploy`) ; chaque migration est testée en CI sur une base vide.
+- Rien n'est stocké sur le téléphone hors du cache du navigateur (pas de données hors ligne).
+
+### 5.4 Secrets
+- Variables d'environnement seulement : `DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `RESEND_API_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `LIVEKIT_URL/API_KEY/API_SECRET`, `VAPID_PUBLIC_KEY/PRIVATE_KEY`.
+- En local : `.env.local` (ignoré par Git). En ligne : variables de Render, saisies **par le porteur**. Dans le dépôt : `.env.example` sans aucune valeur.
+- Jamais de secret dans les journaux ; les numéros de téléphone sont masqués dans les journaux (`+2126••••12`).
+
+---
 
 ## 6. Logique métier
-<!-- Où vit la logique du domaine (idéalement isolée et testable sans interface ni réseau), règles principales, références. -->
 
-## 7. Écrans et navigation (ou points d'entrée)
+Toute la logique vit dans `packages/domain`, en fonctions pures testables sans base ni réseau.
+
+### 6.1 Règles principales
+- **Créneaux libres** = créneaux hebdomadaires du professionnel, découpés selon la durée, dans son fuseau, convertis en instants UTC, moins les rendez-vous non annulés, moins le passé (délai minimal de réservation : valeur par défaut fixée par le PO). Horizon proposé : valeur par défaut fixée par le PO.
+- **Réservation** : vérification du créneau côté serveur, puis insertion protégée par la contrainte d'exclusion (deux clients sur le même créneau : le second reçoit « ce créneau vient d'être pris »).
+- **Fiche client** : à la réservation, on retrouve la fiche du professionnel par numéro de téléphone, sinon on la crée. Un client qui revient sans compte retrouve donc son historique chez ce professionnel.
+- **Rappels à planifier** : à la création ou au déplacement d'un rendez-vous, `domain` calcule les rappels (`DAY_BEFORE` à J-1 même heure, `HOUR_BEFORE` à H-1 ; un rappel dont l'heure est déjà passée est `SKIPPED`). Le nombre de rappels est un réglage (question 6).
+- **Réponse au rappel** : « Je confirme » → `CONFIRMED` ; « J'annule » → `CANCELLED` (par le client) et le créneau redevient libre ; réponse sur un rendez-vous déjà passé ou annulé → ignorée et notée.
+- **Annulation par le professionnel** (question 12, validée le 2026-12-14) : le rendez-vous passe à `CANCELLED`, le créneau redevient libre, les rappels restants sont `SKIPPED`, et le client reçoit un message WhatsApp automatique (modèle « utilitaire » `annulation_par_le_professionnel`, compté dans l'usage). Le modèle de données de la partie 5.2 est à compléter au découpage pour garder la trace de ce message.
+- **Fenêtre d'accès à la visio** : de 15 minutes avant le début à 30 minutes après la fin (valeurs par défaut, réglables).
+- **Compteurs d'usage** : messages WhatsApp envoyés et minutes de visio, par professionnel et par mois ; fonction `isOverMonthlyCap()` prévue mais **sans plafond** tant que le porteur ne l'a pas fixé.
+
+### 6.2 Heures et fuseaux horaires (détail : ADR 006)
+- **Fait nouveau** : décret n° 2.26.530 du 2026-06-25 (BO n° 7521) — le Maroc est revenu **définitivement à GMT (UTC+0) le 2026-09-20 à 2 h** ; la base de fuseaux horaires de référence (IANA, version 2026c et suivantes, dernière 2026f du 2026-10-27) ne prévoit plus aucun changement pour `Africa/Casablanca` [VÉRIFIÉ le 2026-12-14, [tz africa](https://raw.githubusercontent.com/eggert/tz/main/africa), [tz NEWS](https://raw.githubusercontent.com/eggert/tz/main/NEWS), [Le360](https://fr.le360.ma/societe/retour-definitif-a-lheure-gmt-dimanche-20-septembre-2026_ZI5T7JUP7VG7ZLP7KJVY3CGA3E/)]. La consigne « le Maroc change d'heure pendant le ramadan » ne vaut donc plus ; la conception reste prête pour un futur changement.
+- **Stockage** : instants en UTC ; disponibilités en heure locale + fuseau IANA du professionnel ; fuseau IANA du client (lu dans son navigateur à la réservation).
+- **Calcul côté serveur** : toutes les conversions se font sur le serveur, dont la base de fuseaux est tenue à jour (garde-fou : un test vérifie que `Africa/Casablanca` est à UTC+0 en mars 2027, pendant le ramadan). Raison : beaucoup de téléphones non mis à jour croient encore le Maroc à UTC+1 ; le navigateur du client ne doit pas recalculer l'heure du Maroc lui-même.
+- **Affichage** : le client voit l'heure dans **son** fuseau ; si ce fuseau diffère de celui du professionnel, l'heure du professionnel est ajoutée en clair (« 18 h 00 à Paris — 17 h 00 au Maroc »). Le rappel WhatsApp écrit toujours le fuseau en clair. Chiffres occidentaux (0–9) aussi en arabe (`ar-MA`, `nu-latn`) — à confirmer par le designer.
+
+---
+
+## 7. Écrans et navigation
+
+Règle : **un écran, une action principale** (en gras ci-dessous). Chaque écran existe en fr et en ar, sur téléphone et sur ordinateur. Les maquettes viennent du designer (jalon 3 bis) ; cette liste n'est qu'un squelette.
+
+### 7.1 Client (navigateur du téléphone, sans installation)
+| Écran | Adresse | Action principale |
+|---|---|---|
+| C1 Choisir un créneau | `/{slug}` (lien partagé) | **Choisir un créneau** (jour puis heure) |
+| C2 Vos coordonnées | `/{slug}/reserver` | **Réserver** (nom + numéro WhatsApp, mention d'information sur les rappels) |
+| C3 Rendez-vous réservé | `/{slug}/merci` | **Terminé** ; proposition secondaire : créer un compte |
+| C4 Votre rendez-vous | `/rdv/{jeton}` (bouton du rappel) | Selon le moment : **Rejoindre la visio**, sinon **Annuler** |
+| C5 Visio | `/visio/{jeton}` (bouton du rappel) | **Entrer** (aperçu caméra/micro, puis la salle : micro, caméra, raccrocher) |
+| C6 Connexion client | `/connexion` | **Recevoir le code sur WhatsApp**, puis **Valider** |
+| C7 Mes rendez-vous | `/mes-rendez-vous` | **Ouvrir un rendez-vous** (chez tous les professionnels où le numéro est connu) |
+
+« Un geste » (règle 2) : le bouton **Rejoindre la visio** du rappel WhatsApp ouvre C5 directement. Le navigateur demande ensuite l'accès à la caméra et au micro : cette autorisation est imposée par les navigateurs et ne peut pas être évitée ; on la limite à une seule fois.
+
+### 7.2 Professionnel (ordinateur ; téléphone par l'appli)
+| Écran | Action principale |
+|---|---|
+| P1 Connexion / inscription | **Continuer avec Google** (ou code par e-mail) |
+| P2 Votre profil (nom affiché, métier) | **Continuer** |
+| P3 Vos créneaux (jours et heures, durée, visio ou sur place ; propositions prêtes à cocher) | **Enregistrer** |
+| P4 Votre lien | **Partager sur WhatsApp** (copier en secondaire) |
+| P5 Agenda (accueil) | **Ouvrir un rendez-vous** ; mise à jour automatique (toutes les 30 s et au retour sur l'onglet) |
+| P6 Rendez-vous | **Rejoindre la visio** (près de l'heure), sinon **Annuler** |
+| P7 Clients (liste, nombre de rendez-vous) | **Ouvrir un client** |
+| P8 Fiche client (historique, nombre de rendez-vous) | **Voir un rendez-vous** |
+| P9 Réglages (créneaux, langue, lien, notifications, déconnexion) | une action par sous-écran |
+
+P1 → P4 forment le parcours « prêt en deux minutes » (règle 1) ; le chronométrer fait partie de la recette.
+
+**Notifications** au professionnel (nouveau rendez-vous, confirmation, annulation) : Web Push, gratuit ; sur Android via l'appli Play Store, sur iPhone seulement si le site est ajouté à l'écran d'accueil (iOS 16.4 ou plus) [VÉRIFIÉ le 2026-12-14, [WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)]. Interprétation de « le voit aussitôt » : à confirmer (question 8).
+
+---
 
 ## 8. Services externes
-<!-- Pour chacun : usage, authentification, limites, coût, ce qui se passe hors réseau. Marquer [VÉRIFIÉ] avec la date une fois la doc officielle lue. -->
+
+### 8.1 WhatsApp Cloud API de Meta (détail : ADR 004)
+- **Usage** : rappels (modèle « utilitaire » avec boutons) et codes de connexion client (modèle « authentification »).
+- **Comment** : un numéro WhatsApp **de la plateforme** ; le nom du professionnel est une variable du message. Modèles validés par Meta, en fr et en ar, vouvoiement.
+  - Boutons : jusqu'à 10 au total, dont au plus 2 boutons « lien » ; un bouton lien accepte **une** variable en fin d'adresse ; les boutons « réponse rapide » sont regroupés à part [VÉRIFIÉ le 2026-12-14, [Meta, composants](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/components)]. Rappel visio : « Je confirme », « J'annule », « Rejoindre la visio » (`https://<domaine>/visio/{jeton}`). Rappel sur place : les deux premiers seulement.
+  - Un modèle avec réponse rapide et un autre type de bouton ne s'affiche pas sur WhatsApp ordinateur (le client est sur téléphone : accepté).
+  - Réponse : webhook `messages` de type `button`, avec `context.id` = identifiant du message d'origine [VÉRIFIÉ le 2026-12-14, [Meta, webhook button](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/button)]. Signature du webhook vérifiée (en-tête `X-Hub-Signature-256`, clé secrète de l'appli).
+  - Messages libres du client (en darija ou autre) : enregistrés, non traités en V1 (point 13.3).
+- **Limites** : un nouveau portefeuille d'entreprise peut écrire à **250 personnes différentes par 24 h** ; vérification de l'entreprise ou 2 000 messages de qualité en 30 jours pour passer à 2 000, puis 10 000, 100 000, illimité [VÉRIFIÉ le 2026-12-14, [Meta, limites](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)]. 250 suffit pour le pilote.
+- **Tarif** : facturation **par message livré** depuis le 2025-07-01 ; le Maroc a ses propres tarifs depuis le **2026-10-01** ; les messages utilitaires sont payants même dans les 24 h après un message du client ; changements de prix seulement au 1er jour d'un trimestre, avec un mois de préavis [VÉRIFIÉ le 2026-12-14, [Meta, tarifs](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)]. Montant Maroc : **0,023 USD** (utilitaire et authentification), 0,0414 USD (marketing) [NON VÉRIFIÉ sur la grille Meta, illisible par l'outil ; confirmé par [Gupshup](https://partner-docs.gupshup.io/changelog/october-2026) et cohérent avec [Gallabox](https://docs.gallabox.com/pricing-and-billing/whatsapp-pricing/rate-card.md), qui affiche 0,0264 soit 0,023 + 15 % de marge]. Soit **≈ 0,23 DH par rappel**. Un client à l'étranger est facturé au tarif de **son** pays [tarifs des autres pays NON VÉRIFIÉS].
+- **Hors réseau / panne** : un rappel en échec est marqué `FAILED` et visible du professionnel ; pas de nouvel essai automatique au-delà de 3 tentatives sur 30 minutes.
+
+### 8.2 LiveKit Cloud (détail : ADR 003)
+- **Usage** : salle de visio à deux, dans le navigateur, sans compte ni installation ; **pas d'enregistrement**.
+- **Comment** : le serveur crée la salle (2 participants maximum) et remet un jeton d'accès court au moment d'entrer ; interface **construite par nous** avec `@livekit/components-react` (fr/ar, droite à gauche, gros boutons accessibles). Navigateurs : Chrome Android, Safari iPhone (iOS 14.3+ pour WebRTC dans WebKit).
+- **Réseau mobile instable** : qualité adaptée automatiquement (plusieurs résolutions envoyées, seule celle utile est reçue), reconnexion automatique, relais TURN fourni par LiveKit Cloud (passe les réseaux d'opérateurs restrictifs) ; bouton **couper la caméra** pour passer en audio seul ; résolution limitée à 540p pour économiser les données ; message clair et bouton **Réessayer** si la connexion tombe.
+- **Comptage** : webhooks `participant_joined` / `participant_left` / `room_finished`, signés (jeton JWT avec empreinte sha256) [VÉRIFIÉ le 2026-12-14, [LiveKit webhooks](https://docs.livekit.io/home/server/webhooks/)] → `UsageEvent` en minutes-participant.
+- **Tarif** [VÉRIFIÉ le 2026-12-14, [LiveKit](https://livekit.com/pricing)] : Build gratuit (5 000 minutes, 50 Go) ; Ship 50 USD/mois (150 000 minutes, 250 Go, puis 0,0005 USD/min et 0,12 USD/Go) ; Scale 500 USD/mois (1,5 M minutes, 3 To, puis 0,0004 USD/min et 0,10 USD/Go).
+- **Où vont les données** : données de projet stockées dans la région choisie à la création — **choisir « Union européenne (Francfort) »** ; le flux audio-vidéo passe par le serveur LiveKit le plus proche, sans garantie d'Europe (épingler une région demande l'offre Scale) [VÉRIFIÉ le 2026-12-14, [données](https://docs.livekit.io/deploy/admin/regions/data-residency), [épinglage](https://docs.livekit.io/deploy/admin/regions/region-pinning.md)].
+
+### 8.3 Autres services
+| Service | Usage | Coût | Source |
+|---|---|---|---|
+| Render (Francfort) | Site + serveur, tâche planifiée, PostgreSQL | Web 7 USD/mois (512 Mo), PostgreSQL dès 6 USD/mois, tâche planifiée 0,00016 USD/min ; espace « Hobby » 0 USD | [VÉRIFIÉ le 2026-12-14, [tarifs](https://render.com/pricing), [régions](https://render.com/docs/regions)] |
+| Resend | E-mail du code de connexion du professionnel | Gratuit jusqu'à 3 000 e-mails/mois (100/jour) | [VÉRIFIÉ le 2026-12-14, [Resend](https://resend.com/pricing)] |
+| Google (connexion) | « Continuer avec Google » | Gratuit (portée nom + e-mail seulement) | [NON VÉRIFIÉ : conditions de l'écran d'autorisation Google] |
+| Web Push (Google, Apple, Mozilla) | Notifications au professionnel | Gratuit | standard du web |
+| Google Play | Publier l'appli Android | 25 USD une fois ; compte personnel : test fermé avec **12 testeurs pendant 14 jours** avant publication | [VÉRIFIÉ le 2026-12-14, [inscription](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en), [test](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)] |
+| Apple Developer (seulement si App Store) | Publier sur iPhone | 99 USD/an ; organisation : numéro D-U-N-S et site web | [VÉRIFIÉ le 2026-12-14, [Apple](https://developer.apple.com/programs/enroll/)] |
+
+### 8.4 Ce que ça coûte
+
+**Taux de change retenu** : **1 USD ≈ 10,1 DH** et **1 EUR ≈ 11,0 DH** (cours de référence de Bank Al-Maghrib début décembre 2026 relayés par la presse : dollar entre 10,016 et 10,092 DH, euro à 10,964 DH le 2026-12-02 — [Bladi](https://www.bladi.net/envoyer-euros-maroc-rapporte-dirhams-debut-octobre,125398.html), [Hespress](https://fr.hespress.com/499384-le-dirham-se-deprecie-de-08-face-au-dollar.html)) [NON VÉRIFIÉ sur bkam.ma]. Les notes de recherche utilisaient 9,2 DH : les coûts en dollars sont donc **environ 10 % plus chers** que dans l'étude. Prix hors taxes.
+
+**Hypothèses de calcul** [ESTIMATION] : une séance de visio = 45 min à deux = 90 minutes-participant et environ **0,7 Go** de données (≈ 1 Mbit/s reçu par personne) ; 2 rappels WhatsApp par rendez-vous.
+
+**(a) Frais fixes**
+| Poste | Montant | Statut |
+|---|---|---|
+| Compte Google Play (une fois) | 25 USD ≈ **250 DH** | vérifié |
+| Nom de domaine (par an) | ≈ 120 à 400 DH selon `.com` ou `.ma` | estimé, non vérifié |
+| Numéro de téléphone dédié à WhatsApp (carte SIM) | ≈ 20 à 50 DH | estimé |
+| Comptes Meta, LiveKit, Render, Resend, GitHub | 0 DH à l'ouverture | vérifié (offres gratuites) |
+| Compte Apple, **seulement si App Store** (par an) | 99 USD ≈ **1 000 DH/an**, plus la fabrication sur Mac (voir question 2) | vérifié |
+| Formalité CNDP | 0 DH | non vérifié |
+
+**(b) Pendant un pilote de 30 professionnels** (chacun 20 rendez-vous par mois dont 10 en visio) [ESTIMATION]
+| Poste | Calcul | Par mois |
+|---|---|---|
+| Hébergement production (Render) | 7 (web) + 6 (base) + ≈ 1 (tâche planifiée) USD | ≈ 14 USD ≈ **140 DH** |
+| Environnement de recette (facultatif, conseillé) | même chose | ≈ 14 USD ≈ **140 DH** |
+| Rappels WhatsApp | 30 × 20 × 2 = 1 200 messages × 0,023 USD | ≈ 28 USD ≈ **280 DH** |
+| Codes de connexion client | ≈ 100 × 0,023 USD | ≈ **25 DH** |
+| Visio | 300 séances = 27 000 min, 210 Go : dépasse l'offre gratuite → offre Ship | 50 USD ≈ **505 DH** |
+| E-mails | offre gratuite | 0 DH |
+| **Total** | | **≈ 1 100 DH** (≈ 950 DH sans recette) |
+
+Si le pilote fait **moins de 55 séances de visio par mois**, la visio reste dans l'offre gratuite et le total tombe vers **400 à 600 DH**.
+
+**(c) Ensuite, par professionnel actif et par mois** (profil « moyen » de l'étude : 40 rendez-vous dont 20 en visio ; à partir de quelques centaines de professionnels) [ESTIMATION]
+| Poste | Calcul | Par professionnel |
+|---|---|---|
+| Rappels WhatsApp | 80 × 0,023 USD | ≈ 1,85 USD ≈ **19 DH** |
+| Visio LiveKit | 20 séances × (90 min × 0,0004–0,0005 USD + 0,7 Go × 0,10–0,12 USD) ; forfait mensuel absorbé par le volume | ≈ 2,1 à 2,6 USD ≈ **21 à 26 DH** |
+| Hébergement, e-mails | partagés | ≈ **2 DH** |
+| **Total** | | **≈ 42 à 47 DH** (≈ **21 DH** sans visio) |
+
+**Comparaison** au prix visé de 50 à 150 DH par mois : à 50 DH la marge est presque nulle pour un professionnel qui fait 20 visios ; à 100 DH elle est confortable. La visio et la quantité de données qu'elle consomme sont la principale incertitude : elles seront **mesurées pendant le pilote** grâce aux compteurs d'usage, avant de fixer le plafond. Pour mémoire, avec Daily (autre service de visio) la visio coûterait ≈ 64 à 73 DH par professionnel « moyen », soit un total ≈ 85 à 95 DH.
+
+Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli iPhone.
+
+---
 
 ## 9. Sécurité et vie privée
 
+### 9.1 Données gardées (le minimum)
+- **Professionnel** : nom affiché, métier (texte libre), e-mail ou compte Google, langue, fuseau, créneaux.
+- **Client** : nom tel qu'il le saisit, numéro WhatsApp, fuseau horaire du navigateur, rendez-vous et leurs statuts.
+- **Techniques** : sessions, journaux (sans numéro complet), compteurs d'usage, abonnements aux notifications.
+- **Jamais** : contenu des visios (aucun enregistrement), mot de passe, adresse postale, motif du rendez-vous, notes de séance.
+
+### 9.2 Où elles vont
+| Donnée | Hébergement | Hors du Maroc ? |
+|---|---|---|
+| Base de données, site | Render, Francfort (Allemagne) | Oui, Union européenne. Les États de l'UE figurent sur la liste CNDP des pays à protection suffisante (délibérations 465-2013 et 236-2015) [NON VÉRIFIÉ : liste en vigueur] |
+| Rappels et codes WhatsApp (numéro, nom du professionnel, date et heure) | Meta | Oui |
+| Flux audio-vidéo (non enregistré) ; données de projet | LiveKit Cloud (société américaine) ; données de projet en UE ; flux par le serveur le plus proche | Oui |
+| E-mail du professionnel (code de connexion) | Resend (société américaine) | Oui |
+| Connexion Google | Google | Oui |
+
+### 9.3 Règles de conception
+- **Chaque professionnel ne voit que ses clients** : toutes les lectures passent par une couche d'accès qui exige l'identifiant du professionnel de la session ; aucune requête « sans filtre » hors des tâches d'administration. Garde-fou : tests d'intégration « professionnel A ne voit ni ne modifie rien de B » sur chaque route.
+- Un client connecté ne voit que les rendez-vous liés à **son** numéro vérifié.
+- Liens personnels (rappel, visio) : jeton aléatoire de 128 bits, seul son hash est stocké, expiration après le rendez-vous.
+- Webhooks Meta et LiveKit : signature vérifiée, traitement idempotent.
+- Limitation de débit sur la réservation, l'envoi de codes et la connexion (anti-abus et anti-facture).
+- HTTPS partout, cookies `httpOnly`, `Secure`, `SameSite=Lax` ; en-têtes de sécurité (CSP).
+- Pas de secret dans le dépôt (partie 5.4) ; journaux sans données personnelles complètes.
+- Suppression : le professionnel peut supprimer un client (et ses rendez-vous) ; la suppression d'un compte professionnel supprime toutes ses données.
+
+### 9.4 Rappels factuels
+- La loi 09-08 prévoit une **formalité auprès de la CNDP** (déclaration, ou autorisation pour les données sensibles) avant de traiter des données personnelles, et l'encadrement des transferts hors du Maroc (WhatsApp, visio, hébergement).
+- Pour un psychologue, un thérapeute ou un médecin, la simple liste de ses rendez-vous peut révéler un état de santé ; d'où le choix de ne garder ni motif ni note.
+
+---
+
 ## 10. Gestion des erreurs
 
+- **Client** : messages courts au vouvoiement, en fr et en ar, avec une action (« Ce créneau vient d'être pris. Choisissez-en un autre. ») ; jamais de code technique.
+- **Réseau faible** : la page de réservation fonctionne sans JavaScript lourd ; formulaires renvoyés par le serveur ; double envoi impossible (clé d'idempotence par réservation).
+- **Visio** : navigateur non compatible détecté avant d'entrer (message et conseil d'ouvrir le lien dans Chrome ou Safari, utile pour le navigateur intégré d'Instagram) ; caméra refusée : explication et entrée en audio seul possible.
+- **WhatsApp** : échec d'envoi → statut `FAILED` visible du professionnel ; numéro sans WhatsApp → idem.
+- **Services externes** : délais d'attente, 3 tentatives espacées ; un webhook reçu deux fois n'est traité qu'une fois.
+- **Serveur** : erreurs journalisées sans données personnelles ; route `/api/health` surveillée par l'hébergeur.
+
+---
+
 ## 11. Stratégie de test
-<!-- Niveaux de test, outils, seuils ; détail dans docs/tests.md. -->
+
+| Niveau | Outil | Portée | Seuil / règle |
+|---|---|---|---|
+| Unitaire logique métier | Vitest | `packages/domain` : créneaux, fuseaux (dont Maroc UTC+0, client à Paris, à Montréal), statuts, rappels, compteurs | couverture ≥ 90 % des lignes |
+| Données | Vitest + PostgreSQL 18 (Docker en local, service en CI) | migrations, contrainte anti-chevauchement, cloisonnement entre professionnels | chaque migration et chaque route testées |
+| Services externes | Vitest + faux clients (`integrations/fakes`) | envoi WhatsApp, webhooks (signature, bouton, doublon), jetons LiveKit, webhooks LiveKit | aucun appel réseau réel en test |
+| Interface et parcours | Playwright (Chromium et WebKit, formats téléphone et ordinateur, fr et ar) | les 7 points du périmètre ; « prêt en deux minutes » | parcours principaux verts |
+| Accessibilité | @axe-core/playwright ; essais police 200 % et clavier | pages C1 à C5, P1 à P8 | aucune violation « critique » ou « sérieuse » |
+| Performance | Lighthouse (mobile, réseau lent simulé) sur C1 | page de réservation | JavaScript initial ≤ 100 Ko compressé ; affichage principal ≤ 2,5 s |
+| Manuel | vrais téléphones | visio Android/Chrome et iPhone/Safari, rappel WhatsApp réel, aperçu du lien dans WhatsApp et Instagram, lecteur d'écran (TalkBack, VoiceOver) | protocole dans `docs/tests.md` |
+
+---
 
 ## 12. Build, CI et publication
-<!-- Résumé ; détail dans docs/deploiement.md. -->
+
+### 12.1 Intégration continue (GitHub Actions, Linux)
+Jobs : `changes` (filtre de chemins) → `check` (format, lint, types, tests unitaires) ; `integration` (avec service PostgreSQL 18) ; `e2e` (Playwright Chromium + WebKit) ; `build` (Next.js). Jobs en parallèle après `changes`. Détail dans `docs/deploiement.md` (devops).
+
+### 12.2 Environnements et publication
+- **Recette** : branche `develop` déployée sur Render (environnement séparé, numéro WhatsApp de test de Meta, projet LiveKit de test).
+- **Production** : branche `main`, déployée seulement après tag de version et accord du porteur.
+- **Appli Android** : projet TWA (`apps/android`) construit par un workflow `release.yml` lancé à la main ; signé avec la clé du porteur (secrets de CI) ; le fichier `/.well-known/assetlinks.json` du site prouve le lien site ↔ appli. Le porteur publie lui-même sur le Play Store.
+- **iPhone** : pas d'App Store en V1 (question 2).
+
+### 12.3 Proposition pour « Commandes exactes » de `CLAUDE.md` (à recopier après validation et ticket 001)
+**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS) ; pnpm **10.22.0** (`corepack enable`) ; Docker 28 (PostgreSQL 18 local) ; fichier `.env.local` copié de `.env.example`, rempli par le porteur pour les clés réelles (les tests n'en ont pas besoin). Pour l'appli Android seulement : JDK et SDK Android installés par Bubblewrap [version de JDK attendue à vérifier au ticket concerné ; Java 23 installé ne convient probablement pas].
+
+| Besoin | Commande proposée |
+|---|---|
+| Installer | `pnpm install --frozen-lockfile` |
+| Suite complète (= CI) | `pnpm check` (format, lint, types, unitaires, intégration, build) puis `pnpm test:e2e` |
+| Corriger la mise en forme | `pnpm format` |
+| Tests d'un seul module / d'un seul test | `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/domain test -- slots.test.ts` |
+| Lancer en local | `docker compose up -d db` puis `pnpm db:migrate` puis `pnpm dev` |
+| Build de livraison | web : `pnpm build` ; Android : workflow `release.yml` |
+
+Commandes à autoriser dans `.claude/settings.json` (proposition au devops) : `pnpm install`, `pnpm check`, `pnpm format`, `pnpm test*`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm dev`, `pnpm db:*`, `pnpm --filter * *`, `pnpm exec playwright *`, `docker compose up -d db`, `docker compose ps`, `docker compose logs *`. Pas de `docker compose down -v` ni de suppression de volume (base partagée entre agents).
+
+### 12.4 Appareil de test (proposition)
+Téléphone Android du porteur (Chrome, WhatsApp) : ouvrir l'adresse de recette ; appli installée depuis la piste de test fermé du Play Store. **Un iPhone est nécessaire** pour vérifier la visio côté client dans Safari (question 11).
+
+---
 
 ## 13. Points incertains et décisions demandées au porteur
 
+### 13.1 Questions au porteur (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
+
+> **Réponse du porteur, 2026-12-14 : « Je valide tout ».** Les douze réponses par défaut ci-dessous sont donc des décisions. Elles sont reprises dans `docs/decisions.md` (décision 17) et dans les ADR concernées.
+
+1. **La technologie** : un seul site web très soigné, qui sert aussi d'appli Android sur le Play Store. *Recommandation : oui. C'est la solution la plus simple, une seule base de code, et la meilleure pour le client qui arrive depuis WhatsApp sans rien installer.* **Par défaut : oui.**
+2. **L'iPhone dans la première version.** Au Maroc, en novembre 2026, 78 % des téléphones sont sous Android et 22 % sous iPhone ([StatCounter](https://gs.statcounter.com/os-market-share/mobile/morocco)). Le **client** sur iPhone est servi de toute façon (visio dans Safari). La question ne concerne que **l'appli du professionnel**. Publier sur l'App Store demande : un compte Apple à 99 USD par an (≈ 1 000 DH), un Mac pour fabriquer l'appli — tu n'en as pas : soit une machine Mac louée à la minute dans GitHub (≈ 0,6 DH la minute, quelques dirhams par version), soit un Mac d'occasion (plusieurs milliers de dirhams, non vérifié) — et Apple refuse les applis qui ne sont « qu'un site emballé » : il faudrait y ajouter des fonctions propres au téléphone. *Recommandation : pas d'App Store en V1 ; un professionnel sur iPhone ajoute le site à son écran d'accueil (icône et notifications). On rouvre la question si le pilote montre beaucoup de professionnels sur iPhone.* **Par défaut : pas d'App Store en V1.**
+3. **Où héberger les données.** *Recommandation : en Europe (Francfort, Allemagne), chez un hébergeur simple (Render) à ≈ 140 DH par mois. Les pays de l'Union européenne figureraient sur la liste de la CNDP des pays à protection suffisante (liste en vigueur non relue, voir 13.2). Un hébergement au Maroc est possible mais plus cher et plus lourd à gérer (non chiffré), et la visio et WhatsApp passent de toute façon par l'étranger.* **Par défaut : Europe.**
+4. **WhatsApp : en direct avec Meta ou par un intermédiaire ?** En direct : aucun surcoût, mais c'est toi qui ouvres les comptes. Intermédiaire : Twilio ajoute 0,005 USD par message (+ 22 %) ; 360dialog 49 € par mois et par numéro ([Twilio](https://www.twilio.com/en-us/whatsapp/pricing), [360dialog](https://360dialog.com/pricing)) ; leur aide à l'ouverture ne t'évite pas la vérification de l'entreprise. *Recommandation : en direct.* **Par défaut : en direct.** Ce que tu devras faire toi-même : un compte Facebook ; un « portefeuille d'entreprise » Meta ; la **vérification de l'entreprise** avec des justificatifs au nom légal de l'activité (en général : document d'immatriculation — par exemple carte d'auto-entrepreneur ou registre de commerce et ICE —, justificatif d'adresse, site web et e-mail au nom de domaine) [liste exacte NON VÉRIFIÉE : à lire dans l'aide Meta au moment de la démarche] ; un **numéro de téléphone dédié** ; un **nom affiché** accepté par Meta ; une **carte de paiement** pour les messages. Je préparerai un pas-à-pas.
+5. **Au nom de qui ouvrir les comptes** (Meta, Google Play, plus tard Apple) ? La vérification Meta et un compte Apple « organisation » demandent une **structure légale** ; un compte Google Play personnel impose un test fermé de 12 testeurs pendant 14 jours. *Recommandation : au nom de ta structure (auto-entreprise ou société) si tu en as une ou peux en créer une avant le pilote ; sinon comptes personnels pour démarrer.* **Par défaut : ta structure si elle existe, sinon à ton nom.**
+6. **Combien de rappels par rendez-vous ?** Chaque rappel coûte ≈ 0,23 DH. *Recommandation : deux — la veille (avec « Je confirme / J'annule ») et une heure avant (avec « Rejoindre la visio » pour les rendez-vous en visio).* **Par défaut : deux.**
+7. **Connexion.** *Recommandation : le professionnel se connecte avec Google ou un code reçu par e-mail ; le client avec un code reçu sur WhatsApp (≈ 0,23 DH par connexion, rare car la session dure longtemps). Pas de mot de passe, pas de SMS (≈ 2 DH le SMS).* **Par défaut : oui.**
+8. **Notification sur le téléphone du professionnel** quand un client réserve, confirme ou annule. C'est notre façon de tenir « il le voit aussitôt » quand il n'est pas devant l'agenda ; c'est gratuit. **Par défaut : oui.**
+9. **Le nom du produit** est à choisir **avant** d'ouvrir le compte WhatsApp (Meta contrôle le nom affiché), le Play Store et le nom de domaine. *Recommandation : le choisir pendant la phase design ; « RDV Pro » ne sert qu'à travailler.* **Par défaut : à décider avant le ticket « rappels WhatsApp ».**
+10. **Budget et paiement des services** : environ 400 à 1 100 DH par mois pendant le pilote, payés en dollars par carte. Un particulier a une enveloppe de 20 000 DH par an pour les achats en ligne à l'étranger (étude de marché, Office des changes) ; le pilote tient dedans, la suite non. *Recommandation : accepter ce budget pilote ; vérifier avec ta banque la carte à utiliser.* **Par défaut : accepté.**
+11. **Un iPhone pour les essais** : la visio du client sur iPhone doit être essayée en vrai au moins avant le pilote. *Recommandation : en emprunter un aux moments d'essai.* **Par défaut : emprunté au besoin.**
+12. **Quand le professionnel annule un rendez-vous**, comment le client est-il prévenu ? Le périmètre ne le dit pas : il prévoit seulement que le client annule depuis le rappel. *Recommandation : le client reçoit automatiquement un message WhatsApp (≈ 0,23 DH, un modèle de message de plus), sur le même principe que le rappel. Sans cela, il risque de se connecter ou de se déplacer pour rien.* **Par défaut : oui, message WhatsApp automatique.** Si la réponse est non, le professionnel prévient lui-même son client. (Question ajoutée à la relecture du chef de projet.)
+
+### 13.2 Points incertains (techniques, à lever dans les tickets)
+- Grille officielle Meta du Maroc non lue directement (0,023 USD confirmé par deux intermédiaires) ; tarifs des pays de la diaspora non lus.
+- Consommation réelle de données d'une visio sur réseau marocain (hypothèse 0,7 Go par séance) : à mesurer au pilote ; c'est le principal poste variable.
+- Notifications Web Push dans l'appli Play Store (délégation de notifications de la TWA) : à prouver par un petit ticket d'essai avant d'en dépendre. Le même essai vérifie que la visio (caméra et micro) s'ouvre bien depuis l'appli Play Store, puisque le professionnel la rejoint aussi par là.
+- Compatibilité TypeScript 7 / Next.js 16.5 : à vérifier au ticket 001.
+- Aperçu du lien dans WhatsApp (taille d'image acceptée) : à vérifier sur appareil.
+- Liste CNDP en vigueur des pays « à protection suffisante » : non relue.
+- Version de JDK attendue par Bubblewrap 1.28 : à vérifier au ticket Android.
+
+### 13.3 Précisions laissées au PO et au designer (sans nouvelle fonction)
+Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de réservation, textes exacts des modèles WhatsApp (fr, ar, vouvoiement), réponse aux messages libres envoyés au numéro WhatsApp, chiffres arabes ou occidentaux en arabe, ce que voit le client « avec compte » au-delà de la liste de ses rendez-vous.
+
+### 13.4 Hors périmètre, à décider plus tard
+- E-mail de confirmation au client.
+- SMS de secours quand WhatsApp échoue.
+- Synchronisation avec Google Agenda.
+- Enregistrement des visios.
+- Séances de groupe.
+- Paiement (exclu par le porteur).
+- Marquer un rendez-vous comme manqué (absence du client).
+- Rendez-vous ajouté à la main par le professionnel ; congés et jours bloqués.
+- Rappels envoyés depuis le propre numéro WhatsApp du professionnel.
+- Adresse du lieu pour les rendez-vous sur place.
+- Encaissement de l'abonnement et plafond mensuel d'usage (après le pilote).
+- Appli iPhone sur l'App Store.
+
+---
+
 ## Historique
-- JJ/MM/AAAA — création (architecte).
+- 2026-12-14 — création (architecte), statut brouillon à valider par le porteur ; ADR 001 à 006 proposées.
+- 2026-12-14 — relecture du chef de projet : versions d'outils et retour du Maroc à GMT recoupés (registre npm, base de fuseaux IANA) ; réserve ajoutée sur la liste CNDP (résumé et question 3) ; « rendez-vous manqué » sorti de la V1 (5.2, 13.4) ; question 12 ajoutée (client prévenu quand le professionnel annule) ; visio dans l'appli Play Store ajoutée à l'essai prévu (13.2).
+- 2026-12-14 — **validé par le porteur** (« Je valide tout ») : les douze réponses par défaut de la partie 13.1 sont acceptées ; ADR 001 à 006 passées au statut « accepté » ; règle « annulation par le professionnel » ajoutée en 6.1.
