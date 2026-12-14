@@ -1,6 +1,6 @@
 # Ticket 038 — Rangement des types en double dans `packages/domain`
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé — fusionné dans develop (2026-12-14)
 - **Taille** : S
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
@@ -16,12 +16,12 @@ Aucun besoin du porteur : ticket de rangement demandé par le tech-lead le 2026-
 Chaque notion n'a qu'**un** type dans `packages/domain`, aligné sur les énumérations du modèle de données (ticket 002, `packages/db/prisma/schema.prisma`), et le statut d'un rendez-vous n'est plus un texte libre dans le calcul des créneaux.
 
 ## Critères d'acceptation
-- [ ] CA1 : mode visio ou sur place : un seul type, `AppointmentMode` (`"VIDEO" | "IN_PERSON"`, mêmes valeurs que l'énumération `AppointmentMode` du ticket 002) ; `AvailabilityMode` (`slots/free-slots.ts`, ticket 003) est retiré ou devient un simple alias déclaré `type AvailabilityMode = AppointmentMode` (au choix du développeur, choix écrit dans « Réalisation »).
-- [ ] CA2 : langue : un seul type pour `"fr" | "ar"`, mêmes valeurs que l'énumération `Locale` du ticket 002 ; `DisplayLocale` (`slots/format-time.ts`, 003) et `MessageLocale` (`reminders/reminder-template.ts`, 004) en deviennent des alias ou disparaissent. Le type gardé est rangé à un endroit neutre du paquet (pas dans `slots/` ni dans `reminders/`).
-- [ ] CA3 : `ExistingAppointment.status` (`slots/free-slots.ts`) est typé avec le statut du ticket 004 (`AppointmentStatus`) au lieu de `string` ; seul `CANCELLED` libère toujours un créneau (comportement inchangé, tests existants verts).
-- [ ] CA4 : valeurs alignées sur le ticket 002 : chaque type gardé a exactement les valeurs de l'énumération Prisma correspondante, à une exception près, voulue et commentée dans le code : `AppointmentStatus` du domaine contient en plus `COMPLETED`, statut **calculé** et jamais enregistré (ticket 004, CA1). Un test (ou une vérification de types) échoue si une valeur est ajoutée d'un seul côté, sans que `packages/domain` importe `packages/db` (architecture, partie 4 : le domaine ne dépend de rien).
-- [ ] CA5 : aucun nom exporté deux fois par `packages/domain/src/index.ts` ; les noms retirés ne sont utilisés nulle part ailleurs (`apps/`, `packages/db`).
-- [ ] CA6 : aucun changement de comportement : mêmes tests, aucun test retiré ni assoupli ; couverture de `domain` ≥ 90 % des lignes ; suite complète verte (`pnpm check`, puis `pnpm test:e2e`).
+- [x] CA1 : mode visio ou sur place : un seul type, `AppointmentMode` (`"VIDEO" | "IN_PERSON"`, mêmes valeurs que l'énumération `AppointmentMode` du ticket 002) ; `AvailabilityMode` (`slots/free-slots.ts`, ticket 003) est retiré ou devient un simple alias déclaré `type AvailabilityMode = AppointmentMode` (au choix du développeur, choix écrit dans « Réalisation »).
+- [x] CA2 : langue : un seul type pour `"fr" | "ar"`, mêmes valeurs que l'énumération `Locale` du ticket 002 ; `DisplayLocale` (`slots/format-time.ts`, 003) et `MessageLocale` (`reminders/reminder-template.ts`, 004) en deviennent des alias ou disparaissent. Le type gardé est rangé à un endroit neutre du paquet (pas dans `slots/` ni dans `reminders/`).
+- [x] CA3 : `ExistingAppointment.status` (`slots/free-slots.ts`) est typé avec le statut du ticket 004 (`AppointmentStatus`) au lieu de `string` ; seul `CANCELLED` libère toujours un créneau (comportement inchangé, tests existants verts).
+- [x] CA4 : valeurs alignées sur le ticket 002 : chaque type gardé a exactement les valeurs de l'énumération Prisma correspondante, à une exception près, voulue et commentée dans le code : `AppointmentStatus` du domaine contient en plus `COMPLETED`, statut **calculé** et jamais enregistré (ticket 004, CA1). Un test (ou une vérification de types) échoue si une valeur est ajoutée d'un seul côté, sans que `packages/domain` importe `packages/db` (architecture, partie 4 : le domaine ne dépend de rien).
+- [x] CA5 : aucun nom exporté deux fois par `packages/domain/src/index.ts` ; les noms retirés ne sont utilisés nulle part ailleurs (`apps/`, `packages/db`).
+- [x] CA6 : aucun changement de comportement : mêmes tests, aucun test retiré ni assoupli ; couverture de `domain` ≥ 90 % des lignes ; suite complète verte (`pnpm check`, puis `pnpm test:e2e`).
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre
@@ -133,7 +133,15 @@ Avis : à couvrir, l'ajout est petit et sans risque (test seulement, mêmes vale
 - CI distante (aucune PR ouverte à ce stade).
 - Appareil de test : sans objet (aucun écran).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO
 Sans objet.
 
 ## PR
+**PR locale** (pas de dépôt distant), revue par le tech-lead le 2026-12-14 : diff `develop...feature/038-rangement-types`.
+
+- **Forme** : un seul ticket ; 6 commits au format `type(portée): résumé` avec `Ticket : 038` ; aucune mention d'IA ni de co-auteur ; aucun secret ni chemin du poste ; fichiers dans le périmètre (`packages/domain/src/`, un test ajouté dans `packages/db/src/domain-enums.test.ts`, `docs/tests.md`, ce ticket). Aucun test existant modifié.
+- **Fond** : les six critères étaient vérifiés un à un par la revue + QA (✅) mais leurs cases n'avaient pas été cochées ; cochées par le tech-lead sur cette base. Le garde-fou ajouté par la QA (`CancelledBy`, `ReminderKind`, `ReminderStatus`, `UsageKind`) reste dans le périmètre (test seulement). Architecture respectée : `domain` n'importe rien de `db`.
+- **Mise à jour** : la branche contenait déjà `develop` (`git merge develop` : « Already up to date »).
+- **Vérifications** : CI non exécutée (pas de dépôt distant) ; la suite locale fait foi. `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint 0 avertissement, types ; tests racine 30, domain 171, db 79 réussis et 1 sauté (BUG-001, voulu), web 16 ; couverture `domain` 100 % des lignes ; build).
+- **4 conditions** : (1) revue + QA verte écrite dans le ticket : oui ; (2) CI : sans dépôt distant, suite locale verte ; (3) changement visible : sans objet (aucun écran) ; (4) accord du porteur : non applicable (PR locale). Recette PO : sans objet.
+- **Décision** : **approuvée**, fusionnée dans `develop` le 2026-12-14 (`git merge --no-ff`).
