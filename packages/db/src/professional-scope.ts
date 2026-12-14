@@ -1,0 +1,251 @@
+// Couche d'accès « par professionnel » (architecture, partie 9.3 ; ticket 002, CA4).
+//
+// Toute lecture ou écriture des données d'un professionnel passe par `forProfessional(db, professionalId)`,
+// où `professionalId` vient de la session (jamais d'un paramètre envoyé par le navigateur). Chaque requête
+// ci-dessous filtre sur cet identifiant : un professionnel ne peut ni lire ni modifier les données d'un autre.
+// Un identifiant d'un autre professionnel se comporte exactement comme un identifiant inexistant
+// (`null` en lecture, `RecordNotFoundError` en écriture), pour ne rien révéler.
+//
+// Les tickets suivants ajoutent ici les fonctions dont ils ont besoin, avec le même filtre et le même test
+// « A ne voit ni ne modifie rien de B ». Les rares fonctions sans ce filtre (tâche planifiée, webhooks)
+// vivront dans des fichiers à part, nommés comme tels.
+import type { DbClient } from "./client";
+import { RecordNotFoundError, translateSlotOverlap } from "./errors";
+import type {
+  Appointment,
+  AppointmentMode,
+  AppointmentStatus,
+  CancelledBy,
+  Client,
+  Locale,
+  Professional,
+  Theme,
+  WeeklyAvailability,
+} from "./generated/prisma/client";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Ce que le professionnel peut corriger dans son profil ; le lien (`slug`) ne change jamais (partie 5.5). */
+export type ProfessionalProfileChanges = {
+  displayName?: string;
+  profession?: string;
+  timeZone?: string;
+  appointmentDurationMin?: number;
+  theme?: Theme;
+  locale?: Locale;
+};
+
+export type NewWeeklyAvailability = {
+  weekday: number;
+  startLocal: string;
+  endLocal: string;
+  mode: AppointmentMode;
+};
+
+export type ClientIdentity = {
+  displayName: string;
+  phoneE164: string;
+};
+
+export type NewAppointment = {
+  clientId: string;
+  startsAt: Date;
+  endsAt: Date;
+  mode: AppointmentMode;
+  clientTimeZone: string;
+};
+
+/** Nouveau statut et instants associés ; les transitions permises sont décidées dans `@rdv/domain`. */
+export type AppointmentStatusChange = {
+  status: AppointmentStatus;
+  confirmedAt?: Date | null;
+  cancelledAt?: Date | null;
+  cancelledBy?: CancelledBy | null;
+};
+
+/** Période [from, to) sur l'heure de début des rendez-vous. */
+export type InstantRange = { from?: Date; to?: Date };
+
+/** Identifiant valide (UUID) ; sinon rien ne peut lui appartenir. */
+function isUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}
+
+/** Retrouve le professionnel lié à un compte de connexion (après lecture de la session). */
+export async function findProfessionalByUserId(db: DbClient, userId: string): Promise<Professional | null> {
+  if (!isUuid(userId)) {
+    return null;
+  }
+  return db.professional.findUnique({ where: { userId } });
+}
+
+/**
+ * Accès aux données d'UN professionnel. `professionalId` doit venir de la session du professionnel
+ * connecté (ou du lien de réservation, pour les pages publiques).
+ */
+export function forProfessional(db: DbClient, professionalId: string) {
+  if (!isUuid(professionalId)) {
+    throw new Error("Identifiant de professionnel invalide.");
+  }
+  const owned = { professionalId };
+
+  /** Lève `RecordNotFoundError` si aucune ligne de ce professionnel n'a été touchée. */
+  function ensureTouched(count: number, entity: string): void {
+    if (count === 0) {
+      throw new RecordNotFoundError(entity);
+    }
+  }
+
+  return {
+    professionalId,
+
+    // --- Profil -------------------------------------------------------------------------------------
+
+    getProfile(): Promise<Professional | null> {
+      return db.professional.findUnique({ where: { id: professionalId } });
+    },
+
+    async updateProfile(changes: ProfessionalProfileChanges): Promise<Professional> {
+      const { displayName, profession, timeZone, appointmentDurationMin, theme, locale } = changes;
+      const { count } = await db.professional.updateMany({
+        where: { id: professionalId },
+        data: { displayName, profession, timeZone, appointmentDurationMin, theme, locale },
+      });
+      ensureTouched(count, "Professionnel");
+      return db.professional.findUniqueOrThrow({ where: { id: professionalId } });
+    },
+
+    // --- Plages hebdomadaires -----------------------------------------------------------------------
+
+    listWeeklyAvailabilities(): Promise<WeeklyAvailability[]> {
+      return db.weeklyAvailability.findMany({
+        where: owned,
+        orderBy: [{ weekday: "asc" }, { startLocal: "asc" }],
+      });
+    },
+
+    createWeeklyAvailability(availability: NewWeeklyAvailability): Promise<WeeklyAvailability> {
+      // Champs recopiés un à un : un champ en trop (id, professionalId…) n'atteint jamais la base.
+      const { weekday, startLocal, endLocal, mode } = availability;
+      return db.weeklyAvailability.create({ data: { weekday, startLocal, endLocal, mode, professionalId } });
+    },
+
+    async deleteWeeklyAvailability(availabilityId: string): Promise<void> {
+      if (!isUuid(availabilityId)) {
+        throw new RecordNotFoundError("Plage");
+      }
+      const { count } = await db.weeklyAvailability.deleteMany({ where: { id: availabilityId, ...owned } });
+      ensureTouched(count, "Plage");
+    },
+
+    // --- Clients ------------------------------------------------------------------------------------
+
+    listClients(): Promise<Client[]> {
+      return db.client.findMany({ where: owned, orderBy: { displayName: "asc" } });
+    },
+
+    getClient(clientId: string): Promise<Client | null> {
+      if (!isUuid(clientId)) {
+        return Promise.resolve(null);
+      }
+      return db.client.findFirst({ where: { id: clientId, ...owned } });
+    },
+
+    /**
+     * Fiche du client chez ce professionnel, retrouvée par son numéro, sinon créée (architecture, 6.1).
+     * Une fiche existante garde son nom.
+     */
+    findOrCreateClient(identity: ClientIdentity): Promise<Client> {
+      const { displayName, phoneE164 } = identity;
+      return db.client.upsert({
+        where: { professionalId_phoneE164: { professionalId, phoneE164 } },
+        create: { displayName, phoneE164, professionalId },
+        update: {},
+      });
+    },
+
+    /** Supprime la fiche et, en cascade, ses rendez-vous, messages et liens (partie 5.5). */
+    async deleteClient(clientId: string): Promise<void> {
+      if (!isUuid(clientId)) {
+        throw new RecordNotFoundError("Client");
+      }
+      const { count } = await db.client.deleteMany({ where: { id: clientId, ...owned } });
+      ensureTouched(count, "Client");
+    },
+
+    // --- Rendez-vous --------------------------------------------------------------------------------
+
+    listAppointments(range: InstantRange = {}): Promise<Appointment[]> {
+      return db.appointment.findMany({
+        where: { ...owned, startsAt: { gte: range.from, lt: range.to } },
+        orderBy: { startsAt: "asc" },
+      });
+    },
+
+    /** Historique d'un client chez ce professionnel (point 6 du périmètre). */
+    listClientAppointments(clientId: string): Promise<Appointment[]> {
+      if (!isUuid(clientId)) {
+        return Promise.resolve([]);
+      }
+      return db.appointment.findMany({ where: { clientId, ...owned }, orderBy: { startsAt: "asc" } });
+    },
+
+    getAppointment(appointmentId: string): Promise<Appointment | null> {
+      if (!isUuid(appointmentId)) {
+        return Promise.resolve(null);
+      }
+      return db.appointment.findFirst({ where: { id: appointmentId, ...owned } });
+    },
+
+    /**
+     * Enregistre un rendez-vous. `SlotTakenError` si un rendez-vous non annulé de ce professionnel
+     * chevauche déjà ce créneau (contrainte de la base) ; `RecordNotFoundError` si le client n'est pas
+     * le sien.
+     */
+    async createAppointment(appointment: NewAppointment): Promise<Appointment> {
+      if (!isUuid(appointment.clientId)) {
+        throw new RecordNotFoundError("Client");
+      }
+      const client = await db.client.findFirst({
+        where: { id: appointment.clientId, ...owned },
+        select: { id: true },
+      });
+      if (!client) {
+        throw new RecordNotFoundError("Client");
+      }
+      const { clientId, startsAt, endsAt, mode, clientTimeZone } = appointment;
+      try {
+        return await db.appointment.create({
+          data: { clientId, startsAt, endsAt, mode, clientTimeZone, professionalId },
+        });
+      } catch (error) {
+        throw translateSlotOverlap(error);
+      }
+    },
+
+    /** Change le statut d'un rendez-vous de ce professionnel (remettre un créneau occupé peut échouer). */
+    async updateAppointmentStatus(
+      appointmentId: string,
+      change: AppointmentStatusChange,
+    ): Promise<Appointment> {
+      if (!isUuid(appointmentId)) {
+        throw new RecordNotFoundError("Rendez-vous");
+      }
+      let count: number;
+      try {
+        const { status, confirmedAt, cancelledAt, cancelledBy } = change;
+        ({ count } = await db.appointment.updateMany({
+          where: { id: appointmentId, ...owned },
+          data: { status, confirmedAt, cancelledAt, cancelledBy },
+        }));
+      } catch (error) {
+        throw translateSlotOverlap(error);
+      }
+      ensureTouched(count, "Rendez-vous");
+      return db.appointment.findUniqueOrThrow({ where: { id: appointmentId } });
+    },
+  };
+}
+
+/** Accès aux données d'un professionnel (type renvoyé par `forProfessional`). */
+export type ProfessionalScope = ReturnType<typeof forProfessional>;
