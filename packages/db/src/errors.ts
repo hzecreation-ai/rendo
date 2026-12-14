@@ -51,6 +51,29 @@ export function isSlotOverlapError(error: unknown): boolean {
   return codes.has(EXCLUSION_VIOLATION);
 }
 
+/** Code Prisma d'une violation de contrainte d'unicité. */
+const PRISMA_UNIQUE_VIOLATION = "P2002";
+
+/** Code PostgreSQL d'une violation de contrainte d'unicité. */
+const POSTGRES_UNIQUE_VIOLATION = "23505";
+
+/**
+ * Vrai si l'erreur est une violation d'unicité (code Prisma `P2002`, ou code PostgreSQL `23505` rangé
+ * sous l'erreur Prisma). Sert à `findOrCreateClient` quand deux appels créent la même fiche en même
+ * temps (BUG-001).
+ */
+export function isUniqueViolationError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  const holder = error as Error & { code?: unknown; meta?: unknown; cause?: unknown };
+  if (holder.code === PRISMA_UNIQUE_VIOLATION) {
+    return true;
+  }
+  const codes = findPostgresCodes({ meta: holder.meta, cause: holder.cause });
+  return codes.has(POSTGRES_UNIQUE_VIOLATION);
+}
+
 /** Traduit l'erreur anti-chevauchement en `SlotTakenError` ; laisse passer toute autre erreur. */
 export function translateSlotOverlap(error: unknown): unknown {
   return isSlotOverlapError(error) ? new SlotTakenError() : error;

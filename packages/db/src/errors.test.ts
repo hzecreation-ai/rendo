@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SlotTakenError, isSlotOverlapError, translateSlotOverlap } from "./errors";
+import { SlotTakenError, isSlotOverlapError, isUniqueViolationError, translateSlotOverlap } from "./errors";
 
 /** Forme d'une erreur Prisma 7 (adaptateur `pg`) constatée sur une violation de contrainte. */
 function prismaLikeError(postgresCode: string): Error {
@@ -33,5 +33,20 @@ describe("translateSlotOverlap", () => {
     expect(translateSlotOverlap(prismaLikeError("23P01"))).toBeInstanceOf(SlotTakenError);
     const other = prismaLikeError("23514");
     expect(translateSlotOverlap(other)).toBe(other);
+  });
+});
+
+describe("isUniqueViolationError", () => {
+  it("reconnaît la violation d'unicité (P2002 de Prisma ou 23505 de PostgreSQL)", () => {
+    expect(isUniqueViolationError(prismaLikeError("23505"))).toBe(true);
+    const prismaUnique = Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+    expect(isUniqueViolationError(prismaUnique)).toBe(true);
+  });
+
+  it("ignore les autres erreurs", () => {
+    expect(isUniqueViolationError(prismaLikeError("23P01"))).toBe(false);
+    expect(isUniqueViolationError(new Error("autre"))).toBe(false);
+    expect(isUniqueViolationError({ code: "P2002" })).toBe(false);
+    expect(isUniqueViolationError(null)).toBe(false);
   });
 });

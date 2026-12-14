@@ -147,9 +147,9 @@ describe("clients", () => {
     expect((await world.b.getClient(world.clientB.id))?.displayName).toBe("Client chez B");
   });
 
-  // BUG-001 : deux appels simultanés pour un nouveau numéro → l'un échoue (P2002, unicité). À réactiver
-  // avec la correction (docs/tickets/BUG-001-fiche-client-simultanee.md).
-  it.skip("BUG-001 : findOrCreateClient simultané pour un nouveau numéro renvoie la même fiche, sans erreur", async () => {
+  // BUG-001 : des appels simultanés pour un nouveau numéro échouaient (P2002, unicité)
+  // (docs/tickets/BUG-001-fiche-client-simultanee.md).
+  it("BUG-001 : findOrCreateClient simultané pour un nouveau numéro renvoie la même fiche, sans erreur", async () => {
     for (let attempt = 0; attempt < 10; attempt++) {
       const phoneE164 = `+21261000010${attempt}`;
       const results = await Promise.allSettled(
@@ -158,6 +158,25 @@ describe("clients", () => {
       expect(results.filter((result) => result.status === "rejected")).toEqual([]);
       const ids = results.map((result) => (result as PromiseFulfilledResult<Client>).value.id);
       expect(new Set(ids).size).toBe(1);
+    }
+  });
+
+  it("BUG-001 : findOrCreateClient simultané chez A et chez B pour un même nouveau numéro garde deux fiches séparées", async () => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const phoneE164 = `+21261000020${attempt}`;
+      const [fromA1, fromB1, fromA2, fromB2] = await Promise.all([
+        world.a.findOrCreateClient({ displayName: "Chez A", phoneE164 }),
+        world.b.findOrCreateClient({ displayName: "Chez B", phoneE164 }),
+        world.a.findOrCreateClient({ displayName: "Chez A", phoneE164 }),
+        world.b.findOrCreateClient({ displayName: "Chez B", phoneE164 }),
+      ]);
+      expect(fromA1.id).toBe(fromA2.id);
+      expect(fromB1.id).toBe(fromB2.id);
+      expect(fromA1.id).not.toBe(fromB1.id);
+      expect(fromA1.professionalId).toBe(world.a.professionalId);
+      expect(fromB1.professionalId).toBe(world.b.professionalId);
+      expect(fromA1.displayName).toBe("Chez A");
+      expect(fromB1.displayName).toBe("Chez B");
     }
   });
 
