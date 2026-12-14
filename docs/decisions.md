@@ -134,6 +134,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 30. **Offre GitHub gratuite.** « Rester gratuit pour l'instant » : pas de GitHub Pro. Sur un dépôt privé gratuit, une vérification rouge ne bloque pas techniquement la fusion ; seule la règle d'équipe (les 4 conditions) la protège.
 
+32. **Dépôt GitHub rendu public.** Les vérifications automatiques ne démarraient pas sur le dépôt privé (problème de facturation du compte GitHub). Le porteur a rendu le dépôt public : « Je l'ai mis en public ! » Cela remplace le « privé pour l'instant » de la décision 24. Sont donc visibles de tous : tout le code, tous les documents (dont l'étude de marché et ses notes, les coûts, la façon de travailler de l'équipe) et l'adresse e-mail des enregistrements. Le ménage proposé par la relecture du ticket 030 (`docs/revues/2026-12-14-relecture-depot-public-tech-lead.md`) n'a pas été fait avant.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
