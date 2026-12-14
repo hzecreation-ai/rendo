@@ -1,13 +1,13 @@
 # Ticket 006 — Essai : notifications, caméra et micro dans l'appli Android
 
-- **Statut** : à faire
+- **Statut** : en cours (devops, 2026-12-14)
 - **Taille** : M
 - **Étape** : 2 — Le code en ligne et premier essai sur ton téléphone
 - **Ticket parent** : aucun
 - **Dépendances** : 001, 005 (l'essai se fait sur la recette, décision 20.5)
 - **Besoins** : précision « notification sur le téléphone du professionnel » ; périmètre points 5 et 7 ; architecture parties 7.2 (notifications), 12.2, 13.2 (deux doutes à lever) ; ADR 001
 - **Recette PO** : sans objet
-- **Branche** : `feature/006-essai-appli-android` (branche d'essai : **jamais fusionnée** ; seules les conclusions sont gardées)
+- **Branche** : `feature/006-essai-android` (branche d'essai : **jamais fusionnée** ; seules les conclusions sont gardées)
 
 ## Besoin (porteur)
 « Le pro […] utilise aussi l'app mobile quand il est en dehors du bureau » (décision 15.2) ; « Notification sur le téléphone du professionnel quand un client réserve, confirme ou annule » (décision 17.8).
