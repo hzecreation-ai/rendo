@@ -1,6 +1,8 @@
 # Nom du produit : pistes à choisir
 
-*Version 2 du 2026-12-14, rédigée par le designer. Statut : **à trancher par le porteur**. La seconde série est en bas du document.*
+> **Choix du porteur (2026-12-14) : Rendo.** « Oui, c'est Rendo. » (décision 28 de `docs/decisions.md`). Domaine visé : `rendo.ma`. Le logo est proposé dans `logo.md`.
+
+*Version 2 du 2026-12-14, rédigée par le designer. Statut : **tranché par le porteur le 2026-12-14 : Rendo**. La suite du document est gardée telle quelle pour l'historique. La seconde série est en bas du document.*
 *Pourquoi maintenant : le nom doit être choisi avant le ticket « rappels WhatsApp » (décision 17.9 du 2026-12-14). Meta contrôle le nom affiché sur WhatsApp ; le même nom servira pour le Play Store et le nom de domaine.*
 
 > **Important : rien n'est vérifié sur le plan juridique.** La recherche faite ici est une simple recherche sur le web, le 2026-12-14, pour repérer une appli ou une marque connue du même nom. **La disponibilité de la marque (dépôt à l'OMPIC, l'office marocain des marques) et celle du nom de domaine (`.ma`, `.com`) ne sont pas vérifiées.** C'est au porteur de les vérifier, ou de les faire vérifier, avant de choisir.
@@ -146,3 +148,4 @@ Pistes écartées avant la recherche, pour ne pas évoquer un seul métier : *Mo
 ## Historique
 - 2026-12-14 — création (designer).
 - 2026-12-14 — seconde série à la demande du porteur (designer) : 12 nouvelles pistes en cinq familles, recherches web, top 3 (Kounach, Sila, Wakha) ; première série conservée.
+- 2026-12-14 — choix du porteur noté en tête (designer) : Rendo (décisions 27 et 28) ; écriture arabe proposée dans `logo.md` (روندو ou ريندو, à faire relire).

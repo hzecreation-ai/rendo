@@ -50,7 +50,7 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
    **Par défaut : on garde les trois blocs.**
 
 ## Ce qui reste à toi par ailleurs
-- **Le nom du produit** : « RDV Pro » n'est qu'un nom de travail. La page de présentation (ticket 033) attend ton choix (voir `docs/design/nom-du-produit.md`).
+- **Le nom du produit** : choisi le 2026-12-14, c'est **Rendo** (décision 28). Les maquettes l'affichent désormais, avec l'adresse `rendo.ma`. Le symbole à côté du nom reste provisoire jusqu'au choix du logo (voir `docs/design/logo.md`).
 
 ## Ce que l'équipe vérifiera sans toi
 - Les textes (product-owner) et la relecture de l'arabe par une personne de langue maternelle arabe.
@@ -59,3 +59,4 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 
 ## Historique
 - 2026-12-14 — création (designer) : six maquettes de l'étape 3 et leurs fiches.
+- 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple `rdv-pro.exemple` par `rendo.ma` dans les six maquettes et leurs fiches (décision 28) ; rien d'autre ne change.

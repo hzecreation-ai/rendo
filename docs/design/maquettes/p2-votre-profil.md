@@ -119,3 +119,4 @@ Note pour le PO : `proProfile.counter` en arabe demande la règle des pluriels (
 
 ## Historique
 - 2026-12-14 — création (designer).
+- 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple par `rendo.ma` dans la maquette (décision 28).

@@ -1,4 +1,4 @@
-# Principes de design — RDV Pro (nom de travail provisoire)
+# Principes de design — Rendo
 
 *Version 1 du 2026-12-14, rédigée par le designer. Statut : **proposé**, à valider par le porteur en même temps que l'identité visuelle (`identite-visuelle.md`).*
 *Sources : `CLAUDE.md`, `docs/besoins.md`, `docs/decisions.md` (décisions 1 à 17), `docs/architecture.md` (parties 2, 3 et 7).*
@@ -128,7 +128,7 @@ Règle ajoutée le 2026-12-14, après que le porteur a pris une planche pour la 
 
 Point laissé par le product-owner (`docs/revues/2026-12-14-ordre-des-etapes-po.md`, ticket 027-z). Proposition, sans fonction nouvelle : un **simple lien « Mes rendez-vous »**, en texte, jamais en bouton principal, à trois endroits :
 1. sur **« Votre rendez-vous » (C4)**, en bas de page, sous les actions : « Voir tous mes rendez-vous » ;
-2. sur **la page de réservation (C1)**, en bas, à côté de la signature « Rendez-vous gérés avec {produit} » : « Mes rendez-vous » ;
+2. sur **la page de réservation (C1)**, en bas, à côté de la signature « Rendez-vous gérés avec Rendo » : « Mes rendez-vous » ;
 3. dans **l'en-tête de la page de présentation**, à côté de « Se connecter » (visible sur les planches de `identite-du-produit.md`).
 
 Le lien mène à « Mes rendez-vous » (C7) si le client est connecté, sinon à sa connexion par code WhatsApp (C6). La page C3 garde sa proposition de créer un compte.
@@ -169,8 +169,12 @@ Liste à cocher pour chaque écran :
 | 2026-12-14 | Visio ou sur place choisi par plage horaire ; le client voit le mode à côté de chaque heure | `docs/decisions.md`, 20.4 |
 | 2026-12-14 | Pas de thèmes sur la page de présentation ni à l'inscription ; chaque planche dit clairement qu'elle n'est pas la page finale : « faut pas parler de theme sur la page ! c'est quoi d'ailleurs ce que je vois, c'est la maquette finale ? » | remarque du porteur, notée dans `identite-du-produit.md` |
 
-**En attente du porteur** : l'identité du produit (`identite-du-produit.md`), la validation du système des thèmes (`themes.md`, partie 10), le thème sombre en V1 ou non, le nom du produit (`nom-du-produit.md`).
+| 2026-12-14 | Identité « Carnet », système de thèmes et accroche au « vous » validés | `docs/decisions.md`, 22 |
+| 2026-12-14 | Le produit s'appelle **Rendo** ; domaine visé `rendo.ma` | `docs/decisions.md`, 28 |
+
+**En attente du porteur** : le logo (`logo.md`) et l'écriture arabe du nom.
 
 ## Historique
 - 2026-12-14 — création (designer), statut proposé.
 - 2026-12-14 — décision 19 du porteur (designer) : règles des thèmes (partie 7), bandeau de statut sur les planches (7 bis), accès discret à « Mes rendez-vous » (7 ter), semaine commençant le lundi confirmée, liste à cocher complétée (« vérifié dans les trois thèmes », bandeau), décisions datées ajoutées.
+- 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » (décision 28) ; décisions 22 et 28 ajoutées au tableau ; « en attente » mis à jour (le logo).
