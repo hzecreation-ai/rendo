@@ -1,3 +1,14 @@
 // Logique métier pure : aucune base, aucun réseau, aucun React (architecture, partie 4).
 export { getUtcOffsetMinutes } from "./time/time-zone";
+
+// Ticket 003 : créneaux libres, fuseaux horaires, affichage des heures.
 export * from "./slots";
+
+// Ticket 004 : statuts, rappels, fenêtre de visio, compteurs d'usage.
+export * from "./appointments/appointment-status";
+export * from "./appointments/cancellation";
+export * from "./reminders/reminder-schedule";
+export * from "./reminders/reminder-reply";
+export * from "./reminders/reminder-template";
+export * from "./video/video-access";
+export * from "./usage/usage-counters";
