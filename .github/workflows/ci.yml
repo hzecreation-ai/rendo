@@ -1,0 +1,142 @@
+# CI : mise en forme, lint, tests et build sur chaque push develop/main et chaque pull request qui touche au code.
+# Détail (déclenchement, caches, vérifications à attendre avant fusion) : docs/deploiement.md, section « Intégration continue ».
+# Les étapes marquées « À ADAPTER » dépendent de la stack (voir CLAUDE.md, section « Commandes exactes »).
+name: CI
+
+on:
+  # `develop` en plus de `main` : la fusion d'une PR alimente le cache que les PR suivantes relisent
+  # (une PR ne peut lire que les caches de sa branche cible ou de la branche par défaut).
+  push:
+    branches: [main, develop]
+  pull_request:
+  # Lancement à la demande (Actions > CI > Run workflow) sur n'importe quelle branche ; construit toujours tout.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau push sur une PR annule le run en cours de cette PR. Sur main/develop, on laisse finir :
+# c'est ce run qui écrit le cache.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Filtre de chemins au niveau des jobs, pas du déclenchement (`paths-ignore`). Si seuls docs/ ou des *.md à la racine
+  # changent, `build` est sauté ; GitHub compte un job sauté comme réussi, donc une PR « docs seuls » reste fusionnable
+  # même si `build` devient obligatoire (protection de branche). Avec `paths-ignore`, le check resterait « en attente ».
+  # En cas de doute (erreur d'API, nouvelle branche, plus de 300 fichiers), tout est construit. Si ce job échoue
+  # lui-même, `build` tourne quand même (condition `!= 'false'`) : un échec du filtre ne laisse jamais passer une PR
+  # sans vérification.
+  changes:
+    name: Filtrer les chemins
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - name: Code ou build modifié ?
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          build_all() {
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            echo "Construction complète : $1" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+          # Fichiers modifiés, renommages compris (l'ancien chemin compte aussi).
+          case "$EVENT" in
+            pull_request)
+              files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
+                --jq '.[] | .filename, (.previous_filename // empty)')" || build_all "liste des fichiers de la PR indisponible."
+              ;;
+            push)
+              [[ "$BEFORE" =~ ^0*$ ]] && build_all "nouvelle branche, pas de commit de référence."
+              # L'API compare liste au plus 300 fichiers : au-delà, on ne filtre pas.
+              files="$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" \
+                --jq 'if (.files | length) >= 300 then "__trop__" else (.files[] | .filename, (.previous_filename // empty)) end')" \
+                || build_all "comparaison $BEFORE...$AFTER indisponible."
+              ;;
+            *)
+              build_all "déclenchement $EVENT."
+              ;;
+          esac
+          [ -n "$files" ] || build_all "aucun fichier listé."
+          while IFS= read -r f; do
+            case "$f" in
+              __trop__) build_all "plus de 300 fichiers modifiés." ;;
+              # À ADAPTER : dossiers qui ne demandent jamais de reconstruire (documentation seule).
+              docs/*) ;;
+              */*) build_all "$f modifié." ;;
+              *.md) ;;
+              *) build_all "$f modifié." ;;
+            esac
+          done <<< "$files"
+          echo "app=false" >> "$GITHUB_OUTPUT"
+          echo "Seuls docs/ ou des *.md à la racine changent : construction et tests sautés." \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      # À ADAPTER : installer la chaîne d'outils de la stack (même version exacte que CLAUDE.md).
+      # Au premier ticket CI, vérifier la dernière version majeure de chaque action utilisée.
+      # Exemples : actions/setup-java, actions/setup-node, actions/setup-python, actions/setup-go.
+      # - name: Installer la chaîne d'outils
+      #   uses: actions/setup-<stack>@vN
+      #   with:
+      #     <stack>-version: "<version exacte>"
+      - name: Installer la chaîne d'outils
+        run: echo "À ADAPTER : installer la chaîne d'outils (voir CLAUDE.md)"
+
+      # À ADAPTER : cache des dépendances. Restauré sur tous les runs, sauvegardé seulement sur push main/develop
+      # (ce sont ces runs qui écrivent le cache relu par les PR).
+      - name: Restaurer le cache des dépendances
+        id: deps-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: <dossier des dépendances>
+          key: deps-${{ runner.os }}-${{ hashFiles('<fichier de verrouillage>') }}
+          restore-keys: deps-${{ runner.os }}-
+
+      # À ADAPTER : la même commande que « Suite complète » dans CLAUDE.md (mise en forme, lint, tests, build).
+      - name: Vérifier, tester et construire
+        run: echo "À ADAPTER : remplacer par la suite complète du projet" && exit 1
+
+      - name: Sauvegarder le cache des dépendances
+        if: github.event_name == 'push' && steps.deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: <dossier des dépendances>
+          key: deps-${{ runner.os }}-${{ hashFiles('<fichier de verrouillage>') }}
+
+      # Rapports seulement en cas d'échec (ils ne servent qu'à lire un échec) ; un envoi refusé (quota d'artefacts)
+      # ne fait pas échouer la CI.
+      - name: Publier les rapports
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports
+          # À ADAPTER : dossiers des rapports de lint et de tests.
+          path: |
+            **/build/reports/
+            **/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

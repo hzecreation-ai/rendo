@@ -1,0 +1,43 @@
+# Secrets et réglages locaux : jamais dans le dépôt
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+secrets/
+local.properties
+
+# Réglages personnels de Claude Code
+.claude/settings.local.json
+
+# Éditeurs et systèmes
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Builds, dépendances et caches (À ADAPTER selon la stack)
+build/
+dist/
+out/
+target/
+bin/
+obj/
+.gradle/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+coverage/
+
+# Journaux et fichiers temporaires
+*.log
+*.tmp
+
+# Captures générées par les tests (gardées hors du dépôt ; les montrer au porteur à part)
+docs/captures/
