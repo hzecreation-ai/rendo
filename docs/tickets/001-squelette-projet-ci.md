@@ -4,7 +4,7 @@
 - **Taille** : M
 - **Étape** : 1 — Les fondations
 - **Ticket parent** : aucun
-- **Dépendances** : Node 24.24.0 installé sur le poste (action du porteur, voir `docs/tickets/LISEZMOI.md`) ; autorisations des commandes dans `.claude/settings.json` validées avec le porteur (devops, liste en `docs/architecture.md` partie 12.3)
+- **Dépendances** : Node 24.24.0 installé sur le poste (fait par le porteur le 2026-12-14) ; autorisations des commandes dans `.claude/settings.json` (mises en place par le porteur le 2026-12-14)
 - **Besoins** : périmètre point 7 (web et mobile, une seule base de code) ; architecture parties 3, 4, 11, 12 ; ADR 001, 002, 006 (test garde-fou des fuseaux)
 - **Recette PO** : sans objet
 - **Branche** : `feature/001-squelette`

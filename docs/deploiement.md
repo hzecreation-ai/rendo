@@ -31,6 +31,8 @@ Les agents qui tournent en arrière-plan **ne peuvent pas répondre à une deman
 - demande confirmation pour ajouter, retirer ou mettre à jour une bibliothèque (`pnpm add`, `remove`, `update`) ;
 - interdit d'effacer la base locale partagée entre agents (`docker compose down -v`, `docker volume rm`).
 
+Ce fichier règle ce que les agents peuvent faire sans demander : il est modifié par le porteur, pas par un agent. Si les commandes réelles du ticket 001 diffèrent, le chef de projet propose au porteur les ajouts nécessaires.
+
 
 ## Intégration continue (GitHub Actions)
 Fichier : `.github/workflows/ci.yml`.
