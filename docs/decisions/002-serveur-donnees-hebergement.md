@@ -1,13 +1,13 @@
 # ADR 002 — Serveur, données et hébergement
 
 - **Statut** : accepté (2026-12-14, par le porteur : « Je valide tout »)
-- **Besoins** : périmètre points 1 à 6 ; données personnelles (loi 09-08) ; projet antérieur `coach-saas-project` (décision 13.3). ADR liées : 001, 004, 006.
+- **Besoins** : périmètre points 1 à 6 ; données personnelles (loi 09-08) ; projet antérieur du porteur (décision 13.3). ADR liées : 001, 004, 006.
 - **Ticket** : 001 (squelette + CI), puis tickets « modèle de données ».
 
 ## Contexte
 Il faut un serveur pour : les comptes, les créneaux et rendez-vous, les rappels qui partent « tout seuls » à l'heure dite, la réception des réponses WhatsApp et des événements de visio, et les statistiques. Équipe d'agents, porteur non développeur : il faut le moins de pièces possible, un hébergement géré (pas de serveur à administrer), et les données dans un pays reconnu protecteur par la CNDP.
 
-Le porteur a commencé en décembre 2025 un projet proche (`coach-saas-project`, Node + Express 5 + Prisma 7 + PostgreSQL, 5 tables, 2 routes, aucun test). Examiné à partir du relevé du chef de projet, sans ouvrir aucun fichier de ce dossier (deux contiennent des secrets).
+Le porteur a commencé en décembre 2025 un projet proche (Node + Express 5 + Prisma 7 + PostgreSQL, 5 tables, 2 routes, aucun test), examiné par l'architecte à partir du relevé du chef de projet.
 
 Documentation vérifiée le 2026-12-14 :
 - Node.js : 24.x « Maintenance LTS » jusqu'au 2028-04-30 (dernière 24.24.0) ; 22.x jusqu'au 2027-04-30 ; 26.x « Active LTS » — https://nodejs.org/en/about/previous-releases , https://github.com/nodejs/Release
@@ -40,7 +40,7 @@ Documentation vérifiée le 2026-12-14 :
 - **Next.js** porte les pages et l'API ; **`apps/jobs`** contient les scripts de la tâche planifiée Render (toutes les 5 minutes : rappels dus ; une fois par jour : purge des jetons expirés).
 - **PostgreSQL 18** géré par Render à **Francfort** ; **Prisma 7.10.1** ; migrations versionnées appliquées au déploiement.
 - **Deux environnements** : recette (`develop`) et production (`main`).
-- **Projet antérieur** : on repart d'un dépôt neuf. Repris : PostgreSQL + Prisma, l'idée de `/api/health`, le modèle `Availability` (jour 0–6, `HH:MM`). Adaptés : `Tenant` → `Professional` (e-mail et Google déplacés dans les tables de connexion ; logo et couleur écartés) ; `User` → `Client` **par professionnel**, identifié par son **numéro WhatsApp**, plus un compte de connexion facultatif (un client réserve chez plusieurs professionnels, d'abord sans compte ; l'e-mail unique ne convient pas) ; `Appointment` reçoit fin, mode, fuseau du client, statuts « confirmé / annulé » et une salle de visio intégrée à la place du lien Google Meet. Écartés : `Message` (messagerie hors périmètre), le serveur Express, `database.js`, le JavaScript CommonJS. Jamais repris ni ouverts : `.env`, `notes.txt`.
+- **Projet antérieur** : on repart d'un dépôt neuf. Repris : PostgreSQL + Prisma, l'idée de `/api/health`, le modèle `Availability` (jour 0–6, `HH:MM`). Adaptés : `Tenant` → `Professional` (e-mail et Google déplacés dans les tables de connexion ; logo et couleur écartés) ; `User` → `Client` **par professionnel**, identifié par son **numéro WhatsApp**, plus un compte de connexion facultatif (un client réserve chez plusieurs professionnels, d'abord sans compte ; l'e-mail unique ne convient pas) ; `Appointment` reçoit fin, mode, fuseau du client, statuts « confirmé / annulé » et une salle de visio intégrée à la place du lien Google Meet. Écartés : `Message` (messagerie hors périmètre), le serveur Express, `database.js`, le JavaScript CommonJS. Jamais repris : ses fichiers de réglages locaux.
 
 ## Choix du porteur
 Question 3 (hébergement en Europe) et question 10 (budget) de `docs/architecture.md`, partie 13.

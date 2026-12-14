@@ -7,7 +7,7 @@ Une appli web et mobile où tout professionnel de service au Maroc gère ses ren
 Langue de travail : **français** (docs, tickets, commits). Code et identifiants en **anglais**.
 Langues de l'interface : **français et arabe dès le lancement** ; les clients peuvent écrire en darija ; l'anglais plus tard si besoin (décision du 2026-12-14).
 
-Les règles générales du porteur (rôle de chef de projet, accords, Git, budget, méthode des agents) sont dans sa configuration personnelle (`~/.claude/CLAUDE.md`). Ce fichier ne contient que ce qui est **propre à ce projet**. Toute décision du porteur y est **datée** ; la plus récente l'emporte. Le journal complet des décisions, avec les mots du porteur, est `docs/decisions.md`.
+Les règles générales du porteur (rôle de chef de projet, accords, Git, budget, méthode des agents) sont dans sa configuration personnelle, hors du dépôt. Ce fichier ne contient que ce qui est **propre à ce projet**. Toute décision du porteur y est **datée** ; la plus récente l'emporte. Le journal complet des décisions, avec les mots du porteur, est `docs/decisions.md`.
 
 ## Promesse
 Accroche imaginée par le porteur (2026-12-13) : « Que tu sois prof, coach ou ..., gère tous tes rendez-vous clients en un seul endroit ! »
@@ -212,7 +212,7 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 - Fusion d'une PR dans `develop` : les 4 conditions de `docs/git-workflow.md` (revue + QA verte écrite, CI réellement verte, changement visible validé par le porteur, accord du porteur — éventuellement pour un lot ; sans dépôt distant, la 4ᵉ ne s'applique pas).
 - **Premiers professionnels à démarcher** : profs particuliers et coachs ; l'appli reste ouverte à tous. Psychologues et thérapeutes ensuite, une fois le volet données personnelles réglé. (décision du 2026-12-14)
 - **Avant de figer le prix et la liste des fonctionnalités** : entretiens avec 15 à 20 vrais professionnels (questions dans `docs/besoins.md`, partie 9). (décision du 2026-12-14)
-- **Projet antérieur du porteur** (`C:\DEV\projects\coach-saas-project`, décembre 2025) : un début de serveur et de modèle de données sur une idée proche. L'architecte dit ce qui est réutilisable ; pas de reprise d'office (décision du 2026-12-14). **Ne jamais ouvrir ses fichiers `notes.txt` et `.env`, qui contiennent des secrets.**
+- **Projet antérieur du porteur** (décembre 2025) : un début de serveur et de modèle de données sur une idée proche, examiné par l'architecte (`docs/architecture.md`, partie 5.1). Pas de reprise d'office (décision du 2026-12-14).
 
 ### Points pas encore tranchés
 - La structure légale au nom de laquelle ouvrir les comptes (Meta, Google Play) : celle du porteur si elle existe, sinon son nom. (décision du 2026-12-14)

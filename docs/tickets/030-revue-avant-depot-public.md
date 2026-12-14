@@ -92,11 +92,63 @@ Relire le compte rendu ; les recherches se rejouent avec `git grep` sur `$(git r
 - Le compte rendu sera lui-même publié si `docs/` l'est : il a été écrit sans aucune donnée personnelle.
 - Les numéros de ligne cités valent pour `develop` au commit `8b4ff63`.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (14/12/2026)
+
+Passe indépendante de la PR #3 (ménage des documents publiés, décision 32), faite par la QA sur `2d3b069`, dans un worktree séparé.
+
+**Verdict : vert.** Les remplacements gardent le sens des documents, aucune décision du porteur n'est changée sur le fond, et aucun chemin du poste ni nom d'un autre projet du porteur ne reste sur la branche. Un point important à régler hors du dépôt avant la fusion (voir plus bas).
+
+### Suite complète
+- Documents seulement, plus `.gitignore` et le retrait d'`apps/web/AGENTS.md` : ces deux fichiers font tourner toute la CI (filtre de chemins de `ci.yml`), ce qui est le comportement attendu.
+- CI GitHub de la PR (`gh pr checks 3`, attendue jusqu'au bout) : `changes` pass (3 s), `check` pass (40 s), `integration` pass (1 min 10 s), `build` pass (30 s), `e2e` pass (1 min 18 s). Cinq vérifications, toutes réussies.
+- Suite locale non relancée : aucun fichier de code touché, et la CI l'a jouée en entier.
+
+### Vérifications demandées
+1. **Diff** (`git diff origin/develop...docs/menage-depot-public`, 19 fichiers, liste identique à celle de la PR sur GitHub) : relu remplacement par remplacement.
+   - Décision 12 : la citation du porteur (« Oui, déplace-le ») est intacte ; seuls les deux chemins disparaissent. Décision 13.3, besoins (question 3), architecture 5.1, ADR 001 et 002 : « le projet antérieur du porteur » et « une autre appli du porteur, en Android natif » remplacent les noms ; les choix (reprise partielle, options rejetées et leurs raisons) sont inchangés.
+   - `docs/deploiement.md` : l'empreinte SHA-256 et la démarche (installateur officiel) restent ; seuls la commande avec le dossier personnel, le dossier d'installation et la phrase sur l'autre appli disparaissent.
+   - Maquettes : `exemple.ma` → `example.com` (domaine réservé aux exemples) ; les adresses volontairement incomplètes de l'état d'erreur (`nadia.tazi@example`) le restent ; l'adresse très longue reste très longue.
+   - Note en tête de `docs/decisions.md` : juste et datée.
+2. **`git grep` sur toute la branche** (chemins `C:\`, `C:/`, `\Users`, `/Users/`, dossier personnel, `Program Files`, `AppData`, nom d'utilisateur Windows, noms et chemin des autres projets, noms des fichiers secrets du projet antérieur, adresses e-mail hors domaines d'exemple) : **rien**. Messages des 6 commits de la PR : rien non plus. La relecture du tech-lead décrit les points (« adresse e-mail Gmail personnelle », « la phrase « ses fichiers … contiennent des secrets » », fichier et ligne) **sans les recopier** : vérifié.
+3. **`apps/web/AGENTS.md`** : plus suivi (`git ls-files` vide), ignoré par `.gitignore` l. 57 (`git check-ignore` le confirme).
+4. **CI** : voir « Suite complète ».
+
+### Revue
+Bloquant :
+- (aucun)
+
+Important :
+- `CLAUDE.md` l. 215 : la consigne « ne jamais ouvrir » les deux fichiers secrets du projet antérieur disparaît du dépôt **sans être reprise ailleurs** (la configuration personnelle du porteur ne la contient pas aujourd'hui ; `.claude/settings.json` ne protège que les `.env` de ce dépôt). La relecture proposait de la **déplacer** dans la configuration personnelle du porteur, hors dépôt. Sans cela, plus rien n'empêche un agent d'ouvrir ces fichiers. **À faire avant la fusion** : le chef de projet propose au porteur d'ajouter cette consigne à sa configuration personnelle (c'est un changement de configuration : accord du porteur nécessaire).
+
+Mineur :
+- `docs/architecture.md` l. 45 : liste encore les logiciels du poste avec leurs versions (« poste Windows sans Mac. Outils installés : Node 22.20.0, … Java 23.0.2, Docker 28.5.1, GitHub CLI »). Ni chemin ni nom de projet, faible gravité, et la relecture ne l'avait pas relevé ; à généraliser (« poste Windows sans Mac ») à l'occasion si l'on veut aller au bout du « retrait des logiciels du poste ».
+- `CLAUDE.md` l. 209-210 : disent encore « (privé) » et « le futur dépôt GitHub sera privé pour l'instant », alors que la décision 32 l'a rendu public. Hors du périmètre de cette PR (texte déjà sur `develop`) ; à mettre à jour par le chef de projet.
+- Fiche, partie « PR », point 3 de la décision du tech-lead : il attendait `check`, `integration`, `build`, `e2e` en `skipping` ; ils tournent (et réussissent) parce que la PR touche `.gitignore` et `apps/web/`. Rien à corriger.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Non vérifié
+- L'historique n'est pas réécrit (choix annoncé) : les chemins, noms de projets et la phrase sur les fichiers secrets restent lisibles dans les anciens commits du dépôt public. Non traité par cette PR.
+- Rendu des maquettes modifiées non ouvert dans un navigateur (changement de texte seul, même longueur à quelques caractères près).
 
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+- **PR** : [#3](https://github.com/hzecreation-ai/rendo/pull/3), `docs/menage-depot-public` → `develop` : ménage des documents publiés (décision 32 ; compte rendu, points P2, P6 à P9). Elle contient aussi les décisions 30 et 32 du `develop` local, pas encore envoyées.
+- **Forme (tech-lead, 2026-12-14)** : un sujet ; commits conformes ; aucune signature d'IA ni co-auteur ; aucun secret. Branche déjà à jour avec `origin/develop` (`6ddc607`), rien à fusionner aujourd'hui. `git grep` sur la branche : aucun chemin du poste, aucun nom d'un autre projet du porteur. Fusions d'essai faites sans rien écrire (`git merge-tree`) avec la PR #1 et avec le `develop` local : aucun conflit, et aucun de ces textes ne revient dans le résultat. Les 8 commits du `develop` local non envoyés n'en ajoutent pas.
+- **Vérifications** : **aucune vérification sur GitHub** (`gh pr checks 3` : « no checks reported »). Les runs de la branche échouent en 0 s, « workflow file issue », parce que `ci.yml` et `release.yml` de `develop` sont encore invalides. La PR #1 les corrige. Ce n'est pas un feu vert.
+- **4 conditions** :
+  1. revue + QA verte écrite dans ce ticket : **non**. Le ménage est le travail du tech-lead lui-même ; une passe indépendante (`qa` ou `relecteur`) est nécessaire ;
+  2. CI réellement verte : **non** (aucune vérification) ;
+  3. changement visible : sans objet (documents seulement) ;
+  4. accord du porteur : à demander.
+- **Décision (tech-lead, 2026-12-14)** : **changements demandés**, fusion impossible pour l'instant :
+  1. fusionner d'abord la PR #1 (avec l'accord du porteur) ;
+  2. dans le worktree `rdv-pro-menage`, `git merge origin/develop`, refaire le `git grep` (chemins du poste, noms d'autres projets), puis envoyer ;
+  3. attendre la CI : `changes` doit être `pass`, et `check`, `integration`, `build`, `e2e` `skipping` (documentation seule), ou `pass` ;
+  4. faire une passe revue + QA indépendante et l'écrire ci-dessus ;
+  5. obtenir l'accord du porteur, puis `gh pr merge 3 --merge --subject "Fusion PR #3 : ménage des documents publiés"`.
 
 ## Décisions du porteur (2026-12-14)
 Voir la décision 24 de `docs/decisions.md` : dépôt **privé pour l'instant** ; adresse e-mail gardée dans les enregistrements ; règle « aucune mention d'IA » précisée (elle vise les signatures) ; doublon `reports/` retiré, étude de marché gardée. Le ménage complet (chemins, historique, étude) ne sera fait que si le dépôt devient public : la relecture reste valable comme liste de départ. CA9 : sans objet tant que le dépôt est privé ; l'accord du porteur pour créer le dépôt et faire le premier envoi sera demandé au ticket 031.

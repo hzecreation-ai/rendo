@@ -79,7 +79,7 @@ La personne qui prend rendez-vous : élève ou parent, client d'un coach, patien
    *Proposition : non pour l'instant. Un vétérinaire peut utiliser RDV Pro pour ses rendez-vous comme tout professionnel ; le carnet de santé et les rappels de vaccins restent une idée à part, à revoir plus tard.*
 2. **Trois règles de simplicité** : le professionnel est prêt en deux minutes ; la visio s'ouvre en un geste depuis le rappel ; un écran, une seule action principale.
    *Proposition : les adopter comme règles de conception, au même rang que le principe de simplicité.*
-3. **Projet antérieur `coach-saas-project`** : le reprendre ou repartir de zéro ?
+3. **Projet antérieur du porteur** : le reprendre ou repartir de zéro ?
    *Proposition : l'architecte l'examine au moment de l'architecture et dit ce qui est réutilisable ; pas de reprise d'office.*
 4. **Coût des rappels et de la visio** : qui le supporte ?
    *Proposition : inclus dans l'abonnement du professionnel, jamais facturé au client, avec un plafond mensuel de visio et de rappels dont le chiffre sera fixé après le pilote.*
