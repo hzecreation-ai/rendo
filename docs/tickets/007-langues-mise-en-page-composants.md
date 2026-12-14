@@ -1,6 +1,6 @@
 # Ticket 007 — Français et arabe, mise en page et éléments de base
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun

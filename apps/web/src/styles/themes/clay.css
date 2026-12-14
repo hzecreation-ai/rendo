@@ -1,0 +1,46 @@
+/*
+ * Thème A « Argile », thème par défaut d'un nouveau professionnel (décision 19).
+ * Valeurs de docs/design/themes.md, partie 3 (validé par le porteur le 2026-12-14, décision 22),
+ * et de la maquette validée docs/design/maquettes/elements-de-base.html (décision 23).
+ * Les noms des jetons sont déclarés une seule fois dans `@theme` (app/globals.css) ; ce fichier n'en donne
+ * que les valeurs. Les thèmes B, C et l'identité du produit suivent le même modèle (ticket 032-a).
+ */
+[data-theme="clay"] {
+  --color-primary: #a63d1f;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #83301a;
+  --color-primary-soft: #f6e3da;
+  --color-primary-text: #a63d1f;
+  --color-accent: #f6e3da;
+  --color-on-accent: #a63d1f;
+  --color-text: #2b1d17;
+  --color-text-muted: #6b5348;
+  --color-bg: #fbf6f1;
+  --color-surface: #ffffff;
+  --color-nav-bg: #fbf6f1;
+  --color-border-input: #9a8478;
+  --color-border: #eadfd6;
+  --color-disabled-bg: #ede4de;
+  --color-disabled-text: #7a675e;
+  --color-focus: #a63d1f;
+  --color-avatar-bg: #f6e3da;
+  --color-avatar-text: #a63d1f;
+  --color-today-bg: #a63d1f;
+  --color-today-text: #ffffff;
+  --color-today-border: transparent;
+
+  --radius-control: 16px;
+  --radius-button: 16px;
+  --radius-slot: 999px;
+  --radius-tag: 999px;
+  --radius-card: 20px;
+  --radius-avatar: 18px;
+
+  --shadow-card: 0 2px 6px rgb(43 29 23 / 0.06), 0 10px 24px rgb(43 29 23 / 0.07);
+
+  /* Marque de l'entrée active du menu : aucune dans Argile (fond doux seulement). */
+  --nav-active-mark: 0px;
+
+  --font-body: var(--font-cairo), system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  --font-heading: var(--font-body);
+}

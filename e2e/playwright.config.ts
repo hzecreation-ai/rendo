@@ -26,6 +26,8 @@ export default defineConfig({
   webServer: {
     command: `pnpm --filter @rdv/web start --port ${port}`,
     url: baseURL,
+    // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
+    env: { ENABLE_SAMPLE_PAGES: "1" },
     reuseExistingServer: false,
     timeout: 120_000,
     stdout: "ignore",

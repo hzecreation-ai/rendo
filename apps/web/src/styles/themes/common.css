@@ -1,0 +1,16 @@
+/*
+ * Couleurs communes à tous les thèmes et à l'identité du produit : statuts, erreur et danger
+ * (docs/design/themes.md, partie 4, validé par le porteur le 2026-12-14). Un thème ne les change jamais.
+ */
+[data-theme] {
+  --color-success: #1e6b45;
+  --color-success-bg: #e4f3ea;
+  --color-pending: #8a5300;
+  --color-pending-bg: #fdf0d5;
+  --color-cancelled: #4f4f5a;
+  --color-cancelled-bg: #ececef;
+  --color-danger: #b0144a;
+  --color-danger-bg: #fce8ee;
+  --color-on-danger: #ffffff;
+  --color-danger-hover: #8e0f3b;
+}

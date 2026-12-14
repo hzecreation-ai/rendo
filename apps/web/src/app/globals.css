@@ -1,2 +1,97 @@
-/* Styles de base. Les jetons de thème (couleurs, polices, arrondis) arrivent au ticket 032-a (ADR 007). */
+/*
+ * Styles de base (ticket 007, ADR 007).
+ * Les écrans n'utilisent que des noms de rôle (`bg-primary`, `text-text-muted`, `rounded-card`, `font-body`…),
+ * déclarés ci-dessous dans `@theme` SANS `inline` : chaque classe lit la variable CSS, dont la valeur vient du
+ * jeu du thème posé par le serveur (`data-theme="clay"` → styles/themes/clay.css). Aucune couleur ici.
+ * Valeur `unset` dans `@theme` : sans thème posé, le jeton n'a pas de valeur (aucune couleur par défaut cachée).
+ * La palette par défaut de Tailwind est vidée au ticket 032-a (CA7).
+ */
 @import "tailwindcss";
+@import "../styles/themes/common.css";
+@import "../styles/themes/clay.css";
+
+@theme {
+  /* Couleurs des thèmes (docs/design/themes.md, partie 3) */
+  --color-primary: unset;
+  --color-on-primary: unset;
+  --color-primary-hover: unset;
+  --color-primary-soft: unset;
+  --color-primary-text: unset;
+  --color-accent: unset;
+  --color-on-accent: unset;
+  --color-text: unset;
+  --color-text-muted: unset;
+  --color-bg: unset;
+  --color-surface: unset;
+  --color-nav-bg: unset;
+  --color-border-input: unset;
+  --color-border: unset;
+  --color-disabled-bg: unset;
+  --color-disabled-text: unset;
+  --color-focus: unset;
+  --color-avatar-bg: unset;
+  --color-avatar-text: unset;
+  --color-today-bg: unset;
+  --color-today-text: unset;
+  --color-today-border: unset;
+
+  /* Couleurs communes : statuts, erreur et danger (partie 4) */
+  --color-success: unset;
+  --color-success-bg: unset;
+  --color-pending: unset;
+  --color-pending-bg: unset;
+  --color-cancelled: unset;
+  --color-cancelled-bg: unset;
+  --color-danger: unset;
+  --color-danger-bg: unset;
+  --color-on-danger: unset;
+  --color-danger-hover: unset;
+
+  /* Arrondis, ombre, polices */
+  --radius-control: unset;
+  --radius-button: unset;
+  --radius-slot: unset;
+  --radius-tag: unset;
+  --radius-card: unset;
+  --radius-avatar: unset;
+  --shadow-card: unset;
+  --font-body: unset;
+  --font-heading: unset;
+
+  /* Tailles de texte communes à tous les thèmes (themes.md, partie 2), en rem pour suivre la police choisie */
+  --text-tiny: 0.8125rem;
+  --text-small: 0.875rem;
+  --text-message: 0.9375rem;
+  --text-body: 1rem;
+  --text-subtitle: 1.125rem;
+  --text-title: 1.5rem;
+  --text-title-lg: 1.75rem;
+}
+
+@layer base {
+  html {
+    /* Pas de thème sombre en V1 (themes.md, partie 9). */
+    color-scheme: light;
+  }
+
+  body {
+    line-height: 1.5;
+  }
+
+  /* L'arabe demande un interligne plus grand (principes.md, partie 5). */
+  html[lang="ar"] body {
+    line-height: 1.7;
+  }
+
+  [data-theme] {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+  }
+
+  /* Contour du focus clavier : 3 px de la couleur du thème, décalé de 3 px (maquette, partie 8). */
+  [data-theme] :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}
