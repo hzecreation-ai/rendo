@@ -10,7 +10,7 @@
 // « A ne voit ni ne modifie rien de B ». Les rares fonctions sans ce filtre (tâche planifiée, webhooks)
 // vivront dans des fichiers à part, nommés comme tels.
 import type { DbClient } from "./client";
-import { RecordNotFoundError, translateSlotOverlap } from "./errors";
+import { RecordNotFoundError, isUniqueViolationError, translateSlotOverlap } from "./errors";
 import type {
   Appointment,
   AppointmentMode,
@@ -154,14 +154,30 @@ export function forProfessional(db: DbClient, professionalId: string) {
     /**
      * Fiche du client chez ce professionnel, retrouvée par son numéro, sinon créée (architecture, 6.1).
      * Une fiche existante garde son nom.
+     *
+     * `upsert` n'est pas atomique ici (Prisma lit, puis insère) : si plusieurs appels créent la même
+     * fiche en même temps, un seul insère et les autres butent sur l'unicité (`professionalId`,
+     * `phoneE164`). Ceux-là relisent alors la fiche créée par le premier et la renvoient (BUG-001).
      */
-    findOrCreateClient(identity: ClientIdentity): Promise<Client> {
+    async findOrCreateClient(identity: ClientIdentity): Promise<Client> {
       const { displayName, phoneE164 } = identity;
-      return db.client.upsert({
-        where: { professionalId_phoneE164: { professionalId, phoneE164 } },
-        create: { displayName, phoneE164, professionalId },
-        update: {},
-      });
+      const where = { professionalId_phoneE164: { professionalId, phoneE164 } };
+      try {
+        return await db.client.upsert({
+          where,
+          create: { displayName, phoneE164, professionalId },
+          update: {},
+        });
+      } catch (error) {
+        if (!isUniqueViolationError(error)) {
+          throw error;
+        }
+        const existing = await db.client.findUnique({ where });
+        if (!existing) {
+          throw error;
+        }
+        return existing;
+      }
     },
 
     /** Supprime la fiche et, en cascade, ses rendez-vous, messages et liens (partie 5.5). */
