@@ -23,6 +23,7 @@ Un environnement de production identique à la recette existe sur le vrai nom de
 - [ ] CA4 bis : en production seulement, `sitemap.xml` et `robots.txt` de la page de présentation (ticket 033) servis sur le vrai domaine ; adresses de la page de confidentialité et de `/suppression-compte` reportées dans la console Google Play et l'écran d'autorisation Google.
 - [ ] CA5 : surveillance : `/api/health` surveillée par l'hébergeur ; alerte en cas de panne envoyée au porteur (moyen fourni par Render, à vérifier).
 - [ ] CA6 : essai complet en production par le porteur et le PO (parcours des sept points en `fr` et `ar`) avant d'ouvrir à de vrais professionnels ; données d'essai supprimées ensuite.
+- [ ] CA7 : la commande de build de production ne charge **jamais** le jeu de démonstration (`db:seed` absent) ; garde-fou explicite : le chargement refuse quand `RENDER=true` sans l'accord `DEMO_DATA=allowed`, déclaré pour la recette seulement (revue + QA du ticket 005, 2026-12-14).
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre
