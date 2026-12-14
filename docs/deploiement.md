@@ -3,8 +3,14 @@
 > Tenu par l'agent `devops`. Comptes, clés et mots de passe restent gérés par le porteur uniquement.
 
 ## Builder et tester en local
-**Prérequis d'environnement (OBLIGATOIRE)** : <!-- À REMPLIR : version exacte de chaque outil (ex. « JDK 21 », « Node 22.x »)
-et variables d'environnement à poser. Identique à CLAUDE.md. -->
+**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS), pnpm **10.22.0**, Docker 28. Identique à `CLAUDE.md` ; confirmé ou corrigé au ticket 001.
+
+### Installer Node 24.24.0 sur le poste (action du porteur, avant le ticket 001)
+L'outil d'installation de Windows (`winget`) ne propose que la 24.22.3 (vérifié le 2026-12-14) : on prend l'installateur officiel.
+1. Télécharger `https://nodejs.org/dist/v24.24.0/node-v24.24.0-x64.msi` (site officiel de Node).
+2. Facultatif, pour vérifier que le fichier est intact : `Get-FileHash $env:USERPROFILE\Downloads\node-v24.24.0-x64.msi` doit donner `50F26AD6F4EDF20C2E85800D344ADDC9C8173B174C2920CB926D4514282622C6` (empreinte publiée par nodejs.org, relevée le 2026-12-14).
+3. Double-cliquer le fichier et accepter les choix proposés. Il remplace Node 22 au même endroit (`C:\Program Files\nodejs`). Kerozen n'utilise pas Node : il n'est pas touché.
+4. Fermer et rouvrir le terminal, puis vérifier : `node --version` doit afficher `v24.24.0`, et `pnpm --version` `10.22.0` (pnpm est déjà installé et reste en place).
 
 ```bash
 # À REMPLIR : commandes identiques à celles de CLAUDE.md
@@ -19,6 +25,15 @@ et variables d'environnement à poser. Identique à CLAUDE.md. -->
 
 ## Autorisations des agents (`.claude/settings.json`)
 Les agents qui tournent en arrière-plan **ne peuvent pas répondre à une demande d'autorisation** : une commande non autorisée est simplement refusée (commit impossible, build impossible). Le fichier `.claude/settings.json` du dépôt autorise donc dès le premier jour les commandes courantes (git en lecture et commit, worktrees, `gh pr checks/view`, commande de build), demande confirmation pour ce qui sort du poste (`git push`, `gh pr create/merge`, `gh repo`) et interdit le reste (push forcé, `git stash`, lecture des fichiers de secrets). À tenir à jour quand les commandes changent.
+
+**Proposition du 2026-12-14, avant le ticket 001** : `docs/proposition-settings.json`. Par rapport au fichier actuel, elle :
+- remplace la ligne d'exemple `<commande de build du projet>` par les commandes du projet (`pnpm install`, `check`, `format`, `lint`, `typecheck`, `test`, `test:e2e`, `build`, `dev`, `db:*`, `--filter`, Playwright, `docker compose up -d db`, `ps`, `logs`) et par le tableau des tickets ;
+- demande confirmation pour ajouter, retirer ou mettre à jour une bibliothèque (`pnpm add`, `remove`, `update`) ;
+- interdit d'effacer la base locale partagée entre agents (`docker compose down -v`, `docker volume rm`).
+
+Ce fichier règle ce que les agents peuvent faire sans demander : **c'est le porteur qui le met en place**, pas un agent. Après relecture, depuis la racine du dépôt :
+`Copy-Item docs\proposition-settings.json .claude\settings.json`
+puis le chef de projet enregistre le changement et supprime la proposition. Le ticket 001 complète la liste si les commandes réelles diffèrent.
 
 ## Intégration continue (GitHub Actions)
 Fichier : `.github/workflows/ci.yml`.
