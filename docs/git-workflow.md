@@ -30,6 +30,7 @@ La passe « revue + QA » se fait dans un worktree séparé de celui du dévelop
 6. **Essai sur l'appareil de test** pour tout changement visible (ou « non vérifié » écrit dans le ticket).
 7. **Pull request** → `develop` (modèle : `.github/pull_request_template.md`).
 8. **Attendre la CI** : `gh pr checks N --watch`, puis **relire la liste complète** : chaque vérification attendue doit être présente et réussie (`pass`) ou sautée (`skipping`). Depuis le 2026-12-15, **neuf** : `changes`, `check`, `integration`, `build`, `e2e partie 1/4`, `e2e partie 2/4`, `e2e partie 3/4`, `e2e partie 4/4`, `e2e` (détail dans `docs/deploiement.md`, « Vérifications à attendre avant une fusion »). « Aucune vérification signalée » veut dire « pas encore lancée » : attendre.
+8 bis. **PR à jour avant la fusion** (décision 39 du 2026-12-15 : la recette se met en ligne dès la fusion, sans repasser la CI) : juste avant de fusionner, vérifier que la branche contient le dernier `develop` (`git merge-base --is-ancestor origin/develop origin/<branche>`). Sinon : `git merge develop` dans la branche, envoyer, attendre de nouveau toute la CI.
 9. **Décision du tech lead** (section « PR » du ticket).
 10. **Fusion**, seulement si les **4 conditions** sont réunies :
     1. passe revue + QA **verte, écrite dans le ticket** ;

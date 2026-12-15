@@ -162,6 +162,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 38. **Le lien de réservation sort de l'inscription** (2026-12-15). Après avoir essayé la recette, le porteur : « pkoi il est dans les etape d'enregistrement ! ça doit tout simplement etre une fonctionnalité dans le compte pro ! mais pâs necessairement pendant l'enregistrement ! ». À la proposition du chef de projet (inscription en deux étapes, « Étape 1 sur 2 : votre profil » puis « Étape 2 sur 2 : vos créneaux » ; après l'enregistrement des créneaux, arrivée sur l'agenda ; sur l'agenda, un bouton bien visible « Votre lien de réservation » vers la page du lien, sans coche ni « Étape 3 sur 3 », en attendant le menu), il répond : « oui vas-y ». Remplace, pour l'écran P4, le « premier passage » de la maquette P4 et du ticket 011. Ticket 011-b.
 
+39. **La recette se met en ligne dès la fusion** (2026-12-15). Le porteur : « la ci prend de plus en plus de temps ! » (PR #24 : CI en 4 parties parallèles, 5 min 40 au lieu de 12 à 13), puis « les fusion prennent du temps aussi ». À la proposition du chef de projet (Render déploie dès la fusion au lieu d'attendre que `develop` repasse toute la CI, environ 6 min de gagnées ; en échange, une PR n'est fusionnée que si elle contient le dernier `develop`, sinon elle est mise à jour et sa CI repasse), il répond : « oui vas-y ». Réglage Render « Auto-Deploy » : « On Commit » ; règle 8 bis de `docs/git-workflow.md`.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

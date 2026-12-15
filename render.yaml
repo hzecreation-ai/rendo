@@ -21,8 +21,9 @@ services:
     plan: free
     region: frankfurt
     branch: develop
-    # Déploie un commit de `develop` seulement quand toutes ses vérifications de CI sont vertes.
-    autoDeployTrigger: checksPass
+    # Déploie chaque commit de `develop` dès la fusion (décision 39 du 2026-12-15) : le même code a déjà passé
+    # la CI sur sa PR, mise à jour avec `develop` juste avant la fusion (docs/git-workflow.md, étape 8 bis).
+    autoDeployTrigger: commit
     # Pas de nouveau déploiement quand seuls la documentation, les tests ou la CI changent
     # (économise les 500 minutes de build par mois de l'offre gratuite).
     buildFilter:
