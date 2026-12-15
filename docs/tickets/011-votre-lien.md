@@ -123,6 +123,7 @@ Aucune.
 
 ## Revue + QA (JJ/MM/AAAA)
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (15/12/2026)
+Accepté, sur dossier (ticket, code des textes, captures). Les textes fr et ar sont identiques au tableau ; le message de partage, le premier passage, la version menu et les états (sans créneaux, hors ligne, copie refusée, lecture impossible) sont conformes ; aucune mention de fuseau. Le message préparé affiché avec https:// est confirmé (c'est le texte qui part). Le bouton Copier inactif sans JavaScript est acceptable. Le chronométrage CA5 reste à faire sur la recette après la fusion, par une personne qui découvre l'appli (proposition : un proche du porteur, sur son téléphone Android), en fr puis en ar ; le PO relira les temps avant de clore le ticket. Points sans réserve : espaces simples avant « : » dans tous les textes fr du projet (typographie, à voir avec le designer) ; guillemets du message arabe à regarder lors de la relecture par un locuteur natif.
 
 ## PR
