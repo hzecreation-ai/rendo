@@ -121,7 +121,68 @@ Aucune.
 - **Partage du téléphone** : vérifié avec un `navigator.share` remplacé dans les tests (Pixel 7 et iPhone 15 émulés) ; le vrai panneau du téléphone n'est pas testé.
 - **Non vérifié** : sur le téléphone Android du porteur et sur iPhone (ouverture de l'appli WhatsApp, WhatsApp Web sur un ordinateur non connecté, partage du téléphone, police système au maximum, mode sombre forcé) ; lecteur d'écran réel ; arabe non relu par un locuteur natif ; captures non validées par le porteur (CA6) ; **chronométrage « deux minutes » à la main (CA5) à faire sur la recette** par le porteur ou un proche (le test automatique P1 → P4, fr et ar, n'est qu'un garde-fou). Lien réel `rendo.ma/…` seulement une fois `SITE_URL` posée en production.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (15/12/2026)
+
+**Verdict : vert.** L'écran P4 est conforme à la maquette et aux textes du PO ; un petit défaut de focus et un test instable ont été corrigés par la QA ; il reste un point important à reporter au ticket 028 (adresse du site en production), sans blocage pour ce ticket.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (55 + 40 + 274 domaine + 8 + 118 + 196 = 691 tests), rejoué vert après les corrections de la QA.
+- `E2E_PORT=3202 pnpm test:e2e` (par projets, un seul build) : chromium-phone 222 réussis / 65 sautés ; chromium-desktop, webkit-phone, webkit-desktop 620 réussis / 240 sautés / **1 échec** (« barre du bas » dans webkit-phone, test instable : vert 20 fois seul, cause trouvée et corrigée, voir plus bas). Après corrections : `votre-lien` + `vos-creneaux` sur les 4 projets, 205 réussis, 7 sautés, 0 échec. BUG-002 non rencontré.
+
+### Critères d'acceptation
+- CA1 : ✅ maquette (captures régénérées et regardées : Argile ar téléphone, Nuit et safran ar 320 px à 200 %) ; « Partager sur WhatsApp » principal, « Copier le lien » secondaire ; « Lien copié » dans `role="status"` (zone présente dès le départ, donc annoncée), copie refusée dans `role="alert"` ; tests e2e.
+- CA2 : ✅ `https://wa.me/?text=` + message entier encodé (`encodeURIComponent` : `&`, `?`, `#`, accents, arabe), langue de l'interface, lien complet en dernier, nouvel onglet `noopener noreferrer` ; « Partager autrement » seulement avec `navigator.share` et écran tactile, même message. Unitaires + e2e. ⚠️ ouverture réelle de l'appli WhatsApp et de WhatsApp Web non vérifiée.
+- CA3 : ✅ `siteOrigin(process.env)` + `/{slug}`, rien en dur (contre-épreuve). Voir « Important » pour la production sans `SITE_URL`.
+- CA4 : ✅ « Aller à votre agenda » → `/pro` (agenda provisoire), au premier passage seulement.
+- CA5 : ✅ garde-fou automatique P1 → P2 → P3 → P4, fr et ar, sans erreur. ⚠️ chronométrage à la main à faire en recette.
+- CA6 : ✅ Playwright fr et ar, axe dans les trois thèmes (premier passage, copie refusée, menu), suite complète verte. ⚠️ captures non validées par le porteur.
+
+### Conditions de vérification
+- Trois thèmes : ✅ (axe × 3, captures) ; thème sombre du système : ⚠️ non vérifié (`color-scheme: light`, à voir sur appareil).
+- Police à 200 % et 320 px, fr et ar, lien de 80 caractères : ✅ rien ne déborde, pas de « … », WhatsApp atteignable, boutons à la suite du lien.
+- Hors ligne : ✅ encadré gris, la copie marche. Réseau lent : ✅ par construction (lien, message et bouton WhatsApp envoyés par le serveur, utilisables avant les scripts ; c'est le cas « sans JavaScript », testé).
+- États : sans créneaux ✅ ; copie refusée ✅ ; « n'a pas pu s'afficher » : lu dans le code seulement (pas de test automatique).
+- RTL : ✅ lien `<bdi dir="ltr">`, guillemets du message bien retournés en arabe (capture).
+- Clavier : ✅ (Chromium ordinateur ; WebKit sauté comme ailleurs). Lecteur d'écran réel : ⚠️ non vérifié.
+- Garde : ✅ sans session → P1 ; profil incomplet → P2 ; sans créneaux → information, pas de renvoi (maquette 3d).
+- Cloisonnement : ✅ le lien vient du compte de la session ; test ajouté (deux professionnels).
+- Aucune mention de fuseau : ✅ (fr et ar).
+- Textes : ✅ identiques au tableau (script QA : 21 clés, 42 textes, 0 écart, même jeu de clés fr/ar dans `proLink`).
+- Hors périmètre du ticket, sans régression : `menu-frame.tsx` (rendu identique de l'agenda, tests de `/pro` verts), `buttonClassName` (bouton inchangé, toute la suite verte), `vos-creneaux.spec.ts` (« Enregistrer » → P4, vert sur les 4 projets).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `apps/web/src/seo/site.ts` / `lien/page.tsx:344` — en production sans `SITE_URL` **ni** `RENDER_EXTERNAL_URL`, le lien affiché, copié et envoyé sur WhatsApp serait `http://localhost:3000/…`, **sans aucun signal**. Chez Render, `RENDER_EXTERNAL_URL` existe à l'exécution (et P4 est rendu à chaque requête), donc la recette affiche son adresse `.onrender.com` ; le risque est un hébergement ou un réglage oublié. Proposition : au ticket 028, ajouter P4 à la liste des usages de `SITE_URL` (déjà prévue pour la page de présentation) et faire échouer le démarrage, ou au moins écrire une erreur dans le journal, si `NODE_ENV=production` et que l'origine retombe sur `localhost`. À trancher par le chef de projet / l'architecte ; ne bloque pas ce ticket.
+
+Mineur :
+- `lien/link-share.tsx` — sans JavaScript, « Copier le lien » est affiché mais ne fait rien. **Jugé acceptable** : l'appli Android et les navigateurs du pilote ont JavaScript ; le lien reste visible et sélectionnable (`select-all`) ; masquer le bouton jusqu'au chargement des scripts ferait sauter la barre du bas sur réseau lent, ce qui est pire. À revoir seulement si le ticket 032-b durcit la règle « sans JavaScript ».
+- `lien/page.tsx` — `/pro/lien?depuis=creneaux` ouvert plus tard montre encore « Votre lien est prêt » et l'étape 3 sur 3 : sans conséquence (même contenu), à garder en tête quand le menu arrivera.
+- État « Réessayer » sans test automatique (le développeur l'a signalé) ; base en panne → page d'erreur générale de Next.js, avant même P4.
+- La maquette prévoit le squelette « Chargement… » depuis le menu (3a) et l'entrée active du menu (1b, 2c) : reportés au ticket qui crée le menu, avec une raison juste (pas de `loading.tsx` qui cacherait la page sans JavaScript).
+
+### Petites corrections faites par la QA (commits séparés)
+- `a109ffb` `lien/link-share.tsx` — la copie de secours (sans presse-papiers moderne, page servie sans https) passait par un champ caché qui gardait le focus : au clavier, après « Copier le lien », le focus tombait sur la page. Le focus est maintenant rendu au bouton (2 lignes).
+- `c2bf894` `votre-lien.spec.ts` — le test « barre du bas » mesurait la position des boutons avant que la barre soit fixée (elle ne l'est qu'une fois les scripts chargés) : rouge dans WebKit sous charge. Il attend maintenant (`expect.poll`). Le test « le lien mène à C1 » ouvrait le lien calculé par le test ; il ouvre maintenant celui lu dans le bouton WhatsApp.
+
+### Tests ajoutés par la QA (`185a1f9`)
+- « copie sans presse-papiers moderne (page sans https) : copiée par sélection, le focus reste sur le bouton ».
+- « cloisonnement : chaque professionnel ne voit que son lien et ses créneaux » (A avec une plage, B sans : B voit son lien, pas celui de A, et l'information « pas de créneaux »).
+- `docs/tests.md`, § 7.8 (T11-01 à T11-09).
+
+### Contre-épreuves
+- Barre du bas non fixée (`sticky bottom-0 order-last` retiré) → « barre du bas » rouge (avant et après la correction du test) ; annulé.
+- `siteOrigin(process.env)` remplacé par `"http://localhost:3000"` → « premier passage » rouge (`localhost:3202` attendu, `localhost:3000` reçu) ; annulé.
+- `encodeURIComponent` retiré de `whatsAppShareUrl` → test unitaire « message entier encodé » rouge ; annulé.
+- Rendu du focus retiré de la copie de secours → test « copie sans presse-papiers moderne » rouge (c'est aussi l'état du code du développeur) ; annulé. `git status` propre après chaque essai.
+
+### Non vérifié
+- Sur le téléphone Android du porteur et sur iPhone : ouverture de l'appli WhatsApp, vrai panneau « Partager autrement », police système au maximum, mode sombre forcé.
+- WhatsApp Web sur un ordinateur non connecté ; lecteur d'écran réel.
+- Production réelle (`SITE_URL`, ticket 028) ; état « Réessayer ».
+- Chronométrage « deux minutes » à la main (CA5) ; captures à valider par le porteur (CA6) ; arabe à relire par un locuteur natif.
 
 ## Recette PO (15/12/2026)
 Accepté, sur dossier (ticket, code des textes, captures). Les textes fr et ar sont identiques au tableau ; le message de partage, le premier passage, la version menu et les états (sans créneaux, hors ligne, copie refusée, lecture impossible) sont conformes ; aucune mention de fuseau. Le message préparé affiché avec https:// est confirmé (c'est le texte qui part). Le bouton Copier inactif sans JavaScript est acceptable. Le chronométrage CA5 reste à faire sur la recette après la fusion, par une personne qui découvre l'appli (proposition : un proche du porteur, sur son téléphone Android), en fr puis en ar ; le PO relira les temps avant de clore le ticket. Points sans réserve : espaces simples avant « : » dans tous les textes fr du projet (typographie, à voir avec le designer) ; guillemets du message arabe à regarder lors de la relecture par un locuteur natif.
