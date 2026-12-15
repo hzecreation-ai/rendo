@@ -1,3 +1,4 @@
+import { isWellFormedSlug } from "@rdv/domain";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { ThemeScope } from "../../../components/theme-scope";
@@ -18,6 +19,9 @@ export default async function BookingLinkLayout({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  // Toute adresse inconnue à un seul niveau arrive ici (`/favicon.ico`…) : ce qui ne peut pas être un lien
+  // répond « introuvable » sans interroger la base (forme du ticket 009, CA4).
+  if (!isWellFormedSlug(slug)) notFound();
   if (!(await getVisibleProfessionalOfSlug(slug))) notFound();
   const theme = await getPageTheme({ kind: "booking-link", slug });
   return (

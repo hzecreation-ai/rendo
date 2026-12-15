@@ -41,18 +41,21 @@ export async function NotFoundView({ locales }: { locales: readonly [AppLocale, 
       </header>
       <main className="flex flex-1 flex-col items-center gap-6 px-5 py-10 min-[56em]:justify-center text-center min-[56em]:px-10 min-[56em]:pt-18 min-[56em]:pb-26">
         <EmptyDaySymbol className="size-[88px] flex-none text-primary min-[56em]:size-[112px]" />
-        <div className="flex w-full max-w-[34em] flex-col gap-8 min-[56em]:max-w-[60em] min-[56em]:flex-row min-[56em]:gap-0">
+        <div className="@container flex w-full max-w-[34em] flex-col gap-8 min-[56em]:max-w-[60em] min-[56em]:flex-row min-[56em]:gap-0">
           {blocks.map((block, index) => {
             const headingId = `not-found-title-${block.locale}`;
             const Heading = index === 0 ? "h1" : "h2";
             const isArabic = block.locale === "ar";
+            // Sur ordinateur, le trait vertical est porté par le bloc PRÉCÉDENT, à sa fin (`border-e`) : ce bloc est
+            // dans la langue et le sens de la page, donc sa fin est du côté du bloc suivant. Porté par le bloc arabe
+            // (`dir="rtl"`), un `border-s` passerait au bord de la page (revue du 15/12/2026).
             return (
               <section
                 key={block.locale}
                 lang={block.locale}
                 dir={textDirection(block.locale)}
                 aria-labelledby={headingId}
-                className={`flex flex-1 flex-col items-center gap-4 not-first:border-t not-first:border-border not-first:pt-8 min-[56em]:px-12 min-[56em]:not-first:border-t-0 min-[56em]:not-first:border-s min-[56em]:not-first:pt-0 ${isArabic ? "leading-[1.7]" : ""}`}
+                className={`flex flex-1 flex-col items-center gap-4 not-first:border-t not-first:border-border not-first:pt-8 min-[56em]:px-12 min-[56em]:not-first:border-t-0 min-[56em]:not-first:pt-0 min-[56em]:not-last:border-e min-[56em]:not-last:border-border ${isArabic ? "leading-[1.7]" : ""}`}
               >
                 <Heading
                   id={headingId}
@@ -61,9 +64,10 @@ export async function NotFoundView({ locales }: { locales: readonly [AppLocale, 
                   {block.title}
                 </Heading>
                 <p className="max-w-[32ch] text-text-muted">{block.text}</p>
+                {/* Pleine largeur quand la colonne est très étroite pour sa police (320 px, police à 200 %), seulement. */}
                 <a
                   href={LANDING_PATHS[block.locale]}
-                  className="inline-flex min-h-13 max-w-full items-center justify-center rounded-button bg-primary px-[clamp(0.75rem,5vw,1.75rem)] py-2 text-center leading-tight font-semibold text-on-primary hover:bg-primary-hover"
+                  className="inline-flex min-h-13 max-w-full items-center @max-[16em]:w-full justify-center rounded-button bg-primary px-[clamp(0.75rem,5vw,1.75rem)] py-2 text-center leading-tight font-semibold text-on-primary hover:bg-primary-hover"
                 >
                   {block.home}
                 </a>

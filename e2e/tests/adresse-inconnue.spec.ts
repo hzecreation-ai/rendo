@@ -128,6 +128,23 @@ test.describe("cas 1 : adresse qui ne correspond à rien, français puis arabe",
     }
   });
 
+  test("ordinateur : le trait de séparation est ENTRE le bloc français et le bloc arabe", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "sur téléphone, le trait est horizontal, au-dessus du bloc arabe");
+    await page.goto(UNKNOWN_ADDRESS);
+    const borders = await page.locator("main section").evaluateAll((sections) =>
+      sections.map((section) => {
+        const style = getComputedStyle(section);
+        return { left: style.borderLeftWidth, right: style.borderRightWidth, top: style.borderTopWidth };
+      }),
+    );
+    // Trait à droite du bloc français, donc entre les deux blocs ; aucun trait au bord de la page.
+    expect(borders[0]).toEqual({ left: "0px", right: "1px", top: "0px" });
+    expect(borders[1]).toEqual({ left: "0px", right: "0px", top: "0px" });
+  });
+
   test("clavier : logo, bouton français, bouton arabe", async ({ page, browserName }) => {
     test.skip(browserName === "webkit", "Safari ne donne pas le focus aux liens par Tab sans réglage");
     await page.goto(UNKNOWN_ADDRESS);
@@ -162,11 +179,44 @@ test.describe("cas 1 : adresse qui ne correspond à rien, français puis arabe",
     for (const name of [TEXTS.fr.home, TEXTS.ar.home]) {
       const box = await page.getByRole("link", { name }).boundingBox();
       expect(box!.height, name).toBeGreaterThanOrEqual(48);
+      // Pleine largeur dans ce cas (maquette, planche 1c).
+      const column = await page
+        .getByRole("link", { name })
+        .evaluate((link) => link.closest("section")!.getBoundingClientRect().width);
+      expect(Math.abs(box!.width - column), name).toBeLessThan(1);
+    }
+  });
+
+  test("taille de police normale : boutons à la largeur de leur texte, jamais pleine largeur", async ({
+    page,
+  }) => {
+    for (const width of [320, 412, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(UNKNOWN_ADDRESS);
+      for (const name of [TEXTS.fr.home, TEXTS.ar.home]) {
+        const link = page.getByRole("link", { name });
+        const box = (await link.boundingBox())!;
+        const column = await link.evaluate(
+          (element) => element.closest("section")!.getBoundingClientRect().width,
+        );
+        expect(box.width, `${name} à ${width} px`).toBeLessThan(column - 20);
+      }
     }
   });
 
   test("une adresse d'un seul niveau répond aussi 404", async ({ request }) => {
     expect((await request.get(`/adresse-inconnue-${randomUUID()}`)).status()).toBe(404);
+  });
+
+  test("ce qui ne peut pas être un lien (favicon.ico, majuscules, accents) : « introuvable », dans la langue du visiteur", async ({
+    page,
+  }) => {
+    for (const path of ["/favicon.ico", "/Demo-Salma", "/nad%C3%AFa", "/robots.TXT"]) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(404);
+      await expect(page.getByRole("heading", { level: 1, name: TEXTS.fr.title }), path).toBeVisible();
+      expect(await singleThemeOf(page), path).toBe("brand");
+    }
   });
 });
 

@@ -19,3 +19,6 @@ export * from "./usage/usage-counters";
 // Ticket 008 : connexion du professionnel par code e-mail, limitation de débit réutilisable.
 export * from "./auth/login-code";
 export * from "./rate-limit/rate-limit";
+
+// Ticket 032-b : forme d'un lien de professionnel (règles complètes au ticket 009).
+export * from "./professional/slug";

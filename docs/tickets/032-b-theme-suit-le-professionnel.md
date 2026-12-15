@@ -127,6 +127,12 @@ Ticket fait en entier (CA1 à CA12), sans découpage : CA10 et CA11 sont restés
 - `.env.local` non copié dans le worktree (copie refusée par les réglages) : inutile pour la suite de tests.
 - Non vérifié sur l'appareil du porteur (téléphone Android, tirer la page au-delà du bord) ni dans un vrai Safari d'iPhone ; textes arabes non relus par un locuteur natif.
 
+### Corrections après revue (15/12/2026)
+- Page « introuvable » bilingue sur ordinateur : le trait vertical est maintenant **entre** le bloc français et le bloc arabe (porté par la fin du premier bloc, `border-e`, dans le sens de la page ; avant, `border-s` sur le bloc arabe en `dir="rtl"` le mettait au bord de la page). Test e2e qui vérifie le côté du trait.
+- `/{slug}` : ce qui n'a pas la forme d'un lien (lettres latines minuscules, chiffres, tirets, ticket 009 CA4 ; règle `isWellFormedSlug` dans `@rdv/domain`) répond « introuvable » sans interroger la base (`/favicon.ico`, majuscules, accents). Tests : `slug.test.ts`, `public-lookups.test.ts` (aucune requête), e2e.
+- Boutons pleine largeur seulement quand la colonne est très étroite pour sa police (requête de conteneur, moins de 16 em : 320 px à 200 %) ; inchangés à taille normale, sur téléphone comme sur ordinateur. Tests e2e dans les deux sens.
+- Suite : `pnpm check` vert (560 tests unitaires et d'intégration), `E2E_PORT=3132 pnpm test:e2e` vert (562 réussis, 174 sautés). Captures de la page « introuvable » refaites dans `docs/captures/032-b/`.
+
 ## Revue + QA (15/12/2026)
 
 **Verdict : vert.** Les douze critères sont tenus et testés ; deux points importants attendent l'avis de l'architecte (déjà saisi), sans bloquer le ticket.

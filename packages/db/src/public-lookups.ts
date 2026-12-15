@@ -5,15 +5,14 @@
 // Cloisonnement (ticket 002, CA4) : ces fonctions ne renvoient que des données du **professionnel**, jamais
 // celles d'un client ni d'un rendez-vous. `findAccessLinkProfessional` traverse le rendez-vous pour atteindre son
 // professionnel, sans rien en renvoyer : le jeton (dont seul le hash est gardé) vaut autorisation.
+import { isWellFormedSlug } from "@rdv/domain";
 import type { DbClient } from "./client";
 import type { AccessLinkPurpose, Professional } from "./generated/prisma/client";
 
-/** Au-delà, ce n'est pas un lien de professionnel : inutile d'interroger la base. */
-const SLUG_MAX_LENGTH = 100;
-
 /** Professionnel d'un lien de réservation, ou `null`. Les règles d'affichage (suppression en cours) sont à l'appelant. */
 export async function findProfessionalBySlug(db: DbClient, slug: string): Promise<Professional | null> {
-  if (slug.length === 0 || slug.length > SLUG_MAX_LENGTH) {
+  // Ce qui ne peut pas être un lien (`favicon.ico`, texte démesuré…) n'interroge pas la base.
+  if (!isWellFormedSlug(slug)) {
     return null;
   }
   return db.professional.findUnique({ where: { slug } });
