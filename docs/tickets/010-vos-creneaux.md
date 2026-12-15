@@ -40,14 +40,69 @@ Le professionnel indique en quelques gestes ses jours et heures de travail, la d
 - [x] Réseau lent
 
 ## Textes exacts
+Arabe : pluriel poli, mots du Maroc, chiffres occidentaux ; **à faire relire par un locuteur natif** avant la publication publique (ne bloque pas ce ticket). Titre de l'onglet : `{proSlots.title} · Rendo`, comme les autres pages de l'espace (pas de clé à part). Aucune mention de fuseau ni d'« heure du Maroc » sur cet écran (décisions 25 et 26).
+
+Paramètres : `{day}` = nom du jour (`common.day.*`, en minuscules en français) ; `{n}` = nombre ; `{hours}`, `{range}`, `{first}`, `{second}` = plage écrite par le code selon la règle « Écriture des heures » de la décision PO du 2026-12-15 ci-dessous (fr « 9 h – 12 h », « 14 h 30 – 18 h », fin de journée « 24 h » ; ar « 09:00 – 12:00 », fin de journée « 24:00 » ; en arabe, chaque plage dans un bloc isolé de gauche à droite).
+
 | Clé | Texte | Relu PO |
 |---|---|---|
-| `proSlots.title` | à fixer par le PO (fr, ar) | ☐ |
-| `proSlots.preset.*` (propositions prêtes à cocher) | à fixer par le PO | ☐ |
-| `proSlots.duration.label` | à fixer par le PO | ☐ |
-| `proSlots.mode.video` / `proSlots.mode.inPerson` | à fixer par le PO | ☐ |
-| `proSlots.save` | à fixer par le PO | ☐ |
-| `proSlots.error.*` | à fixer par le PO | ☐ |
+| `proSetup.step` (existante, ticket 009) + `proSetup.stepName.slots` | fr : « vos créneaux » (→ « Étape 2 sur 3 : vos créneaux ») ; ar : « أوقاتكم المتاحة » (→ « الخطوة 2 من 3: أوقاتكم المتاحة ») | ☑ (2026-12-15) |
+| `proSlots.title` | fr : « Vos créneaux » ; ar : « أوقاتكم المتاحة » | ☑ (2026-12-15) |
+| `proSlots.intro` | fr : « Indiquez quand vos clients peuvent réserver. Vous pourrez tout changer plus tard. » ; ar : « حدّدوا متى يمكن لزبائنكم الحجز. يمكنكم تغيير كل شيء لاحقًا. » | ☑ (2026-12-15) |
+| `proSlots.duration.label` | fr : « Durée d'un rendez-vous » ; ar : « مدة الموعد » | ☑ (2026-12-15) |
+| `proSlots.duration.option` | fr : « {n} min » ; ar : « {n} دقيقة » (forme juste pour 15, 30, 45, 60, 90 et 120 ; à revoir si une valeur de moins de 11 est ajoutée) | ☑ (2026-12-15) |
+| `proSlots.preset.legend` | fr : « Pour aller vite, cochez une ou plusieurs propositions » ; ar : « للسرعة، اختاروا اقتراحًا أو أكثر » | ☑ (2026-12-15) |
+| `proSlots.preset.weekdayDaytime.label` | fr : « En semaine, en journée » ; ar : « أيام الأسبوع، خلال النهار » | ☑ (2026-12-15) |
+| `proSlots.preset.weekdayDaytime.detail` | fr : « Du lundi au vendredi, {first} et {second} » ; ar : « من الاثنين إلى الجمعة، {first} و{second} » | ☑ (2026-12-15) |
+| `proSlots.preset.weekdayEvening.label` | fr : « En semaine, le soir » ; ar : « أيام الأسبوع، في المساء » | ☑ (2026-12-15) |
+| `proSlots.preset.weekdayEvening.detail` | fr : « Du lundi au vendredi, {range} » ; ar : « من الاثنين إلى الجمعة، {range} » | ☑ (2026-12-15) |
+| `proSlots.preset.saturdayMorning.label` | fr : « Le samedi matin » ; ar : « صباح السبت » | ☑ (2026-12-15) |
+| `proSlots.preset.saturdayMorning.detail` | fr : « {range} » ; ar : « {range} » | ☑ (2026-12-15) |
+| `proSlots.preset.kept` (message discret et lu) | fr : « Certaines plages n'ont pas été ajoutées : elles chevauchaient les vôtres. » ; ar : « لم تُضَف بعض الفترات: كانت تتداخل مع فتراتكم. » | ☑ (2026-12-15) |
+| `proSlots.week.title` | fr : « Votre semaine » ; ar : « أسبوعكم » | ☑ (2026-12-15) |
+| `proSlots.week.help` | fr : « Changez les heures jour par jour. Pour chaque plage, choisissez visio ou sur place. » ; ar : « غيّروا الساعات يومًا بيوم. لكل فترة، اختاروا الفيديو أو الحضور. » | ☑ (2026-12-15) |
+| `common.day.monday` (nouvelle clé commune) | fr : « lundi » ; ar : « الاثنين » | ☑ (2026-12-15) |
+| `common.day.tuesday` | fr : « mardi » ; ar : « الثلاثاء » | ☑ (2026-12-15) |
+| `common.day.wednesday` | fr : « mercredi » ; ar : « الأربعاء » | ☑ (2026-12-15) |
+| `common.day.thursday` | fr : « jeudi » ; ar : « الخميس » | ☑ (2026-12-15) |
+| `common.day.friday` | fr : « vendredi » ; ar : « الجمعة » | ☑ (2026-12-15) |
+| `common.day.saturday` | fr : « samedi » ; ar : « السبت » | ☑ (2026-12-15) |
+| `common.day.sunday` | fr : « dimanche » ; ar : « الأحد » | ☑ (2026-12-15) |
+| `proSlots.range.to` (visible seulement, caché au lecteur d'écran) | fr : « à » ; ar : « – » | ☑ (2026-12-15) |
+| `proSlots.range.start` (lu) | fr : « Début, {day}, plage {n} » ; ar : « البداية، {day}، الفترة {n} » | ☑ (2026-12-15) |
+| `proSlots.range.end` (lu) | fr : « Fin, {day}, plage {n} » ; ar : « النهاية، {day}، الفترة {n} » | ☑ (2026-12-15) |
+| `proSlots.range.modeLegend` (lu, nom du groupe « Visio / Sur place ») | fr : « Visio ou sur place, {day}, {hours} » ; ar : « فيديو أو حضوريًا، {day}، {hours} » | ☑ (2026-12-15) |
+| `proSlots.range.remove` (lu, nom de la corbeille) | fr : « Retirer la plage du {day}, {hours} » ; ar : « حذف فترة {day}، {hours} » | ☑ (2026-12-15) |
+| `proSlots.range.removed` (lu) | fr : « Plage retirée. » ; ar : « تم حذف الفترة. » | ☑ (2026-12-15) |
+| `proSlots.range.midnightHint` | fr : « Une fin à 00:00 veut dire minuit, à la fin de la journée. » ; ar : « النهاية على 00:00 تعني منتصف الليل، في آخر اليوم. » | ☑ (2026-12-15) |
+| `proSlots.day.add` | fr : « Ajouter une plage » ; ar : « إضافة فترة » | ☑ (2026-12-15) |
+| `proSlots.day.empty` | fr : « Aucune plage » ; ar : « لا توجد فترات » | ☑ (2026-12-15) |
+| `proSlots.mode.video` | fr : « Visio » ; ar : « فيديو » | ☑ (2026-12-15) |
+| `proSlots.mode.inPerson` | fr : « Sur place » ; ar : « حضوريًا » | ☑ (2026-12-15) |
+| `proSlots.allModes.label` | fr : « Toutes les plages : » ; ar : « كل الفترات: » | ☑ (2026-12-15) |
+| `proSlots.allModes.video` | fr : « Tout en visio » ; ar : « الكل عبر الفيديو » | ☑ (2026-12-15) |
+| `proSlots.allModes.inPerson` | fr : « Tout sur place » ; ar : « الكل حضوريًا » | ☑ (2026-12-15) |
+| `proSlots.allModes.doneVideo` (lu) | fr : « Toutes les plages sont en visio. » ; ar : « كل الفترات عبر الفيديو. » | ☑ (2026-12-15) |
+| `proSlots.allModes.doneInPerson` (lu) | fr : « Toutes les plages sont sur place. » ; ar : « كل الفترات حضورية. » | ☑ (2026-12-15) |
+| `proSlots.back` | fr : « Retour » ; ar : « رجوع » | ☑ (2026-12-15) |
+| `proSlots.save` | fr : « Enregistrer » ; ar : « حفظ » | ☑ (2026-12-15) |
+| `common.saving` (existante, réutilisée) | fr : « Enregistrement… » ; ar : « جارٍ الحفظ… » | ☑ (2026-12-15) |
+| `common.loading` (existante, réutilisée, chargement depuis les Réglages) | fr : « Chargement… » ; ar : « جارٍ التحميل… » | ☑ (2026-12-15) |
+| `common.offline` (existante, réutilisée) | fr : « Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez. » ; ar : « يبدو أنكم غير متصلين بالإنترنت. تحققوا من الاتصال ثم أعيدوا المحاولة. » | ☑ (2026-12-15) |
+| `proSlots.saved` (depuis les Réglages) | fr : « Vos créneaux sont enregistrés. » ; ar : « تم حفظ أوقاتكم. » | ☑ (2026-12-15) |
+| `proSlots.existingUnchanged` (depuis les Réglages) | fr : « Les rendez-vous déjà pris ne changent pas. » ; ar : « المواعيد المحجوزة مسبقًا لا تتغير. » | ☑ (2026-12-15) |
+| `proSlots.error.summaryTitle` | fr : « Vérifiez vos créneaux : » ; ar : « تحققوا من أوقاتكم: » | ☑ (2026-12-15) |
+| `proSlots.error.noRange` | fr : « Ajoutez au moins une plage, ou cochez une proposition. » ; ar : « أضيفوا فترة واحدة على الأقل، أو اختاروا اقتراحًا. » | ☑ (2026-12-15) |
+| `proSlots.error.timeRequired` (sous la plage : une heure vidée) | fr : « Indiquez l'heure de début et l'heure de fin. » ; ar : « أدخلوا ساعة البداية وساعة النهاية. » | ☑ (2026-12-15) |
+| `proSlots.error.quarterHour` (sous la plage) | fr : « Choisissez une heure au quart d'heure près, par exemple 9 h 15 ou 9 h 30. » ; ar : « اختاروا ساعة بالربع، مثلًا 09:15 أو 09:30. » | ☑ (2026-12-15) |
+| `proSlots.error.endBeforeStart` (sous la plage) | fr : « L'heure de fin doit être après l'heure de début. » ; ar : « يجب أن تكون ساعة النهاية بعد ساعة البداية. » | ☑ (2026-12-15) |
+| `proSlots.error.overlap` (sous la plage) | fr : « Cette plage chevauche celle de {hours}. Changez l'une des deux. » ; ar : « هذه الفترة تتداخل مع فترة {hours}. غيّروا إحداهما. » | ☑ (2026-12-15) |
+| `proSlots.error.summary.timeRequired` (ligne de l'encadré, lien vers la plage) | fr : « Le {day} : une heure manque. » ; ar : « يوم {day}: إحدى الساعات غير محددة. » | ☑ (2026-12-15) |
+| `proSlots.error.summary.quarterHour` | fr : « Le {day} : une heure n'est pas au quart d'heure. » ; ar : « يوم {day}: إحدى الساعات ليست بالربع. » | ☑ (2026-12-15) |
+| `proSlots.error.summary.endBeforeStart` | fr : « Le {day} : une heure de fin est à corriger. » ; ar : « يوم {day}: يجب تصحيح ساعة نهاية إحدى الفترات. » | ☑ (2026-12-15) |
+| `proSlots.error.summary.overlap` | fr : « Le {day} : deux plages se chevauchent. » ; ar : « يوم {day}: فترتان متداخلتان. » | ☑ (2026-12-15) |
+| `proSlots.warning.tooShort` (information, non bloquante) | fr : « Cette plage est plus courte qu'un rendez-vous de {n} min : aucun client ne pourra la réserver. » ; ar : « هذه الفترة أقصر من موعد مدته {n} دقيقة: لن يتمكن أي زبون من حجزها. » | ☑ (2026-12-15) |
+| `proSlots.error.saveFailed` | fr : « Vos créneaux n'ont pas pu être enregistrés. Réessayez dans un instant. » ; ar : « تعذّر حفظ أوقاتكم. أعيدوا المحاولة بعد قليل. » | ☑ (2026-12-15) |
 
 ## Hors périmètre
 - Congés, jours bloqués, exceptions ponctuelles (partie 13.4).
@@ -63,6 +118,21 @@ Aucune.
 - 2026-12-14, PO : la semaine commence le **lundi** [P], à confirmer par le designer (S-012).
 - 2026-12-14, PO : visio ou sur place — question 5 posée au porteur ; recommandation : le mode se choisit **pour chaque plage horaire**, visio proposée par défaut. Si le porteur répond non : un seul mode pour tous les rendez-vous du professionnel (CA3 tel quel).
 - 2026-12-14, porteur : « Oui, par plage horaire » (décision 20.4). CA3 réécrit en conséquence par l'architecte ; texte des clés `proSlots.mode.*` à fixer par le PO pour un choix par plage.
+- 2026-12-15, PO (textes et règles, à partir de la maquette P3 validée, décision 23) : table « Textes exacts » fixée ; elle reprend la maquette sauf les écarts ci-dessous. Règles métier :
+  - **Arrivée** : 60 minutes choisies (S-001), **rien de coché** (décision 23), les 7 jours du lundi au dimanche (S-012, confirmé par le designer) affichent « Aucune plage ».
+  - **Propositions** (S-011, valeurs inchangées) [P] : « En semaine, en journée » = lundi à vendredi, 9 h – 12 h et 14 h – 18 h ; « En semaine, le soir » = lundi à vendredi, 18 h – 21 h ; « Le samedi matin » = samedi, 9 h – 13 h. Les trois se cumulent sans conflit (14 h – 18 h et 18 h – 21 h se touchent, ce qui est accepté). La coupure de 12 h à 14 h couvre aussi la prière du vendredi. Les heures des propositions sont **définies une seule fois** (constante de `packages/domain`) ; les textes `….detail` les reçoivent en paramètres au lieu de les recopier.
+  - **Mode** : toute plage nouvelle ou venue d'une proposition est **en visio** (CA3) ; « Tout sur place » est visible au-dessus de la semaine pour le professionnel qui ne reçoit qu'en cabinet. Point à observer au pilote : un professionnel qui ne reçoit que sur place et ne touche pas au mode publierait des plages en visio.
+  - **État d'une case** (remplace la règle de la maquette, partie 5) : la case reflète le **dernier geste**. Cochée par le professionnel, elle reste cochée, même si certaines de ses plages n'ont pas été ajoutées (message `preset.kept`) ; elle se décoche quand il la décoche, ou quand il retire ou change les heures d'une des plages qu'elle a ajoutées. Raison : avec la règle de la maquette, une case qu'on vient de cocher pouvait se décocher aussitôt (plage chevauchée), ce qui déroute. Au chargement depuis les Réglages, une case est cochée si toutes ses plages sont présentes avec leurs heures d'origine (règle de la maquette). Décocher retire seulement les plages ajoutées par cette case dont les heures n'ont pas changé, quel que soit leur mode (maquette).
+  - **« Ajouter une plage »** (maquette) : jour vide → 9 h – 12 h ; sinon, de la fin de la dernière plage, pour 3 h, sans dépasser minuit ; s'il reste moins de 15 minutes avant minuit, la plage est créée à 9 h – 12 h (un chevauchement éventuel est signalé à l'enregistrement). Toujours en visio.
+  - **Heures au quart d'heure** [P] : 00, 15, 30 ou 45 minutes, sur le navigateur et sur le serveur ; sinon `error.quarterHour`. Raison : les créneaux partent du début de la plage (S-020) ; une plage à 9 h 07 donnerait des rendez-vous à 9 h 07, 10 h 07, peu lisibles pour le client. Le contrôle natif du navigateur est désactivé (`noValidate`) pour que le message soit le nôtre, dans la langue de l'interface.
+  - **Contrôles à l'enregistrement** (CA4), dans cet ordre pour une plage : heure vide → `timeRequired` ; heure hors quart d'heure → `quarterHour` ; fin pas après début → `endBeforeStart` (début égal à la fin compris) ; puis chevauchement dans le même jour → `overlap`. Plages qui se touchent : acceptées. Aucune plage → `noRange`. Une ligne d'encadré par plage fautive, dans l'ordre des jours.
+  - **Minuit** : une fin à 00:00 veut dire minuit, fin de la journée ; la plage de 00:00 à 00:00 vaut la journée entière et est acceptée. Dans les textes construits par le code, cette fin s'écrit « 24 h » en français et « 24:00 » en arabe (« 22 h – 24 h »), jamais « 0 h », qui ferait croire à une plage à l'envers. Le champ d'heure, lui, montre 00:00. `midnightHint` s'affiche sous une plage dont la fin est 00:00.
+  - **Plage trop courte** : avertissement `warning.tooShort` **gardé** [P], non bloquant, quand la plage dure moins que la durée choisie (S-020 : un créneau finit au plus tard à la fin de la plage, donc aucun créneau). Pas d'avertissement pour une plage qui n'est pas un multiple de la durée (reste perdu en fin de plage) : ce serait trop de bruit.
+  - **Écriture des heures** (`principes.md`, partie 5) : français « 9 h », « 14 h 30 » (minutes écrites seulement si elles ne sont pas 00, espaces insécables), plage « 9 h – 12 h » ; arabe « 09:00 », plage « 09:00 – 12:00 », comme `formatTimeOfDay` et le champ d'heure ; toujours 24 heures, chiffres occidentaux. En arabe, chaque plage est dans un bloc isolé de gauche à droite (`<bdi dir="ltr">` ou équivalent), début à gauche.
+  - **Aucune mention de fuseau** sur cet écran (décisions 25 et 26) ; heures du professionnel (`Africa/Casablanca` par défaut).
+  - **Écarts avec la maquette** : (1) paramètres en anglais (`{day}`, `{hours}`) au lieu de `{jour}`, `{heures}` ; (2) noms des jours **en minuscules** en français (« Retirer la plage du lundi ») et lignes de l'encadré tournées en « Le {day} : … » pour que le jour ne commence jamais une phrase ; les titres de jour s'affichent avec une majuscule par la mise en forme (français seulement) ; (3) `….detail` avec heures en paramètres (voir plus haut) ; (4) titre arabe et nom de l'étape « أوقاتكم المتاحة » (« vos horaires disponibles ») au lieu de « أوقاتكم » seul, trop vague, même mot dans les deux comme au ticket 009 ; la clé de l'étape devient `proSetup.stepName.slots` (modèle du ticket 009) ; (5) `preset.kept` réécrit : « Certaines plages existaient déjà : elles sont gardées » ne disait pas que des plages de la proposition manquaient ; (6) `midnightHint` sans signe « = » ; (7) fin de `overlap` : « Changez l'une des deux » (fr) et « غيّروا إحداهما » (ar) ; (8) heures arabes sur deux chiffres (« 09:00 ») comme le reste du produit, au lieu de « 9:00 » ; (9) lignes de l'encadré réécrites pour rester justes quand le début est égal à la fin.
+  - **Nouvelles clés** (absentes de la maquette) : `proSetup.stepName.slots`, `range.modeLegend` (le groupe se lisait « Lundi, 9 h – 12 h » sans dire de quoi il s'agit), `error.timeRequired`, `error.quarterHour` et leurs lignes d'encadré. Réutilisées : `common.saving`, `common.loading`, `common.offline`. Nouvelles clés communes : `common.day.*`.
+  - **Registre des sources** : S-011 précisé (heures définies une fois, cumul sans conflit), et trois choix [P] à y ajouter (pas de 15 minutes, avertissement « plage trop courte », état des cases) ; à reporter dans `docs/sources.md` avec la recette.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
