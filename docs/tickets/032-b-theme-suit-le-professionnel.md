@@ -1,7 +1,7 @@
 # Ticket 032-b — Le thème suit le professionnel : son espace et les pages de ses clients
 
 - **Statut** : à faire
-- **Taille** : S
+- **Taille** : M (S jusqu'au 2026-12-15 ; voir « Décisions »)
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : 032
 - **Dépendances** : 002, 008, 032-a
@@ -27,6 +27,9 @@ Chaque page sait sous quel jeu s'afficher, sans que les écrans aient à s'en oc
   - `app/(app)/not-found.tsx` (appelé par `notFound()` dans une page : lien de professionnel inconnu ou en cours de suppression, page masquée) : langue du visiteur (cookie), comme le reste de `(app)` ;
   - `app/global-not-found.tsx` (adresse qui ne correspond à rien) : remplace le contenu provisoire du ticket 039 ; **plus aucun import d'un chemin interne de Next.js** (`next/dist/…`). Cette page est générée à l'avance et ne peut pas lire le cookie : elle affiche son texte **dans les deux langues**, français puis arabe (bloc `lang="ar" dir="rtl"`), avec un lien vers l'accueil.
   - Statut 404 et `noindex` dans les deux cas ; test e2e de chaque cas, `fr` et `ar` (le test `adresse-inconnue` du 039 est adapté) ; axe sans violation critique ou sérieuse.
+- [ ] CA10 : **nom de l'autre langue en police du système** : variable commune `--font-system` définie une fois dans `common.css` (pile `system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif`, la même que la police de secours), utilisée par le libellé du lien de langue dans les quatre jeux ; ce n'est pas un jeton de thème (la liste de `themes.md` partie 3 ne change pas). Même taille, graisse, couleur, soulignement et zone de 48 px qu'avant ; `lang` et `hreflang` inchangés. Tests : police calculée du libellé = pile du système (« العربية » en `fr`, « Français » en `ar`, quatre jeux) ; sur une page en français, Argile et Nuit et safran ne téléchargent **qu'un fichier de police** (aucun fichier arabe) ; 320 px à 200 % sans texte coupé ; captures avant / après du lien en Argile et Nuit et safran, en français, montrées au porteur avec une ligne d'explication (avis du designer, `docs/revues/2026-12-15-032a-points-visuels-designer.md`).
+- [ ] CA11 : **composant de chargement commun** (`components/ui/`) : icône et texte (`common.loading`) qui passe à la ligne entre les mots sans laisser les points de suspension seuls sur une ligne ; utilisé par la page d'exemple à la place du motif recopié ; e2e à 320 px / 200 % dans la police la plus large (Nuit et safran), `fr` et `ar`. Les écrans suivants l'utilisent au lieu de recopier le motif.
+- [ ] CA12 : **fond de la page** : en tirant la page au-delà de son bord (téléphone), le fond visible est celui du jeu affiché (`--color-bg`), pas un blanc par défaut : le jeu s'applique à `<html>` / `<body>` ou équivalent, sans script ; et **un seul `ThemeScope` par page** : test (unitaire ou e2e sur chaque mise en page créée ici) qui échoue si une page en contient deux (deux `data-theme` imbriqués ou deux balises `theme-color`).
 - [ ] CA8 : tests automatiques ; suite complète verte ; captures de P1 (produit) et d'une page de l'espace provisoire en A, B, C jointes à la PR.
 
 ## Conditions de vérification
@@ -56,6 +59,10 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, architecte : C4 ouvert depuis « Mes rendez-vous » (C7, identité du produit) s'affiche dans le thème du professionnel de ce rendez-vous (ADR 007).
+- 2026-12-15, architecte (après la revue + QA du ticket 032-a ; ADR 007, « Complément du 2026-12-15 ») : CA10, CA11 et CA12 ajoutés.
+  - CA10 : recommandation du designer confirmée. Une **variable commune `--font-system`** plutôt qu'un jeton par thème : la valeur est la même partout, et la liste de référence des jetons reste inchangée. Gain : 23 à 31 Ko de police en moins sur les pages en français d'Argile et de Nuit et safran (pages de réservation ouvertes depuis WhatsApp). Rien à demander au porteur : on l'informe en une ligne avec les captures ; s'il préfère l'ancien rendu, retour arrière sans coût.
+  - CA11 et CA12 : points relevés par la QA du 032-a, à leur place ici parce que ce ticket pose le thème sur les vraies mises en page.
+  - Taille : avec CA9 (page « introuvable ») et ces trois ajouts, le ticket passe de S à **M**. Si le développeur le juge encore trop gros, il le signale avant de commencer : CA10 et CA11 pourraient alors former un petit ticket à part.
 - 2026-12-15, architecte (suite du ticket 039) : CA9 ajouté. La page « introuvable » soignée est faite ici, parce que c'est ce ticket qui pose l'identité du produit sur les pages communes (CA3) ; le ticket 014 la réutilise. Elle remplace le `global-not-found.tsx` provisoire du 039, qui importe un chemin interne de Next.js (sans garantie de stabilité) et s'affiche toujours en `fr`. **Langue** : la page des adresses inconnues est générée à l'avance (option `experimental.globalNotFound`) et ne lit pas le cookie ; la rendre à la demande pour lire le cookie n'est pas prévu par Next.js pour ce fichier. D'où un texte court **dans les deux langues** sur la même page, sans choix à faire par le visiteur ; la page appelée par `notFound()` dans `(app)` connaît la langue et n'en affiche qu'une. Maquette : le designer fixe la mise en page bilingue (petite planche, à valider avec les autres captures du ticket). Statut de recette PO passé à « requise » pour ces textes.
 
 ## Réalisation (développeur, JJ/MM/AAAA)

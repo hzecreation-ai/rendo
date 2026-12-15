@@ -51,6 +51,17 @@
 | Bord des champs | `#8E8293` | Champs, boutons à contour | Sur blanc 3,6:1 ; sur le crème 3,2:1 |
 | Erreur | `#B0144A` | Comme dans l'appli | Sur blanc 6,9:1 ; sur le crème 6,1:1 |
 
+**Jetons propres à l'appli** *(ajout du 2026-12-15, designer, après le ticket 032-a ; aucune couleur nouvelle, rien à revalider par le porteur)* : pour que l'identité du produit ait la même liste de jetons que les thèmes (`themes.md`, partie 3) :
+
+| Jeton | Valeur | Contraste |
+|---|---|---|
+| Accent `--color-accent` / `--color-on-accent` | lilas pâle `#EFE4F0` / prune `#5B2A63` (comme Argile : accent = sélection douce) | 8,7:1 |
+| Jour en cours `--color-today-bg` / `-text` / `-border` | prune plein `#5B2A63` / blanc / aucun bord (comme Argile) | texte 10,7:1 ; pastille sur le crème 9,5:1 |
+| Désactivé (fond / texte) | `#ECE6EE` / `#6E6072` | 4,8:1 |
+| Arrondis | boutons, créneaux, étiquettes en pilule ; champs 12 px ; cartes 18 px ; pastille 12 px | — |
+
+Aucune page du produit n'a d'agenda aujourd'hui : le jour en cours ne sert que si une page du produit montre un jour un calendrier. Avis : `docs/revues/2026-12-15-032a-points-visuels-designer.md`.
+
 **Typographie** : grands titres en **Fraunces** 600 (latin) et **Noto Naskh Arabic** 600 (arabe), deux polices libres (OFL). Tout le reste dans la **police du téléphone ou de l'ordinateur** : rien à télécharger pour le texte courant.
 **Symbole d'intention** (pas un logo) : un carnet prune au coin replié.
 **Distinct des thèmes** : aucun thème n'a de titres à empattements ni de prune ; aucun outil de rendez-vous connu n'utilise ce mélange (les leurs sont bleus et en police droite).
@@ -189,3 +200,4 @@ Les phrases « Le rappel part tout seul » et « en un geste » décrivent le p�
 - 2026-12-14 — création (designer) : trois pistes, planches `produit-a.html`, `produit-b.html`, `produit-c.html` ; recommandation « Carnet ».
 - 2026-12-14 — correction après la remarque du porteur : la vitrine des trois thèmes, la phrase « Votre page, à votre image : trois thèmes au choix. », la légende des thèmes et la mention du thème Argile à l'inscription sont retirées des trois planches ; elles sont remplacées par un exemple de page de réservation et de rappel WhatsApp ; bandeau « ce n'est pas la page finale » ajouté.
 - 2026-12-14 — nom du produit (designer) : le produit s'appelle Rendo (décision 28) ; renvoi vers `logo.md` pour le logo et l'icône. Les planches de cette étape (`identite/produit-a.html`, `-b`, `-c`) sont gardées telles quelles, avec l'ancien nom de travail.
+- 2026-12-15 — jetons propres à l'appli (designer, ticket 032-a) : accent et jour en cours confirmés (lilas pâle / prune ; prune plein / blanc), désactivé et arrondis notés ici ; aucune couleur nouvelle.

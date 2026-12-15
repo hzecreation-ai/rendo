@@ -5,8 +5,10 @@ import type { ReactNode } from "react";
 import { Button, Spinner } from "../../../../components/ui/button";
 import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
 import { Message } from "../../../../components/ui/message";
+import { ThemeScope } from "../../../../components/theme-scope";
 import { TextField } from "../../../../components/ui/text-field";
 import { areSamplePagesEnabled } from "../../../../sample-pages";
+import { DEFAULT_THEME_SET, isThemeSet } from "../../../../styles/themes/theme-sets";
 
 const PAGE_PATH = "/exemples/elements-de-base";
 
@@ -32,17 +34,25 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 /**
- * Page d'exemple interne (ticket 007, CA5) : les éléments de base dans le thème A « Argile », dans la langue
- * choisie. Non reliée depuis le produit ; absente en production (`sample-pages.ts`).
- * Le thème est posé ici en dur : le composant qui pose le thème du professionnel arrive au ticket 032-a.
+ * Page d'exemple interne (ticket 007, CA5 ; ticket 032-a, CA8) : les éléments de base dans la langue choisie,
+ * dans le jeu de valeurs demandé par l'adresse (`?theme=night-saffron`, `ink`, `brand` ; `clay` par défaut,
+ * et pour toute valeur inconnue). Non reliée depuis le produit ; absente en production (`sample-pages.ts`).
+ * Ce choix par l'adresse n'existe que sur cette page interne : dans le produit, le thème suit le professionnel.
  */
-export default async function SampleElementsPage() {
+export default async function SampleElementsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   if (!areSamplePagesEnabled(process.env)) notFound();
   const t = await getTranslations("sampleElements");
   const tCommon = await getTranslations("common");
+  const requestedTheme = (await searchParams).theme;
+  const theme = isThemeSet(requestedTheme) ? requestedTheme : DEFAULT_THEME_SET;
+  const returnTo = theme === DEFAULT_THEME_SET ? PAGE_PATH : `${PAGE_PATH}?theme=${theme}`;
 
   return (
-    <div data-theme="clay" className="min-h-dvh font-body">
+    <ThemeScope theme={theme} className="min-h-dvh font-body">
       <main className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-6 md:px-8 md:py-10">
         <header className="flex flex-col gap-2">
           <h1 className="font-heading text-title leading-tight font-semibold md:text-title-lg">
@@ -103,16 +113,17 @@ export default async function SampleElementsPage() {
           <Message variant="error">{tCommon("error.generic")}</Message>
           <p role="status" className="flex items-center gap-2 text-text-muted">
             <Spinner />
-            {tCommon("loading")}
+            {/* Un mot seul peut être plus large que l'écran à 200 % (police large) : il passe à la ligne. */}
+            <span className="min-w-0 [overflow-wrap:anywhere]">{tCommon("loading")}</span>
           </p>
         </Section>
 
         <Section id="language" title={tCommon("language.label")}>
           <div>
-            <LanguageSwitcher returnTo={PAGE_PATH} />
+            <LanguageSwitcher returnTo={returnTo} />
           </div>
         </Section>
       </main>
-    </div>
+    </ThemeScope>
   );
 }

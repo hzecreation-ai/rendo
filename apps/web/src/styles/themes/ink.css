@@ -1,0 +1,52 @@
+/*
+ * Thème C « Encre » (décision 19).
+ * Valeurs de docs/design/themes.md, partie 3 (validé par le porteur le 2026-12-14, décision 22),
+ * et de la maquette validée docs/design/maquettes/elements-de-base.html (décision 23).
+ * Pas d'ombre : les cartes sont délimitées par un bord.
+ */
+[data-theme="ink"] {
+  --color-primary: #16161d;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #3a3a46;
+  --color-primary-soft: #f4f4f2;
+  --color-primary-text: #16161d;
+  --color-accent: #16161d;
+  --color-on-accent: #ffffff;
+  --color-text: #16161d;
+  --color-text-muted: #5c5c66;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-nav-bg: #f4f4f2;
+  --color-border-input: #8a8a93;
+  --color-border: #e2e2df;
+  --color-disabled-bg: #e6e6e3;
+  --color-disabled-text: #6b6b73;
+  --color-focus: #16161d;
+  --color-avatar-bg: #16161d;
+  --color-avatar-text: #ffffff;
+  /* Jour en cours : plein encre, texte blanc, sans bord. */
+  --color-today-bg: #16161d;
+  --color-today-text: #ffffff;
+  --color-today-border: transparent;
+
+  --radius-control: 6px;
+  --radius-button: 6px;
+  --radius-slot: 6px;
+  --radius-tag: 4px;
+  --radius-card: 8px;
+  --radius-avatar: 6px;
+
+  --shadow-card: none;
+
+  /* Marque de l'entrée active du menu : trait de 3 px au début (à droite en arabe), couleur du texte. */
+  --nav-active-mark: 3px;
+
+  /* Page en français : IBM Plex Sans seule ; un mot arabe isolé (lien de langue) prend la police du système. */
+  --font-body: var(--font-plex), system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  --font-heading: var(--font-body);
+}
+
+/* Page en arabe : IBM Plex Sans Arabic, qui contient aussi les lettres latines et les chiffres de Plex Sans. */
+[data-theme="ink"]:lang(ar) {
+  --font-body: var(--font-plex-arabic), system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+}

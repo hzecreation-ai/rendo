@@ -3,7 +3,7 @@
  * Valeurs de docs/design/themes.md, partie 3 (validé par le porteur le 2026-12-14, décision 22),
  * et de la maquette validée docs/design/maquettes/elements-de-base.html (décision 23).
  * Les noms des jetons sont déclarés une seule fois dans `@theme` (app/globals.css) ; ce fichier n'en donne
- * que les valeurs. Les thèmes B, C et l'identité du produit suivent le même modèle (ticket 032-a).
+ * que les valeurs. Chaque jeu définit exactement la même liste de jetons (test `theme-tokens.test.ts`).
  */
 [data-theme="clay"] {
   --color-primary: #a63d1f;
@@ -25,6 +25,7 @@
   --color-focus: #a63d1f;
   --color-avatar-bg: #f6e3da;
   --color-avatar-text: #a63d1f;
+  /* Jour en cours : plein terre cuite, texte blanc, sans bord. */
   --color-today-bg: #a63d1f;
   --color-today-text: #ffffff;
   --color-today-border: transparent;

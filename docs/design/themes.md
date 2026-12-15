@@ -224,8 +224,10 @@ Trois thèmes = trois familles de polices (quatre fichiers pour Encre, qui a une
 5. Le texte s'affiche tout de suite dans la police du téléphone, puis bascule (`font-display: swap`), avec une police de secours aux mesures ajustées pour que la page ne « saute » pas (l'outil de polices de Next.js le fait).
 6. **Exception, le menu « Thème »** : il a besoin des trois polices pour ses aperçus. Il ne charge que le poids 600 des deux autres familles, à l'ouverture de l'écran ; si elles tardent, l'aperçu s'affiche avec la police de secours. Cet écran n'est vu que par le professionnel, le plus souvent sur ordinateur.
 7. La page de présentation ne charge que la police de l'identité du produit.
+8. **Encre en arabe : une seule famille** (2026-12-15, architecte, avec l'accord de la QA ; ticket 032-a) : les pages arabes d'Encre n'utilisent que **IBM Plex Sans Arabic**, qui contient aussi les lettres latines et les chiffres dessinés pour aller avec Plex Sans. Plex Sans n'est donc pas téléchargée sur une page arabe. Rendu identique sur les captures. Règle générale : **une seule famille de police par page**, dans les trois thèmes et l'identité du produit, en français comme en arabe.
+9. **Nom de l'autre langue dans la police du système** (2026-12-15, designer et architecte ; mis en œuvre au ticket 032-b) : « العربية » sur une page française et « Français » sur une page arabe sont écrits avec la variable commune `--font-system` (`common.css`), pour ne pas télécharger tout un alphabet pour un seul mot.
 
-Poids des fichiers : **non mesuré** ; à vérifier au premier ticket d'interface (objectif de l'architecture : page de réservation affichée en 2,5 s au plus sur réseau lent).
+Poids des fichiers (mesurés au ticket 032-a le 2026-12-15, page d'exemple, en-têtes compris) : Argile 64,2 Ko ; Nuit et safran 54,2 Ko ; Encre 40,0 Ko en français, 98,8 Ko en arabe (Plex Sans Arabic n'existe qu'en graisses fixes) ; identité du produit 18,4 Ko en français, 68,5 Ko en arabe. Budget de l'architecture : **100 Ko par page**, mesurés sur le corps des fichiers (ADR 007, complément du 2026-12-15).
 
 ---
 
@@ -265,6 +267,7 @@ Poids des fichiers : **non mesuré** ; à vérifier au premier ticket d'interfac
 - 2026-12-14 — création (designer), après la décision 19 du porteur : trois thèmes, A par défaut, correction de l'annulation, menu « Thème », règle d'application ; correction du porteur du même jour intégrée (les thèmes n'apparaissent pas sur la page de présentation ni sur l'inscription).
 - 2026-12-14 — nom du produit (designer) : le produit s'appelle Rendo (décision 28) ; renvois vers `logo.md`. Le logo ne contient aucune couleur ni police des thèmes. Les planches `identite/direction-*.html` et `menu-theme.html` gardent l'ancien nom de travail.
 - 2026-12-14 — noms des jetons (architecte, après la revue du ticket 007) : `--font-family` → `--font-body` ; ajout de `--radius-button` et `--font-heading` ; `--today-*` → `--color-today-*`. Aucune valeur ni aucun rendu des trois thèmes ne change ; rien à revalider par le porteur.
+- 2026-12-15 — partie 7 (architecte, après le ticket 032-a) : Encre en arabe en une seule famille (point 8) ; nom de l'autre langue en police du système (point 9) ; poids mesurés et budget confirmé.
 
 ## Validation du porteur
 - **2026-12-14 — Système de thèmes validé.** « Je valide tout » : les trois thèmes, la solution pour l'annulation, la règle d'application du thème et « pas de thème sombre dans la première version » sont acceptés (décision 22 de `docs/decisions.md`).
