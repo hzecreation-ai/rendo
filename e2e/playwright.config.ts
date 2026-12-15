@@ -37,9 +37,11 @@ export default defineConfig({
     { name: "webkit-desktop", use: { ...devices["Desktop Safari"] } },
   ],
   // Le site construit (`next build`, fait par `pnpm test:e2e`) est servi en mode production, après avoir
-  // appliqué les migrations sur la base des tests (créée au besoin par Prisma).
+  // appliqué les migrations sur la base des tests (créée au besoin par Prisma) et chargé le jeu de démonstration
+  // (trois professionnels fictifs, un par thème, ticket 032-b, CA6 : leurs pages `/demo-salma`, `/demo-karim`,
+  // `/demo-yasmine`). Chargé une fois, avant les tests : aucun test ne le recharge.
   webServer: {
-    command: `pnpm --filter @rdv/db db:deploy && pnpm --filter @rdv/web start --port ${port}`,
+    command: `pnpm --filter @rdv/db db:deploy && pnpm --filter @rdv/db db:seed && pnpm --filter @rdv/web start --port ${port}`,
     url: baseURL,
     env: {
       // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.

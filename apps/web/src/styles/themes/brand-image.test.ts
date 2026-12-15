@@ -8,7 +8,9 @@ import { parseTokenBlocks } from "./css-tokens";
 describe("couleurs de l'image d'aperçu", () => {
   it("sont le prune et le crème de brand.css", () => {
     const css = readFileSync(path.join(import.meta.dirname, "brand.css"), "utf8");
-    const brand = parseTokenBlocks(css).find((block) => block.selector === '[data-theme="brand"]');
+    const brand = parseTokenBlocks(css).find(
+      (block) => block.selector.split(",")[0]!.trim() === '[data-theme="brand"]',
+    );
     expect(BRAND_PREVIEW_COLORS.background).toBe(brand?.tokens.get("--color-primary"));
     expect(BRAND_PREVIEW_COLORS.mark).toBe(brand?.tokens.get("--color-bg"));
   });

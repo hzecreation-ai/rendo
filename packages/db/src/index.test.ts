@@ -16,6 +16,8 @@ describe("exports de @rdv/db", () => {
       "SlotTakenError",
       "createDbClient",
       "deleteExpiredRateLimitCounters",
+      "findAccessLinkProfessional",
+      "findProfessionalBySlug",
       "findProfessionalByUserId",
       "forProfessional",
       "getDb",

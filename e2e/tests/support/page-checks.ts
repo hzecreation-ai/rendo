@@ -50,3 +50,25 @@ export async function layoutProblems(page: Page): Promise<string[]> {
     return problems;
   });
 }
+
+/**
+ * Un seul jeu par page (ticket 032-b, CA12) : un seul élément `data-theme` (donc aucun imbriqué) et une seule
+ * couleur de barre du navigateur. Renvoie le jeu de la page.
+ */
+export async function singleThemeOf(page: Page): Promise<string> {
+  const { themes, barColors } = await page.evaluate(() => ({
+    themes: [...document.querySelectorAll("[data-theme]")].map((element) =>
+      element.getAttribute("data-theme"),
+    ),
+    barColors: document.querySelectorAll('meta[name="theme-color"]').length,
+  }));
+  if (themes.length !== 1 || barColors !== 1) {
+    throw new Error(`un seul jeu attendu : data-theme ${JSON.stringify(themes)}, theme-color × ${barColors}`);
+  }
+  return themes[0]!;
+}
+
+/** Fond de `<html>` : celui qu'on voit en tirant la page au-delà de son bord (ticket 032-b, CA12). */
+export async function pageBackground(page: Page): Promise<string> {
+  return page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+}

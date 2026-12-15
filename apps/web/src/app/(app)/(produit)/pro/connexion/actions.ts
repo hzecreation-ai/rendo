@@ -11,11 +11,11 @@ import {
   type LoginFormState,
   parseLoginIntent,
   runLoginStep,
-} from "../../../../auth/login-flow";
-import { createLoginServices } from "../../../../auth/login-services";
-import { getAuth, getEmailSender } from "../../../../auth/server";
-import { clientIpFrom } from "../../../../server/client-ip";
-import { rateLimitHashKey } from "../../../../server/rate-limit";
+} from "../../../../../auth/login-flow";
+import { createLoginServices } from "../../../../../auth/login-services";
+import { getAuth, getEmailSender } from "../../../../../auth/server";
+import { clientIpFrom } from "../../../../../server/client-ip";
+import { rateLimitHashKey } from "../../../../../server/rate-limit";
 
 /** Texte d'un champ du formulaire, borné (rien d'énorme ne part vers la base ou les journaux). */
 function formText(formData: FormData, name: string, maxLength: number): string {

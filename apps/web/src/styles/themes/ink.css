@@ -4,7 +4,9 @@
  * et de la maquette validée docs/design/maquettes/elements-de-base.html (décision 23).
  * Pas d'ombre : les cartes sont délimitées par un bord.
  */
-[data-theme="ink"] {
+/* Aussi sur <html> (ticket 032-b, CA12) : le fond vu en tirant la page au-delà de son bord est celui du jeu. */
+[data-theme="ink"],
+:root:has([data-theme="ink"]) {
   --color-primary: #16161d;
   --color-on-primary: #ffffff;
   --color-primary-hover: #3a3a46;

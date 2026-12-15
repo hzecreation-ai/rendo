@@ -11,16 +11,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Button } from "../../../../components/ui/button";
-import { MailIcon } from "../../../../components/ui/icons";
-import { Message } from "../../../../components/ui/message";
-import { TextField } from "../../../../components/ui/text-field";
+import { Button } from "../../../../../components/ui/button";
+import { MailIcon } from "../../../../../components/ui/icons";
+import { Message } from "../../../../../components/ui/message";
+import { TextField } from "../../../../../components/ui/text-field";
 import {
   INITIAL_LOGIN_STATE,
   type LoginBoxError,
   type LoginError,
   type LoginIntent,
-} from "../../../../auth/login-flow";
+} from "../../../../../auth/login-flow";
 import { loginAction } from "./actions";
 
 /** Textes de l'écran, déjà traduits par la page (aucun fichier de traduction envoyé au navigateur). */

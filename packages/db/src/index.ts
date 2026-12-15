@@ -11,6 +11,11 @@ export {
   incrementRateLimitCounter,
   type RateLimitCounterHit,
 } from "./rate-limit-counter";
+export {
+  findAccessLinkProfessional,
+  findProfessionalBySlug,
+  type AccessLinkProfessional,
+} from "./public-lookups";
 export { RecordNotFoundError, SlotTakenError, isSlotOverlapError } from "./errors";
 export {
   findProfessionalByUserId,

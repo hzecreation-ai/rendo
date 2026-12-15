@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { Button, Spinner } from "../../../../components/ui/button";
+import { Button } from "../../../../components/ui/button";
 import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
+import { LoadingIndicator } from "../../../../components/ui/loading-indicator";
 import { Message } from "../../../../components/ui/message";
 import { ThemeScope } from "../../../../components/theme-scope";
 import { TextField } from "../../../../components/ui/text-field";
@@ -111,11 +112,7 @@ export default async function SampleElementsPage({
           <Message variant="info">{t("info")}</Message>
           <Message variant="success">{t("success")}</Message>
           <Message variant="error">{tCommon("error.generic")}</Message>
-          <p role="status" className="flex items-center gap-2 text-text-muted">
-            <Spinner />
-            {/* Un mot seul peut être plus large que l'écran à 200 % (police large) : il passe à la ligne. */}
-            <span className="min-w-0 [overflow-wrap:anywhere]">{tCommon("loading")}</span>
-          </p>
+          <LoadingIndicator label={tCommon("loading")} />
         </Section>
 
         <Section id="language" title={tCommon("language.label")}>

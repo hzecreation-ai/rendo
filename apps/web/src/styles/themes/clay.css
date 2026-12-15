@@ -5,7 +5,9 @@
  * Les noms des jetons sont déclarés une seule fois dans `@theme` (app/globals.css) ; ce fichier n'en donne
  * que les valeurs. Chaque jeu définit exactement la même liste de jetons (test `theme-tokens.test.ts`).
  */
-[data-theme="clay"] {
+/* Aussi sur <html> (ticket 032-b, CA12) : le fond vu en tirant la page au-delà de son bord est celui du jeu. */
+[data-theme="clay"],
+:root:has([data-theme="clay"]) {
   --color-primary: #a63d1f;
   --color-on-primary: #ffffff;
   --color-primary-hover: #83301a;

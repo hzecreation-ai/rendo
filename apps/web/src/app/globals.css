@@ -80,6 +80,12 @@
   html {
     /* Pas de thème sombre en V1 (themes.md, partie 9). */
     color-scheme: light;
+    /*
+     * Fond de toute la page, aussi au-delà de ses bords (téléphone qu'on tire vers le bas) : celui du jeu affiché,
+     * que chaque fichier de thème pose aussi sur `<html>` (`:root:has([data-theme=…])`), sans script (ticket 032-b,
+     * CA12). Un seul `ThemeScope` par page : un seul jeu possible.
+     */
+    background-color: var(--color-bg);
   }
 
   body {

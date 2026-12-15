@@ -1,4 +1,4 @@
-import { type DbClient, findProfessionalByUserId } from "@rdv/db";
+import { type DbClient, findProfessionalByUserId, type Professional } from "@rdv/db";
 
 /** Écran P1, connexion et inscription du professionnel (ADR 007, architecture partie 7.0). */
 export const PRO_LOGIN_PATH = "/pro/connexion";
@@ -14,6 +14,10 @@ export const PRO_PROFILE_PATH = "/pro/profil";
  * n'existe pas (première connexion, ou profil pas encore rempli), l'agenda ensuite.
  */
 export async function professionalHomePath(db: DbClient, userId: string): Promise<string> {
-  const professional = await findProfessionalByUserId(db, userId);
+  return homePathOf(await findProfessionalByUserId(db, userId));
+}
+
+/** Même règle, pour un profil déjà lu (`null` : pas encore de profil). */
+export function homePathOf(professional: Professional | null): string {
   return professional ? PRO_HOME_PATH : PRO_PROFILE_PATH;
 }
