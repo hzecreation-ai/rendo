@@ -160,6 +160,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     3. À la proposition de l'architecte (le champ d'heure du téléphone peut afficher « AM/PM », se couper à 320 px avec police agrandie, et écrire minuit « 12:00 AM ») : « Oui, une liste au quart d'heure ». Sur P3, chaque heure se choisit dans une liste (« 9 h », « 9 h 15 »… jusqu'à « 24 h »), à la place de la roue du téléphone. Change la maquette P3 validée le 2026-12-14 (décision 23) sur ce point.
     4. Durée des rendez-vous : « On laissera au pro de définir la durée par défaut de ses rdv ». C’est déjà le cas sur P3 ; à la question posée ensuite, le porteur garde les six choix (15, 30, 45, 60, 90, 120 min, 60 présélectionné), sans durée libre.
 
+38. **Le lien de réservation sort de l'inscription** (2026-12-15). Après avoir essayé la recette, le porteur : « pkoi il est dans les etape d'enregistrement ! ça doit tout simplement etre une fonctionnalité dans le compte pro ! mais pâs necessairement pendant l'enregistrement ! ». À la proposition du chef de projet (inscription en deux étapes, « Étape 1 sur 2 : votre profil » puis « Étape 2 sur 2 : vos créneaux » ; après l'enregistrement des créneaux, arrivée sur l'agenda ; sur l'agenda, un bouton bien visible « Votre lien de réservation » vers la page du lien, sans coche ni « Étape 3 sur 3 », en attendant le menu), il répond : « oui vas-y ». Remplace, pour l'écran P4, le « premier passage » de la maquette P4 et du ticket 011. Ticket 011-b.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
