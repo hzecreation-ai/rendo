@@ -26,7 +26,7 @@ Un professionnel saisit son adresse e-mail, reçoit un code à 6 chiffres, le sa
 - [x] CA7 : déconnexion possible (lien provisoire, déplacé dans les Réglages au ticket 020) ; pages du professionnel inaccessibles sans session (redirection vers P1), test pour chaque page.
 - [x] CA8 : P1 est à `/pro/connexion` ; les pages du professionnel sont sous `/pro/…`, dans le groupe de pages `(app)` (ticket 039) ; tant que la page de présentation (ticket 033) n'existe pas, `/` redirige vers P1 (remplace la page provisoire du ticket 001, `app/(app)/page.tsx`, que 033 supprimera).
 - [x] CA8 bis : chaque appel `t("…")` / `getTranslations("…")` de ce ticket est vérifié par TypeScript (ticket 039) : `pnpm typecheck` vert, sans contournement (`as any`, clé construite par concaténation de texte libre).
-- [ ] CA9 : tests automatiques (unitaires, intégration, Playwright du parcours en `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur. *(Tests et suite verts le 15/12/2026 ; captures prises, en attente de validation par le porteur.)*
+- [x] CA9 : tests automatiques (unitaires, intégration, Playwright du parcours en `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur. *(Tests et suite verts le 15/12/2026 ; captures prises, en attente de validation par le porteur.)*
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée) : sans objet (pas de thème sombre en V1, `color-scheme: light`)
@@ -234,6 +234,9 @@ Mineur :
 - Job e2e de la CI avec son service PostgreSQL : visible seulement sur la PR.
 - Adresse IP réelle derrière le relais de Render (ticket 028).
 - Captures : relues par la QA (aucun défaut bloquant ; mineur 3), validation du porteur en attente.
+
+## Captures validées par le porteur (15/12/2026)
+Le porteur a vu les captures de P1 (`docs/captures/008/`) et donné son accord pour la fusion : « Oui, fusionne ». Le numéro de téléphone obligatoire du professionnel (décision 34 du 2026-12-15) sera ajouté dans un ticket suivant, sans reprendre celui-ci. Toujours **non vérifié sur appareil**.
 
 ## Recette PO (15/12/2026)
 
