@@ -56,6 +56,7 @@ Sur `/connexion`, le client saisit son numéro WhatsApp, reçoit un code à 6 ch
 Aucune.
 
 ## Décisions
+- 2026-12-15, PO (décision 34 du porteur) : la ligne « Connexion du client par e-mail […] rejetée » du hors périmètre est **caduque** : le client peut créer son compte par e-mail (code e-mail, comme le ticket 008). L'architecte décide si l'e-mail entre dans ce ticket ou dans un sous-ticket à part ; côté métier, la règle du CA3 ne change pas : les fiches `Client` ne se relient au compte que par un **numéro prouvé** par un code WhatsApp, jamais par un numéro tapé sans code ni par une adresse e-mail. Unicité du numéro et de l'adresse entre tous les comptes (S-027). Voir la fiche parent 027.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

@@ -140,6 +140,13 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 33. **Le professionnel peut aussi se connecter par un code reçu sur WhatsApp** (2026-12-15). Pendant la revue du ticket 008 (connexion par code e-mail), le porteur demande : « faut aussi penser au numéro de téléphone aussi, pas que le mail non ? » Proposition du chef de projet : réutiliser la connexion par code WhatsApp construite pour le client à l'étape 9, sans SMS. Réponse du porteur : « Oui, à l'étape 9 ». Le professionnel garde Google et le code par e-mail ; le code WhatsApp s'ajoute à l'étape 9. Le ticket 008 ne change pas. Complète le point 7 de la décision 17.
 
+34. **E-mail et téléphone : deux identifiants uniques, équivalents pour se connecter** (2026-12-15). À la question de l'architecte sur le rattachement d'un compte e-mail et d'un numéro WhatsApp, le porteur répond : « pendant la création de compte, les 2 info sont obligatoires ! email et tel au moins pour le professionnel ; après pour les clients, ils peuvent choisir d'utiliser email ou numéro de tel, mais une fois ces 2 info renseignées dans le compte pro/client, le user peut se connecter à ce moment-là via son mail ou tel, aucune différence. email et tel uniques ». Donc :
+    1. **Professionnel** : e-mail **et** numéro de téléphone obligatoires à la création du compte.
+    2. **Client** : il choisit l'e-mail ou le numéro de téléphone pour créer son compte ; il peut ajouter l'autre ensuite.
+    3. **Connexion** : dès que le compte porte les deux, on se connecte indifféremment par l'un ou par l'autre (code par e-mail ou code WhatsApp).
+    4. **Unicité** : une adresse e-mail et un numéro ne peuvent appartenir qu'à un seul compte.
+    Remplace la proposition de l'architecte (numéro relié plus tard depuis les Réglages) et précise la décision 33. Conséquences sur les tickets à établir par le PO et l'architecte.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

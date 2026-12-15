@@ -54,6 +54,7 @@ Une page publique, simple, en français et en arabe, au vouvoiement, dit qui éd
 
 ## Décisions
 - 2026-12-14, PO (avis) : page simple, `fr` et `ar`, vouvoiement, textes écrits par le PO d'après la partie 9 de l'architecture ; ticket placé à l'étape 8, avant 026 ; liens depuis C2, P1 et les Réglages.
+- 2026-12-15, PO (décision 34 du porteur) : la page cite, pour le professionnel, l'adresse e-mail **et le numéro WhatsApp, tous deux obligatoires**, gardés pour la connexion ; le numéro n'est jamais montré à ses clients ; il est transmis à Meta quand un code est envoyé sur WhatsApp (à partir de l'étape 9). Pour le client qui crée un compte : son numéro ou son adresse e-mail (au choix), transmis à Meta ou au service d'envoi des e-mails pour le code. Texte final écrit par le PO au moment du ticket.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

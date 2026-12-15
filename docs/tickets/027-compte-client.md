@@ -26,6 +26,13 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
 - 2026-12-14, architecte : un professionnel qui a aussi des rendez-vous comme client garde deux usages séparés (pas de mélange des écrans) ; cas rare, à confirmer par le PO.
 - 2026-12-14, PO : **confirmé** — deux usages séparés, sans mélange des écrans.
 - 2026-12-15, architecte (décision 33) : le ticket 040 (hors de cette fiche) réutilise la connexion par code WhatsApp de 027-a pour le professionnel. Un même numéro vérifié = un seul `User` ; les écrans restent séparés (C6/C7 d'un côté, `/pro/…` de l'autre). Garde-fous notés dans 027-c et 036. 027-a doit donc écrire l'envoi et la vérification du code de façon réutilisable (rien de propre à C6 dans la fonction d'envoi), et ses compteurs de débit par numéro doivent pouvoir être partagés.
+- 2026-12-15, PO (décision 34 du porteur ; avis `docs/revues/2026-12-15-decision-34-identifiants-po.md`) :
+  1. Le client crée son compte **au choix par son numéro WhatsApp ou par son e-mail**, prouvé par un code ; le numéro est proposé d'abord (prérempli depuis C3 ; sur C6, formulaire WhatsApp affiché, lien « Recevoir plutôt un code par e-mail »), un seul formulaire de code visible à la fois.
+  2. Il **ajoute l'autre ensuite** depuis C7, prouvé par un code ; dès qu'il a les deux, il entre par l'un ou l'autre, dans le même compte. Sous-ticket à créer par l'architecte (proposition : 027-d), avant 027-z.
+  3. Ses rendez-vous sont reliés à son compte **seulement par un numéro prouvé** (règle de 027-a inchangée). Un compte entré par e-mail sans numéro voit C7 vide, avec une seule action « Ajouter mon numéro WhatsApp » (question 3 au porteur, proposition par défaut). On ne relie jamais un rendez-vous par un numéro non prouvé.
+  4. Unicité : une adresse et un numéro = un seul compte (S-027) ; ajout d'un identifiant déjà pris → refus, sans dire à qui il appartient ; pas de fusion.
+  5. Les rappels partent toujours vers le numéro donné à la réservation, quel que soit l'identifiant du compte.
+  6. Maquettes C6 et C7 à compléter par le designer (choix WhatsApp / e-mail, ajout de l'autre identifiant, C7 vide sans numéro).
 - 2026-12-14, architecte : C6 et C7 portent l'identité du produit (communs à plusieurs professionnels) ; un rendez-vous ouvert depuis C7 s'affiche dans le thème de son professionnel (ADR 007). Suppression du compte client : sous-ticket 027-c.
 
 ## Points à relire par un professionnel (domaine sensible)

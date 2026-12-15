@@ -53,6 +53,7 @@ Sur P1, le bouton « Continuer avec Google » devient l'action principale (le co
 Aucune.
 
 ## Décisions
+- 2026-12-15, PO (décision 34 du porteur) : rien ne change sur P1 ni dans la portée demandée à Google (nom et e-mail seulement : on ne demande **pas** le numéro à Google). Sur P2, le nom reste prérempli, mais le numéro WhatsApp est à taper (ticket 009) : P2 n'est plus un simple « Continuer » ; le chronométrage du ticket 011 en tient compte.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
