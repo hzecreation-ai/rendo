@@ -44,13 +44,56 @@
 - [x] Réseau lent
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `landing.meta.title` / `landing.meta.description` | à fixer par le PO (fr, ar ; dépend du nom du produit) | ☐ |
-| `landing.hero.title` (accroche au vouvoiement) / `landing.hero.subtitle` | à fixer par le PO | ☐ |
-| `landing.cta.createAccount` / `landing.cta.openSpace` | à fixer par le PO | ☐ |
-| `landing.section.*` (blocs de présentation, fixés avec la maquette) | à fixer par le PO | ☐ |
-| `landing.footer.privacy` / `landing.footer.language` | à fixer par le PO | ☐ |
+Fixés par le PO le 15/12/2026 (espace de noms `landing`, fichiers `packages/i18n/src/messages/{fr,ar}/landing.json`). Les mêmes clés existent en `fr` et en `ar`. Les lignes marquées **corrigé** diffèrent du fichier actuel : le développeur reprend le texte de ce tableau.
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `meta.title` | Rendo — vos rendez-vous clients en un seul endroit | روندو — مواعيد زبائنكم في مكان واحد | ☑ |
+| `meta.description` (**corrigé**, fr et ar) | Pour les professionnels au Maroc : partagez votre lien, vos clients réservent. Rappel sur WhatsApp et visio dans le navigateur. En français et en arabe. | للمهنيين في المغرب: شاركوا رابطكم ويحجز زبائنكم. تذكير عبر واتساب ومكالمة فيديو في المتصفح. بالعربية وبالفرنسية. | ☑ |
+| `meta.imageAlt` | Logo de Rendo | شعار روندو | ☑ |
+| `skipLink` | Aller au contenu | الانتقال إلى المحتوى | ☑ |
+| `logo.name` / `logo.homeLabel` | Rendo / Rendo, accueil | روندو / روندو، الصفحة الرئيسية | ☑ |
+| `nav.label` / `nav.login` | Navigation / Se connecter | التنقل / تسجيل الدخول | ☑ |
+| `hero.kicker` | Pour tous les professionnels qui reçoivent sur rendez-vous | لجميع المهنيين الذين يعملون بالمواعيد | ☑ |
+| `hero.title` (accroche validée le 2026-12-14) | Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit. | سواء كنتم أساتذة أو مدربين أو غير ذلك، أديروا جميع مواعيد زبائنكم في مكان واحد. | ☑ |
+| `hero.subtitle` | Partagez votre lien : vos clients choisissent leur créneau. Le rappel part tout seul sur WhatsApp, et la visio s'ouvre en un geste. | شاركوا رابطكم: يختار زبائنكم الموعد الذي يناسبهم. يُرسَل التذكير تلقائيًا عبر واتساب، وتُفتح مكالمة الفيديو بلمسة واحدة. | ☑ |
+| `cta.createAccount` | Créer votre compte | أنشئوا حسابكم | ☑ |
+| `cta.alreadyAccount` | Vous avez déjà un compte ? | لديكم حساب؟ | ☑ |
+| `cta.openSpace` | non créée (variante non retenue en V1) | — | — |
+| `example.caption` | Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client. | مثال: صفحة الحجز لدى مهنية، والتذكير الذي يتلقاه زبونها. | ☑ |
+| `example.alt` (**corrigé**, ar seulement) | Exemple : la page de réservation d'une professionnelle, avec visio ou sur place à côté de chaque heure, et le rappel reçu par son client sur WhatsApp, avec Je confirme et J'annule. | مثال: صفحة الحجز لدى مهنية، مع الفيديو أو الحضور بجانب كل ساعة، والتذكير الذي يتلقاه زبونها عبر واتساب، مع أؤكد وألغي. | ☑ |
+| `example.reminderLabel` | Rappel sur WhatsApp | تذكير عبر واتساب | ☑ |
+| `example.reminderText` | Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15. | موعدكم مع نادية التازي غدًا، الثلاثاء 22 دجنبر، على الساعة 11:15. | ☑ |
+| `example.confirm` / `example.cancel` | Je confirme / J'annule | أؤكد / ألغي | ☑ |
+| `example.page.initials` / `.name` / `.job` | NT / Nadia Tazi / Coach en prise de parole | ن ت / نادية التازي / مدربة في فن الخطابة | ☑ |
+| `example.page.chooseSlot` / `.continue` | Choisissez un créneau / Continuer | اختاروا موعدًا / متابعة | ☑ |
+| `example.page.day1` à `day4` | lun. / mar. / mer. / jeu. | الاثنين / الثلاثاء / الأربعاء / الخميس | ☑ |
+| `example.page.time1` à `time6` | 9 h 45 / 10 h 30 / 11 h 15 / 14 h 45 / 15 h 30 / 16 h 15 | 09:45 / 10:30 / 11:15 / 14:45 / 15:30 / 16:15 | ☑ |
+| `section.points.link` | Un lien à partager. Vos clients n'installent rien. | رابط تشاركونه. لا يحتاج زبائنكم إلى تثبيت أي شيء. | ☑ |
+| `section.points.reminder` | Un rappel sur WhatsApp, pour confirmer ou annuler. | تذكير عبر واتساب للتأكيد أو الإلغاء. | ☑ |
+| `section.points.video` | La visio s'ouvre depuis le rappel, en un geste. | تُفتح مكالمة الفيديو من التذكير بلمسة واحدة. | ☑ |
+| `section.steps.title` | Comment ça marche | كيف يعمل؟ | ☑ |
+| `section.steps.1.title` / `.text` | Créez votre compte / Avec Google, ou avec un code reçu par e-mail. Aucun mot de passe à retenir. | أنشئوا حسابكم / عبر Google، أو برمز يصلكم عبر البريد الإلكتروني. لا كلمة مرور لتتذكروها. | ☑ |
+| `section.steps.2.title` / `.text` | Indiquez vos créneaux / Cochez vos jours et vos heures. Pour chaque plage : visio ou sur place. | حدّدوا أوقاتكم / اختاروا أيامكم وساعاتكم. لكل فترة: فيديو أو حضوريًا. | ☑ |
+| `section.steps.3.title` / `.text` | Partagez votre lien / Envoyez-le sur WhatsApp. Vos clients réservent, et le rendez-vous arrive dans votre agenda. | شاركوا رابطكم / أرسلوه عبر واتساب. يحجز زبائنكم، ويظهر الموعد في جدول مواعيدكم. | ☑ |
+| `section.clients.title` | Pour vos clients aussi, c'est simple | وبالنسبة لزبائنكم، الأمر بسيط أيضًا | ☑ |
+| `section.clients.noAccount` | Pas de compte à créer pour réserver la première fois : un nom et un numéro WhatsApp suffisent. | لا حاجة لإنشاء حساب للحجز أول مرة: يكفي الاسم ورقم واتساب. | ☑ |
+| `section.clients.reminders` | Un rappel sur WhatsApp la veille et une heure avant, pour confirmer ou annuler d'un geste. | تذكير عبر واتساب في اليوم السابق وقبل ساعة، للتأكيد أو الإلغاء بلمسة واحدة. | ☑ |
+| `section.clients.video` | La visio s'ouvre dans le navigateur, sans rien installer. Elle n'est jamais enregistrée. | تُفتح مكالمة الفيديو في المتصفح دون تثبيت أي شيء، ولا تُسجَّل أبدًا. | ☑ |
+| `section.clients.exampleAlt` | Exemple : le rappel reçu une heure avant un rendez-vous en visio, avec Je confirme, J'annule et Rejoindre la visio. | مثال: التذكير قبل ساعة من موعد عبر الفيديو، مع أؤكد وألغي والانضمام إلى مكالمة الفيديو. | ☑ |
+| `section.clients.exampleLabel` | Rappel sur WhatsApp, une heure avant | تذكير عبر واتساب، قبل ساعة | ☑ |
+| `section.clients.exampleText` | Votre rendez-vous en visio avec Nadia Tazi commence à 11 h 15. | يبدأ موعدكم عبر الفيديو مع نادية التازي على الساعة 11:15. | ☑ |
+| `section.clients.exampleJoin` | Rejoindre la visio | الانضمام إلى مكالمة الفيديو | ☑ |
+| `section.clients.exampleNote` | Exemple de rappel. Son texte exact sera fixé plus tard. | مثال للتذكير. سيُحدَّد نصه النهائي لاحقًا. | ☑ |
+| `section.all.title` | Tout au même endroit | كل شيء في مكان واحد | ☑ |
+| `section.all.agenda` | Votre agenda, sur ordinateur et sur téléphone. | جدول مواعيدكم، على الحاسوب وعلى الهاتف. | ☑ |
+| `section.all.history` | L'historique de chaque client et le nombre de vos rendez-vous. | سجل كل زبون وعدد مواعيدكم. | ☑ |
+| `section.all.languages` | En français et en arabe. | بالعربية وبالفرنسية. | ☑ |
+| `final.title` | Commencez par votre lien. | ابدؤوا برابطكم. | ☑ |
+| `footer.privacy` | Confidentialité (clé créée par le ticket 037 avec son lien) | الخصوصية | — |
+| lien de langue | reprend `common.language.*` (pas de `landing.footer.language`) | — | ☑ |
+
+Arabe : relu par le PO (forme polie au pluriel, mots du Maroc : « دجنبر », « زبائن », chiffres occidentaux) ; relecture par un locuteur natif marocain toujours conseillée avant la publication publique (ticket 028), sans bloquer ce ticket.
 
 ## Hors périmètre
 - Prix, abonnement, paiement ; témoignages ; chiffres d'usage ou de résultats ; blog ; formulaire de contact (non prévus).
@@ -111,6 +154,30 @@ Mesures (Chromium téléphone, site construit) : polices 17,7 Ko (`fr`) et 67,1 
 
 ## Revue + QA (JJ/MM/AAAA)
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (15/12/2026)
+
+**Faite sur dossier** : lecture du ticket, de la maquette, des fichiers `landing.json` (fr, ar) et des captures `docs/captures/033/` (fr et ar, téléphone, ordinateur, 320 px à 200 %). Pas d'essai sur appareil.
+
+**Verdict : accepté avec réserves.** Les réserves sont deux corrections de texte, à faire **dans ce ticket avant la PR** (pas de nouveau ticket) :
+1. `landing.meta.description`, fr et ar : ajouter « Pour les professionnels au Maroc » / « للمهنيين في المغرب » en tête (texte exact dans « Textes exacts »). Raison : le produit ne sert que le Maroc (décision 25) ; la description vue dans Google doit le dire pour ne pas attirer un professionnel d'ailleurs, et c'est le mot qu'un professionnel marocain cherche. Environ 150 caractères en fr, dans la limite d'affichage.
+2. `landing.example.alt`, ar : le texte lu par le lecteur d'écran disait « نوع الموعد » (le type de rendez-vous) et omettait « أؤكد / ألغي » ; aligné sur le français.
+
+Vérifications faites :
+- **Périmètre** : chaque promesse correspond aux sept points et à leurs précisions (lien, réservation sans compte avec nom et numéro WhatsApp — écran C2, deux rappels la veille et une heure avant, « je confirme / j'annule », visio dans le navigateur sans installation et jamais enregistrée, visio ou sur place par plage, historique et nombre de rendez-vous, fr et ar, ordinateur et téléphone). Aucun prix, paiement, annuaire, témoignage, chiffre, ni métier privilégié (« prof, coach ou autre » est l'accroche validée) ; aucune mention des thèmes (vérifiée aussi sur les captures).
+- **Vouvoiement** : partout en fr ; forme polie au pluriel en ar (`principes.md`, partie 3), boutons au pluriel ou en forme nominale.
+- **Arabe** : naturel pour un lecteur marocain (« دجنبر », « زبائن », « حضوريًا », chiffres occidentaux) ; rien de faux.
+- **Mêmes clés fr / ar** : oui (comparées une à une).
+- **Titre pour les moteurs** : 50 caractères, nom du produit en tête : conforme.
+- Les exemples (Nadia Tazi, rappels) sont présentés comme des exemples ; le texte réel des rappels viendra du ticket 021-c.
+
+Points de vigilance (non bloquants) :
+- « La visio s'ouvre **en un geste** » et « confirmer ou annuler **d'un geste** » sont des promesses : la recette des tickets de visio et de rappel vérifiera qu'un seul appui depuis le rappel suffit (la demande d'accès à la caméra du navigateur est tolérée). Sinon, ces textes seront revus.
+- « Avec Google » et les blocs des étapes 5 à 8 (rappels, visio, historique) décrivent des fonctions pas encore faites : sans conséquence tant que la page reste en recette, non indexée ; elle ne devient publique qu'au ticket 028, quand tout existe. Pas besoin de masquer ces blocs d'ici là.
+- Le lien « Confidentialité » (ticket 037) doit être présent avant la publication publique.
+
+Décisions du PO (15/12/2026) :
+- **« Créer votre compte »** (et non « Créer mon compte ») : c'est la planche validée par le porteur et la règle du vouvoiement partout. Le chef de projet aligne CA2 de ce ticket et l'architecture (partie 7.0).
+- **Pages des professionnels `/{slug}` : non indexées par les moteurs de recherche en V1** (`noindex`, absentes du plan du site), comme c'est déjà le cas. Raisons : le produit n'est pas un annuaire, chaque professionnel amène ses clients par son lien (« Ce que le produit ne fait pas », point 3) ; un psychologue ou un thérapeute ne doit pas voir son activité exposée dans Google sans l'avoir choisi (données sensibles, loi 09-08) ; décision facile à rouvrir plus tard, par exemple sous forme d'un choix laissé au professionnel, si les entretiens de terrain le demandent.
+- Pas de redirection automatique de `/` selon la langue du navigateur : confirmé (le lien « العربية » est visible en haut de page).
 
 ## PR
