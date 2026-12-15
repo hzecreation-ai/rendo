@@ -130,6 +130,33 @@ export function forProfessional(db: DbClient, professionalId: string) {
       return db.weeklyAvailability.create({ data: { weekday, startLocal, endLocal, mode, professionalId } });
     },
 
+    /**
+     * Écran P3 « Vos créneaux » (ticket 010) : remplace **toute** la semaine type et la durée d'un rendez-vous, en
+     * une seule transaction (jamais une semaine à moitié enregistrée). Les rendez-vous déjà pris ne sont pas
+     * touchés : ils gardent leurs heures et leur mode (CA3). Plages déjà vérifiées par `@rdv/domain`.
+     */
+    async replaceWeeklySchedule(schedule: {
+      appointmentDurationMin: number;
+      availabilities: readonly NewWeeklyAvailability[];
+    }): Promise<void> {
+      const data = schedule.availabilities.map(({ weekday, startLocal, endLocal, mode }) => ({
+        weekday,
+        startLocal,
+        endLocal,
+        mode,
+        professionalId,
+      }));
+      await db.$transaction(async (tx) => {
+        const { count } = await tx.professional.updateMany({
+          where: { id: professionalId },
+          data: { appointmentDurationMin: schedule.appointmentDurationMin },
+        });
+        ensureTouched(count, "Professionnel");
+        await tx.weeklyAvailability.deleteMany({ where: owned });
+        if (data.length > 0) await tx.weeklyAvailability.createMany({ data });
+      });
+    },
+
     async deleteWeeklyAvailability(availabilityId: string): Promise<void> {
       if (!isUuid(availabilityId)) {
         throw new RecordNotFoundError("Plage");

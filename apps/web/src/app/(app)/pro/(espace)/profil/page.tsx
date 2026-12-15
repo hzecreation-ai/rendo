@@ -1,9 +1,15 @@
-import { DISPLAY_NAME_MAX_LENGTH, DISPLAY_NAME_MIN_LENGTH, PROFESSION_MAX_LENGTH } from "@rdv/domain";
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  DISPLAY_NAME_MIN_LENGTH,
+  PROFESSION_MAX_LENGTH,
+  groupMoroccanMobileInput,
+} from "@rdv/domain";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { COUNT_MARKER, MAX_MARKER } from "../../../../../pro-profile/counter-template";
 import type { ProfileFormState } from "../../../../../pro-profile/profile-flow";
 import { requireProfileStep } from "../../../../../server/pro-guard";
+import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
 import { SETUP_STEP_COUNT, SetupHeader } from "../setup-header";
 import { type ProfileLabels, ProfileForm } from "./profile-form";
 
@@ -19,8 +25,14 @@ export async function generateMetadata(): Promise<Metadata> {
  * page). Un profil complet (nom et numéro) va directement à l'agenda (CA6) ; un compte sans numéro arrive ici avec
  * son nom et son métier déjà remplis.
  */
-export default async function ProProfilePage() {
-  const { account } = await requireProfileStep();
+export default async function ProProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  // Retour depuis P3 (ticket 010) : le profil complet s'ouvre ici au lieu de renvoyer à l'agenda.
+  const isBackFromSlots = (await searchParams)[BACK_FROM_SLOTS_PARAM] === BACK_FROM_SLOTS_VALUE;
+  const { account } = await requireProfileStep({ isBackFromSlots });
   const [t, tSetup, tCommon, tSpace] = await Promise.all([
     getTranslations("proProfile"),
     getTranslations("proSetup"),
@@ -62,7 +74,10 @@ export default async function ProProfilePage() {
     values: {
       displayName: account.professional?.displayName ?? account.userName.slice(0, DISPLAY_NAME_MAX_LENGTH),
       profession: account.professional?.profession ?? "",
-      phone: "",
+      // Numéro déjà déclaré (retour depuis P3) : remis en groupes, sans « +212 », affiché à part.
+      phone: account.professional?.declaredPhoneE164
+        ? groupMoroccanMobileInput(account.professional.declaredPhoneE164)
+        : "",
     },
     errors: {},
     isSaveFailed: false,
@@ -75,7 +90,7 @@ export default async function ProProfilePage() {
         stepLabel={tSetup("step", { current: 1, total: SETUP_STEP_COUNT, name: tSetup("stepName.profile") })}
         signOutLabel={tSpace("signOut")}
       />
-      <ProfileForm labels={labels} initialState={initialState} />
+      <ProfileForm labels={labels} initialState={initialState} isBackFromSlots={isBackFromSlots} />
     </>
   );
 }

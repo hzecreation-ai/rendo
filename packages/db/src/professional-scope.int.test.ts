@@ -117,6 +117,55 @@ describe("plages hebdomadaires", () => {
     expect(await world.b.listWeeklyAvailabilities()).toHaveLength(1);
   });
 
+  it("replaceWeeklySchedule : remplace toute la semaine et la durée de A, sans toucher B ni les rendez-vous", async () => {
+    await world.a.replaceWeeklySchedule({
+      appointmentDurationMin: 45,
+      availabilities: [
+        { weekday: 1, startLocal: "09:00", endLocal: "12:00", mode: "IN_PERSON" },
+        { weekday: 0, startLocal: "00:00", endLocal: "24:00", mode: "VIDEO" },
+      ],
+    });
+    const list = await world.a.listWeeklyAvailabilities();
+    expect(
+      list.map(({ weekday, startLocal, endLocal, mode }) => [weekday, startLocal, endLocal, mode]),
+    ).toEqual([
+      [0, "00:00", "24:00", "VIDEO"],
+      [1, "09:00", "12:00", "IN_PERSON"],
+    ]);
+    expect((await world.a.getProfile())?.appointmentDurationMin).toBe(45);
+    // Le rendez-vous déjà pris garde ses heures et son mode (CA3).
+    const kept = await world.a.getAppointment(world.appointmentA.id);
+    expect(kept).toMatchObject({
+      startsAt: world.appointmentA.startsAt,
+      endsAt: world.appointmentA.endsAt,
+      mode: "VIDEO",
+    });
+    // B ne change pas.
+    expect(await world.b.listWeeklyAvailabilities()).toEqual([world.availabilityB]);
+    expect((await world.b.getProfile())?.appointmentDurationMin).toBe(world.proB.appointmentDurationMin);
+  });
+
+  it("replaceWeeklySchedule : une erreur en cours de route n'enregistre rien (transaction)", async () => {
+    const before = await world.a.listWeeklyAvailabilities();
+    await expect(
+      world.a.replaceWeeklySchedule({
+        appointmentDurationMin: 30,
+        // Mode inconnu : refusé par la base après la suppression des anciennes plages.
+        availabilities: [{ weekday: 1, startLocal: "09:00", endLocal: "12:00", mode: "PHONE" as never }],
+      }),
+    ).rejects.toThrow();
+    expect(await world.a.listWeeklyAvailabilities()).toEqual(before);
+    expect((await world.a.getProfile())?.appointmentDurationMin).toBe(60);
+  });
+
+  it("replaceWeeklySchedule : un professionnel inconnu est refusé, rien n'est supprimé", async () => {
+    const ghost = forProfessional(db, "00000000-0000-4000-8000-000000000000");
+    await expect(
+      ghost.replaceWeeklySchedule({ appointmentDurationMin: 30, availabilities: [] }),
+    ).rejects.toBeInstanceOf(RecordNotFoundError);
+    expect(await world.b.listWeeklyAvailabilities()).toHaveLength(1);
+  });
+
   it("deleteWeeklyAvailability : A ne peut pas supprimer une plage de B", async () => {
     await expect(world.a.deleteWeeklyAvailability(world.availabilityB.id)).rejects.toBeInstanceOf(
       RecordNotFoundError,

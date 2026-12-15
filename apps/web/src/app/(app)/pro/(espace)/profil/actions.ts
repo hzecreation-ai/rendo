@@ -4,6 +4,7 @@ import { getDb } from "@rdv/db";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
+import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
 import { PRO_AFTER_PROFILE_PATH } from "../../../../../auth/paths";
 import {
   PROFILE_FIELD_LIMITS,
@@ -29,7 +30,9 @@ export async function saveProfileAction(
   _previous: ProfileFormState,
   formData: FormData,
 ): Promise<ProfileFormState> {
-  const { user } = await requireProfileStep();
+  const { user } = await requireProfileStep({
+    isBackFromSlots: formData.get(BACK_FROM_SLOTS_PARAM) === BACK_FROM_SLOTS_VALUE,
+  });
   const requestLocale = await getLocale();
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
 

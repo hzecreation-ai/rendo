@@ -12,3 +12,39 @@ export type { ExistingAppointment, FreeSlot, FreeSlotsInput, WeeklyAvailabilityR
 export { normalizeTimeZone, resolveClientTimeZone } from "./client-time-zone";
 export { formatTimeForClient, formatTimeOfDay, formatTimeZoneLabel } from "./format-time";
 export type { ClientTimeDisplay, ZonedTimeText } from "./format-time";
+
+// Ticket 010 : semaine type de l'écran P3 « Vos créneaux » (contrôles, propositions, écriture des plages).
+export {
+  DEFAULT_NEW_RANGE,
+  MAX_WEEKLY_RANGES,
+  MINUTES_PER_DAY,
+  NEW_RANGE_LENGTH_MIN,
+  QUARTER_HOUR_MIN,
+  SLOT_PRESET_IDS,
+  WEEKDAY_KEYS,
+  applyPreset,
+  checkWeeklySchedule,
+  endLocalToTimeInput,
+  formatClockTime,
+  formatTimeRange,
+  isQuarterHour,
+  isRangeShorterThan,
+  matchPresets,
+  nextRangeTimes,
+  parseTimeInput,
+  presetTimes,
+  rangeMinutes,
+  removePreset,
+  setAllModes,
+  sortDraftRanges,
+  toTimeInput,
+} from "./weekly-schedule";
+export type {
+  CheckedRange,
+  DraftRange,
+  RangeErrorCode,
+  RangeIssue,
+  SlotPresetId,
+  WeekdayKey,
+  WeeklyScheduleCheck,
+} from "./weekly-schedule";

@@ -1,5 +1,6 @@
 import { type DbClient, type ProAccount, findProAccountByUserId } from "@rdv/db";
 import { type ProOnboardingStep, getProOnboardingStep } from "@rdv/domain";
+import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "./back-from-slots";
 
 /** Écran P1, connexion et inscription du professionnel (ADR 007, architecture partie 7.0). */
 export const PRO_LOGIN_PATH = "/pro/connexion";
@@ -10,11 +11,23 @@ export const PRO_HOME_PATH = "/pro";
 /** Écran P2 « Votre profil » (ticket 009), première étape de la mise en route. */
 export const PRO_PROFILE_PATH = "/pro/profil";
 
+/** Écran P3 « Vos créneaux » (ticket 010), deuxième étape de la mise en route. */
+export const PRO_SLOTS_PATH = "/pro/creneaux";
+
 /**
- * Écran ouvert après P2. P3 « Vos créneaux » arrive au ticket 010, qui remplacera cette adresse ; en attendant,
- * l'agenda provisoire.
+ * P2 rouvert depuis « Retour » de P3 (ticket 010) : un profil complet n'est alors pas renvoyé à l'agenda, pour
+ * corriger son nom, son métier ou son numéro pendant la mise en route.
  */
-export const PRO_AFTER_PROFILE_PATH = PRO_HOME_PATH;
+export const PRO_PROFILE_FROM_SLOTS_PATH = `${PRO_PROFILE_PATH}?${BACK_FROM_SLOTS_PARAM}=${BACK_FROM_SLOTS_VALUE}`;
+
+/** Écran ouvert après P2 : P3 « Vos créneaux » (ticket 010). */
+export const PRO_AFTER_PROFILE_PATH = PRO_SLOTS_PATH;
+
+/**
+ * Écran ouvert après P3 au premier passage. P4 « Votre lien » arrive au ticket 011, qui remplacera cette adresse ;
+ * en attendant, l'agenda provisoire.
+ */
+export const PRO_AFTER_SLOTS_PATH = PRO_HOME_PATH;
 
 /**
  * Le numéro doit-il être prouvé par un code WhatsApp ? Toujours non au ticket 009 (numéro déclaré) ; l'interrupteur

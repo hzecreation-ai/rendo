@@ -1,6 +1,6 @@
 # Ticket 010 — Vos créneaux : jours, heures, durée, visio ou sur place (écran P3)
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
@@ -134,13 +134,39 @@ Aucune.
   - **Nouvelles clés** (absentes de la maquette) : `proSetup.stepName.slots`, `range.modeLegend` (le groupe se lisait « Lundi, 9 h – 12 h » sans dire de quoi il s'agit), `error.timeRequired`, `error.quarterHour` et leurs lignes d'encadré. Réutilisées : `common.saving`, `common.loading`, `common.offline`. Nouvelles clés communes : `common.day.*`.
   - **Registre des sources** : S-011 précisé (heures définies une fois, cumul sans conflit), et trois choix [P] à y ajouter (pas de 15 minutes, avertissement « plage trop courte », état des cases) ; à reporter dans `docs/sources.md` avec la recette.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 15/12/2026)
+
+### Ce qui a été fait
+- **Écran P3** (`/pro/creneaux`) conforme à la maquette et aux règles du PO du 2026-12-15 : bandeau « Étape 2 sur 3 : vos créneaux », titre (focus à l'arrivée), durée en six pastilles (60 min choisie), trois propositions cumulables, « Votre semaine » du lundi au dimanche (titres de niveau 3, majuscule par la mise en forme en français), « Tout en visio / Tout sur place », plages avec début, fin (champs d'heure, pas de 15 min), « Visio | Sur place » et corbeille, « Ajouter une plage » par jour, « Retour » et une seule action « Enregistrer ». Ordinateur : colonne de 900 px, plage sur une ligne (mode avant la corbeille), pied de page fixé avec « Retour » et « Enregistrer ». Téléphone : plage en petite carte (heures et corbeille, puis le mode), barre du bas fixée selon la règle des 30 em (comme P2). Aucune mention de fuseau.
+- **Règles** (`packages/domain/src/slots/weekly-schedule.ts`, utilisé par le navigateur **et** le serveur) : heures des propositions définies une seule fois (les textes `….detail` les reçoivent en paramètres) ; contrôles dans l'ordre `timeRequired` → `quarterHour` → `endBeforeStart` (égalité comprise) → `overlap` (la plage placée après à l'écran, avec celle qu'elle chevauche) ; `noRange` ; une ligne d'encadré par plage fautive, dans l'ordre des jours ; plages qui se touchent acceptées ; fin à 00:00 = minuit, enregistrée « 24:00 », 00:00 – 00:00 = journée entière ; « Ajouter une plage » (jour vide 9 h – 12 h, sinon 3 h après la dernière fin sans dépasser minuit, 9 h – 12 h s'il reste moins d'un quart d'heure) ; état des cases selon le dernier geste (cochée reste cochée avec `preset.kept` ; décochée si on la décoche, ou si on retire ou change les heures d'une de ses plages ; au chargement, cochée si toutes ses plages sont là) ; décocher retire seulement ses plages inchangées, quel que soit leur mode ; avertissement `tooShort` non bloquant ; écriture des heures fr « 9 h », « 14 h 30 », « 24 h » / ar « 09:00 », « 24:00 », plage arabe isolée de gauche à droite (caractères U+2066…U+2069, valables aussi dans les noms lus).
+- **Enregistrement** : `forProfessional(…).replaceWeeklySchedule` remplace toute la semaine et la durée **en une transaction** ; les rendez-vous ne sont jamais touchés (test d'intégration). Action serveur `saveSlotsAction` ; `pro-slots/slots-flow.ts` lit le formulaire (valeurs d'un navigateur contourné écartées, longueurs bornées), vérifie, enregistre ; journal sans message de la base.
+- **Champs non pilotés par React** (leçon du 009) : durée, cases, heures et modes en `defaultValue` / `defaultChecked`. À l'arrivée des scripts, le formulaire relit la page (durée, cases cochées entre-temps, heures) et applique les cases cochées ; le titre ne prend pas le focus si l'on est déjà dans un champ. Un choix changé par un geste (« Tout sur place », case décochée par une heure changée) recrée le champ concerné. L'envoi avec JavaScript passe par l'action sans réinitialiser le formulaire ; **sans JavaScript**, le serveur applique lui-même les cases cochées ou décochées.
+- **États** : encadré d'erreurs (`role="alert"`, focus, liens vers chaque plage fautive), message sous la plage (`aria-invalid`, `aria-describedby`), `midnightHint` sous une fin à 00:00, `tooShort` en information, « Enregistrement… » (double appui sans effet), `saveFailed`, hors ligne (rien ne part, on peut continuer à régler). Messages d'action (`range.removed`, `allModes.done*`) dans une zone `role="status"` unique ; `preset.kept` visible et lu.
+- **Accessibilité** : champs d'heure nommés « Début, lundi, plage 1 », groupe du mode « Visio ou sur place, lundi, 9 h – 12 h », corbeille « Retirer la plage du lundi, 9 h – 12 h », « Ajouter une plage » décrit par le nom du jour ; focus sur le début d'une plage ajoutée, sur « Ajouter une plage » après une corbeille. La corbeille existe en deux exemplaires (un seul affiché à la fois) pour que l'ordre du clavier suive l'ordre de l'écran sur téléphone comme sur ordinateur.
+- **Mise en route** : `PRO_AFTER_PROFILE_PATH` pointe vers P3 ; après P3, `PRO_AFTER_SLOTS_PATH` = l'agenda provisoire tant que P4 (ticket 011) n'existe pas.
+- **Textes** : `proSlots` (fr, ar), `proSetup.stepName.slots`, `common.day.*`, textes exacts du ticket.
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/slots/weekly-schedule.ts` (+ test), `slots/index.ts`.
+- Base : `packages/db/src/professional-scope.ts` (`replaceWeeklySchedule`), `professional-scope.int.test.ts` (3 cas : remplacement sans toucher B ni les rendez-vous, transaction annulée, professionnel inconnu).
+- Web : `app/(app)/pro/(espace)/creneaux/{page,slots-form}.tsx`, `creneaux/actions.ts` ; `pro-slots/{slots-flow,slots-services,label-template}.ts` (+ tests) ; `components/browser-state.ts` (« barre fixée », « en ligne », « scripts chargés », sortis de P2) ; `components/ui/icons.tsx` (coche, plus, corbeille, retour) ; `auth/paths.ts`, `auth/back-from-slots.ts` ; `server/pro-guard.ts`.
+- **Hors périmètre strict, signalé** : P2 (`profil/{page,profile-form,actions}.tsx`), voir « Retour » ci-dessous ; `profile-form.tsx` utilise `components/browser-state.ts` (même code, déplacé).
+- Textes : `packages/i18n/src/messages/{fr,ar}/{proSlots,proSetup,common}.json`, `messages/index.ts`.
+- E2E : `e2e/tests/vos-creneaux.spec.ts` (nouveau), `captures-010.spec.ts` (nouveau, sur demande), `votre-profil.spec.ts` (« Continuer » mène maintenant à P3).
 
 ### Comment tester
+- `pnpm check` : vert le 15/12/2026 (55 + 38 + 270 domaine, 100 % des lignes + 8 + 118 + 184 = 673 tests). `E2E_PORT=3172 pnpm test:e2e` : 724 réussis, 256 sautés (captures, cas propres à un format), 0 échec.
+- À la main : `pnpm dev`, se connecter, remplir P2 → P3. Cocher « En semaine, en journée » puis « Enregistrer » ; rouvrir `/pro/creneaux` (case et plages retrouvées). Essayer 9 h 07, une fin avant le début, deux plages qui se chevauchent, 00:00 – 00:00, une plage de 30 min avec une durée de 60 min.
+- Captures (non versionnées) : `docs/captures/010/` — A, B, C × téléphone et ordinateur (exemple de la maquette 1a : deux propositions, mercredi après-midi et samedi sur place) ; A en arabe × téléphone et ordinateur ; arrivée ; erreurs (aucune plage ; chevauchement, fin avant début, quart d'heure, plage trop courte, minuit) ; hors ligne ; 320 px à 200 % en Nuit et safran, fr et ar. Commande en tête de `captures-010.spec.ts`.
 
 ### Points d'attention pour la revue
+- **« Retour » vers P2** (maquette) : la garde de P2 renvoie tout profil complet à l'agenda (ticket 009, CA6), donc « Retour » ne pouvait pas marcher. Solution retenue : « Retour » ouvre `/pro/profil?depuis=creneaux` ; seule cette adresse (et le champ caché qu'elle ajoute au formulaire de P2, relu par l'action) laisse un profil complet rouvrir P2, numéro déclaré déjà rempli ; « Continuer » revient sur P3. Sans ce paramètre, CA6 du 009 est inchangé (test e2e). À valider par le tech-lead ou l'architecte.
+- **Depuis les Réglages (CA6, 2ᵉ moitié ; états 3a et 3h)** : l'écran des Réglages (ticket 020) n'existe pas. Le formulaire accepte déjà `context="settings"` (message `existingUnchanged`, pas de « Retour », champ caché relu par l'action), qui redirige alors vers une adresse provisoire (l'agenda). Restent au ticket 020 : la page sous les Réglages avec sa barre de titre (libellé « Retour aux réglages » à fixer par le PO, absent de la table), le squelette de chargement (`common.loading`) et l'affichage de `proSlots.saved`.
+- **Après P3** : l'agenda provisoire, jusqu'à P4 (ticket 011, `PRO_AFTER_SLOTS_PATH`).
+- **Champs d'heure natifs** : leur allure suit la langue du téléphone (« AM/PM » si le téléphone est en anglais des États-Unis, même sur la page arabe ; c'est le réglage par défaut de Playwright). Captures faites avec un navigateur en français, sauf à 320 px où Chrome garde « AM/PM » et où, à 200 %, la fin du champ est coupée (« 01:00 P »). `midnightHint` parle de « 00:00 », qu'un téléphone en 12 heures montre « 12:00 AM ». Champ en largeur automatique (6,5 em au moins).
+- **Captures pleine page** : la fenêtre est agrandie à la hauteur de la page pour que la barre fixée apparaisse en bas, et non au milieu de l'image.
+- **Cas marginal non traité** : une heure d'une plage venue d'une proposition changée *avant* le chargement des scripts laisse la case cochée (le serveur retire bien le rattachement de la plage).
+- **Non vérifié** : sur le téléphone Android du porteur et sur iPhone (champs d'heure natifs, en arabe surtout ; police système au maximum ; mode sombre forcé) ; textes arabes non relus par un locuteur natif ; captures pas encore validées par le porteur (CA8). `docs/sources.md` non modifié : à reporter par le PO avec sa recette.
 
 ## Revue + QA (JJ/MM/AAAA)
 

@@ -4,6 +4,15 @@
     "ar": "العربية",
     "label": "Langue"
   },
+  "day": {
+    "monday": "lundi",
+    "tuesday": "mardi",
+    "wednesday": "mercredi",
+    "thursday": "jeudi",
+    "friday": "vendredi",
+    "saturday": "samedi",
+    "sunday": "dimanche"
+  },
   "error": {
     "generic": "Une erreur est survenue. Réessayez dans un instant."
   },

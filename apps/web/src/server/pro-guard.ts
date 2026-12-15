@@ -32,9 +32,14 @@ export async function requireReadyPro(): Promise<
   return { ...context, professional };
 }
 
-/** Écran P2 : un professionnel dont le profil est complet (nom et numéro) va directement à l'agenda. */
-export async function requireProfileStep(): Promise<ProPageContext> {
+/**
+ * Écran P2 : un professionnel dont le profil est complet (nom et numéro) va directement à l'agenda, sauf s'il
+ * revient de P3 par « Retour » (`isBackFromSlots`, ticket 010) pour corriger son profil pendant la mise en route.
+ */
+export async function requireProfileStep(
+  { isBackFromSlots }: { isBackFromSlots: boolean } = { isBackFromSlots: false },
+): Promise<ProPageContext> {
   const context = await readContext();
-  if (onboardingStepOf(context.account).step === "READY") redirect(PRO_HOME_PATH);
+  if (onboardingStepOf(context.account).step === "READY" && !isBackFromSlots) redirect(PRO_HOME_PATH);
   return context;
 }
