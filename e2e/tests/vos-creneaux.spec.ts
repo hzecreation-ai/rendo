@@ -6,8 +6,8 @@ import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } fro
 // Ticket 010 : écran P3 « Vos créneaux » (durée, propositions, semaine, visio ou sur place), fr et ar, trois thèmes.
 
 const SLOTS_PATH = "/pro/creneaux";
-/** Écran ouvert après P3 au premier passage : l'agenda provisoire, jusqu'à P4 (ticket 011). */
-const AFTER_SLOTS = /\/pro$/;
+/** Écran ouvert après P3 au premier passage : P4 « Votre lien » (ticket 011). */
+const AFTER_SLOTS = /\/pro\/lien\?depuis=creneaux$/;
 const DAYS_FR = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const DAYS_AR = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"];
 

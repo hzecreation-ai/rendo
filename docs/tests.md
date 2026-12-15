@@ -454,6 +454,25 @@ Contre-épreuves faites (QA 010) : chevauchement en `<=` → 2 tests du domaine 
 
 Non couvert : téléphone Android du porteur et iPhone (champs d'heure natifs, AM/PM selon la langue du système, police système au maximum, mode sombre forcé) ; lecteur d'écran réel ; arabe relu par un locuteur natif ; écran des Réglages (ticket 020).
 
+### 7.8 Écran P4 « Votre lien » (ticket 011) — périmètre points 1 et 2, règle de conception 1, décisions PO du 2026-12-15 ; architecture 7.2
+Fichiers : `apps/web/src/pro-link/booking-link.test.ts` ; `apps/web/src/seo/site.test.ts` (`siteOrigin`) ; e2e `votre-lien.spec.ts`, `vos-creneaux.spec.ts` (« Enregistrer » → P4) ; captures à la demande : `captures-011.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T11-01 | lien (CA3) | `siteOrigin` (`SITE_URL`, sinon `RENDER_EXTERNAL_URL`, sinon `http://localhost:3000`) + `/{slug}`, jamais en dur ; affiché sans `https://`, copié et partagé avec ; le lien partagé ouvre bien C1 (lu dans le bouton WhatsApp, renforcé QA) | unitaire + e2e |
+| T11-02 | message WhatsApp (CA2) | `https://wa.me/?text=` + message entier encodé (`encodeURIComponent` : `&`, `?`, `#`, accents, arabe) ; langue de l'interface ; lien complet en dernier ; message préparé affiché = message qui part ; nouvel onglet, `noopener`, « s'ouvre dans WhatsApp » en description | unitaire + e2e |
+| T11-03 | copie (CA1) | adresse complète copiée ; « Lien copié » + `role="status"` ; retour au geste suivant ; copie refusée → `role="alert"`, lien complet affiché, focalisé et sélectionné ; copie de secours (sans presse-papiers moderne) : le focus reste sur le bouton (ajout QA) | e2e |
+| T11-04 | « Partager autrement » | seulement avec `navigator.share` **et** écran tactile ; même message `{ text }` ; absent sur ordinateur et sans partage | e2e (partage remplacé) |
+| T11-05 | deux situations | `?depuis=creneaux` : étape 3 sur 3, coche, « Votre lien est prêt » focalisé, « Aller à votre agenda » ; accès direct : « Votre lien », cadre de l'espace, ni étape ni agenda ; titre d'onglet `Votre lien · Rendo` dans les deux cas | e2e |
+| T11-06 | garde et cloisonnement | sans session → P1 ; profil incomplet → P2 ; sans créneaux → information + lien vers P3, partage possible ; un professionnel ne voit que son lien et ses créneaux (ajout QA) | e2e |
+| T11-07 | écran | fr et ar (RTL, lien LTR), trois thèmes × axe (premier passage, copie refusée, menu), 320 px à 200 % avec un lien de 80 caractères (aucun débordement, pas de « … »), barre du bas sur téléphone dans l'ordre du code, clavier seul (ordinateur, Chromium), hors ligne, sans JavaScript (lien et WhatsApp marchent), aucune mention de fuseau | e2e |
+| T11-08 | parcours « deux minutes » (CA5, garde-fou) | P1 → P2 → P3 (proposition cochée) → P4 sans erreur, fr et ar | e2e ; chronométrage à la main en recette |
+| T11-09 | textes | identiques au tableau « Textes exacts », fr et ar (21 clés, 42 textes, même jeu de clés fr/ar ; script QA) | script QA |
+
+Contre-épreuves faites (QA 011) : barre du bas non fixée → test « barre du bas » rouge ; adresse du site remplacée par `http://localhost:3000` en dur → test « premier passage » rouge (`localhost:3202` attendu) ; `encodeURIComponent` retiré → test unitaire « message entier encodé » rouge ; rendu du focus retiré de la copie de secours → test « copie sans presse-papiers moderne » rouge. Tout annulé.
+
+Non couvert : téléphone Android du porteur et iPhone (ouverture de l'appli WhatsApp, vrai panneau de partage, police système au maximum, mode sombre forcé) ; WhatsApp Web sur un ordinateur non connecté ; lecteur d'écran réel ; état « Réessayer » (lecture des plages en échec : pas de moyen simple de faire échouer une seule requête) ; production sans `SITE_URL` ni `RENDER_EXTERNAL_URL` (le lien serait `localhost:3000`, voir ticket 011, revue) ; chronométrage à la main (CA5) ; arabe relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

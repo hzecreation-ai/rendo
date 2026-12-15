@@ -195,3 +195,44 @@ export function BackIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** Bulle de discussion : « Partager sur WhatsApp » (maquette P4 ; pas de logo WhatsApp, règles de marque). */
+export function ChatIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 9 19.1z" />
+      <path d="M9 10.5h6M9 13.5h4" />
+    </Icon>
+  );
+}
+
+/** Deux feuilles : « Copier le lien ». */
+export function CopyIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+      <path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" />
+    </Icon>
+  );
+}
+
+/** Trois points reliés : le partage du téléphone (« Partager autrement »). */
+export function ShareIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <circle cx="18" cy="5.5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="18.5" r="2.5" />
+      <path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" />
+    </Icon>
+  );
+}
+
+/** Flèche « suite » ; retournée en arabe par la classe `rtl:-scale-x-100` de qui l'utilise. */
+export function NextIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M9 5l7 7-7 7" />
+    </Icon>
+  );
+}

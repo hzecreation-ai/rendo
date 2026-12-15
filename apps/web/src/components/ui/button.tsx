@@ -28,6 +28,17 @@ const BASE_CLASSES =
   "aria-busy:cursor-progress";
 
 /**
+ * Classes du bouton de base, pour un lien qui en a l'allure (« Partager sur WhatsApp », écran P4, ticket 011 :
+ * un lien, car il ouvre WhatsApp).
+ */
+export function buttonClassName({
+  variant = "primary",
+  isBlock = false,
+}: { variant?: ButtonVariant; isBlock?: boolean } = {}): string {
+  return [BASE_CLASSES, isBlock ? "flex w-full" : "inline-flex", VARIANT_CLASSES[variant]].join(" ");
+}
+
+/**
  * Bouton de base (ticket 007 ; maquette « Éléments de base », partie 4) : 52 px de haut au moins,
  * couleurs du thème seulement. Utilisable dans un composant serveur ou client.
  * En cours d'envoi, le bouton devient un simple `type="button"` sans action : un second appui ne renvoie rien,
@@ -51,12 +62,7 @@ export function Button({
       onClick={isLoading ? undefined : onClick}
       aria-busy={isLoading || undefined}
       aria-disabled={isLoading || props["aria-disabled"] || undefined}
-      className={[
-        BASE_CLASSES,
-        isBlock ? "flex w-full" : "inline-flex",
-        VARIANT_CLASSES[variant],
-        className ?? "",
-      ].join(" ")}
+      className={`${buttonClassName({ variant, isBlock })} ${className ?? ""}`}
     >
       {isLoading ? (
         <>

@@ -23,11 +23,17 @@ export const PRO_PROFILE_FROM_SLOTS_PATH = `${PRO_PROFILE_PATH}?${BACK_FROM_SLOT
 /** Écran ouvert après P2 : P3 « Vos créneaux » (ticket 010). */
 export const PRO_AFTER_PROFILE_PATH = PRO_SLOTS_PATH;
 
+/** Écran P4 « Votre lien » (ticket 011), tel qu'ouvert depuis le menu de l'espace. */
+export const PRO_LINK_PATH = "/pro/lien";
+
 /**
- * Écran ouvert après P3 au premier passage. P4 « Votre lien » arrive au ticket 011, qui remplacera cette adresse ;
- * en attendant, l'agenda provisoire.
+ * P4 au premier passage, troisième étape de la mise en route (ticket 011) : `/pro/lien?depuis=creneaux`. Seule
+ * cette adresse montre « Votre lien est prêt », l'étape 3 sur 3 et « Aller à votre agenda ».
  */
-export const PRO_AFTER_SLOTS_PATH = PRO_HOME_PATH;
+export const PRO_LINK_FIRST_VISIT_PATH = `${PRO_LINK_PATH}?${BACK_FROM_SLOTS_PARAM}=${BACK_FROM_SLOTS_VALUE}`;
+
+/** Écran ouvert après P3 au premier passage : P4 « Votre lien » (ticket 011). */
+export const PRO_AFTER_SLOTS_PATH = PRO_LINK_FIRST_VISIT_PATH;
 
 /**
  * Le numéro doit-il être prouvé par un code WhatsApp ? Toujours non au ticket 009 (numéro déclaré) ; l'interrupteur
