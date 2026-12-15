@@ -75,3 +75,64 @@ export function addWeeklyAvailability(email: string): void {
       `JOIN "User" u ON u."id" = p."userId" WHERE u."email" = '${email}';`,
   );
 }
+
+/** Plage hebdomadaire d'un professionnel de test (0 = dimanche … 6 = samedi, heures « HH:MM » du Maroc). */
+export interface TestRange {
+  weekday: number;
+  start: string;
+  end: string;
+  mode: "VIDEO" | "IN_PERSON";
+}
+
+/**
+ * Professionnel prêt à recevoir des réservations (écran C1, ticket 014) : compte, profil et plages, sans passer par
+ * P1 à P3. Valeurs fabriquées par les tests seulement (lien, nom, métier, durée, fuseau, thème).
+ */
+export function createBookableProfessional(options: {
+  slug: string;
+  displayName?: string;
+  profession?: string;
+  theme?: ProfessionalTheme;
+  durationMin?: number;
+  timeZone?: string;
+  ranges: TestRange[];
+}): void {
+  const {
+    slug,
+    displayName = "Nadia Tazi",
+    profession = "Professeure de mathématiques",
+    theme = "CLAY",
+    durationMin = 60,
+    timeZone = "Africa/Casablanca",
+    ranges,
+  } = options;
+  const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+  const rangeRows = ranges
+    .map(
+      (range) =>
+        `(gen_random_uuid(), (SELECT "id" FROM p), ${range.weekday}, '${range.start}', '${range.end}', '${range.mode}')`,
+    )
+    .join(", ");
+  runSql(
+    `WITH u AS (INSERT INTO "User" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt") ` +
+      `VALUES (gen_random_uuid(), ${quote(displayName)}, '${slug}@example.com', true, now(), now()) RETURNING "id"), ` +
+      `p AS (INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug", "theme", ` +
+      `"appointmentDurationMin", "timeZone") SELECT gen_random_uuid(), "id", ${quote(displayName)}, ` +
+      `${quote(profession)}, '${slug}', '${theme}', ${durationMin}, '${timeZone}' FROM u RETURNING "id") ` +
+      (ranges.length > 0
+        ? `INSERT INTO "WeeklyAvailability" ("id", "professionalId", "weekday", "startLocal", "endLocal", "mode") VALUES ${rangeRows};`
+        : `SELECT "id" FROM p;`),
+  );
+}
+
+/** Rendez-vous pris chez le professionnel de ce lien, à cet instant (ticket 014 : heure qui n'est plus libre). */
+export function bookAppointment(slug: string, startsAtIso: string, durationMin = 60): void {
+  runSql(
+    `WITH p AS (SELECT "id" FROM "Professional" WHERE "slug" = '${slug}'), ` +
+      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164", "createdAt") ` +
+      `SELECT gen_random_uuid(), "id", 'Client e2e', '${uniqueMobile()}', now() FROM p RETURNING "id", "professionalId") ` +
+      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", "clientTimeZone", "createdAt") ` +
+      `SELECT gen_random_uuid(), "professionalId", "id", '${startsAtIso}'::timestamptz, ` +
+      `'${startsAtIso}'::timestamptz + interval '${durationMin} minutes', 'VIDEO', 'BOOKED', 'Africa/Casablanca', now() FROM c;`,
+  );
+}

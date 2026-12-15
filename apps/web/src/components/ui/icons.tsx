@@ -109,6 +109,16 @@ export function PinIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Horloge : durée d'un rendez-vous (écran C1, ticket 014). */
+export function ClockIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5V12l3 2" />
+    </Icon>
+  );
+}
+
 /** Personne : le client. */
 export function PersonIcon(props: SVGProps<SVGSVGElement>) {
   return (

@@ -1,0 +1,31 @@
+{
+  "chooseSlot": {
+    "title": "اختاروا موعدًا",
+    "pageTitle": "{name} · حجز موعد",
+    "duration": "موعد مدته {minutes} دقيقة",
+    "daysLabel": "الأيام",
+    "previousDays": "الأيام السابقة",
+    "nextDays": "الأيام التالية",
+    "dayUnavailable": "لا يوجد موعد متاح",
+    "timeZoneNote": "بتوقيت المغرب (GMT)",
+    "period": {
+      "morning": "الصباح",
+      "afternoon": "بعد الظهر",
+      "evening": "المساء"
+    },
+    "mode": {
+      "video": "فيديو",
+      "inPerson": "حضوريًا"
+    },
+    "dayAnnounce": "{day}: {count, plural, one {موعد واحد متاح} two {موعدان متاحان} few {# مواعيد متاحة} many {# موعدًا متاحًا} other {# موعد متاح}}.",
+    "noSlot": "لا توجد لدى {name} مواعيد متاحة حاليًا. عودوا لاحقًا.",
+    "loadFailed": "تعذّر عرض المواعيد. أعيدوا المحاولة بعد قليل."
+  },
+  "error": {
+    "slotTaken": "تم حجز هذا الموعد للتو. اختاروا موعدًا آخر.",
+    "slotUnavailable": "هذا الموعد لم يعد متاحًا. اختاروا موعدًا آخر."
+  },
+  "footer": {
+    "poweredBy": "تُدار المواعيد عبر روندو"
+  }
+}

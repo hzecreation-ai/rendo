@@ -1,0 +1,31 @@
+{
+  "chooseSlot": {
+    "title": "Choisissez un créneau",
+    "pageTitle": "{name} · Prendre rendez-vous",
+    "duration": "Rendez-vous de {minutes} min",
+    "daysLabel": "Jours",
+    "previousDays": "Jours précédents",
+    "nextDays": "Jours suivants",
+    "dayUnavailable": "aucun créneau libre",
+    "timeZoneNote": "Heures du Maroc (GMT)",
+    "period": {
+      "morning": "Matin",
+      "afternoon": "Après-midi",
+      "evening": "Soir"
+    },
+    "mode": {
+      "video": "Visio",
+      "inPerson": "Sur place"
+    },
+    "dayAnnounce": "{day} : {count, plural, one {# créneau libre} other {# créneaux libres}}.",
+    "noSlot": "{name} n'a aucun créneau libre pour le moment. Revenez un peu plus tard.",
+    "loadFailed": "Les créneaux n'ont pas pu s'afficher. Réessayez dans un instant."
+  },
+  "error": {
+    "slotTaken": "Ce créneau vient d'être pris. Choisissez-en un autre.",
+    "slotUnavailable": "Ce créneau n'est plus disponible. Choisissez-en un autre."
+  },
+  "footer": {
+    "poweredBy": "Rendez-vous gérés avec Rendo"
+  }
+}

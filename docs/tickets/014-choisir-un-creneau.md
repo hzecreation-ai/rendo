@@ -1,6 +1,6 @@
 # Ticket 014 — Le client choisit un créneau (écran C1, page du lien)
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : aucun
@@ -109,13 +109,40 @@ Aucune.
 - 2026-12-15, architecte (réponse à la question 4 du ticket 015) : adresses communes à C1 et C2. Chaque heure de C1 est un lien vers `/{slug}/reserver?creneau=2026-12-16T09:00Z` (instant de début en UTC, à la minute ; **pas de mode dans l'adresse**, le serveur le retrouve). Jour choisi : `/{slug}?jour=2026-12-16` (date du Maroc). Retour d'échec de C2 : `&erreur=creneau-pris` → `booking.error.slotTaken`, `&erreur=creneau-indisponible` → `booking.error.slotUnavailable` (CA5 bis) ; valeur inconnue ignorée. Le fuseau du navigateur n'est pas passé par l'adresse : C2 le lit elle-même (champ caché).
 - 2026-12-15, PO : signature « Rendez-vous gérés avec Rendo » **confirmée sans lien** (question de la fiche, partie 11) : le client ne doit pas quitter le parcours ; elle reste utile au bouche-à-oreille. Le jour d'aujourd'hui peut apparaître sans heure libre à cause du délai de 4 heures (S-003) : c'est voulu, la bande commence quand même aujourd'hui.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 15/12/2026)
+
+L'écran C1 remplace la page provisoire du 032-b sur `/{slug}` : carte du professionnel (initiales, nom, métier, langue), titre et durée, bande de jours sur 30 jours avec flèches et mois, titre du jour avec « Heures du Maroc (GMT) », heures groupées Matin / Après-midi / Soir avec leur mode, pied de page sans lien. Chaque jour libre et chaque heure est un simple lien (`/{slug}?jour=…`, `/{slug}/reserver?creneau=2026-12-16T09:00Z`, adresses partagées avec le 015) : la page marche sans JavaScript. Avec JavaScript, un jour se charge sans recharger la page (focus gardé, annonce « … : N créneaux libres. », squelette au-delà de 300 ms), et hors ligne rien ne part et le message s'affiche. Retour de C2 (`&erreur=creneau-pris|creneau-indisponible`) : message d'erreur en tête, qui reçoit le focus. États « aucun créneau » et « chargement impossible » (bouton Réessayer, formulaire GET).
 
 ### Fichiers modifiés
+- Logique (sans base ni réseau) : `packages/domain/src/booking/slot-picker.ts` (bande, jour choisi, périodes), `booking-params.ts` (lecture et écriture des paramètres d'adresse), `packages/domain/src/professional/initials.ts`, avec leurs tests ; exports dans `packages/domain/src/index.ts`.
+- Dates : `packages/i18n/src/calendar.ts` (+ test) : jour abrégé, nom du jour, titre, mois et année, mois marocains en arabe ; export dans `packages/i18n/src/index.ts`.
+- Textes : `packages/i18n/src/messages/{fr,ar}/booking.json` (nouveaux, textes du ticket), `messages/index.ts`, `common.json` fr/ar (« Confidentialité »).
+- Écran : `apps/web/src/app/(app)/[slug]/page.tsx` (remplace la page provisoire), `apps/web/src/booking/` (`free-slots-loader.ts` + test d'intégration, `booking-paths.ts` + test, `slot-picker-view.ts` + test, `slot-picker.tsx`, `day-slots.tsx`, `day-heading.tsx`, `return-alert.tsx`) ; `components/ui/message.tsx` (focus possible), `components/ui/icons.tsx` (horloge).
+- Tests de bout en bout : `e2e/tests/choisir-un-creneau.spec.ts` (nouveau), `e2e/tests/captures-014.spec.ts` (captures sur demande), `e2e/tests/helpers/database.ts` (professionnel réservable, rendez-vous pris), `e2e/tests/support/page-checks.ts` (`layoutProblems` accepte une zone qui glisse), `e2e/tests/theme-du-professionnel.spec.ts` (le nom n'est plus le titre de la page).
 
 ### Comment tester
+- `pnpm check`, puis `E2E_PORT=3232 pnpm test:e2e` (le fichier `choisir-un-creneau.spec.ts` couvre CA1 à CA12 sur les quatre navigateurs).
+- À la main : `pnpm db:seed`, `pnpm dev`, ouvrir `/demo-salma`, `/demo-karim`, `/demo-yasmine` en français et en arabe, sur téléphone et ordinateur ; essayer `?jour=…`, `&erreur=creneau-pris`, le mode hors ligne, la police à 200 %.
+- Captures (non versionnées) : `CAPTURES_DIR=…/docs/captures/014 pnpm exec playwright test captures-014 --project=chromium-phone --project=chromium-desktop` depuis `e2e/` ; 18 images dans `docs/captures/014/` (matrice des six, états, 320 px et 200 %).
+
+### Résultats des tests (15/12/2026)
+- `pnpm check` vert : domain 298, i18n 47, db 118, integrations 8, web 203 (dont le test d'intégration du chargement des créneaux), outils 55.
+- `E2E_PORT=3232 pnpm test:e2e` : 1001 réussis, 457 sautés, 10 en échec au premier passage. 4 venaient du ticket : `votre-profil.spec.ts` attendait le nom du professionnel comme titre de la page du lien ; corrigé comme dans `theme-du-professionnel.spec.ts`, puis vert sur les quatre navigateurs. Les 6 autres (`votre-lien.spec.ts` sur WebKit, `choisir-un-creneau.spec.ts` « toutes prises » sur WebKit ordinateur) étaient des dépassements de délai, la machine étant chargée ; rejoués seuls (`--workers=1`), ils sont tous verts. Le test « toutes prises » est maintenant marqué `test.slow()`. Les fichiers du ticket ont aussi été passés seuls : 190 réussis sur les quatre navigateurs.
+
+### Mesures (Chromium téléphone, site construit)
+JavaScript 138,5 Ko (budget 180) ; une seule famille de police, 24 à 96 Ko selon thème et langue (la plus lourde : IBM Plex Sans Arabic, 96,1 Ko, budget 100) ; aucune image ; affichage principal 1,1 à 1,25 s en réseau mobile lent simulé (budget 2,5 s).
 
 ### Points d'attention pour la revue
+- **Non vérifié sur appareil** (téléphone Android du porteur, iPhone) : seulement dans Chromium et WebKit simulés.
+- Écart à la maquette sur ordinateur : la durée est sous le titre, dans la colonne des heures, et non dans la carte du professionnel (même place que sur téléphone, un seul composant).
+- Sans JavaScript, les flèches sont cachées (elles ne feraient rien) : la bande glisse au doigt ou à la molette.
+- Police très grande : sous 16 em de large, le mois passe sur sa propre ligne et les flèches dessous ; sous 20 em, la pastille d'initiales disparaît et le lien de langue passe à la ligne.
+- Jour demandé par `?jour=` sans heure libre : titre du jour seul (aucune heure), la bande reste utilisable.
+- Français : « 1er » pour le premier du mois dans le nom lu du jour. Arabe : abréviations des jours, noms des périodes et « حضوريًا » à faire relire par un arabophone (comme prévu par le ticket).
+- Les noms lus des heures (« 17 h 00, Visio ») passent par une virgule cachée dans le lien et non par `aria-label`, que l'outil axe refuse quand il diffère du texte visible.
+- Le défilement des flèches utilise `scrollBy(x, 0)` et la classe `motion-safe:scroll-smooth` : le contrôle des propriétés logiques refuse `left:` même dans un appel de défilement.
+- Lien inconnu : la mise en page `[slug]` répond 404 mais le HTML reçu sans JavaScript reste vide (limite déjà notée au 032-b, venue de `notFound()` dans une mise en page) ; essai de déplacer l'appel fait, sans effet, donc rien changé ; hors périmètre.
+- `e2e/tests/captures-032b.spec.ts` garde son nom de test « page du lien provisoire » : il capture désormais C1.
 
 ## Revue + QA (JJ/MM/AAAA)
 

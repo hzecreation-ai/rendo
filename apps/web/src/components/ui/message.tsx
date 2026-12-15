@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { AlertIcon, InfoIcon, OfflineIcon, SuccessIcon } from "./icons";
 
 export type MessageVariant = "info" | "success" | "error" | "offline";
@@ -42,10 +42,21 @@ const VARIANTS: Record<
  * icône, et texte de la couleur normale, plus lisible qu'un texte coloré. La couleur n'est jamais seule :
  * l'icône et les mots portent le sens.
  */
-export function Message({ variant, children }: { variant: MessageVariant; children: ReactNode }) {
+export function Message({
+  variant,
+  children,
+  ref,
+}: {
+  variant: MessageVariant;
+  children: ReactNode;
+  /** Pour donner le focus au message (ticket 014 : « créneau pris », lu dès l'arrivée) ; le rend focalisable. */
+  ref?: Ref<HTMLDivElement>;
+}) {
   const { boxClasses, iconClasses, role, Icon } = VARIANTS[variant];
   return (
     <div
+      ref={ref}
+      tabIndex={ref ? -1 : undefined}
       role={role}
       className={`flex items-start gap-2.5 rounded-lg border-s-4 px-3.5 py-3 text-message text-text ${boxClasses}`}
     >
