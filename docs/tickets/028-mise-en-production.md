@@ -47,6 +47,7 @@ Aucun nouveau.
 Aucune nouvelle (voir LISEZMOI).
 
 ## Décisions
+- 2026-12-15, chef de projet (revue + QA du ticket 008) : vérifier en recette la lecture de l’adresse IP derrière le relais de Render (dernière valeur de `X-Forwarded-For`) : si elle est fausse, tous les professionnels partagent un seul compteur de limitation. Avec le nom de domaine définitif, poser `BETTER_AUTH_URL`.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

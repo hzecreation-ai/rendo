@@ -6,6 +6,11 @@
 // La liste des exports est vérifiée par `index.test.ts` : un ajout se fait en connaissance de cause.
 export { createDbClient, getDb, type DbClient } from "./client";
 export { isDatabaseReachable } from "./health";
+export {
+  deleteExpiredRateLimitCounters,
+  incrementRateLimitCounter,
+  type RateLimitCounterHit,
+} from "./rate-limit-counter";
 export { RecordNotFoundError, SlotTakenError, isSlotOverlapError } from "./errors";
 export {
   findProfessionalByUserId,

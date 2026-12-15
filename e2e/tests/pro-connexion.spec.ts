@@ -1,0 +1,458 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import { runSql } from "./helpers/database";
+import {
+  LOGIN_PATH,
+  blockingAxeViolations,
+  horizontalOverflow,
+  readLoginCode,
+  requestCode,
+  signIn,
+  uniqueEmail,
+  useOwnClientIp,
+} from "./helpers/pro-login";
+
+// Ticket 008 : écran P1, connexion et inscription du professionnel par code e-mail (fr et ar).
+// Le code est lu dans le dépôt du faux service d'e-mail (aucun e-mail ne part).
+
+test.beforeEach(async ({ page }) => {
+  await useOwnClientIp(page);
+});
+
+test.describe("P1 en français", () => {
+  test("première connexion : adresse, code, puis « Votre profil » ; P1 renvoie ensuite dans l'espace", async ({
+    page,
+    context,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+
+    await page.goto(LOGIN_PATH);
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.getByRole("heading", { level: 1, name: "Votre espace professionnel" })).toBeVisible();
+    await expect(page.getByText("Première visite ou retour : le chemin est le même.")).toBeVisible();
+    // Pas de bouton Google avant le ticket 013 ; aucune mention des thèmes.
+    await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/thème|Argile/i);
+
+    const email = uniqueEmail();
+    await requestCode(page, email);
+    await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+    await expect(page.getByText(`Nous avons envoyé un code à 6 chiffres à ${email}.`)).toBeVisible();
+    const codeField = page.getByLabel("Code à 6 chiffres");
+    await expect(codeField).toBeFocused();
+    await expect(codeField).toHaveAttribute("autocomplete", "one-time-code");
+    await expect(codeField).toHaveAttribute("inputmode", "numeric");
+
+    await codeField.fill(await readLoginCode(email));
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Votre profil" })).toBeVisible();
+
+    // Cookie de session : inaccessible au JavaScript de la page, envoyé seulement depuis notre site.
+    const sessionCookie = (await context.cookies()).find((cookie) => cookie.name.endsWith("session_token"));
+    expect(sessionCookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+
+    // Déjà connecté : P1 envoie directement dans l'espace, sans rien redemander.
+    await page.goto(LOGIN_PATH);
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("connexion suivante, profil rempli : directement l'agenda", async ({ page }) => {
+    const email = await signIn(page);
+    // Profil créé en base (l'écran P2 arrive au ticket 009).
+    runSql(
+      `INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug") ` +
+        `SELECT gen_random_uuid(), "id", 'Nadia', 'Coach', 'e2e-${randomUUID()}' FROM "User" WHERE "email" = '${email}';`,
+    );
+    const firstCode = await readLoginCode(email);
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await requestCode(page, email);
+    await page.getByLabel("Code à 6 chiffres").fill(await readLoginCode(email, firstCode));
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page).toHaveURL(/\/pro$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Votre agenda" })).toBeVisible();
+  });
+
+  test("déconnexion : retour à P1, et l'espace n'est plus accessible", async ({ page }) => {
+    await signIn(page);
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
+    await page.goto("/pro/profil");
+    await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
+  });
+
+  test("au clavier seul, de l'arrivée sur P1 jusqu'à P2", async ({ page }) => {
+    await page.goto(LOGIN_PATH);
+    const emailField = page.getByLabel("Votre adresse e-mail");
+    for (let i = 0; i < 6 && !(await emailField.evaluate((el) => el === document.activeElement)); i += 1) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(emailField).toBeFocused();
+    const email = uniqueEmail();
+    await page.keyboard.type(email);
+    await page.keyboard.press("Enter");
+    const codeField = page.getByLabel("Code à 6 chiffres");
+    await expect(codeField).toBeFocused();
+    await page.keyboard.type(await readLoginCode(email));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+  });
+
+  test("adresse vide puis incomplète : message sous le champ, focus dans le champ, texte gardé", async ({
+    page,
+  }) => {
+    await page.goto(LOGIN_PATH);
+    const emailField = page.getByLabel("Votre adresse e-mail");
+    await page.getByRole("button", { name: "Recevoir un code par e-mail" }).click();
+    await expect(page.getByText("Saisissez votre adresse e-mail.")).toBeVisible();
+    await expect(emailField).toHaveAttribute("aria-invalid", "true");
+    await expect(emailField).toBeFocused();
+
+    await emailField.fill("nadia@example");
+    await page.getByRole("button", { name: "Recevoir un code par e-mail" }).click();
+    await expect(page.getByText("Cette adresse e-mail semble incomplète. Vérifiez-la.")).toBeVisible();
+    await expect(page.getByLabel("Votre adresse e-mail")).toHaveValue("nadia@example");
+  });
+
+  test("code faux : message sous le champ, code gardé ; au 3ᵉ, « trop d'essais » et nouveau code", async ({
+    page,
+  }) => {
+    const email = uniqueEmail();
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, email);
+    const firstCode = await readLoginCode(email);
+    const wrongCode = firstCode === "000000" ? "111111" : "000000";
+
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      await page.getByLabel("Code à 6 chiffres").fill(wrongCode);
+      await page.getByRole("button", { name: "Continuer" }).click();
+      await expect(page.getByText("Ce code ne correspond pas. Vérifiez-le, puis réessayez.")).toBeVisible();
+      await expect(page.getByLabel("Code à 6 chiffres")).toHaveValue(wrongCode);
+      await expect(page.getByLabel("Code à 6 chiffres")).toHaveAttribute("aria-invalid", "true");
+    }
+    await page.getByLabel("Code à 6 chiffres").fill(wrongCode);
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "Trop d'essais avec ce code. Demandez-en un nouveau.",
+    );
+    await expect(page.getByLabel("Code à 6 chiffres")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Recevoir un nouveau code" }).click();
+    await expect(page.locator("main").getByRole("status")).toHaveText(
+      "Nous vous avons envoyé un nouveau code. Utilisez le dernier reçu.",
+    );
+    await page.getByLabel("Code à 6 chiffres").fill(await readLoginCode(email, firstCode));
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+  });
+
+  test("le code saisi avec une espace ou un tiret est gardé en 6 chiffres", async ({ page }) => {
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, uniqueEmail());
+    const codeField = page.getByLabel("Code à 6 chiffres");
+    await codeField.fill("482 915");
+    await expect(codeField).toHaveValue("482915");
+    await codeField.fill("482-915");
+    await expect(codeField).toHaveValue("482915");
+  });
+
+  test("changer d'adresse : retour à l'étape 1 avec l'adresse à corriger", async ({ page }) => {
+    const email = uniqueEmail();
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, email);
+    await page.getByRole("button", { name: "Changer d'adresse e-mail" }).click();
+    await expect(page.getByLabel("Votre adresse e-mail")).toHaveValue(email);
+  });
+
+  test("trop de codes demandés pour la même adresse : encadré d'erreur, adresse gardée", async ({ page }) => {
+    const email = uniqueEmail();
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, email);
+    let previous = await readLoginCode(email);
+    // 5 envois permis par quart d'heure : le premier, puis 4 nouveaux codes ; le 6ᵉ est refusé.
+    for (let i = 0; i < 4; i += 1) {
+      await page.getByRole("button", { name: "Recevoir un nouveau code" }).click();
+      previous = await readLoginCode(email, previous);
+    }
+    await page.getByRole("button", { name: "Recevoir un nouveau code" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "Trop de codes demandés. Réessayez dans un quart d'heure.",
+    );
+    await expect(page.getByText(email)).toBeVisible();
+  });
+
+  test("pendant l'envoi, le bouton dit « Envoi du code… » et un second appui n'envoie rien", async ({
+    page,
+  }) => {
+    let postCount = 0;
+    await page.route(`**${LOGIN_PATH}`, async (route) => {
+      if (route.request().method() === "POST") {
+        postCount += 1;
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      await route.continue();
+    });
+    await page.goto(LOGIN_PATH);
+    await page.getByLabel("Votre adresse e-mail").fill(uniqueEmail());
+    await page.getByRole("button", { name: "Recevoir un code par e-mail" }).click();
+    const busyButton = page.getByRole("button", { name: "Envoi du code…" });
+    await expect(busyButton).toHaveAttribute("aria-busy", "true");
+    await busyButton.click({ force: true });
+    await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+    expect(postCount).toBe(1);
+  });
+
+  test("hors ligne : message, qui disparaît au retour du réseau, texte saisi gardé", async ({
+    page,
+    context,
+  }) => {
+    await page.goto(LOGIN_PATH);
+    await page.getByLabel("Votre adresse e-mail").fill("nadia@example.com");
+    const offline = page.getByText("Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.");
+    await context.setOffline(true);
+    await expect(offline).toBeVisible();
+    await page.getByRole("button", { name: "Recevoir un code par e-mail" }).click();
+    await expect(page.getByLabel("Votre adresse e-mail")).toHaveValue("nadia@example.com");
+    await context.setOffline(false);
+    await expect(offline).toHaveCount(0);
+  });
+
+  test("adresse très longue : rappelée en entier à l'étape 2, sans défilement de côté", async ({ page }) => {
+    const email = `${"tres-longue-adresse-".repeat(8)}${uniqueEmail()}`;
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, email);
+    await expect(page.getByText(email)).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+  });
+
+  test("à 320 px avec la police à 200 % : rien ne déborde, « Continuer » reste atteignable", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(LOGIN_PATH);
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+    await requestCode(page, uniqueEmail());
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await page.getByRole("button", { name: "Continuer" }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole("button", { name: "Continuer" })).toBeInViewport();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+  });
+
+  test("aucune violation d'accessibilité critique ou sérieuse (étapes 1 et 2)", async ({ page }) => {
+    await page.goto(LOGIN_PATH);
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    await page.getByRole("button", { name: "Recevoir un code par e-mail" }).click();
+    await expect(page.getByText("Saisissez votre adresse e-mail.")).toBeVisible();
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    await requestCode(page, uniqueEmail());
+    await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+    expect(await blockingAxeViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("P1 en arabe (de droite à gauche)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto(LOGIN_PATH);
+    await page.getByRole("link", { name: "العربية" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  });
+
+  test("parcours complet en arabe, adresse et code de gauche à droite", async ({ page }) => {
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
+    await expect(page.getByRole("heading", { level: 1, name: "فضاؤكم المهني" })).toBeVisible();
+    await expect(page.getByLabel("بريدكم الإلكتروني")).toHaveAttribute("dir", "ltr");
+
+    const email = uniqueEmail();
+    await requestCode(page, email, "تلقي رمز عبر البريد الإلكتروني");
+    await expect(page.getByRole("heading", { level: 1, name: "أدخلوا الرمز" })).toBeVisible();
+    const codeField = page.getByLabel("الرمز المكوّن من 6 أرقام");
+    await expect(codeField).toHaveAttribute("dir", "ltr");
+    await expect(page.locator("bdi[dir=ltr]", { hasText: email })).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+
+    await codeField.fill(await readLoginCode(email));
+    await page.getByRole("button", { name: "متابعة" }).click();
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+    await expect(page.getByRole("heading", { level: 1, name: "ملفكم الشخصي" })).toBeVisible();
+  });
+
+  test("message d'erreur en arabe, au vouvoiement", async ({ page }) => {
+    await page.getByRole("button", { name: "تلقي رمز عبر البريد الإلكتروني" }).click();
+    await expect(page.getByText("أدخلوا بريدكم الإلكتروني.")).toBeVisible();
+  });
+
+  test("aucune violation d'accessibilité critique ou sérieuse (étapes 1 et 2)", async ({ page }) => {
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    await requestCode(page, uniqueEmail(), "تلقي رمز عبر البريد الإلكتروني");
+    await expect(page.getByRole("heading", { level: 1, name: "أدخلوا الرمز" })).toBeVisible();
+    expect(await blockingAxeViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("pages du professionnel sans session", () => {
+  for (const path of ["/pro", "/pro/profil"]) {
+    test(`${path} renvoie vers P1`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
+      await expect(page.getByRole("heading", { level: 1, name: "Votre espace professionnel" })).toBeVisible();
+    });
+  }
+
+  test("l'accueil `/` mène à P1 tant que la page de présentation n'existe pas", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
+  });
+
+  test("première connexion sans profil : l'agenda renvoie vers « Votre profil »", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/pro");
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+  });
+});
+
+// Identité du produit (ADR 007, décision 19.2 ; ticket 032-a) : P1 ne prend jamais un thème de professionnel ;
+// l'espace du professionnel prend le thème A « Argile » (thème par défaut).
+test.describe("identité du produit sur P1", () => {
+  const EXPECTED_FONTS = { fr: ["Fraunces"], ar: ["Noto Naskh Arabic"] } as const;
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`P1 en ${locale} : identité du produit, une seule famille de police, sous 100 Ko`, async ({
+      page,
+      baseURL,
+    }) => {
+      const fontBytes: Array<Promise<{ url: string; bytes: number }>> = [];
+      page.on("response", (response) => {
+        if (response.request().resourceType() !== "font") return;
+        fontBytes.push(
+          response
+            .request()
+            .sizes()
+            .then((sizes) => ({ url: response.url(), bytes: sizes.responseBodySize })),
+        );
+      });
+      await page.goto(`/langue?vers=${locale}&retour=${encodeURIComponent(LOGIN_PATH)}`);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "brand");
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f6f1e9");
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForLoadState("networkidle");
+
+      const families = await page.evaluate(() =>
+        [...document.fonts]
+          .filter((face) => face.status === "loaded")
+          .map((face) => face.family.replace(/^["']|["']$/g, ""))
+          .filter((family) => !family.endsWith(" Fallback")),
+      );
+      expect([...new Set(families)].sort()).toEqual([...EXPECTED_FONTS[locale]]);
+      const responses = await Promise.all(fontBytes);
+      for (const { url } of responses) expect(new URL(url).origin).toBe(new URL(baseURL!).origin);
+      expect(responses.reduce((sum, { bytes }) => sum + bytes, 0)).toBeLessThanOrEqual(100 * 1024);
+    });
+  }
+
+  test("l'espace du professionnel prend le thème A « Argile »", async ({ page }) => {
+    await signIn(page);
+    await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
+  });
+});
+
+// Revue + QA du 15/12/2026 : cas qui manquaient (sans JavaScript, collage réel, routes de Better Auth fermées,
+// titres coupables sans mot coupé à l'écran normal, focus après « Changer d'adresse e-mail »).
+test.describe("P1 sans JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("le parcours complet marche (adresse, code faux, bon code, « Votre profil »)", async ({ page }) => {
+    const email = uniqueEmail();
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, email);
+    await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+    const code = await readLoginCode(email);
+
+    await page.getByLabel("Code à 6 chiffres").fill(code === "000000" ? "111111" : "000000");
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByText("Ce code ne correspond pas. Vérifiez-le, puis réessayez.")).toBeVisible();
+
+    await page.getByLabel("Code à 6 chiffres").fill(code);
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Votre profil" })).toBeVisible();
+  });
+});
+
+test.describe("P1, compléments de la revue + QA", () => {
+  test("code collé en chiffres arabes avec une espace : gardé en 6 chiffres occidentaux", async ({
+    page,
+  }) => {
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, uniqueEmail());
+    const codeField = page.getByLabel("Code à 6 chiffres");
+    await expect(codeField).toBeFocused();
+    // Vrai événement « coller » (et non `fill`, qui passe par la saisie) : c'est le gestionnaire du collage
+    // qui doit nettoyer le texte.
+    await codeField.evaluate((input, text) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", text);
+      input.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    }, "٤٨٢ ٩١٥");
+    await expect(codeField).toHaveValue("482915");
+  });
+
+  test("aucune route de Better Auth n'est ouverte (`/api/auth/…`)", async ({ request }) => {
+    for (const path of [
+      "/api/auth/get-session",
+      "/api/auth/ok",
+      "/api/auth/email-otp/send-verification-otp",
+      "/api/auth/sign-in/email-otp",
+    ]) {
+      const get = await request.get(path, { maxRedirects: 0 });
+      expect(get.status(), `GET ${path}`).toBe(404);
+      const post = await request.post(path, {
+        data: { email: "nadia@example.com", otp: "000000", type: "sign-in" },
+        maxRedirects: 0,
+      });
+      expect(post.status(), `POST ${path}`).toBe(404);
+    }
+  });
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`à 320 px, police normale, en ${locale} : aucun mot des titres n'est coupé`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(`/langue?vers=${locale}&retour=${encodeURIComponent(LOGIN_PATH)}`);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await brokenWordsInHeading(page)).toEqual([]);
+      await requestCode(
+        page,
+        uniqueEmail(),
+        locale === "fr" ? "Recevoir un code par e-mail" : "تلقي رمز عبر البريد الإلكتروني",
+      );
+      await expect(page.getByLabel(/Code à 6 chiffres|الرمز المكوّن من 6 أرقام/)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await brokenWordsInHeading(page)).toEqual([]);
+    });
+  }
+});
+
+/** Mots du titre principal affichés sur plus d'une ligne (coupés par `hyphens` ou `overflow-wrap`). */
+async function brokenWordsInHeading(page: Page): Promise<string[]> {
+  return page.locator("h1").evaluate((heading) => {
+    const broken: string[] = [];
+    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const match of (node.textContent ?? "").matchAll(/\S+/gu)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const lineTops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+        if (lineTops.size > 1) broken.push(match[0]);
+      }
+    }
+    return broken;
+  });
+}

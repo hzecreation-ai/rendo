@@ -1,0 +1,11 @@
+{
+  "agenda": {
+    "title": "Votre agenda",
+    "placeholder": "Votre agenda arrive bientôt sur cet écran."
+  },
+  "profile": {
+    "title": "Votre profil",
+    "placeholder": "Votre compte est créé. La suite arrive bientôt sur cet écran."
+  },
+  "signOut": "Se déconnecter"
+}

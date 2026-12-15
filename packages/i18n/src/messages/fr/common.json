@@ -8,5 +8,6 @@
     "generic": "Une erreur est survenue. Réessayez dans un instant."
   },
   "loading": "Chargement…",
+  "offline": "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.",
   "saving": "Enregistrement…"
 }

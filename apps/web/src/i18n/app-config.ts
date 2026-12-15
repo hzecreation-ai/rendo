@@ -8,9 +8,8 @@ import type { AppLocale, Messages } from "@rdv/i18n";
  * de `@rdv/i18n`). Les arguments des messages (`{nom}`) ne sont pas vérifiés (hors périmètre).
  *
  * L'interface `AppConfig` est déclarée dans `use-intl` et réexportée par `next-intl` : l'augmentation de
- * `next-intl` l'atteint, même sans lien direct vers `use-intl` (constaté au ticket 039). `use-intl` reste une
- * dépendance directe de `apps/web` (même version que celle de next-intl) en attendant l'avis de l'architecte.
- * Le garde-fou `translation-keys.type-test.ts` échoue si l'augmentation cesse de s'appliquer.
+ * `next-intl` l'atteint sans dépendance directe à `use-intl` (constaté au ticket 039 ; dépendance retirée au
+ * ticket 008, décision de l'architecte du 2026-12-15). Le garde-fou `translation-keys.type-test.ts` échoue si l'augmentation cesse de s'appliquer.
  */
 declare module "next-intl" {
   interface AppConfig {

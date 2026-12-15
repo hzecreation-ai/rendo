@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, Ref } from "react";
 import { AlertIcon } from "./icons";
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "dir"> {
@@ -16,6 +16,10 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
    *   du champ (à droite) dans une page arabe.
    */
   textDirection?: "auto" | "ltr";
+  /** Accès au champ (pour y placer le focus). */
+  ref?: Ref<HTMLInputElement>;
+  /** Classes de plus pour le champ lui-même (par ex. le grand champ du code de connexion). */
+  inputClassName?: string;
 }
 
 /** Champ de saisie avec étiquette, aide et message d'erreur reliés (maquette « Éléments de base », partie 8). */
@@ -26,6 +30,7 @@ export function TextField({
   error,
   textDirection = "auto",
   className,
+  inputClassName,
   ...props
 }: TextFieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
@@ -47,6 +52,7 @@ export function TextField({
           "min-h-13 w-full rounded-control border-[1.5px] border-border-input bg-surface px-3.5 py-2 text-text",
           "focus-visible:outline-offset-2 aria-invalid:border-2 aria-invalid:border-danger",
           textDirection === "ltr" ? "rtl:text-end" : "",
+          inputClassName ?? "",
         ].join(" ")}
       />
       {hint ? (

@@ -1,0 +1,60 @@
+import { getDb } from "@rdv/db";
+import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
+import { type EmailSender, FakeEmailSender } from "@rdv/integrations";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { type Auth, createAuth, resolveBaseURL } from "./auth";
+import { buildLoginCodeEmail } from "./login-code-email";
+import { PRO_LOGIN_PATH } from "./paths";
+
+/**
+ * Connexion et envoi d'e-mails partagés par l'application (créés au premier usage, jamais pendant la
+ * construction du site), et lecture de la session dans les pages.
+ */
+
+const globalForAuth = globalThis as typeof globalThis & { rdvAuth?: Auth; rdvEmailSender?: EmailSender };
+
+/**
+ * Service d'e-mail : le faux tant que l'envoi réel n'existe pas (ticket 012). Il écrit l'objet de chaque
+ * e-mail, donc le code, dans le journal du serveur. `FAKE_EMAIL_OUTBOX_DIR` n'est posée que par les tests
+ * de bout en bout, qui y lisent le code.
+ */
+export function getEmailSender(): EmailSender {
+  globalForAuth.rdvEmailSender ??= new FakeEmailSender({
+    outboxDirectory: process.env.FAKE_EMAIL_OUTBOX_DIR || undefined,
+  });
+  return globalForAuth.rdvEmailSender;
+}
+
+export function getAuth(): Auth {
+  globalForAuth.rdvAuth ??= createAuth({
+    db: getDb(),
+    baseURL: resolveBaseURL(process.env),
+    secret: process.env.BETTER_AUTH_SECRET,
+    async sendLoginCode(email, code) {
+      const requestLocale = await getLocale().catch(() => DEFAULT_LOCALE);
+      const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
+      await getEmailSender().send(buildLoginCodeEmail(locale, email, code));
+    },
+  });
+  return globalForAuth.rdvAuth;
+}
+
+export interface SessionUser {
+  id: string;
+  email: string;
+}
+
+/** Personne connectée sur cette requête, ou `null`. */
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const session = await getAuth().api.getSession({ headers: await headers() });
+  return session ? { id: session.user.id, email: session.user.email } : null;
+}
+
+/** Pour les pages du professionnel : sans session, retour à P1 (ticket 008, CA7). */
+export async function requireSessionUser(): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user) redirect(PRO_LOGIN_PATH);
+  return user;
+}
