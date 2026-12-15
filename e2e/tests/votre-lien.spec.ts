@@ -344,6 +344,46 @@ test.describe("P4 en français", () => {
     await expect(page).toHaveURL(/\/pro$/);
   });
 
+  test("copie sans presse-papiers moderne (page sans https) : copiée par sélection, le focus reste sur le bouton", async ({
+    page,
+    baseURL,
+  }) => {
+    // Ajouté par la QA (15/12/2026) : l'ancienne méthode passe par un champ caché qui prenait le focus.
+    await page.addInitScript(() => {
+      const target = window as unknown as { __copied: string[] };
+      target.__copied = [];
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+      document.execCommand = () => {
+        const field = document.activeElement as HTMLTextAreaElement;
+        target.__copied.push(field.value.slice(field.selectionStart, field.selectionEnd));
+        return true;
+      };
+    });
+    const { link } = await openLink(page, { baseURL });
+    await ui.copy(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(ui.copied(page)).toBeFocused();
+    expect(await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied)).toEqual([link]);
+  });
+
+  test("cloisonnement : chaque professionnel ne voit que son lien et ses créneaux", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    // Ajouté par la QA (15/12/2026) : A a une plage, B aucune ; B ne voit ni le lien ni les créneaux de A.
+    const other = await browser.newContext({ baseURL });
+    const otherPage = await other.newPage();
+    await useOwnClientIp(otherPage);
+    const first = await openLink(otherPage, { baseURL, hasSlots: true });
+    await other.close();
+    const second = await openLink(page, { baseURL, hasSlots: false });
+    expect(second.link).not.toBe(first.link);
+    await expect(ui.linkText(page)).toHaveText(second.link.replace(/^https?:\/\//, ""));
+    await expect(page.locator("main")).not.toContainText(first.link.replace(/^https?:\/\//, ""));
+    await expect(page.getByText(TEXT.fr.noSlots)).toBeVisible();
+  });
+
   test("garde : sans session, P1 ; profil incomplet, P2", async ({ page }) => {
     await page.goto(LINK_PATH);
     await expect(page).toHaveURL(/\/pro\/connexion$/);
