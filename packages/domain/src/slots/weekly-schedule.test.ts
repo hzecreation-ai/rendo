@@ -25,6 +25,7 @@ import {
 const NBSP = " ";
 const LRI = "⁦";
 const PDI = "⁩";
+const WJ = "\u2060";
 
 let counter = 0;
 const newKey = () => `k${(counter += 1)}`;
@@ -315,14 +316,36 @@ describe("écriture des heures", () => {
   });
 
   it("plages : « 9 h – 12 h », « 22 h – 24 h » ; en arabe isolées de gauche à droite", () => {
-    expect(formatTimeRange({ start: "09:00", end: "12:00" }, "fr")).toBe(`9${NBSP}h${NBSP}– 12${NBSP}h`);
-    expect(formatTimeRange({ start: "22:00", end: "24:00" }, "fr")).toBe(`22${NBSP}h${NBSP}– 24${NBSP}h`);
-    expect(formatTimeRange({ start: "00:00", end: "24:00" }, "ar")).toBe(`${LRI}00:00${NBSP}– 24:00${PDI}`);
-    expect(formatTimeRange({ start: "12:15", end: "13:45" }, "ar")).toBe(`${LRI}12:15${NBSP}– 13:45${PDI}`);
+    expect(formatTimeRange({ start: "09:00", end: "12:00" }, "fr")).toBe(
+      `9${NBSP}h${NBSP}–${WJ}${NBSP}12${NBSP}h`,
+    );
+    expect(formatTimeRange({ start: "22:00", end: "24:00" }, "fr")).toBe(
+      `22${NBSP}h${NBSP}–${WJ}${NBSP}24${NBSP}h`,
+    );
+    expect(formatTimeRange({ start: "00:00", end: "24:00" }, "ar")).toBe(
+      `${LRI}00:00${NBSP}–${WJ}${NBSP}24:00${PDI}`,
+    );
+    expect(formatTimeRange({ start: "12:15", end: "13:45" }, "ar")).toBe(
+      `${LRI}12:15${NBSP}–${WJ}${NBSP}13:45${PDI}`,
+    );
+  });
+
+  it("une plage ne se coupe jamais en fin de ligne : tiret collé (espaces insécables, gluon), aucune autre espace", () => {
+    for (const locale of ["fr", "ar"] as const) {
+      for (const range of [
+        { start: "09:00", end: "12:00" },
+        { start: "14:30", end: "18:45" },
+        { start: "22:00", end: "24:00" },
+      ]) {
+        const text = formatTimeRange(range, locale);
+        expect(text, `${locale} ${range.start}`).not.toMatch(/[ \t\n]/);
+        expect(text).toContain(`${NBSP}–${WJ}${NBSP}`);
+      }
+    }
   });
 
   it("heures incomplètes : écrites telles qu'elles sont", () => {
-    expect(formatTimeRange({ start: "", end: "12:00" }, "fr")).toBe(`– 12${NBSP}h`);
+    expect(formatTimeRange({ start: "", end: "12:00" }, "fr")).toBe(`–${WJ}${NBSP}12${NBSP}h`);
     expect(formatTimeRange({ start: "09:00", end: "" }, "fr")).toBe(`9${NBSP}h${NBSP}–`);
   });
 });

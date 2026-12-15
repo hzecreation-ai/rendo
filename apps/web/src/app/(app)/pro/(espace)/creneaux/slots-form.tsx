@@ -439,7 +439,10 @@ export function SlotsForm({
                   </span>
                   <span className="flex min-w-0 flex-col">
                     <span className="font-semibold">{labels.presets[presetId].label}</span>
-                    <span className="text-message text-text-muted">{labels.presets[presetId].detail}</span>
+                    {/* Plages insécables (recette PO) ; coupées seulement si elles ne tiennent pas sur une ligne (320 px, texte à 200 %). */}
+                    <span className="text-message text-text-muted wrap-anywhere">
+                      {labels.presets[presetId].detail}
+                    </span>
                   </span>
                 </label>
               ))}
@@ -722,7 +725,7 @@ function RangeRow({
       {issue ? (
         <p
           id={ids.error(key)}
-          className="col-span-2 flex basis-full items-start gap-1.5 text-message font-semibold text-danger"
+          className="col-span-2 flex basis-full items-start gap-1.5 text-message font-semibold text-danger wrap-anywhere"
         >
           <AlertIcon className="mt-[0.15em]" />
           <span>{issueText}</span>

@@ -364,6 +364,12 @@ const POP_DIRECTIONAL_ISOLATE = "\u2069";
 const NO_BREAK_SPACE = "\u00a0";
 
 /**
+ * Gluon de mots (U+2060) : le tiret demi-cadratin autorise une coupure juste après lui, même devant une espace
+ * insécable (règles de coupure d'Unicode) ; le gluon l'interdit (recette PO du 2026-12-15). Invisible et non lu.
+ */
+const WORD_JOINER = "\u2060";
+
+/**
  * Heure d'une plage écrite pour les textes (règle « Écriture des heures », décision PO du 2026-12-15) :
  * français « 9 h », « 14 h 30 » (minutes écrites seulement si elles ne sont pas 00) ; arabe « 09:00 » ; minuit en
  * fin de journée « 24 h » / « 24:00 », jamais « 0 h ».
@@ -385,7 +391,10 @@ export function formatTimeRange(range: Pick<DraftRange, "start" | "end">, locale
   const end = parseEndInput(range.end);
   const startText = start === null ? range.start : formatClockTime(Math.floor(start / 60), locale);
   const endText = end === null ? range.end : formatClockTime(Math.floor(end / 60), locale);
-  const text = `${startText}${NO_BREAK_SPACE}– ${endText}`.trim();
+  const text = `${startText}${NO_BREAK_SPACE}–${WORD_JOINER}${NO_BREAK_SPACE}${endText}`.replace(
+    /^[\s\u2060]+|[\s\u2060]+$/g,
+    "",
+  );
   return locale === "ar" ? `${LEFT_TO_RIGHT_ISOLATE}${text}${POP_DIRECTIONAL_ISOLATE}` : text;
 }
 

@@ -66,9 +66,9 @@ test.describe("P3 en français", () => {
     for (const name of ["En semaine, en journée", "En semaine, le soir", "Le samedi matin"]) {
       await expect(ui.preset(page, name)).not.toBeChecked();
     }
-    await expect(page.getByText("Du lundi au vendredi, 9 h – 12 h et 14 h – 18 h")).toBeVisible();
-    await expect(page.getByText("Du lundi au vendredi, 18 h – 21 h")).toBeVisible();
-    await expect(page.getByText("9 h – 13 h", { exact: true })).toBeVisible();
+    await expect(page.getByText("Du lundi au vendredi, 9 h –\u2060 12 h et 14 h –\u2060 18 h")).toBeVisible();
+    await expect(page.getByText("Du lundi au vendredi, 18 h –\u2060 21 h")).toBeVisible();
+    await expect(page.getByText("9 h –\u2060 13 h", { exact: true })).toBeVisible();
     // Jours : titres de niveau 3, lundi d'abord, avec une majuscule à l'écran.
     const days = page.getByRole("heading", { level: 3 });
     await expect(days).toHaveText(DAYS_FR.map((day) => day.toLowerCase()));
@@ -171,8 +171,10 @@ test.describe("P3 en français", () => {
     await openSlots(page);
     await ui.preset(page, "Le samedi matin").check();
     await ui.add(page, "samedi").click();
-    const morning = page.getByRole("group", { name: /^Visio ou sur place, samedi, 9\sh\s–\s13\sh$/ });
-    const afternoon = page.getByRole("group", { name: /^Visio ou sur place, samedi, 13\sh\s–\s16\sh$/ });
+    const morning = page.getByRole("group", { name: /^Visio ou sur place, samedi, 9\sh\s–\u2060\s13\sh$/ });
+    const afternoon = page.getByRole("group", {
+      name: /^Visio ou sur place, samedi, 13\sh\s–\u2060\s16\sh$/,
+    });
     await expect(afternoon.getByRole("radio", { name: "Visio" })).toBeChecked();
     await morning.getByRole("radio", { name: "Sur place" }).check();
     await expect(morning.getByRole("radio", { name: "Sur place" })).toBeChecked();
@@ -237,7 +239,7 @@ test.describe("P3 en français", () => {
       "Le mardi : une heure de fin est à corriger.",
     ]);
     await expect(
-      page.getByText("Cette plage chevauche celle de 12 h – 15 h. Changez l'une des deux."),
+      page.getByText("Cette plage chevauche celle de 12 h –\u2060 15 h. Changez l'une des deux."),
     ).toBeVisible();
     await expect(page.getByText("L'heure de fin doit être après l'heure de début.")).toBeVisible();
     await expect(ui.start(page, "lundi", 3)).toHaveAttribute("aria-invalid", "true");
@@ -263,12 +265,12 @@ test.describe("P3 en français", () => {
     await expect(ui.start(page, "dimanche").locator("option").last()).toHaveText("23 h 45");
     await ui.end(page, "dimanche").selectOption("24:00");
     await expect(
-      page.getByRole("button", { name: /^Retirer la plage du dimanche, 0\sh\s–\s24\sh$/ }),
+      page.getByRole("button", { name: /^Retirer la plage du dimanche, 0\sh\s–\u2060\s24\sh$/ }),
     ).toBeVisible();
     // « Ajouter une plage » après une plage qui finit à minuit : 9 h – 12 h (chevauchement signalé ensuite).
     await ui.add(page, "dimanche").click();
     await expect(ui.start(page, "dimanche", 2)).toHaveValue("09:00");
-    await page.getByRole("button", { name: /^Retirer la plage du dimanche, 9\sh\s–\s12\sh$/ }).click();
+    await page.getByRole("button", { name: /^Retirer la plage du dimanche, 9\sh\s–\u2060\s12\sh$/ }).click();
     await expect(ui.add(page, "dimanche")).toBeFocused();
     await expect(page.getByRole("status").filter({ hasText: "Plage retirée." })).toBeAttached();
     await ui.save(page).click();
@@ -503,7 +505,7 @@ test.describe("P3 en arabe", () => {
     await expect(page.getByText("الخطوة 2 من 3: أوقاتكم المتاحة")).toBeVisible();
     await expect(page.getByRole("heading", { level: 3 })).toHaveText(DAYS_AR);
     await expect(page.getByRole("radio", { name: "60 دقيقة" })).toBeChecked();
-    await expect(page.getByText("من الاثنين إلى الجمعة، ⁦09:00 – 12:00⁩ و⁦14:00 – 18:00⁩")).toBeVisible();
+    await expect(page.getByText("من الاثنين إلى الجمعة، ⁦09:00 –⁠ 12:00⁩ و⁦14:00 –⁠ 18:00⁩")).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/GMT|المغرب/);
 
     await page.getByRole("checkbox", { name: /^صباح السبت/ }).check();
@@ -512,7 +514,7 @@ test.describe("P3 en arabe", () => {
     await expect(start).toHaveValue("09:00");
     // Début à gauche, aussi en arabe.
     expect((await start.boundingBox())!.x).toBeLessThan((await end.boundingBox())!.x);
-    await expect(page.getByRole("group", { name: "فيديو أو حضوريًا، السبت، ⁦09:00 – 13:00⁩" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "فيديو أو حضوريًا، السبت، ⁦09:00 –⁠ 13:00⁩" })).toBeVisible();
     await page.getByRole("button", { name: "الكل حضوريًا" }).click();
     await expect(page.getByRole("radio", { name: "حضوريًا" })).toBeChecked();
 
@@ -568,6 +570,53 @@ test.describe("P3 dans les trois thèmes (axe, petit écran)", () => {
       });
     }
   }
+
+  // Recette PO du 15/12/2026 : une plage se coupait après le tiret (« 9 h – » puis « 12 h »).
+  test("détail des propositions : une plage ne se coupe pas en fin de ligne (fr et ar, ordinateur, téléphone, 320 px)", async ({
+    page,
+    baseURL,
+  }) => {
+    for (const locale of ["fr", "ar"] as const) {
+      await page.context().clearCookies();
+      await openSlots(page, { locale, baseURL });
+      // À 320 px avec un texte à 200 %, une plage ne tient plus sur la ligne de la carte : elle se coupe alors
+      // plutôt que de déborder (test « rien ne déborde » ci-dessous).
+      const sizes = [
+        { width: page.viewportSize()!.width, fontSize: "100%" },
+        { width: 320, fontSize: "100%" },
+        { width: 320, fontSize: "125%" },
+      ];
+      for (const { width, fontSize } of sizes) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate((size) => (document.documentElement.style.fontSize = size), fontSize);
+        const result = await page.evaluate(() => {
+          // Plages écrites par le code : « 9 h – 12 h », « 14 h 30 – 18 h », « 09:00 – 12:00 ».
+          const pattern =
+            /\d{1,2}(?::\d\d|\u00a0h(?:\u00a0\d\d)?)\u00a0–\u2060\u00a0\d{1,2}(?::\d\d|\u00a0h(?:\u00a0\d\d)?)/g;
+          const broken: string[] = [];
+          let count = 0;
+          for (const element of document.querySelectorAll("main label span")) {
+            for (const node of element.childNodes) {
+              if (node.nodeType !== Node.TEXT_NODE) continue;
+              const text = node.textContent ?? "";
+              for (const match of text.matchAll(pattern)) {
+                count += 1;
+                const range = document.createRange();
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+                if (tops.size > 1) broken.push(match[0]);
+              }
+            }
+          }
+          return { count, broken };
+        });
+        // Quatre plages dans les détails : 9–12, 14–18, 18–21, 9–13.
+        expect(result.count, `${locale} ${width} px ${fontSize}`).toBe(4);
+        expect(result.broken, `${locale} ${width} px ${fontSize}`).toEqual([]);
+      }
+    }
+  });
 
   test("320 px et texte à 200 % (Nuit et safran, la police la plus large) : rien ne déborde", async ({
     page,
