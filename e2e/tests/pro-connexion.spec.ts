@@ -291,7 +291,7 @@ test.describe("P1 en arabe (de droite à gauche)", () => {
 });
 
 test.describe("pages du professionnel sans session", () => {
-  for (const path of ["/pro", "/pro/profil"]) {
+  for (const path of ["/pro", "/pro/profil", "/pro/creneaux"]) {
     test(`${path} renvoie vers P1`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));

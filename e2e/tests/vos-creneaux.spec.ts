@@ -126,8 +126,27 @@ test.describe("P3 en français", () => {
     await daytime.check();
     await ui.end(page, "mardi", 1).fill("11:00");
     await expect(daytime).not.toBeChecked();
-    // Décocher ensuite ne retire pas la plage changée ; recocher n'ajoute pas ce qui la chevaucherait.
     await expect(ui.start(page, "mardi", 1)).toHaveValue("09:00");
+    // Recocher n'ajoute pas ce qui chevaucherait la plage changée (message), et la case reste cochée.
+    await daytime.check();
+    await expect(
+      page.getByText("Certaines plages n'ont pas été ajoutées : elles chevauchaient les vôtres."),
+    ).toBeVisible();
+    await expect(daytime).toBeChecked();
+    await expect(ui.day(page, "mardi").getByRole("group")).toHaveCount(2);
+    await expect(ui.day(page, "lundi").getByRole("group")).toHaveCount(2);
+    // Décocher retire les plages inchangées de la proposition, jamais la plage changée.
+    await daytime.uncheck();
+    await expect(ui.day(page, "lundi")).toContainText("Aucune plage");
+    await expect(ui.day(page, "mardi").getByRole("group")).toHaveCount(1);
+    await expect(ui.start(page, "mardi", 1)).toHaveValue("09:00");
+    await expect(ui.end(page, "mardi", 1)).toHaveValue("11:00");
+  });
+
+  test("garde : un compte sans profil complet est renvoyé sur P2", async ({ page }) => {
+    await signIn(page);
+    await page.goto(SLOTS_PATH);
+    await expect(page).toHaveURL(/\/pro\/profil$/);
   });
 
   test("propositions cumulées ; une plage déjà là est gardée (message), la case reste cochée", async ({
@@ -410,6 +429,34 @@ test.describe("P3 sans JavaScript", () => {
     await page.goto(SLOTS_PATH);
     await expect(ui.preset(page, "En semaine, le soir")).toBeChecked();
     await expect(ui.start(page, "jeudi")).toHaveValue("18:00");
+  });
+
+  test("le serveur refait les contrôles : heure hors quart d'heure refusée, rien n'est enregistré", async ({
+    page,
+  }) => {
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
+    await page.goto(SLOTS_PATH);
+    await ui.preset(page, "Le samedi matin").check();
+    await page.getByRole("radio", { name: "30 min" }).check();
+    await ui.save(page).click();
+    await expect(page).toHaveURL(AFTER_SLOTS);
+    await page.goto(SLOTS_PATH);
+    await ui.end(page, "samedi").fill("13:07");
+    await page.getByRole("radio", { name: "45 min" }).check();
+    await ui.save(page).click();
+    await expect(page).toHaveURL(/\/pro\/creneaux$/);
+    await expect(
+      page.getByRole("link", { name: "Le samedi : une heure n'est pas au quart d'heure." }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Choisissez une heure au quart d'heure près, par exemple 9 h 15 ou 9 h 30."),
+    ).toBeVisible();
+    // La saisie refusée est gardée à l'écran ; la semaine enregistrée, elle, n'a pas changé.
+    await expect(ui.end(page, "samedi")).toHaveValue("13:07");
+    await page.goto(SLOTS_PATH);
+    await expect(ui.end(page, "samedi")).toHaveValue("13:00");
+    await expect(page.getByRole("radio", { name: "30 min" })).toBeChecked();
   });
 });
 
