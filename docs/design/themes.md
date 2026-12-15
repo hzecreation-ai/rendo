@@ -72,16 +72,24 @@ Le texte désactivé n'a pas de seuil obligatoire (règle WCAG), mais il reste a
 
 | Rôle | Variable CSS | A Argile | B Nuit et safran | C Encre |
 |---|---|---|---|---|
-| Arrondi des boutons, champs, cases de jour | `--radius-control` | 16 px | 12 px | 6 px |
+| Arrondi des champs, cases de jour | `--radius-control` | 16 px | 12 px | 6 px |
+| Arrondi des boutons *(ajouté le 2026-12-14)* | `--radius-button` | 16 px (= `--radius-control`) | 12 px (= `--radius-control`) | 6 px (= `--radius-control`) |
 | Arrondi des créneaux et du menu | `--radius-slot` | pilule (999 px) | 12 px | 6 px |
 | Arrondi des étiquettes de statut | `--radius-tag` | pilule | pilule | 4 px |
 | Arrondi des cartes | `--radius-card` | 20 px | 16 px | 8 px |
 | Arrondi de la pastille d'initiales | `--radius-avatar` | 18 px | rond (50 %) | 6 px |
 | Ombre des cartes | `--shadow-card` | `0 2px 6px rgba(43,29,23,.06), 0 10px 24px rgba(43,29,23,.07)` | `0 1px 2px rgba(27,26,51,.06), 0 4px 16px rgba(27,26,51,.06)` | aucune (`none`) : les cartes sont délimitées par un bord |
 | Marque du menu actif | `--nav-active-mark` | aucune (fond doux) | aucune (fond doux) | trait de 3 px à gauche (à droite en arabe), couleur du texte |
-| Jour en cours dans l'agenda | `--today-bg` / `--today-text` / `--today-border` | plein terre cuite / blanc / — | indigo clair / indigo / 2 px indigo | plein encre / blanc / — |
-| Police | `--font-family` | **Cairo** 400 et 600 | **Readex Pro** 400 et 600 | **IBM Plex Sans** et **IBM Plex Sans Arabic** 400 et 600 |
-| Police de secours | (dans `--font-family`) | `system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif` | idem | idem |
+| Jour en cours dans l'agenda | `--color-today-bg` / `--color-today-text` / `--color-today-border` | plein terre cuite / blanc / — | indigo clair / indigo / 2 px indigo | plein encre / blanc / — |
+| Police du texte courant | `--font-body` | **Cairo** 400 et 600 | **Readex Pro** 400 et 600 | **IBM Plex Sans** et **IBM Plex Sans Arabic** 400 et 600 |
+| Police des grands titres *(ajouté le 2026-12-14)* | `--font-heading` | = `--font-body` | = `--font-body` | = `--font-body` |
+| Police de secours | (dans `--font-body`) | `system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif` | idem | idem |
+
+**Noms des jetons (2026-12-14, architecte, après le ticket 007 ; ADR 007, « Complément du 2026-12-14 », point 3)** : cette partie est la **liste de référence** du test de complétude du ticket 032-a ; chaque jeu (A, B, C et l'identité du produit) définit tous ces jetons. Trois changements par rapport à la version validée, **sans aucune valeur modifiée** :
+- `--font-family` s'appelle **`--font-body`** (dans Tailwind, `--font-family` donnerait la classe ambiguë `font-family`) ;
+- **`--radius-button`** et **`--font-heading`** sont ajoutés (proposés par la maquette « Éléments de base ») : dans les trois thèmes, ils reprennent `--radius-control` et `--font-body`, donc rien ne change à l'écran ; ils servent à l'identité du produit, qui a des boutons en pilule (champs à 12 px) et des titres en Fraunces / Noto Naskh Arabic, son texte courant restant en police du système (`identite-du-produit.md`) ;
+- les jetons du jour en cours prennent le préfixe `--color-` (`--color-today-bg`…), comme dans le code du ticket 007.
+Les couleurs communes de la partie 4 sont définies une seule fois pour tous les jeux.
 
 Les trois polices sont sous licence libre (OFL) et couvrent le français et l'arabe.
 
@@ -256,6 +264,7 @@ Poids des fichiers : **non mesuré** ; à vérifier au premier ticket d'interfac
 ## Historique
 - 2026-12-14 — création (designer), après la décision 19 du porteur : trois thèmes, A par défaut, correction de l'annulation, menu « Thème », règle d'application ; correction du porteur du même jour intégrée (les thèmes n'apparaissent pas sur la page de présentation ni sur l'inscription).
 - 2026-12-14 — nom du produit (designer) : le produit s'appelle Rendo (décision 28) ; renvois vers `logo.md`. Le logo ne contient aucune couleur ni police des thèmes. Les planches `identite/direction-*.html` et `menu-theme.html` gardent l'ancien nom de travail.
+- 2026-12-14 — noms des jetons (architecte, après la revue du ticket 007) : `--font-family` → `--font-body` ; ajout de `--radius-button` et `--font-heading` ; `--today-*` → `--color-today-*`. Aucune valeur ni aucun rendu des trois thèmes ne change ; rien à revalider par le porteur.
 
 ## Validation du porteur
 - **2026-12-14 — Système de thèmes validé.** « Je valide tout » : les trois thèmes, la solution pour l'annulation, la règle d'application du thème et « pas de thème sombre dans la première version » sont acceptés (décision 22 de `docs/decisions.md`).

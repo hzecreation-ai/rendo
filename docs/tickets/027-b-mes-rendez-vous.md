@@ -58,6 +58,7 @@ Aucune.
 - 2026-12-14, porteur : accepté (décision 20.3). Architecte : fait dans un sous-ticket à part, 027-c, pour garder celui-ci de taille S ; C7 lui laisse la place d'une action secondaire.
 - 2026-12-14, PO (recette du ticket 003) : l'heure de chaque ligne (CA2) est écrite avec les textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (aucun nom de fuseau d'`Intl`) ; si un professionnel n'est pas dans un fuseau du Maroc, nouveaux textes à demander au PO [P] (S-019).
 - 2026-12-14, PO : décision 25 du porteur appliquée ; elle remplace la ligne précédente. Chaque ligne donne le jour et l'heure du Maroc, sans mention répétée ; « Heures du Maroc (GMT) » est dit une fois en haut de la liste ; un rendez-vous ouvert reprend C4 (`time.oneZone`) ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » (CA2 réécrit) [P] (S-026).
+- 2026-12-14, architecte (ADR 007, complément, point 1) : la page de présentation est rendue à l'avance et ne sait pas si le client est connecté ; son lien « Mes rendez-vous » mène toujours à `/mes-rendez-vous`. Sans session de client, cette adresse conduit donc à la connexion du client (C6, ticket 027-a), puis revient à C7 après connexion. Test à ajouter.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

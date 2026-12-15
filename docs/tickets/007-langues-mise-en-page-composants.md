@@ -60,6 +60,11 @@ Aucune (le système de thèmes est validé avec le designer).
 
 ## Décisions
 - 2026-12-14, architecte : depuis la décision 19, l'« identité visuelle » devient trois thèmes au choix du professionnel et une identité du produit. Ce ticket pose la base avec le thème A seulement (thème par défaut) ; le ticket 032-a ajoute B, C et l'identité du produit (ADR 007).
+- 2026-12-14, architecte, après la revue + QA (trois points ouverts ; détail : ADR 007, « Complément du 2026-12-14 ») :
+  1. **Pages rendues à la demande** : plusieurs mises en page racines. La mise en page actuelle (langue par cookie) passe dans le groupe `app/(app)/` et couvre tout le site sauf la page de présentation ; `/` et `/ar` auront chacune leur mise en page racine, qui fixe la langue (`setRequestLocale`) et reste rendue à l'avance (ticket 033). Un segment `[locale]` à la racine est rejeté : il entrerait en conflit avec `/{slug}` (étape 4). Déplacement fait par le nouveau ticket **039**, avant 008 et 032-a.
+  2. **Clés vérifiées par TypeScript** : `use-intl` en dépendance directe de `apps/web`, à la version déjà verrouillée (aucune montée de version), augmentation `AppConfig` et garde-fou `@ts-expect-error` ; dans le ticket **039**, avant 008.
+  3. **Jetons** : `--font-body` confirmé (et non `--font-family`) ; `--radius-button` et `--font-heading` confirmés et ajoutés à `docs/design/themes.md` partie 3 et au test de complétude du 032-a (CA5).
+- 2026-12-14, architecte : `/langue` et `/exemples` ajoutés aux mots refusés comme lien de professionnel (ticket 009, CA4 ; architecture 7.0), comme le demandait la QA.
 
 ## Réalisation (développeur, 14/12/2026)
 

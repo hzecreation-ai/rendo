@@ -5,7 +5,7 @@
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
-- **10 étapes**, **54 tickets** (24 de taille M, 30 de taille S) et **4 fiches parent** (thèmes, rappels, visio, compte client). Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead.
+- **10 étapes**, **55 tickets** (24 de taille M, 31 de taille S) et **4 fiches parent** (thèmes, rappels, visio, compte client). Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi).
 - Un **ticket** = un petit morceau de travail fait par un agent, vérifié, puis ajouté au produit. Taille **S** = une demi-journée d'agent ; **M** = une journée.
 - Une **fiche parent** regroupe un gros morceau découpé en petits tickets ; la fonction reste **cachée** jusqu'au dernier ticket (« rendre visible »), pour que le produit reste toujours en état de marche.
 - Rien d'autre que les sept points du périmètre et leurs précisions (dont les thèmes, la page de présentation, la confidentialité, corriger et supprimer). Aucun ticket pour les idées mises de côté (partie 13.4 de l'architecture).
@@ -51,15 +51,16 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | Ticket | Titre | Taille | Dépend de |
 |---|---|---|---|
 | 007 | Français et arabe, mise en page et éléments de base (thème « Argile ») | M | 001 ; thème A validé |
-| 032-a | Les trois thèmes et l'identité du produit : réglages, polices, contrastes | M | 007 ; trois thèmes et identité du produit validés (toi) |
-| 008 | Connexion et inscription du professionnel par code e-mail (P1) | M | 002, 007 ; maquette P1 |
+| 039 | Socle des pages : mise en page de l'application à part, clés de traduction vérifiées (technique, rien de visible ; ajouté par l'architecte le 2026-12-14 après la revue du 007) | S | 007 |
+| 032-a | Les trois thèmes et l'identité du produit : réglages, polices, contrastes | M | 007, 039 ; trois thèmes et identité du produit validés (toi) |
+| 008 | Connexion et inscription du professionnel par code e-mail (P1) | M | 002, 007, 039 ; maquette P1 |
 | 032-b | Le thème suit le professionnel : son espace et les pages de ses clients | S | 002, 008, 032-a |
 | 009 | Votre profil : nom affiché et métier (P2) | S | 008, 032-b ; maquette P2 |
 | 010 | Vos créneaux : jours, heures, durée, visio ou sur place par plage (P3) | M | 003, 009 ; maquette P3 |
 | 011 | Votre lien de réservation à partager (P4) | S | 010 ; maquette P4 |
 | 012 | Branchement réel de l'envoi des e-mails (Resend) | S | 005, 008 ; compte Resend (toi) |
 | 013 | « Continuer avec Google » pour le professionnel | S | 005, 008 ; maquette P1 ; projet Google (toi) |
-| 033 | Page de présentation du produit | M | 008, 032-a ; maquette ; nom du produit (toi) |
+| 033 | Page de présentation du produit | M | 008, 032-a, 039 ; maquette ; nom du produit (toi) |
 
 ## Étape 4 — Le client réserve
 **Ce que tu pourras faire après cette étape** : ouvrir ton lien sur ton téléphone comme le ferait un client, voir à côté de chaque heure si c'est en visio ou sur place, choisir un créneau, réserver avec un nom et un numéro WhatsApp, sans compte ; le rendez-vous apparaît dans ton agenda en moins de 30 secondes, sans recharger la page. Le lien collé dans WhatsApp montre un aperçu avec ton nom, ton métier et les couleurs de ton thème. Tu peux aussi ouvrir les pages de trois professionnels de démonstration, une par thème, pour voir ce que tes clients verraient dans chacun. Aucun message WhatsApp ne part encore, et tu ne peux pas encore ouvrir ni annuler un rendez-vous.
@@ -171,7 +172,7 @@ Les comptes, clés et mots de passe sont **gérés par toi seul** : l'équipe pr
 Ces tickets ne touchent pas les mêmes fichiers et peuvent être confiés à plusieurs agents en même temps :
 - **Juste après 001** : 002, 003, 004, 021-a, 022-a, et 030 (relecture par le tech-lead).
 - **Après 002** : 005 (devops, une fois le dépôt créé) ; **après 002 et 004** : 021-b.
-- **Pendant l'étape 3** : 006 (essai sur téléphone) ; 008 et 032-a ensemble dès que 007 est fait ; 023 dès que 032-a est fait.
+- **Pendant l'étape 3** : 006 (essai sur téléphone) ; 039 seul juste après 007 (il déplace la mise en page commune) ; puis 008 et 032-a ensemble ; 023 dès que 032-a est fait.
 - **Après 008 et 032-b** : la suite 009 → 010 → 011 d'un côté, 012, 013 et 033 de l'autre.
 - **Étape 4** : 014 et 016 ensemble ; puis 015 et 017 ensemble.
 - **Étape 5** : 018 dès que 016 est fait ; 021-e en même temps que 021-c ; 021-f après 021-d.

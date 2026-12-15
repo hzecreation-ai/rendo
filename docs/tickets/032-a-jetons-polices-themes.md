@@ -4,7 +4,7 @@
 - **Taille** : M
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : 032
-- **Dépendances** : 007 ; système de thèmes du designer validé par le porteur (thèmes A, B, C) ; identité du produit validée par le porteur (couleurs et police ; le logo peut venir plus tard)
+- **Dépendances** : 007, 039 (mise en page de l'application déplacée dans `app/(app)/`) ; système de thèmes du designer validé par le porteur (thèmes A, B, C) ; identité du produit validée par le porteur (couleurs et police ; le logo peut venir plus tard)
 - **Besoins** : décision 19 ; principe « Multi site » ; accessibilité « courante » ; architecture parties 4, 7, 11 ; ADR 007, 001
 - **Recette PO** : sans objet (aucun texte nouveau ; l'apparence est validée par le porteur sur les captures)
 - **Branche** : `feature/032-a-themes-jetons-polices`
@@ -18,9 +18,9 @@ Les quatre jeux de valeurs (A « Argile », B « Nuit et safran », C « Encre �
 ## Critères d'acceptation
 - [ ] CA1 : fichiers `styles/themes/clay.css`, `night-saffron.css`, `ink.css`, `brand.css` dans `apps/web`, chacun sous `[data-theme="…"]`, avec **tous** les jetons sémantiques du système du designer (les valeurs A existent déjà depuis le ticket 007) ; couleurs d'état communes.
 - [ ] CA2 : composant serveur `ThemeScope` (nom indicatif) qui pose `data-theme` et la couleur de barre du navigateur (`theme-color`) ; aucun script dans le navigateur ; un test prouve que le HTML reçu porte déjà le bon thème (pas de clignotement).
-- [ ] CA3 : polices Cairo, Readex Pro, IBM Plex Sans, IBM Plex Sans Arabic (et celle du produit si elle est différente) chargées par `next/font`, servies par notre site, `preload: false`, `display: 'swap'`, latin et arabe, deux graisses (400 et 600) ou police variable si plus légère ; licences vérifiées (date notée) ; chaque jeu fixe `--font-body`.
+- [ ] CA3 : polices Cairo, Readex Pro, IBM Plex Sans, IBM Plex Sans Arabic (et celle du produit si elle est différente) chargées par `next/font`, servies par notre site, `preload: false`, `display: 'swap'`, latin et arabe, deux graisses (400 et 600) ou police variable si plus légère ; licences vérifiées (date notée) ; chaque jeu fixe `--font-body` (texte courant) et `--font-heading` (grands titres ; égale à `--font-body` dans les trois thèmes ; Fraunces et Noto Naskh Arabic dans l'identité du produit, dont le texte courant reste en police du système, `identite-du-produit.md`).
 - [ ] CA4 : test Playwright de réseau : sur la page d'exemple dans chaque jeu et chaque langue, **une seule famille** de police est téléchargée (C en arabe : Plex Arabic et Plex Sans) ; poids transféré noté par jeu et par langue dans « Réalisation » ; seuil du budget (proposition : 100 Ko) confirmé ou corrigé avec l'architecte, puis inscrit dans le test.
-- [ ] CA5 : test unitaire de complétude : chaque jeu définit exactement la même liste de jetons.
+- [ ] CA5 : test unitaire de complétude : chaque jeu définit exactement la même liste de jetons. **Liste de référence** : `docs/design/themes.md`, partie 3 (mise à jour le 2026-12-14), soit les couleurs propres au thème, `--radius-control`, **`--radius-button`**, `--radius-slot`, `--radius-tag`, `--radius-card`, `--radius-avatar`, `--shadow-card`, `--nav-active-mark`, `--color-today-*`, **`--font-body`**, **`--font-heading`** ; les couleurs communes de la partie 4 sont définies une fois (`common.css`) et vérifiées une fois. Le test compare aussi cette liste aux jetons déclarés dans `@theme` (`globals.css`) : un jeton déclaré mais absent d'un jeu, ou l'inverse, fait échouer le test.
 - [ ] CA6 : test unitaire de contraste (formule WCAG 2) sur les paires déclarées par le designer, pour chaque jeu : texte ≥ 4,5:1 ; bords de champs, cases et contour du focus ≥ 3:1. Un échec indique le jeu et la paire.
 - [ ] CA7 : palette et polices par défaut de Tailwind vidées (`--color-*: initial`, `--font-*: initial`) ; test qui refuse un code couleur en dur hors des fichiers de thème.
 - [ ] CA8 : la page d'exemple interne du ticket 007 montre les éléments de base dans les quatre jeux, en `fr` et `ar` (toujours absente en production).
@@ -52,6 +52,8 @@ Aucune (il valide le système de thèmes et l'identité du produit avec le desig
 
 ## Décisions
 - 2026-12-14, architecte : noms des thèmes dans le code : `CLAY`, `NIGHT_SAFFRON`, `INK` ; dans le CSS : `clay`, `night-saffron`, `ink`, et `brand` pour l'identité du produit (ADR 007).
+- 2026-12-14, architecte (après la revue + QA du ticket 007 ; ADR 007, « Complément du 2026-12-14 », point 3) : noms des jetons confirmés. `--font-body` est le nom officiel de la police du texte courant (et non `--font-family`) ; `--radius-button` et `--font-heading`, ajoutés par la maquette « Éléments de base », entrent dans la liste de chaque jeu : dans les trois thèmes `--radius-button` = `--radius-control` et `--font-heading` = `--font-body` ; dans l'identité du produit, boutons en pilule (champs à 12 px) et titres en Fraunces / Noto Naskh Arabic. `themes.md` partie 3 mis à jour ; CA3 et CA5 précisés. Le ticket 007 a déjà posé ces jetons pour le thème A (`clay.css`).
+- 2026-12-14, architecte : la police de l'identité du produit n'est chargée que par les mises en page qui l'utilisent (page de présentation, ticket 033 ; pages du produit de `(app)`) ; une mise en page racine par famille de pages permet de ne pas déclarer les polices des thèmes sur la page de présentation (ADR 007, complément, point 1).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
