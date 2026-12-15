@@ -123,7 +123,67 @@ Ticket fait en entier (CA1 à CA12), sans découpage : CA10 et CA11 sont restés
 - `.env.local` non copié dans le worktree (copie refusée par les réglages) : inutile pour la suite de tests.
 - Non vérifié sur l'appareil du porteur (téléphone Android, tirer la page au-delà du bord) ni dans un vrai Safari d'iPhone ; textes arabes non relus par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (15/12/2026)
+
+**Verdict : vert.** Les douze critères sont tenus et testés ; deux points importants attendent l'avis de l'architecte (déjà saisi), sans bloquer le ticket.
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, `E2E_PORT=3142 pnpm test:e2e` (worktree `qa/032-b`, sans `.env.local`).
+- `pnpm check` : vert (format, lint, types, build). Tests : domain 206, db 96, web 150, i18n 32, integrations 8, autres 55 = **547 réussis, 0 échec**.
+- e2e : **548 réussis, 168 sautés, 0 échec** (sautés : mesures limitées à un navigateur, captures, Tab dans WebKit). Ajout QA ensuite : 4 tests (2 exécutés par projet Chromium), verts.
+- Stabilité : `theme-du-professionnel` et `lien-de-langue` rejoués deux fois de suite (`--repeat-each 2`) : 116 réussis, 0 échec ; le jeu de démonstration se recharge sans erreur sur une base déjà remplie.
+
+### Critères d'acceptation
+- CA1 : ✅ `resolvePageTheme` (une seule règle, lectures injectées) ; chaque cas testé en unitaire et sur une vraie base (`request-professional.int.test.ts`), e2e pour `/{slug}` et l'espace. `/rdv` et `/visio` : pas encore de page, vérifiés en intégration seulement.
+- CA2 : ✅ une mise en page par groupe (`(produit)`, `pro/(espace)`, `[slug]`, `rdv/[token]`, `visio/[token]`) ; garde-fou `theme-scope-placement.test.ts`.
+- CA3 : ✅ lien inconnu, jeton mal formé / inconnu / expiré / d'un autre usage, professionnel en cours de suppression → `brand` ; `/{slug}` d'un professionnel en suppression → même 404, nom absent du HTML et du titre (e2e). `findAccessLinkProfessional` ne renvoie que `theme` et `deletionRequestedAt` (vérifié par `toEqual`). Le jeton n'est jamais gardé ni envoyé en clair à la base (hash SHA-256, forme vérifiée avant toute requête).
+- CA4 : ✅ Argile sans profil, puis valeur par défaut `CLAY` de la base (intégration + e2e).
+- CA5 : ✅ par lecture du code : `cache` de React partagé par mise en page, page et `generateMetadata` ; l'agenda ne refait plus sa requête. Budget de la page du lien non mesuré (page provisoire ; ticket 014, CA6).
+- CA6 : ✅ jeu de démonstration chargé avant les e2e, utilisé par `theme-du-professionnel` et les captures.
+- CA7 : ✅ P1 et « introuvable » en `brand`, même connecté en Encre (e2e).
+- CA8 : ✅ suite verte ; captures faites par le développeur dans son worktree (non versionnées) : **non revues par la QA**.
+- CA9 : ✅ cas 1 et cas 2 : 404, `noindex`, fr / ar, axe, 320 px à 200 %, clavier ; plus aucun `next/dist/…` (test). Textes `notFound.*` **identiques** au tableau du ticket (comparaison par script, fr et ar, les cinq clés) ; `landing.logo.homeLabel` réutilisée.
+- CA10 : ✅ `--font-system` dans `common.css`, non redéfinie par un jeu (test) ; police calculée du libellé dans les quatre jeux, fr et ar ; un seul fichier de police en Argile et Nuit et safran (Chromium). 320 px à 200 % : couvert par les tests existants de la page d'exemple (quatre jeux, fr et ar).
+- CA11 : ✅ `LoadingIndicator` ; « … » sur la même ligne que la lettre précédente à 320 px / 200 % en Nuit et safran, fr et ar.
+- CA12 : ✅ `:root:has([data-theme=…])` + `html { background-color: var(--color-bg) }` ; fond de `<html>` vérifié sans JavaScript ; un seul `data-theme` et une seule `theme-color` vérifiés sur chaque page des e2e (le contrôle lui-même est testé sur une page à deux jeux).
+
+### Conditions de vérification
+- Trois thèmes et identité du produit : ✅ ; petit écran (320 px, 200 %) : ✅ ; français et arabe (RTL) : ✅ ; états d'erreur (inconnu, jeton invalide, suppression en cours) : ✅ ; clavier : ✅ (Chromium) ; axe : ✅. Thème sombre, hors ligne : sans objet.
+
+### Revue de code
+Architecture : `packages/domain` non touché ; `apps/web` → `@rdv/db` seulement par `src/index.ts` ; liste figée des exports de `@rdv/db` mise à jour. Pas de secret ni de donnée personnelle ajoutés.
+
+Bloquant :
+- (aucun)
+
+Important (en attente de l'avis de l'architecte, déjà demandé) :
+- `app/(app)/not-found.tsx`, cas 2 **sans JavaScript** : confirmé. Le HTML reçu pour `/lien-inconnu-…` a un `<body>` vide (`<div hidden>` puis scripts) ; le texte n'est que dans les données du script. Conséquence au-delà du « sans JavaScript » : sur un réseau lent, le client venu de WhatsApp voit une page blanche jusqu'au chargement des scripts. Le cas 1 est complet dans le HTML.
+- `packages/db/src/public-lookups.ts`, `findAccessLinkProfessional` : lit `AccessLink` → `Appointment` sans filtre de professionnel. Ne renvoie que des champs du professionnel (vérifié), mais la lettre du ticket 002 (CA4) ne prévoit d'exception que pour la tâche planifiée et les webhooks « nommés comme tels ». À trancher : exception écrite (et peut-être un nom qui le dit), ou autre emplacement.
+
+Mineur :
+- `app/(app)/[slug]/layout.tsx` : toute adresse inconnue **à un seul niveau** (`/favicon.ico`, `/apple-touch-icon.png`, robots qui sondent) passe maintenant par `[slug]` : une requête à la base, puis le cas 2 (rendu par script) au lieu de la page bilingue statique. Proposition : refuser avant la base ce qui ne peut pas être un lien (règle du ticket 009, CA4 : minuscules latines, chiffres, tirets), par exemple dans `findProfessionalBySlug` ; à faire au plus tard avec 009.
+- `server/access-token.ts` : le hash du jeton est défini ici, avant le ticket 021-b qui crée les jetons ; bien noté par le développeur, à reprendre au 021-b (un seul endroit).
+- Maquette « introuvable », état 1c : « boutons pleine largeur » à 320 px / 200 % ; le bouton est `max-w-full`, pas `w-full`. Sans gêne mesurée (aucun texte coupé, 48 px tenus) ; à regarder sur les captures.
+
+### Petites corrections faites par la QA
+- Aucune.
+
+### Tests ajoutés par la QA (commit séparé)
+- `adresse-inconnue.spec.ts` « cas 2 … clavier, logo puis bouton, focus visible » (fr, ar) : ordre de la maquette (partie 6) pour le cas 2, qui n'était vérifié que pour le cas 1.
+- `docs/tests.md`, partie 7.5 : plan de test du ticket.
+
+### Contre-épreuves
+- `page-theme.ts` : contrôle de suppression retiré pour `booking-link` → « professionnel en cours de suppression : identité du produit » rouge.
+- `[slug]/page.tsx` : second `<ThemeScope>` ajouté → « aucun autre fichier de app/ ne pose de jeu » rouge.
+- `clay.css` : `:root:has([data-theme="clay"])` retiré → « chaque jeu pose aussi ses valeurs sur <html> » rouge (et les tests de jetons d'Argile).
+- `public-lookups.ts` : contrôle de l'usage du lien retiré → « lien d'un autre usage, expiré ou inconnu : null » rouge (intégration).
+- Tout annulé, `git diff` vide après chaque essai.
+
+### Non vérifié
+- Non vérifié sur l'appareil du porteur (téléphone Android : tirer la page au-delà du bord ; ordinateur) ni dans un vrai Safari d'iPhone.
+- Captures de CA8 et CA10 (avant / après du lien de langue) : faites par le développeur, non revues ici.
+- `/rdv/{jeton}` et `/visio/{jeton}` dans le navigateur : aucune page encore (021-e, 022-c).
+- Lecteur d'écran réel ; textes arabes non relus par un locuteur natif.
 
 ## Recette PO (JJ/MM/AAAA)
 
