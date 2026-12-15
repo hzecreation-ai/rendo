@@ -186,7 +186,11 @@ test.describe("P4 en français", () => {
 
   test("le lien mène à la page de réservation du professionnel (C1)", async ({ page, baseURL }) => {
     const { link } = await openLink(page, { baseURL, slug: `e2e-c1-${randomUUID().slice(0, 8)}` });
-    const response = await page.goto(link);
+    // Le lien partagé (lu dans le bouton WhatsApp), pas celui calculé par le test (renforcé par la QA).
+    const href = new URL((await ui.whatsApp(page).getAttribute("href"))!);
+    const shared = href.searchParams.get("text")!.split(" ").at(-1)!;
+    expect(shared).toBe(link);
+    const response = await page.goto(shared);
     expect(response?.status()).toBe(200);
   });
 
@@ -289,9 +293,14 @@ test.describe("P4 en français", () => {
     test.skip(!isMobile, "barre du bas : sur téléphone");
     await openLink(page, { baseURL });
     const viewportHeight = page.viewportSize()!.height;
-    const copyBox = (await ui.copy(page).boundingBox())!;
-    expect(copyBox.y + copyBox.height).toBeGreaterThan(viewportHeight - 40);
-    expect(copyBox.y + copyBox.height).toBeLessThanOrEqual(viewportHeight);
+    const copyBottom = async () => {
+      const box = (await ui.copy(page).boundingBox())!;
+      return box.y + box.height;
+    };
+    // La barre n'est fixée qu'une fois les scripts chargés (le serveur ne connaît pas la hauteur de l'écran) :
+    // attendre, sinon le test échoue quand la machine est chargée (vu par la QA dans WebKit).
+    await expect.poll(copyBottom).toBeGreaterThan(viewportHeight - 40);
+    expect(await copyBottom()).toBeLessThanOrEqual(viewportHeight);
     // Ordre de lecture : lien, WhatsApp, copier, message préparé, agenda.
     const order = await page.evaluate(() => {
       const nodes = [
