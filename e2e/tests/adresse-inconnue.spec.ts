@@ -209,6 +209,28 @@ test.describe("cas 2 : lien de professionnel inconnu, une seule langue", () => {
     });
   }
 
+  // Ajouté par la QA (maquette « page introuvable », partie 6) : ordre du clavier du cas 2, logo puis bouton.
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : clavier, logo puis bouton, focus visible`, async ({
+      page,
+      context,
+      baseURL,
+      browserName,
+    }) => {
+      test.skip(browserName === "webkit", "Safari ne donne pas le focus aux liens par Tab sans réglage");
+      await useLocale(context, baseURL, locale);
+      await page.goto(`/lien-inconnu-${randomUUID()}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: TEXTS[locale].logo })).toBeFocused();
+      await page.keyboard.press("Tab");
+      const button = page.getByRole("link", { name: TEXTS[locale].home });
+      await expect(button).toBeFocused();
+      const outline = await button.evaluate((element) => getComputedStyle(element).outlineStyle);
+      expect(outline).not.toBe("none");
+    });
+  }
+
   test("professionnel en cours de suppression : la même page, sans son nom ni son thème", async ({
     page,
   }) => {

@@ -389,6 +389,27 @@ Contre-épreuves faites (QA 033) : `await cookies()` dans la page → `/` et `/a
 
 Non couvert : appareil du porteur ; lecteur d'écran réel ; iPhone réel, Firefox ; Lighthouse (prévu au ticket 031) ; production réelle (`SEARCH_INDEXING=1`, `SITE_URL`, aperçu du lien dans WhatsApp, ticket 028).
 
+### 7.5 Le thème suit le professionnel, page « introuvable » (ticket 032-b) — décision 19, décision 36, ADR 007
+Fichiers : `apps/web/src/server/page-theme.test.ts`, `request-professional.int.test.ts`, `access-token.test.ts`, `packages/db/src/public-lookups.int.test.ts`, `apps/web/src/theme-scope-placement.test.ts`, `no-next-internals.test.ts`, `components/ui/loading-indicator.test.ts`, `styles/themes/theme-tokens.test.ts` ; e2e `theme-du-professionnel.spec.ts`, `adresse-inconnue.spec.ts`, `lien-de-langue.spec.ts` ; captures à la demande `captures-032b.spec.ts`. Le jeu de démonstration (`/demo-salma` A, `/demo-karim` B, `/demo-yasmine` C) est chargé avant les e2e (`playwright.config.ts`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T2-01 | jeu de chaque page | `product` → `brand` sans lecture ; espace → thème du profil, Argile sans profil ; `/{slug}` et `/rdv`, `/visio` → thème du professionnel ; valeur illisible → Argile, jamais `brand` | unitaire + intégration |
+| T2-02 | rien révélé (CA3) | lien inconnu, jeton mal formé, inconnu, expiré, d'un autre usage, professionnel en cours de suppression → `brand` ; `/{slug}` → 404 sans nom (titre compris) ni thème | unitaire + intégration + e2e |
+| T2-03 | nouveau compte (CA4) | Argile dès P2, puis B et C quand la base change | intégration + e2e |
+| T2-04 | pages du produit (CA7) | P1 et « introuvable » en `brand`, même connecté en Encre | e2e |
+| T2-05 | un seul jeu par page (CA12) | un seul `data-theme`, une seule `theme-color` ; aucun `ThemeScope` hors des mises en page de groupe ; fond de `<html>` = `--color-bg` du jeu, sans JavaScript | unitaire + e2e |
+| T2-06 | « introuvable », cas 1 | adresse à plusieurs niveaux : 404, `noindex`, fr puis ar (`lang`, `dir`), h1 / h2, boutons vers `/` et `/ar`, côte à côte sur ordinateur, complet sans JavaScript, axe, 320 px à 200 %, clavier | e2e |
+| T2-07 | « introuvable », cas 2 | lien de professionnel inconnu ou en suppression : 404, `noindex`, une langue (cookie), titre de l'onglet, axe, 320 px à 200 %, clavier logo puis bouton (ajout QA) | e2e |
+| T2-08 | textes `notFound.*` | identiques au tableau du ticket (vérifié par script, QA) | e2e |
+| T2-09 | police du lien de langue (CA10) | `--font-system` dans les quatre jeux, fr et ar ; un seul fichier de police en Argile et Nuit et safran en fr | unitaire + e2e |
+| T2-10 | chargement (CA11) | « … » jamais seul sur une ligne, 320 px à 200 %, Nuit et safran, fr et ar | unitaire + e2e |
+| T2-11 | aucun `next/dist/…` (CA9) | aucun fichier de `src/` ne l'importe | unitaire |
+
+Contre-épreuves faites (QA 032-b) : contrôle de suppression retiré de `resolvePageTheme` (lien) → T2-02 rouge ; second `ThemeScope` dans `[slug]/page.tsx` → T2-05 rouge ; `:root:has(…)` retiré de `clay.css` → T2-05 et jetons rouges ; contrôle d'usage retiré de `findAccessLinkProfessional` → T2-02 rouge (intégration). Tout annulé.
+
+Non couvert : appareil du porteur (tirer la page au-delà du bord), Safari d'iPhone réel ; cas 2 sans JavaScript (page blanche, comportement de Next.js, à l'avis de l'architecte) ; `/rdv/{jeton}` et `/visio/{jeton}` dans le navigateur (aucune page encore : 021-e, 022-c) ; budget de la page du lien (ticket 014) ; arabe relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
