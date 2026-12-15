@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { randomInt } from "node:crypto";
 import path from "node:path";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
@@ -20,13 +21,27 @@ export function runSql(sql: string): void {
 export type ProfessionalTheme = "CLAY" | "NIGHT_SAFFRON" | "INK";
 
 /**
- * Profil de professionnel (P2) pour le compte de cette adresse, dans ce thème (ticket 032-b) : les écrans P2 et
- * « Thème » n'existent pas encore. Valeurs fabriquées par les tests seulement.
+ * Mobile marocain fictif (préfixe 061), différent à chaque appel (les tests lancés en parallèle partagent la base).
  */
-export function createProfessionalProfile(email: string, theme: ProfessionalTheme, slug: string): void {
+export function uniqueMobile(): string {
+  return `+21261${String(randomInt(1_000_000, 9_999_999))}`;
+}
+
+/**
+ * Profil complet (nom et numéro déclaré, ticket 009) pour le compte de cette adresse, dans ce thème (ticket 032-b) :
+ * plus rapide que de remplir P2, et le menu « Thème » n'existe pas encore. `declaredPhone` : `null` pour un
+ * compte créé avant le ticket 009 (sans numéro, renvoyé sur P2). Valeurs fabriquées par les tests seulement.
+ */
+export function createProfessionalProfile(
+  email: string,
+  theme: ProfessionalTheme,
+  slug: string,
+  declaredPhone: string | null = uniqueMobile(),
+): void {
+  const phone = declaredPhone === null ? "NULL" : `'${declaredPhone}'`;
   runSql(
-    `INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug", "theme") ` +
-      `SELECT gen_random_uuid(), "id", 'Professionnel e2e', 'Coach', '${slug}', '${theme}' ` +
+    `INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug", "theme", "declaredPhoneE164") ` +
+      `SELECT gen_random_uuid(), "id", 'Professionnel e2e', 'Coach', '${slug}', '${theme}', ${phone} ` +
       `FROM "User" WHERE "email" = '${email}';`,
   );
 }

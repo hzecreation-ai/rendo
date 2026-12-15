@@ -410,6 +410,31 @@ Contre-épreuves faites (QA 032-b) : contrôle de suppression retiré de `resolv
 
 Non couvert : appareil du porteur (tirer la page au-delà du bord), Safari d'iPhone réel ; cas 2 sans JavaScript (page blanche, comportement de Next.js, à l'avis de l'architecte) ; `/rdv/{jeton}` et `/visio/{jeton}` dans le navigateur (aucune page encore : 021-e, 022-c) ; budget de la page du lien (ticket 014) ; arabe relu par un locuteur natif.
 
+### 7.6 Écran P2 « Votre profil », numéro déclaré, lien de réservation (ticket 009) — décisions 4, 34, 35 ; ADR 005 (complément 2) ; architecture 5.2, 7.0, 7.2, 9.3
+Fichiers : `packages/domain/src/professional/{slug,profile,pro-mobile,onboarding}.test.ts` ; `packages/db/src/pro-account.int.test.ts`, `demo-data.int.test.ts` ; `apps/web/src/pro-profile/profile-flow.test.ts`, `profile-services.int.test.ts`, `auth/paths.test.ts`, `auth/auth{,.int}.test.ts`, `reserved-slugs.test.ts` ; e2e `votre-profil.spec.ts` (captures à la demande : `captures-009.spec.ts`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T9-01 | forme et mots réservés du lien (CA4) | une seule liste (`RESERVED_SLUGS` + débuts réservés) ; chaque adresse de premier niveau du site est refusée comme lien | unitaire (`slug.test.ts`, `reserved-slugs.test.ts`) |
+| T9-02 | création du lien (CA4) | accents retirés, nom coupé à la fin d'un mot, collision `-2`, `-3`, mot réservé sauté, nom arabe ou emoji → lien court au hasard (8 signes, lettre en tête) | unitaire + intégration |
+| T9-03 | valeurs par défaut (CA5) | `Africa/Casablanca`, `CLAY`, langue de l'interface | intégration |
+| T9-04 | nom et métier (CA2, CA3) | nettoyage des espaces et des retours à la ligne ; bornes nom 1 / 2 / 60 / 61, métier 0 / 80 / 81 ; ordre des messages ; métier vide → la page du lien n'affiche que le nom | unitaire + e2e |
+| T9-05 | numéro (CA6 bis, quater ; règle de forme de l'architecte, 15/12/2026) | formes `06…`, `6…`, `+212…`, `00212…`, séparateurs, chiffres arabes orientaux acceptés → `+2126…`/`+2127…`, tous les blocs 06/07 compris ; fixe, autre préfixe (01, 08, 09), indicatif étranger, trop court, trop long, lettres refusés avec le bon message ; seul un numéro accepté est remis en groupes | unitaire + e2e |
+| T9-06 | unicité (CA6 ter) | numéro prouvé ou déclaré d'un autre compte → `phoneTaken` ; son propre numéro accepté ; deux envois simultanés → un seul passe, l'autre `phoneTaken` | intégration + e2e |
+| T9-07 | numéro privé (CA6 ter) | jamais dans `User.phoneNumber` ; page du lien et aperçu sans numéro ; `findProfessionalBySlug` ne le renvoie pas ; journaux masqués, sans message d'erreur de la base | intégration + unitaire + e2e |
+| T9-08 | contraintes de la base (CA6 quater) | quatre `CHECK` présentes et refusant une valeur fautive ; motif de la contrainte du numéro identique à `PRO_MOBILE_E164_PATTERN` (ajout QA) ; migration arrêtée avec un message clair si deux adresses ne diffèrent que par la casse | intégration |
+| T9-09 | garde de renvoi (CA6) | table complète de `getProOnboardingStep` ; profil sans numéro → `/pro` renvoie sur P2, nom gardé, lien inchangé ; profil complet → P2 renvoie à l'agenda | unitaire + e2e |
+| T9-10 | bibliothèque côté serveur | sans objet depuis la règle de forme : `libphonenumber-js` retiré du projet (test e2e retiré) | — |
+| T9-11 | écran | fr et ar (RTL, « +212 » à gauche, numéro LTR), trois thèmes × axe avec et sans erreurs, 320 px à 200 % en Nuit et safran arabe, clavier seul, hors ligne, sans JavaScript, aperçu et compteur (ordinateur) | e2e |
+| T9-12 | textes | identiques au tableau « Textes exacts », fr et ar (52 textes, vérifié par script, QA) | script QA |
+| T9-13 | réseau lent (ajout QA) | ce qui est tapé avant le chargement des scripts reste dans les champs, le focus reste dans le champ tapé, la remise en groupes marche ensuite | e2e |
+
+Contre-épreuves faites (QA 009) : `langue` retiré de `RESERVED_SLUGS` → `reserved-slugs.test.ts` rouge ; `omit` retiré de `findProfessionalBySlug` → T9-07 rouge (intégration) ; `parseProMobile` importé dans `profile-form.tsx` → métadonnées présentes dans `.next/static`, T9-10 rouge. Tout annulé. Sans `sideEffects: false`, le paquet du navigateur reste propre (Turbopack retire déjà le code inutilisé) : la marque est une précaution, pas la garde.
+
+Contre-épreuves de la contre-vérification (QA 009) : garde du focus retirée → T9-13 rouge ; motif du domaine passé à `[5-7]` → T9-08 rouge. Tout annulé.
+
+Non couvert : téléphone Android du porteur (numéro proposé par Chrome, police système au maximum, mode sombre forcé), iPhone ; arabe relu par un locuteur natif ; focus sur le titre de P3 (ticket 010) ; course entre un numéro prouvé (`User.phoneNumber`) et un numéro déclaré au même instant (aucune contrainte commune aux deux tables ; rien n'écrit `User.phoneNumber` avant 040-a).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

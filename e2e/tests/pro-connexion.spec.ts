@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { runSql } from "./helpers/database";
+import { createProfessionalProfile } from "./helpers/database";
 import {
   LOGIN_PATH,
   blockingAxeViolations,
@@ -61,11 +61,8 @@ test.describe("P1 en français", () => {
 
   test("connexion suivante, profil rempli : directement l'agenda", async ({ page }) => {
     const email = await signIn(page);
-    // Profil créé en base (l'écran P2 arrive au ticket 009).
-    runSql(
-      `INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug") ` +
-        `SELECT gen_random_uuid(), "id", 'Nadia', 'Coach', 'e2e-${randomUUID()}' FROM "User" WHERE "email" = '${email}';`,
-    );
+    // Profil complet créé en base (P2 a ses propres tests, `votre-profil.spec.ts`).
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
     const firstCode = await readLoginCode(email);
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await requestCode(page, email);

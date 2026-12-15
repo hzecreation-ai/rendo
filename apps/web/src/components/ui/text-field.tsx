@@ -1,10 +1,13 @@
-import type { InputHTMLAttributes, Ref } from "react";
+import type { InputHTMLAttributes, ReactNode, Ref } from "react";
 import { AlertIcon } from "./icons";
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "dir"> {
   id: string;
-  /** Étiquette toujours visible au-dessus du champ (jamais un simple texte grisé dans le champ). */
-  label: string;
+  /**
+   * Étiquette toujours visible au-dessus du champ (jamais un simple texte grisé dans le champ). Peut contenir une
+   * précision plus discrète, par ex. « (facultatif) », qui fait partie de l'étiquette.
+   */
+  label: ReactNode;
   /** Aide sous le champ. */
   hint?: string;
   /** Message d'erreur sous le champ ; le champ passe en erreur (bord framboise, `aria-invalid`). */
@@ -20,9 +23,14 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   ref?: Ref<HTMLInputElement>;
   /** Classes de plus pour le champ lui-même (par ex. le grand champ du code de connexion). */
   inputClassName?: string;
+  /** Compteur de caractères sous l'aide (« 52 caractères sur 60 »), déjà traduit ; absent s'il est vide. */
+  counter?: string;
 }
 
-/** Champ de saisie avec étiquette, aide et message d'erreur reliés (maquette « Éléments de base », partie 8). */
+/**
+ * Champ de saisie avec étiquette, message d'erreur, aide et compteur reliés (maquette « Éléments de base »,
+ * partie 8). L'erreur vient en premier, à l'écran comme pour le lecteur d'écran (maquette P2, partie 7).
+ */
 export function TextField({
   id,
   label,
@@ -31,11 +39,13 @@ export function TextField({
   textDirection = "auto",
   className,
   inputClassName,
+  counter,
   ...props
 }: TextFieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+  const counterId = counter ? `${id}-counter` : undefined;
+  const describedBy = [errorId, hintId, counterId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
@@ -55,15 +65,20 @@ export function TextField({
           inputClassName ?? "",
         ].join(" ")}
       />
+      {error ? (
+        <p id={errorId} className="flex items-start gap-1.5 text-message font-semibold text-danger">
+          <AlertIcon className="mt-[0.15em]" />
+          <span>{error}</span>
+        </p>
+      ) : null}
       {hint ? (
         <p id={hintId} className="text-small text-text-muted">
           {hint}
         </p>
       ) : null}
-      {error ? (
-        <p id={errorId} className="flex items-start gap-1.5 text-message font-semibold text-danger">
-          <AlertIcon className="mt-[0.15em]" />
-          <span>{error}</span>
+      {counter ? (
+        <p id={counterId} className="text-end text-small text-text-muted">
+          {counter}
         </p>
       ) : null}
     </div>

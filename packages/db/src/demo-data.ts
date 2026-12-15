@@ -2,7 +2,8 @@
 // avec des plages en visio et sur place, des clients et des rendez-vous fictifs. Utilisé par
 // `pnpm db:seed`, les tests de bout en bout et les captures. AUCUNE donnée réelle :
 // - e-mails sur `example.com` (domaine réservé aux exemples) ;
-// - numéros marocains en +212 6 00 00 0x xx (fictifs), numéro français dans la plage réservée
+// - numéros marocains en +212 6 00 00 0x xx (fictifs) ; numéros déclarés des professionnels +212 6 00 00 00 0N,
+//   jamais prouvés (`User.phoneNumber` reste vide), numéro français dans la plage réservée
 //   à la fiction (06 39 98 …), numéro canadien en 555-01xx (réservé à la fiction).
 import type { DbClient } from "./client";
 import type {
@@ -29,6 +30,8 @@ type DemoAppointment = {
 
 type DemoProfessional = {
   email: string;
+  /** Numéro WhatsApp **déclaré** (jamais prouvé) : il n'ouvre aucun compte (ADR 005, complément 2, point 9). */
+  declaredPhoneE164: string;
   displayName: string;
   profession: string;
   slug: string;
@@ -43,6 +46,7 @@ type DemoProfessional = {
 export const DEMO_PROFESSIONALS: readonly DemoProfessional[] = [
   {
     email: "demo-a@example.com",
+    declaredPhoneE164: "+212600000001",
     displayName: "Salma Idrissi",
     profession: "Professeure de mathématiques",
     slug: "demo-salma",
@@ -77,6 +81,7 @@ export const DEMO_PROFESSIONALS: readonly DemoProfessional[] = [
   },
   {
     email: "demo-b@example.com",
+    declaredPhoneE164: "+212600000002",
     displayName: "Karim Alaoui",
     profession: "Coach sportif",
     slug: "demo-karim",
@@ -113,6 +118,7 @@ export const DEMO_PROFESSIONALS: readonly DemoProfessional[] = [
   },
   {
     email: "demo-c@example.com",
+    declaredPhoneE164: "+212600000003",
     displayName: "ياسمين التازي",
     profession: "مستشارة في التوجيه الدراسي",
     slug: "demo-yasmine",
@@ -179,6 +185,7 @@ export async function seedDemoData(db: DbClient, now: Date = new Date()): Promis
           locale: demo.locale,
           appointmentDurationMin: DEMO_DURATION_MIN,
           theme: demo.theme,
+          declaredPhoneE164: demo.declaredPhoneE164,
         },
       });
       await tx.weeklyAvailability.createMany({

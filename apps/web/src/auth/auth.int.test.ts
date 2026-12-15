@@ -74,6 +74,18 @@ describe("connexion par code e-mail (Better Auth)", () => {
     expect(validityS).toBeLessThanOrEqual(300);
   });
 
+  it("crochet du ticket 009 : adresse enregistrée en minuscules sans espaces, à la création et au changement", async () => {
+    const context = await auth.$context;
+    const created = await context.internalAdapter.createUser(
+      { email: `  Pro-${randomUUID()}@Example.COM `, name: "", emailVerified: true },
+      { method: "email-otp" },
+    );
+    expect(created.email).toBe(created.email.trim().toLowerCase());
+    const newEmail = `Nouvelle-${randomUUID()}@EXAMPLE.com`;
+    const updated = await context.internalAdapter.updateUser(created.id, { email: ` ${newEmail}` });
+    expect(updated?.email).toBe(newEmail.toLowerCase());
+  });
+
   it("première connexion : compte créé (adresse vérifiée, UUID de la base), cookie de session conforme", async () => {
     const email = uniqueEmail();
     const code = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
@@ -133,6 +145,12 @@ describe("connexion par code e-mail (Better Auth)", () => {
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     await db.professional.create({
       data: { userId: user.id, displayName: "Nadia", profession: "Coach", slug: `nadia-${randomUUID()}` },
+    });
+    // Profil sans numéro (compte créé avant le ticket 009) : encore P2 (ticket 009, CA6).
+    expect(await signIn()).toEqual({ kind: "redirect", path: PRO_PROFILE_PATH });
+    await db.professional.update({
+      where: { userId: user.id },
+      data: { declaredPhoneE164: `+2126${String(Date.now() % 1e8).padStart(8, "0")}` },
     });
     expect(await signIn()).toEqual({ kind: "redirect", path: PRO_HOME_PATH });
     expect(await db.user.count({ where: { email } })).toBe(1);

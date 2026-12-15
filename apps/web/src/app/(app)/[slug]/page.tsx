@@ -26,9 +26,12 @@ export default async function BookingLinkPage({ params }: { params: Promise<{ sl
       <h1 className="font-heading text-title leading-tight font-semibold [overflow-wrap:anywhere] md:text-title-lg">
         <bdi>{professional.displayName}</bdi>
       </h1>
-      <p className="text-text-muted [overflow-wrap:anywhere]">
-        <bdi>{professional.profession}</bdi>
-      </p>
+      {/* Métier facultatif : vide, seul le nom s'affiche (ticket 009, décision du PO du 2026-12-14). */}
+      {professional.profession ? (
+        <p className="text-text-muted [overflow-wrap:anywhere]">
+          <bdi>{professional.profession}</bdi>
+        </p>
+      ) : null}
     </main>
   );
 }

@@ -1,0 +1,6 @@
+{
+  "step": "الخطوة {current} من {total}: {name}",
+  "stepName": {
+    "profile": "ملفكم الشخصي"
+  }
+}

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { SESSION_EXPIRES_IN_S, SESSION_UPDATE_AGE_S, resolveBaseURL, shouldUseSecureCookies } from "./auth";
+import {
+  SESSION_EXPIRES_IN_S,
+  SESSION_UPDATE_AGE_S,
+  resolveBaseURL,
+  shouldUseSecureCookies,
+  withNormalizedEmail,
+} from "./auth";
 
 describe("réglages de la connexion (ticket 008, CA1)", () => {
   it("session de 60 jours, prolongée au plus une fois par jour", () => {
@@ -25,5 +31,15 @@ describe("réglages de la connexion (ticket 008, CA1)", () => {
       "https://rendo-recette.onrender.com",
     );
     expect(resolveBaseURL({})).toBe("http://localhost:3000");
+  });
+});
+
+describe("adresse e-mail toujours en minuscules, sans espaces autour (ticket 009, CA6 quater)", () => {
+  it("le crochet de Better Auth remet l'adresse en forme, sans toucher au reste", () => {
+    expect(withNormalizedEmail({ email: "  Nadia.Tazi@Example.COM ", name: "Nadia" })).toEqual({
+      email: "nadia.tazi@example.com",
+      name: "Nadia",
+    });
+    expect(withNormalizedEmail({ name: "Nadia" })).toEqual({ name: "Nadia" });
   });
 });

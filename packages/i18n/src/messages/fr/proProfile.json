@@ -1,0 +1,27 @@
+{
+  "title": "Votre profil",
+  "intro": "Vos clients verront votre nom et votre métier sur votre page et dans leurs rappels.",
+  "nameLabel": "Votre nom",
+  "nameHint": "Votre nom, ou celui de votre activité.",
+  "professionLabel": "Votre métier",
+  "professionHint": "Par exemple : professeure de piano, coach sportif, traductrice.",
+  "phoneLabel": "Votre numéro WhatsApp",
+  "phoneHint": "Il sert à vous connecter. Vos clients ne le voient pas.",
+  "counter": "{n} caractères sur {max}",
+  "preview": {
+    "title": "Ce que verront vos clients",
+    "note": "L'aperçu suit ce que vous tapez."
+  },
+  "continue": "Continuer",
+  "error": {
+    "nameRequired": "Indiquez le nom que verront vos clients.",
+    "nameTooShort": "Votre nom doit compter au moins {min} caractères.",
+    "nameTooLong": "Votre nom doit compter {max} caractères au plus.",
+    "professionTooLong": "Votre métier doit compter {max} caractères au plus.",
+    "phoneRequired": "Indiquez votre numéro WhatsApp.",
+    "invalidPhone": "Un numéro de mobile compte 10 chiffres, par exemple 06 12 34 56 78. Vérifiez-le.",
+    "notMoroccanMobile": "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07.",
+    "phoneTaken": "Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre.",
+    "saveFailed": "Votre profil n'a pas pu être enregistré. Réessayez dans un instant."
+  }
+}

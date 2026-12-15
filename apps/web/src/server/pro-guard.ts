@@ -1,0 +1,40 @@
+import type { ProAccount } from "@rdv/db";
+import { redirect } from "next/navigation";
+import { PRO_HOME_PATH, PRO_LOGIN_PATH, PRO_PROFILE_PATH, onboardingStepOf } from "../auth/paths";
+import { type SessionUser, requireSessionUser } from "../auth/server";
+import { getProAccount } from "./request-professional";
+
+/**
+ * Garde commune des pages `/pro/…` (ticket 009, CA6 ; ADR 005, complément 2, point 7). Chaque page l'appelle :
+ * une mise en page n'est pas recalculée à chaque navigation, la page si. Sans session : P1. Le compte est lu une
+ * seule fois par requête, avec le thème de la mise en page (`getProAccount`).
+ */
+export interface ProPageContext {
+  user: SessionUser;
+  account: ProAccount;
+}
+
+async function readContext(): Promise<ProPageContext> {
+  const user = await requireSessionUser();
+  const account = await getProAccount(user.id);
+  // Session d'un compte qui n'existe plus (supprimé entre-temps) : retour à P1.
+  if (!account) redirect(PRO_LOGIN_PATH);
+  return { user, account };
+}
+
+/** Pages de l'espace (agenda, réglages…) : tant que la mise en route n'est pas finie, retour sur P2. */
+export async function requireReadyPro(): Promise<
+  ProPageContext & { professional: NonNullable<ProAccount["professional"]> }
+> {
+  const context = await readContext();
+  const { professional } = context.account;
+  if (onboardingStepOf(context.account).step !== "READY" || !professional) redirect(PRO_PROFILE_PATH);
+  return { ...context, professional };
+}
+
+/** Écran P2 : un professionnel dont le profil est complet (nom et numéro) va directement à l'agenda. */
+export async function requireProfileStep(): Promise<ProPageContext> {
+  const context = await readContext();
+  if (onboardingStepOf(context.account).step === "READY") redirect(PRO_HOME_PATH);
+  return context;
+}

@@ -20,5 +20,11 @@ export * from "./usage/usage-counters";
 export * from "./auth/login-code";
 export * from "./rate-limit/rate-limit";
 
-// Ticket 032-b : forme d'un lien de professionnel (règles complètes au ticket 009).
+// Ticket 032-b puis 009 : lien de réservation (forme, mots réservés, création).
 export * from "./professional/slug";
+
+// Ticket 009 : écran P2 (nom, métier, numéro WhatsApp déclaré) et étape de la mise en route.
+export * from "./professional/profile";
+export * from "./professional/phone-input";
+export * from "./professional/pro-mobile";
+export * from "./professional/onboarding";

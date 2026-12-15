@@ -1,10 +1,12 @@
 import {
   type DbClient,
   findAccessLinkProfessional,
+  findProAccountByUserId,
   findProfessionalBySlug,
   findProfessionalByUserId,
   getDb,
-  type Professional,
+  type ProAccount,
+  type PublicProfessional,
 } from "@rdv/db";
 import { cache } from "react";
 import type { ThemeSet } from "../styles/themes/theme-sets";
@@ -39,8 +41,18 @@ export function createPageThemeLookups(db: DbClient, now: () => Date = () => new
  * de ses clients lisent le professionnel par ces fonctions, jamais directement dans la base.
  */
 
-/** Profil du professionnel connecté (`null` tant qu'il n'a pas rempli P2). */
-export const getProfessionalOfUser = cache((userId: string) => findProfessionalByUserId(getDb(), userId));
+/**
+ * Compte connecté et son profil, en une seule requête (ticket 009) : la garde de la mise en route (adresse et
+ * numéro prouvés, numéro déclaré) et le thème de la mise en page partagent cette lecture.
+ */
+export const getProAccount = cache((userId: string): Promise<ProAccount | null> =>
+  findProAccountByUserId(getDb(), userId),
+);
+
+/** Profil du professionnel connecté (`null` tant qu'il n'a pas rempli P2), tiré de la même lecture. */
+export async function getProfessionalOfUser(userId: string) {
+  return (await getProAccount(userId))?.professional ?? null;
+}
 
 /** Professionnel d'un lien de réservation (`/{slug}`), suppression en cours comprise. */
 export const getProfessionalOfSlug = cache((slug: string) => findProfessionalBySlug(getDb(), slug));
@@ -51,7 +63,7 @@ export const getProfessionalOfSlug = cache((slug: string) => findProfessionalByS
  * alors « introuvable », sans rien révéler (pas même le nom dans le titre de l'onglet). Même lecture que
  * `getProfessionalOfSlug`, sans requête de plus.
  */
-export async function getVisibleProfessionalOfSlug(slug: string): Promise<Professional | null> {
+export async function getVisibleProfessionalOfSlug(slug: string): Promise<PublicProfessional | null> {
   const professional = await getProfessionalOfSlug(slug);
   return isPubliclyVisible(professional) ? professional : null;
 }

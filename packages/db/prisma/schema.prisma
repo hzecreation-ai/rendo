@@ -101,6 +101,8 @@ enum WebhookEventKind {
 // ---------------------------------------------------------------------------------------------------
 
 /// Une personne qui peut se connecter. Professionnel s'il a un `Professional`.
+/// Contraintes CHECK (migration du ticket 009) : adresse en minuscules sans espaces autour ; numéro au format
+/// E.164 et toujours vérifié (seuls les identifiants prouvés ouvrent un compte, ADR 005, complément 2).
 model User {
   id                  String   @id @default(uuid()) @db.Uuid
   name                String
@@ -183,6 +185,9 @@ model Professional {
   theme                  Theme     @default(CLAY)
   /// Suppression du compte en cours (partie 5.5) ; vide sinon.
   deletionRequestedAt    DateTime? @db.Timestamptz(3)
+  /// Numéro WhatsApp saisi sur P2 **sans code** (ticket 009 ; ADR 005, complément 2) : mobile marocain
+  /// (+2126… / +2127…, contrainte CHECK de la migration). Jamais lu par la connexion, jamais montré aux clients.
+  declaredPhoneE164      String?   @unique
   createdAt              DateTime  @default(now()) @db.Timestamptz(3)
 
   weeklyAvailabilities WeeklyAvailability[]
