@@ -68,6 +68,11 @@ Aucune.
 
 ## Décisions
 - 2026-12-15, PO : ticket créé par le découpage du 016 (voir la fiche parent). Semaine en liste sur téléphone : proposition du designer validée avec la maquette (décision 42).
+- 2026-12-15, architecte (réponses aux questions du 016-a ; ADR 008) : ce qui concerne ce ticket.
+  - **Données** : la semaine passe par `loadAgenda` et la route `GET /api/pro/agenda` du 016-a (même objet, `view=week`) ; bornes du lundi minuit au lundi suivant minuit dans `Professional.timeZone` ; heures mises en forme par le serveur ; **jamais `Intl` avec `Africa/Casablanca` dans le navigateur**. Les plages viennent de `listWeeklyAvailabilities()` (existe), ajoutées à la réponse seulement pour `view=week`.
+  - **Bornes de la grille** (CA3), fonction pure de `@rdv/domain` : de l'heure entière qui précède le plus tôt des débuts (plages de **toute** la semaine type, rendez-vous de la semaine affichée, annulés compris) à l'heure entière qui suit la plus tardive des fins ; 8 h à 20 h s'il n'y a ni plage ni rendez-vous ; heure de 8 em si un rendez-vous de la semaine dure moins de 30 min.
+  - **Chevauchements** (CA5), fonction pure de `@rdv/domain` : regrouper les blocs d'un même jour qui se chevauchent de proche en proche ; dans chaque groupe, colonnes attribuées par début croissant, l'actif avant l'annulé ; chaque bloc reçoit sa colonne et le nombre de colonnes de son groupe (largeur = 1 / nombre). Le chevauchement se calcule sur l'étendue **affichée** (hauteur minimale de 24 px comprise). Tests : 2 blocs (un annulé, un actif), 3 blocs, deux groupes séparés le même jour.
+  - **Interrupteur, tests de bout en bout « allumé »** (CA13) : ce ticket ajoute à `e2e/playwright.config.ts` un **deuxième serveur** (même build, port `E2E_PORT + 1`, même base, sans recharger le jeu de démonstration, `AGENDA_VIEWS_VISIBLE=true`) et un projet Playwright qui n'y lance que les tests de l'agenda marqués « affichages visibles » ; les autres tests restent sur le premier serveur, éteint. En local, pour les captures : `AGENDA_VIEWS_VISIBLE=true` dans `.env.local`.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

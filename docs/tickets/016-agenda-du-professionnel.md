@@ -29,6 +29,7 @@ Ordre : 016-a d'abord (il débloque 018, 019 et 020). 016-b et 016-c peuvent êt
 - Les flèches, « Aujourd'hui » et le titre de la période sont **visibles dès 016-a** (ils servent à l'affichage Jour).
 - Tests qui vérifient les deux positions de l'interrupteur (016-a pour « faux », 016-c pour « vrai »).
 - Pourquoi un interrupteur plutôt qu'un sélecteur qui grandit (« Jour », puis « Jour, Semaine », puis les trois) : le porteur a validé les trois affichages ensemble ; un sélecteur incomplet en recette poserait des questions inutiles, et l'ouverture « Semaine sur ordinateur » (décision 40) n'a de sens qu'avec la semaine. À confirmer par l'architecte (question 5 du 016-a).
+- **Confirmé le 2026-12-15 (architecte, ADR 008)** : interrupteur, variable d'environnement `AGENDA_VIEWS_VISIBLE` lue par le serveur à chaque requête, avec une valeur par défaut écrite dans le code (faux jusqu'au 016-c, qui la passe à vrai) ; détail dans la réponse 5 du 016-a.
 
 ## Décisions communes à tous les sous-tickets
 - 2026-12-15, PO (décision 38 du porteur, ticket 011-b) : **l'accès au lien ne doit pas disparaître** quand cet écran remplace l'agenda provisoire. L'inscription se termine sur l'agenda, et le lien n'est plus une étape : l'agenda est donc l'endroit où le professionnel le retrouve.

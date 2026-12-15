@@ -72,6 +72,12 @@ Aucune.
 
 ## Décisions
 - 2026-12-15, PO : ticket créé par le découpage du 016 (voir la fiche parent). Il porte le « rendre visible » du chantier : la recette PO s'y fait sur appareil, pour les trois affichages.
+- 2026-12-15, architecte (réponses aux questions du 016-a ; ADR 008) : ce qui concerne ce ticket.
+  - **Nombres du mois** (CA3) : `listActiveAppointmentStarts(range)` (heures de début des rendez-vous non annulés, `status ≠ CANCELLED`, passés compris) du 1er au 1er du mois suivant, minuit dans `Professional.timeZone` ; regroupement par jour **dans Node** avec `getCalendarDay` de `@rdv/domain`, jamais `AT TIME ZONE` en SQL (base de fuseaux de PostgreSQL non garantie à jour pour le Maroc). La réponse `view=month` ne contient que ces nombres par jour (`AAAA-MM-JJ` → nombre), plus « prochain rendez-vous » et les nouveaux hors période. Test d'intégration « A ne voit rien de B ».
+  - **Cases du mois** (CA3) : liens `buildAgendaHref({ view: "day", date })`, qui **n'écrivent pas** le cookie `agendaView` (S-034).
+  - **Ouverture** (CA9) : l'affichage est choisi par le serveur avant le rendu : `view` de l'adresse, sinon cookie `agendaView`, sinon **classe d'appareil** (Jour si `Sec-CH-UA-Mobile: ?1` ou agent utilisateur mobile, y compris iPhone et l'appli Android ; Semaine sinon). « Jour à 360 px, Semaine à 1280 px » se vérifie donc avec les projets Playwright téléphone (Pixel 7, iPhone 15) et ordinateur ; une fenêtre étroite d'ordinateur s'ouvre sur Semaine (en liste), ce que le PO accepte. Aucune bascule dans le navigateur après le chargement.
+  - **Rendre visible** (CA8, CA11) : changer la valeur par défaut de `AGENDA_VIEWS_VISIBLE` à vrai dans `apps/web/src/server/feature-flags.ts` (rien à saisir sur Render) ; le deuxième serveur Playwright ajouté au 016-b passe à `AGENDA_VIEWS_VISIBLE=false` et y reçoit le test « éteint » du 016-a.
+  - **Mémoire par appareil** (CA13) : deux contextes de navigateur Playwright = deux appareils (cookies séparés). Le cookie est posé par le sélecteur seulement ; le test vérifie qu'il ne l'est pas par une case du mois ni par « Voir ce jour ».
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
