@@ -74,7 +74,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 014 | Le client choisit un créneau (C1, page du lien) | M | 003, 007, 010, 032-b ; maquette C1 |
 | 015 | Le client réserve sans compte (C2 et C3) | M | 002, 004, 014 ; maquettes C2, C3 |
 | 016 | Agenda du professionnel (P5, accueil) | M | 002, 008, 032-b ; maquette P5 |
-| 017 | Aperçu du lien dans WhatsApp ou Instagram | S | 014, 032-b ; maquette de l'aperçu |
+| 017 | Aperçu du lien dans WhatsApp ou Instagram | M (S jusqu'au 2026-12-15 : image fabriquée par professionnel) | 014, 032-b ; maquette de l'aperçu |
 
 ## Étape 5 — Les rappels WhatsApp et l'annulation (fiche parent 021)
 **Ce que tu pourras faire après cette étape** : réserver pour toi-même et recevoir sur ton WhatsApp le rappel avec « Je confirme » et « J'annule » ; ta réponse apparaît dans l'agenda. Ouvrir un rendez-vous et l'annuler : le client reçoit un message WhatsApp. En recette, les messages partent du numéro d'essai fourni par Meta et n'arrivent qu'aux quelques numéros que tu as déclarés (le tien, ceux de tes proches). On ne peut pas réserver moins de 4 heures à l'avance : pour l'essai, tu réserves le matin plusieurs rendez-vous d'un coup, et les rappels « une heure avant » arrivent l'après-midi ; pour voir le rappel « la veille », il faut réserver plus de 24 h à l'avance et attendre. Il te faut d'abord le nom du produit et tes comptes Meta.
