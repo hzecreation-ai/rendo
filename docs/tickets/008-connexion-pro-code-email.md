@@ -16,6 +16,7 @@
 Un professionnel saisit son adresse e-mail, reçoit un code à 6 chiffres, le saisit, et entre dans l'appli ; à la première connexion, son compte est créé et il arrive sur « Votre profil » (P2). L'envoi de l'e-mail passe par une interface de `packages/integrations` avec un **faux** (en local et en test, le code est écrit dans le journal du serveur) ; l'envoi réel vient au ticket 012.
 
 ## Critères d'acceptation
+- [ ] CA0 (premier commit, à part) : retirer `use-intl` des dépendances directes de `apps/web` (`package.json` et `pnpm-lock.yaml` par `pnpm install`) ; `pnpm typecheck` reste vert et le garde-fou `apps/web/src/i18n/translation-keys.type-test.ts` reste actif (contre-épreuve : `app-config.ts` retiré → rouge) ; une seule copie de `use-intl` (décision de l'architecte du 2026-12-15, ticket 039).
 - [ ] CA1 : Better Auth installé dans `apps/web` (adaptateur Prisma, plugin code par e-mail) ; code à 6 chiffres valable 5 minutes, 3 essais ; session par cookie `httpOnly`, `Secure`, `SameSite=Lax`, durée 60 jours glissants.
 - [ ] CA2 : écran P1 conforme à la maquette : une action principale (recevoir le code), puis saisie du code (une action : valider) ; le bouton Google n'apparaît pas encore (ticket 013).
 - [ ] CA3 : interface `EmailSender` dans `packages/integrations` avec son faux ; aucun appel réseau en test.
@@ -68,6 +69,7 @@ Aucune.
 - 2026-12-14, architecte : P1 porte l'identité du produit, comme la page de présentation dont il est la suite ; dès P2, le professionnel est dans son thème (A pour un nouveau compte). Adresse `/pro/connexion` (ADR 007, architecture partie 7.0).
 - 2026-12-14, porteur (rapporté par le chef de projet) : « faut pas parler de theme sur la page ! » — P1 ne mentionne pas les thèmes ; le thème A est attribué d'office à la création du compte, sans écran ni texte qui l'annonce.
 - 2026-12-14, architecte (après la revue + QA du ticket 007 ; ADR 007, « Complément du 2026-12-14 ») : ce ticket part de la base du ticket 039 (mise en page de l'application dans `app/(app)/`, clés de traduction vérifiées par TypeScript), d'où CA8 et CA8 bis. La page de présentation sera rendue à l'avance et identique pour tous : c'est P1 qui envoie un professionnel déjà connecté dans son espace (CA4). P1 garde la langue par cookie ; la page de présentation y mène par `/langue` pour que la langue suive.
+- 2026-12-15, architecte : CA0 ajouté. La dépendance directe à `use-intl` posée par le ticket 039 ne sert à rien (prouvé par contre-épreuve au 039) et obligerait à suivre la version de next-intl à la main : elle est retirée ici, en une ligne, plutôt que de retoucher la PR du 039 déjà verte.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

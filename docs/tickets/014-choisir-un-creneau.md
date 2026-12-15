@@ -72,6 +72,7 @@ Aucune.
 - 2026-12-14, porteur : « Oui, par plage horaire » (décision 20.4) ; « ce thème est appliqué aussi à ses clients » (décision 19). CA4 et CA6 précisés par l'architecte.
 - 2026-12-14, PO (recette du ticket 003) : CA10 ajouté (affichage des heures, textes `time.*` fixés au ticket 003) [P] (S-019).
 - 2026-12-14, PO : décision 25 du porteur (« d'abord le Maroc seulement ») appliquée : jours et heures toujours à l'heure du Maroc, « Heures du Maroc (GMT) » dit une fois et discrètement (`booking.chooseSlot.timeZoneNote`) ; plus d'heure « chez vous », de deuxième heure, de calendrier du client ni de bascule après le premier affichage (CA2, CA3, CA9, CA10 réécrits) [P] (S-026, qui remplace S-019 en V1). Le calcul des fuseaux du ticket 003 (`formatTimeForClient`, `resolveClientTimeZone`) **reste dans le code, sans être affiché**, pour plus tard si la diaspora le demande. « (GMT) », présent sur les planches d'identité, n'est pas repris : l'heure légale du Maroc a changé en 2018 et en 2026, « heure du Maroc » reste vrai dans tous les cas.
+- 2026-12-15, architecte (suite du ticket 039) : pour un `slug` inconnu (CA1), la page appelle `notFound()` et s'appuie sur la page « introuvable » faite par le ticket 032-b (CA9), à l'identité du produit et dans la langue du visiteur ; aucune page « introuvable » propre à ce ticket. Si 014 passe avant 032-b, il appelle `notFound()` quand même (rendu provisoire de Next.js) et 032-b habille la page. Ce ticket ne touche pas `app/global-not-found.tsx`.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

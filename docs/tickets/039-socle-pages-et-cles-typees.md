@@ -50,6 +50,9 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, architecte : ticket créé après la revue + QA du ticket 007 (deux points « Important »). Raisons et détail : ADR 007, « Complément du 2026-12-14 », points 1 et 2. Ticket à part, et non au début de 008, parce que 008 et 032-a doivent partir en parallèle de la même base : le déplacement de la mise en page racine fait une seule fois, avant eux, évite qu'ils se gênent ; et la vérification des clés doit exister **avant** les premiers écrans. Ordre : 039 juste après 007, à confirmer par le PO.
+- 2026-12-15, architecte, après la revue + QA :
+  1. **Dépendance directe `use-intl` : retirée**, mais pas dans ce ticket (PR #14 verte, on n'y touche plus). Raisons : le développeur et la QA ont prouvé, sans cache incrémental, qu'elle ne sert pas à l'augmentation `AppConfig` (lien retiré : `tsc` vert, garde-fou actif ; `app-config.ts` retiré : 5 × TS2578) ; elle oblige à suivre à la main la version de `use-intl` de next-intl à chaque montée, sous peine de deux copies. Le garde-fou `translation-keys.type-test.ts` reste : si l'augmentation cesse un jour de s'appliquer, `pnpm typecheck` le dira. Le retrait est fait **au début du ticket 008** (CA0) ; CA3 de ce ticket est remplacé par cette décision pour la suite. Le complément de l'ADR 007 (point 2) est corrigé.
+  2. **`app/global-not-found.tsx`** : accepté tel quel en provisoire (import interne `next/dist/client/components/builtin/not-found`, 404 toujours en `fr`). Son remplacement par la page « introuvable » soignée, et le choix de sa langue, sont confiés au ticket **032-b** (CA9 et décision) ; le ticket 014 réutilise cette page pour un lien de professionnel inconnu (décision ajoutée).
 
 ## Réalisation (développeur, 15/12/2026)
 

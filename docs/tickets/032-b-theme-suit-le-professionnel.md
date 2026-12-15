@@ -6,7 +6,7 @@
 - **Ticket parent** : 032
 - **Dépendances** : 002, 008, 032-a
 - **Besoins** : décision 19.1 (le thème habille tout l'espace du professionnel et les pages de ses clients) et 19.2 (identité du produit ailleurs, thème A par défaut) ; architecture parties 5.2, 7 ; ADR 007
-- **Recette PO** : sans objet
+- **Recette PO** : requise pour les textes de la page « introuvable » seulement (CA9, ajouté le 2026-12-15)
 - **Branche** : `feature/032-b-theme-du-professionnel`
 
 ## Besoin (porteur)
@@ -23,6 +23,10 @@ Chaque page sait sous quel jeu s'afficher, sans que les écrans aient à s'en oc
 - [ ] CA5 : le thème est lu avec le reste du profil, sans requête de plus par page ; la page du lien reste dans son budget de performance (partie 11).
 - [ ] CA6 : jeu de démonstration (`pnpm db:seed`) : **un professionnel fictif par thème** (A, B, C), utilisés par les tests de bout en bout et les captures.
 - [ ] CA7 : test « pages du produit sans thème de professionnel » : P1 et les pages communes portent `data-theme="brand"`, quelle que soit la session.
+- [ ] CA9 : **page « introuvable »** à l'identité du produit, un seul composant pour deux cas :
+  - `app/(app)/not-found.tsx` (appelé par `notFound()` dans une page : lien de professionnel inconnu ou en cours de suppression, page masquée) : langue du visiteur (cookie), comme le reste de `(app)` ;
+  - `app/global-not-found.tsx` (adresse qui ne correspond à rien) : remplace le contenu provisoire du ticket 039 ; **plus aucun import d'un chemin interne de Next.js** (`next/dist/…`). Cette page est générée à l'avance et ne peut pas lire le cookie : elle affiche son texte **dans les deux langues**, français puis arabe (bloc `lang="ar" dir="rtl"`), avec un lien vers l'accueil.
+  - Statut 404 et `noindex` dans les deux cas ; test e2e de chaque cas, `fr` et `ar` (le test `adresse-inconnue` du 039 est adapté) ; axe sans violation critique ou sérieuse.
 - [ ] CA8 : tests automatiques ; suite complète verte ; captures de P1 (produit) et d'une page de l'espace provisoire en A, B, C jointes à la PR.
 
 ## Conditions de vérification
@@ -37,7 +41,11 @@ Chaque page sait sous quel jeu s'afficher, sans que les écrans aient à s'en oc
 - [x] Français et arabe (droite à gauche)
 
 ## Textes exacts
-Aucun texte visible nouveau.
+| Clé | Texte | Relu PO |
+|---|---|---|
+| `notFound.title` / `notFound.text` / `notFound.home` | à fixer par le PO (fr, ar ; vouvoiement ; ne rejette pas la faute sur le visiteur) | ☐ |
+
+Recette PO requise pour ces textes seulement (CA9).
 
 ## Hors périmètre
 - Changer de thème (032-z).
@@ -48,6 +56,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, architecte : C4 ouvert depuis « Mes rendez-vous » (C7, identité du produit) s'affiche dans le thème du professionnel de ce rendez-vous (ADR 007).
+- 2026-12-15, architecte (suite du ticket 039) : CA9 ajouté. La page « introuvable » soignée est faite ici, parce que c'est ce ticket qui pose l'identité du produit sur les pages communes (CA3) ; le ticket 014 la réutilise. Elle remplace le `global-not-found.tsx` provisoire du 039, qui importe un chemin interne de Next.js (sans garantie de stabilité) et s'affiche toujours en `fr`. **Langue** : la page des adresses inconnues est générée à l'avance (option `experimental.globalNotFound`) et ne lit pas le cookie ; la rendre à la demande pour lire le cookie n'est pas prévu par Next.js pour ce fichier. D'où un texte court **dans les deux langues** sur la même page, sans choix à faire par le visiteur ; la page appelée par `notFound()` dans `(app)` connaît la langue et n'en affiche qu'une. Maquette : le designer fixe la mise en page bilingue (petite planche, à valider avec les autres captures du ticket). Statut de recette PO passé à « requise » pour ces textes.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
