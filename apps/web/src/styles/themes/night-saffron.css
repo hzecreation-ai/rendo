@@ -1,0 +1,47 @@
+/*
+ * Thème B « Nuit et safran » (décision 19).
+ * Valeurs de docs/design/themes.md, partie 3 (validé par le porteur le 2026-12-14, décision 22),
+ * et de la maquette validée docs/design/maquettes/elements-de-base.html (décision 23).
+ * Le safran (`--color-accent`) n'est jamais un texte ni un bord sur blanc (2,2:1) : seulement un fond,
+ * avec `--color-on-accent` dessus.
+ */
+[data-theme="night-saffron"] {
+  --color-primary: #3a35a8;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #2c2885;
+  --color-primary-soft: #ecebfb;
+  --color-primary-text: #3a35a8;
+  --color-accent: #e8a317;
+  --color-on-accent: #1b1a33;
+  --color-text: #1b1a33;
+  --color-text-muted: #55536e;
+  --color-bg: #f7f7fb;
+  --color-surface: #ffffff;
+  --color-nav-bg: #ffffff;
+  --color-border-input: #8c8aa3;
+  --color-border: #d6d5e3;
+  --color-disabled-bg: #e4e3ee;
+  --color-disabled-text: #6e6c86;
+  --color-focus: #3a35a8;
+  --color-avatar-bg: #ecebfb;
+  --color-avatar-text: #3a35a8;
+  /* Jour en cours : indigo clair, texte indigo, bord indigo de 2 px (planche direction-b.html). */
+  --color-today-bg: #ecebfb;
+  --color-today-text: #3a35a8;
+  --color-today-border: #3a35a8;
+
+  --radius-control: 12px;
+  --radius-button: 12px;
+  --radius-slot: 12px;
+  --radius-tag: 999px;
+  --radius-card: 16px;
+  --radius-avatar: 50%;
+
+  --shadow-card: 0 1px 2px rgb(27 26 51 / 0.06), 0 4px 16px rgb(27 26 51 / 0.06);
+
+  /* Marque de l'entrée active du menu : aucune (fond doux seulement). */
+  --nav-active-mark: 0px;
+
+  --font-body: var(--font-readex), system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  --font-heading: var(--font-body);
+}

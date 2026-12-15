@@ -1,0 +1,55 @@
+/*
+ * Identité du produit, piste « Carnet » (validée par le porteur le 2026-12-14, décision 22) : page de
+ * présentation, connexion et inscription, pages communes. Jamais proposée dans le menu « Thème ».
+ * Valeurs de docs/design/identite-du-produit.md et de la maquette validée
+ * docs/design/maquettes/elements-de-base.html (planche « brand »).
+ * Texte courant en police du système (rien à télécharger) ; grands titres en Fraunces (français) ou
+ * Noto Naskh Arabic (arabe) ; boutons en pilule, champs à 12 px.
+ * Accent et jour en cours : non dessinés par le designer (aucune page du produit n'a d'agenda) ; valeurs
+ * reprises du modèle d'Argile (accent = sélection douce ; jour en cours = plein de la couleur principale),
+ * à confirmer par le designer.
+ */
+[data-theme="brand"] {
+  --color-primary: #5b2a63;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #45204b;
+  --color-primary-soft: #efe4f0;
+  --color-primary-text: #5b2a63;
+  --color-accent: #efe4f0;
+  --color-on-accent: #5b2a63;
+  --color-text: #2a1830;
+  --color-text-muted: #5e4f63;
+  --color-bg: #f6f1e9;
+  --color-surface: #ffffff;
+  --color-nav-bg: #f6f1e9;
+  --color-border-input: #8e8293;
+  --color-border: #e3dacd;
+  --color-disabled-bg: #ece6ee;
+  --color-disabled-text: #6e6072;
+  --color-focus: #5b2a63;
+  --color-avatar-bg: #efe4f0;
+  --color-avatar-text: #5b2a63;
+  --color-today-bg: #5b2a63;
+  --color-today-text: #ffffff;
+  --color-today-border: transparent;
+
+  --radius-control: 12px;
+  --radius-button: 999px;
+  --radius-slot: 999px;
+  --radius-tag: 999px;
+  --radius-card: 18px;
+  --radius-avatar: 12px;
+
+  --shadow-card: 0 2px 6px rgb(42 24 48 / 0.05), 0 12px 28px rgb(42 24 48 / 0.08);
+
+  /* Marque de l'entrée active du menu : aucune (fond doux seulement). */
+  --nav-active-mark: 0px;
+
+  --font-body: system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  --font-heading: var(--font-fraunces), Georgia, "Times New Roman", serif;
+}
+
+/* Page en arabe : titres en Noto Naskh Arabic (Fraunces n'a pas de lettres arabes). */
+[data-theme="brand"]:lang(ar) {
+  --font-heading: var(--font-naskh-arabic), "Traditional Arabic", "Times New Roman", serif;
+}
