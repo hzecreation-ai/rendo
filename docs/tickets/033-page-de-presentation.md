@@ -225,6 +225,9 @@ Pour le ticket 009 (mots refusés comme lien de professionnel) : `ar`, `langue`,
 - Production réelle : `robots.txt` et `sitemap.xml` avec `SEARCH_INDEXING=1` (unitaires seulement), `RENDER_EXTERNAL_URL` pendant la construction chez Render, aperçu du lien dans WhatsApp.
 - Mesure Lighthouse (non installée) ; affichage principal mesuré sur ce poste, pas sur la machine de la CI.
 
+## Captures validées par le porteur (15/12/2026)
+Le porteur a vu les captures de `/` et `/ar` (téléphone et ordinateur, `docs/captures/033/`) : « Oui, c’est bon ». Les captures refaites après les corrections (rappel qui ne cache plus « Continuer », mention de l’heure du Maroc) lui sont remontrées avant la fusion. Toujours **non vérifié sur appareil**.
+
 ## Recette PO (15/12/2026)
 
 **Faite sur dossier** : lecture du ticket, de la maquette, des fichiers `landing.json` (fr, ar) et des captures `docs/captures/033/` (fr et ar, téléphone, ordinateur, 320 px à 200 %). Pas d'essai sur appareil.
