@@ -82,10 +82,11 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
 
       <main id="contenu" tabIndex={-1} className="flex-1 outline-none">
         <div className="mx-auto max-w-[75rem]">
-          <section className="grid items-center gap-8 px-5 pt-7 pb-2 md:px-10 md:pt-16 md:pb-12 lg:grid-cols-[minmax(0,1fr)_29rem] lg:gap-12">
+          <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 px-5 pt-7 pb-2 md:px-10 md:pt-16 md:pb-12 lg:grid-cols-[minmax(0,1fr)_29rem] lg:gap-12">
             <div>
               <p className="mb-[18px] flex items-center gap-2.5 text-[0.9375rem] font-semibold text-text-muted before:h-0.5 before:w-7 before:flex-none before:bg-primary">
-                {t("hero.kicker")}
+                {/* Le texte peut passer à la ligne, et couper un mot trop long pour 320 px à 200 %. */}
+                <span className="min-w-0 hyphens-auto [overflow-wrap:anywhere]">{t("hero.kicker")}</span>
               </p>
               <h1
                 className={`mb-5 font-heading font-semibold hyphens-auto [overflow-wrap:anywhere] ${
@@ -146,7 +147,7 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
 
           <section
             aria-labelledby="clients"
-            className="grid items-center gap-6 border-t border-border px-5 py-9 md:px-10 md:py-14 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-12"
+            className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 border-t border-border px-5 py-9 md:px-10 md:py-14 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-12"
           >
             <div>
               <SectionTitle id="clients">{t("section.clients.title")}</SectionTitle>
@@ -334,7 +335,7 @@ function BookingExample({ t }: { t: LandingTranslator }) {
       <div role="img" aria-label={t("example.alt")} className="grid grid-cols-[minmax(0,1fr)] text-[16px]">
         <div
           data-theme="clay"
-          className="col-start-1 row-start-1 flex w-[272px] max-w-[88%] min-w-0 flex-col gap-[0.85em] justify-self-end [overflow-wrap:anywhere] rounded-[18px] border border-border p-[1.1em] text-[13px] leading-[1.25] shadow-card [font-family:inherit]"
+          className="col-start-1 row-start-1 flex w-[88%] max-w-[272px] min-w-0 flex-col gap-[0.85em] justify-self-end [overflow-wrap:anywhere] rounded-[18px] border border-border p-[1.1em] text-[13px] leading-[1.25] shadow-card [font-family:inherit]"
         >
           <div className="flex min-w-0 items-center gap-[0.7em] rounded-card border border-border bg-surface p-[0.7em] shadow-card">
             <span className="grid size-[2.6em] flex-none place-items-center rounded-avatar bg-avatar-bg font-semibold text-avatar-text">
@@ -385,7 +386,7 @@ function BookingExample({ t }: { t: LandingTranslator }) {
           label={t("example.reminderLabel")}
           text={t("example.reminderText")}
           choices={[t("example.confirm"), t("example.cancel")]}
-          className="relative col-start-1 row-start-2 -mt-[12px] w-[304px] max-w-[92%] justify-self-start"
+          className="relative col-start-1 row-start-2 -mt-[12px] w-[92%] max-w-[304px] justify-self-start"
         />
       </div>
       <p className="mt-3 text-[0.875rem] text-text-muted">{t("example.caption")}</p>

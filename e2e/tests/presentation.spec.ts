@@ -425,6 +425,20 @@ test.describe("accessibilité (CA8)", () => {
       await expect(createAccount).toBeInViewport();
     });
 
+    test(`200 % à 320 px avec une police du système plus large : rien ne déborde (${locale})`, async ({
+      page,
+    }) => {
+      // La CI (Linux) a montré un débordement que ce poste (Windows) ne voyait pas : la police du système n'a pas
+      // la même largeur partout. Police à chasse fixe, bien plus large, pour ne pas dépendre de la machine.
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openLanding(page, locale);
+      await page.addStyleTag({
+        content:
+          "html { font-size: 200% !important; } [data-theme] { font-family: 'Courier New', monospace !important; }",
+      });
+      expect(await layoutProblems(page)).toEqual([]);
+    });
+
     test(`polices pas encore arrivées : la page reste lisible (${locale})`, async ({ page }) => {
       await page.route(/\.woff2$/, (route) => route.abort());
       await openLanding(page, locale);

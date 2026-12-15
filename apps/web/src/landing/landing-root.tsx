@@ -12,13 +12,16 @@ import { fraunces, notoNaskhArabic } from "../fonts";
  * Identité du produit (`brand`), jamais un thème de professionnel. Une seule famille de police : celle des
  * grands titres de la langue de la page (Fraunces en français, Noto Naskh Arabic en arabe) ; le texte courant
  * est dans la police du téléphone ou de l'ordinateur.
+ *
+ * `overflow-wrap: anywhere` : un mot trop long pour la largeur (320 px, police à 200 %, police du système plus
+ * large que prévu) passe à la ligne au lieu d'élargir la page.
  */
 export function LandingRoot({ locale, children }: { locale: AppLocale; children: ReactNode }) {
   const headingFont = locale === "ar" ? notoNaskhArabic : fraunces;
   return (
     <html lang={locale} dir={textDirection(locale)} className={headingFont.variable}>
       <body>
-        <ThemeScope theme="brand" className="flex min-h-dvh flex-col">
+        <ThemeScope theme="brand" className="flex min-h-dvh flex-col [overflow-wrap:anywhere]">
           {children}
         </ThemeScope>
       </body>
