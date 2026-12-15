@@ -81,6 +81,10 @@ Aucune.
   - `notFound.metaTitle` retenue, avec le nom du produit, comme le titre existant `sampleElements.metaTitle` (« … · Rendo ») ; en arabe, le nom s'écrit « روندو », comme `landing.logo.name`. Pour la page bilingue (cas 1), une clé de plus, `notFound.metaTitleBilingual`, avec le même texte dans les deux fichiers : le titre est écrit en entier, le code n'assemble pas de morceaux.
   - Ce qui est vérifié : vouvoiement (pluriel poli en arabe : « إليكم », « اطلبوا ») ; aucune faute rejetée sur le visiteur (« a peut-être changé ») ; aucun « 404 » ni code ; phrases de 15 mots au plus ; une seule sortie proposée, l'accueil, puisque le produit n'a pas d'annuaire. Le texte reste juste dans tous les cas de CA9 (adresse mal tapée, professionnel inconnu ou en cours de suppression, page masquée) et ne révèle pas lequel.
 
+- 2026-12-15, architecte (questions du développeur) :
+  - `findAccessLinkProfessional` accepté tel quel : le jeton désigne et autorise l'accès, la fonction ne reçoit que son hash, vérifie usage et expiration et ne renvoie que le thème et la date de suppression. Troisième exception au cloisonnement écrite dans `docs/architecture.md`, partie 9.3. Hash SHA-256 en base64url gardé (jeton aléatoire de 128 bits : ni sel ni HMAC).
+  - **Limite acceptée** : sans JavaScript, la page « introuvable » d'un lien inconnu est vide ; statut 404, titre et `noindex` corrects. Pas de vérification dans `proxy.ts` (lecture de base en plus et règle en double). À revoir seulement au ticket 014.
+
 ## Réalisation (développeur, 15/12/2026)
 
 Ticket fait en entier (CA1 à CA12), sans découpage : CA10 et CA11 sont restés petits.

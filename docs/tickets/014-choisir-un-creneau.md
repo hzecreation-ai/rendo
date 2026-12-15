@@ -75,6 +75,8 @@ Aucune.
 - 2026-12-15, architecte (suite du ticket 039) : pour un `slug` inconnu (CA1), la page appelle `notFound()` et s'appuie sur la page « introuvable » faite par le ticket 032-b (CA9), à l'identité du produit et dans la langue du visiteur ; aucune page « introuvable » propre à ce ticket. Si 014 passe avant 032-b, il appelle `notFound()` quand même (rendu provisoire de Next.js) et 032-b habille la page. Ce ticket ne touche pas `app/global-not-found.tsx`.
 - 2026-12-15, architecte (ADR 007, complément 2, après la mesure du ticket 033) : le seuil de 100 Ko ne peut être tenu par aucune page : le socle de Next.js 16 et React 19 pèse à lui seul 134,4 Ko compressés, même sur une page sans code client. **Budget de C1 : JavaScript initial ≤ 180 Ko compressé** (socle + ≈ 45 Ko pour le choix du jour et de l'heure). Mesure : somme des corps transférés (sans en-têtes) des ressources `script` au chargement, dans Chromium, sur le site construit (`pnpm test:e2e`), pour chacun des trois professionnels de démonstration. Test **strict** (pas de `test.fail`). L'affichage principal ≤ 2,5 s en réseau mobile lent simulé reste inchangé et prime. Si C1 dépasse 180 Ko : alléger le code de C1 (par exemple charger le calendrier après l'affichage principal) avant de demander un nouveau seuil.
 
+- 2026-12-15, architecte (ticket 032-b) : ce ticket remplace la page provisoire `/{slug}`. Si la page du lien est rendue complète sans JavaScript, revoir le cas « lien inconnu » (aujourd'hui vide sans JavaScript, 404 correct ; piste : appeler `notFound()` depuis la page plutôt que depuis la mise en page) ; sinon, limite maintenue. Mesurer ici le budget de performance de la page du lien (CA5 du 032-b).
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés

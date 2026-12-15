@@ -43,6 +43,8 @@ Aucune.
 
 ## Décisions
 
+- 2026-12-15, architecte (après le ticket 032-b) : le hash du jeton est déjà en place dans `apps/web/src/server/access-token.ts` (SHA-256 en base64url) et lu par `findAccessLinkProfessional` (`@rdv/db`). Ici : déplacer `hashAccessToken` et la fabrication du jeton (`randomBytes(16).toString("base64url")`, 22 caractères) dans `packages/db` (fichier `access-links.ts`, exporté par `index.ts`), pour que la tâche planifiée `apps/jobs` utilise exactement le même hash ; `apps/web` l'importe de `@rdv/db` et `access-token.ts` est supprimé ; test : un jeton créé puis haché retrouve le thème par `findAccessLinkProfessional`. La comparaison en temps constant du CA1 est remplie par la recherche sur le hash dans un index unique : le noter, sans comparaison à part. Exception au cloisonnement : `docs/architecture.md`, partie 9.3.
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés
