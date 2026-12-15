@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Rendo — vos rendez-vous clients en un seul endroit",
-    "description": "Partagez votre lien, vos clients réservent. Rappel sur WhatsApp et visio dans le navigateur. En français et en arabe.",
+    "description": "Pour les professionnels au Maroc : partagez votre lien, vos clients réservent. Rappel sur WhatsApp et visio dans le navigateur. En français et en arabe.",
     "imageAlt": "Logo de Rendo"
   },
   "skipLink": "Aller au contenu",
@@ -26,7 +26,7 @@
     "caption": "Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client.",
     "alt": "Exemple : la page de réservation d'une professionnelle, avec visio ou sur place à côté de chaque heure, et le rappel reçu par son client sur WhatsApp, avec Je confirme et J'annule.",
     "reminderLabel": "Rappel sur WhatsApp",
-    "reminderText": "Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15.",
+    "reminderText": "Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15 (heure du Maroc, GMT).",
     "confirm": "Je confirme",
     "cancel": "J'annule",
     "page": {
@@ -75,7 +75,7 @@
       "video": "La visio s'ouvre dans le navigateur, sans rien installer. Elle n'est jamais enregistrée.",
       "exampleAlt": "Exemple : le rappel reçu une heure avant un rendez-vous en visio, avec Je confirme, J'annule et Rejoindre la visio.",
       "exampleLabel": "Rappel sur WhatsApp, une heure avant",
-      "exampleText": "Votre rendez-vous en visio avec Nadia Tazi commence à 11 h 15.",
+      "exampleText": "Votre rendez-vous en visio avec Nadia Tazi commence à 11 h 15 (heure du Maroc, GMT).",
       "exampleJoin": "Rejoindre la visio",
       "exampleNote": "Exemple de rappel. Son texte exact sera fixé plus tard."
     },

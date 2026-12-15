@@ -380,11 +380,12 @@ function BookingExample({ t }: { t: LandingTranslator }) {
             {t("example.page.continue")}
           </span>
         </div>
+        {/* Léger chevauchement (12 px, la marge du bas de la page d'exemple) : le rappel ne cache aucun texte. */}
         <Reminder
           label={t("example.reminderLabel")}
           text={t("example.reminderText")}
           choices={[t("example.confirm"), t("example.cancel")]}
-          className="relative col-start-1 row-start-2 -mt-[64px] w-[304px] max-w-[92%] justify-self-start"
+          className="relative col-start-1 row-start-2 -mt-[12px] w-[304px] max-w-[92%] justify-self-start"
         />
       </div>
       <p className="mt-3 text-[0.875rem] text-text-muted">{t("example.caption")}</p>

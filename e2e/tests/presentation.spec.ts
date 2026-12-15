@@ -33,11 +33,9 @@ const TEXTS: Record<
 };
 
 /** Budgets de la partie 11 de l'architecture (ADR 007, « Page de présentation »). */
-const JS_BUDGET_BYTES = 100 * 1024;
+const JS_BUDGET_BYTES = 150 * 1024; // ADR 007, complément 2 du 2026-12-15
 const FONT_BUDGET_BYTES = 100 * 1024;
 const LCP_BUDGET_MS = 2_500;
-/** Socle de Next.js 16 et React 19 mesuré le 15/12/2026 (134,4 Ko), plus une petite marge : voir le garde-fou. */
-const JS_FRAMEWORK_CEILING_BYTES = 140 * 1024;
 
 async function openLanding(page: Page, locale: Locale) {
   const response = await page.goto(PAGE_PATHS[locale]);
@@ -120,6 +118,42 @@ test.describe("page de présentation (CA1, CA3)", () => {
         await expect(example).toHaveAttribute("aria-label", /.+/);
         await expect(example.locator("a, button, input")).toHaveCount(0);
       }
+    });
+  }
+
+  for (const locale of LOCALES) {
+    test(`en ${locale} : dans l'illustration du haut, le rappel ne cache aucun texte de la page d'exemple`, async ({
+      page,
+    }) => {
+      await openLanding(page, locale);
+      const example = page.getByRole("img").first();
+      const reminderBox = await example.locator(":scope > div").nth(1).boundingBox();
+      const texts = example.locator(":scope > div").first().locator("span, div").filter({ hasNotText: /^$/ });
+      for (const box of await texts.evaluateAll((elements) =>
+        elements
+          .filter((element) =>
+            [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim()),
+          )
+          .map((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const { top, bottom, left, right } = range.getBoundingClientRect();
+            return { top, bottom, left, right, text: element.textContent?.trim() };
+          }),
+      )) {
+        const overlaps =
+          box.bottom > reminderBox!.y + 1 &&
+          box.top < reminderBox!.y + reminderBox!.height - 1 &&
+          box.right > reminderBox!.x + 1 &&
+          box.left < reminderBox!.x + reminderBox!.width - 1;
+        expect(overlaps, `texte caché : « ${box.text} »`).toBe(false);
+      }
+    });
+
+    test(`en ${locale} : les rappels d'exemple donnent l'heure du Maroc (décision 26)`, async ({ page }) => {
+      await openLanding(page, locale);
+      const mention = locale === "fr" ? "(heure du Maroc, GMT)" : "(بتوقيت المغرب، GMT)";
+      await expect(page.getByRole("img").filter({ hasText: mention })).toHaveCount(2);
     });
   }
 
@@ -329,36 +363,14 @@ test.describe("légèreté (CA5)", () => {
       expect(transfers.filter((item) => item.type === "image")).toEqual([]);
     });
 
-    test(`en ${locale} : JavaScript initial ≤ 100 Ko compressé`, async ({ page }, testInfo) => {
-      // BUDGET NON TENU (ticket 033, « Points d'attention ») : la page n'a aucun composant client, mais le socle
-      // de Next.js 16 et React 19 pèse à lui seul environ 134 Ko compressés (mesure du 15/12/2026). Décision de
-      // l'architecte attendue. `test.fail` : ce test DOIT échouer tant que le budget n'est pas tenu ; le jour où
-      // il passe, Playwright le signale, et cette ligne doit être retirée.
-      test.fail(
-        true,
-        "budget JavaScript de 100 Ko non tenu par le socle Next.js : décision de l'architecte attendue",
-      );
+    test(`en ${locale} : JavaScript initial ≤ 150 Ko compressé`, async ({ page }, testInfo) => {
       const transfers = await loadAndMeasure(page, locale);
       const scriptBytes = totalBytes(transfers, "script");
       testInfo.annotations.push({
         type: "JavaScript",
         description: `${locale} : ${(scriptBytes / 1024).toFixed(1)} Ko compressés`,
       });
-      console.log(
-        `JavaScript initial de la page de présentation (${locale}) : ${(scriptBytes / 1024).toFixed(1)} Ko`,
-      );
       expect(scriptBytes).toBeLessThanOrEqual(JS_BUDGET_BYTES);
-    });
-
-    test(`en ${locale} : JavaScript initial pas plus lourd que le socle de Next.js mesuré (garde-fou)`, async ({
-      page,
-    }) => {
-      // Revue + QA du 15/12/2026 : le test du budget ci-dessus est marqué `test.fail` et ne voit donc pas une
-      // page qui grossirait encore. Ce garde-fou échoue si le JavaScript dépasse le socle mesuré (134,4 Ko) de
-      // plus de quelques Ko : un composant client ajouté sans le vouloir, par exemple. À retirer ou ajuster
-      // avec la décision de l'architecte sur le budget.
-      const transfers = await loadAndMeasure(page, locale);
-      expect(totalBytes(transfers, "script")).toBeLessThanOrEqual(JS_FRAMEWORK_CEILING_BYTES);
     });
 
     test(`en ${locale} : affichage principal ≤ 2,5 s en réseau mobile lent simulé`, async ({
