@@ -1,0 +1,150 @@
+# Ticket 016-a — Agenda : affichage Jour, menu, bouton du lien et mise à jour (P5)
+
+- **Statut** : à faire
+- **Taille** : M
+- **Étape** : 4 — Le client réserve
+- **Ticket parent** : 016 (agenda en trois affichages)
+- **Dépendances** : 002, 008, 032-b (l'espace prend son thème), 011-b (bouton du lien sur l'agenda provisoire) ; maquette P5 version 2 validée (décision 42). **015** : pour le nom affiché (`Appointment.bookedName`, CA3) ; peut commencer avant, voir CA3.
+- **Besoins** : périmètre point 3 ; règle de conception 3 ; décisions 38, 40, 42 ; architecture parties 5.2, 6.2, 7.2 (P5), 9.3
+- **Maquette** : `docs/design/maquettes/p5-agenda.md` et `.html` (version 2) : parties 2.1 à 2.3, 2.6, 2.7, 4 à 8 ; planches 1c, 2a, 2b, 4a à 4c, 4f à 4i, 5a à 5d
+- **Recette PO** : requise (textes, statuts, états vides, encadré « nouveau »), sur dossier puis sur appareil au 016-c
+- **Branche** : `feature/016-a-agenda-jour`
+
+## Besoin (porteur)
+Voir la fiche parent 016 (décisions 5, 15.2, 38, 40, 42).
+
+## Objectif
+L'agenda réel remplace l'agenda provisoire (tickets 008 et 011-b). Le professionnel connecté arrive sur `/pro` et voit sa journée : les rendez-vous du jour avec le nom de la personne attendue, l'heure, le mode et le statut ; il passe d'un jour à l'autre avec les flèches et revient à aujourd'hui en un geste. Un nouveau rendez-vous apparaît sans recharger. Le menu du professionnel et le bouton « Votre lien de réservation » sont en place. Le sélecteur Jour / Semaine / Mois, la mémoire par appareil et l'adresse `?view=&date=` sont construits mais restent cachés derrière l'interrupteur `AGENDA_VIEWS_VISIBLE` (fiche 016) jusqu'au ticket 016-c.
+
+## Critères d'acceptation
+- [ ] CA1 — **Écran conforme à la maquette** (affichage Jour), aussi soigné sur ordinateur que sur téléphone. Action principale : ouvrir un rendez-vous (chaque ligne entière est un lien ; écran provisoire si 018 n'est pas fusionné). Ordinateur : heure de début et de fin · nom · mode · statut · chevron ; téléphone : trois lignes. Ordre : heure de début ; à heure égale, l'actif avant l'annulé.
+- [ ] CA2 — **Cloisonnement** : rendez-vous du professionnel connecté seulement (couche d'accès du ticket 002) ; test « A ne voit rien de B », y compris par `?date=`.
+- [ ] CA3 — **Nom affiché = `Appointment.bookedName`** (le nom tapé pour ce rendez-vous ; réponse de l'architecte au ticket 015, question 5), jamais `Client.displayName`. Si 015 n'est pas fusionné quand ce ticket commence, le nom passe par **une seule fonction** de la couche de données ; le ticket fusionné en second la branche sur `bookedName`. Test : un client dont la fiche s'appelle « Yasmine » réserve sous le nom « Adam » → l'agenda montre « Adam ». Nom très long : entier, à la ligne (jamais de « … » dans l'affichage Jour).
+- [ ] CA4 — **Statuts** lisibles sans dépendre de la couleur seule (mot et icône) : « Réservé », « Confirmé », « Annulé par le client », « Annulé par vous ». **Passé** (heure de fin passée, S-024) : texte pâle et mot « Passé ».
+- [ ] CA5 — **Navigation dans le temps** : flèches « Jour précédent » / « Jour suivant » (48 px, icônes retournées en arabe) et bouton « Aujourd'hui » ; on va dans le passé comme dans l'avenir (décision 42). Titre de la période (`h2`, `aria-live="polite"`) : `proAgenda.todayDay` aujourd'hui, `proAgenda.tomorrowDay` demain, sinon la date seule (« Jeudi 17 décembre ») ; sur ordinateur, suivi de `proAgenda.dayCount`. Le focus reste sur le bouton appuyé. Ce sont de vrais liens qui marchent sans JavaScript (`?date=AAAA-MM-JJ`) ; avec JavaScript, changement sans recharger la page, adresse mise à jour, « retour » du navigateur et rechargement gardent le jour.
+- [ ] CA6 — **Ouverture** : `/pro` sans paramètre ouvre toujours aujourd'hui (pas le dernier jour regardé). Date invalide ou absente dans l'adresse → aujourd'hui, sans erreur.
+- [ ] CA7 — **Sélecteur, mémoire, adresse (cachés)** : la logique « quel affichage à l'ouverture » (S-034) est écrite et couverte par des tests unitaires (sans choix enregistré : Jour sous 48 em, Semaine sinon ; avec choix enregistré : ce choix ; ouvrir un jour depuis le mois ne change pas le choix ; toujours la période d'aujourd'hui). Interrupteur `AGENDA_VIEWS_VISIBLE` faux : aucun sélecteur, Jour partout, `?view=week|month` ignoré sans erreur, cookie ni lu ni écrit ; test automatique de cette position. Selon les réponses de l'architecte (questions ci-dessous), le sélecteur peut déjà être rendu derrière l'interrupteur.
+- [ ] CA8 — **Mise à jour automatique** toutes les 30 s et au retour sur l'onglet, sans rechargement complet, sans bouger le défilement ni le focus. Nouveau rendez-vous **dans le jour affiché** : étiquette « Nouveau » et fond doux, annoncé dans `role="status"` (`newAppointmentAnnounce` ou `newAppointmentsAnnounce`). **Hors du jour affiché** : encadré d'information sous la barre (`newAppointmentBanner` + lien `showDay` vers ce jour ; plusieurs : `newAppointmentsBanner` + `showDay` vers le plus proche) ; il reste jusqu'à ce que le professionnel ouvre ce jour ou quitte l'agenda ; il n'est pas annoncé une deuxième fois. « Nouveau » vaut pendant que la page est ouverte seulement (S-036).
+- [ ] CA9 — **Bouton du lien** (décision 38, consigne de la fiche 016) : « Votre lien de réservation » vers `/pro/lien`, visible sans défiler à 360 × 640 et 1280 × 720, fr et ar. À contour s'il existe un rendez-vous non annulé aujourd'hui ou plus tard (aucun autre bouton plein) ; plein et seul bouton plein si l'agenda est vide (S-037) ; sans créneaux et sans rendez-vous, « Indiquer vos créneaux » plein vers P3 et le lien à contour, flèches masquées (planche 4b).
+- [ ] CA10 — **États vides** : agenda vide (créneaux indiqués) → carte `empty` + `linkHint` + bouton plein (4a) ; aucun créneau ni rendez-vous → carte `noSlots.*` (4b) ; jour vide mais rendez-vous ailleurs → `emptyDay`, puis `nextAppointment` et `showDay` seulement s'il existe un rendez-vous non annulé après la fin du jour affiché et après maintenant (4c, S-037).
+- [ ] CA11 — **Menu du professionnel** (maquette 2.7) : Agenda, Votre lien, puis Clients (019) et Réglages (020) quand leurs écrans existent (absents avant) ; ordinateur sur le côté, téléphone en bas ; « Menu » en haut sous 26 em (police à 200 %). Entrée en cours avec `aria-current="page"`. « Se déconnecter » reste accessible (jusqu'au ticket 020). Le lien « Rendo » de l'en-tête (`proSpace.homeLink`, ticket 011-b) reste.
+- [ ] CA12 — **Aucune mention** « heure du Maroc » ni « GMT » (décision 26).
+- [ ] CA13 — **Hors ligne et erreurs** : contenu gardé, `offline` et `lastUpdate` ; mise à jour en échec : rien les deux premières fois, `updateFailed` après trois échecs ; un autre jour qui ne se charge pas : `periodLoadFailed` et « Réessayer » à contour (`common.retry`), le haut reste utilisable ; erreur au premier affichage : `loadFailed` et « Réessayer » plein.
+- [ ] CA14 — **Clavier et lecteur d'écran** (maquette partie 7) : ordre menu → titre → lien → (sélecteur, caché ici) → Aujourd'hui → précédent → suivant → rendez-vous ; nom de chaque ligne : `appointmentLabel` (« 16 h 00 à 17 h 00, Youssef El Idrissi, visio, confirmé » ; précédé de `a11y.new`, suivi de `a11y.past` le cas échéant) ; focus visible.
+- [ ] CA15 — **Textes** : clés et textes exacts ci-dessous, fr et ar ; clés retirées absentes des deux langues.
+- [ ] CA16 — **Tests automatiques** : liste et ordre ; cloisonnement ; nom tapé (CA3) ; passé et jours passés ; flèches, « Aujourd'hui », `?date=` avec et sans JavaScript ; interrupteur faux (CA7) ; mise à jour après une réservation faite par un autre navigateur (ou insérée en base), dans le jour affiché et hors du jour (encadré, « Voir ce jour ») ; bouton du lien dans les trois cas de CA9 ; Playwright `fr` et `ar` ; axe sans violation critique ou sérieuse dans les trois thèmes, avec rendez-vous et dans les deux états vides ; suite complète verte. `docs/tests.md` complété.
+- [ ] CA17 — **Captures** (non versionnées, `docs/captures/016-a/`) validées par le porteur : affichage Jour en matrice réduite (Argile fr téléphone et ordinateur, Nuit et safran ar téléphone, Encre fr ordinateur, Encre ar téléphone, Argile ar ordinateur) ; encadré « nouveau » hors période (1c) ; états 4a, 4b, 4c ; hors ligne (4g) ; 320 px et police à 200 %, fr et ar.
+
+## Conditions de vérification
+- [ ] Thème clair et thème sombre : `color-scheme: light` ; mode sombre forcé à voir sur appareil (016-c)
+- [x] Dans les trois thèmes (A, B, C) : captures en matrice réduite, axe dans chaque thème, police à 200 % aussi dans le thème à la police la plus large (ADR 007)
+- [x] Police agrandie : 320 px à 200 %, fr et ar : aucun texte coupé, aucun défilement horizontal ; noms entiers, à la ligne
+- [x] Petit écran (360 et 320 px) et grand écran (1280 px)
+- [x] Hors ligne / réseau lent : mise à jour qui échoue sans casser l'écran ; flèches et bouton du lien utilisables sans JavaScript
+- [x] États vide (4a, 4b, 4c), chargement (4f), erreur (4h, 4i)
+- [x] Valeurs extrêmes : 30 rendez-vous le même jour ; nom de 60 caractères (maximum de `bookedName`) ; un annulé et un nouveau sur la même heure ; rendez-vous de 15 min et de 120 min
+- [x] Conditions d'usage réelles du `CLAUDE.md` : coup d'œil entre deux séances, en plein jour, sur téléphone dehors
+- [x] Français et arabe (droite à gauche ; flèches retournées)
+- [x] Téléphone et ordinateur
+- [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
+
+## Textes exacts
+Vouvoiement ; arabe au pluriel poli, mots du Maroc, chiffres occidentaux ; **arabe à faire relire par un locuteur natif** avant la publication publique (ne bloque pas ce ticket). Dates (« mardi 15 décembre », « الثلاثاء 15 دجنبر ») et heures formatées par la langue (`fr-MA`, `ar-MA`), pas par des clés ; en français, la date prend une majuscule quand elle ouvre le titre (« Jeudi 17 décembre »). Heures : « 9 h 00 » (fr), « 09:00 » (ar). Mots du mode : clés existantes `proSlots.mode.video` (« Visio ») et `proSlots.mode.inPerson` (« Sur place »).
+
+**Clés déplacées** (même texte ; l'ancienne clé est retirée)
+
+| Ancienne clé | Nouvelle clé | Français | Arabe | Relu PO |
+|---|---|---|---|---|
+| `proSpace.agenda.title` | `proAgenda.title` | Votre agenda | جدول مواعيدكم | ☑ 2026-12-15 |
+| `proSpace.agenda.openLink` | `proAgenda.openLink` | Votre lien de réservation | رابط الحجز الخاص بكم | ☑ 2026-12-15 |
+| `proSpace.agenda.linkHint` | `proAgenda.linkHint` | Envoyez votre lien à vos clients : ils choisiront leur créneau, sans rien installer. | أرسلوا رابطكم إلى زبائنكم: سيختارون موعدهم دون تثبيت أي شيء. | ☑ 2026-12-15 |
+
+**Clé retirée** : `proSpace.agenda.placeholder` (« Votre agenda arrive bientôt sur cet écran. »). **Clés gardées** : `proSpace.homeLink`, `proSpace.signOut`, `common.retry`.
+
+**Nouvelles clés**
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `proAgenda.todayDay` | Aujourd'hui · {jour} | اليوم · {jour} | ☑ 2026-12-15 |
+| `proAgenda.tomorrowDay` | Demain, {jour} | غدًا، {jour} | ☑ 2026-12-15 |
+| `proAgenda.dayCount` | {n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}} | {n, plural, =0 {لا مواعيد} one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}} | ☑ 2026-12-15 (retouche PO : cas zéro) |
+| `proAgenda.timeRange` | {début} – {fin} | {début} – {fin} | ☑ 2026-12-15 |
+| `proAgenda.status.booked` | Réservé | محجوز | ☑ 2026-12-15 |
+| `proAgenda.status.confirmed` | Confirmé | مؤكَّد | ☑ 2026-12-15 |
+| `proAgenda.status.cancelledByClient` | Annulé par le client | ألغاه الزبون | ☑ 2026-12-15 |
+| `proAgenda.status.cancelledByPro` | Annulé par vous | ألغيتموه | ☑ 2026-12-15 |
+| `proAgenda.past` | Passé | انتهى | ☑ 2026-12-15 |
+| `proAgenda.new` | Nouveau | جديد | ☑ 2026-12-15 |
+| `proAgenda.a11y.new` *(dans le nom lu, en tête)* | nouveau | جديد | ☑ 2026-12-15 (ajout PO) |
+| `proAgenda.a11y.past` *(dans le nom lu, à la fin)* | passé | انتهى | ☑ 2026-12-15 (ajout PO) |
+| `proAgenda.appointmentLabel` | {début} à {fin}, {client}, {mode}, {statut} | {début} إلى {fin}، {client}، {mode}، {statut} | ☑ 2026-12-15 |
+| `proAgenda.newAppointmentAnnounce` | Nouveau rendez-vous : {client}, {jour} à {heure}. | موعد جديد: {client}، {jour} على الساعة {heure}. | ☑ 2026-12-15 |
+| `proAgenda.newAppointmentsAnnounce` | {n} nouveaux rendez-vous. | {n, plural, two {موعدان جديدان.} few {# مواعيد جديدة.} many {# موعدًا جديدًا.} other {# موعد جديد.}} | ☑ 2026-12-15 (retouche PO : pluriel arabe) |
+| `proAgenda.newAppointmentBanner` | *(même texte que `newAppointmentAnnounce`, suivi du lien `showDay`)* | *(idem)* | ☑ 2026-12-15 |
+| `proAgenda.newAppointmentsBanner` | {n} nouveaux rendez-vous. Le plus proche : {jour} à {heure}. *(suivi du lien `showDay`)* | {n, plural, two {موعدان جديدان.} few {# مواعيد جديدة.} many {# موعدًا جديدًا.} other {# موعد جديد.}} أقربها: {jour} على الساعة {heure}. | ☑ 2026-12-15 (ajout PO, fiche 016 point 3) |
+| `proAgenda.empty` | Aucun rendez-vous pour le moment. | لا توجد مواعيد حاليًا. | ☑ 2026-12-15 |
+| `proAgenda.noSlots.title` | Vous n'avez pas encore de créneaux. | لم تحدّدوا أوقاتكم بعد. | ☑ 2026-12-15 |
+| `proAgenda.noSlots.text` | Vos clients ne peuvent pas encore réserver. Indiquez vos jours et vos heures. | لا يمكن لزبائنكم الحجز بعد. حدّدوا أيامكم وساعاتكم. | ☑ 2026-12-15 |
+| `proAgenda.noSlots.action` | Indiquer vos créneaux | تحديد أوقاتكم | ☑ 2026-12-15 |
+| `proAgenda.emptyDay` | Aucun rendez-vous ce jour-là. | لا توجد مواعيد في هذا اليوم. | ☑ 2026-12-15 |
+| `proAgenda.nextAppointment` | Prochain rendez-vous : {jour} à {heure} | الموعد القادم: {jour} على الساعة {heure} | ☑ 2026-12-15 |
+| `proAgenda.showDay` | Voir ce jour | عرض هذا اليوم | ☑ 2026-12-15 |
+| `proAgenda.goToToday` | Aujourd'hui | اليوم | ☑ 2026-12-15 |
+| `proAgenda.prev.day` | Jour précédent | اليوم السابق | ☑ 2026-12-15 |
+| `proAgenda.next.day` | Jour suivant | اليوم التالي | ☑ 2026-12-15 |
+| `proAgenda.view.label` | Affichage de l'agenda | طريقة عرض جدول المواعيد | ☑ 2026-12-15 |
+| `proAgenda.view.day` | Jour | يوم | ☑ 2026-12-15 |
+| `proAgenda.view.week` | Semaine | أسبوع | ☑ 2026-12-15 |
+| `proAgenda.view.month` | Mois | شهر | ☑ 2026-12-15 |
+| `proAgenda.offline` | Vous semblez hors ligne. L'agenda sera mis à jour au retour du réseau. | يبدو أنكم غير متصلين بالإنترنت. سيتم تحديث جدول المواعيد عند عودة الاتصال. | ☑ 2026-12-15 |
+| `proAgenda.updateFailed` | L'agenda n'a pas pu être mis à jour. Nouvel essai dans un instant. | تعذّر تحديث جدول المواعيد. ستتم إعادة المحاولة بعد قليل. | ☑ 2026-12-15 |
+| `proAgenda.lastUpdate` | Dernière mise à jour : {heure} | آخر تحديث: {heure} | ☑ 2026-12-15 |
+| `proAgenda.loadFailed` | Votre agenda n'a pas pu s'afficher. Réessayez dans un instant. | تعذّر عرض جدول مواعيدكم. أعيدوا المحاولة بعد قليل. | ☑ 2026-12-15 |
+| `proAgenda.periodLoadFailed` | Cette période n'a pas pu s'afficher. Réessayez dans un instant. | تعذّر عرض هذه الفترة. أعيدوا المحاولة بعد قليل. | ☑ 2026-12-15 |
+| `proNav.label` | Menu principal | القائمة الرئيسية | ☑ 2026-12-15 |
+| `proNav.menu` | Menu | القائمة | ☑ 2026-12-15 |
+| `proNav.agenda` | Agenda | جدول المواعيد | ☑ 2026-12-15 |
+| `proNav.link` | Votre lien | رابطكم | ☑ 2026-12-15 |
+| `proNav.clients` *(ajoutée avec le ticket 019)* | Clients | الزبائن | ☑ 2026-12-15 |
+| `proNav.settings` *(ajoutée avec le ticket 020)* | Réglages | الإعدادات | ☑ 2026-12-15 |
+
+Notes de relecture PO (2026-12-15) :
+- `proAgenda.retry` de la maquette n'est pas créée : `common.retry` (« Réessayer ») existe déjà.
+- `proAgenda.today` de la maquette devient `proAgenda.todayDay` (le séparateur « · » est dans le texte, pas dans le code).
+- `view.week` et `view.month` sont créées ici avec le sélecteur, même s'il reste caché jusqu'au 016-c.
+- « Annulé par vous » (et non « Annulé par moi ») : c'est l'appli qui parle au professionnel, au vouvoiement.
+
+## Questions à l'architecte (posées par le PO le 2026-12-15, d'après la maquette P5 partie 11)
+1. **Premier rendu du bon affichage, sans clignotement.** Le serveur ne connaît pas la largeur de l'écran. Pistes du designer : un cookie par appareil `agendaView` écrit au choix du sélecteur ; sans cookie, l'indice « mobile » du navigateur (`Sec-CH-UA-Mobile`) ou un rendu en CSS des deux affichages (Jour sous 48 em, Semaine au-dessus). **Contrainte métier du PO** : à la première ouverture, un téléphone doit s'ouvrir sur Jour, **y compris l'iPhone (Safari, site ajouté à l'écran d'accueil) et l'appli Android** ; un ordinateur sur Semaine. Une fenêtre étroite d'ordinateur qui s'ouvre sur Semaine est acceptable (la semaine passe en liste sous 48 em). Aucun clignotement visible d'un affichage à l'autre.
+2. **Cookie `agendaView`** : durée de vie, portée (le même téléphone partage-t-il le cookie entre Chrome et l'appli Android ? acceptable pour le PO, c'est le même appareil), valeur inconnue ignorée. Cookie de préférence, sans donnée personnelle : à ajouter à la liste des cookies de la page « confidentialité » (ticket 037).
+3. **Adresses `?view=day|week|month&date=AAAA-MM-JJ`** : liens qui marchent sans JavaScript ; avec JavaScript, navigation côté client et adresse mise à jour ; valeur invalide → affichage d'ouverture et aujourd'hui, sans erreur ; le choix par le sélecteur écrit le cookie, l'adresse seule (« Voir ce jour », case du mois, lien partagé) ne l'écrit pas.
+4. **Requêtes par période** : liste du jour ou de la semaine ; pour le mois, seulement le nombre de rendez-vous non annulés par jour (jours en heure du Maroc) ; « prochain rendez-vous » après la période et après maintenant ; plages de la semaine pour borner la grille (016-b) ; mise à jour de 30 s : la période affichée **et** les nouveaux rendez-vous hors période (pour l'encadré). Chevauchements : en principe un annulé et un actif ; prévoir le partage de largeur pour deux ou plus (016-b).
+5. **Interrupteur `AGENDA_VIEWS_VISIBLE`** (fiche 016) : variable d'environnement, constante, ou affichage progressif du sélecteur ? Proposition du PO : interrupteur, allumé au 016-c.
+
+Réponses : *(à remplir par l'architecte, datées)*
+
+## Hors périmètre
+- Affichages Semaine (016-b) et Mois (016-c) ; sélecteur visible (016-c).
+- Ajouter un rendez-vous à la main, congés, synchronisation Google Agenda (architecture 13.4) ; glissement du doigt pour changer de jour (flèches seulement, maquette partie 3).
+- Notification sur le téléphone (024) ; état des rappels (021-f) ; ouvrir et annuler un rendez-vous (018).
+- « Nouveau » depuis la dernière visite (fiche 016, point 6).
+
+## Questions au porteur
+Aucune.
+
+## Décisions
+- 2026-12-15, PO : ticket créé par le découpage du 016 (voir la fiche parent, décisions communes).
+
+## Réalisation (développeur, JJ/MM/AAAA)
+
+### Fichiers modifiés
+
+### Comment tester
+
+### Points d'attention pour la revue
+
+## Revue + QA (JJ/MM/AAAA)
+
+## Recette PO (JJ/MM/AAAA)
+
+## PR

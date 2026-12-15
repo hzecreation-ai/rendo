@@ -1,79 +1,51 @@
-# Ticket 016 — Agenda du professionnel (écran P5, accueil)
+# Ticket 016 — Agenda du professionnel en trois affichages, jour, semaine, mois (écran P5, accueil ; fiche parent)
 
 - **Statut** : à faire
-- **Taille** : M
-- **Étape** : 4 — Le client réserve
-- **Ticket parent** : aucun
-- **Dépendances** : 002, 008, 032-b (l'espace du professionnel prend son thème) ; identité visuelle validée ; maquette de l'écran P5 validée (et de la navigation du professionnel)
-- **Besoins** : périmètre point 3 (« le professionnel le voit aussitôt dans son agenda ») ; règle de conception 3 ; contexte d'usage (ordinateur au bureau, téléphone dehors) ; architecture parties 6.2, 7.2 (P5), 9.3
-- **Recette PO** : requise (textes, présentation des statuts)
-- **Branche** : `feature/016-agenda`
+- **Besoins** : périmètre point 3 (« le professionnel le voit aussitôt dans son agenda ») ; règle de conception 3 ; contexte d'usage (ordinateur au bureau, téléphone dehors) ; décisions 38, 40 (point 5) et 42 du porteur ; architecture parties 5.2 (`Appointment.bookedName`), 6.2, 7.2 (P5), 9.3
+- **ADR** : 006 (heures) ; 007 (thèmes)
+- **Maquette** : `docs/design/maquettes/p5-agenda.md` et `.html`, **version 2, validée par le porteur le 2026-12-15 (décision 42)**
+- **Taille** : L au total (M jusqu'au 2026-12-15) ; découpée en trois sous-tickets M le 2026-12-15 (PO, sur proposition du designer, maquette P5 partie 11)
 
 ## Besoin (porteur)
-« Gère tous tes rendez-vous clients en un seul endroit » (accroche, décision 5) ; « le pro, il sera sûrement sur son ordinateur, mais utilise aussi l'app mobile quand il est en dehors du bureau. Donc tout doit être soigné. » (décision 15.2).
+« Gère tous tes rendez-vous clients en un seul endroit » (accroche, décision 5) ; « le pro, il sera sûrement sur son ordinateur, mais utilise aussi l'app mobile quand il est en dehors du bureau. Donc tout doit être soigné. » (décision 15.2) ; « lagenda peut s'afficher sur plusieur mode, jour semaine et mois » (décision 40) ; à la maquette version 2 (chaque appareil retient le dernier affichage choisi ; on peut consulter le passé) : « oui je valide » (décision 42).
 
-## Objectif
-Le professionnel connecté arrive sur son agenda : ses rendez-vous à venir, avec le nom du client, l'heure (dans son fuseau), le mode et le statut. Un nouveau rendez-vous apparaît sans recharger la page. La navigation du professionnel (Agenda, Clients, Réglages) est en place.
+## Ce que tu pourras faire à la fin
+En ouvrant ton espace, tu arrives sur ton agenda : ta journée sur ton téléphone, ta semaine sur ton ordinateur. En haut, tu passes d'un geste à « Jour », « Semaine » ou « Mois », tu avances ou recules avec les flèches, et « Aujourd'hui » te ramène à aujourd'hui. Chaque appareil se souvient du dernier affichage que tu as choisi. Pour chaque rendez-vous, tu vois le nom de la personne, l'heure, visio ou sur place, et s'il est réservé, confirmé ou annulé. Un rendez-vous qui vient d'être pris apparaît en moins de 30 secondes, sans recharger la page, même s'il tombe en dehors de ce que tu regardes. Le bouton « Votre lien de réservation » reste en haut, et le menu (Agenda, Votre lien, puis Clients et Réglages quand ils arrivent) est en place.
 
-## Critères d'acceptation
-- [ ] CA1 : écran P5 conforme à la maquette, aussi soigné sur ordinateur que sur téléphone ; action principale : ouvrir un rendez-vous (écran provisoire si 018 n'est pas fusionné).
-- [ ] CA2 : rendez-vous du professionnel connecté seulement (couche d'accès du ticket 002) ; test « A ne voit rien de B ».
-- [ ] CA3 : statuts lisibles sans dépendre de la couleur seule : réservé, confirmé, annulé (par le client ou le professionnel) ; passés distingués des à venir.
-- [ ] CA4 : mise à jour automatique toutes les 30 secondes et au retour sur l'onglet ; pas de rechargement complet ; nouveau rendez-vous annoncé au lecteur d'écran sans voler le focus.
-- [ ] CA5 : navigation du professionnel : Agenda, Clients (ticket 019), Réglages (ticket 020) ; les entrées dont l'écran n'existe pas encore sont absentes.
-- [ ] CA6 : état vide (aucun rendez-vous) : message et rappel du lien à partager (vers P4).
-- [ ] CA7 : tests automatiques (liste, cloisonnement, mise à jour après une réservation faite par un autre navigateur, Playwright `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur.
+## Découpage
+| Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Statut |
+|---|---|---|---|---|
+| 016-a | Affichage **Jour**, menu du professionnel, bouton du lien, états vides, mise à jour toutes les 30 s, encadré « nouveau » ; **sélecteur** Jour / Semaine / Mois, flèches, « Aujourd'hui », **mémoire par appareil** et adresse `?view=&date=` construits mais cachés | l'agenda réel remplace l'agenda provisoire, **en affichage Jour** sur téléphone comme sur ordinateur | M | à faire |
+| 016-b | Affichage **Semaine** : grille sur ordinateur, jours l'un sous l'autre sur téléphone | rien de plus (caché derrière l'interrupteur) | M | à faire |
+| 016-c | Affichage **Mois** (grille, liste à 320 px et à 200 %) puis **rendre visible** : interrupteur allumé, ouverture en Semaine sur ordinateur, captures des trois affichages, recette PO sur appareil | le sélecteur apparaît : Jour, Semaine, Mois | M | à faire |
 
-## Conditions de vérification
-- [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
-- [x] Dans les trois thèmes (A, B, C) : 6 captures en matrice réduite (agenda et navigation), axe dans chaque thème, police à 200 % aussi dans le thème à la police la plus large (ADR 007)
-- [x] Police agrandie (taille de texte maximale du système)
-- [x] Petit écran (et grand écran / paysage si pertinent)
-- [x] Hors ligne / réseau lent : mise à jour qui échoue sans casser l'écran
-- [x] États vide, chargement, erreur
-- [x] Valeurs extrêmes (textes très longs, nombres très grands, zéro) : 30 rendez-vous le même jour, nom de client très long
-- [x] Conditions d'usage réelles du `CLAUDE.md` (ex. en mouvement, en plein soleil)
-- [x] Français et arabe (droite à gauche)
-- [x] Téléphone et ordinateur
-- [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
-- [x] Réseau lent
+Ordre : 016-a d'abord (il débloque 018, 019 et 020). 016-b et 016-c peuvent être développés en parallèle après 016-a (composants différents) ; 016-c est fusionné **après** 016-b, et l'interrupteur n'est allumé qu'à ce moment-là.
 
-## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `proAgenda.title` | à fixer par le PO (fr, ar) | ☐ |
-| `proAgenda.empty` | à fixer par le PO | ☐ |
-| `proAgenda.status.booked` / `.confirmed` / `.cancelledByClient` / `.cancelledByPro` | à fixer par le PO | ☐ |
-| `proAgenda.newAppointmentAnnounce` | à fixer par le PO | ☐ |
-| `proNav.agenda` / `proNav.clients` / `proNav.settings` | à fixer par le PO | ☐ |
+## Comment la fonction reste cachée
+- Interrupteur `AGENDA_VIEWS_VISIBLE` = faux (défaut) jusqu'au 016-c (nom et forme à confirmer par l'architecte, question 5 du 016-a) :
+  - pas de sélecteur Jour / Semaine / Mois ; l'agenda s'ouvre en **Jour** sur tous les appareils ;
+  - `?view=week` et `?view=month` sont ignorés sans erreur (affichage Jour, à la date demandée) ; `?date=` marche ;
+  - le cookie de mémoire n'est ni lu ni écrit.
+- Les flèches, « Aujourd'hui » et le titre de la période sont **visibles dès 016-a** (ils servent à l'affichage Jour).
+- Tests qui vérifient les deux positions de l'interrupteur (016-a pour « faux », 016-c pour « vrai »).
+- Pourquoi un interrupteur plutôt qu'un sélecteur qui grandit (« Jour », puis « Jour, Semaine », puis les trois) : le porteur a validé les trois affichages ensemble ; un sélecteur incomplet en recette poserait des questions inutiles, et l'ouverture « Semaine sur ordinateur » (décision 40) n'a de sens qu'avec la semaine. À confirmer par l'architecte (question 5 du 016-a).
 
-## Hors périmètre
-- Ajouter un rendez-vous à la main, congés (partie 13.4) ; synchronisation Google Agenda (partie 13.4).
-- Notification sur le téléphone (ticket 024) ; statut des rappels (ticket 021-f).
-
-## Questions au porteur
-Aucune.
-
-## Décisions
-
+## Décisions communes à tous les sous-tickets
 - 2026-12-15, PO (décision 38 du porteur, ticket 011-b) : **l'accès au lien ne doit pas disparaître** quand cet écran remplace l'agenda provisoire. L'inscription se termine sur l'agenda, et le lien n'est plus une étape : l'agenda est donc l'endroit où le professionnel le retrouve.
-  - L'agenda garde un bouton « Votre lien de réservation » vers `/pro/lien` (texte du 011-b, `proSpace.agenda.openLink`, à reprendre ou à renommer dans `proAgenda`, même texte fr et ar), **visible sans défiler**, sur téléphone comme sur ordinateur.
-  - **État vide** (CA6) : ce bouton est l'action principale (bouton plein), avec le texte du 011-b (`linkHint`) ou celui de l'état vide.
-  - **Avec des rendez-vous** : l'action principale reste « ouvrir un rendez-vous » (CA1, règle 3) ; le bouton du lien reste présent, en bouton secondaire (contour), en haut de l'agenda.
-  - **Navigation** (CA5) : une entrée « Votre lien » (déjà prévue par la maquette P4, « menu actif sur Votre lien ») est à trancher par le designer dans la maquette P5 ; elle s'ajoute au bouton, elle ne le remplace pas. Le lien « Rendo » vers l'agenda ajouté par le 011-b peut être remplacé par l'entrée « Agenda » de la navigation.
-  - Tests : le bouton du lien est visible et ouvre P4, état vide et avec rendez-vous, fr et ar.
-- 2026-12-15, architecte (ticket 010) : l'état « prêt » de la mise en route ne tient pas compte des créneaux ; un professionnel qui abandonne sur P3 arrive sur un agenda sans aucune plage. À trancher par le PO ici : agenda vide qui propose « Indiquez vos créneaux » (pas d'étape de plus dans `getProOnboardingStep`).
+  - L'agenda garde un bouton « Votre lien de réservation » vers `/pro/lien`, **visible sans défiler**, sur téléphone comme sur ordinateur, dans les trois affichages.
+  - **État vide** : ce bouton est l'action principale (bouton plein), avec le texte d'accompagnement du 011-b.
+  - **Avec des rendez-vous** : l'action principale reste « ouvrir un rendez-vous » (règle 3) ; le bouton du lien reste présent, en bouton secondaire (contour), en haut de l'agenda.
+  - **Navigation** : la maquette P5 ajoute l'entrée « Votre lien » au menu ; elle s'ajoute au bouton, elle ne le remplace pas.
+- 2026-12-15, architecte (ticket 010) : un professionnel qui abandonne sur P3 arrive sur un agenda sans aucune plage. **Tranché par le PO le 2026-12-15 avec la maquette P5** (état 4b) : agenda sans créneaux ni rendez-vous → carte « Vous n'avez pas encore de créneaux. » et bouton plein « Indiquer vos créneaux » vers P3 ; le lien en contour. Pas d'étape de plus dans `getProOnboardingStep`.
+- 2026-12-15, architecte (ticket 015, question 5) : l'agenda montre **`Appointment.bookedName`**, le nom tapé par le client pour ce rendez-vous (la personne attendue), et non le nom de la fiche client. Vaut pour les trois affichages, les annonces et l'encadré « nouveau ».
+- 2026-12-15, PO (décision 42 du porteur et maquette P5 version 2, partie 11) : points du designer tranchés.
+  1. **Mémoire du choix : par appareil** (validé par le porteur, décision 42). Raison : la décision 40 fixe « jour sur téléphone, semaine sur ordinateur » ; une mémoire commune au compte l'effacerait au premier choix.
+  2. **Passé consultable** (validé par le porteur, décision 42) : jours, semaines et mois passés se voient avec les flèches, mêmes données, en « Passé ». Rien de nouveau n'est gardé ; l'historique par client reste la fiche client (019).
+  3. **Encadré « nouveau » hors période, « Prochain rendez-vous » et « Voir ce jour » : confirmés.** Ce n'est pas une fonction nouvelle, c'est la façon de tenir le point 3 du périmètre (« le professionnel le voit aussitôt ») quand le rendez-vous tombe hors de l'affichage. Précision du PO : quand plusieurs rendez-vous nouveaux sont hors période, l'encadré dit leur nombre **et** mène au plus proche (texte `proAgenda.newAppointmentsBanner`, ticket 016-a) ; sans ce lien, le professionnel ne saurait pas où les trouver. Petit écart avec la planche (« 3 nouveaux rendez-vous. » sans lien), à reporter par le designer dans l'historique de la maquette.
+  4. **« Prochain rendez-vous »** = le premier rendez-vous non annulé qui commence après la fin de la période affichée **et** après maintenant (jamais un rendez-vous passé, même en regardant un jour passé). S-037.
+  5. **Mot court « Annulé » dans la grille de la semaine : accepté.** Le détail (« Annulé par le client », « Annulé par vous ») reste dans le nom lu par le lecteur d'écran, dans l'affichage Jour et sur l'écran du rendez-vous (P6).
+  6. **« Nouveau »** : seulement pendant que la page est ouverte (proposition par défaut du designer), pas « depuis la dernière visite » : rien à garder de plus ; la notification sur le téléphone (024) prévient le professionnel quand l'appli est fermée. À revoir après le pilote si besoin. S-036.
+  7. **Textes** : relus par le PO le 2026-12-15 (tableaux des sous-tickets, colonne « Relu PO ») ; retouches marquées dans les tableaux (cas zéro de `dayCount`, pluriels arabes de « nouveaux rendez-vous », « cette semaine-là » et « ce mois-là », phrase d'aide du mois raccourcie) et quelques clés ajoutées (`todayDay` à la place de `today`, `a11y.new`, `a11y.past`, `newAppointmentsBanner`, `todayHeading`, `monthTodayLabel`, `monthListItem`) ; `proAgenda.retry` remplacé par `common.retry` qui existe déjà ; **l'arabe reste à faire relire par un locuteur natif** avant la publication publique (ne bloque pas le développement).
 
-## Réalisation (développeur, JJ/MM/AAAA)
-
-### Fichiers modifiés
-
-### Comment tester
-
-### Points d'attention pour la revue
-
-## Revue + QA (JJ/MM/AAAA)
-
-## Recette PO (JJ/MM/AAAA)
-
-## PR
+## Points à relire par un professionnel (domaine sensible)
+Sans objet (domaine « courant »). Valeurs [P] de ce chantier : S-034 à S-037 (`docs/sources.md`).
