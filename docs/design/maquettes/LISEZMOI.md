@@ -1,5 +1,70 @@
 # Maquettes
 
+## Étape 4 « Le client réserve » — cinq maquettes à valider
+
+*Préparé par le designer le 2026-12-15. Statut : **à valider par toi**. Les textes sont aussi relus par le product-owner ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code.*
+
+### En bref
+- Voici le chemin d'un **client** qui reçoit le lien d'un professionnel : il choisit une heure (C1), donne son nom et son numéro WhatsApp (C2), et voit que c'est réservé (C3). Puis l'**agenda** du professionnel, où le rendez-vous apparaît tout seul (P5). Et la petite **carte qui s'affiche** quand le lien est collé dans WhatsApp ou Instagram.
+- Le client fait **trois gestes** au minimum : une heure, « Réserver » (après avoir tapé son nom ; le « +212 » est déjà écrit), « Terminé ».
+- Les pages du client sont **aux couleurs du thème du professionnel** (Argile, avec à chaque fois des vues en Nuit et safran et en Encre).
+- Côté client, chaque heure est suivie de « (heure du Maroc, GMT) » ou de « Heures du Maroc (GMT) » une seule fois ; côté professionnel, **aucune mention** (ta décision 26).
+- Rien de nouveau ajouté au périmètre : ni paiement, ni annuaire, ni fonction propre à un métier.
+
+| # | Fichier | Ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `apercu-du-lien.html` | La carte qui s'affiche dans WhatsApp ou Instagram quand le professionnel colle son lien | 017 |
+| 2 | `c1-choisir-un-creneau.html` | La page du lien : le professionnel, une bande de jours, les heures du jour avec « Visio » ou « Sur place » sous chaque heure | 014 |
+| 3 | `c2-vos-coordonnees.html` | Le créneau rappelé, deux champs (nom, numéro WhatsApp), « Réserver » | 015 |
+| 4 | `c3-rendez-vous-reserve.html` | « Votre rendez-vous est réservé » : jour, heure, visio ou sur place, l'annonce des rappels WhatsApp, « Terminé » | 015 |
+| 5 | `p5-agenda.html` | L'accueil du professionnel : ses rendez-vous jour par jour, avec leur statut ; le bouton « Votre lien de réservation » reste en haut | 016 |
+
+Chaque maquette a sa fiche (`.md` du même nom) : textes en français et en arabe avec leur clé, règles, états (chargement, vide, aucun créneau, créneau pris entre-temps, hors ligne, erreur, noms très longs), grande police, petit écran, et ce que le développeur devra vérifier.
+
+### Ce que tu valides
+1. **La page du lien (C1)** : le jour le plus proche déjà choisi, les heures rangées en « Matin, Après-midi, Soir », le mode écrit sous chaque heure, et **la bande de jours qu'on fait glisser** (sept jours côte à côte ne tiennent pas sur un téléphone avec des cases assez grandes pour le doigt).
+2. **« Vos coordonnées » (C2)** : deux champs seulement ; « +212 » déjà écrit mais modifiable pour un numéro étranger ; la courte phrase sur ce que deviennent le nom et le numéro.
+3. **La confirmation (C3)** : ce qu'elle redit et l'annonce des rappels (« la veille, puis une heure avant » ; seulement « une heure avant » si le rendez-vous est dans moins de 24 heures).
+4. **L'agenda (P5)** : une liste jour par jour ; les mots « Réservé », « Confirmé », « Annulé par le client », « Annulé par vous », « Passé », « Nouveau ».
+5. **L'aperçu du lien** : titre « Nadia Tazi · Prendre rendez-vous », et l'image.
+
+Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te déplaît.
+
+### Six questions (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
+
+1. **Sur la page du lien, un appui sur une heure ouvre directement « Vos coordonnées », sans bouton « Continuer » ?**
+   Un geste de moins pour chaque client ; s'il s'est trompé d'heure, « Changer » le ramène en un geste.
+   **Par défaut : oui, pas de « Continuer ».**
+
+2. **Sur « Vos coordonnées », une courte phrase d'information suffit, sans case à cocher ?**
+   La phrase dit à qui vont le nom et le numéro (le professionnel, WhatsApp) et que le client peut les faire corriger ou effacer ; le détail est sur la page « Confidentialité ». Une case ralentirait chaque réservation. Le product-owner vérifie que cela suffit pour la CNDP.
+   **Par défaut : pas de case.**
+
+3. **Pour un rendez-vous sur place, la confirmation dit « À l'adresse convenue avec Nadia Tazi » ?**
+   Le profil du professionnel n'a pas d'adresse dans la première version. Ajouter un champ « adresse » serait une fonction nouvelle, hors du périmètre validé.
+   **Par défaut : oui, pas d'adresse pour l'instant ; on regarde aux entretiens si les professionnels la demandent.**
+
+4. **« Terminé » ramène le client sur la page du professionnel ?**
+   Il faut une fin claire ; c'est la page d'où il vient.
+   **Par défaut : oui.**
+
+5. **L'agenda est une liste jour par jour, la même sur ordinateur et sur téléphone, plutôt qu'une grille de semaine ?**
+   Une grille serait surtout faite de cases vides et peu lisible sur téléphone ; la liste se lit d'un coup d'œil. Une vue en semaine pourra venir plus tard si les professionnels la demandent.
+   **Par défaut : la liste.**
+
+6. **L'image de l'aperçu du lien porte les initiales du professionnel (version A) ?**
+   Version A : ses initiales au centre, aux couleurs de son thème : chaque aperçu est à lui. Version B : une image fixe par thème, sans initiales, plus simple à faire mais la même pour tous.
+   **Par défaut : version A.**
+
+Et un choix que j'ai fait sans te le demander : sur l'agenda, **« Votre lien »** est aussi dans le menu (Agenda, Clients, Votre lien, Réglages), en plus du bouton en haut de l'agenda.
+
+### Ce que l'équipe vérifiera sans toi
+- Les textes (product-owner), dont la phrase d'information de C2 ; la relecture de l'arabe, avec les jours abrégés de la bande (« اثنين، ثلاثاء… »).
+- Les points techniques signalés dans les fiches (longueur du nom du client, « nouveau » depuis la dernière visite, poids de l'image d'aperçu).
+- Le rendu sur un vrai téléphone, dans le navigateur intégré de WhatsApp et d'Instagram, avec la police au maximum : ces maquettes n'ont pas pu y être ouvertes.
+
+---
+
 ## Validées par le porteur le 2026-12-15 : deux maquettes
 
 *Préparé par le designer le 2026-12-15. Statut : **validées par le porteur le 2026-12-15** (« Oui, je valide », décision 36 de `docs/decisions.md`). Textes de P2 fixés par le product-owner ; textes de la page « introuvable » proposés par le designer, fixés ensuite par le product-owner ; l'arabe reste à faire relire par une personne de langue maternelle arabe.*
@@ -82,3 +147,4 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-14 — création (designer) : six maquettes de l'étape 3 et leurs fiches.
 - 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple `rdv-pro.exemple` par `rendo.ma` dans les six maquettes et leurs fiches (décision 28) ; rien d'autre ne change.
 - 2026-12-15 — deux maquettes à valider (designer) : P2 version 2 avec le numéro WhatsApp (décisions 34 et 35, ticket 009) et nouvelle page « introuvable » bilingue (ticket 032-b, CA9) ; parcours « deux minutes » recompté dans `p1-connexion.md` (partie 8).
+- 2026-12-15 — étape 4 à valider (designer) : `c1-choisir-un-creneau`, `c2-vos-coordonnees`, `c3-rendez-vous-reserve`, `p5-agenda`, `apercu-du-lien` (tickets 014 à 017), avec leurs fiches et six questions au porteur.
