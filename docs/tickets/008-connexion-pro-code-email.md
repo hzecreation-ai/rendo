@@ -1,6 +1,6 @@
 # Ticket 008 — Connexion et inscription du professionnel par code e-mail (écran P1)
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
@@ -16,20 +16,20 @@
 Un professionnel saisit son adresse e-mail, reçoit un code à 6 chiffres, le saisit, et entre dans l'appli ; à la première connexion, son compte est créé et il arrive sur « Votre profil » (P2). L'envoi de l'e-mail passe par une interface de `packages/integrations` avec un **faux** (en local et en test, le code est écrit dans le journal du serveur) ; l'envoi réel vient au ticket 012.
 
 ## Critères d'acceptation
-- [ ] CA0 (premier commit, à part) : retirer `use-intl` des dépendances directes de `apps/web` (`package.json` et `pnpm-lock.yaml` par `pnpm install`) ; `pnpm typecheck` reste vert et le garde-fou `apps/web/src/i18n/translation-keys.type-test.ts` reste actif (contre-épreuve : `app-config.ts` retiré → rouge) ; une seule copie de `use-intl` (décision de l'architecte du 2026-12-15, ticket 039).
-- [ ] CA1 : Better Auth installé dans `apps/web` (adaptateur Prisma, plugin code par e-mail) ; code à 6 chiffres valable 5 minutes, 3 essais ; session par cookie `httpOnly`, `Secure`, `SameSite=Lax`, durée 60 jours glissants.
-- [ ] CA2 : écran P1 conforme à la maquette : une action principale (recevoir le code), puis saisie du code (une action : valider) ; le bouton Google n'apparaît pas encore (ticket 013).
-- [ ] CA3 : interface `EmailSender` dans `packages/integrations` avec son faux ; aucun appel réseau en test.
-- [ ] CA4 : première connexion → compte créé → redirection vers P2 (écran provisoire si 009 n'est pas fusionné) ; connexion suivante → agenda (écran provisoire si 016 n'est pas fusionné) ; P1 ouvert par un professionnel **déjà connecté** → directement son espace, sans rien redemander (maquette P1 ; nécessaire à la page de présentation, identique pour tous, ticket 033).
-- [ ] CA5 : erreurs claires au vouvoiement : adresse invalide, code faux, code expiré, trop d'essais ; jamais de code technique affiché.
-- [ ] CA6 : limitation de débit sur l'envoi de codes, par adresse e-mail et par adresse IP (valeurs notées dans « Décisions ») ; outil de limitation réutilisable par les tickets suivants.
-- [ ] CA7 : déconnexion possible (lien provisoire, déplacé dans les Réglages au ticket 020) ; pages du professionnel inaccessibles sans session (redirection vers P1), test pour chaque page.
-- [ ] CA8 : P1 est à `/pro/connexion` ; les pages du professionnel sont sous `/pro/…`, dans le groupe de pages `(app)` (ticket 039) ; tant que la page de présentation (ticket 033) n'existe pas, `/` redirige vers P1 (remplace la page provisoire du ticket 001, `app/(app)/page.tsx`, que 033 supprimera).
-- [ ] CA8 bis : chaque appel `t("…")` / `getTranslations("…")` de ce ticket est vérifié par TypeScript (ticket 039) : `pnpm typecheck` vert, sans contournement (`as any`, clé construite par concaténation de texte libre).
-- [ ] CA9 : tests automatiques (unitaires, intégration, Playwright du parcours en `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur.
+- [x] CA0 (premier commit, à part) : retirer `use-intl` des dépendances directes de `apps/web` (`package.json` et `pnpm-lock.yaml` par `pnpm install`) ; `pnpm typecheck` reste vert et le garde-fou `apps/web/src/i18n/translation-keys.type-test.ts` reste actif (contre-épreuve : `app-config.ts` retiré → rouge) ; une seule copie de `use-intl` (décision de l'architecte du 2026-12-15, ticket 039).
+- [x] CA1 : Better Auth installé dans `apps/web` (adaptateur Prisma, plugin code par e-mail) ; code à 6 chiffres valable 5 minutes, 3 essais ; session par cookie `httpOnly`, `Secure`, `SameSite=Lax`, durée 60 jours glissants.
+- [x] CA2 : écran P1 conforme à la maquette : une action principale (recevoir le code), puis saisie du code (une action : valider) ; le bouton Google n'apparaît pas encore (ticket 013).
+- [x] CA3 : interface `EmailSender` dans `packages/integrations` avec son faux ; aucun appel réseau en test.
+- [x] CA4 : première connexion → compte créé → redirection vers P2 (écran provisoire si 009 n'est pas fusionné) ; connexion suivante → agenda (écran provisoire si 016 n'est pas fusionné) ; P1 ouvert par un professionnel **déjà connecté** → directement son espace, sans rien redemander (maquette P1 ; nécessaire à la page de présentation, identique pour tous, ticket 033).
+- [x] CA5 : erreurs claires au vouvoiement : adresse invalide, code faux, code expiré, trop d'essais ; jamais de code technique affiché.
+- [x] CA6 : limitation de débit sur l'envoi de codes, par adresse e-mail et par adresse IP (valeurs notées dans « Décisions ») ; outil de limitation réutilisable par les tickets suivants.
+- [x] CA7 : déconnexion possible (lien provisoire, déplacé dans les Réglages au ticket 020) ; pages du professionnel inaccessibles sans session (redirection vers P1), test pour chaque page.
+- [x] CA8 : P1 est à `/pro/connexion` ; les pages du professionnel sont sous `/pro/…`, dans le groupe de pages `(app)` (ticket 039) ; tant que la page de présentation (ticket 033) n'existe pas, `/` redirige vers P1 (remplace la page provisoire du ticket 001, `app/(app)/page.tsx`, que 033 supprimera).
+- [x] CA8 bis : chaque appel `t("…")` / `getTranslations("…")` de ce ticket est vérifié par TypeScript (ticket 039) : `pnpm typecheck` vert, sans contournement (`as any`, clé construite par concaténation de texte libre).
+- [ ] CA9 : tests automatiques (unitaires, intégration, Playwright du parcours en `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur. *(Tests et suite verts le 15/12/2026 ; captures prises, en attente de validation par le porteur.)*
 
 ## Conditions de vérification
-- [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [ ] Thème clair et thème sombre (selon l'identité visuelle validée) : sans objet (pas de thème sombre en V1, `color-scheme: light`)
 - [x] Identité du produit (P1 ne prend jamais un thème de professionnel) : vérifiée une fois, dès que le ticket 032-b l'applique ; avant, P1 s'affiche dans le thème A
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
@@ -45,16 +45,16 @@ Un professionnel saisit son adresse e-mail, reçoit un code à 6 chiffres, le sa
 ## Textes exacts
 | Clé | Texte | Relu PO |
 |---|---|---|
-| `proLogin.title` | à fixer par le PO (fr, ar) | ☐ |
-| `proLogin.emailLabel` | à fixer par le PO | ☐ |
-| `proLogin.sendCode` | à fixer par le PO | ☐ |
-| `proLogin.codeLabel` | à fixer par le PO | ☐ |
-| `proLogin.validate` | à fixer par le PO | ☐ |
-| `proLogin.error.invalidEmail` | à fixer par le PO | ☐ |
-| `proLogin.error.wrongCode` | à fixer par le PO | ☐ |
-| `proLogin.error.expiredCode` | à fixer par le PO | ☐ |
-| `proLogin.error.tooManyAttempts` | à fixer par le PO | ☐ |
-| `email.loginCode.subject` / `email.loginCode.body` | à fixer par le PO (fr, ar) | ☐ |
+| `proLogin.title` | Votre espace professionnel / فضاؤكم المهني (proposition de la maquette P1, à relire par le PO) | ☐ |
+| `proLogin.emailLabel` | Votre adresse e-mail / بريدكم الإلكتروني (proposition de la maquette P1, à relire par le PO) | ☐ |
+| `proLogin.sendCode` | Recevoir un code par e-mail / تلقي رمز عبر البريد الإلكتروني (proposition de la maquette P1, à relire par le PO) | ☐ |
+| `proLogin.codeLabel` | Code à 6 chiffres / الرمز المكوّن من 6 أرقام (proposition de la maquette P1, à relire par le PO) | ☐ |
+| `proLogin.validate` | Continuer / متابعة (proposition de la maquette P1, à relire par le PO) | ☐ |
+| `proLogin.error.invalidEmail` | Cette adresse e-mail semble incomplète. Vérifiez-la. / يبدو أن هذا البريد الإلكتروني غير مكتمل. تحققوا منه. (proposition de la maquette P1, à relire par le PO) | ☐ |
+| `proLogin.error.wrongCode` | Ce code ne correspond pas. Vérifiez-le, puis réessayez. / هذا الرمز غير صحيح. تحققوا منه ثم أعيدوا المحاولة. (proposition de la maquette P1, à relire par le PO) | ☐ |
+| `proLogin.error.expiredCode` | Ce code a expiré. Demandez-en un nouveau. / انتهت صلاحية هذا الرمز. اطلبوا رمزًا جديدًا. (proposition de la maquette P1, à relire par le PO) | ☐ |
+| `proLogin.error.tooManyAttempts` | Trop d'essais avec ce code. Demandez-en un nouveau. / محاولات كثيرة بهذا الرمز. اطلبوا رمزًا جديدًا. (proposition de la maquette P1, à relire par le PO) | ☐ |
+| `email.loginCode.subject` / `email.loginCode.body` | textes de la maquette P1, partie 11 (`{produit}` → `{product}` = « Rendo » ; corps en texte simple, lignes séparées) (à relire par le PO) | ☐ |
 
 ## Hors périmètre
 - « Continuer avec Google » (ticket 013) ; envoi réel des e-mails (ticket 012).
@@ -70,14 +70,50 @@ Aucune.
 - 2026-12-14, porteur (rapporté par le chef de projet) : « faut pas parler de theme sur la page ! » — P1 ne mentionne pas les thèmes ; le thème A est attribué d'office à la création du compte, sans écran ni texte qui l'annonce.
 - 2026-12-14, architecte (après la revue + QA du ticket 007 ; ADR 007, « Complément du 2026-12-14 ») : ce ticket part de la base du ticket 039 (mise en page de l'application dans `app/(app)/`, clés de traduction vérifiées par TypeScript), d'où CA8 et CA8 bis. La page de présentation sera rendue à l'avance et identique pour tous : c'est P1 qui envoie un professionnel déjà connecté dans son espace (CA4). P1 garde la langue par cookie ; la page de présentation y mène par `/langue` pour que la langue suive.
 - 2026-12-15, architecte : CA0 ajouté. La dépendance directe à `use-intl` posée par le ticket 039 ne sert à rien (prouvé par contre-épreuve au 039) et obligerait à suivre la version de next-intl à la main : elle est retirée ici, en une ligne, plutôt que de retoucher la PR du 039 déjà verte.
+- 2026-12-15, développeur : **valeurs de la limitation de débit** (CA6), dans `PRO_LOGIN_RATE_LIMITS` de `@rdv/domain` : envoi d'un code, **3 par adresse e-mail** et **20 par adresse IP** par quart d'heure (fenêtres fixes) ; saisie d'un code, **60 essais par adresse IP** par quart d'heure (chaque code n'en permet que 3). Adresse IP large parce qu'au Maroc beaucoup de téléphones partagent l'adresse de leur opérateur. À confirmer par l'architecte et le PO (revue).
+- 2026-12-15, développeur : adresses provisoires de l'espace, d'après les maquettes : P2 « Votre profil » à `/pro/profil`, agenda (accueil de l'espace) à `/pro`. Sans profil de professionnel, `/pro` renvoie vers `/pro/profil`.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 15/12/2026)
+
+Ce qui est fait :
+- **CA0** (commit à part `build(008)`) : `use-intl` retiré de `apps/web/package.json` et du fichier de verrouillage ; une seule copie (4.16.2, celle de next-intl). `pnpm typecheck` vert ; contre-épreuve faite : sans `app-config.ts`, les 5 `@ts-expect-error` du garde-fou deviennent « inutilisés » et `tsc` échoue. Commentaire d'`app-config.ts` mis à jour.
+- **Connexion (CA1)** : Better Auth 1.7.30 (déjà dans le fichier de verrouillage), adaptateur Prisma, plugin code par e-mail : 6 chiffres, 300 s, 3 essais, **seule une empreinte du code en base** (`storeOTP: "hashed"`), identifiants UUID créés par la base (`generateId: false`). Cookie `rendo.session_token` (`__Secure-` en HTTPS), `HttpOnly`, `SameSite=Lax`, `Secure` partout sauf `http://localhost` (tests), `Max-Age` 60 jours. **Glissement** : une page ne peut pas écrire de cookie ; le relais `src/proxy.ts` (le « middleware » de Next 16) passe avant les pages `/pro…` et recopie le cookie renouvelé par Better Auth quand la session a plus d'un jour (test e2e `session-glissante.spec.ts`).
+- **Aucune route `/api/auth/…` ouverte** : P1 appelle Better Auth depuis son action serveur (`auth.api.createVerificationOTP` puis envoi par notre `EmailSender`, `auth.api.signInEmailOTP`), derrière notre limitation de débit. La limitation propre à Better Auth est coupée. Le ticket 013 (Google) devra ouvrir la seule route du retour de Google.
+- **Écran P1 (CA2, CA5)** : `/pro/connexion`, deux étapes sur la même adresse, une action principale par étape ; maquette 2d (sans Google) ; erreurs sous le champ (`aria-invalid`) ou en encadré (`role="alert"`) ; « nouveau code envoyé » en `role="status"` ; au 3ᵉ code faux, le champ est remplacé par « Trop d'essais… » et l'action principale devient « Recevoir un nouveau code » ; code expiré idem. Focus dans le champ du code au passage à l'étape 2 ; dans le champ de l'adresse après une erreur. Code collé « 482 915 », « 482-915 » ou en chiffres arabes orientaux → 482915. Envoi en cours : « Envoi du code… » / « Connexion… », `aria-busy`, second appui sans effet. Hors ligne : encadré gris `common.offline`, qui disparaît au retour du réseau ; rien n'est envoyé hors ligne. Le formulaire marche aussi sans JavaScript (action serveur).
+- **E-mail (CA3)** : `EmailSender`, `EmailSendError` et `FakeEmailSender` dans `@rdv/integrations` ; le faux écrit « [e-mail factice] à n••••@example.com : Votre code de connexion : 482915 » dans le journal du serveur (adresse masquée) et, seulement si `FAKE_EMAIL_OUTBOX_DIR` est posée (tests e2e), dépose le dernier e-mail de chaque adresse dans ce dossier. E-mail dans la langue de l'écran, code dans l'objet (proposition de la maquette).
+- **Parcours (CA4)** : première connexion → compte `User` créé (adresse vérifiée, nom vide) → `/pro/profil` (P2 provisoire) ; tant qu'aucun `Professional` n'existe, retour à P2 ; ensuite `/pro` (agenda provisoire). P1 ouvert par une personne connectée → son espace. Le `Professional` (et donc le thème `CLAY`) sera créé par P2 au ticket 009.
+- **Limitation de débit (CA6)** : règles pures dans `@rdv/domain` (`rate-limit.ts`, `PRO_LOGIN_RATE_LIMITS`), compteur atomique en base (`RateLimitCounter`, migration `20261215090000_rate_limit_counter`, `incrementRateLimitCounter`), outil réutilisable `consumeRateLimit(db, hashKey, règle, sujet)` dans `apps/web/src/server/rate-limit.ts`. Le sujet n'est jamais gardé en clair (HMAC-SHA-256 avec `BETTER_AUTH_SECRET`). Adresse IP : dernière valeur de `X-Forwarded-For`. Valeurs dans « Décisions ».
+- **CA7, CA8** : bouton provisoire « Se déconnecter » dans l'en-tête de l'espace (session supprimée en base, cookie effacé, retour à P1) ; `/pro` et `/pro/profil` renvoient vers P1 sans session (mise en page `(espace)` et chaque page vérifient) ; `/` redirige vers P1 (`app/(app)/page.tsx`).
+- **CA8 bis** : toutes les clés passent par `getTranslations` typé ; l'e-mail par `createTranslator` typé ; aucune clé construite.
 
 ### Fichiers modifiés
+- Dépendances (CA0) : `apps/web/package.json`, `pnpm-lock.yaml`, `apps/web/src/i18n/app-config.ts` (commentaire).
+- `packages/domain/src/auth/login-code.ts` (+ test), `packages/domain/src/rate-limit/rate-limit.ts` (+ test), `packages/domain/src/index.ts`.
+- `packages/db/prisma/schema.prisma`, `packages/db/prisma/migrations/20261215090000_rate_limit_counter/migration.sql`, `packages/db/src/rate-limit-counter.ts` (+ `.int.test.ts`), `packages/db/src/index.ts`, `packages/db/src/index.test.ts` (liste des exports).
+- `packages/integrations/src/email/email-sender.ts`, `fake-email-sender.ts` (+ test), `packages/integrations/src/index.ts`.
+- `packages/i18n/src/messages/{fr,ar}/proLogin.json`, `proSpace.json`, `email.json` (nouveaux espaces de noms), `common.json` (clé `offline`), `messages/index.ts`.
+- `apps/web/src/auth/` : `auth.ts`, `server.ts`, `paths.ts`, `login-flow.ts`, `login-services.ts`, `login-code-email.ts` (+ `auth.test.ts`, `auth.int.test.ts`, `login-flow.test.ts`, `login-code-email.test.ts`).
+- `apps/web/src/server/rate-limit.ts`, `client-ip.ts` (+ tests) ; `apps/web/src/proxy.ts`.
+- `apps/web/src/app/(app)/page.tsx` (redirection), `app/(app)/pro/connexion/{page.tsx,login-form.tsx,actions.ts}`, `app/(app)/pro/(espace)/{layout.tsx,page.tsx,actions.ts,profil/page.tsx}`.
+- Éléments de base touchés (ajouts compatibles) : `components/ui/button.tsx` et `text-field.tsx` (prop `ref`, `inputClassName`), `message.tsx` (variante `offline`), `icons.tsx` (`OfflineIcon`, `MailIcon`).
+- Tests de bout en bout : `e2e/playwright.config.ts` (base `rdv_e2e_<port>` migrée au lancement, variables de test, dossier de dépôt des e-mails hors du dépôt), `e2e/tests/pro-connexion.spec.ts`, `session-glissante.spec.ts`, `captures-p1.spec.ts`, `helpers/pro-login.ts`, `helpers/database.ts`, `home.spec.ts` (`/` mène désormais à P1).
+- **Hors du périmètre strict, signalé** : `.github/workflows/ci.yml` (service PostgreSQL ajouté au job `e2e`, nécessaire puisque le site a besoin de sa base ; à relire par le devops).
 
 ### Comment tester
+- Suite complète (15/12/2026, worktree seul) : `pnpm check` vert (tests : racine 55, i18n 28, domain 206 (couverture lignes 100 %), integrations 8, db 92, web 87) puis `E2E_PORT=3160 pnpm test:e2e` vert : **186 réussis, 10 sautés** (8 sautés = captures, lancées seulement avec `CAPTURES_DIR` ; 2 déjà sautés avant ce ticket), 4 formats (Chromium et WebKit, téléphone et ordinateur).
+- À la main : `docker compose up -d db`, `pnpm db:migrate`, `pnpm dev`, ouvrir `http://localhost:3000/` → P1 ; saisir une adresse, lire le code dans le terminal du serveur (« [e-mail factice] … »), le saisir → « Votre profil ».
+- Captures : `CAPTURES_DIR=<dossier> E2E_PORT=3160 pnpm --filter @rdv/e2e exec playwright test tests/captures-p1.spec.ts` (après `pnpm build`) ; 16 captures prises dans `docs/captures/008/` du dépôt principal (fr et ar, téléphone et ordinateur : adresse, adresse vide, code, code faux).
 
 ### Points d'attention pour la revue
+- **Identité du produit** : `brand.css` n'existe pas encore (ticket 032-a en parallèle) ; P1 porte `data-theme="clay"` et les titres prennent `font-heading` (Cairo dans Argile, Fraunces viendra avec `brand`). Raccord à la fusion de 032-a / 032-b : passer P1 à `data-theme="brand"`. Pas de symbole de logo (en attente du logo).
+- **Textes** : ceux de la maquette P1, partie 11 (fr et ar), y compris les clés notées « nouvelles » (`sideTitle`, `sideText`, `intro`, `sending`, `code.*`, `signingIn`, `resend`, `resent`, `changeEmail`, `error.emptyEmail`, `error.emptyCode`, `error.tooManyRequests`, `error.sendFailed`) et `common.offline` : **à relire par le PO** (arabe : locuteur natif). Textes des écrans provisoires inventés pour ce ticket, à relire : `proSpace.agenda.*`, `proSpace.profile.*`, `proSpace.signOut` (« Se déconnecter »). Clés de Google (`continueWithGoogle`, `orEmail`, `googleCancelled`) laissées au ticket 013.
+- **Écarts à la maquette** : pas de lien « Retour à l'accueil » ni de nom du produit cliquable (l'accueil `/` mène à P1 jusqu'au ticket 033 : le lien tournerait en rond) ; « Confidentialité » au ticket 037. Le champ du code n'a pas `maxlength="6"` : avec, le collage de « 482 915 » (7 caractères) serait coupé par le navigateur ; la longueur est tenue par le script et par le serveur. Le compteur « 3ᵉ échec » de l'affichage vient de l'état de l'écran ; la vraie limite (3 essais) est tenue par Better Auth (un 4ᵉ essai, même juste, est refusé).
+- **Journal en recette** : tant que le ticket 012 n'est pas fait, le faux service écrit les codes dans le journal de Render (adresse masquée). Acceptable pour la recette ; à retirer avec l'envoi réel.
+- **Adresse IP** : prise en dernière position de `X-Forwarded-For` (celle ajoutée par le relais de Render) [NON VÉRIFIÉ chez Render : à confirmer en recette, ticket 028]. Les tests e2e posent leur propre `X-Forwarded-For` pour ne pas partager un compteur.
+- **Purge des compteurs** : `deleteExpiredRateLimitCounters` existe mais n'est appelé par rien (à brancher dans la tâche planifiée, `apps/jobs`).
+- **Base des tests e2e** : `playwright.config.ts` applique les migrations à `rdv_e2e_<port>` (créée par Prisma si besoin) avant de lancer le site ; une base par port, donc pas de conflit entre worktrees. `.env.example` non relu (lecture interdite par les réglages) : aucune variable obligatoire nouvelle ; `BETTER_AUTH_URL` est facultative (sinon `RENDER_EXTERNAL_URL`, sinon `http://localhost:3000`), `BETTER_AUTH_SECRET` était déjà prévue (et tirée par Render, `render.yaml`).
+- **Hors ligne** : seul l'appui hors ligne connu du navigateur est bloqué ; une coupure pendant l'envoi lui-même n'est pas rattrapée par un message dédié (page d'erreur de Next.js).
+- **Non vérifié** : sur l'appareil de test du porteur (téléphone Android et ordinateur) ; lecteur d'écran réel (TalkBack, VoiceOver) ; police système au maximum sur un vrai téléphone (simulée à 200 % dans les tests) ; arrivée d'un vrai e-mail (ticket 012).
 
 ## Revue + QA (JJ/MM/AAAA)
 
