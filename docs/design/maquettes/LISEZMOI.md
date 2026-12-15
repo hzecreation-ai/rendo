@@ -1,8 +1,8 @@
 # Maquettes
 
-## À valider par toi (2026-12-15) : deux maquettes
+## Validées par le porteur le 2026-12-15 : deux maquettes
 
-*Préparé par le designer le 2026-12-15. Statut : **à valider par le porteur**. Textes de P2 fixés par le product-owner ; textes de la page « introuvable » proposés par le designer, fixés ensuite par le product-owner ; l'arabe reste à faire relire par une personne de langue maternelle arabe.*
+*Préparé par le designer le 2026-12-15. Statut : **validées par le porteur le 2026-12-15** (« Oui, je valide », décision 36 de `docs/decisions.md`). Textes de P2 fixés par le product-owner ; textes de la page « introuvable » proposés par le designer, fixés ensuite par le product-owner ; l'arabe reste à faire relire par une personne de langue maternelle arabe.*
 
 | # | Fichier | Ce qui change ou ce que c'est | Ticket |
 |---|---|---|---|

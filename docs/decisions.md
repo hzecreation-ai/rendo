@@ -152,6 +152,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     2. Le professionnel doit avoir un mobile marocain (06 ou 07). Les clients peuvent garder un numéro étranger.
     3. Un client qui a créé son compte par e-mail voit « Mes rendez-vous » vide, avec une seule action « Ajouter mon numéro WhatsApp » ; ses rendez-vous apparaissent une fois ce numéro vérifié. Aucun rendez-vous n'est jamais rattaché par un numéro non vérifié.
 
+36. **Maquettes P2 (version 2) et page « introuvable » validées** (2026-12-15). Le chef de projet présente `docs/design/maquettes/p2-votre-profil.html` (numéro WhatsApp en 3ᵉ champ, « +212 » déjà écrit, « Vos clients ne le voient pas ») et `page-introuvable.html` (couleurs du produit, français puis arabe, un bouton par langue) ; le porteur répond : « Oui, je valide ».
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
