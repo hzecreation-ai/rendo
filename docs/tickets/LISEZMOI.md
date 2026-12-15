@@ -5,7 +5,7 @@
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
-- **10 étapes**, **55 tickets** (24 de taille M, 31 de taille S) et **4 fiches parent** (thèmes, rappels, visio, compte client). Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi).
+- **10 étapes**, **55 tickets** (25 de taille M, 30 de taille S ; le 032-b est passé de S à M le 2026-12-15) et **4 fiches parent** (thèmes, rappels, visio, compte client). Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi).
 - Un **ticket** = un petit morceau de travail fait par un agent, vérifié, puis ajouté au produit. Taille **S** = une demi-journée d'agent ; **M** = une journée.
 - Une **fiche parent** regroupe un gros morceau découpé en petits tickets ; la fonction reste **cachée** jusqu'au dernier ticket (« rendre visible »), pour que le produit reste toujours en état de marche.
 - Rien d'autre que les sept points du périmètre et leurs précisions (dont les thèmes, la page de présentation, la confidentialité, corriger et supprimer). Aucun ticket pour les idées mises de côté (partie 13.4 de l'architecture).
@@ -54,7 +54,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 039 | Socle des pages : mise en page de l'application à part, clés de traduction vérifiées (technique, rien de visible ; ajouté par l'architecte le 2026-12-14 après la revue du 007) | S | 007 |
 | 032-a | Les trois thèmes et l'identité du produit : réglages, polices, contrastes | M | 007, 039 ; trois thèmes et identité du produit validés (toi) |
 | 008 | Connexion et inscription du professionnel par code e-mail (P1) | M | 002, 007, 039 ; maquette P1 |
-| 032-b | Le thème suit le professionnel : son espace et les pages de ses clients | S | 002, 008, 032-a |
+| 032-b | Le thème suit le professionnel : son espace et les pages de ses clients (et page « introuvable », lien de langue allégé ; M depuis le 2026-12-15) | M | 002, 008, 032-a |
 | 009 | Votre profil : nom affiché et métier (P2) | S | 008, 032-b ; maquette P2 |
 | 010 | Vos créneaux : jours, heures, durée, visio ou sur place par plage (P3) | M | 003, 009 ; maquette P3 |
 | 011 | Votre lien de réservation à partager (P4) | S | 010 ; maquette P4 |

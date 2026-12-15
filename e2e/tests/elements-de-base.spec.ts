@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { blockingAxeViolations, layoutProblems } from "./support/page-checks";
 
 // Ticket 007 : langues, mise en page et éléments de base, sur la page d'exemple interne (thème A « Argile »).
 const PAGE_PATH = "/exemples/elements-de-base";
@@ -11,53 +11,6 @@ async function openInArabic(page: Page) {
   await page.goto(PAGE_PATH);
   await page.getByRole("link", { name: "العربية" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-}
-
-async function blockingAxeViolations(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((violation) => violation.impact === "critical" || violation.impact === "serious")
-    .map(
-      (violation) => `${violation.id} : ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,
-    );
-}
-
-/** Paires d'éléments visibles qui se chevauchent (texte superposé), et débordement horizontal de la page. */
-async function layoutProblems(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const problems: string[] = [];
-    const root = document.documentElement;
-    if (root.scrollWidth > root.clientWidth + 1) {
-      problems.push(`défilement horizontal : ${root.scrollWidth} > ${root.clientWidth}`);
-    }
-    const selector = "main h1, main h2, main p, main label, main input, main button, main a, main [role]";
-    const elements = [...new Set(document.querySelectorAll<HTMLElement>(selector))].filter(
-      (element) => element.getClientRects().length > 0,
-    );
-    const describe = (element: HTMLElement) =>
-      `${element.tagName.toLowerCase()}#${element.id || ""} « ${(element.textContent ?? "").trim().slice(0, 30)} »`;
-    for (const element of elements) {
-      const box = element.getBoundingClientRect();
-      if (box.right > root.clientWidth + 1 || box.left < -1) problems.push(`coupé : ${describe(element)}`);
-      // Texte qui déborde de sa propre boîte (libellé trop long pour son bouton) ; un champ défile, lui.
-      if (element.tagName !== "INPUT" && element.scrollWidth > element.clientWidth + 1) {
-        problems.push(`texte qui déborde : ${describe(element)}`);
-      }
-    }
-    for (let i = 0; i < elements.length; i += 1) {
-      for (let j = i + 1; j < elements.length; j += 1) {
-        const a = elements[i]!;
-        const b = elements[j]!;
-        if (a.contains(b) || b.contains(a)) continue;
-        const boxA = a.getBoundingClientRect();
-        const boxB = b.getBoundingClientRect();
-        const overlapX = Math.min(boxA.right, boxB.right) - Math.max(boxA.left, boxB.left);
-        const overlapY = Math.min(boxA.bottom, boxB.bottom) - Math.max(boxA.top, boxB.top);
-        if (overlapX > 1 && overlapY > 1) problems.push(`superposés : ${describe(a)} / ${describe(b)}`);
-      }
-    }
-    return problems;
-  });
 }
 
 test.describe("langue de la page", () => {

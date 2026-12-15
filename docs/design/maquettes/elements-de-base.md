@@ -54,6 +54,7 @@ Un seul jeu de briques, décrit par des **variables** (`--color-primary`, `--rad
 **Mise en route (P2, P3, P4 au premier passage)** : pas de menu. À la place : le nom du produit et « Étape N sur 3 : … », avec une barre en trois morceaux (décorative, cachée au lecteur d'écran : le texte suffit). À 200 %, l'étape passe sous le nom.
 
 **Choix de la langue** : un lien qui affiche l'autre langue, écrit dans cette langue, avec `lang` et `hreflang`. Il est sur la page de présentation et sur P1. Dans l'espace du professionnel, la langue se change dans les Réglages (ticket 020) ; pendant la mise en route, elle reste celle de P1. Raison : un lien de langue sur P2 ou P3 ferait perdre ce qui est déjà saisi.
+*Précision du 2026-12-15 (designer, à appliquer au ticket 032-b)* : le libellé du lien (« العربية » sur une page française, « Français » sur une page arabe) est écrit dans la **police du système** (pile de secours `system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif`), dans les quatre jeux ; taille, graisse, couleur, soulignement et zone de 48 px inchangés. Raison : sinon ce seul mot fait télécharger le fichier arabe de la police du thème (+30,7 Ko en Argile, +22,8 Ko en Nuit et safran). Détail et critères : `docs/revues/2026-12-15-032a-points-visuels-designer.md`.
 
 ## 6. Action principale
 Sans objet (planche de briques). Règle rappelée : un écran = un seul bouton principal.
