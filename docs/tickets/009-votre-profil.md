@@ -225,6 +225,7 @@ Mineur :
 - **Textes** : comparés de nouveau par script, 0 écart.
 - **Reste non vérifié** : comme ci-dessus (appareil du porteur, iPhone, arabe relu par un locuteur natif, captures validées par le porteur).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (15/12/2026)
+Acceptée avec réserves, sur dossier (ticket, textes, code, captures ; non vérifié sur appareil) : textes fr/ar identiques au tableau, vouvoiement respecté, métier facultatif et sans privilège, numéro absent de l'aperçu et de la page du lien, mots réservés sans nom courant refusé à tort, « Se déconnecter » gardé sur P2 (sortie nécessaire en cas de mauvais compte). Réserves levées le même jour : fiche du ticket réparée (f495b82) ; texte `invalidPhone` rendu juste pour les numéros trop longs ou avec des lettres, et forme `212…` sans + acceptée (93401bd). Petit point pour le designer (ticket 020) : sur téléphone, « Se déconnecter » passe sur une deuxième ligne du bandeau.
 
 ## PR
