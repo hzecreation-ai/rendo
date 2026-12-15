@@ -53,6 +53,7 @@ Sur P1, le bouton « Continuer avec Google » devient l'action principale (le co
 Aucune.
 
 ## Décisions
+- 2026-12-15, chef de projet (revue + QA du ticket 008) : ce ticket retouche l’écran P1 ; y corriger les remarques mineures de la QA du 008 : focus perdu après « Changer d’adresse e-mail » (doit revenir sur le champ de l’adresse) ; « espace » coupé par `hyphens-auto` en français à 200 % dans Chromium ; les deux liens de l’étape 2 décalés de 4 px ; annonce « nouveau code envoyé » à rendre lisible par les lecteurs d’écran (zone `aria-live`).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
