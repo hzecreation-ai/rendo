@@ -168,6 +168,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 41. **Réservation sans case à cocher pour les données** (2026-12-15). Le PO relève que la loi 09-08 (articles 4 b et 5) n'exige qu'une information préalable quand les données servent au service demandé, mais que le guide de la CNDP « Conformité des sites web » conseille une case d'acceptation non pré-cochée. À la proposition (garder la phrase d'information de C2 sans case ; ajouter la case seulement si la CNDP la demande lors de la déclaration ; afficher le numéro de récépissé sur C2 dès qu'il est obtenu), le porteur répond : « oui sans case ». Ticket 015, sources S-033 et R11.
 
+42. **Maquette P5 version 2 validée** (2026-12-15). Le chef de projet présente l'agenda en trois affichages (jour, semaine, mois ; sélecteur en haut, « Aujourd'hui » et flèches ; semaine en grille sur ordinateur, jours l'un sous l'autre sur téléphone ; mois avec le nombre de rendez-vous par jour) et deux propositions du designer : 1. chaque appareil retient le dernier affichage choisi ; 2. on peut consulter les jours, semaines et mois passés. Le porteur : « oui je valide ». Ticket 016.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
