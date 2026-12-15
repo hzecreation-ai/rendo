@@ -16,8 +16,7 @@ import { AlertIcon, EyeOffIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
 import { TextField } from "../../../../../components/ui/text-field";
 import { fillCounter } from "../../../../../pro-profile/counter-template";
-// Types seulement : `profile-flow.ts` analyse le numéro avec les métadonnées complètes de `libphonenumber-js`, qui
-// ne doivent jamais partir dans le navigateur.
+// Types seulement : `profile-flow.ts` est la logique du serveur.
 import type {
   PhoneFieldError,
   ProfileFormErrors,

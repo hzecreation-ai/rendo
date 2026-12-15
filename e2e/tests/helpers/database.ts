@@ -21,8 +21,7 @@ export function runSql(sql: string): void {
 export type ProfessionalTheme = "CLAY" | "NIGHT_SAFFRON" | "INK";
 
 /**
- * Mobile marocain fictif, différent à chaque appel (les tests lancés en parallèle partagent la base). Préfixe 061 :
- * tous ses numéros sont des mobiles valides pour `libphonenumber-js` (ce n'est pas le cas de tous les 06 et 07).
+ * Mobile marocain fictif (préfixe 061), différent à chaque appel (les tests lancés en parallèle partagent la base).
  */
 export function uniqueMobile(): string {
   return `+21261${String(randomInt(1_000_000, 9_999_999))}`;

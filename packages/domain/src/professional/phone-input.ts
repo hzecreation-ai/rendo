@@ -1,9 +1,8 @@
 import { toWesternDigits } from "../text/western-digits";
 
 /**
- * Saisie d'un numéro de téléphone, sans analyse (ticket 009). Ce fichier n'importe **pas** `libphonenumber-js` :
- * il peut servir dans le navigateur (remise en groupes à la sortie du champ). Le vrai contrôle est
- * `parseProMobile`, sur le serveur.
+ * Saisie d'un numéro de téléphone, sans analyse (ticket 009) : nettoyage, remise en groupes à la sortie du champ
+ * (dans le navigateur), masque des journaux. Le contrôle est `parseProMobile`, refait sur le serveur.
  */
 
 /** Séparateurs acceptés dans la saisie : espaces (toutes), points, tirets (toutes sortes), parenthèses. */

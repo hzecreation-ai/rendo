@@ -16,8 +16,8 @@ import {
  * journal) lui sont fournis, pour être testé sans base (`profile-flow.test.ts`). L'action serveur de la page le
  * branche sur les vrais services (`app/(app)/pro/(espace)/profil/actions.ts`).
  *
- * Le serveur refait toujours toutes les vérifications du navigateur. Le numéro est analysé **ici seulement**
- * (`parseProMobile`, métadonnées complètes de `libphonenumber-js`, jamais envoyées au navigateur).
+ * Le serveur refait toujours toutes les vérifications du navigateur ; la forme du numéro (`parseProMobile`) n'est
+ * vérifiée qu'ici.
  */
 
 /** Erreurs du numéro, dans l'ordre de la maquette ; `phoneTaken` vient de la base. */

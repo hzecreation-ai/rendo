@@ -21,6 +21,12 @@ describe("numéro WhatsApp du professionnel (ticket 009, CA6 bis et CA6 quater)"
       ["(06) 61 23 45 67", "+212661234567"],
       // Le 0 gardé par habitude après l'indicatif.
       ["+212 0661234567", "+212661234567"],
+      // Blocs 06/07 pas encore attribués, ou attribués après les métadonnées de libphonenumber-js : acceptés sur
+      // leur forme (décision de l'architecte du 2026-12-15).
+      ["0683123456", "+212683123456"],
+      ["0729123456", "+212729123456"],
+      ["0745123456", "+212745123456"],
+      ["07 90 12 34 56", "+212790123456"],
       // Numéros du jeu de démonstration (fictifs).
       ["+212600000001", "+212600000001"],
     ];
@@ -56,8 +62,11 @@ describe("numéro WhatsApp du professionnel (ticket 009, CA6 bis et CA6 quater)"
     }
   });
 
-  it("fixe, numéro étranger ou numéro marocain qui n'est pas un mobile : NOT_MOROCCAN_MOBILE", () => {
+  it("fixe, autre préfixe marocain ou numéro étranger (même trop court) : NOT_MOROCCAN_MOBILE", () => {
     for (const input of [
+      "0112345678",
+      "0912345678",
+      "+33 12",
       "0522123456",
       "05 22 12 34 56",
       "+212 522 123456",

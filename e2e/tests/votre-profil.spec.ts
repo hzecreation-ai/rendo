@@ -115,6 +115,7 @@ test.describe("P2 en français", () => {
       ["06a1234567", "Ce numéro semble incomplet. Vérifiez-le."],
       ["05 22 12 34 56", "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07."],
       ["+33 6 12 34 56 78", "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07."],
+      ["09 12 34 56 78", "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07."],
     ] as const) {
       await field.phone(page).fill(input);
       await page.getByRole("button", { name: "Continuer" }).click();
@@ -322,22 +323,5 @@ test.describe("P2 dans les trois thèmes (axe, petit écran)", () => {
       .toBe("static");
     await button.scrollIntoViewIfNeeded();
     await expect(button).toBeInViewport();
-  });
-});
-
-test.describe("le numéro reste sur le serveur", () => {
-  test("aucune métadonnée de libphonenumber-js dans les scripts envoyés au navigateur (P1, P2)", async ({
-    page,
-  }) => {
-    const scripts: Promise<string>[] = [];
-    page.on("response", (response) => {
-      if (response.request().resourceType() === "script") scripts.push(response.text().catch(() => ""));
-    });
-    await signIn(page);
-    await page.reload();
-    await expect(field.phone(page)).toBeVisible();
-    const bodies = await Promise.all(scripts);
-    expect(bodies.length).toBeGreaterThan(0);
-    expect(bodies.filter((body) => body.includes("country_calling_codes"))).toEqual([]);
   });
 });
