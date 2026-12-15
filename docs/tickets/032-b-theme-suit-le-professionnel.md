@@ -46,7 +46,18 @@ Chaque page sait sous quel jeu s'afficher, sans que les écrans aient à s'en oc
 ## Textes exacts
 | Clé | Texte | Relu PO |
 |---|---|---|
-| `notFound.title` / `notFound.text` / `notFound.home` | à fixer par le PO (fr, ar ; vouvoiement ; ne rejette pas la faute sur le visiteur) | ☐ |
+| `notFound.title` (fr) | Cette page est introuvable | ☑ (2026-12-15) |
+| `notFound.title` (ar) | هذه الصفحة غير موجودة | ☑ (2026-12-15) |
+| `notFound.text` (fr) | L'adresse a peut-être changé, ou la page n'existe plus. Si un professionnel vous a envoyé ce lien, demandez-lui le bon lien. | ☑ (2026-12-15) |
+| `notFound.text` (ar) | ربما تغيّر العنوان، أو لم تعد الصفحة موجودة. إذا أرسل إليكم مهنيّ هذا الرابط، اطلبوا منه الرابط الصحيح. | ☑ (2026-12-15) |
+| `notFound.home` (fr) | Aller à l'accueil | ☑ (2026-12-15) |
+| `notFound.home` (ar) | الذهاب إلى الصفحة الرئيسية | ☑ (2026-12-15) |
+| `notFound.metaTitle` (fr) — titre de l'onglet, cas 2 | Page introuvable · Rendo | ☑ (2026-12-15) |
+| `notFound.metaTitle` (ar) — titre de l'onglet, cas 2 | الصفحة غير موجودة · روندو | ☑ (2026-12-15) |
+| `notFound.metaTitleBilingual` (même texte dans `fr` et `ar`) — titre de l'onglet, cas 1 | Page introuvable · الصفحة غير موجودة · Rendo | ☑ (2026-12-15) |
+| `landing.logo.homeLabel` (existante, réutilisée telle quelle) | fr : Rendo, accueil ; ar : روندو، الصفحة الرئيسية | ☑ (déjà fixée) |
+
+Textes arabes : à faire relire par un locuteur natif (comme ceux du ticket 009).
 
 Recette PO requise pour ces textes seulement (CA9).
 
@@ -64,6 +75,11 @@ Aucune.
   - CA11 et CA12 : points relevés par la QA du 032-a, à leur place ici parce que ce ticket pose le thème sur les vraies mises en page.
   - Taille : avec CA9 (page « introuvable ») et ces trois ajouts, le ticket passe de S à **M**. Si le développeur le juge encore trop gros, il le signale avant de commencer : CA10 et CA11 pourraient alors former un petit ticket à part.
 - 2026-12-15, architecte (suite du ticket 039) : CA9 ajouté. La page « introuvable » soignée est faite ici, parce que c'est ce ticket qui pose l'identité du produit sur les pages communes (CA3) ; le ticket 014 la réutilise. Elle remplace le `global-not-found.tsx` provisoire du 039, qui importe un chemin interne de Next.js (sans garantie de stabilité) et s'affiche toujours en `fr`. **Langue** : la page des adresses inconnues est générée à l'avance (option `experimental.globalNotFound`) et ne lit pas le cookie ; la rendre à la demande pour lire le cookie n'est pas prévu par Next.js pour ce fichier. D'où un texte court **dans les deux langues** sur la même page, sans choix à faire par le visiteur ; la page appelée par `notFound()` dans `(app)` connaît la langue et n'en affiche qu'une. Maquette : le designer fixe la mise en page bilingue (petite planche, à valider avec les autres captures du ticket). Statut de recette PO passé à « requise » pour ces textes.
+- 2026-12-15, PO : textes de la page « introuvable » fixés (tableau « Textes exacts »), d'après la maquette validée par le porteur (décision 36, `docs/design/maquettes/page-introuvable.md`, partie 9). Textes du designer repris, avec trois écarts :
+  - `notFound.text` (fr) : « demandez-lui le bon » devient « demandez-lui le bon lien » : « le bon » seul, en fin de phrase, se lit mal à voix haute et au lecteur d'écran. L'arabe dit déjà « الرابط الصحيح ».
+  - Logo : la clé existante est `landing.logo.homeLabel` (et non `product.logo.homeLabel`, nom donné par la maquette) ; elle est réutilisée sans copie. Aucun texte « accueil » ne fait doublon : `proLogin.backHome` (« Retour à l'accueil ») n'est pas repris, le visiteur arrive le plus souvent d'un lien WhatsApp et ne « revient » pas.
+  - `notFound.metaTitle` retenue, avec le nom du produit, comme le titre existant `sampleElements.metaTitle` (« … · Rendo ») ; en arabe, le nom s'écrit « روندو », comme `landing.logo.name`. Pour la page bilingue (cas 1), une clé de plus, `notFound.metaTitleBilingual`, avec le même texte dans les deux fichiers : le titre est écrit en entier, le code n'assemble pas de morceaux.
+  - Ce qui est vérifié : vouvoiement (pluriel poli en arabe : « إليكم », « اطلبوا ») ; aucune faute rejetée sur le visiteur (« a peut-être changé ») ; aucun « 404 » ni code ; phrases de 15 mots au plus ; une seule sortie proposée, l'accueil, puisque le produit n'a pas d'annuaire. Le texte reste juste dans tous les cas de CA9 (adresse mal tapée, professionnel inconnu ou en cours de suppression, page masquée) et ne révèle pas lequel.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
