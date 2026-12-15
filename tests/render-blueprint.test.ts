@@ -24,11 +24,11 @@ describe("render.yaml (recette)", () => {
     expect(lines.filter((line) => /\bvalue:/.test(line))).toHaveLength(PUBLIC_VALUES.size);
   });
 
-  it("ferme la base à Internet et ne déploie qu'une fois la CI verte", () => {
+  it("ferme la base à Internet et déploie dès la fusion (décision 39)", () => {
     const databases = blueprint.slice(blueprint.search(/^databases:/m));
     expect(databases).toMatch(/^\s*ipAllowList: \[\]$/m);
     expect(databases).toMatch(/^\s*postgresMajorVersion: "18"$/m);
-    expect(blueprint).toMatch(/^\s*autoDeployTrigger: checksPass$/m);
+    expect(blueprint).toMatch(/^\s*autoDeployTrigger: commit$/m);
   });
 
   it("reste sur l'offre gratuite, en région Francfort, pour le site et la base", () => {

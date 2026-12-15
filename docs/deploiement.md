@@ -59,7 +59,7 @@ Fichier : `render.yaml` à la racine du dépôt (un « Blueprint » : la descrip
 
 À chaque déploiement, Render : installe les paquets (`pnpm install --frozen-lockfile`, versions de Node et pnpm du dépôt), applique les migrations (`pnpm db:deploy`), **recharge le jeu de démonstration** (`pnpm db:seed` : les trois professionnels fictifs `demo-salma`, `demo-karim`, `demo-yasmine` sont remis à neuf ; le reste n'est pas touché), construit le site (`pnpm build`), le démarre, puis attend que `/api/health` réponde « ok » avant de basculer sur la nouvelle version. Si une étape échoue, l'ancienne version reste en ligne.
 
-**Quand la recette se met à jour** : à chaque fusion dans `develop`, **une fois la CI verte** sur ce commit (réglage « After CI Checks Pass »). Pas de nouveau déploiement quand seuls la documentation, les tests ou la CI changent (filtre de chemins : économise les minutes de build).
+**Quand la recette se met à jour** : à chaque fusion dans `develop`, **dès la fusion** (réglage « On Commit », décision 39 du 2026-12-15 ; avant : « After CI Checks Pass », qui refaisait attendre toute la CI sur `develop`, environ 6 min). Le code a déjà passé la CI sur sa PR, mise à jour avec `develop` juste avant la fusion (`docs/git-workflow.md`, étape 8 bis). La CI tourne toujours sur `develop` après la fusion : si elle est rouge, corriger aussitôt (bug ou correctif). Pas de nouveau déploiement quand seuls la documentation, les tests ou la CI changent (filtre de chemins : économise les minutes de build).
 
 ### Offre gratuite : ce qu'il faut savoir (relevé le 2026-12-14, https://render.com/docs/free)
 Décision du 2026-12-14 : la recette reste gratuite jusqu'à l'étape 4, puis passe en payant juste avant l'étape 5 (rappels).
