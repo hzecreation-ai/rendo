@@ -49,13 +49,29 @@ Après sa première connexion, le professionnel indique son nom affiché, son m�
 - [x] Réseau lent
 
 ## Textes exacts
+Arabe : pluriel poli, mots du Maroc, chiffres occidentaux ; **à faire relire par un locuteur natif** avant la publication publique (ne bloque pas ce ticket). Titre de l'onglet : `{proProfile.title} · Rendo`, selon la règle des autres pages de l'espace (pas de clé à part). « +212 » n'est pas un texte à traduire.
+
 | Clé | Texte | Relu PO |
 |---|---|---|
-| `proProfile.title` | à fixer par le PO (fr, ar) | ☐ |
-| `proProfile.nameLabel` | à fixer par le PO | ☐ |
-| `proProfile.professionLabel` | à fixer par le PO | ☐ |
-| `proProfile.professionHint` (exemples de métiers, sans en privilégier un) | à fixer par le PO | ☐ |
-| `proProfile.continue` | à fixer par le PO | ☐ |
+| `proSetup.step` (commune aux trois écrans de mise en route, P2 à P4) | fr : « Étape {current} sur {total} : {name} » ; ar : « الخطوة {current} من {total}: {name} » ({current} et {total} en chiffres occidentaux, aussi en arabe) | ☑ (2026-12-15) |
+| `proSetup.stepName.profile` | fr : « votre profil » ; ar : « ملفكم الشخصي » | ☑ (2026-12-15) |
+| `proProfile.title` | fr : « Votre profil » ; ar : « ملفكم الشخصي » | ☑ (2026-12-15) |
+| `proProfile.nameLabel` | fr : « Votre nom » ; ar : « اسمكم » | ☑ (2026-12-15) |
+| `proProfile.nameHint` | fr : « Votre nom, ou celui de votre activité. » ; ar : « اسمكم أو اسم نشاطكم. » | ☑ (2026-12-15) |
+| `proProfile.professionLabel` | fr : « Votre métier » ; ar : « مهنتكم » (suivi de `common.optional`, dans l'étiquette) | ☑ (2026-12-15) |
+| `common.optional` (nouvelle clé commune) | fr : « (facultatif) » ; ar : « (اختياري) » | ☑ (2026-12-15) |
+| `proProfile.professionHint` | fr : « Par exemple : professeure de piano, coach sportif, traductrice. » ; ar : « مثلًا: أستاذة بيانو، مدرب رياضي، مترجمة. » | ☑ (2026-12-15) |
+| `proProfile.counter` | fr : « {n} caractères sur {max} » ; ar : « عدد الأحرف: {n} من {max} » | ☑ (2026-12-15) |
+| `proProfile.preview.title` | fr : « Ce que verront vos clients » ; ar : « ما سيراه زبائنكم » | ☑ (2026-12-15) |
+| `proProfile.preview.note` | fr : « L'aperçu suit ce que vous tapez. » ; ar : « تتغير المعاينة حسب ما تكتبونه. » | ☑ (2026-12-15) |
+| `proProfile.continue` | fr : « Continuer » ; ar : « متابعة » | ☑ (2026-12-15) |
+| `common.saving` (existante, réutilisée) | fr : « Enregistrement… » ; ar : « جارٍ الحفظ… » | ☑ (2026-12-15) |
+| `proProfile.error.nameRequired` | fr : « Indiquez le nom que verront vos clients. » ; ar : « أدخلوا الاسم الذي سيراه زبائنكم. » | ☑ (2026-12-15) |
+| `proProfile.error.nameTooShort` | fr : « Votre nom doit compter au moins {min} caractères. » ; ar : « يجب أن يتكون اسمكم من حرفين على الأقل. » (l'arabe écrit « deux » en toutes lettres : à reprendre si {min} change) | ☑ (2026-12-15) |
+| `proProfile.error.nameTooLong` | fr : « Votre nom doit compter {max} caractères au plus. » ; ar : « يجب ألا يتجاوز اسمكم {max} حرفًا. » | ☑ (2026-12-15) |
+| `proProfile.error.professionTooLong` | fr : « Votre métier doit compter {max} caractères au plus. » ; ar : « يجب ألا تتجاوز مهنتكم {max} حرفًا. » | ☑ (2026-12-15) |
+| `proProfile.error.saveFailed` | fr : « Votre profil n'a pas pu être enregistré. Réessayez dans un instant. » ; ar : « تعذّر حفظ ملفكم الشخصي. أعيدوا المحاولة بعد قليل. » | ☑ (2026-12-15) |
+| `common.offline` (existante, réutilisée) | fr : « Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez. » ; ar : « يبدو أنكم غير متصلين بالإنترنت. تحققوا من الاتصال ثم أعيدوا المحاولة. » | ☑ (2026-12-15) |
 | `proProfile.intro` (remplace la version de la maquette du 2026-12-14) | fr : « Vos clients verront votre nom et votre métier sur votre page et dans leurs rappels. » ; ar : « سيرى زبائنكم اسمكم ومهنتكم في صفحتكم وفي تذكيراتهم. » (arabe à faire relire) | ☑ (2026-12-15) |
 | `proProfile.phoneLabel` | fr : « Votre numéro WhatsApp » ; ar : « رقمكم على واتساب » | ☑ (2026-12-15) |
 | `proProfile.phoneHint` | fr : « Il sert à vous connecter. Vos clients ne le voient pas. » ; ar : « يُستعمل لتسجيل دخولكم. لا يراه زبائنكم. » | ☑ (2026-12-15) |
@@ -79,6 +95,17 @@ Aucune.
 - 2026-12-15, PO : conséquences pour l'équipe — la **maquette P2 est à reprendre** par le designer (troisième champ, séparé visuellement de ce que voient les clients ; l'aperçu « Ce que verront vos clients » ne montre pas le numéro ; partie 8 de la maquette P1 : chronométrage à refaire) et à **revalider par le porteur avant ce ticket** ; taille probablement **S → M** et modèle de données (numéro déclaré ou prouvé) à confirmer par l'architecte ; le jeu de démonstration donne un numéro fictif à chaque professionnel.
 
 - 2026-12-15, architecte (décisions 34 et 35 ; ADR 005, complément 2) : **taille confirmée M** (champ et textes, fonction de normalisation et ses tests, migration avec contraintes, unicité, garde de renvoi sur P2, jeu de démonstration). Modèle de données : numéro **déclaré** dans `Professional.declaredPhoneE164`, jamais dans `User.phoneNumber` ; critères techniques en CA6 quater. Le numéro déclaré est **ignoré par la connexion** : 008 et 013 ne le lisent pas, et la connexion par WhatsApp (027-a, 040-b) ne lit que `User.phoneNumber`. Rien à prouver ici : la preuve arrive en 040-a, derrière l'interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE`.
+- 2026-12-15, PO (textes et longueurs, à partir de la maquette P2 version 2) : textes de la table « Textes exacts » fixés ; tous reprennent la maquette sauf les écarts ci-dessous.
+  - **Longueurs (CA3)** [P], celles de la maquette : **nom 2 à 60 caractères**, obligatoire ; **métier 0 à 80 caractères**, facultatif. Avant de compter et d'enregistrer : espaces retirés au début et à la fin, suites d'espaces ramenées à une seule, retours à la ligne et caractères de contrôle retirés ; un nom fait seulement d'espaces = vide (`nameRequired`). On compte comme `maxlength` du navigateur (longueur JavaScript), à l'identique côté navigateur et côté serveur : un nom avec emoji tient donc en un peu moins de 60 signes visibles, sans conséquence. Le serveur refait toujours les vérifications (`nameTooShort`, `nameTooLong`, `professionTooLong` ne s'affichent en pratique que si le navigateur est contourné). Tests aux bornes : 1, 2, 60, 61 pour le nom ; 0, 80, 81 pour le métier.
+  - **Ordre des messages du nom** : vide → `nameRequired` ; 1 caractère → `nameTooShort` ; plus de 60 → `nameTooLong`. Le métier n'a qu'un message (`professionTooLong`).
+  - **Écart 1, titre arabe** : « ملفكم الشخصي » (« votre profil personnel ») au lieu de « ملفكم » : seul, « ملف » se lit d'abord « dossier, fichier » ; c'est aussi le titre déjà en place sur la page provisoire (`proSpace.profile.title`). Même mot dans l'étape et dans `saveFailed`. La page provisoire du ticket 008 (`proSpace.profile.title`, `proSpace.profile.placeholder`) est remplacée par P2 : ses clés sont retirées, pas gardées en double.
+  - **Écart 2, compteur arabe** : « عدد الأحرف: {n} من {max} » au lieu de « {n} من {max} حرفًا » : la tournure évite l'accord du nom avec le nombre (règle des pluriels arabes), donc reste juste quelle que soit la limite.
+  - **Écart 3, étape** : la maquette écrivait `proSetup.step` + `proSetup.step.profile` ; une clé ne peut pas être à la fois un texte et un groupe. Retenu : `proSetup.step` avec trois paramètres, et `proSetup.stepName.profile` ; les tickets de P3 et P4 ajouteront `proSetup.stepName.<écran>`.
+  - **Écart 4, exemple de métier en arabe** : « مثلًا: » au lieu de « مثال: » (« par exemple » plutôt que « exemple »). Les trois exemples restent ceux de la maquette : trois domaines différents (musique, sport, langues), féminin et masculin mêlés, aucun métier mis en avant, aucune liste.
+  - **Nouvelles clés** (absentes de la maquette) : `nameTooShort`, `nameTooLong`, `professionTooLong`, et `common.optional` (clé commune, réutilisable sur d'autres écrans). Réutilisées telles quelles : `common.saving`, `common.offline`. `proProfile.error.saveFailed` est gardée plutôt que `common.error.generic` : elle dit précisément ce qui a échoué (la saisie reste dans les champs, maquette 3f).
+  - **Aperçu avec un nom vide** (ordinateur, arrivée par code e-mail) : la carte affiche `proProfile.nameLabel` (« Votre nom ») en gris, sans pastille d'initiales ; pas de clé de plus.
+  - **Chiffres arabes orientaux dans le numéro** (choix laissé en CA6 quater) : **acceptés et convertis** (« ٠٦١٢٣٤٥٦٧٨ » → `+212612345678`) [P], comme le code collé du ticket 008.
+  - **Points de la maquette (partie 12) confirmés** : `autocomplete="tel-national"` (cohérent avec « +212 » affiché devant) ; remise en groupes du numéro à la sortie du champ, gardée.
 - 2026-12-15, architecte : la normalisation est **propre au professionnel** (mobiles marocains seulement) ; le numéro du client (ticket 015) garde sa propre règle (marocain ou étranger, fixe accepté s'il a WhatsApp), dans une fonction voisine de `packages/domain` qui peut partager le nettoyage de la saisie.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
