@@ -10,7 +10,9 @@ import {
   isProfileCounterShown,
   normalizeProfileText,
 } from "@rdv/domain";
-import { type FormEvent, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, useActionState, useEffect, useRef, useState } from "react";
+import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
+import { useIsBarSticky, useIsOnline } from "../../../../../components/browser-state";
 import { Button } from "../../../../../components/ui/button";
 import { AlertIcon, EyeOffIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
@@ -58,39 +60,6 @@ const FIELD_IDS = {
   phone: "pro-profile-phone",
 };
 
-/** Hauteur d'écran, en tailles de texte, à partir de laquelle la barre du bas reste fixée (maquette P2, partie 6). */
-const STICKY_BAR_MIN_HEIGHT_EM = 30;
-
-/**
- * Suivi de la hauteur de l'écran et de la taille du texte. Une requête `@media (min-height: 30em)` ne suffit pas :
- * ses `em` valent la taille de texte par défaut du navigateur, pas celle choisie par la personne (police à 200 %).
- */
-function subscribeToViewport(onChange: () => void): () => void {
-  window.addEventListener("resize", onChange);
-  const observer = new ResizeObserver(onChange);
-  observer.observe(document.documentElement);
-  return () => {
-    window.removeEventListener("resize", onChange);
-    observer.disconnect();
-  };
-}
-
-/** L'écran fait-il au moins 30 em de haut, avec la taille de texte réelle de la page ? */
-function isTallEnoughForStickyBar(): boolean {
-  const rootFontPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return window.innerHeight / rootFontPx >= STICKY_BAR_MIN_HEIGHT_EM;
-}
-
-/** Le navigateur se croit-il en ligne ? (suivi des événements `online` / `offline`). */
-function subscribeToNetwork(onChange: () => void): () => void {
-  window.addEventListener("online", onChange);
-  window.addEventListener("offline", onChange);
-  return () => {
-    window.removeEventListener("online", onChange);
-    window.removeEventListener("offline", onChange);
-  };
-}
-
 /**
  * Vérifications faites avant l'envoi (aucune requête si elles échouent) : le nom et le métier en entier (mêmes
  * règles que le serveur, `@rdv/domain`), le numéro seulement s'il est vide. La forme du numéro n'est vérifiée que
@@ -119,9 +88,12 @@ function checkBeforeSending(values: {
 export function ProfileForm({
   labels,
   initialState,
+  isBackFromSlots = false,
 }: {
   labels: ProfileLabels;
   initialState: ProfileFormState;
+  /** P2 rouvert par « Retour » de P3 (ticket 010) : dit au serveur d'accepter un profil déjà complet. */
+  isBackFromSlots?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(saveProfileAction, initialState);
 
@@ -150,13 +122,8 @@ export function ProfileForm({
   }
 
   // Sans JavaScript (ou avant qu'il ne tourne) : barre à la fin du contenu, jamais par-dessus.
-  const isBarSticky = useSyncExternalStore(subscribeToViewport, isTallEnoughForStickyBar, () => false);
-
-  const isOnline = useSyncExternalStore(
-    subscribeToNetwork,
-    () => navigator.onLine,
-    () => true,
-  );
+  const isBarSticky = useIsBarSticky();
+  const isOnline = useIsOnline();
 
   const titleRef = useRef<HTMLHeadingElement>(null);
   const errors = clientErrors ?? state.errors;
@@ -222,6 +189,9 @@ export function ProfileForm({
           aria-busy={isPending || undefined}
           className="flex flex-1 flex-col"
         >
+          {isBackFromSlots ? (
+            <input type="hidden" name={BACK_FROM_SLOTS_PARAM} value={BACK_FROM_SLOTS_VALUE} />
+          ) : null}
           <div className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
             <div className="flex flex-col gap-2">
               <h1

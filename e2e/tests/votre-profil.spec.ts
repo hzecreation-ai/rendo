@@ -68,8 +68,8 @@ test.describe("P2 en français", () => {
     await expect(phone).toHaveValue(typed(e164).slice(1));
 
     await page.getByRole("button", { name: "Continuer" }).click();
-    await expect(page).toHaveURL(/\/pro$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Votre agenda" })).toBeVisible();
+    await expect(page).toHaveURL(/\/pro\/creneaux$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Vos créneaux" })).toBeVisible();
 
     // Profil complet : P2 renvoie à l'agenda (CA6).
     await page.goto(PROFILE_PATH);
@@ -172,7 +172,7 @@ test.describe("P2 en français", () => {
     await expect(field.phone(page)).toHaveValue("");
     await field.phone(page).fill(typed(uniqueMobile()));
     await page.getByRole("button", { name: "Continuer" }).click();
-    await expect(page).toHaveURL(/\/pro$/);
+    await expect(page).toHaveURL(/\/pro\/creneaux$/);
     expect((await page.goto(`/${slug}`))?.status()).toBe(200);
   });
 
@@ -195,7 +195,7 @@ test.describe("P2 en français", () => {
     await expect(page.getByRole("button", { name: "Continuer" })).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/pro$/);
+    await expect(page).toHaveURL(/\/pro\/creneaux$/);
   });
 
   test("aperçu (ordinateur) : nom et métier, jamais le numéro ; compteur près de la limite", async ({
@@ -282,7 +282,7 @@ test.describe("P2 sans JavaScript", () => {
     await expect(field.name(page)).toHaveValue("Nadia Tazi");
     await field.phone(page).fill(typed(uniqueMobile()));
     await page.getByRole("button", { name: "Continuer" }).click();
-    await expect(page).toHaveURL(/\/pro$/);
+    await expect(page).toHaveURL(/\/pro\/creneaux$/);
   });
 });
 
@@ -316,8 +316,8 @@ test.describe("P2 en arabe", () => {
     const eastern = typed(e164).replace(/\d/g, (digit) => String.fromCharCode(0x0660 + Number(digit)));
     await phone.fill(eastern);
     await page.getByRole("button", { name: "متابعة" }).click();
-    await expect(page).toHaveURL(/\/pro$/);
-    await expect(page.getByRole("heading", { level: 1, name: "جدول مواعيدكم" })).toBeVisible();
+    await expect(page).toHaveURL(/\/pro\/creneaux$/);
+    await expect(page.getByRole("heading", { level: 1, name: "أوقاتكم المتاحة" })).toBeVisible();
   });
 });
 

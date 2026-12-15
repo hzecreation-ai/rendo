@@ -67,6 +67,8 @@ Aucune.
 ## Décisions
 - 2026-12-15, architecte : sous-ticket créé au découpage de la fiche 040 (ADR 005, complément 2). Reprend les anciens CA3, CA6 et une partie du CA8 du ticket 040.
 
+- 2026-12-15, architecte (ticket 010) : sur P2 rouvert par `?depuis=creneaux`, un numéro déjà prouvé (`hasProvenPhone`) ne peut pas être remplacé sans nouvelle preuve : le champ s'affiche en lecture seule, ou le changement passe par `attachProvenPhone`. Test.
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés

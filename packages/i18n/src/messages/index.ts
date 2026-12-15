@@ -6,6 +6,7 @@ import arNotFound from "./ar/notFound.json";
 import arProLogin from "./ar/proLogin.json";
 import arProProfile from "./ar/proProfile.json";
 import arProSetup from "./ar/proSetup.json";
+import arProSlots from "./ar/proSlots.json";
 import arProSpace from "./ar/proSpace.json";
 import arSampleElements from "./ar/sampleElements.json";
 import frCommon from "./fr/common.json";
@@ -15,6 +16,7 @@ import frNotFound from "./fr/notFound.json";
 import frProLogin from "./fr/proLogin.json";
 import frProProfile from "./fr/proProfile.json";
 import frProSetup from "./fr/proSetup.json";
+import frProSlots from "./fr/proSlots.json";
 import frProSpace from "./fr/proSpace.json";
 import frSampleElements from "./fr/sampleElements.json";
 
@@ -34,6 +36,7 @@ const fr = {
   proLogin: frProLogin,
   proProfile: frProProfile,
   proSetup: frProSetup,
+  proSlots: frProSlots,
   proSpace: frProSpace,
   sampleElements: frSampleElements,
 };
@@ -48,6 +51,7 @@ const ar: Messages = {
   proLogin: arProLogin,
   proProfile: arProProfile,
   proSetup: arProSetup,
+  proSlots: arProSlots,
   proSpace: arProSpace,
   sampleElements: arSampleElements,
 };

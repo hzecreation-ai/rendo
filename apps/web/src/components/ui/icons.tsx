@@ -159,3 +159,39 @@ export function EyeOffIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** Coche : case cochée (écran P3, ticket 010). */
+export function CheckIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}
+
+/** Plus : ajouter (« Ajouter une plage »). */
+export function PlusIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  );
+}
+
+/** Corbeille : retirer. */
+export function TrashIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />
+    </Icon>
+  );
+}
+
+/** Flèche de retour ; retournée en arabe par la classe `rtl:-scale-x-100` de qui l'utilise. */
+export function BackIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M15 5l-7 7 7 7" />
+    </Icon>
+  );
+}

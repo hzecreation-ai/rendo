@@ -154,6 +154,12 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 36. **Maquettes P2 (version 2) et page « introuvable » validées** (2026-12-15). Le chef de projet présente `docs/design/maquettes/p2-votre-profil.html` (numéro WhatsApp en 3ᵉ champ, « +212 » déjà écrit, « Vos clients ne le voient pas ») et `page-introuvable.html` (couleurs du produit, français puis arabe, un bouton par langue) ; le porteur répond : « Oui, je valide ».
 
+37. **Captures du 032-b et du 009 validées ; heures de « Vos créneaux » en liste au quart d'heure** (2026-12-15).
+    1. Captures des tickets 032-b (page « introuvable », thème du professionnel) et 009 (« Votre profil ») : « je valide » puis « Oui, je valide ».
+    2. Pour les professionnels qui ne reçoivent que sur place (toute nouvelle plage est en visio par défaut) : proposition par défaut retenue, pas de rappel en plus, on observe pendant le pilote.
+    3. À la proposition de l'architecte (le champ d'heure du téléphone peut afficher « AM/PM », se couper à 320 px avec police agrandie, et écrire minuit « 12:00 AM ») : « Oui, une liste au quart d'heure ». Sur P3, chaque heure se choisit dans une liste (« 9 h », « 9 h 15 »… jusqu'à « 24 h »), à la place de la roue du téléphone. Change la maquette P3 validée le 2026-12-14 (décision 23) sur ce point.
+    4. Durée des rendez-vous : « On laissera au pro de définir la durée par défaut de ses rdv ». C’est déjà le cas sur P3 ; à la question posée ensuite, le porteur garde les six choix (15, 30, 45, 60, 90, 120 min, 60 présélectionné), sans durée libre.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

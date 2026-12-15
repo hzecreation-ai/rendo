@@ -56,6 +56,8 @@ Aucune.
 
 ## Décisions
 
+- 2026-12-15, architecte (ticket 010) : l'état « prêt » de la mise en route ne tient pas compte des créneaux ; un professionnel qui abandonne sur P3 arrive sur un agenda sans aucune plage. À trancher par le PO ici : agenda vide qui propose « Indiquez vos créneaux » (pas d'étape de plus dans `getProOnboardingStep`).
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés
