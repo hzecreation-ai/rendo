@@ -47,6 +47,8 @@ const subscribeToNothing = () => () => {};
 
 /** Dernier recours quand le presse-papiers moderne manque ou refuse (page servie sans https, vieux navigateur). */
 function copyWithSelection(text: string): boolean {
+  // Le champ caché prend le focus le temps de la copie : il est rendu ensuite (clavier, lecteur d'écran).
+  const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const field = document.createElement("textarea");
   field.value = text;
   field.setAttribute("readonly", "");
@@ -61,6 +63,7 @@ function copyWithSelection(text: string): boolean {
     isCopied = false;
   }
   field.remove();
+  previousFocus?.focus();
   return isCopied;
 }
 
