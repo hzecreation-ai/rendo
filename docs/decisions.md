@@ -147,6 +147,11 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     4. **Unicité** : une adresse e-mail et un numéro ne peuvent appartenir qu'à un seul compte.
     Remplace la proposition de l'architecte (numéro relié plus tard depuis les Réglages) et précise la décision 33. Conséquences sur les tickets à établir par le PO et l'architecte.
 
+35. **Les trois précisions de la décision 34** (2026-12-15). Au chef de projet qui reprend les trois questions du PO (`docs/revues/2026-12-15-decision-34-identifiants-po.md`) avec leurs propositions par défaut, le porteur répond : « Oui, les 3 ».
+    1. Le numéro du professionnel est demandé dès maintenant sur l'écran « Votre profil » (P2), sans code ; il est vérifié par un code WhatsApp à l'étape 9, avant l'ouverture au public. Tant qu'il n'est pas vérifié, il ne sert pas à se connecter.
+    2. Le professionnel doit avoir un mobile marocain (06 ou 07). Les clients peuvent garder un numéro étranger.
+    3. Un client qui a créé son compte par e-mail voit « Mes rendez-vous » vide, avec une seule action « Ajouter mon numéro WhatsApp » ; ses rendez-vous apparaissent une fois ce numéro vérifié. Aucun rendez-vous n'est jamais rattaché par un numéro non vérifié.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
