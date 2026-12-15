@@ -4,64 +4,140 @@
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : aucun
-- **Dépendances** : 002, 004, 014 (C2 et C3 héritent du thème du professionnel, ticket 032-b) ; identité visuelle validée ; maquettes des écrans C2 et C3 validées
-- **Besoins** : périmètre point 3 ; principe « deux types de comptes » (réserver sans compte la première fois) ; architecture parties 5.2, 6.1 (réservation, fiche client), 7.1 (C2, C3), 9.1, 9.3, 10 ; ADR 005, 006
-- **Recette PO** : requise (mention d'information sur les rappels, textes, règle « créneau pris »)
+- **Dépendances** : 002, 004, 014 (C2 et C3 héritent du thème du professionnel, ticket 032-b) ; identité visuelle validée ; maquettes des écrans C2 et C3 validées le 2026-12-15 (décision 40)
+- **Maquettes de référence** : `docs/design/maquettes/c2-vos-coordonnees.html` et `.md`, `docs/design/maquettes/c3-rendez-vous-reserve.html` et `.md`, version 1 du 2026-12-15, **validées par le porteur le 2026-12-15** (décision 40 : « oui je valide tout »). En cas d'écart entre une fiche et ce ticket, **ce ticket l'emporte** pour les textes et les règles du numéro.
+- **Besoins** : périmètre point 3 ; principe « deux types de comptes » (réserver sans compte la première fois) ; décisions 8, 16.3, 17.6 (deux rappels), 20.2 (page « confidentialité »), 20.4, 25, 26, 34, 40 ; architecture parties 5.2, 6.1 (réservation, fiche client), 7.1 (C2, C3), 9.1, 9.3, 10 ; ADR 005, 006
+- **Recette PO** : requise (mention d'information, textes, règles du numéro, règle « créneau pris », annonce des rappels)
 - **Branche** : `feature/015-reserver-sans-compte`
 
 ## Besoin (porteur)
 « Le 1er point oui ça peut être une option pour un premier client ! » (décision 8) ; « Le client réserve par ce lien, sans compte la première fois, et le professionnel le voit aussitôt dans son agenda » (décision 16.3).
 
 ## Objectif
-Après avoir choisi un créneau, le client donne son nom et son numéro WhatsApp, réserve, et voit une page de confirmation. Le rendez-vous est enregistré, sa fiche client est retrouvée ou créée chez ce professionnel, et ses rappels sont planifiés (envoyés plus tard, ticket 021).
+Après avoir appuyé sur une heure (C1), le client arrive directement sur « Vos coordonnées » (C2), donne son nom et son numéro WhatsApp, lit une courte phrase sur ce que deviennent ces données, réserve, et voit une page de confirmation (C3). Le rendez-vous est enregistré, sa fiche client est retrouvée ou créée chez ce professionnel, et ses rappels sont planifiés (envoyés plus tard, ticket 021).
 
 ## Critères d'acceptation
-- [ ] CA1 : écran C2 conforme à la maquette : nom (alphabet arabe ou latin), numéro WhatsApp (indicatif `+212` proposé, numéros étrangers acceptés, validé par libphonenumber-js, enregistré au format international), mention d'information sur les rappels WhatsApp ; une action principale « Réserver ».
-- [ ] CA2 : le créneau est revérifié sur le serveur ; insertion protégée par la contrainte anti-chevauchement ; deux clients sur le même créneau → le second voit « ce créneau vient d'être pris » et revient au choix (test d'intégration en parallèle).
-- [ ] CA3 : double envoi impossible (clé d'idempotence par réservation) ; formulaire utilisable sur réseau lent, sans JavaScript lourd.
-- [ ] CA4 : fiche `Client` retrouvée par (professionnel, numéro), sinon créée ; un client qui revient sans compte retrouve son historique chez ce professionnel.
+
+### C2 « Vos coordonnées »
+- [ ] CA1 : écran C2 conforme à la maquette validée (fiche, parties 2, 5 et 6) : en-tête du professionnel comme sur C1 **sans lien de langue** (la langue est celle choisie sur C1) ; titre ; carte « Votre créneau » (jour du Maroc en entier, heure avec `time.oneZone`, mode en mot et icône) avec le lien « Changer » ; **deux champs et rien d'autre** (nom, numéro WhatsApp) ; mention d'information `booking.details.remindersNotice` au-dessus du bouton ; une action principale « Réserver » (en bas de l'écran sur téléphone, à la fin du formulaire sur ordinateur ; dans l'ordre du code, après la mention). Ouvert sans créneau valable (adresse tapée, créneau absent ou faux) → retour à C1 sans message.
+- [ ] CA1 bis : « Changer » ramène à C1 sur le jour du créneau ; revenir ensuite à C2 remet le nom et le numéro déjà tapés. Après une erreur ou un retour « créneau pris », la saisie est aussi remise. Rien n'est gardé côté serveur avant la réservation (saisie gardée le temps de la visite seulement).
+- [ ] CA1 ter, nom : obligatoire ; de 1 à 80 caractères après suppression des espaces au début et à la fin (limite provisoire, voir « Questions à l'architecte ») ; toutes écritures acceptées (arabe, latin, mélange) ; `dir="auto"`, `autocomplete="name"` ; vide → `booking.error.nameRequired` ; trop long (possible seulement sans la limite du navigateur) → `booking.error.nameTooLong`.
+- [ ] CA1 quater, numéro [P] (S-032) : obligatoire ; le champ contient « +212 » suivi d'une espace à l'arrivée ; `type="tel"`, `inputmode="tel"`, `autocomplete="tel"`, `dir="ltr"` ; espaces, tirets, points et parenthèses tolérés ; **chiffres arabes orientaux (٠ à ٩, ۰ à ۹) convertis en chiffres 0 à 9** (claviers arabes des téléphones) ; enregistré au format international (E.164). Règles :
+  - **numéro marocain** (+212, 00212, ou 10 chiffres commençant par 0 tapés après avoir effacé « +212 ») : accepté seulement s'il est un **mobile** selon la même règle de forme que le numéro du professionnel (S-028 : 06 ou 07 suivi de 8 chiffres ; pas la classification « mobile » de `libphonenumber-js`, abandonnée au ticket 009) ; **le 0 tapé après « +212 » est retiré** (« +212 0612345678 », cas fréquent quand le client tape son numéro sans effacer « +212 ») ; fixes (05…) et autres préfixes refusés ;
+  - **numéro étranger** : accepté si `libphonenumber-js` le juge valide pour son pays (`isValidNumber`), sans contrôle du type mobile (beaucoup de pays, dont le Canada et les États-Unis, ne distinguent pas mobile et fixe) ;
+  - refus → `booking.error.invalidPhone` ;
+  - **jamais refusé parce qu'un compte porte déjà ce numéro**, ni parce qu'il a déjà servi chez ce professionnel (décision 34, S-027).
+- [ ] CA1 quinquies, vérification : au moment de « Réserver » seulement (sur le serveur, et dans le navigateur si le JavaScript est chargé), jamais pendant la frappe ; focus sur le premier champ en erreur ; erreur reliée au champ (`aria-describedby`, `aria-invalid="true"`), bord framboise et icône (jamais la couleur seule). Touche Entrée dans un champ = « Réserver ».
+- [ ] CA2 : le créneau est revérifié sur le serveur ; insertion protégée par la contrainte anti-chevauchement ; deux clients sur le même créneau → le second revient à C1, même jour, avec `booking.error.slotTaken` (test d'intégration en parallèle) ; créneau qui n'est plus proposé (devenu trop proche, S-003, ou plage retirée par le professionnel) → retour à C1, même jour, avec `booking.error.slotUnavailable` ; mode différent de celui de la plage → `booking.error.slotUnavailable`.
+- [ ] CA3 : double envoi impossible (clé d'idempotence par réservation) : double appui sur « Réserver », renvoi après une coupure réseau ou « Retour » du navigateur depuis C3 → un seul rendez-vous ; bouton en cours `booking.details.submitting` avec `aria-busy="true"`, second appui sans effet ; formulaire HTML ordinaire qui marche JavaScript coupé (envoi, erreurs, passage à C3) ; hors ligne : encadré `common.offline` (`role="status"`), saisie gardée, « Réserver » renvoie la même demande.
+- [ ] CA4 : fiche `Client` retrouvée par (professionnel, numéro), sinon créée ; un client qui revient sans compte retrouve son historique chez ce professionnel. Si la fiche existe déjà, son nom **n'est pas remplacé** par le nom tapé (le nom de la fiche reste stable dans l'historique du professionnel, ticket 019) ; ce que devient le nom tapé dans ce cas dépend de la réponse de l'architecte (question 5).
 - [ ] CA5 : fuseau du navigateur du client enregistré sur le rendez-vous s'il est connu (gardé pour plus tard, jamais affiché en V1, décision 25) ; langue du rendez-vous = langue de l'interface du client (sert aux rappels) ; mode du rendez-vous recopié de la plage du créneau choisi (décision 20.4), revérifié sur le serveur.
 - [ ] CA6 : rappels `DAY_BEFORE` et `HOUR_BEFORE` créés en `PLANNED` ou `SKIPPED` (ticket 004) ; rien n'est envoyé dans ce ticket.
-- [ ] CA7 : écran C3 conforme à la maquette : récapitulatif (professionnel, jour et heure à l'heure du Maroc avec le texte `time.oneZone` du ticket 003, mode), annonce des rappels sur WhatsApp ; action principale « Terminé ». La proposition de créer un compte n'apparaît pas encore (ticket 027-z).
-- [ ] CA8 : limitation de débit sur la réservation (par adresse IP et par numéro) ; valeurs notées dans « Décisions ».
+- [ ] CA8 : limitation de débit sur la réservation (par adresse IP et par numéro) ; dépassement → `booking.error.tooManyAttempts` (encadré en haut du formulaire, `role="alert"`) ; erreur imprévue du serveur → `booking.error.failed`. **Attention au partage d'adresse IP** : au Maroc, beaucoup de clients sur réseau mobile sortent par la même adresse IP de leur opérateur (traduction d'adresses chez l'opérateur) ; la limite par IP doit rester large, la limite par numéro est la vraie protection (elle protège aussi le plafond de 250 destinataires WhatsApp par 24 h, architecture 8.1, contre des réservations faites avec les numéros d'autres personnes). Valeurs fixées par l'architecte et notées dans « Décisions ».
 - [ ] CA9 : journaux sans numéro complet (masqué `+2126••••12`).
-- [ ] CA10 : tests automatiques (réservation, créneau pris, idempotence, fiche client, Playwright Chromium et WebKit `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur ; essai sur le téléphone du porteur en recette.
+- [ ] CA11 : mention d'information [P] (S-033) : `booking.details.remindersNotice` est affichée **avant** le bouton « Réserver », sans case à cocher (décision 40.2), contient le nom du professionnel et le nom du produit, et se termine par le lien `common.privacy` vers `/confidentialite` (lien ajouté par le ticket 037 ; avant, phrase sans lien).
+
+### C3 « Rendez-vous réservé »
+- [ ] CA7 : écran C3 (`/{slug}/merci`) conforme à la maquette validée : coche verte décorative (`aria-hidden`) et titre `booking.done.title` ; carte du rendez-vous (`booking.done.summaryLabel`) : jour du Maroc **en entier** (« mercredi 16 décembre », jamais « aujourd'hui » ni « demain »), heure avec `time.oneZone` (ticket 003), mode en mot et icône, et la phrase du mode : `booking.done.modeVideo` ou `booking.done.modeInPerson` (« À l'adresse convenue avec {name}. », décision 40.3 ; pas d'adresse dans le profil en V1) ; encadré des rappels ; action principale « Terminé ». La proposition de créer un compte n'apparaît pas encore (ticket 027-z). Pas de lien de langue.
+- [ ] CA7 bis : annonce des rappels tirée de **l'état réel des rappels créés** (CA6), pas d'un calcul à part : `DAY_BEFORE` en `PLANNED` → `booking.done.remindersInfo` ; en `SKIPPED` → `booking.done.remindersInfoHourOnly`. Le numéro redit est celui enregistré, au format international groupé par des espaces (« +212 6 12 34 56 78 » pour un numéro marocain ; format international de `libphonenumber-js` pour les autres), dans un `<bdi dir="ltr">`, de gauche à droite aussi en arabe.
+- [ ] CA7 ter : « Terminé » (`booking.done.finish`) ramène à C1 **du même professionnel** (`/{slug}`) (décision 40.4). À l'arrivée sur C3, le focus est sur le titre (`tabindex="-1"`), lu en premier. Titre de l'onglet `booking.done.pageTitle`. Recharger C3 n'envoie rien et affiche le même contenu ; C3 ouverte sans réservation valable (adresse tapée, ancien onglet) → C1 sans message. **L'adresse de C3 ne contient ni le numéro ni le nom du client** ; elle ne permet pas à un tiers d'afficher la réservation (voir « Questions à l'architecte »).
+- [ ] CA7 quater : navigateur réglé sur `Europe/Paris` : même jour et même heure qu'au Maroc sur C2 et C3.
+
+### Pour les deux écrans
+- [ ] CA12 : toutes les zones à toucher ≥ 48 × 48 px ; à 320 px et police à 200 %, `fr` et `ar`, trois thèmes : aucun défilement horizontal, aucun texte coupé, « Réserver » et « Terminé » atteignables (la barre du bas n'est plus fixée quand l'écran est trop bas) ; numéro le plus long (« +212 6 12 34 56 78 », « +1 514 555 0199 ») visible en entier dans le champ ; au clavier seul, le parcours C1 → C2 → C3 se fait sans souris, focus visible ; « Changer » a le nom lu `booking.details.changeLabel`.
+- [ ] CA10 : tests automatiques (réservation, créneau pris, créneau plus disponible, idempotence, fiche client, numéros du tableau ci-dessous, Playwright Chromium et WebKit `fr` et `ar`, axe sans violation critique ni sérieuse dans les trois thèmes, y compris avec les deux champs en erreur) ; suite complète verte ; captures validées par le porteur ; essai sur le téléphone du porteur en recette (clavier numérique réel, remplissage automatique de Chrome, lien ouvert depuis WhatsApp).
+
+**Numéros à tester** (CA1 quater) :
+
+| Saisie | Résultat |
+|---|---|
+| « +212 6 12 34 56 78 » | accepté → `+212612345678` |
+| « 0612345678 » (après avoir effacé « +212 ») | accepté → `+212612345678` |
+| « +212 0612345678 » | accepté → `+212612345678` |
+| « 00212 612345678 » | accepté → `+212612345678` |
+| « +212 7 01 23 45 67 » | accepté → `+212701234567` |
+| « ٠٦١٢٣٤٥٦٧٨ » (chiffres arabes orientaux, après avoir effacé « +212 ») | accepté → `+212612345678` |
+| « +33 6 45 12 98 70 » | accepté → `+33645129870` |
+| « +1 514 555 0199 » | accepté si `libphonenumber-js` le juge valide ; sinon remplacer l'exemple par un numéro canadien de forme valide, noté dans « Réalisation » |
+| « +212 6 12 34 » | refusé, `booking.error.invalidPhone` |
+| « +212 5 22 12 34 56 » (fixe) | refusé, `booking.error.invalidPhone` |
+| « abc » ; champ laissé à « +212 » | refusé, `booking.error.invalidPhone` |
 
 ## Conditions de vérification
-- [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
+- [ ] Thème clair et thème sombre : sans objet (thèmes clairs seuls, `color-scheme: light`) ; rendu quand le téléphone assombrit la page à vérifier sur l'appareil (sinon « non vérifié »)
 - [x] Dans les trois thèmes (A, B, C) : 6 captures en matrice réduite pour C2 et pour C3, axe dans chaque thème, police à 200 % aussi dans le thème à la police la plus large (ADR 007)
 - [x] Police agrandie (taille de texte maximale du système)
 - [x] Petit écran (et grand écran / paysage si pertinent)
 - [x] Hors ligne / réseau lent
-- [x] États vide, chargement, erreur
-- [x] Valeurs extrêmes (textes très longs, nombres très grands, zéro) : nom très long, numéro avec espaces ou `00212`, numéro français ou canadien
-- [x] Conditions d'usage réelles du `CLAUDE.md` (ex. en mouvement, en plein soleil) : client sur téléphone, clavier numérique pour le numéro
+- [x] États vide, chargement, erreur (champs en erreur, trop d'essais, erreur du serveur, créneau pris)
+- [x] Valeurs extrêmes (textes très longs, nombres très grands, zéro) : nom très long en deux écritures, numéro avec espaces, `00212`, `+212 0…`, chiffres arabes orientaux, numéro français ou canadien
+- [x] Conditions d'usage réelles du `CLAUDE.md` (ex. en mouvement, en plein soleil) : client sur téléphone, d'une main, clavier numérique pour le numéro, navigateur intégré de WhatsApp
 - [x] Français et arabe (droite à gauche) : numéro de téléphone toujours affiché de gauche à droite
 - [x] Téléphone et ordinateur
 - [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
 - [x] Réseau lent
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `booking.details.title` | à fixer par le PO (fr, ar) | ☐ |
-| `booking.details.nameLabel` | à fixer par le PO | ☐ |
-| `booking.details.phoneLabel` | à fixer par le PO | ☐ |
-| `booking.details.remindersNotice` (mention d'information) | à fixer par le PO | ☐ |
-| `booking.details.submit` | à fixer par le PO | ☐ |
-| `booking.error.slotTaken` | à fixer par le PO | ☐ |
-| `booking.error.invalidPhone` | à fixer par le PO | ☐ |
-| `booking.done.title` / `booking.done.summary` / `booking.done.remindersInfo` / `booking.done.finish` | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-15 d'après les fiches des maquettes validées. **Tout l'arabe est à faire relire par un locuteur natif avant la recette** (capture à l'appui) ; le relecteur peut corriger l'arabe sans repasser par le PO, en le notant ici.
+
+### C2
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `booking.details.pageTitle` *(onglet)* | Vos coordonnées · {name} | معلوماتكم · {name} | ☑ 2026-12-15 |
+| `booking.details.title` | Vos coordonnées | معلوماتكم | ☑ 2026-12-15 |
+| `booking.details.slotHeading` | Votre créneau | موعدكم | ☑ 2026-12-15 |
+| `booking.details.change` | Changer | تغيير | ☑ 2026-12-15 |
+| `booking.details.changeLabel` *(lu seulement)* | Changer de créneau | تغيير الموعد | ☑ 2026-12-15 |
+| `booking.details.nameLabel` | Votre nom | اسمكم | ☑ 2026-12-15 |
+| `booking.details.nameHelp` | {name} le verra dans son agenda. | سيظهر في جدول مواعيد {name}. | ☑ 2026-12-15 |
+| `booking.details.phoneLabel` | Votre numéro WhatsApp | رقم واتساب الخاص بكم | ☑ 2026-12-15 |
+| `booking.details.phoneHelp` | Vous y recevrez les rappels de ce rendez-vous. Numéro étranger : remplacez +212 par l'indicatif de votre pays. | ستصلكم تذكيرات هذا الموعد على هذا الرقم. رقم أجنبي: عوّضوا ‎+212 برمز بلدكم. | ☑ 2026-12-15 |
+| `booking.details.remindersNotice` *(mention d'information, suivie du lien `common.privacy`)* | Votre nom et votre numéro sont transmis à {name} et gardés par Rendo. Ils servent aussi à vous envoyer les rappels par WhatsApp (Meta). Vous pouvez les consulter, les corriger ou les faire effacer. | يُرسَل اسمكم ورقمكم إلى {name} وتحتفظ بهما روندو. ويُستعملان أيضًا لإرسال التذكيرات عبر واتساب (Meta). يمكنكم الاطلاع عليهما أو تصحيحهما أو طلب حذفهما. | ☑ 2026-12-15 |
+| `booking.details.submit` | Réserver | حجز | ☑ 2026-12-15 |
+| `booking.details.submitting` | Réservation… | جارٍ الحجز… | ☑ 2026-12-15 |
+| `booking.error.nameRequired` | Indiquez votre nom. | اكتبوا اسمكم. | ☑ 2026-12-15 |
+| `booking.error.nameTooLong` *(nouvelle)* | Raccourcissez votre nom : {max} caractères au plus. | اختصروا اسمكم: {max} حرفًا على الأكثر. | ☑ 2026-12-15 |
+| `booking.error.invalidPhone` | Vérifiez ce numéro : il faut un numéro de mobile, avec l'indicatif du pays. | تحققوا من هذا الرقم: يجب أن يكون رقم هاتف محمول مع رمز البلد. | ☑ 2026-12-15 |
+| `booking.error.slotTaken` *(partagé avec 014)* | Ce créneau vient d'être pris. Choisissez-en un autre. | تم حجز هذا الموعد للتو. اختاروا موعدًا آخر. | ☑ 2026-12-15 |
+| `booking.error.slotUnavailable` *(nouvelle ; partagé avec 014)* | Ce créneau n'est plus disponible. Choisissez-en un autre. | هذا الموعد لم يعد متاحًا. اختاروا موعدًا آخر. | ☑ 2026-12-15 |
+| `booking.error.failed` *(nouvelle)* | La réservation n'a pas abouti. Réessayez dans un instant. | لم يتم الحجز. أعيدوا المحاولة بعد قليل. | ☑ 2026-12-15 |
+| `booking.error.tooManyAttempts` *(nouvelle)* | La réservation n'a pas abouti. Réessayez dans quelques minutes. | لم يتم الحجز. أعيدوا المحاولة بعد بضع دقائق. | ☑ 2026-12-15 |
+| `time.oneZone` | *(existant, ticket 003)* {time} (heure du Maroc, GMT) | {time} (بتوقيت المغرب، GMT) | ☑ 2026-12-14 |
+| `booking.chooseSlot.mode.video` / `.inPerson` | *(ticket 014)* Visio / Sur place | فيديو / حضوريًا | ☑ 2026-12-15 |
+| `common.privacy`, `common.offline` | *(existants)* | | — |
+
+### C3
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `booking.done.pageTitle` *(onglet)* | Rendez-vous réservé · {name} | تم الحجز · {name} | ☑ 2026-12-15 |
+| `booking.done.title` | Votre rendez-vous est réservé | تم حجز موعدكم | ☑ 2026-12-15 |
+| `booking.done.summaryLabel` *(lu seulement)* | Votre rendez-vous | موعدكم | ☑ 2026-12-15 |
+| `booking.done.modeVideo` | Le lien de la visio sera dans votre rappel WhatsApp. | سيكون رابط الفيديو في تذكير واتساب. | ☑ 2026-12-15 |
+| `booking.done.modeInPerson` | À l'adresse convenue avec {name}. | في العنوان المتفق عليه مع {name}. | ☑ 2026-12-15 |
+| `booking.done.remindersInfo` | Vous recevrez un rappel sur WhatsApp la veille, puis une heure avant, au {phone}. Vous pourrez y confirmer ou annuler. | ستتوصلون بتذكير على واتساب في اليوم السابق، ثم قبل ساعة، على الرقم {phone}. ويمكنكم تأكيد الموعد أو إلغاؤه من خلاله. | ☑ 2026-12-15 |
+| `booking.done.remindersInfoHourOnly` *(nouvelle)* | Vous recevrez un rappel sur WhatsApp une heure avant, au {phone}. Vous pourrez y confirmer ou annuler. | ستتوصلون بتذكير على واتساب قبل ساعة، على الرقم {phone}. ويمكنكم تأكيد الموعد أو إلغاؤه من خلاله. | ☑ 2026-12-15 |
+| `booking.done.finish` | Terminé | إنهاء | ☑ 2026-12-15 (arabe : « إنهاء » à confirmer par le relecteur natif ; « تم » se lirait aussi « c'est fait ») |
+| ~~`booking.done.summary`~~ | remplacé par la carte du rendez-vous (`summaryLabel`, jour, `time.oneZone`, mode) | | — |
 
 ## Hors périmètre
-- Compte client et connexion (ticket 027).
-- E-mail de confirmation au client (partie 13.4).
+- Compte client et connexion (ticket 027) ; proposition de créer un compte sur C3 (ticket 027-z).
+- E-mail ou message WhatsApp de confirmation au client (partie 13.4 ; C3 est la seule confirmation).
 - Motif du rendez-vous, notes (jamais gardés, partie 9.1).
+- Adresse du professionnel dans son profil (décision 40.3 : à regarder aux entretiens).
+- Corriger son numéro après la réservation (le client prévient le professionnel).
+- « Ajouter à mon agenda », partage.
 - Paiement.
-- Heure du client à l'étranger (décision 25). Les numéros étrangers restent acceptés (CA1) : un client hors du Maroc peut réserver, il lit l'heure du Maroc.
+- Heure du client à l'étranger (décision 25). Les numéros étrangers restent acceptés : un client hors du Maroc peut réserver, il lit l'heure du Maroc.
 
 ## Questions au porteur
-Aucune.
+Aucune ouverte dans ce ticket. La question de la case à cocher est tranchée par la décision 40.2 ; la réserve du PO est notée dans « Décisions » (2026-12-15) et remontée au chef de projet.
+
+## Questions à l'architecte (posées par le designer et le PO le 2026-12-15 ; réponse notée et datée ici avant le développement)
+1. **Longueur maximale du nom du client** : 80 caractères proposés (comme le nom du professionnel ?). Compter en caractères visibles (graphèmes) ou en unités de code ? Le besoin métier : un prénom et un nom, éventuellement « Maman de Yasmine », en arabe ou en latin ; 80 suffit largement. La valeur retenue remplace `{max}` dans `booking.error.nameTooLong`.
+2. **Comment `/{slug}/merci` retrouve la réservation** : jeton de courte durée, session ou autre. Besoins du PO : l'adresse ne contient ni le numéro ni le nom ; un tiers qui reçoit l'adresse (capture partagée, ordinateur commun) ne voit pas le numéro du client ; recharger la page dans la même visite montre le même contenu ; un ancien onglet sans réservation valable renvoie à C1 sans message ; « Retour » depuis C3 ne crée pas de second rendez-vous. Durée de validité proposée par le PO : le temps de la visite (au plus une heure).
+3. **Valeurs de la limitation de débit** (CA8), en tenant compte des adresses IP partagées par les opérateurs mobiles marocains : limite par numéro d'abord, limite par IP large.
+4. **Passage du créneau de C1 à C2** (adresse de C2) : le créneau et son mode passent dans l'adresse sans donnée du client ; C2 ouverte avec un créneau faux ou expiré → C1 sans message.
+5. **Nom tapé quand la fiche existe déjà** : le modèle (`Client.displayName`, pas de nom sur `Appointment`) ne garde qu'un nom par fiche. Cas réel : un parent réserve pour deux enfants avec son numéro (« Yasmine », puis « Adam ») ; avec la règle « on ne remplace pas », l'agenda montrerait « Yasmine » pour le rendez-vous d'Adam. Proposition du PO : garder le nom tapé sur le rendez-vous (petit champ texte), affiché à l'agenda à côté du nom de la fiche quand il diffère ; sinon, accepter la limite en V1 et la noter. À trancher par l'architecte (impact sur le modèle et sur les tickets 016 et 019).
 
 ## Décisions
 - 2026-12-14, PO : la mention d'information de C2 suit le guide de la CNDP pour les formulaires (responsable, finalité, destinataires dont Meta pour WhatsApp, droits d'accès, de rectification et d'opposition, numéro de récépissé CNDP une fois obtenu) [F] (S-014) ; texte court à l'écran et lien vers la page de confidentialité si le porteur accepte la question 3. La question d'une case à cocher, évoquée par ce guide, est tranchée dans ce ticket avant le développement.
@@ -70,8 +146,17 @@ Aucune.
 - 2026-12-14, PO (recette du ticket 003) : l'heure du récapitulatif C3 (CA7) est écrite avec les textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (le Maroc toujours en clair, date du Maroc en entier si le jour diffère, aucun nom de fuseau d'`Intl`) ; la date est celle du calendrier du client [P] (S-019).
 - 2026-12-14, PO : décision 25 du porteur appliquée ; elle remplace la ligne précédente. L'heure de C3 (CA7) est l'heure du Maroc, écrite avec `time.oneZone` (« 17 h 00 (heure du Maroc, GMT) ») ; la date est celle du Maroc ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » [P] (S-026). Le fuseau du navigateur reste enregistré (CA5) sans être affiché.
 - 2026-12-14, chef de projet (leçon du BUG-001) : `findOrCreateClient` relit la fiche après une erreur d'unicité (`P2002`), mais cette relecture **ne marche pas dans une transaction PostgreSQL** (la transaction est interrompue après l'échec, code `25P02`). Si ce ticket crée la fiche client et le rendez-vous dans une même transaction, passer par une insertion qui ignore le doublon (`INSERT … ON CONFLICT DO NOTHING` ou `createMany({ skipDuplicates: true })`) puis une lecture, et ajouter un test simultané dans la transaction. Détail : `docs/tickets/BUG-001-fiche-client-simultanee.md`.
-
 - 2026-12-15, PO (décision 34 du porteur : e-mail et numéro, identifiants uniques des **comptes**) : rien ne change dans ce ticket. Le numéro donné sur C2 **n'est pas un identifiant de compte** : aucune règle d'unicité ne s'y applique (un parent réserve pour deux enfants avec son numéro ; un même numéro est client de plusieurs professionnels) et il ne refuse jamais une réservation parce qu'un compte le porte déjà. Les rappels partent toujours vers le numéro donné à la réservation, avec ou sans compte (S-027).
+- 2026-12-15, porteur (décision 40) : maquettes C2 et C3 validées ; **sur C2, une courte phrase d'information, sans case à cocher** (point 2) ; **sur place : « À l'adresse convenue avec {nom} »**, pas d'adresse dans le profil en V1 (point 3) ; **« Terminé » ramène à la page du professionnel** (point 4). Critères réécrits par le PO d'après les fiches.
+- 2026-12-15, PO — **mention d'information sans case à cocher (décision 40.2), avis au regard de la loi 09-08** [P] (S-033) :
+  - *Base du traitement* : la loi 09-08 dispense de consentement quand le traitement est nécessaire à l'exécution d'un contrat ou de mesures précontractuelles demandées par la personne (article 4, b) [F] (S-033, R6, R11). Ici le client **demande** le rendez-vous et les rappels qui vont avec : son nom et son numéro sont nécessaires au service qu'il demande. Une case serait d'ailleurs un faux consentement : sans la cocher, on ne pourrait pas réserver.
+  - *Information* : l'article 5 impose une information préalable, expresse et précise ; le guide de la CNDP en donne la liste (responsable, finalités, destinataires, caractère obligatoire, droits et service où les exercer, numéro de récépissé) [F] (S-014, R5). Retenu : **information en deux niveaux** : la phrase courte de C2 (destinataires : le professionnel, Rendo, WhatsApp de Meta ; finalité : rendez-vous et rappels ; droits) et le lien « Confidentialité » (responsable, durée, service où exercer les droits, transfert hors du Maroc). Les deux champs sont obligatoires et visibles comme tels. Le PO a ajouté « et gardés par Rendo » au texte de la fiche pour nommer qui garde les données.
+  - *Écart à connaître* : la page « Conformité des sites web » de la CNDP demande, dans sa présentation générale, une case d'acceptation non pré-cochée, et le numéro de récépissé **sur le formulaire** (R5). Ce guide est une recommandation pratique, pas la loi ; la case n'y est pas rattachée au cas d'une réservation demandée par la personne. **Risque jugé faible pour des professeurs et des coachs**, à réexaminer lors de la déclaration à la CNDP (le formulaire de déclaration demande la base du traitement : si la CNDP exige une case, on l'ajoute, non pré-cochée).
+  - *À faire plus tard* : quand le récépissé de la CNDP sera obtenu, ajouter son numéro **sur C2**, sous la mention (« Déclaration CNDP n° {number} »), et sur la page « Confidentialité » (ticket 037 ou ticket de la déclaration).
+  - *Limite* : cet avis ne vaut pas pour les **professionnels de santé** (psychologue, thérapeute, médecin) : un rendez-vous chez eux peut révéler un état de santé (donnée sensible, régime plus strict de la loi 09-08). C'est déjà la raison de la décision du porteur du 2026-12-14 (psychologues et thérapeutes démarchés après le volet données personnelles). Le PO n'a pas lu mot à mot les articles de la loi sur les données sensibles et le transfert à l'étranger (articles 43 et 44 : la dérogation « exécution d'un contrat » est rapportée par R11, non relue dans le texte officiel).
+- 2026-12-15, PO — **numéro du client** [P] (S-032) : fixe marocain refusé (confirmé : les rappels partent sur WhatsApp, qui n'est pratiquement jamais installé sur un fixe ; mieux vaut refuser à la saisie qu'un rappel qui n'arrive pas) ; règle des mobiles marocains alignée sur celle du professionnel (S-028), pour ne pas refuser des numéros de blocs récemment attribués ; « +212 0… » et chiffres arabes orientaux acceptés (saisies fréquentes au Maroc). Message `booking.error.invalidPhone` réécrit par le PO : la fiche disait « Ce numéro semble incomplet », faux pour un fixe complet ; le nouveau texte dit quoi faire dans tous les cas.
+- 2026-12-15, PO — **textes** : fixés (tableaux ci-dessus) ; variables nommées en anglais (`{name}`, `{phone}`, `{max}`, `{time}`) ; ajout de `booking.details.pageTitle` (titre de l'onglet de C2, absent de la fiche) et de `booking.error.nameTooLong`. `booking.done.modeVideo` suppose que le rappel WhatsApp contient le bouton « Rejoindre la visio » (règle 2, ticket 021-c) : si ce n'est pas le cas au ticket 021-c, ce texte devient « Le lien de la visio arrivera sur WhatsApp. » / « سيصلكم رابط الفيديو على واتساب. ». Le rappel « une heure avant » est toujours planifié (on ne réserve pas à moins de 4 heures, S-003) : il n'existe donc pas de cas « aucun rappel ».
+- 2026-12-15, PO : nom donné sur C2 différent du nom de la fiche existante (même numéro) : la fiche n'est pas renommée (CA4) ; le sort du nom tapé est posé à l'architecte (question 5).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
