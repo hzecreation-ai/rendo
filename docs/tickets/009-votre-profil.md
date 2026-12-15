@@ -146,7 +146,64 @@ Aucune.
 - **Bibliothèque côté serveur seulement** : `@rdv/domain` est marqué `sideEffects: false` ; un test e2e vérifie qu'aucun script envoyé au navigateur (P1, P2) ne contient les métadonnées de `libphonenumber-js` (vérifié aussi dans `.next/static`).
 - **Non vérifié** : sur le téléphone Android du porteur (numéro proposé par Chrome avec `tel-national`, police système au maximum, mode sombre forcé) et sur iPhone ; textes arabes non relus par un locuteur natif ; captures pas encore validées par le porteur (CA7).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (15/12/2026)
+
+**Verdict : rouge** (un bloquant). Le serveur, la base, la règle du lien, la garde et les textes sont justes et bien testés ; mais sur réseau lent, ce que le professionnel tape avant le chargement des scripts est **effacé** à ce moment-là (nom, métier, numéro). C'est la cause du seul échec de la suite e2e.
+
+### Suite complète
+- `pnpm install --frozen-lockfile`, `pnpm check` : vert. Unitaires et intégration : 55 + 36 (i18n) + 238 (domaine) + 8 + 113 (db) + 169 (web) = 619 réussis, 0 échec.
+- `E2E_PORT=3162 pnpm test:e2e`, 1ʳᵉ fois : 629 réussis, **1 échec**, 218 sautés — `[webkit-desktop] 320 px, police à 200 %, Nuit et safran, arabe` : le numéro rempli avait disparu, l'écran affichait `phoneRequired`. Rejoué seul 6 × 4 formats : 24/24 vert (le test n'existe pas sur `develop`). Cause trouvée : voir bloquant 1.
+- 2ᵉ fois, après l'ajout du reproducteur désactivé : 630 réussis, 0 échec, 222 sautés (218 + les 4 formats du reproducteur).
+
+### Critères d'acceptation
+- CA1 : ✅ trois champs, une action, trait avant le numéro, « +212 » caché au lecteur d'écran — e2e et lecture.
+- CA2 : ✅ métier texte libre facultatif, aucune liste, aucune règle selon le métier — lecture, `profile-flow.test.ts`.
+- CA3 : ✅ bornes 1/2/60/61 et 0/80/81, arabe et latin, emoji — unitaires et e2e.
+- CA4 : ✅ une seule liste (`slug.ts`), tous les mots du ticket et du chef de projet, collision `-2`/`-3`, nom arabe → lien court au hasard, mot réservé sauté — unitaires, intégration, `reserved-slugs.test.ts` (contre-épreuve faite).
+- CA5 : ✅ Casablanca, `CLAY`, langue de l'interface — `pro-account.int.test.ts`.
+- CA6 : ✅ seule page de l'espace aujourd'hui (`/pro`) gardée par `requireReadyPro`, P2 par `requireProfileStep`, P1 par la même règle ; profil sans numéro renvoyé sur P2 avec son nom, lien inchangé — unitaires et e2e.
+- CA6 bis : ✅ formes acceptées et refusées, saisie gardée après erreur du serveur, « +212 » à gauche et numéro LTR en arabe — unitaires et e2e. Préfixes 06/07 refusés par la bibliothèque : non tranché ici (examiné par l'architecte).
+- CA6 ter : ✅ quatre cas d'unicité et la course (intégration) ; numéro absent de la page du lien (`omit`, contre-épreuve faite) et de l'aperçu (e2e) ; aucun rappel n'existe encore.
+- CA6 quater : ✅ `parseProMobile` avec `/max` et `MA` ; migration avec l'`UPDATE` puis les quatre `CHECK` (présence et refus testés) ; crochets Better Auth ; `User.phoneNumber` vide après P2 ; `getProOnboardingStep` table complète ; journaux masqués sans message de la base ; jeu de démonstration `+21260000000N`, jamais prouvés. Bibliothèque absente du navigateur : grep de `.next/static` (0 fichier) et test e2e (contre-épreuve faite).
+- CA7 : ❌ suite pas fiable tant que le bloquant 1 reste (le test 320 px échoue quand la machine est chargée) ; captures non validées par le porteur.
+- Textes : ✅ 52 textes (26 clés × fr/ar) comparés par script au tableau « Textes exacts » : 0 écart. Clés `proSpace.profile.*` retirées.
+
+### Conditions de vérification
+- Trois thèmes × fr/ar avec axe, avec et sans erreurs : ✅ (e2e) ; police à 200 % à 320 px (Nuit et safran, arabe) : ✅ ; clavier seul : ✅ ; sans JavaScript : ✅ ; hors ligne : ✅ ; **réseau lent : ❌** (bloquant 1) ; téléphone et ordinateur : ✅ (4 formats Playwright). Thème sombre : sans objet (`color-scheme: light`).
+
+### Revue de code
+Bloquant :
+1. `apps/web/src/app/(app)/pro/(espace)/profil/profile-form.tsx` — les trois champs sont **contrôlés** (`value` + `useState`) : à l'hydratation, React remet leur valeur à celle du serveur (vide), et efface ce que le professionnel a tapé pendant le chargement des scripts. Reproduit sur les 4 formats (scripts retardés de 2,5 s : nom et numéro vides ensuite). P1 n'a pas le défaut (champs non contrôlés, même essai : saisie gardée). Le réseau lent est une condition du ticket et du `CLAUDE.md`. Correction proposée : champs non contrôlés (`defaultValue`, comme P1), l'état de React ne servant qu'à l'aperçu et au compteur (lu dans `onChange`, et une fois au montage depuis le DOM) ; la remise en groupes écrit directement dans le champ. Reproducteur prêt : `votre-profil.spec.ts`, « réseau lent : ce qui est tapé avant le chargement des scripts n'est pas effacé », en `test.fixme` — retirer `fixme`.
+
+Important :
+- (aucun)
+
+Mineur :
+- `packages/db/src/pro-account.ts` — la course entre un numéro **prouvé** (`User.phoneNumber`) et le même numéro **déclaré** au même instant n'est attrapée par aucune contrainte (deux tables). Sans effet aujourd'hui (rien n'écrit `User.phoneNumber`) ; à traiter en 040-a (verrou ou vérification dans la même transaction).
+- Migration : l'`UPDATE` qui met les adresses en minuscules échouerait si deux comptes avaient la même adresse à la casse près (contrainte d'unicité). Aucune base publique n'existe encore ; à savoir si la recette Render en contient.
+- `packages/domain/package.json` — `sideEffects: false` n'est pas ce qui garde la bibliothèque hors du navigateur (contre-épreuve : sans lui, `.next/static` reste propre) ; c'est une précaution, à laisser. La vraie garde est le test e2e.
+- `groupMoroccanMobileInput` remet en groupes toute saisie de forme `0[67]` + 8 chiffres, même un numéro que le serveur refusera (0683…) ; la maquette (point 9) dit « un numéro invalide n'est pas modifié ». Sans conséquence (le message d'erreur s'affiche) ; à voir avec la décision de l'architecte sur les préfixes.
+- Changements hors périmètre annoncés : groupe `(menu)` (adresse `/pro` inchangée, e2e de 008 et 032-b verts) ; ordre erreur puis aide de `TextField` (P1 : e2e de 008 verts, `aria-describedby` dans l'ordre affiché) ; `cascade.int.test.ts` (numéro rendu vérifié et sur 8 chiffres, exigé par les nouvelles contraintes : juste). Aucune régression trouvée.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- `votre-profil.spec.ts`, « réseau lent : ce qui est tapé avant le chargement des scripts n'est pas effacé » (désactivé, `test.fixme`, échoue sur les 4 formats avec le code actuel).
+- `docs/tests.md`, partie 7.6 (T9-01 à T9-13).
+
+### Contre-épreuves
+- `"langue"` retiré de `RESERVED_SLUGS` → `reserved-slugs.test.ts` échoue ; annulé.
+- `omit: { declaredPhoneE164: true }` retiré de `findProfessionalBySlug` → `pro-account.int.test.ts` « la page du lien ne reçoit jamais le numéro déclaré » échoue ; annulé.
+- `parseProMobile` importé et appelé dans `profile-form.tsx` → métadonnées dans `.next/static`, le test e2e « aucune métadonnée de libphonenumber-js » échoue ; annulé, site reconstruit.
+- `sideEffects: false` retiré → `.next/static` reste sans métadonnées ; annulé.
+- `git diff` vide après chaque essai.
+
+### Non vérifié
+- Téléphone Android du porteur (numéro proposé par Chrome avec `tel-national`, police système au maximum, mode sombre forcé) et iPhone.
+- Arabe relu par un locuteur natif.
+- Captures de `docs/captures/009/` non regardées par la QA une à une ; non validées par le porteur.
+- Focus sur le titre de P3 (ticket 010).
 
 ## Recette PO (JJ/MM/AAAA)
 
