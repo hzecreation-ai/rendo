@@ -435,6 +435,25 @@ Contre-épreuves de la contre-vérification (QA 009) : garde du focus retirée �
 
 Non couvert : téléphone Android du porteur (numéro proposé par Chrome, police système au maximum, mode sombre forcé), iPhone ; arabe relu par un locuteur natif ; focus sur le titre de P3 (ticket 010) ; course entre un numéro prouvé (`User.phoneNumber`) et un numéro déclaré au même instant (aucune contrainte commune aux deux tables ; rien n'écrit `User.phoneNumber` avant 040-a).
 
+### 7.7 Écran P3 « Vos créneaux » (ticket 010) — décision 20.4, décisions PO du 2026-12-15 ; architecture 5.2, 6.1, 7.2
+Fichiers : `packages/domain/src/slots/weekly-schedule.test.ts` ; `packages/db/src/professional-scope.int.test.ts` (`replaceWeeklySchedule`) ; `apps/web/src/pro-slots/{slots-flow,label-template}.test.ts` ; e2e `vos-creneaux.spec.ts`, `pro-connexion.spec.ts` (garde sans session), `votre-profil.spec.ts` (« Continuer » → P3, « Retour » depuis P3) ; captures à la demande : `captures-010.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T10-01 | contrôles (CA4), une seule source navigateur/serveur | ordre `timeRequired` → `quarterHour` → `endBeforeStart` (égalité comprise) → `overlap` ; plages qui se touchent acceptées ; aucune plage → `noRange` ; une ligne d'encadré par plage fautive, dans l'ordre des jours | unitaire (domaine) + e2e |
+| T10-02 | minuit | fin 00:00 = minuit, enregistrée `24:00`, réaffichée 00:00 ; 00:00 – 00:00 = journée entière ; écrite « 24 h » / « 24:00 », jamais « 0 h » ; `midnightHint` | unitaire + e2e |
+| T10-03 | propositions (CA2) | heures définies une fois ; cumul sans conflit ; plage chevauchée non ajoutée (`preset.kept`), case gardée cochée ; décocher retire seulement les plages inchangées ; heure changée ou plage retirée → case décochée ; au chargement, case cochée si toutes ses plages sont là | unitaire + e2e (scénario recocher/décocher complété par la QA) |
+| T10-04 | mode par plage (CA3) | visio par défaut, un geste par plage, « Tout en visio / sur place » annoncés, modes mêlés gardés | e2e |
+| T10-05 | enregistrement (CA3) | une transaction (erreur → rien n'est changé) ; rendez-vous jamais touchés ; durée enregistrée ; autre professionnel intact | intégration |
+| T10-06 | serveur refait les contrôles | sans JavaScript : cases appliquées par le serveur ; heure hors quart d'heure refusée, semaine enregistrée inchangée (ajout QA) ; valeurs d'un navigateur contourné écartées | unitaire + e2e |
+| T10-07 | garde | sans session → P1 ; profil incomplet → P2 (ajouts QA) | e2e |
+| T10-08 | écran | fr et ar (RTL, heures LTR début à gauche), trois thèmes × axe avec erreurs, 320 px à 200 % (Nuit et safran, fr et ar), clavier seul (ordinateur), hors ligne, réseau lent (case cochée avant les scripts), aucune mention de fuseau | e2e |
+| T10-09 | textes | identiques au tableau « Textes exacts », fr et ar (56 clés, 112 textes, même jeu de clés fr/ar ; script QA) | script QA |
+
+Contre-épreuves faites (QA 010) : chevauchement en `<=` → 2 tests du domaine rouges ; transaction retirée de `replaceWeeklySchedule` → test « erreur en cours de route » rouge ; filtre `owned` retiré de la suppression → test « sans toucher B » rouge ; relecture du formulaire à l'arrivée des scripts coupée → test « réseau lent » rouge ; `isQuarterHour` toujours vrai → test serveur sans JavaScript rouge. Tout annulé.
+
+Non couvert : téléphone Android du porteur et iPhone (champs d'heure natifs, AM/PM selon la langue du système, police système au maximum, mode sombre forcé) ; lecteur d'écran réel ; arabe relu par un locuteur natif ; écran des Réglages (ticket 020).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
