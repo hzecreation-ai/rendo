@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Maquette P5 - Agenda (ticket 016) - Rendo</title>
+<title>Maquette P5 - Agenda en trois affichages (ticket 016) - Rendo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&family=Readex+Pro:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
@@ -38,7 +38,7 @@ figure.large figcaption{max-width:none}
 .tel.w320{width:320px}
 .tel>.ecran{min-height:640px;display:flex;flex-direction:column}
 .extrait{width:360px;border-radius:16px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.12);border:1px solid #C4C4CC}
-.extrait.large{width:560px}
+.extrait.large{width:760px}
 .ecran{font-family:var(--font-family);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
 .ecran[lang="ar"]{line-height:1.7}
 .ecran.x2{font-size:32px}
@@ -77,8 +77,8 @@ figure.large figcaption{max-width:none}
 .me .who{display:flex;align-items:center;gap:10px}
 .me .avatar{width:2.25em;height:2.25em;font-size:.875em}
 .me .link{font-weight:400;font-size:.9375em;padding-inline:0}
-.main{padding:28px 40px 40px;min-width:0;display:flex;flex-direction:column;gap:1.5em}
-.topbar{display:flex;align-items:center;gap:.5em;min-height:3.5em;padding:.25em .5em .25em 1em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.main{padding:28px 40px 40px;min-width:0;display:flex;flex-direction:column;gap:1.25em}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5em;min-height:3.5em;padding:.25em .5em .25em 1em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
 .topbar .h1{font-size:1.25em;flex:1;min-width:0}
 .content{flex:1;padding:1em 1em 1.5em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
 .tabbar{display:grid;grid-template-columns:repeat(4,1fr);background:var(--color-surface);border-block-start:1px solid var(--color-border);padding:.25em .25em .5em}
@@ -88,15 +88,17 @@ figure.large figcaption{max-width:none}
 .tabbar a[aria-current="page"] .pill{background:var(--color-primary-soft)}
 /* ===================== FIN DE LA BASE COMMUNE ===================== */
 
-/* ---------- Propre à P5 ---------- */
+/* ---------- Propre à P5 : en-tête, liste du jour (repris de la version 1) ---------- */
 .head-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75em 1.5em}
 .jour{display:flex;flex-direction:column;gap:.625em}
 .jour-h{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .75em;font-size:1.0625em;font-weight:600;line-height:1.35}
 .jour-h .n{font-size:.8125em;font-weight:400;color:var(--color-text-muted)}
+.jour-vide{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em .75em;padding-block:.25em;border-block-end:1px solid var(--color-border)}
+.jour-vide .jour-h{font-size:1em;font-weight:600;color:var(--color-text-muted)}
 .today{display:inline-flex;align-items:center;padding:.0625em .625em;border-radius:var(--radius-tag);background:var(--color-today-bg);color:var(--color-today-text);border:2px solid var(--color-today-border);font-size:.875em}
 .liste{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);overflow:hidden}
 .rdv{display:grid;grid-template-columns:9em minmax(0,1fr) 8em 13em 1.25em;align-items:center;gap:1em;min-height:3.75em;padding:.625em 1.25em;text-decoration:none;color:var(--color-text);border-block-start:1px solid var(--color-border)}
-.liste>li:first-child .rdv{border-block-start:0}
+.liste>li:first-child>a{border-block-start:0}
 .rdv:hover{background:var(--color-primary-soft)}
 .rdv .heure{font-weight:600;white-space:nowrap}
 .rdv .passe{display:block;font-size:.8125em;font-weight:400;color:var(--color-text-muted)}
@@ -113,15 +115,95 @@ figure.large figcaption{max-width:none}
 .tag-ok{color:var(--color-success);background:var(--color-success-bg)}
 .tag-cancel{color:var(--color-cancelled);background:var(--color-cancelled-bg)}
 .tag-new{color:var(--color-on-primary);background:var(--color-primary)}
-/* Téléphone : chaque rendez-vous sur trois lignes */
 .m .rdv{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heure tags" "client chev" "mode chev";gap:.125em .75em;padding:.75em 1em}
-.m .rdv .heure{grid-area:heure}.m .rdv .tags{grid-area:tags;justify-content:flex-end}.m .rdv .client{grid-area:client}.m .rdv .mode{grid-area:mode}.m .rdv .chev{grid-area:chev;align-self:center}
+.m .rdv .heure{grid-area:heure;white-space:normal}.m .rdv .tags{grid-area:tags;justify-content:flex-end}.m .rdv .client{grid-area:client}.m .rdv .mode{grid-area:mode}.m .rdv .chev{grid-area:chev;align-self:center}
+.x2 .rdv{grid-template-columns:minmax(0,1fr);grid-template-areas:"heure" "tags" "client" "mode"}
+.x2 .rdv .tags{justify-content:flex-start}.x2 .rdv .ic{display:none}
 .vide{display:flex;flex-direction:column;align-items:flex-start;gap:1em;padding:2em 1.5em}
 .vide-ic{display:grid;place-items:center;width:3.5em;height:3.5em;border-radius:50%;background:var(--color-primary-soft);color:var(--color-primary-text)}
 .vide-ic .ic{width:1.75em;height:1.75em}
 .maj{font-size:.875em;color:var(--color-text-muted)}
 .menu-btn{display:inline-flex;align-items:center;gap:.4em;min-height:3em;padding-inline:.75em;border-radius:var(--radius-control);border:1.5px solid var(--color-border-input);background:var(--color-surface);font:inherit;font-weight:600;color:var(--color-text)}
 .planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+
+/* ---------- Nouveau (version 2) : sélecteur d'affichage et navigation ---------- */
+.barre{display:flex;flex-wrap:wrap;align-items:center;gap:.75em 1.25em}
+.vues ul{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border:1.5px solid var(--color-border-input);border-radius:var(--radius-slot);background:var(--color-surface)}
+.vues li{flex:1 1 auto;display:flex}
+.vues a{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:3em;padding:.25em 1.1em;border-radius:var(--radius-slot);color:var(--color-text);text-decoration:none;line-height:1.25;text-align:center}
+.vues a[aria-current="true"]{background:var(--color-primary-soft);color:var(--color-primary-text);font-weight:600;box-shadow:inset 0 0 0 2px var(--color-primary-text)}
+.navper{display:flex;flex-wrap:wrap;align-items:center;gap:.5em}
+.ibtn{display:inline-grid;place-items:center;width:3em;height:3em;flex:none;padding:0;border-radius:var(--radius-button);border:1.5px solid var(--color-border-input);background:var(--color-surface);color:var(--color-text);cursor:pointer;font:inherit}
+.btn-today{min-height:3em;padding:.25em 1em;border-width:1.5px}
+.periode{font-family:var(--font-heading);font-size:1.25em;font-weight:600;line-height:1.35;display:flex;flex-wrap:wrap;align-items:center;gap:.25em .6em;margin-inline-start:.25em}
+.periode .n{font-size:.75em;font-weight:400;color:var(--color-text-muted)}
+.periode .today{font-size:.7em}
+/* Téléphone : la période entre les deux flèches, « Aujourd'hui » dans la barre du haut */
+.m .barre{flex-direction:column;align-items:stretch;gap:.75em}
+.m .navper{flex-wrap:nowrap}
+.m .periode{flex:1;min-width:0;justify-content:center;text-align:center;font-size:1.0625em;margin:0}
+.topbar .btn-today{min-height:3em;padding:.25em .9em}
+.x2 .navper{flex-wrap:wrap}
+.x2 .m-periode-ligne{flex-basis:100%}
+/* Bandeau « nouveau rendez-vous » hors de la période affichée */
+.msg .link{min-height:auto;padding:0}
+
+/* ---------- Semaine, ordinateur : grille ---------- */
+.sem{--h:4em;--n:10;display:grid;grid-template-columns:3.75em repeat(7,minmax(0,1fr));background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);overflow:hidden}
+.sem-heures,.col{display:flex;flex-direction:column;min-width:0}
+.col{border-inline-start:1px solid var(--color-border)}
+.col-h,.coin{height:3.75em;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;border-block-end:1px solid var(--color-border);font-size:.9375em;font-weight:400}
+.col-h .jn{color:var(--color-text-muted);font-size:.875em}
+.col-h .jd{font-weight:600;font-size:1.125em}
+.col-h.is-today{background:var(--color-today-bg);color:var(--color-today-text);box-shadow:inset 0 0 0 2px var(--color-today-border)}
+.col-h.is-today .jn{color:inherit}
+.col-b,.heures{position:relative;height:calc(var(--n) * var(--h))}
+.col-b{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--h) - 1px),var(--color-border) calc(var(--h) - 1px),var(--color-border) var(--h))}
+.heures li{position:absolute;inset-inline:0;top:calc(var(--s) * var(--h));padding:.15em .5em 0;font-size:.8125em;color:var(--color-text-muted);text-align:end;white-space:nowrap}
+.bloc{--st:var(--color-primary-text);position:absolute;inset-inline:3px;top:calc(var(--s) * var(--h) + 2px);height:calc(var(--d) * var(--h) - 4px);display:flex;flex-direction:column;padding:.2em .45em;border-radius:8px;background:var(--color-primary-soft);border-inline-start:4px solid var(--st);color:var(--color-text);text-decoration:none;font-size:.8125em;line-height:1.3;overflow:hidden}
+.bloc:hover{box-shadow:inset 0 0 0 2px var(--st)}
+.bloc .ic{width:1.05em;height:1.05em}
+.bloc .l1{display:flex;align-items:center;gap:.35em;font-weight:600;white-space:nowrap}
+.bloc .l2{display:flex;align-items:center;gap:.3em;white-space:nowrap;min-width:0}
+.bloc .nm{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bloc .st{display:inline-flex;align-items:center;gap:.25em;font-weight:600;color:var(--st);white-space:nowrap}
+.bloc .new{display:inline-block;padding:0 .4em;border-radius:var(--radius-tag);background:var(--color-primary);color:var(--color-on-primary);font-size:.875em}
+.bloc.ok{--st:var(--color-success)}
+.bloc.pend{--st:var(--color-pending)}
+.bloc.cancel{--st:var(--color-cancelled);background:var(--color-cancelled-bg);color:var(--color-text-muted)}
+.bloc.past{background:var(--color-surface);color:var(--color-text-muted);box-shadow:inset 0 0 0 1px var(--color-border)}
+.bloc.court{flex-direction:row;align-items:center;gap:.35em;white-space:nowrap}
+.bloc.half{inset-inline-end:50%}
+.bloc.half2{inset-inline-start:50%}
+.sem-vide{position:absolute;inset-inline:0;top:40%;text-align:center;color:var(--color-text-muted)}
+
+/* ---------- Mois : grille ---------- */
+.mois{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);overflow:hidden}
+.mois th{font-size:.875em;font-weight:600;color:var(--color-text-muted);padding:.5em 0;border-block-end:1px solid var(--color-border);text-align:center}
+.mois td{border-block-end:1px solid var(--color-border);border-inline-start:1px solid var(--color-border);vertical-align:top;padding:0}
+.mois td:first-child{border-inline-start:0}
+.mois tr:last-child td{border-block-end:0}
+.mois td a{display:flex;flex-direction:column;align-items:flex-start;gap:.35em;min-height:6.25em;padding:.5em .6em;color:var(--color-text);text-decoration:none}
+.mois td a:hover{background:var(--color-primary-soft)}
+.mois .d{display:inline-grid;place-items:center;min-width:2em;height:2em;border-radius:999px;font-weight:600}
+.mois a[aria-current="date"] .d{background:var(--color-today-bg);color:var(--color-today-text);box-shadow:inset 0 0 0 2px var(--color-today-border)}
+.mois .past .d{color:var(--color-text-muted);font-weight:400}
+.mois .cnt{font-size:.8125em;font-weight:600;padding:.05em .6em;border-radius:var(--radius-tag);background:var(--color-primary-soft);color:var(--color-primary-text);white-space:nowrap}
+.mois td.hors{background:var(--color-bg)}
+/* Téléphone : la grille va d'un bord à l'autre, 7 × 48 px au moins */
+.m .mois-wrap{margin-inline:-1em}
+.m .mois{border-radius:0;border-inline:0;box-shadow:none}
+.m .mois th{font-size:.8125em}
+.m .mois td a{min-height:3.75em;align-items:center;justify-content:flex-start;gap:.1em;padding:.3em 0}
+.m .mois .d{min-width:1.9em;height:1.9em}
+.m .mois .cnt{font-size:.75em;min-width:1.7em;text-align:center;padding:0 .4em}
+/* Mois en liste (écran trop étroit pour 7 cases de 48 px, ou police agrandie) */
+.jl{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .75em;min-height:3.25em;padding:.625em 1em;color:var(--color-text);text-decoration:none;border-block-start:1px solid var(--color-border)}
+.jl .dl{font-weight:600;flex:1 1 auto}
+.jl .n{color:var(--color-text-muted);font-size:.9375em}
+.jl .chev{color:var(--color-text-muted)}
+.x2 .jl .ic{display:none}
+.focus-demo{outline:3px solid var(--color-focus);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -136,24 +218,28 @@ figure.large figcaption{max-width:none}
   <symbol id="i-dots" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
   <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.4M14.5 10.6A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M11 5.6A15 15 0 0 1 22 9.5M12 20v.01"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
 </svg>
 
 <div class="planche">
-  <p class="bandeau" role="note"><strong>Maquette de l'écran P5, à valider avant de le construire. Les noms et les rendez-vous sont des exemples.</strong>C'est l'accueil de l'espace du professionnel : ses rendez-vous à venir, jour par jour. Ce que tu valides : la liste par jour (plutôt qu'une grille de semaine), les mots des statuts, le bouton « Votre lien de réservation » qui reste en haut, et l'entrée « Votre lien » dans le menu.</p>
+  <p class="bandeau" role="note"><strong>Maquette de l'écran P5, version 2 : l'agenda en trois affichages (ta décision 40). Les noms et les rendez-vous sont des exemples.</strong>En haut de l'agenda, on choisit « Jour », « Semaine » ou « Mois ». À la première ouverture : le jour sur téléphone, la semaine sur ordinateur ; ensuite, chaque appareil rouvre l'agenda sur le dernier affichage choisi. Le reste ne change pas : le bouton « Votre lien de réservation » en haut, les mots des statuts, aucune mention de fuseau.</p>
   <header>
-    <h1>P5 — Agenda, accueil de l'espace (ticket 016)</h1>
-    <p class="chapeau">Exemple : nous sommes le mardi 15 décembre, 14 h 05. Thème « Argile », avec une vue en « Nuit et safran » et une en « Encre ». <strong>Aucune mention de fuseau</strong> sur les écrans du professionnel (décision 26). Le menu montre ses quatre entrées finales ; « Clients » et « Réglages » n'apparaîtront qu'avec leurs tickets (019 et 020). Fiche : <code>p5-agenda.md</code>.</p>
+    <h1>P5 — Agenda, accueil de l'espace (ticket 016), version 2</h1>
+    <p class="chapeau">Exemple : nous sommes le mardi 15 décembre 2026, 14 h 05. La semaine va du lundi au dimanche. Thème « Argile », avec des vues en « Encre » et en « Nuit et safran ». <strong>Aucune mention de fuseau</strong> (décision 26). Fiche : <code>p5-agenda.md</code>.</p>
   </header>
 
+  <!-- =========================================================== 1. ORDINATEUR =========================================================== -->
   <h2 class="section">1. Ordinateur (l'usage principal du professionnel)</h2>
-  <p class="section-note">Le menu sur le côté. En haut : « Votre agenda » et, au bout de la ligne, le bouton à contour « Votre lien de réservation ». Puis un bloc par jour, du plus proche au plus lointain. Chaque ligne entière s'ouvre d'un clic sur le rendez-vous.</p>
+  <p class="section-note">Sous le titre : à gauche le choix de l'affichage, puis « Aujourd'hui », les flèches « avant / après » et la période affichée. Le bouton à contour « Votre lien de réservation » reste au bout de la ligne du titre.</p>
+
   <div class="rangee">
     <figure class="large">
-      <figcaption>1a. Argile, français — avec des rendez-vous ; un nouveau vient d'arriver</figcaption>
+      <figcaption>1a. Semaine (affichage à l'ouverture sur ordinateur), Argile, français</figcaption>
       <div class="ordi">
         <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro</div></div>
         <div class="ecran pro-desk" data-theme="clay" lang="fr" dir="ltr">
@@ -172,38 +258,86 @@ figure.large figcaption{max-width:none}
               <h1 class="h1">Votre agenda</h1>
               <a class="btn btn-secondary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
             </div>
-            <section class="jour" aria-labelledby="j1">
-              <h2 class="jour-h" id="j1"><span class="today">Aujourd'hui</span>Mardi 15 décembre <span class="n">3 rendez-vous</span></h2>
-              <ul class="liste">
-                <li><a class="rdv is-past" href="#"><span class="heure">9 h 00 – 10 h 00<span class="passe">Passé</span></span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-                <li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="client">Youssef El Idrissi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-                <li><a class="rdv" href="#"><span class="heure">18 h 00 – 19 h 00</span><span class="client">Imane Chraïbi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              </ul>
-            </section>
-            <section class="jour" aria-labelledby="j2">
-              <h2 class="jour-h" id="j2">Demain, mercredi 16 décembre <span class="n">3 rendez-vous</span></h2>
-              <ul class="liste">
-                <li><a class="rdv is-new" href="#"><span class="heure">9 h 00 – 10 h 00</span><span class="client">Omar Kettani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><span class="tags"><span class="tag tag-new">Nouveau</span><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-                <li><a class="rdv" href="#"><span class="heure">14 h 00 – 15 h 00</span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-                <li><a class="rdv is-cancelled" href="#"><span class="heure">17 h 00 – 18 h 00</span><span class="client">Rachid Amrani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><span class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé par le client</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              </ul>
-            </section>
-            <section class="jour" aria-labelledby="j3">
-              <h2 class="jour-h" id="j3">Jeudi 17 décembre <span class="n">1 rendez-vous</span></h2>
-              <ul class="liste">
-                <li><a class="rdv is-cancelled" href="#"><span class="heure">10 h 00 – 11 h 00</span><span class="client">Leïla Bensouda</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><span class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé par vous</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              </ul>
-            </section>
+            <div class="barre">
+              <nav class="vues" aria-label="Affichage de l'agenda"><ul>
+                <li><a href="#">Jour</a></li>
+                <li><a href="#" aria-current="true">Semaine</a></li>
+                <li><a href="#">Mois</a></li>
+              </ul></nav>
+              <div class="navper">
+                <a class="btn btn-secondary btn-today" href="#">Aujourd'hui</a>
+                <a class="ibtn" href="#" aria-label="Semaine précédente"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+                <a class="ibtn" href="#" aria-label="Semaine suivante"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+                <h2 class="periode" aria-live="polite">14 – 20 décembre 2026</h2>
+              </div>
+            </div>
+            <div class="sem">
+              <div class="sem-heures" aria-hidden="true">
+                <div class="coin"></div>
+                <ol class="heures">
+                  <li style="--s:0">9 h</li><li style="--s:1">10 h</li><li style="--s:2">11 h</li><li style="--s:3">12 h</li><li style="--s:4">13 h</li><li style="--s:5">14 h</li><li style="--s:6">15 h</li><li style="--s:7">16 h</li><li style="--s:8">17 h</li><li style="--s:9">18 h</li>
+                </ol>
+              </div>
+              <section class="col" aria-labelledby="s-lu">
+                <h3 class="col-h" id="s-lu"><span class="jn">lun.</span><span class="jd">14</span><span class="sr">lundi 14 décembre</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc ok past" href="#" style="--s:1;--d:1" aria-label="Lundi 14 décembre, 10 h 00 à 11 h 00, Salma Bennani, sur place, confirmé, passé"><span class="l1">10 h 00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">Salma Bennani</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></a></li>
+                  <li><a class="bloc ok past" href="#" style="--s:8;--d:1" aria-label="Lundi 14 décembre, 17 h 00 à 18 h 00, Karim Alaoui, visio, confirmé, passé"><span class="l1">17 h 00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">Karim Alaoui</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></a></li>
+                </ol>
+              </section>
+              <section class="col" aria-labelledby="s-ma">
+                <h3 class="col-h is-today" id="s-ma"><span class="jn">mar.</span><span class="jd">15</span><span class="sr">aujourd'hui, mardi 15 décembre</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc ok past" href="#" style="--s:0;--d:1" aria-label="Mardi 15 décembre, 9 h 00 à 10 h 00, Salma Bennani, sur place, confirmé, passé"><span class="l1">9 h 00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">Salma Bennani</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></a></li>
+                  <li><a class="bloc ok" href="#" style="--s:7;--d:1" aria-label="Mardi 15 décembre, 16 h 00 à 17 h 00, Youssef El Idrissi, visio, confirmé"><span class="l1">16 h 00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">Youssef El Idrissi</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></a></li>
+                  <li><a class="bloc pend" href="#" style="--s:9;--d:1" aria-label="Mardi 15 décembre, 18 h 00 à 19 h 00, Imane Chraïbi, visio, réservé"><span class="l1">18 h 00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">Imane Chraïbi</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></a></li>
+                </ol>
+              </section>
+              <section class="col" aria-labelledby="s-me">
+                <h3 class="col-h" id="s-me"><span class="jn">mer.</span><span class="jd">16</span><span class="sr">mercredi 16 décembre</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc pend" href="#" style="--s:0;--d:1" aria-label="Nouveau, mercredi 16 décembre, 9 h 00 à 10 h 00, Omar Kettani, visio, réservé"><span class="l1">9 h 00 <span class="new">Nouveau</span></span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">Omar Kettani</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></a></li>
+                  <li><a class="bloc pend" href="#" style="--s:5;--d:1" aria-label="Mercredi 16 décembre, 14 h 00 à 15 h 00, Salma Bennani, sur place, réservé"><span class="l1">14 h 00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">Salma Bennani</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></a></li>
+                  <li><a class="bloc pend half" href="#" style="--s:8;--d:1" aria-label="Mercredi 16 décembre, 17 h 00 à 18 h 00, Hind Berrada, visio, réservé"><span class="l1">17 h 00</span><span class="l2"><span class="nm">Hind Berrada</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></a></li>
+                  <li><a class="bloc cancel half2" href="#" style="--s:8;--d:1" aria-label="Mercredi 16 décembre, 17 h 00 à 18 h 00, Rachid Amrani, visio, annulé par le client"><span class="l1">17 h 00</span><span class="l2"><span class="nm">Rachid Amrani</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé</span></a></li>
+                </ol>
+              </section>
+              <section class="col" aria-labelledby="s-je">
+                <h3 class="col-h" id="s-je"><span class="jn">jeu.</span><span class="jd">17</span><span class="sr">jeudi 17 décembre</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc cancel" href="#" style="--s:1;--d:1" aria-label="Jeudi 17 décembre, 10 h 00 à 11 h 00, Leïla Bensouda, sur place, annulé par vous"><span class="l1">10 h 00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">Leïla Bensouda</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé</span></a></li>
+                  <li><a class="bloc pend court" href="#" style="--s:2;--d:.5" aria-label="Jeudi 17 décembre, 11 h 00 à 11 h 30, Mehdi Lahlou, visio, réservé"><svg class="ic" aria-hidden="true" style="color:var(--st)"><use href="#i-dots"/></svg><b>11 h 00</b><span class="nm">Mehdi Lahlou</span></a></li>
+                </ol>
+              </section>
+              <section class="col" aria-labelledby="s-ve">
+                <h3 class="col-h" id="s-ve"><span class="jn">ven.</span><span class="jd">18</span><span class="sr">vendredi 18 décembre</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc ok" href="#" style="--s:.5;--d:1" aria-label="Vendredi 18 décembre, 9 h 30 à 10 h 30, Yassine Tahiri, visio, confirmé"><span class="l1">9 h 30</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">Yassine Tahiri</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></a></li>
+                  <li><a class="bloc pend" href="#" style="--s:6;--d:1" aria-label="Vendredi 18 décembre, 15 h 00 à 16 h 00, Sara Fassi, sur place, réservé"><span class="l1">15 h 00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">Sara Fassi</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></a></li>
+                </ol>
+              </section>
+              <section class="col" aria-labelledby="s-sa">
+                <h3 class="col-h" id="s-sa"><span class="jn">sam.</span><span class="jd">19</span><span class="sr">samedi 19 décembre</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc pend" href="#" style="--s:1;--d:2" aria-label="Samedi 19 décembre, 10 h 00 à 12 h 00, Mohamed Amine Benjelloun El Alaoui Ismaili, visio, réservé"><span class="l1">10 h 00 – 12 h 00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">Mohamed Amine Benjelloun El Alaoui Ismaili</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></a></li>
+                </ol>
+              </section>
+              <section class="col" aria-labelledby="s-di">
+                <h3 class="col-h" id="s-di"><span class="jn">dim.</span><span class="jd">20</span><span class="sr">dimanche 20 décembre, aucun rendez-vous</span></h3>
+                <ol class="col-b"></ol>
+              </section>
+            </div>
             <p class="sr" role="status">Nouveau rendez-vous : Omar Kettani, mercredi 16 décembre à 9 h 00.</p>
           </main>
         </div>
       </div>
-      <p class="legende" style="max-width:none">« Nouveau » : un rendez-vous arrivé pendant que la page est ouverte (mise à jour toutes les 30 s) ; la ligne a le fond doux et l'étiquette pleine, jusqu'à ce que le professionnel quitte l'agenda. Le lecteur d'écran l'annonce sans déplacer le focus. Les rendez-vous passés du jour et les annulés restent visibles, en texte plus pâle, avec un mot (« Passé », « Annulé par… ») : jamais la couleur seule.</p>
+      <p class="legende" style="max-width:none">Une colonne par jour, du lundi au dimanche ; les heures vont du début de la première plage à la fin de la dernière (ici 9 h à 19 h ; 8 h à 20 h si rien n'est encore indiqué). Chaque rendez-vous est un bloc cliquable : heure, icône du mode et nom, puis le statut <strong>en icône et en mot</strong> (« Annulé » en court ; le détail est dans le nom lu par le lecteur d'écran et dans l'affichage « Jour »). Un trait à gauche du bloc reprend la couleur du statut. Les passés sont pâles et sans fond, les annulés gris. Un annulé et une nouvelle réservation à la même heure se partagent la largeur (mercredi 17 h). Un rendez-vous de 30 min tient sur une ligne (jeudi 11 h). Un nom trop long pour le bloc finit par « … » : il est entier dans l'infobulle, dans le nom lu, et dans « Jour ».</p>
     </figure>
   </div>
+
   <div class="rangee">
     <figure class="large">
-      <figcaption>1b. Encre, arabe</figcaption>
+      <figcaption>1b. Semaine, Encre, arabe (de droite à gauche)</figcaption>
       <div class="ordi">
         <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro</div></div>
         <div class="ecran pro-desk" data-theme="ink" lang="ar" dir="rtl">
@@ -222,50 +356,296 @@ figure.large figcaption{max-width:none}
               <h1 class="h1">جدول مواعيدكم</h1>
               <a class="btn btn-secondary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>رابط الحجز الخاص بكم</a>
             </div>
-            <section class="jour">
-              <h2 class="jour-h"><span class="today">اليوم</span>الثلاثاء 15 دجنبر <span class="n">2 مواعيد</span></h2>
-              <ul class="liste">
-                <li><a class="rdv" href="#"><span class="heure">16:00 – 17:00</span><span class="client">يوسف الإدريسي</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-                <li><a class="rdv" href="#"><span class="heure">18:00 – 19:00</span><span class="client"><bdi>Imane Chraïbi</bdi></span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              </ul>
-            </section>
-            <section class="jour">
-              <h2 class="jour-h">غدًا، الأربعاء 16 دجنبر <span class="n">2 مواعيد</span></h2>
-              <ul class="liste">
-                <li><a class="rdv" href="#"><span class="heure">14:00 – 15:00</span><span class="client">سلمى بناني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-                <li><a class="rdv is-cancelled" href="#"><span class="heure">17:00 – 18:00</span><span class="client">رشيد العمراني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><span class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>ألغاه الزبون</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              </ul>
-            </section>
+            <div class="barre">
+              <nav class="vues" aria-label="طريقة عرض جدول المواعيد"><ul>
+                <li><a href="#">يوم</a></li>
+                <li><a href="#" aria-current="true">أسبوع</a></li>
+                <li><a href="#">شهر</a></li>
+              </ul></nav>
+              <div class="navper">
+                <a class="btn btn-secondary btn-today" href="#">اليوم</a>
+                <a class="ibtn" href="#" aria-label="الأسبوع السابق"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+                <a class="ibtn" href="#" aria-label="الأسبوع التالي"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+                <h2 class="periode" aria-live="polite">14 – 20 دجنبر 2026</h2>
+              </div>
+            </div>
+            <div class="sem">
+              <div class="sem-heures" aria-hidden="true">
+                <div class="coin"></div>
+                <ol class="heures">
+                  <li style="--s:0">09:00</li><li style="--s:1">10:00</li><li style="--s:2">11:00</li><li style="--s:3">12:00</li><li style="--s:4">13:00</li><li style="--s:5">14:00</li><li style="--s:6">15:00</li><li style="--s:7">16:00</li><li style="--s:8">17:00</li><li style="--s:9">18:00</li>
+                </ol>
+              </div>
+              <section class="col"><h3 class="col-h"><span class="jn">الإثنين</span><span class="jd">14</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc ok past" href="#" style="--s:1;--d:1"><span class="l1">10:00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">سلمى بناني</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></a></li>
+                  <li><a class="bloc ok past" href="#" style="--s:8;--d:1"><span class="l1">17:00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">كريم العلوي</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></a></li>
+                </ol></section>
+              <section class="col"><h3 class="col-h is-today"><span class="jn">الثلاثاء</span><span class="jd">15</span><span class="sr">اليوم</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc ok past" href="#" style="--s:0;--d:1"><span class="l1">09:00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">سلمى بناني</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></a></li>
+                  <li><a class="bloc ok" href="#" style="--s:7;--d:1"><span class="l1">16:00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">يوسف الإدريسي</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></a></li>
+                  <li><a class="bloc pend" href="#" style="--s:9;--d:1"><span class="l1">18:00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm"><bdi>Imane Chraïbi</bdi></span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></a></li>
+                </ol></section>
+              <section class="col"><h3 class="col-h"><span class="jn">الأربعاء</span><span class="jd">16</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc pend" href="#" style="--s:0;--d:1"><span class="l1">09:00 <span class="new">جديد</span></span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">عمر الكتاني</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></a></li>
+                  <li><a class="bloc pend" href="#" style="--s:5;--d:1"><span class="l1">14:00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">سلمى بناني</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></a></li>
+                  <li><a class="bloc pend half" href="#" style="--s:8;--d:1"><span class="l1">17:00</span><span class="l2"><span class="nm">هند برادة</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></a></li>
+                  <li><a class="bloc cancel half2" href="#" style="--s:8;--d:1"><span class="l1">17:00</span><span class="l2"><span class="nm">رشيد العمراني</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>ملغى</span></a></li>
+                </ol></section>
+              <section class="col"><h3 class="col-h"><span class="jn">الخميس</span><span class="jd">17</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc cancel" href="#" style="--s:1;--d:1"><span class="l1">10:00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">ليلى بنسودة</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>ملغى</span></a></li>
+                  <li><a class="bloc pend court" href="#" style="--s:2;--d:.5"><svg class="ic" aria-hidden="true" style="color:var(--st)"><use href="#i-dots"/></svg><b>11:00</b><span class="nm">مهدي لحلو</span></a></li>
+                </ol></section>
+              <section class="col"><h3 class="col-h"><span class="jn">الجمعة</span><span class="jd">18</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc ok" href="#" style="--s:.5;--d:1"><span class="l1">09:30</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">ياسين التاهري</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></a></li>
+                  <li><a class="bloc pend" href="#" style="--s:6;--d:1"><span class="l1">15:00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="nm">سارة الفاسي</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></a></li>
+                </ol></section>
+              <section class="col"><h3 class="col-h"><span class="jn">السبت</span><span class="jd">19</span></h3>
+                <ol class="col-b">
+                  <li><a class="bloc pend" href="#" style="--s:1;--d:2"><span class="l1">10:00 – 12:00</span><span class="l2"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span class="nm">محمد أمين بنجلون العلوي الإسماعيلي</span></span><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></a></li>
+                </ol></section>
+              <section class="col"><h3 class="col-h"><span class="jn">الأحد</span><span class="jd">20</span></h3><ol class="col-b"></ol></section>
+            </div>
           </main>
         </div>
       </div>
-      <p class="legende" style="max-width:none">Encre : l'entrée active du menu a en plus un trait de 3 px au début (à droite en arabe) ; « اليوم » est plein encre. Un nom latin dans la page arabe est isolé (<code>&lt;bdi&gt;</code>) et s'écrit de gauche à droite.</p>
+      <p class="legende" style="max-width:none">En arabe, tout se retourne : le lundi est à droite, les heures à droite, les flèches pointent dans le sens de lecture (« الأسبوع السابق » à droite). Les heures s'écrivent « 09:00 ». Un nom en lettres latines reste isolé (<code>&lt;bdi&gt;</code>).</p>
     </figure>
   </div>
 
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1c. Jour, Argile, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro?view=day</div></div>
+        <div class="ecran pro-desk" data-theme="clay" lang="fr" dir="ltr">
+          <nav class="side" aria-label="Menu principal">
+            <a class="brandmark" href="#" aria-label="Rendo, votre agenda"><span class="mark" aria-hidden="true"></span>Rendo</a>
+            <ul class="nav">
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</a></li>
+            </ul>
+            <div class="me"><div class="who"><span class="avatar" aria-hidden="true">NT</span><span>Nadia Tazi</span></div><a class="link" href="#">Se déconnecter</a></div>
+          </nav>
+          <main class="main">
+            <div class="head-row">
+              <h1 class="h1">Votre agenda</h1>
+              <a class="btn btn-secondary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
+            </div>
+            <div class="barre">
+              <nav class="vues" aria-label="Affichage de l'agenda"><ul>
+                <li><a href="#" aria-current="true">Jour</a></li>
+                <li><a href="#">Semaine</a></li>
+                <li><a href="#">Mois</a></li>
+              </ul></nav>
+              <div class="navper">
+                <a class="btn btn-secondary btn-today" href="#">Aujourd'hui</a>
+                <a class="ibtn" href="#" aria-label="Jour précédent"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+                <a class="ibtn" href="#" aria-label="Jour suivant"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+                <h2 class="periode" aria-live="polite"><span class="today">Aujourd'hui</span>Mardi 15 décembre <span class="n">3 rendez-vous</span></h2>
+              </div>
+            </div>
+            <p class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span>Nouveau rendez-vous : Omar Kettani, mercredi 16 décembre à 9 h 00. <a class="link" href="#">Voir ce jour</a></span></p>
+            <ul class="liste">
+              <li><a class="rdv is-past" href="#"><span class="heure">9 h 00 – 10 h 00<span class="passe">Passé</span></span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="client">Youssef El Idrissi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv" href="#"><span class="heure">18 h 00 – 19 h 00</span><span class="client">Imane Chraïbi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul>
+            <p class="sr" role="status">Nouveau rendez-vous : Omar Kettani, mercredi 16 décembre à 9 h 00.</p>
+          </main>
+        </div>
+      </div>
+      <p class="legende" style="max-width:none">« Jour » reprend la liste de la version 1, pour un seul jour : heure de début et de fin, nom en entier, mode en mot, statut en entier (« Annulé par le client »). Le titre de la période devient « Aujourd'hui · Mardi 15 décembre », « Demain, mercredi 16 décembre », ou le jour en entier. Un rendez-vous qui arrive <strong>hors du jour affiché</strong> s'annonce dans un encadré avec « Voir ce jour » ; il reste jusqu'à ce que le professionnel quitte l'agenda ou ouvre ce jour.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1d. Mois, Argile, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro?view=month</div></div>
+        <div class="ecran pro-desk" data-theme="clay" lang="fr" dir="ltr">
+          <nav class="side" aria-label="Menu principal">
+            <a class="brandmark" href="#" aria-label="Rendo, votre agenda"><span class="mark" aria-hidden="true"></span>Rendo</a>
+            <ul class="nav">
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</a></li>
+            </ul>
+            <div class="me"><div class="who"><span class="avatar" aria-hidden="true">NT</span><span>Nadia Tazi</span></div><a class="link" href="#">Se déconnecter</a></div>
+          </nav>
+          <main class="main">
+            <div class="head-row">
+              <h1 class="h1">Votre agenda</h1>
+              <a class="btn btn-secondary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
+            </div>
+            <div class="barre">
+              <nav class="vues" aria-label="Affichage de l'agenda"><ul>
+                <li><a href="#">Jour</a></li>
+                <li><a href="#">Semaine</a></li>
+                <li><a href="#" aria-current="true">Mois</a></li>
+              </ul></nav>
+              <div class="navper">
+                <a class="btn btn-secondary btn-today" href="#">Aujourd'hui</a>
+                <a class="ibtn" href="#" aria-label="Mois précédent"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+                <a class="ibtn" href="#" aria-label="Mois suivant"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+                <h2 class="periode" id="m-fr" aria-live="polite">Décembre 2026</h2>
+              </div>
+            </div>
+            <table class="mois" aria-labelledby="m-fr">
+              <thead><tr><th scope="col">lundi</th><th scope="col">mardi</th><th scope="col">mercredi</th><th scope="col">jeudi</th><th scope="col">vendredi</th><th scope="col">samedi</th><th scope="col">dimanche</th></tr></thead>
+              <tbody>
+                <tr><td class="hors"></td>
+                  <td class="past"><a href="#" aria-label="Mardi 1er décembre, 1 rendez-vous"><span class="d">1</span><span class="cnt">1 rendez-vous</span></a></td>
+                  <td class="past"><a href="#" aria-label="Mercredi 2 décembre, 2 rendez-vous"><span class="d">2</span><span class="cnt">2 rendez-vous</span></a></td>
+                  <td class="past"><a href="#" aria-label="Jeudi 3 décembre, aucun rendez-vous"><span class="d">3</span></a></td>
+                  <td class="past"><a href="#" aria-label="Vendredi 4 décembre, 3 rendez-vous"><span class="d">4</span><span class="cnt">3 rendez-vous</span></a></td>
+                  <td class="past"><a href="#" aria-label="Samedi 5 décembre, aucun rendez-vous"><span class="d">5</span></a></td>
+                  <td class="past"><a href="#" aria-label="Dimanche 6 décembre, aucun rendez-vous"><span class="d">6</span></a></td></tr>
+                <tr><td class="past"><a href="#" aria-label="Lundi 7 décembre, 2 rendez-vous"><span class="d">7</span><span class="cnt">2 rendez-vous</span></a></td>
+                  <td class="past"><a href="#" aria-label="Mardi 8 décembre, 1 rendez-vous"><span class="d">8</span><span class="cnt">1 rendez-vous</span></a></td>
+                  <td class="past"><a href="#" aria-label="Mercredi 9 décembre, 4 rendez-vous"><span class="d">9</span><span class="cnt">4 rendez-vous</span></a></td>
+                  <td class="past"><a href="#" aria-label="Jeudi 10 décembre, 2 rendez-vous"><span class="d">10</span><span class="cnt">2 rendez-vous</span></a></td>
+                  <td class="past"><a href="#" aria-label="Vendredi 11 décembre, 1 rendez-vous"><span class="d">11</span><span class="cnt">1 rendez-vous</span></a></td>
+                  <td class="past"><a href="#" aria-label="Samedi 12 décembre, aucun rendez-vous"><span class="d">12</span></a></td>
+                  <td class="past"><a href="#" aria-label="Dimanche 13 décembre, aucun rendez-vous"><span class="d">13</span></a></td></tr>
+                <tr><td class="past"><a href="#" aria-label="Lundi 14 décembre, 2 rendez-vous"><span class="d">14</span><span class="cnt">2 rendez-vous</span></a></td>
+                  <td><a href="#" aria-current="date" aria-label="Aujourd'hui, mardi 15 décembre, 3 rendez-vous"><span class="d">15</span><span class="cnt">3 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Mercredi 16 décembre, 3 rendez-vous"><span class="d">16</span><span class="cnt">3 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Jeudi 17 décembre, 1 rendez-vous"><span class="d">17</span><span class="cnt">1 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Vendredi 18 décembre, 2 rendez-vous"><span class="d">18</span><span class="cnt">2 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Samedi 19 décembre, 1 rendez-vous"><span class="d">19</span><span class="cnt">1 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Dimanche 20 décembre, aucun rendez-vous"><span class="d">20</span></a></td></tr>
+                <tr><td><a href="#" aria-label="Lundi 21 décembre, 2 rendez-vous"><span class="d">21</span><span class="cnt">2 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Mardi 22 décembre, 1 rendez-vous"><span class="d">22</span><span class="cnt">1 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Mercredi 23 décembre, 3 rendez-vous"><span class="d">23</span><span class="cnt">3 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Jeudi 24 décembre, aucun rendez-vous"><span class="d">24</span></a></td>
+                  <td><a href="#" aria-label="Vendredi 25 décembre, aucun rendez-vous"><span class="d">25</span></a></td>
+                  <td><a href="#" aria-label="Samedi 26 décembre, aucun rendez-vous"><span class="d">26</span></a></td>
+                  <td><a href="#" aria-label="Dimanche 27 décembre, aucun rendez-vous"><span class="d">27</span></a></td></tr>
+                <tr><td><a href="#" aria-label="Lundi 28 décembre, 1 rendez-vous"><span class="d">28</span><span class="cnt">1 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Mardi 29 décembre, aucun rendez-vous"><span class="d">29</span></a></td>
+                  <td><a href="#" aria-label="Mercredi 30 décembre, 2 rendez-vous"><span class="d">30</span><span class="cnt">2 rendez-vous</span></a></td>
+                  <td><a href="#" aria-label="Jeudi 31 décembre, aucun rendez-vous"><span class="d">31</span></a></td>
+                  <td class="hors"></td><td class="hors"></td><td class="hors"></td></tr>
+              </tbody>
+            </table>
+          </main>
+        </div>
+      </div>
+      <p class="legende" style="max-width:none">Chaque jour est une case cliquable qui ouvre l'affichage « Jour » de cette date. Le nombre compte les rendez-vous <strong>non annulés</strong> ; un jour sans rendez-vous n'a que son numéro. Aujourd'hui est entouré aux couleurs « jour en cours » du thème ; les jours passés ont un numéro plus pâle. Les cases hors du mois sont vides.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1e. Mois, Encre, arabe</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro?view=month</div></div>
+        <div class="ecran pro-desk" data-theme="ink" lang="ar" dir="rtl">
+          <nav class="side" aria-label="القائمة الرئيسية">
+            <a class="brandmark" href="#" aria-label="Rendo، جدول مواعيدكم"><span class="mark" aria-hidden="true"></span><bdi>Rendo</bdi></a>
+            <ul class="nav">
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>جدول المواعيد</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>الزبائن</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>رابطكم</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>الإعدادات</a></li>
+            </ul>
+            <div class="me"><div class="who"><span class="avatar" aria-hidden="true">ن ت</span><span>نادية التازي</span></div><a class="link" href="#">تسجيل الخروج</a></div>
+          </nav>
+          <main class="main">
+            <div class="head-row">
+              <h1 class="h1">جدول مواعيدكم</h1>
+              <a class="btn btn-secondary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>رابط الحجز الخاص بكم</a>
+            </div>
+            <div class="barre">
+              <nav class="vues" aria-label="طريقة عرض جدول المواعيد"><ul>
+                <li><a href="#">يوم</a></li>
+                <li><a href="#">أسبوع</a></li>
+                <li><a href="#" aria-current="true">شهر</a></li>
+              </ul></nav>
+              <div class="navper">
+                <a class="btn btn-secondary btn-today" href="#">اليوم</a>
+                <a class="ibtn" href="#" aria-label="الشهر السابق"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+                <a class="ibtn" href="#" aria-label="الشهر التالي"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+                <h2 class="periode" id="m-ar" aria-live="polite">دجنبر 2026</h2>
+              </div>
+            </div>
+            <table class="mois" aria-labelledby="m-ar">
+              <thead><tr><th scope="col">الإثنين</th><th scope="col">الثلاثاء</th><th scope="col">الأربعاء</th><th scope="col">الخميس</th><th scope="col">الجمعة</th><th scope="col">السبت</th><th scope="col">الأحد</th></tr></thead>
+              <tbody>
+                <tr><td class="hors"></td>
+                  <td class="past"><a href="#"><span class="d">1</span><span class="cnt">موعد واحد</span></a></td>
+                  <td class="past"><a href="#"><span class="d">2</span><span class="cnt">موعدان</span></a></td>
+                  <td class="past"><a href="#"><span class="d">3</span></a></td>
+                  <td class="past"><a href="#"><span class="d">4</span><span class="cnt">3 مواعيد</span></a></td>
+                  <td class="past"><a href="#"><span class="d">5</span></a></td>
+                  <td class="past"><a href="#"><span class="d">6</span></a></td></tr>
+                <tr><td class="past"><a href="#"><span class="d">7</span><span class="cnt">موعدان</span></a></td>
+                  <td class="past"><a href="#"><span class="d">8</span><span class="cnt">موعد واحد</span></a></td>
+                  <td class="past"><a href="#"><span class="d">9</span><span class="cnt">4 مواعيد</span></a></td>
+                  <td class="past"><a href="#"><span class="d">10</span><span class="cnt">موعدان</span></a></td>
+                  <td class="past"><a href="#"><span class="d">11</span><span class="cnt">موعد واحد</span></a></td>
+                  <td class="past"><a href="#"><span class="d">12</span></a></td>
+                  <td class="past"><a href="#"><span class="d">13</span></a></td></tr>
+                <tr><td class="past"><a href="#"><span class="d">14</span><span class="cnt">موعدان</span></a></td>
+                  <td><a href="#" aria-current="date"><span class="d">15</span><span class="cnt">3 مواعيد</span></a></td>
+                  <td><a href="#"><span class="d">16</span><span class="cnt">3 مواعيد</span></a></td>
+                  <td><a href="#"><span class="d">17</span><span class="cnt">موعد واحد</span></a></td>
+                  <td><a href="#"><span class="d">18</span><span class="cnt">موعدان</span></a></td>
+                  <td><a href="#"><span class="d">19</span><span class="cnt">موعد واحد</span></a></td>
+                  <td><a href="#"><span class="d">20</span></a></td></tr>
+                <tr><td><a href="#"><span class="d">21</span><span class="cnt">موعدان</span></a></td>
+                  <td><a href="#"><span class="d">22</span><span class="cnt">موعد واحد</span></a></td>
+                  <td><a href="#"><span class="d">23</span><span class="cnt">3 مواعيد</span></a></td>
+                  <td><a href="#"><span class="d">24</span></a></td><td><a href="#"><span class="d">25</span></a></td><td><a href="#"><span class="d">26</span></a></td><td><a href="#"><span class="d">27</span></a></td></tr>
+                <tr><td><a href="#"><span class="d">28</span><span class="cnt">موعد واحد</span></a></td>
+                  <td><a href="#"><span class="d">29</span></a></td>
+                  <td><a href="#"><span class="d">30</span><span class="cnt">موعدان</span></a></td>
+                  <td><a href="#"><span class="d">31</span></a></td>
+                  <td class="hors"></td><td class="hors"></td><td class="hors"></td></tr>
+              </tbody>
+            </table>
+          </main>
+        </div>
+      </div>
+      <p class="legende" style="max-width:none">Le lundi est à droite. Le nombre suit les formes de l'arabe (« موعد واحد », « موعدان », « 3 مواعيد ») : c'est la même clé que le nombre par jour de la version 1. Nom du mois « دجنبر » (usage marocain) ; à faire relire.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 2. TÉLÉPHONE =========================================================== -->
   <h2 class="section">2. Téléphone (le professionnel hors du bureau)</h2>
-  <p class="section-note">Le titre en haut, le bouton « Votre lien de réservation » juste dessous (visible sans défiler), puis les jours. Chaque rendez-vous tient sur trois lignes : heure et statut, nom du client, mode. Le menu est en bas, à portée du pouce.</p>
+  <p class="section-note">En haut : « Votre agenda » et « Aujourd'hui ». Dessous : le bouton du lien, puis le choix de l'affichage sur toute la largeur, puis la période entre les deux flèches. Le menu reste en bas. À la première ouverture sur téléphone, c'est « Jour ».</p>
   <div class="rangee">
     <figure>
-      <figcaption>2a. Argile, français</figcaption>
+      <figcaption>2a. Jour (affichage à l'ouverture sur téléphone), Argile, français</figcaption>
       <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
-        <header class="topbar"><h1 class="h1">Votre agenda</h1></header>
+        <header class="topbar"><h1 class="h1">Votre agenda</h1><a class="btn btn-secondary btn-today" href="#">Aujourd'hui</a></header>
         <main class="content">
           <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
-          <section class="jour">
-            <h2 class="jour-h"><span class="today">Aujourd'hui</span>Mardi 15 décembre</h2>
-            <ul class="liste">
-              <li><a class="rdv is-past" href="#"><span class="heure">9 h 00 – 10 h 00 · Passé</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              <li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Youssef El Idrissi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              <li><a class="rdv" href="#"><span class="heure">18 h 00 – 19 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Imane Chraïbi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-            </ul>
-          </section>
-          <section class="jour">
-            <h2 class="jour-h">Demain, mercredi 16 décembre</h2>
-            <ul class="liste">
-              <li><a class="rdv is-new" href="#"><span class="heure">9 h 00 – 10 h 00</span><span class="tags"><span class="tag tag-new">Nouveau</span></span><span class="client">Omar Kettani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio · Réservé</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-            </ul>
-          </section>
+          <div class="barre">
+            <nav class="vues" aria-label="Affichage de l'agenda"><ul>
+              <li><a href="#" aria-current="true">Jour</a></li><li><a href="#">Semaine</a></li><li><a href="#">Mois</a></li>
+            </ul></nav>
+            <div class="navper">
+              <a class="ibtn" href="#" aria-label="Jour précédent"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+              <h2 class="periode" aria-live="polite"><span class="today">Aujourd'hui</span>Mardi 15 décembre</h2>
+              <a class="ibtn" href="#" aria-label="Jour suivant"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+            </div>
+          </div>
+          <p class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span>Nouveau rendez-vous : Omar Kettani, mercredi 16 décembre à 9 h 00. <a class="link" href="#">Voir ce jour</a></span></p>
+          <ul class="liste">
+            <li><a class="rdv is-past" href="#"><span class="heure">9 h 00 – 10 h 00 · Passé</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Youssef El Idrissi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="rdv" href="#"><span class="heure">18 h 00 – 19 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Imane Chraïbi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+          </ul>
         </main>
         <nav aria-label="Menu principal"><ul class="tabbar">
           <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>Agenda</a></li>
@@ -274,27 +654,30 @@ figure.large figcaption{max-width:none}
           <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>Réglages</a></li>
         </ul></nav>
       </div></div>
-      <p class="legende">Sur téléphone, le nombre de rendez-vous par jour n'est pas écrit (place). « Nouveau » prend la place du statut à droite ; le statut passe alors à côté du mode.</p>
+      <p class="legende">Chaque rendez-vous sur trois lignes, comme dans la version 1. Les flèches font passer d'un jour à l'autre (le glissement du doigt n'est pas prévu : il n'est ni visible ni accessible au clavier). Omar vient de réserver pour demain : l'encadré le signale.</p>
     </figure>
     <figure>
-      <figcaption>2b. Nuit et safran, arabe</figcaption>
+      <figcaption>2b. Jour, Nuit et safran, arabe</figcaption>
       <div class="tel"><div class="ecran m" data-theme="night-saffron" lang="ar" dir="rtl">
-        <header class="topbar"><h1 class="h1">جدول مواعيدكم</h1></header>
+        <header class="topbar"><h1 class="h1">جدول مواعيدكم</h1><a class="btn btn-secondary btn-today" href="#">اليوم</a></header>
         <main class="content">
           <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>رابط الحجز الخاص بكم</a>
-          <section class="jour">
-            <h2 class="jour-h"><span class="today">اليوم</span>الثلاثاء 15 دجنبر</h2>
-            <ul class="liste">
-              <li><a class="rdv" href="#"><span class="heure">16:00 – 17:00</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></span><span class="client">يوسف الإدريسي</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-            </ul>
-          </section>
-          <section class="jour">
-            <h2 class="jour-h">غدًا، الأربعاء 16 دجنبر</h2>
-            <ul class="liste">
-              <li><a class="rdv" href="#"><span class="heure">14:00 – 15:00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></span><span class="client">سلمى بناني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              <li><a class="rdv is-cancelled" href="#"><span class="heure">17:00 – 18:00</span><span class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>ألغيتموه</span></span><span class="client">رشيد العمراني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-            </ul>
-          </section>
+          <div class="barre">
+            <nav class="vues" aria-label="طريقة عرض جدول المواعيد"><ul>
+              <li><a href="#" aria-current="true">يوم</a></li><li><a href="#">أسبوع</a></li><li><a href="#">شهر</a></li>
+            </ul></nav>
+            <div class="navper">
+              <a class="ibtn" href="#" aria-label="اليوم السابق"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+              <h2 class="periode" aria-live="polite">غدًا، الأربعاء 16 دجنبر</h2>
+              <a class="ibtn" href="#" aria-label="اليوم التالي"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+            </div>
+          </div>
+          <ul class="liste">
+            <li><a class="rdv is-new" href="#"><span class="heure">09:00 – 10:00</span><span class="tags"><span class="tag tag-new">جديد</span></span><span class="client">عمر الكتاني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو · محجوز</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="rdv" href="#"><span class="heure">14:00 – 15:00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></span><span class="client">سلمى بناني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="rdv" href="#"><span class="heure">17:00 – 18:00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></span><span class="client">هند برادة</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="rdv is-cancelled" href="#"><span class="heure">17:00 – 18:00</span><span class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>ألغاه الزبون</span></span><span class="client">رشيد العمراني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+          </ul>
         </main>
         <nav aria-label="القائمة الرئيسية"><ul class="tabbar">
           <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>جدول المواعيد</a></li>
@@ -303,110 +686,420 @@ figure.large figcaption{max-width:none}
           <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>الإعدادات</a></li>
         </ul></nav>
       </div></div>
-      <p class="legende">Nuit et safran : « اليوم » en indigo clair bordé d'indigo (valeurs du thème pour le jour en cours).</p>
+      <p class="legende">Le jour suivant (demain). À même heure, le rendez-vous actif passe avant l'annulé. La flèche « اليوم السابق » est à droite.</p>
     </figure>
   </div>
 
-  <h2 class="section">3. États</h2>
   <div class="rangee">
     <figure>
-      <figcaption>3a. Aucun rendez-vous (créneaux indiqués)</figcaption>
+      <figcaption>2c. Semaine, Argile, français : la semaine en liste</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><h1 class="h1">Votre agenda</h1><a class="btn btn-secondary btn-today" href="#">Aujourd'hui</a></header>
+        <main class="content">
+          <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
+          <div class="barre">
+            <nav class="vues" aria-label="Affichage de l'agenda"><ul>
+              <li><a href="#">Jour</a></li><li><a href="#" aria-current="true">Semaine</a></li><li><a href="#">Mois</a></li>
+            </ul></nav>
+            <div class="navper">
+              <a class="ibtn" href="#" aria-label="Semaine précédente"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+              <h2 class="periode" aria-live="polite">14 – 20 décembre 2026</h2>
+              <a class="ibtn" href="#" aria-label="Semaine suivante"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+            </div>
+          </div>
+          <section class="jour"><h3 class="jour-h">Lundi 14 décembre</h3>
+            <ul class="liste">
+              <li><a class="rdv is-past" href="#"><span class="heure">10 h 00 – 11 h 00 · Passé</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv is-past" href="#"><span class="heure">17 h 00 – 18 h 00 · Passé</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Karim Alaoui</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul></section>
+          <section class="jour"><h3 class="jour-h"><span class="today">Aujourd'hui</span>Mardi 15 décembre</h3>
+            <ul class="liste">
+              <li><a class="rdv is-past" href="#"><span class="heure">9 h 00 – 10 h 00 · Passé</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Youssef El Idrissi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv" href="#"><span class="heure">18 h 00 – 19 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Imane Chraïbi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul></section>
+          <section class="jour"><h3 class="jour-h">Demain, mercredi 16 décembre</h3>
+            <ul class="liste">
+              <li><a class="rdv is-new" href="#"><span class="heure">9 h 00 – 10 h 00</span><span class="tags"><span class="tag tag-new">Nouveau</span></span><span class="client">Omar Kettani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio · Réservé</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv" href="#"><span class="heure">14 h 00 – 15 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv" href="#"><span class="heure">17 h 00 – 18 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Hind Berrada</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv is-cancelled" href="#"><span class="heure">17 h 00 – 18 h 00</span><span class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé par le client</span></span><span class="client">Rachid Amrani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul></section>
+          <section class="jour"><h3 class="jour-h">Jeudi 17 décembre</h3>
+            <ul class="liste">
+              <li><a class="rdv is-cancelled" href="#"><span class="heure">10 h 00 – 11 h 00</span><span class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé par vous</span></span><span class="client">Leïla Bensouda</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv" href="#"><span class="heure">11 h 00 – 11 h 30</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Mehdi Lahlou</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul></section>
+          <section class="jour"><h3 class="jour-h">Vendredi 18 décembre</h3>
+            <ul class="liste">
+              <li><a class="rdv" href="#"><span class="heure">9 h 30 – 10 h 30</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Yassine Tahiri</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv" href="#"><span class="heure">15 h 00 – 16 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Sara Fassi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul></section>
+          <section class="jour"><h3 class="jour-h">Samedi 19 décembre</h3>
+            <ul class="liste">
+              <li><a class="rdv" href="#"><span class="heure">10 h 00 – 12 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Mohamed Amine Benjelloun El Alaoui Ismaili</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul></section>
+          <section class="jour-vide"><h3 class="jour-h">Dimanche 20 décembre</h3><p class="muted small">Aucun rendez-vous</p></section>
+        </main>
+        <nav aria-label="Menu principal"><ul class="tabbar">
+          <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>Agenda</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>Clients</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span>Votre lien</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>Réglages</a></li>
+        </ul></nav>
+      </div></div>
+      <p class="legende"><strong>Ma proposition pour la semaine sur téléphone</strong> : une grille de 7 colonnes à 360 px laisserait moins de 45 px par jour, les noms ne tiendraient pas et les cases seraient trop petites pour le doigt. La semaine s'affiche donc <strong>en liste</strong> : les sept jours l'un sous l'autre, avec les mêmes lignes que « Jour ». Un jour sans rendez-vous tient sur une seule ligne pâle (« Aucun rendez-vous »), pour que la semaine reste entière. On fait défiler la semaine du doigt ; les flèches passent à la semaine suivante.</p>
+    </figure>
+    <figure>
+      <figcaption>2d. Semaine, Encre, arabe (début de la liste)</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="ink" lang="ar" dir="rtl">
+        <header class="topbar"><h1 class="h1">جدول مواعيدكم</h1><a class="btn btn-secondary btn-today" href="#">اليوم</a></header>
+        <main class="content">
+          <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>رابط الحجز الخاص بكم</a>
+          <div class="barre">
+            <nav class="vues" aria-label="طريقة عرض جدول المواعيد"><ul>
+              <li><a href="#">يوم</a></li><li><a href="#" aria-current="true">أسبوع</a></li><li><a href="#">شهر</a></li>
+            </ul></nav>
+            <div class="navper">
+              <a class="ibtn" href="#" aria-label="الأسبوع السابق"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+              <h2 class="periode" aria-live="polite">14 – 20 دجنبر 2026</h2>
+              <a class="ibtn" href="#" aria-label="الأسبوع التالي"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+            </div>
+          </div>
+          <section class="jour-vide"><h3 class="jour-h">الإثنين 14 دجنبر</h3><p class="muted small">لا مواعيد</p></section>
+          <section class="jour"><h3 class="jour-h"><span class="today">اليوم</span>الثلاثاء 15 دجنبر</h3>
+            <ul class="liste">
+              <li><a class="rdv" href="#"><span class="heure">16:00 – 17:00</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></span><span class="client">يوسف الإدريسي</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul></section>
+          <section class="jour"><h3 class="jour-h">غدًا، الأربعاء 16 دجنبر</h3>
+            <ul class="liste">
+              <li><a class="rdv" href="#"><span class="heure">14:00 – 15:00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></span><span class="client">سلمى بناني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="rdv is-cancelled" href="#"><span class="heure">17:00 – 18:00</span><span class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>ألغيتموه</span></span><span class="client">رشيد العمراني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul></section>
+          <section class="jour-vide"><h3 class="jour-h">الخميس 17 دجنبر</h3><p class="muted small">لا مواعيد</p></section>
+          <p class="small muted">… الجمعة إلى الأحد بنفس الطريقة.</p>
+        </main>
+        <nav aria-label="القائمة الرئيسية"><ul class="tabbar">
+          <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>جدول المواعيد</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>الزبائن</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span>رابطكم</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>الإعدادات</a></li>
+        </ul></nav>
+      </div></div>
+      <p class="legende">La dernière ligne grise (« … vendredi à dimanche de la même façon ») n'est là que pour la maquette.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>2e. Mois, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><h1 class="h1">Votre agenda</h1><a class="btn btn-secondary btn-today" href="#">Aujourd'hui</a></header>
+        <main class="content">
+          <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
+          <div class="barre">
+            <nav class="vues" aria-label="Affichage de l'agenda"><ul>
+              <li><a href="#">Jour</a></li><li><a href="#">Semaine</a></li><li><a href="#" aria-current="true">Mois</a></li>
+            </ul></nav>
+            <div class="navper">
+              <a class="ibtn" href="#" aria-label="Mois précédent"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+              <h2 class="periode" id="m-tel-fr" aria-live="polite">Décembre 2026</h2>
+              <a class="ibtn" href="#" aria-label="Mois suivant"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+            </div>
+          </div>
+          <div class="mois-wrap">
+          <table class="mois" aria-labelledby="m-tel-fr">
+            <thead><tr><th scope="col" aria-label="lundi">lun.</th><th scope="col" aria-label="mardi">mar.</th><th scope="col" aria-label="mercredi">mer.</th><th scope="col" aria-label="jeudi">jeu.</th><th scope="col" aria-label="vendredi">ven.</th><th scope="col" aria-label="samedi">sam.</th><th scope="col" aria-label="dimanche">dim.</th></tr></thead>
+            <tbody>
+              <tr><td class="hors"></td><td class="past"><a href="#" aria-label="Mardi 1er décembre, 1 rendez-vous"><span class="d">1</span><span class="cnt">1</span></a></td><td class="past"><a href="#" aria-label="Mercredi 2 décembre, 2 rendez-vous"><span class="d">2</span><span class="cnt">2</span></a></td><td class="past"><a href="#" aria-label="Jeudi 3 décembre, aucun rendez-vous"><span class="d">3</span></a></td><td class="past"><a href="#" aria-label="Vendredi 4 décembre, 3 rendez-vous"><span class="d">4</span><span class="cnt">3</span></a></td><td class="past"><a href="#"><span class="d">5</span></a></td><td class="past"><a href="#"><span class="d">6</span></a></td></tr>
+              <tr><td class="past"><a href="#"><span class="d">7</span><span class="cnt">2</span></a></td><td class="past"><a href="#"><span class="d">8</span><span class="cnt">1</span></a></td><td class="past"><a href="#"><span class="d">9</span><span class="cnt">4</span></a></td><td class="past"><a href="#"><span class="d">10</span><span class="cnt">2</span></a></td><td class="past"><a href="#"><span class="d">11</span><span class="cnt">1</span></a></td><td class="past"><a href="#"><span class="d">12</span></a></td><td class="past"><a href="#"><span class="d">13</span></a></td></tr>
+              <tr><td class="past"><a href="#"><span class="d">14</span><span class="cnt">2</span></a></td><td><a href="#" aria-current="date" aria-label="Aujourd'hui, mardi 15 décembre, 3 rendez-vous"><span class="d">15</span><span class="cnt">3</span></a></td><td><a href="#"><span class="d">16</span><span class="cnt">3</span></a></td><td><a href="#"><span class="d">17</span><span class="cnt">1</span></a></td><td><a href="#"><span class="d">18</span><span class="cnt">2</span></a></td><td><a href="#"><span class="d">19</span><span class="cnt">1</span></a></td><td><a href="#"><span class="d">20</span></a></td></tr>
+              <tr><td><a href="#"><span class="d">21</span><span class="cnt">2</span></a></td><td><a href="#"><span class="d">22</span><span class="cnt">1</span></a></td><td><a href="#"><span class="d">23</span><span class="cnt">3</span></a></td><td><a href="#"><span class="d">24</span></a></td><td><a href="#"><span class="d">25</span></a></td><td><a href="#"><span class="d">26</span></a></td><td><a href="#"><span class="d">27</span></a></td></tr>
+              <tr><td><a href="#"><span class="d">28</span><span class="cnt">1</span></a></td><td><a href="#"><span class="d">29</span></a></td><td><a href="#"><span class="d">30</span><span class="cnt">2</span></a></td><td><a href="#"><span class="d">31</span></a></td><td class="hors"></td><td class="hors"></td><td class="hors"></td></tr>
+            </tbody>
+          </table>
+          </div>
+          <p class="small muted">Le chiffre sous la date : le nombre de rendez-vous du jour. Touchez un jour pour le voir.</p>
+        </main>
+        <nav aria-label="Menu principal"><ul class="tabbar">
+          <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>Agenda</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>Clients</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span>Votre lien</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>Réglages</a></li>
+        </ul></nav>
+      </div></div>
+      <p class="legende">La grille va d'un bord à l'autre de l'écran : chaque case fait au moins 48 px de large. Sous la date, <strong>un nombre</strong> (plutôt qu'un point : il dit en plus combien). Une courte phrase sous la grille explique ce nombre. Un appui ouvre « Jour » à cette date.</p>
+    </figure>
+    <figure>
+      <figcaption>2f. Mois, Nuit et safran, arabe</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="night-saffron" lang="ar" dir="rtl">
+        <header class="topbar"><h1 class="h1">جدول مواعيدكم</h1><a class="btn btn-secondary btn-today" href="#">اليوم</a></header>
+        <main class="content">
+          <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>رابط الحجز الخاص بكم</a>
+          <div class="barre">
+            <nav class="vues" aria-label="طريقة عرض جدول المواعيد"><ul>
+              <li><a href="#">يوم</a></li><li><a href="#">أسبوع</a></li><li><a href="#" aria-current="true">شهر</a></li>
+            </ul></nav>
+            <div class="navper">
+              <a class="ibtn" href="#" aria-label="الشهر السابق"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+              <h2 class="periode" id="m-tel-ar" aria-live="polite">دجنبر 2026</h2>
+              <a class="ibtn" href="#" aria-label="الشهر التالي"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+            </div>
+          </div>
+          <div class="mois-wrap">
+          <table class="mois" aria-labelledby="m-tel-ar">
+            <thead><tr><th scope="col" aria-label="الإثنين">ن</th><th scope="col" aria-label="الثلاثاء">ث</th><th scope="col" aria-label="الأربعاء">ر</th><th scope="col" aria-label="الخميس">خ</th><th scope="col" aria-label="الجمعة">ج</th><th scope="col" aria-label="السبت">س</th><th scope="col" aria-label="الأحد">ح</th></tr></thead>
+            <tbody>
+              <tr><td class="hors"></td><td class="past"><a href="#"><span class="d">1</span><span class="cnt">1</span></a></td><td class="past"><a href="#"><span class="d">2</span><span class="cnt">2</span></a></td><td class="past"><a href="#"><span class="d">3</span></a></td><td class="past"><a href="#"><span class="d">4</span><span class="cnt">3</span></a></td><td class="past"><a href="#"><span class="d">5</span></a></td><td class="past"><a href="#"><span class="d">6</span></a></td></tr>
+              <tr><td class="past"><a href="#"><span class="d">7</span><span class="cnt">2</span></a></td><td class="past"><a href="#"><span class="d">8</span><span class="cnt">1</span></a></td><td class="past"><a href="#"><span class="d">9</span><span class="cnt">4</span></a></td><td class="past"><a href="#"><span class="d">10</span><span class="cnt">2</span></a></td><td class="past"><a href="#"><span class="d">11</span><span class="cnt">1</span></a></td><td class="past"><a href="#"><span class="d">12</span></a></td><td class="past"><a href="#"><span class="d">13</span></a></td></tr>
+              <tr><td class="past"><a href="#"><span class="d">14</span><span class="cnt">2</span></a></td><td><a href="#" aria-current="date"><span class="d">15</span><span class="cnt">3</span></a></td><td><a href="#"><span class="d">16</span><span class="cnt">3</span></a></td><td><a href="#"><span class="d">17</span><span class="cnt">1</span></a></td><td><a href="#"><span class="d">18</span><span class="cnt">2</span></a></td><td><a href="#"><span class="d">19</span><span class="cnt">1</span></a></td><td><a href="#"><span class="d">20</span></a></td></tr>
+              <tr><td><a href="#"><span class="d">21</span><span class="cnt">2</span></a></td><td><a href="#"><span class="d">22</span><span class="cnt">1</span></a></td><td><a href="#"><span class="d">23</span><span class="cnt">3</span></a></td><td><a href="#"><span class="d">24</span></a></td><td><a href="#"><span class="d">25</span></a></td><td><a href="#"><span class="d">26</span></a></td><td><a href="#"><span class="d">27</span></a></td></tr>
+              <tr><td><a href="#"><span class="d">28</span><span class="cnt">1</span></a></td><td><a href="#"><span class="d">29</span></a></td><td><a href="#"><span class="d">30</span><span class="cnt">2</span></a></td><td><a href="#"><span class="d">31</span></a></td><td class="hors"></td><td class="hors"></td><td class="hors"></td></tr>
+            </tbody>
+          </table>
+          </div>
+          <p class="small muted">الرقم تحت التاريخ: عدد مواعيد ذلك اليوم. المسوا يومًا لعرضه.</p>
+        </main>
+        <nav aria-label="القائمة الرئيسية"><ul class="tabbar">
+          <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>جدول المواعيد</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>الزبائن</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span>رابطكم</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>الإعدادات</a></li>
+        </ul></nav>
+      </div></div>
+      <p class="legende">Les jours de la semaine en une lettre (ن ث ر خ ج س ح), le nom entier est lu par le lecteur d'écran. Aujourd'hui en indigo clair bordé (valeurs « jour en cours » de Nuit et safran).</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 3. CLAVIER ET LECTEUR D'ÉCRAN =========================================================== -->
+  <h2 class="section">3. Sélecteur, navigation, clavier et lecteur d'écran</h2>
+  <p class="section-note">Le choix de l'affichage est un petit menu de trois liens ; l'affichage en cours est marqué par un fond, un contour et le gras (jamais la couleur seule) et annoncé « page en cours ». Les flèches ont un nom qui dit ce qu'elles font.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>3a. Focus clavier sur « Semaine suivante »</figcaption>
       <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="barre">
+          <nav class="vues" aria-label="Affichage de l'agenda"><ul>
+            <li><a href="#">Jour</a></li><li><a href="#" aria-current="true">Semaine</a></li><li><a href="#">Mois</a></li>
+          </ul></nav>
+          <div class="navper">
+            <a class="btn btn-secondary btn-today" href="#">Aujourd'hui</a>
+            <a class="ibtn" href="#" aria-label="Semaine précédente"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+            <a class="ibtn is-focus" href="#" aria-label="Semaine suivante"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+          </div>
+          <h2 class="periode" aria-live="polite">21 – 27 décembre 2026</h2>
+        </div>
+      </div></div></div>
+      <p class="legende">Après un appui sur une flèche, le focus <strong>reste sur la flèche</strong> (on peut appuyer plusieurs fois de suite) et la nouvelle période est lue : « 21 – 27 décembre 2026 ». Une semaine à cheval sur deux mois : « 28 décembre 2026 – 3 janvier 2027 ».</p>
+    </figure>
+    <figure>
+      <figcaption>3b. Ce que lit le lecteur d'écran</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content small">
+        <ul class="stack" style="gap:.5em">
+          <li>« Affichage de l'agenda, navigation » : « Jour, lien » · « Semaine, lien, page en cours » · « Mois, lien ».</li>
+          <li>« Aujourd'hui, lien ».</li>
+          <li>Flèches : « Jour précédent / Jour suivant », « Semaine précédente / Semaine suivante », « Mois précédent / Mois suivant ».</li>
+          <li>Semaine : un titre par jour (« mardi 15 décembre »), puis chaque rendez-vous : « Mardi 15 décembre, 16 h 00 à 17 h 00, Youssef El Idrissi, visio, confirmé ».</li>
+          <li>Mois : chaque case : « Aujourd'hui, mardi 15 décembre, 3 rendez-vous », date du jour annoncée.</li>
+        </ul>
+      </div></div></div>
+      <p class="legende">Ordre au clavier : menu → titre → « Votre lien de réservation » → affichage (Jour, Semaine, Mois) → Aujourd'hui → flèches → rendez-vous (ou cases du mois). Sur téléphone, « Aujourd'hui » est dans la barre du haut et vient juste après le titre.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 4. ÉTATS =========================================================== -->
+  <h2 class="section">4. États</h2>
+  <p class="section-note">« Agenda vide » veut dire : aucun rendez-vous aujourd'hui ni plus tard. C'est seulement dans ce cas que le bouton du lien devient plein (comme dans la version 1). Une période vide dans un agenda qui a des rendez-vous ailleurs garde le bouton à contour et propose d'aller au prochain rendez-vous.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>4a. Agenda vide (créneaux indiqués), tous les affichages</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="barre">
+          <nav class="vues" aria-label="Affichage de l'agenda"><ul><li><a href="#" aria-current="true">Jour</a></li><li><a href="#">Semaine</a></li><li><a href="#">Mois</a></li></ul></nav>
+          <div class="navper"><a class="ibtn" href="#" aria-label="Jour précédent"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a><h2 class="periode"><span class="today">Aujourd'hui</span>Mardi 15 décembre</h2><a class="ibtn" href="#" aria-label="Jour suivant"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div>
+        </div>
         <div class="card vide">
           <span class="vide-ic" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span>
-          <h2 style="font-size:1.125em;font-weight:600">Aucun rendez-vous pour le moment.</h2>
+          <h3 style="font-size:1.125em;font-weight:600">Aucun rendez-vous pour le moment.</h3>
           <p class="muted">Envoyez votre lien à vos clients : ils choisiront leur créneau, sans rien installer.</p>
           <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
         </div>
       </div></div></div>
-      <p class="legende">C'est l'arrivée juste après l'inscription. Le bouton du lien devient l'action principale (plein), à la place du bouton à contour du haut, qui disparaît : un seul bouton du lien à l'écran.</p>
+      <p class="legende">Arrivée juste après l'inscription. Le bouton à contour du haut disparaît : un seul bouton du lien, plein. En « Semaine » et « Mois », la même carte prend la place de la grille ou de la liste (la grille vide n'apporterait rien).</p>
     </figure>
     <figure>
-      <figcaption>3b. Aucun créneau indiqué (inscription arrêtée à P3)</figcaption>
-      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+      <figcaption>4b. Aucun créneau indiqué, tous les affichages</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="barre">
+          <nav class="vues" aria-label="Affichage de l'agenda"><ul><li><a href="#" aria-current="true">Jour</a></li><li><a href="#">Semaine</a></li><li><a href="#">Mois</a></li></ul></nav>
+        </div>
         <div class="card vide">
           <span class="vide-ic" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span>
-          <h2 style="font-size:1.125em;font-weight:600">Vous n'avez pas encore de créneaux.</h2>
+          <h3 style="font-size:1.125em;font-weight:600">Vous n'avez pas encore de créneaux.</h3>
           <p class="muted">Vos clients ne peuvent pas encore réserver. Indiquez vos jours et vos heures.</p>
           <a class="btn btn-primary btn-block" href="#">Indiquer vos créneaux</a>
           <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
         </div>
       </div></div></div>
-      <p class="legende">L'action principale devient « Indiquer vos créneaux » (vers P3) ; le bouton du lien reste là, à contour (consigne du ticket 016).</p>
+      <p class="legende">Sans créneaux et sans rendez-vous. « Indiquer vos créneaux » est plein, le lien à contour (comme en version 1). Les flèches sont masquées : il n'y a rien à parcourir. (Un professionnel qui a supprimé ses créneaux mais garde des rendez-vous voit son agenda normal.)</p>
     </figure>
     <figure>
-      <figcaption>3c. Chargement</figcaption>
-      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content" aria-busy="true"><span class="sr" role="status">Chargement…</span>
+      <figcaption>4c. Jour sans rendez-vous (il y en a d'autres)</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="navper"><a class="ibtn" href="#" aria-label="Jour précédent"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a><h2 class="periode">Dimanche 20 décembre</h2><a class="ibtn" href="#" aria-label="Jour suivant"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div>
+        <div class="card stack">
+          <p style="font-weight:600">Aucun rendez-vous ce jour-là.</p>
+          <p class="muted">Prochain rendez-vous : lundi 21 décembre à 10 h 00</p>
+          <a class="link" href="#">Voir ce jour<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+        </div>
+      </div></div></div>
+      <p class="legende">Pas de bouton plein : le lien du haut reste à contour. « Prochain rendez-vous » n'apparaît que s'il y en a un après la période affichée ; sinon seule la première phrase reste.</p>
+    </figure>
+    <figure>
+      <figcaption>4d. Semaine sans rendez-vous, téléphone</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="navper"><a class="ibtn" href="#" aria-label="Semaine précédente"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a><h2 class="periode">4 – 10 janvier 2027</h2><a class="ibtn" href="#" aria-label="Semaine suivante"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div>
+        <div class="card stack">
+          <p style="font-weight:600">Aucun rendez-vous cette semaine.</p>
+          <p class="muted">Prochain rendez-vous : lundi 18 janvier à 9 h 00</p>
+          <a class="link" href="#">Voir ce jour<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+        </div>
+      </div></div></div>
+      <p class="legende">Sur téléphone, sept lignes « Aucun rendez-vous » seraient inutiles : une seule carte. Sur ordinateur, la grille vide reste affichée avec la même phrase au milieu (4e).</p>
+    </figure>
+    <figure>
+      <figcaption>4e. Semaine sans rendez-vous, ordinateur (extrait)</figcaption>
+      <div class="extrait large"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="sem" style="--n:4">
+          <div class="sem-heures" aria-hidden="true"><div class="coin"></div><ol class="heures"><li style="--s:0">9 h</li><li style="--s:1">10 h</li><li style="--s:2">11 h</li><li style="--s:3">12 h</li></ol></div>
+          <section class="col"><h3 class="col-h"><span class="jn">lun.</span><span class="jd">4</span></h3><ol class="col-b"></ol></section>
+          <section class="col"><h3 class="col-h"><span class="jn">mar.</span><span class="jd">5</span></h3><ol class="col-b"></ol></section>
+          <section class="col"><h3 class="col-h"><span class="jn">mer.</span><span class="jd">6</span></h3><ol class="col-b"></ol></section>
+          <section class="col"><h3 class="col-h"><span class="jn">jeu.</span><span class="jd">7</span></h3><ol class="col-b"></ol></section>
+          <section class="col"><h3 class="col-h"><span class="jn">ven.</span><span class="jd">8</span></h3><ol class="col-b"></ol></section>
+          <section class="col"><h3 class="col-h"><span class="jn">sam.</span><span class="jd">9</span></h3><ol class="col-b"></ol></section>
+          <section class="col"><h3 class="col-h"><span class="jn">dim.</span><span class="jd">10</span></h3><ol class="col-b"></ol></section>
+        </div>
+        <div class="card stack" style="margin-block-start:-.5em">
+          <p style="font-weight:600">Aucun rendez-vous cette semaine.</p>
+          <p class="muted">Prochain rendez-vous : lundi 18 janvier à 9 h 00 <a class="link" href="#">Voir ce jour</a></p>
+        </div>
+      </div></div></div>
+      <p class="legende" style="max-width:none">La phrase est sous la grille (et non posée dessus) pour rester lisible et atteignable au clavier. En « Mois » : même phrase, « Aucun rendez-vous ce mois-ci. », sous la grille.</p>
+    </figure>
+    <figure>
+      <figcaption>4f. Chargement</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr"><div class="content" aria-busy="true"><span class="sr" role="status">Chargement…</span>
+        <div class="barre"><nav class="vues" aria-label="Affichage de l'agenda"><ul><li><a href="#">Jour</a></li><li><a href="#" aria-current="true">Semaine</a></li><li><a href="#">Mois</a></li></ul></nav>
+        <div class="navper"><a class="ibtn" href="#" aria-label="Semaine précédente"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a><h2 class="periode">21 – 27 décembre 2026</h2><a class="ibtn" href="#" aria-label="Semaine suivante"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div></div>
         <span class="skel" style="width:55%" aria-hidden="true"></span>
         <span class="skel" style="height:3.75em;border-radius:20px" aria-hidden="true"></span>
         <span class="skel" style="height:3.75em;border-radius:20px" aria-hidden="true"></span>
-        <span class="skel" style="width:45%" aria-hidden="true"></span>
-        <span class="skel" style="height:3.75em;border-radius:20px" aria-hidden="true"></span>
       </div></div></div>
-      <p class="legende">Seulement si la page tarde : elle arrive normalement toute prête du serveur. Le bouton du lien est affiché tout de suite, au-dessus du squelette.</p>
+      <p class="legende">En changeant de période ou d'affichage, le haut reste en place (titre de la nouvelle période déjà écrit) ; seul le contenu passe en squelette, et seulement si l'attente dépasse un instant.</p>
     </figure>
     <figure>
-      <figcaption>3d. Hors ligne (la mise à jour échoue)</figcaption>
+      <figcaption>4g. Hors ligne</figcaption>
       <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr"><div class="content">
         <p class="msg msg-offline" role="status"><svg class="ic" aria-hidden="true"><use href="#i-offline"/></svg><span>Vous semblez hors ligne. L'agenda sera mis à jour au retour du réseau.<br><span class="maj">Dernière mise à jour : 14 h 05</span></span></p>
         <ul class="liste"><li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Youssef El Idrissi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li></ul>
       </div></div></div>
-      <p class="legende">La liste déjà affichée reste visible. Le message part tout seul au retour du réseau, après une mise à jour réussie.</p>
+      <p class="legende">Comme en version 1 : ce qui est affiché reste. Changer de période hors ligne mène à 4h.</p>
     </figure>
     <figure>
-      <figcaption>3e. Erreur au premier affichage</figcaption>
+      <figcaption>4h. Une autre période ne se charge pas</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="navper"><a class="ibtn" href="#" aria-label="Semaine précédente"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a><h2 class="periode">21 – 27 décembre 2026</h2><a class="ibtn" href="#" aria-label="Semaine suivante"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div>
+        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Cette période n'a pas pu s'afficher. Réessayez dans un instant.</span></p>
+        <button class="btn btn-secondary" type="button">Réessayer</button>
+      </div></div></div>
+      <p class="legende">Le haut (affichage, flèches) reste utilisable. « Réessayer » est à contour, pour ne pas faire concurrence ; au premier affichage de l'agenda, l'erreur reste celle de la version 1 (« Réessayer » plein, 4i).</p>
+    </figure>
+    <figure>
+      <figcaption>4i. Erreur au premier affichage</figcaption>
       <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
         <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Votre agenda n'a pas pu s'afficher. Réessayez dans un instant.</span></p>
         <a class="btn btn-primary" href="#">Réessayer</a>
         <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
       </div></div></div>
-      <p class="legende">Une mise à jour automatique qui échoue (serveur) ne montre rien : la suivante réessaie. Le message n'apparaît qu'après trois échecs de suite, avec « Dernière mise à jour ».</p>
+      <p class="legende">Inchangé (version 1).</p>
     </figure>
     <figure>
-      <figcaption>3f. Une journée chargée, nom très long</figcaption>
-      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr"><div class="content">
-        <section class="jour">
-          <h2 class="jour-h">Samedi 19 décembre <span class="n">30 rendez-vous</span></h2>
-          <ul class="liste">
-            <li><a class="rdv" href="#"><span class="heure">8 h 00 – 8 h 15</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Mohamed Amine Benjelloun El Alaoui Ismaili</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-            <li><a class="rdv" href="#"><span class="heure">8 h 15 – 8 h 30</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">حسن بنجلون</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-          </ul>
-          <p class="small muted">… 28 autres lignes, toutes affichées.</p>
-        </section>
+      <figcaption>4j. Semaine chargée : rendez-vous de 15 min (ordinateur, extrait)</figcaption>
+      <div class="extrait large"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="sem" style="--h:8em;--n:1.5">
+          <div class="sem-heures" aria-hidden="true"><div class="coin"></div><ol class="heures"><li style="--s:0">8 h</li><li style="--s:1">9 h</li></ol></div>
+          <section class="col"><h3 class="col-h"><span class="jn">sam.</span><span class="jd">19</span></h3><ol class="col-b">
+            <li><a class="bloc pend court" href="#" style="--s:0;--d:.25" aria-label="Samedi 19 décembre, 8 h 00 à 8 h 15, Mohamed Amine Benjelloun El Alaoui Ismaili, visio, réservé"><svg class="ic" aria-hidden="true" style="color:var(--st)"><use href="#i-dots"/></svg><b>8 h 00</b><span class="nm">Mohamed Amine Benjelloun El Alaoui Ismaili</span></a></li>
+            <li><a class="bloc ok court" href="#" style="--s:.25;--d:.25"><svg class="ic" aria-hidden="true" style="color:var(--st)"><use href="#i-check"/></svg><b>8 h 15</b><span class="nm">حسن بنجلون</span></a></li>
+            <li><a class="bloc pend court" href="#" style="--s:.5;--d:.25"><svg class="ic" aria-hidden="true" style="color:var(--st)"><use href="#i-dots"/></svg><b>8 h 30</b><span class="nm">Sara Fassi</span></a></li>
+            <li><a class="bloc cancel court" href="#" style="--s:.75;--d:.25"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><b>8 h 45</b><span class="nm">Karim Alaoui</span></a></li>
+            <li><a class="bloc ok court" href="#" style="--s:1;--d:.25"><svg class="ic" aria-hidden="true" style="color:var(--st)"><use href="#i-check"/></svg><b>9 h 00</b><span class="nm">Imane Chraïbi</span></a></li>
+          </ol></section>
+          <section class="col"><h3 class="col-h"><span class="jn">dim.</span><span class="jd">20</span></h3><ol class="col-b"></ol></section>
+        </div>
       </div></div></div>
-      <p class="legende">Sur téléphone, le nombre par jour s'affiche seulement à partir de 10 rendez-vous. Le nom passe à la ligne, jamais « … ». Un nom en lettres arabes s'écrit dans son sens.</p>
+      <p class="legende" style="max-width:none">Si la semaine contient un rendez-vous de moins de 30 min, chaque heure de la grille double de hauteur : un bloc de 15 min fait alors 32 px (au moins 24 px, cible suffisante à la souris). Un bloc court tient sur une ligne : icône du statut, heure, nom (avec « … » si besoin). Le mot du statut et le nom entier sont dans le nom lu et dans « Jour », où 30 rendez-vous par jour restent lisibles en entier.</p>
     </figure>
   </div>
 
-  <h2 class="section">4. Police agrandie et petit écran</h2>
+  <!-- =========================================================== 5. POLICE ET PETIT ÉCRAN =========================================================== -->
+  <h2 class="section">5. Police agrandie et petit écran</h2>
+  <p class="section-note">Règle : la grille de la semaine demande au moins 48 em de large pour la zone de contenu ; en dessous (téléphone, fenêtre étroite, police agrandie), la semaine s'affiche en liste. La grille du mois demande 7 cases de 48 px (336 px) ; en dessous, ou avec la police agrandie, le mois s'affiche en liste des jours qui ont des rendez-vous.</p>
   <div class="rangee">
     <figure>
-      <figcaption>4a. Police à 200 %, Argile, français</figcaption>
+      <figcaption>5a. Police à 200 %, Jour, Argile, français</figcaption>
       <div class="tel"><div class="ecran m x2" data-theme="clay" lang="fr" dir="ltr">
         <header class="topbar"><h1 class="h1">Votre agenda</h1><button class="menu-btn" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>Menu</button></header>
         <main class="content">
           <a class="btn btn-secondary btn-block" href="#">Votre lien de réservation</a>
-          <section class="jour">
-            <h2 class="jour-h"><span class="today">Aujourd'hui</span>Mardi 15 décembre</h2>
-            <ul class="liste"><li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="tags"><span class="tag tag-ok">Confirmé</span></span><span class="client">Youssef El Idrissi</span><span class="mode">Visio</span></a></li></ul>
-          </section>
+          <div class="barre">
+            <nav class="vues" aria-label="Affichage de l'agenda"><ul><li><a href="#" aria-current="true">Jour</a></li><li><a href="#">Semaine</a></li><li><a href="#">Mois</a></li></ul></nav>
+            <div class="navper">
+              <a class="ibtn" href="#" aria-label="Jour précédent"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a>
+              <a class="btn btn-secondary btn-today" href="#" style="flex:1">Aujourd'hui</a>
+              <a class="ibtn" href="#" aria-label="Jour suivant"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+            </div>
+            <h2 class="periode" style="justify-content:flex-start;text-align:start"><span class="today">Aujourd'hui</span>Mardi 15 décembre</h2>
+          </div>
+          <ul class="liste"><li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="tags"><span class="tag tag-ok">Confirmé</span></span><span class="client">Youssef El Idrissi</span><span class="mode">Visio</span></a></li></ul>
         </main>
       </div></div>
-      <p class="legende">Le menu du bas est remplacé par « Menu » en haut (règle des 26 em, <code>elements-de-base.md</code>). L'heure et le statut passent l'un sous l'autre ; icônes du bouton et de la ligne masquées sous 20 em.</p>
+      <p class="legende">« Menu » remplace le menu du bas (règle des 26 em). « Aujourd'hui » quitte la barre du haut et se place entre les deux flèches ; la période passe en dessous. Le choix de l'affichage passe sur deux lignes si besoin ; chaque choix garde 48 px de haut.</p>
     </figure>
     <figure>
-      <figcaption>4b. Petit téléphone (320 px), Encre, arabe</figcaption>
+      <figcaption>5b. Police à 200 %, Mois → liste</figcaption>
+      <div class="tel"><div class="ecran m x2" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><h1 class="h1">Votre agenda</h1><button class="menu-btn" type="button" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>Menu</button></header>
+        <main class="content">
+          <div class="barre">
+            <nav class="vues" aria-label="Affichage de l'agenda"><ul><li><a href="#">Jour</a></li><li><a href="#">Semaine</a></li><li><a href="#" aria-current="true">Mois</a></li></ul></nav>
+            <h2 class="periode" style="justify-content:flex-start">Décembre 2026</h2>
+          </div>
+          <ul class="liste">
+            <li><a class="jl" href="#"><span class="dl"><span class="today">Aujourd'hui</span> Mardi 15</span><span class="n">3 rendez-vous</span></a></li>
+            <li><a class="jl" href="#"><span class="dl">Mercredi 16</span><span class="n">3 rendez-vous</span></a></li>
+          </ul>
+        </main>
+      </div></div>
+      <p class="legende">Le mois en liste : seulement les jours qui ont des rendez-vous, à partir du 1er (les jours passés, pâles, en haut ; ici on a fait défiler jusqu'à aujourd'hui). Chaque ligne ouvre « Jour ». (Barre du lien et flèches coupées dans l'extrait.)</p>
+    </figure>
+    <figure>
+      <figcaption>5c. Petit téléphone (320 px), Mois, Encre, arabe → liste</figcaption>
       <div class="tel w320"><div class="ecran m" data-theme="ink" lang="ar" dir="rtl">
-        <header class="topbar"><h1 class="h1">جدول مواعيدكم</h1></header>
+        <header class="topbar"><h1 class="h1">جدول مواعيدكم</h1><a class="btn btn-secondary btn-today" href="#">اليوم</a></header>
         <main class="content">
           <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>رابط الحجز الخاص بكم</a>
-          <section class="jour">
-            <h2 class="jour-h"><span class="today">اليوم</span>الثلاثاء 15 دجنبر</h2>
-            <ul class="liste">
-              <li><a class="rdv is-past" href="#"><span class="heure">09:00 – 10:00 · انتهى</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></span><span class="client">سلمى بناني</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>حضوريًا</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              <li><a class="rdv" href="#"><span class="heure">16:00 – 17:00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></span><span class="client">يوسف الإدريسي</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>فيديو</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-            </ul>
-          </section>
+          <div class="barre">
+            <nav class="vues" aria-label="طريقة عرض جدول المواعيد"><ul><li><a href="#">يوم</a></li><li><a href="#">أسبوع</a></li><li><a href="#" aria-current="true">شهر</a></li></ul></nav>
+            <div class="navper"><a class="ibtn" href="#" aria-label="الشهر السابق"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a><h2 class="periode">دجنبر 2026</h2><a class="ibtn" href="#" aria-label="الشهر التالي"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div>
+          </div>
+          <ul class="liste">
+            <li><a class="jl" href="#"><span class="dl muted">الإثنين 14</span><span class="n">موعدان</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="jl" href="#"><span class="dl"><span class="today">اليوم</span> الثلاثاء 15</span><span class="n">3 مواعيد</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="jl" href="#"><span class="dl">الأربعاء 16</span><span class="n">3 مواعيد</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="jl" href="#"><span class="dl">الخميس 17</span><span class="n">موعد واحد</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+          </ul>
         </main>
         <nav aria-label="القائمة الرئيسية"><ul class="tabbar">
           <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>جدول المواعيد</a></li>
@@ -415,6 +1108,30 @@ figure.large figcaption{max-width:none}
           <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>الإعدادات</a></li>
         </ul></nav>
       </div></div>
+      <p class="legende">À 320 px, sept cases de 48 px ne tiennent pas : le mois passe en liste. Le choix de l'affichage tient sur une ligne en arabe (« يوم · أسبوع · شهر » sont courts).</p>
+    </figure>
+    <figure>
+      <figcaption>5d. Petit téléphone (320 px), Semaine, Argile, français</figcaption>
+      <div class="tel w320"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><h1 class="h1">Votre agenda</h1><a class="btn btn-secondary btn-today" href="#">Aujourd'hui</a></header>
+        <main class="content">
+          <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien de réservation</a>
+          <div class="barre">
+            <nav class="vues" aria-label="Affichage de l'agenda"><ul><li><a href="#">Jour</a></li><li><a href="#" aria-current="true">Semaine</a></li><li><a href="#">Mois</a></li></ul></nav>
+            <div class="navper"><a class="ibtn" href="#" aria-label="Semaine précédente"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-prev"/></svg></a><h2 class="periode">28 décembre 2026 – 3 janvier 2027</h2><a class="ibtn" href="#" aria-label="Semaine suivante"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></div>
+          </div>
+          <section class="jour"><h3 class="jour-h">Lundi 28 décembre</h3>
+            <ul class="liste"><li><a class="rdv" href="#"><span class="heure">10 h 00 – 11 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li></ul></section>
+          <section class="jour-vide"><h3 class="jour-h">Mardi 29 décembre</h3><p class="muted small">Aucun rendez-vous</p></section>
+        </main>
+        <nav aria-label="Menu principal"><ul class="tabbar">
+          <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>Agenda</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>Clients</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span>Votre lien</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>Réglages</a></li>
+        </ul></nav>
+      </div></div>
+      <p class="legende">La période la plus longue (semaine à cheval sur deux années) passe sur deux lignes entre les flèches, sans rien couper.</p>
     </figure>
   </div>
 </div>

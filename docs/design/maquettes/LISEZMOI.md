@@ -17,7 +17,14 @@
 | 2 | `c1-choisir-un-creneau.html` | La page du lien : le professionnel, une bande de jours, les heures du jour avec « Visio » ou « Sur place » sous chaque heure | 014 |
 | 3 | `c2-vos-coordonnees.html` | Le créneau rappelé, deux champs (nom, numéro WhatsApp), « Réserver » | 015 |
 | 4 | `c3-rendez-vous-reserve.html` | « Votre rendez-vous est réservé » : jour, heure, visio ou sur place, l'annonce des rappels WhatsApp, « Terminé » | 015 |
-| 5 | `p5-agenda.html` | L'accueil du professionnel : ses rendez-vous jour par jour, avec leur statut ; le bouton « Votre lien de réservation » reste en haut | 016 |
+| 5 | `p5-agenda.html` (version 2) | L'accueil du professionnel : ses rendez-vous en **trois affichages, Jour, Semaine et Mois** (ta décision 40), avec leur statut ; le bouton « Votre lien de réservation » reste en haut | 016 |
+
+**Version 2 de l'agenda (P5), à valider** — après ta décision 40 :
+- En haut de l'agenda : « Jour », « Semaine », « Mois », puis « Aujourd'hui » et deux flèches pour avancer ou reculer.
+- À la première ouverture : le jour sur téléphone, la semaine sur ordinateur ; ensuite, chaque appareil rouvre l'agenda sur le dernier affichage choisi.
+- **Semaine** : une grille (un jour par colonne) sur ordinateur ; **sur téléphone, les sept jours l'un sous l'autre** (une grille de 7 colonnes serait illisible à cette taille). C'est ma proposition.
+- **Mois** : chaque jour porte le nombre de ses rendez-vous ; un appui ouvre ce jour.
+- Si un client réserve un jour qui n'est pas à l'écran, un encadré le signale avec « Voir ce jour ».
 
 Chaque maquette a sa fiche (`.md` du même nom) : textes en français et en arabe avec leur clé, règles, états (chargement, vide, aucun créneau, créneau pris entre-temps, hors ligne, erreur, noms très longs), grande police, petit écran, et ce que le développeur devra vérifier.
 
@@ -51,6 +58,7 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 5. **L'agenda est une liste jour par jour, la même sur ordinateur et sur téléphone, plutôt qu'une grille de semaine ?**
    Une grille serait surtout faite de cases vides et peu lisible sur téléphone ; la liste se lit d'un coup d'œil. Une vue en semaine pourra venir plus tard si les professionnels la demandent.
    **Par défaut : la liste.**
+   *Réponse du porteur le 2026-12-15 (décision 40) : trois affichages, jour, semaine et mois. Voir la version 2 de P5 ci-dessus.*
 
 6. **L'image de l'aperçu du lien porte les initiales du professionnel (version A) ?**
    Version A : ses initiales au centre, aux couleurs de son thème : chaque aperçu est à lui. Version B : une image fixe par thème, sans initiales, plus simple à faire mais la même pour tous.
@@ -148,3 +156,4 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple `rdv-pro.exemple` par `rendo.ma` dans les six maquettes et leurs fiches (décision 28) ; rien d'autre ne change.
 - 2026-12-15 — deux maquettes à valider (designer) : P2 version 2 avec le numéro WhatsApp (décisions 34 et 35, ticket 009) et nouvelle page « introuvable » bilingue (ticket 032-b, CA9) ; parcours « deux minutes » recompté dans `p1-connexion.md` (partie 8).
 - 2026-12-15 — étape 4 à valider (designer) : `c1-choisir-un-creneau`, `c2-vos-coordonnees`, `c3-rendez-vous-reserve`, `p5-agenda`, `apercu-du-lien` (tickets 014 à 017), avec leurs fiches et six questions au porteur.
+- 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.
