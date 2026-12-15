@@ -51,6 +51,9 @@ export default defineConfig({
       BETTER_AUTH_SECRET: "e2e-only-secret-value-not-used-anywhere-else-0123456789",
       BETTER_AUTH_URL: baseURL,
       FAKE_EMAIL_OUTBOX_DIR: outboxDirectory,
+      // Adresse publique du site (ticket 011, CA3 : le lien de l'écran P4 en est tiré) : celle du site des tests.
+      // La page de présentation, rendue à l'avance au moment du build, n'en dépend pas.
+      SITE_URL: baseURL,
     },
     reuseExistingServer: false,
     timeout: 180_000,

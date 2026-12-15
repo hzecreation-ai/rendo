@@ -63,3 +63,15 @@ export function createProfessionalBeingDeleted(slug: string, displayName: string
       `SELECT gen_random_uuid(), "id", '${displayName}', 'Coach', '${slug}', 'INK', now() FROM u;`,
   );
 }
+
+/**
+ * Une plage horaire (lundi 9 h – 12 h, visio) pour le professionnel de cette adresse : plus rapide que de passer
+ * par P3 (ticket 011, écran P4 avec ou sans créneaux).
+ */
+export function addWeeklyAvailability(email: string): void {
+  runSql(
+    `INSERT INTO "WeeklyAvailability" ("id", "professionalId", "weekday", "startLocal", "endLocal", "mode") ` +
+      `SELECT gen_random_uuid(), p."id", 1, '09:00', '12:00', 'VIDEO' FROM "Professional" p ` +
+      `JOIN "User" u ON u."id" = p."userId" WHERE u."email" = '${email}';`,
+  );
+}

@@ -1,0 +1,552 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import {
+  addWeeklyAvailability,
+  createProfessionalProfile,
+  type ProfessionalTheme,
+  uniqueMobile,
+} from "./helpers/database";
+import {
+  LOGIN_PATH,
+  blockingAxeViolations,
+  horizontalOverflow,
+  readLoginCode,
+  requestCode,
+  signIn,
+  uniqueEmail,
+  useOwnClientIp,
+} from "./helpers/pro-login";
+
+// Ticket 011 : écran P4 « Votre lien » (lien de réservation, partage sur WhatsApp, copie), fr et ar, trois thèmes,
+// et le parcours « prêt en deux minutes » P1 → P2 → P3 → P4 (CA5, garde-fou automatique).
+
+const LINK_PATH = "/pro/lien";
+const FIRST_VISIT_PATH = "/pro/lien?depuis=creneaux";
+
+const TEXT = {
+  fr: {
+    titleReady: "Votre lien est prêt",
+    title: "Votre lien",
+    step: "Étape 3 sur 3 : votre lien",
+    intro: "Partagez-le avec vos clients. Ils choisiront leur créneau, sans rien installer.",
+    linkLabel: "Votre lien de réservation",
+    shareWhatsApp: "Partager sur WhatsApp",
+    hint: "s'ouvre dans WhatsApp",
+    copy: "Copier le lien",
+    copied: "Lien copié",
+    copyFailed: "Le lien n'a pas pu être copié. Sélectionnez-le, puis copiez-le.",
+    message: (link: string) => `Bonjour, vous pouvez prendre rendez-vous ici : ${link}`,
+    prepared: "Message préparé :",
+    shareOther: "Partager autrement",
+    tip: "Vous pouvez aussi le mettre dans votre bio Instagram ou votre statut WhatsApp.",
+    goToAgenda: "Aller à votre agenda",
+    noSlots:
+      "Vous n'avez pas encore indiqué vos créneaux : vos clients ne peuvent pas réserver pour l'instant.",
+    addSlots: "Indiquer vos créneaux",
+    offline: "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.",
+    signOut: "Se déconnecter",
+  },
+  ar: {
+    titleReady: "رابطكم جاهز",
+    title: "رابطكم",
+    step: "الخطوة 3 من 3: رابطكم",
+    intro: "شاركوه مع زبائنكم. سيختارون موعدهم دون تثبيت أي شيء.",
+    linkLabel: "رابط الحجز الخاص بكم",
+    shareWhatsApp: "مشاركة عبر واتساب",
+    hint: "يُفتح في واتساب",
+    copy: "نسخ الرابط",
+    copied: "تم نسخ الرابط",
+    copyFailed: "تعذّر نسخ الرابط. حدّدوه ثم انسخوه.",
+    message: (link: string) => `مرحبًا، يمكنكم حجز موعد من هنا: ${link}`,
+    prepared: "الرسالة المُعدّة:",
+    shareOther: "مشاركة بطريقة أخرى",
+    tip: "يمكنكم أيضًا وضعه في نبذتكم على إنستغرام أو في حالتكم على واتساب.",
+    goToAgenda: "الذهاب إلى جدول مواعيدكم",
+    noSlots: "لم تحدّدوا أوقاتكم بعد: لا يمكن لزبائنكم الحجز الآن.",
+    addSlots: "تحديد أوقاتكم",
+    offline: "يبدو أنكم غير متصلين بالإنترنت. تحققوا من الاتصال ثم أعيدوا المحاولة.",
+    signOut: "تسجيل الخروج",
+  },
+} as const;
+
+type Locale = keyof typeof TEXT;
+
+test.beforeEach(async ({ page }) => {
+  await useOwnClientIp(page);
+});
+
+/** Nouveau compte avec un profil complet (et une plage, sauf `hasSlots: false`), puis P4. Rend le lien attendu. */
+async function openLink(
+  page: Page,
+  options: {
+    theme?: ProfessionalTheme;
+    locale?: Locale;
+    baseURL?: string;
+    slug?: string;
+    hasSlots?: boolean;
+    isFirstVisit?: boolean;
+  } = {},
+): Promise<{ email: string; link: string }> {
+  const slug = options.slug ?? `e2e-${randomUUID()}`;
+  const email = await signIn(page);
+  createProfessionalProfile(email, options.theme ?? "CLAY", slug);
+  if (options.hasSlots !== false) addWeeklyAvailability(email);
+  if (options.locale === "ar") {
+    await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: options.baseURL! }]);
+  }
+  await page.goto(options.isFirstVisit === false ? LINK_PATH : FIRST_VISIT_PATH);
+  // Adresse du site des tests (`SITE_URL`, playwright.config.ts) suivie du lien du professionnel.
+  return { email, link: `${options.baseURL}/${slug}` };
+}
+
+/** Presse-papiers remplacé : garde ce qui est copié (`window.__copied`), ou refuse la copie. */
+async function stubClipboard(page: Page, behaviour: "accept" | "refuse") {
+  await page.addInitScript((isRefused) => {
+    const target = window as unknown as { __copied: string[] };
+    target.__copied = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: (text: string) => {
+          if (isRefused) return Promise.reject(new DOMException("refusé", "NotAllowedError"));
+          target.__copied.push(text);
+          return Promise.resolve();
+        },
+      },
+    });
+    if (isRefused) document.execCommand = () => false;
+  }, behaviour === "refuse");
+}
+
+/** Partage du téléphone remplacé : garde ce qui lui est passé (`window.__shared`). */
+async function stubNativeShare(page: Page) {
+  await page.addInitScript(() => {
+    const target = window as unknown as { __shared: unknown[] };
+    target.__shared = [];
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: (data: unknown) => {
+        target.__shared.push(data);
+        return Promise.resolve();
+      },
+    });
+  });
+}
+
+const ui = {
+  whatsApp: (page: Page, locale: Locale = "fr") =>
+    page.getByRole("link", { name: TEXT[locale].shareWhatsApp, exact: true }),
+  copy: (page: Page, locale: Locale = "fr") =>
+    page.getByRole("button", { name: TEXT[locale].copy, exact: true }),
+  copied: (page: Page, locale: Locale = "fr") =>
+    page.getByRole("button", { name: TEXT[locale].copied, exact: true }),
+  linkText: (page: Page) => page.locator("#pro-link-url"),
+};
+
+test.describe("P4 en français", () => {
+  test("premier passage : étape 3 sur 3, « Votre lien est prêt », le lien complet, aucune mention de fuseau", async ({
+    page,
+    baseURL,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const { link } = await openLink(page, { baseURL });
+    const t = TEXT.fr;
+    await expect(page).toHaveTitle("Votre lien · Rendo");
+    await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
+    await expect(page.getByText(t.step)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: t.titleReady })).toBeFocused();
+    await expect(page.getByText(t.intro)).toBeVisible();
+    await expect(page.getByText(t.linkLabel, { exact: true })).toBeVisible();
+    // À l'écran sans « http(s):// » (CA3 : adresse du site lue dans l'environnement, jamais en dur).
+    await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
+    await expect(ui.linkText(page).locator("bdi")).toHaveAttribute("dir", "ltr");
+    // Message préparé : exactement celui qui part, le lien complet en dernier.
+    await expect(page.getByText(t.prepared)).toHaveText(`${t.prepared} ${t.message(link)}`);
+    await expect(page.getByText(t.tip)).toBeVisible();
+    await expect(page.getByRole("link", { name: t.goToAgenda })).toBeVisible();
+    await expect(page.getByText(t.noSlots)).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText(/GMT|heure du Maroc|fuseau/i);
+    expect(errors).toEqual([]);
+  });
+
+  test("« Partager sur WhatsApp » : wa.me avec le message prérempli, dans un nouvel onglet, annoncé", async ({
+    page,
+    baseURL,
+  }) => {
+    const { link } = await openLink(page, { baseURL });
+    const whatsApp = ui.whatsApp(page);
+    await expect(whatsApp).toHaveAttribute("target", "_blank");
+    await expect(whatsApp).toHaveAttribute("rel", /noopener/);
+    await expect(whatsApp).toHaveAccessibleDescription(TEXT.fr.hint);
+    const href = new URL((await whatsApp.getAttribute("href"))!);
+    expect(href.origin + href.pathname).toBe("https://wa.me/");
+    expect(href.searchParams.get("text")).toBe(TEXT.fr.message(link));
+  });
+
+  test("le lien mène à la page de réservation du professionnel (C1)", async ({ page, baseURL }) => {
+    const { link } = await openLink(page, { baseURL, slug: `e2e-c1-${randomUUID().slice(0, 8)}` });
+    const response = await page.goto(link);
+    expect(response?.status()).toBe(200);
+  });
+
+  test("« Copier le lien » : l'adresse complète copiée, « Lien copié » annoncé, puis retour au geste suivant", async ({
+    page,
+    baseURL,
+  }) => {
+    await stubClipboard(page, "accept");
+    const { link } = await openLink(page, { baseURL });
+    await ui.copy(page).click();
+    await expect(ui.copied(page)).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: TEXT.fr.copied })).toHaveText(TEXT.fr.copied);
+    expect(await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied)).toEqual([link]);
+    // Geste suivant : le bouton redevient « Copier le lien », l'annonce s'efface.
+    await page.getByText(TEXT.fr.tip).click();
+    await expect(ui.copy(page)).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: TEXT.fr.copied })).toHaveCount(0);
+  });
+
+  test("copie refusée par le navigateur : message, et le lien complet sélectionné en entier", async ({
+    page,
+    baseURL,
+  }) => {
+    await stubClipboard(page, "refuse");
+    const { link } = await openLink(page, { baseURL });
+    await ui.copy(page).click();
+    await expect(page.getByRole("alert").filter({ hasText: TEXT.fr.copyFailed })).toBeVisible();
+    await expect(ui.linkText(page)).toHaveText(link);
+    await expect(ui.linkText(page)).toBeFocused();
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(link);
+    await expect(ui.copied(page)).toHaveCount(0);
+  });
+
+  test("sans créneaux : information et lien vers P3 ; le partage reste possible", async ({
+    page,
+    baseURL,
+  }) => {
+    await openLink(page, { baseURL, hasSlots: false });
+    await expect(page.getByText(TEXT.fr.noSlots)).toBeVisible();
+    await expect(ui.whatsApp(page)).toBeVisible();
+    await expect(ui.copy(page)).toBeVisible();
+    await page.getByRole("link", { name: TEXT.fr.addSlots }).click();
+    await expect(page).toHaveURL(/\/pro\/creneaux$/);
+  });
+
+  test("depuis le menu : « Votre lien », sans étape, coche ni lien vers l'agenda", async ({
+    page,
+    baseURL,
+  }) => {
+    const { link } = await openLink(page, { baseURL, isFirstVisit: false });
+    await expect(page).toHaveTitle("Votre lien · Rendo");
+    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title, exact: true })).toBeVisible();
+    await expect(page.getByText(TEXT.fr.step)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: TEXT.fr.goToAgenda })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: TEXT.fr.signOut })).toBeVisible();
+    await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
+    await expect(ui.whatsApp(page)).toBeVisible();
+  });
+
+  test("« Aller à votre agenda » ouvre l'agenda", async ({ page, baseURL }) => {
+    await openLink(page, { baseURL });
+    await page.getByRole("link", { name: TEXT.fr.goToAgenda }).click();
+    await expect(page).toHaveURL(/\/pro$/);
+  });
+
+  test("« Partager autrement » : sur téléphone seulement, avec le même message", async ({
+    page,
+    baseURL,
+    isMobile,
+  }) => {
+    await stubNativeShare(page);
+    const { link } = await openLink(page, { baseURL });
+    const shareOther = page.getByRole("button", { name: TEXT.fr.shareOther });
+    if (!isMobile) {
+      // Ordinateur : jamais, même si le navigateur sait partager.
+      await expect(ui.whatsApp(page)).toBeVisible();
+      await expect(shareOther).toHaveCount(0);
+      return;
+    }
+    await shareOther.click();
+    expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([
+      { text: TEXT.fr.message(link) },
+    ]);
+  });
+
+  test("sans partage du téléphone : pas de « Partager autrement »", async ({ page, baseURL }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+    });
+    await openLink(page, { baseURL });
+    await expect(ui.whatsApp(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: TEXT.fr.shareOther })).toHaveCount(0);
+  });
+
+  test("téléphone : les deux boutons dans la barre du bas, après le lien dans l'ordre du code", async ({
+    page,
+    baseURL,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "barre du bas : sur téléphone");
+    await openLink(page, { baseURL });
+    const viewportHeight = page.viewportSize()!.height;
+    const copyBox = (await ui.copy(page).boundingBox())!;
+    expect(copyBox.y + copyBox.height).toBeGreaterThan(viewportHeight - 40);
+    expect(copyBox.y + copyBox.height).toBeLessThanOrEqual(viewportHeight);
+    // Ordre de lecture : lien, WhatsApp, copier, message préparé, agenda.
+    const order = await page.evaluate(() => {
+      const nodes = [
+        document.querySelector("#pro-link-url"),
+        document.querySelector("main a[href^='https://wa.me/']"),
+        document.querySelector("main button"),
+        [...document.querySelectorAll("main p")].find((p) => p.textContent?.startsWith("Message préparé")),
+      ];
+      return nodes.every(
+        (node, index) =>
+          index === 0 ||
+          (nodes[index - 1]!.compareDocumentPosition(node!) & Node.DOCUMENT_POSITION_FOLLOWING) > 0,
+      );
+    });
+    expect(order).toBe(true);
+  });
+
+  test("hors ligne : message ; la copie marche encore", async ({ page, context, baseURL }) => {
+    await stubClipboard(page, "accept");
+    const { link } = await openLink(page, { baseURL });
+    await context.setOffline(true);
+    await expect(page.getByText(TEXT.fr.offline)).toBeVisible();
+    await ui.copy(page).click();
+    await expect(ui.copied(page)).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied)).toEqual([link]);
+    await context.setOffline(false);
+    await expect(page.getByText(TEXT.fr.offline)).toHaveCount(0);
+  });
+
+  test("au clavier seul : titre, « Partager sur WhatsApp », « Copier le lien » (Entrée), puis l'agenda", async ({
+    page,
+    baseURL,
+    isMobile,
+    browserName,
+  }) => {
+    test.skip(isMobile, "clavier : sur ordinateur");
+    test.skip(browserName === "webkit", "Safari ne donne pas le focus aux liens par Tab sans réglage");
+    await stubClipboard(page, "accept");
+    await openLink(page, { baseURL });
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(ui.whatsApp(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(ui.copy(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(ui.copied(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: TEXT.fr.goToAgenda })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/pro$/);
+  });
+
+  test("garde : sans session, P1 ; profil incomplet, P2", async ({ page }) => {
+    await page.goto(LINK_PATH);
+    await expect(page).toHaveURL(/\/pro\/connexion$/);
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`, null);
+    await page.goto(FIRST_VISIT_PATH);
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+  });
+});
+
+test.describe("P4 en arabe", () => {
+  test("textes, lien de gauche à droite, message prérempli en arabe", async ({ page, baseURL }) => {
+    const { link } = await openLink(page, { baseURL, locale: "ar" });
+    const t = TEXT.ar;
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page).toHaveTitle("رابطكم · Rendo");
+    await expect(page.getByText(t.step)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: t.titleReady })).toBeFocused();
+    await expect(page.getByText(t.intro)).toBeVisible();
+    await expect(page.getByText(t.linkLabel, { exact: true })).toBeVisible();
+    await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
+    await expect(ui.linkText(page).locator("bdi")).toHaveAttribute("dir", "ltr");
+    await expect(ui.whatsApp(page, "ar")).toHaveAccessibleDescription(t.hint);
+    const href = new URL((await ui.whatsApp(page, "ar").getAttribute("href"))!);
+    expect(href.searchParams.get("text")).toBe(t.message(link));
+    await expect(page.getByText(t.prepared)).toHaveText(`${t.prepared} ${t.message(link)}`);
+    await expect(ui.copy(page, "ar")).toBeVisible();
+    await expect(page.getByText(t.tip)).toBeVisible();
+    await expect(page.getByRole("link", { name: t.goToAgenda })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(/GMT|توقيت/);
+  });
+
+  test("copie, sans créneaux, hors ligne", async ({ page, context, baseURL }) => {
+    await stubClipboard(page, "accept");
+    await openLink(page, { baseURL, locale: "ar", hasSlots: false });
+    const t = TEXT.ar;
+    await expect(page.getByText(t.noSlots)).toBeVisible();
+    await expect(page.getByRole("link", { name: t.addSlots })).toBeVisible();
+    await ui.copy(page, "ar").click();
+    await expect(ui.copied(page, "ar")).toBeVisible();
+    await context.setOffline(true);
+    await expect(page.getByText(t.offline)).toBeVisible();
+    await context.setOffline(false);
+  });
+});
+
+test.describe("P4 dans les trois thèmes", () => {
+  for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
+    test(`${theme} : axe sans violation bloquante, fr et ar, premier passage, sans créneaux, copie refusée`, async ({
+      page,
+      baseURL,
+    }) => {
+      await stubClipboard(page, "refuse");
+      for (const locale of ["fr", "ar"] as const) {
+        await page.context().clearCookies();
+        await openLink(page, { baseURL, theme, locale, hasSlots: false });
+        await expect(page.locator("[data-theme]")).toHaveAttribute(
+          "data-theme",
+          { CLAY: "clay", NIGHT_SAFFRON: "night-saffron", INK: "ink" }[theme],
+        );
+        expect(await blockingAxeViolations(page), `${theme} ${locale}`).toEqual([]);
+        await ui.copy(page, locale).click();
+        await expect(page.getByRole("alert").filter({ hasText: TEXT[locale].copyFailed })).toBeVisible();
+        expect(await blockingAxeViolations(page), `${theme} ${locale} copie refusée`).toEqual([]);
+        await page.goto(LINK_PATH);
+        expect(await blockingAxeViolations(page), `${theme} ${locale} depuis le menu`).toEqual([]);
+      }
+    });
+  }
+});
+
+test.describe("P4, petit écran et police agrandie", () => {
+  test("320 px et texte à 200 % (Nuit et safran), lien très long : rien ne déborde, lien entier", async ({
+    page,
+    baseURL,
+  }) => {
+    for (const locale of ["fr", "ar"] as const) {
+      await page.context().clearCookies();
+      await page.setViewportSize({ width: 320, height: 640 });
+      // Lien de 80 caractères ou plus une fois écrit (maquette P4, critère 8).
+      const slug = `e2e-centre-de-soutien-scolaire-les-jardins-de-la-reussite-${randomUUID().slice(0, 8)}`;
+      const { link } = await openLink(page, { baseURL, theme: "NIGHT_SAFFRON", locale, slug });
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      expect(link.replace(/^https?:\/\//, "").length).toBeGreaterThanOrEqual(80);
+      await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
+      expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);
+      const isClipped = await ui
+        .linkText(page)
+        .evaluate(
+          (element) =>
+            element.scrollWidth > element.clientWidth ||
+            getComputedStyle(element).textOverflow === "ellipsis",
+        );
+      expect(isClipped, locale).toBe(false);
+      const whatsApp = ui.whatsApp(page, locale);
+      await whatsApp.scrollIntoViewIfNeeded();
+      await expect(whatsApp).toBeInViewport();
+      // Barre non fixée (moins de 30 em de haut) : les boutons suivent le lien.
+      const linkBox = (await ui.linkText(page).boundingBox())!;
+      const whatsAppBox = (await whatsApp.boundingBox())!;
+      expect(whatsAppBox.y, locale).toBeGreaterThan(linkBox.y);
+    }
+  });
+});
+
+test.describe("P4 sans JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("le lien et « Partager sur WhatsApp » marchent ; les boutons suivent le lien", async ({
+    page,
+    baseURL,
+  }) => {
+    const slug = `e2e-${randomUUID()}`;
+    const email = uniqueEmail();
+    // Connexion sans JavaScript impossible à mener ici simplement : session ouverte avec JavaScript, puis coupé.
+    const browser = page.context().browser()!;
+    const withScripts = await browser.newContext({ baseURL });
+    const scriptPage = await withScripts.newPage();
+    await useOwnClientIp(scriptPage);
+    await signIn(scriptPage, email);
+    createProfessionalProfile(email, "CLAY", slug);
+    addWeeklyAvailability(email);
+    await page.context().addCookies(await withScripts.cookies());
+    await withScripts.close();
+
+    await page.goto(FIRST_VISIT_PATH);
+    const link = `${baseURL}/${slug}`;
+    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.titleReady })).toBeVisible();
+    await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
+    const href = new URL((await ui.whatsApp(page).getAttribute("href"))!);
+    expect(href.searchParams.get("text")).toBe(TEXT.fr.message(link));
+    const linkBox = (await ui.linkText(page).boundingBox())!;
+    const whatsAppBox = (await ui.whatsApp(page).boundingBox())!;
+    const messageBox = (await page.getByText(TEXT.fr.prepared).boundingBox())!;
+    expect(whatsAppBox.y).toBeGreaterThan(linkBox.y);
+    expect(whatsAppBox.y).toBeLessThan(messageBox.y);
+  });
+});
+
+test.describe("prêt en deux minutes (CA5, garde-fou automatique)", () => {
+  // Parcours complet par l'écran, comme un nouveau professionnel : P1 (code e-mail), P2, P3 (une proposition
+  // prête cochée), P4. Le chronométrage à la main reste à faire sur la recette (ticket 011, CA5).
+  const FLOW = {
+    fr: {
+      emailLabel: "Votre adresse e-mail",
+      sendCode: "Recevoir un code par e-mail",
+      codeLabel: "Code à 6 chiffres",
+      validate: "Continuer",
+      nameLabel: "Votre nom",
+      phoneLabel: "Votre numéro WhatsApp",
+      continue: "Continuer",
+      preset: "En semaine, en journée",
+      save: "Enregistrer",
+    },
+    ar: {
+      emailLabel: "بريدكم الإلكتروني",
+      sendCode: "تلقي رمز عبر البريد الإلكتروني",
+      codeLabel: "الرمز المكوّن من 6 أرقام",
+      validate: "متابعة",
+      nameLabel: "اسمكم",
+      phoneLabel: "رقمكم على واتساب",
+      continue: "متابعة",
+      preset: "أيام الأسبوع، خلال النهار",
+      save: "حفظ",
+    },
+  } as const;
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : P1 → P2 → P3 → P4 sans erreur`, async ({ page, baseURL }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      const f = FLOW[locale];
+      if (locale === "ar") {
+        await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: baseURL! }]);
+      }
+      const startedAt = Date.now();
+      const email = uniqueEmail();
+      await page.goto(LOGIN_PATH);
+      await requestCode(page, email, f.sendCode);
+      await page.getByLabel(f.codeLabel).fill(await readLoginCode(email));
+      await page.getByRole("button", { name: f.validate }).click();
+      await expect(page).toHaveURL(/\/pro\/profil$/);
+
+      const word =
+        randomUUID()
+          .replace(/[^a-f]/g, "")
+          .slice(0, 8) || "abc";
+      await page.getByLabel(f.nameLabel, { exact: true }).fill(`Nadia ${word}`);
+      await page.getByLabel(f.phoneLabel).fill(`0${uniqueMobile().slice(4)}`);
+      await page.getByRole("button", { name: f.continue }).click();
+      await expect(page).toHaveURL(/\/pro\/creneaux$/);
+
+      await page.getByRole("checkbox", { name: new RegExp(`^${f.preset}`) }).check();
+      await page.getByRole("button", { name: f.save }).click();
+      await expect(page).toHaveURL(/\/pro\/lien\?depuis=creneaux$/);
+      await expect(page.getByRole("heading", { level: 1, name: TEXT[locale].titleReady })).toBeFocused();
+      await expect(page.getByText(TEXT[locale].step)).toBeVisible();
+      await expect(ui.linkText(page)).toContainText(`/nadia-${word}`);
+      test.info().annotations.push({
+        type: "durée du parcours automatique",
+        description: `${Math.round((Date.now() - startedAt) / 1000)} s`,
+      });
+      expect(errors).toEqual([]);
+    });
+  }
+});

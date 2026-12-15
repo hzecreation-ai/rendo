@@ -1,6 +1,6 @@
 # Ticket 011 — Votre lien de réservation à partager (écran P4)
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
@@ -84,13 +84,42 @@ Aucune.
 - 2026-12-14, PO : CA5 précisé — le chronométrage « deux minutes » est fait **par le porteur ou un proche qui découvre l'appli**, sur la recette, en `fr` puis en `ar` ; le temps est noté dans ce ticket. Le PO ne manipule pas d'appareil : il relit le temps noté lors de sa recette.
 - 2026-12-14, architecte : CA5 réécrit pour être vérifiable (qui chronomètre, où, de quel geste à quel écran, où le temps est noté, que faire s'il dépasse).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 15/12/2026)
+
+### Ce qui a été fait
+- **Écran P4** (`/pro/lien`), conforme à la maquette et aux textes du PO du 2026-12-15. Deux situations, une seule adresse :
+  - **premier passage** (`/pro/lien?depuis=creneaux`, ouvert par « Enregistrer » de P3 : `PRO_AFTER_SLOTS_PATH` pointe maintenant ici) : bandeau « Étape 3 sur 3 : votre lien », coche dans un rond vert, « Votre lien est prêt » (focus à l'arrivée), « Aller à votre agenda » sous un trait ;
+  - **ensuite** (`/pro/lien`, future entrée « Votre lien » du menu) : titre « Votre lien », cadre de l'espace (nom du produit, « Se déconnecter »), ni coche ni lien vers l'agenda.
+- **Lien** (CA3) : `siteOrigin(process.env)` (`SITE_URL`, sinon `RENDER_EXTERNAL_URL`, sinon le poste local), déjà utilisé pour la page de présentation, suivi du `slug` ; rien en dur. Affiché sans « https:// », dans une carte, toujours de gauche à droite (`<bdi dir="ltr">`), passe à la ligne n'importe où, jamais coupé par « … » ; copié et partagé complet.
+- **« Partager sur WhatsApp »** (action principale) : un lien `https://wa.me/?text=` + message `proLink.shareMessage` encodé en entier (`encodeURIComponent`), dans la langue de l'interface, lien complet en dernier ; nouvel onglet (`target="_blank"`, `rel="noopener noreferrer"`), « s'ouvre dans WhatsApp » lu en description. Marche sans JavaScript.
+- **« Copier le lien »** (secondaire) : presse-papiers du navigateur, sinon ancienne méthode par sélection (page servie sans https) ; devient « Lien copié » avec une coche, en vert, annoncé dans une zone `role="status"` ; redevient « Copier le lien » au geste suivant (appui ou touche). **Copie refusée** : `proLink.copyFailed` (`role="alert"`), et le lien est affiché **complet** (avec `https://`) et sélectionné en entier.
+- **Message préparé** affiché sous les boutons : exactement celui qui part (avec `https://`), entre guillemets, lien de gauche à droite.
+- **« Partager autrement »** : seulement si `navigator.share` existe **et** sur écran tactile (jamais sur ordinateur) ; passe le même message (`{ text }`).
+- **Téléphone** : les deux boutons dans une barre fixée en bas (règle des 30 em, comme P2 et P3), mais juste après le lien dans l'ordre du code ; police à 200 % ou sans JavaScript : ils suivent le lien. **Ordinateur** : colonne de 40 rem, boutons côte à côte.
+- **États** : sans créneaux (`noSlots` en information + lien « Indiquer vos créneaux » vers P3, partage possible) ; hors ligne (`common.offline`, la copie marche) ; lecture impossible (`loadFailed` + « Réessayer », formulaire qui recharge l'écran, sans bouton de partage).
+- **Garde** : `requireReadyPro` (sans session → P1 ; profil ou numéro manquant → P2). Aucune mention de fuseau.
+- **Textes** : `proLink` (fr, ar), `proSetup.stepName.link`, `common.retry`, textes exacts du ticket.
 
 ### Fichiers modifiés
+- Nouveaux : `apps/web/src/app/(app)/pro/(espace)/lien/page.tsx`, `lien/link-share.tsx` ; `apps/web/src/app/(app)/pro/(espace)/menu-frame.tsx` ; `apps/web/src/pro-link/booking-link.ts` (+ test) ; `packages/i18n/src/messages/{fr,ar}/proLink.json` ; `e2e/tests/votre-lien.spec.ts`, `e2e/tests/captures-011.spec.ts`.
+- Modifiés : `apps/web/src/auth/paths.ts` (`PRO_LINK_PATH`, `PRO_LINK_FIRST_VISIT_PATH`, `PRO_AFTER_SLOTS_PATH`) ; `(menu)/layout.tsx` (utilise le cadre commun, rendu identique) ; `components/ui/button.tsx` (`buttonClassName` exporté, pour un lien qui a l'allure d'un bouton ; rendu du bouton inchangé) ; `components/ui/icons.tsx` (bulle, copie, partage, flèche « suite ») ; `packages/i18n/src/messages/index.ts`, `{fr,ar}/proSetup.json`, `{fr,ar}/common.json` ; `e2e/playwright.config.ts` (`SITE_URL` = adresse du site des tests) ; `e2e/tests/helpers/database.ts` (`addWeeklyAvailability`) ; `e2e/tests/vos-creneaux.spec.ts` (après P3 : P4).
 
 ### Comment tester
+- `pnpm check` : vert le 15/12/2026 (55 + 40 + 274 domaine + 8 + 118 + 196 = 691 tests).
+- `E2E_PORT=3192 pnpm test:e2e` : 835 réussis, 305 sautés (captures, cas propres à un format ou à un moteur), 0 échec (BUG-002 non rencontré).
+- À la main : `pnpm dev`, nouveau compte, P2, P3 (cocher « En semaine, en journée »), « Enregistrer » → P4. Essayer « Partager sur WhatsApp » (téléphone : l'appli ; ordinateur : WhatsApp Web), « Copier le lien » puis coller, « Partager autrement » sur téléphone, `/pro/lien` directement (version du menu). Sans `SITE_URL`, le lien est `localhost:3000/…` : poser `SITE_URL` pour l'adresse réelle (en recette, Render fournit `RENDER_EXTERNAL_URL`).
+- Captures (non versionnées) : `docs/captures/011/` — A, B, C × téléphone et ordinateur (fr) ; A en arabe × téléphone et ordinateur ; depuis le menu, Nuit et safran, « Lien copié » (téléphone, ordinateur) ; depuis le menu, Encre, arabe (ordinateur) ; copie refusée ; sans créneaux ; hors ligne ; 320 px à 200 % en Nuit et safran, fr et ar. Commande en tête de `captures-011.spec.ts`.
 
 ### Points d'attention pour la revue
+- **Une adresse, deux situations** : P4 vit hors du groupe `(menu)` (comme P2 et P3) parce qu'il est aussi l'étape 3 ; le premier passage est reconnu par `?depuis=creneaux` (mêmes constantes que « Retour » de P3). La version « menu » reprend le cadre de l'espace, sorti de `(menu)/layout.tsx` dans `menu-frame.tsx`. Le **menu lui-même n'existe pas encore** : l'entrée « Votre lien » active (maquette 1b, 2c) et le squelette de chargement « depuis le menu » (3a) restent au ticket qui créera le menu. Pas de `loading.tsx` : il cacherait la page sans JavaScript (contenu envoyé en différé, ticket 032-b).
+- **« Réessayer »** : l'état `loadFailed` couvre une lecture qui échoue dans la page (plages horaires). Si la base tombe, la lecture du compte, faite d'abord par la mise en page de l'espace (thème), échoue avant : page d'erreur générale de Next.js. Pas de test automatique de cet état (pas de moyen de faire échouer une seule requête).
+- **Message préparé affiché avec `https://`** : la maquette le montrait sans ; la décision du PO (« exactement celui qui part ») l'emporte. La carte du lien reste sans `https://`, sauf après une copie refusée.
+- **Guillemets** du message préparé : `« … »` (fr, espaces insécables) et `«…»` (ar), par la mise en forme (`quotes`), comme la maquette.
+- **Sans JavaScript**, « Copier le lien » est affiché mais ne fait rien (WhatsApp marche).
+- **Lien à 320 px et police à 200 %** : il se coupe n'importe où (« localhos/t:3192/… »), comme demandé par la maquette (3f) : jamais de « … » ni de défilement de côté.
+- **Clavier dans Safari** : le test clavier est sauté dans WebKit (Tab n'atteint pas les liens sans réglage), comme les autres écrans.
+- **Partage du téléphone** : vérifié avec un `navigator.share` remplacé dans les tests (Pixel 7 et iPhone 15 émulés) ; le vrai panneau du téléphone n'est pas testé.
+- **Non vérifié** : sur le téléphone Android du porteur et sur iPhone (ouverture de l'appli WhatsApp, WhatsApp Web sur un ordinateur non connecté, partage du téléphone, police système au maximum, mode sombre forcé) ; lecteur d'écran réel ; arabe non relu par un locuteur natif ; captures non validées par le porteur (CA6) ; **chronométrage « deux minutes » à la main (CA5) à faire sur la recette** par le porteur ou un proche (le test automatique P1 → P4, fr et ar, n'est qu'un garde-fou). Lien réel `rendo.ma/…` seulement une fois `SITE_URL` posée en production.
 
 ## Revue + QA (JJ/MM/AAAA)
 
