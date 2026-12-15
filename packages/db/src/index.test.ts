@@ -15,9 +15,11 @@ describe("exports de @rdv/db", () => {
       "RecordNotFoundError",
       "SlotTakenError",
       "createDbClient",
+      "deleteExpiredRateLimitCounters",
       "findProfessionalByUserId",
       "forProfessional",
       "getDb",
+      "incrementRateLimitCounter",
       "isDatabaseReachable",
       "isSlotOverlapError",
     ]);

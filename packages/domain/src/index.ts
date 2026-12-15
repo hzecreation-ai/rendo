@@ -15,3 +15,7 @@ export * from "./reminders/reminder-reply";
 export * from "./reminders/reminder-template";
 export * from "./video/video-access";
 export * from "./usage/usage-counters";
+
+// Ticket 008 : connexion du professionnel par code e-mail, limitation de débit réutilisable.
+export * from "./auth/login-code";
+export * from "./rate-limit/rate-limit";

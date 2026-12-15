@@ -328,3 +328,20 @@ model ProcessedWebhook {
 
   @@unique([provider, externalId])
 }
+
+// ---------------------------------------------------------------------------------------------------
+// Outils techniques
+// ---------------------------------------------------------------------------------------------------
+
+/// Compteur de la limitation de débit (ticket 008, CA6) : une ligne par règle, sujet et fenêtre fixe.
+/// `key` = nom de la règle + empreinte SHA-256 du sujet (adresse e-mail, adresse IP…) : aucune donnée
+/// personnelle en clair. Les lignes dont `expiresAt` est passé ne servent plus (purge : tâche planifiée).
+model RateLimitCounter {
+  key         String
+  windowStart DateTime @db.Timestamptz(3)
+  count       Int      @default(0)
+  expiresAt   DateTime @db.Timestamptz(3)
+
+  @@id([key, windowStart])
+  @@index([expiresAt])
+}
