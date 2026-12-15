@@ -177,6 +177,17 @@ describe("checkWeeklySchedule", () => {
     expect(result.ok ? null : result.issues[0]).toMatchObject({ code: "overlap", overlappedKey: whole.key });
   });
 
+  it("chaque plage est comparée à toutes les plages valides placées avant elle (9–12, 10–13, 12 h 30–14)", () => {
+    const first = range("09:00", "12:00");
+    const second = range("10:00", "13:00");
+    const third = range("12:30", "14:00");
+    const result = checkWeeklySchedule([first, second, third]);
+    expect(result.ok ? [] : result.issues).toEqual([
+      { key: second.key, weekday: 1, code: "overlap", overlappedKey: first.key },
+      { key: third.key, weekday: 1, code: "overlap", overlappedKey: second.key },
+    ]);
+  });
+
   it("une plage en erreur n'est pas comptée pour les chevauchements", () => {
     const wrong = range("12:00", "09:00");
     const fine = range("10:00", "11:00");

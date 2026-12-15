@@ -102,7 +102,8 @@ export function readSlotsForm(
   const seen = new Set<string>();
   const ranges: DraftRange[] = [];
   for (const raw of formData.getAll(SLOTS_FIELDS.range)) {
-    if (ranges.length >= MAX_WEEKLY_RANGES) break;
+    // Une plage de plus que la limite suffit pour refuser l'envoi (`runSlotsStep`) : rien n'est ignoré sans le dire.
+    if (ranges.length > MAX_WEEKLY_RANGES) break;
     if (typeof raw !== "string" || !RANGE_KEY_PATTERN.test(raw) || seen.has(raw)) continue;
     seen.add(raw);
     const weekday = Number(text(formData, SLOTS_FIELDS.weekday(raw)));
@@ -177,6 +178,11 @@ export type SlotsOutcome = { kind: "saved" } | { kind: "state"; state: SlotsForm
 
 /** Un envoi de P3 : vérification, puis enregistrement. */
 export async function runSlotsStep(draft: SlotsDraft, services: SlotsServices): Promise<SlotsOutcome> {
+  if (draft.ranges.length > MAX_WEEKLY_RANGES) {
+    // Impossible depuis l'écran en pratique : refusé avec le message de secours, sans rien enregistrer ni tronquer.
+    services.logError("P3 : trop de plages reçues", { ranges: String(draft.ranges.length) });
+    return { kind: "state", state: { draft, issues: [], isEmpty: false, isSaveFailed: true } };
+  }
   const checked = checkWeeklySchedule(draft.ranges);
   if (!checked.ok) {
     return {

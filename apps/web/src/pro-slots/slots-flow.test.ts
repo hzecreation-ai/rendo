@@ -262,6 +262,29 @@ describe("P3 : enregistrement", () => {
     expect(saved).toEqual([]);
   });
 
+  it("plus de 200 plages : refusé avec le message de secours, rien n'est enregistré ni tronqué", async () => {
+    const ranges = Array.from({ length: 201 }, (_, index) => ({
+      key: `r${index}`,
+      weekday: 1,
+      start: "09:00",
+      end: "12:00",
+      mode: "VIDEO",
+    }));
+    const { draft } = readSlotsForm(form({ ranges }), newKey);
+    expect(draft.ranges).toHaveLength(201);
+    const { services, saved, logs } = fakeServices();
+    const outcome = await runSlotsStep(draft, services);
+    expect(outcome.kind === "state" ? outcome.state.isSaveFailed : null).toBe(true);
+    expect(saved).toEqual([]);
+    expect(logs).toEqual([{ message: "P3 : trop de plages reçues", details: { ranges: "201" } }]);
+    // Une liste énorme n'est pas lue en entier.
+    const many = readSlotsForm(
+      form({ ranges: [...ranges, ...ranges.map((r) => ({ ...r, key: r.key + "b" }))] }),
+      newKey,
+    );
+    expect(many.draft.ranges).toHaveLength(201);
+  });
+
   it("échec de la base : encadré, tout est gardé, journal sans message d'erreur", async () => {
     const { services, logs } = fakeServices(async () => {
       throw new TypeError("contrainte violée : ligne (…) refusée");

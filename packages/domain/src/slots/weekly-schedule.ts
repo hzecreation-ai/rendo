@@ -200,6 +200,9 @@ export function checkWeeklySchedule(ranges: readonly DraftRange[]): WeeklySchedu
     const overlapped = checked.find(
       (earlier) => earlier.range.weekday === range.weekday && overlaps(earlier, current),
     );
+    // Comparée à toutes les plages valides placées avant elle, chevauchantes comprises (revue + QA du 15/12/2026 :
+    // 9–12, 10–13, 12 h 30–14 signale la 2ᵉ et la 3ᵉ dès le premier enregistrement).
+    checked.push(current);
     if (overlapped) {
       issues.push({
         key: range.key,
@@ -207,9 +210,7 @@ export function checkWeeklySchedule(ranges: readonly DraftRange[]): WeeklySchedu
         code: "overlap",
         overlappedKey: overlapped.range.key,
       });
-      continue;
     }
-    checked.push(current);
   }
 
   if (issues.length > 0) {

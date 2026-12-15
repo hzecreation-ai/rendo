@@ -30,14 +30,6 @@ async function openSlots(
   return email;
 }
 
-/** Appuie sur Tab jusqu'à sortir de ce champ (au plus 6 fois). */
-async function tabOutOf(page: Page, field: ReturnType<Page["locator"]>): Promise<void> {
-  for (let presses = 0; presses < 6; presses += 1) {
-    if (!(await field.evaluate((element) => element === document.activeElement))) return;
-    await page.keyboard.press("Tab");
-  }
-}
-
 /** Encadré des erreurs de l'écran (et non la zone d'annonce des changements de page de Next.js). */
 const summaryBox = (page: Page) => page.locator("main [role=alert]");
 
@@ -124,7 +116,7 @@ test.describe("P3 en français", () => {
     await expect(page.getByText("Aucune plage", { exact: true })).toHaveCount(7);
 
     await daytime.check();
-    await ui.end(page, "mardi", 1).fill("11:00");
+    await ui.end(page, "mardi", 1).selectOption("11:00");
     await expect(daytime).not.toBeChecked();
     await expect(ui.start(page, "mardi", 1)).toHaveValue("09:00");
     // Recocher n'ajoute pas ce qui chevaucherait la plage changée (message), et la case reste cochée.
@@ -155,8 +147,8 @@ test.describe("P3 en français", () => {
     await openSlots(page);
     await ui.add(page, "mardi").click();
     await expect(ui.start(page, "mardi")).toBeFocused();
-    await ui.start(page, "mardi").fill("10:00");
-    await ui.end(page, "mardi").fill("11:00");
+    await ui.start(page, "mardi").selectOption("10:00");
+    await ui.end(page, "mardi").selectOption("11:00");
     const daytime = ui.preset(page, "En semaine, en journée");
     await daytime.check();
     await expect(
@@ -222,9 +214,7 @@ test.describe("P3 en français", () => {
     await expect(page).toHaveURL(/\/pro\/creneaux$/);
   });
 
-  test("contrôles : heure vide, quart d'heure, fin avant début, chevauchement ; plages qui se touchent acceptées", async ({
-    page,
-  }) => {
+  test("contrôles : fin avant début, chevauchement ; plages qui se touchent acceptées", async ({ page }) => {
     await openSlots(page);
     // Lundi : 9 h – 12 h puis 12 h – 15 h (se touchent), puis 14 h – 16 h (chevauche).
     await ui.add(page, "lundi").click();
@@ -232,16 +222,12 @@ test.describe("P3 en français", () => {
     await expect(ui.start(page, "lundi", 2)).toHaveValue("12:00");
     await expect(ui.end(page, "lundi", 2)).toHaveValue("15:00");
     await ui.add(page, "lundi").click();
-    await ui.start(page, "lundi", 3).fill("14:00");
-    await ui.end(page, "lundi", 3).fill("16:00");
-    // Mardi : fin avant début ; mercredi : 9 h 07 ; jeudi : heure vidée.
+    await ui.start(page, "lundi", 3).selectOption("14:00");
+    await ui.end(page, "lundi", 3).selectOption("16:00");
+    // Mardi : fin avant début. (Heure vide ou hors quart d'heure : impossibles depuis les listes, décision 37.)
     await ui.add(page, "mardi").click();
-    await ui.start(page, "mardi").fill("14:00");
-    await ui.end(page, "mardi").fill("12:00");
-    await ui.add(page, "mercredi").click();
-    await ui.start(page, "mercredi").fill("09:07");
-    await ui.add(page, "jeudi").click();
-    await ui.end(page, "jeudi").fill("");
+    await ui.start(page, "mardi").selectOption("14:00");
+    await ui.end(page, "mardi").selectOption("12:00");
 
     await ui.save(page).click();
     const summary = summaryBox(page).filter({ hasText: "Vérifiez vos créneaux :" });
@@ -249,17 +235,11 @@ test.describe("P3 en français", () => {
     await expect(summary.getByRole("link")).toHaveText([
       "Le lundi : deux plages se chevauchent.",
       "Le mardi : une heure de fin est à corriger.",
-      "Le mercredi : une heure n'est pas au quart d'heure.",
-      "Le jeudi : une heure manque.",
     ]);
     await expect(
       page.getByText("Cette plage chevauche celle de 12 h – 15 h. Changez l'une des deux."),
     ).toBeVisible();
     await expect(page.getByText("L'heure de fin doit être après l'heure de début.")).toBeVisible();
-    await expect(
-      page.getByText("Choisissez une heure au quart d'heure près, par exemple 9 h 15 ou 9 h 30."),
-    ).toBeVisible();
-    await expect(page.getByText("Indiquez l'heure de début et l'heure de fin.")).toBeVisible();
     await expect(ui.start(page, "lundi", 3)).toHaveAttribute("aria-invalid", "true");
     await expect(ui.start(page, "lundi", 2)).not.toHaveAttribute("aria-invalid", "true");
 
@@ -268,22 +248,20 @@ test.describe("P3 en français", () => {
     await expect(ui.start(page, "mardi")).toBeFocused();
 
     // Corrigé : tout passe (les plages qui se touchent sont acceptées).
-    await ui.start(page, "lundi", 3).fill("15:00");
-    await ui.end(page, "mardi").fill("18:00");
-    await ui.start(page, "mercredi").fill("09:15");
-    await ui.end(page, "jeudi").fill("12:00");
+    await ui.start(page, "lundi", 3).selectOption("15:00");
+    await ui.end(page, "mardi").selectOption("18:00");
     await ui.save(page).click();
     await expect(page).toHaveURL(AFTER_SLOTS);
   });
 
-  test("minuit : de 00:00 à 00:00 vaut la journée entière ; la fin à 00:00 est expliquée et gardée", async ({
-    page,
-  }) => {
+  test("minuit : de 0 h à 24 h vaut la journée entière, gardée telle quelle", async ({ page }) => {
     await openSlots(page);
     await ui.add(page, "dimanche").click();
-    await ui.start(page, "dimanche").fill("00:00");
-    await ui.end(page, "dimanche").fill("00:00");
-    await expect(page.getByText("Une fin à 00:00 veut dire minuit, à la fin de la journée.")).toBeVisible();
+    await ui.start(page, "dimanche").selectOption("00:00");
+    // Dernier choix de la liste des fins : « 24 h » (minuit) ; la liste des débuts s'arrête à 23 h 45.
+    await expect(ui.end(page, "dimanche").locator("option").last()).toHaveText("24 h");
+    await expect(ui.start(page, "dimanche").locator("option").last()).toHaveText("23 h 45");
+    await ui.end(page, "dimanche").selectOption("24:00");
     await expect(
       page.getByRole("button", { name: /^Retirer la plage du dimanche, 0\sh\s–\s24\sh$/ }),
     ).toBeVisible();
@@ -297,13 +275,13 @@ test.describe("P3 en français", () => {
     await expect(page).toHaveURL(AFTER_SLOTS);
     await page.goto(SLOTS_PATH);
     await expect(ui.start(page, "dimanche")).toHaveValue("00:00");
-    await expect(ui.end(page, "dimanche")).toHaveValue("00:00");
+    await expect(ui.end(page, "dimanche")).toHaveValue("24:00");
   });
 
   test("plage plus courte qu'un rendez-vous : avertissement non bloquant, durée gardée", async ({ page }) => {
     await openSlots(page);
     await ui.add(page, "vendredi").click();
-    await ui.end(page, "vendredi").fill("10:00");
+    await ui.end(page, "vendredi").selectOption("10:00");
     await page.getByRole("radio", { name: "120 min" }).check();
     const warning = page.getByText(
       "Cette plage est plus courte qu'un rendez-vous de 120 min : aucun client ne pourra la réserver.",
@@ -366,10 +344,16 @@ test.describe("P3 en français", () => {
     await expect(page.getByRole("button", { name: "Tout sur place" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(ui.start(page, "lundi", 1)).toBeFocused();
-    // Un champ d'heure a plusieurs parties (heures, minutes…) : Tab passe de l'une à l'autre avant d'en sortir.
-    await tabOutOf(page, ui.start(page, "lundi", 1));
+    // Liste d'heures : taper « 14 » va à « 14 h ».
+    await page.keyboard.type("14");
+    await expect(ui.start(page, "lundi", 1)).toHaveValue("14:00");
+    // La recherche par lettres de la liste repart de zéro après une courte pause.
+    await page.waitForTimeout(1200);
+    await page.keyboard.type("9");
+    await expect(ui.start(page, "lundi", 1)).toHaveValue("09:00");
+    await page.keyboard.press("Tab");
     await expect(ui.end(page, "lundi", 1)).toBeFocused();
-    await tabOutOf(page, ui.end(page, "lundi", 1));
+    await page.keyboard.press("Tab");
     // Sur ordinateur : le mode avant la corbeille (ordre de l'écran).
     await expect(
       page.getByRole("group", { name: /lundi, 9\sh/ }).getByRole("radio", { name: "Visio" }),
@@ -442,7 +426,10 @@ test.describe("P3 sans JavaScript", () => {
     await ui.save(page).click();
     await expect(page).toHaveURL(AFTER_SLOTS);
     await page.goto(SLOTS_PATH);
-    await ui.end(page, "samedi").fill("13:07");
+    // Navigateur contourné : une heure hors liste est glissée dans la liste.
+    await ui.end(page, "samedi").evaluate((select: HTMLSelectElement) => {
+      select.add(new Option("13:07", "13:07", true, true));
+    });
     await page.getByRole("radio", { name: "45 min" }).check();
     await ui.save(page).click();
     await expect(page).toHaveURL(/\/pro\/creneaux$/);
@@ -494,7 +481,7 @@ test.describe("P3 en arabe", () => {
     await page.getByRole("button", { name: "حفظ" }).click();
     await expect(summaryBox(page)).toHaveText("أضيفوا فترة واحدة على الأقل، أو اختاروا اقتراحًا.");
     await page.getByRole("button", { name: "إضافة فترة" }).first().click();
-    await page.getByLabel("النهاية، الاثنين، الفترة 1", { exact: true }).fill("08:00");
+    await page.getByLabel("النهاية، الاثنين، الفترة 1", { exact: true }).selectOption("08:00");
     await page.getByRole("button", { name: "حفظ" }).click();
     await expect(
       page.getByRole("link", { name: "يوم الاثنين: يجب تصحيح ساعة نهاية إحدى الفترات." }),
@@ -529,7 +516,7 @@ test.describe("P3 dans les trois thèmes (axe, petit écran)", () => {
           .click();
         await page
           .getByLabel(locale === "fr" ? "Fin, dimanche, plage 1" : "النهاية، الأحد، الفترة 1")
-          .fill("08:00");
+          .selectOption("08:00");
         await page.getByRole("button", { name: locale === "fr" ? "Enregistrer" : "حفظ" }).click();
         await expect(summaryBox(page)).toBeFocused();
         expect(await blockingAxeViolations(page)).toEqual([]);

@@ -12,8 +12,6 @@ const capturesDir = process.env.CAPTURES_DIR;
 test.describe("captures du ticket 010", () => {
   test.skip(!capturesDir, "captures seulement sur demande (CAPTURES_DIR)");
   test.skip(({ browserName }) => browserName !== "chromium", "captures dans Chromium");
-  // Téléphone réglé en français (24 heures) ; réglé en anglais des États-Unis, le champ d'heure montre « AM/PM ».
-  test.use({ locale: "fr-FR" });
 
   const device = (isMobile: boolean) => (isMobile ? "telephone" : "ordinateur");
 
@@ -84,19 +82,18 @@ test.describe("captures du ticket 010", () => {
     const add = (index: number) => page.getByRole("button", { name: "Ajouter une plage" }).nth(index);
     await add(0).click();
     await add(0).click();
-    await page.getByLabel("Début, lundi, plage 2").fill("11:00");
+    await page.getByLabel("Début, lundi, plage 2").selectOption("11:00");
     await add(1).click();
-    await page.getByLabel("Fin, mardi, plage 1").fill("08:00");
+    await page.getByLabel("Fin, mardi, plage 1").selectOption("08:00");
     await add(2).click();
-    await page.getByLabel("Début, mercredi, plage 1").fill("09:07");
     await add(4).click();
-    await page.getByLabel("Fin, vendredi, plage 1").fill("09:30");
+    await page.getByLabel("Fin, vendredi, plage 1").selectOption("09:30");
     await add(6).click();
-    await page.getByLabel("Début, dimanche, plage 1").fill("22:00");
-    await page.getByLabel("Fin, dimanche, plage 1").fill("00:00");
+    await page.getByLabel("Début, dimanche, plage 1").selectOption("22:00");
+    await page.getByLabel("Fin, dimanche, plage 1").selectOption("24:00");
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.locator("main [role=alert]")).toBeFocused();
-    await shoot(page, "p3-erreurs-chevauchement-fin-quart-court-minuit-telephone");
+    await shoot(page, "p3-erreurs-chevauchement-fin-court-minuit-telephone");
   });
 
   test("P3, hors ligne", async ({ page, isMobile, baseURL, context }) => {
