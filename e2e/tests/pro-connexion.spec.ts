@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { runSql } from "./helpers/database";
 import {
   LOGIN_PATH,
@@ -359,3 +359,100 @@ test.describe("identité du produit sur P1", () => {
     await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
   });
 });
+
+// Revue + QA du 15/12/2026 : cas qui manquaient (sans JavaScript, collage réel, routes de Better Auth fermées,
+// titres coupables sans mot coupé à l'écran normal, focus après « Changer d'adresse e-mail »).
+test.describe("P1 sans JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("le parcours complet marche (adresse, code faux, bon code, « Votre profil »)", async ({ page }) => {
+    const email = uniqueEmail();
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, email);
+    await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+    const code = await readLoginCode(email);
+
+    await page.getByLabel("Code à 6 chiffres").fill(code === "000000" ? "111111" : "000000");
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByText("Ce code ne correspond pas. Vérifiez-le, puis réessayez.")).toBeVisible();
+
+    await page.getByLabel("Code à 6 chiffres").fill(code);
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Votre profil" })).toBeVisible();
+  });
+});
+
+test.describe("P1, compléments de la revue + QA", () => {
+  test("code collé en chiffres arabes avec une espace : gardé en 6 chiffres occidentaux", async ({
+    page,
+  }) => {
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, uniqueEmail());
+    const codeField = page.getByLabel("Code à 6 chiffres");
+    await expect(codeField).toBeFocused();
+    // Vrai événement « coller » (et non `fill`, qui passe par la saisie) : c'est le gestionnaire du collage
+    // qui doit nettoyer le texte.
+    await codeField.evaluate((input, text) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", text);
+      input.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    }, "٤٨٢ ٩١٥");
+    await expect(codeField).toHaveValue("482915");
+  });
+
+  test("aucune route de Better Auth n'est ouverte (`/api/auth/…`)", async ({ request }) => {
+    for (const path of [
+      "/api/auth/get-session",
+      "/api/auth/ok",
+      "/api/auth/email-otp/send-verification-otp",
+      "/api/auth/sign-in/email-otp",
+    ]) {
+      const get = await request.get(path, { maxRedirects: 0 });
+      expect(get.status(), `GET ${path}`).toBe(404);
+      const post = await request.post(path, {
+        data: { email: "nadia@example.com", otp: "000000", type: "sign-in" },
+        maxRedirects: 0,
+      });
+      expect(post.status(), `POST ${path}`).toBe(404);
+    }
+  });
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`à 320 px, police normale, en ${locale} : aucun mot des titres n'est coupé`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(`/langue?vers=${locale}&retour=${encodeURIComponent(LOGIN_PATH)}`);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await brokenWordsInHeading(page)).toEqual([]);
+      await requestCode(
+        page,
+        uniqueEmail(),
+        locale === "fr" ? "Recevoir un code par e-mail" : "تلقي رمز عبر البريد الإلكتروني",
+      );
+      await expect(page.getByLabel(/Code à 6 chiffres|الرمز المكوّن من 6 أرقام/)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await brokenWordsInHeading(page)).toEqual([]);
+    });
+  }
+});
+
+/** Mots du titre principal affichés sur plus d'une ligne (coupés par `hyphens` ou `overflow-wrap`). */
+async function brokenWordsInHeading(page: Page): Promise<string[]> {
+  return page.locator("h1").evaluate((heading) => {
+    const broken: string[] = [];
+    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const match of (node.textContent ?? "").matchAll(/\S+/gu)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const lineTops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+        if (lineTops.size > 1) broken.push(match[0]);
+      }
+    }
+    return broken;
+  });
+}
