@@ -168,7 +168,66 @@ Aucune.
 - **Cas marginal non traité** : une heure d'une plage venue d'une proposition changée *avant* le chargement des scripts laisse la case cochée (le serveur retire bien le rattachement de la plage).
 - **Non vérifié** : sur le téléphone Android du porteur et sur iPhone (champs d'heure natifs, en arabe surtout ; police système au maximum ; mode sombre forcé) ; textes arabes non relus par un locuteur natif ; captures pas encore validées par le porteur (CA8). `docs/sources.md` non modifié : à reporter par le PO avec sa recette.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (15/12/2026)
+
+**Verdict : vert.** Règles, enregistrement, cloisonnement et écran conformes au ticket et aux décisions du PO ; aucun défaut bloquant. Restent les essais sur appareil et la validation des captures par le porteur (CA8).
+
+### Suite complète
+- `pnpm install --frozen-lockfile`, `pnpm check` : vert (55 + 38 + 270 + 8 + 118 + 184 = 673 tests, 0 échec).
+- `E2E_PORT=3182 pnpm test:e2e` : vert avant les ajouts de la QA (724 réussis, 256 sautés) et après (736 réussis, 256 sautés, 0 échec). Aucun test instable (BUG-002 non rencontré).
+
+### Critères d'acceptation
+- CA1 : ✅ captures refaites (A, B, C, téléphone et ordinateur, arabe, erreurs, hors ligne, 320 px à 200 %) et comparées à la maquette ; une seule action « Enregistrer ».
+- CA2 : ✅ propositions cumulables, modifiables jour par jour, plusieurs plages par jour (unitaire + e2e ; scénario « recocher puis décocher après une heure changée » ajouté par la QA).
+- CA3 : ✅ six durées, 60 par défaut ; mode par plage, visio par défaut, « Tout en visio / Tout sur place » ; rendez-vous déjà pris non touchés (intégration).
+- CA4 : ✅ ordre des contrôles, égalité début = fin refusée, plages qui se touchent acceptées, `noRange` ; mêmes règles côté navigateur et côté serveur (`checkWeeklySchedule` de `@rdv/domain`, seule source) ; contrôle refait par le serveur prouvé sans JavaScript (test ajouté).
+- CA5 : ✅ lundi d'abord, jours fr et ar, aucune mention de fuseau (e2e fr et ar).
+- CA6 : ✅ première moitié (vers l'agenda provisoire tant que P4 n'existe pas) ; seconde moitié renvoyée au ticket 020 comme écrit dans « Réalisation ».
+- CA7 : ✅ clavier seul (ordinateur), champs et groupes nommés, axe sans violation bloquante dans les trois thèmes, fr et ar, avec erreurs. ⚠️ Lecteur d'écran réel non essayé.
+- CA8 : ✅ tests automatiques, suite verte ; ⚠️ captures pas encore validées par le porteur.
+
+### Conditions de vérification
+Trois thèmes ✅ ; police à 200 % à 320 px (Nuit et safran, fr et ar) ✅ ; téléphone et ordinateur ✅ ; hors ligne ✅ ; réseau lent ✅ ; sans JavaScript ✅ ; états vide, erreur, chargement (« Enregistrement… ») ✅ ; minuit à minuit, 7 jours, aucune plage, modes mêlés le même jour ✅ ; fr et ar (RTL, heures de gauche à droite) ✅ ; textes : 56 clés, 112 textes identiques au tableau, vérifiés par script, même jeu de clés fr/ar ✅. Thème clair / sombre : sans objet (trois thèmes fixes).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- **À l'attention de l'architecte (AM/PM, pas tranché ici)** : sur ce poste, les captures de `captures-010.spec.ts` montrent « 09:00 AM » sur téléphone **et** sur ordinateur malgré `test.use({ locale: "fr-FR" })` (le format semble suivre la langue du système, pas celle du navigateur de Playwright). Les captures présentées au porteur montreront donc AM/PM si elles sont refaites sur ce poste ; « Réalisation » dit le contraire.
+
+Mineur :
+- `packages/domain/src/slots/weekly-schedule.ts:185` : une plage n'est comparée qu'aux plages **sans erreur** placées avant elle. Lundi 9 h – 12 h, 10 h – 13 h et 12 h 30 – 14 h : seule la 2ᵉ est signalée ; la 3ᵉ ne l'est qu'au second enregistrement, une fois la 2ᵉ corrigée. Conforme à la lettre de la règle, un peu déroutant ; à voir avec le PO si besoin.
+- `apps/web/src/pro-slots/slots-flow.ts:106` : au-delà de 200 plages (`MAX_WEEKLY_RANGES`), le serveur ignore les suivantes sans le dire, alors que le navigateur n'a pas de limite. Cas irréaliste ; noté seulement.
+- `slots-flow.ts:109` : un champ `weekday` absent vaut 0 (dimanche) ; ne peut venir que d'un navigateur contourné, sans risque.
+- Pendant « Enregistrement… », seuls les champs d'heure passent en lecture seule ; durée, cases et modes restent modifiables (sans effet sur l'envoi en cours).
+- Cas marginal déjà signalé par le développeur (heure changée avant le chargement des scripts) : confirmé, sans conséquence sur ce qui est enregistré.
+
+Hors périmètre (P2, `?depuis=creneaux`) : sans régression — sans le paramètre, un profil complet est toujours renvoyé à l'agenda (e2e), tests du 009 verts. Le bien-fondé de la solution reste à l'architecte.
+
+Sécurité et vie privée : professionnel pris de la session dans l'action ; écriture par `forProfessional` (filtre sur le professionnel, prouvé par contre-épreuve) ; entrées bornées ; journal sans message de la base ni donnée personnelle.
+
+### Petites corrections faites par la QA
+- Le test « décocher retire… ; changer une heure décoche la case » annonçait en commentaire un comportement qu'il ne vérifiait pas : complété (voir ci-dessous).
+
+### Tests ajoutés par la QA (commit 2f951e4)
+- `vos-creneaux.spec.ts` « décocher retire… » : recocher après une heure changée → `preset.kept`, case cochée ; décocher → la plage changée reste, les autres partent.
+- `vos-creneaux.spec.ts` « garde : un compte sans profil complet est renvoyé sur P2 ».
+- `vos-creneaux.spec.ts` « le serveur refait les contrôles » (sans JavaScript) : 13:07 refusé par le serveur, saisie gardée, semaine et durée enregistrées inchangées.
+- `pro-connexion.spec.ts` : `/pro/creneaux` sans session → P1.
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- Chevauchement écrit `<=` → 2 tests du domaine rouges (plages qui se touchent, propositions cumulées).
+- `$transaction` retirée de `replaceWeeklySchedule` → test « une erreur en cours de route n'enregistre rien » rouge.
+- Filtre `owned` retiré de la suppression → test « sans toucher B » rouge.
+- Relecture du formulaire à l'arrivée des scripts coupée → test « réseau lent » rouge.
+- `isQuarterHour` toujours vrai → nouveau test serveur sans JavaScript rouge.
+
+### Non vérifié
+- Non vérifié sur le téléphone Android du porteur ni sur iPhone (champs d'heure natifs, AM/PM, police système au maximum, mode sombre forcé).
+- Lecteur d'écran réel (TalkBack, NVDA) non essayé.
+- Arabe non relu par un locuteur natif.
+- Captures non validées par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 
