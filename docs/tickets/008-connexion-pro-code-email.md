@@ -43,18 +43,44 @@ Un professionnel saisit son adresse e-mail, reçoit un code à 6 chiffres, le sa
 - [x] Réseau lent
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `proLogin.title` | Votre espace professionnel / فضاؤكم المهني (proposition de la maquette P1, à relire par le PO) | ☐ |
-| `proLogin.emailLabel` | Votre adresse e-mail / بريدكم الإلكتروني (proposition de la maquette P1, à relire par le PO) | ☐ |
-| `proLogin.sendCode` | Recevoir un code par e-mail / تلقي رمز عبر البريد الإلكتروني (proposition de la maquette P1, à relire par le PO) | ☐ |
-| `proLogin.codeLabel` | Code à 6 chiffres / الرمز المكوّن من 6 أرقام (proposition de la maquette P1, à relire par le PO) | ☐ |
-| `proLogin.validate` | Continuer / متابعة (proposition de la maquette P1, à relire par le PO) | ☐ |
-| `proLogin.error.invalidEmail` | Cette adresse e-mail semble incomplète. Vérifiez-la. / يبدو أن هذا البريد الإلكتروني غير مكتمل. تحققوا منه. (proposition de la maquette P1, à relire par le PO) | ☐ |
-| `proLogin.error.wrongCode` | Ce code ne correspond pas. Vérifiez-le, puis réessayez. / هذا الرمز غير صحيح. تحققوا منه ثم أعيدوا المحاولة. (proposition de la maquette P1, à relire par le PO) | ☐ |
-| `proLogin.error.expiredCode` | Ce code a expiré. Demandez-en un nouveau. / انتهت صلاحية هذا الرمز. اطلبوا رمزًا جديدًا. (proposition de la maquette P1, à relire par le PO) | ☐ |
-| `proLogin.error.tooManyAttempts` | Trop d'essais avec ce code. Demandez-en un nouveau. / محاولات كثيرة بهذا الرمز. اطلبوا رمزًا جديدًا. (proposition de la maquette P1, à relire par le PO) | ☐ |
-| `email.loginCode.subject` / `email.loginCode.body` | textes de la maquette P1, partie 11 (`{produit}` → `{product}` = « Rendo » ; corps en texte simple, lignes séparées) (à relire par le PO) | ☐ |
+Table fixée par le PO le 15/12/2026 (recette ci-dessous). Les clés marquées « nouvelles » dans la maquette P1 y sont ajoutées. ☑ = texte validé tel quel ; ✎ = texte à corriger comme indiqué (le texte de la colonne est le texte **attendu**).
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `proLogin.sideTitle` | Tous vos rendez-vous clients, en un seul endroit. | جميع مواعيد زبائنكم في مكان واحد. | ☑ |
+| `proLogin.sideText` | Créez votre lien, partagez-le, et vos clients réservent. | أنشئوا رابطكم وشاركوه، ويحجز زبائنكم. | ☑ |
+| `proLogin.title` | Votre espace professionnel | فضاؤكم المهني | ☑ |
+| `proLogin.intro` | Première visite ou retour : le chemin est le même. | زيارة أولى أو عودة: الطريق نفسه. | ☑ |
+| `proLogin.emailLabel` | Votre adresse e-mail | بريدكم الإلكتروني | ☑ |
+| `proLogin.sendCode` | Recevoir un code par e-mail | تلقي رمز عبر البريد الإلكتروني | ☑ |
+| `proLogin.sending` | Envoi du code… | جارٍ إرسال الرمز… | ☑ |
+| `proLogin.code.title` | Saisissez votre code | أدخلوا الرمز | ☑ |
+| `proLogin.code.sentTo` | Nous avons envoyé un code à 6 chiffres à {email}. | أرسلنا رمزًا من 6 أرقام إلى {email}. | ☑ |
+| `proLogin.code.hint` | Il est valable 5 minutes. Pensez à regarder dans vos courriers indésirables. | الرمز صالح لمدة 5 دقائق. تحققوا أيضًا من الرسائل غير المرغوب فيها. | ☑ |
+| `proLogin.codeLabel` | Code à 6 chiffres | الرمز المكوّن من 6 أرقام | ☑ |
+| `proLogin.validate` | Continuer | متابعة | ☑ |
+| `proLogin.signingIn` | Connexion… | جارٍ تسجيل الدخول… | ☑ |
+| `proLogin.resend` | Recevoir un nouveau code | تلقي رمز جديد | ☑ |
+| `proLogin.resent` | Nous vous avons envoyé un nouveau code. Utilisez le dernier reçu. | أرسلنا إليكم رمزًا جديدًا. استعملوا آخر رمز وصلكم. | ✎ (C1) |
+| `proLogin.changeEmail` | Changer d'adresse e-mail | تغيير البريد الإلكتروني | ☑ |
+| `proLogin.error.emptyEmail` | Saisissez votre adresse e-mail. | أدخلوا بريدكم الإلكتروني. | ☑ |
+| `proLogin.error.invalidEmail` | Cette adresse e-mail semble incomplète. Vérifiez-la. | يبدو أن هذا البريد الإلكتروني غير مكتمل. تحققوا منه. | ☑ |
+| `proLogin.error.emptyCode` | Saisissez les 6 chiffres reçus par e-mail. | أدخلوا الأرقام الستة التي وصلتكم عبر البريد الإلكتروني. | ☑ |
+| `proLogin.error.wrongCode` | Ce code ne correspond pas. Vérifiez-le, puis réessayez. | هذا الرمز غير صحيح. تحققوا منه ثم أعيدوا المحاولة. | ☑ |
+| `proLogin.error.expiredCode` | Ce code a expiré. Demandez-en un nouveau. | انتهت صلاحية هذا الرمز. اطلبوا رمزًا جديدًا. | ☑ |
+| `proLogin.error.tooManyAttempts` | Trop d'essais avec ce code. Demandez-en un nouveau. | محاولات كثيرة جدًا بهذا الرمز. اطلبوا رمزًا جديدًا. | fr ☑ / ar ✎ (C3) |
+| `proLogin.error.tooManyRequests` | Trop de codes demandés. Réessayez dans un quart d'heure. | طلبتم رموزًا كثيرة. أعيدوا المحاولة بعد ربع ساعة. | ✎ (C2) |
+| `proLogin.error.sendFailed` | Le code n'a pas pu être envoyé. Réessayez dans un instant. | تعذّر إرسال الرمز. أعيدوا المحاولة بعد قليل. | ☑ |
+| `common.offline` | Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez. | يبدو أنكم غير متصلين بالإنترنت. تحققوا من الاتصال ثم أعيدوا المحاولة. | ☑ |
+| `email.loginCode.subject` | Votre code de connexion : {code} | رمز الدخول الخاص بكم: {code} | ☑ |
+| `email.loginCode.body` | Bonjour,⏎Voici votre code pour entrer dans votre espace {product} : {code}⏎Il est valable 5 minutes.⏎Ne communiquez ce code à personne.⏎Si vous n'avez rien demandé, ignorez ce message. | مرحبًا،⏎هذا هو رمز الدخول إلى فضائكم في {product}: {code}⏎الرمز صالح لمدة 5 دقائق.⏎لا تشاركوا هذا الرمز مع أي شخص.⏎إذا لم تطلبوا أي شيء، تجاهلوا هذه الرسالة. | ✎ (C4) |
+| `proSpace.agenda.title` *(provisoire, jusqu'au 016)* | Votre agenda | جدول مواعيدكم | fr ☑ / ar ✎ (C5) |
+| `proSpace.agenda.placeholder` *(provisoire)* | Votre agenda arrive bientôt sur cet écran. | سيظهر جدول مواعيدكم قريبًا في هذه الشاشة. | fr ☑ / ar ✎ (C5) |
+| `proSpace.profile.title` *(provisoire, jusqu'au 009)* | Votre profil | ملفكم الشخصي | ☑ |
+| `proSpace.profile.placeholder` *(provisoire)* | Votre compte est créé. La suite arrive bientôt sur cet écran. | تم إنشاء حسابكم. ستظهر الخطوة التالية قريبًا في هذه الشاشة. | ☑ |
+| `proSpace.signOut` *(provisoire, déplacé au 020)* | Se déconnecter | تسجيل الخروج | ☑ |
+
+⏎ = retour à la ligne (`\n`) dans le texte simple de l'e-mail. Clés de Google (`continueWithGoogle`, `orEmail`, `googleCancelled`), `proLogin.backHome` et `common.privacy` : relues avec les tickets 013, 033 et 037.
 
 ## Hors périmètre
 - « Continuer avec Google » (ticket 013) ; envoi réel des e-mails (ticket 012).
@@ -117,6 +143,51 @@ Ce qui est fait :
 
 ## Revue + QA (JJ/MM/AAAA)
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (15/12/2026)
+
+**Faite sur dossier** : lecture du ticket, de la maquette P1 (partie 11), de `principes.md` (3.1, 3.2), des fichiers `packages/i18n/src/messages/{fr,ar}/proLogin.json`, `proSpace.json`, `email.json`, `common.json` (clé `offline`), et des 16 captures de `docs/captures/008/`. Non vérifiée sur appareil.
+
+**Verdict : acceptée**, à condition d'appliquer les 5 corrections de texte ci-dessous et la valeur L1 avant la PR. Ce sont des corrections de mots, sans changement d'écran : pas de nouvelle recette ; le QA vérifie qu'elles sont faites (fichiers et tests qui citent ces textes).
+
+Ce qui est conforme :
+- Tous les textes de `proLogin.*` et `common.offline` sont ceux de la maquette P1, partie 11, en fr et en ar. Les 13 clés « nouvelles » sont acceptées et fixées dans « Textes exacts ».
+- Mêmes clés en fr et en ar dans les quatre fichiers.
+- Vouvoiement partout ; forme plurielle polie en arabe ; pas de point d'exclamation ; aucun jargon (« code », jamais « OTP ») ; phrases de 15 mots au plus.
+- « زبائن » est bien utilisé (`sideTitle`, `sideText`) ; aucune trace de « الزبناء ».
+- Aucune mention des thèmes sur P1 (décision 21) ; rien hors périmètre.
+- Captures : adresse et code restent de gauche à droite en arabe, une seule action pleine par étape, l'erreur dit quoi faire.
+
+Corrections demandées (clé, langue, texte actuel → texte attendu) :
+
+| # | Clé | Langue | Texte actuel | Texte attendu | Pourquoi |
+|---|---|---|---|---|---|
+| C1 | `proLogin.resent` | fr | Nous vous avons envoyé un nouveau code. | Nous vous avons envoyé un nouveau code. Utilisez le dernier reçu. | Un nouveau code remplace le précédent. En réalité, les e-mails arrivent parfois dans le désordre ou en retard : sans cette phrase, le professionnel tape le premier code arrivé et reçoit « Ce code ne correspond pas », sans comprendre. *(Si le QA constate que l'ancien code reste valable, garder le texte actuel.)* |
+| C1 | `proLogin.resent` | ar | أرسلنا إليكم رمزًا جديدًا. | أرسلنا إليكم رمزًا جديدًا. استعملوا آخر رمز وصلكم. | Idem. |
+| C2 | `proLogin.error.tooManyRequests` | fr | Trop de codes demandés. Réessayez dans quelques minutes. | Trop de codes demandés. Réessayez dans un quart d'heure. | La fenêtre fait 15 minutes : « quelques minutes » pousse à réessayer trop tôt et à reprendre la même erreur. Dire la vraie attente. |
+| C2 | `proLogin.error.tooManyRequests` | ar | طلبتم رموزًا كثيرة. أعيدوا المحاولة بعد بضع دقائق. | طلبتم رموزًا كثيرة. أعيدوا المحاولة بعد ربع ساعة. | Idem. |
+| C3 | `proLogin.error.tooManyAttempts` | ar | محاولات كثيرة بهذا الرمز. اطلبوا رمزًا جديدًا. | محاولات كثيرة جدًا بهذا الرمز. اطلبوا رمزًا جديدًا. | « كثيرة » seul se lit comme un constat (« beaucoup d'essais »), pas comme une limite atteinte ; « جدًا » rend le « trop » du français. |
+| C4 | `email.loginCode.body` | fr | (4 lignes) … Il est valable 5 minutes.⏎Si vous n'avez rien demandé, ignorez ce message. | Ajouter une ligne avant la dernière : « Ne communiquez ce code à personne. » | Usage courant des e-mails de code : protège contre l'arnaque où quelqu'un demande le code par téléphone ou WhatsApp, fréquente au Maroc. Phrase courte, au vouvoiement. |
+| C4 | `email.loginCode.body` | ar | … الرمز صالح لمدة 5 دقائق.⏎إذا لم تطلبوا أي شيء، تجاهلوا هذه الرسالة. | Ajouter avant la dernière ligne : « لا تشاركوا هذا الرمز مع أي شخص. » | Idem. |
+| C5 | `proSpace.agenda.title` | ar | أجندتكم | جدول مواعيدكم | Même mot que la page de présentation (`landing.section.all.agenda` : « جدول مواعيدكم ») ; « أجندة » est un emprunt moins clair en arabe standard. |
+| C5 | `proSpace.agenda.placeholder` | ar | ستظهر أجندتكم قريبًا في هذه الشاشة. | سيظهر جدول مواعيدكم قريبًا في هذه الشاشة. | Idem (« جدول » est masculin : « سيظهر »). |
+
+Textes provisoires du développeur (`proSpace.*`, « Se déconnecter » / « تسجيل الخروج ») : acceptés pour la durée de vie des écrans provisoires (remplacés aux tickets 009, 016 et 020). Ils ne doivent pas atteindre le pilote.
+
+Objet de l'e-mail avec le code (« Votre code de connexion : {code} ») : **accepté**. Le code est déjà dans le corps ; l'avoir dans la notification fait gagner l'étape la plus lente du parcours en deux minutes.
+
+**Avis métier sur les limites** (« Décisions », 2026-12-15, développeur) — toutes [P], choix du projet ; à noter dans `docs/sources.md` :
+
+| Valeur | Avis | Un professionnel normal est-il gêné ? |
+|---|---|---|
+| L1 — 3 envois de code par adresse e-mail par quart d'heure | **À porter à 5.** | Oui, parfois. Cas réel : l'e-mail tarde ou part dans les indésirables, le professionnel appuie deux ou trois fois sur « Recevoir un nouveau code » ; au 4ᵉ appui il est bloqué 15 minutes, au milieu du parcours « prêt en deux minutes ». 5 laisse cette marge et reste très bas pour qui voudrait inonder une boîte e-mail. |
+| 20 envois par adresse IP par quart d'heure | Accepté. | Non pendant le pilote (quelques dizaines de professionnels). Au Maroc, beaucoup de téléphones et de box partagent une même adresse IP de l'opérateur : à revoir si le nombre de professionnels dépasse quelques centaines ou si un blocage est signalé. |
+| 60 saisies de code par adresse IP par quart d'heure | Accepté. | Non : chaque code n'admet que 3 essais. |
+| Code de 6 chiffres, 3 essais | Accepté. | Non : deux fautes de frappe de suite sont rares, et un nouveau code se demande en un geste. |
+| Code valable 5 minutes | Accepté pour l'instant. | Rarement. Risque : un e-mail qui arrive après 3 ou 4 minutes (indésirables, passage de l'ordinateur au téléphone). À mesurer au chronométrage du ticket 011 et avec l'envoi réel du ticket 012 ; si des codes expirent souvent, passer à 10 minutes (la sécurité dépend surtout des 3 essais, pas de la durée). |
+| Session de 60 jours glissants | Accepté. | Non : un professionnel qui utilise l'appli chaque semaine ne se reconnecte jamais. Sur un ordinateur partagé, « Se déconnecter » existe. |
+
+Réserves : aucune nouvelle fiche. Point à reporter au ticket 012 (envoi réel) : garder la ligne « Ne communiquez ce code à personne » dans la version finale de l'e-mail, et vérifier le délai réel d'arrivée (valeur de 5 minutes ci-dessus).
+
+Relecture de l'arabe par un locuteur natif (`principes.md`, 3.2) : relue par le PO, qui n'est pas un locuteur natif. **À faire relire par un locuteur natif** avant l'ouverture du pilote (ne bloque pas la PR).
 
 ## PR
