@@ -154,7 +154,86 @@ Ce qui est fait :
 - 16 captures refaites dans `docs/captures/008/` du dépôt principal (anciennes remplacées).
 - Reste à faire relire l'arabe par un locuteur natif avant le pilote (recette PO) ; non vérifié sur appareil.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (15/12/2026)
+
+**Verdict : vert.** Parcours de connexion conforme et sûr ; aucun bloquant, aucun important à corriger avant la PR ; quelques remarques mineures et deux points à vérifier en recette (adresse IP derrière Render, adresse du site avec le nom de domaine). Passe faite dans le worktree `qa/008` (base 8ce1078, `develop` déjà fusionné).
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, puis `E2E_PORT=3190 pnpm test:e2e` (worktree seul sur ce port ; Docker et la base locale démarrés).
+- Avant les ajouts de la QA : `pnpm check` vert (racine 55, i18n 28, domain 206, integrations 8, db 92, web 106 ; 0 échec) ; e2e **308 réussis, 68 sautés**, 0 échec.
+- Après les ajouts de la QA (commits 1a3affc, 58e897d) : `pnpm check` vert (mêmes chiffres) ; e2e **328 réussis, 68 sautés**, 0 échec, aucun test instable.
+
+### Critères d'acceptation
+- CA0 : ✅ `use-intl` absent de `apps/web/package.json` et du fichier de verrouillage (une seule copie, celle de next-intl) ; `pnpm typecheck` vert. Contre-épreuve du garde-fou faite par le développeur, non refaite.
+- CA1 : ✅ Better Auth 1.7.30, adaptateur Prisma, plugin code par e-mail : 6 chiffres, 300 s, 3 essais, `storeOTP: "hashed"` (tests d'intégration C-01, C-06, C-07) ; cookie `HttpOnly`, `Secure` (`__Secure-` en HTTPS), `SameSite=Lax`, 60 jours (intégration + e2e) ; glissement vérifié par `session-glissante.spec.ts` (C-05).
+- CA2 : ✅ une action principale par étape, pas de bouton Google (e2e, captures).
+- CA3 : ✅ `EmailSender` et `FakeEmailSender` dans `@rdv/integrations` ; aucun appel réseau (test unitaire avec `fetch` espionné).
+- CA4 : ✅ première connexion → `/pro/profil` ; avec profil → `/pro` ; P1 ouvert connecté → l'espace (e2e fr et ar).
+- CA5 : ✅ messages au vouvoiement pour chaque erreur ; erreur inattendue → `common.error.generic`, jamais de code technique (unitaire + e2e).
+- CA6 : ✅ 5 envois par adresse e-mail, 20 par IP, 60 saisies par IP, par quart d'heure ; sujets hachés (HMAC-SHA-256) ; compteur atomique ; outil réutilisable `consumeRateLimit`. Valeur L1 (5) appliquée et testée (domaine, intégration au 6ᵉ envoi, e2e).
+- CA7 : ✅ « Se déconnecter » supprime la session et renvoie à P1 ; `/pro` et `/pro/profil` sans session → P1 (un test par page).
+- CA8 : ✅ P1 à `/pro/connexion`, espace sous `/pro/…` dans `(app)` ; `/` → P1.
+- CA8 bis : ✅ `pnpm typecheck` vert ; aucune clé construite ni `as any` (relu dans le diff).
+- CA9 : ✅ pour les tests (suite complète verte, fr et ar, axe, quatre projets) ; ⚠️ captures en attente de validation par le porteur.
+- Recette PO : ✅ C1 à C5 faites, fr et ar (fichiers et tests) ; les 32 clés de « Textes exacts » comparées une à une aux fichiers `fr` / `ar` : 64 textes, 0 écart. C1 confirmé dans le code : un nouveau code remplace l'ancien (test d'intégration « un nouveau code remplace l'ancien »), le texte « Utilisez le dernier reçu » est donc juste.
+
+### Conditions de vérification
+- Identité du produit : ✅ P1 en `brand` (fr / ar), espace en `clay` (e2e) ; aucune mention des thèmes.
+- Police agrandie : ✅ 200 % à 320 px sans débordement (e2e) ; voir mineur 2.
+- Petit écran / grand écran : ✅ quatre projets, captures relues (16).
+- Hors ligne / réseau lent : ✅ encadré hors ligne, rien n'est envoyé ; envoi ralenti de 1,5 s : un seul POST (e2e).
+- États vide, chargement, erreur : ✅ ; valeur extrême (adresse très longue) : ✅.
+- Français et arabe : ✅ ; adresse et code de gauche à droite (`bdi`, `dir="ltr"`).
+- Clavier : ✅ parcours complet au clavier (e2e) ; voir mineur 1.
+- Sans JavaScript : ✅ parcours complet, code faux compris (test ajouté, quatre projets).
+- Titres coupables (`hyphens-auto`, `overflow-wrap:anywhere`) : ✅ à 320 px, police normale, aucun mot coupé en fr ni en ar, étapes 1 et 2 (test ajouté) ; à 200 %, l'arabe reste sans coupure, le français coupe « es-pace » et « profes-sionnel » (acceptable, c'est le but).
+
+### Revue de code
+Sécurité et vie privée, relues avec soin : code haché en base ; expiration et 3 essais tenus par Better Auth (un 4ᵉ essai, même juste, est refusé) ; nouveau code = ancien supprimé ; limitation de débit avant l'appel à Better Auth, celle de Better Auth coupée ; **aucune route `/api/auth/…`** (test ajouté) ; actions serveur protégées par la vérification d'origine de Next.js ; aucune redirection vers une adresse venue du navigateur ; état renvoyé par le navigateur assaini (`sanitizeState`), champs bornés ; pages `/pro…` protégées par la mise en page **et** par chaque page ; journaux : adresse masquée, code seulement par le faux service (accepté jusqu'au 012) ; aucun secret dans le dépôt (valeurs de test explicites, mot de passe `rdv` du conteneur jetable). Pas d'énumération des comptes (même réponse pour une adresse connue ou nouvelle).
+
+CI (`.github/workflows/ci.yml`, revue devops) : service `postgres:18.7` identique au job `integration` et à `docker-compose.yml`, mêmes identifiants jetables, port 5433, vérification de santé ; aucun secret lu ; la base `rdv_e2e_3100` est créée et migrée par `playwright.config.ts`. Correct ; vérifiable seulement sur la PR.
+
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun à corriger dans ce ticket)
+
+Mineur :
+1. `apps/web/src/app/(app)/pro/connexion/login-form.tsx` (effet du focus) : après « Changer d'adresse e-mail », le bouton disparaît et le focus retombe sur `<body>` (mesuré : `BODY` dans les quatre projets ; Tab suivant → champ de l'adresse). Au lecteur d'écran, rien n'est annoncé. Proposition : placer le focus dans le champ de l'adresse quand on revient de l'étape 2 (une condition de plus dans l'effet). La maquette ne le précise pas.
+2. Titres en français à 200 % : `hyphens-auto` coupe aussi « espace » dans Chromium alors que le mot tiendrait sur la ligne suivante (coupure « pour remplir la ligne » du navigateur). Lisible ; à revoir avec le designer si le porteur le remarque (`hyphens-manual` + `overflow-wrap:anywhere` seul suffirait peut-être).
+3. Liens « Recevoir un nouveau code » / « Changer d'adresse e-mail » décalés de 4 px par rapport à la colonne (`px-1`) : visible sur les captures (fr et ar). Cosmétique.
+4. Message « nouveau code envoyé » (`role="status"`) inséré déjà rempli : certains lecteurs d'écran ne l'annoncent pas. Non vérifié sur un vrai lecteur.
+5. Pas de limite de saisie **par adresse e-mail** : un attaquant qui vise une adresse a au plus 5 codes × 3 essais par quart d'heure, soit environ 1 440 essais par jour (≈ 0,14 % de chances par jour pour un code de 6 chiffres). Acceptable pour le pilote ; à reconsidérer si un plafond journalier par adresse devient utile. Inversement, 5 envois suffisent à bloquer la connexion d'une adresse pendant 15 min (inhérent à toute limite par adresse).
+6. `deleteExpiredRateLimitCounters` n'est appelé par rien (déjà signalé) : à brancher dans `apps/jobs`.
+7. Commentaires de plus de 110 colonnes dans `(espace)/layout.tsx` et `i18n/app-config.ts` (Prettier ne coupe pas les commentaires). Sans effet.
+
+À vérifier en recette (ticket 028), pas dans ce ticket :
+- `clientIpFrom` garde la **dernière** valeur de `X-Forwarded-For` : si Render ajoute plus d'un relais, tous les professionnels partageraient le même compteur « par IP » (20 envois par quart d'heure pour tout le monde). À confirmer sur Render avant le pilote.
+- Avec le nom de domaine définitif, poser `BETTER_AUTH_URL` (sinon l'adresse `onrender.com` sert de base aux cookies et aux vérifications d'origine de Better Auth).
+
+### Petites corrections faites par la QA (commit séparé)
+- 58e897d : commentaire de `RateLimitCounter` dans `schema.prisma` : « empreinte SHA-256 » → « empreinte HMAC-SHA-256 » (c'est un HMAC avec la clé du serveur). Aucun effet sur la base ni sur les migrations.
+
+### Tests ajoutés par la QA (commit 1a3affc, `e2e/tests/pro-connexion.spec.ts`)
+- « P1 sans JavaScript › le parcours complet marche » : adresse, code faux, bon code, « Votre profil », JavaScript coupé.
+- « code collé en chiffres arabes avec une espace » : vrai événement « coller » (« ٤٨٢ ٩١٥ » → 482915), le test existant passait par `fill`, donc par la saisie et non par le collage.
+- « aucune route de Better Auth n'est ouverte » : quatre adresses `/api/auth/…` en GET et POST → 404.
+- « à 320 px, police normale, en fr / ar : aucun mot des titres n'est coupé » : chaque mot du `h1` tient sur une seule ligne, étapes 1 et 2.
+
+### Contre-épreuves
+- Route `apps/web/src/app/api/auth/[...all]/route.ts` ajoutée (`toNextJsHandler`) → « aucune route… » rouge (`GET /api/auth/get-session` : 200 au lieu de 404).
+- Titre de l'étape 1 limité à `max-w-[3ch]` → « aucun mot des titres n'est coupé » rouge (mots listés), fr et ar.
+- `onPaste` retiré du champ du code → « code collé… » rouge (champ vide).
+- Lancées sur Chromium téléphone et WebKit ordinateur (8 échecs attendus) ; tout annulé, `git diff` vide sur `apps/`, site reconstruit et suite complète relancée (verte).
+
+### Non vérifié
+- **Non vérifié sur appareil** : téléphone Android et ordinateur du porteur (pas d'accès à l'appareil).
+- Lecteur d'écran réel (TalkBack, VoiceOver) ; police système au maximum sur un vrai téléphone (simulée à 200 %).
+- Arrivée d'un vrai e-mail et délai réel (ticket 012).
+- Job e2e de la CI avec son service PostgreSQL : visible seulement sur la PR.
+- Adresse IP réelle derrière le relais de Render (ticket 028).
+- Captures : relues par la QA (aucun défaut bloquant ; mineur 3), validation du porteur en attente.
 
 ## Recette PO (15/12/2026)
 
