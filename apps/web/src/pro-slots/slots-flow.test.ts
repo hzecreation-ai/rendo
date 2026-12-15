@@ -168,7 +168,7 @@ describe("P3 : lecture du formulaire", () => {
 });
 
 describe("P3 : plages enregistrées à l'ouverture", () => {
-  it("fin « 24:00 » affichée « 00:00 », cases retrouvées, rangées lundi d'abord", () => {
+  it("fin « 24:00 » gardée telle quelle (décision 37), cases retrouvées, rangées lundi d'abord", () => {
     const draft = draftFromSaved(
       [
         { weekday: 0, startLocal: "22:00", endLocal: "24:00", mode: "VIDEO" },
@@ -188,7 +188,7 @@ describe("P3 : plages enregistrées à l'ouverture", () => {
           mode: "IN_PERSON",
           presetId: "saturdayMorning",
         },
-        { key: "s0", weekday: 0, start: "22:00", end: "00:00", mode: "VIDEO", presetId: null },
+        { key: "s0", weekday: 0, start: "22:00", end: "24:00", mode: "VIDEO", presetId: null },
       ],
     });
   });
@@ -204,7 +204,7 @@ describe("P3 : enregistrement", () => {
     checkedPresets: [],
     ranges: [
       { key: "a", weekday: 1, start: "09:00", end: "12:00", mode: "VIDEO", presetId: null },
-      { key: "b", weekday: 0, start: "00:00", end: "00:00", mode: "IN_PERSON", presetId: null },
+      { key: "b", weekday: 0, start: "00:00", end: "24:00", mode: "IN_PERSON", presetId: null },
     ],
   };
 
@@ -241,6 +241,23 @@ describe("P3 : enregistrement", () => {
     const outcome = await runSlotsStep(draft, services);
     expect(outcome.kind === "state" ? outcome.state.issues : null).toEqual([
       { key: "x", weekday: 3, code: "endBeforeStart" },
+    ]);
+    expect(saved).toEqual([]);
+  });
+
+  it("navigateur contourné : heure hors quart d'heure ou fin « 00:00 » refusées par le serveur", async () => {
+    const { services, saved } = fakeServices();
+    const draft: SlotsDraft = {
+      ...valid,
+      ranges: [
+        { key: "q", weekday: 1, start: "09:07", end: "12:00", mode: "VIDEO", presetId: null },
+        { key: "z", weekday: 2, start: "22:00", end: "00:00", mode: "VIDEO", presetId: null },
+      ],
+    };
+    const outcome = await runSlotsStep(draft, services);
+    expect(outcome.kind === "state" ? outcome.state.issues.map((issue) => issue.code) : null).toEqual([
+      "quarterHour",
+      "endBeforeStart",
     ]);
     expect(saved).toEqual([]);
   });

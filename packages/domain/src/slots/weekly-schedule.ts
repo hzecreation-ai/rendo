@@ -8,7 +8,8 @@ import { WEEKDAYS_FROM_MONDAY } from "./slot-settings";
  * pour que le navigateur et le serveur appliquent exactement les mêmes règles.
  *
  * Heures : celles du professionnel, dans son fuseau, sans aucune mention de fuseau (décisions 25 et 26). Une fin
- * à « 00:00 » veut dire minuit, à la fin de la journée ; elle est enregistrée « 24:00 » (`WeeklyAvailability`).
+ * à minuit, à la fin de la journée, s'écrit « 24:00 », à l'écran comme dans `WeeklyAvailability` (décision 37 : les
+ * heures se choisissent dans une liste au quart d'heure ; « fin à 00:00 = minuit » n'existe plus).
  */
 
 /** Minutes dans une journée. */
@@ -66,7 +67,7 @@ export interface DraftRange {
   weekday: number;
   /** « HH:MM » tel que donné par le champ d'heure, ou vide. */
   start: string;
-  /** « HH:MM » ; « 00:00 » = minuit, fin de la journée. */
+  /** « HH:MM » ; « 24:00 » = minuit, fin de la journée. */
   end: string;
   mode: AppointmentMode;
   /** Proposition qui a ajouté cette plage, tant que ses heures n'ont pas été changées. */
@@ -107,7 +108,7 @@ export type WeeklyScheduleCheck =
 const TIME_INPUT_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
 
 /**
- * Heure d'un champ `<input type="time">` en secondes depuis minuit, ou `null` si elle est vide ou mal formée.
+ * Heure « HH:MM » reçue d'une liste d'heures, en secondes depuis minuit, ou `null` si elle est vide ou mal formée.
  * Les secondes ne sont acceptées que pour être refusées ensuite par le contrôle du quart d'heure.
  */
 export function parseTimeInput(value: string): number | null {
@@ -116,10 +117,29 @@ export function parseTimeInput(value: string): number | null {
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] ?? 0);
 }
 
-/** Fin d'une plage en secondes : « 00:00 » veut dire minuit, à la fin de la journée. */
+/** Fin d'une plage en secondes : « 24:00 » veut dire minuit, à la fin de la journée (« 00:00 » est le début du jour). */
 function parseEndInput(value: string): number | null {
-  const seconds = parseTimeInput(value);
-  return seconds === 0 ? MINUTES_PER_DAY * 60 : seconds;
+  return value.trim() === END_OF_DAY ? MINUTES_PER_DAY * 60 : parseTimeInput(value);
+}
+
+/** Fin de journée (minuit), choix « 24 h » / « 24:00 » de la liste des fins. */
+export const END_OF_DAY = "24:00";
+
+/**
+ * Choix des listes d'heures de P3 (décision 37) : début de 00:00 à 23:45, fin de 00:15 à 24:00, au quart d'heure
+ * (96 choix chacune). Calculés là où on les affiche, à partir de rien d'autre que cette règle.
+ */
+export function timeChoices(kind: "start" | "end"): string[] {
+  const offset = kind === "start" ? 0 : QUARTER_HOUR_MIN;
+  return Array.from({ length: MINUTES_PER_DAY / QUARTER_HOUR_MIN }, (_, index) =>
+    toTimeInput(offset + index * QUARTER_HOUR_MIN),
+  );
+}
+
+/** Texte d'un choix de la liste : « 9 h », « 14 h 30 », « 24 h » ; en arabe « 09:00 », « 24:00 ». Sinon `null`. */
+export function formatTimeChoice(value: string, kind: "start" | "end", locale: Locale): string | null {
+  const seconds = kind === "end" ? parseEndInput(value) : parseTimeInput(value);
+  return seconds === null ? null : formatClockTime(Math.floor(seconds / 60), locale);
 }
 
 /** Heure au quart d'heure près (00, 15, 30 ou 45 minutes, sans secondes). */
@@ -137,15 +157,10 @@ export function rangeMinutes(
   return { startMin: start / 60, endMin: end / 60 };
 }
 
-/** Heure « HH:MM » d'un nombre de minutes depuis minuit ; 1440 donne « 00:00 » (minuit, fin de la journée). */
+/** Heure « HH:MM » d'un nombre de minutes depuis minuit ; 1440 donne « 24:00 » (minuit, fin de la journée). */
 export function toTimeInput(minutes: number): string {
-  const wrapped = minutes % MINUTES_PER_DAY;
-  return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
-}
-
-/** Valeur du champ d'heure pour une fin enregistrée : « 24:00 » s'affiche « 00:00 ». */
-export function endLocalToTimeInput(endLocal: string): string {
-  return endLocal === "24:00" ? "00:00" : endLocal;
+  if (minutes >= MINUTES_PER_DAY) return END_OF_DAY;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
 /** Rang d'affichage d'un jour : lundi 0 … dimanche 6. */
@@ -161,8 +176,8 @@ function overlaps(a: { startMin: number; endMin: number }, b: { startMin: number
 /**
  * Contrôles de l'enregistrement (ticket 010, CA4 ; décision PO du 2026-12-15), faits à l'identique par le
  * navigateur et par le serveur. Pour chaque plage, dans cet ordre : heure vide → `timeRequired` ; heure hors
- * quart d'heure → `quarterHour` ; fin pas après le début (égalité comprise ; une fin à 00:00 vaut minuit, donc
- * 00:00 – 00:00 est la journée entière) → `endBeforeStart` ; puis chevauchement avec une plage du même jour placée
+ * quart d'heure → `quarterHour` (impossible depuis les listes : seulement un navigateur contourné) ; fin pas après le
+ * début (égalité comprise ; 00:00 – 24:00 est la journée entière) → `endBeforeStart` ; puis chevauchement avec une plage du même jour placée
  * avant elle à l'écran → `overlap`. Aucune plage → `isEmpty`.
  */
 export function checkWeeklySchedule(ranges: readonly DraftRange[]): WeeklyScheduleCheck {
@@ -212,7 +227,7 @@ export function checkWeeklySchedule(ranges: readonly DraftRange[]): WeeklySchedu
       .map(({ range, startMin, endMin }) => ({
         weekday: range.weekday,
         startLocal: toTimeInput(startMin),
-        endLocal: endMin === MINUTES_PER_DAY ? "24:00" : toTimeInput(endMin),
+        endLocal: toTimeInput(endMin),
         mode: range.mode,
       }))
       .sort((a, b) => dayOrder(a.weekday) - dayOrder(b.weekday) || a.startLocal.localeCompare(b.startLocal)),

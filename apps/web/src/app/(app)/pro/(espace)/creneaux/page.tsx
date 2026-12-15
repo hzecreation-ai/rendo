@@ -71,7 +71,6 @@ export default async function ProSlotsPage() {
     modeLegend: t("range.modeLegend", { day, hours }),
     rangeRemove: t("range.remove", { day, hours }),
     rangeRemoved: t("range.removed"),
-    midnightHint: t("range.midnightHint"),
     dayAdd: t("day.add"),
     dayEmpty: t("day.empty"),
     modeVideo: t("mode.video"),

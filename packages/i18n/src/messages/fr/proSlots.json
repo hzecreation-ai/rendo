@@ -31,8 +31,7 @@
     "end": "Fin, {day}, plage {n}",
     "modeLegend": "Visio ou sur place, {day}, {hours}",
     "remove": "Retirer la plage du {day}, {hours}",
-    "removed": "Plage retirée.",
-    "midnightHint": "Une fin à 00:00 veut dire minuit, à la fin de la journée."
+    "removed": "Plage retirée."
   },
   "day": {
     "add": "Ajouter une plage",

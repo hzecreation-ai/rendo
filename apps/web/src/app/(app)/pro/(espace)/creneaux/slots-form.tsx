@@ -17,7 +17,9 @@ import {
   nextRangeTimes,
   presetTimes,
   removePreset,
+  formatTimeChoice,
   setAllModes,
+  timeChoices,
 } from "@rdv/domain";
 import {
   type FormEvent,
@@ -70,7 +72,6 @@ export interface SlotsLabels {
   modeLegend: string;
   rangeRemove: string;
   rangeRemoved: string;
-  midnightHint: string;
   dayAdd: string;
   dayEmpty: string;
   modeVideo: string;
@@ -102,7 +103,6 @@ const ids = {
   start: (key: string) => `slot-${key}-start`,
   end: (key: string) => `slot-${key}-end`,
   error: (key: string) => `slot-${key}-error`,
-  midnight: (key: string) => `slot-${key}-midnight`,
   tooShort: (key: string) => `slot-${key}-short`,
   add: (weekday: number) => `slot-day-${weekday}-add`,
   dayTitle: (weekday: number) => `slot-day-${weekday}-title`,
@@ -516,7 +516,7 @@ export function SlotsForm({
                               isTooShort={isRangeShorterThan(range, draft.durationMin)}
                               tooShortText={fillTemplate(labels.tooShort, { n: draft.durationMin })}
                               modeRevision={modeRevision}
-                              isReadOnly={isPending}
+                              locale={locale}
                               onTimeChange={(change) => updateRange(range.key, change)}
                               onModeChange={(mode) => updateRange(range.key, { mode })}
                               onRemove={() => removeRange(range)}
@@ -598,7 +598,7 @@ interface RangeRowProps {
   isTooShort: boolean;
   tooShortText: string;
   modeRevision: number;
-  isReadOnly: boolean;
+  locale: Locale;
   onTimeChange: (change: Pick<DraftRange, "start"> | Pick<DraftRange, "end">) => void;
   onModeChange: (mode: AppointmentMode) => void;
   onRemove: () => void;
@@ -621,24 +621,18 @@ function RangeRow({
   isTooShort,
   tooShortText,
   modeRevision,
-  isReadOnly,
+  locale,
   onTimeChange,
   onModeChange,
   onRemove,
 }: RangeRowProps) {
   const { key } = range;
-  const isMidnightEnd = range.end === "00:00";
   const describedBy =
-    [
-      issue ? ids.error(key) : null,
-      isMidnightEnd ? ids.midnight(key) : null,
-      isTooShort ? ids.tooShort(key) : null,
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined;
+    [issue ? ids.error(key) : null, isTooShort ? ids.tooShort(key) : null].filter(Boolean).join(" ") ||
+    undefined;
   const removeLabel = fillTemplate(labels.rangeRemove, { day: dayName, hours: rangeText });
   const timeClasses = [
-    "min-h-12 w-auto min-w-[6.5em] rounded-control bg-surface px-2.5 py-1 text-text tabular-nums",
+    "min-h-12 w-auto min-w-[5.5em] max-w-full cursor-pointer rounded-control bg-surface px-2.5 py-1 text-text tabular-nums",
     issue ? "border-2 border-danger" : "border-[1.5px] border-border-input",
   ].join(" ");
 
@@ -666,14 +660,13 @@ function RangeRow({
         <label htmlFor={ids.start(key)} className="sr-only">
           {fillTemplate(labels.rangeStart, { day: dayName, n: position })}
         </label>
-        <input
+        <TimeSelect
           id={ids.start(key)}
           name={SLOTS_FIELDS.start(key)}
-          type="time"
-          step={900}
-          defaultValue={range.start}
-          onChange={(event) => onTimeChange({ start: event.currentTarget.value })}
-          readOnly={isReadOnly}
+          kind="start"
+          value={range.start}
+          locale={locale}
+          onChange={(value) => onTimeChange({ start: value })}
           aria-invalid={issue ? true : undefined}
           aria-describedby={describedBy}
           className={timeClasses}
@@ -682,14 +675,13 @@ function RangeRow({
         <label htmlFor={ids.end(key)} className="sr-only">
           {fillTemplate(labels.rangeEnd, { day: dayName, n: position })}
         </label>
-        <input
+        <TimeSelect
           id={ids.end(key)}
           name={SLOTS_FIELDS.end(key)}
-          type="time"
-          step={900}
-          defaultValue={range.end}
-          onChange={(event) => onTimeChange({ end: event.currentTarget.value })}
-          readOnly={isReadOnly}
+          kind="end"
+          value={range.end}
+          locale={locale}
+          onChange={(value) => onTimeChange({ end: value })}
           aria-invalid={issue ? true : undefined}
           aria-describedby={describedBy}
           className={timeClasses}
@@ -741,11 +733,45 @@ function RangeRow({
           <Message variant="info">{tooShortText}</Message>
         </div>
       ) : null}
-      {isMidnightEnd ? (
-        <p id={ids.midnight(key)} className="col-span-2 basis-full text-small text-text-muted">
-          {labels.midnightHint}
-        </p>
-      ) : null}
     </li>
+  );
+}
+
+/**
+ * Liste d'heures au quart d'heure (décision 37), à la place d'un champ d'heure du téléphone, dont l'allure dépendait
+ * de sa langue (« AM/PM », minuit « 00:00 »). Début de 00:00 à 23:45, fin de 00:15 à « 24 h » (minuit). Les choix sont
+ * calculés ici, à partir de la seule valeur : rien de plus n'est envoyé au navigateur. Liste non pilotée par React
+ * (`defaultValue`) : un choix fait avant le chargement des scripts est gardé. Au clavier, taper « 14 » va à « 14 h ».
+ * Une valeur hors liste (ancienne donnée) reste affichée en premier choix, pour être vue et corrigée.
+ */
+function TimeSelect({
+  kind,
+  value,
+  locale,
+  onChange,
+  ...props
+}: {
+  id: string;
+  name: string;
+  kind: "start" | "end";
+  value: string;
+  locale: Locale;
+  onChange: (value: string) => void;
+  className: string;
+  "aria-invalid"?: true;
+  "aria-describedby"?: string;
+}) {
+  const choices = timeChoices(kind);
+  return (
+    <select {...props} defaultValue={value} onChange={(event) => onChange(event.currentTarget.value)}>
+      {choices.includes(value) ? null : (
+        <option value={value}>{formatTimeChoice(value, kind, locale) ?? value}</option>
+      )}
+      {choices.map((choice) => (
+        <option key={choice} value={choice}>
+          {formatTimeChoice(choice, kind, locale)}
+        </option>
+      ))}
+    </select>
   );
 }

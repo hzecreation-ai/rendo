@@ -10,7 +10,6 @@ import {
   type SlotPresetId,
   applyPreset,
   checkWeeklySchedule,
-  endLocalToTimeInput,
   matchPresets,
   presetTimes,
   removePreset,
@@ -64,7 +63,7 @@ export const SLOTS_FIELDS = {
 
 const RANGE_KEY_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
 const MODES: readonly AppointmentMode[] = ["VIDEO", "IN_PERSON"];
-/** Taille maximale d'une heure reçue (« HH:MM:SS ») : rien d'énorme ne passe. */
+/** Taille maximale d'une heure reçue (« HH:MM », « HH:MM:SS » d'un navigateur contourné) : rien d'énorme ne passe. */
 const TIME_FIELD_MAX_LENGTH = 16;
 
 function isPresetId(value: unknown): value is SlotPresetId {
@@ -154,7 +153,7 @@ export function draftFromSaved(
       key: `s${index}`,
       weekday: availability.weekday,
       start: availability.startLocal,
-      end: endLocalToTimeInput(availability.endLocal),
+      end: availability.endLocal,
       mode: availability.mode,
       presetId: null,
     })),

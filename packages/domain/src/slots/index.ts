@@ -16,6 +16,7 @@ export type { ClientTimeDisplay, ZonedTimeText } from "./format-time";
 // Ticket 010 : semaine type de l'écran P3 « Vos créneaux » (contrôles, propositions, écriture des plages).
 export {
   DEFAULT_NEW_RANGE,
+  END_OF_DAY,
   MAX_WEEKLY_RANGES,
   MINUTES_PER_DAY,
   NEW_RANGE_LENGTH_MIN,
@@ -24,8 +25,8 @@ export {
   WEEKDAY_KEYS,
   applyPreset,
   checkWeeklySchedule,
-  endLocalToTimeInput,
   formatClockTime,
+  formatTimeChoice,
   formatTimeRange,
   isQuarterHour,
   isRangeShorterThan,
@@ -37,6 +38,7 @@ export {
   removePreset,
   setAllModes,
   sortDraftRanges,
+  timeChoices,
   toTimeInput,
 } from "./weekly-schedule";
 export type {

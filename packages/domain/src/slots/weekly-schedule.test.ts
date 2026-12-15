@@ -4,7 +4,9 @@ import {
   MINUTES_PER_DAY,
   applyPreset,
   checkWeeklySchedule,
-  endLocalToTimeInput,
+  END_OF_DAY,
+  formatTimeChoice,
+  timeChoices,
   formatClockTime,
   formatTimeRange,
   isQuarterHour,
@@ -59,26 +61,47 @@ describe("isQuarterHour", () => {
 describe("rangeMinutes", () => {
   it("donne les minutes d'une plage valide, minuit en fin de journée compris", () => {
     expect(rangeMinutes({ start: "09:00", end: "12:30" })).toEqual({ startMin: 540, endMin: 750 });
-    expect(rangeMinutes({ start: "22:00", end: "00:00" })).toEqual({
+    expect(rangeMinutes({ start: "22:00", end: "24:00" })).toEqual({
       startMin: 1320,
       endMin: MINUTES_PER_DAY,
     });
-    expect(rangeMinutes({ start: "00:00", end: "00:00" })).toEqual({ startMin: 0, endMin: MINUTES_PER_DAY });
+    expect(rangeMinutes({ start: "00:00", end: "24:00" })).toEqual({ startMin: 0, endMin: MINUTES_PER_DAY });
   });
 
   it("rend null pour une plage incomplète ou à l'envers", () => {
     expect(rangeMinutes({ start: "", end: "12:00" })).toBeNull();
     expect(rangeMinutes({ start: "12:00", end: "12:00" })).toBeNull();
     expect(rangeMinutes({ start: "14:00", end: "12:00" })).toBeNull();
+    // « 00:00 » en fin n'est plus minuit (décision 37) : c'est le début du jour, donc avant tout début.
+    expect(rangeMinutes({ start: "22:00", end: "00:00" })).toBeNull();
   });
 });
 
-describe("toTimeInput et endLocalToTimeInput", () => {
+describe("toTimeInput", () => {
   it("écrit « HH:MM », minuit en fin de journée « 00:00 »", () => {
     expect(toTimeInput(9 * 60 + 5)).toBe("09:05");
-    expect(toTimeInput(MINUTES_PER_DAY)).toBe("00:00");
-    expect(endLocalToTimeInput("24:00")).toBe("00:00");
-    expect(endLocalToTimeInput("18:00")).toBe("18:00");
+    expect(toTimeInput(MINUTES_PER_DAY)).toBe(END_OF_DAY);
+  });
+});
+
+describe("listes d'heures (décision 37)", () => {
+  it("début de 00:00 à 23:45, fin de 00:15 à 24:00, au quart d'heure (96 choix)", () => {
+    const starts = timeChoices("start");
+    const ends = timeChoices("end");
+    expect(starts).toHaveLength(96);
+    expect(ends).toHaveLength(96);
+    expect([starts[0], starts[1], starts.at(-1)]).toEqual(["00:00", "00:15", "23:45"]);
+    expect([ends[0], ends.at(-2), ends.at(-1)]).toEqual(["00:15", "23:45", "24:00"]);
+  });
+
+  it("textes des choix : « 9 h », « 14 h 30 », « 24 h » ; arabe « 09:00 », « 24:00 »", () => {
+    expect(formatTimeChoice("09:00", "start", "fr")).toBe(`9${NBSP}h`);
+    expect(formatTimeChoice("14:30", "start", "fr")).toBe(`14${NBSP}h${NBSP}30`);
+    expect(formatTimeChoice("24:00", "end", "fr")).toBe(`24${NBSP}h`);
+    expect(formatTimeChoice("24:00", "end", "ar")).toBe("24:00");
+    expect(formatTimeChoice("09:00", "start", "ar")).toBe("09:00");
+    expect(formatTimeChoice("24:00", "start", "fr")).toBeNull();
+    expect(formatTimeChoice("", "end", "fr")).toBeNull();
   });
 });
 
@@ -89,11 +112,11 @@ describe("checkWeeklySchedule", () => {
 
   it("accepte des plages valides, minuit en fin de journée enregistré « 24:00 », rangées lundi d'abord", () => {
     const result = checkWeeklySchedule([
-      range("00:00", "00:00", { weekday: 0, mode: "IN_PERSON" }),
+      range("00:00", "24:00", { weekday: 0, mode: "IN_PERSON" }),
       range("14:00", "18:00"),
       range("09:00", "12:00"),
       range("12:00", "14:00"),
-      range("22:00", "00:00", { weekday: 6 }),
+      range("22:00", "24:00", { weekday: 6 }),
     ]);
     expect(result).toEqual({
       ok: true,
@@ -148,7 +171,7 @@ describe("checkWeeklySchedule", () => {
   });
 
   it("une plage contenue dans une autre, ou la journée entière avec une autre plage : chevauchement", () => {
-    const whole = range("00:00", "00:00", { weekday: 0 });
+    const whole = range("00:00", "24:00", { weekday: 0 });
     const inside = range("10:00", "11:00", { weekday: 0 });
     const result = checkWeeklySchedule([whole, inside]);
     expect(result.ok ? null : result.issues[0]).toMatchObject({ code: "overlap", overlappedKey: whole.key });
@@ -168,7 +191,7 @@ describe("isRangeShorterThan", () => {
     expect(isRangeShorterThan({ start: "12:00", end: "13:00" }, 60)).toBe(false);
     expect(isRangeShorterThan({ start: "12:00", end: "13:30" }, 60)).toBe(false);
     expect(isRangeShorterThan({ start: "12:00", end: "" }, 60)).toBe(false);
-    expect(isRangeShorterThan({ start: "23:30", end: "00:00" }, 30)).toBe(false);
+    expect(isRangeShorterThan({ start: "23:30", end: "24:00" }, 30)).toBe(false);
   });
 });
 
@@ -254,11 +277,11 @@ describe("nextRangeTimes (« Ajouter une plage »)", () => {
   });
 
   it("sans dépasser minuit (fin « 00:00 »)", () => {
-    expect(nextRangeTimes([range("19:00", "22:30")], 1)).toEqual({ start: "22:30", end: "00:00" });
+    expect(nextRangeTimes([range("19:00", "22:30")], 1)).toEqual({ start: "22:30", end: "24:00" });
   });
 
   it("moins d'un quart d'heure avant minuit, ou fin à minuit : 9 h – 12 h", () => {
-    expect(nextRangeTimes([range("20:00", "00:00")], 1)).toEqual({ start: "09:00", end: "12:00" });
+    expect(nextRangeTimes([range("20:00", "24:00")], 1)).toEqual({ start: "09:00", end: "12:00" });
     expect(nextRangeTimes([range("20:00", "23:50")], 1)).toEqual({ start: "09:00", end: "12:00" });
   });
 
@@ -282,8 +305,8 @@ describe("écriture des heures", () => {
 
   it("plages : « 9 h – 12 h », « 22 h – 24 h » ; en arabe isolées de gauche à droite", () => {
     expect(formatTimeRange({ start: "09:00", end: "12:00" }, "fr")).toBe(`9${NBSP}h${NBSP}– 12${NBSP}h`);
-    expect(formatTimeRange({ start: "22:00", end: "00:00" }, "fr")).toBe(`22${NBSP}h${NBSP}– 24${NBSP}h`);
-    expect(formatTimeRange({ start: "00:00", end: "00:00" }, "ar")).toBe(`${LRI}00:00${NBSP}– 24:00${PDI}`);
+    expect(formatTimeRange({ start: "22:00", end: "24:00" }, "fr")).toBe(`22${NBSP}h${NBSP}– 24${NBSP}h`);
+    expect(formatTimeRange({ start: "00:00", end: "24:00" }, "ar")).toBe(`${LRI}00:00${NBSP}– 24:00${PDI}`);
     expect(formatTimeRange({ start: "12:15", end: "13:45" }, "ar")).toBe(`${LRI}12:15${NBSP}– 13:45${PDI}`);
   });
 
