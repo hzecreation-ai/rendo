@@ -29,7 +29,7 @@ const EXPECTED_FONT_FAMILIES: Record<ThemeSet, Record<Locale, string[]>> = {
   brand: { fr: ["Fraunces"], ar: ["Noto Naskh Arabic"] },
 };
 
-/** Budget de polices transférées par page (ADR 007, partie « Polices » ; mesures notées dans le ticket 032-a). */
+/** Budget de polices par page : corps des fichiers, sans en-têtes HTTP (ADR 007, complément du 2026-12-15). */
 const FONT_BUDGET_BYTES = 100 * 1024;
 
 function themeUrl(theme: ThemeSet): string {
@@ -99,7 +99,7 @@ test.describe("polices (CA3, CA4)", () => {
               .sizes()
               .then((sizes) => ({
                 url: response.url(),
-                bytes: sizes.responseBodySize + sizes.responseHeadersSize,
+                bytes: sizes.responseBodySize,
               })),
           );
         });

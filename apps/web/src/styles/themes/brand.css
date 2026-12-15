@@ -7,7 +7,7 @@
  * Noto Naskh Arabic (arabe) ; boutons en pilule, champs à 12 px.
  * Accent et jour en cours : non dessinés par le designer (aucune page du produit n'a d'agenda) ; valeurs
  * reprises du modèle d'Argile (accent = sélection douce ; jour en cours = plein de la couleur principale),
- * à confirmer par le designer.
+ * confirmées par le designer le 15/12/2026 (docs/revues/2026-12-15-032a-points-visuels-designer.md).
  */
 [data-theme="brand"] {
   --color-primary: #5b2a63;

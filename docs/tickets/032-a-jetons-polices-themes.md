@@ -54,6 +54,14 @@ Aucune (il valide le système de thèmes et l'identité du produit avec le desig
 - 2026-12-14, architecte : noms des thèmes dans le code : `CLAY`, `NIGHT_SAFFRON`, `INK` ; dans le CSS : `clay`, `night-saffron`, `ink`, et `brand` pour l'identité du produit (ADR 007).
 - 2026-12-14, architecte (après la revue + QA du ticket 007 ; ADR 007, « Complément du 2026-12-14 », point 3) : noms des jetons confirmés. `--font-body` est le nom officiel de la police du texte courant (et non `--font-family`) ; `--radius-button` et `--font-heading`, ajoutés par la maquette « Éléments de base », entrent dans la liste de chaque jeu : dans les trois thèmes `--radius-button` = `--radius-control` et `--font-heading` = `--font-body` ; dans l'identité du produit, boutons en pilule (champs à 12 px) et titres en Fraunces / Noto Naskh Arabic. `themes.md` partie 3 mis à jour ; CA3 et CA5 précisés. Le ticket 007 a déjà posé ces jetons pour le thème A (`clay.css`).
 - 2026-12-14, architecte : la police de l'identité du produit n'est chargée que par les mises en page qui l'utilisent (page de présentation, ticket 033 ; pages du produit de `(app)`) ; une mise en page racine par famille de pages permet de ne pas déclarer les polices des thèmes sur la page de présentation (ADR 007, complément, point 1).
+- 2026-12-15, architecte, après la revue + QA (détail : ADR 007, « Complément du 2026-12-15 ») :
+  1. **Budget de polices : 100 Ko par page, confirmé, mesuré sur le corps des fichiers seulement** (sans les en-têtes HTTP, qui dépendent de l'hébergeur). Pas de marge à 110 Ko : la page d'exemple charge déjà les quatre fichiers de Plex Sans Arabic, donc un vrai écran ne peut dépasser qu'en ajoutant un alphabet, et ça, le test doit le signaler. La graisse 600 de Plex Sans Arabic est gardée (sans elle, faux gras dans Encre en arabe). Un échec futur se tranche par l'architecte, jamais en relevant le seuil sans décision écrite. **Retouche dans ce ticket** (`e2e/tests/themes.spec.ts`) :
+     - ligne 102 : `bytes: sizes.responseBodySize + sizes.responseHeadersSize,` devient `bytes: sizes.responseBodySize,` ;
+     - ligne 32 (commentaire) : « Budget de polices par page : corps des fichiers, sans en-têtes HTTP (ADR 007, complément du 2026-12-15) » ; ligne 33 `FONT_BUDGET_BYTES = 100 * 1024` inchangée ;
+     - noter dans « Réalisation » les poids ainsi mesurés (corps seuls) par jeu et par langue.
+  2. **Encre en arabe : une seule famille** (Plex Sans Arabic) : écart au CA4 accepté et désormais la règle. Actée dans `docs/design/themes.md` partie 7 (point 8), l'ADR 007 et l'architecture (partie 11).
+  3. **Nom de l'autre langue en police du système** (avis du designer du 2026-12-15) : confirmé, avec une variable commune `--font-system` dans `common.css` (pas un jeton par thème) ; **fait au 032-b**, rien à changer ici.
+  4. Reportés au **032-b** : composant de chargement commun (icône + texte qui passe à la ligne), fond de `<html>` aux couleurs du jeu, vérification « un seul `ThemeScope` par page ».
 
 ## Réalisation (développeur, 15/12/2026)
 
@@ -179,6 +187,11 @@ Mineur :
 - **Non vérifié sur appareil** (téléphone Android du porteur, Chrome) ; vraie taille de texte du système (simulée à 200 %) ; mode sombre forcé par le téléphone.
 - Poids des polices dans Safari (non mesurable par Playwright).
 - Validation des captures par le porteur (condition de fusion).
+
+## Captures validées par le porteur (15/12/2026)
+Le porteur a vu les captures des quatre jeux (Argile, Nuit et safran, Encre, identité du produit), téléphone en français et ordinateur en arabe (`docs/captures/032-a/`) : « Oui, c'est bon ». Toujours **non vérifié sur appareil**.
+
+Retouche du chef de projet après la décision de l'architecte du 2026-12-15 : le budget de polices mesure le corps des fichiers seulement (`e2e/tests/themes.spec.ts`) ; commentaire de `brand.css` mis à jour (accent et jour en cours confirmés par le designer).
 
 ## Recette PO (JJ/MM/AAAA)
 
