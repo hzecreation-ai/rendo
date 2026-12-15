@@ -302,11 +302,6 @@ test.describe("pages du professionnel sans session", () => {
     });
   }
 
-  test("l'accueil `/` mène à P1 tant que la page de présentation n'existe pas", async ({ page }) => {
-    await page.goto("/");
-    await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
-  });
-
   test("première connexion sans profil : l'agenda renvoie vers « Votre profil »", async ({ page }) => {
     await signIn(page);
     await page.goto("/pro");

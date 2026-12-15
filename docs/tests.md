@@ -349,7 +349,7 @@ Fichiers : `packages/domain/src/auth/login-code.test.ts`, `packages/domain/src/r
 | C-14 | hors ligne | encadré `common.offline`, disparaît au retour du réseau, texte gardé, rien n'est envoyé | e2e |
 | C-15 | sans JavaScript | parcours complet adresse → code faux → bon code → « Votre profil » | e2e, quatre projets (ajout QA) |
 | C-16 | routes de Better Auth | `/api/auth/get-session`, `/ok`, `/email-otp/send-verification-otp`, `/sign-in/email-otp` → 404 en GET et POST | e2e (ajout QA) |
-| C-17 | pages protégées | `/pro`, `/pro/profil` sans session → P1 ; déconnexion → P1 et l'espace n'est plus accessible ; `/` → P1 | e2e |
+| C-17 | pages protégées | `/pro`, `/pro/profil` sans session → P1 ; déconnexion → P1 et l'espace n'est plus accessible ; `/` → P1 jusqu'au ticket 033 (depuis : page de présentation, P-10) | e2e |
 | C-18 | clavier | de l'arrivée sur P1 à P2 au clavier seul ; focus dans le champ du code à l'étape 2 | e2e |
 | C-19 | disposition | adresse très longue rappelée en entier sans défilement de côté ; 320 px et 200 % sans débordement, « Continuer » atteignable ; à 320 px police normale, **aucun mot des titres coupé** en fr et en ar (titres coupables `hyphens-auto`, `overflow-wrap:anywhere`) | e2e (dernier cas : ajout QA) |
 | C-20 | identité | P1 en `brand` (fr / ar), une seule famille de police servie par notre site, ≤ 100 Ko ; espace en `clay` ; aucune mention des thèmes | e2e |
@@ -360,6 +360,34 @@ Fichiers : `packages/domain/src/auth/login-code.test.ts`, `packages/domain/src/r
 Contre-épreuves faites (QA 008) : route `app/api/auth/[...all]/route.ts` ouverte → C-16 rouge (200 au lieu de 404) ; titre de l'étape 1 limité à `max-w-[3ch]` → C-19 rouge (mots coupés listés) ; gestionnaire du collage retiré → C-12 rouge (champ vide) ; Chromium téléphone et WebKit ordinateur. Tout annulé, site reconstruit.
 
 Non couvert : appareil du porteur (Android, ordinateur) ; lecteur d'écran réel (annonce du titre et du message « nouveau code ») ; police système au maximum sur un vrai téléphone (simulée à 200 %) ; arrivée d'un vrai e-mail (ticket 012) ; lecture de l'adresse IP derrière le relais de Render (ticket 028) ; job e2e de la CI avec son service PostgreSQL (vérifié seulement à la PR).
+
+### 7.4 Page de présentation du produit, `/` et `/ar` (ticket 033) — décision 19.2, ADR 007, architecture 7.0 et 11
+Fichiers : `e2e/tests/presentation.spec.ts`, `apps/web/src/seo/site.test.ts`, `apps/web/src/i18n/imposed-locale.test.ts`, `apps/web/src/landing/site-links.test.ts`, `apps/web/src/styles/themes/brand-image.test.ts` ; captures à la demande : `e2e/tests/captures-presentation.spec.ts` (`CAPTURES_DIR=…`). Les mesures de poids et de vitesse ne tournent que dans Chromium téléphone (tailles transférées) ; les balises et le rendu à l'avance dans Chromium ordinateur.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| P-01 | rendu à l'avance | `/` et `/ar` dans `prerender-manifest.json` (P1 absent) ; `x-nextjs-cache: HIT` | e2e |
+| P-02 | langue et identité | `lang` / `dir` de l'adresse ; `data-theme="brand"` ; `theme-color` crème ; un `h1`, quatre `h2` ; deux illustrations `role="img"` décrites, rien de cliquable dedans | e2e, quatre projets |
+| P-03 | thème de professionnel | seul autre jeu que `brand` : `clay`, à l'intérieur d'une illustration | e2e |
+| P-04 | mots interdits | ni noms des thèmes (fr, ar), ni « thème », ni prix, paiement, abonnement, DH, € ou $ ; ni `proTheme` dans le HTML ; aussi dans le titre, la description et Open Graph | e2e (balises : ajout QA) |
+| P-05 | lien de langue | `/` ↔ `/ar` direct, `hreflang` et `lang` posés, sans redirection | e2e |
+| P-06 | pas de redirection automatique | navigateur arabe + cookie `ar` sur `/` → page en français | e2e |
+| P-07 | vers P1 | « Créer votre compte » et « Se connecter » → `/langue?vers=<langue>&retour=%2Fpro%2Fconnexion` → P1 dans la langue de la page, même avec un cookie de l'autre langue | unitaire + e2e |
+| P-08 | sans JavaScript | `/ar` s'affiche, le bouton mène à P1 en arabe | e2e |
+| P-09 | professionnel connecté | « Se connecter » → son espace (`clay`) | e2e |
+| P-10 | `/` | 200, sans redirection ; P1 reste à `/pro/connexion` | e2e |
+| P-11 | référencement | titre, description, canonique, `hreflang` fr / ar / x-default, `og:image` 1200 × 630 servie en PNG ; hors production `noindex, nofollow` | e2e |
+| P-12 | robots et plan du site | hors production : `robots.txt` « Disallow: / », `/sitemap.xml` 404 ; avec `SEARCH_INDEXING=1` : pages privées interdites (`/pro$`, `/pro/`, `/rdv/`, `/visio/`, `/mes-rendez-vous`, `/langue`, `/api/`, `/exemples/`), plan du site avec `/` et `/ar` ; `SITE_URL` mal écrit ignoré | unitaire + e2e |
+| P-13 | polices | une seule famille (Fraunces en fr, Noto Naskh Arabic en ar), servie par notre site, ≤ 100 Ko (mesuré : 17,7 et 67,1 Ko) ; aucune image ni vidéo | e2e |
+| P-14 | JavaScript | budget ≤ 100 Ko **non tenu** (134,4 Ko, socle Next.js) : test marqué `test.fail` ; garde-fou ≤ 140 Ko qui échoue si la page grossit | e2e (garde-fou : ajout QA) |
+| P-15 | affichage principal | ≤ 2,5 s en réseau mobile lent simulé (150 ms, 1,6 Mbit/s, processeur ÷ 4) ; mesuré < 1 s | e2e |
+| P-16 | accessibilité | axe sans violation critique ou sérieuse ; 200 % à 320 px sans texte coupé ni superposé, bouton atteignable ; polices bloquées : lisible ; clavier (« Aller au contenu », en-tête, bouton principal ; Chromium) ; logo « Rendo, accueil », dessin caché | e2e |
+| P-17 | console | aucune erreur (CSP comprise), fr et ar | e2e |
+| P-18 | couleurs de l'aperçu | prune et crème de `brand.css`, sans couleur inventée | unitaire |
+
+Contre-épreuves faites (QA 033) : `await cookies()` dans la page → `/` et `/ar` rendues à la demande, P-01 rouge ; `data-theme="ink"` hors de l'illustration → P-03 rouge ; « thème » dans un texte → P-04 rouge ; « abonnement » dans la description → P-04 rouge (après l'ajout QA ; avant, invisible) ; composant client de 15 Ko → garde-fou de P-14 rouge, alors que le test `test.fail` restait vert. Tout annulé, site reconstruit.
+
+Non couvert : appareil du porteur ; lecteur d'écran réel ; iPhone réel, Firefox ; Lighthouse (prévu au ticket 031) ; production réelle (`SEARCH_INDEXING=1`, `SITE_URL`, aperçu du lien dans WhatsApp, ticket 028).
 
 ---
 

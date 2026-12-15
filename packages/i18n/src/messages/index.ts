@@ -1,11 +1,13 @@
 import type { AppLocale } from "../locales";
 import arCommon from "./ar/common.json";
 import arEmail from "./ar/email.json";
+import arLanding from "./ar/landing.json";
 import arProLogin from "./ar/proLogin.json";
 import arProSpace from "./ar/proSpace.json";
 import arSampleElements from "./ar/sampleElements.json";
 import frCommon from "./fr/common.json";
 import frEmail from "./fr/email.json";
+import frLanding from "./fr/landing.json";
 import frProLogin from "./fr/proLogin.json";
 import frProSpace from "./fr/proSpace.json";
 import frSampleElements from "./fr/sampleElements.json";
@@ -21,6 +23,7 @@ import frSampleElements from "./fr/sampleElements.json";
 const fr = {
   common: frCommon,
   email: frEmail,
+  landing: frLanding,
   proLogin: frProLogin,
   proSpace: frProSpace,
   sampleElements: frSampleElements,
@@ -31,6 +34,7 @@ export type Messages = typeof fr;
 const ar: Messages = {
   common: arCommon,
   email: arEmail,
+  landing: arLanding,
   proLogin: arProLogin,
   proSpace: arProSpace,
   sampleElements: arSampleElements,

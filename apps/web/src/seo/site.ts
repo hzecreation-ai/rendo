@@ -1,0 +1,97 @@
+import type { AppLocale } from "@rdv/i18n";
+
+/**
+ * Référencement de la page de présentation (ticket 033, CA6 ; ADR 007, « Page de présentation »).
+ *
+ * Deux réglages, lus dans l'environnement :
+ * - `SITE_URL` : adresse publique du site (`https://rendo.ma` en production, ticket 028). À défaut, l'adresse
+ *   que Render donne au service (`RENDER_EXTERNAL_URL`, recette), sinon le poste local.
+ * - `SEARCH_INDEXING=1` : en production seulement. Sans lui (recette, poste, tests), aucune page ne se
+ *   propose aux moteurs de recherche : « noindex » partout, `robots.txt` qui interdit tout, pas de plan du site.
+ */
+export type SiteEnv = Readonly<Record<string, string | undefined>> & {
+  SITE_URL?: string;
+  RENDER_EXTERNAL_URL?: string;
+  SEARCH_INDEXING?: string;
+};
+
+const LOCAL_ORIGIN = "http://localhost:3000";
+
+/** Origine du site (`https://rendo.ma`), sans barre finale. Une valeur illisible est ignorée. */
+export function siteOrigin(env: SiteEnv): string {
+  for (const candidate of [env.SITE_URL, env.RENDER_EXTERNAL_URL]) {
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate);
+      if (url.protocol === "https:" || url.protocol === "http:") return url.origin;
+    } catch {
+      // Adresse mal écrite : on essaie la suivante.
+    }
+  }
+  return LOCAL_ORIGIN;
+}
+
+/** Les moteurs de recherche ne sont invités qu'en production (la recette reste interdite, ticket 005). */
+export function isSearchIndexingEnabled(env: SiteEnv): boolean {
+  return env.SEARCH_INDEXING === "1";
+}
+
+/** Adresse de la page de présentation dans chaque langue (ADR 007 : une adresse par langue). */
+export const LANDING_PATHS: Record<AppLocale, string> = { fr: "/", ar: "/ar" };
+
+/**
+ * Adresses jamais proposées aux moteurs (CA6) : espace du professionnel, rendez-vous et visio des clients,
+ * « Mes rendez-vous », lien de langue, API, pages d'exemple. `$` = l'adresse exacte (sans cela, `/pro`
+ * bloquerait aussi la page d'un professionnel dont le lien commence par « pro »).
+ * Les pages des professionnels (`/{slug}`) ne sont pas listées ici : elles portent « noindex » (mise en page
+ * du groupe `(app)`), en attendant la décision du PO sur leur indexation (ticket 033, « Décisions »).
+ */
+export const NEVER_INDEXED_PATHS = [
+  "/pro$",
+  "/pro/",
+  "/rdv/",
+  "/visio/",
+  "/mes-rendez-vous$",
+  "/mes-rendez-vous/",
+  "/langue",
+  "/api/",
+  "/exemples/",
+] as const;
+
+/** Contenu de `/robots.txt`. Hors production : tout est interdit. */
+export function buildRobotsTxt(env: SiteEnv): string {
+  if (!isSearchIndexingEnabled(env)) return "User-agent: *\nDisallow: /\n";
+  return [
+    "User-agent: *",
+    "Allow: /",
+    ...NEVER_INDEXED_PATHS.map((path) => `Disallow: ${path}`),
+    "",
+    `Sitemap: ${siteOrigin(env)}/sitemap.xml`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * Contenu de `/sitemap.xml` en production : la page de présentation dans ses deux langues, chacune avec ses
+ * équivalents (`hreflang`). La page de confidentialité s'y ajoutera avec le ticket 037. `null` hors production.
+ */
+export function buildSitemapXml(env: SiteEnv): string | null {
+  if (!isSearchIndexingEnabled(env)) return null;
+  const origin = siteOrigin(env);
+  const alternates = [
+    ...Object.entries(LANDING_PATHS).map(
+      ([locale, path]) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${origin}${path}"/>`,
+    ),
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${LANDING_PATHS.fr}"/>`,
+  ];
+  const urls = Object.values(LANDING_PATHS).map((path) =>
+    ["  <url>", `    <loc>${origin}${path}</loc>`, ...alternates, "  </url>"].join("\n"),
+  );
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    ...urls,
+    "</urlset>",
+    "",
+  ].join("\n");
+}

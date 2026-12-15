@@ -1,0 +1,51 @@
+import type { AppLocale } from "@rdv/i18n";
+import type { Metadata, Viewport } from "next";
+import { getTranslations } from "next-intl/server";
+import { isSearchIndexingEnabled, LANDING_PATHS, siteOrigin } from "../seo/site";
+
+/** Langue des balises d'aperçu (Open Graph) : la langue de la page, au Maroc. */
+const OPEN_GRAPH_LOCALES: Record<AppLocale, string> = { fr: "fr_MA", ar: "ar_MA" };
+
+/**
+ * Base des adresses absolues (canonique, équivalents, image d'aperçu), posée dans la mise en page : l'image
+ * d'aperçu (`opengraph-image.tsx`) est résolue à ce niveau, avant les métadonnées de la page.
+ */
+export function landingLayoutMetadata(): Metadata {
+  return { metadataBase: new URL(siteOrigin(process.env)) };
+}
+
+export const landingViewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
+/**
+ * Titre, description, adresse canonique, équivalents par langue (`hreflang` fr, ar, x-default) et aperçu du
+ * lien de la page de présentation (ticket 033, CA6). Langue imposée (`getTranslations({ locale, … })`) : rien
+ * n'est lu dans la requête. Les réglages du site sont lus à la construction (page rendue à l'avance) :
+ * la page ne s'ouvre aux moteurs de recherche qu'en production (`SEARCH_INDEXING=1`).
+ */
+export async function landingMetadata(locale: AppLocale): Promise<Metadata> {
+  const t = await getTranslations({ locale, namespace: "landing" });
+  const isIndexable = isSearchIndexingEnabled(process.env);
+  const otherLocale: AppLocale = locale === "fr" ? "ar" : "fr";
+  return {
+    metadataBase: new URL(siteOrigin(process.env)),
+    title: t("meta.title"),
+    description: t("meta.description"),
+    alternates: {
+      canonical: LANDING_PATHS[locale],
+      languages: { fr: LANDING_PATHS.fr, ar: LANDING_PATHS.ar, "x-default": LANDING_PATHS.fr },
+    },
+    openGraph: {
+      type: "website",
+      siteName: t("logo.name"),
+      title: t("meta.title"),
+      description: t("meta.description"),
+      url: LANDING_PATHS[locale],
+      locale: OPEN_GRAPH_LOCALES[locale],
+      alternateLocale: [OPEN_GRAPH_LOCALES[otherLocale]],
+    },
+    robots: isIndexable ? { index: true, follow: true } : { index: false, follow: false },
+  };
+}
