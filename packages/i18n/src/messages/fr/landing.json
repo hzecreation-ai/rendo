@@ -1,0 +1,92 @@
+{
+  "meta": {
+    "title": "Rendo — vos rendez-vous clients en un seul endroit",
+    "description": "Partagez votre lien, vos clients réservent. Rappel sur WhatsApp et visio dans le navigateur. En français et en arabe.",
+    "imageAlt": "Logo de Rendo"
+  },
+  "skipLink": "Aller au contenu",
+  "logo": {
+    "name": "Rendo",
+    "homeLabel": "Rendo, accueil"
+  },
+  "nav": {
+    "label": "Navigation",
+    "login": "Se connecter"
+  },
+  "hero": {
+    "kicker": "Pour tous les professionnels qui reçoivent sur rendez-vous",
+    "title": "Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit.",
+    "subtitle": "Partagez votre lien : vos clients choisissent leur créneau. Le rappel part tout seul sur WhatsApp, et la visio s'ouvre en un geste."
+  },
+  "cta": {
+    "createAccount": "Créer votre compte",
+    "alreadyAccount": "Vous avez déjà un compte ?"
+  },
+  "example": {
+    "caption": "Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client.",
+    "alt": "Exemple : la page de réservation d'une professionnelle, avec visio ou sur place à côté de chaque heure, et le rappel reçu par son client sur WhatsApp, avec Je confirme et J'annule.",
+    "reminderLabel": "Rappel sur WhatsApp",
+    "reminderText": "Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15.",
+    "confirm": "Je confirme",
+    "cancel": "J'annule",
+    "page": {
+      "initials": "NT",
+      "name": "Nadia Tazi",
+      "job": "Coach en prise de parole",
+      "chooseSlot": "Choisissez un créneau",
+      "day1": "lun.",
+      "day2": "mar.",
+      "day3": "mer.",
+      "day4": "jeu.",
+      "time1": "9 h 45",
+      "time2": "10 h 30",
+      "time3": "11 h 15",
+      "time4": "14 h 45",
+      "time5": "15 h 30",
+      "time6": "16 h 15",
+      "continue": "Continuer"
+    }
+  },
+  "section": {
+    "points": {
+      "link": "Un lien à partager. Vos clients n'installent rien.",
+      "reminder": "Un rappel sur WhatsApp, pour confirmer ou annuler.",
+      "video": "La visio s'ouvre depuis le rappel, en un geste."
+    },
+    "steps": {
+      "1": {
+        "title": "Créez votre compte",
+        "text": "Avec Google, ou avec un code reçu par e-mail. Aucun mot de passe à retenir."
+      },
+      "2": {
+        "title": "Indiquez vos créneaux",
+        "text": "Cochez vos jours et vos heures. Pour chaque plage : visio ou sur place."
+      },
+      "3": {
+        "title": "Partagez votre lien",
+        "text": "Envoyez-le sur WhatsApp. Vos clients réservent, et le rendez-vous arrive dans votre agenda."
+      },
+      "title": "Comment ça marche"
+    },
+    "clients": {
+      "title": "Pour vos clients aussi, c'est simple",
+      "noAccount": "Pas de compte à créer pour réserver la première fois : un nom et un numéro WhatsApp suffisent.",
+      "reminders": "Un rappel sur WhatsApp la veille et une heure avant, pour confirmer ou annuler d'un geste.",
+      "video": "La visio s'ouvre dans le navigateur, sans rien installer. Elle n'est jamais enregistrée.",
+      "exampleAlt": "Exemple : le rappel reçu une heure avant un rendez-vous en visio, avec Je confirme, J'annule et Rejoindre la visio.",
+      "exampleLabel": "Rappel sur WhatsApp, une heure avant",
+      "exampleText": "Votre rendez-vous en visio avec Nadia Tazi commence à 11 h 15.",
+      "exampleJoin": "Rejoindre la visio",
+      "exampleNote": "Exemple de rappel. Son texte exact sera fixé plus tard."
+    },
+    "all": {
+      "title": "Tout au même endroit",
+      "agenda": "Votre agenda, sur ordinateur et sur téléphone.",
+      "history": "L'historique de chaque client et le nombre de vos rendez-vous.",
+      "languages": "En français et en arabe."
+    }
+  },
+  "final": {
+    "title": "Commencez par votre lien."
+  }
+}
