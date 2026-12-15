@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { PRO_MOBILE_E164_PATTERN, parseProMobile } from "@rdv/domain";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { PhoneTakenError } from "./errors";
@@ -74,6 +75,24 @@ describe("contraintes de la base (CA6 quater)", () => {
         wrong,
       ).rejects.toThrow();
     }
+  });
+
+  it("numéro déclaré : même règle dans le domaine et dans la contrainte CHECK (ajout QA)", async () => {
+    const [row] = await db.$queryRaw<{ definition: string }[]>`
+      SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+      WHERE conname = 'Professional_declaredPhoneE164_format_check'`;
+    // Les vingt blocs 060 à 079, acceptés par `parseProMobile`, passent la contrainte telle qu'elle est en base.
+    const accepted = Array.from({ length: 20 }, (_, block) => parseProMobile(`0${60 + block}1234567`));
+    const phones = accepted.map((result) => (result.ok ? result.e164 : "refusé"));
+    const definition = row?.definition ?? "";
+    const pattern = /'(.+)'::text\)*$/.exec(definition)?.[1] ?? "";
+    expect(pattern).toBe(PRO_MOBILE_E164_PATTERN.source);
+    const [{ count } = { count: 0 }] = await db.$queryRawUnsafe<{ count: number }[]>(
+      `SELECT count(*)::int AS count FROM unnest($1::text[]) AS phone WHERE phone ~ $2`,
+      phones,
+      pattern,
+    );
+    expect(count).toBe(20);
   });
 
   it("numéro de connexion : refusé s'il n'est pas vérifié, ou pas au format E.164", async () => {
