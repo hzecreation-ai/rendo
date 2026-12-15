@@ -220,6 +220,28 @@ test.describe("P2 en français", () => {
     await expect(field.name(page)).toHaveValue("Nadia Tazi");
     await context.setOffline(false);
   });
+
+  // Revue + QA du 15/12/2026, point bloquant 1 : à activer (retirer `fixme`) une fois la saisie gardée.
+  test.fixme("réseau lent : ce qui est tapé avant le chargement des scripts n'est pas effacé", async ({
+    page,
+  }) => {
+    await signIn(page);
+    let isDelayed = true;
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      if (isDelayed) await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    await page.goto(PROFILE_PATH, { waitUntil: "commit" });
+    await field.name(page).fill("Nadia Tazi");
+    await field.phone(page).fill("06 61 23 45 67");
+    isDelayed = false;
+    // Scripts chargés : le titre reçoit le focus à l'arrivée (maquette, partie 7).
+    await expect(page.getByRole("heading", { level: 1, name: "Votre profil" })).toBeFocused({
+      timeout: 15_000,
+    });
+    await expect(field.name(page)).toHaveValue("Nadia Tazi");
+    await expect(field.phone(page)).toHaveValue("06 61 23 45 67");
+  });
 });
 
 test.describe("P2 sans JavaScript", () => {
