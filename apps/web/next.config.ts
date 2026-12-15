@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
   // Les paquets du dépôt sont publiés en TypeScript source : Next.js les compile avec l'application.
   transpilePackages: ["@rdv/db", "@rdv/domain", "@rdv/i18n", "@rdv/integrations"],
   poweredByHeader: false,
+  experimental: {
+    // Page « introuvable » commune à plusieurs mises en page racines (`app/global-not-found.tsx`, ticket 039).
+    globalNotFound: true,
+  },
   turbopack: {
     root: repositoryRoot,
   },

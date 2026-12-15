@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { Button, Spinner } from "../../../components/ui/button";
-import { LanguageSwitcher } from "../../../components/ui/language-switcher";
-import { Message } from "../../../components/ui/message";
-import { TextField } from "../../../components/ui/text-field";
-import { areSamplePagesEnabled } from "../../../sample-pages";
+import { Button, Spinner } from "../../../../components/ui/button";
+import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
+import { Message } from "../../../../components/ui/message";
+import { TextField } from "../../../../components/ui/text-field";
+import { areSamplePagesEnabled } from "../../../../sample-pages";
 
 const PAGE_PATH = "/exemples/elements-de-base";
 

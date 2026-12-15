@@ -1,6 +1,6 @@
 # Ticket 039 — Socle des pages : mise en page de l'application à part, clés de traduction vérifiées
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
@@ -19,11 +19,11 @@ Aucun besoin du porteur : ticket technique demandé par l'architecte le 2026-12-
 Aucun changement visible : mêmes adresses, mêmes pages, même rendu.
 
 ## Critères d'acceptation
-- [ ] CA1 : **groupe de pages `(app)`** : `apps/web/src/app/layout.tsx` devient `apps/web/src/app/(app)/layout.tsx`, sans changement de contenu (langue par cookie, `lang`, `dir`, police) ; la page d'exemple (`exemples/…`) et la page d'accueil provisoire (`page.tsx`) passent dans `(app)/`. Il n'existe plus de `app/layout.tsx`. Les gestionnaires de routes (`langue/route.ts`, `api/…`) restent où ils sont (ils n'ont pas de mise en page). Les adresses ne changent pas.
-- [ ] CA2 : **adresse inconnue** : `/une/adresse/inconnue` répond toujours 404 (test e2e). Si Next.js ne la sert plus correctement sans mise en page racine commune, ajouter `app/global-not-found.tsx` (option `experimental.globalNotFound`, prévue par Next.js pour plusieurs mises en page racines) : page minimale, langue `fr`, `data-theme="clay"` en attendant l'identité du produit (032-a). Choix et raison écrits dans « Réalisation ».
-- [ ] CA3 : **clés vérifiées par TypeScript** : `use-intl` ajouté en dépendance directe de `apps/web` **à la version déjà verrouillée** (4.16.2 à ce jour, celle qu'utilise next-intl 4.17.3 : aucune montée de version) ; `pnpm why use-intl` ne montre qu'une seule copie. Fichier de déclaration `apps/web/src/i18n/app-config.ts` : `declare module "next-intl" { interface AppConfig { Locale: AppLocale; Messages: Messages } }` (types de `@rdv/i18n`), inclus par le `tsconfig` de `apps/web`.
-- [ ] CA4 : **garde-fou** : fichier de vérification de types (compilé par `pnpm typecheck`, jamais exécuté) avec un appel valide et des appels faux marqués `// @ts-expect-error` : clé inexistante avec `getTranslations` (serveur) et avec `useTranslations`, espace de noms inexistant, langue autre que `fr` / `ar`. Si l'augmentation cesse de s'appliquer, les `@ts-expect-error` deviennent inutiles et `pnpm typecheck` échoue. Contre-épreuve faite à la main dans les deux sens et notée. Les appels existants (`common.*`, `sampleElements.*`) passent sans changement ; si un appel existant est faux, il est corrigé (seule exception à « aucun texte » : signaler au PO toute clé ajoutée).
-- [ ] CA5 : suite complète verte (`pnpm check` puis `pnpm test:e2e`), mêmes nombres de tests e2e qu'avant plus ceux de ce ticket ; captures inutiles (aucun changement visible).
+- [x] CA1 : **groupe de pages `(app)`** : `apps/web/src/app/layout.tsx` devient `apps/web/src/app/(app)/layout.tsx`, sans changement de contenu (langue par cookie, `lang`, `dir`, police) ; la page d'exemple (`exemples/…`) et la page d'accueil provisoire (`page.tsx`) passent dans `(app)/`. Il n'existe plus de `app/layout.tsx`. Les gestionnaires de routes (`langue/route.ts`, `api/…`) restent où ils sont (ils n'ont pas de mise en page). Les adresses ne changent pas.
+- [x] CA2 : **adresse inconnue** : `/une/adresse/inconnue` répond toujours 404 (test e2e). Si Next.js ne la sert plus correctement sans mise en page racine commune, ajouter `app/global-not-found.tsx` (option `experimental.globalNotFound`, prévue par Next.js pour plusieurs mises en page racines) : page minimale, langue `fr`, `data-theme="clay"` en attendant l'identité du produit (032-a). Choix et raison écrits dans « Réalisation ».
+- [x] CA3 : **clés vérifiées par TypeScript** : `use-intl` ajouté en dépendance directe de `apps/web` **à la version déjà verrouillée** (4.16.2 à ce jour, celle qu'utilise next-intl 4.17.3 : aucune montée de version) ; `pnpm why use-intl` ne montre qu'une seule copie. Fichier de déclaration `apps/web/src/i18n/app-config.ts` : `declare module "next-intl" { interface AppConfig { Locale: AppLocale; Messages: Messages } }` (types de `@rdv/i18n`), inclus par le `tsconfig` de `apps/web`.
+- [x] CA4 : **garde-fou** : fichier de vérification de types (compilé par `pnpm typecheck`, jamais exécuté) avec un appel valide et des appels faux marqués `// @ts-expect-error` : clé inexistante avec `getTranslations` (serveur) et avec `useTranslations`, espace de noms inexistant, langue autre que `fr` / `ar`. Si l'augmentation cesse de s'appliquer, les `@ts-expect-error` deviennent inutiles et `pnpm typecheck` échoue. Contre-épreuve faite à la main dans les deux sens et notée. Les appels existants (`common.*`, `sampleElements.*`) passent sans changement ; si un appel existant est faux, il est corrigé (seule exception à « aucun texte » : signaler au PO toute clé ajoutée).
+- [x] CA5 : suite complète verte (`pnpm check` puis `pnpm test:e2e`), mêmes nombres de tests e2e qu'avant plus ceux de ce ticket ; captures inutiles (aucun changement visible).
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre
@@ -51,16 +51,45 @@ Aucune.
 ## Décisions
 - 2026-12-14, architecte : ticket créé après la revue + QA du ticket 007 (deux points « Important »). Raisons et détail : ADR 007, « Complément du 2026-12-14 », points 1 et 2. Ticket à part, et non au début de 008, parce que 008 et 032-a doivent partir en parallèle de la même base : le déplacement de la mise en page racine fait une seule fois, avant eux, évite qu'ils se gênent ; et la vérification des clés doit exister **avant** les premiers écrans. Ordre : 039 juste après 007, à confirmer par le PO.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 15/12/2026)
 
 ### Fichiers modifiés
+- `apps/web/src/app/(app)/layout.tsx` (déplacé depuis `app/layout.tsx`), `(app)/page.tsx`, `(app)/exemples/elements-de-base/page.tsx` (déplacés) : contenu inchangé ; seuls les chemins relatifs des `import` prennent un niveau (`../../fonts`, `../globals.css`, `../../../../components/…`). `globals.css`, `langue/route.ts` et `api/…` restent à leur place.
+- `apps/web/src/app/global-not-found.tsx` (nouveau) et `apps/web/next.config.ts` (`experimental.globalNotFound: true`) : CA2.
+- `apps/web/src/i18n/app-config.ts` (nouveau) : augmentation `AppConfig` (`Locale: AppLocale`, `Messages: Messages` de `@rdv/i18n`), incluse par le `tsconfig` de `apps/web` (dossier `src`).
+- `apps/web/src/i18n/translation-keys.type-test.ts` (nouveau) : garde-fou CA4, compilé par `pnpm typecheck`, jamais importé ni exécuté (Vitest ne prend que `*.test.ts`).
+- `apps/web/package.json` et `pnpm-lock.yaml` : `use-intl` 4.16.2 en dépendance directe ; le fichier de verrouillage ne gagne que les 3 lignes du lien dans l'importeur `apps/web` ; `pnpm install --frozen-lockfile` passe ; une seule copie (`node_modules/.pnpm/use-intl@4.16.2…`).
+- `e2e/tests/adresse-inconnue.spec.ts` (nouveau) : 2 tests × 4 projets.
+
+### Choix
+- **CA2, `global-not-found` nécessaire**, constaté par le test e2e : sans ce fichier, `/une/adresse/inconnue` répond bien 404, mais Next.js sert sa page 404 nue (son propre `<html>` sans `lang`, sans `globals.css`) ; le test échouait sur `lang` dans les 4 projets. Avec le fichier, la page reprend le **contenu de la page 404 intégrée de Next.js** (`next/dist/client/components/builtin/not-found`, celui que le site affichait déjà avant ce ticket sous l'ancienne mise en page racine) : aucun texte nouveau, aucune clé. Différences avec avant : `lang="fr"` `dir="ltr"` toujours (avant : langue du cookie) et `data-theme="clay"`, comme demandé par CA2.
+- **Import d'un chemin interne de Next.js** (`next/dist/…`) : choisi pour ne créer aucun texte ; il peut bouger à une montée de version de Next (le typage et le build le signaleraient). La page soignée de 014 / 032-b le remplacera.
+- **`notFound()` appelé dans une page de `(app)`** (page d'exemple coupée) : vérifié à la main en production locale, réponse 404 ; rendu identique à celui d'avant le ticket (contre-épreuve faite avec les fichiers de `develop` : même document `<html id="__next_error__">` dans les deux cas). Ce cas n'est pas servi par `global-not-found`.
+
+### Contre-épreuve de CA4 (faite à la main)
+- **Sans l'augmentation** (`app-config.ts` absent) : `pnpm --filter @rdv/web typecheck` **rouge**, 5 erreurs « Unused '@ts-expect-error' directive » (les 5 appels faux : clé inexistante avec `getTranslations` et avec `useTranslations`, espace de noms inexistant avec chacun, langue `en`).
+- **Avec l'augmentation** : **vert**. En retirant les `@ts-expect-error`, chaque ligne donne bien l'erreur attendue (clé refusée ; espace de noms refusé ; `locale: "fr" | "ar"` attendu).
+- Appels existants (`common.*`, `common.language.*`, `sampleElements.*`) : tous justes ; aucune correction, aucune clé ajoutée (rien à signaler au PO).
+
+### Constat pour l'architecte (piste « dépendance directe »)
+La dépendance directe à `use-intl` est faite comme demandé, mais **ce n'est pas elle qui fait marcher l'augmentation** : en retirant temporairement le lien `apps/web/node_modules/use-intl`, `tsc` reste vert, garde-fou compris (sans cache incrémental). Une déclaration écrite en fichier « script » (sans `import`) marche aussi. La cause du non-fonctionnement au ticket 007 n'a pas pu être reproduite (sans doute l'emplacement ou l'inclusion du fichier de déclaration). La dépendance directe ne coûte rien aujourd'hui, mais devra suivre la version de `use-intl` de next-intl à chaque montée de version (sinon deux copies). À l'architecte de dire s'il la garde ou la retire ; le garde-fou protège dans les deux cas.
+
+### Résultat de la suite (15/12/2026)
+- `pnpm check` : vert. Tests unitaires et d'intégration : 373 réussis (racine 55, i18n 22, domain 171, db 88, web 37).
+- `pnpm test:e2e` (port 3139) : 102 réussis, 2 sautés (saut existant : touche Tab sous Safari), 0 échec. Avant le ticket : 94 réussis ; + 8 pour ce ticket.
+- Build : `/_not-found` statique ; les autres pages restent rendues à la demande, comme avant.
 
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé : `pnpm --filter @rdv/web typecheck` ; contre-épreuve : retirer temporairement l'augmentation → rouge.
-3. Sur l'appareil de test : sans objet (aucun changement visible).
+2. Test ciblé : `pnpm --filter @rdv/web typecheck` ; contre-épreuve : retirer temporairement `apps/web/src/i18n/app-config.ts` → rouge (5 × TS2578).
+3. Test e2e ciblé : `pnpm --filter @rdv/e2e test:e2e adresse-inconnue` ; contre-épreuve : retirer `app/global-not-found.tsx` et l'option → rouge sur `lang`.
+4. Sur l'appareil de test : sans objet (aucun changement visible).
 
 ### Points d'attention pour la revue
+- Import interne `next/dist/client/components/builtin/not-found` dans `global-not-found.tsx` (option expérimentale de Next.js) : provisoire.
+- Constat ci-dessus sur `use-intl` (décision de l'architecte).
+- La 404 des adresses inconnues est désormais toujours en français, même pour un visiteur au cookie `ar` (le texte affiché reste celui, en anglais, de Next.js, comme avant).
+- Non vérifié sur appareil : sans objet (aucun changement visible).
 
 ## Revue + QA (JJ/MM/AAAA)
 
