@@ -138,6 +138,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 32. **Dépôt GitHub rendu public.** Les vérifications automatiques ne démarraient pas sur le dépôt privé (problème de facturation du compte GitHub). Le porteur a rendu le dépôt public : « Je l'ai mis en public ! » Cela remplace le « privé pour l'instant » de la décision 24. Sont donc visibles de tous : tout le code, tous les documents (dont l'étude de marché et ses notes, les coûts, la façon de travailler de l'équipe) et l'adresse e-mail des enregistrements. Le ménage proposé par la relecture du ticket 030 (`docs/revues/2026-12-14-relecture-depot-public-tech-lead.md`) n'a pas été fait avant.
 
+33. **Le professionnel peut aussi se connecter par un code reçu sur WhatsApp** (2026-12-15). Pendant la revue du ticket 008 (connexion par code e-mail), le porteur demande : « faut aussi penser au numéro de téléphone aussi, pas que le mail non ? » Proposition du chef de projet : réutiliser la connexion par code WhatsApp construite pour le client à l'étape 9, sans SMS. Réponse du porteur : « Oui, à l'étape 9 ». Le professionnel garde Google et le code par e-mail ; le code WhatsApp s'ajoute à l'étape 9. Le ticket 008 ne change pas. Complète le point 7 de la décision 17.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

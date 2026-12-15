@@ -64,7 +64,7 @@ Détail et raisons dans `docs/architecture.md` et les ADR 001 à 006 de `docs/de
 - **Données hébergées en Europe** (Francfort).
 - **Rappels** : WhatsApp en direct avec Meta, depuis un seul numéro au nom du produit. Le porteur ouvre lui-même les comptes, au nom de sa structure légale si elle existe, sinon à son nom.
 - **Visio** : intégrée, dans le navigateur, à deux, **jamais enregistrée**.
-- **Connexion** sans mot de passe ni SMS : Google ou code par e-mail pour le professionnel ; code WhatsApp pour le client.
+- **Connexion** sans mot de passe ni SMS : Google ou code par e-mail pour le professionnel ; code WhatsApp pour le client. **Ajout du 2026-12-15 (décision 33)** : le professionnel peut aussi se connecter par code WhatsApp, à l'étape 9.
 - **Heures** : calculées sur le serveur. Le Maroc est revenu définitivement à l'heure GMT le 2026-09-20 : plus de changement d'heure pendant le ramadan.
 - **Budget du pilote** accepté : environ 400 à 1 100 DH par mois, payés en dollars par carte.
 - **Essais sur iPhone** : un iPhone emprunté au besoin (visio côté client).

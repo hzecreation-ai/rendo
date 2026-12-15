@@ -4,7 +4,7 @@
 > Chaque choix important a son ADR dans `docs/decisions/` (modèle : `docs/modeles/adr.md`).
 > Légende : **[VÉRIFIÉ le 2026-12-14]** = lu ce jour dans la documentation officielle (lien donné) ; **[NON VÉRIFIÉ]** = source officielle non lue, chiffre à confirmer ; **[ESTIMATION]** = calcul de l'architecte.
 
-- **Statut** : validé par le porteur le 2026-12-14 (« Je valide tout ») ; complété le 2026-12-14 après les décisions 19 et 20 (thèmes, page de présentation, dépôt public, confidentialité, corriger et supprimer, mode par plage horaire) : ces ajouts sont à valider avec le découpage (jalon 3).
+- **Statut** : validé par le porteur le 2026-12-14 (« Je valide tout ») ; complété le 2026-12-14 après les décisions 19 et 20 (thèmes, page de présentation, dépôt public, confidentialité, corriger et supprimer, mode par plage horaire) : ces ajouts sont à valider avec le découpage (jalon 3). Complété le 2026-12-15 après la décision 33 (le professionnel peut aussi entrer par un code WhatsApp, ticket 040 ; ADR 005, complément).
 - **Sources** : `CLAUDE.md` (périmètre en 7 points et précisions), `docs/decisions.md` (décisions 1 à 20), `docs/besoins.md` (validé le 2026-12-14), `docs/etude-marche.md`, `docs/revues/2026-12-14-ordre-des-etapes-po.md`, `research_notes/…/faisabilite_couts_regles.md` (chiffres du 2026-12-13, revérifiés ici quand ils servent).
 - **ADR** : 001 technologie web et mobile ; 002 serveur, données, hébergement ; 003 visio ; 004 rappels WhatsApp ; 005 comptes et connexion ; 006 heures et fuseaux horaires ; 007 thèmes du professionnel, identité du produit et page de présentation (proposé).
 
@@ -17,7 +17,7 @@
 3. Une seule base de code, en TypeScript (un langage très répandu pour le web) : moins de travail, moins d'erreurs, et la même qualité partout.
 4. Les **rappels** partent par **WhatsApp** avec deux boutons « Je confirme » / « J'annule » et un bouton « Rejoindre la visio ». Le professionnel voit la réponse dans son agenda.
 5. La **visio** s'ouvre dans le navigateur, sans compte ni installation, grâce à un service spécialisé (LiveKit) ; elle reste utilisable en coupant la caméra si le réseau est faible.
-6. **Connexion** : le professionnel entre avec son compte Google ou un code reçu par e-mail ; le client avec un code reçu sur WhatsApp. Aucun mot de passe, aucun SMS (trop cher au Maroc).
+6. **Connexion** : le professionnel entre avec son compte Google ou un code reçu par e-mail ; le client avec un code reçu sur WhatsApp. Aucun mot de passe, aucun SMS (trop cher au Maroc). *Depuis le 2026-12-15 (décision 33)* : à l'étape 9, le professionnel peut aussi entrer avec un code reçu sur WhatsApp (ticket 040).
 7. Les données sont gardées dans une base hébergée en **Europe** (Francfort, en Allemagne). Les pays de l'Union européenne figureraient sur la liste de la CNDP des pays qui protègent assez les données ; nous n'avons pas pu relire la liste en vigueur : à confirmer.
 8. **Ce que ça coûte** : environ **400 à 700 DH au départ** (compte Play Store, nom de domaine pour un an, carte SIM pour WhatsApp), puis **400 à 1 100 DH par mois** pendant un pilote de 30 professionnels, puis **environ 45 DH par mois et par professionnel actif** qui fait 20 visios (20 DH sans visio), à comparer au prix visé de 50 à 150 DH. Détail en partie 8.4.
 9. Une nouvelle qui simplifie : depuis le **20 septembre 2026, le Maroc est revenu définitivement à l'heure GMT** ; il n'y a plus de changement d'heure pendant le ramadan. Le produit saura quand même suivre un futur changement.
@@ -157,7 +157,7 @@ Toutes les heures sont des instants UTC (`timestamptz`) ; voir partie 6.2. Ident
 
 | Entité | Champs principaux | Règles |
 |---|---|---|
-| `User` (Better Auth) | id, name, email?, emailVerified, phoneNumber? (E.164), phoneNumberVerified, createdAt | Une personne qui peut se connecter. Professionnel s'il a un `Professional`. |
+| `User` (Better Auth) | id, name, email?, emailVerified, phoneNumber? (E.164), phoneNumberVerified, createdAt | Une personne qui peut se connecter. Professionnel s'il a un `Professional`. *Complété le 2026-12-15 (décision 33, ADR 005)* : `phoneNumber` **unique** (contrainte de la base) ; un numéro vérifié = un seul `User`, qui peut porter à la fois un espace professionnel et un compte client (écrans séparés). Compte créé par code WhatsApp : adresse provisoire en `.invalid`, jamais affichée ni écrite. Pas de fusion automatique de deux `User`. |
 | `Session`, `Account`, `Verification` (Better Auth) | tables standard | Sessions par cookie `httpOnly` ; `Account` porte la liaison Google. |
 | `Professional` | id, userId (unique), displayName, profession (texte libre), slug (unique, lien de réservation), timeZone (IANA, défaut `Africa/Casablanca`), locale (`fr`/`ar`), appointmentDurationMin, theme (`CLAY`/`NIGHT_SAFFRON`/`INK`, défaut `CLAY`), deletionRequestedAt?, createdAt | Le métier n'est qu'un texte ; aucune règle n'en dépend. `theme` : ADR 007 (A « Argile » = `CLAY`). `deletionRequestedAt` : suppression du compte en cours (partie 5.5). *Modifié le 2026-12-14 : `defaultMode` retiré (le mode est porté par la plage horaire), `theme` et `deletionRequestedAt` ajoutés.* |
 | `WeeklyAvailability` | id, professionalId, weekday (0 = dimanche … 6), startLocal `HH:MM`, endLocal `HH:MM`, mode (`VIDEO`/`IN_PERSON`) | Heures **locales du professionnel**, dans son fuseau. `mode` : visio ou sur place **pour cette plage** (décision 20.4) ; une nouvelle plage est proposée en `VIDEO`. Deux plages d'un même jour ne se chevauchent pas, quel que soit leur mode. |
@@ -190,7 +190,7 @@ Toutes les heures sont des instants UTC (`timestamptz`) ; voir partie 6.2. Ident
 | Corriger son nom affiché et son métier | professionnel (écran P11 « Votre compte ») | `Professional.displayName`, `profession` modifiés ; le **lien (`slug`) ne change pas** (il a déjà été partagé) ; les messages déjà envoyés restent tels quels, les suivants prennent le nouveau nom. |
 | Supprimer un client | professionnel (fiche client P8) | Suppression de la fiche `Client` et, en cascade, de ses rendez-vous, messages (`Reminder`) et liens personnels (`AccessLink`). Aucun message n'est envoyé au client. Les `UsageEvent` restent (ils ne contiennent aucune donnée personnelle). Le compte du client, s'il existe, n'est pas touché. |
 | Supprimer son compte de professionnel | professionnel (P11), ou par la page web `/suppression-compte` qui explique la démarche (exigence de Google Play) | **En deux temps.** 1) Tout de suite : `deletionRequestedAt` posé, sessions supprimées, connexion refusée, `/{slug}` répond « introuvable », rendez-vous à venir annulés par le professionnel (message WhatsApp d'annulation planifié, comme au ticket 018). 2) La tâche planifiée efface ensuite tout (`User`, `Account`, `Session`, `Professional` et, en cascade, créneaux, clients, rendez-vous, messages, liens, compteurs, abonnements aux notifications) dès que les messages d'annulation sont partis ou en échec, et au plus tard **1 heure** après la demande. Règle exacte à confirmer par le PO (ticket 036). |
-| Supprimer son compte de client | client (C7 « Mes rendez-vous ») | Suppression du `User` du client et de ses sessions ; `Client.userId` remis à vide sur toutes ses fiches. Les fiches et rendez-vous restent chez chaque professionnel, qui peut les supprimer (ligne 2). |
+| Supprimer son compte de client | client (C7 « Mes rendez-vous ») | Suppression du `User` du client et de ses sessions ; `Client.userId` remis à vide sur toutes ses fiches. Les fiches et rendez-vous restent chez chaque professionnel, qui peut les supprimer (ligne 2). *Complété le 2026-12-15 (ticket 040)* : si ce `User` a aussi un espace professionnel, seul le lien avec les fiches est défait ; le `User` reste. À l'inverse, la suppression du compte professionnel efface aussi le compte client porté par le même numéro. |
 
 ---
 
@@ -251,7 +251,7 @@ Les adresses du professionnel sont regroupées sous `/pro/…` (P1 : `/pro/conne
 ### 7.2 Professionnel (ordinateur ; téléphone par l'appli)
 | Écran | Action principale |
 |---|---|
-| P1 Connexion / inscription (`/pro/connexion`, identité du produit) | **Continuer avec Google** (ou code par e-mail) |
+| P1 Connexion / inscription (`/pro/connexion`, identité du produit) | **Continuer avec Google** (ou code par e-mail ; à partir du ticket 040, « Recevoir plutôt un code sur WhatsApp » remplace le formulaire e-mail à la demande : un seul formulaire de code visible à la fois) |
 | P2 Votre profil (nom affiché, métier) | **Continuer** |
 | P3 Vos créneaux (jours et heures, durée, visio ou sur place **pour chaque plage** ; propositions prêtes à cocher) | **Enregistrer** |
 | P4 Votre lien | **Partager sur WhatsApp** (copier en secondaire) |
@@ -259,7 +259,7 @@ Les adresses du professionnel sont regroupées sous `/pro/…` (P1 : `/pro/conne
 | P6 Rendez-vous | **Rejoindre la visio** (près de l'heure), sinon **Annuler** |
 | P7 Clients (liste, nombre de rendez-vous) | **Ouvrir un client** |
 | P8 Fiche client (historique, nombre de rendez-vous) | **Voir un rendez-vous** ; en secondaire : **Supprimer ce client** (avec confirmation) |
-| P9 Réglages (créneaux, langue, lien, notifications, **thème**, **votre compte**, confidentialité, déconnexion) | une action par sous-écran |
+| P9 Réglages (créneaux, langue, lien, notifications, **thème**, **votre compte**, **connexion par WhatsApp** (ticket 040 : relier ou changer son numéro, par un code WhatsApp), confidentialité, déconnexion) | une action par sous-écran |
 | P10 Thème (ajouté le 2026-12-14) : les trois thèmes, chacun avec un aperçu de la page du client | **Enregistrer** le thème choisi |
 | P11 Votre compte (ajouté le 2026-12-14) : nom affiché et métier ; en bas, la suppression du compte | **Enregistrer** ; en secondaire : **Supprimer mon compte** (confirmation qui redit l'effet) |
 
@@ -272,7 +272,7 @@ P1 → P4 forment le parcours « prêt en deux minutes » (règle 1) ; le chrono
 ## 8. Services externes
 
 ### 8.1 WhatsApp Cloud API de Meta (détail : ADR 004)
-- **Usage** : rappels (modèle « utilitaire » avec boutons) et codes de connexion client (modèle « authentification »).
+- **Usage** : rappels (modèle « utilitaire » avec boutons) et codes de connexion (modèle « authentification » `code_connexion`) : du client, et, depuis la décision 33 du 2026-12-15, aussi du professionnel (ticket 040, même modèle, mobiles marocains seulement). Les codes comptent dans la limite de destinataires par 24 h, partagée avec les rappels.
 - **Comment** : un numéro WhatsApp **de la plateforme** ; le nom du professionnel est une variable du message. Modèles validés par Meta, en fr et en ar, vouvoiement.
   - Boutons : jusqu'à 10 au total, dont au plus 2 boutons « lien » ; un bouton lien accepte **une** variable en fin d'adresse ; les boutons « réponse rapide » sont regroupés à part [VÉRIFIÉ le 2026-12-14, [Meta, composants](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/components)]. Rappel visio : « Je confirme », « J'annule », « Rejoindre la visio » (`https://<domaine>/visio/{jeton}`). Rappel sur place : les deux premiers seulement.
   - Un modèle avec réponse rapide et un autre type de bouton ne s'affiche pas sur WhatsApp ordinateur (le client est sur téléphone : accepté).
@@ -324,9 +324,10 @@ P1 → P4 forment le parcours « prêt en deux minutes » (règle 1) ; le chrono
 | Environnement de recette (facultatif, conseillé) | même chose | ≈ 14 USD ≈ **140 DH** |
 | Rappels WhatsApp | 30 × 20 × 2 = 1 200 messages × 0,023 USD | ≈ 28 USD ≈ **280 DH** |
 | Codes de connexion client | ≈ 100 × 0,023 USD | ≈ **25 DH** |
+| Codes de connexion professionnel par WhatsApp (ajouté le 2026-12-15, décision 33) | ≤ 30 × 1 × 0,023 USD (sessions de 60 jours : au plus un code par mois et par professionnel) | ≈ **7 DH** |
 | Visio | 300 séances = 27 000 min, 210 Go : dépasse l'offre gratuite → offre Ship | 50 USD ≈ **505 DH** |
 | E-mails | offre gratuite | 0 DH |
-| **Total** | | **≈ 1 100 DH** (≈ 950 DH sans recette) |
+| **Total** | | **≈ 1 100 DH** (≈ 950 DH sans recette ; les codes WhatsApp du professionnel n'y changent rien à l'arrondi) |
 
 Si le pilote fait **moins de 55 séances de visio par mois**, la visio reste dans l'offre gratuite et le total tombe vers **400 à 600 DH**.
 
@@ -349,7 +350,7 @@ Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli i
 ## 9. Sécurité et vie privée
 
 ### 9.1 Données gardées (le minimum)
-- **Professionnel** : nom affiché, métier (texte libre), e-mail ou compte Google, langue, fuseau, créneaux.
+- **Professionnel** : nom affiché, métier (texte libre), e-mail ou compte Google, langue, fuseau, créneaux ; numéro WhatsApp **facultatif**, seulement s'il choisit d'entrer par un code WhatsApp (ajouté le 2026-12-15, ticket 040).
 - **Client** : nom tel qu'il le saisit, numéro WhatsApp, fuseau horaire du navigateur, rendez-vous et leurs statuts.
 - **Techniques** : sessions, journaux (sans numéro complet), compteurs d'usage, abonnements aux notifications.
 - **Jamais** : contenu des visios (aucun enregistrement), mot de passe, adresse postale, motif du rendez-vous, notes de séance.
@@ -358,7 +359,7 @@ Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli i
 | Donnée | Hébergement | Hors du Maroc ? |
 |---|---|---|
 | Base de données, site | Render, Francfort (Allemagne) | Oui, Union européenne. Les États de l'UE figurent sur la liste CNDP des pays à protection suffisante (délibérations 465-2013 et 236-2015) [NON VÉRIFIÉ : liste en vigueur] |
-| Rappels et codes WhatsApp (numéro, nom du professionnel, date et heure) | Meta | Oui |
+| Rappels et codes WhatsApp (numéro, nom du professionnel, date et heure ; numéro du professionnel s'il entre par WhatsApp, depuis le 2026-12-15) | Meta | Oui |
 | Flux audio-vidéo (non enregistré) ; données de projet | LiveKit Cloud (société américaine) ; données de projet en UE ; flux par le serveur le plus proche | Oui |
 | E-mail du professionnel (code de connexion) | Resend (société américaine) | Oui |
 | Connexion Google | Google | Oui |
@@ -368,7 +369,7 @@ Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli i
 - Un client connecté ne voit que les rendez-vous liés à **son** numéro vérifié.
 - Liens personnels (rappel, visio) : jeton aléatoire de 128 bits, seul son hash est stocké, expiration après le rendez-vous.
 - Webhooks Meta et LiveKit : signature vérifiée, traitement idempotent.
-- Limitation de débit sur la réservation, l'envoi de codes et la connexion (anti-abus et anti-facture).
+- Limitation de débit sur la réservation, l'envoi de codes et la connexion (anti-abus et anti-facture). Codes WhatsApp : compteurs par numéro **communs** au client et au professionnel, plus un plafond global quotidien (ticket 040, 2026-12-15).
 - HTTPS partout, cookies `httpOnly`, `Secure`, `SameSite=Lax` ; en-têtes de sécurité (CSP).
 - Pas de secret dans le dépôt (partie 5.4) ; journaux sans données personnelles complètes.
 - Suppression : le professionnel peut supprimer un client (et ses rendez-vous) ; la suppression d'un compte professionnel supprime toutes ses données ; le client peut supprimer son compte. Règles détaillées en partie 5.5 (complété le 2026-12-14, décision 20.3).
@@ -494,3 +495,4 @@ Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de r
 - 2026-12-14 — découpage en tickets (architecte) : modèle de données complété en 5.2 pour garder la trace du message WhatsApp envoyé au client quand le professionnel annule (question 12) : `Reminder` reçoit le type `CANCELLED_BY_PROFESSIONAL` et les champs `templateName`, `locale`, `attempts` ; renvoi ajouté en 6.1. Aucun autre choix validé n'est modifié. Tickets : `docs/tickets/LISEZMOI.md`.
 - 2026-12-14 — décisions 19 et 20 du porteur et avis du PO intégrés (architecte). **Ce qui change** : thèmes par professionnel et identité du produit (ADR 007 proposée ; résumé 11, parties 2, 4, 7, 11, 13.2, 13.4) ; modèle de données : `Professional.theme` (défaut `CLAY`) et `deletionRequestedAt` ajoutés, `defaultMode` remplacé par `WeeklyAvailability.mode` (mode par plage horaire, décision 20.4) ; nouvelle partie 5.5 « Corriger et supprimer » (décision 20.3) ; dépôt public (5.4, 12.1, décision 20.1) ; page de présentation, page de confidentialité, page de suppression de compte, écrans P10 « Thème » et P11 « Votre compte » (partie 7) ; budget de polices ajouté à la partie 11 ; coûts mensuels inchangés (8.4) ; deux décisions du PO reportées en 8.1 (lien vers C4 dans le texte du rappel ; messages libres : la trace seulement, d'où `ProcessedWebhook.kind`). **Pourquoi** : décisions du porteur du 2026-12-14 (19, 20) et avis du PO (`docs/revues/2026-12-14-ordre-des-etapes-po.md`). Aucun autre choix validé n'est modifié. Découpage : 53 tickets (12 de plus).
 - 2026-12-14 — trois points ouverts par la revue du ticket 007 (architecte) : plusieurs mises en page racines pour garder la page de présentation rendue à l'avance (7.0) ; clés de traduction vérifiées par TypeScript ; noms des jetons `--font-body`, `--radius-button`, `--font-heading`. Détail : ADR 007, « Complément du 2026-12-14 ». Nouveau ticket technique 039 (S), avant 008 et 032-a. **Pourquoi** : la mise en page unique, qui lit le cookie de langue, rendait toutes les pages à la demande, contrairement à l'ADR 007. Aucun choix du porteur n'est modifié.
+- 2026-12-15 — décision 33 du porteur intégrée (architecte). **Ce qui change** : le professionnel peut aussi entrer par un code reçu sur WhatsApp, à l'étape 9, avec le mécanisme du client (027-a) ; Google et l'e-mail restent ; le ticket 008 ne change pas. Résumé 6 ; 5.2 (`User.phoneNumber` unique, un numéro = un seul `User`, pas de fusion automatique) ; 5.5 (suppression d'un compte qui est à la fois professionnel et client) ; 7.2 (P1 : un seul formulaire de code visible à la fois ; P9 : « Connexion par WhatsApp ») ; 8.1 (usage du modèle `code_connexion`) ; 8.4 (≈ 7 DH par mois en plus pendant le pilote) ; 9.1, 9.2, 9.3. Nouveau ticket 040 (M), après 027-z ; 028 et 029 en dépendent. ADR 005, complément du 2026-12-15. **Pourquoi** : demande du porteur pendant la revue du 008 (« pas que le mail »). Une question au porteur (un seul compte, relié depuis les Réglages ; proposition par défaut dans le ticket 040).

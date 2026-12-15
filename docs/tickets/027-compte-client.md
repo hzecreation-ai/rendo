@@ -25,6 +25,7 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
 - 2026-12-14, architecte : le compte client est un `User` avec un numéro vérifié ; à la vérification, toutes les fiches `Client` portant ce numéro, chez tous les professionnels, sont reliées au compte. Un client connecté ne voit que les rendez-vous liés à son numéro vérifié.
 - 2026-12-14, architecte : un professionnel qui a aussi des rendez-vous comme client garde deux usages séparés (pas de mélange des écrans) ; cas rare, à confirmer par le PO.
 - 2026-12-14, PO : **confirmé** — deux usages séparés, sans mélange des écrans.
+- 2026-12-15, architecte (décision 33) : le ticket 040 (hors de cette fiche) réutilise la connexion par code WhatsApp de 027-a pour le professionnel. Un même numéro vérifié = un seul `User` ; les écrans restent séparés (C6/C7 d'un côté, `/pro/…` de l'autre). Garde-fous notés dans 027-c et 036. 027-a doit donc écrire l'envoi et la vérification du code de façon réutilisable (rien de propre à C6 dans la fonction d'envoi), et ses compteurs de débit par numéro doivent pouvoir être partagés.
 - 2026-12-14, architecte : C6 et C7 portent l'identité du produit (communs à plusieurs professionnels) ; un rendez-vous ouvert depuis C7 s'affiche dans le thème de son professionnel (ADR 007). Suppression du compte client : sous-ticket 027-c.
 
 ## Points à relire par un professionnel (domaine sensible)

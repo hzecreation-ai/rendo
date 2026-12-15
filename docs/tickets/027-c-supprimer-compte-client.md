@@ -53,6 +53,7 @@ Aucune.
 ## Décisions
 - 2026-12-14, PO (avis) : « Supprimer mon compte » sur « Mes rendez-vous » supprime le compte de connexion et défait le lien avec les fiches ; les fiches restent chez chaque professionnel, qui peut les supprimer.
 - 2026-12-14, architecte : un sous-ticket à part plutôt qu'un ajout à 027-b, pour garder 027-b de taille S.
+- 2026-12-15, architecte (décision 33, ticket 040) : un même numéro vérifié = un seul `User`, qui peut porter à la fois un espace professionnel et des fiches client. Si ce `User` a un `Professional`, « Supprimer mon compte » sur C7 **ne supprime pas le `User`** : il remet seulement `Client.userId` à vide sur ses fiches (le professionnel supprime son compte depuis P11, ticket 036). Test à ajouter. Sans objet tant que 040 n'est pas fait, mais à coder dès ici pour ne pas y revenir.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

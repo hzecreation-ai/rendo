@@ -5,7 +5,7 @@
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
-- **10 étapes**, **55 tickets** (25 de taille M, 30 de taille S ; le 032-b est passé de S à M le 2026-12-15) et **4 fiches parent** (thèmes, rappels, visio, compte client). Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi).
+- **10 étapes**, **56 tickets** (26 de taille M, 30 de taille S ; le 032-b est passé de S à M le 2026-12-15) et **4 fiches parent** (thèmes, rappels, visio, compte client). Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi) ; puis le **040** le 2026-12-15 (ta décision 33 : le professionnel peut aussi entrer avec un code reçu sur WhatsApp, à l'étape 9).
 - Un **ticket** = un petit morceau de travail fait par un agent, vérifié, puis ajouté au produit. Taille **S** = une demi-journée d'agent ; **M** = une journée.
 - Une **fiche parent** regroupe un gros morceau découpé en petits tickets ; la fonction reste **cachée** jusqu'au dernier ticket (« rendre visible »), pour que le produit reste toujours en état de marche.
 - Rien d'autre que les sept points du périmètre et leurs précisions (dont les thèmes, la page de présentation, la confidentialité, corriger et supprimer). Aucun ticket pour les idées mises de côté (partie 13.4 de l'architecture).
@@ -121,8 +121,8 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 037 | Page « confidentialité » | S | 032-b, 036 ; nom du responsable et contact (toi) |
 | 026 | Appli sur le Play Store, en test fermé | S | 024, 025, 036, 037 ; compte Google Play (toi) |
 
-## Étape 9 — Le compte client (fiche parent 027)
-**Ce que tu pourras faire après cette étape** : comme client, après une réservation, créer un compte avec un code reçu sur WhatsApp, et retrouver en un seul endroit tous ses rendez-vous chez les professionnels où il a réservé avec ce numéro (en recette : les professionnels de démonstration) ; chaque rendez-vous s'ouvre dans le thème de son professionnel. Le client peut aussi supprimer son compte ; ses rendez-vous restent chez chaque professionnel.
+## Étape 9 — Le compte client (fiche parent 027) et la connexion du professionnel par WhatsApp
+**Ce que tu pourras faire après cette étape** : comme client, après une réservation, créer un compte avec un code reçu sur WhatsApp, et retrouver en un seul endroit tous ses rendez-vous chez les professionnels où il a réservé avec ce numéro (en recette : les professionnels de démonstration) ; chaque rendez-vous s'ouvre dans le thème de son professionnel. Le client peut aussi supprimer son compte ; ses rendez-vous restent chez chaque professionnel. **Comme professionnel** (ta décision 33 du 2026-12-15) : sur la page de connexion, choisir « Recevoir plutôt un code sur WhatsApp » au lieu de l'e-mail ; si tu as déjà un compte par e-mail ou Google, relier ton numéro depuis les Réglages, puis entrer indifféremment par l'un ou l'autre, dans le même compte. Google et l'e-mail restent ; jamais de SMS. Chaque code coûte environ 0,23 DH (quelques dirhams par mois pendant le pilote).
 
 | Ticket | Titre | Taille | Dépend de |
 |---|---|---|---|
@@ -130,14 +130,15 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 027-b | Le client retrouve tous ses rendez-vous (C7) | S | 027-a, 021-e ; maquette C7 |
 | 027-c | Le client supprime son compte (C7) | S | 027-a, 027-b ; maquette |
 | 027-z | Rendre visible le compte client | S | 027-a, 027-b, 027-c, 021-z ; maquette C3 |
+| 040 | Le professionnel se connecte aussi par un code WhatsApp (P1 et Réglages ; ajouté le 2026-12-15, décision 33) | M | 008, 013, 020, 027-a, 027-z ; maquettes P1 complétée et « Connexion par WhatsApp » (Réglages) |
 
 ## Étape 10 — Prêt pour le pilote
 **Ce que tu pourras faire après cette étape** : ouvrir le produit à tes premiers professionnels, sur ton nom de domaine et avec tes comptes de production, une fois les sept points vérifiés de bout en bout, dans les trois thèmes. La page de présentation devient trouvable sur les moteurs de recherche. Ce qui peut retarder : la vérification de ton entreprise par Meta. La formalité auprès de la CNDP est une obligation de la loi avant de traiter les données de vrais clients.
 
 | Ticket | Titre | Taille | Dépend de |
 |---|---|---|---|
-| 028 | Mise en production : nom de domaine, production, vrais comptes | S | 012, 013, 021-z, 022-z, 025, 027-z, 033, 036, 037 ; tes comptes de production |
-| 029 | Vérification finale des sept points | M | 020, 021-z, 022-z, 024, 026, 027-z, 032-z, 033 à 037 ; iPhone emprunté |
+| 028 | Mise en production : nom de domaine, production, vrais comptes | S | 012, 013, 021-z, 022-z, 025, 027-z, 033, 036, 037, 040 ; tes comptes de production |
+| 029 | Vérification finale des sept points | M | 020, 021-z, 022-z, 024, 026, 027-z, 032-z, 033 à 037, 040 ; iPhone emprunté |
 
 ---
 
@@ -179,9 +180,10 @@ Ces tickets ne touchent pas les mêmes fichiers et peuvent être confiés à plu
 - **Étapes 5 et 6** : 022-b et 022-c pendant 021-c et 021-d ; 022-e dès que 022-c est fait.
 - **Étape 7** (019, 020, 032-z, 034, 035) : prête dès que 016 (et 010, 011, 014 selon les tickets) est fait. Rangée plus loin parce que moins urgente, mais un agent peut la faire plus tôt pour occuper une attente (par exemple pendant que tes comptes Meta ou LiveKit s'ouvrent). Seul 036 attend les rappels (021-c).
 - **Après 015 et 021-a** : 027-a, en même temps que les étapes 5 à 8.
+- **Après 027-z** : 040 (il touche P1 et les Réglages : pas en même temps que 013, 033, 020, 024, 032-z, 034 ou 037).
 - **Étape 10** : 028 (devops) et 029 (qa) ensemble ; l'essai en production de 028 vient en dernier.
 
-À éviter en parallèle : deux tickets qui modifient le même écran (par ex. 008, 013 et 033 autour de P1 ; 018, 021-f et 022-d sur P6 ; 016, 021-f et 022-d sur P5 ; 020, 024, 032-z, 034 et 037 sur P9 ; 034 et 036 sur P11 ; 019 et 035 sur P8 ; 027-b et 027-c sur C7 ; 022-c et 022-e sur C5). 019 et 020 ajoutent chacun une entrée au menu du professionnel : petite fusion à prévoir.
+À éviter en parallèle : deux tickets qui modifient le même écran (par ex. 008, 013, 033 et 040 autour de P1 ; 018, 021-f et 022-d sur P6 ; 016, 021-f et 022-d sur P5 ; 020, 024, 032-z, 034, 037 et 040 sur P9 ; 034 et 036 sur P11 ; 019 et 035 sur P8 ; 027-b et 027-c sur C7 ; 022-c et 022-e sur C5). 019 et 020 ajoutent chacun une entrée au menu du professionnel : petite fusion à prévoir.
 
 ---
 
@@ -194,7 +196,8 @@ Ces tickets ne touchent pas les mêmes fichiers et peuvent être confiés à plu
 6. **Visio et sur place par plage horaire** : oui. → Tickets 002, 003, 010, 014, 015 précisés.
 7. **Essai de l'appli Android (ticket 006)** : sur la recette. → Ticket 006 précisé.
 
-## Question qui reste pour toi (une proposition par défaut)
+## Questions qui restent pour toi (une proposition par défaut chacune)
 1. **Qui apparaît comme responsable sur la page « confidentialité », et avec quelle adresse de contact ?** Google Play et la CNDP demandent un nom et un moyen de contact, **visibles de tous** (la page est publique, et la fiche du Play Store aussi). *Recommandation : le nom de ta structure légale si elle existe (sinon ton nom), et une adresse e-mail réservée au produit, pas ton adresse personnelle (une adresse gratuite d'abord, puis une adresse sur le nom de domaine à l'étape 10).* **Par défaut : ta structure, et une adresse dédiée au produit.** À décider avant le ticket 037.
+2. **Un professionnel qui a déjà un compte par e-mail et veut entrer par WhatsApp : un seul compte ?** (ajoutée le 2026-12-15, ticket 040) *Recommandation : oui, un seul compte, relié par le professionnel lui-même : il entre par e-mail ou Google, puis relie son numéro dans les Réglages avec un code reçu sur WhatsApp. On ne fusionne jamais deux comptes tout seuls, car rien ne prouve qu'une adresse et un numéro sont à la même personne. S'il choisit WhatsApp sans avoir relié son numéro, un nouveau compte vide est créé ; une phrase sur la page de connexion l'en avertit.* **Par défaut : un seul compte, relié depuis les Réglages.** À décider avant le ticket 040.
 
 Les autres points ouverts sont confiés à l'équipe, avec une proposition déjà écrite dans les tickets : rendez-vous à venir d'un client que tu supprimes (035 : supprimés sans message, à confirmer par le PO) ; règle de suppression de ton compte (036 : clients prévenus puis effacement dans l'heure, à confirmer par le PO) ; pages des professionnels trouvables ou non sur les moteurs de recherche (033 : non en V1, à trancher par le PO).
