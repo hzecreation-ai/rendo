@@ -10,7 +10,7 @@ describe("e-mail du code de connexion", () => {
       subject: "Votre code de connexion : 482915",
       text:
         "Bonjour,\nVoici votre code pour entrer dans votre espace Rendo : 482915\n" +
-        "Il est valable 5 minutes.\nSi vous n'avez rien demandé, ignorez ce message.",
+        "Il est valable 5 minutes.\nNe communiquez ce code à personne.\nSi vous n'avez rien demandé, ignorez ce message.",
     });
   });
 
@@ -18,6 +18,6 @@ describe("e-mail du code de connexion", () => {
     const email = buildLoginCodeEmail("ar", "nadia@example.com", "482915");
     expect(email.subject).toBe("رمز الدخول الخاص بكم: 482915");
     expect(email.text).toContain("Rendo: 482915");
-    expect(email.text).toContain("الرمز صالح لمدة 5 دقائق.");
+    expect(email.text).toContain("الرمز صالح لمدة 5 دقائق.\nلا تشاركوا هذا الرمز مع أي شخص.");
   });
 });

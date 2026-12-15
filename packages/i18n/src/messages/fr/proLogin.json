@@ -15,7 +15,7 @@
   "validate": "Continuer",
   "signingIn": "Connexion…",
   "resend": "Recevoir un nouveau code",
-  "resent": "Nous vous avons envoyé un nouveau code.",
+  "resent": "Nous vous avons envoyé un nouveau code. Utilisez le dernier reçu.",
   "changeEmail": "Changer d'adresse e-mail",
   "error": {
     "emptyEmail": "Saisissez votre adresse e-mail.",
@@ -24,7 +24,7 @@
     "wrongCode": "Ce code ne correspond pas. Vérifiez-le, puis réessayez.",
     "expiredCode": "Ce code a expiré. Demandez-en un nouveau.",
     "tooManyAttempts": "Trop d'essais avec ce code. Demandez-en un nouveau.",
-    "tooManyRequests": "Trop de codes demandés. Réessayez dans quelques minutes.",
+    "tooManyRequests": "Trop de codes demandés. Réessayez dans un quart d'heure.",
     "sendFailed": "Le code n'a pas pu être envoyé. Réessayez dans un instant."
   }
 }

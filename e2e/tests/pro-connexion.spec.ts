@@ -141,7 +141,7 @@ test.describe("P1 en français", () => {
 
     await page.getByRole("button", { name: "Recevoir un nouveau code" }).click();
     await expect(page.locator("main").getByRole("status")).toHaveText(
-      "Nous vous avons envoyé un nouveau code.",
+      "Nous vous avons envoyé un nouveau code. Utilisez le dernier reçu.",
     );
     await page.getByLabel("Code à 6 chiffres").fill(await readLoginCode(email, firstCode));
     await page.getByRole("button", { name: "Continuer" }).click();
@@ -171,13 +171,14 @@ test.describe("P1 en français", () => {
     await page.goto(LOGIN_PATH);
     await requestCode(page, email);
     let previous = await readLoginCode(email);
-    for (let i = 0; i < 2; i += 1) {
+    // 5 envois permis par quart d'heure : le premier, puis 4 nouveaux codes ; le 6ᵉ est refusé.
+    for (let i = 0; i < 4; i += 1) {
       await page.getByRole("button", { name: "Recevoir un nouveau code" }).click();
       previous = await readLoginCode(email, previous);
     }
     await page.getByRole("button", { name: "Recevoir un nouveau code" }).click();
     await expect(page.locator("main").getByRole("alert")).toHaveText(
-      "Trop de codes demandés. Réessayez dans quelques minutes.",
+      "Trop de codes demandés. Réessayez dans un quart d'heure.",
     );
     await expect(page.getByText(email)).toBeVisible();
   });
@@ -310,5 +311,51 @@ test.describe("pages du professionnel sans session", () => {
     await signIn(page);
     await page.goto("/pro");
     await expect(page).toHaveURL(/\/pro\/profil$/);
+  });
+});
+
+// Identité du produit (ADR 007, décision 19.2 ; ticket 032-a) : P1 ne prend jamais un thème de professionnel ;
+// l'espace du professionnel prend le thème A « Argile » (thème par défaut).
+test.describe("identité du produit sur P1", () => {
+  const EXPECTED_FONTS = { fr: ["Fraunces"], ar: ["Noto Naskh Arabic"] } as const;
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`P1 en ${locale} : identité du produit, une seule famille de police, sous 100 Ko`, async ({
+      page,
+      baseURL,
+    }) => {
+      const fontBytes: Array<Promise<{ url: string; bytes: number }>> = [];
+      page.on("response", (response) => {
+        if (response.request().resourceType() !== "font") return;
+        fontBytes.push(
+          response
+            .request()
+            .sizes()
+            .then((sizes) => ({ url: response.url(), bytes: sizes.responseBodySize })),
+        );
+      });
+      await page.goto(`/langue?vers=${locale}&retour=${encodeURIComponent(LOGIN_PATH)}`);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "brand");
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f6f1e9");
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForLoadState("networkidle");
+
+      const families = await page.evaluate(() =>
+        [...document.fonts]
+          .filter((face) => face.status === "loaded")
+          .map((face) => face.family.replace(/^["']|["']$/g, ""))
+          .filter((family) => !family.endsWith(" Fallback")),
+      );
+      expect([...new Set(families)].sort()).toEqual([...EXPECTED_FONTS[locale]]);
+      const responses = await Promise.all(fontBytes);
+      for (const { url } of responses) expect(new URL(url).origin).toBe(new URL(baseURL!).origin);
+      expect(responses.reduce((sum, { bytes }) => sum + bytes, 0)).toBeLessThanOrEqual(100 * 1024);
+    });
+  }
+
+  test("l'espace du professionnel prend le thème A « Argile »", async ({ page }) => {
+    await signIn(page);
+    await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
   });
 });

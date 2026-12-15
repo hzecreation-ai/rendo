@@ -169,11 +169,11 @@ describe("connexion par code e-mail (Better Auth)", () => {
     expect((await real.signIn(email, second)).status).toBe("SIGNED_IN");
   });
 
-  it("limitation de débit : au 4ᵉ envoi en un quart d'heure pour la même adresse, refus sans e-mail", async () => {
+  it("limitation de débit : au 6ᵉ envoi en un quart d'heure pour la même adresse, refus sans e-mail", async () => {
     const email = uniqueEmail();
     const sender = new FakeEmailSender({ log: () => {} });
     const outcomes = [];
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       // Une adresse IP différente à chaque fois : seule la règle « par adresse e-mail » joue.
       const { services: real, clientIp } = services(sender);
       outcomes.push(
@@ -184,9 +184,11 @@ describe("connexion par code e-mail (Better Auth)", () => {
       undefined,
       undefined,
       undefined,
+      undefined,
+      undefined,
       "tooManyRequests",
     ]);
-    expect(sender.sentMessages).toHaveLength(3);
+    expect(sender.sentMessages).toHaveLength(5);
   });
 
   it("limitation de débit : au 21ᵉ envoi depuis la même adresse IP, refus", async () => {

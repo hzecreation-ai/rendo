@@ -97,6 +97,7 @@ Aucune.
 - 2026-12-14, architecte (après la revue + QA du ticket 007 ; ADR 007, « Complément du 2026-12-14 ») : ce ticket part de la base du ticket 039 (mise en page de l'application dans `app/(app)/`, clés de traduction vérifiées par TypeScript), d'où CA8 et CA8 bis. La page de présentation sera rendue à l'avance et identique pour tous : c'est P1 qui envoie un professionnel déjà connecté dans son espace (CA4). P1 garde la langue par cookie ; la page de présentation y mène par `/langue` pour que la langue suive.
 - 2026-12-15, architecte : CA0 ajouté. La dépendance directe à `use-intl` posée par le ticket 039 ne sert à rien (prouvé par contre-épreuve au 039) et obligerait à suivre la version de next-intl à la main : elle est retirée ici, en une ligne, plutôt que de retoucher la PR du 039 déjà verte.
 - 2026-12-15, développeur : **valeurs de la limitation de débit** (CA6), dans `PRO_LOGIN_RATE_LIMITS` de `@rdv/domain` : envoi d'un code, **3 par adresse e-mail** et **20 par adresse IP** par quart d'heure (fenêtres fixes) ; saisie d'un code, **60 essais par adresse IP** par quart d'heure (chaque code n'en permet que 3). Adresse IP large parce qu'au Maroc beaucoup de téléphones partagent l'adresse de leur opérateur. À confirmer par l'architecte et le PO (revue).
+- 2026-12-15, PO (recette) puis développeur : limite d'envoi de codes **par adresse e-mail portée de 3 à 5** par quart d'heure (L1) ; les deux autres valeurs sont gardées (20 envois par adresse IP, 60 saisies par adresse IP, par quart d'heure). Valeur en vigueur dans `PRO_LOGIN_RATE_LIMITS` ; remplace la proposition ci-dessus.
 - 2026-12-15, développeur : adresses provisoires de l'espace, d'après les maquettes : P2 « Votre profil » à `/pro/profil`, agenda (accueil de l'espace) à `/pro`. Sans profil de professionnel, `/pro` renvoie vers `/pro/profil`.
 
 ## Réalisation (développeur, 15/12/2026)
@@ -121,6 +122,7 @@ Ce qui est fait :
 - `apps/web/src/auth/` : `auth.ts`, `server.ts`, `paths.ts`, `login-flow.ts`, `login-services.ts`, `login-code-email.ts` (+ `auth.test.ts`, `auth.int.test.ts`, `login-flow.test.ts`, `login-code-email.test.ts`).
 - `apps/web/src/server/rate-limit.ts`, `client-ip.ts` (+ tests) ; `apps/web/src/proxy.ts`.
 - `apps/web/src/app/(app)/page.tsx` (redirection), `app/(app)/pro/connexion/{page.tsx,login-form.tsx,actions.ts}`, `app/(app)/pro/(espace)/{layout.tsx,page.tsx,actions.ts,profil/page.tsx}`.
+- Raccord 032-a : `app/(app)/pro/connexion/page.tsx` et `login-form.tsx`, `app/(app)/pro/(espace)/layout.tsx` (ThemeScope).
 - Éléments de base touchés (ajouts compatibles) : `components/ui/button.tsx` et `text-field.tsx` (prop `ref`, `inputClassName`), `message.tsx` (variante `offline`), `icons.tsx` (`OfflineIcon`, `MailIcon`).
 - Tests de bout en bout : `e2e/playwright.config.ts` (base `rdv_e2e_<port>` migrée au lancement, variables de test, dossier de dépôt des e-mails hors du dépôt), `e2e/tests/pro-connexion.spec.ts`, `session-glissante.spec.ts`, `captures-p1.spec.ts`, `helpers/pro-login.ts`, `helpers/database.ts`, `home.spec.ts` (`/` mène désormais à P1).
 - **Hors du périmètre strict, signalé** : `.github/workflows/ci.yml` (service PostgreSQL ajouté au job `e2e`, nécessaire puisque le site a besoin de sa base ; à relire par le devops).
@@ -131,7 +133,7 @@ Ce qui est fait :
 - Captures : `CAPTURES_DIR=<dossier> E2E_PORT=3160 pnpm --filter @rdv/e2e exec playwright test tests/captures-p1.spec.ts` (après `pnpm build`) ; 16 captures prises dans `docs/captures/008/` du dépôt principal (fr et ar, téléphone et ordinateur : adresse, adresse vide, code, code faux).
 
 ### Points d'attention pour la revue
-- **Identité du produit** : `brand.css` n'existe pas encore (ticket 032-a en parallèle) ; P1 porte `data-theme="clay"` et les titres prennent `font-heading` (Cairo dans Argile, Fraunces viendra avec `brand`). Raccord à la fusion de 032-a / 032-b : passer P1 à `data-theme="brand"`. Pas de symbole de logo (en attente du logo).
+- **Identité du produit** : raccord fait après la fusion du 032-a (voir « Raccord avec le 032-a » ci-dessous) : P1 en `brand`, espace en Argile. Pas de symbole de logo (en attente du logo).
 - **Textes** : ceux de la maquette P1, partie 11 (fr et ar), y compris les clés notées « nouvelles » (`sideTitle`, `sideText`, `intro`, `sending`, `code.*`, `signingIn`, `resend`, `resent`, `changeEmail`, `error.emptyEmail`, `error.emptyCode`, `error.tooManyRequests`, `error.sendFailed`) et `common.offline` : **à relire par le PO** (arabe : locuteur natif). Textes des écrans provisoires inventés pour ce ticket, à relire : `proSpace.agenda.*`, `proSpace.profile.*`, `proSpace.signOut` (« Se déconnecter »). Clés de Google (`continueWithGoogle`, `orEmail`, `googleCancelled`) laissées au ticket 013.
 - **Écarts à la maquette** : pas de lien « Retour à l'accueil » ni de nom du produit cliquable (l'accueil `/` mène à P1 jusqu'au ticket 033 : le lien tournerait en rond) ; « Confidentialité » au ticket 037. Le champ du code n'a pas `maxlength="6"` : avec, le collage de « 482 915 » (7 caractères) serait coupé par le navigateur ; la longueur est tenue par le script et par le serveur. Le compteur « 3ᵉ échec » de l'affichage vient de l'état de l'écran ; la vraie limite (3 essais) est tenue par Better Auth (un 4ᵉ essai, même juste, est refusé).
 - **Journal en recette** : tant que le ticket 012 n'est pas fait, le faux service écrit les codes dans le journal de Render (adresse masquée). Acceptable pour la recette ; à retirer avec l'envoi réel.
@@ -140,6 +142,17 @@ Ce qui est fait :
 - **Base des tests e2e** : `playwright.config.ts` applique les migrations à `rdv_e2e_<port>` (créée par Prisma si besoin) avant de lancer le site ; une base par port, donc pas de conflit entre worktrees. `.env.example` non relu (lecture interdite par les réglages) : aucune variable obligatoire nouvelle ; `BETTER_AUTH_URL` est facultative (sinon `RENDER_EXTERNAL_URL`, sinon `http://localhost:3000`), `BETTER_AUTH_SECRET` était déjà prévue (et tirée par Render, `render.yaml`).
 - **Hors ligne** : seul l'appui hors ligne connu du navigateur est bloqué ; une coupure pendant l'envoi lui-même n'est pas rattrapée par un message dédié (page d'erreur de Next.js).
 - **Non vérifié** : sur l'appareil de test du porteur (téléphone Android et ordinateur) ; lecteur d'écran réel (TalkBack, VoiceOver) ; police système au maximum sur un vrai téléphone (simulée à 200 % dans les tests) ; arrivée d'un vrai e-mail (ticket 012).
+
+### Raccord avec le 032-a et corrections de la recette PO (15/12/2026)
+- `git merge develop` (032-a, e75f73b ; recette PO, 17d4725), sans conflit.
+- **Identité du produit** : P1 passe par `ThemeScope theme="brand"` (`data-theme="brand"`, barre du navigateur #f6f1e9), titres en Fraunces (fr) / Noto Naskh Arabic (ar), boutons en pilule. Les pages provisoires de l'espace (`/pro`, `/pro/profil`) passent par `ThemeScope theme={DEFAULT_THEME_SET}` (Argile) en attendant le 032-b. Test anti-couleurs en dur vert. Nouveaux tests e2e : P1 en `brand` en fr et en ar, **une seule famille de police** téléchargée (Fraunces en fr, Noto Naskh Arabic en ar), servie par notre site, sous 100 Ko ; espace en `clay`.
+- Fraunces étant plus large que Cairo, le mot « professionnel » du titre débordait à 320 px avec la police à 200 % (39 px, test rouge) : les titres de P1 peuvent maintenant se couper (`hyphens-auto`, `overflow-wrap:anywhere`).
+- **C1** vérifié dans le code : un nouveau code **remplace** le précédent (Better Auth supprime l'ancien code avant d'en créer un, stratégie « rotate » par défaut ; test d'intégration « un nouveau code remplace l'ancien »). Texte corrigé : « … Utilisez le dernier reçu. ».
+- **C2 à C5** appliquées (fr et ar) dans `proLogin.json`, `email.json`, `proSpace.json` ; tests mis à jour (`login-code-email.test.ts`, `pro-connexion.spec.ts`).
+- **L1** : 5 envois par adresse e-mail (domain, test du domaine, test d'intégration au 6ᵉ envoi, e2e : 1 envoi + 4 nouveaux codes, le 6ᵉ refusé).
+- Suite complète (worktree seul) : `pnpm check` vert (racine 55, i18n 28, domain 206, integrations 8, db 92, web 106) ; `E2E_PORT=3160 pnpm test:e2e` vert : **308 réussis, 68 sautés** (captures sur demande et cas sautés du 032-a / 039).
+- 16 captures refaites dans `docs/captures/008/` du dépôt principal (anciennes remplacées).
+- Reste à faire relire l'arabe par un locuteur natif avant le pilote (recette PO) ; non vérifié sur appareil.
 
 ## Revue + QA (JJ/MM/AAAA)
 

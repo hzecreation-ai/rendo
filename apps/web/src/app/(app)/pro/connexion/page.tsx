@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PRO_LOGIN_PATH, professionalHomePath } from "../../../../auth/paths";
 import { getSessionUser } from "../../../../auth/server";
+import { ThemeScope } from "../../../../components/theme-scope";
 import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
 import { type LoginLabels, LoginForm } from "./login-form";
 
@@ -20,8 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * Un professionnel déjà connecté va directement dans son espace (CA4) : la page de présentation, identique
  * pour tous, mène ici.
  *
- * Identité du produit : en attendant ses couleurs (ticket 032-a) et leur application (032-b), la page prend
- * les valeurs du thème A « Argile » ; à remplacer alors par `data-theme="brand"`. Aucun texte sur les thèmes.
+ * Identité du produit (`brand`, ADR 007 et décision 19.2), avec ou sans session : jamais un thème de
+ * professionnel. Aucun texte sur les thèmes (décision 21).
  */
 export default async function ProLoginPage() {
   const user = await getSessionUser();
@@ -62,8 +63,8 @@ export default async function ProLoginPage() {
   };
 
   return (
-    <div
-      data-theme="clay"
+    <ThemeScope
+      theme="brand"
       className="flex min-h-dvh flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]"
     >
       {/* Sur ordinateur, colonne du produit ; sur téléphone, simple bandeau (nom et langue). */}
@@ -84,6 +85,6 @@ export default async function ProLoginPage() {
       <main className="flex-1 bg-surface px-5 pt-6 pb-8 min-[56em]:px-14 min-[56em]:pt-12">
         <LoginForm labels={labels} />
       </main>
-    </div>
+    </ThemeScope>
   );
 }

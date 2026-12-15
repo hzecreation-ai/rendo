@@ -21,12 +21,12 @@ const MINUTE_MS = 60 * 1000;
 
 /**
  * Règles de la connexion du professionnel (valeurs du ticket 008, partie « Décisions »).
- * - envoi d'un code : 3 par adresse e-mail et 20 par adresse IP, par quart d'heure ;
+ * - envoi d'un code : 5 par adresse e-mail et 20 par adresse IP, par quart d'heure ;
  * - saisie d'un code : 60 essais par adresse IP par quart d'heure (chaque code n'en permet que 3).
  * L'adresse IP est large : au Maroc, beaucoup de téléphones partagent la même adresse de l'opérateur.
  */
 export const PRO_LOGIN_RATE_LIMITS = {
-  sendCodePerEmail: { name: "pro-login-send-email", limit: 3, windowMs: 15 * MINUTE_MS },
+  sendCodePerEmail: { name: "pro-login-send-email", limit: 5, windowMs: 15 * MINUTE_MS },
   sendCodePerIp: { name: "pro-login-send-ip", limit: 20, windowMs: 15 * MINUTE_MS },
   verifyCodePerIp: { name: "pro-login-verify-ip", limit: 60, windowMs: 15 * MINUTE_MS },
 } as const satisfies Record<string, RateLimitRule>;

@@ -138,7 +138,7 @@ export function LoginForm({ labels }: { labels: LoginLabels }) {
     <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       {state.step === "email" ? (
         <>
-          <h1 className="font-heading text-title leading-tight font-semibold min-[56em]:text-title-lg">
+          <h1 className="font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] min-[56em]:text-title-lg">
             {labels.title}
           </h1>
           <p className="text-text-muted">{labels.intro}</p>
@@ -174,7 +174,7 @@ export function LoginForm({ labels }: { labels: LoginLabels }) {
         </>
       ) : (
         <>
-          <h1 className="font-heading text-title leading-tight font-semibold min-[56em]:text-title-lg">
+          <h1 className="font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] min-[56em]:text-title-lg">
             {labels.codeTitle}
           </h1>
           <p id="pro-login-sent-to" className="text-text-muted">

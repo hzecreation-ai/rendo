@@ -43,7 +43,7 @@ describe("limitation de débit", () => {
 
   it("règles de la connexion du professionnel (ticket 008) : valeurs notées dans le ticket", () => {
     expect(PRO_LOGIN_RATE_LIMITS).toEqual({
-      sendCodePerEmail: { name: "pro-login-send-email", limit: 3, windowMs: 900_000 },
+      sendCodePerEmail: { name: "pro-login-send-email", limit: 5, windowMs: 900_000 },
       sendCodePerIp: { name: "pro-login-send-ip", limit: 20, windowMs: 900_000 },
       verifyCodePerIp: { name: "pro-login-verify-ip", limit: 60, windowMs: 900_000 },
     });
