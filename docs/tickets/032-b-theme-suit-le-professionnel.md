@@ -195,6 +195,7 @@ Mineur :
 - `/rdv/{jeton}` et `/visio/{jeton}` dans le navigateur : aucune page encore (021-e, 022-c).
 - Lecteur d'écran réel ; textes arabes non relus par un locuteur natif.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (15/12/2026)
+Acceptée (sur dossier : ticket, fichiers de textes fr/ar, composants, captures 032-b, maquette) : les textes `notFound.*` et `landing.logo.homeLabel` sont identiques au tableau en français et en arabe. Vouvoiement respecté, français puis arabe sur la page bilingue, titres d'onglet conformes, aucun « 404 », aucun anglais, aucun code, rien qui révèle un professionnel. Le trait de séparation mal placé sur ordinateur a été corrigé ensuite (94f6d99). Arabe encore à faire relire par un locuteur natif.
 
 ## PR
