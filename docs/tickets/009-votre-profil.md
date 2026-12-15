@@ -319,6 +319,19 @@ Mineur :
 - Captures de `docs/captures/009/` non regardées par la QA une à une ; non validées par le porteur.
 - Focus sur le titre de P3 (ticket 010).
 
+### Contre-vérification (15/12/2026, commits 30f3ea4 et 0bafb4f)
+
+**Verdict : vert.** Le point bloquant est corrigé, les deux mineurs aussi ; la nouvelle règle du numéro est juste et cohérente avec la base.
+
+- **Suite** : `pnpm install --frozen-lockfile` et `pnpm check` : vert (55 + 36 + 239 + 8 + 114 + 169 = 621 tests, 0 échec ; 622 avec le test ajouté par la QA). `E2E_PORT=3162 pnpm test:e2e`, deux fois : 633 réussis puis 632, 218 sautés ; le seul test en échec est `theme-du-professionnel.spec.ts`, « nouveau compte : Argile dès P2… » (1 puis 2 formats, délai de 30 s dépassé pendant un `page.goto`). Ce test n'est pas touché par 009 ; rejoué seul 5 × 4 formats : 20/20. La suite prenait alors 2,9 min au lieu de 1,6 (machine chargée par d'autres agents), et le format qui passe met 29,5 s. Pas rejoué sur `develop`. Bug à part : `BUG-002-test-theme-espace-trop-lent.md`. Il ne bloque pas 009, mais peut faire échouer la CI.
+- **Bloquant 1 (réseau lent)** : ✅ les champs ne sont plus pilotés par React (`defaultValue`, `key` changée à chaque réponse du serveur, aperçu et compteur lus dans les champs). Le reproducteur est activé et vert sur les 4 formats.
+- **Écart sur le focus, accepté** : à l'arrivée des scripts, le titre ne prend plus le focus si un champ l'a déjà. C'est juste : sans cela, la frappe serait coupée, le clavier du téléphone se refermerait, et la sortie du champ réécrirait le numéro pendant la saisie. Le cas normal (aucun champ touché) garde le focus sur le titre, comme dans la maquette, partie 7 (test « parcours » vert). Contre-épreuve : garde retirée → le reproducteur échoue (« 6 61 23 45 67 » au lieu de « 06 61 23 45 67 », numéro regroupé parce que le champ a perdu le focus) ; annulé. Une réserve, mineure : le reproducteur attend que React ait pris la main en cherchant une propriété interne `__reactProps…` sur le champ. C'est fragile à une montée de version de React ; si elle casse, attendre plutôt un signe visible (par exemple un attribut posé par un effet).
+- **Règle du numéro** (décision de l'architecte, ADR 005 mis à jour) : ✅ `parseProMobile` sans bibliothèque. Indicatif étranger → `NOT_MOROCCAN_MOBILE`, quelle que soit la longueur ; numéro marocain sans 9 chiffres utiles → `INVALID` ; préfixe autre que 6 ou 7 → `NOT_MOROCCAN_MOBILE`. Blocs 0683, 0729, 0745, 0790 acceptés. `libphonenumber-js` a disparu du code, de `package.json` et du fichier de verrouillage. **Test ajouté par la QA** (`pro-account.int.test.ts`, « même règle dans le domaine et dans la contrainte CHECK ») : l'expression de la contrainte lue dans PostgreSQL est identique à `PRO_MOBILE_E164_PATTERN`, et les vingt blocs 060 à 079 acceptés par le domaine passent cette contrainte. Contre-épreuve : motif du domaine passé à `[5-7]` → le test échoue ; annulé.
+- **Remise en groupes** : ✅ elle passe par `parseProMobile` ; un numéro refusé reste tel quel (tests unitaires et e2e).
+- **Migration modifiée sur place** : ✅ le bloc `DO $$` arrête la migration avec un message clair si deux adresses ne diffèrent que par la casse ou les espaces ; test dans une transaction annulée (la base partagée n'est pas modifiée). Sans risque pour la base partagée `rdv`, qui n'a pas encore cette migration. Seules les bases e2e par port (`rdv_e2e_3152`, `rdv_e2e_3162`) l'ont, avec l'ancienne somme de contrôle : `prisma migrate deploy` des e2e ne s'en plaint pas (deux suites passées). Ne pas lancer `pnpm db:migrate` (`migrate dev`) sur ces bases-là.
+- **Textes** : comparés de nouveau par script, 0 écart.
+- **Reste non vérifié** : comme ci-dessus (appareil du porteur, iPhone, arabe relu par un locuteur natif, captures validées par le porteur).
+
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
