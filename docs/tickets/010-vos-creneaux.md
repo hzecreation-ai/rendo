@@ -254,6 +254,7 @@ Sécurité et vie privée : professionnel pris de la session dans l'action ; éc
 - Contre-épreuves (annulées, `git diff` vide) : fin « 00:00 » traitée comme minuit → test unitaire « navigateur contourné » rouge ; liste des fins commençant à 00:00 → nouveau test e2e « 96 choix » rouge.
 - Non vérifié : liste native sur le téléphone Android du porteur et sur iPhone (96 entrées, ouverture sur l'heure choisie, arabe), lecteur d'écran réel, arabe non relu par un locuteur natif, captures non validées par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (15/12/2026)
+Acceptée avec réserves, recette sur dossier (ticket, textes fr et ar, règles du domaine, captures 010) : textes identiques au tableau, vouvoiement, 60 min par défaut, rien de coché à l'arrivée, visio par défaut et « Tout sur place », heures « 9 h / 14 h 30 / 24 h » et « 09:00 / 24:00 », aucune mention de fuseau, erreurs justes. Clés : `midnightHint` supprimée ; `timeRequired` et `quarterHour` (et leurs lignes d'encadré) gardées comme messages de secours du serveur. « 09 » à taper en arabe pour aller à 09:00 : accepté. Réserve levée le même jour (f757beb) : une plage ne se coupe plus après le tiret (seulement en dernier recours à 320 px avec texte à 200 %). Registre des sources mis à jour (S-011 précisé, S-029 à S-031). Non vérifié sur appareil.
 
 ## PR
