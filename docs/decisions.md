@@ -138,6 +138,22 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 32. **Dépôt GitHub rendu public.** Les vérifications automatiques ne démarraient pas sur le dépôt privé (problème de facturation du compte GitHub). Le porteur a rendu le dépôt public : « Je l'ai mis en public ! » Cela remplace le « privé pour l'instant » de la décision 24. Sont donc visibles de tous : tout le code, tous les documents (dont l'étude de marché et ses notes, les coûts, la façon de travailler de l'équipe) et l'adresse e-mail des enregistrements. Le ménage proposé par la relecture du ticket 030 (`docs/revues/2026-12-14-relecture-depot-public-tech-lead.md`) n'a pas été fait avant.
 
+33. **Le professionnel peut aussi se connecter par un code reçu sur WhatsApp** (2026-12-15). Pendant la revue du ticket 008 (connexion par code e-mail), le porteur demande : « faut aussi penser au numéro de téléphone aussi, pas que le mail non ? » Proposition du chef de projet : réutiliser la connexion par code WhatsApp construite pour le client à l'étape 9, sans SMS. Réponse du porteur : « Oui, à l'étape 9 ». Le professionnel garde Google et le code par e-mail ; le code WhatsApp s'ajoute à l'étape 9. Le ticket 008 ne change pas. Complète le point 7 de la décision 17.
+
+34. **E-mail et téléphone : deux identifiants uniques, équivalents pour se connecter** (2026-12-15). À la question de l'architecte sur le rattachement d'un compte e-mail et d'un numéro WhatsApp, le porteur répond : « pendant la création de compte, les 2 info sont obligatoires ! email et tel au moins pour le professionnel ; après pour les clients, ils peuvent choisir d'utiliser email ou numéro de tel, mais une fois ces 2 info renseignées dans le compte pro/client, le user peut se connecter à ce moment-là via son mail ou tel, aucune différence. email et tel uniques ». Donc :
+    1. **Professionnel** : e-mail **et** numéro de téléphone obligatoires à la création du compte.
+    2. **Client** : il choisit l'e-mail ou le numéro de téléphone pour créer son compte ; il peut ajouter l'autre ensuite.
+    3. **Connexion** : dès que le compte porte les deux, on se connecte indifféremment par l'un ou par l'autre (code par e-mail ou code WhatsApp).
+    4. **Unicité** : une adresse e-mail et un numéro ne peuvent appartenir qu'à un seul compte.
+    Remplace la proposition de l'architecte (numéro relié plus tard depuis les Réglages) et précise la décision 33. Conséquences sur les tickets à établir par le PO et l'architecte.
+
+35. **Les trois précisions de la décision 34** (2026-12-15). Au chef de projet qui reprend les trois questions du PO (`docs/revues/2026-12-15-decision-34-identifiants-po.md`) avec leurs propositions par défaut, le porteur répond : « Oui, les 3 ».
+    1. Le numéro du professionnel est demandé dès maintenant sur l'écran « Votre profil » (P2), sans code ; il est vérifié par un code WhatsApp à l'étape 9, avant l'ouverture au public. Tant qu'il n'est pas vérifié, il ne sert pas à se connecter.
+    2. Le professionnel doit avoir un mobile marocain (06 ou 07). Les clients peuvent garder un numéro étranger.
+    3. Un client qui a créé son compte par e-mail voit « Mes rendez-vous » vide, avec une seule action « Ajouter mon numéro WhatsApp » ; ses rendez-vous apparaissent une fois ce numéro vérifié. Aucun rendez-vous n'est jamais rattaché par un numéro non vérifié.
+
+36. **Maquettes P2 (version 2) et page « introuvable » validées** (2026-12-15). Le chef de projet présente `docs/design/maquettes/p2-votre-profil.html` (numéro WhatsApp en 3ᵉ champ, « +212 » déjà écrit, « Vos clients ne le voient pas ») et `page-introuvable.html` (couleurs du produit, français puis arabe, un bouton par langue) ; le porteur répond : « Oui, je valide ».
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

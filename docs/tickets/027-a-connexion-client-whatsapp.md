@@ -56,6 +56,11 @@ Sur `/connexion`, le client saisit son numéro WhatsApp, reçoit un code à 6 ch
 Aucune.
 
 ## Décisions
+- 2026-12-15, PO (décision 34 du porteur) : la ligne « Connexion du client par e-mail […] rejetée » du hors périmètre est **caduque** : le client peut créer son compte par e-mail (code e-mail, comme le ticket 008). L'architecte décide si l'e-mail entre dans ce ticket ou dans un sous-ticket à part ; côté métier, la règle du CA3 ne change pas : les fiches `Client` ne se relient au compte que par un **numéro prouvé** par un code WhatsApp, jamais par un numéro tapé sans code ni par une adresse e-mail. Unicité du numéro et de l'adresse entre tous les comptes (S-027). Voir la fiche parent 027.
+- 2026-12-15, architecte (décisions 34 et 35 ; ADR 005, complément 2) : l'e-mail du client n'entre **pas** dans ce ticket : il est au sous-ticket **027-d** (C6 par e-mail, ajout du numéro depuis C7), et l'ajout de l'adresse au **027-e**. Ce ticket ajoute en revanche, parce qu'il crée les premiers comptes par numéro :
+  1. `getTempEmail` → `u-<uuid>@rendo.invalid` (aucun numéro dans l'adresse), `getTempName` → chaîne vide ; `EmailSender` refuse toute adresse en `.invalid` (test).
+  2. Crochets Better Auth `databaseHooks.user.create.after` / `update.after` quand `phoneNumber` est posé ou change : relier les fiches `Client` de ce numéro (CA3), détacher celles de l'ancien numéro, et **effacer** `Professional.declaredPhoneE164` des professionnels qui ont seulement déclaré ce numéro (« la preuve l'emporte », R14). Tests d'intégration, dont : un code reçu sur un numéro **déclaré** par un professionnel crée ou ouvre le compte du titulaire du numéro, **jamais** celui du professionnel.
+  3. Le numéro du client (C6) suit la règle du ticket 015 (marocain ou étranger) ; la règle « mobile marocain » (`parseProMobile`) n'est que pour le professionnel.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

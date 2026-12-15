@@ -60,6 +60,10 @@ Aucune.
 ## Décisions
 - 2026-12-14, architecte : suppression **en deux temps** (partie 5.5) pour que les clients ayant un rendez-vous à venir reçoivent le message d'annulation avant l'effacement ; délai maximal 1 heure. **Règle à confirmer par le PO** avant le développement ; l'autre possibilité, plus simple à coder mais plus lourde pour le professionnel, est de refuser la suppression tant qu'il reste des rendez-vous à venir.
 
+- 2026-12-15, architecte (décision 33, ticket 040) : quand le professionnel a relié un numéro WhatsApp, son `User` peut aussi servir de compte client (même numéro). L'effacement du `User` (CA4) efface donc aussi ce compte client ; ses fiches chez les autres professionnels restent, avec `Client.userId` remis à vide (comme au ticket 027-c). La confirmation n'en parle pas (cas rare) ; à confirmer par le PO.
+- 2026-12-15, PO : **confirmé** — la confirmation ne parle pas du compte client porté par le même numéro (cas rare) ; ses fiches chez les autres professionnels restent. Et, avec la décision 34 du porteur (numéro obligatoire), le CA5 vaut **aussi pour le numéro** : après l'effacement, une nouvelle inscription avec la même adresse ou le même numéro crée un compte neuf, sans donnée ancienne (S-027).
+- 2026-12-15, architecte (ADR 005, complément 2) : l'adresse et le numéro (prouvé dans `User.phoneNumber` ou déclaré dans `Professional.declaredPhoneE164`) sont libérés **à l'effacement** du `User` (une heure au plus après la demande), pas à la demande : pendant cette heure, ils restent refusés comme « déjà utilisés ». Les connexions sont refusées dès la demande (CA existant). Test d'intégration : après l'effacement, la même adresse et le même numéro créent un compte neuf.
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés

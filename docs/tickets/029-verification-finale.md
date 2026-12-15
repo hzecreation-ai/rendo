@@ -4,7 +4,7 @@
 - **Taille** : M
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : aucun
-- **Dépendances** : 020, 021-z, 022-z, 024, 026, 027-z, 032-z, 033, 034, 035, 036, 037 ; iPhone emprunté
+- **Dépendances** : 020, 021-z, 022-z, 024, 026, 027-z, 032-z, 033, 034, 035, 036, 037, 040-z (ajouté le 2026-12-15 ; fiche parent 040) ; iPhone emprunté
 - **Besoins** : périmètre points 1 à 7 et les quatre précisions ; accessibilité « courante » ; architecture partie 11 (stratégie de test, essais manuels)
 - **Recette PO** : requise (recette générale avant la version 1.0.0)
 - **Branche** : `feature/029-verification-finale`

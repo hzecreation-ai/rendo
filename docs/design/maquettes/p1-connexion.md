@@ -104,6 +104,8 @@ Compté depuis l'appui sur « Créer votre compte » de la page de présentation
 
 Ces estimations sont des calculs, pas des mesures : le vrai chronométrage est fait par le porteur ou un proche sur la recette (ticket 011, CA5).
 
+**Mise à jour du 2026-12-15 (décision 34)** : P2 demande aussi le numéro WhatsApp. Avec Google : **8 gestes, 1 champ** (le numéro), 45 à 75 secondes ; avec le code par e-mail : **11 gestes, 4 champs**, 80 à 125 secondes, à la limite des deux minutes si l'e-mail tarde. Détail : `p2-votre-profil.md`, partie 11. P1 lui-même ne change pas.
+
 ## 9. Points pour l'équipe
 - **Code dans l'objet de l'e-mail** (« Votre code de connexion : 482915 ») : proposition pour gagner du temps ; à valider par le PO et l'architecte (le code est déjà dans le corps de l'e-mail ; pas de risque en plus).
 - **Libellé de `proLogin.validate`** : « Continuer » plutôt que « Valider » (règle de `principes.md` : jamais « Valider »).

@@ -71,6 +71,8 @@ Aucune.
 - 2026-12-14, PO : décision 25 du porteur appliquée ; elle remplace la ligne précédente. L'heure de C3 (CA7) est l'heure du Maroc, écrite avec `time.oneZone` (« 17 h 00 (heure du Maroc, GMT) ») ; la date est celle du Maroc ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » [P] (S-026). Le fuseau du navigateur reste enregistré (CA5) sans être affiché.
 - 2026-12-14, chef de projet (leçon du BUG-001) : `findOrCreateClient` relit la fiche après une erreur d'unicité (`P2002`), mais cette relecture **ne marche pas dans une transaction PostgreSQL** (la transaction est interrompue après l'échec, code `25P02`). Si ce ticket crée la fiche client et le rendez-vous dans une même transaction, passer par une insertion qui ignore le doublon (`INSERT … ON CONFLICT DO NOTHING` ou `createMany({ skipDuplicates: true })`) puis une lecture, et ajouter un test simultané dans la transaction. Détail : `docs/tickets/BUG-001-fiche-client-simultanee.md`.
 
+- 2026-12-15, PO (décision 34 du porteur : e-mail et numéro, identifiants uniques des **comptes**) : rien ne change dans ce ticket. Le numéro donné sur C2 **n'est pas un identifiant de compte** : aucune règle d'unicité ne s'y applique (un parent réserve pour deux enfants avec son numéro ; un même numéro est client de plusieurs professionnels) et il ne refuse jamais une réservation parce qu'un compte le porte déjà. Les rappels partent toujours vers le numéro donné à la réservation, avec ou sans compte (S-027).
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés

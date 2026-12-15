@@ -54,6 +54,7 @@ Le professionnel voit son lien de réservation et le partage sur WhatsApp en un 
 Aucune.
 
 ## Décisions
+- 2026-12-15, PO (décision 34 du porteur) : le chronométrage du CA5 inclut la saisie du numéro WhatsApp sur P2 (ticket 009). Estimation : + 10 à 15 secondes ; chemin Google ≈ 45 à 75 s, chemin code e-mail ≈ 80 à 125 s (à la limite). Si le chemin e-mail dépasse 2 minutes, noter l'étape qui coûte et en parler au porteur avant toute fiche de bug sur le numéro lui-même.
 - 2026-12-14, PO : CA5 précisé — le chronométrage « deux minutes » est fait **par le porteur ou un proche qui découvre l'appli**, sur la recette, en `fr` puis en `ar` ; le temps est noté dans ce ticket. Le PO ne manipule pas d'appareil : il relit le temps noté lors de sa recette.
 - 2026-12-14, architecte : CA5 réécrit pour être vérifiable (qui chronomètre, où, de quel geste à quel écran, où le temps est noté, que faire s'il dépasse).
 

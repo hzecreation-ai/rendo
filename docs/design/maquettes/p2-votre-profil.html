@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Maquette P2 - Votre profil (ticket 009) - Rendo</title>
+<title>Maquette P2 - Votre profil, version 2 avec le numéro WhatsApp (ticket 009) - Rendo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&family=Readex+Pro:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
@@ -103,26 +103,41 @@ figure.large figcaption{max-width:none}
 .apercu-metier{display:block;color:var(--color-text-muted);font-size:.9375em}
 .apercu-note{font-size:.875em;color:var(--color-text-muted)}
 .planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+/* Version 2 (2026-12-15) : bloc du numéro, séparé de ce que voient les clients */
+.prive{display:flex;flex-direction:column;gap:.375em;border-block-start:1px solid var(--color-border);padding-block-start:1.25em}
+.hint-ic{display:flex;gap:.4em;align-items:flex-start}
+.hint-ic .ic{width:1.15em;height:1.15em;margin-block-start:.1em}
+/* Champ du numéro : toujours de gauche à droite, même en arabe ; « +212 » fixe au début */
+.tel-group{display:flex;align-items:stretch;direction:ltr;border:1.5px solid var(--color-border-input);border-radius:var(--radius-control);background:var(--color-surface);min-height:3.25em}
+.tel-group .prefix{display:flex;align-items:center;padding:0 .625em 0 .875em;color:var(--color-text-muted);font-weight:600;border-right:1px solid var(--color-border);font-variant-numeric:tabular-nums;flex:none}
+.tel-group .input{border:0;min-height:0;border-radius:0 var(--radius-control) var(--radius-control) 0;text-align:left;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.tel-group .input:focus-visible,.tel-group .input.is-focus{outline:none}
+.tel-group:focus-within,.tel-group.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+.field.is-error .tel-group{border:2px solid var(--color-danger)}
+.formats{margin:.6rem 0 0;font-size:.875rem;color:#3D3D44;max-width:380px;border-collapse:collapse}
+.formats td,.formats th{border-block-end:1px solid #C4C4CC;padding:3px 8px 3px 0;text-align:start;vertical-align:top}
+.formats code{direction:ltr;unicode-bidi:isolate}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
   <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.4M14.5 10.6A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M11 5.6A15 15 0 0 1 22 9.5M12 20v.01"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.8 4.3 10 6-.5.8-1.6 2.2-3.2 3.5M6.5 7.5C4.5 8.8 2.9 10.8 2 12c1.2 1.7 5 6 10 6 1.5 0 2.9-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
 </svg>
 
 <div class="planche">
-  <p class="bandeau" role="note"><strong>Maquette à valider. Les noms et les créneaux sont des exemples.</strong>Écran P2 : juste après la création du compte, le professionnel donne son nom et, s'il veut, son métier. Ce que tu valides : les deux champs, les textes, et l'aperçu « Ce que verront vos clients » sur ordinateur.</p>
+  <p class="bandeau" role="note"><strong>Maquette à valider (version 2). Les noms et les numéros sont des exemples.</strong>Écran P2 : juste après la création du compte, le professionnel donne son nom, s'il veut son métier, et maintenant son numéro WhatsApp (ta décision 34). Ce que tu valides : la place du numéro (en dessous, séparé par un trait), la phrase « Vos clients ne le voient pas », le « +212 » déjà écrit, et les messages d'erreur. Le reste de l'écran ne change pas.</p>
   <header>
-    <h1>P2 — Votre profil (ticket 009)</h1>
-    <p class="chapeau">Étape 1 sur 3 de la mise en route. Thème « Argile » (donné d'office au nouveau compte), avec une vue dans « Nuit et safran » et une dans « Encre ». Deux champs, une seule action : « Continuer ». Le métier est facultatif et libre : aucune liste de métiers. Fiche : <code>p2-votre-profil.md</code>.</p>
+    <h1>P2 — Votre profil, version 2 (ticket 009)</h1>
+    <p class="chapeau">Étape 1 sur 3 de la mise en route. Trois champs, une seule action : « Continuer ». Le nom et le métier sont ce que voient les clients (l'aperçu sur ordinateur ne montre qu'eux). Le numéro, séparé par un trait, sert seulement à se connecter : il n'apparaît jamais côté client. Thème « Argile » (nouveau compte), avec une vue en « Nuit et safran » et une en « Encre ». Fiche : <code>p2-votre-profil.md</code>.</p>
   </header>
 
   <!-- ======================================== 1. Ordinateur ======================================== -->
-  <h2 class="section">1. Ordinateur, Argile, français</h2>
+  <h2 class="section">1. Ordinateur</h2>
   <div class="rangee">
     <figure class="large">
-      <figcaption>1a. Arrivée par Google : le nom est déjà rempli</figcaption>
+      <figcaption>1a. Argile, français — arrivée par Google : nom déjà rempli, le numéro est en cours de saisie</figcaption>
       <div class="ordi">
         <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/profil</div></div>
         <div class="ecran" data-theme="clay" lang="fr" dir="ltr">
@@ -132,9 +147,12 @@ figure.large figcaption{max-width:none}
           <div class="p2-desk">
             <main>
               <form class="stack" action="#" novalidate style="gap:1.5em">
-                <div class="stack" style="gap:.5em"><h1 class="h1">Votre profil</h1><p class="muted">Vos clients verront ces informations sur votre page et dans leurs rappels.</p></div>
+                <div class="stack" style="gap:.5em"><h1 class="h1">Votre profil</h1><p class="muted">Vos clients verront votre nom et votre métier sur votre page et dans leurs rappels.</p></div>
                 <div class="field"><label for="d-nom">Votre nom</label><input class="input" id="d-nom" value="Nadia Tazi" dir="auto" maxlength="60" autocomplete="name" aria-describedby="d-nom-h"><span class="hint" id="d-nom-h">Votre nom, ou celui de votre activité.</span></div>
-                <div class="field"><label for="d-met">Votre métier <span class="opt">(facultatif)</span></label><input class="input is-focus" id="d-met" value="Coach en prise de parole" dir="auto" maxlength="80" aria-describedby="d-met-h"><span class="hint" id="d-met-h">Par exemple : professeure de piano, coach sportif, traductrice.</span></div>
+                <div class="field"><label for="d-met">Votre métier <span class="opt">(facultatif)</span></label><input class="input" id="d-met" value="Coach en prise de parole" dir="auto" maxlength="80" aria-describedby="d-met-h"><span class="hint" id="d-met-h">Par exemple : professeure de piano, coach sportif, traductrice.</span></div>
+                <div class="field prive"><label for="d-tel">Votre numéro WhatsApp</label>
+                  <div class="tel-group is-focus"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="d-tel" type="tel" inputmode="tel" autocomplete="tel-national" dir="ltr" maxlength="20" value="6 61 23 45" aria-describedby="d-tel-h"></div>
+                  <span class="hint hint-ic" id="d-tel-h"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>Il sert à vous connecter. Vos clients ne le voient pas.</span></div>
                 <div class="form-actions"><button class="btn btn-primary" type="submit">Continuer</button></div>
               </form>
             </main>
@@ -146,12 +164,45 @@ figure.large figcaption{max-width:none}
           </div>
         </div>
       </div>
+      <p class="legende" style="max-width:none">L'aperçu ne montre jamais le numéro : c'est la preuve, sous les yeux du professionnel, que ses clients ne le voient pas. Le trait sépare « ce que voient vos clients » (au-dessus) de « ce qui sert à vous connecter » (en dessous).</p>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1b. Argile, arabe — le numéro reste écrit de gauche à droite, « +212 » à gauche</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/ar/pro/profil</div></div>
+        <div class="ecran" data-theme="clay" lang="ar" dir="rtl">
+          <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span><bdi>Rendo</bdi></div>
+            <div class="steps"><p class="steps-text">الخطوة 1 من 3: ملفكم</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li></li><li></li></ol></div>
+          </header>
+          <div class="p2-desk">
+            <main>
+              <form class="stack" action="#" novalidate style="gap:1.5em">
+                <div class="stack" style="gap:.5em"><h1 class="h1">ملفكم</h1><p class="muted">سيرى زبائنكم اسمكم ومهنتكم في صفحتكم وفي تذكيراتهم.</p></div>
+                <div class="field"><label for="da-nom">اسمكم</label><input class="input" id="da-nom" value="نادية التازي" dir="auto" maxlength="60" autocomplete="name" aria-describedby="da-nom-h"><span class="hint" id="da-nom-h">اسمكم أو اسم نشاطكم.</span></div>
+                <div class="field"><label for="da-met">مهنتكم <span class="opt">(اختياري)</span></label><input class="input" id="da-met" value="مدربة في فن الخطابة" dir="auto" maxlength="80" aria-describedby="da-met-h"><span class="hint" id="da-met-h">مثال: أستاذة بيانو، مدرب رياضي، مترجمة.</span></div>
+                <div class="field prive"><label for="da-tel">رقمكم على واتساب</label>
+                  <div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="da-tel" type="tel" inputmode="tel" autocomplete="tel-national" dir="ltr" maxlength="20" value="6 61 23 45 67" aria-describedby="da-tel-h"></div>
+                  <span class="hint hint-ic" id="da-tel-h"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>يُستعمل لتسجيل دخولكم. لا يراه زبائنكم.</span></div>
+                <div class="form-actions"><button class="btn btn-primary" type="submit">متابعة</button></div>
+              </form>
+            </main>
+            <aside class="apercu" aria-labelledby="da-ap">
+              <h2 class="apercu-titre" id="da-ap">ما سيراه زبائنكم</h2>
+              <div class="card apercu-carte"><span class="avatar" aria-hidden="true">ن ت</span><span><span class="apercu-nom wrap">نادية التازي</span><span class="apercu-metier wrap">مدربة في فن الخطابة</span></span></div>
+              <p class="apercu-note">تتغير المعاينة حسب ما تكتبونه.</p>
+            </aside>
+          </div>
+        </div>
+      </div>
+      <p class="legende" style="max-width:none">Après la sortie du champ, un numéro valide est remis en groupes (« 6 61 23 45 67 ») ; un numéro incomplet reste tel qu'il a été tapé.</p>
     </figure>
   </div>
 
   <!-- ======================================== 2. Téléphone ======================================== -->
   <h2 class="section">2. Téléphone</h2>
-  <p class="section-note">Sur téléphone, pas d'aperçu : l'écran reste court. « Continuer » est en bas, toujours visible, même clavier ouvert.</p>
+  <p class="section-note">Sur téléphone, pas d'aperçu : l'écran reste court. « Continuer » est en bas, toujours visible, même clavier ouvert. En touchant le champ du numéro, le téléphone ouvre le pavé numérique et propose souvent le numéro tout seul.</p>
   <div class="rangee">
     <figure>
       <figcaption>2a. Argile, français — arrivée par code e-mail : champs vides</figcaption>
@@ -160,23 +211,29 @@ figure.large figcaption{max-width:none}
           <div class="steps"><p class="steps-text">Étape 1 sur 3 : votre profil</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li></li><li></li></ol></div>
         </header>
         <main class="content">
-          <div class="stack" style="gap:.5em"><h1 class="h1">Votre profil</h1><p class="muted">Vos clients verront ces informations sur votre page et dans leurs rappels.</p></div>
+          <div class="stack" style="gap:.5em"><h1 class="h1">Votre profil</h1><p class="muted">Vos clients verront votre nom et votre métier sur votre page et dans leurs rappels.</p></div>
           <div class="field"><label for="t-nom">Votre nom</label><input class="input" id="t-nom" dir="auto" maxlength="60" autocomplete="name" aria-describedby="t-nom-h"><span class="hint" id="t-nom-h">Votre nom, ou celui de votre activité.</span></div>
           <div class="field"><label for="t-met">Votre métier <span class="opt">(facultatif)</span></label><input class="input" id="t-met" dir="auto" maxlength="80" aria-describedby="t-met-h"><span class="hint" id="t-met-h">Par exemple : professeure de piano, coach sportif, traductrice.</span></div>
+          <div class="field prive"><label for="t-tel">Votre numéro WhatsApp</label>
+            <div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="t-tel" type="tel" inputmode="tel" autocomplete="tel-national" dir="ltr" maxlength="20" aria-describedby="t-tel-h"></div>
+            <span class="hint hint-ic" id="t-tel-h"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>Il sert à vous connecter. Vos clients ne le voient pas.</span></div>
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div>
       </div></div>
     </figure>
     <figure>
-      <figcaption>2b. Argile, arabe — nom en lettres arabes</figcaption>
+      <figcaption>2b. Argile, arabe</figcaption>
       <div class="tel"><div class="ecran" data-theme="clay" lang="ar" dir="rtl">
         <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span><bdi>Rendo</bdi></div>
           <div class="steps"><p class="steps-text">الخطوة 1 من 3: ملفكم</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li></li><li></li></ol></div>
         </header>
         <main class="content">
-          <div class="stack" style="gap:.5em"><h1 class="h1">ملفكم</h1><p class="muted">سيرى زبائنكم هذه المعلومات في صفحتكم وفي تذكيراتهم.</p></div>
+          <div class="stack" style="gap:.5em"><h1 class="h1">ملفكم</h1><p class="muted">سيرى زبائنكم اسمكم ومهنتكم في صفحتكم وفي تذكيراتهم.</p></div>
           <div class="field"><label for="a-nom">اسمكم</label><input class="input" id="a-nom" dir="auto" value="نادية التازي" maxlength="60" aria-describedby="a-nom-h"><span class="hint" id="a-nom-h">اسمكم أو اسم نشاطكم.</span></div>
           <div class="field"><label for="a-met">مهنتكم <span class="opt">(اختياري)</span></label><input class="input" id="a-met" dir="auto" value="مدربة في فن الخطابة" maxlength="80" aria-describedby="a-met-h"><span class="hint" id="a-met-h">مثال: أستاذة بيانو، مدرب رياضي، مترجمة.</span></div>
+          <div class="field prive"><label for="a-tel">رقمكم على واتساب</label>
+            <div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="a-tel" type="tel" inputmode="tel" autocomplete="tel-national" dir="ltr" maxlength="20" value="6 61 23 45 67" aria-describedby="a-tel-h"></div>
+            <span class="hint hint-ic" id="a-tel-h"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>يُستعمل لتسجيل دخولكم. لا يراه زبائنكم.</span></div>
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="button">متابعة</button></div>
       </div></div>
@@ -188,13 +245,16 @@ figure.large figcaption{max-width:none}
           <div class="steps"><p class="steps-text">Étape 1 sur 3 : votre profil</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li></li><li></li></ol></div>
         </header>
         <main class="content">
-          <div class="stack" style="gap:.5em"><h1 class="h1">Votre profil</h1><p class="muted">Vos clients verront ces informations sur votre page et dans leurs rappels.</p></div>
+          <div class="stack" style="gap:.5em"><h1 class="h1">Votre profil</h1><p class="muted">Vos clients verront votre nom et votre métier sur votre page et dans leurs rappels.</p></div>
           <div class="field"><label for="n-nom">Votre nom</label><input class="input" id="n-nom" dir="auto" value="Karim Alaoui" maxlength="60"><span class="hint">Votre nom, ou celui de votre activité.</span></div>
           <div class="field"><label for="n-met">Votre métier <span class="opt">(facultatif)</span></label><input class="input" id="n-met" dir="auto" maxlength="80"><span class="hint">Par exemple : professeure de piano, coach sportif, traductrice.</span></div>
+          <div class="field prive"><label for="n-tel">Votre numéro WhatsApp</label>
+            <div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="n-tel" type="tel" inputmode="tel" dir="ltr" value="7 70 11 22 33"></div>
+            <span class="hint hint-ic"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>Il sert à vous connecter. Vos clients ne le voient pas.</span></div>
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div>
       </div></div>
-      <p class="legende">Un nouveau compte est toujours en Argile ; cette vue montre P2 tel qu'il serait si le professionnel revenait après avoir changé de thème (même écran, même place pour tout).</p>
+      <p class="legende">Un nouveau compte est toujours en Argile ; cette vue montre P2 tel qu'il serait si le professionnel y revenait après avoir changé de thème (même écran, même place pour tout).</p>
     </figure>
     <figure>
       <figcaption>2d. Encre, arabe</figcaption>
@@ -203,84 +263,143 @@ figure.large figcaption{max-width:none}
           <div class="steps"><p class="steps-text">الخطوة 1 من 3: ملفكم</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li></li><li></li></ol></div>
         </header>
         <main class="content">
-          <div class="stack" style="gap:.5em"><h1 class="h1">ملفكم</h1><p class="muted">سيرى زبائنكم هذه المعلومات في صفحتكم وفي تذكيراتهم.</p></div>
+          <div class="stack" style="gap:.5em"><h1 class="h1">ملفكم</h1><p class="muted">سيرى زبائنكم اسمكم ومهنتكم في صفحتكم وفي تذكيراتهم.</p></div>
           <div class="field"><label for="i-nom">اسمكم</label><input class="input" id="i-nom" dir="auto" value="Studio Atlas" maxlength="60"><span class="hint">اسمكم أو اسم نشاطكم.</span></div>
           <div class="field"><label for="i-met">مهنتكم <span class="opt">(اختياري)</span></label><input class="input" id="i-met" dir="auto" value="أستاذ رياضيات" maxlength="80"><span class="hint">مثال: أستاذة بيانو، مدرب رياضي، مترجمة.</span></div>
+          <div class="field prive"><label for="i-tel">رقمكم على واتساب</label>
+            <div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="i-tel" type="tel" inputmode="tel" dir="ltr" value="6 00 98 76 54"></div>
+            <span class="hint hint-ic"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>يُستعمل لتسجيل دخولكم. لا يراه زبائنكم.</span></div>
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="button">متابعة</button></div>
       </div></div>
-      <p class="legende">Nom en lettres latines dans l'interface arabe : grâce à <code>dir="auto"</code>, il s'écrit de gauche à droite.</p>
+      <p class="legende">Nom en lettres latines dans l'interface arabe : grâce à <code>dir="auto"</code>, il s'écrit de gauche à droite. Le numéro aussi, toujours.</p>
     </figure>
   </div>
 
   <!-- ======================================== 3. États ======================================== -->
-  <h2 class="section">3. États (extraits, téléphone, Argile)</h2>
-  <p class="section-note">Pas de chargement à l'arrivée : l'écran s'affiche avec la page. Le seul chargement est l'enregistrement.</p>
+  <h2 class="section">3. États du numéro (extraits, téléphone, Argile)</h2>
+  <p class="section-note">Chaque message s'affiche sous le champ, en framboise avec une icône ; ce qui a été tapé reste en place ; le focus revient dans le premier champ en erreur. Les trois premiers messages sont vérifiés avant l'envoi ; « déjà utilisé » vient du serveur, après « Continuer ».</p>
   <div class="rangee">
     <figure>
-      <figcaption>3a. Nom oublié</figcaption>
+      <figcaption>3a. Nom et numéro oubliés</figcaption>
       <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
         <div class="field is-error"><label for="e1">Votre nom</label><input class="input is-focus" id="e1" dir="auto" aria-invalid="true" aria-describedby="e1e e1h"><span class="field-error" id="e1e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Indiquez le nom que verront vos clients.</span><span class="hint" id="e1h">Votre nom, ou celui de votre activité.</span></div>
+        <div class="field prive is-error"><label for="e1t">Votre numéro WhatsApp</label>
+          <div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="e1t" type="tel" dir="ltr" aria-invalid="true" aria-describedby="e1te e1th"></div>
+          <span class="field-error" id="e1te"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Indiquez votre numéro WhatsApp.</span>
+          <span class="hint hint-ic" id="e1th"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>Il sert à vous connecter. Vos clients ne le voient pas.</span></div>
       </div><div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div></div></div>
-      <p class="legende">Le focus revient dans le champ. Un nom fait d'espaces seulement compte comme vide.</p>
+      <p class="legende">Deux erreurs à la fois : les deux messages s'affichent, le focus va dans le premier champ (le nom). Le métier, facultatif, n'est jamais en erreur.</p>
     </figure>
     <figure>
-      <figcaption>3b. Enregistrement en cours</figcaption>
+      <figcaption>3b. Numéro incomplet</figcaption>
       <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
-        <div class="field"><label for="e2">Votre nom</label><input class="input" id="e2" dir="auto" value="Nadia Tazi" readonly></div>
-      </div><div class="actionbar"><button class="btn btn-primary btn-block is-loading" type="button" aria-busy="true"><span class="spin" aria-hidden="true"></span>Enregistrement…</button></div></div></div>
-    </figure>
-    <figure>
-      <figcaption>3c. Échec de l'enregistrement</figcaption>
-      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
-        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Votre profil n'a pas pu être enregistré. Réessayez dans un instant.</span></p>
-        <div class="field"><label for="e3">Votre nom</label><input class="input" id="e3" dir="auto" value="Nadia Tazi"></div>
+        <div class="field prive is-error" style="border:0;padding:0"><label for="e2">Votre numéro WhatsApp</label>
+          <div class="tel-group is-focus"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="e2" type="tel" dir="ltr" value="06 61 23" aria-invalid="true" aria-describedby="e2e e2h"></div>
+          <span class="field-error" id="e2e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Ce numéro semble incomplet. Vérifiez-le.</span>
+          <span class="hint hint-ic" id="e2h"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>Il sert à vous connecter. Vos clients ne le voient pas.</span></div>
       </div><div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div></div></div>
-      <p class="legende">Ce qui a été tapé reste en place ; « Continuer » sert à réessayer.</p>
+      <p class="legende">Même message pour un numéro trop long ou avec des lettres.</p>
     </figure>
     <figure>
-      <figcaption>3d. Hors ligne</figcaption>
+      <figcaption>3c. Numéro fixe ou étranger</figcaption>
       <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
-        <p class="msg msg-offline" role="status"><svg class="ic" aria-hidden="true"><use href="#i-offline"/></svg><span>Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.</span></p>
-        <div class="field"><label for="e4">Votre nom</label><input class="input" id="e4" dir="auto" value="Nadia Tazi"></div>
+        <div class="field prive is-error" style="border:0;padding:0"><label for="e3">Votre numéro WhatsApp</label>
+          <div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="e3" type="tel" dir="ltr" value="05 22 12 34 56" aria-invalid="true" aria-describedby="e3e e3h"></div>
+          <span class="field-error" id="e3e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Indiquez un numéro de mobile marocain, qui commence par 06 ou 07.</span>
+          <span class="hint hint-ic" id="e3h"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>Il sert à vous connecter. Vos clients ne le voient pas.</span></div>
       </div><div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div></div></div>
+      <p class="legende">Un fixe (05…) ou un numéro étranger (+33…, 0033…) reçoit ce message. Décision 35 du porteur : mobile marocain seulement pour le professionnel.</p>
     </figure>
     <figure>
-      <figcaption>3e. Valeurs très longues et alphabets mêlés</figcaption>
+      <figcaption>3d. Numéro déjà utilisé par un autre compte</figcaption>
       <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
-        <div class="field"><label for="e5">Votre nom</label><input class="input" id="e5" dir="auto" value="Centre de soutien scolaire Les Jardins de la Réussite – Fès" maxlength="60" aria-describedby="e5c"><span class="counter" id="e5c">59 caractères sur 60</span></div>
-        <div class="field"><label for="e6">Votre métier <span class="opt">(facultatif)</span></label><input class="input" id="e6" dir="auto" value="Professeure de mathématiques et physique, lycée et classes prépas" maxlength="80"></div>
-        <div class="card apercu-carte"><span class="avatar" aria-hidden="true">CD</span><span><span class="apercu-nom wrap">Centre de soutien scolaire Les Jardins de la Réussite – Fès</span><span class="apercu-metier wrap">Professeure de mathématiques et physique, lycée et classes prépas</span></span></div>
-        <div class="card apercu-carte"><span class="avatar" aria-hidden="true">NT</span><span><span class="apercu-nom wrap" dir="auto">Nadia Tazi <bdi>نادية التازي</bdi></span></span></div>
-      </div></div></div>
-      <p class="legende">Le compteur n'apparaît qu'à partir de 50 caractères. Dans l'aperçu (ordinateur), le nom et le métier passent à la ligne, jamais coupés. Métier vide : seul le nom s'affiche (dernière carte).</p>
+        <div class="field prive is-error" style="border:0;padding:0"><label for="e4">Votre numéro WhatsApp</label>
+          <div class="tel-group is-focus"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="e4" type="tel" dir="ltr" value="6 61 23 45 67" aria-invalid="true" aria-describedby="e4e e4h"></div>
+          <span class="field-error" id="e4e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre.</span>
+          <span class="hint hint-ic" id="e4h"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>Il sert à vous connecter. Vos clients ne le voient pas.</span></div>
+      </div><div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div></div></div>
+      <p class="legende">Réponse du serveur après « Continuer ». Le professionnel reste sur P2, son nom et son métier restent remplis, le focus revient dans le champ du numéro. On ne dit jamais à qui appartient le numéro.</p>
     </figure>
   </div>
   <div class="rangee">
     <figure>
-      <figcaption>3f. Police agrandie à 200 % (Argile, français)</figcaption>
+      <figcaption>3e. Enregistrement en cours</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="field"><label for="e5">Votre nom</label><input class="input" id="e5" dir="auto" value="Nadia Tazi" readonly></div>
+        <div class="field prive"><label for="e5t">Votre numéro WhatsApp</label><div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="e5t" type="tel" dir="ltr" value="6 61 23 45 67" readonly></div></div>
+      </div><div class="actionbar"><button class="btn btn-primary btn-block is-loading" type="button" aria-busy="true"><span class="spin" aria-hidden="true"></span>Enregistrement…</button></div></div></div>
+    </figure>
+    <figure>
+      <figcaption>3f. Échec de l'enregistrement</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Votre profil n'a pas pu être enregistré. Réessayez dans un instant.</span></p>
+        <div class="field"><label for="e6">Votre nom</label><input class="input" id="e6" dir="auto" value="Nadia Tazi"></div>
+      </div><div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div></div></div>
+      <p class="legende">Ce qui a été tapé reste en place, numéro compris ; « Continuer » sert à réessayer.</p>
+    </figure>
+    <figure>
+      <figcaption>3g. Hors ligne</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <p class="msg msg-offline" role="status"><svg class="ic" aria-hidden="true"><use href="#i-offline"/></svg><span>Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.</span></p>
+        <div class="field"><label for="e7">Votre nom</label><input class="input" id="e7" dir="auto" value="Nadia Tazi"></div>
+      </div><div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div></div></div>
+    </figure>
+    <figure>
+      <figcaption>3h. Façons de taper le numéro</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="field prive" style="border:0;padding:0"><label for="e8">Votre numéro WhatsApp</label><div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="e8" type="tel" dir="ltr" value="+212 661-23.45.67"></div></div>
+        <div class="field"><span class="small muted">Après la sortie du champ :</span><div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" type="tel" dir="ltr" value="6 61 23 45 67" aria-label="Exemple après remise en forme" readonly></div></div>
+      </div></div></div>
+      <table class="formats">
+        <tr><th>Tapé</th><th>Accepté ?</th></tr>
+        <tr><td><code>0661234567</code>, <code>06 61 23 45 67</code>, <code>06.61.23.45.67</code></td><td>Oui</td></tr>
+        <tr><td><code>661234567</code>, <code>7 70 11 22 33</code></td><td>Oui</td></tr>
+        <tr><td><code>+212 661234567</code>, <code>00212 6 61…</code></td><td>Oui</td></tr>
+        <tr><td><code>0522…</code> (fixe), <code>+33 6…</code></td><td>Non : 3c</td></tr>
+        <tr><td><code>06 61 23</code>, <code>06 61 2A …</code></td><td>Non : 3b</td></tr>
+      </table>
+      <p class="legende">Tout est enregistré sous la même forme (<code>+212661234567</code>). Le « +212 » déjà écrit ne gêne pas ceux qui le retapent.</p>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure>
+      <figcaption>3i. Valeurs très longues : l'aperçu ne change pas</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="content">
+        <div class="field"><label for="e9">Votre nom</label><input class="input" id="e9" dir="auto" value="Centre de soutien scolaire Les Jardins de la Réussite – Fès" maxlength="60" aria-describedby="e9c"><span class="counter" id="e9c">59 caractères sur 60</span></div>
+        <div class="card apercu-carte"><span class="avatar" aria-hidden="true">CD</span><span><span class="apercu-nom wrap">Centre de soutien scolaire Les Jardins de la Réussite – Fès</span><span class="apercu-metier wrap">Professeure de mathématiques et physique, lycée et classes prépas</span></span></div>
+      </div></div></div>
+      <p class="legende">Le numéro a une longueur fixe (9 chiffres après +212) : pas de compteur. L'aperçu (ordinateur) montre nom et métier, jamais le numéro.</p>
+    </figure>
+    <figure>
+      <figcaption>3j. Police agrandie à 200 % (Argile, français)</figcaption>
       <div class="tel"><div class="ecran x2" data-theme="clay" lang="fr" dir="ltr">
         <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span>Rendo</div>
           <div class="steps"><p class="steps-text">Étape 1 sur 3 : votre profil</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li></li><li></li></ol></div>
         </header>
         <main class="content">
-          <h1 class="h1">Votre profil</h1>
-          <div class="field"><label for="z-nom">Votre nom</label><input class="input" id="z-nom" dir="auto" value="Nadia Tazi"><span class="hint">Votre nom, ou celui de votre activité.</span></div>
+          <div class="field prive" style="border:0;padding:0"><label for="z-tel">Votre numéro WhatsApp</label>
+            <div class="tel-group"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="z-tel" type="tel" dir="ltr" value="6 61 23 45 67" style="min-width:0"></div>
+            <span class="hint hint-ic"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>Il sert à vous connecter. Vos clients ne le voient pas.</span></div>
+          <button class="btn btn-primary btn-block" type="button">Continuer</button>
         </main>
-        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div>
       </div></div>
-      <p class="legende">La page défile ; le texte d'introduction et le champ « métier » sont plus bas. À très grande police, la barre du bas n'est plus fixe (elle prendrait la moitié de l'écran) : « Continuer » vient à la fin du formulaire.</p>
+      <p class="legende">Vue après défilement, en bas de l'écran. À très grande police, la barre du bas n'est plus fixe : « Continuer » vient à la fin du formulaire. Le « +212 » garde sa place ; le numéro peut défiler dans son champ, mais rien ne sort de l'écran.</p>
     </figure>
     <figure>
-      <figcaption>3g. Petit téléphone (320 px), Argile, arabe, erreur</figcaption>
+      <figcaption>3k. Petit téléphone (320 px), Argile, arabe, numéro déjà utilisé</figcaption>
       <div class="tel w320"><div class="ecran" data-theme="clay" lang="ar" dir="rtl">
         <header class="setup"><div class="brandmark"><span class="mark" aria-hidden="true"></span><bdi>Rendo</bdi></div>
           <div class="steps"><p class="steps-text">الخطوة 1 من 3: ملفكم</p><ol class="steps-bar" aria-hidden="true"><li class="done"></li><li></li><li></li></ol></div>
         </header>
         <main class="content">
-          <div class="stack" style="gap:.5em"><h1 class="h1">ملفكم</h1><p class="muted">سيرى زبائنكم هذه المعلومات في صفحتكم وفي تذكيراتهم.</p></div>
-          <div class="field is-error"><label for="k-nom">اسمكم</label><input class="input" id="k-nom" dir="auto" aria-invalid="true" aria-describedby="k-nom-e"><span class="field-error" id="k-nom-e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>أدخلوا الاسم الذي سيراه زبائنكم.</span></div>
-          <div class="field"><label for="k-met">مهنتكم <span class="opt">(اختياري)</span></label><input class="input" id="k-met" dir="auto"><span class="hint">مثال: أستاذة بيانو، مدرب رياضي، مترجمة.</span></div>
+          <div class="stack" style="gap:.5em"><h1 class="h1">ملفكم</h1><p class="muted">سيرى زبائنكم اسمكم ومهنتكم في صفحتكم وفي تذكيراتهم.</p></div>
+          <div class="field"><label for="k-nom">اسمكم</label><input class="input" id="k-nom" dir="auto" value="نادية التازي"></div>
+          <div class="field"><label for="k-met">مهنتكم <span class="opt">(اختياري)</span></label><input class="input" id="k-met" dir="auto"></div>
+          <div class="field prive is-error"><label for="k-tel">رقمكم على واتساب</label>
+            <div class="tel-group is-focus"><span class="prefix" aria-hidden="true">+212</span><input class="input" id="k-tel" type="tel" dir="ltr" value="6 61 23 45 67" aria-invalid="true" aria-describedby="k-tel-e"></div>
+            <span class="field-error" id="k-tel-e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>هذا الرقم مستعمل في حساب آخر. تحققوا منه أو أدخلوا رقمًا آخر.</span>
+            <span class="hint hint-ic"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>يُستعمل لتسجيل دخولكم. لا يراه زبائنكم.</span></div>
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="button">متابعة</button></div>
       </div></div>

@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : aucun
-- **Dépendances** : 012, 013, 021-z, 022-z, 025, 027-z ; actions du porteur : nom de domaine acheté ; production ouverte chez Render ; vérification de l'entreprise chez Meta, numéro WhatsApp dédié et nom affiché accepté ; projet LiveKit de production (région UE) ; domaine vérifié chez Resend ; écran d'autorisation Google publié (il demande une page d'accueil et une page de confidentialité sur le domaine : tickets 033 et 037) ; 036 (suppression de compte) ; toutes les clés de production saisies par le porteur
+- **Dépendances** : 012, 013, 021-z, 022-z, 025, 027-z, 040-z (ajouté le 2026-12-15 ; 040 est devenu une fiche parent le même jour : `PRO_WHATSAPP_LOGIN_VISIBLE` et `CLIENT_ACCOUNT_VISIBLE` **vrais** en production dès l'ouverture) ; actions du porteur : nom de domaine acheté ; production ouverte chez Render ; vérification de l'entreprise chez Meta, numéro WhatsApp dédié et nom affiché accepté ; projet LiveKit de production (région UE) ; domaine vérifié chez Resend ; écran d'autorisation Google publié (il demande une page d'accueil et une page de confidentialité sur le domaine : tickets 033 et 037) ; 036 (suppression de compte) ; toutes les clés de production saisies par le porteur
 - **Besoins** : périmètre points 1 à 7 ; architecture parties 5.3, 5.4, 8, 12.2 ; ADR 002, 003, 004, 005
 - **Recette PO** : requise (essai complet en production avant ouverture au pilote)
 - **Branche** : `ci/028-mise-en-production`
@@ -47,6 +47,7 @@ Aucun nouveau.
 Aucune nouvelle (voir LISEZMOI).
 
 ## Décisions
+- 2026-12-15, chef de projet (revue + QA du ticket 033) : poser `SITE_URL=https://rendo.ma` et `SEARCH_INDEXING=1` **au build et à l’exécution** (la page de présentation les lit à la construction, `robots.txt` et `sitemap.xml` à chaque requête) ; les ajouter à `render.yaml` et `docs/deploiement.md` (devops). Vérifier aussi que `RENDER_EXTERNAL_URL` existe pendant le build de la recette (sinon adresse canonique en `localhost`). Le ticket 013 (Google) doit être livré avant que la page soit publique (« Avec Google » y est promis).
 - 2026-12-15, chef de projet (revue + QA du ticket 008) : vérifier en recette la lecture de l’adresse IP derrière le relais de Render (dernière valeur de `X-Forwarded-For`) : si elle est fausse, tous les professionnels partagent un seul compteur de limitation. Avec le nom de domaine définitif, poser `BETTER_AUTH_URL`.
 
 ## Réalisation (développeur, JJ/MM/AAAA)

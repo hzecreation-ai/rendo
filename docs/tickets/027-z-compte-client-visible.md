@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
-- **Dépendances** : 027-a, 027-b, 027-c, 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
+- **Dépendances** : 027-a, 027-b, 027-c, 027-d, 027-e (ajoutés le 2026-12-15, décision 34), 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
 - **Besoins** : précision « compte client facultatif, par un code reçu sur WhatsApp » ; architecture partie 7.1 (C3 : « proposition secondaire : créer un compte ») ; ADR 004, 005
 - **Recette PO** : requise (texte de la proposition, essai réel)
 - **Branche** : `feature/027-z-compte-client-visible`
@@ -49,6 +49,8 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, PO : à préciser par le designer avant ce ticket — un client qui revient doit pouvoir retrouver « Mes rendez-vous » (accès discret, par exemple depuis C4) ; aujourd'hui seule la page C3 y mène. Aucune fonction nouvelle : un simple lien.
+
+- 2026-12-15, architecte (décision 34) : l'essai réel (CA4) ajoute un passage par l'e-mail : compte créé par e-mail → C7 vide → « Ajouter mon numéro WhatsApp » → code reçu → les rendez-vous apparaissent ; puis connexion par l'un et par l'autre dans le même compte. En recette, Resend n'écrit qu'à l'adresse du porteur (ticket 012) : l'essai se fait avec elle.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

@@ -34,7 +34,7 @@ Documentation vérifiée le 2026-12-14 :
 - **Android** : Trusted Web Activity générée par **Bubblewrap** dans `apps/android`, publiée par le porteur sur le Play Store. Le site sert `/.well-known/assetlinks.json`.
 - **iPhone** : pas d'App Store en V1 (question 2 de l'architecture) ; site ajouté à l'écran d'accueil.
 - **Langues** : next-intl, messages ICU, `fr` et `ar` ; `<html lang dir>` posé par le serveur.
-- **Budget de la page de réservation** : JavaScript initial ≤ 100 Ko compressé, affichage principal ≤ 2,5 s en réseau mobile lent simulé.
+- **Budget de la page de réservation** : JavaScript initial ≤ 100 Ko compressé, affichage principal ≤ 2,5 s en réseau mobile lent simulé. *Corrigé le 2026-12-15 (ADR 007, complément 2)* : JavaScript initial ≤ 180 Ko pour C1 et ≤ 150 Ko pour la page de présentation, le socle de Next.js 16 et React 19 pesant à lui seul 134,4 Ko ; l'affichage principal ≤ 2,5 s ne change pas.
 - Interdits : pas de seconde base de code d'interface ; pas de bibliothèque d'interface qui force la gauche / droite physique.
 
 ## Choix du porteur
