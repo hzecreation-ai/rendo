@@ -155,7 +155,7 @@ export default async function BookingLinkPage({
         {/* Le professionnel : bande du haut sur téléphone, carte au début de la ligne sur ordinateur. La pastille
             disparaît quand l'en-tête fait moins de 20 em (police très grande) ; le lien de langue passe alors à la
             ligne plutôt que de serrer le nom et le métier. */}
-        <header className="@container flex flex-wrap items-center gap-x-3 gap-y-1border-b border-border bg-surface px-4 py-3 min-[56em]:flex-col min-[56em]:items-start min-[56em]:rounded-card min-[56em]:border min-[56em]:p-5 min-[56em]:shadow-card min-[56em]:[container-type:normal]">
+        <header className="@container flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-3 min-[56em]:flex-col min-[56em]:items-start min-[56em]:rounded-card min-[56em]:border min-[56em]:p-5 min-[56em]:shadow-card min-[56em]:[container-type:normal]">
           <span
             aria-hidden="true"
             className="grid size-[2.75em] shrink-0 place-items-center rounded-avatar bg-avatar-bg font-semibold text-avatar-text @max-[19.5em]:hidden min-[56em]:size-[4.5em] min-[56em]:text-[1.25em]"
