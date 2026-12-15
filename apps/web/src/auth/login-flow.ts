@@ -13,7 +13,7 @@ import {
  * Parcours de l'écran P1 (ticket 008) : saisie de l'adresse, envoi du code, saisie du code.
  * Ce module décide de l'état suivant de l'écran ; les services (base, envoi, connexion) lui sont fournis,
  * pour être testés sans base ni réseau (`login-flow.test.ts`). Les actions serveur de la page le branchent
- * sur les vrais services (`app/(app)/pro/connexion/actions.ts`).
+ * sur les vrais services (`app/(app)/(produit)/pro/connexion/actions.ts`).
  */
 
 /** Erreurs affichées sous un champ. */

@@ -4,6 +4,7 @@ import { type EmailSender, FakeEmailSender } from "@rdv/integrations";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
+import { cache } from "react";
 import { type Auth, createAuth, resolveBaseURL } from "./auth";
 import { buildLoginCodeEmail } from "./login-code-email";
 import { PRO_LOGIN_PATH } from "./paths";
@@ -46,11 +47,14 @@ export interface SessionUser {
   email: string;
 }
 
-/** Personne connectée sur cette requête, ou `null`. */
-export async function getSessionUser(): Promise<SessionUser | null> {
+/**
+ * Personne connectée sur cette requête, ou `null`. Lue une seule fois par requête (`cache` de React) : la mise
+ * en page et la page qui la demandent toutes deux partagent la même lecture (ticket 032-b, CA5).
+ */
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await getAuth().api.getSession({ headers: await headers() });
   return session ? { id: session.user.id, email: session.user.email } : null;
-}
+});
 
 /** Pour les pages du professionnel : sans session, retour à P1 (ticket 008, CA7). */
 export async function requireSessionUser(): Promise<SessionUser> {

@@ -2,10 +2,9 @@ import { getDb } from "@rdv/db";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { PRO_LOGIN_PATH, professionalHomePath } from "../../../../auth/paths";
-import { getSessionUser } from "../../../../auth/server";
-import { ThemeScope } from "../../../../components/theme-scope";
-import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
+import { PRO_LOGIN_PATH, professionalHomePath } from "../../../../../auth/paths";
+import { getSessionUser } from "../../../../../auth/server";
+import { LanguageSwitcher } from "../../../../../components/ui/language-switcher";
 import { type LoginLabels, LoginForm } from "./login-form";
 
 /** Repère remplacé par l'adresse dans la phrase « Nous avons envoyé un code à {email}. ». */
@@ -21,8 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * Un professionnel déjà connecté va directement dans son espace (CA4) : la page de présentation, identique
  * pour tous, mène ici.
  *
- * Identité du produit (`brand`, ADR 007 et décision 19.2), avec ou sans session : jamais un thème de
- * professionnel. Aucun texte sur les thèmes (décision 21).
+ * Identité du produit (`brand`, ADR 007 et décision 19.2), avec ou sans session : posée par la mise en page des
+ * pages du produit (`(produit)/layout.tsx`, ticket 032-b), jamais un thème de professionnel. Aucun texte sur les
+ * thèmes (décision 21).
  */
 export default async function ProLoginPage() {
   const user = await getSessionUser();
@@ -63,10 +63,7 @@ export default async function ProLoginPage() {
   };
 
   return (
-    <ThemeScope
-      theme="brand"
-      className="flex min-h-dvh flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]"
-    >
+    <div className="flex flex-1 flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
       {/* Sur ordinateur, colonne du produit ; sur téléphone, simple bandeau (nom et langue). */}
       <header className="flex flex-col gap-6 border-b border-border px-4 py-2 min-[56em]:border-e min-[56em]:border-b-0 min-[56em]:px-10 min-[56em]:pt-8 min-[56em]:pb-10">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -85,6 +82,6 @@ export default async function ProLoginPage() {
       <main className="flex-1 bg-surface px-5 pt-6 pb-8 min-[56em]:px-14 min-[56em]:pt-12">
         <LoginForm labels={labels} />
       </main>
-    </ThemeScope>
+    </div>
   );
 }

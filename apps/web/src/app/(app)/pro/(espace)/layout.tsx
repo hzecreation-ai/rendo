@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { requireSessionUser } from "../../../../auth/server";
 import { ThemeScope } from "../../../../components/theme-scope";
-import { DEFAULT_THEME_SET } from "../../../../styles/themes/theme-sets";
+import { getPageTheme } from "../../../../server/request-professional";
 import { signOutAction } from "./actions";
 
 /**
@@ -10,14 +10,19 @@ import { signOutAction } from "./actions";
  * retour à P1 (ticket 008, CA7). Chaque page le vérifie aussi par `requireSessionUser()` : une mise en page
  * n'est pas recalculée à chaque navigation, la page si.
  *
- * Thème A « Argile » (thème par défaut d'un professionnel) en attendant la lecture de son thème (ticket 032-b). Le lien « Se déconnecter » est
+ * Thème du professionnel connecté (ticket 032-b, CA1) : A « Argile » tant que son profil n'existe pas (P2), puis
+ * celui de son profil, lu une seule fois par requête avec le reste du profil (CA5). Seul `ThemeScope` de ces
+ * pages : un écran ajouté ici prend le thème sans code de plus (CA2). Le lien « Se déconnecter » est
  * provisoire : il rejoint les Réglages au ticket 020.
  */
 export default async function ProSpaceLayout({ children }: { children: ReactNode }) {
-  await requireSessionUser();
-  const t = await getTranslations("proSpace");
+  const user = await requireSessionUser();
+  const [theme, t] = await Promise.all([
+    getPageTheme({ kind: "pro-space", userId: user.id }),
+    getTranslations("proSpace"),
+  ]);
   return (
-    <ThemeScope theme={DEFAULT_THEME_SET} className="flex min-h-dvh flex-col">
+    <ThemeScope theme={theme} className="flex min-h-dvh flex-col">
       <header className="flex flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-2 md:px-8">
         <p className="font-heading text-subtitle font-semibold">
           <bdi>Rendo</bdi>

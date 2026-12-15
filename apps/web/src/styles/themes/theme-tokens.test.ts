@@ -61,11 +61,22 @@ const COMMON_TOKENS = [
   "--color-danger-hover",
 ].sort();
 
+/** Police du système (ticket 032-b, CA10) : variable commune, pas un jeton de thème (themes.md, partie 3, inchangée). */
+const SYSTEM_FONT_TOKEN = "--font-system";
+
 /** Espaces de noms de Tailwind qui portent des jetons de thème (les tailles de texte sont communes). */
 const THEMED_NAMESPACES = /^--(color|radius|shadow|font)-/;
 
 function readCss(fileName: string): string {
   return readFileSync(path.join(THEMES_DIR, fileName), "utf8");
+}
+
+/**
+ * Sélecteur du bloc principal d'un jeu : l'élément posé par `ThemeScope`, et `<html>` qui le contient (fond de
+ * toute la page, ticket 032-b, CA12).
+ */
+function mainSelectorOf(theme: ThemeSet): string {
+  return `[data-theme="${theme}"], :root:has([data-theme="${theme}"])`;
 }
 
 /** Jetons d'un jeu : ceux de son bloc principal (`[data-theme="…"]`), complétés par ses variantes (`:lang(ar)`). */
@@ -74,13 +85,14 @@ function tokensOf(theme: ThemeSet): {
   variants: Map<string, Map<string, string>>;
 } {
   const blocks = parseTokenBlocks(readCss(`${theme}.css`));
-  const mainSelector = `[data-theme="${theme}"]`;
-  const main = blocks.find((block) => block.selector === mainSelector);
+  const mainSelector = mainSelectorOf(theme);
+  const themeSelector = `[data-theme="${theme}"]`;
+  const main = blocks.find((block) => block.selector.replace(/\s+/g, " ") === mainSelector);
   if (!main) throw new Error(`${theme}.css : bloc ${mainSelector} absent`);
   const variants = new Map<string, Map<string, string>>();
   for (const block of blocks) {
-    if (block.selector === mainSelector) continue;
-    if (!block.selector.startsWith(mainSelector)) {
+    if (block === main) continue;
+    if (!block.selector.startsWith(themeSelector)) {
       throw new Error(`${theme}.css : sélecteur « ${block.selector} » hors du jeu ${theme}`);
     }
     variants.set(block.selector, block.tokens);
@@ -114,10 +126,22 @@ describe("jetons des jeux de valeurs (CA5)", () => {
     expect(declared).toEqual(expected);
   });
 
-  it("les couleurs communes sont définies une seule fois, pour tous les jeux (common.css)", () => {
+  it("les couleurs communes et la police du système sont définies une seule fois, pour tous les jeux (common.css)", () => {
     const blocks = parseTokenBlocks(readCss("common.css"));
     expect(blocks.map((block) => block.selector)).toEqual(["[data-theme]"]);
-    expect([...blocks[0]!.tokens.keys()].sort()).toEqual(COMMON_TOKENS);
+    expect([...blocks[0]!.tokens.keys()].sort()).toEqual([...COMMON_TOKENS, SYSTEM_FONT_TOKEN].sort());
+  });
+
+  it("--font-system : la pile de secours des jeux, jamais redéfinie par un jeu (ticket 032-b, CA10)", () => {
+    const systemFont = parseTokenBlocks(readCss("common.css"))[0]!.tokens.get(SYSTEM_FONT_TOKEN);
+    expect(systemFont).toBe('system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif');
+    for (const theme of THEME_SETS) {
+      const { main, variants } = tokensOf(theme);
+      // La police de secours de chaque jeu finit par la même pile.
+      expect(main.get("--font-body")!.endsWith(systemFont!), theme).toBe(true);
+      expect(main.has(SYSTEM_FONT_TOKEN), theme).toBe(false);
+      for (const tokens of variants.values()) expect(tokens.has(SYSTEM_FONT_TOKEN), theme).toBe(false);
+    }
   });
 
   for (const theme of THEME_SETS) {
@@ -132,6 +156,16 @@ describe("jetons des jeux de valeurs (CA5)", () => {
       for (const name of COMMON_TOKENS) expect(main.has(name), `${theme} : ${name}`).toBe(false);
     });
   }
+
+  it("chaque jeu pose aussi ses valeurs sur <html> (fond au-delà des bords, ticket 032-b, CA12)", () => {
+    for (const theme of THEME_SETS) {
+      const selectors = parseTokenBlocks(readCss(`${theme}.css`)).map((block) =>
+        block.selector.replace(/\s+/g, " "),
+      );
+      expect(selectors, theme).toContain(mainSelectorOf(theme));
+    }
+    expect(readFileSync(GLOBALS_CSS, "utf8")).toMatch(/html \{[^}]*background-color: var\(--color-bg\);/);
+  });
 
   it("chaque jeu a son fichier, importé par globals.css", () => {
     const globals = readFileSync(GLOBALS_CSS, "utf8");

@@ -1,0 +1,73 @@
+import {
+  type DbClient,
+  findAccessLinkProfessional,
+  findProfessionalBySlug,
+  findProfessionalByUserId,
+  getDb,
+  type Professional,
+} from "@rdv/db";
+import { cache } from "react";
+import type { ThemeSet } from "../styles/themes/theme-sets";
+import { hashAccessToken } from "./access-token";
+import {
+  type AccessLinkPurpose,
+  isPubliclyVisible,
+  type PageArea,
+  type PageThemeLookups,
+  resolvePageTheme,
+} from "./page-theme";
+
+/**
+ * Lectures du professionnel d'une page, depuis la base (ticket 032-b, CA1 et CA5).
+ * `now` : heure de la requête, pour l'expiration des liens personnels.
+ */
+export function createPageThemeLookups(db: DbClient, now: () => Date = () => new Date()): PageThemeLookups {
+  return {
+    professionalOfUser: (userId) => findProfessionalByUserId(db, userId),
+    professionalOfSlug: (slug) => findProfessionalBySlug(db, slug),
+    async professionalOfAccessLink(token, purpose) {
+      const tokenHash = hashAccessToken(token);
+      return tokenHash ? findAccessLinkProfessional(db, tokenHash, purpose, now()) : null;
+    },
+  };
+}
+
+/*
+ * Les mêmes lectures, faites **une seule fois par requête** (`cache` de React) : la mise en page qui pose le
+ * thème et la page qui affiche le profil (nom, métier, créneaux…) partagent le même résultat. Le thème est donc
+ * lu avec le reste du profil, sans requête de plus (CA5). Les écrans de l'espace du professionnel et des pages
+ * de ses clients lisent le professionnel par ces fonctions, jamais directement dans la base.
+ */
+
+/** Profil du professionnel connecté (`null` tant qu'il n'a pas rempli P2). */
+export const getProfessionalOfUser = cache((userId: string) => findProfessionalByUserId(getDb(), userId));
+
+/** Professionnel d'un lien de réservation (`/{slug}`), suppression en cours comprise. */
+export const getProfessionalOfSlug = cache((slug: string) => findProfessionalBySlug(getDb(), slug));
+
+/**
+ * Professionnel dont les pages du lien peuvent être montrées, ou `null` (lien inconnu, suppression en cours) :
+ * la mise en page `[slug]`, chaque page et chaque `generateMetadata` de ce groupe passent par lui et répondent
+ * alors « introuvable », sans rien révéler (pas même le nom dans le titre de l'onglet). Même lecture que
+ * `getProfessionalOfSlug`, sans requête de plus.
+ */
+export async function getVisibleProfessionalOfSlug(slug: string): Promise<Professional | null> {
+  const professional = await getProfessionalOfSlug(slug);
+  return isPubliclyVisible(professional) ? professional : null;
+}
+
+/** Professionnel du rendez-vous d'un lien personnel valide pour cet usage. */
+export const getProfessionalOfAccessLink = cache((token: string, purpose: AccessLinkPurpose) =>
+  createPageThemeLookups(getDb()).professionalOfAccessLink(token, purpose),
+);
+
+const REQUEST_LOOKUPS: PageThemeLookups = {
+  professionalOfUser: getProfessionalOfUser,
+  professionalOfSlug: getProfessionalOfSlug,
+  professionalOfAccessLink: getProfessionalOfAccessLink,
+};
+
+/** Jeu de valeurs de la page en cours (fonction unique, CA1) : appelée par la mise en page de chaque groupe. */
+export function getPageTheme(area: PageArea): Promise<ThemeSet> {
+  return resolvePageTheme(area, REQUEST_LOOKUPS);
+}

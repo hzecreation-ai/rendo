@@ -1,21 +1,22 @@
 import type { Metadata, Viewport } from "next";
-// Contenu de la page 404 intégrée de Next.js : celui que le site affichait déjà avant le ticket 039.
-import BuiltinNotFound from "next/dist/client/components/builtin/not-found";
-import { cairo } from "../fonts";
+import { getTranslations } from "next-intl/server";
+import { NotFoundView } from "../components/not-found-view";
+import { fraunces, notoNaskhArabic } from "../fonts";
 import "./globals.css";
 
 /**
- * Page « introuvable » des adresses qui ne correspondent à aucune page (ticket 039, CA2).
+ * Page « introuvable » des adresses qui ne correspondent à aucune page (ticket 032-b, CA9, cas 1 ; remplace la
+ * page provisoire du ticket 039). Option `experimental.globalNotFound` : il n'y a pas de mise en page racine
+ * commune (ADR 007), cette page fournit donc tout le document.
  *
- * Il n'y a plus de mise en page racine commune (`app/layout.tsx` est devenue `app/(app)/layout.tsx`, ADR 007) :
- * sans ce fichier, Next.js sert sa page 404 nue, sans `lang` ni styles du site. Ce fichier (option
- * `experimental.globalNotFound`) la remplace : même contenu qu'avant, en français, thème A « Argile » en
- * attendant l'identité du produit (ticket 032-a). La page soignée (maquette, textes) viendra avec 014 et 032-b.
+ * Elle est préparée à l'avance et ne peut pas lire le cookie de langue : son texte est **en français puis en
+ * arabe** (bloc `lang="ar" dir="rtl"`), sans choix à faire par le visiteur. Identité du produit ; ses deux
+ * polices de titres (Fraunces et Noto Naskh Arabic) sont déclarées ici. Réponse 404 et `noindex`.
  */
-export const metadata: Metadata = {
-  title: "Rendo",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations({ locale: "fr", namespace: "notFound" });
+  return { title: t("metaTitleBilingual"), robots: { index: false, follow: false } };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -24,9 +25,9 @@ export const viewport: Viewport = {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="fr" dir="ltr" data-theme="clay" className={cairo.variable}>
+    <html lang="fr" dir="ltr" className={`${fraunces.variable} ${notoNaskhArabic.variable}`}>
       <body>
-        <BuiltinNotFound />
+        <NotFoundView locales={["fr", "ar"]} />
       </body>
     </html>
   );
