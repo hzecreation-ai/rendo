@@ -1,6 +1,7 @@
 # CI : les mêmes vérifications que `pnpm check` puis `pnpm test:e2e` (CLAUDE.md, « Commandes exactes »),
 # réparties en jobs parallèles : `check` (mise en forme, lint, types), `integration` (tests unitaires et d'intégration
-# avec PostgreSQL 18), `build` (site Next.js), `e2e` (Playwright, Chromium et WebKit).
+# avec PostgreSQL 18), `build` (site Next.js), `e2e partie N/4` (Playwright, Chromium et WebKit, découpé en quatre
+# parties parallèles) et `e2e` (vert seulement si toutes les parties le sont).
 # Détail (déclenchement, caches, vérifications à attendre avant fusion, quotas) : docs/deploiement.md,
 # section « Intégration continue ». Ticket 031.
 #
@@ -25,7 +26,8 @@ permissions:
   contents: read
 
 # Un nouveau push sur une PR annule le run en cours de cette PR. Sur main/develop, on laisse finir :
-# c'est ce run qui écrit les caches.
+# c'est ce run qui écrit les caches. Surtout, l'annuler serait dangereux : si le push suivant ne touche que des docs,
+# son run saute les tests (filtre de `changes`), et le code du push annulé ne serait jamais vérifié.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -198,14 +200,25 @@ jobs:
         run: pnpm build
 
   # Tests de bout en bout (`pnpm test:e2e` : reconstruit le site, puis Playwright avec Chromium et WebKit,
-  # formats téléphone et ordinateur). Navigateurs gardés en cache, clé = version de @playwright/test.
-  e2e:
+  # formats téléphone et ordinateur), découpés en parties lancées EN MÊME TEMPS sur des machines séparées
+  # (option `--shard` de Playwright). Chaque partie lance un quart des tests ; ensemble, elles lancent exactement
+  # la même liste que `pnpm test:e2e` seul. Mesure du 2026-12-15 : 1216 tests, 10 min 30 en un seul job, et la
+  # durée grandit à chaque ticket (docs/deploiement.md, « Durée de la CI »). Pour découper davantage quand les tests
+  # grossissent : ajouter des numéros à `partie` (rien d'autre à changer).
+  # Navigateurs gardés en cache, clé = version de @playwright/test.
+  e2e-partie:
+    name: e2e partie ${{ matrix.partie }}/${{ strategy.job-total }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # Depuis le ticket 008 (connexion), le site a besoin de sa base : même serveur jetable que `integration`.
-    # playwright.config.ts y crée et migre la base `rdv_e2e_<port>` avant de lancer le site.
+    strategy:
+      # Une partie rouge n'arrête pas les autres : on voit tous les échecs en un seul run.
+      fail-fast: false
+      matrix:
+        partie: [1, 2, 3, 4]
+    # Depuis le ticket 008 (connexion), le site a besoin de sa base : même serveur jetable que `integration`,
+    # un par partie. playwright.config.ts y crée et migre la base `rdv_e2e_<port>` avant de lancer le site.
     services:
       postgres:
         image: postgres:18.7
@@ -250,11 +263,15 @@ jobs:
         working-directory: e2e
         run: pnpm exec playwright install-deps chromium webkit
 
-      - name: Tests de bout en bout
-        run: pnpm test:e2e
+      # `pnpm test:e2e` transmet l'option à `playwright test` (vérifié avec `--list` le 2026-12-15).
+      - name: Tests de bout en bout (partie ${{ matrix.partie }}/${{ strategy.job-total }})
+        env:
+          PARTIE: ${{ matrix.partie }}/${{ strategy.job-total }}
+        run: pnpm test:e2e --shard="$PARTIE"
 
+      # Une seule partie écrit le cache (les autres ont le même contenu).
       - name: Sauvegarder le cache des navigateurs
-        if: github.event_name == 'push' && steps.browsers-cache.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && matrix.partie == 1 && steps.browsers-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -267,9 +284,28 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rapport-e2e
+          name: rapport-e2e-partie-${{ matrix.partie }}
           path: |
             e2e/playwright-report/
             e2e/test-results/
           if-no-files-found: ignore
           retention-days: 3
+
+  # Vérification `e2e` : verte seulement si TOUTES les parties sont vertes. Garde le nom attendu avant chaque fusion
+  # (et dans une éventuelle protection de branche), quel que soit le nombre de parties. Sautée, comme les parties,
+  # quand seule la documentation change. Une partie rouge, annulée ou sautée à tort la rend rouge.
+  e2e:
+    needs: [changes, e2e-partie]
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Toutes les parties de bout en bout sont vertes ?
+        env:
+          RESULT: ${{ needs.e2e-partie.result }}
+        run: |
+          echo "Résultat des parties e2e : $RESULT"
+          if [ "$RESULT" != "success" ]; then
+            echo "::error::Au moins une partie des tests de bout en bout n'est pas verte ($RESULT) : voir les jobs « e2e partie N/… »."
+            exit 1
+          fi
