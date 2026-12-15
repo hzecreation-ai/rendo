@@ -158,6 +158,7 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     1. Captures des tickets 032-b (page « introuvable », thème du professionnel) et 009 (« Votre profil ») : « je valide » puis « Oui, je valide ».
     2. Pour les professionnels qui ne reçoivent que sur place (toute nouvelle plage est en visio par défaut) : proposition par défaut retenue, pas de rappel en plus, on observe pendant le pilote.
     3. À la proposition de l'architecte (le champ d'heure du téléphone peut afficher « AM/PM », se couper à 320 px avec police agrandie, et écrire minuit « 12:00 AM ») : « Oui, une liste au quart d'heure ». Sur P3, chaque heure se choisit dans une liste (« 9 h », « 9 h 15 »… jusqu'à « 24 h »), à la place de la roue du téléphone. Change la maquette P3 validée le 2026-12-14 (décision 23) sur ce point.
+    4. Durée des rendez-vous : « On laissera au pro de définir la durée par défaut de ses rdv ». C’est déjà le cas sur P3 ; à la question posée ensuite, le porteur garde les six choix (15, 30, 45, 60, 90, 120 min, 60 présélectionné), sans durée libre.
 
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
