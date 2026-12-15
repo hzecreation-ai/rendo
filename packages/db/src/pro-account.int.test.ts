@@ -1,4 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { PhoneTakenError } from "./errors";
@@ -90,6 +92,36 @@ describe("contraintes de la base (CA6 quater)", () => {
         },
       }),
     ).rejects.toThrow();
+  });
+
+  it("migration : deux adresses identiques à la casse près l'arrêtent avec un message clair", async () => {
+    const migration = readFileSync(
+      path.resolve(
+        import.meta.dirname,
+        "../prisma/migrations/20261215140000_declared_phone_and_identifier_checks/migration.sql",
+      ),
+      "utf8",
+    );
+    const guard = /DO \$\$[\s\S]*?END \$\$;/.exec(migration)?.[0];
+    expect(guard).toBeDefined();
+    const local = `double-${randomUUID()}`;
+    // Tout est annulé à la fin : la base partagée par les tests n'est pas modifiée.
+    const outcome = await db
+      .$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(`ALTER TABLE "User" DROP CONSTRAINT "User_email_normalized_check"`);
+        await tx.$executeRawUnsafe(
+          `INSERT INTO "User" ("id", "name", "email") VALUES (gen_random_uuid(), '', '${local}@example.com'), ` +
+            `(gen_random_uuid(), '', ' ${local.toUpperCase()}@Example.com')`,
+        );
+        await tx.$executeRawUnsafe(guard!);
+        return "aucune erreur";
+      })
+      .catch((error: unknown) => String(error instanceof Error ? error.message : error));
+    expect(outcome).toContain("Migration du ticket 009 arrêtée");
+    expect(outcome).toContain(`${local}@example.com`);
+    const rows = await db.$queryRaw<{ conname: string }[]>`
+      SELECT conname FROM pg_constraint WHERE conname = 'User_email_normalized_check'`;
+    expect(rows).toHaveLength(1);
   });
 
   it("adresse e-mail : refusée avec des majuscules ou des espaces autour", async () => {

@@ -128,6 +128,21 @@ test.describe("P2 en français", () => {
     await expect(page).toHaveURL(/\/pro\/profil$/);
   });
 
+  test("sortie du champ : seul un numéro que le serveur acceptera est remis en groupes", async ({ page }) => {
+    await signIn(page);
+    const phone = field.phone(page);
+    for (const [input, shown] of [
+      ["0683123456", "6 83 12 34 56"],
+      ["0912345678", "0912345678"],
+      ["06 61 23", "06 61 23"],
+      ["+33 6 12 34 56 78", "+33 6 12 34 56 78"],
+    ] as const) {
+      await phone.fill(input);
+      await phone.blur();
+      await expect(phone, input).toHaveValue(shown);
+    }
+  });
+
   test("numéro déjà utilisé par un autre compte : phoneTaken, rien sur l'autre compte", async ({ page }) => {
     await signIn(page);
     await field.name(page).fill("Sara Bennani");
@@ -222,10 +237,8 @@ test.describe("P2 en français", () => {
     await context.setOffline(false);
   });
 
-  // Revue + QA du 15/12/2026, point bloquant 1 : à activer (retirer `fixme`) une fois la saisie gardée.
-  test.fixme("réseau lent : ce qui est tapé avant le chargement des scripts n'est pas effacé", async ({
-    page,
-  }) => {
+  // Revue + QA du 15/12/2026, point bloquant 1.
+  test("réseau lent : ce qui est tapé avant le chargement des scripts n'est pas effacé", async ({ page }) => {
     await signIn(page);
     let isDelayed = true;
     await page.route("**/_next/static/**/*.js", async (route) => {
@@ -236,12 +249,22 @@ test.describe("P2 en français", () => {
     await field.name(page).fill("Nadia Tazi");
     await field.phone(page).fill("06 61 23 45 67");
     isDelayed = false;
-    // Scripts chargés : le titre reçoit le focus à l'arrivée (maquette, partie 7).
-    await expect(page.getByRole("heading", { level: 1, name: "Votre profil" })).toBeFocused({
-      timeout: 15_000,
-    });
+    // Scripts chargés : React a pris la main sur le champ (il y accroche ses propriétés).
+    await page.waitForFunction(
+      () => {
+        const input = document.getElementById("pro-profile-phone");
+        return input !== null && Object.keys(input).some((key) => key.startsWith("__reactProps"));
+      },
+      undefined,
+      { timeout: 15_000 },
+    );
     await expect(field.name(page)).toHaveValue("Nadia Tazi");
     await expect(field.phone(page)).toHaveValue("06 61 23 45 67");
+    // Le professionnel tapait : le focus n'est pas repris par le titre.
+    await expect(field.phone(page)).toBeFocused();
+    // En sortant du champ, la saisie gardée est remise en groupes (les scripts tournent).
+    await field.phone(page).blur();
+    await expect(field.phone(page)).toHaveValue("6 61 23 45 67");
   });
 });
 

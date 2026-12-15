@@ -24,6 +24,22 @@ ALTER TABLE "User" ADD CONSTRAINT "User_phoneNumber_format_check"
 
 -- Adresse e-mail toujours en minuscules, sans espaces autour (une adresse = un compte). Les adresses déjà
 -- enregistrées sont d'abord remises dans cette forme.
+-- Si deux comptes ont la même adresse à la casse ou aux espaces près, la remise en forme est impossible : la
+-- migration s'arrête avec un message clair (au lieu d'une erreur d'unicité obscure), pour qu'on choisisse à la main
+-- quel compte garder. Aucune fusion automatique (ADR 005).
+DO $$
+DECLARE
+  duplicates TEXT;
+BEGIN
+  SELECT string_agg(normalized, ', ' ORDER BY normalized) INTO duplicates
+  FROM (
+    SELECT lower(btrim("email")) AS normalized FROM "User"
+    GROUP BY lower(btrim("email")) HAVING count(*) > 1
+  ) AS duplicated;
+  IF duplicates IS NOT NULL THEN
+    RAISE EXCEPTION 'Migration du ticket 009 arrêtée : plusieurs comptes ont la même adresse e-mail à la casse ou aux espaces près (%). Choisir à la main le compte à garder, puis relancer la migration.', duplicates;
+  END IF;
+END $$;
 UPDATE "User" SET "email" = lower(btrim("email")) WHERE "email" <> lower(btrim("email"));
 ALTER TABLE "User" ADD CONSTRAINT "User_email_normalized_check"
   CHECK ("email" = lower(btrim("email")));

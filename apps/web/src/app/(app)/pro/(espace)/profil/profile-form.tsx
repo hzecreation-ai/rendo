@@ -125,8 +125,18 @@ export function ProfileForm({
 }) {
   const [state, formAction, isPending] = useActionState(saveProfileAction, initialState);
 
-  // Chaque réponse du serveur est un nouvel état : on compte les réponses pour placer le focus (méthode « état
-  // dérivé » de React). La saisie reste celle du navigateur (le serveur renvoie la même).
+  // Champs **non pilotés** (`defaultValue`, comme P1) : sur réseau lent, ce qui est tapé avant le chargement des
+  // scripts reste dans les champs quand React prend la main (revue + QA du 15/12/2026). Les copies ci-dessous ne
+  // servent qu'à l'aperçu et au compteur ; elles sont lues dans les champs.
+  const [displayName, setDisplayName] = useState(state.values.displayName);
+  const [profession, setProfession] = useState(state.values.profession);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const professionRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+
+  // Chaque réponse du serveur est un nouvel état : on compte les réponses pour remettre les champs à neuf avec les
+  // valeurs renvoyées (React vide un formulaire non piloté après son action) et placer le focus (méthode « état
+  // dérivé » de React).
   const [shownState, setShownState] = useState(state);
   const [responseCount, setResponseCount] = useState(0);
   const [clientErrors, setClientErrors] = useState<ProfileFormErrors | null>(null);
@@ -135,11 +145,9 @@ export function ProfileForm({
     setShownState(state);
     setResponseCount((count) => count + 1);
     setClientErrors(null);
+    setDisplayName(state.values.displayName);
+    setProfession(state.values.profession);
   }
-
-  const [displayName, setDisplayName] = useState(state.values.displayName);
-  const [profession, setProfession] = useState(state.values.profession);
-  const [phone, setPhone] = useState(state.values.phone);
 
   // Sans JavaScript (ou avant qu'il ne tourne) : barre à la fin du contenu, jamais par-dessus.
   const isBarSticky = useSyncExternalStore(subscribeToViewport, isTallEnoughForStickyBar, () => false);
@@ -154,10 +162,18 @@ export function ProfileForm({
   const errors = clientErrors ?? state.errors;
   const firstErrorField = (["displayName", "profession", "phone"] as const).find((field) => errors[field]);
 
-  // À l'arrivée : focus sur le titre (le clavier du téléphone ne cache pas l'écran d'emblée, maquette partie 7).
+  // À l'arrivée : focus sur le titre (le clavier du téléphone ne cache pas l'écran d'emblée, maquette partie 7),
+  // et aperçu remis d'accord avec ce qui a déjà été tapé avant le chargement des scripts.
+  // Sur réseau lent, si le professionnel tape déjà dans un champ, le focus y reste (sa frappe n'est pas coupée).
   useEffect(() => {
-    titleRef.current?.focus();
+    if (!(document.activeElement instanceof HTMLInputElement)) titleRef.current?.focus();
+    syncPreview();
   }, []);
+
+  function syncPreview() {
+    setDisplayName(nameRef.current?.value ?? "");
+    setProfession(professionRef.current?.value ?? "");
+  }
 
   // Après une réponse du serveur ou un refus avant l'envoi : focus dans le premier champ en erreur.
   useEffect(() => {
@@ -171,7 +187,11 @@ export function ProfileForm({
       event.preventDefault();
       return;
     }
-    const found = checkBeforeSending({ displayName, profession, phone });
+    const found = checkBeforeSending({
+      displayName: nameRef.current?.value ?? "",
+      profession: professionRef.current?.value ?? "",
+      phone: phoneRef.current?.value ?? "",
+    });
     if (Object.keys(found).length > 0) {
       event.preventDefault();
       setClientErrors(found);
@@ -224,8 +244,10 @@ export function ProfileForm({
               hint={labels.nameHint}
               error={errors.displayName ? labels.errors[errors.displayName] : undefined}
               counter={counterFor(displayName, DISPLAY_NAME_MAX_LENGTH)}
-              value={displayName}
-              onChange={(event) => setDisplayName(event.currentTarget.value)}
+              key={`name-${responseCount}`}
+              ref={nameRef}
+              defaultValue={state.values.displayName}
+              onInput={syncPreview}
               maxLength={DISPLAY_NAME_MAX_LENGTH}
               autoComplete="name"
               readOnly={isPending}
@@ -242,8 +264,10 @@ export function ProfileForm({
               hint={labels.professionHint}
               error={errors.profession ? labels.errors[errors.profession] : undefined}
               counter={counterFor(profession, PROFESSION_MAX_LENGTH)}
-              value={profession}
-              onChange={(event) => setProfession(event.currentTarget.value)}
+              key={`profession-${responseCount}`}
+              ref={professionRef}
+              defaultValue={state.values.profession}
+              onInput={syncPreview}
               maxLength={PROFESSION_MAX_LENGTH}
               autoComplete="organization-title"
               readOnly={isPending}
@@ -269,6 +293,8 @@ export function ProfileForm({
                   +212
                 </span>
                 <input
+                  key={`phone-${responseCount}`}
+                  ref={phoneRef}
                   id={FIELD_IDS.phone}
                   name="phone"
                   type="tel"
@@ -276,9 +302,13 @@ export function ProfileForm({
                   autoComplete="tel-national"
                   dir="ltr"
                   maxLength={PHONE_INPUT_MAX_LENGTH}
-                  value={phone}
-                  onChange={(event) => setPhone(event.currentTarget.value)}
-                  onBlur={() => setPhone((current) => groupMoroccanMobileInput(current))}
+                  defaultValue={state.values.phone}
+                  onBlur={(event) => {
+                    // Écrit directement dans le champ (non piloté).
+                    const input = event.currentTarget;
+                    const grouped = groupMoroccanMobileInput(input.value);
+                    if (grouped !== input.value) input.value = grouped;
+                  }}
                   readOnly={isPending}
                   aria-invalid={errors.phone ? true : undefined}
                   aria-describedby={[phoneErrorId, phoneHintId].filter(Boolean).join(" ")}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanPhoneInput, groupMoroccanMobileInput, maskPhoneNumber } from "./phone-input";
-import { parseProMobile } from "./pro-mobile";
+import { cleanPhoneInput, maskPhoneNumber } from "./phone-input";
+import { groupMoroccanMobileInput, parseProMobile } from "./pro-mobile";
 
 describe("numéro WhatsApp du professionnel (ticket 009, CA6 bis et CA6 quater)", () => {
   it("accepte les formes courantes d'un mobile marocain et les enregistre au format international", () => {
@@ -94,6 +94,15 @@ describe("saisie du numéro, sans analyse (utilisable dans le navigateur)", () =
     expect(groupMoroccanMobileInput("770112233")).toBe("7 70 11 22 33");
     expect(groupMoroccanMobileInput("06 61 23")).toBe("06 61 23");
     expect(groupMoroccanMobileInput("05 22 12 34 56")).toBe("05 22 12 34 56");
+  });
+
+  it("ne remet en groupes qu'un numéro que le serveur acceptera (maquette, point 9)", () => {
+    expect(groupMoroccanMobileInput("00212-6.83.12.34.56")).toBe("6 83 12 34 56");
+    expect(groupMoroccanMobileInput("٠٧٩٠١٢٣٤٥٦")).toBe("7 90 12 34 56");
+    for (const refused of ["0912345678", "0112345678", "+33 6 12 34 56 78", "06123456789", "06a2345678"]) {
+      expect(groupMoroccanMobileInput(refused), refused).toBe(refused);
+      expect(parseProMobile(refused).ok, refused).toBe(false);
+    }
   });
 
   it("masque le numéro pour les journaux", () => {

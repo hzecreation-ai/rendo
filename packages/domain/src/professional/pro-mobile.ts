@@ -53,3 +53,21 @@ export function parseProMobile(input: string): ProMobileResult {
   if (!PRO_MOBILE_E164_PATTERN.test(e164)) return { ok: false, error: "NOT_MOROCCAN_MOBILE" };
   return { ok: true, e164 };
 }
+
+/**
+ * Remise en groupes à la sortie du champ (maquette P2, partie 2 et point 9) : un numéro que le serveur acceptera
+ * devient « 6 61 23 45 67 » (sans le +212, affiché devant le champ) ; toute autre saisie est rendue telle quelle,
+ * pour que le professionnel voie ce qu'il a tapé. Même règle que `parseProMobile`, utilisable dans le navigateur.
+ */
+export function groupMoroccanMobileInput(raw: string): string {
+  const result = parseProMobile(raw);
+  if (!result.ok) return raw;
+  const national = result.e164.slice(MOROCCO_CALLING_CODE.length);
+  return [
+    national.slice(0, 1),
+    national.slice(1, 3),
+    national.slice(3, 5),
+    national.slice(5, 7),
+    national.slice(7),
+  ].join(" ");
+}
