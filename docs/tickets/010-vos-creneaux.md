@@ -237,6 +237,22 @@ Sécurité et vie privée : professionnel pris de la session dans l'action ; éc
 - Arabe non relu par un locuteur natif.
 - Captures non validées par le porteur.
 
+### Contre-vérification (15/12/2026, après la décision 37, HEAD da4ca61)
+**Verdict : vert.** Les listes d'heures, la fin « 24:00 » et les deux mineurs corrigés sont conformes à la décision 37 et à la maquette P3 version 2 ; aucun défaut bloquant ni important.
+
+- Suite : `pnpm check` vert (55 + 38 + 273 + 8 + 118 + 186 = 678 tests) ; `E2E_PORT=3182 pnpm test:e2e` : 744 réussis, 256 sautés, 0 échec (avec les 2 tests ajoutés ci-dessous).
+- Listes : 96 choix chacune (début 0 h → 23 h 45, fin 0 h 15 → 24 h), aucun « AM/PM » avec un navigateur en anglais des États-Unis, pas de « 00:00 » dans les fins ni de « 24:00 » dans les débuts (test e2e ajouté). Captures refaites : listes en « 9 h », « 14 h » (fr) et « 09:00 » (ar), plus aucun AM/PM ; le point « Important » de la première passe n'a plus d'objet.
+- Valeur hors liste d'une ancienne donnée (9 h 07 mis en base) : affichée en premier choix (« 9 h 07 », 97 entrées), refusée à l'enregistrement (`quarterHour`), puis corrigée et enregistrée (test e2e ajouté).
+- « 24:00 » de bout en bout : choix, envoi, base, réaffichage (e2e « minuit », unitaire) ; une fin « 00:00 » envoyée à la main est refusée (`endBeforeStart`, unitaire).
+- Clavier : taper « 14 » choisit « 14 h », un seul arrêt de tabulation par liste (e2e). En arabe, il faut taper « 09 » pour 09:00 (écart assumé par la maquette).
+- 320 px à 200 %, fr et ar : aucun débordement (e2e), listes l'une sous l'autre sans texte coupé (capture). Réseau lent et sans JavaScript : verts.
+- Poids : pour une semaine type (5 jours × 2 plages + samedi), le document HTML de P3 fait **11,4 Ko compressé** (gzip, 13 Ko annoncés), mais **164 Ko une fois décompressé** (24 listes de 96 entrées, écrites dans le HTML et dans les données de React). Mineur : sans gêne mesurée, à surveiller sur un téléphone d'entrée de gamme.
+- Tests retirés (saisie d'une heure vide ou de 9 h 07 à l'écran, aide « 00:00 = minuit ») : justifiés, ces cas ne peuvent plus venir de l'écran. Les contrôles restent couverts par des tests unitaires et par le test serveur sans JavaScript, qui glisse une valeur hors liste.
+- Mineurs corrigés : les chevauchements sont comparés à toutes les plages précédentes (unitaire 9–12, 10–13, 12 h 30–14) ; au-delà de 200 plages, l'envoi est refusé avec le message de secours, sans troncature (unitaire).
+- Textes : 110 textes identiques au tableau (script), `midnightHint` retirée en fr et en ar, plus aucune référence dans le code.
+- Contre-épreuves (annulées, `git diff` vide) : fin « 00:00 » traitée comme minuit → test unitaire « navigateur contourné » rouge ; liste des fins commençant à 00:00 → nouveau test e2e « 96 choix » rouge.
+- Non vérifié : liste native sur le téléphone Android du porteur et sur iPhone (96 entrées, ouverture sur l'heure choisie, arabe), lecteur d'écran réel, arabe non relu par un locuteur natif, captures non validées par le porteur.
+
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
