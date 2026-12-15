@@ -204,6 +204,22 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Depuis le ticket 008 (connexion), le site a besoin de sa base : même serveur jetable que `integration`.
+    # playwright.config.ts y crée et migre la base `rdv_e2e_<port>` avant de lancer le site.
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: rdv
+          POSTGRES_PASSWORD: rdv
+          POSTGRES_DB: rdv_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U rdv -d rdv_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - name: Récupérer le code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

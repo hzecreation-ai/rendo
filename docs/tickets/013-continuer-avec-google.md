@@ -55,6 +55,7 @@ Aucune.
 ## Décisions
 - 2026-12-15, PO (décision 34 du porteur) : rien ne change sur P1 ni dans la portée demandée à Google (nom et e-mail seulement : on ne demande **pas** le numéro à Google). Sur P2, le nom reste prérempli, mais le numéro WhatsApp est à taper (ticket 009) : P2 n'est plus un simple « Continuer » ; le chronométrage du ticket 011 en tient compte.
 - 2026-12-15, architecte (décision 34, unicité de l'adresse ; ADR 005, complément 2) : l'adresse est toujours rangée en minuscules sans espaces (crochet et contrainte posés au ticket 009). Test d'intégration à ajouter ici : une adresse renvoyée par Google avec des majuscules ouvre le **même** compte que le code par e-mail de la même adresse en minuscules (aucun second `User`).
+- 2026-12-15, chef de projet (revue + QA du ticket 008) : ce ticket retouche l’écran P1 ; y corriger les remarques mineures de la QA du 008 : focus perdu après « Changer d’adresse e-mail » (doit revenir sur le champ de l’adresse) ; « espace » coupé par `hyphens-auto` en français à 200 % dans Chromium ; les deux liens de l’étape 2 décalés de 4 px ; annonce « nouveau code envoyé » à rendre lisible par les lecteurs d’écran (zone `aria-live`).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

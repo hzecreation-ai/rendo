@@ -1,0 +1,30 @@
+{
+  "sideTitle": "Tous vos rendez-vous clients, en un seul endroit.",
+  "sideText": "Créez votre lien, partagez-le, et vos clients réservent.",
+  "title": "Votre espace professionnel",
+  "intro": "Première visite ou retour : le chemin est le même.",
+  "emailLabel": "Votre adresse e-mail",
+  "sendCode": "Recevoir un code par e-mail",
+  "sending": "Envoi du code…",
+  "code": {
+    "title": "Saisissez votre code",
+    "sentTo": "Nous avons envoyé un code à 6 chiffres à {email}.",
+    "hint": "Il est valable 5 minutes. Pensez à regarder dans vos courriers indésirables."
+  },
+  "codeLabel": "Code à 6 chiffres",
+  "validate": "Continuer",
+  "signingIn": "Connexion…",
+  "resend": "Recevoir un nouveau code",
+  "resent": "Nous vous avons envoyé un nouveau code. Utilisez le dernier reçu.",
+  "changeEmail": "Changer d'adresse e-mail",
+  "error": {
+    "emptyEmail": "Saisissez votre adresse e-mail.",
+    "invalidEmail": "Cette adresse e-mail semble incomplète. Vérifiez-la.",
+    "emptyCode": "Saisissez les 6 chiffres reçus par e-mail.",
+    "wrongCode": "Ce code ne correspond pas. Vérifiez-le, puis réessayez.",
+    "expiredCode": "Ce code a expiré. Demandez-en un nouveau.",
+    "tooManyAttempts": "Trop d'essais avec ce code. Demandez-en un nouveau.",
+    "tooManyRequests": "Trop de codes demandés. Réessayez dans un quart d'heure.",
+    "sendFailed": "Le code n'a pas pu être envoyé. Réessayez dans un instant."
+  }
+}

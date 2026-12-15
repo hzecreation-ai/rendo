@@ -328,6 +328,39 @@ Contre-épreuves faites (QA 032-a) : `bg-[#a63d1f]` dans `button.tsx` → T-06 r
 
 Non couvert : rendu sur le téléphone Android du porteur ; mode sombre forcé par le téléphone ; mesure du poids des polices dans Safari (Playwright n'y donne pas la taille transférée) ; couleur nommée (`white`, `red`) écrite en CSS ou en `style` : non détectée par T-06 ; fond de `<html>` hors du bloc `ThemeScope` (032-b).
 
+### 7.3 Connexion du professionnel par code e-mail, écran P1 (ticket 008) — périmètre point 1, ADR 005 et 007, architecture 7.0, 7.2, 9.3
+Fichiers : `packages/domain/src/auth/login-code.test.ts`, `packages/domain/src/rate-limit/rate-limit.test.ts`, `packages/db/src/rate-limit-counter.int.test.ts`, `packages/integrations/src/email/fake-email-sender.test.ts`, `apps/web/src/auth/{auth,login-flow,login-code-email}.test.ts`, `apps/web/src/auth/auth.int.test.ts`, `apps/web/src/server/{client-ip,rate-limit}.test.ts`, `e2e/tests/pro-connexion.spec.ts`, `e2e/tests/session-glissante.spec.ts` ; captures à la demande : `e2e/tests/captures-p1.spec.ts` (`CAPTURES_DIR=…`). Le code est lu dans le dossier de dépôt du faux service d'e-mail (`FAKE_EMAIL_OUTBOX_DIR`) ; chaque test e2e pose sa propre adresse IP (`X-Forwarded-For`) ; base `rdv_e2e_<port>` migrée au lancement.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| C-01 | code | 6 chiffres, valable 5 min (290 à 300 s), seule une empreinte en base | intégration |
+| C-02 | première connexion | compte `User` créé (UUID de la base, adresse vérifiée), pas de `Professional` → `/pro/profil` ; P1 rouvert connecté → l'espace | intégration + e2e fr / ar |
+| C-03 | connexion suivante | même compte ; avec profil → `/pro` (agenda), sans profil → `/pro/profil` | intégration + e2e |
+| C-04 | cookie de session | `rendo.session_token` (`__Secure-` en HTTPS), `HttpOnly`, `Secure` hors `http://localhost`, `SameSite=Lax`, `Max-Age` 60 jours | intégration + e2e |
+| C-05 | session glissante | session de plus d'un jour : nouveau cookie de 60 jours à la visite suivante d'une page `/pro…` (relais `proxy.ts`) ; session neuve : aucun cookie | e2e |
+| C-06 | 3 essais | 3ᵉ code faux → « Trop d'essais… », champ remplacé par « Recevoir un nouveau code » ; le bon code ne marche plus ensuite | intégration + e2e |
+| C-07 | code expiré | plus de 5 min → « Ce code a expiré… » | intégration + unitaire |
+| C-08 | nouveau code | remplace l'ancien (l'ancien est refusé) ; message « … Utilisez le dernier reçu. » en `role="status"` | intégration + e2e |
+| C-09 | débit, envoi | 6ᵉ envoi pour la même adresse en un quart d'heure → refus sans e-mail ; 21ᵉ depuis la même IP → refus ; saisie : 61ᵉ essai par IP → refus ; sujets jamais en clair (HMAC) ; compteur atomique (20 demandes simultanées) | unitaire + intégration + e2e |
+| C-10 | adresse IP | dernière valeur de `X-Forwarded-For`, sinon `X-Real-IP`, sinon « unknown » | unitaire |
+| C-11 | erreurs | adresse vide / incomplète sous le champ (`aria-invalid`, focus, texte gardé) ; code vide, faux ; encadrés `role="alert"` ; erreur inattendue → message général, jamais de détail technique | unitaire + e2e |
+| C-12 | collage | « 482 915 », « 482-915 », chiffres arabes orientaux → 482915, par la saisie (`fill`) et par un vrai événement « coller » | unitaire + e2e (ajout QA) |
+| C-13 | envoi en cours | « Envoi du code… », `aria-busy`, second appui sans effet (un seul POST) | e2e |
+| C-14 | hors ligne | encadré `common.offline`, disparaît au retour du réseau, texte gardé, rien n'est envoyé | e2e |
+| C-15 | sans JavaScript | parcours complet adresse → code faux → bon code → « Votre profil » | e2e, quatre projets (ajout QA) |
+| C-16 | routes de Better Auth | `/api/auth/get-session`, `/ok`, `/email-otp/send-verification-otp`, `/sign-in/email-otp` → 404 en GET et POST | e2e (ajout QA) |
+| C-17 | pages protégées | `/pro`, `/pro/profil` sans session → P1 ; déconnexion → P1 et l'espace n'est plus accessible ; `/` → P1 | e2e |
+| C-18 | clavier | de l'arrivée sur P1 à P2 au clavier seul ; focus dans le champ du code à l'étape 2 | e2e |
+| C-19 | disposition | adresse très longue rappelée en entier sans défilement de côté ; 320 px et 200 % sans débordement, « Continuer » atteignable ; à 320 px police normale, **aucun mot des titres coupé** en fr et en ar (titres coupables `hyphens-auto`, `overflow-wrap:anywhere`) | e2e (dernier cas : ajout QA) |
+| C-20 | identité | P1 en `brand` (fr / ar), une seule famille de police servie par notre site, ≤ 100 Ko ; espace en `clay` ; aucune mention des thèmes | e2e |
+| C-21 | axe | aucune violation critique ou sérieuse, étapes 1 et 2, fr et ar, quatre projets | e2e |
+| C-22 | e-mail du code | langue de l'écran, code dans l'objet et le corps, ligne « Ne communiquez ce code à personne » ; journal : adresse masquée (`n••••@example.com`) ; aucun appel réseau | unitaire |
+| C-23 | textes | les 32 clés de « Textes exacts » du ticket = fichiers `fr` / `ar` (comparaison faite par la QA, 64 textes, 0 écart) | lecture outillée (QA 008) |
+
+Contre-épreuves faites (QA 008) : route `app/api/auth/[...all]/route.ts` ouverte → C-16 rouge (200 au lieu de 404) ; titre de l'étape 1 limité à `max-w-[3ch]` → C-19 rouge (mots coupés listés) ; gestionnaire du collage retiré → C-12 rouge (champ vide) ; Chromium téléphone et WebKit ordinateur. Tout annulé, site reconstruit.
+
+Non couvert : appareil du porteur (Android, ordinateur) ; lecteur d'écran réel (annonce du titre et du message « nouveau code ») ; police système au maximum sur un vrai téléphone (simulée à 200 %) ; arrivée d'un vrai e-mail (ticket 012) ; lecture de l'adresse IP derrière le relais de Render (ticket 028) ; job e2e de la CI avec son service PostgreSQL (vérifié seulement à la PR).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
