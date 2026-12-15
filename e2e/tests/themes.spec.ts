@@ -127,12 +127,11 @@ test.describe("polices (CA3, CA4)", () => {
       });
     }
   }
+});
 
-  test("polices pas encore arrivées : le texte reste lisible avec la police du téléphone", async ({
-    page,
-    context,
-    baseURL,
-  }) => {
+// Hors du bloc de mesure du réseau : la police de secours doit tenir dans tous les navigateurs, Safari compris.
+test.describe("polices pas encore arrivées (CA3)", () => {
+  test("le texte reste lisible avec la police du téléphone", async ({ page, context, baseURL }) => {
     await page.route(/\.woff2$/, (route) => route.abort());
     for (const locale of LOCALES) {
       await useLocale(context, baseURL, locale);

@@ -305,6 +305,29 @@ Contre-épreuves faites (QA 039) : `app-config.ts` retiré → `tsc` rouge, 5 ×
 
 Non couvert : la 404 d'une adresse inconnue reste en français avec le cookie `ar` (texte anglais de Next.js) ; à reprendre avec la page « introuvable » soignée (014, 032-b).
 
+### 7.2 Trois thèmes, identité du produit, polices (ticket 032-a) — décision 19, ADR 007, `themes.md` parties 3, 4, 7
+Fichiers : `apps/web/src/styles/themes/theme-tokens.test.ts`, `apps/web/src/no-hardcoded-colors.test.ts`, `e2e/tests/themes.spec.ts` ; captures à la demande : `e2e/tests/captures-themes.spec.ts` (`CAPTURES_DIR=…`). Page : `/exemples/elements-de-base?theme=clay|night-saffron|ink|brand`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T-01 | complétude | chaque jeu (`clay`, `night-saffron`, `ink`, `brand`) définit exactement les 32 jetons de `themes.md` partie 3 ; variante `:lang(ar)` sans jeton nouveau ; aucun jeu ne redéfinit une couleur commune | unitaire |
+| T-02 | `@theme` | jetons déclarés dans `globals.css` = liste de référence (sans `--nav-active-mark`) + couleurs communes ; un jeton en trop ou manquant fait échouer | unitaire |
+| T-03 | contrastes (WCAG 2) | par jeu : texte ≥ 4,5:1 (20 paires), bords des champs, focus, action pleine ≥ 3:1 (7 paires) ; couleurs communes une fois ; l'échec nomme le jeu et la paire | unitaire |
+| T-04 | couleur de barre | `theme-color` = `--color-bg` de chaque jeu ; une seule balise, dans `<head>` du HTML reçu | unitaire + e2e |
+| T-05 | thème posé par le serveur | HTML reçu avec `data-theme` ; valeur inconnue, absente, en majuscules → `clay` ; couleurs et arrondis appliqués sans JavaScript | e2e |
+| T-06 | couleurs en dur | aucun code hexadécimal ni fonction de couleur dans `apps/web/src` hors `styles/themes/` et des tests | unitaire |
+| T-07 | une seule famille de police | par jeu et par langue, une famille chargée (Encre ar : Plex Sans Arabic seule ; identité : Fraunces / Noto Naskh Arabic), toutes servies par notre site, total ≤ 100 Ko (seuil à confirmer par l'architecte) | e2e, Chromium téléphone |
+| T-08 | polices bloquées | `.woff2` refusés : titre visible, rien de coupé ni superposé, quatre jeux, `fr` et `ar` | e2e, **quatre projets** (ajout QA) |
+| T-09 | axe | aucune violation critique ou sérieuse, quatre jeux × `fr` / `ar` × quatre projets | e2e |
+| T-10 | 200 % à 320 px | rien de coupé, superposé ni qui déborde, quatre jeux × `fr` / `ar` ; police la plus large : Readex Pro (B) | e2e |
+| T-11 | éléments de base | arrondi du champ et police du titre propres au jeu ; le lien de langue garde le jeu | e2e |
+
+Mesures (QA 032-a, Chromium, page d'exemple, en-têtes compris) : identiques à celles du développeur ; Encre ar 98,8 Ko, la plus lourde.
+
+Contre-épreuves faites (QA 032-a) : `bg-[#a63d1f]` dans `button.tsx` → T-06 rouge ; `--radius-tag` retiré de `ink.css` → T-01 rouge ; texte secondaire de B éclairci (`#9a99b0`) → T-03 rouge, 3 paires nommées ; couleur de barre de `brand` changée → T-04 rouge ; `--color-extra` ajouté à `@theme` → T-02 rouge ; `var(--font-cairo)` ajouté au texte courant de `brand` → T-07 rouge (« Cairo » reçu en plus). Tout annulé.
+
+Non couvert : rendu sur le téléphone Android du porteur ; mode sombre forcé par le téléphone ; mesure du poids des polices dans Safari (Playwright n'y donne pas la taille transférée) ; couleur nommée (`white`, `red`) écrite en CSS ou en `style` : non détectée par T-06 ; fond de `<html>` hors du bloc `ThemeScope` (032-b).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
