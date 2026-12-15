@@ -91,7 +91,62 @@ La dépendance directe à `use-intl` est faite comme demandé, mais **ce n'est p
 - La 404 des adresses inconnues est désormais toujours en français, même pour un visiteur au cookie `ar` (le texte affiché reste celui, en anglais, de Next.js, comme avant).
 - Non vérifié sur appareil : sans objet (aucun changement visible).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (15/12/2026)
+
+**Verdict : vert**. Les cinq critères sont tenus, la suite est verte, les deux garde-fous (clés, 404) échouent bien quand on casse ce qu'ils protègent ; aucun changement visible hors de la 404 des adresses inconnues.
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, `E2E_PORT=3150 pnpm test:e2e` (worktree `qa/039`, commit 393dd51).
+- `pnpm check` : vert (format, lint, types, build). Tests : racine 55, i18n 22, domain 171, db 88, web 37 = **373 réussis**, 0 échec.
+- `pnpm test:e2e` : **102 réussis, 2 sautés** (Tab sous Safari, saut existant), 0 échec ; 94 avant le ticket + 8 (2 tests × 4 projets).
+- Build : `/_not-found` statique, option `globalNotFound` signalée par Next ; `/`, `/exemples/…`, `/langue`, `/api/health` toujours à la demande.
+
+### Critères d'acceptation
+- CA1 : ✅ lecture du diff (déplacements à l'identique, seuls les chemins des `import` changent ; plus de `app/layout.tsx` ; `langue/` et `api/` à leur place) ; serveur de production local : `/` 200, `/langue` 303, `/une/adresse/inconnue` 404, `/exemples/elements-de-base` 404 sans `ENABLE_SAMPLE_PAGES` ; e2e `home` et `elements-de-base` (fr / ar, cookie, `<html lang dir>`) verts sans modification.
+- CA2 : ✅ e2e `adresse inconnue` (4 projets) ; `global-not-found.tsx` nécessaire (contre-épreuve ci-dessous) ; choix écrit dans « Réalisation ».
+- CA3 : ✅ `use-intl` 4.16.2 direct, verrou : 3 lignes dans l'importeur `apps/web` ; `pnpm -r why use-intl` et `node_modules/.pnpm` : une seule copie ; `app-config.ts` inclus par `src`.
+- CA4 : ✅ garde-fou relu (5 appels faux, 2 appels justes par côté) ; contre-épreuve refaite (ci-dessous) ; appels existants justes.
+- CA5 : ✅ voir « Suite complète ».
+
+### Conditions de vérification
+Sans objet (aucun écran modifié) ; le test e2e de la page d'exemple fr / ar est resté vert tel quel.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `apps/web/src/i18n/app-config.ts` : le commentaire disait que la dépendance directe à `use-intl` sert à ce que l'augmentation atteigne `AppConfig` ; la contre-épreuve montre le contraire. Corrigé par la QA (commit séparé).
+- `apps/web/src/app/global-not-found.tsx` : import d'un chemin interne de Next.js (`next/dist/client/components/builtin/not-found`). Pas de garantie de stabilité entre versions, mais une disparition casserait `pnpm typecheck` et le build, jamais en silence ; acceptable en provisoire. **À reporter dans 032-b (ou 014)** : remplacer cet import par la page « introuvable » soignée et décider sa langue (la page est statique : elle ne peut pas lire le cookie sans devenir dynamique). Ni 014 ni 032-b ne mentionnent encore `global-not-found`.
+- 404 toujours en `fr` (point d'attention 3) : régression **acceptable**. Le texte affiché est l'anglais de Next.js, comme avant ; avant, `lang="ar"` sur ce texte anglais était tout aussi faux. Avec `data-theme="clay"`, l'aspect change peu : la page intégrée de Next pose ses propres couleurs de fond et de texte (noir sur blanc, inversé en mode sombre) ; aucune capture comparée. Seul effet : `lang`/`dir` fixes ; `dir="ltr"` est même plus juste pour un texte anglais.
+- `e2e/tests/adresse-inconnue.spec.ts` : le filtre `!error.includes("404")` est large (toute erreur contenant « 404 » est ignorée) ; suffisant aujourd'hui, à resserrer si la page soignée charge des ressources.
+
+### Avis sur la dépendance directe `use-intl` (pour l'architecte)
+Contre-épreuve refaite sans cache incrémental (`tsc --noEmit --incremental false` dans `apps/web`) : lien `apps/web/node_modules/use-intl` supprimé → **vert**, et le garde-fou reste actif (sans `app-config.ts` : 5 × TS2578). L'augmentation de `next-intl` atteint l'interface réexportée de `use-intl` par la résolution propre à `next-intl`. **Avis QA : la retirer**. Elle n'apporte rien de prouvé et ajoute une contrainte : suivre à la main la version de `use-intl` de next-intl à chaque montée, sous peine de deux copies (et alors d'une augmentation qui viserait la mauvaise). Le garde-fou protège dans les deux cas : si un jour elle redevient nécessaire, `pnpm typecheck` le dira. L'architecte tranche.
+
+### Petites corrections faites par la QA (commit séparé)
+- Commentaire de `apps/web/src/i18n/app-config.ts` remis en accord avec la contre-épreuve (aucun changement de code).
+
+### Tests ajoutés par la QA
+- Aucun test de code ; `docs/tests.md`, partie 7.1 (cas S-01 à S-04).
+
+### Contre-épreuves
+- `app-config.ts` retiré → `tsc` rouge, 5 × TS2578 aux lignes 21, 24, 27, 37, 40 du garde-fou ; remis → vert.
+- Clé `t("intro")` changée en `t("intr0")` dans la page d'exemple → `tsc` rouge (TS2345, clé refusée) ; annulé.
+- Lien `use-intl` retiré → `tsc` vert, garde-fou actif ; lien remis par `pnpm install --frozen-lockfile`.
+- `global-not-found.tsx` retiré et `globalNotFound: false` → e2e `adresse inconnue` (chromium-phone) rouge : `lang` attendu `fr`, reçu absent ; le second test (statut 404 seul) reste vert, ce qui confirme le constat du développeur. Annulé, build refait.
+- `git diff` vide après chaque contre-épreuve.
+
+### Points vérifiés à la main
+- 404 avec le cookie `NEXT_LOCALE=ar` : `<html lang="fr" dir="ltr" data-theme="clay">`.
+- `notFound()` de la page d'exemple (sans `ENABLE_SAMPLE_PAGES`) : 404, document `<html id="__next_error__">`, titre « Rendo », `noindex` ; ce cas n'est pas servi par `global-not-found`. Pas comparé moi-même à `develop` (comparaison faite par le développeur).
+
+### Non vérifié
+- Sur appareil : sans objet (aucun changement visible hors de la 404 provisoire).
+- Comportement en mode développement (`pnpm dev`) de `global-not-found` : seul le build de production a été essayé.
 
 ## Recette PO (JJ/MM/AAAA)
 Sans objet.

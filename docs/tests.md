@@ -291,6 +291,20 @@ Contre-épreuves faites (QA 007) : `ml-1` ajouté au rond du bouton → E-01 rou
 
 Non couvert par un test automatique : rendu sur le téléphone Android du porteur ; lecteur d'écran réel (TalkBack, VoiceOver) ; mode sombre forcé par le téléphone ; taille de texte du système (simulée par `font-size: 200%`) ; contrastes (calculés par le designer, test automatique au ticket 032-a) ; palette Tailwind non vidée (032-a) ; aucun chiffre sur la page (chiffres 0-9 à vérifier au premier écran qui en affiche).
 
+### 7.1 Socle des pages et clés vérifiées (ticket 039) — ADR 007, « Complément du 2026-12-14 »
+Fichiers : `apps/web/src/i18n/translation-keys.type-test.ts` (compilé par `pnpm typecheck`, jamais exécuté) ; `e2e/tests/adresse-inconnue.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| S-01 | clés de traduction | clé inexistante (`getTranslations`, `useTranslations`), espace de noms inexistant, langue hors `fr` / `ar` → `pnpm typecheck` rouge | garde-fou `@ts-expect-error` (5 appels faux) |
+| S-02 | adresse inconnue | `/une/adresse/inconnue` et `/adresse-inconnue` → 404, page HTML `lang="fr"` `dir="ltr"` `data-theme="clay"`, CSP, aucune erreur de console autre que le 404 | e2e `adresse inconnue` (quatre projets) |
+| S-03 | adresses inchangées | `/`, `/exemples/elements-de-base` (fr / ar), `/langue`, `/api/health` servis comme avant | e2e `home`, `elements-de-base` ; vérifié à la main (QA 039) |
+| S-04 | `notFound()` dans une page de `(app)` | 404 (page d'erreur de Next.js, pas `global-not-found`) | vérifié à la main (QA 039), comme L-06 |
+
+Contre-épreuves faites (QA 039) : `app-config.ts` retiré → `tsc` rouge, 5 × TS2578 ; clé `intro` changée en `intr0` dans la page d'exemple → `tsc` rouge (TS2345) ; lien `apps/web/node_modules/use-intl` retiré → `tsc` **vert** et garde-fou toujours actif (5 × TS2578 sans `app-config.ts`) : la dépendance directe n'est pas nécessaire ; `global-not-found.tsx` retiré et option coupée → S-02 rouge sur `lang` (reçu : absent). Tout annulé (`tsc` sans cache incrémental).
+
+Non couvert : la 404 d'une adresse inconnue reste en français avec le cookie `ar` (texte anglais de Next.js) ; à reprendre avec la page « introuvable » soignée (014, 032-b).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
