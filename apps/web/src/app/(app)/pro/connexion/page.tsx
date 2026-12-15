@@ -1,0 +1,89 @@
+import { getDb } from "@rdv/db";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { PRO_LOGIN_PATH, professionalHomePath } from "../../../../auth/paths";
+import { getSessionUser } from "../../../../auth/server";
+import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
+import { type LoginLabels, LoginForm } from "./login-form";
+
+/** Repère remplacé par l'adresse dans la phrase « Nous avons envoyé un code à {email}. ». */
+const EMAIL_MARKER = "\u0000email\u0000";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("proLogin");
+  return { title: `${t("title")} · Rendo`, robots: { index: false, follow: false } };
+}
+
+/**
+ * Écran P1 : connexion et inscription du professionnel (ticket 008 ; maquette `p1-connexion.md`).
+ * Un professionnel déjà connecté va directement dans son espace (CA4) : la page de présentation, identique
+ * pour tous, mène ici.
+ *
+ * Identité du produit : en attendant ses couleurs (ticket 032-a) et leur application (032-b), la page prend
+ * les valeurs du thème A « Argile » ; à remplacer alors par `data-theme="brand"`. Aucun texte sur les thèmes.
+ */
+export default async function ProLoginPage() {
+  const user = await getSessionUser();
+  if (user) redirect(await professionalHomePath(getDb(), user.id));
+
+  const t = await getTranslations("proLogin");
+  const tCommon = await getTranslations("common");
+  const [sentToBefore = "", sentToAfter = ""] = t("code.sentTo", { email: EMAIL_MARKER }).split(EMAIL_MARKER);
+
+  const labels: LoginLabels = {
+    title: t("title"),
+    intro: t("intro"),
+    emailLabel: t("emailLabel"),
+    sendCode: t("sendCode"),
+    sending: t("sending"),
+    codeTitle: t("code.title"),
+    sentToBefore,
+    sentToAfter,
+    codeHint: t("code.hint"),
+    codeLabel: t("codeLabel"),
+    validate: t("validate"),
+    signingIn: t("signingIn"),
+    resend: t("resend"),
+    resent: t("resent"),
+    changeEmail: t("changeEmail"),
+    offline: tCommon("offline"),
+    errors: {
+      emptyEmail: t("error.emptyEmail"),
+      invalidEmail: t("error.invalidEmail"),
+      emptyCode: t("error.emptyCode"),
+      wrongCode: t("error.wrongCode"),
+      expiredCode: t("error.expiredCode"),
+      tooManyAttempts: t("error.tooManyAttempts"),
+      tooManyRequests: t("error.tooManyRequests"),
+      sendFailed: t("error.sendFailed"),
+      generic: tCommon("error.generic"),
+    },
+  };
+
+  return (
+    <div
+      data-theme="clay"
+      className="flex min-h-dvh flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]"
+    >
+      {/* Sur ordinateur, colonne du produit ; sur téléphone, simple bandeau (nom et langue). */}
+      <header className="flex flex-col gap-6 border-b border-border px-4 py-2 min-[56em]:border-e min-[56em]:border-b-0 min-[56em]:px-10 min-[56em]:pt-8 min-[56em]:pb-10">
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <p className="font-heading text-subtitle font-semibold min-[56em]:text-[1.25rem]">
+            <bdi>Rendo</bdi>
+          </p>
+          <LanguageSwitcher returnTo={PRO_LOGIN_PATH} />
+        </div>
+        <div className="hidden flex-1 flex-col justify-end gap-6 min-[56em]:flex">
+          <p className="max-w-[16ch] font-heading text-[2.25rem] leading-tight font-semibold">
+            {t("sideTitle")}
+          </p>
+          <p className="max-w-[36ch] text-text-muted">{t("sideText")}</p>
+        </div>
+      </header>
+      <main className="flex-1 bg-surface px-5 pt-6 pb-8 min-[56em]:px-14 min-[56em]:pt-12">
+        <LoginForm labels={labels} />
+      </main>
+    </div>
+  );
+}

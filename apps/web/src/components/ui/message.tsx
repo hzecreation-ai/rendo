@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { AlertIcon, InfoIcon, SuccessIcon } from "./icons";
+import { AlertIcon, InfoIcon, OfflineIcon, SuccessIcon } from "./icons";
 
-export type MessageVariant = "info" | "success" | "error";
+export type MessageVariant = "info" | "success" | "error" | "offline";
 
 const VARIANTS: Record<
   MessageVariant,
@@ -27,6 +27,13 @@ const VARIANTS: Record<
     iconClasses: "text-danger",
     role: "alert",
     Icon: AlertIcon,
+  },
+  // Hors ligne (maquette P1, état 3h) : gris neutre, annoncé poliment ; disparaît au retour du réseau.
+  offline: {
+    boxClasses: "border-cancelled bg-cancelled-bg",
+    iconClasses: "text-cancelled",
+    role: "status",
+    Icon: OfflineIcon,
   },
 };
 

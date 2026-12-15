@@ -1,0 +1,208 @@
+import { type DbClient, createDbClient } from "@rdv/db";
+import { createMigratedTestDatabase, dropTestDatabase } from "@rdv/db/testing";
+import { FakeEmailSender } from "@rdv/integrations";
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type Auth, SESSION_EXPIRES_IN_S, createAuth } from "./auth";
+import { INITIAL_LOGIN_STATE, type LoginFormState, runLoginStep } from "./login-flow";
+import { createLoginServices } from "./login-services";
+import { PRO_HOME_PATH, PRO_PROFILE_PATH } from "./paths";
+
+// Ticket 008 (CA1, CA4, CA6) : Better Auth branché sur une base jetable migrée, sans réseau.
+// Valeurs de test seulement : aucune n'est une vraie clé.
+const TEST_SECRET = "test-only-secret-not-used-anywhere-else-0123456789";
+
+let databaseUrl: string;
+let db: DbClient;
+let auth: Auth;
+
+beforeAll(async () => {
+  databaseUrl = await createMigratedTestDatabase();
+  db = createDbClient(databaseUrl);
+  auth = createAuth({
+    db,
+    baseURL: "https://rendo.example",
+    secret: TEST_SECRET,
+    sendLoginCode: async () => {},
+  });
+}, 60_000);
+
+afterAll(async () => {
+  await db?.$disconnect();
+  if (databaseUrl) await dropTestDatabase(databaseUrl);
+});
+
+const uniqueEmail = () => `pro-${randomUUID()}@example.com`;
+
+function services(emailSender = new FakeEmailSender({ log: () => {} }), clientIp = randomUUID()) {
+  return {
+    emailSender,
+    clientIp,
+    services: createLoginServices({
+      auth,
+      db,
+      emailSender,
+      locale: "fr",
+      requestHeaders: new Headers(),
+      rateLimitHashKey: "test-rate-limit-key",
+    }),
+  };
+}
+
+/** Code reçu dans le dernier e-mail du faux service (il est dans l'objet). */
+function codeFrom(sender: FakeEmailSender, email: string): string {
+  const subject = sender.lastMessageTo(email)?.subject ?? "";
+  return /(\d{6})/.exec(subject)?.[1] ?? "";
+}
+
+async function signInWithCode(email: string, code: string) {
+  return auth.api.signInEmailOTP({ body: { email, otp: code }, headers: new Headers(), returnHeaders: true });
+}
+
+describe("connexion par code e-mail (Better Auth)", () => {
+  it("le code a 6 chiffres et n'est gardé en base que sous forme d'empreinte", async () => {
+    const email = uniqueEmail();
+    const code = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    expect(code).toMatch(/^\d{6}$/);
+    const rows = await db.$queryRaw<{ value: string; expiresAt: Date }[]>`
+      SELECT "value", "expiresAt" FROM "Verification" WHERE "identifier" LIKE ${`%${email}%`}`;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.value).not.toContain(code);
+    // Valable 5 minutes.
+    const validityS = ((rows[0]?.expiresAt.getTime() ?? 0) - Date.now()) / 1000;
+    expect(validityS).toBeGreaterThan(290);
+    expect(validityS).toBeLessThanOrEqual(300);
+  });
+
+  it("première connexion : compte créé (adresse vérifiée, UUID de la base), cookie de session conforme", async () => {
+    const email = uniqueEmail();
+    const code = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    const { headers, response } = await signInWithCode(email, code);
+
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    expect(user.id).toBe(response.user.id);
+    expect(user.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(user.emailVerified).toBe(true);
+    expect(await db.professional.findUnique({ where: { userId: user.id } })).toBeNull();
+
+    const setCookie = headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain("__Secure-rendo.session_token=");
+    expect(setCookie).toMatch(/HttpOnly/i);
+    expect(setCookie).toMatch(/Secure/);
+    expect(setCookie).toMatch(/SameSite=Lax/i);
+    expect(setCookie).toContain(`Max-Age=${SESSION_EXPIRES_IN_S}`);
+
+    const session = await db.session.findFirstOrThrow({ where: { userId: user.id } });
+    const lifetimeDays = (session.expiresAt.getTime() - Date.now()) / (24 * 3600 * 1000);
+    expect(lifetimeDays).toBeGreaterThan(59.9);
+    expect(lifetimeDays).toBeLessThanOrEqual(60);
+  });
+
+  it("le cookie de session permet de retrouver la personne, la déconnexion le rend inutile", async () => {
+    const email = uniqueEmail();
+    const code = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    const { headers: signInHeaders } = await signInWithCode(email, code);
+    const cookie = (signInHeaders.get("set-cookie") ?? "").split(";")[0] ?? "";
+    const requestHeaders = new Headers({ cookie });
+
+    const session = await auth.api.getSession({ headers: requestHeaders });
+    expect(session?.user.email).toBe(email);
+
+    await auth.api.signOut({ headers: requestHeaders });
+    expect(await auth.api.getSession({ headers: requestHeaders })).toBeNull();
+  });
+
+  it("connexion suivante : même compte ; P2 tant que le profil manque, l'agenda ensuite", async () => {
+    const email = uniqueEmail();
+    const { services: real, emailSender, clientIp } = services();
+    const signIn = async () => {
+      const sent = await runLoginStep(
+        INITIAL_LOGIN_STATE,
+        { intent: "send", email, code: "", clientIp },
+        real,
+      );
+      const codeState = (sent as { state: LoginFormState }).state;
+      return runLoginStep(
+        codeState,
+        { intent: "verify", email, code: codeFrom(emailSender, email), clientIp },
+        real,
+      );
+    };
+
+    expect(await signIn()).toEqual({ kind: "redirect", path: PRO_PROFILE_PATH });
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    await db.professional.create({
+      data: { userId: user.id, displayName: "Nadia", profession: "Coach", slug: `nadia-${randomUUID()}` },
+    });
+    expect(await signIn()).toEqual({ kind: "redirect", path: PRO_HOME_PATH });
+    expect(await db.user.count({ where: { email } })).toBe(1);
+  });
+
+  it("code faux trois fois : « trop d'essais », et le bon code ne marche plus", async () => {
+    const email = uniqueEmail();
+    const { services: real } = services();
+    const code = await real.issueLoginCode(email);
+    const wrong = code === "000000" ? "111111" : "000000";
+    const results = [];
+    for (let i = 0; i < 3; i += 1) results.push((await real.signIn(email, wrong)).status);
+    results.push((await real.signIn(email, code)).status);
+    expect(results).toEqual(["WRONG_CODE", "WRONG_CODE", "WRONG_CODE", "TOO_MANY_ATTEMPTS"]);
+  });
+
+  it("code expiré (plus de 5 minutes) : refusé comme expiré", async () => {
+    const email = uniqueEmail();
+    const { services: real } = services();
+    const code = await real.issueLoginCode(email);
+    await db.verification.updateMany({
+      where: { identifier: { contains: email } },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    expect(await real.signIn(email, code)).toEqual({ status: "EXPIRED_CODE" });
+  });
+
+  it("un nouveau code remplace l'ancien", async () => {
+    const email = uniqueEmail();
+    const { services: real } = services();
+    const first = await real.issueLoginCode(email);
+    const second = await real.issueLoginCode(email);
+    if (first !== second) expect(await real.signIn(email, first)).toEqual({ status: "WRONG_CODE" });
+    expect((await real.signIn(email, second)).status).toBe("SIGNED_IN");
+  });
+
+  it("limitation de débit : au 4ᵉ envoi en un quart d'heure pour la même adresse, refus sans e-mail", async () => {
+    const email = uniqueEmail();
+    const sender = new FakeEmailSender({ log: () => {} });
+    const outcomes = [];
+    for (let i = 0; i < 4; i += 1) {
+      // Une adresse IP différente à chaque fois : seule la règle « par adresse e-mail » joue.
+      const { services: real, clientIp } = services(sender);
+      outcomes.push(
+        await runLoginStep(INITIAL_LOGIN_STATE, { intent: "send", email, code: "", clientIp }, real),
+      );
+    }
+    expect(outcomes.map((outcome) => (outcome as { state: LoginFormState }).state.error)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      "tooManyRequests",
+    ]);
+    expect(sender.sentMessages).toHaveLength(3);
+  });
+
+  it("limitation de débit : au 21ᵉ envoi depuis la même adresse IP, refus", async () => {
+    const sender = new FakeEmailSender({ log: () => {} });
+    const clientIp = randomUUID();
+    const errors = [];
+    for (let i = 0; i < 21; i += 1) {
+      const { services: real } = services(sender, clientIp);
+      const outcome = await runLoginStep(
+        INITIAL_LOGIN_STATE,
+        { intent: "send", email: uniqueEmail(), code: "", clientIp },
+        real,
+      );
+      errors.push((outcome as { state: LoginFormState }).state.error);
+    }
+    expect(errors.filter((error) => error === "tooManyRequests")).toHaveLength(1);
+    expect(errors.at(-1)).toBe("tooManyRequests");
+  });
+});
