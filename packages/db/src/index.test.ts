@@ -12,18 +12,22 @@ describe("exports de @rdv/db", () => {
       .map(([name]) => name)
       .sort();
     expect(functions).toEqual([
+      "PhoneTakenError",
       "RecordNotFoundError",
       "SlotTakenError",
       "createDbClient",
       "deleteExpiredRateLimitCounters",
       "findAccessLinkProfessional",
+      "findProAccountByUserId",
       "findProfessionalBySlug",
       "findProfessionalByUserId",
       "forProfessional",
       "getDb",
       "incrementRateLimitCounter",
       "isDatabaseReachable",
+      "isPhoneTakenByAnotherAccount",
       "isSlotOverlapError",
+      "saveProfessionalProfile",
     ]);
   });
 });

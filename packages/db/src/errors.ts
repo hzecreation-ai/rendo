@@ -78,3 +78,14 @@ export function isUniqueViolationError(error: unknown): boolean {
 export function translateSlotOverlap(error: unknown): unknown {
   return isSlotOverlapError(error) ? new SlotTakenError() : error;
 }
+
+/**
+ * Le numéro appartient déjà à un autre compte (numéro prouvé d'un autre utilisateur, ou numéro déclaré d'un autre
+ * professionnel ; ticket 009, CA6 ter). Le message ne dit jamais à qui.
+ */
+export class PhoneTakenError extends Error {
+  constructor() {
+    super("Ce numéro est déjà utilisé par un autre compte.");
+    this.name = "PhoneTakenError";
+  }
+}

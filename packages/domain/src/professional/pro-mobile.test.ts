@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { cleanPhoneInput, groupMoroccanMobileInput, maskPhoneNumber } from "./phone-input";
+import { parseProMobile } from "./pro-mobile";
+
+describe("numéro WhatsApp du professionnel (ticket 009, CA6 bis et CA6 quater)", () => {
+  it("accepte les formes courantes d'un mobile marocain et les enregistre au format international", () => {
+    const cases: [string, string][] = [
+      ["0612345678", "+212612345678"],
+      ["612345678", "+212612345678"],
+      ["+212 6 12 34 56 78", "+212612345678"],
+      ["00212-7.12.34.56.78", "+212712345678"],
+      ["0712345678", "+212712345678"],
+      ["712345678", "+212712345678"],
+      ["06 61 23 45 67", "+212661234567"],
+      ["06.61.23.45.67", "+212661234567"],
+      ["06-61-23-45-67", "+212661234567"],
+      ["661234567", "+212661234567"],
+      ["+212 661234567", "+212661234567"],
+      ["00212661234567", "+212661234567"],
+      ["07 70 11 22 33", "+212770112233"],
+      ["(06) 61 23 45 67", "+212661234567"],
+      // Le 0 gardé par habitude après l'indicatif.
+      ["+212 0661234567", "+212661234567"],
+      // Numéros du jeu de démonstration (fictifs).
+      ["+212600000001", "+212600000001"],
+    ];
+    for (const [input, e164] of cases) {
+      expect(parseProMobile(input), input).toEqual({ ok: true, e164 });
+    }
+  });
+
+  it("chiffres arabes orientaux : acceptés et convertis (choix du PO du 2026-12-15)", () => {
+    expect(parseProMobile("٠٦١٢٣٤٥٦٧٨")).toEqual({ ok: true, e164: "+212612345678" });
+    expect(parseProMobile("۰۷ ۱۲ ۳۴ ۵۶ ۷۸")).toEqual({ ok: true, e164: "+212712345678" });
+  });
+
+  it("vide, ou seulement des espaces : EMPTY", () => {
+    expect(parseProMobile("")).toEqual({ ok: false, error: "EMPTY" });
+    expect(parseProMobile("   ")).toEqual({ ok: false, error: "EMPTY" });
+  });
+
+  it("trop court, trop long, avec des lettres : INVALID", () => {
+    for (const input of [
+      "0612",
+      "06 61 23",
+      "0612 345 67",
+      "06123456789",
+      "+2126123456789",
+      "06a2345678",
+      "zéro six",
+      "+",
+      "--",
+      "0612345678".repeat(4),
+    ]) {
+      expect(parseProMobile(input), input).toEqual({ ok: false, error: "INVALID" });
+    }
+  });
+
+  it("fixe, numéro étranger ou numéro marocain qui n'est pas un mobile : NOT_MOROCCAN_MOBILE", () => {
+    for (const input of [
+      "0522123456",
+      "05 22 12 34 56",
+      "+212 522 123456",
+      "+33 6 12 34 56 78",
+      "0033 6 12 34 56 78",
+      "+1 514 555 0101",
+      "0800123456",
+    ]) {
+      expect(parseProMobile(input), input).toEqual({ ok: false, error: "NOT_MOROCCAN_MOBILE" });
+    }
+  });
+});
+
+describe("saisie du numéro, sans analyse (utilisable dans le navigateur)", () => {
+  it("nettoie séparateurs, 00 et 0 après +212", () => {
+    expect(cleanPhoneInput(" 06.61-23 45(67) ")).toBe("0661234567");
+    expect(cleanPhoneInput("00212 6 61")).toBe("+212661");
+    expect(cleanPhoneInput("+212 06 61")).toBe("+212661");
+    expect(cleanPhoneInput("abc")).toBe("abc");
+  });
+
+  it("remet en groupes un numéro qui a la forme d'un mobile, laisse le reste tel quel", () => {
+    expect(groupMoroccanMobileInput("0661234567")).toBe("6 61 23 45 67");
+    expect(groupMoroccanMobileInput("+212 661234567")).toBe("6 61 23 45 67");
+    expect(groupMoroccanMobileInput("770112233")).toBe("7 70 11 22 33");
+    expect(groupMoroccanMobileInput("06 61 23")).toBe("06 61 23");
+    expect(groupMoroccanMobileInput("05 22 12 34 56")).toBe("05 22 12 34 56");
+  });
+
+  it("masque le numéro pour les journaux", () => {
+    expect(maskPhoneNumber("+212612345612")).toBe("+2126••••12");
+    expect(maskPhoneNumber("+212")).toBe("••••");
+    expect(maskPhoneNumber("+212612345612")).not.toContain("345");
+  });
+});

@@ -15,8 +15,18 @@ export {
   findAccessLinkProfessional,
   findProfessionalBySlug,
   type AccessLinkProfessional,
+  type PublicProfessional,
 } from "./public-lookups";
-export { RecordNotFoundError, SlotTakenError, isSlotOverlapError } from "./errors";
+export { PhoneTakenError, RecordNotFoundError, SlotTakenError, isSlotOverlapError } from "./errors";
+// Ticket 009 : compte du professionnel connecté et écran P2 (aucune lecture de `Client` ni d'`Appointment`).
+export {
+  findProAccountByUserId,
+  isPhoneTakenByAnotherAccount,
+  saveProfessionalProfile,
+  type ProAccount,
+  type ProfessionalProfileInput,
+  type SavedProfessionalProfile,
+} from "./pro-account";
 export {
   findProfessionalByUserId,
   forProfessional,

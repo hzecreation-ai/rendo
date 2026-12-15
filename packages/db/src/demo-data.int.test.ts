@@ -26,6 +26,9 @@ describe("seedDemoData", () => {
 
     for (const pro of professionals) {
       expect(pro.user.email).toMatch(/@example\.com$/);
+      // Numéro déclaré, jamais prouvé (ADR 005, complément 2, point 9).
+      expect(pro.declaredPhoneE164).toMatch(/^\+21260000000[123]$/);
+      expect(pro.user.phoneNumber).toBeNull();
       expect(pro.weeklyAvailabilities.length).toBeGreaterThan(0);
       expect(pro.clients.length).toBeGreaterThan(0);
       expect(pro.appointments.some((appointment) => appointment.startsAt < now)).toBe(true);

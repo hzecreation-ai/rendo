@@ -1,0 +1,160 @@
+// Compte du professionnel connecté et écran P2 « Votre profil » (ticket 009 ; ADR 005, complément 2).
+//
+// Toutes ces fonctions partent de l'identifiant du compte de la **session** (jamais d'un paramètre envoyé par le
+// navigateur) et ne lisent ni `Client` ni `Appointment`. Le numéro saisi sur P2 est **déclaré** : il est écrit
+// seulement dans `Professional.declaredPhoneE164`, jamais dans `User.phoneNumber`, que la connexion par WhatsApp
+// lit (sinon un code reçu par le vrai titulaire du numéro ouvrirait ce compte).
+import {
+  type Locale,
+  generateShortSlug,
+  isAssignableSlug,
+  pickFreeSlug,
+  slugBaseFromName,
+} from "@rdv/domain";
+import type { DbClient } from "./client";
+import { PhoneTakenError, isUniqueViolationError } from "./errors";
+import type { Professional } from "./generated/prisma/client";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Ce que la garde des pages `/pro/…` doit savoir du compte connecté, lu en une seule requête. */
+export interface ProAccount {
+  /** Nom du compte (donné par Google au ticket 013 ; vide après un code e-mail) : prérempli sur P2. */
+  userName: string;
+  /** Adresse prouvée (code e-mail ou Google). */
+  hasProvenEmail: boolean;
+  /** Numéro prouvé par un code WhatsApp (`User.phoneNumber`, toujours vérifié par contrainte de la base). */
+  hasProvenPhone: boolean;
+  /** Profil du professionnel, `null` tant que P2 n'a pas été enregistré. */
+  professional: Professional | null;
+}
+
+/** Compte connecté et son profil, ou `null` si le compte n'existe pas. */
+export async function findProAccountByUserId(db: DbClient, userId: string): Promise<ProAccount | null> {
+  if (!UUID_PATTERN.test(userId)) return null;
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      name: true,
+      emailVerified: true,
+      phoneNumber: true,
+      phoneNumberVerified: true,
+      professional: true,
+    },
+  });
+  if (!user) return null;
+  return {
+    userName: user.name,
+    hasProvenEmail: user.emailVerified,
+    hasProvenPhone: user.phoneNumber !== null && user.phoneNumberVerified === true,
+    professional: user.professional,
+  };
+}
+
+/**
+ * Vrai si ce numéro appartient déjà à un **autre** compte : numéro prouvé d'un autre `User`, ou numéro déclaré d'un
+ * autre professionnel (ADR 005, complément 2, point 3). Le professionnel qui renvoie P2 avec son propre numéro
+ * n'est pas refusé.
+ */
+export async function isPhoneTakenByAnotherAccount(
+  db: DbClient,
+  userId: string,
+  phoneE164: string,
+): Promise<boolean> {
+  const [provenElsewhere, declaredElsewhere] = await Promise.all([
+    db.user.count({ where: { phoneNumber: phoneE164, NOT: { id: userId } } }),
+    db.professional.count({ where: { declaredPhoneE164: phoneE164, NOT: { userId } } }),
+  ]);
+  return provenElsewhere + declaredElsewhere > 0;
+}
+
+/** Ce que P2 enregistre (déjà normalisé et vérifié par `@rdv/domain`). */
+export interface ProfessionalProfileInput {
+  displayName: string;
+  profession: string;
+  /** Numéro déclaré, au format international (`+2126…`, `+2127…`). */
+  declaredPhoneE164: string;
+  /** Langue de l'interface au moment de l'inscription (ticket 009, CA5) ; ignorée si le profil existe déjà. */
+  locale: Locale;
+}
+
+/** Résultat de P2 : le profil enregistré, et s'il vient d'être créé (lien de réservation créé à ce moment). */
+export interface SavedProfessionalProfile {
+  professional: Professional;
+  isCreated: boolean;
+}
+
+/** Nombre d'essais si deux professionnels prennent le même lien au même instant. */
+const MAX_SLUG_ATTEMPTS = 5;
+
+/**
+ * Enregistre P2 pour le compte `userId` :
+ * - pas encore de profil : le crée, avec son lien de réservation (`slug`) tiré du nom, unique (ticket 009, CA4) ;
+ *   fuseau `Africa/Casablanca`, thème `CLAY` (valeurs par défaut de la base), langue de l'interface (CA5) ;
+ * - profil déjà là (compte créé avant le numéro, ou mise en route interrompue) : met à jour le nom, le métier et
+ *   le numéro ; le lien ne change jamais (architecture, partie 5.5).
+ *
+ * `PhoneTakenError` si le numéro appartient déjà à un autre compte, y compris quand deux enregistrements
+ * simultanés se le disputent (contrainte d'unicité de la base). `randomIndex(n)` : entier de 0 à n − 1, pour un
+ * lien tiré au hasard (nom sans lettre latine).
+ */
+export async function saveProfessionalProfile(
+  db: DbClient,
+  userId: string,
+  input: ProfessionalProfileInput,
+  randomIndex: (size: number) => number,
+): Promise<SavedProfessionalProfile> {
+  if (!UUID_PATTERN.test(userId)) throw new Error("Identifiant de compte invalide.");
+  const { displayName, profession, declaredPhoneE164, locale } = input;
+
+  for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
+    if (await isPhoneTakenByAnotherAccount(db, userId, declaredPhoneE164)) throw new PhoneTakenError();
+    try {
+      const existing = await db.professional.findUnique({ where: { userId }, select: { id: true } });
+      if (existing) {
+        const professional = await db.professional.update({
+          where: { userId },
+          data: { displayName, profession, declaredPhoneE164 },
+        });
+        return { professional, isCreated: false };
+      }
+      const slug = await chooseFreeSlug(db, displayName, randomIndex);
+      const professional = await db.professional.create({
+        data: { userId, displayName, profession, declaredPhoneE164, slug, locale },
+      });
+      return { professional, isCreated: true };
+    } catch (error) {
+      // Violation d'unicité : numéro pris entre-temps (on le redit au tour suivant), lien pris entre-temps (on en
+      // choisit un autre), ou profil créé entre-temps par un double envoi (on le met à jour).
+      if (!isUniqueViolationError(error)) throw error;
+    }
+  }
+  if (await isPhoneTakenByAnotherAccount(db, userId, declaredPhoneE164)) throw new PhoneTakenError();
+  throw new Error("Le lien de réservation n'a pas pu être créé.");
+}
+
+/**
+ * Premier lien libre tiré du nom (`nadia-tazi`, puis `nadia-tazi-2`…), sinon un lien court tiré au hasard. Les
+ * liens déjà pris qui commencent comme le nom sont lus en une seule requête.
+ */
+async function chooseFreeSlug(
+  db: DbClient,
+  displayName: string,
+  randomIndex: (size: number) => number,
+): Promise<string> {
+  const base = slugBaseFromName(displayName);
+  if (base !== "") {
+    const taken = await db.professional.findMany({
+      where: { slug: { startsWith: base } },
+      select: { slug: true },
+    });
+    const slug = pickFreeSlug(displayName, new Set(taken.map((row) => row.slug)));
+    if (slug) return slug;
+  }
+  // 31 × 31⁷ liens possibles : un lien déjà pris deux fois de suite est en pratique impossible.
+  for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
+    const slug = generateShortSlug(randomIndex);
+    if (isAssignableSlug(slug) && (await db.professional.count({ where: { slug } })) === 0) return slug;
+  }
+  throw new Error("Aucun lien court libre trouvé.");
+}

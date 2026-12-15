@@ -93,7 +93,9 @@ describe("suppression d'un client par son professionnel", () => {
       data: {
         name: "Client",
         email: `client-${randomUUID()}@example.com`,
-        phoneNumber: `+2126${Date.now() % 1e8}`,
+        // Numéro de connexion : toujours vérifié (contrainte du ticket 009).
+        phoneNumber: `+2126${String(Date.now() % 1e8).padStart(8, "0")}`,
+        phoneNumberVerified: true,
       },
     });
     await db.client.update({ where: { id: data.client.id }, data: { userId: clientUser.id } });

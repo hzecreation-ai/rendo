@@ -150,3 +150,12 @@ export function GlobeIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** Œil barré : « vos clients ne le voient pas » (numéro WhatsApp, maquette P2). */
+export function EyeOffIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.8 4.3 10 6-.5.8-1.6 2.2-3.2 3.5M6.5 7.5C4.5 8.8 2.9 10.8 2 12c1.2 1.7 5 6 10 6 1.5 0 2.9-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </Icon>
+  );
+}

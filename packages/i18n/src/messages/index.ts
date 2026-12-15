@@ -4,6 +4,8 @@ import arEmail from "./ar/email.json";
 import arLanding from "./ar/landing.json";
 import arNotFound from "./ar/notFound.json";
 import arProLogin from "./ar/proLogin.json";
+import arProProfile from "./ar/proProfile.json";
+import arProSetup from "./ar/proSetup.json";
 import arProSpace from "./ar/proSpace.json";
 import arSampleElements from "./ar/sampleElements.json";
 import frCommon from "./fr/common.json";
@@ -11,6 +13,8 @@ import frEmail from "./fr/email.json";
 import frLanding from "./fr/landing.json";
 import frNotFound from "./fr/notFound.json";
 import frProLogin from "./fr/proLogin.json";
+import frProProfile from "./fr/proProfile.json";
+import frProSetup from "./fr/proSetup.json";
 import frProSpace from "./fr/proSpace.json";
 import frSampleElements from "./fr/sampleElements.json";
 
@@ -28,6 +32,8 @@ const fr = {
   landing: frLanding,
   notFound: frNotFound,
   proLogin: frProLogin,
+  proProfile: frProProfile,
+  proSetup: frProSetup,
   proSpace: frProSpace,
   sampleElements: frSampleElements,
 };
@@ -40,6 +46,8 @@ const ar: Messages = {
   landing: arLanding,
   notFound: arNotFound,
   proLogin: arProLogin,
+  proProfile: arProProfile,
+  proSetup: arProSetup,
   proSpace: arProSpace,
   sampleElements: arSampleElements,
 };

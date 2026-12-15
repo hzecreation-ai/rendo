@@ -1,5 +1,10 @@
 import type { DbClient } from "@rdv/db";
-import { LOGIN_CODE_LENGTH, LOGIN_CODE_MAX_ATTEMPTS, LOGIN_CODE_VALIDITY_MIN } from "@rdv/domain";
+import {
+  LOGIN_CODE_LENGTH,
+  LOGIN_CODE_MAX_ATTEMPTS,
+  LOGIN_CODE_VALIDITY_MIN,
+  normalizeEmailAddress,
+} from "@rdv/domain";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
@@ -42,6 +47,12 @@ export function shouldUseSecureCookies(baseURL: string): boolean {
   return !isLocalHttp;
 }
 
+/** Les données d'un compte, avec l'adresse remise en forme (`normalizeEmailAddress`) si elle est donnée. */
+export function withNormalizedEmail<T extends object>(user: T): T {
+  const email = (user as { email?: unknown }).email;
+  return typeof email === "string" ? { ...user, email: normalizeEmailAddress(email) } : user;
+}
+
 export function createAuth(settings: AuthSettings) {
   return betterAuth({
     appName: "Rendo",
@@ -54,6 +65,14 @@ export function createAuth(settings: AuthSettings) {
     // IP) est appliquée par les actions de P1 (ticket 008, CA6).
     rateLimit: { enabled: false },
     telemetry: { enabled: false },
+    // Adresse toujours en minuscules sans espaces autour, quel que soit le chemin (code e-mail, Google, changement
+    // d'adresse) : une adresse = un compte (ADR 005, complément 2, point 3 ; contrainte `CHECK` de la base).
+    databaseHooks: {
+      user: {
+        create: { before: async (user) => ({ data: withNormalizedEmail(user) }) },
+        update: { before: async (user) => ({ data: withNormalizedEmail(user) }) },
+      },
+    },
     advanced: {
       // Identifiants UUID créés par la base (`@default(uuid())`, schéma du ticket 002).
       database: { generateId: false },

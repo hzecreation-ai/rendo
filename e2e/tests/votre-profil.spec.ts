@@ -1,0 +1,343 @@
+import { randomInt, randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import { createProfessionalProfile, type ProfessionalTheme, uniqueMobile } from "./helpers/database";
+import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
+
+// Ticket 009 : écran P2 « Votre profil » (nom, métier, numéro WhatsApp déclaré), fr et ar, trois thèmes.
+// Le jeu de démonstration (chargé avant les tests) déclare +212600000001 à +212600000003.
+
+const PROFILE_PATH = "/pro/profil";
+
+/** Lettres seules : un nom unique dont on connaît le lien (`nadia-<mot>`). */
+function uniqueWord(): string {
+  return Array.from({ length: 8 }, () => "abcdefghjkmnpqrstuvwxyz"[randomInt(23)]).join("");
+}
+
+/** Numéro au format international → forme tapée « 07 12 34 56 78 ». */
+function typed(e164: string): string {
+  return `0${e164.slice(4)}`.replace(/^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1 $2 $3 $4 $5");
+}
+
+const field = {
+  name: (page: Page) => page.getByLabel("Votre nom", { exact: true }),
+  profession: (page: Page) => page.getByLabel(/^Votre métier/),
+  phone: (page: Page) => page.getByLabel("Votre numéro WhatsApp"),
+};
+
+async function useArabic(page: Page, baseURL: string | undefined) {
+  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: baseURL! }]);
+}
+
+test.beforeEach(async ({ page }) => {
+  await useOwnClientIp(page);
+});
+
+test.describe("P2 en français", () => {
+  test("parcours : trois champs, « Continuer », lien créé, numéro jamais montré aux clients", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await signIn(page);
+
+    await expect(page).toHaveTitle("Votre profil · Rendo");
+    await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
+    await expect(page.getByText("Étape 1 sur 3 : votre profil")).toBeVisible();
+    const title = page.getByRole("heading", { level: 1, name: "Votre profil" });
+    await expect(title).toBeFocused();
+    await expect(page.locator("body")).not.toContainText(/thème|Argile/i);
+
+    // Nouveau compte par code e-mail : les trois champs sont vides.
+    await expect(field.name(page)).toHaveValue("");
+    await expect(field.profession(page)).toHaveValue("");
+    const phone = field.phone(page);
+    await expect(phone).toHaveValue("");
+    await expect(phone).toHaveAttribute("type", "tel");
+    await expect(phone).toHaveAttribute("inputmode", "tel");
+    await expect(phone).toHaveAttribute("autocomplete", "tel-national");
+    await expect(phone).toHaveAttribute("dir", "ltr");
+    await expect(page.getByText("Il sert à vous connecter. Vos clients ne le voient pas.")).toBeVisible();
+
+    const word = uniqueWord();
+    const e164 = uniqueMobile();
+    await field.name(page).fill(`Nadia ${word}`);
+    await field.profession(page).fill("Coach en prise de parole");
+    await phone.fill(`00212-${e164.slice(4, 5)}.${e164.slice(5)}`);
+    await phone.blur();
+    // Remis en groupes à la sortie du champ.
+    await expect(phone).toHaveValue(typed(e164).slice(1));
+
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page).toHaveURL(/\/pro$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Votre agenda" })).toBeVisible();
+
+    // Profil complet : P2 renvoie à l'agenda (CA6).
+    await page.goto(PROFILE_PATH);
+    await expect(page).toHaveURL(/\/pro$/);
+
+    // Page du lien : nom et métier, jamais le numéro, sous aucune forme (CA6 ter).
+    const response = await page.goto(`/nadia-${word}`);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: `Nadia ${word}` })).toBeVisible();
+    await expect(page.getByText("Coach en prise de parole")).toBeVisible();
+    const html = await page.content();
+    expect(html).not.toContain(e164.slice(4));
+    expect(html).not.toContain(e164.slice(-4));
+    expect(errors).toEqual([]);
+  });
+
+  test("nom et numéro oubliés : deux messages, focus dans le nom, aucune requête", async ({ page }) => {
+    await signIn(page);
+    const posts: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST") posts.push(request.url());
+    });
+    await field.name(page).fill("   ");
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByText("Indiquez le nom que verront vos clients.")).toBeVisible();
+    await expect(page.getByText("Indiquez votre numéro WhatsApp.")).toBeVisible();
+    await expect(field.name(page)).toBeFocused();
+    await expect(field.name(page)).toHaveAttribute("aria-invalid", "true");
+    await expect(field.phone(page)).toHaveAttribute("aria-invalid", "true");
+    // Erreur d'abord, aide ensuite (maquette, partie 7).
+    const describedBy = (await field.phone(page).getAttribute("aria-describedby")) ?? "";
+    expect(describedBy.split(" ")).toEqual(["pro-profile-phone-error", "pro-profile-phone-hint"]);
+    expect(posts).toEqual([]);
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+  });
+
+  test("numéro incomplet, fixe, étranger : message sous le champ, saisie gardée", async ({ page }) => {
+    await signIn(page);
+    await field.name(page).fill("Karim Alaoui");
+    await field.profession(page).fill("Coach sportif");
+    for (const [input, message] of [
+      ["06 61 23", "Ce numéro semble incomplet. Vérifiez-le."],
+      ["06a1234567", "Ce numéro semble incomplet. Vérifiez-le."],
+      ["05 22 12 34 56", "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07."],
+      ["+33 6 12 34 56 78", "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07."],
+    ] as const) {
+      await field.phone(page).fill(input);
+      await page.getByRole("button", { name: "Continuer" }).click();
+      await expect(page.getByText(message), input).toBeVisible();
+      await expect(field.phone(page)).toBeFocused();
+      await expect(field.phone(page)).toHaveValue(input);
+      await expect(field.name(page)).toHaveValue("Karim Alaoui");
+      await expect(field.profession(page)).toHaveValue("Coach sportif");
+    }
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+  });
+
+  test("numéro déjà utilisé par un autre compte : phoneTaken, rien sur l'autre compte", async ({ page }) => {
+    await signIn(page);
+    await field.name(page).fill("Sara Bennani");
+    // Numéro déclaré par un professionnel de démonstration.
+    await field.phone(page).fill("06 00 00 00 01");
+    await page.getByRole("button", { name: "Continuer" }).click();
+    const message = page.getByText(
+      "Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre.",
+    );
+    await expect(message).toBeVisible();
+    await expect(field.phone(page)).toBeFocused();
+    await expect(field.name(page)).toHaveValue("Sara Bennani");
+    await expect(page.locator("main")).not.toContainText(/Salma|demo/);
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+  });
+
+  test("compte sans numéro (créé avant le ticket 009) : renvoyé sur P2, nom gardé, lien inchangé", async ({
+    page,
+  }) => {
+    const email = await signIn(page);
+    const slug = `e2e-${randomUUID()}`;
+    createProfessionalProfile(email, "CLAY", slug, null);
+    await page.goto("/pro");
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+    await expect(field.name(page)).toHaveValue("Professionnel e2e");
+    await expect(field.profession(page)).toHaveValue("Coach");
+    await expect(field.phone(page)).toHaveValue("");
+    await field.phone(page).fill(typed(uniqueMobile()));
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page).toHaveURL(/\/pro$/);
+    expect((await page.goto(`/${slug}`))?.status()).toBe(200);
+  });
+
+  test("au clavier seul : nom, métier, numéro, puis « Continuer » avec Entrée", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "clavier : sur ordinateur");
+    await signIn(page);
+    await expect(page.getByRole("heading", { level: 1, name: "Votre profil" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(field.name(page)).toBeFocused();
+    await page.keyboard.type(`Nadia ${uniqueWord()}`);
+    await page.keyboard.press("Tab");
+    await expect(field.profession(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(field.phone(page)).toBeFocused();
+    await page.keyboard.type(typed(uniqueMobile()));
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Continuer" })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/pro$/);
+  });
+
+  test("aperçu (ordinateur) : nom et métier, jamais le numéro ; compteur près de la limite", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "l'aperçu n'existe que sur ordinateur");
+    await signIn(page);
+    const preview = page.getByRole("complementary", { name: "Ce que verront vos clients" });
+    await expect(preview).toBeVisible();
+    await expect(preview).toContainText("Votre nom");
+    await field.name(page).fill("Nadia Tazi");
+    await field.profession(page).fill("Coach");
+    await field.phone(page).fill("06 61 23 45 67");
+    await expect(preview).toContainText("NT");
+    await expect(preview).toContainText("Nadia Tazi");
+    await expect(preview).toContainText("Coach");
+    await expect(preview).not.toContainText(/61|\+212/);
+
+    const longName = "Centre de soutien scolaire Les Jardins de la Réussite Fès";
+    await field.name(page).fill(longName);
+    await expect(page.getByText(`${longName.length} caractères sur 60`)).toBeVisible();
+    await expect(preview).toContainText(longName);
+    await field.name(page).fill(`${longName}-abcdef`);
+    await expect(field.name(page)).toHaveValue(`${longName}-abc`.slice(0, 60));
+  });
+
+  test("hors ligne : message, rien ne part, saisie gardée", async ({ page, context }) => {
+    await signIn(page);
+    await field.name(page).fill("Nadia Tazi");
+    await field.phone(page).fill("06 61 23 45 67");
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(
+      page.getByText("Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez."),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/pro\/profil$/);
+    await expect(field.name(page)).toHaveValue("Nadia Tazi");
+    await context.setOffline(false);
+  });
+});
+
+test.describe("P2 sans JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("erreur renvoyée par le serveur, puis enregistrement", async ({ page }) => {
+    await signIn(page);
+    await field.name(page).fill("Nadia Tazi");
+    await field.phone(page).fill("05 22 12 34 56");
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(
+      page.getByText("Indiquez un numéro de mobile marocain, qui commence par 06 ou 07."),
+    ).toBeVisible();
+    await expect(field.name(page)).toHaveValue("Nadia Tazi");
+    await field.phone(page).fill(typed(uniqueMobile()));
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page).toHaveURL(/\/pro$/);
+  });
+});
+
+test.describe("P2 en arabe", () => {
+  test("parcours en arabe : textes, « +212 » à gauche, numéro de gauche à droite", async ({
+    page,
+    baseURL,
+  }) => {
+    await signIn(page);
+    await useArabic(page, baseURL);
+    await page.goto(PROFILE_PATH);
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page).toHaveTitle("ملفكم الشخصي · Rendo");
+    await expect(page.getByRole("heading", { level: 1, name: "ملفكم الشخصي" })).toBeVisible();
+    await expect(page.getByText("الخطوة 1 من 3: ملفكم الشخصي")).toBeVisible();
+    await expect(page.getByText("(اختياري)")).toBeVisible();
+
+    const phone = page.getByLabel("رقمكم على واتساب");
+    const prefix = page.getByText("+212", { exact: true });
+    const prefixBox = (await prefix.boundingBox())!;
+    const phoneBox = (await phone.boundingBox())!;
+    expect(prefixBox.x).toBeLessThan(phoneBox.x);
+
+    await page.getByRole("button", { name: "متابعة" }).click();
+    await expect(page.getByText("أدخلوا الاسم الذي سيراه زبائنكم.")).toBeVisible();
+    await expect(page.getByText("أدخلوا رقمكم على واتساب.")).toBeVisible();
+
+    await page.getByLabel("اسمكم", { exact: true }).fill("نادية التازي");
+    // Chiffres arabes orientaux : acceptés et convertis (choix du PO).
+    const e164 = uniqueMobile();
+    const eastern = typed(e164).replace(/\d/g, (digit) => String.fromCharCode(0x0660 + Number(digit)));
+    await phone.fill(eastern);
+    await page.getByRole("button", { name: "متابعة" }).click();
+    await expect(page).toHaveURL(/\/pro$/);
+    await expect(page.getByRole("heading", { level: 1, name: "جدول مواعيدكم" })).toBeVisible();
+  });
+});
+
+test.describe("P2 dans les trois thèmes (axe, petit écran)", () => {
+  for (const [stored, set] of [
+    ["CLAY", "clay"],
+    ["NIGHT_SAFFRON", "night-saffron"],
+    ["INK", "ink"],
+  ] as Array<[ProfessionalTheme, string]>) {
+    for (const locale of ["fr", "ar"] as const) {
+      test(`${set}, ${locale} : aucune violation critique ou sérieuse, avec et sans erreurs`, async ({
+        page,
+        baseURL,
+      }) => {
+        const email = await signIn(page);
+        createProfessionalProfile(email, stored, `e2e-${randomUUID()}`, null);
+        if (locale === "ar") await useArabic(page, baseURL);
+        await page.goto(PROFILE_PATH);
+        await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", set);
+        expect(await blockingAxeViolations(page)).toEqual([]);
+        await page.getByRole("button", { name: locale === "fr" ? "Continuer" : "متابعة" }).click();
+        await expect(page.locator("[aria-invalid=true]")).toHaveCount(1);
+        expect(await blockingAxeViolations(page)).toEqual([]);
+      });
+    }
+  }
+
+  test("320 px, police à 200 %, Nuit et safran, arabe : rien ne déborde, « Continuer » atteignable", async ({
+    page,
+    baseURL,
+  }) => {
+    const email = await signIn(page);
+    createProfessionalProfile(email, "NIGHT_SAFFRON", `e2e-${randomUUID()}`, null);
+    await useArabic(page, baseURL);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(PROFILE_PATH);
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await page.getByLabel("رقمكم على واتساب").fill("06 00 00 00 02");
+    await page.getByRole("button", { name: "متابعة" }).click();
+    await expect(
+      page.getByText("هذا الرقم مستعمل في حساب آخر. تحققوا منه أو أدخلوا رقمًا آخر."),
+    ).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+    const button = page.getByRole("button", { name: "متابعة" });
+    // Écran de 20 em de haut seulement : la barre du bas n'est pas fixée, elle ne cache rien (maquette, partie 6).
+    await expect
+      .poll(() => button.evaluate((element) => getComputedStyle(element.parentElement!).position))
+      .toBe("static");
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport();
+  });
+});
+
+test.describe("le numéro reste sur le serveur", () => {
+  test("aucune métadonnée de libphonenumber-js dans les scripts envoyés au navigateur (P1, P2)", async ({
+    page,
+  }) => {
+    const scripts: Promise<string>[] = [];
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "script") scripts.push(response.text().catch(() => ""));
+    });
+    await signIn(page);
+    await page.reload();
+    await expect(field.phone(page)).toBeVisible();
+    const bodies = await Promise.all(scripts);
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(bodies.filter((body) => body.includes("country_calling_codes"))).toEqual([]);
+  });
+});
