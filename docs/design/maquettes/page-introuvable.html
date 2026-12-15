@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette - page « introuvable » (ticket 032-b) - Rendo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Noto+Naskh+Arabic:wght@600&display=swap" rel="stylesheet">
+<style>
+/* ===================== BASE COMMUNE DES MAQUETTES (voir elements-de-base.html) ===================== */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--color-danger-hover:#8E0F3B;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="brand"]{--color-primary:#5B2A63;--color-on-primary:#FFFFFF;--color-primary-hover:#45204B;--color-primary-soft:#EFE4F0;--color-primary-text:#5B2A63;--color-text:#2A1830;--color-text-muted:#5E4F63;--color-bg:#F6F1E9;--color-surface:#FFFFFF;--color-nav-bg:#F6F1E9;--color-border-input:#8E8293;--color-border:#E3DACD;--color-disabled-bg:#ECE6EE;--color-disabled-text:#6E6072;--color-focus:#5B2A63;--color-avatar-bg:#EFE4F0;--color-avatar-text:#5B2A63;--radius-control:12px;--radius-button:999px;--radius-slot:999px;--radius-tag:999px;--radius-card:18px;--radius-avatar:12px;--shadow-card:0 2px 6px rgba(42,24,48,.05),0 12px 28px rgba(42,24,48,.08);--nav-active-mark:0px;--font-family:var(--font-fallback);--font-heading:"Fraunces",Georgia,"Times New Roman",serif}
+[data-theme="brand"][lang="ar"],[data-theme="brand"] [lang="ar"]{--font-heading:"Noto Naskh Arabic","Traditional Arabic","Times New Roman",serif}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:96ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px;font-family:system-ui,sans-serif}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:320px}
+.tel>.ecran{min-height:640px;display:flex;flex-direction:column}
+.ecran{font-family:var(--font-family);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol){margin:0;padding:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.75em;border-radius:var(--radius-button);border:2px solid transparent;font:inherit;font-weight:600;line-height:1.25;text-decoration:none;cursor:pointer;text-align:center}
+.btn-primary{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-primary:hover{background:var(--color-primary-hover)}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+/* ===================== FIN DE LA BASE COMMUNE ===================== */
+
+/* ---------- Propre à la page « introuvable » ---------- */
+.nf-entete{display:flex;align-items:center;padding:8px 16px;border-block-end:1px solid var(--color-border)}
+.ordi .nf-entete{padding:10px 40px}
+.p-logo{display:inline-flex;align-items:center;gap:.5em;font-family:var(--font-heading);font-weight:600;font-size:1.25em;color:var(--color-text);text-decoration:none;min-height:2.4em;padding-inline:.25em}
+.p-logo svg{width:1.5em;height:1.5em;flex:none}
+.nf-main{flex:1;display:flex;flex-direction:column;align-items:center;gap:1.5em;padding:2.5em 1.25em 2.5em;text-align:center}
+.ordi .nf-main{padding:72px 40px 104px;min-height:560px;justify-content:center}
+.nf-deco{width:5.5em;height:5.5em;flex:none}
+.ordi .nf-deco{width:7em;height:7em}
+.nf-langs{display:flex;flex-direction:column;gap:2em;width:100%;max-width:34em}
+.nf-bloc{display:flex;flex-direction:column;align-items:center;gap:1em}
+.nf-bloc+.nf-bloc{border-block-start:1px solid var(--color-border);padding-block-start:2em}
+.nf-bloc[lang="ar"]{line-height:1.7}
+.nf-titre{font-family:var(--font-heading);font-weight:600;font-size:1.625em;line-height:1.25;overflow-wrap:anywhere}
+.nf-bloc[lang="ar"] .nf-titre,.ecran[lang="ar"] .nf-titre{line-height:1.6}
+.nf-texte{color:var(--color-text-muted);max-width:32ch}
+.ordi .nf-langs{flex-direction:row;max-width:60em;gap:0}
+.ordi .nf-bloc{flex:1;padding:0 3em}
+.ordi .nf-bloc+.nf-bloc{border-block-start:0;padding-block-start:0;border-inline-start:1px solid var(--color-border)}
+.ordi .nf-titre{font-size:2.125em}
+.x2 .nf-main{padding:1.5em .75em}
+.x2 .nf-deco{width:3em;height:3em}
+.x2 .btn{width:100%;padding-inline:.75em}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <!-- Logo validé (décision 29) : « Le jour entouré » -->
+  <symbol id="s3" viewBox="0 0 64 64">
+    <path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/>
+    <circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/>
+  </symbol>
+  <!-- Décor de la page : le même trait de stylo, mais le jour entouré est vide -->
+  <symbol id="vide" viewBox="0 0 64 64">
+    <path style="fill:none;stroke:#5B2A63;stroke-width:3;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/>
+    <circle style="fill:none;stroke:#8E8293;stroke-width:1.5;stroke-dasharray:2.5 3" cx="33" cy="31.5" r="5.5"/>
+  </symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette à valider. Ce n'est pas encore la vraie page.</strong>Page « introuvable » : ce que voit quelqu'un qui ouvre une adresse qui n'existe pas, ou le lien d'un professionnel qui n'existe plus. Ce que tu valides : la mise en page en deux langues (français puis arabe, sur la même page), le dessin du « jour entouré, mais vide », les textes et le bouton « Aller à l'accueil ».</p>
+  <header>
+    <h1>Page « introuvable » (ticket 032-b, CA9)</h1>
+    <p class="chapeau">Identité du produit « Carnet » (crème et prune), jamais un thème : la page ne sait pas à quel professionnel on voulait aller, et ne doit rien en révéler. Deux cas : (1) une adresse qui ne correspond à rien — la page ne connaît pas la langue du visiteur, elle parle donc <strong>français puis arabe</strong> ; (2) un lien de professionnel inconnu ou supprimé — la langue du visiteur est connue, une seule langue. Aucun code technique affiché (pas de « 404 »). Fiche : <code>page-introuvable.md</code>.</p>
+  </header>
+
+  <!-- ======================================== 1. Bilingue ======================================== -->
+  <h2 class="section">1. Adresse qui ne correspond à rien : français puis arabe</h2>
+  <p class="section-note">Sur ordinateur, les deux langues côte à côte, le français à gauche et l'arabe à droite (comme sur bien des documents au Maroc). Sur téléphone, l'une sous l'autre. Chaque langue a son bouton, qui mène à l'accueil dans cette langue.</p>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1a. Ordinateur</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/rendez-vous-nadia</div></div>
+        <div class="ecran" data-theme="brand" lang="fr" dir="ltr">
+          <header class="nf-entete"><a class="p-logo" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a></header>
+          <main class="nf-main">
+            <svg class="nf-deco" aria-hidden="true"><use href="#vide"/></svg>
+            <div class="nf-langs">
+              <section class="nf-bloc" lang="fr" dir="ltr" aria-labelledby="o-fr">
+                <h1 class="nf-titre" id="o-fr">Cette page est introuvable</h1>
+                <p class="nf-texte">L'adresse a peut-être changé, ou la page n'existe plus. Si un professionnel vous a envoyé ce lien, demandez-lui le bon.</p>
+                <a class="btn btn-primary" href="#">Aller à l'accueil</a>
+              </section>
+              <section class="nf-bloc" lang="ar" dir="rtl" aria-labelledby="o-ar">
+                <h2 class="nf-titre" id="o-ar">هذه الصفحة غير موجودة</h2>
+                <p class="nf-texte">ربما تغيّر العنوان، أو لم تعد الصفحة موجودة. إذا أرسل إليكم مهنيّ هذا الرابط، اطلبوا منه الرابط الصحيح.</p>
+                <a class="btn btn-primary" href="#">الذهاب إلى الصفحة الرئيسية</a>
+              </section>
+            </div>
+          </main>
+        </div>
+      </div>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure>
+      <figcaption>1b. Téléphone</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr" dir="ltr">
+        <header class="nf-entete"><a class="p-logo" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a></header>
+        <main class="nf-main">
+          <svg class="nf-deco" aria-hidden="true"><use href="#vide"/></svg>
+          <div class="nf-langs">
+            <section class="nf-bloc" lang="fr" dir="ltr" aria-labelledby="t-fr">
+              <h1 class="nf-titre" id="t-fr">Cette page est introuvable</h1>
+              <p class="nf-texte">L'adresse a peut-être changé, ou la page n'existe plus. Si un professionnel vous a envoyé ce lien, demandez-lui le bon.</p>
+              <a class="btn btn-primary" href="#">Aller à l'accueil</a>
+            </section>
+            <section class="nf-bloc" lang="ar" dir="rtl" aria-labelledby="t-ar">
+              <h2 class="nf-titre" id="t-ar">هذه الصفحة غير موجودة</h2>
+              <p class="nf-texte">ربما تغيّر العنوان، أو لم تعد الصفحة موجودة. إذا أرسل إليكم مهنيّ هذا الرابط، اطلبوا منه الرابط الصحيح.</p>
+              <a class="btn btn-primary" href="#">الذهاب إلى الصفحة الرئيسية</a>
+            </section>
+          </div>
+        </main>
+      </div></div>
+      <p class="legende">Le bouton arabe se voit en faisant défiler un peu ; le haut de l'écran suffit à comprendre et à agir en français.</p>
+    </figure>
+    <figure>
+      <figcaption>1c. Petit téléphone (320 px), police à 200 %</figcaption>
+      <div class="tel w320"><div class="ecran x2" data-theme="brand" lang="fr" dir="ltr">
+        <header class="nf-entete"><a class="p-logo" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a></header>
+        <main class="nf-main">
+          <svg class="nf-deco" aria-hidden="true"><use href="#vide"/></svg>
+          <div class="nf-langs">
+            <section class="nf-bloc" lang="fr" dir="ltr" aria-labelledby="z-fr">
+              <h1 class="nf-titre" id="z-fr">Cette page est introuvable</h1>
+              <p class="nf-texte">L'adresse a peut-être changé, ou la page n'existe plus. Si un professionnel vous a envoyé ce lien, demandez-lui le bon.</p>
+              <a class="btn btn-primary" href="#">Aller à l'accueil</a>
+            </section>
+            <section class="nf-bloc" lang="ar" dir="rtl" aria-labelledby="z-ar">
+              <h2 class="nf-titre" id="z-ar">هذه الصفحة غير موجودة</h2>
+              <p class="nf-texte">ربما تغيّر العنوان، أو لم تعد الصفحة موجودة. إذا أرسل إليكم مهنيّ هذا الرابط، اطلبوا منه الرابط الصحيح.</p>
+              <a class="btn btn-primary" href="#">الذهاب إلى الصفحة الرئيسية</a>
+            </section>
+          </div>
+        </main>
+      </div></div>
+      <p class="legende">Le titre passe sur plusieurs lignes, les boutons prennent toute la largeur, le dessin rapetisse. La page défile, rien ne sort de l'écran.</p>
+    </figure>
+  </div>
+
+  <!-- ======================================== 2. Langue connue ======================================== -->
+  <h2 class="section">2. Lien de professionnel inconnu ou supprimé : une seule langue</h2>
+  <p class="section-note">Ici le site connaît la langue du visiteur : il n'affiche qu'elle. Mêmes textes, même dessin, même bouton. Le nom tapé dans l'adresse n'est jamais repris dans la page.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Téléphone, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr" dir="ltr">
+        <header class="nf-entete"><a class="p-logo" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a></header>
+        <main class="nf-main">
+          <svg class="nf-deco" aria-hidden="true"><use href="#vide"/></svg>
+          <div class="nf-langs">
+            <section class="nf-bloc">
+              <h1 class="nf-titre">Cette page est introuvable</h1>
+              <p class="nf-texte">L'adresse a peut-être changé, ou la page n'existe plus. Si un professionnel vous a envoyé ce lien, demandez-lui le bon.</p>
+              <a class="btn btn-primary is-focus" href="#">Aller à l'accueil</a>
+            </section>
+          </div>
+        </main>
+      </div></div>
+      <p class="legende">Le contour montre le focus clavier sur le bouton.</p>
+    </figure>
+    <figure>
+      <figcaption>2b. Téléphone, arabe</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="ar" dir="rtl">
+        <header class="nf-entete"><a class="p-logo" href="#" aria-label="روندو، الصفحة الرئيسية"><svg aria-hidden="true"><use href="#s3"/></svg>روندو</a></header>
+        <main class="nf-main">
+          <svg class="nf-deco" aria-hidden="true"><use href="#vide"/></svg>
+          <div class="nf-langs">
+            <section class="nf-bloc">
+              <h1 class="nf-titre">هذه الصفحة غير موجودة</h1>
+              <p class="nf-texte">ربما تغيّر العنوان، أو لم تعد الصفحة موجودة. إذا أرسل إليكم مهنيّ هذا الرابط، اطلبوا منه الرابط الصحيح.</p>
+              <a class="btn btn-primary" href="#">الذهاب إلى الصفحة الرئيسية</a>
+            </section>
+          </div>
+        </main>
+      </div></div>
+      <p class="legende">En arabe, l'en-tête montre le symbole et le nom arabe (décision 29). Le dessin n'est pas retourné.</p>
+    </figure>
+  </div>
+</div>
+</body>
+</html>

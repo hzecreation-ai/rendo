@@ -1,10 +1,31 @@
-# Maquettes de l'étape 3 — validées
+# Maquettes
+
+## À valider par toi (2026-12-15) : deux maquettes
+
+*Préparé par le designer le 2026-12-15. Statut : **à valider par le porteur**. Textes de P2 fixés par le product-owner ; textes de la page « introuvable » proposés par le designer, fixés ensuite par le product-owner ; l'arabe reste à faire relire par une personne de langue maternelle arabe.*
+
+| # | Fichier | Ce qui change ou ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `p2-votre-profil.html` (version 2) | « Votre profil » demande maintenant **votre numéro WhatsApp** (ta décision 34), sous le nom et le métier, séparé par un trait. « +212 » est déjà écrit ; une petite phrase dit « Il sert à vous connecter. Vos clients ne le voient pas. » L'aperçu sur ordinateur ne montre jamais le numéro. Messages si le numéro est incomplet, fixe ou étranger, ou déjà utilisé. Toujours « Étape 1 sur 3 » et un seul bouton « Continuer ». | 009 |
+| 2 | `page-introuvable.html` (nouvelle) | La page qui s'affiche quand une adresse ne mène à rien (faute de frappe, vieux lien, professionnel qui a supprimé son compte). Aux couleurs du produit, en **français puis arabe** sur la même page quand le site ne connaît pas la langue du visiteur. Un dessin (le « jour entouré » du logo, mais vide), un titre, une phrase, un bouton « Aller à l'accueil ». Aucun « 404 » à l'écran. | 032-b, 014 |
+
+**Ce que tu valides** :
+1. Sur « Votre profil » : la place du numéro (en dernier, sous un trait), le « +212 » déjà écrit, la phrase « Vos clients ne le voient pas ».
+2. Sur la page « introuvable » : la mise en page en deux langues (côte à côte sur ordinateur, l'une sous l'autre sur téléphone), le dessin, et la phrase « Si un professionnel vous a envoyé ce lien, demandez-lui le bon. »
+
+**Ce que ça coûte en temps** : le numéro ajoute un champ à la mise en route. Avec Google : 8 gestes au lieu de 7, environ 45 à 75 secondes en tout. Avec le code par e-mail : 11 gestes au lieu de 10, 80 à 125 secondes, à la limite des deux minutes si l'e-mail tarde (estimations, pas des mesures).
+
+Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te déplaît.
+
+---
+
+## Maquettes de l'étape 3 — validées
 
 *Statut : **validées par le porteur le 2026-12-14** (« Je valide tout », décision 23 de `docs/decisions.md`), avec les trois réponses par défaut.*
 
 *Préparé par le designer le 2026-12-14. Statut d'origine : à valider par toi (validé depuis, voir ci-dessus). Les textes sont aussi relus par le product-owner ; les textes arabes doivent être relus par une personne dont l'arabe est la langue maternelle avant le code.*
 
-## En bref
+### En bref
 - Voici les **six maquettes** des écrans de l'étape 3 : ta page de présentation, et le chemin d'un professionnel de « Créer votre compte » jusqu'à son lien partagé sur WhatsApp.
 - Chaque maquette est **une page à ouvrir d'un double-clic** (fichier `.html`). Un bandeau jaune en haut rappelle que ce sont des maquettes : les noms et les créneaux sont des exemples.
 - Chaque maquette a sa **fiche** (fichier `.md` du même nom) pour l'équipe : textes, règles, ce que le développeur devra vérifier.
@@ -17,7 +38,7 @@
 |---|---|---|---|
 | 1 | `page-de-presentation.html` | La page du produit, en entier, en français et en arabe | 033 |
 | 2 | `p1-connexion.html` | Créer son compte ou se connecter : Google, ou un code reçu par e-mail | 008, 013 |
-| 3 | `p2-votre-profil.html` | Étape 1 sur 3 : son nom et, s'il veut, son métier | 009 |
+| 3 | `p2-votre-profil.html` | Étape 1 sur 3 : son nom et, s'il veut, son métier (version 1 validée ; la version 2, avec le numéro WhatsApp, est à valider : voir plus haut) | 009 |
 | 4 | `p3-vos-creneaux.html` | Étape 2 sur 3 : la durée, les propositions à cocher, la semaine, visio ou sur place pour chaque plage | 010 |
 | 5 | `p4-votre-lien.html` | Étape 3 sur 3 : « Votre lien est prêt », « Partager sur WhatsApp » | 011 |
 | 6 | `elements-de-base.html` | Les briques communes (boutons, champs, messages, menu) dans les trois thèmes et l'identité du produit | 007, 032-a |
@@ -60,3 +81,4 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 ## Historique
 - 2026-12-14 — création (designer) : six maquettes de l'étape 3 et leurs fiches.
 - 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple `rdv-pro.exemple` par `rendo.ma` dans les six maquettes et leurs fiches (décision 28) ; rien d'autre ne change.
+- 2026-12-15 — deux maquettes à valider (designer) : P2 version 2 avec le numéro WhatsApp (décisions 34 et 35, ticket 009) et nouvelle page « introuvable » bilingue (ticket 032-b, CA9) ; parcours « deux minutes » recompté dans `p1-connexion.md` (partie 8).
