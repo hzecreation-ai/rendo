@@ -127,7 +127,60 @@ Aucune. Deux choix faits par le PO, signalés au chef de projet (proposition par
 - **Non vérifié sur appareil** (téléphone Android du porteur, iPhone) ; lecteur d'écran réel non essayé ; mode sombre forcé non vu ; chronométrage « deux minutes » (CA10) à faire sur la recette après la fusion ; arabe à faire relire par un locuteur natif.
 
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (15/12/2026)
+
+**Verdict : vert.** L'inscription compte deux étapes et finit sur l'agenda ; le bouton « Votre lien de réservation » ouvre la version unique de P4 ; aucun reste du « premier passage ». Aucun bloquant ni point important ; deux petites corrections et deux tests ajoutés par la QA.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint, types, unitaires et intégration, build).
+- `E2E_PORT=3222 pnpm test:e2e` : **861 réussis, 355 sautés, 0 échec** (4,3 min). BUG-002 non rencontré.
+- Après les ajouts QA : `votre-profil`, `vos-creneaux`, `votre-lien` sur les 4 projets : 295 réussis, 17 sautés, 0 échec.
+
+### Critères d'acceptation
+- CA1 : ✅ « Étape 1 sur 2 » / « Étape 2 sur 2 » (fr, ar) ; barre à 2 segments (1 puis 2 remplis), remplie de droite à gauche en arabe ; plus aucun « sur 3 » dans le code ni les textes (recherche). Tests e2e (assertions arabes complétées par la QA).
+- CA2 : ✅ `PRO_AFTER_SLOTS_PATH = PRO_HOME_PATH` ; « Enregistrer » → `/pro` sans paramètre (e2e `/pro$`, parcours « deux minutes » fr et ar) ; contexte Réglages inchangé (lecture de `actions.ts`) ; « Retour » de P3 → `/pro/profil?depuis=creneaux` (test existant vert).
+- CA3 : ✅ `<Link>` (`<a href="/pro/lien">`) à l'allure du bouton principal ; seul élément `bg-primary` de `main` ; ≥ 48 px (52) ; pleine largeur sur téléphone, largeur du texte sur ordinateur (contre-épreuve) ; marche sans JavaScript (e2e) ; ordre de lecture et Tab puis Entrée (fr, ar) ; captures regardées (Argile fr téléphone, Nuit et safran ar 320 px à 200 % : le texte passe à la ligne dans le bouton).
+- CA4 : ✅ P4 dans `ProMenuFrame`, ni coche, ni bandeau, ni « Aller à votre agenda », pas de focus forcé ; titre d'onglet « Votre lien · Rendo » ; reste de P4 couvert par les tests du ticket 011, tous verts.
+- CA5 : ✅ `?depuis=creneaux` ignoré : même page, adresse inchangée, aucune erreur de page (e2e) ; formulaire « Réessayer » sans champ caché ; `PRO_LINK_FIRST_VISIT_PATH` supprimée ; paramètre encore utilisé pour P2 seulement.
+- CA6 : ✅ « Rendo » lien vers `/pro`, nom « Rendo, votre agenda » / « Rendo، جدول مواعيدكم » (commence par le texte visible), avec et sans JavaScript (contre-épreuve). **Pas de piège pendant l'inscription** : `ProMenuFrame` ne sert qu'à l'agenda et à P4, tous deux gardés par `requireReadyPro` ; un professionnel au profil incomplet ne voit jamais ce lien (P2 et P3 gardent le bandeau sans lien), et s'il tapait `/pro` il serait renvoyé sur P2 (garde testée, T11-06).
+- CA7 : ✅ textes comparés par script au tableau : 5 textes affichés × 2 langues identiques ; 3 clés retirées absentes en fr et ar ; aucune utilisation restante (recherche dans `apps`, `packages`, `e2e`) ; aucune mention de fuseau (e2e sur l'agenda et P4). La vérification des clés du ticket 039 n'existe pas encore : contrôle fait par le script QA.
+- CA8 : ✅ tests adaptés et verts (voir ci-dessus).
+- CA9 : ⚠️ captures du développeur présentes (15 images) ; validation du porteur à obtenir. Aucune correction visible de la QA : pas de nouvelles captures.
+- CA10 : ⚠️ chronométrage à faire sur la recette après la fusion.
+
+### Conditions de vérification
+- Trois thèmes : axe sans violation bloquante sur l'agenda et P4 (fr, ar) ✅ ; police à 200 % à 320 px (Nuit et safran, fr et ar) ✅ ; téléphone et ordinateur ✅ ; RTL ✅ ; clavier (Chromium ordinateur) ✅ ; sans JavaScript ✅ ; mode sombre forcé : non vu.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `menu-frame.tsx` — le `px-1` de « Rendo » décale le nom de 4 px par rapport au contenu et au « Rendo » du bandeau de P2/P3 (visible sur les captures). Avis QA : acceptable ; si le designer veut l'aligner, `-ms-1` (ou `-mx-1`) garde la zone de 48 px sans décalage. Non corrigé (changement visible, à trancher par le designer).
+- Titre de P4 sans `tabIndex` : juste ; rien ne le focalise plus, et l'annonce de navigation de Next.js lit le titre de l'onglet.
+- Barre de progression vérifiée par la classe `bg-primary` : acceptable (la barre est `aria-hidden`, sans autre prise) et prouvée par contre-épreuve ; mais le test de P2 en arabe ne comptait pas les segments remplis (il passait avec 2 segments remplis) : complété par la QA.
+- Hors périmètre, déjà prévu au ticket 020 : P3 rouvert depuis P4 (« Indiquer vos créneaux ») montre « Étape 2 sur 2 » et « Enregistrer » ramène désormais à l'agenda (au lieu de P4) ; cohérent avec la décision 38.
+
+### Petites corrections faites par la QA (commits séparés)
+- `creneaux/actions.ts` : commentaire de 138 colonnes remis sous 110 (sans effet sur le code).
+
+### Tests ajoutés par la QA
+- `votre-profil.spec.ts` « parcours en arabe » : un seul segment rempli sur P2.
+- `vos-creneaux.spec.ts` « P3 en arabe, textes » : 2 segments, tous deux remplis.
+
+### Contre-épreuves
+- Remplissage `index <= current` dans `setup-header.tsx` → P2 fr rouge (« Expected 1, Received 2 ») ; P2 ar vert avant l'ajout QA, rouge après.
+- Bouton de l'agenda `buttonClassName()` + `self-start` → test « bouton principal, taille » rouge sur téléphone (210 px au lieu de > 372). Retirer seulement `isBlock` ne suffit pas à casser la pleine largeur (colonne flex qui étire ses enfants) : comportement juste, pas un défaut du test.
+- « Rendo » vers `/pro/creneaux` → test « depuis l'agenda … « Rendo » ramène à l'agenda » rouge (téléphone et ordinateur).
+- Tout annulé, `git diff` vide sur `apps/` ; site reconstruit et tests rejoués verts.
+
+### Non vérifié
+- Téléphone Android du porteur, iPhone (site ajouté à l'écran d'accueil : retour par « Rendo »), lecteur d'écran réel, mode sombre forcé.
+- Clavier dans Safari (tests sautés par réglage de Safari).
+- Validation des captures par le porteur (CA9), chronométrage (CA10), relecture de l'arabe par un locuteur natif.
 
 ## Recette PO (JJ/MM/AAAA)
 

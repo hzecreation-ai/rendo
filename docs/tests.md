@@ -477,6 +477,8 @@ Depuis le ticket 011-b (décision 38) : la mise en route compte deux étapes (P2
 
 Contre-épreuves faites (QA 011) : barre du bas non fixée → test « barre du bas » rouge ; adresse du site remplacée par `http://localhost:3000` en dur → test « premier passage » rouge (`localhost:3202` attendu) ; `encodeURIComponent` retiré → test unitaire « message entier encodé » rouge ; rendu du focus retiré de la copie de secours → test « copie sans presse-papiers moderne » rouge. Tout annulé.
 
+Contre-épreuves faites (QA 011-b) : remplissage de la barre en `index <= current` → P2 fr rouge (2 segments remplis au lieu de 1) et, après l'ajout QA, P2 ar rouge aussi ; bouton de l'agenda sans `isBlock` et `self-start` sur téléphone → test « bouton principal, taille » rouge (210 px au lieu de > 372) ; « Rendo » vers `/pro/creneaux` → test « depuis l'agenda … « Rendo » ramène à l'agenda » rouge. Tout annulé. À savoir : retirer seulement `isBlock` ne change rien sur téléphone (un enfant d'une colonne flex s'étire de lui-même), le test n'avait donc pas à échouer.
+
 Non couvert : téléphone Android du porteur et iPhone (ouverture de l'appli WhatsApp, vrai panneau de partage, police système au maximum, mode sombre forcé) ; WhatsApp Web sur un ordinateur non connecté ; lecteur d'écran réel ; état « Réessayer » (lecture des plages en échec : pas de moyen simple de faire échouer une seule requête) ; production sans `SITE_URL` ni `RENDER_EXTERNAL_URL` (le lien serait `localhost:3000`, voir ticket 011, revue) ; chronométrage à la main (CA5) ; arabe relu par un locuteur natif.
 
 ---
