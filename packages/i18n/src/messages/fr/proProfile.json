@@ -19,7 +19,7 @@
     "nameTooLong": "Votre nom doit compter {max} caractères au plus.",
     "professionTooLong": "Votre métier doit compter {max} caractères au plus.",
     "phoneRequired": "Indiquez votre numéro WhatsApp.",
-    "invalidPhone": "Ce numéro semble incomplet. Vérifiez-le.",
+    "invalidPhone": "Un numéro de mobile compte 10 chiffres, par exemple 06 12 34 56 78. Vérifiez-le.",
     "notMoroccanMobile": "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07.",
     "phoneTaken": "Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre.",
     "saveFailed": "Votre profil n'a pas pu être enregistré. Réessayez dans un instant."

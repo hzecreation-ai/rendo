@@ -29,6 +29,10 @@ describe("numéro WhatsApp du professionnel (ticket 009, CA6 bis et CA6 quater)"
       ["07 90 12 34 56", "+212790123456"],
       // Numéros du jeu de démonstration (fictifs).
       ["+212600000001", "+212600000001"],
+      // Indicatif sans + ni 00 (décision PO du 2026-12-15, recette).
+      ["212612345678", "+212612345678"],
+      ["212 7 12 34 56 78", "+212712345678"],
+      ["٢١٢٦٦١٢٣٤٥٦٧", "+212661234567"],
     ];
     for (const [input, e164] of cases) {
       expect(parseProMobile(input), input).toEqual({ ok: true, e164 });
@@ -52,6 +56,8 @@ describe("numéro WhatsApp du professionnel (ticket 009, CA6 bis et CA6 quater)"
       "0612 345 67",
       "06123456789",
       "+2126123456789",
+      "21261234567",
+      "2126123456789",
       "06a2345678",
       "zéro six",
       "+",
@@ -99,6 +105,7 @@ describe("saisie du numéro, sans analyse (utilisable dans le navigateur)", () =
   it("ne remet en groupes qu'un numéro que le serveur acceptera (maquette, point 9)", () => {
     expect(groupMoroccanMobileInput("00212-6.83.12.34.56")).toBe("6 83 12 34 56");
     expect(groupMoroccanMobileInput("٠٧٩٠١٢٣٤٥٦")).toBe("7 90 12 34 56");
+    expect(groupMoroccanMobileInput("212612345678")).toBe("6 12 34 56 78");
     for (const refused of ["0912345678", "0112345678", "+33 6 12 34 56 78", "06123456789", "06a2345678"]) {
       expect(groupMoroccanMobileInput(refused), refused).toBe(refused);
       expect(parseProMobile(refused).ok, refused).toBe(false);

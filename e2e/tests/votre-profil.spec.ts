@@ -111,8 +111,8 @@ test.describe("P2 en français", () => {
     await field.name(page).fill("Karim Alaoui");
     await field.profession(page).fill("Coach sportif");
     for (const [input, message] of [
-      ["06 61 23", "Ce numéro semble incomplet. Vérifiez-le."],
-      ["06a1234567", "Ce numéro semble incomplet. Vérifiez-le."],
+      ["06 61 23", "Un numéro de mobile compte 10 chiffres, par exemple 06 12 34 56 78. Vérifiez-le."],
+      ["06a1234567", "Un numéro de mobile compte 10 chiffres, par exemple 06 12 34 56 78. Vérifiez-le."],
       ["05 22 12 34 56", "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07."],
       ["+33 6 12 34 56 78", "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07."],
       ["09 12 34 56 78", "Indiquez un numéro de mobile marocain, qui commence par 06 ou 07."],

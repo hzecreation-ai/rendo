@@ -76,7 +76,7 @@ Arabe : pluriel poli, mots du Maroc, chiffres occidentaux ; **à faire relire pa
 | `proProfile.phoneLabel` | fr : « Votre numéro WhatsApp » ; ar : « رقمكم على واتساب » | ☑ (2026-12-15) |
 | `proProfile.phoneHint` | fr : « Il sert à vous connecter. Vos clients ne le voient pas. » ; ar : « يُستعمل لتسجيل دخولكم. لا يراه زبائنكم. » | ☑ (2026-12-15) |
 | `proProfile.error.phoneRequired` | fr : « Indiquez votre numéro WhatsApp. » ; ar : « أدخلوا رقمكم على واتساب. » | ☑ (2026-12-15) |
-| `proProfile.error.invalidPhone` | fr : « Ce numéro semble incomplet. Vérifiez-le. » ; ar : « يبدو أن هذا الرقم غير مكتمل. تحققوا منه. » | ☑ (2026-12-15) |
+| `proProfile.error.invalidPhone` | fr : « Un numéro de mobile compte 10 chiffres, par exemple 06 12 34 56 78. Vérifiez-le. » ; ar : « يتكون رقم الهاتف المحمول من 10 أرقام، مثلًا 06 12 34 56 78. تحققوا منه. » | ☑ (2026-12-15) |
 | `proProfile.error.notMoroccanMobile` | fr : « Indiquez un numéro de mobile marocain, qui commence par 06 ou 07. » ; ar : « أدخلوا رقم هاتف محمول مغربي يبدأ بـ 06 أو 07. » | ☑ (2026-12-15) |
 | `proProfile.error.phoneTaken` | fr : « Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre. » ; ar : « هذا الرقم مستعمل في حساب آخر. تحققوا منه أو أدخلوا رقمًا آخر. » | ☑ (2026-12-15) |
 
@@ -107,6 +107,7 @@ Aucune.
   - **Chiffres arabes orientaux dans le numéro** (choix laissé en CA6 quater) : **acceptés et convertis** (« ٠٦١٢٣٤٥٦٧٨ » → `+212612345678`) [P], comme le code collé du ticket 008.
   - **Points de la maquette (partie 12) confirmés** : `autocomplete="tel-national"` (cohérent avec « +212 » affiché devant) ; remise en groupes du numéro à la sortie du champ, gardée.
 - 2026-12-15, architecte (question du développeur) : la règle "valide de type MOBILE selon libphonenumber-js/max" est remplacée par une règle de forme : tout numéro marocain à 10 chiffres qui commence par 06 ou 07 (`^\+212[67][0-9]{8}$`). Raison : la bibliothèque refuse les blocs 06/07 non encore attribués (0683, 0685, 0686, 0729, 0732 à 0739, 074x, 0756 à 0759, 079x) et prendrait du retard sur chaque nouveau bloc de l'ANRT (752, 753, 784, 785 attribués en 2025). La preuve du numéro reste le code WhatsApp de l'étape 9.
+- 2026-12-15, PO (recette) : (1) texte de `proProfile.error.invalidPhone` remplacé, car il s'affiche aussi pour un numéro trop long ou avec des lettres : fr « Un numéro de mobile compte 10 chiffres, par exemple 06 12 34 56 78. Vérifiez-le. » ; ar « يتكون رقم الهاتف المحمول من 10 أرقام، مثلًا 06 12 34 56 78. تحققوا منه. ». (2) La forme `212612345678` (indicatif sans + ni 00 : 12 chiffres commençant par 2126 ou 2127), courante quand on copie depuis un carnet d'adresses, est acceptée comme `+212612345678`.
 - 2026-12-15, architecte : la normalisation est **propre au professionnel** (mobiles marocains seulement) ; le numéro du client (ticket 015) garde sa propre règle (marocain ou étranger, fixe accepté s'il a WhatsApp), dans une fonction voisine de `packages/domain` qui peut partager le nettoyage de la saisie.
 
 ## Réalisation (développeur, 15/12/2026)

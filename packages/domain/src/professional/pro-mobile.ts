@@ -41,6 +41,9 @@ export function parseProMobile(input: string): ProMobileResult {
   let nationalDigits: string;
   if (cleaned.startsWith(MOROCCO_CALLING_CODE)) {
     nationalDigits = cleaned.slice(MOROCCO_CALLING_CODE.length);
+  } else if (/^212[67][0-9]{8}$/.test(cleaned)) {
+    // Indicatif sans « + » ni « 00 » (copie depuis un carnet d'adresses) : décision PO du 2026-12-15 (recette).
+    nationalDigits = cleaned.slice(MOROCCO_CALLING_CODE.length - 1);
   } else if (cleaned.startsWith("+")) {
     // Indicatif d'un autre pays (+33, 0033…) : jamais un mobile marocain.
     return { ok: false, error: "NOT_MOROCCAN_MOBILE" };
