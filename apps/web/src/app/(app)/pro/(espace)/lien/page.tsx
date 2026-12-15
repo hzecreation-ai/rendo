@@ -3,16 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
-import { PRO_HOME_PATH, PRO_LINK_PATH, PRO_SLOTS_PATH } from "../../../../../auth/paths";
+import { PRO_LINK_PATH, PRO_SLOTS_PATH } from "../../../../../auth/paths";
 import { Button } from "../../../../../components/ui/button";
-import { CheckIcon, NextIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
 import { bookingLinkOf } from "../../../../../pro-link/booking-link";
 import { siteOrigin } from "../../../../../seo/site";
 import { requireReadyPro } from "../../../../../server/pro-guard";
 import { ProMenuFrame } from "../menu-frame";
-import { SETUP_STEP_COUNT, SetupHeader } from "../setup-header";
 import { LinkShare } from "./link-share";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,11 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("title")} · Rendo` };
 }
 
-const TITLE_ID = "pro-link-title";
-
 const TITLE_CLASSES =
   "font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] " +
-  "focus:outline-none focus-visible:outline-2 min-[56em]:text-title-lg";
+  "min-[56em]:text-title-lg";
 
 const TEXT_LINK_CLASSES =
   "inline-flex min-h-12 items-center gap-1.5 px-1 font-semibold text-primary-text underline underline-offset-[3px]";
@@ -45,46 +40,25 @@ async function readLinkScreen(): Promise<{ slug: string; hasSlots: boolean } | n
 
 /**
  * Écran P4 « Votre lien » (ticket 011 ; maquette `p4-votre-lien.md`) : le lien de réservation, « Partager sur
- * WhatsApp » (action principale) et « Copier le lien ». Deux situations, une seule adresse :
- * - premier passage (`?depuis=creneaux`, après « Enregistrer » de P3) : étape 3 sur 3, coche, « Votre lien est
- *   prêt », focus sur le titre, « Aller à votre agenda » ;
- * - ensuite (menu de l'espace) : titre « Votre lien », sans coche ni lien vers l'agenda.
- * Le lien est construit à partir de l'adresse du site lue dans l'environnement (CA3). Aucune mention de fuseau.
+ * WhatsApp » (action principale) et « Copier le lien ». Une seule version, dans le cadre de l'espace, ouverte
+ * depuis l'agenda (ticket 011-b, décision 38 : le lien n'est plus une étape de la mise en route). Les paramètres de
+ * l'adresse sont ignorés : un ancien favori `?depuis=creneaux` montre la même page. Le lien est construit à partir
+ * de l'adresse du site lue dans l'environnement (ticket 011, CA3). Aucune mention de fuseau.
  */
-export default async function ProLinkPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const isFirstVisit = (await searchParams)[BACK_FROM_SLOTS_PARAM] === BACK_FROM_SLOTS_VALUE;
-  const [screen, t, tSetup, tCommon, tSpace] = await Promise.all([
+export default async function ProLinkPage() {
+  const [screen, t, tCommon] = await Promise.all([
     readLinkScreen(),
     getTranslations("proLink"),
-    getTranslations("proSetup"),
     getTranslations("common"),
-    getTranslations("proSpace"),
   ]);
   // Adresse publique du site (variable d'environnement, jamais en dur) suivie du lien du professionnel.
   const link = screen ? bookingLinkOf(siteOrigin(process.env), screen.slug) : "";
-  const title = isFirstVisit ? t("titleReady") : t("title");
 
   const top = (
-    <>
-      {isFirstVisit ? (
-        <span
-          aria-hidden="true"
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-success-bg text-success"
-        >
-          <CheckIcon className="size-[1.75em]!" strokeWidth={2} />
-        </span>
-      ) : null}
-      <div className="flex flex-col gap-2">
-        <h1 id={TITLE_ID} tabIndex={-1} className={TITLE_CLASSES}>
-          {title}
-        </h1>
-        {screen ? <p className="text-text-muted">{t("intro")}</p> : null}
-      </div>
-    </>
+    <div className="flex flex-col gap-2">
+      <h1 className={TITLE_CLASSES}>{t("title")}</h1>
+      {screen ? <p className="text-text-muted">{t("intro")}</p> : null}
+    </div>
   );
 
   const content = screen ? (
@@ -102,8 +76,6 @@ export default async function ProLinkPage({
       }}
       link={link}
       shareMessage={t("shareMessage", { link })}
-      titleId={TITLE_ID}
-      isFocusOnArrival={isFirstVisit}
       top={top}
       notice={
         screen.hasSlots ? null : (
@@ -115,19 +87,7 @@ export default async function ProLinkPage({
           </Message>
         )
       }
-      bottom={
-        <>
-          <p className="text-message text-text-muted">{t("tip")}</p>
-          {isFirstVisit ? (
-            <div className="border-t border-border pt-2">
-              <Link href={PRO_HOME_PATH} className={TEXT_LINK_CLASSES}>
-                {t("goToAgenda")}
-                <NextIcon className="rtl:-scale-x-100" />
-              </Link>
-            </div>
-          ) : null}
-        </>
-      }
+      bottom={<p className="text-message text-text-muted">{t("tip")}</p>}
     />
   ) : (
     // Le lien n'a pas pu être lu : « Réessayer » devient l'action principale, sans bouton de partage. Un simple
@@ -136,24 +96,10 @@ export default async function ProLinkPage({
       {top}
       <Message variant="error">{t("loadFailed")}</Message>
       <form method="get" action={PRO_LINK_PATH}>
-        {isFirstVisit ? (
-          <input type="hidden" name={BACK_FROM_SLOTS_PARAM} value={BACK_FROM_SLOTS_VALUE} />
-        ) : null}
         <Button type="submit">{tCommon("retry")}</Button>
       </form>
     </main>
   );
 
-  return isFirstVisit ? (
-    <>
-      <SetupHeader
-        current={3}
-        stepLabel={tSetup("step", { current: 3, total: SETUP_STEP_COUNT, name: tSetup("stepName.link") })}
-        signOutLabel={tSpace("signOut")}
-      />
-      {content}
-    </>
-  ) : (
-    <ProMenuFrame>{content}</ProMenuFrame>
-  );
+  return <ProMenuFrame>{content}</ProMenuFrame>;
 }

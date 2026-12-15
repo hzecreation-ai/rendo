@@ -1,6 +1,6 @@
 # Ticket 011-b — Le lien de réservation sort de l'inscription
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
@@ -96,17 +96,36 @@ Aucune. Deux choix faits par le PO, signalés au chef de projet (proposition par
   - **Après ce ticket** : consigne datée ajoutée aux fiches 016 (agenda et navigation) et 020 (Réglages) pour que l'accès au lien depuis l'agenda ne disparaisse pas ; notes datées dans les fiches 010 (CA6) et 011 (CA4, CA5).
   - **Maquette P4** : les états « premier passage » (1a, 2a, 2b de la planche) ne s'appliquent plus ; le reste de la maquette vaut toujours. À noter dans l'historique de la maquette par le designer.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 15/12/2026)
+
+### Ce qui a été fait
+- **Deux étapes** : `SETUP_STEP_COUNT = 2`, barre à 2 colonnes ; P2 « Étape 1 sur 2 », P3 « Étape 2 sur 2 » (CA1).
+- **Fin de l'inscription** : `PRO_AFTER_SLOTS_PATH = PRO_HOME_PATH` ; `PRO_LINK_FIRST_VISIT_PATH` supprimée ; « Enregistrer » de P3 (première mise en route) ouvre `/pro`. Les Réglages (`context="settings"`) et « Retour » vers `/pro/profil?depuis=creneaux` sont inchangés (CA2, CA5).
+- **Agenda** : sous la phrase provisoire, `proSpace.agenda.linkHint` puis le lien `proSpace.agenda.openLink` vers `/pro/lien`, à l'allure du bouton principal (`buttonClassName({ isBlock: true })`) : pleine largeur dans le fil sur téléphone, largeur du texte à partir de `md` (même point de rupture que la mise en page de l'agenda) ; 52 px de haut (CA3).
+- **P4 version unique** : plus de lecture de `searchParams` ; plus de coche, de bandeau, de « Aller à votre agenda », ni de focus forcé (prop `isFocusOnArrival`/`titleId` retirée de `LinkShare`) ; « Réessayer » ne renvoie plus de paramètre ; toujours dans `ProMenuFrame` (CA4, CA5).
+- **« Rendo » vers l'agenda** dans `ProMenuFrame` (`next/link`, `aria-label` = `proSpace.homeLink`, zone de 48 px) (CA6).
+- **Textes** : 3 clés ajoutées (fr, ar, caractère pour caractère du tableau), 3 clés retirées (`proSetup.stepName.link`, `proLink.titleReady`, `proLink.goToAgenda`) (CA7).
 
 ### Fichiers modifiés
-Attendus (indicatif) : `apps/web/src/app/(app)/pro/(espace)/setup-header.tsx` (`SETUP_STEP_COUNT = 2`, grille à 2 colonnes), `lien/page.tsx` (version unique), `(menu)/page.tsx` (texte et bouton), `menu-frame.tsx` (« Rendo » en lien), `apps/web/src/auth/paths.ts`, `packages/i18n/src/messages/{fr,ar}/proSetup.json`, `proLink.json`, `proSpace.json`, les tests e2e cités au CA8, `docs/tests.md`.
+- `apps/web/src/app/(app)/pro/(espace)/setup-header.tsx`, `menu-frame.tsx`, `layout.tsx` (commentaire), `(menu)/page.tsx`, `lien/page.tsx`, `lien/link-share.tsx`, `creneaux/actions.ts` (commentaire)
+- `apps/web/src/auth/paths.ts`
+- `packages/i18n/src/messages/{fr,ar}/proSetup.json`, `proLink.json`, `proSpace.json`
+- e2e : `votre-lien.spec.ts` (tests « premier passage » réécrits ; nouveaux : `?depuis=creneaux` ignoré, « depuis l'agenda » + « Rendo », bloc « agenda : bouton » fr/ar — taille, largeur téléphone/ordinateur, ordre de lecture, clavier Tab puis Entrée, 320 px à 200 % ; axe dans les trois thèmes sur P4 et l'agenda ; parcours « deux minutes » jusqu'à l'agenda puis P4 ; sans JavaScript : « Rendo » et bouton de l'agenda), `vos-creneaux.spec.ts` (« sur 2 », 2 segments remplis, fin d'adresse `/pro$`), `votre-profil.spec.ts` (« sur 2 », 2 segments, remplissage de droite à gauche en arabe), `captures-011.spec.ts` (plus de premier passage), nouveau `captures-011b.spec.ts` (CA9)
+- `docs/tests.md` § 7.8 (T11-05, 07, 08, 09 mis à jour ; T11-10 à T11-13 ajoutés)
 
 ### Comment tester
-1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
+1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert. Résultat du 15/12/2026 : `pnpm check` vert (691 tests unitaires et d'intégration : web 196, db 118, domain 274, i18n 40, integrations 8, jobs 55) ; `pnpm test:e2e` (`E2E_PORT=3212`) 861 réussis, 355 sautés, 0 échec.
 2. Tests ciblés : `votre-profil.spec.ts`, `vos-creneaux.spec.ts`, `votre-lien.spec.ts`.
 3. À la main : `pnpm dev`, nouveau compte, P2 (« Étape 1 sur 2 »), P3 (« Étape 2 sur 2 », cocher « En semaine, en journée »), « Enregistrer » → agenda avec le bouton ; bouton → P4 « Votre lien » ; « Rendo » → agenda ; ouvrir `/pro/lien?depuis=creneaux` → même page que `/pro/lien`.
+4. Captures (CA9) : `CAPTURES_DIR=… pnpm exec playwright test captures-011b --project=chromium-phone --project=chromium-desktop` depuis `e2e/`. Faites le 15/12/2026 dans `docs/captures/011-b/` (15 images, non versionnées) : agenda A, B, C (fr, téléphone et ordinateur), A en arabe (téléphone et ordinateur), agenda 320 px à 200 % (Nuit et safran, fr et ar), P2 « Étape 1 sur 2 » et P3 « Étape 2 sur 2 » (téléphone, fr et ar), P4 ouvert par `?depuis=creneaux`. À valider par le porteur.
 
 ### Points d'attention pour la revue
+- **Choix** : `PRO_LINK_PATH` gardée ; `BACK_FROM_SLOTS_PARAM` ne sert plus qu'à P2. Le titre de P4 n'a plus `tabIndex={-1}` ni `id` (plus rien ne le focalise).
+- **« Rendo »** : `px-1` ajouté pour la zone de 48 px ; le nom est donc décalé de 4 px par rapport au contenu (visible sur les captures, sans gêne). Le bandeau de mise en route (P2, P3) est inchangé.
+- La barre de progression est vérifiée par la classe `bg-primary` des segments (elle est `aria-hidden`, sans autre prise).
+- Hors périmètre, non touché : P3 rouvert plus tard (lien « Indiquer vos créneaux » de P4) montre encore « Étape 2 sur 2 » (prévu au ticket 020).
+- **Non vérifié sur appareil** (téléphone Android du porteur, iPhone) ; lecteur d'écran réel non essayé ; mode sombre forcé non vu ; chronométrage « deux minutes » (CA10) à faire sur la recette après la fusion ; arabe à faire relire par un locuteur natif.
+
 
 ## Revue + QA (JJ/MM/AAAA)
 

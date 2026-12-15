@@ -6,8 +6,8 @@ import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } fro
 // Ticket 010 : écran P3 « Vos créneaux » (durée, propositions, semaine, visio ou sur place), fr et ar, trois thèmes.
 
 const SLOTS_PATH = "/pro/creneaux";
-/** Écran ouvert après P3 au premier passage : P4 « Votre lien » (ticket 011). */
-const AFTER_SLOTS = /\/pro\/lien\?depuis=creneaux$/;
+/** Écran ouvert après P3 à la première mise en route : l'agenda (ticket 011-b, décision 38). */
+const AFTER_SLOTS = /\/pro$/;
 const DAYS_FR = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const DAYS_AR = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"];
 
@@ -60,7 +60,10 @@ test.describe("P3 en français", () => {
     await openSlots(page);
     await expect(page).toHaveTitle("Vos créneaux · Rendo");
     await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
-    await expect(page.getByText("Étape 2 sur 3 : vos créneaux")).toBeVisible();
+    await expect(page.getByText("Étape 2 sur 2 : vos créneaux")).toBeVisible();
+    // Barre de progression : 2 segments, tous deux remplis (ticket 011-b).
+    await expect(page.locator("header ol li")).toHaveCount(2);
+    await expect(page.locator("header ol li.bg-primary")).toHaveCount(2);
     await expect(page.getByRole("radio", { name: "60 min" })).toBeChecked();
     await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
     for (const name of ["En semaine, en journée", "En semaine, le soir", "Le samedi matin"]) {
@@ -502,7 +505,7 @@ test.describe("P3 en arabe", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page).toHaveTitle("أوقاتكم المتاحة · Rendo");
     await expect(page.getByRole("heading", { level: 1, name: "أوقاتكم المتاحة" })).toBeVisible();
-    await expect(page.getByText("الخطوة 2 من 3: أوقاتكم المتاحة")).toBeVisible();
+    await expect(page.getByText("الخطوة 2 من 2: أوقاتكم المتاحة")).toBeVisible();
     await expect(page.getByRole("heading", { level: 3 })).toHaveText(DAYS_AR);
     await expect(page.getByRole("radio", { name: "60 دقيقة" })).toBeChecked();
     await expect(page.getByText("من الاثنين إلى الجمعة، ⁦09:00 –⁠ 12:00⁩ و⁦14:00 –⁠ 18:00⁩")).toBeVisible();

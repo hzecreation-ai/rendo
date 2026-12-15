@@ -16,7 +16,7 @@ const AFTER_SLOTS_FROM_SETTINGS_PATH = PRO_HOME_PATH;
 
 /**
  * Action de l'écran P3 (ticket 010) : vérifie et enregistre la semaine type et la durée, puis ouvre l'écran
- * suivant (P4 au premier passage). Le professionnel vient de la session. Elle marche aussi sans JavaScript
+ * suivant (l'agenda à la première mise en route, ticket 011-b). Le professionnel vient de la session. Elle marche aussi sans JavaScript
  * (formulaire envoyé au serveur, page renvoyée ; les cases cochées sont alors appliquées ici).
  */
 export async function saveSlotsAction(

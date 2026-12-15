@@ -17,17 +17,22 @@ import {
   useOwnClientIp,
 } from "./helpers/pro-login";
 
-// Ticket 011 : écran P4 « Votre lien » (lien de réservation, partage sur WhatsApp, copie), fr et ar, trois thèmes,
-// et le parcours « prêt en deux minutes » P1 → P2 → P3 → P4 (CA5, garde-fou automatique).
+// Ticket 011 : écran P4 « Votre lien » (lien de réservation, partage sur WhatsApp, copie), fr et ar, trois thèmes.
+// Ticket 011-b (décision 38) : P4 n'a plus qu'une version, ouverte depuis le bouton de l'agenda ; le parcours
+// « prêt en deux minutes » va de P1 à l'agenda (P1 → P2 → P3 → agenda → P4).
 
 const LINK_PATH = "/pro/lien";
-const FIRST_VISIT_PATH = "/pro/lien?depuis=creneaux";
+/** Ancienne adresse du premier passage (ticket 011) : le paramètre est désormais ignoré (ticket 011-b, CA5). */
+const OLD_FIRST_VISIT_PATH = "/pro/lien?depuis=creneaux";
+const AGENDA_PATH = "/pro";
 
 const TEXT = {
   fr: {
-    titleReady: "Votre lien est prêt",
     title: "Votre lien",
-    step: "Étape 3 sur 3 : votre lien",
+    agendaTitle: "Votre agenda",
+    linkHint: "Envoyez votre lien à vos clients : ils choisiront leur créneau, sans rien installer.",
+    openLink: "Votre lien de réservation",
+    homeLink: "Rendo, votre agenda",
     intro: "Partagez-le avec vos clients. Ils choisiront leur créneau, sans rien installer.",
     linkLabel: "Votre lien de réservation",
     shareWhatsApp: "Partager sur WhatsApp",
@@ -39,7 +44,6 @@ const TEXT = {
     prepared: "Message préparé :",
     shareOther: "Partager autrement",
     tip: "Vous pouvez aussi le mettre dans votre bio Instagram ou votre statut WhatsApp.",
-    goToAgenda: "Aller à votre agenda",
     noSlots:
       "Vous n'avez pas encore indiqué vos créneaux : vos clients ne peuvent pas réserver pour l'instant.",
     addSlots: "Indiquer vos créneaux",
@@ -47,9 +51,11 @@ const TEXT = {
     signOut: "Se déconnecter",
   },
   ar: {
-    titleReady: "رابطكم جاهز",
     title: "رابطكم",
-    step: "الخطوة 3 من 3: رابطكم",
+    agendaTitle: "جدول مواعيدكم",
+    linkHint: "أرسلوا رابطكم إلى زبائنكم: سيختارون موعدهم دون تثبيت أي شيء.",
+    openLink: "رابط الحجز الخاص بكم",
+    homeLink: "Rendo، جدول مواعيدكم",
     intro: "شاركوه مع زبائنكم. سيختارون موعدهم دون تثبيت أي شيء.",
     linkLabel: "رابط الحجز الخاص بكم",
     shareWhatsApp: "مشاركة عبر واتساب",
@@ -61,7 +67,6 @@ const TEXT = {
     prepared: "الرسالة المُعدّة:",
     shareOther: "مشاركة بطريقة أخرى",
     tip: "يمكنكم أيضًا وضعه في نبذتكم على إنستغرام أو في حالتكم على واتساب.",
-    goToAgenda: "الذهاب إلى جدول مواعيدكم",
     noSlots: "لم تحدّدوا أوقاتكم بعد: لا يمكن لزبائنكم الحجز الآن.",
     addSlots: "تحديد أوقاتكم",
     offline: "يبدو أنكم غير متصلين بالإنترنت. تحققوا من الاتصال ثم أعيدوا المحاولة.",
@@ -75,7 +80,10 @@ test.beforeEach(async ({ page }) => {
   await useOwnClientIp(page);
 });
 
-/** Nouveau compte avec un profil complet (et une plage, sauf `hasSlots: false`), puis P4. Rend le lien attendu. */
+/**
+ * Nouveau compte avec un profil complet (et une plage, sauf `hasSlots: false`), puis P4 (ou l'adresse `path`, par
+ * ex. l'agenda). Rend le lien attendu.
+ */
 async function openLink(
   page: Page,
   options: {
@@ -84,7 +92,7 @@ async function openLink(
     baseURL?: string;
     slug?: string;
     hasSlots?: boolean;
-    isFirstVisit?: boolean;
+    path?: string;
   } = {},
 ): Promise<{ email: string; link: string }> {
   const slug = options.slug ?? `e2e-${randomUUID()}`;
@@ -94,7 +102,7 @@ async function openLink(
   if (options.locale === "ar") {
     await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: options.baseURL! }]);
   }
-  await page.goto(options.isFirstVisit === false ? LINK_PATH : FIRST_VISIT_PATH);
+  await page.goto(options.path ?? LINK_PATH);
   // Adresse du site des tests (`SITE_URL`, playwright.config.ts) suivie du lien du professionnel.
   return { email, link: `${options.baseURL}/${slug}` };
 }
@@ -141,10 +149,14 @@ const ui = {
   copied: (page: Page, locale: Locale = "fr") =>
     page.getByRole("button", { name: TEXT[locale].copied, exact: true }),
   linkText: (page: Page) => page.locator("#pro-link-url"),
+  openLink: (page: Page, locale: Locale = "fr") =>
+    page.getByRole("link", { name: TEXT[locale].openLink, exact: true }),
+  home: (page: Page, locale: Locale = "fr") =>
+    page.getByRole("link", { name: TEXT[locale].homeLink, exact: true }),
 };
 
 test.describe("P4 en français", () => {
-  test("premier passage : étape 3 sur 3, « Votre lien est prêt », le lien complet, aucune mention de fuseau", async ({
+  test("version unique : « Votre lien », cadre de l'espace, le lien complet, aucune mention de fuseau", async ({
     page,
     baseURL,
   }) => {
@@ -154,8 +166,12 @@ test.describe("P4 en français", () => {
     const t = TEXT.fr;
     await expect(page).toHaveTitle("Votre lien · Rendo");
     await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
-    await expect(page.getByText(t.step)).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: t.titleReady })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: t.title, exact: true })).toBeVisible();
+    // Ni bandeau d'étape, ni focus forcé sur le titre (ticket 011-b, CA4).
+    await expect(page.getByText(/sur 3|sur 2/)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).not.toBeFocused();
+    await expect(ui.home(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: t.signOut })).toBeVisible();
     await expect(page.getByText(t.intro)).toBeVisible();
     await expect(page.getByText(t.linkLabel, { exact: true })).toBeVisible();
     // À l'écran sans « http(s):// » (CA3 : adresse du site lue dans l'environnement, jamais en dur).
@@ -164,7 +180,6 @@ test.describe("P4 en français", () => {
     // Message préparé : exactement celui qui part, le lien complet en dernier.
     await expect(page.getByText(t.prepared)).toHaveText(`${t.prepared} ${t.message(link)}`);
     await expect(page.getByText(t.tip)).toBeVisible();
-    await expect(page.getByRole("link", { name: t.goToAgenda })).toBeVisible();
     await expect(page.getByText(t.noSlots)).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(/GMT|heure du Maroc|fuseau/i);
     expect(errors).toEqual([]);
@@ -236,24 +251,42 @@ test.describe("P4 en français", () => {
     await expect(page).toHaveURL(/\/pro\/creneaux$/);
   });
 
-  test("depuis le menu : « Votre lien », sans étape, coche ni lien vers l'agenda", async ({
+  test("`?depuis=creneaux` est ignoré : même page que /pro/lien, sans étape, coche ni « Aller à votre agenda »", async ({
     page,
     baseURL,
   }) => {
-    const { link } = await openLink(page, { baseURL, isFirstVisit: false });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const { link } = await openLink(page, { baseURL, path: OLD_FIRST_VISIT_PATH });
+    // Ni redirection ni réécriture de l'adresse (ticket 011-b, CA5).
+    await expect(page).toHaveURL(/\/pro\/lien\?depuis=creneaux$/);
     await expect(page).toHaveTitle("Votre lien · Rendo");
     await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title, exact: true })).toBeVisible();
-    await expect(page.getByText(TEXT.fr.step)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: TEXT.fr.goToAgenda })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: TEXT.fr.signOut })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).not.toBeFocused();
+    await expect(page.getByText(/Étape \d sur \d/)).toHaveCount(0);
+    await expect(page.getByText("Votre lien est prêt")).toHaveCount(0);
+    await expect(page.getByText("Aller à votre agenda")).toHaveCount(0);
+    await expect(page.locator("header ol")).toHaveCount(0);
+    await expect(ui.home(page)).toBeVisible();
     await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
     await expect(ui.whatsApp(page)).toBeVisible();
+    expect(errors).toEqual([]);
   });
 
-  test("« Aller à votre agenda » ouvre l'agenda", async ({ page, baseURL }) => {
-    await openLink(page, { baseURL });
-    await page.getByRole("link", { name: TEXT.fr.goToAgenda }).click();
+  test("depuis l'agenda : le bouton ouvre P4, puis « Rendo » ramène à l'agenda", async ({
+    page,
+    baseURL,
+  }) => {
+    const { link } = await openLink(page, { baseURL, path: AGENDA_PATH });
+    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.agendaTitle })).toBeVisible();
+    await expect(page.getByText(TEXT.fr.linkHint)).toBeVisible();
+    await expect(ui.openLink(page)).toHaveAttribute("href", LINK_PATH);
+    await ui.openLink(page).click();
+    await expect(page).toHaveURL(/\/pro\/lien$/);
+    await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
+    await ui.home(page).click();
     await expect(page).toHaveURL(/\/pro$/);
+    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.agendaTitle })).toBeVisible();
   });
 
   test("« Partager autrement » : sur téléphone seulement, avec le même message", async ({
@@ -330,7 +363,7 @@ test.describe("P4 en français", () => {
     await expect(page.getByText(TEXT.fr.offline)).toHaveCount(0);
   });
 
-  test("au clavier seul : titre, « Partager sur WhatsApp », « Copier le lien » (Entrée), puis l'agenda", async ({
+  test("au clavier seul : « Rendo », « Se déconnecter », « Partager sur WhatsApp », « Copier le lien » (Entrée), puis retour à l'agenda", async ({
     page,
     baseURL,
     isMobile,
@@ -340,15 +373,19 @@ test.describe("P4 en français", () => {
     test.skip(browserName === "webkit", "Safari ne donne pas le focus aux liens par Tab sans réglage");
     await stubClipboard(page, "accept");
     await openLink(page, { baseURL });
-    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await expect(ui.whatsApp(page)).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(ui.home(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: TEXT.fr.signOut })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(ui.whatsApp(page)).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(ui.copy(page)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(ui.copied(page)).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: TEXT.fr.goToAgenda })).toBeFocused();
+    // Retour à l'agenda par « Rendo », validé au clavier.
+    await ui.home(page).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/pro$/);
   });
@@ -398,7 +435,7 @@ test.describe("P4 en français", () => {
     await expect(page).toHaveURL(/\/pro\/connexion$/);
     const email = await signIn(page);
     createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`, null);
-    await page.goto(FIRST_VISIT_PATH);
+    await page.goto(OLD_FIRST_VISIT_PATH);
     await expect(page).toHaveURL(/\/pro\/profil$/);
   });
 });
@@ -409,8 +446,9 @@ test.describe("P4 en arabe", () => {
     const t = TEXT.ar;
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page).toHaveTitle("رابطكم · Rendo");
-    await expect(page.getByText(t.step)).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: t.titleReady })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: t.title, exact: true })).toBeVisible();
+    await expect(page.getByText(/من \d/)).toHaveCount(0);
+    await expect(ui.home(page, "ar")).toBeVisible();
     await expect(page.getByText(t.intro)).toBeVisible();
     await expect(page.getByText(t.linkLabel, { exact: true })).toBeVisible();
     await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
@@ -421,7 +459,6 @@ test.describe("P4 en arabe", () => {
     await expect(page.getByText(t.prepared)).toHaveText(`${t.prepared} ${t.message(link)}`);
     await expect(ui.copy(page, "ar")).toBeVisible();
     await expect(page.getByText(t.tip)).toBeVisible();
-    await expect(page.getByRole("link", { name: t.goToAgenda })).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/GMT|توقيت/);
   });
 
@@ -441,7 +478,7 @@ test.describe("P4 en arabe", () => {
 
 test.describe("P4 dans les trois thèmes", () => {
   for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
-    test(`${theme} : axe sans violation bloquante, fr et ar, premier passage, sans créneaux, copie refusée`, async ({
+    test(`${theme} : axe sans violation bloquante, fr et ar, P4 sans créneaux, copie refusée, ancienne adresse, agenda`, async ({
       page,
       baseURL,
     }) => {
@@ -457,8 +494,12 @@ test.describe("P4 dans les trois thèmes", () => {
         await ui.copy(page, locale).click();
         await expect(page.getByRole("alert").filter({ hasText: TEXT[locale].copyFailed })).toBeVisible();
         expect(await blockingAxeViolations(page), `${theme} ${locale} copie refusée`).toEqual([]);
-        await page.goto(LINK_PATH);
-        expect(await blockingAxeViolations(page), `${theme} ${locale} depuis le menu`).toEqual([]);
+        await page.goto(OLD_FIRST_VISIT_PATH);
+        await expect(ui.whatsApp(page, locale)).toBeVisible();
+        expect(await blockingAxeViolations(page), `${theme} ${locale} ?depuis=creneaux`).toEqual([]);
+        await page.goto(AGENDA_PATH);
+        await expect(ui.openLink(page, locale)).toBeVisible();
+        expect(await blockingAxeViolations(page), `${theme} ${locale} agenda`).toEqual([]);
       }
     });
   }
@@ -498,6 +539,100 @@ test.describe("P4, petit écran et police agrandie", () => {
   });
 });
 
+test.describe("agenda : bouton « Votre lien de réservation » (ticket 011-b)", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : texte, bouton principal, taille, ordre de lecture, aucune mention de fuseau`, async ({
+      page,
+      baseURL,
+      isMobile,
+    }) => {
+      const t = TEXT[locale];
+      await openLink(page, { baseURL, locale, path: AGENDA_PATH });
+      await expect(page.getByRole("heading", { level: 1, name: t.agendaTitle })).toBeVisible();
+      await expect(page.getByText(t.linkHint)).toBeVisible();
+      const button = ui.openLink(page, locale);
+      await expect(button).toBeVisible();
+      await expect(button).toHaveAttribute("href", LINK_PATH);
+      // Seule action principale : un seul bouton plein (couleur principale du thème) sur l'écran.
+      await expect(page.locator("main .bg-primary")).toHaveCount(1);
+      await expect(button).toHaveClass(/\bbg-primary\b/);
+      const box = (await button.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      const mainBox = (await page.locator("main").boundingBox())!;
+      if (isMobile) {
+        // Téléphone : pleine largeur, dans le fil de la page (pas de barre fixée en bas).
+        expect(box.width).toBeGreaterThan(mainBox.width - 40);
+        expect(await button.evaluate((element) => getComputedStyle(element).position)).toBe("static");
+      } else {
+        // Ordinateur : largeur de son texte.
+        expect(box.width).toBeLessThan(mainBox.width / 2);
+      }
+      // Ordre de lecture : « Rendo », « Se déconnecter », titre, phrase provisoire, texte d'accompagnement, bouton.
+      const order = await page.evaluate(
+        ([homeLink, hint, openLink]) => {
+          const nodes = [
+            document.querySelector(`a[aria-label="${homeLink}"]`),
+            document.querySelector("header form button"),
+            document.querySelector("main h1"),
+            [...document.querySelectorAll("main p")].find((p) => p.textContent === hint),
+            [...document.querySelectorAll("main a")].find((a) => a.textContent === openLink),
+          ];
+          return nodes.every(
+            (node, index) =>
+              node != null &&
+              (index === 0 ||
+                (nodes[index - 1]!.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) > 0),
+          );
+        },
+        [t.homeLink, t.linkHint, t.openLink],
+      );
+      expect(order).toBe(true);
+      await expect(page.locator("body")).not.toContainText(/GMT|heure du Maroc|fuseau|توقيت/i);
+    });
+
+    test(`${locale} : au clavier, Tab jusqu'au bouton puis Entrée ouvre P4`, async ({
+      page,
+      baseURL,
+      isMobile,
+      browserName,
+    }) => {
+      test.skip(isMobile, "clavier : sur ordinateur");
+      test.skip(browserName === "webkit", "Safari ne donne pas le focus aux liens par Tab sans réglage");
+      await openLink(page, { baseURL, locale, path: AGENDA_PATH });
+      await expect(ui.openLink(page, locale)).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(ui.home(page, locale)).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name: TEXT[locale].signOut })).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(ui.openLink(page, locale)).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/pro\/lien$/);
+      await expect(
+        page.getByRole("heading", { level: 1, name: TEXT[locale].title, exact: true }),
+      ).toBeVisible();
+    });
+
+    test(`${locale} : 320 px et texte à 200 % (Nuit et safran) : rien ne déborde, le bouton n'est pas coupé`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openLink(page, { baseURL, theme: "NIGHT_SAFFRON", locale, path: AGENDA_PATH });
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      const button = ui.openLink(page, locale);
+      await expect(button).toBeVisible();
+      expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);
+      const isClipped = await button.evaluate(
+        (element) =>
+          element.scrollWidth > element.clientWidth || getComputedStyle(element).textOverflow === "ellipsis",
+      );
+      expect(isClipped, locale).toBe(false);
+      await expect(button).toHaveText(TEXT[locale].openLink);
+    });
+  }
+});
+
 test.describe("P4 sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -518,9 +653,9 @@ test.describe("P4 sans JavaScript", () => {
     await page.context().addCookies(await withScripts.cookies());
     await withScripts.close();
 
-    await page.goto(FIRST_VISIT_PATH);
+    await page.goto(LINK_PATH);
     const link = `${baseURL}/${slug}`;
-    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.titleReady })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title, exact: true })).toBeVisible();
     await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
     const href = new URL((await ui.whatsApp(page).getAttribute("href"))!);
     expect(href.searchParams.get("text")).toBe(TEXT.fr.message(link));
@@ -529,12 +664,20 @@ test.describe("P4 sans JavaScript", () => {
     const messageBox = (await page.getByText(TEXT.fr.prepared).boundingBox())!;
     expect(whatsAppBox.y).toBeGreaterThan(linkBox.y);
     expect(whatsAppBox.y).toBeLessThan(messageBox.y);
+
+    // Agenda sans JavaScript (ticket 011-b) : le bouton est un simple lien, « Rendo » aussi.
+    await ui.home(page).click();
+    await expect(page).toHaveURL(/\/pro$/);
+    await ui.openLink(page).click();
+    await expect(page).toHaveURL(/\/pro\/lien$/);
+    await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
   });
 });
 
 test.describe("prêt en deux minutes (CA5, garde-fou automatique)", () => {
   // Parcours complet par l'écran, comme un nouveau professionnel : P1 (code e-mail), P2, P3 (une proposition
-  // prête cochée), P4. Le chronométrage à la main reste à faire sur la recette (ticket 011, CA5).
+  // prête cochée), l'agenda et son bouton, P4 (ticket 011-b). Le chronométrage à la main reste à faire sur la
+  // recette (ticket 011, CA5 ; ticket 011-b, CA10).
   const FLOW = {
     fr: {
       emailLabel: "Votre adresse e-mail",
@@ -561,7 +704,7 @@ test.describe("prêt en deux minutes (CA5, garde-fou automatique)", () => {
   } as const;
 
   for (const locale of ["fr", "ar"] as const) {
-    test(`${locale} : P1 → P2 → P3 → P4 sans erreur`, async ({ page, baseURL }) => {
+    test(`${locale} : P1 → P2 → P3 → agenda → P4 sans erreur`, async ({ page, baseURL }) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       const f = FLOW[locale];
@@ -587,9 +730,12 @@ test.describe("prêt en deux minutes (CA5, garde-fou automatique)", () => {
 
       await page.getByRole("checkbox", { name: new RegExp(`^${f.preset}`) }).check();
       await page.getByRole("button", { name: f.save }).click();
-      await expect(page).toHaveURL(/\/pro\/lien\?depuis=creneaux$/);
-      await expect(page.getByRole("heading", { level: 1, name: TEXT[locale].titleReady })).toBeFocused();
-      await expect(page.getByText(TEXT[locale].step)).toBeVisible();
+      // Fin de l'inscription : l'agenda, avec le bouton du lien (ticket 011-b, décision 38).
+      await expect(page).toHaveURL(/\/pro$/);
+      await expect(page.getByRole("heading", { level: 1, name: TEXT[locale].agendaTitle })).toBeVisible();
+      await expect(ui.openLink(page, locale)).toBeVisible();
+      await ui.openLink(page, locale).click();
+      await expect(page).toHaveURL(/\/pro\/lien$/);
       await expect(ui.linkText(page)).toContainText(`/nadia-${word}`);
       test.info().annotations.push({
         type: "durée du parcours automatique",

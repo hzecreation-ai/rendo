@@ -1,5 +1,4 @@
 {
-  "titleReady": "Votre lien est prêt",
   "title": "Votre lien",
   "intro": "Partagez-le avec vos clients. Ils choisiront leur créneau, sans rien installer.",
   "linkLabel": "Votre lien de réservation",
@@ -12,7 +11,6 @@
   "preparedMessage": "Message préparé :",
   "shareOther": "Partager autrement",
   "tip": "Vous pouvez aussi le mettre dans votre bio Instagram ou votre statut WhatsApp.",
-  "goToAgenda": "Aller à votre agenda",
   "noSlots": "Vous n'avez pas encore indiqué vos créneaux : vos clients ne peuvent pas réserver pour l'instant.",
   "addSlots": "Indiquer vos créneaux",
   "loadFailed": "Votre lien n'a pas pu s'afficher. Réessayez dans un instant."

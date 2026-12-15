@@ -454,8 +454,10 @@ Contre-épreuves faites (QA 010) : chevauchement en `<=` → 2 tests du domaine 
 
 Non couvert : téléphone Android du porteur et iPhone (champs d'heure natifs, AM/PM selon la langue du système, police système au maximum, mode sombre forcé) ; lecteur d'écran réel ; arabe relu par un locuteur natif ; écran des Réglages (ticket 020).
 
-### 7.8 Écran P4 « Votre lien » (ticket 011) — périmètre points 1 et 2, règle de conception 1, décisions PO du 2026-12-15 ; architecture 7.2
-Fichiers : `apps/web/src/pro-link/booking-link.test.ts` ; `apps/web/src/seo/site.test.ts` (`siteOrigin`) ; e2e `votre-lien.spec.ts`, `vos-creneaux.spec.ts` (« Enregistrer » → P4) ; captures à la demande : `captures-011.spec.ts`.
+### 7.8 Écran P4 « Votre lien » (tickets 011 et 011-b) — périmètre points 1 et 2, règles de conception 1 et 3, décisions PO du 2026-12-15, décision 38 ; architecture 7.2
+Fichiers : `apps/web/src/pro-link/booking-link.test.ts` ; `apps/web/src/seo/site.test.ts` (`siteOrigin`) ; e2e `votre-lien.spec.ts`, `vos-creneaux.spec.ts` (« Enregistrer » → agenda), `votre-profil.spec.ts` (bandeau « sur 2 ») ; captures à la demande : `captures-011.spec.ts`, `captures-011b.spec.ts`.
+
+Depuis le ticket 011-b (décision 38) : la mise en route compte deux étapes (P2, P3) et se termine sur l'agenda ; P4 n'a plus qu'une version, ouverte par le bouton « Votre lien de réservation » de l'agenda. Le « premier passage » (étape 3 sur 3, coche, « Votre lien est prêt », focus sur le titre, « Aller à votre agenda ») n'existe plus.
 
 | Id | Vérifié | Attendu | Test |
 |---|---|---|---|
@@ -463,11 +465,15 @@ Fichiers : `apps/web/src/pro-link/booking-link.test.ts` ; `apps/web/src/seo/site
 | T11-02 | message WhatsApp (CA2) | `https://wa.me/?text=` + message entier encodé (`encodeURIComponent` : `&`, `?`, `#`, accents, arabe) ; langue de l'interface ; lien complet en dernier ; message préparé affiché = message qui part ; nouvel onglet, `noopener`, « s'ouvre dans WhatsApp » en description | unitaire + e2e |
 | T11-03 | copie (CA1) | adresse complète copiée ; « Lien copié » + `role="status"` ; retour au geste suivant ; copie refusée → `role="alert"`, lien complet affiché, focalisé et sélectionné ; copie de secours (sans presse-papiers moderne) : le focus reste sur le bouton (ajout QA) | e2e |
 | T11-04 | « Partager autrement » | seulement avec `navigator.share` **et** écran tactile ; même message `{ text }` ; absent sur ordinateur et sans partage | e2e (partage remplacé) |
-| T11-05 | deux situations | `?depuis=creneaux` : étape 3 sur 3, coche, « Votre lien est prêt » focalisé, « Aller à votre agenda » ; accès direct : « Votre lien », cadre de l'espace, ni étape ni agenda ; titre d'onglet `Votre lien · Rendo` dans les deux cas | e2e |
+| T11-05 | version unique (011-b, CA4, CA5) | « Votre lien », cadre de l'espace, ni étape, ni coche, ni « Aller à votre agenda », pas de focus forcé ; titre d'onglet `Votre lien · Rendo` ; `?depuis=creneaux` ignoré : même page, adresse inchangée, aucune erreur | e2e |
 | T11-06 | garde et cloisonnement | sans session → P1 ; profil incomplet → P2 ; sans créneaux → information + lien vers P3, partage possible ; un professionnel ne voit que son lien et ses créneaux (ajout QA) | e2e |
-| T11-07 | écran | fr et ar (RTL, lien LTR), trois thèmes × axe (premier passage, copie refusée, menu), 320 px à 200 % avec un lien de 80 caractères (aucun débordement, pas de « … »), barre du bas sur téléphone dans l'ordre du code, clavier seul (ordinateur, Chromium), hors ligne, sans JavaScript (lien et WhatsApp marchent), aucune mention de fuseau | e2e |
-| T11-08 | parcours « deux minutes » (CA5, garde-fou) | P1 → P2 → P3 (proposition cochée) → P4 sans erreur, fr et ar | e2e ; chronométrage à la main en recette |
-| T11-09 | textes | identiques au tableau « Textes exacts », fr et ar (21 clés, 42 textes, même jeu de clés fr/ar ; script QA) | script QA |
+| T11-07 | écran | fr et ar (RTL, lien LTR), trois thèmes × axe (sans créneaux, copie refusée, `?depuis=creneaux`, agenda), 320 px à 200 % avec un lien de 80 caractères (aucun débordement, pas de « … »), barre du bas sur téléphone dans l'ordre du code, clavier seul (ordinateur, Chromium : « Rendo », « Se déconnecter », WhatsApp, copie), hors ligne, sans JavaScript (lien, WhatsApp, « Rendo » et bouton de l'agenda marchent), aucune mention de fuseau | e2e |
+| T11-08 | parcours « deux minutes » (011 CA5, 011-b CA8, garde-fou) | P1 → P2 → P3 (proposition cochée) → agenda (`/pro`), bouton « Votre lien de réservation » visible → P4 dont le lien contient le `slug`, sans erreur, fr et ar | e2e ; chronométrage à la main en recette (arrivée : l'agenda avec le bouton) |
+| T11-09 | textes | identiques au tableau « Textes exacts », fr et ar (21 clés, 42 textes, même jeu de clés fr/ar ; script QA) ; 011-b : `proLink.titleReady`, `proLink.goToAgenda`, `proSetup.stepName.link` retirées | script QA |
+| T11-10 | bandeau à deux étapes (011-b, CA1) | « Étape 1 sur 2 : votre profil » (P2), « Étape 2 sur 2 : vos créneaux » (P3), fr et ar ; barre à 2 segments (1 puis 2 remplis), remplie de droite à gauche en arabe | e2e |
+| T11-11 | fin de l'inscription (011-b, CA2) | « Enregistrer » de P3 à la première mise en route → `/pro`, sans paramètre ni message | e2e (`vos-creneaux.spec.ts`) |
+| T11-12 | bouton de l'agenda (011-b, CA3) | `linkHint` puis « Votre lien de réservation » (`<a href="/pro/lien">`, seul bouton plein de l'écran) ; ≥ 48 px ; pleine largeur dans le fil sur téléphone, largeur du texte sur ordinateur ; ordre de lecture « Rendo », « Se déconnecter », titre, phrase, `linkHint`, bouton ; Tab puis Entrée ouvre P4 (fr et ar) ; 320 px à 200 % sans débordement ni coupure ; axe dans les trois thèmes | e2e |
+| T11-13 | « Rendo » vers l'agenda (011-b, CA6) | dans le cadre de l'espace, lien vers `/pro`, nom accessible « Rendo, votre agenda » / « Rendo، جدول مواعيدكم » ; ramène de P4 à l'agenda (avec et sans JavaScript) | e2e |
 
 Contre-épreuves faites (QA 011) : barre du bas non fixée → test « barre du bas » rouge ; adresse du site remplacée par `http://localhost:3000` en dur → test « premier passage » rouge (`localhost:3202` attendu) ; `encodeURIComponent` retiré → test unitaire « message entier encodé » rouge ; rendu du focus retiré de la copie de secours → test « copie sans presse-papiers moderne » rouge. Tout annulé.
 

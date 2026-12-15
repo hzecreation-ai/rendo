@@ -3,7 +3,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { addWeeklyAvailability, createProfessionalProfile, type ProfessionalTheme } from "./helpers/database";
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
 
-// Ticket 011 : captures de P4 pour la validation du porteur (matrice réduite de l'ADR 007). Ne tournent que si
+// Ticket 011 : captures de P4 pour la validation du porteur (matrice réduite de l'ADR 007), version unique depuis
+// le ticket 011-b (plus de « premier passage » ; captures du 011-b : `captures-011b.spec.ts`). Ne tournent que si
 // `CAPTURES_DIR` est donné (dossier hors du dépôt Git, par ex. `docs/captures/011`, ignoré par Git) :
 // `CAPTURES_DIR=… pnpm exec playwright test captures-011 --project=chromium-phone --project=chromium-desktop`
 // depuis `e2e/`, le site construit et la base prête comme pour `pnpm test:e2e`.
@@ -32,7 +33,6 @@ test.describe("captures du ticket 011", () => {
       theme: ProfessionalTheme;
       locale: "fr" | "ar";
       baseURL?: string;
-      isFirstVisit?: boolean;
       hasSlots?: boolean;
       copy?: "accept" | "refuse";
     },
@@ -56,7 +56,7 @@ test.describe("captures du ticket 011", () => {
     if (options.locale === "ar") {
       await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: options.baseURL! }]);
     }
-    await page.goto(options.isFirstVisit === false ? "/pro/lien" : "/pro/lien?depuis=creneaux");
+    await page.goto("/pro/lien");
     await expect(page.locator("h1")).toBeVisible();
   }
 
@@ -81,7 +81,6 @@ test.describe("captures du ticket 011", () => {
       theme: "NIGHT_SAFFRON",
       locale: "fr",
       baseURL,
-      isFirstVisit: false,
       copy: "accept",
     });
     await page.getByRole("button", { name: "Copier le lien" }).click();
@@ -91,7 +90,7 @@ test.describe("captures du ticket 011", () => {
 
   test("P4 depuis le menu, Encre, arabe", async ({ page, isMobile, baseURL }) => {
     test.skip(isMobile, "menu en arabe : sur ordinateur (maquette 1b)");
-    await openP4(page, { theme: "INK", locale: "ar", baseURL, isFirstVisit: false });
+    await openP4(page, { theme: "INK", locale: "ar", baseURL });
     await shoot(page, "p4-C-encre-ar-menu-ordinateur");
   });
 

@@ -2,7 +2,6 @@
   "step": "Étape {current} sur {total} : {name}",
   "stepName": {
     "profile": "votre profil",
-    "slots": "vos créneaux",
-    "link": "votre lien"
+    "slots": "vos créneaux"
   }
 }

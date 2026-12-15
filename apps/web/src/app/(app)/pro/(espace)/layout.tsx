@@ -12,8 +12,8 @@ import { getPageTheme } from "../../../../server/request-professional";
  * celui de son profil, lu une seule fois par requête avec le reste du compte (CA5). Seul `ThemeScope` de ces
  * pages : un écran ajouté ici prend le thème sans code de plus (CA2).
  *
- * Deux sortes d'écrans dessous (ticket 009) : la mise en route (P2 à P4, bandeau « Étape … sur 3 », sans menu)
- * et les écrans de l'espace (groupe `(menu)`).
+ * Deux sortes d'écrans dessous (ticket 009) : la mise en route (P2 et P3, bandeau « Étape … sur 2 », sans menu ;
+ * ticket 011-b) et les écrans de l'espace (agenda du groupe `(menu)`, P4 « Votre lien »), dans `ProMenuFrame`.
  */
 export default async function ProSpaceLayout({ children }: { children: ReactNode }) {
   const user = await requireSessionUser();
