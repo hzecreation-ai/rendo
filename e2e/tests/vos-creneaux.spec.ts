@@ -506,6 +506,9 @@ test.describe("P3 en arabe", () => {
     await expect(page).toHaveTitle("أوقاتكم المتاحة · Rendo");
     await expect(page.getByRole("heading", { level: 1, name: "أوقاتكم المتاحة" })).toBeVisible();
     await expect(page.getByText("الخطوة 2 من 2: أوقاتكم المتاحة")).toBeVisible();
+    // Barre de progression : 2 segments, tous deux remplis (ticket 011-b, ajout QA).
+    await expect(page.locator("header ol li")).toHaveCount(2);
+    await expect(page.locator("header ol li.bg-primary")).toHaveCount(2);
     await expect(page.getByRole("heading", { level: 3 })).toHaveText(DAYS_AR);
     await expect(page.getByRole("radio", { name: "60 دقيقة" })).toBeChecked();
     await expect(page.getByText("من الاثنين إلى الجمعة، ⁦09:00 –⁠ 12:00⁩ و⁦14:00 –⁠ 18:00⁩")).toBeVisible();

@@ -304,6 +304,7 @@ test.describe("P2 en arabe", () => {
     // Barre de progression : 2 segments, remplie de droite à gauche (ticket 011-b).
     const segments = page.locator("header ol li");
     await expect(segments).toHaveCount(2);
+    await expect(page.locator("header ol li.bg-primary")).toHaveCount(1);
     await expect(segments.first()).toHaveClass(/\bbg-primary\b/);
     expect((await segments.first().boundingBox())!.x).toBeGreaterThan(
       (await segments.last().boundingBox())!.x,
