@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { createProfessionalProfile, type ProfessionalTheme } from "./helpers/database";
+import { createProfessionalProfile, type ProfessionalTheme, runSql } from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 
 // Ticket 010 : écran P3 « Vos créneaux » (durée, propositions, semaine, visio ou sur place), fr et ar, trois thèmes.
@@ -393,6 +393,50 @@ test.describe("P3 en français", () => {
     await expect(page).toHaveURL(AFTER_SLOTS);
     await page.goto(SLOTS_PATH);
     await expect(page.getByRole("radio", { name: "30 min" })).toBeChecked();
+  });
+});
+
+test.describe("P3 : listes d'heures (décision 37)", () => {
+  // Navigateur en anglais des États-Unis : un champ d'heure du système y montrait « AM/PM ».
+  test.use({ locale: "en-US" });
+
+  test("96 choix par liste, jamais « AM/PM », fin « 00:00 » absente", async ({ page }) => {
+    await openSlots(page);
+    await ui.preset(page, "Le samedi matin").check();
+    const start = ui.start(page, "samedi");
+    const end = ui.end(page, "samedi");
+    await expect(start.locator("option")).toHaveCount(96);
+    await expect(end.locator("option")).toHaveCount(96);
+    await expect(start.locator("option").first()).toHaveText("0 h");
+    await expect(end.locator("option").first()).toHaveText("0 h 15");
+    await expect(end.locator("option[value='00:00']")).toHaveCount(0);
+    await expect(start.locator("option[value='24:00']")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText(/\b(AM|PM)\b/);
+  });
+
+  test("ancienne donnée hors liste : montrée en premier choix, refusée, puis corrigée", async ({ page }) => {
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
+    runSql(
+      `INSERT INTO "WeeklyAvailability" ("id", "professionalId", "weekday", "startLocal", "endLocal", "mode") ` +
+        `SELECT gen_random_uuid(), p."id", 1, '09:07', '12:00', 'VIDEO' FROM "Professional" p ` +
+        `JOIN "User" u ON u."id" = p."userId" WHERE u."email" = '${email}';`,
+    );
+    await page.goto(SLOTS_PATH);
+    const start = ui.start(page, "lundi");
+    await expect(start).toHaveValue("09:07");
+    await expect(start.locator("option").first()).toHaveText("9 h 07");
+    await expect(start.locator("option")).toHaveCount(97);
+    await ui.save(page).click();
+    await expect(
+      summaryBox(page).getByRole("link", { name: "Le lundi : une heure n'est pas au quart d'heure." }),
+    ).toBeVisible();
+    await start.selectOption("09:15");
+    await ui.save(page).click();
+    await expect(page).toHaveURL(AFTER_SLOTS);
+    await page.goto(SLOTS_PATH);
+    await expect(ui.start(page, "lundi")).toHaveValue("09:15");
+    await expect(ui.start(page, "lundi").locator("option")).toHaveCount(96);
   });
 });
 
