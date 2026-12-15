@@ -2,11 +2,12 @@
 
 *Proposé par l'architecte le 2026-12-14, **validé par le porteur le 2026-12-14** (« Je valide tout », jalon 3).*
 *Ordre revu par le PO le 2026-12-14 : les rappels WhatsApp passent avant l'historique des clients, et la visio juste après eux. Raisons dans `docs/revues/2026-12-14-ordre-des-etapes-po.md`.*
+*Mis à jour par le PO le 2026-12-15 après ta décision 38 (le lien sort de l'inscription) : ticket 011-b ajouté à l'étape 3.*
 *Mis à jour par l'architecte le 2026-12-15 après tes décisions 34 et 35 (identifiants) : 009, fiche 040 (040-a à 040-z), 027-d, 027-e.*
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
-- **10 étapes**, **61 tickets** (29 de taille M, 32 de taille S ; le 032-b et le 009 sont passés de S à M le 2026-12-15) et **5 fiches parent** (thèmes, rappels, visio, compte client, connexion du professionnel par WhatsApp).
+- **10 étapes**, **62 tickets** (29 de taille M, 33 de taille S ; le 032-b et le 009 sont passés de S à M le 2026-12-15 ; le 011-b, de taille S, ajouté le 2026-12-15 après ta décision 38) et **5 fiches parent** (thèmes, rappels, visio, compte client, connexion du professionnel par WhatsApp).
 - *Mis à jour le 2026-12-15 après tes décisions 34 et 35* (e-mail et numéro obligatoires pour le professionnel, au choix pour le client, uniques) : le 009 grossit (le numéro WhatsApp sur « Votre profil ») ; le 040 devient une fiche parent de quatre petits tickets (040-a à 040-z) ; deux tickets client de plus (027-d, 027-e). Soit **5 tickets de plus**. Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi) ; puis le **040** le 2026-12-15 (ta décision 33 : le professionnel peut aussi entrer avec un code reçu sur WhatsApp, à l'étape 9).
 - Un **ticket** = un petit morceau de travail fait par un agent, vérifié, puis ajouté au produit. Taille **S** = une demi-journée d'agent ; **M** = une journée.
 - Une **fiche parent** regroupe un gros morceau découpé en petits tickets ; la fonction reste **cachée** jusqu'au dernier ticket (« rendre visible »), pour que le produit reste toujours en état de marche.
@@ -48,7 +49,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 006 | Essai : notifications, caméra et micro dans l'appli Android | M | 001, 005 |
 
 ## Étape 3 — Ta page de présentation et le professionnel prêt en deux minutes
-**Ce que tu pourras faire après cette étape** : ouvrir la page de présentation du produit (en français à l'adresse principale, en arabe à `/ar`), sur téléphone et ordinateur ; appuyer sur « Créer mon compte », entrer avec ton compte Google ou un code reçu par e-mail (une fois ces deux services ouverts par toi), donner ton nom, ton métier et ton numéro WhatsApp (obligatoire, jamais montré à tes clients ; il ne sera vérifié par un code qu'à l'étape 9), cocher tes créneaux en choisissant visio ou sur place pour chacun, puis partager ton lien sur WhatsApp. Ton espace s'affiche dans le thème « Argile ». Toi ou un proche chronométrez le parcours : l'objectif est moins de deux minutes. Il te faut d'abord avoir validé les trois thèmes et l'identité du produit, et **choisi le nom du produit** (il est sur la page de présentation).
+**Ce que tu pourras faire après cette étape** : ouvrir la page de présentation du produit (en français à l'adresse principale, en arabe à `/ar`), sur téléphone et ordinateur ; appuyer sur « Créer mon compte », entrer avec ton compte Google ou un code reçu par e-mail (une fois ces deux services ouverts par toi), donner ton nom, ton métier et ton numéro WhatsApp (obligatoire, jamais montré à tes clients ; il ne sera vérifié par un code qu'à l'étape 9), cocher tes créneaux en choisissant visio ou sur place pour chacun : l'inscription tient en deux étapes et finit sur ton agenda. Là, un bouton « Votre lien de réservation » ouvre ton lien, que tu partages sur WhatsApp quand tu veux (ta décision 38). Ton espace s'affiche dans le thème « Argile ». Toi ou un proche chronométrez le parcours : l'objectif est moins de deux minutes. Il te faut d'abord avoir validé les trois thèmes et l'identité du produit, et **choisi le nom du produit** (il est sur la page de présentation).
 
 | Ticket | Titre | Taille | Dépend de |
 |---|---|---|---|
@@ -60,6 +61,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 009 | Votre profil : nom affiché, métier et numéro WhatsApp (P2 ; M depuis le 2026-12-15, décision 34) | M | 008, 032-b ; maquette P2 reprise avec le numéro |
 | 010 | Vos créneaux : jours, heures, durée, visio ou sur place par plage (P3) | M | 003, 009 ; maquette P3 |
 | 011 | Votre lien de réservation à partager (P4) | S | 010 ; maquette P4 |
+| 011-b | Le lien sort de l'inscription : deux étapes, arrivée sur l'agenda avec un bouton vers ton lien (ajouté le 2026-12-15, décision 38) | S | 011 |
 | 012 | Branchement réel de l'envoi des e-mails (Resend) | S | 005, 008 ; compte Resend (toi) |
 | 013 | « Continuer avec Google » pour le professionnel | S | 005, 008 ; maquette P1 ; projet Google (toi) |
 | 033 | Page de présentation du produit | M | 008, 032-a, 039 ; maquette ; nom du produit (toi) |
@@ -181,7 +183,7 @@ Ces tickets ne touchent pas les mêmes fichiers et peuvent être confiés à plu
 - **Juste après 001** : 002, 003, 004, 021-a, 022-a, et 030 (relecture par le tech-lead).
 - **Après 002** : 005 (devops, une fois le dépôt créé) ; **après 002 et 004** : 021-b.
 - **Pendant l'étape 3** : 006 (essai sur téléphone) ; 039 seul juste après 007 (il déplace la mise en page commune) ; puis 008 et 032-a ensemble ; 023 dès que 032-a est fait.
-- **Après 008 et 032-b** : la suite 009 → 010 → 011 d'un côté, 012, 013 et 033 de l'autre.
+- **Après 008 et 032-b** : la suite 009 → 010 → 011 → 011-b d'un côté (011-b touche P2, P3, P4 et l'agenda provisoire : pas en même temps que 016 ni 020), 012, 013 et 033 de l'autre.
 - **Étape 4** : 014 et 016 ensemble ; puis 015 et 017 ensemble.
 - **Étape 5** : 018 dès que 016 est fait ; 021-e en même temps que 021-c ; 021-f après 021-d.
 - **Étapes 5 et 6** : 022-b et 022-c pendant 021-c et 021-d ; 022-e dès que 022-c est fait.

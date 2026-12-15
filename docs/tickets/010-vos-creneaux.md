@@ -21,7 +21,7 @@ Le professionnel indique en quelques gestes ses jours et heures de travail, la d
 - [ ] CA3 : durée du rendez-vous choisie parmi des valeurs simples (valeur par défaut du ticket 003) ; **chaque plage a son mode** (`VIDEO` ou `IN_PERSON`, enregistré dans `WeeklyAvailability.mode`) ; une plage nouvelle ou cochée depuis une proposition est en visio par défaut et se change en un geste ; un moyen simple de mettre toutes les plages dans le même mode est laissé au designer ; changer le mode d'une plage ne modifie pas les rendez-vous déjà pris.
 - [ ] CA4 : contrôles : fin après début ; plages qui se chevauchent refusées ; au moins une plage pour enregistrer ; erreurs claires au vouvoiement.
 - [ ] CA5 : heures saisies et affichées dans le fuseau du professionnel ; semaine qui commence selon l'usage marocain (à confirmer par le designer) ; noms des jours en `fr` et `ar`.
-- [x] CA6 : au premier passage, « Enregistrer » mène à « Votre lien » (P4) ; depuis les Réglages (ticket 020), il revient aux Réglages. *Seconde moitié : ticket 020 (décision de l'architecte, notée au ticket 020).*
+- [x] CA6 : au premier passage, « Enregistrer » mène à « Votre lien » (P4) ; depuis les Réglages (ticket 020), il revient aux Réglages. *Seconde moitié : ticket 020 (décision de l'architecte, notée au ticket 020).* *Modifié le 2026-12-15 (décision 38, ticket 011-b) : au premier passage, « Enregistrer » mène à l'agenda (`/pro`), et P3 devient « Étape 2 sur 2 », la dernière de l'inscription.*
 - [ ] CA7 : utilisable entièrement au clavier et au lecteur d'écran (cases à cocher et heures étiquetées).
 - [ ] CA8 : tests automatiques (enregistrement, contrôles, Playwright `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur.
 
