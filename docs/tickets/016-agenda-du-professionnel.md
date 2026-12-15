@@ -56,6 +56,12 @@ Aucune.
 
 ## Décisions
 
+- 2026-12-15, PO (décision 38 du porteur, ticket 011-b) : **l'accès au lien ne doit pas disparaître** quand cet écran remplace l'agenda provisoire. L'inscription se termine sur l'agenda, et le lien n'est plus une étape : l'agenda est donc l'endroit où le professionnel le retrouve.
+  - L'agenda garde un bouton « Votre lien de réservation » vers `/pro/lien` (texte du 011-b, `proSpace.agenda.openLink`, à reprendre ou à renommer dans `proAgenda`, même texte fr et ar), **visible sans défiler**, sur téléphone comme sur ordinateur.
+  - **État vide** (CA6) : ce bouton est l'action principale (bouton plein), avec le texte du 011-b (`linkHint`) ou celui de l'état vide.
+  - **Avec des rendez-vous** : l'action principale reste « ouvrir un rendez-vous » (CA1, règle 3) ; le bouton du lien reste présent, en bouton secondaire (contour), en haut de l'agenda.
+  - **Navigation** (CA5) : une entrée « Votre lien » (déjà prévue par la maquette P4, « menu actif sur Votre lien ») est à trancher par le designer dans la maquette P5 ; elle s'ajoute au bouton, elle ne le remplace pas. Le lien « Rendo » vers l'agenda ajouté par le 011-b peut être remplacé par l'entrée « Agenda » de la navigation.
+  - Tests : le bouton du lien est visible et ouvre P4, état vide et avec rendez-vous, fr et ar.
 - 2026-12-15, architecte (ticket 010) : l'état « prêt » de la mise en route ne tient pas compte des créneaux ; un professionnel qui abandonne sur P3 arrive sur un agenda sans aucune plage. À trancher par le PO ici : agenda vide qui propose « Indiquez vos créneaux » (pas d'étape de plus dans `getProOnboardingStep`).
 
 ## Réalisation (développeur, JJ/MM/AAAA)

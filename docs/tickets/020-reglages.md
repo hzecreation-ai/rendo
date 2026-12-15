@@ -55,6 +55,8 @@ Aucune propre à ce ticket.
 - 2026-12-14, PO : ticket placé à l'étape 7, avant les notifications (024 en dépend).
 - 2026-12-14, PO : « Votre compte » (modifier le nom affiché et le métier, supprimer le compte) recommandé au porteur (question 4) : sans lui, une faute de frappe dans le nom reste dans tous les rappels WhatsApp. S'il l'accepte, c'est un ticket à part ajouté par l'architecte.
 
+- 2026-12-15, PO (décision 38 du porteur, ticket 011-b) : l'entrée « Votre lien » des Réglages (CA3) **s'ajoute** au bouton « Votre lien de réservation » de l'agenda (consigne datée dans la fiche 016) ; elle ne le remplace pas. P4 n'a plus qu'une version (sans étape, sans « Aller à votre agenda »). P3 ouvert depuis les Réglages ne montre plus de bandeau « Étape 2 sur 2 ».
+
 - 2026-12-15, architecte : reprend la seconde moitié du CA6 du ticket 010. P3 s'ouvre sous les Réglages avec `context="settings"`, déjà accepté par le formulaire et l'action du 010. À faire ici : la page sous les Réglages avec sa barre de titre et le lien retour (libellé « Retour aux réglages », clé à fixer par le PO, fr et ar) ; le squelette de chargement (`common.loading`, état 3a de la maquette P3) ; le retour aux Réglages après l'enregistrement, qui remplace l'adresse provisoire, avec l'affichage de `proSlots.saved` ; `proSlots.existingUnchanged` visible (état 3h). Tests e2e fr et ar, axe.
 
 ## Réalisation (développeur, JJ/MM/AAAA)

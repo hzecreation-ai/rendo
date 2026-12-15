@@ -1,18 +1,21 @@
 import { SignOutButton } from "./sign-out-button";
 
-/** Nombre d'écrans de la mise en route : P2 « Votre profil », P3 « Vos créneaux », P4 « Votre lien ». */
-export const SETUP_STEP_COUNT = 3;
+/**
+ * Nombre d'écrans de la mise en route : P2 « Votre profil », P3 « Vos créneaux » (ticket 011-b, décision 38 : le
+ * lien de réservation n'est plus une étape, il s'ouvre depuis l'agenda).
+ */
+export const SETUP_STEP_COUNT = 2;
 
 export interface SetupHeaderProps {
-  /** Étape en cours (1 à 3). */
+  /** Étape en cours (1 ou 2). */
   current: number;
-  /** « Étape 1 sur 3 : votre profil », déjà traduit (`proSetup.step`). */
+  /** « Étape 1 sur 2 : votre profil », déjà traduit (`proSetup.step`). */
   stepLabel: string;
   signOutLabel: string;
 }
 
 /**
- * Bandeau des écrans de la mise en route (maquette P2, P3, P4) : nom du produit, étape en cours et barre de
+ * Bandeau des écrans de la mise en route (maquette P2, P3) : nom du produit, étape en cours et barre de
  * progression (décorative : l'étape est lue dans le texte), sans menu. Le lien « Se déconnecter » reste au bout
  * (provisoire, ticket 020) : sans lui, on ne pourrait pas changer de compte avant d'avoir fini la mise en route.
  */
@@ -28,7 +31,7 @@ export function SetupHeader({ current, stepLabel, signOutLabel }: SetupHeaderPro
       </p>
       <div className="flex min-w-[9em] flex-1 flex-col gap-1.5 min-[56em]:ms-auto min-[56em]:max-w-xs">
         <p className="text-small font-semibold text-text-muted">{stepLabel}</p>
-        <ol aria-hidden="true" className="grid grid-cols-3 gap-1">
+        <ol aria-hidden="true" className="grid grid-cols-2 gap-1">
           {Array.from({ length: SETUP_STEP_COUNT }, (_, index) => (
             <li
               key={index}

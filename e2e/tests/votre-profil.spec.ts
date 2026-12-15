@@ -42,7 +42,10 @@ test.describe("P2 en français", () => {
 
     await expect(page).toHaveTitle("Votre profil · Rendo");
     await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
-    await expect(page.getByText("Étape 1 sur 3 : votre profil")).toBeVisible();
+    await expect(page.getByText("Étape 1 sur 2 : votre profil")).toBeVisible();
+    // Barre de progression : 2 segments, le premier rempli (ticket 011-b).
+    await expect(page.locator("header ol li")).toHaveCount(2);
+    await expect(page.locator("header ol li.bg-primary")).toHaveCount(1);
     const title = page.getByRole("heading", { level: 1, name: "Votre profil" });
     await expect(title).toBeFocused();
     await expect(page.locator("body")).not.toContainText(/thème|Argile/i);
@@ -297,7 +300,15 @@ test.describe("P2 en arabe", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page).toHaveTitle("ملفكم الشخصي · Rendo");
     await expect(page.getByRole("heading", { level: 1, name: "ملفكم الشخصي" })).toBeVisible();
-    await expect(page.getByText("الخطوة 1 من 3: ملفكم الشخصي")).toBeVisible();
+    await expect(page.getByText("الخطوة 1 من 2: ملفكم الشخصي")).toBeVisible();
+    // Barre de progression : 2 segments, remplie de droite à gauche (ticket 011-b).
+    const segments = page.locator("header ol li");
+    await expect(segments).toHaveCount(2);
+    await expect(page.locator("header ol li.bg-primary")).toHaveCount(1);
+    await expect(segments.first()).toHaveClass(/\bbg-primary\b/);
+    expect((await segments.first().boundingBox())!.x).toBeGreaterThan(
+      (await segments.last().boundingBox())!.x,
+    );
     await expect(page.getByText("(اختياري)")).toBeVisible();
 
     const phone = page.getByLabel("رقمكم على واتساب");

@@ -25,14 +25,11 @@ export interface LinkShareProps {
   link: string;
   /** Message prérempli (`proLink.shareMessage`), déjà traduit dans la langue de l'interface, le lien en dernier. */
   shareMessage: string;
-  /** Identifiant du titre de l'écran, qui reçoit le focus à l'arrivée au premier passage. */
-  titleId: string;
-  isFocusOnArrival: boolean;
   /** Titre et phrase d'introduction (avant le lien). */
   top: ReactNode;
   /** Information « pas encore de créneaux », sous l'introduction. */
   notice?: ReactNode;
-  /** Astuce et lien vers l'agenda (après le message préparé). */
+  /** Astuce (après le message préparé). */
   bottom: ReactNode;
 }
 
@@ -70,31 +67,16 @@ function copyWithSelection(text: string): boolean {
 /**
  * Le lien, « Partager sur WhatsApp », « Copier le lien » et le message préparé (écran P4, ticket 011 ; maquette
  * `p4-votre-lien.md`). Ordre du code = ordre de lecture : titre, phrase, lien, les deux boutons, message préparé,
- * « Partager autrement », astuce, agenda. Sur téléphone, quand l'écran est assez haut (règle des 30 em), les deux
+ * « Partager autrement », astuce. Sur téléphone, quand l'écran est assez haut (règle des 30 em), les deux
  * boutons sont affichés dans une barre fixée en bas, sans changer cet ordre ; sinon (police à 200 %, sans
  * JavaScript), ils suivent le lien.
  */
-export function LinkShare({
-  labels,
-  link,
-  shareMessage,
-  titleId,
-  isFocusOnArrival,
-  top,
-  notice,
-  bottom,
-}: LinkShareProps) {
+export function LinkShare({ labels, link, shareMessage, top, notice, bottom }: LinkShareProps) {
   const isBarSticky = useIsBarSticky();
   const isOnline = useIsOnline();
   const isShareOtherShown = useSyncExternalStore(subscribeToNothing, canShareFromPhone, () => false);
   const [copyState, setCopyState] = useState<CopyState>("idle");
   const linkRef = useRef<HTMLParagraphElement>(null);
-
-  // Premier passage : focus sur « Votre lien est prêt », annoncé (maquette, partie 6).
-  useEffect(() => {
-    if (isFocusOnArrival && document.activeElement === document.body)
-      document.getElementById(titleId)?.focus();
-  }, [isFocusOnArrival, titleId]);
 
   // « Lien copié » redevient « Copier le lien » au geste suivant (appui ou touche).
   useEffect(() => {

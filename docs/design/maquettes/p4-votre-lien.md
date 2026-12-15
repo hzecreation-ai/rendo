@@ -108,3 +108,5 @@ Exception : si le lien n'a pas pu s'afficher, l'action principale devient « Ré
 ## Historique
 - 2026-12-14 — création (designer).
 - 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple `rdv-pro.exemple` par `rendo.ma` (décision 28). L'adresse réelle reste celle de la variable d'environnement (critère 1).
+
+- 2026-12-15 (décision 38, ticket 011-b) : le lien de réservation sort de l'inscription. Les états « premier passage » (1a, 2a, 2b) ne s'appliquent plus ; seule la version « menu » reste, ouverte depuis le bouton « Votre lien de réservation » de l'agenda.

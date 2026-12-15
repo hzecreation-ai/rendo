@@ -2,7 +2,6 @@
   "step": "الخطوة {current} من {total}: {name}",
   "stepName": {
     "profile": "ملفكم الشخصي",
-    "slots": "أوقاتكم المتاحة",
-    "link": "رابطكم"
+    "slots": "أوقاتكم المتاحة"
   }
 }
