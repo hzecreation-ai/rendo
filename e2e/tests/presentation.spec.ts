@@ -36,6 +36,8 @@ const TEXTS: Record<
 const JS_BUDGET_BYTES = 100 * 1024;
 const FONT_BUDGET_BYTES = 100 * 1024;
 const LCP_BUDGET_MS = 2_500;
+/** Socle de Next.js 16 et React 19 mesuré le 15/12/2026 (134,4 Ko), plus une petite marge : voir le garde-fou. */
+const JS_FRAMEWORK_CEILING_BYTES = 140 * 1024;
 
 async function openLanding(page: Page, locale: Locale) {
   const response = await page.goto(PAGE_PATHS[locale]);
@@ -167,6 +169,16 @@ test.describe("page de présentation (CA1, CA3)", () => {
       expect(html, locale).not.toContain("proTheme");
       const text = await page.locator("body").innerText();
       for (const pattern of forbidden) expect(text, `${locale} : ${pattern}`).not.toMatch(pattern);
+      // Revue + QA : aussi ce que montrent les moteurs et l'aperçu du lien (titre, description, Open Graph).
+      const headTexts = [
+        await page.title(),
+        ...(await page
+          .locator('head meta[name="description"], head meta[property^="og:"]')
+          .evaluateAll((metas) => metas.map((meta) => meta.getAttribute("content") ?? ""))),
+      ].join("\n");
+      for (const pattern of forbidden) {
+        expect(headTexts, `${locale}, balises : ${pattern}`).not.toMatch(pattern);
+      }
     }
   });
 
@@ -336,6 +348,17 @@ test.describe("légèreté (CA5)", () => {
         `JavaScript initial de la page de présentation (${locale}) : ${(scriptBytes / 1024).toFixed(1)} Ko`,
       );
       expect(scriptBytes).toBeLessThanOrEqual(JS_BUDGET_BYTES);
+    });
+
+    test(`en ${locale} : JavaScript initial pas plus lourd que le socle de Next.js mesuré (garde-fou)`, async ({
+      page,
+    }) => {
+      // Revue + QA du 15/12/2026 : le test du budget ci-dessus est marqué `test.fail` et ne voit donc pas une
+      // page qui grossirait encore. Ce garde-fou échoue si le JavaScript dépasse le socle mesuré (134,4 Ko) de
+      // plus de quelques Ko : un composant client ajouté sans le vouloir, par exemple. À retirer ou ajuster
+      // avec la décision de l'architecte sur le budget.
+      const transfers = await loadAndMeasure(page, locale);
+      expect(totalBytes(transfers, "script")).toBeLessThanOrEqual(JS_FRAMEWORK_CEILING_BYTES);
     });
 
     test(`en ${locale} : affichage principal ≤ 2,5 s en réseau mobile lent simulé`, async ({

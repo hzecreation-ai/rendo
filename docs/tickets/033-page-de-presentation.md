@@ -152,7 +152,70 @@ Mesures (Chromium téléphone, site construit) : polices 17,7 Ko (`fr`) et 67,1 
 9. `requestLocale` lit l'en-tête `X-NEXT-INTL-LOCALE` sur les pages du groupe `(app)` (comportement de next-intl) : une requête fabriquée peut y choisir la langue, valeur validée (`fr` / `ar`) ; sans conséquence.
 10. **Non vérifié** : essai sur le téléphone du porteur, lecteur d'écran réel, mode sombre forcé par le téléphone, iPhone (WebKit seulement en automatique), Firefox. Test clavier fait dans Chromium (Safari ne met pas le focus sur les liens avec Tab par défaut).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (15/12/2026)
+
+**Verdict : vert**, avec une condition avant la fusion : la **décision de l'architecte sur le budget JavaScript (CA5)**. Le code est propre, la page est bien rendue à l'avance, sans cookie ni thème de professionnel ; aucun bloquant. Les écarts restants (budget JavaScript, Lighthouse en CI) ne se corrigent pas dans ce ticket.
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm check`, puis `E2E_PORT=3210 pnpm test:e2e`, dans le worktree de la QA (commit 29d691f, puis 3f7c73d avec les tests ajoutés).
+- `pnpm check` : vert ; 510 tests unitaires et d'intégration (racine 55, i18n 30, domain 206, integrations 8, db 92, web 119), 0 échec. `next build` : `/`, `/ar`, `/ar/opengraph-image`, `/opengraph-image-1jdwle` statiques (○) ; `/robots.txt`, `/sitemap.xml` à la demande (ƒ).
+- e2e : **422 réussis, 118 sautés, 0 échec** (les deux tests « JavaScript ≤ 100 Ko » sont comptés réussis parce que marqués `test.fail` : ils échouent bien, à 134,4 Ko). Avant les ajouts de la QA : 420 réussis, 112 sautés. Aucun test instable rencontré.
+
+### Critères d'acceptation
+- CA1 : ✅ e2e (`lang`, `dir`, `data-theme="brand"`, un seul `h1`, quatre `h2`, lien de langue direct `/` ↔ `/ar`) ; captures fr / ar, téléphone et ordinateur, conformes à la maquette (un défaut mineur ci-dessous).
+- CA1 bis : ✅ lecture : deux mises en page racines minces autour de `LandingRoot` et `LandingPage` ; `setRequestLocale` en premier dans chaque mise en page et page ; métadonnées par `getTranslations({ locale, namespace })` ; `request.ts` prend la langue imposée sans lire cookie ni en-tête (`imposedLocale`, testé) ; `app/(app)/page.tsx` supprimée ; une seule famille de police par langue (Fraunces / Noto Naskh Arabic).
+- CA2 : ✅ e2e : « Créer votre compte » (haut et bas) → P1 ; professionnel connecté → son espace en `clay`. Libellé « Créer **votre** compte » au lieu de « Créer mon compte » : à trancher par le PO (vouvoiement, maquette validée).
+- CA2 bis : ✅ e2e : depuis `/ar` (avec un cookie `fr`), P1 s'ouvre en arabe ; liens par `/langue?vers=…&retour=%2Fpro%2Fconnexion` ; adresse de retour limitée à notre site (`safeReturnPath`, ticket 007, testé) ; aucune redirection de `/` selon le navigateur ou le cookie (e2e).
+- CA3 : ✅ e2e et lecture : lien, réservation, rappel avec « Je confirme / J'annule », visio ; ni prix, ni témoignage, ni chiffre, ni paiement, ni annuaire, ni métier privilégié.
+- CA3 bis : ✅ e2e en fr et ar (noms des thèmes en français et en arabe, « thème », `proTheme`) ; **étendu par la QA** au titre, à la description et aux balises Open Graph.
+- CA4 : ✅ e2e (lecture de `prerender-manifest.json` et `x-nextjs-cache: HIT`) ; contre-épreuve faite (voir plus bas). Lien vers la confidentialité : laissé au ticket 037, comme prévu.
+- CA5 : ⚠️ **partiellement tenu**. Polices 17,7 Ko (fr) et 67,1 Ko (ar), une seule famille, tout servi par notre site ; affichage principal < 1 s en réseau lent simulé ; aucune image ni vidéo. **JavaScript : 134,4 Ko pour 100 Ko** (socle Next.js + React, aucun composant client sur la page). **Lighthouse en CI : non ajouté** (remplacé par des mesures Playwright ; le ticket 031 le prévoit déjà).
+- CA6 : ✅ e2e (titre, description, canonique, `hreflang` fr / ar / x-default, image d'aperçu 1200 × 630 servie en PNG, `noindex, nofollow` hors production, `robots.txt` « tout interdit », `/sitemap.xml` 404) et unitaires (`site.test.ts` : production avec `SEARCH_INDEXING=1`). Pages `/{slug}` : `noindex` de la mise en page `(app)` ; **décision du PO toujours à écrire** dans « Décisions ».
+- CA7 : ✅ e2e : `/` répond 200 sans redirection ; P1 reste à `/pro/connexion`.
+- CA8 : ✅ e2e : axe sans violation critique ou sérieuse (fr, ar, quatre projets) ; 200 % à 320 px sans texte coupé ni superposé ; polices bloquées : page lisible ; clavier (« Aller au contenu », ordre de l'en-tête, bouton principal) dans Chromium ; logo nommé, dessin caché.
+- CA9 : ✅ pour l'automatique (Chromium et WebKit, téléphone et ordinateur, fr et ar) ; ⚠️ captures à valider par le porteur ; essai sur son téléphone non fait.
+
+### Conditions de vérification
+- Identité du produit : ✅ ; police agrandie : ✅ (200 % simulé) ; 320 px et ordinateur : ✅ (e2e + captures) ; réseau lent : ✅ (simulé) ; sans JavaScript : ✅ (e2e, lien vers P1 en arabe) ; fr / ar : ✅ ; clavier : ✅ (Chromium) ; thème sombre : sans objet (hors V1) ; états vide / chargement / erreur : sans objet (page statique).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- **Budget JavaScript (CA5), avis demandé sur `test.fail`** : la façon de faire est honnête (le test strict échoue bien et Playwright signalera le jour où il passe), mais **seule, elle ne protège plus rien** : contre-épreuve, un composant client de 15 Ko ajouté à la page fait passer le JavaScript à 149,3 Ko et la suite reste verte. La QA a donc ajouté un **garde-fou** (≤ 140 Ko, socle mesuré + marge) qui, lui, échoue. À garder tant que l'architecte n'a pas tranché ; ensuite, remplacer les deux tests par un seul, au budget décidé. La décision vaut aussi pour C1 (ticket 014, même budget, même socle).
+- **Lighthouse en CI (CA5)** : non ajouté. Les mesures Playwright couvrent le même terrain (JavaScript, polices, images, affichage principal aux réglages de Lighthouse mobile) ; l'architecte ou le PO doit accepter ce remplacement, ou le laisser au ticket 031 (qui le prévoit déjà).
+- **Réglages de production (ticket 028)** : `SEARCH_INDEXING` et `SITE_URL` sont lus **à la construction** pour la page (`noindex`, canonique, aperçu) mais **à chaque requête** pour `robots.txt` et `sitemap.xml`. Si la production est construite sans eux, la page reste en `noindex` alors que `robots.txt` l'ouvre. Ils doivent donc être posés pour la construction **et** l'exécution. Aucune trace de ces deux variables dans `render.yaml`, `docs/deploiement.md` ni le ticket 028 : à y ajouter (devops).
+
+Mineur :
+- **Illustration du haut** (`landing-page.tsx`, `BookingExample`, `-mt-[64px]`) : le rappel recouvre le bouton « Continuer » de la page d'exemple. Sur ordinateur, on lit « ontinuer » ; sur téléphone, il ne reste qu'une barre orange vide (captures `presentation-fr-ordinateur.png`, `presentation-*-telephone.png`). Avis du designer : décaler le rappel plus bas, ou le faire chevaucher les heures plutôt que le bouton.
+- **Textes, pour la recette PO** : « Avec Google » (étape 1) promet le ticket 013, qui doit être livré avant que la page soit publique ; les rappels d'exemple ne disent pas « heure du Maroc, GMT » (décision 25, pour les vrais rappels ; à trancher pour une illustration) ; « Son texte exact sera fixé plus tard » est visible du public (texte de la maquette, à revoir) ; « روندو » à faire relire.
+- `seo/site.ts`, `NEVER_INDEXED_PATHS` : `/langue` (sans `$`) interdit aussi une future page `/languedoc…` ; sans effet aujourd'hui (pages `/{slug}` en `noindex`), mais à aligner sur `/pro$` quand le PO tranchera l'indexation des pages des professionnels.
+- `robots.txt` interdit `/pro/`, `/rdv/`… : les moteurs ne lisent plus leur `noindex`, et une adresse liée ailleurs peut apparaître sans description. Choix courant, accepté ; à revoir seulement si l'indexation change.
+- `requestLocale` (pages du groupe `(app)`) peut être imposé par un en-tête `X-NEXT-INTL-LOCALE` fabriqué ; valeur validée (`fr` / `ar`), sans conséquence (point 9 du développeur, confirmé).
+- Recette : sans `RENDER_EXTERNAL_URL` à la construction, canonique et image d'aperçu pointent vers `http://localhost:3000` ; l'aperçu d'un lien de recette partagé sur WhatsApp n'aurait pas d'image. À vérifier au ticket 028.
+
+Pour le ticket 009 (mots refusés comme lien de professionnel) : `ar`, `langue`, `robots.txt`, `sitemap.xml`, et tout ce qui commence par `opengraph-image` (Next.js sert l'aperçu de `/` à `/opengraph-image-1jdwle`), en plus de `pro`, `rdv`, `visio`, `mes-rendez-vous`, `api`, `exemples`, `_next`, `favicon.ico`.
+
+### Petites corrections faites par la QA
+- (aucune dans le code)
+
+### Tests ajoutés par la QA (commit 3f7c73d)
+- `presentation.spec.ts`, « JavaScript initial pas plus lourd que le socle de Next.js mesuré (garde-fou) » (fr, ar) : ≤ 140 Ko compressés.
+- `presentation.spec.ts`, « ne parle ni des thèmes, ni de prix, ni de paiement » : vérifie aussi le titre, la description et les balises Open Graph (ce que montrent les moteurs et l'aperçu WhatsApp).
+
+### Contre-épreuves
+- `await cookies()` ajouté dans `LandingPage` → `next build` marque `/` et `/ar` « ƒ » ; les deux tests CA4 échouent (`x-nextjs-cache` absent). Annulé.
+- `data-theme="ink"` posé hors de l'illustration `role="img"` → « aucun thème de professionnel » échoue. Annulé.
+- « Votre thème. » ajouté à un texte de la page → « ne parle ni des thèmes… » échoue sur `/th[eè]me/i`. Le même mot ajouté **seulement** à la description passait inaperçu avant l'ajout de la QA ; « Sans abonnement. » dans la description fait maintenant échouer le test. Annulé.
+- Composant client de 15 Ko ajouté → JavaScript à 149,3 Ko : le garde-fou échoue, les tests `test.fail` restent « verts ». Annulé.
+- Après chaque essai : `git diff` vide (hors tests ajoutés), site reconstruit ; suite complète rejouée sur l'état final.
+
+### Non vérifié
+- Essai sur le téléphone du porteur et sur son ordinateur (**non vérifié sur appareil**) ; captures à valider par le porteur.
+- Lecteur d'écran réel (annonce des deux illustrations), iPhone réel (WebKit seulement), Firefox, mode sombre forcé par le téléphone.
+- Production réelle : `robots.txt` et `sitemap.xml` avec `SEARCH_INDEXING=1` (unitaires seulement), `RENDER_EXTERNAL_URL` pendant la construction chez Render, aperçu du lien dans WhatsApp.
+- Mesure Lighthouse (non installée) ; affichage principal mesuré sur ce poste, pas sur la machine de la CI.
 
 ## Recette PO (15/12/2026)
 
