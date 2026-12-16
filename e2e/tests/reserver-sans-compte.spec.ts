@@ -486,7 +486,11 @@ test.describe("réservation sûre (CA2, CA3)", () => {
     await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
     await page.reload();
     await expect(page.getByText(TEXT.fr.remindersInfo(number.spoken))).toBeVisible();
+    // « Retour » : le navigateur rend la main dès que l'adresse redevient celle de C2, puis le site redemande C2 au
+    // serveur, qui renvoie à C3 (réservation de cette visite). Attendre C3 avant toute autre navigation.
     await page.goBack();
+    await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
+    await expect(page.getByText(TEXT.fr.remindersInfo(number.spoken))).toBeVisible();
     // C2 rechargée par le navigateur avec ce créneau : la réservation de cette visite renvoie à C3.
     await page.goto(path);
     await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
@@ -628,6 +632,9 @@ test.describe("trois thèmes, police agrandie, petit écran (CA10, CA12)", () =>
         // Police à 200 % : rien de coupé ni de superposé ; le champ défile si le numéro ne tient plus.
         await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
         await page.evaluate(() => document.fonts.ready);
+        // L'écran ne fait plus 30 em de haut : la barre de « Réserver » cesse d'être fixée en bas, mais seulement
+        // après le rendu qui suit le changement de taille. Mesurer avant, c'est mesurer la barre encore fixée.
+        await expect(ui.submit(page, locale).locator("xpath=..")).toHaveCSS("position", "static");
         expect(await layoutProblems(page)).toEqual([]);
         await ui.phone(page, locale).fill(uniquePhone().typed);
         await ui.name(page, locale).fill("Salma Bennani سلمى بناني");
