@@ -30,7 +30,7 @@ const TEXT = {
   fr: {
     title: "Votre agenda",
     openLink: "Votre lien de réservation",
-    linkHint: "Envoyez votre lien à vos clients : ils choisiront leur créneau, sans rien installer.",
+    linkHint: "Envoyez votre lien à vos clients\u00A0: ils choisiront leur créneau, sans rien installer.",
     empty: "Aucun rendez-vous pour le moment.",
     noSlotsTitle: "Vous n'avez pas encore de créneaux.",
     noSlotsText: "Vos clients ne peuvent pas encore réserver. Indiquez vos jours et vos heures.",
@@ -395,15 +395,15 @@ test.describe("agenda, affichage Jour", { tag: "@views-off" }, () => {
     await expect(fresh).toContainText(TEXT.fr.new);
     await expect(fresh).toHaveAccessibleName(/^nouveau, /);
     await expect(
-      page.getByRole("status").filter({ hasText: "Nouveau rendez-vous : Omar Kettani" }),
-    ).toHaveText(`Nouveau rendez-vous : Omar Kettani, ${dayLabel(1, "fr")} à ${hm("9 h 00")}.`);
+      page.getByRole("status").filter({ hasText: "Nouveau rendez-vous\u00A0: Omar Kettani" }),
+    ).toHaveText(`Nouveau rendez-vous\u00A0: Omar Kettani, ${dayLabel(1, "fr")} à ${hm("9 h 00")}.`);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
 
     // Hors du jour affiché : encadré, qui mène au jour ; il disparaît une fois ce jour ouvert.
     addAppointments(email, [{ name: "Nadia Tazi", startsAt: at(3, 10) }]);
     await triggerUpdate(page);
     const banner = ui.banner(page).filter({
-      hasText: `Nouveau rendez-vous : Nadia Tazi, ${dayLabel(3, "fr")} à ${hm("10 h 00")}.`,
+      hasText: `Nouveau rendez-vous\u00A0: Nadia Tazi, ${dayLabel(3, "fr")} à ${hm("10 h 00")}.`,
     });
     await expect(banner).toBeVisible();
     await banner.getByRole("link", { name: TEXT.fr.showDay }).click();
@@ -424,7 +424,7 @@ test.describe("agenda, affichage Jour", { tag: "@views-off" }, () => {
     await triggerUpdate(page);
     const banner = ui.banner(page);
     await expect(banner).toContainText(
-      `2 nouveaux rendez-vous. Le plus proche : ${dayLabel(2, "fr")} à ${hm("11 h 00")}.`,
+      `2 nouveaux rendez-vous. Le plus proche\u00A0: ${dayLabel(2, "fr")} à ${hm("11 h 00")}.`,
     );
     await expect(banner.getByRole("link", { name: TEXT.fr.showDay })).toHaveAttribute(
       "href",
@@ -438,7 +438,7 @@ test.describe("agenda, affichage Jour", { tag: "@views-off" }, () => {
     await openAgenda(page, { appointments: [{ name: "Plus tard", startsAt: at(3, 10) }] });
     await expect(page.getByText(TEXT.fr.emptyDay)).toBeVisible();
     await expect(
-      page.getByText(`Prochain rendez-vous : ${dayLabel(3, "fr")} à ${hm("10 h 00")}`),
+      page.getByText(`Prochain rendez-vous\u00A0: ${dayLabel(3, "fr")} à ${hm("10 h 00")}`),
     ).toBeVisible();
     await expect(ui.filledButtons(page)).toHaveCount(0);
     await page.getByRole("link", { name: TEXT.fr.showDay }).click();
@@ -458,7 +458,7 @@ test.describe("agenda, affichage Jour", { tag: "@views-off" }, () => {
     await expect(ui.rows(page)).toHaveCount(1);
     await context.setOffline(true);
     await expect(page.getByText(TEXT.fr.offline)).toBeVisible();
-    await expect(page.getByText(/^Dernière mise à jour : /)).toBeVisible();
+    await expect(page.getByText(/^Dernière mise à jour\u00A0: /)).toBeVisible();
     await expect(ui.rows(page)).toHaveCount(1);
     await ui.next(page).click();
     await expect(page.getByRole("alert").filter({ hasText: TEXT.fr.periodLoadFailed })).toBeVisible();

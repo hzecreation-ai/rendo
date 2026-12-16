@@ -19,7 +19,7 @@
       "label": "Le samedi matin",
       "detail": "{range}"
     },
-    "kept": "Certaines plages n'ont pas été ajoutées : elles chevauchaient les vôtres."
+    "kept": "Certaines plages n'ont pas été ajoutées\u00A0: elles chevauchaient les vôtres."
   },
   "week": {
     "title": "Votre semaine",
@@ -42,7 +42,7 @@
     "inPerson": "Sur place"
   },
   "allModes": {
-    "label": "Toutes les plages :",
+    "label": "Toutes les plages\u00A0:",
     "video": "Tout en visio",
     "inPerson": "Tout sur place",
     "doneVideo": "Toutes les plages sont en visio.",
@@ -53,21 +53,21 @@
   "saved": "Vos créneaux sont enregistrés.",
   "existingUnchanged": "Les rendez-vous déjà pris ne changent pas.",
   "error": {
-    "summaryTitle": "Vérifiez vos créneaux :",
+    "summaryTitle": "Vérifiez vos créneaux\u00A0:",
     "noRange": "Ajoutez au moins une plage, ou cochez une proposition.",
     "timeRequired": "Indiquez l'heure de début et l'heure de fin.",
     "quarterHour": "Choisissez une heure au quart d'heure près, par exemple 9 h 15 ou 9 h 30.",
     "endBeforeStart": "L'heure de fin doit être après l'heure de début.",
     "overlap": "Cette plage chevauche celle de {hours}. Changez l'une des deux.",
     "summary": {
-      "timeRequired": "Le {day} : une heure manque.",
-      "quarterHour": "Le {day} : une heure n'est pas au quart d'heure.",
-      "endBeforeStart": "Le {day} : une heure de fin est à corriger.",
-      "overlap": "Le {day} : deux plages se chevauchent."
+      "timeRequired": "Le {day}\u00A0: une heure manque.",
+      "quarterHour": "Le {day}\u00A0: une heure n'est pas au quart d'heure.",
+      "endBeforeStart": "Le {day}\u00A0: une heure de fin est à corriger.",
+      "overlap": "Le {day}\u00A0: deux plages se chevauchent."
     },
     "saveFailed": "Vos créneaux n'ont pas pu être enregistrés. Réessayez dans un instant."
   },
   "warning": {
-    "tooShort": "Cette plage est plus courte qu'un rendez-vous de {n} min : aucun client ne pourra la réserver."
+    "tooShort": "Cette plage est plus courte qu'un rendez-vous de {n} min\u00A0: aucun client ne pourra la réserver."
   }
 }

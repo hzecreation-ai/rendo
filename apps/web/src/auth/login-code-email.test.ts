@@ -7,9 +7,9 @@ describe("e-mail du code de connexion", () => {
     const email = buildLoginCodeEmail("fr", "nadia@example.com", "482915");
     expect(email).toEqual({
       to: "nadia@example.com",
-      subject: "Votre code de connexion : 482915",
+      subject: "Votre code de connexion\u00A0: 482915",
       text:
-        "Bonjour,\nVoici votre code pour entrer dans votre espace Rendo : 482915\n" +
+        "Bonjour,\nVoici votre code pour entrer dans votre espace Rendo\u00A0: 482915\n" +
         "Il est valable 5 minutes.\nNe communiquez ce code à personne.\nSi vous n'avez rien demandé, ignorez ce message.",
     });
   });

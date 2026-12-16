@@ -29,7 +29,7 @@ describe("displayedLinkOf", () => {
 
 describe("whatsAppShareUrl", () => {
   it("ouvre wa.me avec le message entier encodé", () => {
-    const message = "Bonjour, vous pouvez prendre rendez-vous ici : https://rendo.ma/nadia-tazi";
+    const message = "Bonjour, vous pouvez prendre rendez-vous ici\u00A0: https://rendo.ma/nadia-tazi";
     const url = new URL(whatsAppShareUrl(message));
     expect(url.origin + url.pathname).toBe("https://wa.me/");
     expect(url.searchParams.get("text")).toBe(message);
@@ -54,7 +54,7 @@ describe("message prérempli (décision du PO du 2026-12-15)", () => {
 
   it("textes exacts du ticket", () => {
     expect(fill(MESSAGES.fr.proLink.shareMessage)).toBe(
-      "Bonjour, vous pouvez prendre rendez-vous ici : https://rendo.ma/nadia-tazi",
+      "Bonjour, vous pouvez prendre rendez-vous ici\u00A0: https://rendo.ma/nadia-tazi",
     );
     expect(fill(MESSAGES.ar.proLink.shareMessage)).toBe(
       "مرحبًا، يمكنكم حجز موعد من هنا: https://rendo.ma/nadia-tazi",

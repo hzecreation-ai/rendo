@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Rendo — vos rendez-vous clients en un seul endroit",
-    "description": "Pour les professionnels au Maroc : partagez votre lien, vos clients réservent. Rappel sur WhatsApp et visio dans le navigateur. En français et en arabe.",
+    "description": "Pour les professionnels au Maroc\u00A0: partagez votre lien, vos clients réservent. Rappel sur WhatsApp et visio dans le navigateur. En français et en arabe.",
     "imageAlt": "Logo de Rendo"
   },
   "skipLink": "Aller au contenu",
@@ -15,15 +15,15 @@
   "hero": {
     "kicker": "Pour tous les professionnels qui reçoivent sur rendez-vous",
     "title": "Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit.",
-    "subtitle": "Partagez votre lien : vos clients choisissent leur créneau. Le rappel part tout seul sur WhatsApp, et la visio s'ouvre en un geste."
+    "subtitle": "Partagez votre lien\u00A0: vos clients choisissent leur créneau. Le rappel part tout seul sur WhatsApp, et la visio s'ouvre en un geste."
   },
   "cta": {
     "createAccount": "Créer votre compte",
-    "alreadyAccount": "Vous avez déjà un compte ?"
+    "alreadyAccount": "Vous avez déjà un compte\u202F?"
   },
   "example": {
-    "caption": "Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client.",
-    "alt": "Exemple : la page de réservation d'une professionnelle, avec visio ou sur place à côté de chaque heure, et le rappel reçu par son client sur WhatsApp, avec Je confirme et J'annule.",
+    "caption": "Exemple\u00A0: la page de réservation d'une professionnelle, et le rappel reçu par son client.",
+    "alt": "Exemple\u00A0: la page de réservation d'une professionnelle, avec visio ou sur place à côté de chaque heure, et le rappel reçu par son client sur WhatsApp, avec Je confirme et J'annule.",
     "reminderLabel": "Rappel sur WhatsApp",
     "reminderText": "Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15 (heure du Maroc, GMT).",
     "confirm": "Je confirme",
@@ -59,7 +59,7 @@
       },
       "2": {
         "title": "Indiquez vos créneaux",
-        "text": "Cochez vos jours et vos heures. Pour chaque plage : visio ou sur place."
+        "text": "Cochez vos jours et vos heures. Pour chaque plage\u00A0: visio ou sur place."
       },
       "3": {
         "title": "Partagez votre lien",
@@ -69,10 +69,10 @@
     },
     "clients": {
       "title": "Pour vos clients aussi, c'est simple",
-      "noAccount": "Pas de compte à créer pour réserver la première fois : un nom et un numéro WhatsApp suffisent.",
+      "noAccount": "Pas de compte à créer pour réserver la première fois\u00A0: un nom et un numéro WhatsApp suffisent.",
       "reminders": "Un rappel sur WhatsApp la veille et une heure avant, pour confirmer ou annuler d'un geste.",
       "video": "La visio s'ouvre dans le navigateur, sans rien installer. Elle n'est jamais enregistrée.",
-      "exampleAlt": "Exemple : le rappel reçu une heure avant un rendez-vous en visio, avec Je confirme, J'annule et Rejoindre la visio.",
+      "exampleAlt": "Exemple\u00A0: le rappel reçu une heure avant un rendez-vous en visio, avec Je confirme, J'annule et Rejoindre la visio.",
       "exampleLabel": "Rappel sur WhatsApp, une heure avant",
       "exampleText": "Votre rendez-vous en visio avec Nadia Tazi commence à 11 h 15 (heure du Maroc, GMT).",
       "exampleJoin": "Rejoindre la visio",

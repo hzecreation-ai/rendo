@@ -636,6 +636,22 @@ Fichiers : `packages/domain/src/link-preview/link-preview.test.ts` (métier de l
 
 Non couvert : essai réel dans WhatsApp (téléphone, WhatsApp Web) et Instagram (CA5) ; arabe relu par un locuteur natif.
 
+### 7.15 Espaces insécables du français (ticket 041) — règle du PO, S-038 ; `principes.md` 3.5
+Fichiers : `packages/i18n/src/messages/french-spacing.test.ts` (unitaire, lit chaque `fr/*.json` à l'exécution : un nouveau fichier est couvert sans rien changer) ; textes cités en dur mis à jour dans 3 tests unitaires et 9 e2e ; captures à la demande : `captures-041.spec.ts` (`CAPTURES_DIR`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T041-01 | chaque texte français (CA1, CA3) | U+00A0 avant `:` et `»`, après `«` ; U+202F avant `;`, `!`, `?` ; toute autre espace ou aucune espace refusée ; message d'échec : fichier, clé, extrait avec `[U+00A0]` / `[U+202F]` | unitaire |
+| T041-02 | exceptions (CA4) | acceptés : `https://…`, `?!` (seul le premier signe porte l'espace), `{day}·: …` ; refusés : espace ordinaire, aucune espace, fine devant `:`, normale devant `?`, guillemets à espaces ordinaires | unitaire |
+| T041-03 | aucun mot changé, arabe intact (CA1, CA2) | revue + QA : même liste de clés, textes égaux une fois les espaces retirées (35 textes changés) ; `ar/` sans différence | revue (script ponctuel) |
+| T041-04 | partage WhatsApp | `wa.me/?text=` garde U+00A0 (encodé `%C2%A0`), le texte relu est identique | unitaire (`booking-link.test.ts`) |
+
+Limite connue : une heure écrite « 10:30 » dans un texte français serait refusée (pas d'exception prévue ; les heures passent par `packages/domain`, « 9 h 30 »). Aucun texte français n'en contient au 16/12/2026.
+
+Contre-épreuves (revue + QA, 16/12/2026) : espace ordinaire remise dans `landing.cta.alreadyAccount` (`?`), espace fine devant le `:` de `proSlots.error.summary.overlap`, aucune espace dans `proLink.preparedMessage` → chaque fois 1 échec avec fichier, clé et extrait ; exception `//` retirée du test → « accepte : adresse web » échoue ; exception des signes collés retirée → « accepte : signes collés » échoue ; toutes annulées, `git diff` vide.
+
+Non couvert : CA8 (message WhatsApp sur le téléphone du porteur) ; objet de l'e-mail du code dans de vraies messageries (pas encore de vrai envoi) ; débordement de l'encadré d'erreurs de P3 à 320 px / 200 % : défaut antérieur, BUG-007.
+
 ### 7.16 Initiales de la pastille du professionnel, règle unique (BUG-006) — S-039 [P] ; avis PO du 2026-12-16
 Fichiers : `packages/domain/src/professional/initials.test.ts` (tableau de l'avis PO et cas limites) ; `packages/domain/src/link-preview/link-preview.test.ts` (cases de l'image) ; `apps/web/src/link-preview/font-coverage.test.ts` (initiales du tableau dans la police de chaque thème) ; e2e `initiales-pastille.spec.ts` (C1), `votre-profil.spec.ts` (aperçu de P2) ; captures à la demande : `captures-bug006.spec.ts` (`CAPTURES_DIR`).
 
