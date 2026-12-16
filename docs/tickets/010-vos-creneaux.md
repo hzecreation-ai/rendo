@@ -1,6 +1,6 @@
 # Ticket 010 — Vos créneaux : jours, heures, durée, visio ou sur place (écran P3)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-15, PR #21)
 - **Taille** : M
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun

@@ -1,6 +1,6 @@
 # BUG-001 — Deux réservations simultanées d'un nouveau client : l'une échoue sur une erreur technique (couche d'accès, `findOrCreateClient`)
 
-- **Statut** : en revue
+- **Statut** : corrigé — fusionné dans develop (2026-12-14, PR #9)
 - **Gravité** : mineure (cas rare : double appui sur « Réserver », ou deux onglets ; aucune donnée perdue ni mélangée)
 - **Trouvé le** : 14/12/2026, par QA du ticket 002
 - **Tickets liés** : 002 (fonction livrée), 015 (le client réserve sans compte : premier usage réel) ; à corriger avant ou dans le ticket 015

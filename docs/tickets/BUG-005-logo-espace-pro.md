@@ -1,6 +1,6 @@
 # BUG-005 — Le logo de Rendo n'est pas celui décidé dans l'espace du professionnel (menu, barre du haut, mise en route)
 
-- **Statut** : revue + QA verte (16/12/2026) ; recette PO des textes à faire
+- **Statut** : corrigé — fusionné dans develop (2026-12-16, PR #30) ; recette PO des textes à faire
 - **Gravité** : cosmétique (rien ne casse, mais l'identité décidée par le porteur n'est pas respectée)
 - **Trouvé le** : 16/12/2026, par le porteur (« le logo n'apparaît pas comme on a décidé »)
 - **Tickets liés** : 016-a (menu de l'espace du professionnel), 011-b (lien « Rendo » vers l'agenda, CA6 ; en-tête de la mise en route), 033 (logo de la page de présentation), décision 29 de `docs/decisions.md`

@@ -1,6 +1,6 @@
 # Ticket 016-c — Agenda : affichage Mois, puis rendre visibles les trois affichages (P5)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-16, PR #32)
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : 016 (agenda en trois affichages) ; **dernier sous-ticket, « rendre visible »**

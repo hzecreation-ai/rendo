@@ -1,6 +1,6 @@
 # Ticket 032-b — Le thème suit le professionnel : son espace et les pages de ses clients
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-15, PR #19)
 - **Taille** : M (S jusqu'au 2026-12-15 ; voir « Décisions »)
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : 032

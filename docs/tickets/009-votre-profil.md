@@ -1,6 +1,6 @@
 # Ticket 009 — Votre profil : nom affiché et métier (écran P2)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-15, PR #20)
 - **Taille** : M (S → M le 2026-12-15, architecte : numéro obligatoire, normalisation, unicité, migration, renvoi sur P2)
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
