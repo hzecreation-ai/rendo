@@ -1,6 +1,6 @@
 # Ticket 042 — CI : délais et nouvelles tentatives des étapes réseau des tests de bout en bout
 
-- **Statut** : revue + QA verte (2026-12-16), à fusionner
+- **Statut** : terminé — fusionné dans develop (2026-12-16, PR #38)
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne (infrastructure, ajouté le 2026-12-16)
 - **Ticket parent** : aucun

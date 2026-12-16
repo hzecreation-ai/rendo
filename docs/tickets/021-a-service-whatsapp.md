@@ -1,6 +1,6 @@
 # Ticket 021-a — Service WhatsApp : interface, faux et signature des webhooks
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-16, PR #39)
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
