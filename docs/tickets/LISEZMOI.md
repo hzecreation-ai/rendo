@@ -5,11 +5,12 @@
 *Mis à jour par le PO le 2026-12-15 après ta décision 38 (le lien sort de l'inscription) : ticket 011-b ajouté à l'étape 3.*
 *Mis à jour par le PO le 2026-12-15 après tes décisions 40 et 42 (agenda en trois affichages, jour, semaine, mois) : le 016 devient une fiche parent de trois tickets (016-a, 016-b, 016-c).*
 *Mis à jour par le PO le 2026-12-16 après ton accord du même jour : ticket 041 (espaces insécables du français, taille S) ajouté à l'étape 4.*
+*Mis à jour par le devops le 2026-12-16 après ton accord du même jour : ticket 042 (vérifications automatiques : délais et nouvelles tentatives des téléchargements, taille S) ajouté à l'étape 2.*
 *Mis à jour par l'architecte le 2026-12-15 après tes décisions 34 et 35 (identifiants) : 009, fiche 040 (040-a à 040-z), 027-d, 027-e.*
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
-- **10 étapes**, **65 tickets** (31 de taille M, 34 de taille S ; le 041, de taille S, ajouté le 2026-12-16 ; le 032-b et le 009 sont passés de S à M le 2026-12-15 ; le 011-b, de taille S, ajouté le 2026-12-15 après ta décision 38 ; le 016, de taille M, remplacé le 2026-12-15 par trois tickets M, 016-a, 016-b et 016-c, après tes décisions 40 et 42) et **6 fiches parent** (thèmes, agenda, rappels, visio, compte client, connexion du professionnel par WhatsApp).
+- **10 étapes**, **66 tickets** (31 de taille M, 35 de taille S ; le 041 et le 042, de taille S, ajoutés le 2026-12-16 ; le 032-b et le 009 sont passés de S à M le 2026-12-15 ; le 011-b, de taille S, ajouté le 2026-12-15 après ta décision 38 ; le 016, de taille M, remplacé le 2026-12-15 par trois tickets M, 016-a, 016-b et 016-c, après tes décisions 40 et 42) et **6 fiches parent** (thèmes, agenda, rappels, visio, compte client, connexion du professionnel par WhatsApp).
 - *Mis à jour le 2026-12-15 après tes décisions 34 et 35* (e-mail et numéro obligatoires pour le professionnel, au choix pour le client, uniques) : le 009 grossit (le numéro WhatsApp sur « Votre profil ») ; le 040 devient une fiche parent de quatre petits tickets (040-a à 040-z) ; deux tickets client de plus (027-d, 027-e). Soit **5 tickets de plus**. Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi) ; puis le **040** le 2026-12-15 (ta décision 33 : le professionnel peut aussi entrer avec un code reçu sur WhatsApp, à l'étape 9).
 - Un **ticket** = un petit morceau de travail fait par un agent, vérifié, puis ajouté au produit. Taille **S** = une demi-journée d'agent ; **M** = une journée.
 - Une **fiche parent** regroupe un gros morceau découpé en petits tickets ; la fonction reste **cachée** jusqu'au dernier ticket (« rendre visible »), pour que le produit reste toujours en état de marche.
@@ -47,6 +48,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 |---|---|---|---|
 | 030 | Relire tout ce qui sera publié avant le premier envoi vers le dépôt public | S | 001 |
 | 031 | Vérifications automatiques sur GitHub (CI) | S | 001, 030 ; dépôt public créé et premier envoi autorisé (toi) |
+| 042 | Vérifications automatiques : un téléchargement lent ne bloque plus les tests de bout en bout (délais et nouvelles tentatives ; technique, rien de visible ; ajouté par le devops le 2026-12-16, ton accord du même jour) | S | 031 |
 | 005 | Environnement de recette en ligne (Render, Francfort) | S | 001, 002, 030 ; dépôt public (toi) ; compte Render (toi) |
 | 006 | Essai : notifications, caméra et micro dans l'appli Android | M | 001, 005 |
 

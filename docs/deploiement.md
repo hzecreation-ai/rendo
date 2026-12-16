@@ -230,7 +230,7 @@ Tous partent en même temps, après `changes` (sauf `e2e`, qui attend ses quatre
 | `check` | Mise en forme, lint, types ; écrit le cache des paquets | `pnpm format:check`, `pnpm lint`, `pnpm typecheck` |
 | `integration` | Tests unitaires et d'intégration sur un PostgreSQL 18.7 neuf ; migrations conformes au schéma | `pnpm test` ; `pnpm db:deploy` puis `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` |
 | `build` | Build de livraison du site | `pnpm build` |
-| `e2e partie 1/4` à `e2e partie 4/4` | Playwright, Chromium et WebKit, téléphone et ordinateur : chaque partie lance un quart des tests, les quatre en même temps sur quatre machines (ensemble : exactement la liste de `pnpm test:e2e`) | `pnpm exec playwright install chromium webkit` et `install-deps` (depuis `e2e/`), `pnpm test:e2e --shard=N/4` |
+| `e2e partie 1/4` à `e2e partie 4/4` | Playwright, Chromium et WebKit, téléphone et ordinateur : chaque partie lance un quart des tests, les quatre en même temps sur quatre machines (ensemble : exactement la liste de `pnpm test:e2e`) | `pnpm exec playwright install chromium webkit` et `install-deps` (depuis `e2e/`, avec délais et nouvelles tentatives : voir « Étapes réseau »), `pnpm test:e2e --shard=N/4` |
 | `e2e` | Vert seulement si les quatre parties sont vertes (rouge si l'une est rouge, annulée ou sautée à tort) | aucune (lit le résultat des parties) |
 
 - **Base de test en CI** : un service PostgreSQL 18.7 propre au job `integration`, créé vide à chaque run et détruit à la fin, publié sur le port 5433 comme en local (`TEST_DATABASE_URL=postgresql://rdv:rdv@localhost:5433/rdv_test`). Son utilisateur peut créer des bases (bases jetables du ticket 002). Ces identifiants ne protègent rien : ce ne sont pas des secrets.
@@ -255,10 +255,34 @@ Restaurés par tous les runs ; **écrits seulement sur push `main`/`develop`** (
 | Paquets pnpm | magasin de pnpm (`pnpm store path`) | OS + version de Node + empreinte de `pnpm-lock.yaml` (repli sur le cache le plus proche) | job `check`, push `main`/`develop`, si la clé a changé (après `pnpm store prune`) | les 4 jobs |
 | Navigateurs Playwright | `~/.cache/ms-playwright` (Chromium, WebKit) | OS + version de `@playwright/test` (`e2e/package.json`) | job `e2e partie 1/4`, push `main`/`develop`, si la version a changé | les quatre parties `e2e` |
 
-Les bibliothèques système des navigateurs (`install-deps`) sont réinstallées à chaque run : elles ne se mettent pas en cache simplement.
+Les bibliothèques système des navigateurs (`install-deps`) sont réinstallées à chaque run : elles ne se mettent pas en cache simplement (voir « Étapes réseau », plus bas).
 
 ### Artefacts
 Un seul type : `rapport-e2e-partie-N` (rapport Playwright et traces de la partie N), publié **seulement si cette partie échoue**, gardé **3 jours**. Les autres jobs n'en publient pas : leur journal suffit à lire un échec.
+
+### Étapes réseau : délais et nouvelles tentatives (ticket 042, 2026-12-16)
+**Constat.** Le 2026-12-16, deux fois (PR #32 et PR #36), la partie `e2e partie 2/4` est restée bloquée à l'étape `install-deps` jusqu'au délai du job (20 min), puis a été annulée ; une relance à la main a suffi. Les deux journaux montrent que l'étape n'était pas figée : le miroir Ubuntu d'Azure envoyait les ≈ 220 Mo de paquets apt à ≈ 50 à 120 Ko/s au lieu de ≈ 8 Mo/s d'habitude (la liste des paquets, elle, arrivait vite).
+
+**Règle.** Dans `ci.yml`, toute étape qui télécharge depuis un serveur extérieur sans délai propre a :
+- un **délai par essai** (commande `timeout`) et **trois essais au plus**, avec un message `::warning::` à chaque essai raté et un message `::error::` clair à la fin (« relancer la partie ») ;
+- un **délai d'étape** (`timeout-minutes`) en dessous de celui du job : un serveur lent fait échouer l'étape vite, au lieu de tenir la partie jusqu'à l'annulation ;
+- aucune action tierce : une boucle de quelques lignes de shell suffit.
+
+| Étape (job `e2e partie N/4`) | Délai par essai | Délai de l'étape | Durée habituelle |
+|---|---|---|---|
+| Installer les navigateurs (`pnpm exec playwright install chromium webkit`) | 3 min | 10 min | quelques secondes (cache) ; ≈ 1 min sans cache |
+| Télécharger les bibliothèques système des navigateurs | 2 min | 8 min | ≈ 30 s |
+| Installer les bibliothèques système des navigateurs (`pnpm exec playwright install-deps chromium webkit`, inchangée) | — | 4 min | ≈ 1 min |
+
+**Les bibliothèques système en deux temps.** D'abord le **téléchargement seul** : la même commande Playwright, lancée en administrateur avec l'option apt « téléchargement seul » (`APT::Get::Download-Only`, passée par la variable `APT_CONFIG`). L'arrêter en cours de route ne casse rien, puisque rien n'est encore installé, et les paquets déjà reçus restent sur la machine : l'essai suivant reprend où le précédent s'est arrêté. Au **3e essai**, le miroir Azure est retiré de `/etc/apt/apt-mirrors.txt` (machine jetable) et apt passe aux miroirs officiels d'Ubuntu. Ensuite l'**installation**, avec la commande de `CLAUDE.md` telle quelle : les paquets sont déjà là, elle ne fait que relire la liste des paquets et installer.
+
+**Délai du job `e2e partie N/4`** : 25 min (au lieu de 20), pour laisser aux nouvelles tentatives le temps de servir : une partie dure 8 à 14 min d'habitude. Si une partie approche 20 min sans incident réseau, découper davantage (« Découper davantage », plus haut).
+
+**Non protégées, et pourquoi.** `actions/checkout`, `actions/cache` et l'installation des paquets pnpm ont déjà leurs propres nouvelles tentatives ; le téléchargement de l'image PostgreSQL est fait par GitHub avant la première étape. À revoir seulement si l'une d'elles bloque un run.
+
+**Cache des paquets apt : écarté pour l'instant.** Il supprimerait le téléchargement, mais les caches ne s'écrivent que sur `main`/`develop` : la PR qui l'ajouterait ne pourrait pas en vérifier l'effet, et rien ne garantit que la machine de GitHub garde les paquets téléchargés. À reprendre si l'incident revient malgré les nouvelles tentatives.
+
+**Lire un échec.** Une partie rouge avec « non téléchargées après 3 essais » ou « non installés après 3 essais » est un incident réseau, pas un défaut du ticket : relancer la partie (*Re-run failed jobs*), puis relire toute la liste des vérifications.
 
 ### Vérifications à attendre avant une fusion
 Noms exacts (workflow `CI`), tels qu'affichés par `gh pr checks N` et dans la protection de branche :

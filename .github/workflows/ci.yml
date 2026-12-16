@@ -206,12 +206,13 @@ jobs:
   # durée grandit à chaque ticket (docs/deploiement.md, « Durée de la CI »). Pour découper davantage quand les tests
   # grossissent : ajouter des numéros à `partie` (rien d'autre à changer).
   # Navigateurs gardés en cache, clé = version de @playwright/test.
+  # Délai du job : 25 min = parties de 8 à 14 min, plus la marge des nouvelles tentatives réseau (ticket 042).
   e2e-partie:
     name: e2e partie ${{ matrix.partie }}/${{ strategy.job-total }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       # Une partie rouge n'arrête pas les autres : on voit tous les échecs en un seul run.
       fail-fast: false
@@ -253,14 +254,73 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
-      # Commande de CLAUDE.md (rien n'est téléchargé si le cache correspond).
+      # Étapes réseau (ticket 042, docs/deploiement.md, « Étapes réseau ») : chaque essai a un délai, trois essais
+      # au plus, et l'étape entière a son propre délai, bien en dessous de celui du job. Un serveur lent ou muet fait
+      # donc échouer l'étape vite et avec un message clair, au lieu de bloquer la partie jusqu'à l'annulation.
+
+      # Commande de CLAUDE.md (rien n'est téléchargé si le cache correspond ; quelques secondes d'habitude).
       - name: Installer les navigateurs
         working-directory: e2e
-        run: pnpm exec playwright install chromium webkit
+        timeout-minutes: 10
+        run: |
+          for essai in 1 2 3; do
+            code=0
+            timeout --kill-after=15s 3m pnpm exec playwright install chromium webkit || code=$?
+            if [ "$code" -eq 0 ]; then
+              exit 0
+            fi
+            echo "::warning::Navigateurs : essai $essai sur 3 en échec (code $code ; 124 = délai de 3 min dépassé)."
+            if [ "$essai" -lt 3 ]; then
+              sleep 10
+            fi
+          done
+          echo "::error::Navigateurs non installés après 3 essais : relancer la partie (Re-run failed jobs)."
+          exit 1
 
-      # Bibliothèques système des navigateurs (propres à Linux, non gardées en cache).
+      # Bibliothèques système des navigateurs (propres à Linux, non gardées en cache), en deux temps.
+      # 1) Téléchargement seul des paquets apt (≈ 220 Mo), sans rien installer : la même commande, lancée en
+      #    administrateur avec l'option apt « téléchargement seul ». L'interrompre ne casse rien ; les paquets déjà
+      #    reçus sont gardés, et l'essai suivant reprend où le précédent s'est arrêté. Le 2026-12-16 (PR #32 et
+      #    #36), le miroir Ubuntu d'Azure a envoyé ces paquets à ≈ 50-120 Ko/s au lieu de ≈ 8 Mo/s : l'étape a tenu
+      #    la partie jusqu'à l'annulation. Au 3e essai, le miroir Azure est retiré de la liste des miroirs de la
+      #    machine (jetable) : apt passe aux miroirs officiels d'Ubuntu.
+      - name: Télécharger les bibliothèques système des navigateurs
+        working-directory: e2e
+        timeout-minutes: 8
+        run: |
+          conf="$RUNNER_TEMP/apt-telechargement-seul.conf"
+          printf '%s\n' 'APT::Get::Download-Only "true";' 'Acquire::http::Timeout "30";' > "$conf"
+          node_bin="$(command -v node)"
+          mirrors=/etc/apt/apt-mirrors.txt
+          for essai in 1 2 3; do
+            if [ "$essai" -eq 3 ] && grep -q 'azure\.archive\.ubuntu\.com' "$mirrors" 2>/dev/null \
+              && grep -qv 'azure\.archive\.ubuntu\.com' "$mirrors"; then
+              echo "Essai 3 : miroir Azure retiré, apt passe aux miroirs officiels d'Ubuntu."
+              sudo sed -i '/azure\.archive\.ubuntu\.com/d' "$mirrors"
+            fi
+            echo "::group::Téléchargement, essai $essai sur 3"
+            code=0
+            # En administrateur pour que l'option apt (APT_CONFIG) arrive jusqu'à apt-get et que le délai
+            # puisse arrêter apt-get lui-même.
+            sudo timeout --kill-after=15s 2m env "APT_CONFIG=$conf" \
+              "$node_bin" node_modules/@playwright/test/cli.js install-deps chromium webkit || code=$?
+            echo "::endgroup::"
+            if [ "$code" -eq 0 ]; then
+              exit 0
+            fi
+            echo "::warning::Bibliothèques système : essai $essai sur 3 en échec (code $code ; 124 = délai de 2 min dépassé)."
+            if [ "$essai" -lt 3 ]; then
+              sleep 10
+            fi
+          done
+          echo "::error::Bibliothèques système non téléchargées après 3 essais : relancer la partie (Re-run failed jobs)."
+          exit 1
+
+      # 2) Installation : la commande de CLAUDE.md, telle quelle. Les paquets sont déjà sur la machine : il ne reste
+      #    que la liste des paquets à relire et l'installation (≈ 1 min).
       - name: Installer les bibliothèques système des navigateurs
         working-directory: e2e
+        timeout-minutes: 4
         run: pnpm exec playwright install-deps chromium webkit
 
       # `pnpm test:e2e` transmet l'option à `playwright test` (vérifié avec `--list` le 2026-12-15).
