@@ -123,6 +123,44 @@ describe("saisie du numéro, sans analyse (utilisable dans le navigateur)", () =
     expect(parseProMobile("\u200E\u202A\u202C").ok).toBe(false);
   });
 
+  it("BUG-003 (garde-fou QA) : seuls les invisibles et les séparateurs disparaissent ; chiffres, « + » et lettres restent", () => {
+    // Tous les caractères du plan multilingue de base, un par un : la liste des caractères effacés est exactement
+    // celle annoncée (invisibles de BUG-003, séparateurs déjà acceptés par le ticket 009).
+    const invisible = [
+      0x061c, 0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e,
+    ];
+    // U+FEFF est aussi retiré, mais il compte déjà comme espace pour `\s` : il est dans les séparateurs.
+    invisible.push(0x2060, 0x2066, 0x2067, 0x2068, 0x2069);
+    const erased: number[] = [];
+    for (let codePoint = 0; codePoint <= 0xffff; codePoint += 1) {
+      if (codePoint >= 0xd800 && codePoint <= 0xdfff) continue;
+      const character = String.fromCharCode(codePoint);
+      if (cleanPhoneInput(`1${character}2`) === "12" && !/[\s.\-\u2010-\u2015\u2212()]/u.test(character))
+        erased.push(codePoint);
+    }
+    expect(erased).toEqual(invisible);
+    // Un chiffre, oriental ou non, et le « + » ne sont jamais effacés.
+    expect(cleanPhoneInput("\u202A+0123456789\u202C")).toBe("+0123456789");
+    expect(cleanPhoneInput("\u200F\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669\u200F")).toBe(
+      "0123456789",
+    );
+    expect(cleanPhoneInput("\u200E06a1\u200E")).toBe("06a1");
+  });
+
+  it("BUG-003 (garde-fou QA) : des marques invisibles ne font jamais accepter un numéro faux", () => {
+    expect(parseProMobile("\u202A0512345678\u202C")).toEqual({ ok: false, error: "NOT_MOROCCAN_MOBILE" });
+    expect(parseProMobile("\u202A+33 6 12 34 56 78\u202C")).toEqual({
+      ok: false,
+      error: "NOT_MOROCCAN_MOBILE",
+    });
+    expect(parseProMobile("\u202A06 12 34 56 7\u202C")).toEqual({ ok: false, error: "INVALID" });
+    expect(parseProMobile("\u202A06 12 34 56 789\u202C")).toEqual({ ok: false, error: "INVALID" });
+    expect(parseProMobile("\u202A06 12 34 5O 78\u202C")).toEqual({ ok: false, error: "INVALID" });
+    // Les marques comptent dans la longueur maximale de la saisie (30 caractères, contrôle du serveur).
+    expect(parseProMobile(`${"\u200E".repeat(21)}0612345678`)).toEqual({ ok: false, error: "INVALID" });
+    expect(groupMoroccanMobileInput("\u202A0512345678\u202C")).toBe("\u202A0512345678\u202C");
+  });
+
   it("remet en groupes un numéro qui a la forme d'un mobile, laisse le reste tel quel", () => {
     expect(groupMoroccanMobileInput("0661234567")).toBe("6 61 23 45 67");
     expect(groupMoroccanMobileInput("+212 661234567")).toBe("6 61 23 45 67");

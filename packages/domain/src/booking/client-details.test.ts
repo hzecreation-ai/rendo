@@ -112,6 +112,20 @@ describe("numéro WhatsApp du client (ticket 015, CA1 quater, tableau des numér
     expect(parseClientPhone("\u200E\u200F\u202A\u202C")).toEqual({ ok: false });
     expect(parseClientPhone("\u202A+212 6 12 34\u202C")).toEqual({ ok: false });
   });
+
+  it("BUG-003 (garde-fou QA) : des marques invisibles ne font jamais accepter un numéro faux", () => {
+    for (const input of [
+      "\u202A0512345678\u202C", // fixe marocain
+      "\u202A+212 5 12 34 56 78\u202C",
+      "\u200F06 12 34 56 7\u200F", // trop court
+      "\u200F06 12 34 56 789\u200F", // trop long
+      "\u2066+33 6 12 34\u2069", // étranger incomplet
+      "\u202A06 12 34 5O 78\u202C", // lettre O au lieu d'un zéro
+      "\u202A+212 6 12 34 56 78\u202C+", // « + » au milieu
+    ]) {
+      expect(parseClientPhone(input), JSON.stringify(input)).toEqual({ ok: false });
+    }
+  });
 });
 
 describe("numéro redit sur C3 (ticket 015, CA7 bis)", () => {
