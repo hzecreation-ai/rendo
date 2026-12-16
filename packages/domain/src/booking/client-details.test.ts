@@ -85,7 +85,7 @@ describe("numéro WhatsApp du client (ticket 015, CA1 quater, tableau des numér
       "+212612345678‏",
       "⁦+212 6 12 34 56 78⁩",
       // Les mêmes, écrites en échappements pour être lisibles, et les autres marques.
-      "‪+212 6 12 34 56 78‬",
+      "\u202A+212 6 12 34 56 78\u202C",
       "\u202B+212 6 12 34 56 78\u202C",
       "\u202D+212 6 12 34 56 78\u202C",
       "\u202E+212 6 12 34 56 78\u202C",
