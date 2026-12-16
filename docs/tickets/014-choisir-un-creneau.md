@@ -215,7 +215,9 @@ Mineur :
 - Arabe (abréviations des jours, « الصباح », « المساء », « حضوريًا ») : à faire relire par un locuteur natif, comme prévu.
 - Clavier dans WebKit (Tab ne va pas aux liens sans réglage de Safari).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (16/12/2026)
+Accepté avec réserves, recette sur dossier (ticket, textes, 18 captures ; non vérifié sur appareil) : textes conformes au tableau en fr et ar, vouvoiement, « Heures du Maroc (GMT) » une seule fois, horizon de 30 jours, périodes et mode sous chaque heure, une heure = un lien vers C2 ; durée sous le titre sur ordinateur acceptée (à montrer au porteur) ; retour de C2 sur la dernière heure prise accepté avec le seul « aucun créneau », à condition que l'encadré reçoive le focus (R2) ; réserves : jour touché pas mis en avant pendant le chargement (R1), relecture de l'arabe par un natif avant le pilote (R3), essai depuis WhatsApp sur le téléphone (R4) ; recommandation : fusionner avec le 015.
+- 2026-12-16, chef de projet : R1 et R2 sont confiés au développeur du ticket 015 (même branche, fusion commune 014 + 015).
 
 ## PR
 - 2026-12-14, chef de projet : décision 26 du porteur : sur les écrans du client et dans les rappels, le fuseau est précisé : « heure du Maroc, GMT » (fr) / « بتوقيت المغرب، GMT » (ar, à faire relire) ; aucune mention de l'heure sur les écrans du professionnel.
