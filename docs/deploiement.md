@@ -276,7 +276,7 @@ Un seul type : `rapport-e2e-partie-N` (rapport Playwright et traces de la partie
 
 **Les bibliothèques système en deux temps.** D'abord le **téléchargement seul** : la même commande Playwright, lancée en administrateur avec l'option apt « téléchargement seul » (`APT::Get::Download-Only`, passée par la variable `APT_CONFIG`). L'arrêter en cours de route ne casse rien, puisque rien n'est encore installé, et les paquets déjà reçus restent sur la machine : l'essai suivant reprend où le précédent s'est arrêté. Au **3e essai**, le miroir Azure est retiré de `/etc/apt/apt-mirrors.txt` (machine jetable) et apt passe aux miroirs officiels d'Ubuntu. Ensuite l'**installation**, avec la commande de `CLAUDE.md` telle quelle : les paquets sont déjà là, elle ne fait que relire la liste des paquets et installer.
 
-**Délai du job `e2e partie N/4`** : 25 min (au lieu de 20), pour laisser aux nouvelles tentatives le temps de servir : une partie dure 8 à 14 min d'habitude. Si une partie approche 20 min sans incident réseau, découper davantage (« Découper davantage », plus haut).
+**Délai du job `e2e partie N/4`** : 25 min (au lieu de 20), pour laisser aux nouvelles tentatives le temps de servir : une partie dure 7 à 19 min d'habitude (mesures du 2026-12-16 sur `develop` et cette PR ; la partie 4/4 est la plus longue, 15 à 19 min). Si une partie approche 20 min sans incident réseau, découper davantage (« Découper davantage », plus haut).
 
 **Non protégées, et pourquoi.** `actions/checkout`, `actions/cache` et l'installation des paquets pnpm ont déjà leurs propres nouvelles tentatives ; le téléchargement de l'image PostgreSQL est fait par GitHub avant la première étape. À revoir seulement si l'une d'elles bloque un run.
 

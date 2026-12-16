@@ -206,7 +206,7 @@ jobs:
   # durée grandit à chaque ticket (docs/deploiement.md, « Durée de la CI »). Pour découper davantage quand les tests
   # grossissent : ajouter des numéros à `partie` (rien d'autre à changer).
   # Navigateurs gardés en cache, clé = version de @playwright/test.
-  # Délai du job : 25 min = parties de 8 à 14 min, plus la marge des nouvelles tentatives réseau (ticket 042).
+  # Délai du job : 25 min = parties de 7 à 19 min (la 4/4 la plus longue), plus la marge des nouvelles tentatives.
   e2e-partie:
     name: e2e partie ${{ matrix.partie }}/${{ strategy.job-total }}
     needs: changes
