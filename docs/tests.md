@@ -669,6 +669,22 @@ Allongement « ـ » retiré avant de chercher l'initiale (unitaire). Contre-ép
 
 Non couvert : téléphone Android du porteur ; WhatsApp réel ; arabe relu par un locuteur natif.
 
+### 7.17 Service WhatsApp : interface, faux, vrai client non branché, webhooks (ticket 021-a) — périmètre point 4 ; ADR 004 ; architecture 4, 8.1, 9.3
+Fichiers : `packages/integrations/src/whatsapp/*.test.ts` (unitaires, sans réseau : le vrai client reçoit une fausse fonction `fetch`) ; `fixtures/*.json` (7 exemples officiels de Meta, rejoués tels quels). Aucun e2e (rien de visible).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T021a-01 | signature `X-Hub-Signature-256` | HMAC-SHA256 du corps brut (texte ou octets, arabe), comparaison à temps constant ; valeur de référence calculée par `openssl` ; refus : clé vide, en-tête absent/vide, sans `sha256=`, `sha1=`, tronqué, trop long, non hexadécimal, autre clé, corps modifié d'un espace | unitaire (`webhook-signature.test.ts`) |
+| T021a-02 | faux client | garde les envois, `wamid.FAKE-n`, journal au numéro masqué sans variables ni jeton du lien, chaque erreur simulable (permanente ou pour le prochain envoi), aucun appel à `fetch` | unitaire (`fake-whatsapp-client.test.ts`) |
+| T021a-03 | vrai client, corps envoyé | adresse `graph.facebook.com/v27.0/<id>/messages`, `Bearer`, variables par position ou nommées, bouton lien à son index avec valeur encodée, pas de `components` vide | unitaire (`cloud-api-whatsapp-client.test.ts`) |
+| T021a-04 | vrai client, erreurs | codes de Meta → `NOT_ON_WHATSAPP` / `RATE_LIMITED` / `REJECTED` / `UNAVAILABLE` ; HTTP 429/5xx/400 sans code ; 200 sans identifiant → panne ; réseau coupé ; délai dépassé (`isTimeout`) ; message d'erreur sans texte de Meta, sans numéro, sans jeton | unitaire |
+| T021a-05 | lecture des webhooks | bouton (`payload`, `text`, `context.id`), statuts `sent`/`delivered`/`read`/`failed` (+ codes), message libre sans son texte, numéro absent accepté ; `eventId` = identifiant du message ou `<id>:<STATUT>` ; charge inattendue → liste vide, élément incomplet ou horodatage illisible / hors limites ignoré | unitaire (`webhook-events.test.ts`) |
+| T021a-06 | `WHATSAPP_MODE` | absent ou vide → faux ; `fake` → aucun appel réseau même avec des clés ; `real` exige jeton et identifiant du numéro ; `REAL`, `vrai` refusés | unitaire (`create-whatsapp-client.test.ts`) |
+
+Contre-épreuves (revue + QA, 16/12/2026) : comparaison de signature forcée à vrai → 2 rouges ; refus de la clé vide retiré → 1 rouge ; contrôle hexadécimal retiré → 3 rouges ; masquage retiré du faux → 2 rouges ; mode vide → `real` → 1 rouge ; garde de la date invalide retirée → 1 rouge ; toutes annulées, `git diff` vide.
+
+Non couvert : vrais envois et vrais webhooks de Meta, relecture des pages de Meta (version v27.0, codes d'erreur) : ticket 021-z.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
