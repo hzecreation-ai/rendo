@@ -34,7 +34,22 @@ Le professionnel ouvre son espace au bureau sur son ordinateur, ou dehors sur so
 ### 2.4 Semaine
 - **Ordinateur (grille)** : sept colonnes, du lundi au dimanche ; une colonne d'heures. Hauteur : du début de la première plage de la semaine (ou du premier rendez-vous s'il est plus tôt) à la fin de la dernière ; 8 h à 20 h par défaut. Une heure = 4 em (64 px) ; **8 em** si la semaine contient un rendez-vous de moins de 30 min.
   - Chaque rendez-vous est un **bloc cliquable** placé à son heure, de la hauteur de sa durée : heure de début (ou début – fin pour 90 min et plus) ; icône du mode et nom ; statut en icône et en mot court (« Confirmé », « Réservé », « Annulé »). Un trait au début du bloc reprend la couleur du statut.
-  - Bloc de 30 min ou moins : une seule ligne (icône du statut, heure, nom).
+  - **Nombre de lignes d'un bloc** (règle du 2026-12-16, remplace « bloc de 30 min ou moins : une seule ligne ») : il dépend de la durée et de la hauteur d'heure, pour qu'aucune ligne ne soit jamais coupée ni rognée. La hauteur d'heure ne change pas pour autant (4 em, ou 8 em seulement s'il y a un rendez-vous de moins de 30 min).
+
+    | Hauteur d'heure | 1 ligne | 2 lignes | 3 lignes |
+    |---|---|---|---|
+    | 4 em (64 px) | moins de 45 min | 45 à 59 min | 60 min et plus |
+    | 8 em (128 px) | moins de 25 min | 25 à 29 min | 30 min et plus |
+
+    | Lignes | Ligne 1 | Ligne 2 | Ligne 3 |
+    |---|---|---|---|
+    | 1 | icône du statut · heure de début · nom (« … ») | — | — |
+    | 2 | icône du statut · heure de début (· « Nouveau ») | icône du mode · nom (« … ») | — |
+    | 3 | heure de début, ou début – fin dès 90 min (· « Nouveau ») | icône du mode · nom (« … ») | icône du statut · mot court du statut |
+
+    - Dans un bloc de 1 ou 2 lignes, le mot du statut n'est pas écrit : le statut se lit par **l'icône** (forme propre à chaque statut, jamais la couleur seule), par l'infobulle (`title` = le nom complet du bloc, statut compris, voir partie 9) et en un clic dans l'affichage Jour ou la fiche. L'icône est toujours en tête de ligne 1, à la même place que dans les blocs d'une ligne.
+    - « Nouveau » : dans un bloc d'une ligne, l'étiquette passe avant le nom, qui se raccourcit d'autant.
+    - Seuils calculés sur le bloc tel que dessiné (texte à 0,8125 em, interligne 1,3, marge intérieure 0,2 em en haut et en bas, 4 px d'écart entre blocs) : il faut environ 39 px pour 2 lignes et 56 px pour 3 ; les seuils gardent une marge pour l'arabe. Si le développeur change ces valeurs, il recalcule les seuils avec la même marge. Les durées sont en minutes réelles du rendez-vous, pas en hauteur mesurée : un même rendez-vous a toujours la même forme.
   - Nom trop long : il finit par « … » dans le bloc (exception à la règle « jamais de … » de la liste, qui reste vraie en Jour) ; il est entier dans l'infobulle (`title`), dans le nom lu par le lecteur d'écran et dans l'affichage Jour.
   - Passés : bloc sans fond, texte pâle. Annulés : fond gris, texte pâle. Nouveau : étiquette « Nouveau » à côté de l'heure.
   - Deux rendez-vous à la même heure (un annulé et une nouvelle réservation sur le créneau libéré) : ils se partagent la largeur, l'actif en premier.
@@ -81,7 +96,7 @@ Erreur au premier affichage : « Réessayer » (plein). Période qui ne se charg
 | Statut | `BOOKED` → « Réservé » ; `CONFIRMED` → « Confirmé » ; `CANCELLED` par le client → « Annulé par le client » ; par le professionnel → « Annulé par vous ». Dans les blocs de la grille : « Annulé » (mot court). |
 | Passé | Heure de fin passée : « Passé » (Jour, Semaine en liste), texte pâle ; dans la grille, bloc sans fond et pâle (la date le dit). |
 | Nombre | Rendez-vous non annulés. Jour sur ordinateur : toujours ; titre de jour sur téléphone : à partir de 10 ; Mois : toujours (si plus de 0). |
-| Grille de la semaine | Zone de contenu ≥ 48 em ; sinon liste. Heure = 4 em ; 8 em si un rendez-vous de moins de 30 min. Bloc d'au moins 24 px. |
+| Grille de la semaine | Zone de contenu ≥ 48 em ; sinon liste. Heure = 4 em ; 8 em si un rendez-vous de moins de 30 min. Bloc d'au moins 24 px. Lignes d'un bloc : 1, 2 ou 3 selon la durée (2.4, règle du 2026-12-16). |
 | Grille du mois | Largeur ≥ 336 px (7 × 48 px) et police normale ; sinon liste des jours qui ont des rendez-vous. |
 | Ouverture | Dernier affichage choisi sur cet appareil ; à défaut Jour (< 48 em) ou Semaine ; toujours sur la période d'aujourd'hui. |
 | Mise à jour | Toutes les 30 s et au retour sur l'onglet, pour la période affichée et les nouveaux rendez-vous ; sans recharger ni bouger le défilement ni le focus. |
@@ -117,7 +132,7 @@ Erreur au premier affichage : « Réessayer » (plein). Période qui ne se charg
 - **Flèches** : noms selon l'affichage (« Jour précédent », « Semaine suivante », « Mois précédent »…) ; icônes décoratives, retournées en arabe.
 - **Changement de période** : le focus reste sur le bouton appuyé ; le titre de la période (`h2`, `aria-live="polite"`) est lu.
 - **Jour** : liste de liens ; nom de chaque ligne : « 16 h 00 à 17 h 00, Youssef El Idrissi, visio, confirmé » (« …, passé » ; « nouveau, … »).
-- **Semaine (grille)** : chaque jour est une `<section>` avec un titre `h3` (« mardi 15 décembre » ; « aujourd'hui, mardi 15 décembre ») ; les blocs sont une liste de liens dans l'ordre des heures, avec le nom complet, jour compris : « Mardi 15 décembre, 16 h 00 à 17 h 00, Youssef El Idrissi, visio, confirmé ». La colonne des heures est décorative.
+- **Semaine (grille)** : chaque jour est une `<section>` avec un titre `h3` (« mardi 15 décembre » ; « aujourd'hui, mardi 15 décembre ») ; les blocs sont une liste de liens dans l'ordre des heures, avec le nom complet, jour compris : « Mardi 15 décembre, 16 h 00 à 17 h 00, Youssef El Idrissi, visio, confirmé ». Ce nom ne dépend pas du nombre de lignes affichées (2.4) : un bloc d'une ligne annonce aussi le mode et le statut ; le texte visible et les icônes du bloc sont masqués au lecteur d'écran pour ne pas lire deux fois. L'infobulle (`title`) reprend ce même nom. La colonne des heures est décorative.
 - **Mois** : `<table>` titrée par le `h2` ; en-têtes de colonnes `th scope="col"` (nom entier lu même si une lettre est affichée) ; chaque case est un lien : « Mardi 15 décembre, 3 rendez-vous » / « …, aucun rendez-vous » ; aujourd'hui : `aria-current="date"` et « Aujourd'hui, … ». Tab passe d'une case à l'autre (31 arrêts au plus) ; pas de flèches du clavier dans la grille (niveau « courant »).
 - **Annonces** : nouveau rendez-vous dans `role="status"` (inchangé) ; l'encadré visible « nouveau » n'est pas annoncé une deuxième fois.
 
@@ -135,7 +150,8 @@ Erreur au premier affichage : « Réessayer » (plein). Période qui ne se charg
 4. Précédent / suivant changent d'un jour, d'une semaine (lundi à dimanche) ou d'un mois ; « Aujourd'hui » ramène à la période d'aujourd'hui ; le focus reste sur le bouton appuyé et le titre de la période est annoncé. Noms des boutons : `proAgenda.prev.*`, `proAgenda.next.*`, `proAgenda.goToToday`.
 5. Semaine à 1280 px : grille 7 colonnes, chaque rendez-vous à sa place et à sa hauteur ; un rendez-vous de 15 min fait au moins 24 px de haut ; deux rendez-vous à la même heure ne se cachent pas. Sous 48 em de contenu (téléphone, 200 %) : semaine en liste, jours vides sur une ligne.
 6. Mois : chaque jour du mois est un lien vers Jour à cette date, avec le nombre de rendez-vous non annulés ; à 360 px, chaque case fait au moins 48 × 48 px ; à 320 px ou à 200 %, le mois est en liste.
-7. Chaque statut a son mot et son icône dans les trois affichages (mot court « Annulé » dans la grille) ; aucune information portée par la couleur seule.
+7. Chaque statut a son mot et son icône dans les trois affichages (mot court « Annulé » dans la grille) ; aucune information portée par la couleur seule. Dans la grille, le mot n'est écrit que dans les blocs de 3 lignes ; dans les blocs de 1 ou 2 lignes, l'icône du statut est en tête de la ligne 1, et le statut reste dans l'infobulle et dans le nom lu par le lecteur d'écran.
+7 bis. Grille, `fr` et `ar`, trois thèmes, à 1280 px : avec l'heure à 4 em, un bloc de 40 min a 1 ligne, de 45 et 50 min 2 lignes (statut + heure ; mode + nom), de 60 min 3 lignes ; avec l'heure à 8 em, 20 min → 1 ligne, 25 min → 2, 30 min → 3. Aucune ligne n'est coupée ni rognée en hauteur (le bas de la dernière ligne reste dans le bloc). Le nom lu de chaque bloc est le même quel que soit son nombre de lignes (`proAgenda.appointmentLabelWithDay`, statut compris).
 8. Une réservation faite depuis un autre navigateur apparaît en 30 s au plus sans recharger : avec « Nouveau » si elle est dans la période affichée, sinon par l'encadré `proAgenda.newAppointmentBanner` avec « Voir ce jour » ; `proAgenda.newAppointmentAnnounce` est annoncé ; focus et défilement ne bougent pas.
 9. « Votre lien de réservation » visible sans défiler dans les trois affichages ; à contour s'il existe un rendez-vous aujourd'hui ou plus tard (aucun autre bouton plein) ; plein et seul si l'agenda est vide ; sans créneaux ni rendez-vous, « Indiquer vos créneaux » plein et le lien à contour.
 10. Période vide : `proAgenda.emptyDay` / `emptyWeek` / `emptyMonth` ; « Prochain rendez-vous » et « Voir ce jour » seulement s'il y en a un plus tard.
@@ -232,3 +248,4 @@ Jours, mois et dates (« lun. », « mardi 15 décembre », « دجنبر », «
 ## Historique
 - 2026-12-15 — création (designer).
 - 2026-12-15 — version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40) ; sélecteur en haut, « Aujourd'hui », précédent / suivant ; ouverture en Jour sur téléphone et en Semaine sur ordinateur, puis dernier affichage choisi ; semaine en grille sur ordinateur et en liste sur téléphone ; mois avec un nombre par jour ; états vides par affichage ; encadré « nouveau » hors période ; nouvelles clés de texte.
+- 2026-12-16 — précision (designer, question de la QA du ticket 016-b) : nombre de lignes d'un bloc de la grille selon sa durée (1, 2 ou 3 ; partie 2.4), pour que les séances de 31 à 59 min ne coupent plus la ligne du statut ; dans les blocs de 1 ou 2 lignes, l'icône du statut passe en tête de la ligne de l'heure et le mot n'est plus écrit (infobulle et nom lu inchangés) ; la hauteur d'heure reste 4 em (8 em seulement sous 30 min). Critères 7 et 7 bis, partie 9. Ne change pas ce que le porteur a validé.

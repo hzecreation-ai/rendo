@@ -51,10 +51,20 @@ describe("route du sélecteur d'affichage", () => {
       expect(response.cookies.get("agendaView")).toBeUndefined();
     });
 
-    it("Secure en production seulement", () => {
+    it("Secure quand l'adresse publique du site est en HTTPS (Render)", () => {
+      vi.stubEnv("AGENDA_VIEWS_VISIBLE", "true");
+      vi.stubEnv("BETTER_AUTH_URL", "https://rendo.example");
+      expect(visit("?view=day").cookies.get("agendaView")?.secure).toBe(true);
+      vi.stubEnv("BETTER_AUTH_URL", "");
+      vi.stubEnv("RENDER_EXTERNAL_URL", "https://rendo.onrender.example");
+      expect(visit("?view=day").cookies.get("agendaView")?.secure).toBe(true);
+    });
+
+    it("pas Secure en HTTP, même en production (site construit des e2e : WebKit refuserait le cookie)", () => {
       vi.stubEnv("AGENDA_VIEWS_VISIBLE", "true");
       vi.stubEnv("NODE_ENV", "production");
-      expect(visit("?view=day").cookies.get("agendaView")?.secure).toBe(true);
+      vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3100");
+      expect(visit("?view=day").cookies.get("agendaView")?.secure).toBeFalsy();
     });
   });
 });

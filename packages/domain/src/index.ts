@@ -41,3 +41,5 @@ export * from "./booking/client-phone";
 // Ticket 016-a : agenda du professionnel (affichage, adresse, ordre et statuts des rendez-vous).
 export * from "./agenda/agenda-request";
 export * from "./agenda/agenda-appointments";
+// Ticket 016-b : affichage Semaine (bornes de la grille, chevauchements, titre).
+export * from "./agenda/agenda-week";

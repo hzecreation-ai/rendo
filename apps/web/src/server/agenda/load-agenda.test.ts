@@ -34,13 +34,19 @@ function fakeScope(values: {
   next?: Date | null;
   newOnes?: AgendaAppointment[];
   slotCount?: number;
+  availabilities?: { startLocal: string; endLocal: string }[];
 }) {
   const scope = {
     listAgendaAppointments: vi.fn().mockResolvedValue(values.appointments ?? []),
     hasActiveAppointmentFrom: vi.fn().mockResolvedValue(values.hasUpcoming ?? false),
     findNextActiveAppointment: vi.fn().mockResolvedValue(values.next ? { startsAt: values.next } : null),
     listNewActiveAppointments: vi.fn().mockResolvedValue(values.newOnes ?? []),
-    listWeeklyAvailabilities: vi.fn().mockResolvedValue(new Array(values.slotCount ?? 1).fill({})),
+    listWeeklyAvailabilities: vi
+      .fn()
+      .mockResolvedValue(
+        values.availabilities ??
+          new Array(values.slotCount ?? 1).fill({ startLocal: "09:00", endLocal: "12:00" }),
+      ),
   };
   return scope as typeof scope & AgendaScope;
 }
@@ -142,5 +148,100 @@ describe("loadAgenda", () => {
         time: hm("9 h 00"),
       },
     ]);
+  });
+
+  it("jour et minutes de chaque rendez-vous (place du bloc de la semaine) ; pas de grille en affichage Jour", async () => {
+    const scope = fakeScope({
+      appointments: [
+        appointment("court", "2026-12-15T10:15:00Z", { endsAt: new Date("2026-12-15T10:30:00Z") }),
+      ],
+    });
+    const payload = await loadAgenda({ ...base, scope, locale: "fr" });
+    expect(payload.appointments[0]).toMatchObject({
+      date: "2026-12-15",
+      dayLabel: "mardi 15 décembre",
+      startMinute: 615,
+      endMinute: 630,
+    });
+    expect(payload.week).toBeNull();
+  });
+});
+
+// Ticket 016-b : affichage Semaine (CA1, CA3, CA5 ; ADR 008, point 4).
+describe("loadAgenda, affichage Semaine", () => {
+  const week = { ...base, view: "week" as const };
+
+  it("lit la semaine du lundi minuit au lundi suivant minuit, quel que soit le jour regardé", async () => {
+    const scope = fakeScope({});
+    const payload = await loadAgenda({ ...week, day: Date.UTC(2026, 11, 17), scope, locale: "fr" });
+    expect(scope.listAgendaAppointments).toHaveBeenCalledWith({
+      from: new Date("2026-12-14T00:00:00Z"),
+      to: new Date("2026-12-21T00:00:00Z"),
+    });
+    expect(payload.week?.days.map((day) => day.date)).toEqual([
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-19",
+      "2026-12-20",
+    ]);
+    expect(payload.week?.days[1]).toEqual({
+      date: "2026-12-15",
+      dayLabel: "mardi 15 décembre",
+      weekday: "mar.",
+      dayNumber: "15",
+    });
+  });
+
+  it("prochain rendez-vous : après la fin de la semaine regardée", async () => {
+    const scope = fakeScope({ next: new Date("2027-01-18T09:00:00Z"), hasUpcoming: true });
+    await loadAgenda({ ...week, day: Date.UTC(2027, 0, 6), scope, locale: "fr" });
+    expect(scope.findNextActiveAppointment).toHaveBeenCalledWith(new Date("2027-01-11T00:00:00Z"));
+  });
+
+  it("bornes de la grille : plages de la semaine type et rendez-vous (annulés compris), heures écrites", async () => {
+    const scope = fakeScope({
+      availabilities: [
+        { startLocal: "09:00", endLocal: "12:00" },
+        { startLocal: "14:00", endLocal: "18:30" },
+      ],
+      appointments: [
+        appointment("tot", "2026-12-16T07:30:00Z", { status: "CANCELLED", cancelledBy: "CLIENT" }),
+      ],
+    });
+    const fr = await loadAgenda({ ...week, scope, locale: "fr" });
+    expect(fr.week).toMatchObject({ startMinute: 420, endMinute: 1140, hourHeightEm: 4 });
+    expect(fr.week?.hours).toEqual(
+      ["7 h", "8 h", "9 h", "10 h", "11 h", "12 h", "13 h", "14 h", "15 h", "16 h", "17 h", "18 h"].map(hm),
+    );
+    const ar = await loadAgenda({ ...week, scope, locale: "ar" });
+    expect(ar.week?.hours.slice(0, 2)).toEqual(["07:00", "08:00"]);
+  });
+
+  it("semaine sans plage ni rendez-vous : 8 h à 20 h", async () => {
+    const payload = await loadAgenda({ ...week, scope: fakeScope({ availabilities: [] }), locale: "fr" });
+    expect(payload.week).toMatchObject({ startMinute: 480, endMinute: 1200, hourHeightEm: 4 });
+    expect(payload.week?.hours).toHaveLength(12);
+  });
+
+  it("chevauchements : l'actif en premier, la largeur partagée ; heure de 8 em avec un rendez-vous de 15 min", async () => {
+    const scope = fakeScope({
+      appointments: [
+        appointment("annule", "2026-12-16T17:00:00Z", { status: "CANCELLED", cancelledBy: "CLIENT" }),
+        appointment("actif", "2026-12-16T17:00:00Z"),
+        appointment("seul", "2026-12-17T17:00:00Z"),
+        appointment("quart", "2026-12-18T08:00:00Z", { endsAt: new Date("2026-12-18T08:15:00Z") }),
+      ],
+    });
+    const payload = await loadAgenda({ ...week, scope, locale: "fr" });
+    expect(payload.week?.columns).toEqual({
+      actif: { column: 0, columnCount: 2 },
+      annule: { column: 1, columnCount: 2 },
+      seul: { column: 0, columnCount: 1 },
+      quart: { column: 0, columnCount: 1 },
+    });
+    expect(payload.week?.hourHeightEm).toBe(8);
   });
 });

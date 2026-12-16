@@ -4,13 +4,16 @@
   "linkHint": "Envoyez votre lien à vos clients : ils choisiront leur créneau, sans rien installer.",
   "todayDay": "Aujourd'hui · {day}",
   "tomorrowDay": "Demain, {day}",
+  "todayHeading": "aujourd'hui, {day}",
+  "weekRange": "{start} – {end}",
   "dayCount": "{n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}",
   "timeRange": "{start} – {end}",
   "status": {
     "booked": "Réservé",
     "confirmed": "Confirmé",
     "cancelledByClient": "Annulé par le client",
-    "cancelledByPro": "Annulé par vous"
+    "cancelledByPro": "Annulé par vous",
+    "cancelledShort": "Annulé"
   },
   "past": "Passé",
   "new": "Nouveau",
@@ -19,6 +22,7 @@
     "past": "passé"
   },
   "appointmentLabel": "{start} à {end}, {client}, {mode}, {status}",
+  "appointmentLabelWithDay": "{day}, {start} à {end}, {client}, {mode}, {status}",
   "newAppointmentAnnounce": "Nouveau rendez-vous : {client}, {day} à {time}.",
   "newAppointmentsAnnounce": "{n} nouveaux rendez-vous.",
   "newAppointmentBanner": "Nouveau rendez-vous : {client}, {day} à {time}.",
@@ -30,14 +34,18 @@
     "action": "Indiquer vos créneaux"
   },
   "emptyDay": "Aucun rendez-vous ce jour-là.",
+  "emptyWeek": "Aucun rendez-vous cette semaine-là.",
+  "noAppointmentShort": "Aucun rendez-vous",
   "nextAppointment": "Prochain rendez-vous : {day} à {time}",
   "showDay": "Voir ce jour",
   "goToToday": "Aujourd'hui",
   "prev": {
-    "day": "Jour précédent"
+    "day": "Jour précédent",
+    "week": "Semaine précédente"
   },
   "next": {
-    "day": "Jour suivant"
+    "day": "Jour suivant",
+    "week": "Semaine suivante"
   },
   "view": {
     "label": "Affichage de l'agenda",

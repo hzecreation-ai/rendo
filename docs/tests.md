@@ -549,6 +549,36 @@ Fichiers : `packages/domain/src/agenda/agenda-request.test.ts` (adresse, date, a
 
 Non couvert : CA3 (nom tapé pour le rendez-vous, `bookedName`) en attente du ticket 015 (`it.todo` et `test.fixme`) ; mise à jour à 30 s en temps réel (vérifiée avec une horloge simulée, T16a-11) ; erreur au premier affichage (4i, `loadFailed`) : demande une panne de la base, non testée automatiquement ; téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
 
+
+### 7.11 Agenda P5, affichage Semaine (ticket 016-b) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.4, 5 à 8
+Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts`, marqué `@views-visible`, lancé sur le deuxième serveur des tests (interrupteur `AGENDA_VIEWS_VISIBLE` allumé, projets « …-views ») ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T16b-01 | semaine et titre (CA1) | lundi à dimanche ; « 14 – 20 décembre 2026 », « 30 novembre – 6 décembre 2026 », « 28 décembre 2026 – 3 janvier 2027 » (fr et ar) ; flèches « Semaine précédente / suivante » d'une semaine, adresse `?view=week&date=…` ; « Aujourd'hui » → `/pro?view=week` | unitaire + e2e |
+| T16b-02 | bornes (CA3) | heure entière avant le premier début, après la dernière fin (plages de la semaine type, rendez-vous annulés compris) ; 8 h à 20 h sans plage ni rendez-vous ; heure de 8 em avec un rendez-vous de moins de 30 min ; heures « 9 h » / « 09:00 » en face de leur ligne | unitaire + e2e |
+| T16b-03 | blocs (CA4) | place = heure de début ; hauteur = durée (15, 30, 60, 120 min), 24 px au moins ; début – fin à partir de 90 min ; 1, 2 ou 3 lignes selon la durée (T16b-13) ; mot court « Annulé » ; « … » dans le bloc, nom entier dans l'infobulle (`title` = nom lu, statut compris) et le nom lu ; nom tapé | e2e |
+| T16b-04 | chevauchements (CA5) | 2 blocs (actif avant annulé, côte à côte), 3 blocs, colonne libérée reprise, deux groupes le même jour, étendue affichée (24 px) ; 30 rendez-vous de 15 min : aucun ne se cache | unitaire + e2e |
+| T16b-05 | aujourd'hui (CA6, CA10) | en-tête aux couleurs `--color-today-bg` ; titre lu « aujourd'hui, mercredi 16 décembre » ; chaque jour une `<section>` titrée `h3` ; nom lu `appointmentLabelWithDay` avec le statut complet | e2e |
+| T16b-06 | liste (CA2, CA7) | sous 48 em de contenu (téléphone, 320 px, 200 % sur ordinateur) : sept jours l'un sous l'autre, lignes du Jour, jour vide « Aucun rendez-vous » sur une ligne, nombre à partir de 10 ; aucun débordement ; passé « Passé » | e2e |
+| T16b-07 | semaine vide (CA8) | téléphone : une carte `emptyWeek`, prochain rendez-vous, « Voir ce jour » ; ordinateur : grille vide et la carte dessous ; « Voir ce jour » ouvre l'affichage Jour à cette date | e2e |
+| T16b-08 | mise à jour (CA9) | nouveau dans la semaine : « Nouveau » sur le bloc, nom lu « Nouveau, … », annonce ; hors de la semaine : encadré et « Voir ce jour » | e2e |
+| T16b-09 | hors ligne | changer de semaine hors ligne : `periodLoadFailed` et « Réessayer », flèches utilisables | e2e |
+| T16b-10 | écran | arabe : lundi à droite, « 09:00 », plage écrite de gauche à droite, flèches retournées ; axe × 3 thèmes × fr/ar (semaine, semaine passée, semaine vide), sur téléphone (liste) et ordinateur (grille) ; aucune mention de fuseau | e2e |
+| T16b-11 | « Voir ce jour » (revue + QA) | semaine choisie au sélecteur (cookie `agendaView=week`) ; « Voir ce jour » ouvre `?view=day&date=…` ; le cookie reste `week` ; `/pro` rouvre la semaine | e2e |
+| T16b-12 | passés et annulés dans la grille (CA4, revue + QA) | passé : fond `--color-surface` (pas le fond doux), texte `--color-text-muted` ; annulé : fond `--color-cancelled-bg`, texte pâle | e2e |
+| T16b-13 | nombre de lignes d'un bloc (CA4, maquette 2.4 règle du 2026-12-16, critères 7 et 7 bis ; B1 corrigé) | `getWeekBlockLineCount` : heure de 4 em, < 45 min → 1, 45–59 → 2, ≥ 60 → 3 ; 8 em, < 25 → 1, 25–29 → 2, ≥ 30 → 3. Grille à 1280 px, trois thèmes, fr et ar : 40 min → 1 ligne, 45 et 50 → 2, 60 → 3 (4 em) ; 20 → 1, 25 → 2, 30 → 3 (8 em) ; contenu de chaque ligne (icône du statut en tête en 1 et 2 lignes, mot du statut seulement en 3) ; aucune ligne ni icône sous le bas du bloc, rien ne déborde ; nom lu et infobulle identiques quelle que soit la forme | unitaire (domaine) + e2e |
+| T16b-14 | « Nouveau » dans les blocs serrés (CA4, CA9 ; revue + QA, 2ᵉ passe) | heure de 4 em, réservations arrivées pendant l'affichage : 40 min (1 ligne), 45 min (2 lignes), 60 min (3 lignes) ; étiquette « Nouveau » visible, aucune ligne ni icône sous le bas du bloc, rien ne déborde | e2e |
+
+Contre-épreuves (revue + QA, 16/12/2026) : actif placé après l'annulé dans `layoutWeekBlocks` → 3 tests unitaires et le test e2e de la grille échouent ; « Voir ce jour » qui garde l'affichage Semaine → T16b-11 échoue ; passé sur fond doux → T16b-12 échoue. Toutes annulées.
+
+Contre-épreuves (correction de B1, 16/12/2026) : ancienne règle (3 lignes dès 31 min avec une heure de 4 em) → T16b-13 échoue (« Durée 40 min » : 3 lignes au lieu de 1) ; même règle sans vérifier le nombre de lignes → T16b-13 échoue sur la ligne rognée. Toutes annulées.
+
+Contre-épreuves (revue + QA, 2ᵉ passe, 16/12/2026) : seuil de 2 lignes à 40 min au lieu de 45 → le test unitaire de `getWeekBlockLineCount` échoue ; icône du statut retirée de la ligne 1 des blocs de 2 lignes → T16b-13 échoue (« Durée 45 min ») ; étiquette « Nouveau » plus haute (`py-1.5`) → T16b-14 échoue (« Neuf 45 », ligne rognée). Toutes annulées, site reconstruit.
+
+Contrastes (CA11), calculés à partir des valeurs des thèmes (formule WCAG) : mot « Réservé » sur fond doux 5,10:1 (Argile), 5,38:1 (Nuit et safran), 5,75:1 (Encre) ; « Confirmé » 5,22 / 5,50 / 5,88 ; texte des blocs 13,1 / 14,4 / 16,4 ; annulés (texte pâle sur gris) 6,03 / 6,25 / 5,60 ; passés (texte pâle sur blanc) 7,10 / 7,37 / 6,61. Aucune valeur sous 4,5:1 ; axe sans violation « color-contrast ».
+
+Non couvert : téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif ; mode sombre forcé (016-c).
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
