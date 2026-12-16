@@ -5,7 +5,7 @@
 // Cloisonnement (ticket 002, CA4) : ces fonctions ne renvoient que des données du **professionnel**, jamais
 // celles d'un client ni d'un rendez-vous. `findAccessLinkProfessional` traverse le rendez-vous pour atteindre son
 // professionnel, sans rien en renvoyer : le jeton (dont seul le hash est gardé) vaut autorisation.
-import { isWellFormedSlug } from "@rdv/domain";
+import { isAccessLinkValid, isWellFormedSlug } from "@rdv/domain";
 import type { DbClient } from "./client";
 import type { AccessLinkPurpose, Professional } from "./generated/prisma/client";
 
@@ -46,7 +46,7 @@ export async function findAccessLinkProfessional(
       appointment: { select: { professional: { select: { theme: true, deletionRequestedAt: true } } } },
     },
   });
-  if (!link || link.purpose !== purpose || link.expiresAt.getTime() <= now.getTime()) {
+  if (!link || link.purpose !== purpose || !isAccessLinkValid(link.expiresAt, now)) {
     return null;
   }
   return link.appointment.professional;

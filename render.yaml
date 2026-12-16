@@ -68,6 +68,29 @@ services:
       - key: BETTER_AUTH_SECRET
         generateValue: true
 
+  # Purge quotidienne (ticket 021-b, CA4) : efface les liens personnels expirés des rendez-vous.
+  # EN ATTENTE, donc en commentaire : une tâche planifiée n'existe pas en offre gratuite (1 $ par mois minimum).
+  # Elle sera activée (retirer les « # ») par le ticket « Passer la recette en payant » (docs/deploiement.md),
+  # quand le porteur aura validé la dépense ; vérifier alors la syntaxe et le nom de l'offre dans
+  # https://render.com/docs/blueprint-spec. Tous les jours à 03:00 GMT (= heure du Maroc). Elle ne lit que
+  # DATABASE_URL et ne journalise que le nombre de liens effacés.
+  # - type: cron
+  #   name: rendo-recette-purge
+  #   runtime: node
+  #   plan: starter
+  #   region: frankfurt
+  #   branch: develop
+  #   schedule: "0 3 * * *"
+  #   buildCommand: mkdir -p .bin && corepack enable --install-directory .bin && export PATH="$PWD/.bin:$PATH" && pnpm install --frozen-lockfile
+  #   startCommand: cd apps/jobs && node scripts/run-job.mjs daily-purge
+  #   envVars:
+  #     - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+  #       value: "0"
+  #     - key: DATABASE_URL
+  #       fromDatabase:
+  #         name: rendo-recette-db
+  #         property: connectionString
+
 databases:
   - name: rendo-recette-db
     plan: free
