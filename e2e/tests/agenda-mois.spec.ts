@@ -489,6 +489,62 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
     await expect(tenth).toContainText("30 rendez-vous");
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
+
+  // Décision du PO du 2026-12-16 (CA4 et CA13 corrigés) : sur ordinateur à 200 %, la zone fait encore plus de
+  // 21 em ; le mois reste en grille, forme courte (« 3 ») avec la phrase d'aide, sans texte coupé ni défilement de
+  // côté. Thème Nuit et safran (police la plus large, ADR 007). Ajouté à la passe revue + QA.
+  for (const locale of LOCALES) {
+    test(`${locale} : à 1280 px et police à 200 %, toujours la grille, « 30 » tient, rien de coupé`, async ({
+      page,
+      baseURL,
+    }) => {
+      const thirty: TestAppointment[] = Array.from({ length: 30 }, (_, index) => ({
+        name: `Client ${index + 1}`,
+        startsAt: new Date(md(1, 10, 7).getTime() + index * 20 * 60_000),
+        durationMin: 15,
+      }));
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await openAgenda(page, {
+        baseURL,
+        locale,
+        theme: "NIGHT_SAFFRON",
+        appointments: [...NEXT_MONTH_DATA, ...thirty],
+      });
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await expect(ui.grid(page)).toBeVisible();
+      await expect(ui.list(page)).toBeHidden();
+      await expect(ui.cells(page)).toHaveCount(daysIn(1));
+      const tenth = ui.cell(page, md(1, 10, 0));
+      await expect(tenth.locator("[data-month-count]")).toHaveText("30", { useInnerText: true });
+      await expect(ui.cell(page, md(1, 5, 0)).locator("[data-month-count]")).toHaveText("3", {
+        useInnerText: true,
+      });
+      await expect(ui.cell(page, md(1, 5, 0))).toHaveAccessibleName(
+        locale === "fr"
+          ? `${capitalize(dayLabel(md(1, 5, 0), "fr"))}, 3 rendez-vous`
+          : `${dayLabel(md(1, 5, 0), "ar")}، 3 مواعيد`,
+      );
+      await expect(page.getByText(TEXT[locale].countHint)).toBeVisible();
+      // Chaque case garde au moins 48 px, et son numéro et son nombre y tiennent sans être coupés.
+      for (const cell of await ui.cells(page).all()) {
+        const cellBox = await box(cell);
+        expect(cellBox.width).toBeGreaterThanOrEqual(48);
+        expect(cellBox.height).toBeGreaterThanOrEqual(48);
+        const isClipped = await cell.evaluate((element) =>
+          // Le nom lu (`sr-only`) est coupé exprès : seuls les textes affichés comptent.
+          [element, ...element.querySelectorAll("span:not(.sr-only)")].some(
+            (item) => item.scrollWidth > item.clientWidth + 1 && getComputedStyle(item).display !== "inline",
+          ),
+        );
+        expect(isClipped, await cell.getAttribute("data-month-day")).toBe(false);
+      }
+      const countBox = await box(tenth.locator("[data-month-count]"));
+      const tenthBox = await box(tenth);
+      expect(countBox.x).toBeGreaterThanOrEqual(tenthBox.x - 0.5);
+      expect(countBox.x + countBox.width).toBeLessThanOrEqual(tenthBox.x + tenthBox.width + 0.5);
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
 });
 
 test.describe("agenda, affichage Mois : téléphone", () => {

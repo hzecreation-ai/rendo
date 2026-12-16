@@ -117,7 +117,70 @@ L'affichage Mois existe, et l'interrupteur `AGENDA_VIEWS_VISIBLE` est **allumé 
 - Suite au 16/12/2026 : `pnpm check` vert (domaine 396, base 148, web 291, i18n 55, intégrations 8 ; build vert) ; e2e liés au ticket (décision 43), `E2E_PORT=3260`, quatre projets : `agenda-mois` + `agenda-semaine` 99 réussis, 65 sautés (tests réservés au téléphone ou à l'ordinateur, captures) ; `agenda-jour` interrupteur éteint 121 réussis, 3 sautés ; `votre-lien`, `logo-espace-pro`, `pro-connexion`, `theme-du-professionnel`, `vos-creneaux`, `votre-profil` 475 réussis, 31 sautés, 2 échecs (ordre du clavier de `votre-lien`, sélecteur en plus), corrigés puis 2 sur 2 réussis. Suite e2e complète non lancée sur le poste (la CI la passe).
 - **Non vérifié sur appareil** (CA15) : ordinateur et téléphone Android du porteur, mode sombre forcé, police système au maximum, mise à jour en arrière-plan sur Android ; iPhone ; lecteur d'écran réel ; arabe non relu par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : vert.** Mois juste (comptage par jour à l'heure du professionnel, dans Node), interrupteur allumé par défaut, comportement « éteint » du 016-a gardé sur le deuxième serveur ; aucun bloquant ni important. Un test ajouté pour la décision du PO (grille à 200 % sur ordinateur).
+
+### Suite complète (décision 43 : `pnpm check` + e2e liés ; la CI passe la suite e2e complète)
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint, types, build) ; domaine 396, base 148 (intégration avec PostgreSQL), web 291, i18n 55, intégrations 8 ; 0 échec.
+- e2e (`E2E_PORT=3270`, deuxième serveur 3271), quatre projets « allumé » : `agenda-mois` + `agenda-semaine` 103 réussis, 69 sautés (tests réservés au téléphone ou à l'ordinateur, Tab sous WebKit, captures) ; `votre-lien`, `logo-espace-pro`, `pro-connexion`, `theme-du-professionnel`, `vos-creneaux`, `votre-profil` 477 réussis, 31 sautés, 0 échec.
+- e2e quatre projets « …-views-off » (`agenda-jour`, `captures-016a`, `agenda-mois`) : 121 réussis, 39 sautés (captures sur demande, clavier sur ordinateur Chromium seulement), 0 échec.
+- Nouveau test (grille à 200 % sur ordinateur) : 4 sur 4 (Chromium et WebKit ordinateur, fr et ar) après reconstruction.
+- Aucun test instable rencontré.
+
+### Critères d'acceptation
+- CA1 : ✅ titre, flèches, « Aujourd'hui », `?date=` (e2e « flèches et Aujourd'hui », unitaires `formatMonthTitle`, « Décembre » / « دجنبر »).
+- CA2 : ✅ `<table>` titré par le `h2` (`aria-labelledby`), 7 `th scope="col"`, nom entier lu sur téléphone (`sr-only`), cases hors du mois sans lien (e2e grille ; unitaires `getMonthWeeks` 4, 5, 6 lignes, bissextile).
+- CA3 : ✅ liens `?view=day&date=…`, cookie non posé (e2e « case du mois → Jour ») ; « 3 rendez-vous » / « 3 » + `monthCountHint` ; rien si 0 ; `aria-current="date"`, `monthTodayLabel` ; passés pâles. Comptage vérifié à la main (jeu `NEXT_MONTH_DATA` : annulés exclus, un jour avec seul un annulé sans nombre).
+- CA4 : ✅ 360 px (cases ≥ 48 × 48, d'un bord à l'autre), 320 px et téléphone à 200 % en liste ; **ordinateur à 200 % : grille**, conforme à la décision du PO du 2026-12-16 (test ajouté par la QA, voir plus bas).
+- CA5 : ✅ mois vide (e2e) ; agenda vide / sans créneaux : axe et cartes du 016-a.
+- CA6 : ✅ nombre mis à jour sans recharger, sans « Nouveau », encadré hors du mois (e2e + unitaire `load-agenda`).
+- CA7 : ✅ ordre complet du clavier puis une case par jour, Entrée ouvre (e2e Chromium ordinateur ; Safari sauté pour le réglage Tab, connu).
+- CA8 : ✅ sélecteur visible sans défiler à 360 × 640 et 1280 × 720, fr et ar, vrais liens, jamais un bouton plein, ordre lien → sélecteur → « Aujourd'hui » (e2e).
+- CA9 : ✅ ouverture Jour (Pixel 7, iPhone 15) / Semaine (ordinateur), mémoire par appareil avec deux contextes (e2e). ⚠️ Appli Android : non vérifié sur appareil.
+- CA10 : ✅ bouton du lien visible ; aucune mention « GMT » / « heure du Maroc » (e2e, lecture du code : aucune).
+- CA11 : ✅ allumé sans variable (unitaires `feature-flags`, route) ; éteint : tout `agenda-jour.spec.ts` sur le deuxième serveur, 121 réussis.
+- CA12 : ✅ les 8 clés, fr et ar, identiques au tableau (lecture des JSON).
+- CA13 : ✅ sauf « suite complète » : e2e complète laissée à la CI (décision 43).
+- CA14 : ✅ 52 captures présentes (`docs/captures/016-c/`, non versionnées) ; regardées : 1d, 2f, 5c, 200 % ordinateur (voir mineur 2).
+- CA15 : ⚠️ **non vérifié sur appareil** (voir plus bas).
+
+### Conditions de vérification
+- Thème clair/sombre : `color-scheme: light` inchangé ; mode sombre forcé non vu sur appareil. Trois thèmes : axe dans les trois affichages (e2e). Police agrandie : ✅ (téléphone liste, ordinateur grille). Petit écran 320/360 et 1280 : ✅. Hors ligne : ✅ `periodLoadFailed` + « Réessayer ». États vide / erreur : ✅. Valeurs extrêmes : « 30 » tient (ordinateur, et à 200 %), 31 jours, février. Clavier : ✅ ; lecteur d'écran réel : non.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+1. `apps/web/src/server/agenda/load-agenda.ts` (`month.newInPeriod`) — la réponse du mois porte le **nom** des nouveaux rendez-vous du mois (pour l'annonce au lecteur d'écran), alors que l'ADR 008 (point 4) dit « que ces nombres par jour, plus prochain rendez-vous et les nouveaux hors période », et que la fiche dit « aucun nom de client ». Aucun risque réel (même information que l'encadré du 016-a, à son propre professionnel, 20 au plus, créés depuis l'ouverture) ; à faire acter par l'architecte (ou annoncer sans nom). `docs/tests.md` T16c-01 précisé en ce sens.
+2. Capture `police-200-mois-B-nuit-et-safran-fr-ordinateur.png` (et sans doute les autres captures pleine page à 200 % sur ordinateur) : la barre du bas, fixe, est photographiée au milieu de la page et cache le titre du mois et les en-têtes. Défaut de la capture pleine page, pas de l'écran (le test ajouté vérifie la grille visible, sans débordement). À refaire en capture de la fenêtre avant de les montrer au porteur, pour ne pas l'induire en erreur.
+3. « الاثنين » (code, forme de `Intl`, déjà celle de l'affichage Jour) vs « الإثنين » (maquette) : la forme sans hamza est l'orthographe correcte (hamza de liaison) et reste cohérente dans l'appli ; c'est la maquette qu'il faudrait aligner. Lettres « ن ث ر خ ج س ح » toujours à faire relire.
+4. `docs/architecture.md` (P5) dit encore « sélecteur caché jusqu'au 016-c » : à mettre à jour par l'architecte.
+
+Points ouverts du développeur :
+- (1) Ordinateur à 200 % : tranché par le PO le 2026-12-16 (grille) ; constaté conforme, test ajouté.
+- (3) `votre-lien.spec.ts`, 4 → 7 tabulations : **pas un affaiblissement**. Le test vérifie toujours le focus exact sur « Se déconnecter » puis sur le bouton du lien ; les trois arrêts en plus sont les trois liens du sélecteur, et l'ordre complet est vérifié élément par élément dans `agenda-mois.spec.ts` (test « clavier »).
+- (4) CI : `ci.yml` lance `pnpm test:e2e --shard=N/4` sans `--project`, donc les huit projets. `playwright test --list` : 2084 tests ; chaque projet « …-views-off » reçoit 40 tests (`agenda-jour`, `captures-016a`), et aucun test `@views-off` ne reste sur les projets « allumé » (0 listé). Plus aucune étiquette `@views-visible`. Les seuls sauts sont explicites (`test.skip` téléphone/ordinateur, Tab sous WebKit, captures sur demande).
+
+Sécurité et vie privée : `listActiveAppointmentStarts` ne lit que `startsAt`, par `forProfessional` (test d'intégration « B ne voit rien de A ») ; regroupement par jour dans Node avec `getCalendarDay`, aucun `AT TIME ZONE` ; domaine pur (aucun import de base ni de réseau dans `agenda-month.ts`).
+
+### Petites corrections faites par la QA (commit séparé)
+- `load-agenda.test.ts` : point-virgule en trop à la fin d'un commentaire.
+
+### Tests ajoutés par la QA
+- `agenda-mois.spec.ts`, « fr/ar : à 1280 px et police à 200 %, toujours la grille, « 30 » tient, rien de coupé » (ordinateur, Nuit et safran) : grille visible, liste cachée, « 3 » et « 30 » en forme courte, nom lu complet, `monthCountHint`, cases ≥ 48 px, aucun texte affiché coupé, nombre dans sa case, aucun défilement de côté.
+
+### Contre-épreuves
+- Seuil de la grille passé de `@min-[21em]/frame` à `@min-[41em]/frame` dans `agenda-month.tsx` (la liste à 200 % sur ordinateur, choix (a) refusé par le PO), site reconstruit → le test ajouté échoue (« Expected: visible, Received: hidden », 2 sur 2) ; modification annulée, `git diff` du code vide, site reconstruit, test 4 sur 4.
+
+### Non vérifié
+- **Non vérifié sur appareil** : ordinateur et téléphone Android du porteur, mode sombre forcé, police système au maximum, mise à jour en arrière-plan sur Android ; appli Android ; iPhone réel ; lecteur d'écran réel.
+- Arabe non relu par un locuteur natif (dont « دجنبر », lettres des jours, pluriels).
+- Suite e2e complète : laissée à la CI (décision 43).
 
 ## Recette PO (JJ/MM/AAAA)
 
