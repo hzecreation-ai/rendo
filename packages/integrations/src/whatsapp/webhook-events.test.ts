@@ -127,7 +127,7 @@ describe("lecture d'un webhook WhatsApp : cas limites", () => {
     expect(parseWhatsAppWebhook(payload)).toEqual([]);
   });
 
-  it("élément incomplet (sans identifiant ou horodatage illisible) : ignoré, les autres gardés", () => {
+  it("élément incomplet (sans identifiant, horodatage illisible ou hors limites) : ignoré, les autres gardés", () => {
     const payload = copyOf(statusSent) as unknown as {
       entry: { changes: { value: { statuses: Record<string, unknown>[] } }[] }[];
     };
@@ -136,6 +136,7 @@ describe("lecture d'un webhook WhatsApp : cas limites", () => {
     statuses.push(
       { ...valid, id: undefined },
       { ...valid, timestamp: "hier" },
+      { ...valid, timestamp: "99999999999999" },
       { ...valid, status: "delivered" },
     );
     expect(parseWhatsAppWebhook(payload).map((event) => event.eventId)).toEqual([

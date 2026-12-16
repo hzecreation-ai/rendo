@@ -144,7 +144,9 @@ function readStatus(status: unknown): WhatsAppStatusEvent | undefined {
 function readTimestamp(value: unknown): Date | undefined {
   const text = readString(value);
   if (!text || !/^\d+$/.test(text)) return undefined;
-  return new Date(Number(text) * 1000);
+  const date = new Date(Number(text) * 1000);
+  // Trop grand pour une date (plus de 13 chiffres) : « Invalid Date », refusé comme un horodatage illisible.
+  return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 /** Meta écrit les numéros sans « + » (`16505551234`). */
