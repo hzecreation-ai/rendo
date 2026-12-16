@@ -1,6 +1,6 @@
 # BUG-009 — Test e2e de C2/C3 rouge au hasard : « 612 » cherché dans une adresse qui contient un identifiant aléatoire
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (16/12/2026)
 - **Gravité** : mineure (test instable, pas de défaut du produit ; fait échouer une partie e2e de la CI au hasard)
 - **Trouvé le** : 16/12/2026, par QA du ticket 042 (CI de la PR #38, `e2e partie 1/4`)
 - **Tickets liés** : 015 (écrans C2 et C3), 042
@@ -55,4 +55,33 @@ Autres tests e2e passés en revue (`not.toMatch` / `not.toContain` avec des chif
 - `e2e/tests/reserver-sans-compte.spec.ts`
 - `docs/tickets/BUG-009-test-c2-adresse-identifiant-aleatoire.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : vert.** Le test ne dépend plus du hasard, et il n'est pas affaibli : il cherche maintenant le vrai numéro tapé (et non « 612 », qui n'était même pas ce numéro).
+
+### Tests (décision 43 : seulement ceux du ticket)
+- `pnpm install --frozen-lockfile`, `pnpm format:check`, `pnpm --filter @rdv/e2e typecheck`, ESLint sur le fichier : verts.
+- `pnpm test:e2e reserver-sans-compte --repeat-each=3` (4 projets, E2E_PORT=3380) : 267 réussis, 105 sautés (sauts prévus par le fichier), 0 échec.
+- `pnpm check` complet non relancé : seul un fichier e2e change (lancé vert par le développeur) ; la CI le refait.
+
+### Contre-épreuves (modifications temporaires, annulées ; `git diff` vide ensuite)
+- Adresse forcée `e2e-c2-612612-<uuid>` **et** numéro forcé en `+212612…` (donc « 612 » partout) : tests « fr/ar : une heure, deux champs… » et « témoin… », `--repeat-each=2` sur les 4 projets : 20 réussis, 4 sautés. L'ancienne vérification `/612/` aurait échoué à chaque fois.
+- Fuite simulée du numéro dans l'adresse (`?t=6-1-2-…`, chiffres séparés par des tirets) : les tests fr et ar deviennent rouges (« adresse de C3 : chiffres séparés »).
+- Fuite simulée dans le témoin : les 8 premiers caractères de l'identifiant remplacés par les 8 derniers chiffres du numéro. La forme exacte reste valide (des chiffres sont aussi des caractères hexadécimaux), et c'est bien `expectNoClientData` qui attrape la fuite (« témoin : 77541873 »). Donc la vérification de forme ne suffit pas seule, et les deux vérifications se complètent.
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- Forme du témoin vérifiée contre le code (`apps/web/src/booking/booking-receipt-cookie.ts`) : `{uuid}.{expiresAtMs}.{HMAC-SHA-256 en base64url}` ; 43 caractères `[A-Za-z0-9_-]` = 32 octets sans remplissage ; 13 chiffres jusqu'en 2286 ; UUID en minuscules (Postgres). Juste.
+- Hasard restant : 8 chiffres précis dans l'identifiant, l'horodatage (13 chiffres) ou la signature : moins d'une chance sur 10 millions par passage. Négligeable.
+- Nom : seul « Salma » / « سلمى » est cherché, pas « Bennani » ; suffisant (le nom arabe dans l'adresse serait de toute façon encodé en « % », déjà refusé).
+- Autres tests du dépôt relus (toutes les vérifications négatives avec des chiffres, e2e et unitaires) : d'accord avec la liste du développeur. Seul reste un risque très faible, déjà connu : `votre-profil.spec.ts` l. 97 cherche 4 chiffres dans le texte affiché (environ 1 sur 10 000 si un nombre de 4 chiffres y apparaissait un jour, ce qui n'est pas le cas aujourd'hui). Les tests unitaires utilisent des valeurs fixes.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Non vérifié
+- Sur l'appareil : sans objet (test seulement, produit inchangé).
