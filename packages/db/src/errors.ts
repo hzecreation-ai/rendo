@@ -100,3 +100,26 @@ export class BookingKeyTakenError extends Error {
     this.name = "BookingKeyTakenError";
   }
 }
+
+/** Code Prisma d'un conflit d'écriture ou d'un interblocage qui a annulé la transaction (BUG-004). */
+const PRISMA_TRANSACTION_CONFLICT = "P2034";
+
+/** Codes PostgreSQL d'une transaction annulée qu'on peut rejouer : interblocage, échec de sérialisation. */
+const POSTGRES_RETRYABLE_CODES = ["40P01", "40001"];
+
+/**
+ * Vrai si la transaction a été annulée par la base parce qu'elle croisait une autre transaction (interblocage
+ * `40P01`, échec de sérialisation `40001`, code Prisma `P2034`) : rien n'a été écrit et la rejouer est sans
+ * risque (BUG-004).
+ */
+export function isTransactionConflictError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  const holder = error as Error & { code?: unknown; meta?: unknown; cause?: unknown };
+  if (holder.code === PRISMA_TRANSACTION_CONFLICT) {
+    return true;
+  }
+  const codes = findPostgresCodes({ meta: holder.meta, cause: holder.cause });
+  return POSTGRES_RETRYABLE_CODES.some((code) => codes.has(code));
+}
