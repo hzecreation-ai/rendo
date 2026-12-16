@@ -174,6 +174,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 44. **Version d'essai en ligne : reste gratuite pour l'instant** (2026-12-16). L'architecte propose une seule tâche planifiée (toutes les 5 minutes) pour les rappels et la purge des liens (fiches 021-b et 021-c), ce qui demande de passer la recette en payant chez Render (environ 14 $ par mois). Réponse du porteur : « non pas encore ! ». Les rappels se construisent et se testent sur le poste, avec le faux WhatsApp et une horloge simulée ; la question lui sera reposée juste avant le branchement réel de WhatsApp (021-z).
 
+45. **Maquettes de l'étape 5 validées ; achat de rendo.ma avant le branchement de WhatsApp** (2026-12-16). Le chef de projet présente les maquettes P6 (ouvrir un rendez-vous et l'annuler) et C4 (votre rendez-vous, depuis le rappel), les textes des messages WhatsApp (`docs/design/maquettes/messages-whatsapp.md`, avis du PO `docs/revues/2026-12-16-maquettes-etape-5-po.md`) et quatre choix recommandés par le PO : bouton « Je confirme » sur C4 ; lien « Choisir un autre créneau » sur C4 (page de réservation du même professionnel, pas un report) ; aperçu du message exact avant que le professionnel annule, seulement quand le message part vraiment (S-046) ; carte « Messages WhatsApp » sur P6 et étiquette « Message en échec » dans l'agenda. Il demande aussi d'acheter le domaine `rendo.ma` avant le dépôt des modèles chez Meta (ticket 021-z), parce que l'adresse est écrite dans les messages. Réponse du porteur : « OUI A TOU ». Les messages écrivent `rendo.ma` ; le porteur achète le domaine lui-même avant le 021-z.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
