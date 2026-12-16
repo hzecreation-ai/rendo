@@ -1,5 +1,6 @@
 import { AGENDA_PATH, buildAgendaHref, isAgendaView, parseAgendaDate } from "@rdv/domain";
 import { type NextRequest, NextResponse } from "next/server";
+import { resolveBaseURL } from "../../../../../auth/auth";
 import { areAgendaViewsVisible } from "../../../../../server/feature-flags";
 import { AGENDA_VIEW_COOKIE, agendaViewCookieOptions } from "../../../../../server/agenda/agenda-view-cookie";
 
@@ -20,6 +21,9 @@ export function GET(request: NextRequest) {
     status: 303,
     headers: { Location: location, "Cache-Control": "no-store" },
   });
-  if (isAccepted) response.cookies.set(AGENDA_VIEW_COOKIE, view, agendaViewCookieOptions());
+  if (isAccepted) {
+    const isSecure = resolveBaseURL(process.env).startsWith("https://");
+    response.cookies.set(AGENDA_VIEW_COOKIE, view, agendaViewCookieOptions(isSecure));
+  }
   return response;
 }

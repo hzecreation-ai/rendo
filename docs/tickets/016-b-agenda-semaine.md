@@ -259,6 +259,21 @@ Toutes annulées, site reconstruit, `git diff` sans changement de code.
 ### Non vérifié
 - **Non vérifié sur appareil** (ordinateur et téléphone du porteur) ; lecteur d'écran réel non essayé ; arabe non relu par un locuteur natif ; « Nouveau » en arabe dans les blocs serrés non testé (seulement en français ; l'étiquette arabe est de même hauteur) ; police agrandie : sans objet pour cette correction (la grille passe en liste).
 
+## Correction CI : cookie `agendaView` sur WebKit (développeur, 16/12/2026)
+
+**Constat** (PR #29, job 153396527729) : « Voir ce jour ouvre l'affichage Jour sans changer le choix retenu » (`agenda-semaine.spec.ts:558`) échoue sur `webkit-desktop-views` : cookie `agendaView` absent juste après `/api/pro/agenda/affichage?view=week…`.
+
+**Cause confirmée** : `agendaViewCookieOptions` mettait `Secure` d'après `NODE_ENV === "production"`. Les e2e tournent sur le site construit (mode production) servi en HTTP sur `localhost` ; WebKit sous Linux refuse un cookie `Secure` reçu en HTTP (Chromium l'accepte sur `localhost`, WebKit sous Windows aussi : le test passait en local). Vérifié avec l'image Docker Playwright 1.66.0 (Linux) : un cookie `Secure` posé en HTTP est gardé par Chromium, jeté par WebKit.
+
+**Correction** : même règle que le témoin de réservation du 015 (`bookingReceiptCookieOptions(slug, isSecure)`) : `agendaViewCookieOptions(isSecure)`, avec `isSecure = resolveBaseURL(process.env).startsWith("https://")` dans la route `api/pro/agenda/affichage/route.ts` et l'action `rememberAgendaView`. Sur Render, l'adresse publique (`BETTER_AUTH_URL` ou `RENDER_EXTERNAL_URL`) est en HTTPS : le cookie reste `Secure`.
+
+**Fichiers** : `apps/web/src/server/agenda/agenda-view-cookie.ts`, `apps/web/src/server/agenda/agenda-view-cookie.test.ts` (nouveau, 2 tests), `apps/web/src/app/api/pro/agenda/affichage/route.ts`, `apps/web/src/app/api/pro/agenda/affichage/route.test.ts` (« Secure en production seulement » remplacé par deux tests : `Secure` avec une adresse publique en HTTPS, `BETTER_AUTH_URL` ou `RENDER_EXTERNAL_URL` ; pas `Secure` en HTTP même en production), `apps/web/src/app/(app)/pro/(espace)/(menu)/actions.ts`.
+
+**Tests** :
+- `agenda-semaine.spec.ts` et `agenda-jour.spec.ts`, tous les projets (dont « …-views »), `--repeat-each=3`, `E2E_PORT=3200` : 505 réussis, 123 sautés, 8 échecs, tous sur le test axe de `agenda-jour.spec.ts:590` (premier serveur, interrupteur éteint, WebKit ; sans lien avec le cookie) : 7 dépassements du temps de 2 min sous la charge de la répétition, 1 collision d'un numéro de téléphone tiré au hasard (`P2002` sur `declaredPhoneE164`). Rejoué seul sur `webkit-phone` et `webkit-desktop` : 6 réussis sur 6. Le test du cookie : 6 réussis sur 6 (Chromium et WebKit ordinateur, × 3).
+- `pnpm check` : vert. Domaine 386, base 136, web 271 (+ 1 sauté : reproducteur BUG-004), i18n 53, intégrations 8, autres 55 ; build vert. (Un premier passage avait échoué sur l'ancien test « Secure en production seulement » de `route.test.ts`, remplacé comme dit plus haut.)
+- Non vérifié : le test sur WebKit Linux de bout en bout (seule la CI le fait) ; le comportement sur Render (HTTPS) n'est vérifié que par le test unitaire.
+
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
