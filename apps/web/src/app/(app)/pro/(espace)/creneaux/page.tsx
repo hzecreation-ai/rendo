@@ -29,11 +29,12 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function ProSlotsPage() {
   const { professional } = await requireReadyPro();
-  const [t, tSetup, tCommon, tSpace, requestLocale, saved] = await Promise.all([
+  const [t, tSetup, tCommon, tSpace, tProduct, requestLocale, saved] = await Promise.all([
     getTranslations("proSlots"),
     getTranslations("proSetup"),
     getTranslations("common"),
     getTranslations("proSpace"),
+    getTranslations("product"),
     getLocale(),
     forProfessional(getDb(), professional.id).listWeeklyAvailabilities(),
   ]);
@@ -116,6 +117,7 @@ export default async function ProSlotsPage() {
         current={2}
         stepLabel={tSetup("step", { current: 2, total: SETUP_STEP_COUNT, name: tSetup("stepName.slots") })}
         signOutLabel={tSpace("signOut")}
+        productName={tProduct("name")}
       />
       <SlotsForm
         labels={labels}

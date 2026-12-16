@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { PRO_HOME_PATH, PRO_LINK_PATH } from "../../../../auth/paths";
+import { ProductLogo } from "../../../../components/product-logo";
 import { CalendarIcon, LinkIcon } from "../../../../components/ui/icons";
 import { CompactMenu } from "./compact-menu";
 import { SignOutButton } from "./sign-out-button";
@@ -43,12 +44,16 @@ const TAB_ENTRY_CLASSES =
  *
  * Menu du professionnel (ticket 016-a, CA11 ; maquette P5, partie 2.7) : Agenda, Votre lien (Clients et Réglages
  * s'ajouteront avec les tickets 019 et 020) ; sur le côté sur ordinateur, en bas sur téléphone (après le contenu
- * dans l'ordre de lecture), « Menu » en haut sur très petit écran. Le nom « Rendo » ramène à l'agenda (ticket 011-b,
+ * dans l'ordre de lecture), « Menu » en haut sur très petit écran. Le logo de Rendo ramène à l'agenda (ticket 011-b,
  * CA6 : le site ajouté à l'écran d'accueil d'un iPhone n'a pas de bouton « retour »). « Se déconnecter » reste
  * accessible partout (provisoire : il rejoint les Réglages au ticket 020).
  */
 export async function ProMenuFrame({ current, children }: { current: ProMenuEntry; children: ReactNode }) {
-  const [t, tNav] = await Promise.all([getTranslations("proSpace"), getTranslations("proNav")]);
+  const [t, tNav, tProduct] = await Promise.all([
+    getTranslations("proSpace"),
+    getTranslations("proNav"),
+    getTranslations("product"),
+  ]);
   const items: MenuItem[] = [
     { key: "agenda", href: PRO_HOME_PATH, label: tNav("agenda"), Icon: CalendarIcon },
     { key: "link", href: PRO_LINK_PATH, label: tNav("link"), Icon: LinkIcon },
@@ -59,17 +64,17 @@ export async function ProMenuFrame({ current, children }: { current: ProMenuEntr
     <div className="@container/frame flex flex-1 flex-col">
       <div className="flex flex-1 flex-col @min-[56em]/frame:grid @min-[56em]/frame:grid-cols-[14.5rem_minmax(0,1fr)]">
         <header className="relative flex flex-wrap items-center justify-between gap-x-3 border-b border-border bg-surface px-4 py-2 @min-[56em]/frame:sticky @min-[56em]/frame:top-0 @min-[56em]/frame:h-dvh @min-[56em]/frame:flex-col @min-[56em]/frame:flex-nowrap @min-[56em]/frame:items-stretch @min-[56em]/frame:justify-start @min-[56em]/frame:gap-1 @min-[56em]/frame:border-e @min-[56em]/frame:border-b-0 @min-[56em]/frame:bg-nav-bg @min-[56em]/frame:px-3 @min-[56em]/frame:py-5">
-          {/* Nom accessible « Rendo, votre agenda » : il commence par le texte visible. */}
+          {/*
+            Logo de Rendo, dans ses propres couleurs sur le fond du thème (logo.md, « Dans l'espace du professionnel »,
+            BUG-005), visible sur téléphone comme sur ordinateur. Nom accessible « Rendo, votre agenda » : il commence
+            par le texte visible.
+          */}
           <Link
             href={PRO_HOME_PATH}
             aria-label={t("homeLink")}
-            className="inline-flex min-h-12 items-center gap-2.5 px-1 font-heading text-subtitle font-semibold @min-[56em]/frame:px-2.5 @min-[56em]/frame:pb-4"
+            className="inline-flex min-h-12 items-center px-1 text-subtitle @min-[56em]/frame:px-2.5 @min-[56em]/frame:pb-4"
           >
-            <span
-              aria-hidden="true"
-              className="hidden h-[1.6em] w-[1.4em] shrink-0 rounded-t-[0.7em] rounded-b-[0.2em] bg-primary @min-[56em]/frame:block"
-            />
-            <bdi>Rendo</bdi>
+            <ProductLogo name={tProduct("name")} />
           </Link>
           <nav aria-label={tNav("label")} className="hidden @min-[56em]/frame:block">
             <ul className="flex flex-col gap-1">

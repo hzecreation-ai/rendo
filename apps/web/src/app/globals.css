@@ -13,6 +13,7 @@
 @import "../styles/themes/night-saffron.css";
 @import "../styles/themes/ink.css";
 @import "../styles/themes/brand.css";
+@import "../styles/themes/logo.css";
 
 @theme {
   /* Palette et polices par défaut de Tailwind vidées (ADR 007) : `bg-red-500`, `font-sans`… n'existent pas. */
