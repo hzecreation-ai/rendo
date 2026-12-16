@@ -146,6 +146,8 @@ Fait :
 
 ## Revue + QA (16/12/2026)
 
+**Verdict après contre-vérification : vert** (voir « Contre-vérification » en fin de section). Verdict de la première passe, gardé pour mémoire :
+
 **Verdict : rouge.** Tout est conforme et bien testé, sauf un point : pour certaines lettres absentes de la police du thème, le moteur d'image va chercher une police chez Google Fonts en envoyant les initiales (bloquant 1). La correction est courte.
 
 ### Suite complète (décision 43)
@@ -194,6 +196,19 @@ Polices : licences OFL présentes pour les cinq familles (Plex et Plex Arabic pa
 - CA5 : WhatsApp sur le téléphone du porteur, WhatsApp Web, Instagram (recette en ligne nécessaire). Non vérifié sur appareil.
 - Arabe relu par un locuteur natif.
 - Comportement sur Render même (lecture des polices) : déduit de la commande de démarrage de `render.yaml`, identique à celle des e2e.
+
+### Contre-vérification (16/12/2026, après les corrections du développeur, `4fb3504`)
+**Verdict : vert.** Le bloquant 1 est corrigé ; les mineurs 1 et 2 aussi ; l'important 1 est noté dans « Réalisation » et reste à trancher par le PO à la recette.
+
+- Diff `efa0a0a..4fb3504` relu : `font-coverage.ts` lit la table `cmap` (sous-tables Unicode, formats 4 et 12, glyphe 0 exclu ; police illisible → aucune lettre) ; `renderProfessionalPreviewPng` exige chaque lettre des initiales et de l'adresse dans les deux fichiers de la police du thème, sinon `PreviewFontMissingError` → image générique ; plus de repli sur la police par défaut pour un professionnel ; l'image générique ne garde Fraunces que si elle a toutes les lettres (sinon police par défaut, ASCII). Commentaires et `LISEZMOI.md` désormais justes. Cache d'un jour sur `/api/apercu/rendo`, testé en e2e. Rien à redire.
+- Sonde `fetch` espionné (fichier temporaire, supprimé), trois thèmes : « Ɣita Ɛli », « Ẓahra Tazi », « ڭمال ݣريم », « Ɣ », « ݣ », « ẓ ɣ » → image générique, ou image du thème quand la police a vraiment la lettre (Ẓ dans Nuit et safran et Encre ; ڭ et ݣ dans Encre) ; « Nadia Tazi », « Élodie Çelik », « نادية التازي », « محمد » → image du thème (fond du thème vérifié) ; image générique avec `rendo.ma` et une adresse punycode. **Aucun appel réseau** ; seul appel : une adresse `data:` du moteur lui-même (chargement de son code au premier dessin, rien ne sort).
+- Contre-épreuve : contrôle `fontsCoverText` neutralisé → la sonde et le test « aucune police n'est cherchée sur Internet » échouent ; annulé, `git diff` vide.
+- Suite : `pnpm install --frozen-lockfile` puis `pnpm check` vert (racine 55, i18n 74, domain 401, integrations 8, db 148, web 337 ; 0 échec). E2E (décision 43, `E2E_PORT=3310`) `apercu-du-lien.spec.ts presentation.spec.ts` : 160 réussis, 44 sautés, 0 échec.
+
+Correction faite par la QA (commit séparé) :
+- Mineur : le test réactivé « aucune police n'est cherchée sur Internet » **échouait lancé seul** (`-t`) : au premier dessin du fichier, le moteur charge son code par un `fetch` d'adresse `data:`, compté comme un appel. Il ne passait dans la suite que parce que d'autres tests dessinaient avant lui. Le test ne compte plus que les adresses autres que `data:` ; passe seul trois fois, et échoue toujours si le contrôle `cmap` est retiré.
+
+Non vérifié (inchangé) : CA5 dans WhatsApp, WhatsApp Web et Instagram (recette en ligne nécessaire), **non vérifié sur appareil** ; arabe relu par un locuteur natif ; lecture des polices sur Render même.
 
 ## Recette PO (JJ/MM/AAAA)
 
