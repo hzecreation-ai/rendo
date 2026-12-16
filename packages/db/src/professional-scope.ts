@@ -337,6 +337,20 @@ export function forProfessional(db: DbClient, professionalId: string) {
       return rows.map(toAgendaAppointment);
     },
 
+    /**
+     * Heures de début des rendez-vous non annulés de la période, passés compris (affichage Mois, ticket 016-c ;
+     * ADR 008, point 4). Rien d'autre : le regroupement par jour se fait dans Node, dans le fuseau du professionnel
+     * (jamais `AT TIME ZONE` en SQL).
+     */
+    async listActiveAppointmentStarts(range: { from: Date; to: Date }): Promise<Date[]> {
+      const rows = await db.appointment.findMany({
+        where: { ...owned, ...ACTIVE, startsAt: { gte: range.from, lt: range.to } },
+        select: { startsAt: true },
+        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      });
+      return rows.map((row) => row.startsAt);
+    },
+
     /** Un rendez-vous de ce professionnel, tel que l'agenda le montre (écran provisoire du rendez-vous). */
     async getAgendaAppointment(appointmentId: string): Promise<AgendaAppointment | null> {
       if (!isUuid(appointmentId)) return null;

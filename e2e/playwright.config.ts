@@ -8,11 +8,12 @@ const port = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = `http://localhost:${port}`;
 
 // Deuxième serveur (ticket 016-b ; ADR 008, point 6) : le même site construit, la même base, avec l'interrupteur
-// `AGENDA_VIEWS_VISIBLE` à l'inverse de sa valeur par défaut (allumé jusqu'au 016-c). Seuls les tests marqués
-// `@views-visible` y tournent, dans les projets « …-views » ; tous les autres restent sur le premier serveur.
+// `AGENDA_VIEWS_VISIBLE` à l'inverse de sa valeur par défaut : allumé jusqu'au 016-c, **éteint** depuis (le défaut
+// est allumé). Seuls les tests marqués `@views-off` (comportement du 016-a) y tournent, dans les projets
+// « …-views-off » ; tous les autres restent sur le premier serveur.
 const viewsPort = port + 1;
 const viewsBaseURL = `http://localhost:${viewsPort}`;
-const VIEWS_VISIBLE_TAG = /@views-visible/;
+const VIEWS_OFF_TAG = /@views-off/;
 
 // Base des tests de bout en bout (ticket 008) : une base par port, sur le PostgreSQL local de docker-compose.yml
 // (ou celui de la CI), migrée au lancement du site. Deux worktrees qui testent en même temps ne se gênent pas.
@@ -52,11 +53,11 @@ export default defineConfig({
   },
   // Formats téléphone et ordinateur, moteurs de Chrome (Android) et de Safari (iPhone) : architecture, partie 11.
   projects: [
-    { name: "chromium-phone", use: { ...devices["Pixel 7"] }, grepInvert: VIEWS_VISIBLE_TAG },
-    { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] }, grepInvert: VIEWS_VISIBLE_TAG },
-    { name: "webkit-phone", use: { ...devices["iPhone 15"] }, grepInvert: VIEWS_VISIBLE_TAG },
-    { name: "webkit-desktop", use: { ...devices["Desktop Safari"] }, grepInvert: VIEWS_VISIBLE_TAG },
-    // Interrupteur des affichages de l'agenda allumé (deuxième serveur).
+    { name: "chromium-phone", use: { ...devices["Pixel 7"] }, grepInvert: VIEWS_OFF_TAG },
+    { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] }, grepInvert: VIEWS_OFF_TAG },
+    { name: "webkit-phone", use: { ...devices["iPhone 15"] }, grepInvert: VIEWS_OFF_TAG },
+    { name: "webkit-desktop", use: { ...devices["Desktop Safari"] }, grepInvert: VIEWS_OFF_TAG },
+    // Interrupteur des affichages de l'agenda éteint (deuxième serveur).
     ...(
       [
         ["chromium-phone", "Pixel 7"],
@@ -65,9 +66,9 @@ export default defineConfig({
         ["webkit-desktop", "Desktop Safari"],
       ] as const
     ).map(([name, device]) => ({
-      name: `${name}-views`,
+      name: `${name}-views-off`,
       use: { ...devices[device], baseURL: viewsBaseURL },
-      grep: VIEWS_VISIBLE_TAG,
+      grep: VIEWS_OFF_TAG,
     })),
   ],
   // Le site construit (`next build`, fait par `pnpm test:e2e`) est servi en mode production, après avoir
@@ -85,14 +86,14 @@ export default defineConfig({
       stderr: "pipe",
     },
     {
-      // Interrupteur des affichages allumé ; base déjà migrée et jeu de démonstration déjà chargé par le premier.
+      // Interrupteur des affichages éteint ; base déjà migrée et jeu de démonstration déjà chargé par le premier.
       command: `pnpm --filter @rdv/web start --port ${viewsPort}`,
       url: viewsBaseURL,
       env: {
         ...serverEnvironment,
         BETTER_AUTH_URL: viewsBaseURL,
         SITE_URL: viewsBaseURL,
-        AGENDA_VIEWS_VISIBLE: "true",
+        AGENDA_VIEWS_VISIBLE: "false",
       },
       reuseExistingServer: false,
       timeout: 180_000,

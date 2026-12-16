@@ -5,15 +5,19 @@ import {
   type Locale,
   agendaStatusOf,
   computeWeekGridBounds,
+  countAppointmentsByDay,
   formatAgendaDate,
   formatAgendaDay,
   formatGridHour,
+  formatMonthListDay,
+  formatMonthWeekdays,
   formatTimeOfDay,
   formatWeekdayHeader,
   getAgendaInstantRange,
   getCalendarDay,
   getDayMinutes,
   getMinBlockExtentMin,
+  getMonthWeeks,
   getWeekDays,
   isCancelledAgendaStatus,
   isNewAppointment,
@@ -24,6 +28,7 @@ import {
 import type {
   AgendaAppointmentItem,
   AgendaDayTime,
+  AgendaMonthGrid,
   AgendaNotice,
   AgendaPayload,
   AgendaWeekGrid,
@@ -36,6 +41,7 @@ const NEW_ELSEWHERE_LIMIT = 20;
 export type AgendaScope = Pick<
   ProfessionalScope,
   | "listAgendaAppointments"
+  | "listActiveAppointmentStarts"
   | "hasActiveAppointmentFrom"
   | "findNextActiveAppointment"
   | "listNewActiveAppointments"
@@ -67,8 +73,11 @@ export async function loadAgenda(input: LoadAgendaInput): Promise<AgendaPayload>
   // « Prochain rendez-vous » : après la fin de la période ET après maintenant, jamais un rendez-vous passé (S-037).
   const nextAfter = new Date(Math.max(range.to.getTime(), now.getTime()));
 
-  const [appointments, hasUpcoming, next, newOnes, availabilities] = await Promise.all([
-    scope.listAgendaAppointments(range),
+  // Mois : seulement les heures de début des rendez-vous non annulés (nombres par jour), jamais les noms (ADR 008).
+  const isMonth = view === "month";
+  const [appointments, monthStarts, hasUpcoming, next, newOnes, availabilities] = await Promise.all([
+    isMonth ? Promise.resolve([]) : scope.listAgendaAppointments(range),
+    isMonth ? scope.listActiveAppointmentStarts(range) : Promise.resolve([]),
     scope.hasActiveAppointmentFrom(startOfToday),
     scope.findNextActiveAppointment(nextAfter),
     scope.listNewActiveAppointments({ createdAfter: since, startsFrom: now, take: NEW_ELSEWHERE_LIMIT }),
@@ -108,9 +117,23 @@ export async function loadAgenda(input: LoadAgendaInput): Promise<AgendaPayload>
     date: formatAgendaDate(day),
     today: formatAgendaDate(today),
     dayLabel: formatAgendaDay(day, locale),
-    activeCount: appointments.filter((appointment) => appointment.status !== "CANCELLED").length,
+    activeCount: isMonth
+      ? monthStarts.length
+      : appointments.filter((appointment) => appointment.status !== "CANCELLED").length,
     appointments: items,
     week: view === "week" ? buildWeekGrid({ day, locale, items, availabilities }) : null,
+    month: isMonth
+      ? buildMonthGrid({
+          day,
+          locale,
+          counts: countAppointmentsByDay(monthStarts, timeZone),
+          newInPeriod: newOnes.filter(isInPeriod).map((appointment): AgendaNotice => ({
+            id: appointment.id,
+            name: appointment.displayName,
+            ...dayTimeOf(appointment.startsAt),
+          })),
+        })
+      : null,
     isAgendaEmpty: !hasUpcoming,
     hasSlots: availabilities.length > 0,
     nextAppointment: next ? dayTimeOf(next.startsAt) : null,
@@ -165,4 +188,35 @@ function buildWeekGrid(input: {
     hours.push(formatGridHour(minute, locale));
   }
   return { ...bounds, hours, days, columns };
+}
+
+/**
+ * Affichage Mois (ticket 016-c, CA2 et CA3 ; ADR 008, point 4) : en-têtes des sept colonnes, semaines de la grille
+ * et, pour chaque jour du mois, le nombre de rendez-vous non annulés (passés compris), regroupés par jour dans le
+ * fuseau du professionnel.
+ */
+function buildMonthGrid(input: {
+  day: CalendarDay;
+  locale: Locale;
+  counts: ReadonlyMap<CalendarDay, number>;
+  newInPeriod: AgendaNotice[];
+}): AgendaMonthGrid {
+  const { day, locale, counts, newInPeriod } = input;
+  return {
+    weekdays: formatMonthWeekdays(locale),
+    weeks: getMonthWeeks(day).map((week) =>
+      week.map((cell) =>
+        cell === null
+          ? null
+          : {
+              date: formatAgendaDate(cell),
+              dayNumber: String(new Date(cell).getUTCDate()),
+              dayLabel: formatAgendaDay(cell, locale),
+              listLabel: formatMonthListDay(cell, locale),
+              count: counts.get(cell) ?? 0,
+            },
+      ),
+    ),
+    newInPeriod,
+  };
 }

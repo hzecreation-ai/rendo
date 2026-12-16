@@ -61,11 +61,13 @@ async function readFirstAgenda(params: AgendaSearchParams): Promise<FirstAgenda>
 
 /**
  * Agenda du professionnel, accueil de son espace (écran P5, ticket 016-a ; maquette `p5-agenda.md`, version 2 ;
- * ADR 008). Affichage Jour : les rendez-vous du jour regardé, les flèches et « Aujourd'hui », le bouton « Votre
- * lien de réservation » (décision 38), la mise à jour toutes les 30 s. Le serveur choisit le jour (adresse
- * `?date=`, sinon aujourd'hui) et prépare toutes les heures ; la page entière marche sans JavaScript. Le sélecteur
- * Jour / Semaine / Mois est construit mais caché derrière l'interrupteur `AGENDA_VIEWS_VISIBLE` (016-c). Tant que
- * la mise en route n'est pas finie, retour à P2 (ticket 009, CA6). Aucune mention de fuseau (décision 26).
+ * ADR 008). Trois affichages, Jour, Semaine et Mois (tickets 016-a à 016-c), avec le sélecteur, les flèches et
+ * « Aujourd'hui », le bouton « Votre lien de réservation » (décision 38), la mise à jour toutes les 30 s. Le serveur
+ * choisit l'affichage (adresse `?view=`, sinon le choix retenu sur l'appareil, sinon Jour sur téléphone et Semaine
+ * ailleurs) et le jour (`?date=`, sinon aujourd'hui), et prépare toutes les heures ; la page entière marche sans
+ * JavaScript. Interrupteur `AGENDA_VIEWS_VISIBLE` éteint (filet de l'ADR 008, point 6) : affichage Jour seul, sans
+ * sélecteur. Tant que la mise en route n'est pas finie, retour à P2 (ticket 009, CA6). Aucune mention de fuseau
+ * (décision 26).
  */
 export default async function ProAgendaPage({ searchParams }: { searchParams: Promise<AgendaSearchParams> }) {
   const [first, t, tCommon] = await Promise.all([

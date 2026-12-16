@@ -8,10 +8,11 @@
 type Environment = Readonly<Record<string, string | undefined>>;
 
 /**
- * Valeur de l'interrupteur `AGENDA_VIEWS_VISIBLE` quand la variable est absente ou illisible : **faux** jusqu'au
- * ticket 016-c, qui la passe à vrai dans la PR qui rend le sélecteur visible (rien à saisir sur l'hébergeur).
+ * Valeur de l'interrupteur `AGENDA_VIEWS_VISIBLE` quand la variable est absente ou illisible : **vrai** depuis le
+ * ticket 016-c, qui rend le sélecteur visible (rien à saisir sur l'hébergeur). La variable reste un filet :
+ * `AGENDA_VIEWS_VISIBLE=false` sur l'hébergeur cache le sélecteur après un redémarrage, sans nouvelle version.
  */
-export const AGENDA_VIEWS_VISIBLE_DEFAULT = false;
+export const AGENDA_VIEWS_VISIBLE_DEFAULT = true;
 
 /** Lit un interrupteur : `"true"` → allumé, `"false"` → éteint, sinon la valeur par défaut écrite dans le code. */
 function readSwitch(value: string | undefined, fallback: boolean): boolean {

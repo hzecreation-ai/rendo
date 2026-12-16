@@ -12,7 +12,7 @@ export interface AgendaViewItem {
 
 /**
  * Sélecteur Jour / Semaine / Mois (maquette P5, parties 2.1 et 7 ; ADR 008, point 2). Construit au ticket 016-a,
- * rendu seulement quand l'interrupteur `AGENDA_VIEWS_VISIBLE` est allumé (ticket 016-c). Trois vrais liens `<a>`,
+ * rendu quand l'interrupteur `AGENDA_VIEWS_VISIBLE` est allumé (par défaut depuis le 016-c). Trois vrais liens `<a>`,
  * jamais `<Link>` : un préchargement poserait le cookie sans clic. L'affichage en cours porte `aria-current="true"`
  * et l'allure de l'entrée active du menu (fond doux, contour, gras), pas celle d'un bouton plein.
  */

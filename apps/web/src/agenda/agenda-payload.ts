@@ -78,6 +78,30 @@ export interface AgendaNotice extends AgendaDayTime {
   name: string;
 }
 
+/** Un jour du mois (case de la grille, ligne du mois en liste ; ticket 016-c). */
+export interface AgendaMonthDay {
+  /** `AAAA-MM-JJ` (lien vers l'affichage Jour). */
+  date: string;
+  /** « 15 » */
+  dayNumber: string;
+  /** « mardi 15 décembre » (nom lu de la case, minuscule en tête). */
+  dayLabel: string;
+  /** « mardi 15 » (ligne du mois en liste, minuscule en tête). */
+  listLabel: string;
+  /** Rendez-vous non annulés de ce jour, passés compris (S-035). */
+  count: number;
+}
+
+/** Affichage Mois (ticket 016-c), calculé par le serveur : des nombres par jour, aucun nom de client. */
+export interface AgendaMonthGrid {
+  /** En-têtes des sept colonnes, du lundi au dimanche : nom entier (lu) et court (écrit sur téléphone). */
+  weekdays: { long: string; short: string }[];
+  /** Semaines de la grille ; `null` pour une case hors du mois. */
+  weeks: (AgendaMonthDay | null)[][];
+  /** Nouveaux rendez-vous dans le mois : annoncés au lecteur d'écran, sans étiquette dans la case (CA6). */
+  newInPeriod: AgendaNotice[];
+}
+
 export interface AgendaPayload {
   view: AgendaView;
   /** Jour regardé, `AAAA-MM-JJ`. */
@@ -88,10 +112,12 @@ export interface AgendaPayload {
   dayLabel: string;
   /** Rendez-vous non annulés de la période (nombre du titre). */
   activeCount: number;
-  /** Rendez-vous de la période, annulés compris, dans l'ordre de l'agenda. */
+  /** Rendez-vous de la période, annulés compris, dans l'ordre de l'agenda (vide en Mois : des nombres seulement). */
   appointments: AgendaAppointmentItem[];
   /** Grille de la semaine : seulement pour l'affichage Semaine, sinon `null`. */
   week: AgendaWeekGrid | null;
+  /** Nombres du mois : seulement pour l'affichage Mois, sinon `null`. */
+  month: AgendaMonthGrid | null;
   /** Aucun rendez-vous non annulé aujourd'hui ni plus tard (« agenda vide », S-037). */
   isAgendaEmpty: boolean;
   /** Au moins une plage horaire indiquée (sinon état « aucun créneau »). */
