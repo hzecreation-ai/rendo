@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette P6 - Ouvrir un rendez-vous et l'annuler (tickets 018 et 021-f) - Rendo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&family=Readex+Pro:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Fraunces:wght@600&display=swap" rel="stylesheet">
+<style>
+/* ===================== BASE COMMUNE DES MAQUETTES (voir elements-de-base.html) ===================== */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--color-danger-hover:#8E0F3B;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-soft:#F6E3DA;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-nav-bg:#FBF6F1;--color-border-input:#9A8478;--color-border:#EADFD6;--color-focus:#A63D1F;--color-avatar-bg:#F6E3DA;--color-avatar-text:#A63D1F;--radius-control:16px;--radius-button:16px;--radius-slot:999px;--radius-tag:999px;--radius-card:20px;--radius-avatar:18px;--shadow-card:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--nav-active-mark:0px;--font-family:"Cairo",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="night-saffron"]{--color-primary:#3A35A8;--color-on-primary:#FFFFFF;--color-primary-soft:#ECEBFB;--color-primary-text:#3A35A8;--color-text:#1B1A33;--color-text-muted:#55536E;--color-bg:#F7F7FB;--color-surface:#FFFFFF;--color-nav-bg:#FFFFFF;--color-border-input:#8C8AA3;--color-border:#D6D5E3;--color-focus:#3A35A8;--color-avatar-bg:#ECEBFB;--color-avatar-text:#3A35A8;--radius-control:12px;--radius-button:12px;--radius-slot:12px;--radius-tag:999px;--radius-card:16px;--radius-avatar:50%;--shadow-card:0 1px 2px rgba(27,26,51,.06),0 4px 16px rgba(27,26,51,.06);--nav-active-mark:0px;--font-family:"Readex Pro",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="ink"]{--color-primary:#16161D;--color-on-primary:#FFFFFF;--color-primary-soft:#F4F4F2;--color-primary-text:#16161D;--color-text:#16161D;--color-text-muted:#5C5C66;--color-bg:#FFFFFF;--color-surface:#FFFFFF;--color-nav-bg:#F4F4F2;--color-border-input:#8A8A93;--color-border:#E2E2DF;--color-focus:#16161D;--color-avatar-bg:#16161D;--color-avatar-text:#FFFFFF;--radius-control:6px;--radius-button:6px;--radius-slot:6px;--radius-tag:4px;--radius-card:8px;--radius-avatar:6px;--shadow-card:none;--nav-active-mark:3px;--font-family:"IBM Plex Sans","IBM Plex Sans Arabic",var(--font-fallback);--font-heading:var(--font-family)}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:96ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+figure.large .legende{max-width:110ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px;font-family:system-ui,sans-serif}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:320px}
+.tel>.ecran{min-height:640px;display:flex;flex-direction:column}
+.extrait{width:360px;border-radius:16px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.12);border:1px solid #C4C4CC}
+.extrait.large{width:760px}
+.ecran{font-family:var(--font-family);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol,dl,dd,dt){margin:0;padding:0}
+.ecran :where(ul,ol){list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+.h1{font-family:var(--font-heading);font-size:1.5em;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.ordi .h1{font-size:1.75em}
+.muted{color:var(--color-text-muted)}
+.small{font-size:.875em}
+.stack{display:flex;flex-direction:column;gap:1em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.5em;border-radius:var(--radius-button);border:2px solid transparent;font:inherit;font-weight:600;line-height:1.25;text-decoration:none;cursor:pointer;text-align:center}
+.btn-block{display:flex;width:100%}
+.btn-primary{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-cancel{background:var(--color-surface);color:var(--color-danger);border-color:var(--color-danger)}
+.btn-danger{background:var(--color-danger);color:var(--color-on-danger)}
+.link{color:var(--color-primary-text);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:.35em;min-height:3em;padding-inline:.25em;background:none;border:0;cursor:pointer}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.msg{display:flex;gap:.625em;align-items:flex-start;padding:.75em .875em;border-radius:8px;border-inline-start:4px solid;font-size:.9375em;color:var(--color-text)}
+.msg>.ic{margin-block-start:.15em}
+.msg-error{background:var(--color-danger-bg);border-color:var(--color-danger)}.msg-error>.ic{color:var(--color-danger)}
+.msg-info{background:var(--color-primary-soft);border-color:var(--color-primary-text)}.msg-info>.ic{color:var(--color-primary-text)}
+.msg-ok{background:var(--color-success-bg);border-color:var(--color-success)}.msg-ok>.ic{color:var(--color-success)}
+.msg-offline{background:var(--color-cancelled-bg);border-color:var(--color-cancelled)}.msg-offline>.ic{color:var(--color-cancelled)}
+.skel{display:block;background:var(--color-border);border-radius:8px;height:1em}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:1.25em}
+.avatar{width:2.75em;height:2.75em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none}
+.pro-desk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:640px}
+.side{background:var(--color-nav-bg);border-inline-end:1px solid var(--color-border);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 20px;text-decoration:none;color:#2A1830;font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:1.25em}
+.logo svg{width:30px;height:30px;flex:none}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:3em;padding-inline:14px;border-radius:var(--radius-slot);color:var(--color-text);text-decoration:none;border-inline-start:0 solid currentColor}
+.nav a[aria-current="page"]{background:var(--color-primary-soft);color:var(--color-primary-text);font-weight:600;border-inline-start-width:var(--nav-active-mark)}
+.me{margin-block-start:auto;display:flex;flex-direction:column;gap:2px;padding:12px 10px 0;border-block-start:1px solid var(--color-border);font-size:.9375em;min-width:0}
+.me .who{display:flex;align-items:center;gap:10px}
+.me .avatar{width:2.25em;height:2.25em;font-size:.875em}
+.me .link{font-weight:400;font-size:.9375em;padding-inline:0}
+.main{padding:20px 40px 40px;min-width:0;display:flex;flex-direction:column;gap:1.25em}
+.topbar{display:flex;align-items:center;gap:.25em;min-height:3.5em;padding:.25em .5em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.topbar .h1{font-size:1.25em;flex:1;min-width:0}
+.content{flex:1;padding:1em 1em 1.5em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
+.actionbar{background:var(--color-surface);border-block-start:1px solid var(--color-border);padding:.75em 1em 1em;display:flex;flex-direction:column;gap:.5em;box-shadow:0 -6px 18px rgba(0,0,0,.05)}
+.tags{display:flex;flex-wrap:wrap;gap:.375em}
+.tag{display:inline-flex;align-items:center;gap:.3em;padding:.125em .625em;border-radius:var(--radius-tag);font-size:.875em;font-weight:600;white-space:nowrap;line-height:1.5}
+.tag .ic{width:1em;height:1em;stroke-width:2.25}
+.tag-pending{color:var(--color-pending);background:var(--color-pending-bg)}
+.tag-ok{color:var(--color-success);background:var(--color-success-bg)}
+.tag-cancel{color:var(--color-cancelled);background:var(--color-cancelled-bg)}
+.tag-fail{color:var(--color-danger);background:var(--color-danger-bg)}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+/* ===================== FIN DE LA BASE COMMUNE ===================== */
+
+/* ---------- Propre à P6 ---------- */
+.ibtn{display:inline-grid;place-items:center;width:3em;height:3em;flex:none;padding:0;border-radius:var(--radius-button);border:0;background:none;color:var(--color-text);cursor:pointer;font:inherit}
+.retour{align-self:flex-start;min-height:3em;font-weight:400}
+.tete{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.75em 1.5em}
+.tete-nom{display:flex;flex-direction:column;gap:.375em;min-width:0;flex:1 1 20em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25em;align-items:start}
+.card h2{font-size:1.0625em;font-weight:600;margin-block-end:.75em}
+.lignes{display:flex;flex-direction:column;gap:.625em}
+.ligne{display:flex;gap:.625em;align-items:flex-start;line-height:1.4}
+.ligne>.ic{margin-block-start:.1em;color:var(--color-text-muted)}
+.ligne strong{font-weight:600}
+.ligne .sub{display:block;font-size:.9375em;color:var(--color-text-muted)}
+.tel-num{font-weight:600;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.sep{border:0;border-block-start:1px solid var(--color-border);margin:1em 0}
+/* Messages WhatsApp (ticket 021-f) */
+.msgs{display:flex;flex-direction:column}
+.msgs>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.125em 1em;padding:.75em 0;border-block-start:1px solid var(--color-border)}
+.msgs>li:first-child{border-block-start:0;padding-block-start:0}
+.msgs .k{font-weight:600}
+.msgs .st{display:inline-flex;align-items:center;gap:.35em;font-weight:600;white-space:nowrap;justify-self:end}
+.msgs .st .ic{width:1.1em;height:1.1em}
+.msgs .d{grid-column:1 / -1;font-size:.875em;color:var(--color-text-muted)}
+.msgs .why{grid-column:1 / -1;font-size:.875em;color:var(--color-text)}
+.st-plan{color:var(--color-text-muted)}
+.st-ok{color:var(--color-success)}
+.st-skip{color:var(--color-cancelled)}
+.st-fail{color:var(--color-danger)}
+.reponse{display:flex;flex-wrap:wrap;gap:.25em .75em;align-items:center;padding:.75em .875em;border-radius:12px;background:var(--color-primary-soft);margin-block-end:1em}
+.reponse .lbl{font-weight:600}
+/* Confirmation d'annulation : sur le même écran */
+.confirm{border:2px solid var(--color-danger);border-radius:var(--radius-card);background:var(--color-surface);padding:1.25em;display:flex;flex-direction:column;gap:1em}
+.confirm h2{font-size:1.25em;font-weight:600;font-family:var(--font-heading)}
+.confirm .btns{display:flex;flex-wrap:wrap;gap:.75em}
+.m .confirm .btns{flex-direction:column}
+.m .confirm .btns .btn{width:100%}
+.bulle-wrap{display:flex;flex-direction:column;gap:.375em}
+.bulle-lbl{font-size:.875em;color:var(--color-text-muted);display:flex;align-items:center;gap:.4em}
+.bulle{background:#F1F1F3;color:#1F1F24;border-radius:4px 14px 14px 14px;padding:.75em .875em;font-family:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;font-size:.9375em;line-height:1.45;white-space:pre-line;max-width:34em;border:1px solid #DCDCE1}
+.bulle[dir="rtl"]{border-radius:14px 4px 14px 14px;line-height:1.7}
+.bulle .pied{display:block;margin-block-start:.5em;font-size:.8125em;color:#5A5A63}
+/* Place réservée pour l'étape 6 (planche seulement) */
+.reserve{border:2px dashed #8A6A00;border-radius:12px;background:repeating-linear-gradient(45deg,#FFF9DC,#FFF9DC 8px,#FFF4C2 8px,#FFF4C2 16px);color:#2B2300;font-family:system-ui,sans-serif;font-size:13px;line-height:1.35;padding:.6em .8em}
+/* Petits écrans et police agrandie */
+.x2 .cols,.m .cols{grid-template-columns:minmax(0,1fr)}
+.x2 .ligne>.ic,.x2 .msgs .st .ic{display:none}
+.x2 .msgs>li{grid-template-columns:minmax(0,1fr)}
+.x2 .msgs .st{justify-self:start}
+.x2 .tel-num{white-space:normal}
+/* Agenda (extrait 021-f) */
+.rdv{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heure tags" "client chev" "mode chev";gap:.125em .75em;padding:.75em 1em;text-decoration:none;color:var(--color-text);border-block-start:1px solid var(--color-border);align-items:center}
+.rdv .heure{grid-area:heure;font-weight:600}.rdv .tags{grid-area:tags;justify-content:flex-end}.rdv .client{grid-area:client;font-weight:600}.rdv .mode{grid-area:mode;display:inline-flex;gap:.35em;align-items:center;color:var(--color-text-muted);font-size:.9375em}.rdv .chev{grid-area:chev;color:var(--color-text-muted)}
+.liste{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);overflow:hidden}
+.liste>li:first-child>a{border-block-start:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-check2" viewBox="0 0 24 24"><path d="M2.5 12.5l4.5 4.5L16.5 7.5M11 16l1 1L21.5 7.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.75"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.4M14.5 10.6A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M11 5.6A15 15 0 0 1 22 9.5M12 20v.01"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 9 19.1z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette de l'écran P6 «&nbsp;Rendez-vous&nbsp;», à valider avant de le construire. Les noms, les heures et les messages sont des exemples.</strong>C'est ce que voit le professionnel quand il ouvre un rendez-vous depuis son agenda&nbsp;: le jour, l'heure, le client, sa réponse au rappel et l'état des messages WhatsApp. Il peut annuler le rendez-vous&nbsp;: une confirmation lui montre le message exact que son client recevra (et, tant que WhatsApp n'est pas branché, lui demande de prévenir son client lui-même&nbsp;: planches 2g à 2i). Ce que tu valides&nbsp;: ce que l'écran montre, l'annulation en deux temps et le message montré avant d'annuler.</p>
+  <header>
+    <h1>P6 — Ouvrir un rendez-vous et l'annuler (tickets 018 et 021-f)</h1>
+    <p class="chapeau">Exemple&nbsp;: nous sommes le mardi 15 décembre 2026, 14 h 05 (comme sur la maquette de l'agenda). Adresse <code>rendo.ma/pro/rendez-vous/…</code>. Thème «&nbsp;Argile&nbsp;», avec des vues en «&nbsp;Encre&nbsp;» et en «&nbsp;Nuit et safran&nbsp;». Aucune mention de fuseau (décision 26). Le bouton «&nbsp;Rejoindre la visio&nbsp;» viendra à l'étape 6 (ticket 022-d)&nbsp;: sa place est seulement marquée en jaune. Fiche&nbsp;: <code>p6-rendez-vous.md</code>.</p>
+  </header>
+
+  <!-- =========================================================== 1. ORDINATEUR =========================================================== -->
+  <h2 class="section">1. Ordinateur (l'usage principal du professionnel)</h2>
+  <p class="section-note">En haut&nbsp;: «&nbsp;Votre agenda&nbsp;» pour revenir. Puis le nom du client et son statut, et à droite le seul bouton de l'écran, «&nbsp;Annuler le rendez-vous&nbsp;» (à contour framboise avec une croix, jamais plein). Dessous, deux cartes&nbsp;: le rendez-vous et le client à gauche, les messages WhatsApp à droite.</p>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1a. Réservé, pas encore de réponse, Argile, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/rendez-vous/8f2c…</div></div>
+        <div class="ecran pro-desk" data-theme="clay" lang="fr" dir="ltr">
+          <nav class="side" aria-label="Menu principal">
+            <a class="logo" href="#" aria-label="Rendo, votre agenda"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a>
+            <ul class="nav">
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</a></li>
+            </ul>
+            <div class="me"><div class="who"><span class="avatar" aria-hidden="true">NT</span><span>Nadia Tazi</span></div><a class="link" href="#">Se déconnecter</a></div>
+          </nav>
+          <main class="main">
+            <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Votre agenda</a>
+            <div class="tete">
+              <div class="tete-nom">
+                <h1 class="h1">Youssef El Idrissi</h1>
+                <div class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></div>
+              </div>
+              <a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annuler le rendez-vous</a>
+            </div>
+            <div class="cols">
+              <div class="stack">
+                <section class="card" aria-labelledby="t1">
+                  <h2 id="t1">Rendez-vous</h2>
+                  <div class="lignes">
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mercredi 16 décembre</strong></p>
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>16 h 00 – 17 h 00</strong></p>
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>Visio</strong></p>
+                    <p class="ligne muted small">Réservé le lundi 14 décembre à 21 h 40</p>
+                  </div>
+                </section>
+                <section class="card" aria-labelledby="t2">
+                  <h2 id="t2">Client</h2>
+                  <div class="lignes">
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><strong>Youssef El Idrissi</strong></p>
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span><span class="sr">Numéro WhatsApp&nbsp;: </span><span class="tel-num">+212 6 61 23 45 67</span></span></p>
+                  </div>
+                  <a class="link" href="#">Voir la fiche du client<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+                </section>
+              </div>
+              <section class="card" aria-labelledby="t3">
+                <h2 id="t3">Messages WhatsApp</h2>
+                <p class="reponse"><span class="lbl">Réponse du client&nbsp;:</span><span>Pas encore de réponse</span></p>
+                <ul class="msgs">
+                  <li><span class="k">Rappel de la veille</span><span class="st st-plan"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Prévu</span><span class="d">Mardi 15 décembre à 16 h 00</span></li>
+                  <li><span class="k">Rappel une heure avant</span><span class="st st-plan"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Prévu</span><span class="d">Mercredi 16 décembre à 15 h 00</span></li>
+                </ul>
+              </section>
+            </div>
+            <div class="reserve">Étape 6 (ticket 022-d)&nbsp;: pour un rendez-vous en visio, le bouton plein «&nbsp;Rejoindre la visio&nbsp;» viendra à droite, au bout de la ligne du nom, à côté de «&nbsp;Annuler le rendez-vous&nbsp;». Rien ici à l'étape 5.</div>
+          </main>
+        </div>
+      </div>
+      <p class="legende">Le nom est celui tapé à la réservation. Le numéro est écrit en entier, de gauche à droite. La ligne «&nbsp;Réponse du client&nbsp;» répond à la question «&nbsp;est-ce qu'il vient&nbsp;?&nbsp;»&nbsp;; dessous, chaque message WhatsApp avec son état et sa date. Le message d'annulation n'apparaît que si le professionnel annule.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1b. Après un appui sur «&nbsp;Annuler le rendez-vous&nbsp;»&nbsp;: la confirmation, sur le même écran, Argile, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/rendez-vous/8f2c…?annuler</div></div>
+        <div class="ecran pro-desk" data-theme="clay" lang="fr" dir="ltr">
+          <nav class="side" aria-label="Menu principal">
+            <a class="logo" href="#" aria-label="Rendo, votre agenda"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a>
+            <ul class="nav">
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</a></li>
+            </ul>
+            <div class="me"><div class="who"><span class="avatar" aria-hidden="true">NT</span><span>Nadia Tazi</span></div><a class="link" href="#">Se déconnecter</a></div>
+          </nav>
+          <main class="main">
+            <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Votre agenda</a>
+            <div class="tete">
+              <div class="tete-nom">
+                <h1 class="h1">Youssef El Idrissi</h1>
+                <div class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></div>
+              </div>
+            </div>
+            <section class="confirm" aria-labelledby="c1">
+              <h2 id="c1" tabindex="-1" class="is-focus">Annuler ce rendez-vous&#8239;?</h2>
+              <p>Mercredi 16 décembre, 16 h 00 – 17 h 00. Le créneau redeviendra libre pour vos clients. Ce message sera envoyé à Youssef El Idrissi sur WhatsApp&nbsp;:</p>
+              <div class="bulle-wrap">
+                <span class="bulle-lbl"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Message WhatsApp, envoyé par Rendo</span>
+                <p class="bulle" lang="fr">Bonjour,
+Nadia Tazi a annulé votre rendez-vous du mercredi 16 décembre à 16 h 00 (heure du Maroc, GMT).
+Pour un autre rendez-vous, contactez directement votre professionnel.<span class="pied">Ce numéro ne lit pas les messages.</span></p>
+              </div>
+              <div class="btns">
+                <a class="btn btn-danger" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Oui, annuler le rendez-vous</a>
+                <a class="btn btn-secondary" href="#">Non, garder le rendez-vous</a>
+              </div>
+            </section>
+            <p class="muted small">Le reste de l'écran (cartes «&nbsp;Rendez-vous&nbsp;», «&nbsp;Client&nbsp;», «&nbsp;Messages WhatsApp&nbsp;») reste dessous, inchangé.</p>
+          </main>
+        </div>
+      </div>
+      <p class="legende">Le bouton «&nbsp;Annuler le rendez-vous&nbsp;» est remplacé par cet encadré&nbsp;; le focus va sur sa question. «&nbsp;Oui, annuler le rendez-vous&nbsp;» est le seul bouton framboise plein du produit, et le seul bouton plein de cette étape. Le message montré est exactement celui qui partira, dans la langue du client (ici le français). Échap ou «&nbsp;Non, garder le rendez-vous&nbsp;» referme l'encadré et rend le focus au bouton «&nbsp;Annuler le rendez-vous&nbsp;».</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1c. Confirmé par le client, Encre, arabe</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/rendez-vous/31ab…</div></div>
+        <div class="ecran pro-desk" data-theme="ink" lang="ar" dir="rtl">
+          <nav class="side" aria-label="القائمة الرئيسية">
+            <a class="logo" href="#" aria-label="روندو، جدول مواعيدكم" style="font-family:'Noto Naskh Arabic',serif"><svg aria-hidden="true"><use href="#s3"/></svg>روندو</a>
+            <ul class="nav">
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>جدول المواعيد</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>الزبائن</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>رابطكم</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>الإعدادات</a></li>
+            </ul>
+            <div class="me"><div class="who"><span class="avatar" aria-hidden="true">ي ب</span><span>ياسمين برادة</span></div><a class="link" href="#">تسجيل الخروج</a></div>
+          </nav>
+          <main class="main">
+            <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>جدول مواعيدكم</a>
+            <div class="tete">
+              <div class="tete-nom">
+                <h1 class="h1">سلمى بناني</h1>
+                <div class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></div>
+              </div>
+              <a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>إلغاء الموعد</a>
+            </div>
+            <div class="cols">
+              <div class="stack">
+                <section class="card">
+                  <h2>الموعد</h2>
+                  <div class="lignes">
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>الثلاثاء 15 دجنبر</strong></p>
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>18:00 – 19:00</strong></p>
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><strong>حضوريًا</strong></p>
+                    <p class="ligne muted small">تم الحجز يوم الخميس 10 دجنبر على الساعة 11:20</p>
+                  </div>
+                </section>
+                <section class="card">
+                  <h2>الزبون</h2>
+                  <div class="lignes">
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><strong>سلمى بناني</strong></p>
+                    <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span><span class="sr">رقم واتساب: </span><span class="tel-num" dir="ltr">+212 7 01 22 33 44</span></span></p>
+                  </div>
+                  <a class="link" href="#">عرض بطاقة الزبون<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+                </section>
+              </div>
+              <section class="card">
+                <h2>رسائل واتساب</h2>
+                <p class="reponse"><span class="lbl">ردّ الزبون:</span><span>تم التأكيد يوم الإثنين 14 دجنبر على الساعة 18:07</span></p>
+                <ul class="msgs">
+                  <li><span class="k">تذكير اليوم السابق</span><span class="st st-ok"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>قُرئ</span><span class="d">أُرسل يوم الإثنين 14 دجنبر على الساعة 18:00</span></li>
+                  <li><span class="k">تذكير قبل ساعة</span><span class="st st-plan"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>مبرمج</span><span class="d">الثلاثاء 15 دجنبر على الساعة 17:00</span></li>
+                </ul>
+              </section>
+            </div>
+          </main>
+        </div>
+      </div>
+      <p class="legende">En arabe, tout s'inverse&nbsp;: le bouton est à gauche, le menu à droite, la flèche «&nbsp;retour&nbsp;» pointe à droite. Le numéro reste de gauche à droite. Le logo garde ses couleurs prune, quel que soit le thème.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 2. TÉLÉPHONE =========================================================== -->
+  <h2 class="section">2. Téléphone (l'appli, hors du bureau)</h2>
+  <p class="section-note">Écran secondaire&nbsp;: une flèche «&nbsp;retour&nbsp;» en haut, sans le menu du bas (il prendrait la place du bouton). Le bouton «&nbsp;Annuler le rendez-vous&nbsp;» est en bas, sur toute la largeur, à portée du pouce.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Confirmé, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à l'agenda"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">Rendez-vous</p></header>
+        <main class="content">
+          <div class="tete-nom">
+            <h1 class="h1">Salma Bennani</h1>
+            <div class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></div>
+          </div>
+          <section class="card">
+            <div class="lignes">
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mardi 15 décembre</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>18 h 00 – 19 h 00</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><strong>Sur place</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tel-num">+212 7 01 22 33 44</span></p>
+            </div>
+            <a class="link" href="#">Voir la fiche du client<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+          </section>
+          <section class="card">
+            <h2>Messages WhatsApp</h2>
+            <p class="reponse"><span class="lbl">Réponse du client&nbsp;:</span><span>A confirmé le lundi 14 décembre à 18 h 07</span></p>
+            <ul class="msgs">
+              <li><span class="k">Rappel de la veille</span><span class="st st-ok"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>Lu</span><span class="d">Envoyé le lundi 14 décembre à 18 h 00</span></li>
+              <li><span class="k">Rappel une heure avant</span><span class="st st-plan"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Prévu</span><span class="d">Mardi 15 décembre à 17 h 00</span></li>
+            </ul>
+          </section>
+          <p class="muted small">Réservé le jeudi 10 décembre à 11 h 20</p>
+        </main>
+        <div class="actionbar"><a class="btn btn-cancel btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annuler le rendez-vous</a></div>
+      </div></div>
+      <p class="legende">Sur téléphone, le rendez-vous et le client tiennent dans une seule carte. Le titre de la barre («&nbsp;Rendez-vous&nbsp;») n'est pas un titre de page&nbsp;: le titre lu en premier est le nom du client.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2b. Confirmation d'annulation, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à l'agenda"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">Rendez-vous</p></header>
+        <main class="content">
+          <div class="tete-nom">
+            <p class="h1" style="font-size:1.25em">Salma Bennani</p>
+            <div class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></div>
+          </div>
+          <section class="confirm" aria-labelledby="c2">
+            <h2 id="c2" tabindex="-1" class="is-focus">Annuler ce rendez-vous&#8239;?</h2>
+            <p>Mardi 15 décembre, 18 h 00 – 19 h 00. Le créneau redeviendra libre pour vos clients. Ce message sera envoyé à Salma Bennani sur WhatsApp&nbsp;:</p>
+            <div class="bulle-wrap">
+              <span class="bulle-lbl"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Message WhatsApp, envoyé par Rendo</span>
+              <p class="bulle" lang="fr">Bonjour,
+Nadia Tazi a annulé votre rendez-vous du mardi 15 décembre à 18 h 00 (heure du Maroc, GMT).
+Pour un autre rendez-vous, contactez directement votre professionnel.<span class="pied">Ce numéro ne lit pas les messages.</span></p>
+            </div>
+            <div class="btns">
+              <a class="btn btn-danger" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Oui, annuler le rendez-vous</a>
+              <a class="btn btn-secondary" href="#">Non, garder le rendez-vous</a>
+            </div>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">La barre du bas disparaît pendant la confirmation&nbsp;: l'encadré prend sa place dans la page, qui défile jusqu'à lui. Un seul bouton plein (framboise).</p>
+    </figure>
+
+    <figure>
+      <figcaption>2c. Juste après l'annulation, Nuit et safran, arabe</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="night-saffron" lang="ar" dir="rtl">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="العودة إلى جدول المواعيد"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">الموعد</p></header>
+        <main class="content">
+          <p class="msg msg-ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>تم إلغاء الموعد. ستُرسل رسالة واتساب إلى <bdi>Leïla Bensouda</bdi> خلال دقائق.</span></p>
+          <div class="tete-nom">
+            <h1 class="h1"><bdi>Leïla Bensouda</bdi></h1>
+            <div class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>ألغيتموه</span></div>
+          </div>
+          <section class="card">
+            <div class="lignes">
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>الخميس 17 دجنبر</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>10:00 – 11:00</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><strong>حضوريًا</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tel-num" dir="ltr">+212 6 70 11 22 33</span></p>
+            </div>
+            <a class="link" href="#">عرض بطاقة الزبون<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+          </section>
+          <section class="card">
+            <h2>رسائل واتساب</h2>
+            <ul class="msgs">
+              <li><span class="k">رسالة الإلغاء</span><span class="st st-plan"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>مبرمج</span><span class="d">ستُرسل خلال دقائق</span></li>
+              <li><span class="k">تذكير اليوم السابق</span><span class="st st-skip"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>لم يُرسل</span><span class="d">أُلغي الموعد قبل وقت الإرسال.</span></li>
+              <li><span class="k">تذكير قبل ساعة</span><span class="st st-skip"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>لم يُرسل</span><span class="d">أُلغي الموعد قبل وقت الإرسال.</span></li>
+            </ul>
+          </section>
+          <p class="muted small">ألغيتموه يوم الثلاثاء 15 دجنبر على الساعة 14:05</p>
+        </main>
+      </div></div>
+      <p class="legende">Plus de bouton&nbsp;: un rendez-vous annulé ne fait plus rien. Le message d'annulation est en tête de liste. Un nom en lettres latines dans une page arabe est isolé (<code>bdi</code>) pour ne pas mélanger l'ordre des mots.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>2d. Annulé par le client, Encre, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="ink" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à l'agenda"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">Rendez-vous</p></header>
+        <main class="content">
+          <div class="tete-nom">
+            <h1 class="h1">Rachid Amrani</h1>
+            <div class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé par le client</span></div>
+          </div>
+          <section class="card">
+            <div class="lignes">
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mercredi 16 décembre</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>17 h 00 – 18 h 00</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>Visio</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tel-num">+212 6 44 55 66 77</span></p>
+            </div>
+            <a class="link" href="#">Voir la fiche du client<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+          </section>
+          <section class="card">
+            <h2>Messages WhatsApp</h2>
+            <p class="reponse"><span class="lbl">Réponse du client&nbsp;:</span><span>A annulé le mardi 15 décembre à 17 h 12</span></p>
+            <ul class="msgs">
+              <li><span class="k">Rappel de la veille</span><span class="st st-ok"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>Lu</span><span class="d">Envoyé le mardi 15 décembre à 17 h 00</span></li>
+              <li><span class="k">Rappel une heure avant</span><span class="st st-skip"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>Pas envoyé</span><span class="d">Le rendez-vous a été annulé avant.</span></li>
+            </ul>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Le créneau est de nouveau libre sur la page du lien. Rien à faire pour le professionnel&nbsp;: pas de bouton.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2e. Un message n'a pas pu partir (numéro sans WhatsApp), Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à l'agenda"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">Rendez-vous</p></header>
+        <main class="content">
+          <div class="tete-nom">
+            <h1 class="h1">Imane Chraïbi</h1>
+            <div class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span><span class="tag tag-fail"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Message en échec</span></div>
+          </div>
+          <section class="card">
+            <div class="lignes">
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mardi 15 décembre</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>18 h 00 – 19 h 00</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>Visio</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tel-num">+212 5 22 40 11 90</span></p>
+            </div>
+            <a class="link" href="#">Voir la fiche du client<svg class="ic ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a>
+          </section>
+          <section class="card">
+            <h2>Messages WhatsApp</h2>
+            <p class="reponse"><span class="lbl">Réponse du client&nbsp;:</span><span>Pas encore de réponse</span></p>
+            <ul class="msgs">
+              <li><span class="k">Rappel de la veille</span><span class="st st-fail"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Échec</span><span class="why">Ce numéro n'a pas WhatsApp. Prévenez votre client vous-même.</span></li>
+              <li><span class="k">Rappel une heure avant</span><span class="st st-plan"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Prévu</span><span class="d">Mardi 15 décembre à 17 h 00</span></li>
+            </ul>
+          </section>
+        </main>
+        <div class="actionbar"><a class="btn btn-cancel btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annuler le rendez-vous</a></div>
+      </div></div>
+      <p class="legende">L'échec se lit au mot «&nbsp;Échec&nbsp;» et à l'icône «&nbsp;!&nbsp;», pas à la couleur seule. La phrase dit quoi faire. L'étiquette «&nbsp;Message en échec&nbsp;» sous le nom est celle de la ligne de l'agenda (voir 5a)&nbsp;; elle reprend le mot «&nbsp;Échec&nbsp;» et ne se confond pas avec «&nbsp;Pas envoyé&nbsp;» (gris), qui désigne un rappel normalement sauté. Pas de bouton «&nbsp;Renvoyer&nbsp;»&nbsp;: hors du périmètre.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2f. Confirmation quand les messages échouent déjà, Argile, français (extrait)</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr" style="padding:1em">
+        <section class="confirm">
+          <h2>Annuler ce rendez-vous&#8239;?</h2>
+          <p>Mardi 15 décembre, 18 h 00 – 19 h 00. Le créneau redeviendra libre pour vos clients. Ce message sera envoyé à Imane Chraïbi sur WhatsApp&nbsp;:</p>
+          <p class="msg msg-error"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Les rappels n'ont pas pu être envoyés à ce numéro. Ce message risque de ne pas arriver&nbsp;: prévenez aussi votre client vous-même.</span></p>
+          <div class="bulle-wrap">
+            <span class="bulle-lbl"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Message WhatsApp, envoyé par Rendo</span>
+            <p class="bulle" lang="fr">Bonjour,
+Nadia Tazi a annulé votre rendez-vous du mardi 15 décembre à 18 h 00 (heure du Maroc, GMT).
+Pour un autre rendez-vous, contactez directement votre professionnel.<span class="pied">Ce numéro ne lit pas les messages.</span></p>
+          </div>
+          <div class="btns">
+            <a class="btn btn-danger" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Oui, annuler le rendez-vous</a>
+            <a class="btn btn-secondary" href="#">Non, garder le rendez-vous</a>
+          </div>
+        </section>
+      </div></div>
+      <p class="legende">Si un message précédent est en échec, la confirmation le dit avant que le professionnel annule.</p>
+    </figure>
+  </div>
+
+  <h3 class="section-note" style="font-size:1.0625rem;font-weight:600;margin-block-start:40px">Tant que les messages WhatsApp ne partent pas encore (règle S-046, avis du PO du 2026-12-16)</h3>
+  <p class="section-note">Avant le branchement réel de WhatsApp (ticket 021-z), aucun message ne part. L'écran ne montre alors <strong>ni l'aperçu du message ni de phrase d'envoi</strong>&nbsp;: il demande au professionnel de prévenir son client lui-même. Sinon le client, jamais prévenu, viendrait pour rien. Pas de carte «&nbsp;Messages WhatsApp&nbsp;» non plus.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2g. Confirmation, messages pas encore branchés, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à l'agenda"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">Rendez-vous</p></header>
+        <main class="content">
+          <div class="tete-nom">
+            <p class="h1" style="font-size:1.25em">Salma Bennani</p>
+            <div class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></div>
+          </div>
+          <section class="confirm" aria-labelledby="c7">
+            <h2 id="c7" tabindex="-1" class="is-focus">Annuler ce rendez-vous&#8239;?</h2>
+            <p>Mardi 15 décembre, 18 h 00 – 19 h 00. Le créneau redeviendra libre pour vos clients. Pensez à prévenir Salma Bennani vous-même.</p>
+            <div class="btns">
+              <a class="btn btn-danger" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Oui, annuler le rendez-vous</a>
+              <a class="btn btn-secondary" href="#">Non, garder le rendez-vous</a>
+            </div>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Mêmes boutons, même question. Seule la phrase change&nbsp;: pas de «&nbsp;Ce message sera envoyé…&nbsp;», pas de bulle.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2h. Confirmation, messages pas encore branchés, Encre, arabe</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="ink" lang="ar" dir="rtl">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="العودة إلى جدول المواعيد"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">الموعد</p></header>
+        <main class="content">
+          <div class="tete-nom">
+            <p class="h1" style="font-size:1.25em">سلمى بناني</p>
+            <div class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></div>
+          </div>
+          <section class="confirm" aria-labelledby="c8">
+            <h2 id="c8" tabindex="-1" class="is-focus">إلغاء هذا الموعد؟</h2>
+            <p>الثلاثاء 15 دجنبر، 18:00 – 19:00. سيصبح هذا الوقت متاحًا من جديد لزبائنكم. لا تنسوا إخبار سلمى بناني بأنفسكم.</p>
+            <div class="btns">
+              <a class="btn btn-danger" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>نعم، إلغاء الموعد</a>
+              <a class="btn btn-secondary" href="#">لا، الإبقاء على الموعد</a>
+            </div>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Même règle en arabe&nbsp;: aucune promesse d'envoi.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2i. Juste après l'annulation, messages pas encore branchés, français (Argile) et arabe (Encre) (extraits)</figcaption>
+      <div class="stack" style="gap:16px">
+        <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr" style="padding:1em">
+          <div class="stack">
+            <p class="msg msg-ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Rendez-vous annulé. Pensez à prévenir Salma Bennani vous-même.</span></p>
+            <div class="tete-nom">
+              <h1 class="h1">Salma Bennani</h1>
+              <div class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé par vous</span></div>
+            </div>
+            <p class="muted small">Annulé par vous le mardi 15 décembre à 14 h 05</p>
+          </div>
+        </div></div>
+        <div class="extrait"><div class="ecran m" data-theme="ink" lang="ar" dir="rtl" style="padding:1em">
+          <div class="stack">
+            <p class="msg msg-ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>تم إلغاء الموعد. لا تنسوا إخبار سلمى بناني بأنفسكم.</span></p>
+            <div class="tete-nom">
+              <h1 class="h1">سلمى بناني</h1>
+              <div class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>ألغيتموه</span></div>
+            </div>
+            <p class="muted small">ألغيتموه يوم الثلاثاء 15 دجنبر على الساعة 14:05</p>
+          </div>
+        </div></div>
+      </div>
+      <p class="legende">Pas de carte «&nbsp;Messages WhatsApp&nbsp;» ni de message d'annulation «&nbsp;Prévu&nbsp;». Le message d'annulation est tout de même enregistré (ticket 018, CA3)&nbsp;: seul l'écran change.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 3. AUTRES ÉTATS =========================================================== -->
+  <h2 class="section">3. Autres états</h2>
+  <div class="rangee">
+    <figure>
+      <figcaption>3a. Rendez-vous commencé (heure de début atteinte), Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à l'agenda"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">Rendez-vous</p></header>
+        <main class="content">
+          <div class="tete-nom">
+            <h1 class="h1">Youssef El Idrissi</h1>
+            <div class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></div>
+          </div>
+          <p class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Ce rendez-vous a commencé&nbsp;: il ne peut plus être annulé ici. Pour prévenir votre client, utilisez son numéro.</span></p>
+          <section class="card">
+            <div class="lignes">
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mardi 15 décembre</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>14 h 00 – 15 h 00</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>Visio</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tel-num">+212 6 61 23 45 67</span></p>
+            </div>
+          </section>
+          <div class="reserve">Étape 6&nbsp;: «&nbsp;Rejoindre la visio&nbsp;» (plein) prendra la barre du bas pendant la fenêtre de la visio. Rien ici à l'étape 5.</div>
+        </main>
+      </div></div>
+      <p class="legende">Plus de bouton «&nbsp;Annuler&nbsp;» dès l'heure de début (ticket 018, CA2)&nbsp;: le client ne serait plus prévenu. Le numéro reste visible.</p>
+    </figure>
+
+    <figure>
+      <figcaption>3b. Passé, Encre, français (extrait)</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="ink" lang="fr" dir="ltr" style="padding:1em">
+        <div class="stack">
+          <div class="tete-nom">
+            <h1 class="h1">Karim Alaoui</h1>
+            <div class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Passé</span></div>
+          </div>
+          <section class="card">
+            <div class="lignes">
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Lundi 14 décembre</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>17 h 00 – 18 h 00</strong></p>
+            </div>
+          </section>
+        </div>
+      </div></div>
+      <p class="legende">Pas de bouton. Les messages restent consultables (même carte qu'en 2a).</p>
+    </figure>
+
+    <figure>
+      <figcaption>3c. Chargement, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à l'agenda"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">Rendez-vous</p></header>
+        <main class="content" aria-busy="true">
+          <span class="skel" style="width:70%;height:1.75em"></span>
+          <span class="skel" style="width:30%"></span>
+          <div class="card stack"><span class="skel" style="width:60%"></span><span class="skel" style="width:45%"></span><span class="skel" style="width:35%"></span><span class="skel" style="width:55%"></span></div>
+          <div class="card stack"><span class="skel" style="width:50%"></span><span class="skel" style="width:80%"></span><span class="skel" style="width:80%"></span></div>
+        </main>
+        <div class="actionbar"><span class="skel" style="height:3.25em;border-radius:var(--radius-button)"></span></div>
+      </div></div>
+      <p class="legende">Les blocs gris gardent les places&nbsp;: rien ne saute à l'arrivée du contenu. Le bouton n'est pas actif avant d'être chargé.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>3d. L'annulation n'a pas pu partir (réseau), Argile, français (extrait)</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr" style="padding:1em">
+        <section class="confirm">
+          <h2>Annuler ce rendez-vous&#8239;?</h2>
+          <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Le rendez-vous n'a pas pu être annulé. Vérifiez votre connexion, puis réessayez.</span></p>
+          <p class="muted small">(le texte et l'aperçu du message restent dessous)</p>
+          <div class="btns">
+            <a class="btn btn-danger" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Oui, annuler le rendez-vous</a>
+            <a class="btn btn-secondary" href="#">Non, garder le rendez-vous</a>
+          </div>
+        </section>
+      </div></div>
+      <p class="legende">La confirmation reste ouverte&nbsp;: un nouvel appui renvoie la même demande. Deux envois n'annulent qu'une fois.</p>
+    </figure>
+
+    <figure>
+      <figcaption>3e. Le client a annulé entre-temps, Argile, français (extrait)</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr" style="padding:1em">
+        <div class="stack">
+          <p class="msg msg-info" role="status"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Ce rendez-vous vient d'être annulé par le client. Aucun message ne lui sera envoyé.</span></p>
+          <div class="tete-nom">
+            <h1 class="h1">Youssef El Idrissi</h1>
+            <div class="tags"><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé par le client</span></div>
+          </div>
+        </div>
+      </div></div>
+      <p class="legende">Même cas si le rendez-vous vient de commencer&nbsp;: «&nbsp;Ce rendez-vous vient de commencer&nbsp;: il ne peut plus être annulé ici.&nbsp;» L'écran se met à jour.</p>
+    </figure>
+
+    <figure>
+      <figcaption>3f. Rendez-vous introuvable (supprimé, ou d'un autre professionnel), Argile, français (extrait)</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr" style="padding:1.5em 1em">
+        <div class="stack">
+          <h1 class="h1">Ce rendez-vous est introuvable</h1>
+          <p class="muted">Il a peut-être été supprimé avec la fiche du client.</p>
+          <a class="btn btn-primary btn-block" href="#">Retour à l'agenda</a>
+        </div>
+      </div></div>
+      <p class="legende">Même page pour un rendez-vous d'un autre professionnel&nbsp;: rien ne dit qu'il existe.</p>
+    </figure>
+
+    <figure>
+      <figcaption>3g. Client qui a réservé en arabe, page en français (extrait de la confirmation)</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr" style="padding:1em">
+        <div class="bulle-wrap">
+          <span class="bulle-lbl"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Message WhatsApp, envoyé par Rendo (en arabe, la langue du client)</span>
+          <p class="bulle" lang="ar" dir="rtl">مرحبًا،
+تم إلغاء موعدكم المقرر يوم الثلاثاء 15 دجنبر على الساعة 18:00 (بتوقيت المغرب، GMT) من طرف <bdi>Nadia Tazi</bdi>.
+لموعد آخر، تواصلوا مباشرة مع من حجزتم عنده.<span class="pied">هذا الرقم لا يقرأ الرسائل.</span></p>
+        </div>
+      </div></div>
+      <p class="legende">Le message part dans la langue du rendez-vous (celle de la page quand le client a réservé). L'aperçu le montre tel quel, de droite à gauche, avec une phrase qui dit pourquoi.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 4. POLICE ET PETIT ÉCRAN =========================================================== -->
+  <h2 class="section">4. Police agrandie et petit écran</h2>
+  <div class="rangee">
+    <figure>
+      <figcaption>4a. Police à 200 %, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m x2" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à l'agenda"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a></header>
+        <main class="content">
+          <div class="tete-nom">
+            <h1 class="h1">Salma Bennani</h1>
+            <div class="tags"><span class="tag tag-ok">Confirmé</span></div>
+          </div>
+          <section class="card">
+            <div class="lignes">
+              <p class="ligne"><strong>Mardi 15 décembre</strong></p>
+              <p class="ligne"><strong>18 h 00 – 19 h 00</strong></p>
+              <p class="ligne"><strong>Sur place</strong></p>
+              <p class="ligne"><span class="tel-num">+212 7 01 22 33 44</span></p>
+            </div>
+          </section>
+          <a class="btn btn-cancel btn-block" href="#">Annuler le rendez-vous</a>
+        </main>
+      </div></div>
+      <p class="legende">Le titre «&nbsp;Rendez-vous&nbsp;» de la barre disparaît (il reste dans le nom de la flèche). Icônes masquées sous 20 em. Le bouton suit le contenu, il n'est plus fixé en bas. Les messages viennent ensuite, sur une colonne&nbsp;: le mot de l'état passe sous le nom du message.</p>
+    </figure>
+
+    <figure>
+      <figcaption>4b. Petit téléphone (320 px), Argile, arabe, nom très long</figcaption>
+      <div class="tel w320"><div class="ecran m" data-theme="clay" lang="ar" dir="rtl">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="العودة إلى جدول المواعيد"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">الموعد</p></header>
+        <main class="content">
+          <div class="tete-nom">
+            <h1 class="h1">عبد الرحمان بن عبد الله الإدريسي الحسني <bdi>(Abderrahmane)</bdi></h1>
+            <div class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>محجوز</span></div>
+          </div>
+          <section class="card">
+            <div class="lignes">
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>الأربعاء 16 دجنبر</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>09:00 – 10:30</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>فيديو</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tel-num" dir="ltr">+33 6 45 12 98 70</span></p>
+            </div>
+          </section>
+          <section class="card">
+            <h2>رسائل واتساب</h2>
+            <p class="reponse"><span class="lbl">ردّ الزبون:</span><span>لا ردّ بعد</span></p>
+            <ul class="msgs">
+              <li><span class="k">تذكير اليوم السابق</span><span class="st st-plan"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>مبرمج</span><span class="d">الثلاثاء 15 دجنبر على الساعة 09:00</span></li>
+            </ul>
+          </section>
+        </main>
+        <div class="actionbar"><a class="btn btn-cancel btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>إلغاء الموعد</a></div>
+      </div></div>
+      <p class="legende">Le nom passe à la ligne, entier (jamais de «&nbsp;…&nbsp;» sur P6). Un numéro étranger s'affiche tel quel.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 5. AGENDA =========================================================== -->
+  <h2 class="section">5. Dans l'agenda (ticket 021-f)&nbsp;: un message en échec se voit sur la ligne</h2>
+  <div class="rangee">
+    <figure>
+      <figcaption>5a. Ligne de l'affichage «&nbsp;Jour&nbsp;», téléphone, Argile, français (extrait)</figcaption>
+      <div class="extrait"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr" style="padding:1em">
+        <ul class="liste">
+          <li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span></span><span class="client">Youssef El Idrissi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+          <li><a class="rdv" href="#"><span class="heure">18 h 00 – 19 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span><span class="tag tag-fail"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Message en échec</span></span><span class="client">Imane Chraïbi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+        </ul>
+      </div></div>
+      <p class="legende">Seul l'échec s'ajoute à la ligne&nbsp;; la réponse du client est déjà dans le statut («&nbsp;Confirmé&nbsp;», «&nbsp;Annulé par le client&nbsp;»). Dans la grille de la semaine, l'icône «&nbsp;!&nbsp;» s'ajoute en tête du bloc et «&nbsp;message en échec&nbsp;» au nom lu. Pas d'étiquette pour un rendez-vous déjà passé ou annulé.</p>
+    </figure>
+  </div>
+</div>
+</body>
+</html>

@@ -30,7 +30,7 @@ test.describe("P1 en français", () => {
     await page.goto(LOGIN_PATH);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await expect(page.getByRole("heading", { level: 1, name: "Votre espace professionnel" })).toBeVisible();
-    await expect(page.getByText("Première visite ou retour : le chemin est le même.")).toBeVisible();
+    await expect(page.getByText("Première visite ou retour\u00A0: le chemin est le même.")).toBeVisible();
     // Pas de bouton Google avant le ticket 013 ; aucune mention des thèmes.
     await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/thème|Argile/i);

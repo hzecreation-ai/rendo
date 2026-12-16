@@ -174,7 +174,28 @@ Liste à cocher pour chaque écran :
 
 **En attente du porteur** : le logo (`logo.md`) et l'écriture arabe du nom.
 
+### 3.5 Espaces insécables du français (règle du PO du 2026-12-16, ticket 041 ; registre `docs/sources.md`, S-038)
+En français, une ligne ne commence jamais par un signe de ponctuation. Français seulement : l'arabe n'est pas concerné (il n'a pas d'espace avant ses signes).
+
+| Signe | Ce qui le précède ou le suit | Caractère | Exemple (`·` = l'espace insécable) |
+|---|---|---|---|
+| `:` deux-points | une espace insécable **avant**, une espace ordinaire après | U+00A0 (espace insécable normale) | `Exemple·: la page…` |
+| `;` point-virgule | une espace fine insécable **avant** | U+202F (espace fine insécable) | `vos jours·; vos heures` |
+| `!` point d'exclamation | une espace fine insécable **avant** | U+202F | `Merci·!` |
+| `?` point d'interrogation | une espace fine insécable **avant** | U+202F | `Vous avez déjà un compte·?` |
+| `«` guillemet ouvrant | une espace insécable **après** | U+00A0 | `«·Je confirme·»` |
+| `»` guillemet fermant | une espace insécable **avant** | U+00A0 | idem |
+
+Précisions :
+- Seuls ces deux caractères sont admis à ces places ; une espace ordinaire (U+0020), l'autre espace insécable, ou aucune espace sont refusés.
+- Exceptions : un `:` suivi de `//` (adresse web, `https://`) ; un signe collé à un autre signe de la liste (`?!`) : seul le premier porte l'espace.
+- Un repère de variable avant le signe suit la même règle (`{day}·: une heure manque.`).
+- Dans les fichiers JSON, on écrit la forme `\u00A0` / `\u202F` (choix du ticket 041, visible à la relecture) plutôt que le caractère lui-même ; les deux donnent le même texte.
+- Les guillemets mis par la mise en forme (`<q>` du ticket 011, `quotes: '«\a0' '\a0»'`) suivent déjà la règle.
+- Les tableaux « Textes exacts » des tickets restent écrits avec des espaces ordinaires (plus lisibles) ; c'est le fichier JSON qui fait foi, et le test `packages/i18n/src/messages/french-spacing.test.ts` l'impose.
+
 ## Historique
 - 2026-12-14 — création (designer), statut proposé.
 - 2026-12-14 — décision 19 du porteur (designer) : règles des thèmes (partie 7), bandeau de statut sur les planches (7 bis), accès discret à « Mes rendez-vous » (7 ter), semaine commençant le lundi confirmée, liste à cocher complétée (« vérifié dans les trois thèmes », bandeau), décisions datées ajoutées.
 - 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » (décision 28) ; décisions 22 et 28 ajoutées au tableau ; « en attente » mis à jour (le logo).
+- 2026-12-16 — espaces insécables du français (développeur, ticket 041) : partie 3.5, règle du PO (S-038).

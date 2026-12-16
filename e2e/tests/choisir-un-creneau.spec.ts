@@ -344,7 +344,7 @@ test.describe("changement de jour avec JavaScript (CA7, CA11)", () => {
     await expect(otherDay).toBeFocused();
     const title = other.frName.replace(/^./, (first) => first.toUpperCase());
     await expect(ui.dayTitle(page)).toHaveText(title);
-    await expect(page.getByRole("status")).toHaveText(`${title} : 8 créneaux libres.`);
+    await expect(page.getByRole("status")).toHaveText(`${title}\u00A0: 8 créneaux libres.`);
     expect(await page.evaluate(() => (window as unknown as { c1Marker?: boolean }).c1Marker)).toBe(true);
   });
 

@@ -1,5 +1,5 @@
 {
-  "step": "Étape {current} sur {total} : {name}",
+  "step": "Étape {current} sur {total}\u00A0: {name}",
   "stepName": {
     "profile": "votre profil",
     "slots": "vos créneaux"

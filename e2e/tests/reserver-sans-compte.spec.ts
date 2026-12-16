@@ -29,12 +29,12 @@ const TEXT = {
     nameHelp: (name: string) => `${name} le verra dans son agenda.`,
     phoneLabel: "Votre numéro WhatsApp",
     phoneHelp:
-      "Vous y recevrez les rappels de ce rendez-vous. Numéro étranger : remplacez +212 par l'indicatif de votre pays.",
+      "Vous y recevrez les rappels de ce rendez-vous. Numéro étranger\u00A0: remplacez +212 par l'indicatif de votre pays.",
     notice: (name: string) =>
       `Votre nom et votre numéro sont transmis à ${name} et gardés par Rendo. Ils servent aussi à vous envoyer les rappels par WhatsApp (Meta). Vous pouvez les consulter, les corriger ou les faire effacer.`,
     submit: "Réserver",
     nameRequired: "Indiquez votre nom.",
-    invalidPhone: "Vérifiez ce numéro : il faut un numéro de mobile, avec l'indicatif du pays.",
+    invalidPhone: "Vérifiez ce numéro\u00A0: il faut un numéro de mobile, avec l'indicatif du pays.",
     slotTaken: "Ce créneau vient d'être pris. Choisissez-en un autre.",
     slotUnavailable: "Ce créneau n'est plus disponible. Choisissez-en un autre.",
     oneZone: (time: string) => `${time} (heure du Maroc, GMT)`,

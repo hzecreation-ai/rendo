@@ -7,7 +7,7 @@ import { FakeEmailSender, outboxFileName } from "./fake-email-sender";
 
 const message = {
   to: "nadia.tazi@example.com",
-  subject: "Votre code de connexion : 482915",
+  subject: "Votre code de connexion\u00A0: 482915",
   text: "Bonjour,\nVoici votre code : 482915",
 };
 
@@ -24,7 +24,7 @@ describe("faux service d'e-mail", () => {
     await sender.send(message);
     expect(sender.sentMessages).toEqual([message]);
     expect(sender.lastMessageTo("nadia.tazi@example.com")).toEqual(message);
-    expect(lines).toEqual(["[e-mail factice] à n••••@example.com : Votre code de connexion : 482915"]);
+    expect(lines).toEqual(["[e-mail factice] à n••••@example.com : Votre code de connexion\u00A0: 482915"]);
     expect(lines.join("")).not.toContain("nadia.tazi");
   });
 
@@ -40,9 +40,9 @@ describe("faux service d'e-mail", () => {
     directories.push(directory);
     const sender = new FakeEmailSender({ log: () => {}, outboxDirectory: directory });
     await sender.send(message);
-    await sender.send({ ...message, subject: "Votre code de connexion : 111111" });
+    await sender.send({ ...message, subject: "Votre code de connexion\u00A0: 111111" });
     const stored = JSON.parse(readFileSync(path.join(directory, outboxFileName(message.to)), "utf8"));
-    expect(stored.subject).toBe("Votre code de connexion : 111111");
+    expect(stored.subject).toBe("Votre code de connexion\u00A0: 111111");
   });
 
   it("simule un envoi refusé", async () => {
