@@ -74,6 +74,20 @@ describe("numéro WhatsApp du client (ticket 015, CA1 quater, tableau des numér
       expect(parseClientPhone(input), input).toEqual({ ok: false });
     }
   });
+
+  // BUG-003 : un numéro copié depuis WhatsApp ou les contacts d'un téléphone en arabe porte souvent des marques de
+  // direction invisibles (U+200E, U+200F, U+202A…U+202E, U+2066…U+2069) ; elles font refuser un numéro juste.
+  // À réactiver avec la correction de `cleanPhoneInput`.
+  it.skip("BUG-003 : marques de direction invisibles autour d'un numéro collé : ignorées", () => {
+    for (const input of [
+      "‪+212 6 12 34 56 78‬",
+      "‎+212 6 12 34 56 78",
+      "+212612345678‏",
+      "⁦+212 6 12 34 56 78⁩",
+    ]) {
+      expect(parseClientPhone(input), JSON.stringify(input)).toEqual({ ok: true, e164: "+212612345678" });
+    }
+  });
 });
 
 describe("numéro redit sur C3 (ticket 015, CA7 bis)", () => {
