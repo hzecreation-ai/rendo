@@ -12,8 +12,8 @@ import {
   PinIcon,
   VideoIcon,
 } from "../components/ui/icons";
+import { ProductLogo } from "../components/product-logo";
 import { LANDING_PATHS } from "../seo/site";
-import { LogoSymbol } from "./logo-symbol";
 import { linkInLocale } from "./site-links";
 
 type LandingTranslator = Awaited<ReturnType<typeof getTranslations<"landing">>>;
@@ -41,6 +41,7 @@ const TEXT_LINK_CLASSES =
 export async function LandingPage({ locale }: { locale: AppLocale }) {
   const t = await getTranslations({ locale, namespace: "landing" });
   const tCommon = await getTranslations({ locale, namespace: "common" });
+  const productName = (await getTranslations({ locale, namespace: "product" }))("name");
   const otherLocale: AppLocale = locale === "fr" ? "ar" : "fr";
   const loginHref = linkInLocale(locale, PRO_LOGIN_PATH);
   const isArabic = locale === "ar";
@@ -67,7 +68,13 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
 
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-[75rem] flex-wrap items-center gap-x-2 px-4 py-1.5 md:px-10 md:py-2.5">
-          <Logo t={t} href={LANDING_PATHS[locale]} className="me-auto text-[1.125rem] md:text-[1.25rem]" />
+          <Logo
+            t={t}
+            name={productName}
+            locale={locale}
+            href={LANDING_PATHS[locale]}
+            className="me-auto text-[1.125rem] md:text-[1.25rem]"
+          />
           <nav aria-label={t("nav.label")} className="flex flex-wrap items-center gap-1">
             {languageLink("text-[0.9375rem] font-semibold text-text")}
             <a
@@ -211,7 +218,7 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-[75rem] flex-wrap items-center gap-x-5 gap-y-2 px-5 pt-4 pb-6 text-[0.9375rem] md:px-10 md:pt-5 md:pb-7">
-          <Logo t={t} href={LANDING_PATHS[locale]} className="me-auto" />
+          <Logo t={t} name={productName} locale={locale} href={LANDING_PATHS[locale]} className="me-auto" />
           <a
             href={loginHref}
             className="inline-flex min-h-12 items-center px-1 text-text-muted underline underline-offset-[3px]"
@@ -225,16 +232,30 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
   );
 }
 
-/** Logo de l'en-tête et du pied de page : lien vers l'accueil, annoncé « Rendo, accueil » (logo.md, CA1). */
-function Logo({ t, href, className }: { t: LandingTranslator; href: string; className?: string }) {
+/**
+ * Logo de l'en-tête et du pied de page : lien vers l'accueil, annoncé « Rendo, accueil » (logo.md, CA1). Même
+ * composant que l'espace du professionnel (`ProductLogo`, BUG-005).
+ */
+function Logo({
+  t,
+  name,
+  locale,
+  href,
+  className,
+}: {
+  t: LandingTranslator;
+  name: string;
+  locale: AppLocale;
+  href: string;
+  className?: string;
+}) {
   return (
     <a
       href={href}
       aria-label={t("logo.homeLabel")}
-      className={`inline-flex min-h-12 items-center gap-2 font-heading font-semibold text-text no-underline ${className ?? ""}`}
+      className={`inline-flex min-h-12 items-center no-underline ${className ?? ""}`}
     >
-      <LogoSymbol className="size-[1.6em] flex-none text-primary" />
-      <span>{t("logo.name")}</span>
+      <ProductLogo name={name} locale={locale} />
     </a>
   );
 }

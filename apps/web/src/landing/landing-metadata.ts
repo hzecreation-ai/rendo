@@ -27,6 +27,7 @@ export const landingViewport: Viewport = {
  */
 export async function landingMetadata(locale: AppLocale): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "landing" });
+  const tProduct = await getTranslations({ locale, namespace: "product" });
   const isIndexable = isSearchIndexingEnabled(process.env);
   const otherLocale: AppLocale = locale === "fr" ? "ar" : "fr";
   return {
@@ -39,7 +40,7 @@ export async function landingMetadata(locale: AppLocale): Promise<Metadata> {
     },
     openGraph: {
       type: "website",
-      siteName: t("logo.name"),
+      siteName: tProduct("name"),
       title: t("meta.title"),
       description: t("meta.description"),
       url: LANDING_PATHS[locale],

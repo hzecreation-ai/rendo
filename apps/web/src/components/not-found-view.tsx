@@ -1,8 +1,8 @@
 import { type AppLocale, textDirection } from "@rdv/i18n";
 import { getTranslations } from "next-intl/server";
 import type { SVGProps } from "react";
-import { LogoSymbol } from "../landing/logo-symbol";
 import { LANDING_PATHS } from "../seo/site";
+import { ProductLogo } from "./product-logo";
 import { ThemeScope } from "./theme-scope";
 
 /**
@@ -20,6 +20,7 @@ import { ThemeScope } from "./theme-scope";
 export async function NotFoundView({ locales }: { locales: readonly [AppLocale, ...AppLocale[]] }) {
   const [pageLocale] = locales;
   const tLogo = await getTranslations({ locale: pageLocale, namespace: "landing.logo" });
+  const tProduct = await getTranslations({ locale: pageLocale, namespace: "product" });
   const blocks = await Promise.all(
     locales.map(async (locale) => {
       const t = await getTranslations({ locale, namespace: "notFound" });
@@ -33,10 +34,9 @@ export async function NotFoundView({ locales }: { locales: readonly [AppLocale, 
         <a
           href={LANDING_PATHS[pageLocale]}
           aria-label={tLogo("homeLabel")}
-          className="inline-flex min-h-12 items-center gap-2 px-1 font-heading text-[1.25rem] font-semibold text-text no-underline"
+          className="inline-flex min-h-12 items-center px-1 text-[1.25rem] no-underline"
         >
-          <LogoSymbol className="size-[1.5em] flex-none text-primary" />
-          <span>{tLogo("name")}</span>
+          <ProductLogo name={tProduct("name")} locale={pageLocale} />
         </a>
       </header>
       <main className="flex flex-1 flex-col items-center gap-6 px-5 py-10 min-[56em]:justify-center text-center min-[56em]:px-10 min-[56em]:pt-18 min-[56em]:pb-26">

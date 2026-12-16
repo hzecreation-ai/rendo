@@ -72,7 +72,7 @@ const TEXT = {
     navAgenda: "جدول المواعيد",
     navLink: "رابطكم",
     menu: "القائمة",
-    homeLink: "Rendo، جدول مواعيدكم",
+    homeLink: "روندو، جدول مواعيدكم",
     signOut: "تسجيل الخروج",
     past: "انتهى",
     new: "جديد",
