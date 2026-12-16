@@ -1,6 +1,6 @@
 # Ticket 022-a — Service LiveKit : interface, faux, serveur local et webhooks
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
