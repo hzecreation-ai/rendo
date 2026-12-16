@@ -1,6 +1,6 @@
 # Ticket 021-b — Liens personnels du rendez-vous (jetons) et purge quotidienne
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-16, PR #40)
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021

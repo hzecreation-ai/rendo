@@ -1,6 +1,6 @@
 # BUG-006 — Les initiales d'un nom arabe diffèrent entre P2, C1 et l'aperçu du lien (« نادية التازي » : « ن ت » sur P2, « ن ا » ailleurs)
 
-- **Statut** : revue + QA verte, à fusionner (contre-vérification du 16/12/2026)
+- **Statut** : corrigé — fusionné dans develop (2026-12-16, PR #37)
 - **Gravité** : mineure (aucune donnée faussée ; la pastille que le professionnel voit en remplissant son profil n'est pas celle que voient ses clients, et presque tous les noms de famille arabes à article donnent « ا »)
 - **Taille** : S
 - **Étape** : 4
