@@ -91,7 +91,10 @@ test.describe("P2 en français", () => {
     await expect(page.getByText("Coach en prise de parole")).toBeVisible();
     const html = await page.content();
     expect(html).not.toContain(e164.slice(4));
-    expect(html).not.toContain(e164.slice(-4));
+    // Les 4 derniers chiffres seuls : sur le texte affiché et le titre, pas sur tout le HTML, où les tracés SVG du
+    // nom du logo (BUG-005) contiennent des nombres à 4 chiffres qui peuvent tomber dessus par hasard.
+    const visibleText = await page.evaluate(() => `${document.title}\n${document.body.innerText}`);
+    expect(visibleText).not.toContain(e164.slice(-4));
     expect(errors).toEqual([]);
   });
 
