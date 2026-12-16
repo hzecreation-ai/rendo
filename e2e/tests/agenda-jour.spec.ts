@@ -776,6 +776,48 @@ test.describe("agenda : menu, route et mise à jour (revue + QA)", () => {
   });
 });
 
+test.describe("agenda : réseau lent (revue + QA)", () => {
+  test("un autre jour qui tarde : squelette (4f), le haut reste en place, puis la liste", async ({
+    page,
+  }) => {
+    await openAgenda(page, { appointments: [{ name: "Omar Kettani", startsAt: at(1, 9) }] });
+    await waitForHydration(page);
+    await page.route("**/api/pro/agenda?*", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.continue();
+    });
+    await ui.next(page).click();
+    await expect(page.locator("[aria-busy=true]")).toBeVisible();
+    await expect(ui.period(page)).toContainText(`Demain, ${dayLabel(1, "fr")}`);
+    await expect(ui.next(page)).toBeVisible();
+    await expect(ui.rows(page)).toHaveCount(1);
+    await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  });
+});
+
+// Le téléphone peut se croire dans un autre fuseau (beaucoup se croient encore à UTC+1 au Maroc) : le jour et les
+// heures viennent du serveur, jamais de l'horloge ni du fuseau du navigateur (ADR 006 et 008).
+for (const timezoneId of ["Pacific/Kiritimati", "Pacific/Pago_Pago", "Europe/Paris"]) {
+  test.describe(`agenda : navigateur réglé sur ${timezoneId} (revue + QA)`, () => {
+    test.use({ timezoneId });
+
+    test("titres, jours et heures restent ceux du Maroc, avec et sans recharger", async ({ page }) => {
+      await openAgenda(page, { appointments: [{ name: "Omar Kettani", startsAt: at(1, 9) }] });
+      await waitForHydration(page);
+      await expect(ui.period(page)).toContainText(`Aujourd'hui · ${capitalize(dayLabel(0, "fr"))}`);
+      await ui.next(page).click();
+      await expect(page).toHaveURL(new RegExp(`/pro\\?date=${isoDay(1)}$`));
+      await expect(ui.period(page)).toContainText(`Demain, ${dayLabel(1, "fr")}`);
+      await expect(ui.rows(page).first()).toHaveAccessibleName(
+        new RegExp(`^${hm("9 h 00")} à ${hm("10 h 00")}, `),
+      );
+      await ui.next(page).click();
+      await expect(ui.period(page)).toContainText(capitalize(dayLabel(2, "fr")));
+      await expect(ui.period(page)).not.toContainText("Demain");
+    });
+  });
+}
+
 test.describe("agenda sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
