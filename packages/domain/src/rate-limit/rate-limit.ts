@@ -31,6 +31,24 @@ export const PRO_LOGIN_RATE_LIMITS = {
   verifyCodePerIp: { name: "pro-login-verify-ip", limit: 60, windowMs: 15 * MINUTE_MS },
 } as const satisfies Record<string, RateLimitRule>;
 
+const HOUR_MS = 60 * MINUTE_MS;
+
+/**
+ * Règles de la réservation par un client (ticket 015, CA8 ; valeurs de l'architecte du 2026-12-15) :
+ * - par adresse IP, large (les opérateurs mobiles partagent leurs adresses) : 20 par quart d'heure, 200 par jour,
+ *   comptés à chaque envoi du formulaire ;
+ * - par numéro (tous professionnels), la vraie protection : 5 par heure, 10 par jour ;
+ * - par professionnel : 40 par heure ;
+ * ces trois dernières comptées seulement pour un envoi valable, juste avant l'enregistrement.
+ */
+export const BOOKING_RATE_LIMITS = {
+  perIp: { name: "booking-ip", limit: 20, windowMs: 15 * MINUTE_MS },
+  perIpDay: { name: "booking-ip-day", limit: 200, windowMs: 24 * HOUR_MS },
+  perPhone: { name: "booking-phone", limit: 5, windowMs: HOUR_MS },
+  perPhoneDay: { name: "booking-phone-day", limit: 10, windowMs: 24 * HOUR_MS },
+  perProfessional: { name: "booking-professional", limit: 40, windowMs: HOUR_MS },
+} as const satisfies Record<string, RateLimitRule>;
+
 /** Début de la fenêtre qui contient `now`. */
 export function rateLimitWindowStart(now: Date, rule: RateLimitRule): Date {
   assertValidRule(rule);

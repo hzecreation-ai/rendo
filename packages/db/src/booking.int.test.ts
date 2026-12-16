@@ -1,0 +1,200 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, describe, expect, inject, it } from "vitest";
+import { findBookingReceipt } from "./booking-receipt";
+import { createDbClient } from "./client";
+import { BookingKeyTakenError, SlotTakenError } from "./errors";
+import { type NewBooking, forProfessional } from "./professional-scope";
+import { createTestProfessional } from "./testing";
+
+// Ticket 015 : réservation d'un client sur C2 (une transaction), page C3 et migration du ticket.
+const db = createDbClient(inject("migratedDatabaseUrl"));
+
+afterAll(async () => {
+  await db.$disconnect();
+});
+
+function booking(overrides: Partial<NewBooking> = {}): NewBooking {
+  const startsAt = overrides.startsAt ?? new Date("2031-02-04T10:00:00Z");
+  return {
+    bookedName: "Salma Bennani",
+    phoneE164: "+212612345678",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 60 * 60 * 1000),
+    mode: "IN_PERSON",
+    clientTimeZone: "Africa/Casablanca",
+    bookingKey: randomUUID(),
+    reminders: [
+      {
+        kind: "DAY_BEFORE",
+        status: "PLANNED",
+        dueAt: new Date(startsAt.getTime() - 24 * 60 * 60 * 1000),
+        templateName: "rappel_sur_place",
+        locale: "ar",
+      },
+      {
+        kind: "HOUR_BEFORE",
+        status: "PLANNED",
+        dueAt: new Date(startsAt.getTime() - 60 * 60 * 1000),
+        templateName: "rappel_sur_place",
+        locale: "ar",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
+  it("crée la fiche, le rendez-vous (nom tapé, clé, fuseau) et ses deux rappels", async () => {
+    const professional = await createTestProfessional(db);
+    const scope = forProfessional(db, professional.id);
+    const input = booking();
+    const appointmentId = await scope.bookAppointment(input);
+
+    const appointment = await db.appointment.findUniqueOrThrow({
+      where: { id: appointmentId },
+      include: { client: true, reminders: { orderBy: { dueAt: "asc" } } },
+    });
+    expect(appointment).toMatchObject({
+      professionalId: professional.id,
+      bookedName: "Salma Bennani",
+      bookingKey: input.bookingKey,
+      clientTimeZone: "Africa/Casablanca",
+      mode: "IN_PERSON",
+      status: "BOOKED",
+    });
+    expect(appointment.client).toMatchObject({ displayName: "Salma Bennani", phoneE164: "+212612345678" });
+    expect(appointment.reminders.map(({ kind, status, locale }) => ({ kind, status, locale }))).toEqual([
+      { kind: "DAY_BEFORE", status: "PLANNED", locale: "ar" },
+      { kind: "HOUR_BEFORE", status: "PLANNED", locale: "ar" },
+    ]);
+  });
+
+  it("fiche existante (même numéro) : retrouvée, son nom n'est pas remplacé ; le nom tapé reste sur le rendez-vous", async () => {
+    const professional = await createTestProfessional(db);
+    const scope = forProfessional(db, professional.id);
+    await scope.bookAppointment(booking({ bookedName: "Yasmine" }));
+    const secondId = await scope.bookAppointment(
+      booking({ bookedName: "Adam", startsAt: new Date("2031-02-05T10:00:00Z") }),
+    );
+    const clients = await scope.listClients();
+    expect(clients).toHaveLength(1);
+    expect(clients[0]?.displayName).toBe("Yasmine");
+    const history = await scope.listClientAppointments(clients[0]!.id);
+    expect(history.map((appointment) => appointment.bookedName)).toEqual(["Yasmine", "Adam"]);
+    expect(history[1]?.id).toBe(secondId);
+  });
+
+  it("fuseau inconnu : enregistré vide", async () => {
+    const professional = await createTestProfessional(db);
+    const id = await forProfessional(db, professional.id).bookAppointment(booking({ clientTimeZone: null }));
+    expect((await db.appointment.findUniqueOrThrow({ where: { id } })).clientTimeZone).toBeNull();
+  });
+
+  it("deux clients en même temps sur le même créneau : un seul passe, l'autre reçoit « créneau pris », rien de lui n'est écrit", async () => {
+    const professional = await createTestProfessional(db);
+    const scope = forProfessional(db, professional.id);
+    const results = await Promise.allSettled([
+      scope.bookAppointment(booking({ phoneE164: "+212611111111" })),
+      scope.bookAppointment(booking({ phoneE164: "+212622222222" })),
+      scope.bookAppointment(booking({ phoneE164: "+33645129870" })),
+    ]);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    for (const result of results) {
+      if (result.status === "rejected") expect(result.reason).toBeInstanceOf(SlotTakenError);
+    }
+    expect(await scope.listAppointments()).toHaveLength(1);
+    expect(await db.reminder.count({ where: { appointment: { professionalId: professional.id } } })).toBe(2);
+    // La transaction de l'échec est annulée en entier : pas de fiche orpheline.
+    expect(await scope.listClients()).toHaveLength(1);
+  });
+
+  it("même numéro, deux envois simultanés sur deux créneaux : une seule fiche, deux rendez-vous (BUG-001)", async () => {
+    const professional = await createTestProfessional(db);
+    const scope = forProfessional(db, professional.id);
+    await Promise.all([
+      scope.bookAppointment(booking({ startsAt: new Date("2031-03-04T10:00:00Z") })),
+      scope.bookAppointment(booking({ startsAt: new Date("2031-03-04T12:00:00Z") })),
+      scope.bookAppointment(booking({ startsAt: new Date("2031-03-04T14:00:00Z") })),
+    ]);
+    expect(await scope.listClients()).toHaveLength(1);
+    expect(await scope.listAppointments()).toHaveLength(3);
+  });
+
+  it("même clé de réservation deux fois : un seul rendez-vous, retrouvé par la clé", async () => {
+    const professional = await createTestProfessional(db);
+    const scope = forProfessional(db, professional.id);
+    const input = booking();
+    const appointmentId = await scope.bookAppointment(input);
+    await expect(
+      scope.bookAppointment({
+        ...input,
+        startsAt: new Date("2031-02-06T10:00:00Z"),
+        endsAt: new Date("2031-02-06T11:00:00Z"),
+      }),
+    ).rejects.toBeInstanceOf(BookingKeyTakenError);
+    expect(await scope.findAppointmentByBookingKey(input.bookingKey)).toEqual({
+      appointmentId,
+      phoneE164: "+212612345678",
+    });
+    expect(await scope.listAppointments()).toHaveLength(1);
+  });
+
+  it("cloisonnement : la clé d'un rendez-vous de B ne se lit pas chez A", async () => {
+    const a = forProfessional(db, (await createTestProfessional(db)).id);
+    const b = forProfessional(db, (await createTestProfessional(db)).id);
+    const input = booking();
+    await b.bookAppointment(input);
+    expect(await a.findAppointmentByBookingKey(input.bookingKey)).toBeNull();
+    expect(await a.findAppointmentByBookingKey("pas-une-cle")).toBeNull();
+  });
+
+  it("nom vide ou de plus de 60 caractères : refusé par la base", async () => {
+    const scope = forProfessional(db, (await createTestProfessional(db)).id);
+    await expect(scope.bookAppointment(booking({ bookedName: "" }))).rejects.toThrow();
+    await expect(scope.bookAppointment(booking({ bookedName: "a".repeat(61) }))).rejects.toThrow();
+    await expect(scope.bookAppointment(booking({ bookedName: "a".repeat(60) }))).resolves.toBeTypeOf(
+      "string",
+    );
+  });
+});
+
+describe("findBookingReceipt (C3, ticket 015, CA7)", () => {
+  it("ne renvoie que ce que C3 affiche, pour le professionnel du lien seulement", async () => {
+    const professional = await createTestProfessional(db);
+    const other = await createTestProfessional(db);
+    const input = booking({
+      phoneE164: "+33645129870",
+      reminders: [{ ...booking().reminders[0]!, status: "SKIPPED" }, booking().reminders[1]!],
+    });
+    const id = await forProfessional(db, professional.id).bookAppointment(input);
+    expect(await findBookingReceipt(db, professional.id, id)).toEqual({
+      startsAt: input.startsAt,
+      mode: "IN_PERSON",
+      phoneE164: "+33645129870",
+      dayBeforeReminderStatus: "SKIPPED",
+    });
+    expect(await findBookingReceipt(db, other.id, id)).toBeNull();
+    expect(await findBookingReceipt(db, professional.id, randomUUID())).toBeNull();
+    expect(await findBookingReceipt(db, professional.id, "pas-un-uuid")).toBeNull();
+  });
+
+  it("rendez-vous annulé : plus rien à montrer", async () => {
+    const professional = await createTestProfessional(db);
+    const scope = forProfessional(db, professional.id);
+    const id = await scope.bookAppointment(booking());
+    await scope.updateAppointmentStatus(id, {
+      status: "CANCELLED",
+      cancelledAt: new Date(),
+      cancelledBy: "CLIENT",
+    });
+    expect(await findBookingReceipt(db, professional.id, id)).toBeNull();
+  });
+});
+
+describe("migration du ticket 015", () => {
+  it("contrainte de longueur du nom tapé présente dans la base", async () => {
+    const rows = await db.$queryRaw<{ conname: string }[]>`
+      SELECT conname FROM pg_constraint WHERE conname = 'Appointment_bookedName_length_check'`;
+    expect(rows).toHaveLength(1);
+  });
+});

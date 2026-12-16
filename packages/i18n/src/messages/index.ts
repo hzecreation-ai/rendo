@@ -11,6 +11,7 @@ import arProSetup from "./ar/proSetup.json";
 import arProSlots from "./ar/proSlots.json";
 import arProSpace from "./ar/proSpace.json";
 import arSampleElements from "./ar/sampleElements.json";
+import arTime from "./ar/time.json";
 import frBooking from "./fr/booking.json";
 import frCommon from "./fr/common.json";
 import frEmail from "./fr/email.json";
@@ -23,6 +24,7 @@ import frProSetup from "./fr/proSetup.json";
 import frProSlots from "./fr/proSlots.json";
 import frProSpace from "./fr/proSpace.json";
 import frSampleElements from "./fr/sampleElements.json";
+import frTime from "./fr/time.json";
 
 /**
  * Messages de l'interface, un fichier par écran (espace de noms) et par langue : `messages/fr/<écran>.json`
@@ -45,6 +47,7 @@ const fr = {
   proSlots: frProSlots,
   proSpace: frProSpace,
   sampleElements: frSampleElements,
+  time: frTime,
 };
 
 export type Messages = typeof fr;
@@ -62,6 +65,7 @@ const ar: Messages = {
   proSlots: arProSlots,
   proSpace: arProSpace,
   sampleElements: arSampleElements,
+  time: arTime,
 };
 
 export const MESSAGES: Record<AppLocale, Messages> = { fr, ar };

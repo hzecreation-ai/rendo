@@ -153,3 +153,11 @@ export function buildSlotPicker(input: SlotPickerInput): SlotPicker {
   })).filter((group) => group.slots.length > 0);
   return { days, selectedDay, periods };
 }
+
+/**
+ * Date du calendrier d'un instant dans un fuseau (ticket 015 : jour du rendez-vous écrit en entier sur C2 et C3,
+ * retour vers C1 sur le jour du créneau). « 2026-12-16T09:00Z » à Casablanca → mercredi 16 décembre 2026.
+ */
+export function calendarDateOf(instant: Date, timeZone: string): CalendarDate {
+  return toCalendarDate(getCalendarDay(instant, timeZone));
+}

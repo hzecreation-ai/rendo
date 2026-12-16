@@ -145,6 +145,7 @@ describe("valeurs par défaut et champs obligatoires (CA1, CA1 bis)", () => {
       startsAt: at("2031-03-03T09:00:00Z"),
       endsAt: at("2031-03-03T10:00:00Z"),
       mode: availability.mode,
+      bookedName: "Client test",
       clientTimeZone: "Africa/Casablanca",
     });
     await db.weeklyAvailability.update({ where: { id: availability.id }, data: { mode: "VIDEO" } });
@@ -161,6 +162,7 @@ describe("contrainte anti-chevauchement (CA2)", () => {
       startsAt: at("2030-01-07T10:00:00Z"),
       endsAt: at("2030-01-07T11:00:00Z"),
       mode: "VIDEO" as const,
+      bookedName: "Client test",
       clientTimeZone: "Europe/Paris",
     };
     await scope.createAppointment(first);
@@ -198,6 +200,7 @@ describe("contrainte anti-chevauchement (CA2)", () => {
           startsAt: at("2030-01-14T10:00:00Z"),
           endsAt: at("2030-01-14T11:00:00Z"),
           mode: "VIDEO",
+          bookedName: "Client test",
           clientTimeZone: "Africa/Casablanca",
         }),
       ),
@@ -244,6 +247,7 @@ describe("contrainte anti-chevauchement (CA2)", () => {
       startsAt: at("2030-01-10T10:00:00Z"),
       endsAt: at("2030-01-10T11:00:00Z"),
       mode: "VIDEO" as const,
+      bookedName: "Client test",
       clientTimeZone: "Africa/Casablanca",
     };
     const first = await scope.createAppointment(booking);

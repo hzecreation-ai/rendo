@@ -224,6 +224,7 @@ export async function seedDemoData(db: DbClient, now: Date = new Date()): Promis
             endsAt: new Date(startsAt.getTime() + DEMO_DURATION_MIN * MINUTE_MS),
             mode: appointment.mode,
             status: appointment.status,
+            bookedName: client.displayName,
             clientTimeZone: clientDemo.timeZone,
             confirmedAt: appointment.status === "CONFIRMED" ? new Date(startsAt.getTime() - DAY_MS) : null,
             cancelledAt: isCancelled ? now : null,

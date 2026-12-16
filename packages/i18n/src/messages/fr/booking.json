@@ -21,9 +21,38 @@
     "noSlot": "{name} n'a aucun créneau libre pour le moment. Revenez un peu plus tard.",
     "loadFailed": "Les créneaux n'ont pas pu s'afficher. Réessayez dans un instant."
   },
+  "details": {
+    "pageTitle": "Vos coordonnées · {name}",
+    "title": "Vos coordonnées",
+    "slotHeading": "Votre créneau",
+    "change": "Changer",
+    "changeLabel": "Changer de créneau",
+    "nameLabel": "Votre nom",
+    "nameHelp": "{name} le verra dans son agenda.",
+    "phoneLabel": "Votre numéro WhatsApp",
+    "phoneHelp": "Vous y recevrez les rappels de ce rendez-vous. Numéro étranger : remplacez +212 par l'indicatif de votre pays.",
+    "remindersNotice": "Votre nom et votre numéro sont transmis à {name} et gardés par Rendo. Ils servent aussi à vous envoyer les rappels par WhatsApp (Meta). Vous pouvez les consulter, les corriger ou les faire effacer.",
+    "submit": "Réserver",
+    "submitting": "Réservation…"
+  },
+  "done": {
+    "pageTitle": "Rendez-vous réservé · {name}",
+    "title": "Votre rendez-vous est réservé",
+    "summaryLabel": "Votre rendez-vous",
+    "modeVideo": "Le lien de la visio sera dans votre rappel WhatsApp.",
+    "modeInPerson": "À l'adresse convenue avec {name}.",
+    "remindersInfo": "Vous recevrez un rappel sur WhatsApp la veille, puis une heure avant, au {phone}. Vous pourrez y confirmer ou annuler.",
+    "remindersInfoHourOnly": "Vous recevrez un rappel sur WhatsApp une heure avant, au {phone}. Vous pourrez y confirmer ou annuler.",
+    "finish": "Terminé"
+  },
   "error": {
+    "nameRequired": "Indiquez votre nom.",
+    "nameTooLong": "Raccourcissez votre nom : {max} caractères au plus.",
+    "invalidPhone": "Vérifiez ce numéro : il faut un numéro de mobile, avec l'indicatif du pays.",
     "slotTaken": "Ce créneau vient d'être pris. Choisissez-en un autre.",
-    "slotUnavailable": "Ce créneau n'est plus disponible. Choisissez-en un autre."
+    "slotUnavailable": "Ce créneau n'est plus disponible. Choisissez-en un autre.",
+    "failed": "La réservation n'a pas abouti. Réessayez dans un instant.",
+    "tooManyAttempts": "La réservation n'a pas abouti. Réessayez dans quelques minutes."
   },
   "footer": {
     "poweredBy": "Rendez-vous gérés avec Rendo"

@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import {
+  CLIENT_NAME_MAX_LENGTH,
+  CLIENT_PHONE_INITIAL_VALUE,
+  checkClientName,
+  normalizeClientName,
+} from "./client-details";
+import { formatClientPhone, parseClientPhone } from "./client-phone";
+
+describe("nom du client sur C2 (ticket 015, CA1 ter)", () => {
+  it("est obligatoire, nettoyé, et compte au plus 60 caractères", () => {
+    expect(CLIENT_NAME_MAX_LENGTH).toBe(60);
+    expect(checkClientName(normalizeClientName(""))).toBe("nameRequired");
+    expect(checkClientName(normalizeClientName("   \n\t "))).toBe("nameRequired");
+    expect(checkClientName(normalizeClientName("S"))).toBeNull();
+    expect(checkClientName("a".repeat(60))).toBeNull();
+    expect(checkClientName("a".repeat(61))).toBe("nameTooLong");
+  });
+
+  it("accepte toutes les écritures, et un mélange", () => {
+    for (const name of ["Salma Bennani", "سلمى بناني", "Maman de Yasmine", "Adam بناني"]) {
+      expect(checkClientName(normalizeClientName(name))).toBeNull();
+    }
+    expect(normalizeClientName("  Salma   Bennani \n")).toBe("Salma Bennani");
+  });
+
+  it("compte comme maxlength du navigateur : un emoji compte pour deux", () => {
+    expect(checkClientName(`${"a".repeat(59)}😀`)).toBe("nameTooLong");
+  });
+});
+
+describe("numéro WhatsApp du client (ticket 015, CA1 quater, tableau des numéros)", () => {
+  it("le champ arrive avec « +212 » suivi d'une espace", () => {
+    expect(CLIENT_PHONE_INITIAL_VALUE).toBe("+212 ");
+  });
+
+  it("accepte les saisies du tableau et les enregistre au format international", () => {
+    const cases: [string, string][] = [
+      ["+212 6 12 34 56 78", "+212612345678"],
+      ["0612345678", "+212612345678"],
+      ["+212 0612345678", "+212612345678"],
+      ["00212 612345678", "+212612345678"],
+      ["+212 7 01 23 45 67", "+212701234567"],
+      ["٠٦١٢٣٤٥٦٧٨", "+212612345678"],
+      ["۰۶۱۲۳۴۵۶۷۸", "+212612345678"],
+      ["+212 ٦١٢٣٤٥٦٧٨", "+212612345678"],
+      ["+33 6 45 12 98 70", "+33645129870"],
+      ["+1 514 555 0199", "+15145550199"],
+      ["0033 6 45 12 98 70", "+33645129870"],
+      ["+212 (6) 12-34.56.78", "+212612345678"],
+      // Blocs 06/07 récents : même règle de forme que le professionnel (S-028).
+      ["+212 683 12 34 56", "+212683123456"],
+    ];
+    for (const [input, e164] of cases) {
+      expect(parseClientPhone(input), input).toEqual({ ok: true, e164 });
+    }
+  });
+
+  it("refuse les saisies du tableau (un seul message, invalidPhone)", () => {
+    for (const input of [
+      "+212 6 12 34",
+      "+212 5 22 12 34 56",
+      "0522123456",
+      "+212 8 12 34 56 78",
+      "abc",
+      "+212 ",
+      "+212",
+      "",
+      "+33 6 45",
+      "+999 123456789",
+      "+212 6 12 34 56 78 9",
+      "1".repeat(31),
+    ]) {
+      expect(parseClientPhone(input), input).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("numéro redit sur C3 (ticket 015, CA7 bis)", () => {
+  it("groupé par des espaces, au format international", () => {
+    expect(formatClientPhone("+212612345678")).toBe("+212 6 12 34 56 78");
+    expect(formatClientPhone("+212790123456")).toBe("+212 7 90 12 34 56");
+    expect(formatClientPhone("+33645129870")).toBe("+33 6 45 12 98 70");
+    expect(formatClientPhone("+15145550199")).toBe("+1 514 555 0199");
+  });
+});

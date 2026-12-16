@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeFreeSlots, type FreeSlot, type WeeklyAvailabilityRange } from "../slots/free-slots";
-import { buildSlotPicker, isMoroccoTimeZone, periodOf } from "./slot-picker";
+import { buildSlotPicker, calendarDateOf, isMoroccoTimeZone, periodOf } from "./slot-picker";
 
 const CASABLANCA = "Africa/Casablanca";
 const HOUR_MS = 60 * 60 * 1000;
@@ -166,5 +166,18 @@ describe("isMoroccoTimeZone (CA10)", () => {
     for (const other of ["Europe/Paris", "UTC", "Africa/Algiers", "Etc/GMT", ""]) {
       expect(isMoroccoTimeZone(other), other).toBe(false);
     }
+  });
+});
+
+describe("date du calendrier d'un instant (ticket 015)", () => {
+  it("prend le jour du fuseau, pas celui de l'UTC", () => {
+    expect(calendarDateOf(new Date("2026-12-16T09:00:00Z"), "Africa/Casablanca")).toEqual({
+      isoDate: "2026-12-16",
+      year: 2026,
+      month: 12,
+      dayOfMonth: 16,
+      weekday: 3,
+    });
+    expect(calendarDateOf(new Date("2026-12-16T23:30:00Z"), "Europe/Paris").isoDate).toBe("2026-12-17");
   });
 });

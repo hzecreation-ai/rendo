@@ -1,6 +1,6 @@
 # Ticket 015 — Le client réserve sans compte (écrans C2 « Vos coordonnées » et C3 « Rendez-vous réservé »)
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : aucun
@@ -187,13 +187,87 @@ Aucune ouverte dans ce ticket. La question de la case à cocher est tranchée pa
 - 2026-12-15, PO : nom donné sur C2 différent du nom de la fiche existante (même numéro) : la fiche n'est pas renommée (CA4) ; le sort du nom tapé est posé à l'architecte (question 5).
 - 2026-12-15, architecte : réponses aux questions 1 à 5 (section « Questions à l'architecte »). En bref : nom limité à 60 caractères ; C3 retrouve la réservation par un témoin signé d'une heure, sans rien dans l'adresse ; clé de réservation sur le rendez-vous contre les doubles envois ; limites de débit (IP 20 par 15 min et 200 par jour, numéro 5 par heure et 10 par jour, professionnel 40 par heure) ; C2 = `/{slug}/reserver?creneau=…` (instant UTC seul, mode retrouvé par le serveur) ; nom tapé gardé sur le rendez-vous. **Migration de ce ticket** : `Appointment.bookingKey` (UUID unique, facultatif), `Appointment.bookedName` (obligatoire, 1 à 60), `Appointment.clientTimeZone` devient facultatif. Architecture 5.2, 7.1 et 9.3 mises à jour. Taille : reste M (la migration et le témoin sont petits ; si le ticket déborde, sortir la limitation de débit en sous-ticket).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 16/12/2026)
 
-### Fichiers modifiés
+C2 (`/{slug}/reserver?creneau=AAAA-MM-JJTHH:MMZ`) et C3 (`/{slug}/merci`) faits selon les maquettes validées et les réponses de l'architecte. Les deux correctifs de la recette PO du ticket 014 (R1 et R2) sont aussi faits sur cette branche (commit à part, fusion commune 014 + 015).
 
-### Comment tester
+**Ce qui a été fait**
+- **Migration** `20261216090000_booking_details` (nouvelle, aucune ancienne modifiée) :
+  - ajout de `Appointment.bookedName` (obligatoire, 1 à 60 caractères, contrainte CHECK ; les lignes existantes reprennent le nom de la fiche client) ;
+  - ajout de `Appointment.bookingKey` (UUID unique, facultatif) ;
+  - `Appointment.clientTimeZone` devient facultatif (réservation sans JavaScript).
+- **Numéro** (`packages/domain`, `client-phone.ts`) :
+  - mobiles marocains 06/07 : même règle que le numéro du professionnel (`parseProMobile`), y compris « +212 0612… » et les chiffres arabes orientaux ;
+  - fixes marocains refusés ;
+  - numéros étrangers valides acceptés, par `libphonenumber-js` 1.13.18 (version exacte), utilisé seulement sur le serveur ;
+  - enregistrement en E.164.
+- **Nom** : nettoyé comme le nom du professionnel, 1 à 60 caractères.
+- **Réservation sûre** (`apps/web/src/booking/booking-flow.ts`, `runBooking`) :
+  - ordre des contrôles : clé déjà connue, limites par IP, champs, créneau revérifié, limites par numéro, par jour et par professionnel, puis réservation ;
+  - la réservation se fait en une transaction (`bookAppointment` dans `professional-scope.ts`) : fiche client créée ou retrouvée (`createMany skipDuplicates`, leçon de BUG-001), rendez-vous et deux rappels ;
+  - le chevauchement est refusé par la base, ce qui donne `SlotTakenError`, puis le retour à C1 avec « créneau pris » ;
+  - un double envoi avec la même clé n'ajoute rien et mène à C3.
+- **Rappels** : planifiés à la réservation, dans la langue du client. Le rappel de la veille est marqué « sauté » quand on réserve moins de 24 h avant, et C3 annonce alors seulement celui d'une heure avant. Aucun envoi réel (ticket 021).
+- **Témoin signé** `rdv_booking` (HMAC, 1 h) :
+  - attributs HttpOnly, SameSite=Lax, limité à `/{slug}`, sans durée, Secure en https ;
+  - contenu : identifiant du rendez-vous et date d'expiration seulement, rien du client ;
+  - C3 n'est montrée qu'avec ce témoin, sinon retour à C1 sans message.
+- **Lectures cloisonnées** : tout passe par `forProfessional`, sauf la lecture nommée `findBookingReceipt`, qui contrôle aussi le professionnel.
+- **Saisie gardée** dans `sessionStorage` (`rdv-c2:{slug}`) :
+  - remise sur C2 après « Changer » ou après un retour « créneau pris » ;
+  - effacée à l'arrivée sur C3.
+- **Sans JavaScript** : tout le parcours marche, les erreurs viennent du serveur.
+- **Hors ligne** : message `common.offline` avant l'envoi, saisie gardée.
+- **Journaux** : numéro masqué (`+2126••••12`), aucune adresse IP.
+- **Textes** : par clés, conformes aux tableaux du ticket (fr et ar). Nouvel espace de clés `time` (`time.oneZone`).
 
-### Points d'attention pour la revue
+**Fichiers**
+- Domaine :
+  - `packages/domain/src/booking/client-details.ts`, `client-phone.ts`, `client-details.test.ts` ;
+  - `rate-limit/rate-limit.ts` (`BOOKING_RATE_LIMITS`) et son test ;
+  - `booking/slot-picker.ts` (`calendarDateOf`) et son test ;
+  - `index.ts`, `package.json`.
+- Base :
+  - `packages/db/prisma/schema.prisma` et la migration ;
+  - `src/professional-scope.ts` (`bookAppointment`, `findAppointmentByBookingKey`), `src/booking-receipt.ts`, `src/errors.ts`, `src/index.ts` et son test ;
+  - `src/booking.int.test.ts` ;
+  - `bookedName` ajouté dans `testing.ts`, `demo-data.ts`, `schema.int.test.ts`, `professional-scope.int.test.ts`.
+- Web :
+  - pages `apps/web/src/app/(app)/[slug]/reserver/page.tsx` et `actions.ts`, `apps/web/src/app/(app)/[slug]/merci/page.tsx` ;
+  - dans `apps/web/src/booking/` :
+    - `booking-flow.ts`, `booking-services.ts`, `booking-form.tsx`, `booking-header.tsx`, `appointment-summary.tsx`, `booking-done-title.tsx`, `booking-receipt-cookie.ts`, `booking-receipt.ts` ;
+    - `free-slots-loader.ts` (`checkSlotAt`), `booking-paths.ts` ;
+    - les tests correspondants.
+- Traductions :
+  - `packages/i18n/src/messages/{fr,ar}/booking.json` ;
+  - `{fr,ar}/time.json` (nouveaux) ;
+  - `messages/index.ts`.
+- E2E :
+  - `e2e/tests/reserver-sans-compte.spec.ts` (nouveau) ;
+  - `e2e/tests/captures-015.spec.ts` (captures sur demande) ;
+  - `e2e/tests/helpers/database.ts` (`readAppointments`, et `bookedName` dans `bookAppointment`).
+- Recette 014 (R1, R2) :
+  - `apps/web/src/booking/slot-picker.tsx`, `return-alert.tsx` ;
+  - `apps/web/src/components/ui/message.tsx` ;
+  - `apps/web/src/app/(app)/[slug]/page.tsx` ;
+  - `e2e/tests/choisir-un-creneau.spec.ts`.
+
+**Comment tester**
+- `pnpm db:migrate`, `pnpm dev`, ouvrir la page d'un professionnel du jeu de démonstration, choisir une heure, remplir le nom et le numéro, « Réserver ». Essayer un fixe (05…), un numéro étranger, « +212 0612… », un double appui, et « Retour » depuis C3.
+- Tests automatiques : `pnpm check`, puis `E2E_PORT=3262 pnpm test:e2e`.
+- Captures : `CAPTURES_DIR=<dossier> pnpm exec playwright test captures-015 --project=chromium-phone --project=chromium-desktop`, depuis `e2e/`. Elles sont faites dans `docs/captures/015/` (28 images, non versionnées) : matrice réduite C2 (arrivée, rempli) et C3, états (erreurs, fixe refusé, en cours, hors ligne, nom long et numéro canadien), et 320 px avec police à 200 %.
+
+**Points d'attention pour la revue**
+- **Autres branches** : `bookedName` est désormais obligatoire. Toute branche qui crée des rendez-vous (016-a notamment, données de test et SQL des e2e) doit le fournir après fusion.
+- Le contrôle du numéro dans le navigateur est minimal (vide ou laissé à « +212 ») ; la vraie règle est sur le serveur, pour ne pas charger `libphonenumber-js` côté client.
+- Le hors-ligne n'est détecté qu'au moment d'appuyer sur « Réserver ». Une coupure pendant l'envoi donne l'erreur générale `failed`, et la saisie reste gardée.
+- La mention d'information n'a pas encore de lien vers la page « confidentialité » : il viendra avec le ticket 037.
+- L'exemple canadien `+1 514 555 0199` est accepté (libphonenumber le juge valide).
+- Le test d'intégration « 6ᵉ réservation du même numéro refusée » peut échouer s'il tombe pile à un changement d'heure de la fenêtre de comptage (risque faible).
+- `Cache-Control` de C3 : c'est Next qui envoie `private, no-cache, no-store` sur cette page dynamique ; le test e2e le vérifie.
+- Mise en page : à 320 px avec police à 200 %, le lien « Changer » passe sous « Votre créneau » (sinon ils se chevauchaient), et les titres se coupent avec un trait d'union.
+- Arabe : textes repris du ticket ; relecture par un arabophone toujours souhaitable.
+- **Non vérifié sur appareil** (téléphone Android du porteur, iPhone) : seulement dans les navigateurs de Playwright (Chromium et WebKit, téléphone et ordinateur).
 
 ## Revue + QA (JJ/MM/AAAA)
 

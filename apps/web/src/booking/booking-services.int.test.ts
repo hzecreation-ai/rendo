@@ -1,0 +1,170 @@
+import { randomUUID } from "node:crypto";
+import { createDbClient, type DbClient, forProfessional, type Professional } from "@rdv/db";
+import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type BookingRequest, runBooking } from "./booking-flow";
+import { createBookingServices } from "./booking-services";
+import { checkSlotAt } from "./free-slots-loader";
+
+// Ticket 015 : envoi de C2 de bout en bout côté serveur (parcours, base, limitation de débit), sans navigateur.
+let databaseUrl: string;
+let db: DbClient;
+
+beforeAll(async () => {
+  databaseUrl = await createMigratedTestDatabase();
+  db = createDbClient(databaseUrl);
+}, 60_000);
+
+afterAll(async () => {
+  await db?.$disconnect();
+  if (databaseUrl) await dropTestDatabase(databaseUrl);
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Professionnel avec une plage chaque jour de 9 h à 12 h (visio) ; créneau de 9 h dans trois jours. */
+async function bookableProfessional(): Promise<{ professional: Professional; startsAt: Date }> {
+  const professional = await createTestProfessional(db);
+  await db.weeklyAvailability.createMany({
+    data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+      professionalId: professional.id,
+      weekday,
+      startLocal: "09:00",
+      endLocal: "12:00",
+      mode: "VIDEO" as const,
+    })),
+  });
+  const day = new Date(Date.now() + 3 * DAY_MS).toISOString().slice(0, 10);
+  return { professional, startsAt: new Date(`${day}T09:00:00Z`) };
+}
+
+function request(professional: Professional, startsAt: Date, overrides: Partial<BookingRequest> = {}) {
+  return {
+    values: { name: "Salma", phone: `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}` },
+    startsAt,
+    mode: "VIDEO",
+    bookingKey: randomUUID(),
+    clientTimeZone: "Africa/Casablanca",
+    locale: "fr" as const,
+    professionalId: professional.id,
+    ip: `198.51.100.${Math.floor(Math.random() * 250)}`,
+    ...overrides,
+  };
+}
+
+function services(professional: Professional) {
+  return createBookingServices({ db, professional, rateLimitHashKey: "cle-de-test" });
+}
+
+describe("réservation par C2 (ticket 015)", () => {
+  it("deux clients en même temps sur le même créneau : l'un réserve, l'autre revient à C1 avec « créneau pris » (CA2)", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    const outcomes = await Promise.all([
+      runBooking(request(professional, startsAt), services(professional)),
+      runBooking(request(professional, startsAt), services(professional)),
+    ]);
+    expect(outcomes.filter((outcome) => outcome.kind === "booked")).toHaveLength(1);
+    expect(outcomes.filter((outcome) => outcome.kind === "backToSlots")).toEqual([
+      { kind: "backToSlots", reason: "SLOT_TAKEN" },
+    ]);
+    expect(await forProfessional(db, professional.id).listAppointments()).toHaveLength(1);
+  });
+
+  it("le second client, après la réservation du premier : « créneau pris » aussi (et non « plus disponible »)", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    expect((await runBooking(request(professional, startsAt), services(professional))).kind).toBe("booked");
+    expect(await runBooking(request(professional, startsAt), services(professional))).toEqual({
+      kind: "backToSlots",
+      reason: "SLOT_TAKEN",
+    });
+  });
+
+  it("double appui (même formulaire envoyé deux fois en même temps, puis une troisième) : un seul rendez-vous (CA3)", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    const same = request(professional, startsAt);
+    const outcomes = await Promise.all([
+      runBooking(same, services(professional)),
+      runBooking(same, services(professional)),
+    ]);
+    const again = await runBooking(same, services(professional));
+    const ids = [...outcomes, again].map((outcome) =>
+      outcome.kind === "booked" ? outcome.appointmentId : null,
+    );
+    expect(new Set(ids).size).toBe(1);
+    expect(ids[0]).not.toBeNull();
+    expect(await forProfessional(db, professional.id).listAppointments()).toHaveLength(1);
+  });
+
+  it("client qui revient sans compte : même fiche, son historique chez ce professionnel (CA4)", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    const phone = "+212612340001";
+    await runBooking(
+      request(professional, startsAt, { values: { name: "Yasmine", phone } }),
+      services(professional),
+    );
+    await runBooking(
+      request(professional, new Date(startsAt.getTime() + 2 * 60 * 60 * 1000), {
+        values: { name: "Adam", phone: "06 12 34 00 01" },
+      }),
+      services(professional),
+    );
+    const scope = forProfessional(db, professional.id);
+    const [client, ...others] = await scope.listClients();
+    expect(others).toEqual([]);
+    expect(client?.displayName).toBe("Yasmine");
+    expect((await scope.listClientAppointments(client!.id)).map((a) => a.bookedName)).toEqual([
+      "Yasmine",
+      "Adam",
+    ]);
+  });
+
+  it("créneau trop proche (moins de 4 h) ou hors des plages : « plus disponible » ; plage changée de mode aussi", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    const soon = new Date(Date.now() + 60 * 60 * 1000);
+    soon.setUTCMinutes(0, 0, 0);
+    expect(await runBooking(request(professional, soon), services(professional))).toEqual({
+      kind: "backToSlots",
+      reason: "SLOT_UNAVAILABLE",
+    });
+    expect(
+      await runBooking(
+        request(professional, new Date(startsAt.getTime() + 6 * 3_600_000)),
+        services(professional),
+      ),
+    ).toEqual({ kind: "backToSlots", reason: "SLOT_UNAVAILABLE" });
+    await db.weeklyAvailability.updateMany({
+      where: { professionalId: professional.id },
+      data: { mode: "IN_PERSON" },
+    });
+    expect(await runBooking(request(professional, startsAt), services(professional))).toEqual({
+      kind: "backToSlots",
+      reason: "SLOT_UNAVAILABLE",
+    });
+  });
+
+  it("sixième réservation du même numéro dans l'heure : « trop d'essais » (CA8)", async () => {
+    const phone = `+2127${String(Date.now()).slice(-8)}`;
+    const outcomes = [];
+    for (let index = 0; index < 6; index += 1) {
+      const other = await bookableProfessional();
+      outcomes.push(
+        await runBooking(
+          request(other.professional, other.startsAt, { values: { name: "Salma", phone } }),
+          services(other.professional),
+        ),
+      );
+    }
+    expect(outcomes.slice(0, 5).every((outcome) => outcome.kind === "booked")).toBe(true);
+    expect(outcomes[5]).toMatchObject({ kind: "state", state: { formError: "tooManyAttempts" } });
+  });
+
+  it("checkSlotAt : libre, pris, ou plus proposé", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    expect((await checkSlotAt(db, professional, startsAt, new Date())).status).toBe("FREE");
+    await runBooking(request(professional, startsAt), services(professional));
+    expect((await checkSlotAt(db, professional, startsAt, new Date())).status).toBe("TAKEN");
+    expect(
+      (await checkSlotAt(db, professional, new Date(startsAt.getTime() + 30 * 60_000), new Date())).status,
+    ).toBe("UNAVAILABLE");
+  });
+});

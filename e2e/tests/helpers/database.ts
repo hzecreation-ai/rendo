@@ -131,8 +131,54 @@ export function bookAppointment(slug: string, startsAtIso: string, durationMin =
     `WITH p AS (SELECT "id" FROM "Professional" WHERE "slug" = '${slug}'), ` +
       `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164", "createdAt") ` +
       `SELECT gen_random_uuid(), "id", 'Client e2e', '${uniqueMobile()}', now() FROM p RETURNING "id", "professionalId") ` +
-      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", "clientTimeZone", "createdAt") ` +
+      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", "clientTimeZone", "bookedName", "createdAt") ` +
       `SELECT gen_random_uuid(), "professionalId", "id", '${startsAtIso}'::timestamptz, ` +
-      `'${startsAtIso}'::timestamptz + interval '${durationMin} minutes', 'VIDEO', 'BOOKED', 'Africa/Casablanca', now() FROM c;`,
+      `'${startsAtIso}'::timestamptz + interval '${durationMin} minutes', 'VIDEO', 'BOOKED', 'Africa/Casablanca', 'Client e2e', now() FROM c;`,
+  );
+}
+
+/**
+ * Lit une valeur dans la base des tests (ticket 015 : vérifier ce qu'une réservation a écrit). `prisma db execute`
+ * n'affiche pas les résultats : la requête lève une erreur PostgreSQL qui porte la valeur en JSON, lue ici.
+ * `sql` : une requête qui rend une seule valeur, fabriquée par les tests seulement.
+ */
+export function readJson<T>(sql: string): T {
+  try {
+    execSync("pnpm --filter @rdv/db exec prisma db execute --stdin", {
+      cwd: repositoryRoot,
+      input: `DO $$ BEGIN RAISE EXCEPTION 'E2E_VALUE<%>E2E_END', (SELECT coalesce(to_json((${sql}))::text, 'null')); END $$;`,
+      env: { ...process.env, DATABASE_URL: process.env.E2E_RESOLVED_DATABASE_URL },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+  } catch (error) {
+    const output = `${(error as { stderr?: Buffer }).stderr?.toString() ?? ""}${(error as { stdout?: Buffer }).stdout?.toString() ?? ""}`;
+    const match = /E2E_VALUE<([\s\S]*?)>E2E_END/.exec(output);
+    if (match) return JSON.parse(match[1]!) as T;
+    throw error;
+  }
+  throw new Error("readJson : aucune valeur rendue.");
+}
+
+/** Rendez-vous non annulés du professionnel de ce lien, avec leur fiche et leurs rappels (ticket 015). */
+export interface BookedAppointment {
+  startsAt: string;
+  mode: string;
+  bookedName: string;
+  clientTimeZone: string | null;
+  clientName: string;
+  phoneE164: string;
+  reminders: { kind: string; status: string; locale: string }[];
+}
+
+export function readAppointments(slug: string): BookedAppointment[] {
+  return (
+    readJson<BookedAppointment[] | null>(
+      `SELECT json_agg(json_build_object('startsAt', a."startsAt", 'mode', a."mode", 'bookedName', a."bookedName", ` +
+        `'clientTimeZone', a."clientTimeZone", 'clientName', c."displayName", 'phoneE164', c."phoneE164", ` +
+        `'reminders', (SELECT json_agg(json_build_object('kind', r."kind", 'status', r."status", 'locale', r."locale") ` +
+        `ORDER BY r."dueAt") FROM "Reminder" r WHERE r."appointmentId" = a."id")) ORDER BY a."startsAt") ` +
+        `FROM "Appointment" a JOIN "Client" c ON c."id" = a."clientId" ` +
+        `JOIN "Professional" p ON p."id" = a."professionalId" WHERE p."slug" = '${slug}' AND a."status" <> 'CANCELLED'`,
+    ) ?? []
   );
 }
