@@ -101,5 +101,5 @@ export default async function ProLinkPage() {
     </main>
   );
 
-  return <ProMenuFrame>{content}</ProMenuFrame>;
+  return <ProMenuFrame current="link">{content}</ProMenuFrame>;
 }

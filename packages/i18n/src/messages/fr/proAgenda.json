@@ -1,0 +1,53 @@
+{
+  "title": "Votre agenda",
+  "openLink": "Votre lien de réservation",
+  "linkHint": "Envoyez votre lien à vos clients : ils choisiront leur créneau, sans rien installer.",
+  "todayDay": "Aujourd'hui · {day}",
+  "tomorrowDay": "Demain, {day}",
+  "dayCount": "{n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}",
+  "timeRange": "{start} – {end}",
+  "status": {
+    "booked": "Réservé",
+    "confirmed": "Confirmé",
+    "cancelledByClient": "Annulé par le client",
+    "cancelledByPro": "Annulé par vous"
+  },
+  "past": "Passé",
+  "new": "Nouveau",
+  "a11y": {
+    "new": "nouveau",
+    "past": "passé"
+  },
+  "appointmentLabel": "{start} à {end}, {client}, {mode}, {status}",
+  "newAppointmentAnnounce": "Nouveau rendez-vous : {client}, {day} à {time}.",
+  "newAppointmentsAnnounce": "{n} nouveaux rendez-vous.",
+  "newAppointmentBanner": "Nouveau rendez-vous : {client}, {day} à {time}.",
+  "newAppointmentsBanner": "{n} nouveaux rendez-vous. Le plus proche : {day} à {time}.",
+  "empty": "Aucun rendez-vous pour le moment.",
+  "noSlots": {
+    "title": "Vous n'avez pas encore de créneaux.",
+    "text": "Vos clients ne peuvent pas encore réserver. Indiquez vos jours et vos heures.",
+    "action": "Indiquer vos créneaux"
+  },
+  "emptyDay": "Aucun rendez-vous ce jour-là.",
+  "nextAppointment": "Prochain rendez-vous : {day} à {time}",
+  "showDay": "Voir ce jour",
+  "goToToday": "Aujourd'hui",
+  "prev": {
+    "day": "Jour précédent"
+  },
+  "next": {
+    "day": "Jour suivant"
+  },
+  "view": {
+    "label": "Affichage de l'agenda",
+    "day": "Jour",
+    "week": "Semaine",
+    "month": "Mois"
+  },
+  "offline": "Vous semblez hors ligne. L'agenda sera mis à jour au retour du réseau.",
+  "updateFailed": "L'agenda n'a pas pu être mis à jour. Nouvel essai dans un instant.",
+  "lastUpdate": "Dernière mise à jour : {time}",
+  "loadFailed": "Votre agenda n'a pas pu s'afficher. Réessayez dans un instant.",
+  "periodLoadFailed": "Cette période n'a pas pu s'afficher. Réessayez dans un instant."
+}

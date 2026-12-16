@@ -37,3 +37,7 @@ export * from "./professional/initials";
 // Ticket 015 : écran C2 « Vos coordonnées » (nom et numéro WhatsApp du client).
 export * from "./booking/client-details";
 export * from "./booking/client-phone";
+
+// Ticket 016-a : agenda du professionnel (affichage, adresse, ordre et statuts des rendez-vous).
+export * from "./agenda/agenda-request";
+export * from "./agenda/agenda-appointments";

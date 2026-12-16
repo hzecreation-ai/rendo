@@ -529,6 +529,28 @@ Non couvert : téléphone Android du porteur (clavier numérique réel, rempliss
 
 ---
 
+### 7.9 Agenda P5, affichage Jour, menu, mise à jour (ticket 016-a) — périmètre point 3, règle de conception 3, décisions 38, 40, 42 ; ADR 008 ; architecture 5.2, 6.2, 7.2, 9.3
+Fichiers : `packages/domain/src/agenda/agenda-request.test.ts` (adresse, date, affichage retenu, bornes de la période) et `agenda-appointments.test.ts` (statut, ordre, passé, nouveau, `since` borné, jour écrit) ; `packages/db/src/agenda-scope.int.test.ts` (cloisonnement) ; `apps/web/src/server/agenda/load-agenda.test.ts`, `apps/web/src/server/feature-flags.test.ts`, `apps/web/src/server/device-class.test.ts`, `apps/web/src/app/api/pro/agenda/affichage/route.test.ts` ; e2e `agenda-jour.spec.ts` et `votre-lien.spec.ts` (bouton du lien, menu) ; captures à la demande : `captures-016a.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T16a-01 | liste du jour (CA1, CA4) | ordre par heure de début, l'actif avant l'annulé à heure égale ; mot et icône du statut ; « Passé » après l'heure de fin ; chaque ligne entière est un lien vers `/pro/rendez-vous/{id}` (écran provisoire jusqu'au 018) ; nom de 60 caractères entier, sans « … » | unitaire + e2e |
+| T16a-02 | nom lu (CA14) | `appointmentLabel` (« 9 h 00 à 10 h 00, Salma Bennani, sur place, confirmé »), précédé de « nouveau », suivi de « passé » ; ar « 09:00 إلى 10:00، … » | e2e |
+| T16a-03 | cloisonnement (CA2) | chaque fonction de lecture de l'agenda ne rend que les rendez-vous du professionnel (A ne voit rien de B) ; ni par `?date=` ni par `GET /api/pro/agenda` ; route sans session → 401, mise en route pas finie → 403 (corps vide), `Cache-Control: private, no-store` | intégration + e2e |
+| T16a-04 | navigation (CA5, CA6) | flèches et « Aujourd'hui » sans recharger, adresse `?date=`, retour du navigateur, rechargement, sans JavaScript (vrais liens) ; date invalide → aujourd'hui | e2e |
+| T16a-05 | interrupteur éteint (CA7) | pas de sélecteur ; `?view=` ignoré ; aucun cookie `agendaView` ; la route du sélecteur renvoie vers l'agenda sans rien poser | unitaire + e2e |
+| T16a-06 | mise à jour (CA8) | nouveau dans le jour : ligne « Nouveau », annonce `role="status"`, défilement gardé ; hors du jour : encadré (un ou plusieurs, le plus proche) et « Voir ce jour » ; `since` borné à 24 h | unitaire + e2e (mise à jour déclenchée par `visibilitychange`) |
+| T16a-07 | bouton du lien et états vides (CA9, CA10) | à contour avec un rendez-vous à venir (aucun bouton plein) ; 4a carte et bouton plein seul ; 4b « Indiquer vos créneaux » plein vers P3, lien à contour, pas de flèches ; 4c « Prochain rendez-vous » et « Voir ce jour » ; visible sans défiler à 360 × 640 et 1280 × 720, fr et ar | e2e |
+| T16a-08 | menu (CA11) | côté sur ordinateur (onglets cachés), onglets collés en bas sur téléphone (menu de côté caché), « Votre lien » en cours sur P4, « Menu » en haut sous 21 em (320 px à 200 %), Échap le ferme ; `aria-current="page"` | e2e |
+| T16a-09 | hors ligne et erreurs (CA13) | contenu gardé, message et « Dernière mise à jour » ; un autre jour en échec : `role="alert"` et « Réessayer » à contour ; mise à jour en échec : rien aux deux premiers échecs, `updateFailed` au troisième, effacé au premier succès ; jour lent : squelette (4f) puis la liste | e2e |
+| T16a-11 | minuterie (CA8) | horloge de la page maîtrisée (`page.clock`) : rien avant 30 s, une requête à 30 s avec `since` ; page cachée : aucune requête pendant 3 min ; retour sur l'onglet : une requête aussitôt | e2e |
+| T16a-12 | fuseau du navigateur (ADR 006, 008) | navigateur réglé sur UTC+14, UTC−11 et Paris : titres « Aujourd'hui », « Demain » et heures restent ceux du Maroc, après navigation sans recharger | e2e |
+| T16a-10 | écran | trois thèmes × axe × fr/ar (liste, jour passé, 4a, 4b) ; 320 px à 200 % fr/ar sans débordement ; 30 rendez-vous de 15 min et un de 120 min ; clavier (ordinateur) ; aucune mention de fuseau | e2e |
+
+Non couvert : CA3 (nom tapé pour le rendez-vous, `bookedName`) en attente du ticket 015 (`it.todo` et `test.fixme`) ; mise à jour à 30 s en temps réel (vérifiée avec une horloge simulée, T16a-11) ; erreur au premier affichage (4i, `loadFailed`) : demande une panne de la base, non testée automatiquement ; téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
+
+---
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

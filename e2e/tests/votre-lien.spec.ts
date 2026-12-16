@@ -332,8 +332,11 @@ test.describe("P4 en français", () => {
     };
     // La barre n'est fixée qu'une fois les scripts chargés (le serveur ne connaît pas la hauteur de l'écran) :
     // attendre, sinon le test échoue quand la machine est chargée (vu par la QA dans WebKit).
-    await expect.poll(copyBottom).toBeGreaterThan(viewportHeight - 40);
-    expect(await copyBottom()).toBeLessThanOrEqual(viewportHeight);
+    // Depuis le ticket 016-a, la barre des onglets du menu occupe le bas : la barre de P4 se pose juste au-dessus.
+    const menuBox = await page.locator("nav.sticky").boundingBox();
+    const barBottom = menuBox ? menuBox.y : viewportHeight;
+    await expect.poll(copyBottom).toBeGreaterThan(barBottom - 40);
+    expect(await copyBottom()).toBeLessThanOrEqual(barBottom + 1);
     // Ordre de lecture : lien, WhatsApp, copier, message préparé, agenda.
     const order = await page.evaluate(() => {
       const nodes = [
@@ -363,7 +366,7 @@ test.describe("P4 en français", () => {
     await expect(page.getByText(TEXT.fr.offline)).toHaveCount(0);
   });
 
-  test("au clavier seul : « Rendo », « Se déconnecter », « Partager sur WhatsApp », « Copier le lien » (Entrée), puis retour à l'agenda", async ({
+  test("au clavier seul : « Rendo », le menu, « Se déconnecter », « Partager sur WhatsApp », « Copier le lien » (Entrée), puis retour à l'agenda", async ({
     page,
     baseURL,
     isMobile,
@@ -376,6 +379,10 @@ test.describe("P4 en français", () => {
     await expect(ui.whatsApp(page)).toBeVisible();
     await page.keyboard.press("Tab");
     await expect(ui.home(page)).toBeFocused();
+    // Menu de côté de l'espace (ticket 016-a) : « Agenda », puis « Votre lien ».
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Votre lien", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: TEXT.fr.signOut })).toBeFocused();
     await page.keyboard.press("Tab");
@@ -560,14 +567,19 @@ test.describe("agenda : bouton « Votre lien de réservation » (ticket 011-b)",
       expect(box.height).toBeGreaterThanOrEqual(48);
       const mainBox = (await page.locator("main").boundingBox())!;
       if (isMobile) {
-        // Téléphone : pleine largeur, dans le fil de la page (pas de barre fixée en bas).
-        expect(box.width).toBeGreaterThan(mainBox.width - 40);
+        // Téléphone : pleine largeur de la carte « agenda vide » (ticket 016-a), dans le fil de la page.
+        const cardWidth = await button.evaluate((element) => {
+          const card = element.parentElement!;
+          const style = getComputedStyle(card);
+          return card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        });
+        expect(box.width).toBeGreaterThan(cardWidth - 2);
         expect(await button.evaluate((element) => getComputedStyle(element).position)).toBe("static");
       } else {
         // Ordinateur : largeur de son texte.
         expect(box.width).toBeLessThan(mainBox.width / 2);
       }
-      // Ordre de lecture : « Rendo », « Se déconnecter », titre, phrase provisoire, texte d'accompagnement, bouton.
+      // Ordre de lecture : « Rendo », « Se déconnecter », titre, texte de la carte « agenda vide », bouton.
       const order = await page.evaluate(
         ([homeLink, hint, openLink]) => {
           const nodes = [
@@ -602,9 +614,10 @@ test.describe("agenda : bouton « Votre lien de réservation » (ticket 011-b)",
       await expect(ui.openLink(page, locale)).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(ui.home(page, locale)).toBeFocused();
-      await page.keyboard.press("Tab");
+      // Puis le menu de côté (2 entrées), « Se déconnecter », « Aujourd'hui » et les deux flèches (ticket 016-a).
+      for (let index = 0; index < 3; index += 1) await page.keyboard.press("Tab");
       await expect(page.getByRole("button", { name: TEXT[locale].signOut })).toBeFocused();
-      await page.keyboard.press("Tab");
+      for (let index = 0; index < 4; index += 1) await page.keyboard.press("Tab");
       await expect(ui.openLink(page, locale)).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/pro\/lien$/);

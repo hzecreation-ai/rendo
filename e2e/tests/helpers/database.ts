@@ -76,6 +76,51 @@ export function addWeeklyAvailability(email: string): void {
   );
 }
 
+/** Rendez-vous préparé pour un test de l'agenda (ticket 016-a). Instants en UTC (le Maroc est à GMT). */
+export interface TestAppointment {
+  /** Nom tapé pour ce rendez-vous (`Appointment.bookedName`) : celui que l'agenda affiche (CA3). */
+  name: string;
+  /** Nom de la fiche du client ; par défaut le même que `name`. */
+  clientName?: string;
+  startsAt: Date;
+  durationMin?: number;
+  mode?: "VIDEO" | "IN_PERSON";
+  status?: "BOOKED" | "CONFIRMED" | "CANCELLED";
+  cancelledBy?: "CLIENT" | "PROFESSIONAL";
+}
+
+/** Texte SQL d'une chaîne (apostrophes doublées). Valeurs fabriquées par les tests seulement. */
+function sqlText(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
+/**
+ * Rendez-vous du professionnel de cette adresse, chacun avec sa propre fiche client, en une seule requête (plus
+ * rapide). Enregistrés « maintenant » selon l'horloge de la base : après l'ouverture d'un agenda déjà affiché, ils
+ * sont donc « nouveaux » (S-036).
+ */
+export function addAppointments(email: string, appointments: readonly TestAppointment[]): void {
+  const statements = appointments.map((appointment) => {
+    const endsAt = new Date(appointment.startsAt.getTime() + (appointment.durationMin ?? 60) * 60_000);
+    const status = appointment.status ?? "BOOKED";
+    const isCancelled = status === "CANCELLED";
+    return (
+      `WITH p AS (SELECT p."id" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
+      `WHERE u."email" = ${sqlText(email)}), ` +
+      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
+      `SELECT gen_random_uuid(), p."id", ${sqlText(appointment.clientName ?? appointment.name)}, '${uniqueMobile()}' FROM p ` +
+      `RETURNING "id", "professionalId") ` +
+      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
+      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
+      `SELECT gen_random_uuid(), c."professionalId", c."id", '${appointment.startsAt.toISOString()}', ` +
+      `'${endsAt.toISOString()}', '${appointment.mode ?? "VIDEO"}', '${status}', 'Africa/Casablanca', ` +
+      `${sqlText(appointment.name)}, ` +
+      `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c;`
+    );
+  });
+  runSql(statements.join("\n"));
+}
+
 /** Plage hebdomadaire d'un professionnel de test (0 = dimanche … 6 = samedi, heures « HH:MM » du Maroc). */
 export interface TestRange {
   weekday: number;

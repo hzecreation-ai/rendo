@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
-- **Dépendances** : 010, 011, 016 ; identité visuelle validée ; maquette de l'écran P9 validée
+- **Dépendances** : 010, 011, 016-a (menu ; découpage du 016 le 2026-12-15) ; identité visuelle validée ; maquette de l'écran P9 validée
 - **Besoins** : périmètre points 1, 2 et 7 ; règle de conception 3 ; architecture partie 7.2 (P9)
 - **Recette PO** : requise (textes)
 - **Branche** : `feature/020-reglages`
