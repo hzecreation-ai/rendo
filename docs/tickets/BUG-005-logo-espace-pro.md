@@ -1,6 +1,6 @@
 # BUG-005 — Le logo de Rendo n'est pas celui décidé dans l'espace du professionnel (menu, barre du haut, mise en route)
 
-- **Statut** : en revue (16/12/2026)
+- **Statut** : revue + QA verte (16/12/2026) ; recette PO des textes à faire
 - **Gravité** : cosmétique (rien ne casse, mais l'identité décidée par le porteur n'est pas respectée)
 - **Trouvé le** : 16/12/2026, par le porteur (« le logo n'apparaît pas comme on a décidé »)
 - **Tickets liés** : 016-a (menu de l'espace du professionnel), 011-b (lien « Rendo » vers l'agenda, CA6 ; en-tête de la mise en route), 033 (logo de la page de présentation), décision 29 de `docs/decisions.md`
@@ -119,4 +119,55 @@ Ce qui ne change pas : la place et la taille des entrées du menu, les couleurs 
 - Le composant unique touche aussi la page de présentation et la page « introuvable » : vérifier que leur logo n'a pas bougé (tests `presentation.spec.ts` et `adresse-inconnue.spec.ts`).
 - Zone de protection (≈ 14 px demandés) : sur téléphone, 20 px avant le logo, 16 px au moins après (marge du lien et écart de la barre), environ 17 px au-dessus et au-dessous ; à vérifier sur les captures.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : vert.** Le logo de Rendo (symbole prune, nom encre prune dessiné en tracés) est le même dans les trois thèmes, en français et en arabe, sur ordinateur, sur téléphone et dans la mise en route ; le logo n'utilise aucune police et le budget de polices est tenu.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint, types ; web 283 réussis + 1 sauté, domain 386, db 136, i18n 55, integrations 8 ; build réussi).
+- `pnpm test:e2e` complet (port 3240) : **1308 réussis, 667 sautés, 1 échec** : `votre-lien.spec.ts:516` (chromium-desktop, 320 px à 200 %, délai de 30 s dépassé en fin de série, pendant que d'autres agents compilaient). Rejoué seul, Chromium téléphone et ordinateur, 3 fois chacun : **6 réussis, 0 échec**. Le développeur l'avait déjà vu échouer par délai avant le passage en tracés ; pas lié au ticket.
+- Après les ajouts de la QA, site reconstruit : `adresse-inconnue` + `logo-espace-pro`, quatre projets : **90 réussis, 18 sautés (voulus), 0 échec**.
+
+### Critères d'acceptation (`logo.md`, « Dans l'espace du professionnel »)
+- CA1 (logo complet partout, plus d'arche) : ✅ `logo-espace-pro.spec.ts` (menu, barre du haut, P2, P3) + captures.
+- CA2 (couleurs `#5B2A63` / `#2A1830`, identiques d'un thème à l'autre) : ✅ valeurs calculées lues dans le navigateur, trois thèmes × fr/ar ; `logo-tokens.test.ts`.
+- CA3 (police) : ✅ **remplacé par la décision de l'architecte** : nom en tracés SVG, aucune police (ni du thème ni du logo) ; vérifié par le test (SVG sans `<text>`, aucun texte visible) et par le test de poids.
+- CA4 (arabe : « روندو », symbole à droite, non retourné) : ✅ test (variante `ar`, position, aucune transformation) ; à l'œil sur les comparaisons et les captures : lettres dans le bon ordre (ر à droite), ن lié à د avec son point, ر et و isolées comme dans le texte.
+- CA5 (lien vers l'agenda, nom accessible, symbole caché ; pas de lien dans la mise en route) : ✅ test ; le texte caché `product.name` donne le nom au lecteur d'écran sur P2 et P3.
+- CA6 (symbole visible à 360 px) : ✅ test + capture téléphone.
+- CA7 (320 px à 200 %) : ✅ test (agenda et P2, fr et ar) + capture `agenda-320px-200pc-encre-ar.png` (logo seul sur la première ligne, rien de coupé).
+- CA8 (axe) : ✅ agenda et P2, trois thèmes × fr/ar (Chromium).
+- Décision de l'architecte, test de poids strict : ✅ une seule famille, aucune requête Fraunces ni Noto Naskh Arabic, ≤ 100 Ko ; mesuré à nouveau : agenda fr 32,9 / 30,7 / 39,3 Ko, ar 62,8 / 52,9 / 96,1 Ko (Argile / Nuit et safran / Encre).
+
+### Conditions de vérification
+- Trois thèmes : ✅ ; police à 200 % : ✅ ; petit écran (320 et 360 px) : ✅ ; arabe : ✅ ; thème sombre : sans objet (décision 22) ; réseau lent, chargement : le logo n'attend plus aucune police (tracés) ; erreur : sans objet.
+- Présentation et page introuvable comparées à `develop` (QA ; Chromium ordinateur et téléphone, fr et ar ; code de `develop` reconstruit dans le worktree de la QA, puis remis) : différences de pixels **limitées à la boîte du logo**, rien d'autre ne bouge (hauteur d'en-tête identique, lien de 48 px). À l'œil : même logo ; l'écart symbole-nom passe de 8 à 10-11 px (0,55 em, conforme à `logo.md`) ; le nom, dessiné, est lissé en niveaux de gris au lieu du lissage du texte (un peu plus doux, sans différence de forme).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- **Source des tracés différente de la consigne** (polices servies par le site, mises en forme par Chromium et lues dans un PDF, au lieu des fichiers variables de `google/fonts` et de harfbuzzjs). **Jugé acceptable** : Chromium met en forme avec HarfBuzz, le même moteur que harfbuzzjs (lettres liées et ordre arabe corrects) ; les fichiers utilisés sont ceux que le porteur a vus (instances statiques 600) ; les superpositions `comparaison-{fr,ar}-{18,20,120}px.png` ne montrent aucun liseré rouge ni bleu, à 120 px comme à 18 px ; aucune dépendance ni fichier de police ajouté. En-tête de `product-wordmark.tsx` complet : polices, versions, axes, outil, date, « TRACÉS PROVISOIRES », deux lignes de copyright, OFL 1.1, FAQ 1.13. L'architecte peut en prendre acte d'une ligne dans cette fiche ; non bloquant.
+- `not-found-view.tsx` : le symbole passe aussi de 1,5 em à 1,6 em (30 → 32 px) ; la fiche dit « seul l'écart symbole-nom passe de 8 px à 0,55 em ». Conforme à `logo.md` (un seul composant), mais la phrase de la fiche est incomplète.
+- `logo.md`, partie « Comment le coder » (police) et état « Police pas encore chargée » : périmés depuis la décision de l'architecte ; au designer (déjà signalé).
+- Textes `product.name` et `proSpace.homeLink` (ar) : recette PO ; arabe à relire par un locuteur natif.
+- Sécurité et vie privée : rien à signaler (aucune donnée, aucune requête nouvelle). Architecture : composant unique dans `apps/web/src/components`, aucun import interne d'un autre paquet ; langue passée en paramètre, pas de lecture de cookie.
+
+### Petites corrections faites par la QA (commit séparé)
+- `e2e/tests/logo-espace-pro.spec.ts` : commentaire en double et périmé (« Nom ni coupé ni terminé par « … » ») au-dessus de `expectUncut`, retiré.
+
+### Tests ajoutés par la QA
+- `adresse-inconnue.spec.ts`, « {fr,ar} : 404, langue du visiteur… » : le logo de la page introuvable porte le nom dessiné de la langue de la page, aucun `<text>`, dessins cachés, symbole `rgb(91, 42, 99)`, nom `rgb(42, 24, 48)`, texte caché « Rendo » / « روندو » (la page utilise désormais le même composant et rien ne le vérifiait).
+- `docs/tests.md`, partie 7.12 (TB5-01 à TB5-06).
+
+### Contre-épreuves
+- Mutation temporaire : `font-family: var(--font-fraunces), serif` sur `.product-logo` (`logo.css`) **et** `transform: scaleX(-1)` sur le nom arabe (`product-wordmark.tsx`), site reconstruit → `logo-espace-pro` (Chromium téléphone) : **4 échecs** (deux tests de poids : une famille de trop ; menu et P2 : transformation trouvée). Annulée, `git diff` vide, site reconstruit avant les tests suivants.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android et ordinateur du porteur) ; lecteur d'écran réel (seulement l'arbre d'accessibilité, par les tests) ; iPhone.
+- Arabe « روندو » non relu par un locuteur natif.
+- Comparaison avec `develop` faite dans Chromium seulement (pas WebKit).
