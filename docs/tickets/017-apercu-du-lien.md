@@ -1,6 +1,6 @@
 # Ticket 017 — Aperçu du lien quand il est collé dans WhatsApp ou Instagram
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M (revue par l'architecte le 2026-12-15 : image fabriquée par professionnel, voir « Questions à l'architecte », question 3)
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : aucun
@@ -95,15 +95,120 @@ Aucune (version A choisie, décision 40.6).
 - 2026-12-15, PO : textes fixés (tableau ci-dessus). Écarts avec la fiche : `preview.imageAlt` dit « aux couleurs de sa page » (plus naturel que « sur les couleurs ») ; en arabe, forme neutre « بألوان صفحة الحجز » (« aux couleurs de la page de réservation ») au lieu de « صفحته », masculin, pour convenir à une professionnelle comme à un professionnel. Variables nommées en anglais (`{name}`, `{profession}`).
 - 2026-12-15, architecte : réponses aux questions 1 à 3 (section « Questions à l'architecte »). En bref : PNG 1200 × 630, test à 300 Ko au plus (Meta écrit 600 Ko, [page lue le 2026-12-15](https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/)) ; `og:url`, `og:type` et `og:image:type` ajoutés ; balises dans le `<head>` pour les robots de WhatsApp et de Meta (test) ; police du thème en `ttf` statique, une famille par image, choisie selon l'écriture des initiales ; image fabriquée à la demande à l'adresse `/api/apercu/{slug}/{version}`, cache d'un an, image générique en secours servie par la même adresse ; ticket passé en M. Architecture 7.0 et 13.2 mises à jour.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 16/12/2026)
+
+Fait :
+- **Balises** (CA1, CA3, CA4) : `generateMetadata` de `/{slug}` ajoute `og:title`, `og:description` (ou `descriptionNoJob`, point final du métier retiré), `og:image` absolue et versionnée avec `og:image:width`/`height`/`type`/`alt`, `og:site_name` « Rendo », `og:locale` (`fr_MA`/`ar_MA`, constante unique partagée avec la page de présentation comme le propose l'architecte), `og:url` sans paramètre, `og:type` ; **dans la langue du professionnel** (traducteur `createTranslator` sur `Professional.locale`), le titre de l'onglet restant dans celle du visiteur. Lien inconnu ou compte en suppression : la page « introuvable » du groupe `(app)` porte les balises génériques (langue du visiteur). Vérifié : Next.js 16.5.1 met les balises dans le `<head>` pour `WhatsApp/…` et `facebookexternalhit` (liste `htmlLimitedBots` par défaut, aucun réglage nécessaire) ; test e2e avec les deux robots.
+- **Image** (CA2 à CA2 sexies) : `ImageResponse` de `next/og` (aucune dépendance ajoutée). `GET /api/apercu/{slug}/{version}` : version = 10 caractères hexadécimaux du SHA-256 de (nom, thème, langue, `PREVIEW_IMAGE_DESIGN_VERSION`) ; version à jour → `max-age=31536000, immutable` ; ancienne version → image actuelle, `max-age=300` ; inconnu ou en suppression → 404 ; échec du dessin → image générique, `max-age=300`, journal `{ professionalId, error }` sans nom. Mémoire des 100 dernières images. Image générique fixe `GET /api/apercu/rendo`, dessinée à la construction, aussi reprise par la page de présentation (`opengraph-image.tsx` de `/` et `/ar`, qui passe au dessin du CA3). Dessin de la planche à l'échelle : pastille 300 px au centre (arrondis 144 px / rond / 48 px), initiales 128 px graisse 600, deux colonnes de trois créneaux 192 × 60 bord 4 px, la deuxième de la colonne de début pleine (à droite en arabe), filet safran 16 px, « rendo.ma » 26 px. Initiales : `initialsOf` de `@rdv/domain` (même fonction que C1, CA2 ter) ; initiales arabes dessinées une case par lettre, la première à droite (parade de l'architecte, sans compter sur le moteur). Adresse en bas : domaine de `SITE_URL` (sinon `RENDER_EXTERNAL_URL`), sinon `rendo.ma`.
+- **Poids mesurés** (CA2, polices du thème, 16/12/2026) : « Nadia Tazi » Argile 32,6 Ko, Nuit et safran 33,4 Ko, Encre 20,3 Ko ; « نادية التازي » Argile 32,9 Ko, Nuit et safran 32,6 Ko, Encre 20,0 Ko (fr et ar à 0,1 Ko près) ; générique 31,5 Ko. Test automatique ≤ 300 Ko (valeur de l'architecte, page Meta lue le 2026-12-15 : 600 Ko).
+- **Polices (CA2 bis)** : téléchargées le 16/12/2026 avec l'accord du porteur (« oui télécharge les polices »), `ttf` statiques des dépôts officiels à une version figée, licence OFL à côté : Cairo 3.116 (`github.com/Gue3bara/Cairo`, étiquette `v3.116` : la dernière version publiée en statique ; le site affiche la 3.130 variable), Readex Pro (`github.com/googlefonts/readexpro`, commit `563dfbb`), IBM Plex Sans et IBM Plex Sans Arabic (`github.com/IBM/plex`, commit `ba3013d`), Fraunces 72 pt (`github.com/undercasetype/Fraunces`, commit `7ccdec3`). Adresses exactes dans `apps/web/assets/og-fonts/LISEZMOI.md`. `google/fonts` ne publie plus que les versions variables de quatre de ces familles, que le moteur dessinerait dans leur graisse par défaut. Fichiers de 96 à 246 Ko (1,6 Mo en tout), lus par le serveur seulement ; pas de réduction aux lettres utiles (chacun est sous 300 Ko, et il faudrait un outil de plus). `PREVIEW_IMAGE_DESIGN_VERSION` passe à 2. Une famille par image : Cairo (A), Readex Pro (B), IBM Plex Sans ou IBM Plex Sans Arabic selon l'écriture des initiales (C), Fraunces (générique). Sans fichier, aucune police n'est cherchée sur Internet (initiales latines en police par défaut, initiales arabes → image générique).
+- **Essai d'un nom arabe** « نادية التازي » dans les trois thèmes, fr et ar : les deux lettres isolées s'affichent, dans le bon ordre (la première à droite), avec la police du thème. Avec la règle actuelle de `initialsOf` elles valent « ن ا » (voir « Points d'attention »). Dans Argile, les lettres arabes de Cairo sont un peu basses dans la pastille (métriques de la police) ; elles restent entières dans la pastille.
+- Textes : nouvel espace de noms `preview` (fr, ar), textes exacts du tableau ; aucun « : ; ! ? » en français, donc rien à faire pour la règle des espaces du ticket 041.
+
+### Corrections après la revue + QA (développeur, 16/12/2026)
+- **Bloquant (polices cherchées sur Internet)** : l'image d'un professionnel n'est dessinée que si **chaque lettre à dessiner** (initiales et adresse du site) est dans la table `cmap` des deux fichiers de la police du thème. Nouveau `apps/web/src/link-preview/font-coverage.ts` : lecture des sous-tables Unicode, formats 4 et 12, sans dépendance. Sinon `PreviewFontMissingError`, et l'image générique est servie. Sans le fichier du thème, plus de repli sur la police par défaut du moteur, même pour des initiales latines. L'image générique ne garde Fraunces que si cette police a toutes ses lettres ; sinon elle passe à la police par défaut, qui couvre l'ASCII de « Rendo » et de l'adresse (punycode). Le test de la QA est réactivé tel quel et passe : aucun `fetch` pour Ɣ, Ɛ, Ẓ, ڭ, ݣ dans les trois thèmes.
+  - Défense supplémentaire sur le chargeur de secours lui-même : **impossible**. `ImageResponse` lui passe toujours `loadDynamicAsset` et n'a pas d'option pour le couper (lu dans `next/dist/compiled/@vercel/og/index.node.js`, Next.js 16.5.1). Remplacer `fetch` le temps du dessin toucherait toutes les requêtes du serveur en même temps. La parade est donc de ne jamais lui donner une lettre absente.
+- **Mineurs** :
+  - Nouveau test de l'ordre des initiales arabes (« ن س » : « ن » à droite) dans les trois thèmes. Contre-épreuve faite : avec le sens inversé, les trois tests échouent.
+  - `/api/apercu/rendo` est gardée un jour (`Cache-Control: public, max-age=86400`), vérifié en e2e.
+  - Commentaires de `preview-fonts.ts` et `LISEZMOI.md` corrigés.
+- **Résultats** : `pnpm check` vert (web 337, domain 401, db 148, i18n 74, integrations 8, racine 55) ; e2e liés (port 3280) : 390 réussis, 102 sautés (« views-off »), 0 échec.
+- **CA3, page de présentation** : les textes de `/` et `/ar` restent ceux du ticket 033 : titre « Rendo — vos rendez-vous clients en un seul endroit », phrase `landing.meta.description`, texte de remplacement `landing.meta.imageAlt` (en arabe « شعار روندو »). Seule l'image passe au dessin générique du CA3. Raison : ce sont les textes d'une page déjà validée et fusionnée (ticket 033, recette PO faite). Ils servent aussi au titre de l'onglet et au référencement (`<title>`, `description`). En arabe, le nom « روندو » y suit la règle des pages arabes du site, alors que le CA3 écrit « Rendo » (décision 29 : nom latin hors des en-têtes arabes). Remplacer ces textes par `preview.generic.*` changerait une page validée sans décision. **À trancher par le PO à la recette** ; non modifié.
 
 ### Fichiers modifiés
+- `packages/domain/src/link-preview/link-preview.ts` (+ test) : métier de la phrase, écriture et cases des initiales ; export dans `packages/domain/src/index.ts`.
+- `packages/i18n/src/messages/fr/preview.json`, `ar/preview.json`, `messages/index.ts`.
+- `apps/web/src/link-preview/` : `preview-fonts.ts`, `preview-image.tsx`, `preview-version.ts`, `preview-image-store.ts`, `preview-metadata.ts`, `png-test-reader.ts` (lecture de PNG pour les tests) et leurs tests.
+- `apps/web/src/styles/themes/preview-image-colors.ts` (+ test : égalité avec les jetons CSS des thèmes), `brand-image.ts` et son test (couleurs du CA3).
+- `apps/web/src/app/api/apercu/[slug]/[version]/route.ts`, `apps/web/src/app/api/apercu/rendo/route.ts`.
+- `apps/web/src/app/(app)/[slug]/page.tsx`, `apps/web/src/app/(app)/not-found.tsx`, `apps/web/src/app/(landing)/opengraph-image.tsx`, `apps/web/src/app/ar/opengraph-image.tsx` ; `apps/web/src/landing/preview-image.tsx` supprimé (remplacé) ; `OPEN_GRAPH_LOCALES` déplacé de `landing/landing-metadata.ts` vers `seo/site.ts`.
+- `apps/web/src/link-preview/font-coverage.ts` (+ test) : lettres dessinables d'une police (table `cmap`).
+- `apps/web/assets/og-fonts/` : `LISEZMOI.md` (sources et dates), dix fichiers `ttf` et quatre licences OFL.
+- `e2e/tests/apercu-du-lien.spec.ts`.
 
 ### Comment tester
+- `pnpm check` ; `E2E_PORT=3280 pnpm test:e2e apercu-du-lien presentation choisir-un-creneau adresse-inconnue`.
+- À la main : `pnpm dev`, puis `curl -A "WhatsApp/2.23" http://localhost:3000/demo-salma` (balises `og:` dans le `<head>`) et ouvrir l'adresse de `og:image` ; `/api/apercu/rendo`.
+- Captures (non versionnées) : `docs/captures/017/apercu-{clay,night-saffron,ink}-{fr,ar}.png`, `…-{fr,ar}-nom-arabe.png` (« نادية التازي ») et `apercu-generique.png`.
+
+### Résultats (16/12/2026, avec les polices)
+- `pnpm check` vert : domain 401, i18n 74, db 148, integrations 8, web 329 (dont les 3 tests « nom arabe », qui tournent maintenant), racine 55 ; lint, types, construction.
+- E2E liés (port 3280) : 390 réussis, 102 sautés (projets « views-off »), 0 échec ; dont `apercu-du-lien.spec.ts` 11 tests × 4 projets.
+- Comparaison avec la planche : tests de pixels (fond, filet, forme pleine du bon côté, bords, pastille dans le carré 285–915, arrondis) + captures relues à l'œil.
 
 ### Points d'attention pour la revue
+- **Polices** : fichiers binaires versionnés (1,6 Mo) ; Cairo en 3.116 statique alors que le site affiche la 3.130 variable (voir plus haut).
+- **Initiales arabes** : `initialsOf` (C1) donne aujourd'hui « ن ا » pour « نادية التازي » (article « ال » non sauté). Règle tranchée par le PO le 16/12/2026 : avis `docs/revues/2026-12-16-initiales-nom-arabe-po.md` (registre `docs/sources.md`, S-039) ; la correction de `initialsOf` se fait dans un bug séparé (BUG-006), après ce ticket. L'image suit `initialsOf` (CA2 ter) et suivra donc la correction d'elle-même ; les tests du 017 ne figent plus « ن ا » (nom arabe sans article, « نادية سلمي » → « ن س »). Après BUG-006, refaire la capture « نادية التازي ».
+- **Ligne de base** : l'image n'utilise aucune position gauche/droite (règle des propriétés logiques) ; l'inversion arabe est dessinée par l'ordre des colonnes.
+- **Adresse « rendo.ma »** de l'image générique : lue à la construction ; si `SITE_URL` et `RENDER_EXTERNAL_URL` sont absents au build, « rendo.ma » est écrit.
+- Twitter (`twitter:*`) non ajouté (non demandé).
+- **Non vérifié** : CA5 (essai réel dans WhatsApp sur le téléphone, WhatsApp Web, Instagram) : demande une adresse publique (recette) ; non vérifié sur appareil.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict après contre-vérification : vert** (voir « Contre-vérification » en fin de section). Verdict de la première passe, gardé pour mémoire :
+
+**Verdict : rouge.** Tout est conforme et bien testé, sauf un point : pour certaines lettres absentes de la police du thème, le moteur d'image va chercher une police chez Google Fonts en envoyant les initiales (bloquant 1). La correction est courte.
+
+### Suite complète (décision 43)
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint, types, construction) ; racine 55, i18n 74, domain 401, integrations 8, db 148, web 329 ; 0 échec.
+- E2E liés au ticket (`E2E_PORT=3310`, `apercu-du-lien presentation choisir-un-creneau adresse-inconnue`) : 390 réussis, 102 sautés (projets « views-off »), 0 échec, rejoué deux fois. La CI passe la suite complète.
+
+### Critères d'acceptation
+- CA1 : ✅ test e2e (robots `WhatsApp/…` et `facebookexternalhit`, balises dans le `<head>`, avant 300 Ko ; langue du professionnel avec les cookies `ar`/`fr`/aucun), tests unitaires de `preview-metadata`, et `curl` sur le site construit. `og:url`, `og:type`, `og:image:type` présents.
+- CA2 : ✅ PNG 1200 × 630, 20 à 34 Ko (tests unitaires dans 3 thèmes × fr/ar et e2e sur les trois démos ; seuil 300 Ko).
+- CA2 bis : ✅ captures relues à l'œil contre la planche (`apercu-du-lien.md`, partie 5) : fond, filet safran, pastille 300 px et arrondis, colonnes de créneaux, colonne pleine à droite en arabe, « rendo.ma », aucun autre texte. Tests de pixels. Polices du thème (Cairo, Readex Pro, IBM Plex Sans / Sans Arabic). Dans Argile, les lettres arabes de Cairo sont un peu basses dans la pastille (déjà noté par le développeur) : entières, acceptable.
+- CA2 ter : ✅ `initialsOf` (même fonction que C1). Les tests ne figent pas « ن ا » (`link-preview.test.ts` et `preview-image-store.test.ts` utilisent « نادية سلمي » ou le résultat de `initialsOf`) : BUG-006 ne les cassera pas.
+- CA2 quater : ✅ test de pixels (pastille dans 285–915).
+- CA2 quinquies : ✅ tests unitaires (nom, thème, langue) et e2e (thème puis nom changés en base → nouvelle adresse) ; ancienne adresse → image actuelle, 5 min.
+- CA2 sexies : ✅ tests unitaires : image générique, 5 min, journal `{ professionalId, error }` sans le nom ; base illisible → générique, journal avec le seul nom de l'erreur.
+- CA3 : ✅ pour le lien inconnu et le compte en suppression (e2e). ⚠️ page de présentation : voir « Important 1 ».
+- CA4 : ✅ e2e (aucun client ni numéro dans les balises) ; l'image ne reçoit que thème, initiales, sens et domaine (type `ProfessionalPreviewDrawing`) ; le nom n'est pas lisible dans l'adresse (empreinte).
+- CA5 : ⚠️ non vérifié (essai réel dans WhatsApp, WhatsApp Web, Instagram : demande la recette en ligne). **Non vérifié sur appareil.**
+- CA6 : ✅ sauf la garantie « aucune police sur Internet » (bloquant 1).
+
+### Conditions de vérification
+- Trois thèmes × fr/ar + générique : ✅ (tests et captures). Recadrage en carré : ✅ (CA2 quater). États : sans métier, inconnu, en suppression, échec du dessin : ✅. Valeurs extrêmes : nom très long, un seul mot, sans lettre, nom arabe, métier avec point : ✅. Slugs bizarres (`%00`, `..%2F..%2Fetc`, 3 000 caractères, majuscules, `%E2%80%AE`, `/api/apercu/rendo/1`, `/api/apercu/api/1`) sur le site construit : 404 sans contenu ni journal ; version de 3 000 caractères : image actuelle, 5 min. Téléphone réel : non vérifié.
+
+### Revue de code
+Bloquant :
+1. `apps/web/src/link-preview/preview-image.tsx` (`renderProfessionalPreviewPng`) et `packages/domain/src/link-preview/link-preview.ts` (`initialsScript`) — **le moteur va chercher des polices sur Internet**. `ImageResponse` de Next.js passe toujours à Satori un `loadAdditionalAsset` qui, pour toute lettre absente des polices fournies, appelle `https://fonts.googleapis.com/css2?family=…&text=<initiales>` (vu dans `next/dist/compiled/@vercel/og/index.node.js`, `loadDynamicAsset`). `initialsScript` accepte tout `\p{Script=Latin}` et tout `\p{Script=Arabic}`, bien plus large que les polices. Essai de la QA (fetch espionné) : Ɣ et Ɛ (alphabet amazigh en lettres latines) dans les trois thèmes, ڭ et ݣ (le « g » marocain, ex. « ݣسوس ») dans Argile et Nuit et safran, Ẓ dans Argile → appel réseau ; sans réseau, la pastille reste vide sans erreur. Conséquences : initiales envoyées à Google (vie privée), réponse lente, et le commentaire « aucune police n'est jamais cherchée sur Internet » (`preview-fonts.ts`, `LISEZMOI.md`, « Réalisation ») est faux. **Correction proposée** : ne déclarer « latin » ou « arabic » que des lettres que les polices ont vraiment (liste fermée par famille, ou lecture de la table des caractères des `ttf` au chargement, sans dépendance) ; sinon `PreviewFontMissingError` → image générique. Test reproducteur ajouté, désactivé : « aucune police n'est cherchée sur Internet, quelles que soient les initiales acceptées » (`preview-image.test.tsx`), à réactiver.
+
+Important :
+1. Page de présentation (`/`, `/ar`) : seule l'image passe au dessin du CA3 ; titre, phrase et texte de remplacement restent ceux du ticket 033 (« Rendo — vos rendez-vous clients… », `landing.meta.imageAlt`, en arabe « شعار روندو »), alors que le CA3 demande `preview.generic.*` (« Rendo », l'accroche, « شعار Rendo »). Probablement voulu (textes validés au 033), mais l'écart n'est pas noté dans « Réalisation » : au PO de trancher à la recette, puis le noter.
+
+Mineur :
+1. Ordre des deux initiales arabes (première à droite) : vérifié seulement à l'œil sur les captures ; aucun test ne casserait si `row-reverse` était retiré.
+2. `/api/apercu/rendo` répond `Cache-Control: public, max-age=0, must-revalidate` (réglage par défaut d'une route statique) : sans effet connu sur WhatsApp ; un `max-age` d'un jour éviterait des appels répétés.
+3. Dossier des polices lu par `process.cwd()` : juste au build et au démarrage de Render (`cd apps/web && next start`) et des e2e (même commande, polices bien utilisées : images de 20 à 34 Ko) ; à revoir si le site passe un jour en `output: "standalone"`.
+4. `docs/tests.md` avait deux sections « 7.9 » (016-a) : non corrigé (hors ticket).
+
+Polices : licences OFL présentes pour les cinq familles (Plex et Plex Arabic partagent `IBMPlex-OFL.txt`), sources à version figée notées dans `LISEZMOI.md` ; fichiers lus par le serveur seulement. Journaux : aucun nom ni numéro (identifiant et nom de l'erreur). Mémoire : clé `slug/version calculée`, donc une version inventée ne crée pas d'entrée ; borne de 100 testée.
+
+### Tests ajoutés par la QA
+- `preview-image.test.tsx`, « aucune police n'est cherchée sur Internet, quelles que soient les initiales acceptées » : **désactivé** (`it.skip`), échoue aujourd'hui (« clay « ƔT » : fetch appelé 1 fois ») ; à réactiver avec la correction du bloquant 1.
+
+### Contre-épreuves
+- `preview-image.tsx` : colonne de début toujours pleine (`hasFilledSlot={true}`) → les 3 tests `ar` de pixels échouent ; annulé.
+- `preview-image-store.ts` : borne `maxEntries + 1` → « oublie les plus anciennes au-delà de la limite » échoue ; annulé, `git diff` vide.
+
+### Non vérifié
+- CA5 : WhatsApp sur le téléphone du porteur, WhatsApp Web, Instagram (recette en ligne nécessaire). Non vérifié sur appareil.
+- Arabe relu par un locuteur natif.
+- Comportement sur Render même (lecture des polices) : déduit de la commande de démarrage de `render.yaml`, identique à celle des e2e.
+
+### Contre-vérification (16/12/2026, après les corrections du développeur, `4fb3504`)
+**Verdict : vert.** Le bloquant 1 est corrigé ; les mineurs 1 et 2 aussi ; l'important 1 est noté dans « Réalisation » et reste à trancher par le PO à la recette.
+
+- Diff `efa0a0a..4fb3504` relu : `font-coverage.ts` lit la table `cmap` (sous-tables Unicode, formats 4 et 12, glyphe 0 exclu ; police illisible → aucune lettre) ; `renderProfessionalPreviewPng` exige chaque lettre des initiales et de l'adresse dans les deux fichiers de la police du thème, sinon `PreviewFontMissingError` → image générique ; plus de repli sur la police par défaut pour un professionnel ; l'image générique ne garde Fraunces que si elle a toutes les lettres (sinon police par défaut, ASCII). Commentaires et `LISEZMOI.md` désormais justes. Cache d'un jour sur `/api/apercu/rendo`, testé en e2e. Rien à redire.
+- Sonde `fetch` espionné (fichier temporaire, supprimé), trois thèmes : « Ɣita Ɛli », « Ẓahra Tazi », « ڭمال ݣريم », « Ɣ », « ݣ », « ẓ ɣ » → image générique, ou image du thème quand la police a vraiment la lettre (Ẓ dans Nuit et safran et Encre ; ڭ et ݣ dans Encre) ; « Nadia Tazi », « Élodie Çelik », « نادية التازي », « محمد » → image du thème (fond du thème vérifié) ; image générique avec `rendo.ma` et une adresse punycode. **Aucun appel réseau** ; seul appel : une adresse `data:` du moteur lui-même (chargement de son code au premier dessin, rien ne sort).
+- Contre-épreuve : contrôle `fontsCoverText` neutralisé → la sonde et le test « aucune police n'est cherchée sur Internet » échouent ; annulé, `git diff` vide.
+- Suite : `pnpm install --frozen-lockfile` puis `pnpm check` vert (racine 55, i18n 74, domain 401, integrations 8, db 148, web 337 ; 0 échec). E2E (décision 43, `E2E_PORT=3310`) `apercu-du-lien.spec.ts presentation.spec.ts` : 160 réussis, 44 sautés, 0 échec.
+
+Correction faite par la QA (commit séparé) :
+- Mineur : le test réactivé « aucune police n'est cherchée sur Internet » **échouait lancé seul** (`-t`) : au premier dessin du fichier, le moteur charge son code par un `fetch` d'adresse `data:`, compté comme un appel. Il ne passait dans la suite que parce que d'autres tests dessinaient avant lui. Le test ne compte plus que les adresses autres que `data:` ; passe seul trois fois, et échoue toujours si le contrôle `cmap` est retiré.
+
+Non vérifié (inchangé) : CA5 dans WhatsApp, WhatsApp Web et Instagram (recette en ligne nécessaire), **non vérifié sur appareil** ; arabe relu par un locuteur natif ; lecture des polices sur Render même.
 
 ## Recette PO (JJ/MM/AAAA)
 

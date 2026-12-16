@@ -95,3 +95,9 @@ export function buildSitemapXml(env: SiteEnv): string | null {
     "",
   ].join("\n");
 }
+
+/**
+ * Langue des balises d'aperçu (Open Graph) : la langue de la page, au Maroc (tickets 033 et 017 ; une seule règle
+ * pour tout le site).
+ */
+export const OPEN_GRAPH_LOCALES: Record<AppLocale, string> = { fr: "fr_MA", ar: "ar_MA" };

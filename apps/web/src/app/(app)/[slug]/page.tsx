@@ -22,6 +22,8 @@ import { Button } from "../../../components/ui/button";
 import { ClockIcon } from "../../../components/ui/icons";
 import { LanguageSwitcher } from "../../../components/ui/language-switcher";
 import { Message } from "../../../components/ui/message";
+import { professionalOpenGraph } from "../../../link-preview/preview-metadata";
+import { siteOrigin } from "../../../seo/site";
 import { getVisibleProfessionalOfSlug } from "../../../server/request-professional";
 
 type PageParams = Promise<{ slug: string }>;
@@ -35,10 +37,18 @@ async function professionalOf(params: PageParams): Promise<PublicProfessional> {
   return professional;
 }
 
+/**
+ * Titre de l'onglet (langue du visiteur) et aperçu du lien collé dans WhatsApp ou Instagram (ticket 017, CA1 :
+ * langue du professionnel). Les robots des messageries reçoivent ces balises dans le `<head>` (liste
+ * `htmlLimitedBots` par défaut de Next.js, vérifiée par le test e2e `apercu-du-lien.spec.ts`).
+ */
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
   const professional = await professionalOf(params);
   const t = await getTranslations("booking.chooseSlot");
-  return { title: t("pageTitle", { name: professional.displayName }) };
+  return {
+    title: t("pageTitle", { name: professional.displayName }),
+    openGraph: professionalOpenGraph(professional, siteOrigin(process.env)),
+  };
 }
 
 /** Créneaux libres, ou `null` s'ils n'ont pas pu être lus (état « n'ont pas pu s'afficher », CA5). */
