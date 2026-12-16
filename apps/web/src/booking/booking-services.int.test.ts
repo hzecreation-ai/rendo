@@ -70,10 +70,10 @@ describe("réservation par C2 (ticket 015)", () => {
     expect(await forProfessional(db, professional.id).listAppointments()).toHaveLength(1);
   });
 
-  // BUG-004 : deux insertions simultanées sur la contrainte d'exclusion peuvent finir en interblocage (40P01) au lieu
-  // de 23P01 ; le second client reçoit alors « réservation non enregistrée ». Échoue surtout sur une machine chargée.
-  // À réactiver avec la correction.
-  it.skip("BUG-004 : vingt paires de réservations simultanées, toujours un « booked » et un « créneau pris »", async () => {
+  // BUG-004 : deux insertions simultanées sur la contrainte d'exclusion pouvaient finir en interblocage (40P01) au
+  // lieu de 23P01 ; le second client recevait alors « réservation non enregistrée ». Échouait surtout sur une machine
+  // chargée. Corrigé par un verrou par professionnel et un rejeu borné dans `bookAppointment`.
+  it("BUG-004 : vingt paires de réservations simultanées, toujours un « booked » et un « créneau pris »", async () => {
     for (let round = 0; round < 20; round += 1) {
       const { professional, startsAt } = await bookableProfessional();
       const outcomes = await Promise.all([
@@ -84,8 +84,39 @@ describe("réservation par C2 (ticket 015)", () => {
         outcomes.map((outcome) => (outcome.kind === "backToSlots" ? outcome.reason : outcome.kind)).sort(),
         `tour ${round + 1}`,
       ).toEqual(["SLOT_TAKEN", "booked"]);
+      expect(await forProfessional(db, professional.id).listAppointments(), `tour ${round + 1}`).toHaveLength(
+        1,
+      );
     }
   }, 120_000);
+
+  it("BUG-004 : vingt doubles appuis simultanés, toujours le même rendez-vous et un seul en base", async () => {
+    for (let round = 0; round < 20; round += 1) {
+      const { professional, startsAt } = await bookableProfessional();
+      const same = request(professional, startsAt);
+      const outcomes = await Promise.all([
+        runBooking(same, services(professional)),
+        runBooking(same, services(professional)),
+      ]);
+      const ids = outcomes.map((outcome) => (outcome.kind === "booked" ? outcome.appointmentId : null));
+      expect(ids[0], `tour ${round + 1}`).not.toBeNull();
+      expect(ids[1], `tour ${round + 1}`).toBe(ids[0]);
+      expect(await forProfessional(db, professional.id).listAppointments(), `tour ${round + 1}`).toHaveLength(
+        1,
+      );
+    }
+  }, 120_000);
+
+  it("BUG-004 : quatre clients en même temps sur le même créneau, un seul réserve, les trois autres « créneau pris »", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    const outcomes = await Promise.all(
+      [1, 2, 3, 4].map(() => runBooking(request(professional, startsAt), services(professional))),
+    );
+    expect(
+      outcomes.map((outcome) => (outcome.kind === "backToSlots" ? outcome.reason : outcome.kind)).sort(),
+    ).toEqual(["SLOT_TAKEN", "SLOT_TAKEN", "SLOT_TAKEN", "booked"]);
+    expect(await forProfessional(db, professional.id).listAppointments()).toHaveLength(1);
+  });
 
   it("le second client, après la réservation du premier : « créneau pris » aussi (et non « plus disponible »)", async () => {
     const { professional, startsAt } = await bookableProfessional();

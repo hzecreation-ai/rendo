@@ -6,6 +6,7 @@ import arLanding from "./ar/landing.json";
 import arNotFound from "./ar/notFound.json";
 import arProAgenda from "./ar/proAgenda.json";
 import arProLink from "./ar/proLink.json";
+import arProduct from "./ar/product.json";
 import arProLogin from "./ar/proLogin.json";
 import arProNav from "./ar/proNav.json";
 import arProProfile from "./ar/proProfile.json";
@@ -21,6 +22,7 @@ import frLanding from "./fr/landing.json";
 import frNotFound from "./fr/notFound.json";
 import frProAgenda from "./fr/proAgenda.json";
 import frProLink from "./fr/proLink.json";
+import frProduct from "./fr/product.json";
 import frProLogin from "./fr/proLogin.json";
 import frProNav from "./fr/proNav.json";
 import frProProfile from "./fr/proProfile.json";
@@ -45,6 +47,7 @@ const fr = {
   landing: frLanding,
   notFound: frNotFound,
   proAgenda: frProAgenda,
+  product: frProduct,
   proLink: frProLink,
   proLogin: frProLogin,
   proNav: frProNav,
@@ -65,6 +68,7 @@ const ar: Messages = {
   landing: arLanding,
   notFound: arNotFound,
   proAgenda: arProAgenda,
+  product: arProduct,
   proLink: arProLink,
   proLogin: arProLogin,
   proNav: arProNav,

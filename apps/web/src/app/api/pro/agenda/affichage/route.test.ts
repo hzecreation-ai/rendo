@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
-// Ticket 016-a, CA7 ; ADR 008, point 2 : la route du sélecteur sans JavaScript, sur le modèle du lien de langue.
+// Ticket 016-a, CA7 ; ticket 016-c, CA11 ; ADR 008, point 2 : la route du sélecteur sans JavaScript, sur le modèle du lien de langue.
 function visit(query: string) {
   return GET(new NextRequest(`http://localhost/api/pro/agenda/affichage${query}`));
 }
@@ -12,12 +12,20 @@ afterEach(() => {
 });
 
 describe("route du sélecteur d'affichage", () => {
-  it("interrupteur éteint (position par défaut) : renvoi vers /pro, aucun cookie", () => {
+  it("interrupteur éteint (AGENDA_VIEWS_VISIBLE=false) : renvoi vers /pro, aucun cookie", () => {
+    vi.stubEnv("AGENDA_VIEWS_VISIBLE", "false");
     const response = visit("?view=week&date=2026-12-17");
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("/pro");
     expect(response.cookies.get("agendaView")).toBeUndefined();
     expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("interrupteur allumé par défaut (016-c) : sans variable, le choix est retenu", () => {
+    vi.stubEnv("AGENDA_VIEWS_VISIBLE", "");
+    const response = visit("?view=month&date=2026-12-17");
+    expect(response.headers.get("location")).toBe("/pro?view=month&date=2026-12-17");
+    expect(response.cookies.get("agendaView")?.value).toBe("month");
   });
 
   describe("interrupteur allumé", () => {

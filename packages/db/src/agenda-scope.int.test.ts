@@ -152,3 +152,30 @@ describe("listNewActiveAppointments", () => {
     ]);
   });
 });
+
+describe("listActiveAppointmentStarts (affichage Mois, ticket 016-c)", () => {
+  const MONTH_FROM = new Date("2031-03-01T00:00:00Z");
+  const MONTH_TO = new Date("2031-04-01T00:00:00Z");
+
+  it("heures de début des rendez-vous non annulés de A dans la période, passés compris, rien de B", async () => {
+    await appointment(a, "2031-02-28T23:00:00Z"); // veille du mois : hors de la période
+    await appointment(a, "2031-03-01T00:00:00Z"); // borne de début : comprise
+    await appointment(a, "2031-03-10T09:00:00Z", { status: "CANCELLED" });
+    await appointment(a, "2031-03-10T10:00:00Z", { status: "CONFIRMED" });
+    await appointment(a, "2031-03-31T22:00:00Z");
+    await appointment(a, "2031-04-01T00:00:00Z"); // borne de fin : exclue
+    await appointment(b, "2031-03-10T11:00:00Z");
+
+    const starts = await a.scope.listActiveAppointmentStarts({ from: MONTH_FROM, to: MONTH_TO });
+    expect(starts).toEqual([
+      new Date("2031-03-01T00:00:00Z"),
+      new Date("2031-03-10T10:00:00Z"),
+      new Date("2031-03-31T22:00:00Z"),
+    ]);
+  });
+
+  it("B ne voit rien de A sur le même mois", async () => {
+    await appointment(a, "2031-03-10T09:00:00Z");
+    expect(await b.scope.listActiveAppointmentStarts({ from: MONTH_FROM, to: MONTH_TO })).toEqual([]);
+  });
+});

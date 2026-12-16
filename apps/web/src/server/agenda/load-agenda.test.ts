@@ -33,11 +33,15 @@ function fakeScope(values: {
   hasUpcoming?: boolean;
   next?: Date | null;
   newOnes?: AgendaAppointment[];
+  monthStarts?: string[];
   slotCount?: number;
   availabilities?: { startLocal: string; endLocal: string }[];
 }) {
   const scope = {
     listAgendaAppointments: vi.fn().mockResolvedValue(values.appointments ?? []),
+    listActiveAppointmentStarts: vi
+      .fn()
+      .mockResolvedValue((values.monthStarts ?? []).map((value) => new Date(value))),
     hasActiveAppointmentFrom: vi.fn().mockResolvedValue(values.hasUpcoming ?? false),
     findNextActiveAppointment: vi.fn().mockResolvedValue(values.next ? { startsAt: values.next } : null),
     listNewActiveAppointments: vi.fn().mockResolvedValue(values.newOnes ?? []),
@@ -243,5 +247,80 @@ describe("loadAgenda, affichage Semaine", () => {
       quart: { column: 0, columnCount: 1 },
     });
     expect(payload.week?.hourHeightEm).toBe(8);
+  });
+});
+
+// Ticket 016-c, CA2, CA3, CA6 ; ADR 008, point 4 : le mois ne lit que les heures de début des rendez-vous non
+// annulés, du 1er au 1er du mois suivant, et les regroupe par jour du Maroc.
+describe("loadAgenda, affichage Mois", () => {
+  const month = { ...base, view: "month" as const };
+
+  it("lit le mois du 1er au 1er suivant, sans noms, et compte par jour (passés compris)", async () => {
+    const scope = fakeScope({
+      hasUpcoming: true,
+      monthStarts: [
+        "2026-12-01T09:00:00Z",
+        "2026-12-15T08:00:00Z",
+        "2026-12-15T10:00:00Z",
+        "2026-12-15T23:30:00Z",
+        "2026-12-31T22:00:00Z",
+      ],
+    });
+    const payload = await loadAgenda({ ...month, scope, locale: "fr" });
+    expect(scope.listActiveAppointmentStarts).toHaveBeenCalledWith({
+      from: new Date("2026-12-01T00:00:00Z"),
+      to: new Date("2027-01-01T00:00:00Z"),
+    });
+    expect(scope.listAgendaAppointments).not.toHaveBeenCalled();
+    expect(payload.appointments).toEqual([]);
+    expect(payload.week).toBeNull();
+    expect(payload.activeCount).toBe(5);
+    const grid = payload.month!;
+    expect(grid.weeks).toHaveLength(5);
+    expect(grid.weeks[0]![0]).toBeNull();
+    expect(grid.weeks[0]![1]).toEqual({
+      date: "2026-12-01",
+      dayNumber: "1",
+      dayLabel: "mardi 1 décembre",
+      listLabel: "mardi 1",
+      count: 1,
+    });
+    const counts = Object.fromEntries(
+      grid.weeks.flat().flatMap((cell) => (cell && cell.count > 0 ? [[cell.date, cell.count]] : [])),
+    );
+    expect(counts).toEqual({ "2026-12-01": 1, "2026-12-15": 3, "2026-12-31": 1 });
+    expect(grid.weekdays[0]).toEqual({ long: "lundi", short: "lun." });
+  });
+
+  it("février 2027 : 4 lignes ; en arabe, lettres des jours", async () => {
+    const payload = await loadAgenda({
+      ...month,
+      day: Date.UTC(2027, 1, 14),
+      scope: fakeScope({}),
+      locale: "ar",
+    });
+    expect(payload.month!.weeks).toHaveLength(4);
+    expect(payload.month!.weekdays.map((item) => item.short).join("")).toBe("نثرخجسح");
+    expect(payload.month!.weeks[0]![0]!.listLabel).toBe("الاثنين 1"); // forme de `Intl`, la même que l’affichage Jour
+  });
+
+  it("nouveau rendez-vous : dans le mois → annonce seulement ; hors du mois → encadré", async () => {
+    const created = { createdAt: new Date("2026-12-15T14:03:00Z") };
+    const scope = fakeScope({
+      hasUpcoming: true,
+      monthStarts: ["2026-12-20T09:00:00Z"],
+      newOnes: [
+        appointment("dedans", "2026-12-20T09:00:00Z", created),
+        appointment("dehors", "2027-01-04T09:00:00Z", created),
+      ],
+    });
+    const payload = await loadAgenda({ ...month, scope, locale: "fr" });
+    expect(payload.month!.newInPeriod.map((item) => item.id)).toEqual(["dedans"]);
+    expect(payload.newElsewhere.map((item) => item.id)).toEqual(["dehors"]);
+  });
+
+  it("Jour et Semaine : pas de nombres du mois", async () => {
+    const payload = await loadAgenda({ ...base, scope: fakeScope({}), locale: "fr" });
+    expect(payload.month).toBeNull();
   });
 });

@@ -17,7 +17,7 @@
       "video": "فيديو",
       "inPerson": "حضوريًا"
     },
-    "dayAnnounce": "{day}: {count, plural, one {موعد واحد متاح} two {موعدان متاحان} few {# مواعيد متاحة} many {# موعدًا متاحًا} other {# موعد متاح}}.",
+    "dayAnnounce": "{day}: {count, plural, one {موعد واحد متاح} two {موعدان متاحان} few {{count} مواعيد متاحة} many {{count} موعدًا متاحًا} other {{count} موعد متاح}}.",
     "noSlot": "لا توجد لدى {name} مواعيد متاحة حاليًا. عودوا لاحقًا.",
     "loadFailed": "تعذّر عرض المواعيد. أعيدوا المحاولة بعد قليل."
   },

@@ -10,9 +10,8 @@ import {
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 
 // Ticket 016-b : agenda du professionnel, affichage Semaine (écran P5 ; maquette p5-agenda, version 2, partie 2.4 ;
-// ADR 008). Marqués `@views-visible` : ils tournent sur le deuxième serveur des tests, interrupteur
-// `AGENDA_VIEWS_VISIBLE` allumé (projets « …-views » de `playwright.config.ts`). Interrupteur éteint, la semaine
-// reste inaccessible : test « interrupteur éteint » de `agenda-jour.spec.ts`.
+// ADR 008). Interrupteur `AGENDA_VIEWS_VISIBLE` allumé, sa position par défaut depuis le 016-c (premier serveur des
+// tests). Interrupteur éteint, la semaine reste inaccessible : test « interrupteur éteint » de `agenda-jour.spec.ts`.
 // Le Maroc est à GMT toute l'année (depuis le 2026-09-20) : le jour du Maroc est le jour UTC.
 
 const DAY_MS = 86_400_000;
@@ -152,7 +151,7 @@ test.beforeEach(async ({ page }) => {
   await useOwnClientIp(page);
 });
 
-test.describe("agenda, affichage Semaine : grille (ordinateur)", { tag: "@views-visible" }, () => {
+test.describe("agenda, affichage Semaine : grille (ordinateur)", () => {
   test.beforeEach(async ({ page, isMobile }) => {
     test.skip(isMobile, "grille : ordinateur");
     await page.setViewportSize(DESKTOP);
@@ -457,7 +456,7 @@ test.describe("agenda, affichage Semaine : grille (ordinateur)", { tag: "@views-
   });
 });
 
-test.describe("agenda, affichage Semaine : liste (téléphone)", { tag: "@views-visible" }, () => {
+test.describe("agenda, affichage Semaine : liste (téléphone)", () => {
   test.beforeEach(async ({ isMobile }) => {
     test.skip(!isMobile, "liste : téléphone");
   });
@@ -549,7 +548,7 @@ test.describe("agenda, affichage Semaine : liste (téléphone)", { tag: "@views-
   }
 });
 
-test.describe("agenda, affichage Semaine : revue + QA", { tag: "@views-visible" }, () => {
+test.describe("agenda, affichage Semaine : revue + QA", () => {
   test.beforeEach(async ({ page, isMobile }) => {
     test.skip(isMobile, "grille : ordinateur");
     await page.setViewportSize(DESKTOP);
@@ -782,7 +781,7 @@ test.describe("agenda, affichage Semaine : revue + QA", { tag: "@views-visible" 
   });
 });
 
-test.describe("agenda, affichage Semaine : accessibilité", { tag: "@views-visible" }, () => {
+test.describe("agenda, affichage Semaine : accessibilité", () => {
   for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
     test(`${theme} : axe sans violation bloquante, fr et ar, avec rendez-vous et semaine vide`, async ({
       page,

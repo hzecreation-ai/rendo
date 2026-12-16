@@ -7,6 +7,7 @@ import {
   capitalizeFirst,
   formatAgendaDate,
   formatAgendaDay,
+  formatMonthTitle,
   formatWeekRange,
   getAgendaPeriod,
   isAgendaView,
@@ -14,7 +15,7 @@ import {
   shiftAgendaDay,
 } from "@rdv/domain";
 import { useLocale, useTranslations } from "next-intl";
-import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import type { AgendaPayload } from "../../../../../agenda/agenda-payload";
 import { useIsOnline } from "../../../../../components/browser-state";
 import { Button, buttonClassName } from "../../../../../components/ui/button";
@@ -22,6 +23,7 @@ import { BackIcon, BellIcon, CalendarIcon, LinkIcon, NextIcon } from "../../../.
 import { Message } from "../../../../../components/ui/message";
 import { rememberAgendaView } from "./actions";
 import { AgendaDayList } from "./agenda-day-list";
+import { AgendaMonth } from "./agenda-month";
 import { AgendaViewSelector } from "./agenda-view-selector";
 import { AgendaWeek } from "./agenda-week";
 
@@ -97,6 +99,7 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
   const isFocusToRestoreRef = useRef(false);
   const periodHeadingRef = useRef<HTMLHeadingElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const periodHeadingId = useId();
 
   useEffect(() => {
     shownRef.current = shown;
@@ -127,21 +130,27 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
     (payload: AgendaPayload) => {
       setData(payload);
       setFailures(0);
-      const newInPeriod = payload.appointments.filter((appointment) => appointment.isNew);
+      // Nouveaux rendez-vous de la période : « Nouveau » sur la ligne ou le bloc (Jour, Semaine) ; en Mois, le
+      // nombre du jour change, sans étiquette dans la case (CA6 du 016-c). Annoncés une fois dans les deux cas.
+      const newInPeriod = [
+        ...payload.appointments
+          .filter((appointment) => appointment.isNew)
+          .map((appointment) => ({
+            id: appointment.id,
+            name: appointment.name,
+            dayLabel: appointment.dayLabel,
+            time: appointment.startTime,
+          })),
+        ...(payload.month?.newInPeriod ?? []),
+      ];
       if (newInPeriod.length > 0) {
         setDismissed(
           (previous) => new Set([...previous, ...newInPeriod.map((appointment) => appointment.id)]),
         );
       }
-      const fresh = [
-        ...newInPeriod.map((appointment) => ({
-          id: appointment.id,
-          name: appointment.name,
-          dayLabel: appointment.dayLabel,
-          time: appointment.startTime,
-        })),
-        ...payload.newElsewhere,
-      ].filter((item) => !announcedRef.current.has(item.id));
+      const fresh = [...newInPeriod, ...payload.newElsewhere].filter(
+        (item) => !announcedRef.current.has(item.id),
+      );
       for (const item of fresh) announcedRef.current.add(item.id);
       if (fresh.length === 1) {
         const [only] = fresh;
@@ -282,16 +291,19 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
   const isDataShown = shown.date === data.date && shown.view === data.view;
   const dayLabel = isDataShown ? data.dayLabel : formatAgendaDay(shownDay, locale);
   const periodTitle =
-    shown.view === "week"
-      ? t("weekRange", formatWeekRange(shownDay, locale))
-      : shown.date === data.today
-        ? t("todayDay", { day: capitalizeFirst(dayLabel) })
-        : shown.date === formatAgendaDate(shiftAgendaDay("day", parseAgendaDate(data.today)!, 1))
-          ? t("tomorrowDay", { day: dayLabel })
-          : capitalizeFirst(dayLabel);
+    shown.view === "month"
+      ? t("monthTitle", formatMonthTitle(shownDay, locale))
+      : shown.view === "week"
+        ? t("weekRange", formatWeekRange(shownDay, locale))
+        : shown.date === data.today
+          ? t("todayDay", { day: capitalizeFirst(dayLabel) })
+          : shown.date === formatAgendaDate(shiftAgendaDay("day", parseAgendaDate(data.today)!, 1))
+            ? t("tomorrowDay", { day: dayLabel })
+            : capitalizeFirst(dayLabel);
 
   const isListShown = status === "idle" || status === "pending";
-  const isPeriodEmpty = data.appointments.length === 0;
+  // En Mois, la réponse ne porte que des nombres : période vide = aucun rendez-vous non annulé (CA5 du 016-c).
+  const isPeriodEmpty = data.month ? data.activeCount === 0 : data.appointments.length === 0;
   const contentKind =
     status === "failed"
       ? "failed"
@@ -325,8 +337,9 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
     target: { view: "day", date },
     href: hrefOf("day", parseAgendaDate(date)),
   });
-  const prevLabel = shown.view === "week" ? t("prev.week") : t("prev.day");
-  const nextLabel = shown.view === "week" ? t("next.week") : t("next.day");
+  // Noms des flèches selon l'affichage (« Jour précédent », « Semaine suivante », « Mois précédent »).
+  const prevLabel = t(`prev.${shown.view}`);
+  const nextLabel = t(`next.${shown.view}`);
 
   /** Période sans rendez-vous (4c, 4d, 4e) : la phrase, puis le prochain rendez-vous et « Voir ce jour ». */
   const emptyPeriodCard = (text: string) => {
@@ -407,7 +420,6 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
             >
               {t("goToToday")}
             </a>
-            {/* Noms selon l'affichage (« Jour précédent », « Semaine suivante ») ; ceux du mois arrivent avec 016-c. */}
             <a
               href={hrefOf(shown.view, previousDay)}
               onClick={linkHandler(
@@ -431,6 +443,7 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
               <NextIcon className="rtl:-scale-x-100" />
             </a>
             <h2
+              id={periodHeadingId}
               ref={periodHeadingRef}
               tabIndex={-1}
               aria-live="polite"
@@ -522,6 +535,17 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
           today={data.today}
           locale={locale}
           emptyCard={contentKind === "emptyPeriod" ? emptyPeriodCard(t("emptyWeek")) : null}
+        />
+      ) : data.view === "month" && data.month ? (
+        <AgendaMonth
+          month={data.month}
+          today={data.today}
+          headingId={periodHeadingId}
+          dayLink={(date) => {
+            const show = showDayTarget(date);
+            return { href: show.href, onClick: linkHandler(show.target, show.href) };
+          }}
+          emptyCard={contentKind === "emptyPeriod" ? emptyPeriodCard(t("emptyMonth")) : null}
         />
       ) : contentKind === "emptyPeriod" ? (
         emptyPeriodCard(t("emptyDay"))

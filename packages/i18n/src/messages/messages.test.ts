@@ -63,6 +63,23 @@ describe("messages fr / ar", () => {
     }
   });
 
+  // Ticket 016-c (CI de la PR #32) : en arabe, le « # » d'un pluriel est mis en forme par `Intl.NumberFormat("ar")`
+  // du navigateur, qui écrit « ٣ » dans WebKit et Safari mais « 3 » dans Chrome. L'appli écrit partout les
+  // chiffres occidentaux (`ar-MA-u-nu-latn`) : le nombre s'écrit donc `{n}` (copié tel quel), jamais `#`.
+  it.each(namespaceFiles("ar"))(
+    "« %s » : aucun « # » de pluriel en arabe (chiffres occidentaux)",
+    (namespace) => {
+      const tree = readNamespace("ar", namespace);
+      const withPound = flattenKeys(tree).filter((key) => {
+        const value = key.split(".").reduce<MessageTree | string | undefined>((node, part) => {
+          return typeof node === "object" ? node[part] : undefined;
+        }, tree);
+        return typeof value === "string" && value.includes("#");
+      });
+      expect(withPound, `ar/${namespace}.json`).toEqual([]);
+    },
+  );
+
   it("la détection d'une clé manquante fonctionne (contre-épreuve)", () => {
     const frKeys = flattenKeys({ a: "x", b: { c: "y" } });
     const arKeys = flattenKeys({ a: "x" });

@@ -6,6 +6,7 @@
   "tomorrowDay": "Demain, {day}",
   "todayHeading": "aujourd'hui, {day}",
   "weekRange": "{start} – {end}",
+  "monthTitle": "{month} {year}",
   "dayCount": "{n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}",
   "timeRange": "{start} – {end}",
   "status": {
@@ -35,17 +36,24 @@
   },
   "emptyDay": "Aucun rendez-vous ce jour-là.",
   "emptyWeek": "Aucun rendez-vous cette semaine-là.",
+  "emptyMonth": "Aucun rendez-vous ce mois-là.",
   "noAppointmentShort": "Aucun rendez-vous",
+  "monthDayLabel": "{day}, {n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}",
+  "monthTodayLabel": "Aujourd'hui, {day}, {n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}",
+  "monthListItem": "{day} · {n, plural, one {# rendez-vous} other {# rendez-vous}}",
+  "monthCountHint": "Sous chaque date : le nombre de rendez-vous. Touchez un jour pour le voir.",
   "nextAppointment": "Prochain rendez-vous : {day} à {time}",
   "showDay": "Voir ce jour",
   "goToToday": "Aujourd'hui",
   "prev": {
     "day": "Jour précédent",
-    "week": "Semaine précédente"
+    "week": "Semaine précédente",
+    "month": "Mois précédent"
   },
   "next": {
     "day": "Jour suivant",
-    "week": "Semaine suivante"
+    "week": "Semaine suivante",
+    "month": "Mois suivant"
   },
   "view": {
     "label": "Affichage de l'agenda",

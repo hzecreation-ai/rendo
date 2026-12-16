@@ -522,10 +522,13 @@ Fichiers : `packages/domain/src/booking/client-details.test.ts`, `rate-limit/rat
 | T15-12 | textes | identiques aux tableaux « Textes exacts » du ticket, fr et ar (29 clés, 58 textes ; script QA) | script QA |
 | T15-13 | migration | nouvelle migration seule ; rendez-vous existants : `bookedName` = nom de la fiche nettoyé, coupé à 60, « ? » si vide (vérifié à la main par la QA 015 sur une base jetable) | intégration (contrainte) + essai manuel |
 | T15-14 | numéro collé avec des caractères invisibles (BUG-003), C2 et P2 | marques de direction (U+200E, U+200F, U+061C), plongements et forçages (U+202A à U+202E), isolats (U+2066 à U+2069), sans-chasse (U+200B à U+200D, U+2060, U+FEFF) et espaces insécables retirés, chiffres occidentaux ou orientaux → accepté ; garde-fous QA : sur tout le plan de base, seuls ces caractères et les séparateurs disparaissent (jamais un chiffre, le « + » ni une lettre) ; fixe 05, trop court, trop long, lettre O, « + » au milieu, étranger incomplet, ou longueur maximale dépassée à cause des marques → toujours refusés | unitaire (`client-details.test.ts`, `pro-mobile.test.ts`) + e2e Chromium (`reserver-sans-compte.spec.ts`, `votre-profil.spec.ts`, « BUG-003 ») |
+| T15-15 | réservations simultanées sans interblocage (BUG-004, CA2 et CA3) | verrou consultatif par professionnel (`pg_advisory_xact_lock(15004, hashtext(id))`) puis rejeu borné (3 essais) sur `P2034`, `40P01`, `40001` : deux, trois ou quatre clients sur un créneau → un seul « booked », les autres « créneau pris » ; double appui (même clé) → même rendez-vous ; jamais d'autre erreur, un seul rendez-vous en base ; verrou relâché après un succès, un « créneau pris » ou une « clé déjà servie » ; le verrou d'un professionnel fait attendre ce professionnel, jamais un autre ; aucune autre erreur n'est rejouée | unitaire (`errors.test.ts`, `transaction-retry.test.ts`) + intégration (`booking.int.test.ts`, « verrou des réservations… », ajouts QA ; `booking-services.int.test.ts`, « BUG-004 ») |
 
 Contre-épreuves faites (QA 015) : voir la section « Revue + QA » du ticket 015.
 
-Non couvert : téléphone Android du porteur (clavier numérique réel, remplissage automatique de Chrome, lien ouvert depuis WhatsApp), iPhone ; lecteur d'écran réel ; mode sombre forcé ; coupure réseau pendant l'envoi (donne `failed`, saisie gardée : lecture de code) ; limites par IP et par professionnel en conditions réelles (unitaires seulement) ; arabe relu par un locuteur natif. Bug connu : BUG-003 (numéro collé avec des marques de direction invisibles refusé).
+Contre-épreuves BUG-004 (QA, 16/12/2026) : verrou et rejeu retirés → « cent tours… » rouge 6 fois sur 6 ; rejeu seul (verrou retiré) → rouge 5 fois sur 6 (c'est le verrou qui corrige) ; verrou de session (`pg_advisory_lock`) au lieu du verrou de transaction → « relâché à la fin… » rouge ; verrou retiré → « fait attendre… » rouge. Le reproducteur de `booking-services.int.test.ts` est faible (sans la correction, 1 échec sur 24 lancements parallèles, jamais sur le reproducteur lui-même) : la preuve forte est « cent tours… » dans `booking.int.test.ts`.
+
+Non couvert : téléphone Android du porteur (clavier numérique réel, remplissage automatique de Chrome, lien ouvert depuis WhatsApp), iPhone ; lecteur d'écran réel ; mode sombre forcé ; coupure réseau pendant l'envoi (donne `failed`, saisie gardée : lecture de code) ; limites par IP et par professionnel en conditions réelles (unitaires seulement) ; arabe relu par un locuteur natif. Bugs corrigés : BUG-003 (numéro collé avec des marques de direction invisibles refusé), BUG-004 (réservations simultanées, interblocage).
 
 ---
 
@@ -551,7 +554,7 @@ Non couvert : CA3 (nom tapé pour le rendez-vous, `bookedName`) en attente du ti
 
 
 ### 7.11 Agenda P5, affichage Semaine (ticket 016-b) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.4, 5 à 8
-Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts`, marqué `@views-visible`, lancé sur le deuxième serveur des tests (interrupteur `AGENDA_VIEWS_VISIBLE` allumé, projets « …-views ») ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
+Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts` (interrupteur `AGENDA_VIEWS_VISIBLE` allumé : deuxième serveur au 016-b, premier serveur depuis le 016-c, où l'allumé devient la valeur par défaut) ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
 
 | Id | Vérifié | Attendu | Test |
 |---|---|---|---|
@@ -579,6 +582,45 @@ Contre-épreuves (revue + QA, 2ᵉ passe, 16/12/2026) : seuil de 2 lignes à 40 
 Contrastes (CA11), calculés à partir des valeurs des thèmes (formule WCAG) : mot « Réservé » sur fond doux 5,10:1 (Argile), 5,38:1 (Nuit et safran), 5,75:1 (Encre) ; « Confirmé » 5,22 / 5,50 / 5,88 ; texte des blocs 13,1 / 14,4 / 16,4 ; annulés (texte pâle sur gris) 6,03 / 6,25 / 5,60 ; passés (texte pâle sur blanc) 7,10 / 7,37 / 6,61. Aucune valeur sous 4,5:1 ; axe sans violation « color-contrast ».
 
 Non couvert : téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif ; mode sombre forcé (016-c).
+
+### 7.12 Logo de Rendo dans l'espace du professionnel (BUG-005) — décision 29 ; `logo.md`, « Dans l'espace du professionnel » ; ADR 007, complément du 2026-12-16
+Fichiers : `apps/web/src/styles/themes/logo-tokens.test.ts` (unitaire) ; e2e `logo-espace-pro.spec.ts`, `presentation.spec.ts` (logo de la présentation), `adresse-inconnue.spec.ts` (logo de la page introuvable) ; captures à la demande : `captures-bug005.spec.ts` (`CAPTURES_DIR`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB5-01 | couleurs propres au logo (CA2) | `--logo-mark` `#5b2a63` et `--logo-text` `#2a1830` définis une seule fois sur `:root`, jamais redéfinis par un thème ; contraste ≥ 7:1 sur `--color-nav-bg`, `--color-surface`, `--color-bg` des quatre jeux ; ni `bg-primary`, `text-primary` ni `font-heading` dans les composants du logo | unitaire |
+| TB5-02 | logo identique dans les trois thèmes (CA1 à CA4) | agenda et P2, trois thèmes × fr/ar, quatre projets : symbole `rgb(91, 42, 99)`, nom = SVG à un seul chemin sans `<text>`, rempli de `rgb(42, 24, 48)`, mêmes tailles d'un thème à l'autre ; variante `ar` sur une page arabe ; symbole à droite en arabe ; aucune transformation ni `scale` ; aucun texte visible, texte caché « Rendo » / « روندو » ; arche provisoire absente | e2e |
+| TB5-03 | lecteur d'écran et lien (CA5) | menu : lien vers `/pro`, nom « Rendo, votre agenda » / « روندو، جدول مواعيدكم » ; mise en route (P2, P3) : pas de lien ; dessins `aria-hidden` ; axe sans erreur critique ni sérieuse (Chromium) | e2e |
+| TB5-04 | petit écran (CA6, CA7) | 360 px : symbole visible dans la barre du haut ; 320 px et 200 % (agenda, P2, fr et ar) : texte du logo à 36 px, nom à sa hauteur en em, symbole > 50 px, rien de rogné, aucun défilement de côté | e2e (Chromium) |
+| TB5-05 | poids des polices (ADR 007) | agenda (trois thèmes × fr/ar) et P2 (Argile, fr/ar), cache vide : une seule famille (celle du thème), aucune requête Fraunces ni Noto Naskh Arabic, ≤ 100 Ko (mesuré : fr 30,7 à 39,3 Ko ; ar 52,9 à 96,1 Ko) | e2e (Chromium téléphone) |
+| TB5-06 | même logo sur la présentation et la page introuvable | variante de la langue, aucun `<text>`, dessins cachés ; page introuvable (QA) : couleurs du logo et texte caché | e2e |
+
+Contre-épreuves (revue + QA, 16/12/2026) : `font-family: var(--font-fraunces)` remis sur `.product-logo` et nom arabe retourné (`scaleX(-1)`) → les deux tests de poids, le test du menu et celui de P2 échouent (4 échecs) ; annulées, site reconstruit.
+
+Comparaison avec `develop` (revue + QA) : présentation fr/ar et page introuvable, ordinateur et téléphone, différences de pixels limitées à la boîte du logo ; écart symbole-nom 8 → 10 à 11 px (0,55 em), symbole de la page introuvable 30 → 32 px, lissage du nom en niveaux de gris au lieu du lissage du texte.
+
+Non couvert : téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
+### 7.13 Agenda P5, affichage Mois et mise en service des trois affichages (ticket 016-c) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.1, 2.2, 2.5, 5 à 8
+Fichiers : `packages/domain/src/agenda/agenda-month.test.ts` (semaines de la grille, comptage par jour, titre, en-têtes) ; `packages/db/src/agenda-scope.int.test.ts` (`listActiveAppointmentStarts`, A ne voit rien de B) ; `apps/web/src/server/agenda/load-agenda.test.ts` (mois : bornes, nombres, nouveaux) ; `apps/web/src/server/feature-flags.test.ts` et `apps/web/src/app/api/pro/agenda/affichage/route.test.ts` (interrupteur allumé par défaut, éteint par la variable) ; e2e `agenda-mois.spec.ts` (premier serveur, interrupteur allumé) ; interrupteur éteint : tout `agenda-jour.spec.ts` (016-a), marqué `@views-off`, lancé sur le deuxième serveur (`AGENDA_VIEWS_VISIBLE=false`, projets « …-views-off ») ; captures à la demande : `captures-016c.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T16c-01 | comptage (CA3, CA13) | jeu compté à la main : rendez-vous non annulés, passés compris, regroupés par jour du fuseau du professionnel (23 h 30 au Maroc = même jour ; à Paris, le lendemain) ; mois lu du 1er au 1er suivant ; dans la réponse du mois, aucun nom de client dans les nombres par jour (seuls les nouveaux rendez-vous du mois, annoncés au lecteur d'écran, portent un nom, comme l'encadré du 016-a) ; un jour avec seulement un annulé n'a pas de nombre | unitaire + intégration + e2e |
+| T16c-02 | grille (CA2) | 7 colonnes lundi à dimanche ; `<table>` titré par le `h2` ; `th scope="col"` au nom entier (« lundi », « الاثنين ») ; février 2027 en 4 lignes, décembre 2026 en 5, août 2027 en 6, février 2028 à 29 jours ; cases hors du mois vides, sans lien | unitaire + e2e |
+| T16c-03 | cases (CA3) | lien `/pro?view=day&date=…` ; « 3 rendez-vous » sur ordinateur, « 3 » et `monthCountHint` sur téléphone ; rien si 0 ; nom lu `monthDayLabel` / `monthTodayLabel` et `aria-current="date"` ; passés pâles ; « 30 rendez-vous » tient | e2e |
+| T16c-04 | taille (CA4) | 360 px : grille d'un bord à l'autre, chaque case ≥ 48 × 48 px ; 320 px et téléphone à 200 % : liste des jours qui ont des rendez-vous (« Mardi 5 · 3 rendez-vous »), lien vers ce jour, rien de coupé, aucun défilement de côté ; **ordinateur (1280 px) à 200 %** (décision du PO du 2026-12-16) : toujours la grille, Nuit et safran, fr et ar, forme courte « 3 » et `monthCountHint`, « 30 » tient dans sa case, cases ≥ 48 px, aucun texte coupé, aucun défilement de côté (ajouté à la revue + QA ; contre-épreuve : seuil passé à 41 em → le test échoue) | e2e |
+| T16c-05 | navigation (CA1) | titre « Décembre 2026 » / « دجنبر 2026 » ; flèches « Mois précédent / suivant » ; « Aujourd'hui » → `/pro?view=month` ; `?date=` ouvre son mois ; hors ligne : `periodLoadFailed` et « Réessayer » à contour | unitaire + e2e |
+| T16c-06 | mois vide (CA5) | grille sans nombres, carte `emptyMonth` dessous, prochain rendez-vous et « Voir ce jour » | e2e |
+| T16c-07 | mise à jour (CA6) | le nombre du jour change sans recharger, sans « Nouveau » dans la case, annonce `role="status"` ; nouveau hors du mois : encadré | unitaire + e2e |
+| T16c-08 | clavier (CA7) | menu → lien → Jour, Semaine, Mois → Aujourd'hui → flèches → une case par jour (31 arrêts au plus) ; Entrée ouvre le jour | e2e (Chromium ordinateur) |
+| T16c-09 | sélecteur (CA8) | visible sans défiler à 360 × 640 et 1280 × 720, fr et ar ; `nav` nommée `view.label` ; trois vrais liens vers `/api/pro/agenda/affichage`, ≥ 48 px, jamais un bouton plein ; un seul `aria-current="true"` ; sans JavaScript : le choix est retenu et l'agenda s'ouvre dessus | e2e |
+| T16c-10 | ouverture et mémoire (CA9) | sans choix : Jour sur téléphone (Pixel 7, iPhone 15), Semaine sur ordinateur ; après « Mois » : réouverture sur Mois à la période d'aujourd'hui ; un autre appareil (autre contexte de navigateur, même compte) garde son ouverture ; case du mois et « Voir ce jour » ne posent pas le cookie | e2e |
+| T16c-11 | bouton du lien et fuseau (CA10) | visible sans défiler dans les trois affichages ; aucune mention « GMT », « heure du Maroc » | e2e |
+| T16c-12 | interrupteur (CA11) | allumé par défaut, sans variable ; `AGENDA_VIEWS_VISIBLE=false` : comportement du 016-a (tout `agenda-jour.spec.ts`, T16a-05 compris) | unitaire + e2e |
+| T16c-13 | axe (CA13) | trois thèmes × fr/ar × trois affichages, avec rendez-vous (dont le mois avec ses nombres) et dans les deux états vides (agenda vide, sans créneaux) : aucune violation critique ou sérieuse | e2e |
+
+Non couvert : téléphone Android du porteur (mode sombre forcé, police système au maximum, mise à jour en arrière-plan) ; iPhone réel ; lecteur d'écran réel ; arabe relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

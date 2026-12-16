@@ -109,6 +109,75 @@ La règle d'accessibilité ne fixe pas de seuil pour un logo, mais le logo vise 
 - **Le logo ne prend jamais les couleurs d'un thème** et n'apparaît que là où va l'identité du produit (`themes.md`, partie 5) : page de présentation, connexion, pages communes, icône, e-mails, petite signature en bas de la page de réservation.
 - On ne déforme pas, on ne change pas les couleurs, on n'ajoute ni ombre ni contour.
 - **Sur les pages en arabe**, l'en-tête montre le logo arabe (symbole + nom arabe) ; ailleurs, le nom reste « Rendo » (question 3 ci-dessous).
+- *Ajout du 2026-12-16* : le logo apparaît aussi, en **signature**, dans l'en-tête de l'espace du professionnel, toujours dans ses propres couleurs (partie suivante).
+
+## Dans l'espace du professionnel (ajout du 2026-12-16)
+
+*Rédigé par le designer après la remarque du porteur du 2026-12-16 : « le logo n'apparaît pas comme on a décidé ». Constat : le menu montrait une arche provisoire dans la couleur du thème, l'en-tête de la mise en route le mot « Rendo » seul, et la page en arabe gardait « Rendo ».*
+
+### Le problème
+Deux décisions se croisent : l'espace du professionnel est **habillé par son thème** (`themes.md`, partie 5) et le logo **ne prend jamais les couleurs ni les polices d'un thème** (décision 29, règles d'usage ci-dessus). Il faut que le logo reste le même chez tous les professionnels, sans faire tache dans leur thème.
+
+### Le choix retenu : le logo complet, dans ses propres couleurs, posé directement sur le fond du thème
+- **Symbole** « jour entouré » en prune `#5B2A63`, **nom** en encre prune `#2A1830`, Fraunces 600 (français) ou Noto Naskh Arabic 600 (arabe). C'est la version « couleur sur fond clair » déjà prévue.
+- **Pas de cadre ni de pastille crème** autour : les fonds des trois thèmes sont tous presque blancs (sable, blanc, papier), le logo y garde **9,7:1 au moins** (tableau ci-dessous). Un carré crème ajouterait une forme de plus dans un menu qui doit rester calme.
+- **Rien d'autre ne change** dans le menu : les entrées, la marque de l'entrée active, les fonds, la police des menus restent ceux du thème. Le logo est la seule touche « produit », comme une signature en haut d'un carnet personnalisé.
+- **Écarté** : un logo d'une seule couleur prise dans le thème (terre cuite, indigo, encre) : ce serait une couleur de thème, contraire à la décision 29. Écarté aussi : un logo gris neutre, qui ferait croire à un élément désactivé.
+
+### Où, et à quelle taille
+| Endroit | Ce qui s'affiche | Fond | Taille |
+|---|---|---|---|
+| Menu sur le côté (ordinateur, cadre ≥ 56 em) | Logo complet, en haut du menu | `--color-nav-bg` du thème | Nom à 18 px (taille des sous-titres), symbole de 1,6 em de haut (≈ 29 px) |
+| Barre du haut (téléphone, cadre < 56 em, y compris sous 21 em avec le bouton « Menu ») | Logo complet, au début de la barre | `--color-surface` (blanc) | Mêmes tailles. Le symbole n'est **plus caché** sur téléphone (il l'était dans le code provisoire). |
+| En-tête de la mise en route (P2, P3) | Logo complet, au début de l'en-tête | `--color-surface` (blanc) | Mêmes tailles |
+
+- Les tailles sont en `em` : elles grandissent avec la police choisie par la personne. Le symbole ne descend **jamais sous 24 px** ; à ces tailles le logo complet tient toujours, donc **jamais de symbole seul** dans l'espace du professionnel.
+- **Zone de protection** : un espace vide d'au moins la moitié de la hauteur du symbole autour du logo (≈ 14 px), comme partout.
+- **Écart entre symbole et nom** : 0,55 em, comme sur la page de présentation.
+- À **320 px** ou police à **200 %** : la barre du haut passe à la ligne (le logo seul sur la première ligne, « Menu » et « Se déconnecter » dessous) ; le logo ne rétrécit pas et le nom n'est jamais coupé.
+
+### En arabe
+- Le nom affiché est **روندو** (décision 29), en Noto Naskh Arabic 600. Le symbole est au **début de la ligne**, donc à droite ; il n'est **jamais retourné**.
+- Le nom accessible du lien commence par le texte visible : « روندو، جدول مواعيدكم » (voir les textes).
+
+### Comment le coder (pour le développeur)
+- Un **seul composant de logo** pour tout le site (page de présentation, pages communes, espace du professionnel), qui reprend `LogoSymbol`.
+- Couleurs du logo dans **deux variables propres au logo**, définies une seule fois hors des jeux de thèmes, et qu'aucun `data-theme` ne redéfinit : `--logo-mark: #5B2A63` et `--logo-text: #2A1830`. Ne jamais utiliser `text-primary`, `bg-primary` ni `font-heading` pour le logo dans l'espace du professionnel (ce sont des valeurs de thème).
+- Police : `var(--font-fraunces)` (page en français) ou `var(--font-naskh-arabic)` (page en arabe), avec la police à empattements du système en secours. Ces deux familles sont déjà déclarées sur toutes les pages (`fonts.ts`) ; dans l'espace du professionnel, seul le fichier de la langue affichée part. Le **nom dessiné en tracés** (fichiers définitifs, partie « Fichiers à livrer ») remplacera ce texte quand il sera prêt : plus aucune police à télécharger.
+- Le menu sur le côté : le logo reste un **lien vers l'agenda** (ticket 011-b, CA6). Dans la mise en route : **pas de lien** (on ne quitte pas une étape par le logo), simple texte.
+- Le focus clavier du lien garde le contour de focus du thème (`--color-focus`) : c'est un élément de l'interface, pas du logo.
+
+### Contrastes (formule WCAG 2, calculés à la main, arrondis au dixième)
+| Fond | Thème et endroit | Symbole prune `#5B2A63` | Nom encre prune `#2A1830` |
+|---|---|---|---|
+| Sable `#FBF6F1` | Argile, menu sur le côté | **10,0:1** | **15,4:1** |
+| Blanc `#FFFFFF` | Nuit et safran, menu sur le côté ; les trois thèmes, barre du haut et mise en route | **10,7:1** | **16,5:1** |
+| Papier `#F4F4F2` | Encre, menu sur le côté | **9,7:1** | **15,0:1** |
+| Brume `#F7F7FB` | Nuit et safran, fond de page (si un écran pose le logo dessus) | **10,0:1** | **15,5:1** |
+
+Tout dépasse **7:1** (lecture au soleil). Si un thème à fond sombre arrive un jour, le logo y prendra sa version **crème** (`#F6F1E9`), jamais une couleur du thème ; à vérifier alors par le calcul.
+
+### États
+- **Changement de thème** : le logo ne bouge pas (ni couleur, ni police, ni place).
+- **Police pas encore chargée** (réseau lent) : le nom s'affiche dans la police à empattements du système, puis bascule ; le symbole, dessiné, est là tout de suite. Aucun décalage de la barre au-delà de quelques pixels.
+- **Hors ligne, chargement, erreur** : le logo fait partie du cadre, il est toujours affiché.
+- **Thème sombre** : aucun dans la première version (décision 22).
+
+### Textes, avec leur clé (pour relecture par le product-owner ; arabe à faire relire par un locuteur natif)
+| Clé | Français | Arabe | Remarque |
+|---|---|---|---|
+| `product.name` | Rendo | روندو | Nom affiché dans le logo. Si la clé n'existe pas encore, la créer et y faire pointer `landing.logo.name`. |
+| `proSpace.homeLink` *(existante)* | Rendo, votre agenda | **روندو، جدول مواعيدكم** | Seul l'arabe change (il disait « Rendo، … ») : le nom lu doit commencer par le texte visible. |
+
+### Critères d'acceptation
+1. Dans l'espace du professionnel (menu sur le côté, barre du haut sur téléphone, en-tête de la mise en route), le logo affiché est le symbole « jour entouré » suivi du nom ; l'arche provisoire n'existe plus nulle part.
+2. Dans les trois thèmes, le symbole est `#5B2A63` et le nom `#2A1830` (valeurs calculées lues dans le navigateur) ; changer de thème ne change ni la couleur ni la police du logo.
+3. Le nom est en Fraunces 600 sur une page en français et en Noto Naskh Arabic 600 sur une page en arabe ; jamais en Cairo, Readex Pro ni IBM Plex.
+4. Sur une page en arabe, le nom affiché est « روندو », le symbole est à droite du nom et n'est pas retourné.
+5. Le lien du logo (menu) ramène à l'agenda et s'annonce « Rendo, votre agenda » / « روندو، جدول مواعيدكم » ; le symbole est caché au lecteur d'écran. Dans la mise en route, le logo n'est pas un lien.
+6. Sur téléphone (360 px), le symbole est visible dans la barre du haut.
+7. À 320 px et police à 200 %, le symbole mesure au moins 24 px de haut, le nom n'est ni coupé ni terminé par « … », et rien ne déborde horizontalement.
+8. Test axe sans erreur sur l'agenda et sur P2, dans les trois thèmes, en français et en arabe.
 
 ## Comparaison
 
@@ -176,3 +245,4 @@ Si tu préfères la continuité avec ce que tu as déjà vu, la proposition 1 es
 
 - 2026-12-14 — création (designer) : trois propositions, planche `identite/logo.html`, recommandation « Le jour entouré ».
 - 2026-12-14 — validé par le porteur (« Oui, la 3 ») : proposition 3 « Le jour entouré » ; nom arabe روندو après relecture par des locuteurs natifs ; nom arabe dans l'en-tête des pages en arabe ; icône d'appli sur fond crème.
+- 2026-12-16 — ajout de la partie « Dans l'espace du professionnel » (designer), après la remarque du porteur « le logo n'apparaît pas comme on a décidé » : logo complet dans ses propres couleurs (symbole prune, nom encre prune, Fraunces 600 ou Noto Naskh Arabic 600) posé sur le fond du thème, sans cadre, dans le menu, la barre du haut sur téléphone et l'en-tête de la mise en route ; nom arabe « روندو » ; contrastes de 9,7:1 à 16,5:1 dans les trois thèmes. Applique la décision 29 sans la changer.

@@ -31,6 +31,13 @@ import type {
   Theme,
   WeeklyAvailability,
 } from "./generated/prisma/client";
+import { retryOnTransactionConflict } from "./transaction-retry";
+
+/**
+ * Premier nombre du verrou consultatif des réservations (BUG-004) ; le second est tiré de l'identifiant du
+ * professionnel. Valeur arbitraire, propre à ce verrou, pour ne croiser aucun autre verrou consultatif.
+ */
+const BOOKING_LOCK_NAMESPACE = 15_004;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -330,6 +337,20 @@ export function forProfessional(db: DbClient, professionalId: string) {
       return rows.map(toAgendaAppointment);
     },
 
+    /**
+     * Heures de début des rendez-vous non annulés de la période, passés compris (affichage Mois, ticket 016-c ;
+     * ADR 008, point 4). Rien d'autre : le regroupement par jour se fait dans Node, dans le fuseau du professionnel
+     * (jamais `AT TIME ZONE` en SQL).
+     */
+    async listActiveAppointmentStarts(range: { from: Date; to: Date }): Promise<Date[]> {
+      const rows = await db.appointment.findMany({
+        where: { ...owned, ...ACTIVE, startsAt: { gte: range.from, lt: range.to } },
+        select: { startsAt: true },
+        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      });
+      return rows.map((row) => row.startsAt);
+    },
+
     /** Un rendez-vous de ce professionnel, tel que l'agenda le montre (écran provisoire du rendez-vous). */
     async getAgendaAppointment(appointmentId: string): Promise<AgendaAppointment | null> {
       if (!isUuid(appointmentId)) return null;
@@ -430,6 +451,10 @@ export function forProfessional(db: DbClient, professionalId: string) {
      * La fiche passe par une insertion qui ignore le doublon (`ON CONFLICT DO NOTHING`), puis une lecture : une
      * erreur d'unicité interromprait la transaction (leçon du BUG-001, code `25P02`).
      *
+     * Réservations simultanées (BUG-004) : un verrou consultatif par professionnel les fait passer une par une,
+     * et une transaction annulée par la base pour conflit (interblocage avec une autre écriture) est rejouée,
+     * au plus trois essais en tout.
+     *
      * Erreurs : `SlotTakenError` (un autre rendez-vous non annulé chevauche ce créneau) ; `BookingKeyTakenError`
      * (la clé a déjà servi : double envoi). Dans les deux cas, l'appelant relit par la clé, hors de la transaction.
      */
@@ -438,40 +463,47 @@ export function forProfessional(db: DbClient, professionalId: string) {
         booking;
       if (!isUuid(bookingKey)) throw new Error("Clé de réservation invalide.");
       try {
-        return await db.$transaction(async (tx) => {
-          await tx.client.createMany({
-            data: [{ professionalId, phoneE164, displayName: bookedName }],
-            skipDuplicates: true,
-          });
-          const client = await tx.client.findUniqueOrThrow({
-            where: { professionalId_phoneE164: { professionalId, phoneE164 } },
-            select: { id: true },
-          });
-          const appointment = await tx.appointment.create({
-            data: {
-              professionalId,
-              clientId: client.id,
-              bookedName,
-              startsAt,
-              endsAt,
-              mode,
-              clientTimeZone,
-              bookingKey,
-            },
-            select: { id: true },
-          });
-          await tx.reminder.createMany({
-            data: reminders.map(({ kind, status, dueAt, templateName, locale }) => ({
-              appointmentId: appointment.id,
-              kind,
-              status,
-              dueAt,
-              templateName,
-              locale,
-            })),
-          });
-          return appointment.id;
-        });
+        return await retryOnTransactionConflict(() =>
+          db.$transaction(async (tx) => {
+            // BUG-004 : les réservations d'un même professionnel passent une par une. Sans ce verrou, deux
+            // insertions simultanées sur la contrainte d'exclusion peuvent s'attendre l'une l'autre (40P01) ;
+            // avec lui, la seconde attend la fin de la première et tombe proprement sur 23P01 ou 23505.
+            // Verrou de transaction : relâché tout seul au COMMIT ou au ROLLBACK.
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int, hashtext(${professionalId}::text))`;
+            await tx.client.createMany({
+              data: [{ professionalId, phoneE164, displayName: bookedName }],
+              skipDuplicates: true,
+            });
+            const client = await tx.client.findUniqueOrThrow({
+              where: { professionalId_phoneE164: { professionalId, phoneE164 } },
+              select: { id: true },
+            });
+            const appointment = await tx.appointment.create({
+              data: {
+                professionalId,
+                clientId: client.id,
+                bookedName,
+                startsAt,
+                endsAt,
+                mode,
+                clientTimeZone,
+                bookingKey,
+              },
+              select: { id: true },
+            });
+            await tx.reminder.createMany({
+              data: reminders.map(({ kind, status, dueAt, templateName, locale }) => ({
+                appointmentId: appointment.id,
+                kind,
+                status,
+                dueAt,
+                templateName,
+                locale,
+              })),
+            });
+            return appointment.id;
+          }),
+        );
       } catch (error) {
         if (isSlotOverlapError(error)) throw new SlotTakenError();
         if (isUniqueViolationError(error)) throw new BookingKeyTakenError();
