@@ -565,6 +565,11 @@ Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine
 | T16b-08 | mise à jour (CA9) | nouveau dans la semaine : « Nouveau » sur le bloc, nom lu « Nouveau, … », annonce ; hors de la semaine : encadré et « Voir ce jour » | e2e |
 | T16b-09 | hors ligne | changer de semaine hors ligne : `periodLoadFailed` et « Réessayer », flèches utilisables | e2e |
 | T16b-10 | écran | arabe : lundi à droite, « 09:00 », plage écrite de gauche à droite, flèches retournées ; axe × 3 thèmes × fr/ar (semaine, semaine passée, semaine vide), sur téléphone (liste) et ordinateur (grille) ; aucune mention de fuseau | e2e |
+| T16b-11 | « Voir ce jour » (revue + QA) | semaine choisie au sélecteur (cookie `agendaView=week`) ; « Voir ce jour » ouvre `?view=day&date=…` ; le cookie reste `week` ; `/pro` rouvre la semaine | e2e |
+| T16b-12 | passés et annulés dans la grille (CA4, revue + QA) | passé : fond `--color-surface` (pas le fond doux), texte `--color-text-muted` ; annulé : fond `--color-cancelled-bg`, texte pâle | e2e |
+| T16b-13 | blocs de 31 à 59 min (CA4, revue + QA, bloquant B1) | icône et mot du statut entiers dans le bloc (40, 45, 50 min) | e2e, **`test.fixme`** : échoue au 16/12/2026 (statut caché à 40 min, coupé à 45 et 50 min) |
+
+Contre-épreuves (revue + QA, 16/12/2026) : actif placé après l'annulé dans `layoutWeekBlocks` → 3 tests unitaires et le test e2e de la grille échouent ; « Voir ce jour » qui garde l'affichage Semaine → T16b-11 échoue ; passé sur fond doux → T16b-12 échoue. Toutes annulées.
 
 Contrastes (CA11), calculés à partir des valeurs des thèmes (formule WCAG) : mot « Réservé » sur fond doux 5,10:1 (Argile), 5,38:1 (Nuit et safran), 5,75:1 (Encre) ; « Confirmé » 5,22 / 5,50 / 5,88 ; texte des blocs 13,1 / 14,4 / 16,4 ; annulés (texte pâle sur gris) 6,03 / 6,25 / 5,60 ; passés (texte pâle sur blanc) 7,10 / 7,37 / 6,61. Aucune valeur sous 4,5:1 ; axe sans violation « color-contrast ».
 

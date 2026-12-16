@@ -105,7 +105,75 @@ L'affichage Semaine existe, caché derrière l'interrupteur `AGENDA_VIEWS_VISIBL
 - Suite au 16/12/2026 : `pnpm check` vert (domaine 383, base 136, web 268, i18n 53, intégrations 8, autres 55) ; un premier passage avait 1 échec dans `booking-services.int.test.ts` (deux réservations concurrentes, ticket 015, hors de ce ticket, base `rdv_test` partagée avec d'autres agents), réussi 3 fois sur 3 rejoué seul, puis `pnpm check` entier vert. `E2E_PORT=3200 pnpm test:e2e` : **1275 réussis, 0 échec**, 625 sautés (captures sur demande, tests réservés au téléphone ou à l'ordinateur).
 - **Non vérifié sur appareil** (téléphone Android du porteur) ; lecteur d'écran réel non essayé ; arabe non relu par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : rouge** (un bloquant). Le travail est solide (logique pure dans `@rdv/domain`, calculs sur le serveur, tests nombreux et qui échouent quand on casse le code), mais un rendez-vous de 31 à 55 min (45 min est une durée courante) perd le mot et l'icône de son statut dans la grille : CA4 n'est pas tenu.
+
+Revue sur `feature/016-b-agenda-semaine` (dbfd6de), worktree séparé, branche `qa/016-b`.
+
+### Suite complète
+- `pnpm check` : vert. Domaine 383, base 136, web 268 (+ 1 sauté : reproducteur BUG-004), i18n 53, intégrations 8, autres 55 ; build vert.
+- `pnpm test:e2e` (`E2E_PORT=3210`, deuxième serveur sur 3211), lancé en 4 parties comme la CI (`--shard=N/4`, même liste que `--list` : 1900 tests) : 1274 réussis, 625 sautés, 1 échec ponctuel (`reserver-sans-compte.spec.ts:560`, webkit-phone, délai dépassé pendant que je chargeais la machine), réussi 3 fois sur 3 rejoué seul : hors ticket.
+- Après les ajouts de la QA : `pnpm check` vert ; projets « …-views » : 42 réussis, 62 sautés (captures sur demande, tests réservés au téléphone ou à l'ordinateur, 2 `fixme` B1).
+
+### Critères d'acceptation
+- CA1 : ✅ unitaire (`formatWeekRange`, `getWeekDays`) + e2e (flèches, deux mois, deux années, « Aujourd'hui » → `/pro?view=week`).
+- CA2 : ✅ e2e (grille à 1280 px ; liste sur téléphone, à 320 px, à 200 % sur ordinateur ; aucun débordement). 360 px exact non testé (320, 393 et 412 px le sont).
+- CA3 : ✅ unitaire + e2e (bornes 8 h–18 h, heure de 128 px avec un rendez-vous de 15 min, 8 h–20 h sans plage).
+- CA4 : ❌ **bloquant B1** (voir revue). Le reste est vérifié : place et hauteur (15, 30, 60, 120 min), 24 px au moins, début – fin à 90 min, une ligne à 30 min, « Annulé », « … » + `title` + nom lu, nom tapé, passé sans fond et annulé gris (test ajouté T16b-12).
+- CA5 : ✅ unitaire (2, 3 blocs, colonne reprise, deux groupes, étendue affichée) + e2e (actif à gauche, 30 blocs de 15 min sans recouvrement).
+- CA6 : ✅ e2e (fond de l'en-tête = `--color-today-bg`).
+- CA7 : ✅ e2e (sept jours, lignes du Jour, « Aucun rendez-vous », « 10 rendez-vous », « Passé »).
+- CA8 : ✅ e2e (téléphone : une carte ; ordinateur : grille vide et carte dessous) ; agenda vide et « sans créneaux » : même aiguillage que le Jour (lecture de code, `contentKind`).
+- CA9 : ✅ e2e (« Nouveau » sur le bloc, annonce ; encadré hors semaine).
+- CA10 : ✅ e2e (`section` + `h3` lus « mardi 15 décembre » / « aujourd'hui, … », nom lu `appointmentLabelWithDay`, ordre des heures) ; focus visible : lecture de code (styles communs), non mesuré.
+- CA11 : ✅ axe sans violation dans les trois thèmes, fr et ar ; valeurs calculées par le développeur (toutes ≥ 5,1:1), non recalculées à la main par la QA.
+- CA12 : ✅ textes fr et ar identiques au tableau (8 clés).
+- CA13 : ✅ sauf la hauteur des blocs de 31 à 59 min (B1).
+- CA14 : ⚠️ captures faites par le développeur (non versionnées), non revues par la QA ; validation du porteur au 016-c.
+
+### Conditions de vérification
+Trois thèmes : ✅ (axe) ; police agrandie : ✅ ; 320 px et 1280 px : ✅ ; hors ligne : ✅ ; vide / erreur : ✅ ; valeurs extrêmes : ✅ sauf B1 ; arabe : ✅ ; clavier : ✅ (flèches au focus) ; mode sombre forcé : au 016-c.
+
+### Revue de code
+Bloquant :
+- **B1** `agenda-week.tsx` (`WeekBlock`, branche à trois lignes) — avec une heure de 4 em, un bloc de 40 min fait 39 px, 45 min 44 px, 50 min 49 px, alors que les trois lignes en demandent environ 51 : la ligne du statut est **cachée à 40 min, coupée à mi-hauteur à 45 min, rognée à 50 min** (mesuré dans Chromium et WebKit, capture faite). Le statut ne se voit plus que par la couleur du trait (maquette, partie 9, critère 7 : « aucune information portée par la couleur seule »). Correction proposée, **à valider par le designer** : quand les trois lignes ne tiennent pas (durée < 60 min avec une heure de 4 em), mettre l'icône du statut sur la ligne de l'heure (comme le bloc d'une ligne) et garder la ligne « mode + nom » ; ou passer l'heure à 8 em dès qu'un bloc dure moins de 60 min. Test prêt : `test.fixme("blocs de 40, 45 et 50 min : …")` dans `agenda-semaine.spec.ts`, à activer.
+
+Important :
+- (aucun)
+
+Mineur :
+- `e2e/playwright.config.ts` — les projets « …-views » sont les derniers : en CI, tous leurs tests tombent dans la partie 4/4 (92 sur 92 en local). Rien n'est sauté, la partie 4 est juste un peu plus longue ; à surveiller si la semaine et le mois grossissent.
+- `.env.example` sans ligne `AGENDA_VIEWS_VISIBLE=` (déjà signalé au 016-a ; chef de projet ou devops).
+
+Points signalés par le développeur :
+- (a) « Voir ce jour » → affichage Jour sans écrire le cookie : **conforme** à la maquette, partie 2.2 ; test ajouté (T16b-11). Reste à confirmer par le PO à la recette.
+- (b) blocs de 31 à 59 min : confirmé et classé **bloquant** (B1).
+- (c) CI : `pnpm test:e2e --shard=N/4` sans `--project` lance les huit projets ; chaque partie démarre les deux serveurs (le second après le premier, qui migre et charge la démonstration). Les quatre parties locales donnent exactement la liste de `--list` (1900) ; `grep` / `grepInvert` sur `@views-visible` sont complémentaires, aucun test ne tourne deux fois ni nulle part. Sautés dans les projets « …-views » : seulement les captures sur demande et les tests réservés au téléphone ou à l'ordinateur.
+- (d) `booking-services.int.test.ts` : **vrai défaut, hors ticket** → **BUG-004**. Reproduit 2 fois sur 6 et 1 fois sur 8 en lançant le fichier plusieurs fois en même temps (5 sur 5 seul) ; l'erreur est un interblocage PostgreSQL (`40P01`, Prisma `P2034`) entre deux insertions sur la contrainte d'exclusion, que `bookAppointment` ne traduit pas en « créneau pris ». Rien à voir avec 016-b.
+
+Le reste de la revue : architecture conforme (fonctions pures dans `packages/domain`, aucun `Intl` avec le fuseau du Maroc dans le navigateur — `formatWeekRange` met en forme un jour du calendrier en UTC, comme l'ADR 008 le permet ; données lues par `loadAgenda` déjà limité au professionnel connecté ; aucune mention de fuseau sur l'écran pro, testée en fr et ar) ; textes par clés fr / ar ; pas de secret ni de donnée personnelle.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- `agenda-semaine.spec.ts`, « revue + QA » : « Voir ce jour » sans changer le choix retenu (T16b-11) ; passés et annulés dans la grille (T16b-12) ; blocs de 40, 45 et 50 min (T16b-13, `test.fixme`, échoue aujourd'hui).
+- `booking-services.int.test.ts` : reproducteur BUG-004 désactivé (`it.skip`).
+
+### Contre-épreuves
+- `layoutWeekBlocks` : annulé placé avant l'actif → 3 tests unitaires et le test e2e de la grille échouent.
+- `agenda-screen.tsx` : « Voir ce jour » garde l'affichage affiché → T16b-11 échoue (`view=week` au lieu de `view=day`).
+- `agenda-week.tsx` : passé sur fond doux → T16b-12 échoue.
+- T16b-13 activé sur le code actuel → échoue (« Quarante »).
+Toutes annulées, site reconstruit, `git diff` sans changement de code.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur) ; lecteur d'écran réel non essayé ; arabe non relu par un locuteur natif ; captures du développeur non revues ; contrastes non recalculés à la main (axe seulement).
+
+### Questions
+- Designer : présentation d'un bloc de 31 à 59 min (B1) ; proposition par défaut ci-dessus.
+- PO : confirmer que « Voir ce jour » ne change pas l'affichage retenu (lecture de la maquette, partie 2.2).
 
 ## Recette PO (JJ/MM/AAAA)
 

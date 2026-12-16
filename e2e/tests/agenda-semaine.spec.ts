@@ -541,6 +541,107 @@ test.describe("agenda, affichage Semaine : liste (téléphone)", { tag: "@views-
   }
 });
 
+test.describe("agenda, affichage Semaine : revue + QA", { tag: "@views-visible" }, () => {
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.skip(isMobile, "grille : ordinateur");
+    await page.setViewportSize(DESKTOP);
+  });
+
+  test("« Voir ce jour » ouvre l'affichage Jour sans changer le choix retenu (maquette, partie 2.2)", async ({
+    page,
+  }) => {
+    await openAgenda(page, { appointments: [{ name: "Plus tard", startsAt: wk(1, 9, 0, 2) }] });
+    // Semaine choisie au sélecteur : la route pose le cookie et renvoie vers la semaine.
+    await page.goto(`/api/pro/agenda/affichage?view=week&date=${isoOf(wk(2, 0))}`);
+    await expect(ui.grid(page)).toBeVisible();
+    const viewCookie = async () =>
+      (await page.context().cookies()).find((cookie) => cookie.name === "agendaView")?.value;
+    expect(await viewCookie()).toBe("week");
+    await waitForHydration(page);
+    await ui.emptyCard(page).getByRole("link", { name: TEXT.fr.showDay }).click();
+    await expect(page).toHaveURL(new RegExp(`/pro\\?view=day&date=${isoOf(wk(1, 0, 0, 2))}$`));
+    await expect(page.locator("main a[data-appointment-id]")).toHaveCount(1);
+    expect(await viewCookie()).toBe("week");
+    // L'agenda rouvert sans adresse reprend la semaine.
+    await page.goto(AGENDA_PATH);
+    await expect(ui.grid(page)).toBeVisible();
+  });
+
+  test("passés : sans fond, texte pâle ; annulés : fond gris (grille)", async ({ page }) => {
+    const monday = dayStart(-7 - ((dayStart(0).getUTCDay() + 6) % 7));
+    await openAgenda(page, {
+      path: `${AGENDA_PATH}?view=week&date=${isoOf(monday)}`,
+      appointments: [
+        { name: "Imane Chraibi", startsAt: new Date(monday.getTime() + 10 * 3_600_000) },
+        {
+          name: "Omar Annulé",
+          startsAt: new Date(monday.getTime() + 2 * DAY_MS + 10 * 3_600_000),
+          status: "CANCELLED",
+          cancelledBy: "CLIENT",
+        },
+        // Un rendez-vous à venir : l'agenda n'est pas vide (sinon la carte 4a remplace la grille).
+        { name: "Plus tard", startsAt: wk(0, 9) },
+      ],
+    });
+    await expect(ui.grid(page)).toBeVisible();
+    const style = (name: string) =>
+      page.locator(`[data-week-block][title="${name}"]`).evaluate((node) => {
+        const probe = (variable: string) => {
+          const span = document.createElement("span");
+          span.style.color = `var(${variable})`;
+          node.parentElement!.append(span);
+          const value = getComputedStyle(span).color;
+          span.remove();
+          return value;
+        };
+        return {
+          background: getComputedStyle(node).backgroundColor,
+          color: getComputedStyle(node).color,
+          surface: probe("--color-surface"),
+          soft: probe("--color-primary-soft"),
+          muted: probe("--color-text-muted"),
+          cancelledBg: probe("--color-cancelled-bg"),
+        };
+      });
+    const past = await style("Imane Chraibi");
+    expect(past.background).toBe(past.surface);
+    expect(past.background).not.toBe(past.soft);
+    expect(past.color).toBe(past.muted);
+    await expect(page.locator(`[data-week-block][title="Imane Chraibi"]`)).toHaveAccessibleName(
+      /, réservé, passé$/,
+    );
+    const cancelled = await style("Omar Annulé");
+    expect(cancelled.background).toBe(cancelled.cancelledBg);
+    expect(cancelled.color).toBe(cancelled.muted);
+  });
+
+  // Revue + QA du 016-b, bloquant B1 : avec une heure de 4 em, un bloc de 31 à 55 min ne laisse pas la place à sa
+  // troisième ligne (icône et mot du statut), coupée ou cachée ; le statut n'est plus visible que par la couleur
+  // du trait (maquette, partie 9, critère 7). À activer avec la correction.
+  test.fixme("blocs de 40, 45 et 50 min : l'icône et le mot du statut restent entiers dans le bloc", async ({
+    page,
+  }) => {
+    await openAgenda(page, {
+      appointments: [
+        { name: "Quarante", startsAt: wk(0, 10), durationMin: 40 },
+        { name: "Quarante-cinq", startsAt: wk(1, 10), durationMin: 45 },
+        { name: "Cinquante", startsAt: wk(2, 10), durationMin: 50, status: "CONFIRMED" },
+      ],
+    });
+    for (const name of ["Quarante", "Quarante-cinq", "Cinquante"]) {
+      const block = page.locator(`[data-week-block][title="${name}"]`);
+      const clipped = await block.evaluate((node) => {
+        const bottom = node.getBoundingClientRect().bottom;
+        return [...node.querySelectorAll("svg")].some(
+          (icon) => icon.getBoundingClientRect().bottom > bottom + 0.5,
+        );
+      });
+      expect(clipped, name).toBe(false);
+      expect(await block.evaluate((node) => node.scrollHeight <= node.clientHeight + 1), name).toBe(true);
+    }
+  });
+});
+
 test.describe("agenda, affichage Semaine : accessibilité", { tag: "@views-visible" }, () => {
   for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
     test(`${theme} : axe sans violation bloquante, fr et ar, avec rendez-vous et semaine vide`, async ({
