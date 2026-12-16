@@ -711,3 +711,77 @@ test.describe("clavier (CA12)", () => {
     await expect(page.getByRole("link", { name: TEXT.fr.finish })).toBeFocused();
   });
 });
+
+// Revue + QA du 16/12/2026 : témoin rejoué ailleurs, falsifié ou visant un rendez-vous annulé ; champs piégés.
+test.describe("témoin de C3 et champs piégés (revue + QA)", () => {
+  test("témoin d'un professionnel rejoué chez un autre, signature changée, rendez-vous annulé : C1, sans message", async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "une fois suffit");
+    const first = setup();
+    const other = setup();
+    await page.goto(first.path);
+    await fillAndSubmit(page, "Salma", uniquePhone().typed);
+    await expect(page).toHaveURL(`/${first.slug}/merci`, AFTER_SUBMIT);
+    const cookie = (await context.cookies()).find((candidate) => candidate.name === "rdv_booking")!;
+
+    // Même valeur, posée pour les pages de l'autre professionnel : la réservation n'est pas la sienne.
+    await context.addCookies([{ ...cookie, path: `/${other.slug}` }]);
+    await page.goto(`/${other.slug}/merci`);
+    await expect(page).toHaveURL(`/${other.slug}`);
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+
+    // Signature changée d'un caractère : refusée.
+    const signature = cookie.value.split(".")[2]!;
+    const forged = `${cookie.value.slice(0, -signature.length)}${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`;
+    await context.addCookies([{ ...cookie, value: forged }]);
+    await page.goto(`/${first.slug}/merci`);
+    await expect(page).toHaveURL(`/${first.slug}`);
+
+    // Témoin juste, mais rendez-vous annulé depuis : plus rien à montrer.
+    await context.addCookies([cookie]);
+    await page.goto(`/${first.slug}/merci`);
+    await expect(page).toHaveURL(`/${first.slug}/merci`);
+    runSql(
+      `UPDATE "Appointment" SET "status" = 'CANCELLED', "cancelledAt" = now(), "cancelledBy" = 'PROFESSIONAL' ` +
+        `WHERE "professionalId" = (SELECT "id" FROM "Professional" WHERE "slug" = '${first.slug}');`,
+    );
+    await page.goto(`/${first.slug}/merci`);
+    await expect(page).toHaveURL(`/${first.slug}`);
+  });
+
+  test("nom avec balises et guillemets : gardé tel quel, jamais interprété ; créneau piégé dans l'adresse : C1", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "une fois suffit");
+    const { slug, path } = setup();
+    const dialogs: string[] = [];
+    page.on("dialog", (dialog) => {
+      dialogs.push(dialog.message());
+      void dialog.dismiss();
+    });
+    const trapped = `<img src=x onerror=alert(1)>'"; DROP TABLE "Client";--`;
+    await page.goto(path);
+    // Fixe refusé par le serveur : la page revient avec la saisie, sans l'interpréter.
+    await fillAndSubmit(page, trapped, "+212 5 22 12 34 56");
+    await expect(ui.phone(page)).toHaveAttribute("aria-invalid", "true", AFTER_SUBMIT);
+    await expect(ui.name(page)).toHaveValue(trapped);
+    await expect(page.locator("main img")).toHaveCount(0);
+    const number = uniquePhone();
+    await ui.phone(page).fill(number.typed);
+    await ui.submit(page).click();
+    await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
+    const [saved] = readAppointments(slug);
+    expect(saved?.bookedName).toBe(trapped);
+    expect(saved?.clientName).toBe(trapped);
+    expect(dialogs).toEqual([]);
+
+    for (const creneau of [`' OR 1=1--`, `2026-12-16T09:00Z<script>`, `2026-12-16T09:00Z&creneau=x`]) {
+      await page.goto(`/${slug}/reserver?creneau=${encodeURIComponent(creneau)}`);
+      await expect(page).toHaveURL(new RegExp(`/${slug}(\\?jour=[0-9-]+)?$`));
+    }
+  });
+});
