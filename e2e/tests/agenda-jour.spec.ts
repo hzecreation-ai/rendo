@@ -166,6 +166,16 @@ const ui = {
   filledButtons: (page: Page) => page.locator("main a.bg-primary, main button.bg-primary"),
 };
 
+/**
+ * Page hydratée : les effets du premier rendu ont tourné (la barre d'onglets publie sa hauteur dans le même rendu
+ * que celui où l'agenda lance sa minuterie et écoute le retour sur l'onglet).
+ */
+async function waitForHydration(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue("--pro-tab-bar-height")))
+    .not.toBe("");
+}
+
 /** Demande une mise à jour tout de suite (comme un retour sur l'onglet) au lieu d'attendre 30 s. */
 async function triggerUpdate(page: Page) {
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
@@ -649,6 +659,120 @@ test.describe("agenda : thèmes, petit écran, police agrandie, valeurs extrême
       new RegExp(`^${hm("18 h 00")} à ${hm("20 h 00")}, Longue séance`),
     );
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+// Ajouts de la passe « revue + QA » (16/12/2026) : menu selon l'écran, garde de la route, minuterie de 30 s en
+// pause quand la page est cachée, `updateFailed` au troisième échec.
+test.describe("agenda : menu, route et mise à jour (revue + QA)", () => {
+  test("menu : sur le côté sur ordinateur, onglets en bas sur téléphone, entrée en cours marquée", async ({
+    page,
+    isMobile,
+  }) => {
+    await openAgenda(page);
+    const side = page
+      .locator("header nav")
+      .filter({ has: page.getByRole("link", { name: TEXT.fr.navAgenda }) });
+    const tabs = page.locator("nav.sticky");
+    const visibleNav = isMobile ? tabs : side.first();
+    await expect(isMobile ? side.first() : tabs).toBeHidden();
+    await expect(visibleNav).toBeVisible();
+    await expect(visibleNav).toHaveAttribute("aria-label", TEXT.fr.nav);
+    await expect(visibleNav.getByRole("link", { name: TEXT.fr.navAgenda })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(visibleNav.getByRole("link", { name: TEXT.fr.navLink })).not.toHaveAttribute("aria-current");
+    await expect(page.locator("summary", { hasText: TEXT.fr.menu })).toBeHidden();
+    if (isMobile) {
+      // Les onglets restent collés en bas de l'écran.
+      const box = (await tabs.boundingBox())!;
+      expect(box.y + box.height).toBeGreaterThan(page.viewportSize()!.height - 2);
+    }
+    await visibleNav.getByRole("link", { name: TEXT.fr.navLink }).click();
+    await expect(page).toHaveURL(/\/pro\/lien$/);
+    const navOnLink = isMobile ? page.locator("nav.sticky") : page.locator("header nav").first();
+    await expect(navOnLink.getByRole("link", { name: TEXT.fr.navLink })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  test("route de l'agenda : 403 tant que la mise en route n'est pas finie, sans données", async ({
+    page,
+  }) => {
+    await signIn(page);
+    const response = await page.request.get(`/api/pro/agenda?date=${isoDay(0)}`, { maxRedirects: 0 });
+    expect(response.status()).toBe(403);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(await response.text()).toBe("");
+  });
+
+  test("mise à jour toutes les 30 s, en pause quand la page est cachée, tout de suite au retour", async ({
+    page,
+  }) => {
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
+    addWeeklyAvailability(email);
+    // Horloge de la page maîtrisée par le test (la connexion est faite avant, avec l'horloge réelle).
+    await page.clock.install();
+    await page.goto(AGENDA_PATH);
+    await expect(ui.period(page)).toContainText("Aujourd'hui");
+    await waitForHydration(page);
+    const calls: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/pro/agenda") calls.push(request.url());
+    });
+    await page.clock.runFor(29_000);
+    // Laisse à une requête éventuelle le temps d'apparaître (temps réel) avant de compter.
+    await page.waitForTimeout(500);
+    expect(calls).toHaveLength(0);
+    // Réponse attendue : la minuterie suivante n'est relancée qu'après elle.
+    const firstAnswer = page.waitForResponse((response) => response.url().includes("/api/pro/agenda?"));
+    await page.clock.runFor(2_000);
+    await firstAnswer;
+    expect(calls).toHaveLength(1);
+    // since = l'instant du serveur au premier affichage, renvoyé tel quel.
+    expect(new URL(calls[0]!).searchParams.get("since")).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+    // Page cachée : plus rien ne part, même après plusieurs minutes.
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await page.clock.runFor(180_000);
+    await page.waitForTimeout(500);
+    expect(calls).toHaveLength(1);
+
+    // Retour sur l'onglet : une requête aussitôt.
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect.poll(() => calls.length).toBe(2);
+  });
+
+  test("mise à jour en échec : rien les deux premières fois, « updateFailed » à la troisième, effacé au succès", async ({
+    page,
+  }) => {
+    await openAgenda(page, { appointments: [{ name: "Omar Kettani", startsAt: at(2, 9) }] });
+    await waitForHydration(page);
+    const updateFailed = page.getByText("L'agenda n'a pas pu être mis à jour. Nouvel essai dans un instant.");
+    await page.route("**/api/pro/agenda?*", (route) => route.fulfill({ status: 500 }));
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      const answered = page.waitForResponse((response) => response.url().includes("/api/pro/agenda?"));
+      await triggerUpdate(page);
+      await answered;
+      // La page doit avoir fini de traiter l'échec : une nouvelle demande annulerait celle en cours (WebKit).
+      await page.waitForTimeout(300);
+      if (attempt < 3) await expect(updateFailed).toHaveCount(0);
+    }
+    await expect(updateFailed).toBeVisible();
+    // Le contenu reste à l'écran.
+    await expect(page.getByText(TEXT.fr.emptyDay)).toBeVisible();
+    await page.unroute("**/api/pro/agenda?*");
+    await triggerUpdate(page);
+    await expect(updateFailed).toHaveCount(0);
   });
 });
 
