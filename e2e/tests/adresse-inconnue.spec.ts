@@ -238,7 +238,17 @@ test.describe("cas 2 : lien de professionnel inconnu, une seule langue", () => {
       await expect(page.getByRole("heading", { level: 1, name: texts.title })).toBeVisible();
       await expect(page.getByText(texts.text)).toBeVisible();
       await expect(page.getByRole("link", { name: texts.home })).toHaveAttribute("href", texts.homeHref);
-      await expect(page.getByRole("link", { name: texts.logo })).toHaveAttribute("href", texts.homeHref);
+      const logo = page.getByRole("link", { name: texts.logo });
+      await expect(logo).toHaveAttribute("href", texts.homeHref);
+      // Ajouté par la QA (BUG-005) : même logo que partout, nom dessiné dans la langue de la page, dans les
+      // couleurs du logo (symbole prune, nom encre prune), dessins cachés au lecteur d'écran, aucun <text>.
+      await expect(logo.locator("[data-wordmark]")).toHaveAttribute("data-wordmark", locale);
+      await expect(logo.locator("svg text")).toHaveCount(0);
+      for (const drawing of await logo.locator("svg").all())
+        await expect(drawing).toHaveAttribute("aria-hidden", "true");
+      await expect(logo.locator("[data-logo-mark]")).toHaveCSS("color", "rgb(91, 42, 99)");
+      await expect(logo.locator("[data-wordmark] path")).toHaveCSS("fill", "rgb(42, 24, 48)");
+      await expect(logo.locator(".sr-only")).toHaveText(locale === "fr" ? "Rendo" : "روندو");
     });
 
     test(`${locale} : axe sans violation critique ou sérieuse ; 320 px à 200 % sans texte coupé`, async ({

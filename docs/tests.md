@@ -582,6 +582,24 @@ Contre-épreuves (revue + QA, 2ᵉ passe, 16/12/2026) : seuil de 2 lignes à 40 
 Contrastes (CA11), calculés à partir des valeurs des thèmes (formule WCAG) : mot « Réservé » sur fond doux 5,10:1 (Argile), 5,38:1 (Nuit et safran), 5,75:1 (Encre) ; « Confirmé » 5,22 / 5,50 / 5,88 ; texte des blocs 13,1 / 14,4 / 16,4 ; annulés (texte pâle sur gris) 6,03 / 6,25 / 5,60 ; passés (texte pâle sur blanc) 7,10 / 7,37 / 6,61. Aucune valeur sous 4,5:1 ; axe sans violation « color-contrast ».
 
 Non couvert : téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif ; mode sombre forcé (016-c).
+
+### 7.12 Logo de Rendo dans l'espace du professionnel (BUG-005) — décision 29 ; `logo.md`, « Dans l'espace du professionnel » ; ADR 007, complément du 2026-12-16
+Fichiers : `apps/web/src/styles/themes/logo-tokens.test.ts` (unitaire) ; e2e `logo-espace-pro.spec.ts`, `presentation.spec.ts` (logo de la présentation), `adresse-inconnue.spec.ts` (logo de la page introuvable) ; captures à la demande : `captures-bug005.spec.ts` (`CAPTURES_DIR`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB5-01 | couleurs propres au logo (CA2) | `--logo-mark` `#5b2a63` et `--logo-text` `#2a1830` définis une seule fois sur `:root`, jamais redéfinis par un thème ; contraste ≥ 7:1 sur `--color-nav-bg`, `--color-surface`, `--color-bg` des quatre jeux ; ni `bg-primary`, `text-primary` ni `font-heading` dans les composants du logo | unitaire |
+| TB5-02 | logo identique dans les trois thèmes (CA1 à CA4) | agenda et P2, trois thèmes × fr/ar, quatre projets : symbole `rgb(91, 42, 99)`, nom = SVG à un seul chemin sans `<text>`, rempli de `rgb(42, 24, 48)`, mêmes tailles d'un thème à l'autre ; variante `ar` sur une page arabe ; symbole à droite en arabe ; aucune transformation ni `scale` ; aucun texte visible, texte caché « Rendo » / « روندو » ; arche provisoire absente | e2e |
+| TB5-03 | lecteur d'écran et lien (CA5) | menu : lien vers `/pro`, nom « Rendo, votre agenda » / « روندو، جدول مواعيدكم » ; mise en route (P2, P3) : pas de lien ; dessins `aria-hidden` ; axe sans erreur critique ni sérieuse (Chromium) | e2e |
+| TB5-04 | petit écran (CA6, CA7) | 360 px : symbole visible dans la barre du haut ; 320 px et 200 % (agenda, P2, fr et ar) : texte du logo à 36 px, nom à sa hauteur en em, symbole > 50 px, rien de rogné, aucun défilement de côté | e2e (Chromium) |
+| TB5-05 | poids des polices (ADR 007) | agenda (trois thèmes × fr/ar) et P2 (Argile, fr/ar), cache vide : une seule famille (celle du thème), aucune requête Fraunces ni Noto Naskh Arabic, ≤ 100 Ko (mesuré : fr 30,7 à 39,3 Ko ; ar 52,9 à 96,1 Ko) | e2e (Chromium téléphone) |
+| TB5-06 | même logo sur la présentation et la page introuvable | variante de la langue, aucun `<text>`, dessins cachés ; page introuvable (QA) : couleurs du logo et texte caché | e2e |
+
+Contre-épreuves (revue + QA, 16/12/2026) : `font-family: var(--font-fraunces)` remis sur `.product-logo` et nom arabe retourné (`scaleX(-1)`) → les deux tests de poids, le test du menu et celui de P2 échouent (4 échecs) ; annulées, site reconstruit.
+
+Comparaison avec `develop` (revue + QA) : présentation fr/ar et page introuvable, ordinateur et téléphone, différences de pixels limitées à la boîte du logo ; écart symbole-nom 8 → 10 à 11 px (0,55 em), symbole de la page introuvable 30 → 32 px, lissage du nom en niveaux de gris au lieu du lissage du texte.
+
+Non couvert : téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

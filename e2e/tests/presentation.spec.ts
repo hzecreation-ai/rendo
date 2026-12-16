@@ -483,7 +483,13 @@ test.describe("accessibilité (CA8)", () => {
         .getByRole("banner")
         .getByRole("link", { name: locale === "fr" ? "Rendo, accueil" : "روندو، الصفحة الرئيسية" });
       await expect(logo).toHaveAttribute("href", PAGE_PATHS[locale]);
-      await expect(logo.locator("svg")).toHaveAttribute("aria-hidden", "true");
+      // Symbole et nom dessiné (BUG-005) : tous deux cachés au lecteur d'écran ; le nom est un tracé, sans <text>.
+      const drawings = logo.locator("svg");
+      await expect(drawings).toHaveCount(2);
+      for (const drawing of await drawings.all())
+        await expect(drawing).toHaveAttribute("aria-hidden", "true");
+      await expect(logo.locator("[data-wordmark]")).toHaveAttribute("data-wordmark", locale);
+      await expect(logo.locator("svg text")).toHaveCount(0);
     }
   });
 });

@@ -1,0 +1,27 @@
+/*
+ * Logo de Rendo (docs/design/logo.md, décision 29 ; partie « Dans l'espace du professionnel », BUG-005).
+ * Le logo garde ses propres couleurs et ses propres polices partout, y compris dans l'espace du professionnel
+ * habillé par son thème : ces deux variables sont définies une seule fois, ici, hors des jeux de valeurs, et
+ * aucun `data-theme` ne les redéfinit (vérifié par `logo-tokens.test.ts`).
+ * - `--logo-mark` : symbole « jour entouré », prune ;
+ * - `--logo-text` : nom, encre prune.
+ * Contrastes sur les fonds des trois thèmes et de l'identité du produit : 9,7:1 au moins (logo.md).
+ */
+:root {
+  --logo-mark: #5b2a63;
+  --logo-text: #2a1830;
+}
+
+@layer components {
+  /*
+   * Le logo n'utilise aucune police (ADR 007, complément du 2026-12-16) : le nom est dessiné en tracés
+   * (`product-wordmark.tsx`), rempli de la couleur du texte. Aucune `font-family` ici.
+   */
+  .product-logo {
+    color: var(--logo-text);
+  }
+
+  .product-logo-mark {
+    color: var(--logo-mark);
+  }
+}
