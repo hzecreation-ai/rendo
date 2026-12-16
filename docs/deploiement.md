@@ -192,6 +192,7 @@ Onglet **Environment** du service `rendo-recette`.
 | `RESEND_API_KEY` | **saisie par le porteur** | ticket 012 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **saisies par le porteur** | ticket 013 |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | **saisies par le porteur** (numéro de test de Meta en recette) | ticket 021-z |
+| `WHATSAPP_MODE` | réglage public, sans secret : `fake` (ou absente) = faux service WhatsApp, rien ne part ; `real` = vrai envoi par Meta, qui exige `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` ; toute autre valeur est refusée (erreur à la création du client ; code au ticket 021-a, `createWhatsAppClient`) | `real` en recette au ticket 021-z ; absente avant |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | **saisies par le porteur** (projet LiveKit de test) | ticket 022-z |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** | ticket 024 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
