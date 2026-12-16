@@ -346,6 +346,30 @@ test.describe("parcours C1 → C2 → C3 (CA1, CA4 à CA7)", () => {
     await expect(page).toHaveURL(`/${third.slug}/merci`, AFTER_SUBMIT);
     expect(readAppointments(third.slug)[0]?.phoneE164).toBe(withZero.e164);
   });
+
+  // BUG-003 : un numéro copié depuis WhatsApp ou les contacts d'un téléphone en arabe porte des marques invisibles.
+  for (const locale of LOCALES) {
+    test(`${locale} : numéro collé avec des marques de direction invisibles : accepté (BUG-003)`, async ({
+      page,
+      context,
+      baseURL,
+      browserName,
+    }) => {
+      test.skip(browserName !== "chromium", "une fois suffit (règles couvertes par les tests unitaires)");
+      await useLocale(context, baseURL, locale);
+      const number = uniquePhone();
+      const pasted =
+        locale === "fr"
+          ? `\u202A${number.typed.replace(/ /g, "\u00A0")}\u202C`
+          : `\u2066${toEasternDigits(number.typed)}\u2069\u200F`;
+      const { slug, path } = setup();
+      await page.goto(path);
+      await fillAndSubmit(page, locale === "fr" ? "Salma" : "سلمى", pasted, locale);
+      await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
+      await expect(page.getByText(TEXT[locale].remindersInfo(number.spoken))).toBeVisible();
+      expect(readAppointments(slug)[0]?.phoneE164).toBe(number.e164);
+    });
+  }
 });
 
 test.describe("adresse de C2 sans créneau valable : retour à C1 sans message (CA1)", () => {

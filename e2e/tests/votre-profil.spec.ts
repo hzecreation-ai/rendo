@@ -1,6 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { createProfessionalProfile, type ProfessionalTheme, uniqueMobile } from "./helpers/database";
+import {
+  createProfessionalProfile,
+  type ProfessionalTheme,
+  readJson,
+  uniqueMobile,
+} from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 
 // Ticket 009 : écran P2 « Votre profil » (nom, métier, numéro WhatsApp déclaré), fr et ar, trois thèmes.
@@ -331,6 +336,44 @@ test.describe("P2 en arabe", () => {
     await expect(page).toHaveURL(/\/pro\/creneaux$/);
     await expect(page.getByRole("heading", { level: 1, name: "أوقاتكم المتاحة" })).toBeVisible();
   });
+});
+
+// BUG-003 : un numéro copié depuis WhatsApp ou les contacts d'un téléphone en arabe porte des marques invisibles.
+test.describe("P2 : numéro collé avec des marques de direction invisibles (BUG-003)", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : remis en groupes à la sortie du champ, puis enregistré`, async ({
+      page,
+      baseURL,
+      browserName,
+    }) => {
+      test.skip(browserName !== "chromium", "une fois suffit (règles couvertes par les tests unitaires)");
+      await signIn(page);
+      const e164 = uniqueMobile();
+      const word = uniqueWord();
+      const national = typed(e164);
+      let phone = field.phone(page);
+      let pasted = `\u202A${national.replace(/ /g, "\u00A0")}\u202C`;
+      let name = page.getByLabel("Votre nom", { exact: true });
+      let submit = page.getByRole("button", { name: "Continuer" });
+      if (locale === "ar") {
+        await useArabic(page, baseURL);
+        await page.goto(PROFILE_PATH);
+        phone = page.getByLabel("رقمكم على واتساب");
+        name = page.getByLabel("اسمكم", { exact: true });
+        submit = page.getByRole("button", { name: "متابعة" });
+        pasted = `\u2066${national.replace(/\d/g, (digit) => String.fromCharCode(0x0660 + Number(digit)))}\u2069\u200F`;
+      }
+      await name.fill(`Nadia ${word}`);
+      await phone.fill(pasted);
+      await phone.blur();
+      await expect(phone).toHaveValue(national.slice(1));
+      await submit.click();
+      await expect(page).toHaveURL(/\/pro\/creneaux$/);
+      expect(
+        readJson<string>(`SELECT "declaredPhoneE164" FROM "Professional" WHERE "slug" = 'nadia-${word}'`),
+      ).toBe(e164);
+    });
+  }
 });
 
 test.describe("P2 dans les trois thèmes (axe, petit écran)", () => {

@@ -77,15 +77,53 @@ describe("numéro WhatsApp du client (ticket 015, CA1 quater, tableau des numér
 
   // BUG-003 : un numéro copié depuis WhatsApp ou les contacts d'un téléphone en arabe porte souvent des marques de
   // direction invisibles (U+200E, U+200F, U+202A…U+202E, U+2066…U+2069) ; elles font refuser un numéro juste.
-  // À réactiver avec la correction de `cleanPhoneInput`.
-  it.skip("BUG-003 : marques de direction invisibles autour d'un numéro collé : ignorées", () => {
+  // Corrigé dans `cleanPhoneInput`.
+  it("BUG-003 : marques de direction invisibles autour d'un numéro collé : ignorées", () => {
     for (const input of [
       "‪+212 6 12 34 56 78‬",
       "‎+212 6 12 34 56 78",
       "+212612345678‏",
       "⁦+212 6 12 34 56 78⁩",
+      // Les mêmes, écrites en échappements pour être lisibles, et les autres marques.
+      "\u202A+212 6 12 34 56 78\u202C",
+      "\u202B+212 6 12 34 56 78\u202C",
+      "\u202D+212 6 12 34 56 78\u202C",
+      "\u202E+212 6 12 34 56 78\u202C",
+      "\u2067+212 6 12 34 56 78\u2069",
+      "\u2068+212 6 12 34 56 78\u2069",
+      "\u200F\u200E+212\u200E 6\u200E 12\u200E 34\u200E 56\u200E 78",
+      "\u061C+212 6 12 34 56 78",
+      "\uFEFF+212 6 12 34 56 78\u200B",
+      "\u2060+212\u200D612345678\u200C",
+      // Espaces insécables entre les groupes.
+      "+212\u00A06\u00A012\u00A034\u00A056\u00A078",
+      "+212\u202F6\u202F12\u202F34\u202F56\u202F78",
+      "\u202A06\u00A012\u00A034\u00A056\u00A078\u202C",
+      // Chiffres arabes orientaux entourés de marques (téléphone réglé en arabe).
+      "\u200F٠٦١٢٣٤٥٦٧٨\u200F",
+      "\u2066+٢١٢ ٦ ١٢ ٣٤ ٥٦ ٧٨\u2069",
     ]) {
       expect(parseClientPhone(input), JSON.stringify(input)).toEqual({ ok: true, e164: "+212612345678" });
+    }
+  });
+
+  it("BUG-003 : numéro étranger collé avec des marques : accepté ; marques seules : refusé", () => {
+    expect(parseClientPhone("\u202A+33 6 12 34 56 78\u202C")).toEqual({ ok: true, e164: "+33612345678" });
+    expect(parseClientPhone("\u200E\u200F\u202A\u202C")).toEqual({ ok: false });
+    expect(parseClientPhone("\u202A+212 6 12 34\u202C")).toEqual({ ok: false });
+  });
+
+  it("BUG-003 (garde-fou QA) : des marques invisibles ne font jamais accepter un numéro faux", () => {
+    for (const input of [
+      "\u202A0512345678\u202C", // fixe marocain
+      "\u202A+212 5 12 34 56 78\u202C",
+      "\u200F06 12 34 56 7\u200F", // trop court
+      "\u200F06 12 34 56 789\u200F", // trop long
+      "\u2066+33 6 12 34\u2069", // étranger incomplet
+      "\u202A06 12 34 5O 78\u202C", // lettre O au lieu d'un zéro
+      "\u202A+212 6 12 34 56 78\u202C+", // « + » au milieu
+    ]) {
+      expect(parseClientPhone(input), JSON.stringify(input)).toEqual({ ok: false });
     }
   });
 });
