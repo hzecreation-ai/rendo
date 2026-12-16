@@ -269,7 +269,89 @@ C2 (`/{slug}/reserver?creneau=AAAA-MM-JJTHH:MMZ`) et C3 (`/{slug}/merci`) faits 
 - Arabe : textes repris du ticket ; relecture par un arabophone toujours souhaitable.
 - **Non vérifié sur appareil** (téléphone Android du porteur, iPhone) : seulement dans les navigateurs de Playwright (Chromium et WebKit, téléphone et ordinateur).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : vert.** Réservation sûre (aucun doublon, créneau revérifié, témoin de C3 solide), textes conformes, R1 et R2 du ticket 014 faits ; un bug mineur hors du tableau des numéros (BUG-003) et des remarques mineures. Passe faite sur `qa/015` (depuis 898d57d) ; code relu : `git diff 9dd9e4c..HEAD -- apps packages e2e`.
+
+### Suite complète
+- `pnpm install --frozen-lockfile`, `pnpm check` : vert. Tests : racine 55, i18n 49, domaine 307, intégrations 8, base 129, web 235 (= 783, 0 échec) ; build vert.
+- `E2E_PORT=3282 pnpm test:e2e` : **1102 réussis, 522 sautés, 0 échec** (6,2 min). Fichier du ticket : 79 passages réussis sur les quatre navigateurs, aucun dépassement de délai.
+- Après les ajouts de la QA : les 2 nouveaux tests e2e réussis (Chromium téléphone et ordinateur) ; domaine 7 réussis + 1 sauté (reproducteur BUG-003).
+- Journal du serveur pendant les e2e : seul « Écran C1 : créneaux illisibles { name: 'RangeError' } », voulu par le test du fuseau abîmé du 014 ; aucun numéro ni adresse IP dans les journaux.
+
+### Critères d'acceptation
+- CA1 : ✅ e2e (parcours fr/ar, adresse de C2 sans créneau valable → C1) + captures (en-tête sans lien de langue, carte, deux champs, mention avant « Réserver »).
+- CA1 bis : ✅ e2e (« Changer » → C1 sur le jour, saisie remise ; saisie remise après « créneau pris » ; `sessionStorage` effacé sur C3 : lecture de code).
+- CA1 ter : ✅ unitaire (1 à 60, emoji = 2) + CHECK en base + e2e (`maxlength`, `dir="auto"`, `autocomplete="name"`).
+- CA1 quater : ✅ tableau complet en unitaire et e2e ; essais QA en plus : `212612345678`, `+212 (0)6…`, `0033…`, tirets et points, chiffres persans (۰…۹) acceptés ; `+212 8…`, numéro trop long refusés. Voir BUG-003 (marques de direction invisibles d'un numéro collé).
+- CA1 quinquies : ✅ e2e (focus sur le premier champ en erreur, `aria-invalid`, `aria-describedby`, Entrée = « Réserver ») + capture (bord framboise et icône).
+- CA2 : ✅ intégration en parallèle (`booking.int.test.ts`, `booking-services.int.test.ts`) + e2e (pris, plage retirée) ; contrainte d'exclusion `Appointment_no_overlap` vérifiée dans la base.
+- CA3 : ✅ intégration (même clé envoyée deux fois en même temps puis une troisième) + e2e (double appui, « Retour » depuis C3, sans JavaScript, hors ligne). La relecture après conflit se fait bien hors de la transaction (leçon BUG-001).
+- CA4 : ✅ intégration (fiche retrouvée, nom inchangé, `bookedName` gardé).
+- CA5 : ✅ unitaire + e2e (fuseau `Europe/Paris` enregistré, vide sans JavaScript ; langue des rappels ; mode de la plage, revérifié).
+- CA6 : ✅ unitaire + intégration (`PLANNED` / `SKIPPED`), aucun envoi.
+- CA7, CA7 bis : ✅ e2e + captures (jour en entier, `time.oneZone`, mode et phrase, numéro groupé dans `<bdi dir="ltr">`, lu de gauche à droite en arabe : vérifié à l'agrandi).
+- CA7 ter : ✅ e2e (focus sur le titre, « Terminé » → `/{slug}`, recharger n'écrit rien, adresse sans donnée du client, autre navigateur → C1) ; ajouts QA : témoin rejoué chez un autre professionnel, signature changée, rendez-vous annulé → C1 sans message.
+- CA7 quater : ✅ e2e (Paris).
+- CA8 : ✅ unitaire (5 règles, ordre, rien compté pour une clé connue) + intégration (6ᵉ réservation du même numéro) ; valeurs conformes à la réponse de l'architecte.
+- CA9 : ✅ unitaire (`+2126••••12`, ni IP ni message d'erreur dans le journal).
+- CA10 : ✅ hors essai sur appareil et validation des captures par le porteur (voir « Non vérifié »).
+- CA11 : ✅ phrase sans case à cocher (décision 41), avec le nom du professionnel et « Rendo », avant le bouton ; pas encore de lien `common.privacy` (ticket 037, prévu par le critère).
+- CA12 : ✅ e2e (48 px, 320 px à 200 % trois thèmes fr/ar, numéro le plus long visible, clavier seul, nom lu « Changer de créneau ») + captures.
+- R1 (014) : ✅ e2e (`aria-current` sur le jour touché pendant le chargement, un seul jour mis en avant). R2 (014) : ✅ e2e (encadré « aucun créneau » `role="alert"`, focalisé, sans « créneau pris »).
+
+### Conditions de vérification
+Thèmes A, B, C : ✅ (axe et 320 px à 200 % dans les trois, captures) ; police agrandie : ✅ (200 %) ; petit écran et ordinateur : ✅ ; hors ligne : ✅ ; états erreur, en cours, trop d'essais (unitaire), créneau pris : ✅ ; valeurs extrêmes : ✅ ; fr et ar, numéro de gauche à droite : ✅ ; clavier : ✅ ; thème sombre : sans objet ; sans JavaScript : ✅.
+
+### Textes
+Script QA : les 29 clés des tableaux « Textes exacts » (58 textes fr et ar) sont identiques aux fichiers `booking.json`, `time.json` et `common.json`.
+
+### Sûreté et vie privée (revue de code)
+- Témoin `rdv_booking` : HMAC-SHA-256 avec préfixe propre, comparaison à temps constant, longueur bornée, UUID et heure validés ; contient seulement l'identifiant et l'heure d'expiration ; C3 relit par identifiant **et** professionnel du lien, rendez-vous non annulé.
+- Cloisonnement : tout passe par `forProfessional` ; seule exception nommée `findBookingReceipt`.
+- Injection : requêtes Prisma paramétrées ; `creneau` lu par une forme stricte ; champs bornés avant tout (`BOOKING_FIELD_LIMITS`) ; React échappe la saisie renvoyée.
+- `libphonenumber-js` n'arrive pas dans le JavaScript envoyé au navigateur (recherche dans `.next/static`).
+- Migration : nouvelle seule, aucune ancienne touchée. Essayée par la QA sur une base jetable avec des rendez-vous existants : nom de la fiche nettoyé, coupé à 60 caractères, « ? » si la fiche n'a que des espaces ; contrainte et index unique posés. Non réversible (pas de retour en arrière avec Prisma ; `clientTimeZone` devenu facultatif) : normal ici.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun dans le périmètre)
+
+Mineur :
+- `apps/web/src/app/(app)/[slug]/reserver/actions.ts` (commentaire « jamais d'un champ du formulaire ») : le `slug` lié par `.bind` est renvoyé par le navigateur avec le formulaire et peut être changé. Sans conséquence : tout est revérifié pour le professionnel de ce `slug` (comme si le client ouvrait son lien). Commentaire à préciser au prochain passage.
+- Double envoi simultané de la même clé : les limites par numéro et par professionnel sont comptées deux fois (une seule réservation). Sans gêne réelle (5 par heure).
+- Français : aucune espace insécable avant « : » dans les textes ; sur téléphone, « Numéro étranger » finit une ligne et « : remplacez… » commence la suivante (capture C2). Vaut pour tous les textes du projet : à proposer au PO (règle de typographie générale), pas à corriger dans ce ticket.
+- BUG-003 (hors du tableau du ticket, touche aussi P2) : un numéro **collé** depuis WhatsApp ou les contacts d'un téléphone en arabe porte souvent des marques de direction invisibles ; il est refusé. Correction d'une ligne dans `cleanPhoneInput` ; reproducteur désactivé ajouté.
+
+### Petites corrections faites par la QA
+- Aucune dans le code.
+
+### Tests ajoutés par la QA
+- e2e `reserver-sans-compte.spec.ts`, « témoin de C3 et champs piégés (revue + QA) » :
+  - « témoin d'un professionnel rejoué chez un autre, signature changée, rendez-vous annulé : C1, sans message » ;
+  - « nom avec balises et guillemets : gardé tel quel, jamais interprété ; créneau piégé dans l'adresse : C1 ».
+- Unitaire désactivé `client-details.test.ts`, « BUG-003 : marques de direction invisibles… » (rouge si réactivé, vérifié).
+- `docs/tests.md` : section 7.10 (cas T15-01 à T15-13).
+
+### Contre-épreuves (toutes annulées, `git diff` du code vide ensuite)
+- Vérification de signature du témoin retirée (`booking-receipt-cookie.ts`) → « refuse un témoin absent, abîmé, faux… » rouge.
+- Relecture par la clé après conflit neutralisée (`booking-flow.ts`) → intégration « double appui… un seul rendez-vous (CA3) » rouge.
+- Limite par numéro contournée (sujet rendu aléatoire, `booking-flow.ts`) → intégration « sixième réservation du même numéro… » rouge.
+- `professionalId` retiré de la lecture de C3 (`packages/db/src/booking-receipt.ts`), site reconstruit → e2e QA « témoin rejoué chez un autre » rouge (C3 de l'autre professionnel affichée).
+- `flex-wrap` retiré de la ligne « Votre créneau / Changer » (`reserver/page.tsx`), site reconstruit → e2e « clay, fr : … 320 px à 200 % » rouge (chevauchement détecté) ; l'arabe, plus court, reste vert.
+
+### Captures
+46 images régénérées par `captures-015` et `captures-014` (Chromium téléphone et ordinateur), hors dépôt ; relues : C2 arrivée, erreurs, C3 arabe ordinateur (numéro de gauche à droite à l'agrandi), C3 Encre, 320 px à 200 % arabe. Rien de visible n'a changé dans cette passe.
+
+### Non vérifié
+- **Non vérifié sur appareil** : téléphone Android du porteur (clavier numérique, remplissage automatique de Chrome, lien ouvert depuis WhatsApp), iPhone ; seulement les navigateurs de Playwright.
+- Captures pas encore validées par le porteur ; arabe pas encore relu par un locuteur natif (dont « إنهاء »).
+- Lecteur d'écran réel (seulement rôles, noms et focus en e2e) ; mode sombre forcé par le téléphone.
+- Coupure du réseau **pendant** l'envoi (lecture de code : `failed`, saisie gardée, même clé au renvoi).
+- Limites par IP et par professionnel en conditions réelles (unitaires seulement) ; adresse IP derrière Render toujours « non vérifiée » (ticket 008/028).
 
 ## Recette PO (JJ/MM/AAAA)
 

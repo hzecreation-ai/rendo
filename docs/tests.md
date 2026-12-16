@@ -503,6 +503,29 @@ Contre-épreuves faites (QA 014) : voir la section « Revue + QA » du ticket 01
 
 Non couvert : téléphone Android du porteur, iPhone, navigateurs intégrés de WhatsApp et d'Instagram, mode sombre forcé, police système au maximum ; lecteur d'écran réel ; heure du serveur à 23 h 30 à Paris (seule l'heure du navigateur est réglable en e2e ; le cas du serveur est couvert par le test unitaire de `buildSlotPicker`) ; Lighthouse mobile réel (mesure simulée dans Playwright) ; arabe relu par un locuteur natif.
 
+### 7.10 Écrans C2 « Vos coordonnées » et C3 « Rendez-vous réservé » (ticket 015) — périmètre point 3, décisions 8, 16.3, 25, 26, 34, 40, 41 ; architecture 5.2, 7.1, 9.3 ; S-028, S-032, S-033
+Fichiers : `packages/domain/src/booking/client-details.test.ts`, `rate-limit/rate-limit.test.ts`, `booking/slot-picker.test.ts` (`calendarDateOf`) ; `packages/db/src/booking.int.test.ts` ; `apps/web/src/booking/booking-flow.test.ts`, `booking-services.int.test.ts`, `booking-receipt-cookie.test.ts`, `booking-paths.test.ts` ; e2e `reserver-sans-compte.spec.ts` (quatre navigateurs ; axe, mise en page et sécurité du témoin sur Chromium) ; captures à la demande : `captures-015.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T15-01 | numéro (CA1 quater) | tableau du ticket : `+212 6…`, `06…`, `+212 0…`, `00212`, `07…`, chiffres arabes orientaux (٠…٩ et ۰…۹), `+33`, `+1 514 555 0199` acceptés en E.164 ; `+212 6 12 34`, fixe 05, `abc`, « +212 » seul, plus de 30 caractères refusés (`invalidPhone`) ; jamais refusé parce que le numéro existe déjà | unitaire + e2e |
+| T15-02 | nom (CA1 ter) | nettoyé, 1 à 60 caractères (longueur JavaScript, emoji = 2), toutes écritures ; contrainte CHECK en base ; nom piégé (`<img onerror>`, guillemets, `DROP TABLE`) gardé tel quel, jamais interprété (ajout QA) | unitaire + intégration + e2e |
+| T15-03 | créneau revérifié (CA2) | adresse de C2 sans créneau valable → C1 sans message ; créneau pris entre l'affichage et l'envoi → `creneau-pris` ; plage retirée, trop proche ou mode changé → `creneau-indisponible` ; paramètre piégé → C1 (ajout QA) | unitaire + intégration + e2e |
+| T15-04 | jamais deux rendez-vous sur une heure (CA2) | deux clients simultanés sur le même créneau : un seul passe, l'autre « créneau pris », rien de lui n'est écrit (contrainte d'exclusion) ; même numéro sur deux créneaux en même temps : une fiche, deux rendez-vous (BUG-001) | intégration |
+| T15-05 | double envoi (CA3) | même `bookingKey` deux fois en même temps puis une troisième : un seul rendez-vous ; double appui (bouton `aria-busy`), « Retour » depuis C3 puis C2 rouverte : C3, un seul rendez-vous ; même clé avec un autre numéro : `failed` | unitaire + intégration + e2e |
+| T15-06 | limites de débit (CA8) | IP 20/15 min et 200/jour (chaque envoi) ; numéro 5/h et 10/jour, professionnel 40/h (envoi valable) ; dépassement → `tooManyAttempts`, rien d'écrit, journal sans numéro ni IP ; 6ᵉ réservation du même numéro dans l'heure refusée | unitaire + intégration |
+| T15-07 | témoin de C3 (CA7 ter) | `HttpOnly`, `SameSite=Lax`, `Path=/{slug}`, sans durée, rien du client ; signature fausse, expirée, autre clé → refusé ; rejoué chez un autre professionnel, rendez-vous annulé, autre navigateur → C1 sans message (ajout QA) ; `Cache-Control: private, no-store` ; recharger C3 n'écrit rien | unitaire + intégration + e2e |
+| T15-08 | fiche et rappels (CA4 à CA6) | fiche retrouvée par (professionnel, numéro), son nom inchangé, nom tapé sur le rendez-vous ; fuseau du navigateur gardé s'il est IANA, sinon vide ; langue des rappels = langue de l'interface ; `DAY_BEFORE` `SKIPPED` à moins de 24 h et annonce « une heure avant » seulement | unitaire + intégration + e2e |
+| T15-09 | C3 (CA7, CA7 bis, CA7 quater) | jour du Maroc en entier, `time.oneZone`, mode et phrase du mode ; numéro groupé dans `<bdi dir="ltr">` ; navigateur à Paris : même jour, même heure ; focus sur le titre ; « Terminé » → `/{slug}` | e2e |
+| T15-10 | sans JavaScript, hors ligne, saisie gardée (CA1 bis, CA3) | parcours complet sans JavaScript, erreurs du serveur ; hors ligne : `common.offline`, rien ne part, puis envoi au retour ; « Changer » puis retour : saisie remise ; effacée sur C3 | e2e |
+| T15-11 | mise en page et accessibilité (CA1 quinquies, CA10, CA12) | erreurs reliées (`aria-describedby`, `aria-invalid`), focus sur le premier champ en erreur ; zones ≥ 48 px ; 320 px à 200 % trois thèmes fr/ar sans débordement, « Réserver » et « Terminé » atteignables ; numéro le plus long visible en entier à 320 px ; clavier seul C1 → C2 → C3 ; axe sans violation critique ni sérieuse, champs en erreur compris | e2e |
+| T15-12 | textes | identiques aux tableaux « Textes exacts » du ticket, fr et ar (29 clés, 58 textes ; script QA) | script QA |
+| T15-13 | migration | nouvelle migration seule ; rendez-vous existants : `bookedName` = nom de la fiche nettoyé, coupé à 60, « ? » si vide (vérifié à la main par la QA 015 sur une base jetable) | intégration (contrainte) + essai manuel |
+
+Contre-épreuves faites (QA 015) : voir la section « Revue + QA » du ticket 015.
+
+Non couvert : téléphone Android du porteur (clavier numérique réel, remplissage automatique de Chrome, lien ouvert depuis WhatsApp), iPhone ; lecteur d'écran réel ; mode sombre forcé ; coupure réseau pendant l'envoi (donne `failed`, saisie gardée : lecture de code) ; limites par IP et par professionnel en conditions réelles (unitaires seulement) ; arabe relu par un locuteur natif. Bug connu : BUG-003 (numéro collé avec des marques de direction invisibles refusé).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
