@@ -226,6 +226,15 @@ test.describe("P2 en français", () => {
     await expect(preview).toContainText("Nadia Tazi");
     await expect(preview).toContainText("Coach");
     await expect(preview).not.toContainText(/61|\+212/);
+    // BUG-006 (S-039) : même règle que C1 (`initialsOf`) : article arabe « ال » sauté, chiffres jamais pris
+    // (« Studio 2 » → « S » ; l'ancienne fonction de P2 donnait « S2 »). Texte exact de la pastille.
+    const avatar = preview.locator("span[aria-hidden='true']");
+    await expect(avatar).toHaveText("NT");
+    await field.name(page).fill("Studio 2");
+    await expect(avatar).toHaveText("S");
+    await field.name(page).fill("نادية التازي");
+    await expect(avatar).toHaveText("ن ت");
+    await expect(avatar).toHaveAttribute("dir", "auto");
 
     const longName = "Centre de soutien scolaire Les Jardins de la Réussite Fès";
     await field.name(page).fill(longName);

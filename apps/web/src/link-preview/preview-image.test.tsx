@@ -160,6 +160,18 @@ describe("image d'aperçu d'un professionnel (ticket 017, CA2, CA2 bis, CA2 quat
       const pair = await halves("ن س");
       expect(Math.abs(pair.right - noonSize)).toBeLessThan(Math.abs(pair.right - seenSize));
       expect(Math.abs(pair.left - seenSize)).toBeLessThan(Math.abs(pair.left - noonSize));
+
+      // BUG-006, revue + QA : nom mêlé, sens de la première initiale (comme `dir="auto"` de la pastille de la
+      // page). « M ن » (« M » d'abord) : « M » à gauche ; « ن M » (« ن » d'abord) : « ن » à droite, donc « M » à
+      // gauche aussi.
+      const em = await halves("M");
+      const emSize = em.left + em.right;
+      expect(Math.abs(emSize - noonSize)).toBeGreaterThan(noonSize * 0.2);
+      for (const mixed of ["M ن", "ن M"]) {
+        const sides = await halves(mixed);
+        expect(Math.abs(sides.left - emSize), mixed).toBeLessThan(Math.abs(sides.left - noonSize));
+        expect(Math.abs(sides.right - noonSize), mixed).toBeLessThan(Math.abs(sides.right - emSize));
+      }
     });
   }
 

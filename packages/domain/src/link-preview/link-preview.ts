@@ -47,3 +47,13 @@ export function initialsCells(initials: string): string[] {
   if (initialsScript(initials) !== "arabic") return initials === "" ? [] : [initials];
   return initials.split(" ").filter((cell) => cell !== "");
 }
+
+/**
+ * Sens des initiales (BUG-006, revue + QA) : celui du nom, comme `dir="auto"` des pastilles HTML (P2, C1, C2) :
+ * de droite à gauche si la **première** initiale est arabe (« ن ت », « ك C » : première lettre à droite), de
+ * gauche à droite sinon (« C ك » : « C » à gauche). Pastille et image montrent ainsi le même ordre.
+ */
+export function areInitialsRightToLeft(initials: string): boolean {
+  const first = [...initials].find((character) => character.trim() !== "");
+  return first !== undefined && ARABIC_LETTER.test(first);
+}

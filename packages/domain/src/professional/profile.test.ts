@@ -4,7 +4,6 @@ import {
   PROFESSION_MAX_LENGTH,
   checkDisplayName,
   checkProfession,
-  getDisplayInitials,
   isProfileCounterShown,
   normalizeProfileText,
 } from "./profile";
@@ -51,24 +50,5 @@ describe("nom affiché et métier (ticket 009, CA2 et CA3)", () => {
     expect(isProfileCounterShown(50, 60)).toBe(true);
     expect(isProfileCounterShown(69, 80)).toBe(false);
     expect(isProfileCounterShown(70, 80)).toBe(true);
-  });
-});
-
-describe("initiales de l'aperçu (maquette P2, partie 5)", () => {
-  it("première lettre des deux premiers mots", () => {
-    expect(getDisplayInitials("Nadia Tazi")).toBe("NT");
-    expect(getDisplayInitials("nadia tazi benali")).toBe("NT");
-    expect(getDisplayInitials("Karim")).toBe("K");
-    expect(getDisplayInitials("Studio 2")).toBe("S2");
-  });
-
-  it("en arabe : lettres séparées, article « ال » sauté", () => {
-    expect(getDisplayInitials("نادية التازي")).toBe("ن ت");
-  });
-
-  it("un emoji n'est jamais pris ; rien à prendre → chaîne vide", () => {
-    expect(getDisplayInitials("🌟 Sara")).toBe("S");
-    expect(getDisplayInitials("🌟")).toBe("");
-    expect(getDisplayInitials("")).toBe("");
   });
 });

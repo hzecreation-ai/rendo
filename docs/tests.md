@@ -636,6 +636,23 @@ Fichiers : `packages/domain/src/link-preview/link-preview.test.ts` (métier de l
 
 Non couvert : essai réel dans WhatsApp (téléphone, WhatsApp Web) et Instagram (CA5) ; arabe relu par un locuteur natif.
 
+### 7.16 Initiales de la pastille du professionnel, règle unique (BUG-006) — S-039 [P] ; avis PO du 2026-12-16
+Fichiers : `packages/domain/src/professional/initials.test.ts` (tableau de l'avis PO et cas limites) ; `packages/domain/src/link-preview/link-preview.test.ts` (cases de l'image) ; `apps/web/src/link-preview/font-coverage.test.ts` (initiales du tableau dans la police de chaque thème) ; e2e `initiales-pastille.spec.ts` (C1), `votre-profil.spec.ts` (aperçu de P2) ; captures à la demande : `captures-bug006.spec.ts` (`CAPTURES_DIR`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB6-01 | tableau de l'avis PO (12 noms) | « نادية التازي » → « ن ت », « عبد الله بنعلي » → « ع ب », « عبد الرحيم » → « ع », « Salma El Idrissi » → « SE », « Coach كريم » → « C ك », « Studio 2 » → « S »… | unitaire |
+| TB6-02 | cas limites | « ال » seul → « ا » ; « عبد » seul ou en dernier mot → « ع » ; « عبد الله عبد الرحيم » → « ع ع » ; « عبدالله » collé → « ع » ; marques de direction (U+200E, U+200F, U+061C), espace insécable et espaces multiples sans effet ; chiffres et emojis jamais pris ; « أحمد » → « أ » ; aucune particule latine sautée | unitaire + essai QA |
+| TB6-03 | une seule fonction | `getDisplayInitials` supprimée ; P2, C1, C2 et l'image appellent `initialsOf` | lecture + e2e (P2, C1) |
+| TB6-04 | image d'aperçu | initiales du tableau couvertes par la police de chaque thème ; `PREVIEW_IMAGE_DESIGN_VERSION` = 3 (l'adresse de l'image ne dépend que du nom) | unitaire |
+| TB6-05 | ordre visuel des deux lettres | nom arabe : première initiale à droite, partout (pastille fr et ar, Chromium et WebKit, image) ; nom mêlé : sens de la première initiale (`dir="auto"` des pastilles, `areInitialsRightToLeft` de l'image) : « Coach كريم » → « C » à gauche, « كريم Coach » → « ك » à droite, pages fr et ar, pastille et image | unitaire (pixels de l'image) + e2e (`initiales-pastille.spec.ts`, positions mesurées) |
+
+Contre-épreuves (revue + QA, 16/12/2026) : article non sauté → 5 tests rouges ; règle « عبد » retirée → 2 rouges ; espace seulement si les deux initiales sont arabes → 3 rouges ; annulées, `git diff` vide.
+
+Allongement « ـ » retiré avant de chercher l'initiale (unitaire). Contre-épreuve de la contre-vérification : `areInitialsRightToLeft` toujours vrai → 3 tests de l'image rouges.
+
+Non couvert : téléphone Android du porteur ; WhatsApp réel ; arabe relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
