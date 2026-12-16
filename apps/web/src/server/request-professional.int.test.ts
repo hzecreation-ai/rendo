@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { type DbClient, createDbClient } from "@rdv/db";
+import { type DbClient, createDbClient, generateAccessToken, hashAccessToken } from "@rdv/db";
 import {
   createMigratedTestDatabase,
   createTestProfessional,
@@ -7,7 +7,6 @@ import {
   testAppointmentData,
 } from "@rdv/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { hashAccessToken } from "./access-token";
 import { resolvePageTheme } from "./page-theme";
 import { createPageThemeLookups } from "./request-professional";
 
@@ -42,7 +41,7 @@ async function professionalWithLink(
   const appointment = await db.appointment.create({
     data: testAppointmentData(pro.id, client.id, new Date("2027-01-12T09:00:00Z")),
   });
-  const token = randomBytes(16).toString("base64url");
+  const token = generateAccessToken();
   await db.accessLink.create({
     data: {
       appointmentId: appointment.id,

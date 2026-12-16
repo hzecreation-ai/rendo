@@ -685,6 +685,24 @@ Contre-épreuves (revue + QA, 16/12/2026) : comparaison de signature forcée à 
 
 Non couvert : vrais envois et vrais webhooks de Meta, relecture des pages de Meta (version v27.0, codes d'erreur) : ticket 021-z.
 
+### 7.18 Liens personnels du rendez-vous et purge quotidienne (ticket 021-b) — architecture 5.2, 9.3 ; ADR 005 ; décision de l'architecte du 2026-12-16
+Rien de visible. Fichiers : `packages/db/src/access-links.test.ts` (jeton, hash, formes refusées), `packages/db/src/access-links.int.test.ts` (création, usage, expiration, purge, dans une base jetable), `packages/domain/src/appointments/access-link-expiry.test.ts` (règle d'expiration), `apps/jobs/src/daily-purge.test.ts` (purge et journal), `apps/web/src/server/request-professional.int.test.ts` (thème par lien, via `@rdv/db`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TL-01 | jeton | 128 bits de `randomBytes`, base64url, 22 caractères, 1 000 tirages distincts | unitaire |
+| TL-02 | stockage | seul le hash SHA-256 (base64url) est enregistré ; la ligne ne contient pas le jeton | intégration |
+| TL-03 | formes refusées sans requête | vide, trop court, plus de 128 caractères (dont 10 000), espace, accent, `../`, `%2F`, `+/`, saut de ligne final → `hashAccessToken` rend `null` | unitaire |
+| TL-04 | usage et rendez-vous (CA2) | un lien `MANAGE` ne vaut pas pour `JOIN_VIDEO` et inversement ; il ne rend que l'identifiant de **son** rendez-vous | unitaire + intégration |
+| TL-05 | expiration (CA3) | fin du rendez-vous + 30 min (fenêtre du ticket 004) ; valide à −1 ms, refusé à l'instant exact ; inconnu, expiré, autre usage → `null` ; même règle pour `findAccessLinkProfessional` | unitaire + intégration |
+| TL-06 | purge (CA4) | efface les liens dont l'expiration est passée ou égale à l'heure de la purge, seulement eux ; le rendez-vous reste ; deuxième passage → 0 | intégration |
+| TL-07 | journal (CA5) | une seule ligne, le nombre de liens effacés ; échec : type et message de l'erreur, sans jeton | unitaire + essai QA |
+| TL-08 | lanceur | `pnpm --filter @rdv/jobs job:purge` : base jetable avec 2 liens expirés et 1 valide → « 2 lien(s)… effacé(s) », code 0, le valide reste ; base absente ou tâche inconnue → message d'une ligne d'en-tête, code 1 | essai QA (16/12/2026) |
+
+Contre-épreuves (revue + QA, 16/12/2026) : `isAccessLinkValid` en `<=` → 3 tests rouges (domaine 1, db 2) ; purge en `lt` → 1 rouge ; contrôle de l'usage retiré → 2 rouges ; annulées, `git diff` vide.
+
+Non couvert : programmation sur Render (reportée au ticket 021-c) ; écrans C4 et C5 (021-e, 022-c).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
