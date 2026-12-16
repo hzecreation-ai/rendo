@@ -1,6 +1,6 @@
 # BUG-004 — Deux clients qui réservent le même créneau au même instant : l'un peut recevoir « réservation non enregistrée » au lieu de « créneau pris » (C2)
 
-- **Statut** : revue + QA verte (16/12/2026)
+- **Statut** : corrigé — fusionné dans develop (2026-12-16, PR #31)
 - **Gravité** : mineure (cas rare : deux envois sur le même créneau à quelques millisecondes ; aucun rendez-vous en double, aucune donnée perdue ; le second client voit un message d'échec générique au lieu de revenir aux créneaux avec « créneau pris »)
 - **Trouvé le** : 16/12/2026, par QA du ticket 016-b (revue + QA), en examinant l'échec ponctuel de `booking-services.int.test.ts` signalé par le développeur
 - **Tickets liés** : 015 (envoi de C2, CA2 « deux clients en même temps »)

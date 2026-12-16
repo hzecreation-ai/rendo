@@ -1,6 +1,6 @@
 # Ticket 011-b — Le lien de réservation sort de l'inscription
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-15, PR #23)
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun

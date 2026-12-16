@@ -1,6 +1,6 @@
 # Ticket 016-a — Agenda : affichage Jour, menu, bouton du lien et mise à jour (P5)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-16, PR #27)
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : 016 (agenda en trois affichages)
