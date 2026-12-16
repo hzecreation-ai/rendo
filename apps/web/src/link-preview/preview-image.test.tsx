@@ -178,7 +178,12 @@ describe("image d'aperçu d'un professionnel (ticket 017, CA2, CA2 bis, CA2 quat
             // Refuser de dessiner (image générique) est accepté ; aller chercher une police ne l'est pas.
             expect(error).toBeInstanceOf(PreviewFontMissingError);
           });
-          expect(fetchSpy, `${themeSet} « ${initials} »`).not.toHaveBeenCalled();
+          // Le moteur charge son propre code par une adresse `data:` au premier dessin (rien ne sort) : seules
+          // les autres adresses comptent, sinon le test dépend de l'ordre (il échouait lancé seul).
+          const networkCalls = fetchSpy.mock.calls
+            .map(([url]) => String(url))
+            .filter((url) => !url.startsWith("data:"));
+          expect(networkCalls, `${themeSet} « ${initials} »`).toEqual([]);
         }
       }
     } finally {
