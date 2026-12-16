@@ -156,7 +156,7 @@ export function LinkShare({ labels, link, shareMessage, top, notice, bottom }: L
         className={[
           "flex flex-col gap-2",
           isBarSticky
-            ? "sticky bottom-0 order-last -mx-4 mt-auto border-t border-border bg-surface px-4 pt-3 pb-4"
+            ? "sticky bottom-[var(--pro-tab-bar-height,0px)] order-last -mx-4 mt-auto border-t border-border bg-surface px-4 pt-3 pb-4"
             : "",
           "min-[56em]:static! min-[56em]:order-none min-[56em]:mx-0 min-[56em]:mt-0 min-[56em]:flex-row",
           "min-[56em]:flex-wrap min-[56em]:gap-3 min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:p-0",

@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
-- **Dépendances** : 016, 018, 021-d ; identité visuelle validée ; maquettes des écrans P5 et P6 (états des rappels) validées
+- **Dépendances** : 016-c (les trois affichages de l'agenda : la réponse du client se voit sur la ligne, sur le bloc de la semaine et dans le nombre du mois ; découpage du 016 le 2026-12-15), 018, 021-d ; identité visuelle validée ; maquettes des écrans P5 et P6 (états des rappels) validées
 - **Besoins** : périmètre point 4 ; architecture parties 7.2 (P5, P6), 8.1 (échec visible du professionnel), 10
 - **Recette PO** : requise (libellés des états)
 - **Branche** : `feature/021-f-etat-des-rappels`

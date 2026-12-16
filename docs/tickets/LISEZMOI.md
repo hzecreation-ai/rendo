@@ -3,11 +3,12 @@
 *Proposé par l'architecte le 2026-12-14, **validé par le porteur le 2026-12-14** (« Je valide tout », jalon 3).*
 *Ordre revu par le PO le 2026-12-14 : les rappels WhatsApp passent avant l'historique des clients, et la visio juste après eux. Raisons dans `docs/revues/2026-12-14-ordre-des-etapes-po.md`.*
 *Mis à jour par le PO le 2026-12-15 après ta décision 38 (le lien sort de l'inscription) : ticket 011-b ajouté à l'étape 3.*
+*Mis à jour par le PO le 2026-12-15 après tes décisions 40 et 42 (agenda en trois affichages, jour, semaine, mois) : le 016 devient une fiche parent de trois tickets (016-a, 016-b, 016-c).*
 *Mis à jour par l'architecte le 2026-12-15 après tes décisions 34 et 35 (identifiants) : 009, fiche 040 (040-a à 040-z), 027-d, 027-e.*
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
-- **10 étapes**, **62 tickets** (29 de taille M, 33 de taille S ; le 032-b et le 009 sont passés de S à M le 2026-12-15 ; le 011-b, de taille S, ajouté le 2026-12-15 après ta décision 38) et **5 fiches parent** (thèmes, rappels, visio, compte client, connexion du professionnel par WhatsApp).
+- **10 étapes**, **64 tickets** (31 de taille M, 33 de taille S ; le 032-b et le 009 sont passés de S à M le 2026-12-15 ; le 011-b, de taille S, ajouté le 2026-12-15 après ta décision 38 ; le 016, de taille M, remplacé le 2026-12-15 par trois tickets M, 016-a, 016-b et 016-c, après tes décisions 40 et 42) et **6 fiches parent** (thèmes, agenda, rappels, visio, compte client, connexion du professionnel par WhatsApp).
 - *Mis à jour le 2026-12-15 après tes décisions 34 et 35* (e-mail et numéro obligatoires pour le professionnel, au choix pour le client, uniques) : le 009 grossit (le numéro WhatsApp sur « Votre profil ») ; le 040 devient une fiche parent de quatre petits tickets (040-a à 040-z) ; deux tickets client de plus (027-d, 027-e). Soit **5 tickets de plus**. Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi) ; puis le **040** le 2026-12-15 (ta décision 33 : le professionnel peut aussi entrer avec un code reçu sur WhatsApp, à l'étape 9).
 - Un **ticket** = un petit morceau de travail fait par un agent, vérifié, puis ajouté au produit. Taille **S** = une demi-journée d'agent ; **M** = une journée.
 - Une **fiche parent** regroupe un gros morceau découpé en petits tickets ; la fonction reste **cachée** jusqu'au dernier ticket (« rendre visible »), pour que le produit reste toujours en état de marche.
@@ -67,13 +68,15 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 033 | Page de présentation du produit | M | 008, 032-a, 039 ; maquette ; nom du produit (toi) |
 
 ## Étape 4 — Le client réserve
-**Ce que tu pourras faire après cette étape** : ouvrir ton lien sur ton téléphone comme le ferait un client, voir à côté de chaque heure si c'est en visio ou sur place, choisir un créneau, réserver avec un nom et un numéro WhatsApp, sans compte ; le rendez-vous apparaît dans ton agenda en moins de 30 secondes, sans recharger la page. Le lien collé dans WhatsApp montre un aperçu avec ton nom, ton métier et les couleurs de ton thème. Tu peux aussi ouvrir les pages de trois professionnels de démonstration, une par thème, pour voir ce que tes clients verraient dans chacun. Aucun message WhatsApp ne part encore, et tu ne peux pas encore ouvrir ni annuler un rendez-vous.
+**Ce que tu pourras faire après cette étape** : ouvrir ton lien sur ton téléphone comme le ferait un client, voir à côté de chaque heure si c'est en visio ou sur place, choisir un créneau, réserver avec un nom et un numéro WhatsApp, sans compte ; le rendez-vous apparaît dans ton agenda en moins de 30 secondes, sans recharger la page. Ton agenda s'affiche par jour, par semaine ou par mois, au choix en haut de l'écran : à l'ouverture, ta journée sur ton téléphone et ta semaine sur ton ordinateur, puis le dernier affichage choisi sur chaque appareil ; les flèches te font aussi revoir les jours passés. Le lien collé dans WhatsApp montre un aperçu avec ton nom, ton métier et les couleurs de ton thème. Tu peux aussi ouvrir les pages de trois professionnels de démonstration, une par thème, pour voir ce que tes clients verraient dans chacun. Aucun message WhatsApp ne part encore, et tu ne peux pas encore ouvrir ni annuler un rendez-vous.
 
 | Ticket | Titre | Taille | Dépend de |
 |---|---|---|---|
 | 014 | Le client choisit un créneau (C1, page du lien) | M | 003, 007, 010, 032-b ; maquette C1 |
 | 015 | Le client réserve sans compte (C2 et C3) | M | 002, 004, 014 ; maquettes C2, C3 |
-| 016 | Agenda du professionnel (P5, accueil) | M | 002, 008, 032-b ; maquette P5 |
+| 016-a | Agenda : affichage Jour, menu, bouton du lien, mise à jour (sélecteur et mémoire construits, cachés) (fiche parent 016, découpée le 2026-12-15) | M | 002, 008, 011-b, 032-b ; 015 pour le nom tapé ; maquette P5 v2 |
+| 016-b | Agenda : affichage Semaine (grille sur ordinateur, liste sur téléphone ; caché) | M | 016-a, 010 ; maquette P5 v2 |
+| 016-c | Agenda : affichage Mois, puis **rendre visible** le choix Jour / Semaine / Mois | M | 016-a ; fusion après 016-b ; maquette P5 v2 |
 | 017 | Aperçu du lien dans WhatsApp ou Instagram | M (S jusqu'au 2026-12-15 : image fabriquée par professionnel) | 014, 032-b ; maquette de l'aperçu |
 
 ## Étape 5 — Les rappels WhatsApp et l'annulation (fiche parent 021)
@@ -81,13 +84,13 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 
 | Ticket | Titre | Taille | Dépend de |
 |---|---|---|---|
-| 018 | Ouvrir un rendez-vous et l'annuler (P6) | M | 004, 016 ; maquette P6 |
+| 018 | Ouvrir un rendez-vous et l'annuler (P6) | M | 004, 016-a ; maquette P6 |
 | 021-a | Service WhatsApp : interface, faux, signature des webhooks | S | 001 |
 | 021-b | Liens personnels du rendez-vous et purge quotidienne | S | 002, 004 |
 | 021-c | Envoi des rappels dus et du message d'annulation | M | 004, 005, 015, 018, 021-a, 021-b |
 | 021-d | Réception des réponses au rappel et des statuts | M | 021-a, 021-c |
 | 021-e | Le client ouvre son rendez-vous depuis le rappel (C4) | S | 004, 007, 021-b ; maquette C4 |
-| 021-f | Réponse du client et état des rappels dans l'agenda | S | 016, 018, 021-d ; maquettes P5, P6 |
+| 021-f | Réponse du client et état des rappels dans l'agenda | S | 016-c, 018, 021-d ; maquettes P5, P6 |
 | 021-z | Rendre visible : branchement réel de WhatsApp | S | 021-a à 021-f, 005 ; nom du produit et comptes Meta (toi) |
 
 ## Étape 6 — La visio (fiche parent 022)
@@ -107,8 +110,8 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 
 | Ticket | Titre | Taille | Dépend de |
 |---|---|---|---|
-| 019 | Clients, historique et nombre de rendez-vous (P7, P8) | M | 016 ; maquettes P7, P8 |
-| 020 | Réglages du professionnel (P9) | S | 010, 011, 016 ; maquette P9 |
+| 019 | Clients, historique et nombre de rendez-vous (P7, P8) | M | 016-a, 015 ; maquettes P7, P8 |
+| 020 | Réglages du professionnel (P9) | S | 010, 011, 016-a ; maquette P9 |
 | 032-z | Rendre visible les thèmes : menu « Thème » (P10) | S | 032-a, 032-b, 020, 014 ; maquette P10 |
 | 034 | Votre compte : corriger le nom et le métier (P11) | S | 009, 020 ; maquette P11 |
 | 035 | Supprimer un client (P8) | S | 019 ; maquette |
@@ -183,17 +186,17 @@ Ces tickets ne touchent pas les mêmes fichiers et peuvent être confiés à plu
 - **Juste après 001** : 002, 003, 004, 021-a, 022-a, et 030 (relecture par le tech-lead).
 - **Après 002** : 005 (devops, une fois le dépôt créé) ; **après 002 et 004** : 021-b.
 - **Pendant l'étape 3** : 006 (essai sur téléphone) ; 039 seul juste après 007 (il déplace la mise en page commune) ; puis 008 et 032-a ensemble ; 023 dès que 032-a est fait.
-- **Après 008 et 032-b** : la suite 009 → 010 → 011 → 011-b d'un côté (011-b touche P2, P3, P4 et l'agenda provisoire : pas en même temps que 016 ni 020), 012, 013 et 033 de l'autre.
-- **Étape 4** : 014 et 016 ensemble ; puis 015 et 017 ensemble.
-- **Étape 5** : 018 dès que 016 est fait ; 021-e en même temps que 021-c ; 021-f après 021-d.
+- **Après 008 et 032-b** : la suite 009 → 010 → 011 → 011-b d'un côté (011-b touche P2, P3, P4 et l'agenda provisoire : pas en même temps que 016-a ni 020), 012, 013 et 033 de l'autre.
+- **Étape 4** : 014 et 016-a ensemble ; puis 015 et 017 ensemble, et 016-b et 016-c ensemble (016-c fusionné après 016-b : c'est lui qui rend visibles les trois affichages).
+- **Étape 5** : 018 dès que 016-a est fait ; 021-e en même temps que 021-c ; 021-f après 021-d.
 - **Étapes 5 et 6** : 022-b et 022-c pendant 021-c et 021-d ; 022-e dès que 022-c est fait.
-- **Étape 7** (019, 020, 032-z, 034, 035) : prête dès que 016 (et 010, 011, 014 selon les tickets) est fait. Rangée plus loin parce que moins urgente, mais un agent peut la faire plus tôt pour occuper une attente (par exemple pendant que tes comptes Meta ou LiveKit s'ouvrent). Seul 036 attend les rappels (021-c).
+- **Étape 7** (019, 020, 032-z, 034, 035) : prête dès que 016-a (et 010, 011, 014, 015 selon les tickets) est fait. Rangée plus loin parce que moins urgente, mais un agent peut la faire plus tôt pour occuper une attente (par exemple pendant que tes comptes Meta ou LiveKit s'ouvrent). Seul 036 attend les rappels (021-c).
 - **Après 015 et 021-a** : 027-a, en même temps que les étapes 5 à 8.
 - **Étape 9, compte client** : 027-a → 027-b → 027-c → 027-d → 027-e → 027-z, l'un après l'autre (tous touchent C6 ou C7).
 - **Fiche 040** (mis à jour le 2026-12-15) : 040-a dès que 027-d est fait (sans attendre 027-z : WhatsApp reste « faux » jusqu'à 040-z), en même temps que 027-e ; puis 040-b (après 027-e) et 040-c **ensemble** (P1 et Réglages sont des écrans différents) ; 040-z après 027-z. 040-a et 040-b touchent P2 : pas en même temps que 034 ; 040-b touche P1 : pas en même temps que 013 ou 033 ; 040-c touche P9 : pas en même temps que 020, 024, 032-z, 034 ou 037.
 - **Étape 10** : 028 (devops) et 029 (qa) ensemble ; l'essai en production de 028 vient en dernier.
 
-À éviter en parallèle : deux tickets qui modifient le même écran (par ex. 008, 013, 033 et 040-b autour de P1 ; 009, 040-a et 040-b sur P2 ; 018, 021-f et 022-d sur P6 ; 016, 021-f et 022-d sur P5 ; 020, 024, 032-z, 034, 037 et 040-c sur P9 ; 034 et 036 sur P11 ; 019 et 035 sur P8 ; 027-b, 027-c, 027-d et 027-e sur C7 ; 027-a et 027-d sur C6 ; 022-c et 022-e sur C5). 019 et 020 ajoutent chacun une entrée au menu du professionnel : petite fusion à prévoir.
+À éviter en parallèle : deux tickets qui modifient le même écran (par ex. 008, 013, 033 et 040-b autour de P1 ; 009, 040-a et 040-b sur P2 ; 018, 021-f et 022-d sur P6 ; 016-a, 016-b, 016-c, 021-f et 022-d sur P5 (sauf 016-b avec 016-c, prévus ensemble : composants différents, petite fusion à prévoir) ; 020, 024, 032-z, 034, 037 et 040-c sur P9 ; 034 et 036 sur P11 ; 019 et 035 sur P8 ; 027-b, 027-c, 027-d et 027-e sur C7 ; 027-a et 027-d sur C6 ; 022-c et 022-e sur C5). 019 et 020 ajoutent chacun une entrée au menu du professionnel : petite fusion à prévoir.
 
 ---
 

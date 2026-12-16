@@ -246,3 +246,40 @@ export function NextIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** Trois points : rendez-vous réservé, en attente de confirmation (statut « Réservé »). */
+export function DotsIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M6 12h.01M12 12h.01M18 12h.01" />
+    </Icon>
+  );
+}
+
+/** Croix : rendez-vous annulé. */
+export function CrossIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+    </Icon>
+  );
+}
+
+/** Cloche : nouveau rendez-vous (encadré de l'agenda). */
+export function BellIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </Icon>
+  );
+}
+
+/** Trois traits : bouton « Menu » (petit écran, police agrandie). */
+export function MenuIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </Icon>
+  );
+}

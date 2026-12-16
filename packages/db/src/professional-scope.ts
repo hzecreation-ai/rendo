@@ -104,6 +104,61 @@ export type AppointmentStatusChange = {
 /** Période [from, to) sur l'heure de début des rendez-vous. */
 export type InstantRange = { from?: Date; to?: Date };
 
+/**
+ * Rendez-vous tel que l'agenda le lit (ticket 016-a ; ADR 008, point 4) : champs limités, jamais le numéro de
+ * téléphone. `displayName` est le nom de la personne attendue, fourni par `agendaDisplayNameOf` seulement.
+ */
+export type AgendaAppointment = {
+  id: string;
+  startsAt: Date;
+  endsAt: Date;
+  mode: AppointmentMode;
+  status: AppointmentStatus;
+  cancelledBy: CancelledBy | null;
+  createdAt: Date;
+  displayName: string;
+};
+
+/** Colonnes lues pour l'agenda : celles d'`AgendaAppointment`, plus ce qu'il faut pour le nom affiché. */
+const AGENDA_APPOINTMENT_SELECT = {
+  id: true,
+  startsAt: true,
+  endsAt: true,
+  mode: true,
+  status: true,
+  cancelledBy: true,
+  createdAt: true,
+  bookedName: true,
+} as const;
+
+type AgendaAppointmentRow = Omit<AgendaAppointment, "displayName"> & { bookedName: string };
+
+/**
+ * Nom affiché d'un rendez-vous dans l'agenda : **seule** fonction qui le choisit (ticket 016-a, CA3 ; S-037).
+ * La règle est le nom tapé pour ce rendez-vous (`Appointment.bookedName`, ticket 015), jamais le nom de la fiche
+ * du client (`Client.displayName`), qui garde le premier nom donné.
+ */
+function agendaDisplayNameOf(row: AgendaAppointmentRow): string {
+  return row.bookedName;
+}
+
+function toAgendaAppointment(row: AgendaAppointmentRow): AgendaAppointment {
+  const { id, startsAt, endsAt, mode, status, cancelledBy, createdAt } = row;
+  return {
+    id,
+    startsAt,
+    endsAt,
+    mode,
+    status,
+    cancelledBy,
+    createdAt,
+    displayName: agendaDisplayNameOf(row),
+  };
+}
+
+/** Rendez-vous non annulé (même définition que la contrainte anti-chevauchement). */
+const ACTIVE = { status: { not: "CANCELLED" as const } };
+
 /** Identifiant valide (UUID) ; sinon rien ne peut lui appartenir. */
 function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
@@ -261,6 +316,69 @@ export function forProfessional(db: DbClient, professionalId: string) {
         where: { ...owned, startsAt: { gte: range.from, lt: range.to } },
         orderBy: { startsAt: "asc" },
       });
+    },
+
+    // --- Agenda (ticket 016-a ; ADR 008, point 4) -----------------------------------------------------
+
+    /** Rendez-vous de la période (annulés compris), par heure de début ; l'ordre final est fait par `@rdv/domain`. */
+    async listAgendaAppointments(range: { from: Date; to: Date }): Promise<AgendaAppointment[]> {
+      const rows = await db.appointment.findMany({
+        where: { ...owned, startsAt: { gte: range.from, lt: range.to } },
+        select: AGENDA_APPOINTMENT_SELECT,
+        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      });
+      return rows.map(toAgendaAppointment);
+    },
+
+    /** Un rendez-vous de ce professionnel, tel que l'agenda le montre (écran provisoire du rendez-vous). */
+    async getAgendaAppointment(appointmentId: string): Promise<AgendaAppointment | null> {
+      if (!isUuid(appointmentId)) return null;
+      const row = await db.appointment.findFirst({
+        where: { id: appointmentId, ...owned },
+        select: AGENDA_APPOINTMENT_SELECT,
+      });
+      return row ? toAgendaAppointment(row) : null;
+    },
+
+    /** Existe-t-il un rendez-vous non annulé qui commence à partir de cet instant ? (« agenda vide », S-037) */
+    async hasActiveAppointmentFrom(from: Date): Promise<boolean> {
+      const found = await db.appointment.findFirst({
+        where: { ...owned, ...ACTIVE, startsAt: { gte: from } },
+        select: { id: true },
+      });
+      return found !== null;
+    },
+
+    /** Premier rendez-vous non annulé qui commence à partir de cet instant (« Prochain rendez-vous », S-037). */
+    async findNextActiveAppointment(after: Date): Promise<{ startsAt: Date } | null> {
+      return db.appointment.findFirst({
+        where: { ...owned, ...ACTIVE, startsAt: { gte: after } },
+        select: { startsAt: true },
+        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      });
+    },
+
+    /**
+     * Rendez-vous non annulés enregistrés après `createdAfter` et qui commencent à partir de `startsFrom`
+     * (encadré « nouveau » hors de la période affichée, S-036), par heure de début.
+     */
+    async listNewActiveAppointments(query: {
+      createdAfter: Date;
+      startsFrom: Date;
+      take: number;
+    }): Promise<AgendaAppointment[]> {
+      const rows = await db.appointment.findMany({
+        where: {
+          ...owned,
+          ...ACTIVE,
+          createdAt: { gt: query.createdAfter },
+          startsAt: { gte: query.startsFrom },
+        },
+        select: AGENDA_APPOINTMENT_SELECT,
+        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+        take: query.take,
+      });
+      return rows.map(toAgendaAppointment);
     },
 
     /** Historique d'un client chez ce professionnel (point 6 du périmètre). */

@@ -1,10 +1,4 @@
 {
-  "agenda": {
-    "title": "Votre agenda",
-    "placeholder": "Votre agenda arrive bientôt sur cet écran.",
-    "linkHint": "Envoyez votre lien à vos clients : ils choisiront leur créneau, sans rien installer.",
-    "openLink": "Votre lien de réservation"
-  },
   "homeLink": "Rendo, votre agenda",
   "signOut": "Se déconnecter"
 }

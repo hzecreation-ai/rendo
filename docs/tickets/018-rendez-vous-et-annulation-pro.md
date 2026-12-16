@@ -4,7 +4,7 @@
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : aucun
-- **Dépendances** : 004, 016 ; identité visuelle validée ; maquette de l'écran P6 validée
+- **Dépendances** : 004, 016-a (lignes de l'affichage Jour ; les blocs de la semaine et les cases du mois du 016-b et du 016-c ouvrent le même écran) ; identité visuelle validée ; maquette de l'écran P6 validée
 - **Besoins** : précision « quand le professionnel annule, le client reçoit automatiquement un message WhatsApp » ; règle de conception 3 ; architecture parties 5.2 (`Reminder` de type `CANCELLED_BY_PROFESSIONAL`), 6.1 (annulation par le professionnel), 7.2 (P6) ; ADR 004
 - **Recette PO** : requise (confirmation d'annulation, textes)
 - **Branche** : `feature/018-rendez-vous-annulation`

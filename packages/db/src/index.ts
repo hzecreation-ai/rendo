@@ -38,6 +38,7 @@ export {
 export {
   findProfessionalByUserId,
   forProfessional,
+  type AgendaAppointment,
   type AppointmentStatusChange,
   type BookingByKey,
   type ClientIdentity,

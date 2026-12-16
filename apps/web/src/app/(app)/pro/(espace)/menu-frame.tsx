@@ -1,32 +1,133 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
-import { PRO_HOME_PATH } from "../../../../auth/paths";
+import type { ComponentType, ReactNode, SVGProps } from "react";
+import { PRO_HOME_PATH, PRO_LINK_PATH } from "../../../../auth/paths";
+import { CalendarIcon, LinkIcon } from "../../../../components/ui/icons";
+import { CompactMenu } from "./compact-menu";
 import { SignOutButton } from "./sign-out-button";
+import { TabBarHeight } from "./tab-bar-height";
+
+/** Entrée du menu de l'écran affiché (`aria-current="page"`). */
+export type ProMenuEntry = "agenda" | "link";
+
+interface MenuItem {
+  key: ProMenuEntry;
+  href: string;
+  label: string;
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+}
+
+/*
+ * Largeurs, mesurées sur le cadre entier (`@container/frame`) : une requête de conteneur compte ses `em` dans la
+ * taille de texte de la page, donc elle suit la police choisie par la personne (200 %), contrairement à une
+ * requête `@media`.
+ * - à partir de 56 em : menu sur le côté (ordinateur) ;
+ * - de 21 à 56 em : menu en bas (téléphone) ;
+ * - sous 21 em (320 px, ou police agrandie) : bouton « Menu » en haut. La maquette dit « 26 em » : un téléphone de
+ *   360 px ne fait que 22,5 em et perdrait alors son menu du bas, ce que contredisent les planches ; 21 em garde le
+ *   menu du bas à 360 px et passe au bouton à 320 px ou dès que la police grandit (écart noté au ticket 016-a).
+ */
+
+const SIDE_ENTRY_CLASSES =
+  "flex min-h-12 items-center gap-3 rounded-slot border-solid border-current px-3.5 text-text " +
+  "hover:bg-primary-soft aria-[current=page]:bg-primary-soft aria-[current=page]:font-semibold " +
+  "aria-[current=page]:text-primary-text";
+
+const TAB_ENTRY_CLASSES =
+  "group flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 text-center " +
+  "text-small leading-tight text-text-muted aria-[current=page]:font-semibold aria-[current=page]:text-primary-text";
 
 /**
- * Cadre des écrans de l'espace du professionnel, une fois la mise en route finie : partagé par la mise en page du
- * groupe `(menu)` (agenda) et par P4 « Votre lien » (ticket 011), qui vit hors du groupe pour garder son adresse
- * `/pro/lien`. Le nom « Rendo » ramène à l'agenda (ticket 011-b, CA6) : sur iPhone, le site ajouté à l'écran
- * d'accueil n'a pas de bouton « retour ». Le menu de l'espace s'ajoutera ici au ticket 016 ; le lien
- * « Se déconnecter » est provisoire : il rejoint les Réglages au ticket 020.
+ * Cadre des écrans de l'espace du professionnel, une fois la mise en route finie : partagé par l'agenda (groupe
+ * `(menu)`) et par P4 « Votre lien » (ticket 011), qui vit hors du groupe pour garder son adresse `/pro/lien`.
+ *
+ * Menu du professionnel (ticket 016-a, CA11 ; maquette P5, partie 2.7) : Agenda, Votre lien (Clients et Réglages
+ * s'ajouteront avec les tickets 019 et 020) ; sur le côté sur ordinateur, en bas sur téléphone (après le contenu
+ * dans l'ordre de lecture), « Menu » en haut sur très petit écran. Le nom « Rendo » ramène à l'agenda (ticket 011-b,
+ * CA6 : le site ajouté à l'écran d'accueil d'un iPhone n'a pas de bouton « retour »). « Se déconnecter » reste
+ * accessible partout (provisoire : il rejoint les Réglages au ticket 020).
  */
-export async function ProMenuFrame({ children }: { children: ReactNode }) {
-  const t = await getTranslations("proSpace");
+export async function ProMenuFrame({ current, children }: { current: ProMenuEntry; children: ReactNode }) {
+  const [t, tNav] = await Promise.all([getTranslations("proSpace"), getTranslations("proNav")]);
+  const items: MenuItem[] = [
+    { key: "agenda", href: PRO_HOME_PATH, label: tNav("agenda"), Icon: CalendarIcon },
+    { key: "link", href: PRO_LINK_PATH, label: tNav("link"), Icon: LinkIcon },
+  ];
+  const currentOf = (item: MenuItem) => (item.key === current ? ("page" as const) : undefined);
+
   return (
-    <>
-      <header className="flex flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-2 md:px-8">
-        {/* Nom accessible « Rendo, votre agenda » : il commence par le texte visible. */}
-        <Link
-          href={PRO_HOME_PATH}
-          aria-label={t("homeLink")}
-          className="inline-flex min-h-12 items-center px-1 font-heading text-subtitle font-semibold"
-        >
-          <bdi>Rendo</bdi>
-        </Link>
-        <SignOutButton label={t("signOut")} />
-      </header>
-      {children}
-    </>
+    <div className="@container/frame flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col @min-[56em]/frame:grid @min-[56em]/frame:grid-cols-[14.5rem_minmax(0,1fr)]">
+        <header className="relative flex flex-wrap items-center justify-between gap-x-3 border-b border-border bg-surface px-4 py-2 @min-[56em]/frame:sticky @min-[56em]/frame:top-0 @min-[56em]/frame:h-dvh @min-[56em]/frame:flex-col @min-[56em]/frame:flex-nowrap @min-[56em]/frame:items-stretch @min-[56em]/frame:justify-start @min-[56em]/frame:gap-1 @min-[56em]/frame:border-e @min-[56em]/frame:border-b-0 @min-[56em]/frame:bg-nav-bg @min-[56em]/frame:px-3 @min-[56em]/frame:py-5">
+          {/* Nom accessible « Rendo, votre agenda » : il commence par le texte visible. */}
+          <Link
+            href={PRO_HOME_PATH}
+            aria-label={t("homeLink")}
+            className="inline-flex min-h-12 items-center gap-2.5 px-1 font-heading text-subtitle font-semibold @min-[56em]/frame:px-2.5 @min-[56em]/frame:pb-4"
+          >
+            <span
+              aria-hidden="true"
+              className="hidden h-[1.6em] w-[1.4em] shrink-0 rounded-t-[0.7em] rounded-b-[0.2em] bg-primary @min-[56em]/frame:block"
+            />
+            <bdi>Rendo</bdi>
+          </Link>
+          <nav aria-label={tNav("label")} className="hidden @min-[56em]/frame:block">
+            <ul className="flex flex-col gap-1">
+              {items.map((item) => (
+                <li key={item.key}>
+                  <Link
+                    href={item.href}
+                    aria-current={currentOf(item)}
+                    className={SIDE_ENTRY_CLASSES}
+                    style={
+                      item.key === current ? { borderInlineStartWidth: "var(--nav-active-mark)" } : undefined
+                    }
+                  >
+                    <item.Icon />
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 @min-[56em]/frame:mt-auto @min-[56em]/frame:border-t @min-[56em]/frame:border-border @min-[56em]/frame:pt-3">
+            <CompactMenu label={tNav("menu")} className="@min-[21em]/frame:hidden">
+              <nav aria-label={tNav("label")}>
+                <ul className="flex flex-col gap-1">
+                  {items.map((item) => (
+                    <li key={item.key}>
+                      <Link href={item.href} aria-current={currentOf(item)} className={SIDE_ENTRY_CLASSES}>
+                        <item.Icon />
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </CompactMenu>
+            <SignOutButton label={t("signOut")} />
+          </div>
+        </header>
+        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      </div>
+      <nav
+        aria-label={tNav("label")}
+        className="sticky bottom-0 z-10 hidden border-t border-border bg-surface px-1 pt-1 pb-2 @min-[21em]/frame:block @min-[56em]/frame:hidden"
+      >
+        <TabBarHeight />
+        <ul className="grid auto-cols-fr grid-flow-col">
+          {items.map((item) => (
+            <li key={item.key} className="flex">
+              <Link href={item.href} aria-current={currentOf(item)} className={`${TAB_ENTRY_CLASSES} flex-1`}>
+                <span className="grid h-[1.9em] w-14 place-items-center rounded-full group-aria-[current=page]:bg-primary-soft">
+                  <item.Icon />
+                </span>
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   );
 }

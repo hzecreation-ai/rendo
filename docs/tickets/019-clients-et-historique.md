@@ -4,7 +4,7 @@
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
-- **Dépendances** : 016 ; identité visuelle validée ; maquettes des écrans P7 et P8 validées
+- **Dépendances** : 016-a (menu ; découpage du 016 le 2026-12-15) ; 015 (`Appointment.bookedName`) ; identité visuelle validée ; maquettes des écrans P7 et P8 validées
 - **Besoins** : périmètre point 6 ; principe « statistiques et historique » ; architecture parties 5.2 (statistiques calculées à la volée), 7.2 (P7, P8), 9.3
 - **Recette PO** : requise (quels nombres afficher, périodes, textes)
 - **Branche** : `feature/019-clients-historique`
@@ -59,6 +59,8 @@ Aucune propre à ce ticket.
 - 2026-12-14, PO : ticket placé à l'étape 7 (après les rappels et la visio) : peu de risque, aucune dépendance extérieure ; il peut être développé plus tôt pour occuper une attente.
 - 2026-12-14, PO : nombres affichés [P] — total des rendez-vous **ce mois-ci**, **le mois dernier**, **depuis le début** ; par statut : **à venir**, **passés**, **annulés** (par le client ou par le professionnel). Mêmes statuts sur la fiche client (S-010).
 - 2026-12-14, PO : « Supprimer ce client » sur P8 recommandé au porteur (question 4) ; s'il l'accepte, c'est un ticket à part ajouté par l'architecte, pas un ajout à celui-ci.
+- 2026-12-15, PO (réponse de l'architecte au ticket 015, question 5 ; colonne `Appointment.bookedName`) : **nom de la fiche et nom tapé**. La fiche client P8 garde **son nom en titre** (`Client.displayName`, qui ne change pas quand le client réserve sous un autre nom, ticket 015, CA4). Sur chaque ligne de l'historique, le **nom tapé pour ce rendez-vous** (`bookedName`) s'affiche **seulement quand il diffère** du nom de la fiche (exemple : fiche « Yasmine Alaoui », ligne « Pour : Adam »). La liste P7 montre le nom de la fiche. L'agenda (016) et l'écran du rendez-vous (P6, 018) montrent toujours `bookedName`. Forme exacte et texte de la mention (clé, fr, ar) à fixer par le designer dans la maquette P8, puis par le PO dans ce ticket ; test : fiche « Yasmine », rendez-vous réservé sous « Adam » → titre « Yasmine », ligne avec « Adam » ; rendez-vous sous « Yasmine » → aucune mention.
+- 2026-12-15, PO : dépendance précisée : **016-a** suffit (menu du professionnel ; fiche parent 016).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

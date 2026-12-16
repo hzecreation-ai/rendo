@@ -1,0 +1,94 @@
+# Ticket 016-c — Agenda : affichage Mois, puis rendre visibles les trois affichages (P5)
+
+- **Statut** : à faire
+- **Taille** : M
+- **Étape** : 4 — Le client réserve
+- **Ticket parent** : 016 (agenda en trois affichages) ; **dernier sous-ticket, « rendre visible »**
+- **Dépendances** : 016-a ; **016-b fusionné avant la fusion de ce ticket** (le développement du Mois peut se faire en parallèle du 016-b) ; maquette P5 version 2 validée (décision 42)
+- **Besoins** : décisions 40 et 42 ; périmètre point 3 ; règle de conception 3 ; architecture 7.2 (P5)
+- **Maquette** : `docs/design/maquettes/p5-agenda.md` et `.html` (version 2) : parties 2.1, 2.2, 2.5, 5 à 8 ; planches 1d, 1e, 2e, 2f, 5a à 5d, et toutes les planches pour la vérification finale
+- **Recette PO** : requise, **sur appareil** (ordinateur et téléphone Android du porteur, appli Android si elle existe ; iPhone si disponible)
+- **Branche** : `feature/016-c-agenda-mois`
+
+## Besoin (porteur)
+« lagenda peut s'afficher sur plusieur mode, jour semaine et mois » ; « à l'ouverture, le jour sur téléphone et la semaine sur ordinateur ; l'agenda garde le dernier affichage choisi » (décision 40) ; « chaque appareil retient le dernier affichage choisi ; on peut consulter les jours, semaines et mois passés » : « oui je valide » (décision 42).
+
+## Objectif
+L'affichage Mois existe ; puis l'interrupteur `AGENDA_VIEWS_VISIBLE` est allumé : le sélecteur Jour / Semaine / Mois apparaît, l'agenda s'ouvre en Jour sur téléphone et en Semaine sur ordinateur, puis sur le dernier affichage choisi sur chaque appareil.
+
+## Critères d'acceptation
+**Affichage Mois**
+- [ ] CA1 — Titre `monthTitle` (« Décembre 2026 », majuscule en français) ; flèches `prev.month` / `next.month` ; « Aujourd'hui » ramène au mois en cours ; `?view=month&date=…` ouvre le mois qui contient cette date.
+- [ ] CA2 — **Grille** de 7 colonnes (lundi à dimanche, S-012), 5 ou 6 lignes, dans un `<table>` titré par le `h2`, en-têtes `th scope="col"` (nom entier du jour lu, même si une lettre est affichée) ; cases hors du mois vides et inactives.
+- [ ] CA3 — Chaque jour du mois est un **lien** vers l'affichage Jour à cette date (`?view=day&date=…`), sans changer l'affichage enregistré (S-034) ; il montre le numéro du jour et le **nombre de rendez-vous non annulés**, passés compris (S-035) : « 3 rendez-vous » sur ordinateur, « 3 » sur téléphone avec la phrase `monthCountHint` sous la grille ; rien si 0. Nom lu : `monthDayLabel` ; aujourd'hui : `aria-current="date"` et « Aujourd'hui, … », numéro entouré aux valeurs « jour en cours » ; jours passés : numéro pâle.
+- [ ] CA4 — **Taille** : à 360 px, grille d'un bord à l'autre, chaque case ≥ 48 × 48 px. Grille si 7 × 48 px (336 px) tiennent et police normale ; sinon (320 px, police à 200 %) **mois en liste** : une ligne par jour qui a des rendez-vous (« Mardi 15 · 3 rendez-vous »), lien vers ce jour.
+- [ ] CA5 — **Mois vide** : grille sans nombres, `emptyMonth` dessous, puis `nextAppointment` et `showDay` s'il y a lieu (S-037). Agenda vide et « sans créneaux » : cartes du 016-a.
+- [ ] CA6 — **Mise à jour** : le nombre du jour change sans recharger ; pas d'étiquette « Nouveau » dans la case ; encadré du 016-a pour un nouveau rendez-vous hors du mois.
+- [ ] CA7 — Clavier : Tab passe d'une case à l'autre (31 arrêts au plus), Entrée ouvre le jour ; pas de flèches du clavier dans la grille (niveau « courant »).
+
+**Rendre visible**
+- [ ] CA8 — Interrupteur allumé (en recette et pour la suite) : **sélecteur** « Jour », « Semaine », « Mois » visible sans défiler à 360 × 640 et 1280 × 720, `fr` et `ar` (`<nav aria-label>` = `view.label`, trois vrais liens qui marchent sans JavaScript, affichage en cours `aria-current="true"`, fond doux et gras, **jamais un bouton plein**) ; ordre de lecture du 016-a, CA14, avec le sélecteur entre le lien et « Aujourd'hui ».
+- [ ] CA9 — **Ouverture** (S-034) : sans choix enregistré, Jour à 360 px, Semaine à 1280 px, y compris dans l'appli Android et sur iPhone (selon la réponse de l'architecte, 016-a question 1), sans clignotement ; après un choix au sélecteur, une nouvelle ouverture sur **le même appareil** montre cet affichage, un autre appareil garde le sien ; ouvrir un jour depuis le mois ou par « Voir ce jour » ne change pas le choix ; l'ouverture montre toujours la période d'aujourd'hui.
+- [ ] CA10 — **Bouton du lien** visible sans défiler dans les trois affichages, avec les règles du 016-a (CA9) ; aucune mention « heure du Maroc » ni « GMT » dans les trois affichages.
+- [ ] CA11 — **Les deux positions de l'interrupteur** testées : éteint, comportement du 016-a (test gardé) ; allumé, ce ticket.
+- [ ] CA12 — **Textes** : clés et textes exacts ci-dessous, fr et ar.
+- [ ] CA13 — **Tests automatiques** : comptage du mois (annulés exclus, passés comptés) calculé à la main sur un jeu de données ; mois de 5 et de 6 lignes ; février ; grille à 360 px (cases ≥ 48 px), liste à 320 px et à 200 % ; lien case → Jour sans changer le cookie ; mémoire par appareil (deux contextes de navigateur différents) ; ouverture Jour / Semaine selon la taille ; sélecteur sans JavaScript ; Playwright `fr` et `ar` ; axe sans violation critique ou sérieuse, trois thèmes, `fr` et `ar`, **dans les trois affichages**, avec rendez-vous et dans les deux états vides ; suite complète verte.
+- [ ] CA14 — **Captures** (`docs/captures/016-c/`, non versionnées), présentées au porteur avec celles du 016-b : Mois 1d (Argile fr ordinateur), 1e (Encre ar ordinateur), 2e (Argile fr téléphone), 2f (Nuit et safran ar téléphone), 5c (Encre ar 320 px), 5d ; sélecteur visible dans les trois affichages sur téléphone et ordinateur ; 200 % fr et ar.
+- [ ] CA15 — **Essai sur appareil** avant la PR (règle du projet) : ordinateur et téléphone Android du porteur ; mode sombre forcé ; police système au maximum ; mise à jour en arrière-plan sur Android. Ce qui n'a pas pu être fait est écrit « non vérifié sur appareil » ici.
+
+## Conditions de vérification
+- [x] Thème clair et thème sombre : `color-scheme: light` ; **mode sombre forcé vu sur appareil**
+- [x] Dans les trois thèmes (A, B, C) : captures, axe dans chaque thème, police à 200 % dans le thème à la police la plus large (ADR 007)
+- [x] Police agrandie : mois en liste ; sélecteur sur deux lignes si besoin ; aucun texte coupé
+- [x] Petit écran (360, 320 px) et grand écran (1280 px)
+- [x] Hors ligne / réseau lent : changer de mois hors ligne → `periodLoadFailed` et « Réessayer » ; sélecteur utilisable sans JavaScript
+- [x] États vide, chargement, erreur
+- [x] Valeurs extrêmes : un jour à 30 rendez-vous (« 30 » tient dans la case de 48 px) ; mois sans aucun rendez-vous ; 31 jours
+- [x] Conditions d'usage réelles du `CLAUDE.md` : coup d'œil sur les jours chargés, dehors, sur téléphone
+- [x] Français et arabe (droite à gauche ; lettres des jours « ن ث ر خ ج س ح » à faire relire)
+- [x] Téléphone et ordinateur
+- [x] Clavier et lecteur d'écran (accessibilité de niveau courant)
+
+## Textes exacts
+Mêmes règles que le 016-a ; **arabe à faire relire par un locuteur natif** (nom du mois « دجنبر », lettres des jours, pluriels). Clés du sélecteur (`view.*`) : créées au 016-a.
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `proAgenda.monthTitle` | {mois} {année} *(« Décembre 2026 »)* | {mois} {année} *(« دجنبر 2026 »)* | ☑ 2026-12-15 |
+| `proAgenda.prev.month` | Mois précédent | الشهر السابق | ☑ 2026-12-15 |
+| `proAgenda.next.month` | Mois suivant | الشهر التالي | ☑ 2026-12-15 |
+| `proAgenda.emptyMonth` | Aucun rendez-vous ce mois-là. | لا توجد مواعيد في هذا الشهر. | ☑ 2026-12-15 (retouche PO : « ce mois-là », comme « ce jour-là ») |
+| `proAgenda.monthDayLabel` | {jour}, {n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}} | {jour}، {n, plural, =0 {لا مواعيد} one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}} | ☑ 2026-12-15 |
+| `proAgenda.monthTodayLabel` *(case d'aujourd'hui, nom lu)* | Aujourd'hui, {jour}, {n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}} | اليوم، {jour}، {n, plural, =0 {لا مواعيد} one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}} | ☑ 2026-12-15 (ajout PO) |
+| `proAgenda.monthListItem` *(mois en liste)* | {jour} · {n, plural, one {# rendez-vous} other {# rendez-vous}} | {jour} · {n, plural, one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}} | ☑ 2026-12-15 (ajout PO) |
+| `proAgenda.monthCountHint` | Sous chaque date : le nombre de rendez-vous. Touchez un jour pour le voir. | تحت كل تاريخ: عدد المواعيد. اضغطوا على يوم لعرضه. | ☑ 2026-12-15 (retouche PO : phrase plus courte ; « اضغطوا » plus courant au Maroc que « المسوا » pour un écran tactile) |
+
+## Hors périmètre
+- Glissement du doigt d'un mois à l'autre ; flèches du clavier dans la grille.
+- Point de couleur ou barre de remplissage dans la case : non (le nombre dit déjà combien, maquette partie 3).
+
+## Questions au porteur
+Aucune.
+
+## Décisions
+- 2026-12-15, PO : ticket créé par le découpage du 016 (voir la fiche parent). Il porte le « rendre visible » du chantier : la recette PO s'y fait sur appareil, pour les trois affichages.
+- 2026-12-15, architecte (réponses aux questions du 016-a ; ADR 008) : ce qui concerne ce ticket.
+  - **Nombres du mois** (CA3) : `listActiveAppointmentStarts(range)` (heures de début des rendez-vous non annulés, `status ≠ CANCELLED`, passés compris) du 1er au 1er du mois suivant, minuit dans `Professional.timeZone` ; regroupement par jour **dans Node** avec `getCalendarDay` de `@rdv/domain`, jamais `AT TIME ZONE` en SQL (base de fuseaux de PostgreSQL non garantie à jour pour le Maroc). La réponse `view=month` ne contient que ces nombres par jour (`AAAA-MM-JJ` → nombre), plus « prochain rendez-vous » et les nouveaux hors période. Test d'intégration « A ne voit rien de B ».
+  - **Cases du mois** (CA3) : liens `buildAgendaHref({ view: "day", date })`, qui **n'écrivent pas** le cookie `agendaView` (S-034).
+  - **Ouverture** (CA9) : l'affichage est choisi par le serveur avant le rendu : `view` de l'adresse, sinon cookie `agendaView`, sinon **classe d'appareil** (Jour si `Sec-CH-UA-Mobile: ?1` ou agent utilisateur mobile, y compris iPhone et l'appli Android ; Semaine sinon). « Jour à 360 px, Semaine à 1280 px » se vérifie donc avec les projets Playwright téléphone (Pixel 7, iPhone 15) et ordinateur ; une fenêtre étroite d'ordinateur s'ouvre sur Semaine (en liste), ce que le PO accepte. Aucune bascule dans le navigateur après le chargement.
+  - **Rendre visible** (CA8, CA11) : changer la valeur par défaut de `AGENDA_VIEWS_VISIBLE` à vrai dans `apps/web/src/server/feature-flags.ts` (rien à saisir sur Render) ; le deuxième serveur Playwright ajouté au 016-b passe à `AGENDA_VIEWS_VISIBLE=false` et y reçoit le test « éteint » du 016-a.
+  - **Mémoire par appareil** (CA13) : deux contextes de navigateur Playwright = deux appareils (cookies séparés). Le cookie est posé par le sélecteur seulement ; le test vérifie qu'il ne l'est pas par une case du mois ni par « Voir ce jour ».
+
+## Réalisation (développeur, JJ/MM/AAAA)
+
+### Fichiers modifiés
+
+### Comment tester
+
+### Points d'attention pour la revue
+
+## Revue + QA (JJ/MM/AAAA)
+
+## Recette PO (JJ/MM/AAAA)
+
+## PR
