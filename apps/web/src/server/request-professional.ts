@@ -5,12 +5,12 @@ import {
   findProfessionalBySlug,
   findProfessionalByUserId,
   getDb,
+  hashAccessToken,
   type ProAccount,
   type PublicProfessional,
 } from "@rdv/db";
 import { cache } from "react";
 import type { ThemeSet } from "../styles/themes/theme-sets";
-import { hashAccessToken } from "./access-token";
 import {
   type AccessLinkPurpose,
   isPubliclyVisible,

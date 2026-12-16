@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "job:purge": "node scripts/run-job.mjs daily-purge"
   },
   "dependencies": {
     "@rdv/db": "workspace:*",

@@ -48,3 +48,6 @@ export * from "./agenda/agenda-month";
 
 // Ticket 017 : aperçu du lien du professionnel (phrase de l'aperçu, initiales de l'image).
 export * from "./link-preview/link-preview";
+
+// Ticket 021-b : fin de validité des liens personnels du rendez-vous (`/rdv/{jeton}`, `/visio/{jeton}`).
+export * from "./appointments/access-link-expiry";

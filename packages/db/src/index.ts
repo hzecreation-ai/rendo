@@ -11,6 +11,16 @@ export {
   incrementRateLimitCounter,
   type RateLimitCounterHit,
 } from "./rate-limit-counter";
+// Ticket 021-b : liens personnels du rendez-vous (jeton, hash, création par la tâche planifiée, purge).
+export {
+  createAccessLinkForJob,
+  deleteExpiredAccessLinks,
+  findAccessLinkAppointment,
+  generateAccessToken,
+  hashAccessToken,
+  type AccessLinkAppointment,
+  type CreatedAccessLink,
+} from "./access-links";
 export {
   findAccessLinkProfessional,
   findProfessionalBySlug,
