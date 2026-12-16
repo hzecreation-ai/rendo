@@ -4,8 +4,9 @@ import {
   PROFESSION_MAX_LENGTH,
   groupMoroccanMobileInput,
 } from "@rdv/domain";
+import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { COUNT_MARKER, MAX_MARKER } from "../../../../../pro-profile/counter-template";
 import type { ProfileFormState } from "../../../../../pro-profile/profile-flow";
 import { requireProfileStep } from "../../../../../server/pro-guard";
@@ -33,13 +34,15 @@ export default async function ProProfilePage({
   // Retour depuis P3 (ticket 010) : le profil complet s'ouvre ici au lieu de renvoyer à l'agenda.
   const isBackFromSlots = (await searchParams)[BACK_FROM_SLOTS_PARAM] === BACK_FROM_SLOTS_VALUE;
   const { account } = await requireProfileStep({ isBackFromSlots });
-  const [t, tSetup, tCommon, tSpace, tProduct] = await Promise.all([
+  const [t, tSetup, tCommon, tSpace, tProduct, requestLocale] = await Promise.all([
     getTranslations("proProfile"),
     getTranslations("proSetup"),
     getTranslations("common"),
     getTranslations("proSpace"),
     getTranslations("product"),
+    getLocale(),
   ]);
+  const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
 
   const labels: ProfileLabels = {
     title: t("title"),
@@ -91,6 +94,7 @@ export default async function ProProfilePage({
         stepLabel={tSetup("step", { current: 1, total: SETUP_STEP_COUNT, name: tSetup("stepName.profile") })}
         signOutLabel={tSpace("signOut")}
         productName={tProduct("name")}
+        locale={locale}
       />
       <ProfileForm labels={labels} initialState={initialState} isBackFromSlots={isBackFromSlots} />
     </>

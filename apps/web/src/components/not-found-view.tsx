@@ -36,7 +36,7 @@ export async function NotFoundView({ locales }: { locales: readonly [AppLocale, 
           aria-label={tLogo("homeLabel")}
           className="inline-flex min-h-12 items-center px-1 text-[1.25rem] no-underline"
         >
-          <ProductLogo name={tProduct("name")} />
+          <ProductLogo name={tProduct("name")} locale={pageLocale} />
         </a>
       </header>
       <main className="flex flex-1 flex-col items-center gap-6 px-5 py-10 min-[56em]:justify-center text-center min-[56em]:px-10 min-[56em]:pt-18 min-[56em]:pb-26">

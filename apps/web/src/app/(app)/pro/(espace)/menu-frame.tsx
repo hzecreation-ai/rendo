@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { PRO_HOME_PATH, PRO_LINK_PATH } from "../../../../auth/paths";
 import { ProductLogo } from "../../../../components/product-logo";
@@ -49,11 +50,13 @@ const TAB_ENTRY_CLASSES =
  * accessible partout (provisoire : il rejoint les Réglages au ticket 020).
  */
 export async function ProMenuFrame({ current, children }: { current: ProMenuEntry; children: ReactNode }) {
-  const [t, tNav, tProduct] = await Promise.all([
+  const [t, tNav, tProduct, requestLocale] = await Promise.all([
     getTranslations("proSpace"),
     getTranslations("proNav"),
     getTranslations("product"),
+    getLocale(),
   ]);
+  const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
   const items: MenuItem[] = [
     { key: "agenda", href: PRO_HOME_PATH, label: tNav("agenda"), Icon: CalendarIcon },
     { key: "link", href: PRO_LINK_PATH, label: tNav("link"), Icon: LinkIcon },
@@ -74,7 +77,7 @@ export async function ProMenuFrame({ current, children }: { current: ProMenuEntr
             aria-label={t("homeLink")}
             className="inline-flex min-h-12 items-center px-1 text-subtitle @min-[56em]/frame:px-2.5 @min-[56em]/frame:pb-4"
           >
-            <ProductLogo name={tProduct("name")} />
+            <ProductLogo name={tProduct("name")} locale={locale} />
           </Link>
           <nav aria-label={tNav("label")} className="hidden @min-[56em]/frame:block">
             <ul className="flex flex-col gap-1">

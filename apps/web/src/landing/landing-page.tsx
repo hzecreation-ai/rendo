@@ -71,6 +71,7 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
           <Logo
             t={t}
             name={productName}
+            locale={locale}
             href={LANDING_PATHS[locale]}
             className="me-auto text-[1.125rem] md:text-[1.25rem]"
           />
@@ -217,7 +218,7 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-[75rem] flex-wrap items-center gap-x-5 gap-y-2 px-5 pt-4 pb-6 text-[0.9375rem] md:px-10 md:pt-5 md:pb-7">
-          <Logo t={t} name={productName} href={LANDING_PATHS[locale]} className="me-auto" />
+          <Logo t={t} name={productName} locale={locale} href={LANDING_PATHS[locale]} className="me-auto" />
           <a
             href={loginHref}
             className="inline-flex min-h-12 items-center px-1 text-text-muted underline underline-offset-[3px]"
@@ -238,11 +239,13 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
 function Logo({
   t,
   name,
+  locale,
   href,
   className,
 }: {
   t: LandingTranslator;
   name: string;
+  locale: AppLocale;
   href: string;
   className?: string;
 }) {
@@ -252,7 +255,7 @@ function Logo({
       aria-label={t("logo.homeLabel")}
       className={`inline-flex min-h-12 items-center no-underline ${className ?? ""}`}
     >
-      <ProductLogo name={name} />
+      <ProductLogo name={name} locale={locale} />
     </a>
   );
 }

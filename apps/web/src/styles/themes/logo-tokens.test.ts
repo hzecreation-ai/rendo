@@ -48,13 +48,10 @@ describe("logo de Rendo : ses propres couleurs (BUG-005)", () => {
     );
   });
 
-  it("le nom est en Fraunces (français) ou Noto Naskh Arabic (arabe), jamais dans une police de thème", () => {
+  it("le logo n'utilise aucune police : ni font-family ni font-weight dans logo.css (ADR 007, 2026-12-16)", () => {
     const css = readCss("logo.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    const fontOf = (selector: string) =>
-      new RegExp(`${selector.replace(/[.()]/g, "\\$&")}\\s*\\{[^}]*font-family:\\s*([^;]+);`).exec(css)?.[1];
-    expect(fontOf(".product-logo")).toMatch(/^var\(--font-fraunces\),.*serif$/);
-    expect(fontOf(".product-logo:lang(ar)")).toMatch(/^var\(--font-naskh-arabic\),.*serif$/);
-    expect(css).not.toMatch(/--font-(heading|body|cairo|readex|plex)/);
+    expect(css).not.toMatch(/font-(family|weight)\s*:/);
+    expect(css).not.toMatch(/--font-/);
   });
 
   // logo.md, tableau des contrastes : 7:1 au moins (lecture au soleil) sur tous les fonds où le logo est posé.
@@ -76,11 +73,12 @@ describe("composants du logo : jamais de valeur de thème (BUG-005)", () => {
   const LOGO_FILES = [
     "components/product-logo.tsx",
     "landing/logo-symbol.tsx",
+    "components/product-wordmark.tsx",
     "app/(app)/pro/(espace)/setup-header.tsx",
   ];
 
-  it("ni bg-primary, ni text-primary, ni font-heading dans le composant du logo et le symbole", () => {
-    for (const file of LOGO_FILES.slice(0, 2)) {
+  it("ni bg-primary, ni text-primary, ni font-heading dans le composant du logo, le symbole et le nom", () => {
+    for (const file of LOGO_FILES.slice(0, 3)) {
       expect(readFileSync(path.join(WEB_SRC, file), "utf8"), file).not.toMatch(
         /\b(bg-primary|text-primary|font-heading)\b/,
       );
@@ -88,11 +86,37 @@ describe("composants du logo : jamais de valeur de thème (BUG-005)", () => {
   });
 
   it("l'arche provisoire a disparu du menu et de l'en-tête de la mise en route", () => {
-    for (const file of ["app/(app)/pro/(espace)/menu-frame.tsx", LOGO_FILES[2]!]) {
+    for (const file of ["app/(app)/pro/(espace)/menu-frame.tsx", LOGO_FILES[3]!]) {
       const source = readFileSync(path.join(WEB_SRC, file), "utf8");
       expect(source, file).toContain("<ProductLogo");
       expect(source, file).not.toContain("rounded-t-[0.7em]");
       expect(source, file).not.toMatch(/<bdi>Rendo<\/bdi>/);
     }
+  });
+
+  it("le nom est dessiné en tracés : aucun élément <text>, un seul chemin par langue, provenance écrite", () => {
+    const source = readFileSync(path.join(WEB_SRC, "components/product-wordmark.tsx"), "utf8");
+    expect(source).not.toMatch(/<text[\s>]/);
+    expect(source).not.toMatch(/font-?family|fontFamily/);
+    expect(source).toContain('fill="currentColor"');
+    expect(source.match(/^ {2}(fr|ar): \{$/gm)).toHaveLength(2);
+    expect(source.match(/^ {4}d: "M[^"]+Z",$/gm)).toHaveLength(2);
+    // Commentaire de provenance (ADR 007, complément du 2026-12-16).
+    for (const mention of [
+      "TRACÉS PROVISOIRES",
+      "Fraunces SemiBold (wght 600)",
+      "Noto Naskh Arabic SemiBold (wght 600)",
+      "Copyright 2018 The Fraunces Project Authors",
+      "Copyright 2022 The Noto Project Authors",
+      "SIL Open Font License 1.1",
+    ]) {
+      expect(source, mention).toContain(mention);
+    }
+  });
+
+  it("le logo garde son nom lisible par la machine (texte caché, clé product.name)", () => {
+    const source = readFileSync(path.join(WEB_SRC, "components/product-logo.tsx"), "utf8");
+    expect(source).toContain('<span className="sr-only">{name}</span>');
+    expect(source).toContain("<ProductWordmark locale={locale}");
   });
 });

@@ -14,18 +14,11 @@
 
 @layer components {
   /*
-   * Nom en Fraunces 600 sur une page en français, en Noto Naskh Arabic 600 sur une page en arabe (Fraunces n'a pas
-   * de lettres arabes) ; police à empattements du système en secours, le temps que la police arrive. Jamais la
-   * police d'un thème (`--font-heading`, `--font-body`).
+   * Le logo n'utilise aucune police (ADR 007, complément du 2026-12-16) : le nom est dessiné en tracés
+   * (`product-wordmark.tsx`), rempli de la couleur du texte. Aucune `font-family` ici.
    */
   .product-logo {
     color: var(--logo-text);
-    font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
-    font-weight: 600;
-  }
-
-  .product-logo:lang(ar) {
-    font-family: var(--font-naskh-arabic), "Traditional Arabic", "Times New Roman", serif;
   }
 
   .product-logo-mark {

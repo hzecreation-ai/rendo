@@ -1,3 +1,4 @@
+import type { AppLocale } from "@rdv/i18n";
 import { ProductLogo } from "../../../../components/product-logo";
 import { SignOutButton } from "./sign-out-button";
 
@@ -15,6 +16,8 @@ export interface SetupHeaderProps {
   signOutLabel: string;
   /** Nom du produit dans la langue de la page (`product.name`). */
   productName: string;
+  /** Langue de la page : variante du nom dessiné du logo. */
+  locale: AppLocale;
 }
 
 /**
@@ -22,12 +25,12 @@ export interface SetupHeaderProps {
  * progression (décorative : l'étape est lue dans le texte), sans menu. Le lien « Se déconnecter » reste au bout
  * (provisoire, ticket 020) : sans lui, on ne pourrait pas changer de compte avant d'avoir fini la mise en route.
  */
-export function SetupHeader({ current, stepLabel, signOutLabel, productName }: SetupHeaderProps) {
+export function SetupHeader({ current, stepLabel, signOutLabel, productName, locale }: SetupHeaderProps) {
   return (
     <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-surface px-4 py-2 min-[56em]:px-10">
       {/* Logo de Rendo, sans lien : on ne quitte pas une étape par le logo (logo.md, BUG-005). */}
       <p className="flex min-h-12 items-center text-subtitle">
-        <ProductLogo name={productName} />
+        <ProductLogo name={productName} locale={locale} />
       </p>
       <div className="flex min-w-[9em] flex-1 flex-col gap-1.5 min-[56em]:ms-auto min-[56em]:max-w-xs">
         <p className="text-small font-semibold text-text-muted">{stepLabel}</p>

@@ -26,12 +26,13 @@ const DATA_THEME: Record<ProfessionalTheme, string> = {
 const MARK_COLOR = "rgb(91, 42, 99)";
 const NAME_COLOR = "rgb(42, 24, 48)";
 
-const TEXT: Record<Locale, { name: string; homeLink: string; font: RegExp }> = {
-  fr: { name: "Rendo", homeLink: "Rendo, votre agenda", font: /Fraunces/ },
-  ar: { name: "روندو", homeLink: "روندو، جدول مواعيدكم", font: /Noto Naskh Arabic/ },
+const TEXT: Record<Locale, { name: string; homeLink: string }> = {
+  fr: { name: "Rendo", homeLink: "Rendo, votre agenda" },
+  ar: { name: "روندو", homeLink: "روندو، جدول مواعيدكم" },
 };
-/** Polices des thèmes : jamais dans le logo (CA3). */
-const THEME_FONTS = /Cairo|Readex|Plex/;
+
+/** Hauteur du nom dessiné, en em (ascendante − descendante de la police d'origine, `product-wordmark.tsx`). */
+const WORDMARK_HEIGHT_EM: Record<Locale, number> = { fr: 1.233, ar: 1.703 };
 
 async function useLocale(context: BrowserContext, baseURL: string | undefined, locale: Locale) {
   await context.addCookies([{ name: "NEXT_LOCALE", value: locale, url: baseURL! }]);
@@ -68,37 +69,75 @@ async function readLogo(logo: Locator) {
   const name = logo.locator("[data-logo-name]");
   await expect(mark).toBeVisible();
   await expect(name).toBeVisible();
-  const markStyle = await mark.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      color: style.color,
-      transform: style.transform,
-      ariaHidden: element.getAttribute("aria-hidden"),
+  const read = await logo.evaluate((element) => {
+    const markElement = element.querySelector("[data-logo-mark]")!;
+    const nameElement = element.querySelector("[data-logo-name]")!;
+    const paths = [...nameElement.querySelectorAll("path")];
+    // Transformations de l'élément et de ses parents jusqu'au logo : aucune inversion.
+    const transformsUpTo = (node: Element) => {
+      const found: string[] = [];
+      for (
+        let current: Element | null = node;
+        current && current !== element.parentElement;
+        current = current.parentElement
+      ) {
+        const transform = getComputedStyle(current).transform;
+        if (transform !== "none") found.push(transform);
+        const scale = getComputedStyle(current).scale;
+        if (scale !== "none") found.push(`scale ${scale}`);
+      }
+      return found;
     };
-  });
-  const nameStyle = await name.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { color: style.color, fontFamily: style.fontFamily, fontWeight: style.fontWeight };
+    // Texte visible du logo : tout le texte hors du texte caché (`sr-only`).
+    const visibleText = [...element.querySelectorAll("*")]
+      .filter((child) => !child.closest(".sr-only"))
+      .flatMap((child) => [...child.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE))
+      .map((node) => node.textContent?.trim())
+      .filter(Boolean);
+    return {
+      markColor: getComputedStyle(markElement).color,
+      markHidden: markElement.getAttribute("aria-hidden"),
+      nameTag: nameElement.tagName.toLowerCase(),
+      nameHidden: nameElement.getAttribute("aria-hidden"),
+      nameVariant: nameElement.getAttribute("data-wordmark"),
+      textElements: nameElement.querySelectorAll("text").length,
+      pathCount: paths.length,
+      fills: paths.map((path) => getComputedStyle(path).fill),
+      transforms: [...transformsUpTo(markElement), ...transformsUpTo(nameElement)],
+      visibleText,
+      srOnly: [...element.querySelectorAll(".sr-only")].map((node) => node.textContent),
+      fontSize: parseFloat(getComputedStyle(element).fontSize),
+    };
   });
   const markBox = (await mark.boundingBox())!;
   const nameBox = (await name.boundingBox())!;
-  return { mark: markStyle, name: nameStyle, text: (await name.textContent())?.trim(), markBox, nameBox };
+  return { ...read, markBox, nameBox };
 }
 
-/** CA2 à CA4 : couleurs, police, nom et place du symbole, identiques quel que soit le thème. */
+/**
+ * CA2 à CA4 : couleurs, nom dessiné (aucune police), variante de la langue et place du symbole, identiques quel que
+ * soit le thème (ADR 007, complément du 2026-12-16 : le logo n'utilise aucune police).
+ */
 async function expectBrandLogo(logo: Locator, locale: Locale) {
   const read = await readLogo(logo);
-  expect(read.text).toBe(TEXT[locale].name);
-  expect(read.mark.color).toBe(MARK_COLOR);
-  expect(read.name.color).toBe(NAME_COLOR);
-  expect(read.name.fontFamily).toMatch(TEXT[locale].font);
-  expect(read.name.fontFamily).not.toMatch(THEME_FONTS);
-  expect(read.name.fontWeight).toBe("600");
-  // Symbole caché au lecteur d'écran, jamais retourné ; au début de la ligne (à droite en arabe).
-  expect(read.mark.ariaHidden).toBe("true");
-  expect(read.mark.transform).toBe("none");
+  expect(read.markColor).toBe(MARK_COLOR);
+  // Le nom est un dessin : un SVG à un seul chemin, sans élément <text>, rempli de l'encre prune.
+  expect(read.nameTag).toBe("svg");
+  expect(read.textElements).toBe(0);
+  expect(read.pathCount).toBe(1);
+  expect(read.fills).toEqual([NAME_COLOR]);
+  expect(read.nameVariant).toBe(locale);
+  // Aucun texte affiché par une police dans le logo ; le nom reste lisible par la machine.
+  expect(read.visibleText).toEqual([]);
+  expect(read.srOnly).toEqual([TEXT[locale].name]);
+  // Dessins cachés au lecteur d'écran, jamais retournés ; symbole au début de la ligne (à droite en arabe).
+  expect(read.markHidden).toBe("true");
+  expect(read.nameHidden).toBe("true");
+  expect(read.transforms).toEqual([]);
   if (locale === "ar") expect(read.markBox.x).toBeGreaterThan(read.nameBox.x + read.nameBox.width - 1);
   else expect(read.markBox.x + read.markBox.width).toBeLessThan(read.nameBox.x + 1);
+  // Taille en em : le nom suit la taille du texte autour.
+  expect(read.nameBox.height).toBeCloseTo(WORDMARK_HEIGHT_EM[locale] * read.fontSize, 0);
   // Le symbole ne descend jamais sous 24 px (CA7).
   expect(read.markBox.height).toBeGreaterThanOrEqual(24);
   return read;
@@ -124,7 +163,9 @@ test.describe("logo dans le menu et la barre du haut (BUG-005)", () => {
         await expect(link).toHaveCount(1);
         await expect(link).toHaveAttribute("href", "/pro");
         const read = await expectBrandLogo(link, locale);
-        seen[locale].push(JSON.stringify([read.mark.color, read.name.color, read.name.fontFamily]));
+        seen[locale].push(
+          JSON.stringify([read.markColor, read.fills, read.nameBox.width, read.nameBox.height]),
+        );
         // L'arche provisoire n'existe plus (CA1).
         await expect(page.locator("header span.bg-primary")).toHaveCount(0);
         if (browserName === "chromium") {
@@ -190,21 +231,35 @@ test.describe("logo à 360 px, à 320 px et police à 200 % (BUG-005, CA6, CA7)"
   test.skip(({ browserName }) => browserName !== "chromium", "tailles d'écran imposées : Chromium");
 
   /** Nom ni coupé ni terminé par « … » ; rien ne déborde de côté. */
-  async function expectUncut(page: Page, logo: Locator) {
+  /** Nom ni coupé ni réduit ; rien ne déborde de côté ; le dessin grandit avec le texte (hauteur en em). */
+  async function expectUncut(page: Page, logo: Locator, locale: Locale) {
     const problems = await logo.evaluate((element) => {
-      const name = element.querySelector<HTMLElement>("[data-logo-name]")!;
+      const name = element.querySelector("[data-logo-name]")!;
       const root = document.documentElement;
       const issues: string[] = [];
       const box = name.getBoundingClientRect();
       if (box.left < -1 || box.right > root.clientWidth + 1) issues.push("nom hors de l'écran");
-      if (name.scrollWidth > name.clientWidth + 1) issues.push("nom qui déborde de sa boîte");
-      if (getComputedStyle(name).textOverflow === "ellipsis") issues.push("nom terminé par « … »");
-      if (box.height > parseFloat(getComputedStyle(name).lineHeight) * 1.5)
-        issues.push("nom sur deux lignes");
+      // Dessin entier visible : aucun parent ne le rogne.
+      for (
+        let parent = name.parentElement;
+        parent && parent !== document.body;
+        parent = parent.parentElement
+      ) {
+        const style = getComputedStyle(parent);
+        if (style.overflow !== "visible" || style.overflowX !== "visible") {
+          const clip = parent.getBoundingClientRect();
+          if (box.left < clip.left - 1 || box.right > clip.right + 1) issues.push("nom rogné");
+        }
+      }
       if (root.scrollWidth > root.clientWidth + 1) issues.push(`défilement horizontal ${root.scrollWidth}`);
       return issues;
     });
     expect(problems).toEqual([]);
+    const fontSize = await logo.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    const nameBox = (await logo.locator("[data-logo-name]").boundingBox())!;
+    // À 200 %, le texte du logo passe de 18 à 36 px : le dessin du nom suit (hauteur en em, pas de réduction).
+    expect(fontSize).toBeGreaterThanOrEqual(36);
+    expect(nameBox.height).toBeCloseTo(WORDMARK_HEIGHT_EM[locale] * fontSize, 0);
     const markBox = (await logo.locator("[data-logo-mark]").boundingBox())!;
     expect(markBox.height).toBeGreaterThanOrEqual(24);
     // Le logo ne rétrécit pas : à 200 %, le symbole grandit avec le texte (1,6 × 36 px).
@@ -228,7 +283,7 @@ test.describe("logo à 360 px, à 320 px et police à 200 % (BUG-005, CA6, CA7)"
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
       await page.evaluate(() => document.fonts.ready);
       await expect(link.locator("[data-logo-mark]")).toBeVisible();
-      await expectUncut(page, link);
+      await expectUncut(page, link, locale);
     }
   });
 
@@ -240,13 +295,14 @@ test.describe("logo à 360 px, à 320 px et police à 200 % (BUG-005, CA6, CA7)"
       await open(page, "/pro/profil", "CLAY", locale);
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
       await page.evaluate(() => document.fonts.ready);
-      await expectUncut(page, page.locator("header .product-logo"));
+      await expectUncut(page, page.locator("header .product-logo"), locale);
     }
   });
 });
 
 test.describe("poids des polices dans l'espace du professionnel (BUG-005)", () => {
-  // Mesure du réseau dans Chromium (format téléphone), comme `themes.spec.ts`.
+  // Mesure du réseau dans Chromium (format téléphone), comme `themes.spec.ts`. ADR 007, complément du 2026-12-16 :
+  // le logo n'utilise aucune police ; une seule famille par page, celle du thème ; 100 Ko au plus, en fr et en ar.
   test.skip(({ browserName, isMobile }) => browserName !== "chromium" || !isMobile, "mesure dans Chromium");
   test.describe.configure({ timeout: 120_000 });
 
@@ -255,93 +311,127 @@ test.describe("poids des polices dans l'espace du professionnel (BUG-005)", () =
     NIGHT_SAFFRON: { fr: "Readex Pro", ar: "Readex Pro" },
     INK: { fr: "IBM Plex Sans", ar: "IBM Plex Sans Arabic" },
   };
-  const LOGO_FAMILY: Record<Locale, string> = { fr: "Fraunces", ar: "Noto Naskh Arabic" };
-  /** Budget de polices par page (ADR 007, complément du 2026-12-15). */
+  /** Budget de polices par page (ADR 007, complément du 2026-12-15) : corps des fichiers. */
   const FONT_BUDGET_BYTES = 100 * 1024;
 
-  test("agenda : la police du thème et celle du logo seulement ; poids du logo mesuré", async ({
+  /**
+   * Ouvre `path` cache vide et mesure : familles chargées, fichiers de police reçus (taille du corps), et fichiers
+   * des polices de l'identité du produit (Fraunces, Noto Naskh Arabic) demandés, repérés par les `@font-face` des
+   * familles de `--font-fraunces` et `--font-naskh-arabic` (les noms de fichiers sont hachés).
+   */
+  async function measureFonts(page: Page, path: string, theme: ProfessionalTheme, locale: Locale) {
+    const session = await page.context().newCDPSession(page);
+    await session.send("Network.clearBrowserCache");
+    await session.detach();
+    const responses: Array<Promise<{ url: string; bytes: number }>> = [];
+    const requested: string[] = [];
+    const onRequest = (request: import("@playwright/test").Request) => {
+      if (request.resourceType() === "font") requested.push(new URL(request.url()).pathname);
+    };
+    const onResponse = (response: import("@playwright/test").Response) => {
+      if (response.request().resourceType() !== "font") return;
+      responses.push(
+        response
+          .request()
+          .sizes()
+          .then((sizes) => ({ url: response.url(), bytes: sizes.responseBodySize })),
+      );
+    };
+    page.on("request", onRequest);
+    page.on("response", onResponse);
+    await open(page, path, theme, locale);
+    await page.waitForLoadState("networkidle");
+    page.off("request", onRequest);
+    page.off("response", onResponse);
+
+    const families = await page.evaluate(() =>
+      [...document.fonts]
+        .filter((face) => face.status === "loaded" || face.status === "loading")
+        .map((face) => face.family.replace(/^["']|["']$/g, ""))
+        .filter((family) => !family.endsWith(" Fallback")),
+    );
+    const brandFiles = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      const familiesOf = (variable: string) =>
+        root
+          .getPropertyValue(variable)
+          .split(",")
+          .map((family) => family.trim().replace(/^["']|["']$/g, ""))
+          .filter((family) => family && !family.endsWith(" Fallback"));
+      const brandFamilies = new Set([...familiesOf("--font-fraunces"), ...familiesOf("--font-naskh-arabic")]);
+      const files: string[] = [];
+      for (const sheet of [...document.styleSheets]) {
+        for (const rule of [...sheet.cssRules]) {
+          if (!(rule instanceof CSSFontFaceRule)) continue;
+          const family = rule.style.getPropertyValue("font-family").replace(/^["']|["']$/g, "");
+          if (!brandFamilies.has(family)) continue;
+          for (const match of rule.style.getPropertyValue("src").matchAll(/url\("?([^")]+)"?\)/g)) {
+            files.push(new URL(match[1]!, sheet.href ?? location.href).pathname);
+          }
+        }
+      }
+      return { families: [...brandFamilies], files };
+    });
+    const files = await Promise.all(responses);
+    return { families: [...new Set(families)].sort(), brandFiles, requested, files };
+  }
+
+  async function expectWithinBudget(
+    page: Page,
+    path: string,
+    theme: ProfessionalTheme,
+    locale: Locale,
+    baseURL: string | undefined,
+  ): Promise<string> {
+    const label = `${path} ${theme} ${locale}`;
+    const measured = await measureFonts(page, path, theme, locale);
+    // (1) Une seule famille téléchargée : celle du thème.
+    expect(measured.families, label).toEqual([THEME_FAMILY[theme][locale]]);
+    // (2) Aucune requête de fichier Fraunces ni Noto Naskh Arabic (familles bien repérées dans la feuille de style).
+    expect(measured.brandFiles.families.sort(), label).toEqual(["Fraunces", "Noto Naskh Arabic"]);
+    expect(measured.brandFiles.files.length, label).toBeGreaterThan(0);
+    expect(
+      measured.requested.filter((file) => measured.brandFiles.files.includes(file)),
+      label,
+    ).toEqual([]);
+    // Toutes les polices viennent de notre site.
+    for (const { url } of measured.files) expect(new URL(url).origin, label).toBe(new URL(baseURL!).origin);
+    // (3) 100 Ko au plus, en fr comme en ar.
+    const total = measured.files.reduce((sum, file) => sum + file.bytes, 0);
+    expect(total, label).toBeLessThanOrEqual(FONT_BUDGET_BYTES);
+    return `${label} : ${measured.files.length} fichiers, ${(total / 1024).toFixed(1)} Ko`;
+  }
+
+  test("agenda, trois thèmes, fr et ar : la police du thème seule, aucune police du logo, ≤ 100 Ko", async ({
     page,
     context,
     baseURL,
   }, testInfo) => {
     const email = await readyAccount(page, "CLAY");
     const lines: string[] = [];
-    const overBudget: string[] = [];
     for (const locale of LOCALES) {
       await useLocale(context, baseURL, locale);
       for (const theme of THEMES) {
         setProfessionalTheme(email, theme);
-        // Cache vide : chaque page compte tous ses fichiers.
-        const session = await context.newCDPSession(page);
-        await session.send("Network.clearBrowserCache");
-        await session.detach();
-        const responses: Array<Promise<{ url: string; bytes: number }>> = [];
-        const onResponse = (response: import("@playwright/test").Response) => {
-          if (response.request().resourceType() !== "font") return;
-          responses.push(
-            response
-              .request()
-              .sizes()
-              .then((sizes) => ({ url: response.url(), bytes: sizes.responseBodySize })),
-          );
-        };
-        page.on("response", onResponse);
-        await open(page, "/pro", theme, locale);
-        await page.waitForLoadState("networkidle");
-        page.off("response", onResponse);
-
-        const families = await page.evaluate(() =>
-          [...document.fonts]
-            .filter((face) => face.status === "loaded")
-            .map((face) => face.family.replace(/^["']|["']$/g, ""))
-            .filter((family) => !family.endsWith(" Fallback")),
-        );
-        expect([...new Set(families)].sort(), `${theme} ${locale}`).toEqual(
-          [THEME_FAMILY[theme][locale], LOGO_FAMILY[locale]].sort(),
-        );
-
-        // Fichier → famille, d'après les règles @font-face de la page.
-        const familyOfFile = await page.evaluate(() => {
-          const map: Record<string, string> = {};
-          for (const sheet of [...document.styleSheets]) {
-            for (const rule of [...sheet.cssRules]) {
-              if (!(rule instanceof CSSFontFaceRule)) continue;
-              const family = rule.style.getPropertyValue("font-family").replace(/^["']|["']$/g, "");
-              for (const match of rule.style.getPropertyValue("src").matchAll(/url\("?([^")]+)"?\)/g)) {
-                map[new URL(match[1]!, sheet.href ?? location.href).pathname] = family;
-              }
-            }
-          }
-          return map;
-        });
-        const files = await Promise.all(responses);
-        for (const { url } of files) expect(new URL(url).origin).toBe(new URL(baseURL!).origin);
-        const total = files.reduce((sum, file) => sum + file.bytes, 0);
-        const logoBytes = files
-          .filter((file) => familyOfFile[new URL(file.url).pathname] === LOGO_FAMILY[locale])
-          .reduce((sum, file) => sum + file.bytes, 0);
-        lines.push(
-          `${theme} ${locale} : ${(total / 1024).toFixed(1)} Ko en tout, dont logo ${(logoBytes / 1024).toFixed(1)} Ko`,
-        );
-        expect(logoBytes, `${theme} ${locale} : fichier du logo mesuré`).toBeGreaterThan(0);
-        // Police du thème : toujours dans le budget de 100 Ko (ADR 007).
-        expect(total - logoBytes, `${theme} ${locale} : polices du thème`).toBeLessThanOrEqual(
-          FONT_BUDGET_BYTES,
-        );
-        if (locale === "fr") {
-          // En français, le logo (Fraunces, latin) tient dans le budget, avec la police du thème.
-          expect(total, `${theme} ${locale}`).toBeLessThanOrEqual(FONT_BUDGET_BYTES);
-        } else if (total > FONT_BUDGET_BYTES) {
-          // En arabe, le fichier arabe de Noto Naskh Arabic fait dépasser les 100 Ko : écart signalé au BUG-005,
-          // à trancher par l'architecte (ADR 007 : « ne jamais relever le seuil sans décision écrite »).
-          overBudget.push(`${theme} ${locale} : ${(total / 1024).toFixed(1)} Ko`);
-        }
+        lines.push(await expectWithinBudget(page, "/pro", theme, locale, baseURL));
       }
     }
     testInfo.annotations.push({ type: "polices", description: lines.join(" ; ") });
-    if (overBudget.length > 0) {
-      testInfo.annotations.push({ type: "au-delà du budget (BUG-005)", description: overBudget.join(" ; ") });
-    }
     console.log(`Polices de l'agenda (BUG-005) : ${lines.join(" ; ")}`);
+  });
+
+  test("mise en route (P2), thème A, fr et ar : la police du thème seule, ≤ 100 Ko", async ({
+    page,
+    context,
+    baseURL,
+  }, testInfo) => {
+    await setupAccount(page, "CLAY");
+    const lines: string[] = [];
+    for (const locale of LOCALES) {
+      await useLocale(context, baseURL, locale);
+      lines.push(await expectWithinBudget(page, "/pro/profil", "CLAY", locale, baseURL));
+    }
+    testInfo.annotations.push({ type: "polices", description: lines.join(" ; ") });
+    console.log(`Polices de P2 (BUG-005) : ${lines.join(" ; ")}`);
   });
 });

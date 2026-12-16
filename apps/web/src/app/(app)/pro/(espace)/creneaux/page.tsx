@@ -118,6 +118,7 @@ export default async function ProSlotsPage() {
         stepLabel={tSetup("step", { current: 2, total: SETUP_STEP_COUNT, name: tSetup("stepName.slots") })}
         signOutLabel={tSpace("signOut")}
         productName={tProduct("name")}
+        locale={locale}
       />
       <SlotsForm
         labels={labels}
