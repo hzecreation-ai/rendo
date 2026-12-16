@@ -1,6 +1,6 @@
 # Ticket 016-c — Agenda : affichage Mois, puis rendre visibles les trois affichages (P5)
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : 016 (agenda en trois affichages) ; **dernier sous-ticket, « rendre visible »**
@@ -79,13 +79,37 @@ Aucune.
   - **Rendre visible** (CA8, CA11) : changer la valeur par défaut de `AGENDA_VIEWS_VISIBLE` à vrai dans `apps/web/src/server/feature-flags.ts` (rien à saisir sur Render) ; le deuxième serveur Playwright ajouté au 016-b passe à `AGENDA_VIEWS_VISIBLE=false` et y reçoit le test « éteint » du 016-a.
   - **Mémoire par appareil** (CA13) : deux contextes de navigateur Playwright = deux appareils (cookies séparés). Le cookie est posé par le sélecteur seulement ; le test vérifie qu'il ne l'est pas par une case du mois ni par « Voir ce jour ».
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 16/12/2026)
+
+L'affichage Mois existe, et l'interrupteur `AGENDA_VIEWS_VISIBLE` est **allumé par défaut** (`AGENDA_VIEWS_VISIBLE_DEFAULT = true`, ADR 008, point 6) : le sélecteur Jour / Semaine / Mois est visible, l'agenda s'ouvre en Jour sur téléphone et en Semaine sur ordinateur, puis sur le dernier affichage choisi sur chaque appareil. Rien à saisir sur Render ; `AGENDA_VIEWS_VISIBLE=false` reste le filet (sélecteur caché après un redémarrage).
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/agenda/agenda-month.ts` (nouveau : `getMonthWeeks`, `countAppointmentsByDay`, `formatMonthTitle`, `formatMonthWeekdays`, `formatMonthListDay`) et `agenda-month.test.ts` (10 tests) ; export dans `index.ts`.
+- Base : `packages/db/src/professional-scope.ts`, `listActiveAppointmentStarts(range)` (heures de début des non-annulés, rien d'autre) ; test « A ne voit rien de B » dans `agenda-scope.int.test.ts` (2 tests).
+- Serveur : `apps/web/src/agenda/agenda-payload.ts` (`month` : en-têtes, semaines, nombre par jour, nouveaux du mois) ; `apps/web/src/server/agenda/load-agenda.ts` (en Mois, seule la requête des heures de début est lue, regroupées par jour dans Node avec `getCalendarDay`, jamais `AT TIME ZONE`) et ses tests (4 de plus).
+- Interrupteur : `apps/web/src/server/feature-flags.ts` (défaut vrai) et son test ; `apps/web/src/app/api/pro/agenda/affichage/route.test.ts` (éteint par la variable ; allumé sans variable).
+- Écran : `apps/web/src/app/(app)/pro/(espace)/(menu)/agenda-month.tsx` (nouveau : grille `<table>` titrée par le `h2`, cases liens vers le Jour, liste des jours chargés) ; `agenda-screen.tsx` (titre `monthTitle`, flèches `prev.month` / `next.month`, carte `emptyMonth`, annonce des nouveaux du mois, `id` du `h2`) ; commentaires de `page.tsx` et `agenda-view-selector.tsx`.
+- Textes : `packages/i18n/src/messages/{fr,ar}/proAgenda.json` (8 clés du ticket, textes exacts ; `{mois} {année}` écrit `{month} {year}`, `{jour}` écrit `{day}`).
+- Tests de bout en bout : `e2e/playwright.config.ts` (le deuxième serveur passe à `AGENDA_VIEWS_VISIBLE=false`, étiquette `@views-off`, projets « …-views-off ») ; `e2e/tests/agenda-jour.spec.ts` (tout le fichier du 016-a marqué `@views-off` : comportement « éteint » gardé, CA11) ; `agenda-semaine.spec.ts` et `captures-016b.spec.ts` (étiquette retirée : premier serveur) ; `captures-016a.spec.ts` (`@views-off`) ; `agenda-mois.spec.ts` (nouveau, 19 tests par projet, certains réservés au téléphone ou à l'ordinateur) ; `captures-016c.spec.ts` (nouveau, sur demande). `votre-lien.spec.ts` : ordre du clavier jusqu'au bouton du lien (les trois liens du sélecteur s'ajoutent, 4 → 7 tabulations).
+- `docs/tests.md` partie 7.13 (et 7.11 mise à jour).
 
 ### Comment tester
+- `pnpm check`, puis depuis `e2e/` : `E2E_PORT=3260 pnpm exec playwright test agenda-mois agenda-semaine` (premier serveur, allumé) et `E2E_PORT=3260 pnpm exec playwright test agenda-jour --project=chromium-phone-views-off --project=chromium-desktop-views-off --project=webkit-phone-views-off --project=webkit-desktop-views-off` (éteint). Le site construit (`pnpm check` le construit).
+- À la main : `pnpm dev`, `/pro` (téléphone → Jour, ordinateur → Semaine), sélecteur « Mois », `/pro?view=month&date=2027-02-10`.
+- Captures (non versionnées, 52 dans `docs/captures/016-c/`) : depuis `e2e/`, `CAPTURES_DIR=../docs/captures/016-c pnpm exec playwright test captures-016c --project=chromium-phone --project=chromium-desktop`. Jour, Semaine et Mois × trois thèmes × fr/ar × téléphone/ordinateur (`mois-A-argile-fr-ordinateur` = 1d, `mois-C-encre-ar-ordinateur` = 1e, `mois-A-argile-fr-telephone` = 2e, `mois-B-nuit-et-safran-ar-telephone` = 2f) ; `etat-5c-…` (320 px, mois en liste, Encre ar) ; `etat-5d-…` (320 px, semaine, Argile fr) ; mois vide ; police à 200 % (Nuit et safran, fr et ar, trois affichages).
 
 ### Points d'attention pour la revue
+- **Règle grille / liste du mois** : grille quand le cadre fait au moins 21 em (= 336 px à la taille normale, sept cases de 48 px), sinon liste ; même seuil que le menu du bas. Téléphone à 320 px ou police agrandie : liste. **Ordinateur à 200 %** : la fenêtre fait encore 40 em, la grille reste (forme téléphone : « 3 » et phrase d'aide), cases d'environ 175 px. Une requête CSS ne peut pas distinguer « police agrandie » de « fenêtre étroite » ; à confirmer par le PO (sinon : liste dès que la zone fait moins de 48 em, comme la Semaine).
+- « 3 rendez-vous » (ordinateur) vient de la clé existante `dayCount` (la légende de la planche 1e le prévoit) ; « 3 » sur téléphone.
+- Liste du mois : la ligne d'aujourd'hui reprend `todayDay` (« Aujourd'hui · Mercredi 16 · 4 rendez-vous ») et porte `aria-current="date"`.
+- Noms des jours en arabe : ceux de `Intl` (« الاثنين », sans hamza, comme l'affichage Jour), la maquette écrit « الإثنين » ; lettres « ن ث ر خ ج س ح » fixées dans le code. À faire relire.
+- En Mois, la réponse ne contient aucun nom de client (seulement des nombres) ; un nouveau rendez-vous du mois est annoncé au lecteur d'écran (`role="status"`), sans étiquette dans la case.
+- Tests du 016-a : tout `agenda-jour.spec.ts` tourne désormais **interrupteur éteint** (deuxième serveur), pour garder le comportement du 016-a. Le Jour allumé est couvert par `agenda-mois.spec.ts` (`?view=day` dans les liens, ouverture sur téléphone, axe) et `agenda-semaine.spec.ts`.
+- `.env.example` : non modifié (consigne) ; si on veut y documenter la variable, ligne commentée `AGENDA_VIEWS_VISIBLE=` (vide = allumé ; `false` = caché).
+- `docs/architecture.md` (P5) dit encore « sélecteur caché … jusqu'au 016-c » : vrai à l'époque, non modifié (document de l'architecte).
+- Mode sombre : `color-scheme: light` inchangé.
+- Suite au 16/12/2026 : `pnpm check` vert (domaine 396, base 148, web 291, i18n 55, intégrations 8 ; build vert) ; e2e liés au ticket (décision 43), `E2E_PORT=3260`, quatre projets : `agenda-mois` + `agenda-semaine` 99 réussis, 65 sautés (tests réservés au téléphone ou à l'ordinateur, captures) ; `agenda-jour` interrupteur éteint 121 réussis, 3 sautés ; `votre-lien`, `logo-espace-pro`, `pro-connexion`, `theme-du-professionnel`, `vos-creneaux`, `votre-profil` 475 réussis, 31 sautés, 2 échecs (ordre du clavier de `votre-lien`, sélecteur en plus), corrigés puis 2 sur 2 réussis. Suite e2e complète non lancée sur le poste (la CI la passe).
+- **Non vérifié sur appareil** (CA15) : ordinateur et téléphone Android du porteur, mode sombre forcé, police système au maximum, mise à jour en arrière-plan sur Android ; iPhone ; lecteur d'écran réel ; arabe non relu par un locuteur natif.
 
 ## Revue + QA (JJ/MM/AAAA)
 

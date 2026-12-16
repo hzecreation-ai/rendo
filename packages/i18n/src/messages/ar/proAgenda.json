@@ -6,6 +6,7 @@
   "tomorrowDay": "غدًا، {day}",
   "todayHeading": "اليوم، {day}",
   "weekRange": "{start} – {end}",
+  "monthTitle": "{month} {year}",
   "dayCount": "{n, plural, =0 {لا مواعيد} one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}}",
   "timeRange": "{start} – {end}",
   "status": {
@@ -35,17 +36,24 @@
   },
   "emptyDay": "لا توجد مواعيد في هذا اليوم.",
   "emptyWeek": "لا توجد مواعيد في هذا الأسبوع.",
+  "emptyMonth": "لا توجد مواعيد في هذا الشهر.",
   "noAppointmentShort": "لا مواعيد",
+  "monthDayLabel": "{day}، {n, plural, =0 {لا مواعيد} one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}}",
+  "monthTodayLabel": "اليوم، {day}، {n, plural, =0 {لا مواعيد} one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}}",
+  "monthListItem": "{day} · {n, plural, one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}}",
+  "monthCountHint": "تحت كل تاريخ: عدد المواعيد. اضغطوا على يوم لعرضه.",
   "nextAppointment": "الموعد القادم: {day} على الساعة {time}",
   "showDay": "عرض هذا اليوم",
   "goToToday": "اليوم",
   "prev": {
     "day": "اليوم السابق",
-    "week": "الأسبوع السابق"
+    "week": "الأسبوع السابق",
+    "month": "الشهر السابق"
   },
   "next": {
     "day": "اليوم التالي",
-    "week": "الأسبوع التالي"
+    "week": "الأسبوع التالي",
+    "month": "الشهر التالي"
   },
   "view": {
     "label": "طريقة عرض جدول المواعيد",

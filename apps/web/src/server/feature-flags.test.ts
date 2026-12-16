@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { AGENDA_VIEWS_VISIBLE_DEFAULT, areAgendaViewsVisible } from "./feature-flags";
 
-// Ticket 016-a, CA7 ; ADR 008, point 6.
+// Ticket 016-a, CA7 ; ticket 016-c, CA8 et CA11 ; ADR 008, point 6.
 describe("interrupteur AGENDA_VIEWS_VISIBLE", () => {
-  it("éteint par défaut jusqu'au ticket 016-c", () => {
-    expect(AGENDA_VIEWS_VISIBLE_DEFAULT).toBe(false);
-    expect(areAgendaViewsVisible({})).toBe(false);
+  it("allumé par défaut depuis le ticket 016-c (rien à saisir sur l'hébergeur)", () => {
+    expect(AGENDA_VIEWS_VISIBLE_DEFAULT).toBe(true);
+    expect(areAgendaViewsVisible({})).toBe(true);
   });
 
   it("« true » l'allume, « false » l'éteint", () => {

@@ -614,10 +614,11 @@ test.describe("agenda : bouton « Votre lien de réservation » (ticket 011-b)",
       await expect(ui.openLink(page, locale)).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(ui.home(page, locale)).toBeFocused();
-      // Puis le menu de côté (2 entrées), « Se déconnecter », « Aujourd'hui » et les deux flèches (ticket 016-a).
+      // Puis le menu de côté (2 entrées), « Se déconnecter », le sélecteur Jour / Semaine / Mois (ticket 016-c),
+      // « Aujourd'hui » et les deux flèches (ticket 016-a), puis le bouton de la carte de l'agenda vide.
       for (let index = 0; index < 3; index += 1) await page.keyboard.press("Tab");
       await expect(page.getByRole("button", { name: TEXT[locale].signOut })).toBeFocused();
-      for (let index = 0; index < 4; index += 1) await page.keyboard.press("Tab");
+      for (let index = 0; index < 7; index += 1) await page.keyboard.press("Tab");
       await expect(ui.openLink(page, locale)).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/pro\/lien$/);

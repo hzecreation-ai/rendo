@@ -10,10 +10,10 @@ import {
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
 
 // Ticket 016-b : captures pour la validation du porteur (CA14) : l'affichage Semaine en grille (1a, 1b, Nuit et
-// safran), en liste (2c, 2d), semaines vides (4d, 4e), 15 min et nom très long (4j), police à 200 %. Sur le deuxième
-// serveur des tests (interrupteur allumé, `@views-visible`). Ne tournent que si `CAPTURES_DIR` est donné (dossier
-// hors du dépôt Git, par ex. `docs/captures/016-b`, ignoré par Git) :
-// `CAPTURES_DIR=… pnpm exec playwright test captures-016b --project=chromium-phone-views --project=chromium-desktop-views`
+// safran), en liste (2c, 2d), semaines vides (4d, 4e), 15 min et nom très long (4j), police à 200 %. Interrupteur
+// allumé (position par défaut depuis le 016-c). Ne tournent que si `CAPTURES_DIR` est donné (dossier hors du dépôt
+// Git, par ex. `docs/captures/016-b`, ignoré par Git) :
+// `CAPTURES_DIR=… pnpm exec playwright test captures-016b --project=chromium-phone --project=chromium-desktop`
 // depuis `e2e/`, le site construit et la base prête comme pour `pnpm test:e2e`.
 const capturesDir = process.env.CAPTURES_DIR;
 
@@ -82,7 +82,7 @@ const WEEK_AR = week([
   "محمد أمين بنجلون العلوي الإسماعيلي",
 ]);
 
-test.describe("captures du ticket 016-b", { tag: "@views-visible" }, () => {
+test.describe("captures du ticket 016-b", () => {
   test.skip(!capturesDir, "captures seulement sur demande (CAPTURES_DIR)");
   test.skip(({ browserName }) => browserName !== "chromium", "captures dans Chromium");
   test.describe.configure({ timeout: 120_000 });

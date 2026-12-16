@@ -17,7 +17,7 @@ En ouvrant ton espace, tu arrives sur ton agenda : ta journée sur ton télépho
 |---|---|---|---|---|
 | 016-a | Affichage **Jour**, menu du professionnel, bouton du lien, états vides, mise à jour toutes les 30 s, encadré « nouveau » ; **sélecteur** Jour / Semaine / Mois, flèches, « Aujourd'hui », **mémoire par appareil** et adresse `?view=&date=` construits mais cachés | l'agenda réel remplace l'agenda provisoire, **en affichage Jour** sur téléphone comme sur ordinateur | M | à faire |
 | 016-b | Affichage **Semaine** : grille sur ordinateur, jours l'un sous l'autre sur téléphone | rien de plus (caché derrière l'interrupteur) | M | à faire |
-| 016-c | Affichage **Mois** (grille, liste à 320 px et à 200 %) puis **rendre visible** : interrupteur allumé, ouverture en Semaine sur ordinateur, captures des trois affichages, recette PO sur appareil | le sélecteur apparaît : Jour, Semaine, Mois | M | à faire |
+| 016-c | Affichage **Mois** (grille, liste à 320 px et à 200 %) puis **rendre visible** : interrupteur allumé, ouverture en Semaine sur ordinateur, captures des trois affichages, recette PO sur appareil | le sélecteur apparaît : Jour, Semaine, Mois | M | en revue |
 
 Ordre : 016-a d'abord (il débloque 018, 019 et 020). 016-b et 016-c peuvent être développés en parallèle après 016-a (composants différents) ; 016-c est fusionné **après** 016-b, et l'interrupteur n'est allumé qu'à ce moment-là.
 

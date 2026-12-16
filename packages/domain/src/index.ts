@@ -43,3 +43,5 @@ export * from "./agenda/agenda-request";
 export * from "./agenda/agenda-appointments";
 // Ticket 016-b : affichage Semaine (bornes de la grille, chevauchements, titre).
 export * from "./agenda/agenda-week";
+// Ticket 016-c : affichage Mois (semaines de la grille, nombre de rendez-vous par jour, titre).
+export * from "./agenda/agenda-month";

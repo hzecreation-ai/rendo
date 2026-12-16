@@ -16,6 +16,10 @@ import {
 } from "./helpers/pro-login";
 
 // Ticket 016-a : agenda du professionnel, affichage Jour (écran P5 ; maquette p5-agenda, version 2 ; ADR 008).
+// Depuis le 016-c, l'interrupteur `AGENDA_VIEWS_VISIBLE` est allumé par défaut : ces tests gardent le comportement
+// du 016-a, interrupteur éteint (le filet de sécurité de l'ADR 008, point 6). Marqués `@views-off` : ils tournent
+// sur le deuxième serveur des tests (projets « …-views-off » de `playwright.config.ts`). Interrupteur allumé, le
+// Jour, la Semaine et le Mois sont vérifiés par `agenda-semaine.spec.ts` et `agenda-mois.spec.ts`.
 // Le Maroc est à GMT toute l'année (depuis le 2026-09-20) : le jour du Maroc est le jour UTC.
 
 const DAY_MS = 86_400_000;
@@ -188,7 +192,7 @@ test.beforeEach(async ({ page }) => {
   await useOwnClientIp(page);
 });
 
-test.describe("agenda, affichage Jour", () => {
+test.describe("agenda, affichage Jour", { tag: "@views-off" }, () => {
   test("liste du jour : ordre, statuts, mode, nom lu, nom très long entier, titre « Demain »", async ({
     page,
     isMobile,
@@ -517,7 +521,7 @@ test.describe("agenda, affichage Jour", () => {
   });
 });
 
-test.describe("agenda : bouton « Votre lien de réservation » et agendas vides", () => {
+test.describe("agenda : bouton « Votre lien de réservation » et agendas vides", { tag: "@views-off" }, () => {
   for (const locale of ["fr", "ar"] as const) {
     test(`${locale} : à contour avec des rendez-vous, plein si l'agenda est vide, « Indiquer vos créneaux » sans créneaux`, async ({
       page,
@@ -585,99 +589,103 @@ test.describe("agenda : bouton « Votre lien de réservation » et agendas vides
   });
 });
 
-test.describe("agenda : thèmes, petit écran, police agrandie, valeurs extrêmes", () => {
-  for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
-    test(`${theme} : axe sans violation bloquante, fr et ar, avec rendez-vous et dans les deux états vides`, async ({
-      page,
-      baseURL,
-    }) => {
-      for (const locale of ["fr", "ar"] as const) {
-        await page.context().clearCookies();
+test.describe(
+  "agenda : thèmes, petit écran, police agrandie, valeurs extrêmes",
+  { tag: "@views-off" },
+  () => {
+    for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
+      test(`${theme} : axe sans violation bloquante, fr et ar, avec rendez-vous et dans les deux états vides`, async ({
+        page,
+        baseURL,
+      }) => {
+        for (const locale of ["fr", "ar"] as const) {
+          await page.context().clearCookies();
+          await openAgenda(page, {
+            baseURL,
+            theme,
+            locale,
+            appointments: [
+              { name: "Salma Bennani", startsAt: at(0, 23), status: "CONFIRMED" },
+              { name: "Rachid Amrani", startsAt: at(0, 22), status: "CANCELLED" },
+              { name: "Hier", startsAt: at(-1, 10) },
+            ],
+          });
+          expect(await blockingAxeViolations(page), `${theme} ${locale} liste`).toEqual([]);
+          await ui.prev(page, locale).click();
+          await expect(ui.rows(page)).toHaveCount(1);
+          expect(await blockingAxeViolations(page), `${theme} ${locale} jour passé`).toEqual([]);
+          await page.context().clearCookies();
+          await openAgenda(page, { baseURL, theme, locale });
+          expect(await blockingAxeViolations(page), `${theme} ${locale} agenda vide`).toEqual([]);
+          await page.context().clearCookies();
+          await openAgenda(page, { baseURL, theme, locale, hasSlots: false });
+          expect(await blockingAxeViolations(page), `${theme} ${locale} sans créneaux`).toEqual([]);
+        }
+      });
+    }
+
+    for (const locale of ["fr", "ar"] as const) {
+      test(`${locale} : 320 px et police à 200 % (Nuit et safran) : « Menu » en haut, rien ne déborde, noms entiers`, async ({
+        page,
+        baseURL,
+      }) => {
+        const t = TEXT[locale];
+        await page.setViewportSize({ width: 320, height: 640 });
+        // 60 caractères : le maximum de `bookedName` (contrainte de la base, ticket 015).
+        const longName = "Abdelkader Ben Mohamed El Ouazzani Chahdi Alaoui Bennani Tazi".slice(0, 60);
         await openAgenda(page, {
           baseURL,
-          theme,
+          theme: "NIGHT_SAFFRON",
           locale,
           appointments: [
-            { name: "Salma Bennani", startsAt: at(0, 23), status: "CONFIRMED" },
-            { name: "Rachid Amrani", startsAt: at(0, 22), status: "CANCELLED" },
-            { name: "Hier", startsAt: at(-1, 10) },
+            { name: longName, startsAt: at(0, 23), status: "CONFIRMED" },
+            { name: "Omar", startsAt: at(0, 22), status: "CANCELLED", cancelledBy: "PROFESSIONAL" },
           ],
         });
-        expect(await blockingAxeViolations(page), `${theme} ${locale} liste`).toEqual([]);
-        await ui.prev(page, locale).click();
-        await expect(ui.rows(page)).toHaveCount(1);
-        expect(await blockingAxeViolations(page), `${theme} ${locale} jour passé`).toEqual([]);
-        await page.context().clearCookies();
-        await openAgenda(page, { baseURL, theme, locale });
-        expect(await blockingAxeViolations(page), `${theme} ${locale} agenda vide`).toEqual([]);
-        await page.context().clearCookies();
-        await openAgenda(page, { baseURL, theme, locale, hasSlots: false });
-        expect(await blockingAxeViolations(page), `${theme} ${locale} sans créneaux`).toEqual([]);
-      }
-    });
-  }
-
-  for (const locale of ["fr", "ar"] as const) {
-    test(`${locale} : 320 px et police à 200 % (Nuit et safran) : « Menu » en haut, rien ne déborde, noms entiers`, async ({
-      page,
-      baseURL,
-    }) => {
-      const t = TEXT[locale];
-      await page.setViewportSize({ width: 320, height: 640 });
-      // 60 caractères : le maximum de `bookedName` (contrainte de la base, ticket 015).
-      const longName = "Abdelkader Ben Mohamed El Ouazzani Chahdi Alaoui Bennani Tazi".slice(0, 60);
-      await openAgenda(page, {
-        baseURL,
-        theme: "NIGHT_SAFFRON",
-        locale,
-        appointments: [
-          { name: longName, startsAt: at(0, 23), status: "CONFIRMED" },
-          { name: "Omar", startsAt: at(0, 22), status: "CANCELLED", cancelledBy: "PROFESSIONAL" },
-        ],
+        await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);
+        // Menu du bas remplacé par « Menu » en haut ; il ouvre la liste des entrées, Échap la ferme.
+        const menu = page.locator("summary", { hasText: t.menu });
+        await expect(menu).toBeVisible();
+        await expect(page.locator("nav.sticky")).toBeHidden();
+        await menu.click();
+        await expect(page.getByRole("link", { name: t.navLink, exact: true })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("link", { name: t.navLink, exact: true })).toBeHidden();
+        for (const element of [
+          ui.openLink(page, locale),
+          ui.today(page, locale),
+          ...(await ui.rows(page).all()),
+        ]) {
+          const isClipped = await element.evaluate((node) => node.scrollWidth > node.clientWidth + 1);
+          expect(isClipped, locale).toBe(false);
+        }
+        await expect(ui.rows(page).filter({ hasText: longName })).toHaveCount(1);
       });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-      expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);
-      // Menu du bas remplacé par « Menu » en haut ; il ouvre la liste des entrées, Échap la ferme.
-      const menu = page.locator("summary", { hasText: t.menu });
-      await expect(menu).toBeVisible();
-      await expect(page.locator("nav.sticky")).toBeHidden();
-      await menu.click();
-      await expect(page.getByRole("link", { name: t.navLink, exact: true })).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(page.getByRole("link", { name: t.navLink, exact: true })).toBeHidden();
-      for (const element of [
-        ui.openLink(page, locale),
-        ui.today(page, locale),
-        ...(await ui.rows(page).all()),
-      ]) {
-        const isClipped = await element.evaluate((node) => node.scrollWidth > node.clientWidth + 1);
-        expect(isClipped, locale).toBe(false);
-      }
-      await expect(ui.rows(page).filter({ hasText: longName })).toHaveCount(1);
-    });
-  }
+    }
 
-  test("30 rendez-vous le même jour, de 15 et de 120 min : tous affichés, rien ne déborde", async ({
-    page,
-  }) => {
-    const appointments: TestAppointment[] = Array.from({ length: 30 }, (_, index) => ({
-      name: `Client ${index + 1}`,
-      startsAt: at(1, 0, index * 15),
-      durationMin: 15,
-    }));
-    appointments.push({ name: "Longue séance", startsAt: at(1, 18), durationMin: 120 });
-    await openAgenda(page, { path: `${AGENDA_PATH}?date=${isoDay(1)}`, appointments });
-    await expect(ui.rows(page)).toHaveCount(31);
-    await expect(ui.rows(page).last()).toHaveAccessibleName(
-      new RegExp(`^${hm("18 h 00")} à ${hm("20 h 00")}, Longue séance`),
-    );
-    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-  });
-});
+    test("30 rendez-vous le même jour, de 15 et de 120 min : tous affichés, rien ne déborde", async ({
+      page,
+    }) => {
+      const appointments: TestAppointment[] = Array.from({ length: 30 }, (_, index) => ({
+        name: `Client ${index + 1}`,
+        startsAt: at(1, 0, index * 15),
+        durationMin: 15,
+      }));
+      appointments.push({ name: "Longue séance", startsAt: at(1, 18), durationMin: 120 });
+      await openAgenda(page, { path: `${AGENDA_PATH}?date=${isoDay(1)}`, appointments });
+      await expect(ui.rows(page)).toHaveCount(31);
+      await expect(ui.rows(page).last()).toHaveAccessibleName(
+        new RegExp(`^${hm("18 h 00")} à ${hm("20 h 00")}, Longue séance`),
+      );
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  },
+);
 
 // Ajouts de la passe « revue + QA » (16/12/2026) : menu selon l'écran, garde de la route, minuterie de 30 s en
 // pause quand la page est cachée, `updateFailed` au troisième échec.
-test.describe("agenda : menu, route et mise à jour (revue + QA)", () => {
+test.describe("agenda : menu, route et mise à jour (revue + QA)", { tag: "@views-off" }, () => {
   test("menu : sur le côté sur ordinateur, onglets en bas sur téléphone, entrée en cours marquée", async ({
     page,
     isMobile,
@@ -789,7 +797,7 @@ test.describe("agenda : menu, route et mise à jour (revue + QA)", () => {
   });
 });
 
-test.describe("agenda : réseau lent (revue + QA)", () => {
+test.describe("agenda : réseau lent (revue + QA)", { tag: "@views-off" }, () => {
   test("un autre jour qui tarde : squelette (4f), le haut reste en place, puis la liste", async ({
     page,
   }) => {
@@ -811,7 +819,7 @@ test.describe("agenda : réseau lent (revue + QA)", () => {
 // Le téléphone peut se croire dans un autre fuseau (beaucoup se croient encore à UTC+1 au Maroc) : le jour et les
 // heures viennent du serveur, jamais de l'horloge ni du fuseau du navigateur (ADR 006 et 008).
 for (const timezoneId of ["Pacific/Kiritimati", "Pacific/Pago_Pago", "Europe/Paris"]) {
-  test.describe(`agenda : navigateur réglé sur ${timezoneId} (revue + QA)`, () => {
+  test.describe(`agenda : navigateur réglé sur ${timezoneId} (revue + QA)`, { tag: "@views-off" }, () => {
     test.use({ timezoneId });
 
     test("titres, jours et heures restent ceux du Maroc, avec et sans recharger", async ({ page }) => {
@@ -831,7 +839,7 @@ for (const timezoneId of ["Pacific/Kiritimati", "Pacific/Pago_Pago", "Europe/Par
   });
 }
 
-test.describe("agenda sans JavaScript", () => {
+test.describe("agenda sans JavaScript", { tag: "@views-off" }, () => {
   test.use({ javaScriptEnabled: false });
 
   test("les flèches, « Aujourd'hui » et le bouton du lien sont de vrais liens", async ({ page, baseURL }) => {

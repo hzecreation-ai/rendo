@@ -554,7 +554,7 @@ Non couvert : CA3 (nom tapé pour le rendez-vous, `bookedName`) en attente du ti
 
 
 ### 7.11 Agenda P5, affichage Semaine (ticket 016-b) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.4, 5 à 8
-Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts`, marqué `@views-visible`, lancé sur le deuxième serveur des tests (interrupteur `AGENDA_VIEWS_VISIBLE` allumé, projets « …-views ») ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
+Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts` (interrupteur `AGENDA_VIEWS_VISIBLE` allumé : deuxième serveur au 016-b, premier serveur depuis le 016-c, où l'allumé devient la valeur par défaut) ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
 
 | Id | Vérifié | Attendu | Test |
 |---|---|---|---|
@@ -600,6 +600,27 @@ Contre-épreuves (revue + QA, 16/12/2026) : `font-family: var(--font-fraunces)` 
 Comparaison avec `develop` (revue + QA) : présentation fr/ar et page introuvable, ordinateur et téléphone, différences de pixels limitées à la boîte du logo ; écart symbole-nom 8 → 10 à 11 px (0,55 em), symbole de la page introuvable 30 → 32 px, lissage du nom en niveaux de gris au lieu du lissage du texte.
 
 Non couvert : téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
+### 7.13 Agenda P5, affichage Mois et mise en service des trois affichages (ticket 016-c) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.1, 2.2, 2.5, 5 à 8
+Fichiers : `packages/domain/src/agenda/agenda-month.test.ts` (semaines de la grille, comptage par jour, titre, en-têtes) ; `packages/db/src/agenda-scope.int.test.ts` (`listActiveAppointmentStarts`, A ne voit rien de B) ; `apps/web/src/server/agenda/load-agenda.test.ts` (mois : bornes, nombres, nouveaux) ; `apps/web/src/server/feature-flags.test.ts` et `apps/web/src/app/api/pro/agenda/affichage/route.test.ts` (interrupteur allumé par défaut, éteint par la variable) ; e2e `agenda-mois.spec.ts` (premier serveur, interrupteur allumé) ; interrupteur éteint : tout `agenda-jour.spec.ts` (016-a), marqué `@views-off`, lancé sur le deuxième serveur (`AGENDA_VIEWS_VISIBLE=false`, projets « …-views-off ») ; captures à la demande : `captures-016c.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T16c-01 | comptage (CA3, CA13) | jeu compté à la main : rendez-vous non annulés, passés compris, regroupés par jour du fuseau du professionnel (23 h 30 au Maroc = même jour ; à Paris, le lendemain) ; mois lu du 1er au 1er suivant ; aucun nom de client dans la réponse du mois ; un jour avec seulement un annulé n'a pas de nombre | unitaire + intégration + e2e |
+| T16c-02 | grille (CA2) | 7 colonnes lundi à dimanche ; `<table>` titré par le `h2` ; `th scope="col"` au nom entier (« lundi », « الاثنين ») ; février 2027 en 4 lignes, décembre 2026 en 5, août 2027 en 6, février 2028 à 29 jours ; cases hors du mois vides, sans lien | unitaire + e2e |
+| T16c-03 | cases (CA3) | lien `/pro?view=day&date=…` ; « 3 rendez-vous » sur ordinateur, « 3 » et `monthCountHint` sur téléphone ; rien si 0 ; nom lu `monthDayLabel` / `monthTodayLabel` et `aria-current="date"` ; passés pâles ; « 30 rendez-vous » tient | e2e |
+| T16c-04 | taille (CA4) | 360 px : grille d'un bord à l'autre, chaque case ≥ 48 × 48 px ; 320 px et 200 % : liste des jours qui ont des rendez-vous (« Mardi 5 · 3 rendez-vous »), lien vers ce jour, rien de coupé, aucun défilement de côté | e2e |
+| T16c-05 | navigation (CA1) | titre « Décembre 2026 » / « دجنبر 2026 » ; flèches « Mois précédent / suivant » ; « Aujourd'hui » → `/pro?view=month` ; `?date=` ouvre son mois ; hors ligne : `periodLoadFailed` et « Réessayer » à contour | unitaire + e2e |
+| T16c-06 | mois vide (CA5) | grille sans nombres, carte `emptyMonth` dessous, prochain rendez-vous et « Voir ce jour » | e2e |
+| T16c-07 | mise à jour (CA6) | le nombre du jour change sans recharger, sans « Nouveau » dans la case, annonce `role="status"` ; nouveau hors du mois : encadré | unitaire + e2e |
+| T16c-08 | clavier (CA7) | menu → lien → Jour, Semaine, Mois → Aujourd'hui → flèches → une case par jour (31 arrêts au plus) ; Entrée ouvre le jour | e2e (Chromium ordinateur) |
+| T16c-09 | sélecteur (CA8) | visible sans défiler à 360 × 640 et 1280 × 720, fr et ar ; `nav` nommée `view.label` ; trois vrais liens vers `/api/pro/agenda/affichage`, ≥ 48 px, jamais un bouton plein ; un seul `aria-current="true"` ; sans JavaScript : le choix est retenu et l'agenda s'ouvre dessus | e2e |
+| T16c-10 | ouverture et mémoire (CA9) | sans choix : Jour sur téléphone (Pixel 7, iPhone 15), Semaine sur ordinateur ; après « Mois » : réouverture sur Mois à la période d'aujourd'hui ; un autre appareil (autre contexte de navigateur, même compte) garde son ouverture ; case du mois et « Voir ce jour » ne posent pas le cookie | e2e |
+| T16c-11 | bouton du lien et fuseau (CA10) | visible sans défiler dans les trois affichages ; aucune mention « GMT », « heure du Maroc » | e2e |
+| T16c-12 | interrupteur (CA11) | allumé par défaut, sans variable ; `AGENDA_VIEWS_VISIBLE=false` : comportement du 016-a (tout `agenda-jour.spec.ts`, T16a-05 compris) | unitaire + e2e |
+| T16c-13 | axe (CA13) | trois thèmes × fr/ar × trois affichages, avec rendez-vous (dont le mois avec ses nombres) et dans les deux états vides (agenda vide, sans créneaux) : aucune violation critique ou sérieuse | e2e |
+
+Non couvert : téléphone Android du porteur (mode sombre forcé, police système au maximum, mise à jour en arrière-plan) ; iPhone réel ; lecteur d'écran réel ; arabe relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

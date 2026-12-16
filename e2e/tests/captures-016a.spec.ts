@@ -13,7 +13,8 @@ import { signIn, useOwnClientIp } from "./helpers/pro-login";
 // affichage Jour, l'encadré « nouveau » hors du jour, les états 4a, 4b, 4c et hors ligne, 320 px et police à
 // 200 %. Ne tournent que si `CAPTURES_DIR` est donné (dossier hors du dépôt Git, par ex. `docs/captures/016-a`,
 // ignoré par Git) :
-// `CAPTURES_DIR=… pnpm exec playwright test captures-016a --project=chromium-phone --project=chromium-desktop`
+// `CAPTURES_DIR=… pnpm exec playwright test captures-016a --project=chromium-phone-views-off --project=chromium-desktop-views-off`
+// (interrupteur éteint, comme au 016-a)
 // depuis `e2e/`, le site construit et la base prête comme pour `pnpm test:e2e`.
 const capturesDir = process.env.CAPTURES_DIR;
 
@@ -39,7 +40,7 @@ const DAY_AR: TestAppointment[] = [
   { name: "رشيد العمراني", startsAt: at(1, 17), status: "CANCELLED", cancelledBy: "CLIENT" },
 ];
 
-test.describe("captures du ticket 016-a", () => {
+test.describe("captures du ticket 016-a", { tag: "@views-off" }, () => {
   test.skip(!capturesDir, "captures seulement sur demande (CAPTURES_DIR)");
   test.skip(({ browserName }) => browserName !== "chromium", "captures dans Chromium");
   // Jusqu'à quatre comptes par test (connexion par code) : plus que les 30 s par défaut.
