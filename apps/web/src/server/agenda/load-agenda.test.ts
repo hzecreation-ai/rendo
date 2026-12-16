@@ -301,7 +301,7 @@ describe("loadAgenda, affichage Mois", () => {
     });
     expect(payload.month!.weeks).toHaveLength(4);
     expect(payload.month!.weekdays.map((item) => item.short).join("")).toBe("نثرخجسح");
-    expect(payload.month!.weeks[0]![0]!.listLabel).toBe("الاثنين 1"); // forme de `Intl`, la même que l’affichage Jour;
+    expect(payload.month!.weeks[0]![0]!.listLabel).toBe("الاثنين 1"); // forme de `Intl`, la même que l’affichage Jour
   });
 
   it("nouveau rendez-vous : dans le mois → annonce seulement ; hors du mois → encadré", async () => {
