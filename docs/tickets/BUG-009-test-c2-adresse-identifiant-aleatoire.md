@@ -1,6 +1,6 @@
 # BUG-009 — Test e2e de C2/C3 rouge au hasard : « 612 » cherché dans une adresse qui contient un identifiant aléatoire
 
-- **Statut** : revue + QA verte (16/12/2026)
+- **Statut** : corrigé — fusionné dans develop (2026-12-16, PR #42)
 - **Gravité** : mineure (test instable, pas de défaut du produit ; fait échouer une partie e2e de la CI au hasard)
 - **Trouvé le** : 16/12/2026, par QA du ticket 042 (CI de la PR #38, `e2e partie 1/4`)
 - **Tickets liés** : 015 (écrans C2 et C3), 042
