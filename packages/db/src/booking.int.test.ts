@@ -158,6 +158,117 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
   });
 });
 
+describe("verrou des réservations d'un professionnel (BUG-004, ajout QA)", () => {
+  /** Premier nombre du verrou, recopié de `BOOKING_LOCK_NAMESPACE` (non exporté) : un changement doit se voir ici. */
+  const BOOKING_LOCK_NAMESPACE = 15_004;
+
+  /** Verrous consultatifs des réservations de ce professionnel encore tenus, toutes sessions confondues. */
+  async function heldBookingLocks(professionalId: string): Promise<number> {
+    const rows = await db.$queryRaw<{ count: bigint }[]>`
+      SELECT count(*) AS count FROM pg_locks
+      WHERE locktype = 'advisory' AND granted
+        AND classid = ${BOOKING_LOCK_NAMESPACE}::oid
+        AND objid = hashtext(${professionalId}::text)::oid`;
+    return Number(rows[0]?.count ?? 0);
+  }
+
+  /** Prend le verrou d'un professionnel dans une transaction ouverte, jusqu'à `release()`. */
+  async function holdBookingLock(professionalId: string): Promise<{ release: () => Promise<void> }> {
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let acquired!: () => void;
+    const isAcquired = new Promise<void>((resolve) => (acquired = resolve));
+    const done = db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int, hashtext(${professionalId}::text))`;
+        acquired();
+        await released;
+      },
+      { timeout: 10_000 },
+    );
+    await isAcquired;
+    return {
+      release: async () => {
+        release();
+        await done;
+      },
+    };
+  }
+
+  it("relâché à la fin de la transaction, réussie comme en échec (créneau pris, clé déjà servie)", async () => {
+    const professional = await createTestProfessional(db);
+    const scope = forProfessional(db, professional.id);
+    const input = booking();
+    await scope.bookAppointment(input);
+    expect(await heldBookingLocks(professional.id)).toBe(0);
+    await expect(scope.bookAppointment(booking({ phoneE164: "+212622222222" }))).rejects.toBeInstanceOf(
+      SlotTakenError,
+    );
+    expect(await heldBookingLocks(professional.id)).toBe(0);
+    await expect(
+      scope.bookAppointment({
+        ...input,
+        startsAt: new Date("2031-02-07T10:00:00Z"),
+        endsAt: new Date("2031-02-07T11:00:00Z"),
+      }),
+    ).rejects.toBeInstanceOf(BookingKeyTakenError);
+    expect(await heldBookingLocks(professional.id)).toBe(0);
+    // Après ces échecs, une nouvelle réservation passe aussitôt.
+    await expect(
+      scope.bookAppointment(booking({ startsAt: new Date("2031-02-08T10:00:00Z") })),
+    ).resolves.toBeTypeOf("string");
+  });
+
+  it("fait attendre une réservation du même professionnel, jamais celle d'un autre", async () => {
+    const a = await createTestProfessional(db);
+    const b = await createTestProfessional(db);
+    const lock = await holdBookingLock(a.id);
+    let isBookingOfADone = false;
+    const bookingOfA = forProfessional(db, a.id)
+      .bookAppointment(booking())
+      .finally(() => {
+        isBookingOfADone = true;
+      });
+    try {
+      // B réserve pendant que le verrou de A est tenu.
+      await expect(forProfessional(db, b.id).bookAppointment(booking())).resolves.toBeTypeOf("string");
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(isBookingOfADone).toBe(false);
+    } finally {
+      await lock.release();
+    }
+    await expect(bookingOfA).resolves.toBeTypeOf("string");
+    expect(await forProfessional(db, a.id).listAppointments()).toHaveLength(1);
+  });
+
+  it("cent tours de réservations croisées sur un créneau (trois clients et un double appui) : jamais d'autre erreur que « créneau pris » ou « clé déjà servie »", async () => {
+    for (let round = 0; round < 100; round += 1) {
+      const professional = await createTestProfessional(db);
+      const scope = forProfessional(db, professional.id);
+      const doubleTap = booking({ phoneE164: "+212611111111" });
+      const results = await Promise.allSettled([
+        scope.bookAppointment(doubleTap),
+        scope.bookAppointment(doubleTap),
+        scope.bookAppointment(booking({ phoneE164: "+212622222222" })),
+        scope.bookAppointment(booking({ phoneE164: "+33645129870" })),
+      ]);
+      const unexpected = results.flatMap((result) =>
+        result.status === "rejected" &&
+        !(result.reason instanceof SlotTakenError) &&
+        !(result.reason instanceof BookingKeyTakenError)
+          ? [String(result.reason).slice(0, 200)]
+          : [],
+      );
+      expect(unexpected, `tour ${round + 1}`).toEqual([]);
+      expect(
+        results.filter((result) => result.status === "fulfilled"),
+        `tour ${round + 1}`,
+      ).toHaveLength(1);
+      expect(await scope.listAppointments(), `tour ${round + 1}`).toHaveLength(1);
+    }
+  }, 120_000);
+});
+
 describe("findBookingReceipt (C3, ticket 015, CA7)", () => {
   it("ne renvoie que ce que C3 affiche, pour le professionnel du lien seulement", async () => {
     const professional = await createTestProfessional(db);
