@@ -182,6 +182,19 @@ Sécurité et vie privée : `listActiveAppointmentStarts` ne lit que `startsAt`,
 - Arabe non relu par un locuteur natif (dont « دجنبر », lettres des jours, pluriels).
 - Suite e2e complète : laissée à la CI (décision 43).
 
+## Correction de la CI de la PR #32 (développeur, 16/12/2026)
+
+La CI du commit f63e24f était rouge sur trois points.
+
+1. **Types des tests e2e** (`agenda-mois.spec.ts`, ligne 539, TS2345) : le message d'un `expect` recevait `getAttribute(...)`, qui peut valoir `null`. Corrigé par `?? ""`. `pnpm check` contient bien ce contrôle (`pnpm -r typecheck` passe dans `e2e/`) et l'erreur se reproduit sur le poste : la ligne venait du dernier commit de la passe QA, après le dernier `pnpm check` lancé.
+2. **Chiffres arabes selon le navigateur** : en `ar`, le nombre de rendez-vous d'un pluriel (`#` dans `{n, plural, …}`) est mis en forme par `Intl.NumberFormat("ar")` **du navigateur** (rendu côté client par next-intl). Chrome et Node écrivent « 3 », WebKit sous Linux (et Safari) « ٣ ». Le reste de l'appli impose les chiffres occidentaux (`ar-MA-u-nu-latn` dans `packages/domain`), mais `#` ne se règle pas dans next-intl. Correction : dans les messages arabes, `#` remplacé par l'argument du pluriel (`{n}`, `{count}`), recopié tel quel en chiffres occidentaux ; le choix de la forme du pluriel ne change pas, **le texte affiché est identique**. Messages touchés : `ar/proAgenda.json` (`dayCount`, `newAppointmentsAnnounce`, `newAppointmentsBanner`, `monthDayLabel`, `monthTodayLabel`, `monthListItem`) et, **hors du périmètre du ticket (signalé)**, `ar/booking.json` (`dayAnnounce`, annonce au lecteur d'écran de la réservation, même défaut sur iPhone). Le français garde `#` (chiffres occidentaux partout). Nouveau test dans `packages/i18n/src/messages/messages.test.ts` : aucun `#` dans les messages arabes (échouait avant la correction sur `booking` et `proAgenda`).
+3. **webkit-phone, « ouverture selon l'appareil, puis mémoire par appareil »** : `page.goto("/pro")` interrompu par une navigation vers `/pro?view=month&date=…`. Ce n'est pas le cookie `Secure` du 016-b (options inchangées, `Secure` seulement en HTTPS ; le cookie était bien posé, l'attente sur lui passait). Cause : l'action serveur `rememberAgendaView` pose un cookie, donc Next.js renvoie aussi la page dans la réponse de l'action ; le cookie arrive avec les en-têtes, avant la fin de cette réponse. Le test rechargeait dès le cookie vu, coupait la réponse, et Next.js retombait sur un chargement complet de l'adresse courante. Correction du test : attendre la fin de la réponse de l'action avant de rouvrir l'agenda. Pas de défaut pour l'utilisateur (au pire, la même adresse rechargée).
+   - Point d'attention pour l'architecte : chaque choix au sélecteur avec JavaScript fait donc aussi rendre la page côté serveur (rafraîchissement automatique de Next.js après un cookie posé par une action), en plus du chargement de la période. Sans gravité, mais c'est une requête de trop ; à garder en tête si l'ADR 008 (point 2) est rouvert.
+
+Non reproduit sur ce poste (Windows) : les échecs 2 et 3 sont propres à WebKit sous Linux (CI) ; correction appuyée sur le journal de la CI. Les tests WebKit Windows passaient déjà avant la correction.
+
+Tests (décision 43, 16/12/2026) : `pnpm check` vert (unitaires et intégration : racine 55, i18n 71, domain 396, integrations 8, db 148, web 291 ; types, lint, format, build) ; `E2E_PORT=3260 pnpm test:e2e` sur `agenda-mois`, `agenda-semaine`, `agenda-jour`, tous les projets : 224 réussis, 72 sautés (sauts explicites), 0 échec. Suite e2e complète laissée à la CI.
+
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR

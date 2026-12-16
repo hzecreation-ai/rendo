@@ -536,7 +536,7 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
             (item) => item.scrollWidth > item.clientWidth + 1 && getComputedStyle(item).display !== "inline",
           ),
         );
-        expect(isClipped, await cell.getAttribute("data-month-day")).toBe(false);
+        expect(isClipped, (await cell.getAttribute("data-month-day")) ?? "").toBe(false);
       }
       const countBox = await box(tenth.locator("[data-month-count]"));
       const tenthBox = await box(tenth);
@@ -679,8 +679,16 @@ test.describe("agenda : mise en service des trois affichages (interrupteur allum
     const opening: View = isMobile ? "day" : "week";
     await expect(ui.view(page, opening)).toHaveAttribute("aria-current", "true");
     await waitForHydration(page);
-    // Choix « Mois » au sélecteur : retenu sur cet appareil.
+    // Choix « Mois » au sélecteur : retenu sur cet appareil. L'action `rememberAgendaView` pose un cookie, donc
+    // Next.js renvoie aussi la page dans sa réponse (rafraîchissement). Le cookie arrive avec les en-têtes, avant la
+    // fin de cette réponse : recharger trop tôt coupe le rafraîchissement, et Next.js retombe alors sur un
+    // chargement complet de l'adresse courante, qui interrompt le `goto` (vu en CI sur webkit-phone). On attend
+    // donc la fin de la réponse de l'action.
+    const actionAnswered = page.waitForResponse(
+      (response) => response.request().method() === "POST" && "next-action" in response.request().headers(),
+    );
     await ui.view(page, "month").click();
+    await (await actionAnswered).finished();
     await expect(page).toHaveURL(/\/pro\?view=month&date=/);
     await expect(ui.view(page, "month")).toHaveAttribute("aria-current", "true");
     await expect.poll(() => agendaViewCookie(context)).toBe("month");
