@@ -177,7 +177,68 @@ L'agenda réel remplace l'agenda provisoire sur `/pro` : affichage Jour, menu de
 - Tests e2e de l'agenda : délai porté à 120 s (plusieurs comptes par test ; BUG-002).
 - **Non vérifié sur appareil** (téléphone Android du porteur) ; lecteur d'écran réel non essayé ; arabe non relu par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : vert**, avec des réserves notées ci-dessous (aucune ne bloque). Branche relue : `qa/016-a` (depuis `fe27672`), diff du code `dd6924e..HEAD -- apps packages e2e`.
+
+### Tests lancés
+- `pnpm install --frozen-lockfile` ; `pnpm check` vert : domaine 319, base 125 + 1 en attente (CA3), web 223, i18n 44, intégrations 8, autres 55.
+- `pnpm test:e2e` (`E2E_PORT=3272`), lancé projet par projet (même build) : avant ajouts 946 réussis, 0 échec (chromium-desktop 244, chromium-phone 247, webkit-phone 226, webkit-desktop 229). Après ajouts et corrections (suite finale, pendant qu'un autre agent testait le 015) : chromium-desktop 252, chromium-phone 255, webkit-phone 233 + 1 échec, webkit-desktop 233 + 4 échecs, soit **973 réussis et 5 échecs, tous réussis rejoués seuls** :
+  - webkit-phone, `pro-connexion.spec.ts:166` (trop de codes demandés) : 4 sur 4 seul ; hors du périmètre du ticket ;
+  - webkit-desktop, `votre-lien.spec.ts:488` (axe de P4, 3 thèmes) et `:516` (P4 à 320 px et 200 %) : dépassements du délai de 30 s ; 8 sur 8 seuls. **Point à surveiller** : seuls, les tests axe de P4 prennent 20 à 23 s dans WebKit pour 30 s permis (marge faible, BUG-002). Comparaison des durées avec `develop` **non faite** (création d'un worktree temporaire refusée par les autorisations) : on ne peut pas dire si le menu ajouté à P4 les a ralentis.
+- Textes : script de comparaison du tableau « Textes exacts » avec `proAgenda.json` et `proNav.json` (fr et ar) : 81 textes identiques, aucun écart ; `proSpace.agenda.*` retiré des deux langues ; `proNav.clients` / `settings` absentes (019, 020) ; mêmes clés en fr et en ar ; `newAppointmentBanner` = `newAppointmentAnnounce`.
+
+### Tests ajoutés (`e2e/tests/agenda-jour.spec.ts`, partie « revue + QA »)
+- Menu selon l'écran : sur le côté sur ordinateur (onglets cachés), onglets collés en bas sur téléphone, « Menu » caché, `aria-current="page"` sur Agenda puis sur « Votre lien » (P4).
+- `GET /api/pro/agenda` en **403** (corps vide, `no-store`) tant que la mise en route n'est pas finie (le 401 était déjà testé).
+- Minuterie avec `page.clock` : rien avant 30 s ; une requête à 30 s avec `since` ; **page cachée : aucune requête pendant 3 min** ; retour sur l'onglet : une requête aussitôt.
+- Mise à jour en échec (réponses 500) : rien aux deux premiers échecs, `updateFailed` au troisième, contenu gardé, message effacé au premier succès.
+- Jour lent (réponse retardée de 1,5 s) : squelette 4f, le haut reste en place, puis la liste.
+- Navigateur réglé sur UTC+14, UTC−11 et Paris : « Aujourd'hui », « Demain », jours et heures restent ceux du Maroc, après navigation sans recharger.
+- **Contre-épreuve** : pause « page cachée » retirée du code (`run()` ne regarde plus `visibilityState`) → le test échoue (`expect(calls).toHaveLength(1)` après 3 min cachées) ; seuil `updateFailed` passé à 2 → le test échoue (« rien les deux premières fois »). Code remis, `git diff` vide, site reconstruit.
+- Un premier essai du test « échec » ratait dans WebKit : la demande suivante annulait la précédente avant que la page ait compté l'échec (comportement voulu du code, `runNow` annule la requête en cours). Le test attend maintenant la fin du traitement ; rejoué 3 fois sur les 4 projets : 48/48.
+
+### Vérification des critères
+- CA1 : conforme (lignes `<a>` entières, 3 lignes sur téléphone, 1 sur ordinateur, ordre heure puis actif avant annulé par `sortAgendaAppointments`, testé en unitaire et en e2e). Écran provisoire `/pro/rendez-vous/{id}` : cloisonné (`getAgendaAppointment` par `forProfessional`, identifiant non UUID ou d'un autre → 404 sans rien révéler) ; acceptable jusqu'au 018 (à confirmer par le 018, comme noté).
+- CA2 : conforme. Toutes les lectures passent par `forProfessional(getDb(), id de la session)` ; test d'intégration « A ne voit rien de B » pour chaque fonction ; e2e par `?date=` et par la route ; 401 / 403, `Cache-Control: private, no-store` ; aucun numéro de téléphone dans la réponse.
+- CA3 : **en attente du 015** (`it.todo` et `test.fixme`), une seule fonction (`agendaDisplayNameOf`) : conforme à ce que prévoit le ticket.
+- CA4, CA5, CA6 : conformes (mot et icône, « Passé » pâle, flèches retournées en arabe, `h2` `aria-live`, liens `<a>` qui marchent sans JavaScript, retour du navigateur, rechargement, date invalide → aujourd'hui).
+- CA7 : conforme. Interrupteur lu côté serveur à chaque requête, défaut faux ; éteint : pas de sélecteur, `?view=` ignoré, cookie ni lu ni écrit (route et action serveur ne posent rien) ; tests unitaires et e2e.
+- CA8 : conforme (tests ajoutés pour les 30 s et la pause).
+- CA9, CA10 : conformes dans les 3 cas, fr et ar, 360 × 640 et 1280 × 720.
+- CA11 : conforme, avec le seuil 21 em (voir plus bas).
+- CA12 : conforme (aucune mention de fuseau, vérifié en e2e fr et ar).
+- CA13 : conforme pour hors ligne, `updateFailed`, `periodLoadFailed` ; **4i (`loadFailed` au premier affichage) relu dans le code mais non testé** (il faut une panne de la base).
+- CA14 : conforme (ordre au clavier testé dans Chromium ordinateur ; nom lu `appointmentLabel` avec « nouveau » / « passé »).
+- CA15 : conforme (script).
+- CA16 : conforme ; `docs/tests.md` 7.9 complété (T16a-11, T16a-12, 403, `updateFailed`, squelette ; CA12 → CA2 corrigé).
+- CA17 : captures régénérées après la correction du chevron (20 captures, hors dépôt) ; **à valider par le porteur**.
+
+### Corrections faites dans la passe (commits séparés)
+- `fix(agenda)` : sur téléphone, le chevron des lignes était centré dans la colonne du statut, donc à une place différente d'une ligne à l'autre (« Annulé par le client » le décalait de plusieurs millimètres, fr et ar). Ajout de `justify-self-end` : chevron au bout de chaque ligne. Captures refaites.
+- `style(agenda)` : commentaire de `EmptyCard` qui était au-dessus de la constante `CARD_BUTTON_WIDTH`.
+- `docs/tests.md` : référence CA12 → CA2 et nouveaux cas.
+
+### Remarques
+**Bloquant** : aucune.
+
+**Important**
+- `.env.example` n'a pas la ligne `AGENDA_VIEWS_VISIBLE` (commentée, sans valeur) demandée par l'ADR 008 : à faire par le chef de projet ou le devops avant le 016-b. Sans la variable, l'interrupteur est éteint : aucun effet sur ce ticket.
+
+**Mineur**
+- Seuil « Menu » à **21 em au lieu de 26 em** : jugé **justifié**. La règle de `elements-de-base.md` (26 em) dit elle-même viser « petit téléphone ou grande police » ; à 26 em, un téléphone de 360 px (22,5 em) perdrait ses onglets, contre les planches. À 21 em : onglets à 360 px, « Menu » à 320 px et dès que la police grandit (vérifié par les tests à 200 %). À confirmer par le designer, et à **revoir quand Clients et Réglages (019, 020) ajouteront deux onglets** (quatre mots sur 21 em).
+- Le menu compact s'ouvre en liste sous la barre du haut, pas « en plein écran » comme le dit `elements-de-base.md` : écart à faire trancher par le designer.
+- P4 (`lien/link-share.tsx`, barre collée au-dessus des onglets) : modification hors périmètre strict mais **nécessaire** (sans elle, la barre « Partager / Copier » passait sous les onglets introduits par ce ticket) ; une ligne, couverte par le test de `votre-lien.spec.ts`, publiée par `tab-bar-height.tsx` (variable remise à zéro quand les onglets sont cachés). Acceptée.
+- Délai des tests de l'agenda porté à 120 s : acceptable (plusieurs connexions par test ; BUG-002) ; aucun test n'a dépassé 30 s quand la machine était calme.
+- Après un « autre jour » en échec (`periodLoadFailed`), la mise à jour automatique s'arrête jusqu'à « Réessayer », même au retour du réseau. Conforme à la maquette (le bouton est là), mais un retour du réseau pourrait relancer seul : à voir au 016-b.
+- L'action serveur `rememberAgendaView` ne vérifie pas la session : sans risque (elle ne pose qu'un cookie de préférence, et rien tant que l'interrupteur est éteint).
+- Pendant `next build`, le message « Écran P4 : lecture du lien impossible » s'affiche : il existe déjà sur `develop` (ticket 011), sans rapport avec ce ticket.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur, appli, iPhone) ; mode sombre forcé (prévu au 016-c).
+- Lecteur d'écran réel ; arabe relu par un locuteur natif.
+- Erreur au premier affichage (4i) par un test automatique.
+- Mise à jour à 30 s en temps réel (vérifiée avec une horloge simulée).
 
 ## Recette PO (JJ/MM/AAAA)
 
