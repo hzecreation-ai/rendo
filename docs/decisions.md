@@ -170,6 +170,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 42. **Maquette P5 version 2 validée** (2026-12-15). Le chef de projet présente l'agenda en trois affichages (jour, semaine, mois ; sélecteur en haut, « Aujourd'hui » et flèches ; semaine en grille sur ordinateur, jours l'un sous l'autre sur téléphone ; mois avec le nombre de rendez-vous par jour) et deux propositions du designer : 1. chaque appareil retient le dernier affichage choisi ; 2. on peut consulter les jours, semaines et mois passés. Le porteur : « oui je valide ». Ticket 016.
 
+43. **Tests sur le poste : seulement ceux du ticket** (2026-12-16). Le porteur trouve la passe de revue + QA trop longue (« c'est bcp ! pkoi tous ça ? »). Le chef de projet explique que le développeur et la QA relancent la suite de bout en bout complète (environ 1 900 tests, 15 à 25 min) sur le poste, alors que la CI de GitHub la relance de toute façon avant chaque fusion (6 min, 9 vérifications). Proposition : sur le poste, le développeur et la QA lancent `pnpm check` et seulement les tests de bout en bout liés au ticket ; la suite complète est laissée à la CI, qui reste une condition de fusion. Le porteur : « oui applique ». S'applique dès le BUG-004.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
