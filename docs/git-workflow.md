@@ -26,7 +26,7 @@ La passe « revue + QA » se fait dans un worktree séparé de celui du dévelop
 2. **Développement + tests** sur la branche ; commits petits et clairs.
 3. **Revue + QA** (agent `qa`, une seule passe) ; corrections sur la même branche ; verdict écrit dans le ticket.
 4. **Recette PO** si le ticket touche une règle métier, une valeur ou un texte visible.
-5. **Mise à jour** : `git merge develop` dans la branche (**jamais de rebase d'une branche déjà poussée**) ; suite complète verte (commande dans `CLAUDE.md`).
+5. **Mise à jour** : `git merge develop` dans la branche (**jamais de rebase d'une branche déjà poussée**) ; sur le poste, `pnpm check` et les tests de bout en bout **liés au ticket** seulement ; la suite complète est passée par la CI avant la fusion (décision 43 du 2026-12-16).
 6. **Essai sur l'appareil de test** pour tout changement visible (ou « non vérifié » écrit dans le ticket).
 7. **Pull request** → `develop` (modèle : `.github/pull_request_template.md`).
 8. **Attendre la CI** : `gh pr checks N --watch`, puis **relire la liste complète** : chaque vérification attendue doit être présente et réussie (`pass`) ou sautée (`skipping`). Depuis le 2026-12-15, **neuf** : `changes`, `check`, `integration`, `build`, `e2e partie 1/4`, `e2e partie 2/4`, `e2e partie 3/4`, `e2e partie 4/4`, `e2e` (détail dans `docs/deploiement.md`, « Vérifications à attendre avant une fusion »). « Aucune vérification signalée » veut dire « pas encore lancée » : attendre.
