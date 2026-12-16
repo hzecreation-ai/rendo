@@ -24,8 +24,35 @@ const SHORT_APPOINTMENT_MIN = 30;
 /** Hauteur minimale d'un bloc, en em (24 px à la taille de texte normale ; CA4). */
 export const WEEK_BLOCK_MIN_HEIGHT_EM = 1.5;
 
-/** Un bloc de cette durée ou moins tient sur une ligne : icône du statut, heure, nom (CA4). */
-export const WEEK_ONE_LINE_MAX_MIN = 30;
+/** Nombre de lignes d'un bloc de la grille : 1, 2 ou 3 (maquette, partie 2.4, règle du 2026-12-16). */
+export type WeekBlockLineCount = 1 | 2 | 3;
+
+/**
+ * Durées (en minutes réelles du rendez-vous) à partir desquelles un bloc a 2 puis 3 lignes, selon la hauteur
+ * d'heure (maquette, partie 2.4). Seuils du designer, avec une marge pour l'arabe : il faut environ 39 px pour
+ * 2 lignes et 56 px pour 3 (texte de 0,8125 em, marges intérieures, 4 px d'écart entre blocs).
+ */
+const LINE_THRESHOLDS_MIN = {
+  normal: { twoLinesFrom: 45, threeLinesFrom: 60 },
+  doubled: { twoLinesFrom: 25, threeLinesFrom: 30 },
+} as const;
+
+/**
+ * Nombre de lignes d'un bloc (maquette, partie 2.4 ; critères 7 et 7 bis), pour qu'aucune ligne ne soit coupée :
+ * heure de 4 em, moins de 45 min → 1, 45 à 59 min → 2, 60 min et plus → 3 ; heure de 8 em, moins de 25 min → 1,
+ * 25 à 29 min → 2, 30 min et plus → 3. La durée est celle du rendez-vous, pas la hauteur mesurée : un même
+ * rendez-vous a toujours la même forme.
+ * - 1 ligne : icône du statut, heure de début, nom ;
+ * - 2 lignes : icône du statut et heure de début ; icône du mode et nom ;
+ * - 3 lignes : heure (ou début – fin) ; icône du mode et nom ; icône et mot court du statut.
+ */
+export function getWeekBlockLineCount(durationMin: number, hourHeightEm: number): WeekBlockLineCount {
+  const thresholds =
+    hourHeightEm >= WEEK_HOUR_HEIGHT_DOUBLED_EM ? LINE_THRESHOLDS_MIN.doubled : LINE_THRESHOLDS_MIN.normal;
+  if (durationMin >= thresholds.threeLinesFrom) return 3;
+  if (durationMin >= thresholds.twoLinesFrom) return 2;
+  return 1;
+}
 
 /** À partir de cette durée, le bloc montre le début et la fin (« 10 h 00 – 12 h 00 », CA4). */
 export const WEEK_TIME_RANGE_FROM_MIN = 90;

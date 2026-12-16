@@ -239,9 +239,13 @@ test.describe("agenda, affichage Semaine : grille (ordinateur)", { tag: "@views-
     await expect(cancelled).toContainText("Annulé");
     await expect(cancelled).not.toContainText("Annulé par");
     await expect(cancelled).toHaveAccessibleName(/, visio, annulé par le client$/);
-    // 90 min et plus : début et fin ; 30 min ou moins : une ligne (heure et nom, sans le mot du statut).
+    // 90 min et plus : début et fin. Heure de 8 em (maquette 2.4, règle du 2026-12-16) : 30 min → 3 lignes, mot
+    // du statut écrit ; 15 min → 1 ligne (icône du statut, heure, nom), sans le mot.
     await expect(ui.block(page, "Longue séance")).toContainText(`${hm("9 h 00")} – ${hm("11 h 00")}`);
-    await expect(ui.block(page, "Mehdi Lahlou")).not.toContainText("Réservé");
+    await expect(ui.block(page, "Mehdi Lahlou")).toHaveAttribute("data-line-count", "3");
+    await expect(ui.block(page, "Mehdi Lahlou")).toContainText("Réservé");
+    await expect(ui.block(page, "Quart")).toHaveAttribute("data-line-count", "1");
+    await expect(ui.block(page, "Quart")).not.toContainText("Réservé");
 
     // Même heure : l'actif en premier, côte à côte, aucun ne cache l'autre.
     const active = await box(ui.block(page, "Hind Berrada"));
@@ -250,10 +254,14 @@ test.describe("agenda, affichage Semaine : grille (ordinateur)", { tag: "@views-
     expect(active.x + active.width).toBeLessThanOrEqual(other.x + 0.5);
     expect(Math.abs(active.y - other.y)).toBeLessThanOrEqual(1);
 
-    // Nom tapé (CA3 du 016-a), « … » dans le bloc seulement, entier dans l'infobulle et dans le nom lu.
+    // Nom tapé (CA3 du 016-a), « … » dans le bloc seulement, entier dans l'infobulle et dans le nom lu ;
+    // l'infobulle reprend le nom lu, statut compris (maquette, partie 7).
     const long = ui.block(page, longName);
-    await expect(long).toHaveAttribute("title", longName);
     await expect(long).toHaveAccessibleName(new RegExp(longName));
+    await expect(long).toHaveAttribute(
+      "title",
+      `${capitalize(dayLabel(wk(5, 0), "fr"))}, ${hm("10 h 00")} à ${hm("11 h 00")}, ${longName}, visio, réservé`,
+    );
     await expect(page.getByText("Fiche du client")).toHaveCount(0);
     expect(
       await long
@@ -585,7 +593,7 @@ test.describe("agenda, affichage Semaine : revue + QA", { tag: "@views-visible" 
     });
     await expect(ui.grid(page)).toBeVisible();
     const style = (name: string) =>
-      page.locator(`[data-week-block][title="${name}"]`).evaluate((node) => {
+      ui.block(page, name).evaluate((node) => {
         const probe = (variable: string) => {
           const span = document.createElement("span");
           span.style.color = `var(${variable})`;
@@ -607,39 +615,131 @@ test.describe("agenda, affichage Semaine : revue + QA", { tag: "@views-visible" 
     expect(past.background).toBe(past.surface);
     expect(past.background).not.toBe(past.soft);
     expect(past.color).toBe(past.muted);
-    await expect(page.locator(`[data-week-block][title="Imane Chraibi"]`)).toHaveAccessibleName(
-      /, réservé, passé$/,
-    );
+    await expect(ui.block(page, "Imane Chraibi")).toHaveAccessibleName(/, réservé, passé$/);
     const cancelled = await style("Omar Annulé");
     expect(cancelled.background).toBe(cancelled.cancelledBg);
     expect(cancelled.color).toBe(cancelled.muted);
   });
 
-  // Revue + QA du 016-b, bloquant B1 : avec une heure de 4 em, un bloc de 31 à 55 min ne laisse pas la place à sa
-  // troisième ligne (icône et mot du statut), coupée ou cachée ; le statut n'est plus visible que par la couleur
-  // du trait (maquette, partie 9, critère 7). À activer avec la correction.
-  test.fixme("blocs de 40, 45 et 50 min : l'icône et le mot du statut restent entiers dans le bloc", async ({
-    page,
-  }) => {
-    await openAgenda(page, {
-      appointments: [
-        { name: "Quarante", startsAt: wk(0, 10), durationMin: 40 },
-        { name: "Quarante-cinq", startsAt: wk(1, 10), durationMin: 45 },
-        { name: "Cinquante", startsAt: wk(2, 10), durationMin: 50, status: "CONFIRMED" },
-      ],
-    });
-    for (const name of ["Quarante", "Quarante-cinq", "Cinquante"]) {
-      const block = page.locator(`[data-week-block][title="${name}"]`);
-      const clipped = await block.evaluate((node) => {
-        const bottom = node.getBoundingClientRect().bottom;
-        return [...node.querySelectorAll("svg")].some(
-          (icon) => icon.getBoundingClientRect().bottom > bottom + 0.5,
-        );
+  // Revue + QA du 016-b, bloquant B1, corrigé selon la maquette (partie 2.4, règle du 2026-12-16 ; partie 9,
+  // critères 7 et 7 bis) : le nombre de lignes d'un bloc dépend de sa durée et de la hauteur d'heure, et aucune
+  // ligne n'est coupée ni rognée ; le mot du statut n'est écrit qu'en 3 lignes ; le nom lu ne change pas.
+  for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
+    test(`${theme} : blocs de 1, 2 ou 3 lignes selon la durée, aucune ligne rognée, fr et ar (T16b-13)`, async ({
+      page,
+      baseURL,
+    }) => {
+      // Semaine prochaine : heure de 4 em (aucun rendez-vous de moins de 30 min) ; la suivante : heure de 8 em.
+      const cases = [
+        { name: "Durée 40 min", week: 0, weekday: 0, durationMin: 40, lines: 1, status: "BOOKED" },
+        { name: "Durée 45 min", week: 0, weekday: 1, durationMin: 45, lines: 2, status: "BOOKED" },
+        { name: "Durée 50 min", week: 0, weekday: 2, durationMin: 50, lines: 2, status: "CONFIRMED" },
+        { name: "Durée 60 min", week: 0, weekday: 3, durationMin: 60, lines: 3, status: "BOOKED" },
+        { name: "Durée 20 min", week: 1, weekday: 0, durationMin: 20, lines: 1, status: "CONFIRMED" },
+        { name: "Durée 25 min", week: 1, weekday: 1, durationMin: 25, lines: 2, status: "BOOKED" },
+        { name: "Durée 30 min", week: 1, weekday: 2, durationMin: 30, lines: 3, status: "CANCELLED" },
+      ] as const;
+      const statusText = {
+        fr: {
+          BOOKED: { short: "Réservé", read: "réservé" },
+          CONFIRMED: { short: "Confirmé", read: "confirmé" },
+          CANCELLED: { short: "Annulé", read: "annulé par le client" },
+        },
+        ar: {
+          BOOKED: { short: "محجوز", read: "محجوز" },
+          CONFIRMED: { short: "مؤكَّد", read: "مؤكَّد" },
+          CANCELLED: { short: "ملغى", read: "ألغاه الزبون" },
+        },
+      } as const;
+      const pad = (value: number) => String(value).padStart(2, "0");
+      const clock = (minuteOfDay: number, locale: Locale) => {
+        const [hour, minute] = [Math.floor(minuteOfDay / 60), minuteOfDay % 60];
+        return locale === "ar" ? `${pad(hour)}:${pad(minute)}` : hm(`${hour} h ${pad(minute)}`);
+      };
+      const readName = (item: (typeof cases)[number], locale: Locale) => {
+        const day = dayLabel(wk(item.weekday, 0, 0, item.week), locale);
+        const [start, end] = [clock(600, locale), clock(600 + item.durationMin, locale)];
+        return locale === "ar"
+          ? `${day}، ${start} إلى ${end}، ${item.name}، فيديو، ${statusText.ar[item.status].read}`
+          : `${capitalize(day)}, ${start} à ${end}, ${item.name}, visio, ${statusText.fr[item.status].read}`;
+      };
+
+      await openAgenda(page, {
+        baseURL,
+        theme,
+        appointments: cases.map((item) => ({
+          name: item.name,
+          startsAt: wk(item.weekday, 10, 0, item.week),
+          durationMin: item.durationMin,
+          status: item.status,
+          ...(item.status === "CANCELLED" ? { cancelledBy: "CLIENT" as const } : {}),
+        })),
       });
-      expect(clipped, name).toBe(false);
-      expect(await block.evaluate((node) => node.scrollHeight <= node.clientHeight + 1), name).toBe(true);
-    }
-  });
+      for (const locale of ["fr", "ar"] as const) {
+        if (locale === "ar") {
+          await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: baseURL! }]);
+        }
+        for (const week of [0, 1]) {
+          await page.goto(weekPath(week));
+          await expect(ui.grid(page)).toBeVisible();
+          await expect(ui.grid(page)).toHaveAttribute(
+            "style",
+            new RegExp(`--agenda-hour: ?${week === 0 ? 4 : 8}em`),
+          );
+          for (const item of cases.filter((candidate) => candidate.week === week)) {
+            const label = `${theme} ${locale} ${item.name}`;
+            const block = ui.block(page, item.name);
+            await expect(block, label).toHaveAttribute("data-line-count", String(item.lines));
+            // Nom lu et infobulle : la phrase entière, statut compris, quel que soit le nombre de lignes.
+            await expect(block, label).toHaveAccessibleName(readName(item, locale));
+            await expect(block, label).toHaveAttribute("title", readName(item, locale));
+            const shape = await block.evaluate((node) => {
+              const bottom = node.getBoundingClientRect().bottom;
+              const lines = [...node.querySelectorAll<HTMLElement>("[data-block-line]")];
+              const lineHeight = parseFloat(getComputedStyle(node).lineHeight);
+              return {
+                texts: lines.map((line) => line.textContent ?? ""),
+                startsWithIcon: lines.map((line) => line.firstElementChild?.tagName.toLowerCase() === "svg"),
+                hasIcon: lines.map((line) => line.querySelector("svg") !== null),
+                // Une seule ligne de texte par rangée (l'étiquette « Nouveau » peut la grandir un peu).
+                isSingleTextLine: lines.every(
+                  (line) => line.getBoundingClientRect().height < 1.6 * lineHeight,
+                ),
+                // Le bas de chaque rangée et de chaque icône reste dans le bloc ; rien ne déborde.
+                isClipped: [...lines, ...node.querySelectorAll("[data-block-line] svg")].some(
+                  (element) => element.getBoundingClientRect().bottom > bottom + 0.5,
+                ),
+                overflows: node.scrollHeight > node.clientHeight + 1,
+              };
+            });
+            expect(shape.texts, label).toHaveLength(item.lines);
+            expect(shape.isSingleTextLine, label).toBe(true);
+            expect(shape.isClipped, label).toBe(false);
+            expect(shape.overflows, label).toBe(false);
+            const start = clock(600, locale);
+            const statusWord = statusText[locale][item.status].short;
+            expect(shape.texts[0], label).toContain(start);
+            if (item.lines === 3) {
+              // Heure ; icône du mode et nom ; icône et mot court du statut.
+              expect(shape.startsWithIcon, label).toEqual([false, true, true]);
+              expect(shape.texts[1], label).toContain(item.name);
+              expect(shape.texts[2], label).toBe(statusWord);
+            } else {
+              // Icône du statut en tête de la ligne de l'heure ; le mot du statut n'est pas écrit.
+              expect(shape.startsWithIcon[0], label).toBe(true);
+              expect(shape.texts.join(" "), label).not.toContain(statusWord);
+              if (item.lines === 2) {
+                expect(shape.hasIcon, label).toEqual([true, true]);
+                expect(shape.texts[1], label).toContain(item.name);
+              } else {
+                expect(shape.texts[0], label).toContain(item.name);
+              }
+            }
+          }
+        }
+      }
+    });
+  }
 });
 
 test.describe("agenda, affichage Semaine : accessibilité", { tag: "@views-visible" }, () => {

@@ -160,6 +160,38 @@ test.describe("captures du ticket 016-b", { tag: "@views-visible" }, () => {
     await shoot(page, "etat-4j-15-min-nom-long-ordinateur");
   });
 
+  // Correction de B1 (maquette 2.4, règle du 2026-12-16) : 1, 2 ou 3 lignes selon la durée, heure de 4 em (40, 45,
+  // 50, 60 min) puis de 8 em (20, 25, 30 min).
+  for (const [theme, set, locale] of [
+    ["CLAY", "A-argile", "fr"],
+    ["INK", "C-encre", "ar"],
+  ] as Array<[ProfessionalTheme, string, Locale]>) {
+    test(`blocs courts, ${set}, ${locale}, ordinateur`, async ({ page, isMobile, baseURL }) => {
+      test.skip(isMobile, "ordinateur seulement");
+      const names = locale === "ar" ? WEEK_AR : WEEK_FR;
+      const at = (index: number) => names[index]!.name;
+      await openReady(page, {
+        theme,
+        locale,
+        baseURL,
+        path: `/pro?view=week&date=${wk(2, 0, 0, 1).toISOString().slice(0, 10)}`,
+        appointments: [
+          { name: at(0), startsAt: wk(0, 10, 0, 1), durationMin: 40 },
+          { name: at(2), startsAt: wk(1, 10, 0, 1), durationMin: 45, status: "CONFIRMED" },
+          { name: at(4), startsAt: wk(2, 10, 0, 1), durationMin: 50 },
+          { name: at(6), startsAt: wk(3, 10, 0, 1), durationMin: 60, status: "CANCELLED" },
+          { name: at(0), startsAt: wk(0, 10, 0, 2), durationMin: 20, status: "CONFIRMED" },
+          { name: at(2), startsAt: wk(1, 10, 0, 2), durationMin: 25 },
+          { name: at(4), startsAt: wk(2, 10, 0, 2), durationMin: 30 },
+        ],
+      });
+      await shoot(page, `blocs-courts-4em-${set}-${locale}-ordinateur`);
+      await page.goto(`/pro?view=week&date=${wk(2, 0, 0, 2).toISOString().slice(0, 10)}`);
+      await expect(page.locator("[data-week-grid]")).toBeVisible();
+      await shoot(page, `blocs-courts-8em-${set}-${locale}-ordinateur`);
+    });
+  }
+
   for (const locale of ["fr", "ar"] as const) {
     test(`police à 200 %, Nuit et safran, ${locale}`, async ({ page, isMobile, baseURL }) => {
       await openReady(page, {

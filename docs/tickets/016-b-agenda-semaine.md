@@ -175,6 +175,41 @@ Toutes annulées, site reconstruit, `git diff` sans changement de code.
 - Designer : présentation d'un bloc de 31 à 59 min (B1) ; proposition par défaut ci-dessus.
 - PO : confirmer que « Voir ce jour » ne change pas l'affichage retenu (lecture de la maquette, partie 2.2).
 
+## Correction de B1 (développeur, 16/12/2026)
+
+Règle de la maquette appliquée telle quelle (`p5-agenda.md`, partie 2.4, règle du 2026-12-16 ; partie 7 ; critères 7 et 7 bis de la partie 9).
+
+### Ce qui change
+- **Nombre de lignes d'un bloc** selon la durée réelle du rendez-vous et la hauteur d'heure : fonction pure `getWeekBlockLineCount(durationMin, hourHeightEm)` dans `@rdv/domain` (heure de 4 em : moins de 45 min → 1 ligne, 45 à 59 → 2, 60 et plus → 3 ; heure de 8 em : moins de 25 → 1, 25 à 29 → 2, 30 et plus → 3). Elle remplace la constante `WEEK_ONE_LINE_MAX_MIN` (« 30 min ou moins : une ligne »), retirée. La hauteur d'heure ne change pas.
+- **Contenu des lignes** (`WeekBlock`) : 1 ligne = icône du statut · heure de début (· « Nouveau ») · nom ; 2 lignes = icône du statut · heure de début (· « Nouveau ») / icône du mode · nom ; 3 lignes = heure, ou début – fin dès 90 min (· « Nouveau ») / icône du mode · nom / icône et mot court du statut. Le mot du statut n'est écrit qu'en 3 lignes. Chaque ligne est une rangée d'une seule ligne de texte, contenu en haut du bloc (avant : une ligne centrée en hauteur).
+- **Infobulle** (`title`) : reprend maintenant le nom lu entier, statut compris (maquette, partie 7 : « L'infobulle (`title`) reprend ce même nom » ; critère 7 : le statut reste dans l'infobulle). Avant : le nom du client seul.
+- **Nom lu** inchangé (`appointmentLabelWithDay`), quel que soit le nombre de lignes.
+- Valeurs du dessin du bloc non changées (texte 0,8125 rem, interligne 1,25, marge intérieure 2 px en haut et en bas, 1 px entre les lignes, 4 px entre blocs) : un peu plus serrées que celles de la maquette, donc les seuils du designer gardent leur marge. Mesuré par le test : aucune ligne ni icône sous le bas du bloc, rien ne déborde, dans les trois thèmes, fr et ar, Chromium et WebKit.
+
+### Fichiers
+- `packages/domain/src/agenda/agenda-week.ts` (`getWeekBlockLineCount`, type `WeekBlockLineCount`) et `agenda-week.test.ts` (+3 tests).
+- `apps/web/src/app/(app)/pro/(espace)/(menu)/agenda-week.tsx` (`WeekBlock` : lignes, `title`, `data-line-count` et `data-block-line` pour les tests).
+- `e2e/tests/agenda-semaine.spec.ts` : T16b-13 activé et complété (critère 7 bis : 40, 45, 50, 60 min à 4 em ; 20, 25, 30 min à 8 em ; contenu de chaque ligne ; aucune ligne rognée ; nom lu et infobulle identiques ; fr et ar ; un test par thème) ; test de la grille mis à jour (30 min avec une heure de 8 em → 3 lignes et « Réservé » ; 15 min → 1 ligne ; infobulle = nom lu) ; T16b-12 repère les blocs par leur texte (l'infobulle n'est plus le nom seul).
+- `e2e/tests/captures-016b.spec.ts` : captures « blocs courts » (Argile fr, Encre ar ; heure de 4 em et de 8 em).
+- `docs/tests.md` (T16b-03, T16b-13, contre-épreuves).
+
+### Comment tester
+- `pnpm --filter @rdv/domain test agenda-week.test.ts` ; depuis `e2e/` (site construit) : `E2E_PORT=3200 pnpm exec playwright test agenda-semaine --project=chromium-desktop-views --project=webkit-desktop-views`.
+- Captures : depuis `e2e/`, `CAPTURES_DIR=../docs/captures/016-b pnpm exec playwright test captures-016b --project=chromium-phone-views --project=chromium-desktop-views`.
+
+### Contre-épreuves
+- Ancienne règle (3 lignes dès 31 min, heure de 4 em) → T16b-13 échoue (« Durée 40 min » : 3 lignes au lieu de 1) ; la même, sans vérifier le nombre de lignes → T16b-13 échoue sur la ligne rognée. Annulées, site reconstruit.
+
+### Suite au 16/12/2026
+- `pnpm check` vert : domaine 386, base 136, web 268 (+ 1 sauté : reproducteur BUG-004), i18n 53, intégrations 8, autres 55 ; build vert.
+- `E2E_PORT=3200 pnpm test:e2e` : **1285 réussis, 0 échec**, 635 sautés (captures sur demande, tests réservés au téléphone ou à l'ordinateur) ; T16b-13 réussi dans Chromium et WebKit, trois thèmes.
+- Captures refaites (16, non versionnées) dans `docs/captures/016-b/`, dont 4 nouvelles « blocs-courts-4em / 8em » (Argile fr, Encre ar).
+
+### Points d'attention pour la revue
+- Infobulle = nom lu entier (changement voulu par la maquette, partie 7).
+- Contenu des blocs aligné en haut (une seule ligne n'est plus centrée en hauteur) : la maquette ne le précise pas ; même place de l'heure dans tous les blocs.
+- BUG-004 non touché.
+
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR

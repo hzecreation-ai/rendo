@@ -7,6 +7,7 @@ import {
   getDayMinutes,
   getMinBlockExtentMin,
   getMinuteOfDay,
+  getWeekBlockLineCount,
   getWeekDays,
   layoutWeekBlocks,
 } from "./agenda-week";
@@ -165,6 +166,27 @@ describe("bornes de la grille (CA3)", () => {
         appointments: [],
       }),
     ).toMatchObject({ startMinute: 1200, endMinute: 1440 });
+  });
+});
+
+describe("nombre de lignes d'un bloc (maquette 2.4, critère 7 bis)", () => {
+  it("heure de 4 em : moins de 45 min → 1 ligne, 45 à 59 min → 2, 60 min et plus → 3", () => {
+    const lines = (minutes: number) => getWeekBlockLineCount(minutes, 4);
+    expect([30, 40, 44].map(lines)).toEqual([1, 1, 1]);
+    expect([45, 50, 59].map(lines)).toEqual([2, 2, 2]);
+    expect([60, 90, 120].map(lines)).toEqual([3, 3, 3]);
+  });
+
+  it("heure de 8 em : moins de 25 min → 1 ligne, 25 à 29 min → 2, 30 min et plus → 3", () => {
+    const lines = (minutes: number) => getWeekBlockLineCount(minutes, 8);
+    expect([5, 15, 20, 24].map(lines)).toEqual([1, 1, 1, 1]);
+    expect([25, 29].map(lines)).toEqual([2, 2]);
+    expect([30, 45, 60].map(lines)).toEqual([3, 3, 3]);
+  });
+
+  it("une durée nulle tient sur une ligne", () => {
+    expect(getWeekBlockLineCount(0, 4)).toBe(1);
+    expect(getWeekBlockLineCount(0, 8)).toBe(1);
   });
 });
 

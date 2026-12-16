@@ -4,10 +4,10 @@ import {
   type AgendaStatus,
   type Locale,
   WEEK_BLOCK_MIN_HEIGHT_EM,
-  WEEK_ONE_LINE_MAX_MIN,
   WEEK_TIME_RANGE_FROM_MIN,
   capitalizeFirst,
   formatAgendaDate,
+  getWeekBlockLineCount,
   isCancelledAgendaStatus,
   parseAgendaDate,
   shiftAgendaDay,
@@ -238,7 +238,7 @@ function WeekColumn({
                 padding: `${BLOCK_GAP_PX}px`,
               }}
             >
-              <WeekBlock appointment={appointment} locale={locale} />
+              <WeekBlock appointment={appointment} hourHeightEm={week.hourHeightEm} locale={locale} />
             </li>
           );
         })}
@@ -250,17 +250,29 @@ function WeekColumn({
 /**
  * Bloc d'un rendez-vous (CA4), lien vers le rendez-vous. Nom lu : la phrase entière, jour compris
  * (`appointmentLabelWithDay`, statut complet ; « nouveau » en tête, « passé » à la fin) ; le texte visible est
- * caché au lecteur d'écran (comme les lignes de l'affichage Jour). Nom trop long : « … » dans le bloc seulement,
- * entier dans l'infobulle et dans le nom lu.
+ * caché au lecteur d'écran (comme les lignes de l'affichage Jour) ; l'infobulle (`title`) reprend ce même nom. Nom
+ * trop long : « … » dans le bloc seulement, entier dans l'infobulle et dans le nom lu.
+ *
+ * Nombre de lignes selon la durée et la hauteur d'heure (`getWeekBlockLineCount` ; maquette, partie 2.4, règle du
+ * 2026-12-16), pour qu'aucune ligne ne soit coupée : le mot du statut n'est écrit que dans les blocs de 3 lignes ;
+ * en 1 ou 2 lignes, l'icône du statut est en tête de la ligne de l'heure. Le nom lu ne change pas.
  */
-function WeekBlock({ appointment, locale }: { appointment: AgendaAppointmentItem; locale: Locale }) {
+function WeekBlock({
+  appointment,
+  hourHeightEm,
+  locale,
+}: {
+  appointment: AgendaAppointmentItem;
+  hourHeightEm: number;
+  locale: Locale;
+}) {
   const t = useTranslations("proAgenda");
   const tMode = useTranslations("proSlots.mode");
   const lower = (text: string) => (locale === "fr" ? text.toLocaleLowerCase("fr") : text);
   const status = BLOCK_STATUS[appointment.status];
   const isCancelled = isCancelledAgendaStatus(appointment.status);
   const durationMin = appointment.endMinute - appointment.startMinute;
-  const isOneLine = durationMin <= WEEK_ONE_LINE_MAX_MIN;
+  const lineCount = getWeekBlockLineCount(durationMin, hourHeightEm);
   const modeLabel = tMode(appointment.mode === "VIDEO" ? "video" : "inPerson");
   const label = capitalizeFirst(
     [
@@ -301,48 +313,50 @@ function WeekBlock({ appointment, locale }: { appointment: AgendaAppointmentItem
     </span>
   );
 
+  const statusIcon = <status.Icon className={`size-[1.05em] shrink-0 ${status.text}`} strokeWidth={2.25} />;
+  // Chaque ligne est une rangée d'une seule ligne de texte (marquée `data-block-line` pour les tests).
+  const lineClasses = "flex min-w-0 items-center gap-1";
+
   return (
     <a
       href={appointmentPath(appointment.id)}
       data-week-block={appointment.id}
-      title={appointment.name}
-      className={`flex size-full min-w-0 overflow-hidden rounded-lg border-s-4 px-1.5 text-tiny leading-tight no-underline hover:shadow-[inset_0_0_0_2px_currentColor] ${status.stroke} ${surface} ${
-        isOneLine ? "flex-row items-center gap-1" : "flex-col gap-px py-0.5"
-      }`}
+      data-line-count={lineCount}
+      title={label}
+      className={`flex size-full min-w-0 flex-col gap-px overflow-hidden rounded-lg border-s-4 px-1.5 py-0.5 text-tiny leading-tight no-underline hover:shadow-[inset_0_0_0_2px_currentColor] ${status.stroke} ${surface}`}
     >
       <span className="sr-only">{label}</span>
-      {isOneLine ? (
-        <>
-          <status.Icon
-            aria-hidden="true"
-            className={`size-[1.05em] shrink-0 ${status.text}`}
-            strokeWidth={2.25}
-          />
-          <span aria-hidden="true" className="flex shrink-0 items-center gap-1 font-semibold">
+      {lineCount === 1 ? (
+        // Icône du statut, heure de début (et « Nouveau »), nom.
+        <span aria-hidden="true" data-block-line className={lineClasses}>
+          {statusIcon}
+          <span className="flex shrink-0 items-center gap-1 font-semibold">
             {timeText}
             {newTag}
           </span>
-          <span aria-hidden="true" className="flex min-w-0">
-            {name}
-          </span>
-        </>
+          {name}
+        </span>
       ) : (
         <>
-          <span aria-hidden="true" className="flex items-center gap-1 font-semibold">
+          <span aria-hidden="true" data-block-line className={`${lineClasses} font-semibold`}>
+            {lineCount === 2 ? statusIcon : null}
             {timeText}
             {newTag}
           </span>
-          <span aria-hidden="true" className="flex min-w-0 items-center gap-1">
+          <span aria-hidden="true" data-block-line className={lineClasses}>
             <ModeIcon className="size-[1.05em] shrink-0" />
             {name}
           </span>
-          <span
-            aria-hidden="true"
-            className={`flex min-w-0 items-center gap-1 font-semibold whitespace-nowrap ${status.text}`}
-          >
-            <status.Icon className="size-[1.05em] shrink-0" strokeWidth={2.25} />
-            <span className="truncate">{t(`status.${status.key}`)}</span>
-          </span>
+          {lineCount === 3 ? (
+            <span
+              aria-hidden="true"
+              data-block-line
+              className={`${lineClasses} font-semibold whitespace-nowrap ${status.text}`}
+            >
+              {statusIcon}
+              <span className="truncate">{t(`status.${status.key}`)}</span>
+            </span>
+          ) : null}
         </>
       )}
     </a>
