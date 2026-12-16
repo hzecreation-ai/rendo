@@ -649,7 +649,7 @@ Fichiers : `packages/domain/src/professional/initials.test.ts` (tableau de l'avi
 
 Contre-épreuves (revue + QA, 16/12/2026) : article non sauté → 5 tests rouges ; règle « عبد » retirée → 2 rouges ; espace seulement si les deux initiales sont arabes → 3 rouges ; annulées, `git diff` vide.
 
-Allongement « ـ » retiré avant de chercher l'initiale (unitaire). Contre-épreuve de la contre-vérification :  toujours vrai → 3 tests de l'image rouges.
+Allongement « ـ » retiré avant de chercher l'initiale (unitaire). Contre-épreuve de la contre-vérification : `areInitialsRightToLeft` toujours vrai → 3 tests de l'image rouges.
 
 Non couvert : téléphone Android du porteur ; WhatsApp réel ; arabe relu par un locuteur natif.
 
