@@ -1,6 +1,6 @@
 # BUG-004 — Deux clients qui réservent le même créneau au même instant : l'un peut recevoir « réservation non enregistrée » au lieu de « créneau pris » (C2)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (16/12/2026)
 - **Gravité** : mineure (cas rare : deux envois sur le même créneau à quelques millisecondes ; aucun rendez-vous en double, aucune donnée perdue ; le second client voit un message d'échec générique au lieu de revenir aux créneaux avec « créneau pris »)
 - **Trouvé le** : 16/12/2026, par QA du ticket 016-b (revue + QA), en examinant l'échec ponctuel de `booking-services.int.test.ts` signalé par le développeur
 - **Tickets liés** : 015 (envoi de C2, CA2 « deux clients en même temps »)
@@ -61,4 +61,52 @@ Vérifié : avec le verrou seul (rejeu désactivé le temps d'un essai, 8 lancem
 
 Points d’attention pour la revue : `isTransactionConflictError` et le rejeu ne sont pas exportés par `@rdv/db` (liste des exports inchangée) ; `createAppointment` (saisie par le professionnel, ticket à venir) ne prend pas ce verrou : à ajouter quand un écran l’utilisera, si besoin. Appareil de test : sans objet.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : vert.** Le verrou par professionnel supprime l'interblocage ; le rejeu reste un filet qui ne rejoue que les conflits annulés par la base. Aucun bloquant.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` (avant et après les ajouts QA) : vert. Après ajouts : 922 tests (domain 386, web 274, db 146, i18n 53, racine 55, integrations 8), 0 échec ; build vert.
+- e2e : selon la consigne du porteur du 16/12/2026, seulement le fichier du ticket : `reserver-sans-compte.spec.ts` (`E2E_PORT=3250`) : 89 réussis, 35 sautés (sauts prévus par le fichier), 0 échec. La suite e2e complète, lancée avant la consigne, a été arrêtée (seulement mes processus) ; c'est la CI qui la passe.
+- `booking-services.int.test.ts` : 20 lancements de suite, 20/20 verts ; 8 lancements simultanés, 8/8 verts. `packages/db` `booking.int.test.ts` (avec les ajouts QA) : 8 lancements simultanés, 8/8 verts ; « cent tours… » 6/6 verts seul.
+
+### Critères (ticket 015)
+- CA2, deux clients sur un créneau : ✅ un « booked », l'autre « créneau pris » (`booking-services.int.test.ts`, deux et quatre clients ; `booking.int.test.ts`, trois clients) ; jamais deux rendez-vous (compté en base à chaque tour).
+- CA3, double appui : ✅ même rendez-vous, un seul en base (« vingt doubles appuis… » ; « cent tours… » mêle double appui et deux autres clients).
+- Rejeu : ✅ ne rejoue que `P2034`, `40P01`, `40001` (unitaires, dont « ne rejoue jamais une autre erreur ») ; une transaction annulée n'a rien écrit, et la clé de réservation unique empêche de toute façon un doublon ; après 3 essais, l'erreur remonte telle quelle (« réservation non enregistrée », comme avant).
+- Verrou relâché en fin de transaction, réussie ou en échec : ✅ (ajout QA, lecture de `pg_locks` après succès, « créneau pris » et « clé déjà servie »).
+- Verrou sans effet sur les autres professionnels : ✅ (ajout QA : verrou de A tenu, B réserve aussitôt, A attend puis réserve).
+- Collision de `hashtext` entre deux professionnels : sans conséquence fonctionnelle (lecture) : les deux professionnels passent simplement l'un après l'autre ; la contrainte d'exclusion et la fiche client restent par professionnel, la clé de réservation est unique partout. Probabilité infime (2⁻³² par paire).
+- Limite de débit : ✅ comptée avant `bookAppointment` (`booking-flow.ts`), hors transaction : le rejeu ne la recompte pas.
+- Base partagée : les tests d'intégration tournent sur une base jetable par lancement ; un verrou consultatif ne vaut que dans sa base : pas d'effet entre worktrees.
+- Conditions d'affichage (thème, police, petit écran, hors ligne) : sans objet (aucun changement visible) ; e2e du ticket 015 vert.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `packages/db/src/professional-scope.ts`, `createAppointment` : ne prend pas le verrou et ne passe pas par le rejeu. Aucun appel en production aujourd'hui (seulement des tests) : **pas à ajouter maintenant**, mais à faire dans le ticket qui l'utilisera (saisie d'un rendez-vous par le professionnel) : mesuré ici, le rejeu seul ne suffit pas (5 fois sur 6 rouge sans le verrou). Le plus sûr sera de mettre ce verrou dans une petite fonction partagée par toutes les écritures de rendez-vous.
+
+Mineur :
+- L'attente du verrou compte dans le délai de 5 s des transactions interactives de Prisma et occupe une connexion du pool. Sans conséquence avec la limite de 40 réservations par heure et par professionnel (chaque transaction dure quelques millisecondes) ; à garder en tête si une écriture longue prend un jour ce verrou.
+- Le reproducteur de `booking-services.int.test.ts` est faible : sans la correction, 1 échec sur 24 lancements parallèles, jamais sur lui-même. La preuve forte est désormais « cent tours… » (ajout QA, `booking.int.test.ts`).
+- `BOOKING_LOCK_NAMESPACE` (15004) n'est pas exporté : les tests QA en recopient la valeur, avec un commentaire.
+
+### Tests ajoutés par la QA (`packages/db/src/booking.int.test.ts`, « verrou des réservations d'un professionnel (BUG-004, ajout QA) »)
+- « relâché à la fin de la transaction, réussie comme en échec » : aucun verrou restant dans `pg_locks` après un succès, un « créneau pris », une « clé déjà servie » ; réservation suivante immédiate.
+- « fait attendre une réservation du même professionnel, jamais celle d'un autre ».
+- « cent tours de réservations croisées sur un créneau (trois clients et un double appui) » : jamais d'autre erreur que « créneau pris » ou « clé déjà servie », un seul succès, un seul rendez-vous en base.
+
+### Contre-épreuves (chaque fois annulée, `git diff` du code vide ensuite)
+- Verrou retiré et rejeu ramené à 1 essai → « cent tours… » rouge 6 fois sur 6 (`PrismaClientKnownRequestError` sur `tx.appointment.create()`) ; `booking-services.int.test.ts` en 24 lancements parallèles : 1 échec (« deux clients en même temps… »).
+- Verrou retiré, rejeu gardé → « cent tours… » rouge 5 fois sur 6 : c'est bien le verrou qui corrige.
+- `pg_advisory_lock` (verrou de session) au lieu de `pg_advisory_xact_lock` → « relâché à la fin… » rouge (`expected 1 to be +0`), et deux tests de concurrence bloqués.
+- Verrou retiré → « fait attendre… » rouge ; verrou tenu sur B dans le test → « jamais celle d'un autre » rouge (attente jusqu'au délai).
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Non vérifié
+- Appareil de test : sans objet (course de quelques millisecondes, rien de visible).
+- Suite e2e complète : non relancée sur le poste (consigne du porteur du 16/12/2026), laissée à la CI.
