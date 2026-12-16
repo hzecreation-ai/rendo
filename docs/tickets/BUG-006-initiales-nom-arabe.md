@@ -1,6 +1,6 @@
 # BUG-006 — Les initiales d'un nom arabe diffèrent entre P2, C1 et l'aperçu du lien (« نادية التازي » : « ن ت » sur P2, « ن ا » ailleurs)
 
-- **Statut** : en revue
+- **Statut** : à corriger (revue + QA rouge du 16/12/2026)
 - **Gravité** : mineure (aucune donnée faussée ; la pastille que le professionnel voit en remplissant son profil n'est pas celle que voient ses clients, et presque tous les noms de famille arabes à article donnent « ا »)
 - **Taille** : S
 - **Étape** : 4
@@ -91,4 +91,62 @@ Lecture de code : deux fonctions de `packages/domain/src/professional/` divergen
   - Lettre « ـ » (tatweel, allongement) : elle compte comme une lettre pour le moteur Unicode ; un mot qui commencerait par elle donnerait « ـ ». Cas improbable, non traité (rien dans l'avis PO).
   - Non vérifié sur l'appareil de test (téléphone du porteur) ni dans WhatsApp réel.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : rouge** (un point à corriger, petit). La règle S-039 est juste sur tout le tableau de l'avis PO et sur les cas limites, `getDisplayInitials` a bien disparu ; mais pour un nom mêlé (« Coach كريم », exemple de l'avis), la pastille de la page et l'image d'aperçu ne mettent pas les deux lettres dans le même ordre.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint, types ; tests domain 414, db 148, web 340, i18n 74, integrations 8, racine 55, soit 1 039 ; build).
+- e2e liés (décision 43), `E2E_PORT=3330` : `votre-profil`, `apercu-du-lien`, `initiales-pastille`, `choisir-un-creneau`, `reserver-sans-compte` → 383 réussis, 93 sautés, 0 échec. Suite e2e complète laissée à la CI.
+
+### Critères (attendu de la fiche)
+- Règle S-039, tableau de l'avis PO (12 noms) : ✅ test unitaire, un cas par ligne.
+- Cas limites (essai QA, fonction appelée directement) : ✅ « ال » seul → « ا » ; « عبد » seul → « ع » ; « عبد عبد » → « ع » ; « عبد الله عبد الرحيم » → « ع ع » ; « عبدالله بنعلي » (collé) → « ع ب » ; « Abd الله » → « A ل » (règle « عبد » seulement en arabe, conforme) ; marques de direction U+200E, U+200F, U+061C (BUG-003), espace insécable, espaces multiples → « ن ت » ; « نادية-التازي » → « ن » ; « O'Brien Smith » → « OS » ; « Jean-Pierre » → « J » ; « 2 3 4 » → vide ; emoji composé « 💇‍♀️ Salon Nora » → « SN » ; « آمنة الأمين » → « آ أ » (lettres gardées telles qu'écrites, conforme à l'avis).
+- Une seule fonction : ✅ `getDisplayInitials` n'existe plus nulle part (code et tests) ; P2 (`profile-form.tsx`), C1 (`[slug]/page.tsx`), C2/C3 (`booking-header.tsx`) et l'image (`preview-image-store.ts`) appellent `initialsOf`.
+- Même affichage sur P2, C1 et l'image : ✅ pour les noms arabes et latins (captures du développeur et mesures QA) ; ❌ ordre des lettres d'un nom mêlé (voir « Important »).
+- `PREVIEW_IMAGE_DESIGN_VERSION` à 3 : ✅ justifié. La version de l'adresse est un SHA-256 du nom, du thème, de la langue et de cette constante : sans la monter, un professionnel « نادية التازي » garderait l'ancienne image « ن ا » en mémoire des messageries. Le nouveau commentaire de la constante le dit.
+- Tests non affaiblis : ✅ les cas de `getDisplayInitials` supprimés sont repris dans `initials.test.ts` (emoji, vide, un mot) ; « Studio 2 » → « S » et « Cك » → « C ك » changent par décision du PO ; l'ancienne attente « ن ا » est remplacée par la nouvelle règle.
+
+### Ordre visuel des deux lettres (mesure QA)
+Positions des lettres mesurées dans la page (Chromium téléphone et ordinateur, WebKit téléphone), fr et ar :
+- « نادية التازي » : « ن » à droite, « ت » à gauche, partout (pastille fr et ar, image). ✅
+- « Coach كريم » : pastille en français « C » à **gauche** ; pastille en arabe « C » à droite ; image (fr comme ar) « C » à **droite**.
+- « كريم Coach » : pastille en français « ك » à **gauche** (alors que le nom lui-même s'écrit de droite à gauche, « كريم » à droite) ; pastille en arabe et image : « ك » à droite.
+
+### Conditions de vérification
+- Thème : Argile en captures ; couverture des polices testée dans les trois thèmes. ✅
+- Petit écran : C1 téléphone (captures et mesure). ✅ (défaut d'alignement du nom hors périmètre : BUG-008)
+- Police agrandie, axe : e2e existants de P2 et C1 verts. ✅
+- Hors ligne, états vide/erreur/chargement : sans objet (aucun état touché).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `apps/web/src/link-preview/preview-image.tsx` (`flexDirection: "row-reverse"`) et les trois pastilles HTML (`[slug]/page.tsx`, `booking-header.tsx`, `profile-form.tsx`, `<span>` sans `dir`) — ordre des initiales d'un nom mêlé différent entre la pastille de la page française (P2, C1, C2) et l'image d'aperçu : « Coach كريم » donne « C » à gauche sur la page, à droite sur l'image. C'est un exemple du tableau de l'avis PO, et le but du bug est que toutes les pastilles montrent la même chose. Correction proposée (à confirmer par le designer s'il le souhaite) : **suivre le sens du nom**, comme le nom lui-même (`<p dir="auto">`) : `dir="auto"` sur les trois `<span>` de pastille, et dans l'image `row-reverse` seulement quand la **première** initiale est arabe (sinon `row`). Résultat : « Coach كريم » → « C » à gauche partout ; « كريم Coach » et noms arabes → première lettre à droite partout. Ajouter un test de l'ordre des cases de l'image pour un nom mêlé et un e2e qui mesure la position des deux lettres sur C1 (fr et ar).
+
+Mineur :
+- `packages/domain/src/professional/initials.ts` (`LETTER = /\p{L}/gu`) — le caractère d'allongement « ـ » (U+0640) compte comme une lettre : « نادية الـتازي » (article suivi d'un allongement, écriture décorative courante) donne « ن ـ », un trait seul dans la pastille, et l'image tombe sur l'image générique (« ـ » n'est pas de l'écriture arabe pour Unicode → `initialsScript` = `other`). Correction d'une ligne : retirer « ـ » des lettres d'un mot avant le reste (`.filter((letter) => letter !== "ـ")`), plus un test.
+- `e2e/tests/votre-profil.spec.ts` — l'ajout « ن ت » sur P2 passait déjà avec l'ancienne fonction (elle sautait aussi l'article) : il ne prouve pas que P2 appelle `initialsOf`. Un nom qui distingue les deux règles (« Studio 2 » → « S », pas « S2 », en vérifiant le texte exact de la pastille) le prouverait.
+- « ß » est mis en capitale en « SS » (« ß straße » → « SSS ») : comportement d'avant, sans conséquence pour des noms marocains ; noté seulement.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- Aucun test versionné. Essais temporaires (non commités) : cas limites de `initialsOf` ; mesure des positions des lettres dans la pastille de C1 (Chromium téléphone et ordinateur, WebKit téléphone, fr et ar, trois noms).
+
+### Contre-épreuves
+- Article « ال » non sauté (`hasArticle` forcé à faux dans `initials.ts`) → 5 tests de `initials.test.ts` échouent.
+- Règle « عبد » retirée → 2 échecs.
+- Espace seulement si les **deux** initiales sont arabes (`every` au lieu de `some`) → 3 échecs.
+- Toutes annulées, `git diff` vide. Pas de contre-épreuve e2e (il aurait fallu reconstruire le site) ; le test e2e de C1 « ن ت » aurait échoué avec l'ancienne règle de C1 (« ن ا »).
+
+### Hors périmètre
+- BUG-008 (créé) : sur téléphone, un nom écrit dans l'autre sens que la page (nom arabe sur la page française, nom latin ou mêlé sur la page arabe) s'aligne à l'autre bout de la bande, loin de la pastille et du métier (C1, et C2 par lecture du code). Constaté sur la capture `c1-telephone-argile-nom-arabe` et par mesure (environ 190 px de vide).
+
+### Non vérifié
+- Non vérifié sur le téléphone du porteur ni dans WhatsApp réel (image d'aperçu).
+- C2 et C3 : pastille vérifiée par lecture du code (même appel), pas par un e2e propre.
+- Arabe relu par un locuteur natif.
