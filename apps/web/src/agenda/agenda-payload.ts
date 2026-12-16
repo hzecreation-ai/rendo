@@ -17,11 +17,18 @@ export interface AgendaDayTime {
   time: string;
 }
 
-/** Une ligne de l'affichage Jour. */
+/** Un rendez-vous de la période (ligne de l'affichage Jour, bloc ou ligne de l'affichage Semaine). */
 export interface AgendaAppointmentItem {
   id: string;
+  /** Jour du rendez-vous, `AAAA-MM-JJ` (colonne de la semaine). */
+  date: string;
+  /** Son jour en toutes lettres, minuscule en tête (nom lu des blocs de la semaine, 016-b). */
+  dayLabel: string;
   startTime: string;
   endTime: string;
+  /** Début et fin en minutes depuis minuit, heure du professionnel (place et hauteur du bloc, 016-b). */
+  startMinute: number;
+  endMinute: number;
   /** Nom de la personne attendue (seule source : la couche de données, CA3). */
   name: string;
   mode: AppointmentMode;
@@ -30,6 +37,39 @@ export interface AgendaAppointmentItem {
   isPast: boolean;
   /** Enregistré depuis l'ouverture de l'agenda (S-036). */
   isNew: boolean;
+}
+
+/** Un jour de la grille de la semaine (en-tête de colonne). */
+export interface AgendaWeekDay {
+  /** `AAAA-MM-JJ`. */
+  date: string;
+  /** « mardi 15 décembre » (titre lu de la colonne, minuscule en tête). */
+  dayLabel: string;
+  /** « mar. » */
+  weekday: string;
+  /** « 15 » */
+  dayNumber: string;
+}
+
+/** Place d'un bloc parmi ceux qui se chevauchent le même jour (CA5 du 016-b). */
+export interface AgendaWeekColumn {
+  column: number;
+  columnCount: number;
+}
+
+/** Grille de l'affichage Semaine (ticket 016-b), calculée par le serveur. */
+export interface AgendaWeekGrid {
+  /** Bornes de la grille, en minutes depuis minuit (heures entières). */
+  startMinute: number;
+  endMinute: number;
+  /** Hauteur d'une heure, en em (4, ou 8 si un rendez-vous de moins de 30 min). */
+  hourHeightEm: number;
+  /** Heures de la colonne des heures (« 9 h », « 09:00 »), une par heure de la grille. */
+  hours: string[];
+  /** Les sept jours, du lundi au dimanche. */
+  days: AgendaWeekDay[];
+  /** Colonne de chaque bloc, par identifiant de rendez-vous. */
+  columns: Record<string, AgendaWeekColumn>;
 }
 
 /** Nouveau rendez-vous hors de la période affichée (encadré). */
@@ -50,6 +90,8 @@ export interface AgendaPayload {
   activeCount: number;
   /** Rendez-vous de la période, annulés compris, dans l'ordre de l'agenda. */
   appointments: AgendaAppointmentItem[];
+  /** Grille de la semaine : seulement pour l'affichage Semaine, sinon `null`. */
+  week: AgendaWeekGrid | null;
   /** Aucun rendez-vous non annulé aujourd'hui ni plus tard (« agenda vide », S-037). */
   isAgendaEmpty: boolean;
   /** Au moins une plage horaire indiquée (sinon état « aucun créneau »). */

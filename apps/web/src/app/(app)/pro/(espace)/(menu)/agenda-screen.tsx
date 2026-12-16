@@ -7,6 +7,8 @@ import {
   capitalizeFirst,
   formatAgendaDate,
   formatAgendaDay,
+  formatWeekRange,
+  getAgendaPeriod,
   isAgendaView,
   parseAgendaDate,
   shiftAgendaDay,
@@ -21,6 +23,7 @@ import { Message } from "../../../../../components/ui/message";
 import { rememberAgendaView } from "./actions";
 import { AgendaDayList } from "./agenda-day-list";
 import { AgendaViewSelector } from "./agenda-view-selector";
+import { AgendaWeek } from "./agenda-week";
 
 /** Mise à jour automatique (S-036). */
 const POLL_INTERVAL_MS = 30_000;
@@ -134,7 +137,7 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
         ...newInPeriod.map((appointment) => ({
           id: appointment.id,
           name: appointment.name,
-          dayLabel: payload.dayLabel,
+          dayLabel: appointment.dayLabel,
           time: appointment.startTime,
         })),
         ...payload.newElsewhere,
@@ -279,11 +282,13 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
   const isDataShown = shown.date === data.date && shown.view === data.view;
   const dayLabel = isDataShown ? data.dayLabel : formatAgendaDay(shownDay, locale);
   const periodTitle =
-    shown.date === data.today
-      ? t("todayDay", { day: capitalizeFirst(dayLabel) })
-      : shown.date === formatAgendaDate(shiftAgendaDay("day", parseAgendaDate(data.today)!, 1))
-        ? t("tomorrowDay", { day: dayLabel })
-        : capitalizeFirst(dayLabel);
+    shown.view === "week"
+      ? t("weekRange", formatWeekRange(shownDay, locale))
+      : shown.date === data.today
+        ? t("todayDay", { day: capitalizeFirst(dayLabel) })
+        : shown.date === formatAgendaDate(shiftAgendaDay("day", parseAgendaDate(data.today)!, 1))
+          ? t("tomorrowDay", { day: dayLabel })
+          : capitalizeFirst(dayLabel);
 
   const isListShown = status === "idle" || status === "pending";
   const isPeriodEmpty = data.appointments.length === 0;
@@ -297,7 +302,7 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
             ? "agendaEmpty"
             : "noSlots"
           : isPeriodEmpty
-            ? "emptyDay"
+            ? "emptyPeriod"
             : "list";
   const isCardWithLink = contentKind === "agendaEmpty" || contentKind === "noSlots";
   const isNavigationShown = contentKind !== "noSlots";
@@ -306,9 +311,49 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
   const previousDay = shiftAgendaDay(shown.view, shownDay, -1);
   const nextDay = shiftAgendaDay(shown.view, shownDay, 1);
   const todayTarget: Period = { view: shown.view, date: data.today };
+  const shownPeriod = getAgendaPeriod(shown.view, shownDay);
+  const isInShownPeriod = (date: string) => {
+    const day = parseAgendaDate(date);
+    return day !== null && day >= shownPeriod.first && day < shownPeriod.end;
+  };
   const banner = data.newElsewhere.filter(
-    (notice) => !dismissed.has(notice.id) && notice.date !== shown.date,
+    (notice) => !dismissed.has(notice.id) && !isInShownPeriod(notice.date),
   );
+  // « Voir ce jour » (encadré, prochain rendez-vous) ouvre l'affichage Jour à cette date, sans changer le choix
+  // retenu sur l'appareil (maquette P5, partie 2.2) ; interrupteur éteint, c'est déjà l'affichage Jour.
+  const showDayTarget = (date: string): { target: Period; href: string } => ({
+    target: { view: "day", date },
+    href: hrefOf("day", parseAgendaDate(date)),
+  });
+  const prevLabel = shown.view === "week" ? t("prev.week") : t("prev.day");
+  const nextLabel = shown.view === "week" ? t("next.week") : t("next.day");
+
+  /** Période sans rendez-vous (4c, 4d, 4e) : la phrase, puis le prochain rendez-vous et « Voir ce jour ». */
+  const emptyPeriodCard = (text: string) => {
+    const next = data.nextAppointment;
+    const show = next ? showDayTarget(next.date) : null;
+    return (
+      <div
+        data-empty-period
+        className="flex flex-col items-start gap-2 rounded-card border border-border bg-surface p-5 shadow-card"
+      >
+        <p className="font-semibold">{text}</p>
+        {next && show ? (
+          <>
+            <p className="text-text-muted">{t("nextAppointment", { day: next.dayLabel, time: next.time })}</p>
+            <a
+              href={show.href}
+              onClick={linkHandler(show.target, show.href)}
+              className="-ms-1 inline-flex min-h-12 items-center gap-1.5 px-1 font-semibold text-primary-text underline underline-offset-[3px]"
+            >
+              {t("showDay")}
+              <NextIcon className="rtl:-scale-x-100" />
+            </a>
+          </>
+        ) : null}
+      </div>
+    );
+  };
 
   const linkButton = (variant: "primary" | "secondary", className = "") => (
     <a href={linkPath} className={`${buttonClassName({ variant })} ${className}`}>
@@ -322,7 +367,7 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
   const arrowClasses = `${smallSecondary} size-12 shrink-0`;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container/agenda flex flex-col gap-4">
       <div className={topGridClasses(viewsVisible)}>
         <h1
           ref={titleRef}
@@ -362,14 +407,14 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
             >
               {t("goToToday")}
             </a>
-            {/* Noms « Jour précédent / suivant » ; ceux de la semaine et du mois arrivent avec 016-b et 016-c. */}
+            {/* Noms selon l'affichage (« Jour précédent », « Semaine suivante ») ; ceux du mois arrivent avec 016-c. */}
             <a
               href={hrefOf(shown.view, previousDay)}
               onClick={linkHandler(
                 { view: shown.view, date: formatAgendaDate(previousDay) },
                 hrefOf(shown.view, previousDay),
               )}
-              aria-label={t("prev.day")}
+              aria-label={prevLabel}
               className={`${arrowClasses} [grid-area:prev]`}
             >
               <BackIcon className="rtl:-scale-x-100" />
@@ -380,7 +425,7 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
                 { view: shown.view, date: formatAgendaDate(nextDay) },
                 hrefOf(shown.view, nextDay),
               )}
-              aria-label={t("next.day")}
+              aria-label={nextLabel}
               className={`${arrowClasses} justify-self-end [grid-area:next] @min-[48em]/frame:justify-self-start`}
             >
               <NextIcon className="rtl:-scale-x-100" />
@@ -392,7 +437,7 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
               className="flex min-w-0 flex-wrap items-center justify-center gap-x-2.5 text-center font-heading text-subtitle leading-snug font-semibold [grid-area:period] @max-[21em]/frame:justify-start @max-[21em]/frame:text-start @min-[48em]/frame:justify-start @min-[48em]/frame:text-start @min-[48em]/frame:text-[1.25rem]"
             >
               <span className="[overflow-wrap:anywhere]">{periodTitle}</span>
-              {isDataShown ? (
+              {isDataShown && shown.view === "day" ? (
                 <span className="hidden text-small font-normal text-text-muted @min-[48em]/frame:inline">
                   {t("dayCount", { n: data.activeCount })}
                 </span>
@@ -421,10 +466,10 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
                   time: banner[0]!.time,
                 })}{" "}
             <a
-              href={hrefOf(shown.view, parseAgendaDate(banner[0]!.date))}
+              href={showDayTarget(banner[0]!.date).href}
               onClick={linkHandler(
-                { view: shown.view, date: banner[0]!.date },
-                hrefOf(shown.view, parseAgendaDate(banner[0]!.date)),
+                showDayTarget(banner[0]!.date).target,
+                showDayTarget(banner[0]!.date).href,
               )}
               className="font-semibold text-primary-text underline underline-offset-[3px]"
             >
@@ -470,31 +515,16 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
           </a>
           {linkButton("secondary", CARD_BUTTON_WIDTH)}
         </EmptyCard>
-      ) : contentKind === "emptyDay" ? (
-        <div className="flex flex-col items-start gap-2 rounded-card border border-border bg-surface p-5 shadow-card">
-          <p className="font-semibold">{t("emptyDay")}</p>
-          {data.nextAppointment ? (
-            <>
-              <p className="text-text-muted">
-                {t("nextAppointment", {
-                  day: data.nextAppointment.dayLabel,
-                  time: data.nextAppointment.time,
-                })}
-              </p>
-              <a
-                href={hrefOf(shown.view, parseAgendaDate(data.nextAppointment.date))}
-                onClick={linkHandler(
-                  { view: shown.view, date: data.nextAppointment.date },
-                  hrefOf(shown.view, parseAgendaDate(data.nextAppointment.date)),
-                )}
-                className="-ms-1 inline-flex min-h-12 items-center gap-1.5 px-1 font-semibold text-primary-text underline underline-offset-[3px]"
-              >
-                {t("showDay")}
-                <NextIcon className="rtl:-scale-x-100" />
-              </a>
-            </>
-          ) : null}
-        </div>
+      ) : data.view === "week" && data.week ? (
+        <AgendaWeek
+          appointments={data.appointments}
+          week={data.week}
+          today={data.today}
+          locale={locale}
+          emptyCard={contentKind === "emptyPeriod" ? emptyPeriodCard(t("emptyWeek")) : null}
+        />
+      ) : contentKind === "emptyPeriod" ? (
+        emptyPeriodCard(t("emptyDay"))
       ) : (
         <AgendaDayList appointments={data.appointments} locale={locale} />
       )}
