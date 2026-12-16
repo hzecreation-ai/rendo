@@ -45,10 +45,10 @@ describe("dessin de l'image d'un professionnel (ticket 017, CA2 bis, CA2 ter)", 
     });
     expect(
       professionalPreviewDrawing(
-        { ...NADIA, displayName: "نادية التازي", theme: "NIGHT_SAFFRON", locale: "ar" },
+        { ...NADIA, displayName: "نادية سلمي", theme: "NIGHT_SAFFRON", locale: "ar" },
         "rendo.ma",
       ),
-    ).toEqual({ themeSet: "night-saffron", initials: "ن ا", isRightToLeft: true, siteHost: "rendo.ma" });
+    ).toEqual({ themeSet: "night-saffron", initials: "ن س", isRightToLeft: true, siteHost: "rendo.ma" });
   });
 
   it("thème illisible : Argile", () => {

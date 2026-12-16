@@ -6,7 +6,7 @@ import type { AppLocale } from "@rdv/i18n";
  * change** (couleurs, mesures, polices ajoutées ou changées), pour que les nouveaux partages prennent le nouveau
  * dessin au lieu de l'image gardée en mémoire par les messageries.
  */
-export const PREVIEW_IMAGE_DESIGN_VERSION = 1;
+export const PREVIEW_IMAGE_DESIGN_VERSION = 2;
 
 /** Ce dont dépend l'image d'un professionnel. */
 export interface PreviewVersionInput {

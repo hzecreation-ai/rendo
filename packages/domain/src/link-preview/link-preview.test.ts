@@ -31,7 +31,8 @@ describe("écriture des initiales de l'image (ticket 017, CA2 bis)", () => {
   });
 
   it("une case par initiale arabe, dans l'ordre de lecture ; une seule case en latin", () => {
-    expect(initialsCells(initialsOf("نادية التازي"))).toEqual(["ن", "ا"]);
+    // Nom sans article « ال » : la règle de l'article (S-039, BUG-006) ne change pas ce résultat.
+    expect(initialsCells(initialsOf("نادية سلمي"))).toEqual(["ن", "س"]);
     expect(initialsCells(initialsOf("نادية"))).toEqual(["ن"]);
     expect(initialsCells(initialsOf("Nadia Tazi"))).toEqual(["NT"]);
     expect(initialsCells("")).toEqual([]);
