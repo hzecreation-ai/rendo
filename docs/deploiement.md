@@ -203,7 +203,7 @@ Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le por
 - site : `plan: 0.5c-512mb` (7 $/mois, ne s'endort plus) ; base : `plan: 0.1c-256mb` (6 $/mois, sauvegardée, sans expiration) ;
 - migrations déplacées dans `preDeployCommand: pnpm db:deploy` ;
 - ajout de la tâche planifiée des rappels (`apps/jobs`, toutes les 5 minutes, ≈ 0,00016 $ la minute de calcul, 1 $/mois minimum) ;
-- activation de la **purge quotidienne** des liens personnels expirés (ticket 021-b) : le bloc `rendo-recette-purge` est déjà écrit **en commentaire** dans `render.yaml` (tous les jours à 03:00 GMT, commande `node scripts/run-job.mjs daily-purge` dans `apps/jobs`, seule variable `DATABASE_URL`). Une tâche planifiée de plus coûte au moins 1 $/mois : à trancher avec le porteur, ou bien lancer la purge depuis la tâche des rappels une fois par jour (ticket 021-c). En local : `pnpm --filter @rdv/jobs job:purge` ;
+- **purge quotidienne** des liens personnels expirés (ticket 021-b) : pas de tâche planifiée à part (décision de l'architecte du 2026-12-16) ; la tâche unique des rappels (ticket 021-c, bloc `rendo-recette-jobs`) lance aussi `daily-purge` pendant l'heure de 03:00 GMT, sans dépense de plus. Le bloc en commentaire `rendo-recette-purge` de `render.yaml` sera remplacé au 021-c. En local : `pnpm --filter @rdv/jobs job:purge` ;
 - **la base gratuite ne devient pas payante d'elle-même** : soit on la passe en payant depuis son écran avant son expiration (bouton *Upgrade*), soit on en recrée une payante. À trancher dans ce ticket.
 
 ## Autorisations des agents (`.claude/settings.json`)
