@@ -190,7 +190,7 @@ Précisions :
 - Seuls ces deux caractères sont admis à ces places ; une espace ordinaire (U+0020), l'autre espace insécable, ou aucune espace sont refusés.
 - Exceptions : un `:` suivi de `//` (adresse web, `https://`) ; un signe collé à un autre signe de la liste (`?!`) : seul le premier porte l'espace.
 - Un repère de variable avant le signe suit la même règle (`{day}·: une heure manque.`).
-- Dans les fichiers JSON, on écrit la forme ` ` / ` ` (choix du ticket 041, visible à la relecture) plutôt que le caractère lui-même ; les deux donnent le même texte.
+- Dans les fichiers JSON, on écrit la forme `\u00A0` / `\u202F` (choix du ticket 041, visible à la relecture) plutôt que le caractère lui-même ; les deux donnent le même texte.
 - Les guillemets mis par la mise en forme (`<q>` du ticket 011, `quotes: '«\a0' '\a0»'`) suivent déjà la règle.
 - Les tableaux « Textes exacts » des tickets restent écrits avec des espaces ordinaires (plus lisibles) ; c'est le fichier JSON qui fait foi, et le test `packages/i18n/src/messages/french-spacing.test.ts` l'impose.
 

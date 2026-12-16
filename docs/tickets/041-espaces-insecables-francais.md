@@ -30,7 +30,7 @@ Précisions :
 - Seuls ces deux caractères sont admis à ces places ; une espace ordinaire (U+0020), l'autre espace insécable, ou aucune espace sont refusés.
 - Exceptions : un `:` suivi de `//` (adresse web, `https://`) ; un signe collé à un autre signe de la liste (`?!`) : seul le premier porte l'espace.
 - Un repère de variable avant le signe suit la même règle (`{day}·: une heure manque.`).
-- Dans les fichiers JSON, écrire le caractère lui-même ou sa forme ` ` / ` ` ; les deux donnent le même texte. Le développeur choisit une forme et s'y tient dans tous les fichiers (recommandation : la forme ` ` / ` `, visible à la relecture).
+- Dans les fichiers JSON, écrire le caractère lui-même ou sa forme `\u00A0` / `\u202F` ; les deux donnent le même texte. Le développeur choisit une forme et s'y tient dans tous les fichiers (recommandation : la forme `\u00A0` / `\u202F`, visible à la relecture).
 - Les guillemets mis par la mise en forme (`<q>` du ticket 011, `quotes: '«\a0' '\a0»'`) suivent déjà la règle : rien à changer.
 - Les tableaux « Textes exacts » des tickets restent écrits avec des espaces ordinaires (plus lisibles) ; c'est le fichier JSON qui fait foi, et le test l'impose.
 
@@ -76,11 +76,11 @@ Aucune (règle validée le 2026-12-16).
 ## Réalisation (développeur, 16/12/2026)
 
 Ce qui a été fait :
-- **CA1** : 35 endroits dans 9 fichiers français (le compte du ticket, 29, datait d'avant 016-b, 016-c et BUG-005 ; les textes de l'agenda sont passés de `proSpace` à `proAgenda`). Tous des deux-points (34 × U+00A0) sauf « Vous avez déjà un compte ? » (U+202F). Aucun `;`, `!`, `«` ni `»` dans les textes français actuels. Répartition : `booking` 4, `email` 2, `landing` 8, `proAgenda` 7, `proLink` 3, `proLogin` 1, `proProfile` 1, `proSetup` 1, `proSlots` 8. Aucun mot changé. Forme choisie dans les JSON : ` ` / ` ` partout. Changements faits par un petit script qui vérifie, après coup, que chaque fichier relu donne exactement le texte attendu.
+- **CA1** : 35 endroits dans 9 fichiers français (le compte du ticket, 29, datait d'avant 016-b, 016-c et BUG-005 ; les textes de l'agenda sont passés de `proSpace` à `proAgenda`). Tous des deux-points (34 × U+00A0) sauf « Vous avez déjà un compte ? » (U+202F). Aucun `;`, `!`, `«` ni `»` dans les textes français actuels. Répartition : `booking` 4, `email` 2, `landing` 8, `proAgenda` 7, `proLink` 3, `proLogin` 1, `proProfile` 1, `proSetup` 1, `proSlots` 8. Aucun mot changé. Forme choisie dans les JSON : `\u00A0` / `\u202F` partout. Changements faits par un petit script qui vérifie, après coup, que chaque fichier relu donne exactement le texte attendu.
 - **CA2** : `packages/i18n/src/messages/ar/` inchangé (`git diff` vide).
 - **CA3** : nouveau test `packages/i18n/src/messages/french-spacing.test.ts`, un cas par fichier français ; message d'échec : fichier, clé, extrait avec les espaces rendues visibles (`[U+00A0]`, `[U+202F]`).
 - **CA4** : contre-épreuve dans le même test (6 textes refusés, 6 acceptés : ceux du ticket plus `{day}·: une heure manque.`). Preuve d'utilité faite puis annulée : espace ordinaire remise dans `booking.details.phoneHelp` → le test passe au rouge avec `fr/booking.json, details.phoneHelp : « : » sans U+00A0 avant : « us. Numéro étranger : remplacez +212 par »`.
-- **CA5** : 41 lignes de test mises à jour (3 tests unitaires, 9 fichiers e2e), toujours avec l'échappement ` `. Le sujet inventé de `fake-email-sender.test.ts` suit aussi la règle (même texte que le vrai) ; le « : » du journal factice (`[e-mail factice] à … : …`), écrit par le code et non par une clé, est laissé tel quel.
+- **CA5** : 41 lignes de test mises à jour (3 tests unitaires, 9 fichiers e2e), toujours avec l'échappement `\u00A0`. Le sujet inventé de `fake-email-sender.test.ts` suit aussi la règle (même texte que le vrai) ; le « : » du journal factice (`[e-mail factice] à … : …`), écrit par le code et non par une clé, est laissé tel quel.
 - **CA6** : règle ajoutée à `docs/design/principes.md`, partie 3.5, avec renvoi à S-038.
 - **CA7** : nouvelle spécification `e2e/tests/captures-041.spec.ts` (ne tourne qu'avec `CAPTURES_DIR`) ; 8 captures dans `docs/captures/041/` (non versionné) : C2 (sans et avec l'erreur « Vérifiez ce numéro : … ») et P3 (page entière et gros plan de l'encadré « Le mardi : … », « Le mercredi : … »), Chromium, 320 px, police à 200 %, « Argile » et « Nuit et safran ». Aucune ligne ne commence par un signe ; l'espace se voit comme une espace normale, sans carré.
 - **CA8** : **non vérifié sur appareil** (téléphone du porteur, message WhatsApp de P4).

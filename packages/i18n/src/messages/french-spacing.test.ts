@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 // seul le premier porte l'espace. L'arabe n'est pas concerné.
 const messagesDirectory = import.meta.dirname;
 
-const NO_BREAK_SPACE = " ";
-const NARROW_NO_BREAK_SPACE = " ";
+const NO_BREAK_SPACE = "\u00A0";
+const NARROW_NO_BREAK_SPACE = "\u202F";
 const SIGNS_WITH_SPACE_BEFORE = [":", ";", "!", "?"];
 
 type MessageTree = { [key: string]: string | MessageTree };
