@@ -313,7 +313,7 @@ test.describe("agenda, affichage Semaine : grille (ordinateur)", () => {
     const card = ui.emptyCard(page);
     await expect(card).toContainText(TEXT.fr.emptyWeek);
     await expect(card).toContainText(
-      `Prochain rendez-vous : ${dayLabel(wk(0, 0, 0, 2), "fr")} à ${hm("9 h 00")}`,
+      `Prochain rendez-vous\u00A0: ${dayLabel(wk(0, 0, 0, 2), "fr")} à ${hm("9 h 00")}`,
     );
     expect((await box(card)).y).toBeGreaterThan((await box(ui.grid(page))).y);
     await card.getByRole("link", { name: TEXT.fr.showDay }).click();
@@ -373,13 +373,13 @@ test.describe("agenda, affichage Semaine : grille (ordinateur)", () => {
     await expect(fresh).toContainText(TEXT.fr.new);
     await expect(fresh).toHaveAccessibleName(/^Nouveau, /);
     await expect(
-      page.getByRole("status").filter({ hasText: "Nouveau rendez-vous : Omar Kettani" }),
-    ).toHaveText(`Nouveau rendez-vous : Omar Kettani, ${dayLabel(wk(2, 0), "fr")} à ${hm("9 h 00")}.`);
+      page.getByRole("status").filter({ hasText: "Nouveau rendez-vous\u00A0: Omar Kettani" }),
+    ).toHaveText(`Nouveau rendez-vous\u00A0: Omar Kettani, ${dayLabel(wk(2, 0), "fr")} à ${hm("9 h 00")}.`);
     await expect(ui.banner(page)).toHaveCount(0);
 
     addAppointments(email, [{ name: "Nadia Tazi", startsAt: wk(3, 10, 0, 2) }]);
     await triggerUpdate(page);
-    await expect(ui.banner(page)).toContainText("Nouveau rendez-vous : Nadia Tazi");
+    await expect(ui.banner(page)).toContainText("Nouveau rendez-vous\u00A0: Nadia Tazi");
     await ui.banner(page).getByRole("link", { name: TEXT.fr.showDay }).click();
     await expect(page).toHaveURL(new RegExp(`/pro\\?view=day&date=${isoOf(wk(3, 0, 0, 2))}$`));
   });
@@ -503,7 +503,7 @@ test.describe("agenda, affichage Semaine : liste (téléphone)", () => {
     await expect(card).toHaveCount(1);
     await expect(card).toContainText(TEXT.fr.emptyWeek);
     await expect(card).toContainText(
-      `Prochain rendez-vous : ${dayLabel(wk(1, 0, 0, 1), "fr")} à ${hm("9 h 00")}`,
+      `Prochain rendez-vous\u00A0: ${dayLabel(wk(1, 0, 0, 1), "fr")} à ${hm("9 h 00")}`,
     );
     await expect(card.getByRole("link", { name: TEXT.fr.showDay })).toBeVisible();
   });

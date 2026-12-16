@@ -1,6 +1,6 @@
 {
   "loginCode": {
-    "subject": "Votre code de connexion : {code}",
-    "body": "Bonjour,\nVoici votre code pour entrer dans votre espace {product} : {code}\nIl est valable 5 minutes.\nNe communiquez ce code à personne.\nSi vous n'avez rien demandé, ignorez ce message."
+    "subject": "Votre code de connexion\u00A0: {code}",
+    "body": "Bonjour,\nVoici votre code pour entrer dans votre espace {product}\u00A0: {code}\nIl est valable 5 minutes.\nNe communiquez ce code à personne.\nSi vous n'avez rien demandé, ignorez ce message."
   }
 }

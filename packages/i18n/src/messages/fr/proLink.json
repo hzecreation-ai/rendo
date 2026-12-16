@@ -7,11 +7,11 @@
   "copy": "Copier le lien",
   "copied": "Lien copié",
   "copyFailed": "Le lien n'a pas pu être copié. Sélectionnez-le, puis copiez-le.",
-  "shareMessage": "Bonjour, vous pouvez prendre rendez-vous ici : {link}",
-  "preparedMessage": "Message préparé :",
+  "shareMessage": "Bonjour, vous pouvez prendre rendez-vous ici\u00A0: {link}",
+  "preparedMessage": "Message préparé\u00A0:",
   "shareOther": "Partager autrement",
   "tip": "Vous pouvez aussi le mettre dans votre bio Instagram ou votre statut WhatsApp.",
-  "noSlots": "Vous n'avez pas encore indiqué vos créneaux : vos clients ne peuvent pas réserver pour l'instant.",
+  "noSlots": "Vous n'avez pas encore indiqué vos créneaux\u00A0: vos clients ne peuvent pas réserver pour l'instant.",
   "addSlots": "Indiquer vos créneaux",
   "loadFailed": "Votre lien n'a pas pu s'afficher. Réessayez dans un instant."
 }

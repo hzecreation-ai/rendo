@@ -41,7 +41,7 @@ const TEXT = {
     views: { day: "Jour", week: "Semaine", month: "Mois" },
     openLink: "Votre lien de réservation",
     emptyMonth: "Aucun rendez-vous ce mois-là.",
-    countHint: "Sous chaque date : le nombre de rendez-vous. Touchez un jour pour le voir.",
+    countHint: "Sous chaque date\u00A0: le nombre de rendez-vous. Touchez un jour pour le voir.",
     showDay: "Voir ce jour",
     periodLoadFailed: "Cette période n'a pas pu s'afficher. Réessayez dans un instant.",
     retry: "Réessayer",
@@ -379,7 +379,9 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
     await expect(ui.grid(page)).toBeVisible();
     await expect(ui.grid(page).locator("[data-month-count]")).toHaveCount(0);
     await expect(ui.emptyCard(page)).toContainText(TEXT.fr.emptyMonth);
-    await expect(ui.emptyCard(page)).toContainText(`Prochain rendez-vous : ${dayLabel(md(3, 8, 0), "fr")}`);
+    await expect(ui.emptyCard(page)).toContainText(
+      `Prochain rendez-vous\u00A0: ${dayLabel(md(3, 8, 0), "fr")}`,
+    );
     // La carte est sous la grille.
     expect((await box(ui.emptyCard(page))).y).toBeGreaterThan((await box(ui.grid(page))).y);
     await waitForHydration(page);
@@ -399,7 +401,7 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
     await expect(ui.cell(page, md(1, 5, 0))).toContainText("4 rendez-vous");
     await expect(ui.grid(page)).not.toContainText(TEXT.fr.new);
     await expect(
-      page.getByRole("status").filter({ hasText: "Nouveau rendez-vous : Nouvelle cliente" }),
+      page.getByRole("status").filter({ hasText: "Nouveau rendez-vous\u00A0: Nouvelle cliente" }),
     ).toHaveCount(1);
     await expect(ui.banner(page)).toHaveCount(0);
     // Un nouveau rendez-vous hors du mois affiché : l'encadré du 016-a.

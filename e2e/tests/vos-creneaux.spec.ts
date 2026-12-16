@@ -60,7 +60,7 @@ test.describe("P3 en français", () => {
     await openSlots(page);
     await expect(page).toHaveTitle("Vos créneaux · Rendo");
     await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
-    await expect(page.getByText("Étape 2 sur 2 : vos créneaux")).toBeVisible();
+    await expect(page.getByText("Étape 2 sur 2\u00A0: vos créneaux")).toBeVisible();
     // Barre de progression : 2 segments, tous deux remplis (ticket 011-b).
     await expect(page.locator("header ol li")).toHaveCount(2);
     await expect(page.locator("header ol li.bg-primary")).toHaveCount(2);
@@ -125,7 +125,7 @@ test.describe("P3 en français", () => {
     // Recocher n'ajoute pas ce qui chevaucherait la plage changée (message), et la case reste cochée.
     await daytime.check();
     await expect(
-      page.getByText("Certaines plages n'ont pas été ajoutées : elles chevauchaient les vôtres."),
+      page.getByText("Certaines plages n'ont pas été ajoutées\u00A0: elles chevauchaient les vôtres."),
     ).toBeVisible();
     await expect(daytime).toBeChecked();
     await expect(ui.day(page, "mardi").getByRole("group")).toHaveCount(2);
@@ -155,7 +155,7 @@ test.describe("P3 en français", () => {
     const daytime = ui.preset(page, "En semaine, en journée");
     await daytime.check();
     await expect(
-      page.getByText("Certaines plages n'ont pas été ajoutées : elles chevauchaient les vôtres."),
+      page.getByText("Certaines plages n'ont pas été ajoutées\u00A0: elles chevauchaient les vôtres."),
     ).toBeVisible();
     await expect(daytime).toBeChecked();
     await expect(ui.start(page, "mardi", 1)).toHaveValue("10:00");
@@ -235,11 +235,11 @@ test.describe("P3 en français", () => {
     await ui.end(page, "mardi").selectOption("12:00");
 
     await ui.save(page).click();
-    const summary = summaryBox(page).filter({ hasText: "Vérifiez vos créneaux :" });
+    const summary = summaryBox(page).filter({ hasText: "Vérifiez vos créneaux\u00A0:" });
     await expect(summary).toBeFocused();
     await expect(summary.getByRole("link")).toHaveText([
-      "Le lundi : deux plages se chevauchent.",
-      "Le mardi : une heure de fin est à corriger.",
+      "Le lundi\u00A0: deux plages se chevauchent.",
+      "Le mardi\u00A0: une heure de fin est à corriger.",
     ]);
     await expect(
       page.getByText("Cette plage chevauche celle de 12 h –\u2060 15 h. Changez l'une des deux."),
@@ -249,7 +249,7 @@ test.describe("P3 en français", () => {
     await expect(ui.start(page, "lundi", 2)).not.toHaveAttribute("aria-invalid", "true");
 
     // Le lien de l'encadré mène à la plage fautive.
-    await summary.getByRole("link", { name: "Le mardi : une heure de fin est à corriger." }).click();
+    await summary.getByRole("link", { name: "Le mardi\u00A0: une heure de fin est à corriger." }).click();
     await expect(ui.start(page, "mardi")).toBeFocused();
 
     // Corrigé : tout passe (les plages qui se touchent sont acceptées).
@@ -289,7 +289,7 @@ test.describe("P3 en français", () => {
     await ui.end(page, "vendredi").selectOption("10:00");
     await page.getByRole("radio", { name: "120 min" }).check();
     const warning = page.getByText(
-      "Cette plage est plus courte qu'un rendez-vous de 120 min : aucun client ne pourra la réserver.",
+      "Cette plage est plus courte qu'un rendez-vous de 120 min\u00A0: aucun client ne pourra la réserver.",
     );
     await expect(warning).toBeVisible();
     await page.getByRole("radio", { name: "60 min" }).check();
@@ -434,7 +434,7 @@ test.describe("P3 : listes d'heures (décision 37)", () => {
     await expect(start.locator("option")).toHaveCount(97);
     await ui.save(page).click();
     await expect(
-      summaryBox(page).getByRole("link", { name: "Le lundi : une heure n'est pas au quart d'heure." }),
+      summaryBox(page).getByRole("link", { name: "Le lundi\u00A0: une heure n'est pas au quart d'heure." }),
     ).toBeVisible();
     await start.selectOption("09:15");
     await ui.save(page).click();
@@ -483,7 +483,7 @@ test.describe("P3 sans JavaScript", () => {
     await ui.save(page).click();
     await expect(page).toHaveURL(/\/pro\/creneaux$/);
     await expect(
-      page.getByRole("link", { name: "Le samedi : une heure n'est pas au quart d'heure." }),
+      page.getByRole("link", { name: "Le samedi\u00A0: une heure n'est pas au quart d'heure." }),
     ).toBeVisible();
     await expect(
       page.getByText("Choisissez une heure au quart d'heure près, par exemple 9 h 15 ou 9 h 30."),

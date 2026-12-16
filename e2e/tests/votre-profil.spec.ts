@@ -47,7 +47,7 @@ test.describe("P2 en français", () => {
 
     await expect(page).toHaveTitle("Votre profil · Rendo");
     await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
-    await expect(page.getByText("Étape 1 sur 2 : votre profil")).toBeVisible();
+    await expect(page.getByText("Étape 1 sur 2\u00A0: votre profil")).toBeVisible();
     // Barre de progression : 2 segments, le premier rempli (ticket 011-b).
     await expect(page.locator("header ol li")).toHaveCount(2);
     await expect(page.locator("header ol li.bg-primary")).toHaveCount(1);

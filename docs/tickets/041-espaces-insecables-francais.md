@@ -1,6 +1,6 @@
 # Ticket 041 — Français : espaces insécables avant « : ; ! ? » et dans les guillemets
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : S
 - **Ticket parent** : aucun
 - **Dépendances** : aucune (à faire quand aucun autre ticket ne modifie les fichiers `packages/i18n/src/messages/fr/` en même temps, sinon petite fusion à prévoir ; le test attrapera de toute façon les textes ajoutés ensuite)
@@ -73,16 +73,41 @@ Aucune (règle validée le 2026-12-16).
 - 16/12/2026, porteur : d'accord pour une espace insécable partout en français avant « : » (et « ? ! ; », guillemets) pour qu'une ligne ne commence jamais par un signe ; petit ticket séparé.
 - 16/12/2026, PO : règle fixée (tableau ci-dessus) : espace insécable normale (U+00A0) avant le deux-points et à l'intérieur des guillemets, espace fine insécable (U+202F) avant le point-virgule, le point d'exclamation et le point d'interrogation. Raison : c'est l'usage typographique de France, rapporté par les références citées en S-038 (le Québec, lui, ne met pas d'espace avant « ; ! ? ») ; le deux-points garde une espace plus large, comme dans la plupart des guides. Le Maroc francophone suit l'usage de France.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 16/12/2026)
+
+Ce qui a été fait :
+- **CA1** : 35 endroits dans 9 fichiers français (le compte du ticket, 29, datait d'avant 016-b, 016-c et BUG-005 ; les textes de l'agenda sont passés de `proSpace` à `proAgenda`). Tous des deux-points (34 × U+00A0) sauf « Vous avez déjà un compte ? » (U+202F). Aucun `;`, `!`, `«` ni `»` dans les textes français actuels. Répartition : `booking` 4, `email` 2, `landing` 8, `proAgenda` 7, `proLink` 3, `proLogin` 1, `proProfile` 1, `proSetup` 1, `proSlots` 8. Aucun mot changé. Forme choisie dans les JSON : ` ` / ` ` partout. Changements faits par un petit script qui vérifie, après coup, que chaque fichier relu donne exactement le texte attendu.
+- **CA2** : `packages/i18n/src/messages/ar/` inchangé (`git diff` vide).
+- **CA3** : nouveau test `packages/i18n/src/messages/french-spacing.test.ts`, un cas par fichier français ; message d'échec : fichier, clé, extrait avec les espaces rendues visibles (`[U+00A0]`, `[U+202F]`).
+- **CA4** : contre-épreuve dans le même test (6 textes refusés, 6 acceptés : ceux du ticket plus `{day}·: une heure manque.`). Preuve d'utilité faite puis annulée : espace ordinaire remise dans `booking.details.phoneHelp` → le test passe au rouge avec `fr/booking.json, details.phoneHelp : « : » sans U+00A0 avant : « us. Numéro étranger : remplacez +212 par »`.
+- **CA5** : 41 lignes de test mises à jour (3 tests unitaires, 9 fichiers e2e), toujours avec l'échappement ` `. Le sujet inventé de `fake-email-sender.test.ts` suit aussi la règle (même texte que le vrai) ; le « : » du journal factice (`[e-mail factice] à … : …`), écrit par le code et non par une clé, est laissé tel quel.
+- **CA6** : règle ajoutée à `docs/design/principes.md`, partie 3.5, avec renvoi à S-038.
+- **CA7** : nouvelle spécification `e2e/tests/captures-041.spec.ts` (ne tourne qu'avec `CAPTURES_DIR`) ; 8 captures dans `docs/captures/041/` (non versionné) : C2 (sans et avec l'erreur « Vérifiez ce numéro : … ») et P3 (page entière et gros plan de l'encadré « Le mardi : … », « Le mercredi : … »), Chromium, 320 px, police à 200 %, « Argile » et « Nuit et safran ». Aucune ligne ne commence par un signe ; l'espace se voit comme une espace normale, sans carré.
+- **CA8** : **non vérifié sur appareil** (téléphone du porteur, message WhatsApp de P4).
 
 ### Fichiers modifiés
+- `packages/i18n/src/messages/fr/` : `booking.json`, `email.json`, `landing.json`, `proAgenda.json`, `proLink.json`, `proLogin.json`, `proProfile.json`, `proSetup.json`, `proSlots.json`
+- `packages/i18n/src/messages/french-spacing.test.ts` (nouveau)
+- `apps/web/src/auth/login-code-email.test.ts`, `apps/web/src/pro-link/booking-link.test.ts`, `packages/integrations/src/email/fake-email-sender.test.ts`
+- `e2e/tests/` : `agenda-jour`, `agenda-mois`, `agenda-semaine`, `choisir-un-creneau`, `pro-connexion`, `reserver-sans-compte`, `vos-creneaux`, `votre-lien`, `votre-profil` (`.spec.ts`) ; `captures-041.spec.ts` (nouveau)
+- `docs/design/principes.md` (partie 3.5 et historique)
+
+### Tests (poste, décision 43)
+- `pnpm check` : vert (i18n 100, domain 396, db 148, web 291, integrations 8, racine 55 ; build réussi).
+- e2e ciblés (`agenda-jour`, `agenda-mois`, `agenda-semaine`, `choisir-un-creneau`, `pro-connexion`, `reserver-sans-compte`, `vos-creneaux`, `votre-lien`, `votre-profil`, `presentation`, tous les projets) : 1004 réussis, 222 sautés, 2 dépassements de temps (WebKit, `agenda-jour.spec.ts:597`, test axe CLAY et INK, poste chargé par d'autres agents) ; rejoués seuls : 3 sur 3 réussis. Suite complète laissée à la CI.
 
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé : `pnpm --filter @rdv/i18n test`
-3. Sur l'appareil de test : CA8.
+2. Test ciblé : `pnpm --filter @rdv/i18n test french-spacing.test.ts`
+3. Captures : depuis `e2e/`, `CAPTURES_DIR=…/docs/captures/041 pnpm exec playwright test captures-041 --project=chromium-phone`.
+4. Sur l'appareil de test : CA8.
 
 ### Points d'attention pour la revue
+- **Débordement dans « Nuit et safran » à 320 px et 200 %** : dans l'encadré des erreurs de P3, « Le mercredi : » ne peut plus se couper avant le signe et dépasse un peu du bord droit de l'encadré (la police de ce thème est plus large) ; « chevauchent. » dépassait déjà avant ce ticket. Le test de débordement de `vos-creneaux` reste vert (la page ne défile pas de côté). Défaut de mise en page de l'encadré à ce réglage extrême, hors du périmètre du ticket : à trancher (bug séparé ?).
+- **Objet de l'e-mail du code** : il contient maintenant une espace insécable. Il n'y a pas encore de vrai service d'envoi (seulement le factice) : quand il sera branché, vérifier que l'objet est bien encodé (UTF-8) et s'affiche correctement dans les messageries.
+- Playwright traite déjà U+00A0 et U+202F comme des espaces dans `getByText` et `toHaveText` avec une chaîne : les anciens textes auraient souvent continué à passer ; ils sont quand même mis à jour pour citer le texte exact.
+- Branche nommée `feature/041-espaces-insecables` (consigne du lancement) et non `…-francais` comme écrit plus haut dans la fiche.
+- Le ticket 017 (en cours en parallèle) ajoutera des textes : le nouveau test les attrapera s'ils ne suivent pas la règle.
 
 ## Revue + QA (JJ/MM/AAAA)
 

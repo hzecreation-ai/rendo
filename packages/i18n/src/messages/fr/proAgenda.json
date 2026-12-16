@@ -1,7 +1,7 @@
 {
   "title": "Votre agenda",
   "openLink": "Votre lien de réservation",
-  "linkHint": "Envoyez votre lien à vos clients : ils choisiront leur créneau, sans rien installer.",
+  "linkHint": "Envoyez votre lien à vos clients\u00A0: ils choisiront leur créneau, sans rien installer.",
   "todayDay": "Aujourd'hui · {day}",
   "tomorrowDay": "Demain, {day}",
   "todayHeading": "aujourd'hui, {day}",
@@ -24,10 +24,10 @@
   },
   "appointmentLabel": "{start} à {end}, {client}, {mode}, {status}",
   "appointmentLabelWithDay": "{day}, {start} à {end}, {client}, {mode}, {status}",
-  "newAppointmentAnnounce": "Nouveau rendez-vous : {client}, {day} à {time}.",
+  "newAppointmentAnnounce": "Nouveau rendez-vous\u00A0: {client}, {day} à {time}.",
   "newAppointmentsAnnounce": "{n} nouveaux rendez-vous.",
-  "newAppointmentBanner": "Nouveau rendez-vous : {client}, {day} à {time}.",
-  "newAppointmentsBanner": "{n} nouveaux rendez-vous. Le plus proche : {day} à {time}.",
+  "newAppointmentBanner": "Nouveau rendez-vous\u00A0: {client}, {day} à {time}.",
+  "newAppointmentsBanner": "{n} nouveaux rendez-vous. Le plus proche\u00A0: {day} à {time}.",
   "empty": "Aucun rendez-vous pour le moment.",
   "noSlots": {
     "title": "Vous n'avez pas encore de créneaux.",
@@ -41,8 +41,8 @@
   "monthDayLabel": "{day}, {n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}",
   "monthTodayLabel": "Aujourd'hui, {day}, {n, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}",
   "monthListItem": "{day} · {n, plural, one {# rendez-vous} other {# rendez-vous}}",
-  "monthCountHint": "Sous chaque date : le nombre de rendez-vous. Touchez un jour pour le voir.",
-  "nextAppointment": "Prochain rendez-vous : {day} à {time}",
+  "monthCountHint": "Sous chaque date\u00A0: le nombre de rendez-vous. Touchez un jour pour le voir.",
+  "nextAppointment": "Prochain rendez-vous\u00A0: {day} à {time}",
   "showDay": "Voir ce jour",
   "goToToday": "Aujourd'hui",
   "prev": {
@@ -63,7 +63,7 @@
   },
   "offline": "Vous semblez hors ligne. L'agenda sera mis à jour au retour du réseau.",
   "updateFailed": "L'agenda n'a pas pu être mis à jour. Nouvel essai dans un instant.",
-  "lastUpdate": "Dernière mise à jour : {time}",
+  "lastUpdate": "Dernière mise à jour\u00A0: {time}",
   "loadFailed": "Votre agenda n'a pas pu s'afficher. Réessayez dans un instant.",
   "periodLoadFailed": "Cette période n'a pas pu s'afficher. Réessayez dans un instant."
 }

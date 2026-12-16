@@ -4,7 +4,7 @@
   "nameLabel": "Votre nom",
   "nameHint": "Votre nom, ou celui de votre activité.",
   "professionLabel": "Votre métier",
-  "professionHint": "Par exemple : professeure de piano, coach sportif, traductrice.",
+  "professionHint": "Par exemple\u00A0: professeure de piano, coach sportif, traductrice.",
   "phoneLabel": "Votre numéro WhatsApp",
   "phoneHint": "Il sert à vous connecter. Vos clients ne le voient pas.",
   "counter": "{n} caractères sur {max}",
