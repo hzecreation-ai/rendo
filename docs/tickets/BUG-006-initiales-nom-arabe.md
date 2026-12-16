@@ -1,6 +1,6 @@
 # BUG-006 — Les initiales d'un nom arabe diffèrent entre P2, C1 et l'aperçu du lien (« نادية التازي » : « ن ت » sur P2, « ن ا » ailleurs)
 
-- **Statut** : à corriger (revue + QA rouge du 16/12/2026)
+- **Statut** : en revue (corrections de la revue + QA rouge du 16/12/2026 faites)
 - **Gravité** : mineure (aucune donnée faussée ; la pastille que le professionnel voit en remplissant son profil n'est pas celle que voient ses clients, et presque tous les noms de famille arabes à article donnent « ا »)
 - **Taille** : S
 - **Étape** : 4
@@ -88,8 +88,18 @@ Lecture de code : deux fonctions de `packages/domain/src/professional/` divergen
 - **Points d'attention pour la revue** :
   - Un aperçu **déjà partagé** garde l'ancienne image (ancienne adresse) : limite acceptée par l'ADR 007. Tous les professionnels changent d'adresse d'image (version 3), même ceux dont les initiales ne changent pas : une image de plus à dessiner une fois chacun, négligeable.
   - Nom mêlé (« Coach كريم ») : l'image passe désormais en deux cases (écriture « arabe »), la première initiale (« C ») à droite, comme pour un nom arabe ; police arabe du thème, qui a aussi le latin (test de couverture).
-  - Lettre « ـ » (tatweel, allongement) : elle compte comme une lettre pour le moteur Unicode ; un mot qui commencerait par elle donnerait « ـ ». Cas improbable, non traité (rien dans l'avis PO).
+  - Lettre « ـ » (tatweel, allongement) : elle compte comme une lettre pour le moteur Unicode ; un mot qui commencerait par elle donnerait « ـ ». Cas improbable, non traité (rien dans l'avis PO). → **traité ensuite**, voir ci-dessous.
   - Non vérifié sur l'appareil de test (téléphone du porteur) ni dans WhatsApp réel.
+
+### Corrections après la revue + QA rouge (16/12/2026, développeur)
+- **Important, ordre des initiales d'un nom mêlé** : les pastilles suivent le sens du nom, comme le nom lui-même. `dir="auto"` sur les trois pastilles HTML (`profile-form.tsx` pour P2, `[slug]/page.tsx` pour C1, `booking-header.tsx` pour C2/C3). Dans l'image, `row-reverse` seulement si la **première** initiale est arabe, par la nouvelle fonction du domaine `areInitialsRightToLeft` (`packages/domain/src/link-preview/link-preview.ts`). Résultat, partout (page fr et ar, image) : « Coach كريم » → « C » à gauche ; « كريم Coach » → « ك » à droite ; nom arabe → première lettre à droite. `PREVIEW_IMAGE_DESIGN_VERSION` 3 → 4.
+- **Mineur, allongement « ـ » (U+0640)** : retiré des lettres d'un mot avant de chercher l'initiale (« نادية الـتازي » → « ن ت »).
+- **Mineur, e2e de P2** : il vérifie le texte exact de la pastille (« NT », puis « Studio 2 » → « S », que l'ancienne fonction de P2 donnait « S2 », puis « ن ت ») et son `dir="auto"`.
+- **Tests ajoutés** : `initials.test.ts` (allongement, 4 cas) ; `link-preview.test.ts` (`areInitialsRightToLeft`) ; `preview-image.test.tsx` (dans chaque thème, « M ن » et « ن M » mettent « M » à gauche, mesuré en pixels ; contre-épreuve : avec `row-reverse` forcé, 3 échecs) ; `e2e/tests/initiales-pastille.spec.ts` (positions des deux lettres mesurées dans la pastille de C1, pages fr et ar, « نادية التازي », « Coach كريم », « كريم Coach », Chromium et WebKit, téléphone et ordinateur).
+- **Suite** : `pnpm check` vert (domain 416, db 148, web 340, i18n 74, integrations 8, racine 55, soit 1 041 ; build). e2e liés, `E2E_PORT=3320` : `votre-profil`, `apercu-du-lien`, `initiales-pastille`, `choisir-un-creneau`, `reserver-sans-compte` → 407 réussis, 93 sautés, 0 échec.
+- **Captures** refaites (`docs/captures/BUG-006/`, Argile) avec en plus « Coach كريم » (`…-nom-mele`) : P2, C1 (téléphone, ordinateur) et image montrent « C » à gauche, « ك » à droite ; « نادية التازي » : « ن » à droite partout.
+- **Fichiers en plus** : `packages/domain/src/link-preview/link-preview.ts`, `apps/web/src/link-preview/preview-image.tsx`, `preview-image.test.tsx`, `apps/web/src/app/(app)/[slug]/page.tsx`, `apps/web/src/booking/booking-header.tsx`.
+- Toujours non vérifié sur le téléphone du porteur ni dans WhatsApp réel. BUG-008 non touché.
 
 ## Revue + QA (16/12/2026)
 

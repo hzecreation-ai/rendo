@@ -13,6 +13,7 @@ export function BookingHeader({ displayName, profession }: { displayName: string
       <div className="@container mx-auto flex w-full items-center gap-3 px-4 py-3 min-[56em]:max-w-[35rem] min-[56em]:px-6 min-[56em]:py-4">
         <span
           aria-hidden="true"
+          dir="auto"
           className="grid size-[2.75em] shrink-0 place-items-center rounded-avatar bg-avatar-bg font-semibold text-avatar-text @max-[19.5em]:hidden"
         >
           {initialsOf(displayName)}

@@ -1,6 +1,11 @@
 /** Lettres d'un mot (lettres de n'importe quel alphabet ; ni chiffre, ni emoji, ni signe). */
 const LETTER = /\p{L}/gu;
 const ARABIC_LETTER = /^\p{Script=Arabic}$/u;
+/**
+ * Allongement arabe (tatweel, U+0640) : trait décoratif, pas une lettre du nom (« الـتازي » = « التازي »). Unicode
+ * le classe parmi les lettres ; il est retiré avant de chercher l'initiale (revue + QA de BUG-006).
+ */
+const TATWEEL = "ـ";
 /** Article défini arabe, écrit collé au nom (« التازي ») : alif puis lam. */
 const ARABIC_ARTICLE = ["ا", "ل"] as const;
 /** Premier morceau des prénoms en deux mots (« عبد الله », « عبد الرحيم »…). */
@@ -37,7 +42,7 @@ function wordInitial(letters: string[]): string {
 export function initialsOf(displayName: string): string {
   const words = displayName
     .split(/\s+/u)
-    .map((word) => word.match(LETTER) ?? [])
+    .map((word) => (word.match(LETTER) ?? []).filter((letter) => letter !== TATWEEL))
     .filter((letters) => letters.length > 0);
   const initials: string[] = [];
   for (let index = 0; index < words.length && initials.length < 2; index += 1) {

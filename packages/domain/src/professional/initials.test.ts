@@ -36,6 +36,13 @@ describe("initialsOf (pastille du professionnel : P2, C1, C2, aperçu du lien ; 
     expect(initialsOf("نادية ال")).toBe("ن ا");
   });
 
+  it("arabe : l'allongement « ـ » n'est jamais une initiale", () => {
+    expect(initialsOf("نادية الـتازي")).toBe("ن ت");
+    expect(initialsOf("نـادية التازي")).toBe("ن ت");
+    expect(initialsOf("ـ نادية")).toBe("ن");
+    expect(initialsOf("ـ")).toBe("");
+  });
+
   it("arabe : les lettres sont prises telles qu'écrites", () => {
     expect(initialsOf("أحمد")).toBe("أ");
   });

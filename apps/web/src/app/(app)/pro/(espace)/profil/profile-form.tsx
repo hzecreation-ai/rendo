@@ -330,6 +330,7 @@ export function ProfileForm({
           {previewName !== "" && initials !== "" ? (
             <span
               aria-hidden="true"
+              dir="auto"
               className="grid size-11 shrink-0 place-items-center rounded-avatar bg-avatar-bg font-semibold text-avatar-text"
             >
               {initials}

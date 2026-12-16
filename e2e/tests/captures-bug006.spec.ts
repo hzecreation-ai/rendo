@@ -14,6 +14,7 @@ const capturesDir = process.env.CAPTURES_DIR;
 const NAMES: Array<[displayName: string, label: string]> = [
   ["نادية التازي", "nom-arabe"],
   ["Nadia Tazi", "nom-latin"],
+  ["Coach كريم", "nom-mele"],
 ];
 
 test.describe("captures du BUG-006", () => {

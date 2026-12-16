@@ -9,8 +9,10 @@ import type { AppLocale } from "@rdv/i18n";
  *
  * 3 (BUG-006, 2026-12-16) : nouvelle règle des initiales (article « ال » sauté, « عبد » + mot suivant, espace dès
  * qu'une initiale est arabe).
+ * 4 (BUG-006, revue + QA) : ordre des initiales d'un nom mêlé selon la première lettre (« Coach كريم » : « C » à
+ * gauche), allongement « ـ » retiré.
  */
-export const PREVIEW_IMAGE_DESIGN_VERSION = 3;
+export const PREVIEW_IMAGE_DESIGN_VERSION = 4;
 
 /** Ce dont dépend l'image d'un professionnel. */
 export interface PreviewVersionInput {
