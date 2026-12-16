@@ -230,7 +230,6 @@ test.describe("logo à 360 px, à 320 px et police à 200 % (BUG-005, CA6, CA7)"
   test.describe.configure({ timeout: 120_000 });
   test.skip(({ browserName }) => browserName !== "chromium", "tailles d'écran imposées : Chromium");
 
-  /** Nom ni coupé ni terminé par « … » ; rien ne déborde de côté. */
   /** Nom ni coupé ni réduit ; rien ne déborde de côté ; le dessin grandit avec le texte (hauteur en em). */
   async function expectUncut(page: Page, logo: Locator, locale: Locale) {
     const problems = await logo.evaluate((element) => {
