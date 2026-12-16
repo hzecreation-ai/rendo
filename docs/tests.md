@@ -481,6 +481,28 @@ Contre-épreuves faites (QA 011-b) : remplissage de la barre en `index <= curren
 
 Non couvert : téléphone Android du porteur et iPhone (ouverture de l'appli WhatsApp, vrai panneau de partage, police système au maximum, mode sombre forcé) ; WhatsApp Web sur un ordinateur non connecté ; lecteur d'écran réel ; état « Réessayer » (lecture des plages en échec : pas de moyen simple de faire échouer une seule requête) ; production sans `SITE_URL` ni `RENDER_EXTERNAL_URL` (le lien serait `localhost:3000`, voir ticket 011, revue) ; chronométrage à la main (CA5) ; arabe relu par un locuteur natif.
 
+### 7.9 Écran C1 « Choisir un créneau », page du lien `/{slug}` (ticket 014) — périmètre point 3, décisions 19, 20.4, 25, 26, 40.1 ; architecture 6.1, 7.1, 11 ; ADR 007 (complément 2)
+Fichiers : `packages/domain/src/booking/slot-picker.test.ts`, `booking-params.test.ts`, `packages/domain/src/professional/initials.test.ts`, `packages/i18n/src/calendar.test.ts`, `apps/web/src/booking/slot-picker-view.test.ts`, `booking-paths.test.ts`, `free-slots-loader.int.test.ts` ; e2e `choisir-un-creneau.spec.ts` (quatre navigateurs) ; captures à la demande : `captures-014.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T14-01 | bande (CA1 ter) | aujourd'hui (date du Maroc) à J+30, 31 cases ; jour choisi = premier jour libre, même lointain ; jour sans heure : `span` `aria-disabled`, bord pointillé, nom lu « …, aucun créneau libre » ; mois du jour choisi | unitaire + e2e |
+| T14-02 | heures (CA2, CA4, CA10) | plages moins rendez-vous non annulés (ceux d'un autre professionnel ne comptent pas), délai de 4 h, durée du professionnel ; « 9 h 00 » / « 09:00 » ; Matin < 12 h ≤ Après-midi < 18 h ≤ Soir, période vide sans titre ; mode en mot + icône décorative sous chaque heure ; nom lu « 9 h 00, Visio » ; 50 heures affichées | unitaire + intégration + e2e |
+| T14-03 | heure du Maroc (CA2, CA3, CA10) | « Heures du Maroc (GMT) » exactement une fois, jamais sur une heure, absente si le fuseau n'est pas `Africa/Casablanca`/`Africa/El_Aaiun` ; navigateur à Paris ou à Casablanca : même contenu ; aucun nom de fuseau ni deuxième heure | unitaire + e2e |
+| T14-04 | adresses (CA1 bis, CA7) | heure = lien `/{slug}/reserver?creneau=AAAA-MM-JJTHH:MMZ`, sans mode ; jour = `/{slug}?jour=AAAA-MM-JJ` ; sans JavaScript : jour puis heure → C2 ; `?jour=` mal écrit, impossible (31 février), répété ou hors de la bande → premier jour libre ; `?erreur=` inconnu ignoré | unitaire + e2e |
+| T14-05 | retour de C2 (CA5 bis) | `erreur=creneau-pris` / `creneau-indisponible` : même jour, heure prise absente, encadré `role="alert"` au-dessus du titre, focalisé | e2e |
+| T14-06 | états (CA5) | sans plage ou tout pris sur 30 jours : `noSlot` avec le nom, ni bande ni heure ; calcul impossible (fuseau abîmé, ajout QA) : `loadFailed` + « Réessayer » seul bouton, qui recharge ; hors ligne : rien ne part, `common.offline`, la page reste ; lien inconnu : 404 | e2e |
+| T14-07 | JavaScript (CA7, CA11) | changement de jour sans rechargement, focus gardé sur le jour, `role="status"` « … : 8 créneaux libres. » ; réponse > 300 ms : squelette et « Chargement… » ; flèches : la bande glisse, focus gardé, grisées aux bouts | e2e |
+| T14-08 | mise en page (CA1, CA12) | ordinateur : carte du professionnel au début de la ligne (gauche en fr, droite en ar), heures en 4 colonnes ; cases ≥ 48 × 48 px, 8 px d'écart ; 320 px à 200 % dans les trois thèmes fr et ar : aucun défilement de la page, seule la bande glisse, toutes les heures dans la largeur ; nom et métier très longs à la ligne, `dir="auto"` | e2e |
+| T14-09 | accessibilité (CA11, CA12) | un `h1`, `h2` jour, `h3` périodes ; bande nommée « Jours », `aria-current="date"` ; clavier : langue, flèches, jours libres puis heures dans l'ordre (Chromium ordinateur ; WebKit sauté, Tab ne va pas aux liens sans réglage) ; axe sans violation critique ni sérieuse, trois thèmes × fr/ar | e2e |
+| T14-10 | légèreté (CA6) | JavaScript ≤ 180 Ko, une seule famille de police ≤ 100 Ko, aucune image ; affichage principal ≤ 2,5 s en réseau lent simulé ; trois démos × fr/ar, Chromium téléphone | e2e |
+| T14-11 | vie privée (ajout QA) | le HTML et la charge utile de React ne contiennent ni nom ni numéro de client, ni l'e-mail du professionnel, ni l'instant d'un rendez-vous pris | e2e |
+| T14-12 | textes | identiques au tableau « Textes exacts », fr et ar (20 clés, 40 textes ; script QA) | script QA |
+
+Contre-épreuves faites (QA 014) : voir la section « Revue + QA » du ticket 014.
+
+Non couvert : téléphone Android du porteur, iPhone, navigateurs intégrés de WhatsApp et d'Instagram, mode sombre forcé, police système au maximum ; lecteur d'écran réel ; heure du serveur à 23 h 30 à Paris (seule l'heure du navigateur est réglable en e2e ; le cas du serveur est couvert par le test unitaire de `buildSlotPicker`) ; Lighthouse mobile réel (mesure simulée dans Playwright) ; arabe relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
