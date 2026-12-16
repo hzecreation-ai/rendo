@@ -506,10 +506,10 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
   );
 }
 
-/** Carte des agendas vides (4a, 4b) : icône, phrase, texte, puis les boutons. */
 /** Boutons des cartes vides : pleine largeur sur téléphone, largeur de leur texte sur ordinateur. */
 const CARD_BUTTON_WIDTH = "w-full @min-[48em]/frame:w-auto";
 
+/** Carte des agendas vides (4a, 4b) : icône, phrase, texte, puis les boutons. */
 function EmptyCard({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface px-6 py-8 shadow-card">
