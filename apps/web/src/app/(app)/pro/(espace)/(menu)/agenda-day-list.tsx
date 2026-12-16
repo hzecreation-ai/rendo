@@ -145,7 +145,7 @@ export function AgendaDayList({
                   {statusLabel}
                 </span>
               </span>
-              <NextIcon className="col-start-2 row-span-2 row-start-2 self-center text-text-muted rtl:-scale-x-100 @max-[21em]/frame:hidden @min-[48em]/frame:col-start-5 @min-[48em]/frame:row-span-1 @min-[48em]/frame:row-start-1" />
+              <NextIcon className="col-start-2 row-span-2 row-start-2 self-center justify-self-end text-text-muted rtl:-scale-x-100 @max-[21em]/frame:hidden @min-[48em]/frame:col-start-5 @min-[48em]/frame:row-span-1 @min-[48em]/frame:row-start-1" />
             </a>
           </li>
         );
