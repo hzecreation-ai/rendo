@@ -120,10 +120,13 @@ export default async function BookingLinkPage({
     );
   } else if (!view) {
     // Aucune heure libre sur 30 jours, ou aucune plage : ni bande ni heure, aucun contact inventé (CA5).
-    content = (
-      <Message variant="info">
-        <p>{t("chooseSlot.noSlot", { name: displayName })}</p>
-      </Message>
+    // Au retour de C2 (dernière heure prise) : cet encadré est le seul message ; il reçoit le focus et est annoncé
+    // (recette PO du 16/12/2026, R2).
+    const noSlotText = <p>{t("chooseSlot.noSlot", { name: displayName })}</p>;
+    content = returnError ? (
+      <ReturnAlert variant="info">{noSlotText}</ReturnAlert>
+    ) : (
+      <Message variant="info">{noSlotText}</Message>
     );
   } else {
     content = (
@@ -185,9 +188,9 @@ export default async function BookingLinkPage({
 
         <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pt-5 pb-6 min-[56em]:gap-6 min-[56em]:p-0">
           {returnError && view ? (
-            <ReturnAlert
-              text={t(returnError === "SLOT_TAKEN" ? "error.slotTaken" : "error.slotUnavailable")}
-            />
+            <ReturnAlert>
+              {t(returnError === "SLOT_TAKEN" ? "error.slotTaken" : "error.slotUnavailable")}
+            </ReturnAlert>
           ) : null}
           <div className="flex flex-col gap-1">
             <h1 className="font-heading text-title leading-tight font-semibold">{t("chooseSlot.title")}</h1>

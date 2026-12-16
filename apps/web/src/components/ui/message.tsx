@@ -46,9 +46,12 @@ export function Message({
   variant,
   children,
   ref,
+  role: roleOverride,
 }: {
   variant: MessageVariant;
   children: ReactNode;
+  /** Annonce imposée (par ex. `alert` pour un encadré d’information lu dès l'arrivée, ticket 014, R2). */
+  role?: "status" | "alert";
   /** Pour donner le focus au message (ticket 014 : « créneau pris », lu dès l'arrivée) ; le rend focalisable. */
   ref?: Ref<HTMLDivElement>;
 }) {
@@ -57,7 +60,7 @@ export function Message({
     <div
       ref={ref}
       tabIndex={ref ? -1 : undefined}
-      role={role}
+      role={roleOverride ?? role}
       className={`flex items-start gap-2.5 rounded-lg border-s-4 px-3.5 py-3 text-message text-text ${boxClasses}`}
     >
       <Icon className={`mt-[0.15em] ${iconClasses}`} />

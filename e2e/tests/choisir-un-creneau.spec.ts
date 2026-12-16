@@ -363,8 +363,13 @@ test.describe("changement de jour avec JavaScript (CA7, CA11)", () => {
       },
     );
     const other = moroccoDay(5);
-    await page.locator(`#c1-days a[href$="jour=${other.iso}"]`).click();
+    const otherDay = page.locator(`#c1-days a[href$="jour=${other.iso}"]`);
+    await otherDay.click();
+    // Recette PO du 16/12/2026, R1 : le jour touché est mis en avant dès l'appui, pendant le chargement.
+    await expect(otherDay).toHaveAttribute("aria-current", "date");
+    await expect(ui.selectedDay(page)).toHaveCount(1);
     await expect(page.getByRole("status")).toHaveText(TEXT.fr.loading);
+    await expect(otherDay).toHaveAttribute("aria-current", "date");
     await expect(page.locator('section[aria-busy="true"] ul > li')).toHaveCount(4);
     await expect(ui.slotLinks(page)).toHaveCount(0);
     await expect(ui.slotLinks(page).first()).toBeVisible({ timeout: 10_000 });
@@ -423,6 +428,20 @@ test.describe("retour de C2 (CA5 bis)", () => {
       expect(alertBox.y).toBeLessThan(titleBox.y);
     });
   }
+
+  test("plus aucune heure libre : l'encadré « aucun créneau » reçoit le focus et est annoncé (recette PO, R2)", async ({
+    page,
+  }) => {
+    // Même rendu qu'au retour de C2 quand la dernière heure libre vient d'être prise : plus aucune heure à montrer.
+    const slug = newSlug();
+    createBookableProfessional({ slug, ranges: [] });
+    await page.goto(`/${slug}?erreur=creneau-pris`);
+    const alert = page.locator("main").getByRole("alert");
+    await expect(alert).toHaveText(TEXT.fr.noSlot("Nadia Tazi"));
+    await expect(alert).toBeFocused();
+    await expect(page.getByText(TEXT.fr.slotTaken)).toHaveCount(0);
+    await expect(ui.slotLinks(page)).toHaveCount(0);
+  });
 
   test("valeur inconnue : ignorée", async ({ page }) => {
     const slug = newSlug();

@@ -62,14 +62,14 @@ const DOT_CLASSES = {
   unavailable: "invisible",
 } as const;
 
-function dayState(day: DayView): keyof typeof DAY_STATE_CLASSES {
-  if (day.isSelected) return "selected";
+function dayState(day: DayView, isSelected: boolean): keyof typeof DAY_STATE_CLASSES {
+  if (isSelected) return "selected";
   return day.href ? "available" : "unavailable";
 }
 
 /** Contenu visible d'une case de jour ; le nom complet est lu à la place (« mercredi 16 décembre »). */
-function DayCell({ day }: { day: DayView }) {
-  const state = dayState(day);
+function DayCell({ day, isSelected }: { day: DayView; isSelected: boolean }) {
+  const state = dayState(day, isSelected);
   return (
     <>
       <span aria-hidden="true" className="text-[0.8125em]">
@@ -122,6 +122,9 @@ export function SlotPicker({ days, selectedIsoDate, timeZoneNote, labels, childr
   const pendingDay = days.find((day) => day.isoDate === chosenIsoDate);
   const isSkeletonShown = isPending && isDelayElapsed;
   const shownMonth = (isPending ? pendingDay : selectedDay)?.monthYear ?? "";
+  // Jour mis en avant dans la bande : celui qu'on vient de toucher, dès l'appui et pendant son chargement (recette
+  // PO du 16/12/2026, R1) ; sinon le jour rendu par le serveur.
+  const highlightedIsoDate = isPending && pendingDay ? pendingDay.isoDate : selectedIsoDate;
   let statusText = "";
   if (isSkeletonShown) statusText = labels.loading;
   else if (!isPending && chosenIsoDate === selectedIsoDate) statusText = selectedDay?.announcement ?? "";
@@ -230,28 +233,31 @@ export function SlotPicker({ days, selectedIsoDate, timeZoneNote, labels, childr
           id="c1-days"
           className={`order-4 -mx-1 flex min-w-0 basis-full snap-x snap-mandatory scroll-px-1 gap-2 overflow-x-auto p-1 [scrollbar-width:none] ${isHydrated ? "motion-safe:scroll-smooth" : ""}`}
         >
-          {days.map((day) => (
-            <li key={day.isoDate} className="shrink-0 grow-0 basis-[3.5em] snap-start">
-              {day.href ? (
-                <a
-                  href={day.href}
-                  data-day={day.isoDate}
-                  aria-current={day.isSelected ? "date" : undefined}
-                  className={`${DAY_BASE_CLASSES} ${DAY_STATE_CLASSES[dayState(day)]}`}
-                >
-                  <DayCell day={day} />
-                </a>
-              ) : (
-                <span
-                  aria-disabled="true"
-                  aria-current={day.isSelected ? "date" : undefined}
-                  className={`${DAY_BASE_CLASSES} ${DAY_STATE_CLASSES[dayState(day)]}`}
-                >
-                  <DayCell day={day} />
-                </span>
-              )}
-            </li>
-          ))}
+          {days.map((day) => {
+            const isSelected = day.isoDate === highlightedIsoDate;
+            return (
+              <li key={day.isoDate} className="shrink-0 grow-0 basis-[3.5em] snap-start">
+                {day.href ? (
+                  <a
+                    href={day.href}
+                    data-day={day.isoDate}
+                    aria-current={isSelected ? "date" : undefined}
+                    className={`${DAY_BASE_CLASSES} ${DAY_STATE_CLASSES[dayState(day, isSelected)]}`}
+                  >
+                    <DayCell day={day} isSelected={isSelected} />
+                  </a>
+                ) : (
+                  <span
+                    aria-disabled="true"
+                    aria-current={isSelected ? "date" : undefined}
+                    className={`${DAY_BASE_CLASSES} ${DAY_STATE_CLASSES[dayState(day, isSelected)]}`}
+                  >
+                    <DayCell day={day} isSelected={isSelected} />
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
         <button
           type="button"
