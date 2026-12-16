@@ -30,6 +30,7 @@ export {
 export {
   findProfessionalByUserId,
   forProfessional,
+  type AgendaAppointment,
   type AppointmentStatusChange,
   type ClientIdentity,
   type InstantRange,

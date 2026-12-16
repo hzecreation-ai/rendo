@@ -28,3 +28,7 @@ export * from "./professional/profile";
 export * from "./professional/phone-input";
 export * from "./professional/pro-mobile";
 export * from "./professional/onboarding";
+
+// Ticket 016-a : agenda du professionnel (affichage, adresse, ordre et statuts des rendez-vous).
+export * from "./agenda/agenda-request";
+export * from "./agenda/agenda-appointments";

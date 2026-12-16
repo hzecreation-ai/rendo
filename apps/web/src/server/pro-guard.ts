@@ -1,7 +1,7 @@
 import type { ProAccount } from "@rdv/db";
 import { redirect } from "next/navigation";
 import { PRO_HOME_PATH, PRO_LOGIN_PATH, PRO_PROFILE_PATH, onboardingStepOf } from "../auth/paths";
-import { type SessionUser, requireSessionUser } from "../auth/server";
+import { type SessionUser, getSessionUser, requireSessionUser } from "../auth/server";
 import { getProAccount } from "./request-professional";
 
 /**
@@ -42,4 +42,24 @@ export async function requireProfileStep(
   const context = await readContext();
   if (onboardingStepOf(context.account).step === "READY" && !isBackFromSlots) redirect(PRO_HOME_PATH);
   return context;
+}
+
+/** Résultat de la garde des routes de l'espace : le professionnel prêt, ou le code de refus. */
+export type ProApiAccess =
+  | { isAllowed: true; professional: NonNullable<ProAccount["professional"]> }
+  | { isAllowed: false; status: 401 | 403 };
+
+/**
+ * Garde des routes de l'espace du professionnel (ADR 008, point 5) : la même règle que `requireReadyPro`, mais
+ * elle **rend** un refus au lieu de rediriger. 401 : pas de session (ou compte supprimé) ; 403 : mise en route
+ * pas finie. Le navigateur recharge alors la page, dont la garde fait le renvoi.
+ */
+export async function readReadyProForApi(): Promise<ProApiAccess> {
+  const user = await getSessionUser();
+  if (!user) return { isAllowed: false, status: 401 };
+  const account = await getProAccount(user.id);
+  if (!account) return { isAllowed: false, status: 401 };
+  const { professional } = account;
+  if (onboardingStepOf(account).step !== "READY" || !professional) return { isAllowed: false, status: 403 };
+  return { isAllowed: true, professional };
 }

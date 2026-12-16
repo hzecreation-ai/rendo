@@ -3,8 +3,10 @@ import arCommon from "./ar/common.json";
 import arEmail from "./ar/email.json";
 import arLanding from "./ar/landing.json";
 import arNotFound from "./ar/notFound.json";
+import arProAgenda from "./ar/proAgenda.json";
 import arProLink from "./ar/proLink.json";
 import arProLogin from "./ar/proLogin.json";
+import arProNav from "./ar/proNav.json";
 import arProProfile from "./ar/proProfile.json";
 import arProSetup from "./ar/proSetup.json";
 import arProSlots from "./ar/proSlots.json";
@@ -14,8 +16,10 @@ import frCommon from "./fr/common.json";
 import frEmail from "./fr/email.json";
 import frLanding from "./fr/landing.json";
 import frNotFound from "./fr/notFound.json";
+import frProAgenda from "./fr/proAgenda.json";
 import frProLink from "./fr/proLink.json";
 import frProLogin from "./fr/proLogin.json";
+import frProNav from "./fr/proNav.json";
 import frProProfile from "./fr/proProfile.json";
 import frProSetup from "./fr/proSetup.json";
 import frProSlots from "./fr/proSlots.json";
@@ -35,8 +39,10 @@ const fr = {
   email: frEmail,
   landing: frLanding,
   notFound: frNotFound,
+  proAgenda: frProAgenda,
   proLink: frProLink,
   proLogin: frProLogin,
+  proNav: frProNav,
   proProfile: frProProfile,
   proSetup: frProSetup,
   proSlots: frProSlots,
@@ -51,8 +57,10 @@ const ar: Messages = {
   email: arEmail,
   landing: arLanding,
   notFound: arNotFound,
+  proAgenda: arProAgenda,
   proLink: arProLink,
   proLogin: arProLogin,
+  proNav: arProNav,
   proProfile: arProProfile,
   proSetup: arProSetup,
   proSlots: arProSlots,

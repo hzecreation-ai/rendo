@@ -1,0 +1,53 @@
+{
+  "title": "جدول مواعيدكم",
+  "openLink": "رابط الحجز الخاص بكم",
+  "linkHint": "أرسلوا رابطكم إلى زبائنكم: سيختارون موعدهم دون تثبيت أي شيء.",
+  "todayDay": "اليوم · {day}",
+  "tomorrowDay": "غدًا، {day}",
+  "dayCount": "{n, plural, =0 {لا مواعيد} one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}}",
+  "timeRange": "{start} – {end}",
+  "status": {
+    "booked": "محجوز",
+    "confirmed": "مؤكَّد",
+    "cancelledByClient": "ألغاه الزبون",
+    "cancelledByPro": "ألغيتموه"
+  },
+  "past": "انتهى",
+  "new": "جديد",
+  "a11y": {
+    "new": "جديد",
+    "past": "انتهى"
+  },
+  "appointmentLabel": "{start} إلى {end}، {client}، {mode}، {status}",
+  "newAppointmentAnnounce": "موعد جديد: {client}، {day} على الساعة {time}.",
+  "newAppointmentsAnnounce": "{n, plural, two {موعدان جديدان.} few {# مواعيد جديدة.} many {# موعدًا جديدًا.} other {# موعد جديد.}}",
+  "newAppointmentBanner": "موعد جديد: {client}، {day} على الساعة {time}.",
+  "newAppointmentsBanner": "{n, plural, two {موعدان جديدان.} few {# مواعيد جديدة.} many {# موعدًا جديدًا.} other {# موعد جديد.}} أقربها: {day} على الساعة {time}.",
+  "empty": "لا توجد مواعيد حاليًا.",
+  "noSlots": {
+    "title": "لم تحدّدوا أوقاتكم بعد.",
+    "text": "لا يمكن لزبائنكم الحجز بعد. حدّدوا أيامكم وساعاتكم.",
+    "action": "تحديد أوقاتكم"
+  },
+  "emptyDay": "لا توجد مواعيد في هذا اليوم.",
+  "nextAppointment": "الموعد القادم: {day} على الساعة {time}",
+  "showDay": "عرض هذا اليوم",
+  "goToToday": "اليوم",
+  "prev": {
+    "day": "اليوم السابق"
+  },
+  "next": {
+    "day": "اليوم التالي"
+  },
+  "view": {
+    "label": "طريقة عرض جدول المواعيد",
+    "day": "يوم",
+    "week": "أسبوع",
+    "month": "شهر"
+  },
+  "offline": "يبدو أنكم غير متصلين بالإنترنت. سيتم تحديث جدول المواعيد عند عودة الاتصال.",
+  "updateFailed": "تعذّر تحديث جدول المواعيد. ستتم إعادة المحاولة بعد قليل.",
+  "lastUpdate": "آخر تحديث: {time}",
+  "loadFailed": "تعذّر عرض جدول مواعيدكم. أعيدوا المحاولة بعد قليل.",
+  "periodLoadFailed": "تعذّر عرض هذه الفترة. أعيدوا المحاولة بعد قليل."
+}

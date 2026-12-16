@@ -1,6 +1,6 @@
 # Ticket 016-a — Agenda : affichage Jour, menu, bouton du lien et mise à jour (P5)
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : 016 (agenda en trois affichages)
@@ -144,13 +144,38 @@ Aucune.
 - 2026-12-15, PO : ticket créé par le découpage du 016 (voir la fiche parent, décisions communes).
 - 2026-12-15, architecte : réponses aux cinq questions ci-dessus ; ADR 008 proposée ; architecture parties 7.2, 9.3 et historique mises à jour. Aucune migration. Point laissé au PO : le sélecteur garde-t-il la date regardée (proposition par défaut) ou revient-il à aujourd'hui ?
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 15/12/2026)
+
+L'agenda réel remplace l'agenda provisoire sur `/pro` : affichage Jour, menu de l'espace, bouton « Votre lien de réservation », états vides 4a/4b/4c, mise à jour toutes les 30 s, hors ligne. Le sélecteur Jour / Semaine / Mois, la mémoire par appareil (cookie `agendaView`) et `?view=` sont construits mais cachés : `AGENDA_VIEWS_VISIBLE` (lu côté serveur, éteint par défaut).
 
 ### Fichiers modifiés
+- Domaine (`packages/domain/src/agenda/`) : `agenda-request.ts` (lecture de `?view=&date=`, affichage retenu, `buildAgendaHref` seule fabrique d'adresse, période et bornes en instants au fuseau du professionnel) ; `agenda-appointments.ts` (statut affiché, ordre, passé, nouveau, `since` borné à 24 h, jour écrit « mardi 15 décembre » / « الثلاثاء 15 دجنبر ») ; leurs tests ; `index.ts`.
+- Base (`packages/db/src/professional-scope.ts`) : lectures de l'agenda dans `forProfessional` (`listAgendaAppointments`, `getAgendaAppointment`, `hasActiveAppointmentFrom`, `findNextActiveAppointment`, `listNewActiveAppointments`) ; `agendaDisplayNameOf`, seule fonction du nom affiché ; type `AgendaAppointment` exporté ; test d'intégration `agenda-scope.int.test.ts` (A ne voit rien de B).
+- Serveur web : `server/feature-flags.ts`, `server/device-class.ts`, `server/agenda/load-agenda.ts` (seule fonction de données, page et route), `agenda-view-cookie.ts`, `agenda-request-context.ts`, `pro-guard.ts` (`readReadyProForApi`, 401/403) ; routes `app/api/pro/agenda/route.ts` (GET, `private, no-store`) et `app/api/pro/agenda/affichage/route.ts` (sélecteur sans JavaScript, 303) ; avec leurs tests.
+- Écrans (`app/(app)/pro/(espace)/`) : `(menu)/page.tsx`, `agenda-screen.tsx`, `agenda-day-list.tsx`, `agenda-view-selector.tsx`, `actions.ts`, `layout.tsx` ; `menu-frame.tsx` (menu de côté, onglets en bas, « Menu » en haut), `compact-menu.tsx`, `tab-bar-height.tsx` ; `lien/link-share.tsx` (barre de P4 au-dessus des onglets) ; `lien/page.tsx` (entrée « Votre lien » en cours) ; `(menu)/rendez-vous/[id]/page.tsx` (écran provisoire jusqu'au 018) ; `components/ui/icons.tsx` (4 icônes).
+- Textes : `packages/i18n/src/messages/{fr,ar}/proAgenda.json` et `proNav.json` (textes exacts du ticket) ; `proSpace.json` réduit à `homeLink` et `signOut` ; `messages/index.ts`.
+- Tests de bout en bout : `e2e/tests/agenda-jour.spec.ts` (nouveau), `captures-016a.spec.ts` (nouveau, sur demande), `helpers/database.ts` (`addAppointments`), `votre-lien.spec.ts` (ordre au clavier avec le menu, carte 4a, barre de P4 au-dessus des onglets).
+- `docs/tests.md` partie 7.9.
 
 ### Comment tester
+- `pnpm check` puis `E2E_PORT=3242 pnpm test:e2e`.
+- À la main : `pnpm dev`, un professionnel prêt (`pnpm db:seed`), `/pro` ; flèches, « Aujourd'hui », retour du navigateur ; ajouter un rendez-vous en base puis revenir sur l'onglet : la ligne « Nouveau » ou l'encadré ; couper le réseau : message hors ligne.
+- Captures (non versionnées) : depuis `e2e/`, `CAPTURES_DIR=../docs/captures/016-a pnpm exec playwright test captures-016a --project=chromium-phone --project=chromium-desktop` ; 20 captures faites dans `docs/captures/016-a/` (matrice réduite, encadré 1c, 4a, 4b, 4c, hors ligne 4g, 320 px et 200 % fr/ar).
 
 ### Points d'attention pour la revue
+- **CA3 (`bookedName`) en attente du 015** : le nom passe par `agendaDisplayNameOf` (aujourd'hui `client.displayName`) ; le ticket fusionné en second y branche `bookedName`. `it.todo` (intégration) et `test.fixme` (e2e) l'attendent.
+- **Seuil du menu à 21 em au lieu de 26 em** (CA11) : un téléphone de 360 px ne fait que 22,5 em ; à 26 em, tous les téléphones auraient eu « Menu » en haut au lieu des onglets. Mesuré sur le cadre entier, en em : la police agrandie (200 %) bascule bien sur « Menu ». À confirmer par le designer.
+- **Hors périmètre strict, signalé : P4 au téléphone** (`lien/link-share.tsx`) : la barre « Partager sur WhatsApp / Copier », collée en bas, passait sous les onglets du menu (vu dans WebKit). Elle se pose maintenant au-dessus : `tab-bar-height.tsx` publie la hauteur des onglets dans `--pro-tab-bar-height` (0 quand ils sont cachés), lue par la barre de P4.
+- Nom lu des lignes : texte caché pour le lecteur d'écran plutôt qu'un `aria-label` (axe signalait « label-content-name-mismatch »), le texte visible est caché au lecteur d'écran.
+- Arabe : la plage horaire reste écrite de gauche à droite (`bdi dir="ltr"`), comme sur P3.
+- Titre « Aujourd'hui · … » écrit en texte, pas en étiquette.
+- Adresse provisoire `/pro/rendez-vous/{id}` : à confirmer par le 018.
+- Français : Intl écrit « 1 janvier », pas « 1er janvier ».
+- Le cookie `agendaView` (une fois l'interrupteur allumé) est à lister sur la page « confidentialité » (ticket 037).
+- **`.env.example` non mis à jour** (ADR 008 demande d'y ajouter `AGENDA_VIEWS_VISIBLE`) : modification refusée par les autorisations de l'agent ; à faire par le chef de projet ou le devops. Sans la variable, l'interrupteur est éteint (comportement voulu).
+- Suite au 16/12/2026 : `pnpm check` vert (domaine 319, base 125 + 1 en attente, web 223, i18n 44, intégrations 8, 55 autres) ; `pnpm test:e2e` : 932 réussis, 14 dépassements de délai dans WebKit (et un Chromium) pendant que d'autres agents tournaient, tous réussis rejoués seuls (`votre-lien`, `theme-du-professionnel`, `agenda-jour` : 238 réussis, 2 workers).
+- Tests e2e de l'agenda : délai porté à 120 s (plusieurs comptes par test ; BUG-002).
+- **Non vérifié sur appareil** (téléphone Android du porteur) ; lecteur d'écran réel non essayé ; arabe non relu par un locuteur natif.
 
 ## Revue + QA (JJ/MM/AAAA)
 

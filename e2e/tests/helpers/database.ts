@@ -75,3 +75,45 @@ export function addWeeklyAvailability(email: string): void {
       `JOIN "User" u ON u."id" = p."userId" WHERE u."email" = '${email}';`,
   );
 }
+
+/** Rendez-vous préparé pour un test de l'agenda (ticket 016-a). Instants en UTC (le Maroc est à GMT). */
+export interface TestAppointment {
+  /** Nom de la fiche du client (nom affiché tant que le ticket 015 n'a pas ajouté le nom tapé). */
+  name: string;
+  startsAt: Date;
+  durationMin?: number;
+  mode?: "VIDEO" | "IN_PERSON";
+  status?: "BOOKED" | "CONFIRMED" | "CANCELLED";
+  cancelledBy?: "CLIENT" | "PROFESSIONAL";
+}
+
+/** Texte SQL d'une chaîne (apostrophes doublées). Valeurs fabriquées par les tests seulement. */
+function sqlText(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
+/**
+ * Rendez-vous du professionnel de cette adresse, chacun avec sa propre fiche client, en une seule requête (plus
+ * rapide). Enregistrés « maintenant » selon l'horloge de la base : après l'ouverture d'un agenda déjà affiché, ils
+ * sont donc « nouveaux » (S-036).
+ */
+export function addAppointments(email: string, appointments: readonly TestAppointment[]): void {
+  const statements = appointments.map((appointment) => {
+    const endsAt = new Date(appointment.startsAt.getTime() + (appointment.durationMin ?? 60) * 60_000);
+    const status = appointment.status ?? "BOOKED";
+    const isCancelled = status === "CANCELLED";
+    return (
+      `WITH p AS (SELECT p."id" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
+      `WHERE u."email" = ${sqlText(email)}), ` +
+      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
+      `SELECT gen_random_uuid(), p."id", ${sqlText(appointment.name)}, '${uniqueMobile()}' FROM p ` +
+      `RETURNING "id", "professionalId") ` +
+      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
+      `"clientTimeZone", "cancelledBy", "cancelledAt") ` +
+      `SELECT gen_random_uuid(), c."professionalId", c."id", '${appointment.startsAt.toISOString()}', ` +
+      `'${endsAt.toISOString()}', '${appointment.mode ?? "VIDEO"}', '${status}', 'Africa/Casablanca', ` +
+      `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c;`
+    );
+  });
+  runSql(statements.join("\n"));
+}
