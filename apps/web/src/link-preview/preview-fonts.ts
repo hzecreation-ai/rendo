@@ -9,9 +9,10 @@ import type { ProfessionalThemeSet } from "../styles/themes/preview-image-colors
  * défaut), rangés dans `apps/web/assets/og-fonts/` avec leur licence OFL. Graisse 600 pour les initiales,
  * 400 pour « rendo.ma » ; une seule famille par image.
  *
- * Sans le fichier attendu, aucune police n'est jamais cherchée sur Internet : des initiales latines prennent la
- * police par défaut du moteur (Geist, fournie avec Next.js) ; des initiales arabes ne peuvent pas être dessinées
- * et l'image générique est servie à la place (`PreviewFontMissingError`).
+ * Le moteur d'image irait chercher chez Google Fonts toute lettre absente des polices fournies (en envoyant le
+ * texte dans l'adresse). Aucune police n'est donc jamais cherchée sur Internet : l'image d'un professionnel
+ * n'est dessinée que si chaque lettre (initiales, adresse du site) est dans la table `cmap` de la police du thème
+ * (`font-coverage.ts`) ; sinon, ou si le fichier manque, `PreviewFontMissingError` et l'image générique.
  */
 export const PREVIEW_FONT_FAMILIES = {
   cairo: { name: "Cairo", regular: "Cairo-Regular.ttf", semiBold: "Cairo-SemiBold.ttf" },

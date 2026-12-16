@@ -211,6 +211,8 @@ test.describe("aperçu du lien d'un professionnel (ticket 017)", () => {
     const generic = await request.get("/api/apercu/rendo");
     expect(generic.status()).toBe(200);
     expect(generic.headers()["content-type"]).toBe("image/png");
+    // Revue + QA du 2026-12-16 : image fixe, gardée un jour par les messageries.
+    expect(generic.headers()["cache-control"]).toBe("public, max-age=86400");
     expect(pngSize(await generic.body())).toEqual({ width: 1200, height: 630 });
   });
 

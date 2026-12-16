@@ -22,7 +22,10 @@ Remarques :
 - Poids : 96 à 246 Ko par fichier (1,6 Mo en tout), lus seulement par le serveur, jamais envoyés au navigateur.
   Pas de réduction aux seules lettres utiles : chaque fichier est sous 300 Ko et il faudrait un outil de plus.
 
-Sans le fichier attendu, aucune police n'est jamais cherchée sur Internet : des initiales latines prennent la
-police par défaut du moteur (Geist, fournie avec Next.js) ; des initiales arabes donnent l'image générique.
+Aucune police n'est jamais cherchée sur Internet. Le moteur d'image de Next.js le ferait pour toute lettre absente
+des polices fournies (chez Google Fonts, avec le texte dans l'adresse), sans option pour l'en empêcher : l'image
+d'un professionnel n'est donc dessinée que si chaque lettre est dans la table `cmap` de la police du thème
+(`apps/web/src/link-preview/font-coverage.ts`) ; sinon, ou si un fichier manque, c'est l'image générique (qui
+n'écrit que « Rendo » et l'adresse du site, en ASCII, toujours dessinables).
 Après l'ajout ou le changement d'un fichier, augmenter `PREVIEW_IMAGE_DESIGN_VERSION`
 (`apps/web/src/link-preview/preview-version.ts`).

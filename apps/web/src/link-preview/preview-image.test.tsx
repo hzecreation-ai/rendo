@@ -125,10 +125,48 @@ describe("image d'aperçu d'un professionnel (ticket 017, CA2, CA2 bis, CA2 quat
     ).rejects.toThrow(PreviewFontMissingError);
   });
 
+  it("sans la police du thème, même des initiales latines ne sont pas dessinées (pas de police par défaut)", async () => {
+    await expect(
+      renderProfessionalPreviewPng(drawing("clay", "Nadia Tazi", false), NO_PREVIEW_FONTS),
+    ).rejects.toThrow(PreviewFontMissingError);
+  });
+
+  // Revue + QA du 2026-12-16 : la première initiale arabe est à droite (ordre de lecture), dans chaque thème.
+  for (const themeSet of THEMES) {
+    it(`${themeSet} : la première initiale arabe est à droite de la seconde`, async () => {
+      const palette = PREVIEW_IMAGE_PALETTES[themeSet];
+      /** Pixels de la couleur des initiales, moitié gauche et moitié droite, hors des coins arrondis de la pastille. */
+      const halves = async (initials: string) => {
+        const image = decodePng(
+          await renderProfessionalPreviewPng(
+            { themeSet, initials, isRightToLeft: true, siteHost: SITE_HOST },
+            FONTS,
+          ),
+        );
+        const count = { left: 0, right: 0 };
+        for (let x = 452; x < 748; x += 1) {
+          for (let y = 216; y < 414; y += 2) {
+            if (image.colorAt(x, y) === palette.avatarText) count[x < 600 ? "left" : "right"] += 1;
+          }
+        }
+        return count;
+      };
+      // « ن » est bien plus petit que « س » : chaque lettre seule donne sa taille, puis on regarde où elle est.
+      const noon = await halves("ن");
+      const seen = await halves("س");
+      const noonSize = noon.left + noon.right;
+      const seenSize = seen.left + seen.right;
+      expect(seenSize).toBeGreaterThan(noonSize * 1.2);
+      const pair = await halves("ن س");
+      expect(Math.abs(pair.right - noonSize)).toBeLessThan(Math.abs(pair.right - seenSize));
+      expect(Math.abs(pair.left - seenSize)).toBeLessThan(Math.abs(pair.left - noonSize));
+    });
+  }
+
   // Revue + QA du 2026-12-16 (bloquant) : le moteur d'image demande à Google Fonts toute lettre absente de la
   // police du thème (Ɣ, Ɛ de l'alphabet amazigh latin ; ڭ, ݣ du « g » marocain ; Ẓ dans Cairo), en envoyant les
-  // initiales dans l'adresse. Test désactivé jusqu'à la correction ; à réactiver tel quel.
-  it.skip("aucune police n'est cherchée sur Internet, quelles que soient les initiales acceptées", async () => {
+  // initiales dans l'adresse. Corrigé : seules les lettres de la table `cmap` de la police du thème sont dessinées.
+  it("aucune police n'est cherchée sur Internet, quelles que soient les initiales acceptées", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("réseau interdit"));
     try {
       for (const themeSet of THEMES) {

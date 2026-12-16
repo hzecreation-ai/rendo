@@ -11,6 +11,7 @@ import {
   PREVIEW_FONT_FAMILIES,
   previewFontFamily,
 } from "./preview-fonts";
+import { fontsCoverText } from "./font-coverage";
 
 /**
  * Images d'aperçu du lien (ticket 017 ; maquette `apercu-du-lien.md`, partie 5, version A validée le 2026-12-15,
@@ -185,9 +186,13 @@ async function toPng(response: ImageResponse): Promise<Uint8Array> {
 }
 
 /**
- * PNG de l'image d'un professionnel. Lève une erreur si elle ne peut pas être dessinée (police absente pour des
- * initiales arabes, alphabet qu'aucune police ne connaît, échec du moteur) : l'appelant sert alors l'image
- * générique (CA2 sexies).
+ * PNG de l'image d'un professionnel. Lève une erreur si elle ne peut pas être dessinée : police du thème absente,
+ * ou **une lettre à dessiner (initiales, adresse du site) absente de la police du thème** (table `cmap` lue par
+ * `fontsCoverText`), échec du moteur. L'appelant sert alors l'image générique (CA2 sexies).
+ *
+ * Le moteur d'image de Next.js irait chercher chez Google Fonts toute lettre absente des polices fournies, en
+ * envoyant le texte dans l'adresse (chargeur de secours sans option pour le couper) : il ne reçoit donc que des
+ * lettres que la police fournie sait dessiner, et jamais sa police par défaut pour des initiales.
  */
 export async function renderProfessionalPreviewPng(
   drawing: ProfessionalPreviewDrawing,
@@ -197,17 +202,16 @@ export async function renderProfessionalPreviewPng(
   if (script === "other") throw new PreviewFontMissingError("alphabet des initiales");
   const family = previewFontFamily(drawing.themeSet, script);
   const fonts = await fontSource.load(family);
-  // Sans le fichier du thème : police par défaut du moteur pour des lettres latines ; rien pour l'arabe, qu'elle
-  // ne sait pas dessiner (le moteur irait chercher une police sur Internet, ce que l'on refuse).
-  if (!fonts && script === "arabic") throw new PreviewFontMissingError(PREVIEW_FONT_FAMILIES[family].name);
+  const familyName = PREVIEW_FONT_FAMILIES[family].name;
+  if (!fonts) throw new PreviewFontMissingError(familyName);
+  if (!fontsCoverText(fonts, `${drawing.initials}${drawing.siteHost}`)) {
+    throw new PreviewFontMissingError(`${familyName} (lettre absente)`);
+  }
   return toPng(
-    new ImageResponse(
-      <ProfessionalPreview
-        drawing={drawing}
-        fontFamily={fonts ? PREVIEW_FONT_FAMILIES[family].name : undefined}
-      />,
-      { ...PREVIEW_IMAGE_SIZE, ...(fonts ? { fonts: fonts satisfies PreviewFont[] } : {}) },
-    ),
+    new ImageResponse(<ProfessionalPreview drawing={drawing} fontFamily={familyName} />, {
+      ...PREVIEW_IMAGE_SIZE,
+      fonts: fonts satisfies PreviewFont[],
+    }),
   );
 }
 
@@ -231,13 +235,17 @@ function LogoMark({ size }: { size: number }) {
 /**
  * Image générique du produit (CA3) : fond crème, symbole prune de 220 px, « Rendo » en Fraunces 88 px,
  * « rendo.ma » en bas. Aucune donnée : c'est aussi l'image de secours d'un professionnel (CA2 sexies).
- * Sans le fichier de Fraunces, le nom prend la police par défaut du moteur (lettres latines seulement).
+ * Sans le fichier de Fraunces (ou s'il n'a pas une des lettres), le texte prend la police par défaut du moteur,
+ * qui a toutes les lettres de « Rendo » et d'une adresse de site (toujours en ASCII : `URL.host` écrit les noms
+ * de domaine accentués en punycode) : rien n'est jamais cherché sur Internet, et cette image ne peut pas échouer.
  */
 export async function renderGenericPreviewImage(
   siteHost: string,
   fontSource: PreviewFontSource,
 ): Promise<ImageResponse> {
-  const fonts = await fontSource.load("fraunces");
+  const loaded = await fontSource.load("fraunces");
+  const fonts =
+    loaded && fontsCoverText(loaded, `${MESSAGES.fr.preview.generic.title}${siteHost}`) ? loaded : null;
   const fontFamily = fonts ? PREVIEW_FONT_FAMILIES.fraunces.name : undefined;
   return new ImageResponse(
     <div

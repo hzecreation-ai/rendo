@@ -105,6 +105,16 @@ Fait :
 - **Essai d'un nom arabe** « نادية التازي » dans les trois thèmes, fr et ar : les deux lettres isolées s'affichent, dans le bon ordre (la première à droite), avec la police du thème. Avec la règle actuelle de `initialsOf` elles valent « ن ا » (voir « Points d'attention »). Dans Argile, les lettres arabes de Cairo sont un peu basses dans la pastille (métriques de la police) ; elles restent entières dans la pastille.
 - Textes : nouvel espace de noms `preview` (fr, ar), textes exacts du tableau ; aucun « : ; ! ? » en français, donc rien à faire pour la règle des espaces du ticket 041.
 
+### Corrections après la revue + QA (développeur, 16/12/2026)
+- **Bloquant (polices cherchées sur Internet)** : l'image d'un professionnel n'est dessinée que si **chaque lettre à dessiner** (initiales et adresse du site) est dans la table `cmap` des deux fichiers de la police du thème. Nouveau `apps/web/src/link-preview/font-coverage.ts` : lecture des sous-tables Unicode, formats 4 et 12, sans dépendance. Sinon `PreviewFontMissingError`, et l'image générique est servie. Sans le fichier du thème, plus de repli sur la police par défaut du moteur, même pour des initiales latines. L'image générique ne garde Fraunces que si cette police a toutes ses lettres ; sinon elle passe à la police par défaut, qui couvre l'ASCII de « Rendo » et de l'adresse (punycode). Le test de la QA est réactivé tel quel et passe : aucun `fetch` pour Ɣ, Ɛ, Ẓ, ڭ, ݣ dans les trois thèmes.
+  - Défense supplémentaire sur le chargeur de secours lui-même : **impossible**. `ImageResponse` lui passe toujours `loadDynamicAsset` et n'a pas d'option pour le couper (lu dans `next/dist/compiled/@vercel/og/index.node.js`, Next.js 16.5.1). Remplacer `fetch` le temps du dessin toucherait toutes les requêtes du serveur en même temps. La parade est donc de ne jamais lui donner une lettre absente.
+- **Mineurs** :
+  - Nouveau test de l'ordre des initiales arabes (« ن س » : « ن » à droite) dans les trois thèmes. Contre-épreuve faite : avec le sens inversé, les trois tests échouent.
+  - `/api/apercu/rendo` est gardée un jour (`Cache-Control: public, max-age=86400`), vérifié en e2e.
+  - Commentaires de `preview-fonts.ts` et `LISEZMOI.md` corrigés.
+- **Résultats** : `pnpm check` vert (web 337, domain 401, db 148, i18n 74, integrations 8, racine 55) ; e2e liés (port 3280) : 390 réussis, 102 sautés (« views-off »), 0 échec.
+- **CA3, page de présentation** : les textes de `/` et `/ar` restent ceux du ticket 033 : titre « Rendo — vos rendez-vous clients en un seul endroit », phrase `landing.meta.description`, texte de remplacement `landing.meta.imageAlt` (en arabe « شعار روندو »). Seule l'image passe au dessin générique du CA3. Raison : ce sont les textes d'une page déjà validée et fusionnée (ticket 033, recette PO faite). Ils servent aussi au titre de l'onglet et au référencement (`<title>`, `description`). En arabe, le nom « روندو » y suit la règle des pages arabes du site, alors que le CA3 écrit « Rendo » (décision 29 : nom latin hors des en-têtes arabes). Remplacer ces textes par `preview.generic.*` changerait une page validée sans décision. **À trancher par le PO à la recette** ; non modifié.
+
 ### Fichiers modifiés
 - `packages/domain/src/link-preview/link-preview.ts` (+ test) : métier de la phrase, écriture et cases des initiales ; export dans `packages/domain/src/index.ts`.
 - `packages/i18n/src/messages/fr/preview.json`, `ar/preview.json`, `messages/index.ts`.
@@ -112,6 +122,7 @@ Fait :
 - `apps/web/src/styles/themes/preview-image-colors.ts` (+ test : égalité avec les jetons CSS des thèmes), `brand-image.ts` et son test (couleurs du CA3).
 - `apps/web/src/app/api/apercu/[slug]/[version]/route.ts`, `apps/web/src/app/api/apercu/rendo/route.ts`.
 - `apps/web/src/app/(app)/[slug]/page.tsx`, `apps/web/src/app/(app)/not-found.tsx`, `apps/web/src/app/(landing)/opengraph-image.tsx`, `apps/web/src/app/ar/opengraph-image.tsx` ; `apps/web/src/landing/preview-image.tsx` supprimé (remplacé) ; `OPEN_GRAPH_LOCALES` déplacé de `landing/landing-metadata.ts` vers `seo/site.ts`.
+- `apps/web/src/link-preview/font-coverage.ts` (+ test) : lettres dessinables d'une police (table `cmap`).
 - `apps/web/assets/og-fonts/` : `LISEZMOI.md` (sources et dates), dix fichiers `ttf` et quatre licences OFL.
 - `e2e/tests/apercu-du-lien.spec.ts`.
 
