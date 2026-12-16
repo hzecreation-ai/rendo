@@ -84,7 +84,65 @@ Tout est dans `packages/integrations/src/whatsapp/`, exporté par `packages/inte
 - Variable d'environnement nouvelle : `WHATSAPP_MODE` (rôle ci-dessus), notée dans `docs/deploiement.md` ; **non ajoutée à `.env.example`** (à faire par le porteur ou au 021-c). Les quatre autres (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`) y figuraient déjà.
 - Fichier partagé avec le 021-b : `packages/integrations/src/index.ts` seulement si le 021-b y ajoute aussi des exports (ajout en fin de fichier, conflit simple à résoudre).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : vert**. Service WhatsApp conforme aux six critères ; signature, masquage et mode par défaut solides et prouvés par contre-épreuve ; une petite correction faite par la QA (horodatage hors limites).
+
+### Suite complète
+- Commande (décision 43) : `pnpm install --frozen-lockfile` puis `pnpm check` ; pas de test de bout en bout (rien de visible).
+- Résultat : vert, avant et après la correction de la QA. Outils 55, i18n 104, domain 416, integrations 82 (dont 74 pour WhatsApp), db 148, web 340 ; format, lint, types, build réussis ; 0 échec.
+
+### Critères d'acceptation
+- CA1 : ✅ lecture de `whatsapp-client.ts` : `sendTemplate` → `{ messageId }` ; `WhatsAppSendError` à quatre `kind`, `metaCode`, `isTimeout`, `isRetryable` (limite et panne seulement).
+- CA2 : ✅ `CloudApiWhatsAppClient` : version `v27.0` et date de lecture (2026-12-16) en commentaire et dans « Réalisation » ; délai 10 s (`AbortSignal.timeout`) ; testé uniquement avec une fausse fonction `fetch` passée au constructeur ; aucun test n'atteint le vrai réseau. Le corps envoyé (variables par position ou `parameter_name`, bouton `sub_type: "url"` avec `index` en texte et valeur encodée, `language.code`) et le classement des codes correspondent aux pages citées tel que le développeur les résume ; les pages elles-mêmes n'ont pas été relues (consigne : rien télécharger).
+- CA3 : ✅ faux : `sentMessages`, `lastMessageTo`, `wamid.FAKE-n`, journal `[WhatsApp factice] … à +2126••••78 : …` sans variables ni jeton du lien ; chaque erreur simulable (`failWith`, `failNextSendWith` empilable).
+- CA4 : ✅ HMAC-SHA256 du corps brut (texte ou octets), `timingSafeEqual` sur deux tampons de 32 octets (longueur garantie par l'expression `^[0-9a-f]{64}$` avant la comparaison, donc jamais d'exception) ; refus d'une clé vide, d'un en-tête absent, vide, sans `sha256=`, `sha1=`, tronqué, trop long, non hexadécimal, d'une autre clé, d'un corps modifié d'un espace ; valeur de référence calculée hors du code. Aucun contournement trouvé.
+- CA5 : ✅ `parseWhatsAppWebhook` : bouton (`payload`, `text`, `context.id`), statuts `sent`/`delivered`/`read`/`failed` (codes d'erreur), message libre réduit à identifiant + type + expéditeur (le texte n'est jamais lu ni recopié) ; 7 exemples officiels rejoués ; ne lève jamais (undefined, null, texte, tableau, autre `object`, autre `field`, éléments incomplets). Identifiant de déduplication : `messageId` pour un message reçu, `<messageId>:<STATUT>` pour un statut (pas de collision entre les deux, un statut répété par Meta est bien reconnu).
+- CA6 : ✅ `integrations` n'importe que `@rdv/domain` (`Locale`, `maskPhoneNumber`) et `node:crypto` ; aucune dépendance ajoutée ; lint vert.
+- En plus : `createWhatsAppClient` : absent ou vide → faux ; `fake` → faux sans aucun appel à `fetch`, même avec des clés ; `real` sans jeton ou sans identifiant → refus ; valeur inconnue (`REAL`, `vrai`) → refus.
+
+### Conditions de vérification
+- Hors ligne / réseau lent : ✅ réseau coupé → `UNAVAILABLE` ; délai dépassé (20 ms) → `UNAVAILABLE` + `isTimeout`.
+- États d'erreur : ✅ chaque erreur typée, côté faux et côté vrai client (codes de Meta et statuts HTTP sans code).
+- Valeurs extrêmes : ✅ variables en arabe, nom de 379 caractères, corps arabe signé ; horodatage démesuré (ajouté par la QA).
+- Thème, police agrandie, petit écran, usage réel : sans objet (rien de visible).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important (pour les tickets suivants, pas pour celui-ci) :
+- 021-c : un délai dépassé (`isTimeout`) ou une réponse 200 illisible sont classés `UNAVAILABLE`, donc `isRetryable`, alors que Meta a pu accepter le message. Un réessai aveugle peut envoyer **deux rappels** au client. Le 021-c doit en tenir compte (par ex. pas de réessai automatique d'un rappel après un délai dépassé, ou un seul réessai tardif tracé).
+- 021-d : `isValidWhatsAppSignature` doit recevoir le corps **brut** (`await request.text()` ou `arrayBuffer()`), lu avant tout `JSON.parse` ; c'est écrit en tête du fichier, à rappeler dans le ticket 021-d.
+- Charge des boutons (déjà relevé par le développeur) : sans charge déclarée à l'envoi, `payload` = libellé ; à trancher au 021-d / 021-z.
+
+Mineur :
+- `fake-whatsapp-client.ts` : `sentMessages` grandit sans limite dans un processus qui dure (recette) et garde en mémoire les jetons de lien. Volume de la recette faible : acceptable ; à plafonner si le faux sert longtemps en recette.
+- `cloud-api-whatsapp-client.test.ts` : les codes 1, 131064 et 133004 sont classés mais pas dans le tableau de test (les autres le sont).
+- `create-whatsapp-client.ts` : le message d'erreur recopie la valeur de `WHATSAPP_MODE` ; sans risque (ce n'est pas un secret), noté pour mémoire.
+- `WHATSAPP_MODE` absent de `.env.example` (signalé par le développeur ; la QA n'y touche pas).
+
+Sécurité et vie privée : aucun jeton, clé, numéro complet, variable de message ni jeton de lien dans un journal ou un message d'erreur (le texte de Meta n'est jamais recopié ; la cause d'une coupure réseau est l'erreur de `fetch`, qui ne contient pas l'en-tête `Authorization`).
+
+### Petites corrections faites par la QA (commit séparé)
+- `webhook-events.ts`, `readTimestamp` : un horodatage de plus de 13 chiffres donnait une `Invalid Date` (qui aurait fait échouer l'écriture en base au 021-d) au lieu d'être ignoré comme un horodatage illisible ; une ligne de garde ajoutée.
+
+### Tests ajoutés par la QA
+- « élément incomplet (sans identifiant, horodatage illisible ou hors limites) » : cas `timestamp: "99999999999999"` ajouté (ignoré, les autres gardés).
+
+### Contre-épreuves
+- `timingSafeEqual(...)` remplacé par `return true` → 2 échecs (« corps modifié », « autre clé ») ; annulée.
+- Refus de la clé vide retiré → « refuse tout quand la clé secrète manque » échoue ; annulée.
+- Contrôle `^[0-9a-f]{64}$` retiré → 3 échecs (tronquée, trop longue, non hexadécimale) ; annulée.
+- `maskPhoneNumber(message.to)` remplacé par le numéro entier → 2 échecs du faux ; annulée.
+- Mode vide → `real` → « sans réglage, c'est le faux » échoue ; annulée.
+- Garde de la date invalide retirée → le test ajouté échoue ; annulée.
+- `git diff` vide après chaque contre-épreuve.
+
+### Non vérifié
+- Pages de la documentation de Meta (version v27.0, codes d'erreur, syntaxe des boutons) : non relues, consigne de ne rien télécharger ; la cohérence est vérifiée avec ce que le développeur en cite. À revérifier au 021-z avec un vrai envoi.
+- Aucun envoi réel ni webhook réel de Meta (comptes pas encore ouverts) : 021-z.
+- Pas d'essai sur appareil : sans objet (rien de visible).
 
 ## Recette PO (JJ/MM/AAAA)
 
