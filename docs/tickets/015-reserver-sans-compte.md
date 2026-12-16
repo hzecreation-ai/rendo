@@ -353,7 +353,8 @@ Mineur :
 - Coupure du réseau **pendant** l'envoi (lecture de code : `failed`, saisie gardée, même clé au renvoi).
 - Limites par IP et par professionnel en conditions réelles (unitaires seulement) ; adresse IP derrière Render toujours « non vérifiée » (ticket 008/028).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (16/12/2026)
+Accepté avec réserves, sur dossier (ticket, textes fr et ar, captures C2 et C3) : textes, vouvoiement, mention « heure du Maroc, GMT », phrase d'information sans case (décision 41), règle du numéro, « À l'adresse convenue avec {name} » et « Terminé » conformes ; réserves : BUG-003 à corriger avant l'ouverture du pilote, ticket général pour les espaces insécables du français, relecture de l'arabe par un locuteur natif et essai sur le téléphone du porteur encore à faire ; à 320 px avec la police à 200 %, le début du numéro sort du champ (limite acceptée). Point mineur à observer sur le téléphone : pendant « Réservation… », une ancienne erreur du numéro peut rester affichée jusqu'à la réponse du serveur.
 
 ## PR
 - 2026-12-14, chef de projet : décision 26 du porteur : sur les écrans du client et dans les rappels, le fuseau est précisé : « heure du Maroc, GMT » (fr) / « بتوقيت المغرب، GMT » (ar, à faire relire) ; aucune mention de l'heure sur les écrans du professionnel.
