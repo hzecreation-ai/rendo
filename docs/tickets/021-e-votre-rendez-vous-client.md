@@ -38,12 +38,38 @@ Depuis le lien personnel du rappel (`/rdv/{jeton}`), le client voit son rendez-v
 - [x] Réseau lent
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `clientAppointment.title` | à fixer par le PO (fr, ar) | ☐ |
-| `clientAppointment.cancel` / `.cancelConfirm.*` / `.cancelled` | à fixer par le PO | ☐ |
-| `clientAppointment.past` | à fixer par le PO | ☐ |
-| `clientAppointment.linkExpired` | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-16 (`docs/revues/2026-12-16-maquettes-etape-5-po.md`), d'après la partie 9 de `docs/design/maquettes/c4-votre-rendez-vous.md`. **Arabe à faire relire par un locuteur natif avant le code.** Français : espaces insécables selon S-038. Les lignes marquées (1) ou (2) dépendent des choix 1 (« Je confirme ») et 2 (« Choisir un autre créneau ») du porteur.
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `clientAppointment.pageTitle` (onglet) | Votre rendez-vous · {nom} | موعدكم · {nom} | ☑ 2026-12-16 |
+| `clientAppointment.title` | Votre rendez-vous | موعدكم | ☑ 2026-12-16 |
+| `clientAppointment.status.booked` | Réservé | محجوز | ☑ 2026-12-16 |
+| `clientAppointment.status.confirmed` | Confirmé | مؤكَّد | ☑ 2026-12-16 |
+| `clientAppointment.status.cancelled` | Annulé | ملغى | ☑ 2026-12-16 |
+| `clientAppointment.status.past` | Passé | انتهى | ☑ 2026-12-16 |
+| `clientAppointment.question` (1) | Confirmez ce rendez-vous, ou annulez-le si vous n'êtes plus disponible. | أكّدوا هذا الموعد، أو ألغوه إن لم تعودوا متاحين. | ☑ 2026-12-16 |
+| `clientAppointment.confirm` (1) | Je confirme | أؤكد الموعد | ☑ 2026-12-16 |
+| `clientAppointment.confirmed` (1) | Merci, votre rendez-vous est confirmé. | شكرًا، تم تأكيد موعدكم. | ☑ 2026-12-16 |
+| `clientAppointment.cancel` | Annuler le rendez-vous | إلغاء الموعد | ☑ 2026-12-16 |
+| `clientAppointment.cancelConfirm.question` | Annuler ce rendez-vous ? | إلغاء هذا الموعد؟ | ☑ 2026-12-16 |
+| `clientAppointment.cancelConfirm.text` | Le créneau sera libéré. L'annulation s'affichera dans l'agenda de {nom}. | سيصبح هذا الوقت متاحًا. وسيظهر الإلغاء في جدول مواعيد {nom}. | ☑ 2026-12-16 |
+| `clientAppointment.cancelConfirm.yes` | Oui, annuler | نعم، إلغاء الموعد | ☑ 2026-12-16 |
+| `clientAppointment.cancelConfirm.no` | Non, garder le rendez-vous | لا، الإبقاء على الموعد | ☑ 2026-12-16 |
+| `clientAppointment.cancelled` | Votre rendez-vous est annulé. L'annulation s'affiche dans l'agenda de {nom}. | تم إلغاء موعدكم. ويظهر الإلغاء في جدول مواعيد {nom}. | ☑ 2026-12-16 |
+| `clientAppointment.cancelledByPro` | Ce rendez-vous a été annulé par {nom}. | تم إلغاء هذا الموعد من طرف {nom}. | ☑ 2026-12-16 |
+| `clientAppointment.started` | Votre rendez-vous a commencé. Il ne peut plus être annulé ici : prévenez directement {nom}. | بدأ موعدكم. لم يعد ممكنًا إلغاؤه هنا: أخبروا {nom} مباشرة. | ☑ 2026-12-16 |
+| `clientAppointment.rebook` (2) | Choisir un autre créneau | اختيار موعد آخر | ☑ 2026-12-16 |
+| `clientAppointment.sending` | Envoi… | جارٍ الإرسال… | ☑ 2026-12-16 |
+| `clientAppointment.error.actionFailed` | Votre demande n'a pas pu être envoyée. Vérifiez votre connexion, puis réessayez. | تعذّر إرسال طلبكم. تحقّقوا من الاتصال ثم أعيدوا المحاولة. | ☑ 2026-12-16 |
+| `clientAppointment.error.alreadyCancelledByPro` | Ce rendez-vous a déjà été annulé par {nom}. | سبق أن أُلغي هذا الموعد من طرف {nom}. | ☑ 2026-12-16 |
+| `clientAppointment.error.started` | Ce rendez-vous a commencé : il ne peut plus être annulé ici. | بدأ هذا الموعد: لم يعد ممكنًا إلغاؤه هنا. | ☑ 2026-12-16 |
+| `clientAppointment.linkExpired.pageTitle` (onglet) | Lien plus valable · Rendo | رابط غير صالح · روندو | ☑ 2026-12-16 |
+| `clientAppointment.linkExpired.title` | Ce lien n'est plus valable | هذا الرابط لم يعد صالحًا | ☑ 2026-12-16 |
+| `clientAppointment.linkExpired.text` | Les liens des rappels ne marchent plus après le rendez-vous. Pour un nouveau rendez-vous, utilisez le lien de réservation de votre professionnel. | لا تعمل روابط التذكيرات بعد انتهاء الموعد. لحجز موعد جديد، استعملوا رابط الحجز الخاص بمن حجزتم عنده. | ☑ 2026-12-16 (arabe changé par le PO) |
+| Existants repris | `time.oneZone`, `booking.done.modeInPerson`, `booking.chooseSlot.mode.video` / `.inPerson` | idem | — |
+
+Si le porteur refuse le choix 1 : pas de `confirm` ni `confirmed` ; `clientAppointment.question` devient « Pour confirmer, utilisez le bouton du rappel WhatsApp. » / « للتأكيد، استعملوا زر التذكير على واتساب. » (à fixer alors définitivement).
 
 ## Hors périmètre
 - Déplacer le rendez-vous (non prévu).
@@ -54,6 +80,7 @@ Depuis le lien personnel du rappel (`/rdv/{jeton}`), le client voit son rendez-v
 Aucune.
 
 ## Décisions
+- 2026-12-16, PO (`docs/revues/2026-12-16-maquettes-etape-5-po.md`) : textes **fixés** (section « Textes exacts ») ; seul changement : l'arabe de `linkExpired.text` (« من حجزتم عنده » au lieu de « صاحب الموعد », qui pouvait désigner le client). **Langue de C4** [P] (S-044) : 1. cookie de langue s'il existe ; 2. sinon **langue du rendez-vous** ; 3. sinon langue du navigateur (le client arrive d'un message lu dans la langue du rendez-vous) ; C4 garde le lien de langue de l'en-tête, comme C1. À confirmer par l'architecte (faisabilité). Lien de C4 dans le rappel : **avant-dernière ligne** du message, et non la dernière (Meta refuse un corps qui finit par une variable, R14 ; détail au 021-c). Les propositions « Je confirme » et « Choisir un autre créneau » restent dans le périmètre (points 4 et 3) : choix du porteur, recommandés.
 - 2026-12-14, architecte : la partie 7.1 de l'architecture place C4 « derrière un bouton du rappel », mais le rappel visio a déjà trois boutons (ADR 004). Le PO et le designer choisissent entre un lien dans le texte du message et un second bouton lien ; à noter ici avant le développement de 021-c.
 - 2026-12-14, PO : **lien dans le texte du message**, pas un second bouton lien (CA5 tranché). Raison [F] : un modèle de plus de trois boutons n'en montre que deux et cache les autres derrière « Voir toutes les options » ; « Rejoindre la visio » doit rester visible en un geste (S-007). Détail dans le ticket 021-c.
 - 2026-12-14, PO (recette du ticket 003) : l'heure de C4 (CA4) est écrite avec les textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (le Maroc toujours en clair, aucun nom de fuseau d'`Intl`) ; la date est celle du calendrier du client [P] (S-019).

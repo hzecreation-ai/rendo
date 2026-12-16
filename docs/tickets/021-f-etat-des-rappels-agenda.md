@@ -37,12 +37,33 @@ Dans l'agenda et sur la fiche d'un rendez-vous, le professionnel voit si le clie
 - [x] Réseau lent
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `proAppointment.messages.title` | à fixer par le PO (fr, ar) | ☐ |
-| `proAppointment.messages.kind.dayBefore` / `.hourBefore` / `.cancellation` | à fixer par le PO | ☐ |
-| `proAppointment.messages.status.planned` / `.sent` / `.delivered` / `.read` / `.failed` / `.skipped` | à fixer par le PO | ☐ |
-| `proAppointment.messages.error.noWhatsApp` / `.other` | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-16 (`docs/revues/2026-12-16-maquettes-etape-5-po.md`), d'après la partie 9 de `docs/design/maquettes/p6-rendez-vous.md`. **Arabe à faire relire par un locuteur natif avant le code.** Français : espaces insécables selon S-038.
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `proAppointment.messages.title` | Messages WhatsApp | رسائل واتساب | ☑ 2026-12-16 |
+| `proAppointment.messages.reply.label` | Réponse du client : | ردّ الزبون: | ☑ 2026-12-16 |
+| `proAppointment.messages.reply.none` | Pas encore de réponse | لا ردّ بعد | ☑ 2026-12-16 |
+| `proAppointment.messages.reply.confirmed` | A confirmé le {jour} à {heure} | تم التأكيد يوم {jour} على الساعة {heure} | ☑ 2026-12-16 |
+| `proAppointment.messages.reply.cancelled` | A annulé le {jour} à {heure} | تم الإلغاء يوم {jour} على الساعة {heure} | ☑ 2026-12-16 |
+| `proAppointment.messages.kind.dayBefore` | Rappel de la veille | تذكير اليوم السابق | ☑ 2026-12-16 |
+| `proAppointment.messages.kind.hourBefore` | Rappel une heure avant | تذكير قبل ساعة | ☑ 2026-12-16 |
+| `proAppointment.messages.kind.cancellation` | Message d'annulation | رسالة الإلغاء | ☑ 2026-12-16 |
+| `proAppointment.messages.status.planned` | Prévu | مبرمج | ☑ 2026-12-16 |
+| `proAppointment.messages.status.sent` | Envoyé | أُرسل | ☑ 2026-12-16 |
+| `proAppointment.messages.status.delivered` | Reçu | وصل | ☑ 2026-12-16 |
+| `proAppointment.messages.status.read` | Lu | قُرئ | ☑ 2026-12-16 |
+| `proAppointment.messages.status.failed` | Échec | فشل الإرسال | ☑ 2026-12-16 |
+| `proAppointment.messages.status.skipped` | Pas envoyé | لم يُرسل | ☑ 2026-12-16 |
+| `proAppointment.messages.plannedAt` | {jour} à {heure} | {jour} على الساعة {heure} | ☑ 2026-12-16 |
+| `proAppointment.messages.plannedSoon` | Part dans quelques minutes | ستُرسل خلال دقائق | ☑ 2026-12-16 |
+| `proAppointment.messages.sentAt` | Envoyé le {jour} à {heure} | أُرسل يوم {jour} على الساعة {heure} | ☑ 2026-12-16 |
+| `proAppointment.messages.error.noWhatsApp` | Ce numéro n'a pas WhatsApp. Prévenez votre client vous-même. | هذا الرقم لا يستعمل واتساب. أخبروا زبونكم بأنفسكم. | ☑ 2026-12-16 |
+| `proAppointment.messages.error.other` | Le message n'a pas pu partir. Prévenez votre client vous-même. | تعذّر إرسال الرسالة. أخبروا زبونكم بأنفسكم. | ☑ 2026-12-16 |
+| `proAppointment.messages.skipped.cancelled` | Le rendez-vous a été annulé avant. | أُلغي الموعد قبل وقت الإرسال. | ☑ 2026-12-16 |
+| `proAppointment.messages.skipped.bookedLate` | Le rendez-vous a été réservé moins de 24 heures avant. | تم حجز الموعد قبل أقل من 24 ساعة. | ☑ 2026-12-16 |
+| `proAppointment.messages.skipped.late` | Il n'a pas pu partir à temps. | تعذّر إرساله في الوقت المناسب. | ☑ 2026-12-16 |
+| `proAgenda.messageFailed` | Message en échec | فشل إرسال رسالة | ☑ 2026-12-16 (changé par le PO) |
 
 ## Hors périmètre
 - Renvoyer un rappel à la main, SMS de secours (partie 13.4).
@@ -51,6 +72,7 @@ Dans l'agenda et sur la fiche d'un rendez-vous, le professionnel voit si le clie
 Aucune.
 
 ## Décisions
+- 2026-12-16, PO (`docs/revues/2026-12-16-maquettes-etape-5-po.md`) : textes **fixés** (section « Textes exacts »). Mots des états **« Prévu, Envoyé, Reçu, Lu, Échec, Pas envoyé »** retenus ; ils remplacent « remis » et « sans objet » du CA2 [P] (S-045). Étiquette de l'agenda : **« Message en échec »** (et non « Message non envoyé », trop proche de « Pas envoyé », qui désigne un rappel sauté normalement), seulement pour un rendez-vous **à venir et non annulé** [P] (S-045). À savoir : un client qui a coupé les confirmations de lecture ne passe jamais à « Lu » ; aucune conclusion à en tirer à l'écran. « Lu » et « Reçu » visibles du professionnel : à dire dans la page « confidentialité » (ticket 037). La carte « Messages WhatsApp » reste dans le périmètre (pas de « renvoyer », pas de SMS) : choix 4 du porteur, recommandé.
 - 2026-12-16, designer (maquette `docs/design/maquettes/p6-rendez-vous.md`, parties 2.4 à 2.6, **à valider par le porteur**, ne change pas les CA tant qu'elle ne l'est pas) : précisions proposées : **CA1** : sur P5, seul l'échec s'ajoute à la ligne (étiquette framboise « Message non envoyé » avec « ! », clé `proAgenda.messageFailed` ; dans la grille, icône en tête du bloc et nom lu complété), seulement pour un rendez-vous à venir et non annulé ; la réponse du client reste portée par le statut. **CA2** : carte « Messages WhatsApp » de P6 avec, en tête, « Réponse du client » (aucune, confirmé le…, annulé le…) ; mots des états « Prévu, Envoyé, Reçu, Lu, Échec, Pas envoyé », chacun avec son icône et une date ; raison d'un `SKIPPED` déduite à l'affichage (annulé avant, réservé moins de 24 h avant, parti trop tard) : à confirmer par l'architecte. Clés : partie 9 de la fiche (ajouts `.reply.*`, `.plannedAt`, `.plannedSoon`, `.sentAt`, `.skipped.*`).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
