@@ -740,6 +740,46 @@ test.describe("agenda, affichage Semaine : revue + QA", { tag: "@views-visible" 
       }
     });
   }
+
+  // Revue + QA du 016-b (2ᵉ passe) : l'étiquette « Nouveau », un peu plus haute que le texte, tient aussi dans les
+  // blocs les plus serrés de chaque forme (heure de 4 em : 40, 45 et 60 min), sans rogner la dernière ligne.
+  test("« Nouveau » dans des blocs de 1, 2 et 3 lignes : étiquette visible, aucune ligne rognée (T16b-14)", async ({
+    page,
+  }) => {
+    const email = await openAgenda(page, { appointments: [{ name: "Déjà là", startsAt: wk(6, 9) }] });
+    await waitForHydration(page);
+    const cases = [
+      { name: "Neuf 40", weekday: 0, durationMin: 40, lines: 1 },
+      { name: "Neuf 45", weekday: 1, durationMin: 45, lines: 2 },
+      { name: "Neuf 60", weekday: 2, durationMin: 60, lines: 3 },
+    ] as const;
+    addAppointments(
+      email,
+      cases.map((item) => ({
+        name: item.name,
+        startsAt: wk(item.weekday, 10),
+        durationMin: item.durationMin,
+      })),
+    );
+    await triggerUpdate(page);
+    await expect(ui.grid(page)).toHaveAttribute("style", /--agenda-hour: ?4em/);
+    for (const item of cases) {
+      const block = ui.block(page, item.name);
+      await expect(block, item.name).toContainText(TEXT.fr.new);
+      await expect(block, item.name).toHaveAttribute("data-line-count", String(item.lines));
+      const shape = await block.evaluate((node) => {
+        const bottom = node.getBoundingClientRect().bottom;
+        return {
+          isClipped: [...node.querySelectorAll("[data-block-line], [data-block-line] svg")].some(
+            (element) => element.getBoundingClientRect().bottom > bottom + 0.5,
+          ),
+          overflows: node.scrollHeight > node.clientHeight + 1,
+        };
+      });
+      expect(shape.isClipped, item.name).toBe(false);
+      expect(shape.overflows, item.name).toBe(false);
+    }
+  });
 });
 
 test.describe("agenda, affichage Semaine : accessibilité", { tag: "@views-visible" }, () => {

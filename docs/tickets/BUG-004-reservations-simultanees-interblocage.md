@@ -22,6 +22,8 @@ P2034 {"modelName":"Appointment","driverAdapterError":{"cause":{"originalCode":"
 
 Lancé seul, le test passe (5 fois sur 5) : c'est un vrai défaut qui ne se montre que si les deux insertions se croisent exactement.
 
+Vu à nouveau le 16/12/2026 pendant un simple `pnpm check` (2ᵉ passe revue + QA du 016-b, machine partagée avec d'autres agents) : même test, `expected [] to deeply equal [ { kind: 'backToSlots', … } ]` ; 5 fois sur 5 rejoué seul, `pnpm check` relancé vert. Le défaut peut donc faire échouer la CI de temps en temps.
+
 ## Piste
 `bookAppointment` (`packages/db/src/professional-scope.ts`) ne traduit que la violation de la contrainte d'exclusion (`23P01`) en `SlotTakenError`. Or PostgreSQL documente qu'avec une contrainte d'exclusion, deux insertions concurrentes qui se chevauchent peuvent **chacune attendre l'autre** : l'une est alors annulée par `40P01` (interblocage) au lieu de `23P01`. Propositions (à trancher par l'architecte) :
 - rejouer une fois la transaction sur `40P01` / `40001` (P2034) : la seconde tentative tombe alors sur `23P01` → « créneau pris » ; ou

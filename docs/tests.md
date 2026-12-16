@@ -568,10 +568,13 @@ Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine
 | T16b-11 | « Voir ce jour » (revue + QA) | semaine choisie au sélecteur (cookie `agendaView=week`) ; « Voir ce jour » ouvre `?view=day&date=…` ; le cookie reste `week` ; `/pro` rouvre la semaine | e2e |
 | T16b-12 | passés et annulés dans la grille (CA4, revue + QA) | passé : fond `--color-surface` (pas le fond doux), texte `--color-text-muted` ; annulé : fond `--color-cancelled-bg`, texte pâle | e2e |
 | T16b-13 | nombre de lignes d'un bloc (CA4, maquette 2.4 règle du 2026-12-16, critères 7 et 7 bis ; B1 corrigé) | `getWeekBlockLineCount` : heure de 4 em, < 45 min → 1, 45–59 → 2, ≥ 60 → 3 ; 8 em, < 25 → 1, 25–29 → 2, ≥ 30 → 3. Grille à 1280 px, trois thèmes, fr et ar : 40 min → 1 ligne, 45 et 50 → 2, 60 → 3 (4 em) ; 20 → 1, 25 → 2, 30 → 3 (8 em) ; contenu de chaque ligne (icône du statut en tête en 1 et 2 lignes, mot du statut seulement en 3) ; aucune ligne ni icône sous le bas du bloc, rien ne déborde ; nom lu et infobulle identiques quelle que soit la forme | unitaire (domaine) + e2e |
+| T16b-14 | « Nouveau » dans les blocs serrés (CA4, CA9 ; revue + QA, 2ᵉ passe) | heure de 4 em, réservations arrivées pendant l'affichage : 40 min (1 ligne), 45 min (2 lignes), 60 min (3 lignes) ; étiquette « Nouveau » visible, aucune ligne ni icône sous le bas du bloc, rien ne déborde | e2e |
 
 Contre-épreuves (revue + QA, 16/12/2026) : actif placé après l'annulé dans `layoutWeekBlocks` → 3 tests unitaires et le test e2e de la grille échouent ; « Voir ce jour » qui garde l'affichage Semaine → T16b-11 échoue ; passé sur fond doux → T16b-12 échoue. Toutes annulées.
 
 Contre-épreuves (correction de B1, 16/12/2026) : ancienne règle (3 lignes dès 31 min avec une heure de 4 em) → T16b-13 échoue (« Durée 40 min » : 3 lignes au lieu de 1) ; même règle sans vérifier le nombre de lignes → T16b-13 échoue sur la ligne rognée. Toutes annulées.
+
+Contre-épreuves (revue + QA, 2ᵉ passe, 16/12/2026) : seuil de 2 lignes à 40 min au lieu de 45 → le test unitaire de `getWeekBlockLineCount` échoue ; icône du statut retirée de la ligne 1 des blocs de 2 lignes → T16b-13 échoue (« Durée 45 min ») ; étiquette « Nouveau » plus haute (`py-1.5`) → T16b-14 échoue (« Neuf 45 », ligne rognée). Toutes annulées, site reconstruit.
 
 Contrastes (CA11), calculés à partir des valeurs des thèmes (formule WCAG) : mot « Réservé » sur fond doux 5,10:1 (Argile), 5,38:1 (Nuit et safran), 5,75:1 (Encre) ; « Confirmé » 5,22 / 5,50 / 5,88 ; texte des blocs 13,1 / 14,4 / 16,4 ; annulés (texte pâle sur gris) 6,03 / 6,25 / 5,60 ; passés (texte pâle sur blanc) 7,10 / 7,37 / 6,61. Aucune valeur sous 4,5:1 ; axe sans violation « color-contrast ».
 

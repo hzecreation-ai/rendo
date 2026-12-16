@@ -210,6 +210,55 @@ Règle de la maquette appliquée telle quelle (`p5-agenda.md`, partie 2.4, règl
 - Contenu des blocs aligné en haut (une seule ligne n'est plus centrée en hauteur) : la maquette ne le précise pas ; même place de l'heure dans tous les blocs.
 - BUG-004 non touché.
 
+## Revue + QA, 2ᵉ passe (16/12/2026)
+
+**Verdict : vert.** B1 est corrigé selon la règle de la maquette (partie 2.4, règle du 2026-12-16 ; critères 7 et 7 bis), sans autre défaut bloquant ni important. Passe limitée à la correction de B1 et à ce qu'elle touche.
+
+Revue sur `feature/016-b-agenda-semaine` (f40c57d), worktree séparé, branche `qa/016-b` (avance simple).
+
+### Suite complète
+- `pnpm check` : vert. Domaine 386, base 136, web 268 (+ 1 sauté : reproducteur BUG-004), i18n 53, intégrations 8, autres 55 ; build vert. Un premier lancement a échoué sur `booking-services.int.test.ts` (« deux clients en même temps », ticket 015) : c'est BUG-004 (interblocage, machine chargée) ; rejoué seul 5 fois sur 5 vert, `pnpm check` relancé vert ; noté dans BUG-004. Rien dans ce ticket n'y touche.
+- `E2E_PORT=3210 pnpm test:e2e` : **1285 réussis, 0 échec**, 643 sautés (captures sur demande, tests réservés au téléphone ou à l'ordinateur). T16b-13 réussi dans Chromium et WebKit, trois thèmes.
+- Après l'ajout de T16b-14 : T16b-13, T16b-14, grille et T16b-12 rejoués (Chromium : 13 réussis ; T16b-14 aussi dans WebKit) ; format, lint et types verts.
+
+### Critères vérifiés
+- **Critère 7 bis** : ✅ T16b-13 vérifie exactement le critère : grille à 1280 px, `fr` et `ar`, trois thèmes ; heure de 4 em (40 → 1 ligne, 45 et 50 → 2, 60 → 3) et de 8 em (20 → 1, 25 → 2, 30 → 3) ; contenu de chaque ligne ; aucune ligne ni icône sous le bas du bloc, rien ne déborde ; nom lu et infobulle égaux à la phrase entière, statut compris, quel que soit le nombre de lignes. Le nombre de lignes n'est pas seulement lu dans `data-line-count` : le test compte les rangées réellement affichées.
+- **Critère 7** : ✅ mot du statut seulement en 3 lignes ; icône du statut en tête de la ligne 1 en 1 et 2 lignes (formes propres à chaque statut, inchangées) ; statut dans l'infobulle et le nom lu.
+- **CA4** : ✅ (B1 levé). « Nouveau » dans les blocs les plus serrés de chaque forme (40, 45, 60 min à 4 em) : tient sans rogner (test ajouté T16b-14).
+- `getWeekBlockLineCount` suit le tableau de la maquette à la minute près (bornes 44/45, 59/60, 24/25, 29/30 testées) ; la durée utilisée est celle du rendez-vous, pas la hauteur mesurée, comme demandé. `WeekBlock` suit le tableau des lignes : 1 ligne = icône du statut · heure · (« Nouveau ») · nom ; 2 lignes = icône du statut · heure (· « Nouveau ») / icône du mode · nom ; 3 lignes = heure ou début – fin / icône du mode · nom / icône et mot court du statut. Icônes et texte visible masqués au lecteur d'écran, nom lu inchangé.
+- Captures du développeur revues (`blocs-courts-4em-A-argile-fr`, `blocs-courts-8em-C-encre-ar`) : conformes au tableau, rien de coupé, sens de lecture correct en arabe.
+
+### Points signalés par le développeur
+1. **Infobulle = nom lu entier, statut compris** : **conforme** (maquette 2.4 : « `title` = le nom complet du bloc, statut compris » ; partie 7 : « L'infobulle reprend ce même nom »). Elle porte aussi « Nouveau, » et « , passé » comme le nom lu, ce qui est cohérent.
+2. **Contenu aligné en haut** (avant : bloc d'une ligne centré) : **acceptable**. La maquette ne fixe pas l'alignement vertical ; l'heure est ainsi à la même place dans tous les blocs, et le bloc reste placé à son heure de début. À regarder par le porteur sur les captures du 016-c.
+3. **Tests modifiés, non affaiblis** : test de la grille — l'ancienne vérification « 30 min : sans le mot du statut » devient « 30 min à 8 em : 3 lignes, avec « Réservé » » (la nouvelle règle), complétée par « 15 min : 1 ligne, sans le mot » ; l'infobulle du nom long passe de « nom seul » à la phrase entière exacte (plus strict). T16b-12 — seul le repérage du bloc change (par son texte au lieu de `title`) ; les vérifications de couleur et de nom lu sont les mêmes.
+
+### Revue de code
+Bloquant : (aucun)
+
+Important : (aucun)
+
+Mineur :
+- `e2e/tests/agenda-semaine.spec.ts` (T16b-13), bloc de 2 lignes : le test vérifie que la ligne 2 contient le nom, pas que la ligne 1 ne le contient pas. Sans conséquence aujourd'hui (le compte des rangées et le contenu de la ligne 1 sont vérifiés).
+- Valeurs de dessin du bloc (interligne 1,25, marge de 2 px) un peu plus serrées que celles qui ont servi au calcul des seuils de la maquette (1,3, 0,2 em) : sans risque, la marge va dans le bon sens et le test mesure l'absence de ligne rognée.
+
+Architecture : règle pure dans `@rdv/domain` (exportée par l'index, sans réseau ni base) ; constante `WEEK_ONE_LINE_MAX_MIN` retirée sans reste ; textes par clés ; pas de secret ni de donnée personnelle. Le reproducteur BUG-004 (`it.skip`) est bien désactivé et porte la mention du bug.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- `agenda-semaine.spec.ts`, « revue + QA » : « Nouveau » dans des blocs de 1, 2 et 3 lignes (T16b-14, Chromium et WebKit).
+
+### Contre-épreuves
+- Seuil de 2 lignes à 40 min au lieu de 45 → le test unitaire « heure de 4 em » échoue.
+- Icône du statut retirée de la ligne 1 des blocs de 2 lignes → T16b-13 échoue (« Durée 45 min »).
+- Étiquette « Nouveau » plus haute (`py-1.5`) → T16b-14 échoue (« Neuf 45 », ligne rognée).
+Toutes annulées, site reconstruit, `git diff` sans changement de code.
+
+### Non vérifié
+- **Non vérifié sur appareil** (ordinateur et téléphone du porteur) ; lecteur d'écran réel non essayé ; arabe non relu par un locuteur natif ; « Nouveau » en arabe dans les blocs serrés non testé (seulement en français ; l'étiquette arabe est de même hauteur) ; police agrandie : sans objet pour cette correction (la grille passe en liste).
+
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
