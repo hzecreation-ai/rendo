@@ -1,6 +1,6 @@
 # Ticket 041 — Français : espaces insécables avant « : ; ! ? » et dans les guillemets
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (16/12/2026) ; recette PO à faire
 - **Taille** : S
 - **Ticket parent** : aucun
 - **Dépendances** : aucune (à faire quand aucun autre ticket ne modifie les fichiers `packages/i18n/src/messages/fr/` en même temps, sinon petite fusion à prévoir ; le test attrapera de toute façon les textes ajoutés ensuite)
@@ -109,7 +109,64 @@ Ce qui a été fait :
 - Branche nommée `feature/041-espaces-insecables` (consigne du lancement) et non `…-francais` comme écrit plus haut dans la fiche.
 - Le ticket 017 (en cours en parallèle) ajoutera des textes : le nouveau test les attrapera s'ils ne suivent pas la règle.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (16/12/2026)
+
+**Verdict : vert**. Les 35 textes suivent la règle, aucun mot ne change, l'arabe est intact, et le nouveau test attrape bien une mauvaise espace. Reste un défaut de mise en page plus ancien, que le ticket n'aggrave pas (BUG-007).
+
+### Tests (sur le poste, décision 43)
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (racine 55, i18n 100, domain 396, db 148, integrations 8, web 291 ; build réussi).
+- E2e touchés par le ticket (`E2E_PORT=3300`, tous les projets) : `pro-connexion`, `votre-profil`, `choisir-un-creneau`, `reserver-sans-compte`, `votre-lien` : 556 réussis, 104 sautés ; `vos-creneaux`, `agenda-jour`, `agenda-mois`, `agenda-semaine` : 333 réussis, 74 sautés, 1 dépassement de temps (WebKit ordinateur, `agenda-mois.spec.ts:765`, test axe des trois thèmes, limite de 300 s, poste chargé par d'autres agents). Ce test ne vérifie aucun texte : rejoué seul 2 fois, il réussit les 2 fois. Il n'est pas lié au ticket.
+- Suite complète laissée à la CI.
+
+### Critères d'acceptation
+- CA1 : ✅ comparaison par script entre `develop` et la branche : mêmes clés dans les 16 fichiers `fr`, 35 textes changés dans 9 fichiers. Une fois les espaces retirées, chaque texte est identique : aucun mot ne change. 34 × U+00A0 avant `:` et 1 × U+202F avant `?`. Forme ` ` / ` ` partout dans les JSON.
+- CA2 : ✅ `git diff develop -- packages/i18n/src/messages/ar` vide.
+- CA3 : ✅ un cas par fichier, dont la liste est lue à l'exécution. Le message d'échec donne le fichier, la clé et un extrait (voir les contre-épreuves).
+- CA4 : ✅ 6 cas refusés et 6 acceptés, ceux de la fiche plus `{day}·: …`. Preuve d'utilité refaite par la QA (voir plus bas).
+- CA5 : ✅ les 41 lignes de test changées : seule l'espace devant le signe passe de U+0020 à ` `. Aucune assertion retirée ni rendue plus souple (pas de `exact: false` ni de regex ajoutés), mêmes sélecteurs. La regex `/^Dernière mise à jour : /` est maintenant plus stricte qu'avant. Tests verts (voir plus haut).
+- CA6 : ✅ partie 3.5 de `principes.md` : tableau et précisions repris tels quels, renvoi à S-038.
+- CA7 : ✅ les 8 captures du développeur ont été regardées (C2 et P3, Argile et Nuit et safran, 320 px, 200 %). Aucune ligne ne commence par un signe (« Numéro étranger : », « Vérifiez ce numéro : il faut », « Le mardi : »), aucun carré. L'espace insécable normale se voit comme une espace ordinaire ; l'espace fine (« compte ? ») n'est pas dans ces captures.
+- CA8 : ⚠️ **non vérifié sur appareil** (téléphone du porteur, message WhatsApp de P4). Le test unitaire vérifie seulement que `wa.me/?text=` garde l'espace insécable (encodée `%C2%A0`) et que le texte relu est identique.
+
+### Conditions de vérification
+- Deux thèmes, 320 px, police à 200 % : ✅ (captures, et mesure de la QA dans les trois thèmes) ; état d'erreur de P3 et de C2 : ✅ ; hors ligne et valeurs extrêmes : sans objet.
+
+### Débordement de l'encadré d'erreurs de P3 (point signalé par le développeur)
+Confirmé, mais **le ticket ne l'aggrave pas**. Mesure de la QA (Chromium téléphone, 320 px, 200 %), bord droit de l'encadré à 288 px :
+- Nuit et safran : « Le mercredi : » à 316, « deux plages » à 301, « chevauchent. » à 317 ;
+- Encre : 302, 289 et 308 ;
+- Argile : seul « chevauchent. » dépasse, de 2 px.
+
+Avec des espaces ordinaires à la place des insécables, les chiffres sont identiques au pixel près. La colonne prend déjà la largeur de « chevauchent. », le plus long mot qu'on ne peut pas couper, et « Le mercredi : » tient dans cette largeur. La page ne défile pas de côté, donc le test de `vos-creneaux` reste vert. Fiche séparée : `BUG-007-p3-encadre-erreurs-deborde.md` (cosmétique, sans test reproducteur pour l'instant ; la piste et le test à écrire y sont décrits).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `french-spacing.test.ts` : une heure écrite « 10:30 » serait refusée, car la règle ne prévoit pas cette exception. C'est cohérent avec l'usage français (« 10 h 30 », déjà produit par `packages/domain`) et aucun texte n'en contient : rien à faire, c'est noté dans `docs/tests.md`.
+- `french-spacing.test.ts` : l'exception des signes collés vaut pour tout signe qui suit `: ; ! ?`, `»` compris (« oui ?» serait accepté). C'est conforme à la règle telle qu'elle est écrite ; à préciser par le PO si un tel texte apparaît un jour.
+- `captures-041.spec.ts` (hors CI) écrit les espaces insécables en caractère brut, pas en ` `. Sans effet, laissé tel quel.
+- Objet de l'e-mail du code avec une espace insécable : déjà signalé par le développeur ; à vérifier quand le vrai service d'envoi sera branché.
+
+### Petites corrections faites par la QA (commit séparé)
+- Les constantes `NO_BREAK_SPACE` et `NARROW_NO_BREAK_SPACE` du test contenaient le caractère invisible lui-même ; elles s'écrivent maintenant `" "` et `" "`. Dans `principes.md` 3.5 et dans cette fiche, « la forme ` ` / ` ` » s'affichait aussi comme deux espaces invisibles, ce qui rendait la consigne illisible : corrigé.
+
+### Contre-épreuves
+Toutes annulées ensuite, `git diff` vide.
+- Espace ordinaire remise dans `landing.cta.alreadyAccount`. Échec : `fr/landing.json, cta.alreadyAccount : « ? » sans U+202F avant : « avez déjà un compte ? »`.
+- Espace fine devant le `:` de `proSlots.error.summary.overlap`. Échec : `« Le {day}[U+202F]: deux plages se che »`.
+- Aucune espace dans `proLink.preparedMessage`. Échec.
+- Exception `//` retirée du test : « accepte : adresse web » échoue.
+- Exception des signes collés retirée : « accepte : signes collés » échoue.
+
+### Non vérifié
+- CA8 sur le téléphone du porteur (WhatsApp).
+- Rendu de l'espace fine U+202F sur une capture (le seul texte qui la porte est sur la page de présentation) ; vrai téléphone Android et iPhone.
+- Suite e2e complète (laissée à la CI, décision 43).
 
 ## Recette PO (JJ/MM/AAAA)
 
