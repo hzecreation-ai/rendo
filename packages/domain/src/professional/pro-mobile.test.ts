@@ -94,6 +94,35 @@ describe("saisie du numéro, sans analyse (utilisable dans le navigateur)", () =
     expect(cleanPhoneInput("abc")).toBe("abc");
   });
 
+  it("BUG-003 : retire les marques de direction, liants invisibles et espaces insécables d'un numéro collé", () => {
+    const cases: [string, string][] = [
+      ["\u202A06 61 23 45 67\u202C", "0661234567"],
+      ["\u200E+212 6 61 23 45 67\u200E", "+212661234567"],
+      ["\u200F0661234567", "0661234567"],
+      ["\u2066\u2067\u2068661234567\u2069", "661234567"],
+      ["\u202B\u202D\u202E0661234567", "0661234567"],
+      ["\u061C\u200B\u200C\u200D\u2060\uFEFF0661234567", "0661234567"],
+      ["06\u00A061\u202F23\u200745\u00A067", "0661234567"],
+      ["\u200E00212\u200E 06\u200E 61", "+212661"],
+      ["\u200F٠٦٦١٢٣٤٥٦٧\u200F", "0661234567"],
+    ];
+    for (const [input, cleaned] of cases) {
+      expect(cleanPhoneInput(input), JSON.stringify(input)).toBe(cleaned);
+    }
+  });
+
+  it("BUG-003 : numéro du professionnel collé avec des marques : accepté et remis en groupes", () => {
+    expect(parseProMobile("\u202A06 61 23 45 67\u202C")).toEqual({ ok: true, e164: "+212661234567" });
+    expect(parseProMobile("\u200F٠٦١٢٣٤٥٦٧٨\u200F")).toEqual({ ok: true, e164: "+212612345678" });
+    expect(parseProMobile("\u2066+212\u00A06\u00A012\u00A034\u00A056\u00A078\u2069")).toEqual({
+      ok: true,
+      e164: "+212612345678",
+    });
+    expect(groupMoroccanMobileInput("\u202A06 61 23 45 67\u202C")).toBe("6 61 23 45 67");
+    // Rien que des marques : le champ est vide pour l'œil, mais `trim` ne les retire pas.
+    expect(parseProMobile("\u200E\u202A\u202C").ok).toBe(false);
+  });
+
   it("remet en groupes un numéro qui a la forme d'un mobile, laisse le reste tel quel", () => {
     expect(groupMoroccanMobileInput("0661234567")).toBe("6 61 23 45 67");
     expect(groupMoroccanMobileInput("+212 661234567")).toBe("6 61 23 45 67");
