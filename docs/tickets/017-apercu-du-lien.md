@@ -1,6 +1,6 @@
 # Ticket 017 — Aperçu du lien quand il est collé dans WhatsApp ou Instagram
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-16, PR #34)
 - **Taille** : M (revue par l'architecte le 2026-12-15 : image fabriquée par professionnel, voir « Questions à l'architecte », question 3)
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : aucun

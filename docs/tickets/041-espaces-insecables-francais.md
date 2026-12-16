@@ -1,6 +1,6 @@
 # Ticket 041 — Français : espaces insécables avant « : ; ! ? » et dans les guillemets
 
-- **Statut** : revue + QA verte (16/12/2026) ; recette PO à faire
+- **Statut** : terminé — fusionné dans develop (2026-12-16, PR #36) ; recette PO à faire
 - **Taille** : S
 - **Ticket parent** : aucun
 - **Dépendances** : aucune (à faire quand aucun autre ticket ne modifie les fichiers `packages/i18n/src/messages/fr/` en même temps, sinon petite fusion à prévoir ; le test attrapera de toute façon les textes ajoutés ensuite)
