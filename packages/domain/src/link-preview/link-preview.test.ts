@@ -35,6 +35,9 @@ describe("écriture des initiales de l'image (ticket 017, CA2 bis)", () => {
     expect(initialsCells(initialsOf("نادية سلمي"))).toEqual(["ن", "س"]);
     expect(initialsCells(initialsOf("نادية"))).toEqual(["ن"]);
     expect(initialsCells(initialsOf("Nadia Tazi"))).toEqual(["NT"]);
+    // BUG-006 : article « ال » sauté, et une case par initiale dès qu'une est arabe.
+    expect(initialsCells(initialsOf("نادية التازي"))).toEqual(["ن", "ت"]);
+    expect(initialsCells(initialsOf("Coach كريم"))).toEqual(["C", "ك"]);
     expect(initialsCells("")).toEqual([]);
   });
 });

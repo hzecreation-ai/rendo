@@ -5,8 +5,8 @@ import {
   PROFESSION_MAX_LENGTH,
   checkDisplayName,
   checkProfession,
-  getDisplayInitials,
   groupMoroccanMobileInput,
+  initialsOf,
   isProfileCounterShown,
   normalizeProfileText,
 } from "@rdv/domain";
@@ -177,7 +177,8 @@ export function ProfileForm({
   const phoneHintId = `${FIELD_IDS.phone}-hint`;
   const previewName = normalizeProfileText(displayName);
   const previewProfession = normalizeProfileText(profession);
-  const initials = getDisplayInitials(previewName);
+  // Même règle que la page du client et l'aperçu du lien (S-039, BUG-006).
+  const initials = initialsOf(previewName);
 
   return (
     <div className="flex flex-1 flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,32.5rem)_20rem] min-[56em]:items-start min-[56em]:justify-center min-[56em]:gap-14 min-[56em]:px-10 min-[56em]:pt-10 min-[56em]:pb-14">

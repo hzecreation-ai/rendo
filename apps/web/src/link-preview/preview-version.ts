@@ -4,9 +4,13 @@ import type { AppLocale } from "@rdv/i18n";
 /**
  * Version du dessin des images d'aperçu (ticket 017, question 3 à l'architecte) : **à augmenter quand le dessin
  * change** (couleurs, mesures, polices ajoutées ou changées), pour que les nouveaux partages prennent le nouveau
- * dessin au lieu de l'image gardée en mémoire par les messageries.
+ * dessin au lieu de l'image gardée en mémoire par les messageries. **À augmenter aussi quand la règle des
+ * initiales (`initialsOf`) change** : la version ne dépend que du nom, pas des initiales qu'on en tire.
+ *
+ * 3 (BUG-006, 2026-12-16) : nouvelle règle des initiales (article « ال » sauté, « عبد » + mot suivant, espace dès
+ * qu'une initiale est arabe).
  */
-export const PREVIEW_IMAGE_DESIGN_VERSION = 2;
+export const PREVIEW_IMAGE_DESIGN_VERSION = 3;
 
 /** Ce dont dépend l'image d'un professionnel. */
 export interface PreviewVersionInput {

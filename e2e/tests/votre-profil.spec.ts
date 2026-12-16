@@ -226,6 +226,9 @@ test.describe("P2 en français", () => {
     await expect(preview).toContainText("Nadia Tazi");
     await expect(preview).toContainText("Coach");
     await expect(preview).not.toContainText(/61|\+212/);
+    // BUG-006 (S-039) : même règle que C1, l'article arabe « ال » est sauté.
+    await field.name(page).fill("نادية التازي");
+    await expect(preview).toContainText("ن ت");
 
     const longName = "Centre de soutien scolaire Les Jardins de la Réussite Fès";
     await field.name(page).fill(longName);
