@@ -494,6 +494,44 @@ test.describe("états (CA5)", () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByText(TEXT.fr.title)).toHaveCount(0);
   });
+
+  test("créneaux impossibles à calculer : message et « Réessayer », seule action, qui recharge la page", async ({
+    page,
+  }) => {
+    // Fuseau inconnu enregistré (donnée abîmée) : le calcul échoue, la page le dit au lieu de tomber en erreur.
+    const slug = newSlug();
+    createBookableProfessional({ slug, timeZone: "Mars/Olympus", ranges: EVERY_DAY });
+    const response = await page.goto(`/${slug}`);
+    expect(response?.status()).toBe(200);
+    await expect(
+      page.getByText("Les créneaux n'ont pas pu s'afficher. Réessayez dans un instant.", { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator("main button")).toHaveCount(1);
+    await expect(ui.strip(page)).toHaveCount(0);
+    await expect(ui.slotLinks(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "Réessayer" }).click();
+    await expect(page).toHaveURL(new RegExp(`/${slug}\\??$`));
+  });
+});
+
+test.describe("vie privée (revue + QA du 15/12/2026)", () => {
+  test("la page ne transmet rien des clients ni du compte du professionnel", async ({ page }) => {
+    const slug = newSlug();
+    const target = moroccoDay(2);
+    createBookableProfessional({
+      slug,
+      ranges: EVERY_DAY.filter((range) => range.weekday === target.weekday),
+    });
+    bookAppointment(slug, `${target.iso}T09:00:00Z`);
+    await page.goto(`/${slug}`);
+    await expect(ui.slotLinks(page)).toHaveCount(7);
+    // HTML complet, données transmises au navigateur comprises (charge utile de React).
+    const html = await page.content();
+    expect(html).not.toContain("Client e2e");
+    expect(html).not.toMatch(/\+2126\d{8}/);
+    expect(html).not.toContain(`${slug}@example.com`);
+    expect(html).not.toContain(`${target.iso}T09:00Z`);
+  });
 });
 
 test.describe("mise en page (CA1, CA12)", () => {
@@ -648,8 +686,17 @@ test.describe("clavier (CA11, CA12)", () => {
       await useLocale(context, baseURL, locale);
       await page.goto(`/${slug}`);
       await expect(ui.slotLinks(page).first()).toBeVisible();
+      const days = await ui
+        .dayLinks(page)
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+      const slots = await ui
+        .slotLinks(page)
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+      // Autant d'appuis que d'éléments attendus : le nombre de jours libres (4 ou 5) dépend de l'heure du passage
+      // (le dernier jour de l'horizon n'a d'heure libre que si l'heure de son créneau est déjà passée aujourd'hui).
+      const expectedCount = 2 + days.length + 1 + slots.length;
       const order: string[] = [];
-      for (let i = 0; i < 16; i += 1) {
+      for (let i = 0; i < expectedCount; i += 1) {
         await page.keyboard.press("Tab");
         order.push(
           await page.evaluate(() => {
@@ -658,16 +705,11 @@ test.describe("clavier (CA11, CA12)", () => {
           }),
         );
       }
-      const days = await ui
-        .dayLinks(page)
-        .evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
-      const slots = await ui
-        .slotLinks(page)
-        .evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
       const language = await page
         .getByRole("link", { name: TEXT[locale].otherLanguage })
         .getAttribute("href");
-      expect(order.slice(0, 2 + days.length + 1 + 8)).toEqual([
+      expect(slots).toHaveLength(8);
+      expect(order).toEqual([
         language,
         TEXT[locale].previousDays,
         ...days,
