@@ -19,7 +19,7 @@ Le serveur sait créer, pour un rendez-vous, un lien personnel (`MANAGE` vers `/
 - [x] CA1 : jeton aléatoire de 128 bits au moins, encodé pour une adresse ; seul son hash est enregistré ; comparaison en temps constant.
 - [x] CA2 : un jeton ne donne accès qu'à **son** rendez-vous et à **son** usage (`MANAGE` ou `JOIN_VIDEO`).
 - [x] CA3 : expiration après la fin de la fenêtre d'accès du rendez-vous (ticket 004) ; jeton expiré ou inconnu → refus sans dire lequel des deux.
-- [ ] CA4 : script de purge quotidienne dans `apps/jobs` (jetons expirés supprimés) ; programmé dans `render.yaml` une fois par jour.
+- [ ] CA4 : script de purge quotidienne dans `apps/jobs` (jetons expirés supprimés) ; programmé dans `render.yaml` une fois par jour. **Script fait ; programmation reportée au ticket 021-c** (décision de l'architecte du 2026-12-16 ci-dessous), activée sur la recette par le ticket « Passer la recette en payant ».
 - [x] CA5 : le jeton n'apparaît jamais dans les journaux.
 - [x] CA6 : tests (création, vérification, mauvais usage, expiration, purge) ; suite complète verte.
 
@@ -42,6 +42,8 @@ Aucun.
 Aucune.
 
 ## Décisions
+
+- 2026-12-16, architecte (question du chef de projet sur le CA4) : **option b**. Pas de tâche planifiée dédiée à la purge : la tâche unique de `apps/jobs` (toutes les 5 minutes, ticket 021-c) lance `daily-purge` pendant l'heure de 03:00 GMT, avec la purge des compteurs de limitation de débit. Détail et raisons dans la fiche 021-c (« Décisions », 2026-12-16). Pour ce ticket : le CA4 est **accepté avec le script seul** (`runDailyPurge`, `pnpm --filter @rdv/jobs job:purge`, testé) ; la programmation est **reportée au 021-c**, qui remplace le bloc en commentaire `rendo-recette-purge` de `render.yaml` par le bloc unique `rendo-recette-jobs`. Le bloc en commentaire laissé par ce ticket peut rester tel quel jusque-là (il n'est pas actif) ; la phrase de `docs/deploiement.md` (« Passer la recette en payant », purge) est à aligner sur cette décision : une seule tâche planifiée, pas de 1 $/mois de plus. La revue + QA ne bloque pas le ticket sur ce point.
 
 - 2026-12-15, architecte (après le ticket 032-b) : le hash du jeton est déjà en place dans `apps/web/src/server/access-token.ts` (SHA-256 en base64url) et lu par `findAccessLinkProfessional` (`@rdv/db`). Ici : déplacer `hashAccessToken` et la fabrication du jeton (`randomBytes(16).toString("base64url")`, 22 caractères) dans `packages/db` (fichier `access-links.ts`, exporté par `index.ts`), pour que la tâche planifiée `apps/jobs` utilise exactement le même hash ; `apps/web` l'importe de `@rdv/db` et `access-token.ts` est supprimé ; test : un jeton créé puis haché retrouve le thème par `findAccessLinkProfessional`. La comparaison en temps constant du CA1 est remplie par la recherche sur le hash dans un index unique : le noter, sans comparaison à part. Exception au cloisonnement : `docs/architecture.md`, partie 9.3.
 
