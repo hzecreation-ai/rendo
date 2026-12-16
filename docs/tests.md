@@ -621,6 +621,21 @@ Fichiers : `packages/domain/src/agenda/agenda-month.test.ts` (semaines de la gri
 
 Non couvert : téléphone Android du porteur (mode sombre forcé, police système au maximum, mise à jour en arrière-plan) ; iPhone réel ; lecteur d'écran réel ; arabe relu par un locuteur natif.
 
+### 7.14 Aperçu du lien dans WhatsApp et Instagram (ticket 017) — périmètre point 2, décisions 19, 29, 40.6 ; ADR 007 ; maquette `apercu-du-lien.md` partie 5
+Fichiers : `packages/domain/src/link-preview/link-preview.test.ts` (métier de la phrase, écriture et cases des initiales) ; `apps/web/src/link-preview/preview-metadata.test.ts` (balises), `preview-version.test.ts`, `preview-image-store.test.ts` (mémoire, réponses, journal), `preview-image.test.tsx` (pixels, poids, polices) ; `apps/web/src/styles/themes/preview-image-colors.test.ts` (couleurs = jetons CSS) ; e2e `apercu-du-lien.spec.ts` (requêtes comme les robots `WhatsApp/…` et `facebookexternalhit`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T17-01 | balises (CA1) | `og:title`, `og:description` (sans métier : « Choisissez… » ; métier finissant par un point : un seul point), `og:image` absolue `/api/apercu/{slug}/{10 hexa}` sans paramètre, `og:image:width/height/type/alt`, `og:site_name` « Rendo », `og:locale` `fr_MA`/`ar_MA`, `og:url`, `og:type` ; dans le `<head>`, avant 300 Ko, pour les deux robots ; langue du professionnel quel que soit le cookie du visiteur | unitaire + e2e |
+| T17-02 | image (CA2, CA2 bis, CA2 quater) | PNG 1200 × 630 ≤ 300 Ko dans 3 thèmes × fr/ar ; fond, filet safran, forme pleine à gauche en fr et à droite en ar, bord 4 px, pastille entière dans le carré 285–915, arrondis du thème ; initiales dans la pastille (contre-épreuve QA : colonne pleine forcée à gauche → les 3 tests `ar` échouent) | unitaire + e2e |
+| T17-03 | initiales (CA2 ter) | `initialsOf` de C1, jamais une seconde règle ; les tests ne figent pas « ن ا » (règle changée au BUG-006) : nom arabe sans article « نادية سلمي » → « ن س » | unitaire |
+| T17-04 | version et cache (CA2 quinquies) | version change avec nom, thème, langue ; adresse à jour `max-age=31536000, immutable` ; ancienne version → image actuelle `max-age=300` ; mémoire bornée à 100 images (contre-épreuve QA : borne + 1 → le test échoue) | unitaire + e2e |
+| T17-05 | échec et inconnu (CA2 sexies, CA3) | échec du dessin → image générique `max-age=300`, journal `{ professionalId, error }` sans nom ; lien inconnu ou compte en suppression → page 404 aux balises génériques, image 404 ; slugs bizarres (`%00`, `..%2F`, 3 000 caractères, majuscules, `rendo/1`, `api/1`) → 404 sans journal (essai QA au `curl`) | unitaire + e2e + essai |
+| T17-06 | vie privée (CA4) | aucun client, aucun numéro dans les balises ; nom absent de l'adresse de l'image | unitaire + e2e |
+| T17-07 | réseau | **aucune police cherchée sur Internet**, quelles que soient les initiales acceptées (Ɣ, Ɛ, Ẓ, ڭ, ݣ) : test désactivé, en échec à la revue + QA du 2026-12-16 (voir le ticket) | unitaire (désactivé) |
+
+Non couvert : essai réel dans WhatsApp (téléphone, WhatsApp Web) et Instagram (CA5) ; arabe relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
