@@ -70,6 +70,23 @@ describe("réservation par C2 (ticket 015)", () => {
     expect(await forProfessional(db, professional.id).listAppointments()).toHaveLength(1);
   });
 
+  // BUG-004 : deux insertions simultanées sur la contrainte d'exclusion peuvent finir en interblocage (40P01) au lieu
+  // de 23P01 ; le second client reçoit alors « réservation non enregistrée ». Échoue surtout sur une machine chargée.
+  // À réactiver avec la correction.
+  it.skip("BUG-004 : vingt paires de réservations simultanées, toujours un « booked » et un « créneau pris »", async () => {
+    for (let round = 0; round < 20; round += 1) {
+      const { professional, startsAt } = await bookableProfessional();
+      const outcomes = await Promise.all([
+        runBooking(request(professional, startsAt), services(professional)),
+        runBooking(request(professional, startsAt), services(professional)),
+      ]);
+      expect(
+        outcomes.map((outcome) => (outcome.kind === "backToSlots" ? outcome.reason : outcome.kind)).sort(),
+        `tour ${round + 1}`,
+      ).toEqual(["SLOT_TAKEN", "booked"]);
+    }
+  }, 120_000);
+
   it("le second client, après la réservation du premier : « créneau pris » aussi (et non « plus disponible »)", async () => {
     const { professional, startsAt } = await bookableProfessional();
     expect((await runBooking(request(professional, startsAt), services(professional))).kind).toBe("booked");
