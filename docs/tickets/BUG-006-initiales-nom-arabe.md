@@ -1,6 +1,6 @@
 # BUG-006 — Les initiales d'un nom arabe diffèrent entre P2, C1 et l'aperçu du lien (« نادية التازي » : « ن ت » sur P2, « ن ا » ailleurs)
 
-- **Statut** : en revue (corrections de la revue + QA rouge du 16/12/2026 faites)
+- **Statut** : revue + QA verte, à fusionner (contre-vérification du 16/12/2026)
 - **Gravité** : mineure (aucune donnée faussée ; la pastille que le professionnel voit en remplissant son profil n'est pas celle que voient ses clients, et presque tous les noms de famille arabes à article donnent « ا »)
 - **Taille** : S
 - **Étape** : 4
@@ -160,3 +160,15 @@ Mineur :
 - Non vérifié sur le téléphone du porteur ni dans WhatsApp réel (image d'aperçu).
 - C2 et C3 : pastille vérifiée par lecture du code (même appel), pas par un e2e propre.
 - Arabe relu par un locuteur natif.
+
+## Contre-vérification de la revue + QA (16/12/2026)
+
+**Verdict : vert.** Les trois remarques sont corrigées (65463ca) ; plus aucun écart d'ordre entre la pastille et l'image.
+
+- Diff 2fc56a2..65463ca relu : `dir="auto"` sur les trois pastilles (P2, C1, C2/C3) ; image en `row-reverse` seulement si la première initiale est arabe (`areInitialsRightToLeft`, dans le domaine, testée) ; allongement « ـ » retiré avant la recherche de l'initiale (« عبـد الله » se lit aussi « عبد ») ; `PREVIEW_IMAGE_DESIGN_VERSION` à 4, justifié (le dessin d'un nom mêlé change) ; e2e de P2 désormais probant (texte exact, « Studio 2 » → « S ») ; nouveaux e2e qui mesurent l'ordre des lettres dans la pastille de C1.
+- `pnpm check` : vert, 1 041 tests (domain 416, db 148, web 340, i18n 74, integrations 8, racine 55), build compris.
+- e2e liés, `E2E_PORT=3330` (`votre-profil`, `apercu-du-lien`, `initiales-pastille`, `choisir-un-creneau`, `reserver-sans-compte`) : 407 réussis, 93 sautés, 0 échec.
+- Mesure QA refaite (position des lettres dans la pastille de C1, Chromium et WebKit, téléphone et ordinateur, pages fr et ar) : « Coach كريم » → « C » à gauche partout ; « كريم Coach » → « ك » à droite partout ; « نادية التازي » → « ن » à droite partout. Image : même ordre, prouvé par le test en pixels de `preview-image.test.tsx` (« M ن », « ن M », trois thèmes) et par la capture `apercu-argile-nom-mele` (« C » à gauche).
+- Captures du développeur (Argile, `nom-mele`) : P2, C1 téléphone et image montrent « C ك » dans le même ordre, le « C » à gauche.
+- Contre-épreuve : `areInitialsRightToLeft` qui renvoie toujours vrai → 3 tests de `preview-image.test.tsx` échouent (un par thème) ; annulée, `git diff` vide.
+- Reste ouvert, hors périmètre : BUG-008 (nom loin de la pastille sur téléphone). Non vérifié : téléphone du porteur, WhatsApp réel, arabe relu par un locuteur natif.
