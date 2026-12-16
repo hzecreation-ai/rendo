@@ -549,6 +549,26 @@ Fichiers : `packages/domain/src/agenda/agenda-request.test.ts` (adresse, date, a
 
 Non couvert : CA3 (nom tapé pour le rendez-vous, `bookedName`) en attente du ticket 015 (`it.todo` et `test.fixme`) ; mise à jour à 30 s en temps réel (vérifiée avec une horloge simulée, T16a-11) ; erreur au premier affichage (4i, `loadFailed`) : demande une panne de la base, non testée automatiquement ; téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
 
+
+### 7.11 Agenda P5, affichage Semaine (ticket 016-b) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.4, 5 à 8
+Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts`, marqué `@views-visible`, lancé sur le deuxième serveur des tests (interrupteur `AGENDA_VIEWS_VISIBLE` allumé, projets « …-views ») ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T16b-01 | semaine et titre (CA1) | lundi à dimanche ; « 14 – 20 décembre 2026 », « 30 novembre – 6 décembre 2026 », « 28 décembre 2026 – 3 janvier 2027 » (fr et ar) ; flèches « Semaine précédente / suivante » d'une semaine, adresse `?view=week&date=…` ; « Aujourd'hui » → `/pro?view=week` | unitaire + e2e |
+| T16b-02 | bornes (CA3) | heure entière avant le premier début, après la dernière fin (plages de la semaine type, rendez-vous annulés compris) ; 8 h à 20 h sans plage ni rendez-vous ; heure de 8 em avec un rendez-vous de moins de 30 min ; heures « 9 h » / « 09:00 » en face de leur ligne | unitaire + e2e |
+| T16b-03 | blocs (CA4) | place = heure de début ; hauteur = durée (15, 30, 60, 120 min), 24 px au moins ; début – fin à partir de 90 min ; une ligne à 30 min ou moins ; mot court « Annulé » ; « … » dans le bloc, nom entier dans `title` et le nom lu ; nom tapé | e2e |
+| T16b-04 | chevauchements (CA5) | 2 blocs (actif avant annulé, côte à côte), 3 blocs, colonne libérée reprise, deux groupes le même jour, étendue affichée (24 px) ; 30 rendez-vous de 15 min : aucun ne se cache | unitaire + e2e |
+| T16b-05 | aujourd'hui (CA6, CA10) | en-tête aux couleurs `--color-today-bg` ; titre lu « aujourd'hui, mercredi 16 décembre » ; chaque jour une `<section>` titrée `h3` ; nom lu `appointmentLabelWithDay` avec le statut complet | e2e |
+| T16b-06 | liste (CA2, CA7) | sous 48 em de contenu (téléphone, 320 px, 200 % sur ordinateur) : sept jours l'un sous l'autre, lignes du Jour, jour vide « Aucun rendez-vous » sur une ligne, nombre à partir de 10 ; aucun débordement ; passé « Passé » | e2e |
+| T16b-07 | semaine vide (CA8) | téléphone : une carte `emptyWeek`, prochain rendez-vous, « Voir ce jour » ; ordinateur : grille vide et la carte dessous ; « Voir ce jour » ouvre l'affichage Jour à cette date | e2e |
+| T16b-08 | mise à jour (CA9) | nouveau dans la semaine : « Nouveau » sur le bloc, nom lu « Nouveau, … », annonce ; hors de la semaine : encadré et « Voir ce jour » | e2e |
+| T16b-09 | hors ligne | changer de semaine hors ligne : `periodLoadFailed` et « Réessayer », flèches utilisables | e2e |
+| T16b-10 | écran | arabe : lundi à droite, « 09:00 », plage écrite de gauche à droite, flèches retournées ; axe × 3 thèmes × fr/ar (semaine, semaine passée, semaine vide), sur téléphone (liste) et ordinateur (grille) ; aucune mention de fuseau | e2e |
+
+Contrastes (CA11), calculés à partir des valeurs des thèmes (formule WCAG) : mot « Réservé » sur fond doux 5,10:1 (Argile), 5,38:1 (Nuit et safran), 5,75:1 (Encre) ; « Confirmé » 5,22 / 5,50 / 5,88 ; texte des blocs 13,1 / 14,4 / 16,4 ; annulés (texte pâle sur gris) 6,03 / 6,25 / 5,60 ; passés (texte pâle sur blanc) 7,10 / 7,37 / 6,61. Aucune valeur sous 4,5:1 ; axe sans violation « color-contrast ».
+
+Non couvert : téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif ; mode sombre forcé (016-c).
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

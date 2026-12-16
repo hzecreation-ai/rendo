@@ -1,6 +1,6 @@
 # Ticket 016-b — Agenda : affichage Semaine (P5)
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : 016 (agenda en trois affichages)
@@ -74,13 +74,36 @@ Aucune.
   - **Chevauchements** (CA5), fonction pure de `@rdv/domain` : regrouper les blocs d'un même jour qui se chevauchent de proche en proche ; dans chaque groupe, colonnes attribuées par début croissant, l'actif avant l'annulé ; chaque bloc reçoit sa colonne et le nombre de colonnes de son groupe (largeur = 1 / nombre). Le chevauchement se calcule sur l'étendue **affichée** (hauteur minimale de 24 px comprise). Tests : 2 blocs (un annulé, un actif), 3 blocs, deux groupes séparés le même jour.
   - **Interrupteur, tests de bout en bout « allumé »** (CA13) : ce ticket ajoute à `e2e/playwright.config.ts` un **deuxième serveur** (même build, port `E2E_PORT + 1`, même base, sans recharger le jeu de démonstration, `AGENDA_VIEWS_VISIBLE=true`) et un projet Playwright qui n'y lance que les tests de l'agenda marqués « affichages visibles » ; les autres tests restent sur le premier serveur, éteint. En local, pour les captures : `AGENDA_VIEWS_VISIBLE=true` dans `.env.local`.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 16/12/2026)
+
+L'affichage Semaine existe, caché derrière l'interrupteur `AGENDA_VIEWS_VISIBLE` (défaut toujours faux) : `/pro?view=week&date=…` (interrupteur allumé) montre la semaine du lundi au dimanche, en **grille** quand la zone de contenu fait au moins 48 em (requête de conteneur `@container/agenda`, qui suit la taille du texte), sinon en **liste** des sept jours. Les deux sont dans la page, une seule est affichée (même période, mêmes données) : pas de clignotement. Toutes les heures et la place des blocs sont calculées par le serveur ; le navigateur n'utilise jamais `Intl` avec le fuseau du Maroc.
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/agenda/agenda-week.ts` (nouveau) : `getWeekDays`, `getMinuteOfDay`, `getDayMinutes`, `computeWeekGridBounds` (CA3), `getMinBlockExtentMin`, `layoutWeekBlocks` (CA5, chevauchements sur l'étendue affichée), `formatWeekRange` (titre `weekRange`), `formatWeekdayHeader`, `formatGridHour` ; ses tests `agenda-week.test.ts` (24) ; export dans `index.ts`.
+- Serveur : `apps/web/src/agenda/agenda-payload.ts` (chaque rendez-vous porte son jour, son jour écrit, ses minutes de début et de fin ; `week` : bornes, heures, sept jours, colonne de chaque bloc ; `null` hors Semaine) ; `apps/web/src/server/agenda/load-agenda.ts` (`buildWeekGrid`, plages déjà lues par `listWeeklyAvailabilities`) et ses tests (6 de plus).
+- Écran : `apps/web/src/app/(app)/pro/(espace)/(menu)/agenda-week.tsx` (nouveau : grille, blocs, liste) ; `agenda-screen.tsx` (titre `weekRange`, flèches `prev.week` / `next.week`, nombre du titre en Jour seulement, encadré filtré sur la période affichée, carte de période vide commune Jour / Semaine, annonce avec le jour du rendez-vous).
+- Textes : `packages/i18n/src/messages/{fr,ar}/proAgenda.json` (8 clés du ticket, textes exacts).
+- Tests de bout en bout : `e2e/playwright.config.ts` (**deuxième serveur**, port `E2E_PORT + 1`, même build et même base, `AGENDA_VIEWS_VISIBLE=true` ; quatre projets « …-views » qui ne lancent que les tests marqués `@views-visible` ; les quatre projets d'origine les excluent) ; `e2e/tests/agenda-semaine.spec.ts` (nouveau, 16 tests) ; `e2e/tests/captures-016b.spec.ts` (nouveau, sur demande).
+- `docs/tests.md` partie 7.11.
 
 ### Comment tester
+- `pnpm check` puis `E2E_PORT=3200 pnpm test:e2e` (démarre aussi le serveur « allumé » sur 3201).
+- Seulement la semaine : depuis `e2e/`, `E2E_PORT=3200 pnpm exec playwright test agenda-semaine --project=chromium-desktop-views --project=chromium-phone-views` (le site construit).
+- À la main : `AGENDA_VIEWS_VISIBLE=true` dans `.env.local` (non modifié par ce ticket), `pnpm dev`, `/pro?view=week`.
+- Captures (non versionnées) : depuis `e2e/`, `CAPTURES_DIR=../docs/captures/016-b pnpm exec playwright test captures-016b --project=chromium-phone-views --project=chromium-desktop-views` ; 12 captures faites dans `docs/captures/016-b/` : 1a (Argile fr ordinateur), 1b (Encre ar ordinateur), 2c (Argile fr téléphone), 2d (Encre ar téléphone), Nuit et safran fr ordinateur, 4d, 4e, 4j, police à 200 % fr et ar (téléphone et ordinateur).
 
 ### Points d'attention pour la revue
+- **« Voir ce jour » ouvre l'affichage Jour** à cette date (encadré « nouveau » et carte de période vide), sans écrire le cookie : lecture de la maquette, partie 2.2 (« Ouvrir un jour depuis le mois, ou “Voir ce jour”, ne change pas ce choix »). Interrupteur éteint, rien ne change (l'adresse reste `/pro?date=…`). À confirmer par le PO.
+- Titres des jours de la **liste** : mêmes formes que l'affichage Jour (« Aujourd'hui · Mardi 15 décembre », « Demain, mercredi 16 décembre », « Jeudi 17 décembre ») ; les `h3` de la **grille** sont lus « mardi 15 décembre » / « aujourd'hui, mardi 15 décembre » (`todayHeading`, CA10).
+- Nom lu d'un bloc : `appointmentLabelWithDay`, première lettre en majuscule (« Lundi 14 décembre, … », « Nouveau, mercredi … », comme la maquette, partie 7).
+- Blocs de 31 à 59 min avec une heure de 4 em : la troisième ligne (mot du statut) peut être coupée par la hauteur du bloc ; le statut reste dans le nom lu, l'affichage Jour et la liste. La maquette ne prévoit pas ce cas : à voir par le designer.
+- Hauteur minimale d'un bloc écrite en em (1,5 em = 24 px à la taille normale ; plus grande quand la police grandit).
+- Contrastes (CA11) calculés à partir des valeurs des thèmes (formule WCAG), tous au-dessus de 4,5:1 : « Réservé » sur fond doux 5,10:1 (Argile, valeur confirmée), 5,38 (Nuit et safran), 5,75 (Encre) ; détail dans `docs/tests.md` 7.11. axe ne signale rien dans les trois thèmes.
+- Mode sombre : `color-scheme: light` inchangé ; forcé sur appareil au 016-c.
+- Interrupteur : rien n'est ajouté à `.env.example` (déjà signalé au 016-a ; ligne commentée `AGENDA_VIEWS_VISIBLE=` à ajouter par le chef de projet ou le devops).
+- CI : le deuxième serveur démarre dans chaque partie (`--shard`) ; quelques secondes de plus par partie.
+- Suite au 16/12/2026 : `pnpm check` vert (domaine 383, base 136, web 268, i18n 53, intégrations 8, autres 55) ; un premier passage avait 1 échec dans `booking-services.int.test.ts` (deux réservations concurrentes, ticket 015, hors de ce ticket, base `rdv_test` partagée avec d'autres agents), réussi 3 fois sur 3 rejoué seul, puis `pnpm check` entier vert. `E2E_PORT=3200 pnpm test:e2e` : **1275 réussis, 0 échec**, 625 sautés (captures sur demande, tests réservés au téléphone ou à l'ordinateur).
+- **Non vérifié sur appareil** (téléphone Android du porteur) ; lecteur d'écran réel non essayé ; arabe non relu par un locuteur natif.
 
 ## Revue + QA (JJ/MM/AAAA)
 
