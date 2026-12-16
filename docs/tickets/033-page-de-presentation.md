@@ -1,6 +1,6 @@
 # Ticket 033 — Page de présentation du produit
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-15, PR #18)
 - **Taille** : M
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun

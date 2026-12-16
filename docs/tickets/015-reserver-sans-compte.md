@@ -1,6 +1,6 @@
 # Ticket 015 — Le client réserve sans compte (écrans C2 « Vos coordonnées » et C3 « Rendez-vous réservé »)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-16, PR #26)
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : aucun

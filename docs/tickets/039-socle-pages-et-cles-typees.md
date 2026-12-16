@@ -1,6 +1,6 @@
 # Ticket 039 — Socle des pages : mise en page de l'application à part, clés de traduction vérifiées
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-15, PR #14)
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
