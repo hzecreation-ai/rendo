@@ -709,13 +709,7 @@ test.describe("clavier (CA11, CA12)", () => {
         .getByRole("link", { name: TEXT[locale].otherLanguage })
         .getAttribute("href");
       expect(slots).toHaveLength(8);
-      expect(order).toEqual([
-        language,
-        TEXT[locale].previousDays,
-        ...days,
-        TEXT[locale].nextDays,
-        ...slots,
-      ]);
+      expect(order).toEqual([language, TEXT[locale].previousDays, ...days, TEXT[locale].nextDays, ...slots]);
       const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
       expect(outline).not.toBe("none");
     });
