@@ -163,7 +163,7 @@ L'agenda réel remplace l'agenda provisoire sur `/pro` : affichage Jour, menu de
 - Captures (non versionnées) : depuis `e2e/`, `CAPTURES_DIR=../docs/captures/016-a pnpm exec playwright test captures-016a --project=chromium-phone --project=chromium-desktop` ; 20 captures faites dans `docs/captures/016-a/` (matrice réduite, encadré 1c, 4a, 4b, 4c, hors ligne 4g, 320 px et 200 % fr/ar).
 
 ### Points d'attention pour la revue
-- **CA3 (`bookedName`) en attente du 015** : le nom passe par `agendaDisplayNameOf` (aujourd'hui `client.displayName`) ; le ticket fusionné en second y branche `bookedName`. `it.todo` (intégration) et `test.fixme` (e2e) l'attendent.
+- **CA3 (`bookedName`)** : branché le 16/12/2026 après la fusion du 015 (voir « Fusion de develop et CA3 » ci-dessous).
 - **Seuil du menu à 21 em au lieu de 26 em** (CA11) : un téléphone de 360 px ne fait que 22,5 em ; à 26 em, tous les téléphones auraient eu « Menu » en haut au lieu des onglets. Mesuré sur le cadre entier, en em : la police agrandie (200 %) bascule bien sur « Menu ». À confirmer par le designer.
 - **Hors périmètre strict, signalé : P4 au téléphone** (`lien/link-share.tsx`) : la barre « Partager sur WhatsApp / Copier », collée en bas, passait sous les onglets du menu (vu dans WebKit). Elle se pose maintenant au-dessus : `tab-bar-height.tsx` publie la hauteur des onglets dans `--pro-tab-bar-height` (0 quand ils sont cachés), lue par la barre de P4.
 - Nom lu des lignes : texte caché pour le lecteur d'écran plutôt qu'un `aria-label` (axe signalait « label-content-name-mismatch »), le texte visible est caché au lecteur d'écran.
@@ -176,6 +176,15 @@ L'agenda réel remplace l'agenda provisoire sur `/pro` : affichage Jour, menu de
 - Suite au 16/12/2026 : `pnpm check` vert (domaine 319, base 125 + 1 en attente, web 223, i18n 44, intégrations 8, 55 autres) ; `pnpm test:e2e` : 932 réussis, 14 dépassements de délai dans WebKit (et un Chromium) pendant que d'autres agents tournaient, tous réussis rejoués seuls (`votre-lien`, `theme-du-professionnel`, `agenda-jour` : 238 réussis, 2 workers).
 - Tests e2e de l'agenda : délai porté à 120 s (plusieurs comptes par test ; BUG-002).
 - **Non vérifié sur appareil** (téléphone Android du porteur) ; lecteur d'écran réel non essayé ; arabe non relu par un locuteur natif.
+
+### Fusion de develop et CA3 (développeur, 16/12/2026)
+- `git merge develop` (tickets 014 et 015, PR #26). Deux conflits, les deux côtés gardés : `packages/domain/src/index.ts` (exports 014, 015 puis 016-a) et `e2e/tests/helpers/database.ts` (`addAppointments` du 016-a, puis `createBookableProfessional`, `bookAppointment`, `readJson`, `readAppointments` du 014/015).
+- **CA3** : `agendaDisplayNameOf` (`packages/db/src/professional-scope.ts`) lit `Appointment.bookedName` ; `AGENDA_APPOINTMENT_SELECT` ne lit plus la fiche du client. L'écran provisoire du rendez-vous passe par la même fonction (`getAgendaAppointment`).
+- Tests en attente activés : intégration `agenda-scope.int.test.ts` (fiche « Yasmine », rendez-vous sous « Adam » → « Adam » dans la liste et le rendez-vous ; l'ancien test « nom de la fiche » est retiré) ; e2e `agenda-jour.spec.ts` (ligne et écran du rendez-vous montrent « Adam », jamais « Yasmine »).
+- `bookedName` est obligatoire au schéma : fourni par le SQL des e2e (`addAppointments` : `name` = nom tapé, `clientName` facultatif = nom de la fiche) et par l'aide des tests d'intégration (`bookedName` « Rendez-vous chez … », distinct du nom de la fiche, pour qu'un retour à la fiche se voie).
+- Le nom très long du test « 320 px et police à 200 % » faisait 61 caractères : refusé par la contrainte de la base du 015 ; ramené à 60 (`slice(0, 60)`, comme le test de la ligne).
+- Suite : `pnpm check` vert (domaine 352 + 1 sauté, base 136, web 262, i18n 53, intégrations 8, 55 autres). `E2E_PORT=3180 pnpm test:e2e` : 1214 réussis, 565 sautés, 13 échecs, dont 8 dus au nom de 61 caractères (corrigé, les 8 réussis rejoués) et 5 dépassements de délai dans WebKit ordinateur (`votre-lien.spec.ts`, pendant que d'autres agents tournaient), réussis rejoués seuls avec un worker.
+- **Non vérifié sur appareil.**
 
 ## Revue + QA (16/12/2026)
 

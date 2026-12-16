@@ -499,9 +499,21 @@ test.describe("agenda, affichage Jour", () => {
     await expect(ui.next(page)).toBeFocused();
   });
 
-  test.fixme("nom affiché = nom tapé pour le rendez-vous (Appointment.bookedName), jamais celui de la fiche", async () => {
-    // CA3 : à écrire avec le ticket 015 (colonne `bookedName`) : une fiche « Yasmine », un rendez-vous réservé sous
-    // le nom « Adam » → l'agenda montre « Adam ». Le nom passe par une seule fonction (`agendaDisplayNameOf`).
+  test("nom affiché = nom tapé pour le rendez-vous (Appointment.bookedName), jamais celui de la fiche", async ({
+    page,
+  }) => {
+    // CA3 : une fiche « Yasmine », un rendez-vous réservé sous le nom « Adam » → l'agenda montre « Adam », dans la
+    // ligne comme sur l'écran du rendez-vous. Le nom passe par une seule fonction (`agendaDisplayNameOf`).
+    await openAgenda(page, {
+      path: `${AGENDA_PATH}?date=${isoDay(1)}`,
+      appointments: [{ name: "Adam", clientName: "Yasmine", startsAt: at(1, 10) }],
+    });
+    await expect(ui.rows(page)).toHaveCount(1);
+    await expect(ui.rows(page).first().getByText("Adam", { exact: true })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("Yasmine");
+    await ui.rows(page).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Adam" })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("Yasmine");
   });
 });
 
@@ -612,7 +624,8 @@ test.describe("agenda : thèmes, petit écran, police agrandie, valeurs extrême
     }) => {
       const t = TEXT[locale];
       await page.setViewportSize({ width: 320, height: 640 });
-      const longName = "Abdelkader Ben Mohamed El Ouazzani Chahdi Alaoui Bennani Tazi";
+      // 60 caractères : le maximum de `bookedName` (contrainte de la base, ticket 015).
+      const longName = "Abdelkader Ben Mohamed El Ouazzani Chahdi Alaoui Bennani Tazi".slice(0, 60);
       await openAgenda(page, {
         baseURL,
         theme: "NIGHT_SAFFRON",

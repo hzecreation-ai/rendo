@@ -30,12 +30,18 @@ async function side(name: string, phone: string): Promise<Side> {
 async function appointment(
   owner: Side,
   startsAt: string,
-  options: { status?: "BOOKED" | "CONFIRMED" | "CANCELLED"; createdAt?: string; durationMin?: number } = {},
+  options: {
+    status?: "BOOKED" | "CONFIRMED" | "CANCELLED";
+    createdAt?: string;
+    durationMin?: number;
+    bookedName?: string;
+  } = {},
 ) {
   const isCancelled = options.status === "CANCELLED";
   return db.appointment.create({
     data: {
       ...testAppointmentData(owner.pro.id, owner.client.id, new Date(startsAt), options.durationMin ?? 60),
+      bookedName: options.bookedName ?? `Rendez-vous chez ${owner.pro.displayName}`,
       status: options.status ?? "BOOKED",
       cancelledAt: isCancelled ? new Date(startsAt) : null,
       cancelledBy: isCancelled ? "CLIENT" : null,
@@ -71,23 +77,31 @@ describe("listAgendaAppointments", () => {
     expect(await b.scope.listAgendaAppointments({ from: DAY_FROM, to: DAY_TO })).toEqual([]);
   });
 
-  it("nom affiché : celui de la fiche tant que le ticket 015 n'a pas ajouté le nom tapé", async () => {
-    await appointment(a, "2031-03-10T09:00:00Z");
+  // CA3 : `agendaDisplayNameOf` est la seule fonction qui choisit le nom ; elle lit `Appointment.bookedName`.
+  it("nom affiché = nom tapé pour le rendez-vous (bookedName), jamais celui de la fiche (ticket 015)", async () => {
+    const yasmine = await a.scope.findOrCreateClient({ displayName: "Yasmine", phoneE164: "+212600000102" });
+    const booked = await db.appointment.create({
+      data: {
+        ...testAppointmentData(a.pro.id, yasmine.id, new Date("2031-03-10T09:00:00Z")),
+        bookedName: "Adam",
+      },
+    });
     const [first] = await a.scope.listAgendaAppointments({ from: DAY_FROM, to: DAY_TO });
-    expect(first?.displayName).toBe("Client de Professionnel A");
+    expect(first?.displayName).toBe("Adam");
+    expect((await a.scope.getAgendaAppointment(booked.id))?.displayName).toBe("Adam");
+    expect(
+      JSON.stringify(await a.scope.listAgendaAppointments({ from: DAY_FROM, to: DAY_TO })),
+    ).not.toContain("Yasmine");
   });
-
-  // CA3 : à brancher sur `Appointment.bookedName` par le ticket fusionné en second (015 ou 016-a), dans
-  // `agendaDisplayNameOf` (seule fonction qui choisit le nom). Test à écrire alors : une fiche « Yasmine »,
-  // un rendez-vous réservé sous le nom « Adam » → l'agenda montre « Adam ».
-  it.todo("nom affiché = nom tapé pour le rendez-vous (bookedName), jamais celui de la fiche (ticket 015)");
 });
 
 describe("getAgendaAppointment", () => {
   it("A lit son rendez-vous ; celui de B se comporte comme un identifiant inexistant", async () => {
     const mine = await appointment(a, "2031-03-10T09:00:00Z");
     const theirs = await appointment(b, "2031-03-10T09:00:00Z");
-    expect((await a.scope.getAgendaAppointment(mine.id))?.displayName).toBe("Client de Professionnel A");
+    expect((await a.scope.getAgendaAppointment(mine.id))?.displayName).toBe(
+      "Rendez-vous chez Professionnel A",
+    );
     expect(await a.scope.getAgendaAppointment(theirs.id)).toBeNull();
     expect(await a.scope.getAgendaAppointment("pas-un-uuid")).toBeNull();
   });
@@ -131,10 +145,10 @@ describe("listNewActiveAppointments", () => {
     const query = { createdAfter: new Date(since), startsFrom: DAY_FROM, take: 20 };
     const list = await a.scope.listNewActiveAppointments(query);
     expect(list.map((item) => item.id)).toEqual([sooner.id, later.id]);
-    expect(list[0]?.displayName).toBe("Client de Professionnel A");
+    expect(list[0]?.displayName).toBe("Rendez-vous chez Professionnel A");
     expect(await a.scope.listNewActiveAppointments({ ...query, take: 1 })).toHaveLength(1);
     expect((await b.scope.listNewActiveAppointments(query)).map((item) => item.displayName)).toEqual([
-      "Client de Professionnel B",
+      "Rendez-vous chez Professionnel B",
     ]);
   });
 });

@@ -128,19 +128,18 @@ const AGENDA_APPOINTMENT_SELECT = {
   status: true,
   cancelledBy: true,
   createdAt: true,
-  client: { select: { displayName: true } },
+  bookedName: true,
 } as const;
 
-type AgendaAppointmentRow = Omit<AgendaAppointment, "displayName"> & { client: { displayName: string } };
+type AgendaAppointmentRow = Omit<AgendaAppointment, "displayName"> & { bookedName: string };
 
 /**
  * Nom affiché d'un rendez-vous dans l'agenda : **seule** fonction qui le choisit (ticket 016-a, CA3 ; S-037).
- * La règle est le nom tapé pour ce rendez-vous (`Appointment.bookedName`, ticket 015), jamais le nom de la fiche.
- * Tant que la colonne du ticket 015 n'existe pas, le nom de la fiche est le seul disponible ; le ticket fusionné
- * en second remplace ici `client.displayName` par `bookedName` (et dans `AGENDA_APPOINTMENT_SELECT`).
+ * La règle est le nom tapé pour ce rendez-vous (`Appointment.bookedName`, ticket 015), jamais le nom de la fiche
+ * du client (`Client.displayName`), qui garde le premier nom donné.
  */
 function agendaDisplayNameOf(row: AgendaAppointmentRow): string {
-  return row.client.displayName;
+  return row.bookedName;
 }
 
 function toAgendaAppointment(row: AgendaAppointmentRow): AgendaAppointment {
