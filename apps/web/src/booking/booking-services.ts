@@ -1,0 +1,45 @@
+import {
+  BookingKeyTakenError,
+  type DbClient,
+  forProfessional,
+  type PublicProfessional,
+  SlotTakenError,
+} from "@rdv/db";
+import { consumeRateLimit } from "../server/rate-limit";
+import type { BookingServices } from "./booking-flow";
+import { checkSlotAt } from "./free-slots-loader";
+
+export interface BookingServiceDependencies {
+  db: DbClient;
+  professional: Pick<PublicProfessional, "id" | "timeZone" | "appointmentDurationMin">;
+  rateLimitHashKey: string;
+}
+
+/** Services réels de l'envoi de C2 : la base (couche « par professionnel »), la limitation de débit, le journal. */
+export function createBookingServices(deps: BookingServiceDependencies): BookingServices {
+  const scope = forProfessional(deps.db, deps.professional.id);
+  return {
+    now: () => new Date(),
+
+    findByBookingKey: (bookingKey) => scope.findAppointmentByBookingKey(bookingKey),
+
+    consumeRateLimit: (rule, subject) => consumeRateLimit(deps.db, deps.rateLimitHashKey, rule, subject),
+
+    checkSlot: (startsAt) => checkSlotAt(deps.db, deps.professional, startsAt, new Date()),
+
+    async book(booking) {
+      try {
+        return { appointmentId: await scope.bookAppointment(booking) };
+      } catch (error) {
+        if (error instanceof SlotTakenError) return { conflict: "SLOT_TAKEN" };
+        if (error instanceof BookingKeyTakenError) return { conflict: "BOOKING_KEY_TAKEN" };
+        throw error;
+      }
+    },
+
+    log(level, message, details) {
+      if (level === "error") console.error(message, details);
+      else console.warn(message, details);
+    },
+  };
+}

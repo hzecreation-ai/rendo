@@ -17,7 +17,15 @@ export {
   type AccessLinkProfessional,
   type PublicProfessional,
 } from "./public-lookups";
-export { PhoneTakenError, RecordNotFoundError, SlotTakenError, isSlotOverlapError } from "./errors";
+export {
+  BookingKeyTakenError,
+  PhoneTakenError,
+  RecordNotFoundError,
+  SlotTakenError,
+  isSlotOverlapError,
+} from "./errors";
+// Ticket 015 : page « Rendez-vous réservé » (C3), lue par un identifiant signé et le professionnel du lien.
+export { findBookingReceipt, type BookingReceipt } from "./booking-receipt";
 // Ticket 009 : compte du professionnel connecté et écran P2 (aucune lecture de `Client` ni d'`Appointment`).
 export {
   findProAccountByUserId,
@@ -32,9 +40,12 @@ export {
   forProfessional,
   type AgendaAppointment,
   type AppointmentStatusChange,
+  type BookingByKey,
   type ClientIdentity,
   type InstantRange,
   type NewAppointment,
+  type NewBooking,
+  type NewBookingReminder,
   type NewWeeklyAvailability,
   type ProfessionalProfileChanges,
   type ProfessionalScope,

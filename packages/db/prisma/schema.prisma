@@ -246,8 +246,13 @@ model Appointment {
   /// Recopié de la plage au moment de la réservation.
   mode           AppointmentMode
   status         AppointmentStatus @default(BOOKED)
-  /// Fuseau IANA donné par le navigateur du client.
-  clientTimeZone String
+  /// Fuseau IANA donné par le navigateur du client ; vide s'il est inconnu (sans JavaScript, ticket 015).
+  clientTimeZone String?
+  /// Nom tapé sur C2 pour CE rendez-vous (1 à 60 caractères, contrainte CHECK) ; la fiche `Client` garde son
+  /// premier nom (ticket 015, CA4).
+  bookedName     String
+  /// Clé de réservation tirée par le serveur au rendu de C2 : un double envoi ne crée qu'un rendez-vous (ticket 015).
+  bookingKey     String?           @unique @db.Uuid
   videoRoomName  String?           @unique
   confirmedAt    DateTime?         @db.Timestamptz(3)
   cancelledAt    DateTime?         @db.Timestamptz(3)

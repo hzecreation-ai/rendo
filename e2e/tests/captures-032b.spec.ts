@@ -41,7 +41,7 @@ test.describe("captures du ticket 032-b", () => {
   }
 
   for (const slug of ["demo-salma", "demo-karim", "demo-yasmine"]) {
-    test(`page du lien provisoire ${slug}`, async ({ page, isMobile }) => {
+    test(`page du lien (écran C1 depuis le ticket 014) ${slug}`, async ({ page, isMobile }) => {
       await page.goto(`/${slug}`);
       await shoot(page, `lien-${slug}-fr-${device(isMobile)}`);
     });

@@ -78,8 +78,10 @@ export function addWeeklyAvailability(email: string): void {
 
 /** Rendez-vous préparé pour un test de l'agenda (ticket 016-a). Instants en UTC (le Maroc est à GMT). */
 export interface TestAppointment {
-  /** Nom de la fiche du client (nom affiché tant que le ticket 015 n'a pas ajouté le nom tapé). */
+  /** Nom tapé pour ce rendez-vous (`Appointment.bookedName`) : celui que l'agenda affiche (CA3). */
   name: string;
+  /** Nom de la fiche du client ; par défaut le même que `name`. */
+  clientName?: string;
   startsAt: Date;
   durationMin?: number;
   mode?: "VIDEO" | "IN_PERSON";
@@ -106,14 +108,122 @@ export function addAppointments(email: string, appointments: readonly TestAppoin
       `WITH p AS (SELECT p."id" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
       `WHERE u."email" = ${sqlText(email)}), ` +
       `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
-      `SELECT gen_random_uuid(), p."id", ${sqlText(appointment.name)}, '${uniqueMobile()}' FROM p ` +
+      `SELECT gen_random_uuid(), p."id", ${sqlText(appointment.clientName ?? appointment.name)}, '${uniqueMobile()}' FROM p ` +
       `RETURNING "id", "professionalId") ` +
       `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
-      `"clientTimeZone", "cancelledBy", "cancelledAt") ` +
+      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
       `SELECT gen_random_uuid(), c."professionalId", c."id", '${appointment.startsAt.toISOString()}', ` +
       `'${endsAt.toISOString()}', '${appointment.mode ?? "VIDEO"}', '${status}', 'Africa/Casablanca', ` +
+      `${sqlText(appointment.name)}, ` +
       `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c;`
     );
   });
   runSql(statements.join("\n"));
+}
+
+/** Plage hebdomadaire d'un professionnel de test (0 = dimanche … 6 = samedi, heures « HH:MM » du Maroc). */
+export interface TestRange {
+  weekday: number;
+  start: string;
+  end: string;
+  mode: "VIDEO" | "IN_PERSON";
+}
+
+/**
+ * Professionnel prêt à recevoir des réservations (écran C1, ticket 014) : compte, profil et plages, sans passer par
+ * P1 à P3. Valeurs fabriquées par les tests seulement (lien, nom, métier, durée, fuseau, thème).
+ */
+export function createBookableProfessional(options: {
+  slug: string;
+  displayName?: string;
+  profession?: string;
+  theme?: ProfessionalTheme;
+  durationMin?: number;
+  timeZone?: string;
+  ranges: TestRange[];
+}): void {
+  const {
+    slug,
+    displayName = "Nadia Tazi",
+    profession = "Professeure de mathématiques",
+    theme = "CLAY",
+    durationMin = 60,
+    timeZone = "Africa/Casablanca",
+    ranges,
+  } = options;
+  const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+  const rangeRows = ranges
+    .map(
+      (range) =>
+        `(gen_random_uuid(), (SELECT "id" FROM p), ${range.weekday}, '${range.start}', '${range.end}', '${range.mode}')`,
+    )
+    .join(", ");
+  runSql(
+    `WITH u AS (INSERT INTO "User" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt") ` +
+      `VALUES (gen_random_uuid(), ${quote(displayName)}, '${slug}@example.com', true, now(), now()) RETURNING "id"), ` +
+      `p AS (INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug", "theme", ` +
+      `"appointmentDurationMin", "timeZone") SELECT gen_random_uuid(), "id", ${quote(displayName)}, ` +
+      `${quote(profession)}, '${slug}', '${theme}', ${durationMin}, '${timeZone}' FROM u RETURNING "id") ` +
+      (ranges.length > 0
+        ? `INSERT INTO "WeeklyAvailability" ("id", "professionalId", "weekday", "startLocal", "endLocal", "mode") VALUES ${rangeRows};`
+        : `SELECT "id" FROM p;`),
+  );
+}
+
+/** Rendez-vous pris chez le professionnel de ce lien, à cet instant (ticket 014 : heure qui n'est plus libre). */
+export function bookAppointment(slug: string, startsAtIso: string, durationMin = 60): void {
+  runSql(
+    `WITH p AS (SELECT "id" FROM "Professional" WHERE "slug" = '${slug}'), ` +
+      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164", "createdAt") ` +
+      `SELECT gen_random_uuid(), "id", 'Client e2e', '${uniqueMobile()}', now() FROM p RETURNING "id", "professionalId") ` +
+      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", "clientTimeZone", "bookedName", "createdAt") ` +
+      `SELECT gen_random_uuid(), "professionalId", "id", '${startsAtIso}'::timestamptz, ` +
+      `'${startsAtIso}'::timestamptz + interval '${durationMin} minutes', 'VIDEO', 'BOOKED', 'Africa/Casablanca', 'Client e2e', now() FROM c;`,
+  );
+}
+
+/**
+ * Lit une valeur dans la base des tests (ticket 015 : vérifier ce qu'une réservation a écrit). `prisma db execute`
+ * n'affiche pas les résultats : la requête lève une erreur PostgreSQL qui porte la valeur en JSON, lue ici.
+ * `sql` : une requête qui rend une seule valeur, fabriquée par les tests seulement.
+ */
+export function readJson<T>(sql: string): T {
+  try {
+    execSync("pnpm --filter @rdv/db exec prisma db execute --stdin", {
+      cwd: repositoryRoot,
+      input: `DO $$ BEGIN RAISE EXCEPTION 'E2E_VALUE<%>E2E_END', (SELECT coalesce(to_json((${sql}))::text, 'null')); END $$;`,
+      env: { ...process.env, DATABASE_URL: process.env.E2E_RESOLVED_DATABASE_URL },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+  } catch (error) {
+    const output = `${(error as { stderr?: Buffer }).stderr?.toString() ?? ""}${(error as { stdout?: Buffer }).stdout?.toString() ?? ""}`;
+    const match = /E2E_VALUE<([\s\S]*?)>E2E_END/.exec(output);
+    if (match) return JSON.parse(match[1]!) as T;
+    throw error;
+  }
+  throw new Error("readJson : aucune valeur rendue.");
+}
+
+/** Rendez-vous non annulés du professionnel de ce lien, avec leur fiche et leurs rappels (ticket 015). */
+export interface BookedAppointment {
+  startsAt: string;
+  mode: string;
+  bookedName: string;
+  clientTimeZone: string | null;
+  clientName: string;
+  phoneE164: string;
+  reminders: { kind: string; status: string; locale: string }[];
+}
+
+export function readAppointments(slug: string): BookedAppointment[] {
+  return (
+    readJson<BookedAppointment[] | null>(
+      `SELECT json_agg(json_build_object('startsAt', a."startsAt", 'mode', a."mode", 'bookedName', a."bookedName", ` +
+        `'clientTimeZone', a."clientTimeZone", 'clientName', c."displayName", 'phoneE164', c."phoneE164", ` +
+        `'reminders', (SELECT json_agg(json_build_object('kind', r."kind", 'status', r."status", 'locale', r."locale") ` +
+        `ORDER BY r."dueAt") FROM "Reminder" r WHERE r."appointmentId" = a."id")) ORDER BY a."startsAt") ` +
+        `FROM "Appointment" a JOIN "Client" c ON c."id" = a."clientId" ` +
+        `JOIN "Professional" p ON p."id" = a."professionalId" WHERE p."slug" = '${slug}' AND a."status" <> 'CANCELLED'`,
+    ) ?? []
+  );
 }

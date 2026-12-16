@@ -12,4 +12,7 @@ export {
 } from "./locales";
 export type { AppLocale } from "./locales";
 export { MESSAGES } from "./messages";
+// Ticket 014 : noms des jours et des mois (formats, pas de clés).
+export { formatDayName, formatDayTitle, formatMonthYear, formatWeekdayShort } from "./calendar";
+export type { CalendarDateParts } from "./calendar";
 export type { Messages } from "./messages";
