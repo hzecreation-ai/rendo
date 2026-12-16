@@ -1,6 +1,6 @@
 # Textes des messages WhatsApp : deux rappels et message d'annulation (tickets 021-c, 021-z, 022-d)
 
-*Version 1 du 2026-12-16, rédigée par le designer. Statut : **proposition, à fixer par le product-owner** (la fiche 021-c lui laisse les textes exacts), puis à montrer au porteur avec les maquettes P6 et C4. **L'arabe est à faire relire par un locuteur natif.** Aperçu visuel : section 5 de `c4-votre-rendez-vous.html` et confirmation d'annulation de `p6-rendez-vous.html`.*
+*Version 2 du 2026-12-16, rédigée par le designer. Statut : **textes fixés par le product-owner le 2026-12-16** (`docs/revues/2026-12-16-maquettes-etape-5-po.md`, registre S-040 à S-046), à montrer au porteur avec les maquettes P6 et C4. **L'arabe est à faire relire par un locuteur natif.** Aperçu visuel : section 5 de `c4-votre-rendez-vous.html` et confirmation d'annulation de `p6-rendez-vous.html`.*
 *Sources : tickets 021 (décisions communes), 021-c (décisions du PO du 2026-12-14 : lien de C4 dans le texte, numéro qui ne lit pas les messages, jamais « demain », heure du Maroc), 021-e (CA5), 004 (CA6 : `rappel_sur_place` tant que la visio est cachée) ; `architecture.md` 5.2, 6.1, 8.1 ; ADR 004 ; décisions 17.6, 17.12, 25, 26 du porteur ; `principes.md` 3.1, 3.2, 3.5 ; sources S-007, S-008, S-018, S-026.*
 
 ---
@@ -12,10 +12,10 @@ Un message qu'une entreprise envoie la première (sans que le client ait écrit)
 | Contrainte | Conséquence dans les textes |
 |---|---|
 | Catégorie **« utilitaire »** : liée à un rendez-vous précis, **aucun contenu promotionnel** | Pas de « découvrez Rendo », pas de lien vers la page de présentation, pas d'incitation à réserver ailleurs. |
-| Le corps du message **ne commence ni ne finit par une variable** ; deux variables ne se touchent pas | Chaque message commence par « Bonjour, » et finit par une phrase fixe. Le lien de C4 (qui finit par une variable) est donc **avant-dernier**, et non tout en bas (écart avec « en fin de message » de la décision du PO du 2026-12-14 : à valider par le PO). |
+| Le corps du message **ne commence ni ne finit par une variable** ; deux variables ne se touchent pas | Chaque message commence par « Bonjour, » et finit par une phrase fixe. Le lien de C4 (qui finit par une variable) est donc **avant-dernier**, sur sa ligne, suivi de la phrase « Pour toute question… » (accepté par le PO le 2026-12-16, S-040). |
 | Corps : 1 024 caractères au plus | Les textes font environ 300 caractères. |
 | Pied de message : **60 caractères au plus, sans variable** | « Ce numéro ne lit pas les messages. » (34 caractères) va dans le pied (petit texte gris sous le message). |
-| Bouton « réponse rapide » et bouton « lien » : **25 caractères au plus**, sans variable dans le libellé | « Je confirme » (11), « J'annule » (8), « Rejoindre la visio » (18) ; en arabe 11, 11 et 20. |
+| Bouton « réponse rapide » et bouton « lien » : **25 caractères au plus**, sans variable dans le libellé | « Je confirme » (11), « J'annule » (8), « Rejoindre la visio » (18) ; en arabe 11, 12 et 20. |
 | Au plus **3 boutons visibles** ; au-delà, WhatsApp les cache (S-007) | Rappel sur place : 2 boutons ; rappel visio : 3. Le lien de C4 est dans le texte. |
 | Un bouton « lien » accepte **une** variable, en fin d'adresse | `https://rendo.ma/visio/{{1}}` (jeton `JOIN_VIDEO`). |
 | Mise en forme permise : `*gras*` ; pas d'émoji (choix du produit, pas de Meta) | La date et l'heure sont en gras : on les lit d'un coup d'œil dans la liste des discussions. |
@@ -25,7 +25,7 @@ Un message qu'une entreprise envoie la première (sans que le client ait écrit)
 
 **Règles du produit** (déjà décidées) : vouvoiement ; date **et** heure du Maroc écrites, jamais « demain », « ce soir » ni « dans une heure » (S-018) ; heure avec `time.oneZone` (« 16 h 00 (heure du Maroc, GMT) » / « 16:00 (بتوقيت المغرب، GMT) ») ; le texte de `rappel_sur_place` ne parle jamais du lieu (il sert aussi aux rendez-vous en visio tant que la visio est cachée) ; le numéro ne lit pas les messages et renvoie vers le professionnel (S-008) ; pas de lien dans le message d'annulation.
 
-**Espaces insécables (principes 3.5)** : les textes français ci-dessous contiennent une espace insécable U+00A0 avant « : » et à l'intérieur des guillemets « », et une espace fine U+202F avant « ? ! ; » (il n'y en a pas ici). Ils sont écrits ici avec des espaces ordinaires pour la lecture ; **le texte déposé chez Meta doit porter les vraies espaces insécables**. Vérifier au ticket 021-z que Meta les garde (sinon, une ligne de WhatsApp pourrait commencer par « : »).
+**Espaces insécables (principes 3.5)** : les textes français ci-dessous contiennent une espace insécable U+00A0 avant « : » et à l'intérieur des guillemets « », et une espace fine U+202F avant « ? ! ; » (il n'y en a pas ici). Ils sont écrits ici avec des espaces ordinaires pour la lecture ; **le texte déposé chez Meta porte les vraies espaces insécables**, à l'identique des clés `whatsapp.*` (S-043). Vérifier au ticket 021-z, sur un vrai téléphone, que Meta les garde. **Si Meta les retire ou refuse le modèle**, on change le texte au lieu de garder des espaces ordinaires : « Voir votre rendez-vous : » devient « Pour voir votre rendez-vous, ouvrez ce lien. » et « « Rejoindre la visio » » devient « *Rejoindre la visio* » (gras) ; les clés `whatsapp.*` suivent.
 
 ## 2. Variables
 
@@ -41,9 +41,9 @@ Noms de variables « nommées » (Meta accepte `{{pro_name}}` au lieu de `{{1}}`
 
 **Langue du message** : celle du rendez-vous (`Reminder.locale`, la langue de la page quand le client a réservé), pas celle du professionnel.
 
-**Nom du client** : volontairement **absent** (question 3 au PO, partie 6).
+**Nom du client** : volontairement **absent** (accepté par le PO, S-041).
 
-## 3. Les textes proposés
+## 3. Les textes fixés
 
 ### 3.1 `rappel_sur_place` — rappel de la veille et rappel une heure avant (sans visio)
 
@@ -79,7 +79,7 @@ https://rendo.ma/rdv/{{manage_token}}
 للاستفسار، تواصلوا مباشرة مع من حجزتم عنده.
 ```
 Pied : `هذا الرقم لا يقرأ الرسائل.`
-Boutons : `أؤكد الموعد` · `ألغي الموعد`
+Boutons : `أؤكد الموعد` · `أُلغي الموعد` (voyelle sur la première lettre : S-042)
 
 Rendu avec les exemples :
 > Bonjour,
@@ -108,7 +108,7 @@ Boutons : `Je confirme` · `J'annule` (réponse rapide) · `Rejoindre la visio` 
 ```
 عند حلول الموعد، اضغطوا على «الانضمام إلى الفيديو» دون تثبيت أي شيء.
 ```
-Boutons : `أؤكد الموعد` · `ألغي الموعد` · `الانضمام إلى الفيديو` (lien)
+Boutons : `أؤكد الموعد` · `أُلغي الموعد` · `الانضمام إلى الفيديو` (lien)
 
 Remarque de Meta (architecture 8.1) : un modèle qui mêle boutons « réponse rapide » et bouton « lien » ne s'affiche pas sur WhatsApp ordinateur. Accepté (le client est sur téléphone).
 
@@ -132,7 +132,7 @@ Pied : `هذا الرقم لا يقرأ الرسائل.`
 
 Rendu : « Bonjour, Nadia Tazi a annulé votre rendez-vous du mardi 15 décembre à 18 h 00 (heure du Maroc, GMT). Pour un autre rendez-vous, contactez directement votre professionnel. »
 
-**Ce même texte est montré au professionnel avant qu'il annule** (P6, confirmation) : le code le construit avec les mêmes variables, à partir d'une copie des textes dans les fichiers de traduction (clés ci-dessous), à tenir identique au modèle déposé (un test compare les deux).
+**Ce même texte est montré au professionnel avant qu'il annule** (P6, confirmation) : le code le construit avec les mêmes variables, à partir d'une copie des textes dans les fichiers de traduction (clés ci-dessous), à tenir identique au modèle déposé (un test compare les deux). **Seulement si le message partira vraiment** (S-046) : tant que WhatsApp n'est pas branché pour de vrai (interrupteur `REMINDERS_VISIBLE` éteint), P6 ne montre ni l'aperçu ni de phrase d'envoi et dit « Pensez à prévenir {client} vous-même. » (voir `p6-rendez-vous.md`, partie 2.3).
 
 ## 4. Pourquoi ces choix
 
@@ -143,7 +143,7 @@ Rendu : « Bonjour, Nadia Tazi a annulé votre rendez-vous du mardi 15 décembre
 - **« Voir votre rendez-vous » sur une ligne à part, l'adresse seule sur la ligne suivante** : l'adresse reste lisible et cliquable, et en arabe elle ne se mélange pas au texte de droite à gauche.
 - **« Contactez directement votre professionnel »** sans redire le nom : Meta refuse parfois une même variable répétée, et le message reste court. En arabe, « من حجزتم عنده » (« celui ou celle chez qui vous avez réservé ») évite de choisir entre masculin et féminin.
 - **Annulation en arabe à la forme passive** (« تم إلغاء… من طرف ») : le verbe actif (« ألغى / ألغت ») obligerait à connaître le genre du professionnel.
-- **Boutons à la première personne** (« Je confirme ») : c'est le client qui parle, comme l'a voulu le porteur (« je confirme / j'annule », décision 13.9). En arabe : « أؤكد الموعد », « ألغي الموعد ».
+- **Boutons à la première personne** (« Je confirme ») : c'est le client qui parle, comme l'a voulu le porteur (« je confirme / j'annule », décision 13.9). En arabe : « أؤكد الموعد », « أُلغي الموعد » ; la damma sur la première lettre empêche de lire « ألغي » comme un ordre adressé à une femme (« annule ! ») (avis du PO, S-042). Si la relecture native trouve la forme peu naturelle, repli : « تأكيد الموعد » / « إلغاء الموعد », appliqué aux deux boutons et au bouton « Je confirme » de C4.
 
 ## 5. Clés de traduction (copie pour l'aperçu de P6 et pour les tests)
 
@@ -159,19 +159,20 @@ Les modèles eux-mêmes vivent chez Meta ; ces clés servent à l'aperçu montr�
 | `whatsapp.contactPro` | Pour toute question, contactez directement votre professionnel. | للاستفسار، تواصلوا مباشرة مع من حجزتم عنده. |
 | `whatsapp.footer` | Ce numéro ne lit pas les messages. | هذا الرقم لا يقرأ الرسائل. |
 | `whatsapp.button.confirm` | Je confirme | أؤكد الموعد |
-| `whatsapp.button.cancel` | J'annule | ألغي الموعد |
+| `whatsapp.button.cancel` | J'annule | أُلغي الموعد |
 | `whatsapp.button.joinVideo` | Rejoindre la visio | الانضمام إلى الفيديو |
 | `whatsapp.cancelledByPro.body` | {proName} a annulé votre rendez-vous du {date} à {time}. | تم إلغاء موعدكم المقرر يوم {date} على الساعة {time} من طرف {proName}. |
 | `whatsapp.cancelledByPro.next` | Pour un autre rendez-vous, contactez directement votre professionnel. | لموعد آخر، تواصلوا مباشرة مع من حجزتم عنده. |
 
-## 6. Questions pour le product-owner (une proposition par défaut pour chacune)
+## 6. Réponses du product-owner (2026-12-16) et question restante
 
-1. **Lien de C4 avant-dernier, pas tout en bas** : Meta refuse un corps qui finit par une variable ; la dernière ligne est donc « Pour toute question… ». *Par défaut : oui.* (Autre choix : l'adresse entière en variable, `{{manage_url}}`, suivie d'un point ; plus fragile à l'examen de Meta.)
-2. **Un seul modèle pour les deux rappels** (veille et une heure avant), puisque le texte ne dit jamais « demain » ni « dans une heure ». *Par défaut : oui* (deux modèles au lieu de quatre à faire accepter).
-3. **Pas le nom du client dans le message** : le numéro peut être celui d'un parent qui réserve pour deux enfants (`bookedName` différent pour chaque rendez-vous) ; « Bonjour Yasmine » envoyé au père serait étrange, et le nom est une donnée de plus chez Meta. Mais sans nom, un parent qui a deux rendez-vous le même jour chez le même professionnel ne sait pas lequel est lequel (il voit l'heure). *Par défaut : pas de nom.*
-4. **Le domaine `rendo.ma` écrit dans le modèle** : il doit être le domaine définitif avant le dépôt chez Meta (ticket 021-z) ; changer de domaine obligerait à redéposer les six versions. *Par défaut : déposer avec le domaine définitif, rien en recette (faux WhatsApp).*
-5. **Langue** : le message part dans la langue du rendez-vous, même si le professionnel utilise l'autre langue. *Par défaut : oui* (c'est ce que dit `Reminder.locale`).
-6. **Libellé du bouton arabe « ألغي الموعد »** : à la relecture native, vérifier qu'il se lit bien « j'annule le rendez-vous » (et non un ordre). *Par défaut : garder, sous réserve de la relecture.*
+1. **Lien de C4 avant-dernier** : accepté (S-040). L'adresse entière en variable suivie d'un point est écartée (un point collé à l'adresse est souvent pris dans le lien).
+2. **Un seul modèle pour les deux rappels** : accepté (S-040).
+3. **Pas le nom du client** : accepté (S-041).
+4. **Le domaine `rendo.ma` écrit dans le modèle** : **choix du porteur** (question 5 de la section « Étape 5 » du `LISEZMOI.md`). Recommandation : l'acheter maintenant, avant le ticket 021-z ; par défaut, on écrit `rendo.ma` et on attend l'achat pour déposer chez Meta.
+5. **Langue du message = langue du rendez-vous** : acceptée, vaut aussi pour le message d'annulation (S-025).
+6. **Bouton arabe** : **changé en « أُلغي الموعد »** (S-042), sous réserve de la relecture native ; repli prévu (partie 4).
+7. **Espaces insécables** : déposées telles quelles, à vérifier au 021-z ; texte de repli prévu (partie 1, S-043).
 
 ## 7. Ce qui n'a pas pu être vérifié
 
@@ -181,3 +182,4 @@ Les modèles eux-mêmes vivent chez Meta ; ces clés servent à l'aperçu montr�
 
 ## Historique
 - 2026-12-16 — création (designer), avec les maquettes P6 et C4 de l'étape 5.
+- 2026-12-16 — version 2 : avis du PO reporté (bouton arabe « أُلغي الموعد », espaces insécables et texte de repli, aperçu de P6 seulement si le message part, réponses aux questions).

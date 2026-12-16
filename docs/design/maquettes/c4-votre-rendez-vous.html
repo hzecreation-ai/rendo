@@ -76,6 +76,7 @@ figure.large figcaption{max-width:none}
 /* ---------- Propre à C4 (repris de C3) ---------- */
 .c-head{display:flex;align-items:center;gap:.75em;padding:.75em 1em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
 .c-head .who{flex:1;min-width:0}
+.lang{font-family:var(--font-fallback);flex:none}
 .c-nom{font-weight:600;font-size:1.0625em;line-height:1.3;overflow-wrap:anywhere}
 .c-metier{font-size:.875em;color:var(--color-text-muted);line-height:1.35;overflow-wrap:anywhere}
 .c-main{flex:1;padding:1.5em 1em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
@@ -139,11 +140,12 @@ figure.large figcaption{max-width:none}
   <!-- =========================================================== 1. TÉLÉPHONE : À VENIR =========================================================== -->
   <h2 class="section">1. Téléphone&nbsp;: rendez-vous à venir</h2>
   <p class="section-note">Même en-tête et même carte que la confirmation de réservation (C3)&nbsp;: le client reconnaît la page. En bas, à portée du pouce&nbsp;: «&nbsp;Je confirme&nbsp;» (plein), puis «&nbsp;Annuler le rendez-vous&nbsp;» (contour framboise avec une croix).</p>
+  <p class="section-note"><strong>Langue de la page</strong> (avis du PO du 2026-12-16, S-044)&nbsp;: d'abord la langue choisie par le client sur cet appareil (cookie), sinon <strong>la langue du rendez-vous</strong> (celle du message qu'il vient de lire), sinon celle du navigateur. Le lien «&nbsp;العربية&nbsp;» / «&nbsp;Français&nbsp;» en haut, comme sur la page de réservation, permet de changer.</p>
   <div class="rangee">
     <figure>
       <figcaption>1a. Réservé, pas encore confirmé, Argile, français</figcaption>
       <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
-        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div></header>
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
         <main class="c-main">
           <h1 class="h1">Votre rendez-vous</h1>
           <section class="card recap" aria-label="Votre rendez-vous">
@@ -165,7 +167,7 @@ figure.large figcaption{max-width:none}
     <figure>
       <figcaption>1b. Réservé, Argile, arabe</figcaption>
       <div class="tel"><div class="ecran" data-theme="clay" lang="ar" dir="rtl">
-        <header class="c-head"><span class="avatar" aria-hidden="true">ن ت</span><div class="who"><p class="c-nom">نادية التازي</p><p class="c-metier">أستاذة الرياضيات</p></div></header>
+        <header class="c-head"><span class="avatar" aria-hidden="true">ن ت</span><div class="who"><p class="c-nom">نادية التازي</p><p class="c-metier">أستاذة الرياضيات</p></div><a class="link lang" href="#" lang="fr" hreflang="fr">Français</a></header>
         <main class="c-main">
           <h1 class="h1">موعدكم</h1>
           <section class="card recap" aria-label="موعدكم">
@@ -187,7 +189,7 @@ figure.large figcaption{max-width:none}
     <figure>
       <figcaption>1c. Juste après «&nbsp;Je confirme&nbsp;», Nuit et safran, français</figcaption>
       <div class="tel"><div class="ecran" data-theme="night-saffron" lang="fr" dir="ltr">
-        <header class="c-head"><span class="avatar" aria-hidden="true">KA</span><div class="who"><p class="c-nom">Karim Alaoui</p><p class="c-metier">Coach sportif</p></div></header>
+        <header class="c-head"><span class="avatar" aria-hidden="true">KA</span><div class="who"><p class="c-nom">Karim Alaoui</p><p class="c-metier">Coach sportif</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
         <main class="c-main">
           <p class="msg msg-ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Merci, votre rendez-vous est confirmé.</span></p>
           <h1 class="h1">Votre rendez-vous</h1>
@@ -211,7 +213,7 @@ figure.large figcaption{max-width:none}
     <figure>
       <figcaption>1d. Après un appui sur «&nbsp;Annuler le rendez-vous&nbsp;», Encre, français</figcaption>
       <div class="tel"><div class="ecran" data-theme="ink" lang="fr" dir="ltr">
-        <header class="c-head"><span class="avatar" aria-hidden="true">YB</span><div class="who"><p class="c-nom">Yasmine Berrada</p><p class="c-metier">Coach en orientation</p></div></header>
+        <header class="c-head"><span class="avatar" aria-hidden="true">YB</span><div class="who"><p class="c-nom">Yasmine Berrada</p><p class="c-metier">Coach en orientation</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
         <main class="c-main">
           <p class="h1" style="font-size:1.25em">Votre rendez-vous</p>
           <section class="card recap">
@@ -234,7 +236,7 @@ figure.large figcaption{max-width:none}
     <figure>
       <figcaption>1e. Juste après l'annulation par le client, Argile, français</figcaption>
       <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
-        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div></header>
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
         <main class="c-main is-cancelled">
           <p class="msg msg-ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Votre rendez-vous est annulé. L'annulation s'affiche dans l'agenda de Nadia Tazi.</span></p>
           <h1 class="h1">Votre rendez-vous</h1>
@@ -253,7 +255,7 @@ figure.large figcaption{max-width:none}
     <figure>
       <figcaption>1f. Annulé par le professionnel, Encre, arabe</figcaption>
       <div class="tel"><div class="ecran" data-theme="ink" lang="ar" dir="rtl">
-        <header class="c-head"><span class="avatar" aria-hidden="true">ي ب</span><div class="who"><p class="c-nom">ياسمين برادة</p><p class="c-metier">مدربة في التوجيه</p></div></header>
+        <header class="c-head"><span class="avatar" aria-hidden="true">ي ب</span><div class="who"><p class="c-nom">ياسمين برادة</p><p class="c-metier">مدربة في التوجيه</p></div><a class="link lang" href="#" lang="fr" hreflang="fr">Français</a></header>
         <main class="c-main is-cancelled">
           <h1 class="h1">موعدكم</h1>
           <section class="card recap">
@@ -323,7 +325,7 @@ figure.large figcaption{max-width:none}
       <div class="ordi">
         <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/rdv/Zr4…</div></div>
         <div class="ecran" data-theme="night-saffron" lang="fr" dir="ltr">
-          <div class="c-desk-head"><span class="avatar" aria-hidden="true">KA</span><div><p class="c-nom">Karim Alaoui</p><p class="c-metier">Coach sportif</p></div></div>
+          <div class="c-desk-head"><span class="avatar" aria-hidden="true">KA</span><div style="flex:1;min-width:0"><p class="c-nom">Karim Alaoui</p><p class="c-metier">Coach sportif</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></div>
           <main class="c-desk">
             <h1 class="h1">Votre rendez-vous</h1>
             <section class="card recap">
@@ -360,7 +362,7 @@ figure.large figcaption{max-width:none}
           </div>
           <div class="nf-bloc" lang="ar" dir="rtl" style="line-height:1.7">
             <p class="nf-titre">هذا الرابط لم يعد صالحًا</p>
-            <p class="nf-texte">لا تعمل روابط التذكيرات بعد انتهاء الموعد. لحجز موعد جديد، استعملوا رابط الحجز الذي أرسله إليكم صاحب الموعد.</p>
+            <p class="nf-texte">لا تعمل روابط التذكيرات بعد انتهاء الموعد. لحجز موعد جديد، استعملوا رابط الحجز الخاص بمن حجزتم عنده.</p>
           </div>
         </main>
       </div></div>
@@ -392,7 +394,7 @@ figure.large figcaption{max-width:none}
     <figure>
       <figcaption>4b. Petit téléphone (320 px), Argile, arabe, nom très long</figcaption>
       <div class="tel w320"><div class="ecran" data-theme="clay" lang="ar" dir="rtl">
-        <header class="c-head"><span class="avatar" aria-hidden="true">م ب</span><div class="who"><p class="c-nom">مركز الدعم المدرسي حدائق النجاح بفاس</p><p class="c-metier">دروس خصوصية في الرياضيات والفيزياء</p></div></header>
+        <header class="c-head"><span class="avatar" aria-hidden="true">م ب</span><div class="who"><p class="c-nom">مركز الدعم المدرسي حدائق النجاح بفاس</p><p class="c-metier">دروس خصوصية في الرياضيات والفيزياء</p></div><a class="link lang" href="#" lang="fr" hreflang="fr">Français</a></header>
         <main class="c-main">
           <h1 class="h1">موعدكم</h1>
           <section class="card recap">
@@ -409,7 +411,7 @@ figure.large figcaption{max-width:none}
   </div>
 
   <!-- =========================================================== 5. MESSAGES WHATSAPP =========================================================== -->
-  <h2 class="section">5. Les messages WhatsApp qui mènent ici (textes proposés, à fixer par le product-owner)</h2>
+  <h2 class="section">5. Les messages WhatsApp qui mènent ici (textes fixés par le product-owner le 2026-12-16&nbsp;; arabe à faire relire)</h2>
   <p class="section-note">Dessin simplifié&nbsp;: ce n'est pas l'écran exact de WhatsApp. L'expéditeur est «&nbsp;Rendo&nbsp;». Le lien «&nbsp;Voir votre rendez-vous&nbsp;» ouvre cette page (C4). Détail, règles de Meta et textes exacts&nbsp;: <code>messages-whatsapp.md</code>.</p>
   <div class="rangee">
     <figure>
@@ -443,9 +445,9 @@ Pour toute question, contactez directement votre professionnel.<span class="pd">
 <span class="url">https://rendo.ma/rdv/Zr4kQ8…</span>
 
 للاستفسار، تواصلوا مباشرة مع من حجزتم عنده.<span class="pd">هذا الرقم لا يقرأ الرسائل.</span></div>
-        <div class="qr-row"><span class="qr">أؤكد الموعد</span><span class="qr">ألغي الموعد</span></div>
+        <div class="qr-row"><span class="qr">أؤكد الموعد</span><span class="qr">أُلغي الموعد</span></div>
       </div>
-      <p class="legende">L'adresse est seule sur sa ligne&nbsp;: elle reste de gauche à droite sans se mêler au texte arabe.</p>
+      <p class="legende">L'adresse est seule sur sa ligne&nbsp;: elle reste de gauche à droite sans se mêler au texte arabe. Le bouton «&nbsp;أُلغي الموعد&nbsp;» («&nbsp;j'annule le rendez-vous&nbsp;») porte une voyelle sur la première lettre, pour qu'on ne le lise pas comme un ordre (avis du PO, S-042, à faire relire par un locuteur natif).</p>
     </figure>
 
     <figure>

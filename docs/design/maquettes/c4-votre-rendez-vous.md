@@ -1,6 +1,6 @@
 # Maquette — C4 Votre rendez-vous, ouvert depuis le rappel (ticket 021-e)
 
-*Version 1 du 2026-12-16, rédigée par le designer. Statut : **à valider par le porteur**. Textes : à relire par le product-owner ; **l'arabe est à faire relire par un locuteur natif**.*
+*Version 2 du 2026-12-16, rédigée par le designer. Statut : **à valider par le porteur**. Textes : relus et fixés par le product-owner le 2026-12-16 (avis reporté) ; **l'arabe est à faire relire par un locuteur natif**.*
 *Planche : `c4-votre-rendez-vous.html`. Textes des messages WhatsApp : `messages-whatsapp.md`. Sources : ticket 021-e (CA1 à CA6 et décisions : lien dans le texte du rappel, `time.oneZone`, décision 25) ; 021 (fiche parent) ; 021-b (jeton `MANAGE`, expiration) ; 021-d (mêmes effets que les boutons du rappel) ; 018 (le client est prévenu quand le professionnel annule) ; `architecture.md` 6.1 (fenêtre de la visio), 7.1 (C4 : « selon le moment : Rejoindre la visio, sinon Annuler »), 9.3 ; décisions 25 et 26 ; `principes.md` 1, 3, 4, 7, 7 ter ; `themes.md` 4 (annulation) ; maquette C3 (même en-tête, même carte).*
 
 ---
@@ -9,7 +9,7 @@
 Le client a reçu un rappel WhatsApp. Il touche « Voir votre rendez-vous » pour **vérifier quand c'est**, et parfois pour **confirmer ou annuler** sans passer par les boutons du message (il a effacé le message, les boutons ne s'affichent pas sur son appareil, il a changé d'avis après avoir répondu). Il est sur téléphone, souvent dans le navigateur intégré de WhatsApp, sans compte ni mot de passe. Certains vivent à l'étranger : l'heure doit dire clairement que c'est l'heure du Maroc.
 
 ## 2. Proposition
-1. **En-tête du professionnel** (initiales, nom, métier), aux couleurs de son thème, comme C1 à C3.
+1. **En-tête du professionnel** (initiales, nom, métier), aux couleurs de son thème, comme C1 à C3, avec au bout le **lien de langue** (« العربية » ou « Français »), comme C1.
 2. Titre **« Votre rendez-vous »**.
 3. **Carte du rendez-vous** (même carte que C3) : l'étiquette de statut en haut (« Réservé », « Confirmé », « Annulé », « Passé »), le jour en entier, l'heure avec « (heure du Maroc, GMT) », le mode en mot et icône (« Sur place » avec « À l'adresse convenue avec {nom}. »).
 4. **Selon l'état**, une phrase et des boutons en bas (barre fixe sur téléphone) :
@@ -64,10 +64,10 @@ Voir le tableau de la partie 2. « Je confirme » (réservé) ; aucune (confirm�
 | Police à 200 % | Icônes masquées sous 20 em, boutons à la suite du texte | 4a |
 | 320 px, arabe | Rien ne déborde | 4b |
 
-Langue de la page : celle du navigateur ou du cookie de langue, comme C1 à C3 ; sinon la langue du rendez-vous (`Reminder.locale`) : un client qui a réservé en arabe voit la page en arabe en ouvrant le lien.
+**Langue de la page** (avis du PO du 2026-12-16, Q8 ; S-044) : 1. le cookie de langue s'il existe (choix exprès du client sur cet appareil) ; 2. sinon **la langue du rendez-vous** (`Reminder.locale`, celle de la page quand il a réservé) ; 3. sinon la langue du navigateur. Raison : le client arrive depuis un message qu'il vient de lire dans la langue du rendez-vous ; beaucoup de téléphones marocains sont réglés en français par des personnes qui lisent l'arabe. Différent de C1, où l'on ne sait rien du client. Le lien de langue de l'en-tête permet de changer (il pose le cookie). Page « lien plus valable » : le rendez-vous n'est pas connu, donc cookie, sinon navigateur, sinon français puis arabe (3a).
 
 ## 6. Clavier et lecteur d'écran
-- Ordre : en-tête du professionnel → titre `h1` « Votre rendez-vous » → carte (statut, jour, heure, mode) → phrase → « Je confirme » → « Annuler le rendez-vous ».
+- Ordre : en-tête du professionnel → lien de langue (`lang` et `hreflang` de la langue visée) → titre `h1` « Votre rendez-vous » → carte (statut, jour, heure, mode) → phrase → « Je confirme » → « Annuler le rendez-vous ».
 - La carte est une `section` nommée « Votre rendez-vous » ; l'étiquette de statut est lue comme du texte (« Réservé »).
 - Après « Je confirme » ou « Oui, annuler » : le message de réussite est dans `role="status"` et reçoit le focus (`tabindex="-1"`), pour que le client sache que c'est fait.
 - Ouverture de la confirmation : le focus va sur la question (`h2`, `tabindex="-1"`) ; « Non, garder le rendez-vous » ou Échap referment et rendent le focus à « Annuler le rendez-vous ».
@@ -96,6 +96,7 @@ Langue de la page : celle du navigateur ou du cookie de langue, comme C1 à C3 ;
 11. axe sans violation critique ou sérieuse, trois thèmes, `fr` et `ar`, dans les états réservé, confirmé, confirmation ouverte, annulé ; page « lien plus valable » dans l'identité du produit.
 12. Page `noindex`, `Cache-Control: private, no-store` ; le jeton n'apparaît dans aucun journal.
 13. Rien de la visio à l'étape 5 (ni bouton, ni phrase « lien de la visio »).
+14. Langue (S-044) : sans cookie, un rendez-vous pris en arabe s'ouvre en arabe même avec un navigateur réglé en français, et inversement ; avec un cookie de langue, le cookie l'emporte ; le lien de langue de l'en-tête change la langue de la page et pose le cookie. Page « lien plus valable » : cookie, sinon navigateur, sinon les deux langues.
 
 ## 9. Textes (pour relecture par le PO ; arabe à faire relire par un locuteur natif)
 
@@ -127,19 +128,20 @@ Langue de la page : celle du navigateur ou du cookie de langue, comme C1 à C3 ;
 | `clientAppointment.error.started` | Ce rendez-vous a commencé : il ne peut plus être annulé ici. | بدأ هذا الموعد: لم يعد ممكنًا إلغاؤه هنا. |
 | `clientAppointment.linkExpired.pageTitle` *(onglet)* | Lien plus valable · Rendo | رابط غير صالح · روندو |
 | `clientAppointment.linkExpired.title` | Ce lien n'est plus valable | هذا الرابط لم يعد صالحًا |
-| `clientAppointment.linkExpired.text` | Les liens des rappels ne marchent plus après le rendez-vous. Pour un nouveau rendez-vous, utilisez le lien de réservation de votre professionnel. | لا تعمل روابط التذكيرات بعد انتهاء الموعد. لحجز موعد جديد، استعملوا رابط الحجز الذي أرسله إليكم صاحب الموعد. |
+| `clientAppointment.linkExpired.text` | Les liens des rappels ne marchent plus après le rendez-vous. Pour un nouveau rendez-vous, utilisez le lien de réservation de votre professionnel. | لا تعمل روابط التذكيرات بعد انتهاء الموعد. لحجز موعد جديد، استعملوا رابط الحجز الخاص بمن حجزتم عنده. |
 | `booking.done.modeInPerson` | *(existant, C3)* À l'adresse convenue avec {nom}. | |
 | `booking.chooseSlot.mode.video` / `.inPerson` | *(existants)* Visio / Sur place | |
 | `time.oneZone` | *(existant)* {time} (heure du Maroc, GMT) | {time} (بتوقيت المغرب، GMT) |
+| lien de langue | *(existant, C1)* العربية / Français | |
 | `client.myAppointments.linkAll` | *(principes 7 ter, avec le ticket 027-z)* Voir tous mes rendez-vous | عرض جميع مواعيدي |
 
 Correspondance avec les clés prévues par le ticket 021-e : `clientAppointment.title`, `.cancel`, `.cancelConfirm.*`, `.cancelled` repris tels quels ; `.past` devient `.status.past` ; `.linkExpired` devient `.linkExpired.title` et `.text`.
 
 ## 10. Questions et points pour l'équipe
-- **Porteur — « Je confirme » sur C4** (question 1) : voir la partie 3. *Par défaut : oui.* Si non : on retire le bouton, l'état « Réservé » n'a que « Annuler le rendez-vous » et la phrase devient « Pour confirmer, utilisez le bouton du rappel WhatsApp. »
-- **Porteur — « Choisir un autre créneau » après une annulation** (question 2). *Par défaut : oui* (lien vers la page de réservation existante, pas de report).
-- **PO — textes** : relire la partie 9 ; « prévenez directement {nom} » (le client n'a pas le numéro du professionnel dans le produit, il l'a en général par ailleurs).
-- **PO — langue de la page** quand le navigateur dit français et que le rendez-vous a été pris en arabe : la langue du navigateur ou du cookie l'emporte (comme C1) ; à confirmer.
+- **Porteur — « Je confirme » sur C4** (question 1) : voir la partie 3. *Par défaut : oui*, recommandé par le PO. Si non : on retire le bouton, l'état « Réservé » n'a que « Annuler le rendez-vous » et la phrase devient « Pour confirmer, utilisez le bouton du rappel WhatsApp. »
+- **Porteur — « Choisir un autre créneau » après une annulation** (question 2). *Par défaut : oui*, recommandé par le PO (lien vers la page de réservation existante du même professionnel, pas de report).
+- ~~PO — textes~~ : **fixés** par le PO le 2026-12-16 ; seul changement, la phrase arabe de la page « lien plus valable » (« من حجزتم عنده » au lieu de « صاحب الموعد », qui pouvait désigner le client lui-même). À faire relire par un locuteur natif.
+- ~~PO — langue de la page~~ : **tranché** par le PO le 2026-12-16 (S-044) : cookie, sinon langue du rendez-vous, sinon navigateur (partie 5). **Architecte** : confirmer que la page connaît le rendez-vous avant d'être rendue.
 - **Architecte** : la fonction serveur « confirmation par le client » est partagée avec 021-d, comme l'annulation (021-e, CA3).
 - **022-d** : la place de « Rejoindre la visio » est réservée (partie 2, point 5) ; le reste se décide dans sa maquette.
 
@@ -150,3 +152,4 @@ Correspondance avec les clés prévues par le ticket 021-e : `clientAppointment.
 
 ## Historique
 - 2026-12-16 — création (designer).
+- 2026-12-16 — version 2 : avis du PO reporté (`docs/revues/2026-12-16-maquettes-etape-5-po.md`) : ordre des langues (S-044) et lien de langue dans l'en-tête des planches ; phrase arabe de la page « lien plus valable » ; bouton arabe « أُلغي الموعد » dans le dessin du rappel (S-042).
