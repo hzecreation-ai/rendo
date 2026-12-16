@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { initialsOf } from "../professional/initials";
+import { initialsCells, initialsScript, previewProfession } from "./link-preview";
+
+describe("métier dans la phrase de l'aperçu (ticket 017, CA1)", () => {
+  it("garde le métier tel qu'il est écrit", () => {
+    expect(previewProfession("Professeure de mathématiques")).toBe("Professeure de mathématiques");
+    expect(previewProfession("مستشارة في التوجيه الدراسي")).toBe("مستشارة في التوجيه الدراسي");
+  });
+
+  it("sans métier : rien, pour une phrase sans point ni espace en tête", () => {
+    expect(previewProfession("")).toBeNull();
+    expect(previewProfession("   ")).toBeNull();
+    expect(previewProfession(" . ")).toBeNull();
+  });
+
+  it("un métier qui finit déjà par un point n'en reçoit pas un second", () => {
+    expect(previewProfession("Coach sportif.")).toBe("Coach sportif");
+    expect(previewProfession("Coach sportif...  ")).toBe("Coach sportif");
+  });
+});
+
+describe("écriture des initiales de l'image (ticket 017, CA2 bis)", () => {
+  it("reconnaît les initiales latines, arabes, absentes ou d'un autre alphabet", () => {
+    expect(initialsScript(initialsOf("Nadia Tazi"))).toBe("latin");
+    expect(initialsScript(initialsOf("Élodie"))).toBe("latin");
+    expect(initialsScript(initialsOf("نادية التازي"))).toBe("arabic");
+    expect(initialsScript(initialsOf("Nadia التازي"))).toBe("arabic");
+    expect(initialsScript(initialsOf("- 2"))).toBe("none");
+    expect(initialsScript(initialsOf("Анна Петрова"))).toBe("other");
+  });
+
+  it("une case par initiale arabe, dans l'ordre de lecture ; une seule case en latin", () => {
+    expect(initialsCells(initialsOf("نادية التازي"))).toEqual(["ن", "ا"]);
+    expect(initialsCells(initialsOf("نادية"))).toEqual(["ن"]);
+    expect(initialsCells(initialsOf("Nadia Tazi"))).toEqual(["NT"]);
+    expect(initialsCells("")).toEqual([]);
+  });
+});

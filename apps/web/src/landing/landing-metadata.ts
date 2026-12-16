@@ -1,10 +1,7 @@
 import type { AppLocale } from "@rdv/i18n";
 import type { Metadata, Viewport } from "next";
 import { getTranslations } from "next-intl/server";
-import { isSearchIndexingEnabled, LANDING_PATHS, siteOrigin } from "../seo/site";
-
-/** Langue des balises d'aperçu (Open Graph) : la langue de la page, au Maroc. */
-const OPEN_GRAPH_LOCALES: Record<AppLocale, string> = { fr: "fr_MA", ar: "ar_MA" };
+import { isSearchIndexingEnabled, LANDING_PATHS, OPEN_GRAPH_LOCALES, siteOrigin } from "../seo/site";
 
 /**
  * Base des adresses absolues (canonique, équivalents, image d'aperçu), posée dans la mise en page : l'image
