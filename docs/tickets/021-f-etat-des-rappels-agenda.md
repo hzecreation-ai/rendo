@@ -51,6 +51,7 @@ Dans l'agenda et sur la fiche d'un rendez-vous, le professionnel voit si le clie
 Aucune.
 
 ## Décisions
+- 2026-12-16, designer (maquette `docs/design/maquettes/p6-rendez-vous.md`, parties 2.4 à 2.6, **à valider par le porteur**, ne change pas les CA tant qu'elle ne l'est pas) : précisions proposées : **CA1** : sur P5, seul l'échec s'ajoute à la ligne (étiquette framboise « Message non envoyé » avec « ! », clé `proAgenda.messageFailed` ; dans la grille, icône en tête du bloc et nom lu complété), seulement pour un rendez-vous à venir et non annulé ; la réponse du client reste portée par le statut. **CA2** : carte « Messages WhatsApp » de P6 avec, en tête, « Réponse du client » (aucune, confirmé le…, annulé le…) ; mots des états « Prévu, Envoyé, Reçu, Lu, Échec, Pas envoyé », chacun avec son icône et une date ; raison d'un `SKIPPED` déduite à l'affichage (annulé avant, réservé moins de 24 h avant, parti trop tard) : à confirmer par l'architecte. Clés : partie 9 de la fiche (ajouts `.reply.*`, `.plannedAt`, `.plannedSoon`, `.sentAt`, `.skipped.*`).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

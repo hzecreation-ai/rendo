@@ -1,5 +1,50 @@
 # Maquettes
 
+## Étape 5 « Les rappels WhatsApp et l'annulation » — deux maquettes et les textes des messages, à valider
+
+*Préparé par le designer le 2026-12-16 (accord du porteur du 2026-12-16 : « Oui, lance »). Statut : **à valider par toi**. Les textes sont aussi relus par le product-owner ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code.*
+
+### En bref
+- **P6, le rendez-vous vu par toi** : le nom du client, le jour, l'heure, visio ou sur place, son numéro, et une carte « Messages WhatsApp » qui dit **s'il a répondu** (« Pas encore de réponse », « A confirmé le… », « A annulé le… ») et où en est chaque rappel (« Prévu », « Envoyé », « Reçu », « Lu », « Échec », « Pas envoyé »).
+- **Annuler se fait en deux temps** : « Annuler le rendez-vous » (à contour, jamais plein), puis un encadré qui **montre le message exact que ton client recevra** sur WhatsApp, et « Oui, annuler le rendez-vous ». Plus de bouton « Annuler » une fois le rendez-vous commencé.
+- **C4, la page du client** ouverte depuis le lien du rappel : la même carte que la confirmation de réservation, l'heure « (heure du Maroc, GMT) », et selon le cas « Je confirme », « Annuler le rendez-vous » ou « Choisir un autre créneau ».
+- **Les trois messages WhatsApp** (rappel, rappel visio pour l'étape 6, annulation), en français et en arabe, avec les boutons « Je confirme » et « J'annule » : `messages-whatsapp.md` et la section 5 de la planche C4.
+- La place du bouton « Rejoindre la visio » (étape 6) est seulement **marquée en jaune** sur les planches.
+- Rien de nouveau au périmètre : ni paiement, ni report de rendez-vous, ni bouton « renvoyer le rappel ».
+
+| # | Fichier | Ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `p6-rendez-vous.html` | Le rendez-vous côté professionnel (ordinateur et téléphone), l'annulation avec l'aperçu du message, l'état des messages ; et l'étiquette « Message non envoyé » dans l'agenda | 018, 021-f |
+| 2 | `c4-votre-rendez-vous.html` | La page du client ouverte depuis le rappel : à venir, confirmé, annulé, commencé, passé, lien plus valable ; en bas, les messages WhatsApp | 021-e |
+| 3 | `messages-whatsapp.md` | Textes exacts proposés des messages, règles de Meta, questions au product-owner | 021-c, 021-z, 022-d |
+
+### Quatre questions (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
+
+1. **Sur la page du client (C4), un bouton « Je confirme » en plus de « Annuler » ?**
+   Le ticket prévoyait seulement l'annulation. Avec « Je confirme » (même effet que le bouton du rappel), un client qui ouvre la page pour vérifier l'heure confirme sur place ; sans lui, le seul bouton de la page serait l'annulation.
+   **Par défaut : oui.**
+
+2. **Après une annulation, la page du client propose « Choisir un autre créneau » (ta page de réservation) ?**
+   Ce n'est pas un « report » : le client refait simplement une réservation.
+   **Par défaut : oui.**
+
+3. **Avant d'annuler, on te montre le message exact que ton client recevra ?**
+   Tu sais ce qui part et tu n'as pas à lui écrire toi-même (sauf si ses rappels n'arrivent pas : l'écran te le dit).
+   **Par défaut : oui.**
+
+4. **Sur ton rendez-vous, la carte « Messages WhatsApp » montre la réponse du client et l'état de chaque rappel ?**
+   « Pas encore de réponse » est l'information la plus utile ; un rappel en échec (numéro sans WhatsApp) se voit aussi dans l'agenda, pour que tu préviennes ton client.
+   **Par défaut : oui.**
+
+Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te déplaît.
+
+### Ce que l'équipe vérifiera sans toi
+- Les textes des écrans et des messages (product-owner), dont six questions sur les messages (`messages-whatsapp.md`, partie 6) ; la relecture de l'arabe.
+- Les règles de Meta, à revérifier au branchement réel (ticket 021-z), et le rendu des messages sur un vrai téléphone.
+- Deux points techniques (architecte) : la raison d'un rappel « Pas envoyé », et le retour de P6 vers l'agenda sur le bon affichage.
+
+---
+
 ## Étape 4 « Le client réserve » — cinq maquettes à valider
 
 *Préparé par le designer le 2026-12-15. Statut : **à valider par toi**. Les textes sont aussi relus par le product-owner ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code.*
@@ -156,4 +201,5 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-14 — nom du produit (designer) : « RDV Pro » remplacé par « Rendo » et l'adresse d'exemple `rdv-pro.exemple` par `rendo.ma` dans les six maquettes et leurs fiches (décision 28) ; rien d'autre ne change.
 - 2026-12-15 — deux maquettes à valider (designer) : P2 version 2 avec le numéro WhatsApp (décisions 34 et 35, ticket 009) et nouvelle page « introuvable » bilingue (ticket 032-b, CA9) ; parcours « deux minutes » recompté dans `p1-connexion.md` (partie 8).
 - 2026-12-15 — étape 4 à valider (designer) : `c1-choisir-un-creneau`, `c2-vos-coordonnees`, `c3-rendez-vous-reserve`, `p5-agenda`, `apercu-du-lien` (tickets 014 à 017), avec leurs fiches et six questions au porteur.
+- 2026-12-16 — étape 5 à valider (designer) : `p6-rendez-vous`, `c4-votre-rendez-vous` (tickets 018, 021-e, 021-f) et `messages-whatsapp.md` (021-c), avec quatre questions au porteur.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.
