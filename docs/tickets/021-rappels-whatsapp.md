@@ -13,8 +13,8 @@ Quand un client réserve, il reçoit tout seul un rappel WhatsApp la veille et u
 ## Découpage
 | Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Statut |
 |---|---|---|---|---|
-| 021-a | Service WhatsApp : interface, faux, signature des webhooks | rien (caché) | S | à faire |
-| 021-b | Liens personnels du rendez-vous (jetons) et purge quotidienne | rien (caché) | S | en revue |
+| 021-a | Service WhatsApp : interface, faux, signature des webhooks | rien (caché) | S | terminé (PR #39) |
+| 021-b | Liens personnels du rendez-vous (jetons) et purge quotidienne | rien (caché) | S | revue + QA verte |
 | 021-c | Tâche planifiée : envoi des rappels dus et du message d'annulation | rien (caché : envoi vers le faux) | M | à faire |
 | 021-d | Réception des réponses (boutons) et des statuts de livraison | rien (caché) | M | à faire |
 | 021-e | Écran C4 « Votre rendez-vous » (lien du rappel) | rien (caché : lien seulement dans les rappels) | S | à faire |
