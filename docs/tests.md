@@ -266,6 +266,21 @@ Contre-épreuves faites (QA 005) : HSTS envoyé aussi en développement → test
 
 Non couvert par un test automatique (vérifiable seulement chez Render, après création par le porteur) : acceptation de Francfort en gratuit, `corepack enable` sur la machine de build, accès à la base depuis le build, `/api/health` à l'adresse de recette, durée et mémoire du build, recréation de la base expirée par « Manual Sync ». Vérifié à la main (QA 005) : site construit lancé comme chez Render (`next start`, `NODE_ENV` de production) → `/api/health` 200 `{"status":"ok"}`, HSTS présent, `noindex, nofollow` sur `/` ; `pnpm db:seed` avec `NODE_ENV=production` refusé. Relance du jeu de démonstration sans doublon : `demo-data.int.test.ts`.
 
+### 6.1 CI : délais et nouvelles tentatives des étapes réseau (ticket 042) — `docs/deploiement.md`, « Étapes réseau »
+Pas de test Vitest ni Playwright : la vérification porte sur `.github/workflows/ci.yml` (job `e2e-partie`).
+
+| Id | Cas | Attendu | Comment |
+|---|---|---|---|
+| CI-R01 | Cas normal | « Téléchargement, essai 1 sur 3 », « Download complete and in download only mode », puis à l'étape d'installation « Need to get 0 B/221 MB » | journal de chaque partie e2e de la PR (`gh run view --job <id> --log`) |
+| CI-R02 | Commande en échec 3 fois | 3 `::warning::` (code de la commande), `::error::` « … après 3 essais », sortie 1 | boucle extraite du YAML, faux `pnpm`/`node` (QA 042) |
+| CI-R03 | Commande trop lente | code 124 à chaque essai, puis `::error::`, sortie 1 | idem, délai ramené à 2 s |
+| CI-R04 | Succès au 2e ou 3e essai | sortie 0, un `::warning::` par essai raté | idem |
+| CI-R05 | Miroir Azure | retiré de `/etc/apt/apt-mirrors.txt` au 3e essai seulement, et seulement s'il reste un autre miroir | idem, fichier de miroirs factice |
+| CI-R06 | `APT_CONFIG` arrive jusqu'à apt | Playwright lancé en administrateur ne repasse pas par `sudo` (`transformCommandsForRoot` : `sh -c` direct) ; journal sans « Switching to root » à l'étape de téléchargement | lecture de `playwright-core` 1.66.0 + journal CI |
+| CI-R07 | Syntaxe | actionlint 1.7.12 (image Docker déjà présente) sans remarque ; Prettier conforme | commande de « Étapes réseau » |
+
+Non couvert : un vrai miroir lent sur la CI (pas reproductible à la demande) ; l'arrêt d'apt-get par `timeout` sur la vraie machine (comportement documenté de GNU `timeout`, qui signale tout son groupe de processus).
+
 ---
 
 ## 7. Langues, jetons du thème et éléments de base (ticket 007) — périmètre point 7, ADR 007
