@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette - Aperçu du lien dans WhatsApp et Instagram (ticket 017) - Rendo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&family=Readex+Pro:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Fraunces:wght@600&display=swap" rel="stylesheet">
+<style>
+[data-theme="clay"]{--bg:#FBF6F1;--primary:#A63D1F;--soft:#F6E3DA;--border:#9A8478;--muted:#6B5348;--av-bg:#F6E3DA;--av-text:#A63D1F;--r-av:72px;--r-slot:999px;--font:"Cairo",system-ui,sans-serif}
+[data-theme="night-saffron"]{--bg:#F7F7FB;--primary:#3A35A8;--soft:#ECEBFB;--border:#8C8AA3;--muted:#55536E;--av-bg:#ECEBFB;--av-text:#3A35A8;--r-av:50%;--r-slot:24px;--font:"Readex Pro",system-ui,sans-serif;--accent:#E8A317}
+[data-theme="ink"]{--bg:#FFFFFF;--primary:#16161D;--soft:#F4F4F2;--border:#8A8A93;--muted:#5C5C66;--av-bg:#16161D;--av-text:#FFFFFF;--r-av:24px;--r-slot:12px;--font:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif}
+[data-theme="brand"]{--bg:#F6F1E9;--primary:#5B2A63;--soft:#EFE4F0;--border:#8E8293;--muted:#5E4F63}
+*{box-sizing:border-box}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:96ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:600px}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:600px}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+
+/* ---------- L'image d'aperçu : 1200 x 630, montrée ici à moitié (600 x 315) ---------- */
+.og{width:600px;height:315px;position:relative;overflow:hidden;background:var(--bg);font-family:var(--font);border:1px solid #C4C4CC;border-radius:4px}
+.og.petit{width:300px;height:157.5px}
+.og .decor{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+.og .col{display:flex;flex-direction:column;gap:14px}
+.og .pil{width:96px;height:30px;border-radius:var(--r-slot);border:2px solid var(--border);background:#fff;opacity:.9}
+.og .pil.on{background:var(--primary);border-color:var(--primary)}
+.og .av{position:absolute;inset:0;margin:auto;width:150px;height:150px;border-radius:var(--r-av);background:var(--av-bg);color:var(--av-text);display:grid;place-items:center;font-weight:600;font-size:64px;line-height:1;box-shadow:0 0 0 10px var(--bg)}
+.og .site{position:absolute;inset-block-end:14px;inset-inline:0;text-align:center;font-family:system-ui,sans-serif;font-size:13px;color:var(--muted);letter-spacing:.02em;direction:ltr}
+.og .safran{position:absolute;inset-block-start:0;inset-inline:0;height:8px;background:var(--accent,transparent)}
+.og .carre{position:absolute;inset-block:0;inset-inline-start:142.5px;width:315px;border-inline:2px dashed rgba(176,20,74,.55);pointer-events:none}
+.og.petit .decor{padding:0 17px}.og.petit .col{gap:7px}.og.petit .pil{width:48px;height:15px;border-width:1px}.og.petit .av{width:75px;height:75px;font-size:32px;box-shadow:0 0 0 5px var(--bg)}.og.petit .site{font-size:7px;inset-block-end:7px}
+/* Version B : sans initiales */
+.og .vide-b{position:absolute;inset:0;margin:auto;width:150px;height:150px;border-radius:var(--r-av);background:var(--soft);display:grid;place-items:center;color:var(--primary)}
+.og .vide-b svg{width:72px;height:72px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+/* Aperçu générique du produit */
+.og-brand{display:grid;place-items:center;align-content:center;gap:10px}
+.og-brand svg{width:110px;height:110px}
+.og-brand .nom{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:44px;color:#2A1830;line-height:1}
+
+/* ---------- Imitations simplifiées des messageries (pas leur vrai dessin) ---------- */
+.chat{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;background:#ECE9E2;box-shadow:0 20px 40px rgba(0,0,0,.18);font-family:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+.chat .barre{background:#3B4A45;color:#fff;padding:12px 16px;font-weight:600;font-size:15px}
+.chat .fil{padding:16px 12px 120px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.chat[dir="rtl"] .fil{align-items:flex-start}
+.bulle{max-width:290px;background:#DCF3D9;border-radius:10px;padding:4px;font-size:14px;color:#1B1B1B;box-shadow:0 1px 1px rgba(0,0,0,.1)}
+.bulle .carte{background:rgba(0,0,0,.05);border-radius:7px;overflow:hidden}
+.bulle .carte .og{width:282px;height:148px;border:0;border-radius:0}
+.bulle .carte .og .decor{padding:0 16px}.bulle .carte .og .col{gap:6px}.bulle .carte .og .pil{width:44px;height:14px;border-width:1px}.bulle .carte .og .av{width:70px;height:70px;font-size:30px;box-shadow:0 0 0 5px var(--bg)}.bulle .carte .og .site{font-size:7px;inset-block-end:6px}
+.bulle .carte .txt{padding:6px 8px 8px}
+.bulle .carte .t{font-weight:600;line-height:1.3}
+.bulle .carte .d{font-size:13px;color:#4A4A4A;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bulle .carte .u{font-size:12px;color:#6A6A6A;direction:ltr;text-align:start}
+.bulle .msg{padding:6px 6px 2px;line-height:1.4}
+.bulle .msg a{color:#1A5FB4;direction:ltr;unicode-bidi:isolate}
+.bulle .h{font-size:11px;color:#6A6A6A;text-align:end;padding:0 6px 2px}
+/* Variante « petite vignette » (ordinateur) */
+.web{width:560px;background:#EFEAE2;border-radius:12px;padding:20px;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.12)}
+.web .bulle{max-width:440px;margin-inline-start:auto}
+.web .rangee-mini{display:flex;gap:10px;background:rgba(0,0,0,.05);border-radius:7px;overflow:hidden}
+.web .vign{width:88px;height:88px;flex:none;position:relative;overflow:hidden}
+.web .vign .og{position:absolute;inset-block-start:-15px;inset-inline-start:-60px;width:208px;height:118px;border:0}
+.web .vign .og .decor{padding:0 12px}.web .vign .og .col{gap:5px}.web .vign .og .pil{width:32px;height:10px;border-width:1px}.web .vign .og .av{width:56px;height:56px;font-size:24px;box-shadow:0 0 0 4px var(--bg)}.web .vign .og .site{display:none}
+.web .txt{padding:8px 10px 8px 0;font-size:14px}
+.insta{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;background:#fff;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;box-shadow:0 20px 40px rgba(0,0,0,.18)}
+.insta .barre{border-block-end:1px solid #DDD;padding:12px 16px;font-weight:600;font-size:15px}
+.insta .fil{padding:16px 12px 120px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.insta .b{max-width:270px;border-radius:18px;overflow:hidden;background:#EFEFEF;font-size:14px}
+.insta .b .og{width:270px;height:142px;border:0;border-radius:0}
+.insta .b .og .decor{padding:0 14px}.insta .b .og .col{gap:6px}.insta .b .og .pil{width:42px;height:13px;border-width:1px}.insta .b .og .av{width:66px;height:66px;font-size:28px;box-shadow:0 0 0 5px var(--bg)}.insta .b .og .site{font-size:7px;inset-block-end:6px}
+.insta .b .txt{padding:8px 12px 10px}
+.insta .b .t{font-weight:600}
+.insta .b .u{font-size:12px;color:#737373}
+.tableau{border-collapse:collapse;font-size:.9375rem;background:#fff;max-width:1180px}
+.tableau th,.tableau td{border:1px solid #C4C4CC;padding:8px 10px;text-align:start;vertical-align:top}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette de l'aperçu du lien, à valider avant de le construire. Les noms sont des exemples ; les messageries sont des imitations simplifiées.</strong>Quand un professionnel colle son lien dans WhatsApp ou Instagram, une petite carte s'affiche avec une image, un titre et une phrase. Ce que tu valides : l'image aux couleurs de son thème avec ses <strong>initiales</strong> (version A, que je recommande) ou sans initiales (version B), et le titre « Nadia Tazi · Prendre rendez-vous ».</p>
+  <header>
+    <h1>Aperçu du lien dans WhatsApp et Instagram (ticket 017)</h1>
+    <p class="chapeau">L'image fait 1200 × 630 pixels ; elle est montrée ici à moitié. Le titre et la phrase sont du <strong>texte</strong> écrit par la messagerie elle-même, pas dans l'image. Aucune donnée de client. Fiche : <code>apercu-du-lien.md</code>.</p>
+  </header>
+
+  <h2 class="section">1. L'image, version A (recommandée) : initiales du professionnel, couleurs de son thème</h2>
+  <p class="section-note">Au centre, la pastille d'initiales, comme sur sa page. Autour, des formes de créneaux (sans texte) dont une pleine : « on choisit un créneau ». En bas, l'adresse du site en petit. Le cadre en pointillés (à ne pas dessiner) montre le carré central : WhatsApp coupe parfois l'image en carré ; les initiales y restent toujours.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>A1. Argile, français (Nadia Tazi)</figcaption>
+      <div class="og" data-theme="clay" dir="ltr">
+        <div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div>
+        <div class="av">NT</div><p class="site">rendo.ma</p><span class="carre" aria-hidden="true"></span>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>A2. Argile, arabe (نادية التازي)</figcaption>
+      <div class="og" data-theme="clay" dir="rtl">
+        <div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div>
+        <div class="av" lang="ar">ن ت</div><p class="site">rendo.ma</p>
+      </div>
+      <p class="legende">Les initiales arabes sont deux lettres isolées, séparées d'une espace : elles s'affichent bien même si le moteur d'image ne sait pas lier les lettres arabes (point non vérifié du ticket 017, CA2). La pleine est à droite (sens de lecture).</p>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure>
+      <figcaption>A3. Nuit et safran (Karim Alaoui)</figcaption>
+      <div class="og" data-theme="night-saffron" dir="ltr">
+        <span class="safran" aria-hidden="true"></span>
+        <div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div>
+        <div class="av">KA</div><p class="site">rendo.ma</p>
+      </div>
+      <p class="legende">Le safran n'apparaît qu'en filet décoratif en haut, jamais en texte (règle du thème).</p>
+    </figure>
+    <figure>
+      <figcaption>A4. Encre (Yasmine Berrada)</figcaption>
+      <div class="og" data-theme="ink" dir="ltr">
+        <div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div>
+        <div class="av">YB</div><p class="site">rendo.ma</p>
+      </div>
+    </figure>
+  </div>
+
+  <h2 class="section">2. L'image, version B : sans initiales (trois images fixes, une par thème)</h2>
+  <p class="section-note">C'est la proposition notée dans <code>themes.md</code> (partie 5) : rien à fabriquer pour chaque professionnel. Plus simple, mais toutes les pages Argile ont la même image : elle ne dit pas « c'est Nadia ». Le titre le dit quand même.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>B1. Argile</figcaption>
+      <div class="og" data-theme="clay" dir="ltr">
+        <div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div>
+        <div class="vide-b"><svg viewBox="0 0 24 24"><use href="#i-cal"/></svg></div><p class="site">rendo.ma</p>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>B2. Nuit et safran (Encre : même dessin en noir)</figcaption>
+      <div class="og" data-theme="night-saffron" dir="ltr">
+        <span class="safran" aria-hidden="true"></span>
+        <div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div>
+        <div class="vide-b"><svg viewBox="0 0 24 24"><use href="#i-cal"/></svg></div><p class="site">rendo.ma</p>
+      </div>
+    </figure>
+  </div>
+
+  <h2 class="section">3. Aperçu générique (page de présentation, lien inconnu) : identité du produit</h2>
+  <div class="rangee">
+    <figure>
+      <figcaption>G1. Rendo (le même en français et en arabe)</figcaption>
+      <div class="og og-brand" data-theme="brand" dir="ltr"><svg aria-hidden="true"><use href="#s3"/></svg><p class="nom">Rendo</p><p class="site">rendo.ma</p></div>
+      <p class="legende">Le symbole « jour entouré » et le nom latin « Rendo » (décision 29 : hors des en-têtes arabes, le nom reste « Rendo »). Aucune couleur de thème.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">4. Ce que voit la personne qui reçoit le lien</h2>
+  <p class="section-note">Le titre et la phrase sont écrits par la messagerie sous l'image (ou à côté, en petite vignette sur ordinateur). Nous ne choisissons ni la police ni la coupure : un titre trop long est coupé par WhatsApp.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>4a. WhatsApp sur téléphone, français (imitation simplifiée)</figcaption>
+      <div class="chat" dir="ltr">
+        <div class="barre">Salma Bennani</div>
+        <div class="fil">
+          <div class="bulle">
+            <div class="carte">
+              <div class="og" data-theme="clay" dir="ltr"><div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div><div class="av">NT</div><p class="site">rendo.ma</p></div>
+              <div class="txt"><p class="t" style="margin:0">Nadia Tazi · Prendre rendez-vous</p><p class="d" style="margin:0">Professeure de mathématiques. Choisissez votre créneau et réservez en ligne.</p><p class="u" style="margin:0">rendo.ma</p></div>
+            </div>
+            <p class="msg" style="margin:0">Bonjour, vous pouvez prendre rendez-vous avec moi ici : <a href="#">https://rendo.ma/nadia-tazi</a></p>
+            <p class="h" style="margin:0">14:02</p>
+          </div>
+        </div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>4b. WhatsApp sur téléphone, arabe (imitation simplifiée)</figcaption>
+      <div class="chat" dir="rtl" lang="ar">
+        <div class="barre">سلمى بناني</div>
+        <div class="fil">
+          <div class="bulle">
+            <div class="carte">
+              <div class="og" data-theme="clay" dir="rtl"><div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div><div class="av">ن ت</div><p class="site">rendo.ma</p></div>
+              <div class="txt"><p class="t" style="margin:0">نادية التازي · حجز موعد</p><p class="d" style="margin:0">أستاذة الرياضيات. اختاروا موعدكم واحجزوا عبر الإنترنت.</p><p class="u" style="margin:0">rendo.ma</p></div>
+            </div>
+            <p class="msg" style="margin:0">مرحبًا، يمكنكم حجز موعد معي من هنا: <a href="#">https://rendo.ma/nadia-tazi</a></p>
+            <p class="h" style="margin:0">14:02</p>
+          </div>
+        </div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>4c. Instagram, message privé (imitation simplifiée)</figcaption>
+      <div class="insta" dir="ltr">
+        <div class="barre">karim.coach</div>
+        <div class="fil">
+          <div class="b">
+            <div class="og" data-theme="night-saffron" dir="ltr"><span class="safran" aria-hidden="true"></span><div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div><div class="av">KA</div><p class="site">rendo.ma</p></div>
+            <div class="txt"><p class="t" style="margin:0">Karim Alaoui · Prendre rendez-vous</p><p class="u" style="margin:0">rendo.ma</p></div>
+          </div>
+        </div>
+      </div>
+      <p class="legende">Instagram montre souvent l'image et le titre seulement. Le lien collé dans la bio Instagram n'a pas d'aperçu : seul compte alors le texte de l'adresse.</p>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure>
+      <figcaption>4d. WhatsApp sur ordinateur : petite vignette carrée (imitation simplifiée)</figcaption>
+      <div class="web" dir="ltr">
+        <div class="bulle">
+          <div class="rangee-mini">
+            <div class="vign"><div class="og" data-theme="ink" dir="ltr"><div class="decor" aria-hidden="true"><div class="col"><span class="pil"></span><span class="pil on"></span><span class="pil"></span></div><div class="col"><span class="pil"></span><span class="pil"></span><span class="pil"></span></div></div><div class="av">YB</div><p class="site">rendo.ma</p></div></div>
+            <div class="txt"><p style="margin:0;font-weight:600">Yasmine Berrada · Prendre rendez-vous</p><p style="margin:0;color:#4A4A4A;font-size:13px">Coach en orientation. Choisissez votre créneau et réservez en ligne.</p><p style="margin:0;color:#6A6A6A;font-size:12px">rendo.ma</p></div>
+          </div>
+          <p class="msg" style="margin:0">Bonjour, vous pouvez prendre rendez-vous avec moi ici : <a href="#">https://rendo.ma/yasmine-berrada</a></p>
+        </div>
+      </div>
+      <p class="legende">Coupée en carré, l'image garde les initiales au centre : c'est pour cela qu'elles y sont, et pas sur un côté.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">5. Cas particuliers</h2>
+  <table class="tableau">
+    <thead><tr><th>Cas</th><th>Titre</th><th>Phrase</th><th>Image</th></tr></thead>
+    <tbody>
+      <tr><td>Professionnel avec métier</td><td>Nadia Tazi · Prendre rendez-vous</td><td>Professeure de mathématiques. Choisissez votre créneau et réservez en ligne.</td><td>Thème, initiales</td></tr>
+      <tr><td>Sans métier</td><td>Nadia Tazi · Prendre rendez-vous</td><td>Choisissez votre créneau et réservez en ligne.</td><td>Thème, initiales</td></tr>
+      <tr><td>Nom très long (60 caractères)</td><td>Centre de soutien scolaire Les Jardins de la Réussite · Prendre rendez-vous (coupé par la messagerie)</td><td>idem</td><td>Initiales « CJ » : la longueur ne change rien à l'image</td></tr>
+      <tr><td>Professionnel en arabe</td><td>نادية التازي · حجز موعد</td><td>أستاذة الرياضيات. اختاروا موعدكم واحجزوا عبر الإنترنت.</td><td>Thème, initiales arabes, sens inversé</td></tr>
+      <tr><td>Lien inconnu, page de présentation</td><td>Rendo</td><td>Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit.</td><td>Générique (identité du produit)</td></tr>
+      <tr><td>Le professionnel change de thème</td><td colspan="3">Les nouveaux partages prennent la nouvelle image ; un aperçu déjà envoyé garde l'ancienne (WhatsApp la garde en mémoire, limite acceptée par l'ADR 007).</td></tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

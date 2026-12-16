@@ -89,3 +89,14 @@ export class PhoneTakenError extends Error {
     this.name = "PhoneTakenError";
   }
 }
+
+/**
+ * La clé de réservation (`Appointment.bookingKey`) est déjà portée par un autre rendez-vous (ticket 015) : le même
+ * formulaire a été envoyé deux fois. L'appelant relit le rendez-vous par cette clé, hors de la transaction.
+ */
+export class BookingKeyTakenError extends Error {
+  constructor() {
+    super("Cette clé de réservation a déjà servi.");
+    this.name = "BookingKeyTakenError";
+  }
+}

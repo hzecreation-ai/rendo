@@ -10,7 +10,14 @@
 // « A ne voit ni ne modifie rien de B ». Les rares fonctions sans ce filtre (tâche planifiée, webhooks)
 // vivront dans des fichiers à part, nommés comme tels.
 import type { DbClient } from "./client";
-import { RecordNotFoundError, isUniqueViolationError, translateSlotOverlap } from "./errors";
+import {
+  BookingKeyTakenError,
+  RecordNotFoundError,
+  SlotTakenError,
+  isSlotOverlapError,
+  isUniqueViolationError,
+  translateSlotOverlap,
+} from "./errors";
 import type {
   Appointment,
   AppointmentMode,
@@ -19,6 +26,8 @@ import type {
   Client,
   Locale,
   Professional,
+  ReminderKind,
+  ReminderStatus,
   Theme,
   WeeklyAvailability,
 } from "./generated/prisma/client";
@@ -49,11 +58,40 @@ export type ClientIdentity = {
 
 export type NewAppointment = {
   clientId: string;
+  /** Nom donné pour ce rendez-vous (1 à 60 caractères) ; la fiche du client garde le sien. */
+  bookedName: string;
   startsAt: Date;
   endsAt: Date;
   mode: AppointmentMode;
-  clientTimeZone: string;
+  /** Fuseau du navigateur du client ; `null` s'il est inconnu. */
+  clientTimeZone: string | null;
 };
+
+/** Rappel planifié à la réservation (calculé par `@rdv/domain`). */
+export type NewBookingReminder = {
+  kind: ReminderKind;
+  status: ReminderStatus;
+  dueAt: Date;
+  templateName: string;
+  locale: Locale;
+};
+
+/** Réservation faite par un client sur C2 (ticket 015) : déjà vérifiée par l'appelant. */
+export type NewBooking = {
+  /** Nom tapé (gardé sur le rendez-vous ; donne aussi son nom à une fiche nouvelle). */
+  bookedName: string;
+  phoneE164: string;
+  startsAt: Date;
+  endsAt: Date;
+  mode: AppointmentMode;
+  clientTimeZone: string | null;
+  /** Clé de réservation tirée au rendu de C2 (UUID). */
+  bookingKey: string;
+  reminders: readonly NewBookingReminder[];
+};
+
+/** Rendez-vous retrouvé par sa clé de réservation : de quoi reconnaître un double envoi. */
+export type BookingByKey = { appointmentId: string; phoneE164: string };
 
 /** Nouveau statut et instants associés ; les transitions permises sont décidées dans `@rdv/domain`. */
 export type AppointmentStatusChange = {
@@ -256,14 +294,81 @@ export function forProfessional(db: DbClient, professionalId: string) {
       if (!client) {
         throw new RecordNotFoundError("Client");
       }
-      const { clientId, startsAt, endsAt, mode, clientTimeZone } = appointment;
+      const { clientId, bookedName, startsAt, endsAt, mode, clientTimeZone } = appointment;
       try {
         return await db.appointment.create({
-          data: { clientId, startsAt, endsAt, mode, clientTimeZone, professionalId },
+          data: { clientId, bookedName, startsAt, endsAt, mode, clientTimeZone, professionalId },
         });
       } catch (error) {
         throw translateSlotOverlap(error);
       }
+    },
+
+    /**
+     * Réservation d'un client sur C2 (ticket 015, CA2 à CA6), en une seule transaction : fiche du client retrouvée
+     * par son numéro, sinon créée avec le nom tapé (une fiche existante garde son nom, CA4) ; rendez-vous avec le
+     * nom tapé, sa clé de réservation et son fuseau ; ses rappels. Rien n'est écrit si une étape échoue.
+     *
+     * La fiche passe par une insertion qui ignore le doublon (`ON CONFLICT DO NOTHING`), puis une lecture : une
+     * erreur d'unicité interromprait la transaction (leçon du BUG-001, code `25P02`).
+     *
+     * Erreurs : `SlotTakenError` (un autre rendez-vous non annulé chevauche ce créneau) ; `BookingKeyTakenError`
+     * (la clé a déjà servi : double envoi). Dans les deux cas, l'appelant relit par la clé, hors de la transaction.
+     */
+    async bookAppointment(booking: NewBooking): Promise<string> {
+      const { bookedName, phoneE164, startsAt, endsAt, mode, clientTimeZone, bookingKey, reminders } =
+        booking;
+      if (!isUuid(bookingKey)) throw new Error("Clé de réservation invalide.");
+      try {
+        return await db.$transaction(async (tx) => {
+          await tx.client.createMany({
+            data: [{ professionalId, phoneE164, displayName: bookedName }],
+            skipDuplicates: true,
+          });
+          const client = await tx.client.findUniqueOrThrow({
+            where: { professionalId_phoneE164: { professionalId, phoneE164 } },
+            select: { id: true },
+          });
+          const appointment = await tx.appointment.create({
+            data: {
+              professionalId,
+              clientId: client.id,
+              bookedName,
+              startsAt,
+              endsAt,
+              mode,
+              clientTimeZone,
+              bookingKey,
+            },
+            select: { id: true },
+          });
+          await tx.reminder.createMany({
+            data: reminders.map(({ kind, status, dueAt, templateName, locale }) => ({
+              appointmentId: appointment.id,
+              kind,
+              status,
+              dueAt,
+              templateName,
+              locale,
+            })),
+          });
+          return appointment.id;
+        });
+      } catch (error) {
+        if (isSlotOverlapError(error)) throw new SlotTakenError();
+        if (isUniqueViolationError(error)) throw new BookingKeyTakenError();
+        throw error;
+      }
+    },
+
+    /** Rendez-vous de ce professionnel qui porte cette clé de réservation, avec le numéro de sa fiche, ou `null`. */
+    async findAppointmentByBookingKey(bookingKey: string): Promise<BookingByKey | null> {
+      if (!isUuid(bookingKey)) return null;
+      const found = await db.appointment.findFirst({
+        where: { bookingKey, ...owned },
+        select: { id: true, client: { select: { phoneE164: true } } },
+      });
+      return found ? { appointmentId: found.id, phoneE164: found.client.phoneE164 } : null;
     },
 
     /** Change le statut d'un rendez-vous de ce professionnel (remettre un créneau occupé peut échouer). */

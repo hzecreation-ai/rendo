@@ -81,7 +81,8 @@ test.describe("P2 en français", () => {
     // Page du lien : nom et métier, jamais le numéro, sous aucune forme (CA6 ter).
     const response = await page.goto(`/nadia-${word}`);
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1, name: `Nadia ${word}` })).toBeVisible();
+    // Depuis le ticket 014, le titre de la page est « Choisissez un créneau » : le nom est dans la carte.
+    await expect(page.getByText(`Nadia ${word}`, { exact: true })).toBeVisible();
     await expect(page.getByText("Coach en prise de parole")).toBeVisible();
     const html = await page.content();
     expect(html).not.toContain(e164.slice(4));

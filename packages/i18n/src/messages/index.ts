@@ -1,4 +1,5 @@
 import type { AppLocale } from "../locales";
+import arBooking from "./ar/booking.json";
 import arCommon from "./ar/common.json";
 import arEmail from "./ar/email.json";
 import arLanding from "./ar/landing.json";
@@ -10,6 +11,8 @@ import arProSetup from "./ar/proSetup.json";
 import arProSlots from "./ar/proSlots.json";
 import arProSpace from "./ar/proSpace.json";
 import arSampleElements from "./ar/sampleElements.json";
+import arTime from "./ar/time.json";
+import frBooking from "./fr/booking.json";
 import frCommon from "./fr/common.json";
 import frEmail from "./fr/email.json";
 import frLanding from "./fr/landing.json";
@@ -21,6 +24,7 @@ import frProSetup from "./fr/proSetup.json";
 import frProSlots from "./fr/proSlots.json";
 import frProSpace from "./fr/proSpace.json";
 import frSampleElements from "./fr/sampleElements.json";
+import frTime from "./fr/time.json";
 
 /**
  * Messages de l'interface, un fichier par écran (espace de noms) et par langue : `messages/fr/<écran>.json`
@@ -31,6 +35,7 @@ import frSampleElements from "./fr/sampleElements.json";
  * et que chaque fichier du dossier est bien déclaré ici.
  */
 const fr = {
+  booking: frBooking,
   common: frCommon,
   email: frEmail,
   landing: frLanding,
@@ -42,11 +47,13 @@ const fr = {
   proSlots: frProSlots,
   proSpace: frProSpace,
   sampleElements: frSampleElements,
+  time: frTime,
 };
 
 export type Messages = typeof fr;
 
 const ar: Messages = {
+  booking: arBooking,
   common: arCommon,
   email: arEmail,
   landing: arLanding,
@@ -58,6 +65,7 @@ const ar: Messages = {
   proSlots: arProSlots,
   proSpace: arProSpace,
   sampleElements: arSampleElements,
+  time: arTime,
 };
 
 export const MESSAGES: Record<AppLocale, Messages> = { fr, ar };

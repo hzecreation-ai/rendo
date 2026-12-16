@@ -13,15 +13,21 @@ export async function blockingAxeViolations(page: Page): Promise<string[]> {
     );
 }
 
-/** Paires d'éléments visibles qui se chevauchent (texte superposé), et débordement horizontal de la page. */
-export async function layoutProblems(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+/**
+ * Paires d'éléments visibles qui se chevauchent (texte superposé), et débordement horizontal de la page.
+ * `scrollerSelector` : zone qui défile de côté exprès (bande de jours de C1, ticket 014) ; ses éléments peuvent
+ * sortir de l'écran : pour eux, seul le texte qui déborde de sa propre boîte est vérifié.
+ */
+export async function layoutProblems(page: Page, scrollerSelector?: string): Promise<string[]> {
+  return page.evaluate((scrollerSelector) => {
     const problems: string[] = [];
     const root = document.documentElement;
     if (root.scrollWidth > root.clientWidth + 1) {
       problems.push(`défilement horizontal : ${root.scrollWidth} > ${root.clientWidth}`);
     }
     const selector = "main h1, main h2, main p, main label, main input, main button, main a, main [role]";
+    const scroller = scrollerSelector ? document.querySelector(scrollerSelector) : null;
+    const isInScroller = (element: HTMLElement) => Boolean(scroller?.contains(element));
     const elements = [...new Set(document.querySelectorAll<HTMLElement>(selector))].filter(
       (element) => element.getClientRects().length > 0,
     );
@@ -29,7 +35,8 @@ export async function layoutProblems(page: Page): Promise<string[]> {
       `${element.tagName.toLowerCase()}#${element.id || ""} « ${(element.textContent ?? "").trim().slice(0, 30)} »`;
     for (const element of elements) {
       const box = element.getBoundingClientRect();
-      if (box.right > root.clientWidth + 1 || box.left < -1) problems.push(`coupé : ${describe(element)}`);
+      const isCut = box.right > root.clientWidth + 1 || box.left < -1;
+      if (isCut && !isInScroller(element)) problems.push(`coupé : ${describe(element)}`);
       // Texte qui déborde de sa propre boîte (libellé trop long pour son bouton) ; un champ défile, lui.
       if (element.tagName !== "INPUT" && element.scrollWidth > element.clientWidth + 1) {
         problems.push(`texte qui déborde : ${describe(element)}`);
@@ -39,7 +46,7 @@ export async function layoutProblems(page: Page): Promise<string[]> {
       for (let j = i + 1; j < elements.length; j += 1) {
         const a = elements[i]!;
         const b = elements[j]!;
-        if (a.contains(b) || b.contains(a)) continue;
+        if (a.contains(b) || b.contains(a) || isInScroller(a) || isInScroller(b)) continue;
         const boxA = a.getBoundingClientRect();
         const boxB = b.getBoundingClientRect();
         const overlapX = Math.min(boxA.right, boxB.right) - Math.max(boxA.left, boxB.left);
@@ -48,7 +55,7 @@ export async function layoutProblems(page: Page): Promise<string[]> {
       }
     }
     return problems;
-  });
+  }, scrollerSelector);
 }
 
 /**

@@ -34,7 +34,8 @@ test.describe("pages du lien d'un professionnel (CA1, CA2, CA6)", () => {
     test(`/${demo.slug} : thème « ${demo.theme} » de son professionnel`, async ({ page }) => {
       const response = await page.goto(`/${demo.slug}`);
       expect(response?.status()).toBe(200);
-      await expect(page.getByRole("heading", { level: 1, name: demo.name })).toBeVisible();
+      // Écran C1 (ticket 014) : le nom du professionnel est dans l'en-tête, le titre est « Choisissez un créneau ».
+      await expect(page.getByText(demo.name, { exact: true })).toBeVisible();
       await expectPageTheme(page, demo.theme);
     });
   }

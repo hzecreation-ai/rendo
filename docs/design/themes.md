@@ -149,7 +149,7 @@ Ces changements sont visibles dans les trois planches (partie « Palette » et �
 | Connexion du client (C6) et « Mes rendez-vous » (C7) | **Identité du produit** | Le compte client regroupe ses rendez-vous **chez plusieurs professionnels** : aucun thème n'est « le bon ». Chaque rendez-vous de la liste ouvre ensuite C4 dans le thème de son professionnel. |
 | Pages d'erreur | **Selon la règle** : thème du professionnel s'il est connu (lien de rendez-vous expiré, page d'un professionnel indisponible) ; sinon identité du produit (adresse inconnue, erreur générale) | Le client reste « chez » son professionnel tant qu'on le sait. |
 | Page « Confidentialité » | **Identité du produit** | Elle est la même pour tous et engage le produit, pas le professionnel. |
-| Aperçu du lien dans WhatsApp (titre, texte, petite image) | **Titre et texte du professionnel** ; image **aux couleurs de son thème** (trois images préparées une fois, une par thème, sans texte) | Le client reconnaît la page en l'ouvrant. Trois images fixes : rien à fabriquer pour chaque professionnel. Proposition, à confirmer par toi (partie 10). |
+| Aperçu du lien dans WhatsApp (titre, texte, petite image) | **Titre et texte du professionnel** ; image **aux couleurs de son thème**, fabriquée pour chaque professionnel, avec **ses initiales** dans sa pastille au centre (version A, décision 40.6 du 2026-12-15 ; maquette `maquettes/apercu-du-lien.html`, ticket 017) | Le client reconnaît la page en l'ouvrant, et chaque aperçu est propre au professionnel. *Modifié le 2026-12-15 (PO) : remplace « trois images préparées une fois, une par thème, sans texte », proposé ici le 2026-12-14.* |
 | Icône de l'appli Android, icône de l'onglet, écran de démarrage, notifications | **Identité du produit** | Une seule appli pour tous les professionnels. L'icône sera dessinée avec le logo, une fois le nom choisi. *Nom choisi le 2026-12-14 : Rendo ; propositions de logo dans `logo.md`.* |
 | Couleur de la barre du navigateur sur téléphone (`theme-color`) | **Fond du thème** dans l'espace du professionnel et chez ses clients ; produit ailleurs | Petit détail qui rend la page « à son image ». |
 | E-mails (code de connexion) | **Identité du produit**, texte simple | Envoyés avant de savoir qui se connecte. |
@@ -253,7 +253,7 @@ Poids des fichiers (mesurés au ticket 032-a le 2026-12-15, page d'exemple, en-t
 
 1. **La solution pour l'annulation** (framboise pour les erreurs, gris pour « Annulé », bouton à contour avec croix). **Par défaut : oui.**
 2. **Où le thème s'applique** : la règle « le thème suit le professionnel connu, sinon l'identité du produit » (partie 5). **Par défaut : oui.**
-3. **L'aperçu du lien dans WhatsApp aux couleurs du thème** (trois images préparées une fois). **Par défaut : oui** ; sinon, une seule image aux couleurs du produit.
+3. **L'aperçu du lien dans WhatsApp aux couleurs du thème** (trois images préparées une fois). **Par défaut : oui** ; sinon, une seule image aux couleurs du produit. *(Précisé le 2026-12-15 par la décision 40.6 : une image par professionnel, avec ses initiales ; voir partie 5.)*
 4. **Thème sombre** : pas dans la première version, peut-être un quatrième thème plus tard. **Par défaut : oui.**
 
 ## 11. Ce qui n'a pas pu être vérifié
@@ -268,6 +268,7 @@ Poids des fichiers (mesurés au ticket 032-a le 2026-12-15, page d'exemple, en-t
 - 2026-12-14 — nom du produit (designer) : le produit s'appelle Rendo (décision 28) ; renvois vers `logo.md`. Le logo ne contient aucune couleur ni police des thèmes. Les planches `identite/direction-*.html` et `menu-theme.html` gardent l'ancien nom de travail.
 - 2026-12-14 — noms des jetons (architecte, après la revue du ticket 007) : `--font-family` → `--font-body` ; ajout de `--radius-button` et `--font-heading` ; `--today-*` → `--color-today-*`. Aucune valeur ni aucun rendu des trois thèmes ne change ; rien à revalider par le porteur.
 - 2026-12-15 — partie 7 (architecte, après le ticket 032-a) : Encre en arabe en une seule famille (point 8) ; nom de l'autre langue en police du système (point 9) ; poids mesurés et budget confirmé.
+- 2026-12-15 — partie 5, aperçu du lien (PO, ticket 017) : « trois images fixes sans texte » remplacé par l'image avec les initiales du professionnel (version A), choisie par le porteur (décision 40.6). Aucune couleur ni police des thèmes ne change.
 
 ## Validation du porteur
 - **2026-12-14 — Système de thèmes validé.** « Je valide tout » : les trois thèmes, la solution pour l'annulation, la règle d'application du thème et « pas de thème sombre dans la première version » sont acceptés (décision 22 de `docs/decisions.md`).

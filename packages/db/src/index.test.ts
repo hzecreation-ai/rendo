@@ -12,12 +12,14 @@ describe("exports de @rdv/db", () => {
       .map(([name]) => name)
       .sort();
     expect(functions).toEqual([
+      "BookingKeyTakenError",
       "PhoneTakenError",
       "RecordNotFoundError",
       "SlotTakenError",
       "createDbClient",
       "deleteExpiredRateLimitCounters",
       "findAccessLinkProfessional",
+      "findBookingReceipt",
       "findProAccountByUserId",
       "findProfessionalBySlug",
       "findProfessionalByUserId",

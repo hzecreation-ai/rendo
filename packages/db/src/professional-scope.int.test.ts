@@ -44,7 +44,13 @@ beforeEach(async () => {
   const clientB = await b.findOrCreateClient({ displayName: "Client chez B", phoneE164: sharedPhone });
   const startsAt = new Date("2030-05-06T10:00:00Z");
   const endsAt = new Date("2030-05-06T11:00:00Z");
-  const booking = { startsAt, endsAt, mode: "VIDEO" as const, clientTimeZone: "Africa/Casablanca" };
+  const booking = {
+    startsAt,
+    endsAt,
+    mode: "VIDEO" as const,
+    bookedName: "Client test",
+    clientTimeZone: "Africa/Casablanca",
+  };
   const appointmentA = await a.createAppointment({ ...booking, clientId: clientA.id });
   const appointmentB = await b.createAppointment({ ...booking, clientId: clientB.id });
   world = { a, b, proB, clientA, clientB, availabilityB, appointmentA, appointmentB };
@@ -267,6 +273,7 @@ describe("rendez-vous", () => {
       startsAt: new Date("2030-05-07T10:00:00Z"),
       endsAt: new Date("2030-05-07T11:00:00Z"),
       mode: "VIDEO" as const,
+      bookedName: "Client test",
       clientTimeZone: "Africa/Casablanca",
     };
     await expect(
@@ -315,6 +322,7 @@ describe("champs en trop (QA)", () => {
       startsAt: new Date("2030-05-08T10:00:00Z"),
       endsAt: new Date("2030-05-08T11:00:00Z"),
       mode: "VIDEO",
+      bookedName: "Client test",
       clientTimeZone: "Africa/Casablanca",
       professionalId: world.proB.id,
       status: "CONFIRMED",

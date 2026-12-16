@@ -28,3 +28,12 @@ export * from "./professional/profile";
 export * from "./professional/phone-input";
 export * from "./professional/pro-mobile";
 export * from "./professional/onboarding";
+
+// Ticket 014 : écran C1 « Choisir un créneau » (bande de jours, heures par moment de la journée, adresses C1 → C2).
+export * from "./booking/slot-picker";
+export * from "./booking/booking-params";
+export * from "./professional/initials";
+
+// Ticket 015 : écran C2 « Vos coordonnées » (nom et numéro WhatsApp du client).
+export * from "./booking/client-details";
+export * from "./booking/client-phone";

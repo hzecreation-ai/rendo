@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BOOKING_RATE_LIMITS,
   PRO_LOGIN_RATE_LIMITS,
   type RateLimitRule,
   decideRateLimit,
@@ -46,6 +47,16 @@ describe("limitation de débit", () => {
       sendCodePerEmail: { name: "pro-login-send-email", limit: 5, windowMs: 900_000 },
       sendCodePerIp: { name: "pro-login-send-ip", limit: 20, windowMs: 900_000 },
       verifyCodePerIp: { name: "pro-login-verify-ip", limit: 60, windowMs: 900_000 },
+    });
+  });
+
+  it("règles de la réservation : valeurs de l'architecte du 2026-12-15 (ticket 015, CA8)", () => {
+    expect(BOOKING_RATE_LIMITS).toEqual({
+      perIp: { name: "booking-ip", limit: 20, windowMs: 900_000 },
+      perIpDay: { name: "booking-ip-day", limit: 200, windowMs: 86_400_000 },
+      perPhone: { name: "booking-phone", limit: 5, windowMs: 3_600_000 },
+      perPhoneDay: { name: "booking-phone-day", limit: 10, windowMs: 86_400_000 },
+      perProfessional: { name: "booking-professional", limit: 40, windowMs: 3_600_000 },
     });
   });
 });
