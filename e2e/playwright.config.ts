@@ -7,6 +7,13 @@ import { defineConfig, devices } from "@playwright/test";
 const port = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = `http://localhost:${port}`;
 
+// Deuxième serveur (ticket 016-b ; ADR 008, point 6) : le même site construit, la même base, avec l'interrupteur
+// `AGENDA_VIEWS_VISIBLE` à l'inverse de sa valeur par défaut (allumé jusqu'au 016-c). Seuls les tests marqués
+// `@views-visible` y tournent, dans les projets « …-views » ; tous les autres restent sur le premier serveur.
+const viewsPort = port + 1;
+const viewsBaseURL = `http://localhost:${viewsPort}`;
+const VIEWS_VISIBLE_TAG = /@views-visible/;
+
 // Base des tests de bout en bout (ticket 008) : une base par port, sur le PostgreSQL local de docker-compose.yml
 // (ou celui de la CI), migrée au lancement du site. Deux worktrees qui testent en même temps ne se gênent pas.
 // Identifiants locaux du conteneur de développement : pas un secret.
@@ -18,6 +25,20 @@ const outboxDirectory = path.join(tmpdir(), `rdv-e2e-outbox-${port}`);
 process.env.E2E_OUTBOX_DIR = outboxDirectory;
 // Lue par le test de la session glissante (`tests/session-glissante.spec.ts`), qui vieillit une session en base.
 process.env.E2E_RESOLVED_DATABASE_URL = databaseUrl;
+
+/** Environnement des serveurs des tests. */
+const serverEnvironment = {
+  // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
+  ENABLE_SAMPLE_PAGES: "1",
+  DATABASE_URL: databaseUrl,
+  // Valeur de test seulement, sans rien de secret (connexion du ticket 008).
+  BETTER_AUTH_SECRET: "e2e-only-secret-value-not-used-anywhere-else-0123456789",
+  BETTER_AUTH_URL: baseURL,
+  FAKE_EMAIL_OUTBOX_DIR: outboxDirectory,
+  // Adresse publique du site (ticket 011, CA3 : le lien de l'écran P4 en est tiré) : celle du site des tests.
+  // La page de présentation, rendue à l'avance au moment du build, n'en dépend pas.
+  SITE_URL: baseURL,
+};
 
 export default defineConfig({
   testDir: "tests",
@@ -31,33 +52,52 @@ export default defineConfig({
   },
   // Formats téléphone et ordinateur, moteurs de Chrome (Android) et de Safari (iPhone) : architecture, partie 11.
   projects: [
-    { name: "chromium-phone", use: { ...devices["Pixel 7"] } },
-    { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "webkit-phone", use: { ...devices["iPhone 15"] } },
-    { name: "webkit-desktop", use: { ...devices["Desktop Safari"] } },
+    { name: "chromium-phone", use: { ...devices["Pixel 7"] }, grepInvert: VIEWS_VISIBLE_TAG },
+    { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] }, grepInvert: VIEWS_VISIBLE_TAG },
+    { name: "webkit-phone", use: { ...devices["iPhone 15"] }, grepInvert: VIEWS_VISIBLE_TAG },
+    { name: "webkit-desktop", use: { ...devices["Desktop Safari"] }, grepInvert: VIEWS_VISIBLE_TAG },
+    // Interrupteur des affichages de l'agenda allumé (deuxième serveur).
+    ...(
+      [
+        ["chromium-phone", "Pixel 7"],
+        ["chromium-desktop", "Desktop Chrome"],
+        ["webkit-phone", "iPhone 15"],
+        ["webkit-desktop", "Desktop Safari"],
+      ] as const
+    ).map(([name, device]) => ({
+      name: `${name}-views`,
+      use: { ...devices[device], baseURL: viewsBaseURL },
+      grep: VIEWS_VISIBLE_TAG,
+    })),
   ],
   // Le site construit (`next build`, fait par `pnpm test:e2e`) est servi en mode production, après avoir
   // appliqué les migrations sur la base des tests (créée au besoin par Prisma) et chargé le jeu de démonstration
   // (trois professionnels fictifs, un par thème, ticket 032-b, CA6 : leurs pages `/demo-salma`, `/demo-karim`,
   // `/demo-yasmine`). Chargé une fois, avant les tests : aucun test ne le recharge.
-  webServer: {
-    command: `pnpm --filter @rdv/db db:deploy && pnpm --filter @rdv/db db:seed && pnpm --filter @rdv/web start --port ${port}`,
-    url: baseURL,
-    env: {
-      // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
-      ENABLE_SAMPLE_PAGES: "1",
-      DATABASE_URL: databaseUrl,
-      // Valeur de test seulement, sans rien de secret (connexion du ticket 008).
-      BETTER_AUTH_SECRET: "e2e-only-secret-value-not-used-anywhere-else-0123456789",
-      BETTER_AUTH_URL: baseURL,
-      FAKE_EMAIL_OUTBOX_DIR: outboxDirectory,
-      // Adresse publique du site (ticket 011, CA3 : le lien de l'écran P4 en est tiré) : celle du site des tests.
-      // La page de présentation, rendue à l'avance au moment du build, n'en dépend pas.
-      SITE_URL: baseURL,
+  webServer: [
+    {
+      command: `pnpm --filter @rdv/db db:deploy && pnpm --filter @rdv/db db:seed && pnpm --filter @rdv/web start --port ${port}`,
+      url: baseURL,
+      env: serverEnvironment,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      stdout: "ignore",
+      stderr: "pipe",
     },
-    reuseExistingServer: false,
-    timeout: 180_000,
-    stdout: "ignore",
-    stderr: "pipe",
-  },
+    {
+      // Interrupteur des affichages allumé ; base déjà migrée et jeu de démonstration déjà chargé par le premier.
+      command: `pnpm --filter @rdv/web start --port ${viewsPort}`,
+      url: viewsBaseURL,
+      env: {
+        ...serverEnvironment,
+        BETTER_AUTH_URL: viewsBaseURL,
+        SITE_URL: viewsBaseURL,
+        AGENDA_VIEWS_VISIBLE: "true",
+      },
+      reuseExistingServer: false,
+      timeout: 180_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+  ],
 });

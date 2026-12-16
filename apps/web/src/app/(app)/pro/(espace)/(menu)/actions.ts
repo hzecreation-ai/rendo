@@ -2,6 +2,7 @@
 
 import { isAgendaView } from "@rdv/domain";
 import { cookies } from "next/headers";
+import { resolveBaseURL } from "../../../../../auth/auth";
 import { AGENDA_VIEW_COOKIE, agendaViewCookieOptions } from "../../../../../server/agenda/agenda-view-cookie";
 import { areAgendaViewsVisible } from "../../../../../server/feature-flags";
 
@@ -12,5 +13,6 @@ import { areAgendaViewsVisible } from "../../../../../server/feature-flags";
  */
 export async function rememberAgendaView(view: unknown): Promise<void> {
   if (!areAgendaViewsVisible() || !isAgendaView(view)) return;
-  (await cookies()).set(AGENDA_VIEW_COOKIE, view, agendaViewCookieOptions());
+  const isSecure = resolveBaseURL(process.env).startsWith("https://");
+  (await cookies()).set(AGENDA_VIEW_COOKIE, view, agendaViewCookieOptions(isSecure));
 }
