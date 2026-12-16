@@ -56,6 +56,8 @@ Le professionnel ouvre son espace au bureau sur son ordinateur, ou dehors sur so
 ### 2.7 Menu
 Inchangé : Agenda, Clients, **Votre lien**, Réglages (ordinateur : sur le côté ; téléphone : en bas). « Clients » et « Réglages » n'apparaissent qu'avec leurs tickets (019, 020).
 
+*Précision du 2026-12-16 (designer), logo* : en haut du menu sur le côté (ordinateur) et au début de la barre du haut (téléphone), le **logo complet de Rendo** : symbole « jour entouré » en prune `#5B2A63` et nom en encre prune `#2A1830`, Fraunces 600 (« Rendo ») ou Noto Naskh Arabic 600 (« روندو » sur une page en arabe), posé sans cadre sur le fond du thème ; il ne prend jamais les couleurs ni la police du thème et reste un lien vers l'agenda. Sur téléphone, le symbole est visible (il était caché). Règle complète, contrastes et critères : `docs/design/logo.md`, partie « Dans l'espace du professionnel ». Le même logo, sans lien, ouvre l'en-tête de la mise en route (P2, P3).
+
 ## 3. Justification
 - **Trois affichages, un seul sélecteur en haut** (décision 40). Trois liens toujours visibles plutôt qu'une liste déroulante : un geste au lieu de deux, et on voit tout de suite où l'on est.
 - **Le sélecteur n'est pas un bouton plein** : le choix en cours a l'allure de l'entrée active du menu (fond doux, gras), pas celle d'un bouton plein. La règle « une seule action principale » reste vraie : ouvrir un rendez-vous ; en état vide, le bouton du lien est le seul bouton plein.
