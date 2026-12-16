@@ -45,23 +45,3 @@ export function checkProfession(profession: string): ProfessionError | null {
 export function isProfileCounterShown(length: number, maxLength: number): boolean {
   return length >= maxLength - PROFILE_COUNTER_MARGIN;
 }
-
-/**
- * Initiales de la pastille de l'aperçu (maquette P2, partie 5) : première lettre (ou chiffre) des deux premiers
- * mots qui en ont une ; un emoji n'est jamais pris. « Nadia Tazi » → « NT » ; « نادية التازي » → « ن ت » (lettres
- * arabes séparées par une espace, comme dans la maquette, pour rester lisibles) ; un seul mot → sa première lettre.
- * Pour l'article arabe « ال », la lettre qui suit est prise (« التازي » → « ت »).
- */
-export function getDisplayInitials(displayName: string): string {
-  const initials: string[] = [];
-  for (const word of normalizeProfileText(displayName).split(" ")) {
-    const letters = [...word].filter((character) => /[\p{L}\p{N}]/u.test(character));
-    const withoutArticle =
-      letters.length > 2 && letters[0] === "ا" && letters[1] === "ل" ? letters.slice(2) : letters;
-    const first = withoutArticle[0];
-    if (first) initials.push(first.toLocaleUpperCase());
-    if (initials.length === 2) break;
-  }
-  const isArabic = initials.some((initial) => /\p{Script=Arabic}/u.test(initial));
-  return initials.join(isArabic ? " " : "");
-}

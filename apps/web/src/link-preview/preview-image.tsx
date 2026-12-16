@@ -1,4 +1,4 @@
-import { initialsCells, initialsScript } from "@rdv/domain";
+import { areInitialsRightToLeft, initialsCells, initialsScript } from "@rdv/domain";
 import { MESSAGES } from "@rdv/i18n";
 import { ImageResponse } from "next/og";
 import type { CSSProperties } from "react";
@@ -160,9 +160,10 @@ function ProfessionalPreview({
             borderRadius: palette.avatarRadius,
             background: palette.avatarBackground,
             display: "flex",
-            // Initiales arabes : une case par lettre, la première à droite (ordre de lecture), sans compter sur le
-            // sens d'écriture simplifié du moteur d'image.
-            flexDirection: "row-reverse",
+            // Initiales arabes : une case par lettre, placées sans compter sur le sens d'écriture simplifié du
+            // moteur d'image. Sens du nom, comme `dir="auto"` de la pastille de la page (BUG-006) : première lettre
+            // à droite si elle est arabe, à gauche sinon (« Coach كريم » : « C » à gauche).
+            flexDirection: areInitialsRightToLeft(drawing.initials) ? "row-reverse" : "row",
             alignItems: "center",
             justifyContent: "center",
           }}
