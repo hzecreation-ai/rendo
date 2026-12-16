@@ -1,6 +1,6 @@
 # Ticket 014 — Le client choisit un créneau (écran C1, page du lien)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-16, PR #26)
 - **Taille** : M
 - **Étape** : 4 — Le client réserve
 - **Ticket parent** : aucun

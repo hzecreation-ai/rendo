@@ -1,6 +1,6 @@
 # BUG-003 — Un numéro collé avec des marques de direction invisibles est refusé (C2, et P2 du professionnel)
 
-- **Statut** : revue + QA verte (16/12/2026)
+- **Statut** : corrigé — fusionné dans develop (2026-12-16, PR #28)
 - **Gravité** : mineure (gêne réelle pour un client sur téléphone en arabe qui colle son numéro ; contournement : le taper)
 - **Trouvé le** : 16/12/2026, par QA du ticket 015 (revue + QA)
 - **Tickets liés** : 015 (numéro du client, C2), 009 (numéro du professionnel, P2 : même nettoyage `cleanPhoneInput`)

@@ -45,3 +45,6 @@ export * from "./agenda/agenda-appointments";
 export * from "./agenda/agenda-week";
 // Ticket 016-c : affichage Mois (semaines de la grille, nombre de rendez-vous par jour, titre).
 export * from "./agenda/agenda-month";
+
+// Ticket 017 : aperçu du lien du professionnel (phrase de l'aperçu, initiales de l'image).
+export * from "./link-preview/link-preview";

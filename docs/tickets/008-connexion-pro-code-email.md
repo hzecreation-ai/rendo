@@ -1,6 +1,6 @@
 # Ticket 008 — Connexion et inscription du professionnel par code e-mail (écran P1)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-15, PR #17)
 - **Taille** : M
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun

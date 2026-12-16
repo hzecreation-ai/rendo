@@ -1,6 +1,6 @@
 # Ticket 032-a — Les trois thèmes et l'identité du produit : jetons, polices et mécanisme
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-15, PR #15)
 - **Taille** : M
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : 032

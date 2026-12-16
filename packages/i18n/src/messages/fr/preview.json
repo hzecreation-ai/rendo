@@ -1,0 +1,11 @@
+{
+  "title": "{name} · Prendre rendez-vous",
+  "description": "{profession}. Choisissez votre créneau et réservez en ligne.",
+  "descriptionNoJob": "Choisissez votre créneau et réservez en ligne.",
+  "imageAlt": "Initiales de {name} aux couleurs de sa page",
+  "generic": {
+    "title": "Rendo",
+    "description": "Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit.",
+    "imageAlt": "Logo de Rendo"
+  }
+}

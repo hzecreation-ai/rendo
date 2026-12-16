@@ -1,6 +1,6 @@
 # Ticket 011 — Votre lien de réservation à partager (écran P4)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-15, PR #22)
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
