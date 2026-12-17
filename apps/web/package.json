@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:e2e": "node scripts/build-for-e2e.mjs",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run"

@@ -1,6 +1,6 @@
 # Ticket 022-c — Écran de visio : entrée et salle à deux (écran C5)
 
-- **Statut** : à corriger (revue + QA du 17/12/2026 : message d'attente coupé dans la salle à 320 px et police à 200 %)
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -191,6 +191,15 @@ Sécurité et vie privée (points demandés) : jeton d'accès LiveKit gardé en 
 
 ### Non vérifié
 - Salle sur ce poste (vue seulement par les journaux de la CI) ; WebKit / iPhone ; téléphone Android du porteur ; vrai lecteur d'écran ; arabe relu par un locuteur natif ; paysage du téléphone (lecture du code seulement).
+
+## Corrections après la revue + QA (développeur, 17/12/2026)
+- **Bloquant 1 (message d'attente à 320 px / 200 %)** : `video-room.tsx` — taille du texte plafonnée à 18 px (comme les étiquettes de nom), zone d'annonce bornée au cadre de l'image (haut et bas), au-delà le panneau défile et reste atteignable au clavier. Test e2e « salle à 320 px avec la police à 200 % » : le panneau tient entier dans le cadre, aucun défaut de mise en page, axe.
+- **Point 3 (« Raccro/cher »)** : libellés des trois boutons plafonnés à 16 px, sans coupure au milieu d'un mot ; zone à toucher inchangée (rond de 56 px). Même test : aucun mot réparti sur deux lignes, chaque bouton ≥ 48 px.
+- **Point 2 (CSP)** : `connect-src` n'a plus les adresses locales en production. Production : l'hôte de `LIVEKIT_URL` lue au build (`wss://` et `https://`), sinon `*.livekit.cloud` (note pour le 022-z : poser `LIVEKIT_URL` sur Render avant le build). Adresses locales seulement en développement et dans le nouveau build des tests `pnpm --filter @rdv/web build:e2e` (`apps/web/scripts/build-for-e2e.mjs`, lancé par `pnpm test:e2e`). Tests unitaires mis à jour (production avec et sans `LIVEKIT_URL`, jamais de local en production, développement et tests).
+- **Captures en CI** : job `captures-022c` dans `ci.yml` (à part, ne bloque rien) : sur la PR de `feature/022-c-ecran-visio`, ou à la demande (Actions > CI > Run workflow, case « Produire aussi les captures de la visio »). Il construit le site des tests, démarre LiveKit, lance seulement `captures-022c` (Chromium téléphone et ordinateur) et publie l'artefact `captures-022c` (7 jours). Actions épinglées par empreinte, les mêmes que les autres jobs. `captures-022c.spec.ts` complété : salle seul, salle à deux en fr et ar (vue du client sur téléphone et ordinateur, vue du professionnel), page « Vous avez quitté la visio » du client et du professionnel, départ de l'autre vu par le client.
+- Fusions : branche `qa/022-c`, puis `origin/develop` (conflit `docs/tests.md` : 7.23 de develop puis 7.24 de la QA).
+- Vérifications : `pnpm check` vert (1 498 tests). E2E `visio.spec.ts` sur ce poste : inexploitable cette fois (base partagée coupée pendant la série : « Connection terminated unexpectedly » ; la salle ne s'ouvre pas sur ce poste) ; aucun échec lié aux changements ; la CSP du build des tests a été vérifiée dans `.next/routes-manifest.json`. **Le nouveau test 320 px / 200 % et les captures de la salle restent à confirmer par la CI.**
+- Non traités, comme demandé : micro non publié sans message (022-e), langue de `/visio/` (BUG-013).
 
 ## Recette PO (JJ/MM/AAAA)
 

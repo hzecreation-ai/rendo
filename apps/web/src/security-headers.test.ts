@@ -3,7 +3,9 @@ import {
   buildContentSecurityPolicy,
   buildSecurityHeaders,
   STRICT_TRANSPORT_SECURITY,
-  VIDEO_CONNECT_SOURCES,
+  LIVEKIT_CLOUD_CONNECT_SOURCES,
+  LOCAL_VIDEO_CONNECT_SOURCES,
+  videoConnectSources,
 } from "./security-headers";
 
 function headersAsMap(isDev: boolean): Map<string, string> {
@@ -40,13 +42,51 @@ describe("en-têtes de sécurité", () => {
     expect(buildContentSecurityPolicy({ isDev: true })).toContain("'unsafe-eval'");
   });
 
-  it("visio (ticket 022-c) : la page ne joint que LiveKit Cloud et le serveur LiveKit local, rien d'autre", () => {
-    const connect = /connect-src ([^;]+)/.exec(buildContentSecurityPolicy({ isDev: false }))![1]!.split(" ");
-    expect(connect).toEqual(["'self'", ...VIDEO_CONNECT_SOURCES]);
-    for (const source of VIDEO_CONNECT_SOURCES) {
-      expect(source).toMatch(
-        /^(wss|https):\/\/\*\.livekit\.cloud$|^(ws|http):\/\/(localhost|127\.0\.0\.1):\*$/,
-      );
+  describe("visio (ticket 022-c) : serveurs que la page peut joindre", () => {
+    function connectSources(options: Parameters<typeof buildContentSecurityPolicy>[0]): string[] {
+      return /connect-src ([^;]+)/.exec(buildContentSecurityPolicy(options))![1]!.split(" ");
     }
+
+    it("production avec LIVEKIT_URL : ce seul hôte, en WebSocket chiffré et en HTTPS, rien de local", () => {
+      expect(connectSources({ isDev: false, videoServerUrl: "wss://rendo-abc123.livekit.cloud" })).toEqual([
+        "'self'",
+        "wss://rendo-abc123.livekit.cloud",
+        "https://rendo-abc123.livekit.cloud",
+      ]);
+    });
+
+    it("production sans LIVEKIT_URL ou avec une adresse illisible : LiveKit Cloud seulement", () => {
+      for (const videoServerUrl of [
+        undefined,
+        "",
+        "pas une adresse",
+        "https://exemple.ma",
+        "ws://exemple.ma",
+      ]) {
+        expect(connectSources({ isDev: false, videoServerUrl })).toEqual([
+          "'self'",
+          ...LIVEKIT_CLOUD_CONNECT_SOURCES,
+        ]);
+      }
+    });
+
+    it("production : jamais d'adresse locale, même si LIVEKIT_URL en donne une", () => {
+      const sources = connectSources({ isDev: false, videoServerUrl: "ws://localhost:7880" });
+      expect(sources.some((source) => /localhost|127\.0\.0\.1/.test(source))).toBe(false);
+    });
+
+    it("développement et build des tests : en plus, le serveur LiveKit local (tout port)", () => {
+      expect(videoConnectSources({ isDev: true })).toEqual([
+        ...LIVEKIT_CLOUD_CONNECT_SOURCES,
+        ...LOCAL_VIDEO_CONNECT_SOURCES,
+      ]);
+      expect(
+        videoConnectSources({
+          isDev: false,
+          allowsLocalVideoServer: true,
+          videoServerUrl: "ws://127.0.0.1:7880",
+        }),
+      ).toEqual(["ws://127.0.0.1:7880", "http://127.0.0.1:7880", ...LOCAL_VIDEO_CONNECT_SOURCES]);
+    });
   });
 });

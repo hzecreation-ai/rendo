@@ -446,3 +446,57 @@ test.describe("écran C5 : entrée et salle @video-on", () => {
     await proContext.close();
   });
 });
+
+test.describe("écran C5 : salle à 320 px avec la police à 200 % @video-on", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "caméra et micro simulés : Chromium seulement");
+
+  test("le message d'attente tient entier dans le cadre, « Raccrocher » n'est pas coupé", async ({
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(90_000);
+    const { context, page } = await newClientContext(browser, baseURL, "granted");
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/visio/${prepareClientLink()}`);
+    await page.getByRole("button", { name: TEXT.fr.enter }).click();
+    const controls = page.getByRole("group", { name: TEXT.fr.controls });
+    await expect(controls).toBeVisible({ timeout: 20_000 });
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    const notice = page.locator("[data-room-notice]");
+    await expect(notice).toContainText(TEXT.fr.waitingForOther(PRO_NAME));
+
+    // Le panneau reste dans le cadre de l'image (rien ne sort par le haut) ; s'il est trop long, il défile.
+    const fits = await notice.evaluate((element) => {
+      const frame = element.parentElement!.parentElement!.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return { top: box.top >= frame.top - 0.5, bottom: box.bottom <= frame.bottom + 0.5 };
+    });
+    expect(fits).toEqual({ top: true, bottom: true });
+    expect(await layoutProblems(page)).toEqual([]);
+
+    // Chaque libellé de bouton tient sans mot coupé : un mot n'est jamais réparti sur deux lignes.
+    for (const button of await controls.getByRole("button").all()) {
+      const box = await button.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(48);
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+      const brokenWords = await button.evaluate((element) => {
+        const label = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!;
+        const text = label.textContent ?? "";
+        const broken: string[] = [];
+        let index = 0;
+        for (const word of text.split(" ")) {
+          const range = document.createRange();
+          range.setStart(label, index);
+          range.setEnd(label, index + word.length);
+          const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+          if (lines.size > 1) broken.push(word);
+          index += word.length + 1;
+        }
+        return broken;
+      });
+      expect(brokenWords).toEqual([]);
+    }
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    await context.close();
+  });
+});

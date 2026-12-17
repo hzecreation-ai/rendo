@@ -20,6 +20,12 @@ on:
   pull_request:
   # Lancement à la demande (Actions > CI > Run workflow) sur n'importe quelle branche ; construit toujours tout.
   workflow_dispatch:
+    inputs:
+      # Captures de l'écran de visio C5 pour la validation du porteur (ticket 022-c) : job `captures-022c`.
+      captures_022c:
+        description: "Produire aussi les captures de la visio (ticket 022-c)"
+        type: boolean
+        default: false
 
 # Droits du jeton : lecture seule du code. Seul `changes` ajoute la lecture des PR.
 permissions:
@@ -403,3 +409,106 @@ jobs:
             echo "::error::Au moins une partie des tests de bout en bout n'est pas verte ($RESULT) : voir les jobs « e2e partie N/… »."
             exit 1
           fi
+
+  # Captures de l'écran de visio C5 (ticket 022-c) pour la validation du porteur : la salle ne s'ouvre pas sur le
+  # poste Windows (docs/deploiement.md, « Visio en local »), elle s'ouvre ici. Job à part, en parallèle, qui ne
+  # bloque rien et n'entre dans aucune vérification attendue : il tourne seulement sur la PR de la branche du ticket
+  # ou à la demande (Actions > CI > Run workflow, case « Produire aussi les captures de la visio »).
+  # Résultat : artefact `captures-022c` (images PNG), gardé 7 jours. Même LiveKit local que les parties e2e.
+  captures-022c:
+    if: >-
+      ${{ (github.event_name == 'workflow_dispatch' && inputs.captures_022c) ||
+      github.head_ref == 'feature/022-c-ecran-visio' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: rdv
+          POSTGRES_PASSWORD: rdv
+          POSTGRES_DB: rdv_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U rdv -d rdv_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Préparer (pnpm, Node, dépendances)
+        uses: ./.github/actions/preparer
+
+      - name: Version de Playwright
+        id: playwright
+        run: echo "version=$(node -p "require('./e2e/package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+
+      - name: Restaurer le cache des navigateurs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # Chromium seulement (caméra et micro simulés), avec ses bibliothèques système ; trois essais au plus.
+      - name: Installer Chromium et ses bibliothèques
+        working-directory: e2e
+        timeout-minutes: 12
+        run: |
+          for essai in 1 2 3; do
+            if timeout --kill-after=15s 3m pnpm exec playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "::warning::Chromium : essai $essai sur 3 en échec."
+            sleep 10
+          done
+          echo "::error::Chromium non installé après 3 essais : relancer le job."
+          exit 1
+
+      - name: Démarrer le serveur de visio LiveKit local
+        timeout-minutes: 5
+        run: |
+          node_ip="$(hostname -I | awk '{print $1}')"
+          for essai in 1 2 3; do
+            if timeout 2m docker run -d --rm --name livekit --network host livekit/livekit-server:v1.14.1 \
+              --dev --bind 0.0.0.0 --node-ip "$node_ip" --udp-port 7882; then
+              break
+            fi
+            if [ "$essai" -eq 3 ]; then
+              echo "::error::Serveur LiveKit non démarré après 3 essais : relancer le job."
+              exit 1
+            fi
+            sleep 10
+          done
+          for attente in $(seq 1 30); do
+            if curl -fsS -m 2 http://127.0.0.1:7880 > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Le serveur LiveKit ne répond pas sur le port 7880."
+          exit 1
+
+      # Build des tests (CSP avec le LiveKit local), puis seulement `captures-022c` sur les deux formats Chromium.
+      # Une capture ratée n'empêche pas de publier les autres.
+      - name: Produire les captures
+        working-directory: e2e
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/captures-022c"
+          pnpm --filter @rdv/web build:e2e
+          CAPTURES_DIR="$GITHUB_WORKSPACE/captures-022c" pnpm exec playwright test captures-022c \
+            --project=chromium-phone-views-off --project=chromium-desktop-views-off
+          ls "$GITHUB_WORKSPACE/captures-022c"
+
+      - name: Publier les captures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: captures-022c
+          path: captures-022c/
+          if-no-files-found: warn
+          retention-days: 7

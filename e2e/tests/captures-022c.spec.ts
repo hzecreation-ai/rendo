@@ -144,41 +144,57 @@ test.describe("captures du ticket 022-c @video-on", () => {
     }
   });
 
-  test("salle à deux (2b), vue du client et du professionnel", async ({ browser, baseURL, isMobile }) => {
-    const suffix = device(isMobile);
-    const proContext = await browser.newContext({ baseURL });
-    await simulateMediaAnswer(proContext, "granted");
-    const proPage = await proContext.newPage();
-    await useOwnClientIp(proPage);
-    const email = await signIn(proPage);
-    createProfessionalProfile(email, "CLAY", `cap-${randomUUID()}`);
-    addWeeklyAvailability(email);
-    const clientName = "Youssef El Idrissi";
-    addAppointments(email, [
-      { name: clientName, startsAt: new Date(Date.now() - 5 * MINUTE_MS), mode: "VIDEO" },
-    ]);
-    const appointmentId = appointmentIdOf(email, clientName);
-    const token = createAccessLinkFor(appointmentId, "JOIN_VIDEO");
+  for (const locale of ["fr", "ar"] as const) {
+    test(`salle à deux (2b), vue du client et du professionnel, ${locale}`, async ({
+      browser,
+      baseURL,
+      isMobile,
+    }) => {
+      const suffix = device(isMobile);
+      const proContext = await browser.newContext({ baseURL });
+      await simulateMediaAnswer(proContext, "granted");
+      await proContext.addCookies([{ name: "NEXT_LOCALE", value: locale, url: baseURL! }]);
+      const proPage = await proContext.newPage();
+      await useOwnClientIp(proPage);
+      const email = await signIn(proPage);
+      createProfessionalProfile(email, "CLAY", `cap-${randomUUID()}`);
+      addWeeklyAvailability(email);
+      const clientName = locale === "fr" ? "Youssef El Idrissi" : "يوسف الإدريسي";
+      addAppointments(email, [
+        { name: clientName, startsAt: new Date(Date.now() - 5 * MINUTE_MS), mode: "VIDEO" },
+      ]);
+      const appointmentId = appointmentIdOf(email, clientName);
+      const token = createAccessLinkFor(appointmentId, "JOIN_VIDEO");
 
-    await proPage.goto(`/pro/rendez-vous/${appointmentId}/visio`);
-    await expect(proPage.getByRole("button", { name: ENTER.fr })).toBeEnabled({ timeout: 15_000 });
-    await shoot(proPage, `entree-professionnel-A-argile-fr-ordinateur`);
-    await proPage.getByRole("button", { name: ENTER.fr }).click();
-    await expect(proPage.getByRole("group", { name: CONTROLS.fr })).toBeVisible({ timeout: 30_000 });
+      await proPage.goto(`/pro/rendez-vous/${appointmentId}/visio`);
+      await expect(proPage.getByRole("button", { name: ENTER[locale] })).toBeEnabled({ timeout: 15_000 });
+      await shoot(proPage, `entree-professionnel-A-argile-${locale}-ordinateur`);
+      await proPage.getByRole("button", { name: ENTER[locale] }).click();
+      const proControls = proPage.getByRole("group", { name: CONTROLS[locale] });
+      await expect(proControls).toBeVisible({ timeout: 30_000 });
 
-    const clientPage = await newPage(browser, baseURL, isMobile, "granted", "fr");
-    await openEntry(clientPage, token, "fr");
-    await clientPage.getByRole("button", { name: ENTER.fr }).click();
-    await expect(clientPage.getByRole("group", { name: CONTROLS.fr })).toBeVisible({ timeout: 30_000 });
-    await expect(clientPage.getByLabel(/^Image de /)).toBeVisible({ timeout: 30_000 });
-    await expect(proPage.getByLabel(`Image de ${clientName}`)).toBeVisible({ timeout: 30_000 });
-    // Le professionnel coupe son micro : le client le voit sur l'étiquette du nom.
-    await proPage.getByRole("button", { name: "Micro", exact: true }).click();
-    await shoot(clientPage, `salle-a-deux-client-fr-${suffix}`, false);
-    await shoot(proPage, `salle-a-deux-professionnel-fr-ordinateur`, false);
-    await clientPage.context().close();
-    await proContext.close();
-  });
+      const clientPage = await newPage(browser, baseURL, isMobile, "granted", locale);
+      await openEntry(clientPage, token, locale);
+      await clientPage.getByRole("button", { name: ENTER[locale] }).click();
+      await expect(clientPage.getByRole("group", { name: CONTROLS[locale] })).toBeVisible({
+        timeout: 30_000,
+      });
+      // Les deux images sont arrivées (une vidéo par image de l'autre, nommée).
+      await expect(clientPage.locator("video[aria-label]").first()).toBeVisible({ timeout: 30_000 });
+      await expect(proPage.locator("video[aria-label]").first()).toBeVisible({ timeout: 30_000 });
+      // Le professionnel coupe son micro : le client le voit sur l'étiquette du nom.
+      await proControls.getByRole("button").first().click();
+      await shoot(clientPage, `salle-a-deux-client-${locale}-${suffix}`, false);
+      await shoot(proPage, `salle-a-deux-professionnel-${locale}-ordinateur`, false);
+      // Le professionnel raccroche : sa page « Vous avez quitté la visio » ; le client voit son départ.
+      await proControls.getByRole("button").nth(2).click();
+      await expect(proPage.getByRole("heading", { level: 1 })).toBeFocused();
+      await shoot(proPage, `etat-quitte-professionnel-A-argile-${locale}-ordinateur`);
+      await shoot(clientPage, `salle-autre-parti-client-${locale}-${suffix}`, false);
+      await clientPage.context().close();
+      await proContext.close();
+    });
+  }
 
   test("police à 200 % et 320 px, fr et ar", async ({ browser, baseURL, isMobile }) => {
     test.skip(!isMobile, "téléphone seulement");

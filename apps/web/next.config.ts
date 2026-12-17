@@ -11,6 +11,14 @@ loadRootEnv(repositoryRoot);
 
 const isDev = process.env.NODE_ENV === "development";
 
+// CSP de la visio (ticket 022-c) : l'hôte de `LIVEKIT_URL` lu au build ; les adresses du serveur LiveKit local
+// seulement en développement et dans le build des tests de bout en bout (`build:e2e`, `scripts/build-for-e2e.mjs`).
+const securityHeaders = buildSecurityHeaders({
+  isDev,
+  videoServerUrl: process.env.LIVEKIT_URL,
+  allowsLocalVideoServer: process.env.CSP_ALLOWS_LOCAL_VIDEO_SERVER === "1",
+});
+
 const nextConfig: NextConfig = {
   // Les paquets du dépôt sont publiés en TypeScript source : Next.js les compile avec l'application.
   transpilePackages: ["@rdv/db", "@rdv/domain", "@rdv/i18n", "@rdv/integrations"],
@@ -23,7 +31,7 @@ const nextConfig: NextConfig = {
     root: repositoryRoot,
   },
   async headers() {
-    return [{ source: "/:path*", headers: buildSecurityHeaders({ isDev }) }];
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
 };
 

@@ -166,7 +166,9 @@ function ControlButton({
       onClick={onClick}
       className={
         "flex min-w-0 max-w-[8rem] flex-1 cursor-pointer flex-col items-center gap-1.5 rounded-xl p-0.5 text-center " +
-        "text-[0.8125rem] leading-tight text-room-text [overflow-wrap:anywhere] min-[56em]:flex-none " +
+        // Libellé plafonné à 16 px même avec une police très agrandie : « Raccrocher » tient sur une ligne à 320 px,
+        // sans mot coupé (la zone à toucher reste le rond de 56 px et son libellé).
+        "text-[min(0.8125rem,16px)] leading-tight text-room-text break-words min-[56em]:flex-none " +
         "min-[56em]:min-w-[6rem]"
       }
     >
@@ -268,9 +270,18 @@ export function VideoRoomView({
         {other ? <OtherTile participant={other} name={name} labels={labels} /> : null}
         <SelfTile isAlone={!other} labels={labels} />
         {/* Une seule zone d'annonces polies : attente, arrivée, départ (lue sans déplacer le focus). */}
-        <div role="status" className="absolute inset-x-4 bottom-4 z-[3] flex justify-center">
+        {/* Avec une police très agrandie, la taille du texte est plafonnée (comme les étiquettes de nom) et le
+            panneau ne dépasse jamais le cadre : au-delà, il défile (atteignable au clavier). */}
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-4 top-4 bottom-4 z-[3] flex items-end justify-center"
+        >
           {notice ? (
-            <p className="flex max-w-[34rem] items-start gap-2.5 rounded-[14px] border border-room-raised bg-room-panel px-4 py-3.5 text-[0.9375rem] [overflow-wrap:anywhere]">
+            <p
+              tabIndex={0}
+              data-room-notice
+              className="pointer-events-auto flex max-h-full max-w-[34rem] items-start gap-2.5 overflow-y-auto rounded-[14px] border border-room-raised bg-room-panel px-4 py-3.5 text-[min(0.9375rem,18px)] leading-snug break-words"
+            >
               {notice}
             </p>
           ) : null}
