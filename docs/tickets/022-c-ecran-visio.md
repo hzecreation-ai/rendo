@@ -1,6 +1,6 @@
 # Ticket 022-c — Écran de visio : entrée et salle à deux (écran C5)
 
-- **Statut** : en revue
+- **Statut** : à corriger (revue + QA du 17/12/2026 : message d'attente coupé dans la salle à 320 px et police à 200 %)
 - **Taille** : M
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -132,7 +132,65 @@ Aucune.
 - La salle s'ouvre en CI (CA1 et CA4 verts). Échec corrigé : la page « Vous avez quitté la visio » du professionnel avait deux « Retour au rendez-vous » (le lien du haut de l'entrée et le bouton plein). Conforme à la planche 4j : seul le bouton plein reste (`afterCallHeader` de `VideoCall`, vide pour le professionnel) ; le test vérifie qu'il n'y en a qu'un, vers P6.
 - `votre-rendez-vous.spec.ts` (axe `document-title`) : sans lien avec ce ticket (même échec sur develop, CI de la fusion de la PR #50) ; traité à part (BUG-012).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : rouge** (un seul bloquant, petit à corriger). Entrée, salle à deux, caméra refusée, interrupteur et cloisonnement sont justes ; jamais d'enregistrement ; mais dans la salle, à 320 px avec la police à 200 %, le message d'attente sort de l'écran par le haut (critère 18 de la maquette, condition « police agrandie »).
+
+### Suite complète
+- `pnpm check` (worktree QA, base 5433) : **vert** — format, lint, types, 1 403 tests unitaires et d'intégration (i18n 132, domain 438, integrations 113, db 193, jobs 2, web 454, racine 71), build.
+- E2E `visio.spec.ts`, ce poste (`E2E_PORT=3161`, Chromium téléphone et ordinateur, avec et sans visio) : visio cachée (client et professionnel), entrée, arabe, trois thèmes, lien inconnu, cloisonnement : **verts** ; tout ce qui entre dans la salle **rouge sur ce poste seulement** (problème connu de LiveKit sous Docker Desktop : dans l'essai CA1, la salle s'ouvre mais le micro n'est pas publié, « Micro coupé »). Premier passage gâché par des coupures de la base partagée (`Connection terminated`, `P1001`), rejoué.
+- **CI de la PR #54 (commit 6fda556, exécution 50050785755)** : 9 vérifications vertes ; journaux lus : `visio.spec.ts` vert dans `chromium-phone-views-off` et `chromium-desktop-views-off`, y compris « à deux » (CA2) et l'entrée en audio seul (CA4) ; WebKit sauté (pas de caméra simulée).
+
+### Critères d'acceptation
+- CA1 : ✅ une seule demande (`mediaRequests` = 1, et 1 aussi après un refus), explication pendant l'attente (`role="status"`), « Entrer » en `aria-disabled` pendant l'attente, aperçu en miroir, bascules `aria-pressed`, une seule action principale, aucun champ — e2e + lecture.
+- CA2 : ✅ par la CI (deux images nommées, `object-fit: contain`, trois boutons ≥ 56 px dans l'ordre Micro, Caméra, Raccrocher, inversés en arabe, axe ; raccrocher sans confirmation, focus sur le titre, « Revenir dans la visio » direct avec la caméra gardée coupée) ; construite avec `@livekit/components-react` (lecture). Non vu sur ce poste.
+- CA4 : ✅ caméra refusée → `cameraDenied` en `role="alert"`, « Entrer sans caméra » puis salle avec caméra coupée et micro allumé (CI) ; couper la caméra en salle → le professionnel ne reçoit plus d'image (CI).
+- CA7 : ⚠️ Playwright contre LiveKit local, Chromium, fr et ar, axe dans les trois thèmes : ✅ ; WebKit : non (pas de caméra simulée), noté ; captures : incomplètes (voir plus bas), pas encore validées par le porteur.
+
+### Conditions de vérification
+- Trois thèmes : ✅ (axe e2e + 12 captures de l'entrée A, B, C, fr et ar, téléphone et ordinateur) ; salle commune sombre : CI.
+- Police 200 % à 320 px : entrée ✅ (capture) ; **salle ❌** (bloquant 1).
+- Arabe : ✅ `dir="rtl"`, panneau et aperçu inversés sur ordinateur (capture B ar), ordre des commandes inversé (CI) ; langue de la page : BUG-013.
+- États : attente de l'accès, refus, tout refusé, seul en salle, l'autre arrive / repart : ✅ (e2e, CI) ; réseau lent : au 022-e.
+- Clavier et lecteur d'écran : focus sur Micro à l'arrivée, sur le titre après « Raccrocher », annonces polies dans une seule zone `status` (e2e, CI) ; pas d'essai avec un vrai lecteur d'écran.
+
+### Revue de code
+Bloquant :
+1. `apps/web/src/video/video-room.tsx` (zone `role="status"` en `absolute inset-x-4 bottom-4` dans un cadre `overflow-hidden`) — à 320 px et police à 200 %, le message « En attente de {nom}. Restez sur cette page… » grandit vers le haut et sa première ligne est coupée (« En attente de Nadia » invisible ; capture `etat-320px-police-200-salle-A-argile-fr-telephone.png`), et il recouvre sa propre image. Critère 18 de la maquette (« aucun texte coupé »). Piste : plafonner la taille de ce texte comme les étiquettes de nom (`min(…, 18px)`, maquette 7), ou une hauteur maximale avec défilement ; ajouter au test e2e un cas 320 px / 200 % qui vérifie que la zone `status` tient entière dans l'écran.
+
+Important :
+2. `apps/web/src/security-headers.ts` — `connect-src` élargi **aussi en production** à `ws://` et `http://` sur `localhost` / `127.0.0.1` (tout port) et à tout `*.livekit.cloud`. Pas exploitable seul (la CSP ne protège qu'en cas de script injecté), mais en cas de faille, un script injecté pourrait joindre des services du poste du visiteur ou envoyer des données vers n'importe quel projet LiveKit Cloud. Proposition : adresses locales seulement en développement ou pour le build des tests (variable lue au build, la CSP étant figée par `next.config.ts`) ; en production, le seul hôte du projet LiveKit (`LIVEKIT_URL` connu au build sur Render) au ticket 022-z au plus tard. Avis à demander à l'architecte ; non bloquant tant que `VIDEO_VISIBLE` est éteint.
+3. `video-room.tsx` (`ControlButton`) — à 200 % sur 320 px, « Raccrocher » se coupe au milieu du mot (« Raccro / cher »). À juger par le designer (plafonner la taille du mot, comme 2) ; à corriger avec le bloquant si la même règle suffit.
+
+Mineur :
+4. `video-prejoin.tsx` (`enter`) — si la publication du micro ou de la caméra échoue après la connexion, on entre « Micro coupé » sans message. Acceptable ici (les boutons permettent de réessayer) ; à traiter avec le réseau au 022-e.
+5. `.github/workflows/ci.yml` — image `livekit/livekit-server:v1.14.1` désignée par son étiquette, alors que les actions sont figées par empreinte ; `--network host` sans risque sur une machine de CI jetable ; clés `devkey` / `secret` publiques du mode développement. À faire relire par le devops (déjà demandé par le développeur).
+6. `video-call-labels.ts` — textes `video.left.*` lus directement dans les messages pour contourner le garde-fou gauche/droite : acceptable (pas de variable, messages typés) ; à terme, une liste d'exceptions dans le garde-fou serait plus propre.
+7. Aperçu sans texte quand micro et caméra sont refusés (icône seule) : le message d'erreur `role="alert"` explique déjà ; pas de clé fixée. Au PO s'il veut un mot.
+8. Lien depuis P6 absent : prévu au 022-d (adresse `proVideoPath` prête).
+
+Hors ticket : **BUG-013** — `/visio/{jeton}` ne s'ouvre pas dans la langue du rendez-vous (relais limité à `/rdv/`), test reproducteur désactivé dans `visio.spec.ts`.
+
+Sécurité et vie privée (points demandés) : jeton d'accès LiveKit gardé en mémoire le temps de `room.connect`, jamais journalisé, jamais stocké (`localStorage`, cookie) ; seul le nom de l'erreur est journalisé côté serveur ; aucune API d'enregistrement (garde-fou `no-video-recording` vert, rien dans le diff) ; interrupteur éteint : `/visio/{jeton}`, `/pro/rendez-vous/{id}/visio` (avant même la lecture de la session) et `POST /api/visio/entree` répondent 404 ; pages `noindex`, rendues à la demande (`private, no-store`) ; professionnel A : 404 sur la visio d'un rendez-vous de B ou d'un rendez-vous sur place, route d'entrée refusée.
+
+### Petites corrections faites par la QA (commit séparé)
+- `apps/web/src/app/(app)/visio/[token]/layout.tsx` : commentaire « Aucune page encore » devenu faux.
+
+### Tests ajoutés par la QA
+- `visio.spec.ts` « entrée du professionnel : « introuvable », même pour son propre rendez-vous en visio » (interrupteur éteint : page 404 et route 404).
+- `visio.spec.ts` « cloisonnement : A n'ouvre ni la visio d'un rendez-vous de B, ni celle d'un rendez-vous sur place » (page 404 sans nom du client, route `NOT_FOUND`).
+- `visio.spec.ts` « BUG-013 : … langue du rendez-vous » (`test.fixme`, rouge vérifié : `lang` « fr » au lieu de « ar »).
+
+### Contre-épreuves
+- Contrôle de l'interrupteur retiré de la page du professionnel → le test « introuvable » échoue (200 au lieu de 404) ; annulé.
+- Condition « rendez-vous en visio » retirée de `readVideoAppointment` → le test de cloisonnement échoue (200 au lieu de 404) ; annulé. `git diff` vide après les deux.
+
+### Captures (`docs/captures/022-c/`, hors Git)
+- Ajoutées par la QA : entrée en thèmes B et C, fr et ar, téléphone et ordinateur (8), copiées aussi dans le dossier du développeur (19 en tout).
+- Manquent toujours : salle seul, salle à deux, « Vous avez quitté la visio », salle à 200 % après correction. Ce poste n'ouvre pas la salle ; la CI ne garde `e2e/test-results/` qu'en cas d'échec et saute `captures-022c` (pas de `CAPTURES_DIR`). Voie la plus simple : petit ajout dans `ci.yml` (devops) — en lancement manuel, poser `CAPTURES_DIR`, lancer `captures-022c` et publier le dossier en artefact ; puis `gh run download <id> -n captures-022c` (rien à installer).
+
+### Non vérifié
+- Salle sur ce poste (vue seulement par les journaux de la CI) ; WebKit / iPhone ; téléphone Android du porteur ; vrai lecteur d'écran ; arabe relu par un locuteur natif ; paysage du téléphone (lecture du code seulement).
 
 ## Recette PO (JJ/MM/AAAA)
 
