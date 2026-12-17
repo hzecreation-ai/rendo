@@ -1,6 +1,6 @@
 # Ticket 022-d — Boutons « Rejoindre la visio » : rappel, écran C4, écran P6
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #57)
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
