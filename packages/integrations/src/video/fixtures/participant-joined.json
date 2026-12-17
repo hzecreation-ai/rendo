@@ -1,0 +1,31 @@
+{
+  "event": "participant_joined",
+  "room": {
+    "sid": "RM_hycBMAjmt6Ub",
+    "name": "rdv-9mQ2c7bVxYkT3pLr0aZf1w",
+    "emptyTimeout": 300,
+    "departureTimeout": 60,
+    "maxParticipants": 2,
+    "creationTime": "1765965600",
+    "creationTimeMs": "1765965600123",
+    "numParticipants": 1
+  },
+  "participant": {
+    "sid": "PA_THeYC7vjQ4uP",
+    "identity": "professional",
+    "name": "Salma Bennani",
+    "state": "ACTIVE",
+    "joinedAt": "1765965605",
+    "joinedAtMs": "1765965605250",
+    "version": 2,
+    "permission": {
+      "canSubscribe": true,
+      "canPublish": true,
+      "canPublishSources": ["CAMERA", "MICROPHONE"]
+    },
+    "region": "germany2",
+    "isPublisher": true
+  },
+  "id": "EV_3dDQaC9fPnzW",
+  "createdAt": "1765965605"
+}

@@ -42,6 +42,8 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.
 
 Conventions de fichiers de test : `*.test.ts` (sans base ni réseau), `*.int.test.ts` (tests d'intégration avec PostgreSQL ; ils échouent si la base n'est pas démarrée, jamais sautés en silence), `e2e/tests/*.spec.ts` (Playwright).
 
+Préparer la base dans un test de bout en bout : aides de `e2e/tests/helpers/database.ts` (`runSql`, `readJson` et les aides qui s'en servent). Depuis le BUG-002 (17/12/2026), chaque appel passe par `e2e/tests/helpers/sql-runner.mjs`, un processus Node court qui se connecte directement à la base `rdv_e2e_<port>` avec le pilote `pg` déjà installé pour `@rdv/db` (environ 0,15 s par appel au lieu de 3 à 4 s avec `prisma db execute`) ; une erreur SQL ou une base injoignable fait échouer le test avec le message de PostgreSQL. Le SQL de ces aides est écrit par les tests seulement, jamais tiré de l'extérieur.
+
 Ne pas lancer de « clean » global ni arrêter un démon de build partagé quand plusieurs agents travaillent en parallèle.
 
 ---
@@ -464,8 +466,11 @@ Fichiers : `packages/domain/src/slots/weekly-schedule.test.ts` ; `packages/db/sr
 | T10-07 | garde | sans session → P1 ; profil incomplet → P2 (ajouts QA) | e2e |
 | T10-08 | écran | fr et ar (RTL, heures LTR début à gauche), trois thèmes × axe avec erreurs, 320 px à 200 % (Nuit et safran, fr et ar), clavier seul (ordinateur), hors ligne, réseau lent (case cochée avant les scripts), aucune mention de fuseau | e2e |
 | T10-09 | textes | identiques au tableau « Textes exacts », fr et ar (56 clés, 112 textes, même jeu de clés fr/ar ; script QA) | script QA |
+| T10-10 | encadré des erreurs à 320 px et 200 % (BUG-007) | trois thèmes, fr et ar : chaque ligne de chaque texte de l'encadré (`Range.getClientRects()`) reste dans l'intérieur du cadre (bordure et marge intérieure retirées, tolérance 0,5 px) ; un mot trop long se coupe (trait d'union si la langue le permet) ; page sans défilement de côté | e2e (`vos-creneaux.spec.ts`, « encadré des erreurs à 320 px et 200 % ») |
 
 Contre-épreuves faites (QA 010) : chevauchement en `<=` → 2 tests du domaine rouges ; transaction retirée de `replaceWeeklySchedule` → test « erreur en cours de route » rouge ; filtre `owned` retiré de la suppression → test « sans toucher B » rouge ; relecture du formulaire à l'arrivée des scripts coupée → test « réseau lent » rouge ; `isQuarterHour` toujours vrai → test serveur sans JavaScript rouge. Tout annulé.
+
+Contre-épreuve BUG-007 (QA, 17/12/2026) : correction retirée (`gap-2.5`, `px-3.5`, sans `hyphens-auto [overflow-wrap:anywhere]`) → T10-10 rouge en français dans les trois thèmes (lancé sur Chromium et WebKit téléphone ; Nuit et safran : texte jusqu'à 317 px pour un intérieur qui s'arrête à 260 px) ; annulée, `git diff` vide.
 
 Non couvert : téléphone Android du porteur et iPhone (champs d'heure natifs, AM/PM selon la langue du système, police système au maximum, mode sombre forcé) ; lecteur d'écran réel ; arabe relu par un locuteur natif ; écran des Réglages (ticket 020).
 
@@ -684,6 +689,14 @@ Allongement « ـ » retiré avant de chercher l'initiale (unitaire). Contre-ép
 
 Non couvert : téléphone Android du porteur ; WhatsApp réel ; arabe relu par un locuteur natif.
 
+**Nom et métier près de la pastille (BUG-008)** : e2e `nom-pres-de-la-pastille.spec.ts` ; captures à la demande `captures-bug008.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB8-01 | en-tête de C1 et de C2, nom dans l'autre sens que la page | « نادية التازي », « Coach كريم » (métier « مدرب ») et « Nadia Tazi », pages fr et ar : chaque ligne du nom et du métier commence à moins de 24 px de la pastille (bord de fin à côté, bord de début dessous, début de l'en-tête si la pastille est cachée) ; téléphone (taille de l'appareil, 320 px, 320 px à 200 %) et ordinateur ; paragraphes sans `dir`, texte dans un `<bdi dir="auto">` (ordre des lettres gardé, BUG-003) | e2e (quatre projets) |
+
+Contre-épreuve (revue + QA, 17/12/2026) : `page.tsx` et `booking-header.tsx` remis comme sur `develop` (`<p dir="auto">`) → TB8-01 rouge dans chromium-phone et chromium-desktop (ex. C1 412 px, page fr, « نادية التازي » à 194 px de la pastille ; C2 ordinateur, 390 px ; C1 ordinateur, « مدرب » 79 px) ; annulée, `git diff` vide. C3 partage l'en-tête de C2 (`BookingHeader`) : couvert par lecture, pas mesuré.
+
 ### 7.17 Service WhatsApp : interface, faux, vrai client non branché, webhooks (ticket 021-a) — périmètre point 4 ; ADR 004 ; architecture 4, 8.1, 9.3
 Fichiers : `packages/integrations/src/whatsapp/*.test.ts` (unitaires, sans réseau : le vrai client reçoit une fausse fonction `fetch`) ; `fixtures/*.json` (7 exemples officiels de Meta, rejoués tels quels). Aucun e2e (rien de visible).
 
@@ -718,7 +731,44 @@ Contre-épreuves (revue + QA, 16/12/2026) : `isAccessLinkValid` en `<=` → 3 te
 
 Non couvert : programmation sur Render (reportée au ticket 021-c) ; écrans C4 et C5 (021-e, 022-c).
 
-### 7.19 Écran P6 « Rendez-vous » et annulation par le professionnel (ticket 018) — besoin 17.12, règle de conception 3, décisions 25, 26 ; architecture 5.2, 6.1, 7.2 ; S-023, S-046
+### 7.19 Service de visio LiveKit : interface, faux, webhooks, serveur local (ticket 022-a) — périmètre point 5 ; ADR 003 ; architecture 4, 8.2, 11
+Rien de visible. Fichiers : `packages/integrations/src/video/*.test.ts` (unitaires, sans réseau : le vrai client reçoit une fausse fonction `fetch`), `fixtures/*.json` (4 charges construites d'après la liste des champs de la documentation), `tests/no-video-recording.test.ts` (garde-fou du dépôt). Aucun e2e.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T022a-01 | salle | nom `rdv-` + 128 bits, différent à chaque appel ; requête `CreateRoom` avec 2 personnes, `emptyTimeout` 300, `departureTimeout` 60 ; secret jamais dans la requête | unitaire (`livekit-video-service.test.ts`) |
+| T022a-02 | jeton | aucune requête réseau ; émetteur = clé ; durée 600 s par défaut, 1 à 3600 s, entier ; permissions : cette salle, caméra et micro, recevoir ; données, métadonnées, administration, création, liste, enregistrement, participant caché refusés ; `roomConfig` à 2 personnes ; refusé par un autre secret | unitaire |
+| T022a-03 | erreurs | réseau coupé et 5xx/429 → `UNAVAILABLE` (à réessayer) ; 4xx → `REJECTED` ; salle inconnue (404) → liste vide ; message sans secret | unitaire |
+| T022a-04 | webhooks | `participant_joined`, `participant_left`, `room_finished`, autres → `OTHER` ; `eventId`, `occurredAt`, heure d'entrée ; refus `BAD_SIGNATURE` (absente, autre secret, autre clé, corps modifié, sans empreinte, clés vides) et `MALFORMED` ; le récepteur du SDK accepte nos signatures | unitaire (`livekit-webhook.test.ts`) |
+| T022a-05 | faux | 3ᵉ personne → `ROOM_FULL`, retour d'une identité présente accepté, salle vide fermée, pannes simulées (une fois ou toujours), jeton gardé et non journalisé | unitaire (`fake-video-service.test.ts`) |
+| T022a-06 | `LIVEKIT_MODE` | absent / `fake` → faux sans réseau ; `real` exige adresse, clé, secret ; autre valeur refusée | unitaire (`create-video-service.test.ts`) |
+| T022a-07 | jamais enregistré | aucun `*Egress*`, option ou adresse `egress`, `roomRecord: true`, `recorder: true`, `MediaRecorder` dans `apps/`, `packages/`, `e2e/` (hors commentaires) ; 10 cas détectés, 5 non-alertes | unitaire du dépôt |
+| T022a-08 | `docker-compose.yml` | `docker compose config --services` : `db` seul sans profil ; `db` + `livekit` avec `--profile livekit` ; ports sur `127.0.0.1` | essai QA (17/12/2026) |
+
+Contre-épreuves (revue + QA, 17/12/2026) : `roomRecord: true`, import de `EgressClient`, fichier avec `MediaRecorder` → garde-fou rouge ; contrôle de l'empreinte du webhook retiré → 2 rouges ; 3 personnes par salle → 3 rouges ; toutes annulées, `git diff` vide.
+
+Non couvert : lancement réel du serveur LiveKit local et connexion d'un navigateur (022-c) ; usage en CI (022-c, 022-e) ; vraies charges de LiveKit Cloud (022-z).
+
+### 7.20 Entrée dans la salle de visio, webhook LiveKit, minutes comptées (ticket 022-b) — périmètre point 5 ; ADR 003, 005 ; architecture 5.2, 6.1, 8.2, 9.3
+Rien de visible (l'écran C5 traduira les codes de refus : 022-c). Fichiers : `packages/domain/src/video/video-room-entry.test.ts` (unitaire), `packages/db/src/video-room.int.test.ts`, `apps/web/src/server/video/video-entry.int.test.ts` et `livekit-webhook-handler.int.test.ts` (base réelle, faux service de visio, faux webhooks signés), `video-entry-http.test.ts` (forme HTTP). Aucun e2e.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T022b-01 | fenêtre | ouverte de début − 15 min (compris) à fin + 30 min (exclu) ; séance de 3 h : on entre encore à la 3ᵉ heure | unitaire + intégration |
+| T022b-02 | refus | trop tôt → `TOO_EARLY` avec l'heure d'ouverture au Maroc (« 14 h 45 » / « 14:45 ») et aucune salle créée ; fermé → `ENDED` (professionnel) ou `LINK_INVALID` (client, lien expiré) ; annulé → `CANCELLED` ; sur place → `NOT_VIDEO` ; lien inconnu, mal formé ou `MANAGE` → `LINK_INVALID` | intégration |
+| T022b-03 | cloisonnement | le professionnel A ne lit pas le rendez-vous de B ni n'y pose de nom de salle (`NOT_FOUND`, aucun jeton) ; compte en cours de suppression : personne n'entre | intégration |
+| T022b-04 | salle | créée à la première entrée, nom gardé ; deux premières entrées simultanées → une seule salle gardée ; une identité étrangère en plus de deux → `ROOM_FULL` ; la même identité revient (reconnexion) | intégration + unitaire |
+| T022b-05 | jeton | identité `client` / `professional`, nom = nom saisi / nom du professionnel, aucun numéro ; 10 min, jamais au-delà de fin + 30 min ; `recorder: false` | intégration + unitaire |
+| T022b-06 | débit | 30 entrées par rendez-vous et rôle, 60 par IP, par quart d'heure → `RATE_LIMITED` (429, `Retry-After`) | intégration + unitaire |
+| T022b-07 | LiveKit injoignable | `VIDEO_UNAVAILABLE` (503), aucun nom de salle gardé, jeton absent du journal ; l'essai suivant réussit | intégration |
+| T022b-08 | webhook | `participant_left` → minutes (arrondies à la minute entamée) au professionnel du rendez-vous, rien à un autre ; doublon même simultané compté une fois ; 3 h avec reconnexions ; salle inconnue → 200 sans comptage ; signature absente, fausse ou d'un autre corps → 401 ; corps illisible → 400 ; base injoignable → 500 | intégration |
+| T022b-09 | webhook sans clés | tout refusé, y compris un JWT forgé avec un secret vide (`livekit-webhook.test.ts`, ajouté par la QA) | unitaire |
+
+Contre-épreuves (revue + QA, 17/12/2026) : filtre du professionnel retiré de `findVideoRoomAppointment` → 2 rouges (A chez B) ; usage `JOIN_VIDEO` non contrôlé → 1 rouge (`MANAGE`) ; durée du jeton non bornée → 2 rouges ; salle à 3 → 2 rouges ; fenêtre et statut ignorés → 3 rouges ; empreinte du corps non comparée → 2 rouges ; garde-fou « sans clés » retiré → seul le test ajouté par la QA rougit (le test d'origine signait avec de vraies clés) ; `ProcessedWebhook` contourné → 2 rouges ; nom de salle écrasé → 2 rouges. Toutes annulées, `git diff` vide.
+
+Non couvert : vrai serveur LiveKit (participants toujours connectés à fin + 31 min, refus réel d'une 3ᵉ connexion, reconnexion après expiration du jeton) ; vraies charges de webhook de LiveKit Cloud (022-z) ; route HTTP elle-même (session, `Content-Type`), vérifiée par lecture seulement.
+
+### 7.21 Écran P6 « Rendez-vous » et annulation par le professionnel (ticket 018) — besoin 17.12, règle de conception 3, décisions 25, 26 ; architecture 5.2, 6.1, 7.2 ; S-023, S-046
 Fichiers : `packages/domain/src/appointments/pro-cancellation.test.ts`, `packages/db/src/pro-appointment.int.test.ts`, `packages/db/src/appointment-locale.int.test.ts`, `apps/web/src/pro-appointment/pro-appointment-flow.test.ts`, `apps/web/src/server/feature-flags.test.ts`, `packages/i18n/src/whatsapp-messages.test.ts`, `e2e/tests/rendez-vous-pro.spec.ts` (interrupteur éteint sur le premier serveur, allumé sur le second par l'étiquette `@reminders-on`), `e2e/tests/captures-018.spec.ts`.
 
 | Id | Vérifié | Attendu | Test |

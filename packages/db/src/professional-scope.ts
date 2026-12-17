@@ -34,6 +34,11 @@ import type {
   WeeklyAvailability,
 } from "./generated/prisma/client";
 import { retryOnTransactionConflict } from "./transaction-retry";
+import {
+  VIDEO_ROOM_APPOINTMENT_SELECT,
+  type VideoRoomAppointment,
+  toVideoRoomAppointment,
+} from "./video-room";
 
 /**
  * Premier nombre du verrou consultatif des réservations (BUG-004) ; le second est tiré de l'identifiant du
@@ -651,6 +656,40 @@ export function forProfessional(db: DbClient, professionalId: string) {
       }
       ensureTouched(count, "Rendez-vous");
       return db.appointment.findUniqueOrThrow({ where: { id: appointmentId } });
+    },
+
+    // --- Salle de visio (ticket 022-b) -----------------------------------------------------------------
+
+    /** Un rendez-vous de ce professionnel, vu par l'entrée dans la salle de visio ; `null` s'il n'est pas à lui. */
+    async findVideoRoomAppointment(appointmentId: string): Promise<VideoRoomAppointment | null> {
+      if (!isUuid(appointmentId)) return null;
+      const row = await db.appointment.findFirst({
+        where: { id: appointmentId, ...owned },
+        select: VIDEO_ROOM_APPOINTMENT_SELECT,
+      });
+      return row ? toVideoRoomAppointment(row) : null;
+    },
+
+    /**
+     * Garde le nom de la salle créée à la première entrée (CA2) et rend le nom **en vigueur** : si une autre
+     * entrée simultanée a déjà posé le sien, c'est le sien (la salle créée en trop, vide, est fermée par le
+     * serveur de visio au bout de quelques minutes). Lève `RecordNotFoundError` si le rendez-vous n'est pas à
+     * ce professionnel.
+     */
+    async claimVideoRoomName(appointmentId: string, roomName: string): Promise<string> {
+      if (!isUuid(appointmentId)) {
+        throw new RecordNotFoundError("Rendez-vous");
+      }
+      await db.appointment.updateMany({
+        where: { id: appointmentId, ...owned, videoRoomName: null },
+        data: { videoRoomName: roomName },
+      });
+      const row = await db.appointment.findFirst({
+        where: { id: appointmentId, ...owned },
+        select: { videoRoomName: true },
+      });
+      if (!row?.videoRoomName) throw new RecordNotFoundError("Rendez-vous");
+      return row.videoRoomName;
     },
   };
 }

@@ -1,20 +1,32 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { randomInt } from "node:crypto";
 import path from "node:path";
 
-const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
+/** Exécuteur SQL par connexion directe (BUG-002) : voir `sql-runner.mjs`. */
+const sqlRunner = path.join(import.meta.dirname, "sql-runner.mjs");
+
+/**
+ * Exécute `sql` sur la base des tests de bout en bout (adresse posée par playwright.config.ts) et rend les lignes
+ * de la dernière requête. Un processus Node court avec une connexion PostgreSQL directe, au lieu de
+ * `prisma db execute` qui démarrait tout l'outil Prisma à chaque appel (plusieurs secondes sous charge,
+ * BUG-002). Une erreur SQL lève une exception, avec le message de PostgreSQL.
+ */
+function querySql(sql: string): Record<string, unknown>[] {
+  const output = execFileSync(process.execPath, [sqlRunner], {
+    input: sql,
+    stdio: ["pipe", "pipe", "pipe"],
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return (JSON.parse(output.toString("utf8")) as { rows: Record<string, unknown>[] }).rows;
+}
 
 /**
  * Lance une requête SQL sur la base des tests de bout en bout (adresse posée par playwright.config.ts), pour
  * préparer un cas qu'aucun écran ne permet encore de créer. Jamais de donnée venue de l'extérieur dans `sql`.
+ * Plusieurs requêtes séparées par des points-virgules sont permises.
  */
 export function runSql(sql: string): void {
-  execSync("pnpm --filter @rdv/db exec prisma db execute --stdin", {
-    cwd: repositoryRoot,
-    input: sql,
-    env: { ...process.env, DATABASE_URL: process.env.E2E_RESOLVED_DATABASE_URL },
-    stdio: ["pipe", "ignore", "pipe"],
-  });
+  querySql(sql);
 }
 
 /** Thèmes enregistrés d'un professionnel (énumération `Theme` de la base). */
@@ -211,25 +223,15 @@ export function bookAppointment(slug: string, startsAtIso: string, durationMin =
 }
 
 /**
- * Lit une valeur dans la base des tests (ticket 015 : vérifier ce qu'une réservation a écrit). `prisma db execute`
- * n'affiche pas les résultats : la requête lève une erreur PostgreSQL qui porte la valeur en JSON, lue ici.
+ * Lit une valeur dans la base des tests (ticket 015 : vérifier ce qu'une réservation a écrit), lue directement
+ * (BUG-002 : plus besoin de la faire passer par une erreur PostgreSQL, `prisma db execute` n'affichant rien).
  * `sql` : une requête qui rend une seule valeur, fabriquée par les tests seulement.
  */
 export function readJson<T>(sql: string): T {
-  try {
-    execSync("pnpm --filter @rdv/db exec prisma db execute --stdin", {
-      cwd: repositoryRoot,
-      input: `DO $$ BEGIN RAISE EXCEPTION 'E2E_VALUE<%>E2E_END', (SELECT coalesce(to_json((${sql}))::text, 'null')); END $$;`,
-      env: { ...process.env, DATABASE_URL: process.env.E2E_RESOLVED_DATABASE_URL },
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-  } catch (error) {
-    const output = `${(error as { stderr?: Buffer }).stderr?.toString() ?? ""}${(error as { stdout?: Buffer }).stdout?.toString() ?? ""}`;
-    const match = /E2E_VALUE<([\s\S]*?)>E2E_END/.exec(output);
-    if (match) return JSON.parse(match[1]!) as T;
-    throw error;
-  }
-  throw new Error("readJson : aucune valeur rendue.");
+  const rows = querySql(`SELECT coalesce(to_json((${sql}))::text, 'null') AS "value";`);
+  const value = rows[0]?.value;
+  if (typeof value !== "string") throw new Error("readJson : aucune valeur rendue.");
+  return JSON.parse(value) as T;
 }
 
 /** Rendez-vous non annulés du professionnel de ce lien, avec leur fiche et leurs rappels (ticket 015). */

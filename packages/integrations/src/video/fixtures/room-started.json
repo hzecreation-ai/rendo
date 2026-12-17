@@ -1,0 +1,14 @@
+{
+  "event": "room_started",
+  "room": {
+    "sid": "RM_hycBMAjmt6Ub",
+    "name": "rdv-9mQ2c7bVxYkT3pLr0aZf1w",
+    "emptyTimeout": 300,
+    "departureTimeout": 60,
+    "maxParticipants": 2,
+    "creationTime": "1765965600",
+    "creationTimeMs": "1765965600123"
+  },
+  "id": "EV_b2KpQw8YfT5d",
+  "createdAt": "1765965600"
+}

@@ -177,18 +177,14 @@ export default async function BookingLinkPage({
             {initialsOf(displayName)}
           </span>
           <div className="min-w-0 grow basis-[10em] min-[56em]:basis-auto">
-            <p
-              dir="auto"
-              className="text-[1.0625em] leading-snug font-semibold [overflow-wrap:anywhere] min-[56em]:font-heading min-[56em]:text-title"
-            >
-              {displayName}
+            {/* BUG-008 : le paragraphe suit le sens de la page (alignement au début de la page, près de la pastille) ;
+                le `<bdi>` garde l'ordre des lettres d'un nom écrit dans l'autre sens (BUG-003). */}
+            <p className="text-[1.0625em] leading-snug font-semibold [overflow-wrap:anywhere] min-[56em]:font-heading min-[56em]:text-title">
+              <bdi dir="auto">{displayName}</bdi>
             </p>
             {profession ? (
-              <p
-                dir="auto"
-                className="text-small leading-snug text-text-muted [overflow-wrap:anywhere] min-[56em]:text-body"
-              >
-                {profession}
+              <p className="text-small leading-snug text-text-muted [overflow-wrap:anywhere] min-[56em]:text-body">
+                <bdi dir="auto">{profession}</bdi>
               </p>
             ) : null}
           </div>

@@ -22,6 +22,7 @@ describe("exports de @rdv/db", () => {
       "deleteExpiredRateLimitCounters",
       "findAccessLinkAppointment",
       "findAccessLinkProfessional",
+      "findAccessLinkVideoAppointment",
       "findBookingReceipt",
       "findProAccountByUserId",
       "findProfessionalBySlug",
@@ -35,6 +36,7 @@ describe("exports de @rdv/db", () => {
       "isDatabaseReachable",
       "isPhoneTakenByAnotherAccount",
       "isSlotOverlapError",
+      "recordLiveKitEventForWebhook",
       "saveProfessionalProfile",
     ]);
   });

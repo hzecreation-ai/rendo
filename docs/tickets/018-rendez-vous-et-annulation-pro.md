@@ -1,6 +1,6 @@
 # Ticket 018 — Ouvrir un rendez-vous et l'annuler (écran P6)
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #49)
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : aucun
