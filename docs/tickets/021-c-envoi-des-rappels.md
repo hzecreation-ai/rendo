@@ -1,6 +1,6 @@
 # Ticket 021-c — Tâche planifiée : envoi des rappels dus et du message d'annulation
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (17/12/2026) ; recette PO à faire
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
@@ -166,7 +166,64 @@ Un message en échec passager n'est pas réessayé dans le même passage (il att
 - `.env.example` non touché (consigne) : `WHATSAPP_MODE` y manque toujours (signalé au 021-a).
 - Au 021-z : les messages `PLANNED` dus au moment de passer en `real` partiront au premier passage (décision de l'architecte).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert.** Aucun bloquant : un message ne peut pas partir deux fois (choix `SKIP LOCKED`, marque enregistrée avant l'envoi, issue inconnue → `FAILED` sans nouvel essai), la purge ne gêne jamais l'envoi, les journaux ne contiennent ni numéro ni jeton. Deux tests ajoutés par la QA ; quelques remarques mineures pour la suite.
+
+### Suite complète
+- `pnpm check` : **vert** (format, lint, types, build ; 1 448 tests : racine 71, i18n 133, domain 465, integrations 125, db 209, web 412, jobs 33 ; 0 échec).
+- Bout en bout liés (décision 43) : `rendez-vous-pro` (aperçu du message d'annulation sur P6, seule partie visible touchée) sur Chromium téléphone et ordinateur, interrupteur des messages éteint et allumé, `E2E_PORT=3141` : 34 réussis, 4 sautés. Suite complète laissée à la CI.
+- Le port 5433 de Docker Desktop a coupé deux fois pendant la passe (« Connection terminated unexpectedly », base saine dans le conteneur) : tests rejoués après son retour, verts. Aucun conteneur ni démon arrêté.
+
+### Critères d'acceptation
+- CA1 : ✅ point d'entrée unique `scheduled` (`scheduled-pass.ts`), envoi d'abord, purge de 03:00 à 03:59 GMT (tests à 03:00, 03:55, pas à 02:55, 04:00, 12:00) ; `render.yaml` : bloc `rendo-recette-jobs` entièrement en commentaire, `*/5 * * * *`, aucun secret (clés de Meta en `sync: false`). `SKIP LOCKED` : tests « ligne verrouillée sautée sans attendre », « dix choix simultanés sur cinq messages », « deux passages en même temps ».
+- CA2 : ✅ date au Maroc (`formatAgendaDay`) et `time.oneZone`, client à Paris → heure du Maroc, arabe (date, heure, nom), langue = `Reminder.locale` ; nom nettoyé (retours à la ligne, tabulations). Texte reconstruit à partir des variables envoyées au faux et comparé aux clés ; insécables U+00A0 vérifiées dans `fr/whatsapp.json`.
+- CA3 : ✅ `rappel_sur_place` par défaut (visio cachée) ; `rappel_visio` avec `JOIN_VIDEO` en bouton n° 2 quand la visio est visible ; `MANAGE` créé à chaque rappel, avant-dernière ligne ; annulation sans lien ni bouton.
+- CA4 : ✅ revérification sous verrou avant chaque tentative ; test « rappel en échec puis rendez-vous annulé : jamais envoyé au nouvel essai ».
+- CA5 : ✅ `SENT`, `sentAt`, `waMessageId`, modèle, `UsageEvent` `WA_UTILITY` (refId = id du message) ; échec puis réussite, trois échecs, plus de 30 minutes, sans WhatsApp, délai dépassé.
+- CA6 : ✅ « une heure avant » et annulation sautés dès le début du rendez-vous ; veille sautée dès H-1 (lecture du développeur, **à confirmer par le PO**).
+- CA7 : ✅ test sur tout le journal (numéro complet, fin du numéro, jeton, nom du client absents) ; `describeError` ne recopie jamais le texte d'une erreur de base.
+- CA8 : ✅ en local (faux, horloge simulée) ; ⚠️ partie « en recette » non vérifiable (tâche planifiée absente de l'offre gratuite).
+
+### Conditions de vérification
+- Meta injoignable : ✅ (panne annoncée → nouvel essai ; coupure en cours de route ou délai dépassé → issue inconnue ; connexion jamais ouverte → issue connue) ; aucun message dû : ✅ ; erreurs de Meta : ✅ ; 500 messages : ✅ ; nom en arabe : ✅ ; fr et ar : ✅. Thème, police, petit écran : sans objet (rien de visible).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `packages/db/src/professional-scope.ts` (annulation du 018) et `client-appointment.ts` (021-d / 021-e) passent les rappels `PLANNED` à `SKIPPED` sans effacer `errorCode` : un rappel sauté peut garder `SENDING` (annulation juste entre le choix et l'envoi, fenêtre de quelques millisecondes) ou `UNAVAILABLE` (en attente d'un nouvel essai). Sans effet sur l'envoi ; à savoir au 021-f : afficher d'après le statut seul, ou effacer `errorCode` dans ces deux écritures.
+- Liens personnels : une tentative en échec passager valide sa transaction et garde un lien `MANAGE` jamais envoyé (hash seul, purgé à l'expiration, sans risque). À l'inverse, si l'écriture du résultat échoue après l'acceptation de Meta, la transaction est annulée avec le lien : le client a peut-être reçu un lien qui ne marche pas (cas rare, déjà marqué `OUTCOME_UNKNOWN`, visible au 021-f).
+- Le verrou `FOR SHARE` du rendez-vous n'est tenu par aucun test : en le retirant, la justesse reste assurée par le verrou du message et la condition `status = PLANNED` des écritures d'annulation ; il ne sert qu'à ordonner. Acceptable.
+- Heures de la marque (`lastAttemptAt`) prises sur l'horloge du passage, pas sur celle de la base : sans effet tant que les passages tournent sur la même machine (Render).
+
+Points demandés :
+- **Migration `lastAttemptAt`** : justifiée (sans elle, un passage lancé à la main pouvait classer « interrompu » un envoi que l'autre passage venait de choisir ; contre-épreuve ci-dessous). Sans risque : colonne facultative, sans valeur par défaut, aucune réécriture de la table ni des lignes existantes ; l'ancien code l'ignore.
+- **Service WhatsApp du 021-a** : `isOutcomeUnknown` vaut par défaut `isTimeout`, donc rien ne change pour les appelants existants ; `timeOutNextSend()` et `messageIdPrefix` ne changent pas le comportement par défaut du faux (`wamid.FAKE-1`, test existant vert). 125 tests de `integrations` verts.
+- **Avis technique sur les deux questions du PO** : (a) sauter la veille à partir de H-1 est cohérent et simple ; la seule autre règle défendable serait « sauter la veille si le rappel H-1 part dans moins de N minutes », plus compliquée sans gain clair. (b) La fenêtre de 30 minutes depuis `dueAt` suit l'architecture (8.1) ; si le PO préfère la compter depuis la première tentative, `lastAttemptAt` le permet maintenant (petit changement), mais il faudrait alors garder la première heure de tentative, pas la dernière.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA (commit séparé)
+- `apps/jobs/src/send-due-reminders.int.test.ts`, « Meta accepte, puis l'écriture du résultat échoue : FAILED OUTCOME_UNKNOWN, jamais renvoyé » : le chemin « envoi commencé puis transaction annulée » (`hasSendStarted`) n'avait aucun test ; reproduit par un `waMessageId` déjà pris en base.
+- `packages/db/src/reminder-dispatch.int.test.ts`, « marque levée pour un nouvel essai : l'ancien choix n'envoie plus rien » : seule la vérification de la marque distingue ce cas (statut et tentatives inchangés).
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- `SKIP LOCKED` retiré du choix → « ligne verrouillée sautée, sans attendre » rouge (attente de 5 s).
+- Condition `lastAttemptAt` retirée de `failInterruptedRemindersForJob` → « un envoi choisi à l'instant par un autre passage… n'est pas touché » rouge.
+- Vérification de la marque retirée de `sendClaimedReminderForJob` → les 16 tests d'origine **restent verts** ; le test ajouté devient rouge.
+- `hasSendStarted` ignoré dans `sendOne` → le test ajouté rouge (le message aurait été réessayé).
+- Issue inconnue ignorée dans `decideAfterFailedAttempt` → 1 rouge ; coupure en cours de route classée « connexion jamais ouverte » dans le vrai client → 1 rouge ; purge à `>= 3 h` au lieu de `=== 3` → 2 rouges (04:00, 12:00).
+
+### Non vérifié
+- En recette (CA8) : après le ticket « Passer la recette en payant ».
+- Lanceur réel `node scripts/run-job.mjs scheduled` : pas rejoué par la QA (essayé par le développeur sur une base jetable).
+- Aucun envoi réel à Meta (021-z) ; arabe non relu par un locuteur natif ; WebKit non rejoué pour les bout en bout (CI).
 
 ## Recette PO (JJ/MM/AAAA)
 
