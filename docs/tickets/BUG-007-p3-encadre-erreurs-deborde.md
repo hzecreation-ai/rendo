@@ -1,6 +1,6 @@
 # BUG-007 — P3 « Vos créneaux » : à 320 px et police à 200 %, les mots longs de l'encadré des erreurs dépassent du cadre (« Nuit et safran », « Encre »)
 
-- **Statut** : revue + QA verte (17/12/2026), PR #47
+- **Statut** : corrigé — fusionné dans develop (2026-12-17, PR #47) ; captures validées par le porteur le 2026-12-17
 - **Gravité** : cosmétique (rien ne casse, la page ne défile pas de côté, mais la fin de certains mots est coupée par le bord de l'encadré)
 - **Trouvé le** : 16/12/2026, par le développeur du ticket 041, confirmé et mesuré par la revue + QA du ticket 041
 - **Tickets liés** : 010 (écran P3), 041 (espaces insécables du français : ne crée pas le défaut, voir « Obtenu »)
