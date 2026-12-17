@@ -1,6 +1,6 @@
 # Ticket 043 — Page de présentation : en arabe, les boutons de l'exemple de rappel reprennent ceux du vrai rappel
 
-- **Statut** : revue + QA verte (17/12/2026)
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #59)
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation (correctif de textes du ticket 033, livré)
 - **Ticket parent** : aucun
@@ -24,7 +24,7 @@ En arabe, les deux exemples de rappel de la page de présentation et les textes 
 - [x] CA6 : sur un téléphone de 320 px de large et avec la police agrandie, les deux boutons côte à côte restent lisibles : aucun mot coupé au milieu ni texte qui déborde du cadre ; un retour à la ligne entre « أؤكد » et « الموعد » est acceptable. Même vérification sur ordinateur.
 - [x] CA7 : les tableaux de textes de la documentation qui citent encore les anciens mots sont mis à jour : `docs/design/maquettes/page-de-presentation.md` (lignes `landing.example.confirm` / `.cancel`, `landing.example.alt`, `landing.section.clients.exampleJoin`) et `docs/design/identite-du-produit.md` (ligne `product.home.example.confirm` / `.cancel`), avec la mention « corrigé par le ticket 043 (2026-12-17) ».
 - [ ] CA8 : suite complète verte (`pnpm check` puis `pnpm test:e2e`) ; axe sans erreur sur `/ar`.
-- [ ] CA9 : captures `/ar` avant / après, téléphone et ordinateur (identité du produit : la page n'a pas de thème), montrées au porteur.
+- [x] CA9 : captures `/ar` avant / après, téléphone et ordinateur (identité du produit : la page n'a pas de thème), montrées au porteur.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (sans objet : la page de présentation a l'identité du produit)
@@ -109,7 +109,7 @@ Textes arabes de la fiche copiés tels quels (`example.confirm`, `example.cancel
 - CA6 : ✅ test e2e « 200 % à 320 px : aucun mot des boutons… » (P-20), fr et ar, quatre projets dont ordinateur ; captures du développeur relues.
 - CA7 : ✅ tableaux de `page-de-presentation.md` et `identite-du-produit.md` relus, mention « corrigé par le ticket 043 (2026-12-17) » présente.
 - CA8 : ✅ pour `pnpm check` et la page de présentation (axe sans violation critique ni sérieuse, fr et ar, quatre projets) ; suite e2e complète par la CI.
-- CA9 : ⚠️ captures présentes (`docs/captures/043/` du worktree du développeur, non versionnées) ; validation du porteur à obtenir.
+- CA9 : captures validées par le porteur le 2026-12-17 (« je valide »).
 
 ### Conditions de vérification
 - Police agrandie et petit écran : ✅ (P-20, captures) ; grand écran : ✅ ; arabe de droite à gauche : ✅ ; valeurs extrêmes (boutons longs côte à côte) : ✅ ; lecteur d'écran : textes vérifiés dans les fichiers et par test, pas à l'écoute ; thème, hors ligne, états vide / erreur / chargement : sans objet.
