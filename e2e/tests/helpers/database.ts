@@ -99,6 +99,17 @@ export interface TestAppointment {
   mode?: "VIDEO" | "IN_PERSON";
   status?: "BOOKED" | "CONFIRMED" | "CANCELLED";
   cancelledBy?: "CLIENT" | "PROFESSIONAL";
+  /** Numéro de la fiche (E.164) ; par défaut un mobile fictif unique. */
+  phone?: string;
+  /** Messages WhatsApp du rendez-vous (ticket 018 : langue du rendez-vous, message en échec). Aucun par défaut. */
+  reminders?: TestReminder[];
+}
+
+/** Message WhatsApp préparé pour un test (`Reminder`). */
+export interface TestReminder {
+  kind: "DAY_BEFORE" | "HOUR_BEFORE";
+  status?: "PLANNED" | "SENT" | "FAILED" | "SKIPPED";
+  locale?: "fr" | "ar";
 }
 
 /** Texte SQL d'une chaîne (apostrophes doublées). Valeurs fabriquées par les tests seulement. */
@@ -116,19 +127,36 @@ export function addAppointments(email: string, appointments: readonly TestAppoin
     const endsAt = new Date(appointment.startsAt.getTime() + (appointment.durationMin ?? 60) * 60_000);
     const status = appointment.status ?? "BOOKED";
     const isCancelled = status === "CANCELLED";
-    return (
-      `WITH p AS (SELECT p."id" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
-      `WHERE u."email" = ${sqlText(email)}), ` +
-      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
-      `SELECT gen_random_uuid(), p."id", ${sqlText(appointment.clientName ?? appointment.name)}, '${uniqueMobile()}' FROM p ` +
-      `RETURNING "id", "professionalId") ` +
+    const reminders = appointment.reminders ?? [];
+    const insertAppointment =
       `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
       `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
       `SELECT gen_random_uuid(), c."professionalId", c."id", '${appointment.startsAt.toISOString()}', ` +
       `'${endsAt.toISOString()}', '${appointment.mode ?? "VIDEO"}', '${status}', 'Africa/Casablanca', ` +
       `${sqlText(appointment.name)}, ` +
-      `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c;`
-    );
+      `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c`;
+    const reminderRows = reminders
+      .map(
+        (reminder) =>
+          `(gen_random_uuid(), (SELECT "id" FROM a), '${reminder.kind}', 'rappel_sur_place', ` +
+          `'${reminder.locale ?? "fr"}', '${appointment.startsAt.toISOString()}'::timestamptz - interval ` +
+          `'${reminder.kind === "DAY_BEFORE" ? "24 hours" : "1 hour"}', '${reminder.status ?? "PLANNED"}')`,
+      )
+      .join(", ");
+    const clientPart =
+      `WITH p AS (SELECT p."id" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
+      `WHERE u."email" = ${sqlText(email)}), ` +
+      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
+      `SELECT gen_random_uuid(), p."id", ${sqlText(appointment.clientName ?? appointment.name)}, ` +
+      `'${appointment.phone ?? uniqueMobile()}' FROM p RETURNING "id", "professionalId")`;
+    if (reminders.length > 0) {
+      return (
+        `${clientPart}, a AS (${insertAppointment} RETURNING "id") ` +
+        `INSERT INTO "Reminder" ("id", "appointmentId", "kind", "templateName", "locale", "dueAt", "status") ` +
+        `VALUES ${reminderRows};`
+      );
+    }
+    return `${clientPart} ${insertAppointment};`;
   });
   runSql(statements.join("\n"));
 }
@@ -227,5 +255,32 @@ export function readAppointments(slug: string): BookedAppointment[] {
         `FROM "Appointment" a JOIN "Client" c ON c."id" = a."clientId" ` +
         `JOIN "Professional" p ON p."id" = a."professionalId" WHERE p."slug" = '${slug}' AND a."status" <> 'CANCELLED'`,
     ) ?? []
+  );
+}
+
+/** Identifiant du rendez-vous de ce nom (nom tapé) chez le professionnel de cette adresse (ticket 018). */
+export function appointmentIdOf(email: string, name: string): string {
+  const id = readJson<string | null>(
+    `SELECT a."id" FROM "Appointment" a JOIN "Professional" p ON p."id" = a."professionalId" ` +
+      `JOIN "User" u ON u."id" = p."userId" WHERE u."email" = ${sqlText(email)} ` +
+      `AND a."bookedName" = ${sqlText(name)} ORDER BY a."startsAt" LIMIT 1`,
+  );
+  if (!id) throw new Error(`Rendez-vous « ${name} » introuvable.`);
+  return id;
+}
+
+/** Statut, auteur de l'annulation et messages d'un rendez-vous (ticket 018 : effet de l'annulation). */
+export interface StoredAppointment {
+  status: string;
+  cancelledBy: string | null;
+  reminders: { kind: string; status: string; locale: string }[];
+}
+
+export function readAppointment(appointmentId: string): StoredAppointment {
+  return readJson<StoredAppointment>(
+    `SELECT json_build_object('status', a."status", 'cancelledBy', a."cancelledBy", 'reminders', ` +
+      `(SELECT coalesce(json_agg(json_build_object('kind', r."kind", 'status', r."status", 'locale', r."locale") ` +
+      `ORDER BY r."kind"), '[]'::json) FROM "Reminder" r WHERE r."appointmentId" = a."id")) ` +
+      `FROM "Appointment" a WHERE a."id" = '${appointmentId}'`,
   );
 }

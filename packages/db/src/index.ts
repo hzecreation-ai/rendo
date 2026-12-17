@@ -53,6 +53,8 @@ export {
   type ProfessionalProfileInput,
   type SavedProfessionalProfile,
 } from "./pro-account";
+// Tickets 018 et 021-e : langue d'un rendez-vous (locale du rappel de la veille), sans lire Client ni Appointment.
+export { getAppointmentLocale, type AppointmentLocaleReader } from "./appointment-locale";
 export {
   findProfessionalByUserId,
   forProfessional,
@@ -65,6 +67,8 @@ export {
   type NewBooking,
   type NewBookingReminder,
   type NewWeeklyAvailability,
+  type ProAppointmentDetail,
+  type ProCancellationOutcome,
   type ProfessionalProfileChanges,
   type ProfessionalScope,
 } from "./professional-scope";

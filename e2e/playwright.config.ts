@@ -7,13 +7,14 @@ import { defineConfig, devices } from "@playwright/test";
 const port = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = `http://localhost:${port}`;
 
-// Deuxième serveur (ticket 016-b ; ADR 008, point 6) : le même site construit, la même base, avec l'interrupteur
-// `AGENDA_VIEWS_VISIBLE` à l'inverse de sa valeur par défaut : allumé jusqu'au 016-c, **éteint** depuis (le défaut
-// est allumé). Seuls les tests marqués `@views-off` (comportement du 016-a) y tournent, dans les projets
-// « …-views-off » ; tous les autres restent sur le premier serveur.
+// Deuxième serveur (ticket 016-b ; ADR 008, point 6) : le même site construit, la même base, avec les interrupteurs
+// à l'inverse de leur valeur par défaut : `AGENDA_VIEWS_VISIBLE` **éteint** (le défaut est allumé depuis le 016-c) et
+// `REMINDERS_VISIBLE` **allumé** (ticket 018 ; le défaut est éteint, décision de l'architecte du 2026-12-16). Seuls
+// les tests marqués `@views-off` (comportement du 016-a) ou `@reminders-on` (écran P6 avec l'aperçu du message
+// d'annulation) y tournent, dans les projets « …-views-off » ; tous les autres restent sur le premier serveur.
 const viewsPort = port + 1;
 const viewsBaseURL = `http://localhost:${viewsPort}`;
-const VIEWS_OFF_TAG = /@views-off/;
+const VIEWS_OFF_TAG = /@views-off|@reminders-on/;
 
 // Base des tests de bout en bout (ticket 008) : une base par port, sur le PostgreSQL local de docker-compose.yml
 // (ou celui de la CI), migrée au lancement du site. Deux worktrees qui testent en même temps ne se gênent pas.
@@ -57,7 +58,7 @@ export default defineConfig({
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] }, grepInvert: VIEWS_OFF_TAG },
     { name: "webkit-phone", use: { ...devices["iPhone 15"] }, grepInvert: VIEWS_OFF_TAG },
     { name: "webkit-desktop", use: { ...devices["Desktop Safari"] }, grepInvert: VIEWS_OFF_TAG },
-    // Interrupteur des affichages de l'agenda éteint (deuxième serveur).
+    // Interrupteur des affichages de l'agenda éteint, interrupteur des messages allumé (deuxième serveur).
     ...(
       [
         ["chromium-phone", "Pixel 7"],
@@ -86,7 +87,7 @@ export default defineConfig({
       stderr: "pipe",
     },
     {
-      // Interrupteur des affichages éteint ; base déjà migrée et jeu de démonstration déjà chargé par le premier.
+      // Affichages éteints, messages allumés ; base déjà migrée et jeu de démonstration déjà chargé par le premier.
       command: `pnpm --filter @rdv/web start --port ${viewsPort}`,
       url: viewsBaseURL,
       env: {
@@ -94,6 +95,7 @@ export default defineConfig({
         BETTER_AUTH_URL: viewsBaseURL,
         SITE_URL: viewsBaseURL,
         AGENDA_VIEWS_VISIBLE: "false",
+        REMINDERS_VISIBLE: "true",
       },
       reuseExistingServer: false,
       timeout: 180_000,

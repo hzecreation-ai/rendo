@@ -1,0 +1,8 @@
+{
+  "greeting": "Bonjour,",
+  "cancelledByPro": {
+    "body": "{proName} a annulé votre rendez-vous du {date} à {time}.",
+    "next": "Pour un autre rendez-vous, contactez directement votre professionnel."
+  },
+  "footer": "Ce numéro ne lit pas les messages."
+}

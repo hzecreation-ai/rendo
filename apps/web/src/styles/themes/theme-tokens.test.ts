@@ -59,6 +59,10 @@ const COMMON_TOKENS = [
   "--color-danger-bg",
   "--color-on-danger",
   "--color-danger-hover",
+  "--color-bubble-bg",
+  "--color-bubble-text",
+  "--color-bubble-muted",
+  "--color-bubble-border",
 ].sort();
 
 /** Police du système (ticket 032-b, CA10) : variable commune, pas un jeton de thème (themes.md, partie 3, inchangée). */
@@ -244,6 +248,9 @@ const COMMON_TEXT_PAIRS: Array<[foreground: string, background: string]> = [
   ["--color-danger", "--color-danger-bg"],
   ["--color-on-danger", "--color-danger"],
   ["--color-on-danger", "--color-danger-hover"],
+  // Bulle de l'aperçu du message WhatsApp (ticket 018).
+  ["--color-bubble-text", "--color-bubble-bg"],
+  ["--color-bubble-muted", "--color-bubble-bg"],
 ];
 
 function failingPairs(
