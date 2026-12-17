@@ -1,10 +1,13 @@
 # BUG-011 — Une coupure du réseau pendant un envoi de formulaire affiche une page d'erreur en anglais (confirmation d'annulation de P6, sans doute aussi les autres formulaires)
 
 - **Statut** : à corriger
-- **Gravité** : mineure (gêne sur réseau mobile faible ; rien n'est écrit, rien n'est perdu, le professionnel peut recharger)
+- **Gravité** : moyenne (relevée par le PO le 17/12/2026 ; à l'origine « mineure » : gêne sur réseau mobile faible ; rien n'est écrit, rien n'est perdu, le professionnel peut recharger)
 - **Trouvé le** : 17/12/2026, par la QA du ticket 018
 - **Tickets liés** : 018 (confirmation d'annulation, état 3d de la maquette P6), 008 (P1), 009 (P2), 010 (P3), 015 (C2)
 - **Branche** : `fix/BUG-011-coupure-reseau-envoi`
+
+## Décision PO (17/12/2026, recette du ticket 018)
+Ne bloque pas le 018 ; traité à part. Gravité relevée à **moyenne** : le professionnel est souvent sur réseau mobile hors du bureau, et une page en anglais sans issue casse la confiance. À corriger **avant l'ouverture du pilote** (au plus tard avec le 021-z). Attendu en plus du message `cancelFailed` : une page d'erreur traduite (`fr`, `ar`), au vouvoiement, pour toute erreur imprévue (textes à fixer par le PO avec la correction).
 
 ## Étapes pour reproduire
 1. Ouvrir un rendez-vous à venir sur P6 (`/pro/rendez-vous/{id}`), appuyer sur « Annuler le rendez-vous ».

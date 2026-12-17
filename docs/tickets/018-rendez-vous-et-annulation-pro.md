@@ -42,7 +42,7 @@ Fixés par le PO le 2026-12-16 (`docs/revues/2026-12-16-maquettes-etape-5-po.md`
 
 | Clé | Français | Arabe | Relu PO |
 |---|---|---|---|
-| `proAppointment.pageTitle` (onglet) | Rendez-vous · {client} | موعد · {client} | ☑ 2026-12-16 |
+| `proAppointment.pageTitle` (onglet) | Rendez-vous · {client} · Rendo | موعد · {client} · Rendo | ☑ 2026-12-17 (« · Rendo » ajouté à la recette, comme les autres écrans du professionnel) |
 | `proAppointment.title` (barre du téléphone) | Rendez-vous | الموعد | ☑ 2026-12-16 |
 | `proAppointment.back` | Votre agenda | جدول مواعيدكم | ☑ 2026-12-16 |
 | `proAppointment.backLabel` (nom de la flèche) | Retour à l'agenda | العودة إلى جدول المواعيد | ☑ 2026-12-16 |
@@ -57,7 +57,9 @@ Fixés par le PO le 2026-12-16 (`docs/revues/2026-12-16-maquettes-etape-5-po.md`
 | `proAppointment.cancelConfirm.text` (message envoyé) | {jour}, {début} – {fin}. Le créneau redeviendra libre pour vos clients. Ce message sera envoyé à {client} sur WhatsApp : | {jour}، {début} – {fin}. سيصبح هذا الوقت متاحًا من جديد لزبائنكم. وستُرسل هذه الرسالة إلى {client} على واتساب: | ☑ 2026-12-16 |
 | `proAppointment.cancelConfirm.textNoMessage` (aucun envoi, voir Décisions) | {jour}, {début} – {fin}. Le créneau redeviendra libre pour vos clients. Pensez à prévenir {client} vous-même. | {jour}، {début} – {fin}. سيصبح هذا الوقت متاحًا من جديد لزبائنكم. لا تنسوا إخبار {client} بأنفسكم. | ☑ 2026-12-16 (ajout du PO) |
 | `proAppointment.cancelConfirm.previewLabel` | Message WhatsApp, envoyé par Rendo | رسالة واتساب، يرسلها روندو | ☑ 2026-12-16 |
-| `proAppointment.cancelConfirm.previewOtherLanguage` | Message WhatsApp, envoyé par Rendo (en {langue}, la langue du client) | رسالة واتساب، يرسلها روندو (بـ{langue}، لغة الزبون) | ☑ 2026-12-16 |
+| `proAppointment.cancelConfirm.previewOtherLanguage` | Message WhatsApp, envoyé par Rendo (en {langue}, la langue du client) | رسالة واتساب، يرسلها روندو (ب{langue}، لغة الزبون) | ☑ 2026-12-17 (arabe corrigé à la recette : sans trait d'allongement, donne « بالعربية ») |
+| `proAppointment.cancelConfirm.languageName.fr` (valeur de {langue}) | français | الفرنسية | ☑ 2026-12-17 (fixé à la recette) |
+| `proAppointment.cancelConfirm.languageName.ar` (valeur de {langue}) | arabe | العربية | ☑ 2026-12-17 (fixé à la recette) |
 | `proAppointment.cancelConfirm.failedWarning` | Les rappels n'ont pas pu être envoyés à ce numéro. Ce message risque de ne pas arriver : prévenez aussi votre client vous-même. | تعذّر إرسال التذكيرات إلى هذا الرقم. قد لا تصل هذه الرسالة: أخبروا زبونكم بأنفسكم أيضًا. | ☑ 2026-12-16 |
 | `proAppointment.cancelConfirm.yes` | Oui, annuler le rendez-vous | نعم، إلغاء الموعد | ☑ 2026-12-16 |
 | `proAppointment.cancelConfirm.no` | Non, garder le rendez-vous | لا، الإبقاء على الموعد | ☑ 2026-12-16 |
@@ -210,6 +212,31 @@ Mineur :
 - Course réelle entre annulation par le client et par le professionnel (le chemin client n'existe pas encore).
 - Suite e2e complète (laissée à la CI).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (17/12/2026)
+
+**Verdict : accepté avec réserves.** Recette faite **sur dossier** (fiche, textes `fr`/`ar` des JSON, revue + QA, maquette P6, captures de `docs/captures/018/` : confirmation `fr` téléphone avec autre langue et échec, confirmation `ar` téléphone interrupteur allumé, annulé `fr` téléphone interrupteur éteint, commencé `fr` téléphone). **Non faite sur appareil.**
+
+### Textes et états
+- Les 29 clés `proAppointment.*` et les 4 clés `whatsapp.*` sont celles fixées le 2026-12-16, en `fr` et en `ar` (espaces insécables du français en place).
+- Chaque état dit la bonne chose : confirmation avec le message exact et l'avertissement d'échec seulement si l'interrupteur est allumé ; interrupteur éteint, « Rendez-vous annulé. Pensez à prévenir {client} vous-même. », sans promesse d'envoi (S-046 tenu) ; commencé : bandeau `started`, plus de bouton, numéro visible (S-023 tenu) ; annulé : « Annulé par vous le … » ; aucune mention de fuseau côté professionnel, « heure du Maroc, GMT » seulement dans l'aperçu du message au client (décision 26).
+- Numéro et plage horaire de gauche à droite en arabe : conforme (captures et mesure de la QA).
+
+### Décisions prises à la recette (corrigées directement dans les JSON)
+- **`cancelConfirm.languageName`** fixé [P] : `fr` « français » / « arabe » ; `ar` « الفرنسية » / « العربية ». Le trait d'allongement venait du gabarit `previewOtherLanguage` (« بـ{langue} ») et non de la clé : gabarit arabe corrigé en « (ب{language}، لغة الزبون) », qui donne la forme usuelle « بالعربية » / « بالفرنسية ». Seule la valeur arabe de `previewOtherLanguage` a changé.
+- **Titre de l'onglet** : uniformisé avec les autres écrans du professionnel [P] : `fr` « Rendez-vous · {client} · Rendo », `ar` « موعد · {client} · Rendo » (le nom latin, comme les autres titres de l'espace du professionnel, ajoutés par le code). Raison : le professionnel garde souvent plusieurs onglets ouverts sur son ordinateur ; le même suffixe partout l'aide à reconnaître ceux de Rendo. L'attente du test `rendez-vous-pro.spec.ts` (ligne du `toHaveTitle`) est alignée sur ce texte.
+
+### Écarts à la maquette
+- **Pas de squelette de chargement** : accepté. Une vraie page « introuvable » (404) compte plus qu'un squelette ; « Oui » montre son indicateur d'envoi.
+- **Pas de carte « Messages WhatsApp » ni d'étiquette « Message en échec »** : accepté, c'est le 021-f. Interrupteur éteint, rien ne part : la carte n'aurait rien à dire.
+- **Cartes « Rendez-vous » et « Client » côte à côte sur ordinateur** : accepté jusqu'au 021-f, qui reprendra la disposition de la maquette (colonne de gauche empilée, messages à droite) et la mise à jour au retour sur l'onglet. **Réserve** : à écrire dans la fiche du 021-f (chef de projet).
+
+### BUG-011 (page d'erreur en anglais si le réseau coupe pendant « Oui »)
+**Ne bloque pas le 018, traité à part.** Raisons : rien n'est écrit en base, aucun texte ne promet une annulation qui n'a pas eu lieu, et en rechargeant le professionnel voit le vrai statut ; le défaut touche tous les formulaires (P1, P2, P3, C2), il se corrige donc une fois pour tous. **Réserve** : gravité relevée à « moyenne » (réseau mobile instable = usage réel du professionnel hors du bureau, et une page en anglais casse la confiance) ; à corriger **avant l'ouverture du pilote** (au plus tard avec le 021-z), avec une page d'erreur traduite (`fr`, `ar`) en plus du message `cancelFailed`. Note datée ajoutée dans BUG-011.
+
+### Réserves (suivies ailleurs, aucune nouvelle fiche)
+1. 021-f : disposition de la maquette sur ordinateur et mise à jour au retour sur l'onglet (voir ci-dessus).
+2. BUG-011 : gravité moyenne, avant le pilote.
+3. Arabe (dont les deux valeurs fixées ici) à faire relire par un locuteur natif avant le pilote, comme le reste de l'arabe.
+4. Captures à valider par le porteur ; essai sur son téléphone **non fait**.
 
 ## PR

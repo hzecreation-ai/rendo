@@ -1,5 +1,5 @@
 {
-  "pageTitle": "موعد · {client}",
+  "pageTitle": "موعد · {client} · Rendo",
   "title": "الموعد",
   "back": "جدول مواعيدكم",
   "backLabel": "العودة إلى جدول المواعيد",
@@ -17,7 +17,7 @@
     "text": "{day}، {start} – {end}. سيصبح هذا الوقت متاحًا من جديد لزبائنكم. وستُرسل هذه الرسالة إلى {client} على واتساب:",
     "textNoMessage": "{day}، {start} – {end}. سيصبح هذا الوقت متاحًا من جديد لزبائنكم. لا تنسوا إخبار {client} بأنفسكم.",
     "previewLabel": "رسالة واتساب، يرسلها روندو",
-    "previewOtherLanguage": "رسالة واتساب، يرسلها روندو (بـ{language}، لغة الزبون)",
+    "previewOtherLanguage": "رسالة واتساب، يرسلها روندو (ب{language}، لغة الزبون)",
     "languageName": {
       "fr": "الفرنسية",
       "ar": "العربية"

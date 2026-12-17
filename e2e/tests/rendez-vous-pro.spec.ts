@@ -180,7 +180,7 @@ test.describe("écran P6, messages pas encore branchés (REMINDERS_VISIBLE étei
   }) => {
     await openAppointment(page);
     const t = TEXT.fr;
-    await expect(page).toHaveTitle(`Rendez-vous · ${CLIENT}`);
+    await expect(page).toHaveTitle(`Rendez-vous · ${CLIENT} · Rendo`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(CLIENT);
     const main = page.locator("main");
     await expect(main).toContainText(t.booked);
