@@ -45,6 +45,7 @@ Détail des scripts :
 - `pnpm test:e2e` : Chromium et WebKit, formats téléphone (Pixel 7, iPhone 15) et ordinateur. Port changeable par la variable `E2E_PORT` si deux worktrees lancent leurs tests en même temps.
 - `pnpm db:migrate` = `prisma migrate dev` ; `pnpm db:deploy` = `prisma migrate deploy` (mise en ligne) ; `pnpm db:generate` regénère le client Prisma.
 - Le service `db` a un nom de projet fixe (`rdv-pro`) : tous les worktrees partagent le même conteneur et le même volume. Jamais de `docker compose down -v`.
+- Serveur LiveKit local (visio, ticket 022-a) : service `livekit` de `docker-compose.yml`, lancé seulement à la demande par `docker compose --profile livekit up -d livekit` (image `livekit/livekit-server` figée, ports 7880, 7881 et 7882/udp du poste). Clés publiques du mode développement : `devkey` / `secret`. Pour s'en servir : `LIVEKIT_MODE=real`, `LIVEKIT_URL=ws://localhost:7880`, `LIVEKIT_API_KEY=devkey`, `LIVEKIT_API_SECRET=secret`. Sans ces variables, le site utilise le faux service de visio. Les tests unitaires n'en ont pas besoin ; les tests de bout en bout de la visio (tickets 022-c et 022-e) le lanceront, en local comme dans la CI.
 
 ## Recette en ligne (Render)
 Mis en place au ticket 005 (2026-12-14). La « recette » est une copie du site en ligne, à une adresse en `.onrender.com`, qui montre toujours la dernière version de `develop`. Elle sert à essayer chaque étape sur ton téléphone et ton ordinateur sans rien installer. Ce n'est **pas** la production (ticket 028) : seulement des données de démonstration et d'essai.
@@ -194,6 +195,7 @@ Onglet **Environment** du service `rendo-recette`.
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | **saisies par le porteur** (numéro de test de Meta en recette) | ticket 021-z |
 | `WHATSAPP_MODE` | réglage public, sans secret : `fake` (ou absente) = faux service WhatsApp, rien ne part ; `real` = vrai envoi par Meta, qui exige `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` ; toute autre valeur est refusée (erreur à la création du client ; code au ticket 021-a, `createWhatsAppClient`) | `real` en recette au ticket 021-z ; absente avant |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | **saisies par le porteur** (projet LiveKit de test) | ticket 022-z |
+| `LIVEKIT_MODE` | réglage public, sans secret : `fake` (ou absente) = faux service de visio, aucun appel à LiveKit ; `real` = vrai serveur LiveKit, qui exige `LIVEKIT_URL`, `LIVEKIT_API_KEY` et `LIVEKIT_API_SECRET` ; toute autre valeur est refusée (erreur à la création du service ; code au ticket 022-a, `createVideoService`) | `real` en recette au ticket 022-z ; absente avant |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** | ticket 024 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
 

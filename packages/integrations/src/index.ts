@@ -45,3 +45,48 @@ export {
   type WhatsAppStatusEvent,
   type WhatsAppWebhookEvent,
 } from "./whatsapp/webhook-events";
+
+// Ticket 022-a : visio (interface, faux, client LiveKit vers le serveur local ou LiveKit Cloud au 022-z, webhooks).
+export {
+  DEFAULT_VIDEO_TOKEN_TTL_SEC,
+  MAX_VIDEO_TOKEN_TTL_SEC,
+  VIDEO_ROOM_DEPARTURE_TIMEOUT_SEC,
+  VIDEO_ROOM_EMPTY_TIMEOUT_SEC,
+  VIDEO_ROOM_MAX_PARTICIPANTS,
+  VIDEO_SERVICE_ERROR_KINDS,
+  VideoServiceError,
+  type VideoAccessRequest,
+  type VideoAccessToken,
+  type VideoRoom,
+  type VideoService,
+  type VideoServiceErrorKind,
+} from "./video/video-service";
+export {
+  FAKE_VIDEO_SERVER_URL,
+  FakeVideoService,
+  type FakeIssuedVideoToken,
+  type FakeVideoServiceOptions,
+} from "./video/fake-video-service";
+export {
+  DEFAULT_LIVEKIT_TIMEOUT_SEC,
+  LiveKitVideoService,
+  type LiveKitVideoServiceOptions,
+} from "./video/livekit-video-service";
+export {
+  createVideoService,
+  readVideoServiceMode,
+  type VideoServiceConfig,
+  type VideoServiceMode,
+} from "./video/create-video-service";
+export {
+  LIVEKIT_WEBHOOK_AUTH_HEADER,
+  LiveKitWebhookError,
+  parseLiveKitWebhook,
+  signLiveKitWebhookBody,
+  type LiveKitOtherEvent,
+  type LiveKitParticipantEvent,
+  type LiveKitRoomFinishedEvent,
+  type LiveKitWebhookCredentials,
+  type LiveKitWebhookErrorReason,
+  type LiveKitWebhookEvent,
+} from "./video/livekit-webhook";

@@ -27,5 +27,26 @@ services:
       timeout: 3s
       retries: 10
 
+  # Serveur LiveKit local de développement (ticket 022-a), pour les tests de bout en bout de la visio.
+  # Lancé seulement à la demande : `docker compose --profile livekit up -d livekit` (ni `up -d db`, ni un
+  # `up` sans profil ne le démarrent). Logiciel libre, aucun compte, aucune donnée gardée (pas de volume).
+  # En mode `--dev`, il utilise les clés publiques `devkey` / `secret` (documentation officielle de LiveKit,
+  # « Running LiveKit locally », lue le 2026-12-16) : clés de ce serveur local seulement, jamais de LiveKit Cloud.
+  # Côté appli : LIVEKIT_MODE=real, LIVEKIT_URL=ws://localhost:7880, LIVEKIT_API_KEY=devkey,
+  # LIVEKIT_API_SECRET=secret.
+  # Image figée (dernière version publiée sur Docker Hub, vérifiée le 2026-12-16).
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    profiles: ["livekit"]
+    restart: "no"
+    # `--bind 0.0.0.0` : écouter hors du conteneur ; `--node-ip 127.0.0.1` : adresse annoncée aux navigateurs du
+    # poste ; `--udp-port 7882` : un seul port UDP pour le son et l'image (au lieu d'une plage de ports).
+    command: ["--dev", "--bind", "0.0.0.0", "--node-ip", "127.0.0.1", "--udp-port", "7882"]
+    ports:
+      # 7880 : connexion des navigateurs et API serveur ; 7881 : son et image par TCP (repli) ; 7882 : par UDP.
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+
 volumes:
   rdv-pro-db:
