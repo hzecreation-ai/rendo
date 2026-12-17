@@ -309,8 +309,8 @@ test.describe("écran C5 : entrée et salle @video-on", () => {
     expect(await entry.json()).toEqual({ ok: false, reason: "NOT_FOUND" });
   });
 
-  // BUG-013 : le relais de la langue du rendez-vous (`proxy.ts`) ne couvre que `/rdv/`. À réactiver avec la correction.
-  test.fixme("BUG-013 : sans cookie, la page s'ouvre dans la langue du rendez-vous", async ({
+  // BUG-013 : le relais de la langue du rendez-vous (`proxy.ts`) couvre aussi `/visio/` (lien `JOIN_VIDEO`).
+  test("BUG-013 : sans cookie, la page s'ouvre dans la langue du rendez-vous", async ({
     browser,
     baseURL,
   }) => {
