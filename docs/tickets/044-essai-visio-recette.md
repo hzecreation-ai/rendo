@@ -1,0 +1,148 @@
+# Ticket 044 — Essai de la visio à deux en recette : lien vers « Votre rendez-vous » après la réservation
+
+- **Statut** : à faire
+- **Taille** : S
+- **Ticket parent** : aucun (outil d'essai, rattaché à l'étape 6 « La visio »)
+- **Dépendances** : 015 (C3), 021-b (liens personnels), 021-e (C4), 022-d (« Rejoindre la visio » depuis C4) : tous fusionnés. Textes fixés par le PO (section « Textes exacts »). Aucune maquette nouvelle (voir « Décisions », point 7).
+- **Besoins** : aucun besoin nouveau ; outil d'essai de la recette (décision 49 de `docs/decisions.md`). Sert à vérifier la visio côté client (périmètre, point 5).
+- **Recette PO** : requise (texte visible, même s'il n'existe qu'en recette)
+- **Branche** : `feature/044-essai-visio-recette`
+
+## Besoin (porteur)
+Décision 49 du 2026-12-17. Le porteur a ouvert un projet LiveKit gratuit et posé ses clés sur la recette gratuite. Il veut faire une vraie visio à deux (ordinateur côté professionnel, téléphone côté client). Or le client n'entre dans la visio que par le lien de son rappel WhatsApp, et **aucun rappel ne part en recette gratuite** (ni tâche planifiée, ni WhatsApp branché). Choix proposé « A : un interrupteur propre à la recette qui affiche, après la réservation, un lien vers la page "Votre rendez-vous" du client (jamais en production) ». Réponse du porteur : « A ».
+
+## Objectif
+En recette, et seulement en recette, quand l'interrupteur `STAGING_MANAGE_LINK_VISIBLE` est allumé, la page C3 « Votre rendez-vous est réservé » montre un lien secondaire qui ouvre la page C4 « Votre rendez-vous » de ce rendez-vous, d'où part « Rejoindre la visio ». En production, l'interrupteur est sans effet, quelle que soit sa valeur.
+
+## Ce qu'il faut savoir avant de coder (constat de l'architecte, 2026-12-17, sur `develop` au commit fa3ec73)
+- **Aucun lien `MANAGE` n'existe au moment de la réservation.** Il n'est créé que par la tâche planifiée, au départ de chaque rappel (`apps/jobs/src/send-due-reminders.ts`, `tools.createAccessLink("MANAGE")`, qui appelle `createAccessLinkForJob` de `packages/db/src/access-links.ts`). Il n'y a donc **rien à « retrouver en clair »** : la base ne garde que l'empreinte (SHA-256) et le jeton en clair n'existe qu'à la création. Ce ticket **crée un nouveau lien `MANAGE`** au moment où le client appuie sur le lien de C3.
+- C3 (`apps/web/src/app/(app)/[slug]/merci/page.tsx`) retrouve la réservation par le **témoin signé** `rdv_booking` (HttpOnly, `Path=/{slug}`, une heure, `apps/web/src/booking/booking-receipt-cookie.ts`), jamais par l'adresse. C3 n'écrit rien en base ; recharger relit la même chose. Ce ticket garde cette règle : **la page C3 n'écrit toujours rien**.
+- Précédent du même schéma : `joinVideoAction` de C4 (`apps/web/src/app/(app)/rdv/[token]/actions.ts`) crée un lien `JOIN_VIDEO` à l'appui sur un bouton, puis redirige vers `/visio/{jeton}`. Ce ticket fait pareil depuis C3 vers `/rdv/{jeton}`.
+- Interrupteurs existants : `apps/web/src/server/feature-flags.ts` (`readSwitch`, lus à chaque requête, jamais `NEXT_PUBLIC_`).
+- La recette et la production tournent toutes deux en `NODE_ENV=production` : ce n'est pas un critère utilisable.
+
+## Choix techniques (architecte, 2026-12-17)
+
+### 1. Nom et valeur par défaut
+`STAGING_MANAGE_LINK_VISIBLE` (identifiant en anglais comme les autres variables ; suffixe `_VISIBLE` comme `VIDEO_VISIBLE` ; préfixe `STAGING_` qui dit « recette seulement »). Lecture **stricte** : seule la valeur exacte `"true"` l'allume ; absente, `"false"` ou toute autre valeur = **éteint**. Constante `STAGING_MANAGE_LINK_VISIBLE_DEFAULT = false`.
+
+### 2. Garde-fous : jamais en production
+Fonction unique `isStagingManageLinkEnabled(environment = process.env)` dans `apps/web/src/server/feature-flags.ts`. Elle rend vrai **seulement si les trois conditions** sont réunies :
+1. `STAGING_MANAGE_LINK_VISIBLE === "true"` ;
+2. **pas le domaine du produit** : l'hôte de `SITE_URL` et celui de `BETTER_AUTH_URL` (quand elles sont posées) ne sont ni `rendo.ma` ni `www.rendo.ma` (réutiliser la constante du domaine du produit, `PRODUCT_DOMAIN`, au lieu de réécrire le nom) ;
+3. **sur Render, seulement la branche de recette** : si `RENDER === "true"`, alors `RENDER_GIT_BRANCH === "develop"` (la recette suit `develop`, la production suivra `main` : architecture, partie 12.2). Hors Render (poste local, CI, tests de bout en bout), cette condition ne s'applique pas.
+
+Variables de Render vérifiées le 2026-12-17 dans la documentation officielle (https://render.com/docs/environment-variables) : `RENDER` vaut toujours `"true"` chez Render ; `RENDER_GIT_BRANCH` donne la branche du service ; toutes deux sont présentes au build **et à l'exécution**.
+
+Si la condition 1 est remplie mais pas la 2 ou la 3 : l'interrupteur reste **éteint** (on ne casse jamais la production pour une variable mal posée) et le serveur écrit **une seule fois par processus** une erreur dans le journal, sans aucune valeur secrète, par exemple `STAGING_MANAGE_LINK_VISIBLE ignoré : réservé à la recette (branche ou domaine de production).` (nom de la condition refusée possible : `branche` ou `domaine` ; la branche et le domaine ne sont pas secrets mais inutile de les recopier).
+
+**Pas de refus au démarrage** : une erreur au démarrage ferait tomber la production au premier redémarrage de l'hébergeur (le contrôle de santé de Render garde l'ancienne version seulement lors d'un déploiement, pas lors d'un redémarrage). On préfère « éteint et signalé ».
+
+Les trois conditions sont **revérifiées dans l'action serveur** (point 3), pas seulement dans la page : appeler l'action directement, sans le lien affiché, ne donne rien quand l'interrupteur est éteint ou refusé.
+
+### 3. Transmettre le lien sans le stocker, ni le mettre dans l'adresse de C3, ni dans un journal
+- C3 (rendu GET) **ne crée rien** : elle affiche, si `isStagingManageLinkEnabled()` est vrai, un petit **formulaire** (méthode POST, sans champ visible) dont le bouton a l'apparence d'un lien secondaire. Marche sans JavaScript.
+- Nouvelle action serveur `openStagingManagePageAction(slug)` dans `apps/web/src/app/(app)/[slug]/merci/actions.ts` :
+  1. `isStagingManageLinkEnabled()` faux → `notFound()` (comme une adresse inconnue) ;
+  2. professionnel du `slug` (`getVisibleProfessionalOfSlug`), sinon retour à `/{slug}` ;
+  3. identifiant du rendez-vous lu dans le **témoin signé** `rdv_booking` (`readBookingReceipt`, même clé que C3) ; absent, faux ou expiré → retour à `/{slug}` (comme C3) ;
+  4. création d'un nouveau lien `MANAGE` par une **nouvelle fonction** de `@rdv/db`, `createManageLinkForBookedAppointment(db, professionalId, appointmentId)` : elle vérifie que le rendez-vous appartient à **ce professionnel** et n'est pas annulé (sinon `null`), puis crée le lien exactement comme `createAccessLinkForJob` (même tirage, même empreinte, même échéance `getAccessLinkExpiresAt` ; factoriser la partie commune, ne pas la recopier). Respecte le cloisonnement (ticket 002, CA4) : le professionnel est connu par le lien public, le rendez-vous par le témoin signé ;
+  5. redirection **303** vers `clientAppointmentPath(token)` (`/rdv/{jeton}`).
+- Le jeton en clair n'existe donc que dans la réponse de redirection et dans l'adresse de C4, **exactement comme le lien du rappel WhatsApp** : rien de nouveau par rapport au fonctionnement prévu en production. Il n'est écrit ni en base (empreinte seulement), ni dans un témoin, ni dans l'adresse de C3, ni dans un journal (en cas d'erreur, journaliser seulement `error.name`, comme `joinVideoAction`).
+- Chaque appui crée un nouveau lien ; les précédents restent valables jusqu'à leur échéance (même règle que les rappels) et sont effacés par la purge. Pas de plafond : l'action n'est possible qu'avec un témoin d'une heure, et seulement en recette.
+
+### 4. Effets sur la sécurité
+- Le lien `MANAGE` permet de **confirmer ou d'annuler** le rendez-vous et d'entrer dans la visio. Ici, il est remis à **la personne qui vient de réserver, sur le même navigateur** (preuve : le témoin signé, HttpOnly, limité aux pages du professionnel, une heure). Elle n'obtient aucun droit sur un autre rendez-vous.
+- Ce qui change par rapport à la production : en production, recevoir le lien prouve que l'on détient le **numéro WhatsApp** saisi ; ici, on l'obtient sans cette preuve. Quelqu'un qui réserve avec le numéro d'un autre peut donc annuler ou rejoindre **son propre** rendez-vous, ce qu'il pouvait déjà empêcher en ne venant pas. **Acceptable en recette** (données d'essai, numéros du porteur et de ses proches) ; **pas acceptable en production**, d'où les garde-fous du point 2.
+- La visio reste gardée par ses propres règles : `VIDEO_VISIBLE`, fenêtre d'accès (15 minutes avant à 30 minutes après), un seul appareil à la fois.
+- Les journaux de requêtes de l'hébergeur peuvent montrer l'adresse `/rdv/{jeton}`, comme pour un lien de rappel : rien de nouveau.
+
+### 5. Où le porteur pose la variable
+- **Dans le tableau de bord de Render**, service `rendo-recette`, onglet *Environment* : `STAGING_MANAGE_LINK_VISIBLE` = `true`, puis « Save, rebuild, and deploy ». **Pas dans `render.yaml`** : la variable reste un réglage d'essai qu'on retire d'un clic, et elle ne risque pas d'être recopiée dans un futur fichier de production. Le développeur ajoute dans `render.yaml`, à côté de `envVars`, un commentaire d'une ligne : « `STAGING_MANAGE_LINK_VISIBLE` : à poser dans le tableau de bord, jamais ici (ticket 044). »
+- Le développeur met à jour `docs/deploiement.md` :
+  - une ligne dans le tableau « Variables d'environnement de la recette » (nom, « interrupteur public, sans secret, recette seulement ; sans effet sur la branche `main` ou le domaine `rendo.ma` », « posée par le porteur pour l'essai de la visio à deux ; à retirer après ») ;
+  - la partie « Essayer la visio en recette » : ligne « Côté client » du tableau (« Oui, avec `STAGING_MANAGE_LINK_VISIBLE=true` »), étape 3 (après « Réserver » : appuyer sur le nouveau lien, **garder cet onglet ouvert ou l'ajouter aux favoris** : C3 ne le redonne qu'une heure, sur ce navigateur, et la visio n'ouvre que 15 minutes avant l'heure, au moins 4 heures plus tard), « Pour l'essai à deux » (A fait) et « Après l'essai » (retirer la variable).
+- Pas de `.env.example` à toucher (la variable est facultative et éteinte par défaut), sauf une ligne commentée si l'usage du fichier le veut.
+
+### 6. Tests
+- **Unitaires** (`apps/web/src/server/feature-flags.test.ts`) : `isStagingManageLinkEnabled`
+  - éteint par défaut (variable absente), `"false"`, `"TRUE"`, `"1"`, `""` → faux ;
+  - `"true"` hors Render, sans `SITE_URL` → vrai (poste local, CI) ;
+  - `"true"` avec `RENDER=true` et `RENDER_GIT_BRANCH=develop`, `SITE_URL` en `.onrender.com` → vrai ;
+  - `"true"` avec `RENDER=true` et `RENDER_GIT_BRANCH=main` → faux ; branche absente → faux ;
+  - `"true"` avec `SITE_URL=https://rendo.ma` ou `https://www.rendo.ma/` (même hors Render, même sur `develop`) → faux ; idem avec `BETTER_AUTH_URL` ;
+  - le refus écrit une seule erreur dans le journal par processus, sans la valeur des variables.
+- **Intégration** (`packages/db/src/access-links.int.test.ts` ou fichier voisin) : `createManageLinkForBookedAppointment`
+  - crée un lien `MANAGE` dont l'empreinte est en base, pas le jeton ; échéance = `getAccessLinkExpiresAt` du rendez-vous ; le jeton rendu ouvre C4 (`findAccessLinkAppointment` le retrouve) ;
+  - rendez-vous d'un autre professionnel → `null`, aucun lien créé ; rendez-vous annulé → `null` ; identifiant inconnu → `null`.
+- **De bout en bout** (Playwright, nouveau fichier `e2e/tests/essai-visio-recette.spec.ts`) :
+  - premier serveur (interrupteur absent) : après une réservation, C3 **ne montre pas** le lien ; un envoi direct du formulaire de l'action n'ouvre pas C4 ;
+  - deuxième serveur (`@video-on`, où l'on ajoute `STAGING_MANAGE_LINK_VISIBLE: "true"` dans `playwright.config.ts`) : réserver un créneau en visio → C3 montre le lien → l'appui ouvre C4 du bon rendez-vous (nom du professionnel, heure) → l'adresse de C3 reste `/{slug}/merci` sans jeton ; rendez-vous dans la fenêtre de visio (aide `e2e/tests/helpers/database.ts`) : le bouton « Rejoindre la visio » de C4 ouvre C5 ;
+  - vérifier qu'aucun test existant du deuxième serveur qui passe par C3 ne casse (captures comprises) ; sinon, le dire dans la réalisation.
+  - axe sur C3 avec le lien affiché (thème A).
+- Pas de test de bout en bout du refus « branche `main` » : la condition est couverte par les tests unitaires (on ne simule pas Render dans Playwright).
+
+### 7. Ce qui reste hors du produit
+Le lien n'apparaît que sur C3, que pour un rendez-vous réservé dans cette visite, que si l'interrupteur est allumé **et** autorisé. Il n'existe pas dans l'espace du professionnel, ni dans le compte client, ni dans un e-mail.
+
+## Critères d'acceptation
+- [ ] CA1 : interrupteur `STAGING_MANAGE_LINK_VISIBLE` éteint par défaut ; seule la valeur exacte `true` l'allume (choix 1).
+- [ ] CA2 : l'interrupteur est sans effet, et une erreur unique est journalisée sans valeur, quand le site tourne sur Render sur une autre branche que `develop`, ou quand `SITE_URL` ou `BETTER_AUTH_URL` désigne `rendo.ma` ou `www.rendo.ma` (choix 2). Le site démarre normalement dans ce cas.
+- [ ] CA3 : interrupteur allumé et autorisé : C3 montre, sous le bloc des rappels et sous la forme d'un lien secondaire (« Terminé » reste la seule action principale), le texte `booking.done.stagingManageLink` et la mention `booking.done.stagingNotice`, pour un rendez-vous en visio comme sur place.
+- [ ] CA4 : l'appui sur ce lien crée un nouveau lien `MANAGE` pour le rendez-vous du témoin de réservation, puis ouvre C4 `/rdv/{jeton}` de ce rendez-vous. Témoin absent ou expiré → retour à C1 ; interrupteur éteint ou refusé → « introuvable ». Marche sans JavaScript.
+- [ ] CA5 : le jeton n'est ni en base (empreinte seulement), ni dans un témoin, ni dans l'adresse de C3, ni dans un journal ; la page C3 elle-même n'écrit toujours rien en base.
+- [ ] CA6 : depuis C4 ouvert ainsi, pendant la fenêtre de visio, « Rejoindre la visio » ouvre C5 (avec `VIDEO_VISIBLE=true`).
+- [ ] CA7 : `docs/deploiement.md` (tableau des variables, « Essayer la visio en recette ») et le commentaire de `render.yaml` sont à jour (choix 5).
+- [ ] CA8 : tests automatiques ajoutés (choix 6) ; suite complète verte (`pnpm check` puis `pnpm test:e2e`).
+- [ ] CA9 : captures de C3 avec le lien (A-fr-téléphone, A-ar-ordinateur ; les autres thèmes ne changent que de couleurs) ; après fusion et pose de la variable par le porteur, essai à deux sur la recette (ordinateur + téléphone Android) validé par le porteur. « Non vérifié sur appareil » écrit ici s'il n'a pas pu être fait.
+
+## Conditions de vérification
+- [ ] Thème clair et thème sombre (thèmes A, B, C : couleur du lien par les jetons du thème)
+- [x] Police agrandie (le lien et la mention passent à la ligne sans être coupés)
+- [x] Petit écran et grand écran
+- [ ] Hors ligne / réseau lent
+- [x] États vide, chargement, erreur (témoin expiré, rendez-vous annulé entre-temps, erreur de la base → retour à C3 sans jeton journalisé)
+- [ ] Valeurs extrêmes
+- [x] Français et arabe (droite à gauche)
+
+## Textes exacts
+À fixer par le PO avant le développement (recette seulement, mais visibles du porteur et de ses proches ; vouvoiement). Clés proposées par l'architecte ; textes de départ à reprendre ou corriger.
+
+| Clé | Texte (fr) | Texte (ar) | Relu PO |
+|---|---|---|---|
+| `booking.done.stagingManageLink` | Ouvrir la page de votre rendez-vous *(proposition)* | *(à fixer)* | ☐ |
+| `booking.done.stagingNotice` | Version d'essai : ce lien remplace le rappel WhatsApp. Gardez la page ouverte pour rejoindre la visio. *(proposition)* | *(à fixer)* | ☐ |
+
+Le PO dit aussi s'il garde la mention `booking.done.stagingNotice` (recommandation de l'architecte : oui, pour qu'un proche qui fait l'essai comprenne pourquoi ce lien existe) et si la phrase `booking.done.modeVideo` (« Le lien de la visio sera dans votre rappel WhatsApp. ») reste telle quelle en recette (recommandation : oui, inchangée ; le texte du produit ne bouge pas).
+
+## Hors périmètre
+- Envoyer les rappels en recette (tâche planifiée payante, WhatsApp réel : tickets 021-z et 022-z).
+- Retrouver le lien plus tard (après l'heure du témoin, sur un autre navigateur) : le porteur garde l'onglet ou le favori.
+- Tout changement du comportement en production, de C4, de C5 ou des textes du produit.
+- Une maquette : simple lien secondaire dans les styles existants ; le designer peut le relire sur les captures.
+
+## Questions au porteur
+Aucune. (L'emplacement de la variable et sa suppression après l'essai sont expliqués dans `docs/deploiement.md`.)
+
+## Décisions
+- 2026-12-17, porteur : choix « A » (décision 49 de `docs/decisions.md`).
+- 2026-12-17, architecte : choix techniques 1 à 7 ci-dessus (nom, garde-fous sans refus au démarrage, action serveur et nouveau lien `MANAGE`, variable posée dans le tableau de bord et non dans `render.yaml`, tests).
+
+## Réalisation (développeur, JJ/MM/AAAA)
+
+### Fichiers modifiés
+
+### Comment tester
+1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
+2. Test ciblé : `pnpm --filter @rdv/web test feature-flags.test.ts` ; `pnpm --filter @rdv/db test access-links.int.test.ts`.
+3. Sur l'appareil de test : après fusion et pose de `STAGING_MANAGE_LINK_VISIBLE=true` sur `rendo-recette`, suivre « Essayer la visio en recette » de `docs/deploiement.md`.
+
+### Points d'attention pour la revue
+- Les trois conditions du garde-fou sont lues dans l'action serveur, pas seulement dans la page.
+- Aucun jeton dans un `console.*`, un témoin ou l'adresse de C3.
+
+## Revue + QA (JJ/MM/AAAA)
+
+## Recette PO (JJ/MM/AAAA)
+
+## PR
