@@ -1,6 +1,6 @@
 # Ticket 022-d — Boutons « Rejoindre la visio » : rappel, écran C4, écran P6
 
-- **Statut** : revue + QA verte (17/12/2026), réserve importante I1 (page d’erreur du navigateur si hors ligne à l’heure d’ouverture) ; recette PO acceptée avec réserves (17/12/2026) : texte `exampleAlt` (ar) à appliquer, I1 à trancher
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -204,5 +204,12 @@ Sécurité et vie privée, vérifié : le lien créé est toujours celui du rend
 
 ### Remarque hors 022-d (pour le chef de projet)
 Sur la page de présentation (ticket 033, livré), les boutons d'exemple arabes `landing.example.confirm` / `cancel` disent « أؤكد » / « ألغي », alors que les vrais boutons du rappel disent « أؤكد الموعد » / « أُلغي الموعد » (`whatsapp.button.*`). Même logique que `exampleJoin` (S-047) : l'exemple devrait montrer le vrai bouton. Sans gravité (la page porte « مثال »), à corriger dans un petit ticket de textes si le porteur est d'accord ; je fixerai alors les textes exacts (boutons et `alt` qui les citent).
+
+
+## Corrections après la seconde passe et la recette PO (développeur, 17/12/2026)
+- Fusions : `qa/022-d` puis `origin/develop` (déjà à jour).
+- **I1 restant (hors ligne à l'ouverture)** : `video-join-line.tsx` n'appelle plus `router.refresh()` quand `navigator.onLine` est faux (sinon Next.js recharge toute la page et le navigateur reste sur sa page d'erreur) ; l'essai se fait au retour du réseau (`online`) ou toutes les 30 s. Test réécrit : réseau coupé (`context.setOffline`) avant l'ouverture, aucun rechargement complet (repère posé dans la page, toujours là), réseau rétabli → bouton et « La visio est ouverte. ». **Contre-épreuve** : garde retirée → test rouge sur téléphone et ordinateur (repère effacé : rechargement complet) ; garde remise.
+- **R1 (texte du PO)** : `landing.section.clients.exampleAlt` (ar) = « مثال: التذكير قبل ساعة من موعد عبر الفيديو، مع أؤكد وألغي والانضمام إلى الفيديو. » ; français inchangé ; `appointment.videoOpensAtDayBefore` gardé tel quel.
+- Vérifications : `pnpm check` vert, 1 542 tests ; E2E Chromium (`E2E_PORT=3181`, deux serveurs) `rejoindre-la-visio`, `votre-rendez-vous`, `rendez-vous-pro`, `agenda-jour`, `presentation` : 227 verts, 21 sautés, 0 échec.
 
 ## PR

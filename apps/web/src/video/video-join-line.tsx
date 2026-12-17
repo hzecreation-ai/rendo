@@ -46,6 +46,9 @@ export function VideoJoinLine({
         window.clearInterval(retry);
         return;
       }
+      // Hors ligne, `router.refresh` échoue et Next.js recharge toute la page (page d'erreur du navigateur, qui ne
+      // revient pas) : on attend le retour du réseau (`online`) ou l'essai suivant (seconde passe de la revue + QA).
+      if (!navigator.onLine) return;
       router.refresh();
     };
     // Tant que la page n'est pas remise à jour (la nouvelle page arrête tout : `msUntilOpen` change).

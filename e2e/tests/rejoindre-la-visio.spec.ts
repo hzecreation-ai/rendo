@@ -181,26 +181,29 @@ test.describe("C4 : « Rejoindre la visio » (ticket 022-d) @video-on", () => {
     await expect(page.getByRole("button", { name: TEXT.fr.confirm })).toHaveCount(0);
   });
 
-  test("demande de la page échouée à l'ouverture : nouvelle demande, le bouton finit par apparaître", async ({
+  test("hors ligne à l'heure d'ouverture : pas de rechargement, le bouton apparaît au retour du réseau", async ({
     page,
+    context,
   }) => {
     test.setTimeout(120_000);
     const token = prepareC4(15 + 0.25);
     await page.goto(`/rdv/${token}`);
     await expect(videoLine(page)).toHaveText(TEXT.fr.opensAtClient);
-    // La première mise à jour de la page (requête « rsc » de Next.js) échoue, comme sur un réseau qui décroche.
-    let failed = 0;
-    await page.route(`**/rdv/${token}*`, async (route) => {
-      if (failed === 0 && route.request().headers()["rsc"] === "1") {
-        failed += 1;
-        await route.abort("internetdisconnected");
-        return;
-      }
-      await route.continue();
-    });
-    await expect(page.getByRole("button", { name: TEXT.fr.join })).toBeVisible({ timeout: 90_000 });
-    expect(failed).toBe(1);
+    // Repère posé dans la page : un rechargement complet l'effacerait.
+    await page.evaluate(() => Object.assign(window, { __sameDocument022d: true }));
+    await context.setOffline(true);
+    // L'heure d'ouverture passe hors ligne (ouverture dans 15 s, première demande 1 s après).
+    await page.waitForTimeout(20_000);
+    expect(await page.evaluate(() => (window as { __sameDocument022d?: boolean }).__sameDocument022d)).toBe(
+      true,
+    );
+    await expect(videoLine(page)).toHaveText(TEXT.fr.opensAtClient);
+    await context.setOffline(false);
+    await expect(page.getByRole("button", { name: TEXT.fr.join })).toBeVisible({ timeout: 45_000 });
     await expect(videoLine(page)).toHaveText(TEXT.fr.openNowClient);
+    expect(await page.evaluate(() => (window as { __sameDocument022d?: boolean }).__sameDocument022d)).toBe(
+      true,
+    );
   });
 
   test("rendez-vous à 00 h 05 : l'ouverture est dite « la veille »", async ({ page }) => {
