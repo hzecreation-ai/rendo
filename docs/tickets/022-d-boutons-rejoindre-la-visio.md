@@ -1,6 +1,6 @@
 # Ticket 022-d — Boutons « Rejoindre la visio » : rappel, écran C4, écran P6
 
-- **Statut** : revue + QA verte (17/12/2026), réserve importante I1 (page d’erreur du navigateur si hors ligne à l’heure d’ouverture) ; recette PO à faire (textes « la veille »)
+- **Statut** : revue + QA verte (17/12/2026), réserve importante I1 (page d’erreur du navigateur si hors ligne à l’heure d’ouverture) ; recette PO acceptée avec réserves (17/12/2026) : texte `exampleAlt` (ar) à appliquer, I1 à trancher
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -175,6 +175,34 @@ Sécurité et vie privée, vérifié : le lien créé est toujours celui du rend
 ### Non vérifié
 - WebKit et iPhone ; téléphone Android du porteur ; texte arabe de `videoOpensAtDayBefore` par un locuteur natif ; « la veille » sur P6 en e2e (lecture du code seulement) ; CI de la PR #57.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (17/12/2026)
+
+**Verdict : accepté avec réserves**, Les deux textes ci-dessous sont fixés : `videoOpensAtDayBefore` est déjà juste dans les fichiers ; `exampleAlt` (ar) est à appliquer par le développeur avant la PR (R1). Recette **sur dossier** : lecture de la fiche, des fichiers de traduction `fr` et `ar` de la branche `qa/022-d`, de la règle du domaine et de captures (C4 avant l'ouverture fr téléphone, C4 fenêtre avant le début ar téléphone, P6 avant l'ouverture fr ordinateur). Écrans déjà validés par le porteur sur captures le 2026-12-17. Non vérifié sur appareil (téléphone Android du porteur, iPhone : 022-z).
+
+### Règle métier
+- Fenêtre : le domaine réutilise `checkVideoAccess` du 022-c (recetté), soit **15 min avant le début → fin + 30 min**, ouverture comprise, fermeture exclue. Capture P6 : rendez-vous à 17 h 22, « La visio ouvrira à 17 h 07 » : conforme.
+- « Je confirme » et sa question disparaissent pendant la fenêtre, statut inchangé (« Réservé » reste « Réservé », capture ar) ; « Annuler le rendez-vous » reste à contour : conforme à la décision 46 et à mon avis du 2026-12-17 (rejoindre ne vaut pas confirmation).
+- Le bouton n'apparaît jamais pour un rendez-vous sur place ni annulé ; tout est derrière `VIDEO_VISIBLE` : conforme.
+
+### Textes vérifiés (fr et ar identiques à ceux fixés le 2026-12-17)
+`clientAppointment.joinVideo`, `proAppointment.joinVideo`, `appointment.videoOpensAt`, `clientAppointment.videoNoInstall`, `appointment.videoOpenNow`, `proAgenda.videoOpenNow`, `landing.section.clients.exampleJoin` (ar) : conformes, mot pour mot. Le paramètre s'appelle `{time}` dans le code (`{heure}` dans mes tableaux) : sans effet. Vouvoiement respecté. « heure du Maroc, GMT » sur C4 seulement (capture fr : « 14 h 07 (heure du Maroc, GMT) »), aucune mention sur P6 (capture : « 17 h 07 ») : conforme à la décision 26.
+
+### Textes à appliquer (fixés par le PO le 2026-12-17)
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `appointment.videoOpensAtDayBefore` *(C4 avec `time.oneZone`, P6 sans mention)* | La visio ouvrira la veille à {time}, sur cette page. | ستُفتح مكالمة الفيديو في اليوم السابق على الساعة {time}، في هذه الصفحة. | ☑ 2026-12-17 |
+| `landing.section.clients.exampleAlt` (ar seulement ; fr inchangé) | *(inchangé)* Exemple : le rappel reçu une heure avant un rendez-vous en visio, avec Je confirme, J'annule et Rejoindre la visio. | مثال: التذكير قبل ساعة من موعد عبر الفيديو، مع أؤكد وألغي والانضمام إلى الفيديو. | ☑ 2026-12-17 |
+
+- `videoOpensAtDayBefore` : je garde le texte provisoire tel quel (il est déjà dans les fichiers ; rien à changer). « La veille » se lit par rapport au jour affiché juste au-dessus dans la carte, sans ambiguïté ; même structure que `videoOpensAt`, ce qui garde la phrase courte. Arabe à faire relire par un locuteur natif, comme les autres.
+- `exampleAlt` (M2) : **oui, à aligner**. Le texte de remplacement décrit ce que l'image montre ; le lecteur d'écran doit dire le même nom de bouton que celui affiché (`exampleJoin`) et que le vrai bouton du rappel (`whatsapp.button.joinVideo`). Seul le dernier mot change : « مكالمة الفيديو » → « الفيديو ».
+
+### Réserves
+- **R1** (textes) : appliquer `landing.section.clients.exampleAlt` (ar) ci-dessus dans ce ticket, avant la PR. Le test de la page de présentation qui lirait ce texte est à ajuster s'il existe.
+- **R2** (I1 de la QA, réseau faible) : page d'erreur du navigateur si le téléphone est hors ligne à l'heure d'ouverture. Côté métier, c'est le cas réel du client en zone de réseau faible (`CLAUDE.md`, « Réseau ») qui attend sur la page. Ma préférence : corriger dans ce ticket (correction d'une ligne déjà essayée par la QA) ; sinon un bug BUG-015 à traiter dans l'étape 6, **avant le 022-z** (essais réels). Au chef de projet de trancher.
+- Arabe non relu par un locuteur natif (comme les textes déjà fixés) ; WebKit et iPhone non vérifiés (022-z).
+
+### Remarque hors 022-d (pour le chef de projet)
+Sur la page de présentation (ticket 033, livré), les boutons d'exemple arabes `landing.example.confirm` / `cancel` disent « أؤكد » / « ألغي », alors que les vrais boutons du rappel disent « أؤكد الموعد » / « أُلغي الموعد » (`whatsapp.button.*`). Même logique que `exampleJoin` (S-047) : l'exemple devrait montrer le vrai bouton. Sans gravité (la page porte « مثال »), à corriger dans un petit ticket de textes si le porteur est d'accord ; je fixerai alors les textes exacts (boutons et `alt` qui les citent).
 
 ## PR
