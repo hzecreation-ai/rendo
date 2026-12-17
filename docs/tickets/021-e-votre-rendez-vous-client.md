@@ -1,6 +1,6 @@
 # Ticket 021-e — Le client ouvre son rendez-vous depuis le rappel (écran C4)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
