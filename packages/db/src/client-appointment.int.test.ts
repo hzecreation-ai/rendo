@@ -423,4 +423,38 @@ describe("lien de visio créé depuis C4 (ticket 022-d)", () => {
     expect(await createJoinVideoLinkFromManageLink(db, manageHash, startsAt)).not.toBeNull();
     expect(await createJoinVideoLinkFromManageLink(db, manageHash, startsAt)).toBeNull();
   });
+
+  // Revue + QA 022-d : lien MANAGE expiré alors que la fenêtre de visio est ouverte (c'est le contrôle de l'échéance
+  // du lien, et non celui de la fenêtre, qui fait le refus).
+  it("lien MANAGE expiré, fenêtre encore ouverte : refus, aucun lien créé", async () => {
+    const { appointment, startsAt } = await videoAppointment();
+    const manageHash = await manageLinkHash(appointment.id);
+    await db.accessLink.update({ where: { tokenHash: manageHash }, data: { expiresAt: startsAt } });
+    expect(await createJoinVideoLinkFromManageLink(db, manageHash, startsAt)).toBeNull();
+    expect(
+      await db.accessLink.count({ where: { appointmentId: appointment.id, purpose: "JOIN_VIDEO" } }),
+    ).toBe(0);
+  });
+
+  // Revue + QA 022-d (17/12/2026) : appuis simultanés, le plafond doit tenir. Reproduit le défaut B1 de la fiche
+  // (compte puis création sans verrou : 38 liens au lieu de 30) ; à réactiver avec sa correction.
+  it.skip("appuis simultanés : jamais plus de MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT liens", async () => {
+    const { appointment, startsAt, closesAt } = await videoAppointment();
+    const manageHash = await manageLinkHash(appointment.id);
+    await db.accessLink.createMany({
+      data: Array.from({ length: MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT - 2 }, (_, index) => ({
+        appointmentId: appointment.id,
+        purpose: "JOIN_VIDEO" as const,
+        tokenHash: `hash-test-022d-simultane-${appointment.id}-${index}`,
+        expiresAt: closesAt,
+      })),
+    });
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => createJoinVideoLinkFromManageLink(db, manageHash, startsAt)),
+    );
+    expect(
+      await db.accessLink.count({ where: { appointmentId: appointment.id, purpose: "JOIN_VIDEO" } }),
+    ).toBe(MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT);
+    expect(results.filter((result) => result !== null)).toHaveLength(2);
+  });
 });
