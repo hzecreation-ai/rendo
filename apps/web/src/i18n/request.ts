@@ -9,8 +9,8 @@ import { imposedLocale } from "./imposed-locale";
  * - Page de présentation (`/`, `/ar`, ticket 033) : la langue est imposée par sa mise en page
  *   (`setRequestLocale`) ou par l'appel (`getTranslations({ locale, namespace })`). Ni cookie ni en-tête n'est
  *   lu : la page reste rendue à l'avance (ADR 007, « Complément du 2026-12-14 », point 1).
- * - Reste du site : le choix retenu dans le cookie, sinon (écran C4 seulement, ticket 021-e) la langue du
- *   rendez-vous passée par le relais `proxy.ts`, sinon la langue du navigateur, sinon le français.
+ * - Reste du site : le choix retenu dans le cookie, sinon (écrans C4 et C5 seulement, ticket 021-e et
+ *   BUG-013) la langue du rendez-vous passée par le relais `proxy.ts`, sinon la langue du navigateur, sinon le français.
  */
 export default getRequestConfig(async ({ locale, requestLocale }) => {
   const imposed = await imposedLocale(locale, () => requestLocale);
