@@ -20,6 +20,7 @@ describe("exports de @rdv/db", () => {
       "claimDueReminderForJob",
       "createAccessLinkForJob",
       "createDbClient",
+      "createJoinVideoLinkFromManageLink",
       "deleteExpiredAccessLinks",
       "deleteExpiredRateLimitCounters",
       "failInterruptedRemindersForJob",

@@ -286,6 +286,8 @@ function WeekBlock({
         status: lower(t(`status.${status.fullKey}`)),
       }),
       appointment.isPast ? t("a11y.past") : null,
+      // Ticket 022-d : « visio ouverte » ajouté au nom lu (maquette `c5-visio.md`, planche 6g).
+      appointment.isVideoOpen ? lower(t("videoOpenNow")) : null,
     ]
       .filter((part) => part !== null)
       .join(LIST_SEPARATOR[locale]),
@@ -314,6 +316,10 @@ function WeekBlock({
   );
 
   const statusIcon = <status.Icon className={`size-[1.05em] shrink-0 ${status.text}`} strokeWidth={2.25} />;
+  // Ticket 022-d : visio dont la fenêtre est ouverte, icône caméra en tête du bloc.
+  const videoOpenIcon = appointment.isVideoOpen ? (
+    <VideoIcon data-video-open="" className="size-[1.05em] shrink-0 text-primary-text" strokeWidth={2.25} />
+  ) : null;
   // Chaque ligne est une rangée d'une seule ligne de texte (marquée `data-block-line` pour les tests).
   const lineClasses = "flex min-w-0 items-center gap-1";
 
@@ -329,6 +335,7 @@ function WeekBlock({
       {lineCount === 1 ? (
         // Icône du statut, heure de début (et « Nouveau »), nom.
         <span aria-hidden="true" data-block-line className={lineClasses}>
+          {videoOpenIcon}
           {statusIcon}
           <span className="flex shrink-0 items-center gap-1 font-semibold">
             {timeText}
@@ -339,6 +346,7 @@ function WeekBlock({
       ) : (
         <>
           <span aria-hidden="true" data-block-line className={`${lineClasses} font-semibold`}>
+            {videoOpenIcon}
             {lineCount === 2 ? statusIcon : null}
             {timeText}
             {newTag}

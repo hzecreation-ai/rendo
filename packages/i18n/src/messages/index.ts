@@ -1,4 +1,5 @@
 import type { AppLocale } from "../locales";
+import arAppointment from "./ar/appointment.json";
 import arBooking from "./ar/booking.json";
 import arClientAppointment from "./ar/clientAppointment.json";
 import arCommon from "./ar/common.json";
@@ -20,6 +21,7 @@ import arSampleElements from "./ar/sampleElements.json";
 import arTime from "./ar/time.json";
 import arVideo from "./ar/video.json";
 import arWhatsapp from "./ar/whatsapp.json";
+import frAppointment from "./fr/appointment.json";
 import frBooking from "./fr/booking.json";
 import frClientAppointment from "./fr/clientAppointment.json";
 import frCommon from "./fr/common.json";
@@ -51,6 +53,7 @@ import frWhatsapp from "./fr/whatsapp.json";
  * et que chaque fichier du dossier est bien déclaré ici.
  */
 const fr = {
+  appointment: frAppointment,
   booking: frBooking,
   clientAppointment: frClientAppointment,
   common: frCommon,
@@ -77,6 +80,7 @@ const fr = {
 export type Messages = typeof fr;
 
 const ar: Messages = {
+  appointment: arAppointment,
   booking: arBooking,
   clientAppointment: arClientAppointment,
   common: arCommon,

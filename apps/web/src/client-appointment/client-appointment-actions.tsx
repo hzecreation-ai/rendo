@@ -13,11 +13,11 @@ import {
 } from "react";
 import { useIsBarSticky, useIsHydrated } from "../components/browser-state";
 import { Button, buttonClassName } from "../components/ui/button";
-import { CheckIcon, CrossIcon } from "../components/ui/icons";
+import { CheckIcon, CrossIcon, VideoIcon } from "../components/ui/icons";
 import { Message } from "../components/ui/message";
 
-/** Réponse du client envoyée par un formulaire de C4. */
-type Reply = "CONFIRM" | "CANCEL";
+/** Envoi d'un formulaire de C4 : réponse du client, ou « Rejoindre la visio » (ticket 022-d). */
+type Reply = "CONFIRM" | "CANCEL" | "JOIN_VIDEO";
 
 /**
  * Action serveur d'une réponse : avec le champ `js` (envoi par ce composant), elle renvoie l'adresse où aller ;
@@ -37,6 +37,8 @@ export interface ClientAppointmentActionLabels {
   cancelText: ReactNode;
   cancelYes: string;
   cancelNo: string;
+  /** « Rejoindre la visio » (ticket 022-d). */
+  joinVideo: string;
 }
 
 const ICON_CLASSES = "size-[1.15em] shrink-0 stroke-2 @max-[20em]:hidden";
@@ -64,7 +66,9 @@ const DESKTOP_BUTTON = "min-[56em]:inline-flex min-[56em]:w-auto";
 
 /**
  * Actions de l'écran C4 (ticket 021-e ; maquette, parties 2, 4 et 6) : « Je confirme », « Annuler le rendez-vous »
- * et sa confirmation sur le même écran, ou « Choisir un autre créneau ». Tout marche aussi sans JavaScript :
+ * et sa confirmation sur le même écran, ou « Choisir un autre créneau ». Pendant la fenêtre de la visio (ticket 022-d ;
+ * maquette `c5-visio.md`, 2.5) : « Rejoindre la visio » en haut de la barre, seul bouton plein (« Je confirme » n'est
+ * alors pas proposé), « Annuler » à contour dessous jusqu'à l'heure de début ; c'est aussi un formulaire. Tout marche aussi sans JavaScript :
  * « Annuler le rendez-vous » est un lien vers `?annuler`, « Je confirme » et « Oui, annuler » sont des formulaires.
  *
  * Avec JavaScript : la confirmation s'ouvre sans recharger (focus sur la question ; « Non » ou Échap la referment
@@ -75,22 +79,27 @@ const DESKTOP_BUTTON = "min-[56em]:inline-flex min-[56em]:w-auto";
 export function ClientAppointmentActions({
   canConfirm,
   canCancel,
+  canJoinVideo = false,
   rebookHref,
   isConfirmInitiallyOpen,
   cancelConfirmHref,
   closeHref,
   confirmAction,
   cancelAction,
+  joinVideoAction,
   labels,
 }: {
   canConfirm: boolean;
   canCancel: boolean;
+  canJoinVideo?: boolean;
   rebookHref: string | null;
   isConfirmInitiallyOpen: boolean;
   cancelConfirmHref: string;
   closeHref: string;
   confirmAction: ClientReplyAction;
   cancelAction: ClientReplyAction;
+  /** Action de « Rejoindre la visio » : renvoie l'adresse de l'écran C5 (ou de C4 en cas de refus). */
+  joinVideoAction?: ClientReplyAction;
   labels: ClientAppointmentActionLabels;
 }) {
   const router = useRouter();
@@ -141,9 +150,14 @@ export function ClientAppointmentActions({
     setPendingReply(reply);
     startTransition(async () => {
       try {
-        const path = await (reply === "CONFIRM" ? confirmAction : cancelAction)(formData);
+        const action =
+          reply === "CONFIRM" ? confirmAction : reply === "CANCEL" ? cancelAction : joinVideoAction;
+        if (!action) return;
+        const path = await action(formData);
         const current = `${window.location.pathname}${window.location.search}`;
         if (!path || path === current) router.refresh();
+        // Écran C5 : une autre page (on y va, et « Retour » ramène sur C4).
+        else if (reply === "JOIN_VIDEO" && path.startsWith("/visio/")) router.push(path);
         else router.replace(path, { scroll: false });
       } catch {
         setHasFailed(true);
@@ -202,12 +216,31 @@ export function ClientAppointmentActions({
     );
   }
 
-  if (!canConfirm && !canCancel && !rebookHref) return null;
+  const canJoin = canJoinVideo && joinVideoAction !== undefined;
+  if (!canJoin && !canConfirm && !canCancel && !rebookHref) return null;
 
   return (
     <div className={barClasses(isBarSticky)} data-hydrated={isHydrated || undefined}>
       {failure ? <div className="min-[56em]:basis-full">{failure}</div> : null}
-      {canConfirm ? (
+      {canJoin && joinVideoAction ? (
+        <form
+          action={asFormAction(joinVideoAction)}
+          onSubmit={submit("JOIN_VIDEO")}
+          className="flex flex-col"
+        >
+          <Button
+            type="submit"
+            isBlock
+            isLoading={isPending && pendingReply === "JOIN_VIDEO"}
+            loadingLabel={labels.sending}
+            className={`${DESKTOP_BUTTON} min-[56em]:min-w-[12em]`}
+          >
+            <VideoIcon className={ICON_CLASSES} />
+            {labels.joinVideo}
+          </Button>
+        </form>
+      ) : null}
+      {canConfirm && !canJoin ? (
         <form action={asFormAction(confirmAction)} onSubmit={submit("CONFIRM")} className="flex flex-col">
           <Button
             type="submit"
