@@ -38,11 +38,15 @@ export type ManagedAppointment = {
  * Rendez-vous d'un lien `MANAGE` encore valide, ou `null` : lien inconnu, expiré, d'un autre usage, ou professionnel
  * en cours de suppression (la page ne dit pas lequel, ticket 021-b, CA3). `tokenHash` est le hash du jeton reçu
  * (`hashAccessToken`), jamais le jeton lui-même.
+ *
+ * `purpose` (ticket 022-c) : `JOIN_VIDEO` pour l'écran C5 « Visio » (`/visio/{jeton}`), qui montre le même en-tête du
+ * professionnel et la même heure que C4 ; un lien n'ouvre jamais que la page de son propre usage.
  */
 export async function findManagedAppointment(
   db: DbClient,
   tokenHash: string,
   now: Date,
+  purpose: "MANAGE" | "JOIN_VIDEO" = "MANAGE",
 ): Promise<ManagedAppointment | null> {
   const link = await db.accessLink.findUnique({
     where: { tokenHash },
@@ -71,7 +75,7 @@ export async function findManagedAppointment(
       },
     },
   });
-  if (!link || link.purpose !== "MANAGE" || !isAccessLinkValid(link.expiresAt, now)) return null;
+  if (!link || link.purpose !== purpose || !isAccessLinkValid(link.expiresAt, now)) return null;
   const { appointment } = link;
   const { deletionRequestedAt, ...professional } = appointment.professional;
   if (deletionRequestedAt !== null) return null;

@@ -323,6 +323,40 @@ jobs:
         timeout-minutes: 4
         run: pnpm exec playwright install-deps chromium webkit
 
+      # Serveur de visio LiveKit local (ticket 022-c, tests de la visio `tests/visio.spec.ts`) : même image et mêmes
+      # clés de développement publiques que docker-compose.yml (`devkey` / `secret`, aucun secret), mais sur le réseau
+      # de la machine (`--network host`, sans redirection de ports) et annonçant l'adresse réelle de la machine : le
+      # navigateur des tests ne passe pas par 127.0.0.1 pour le son et l'image (voir docs/deploiement.md, « Visio en
+      # local »). Pas en « service » du job : un service ne peut pas recevoir les options de lancement du serveur.
+      # Image téléchargée (réseau) : trois essais au plus, puis attente de la réponse du serveur (30 s au plus).
+      - name: Démarrer le serveur de visio LiveKit local
+        timeout-minutes: 5
+        run: |
+          node_ip="$(hostname -I | awk '{print $1}')"
+          echo "Adresse annoncée par LiveKit : $node_ip"
+          for essai in 1 2 3; do
+            if timeout 2m docker run -d --rm --name livekit --network host livekit/livekit-server:v1.14.1 \
+              --dev --bind 0.0.0.0 --node-ip "$node_ip" --udp-port 7882; then
+              break
+            fi
+            echo "::warning::LiveKit : essai $essai sur 3 en échec."
+            if [ "$essai" -eq 3 ]; then
+              echo "::error::Serveur LiveKit non démarré après 3 essais : relancer la partie (Re-run failed jobs)."
+              exit 1
+            fi
+            sleep 10
+          done
+          for attente in $(seq 1 30); do
+            if curl -fsS -m 2 http://127.0.0.1:7880 > /dev/null; then
+              echo "LiveKit répond."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Le serveur LiveKit ne répond pas sur le port 7880."
+          docker logs livekit
+          exit 1
+
       # `pnpm test:e2e` transmet l'option à `playwright test` (vérifié avec `--list` le 2026-12-15).
       - name: Tests de bout en bout (partie ${{ matrix.partie }}/${{ strategy.job-total }})
         env:

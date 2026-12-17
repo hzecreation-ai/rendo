@@ -11,6 +11,11 @@ export function proAppointmentPath(appointmentId: string): string {
   return `/pro/rendez-vous/${encodeURIComponent(appointmentId)}`;
 }
 
+/** Entrée du professionnel dans la visio d'un rendez-vous (écran C5, ticket 022-c ; bouton de P6 au ticket 022-d). */
+export function proVideoPath(appointmentId: string): string {
+  return `${proAppointmentPath(appointmentId)}/visio`;
+}
+
 /** Fiche du client (écran P8 du ticket 019 ; écran provisoire tant que 019 n'est pas fusionné). */
 export function proClientPath(clientId: string): string {
   return `/pro/clients/${encodeURIComponent(clientId)}`;

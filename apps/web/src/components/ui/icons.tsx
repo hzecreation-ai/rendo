@@ -283,3 +283,59 @@ export function MenuIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** Caméra barrée : caméra coupée (écran C5, ticket 022-c). */
+export function VideoOffIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M15.5 13.5v1.5a2.5 2.5 0 0 1-2.5 2.5H5.5A2.5 2.5 0 0 1 3 15V9a2.5 2.5 0 0 1 2.5-2.5h1M10 6.5h3a2.5 2.5 0 0 1 2.5 2.5v1.5l5-3v9l-1.5-.9M3 3l18 18" />
+    </Icon>
+  );
+}
+
+/** Micro (écran C5, ticket 022-c). */
+export function MicIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+    </Icon>
+  );
+}
+
+/** Micro barré : micro coupé (écran C5, ticket 022-c). */
+export function MicOffIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M15 9.5V6a3 3 0 0 0-5.8-1M9 9v2a3 3 0 0 0 4.6 2.5M5.5 11a6.5 6.5 0 0 0 10.6 5M18.5 11a6.5 6.5 0 0 1-.6 2.7M12 17.5V21M8.5 21h7M3 3l18 18" />
+    </Icon>
+  );
+}
+
+/** Combiné raccroché : « Raccrocher » (écran C5, ticket 022-c). */
+export function HangUpIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M3 14.2c5-4.6 13-4.6 18 0l-2.1 2.6-3.7-1.4-.4-2.7a11 11 0 0 0-5.6 0l-.4 2.7-3.7 1.4z" />
+    </Icon>
+  );
+}
+
+/** Cadenas : « La visio n'est jamais enregistrée. » (écran C5, ticket 022-c). */
+export function LockIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="11" width="14" height="9.5" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </Icon>
+  );
+}
+
+/** Flèche qui revient : « Réessayer » (écran C5, ticket 022-c). */
+export function RetryIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" />
+    </Icon>
+  );
+}

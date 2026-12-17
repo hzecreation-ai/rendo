@@ -2,6 +2,7 @@ import { getDb } from "@rdv/db";
 import { type NextRequest, NextResponse } from "next/server";
 import { requestLocale } from "../../../../server/agenda/agenda-request-context";
 import { clientIpFrom } from "../../../../server/client-ip";
+import { isVideoVisible } from "../../../../server/feature-flags";
 import { readReadyProForApi } from "../../../../server/pro-guard";
 import { rateLimitHashKey } from "../../../../server/rate-limit";
 import { type VideoEntryRequest, enterVideoRoom } from "../../../../server/video/video-entry";
@@ -28,8 +29,13 @@ function respond({ status, body, retryAfterSec }: VideoEntryHttpResponse): NextR
  * Le client envoie le jeton de son lien `/visio/{jeton}` ; le professionnel connecté envoie l'identifiant de son
  * rendez-vous. Forme du corps et des réponses : `server/video/video-entry-http.ts`. Le jeton reçu et le jeton
  * d'accès rendu ne sont jamais écrits dans un journal.
+ *
+ * Interrupteur `VIDEO_VISIBLE` éteint (défaut, ticket 022-c) : 404 `NOT_FOUND`, comme l'écran C5 ; aucune salle
+ * n'est créée tant que la visio est cachée.
  */
 export async function POST(request: NextRequest) {
+  if (!isVideoVisible())
+    return NextResponse.json({ ok: false, reason: "NOT_FOUND" }, { status: 404, headers: NO_STORE });
   if (!isJsonContentType(request.headers.get("content-type"))) return respond(httpRefusal("BAD_REQUEST"));
   const body = readVideoEntryBody(await request.text());
   if (!body) return respond(httpRefusal("BAD_REQUEST"));

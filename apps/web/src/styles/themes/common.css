@@ -23,6 +23,27 @@
   --color-bubble-text: #1f1f24;
   --color-bubble-muted: #5a5a63;
   --color-bubble-border: #dcdce1;
+  /*
+   * Salle de visio (maquette C5, planche 7, validée le 2026-12-17 ; ticket 022-c) : sombre et la même pour tous,
+   * quel que soit le thème du professionnel. Contrastes vérifiés par `theme-tokens.test.ts`. Le framboise commun
+   * n'y sert pas (2,7:1 sur ce fond) : « Raccrocher » a son propre rose.
+   */
+  --color-room-bg: #141418;
+  --color-room-tile: #0b0b0e;
+  --color-room-text: #f2f2f5;
+  --color-room-muted: #b8b8c2;
+  --color-room-button: #2e2e36;
+  --color-room-button-border: #8a8a96;
+  --color-room-raised: #3a3a44;
+  --color-room-off: #f2f2f5;
+  --color-on-room-off: #141418;
+  --color-room-hangup: #e8476f;
+  --color-on-room-hangup: #ffffff;
+  --color-room-focus: #ffffff;
+  --color-room-level: #7fe0a6;
+  /* Fonds translucides posés sur l'image : étiquette du nom (72 %) et message d'attente (86 %). */
+  --color-room-scrim: rgb(20 20 24 / 0.72);
+  --color-room-panel: rgb(20 20 24 / 0.86);
 
   --font-system: system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
 }

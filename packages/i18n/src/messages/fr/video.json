@@ -1,0 +1,47 @@
+{
+  "pageTitle": "Visio · {name}",
+  "you": "Vous",
+  "audioOnly": "Entrer sans caméra",
+  "enterAnyway": "Entrer quand même",
+  "prejoin": {
+    "title": "Votre visio",
+    "titlePro": "Visio avec {client}",
+    "back": "Retour au rendez-vous",
+    "permissionHint": "Votre navigateur va demander l'accès à la caméra et au micro. Acceptez pour que {name} vous voie et vous entende.",
+    "waitingPermission": "En attente de votre réponse…",
+    "preview": "Votre image",
+    "enter": "Entrer dans la visio",
+    "entering": "Connexion…",
+    "notRecorded": "La visio n'est jamais enregistrée."
+  },
+  "room": {
+    "title": "Visio avec {name}",
+    "controls": "Commandes de la visio",
+    "mic": {
+      "on": "Micro",
+      "off": "Micro coupé"
+    },
+    "camera": {
+      "on": "Caméra",
+      "off": "Caméra coupée"
+    },
+    "hangUp": "Raccrocher",
+    "otherImage": "Image de {name}",
+    "waitingForOther": "En attente de {name}. Restez sur cette page : la visio commence dès son arrivée.",
+    "otherJoined": "{name} a rejoint la visio.",
+    "otherLeft": "{name} n'est plus dans la visio. Vous pouvez attendre son retour ici."
+  },
+  "error": {
+    "cameraDenied": "La caméra n'est pas autorisée. Vous pouvez entrer sans caméra : {name} vous entendra.",
+    "permissionsDenied": "Le micro et la caméra ne sont pas autorisés. Sans micro, {name} ne pourra pas vous entendre.",
+    "deviceUnavailable": "Votre caméra ou votre micro ne répond pas. Une autre appli l'utilise peut-être : fermez-la, puis réessayez."
+  },
+  "permissions": {
+    "howTo": "Pour changer cela, ouvrez les réglages du site dans votre navigateur (souvent l'icône juste à côté de l'adresse), puis réessayez."
+  },
+  "left": {
+    "title": "Vous avez quitté la visio",
+    "text": "Vous pouvez fermer cette page.",
+    "rejoin": "Revenir dans la visio"
+  }
+}

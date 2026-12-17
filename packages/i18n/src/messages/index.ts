@@ -18,6 +18,7 @@ import arProSlots from "./ar/proSlots.json";
 import arProSpace from "./ar/proSpace.json";
 import arSampleElements from "./ar/sampleElements.json";
 import arTime from "./ar/time.json";
+import arVideo from "./ar/video.json";
 import arWhatsapp from "./ar/whatsapp.json";
 import frBooking from "./fr/booking.json";
 import frClientAppointment from "./fr/clientAppointment.json";
@@ -38,6 +39,7 @@ import frProSlots from "./fr/proSlots.json";
 import frProSpace from "./fr/proSpace.json";
 import frSampleElements from "./fr/sampleElements.json";
 import frTime from "./fr/time.json";
+import frVideo from "./fr/video.json";
 import frWhatsapp from "./fr/whatsapp.json";
 
 /**
@@ -68,6 +70,7 @@ const fr = {
   proSpace: frProSpace,
   sampleElements: frSampleElements,
   time: frTime,
+  video: frVideo,
   whatsapp: frWhatsapp,
 };
 
@@ -93,6 +96,7 @@ const ar: Messages = {
   proSpace: arProSpace,
   sampleElements: arSampleElements,
   time: arTime,
+  video: arVideo,
   whatsapp: arWhatsapp,
 };
 

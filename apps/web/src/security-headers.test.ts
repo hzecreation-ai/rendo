@@ -3,6 +3,7 @@ import {
   buildContentSecurityPolicy,
   buildSecurityHeaders,
   STRICT_TRANSPORT_SECURITY,
+  VIDEO_CONNECT_SOURCES,
 } from "./security-headers";
 
 function headersAsMap(isDev: boolean): Map<string, string> {
@@ -37,5 +38,15 @@ describe("en-têtes de sécurité", () => {
   it("n'autorise 'unsafe-eval' qu'en développement", () => {
     expect(buildContentSecurityPolicy({ isDev: false })).not.toContain("'unsafe-eval'");
     expect(buildContentSecurityPolicy({ isDev: true })).toContain("'unsafe-eval'");
+  });
+
+  it("visio (ticket 022-c) : la page ne joint que LiveKit Cloud et le serveur LiveKit local, rien d'autre", () => {
+    const connect = /connect-src ([^;]+)/.exec(buildContentSecurityPolicy({ isDev: false }))![1]!.split(" ");
+    expect(connect).toEqual(["'self'", ...VIDEO_CONNECT_SOURCES]);
+    for (const source of VIDEO_CONNECT_SOURCES) {
+      expect(source).toMatch(
+        /^(wss|https):\/\/\*\.livekit\.cloud$|^(ws|http):\/\/(localhost|127\.0\.0\.1):\*$/,
+      );
+    }
   });
 });

@@ -5,6 +5,7 @@ import {
   isConfirmRequested,
   pathAfterCancellation,
   proAppointmentPath,
+  proVideoPath,
   readCancelNotice,
 } from "./pro-appointment-flow";
 
@@ -14,6 +15,10 @@ const ID = "8f2c1a0e-1111-4222-8333-944455556666";
 describe("adresses", () => {
   it("écran P6 d'un rendez-vous", () => {
     expect(proAppointmentPath(ID)).toBe(`/pro/rendez-vous/${ID}`);
+  });
+
+  it("entrée du professionnel dans la visio (écran C5, ticket 022-c)", () => {
+    expect(proVideoPath(ID)).toBe(`/pro/rendez-vous/${ID}/visio`);
   });
 
   it("après « Oui » : ce qui s'est passé, double envoi compris", () => {

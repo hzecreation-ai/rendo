@@ -10,3 +10,12 @@ export const getManagedAppointment = cache(async (token: string): Promise<Manage
   const tokenHash = hashAccessToken(token);
   return tokenHash ? findManagedAppointment(getDb(), tokenHash, new Date()) : null;
 });
+
+/**
+ * Rendez-vous de l'écran C5 « Visio » (`/visio/{jeton}`, ticket 022-c), lu une seule fois par requête par le lien
+ * `JOIN_VIDEO` du rappel. `null` dans les mêmes cas que C4 : la page dit seulement « lien plus valable ».
+ */
+export const getVideoLinkAppointment = cache(async (token: string): Promise<ManagedAppointment | null> => {
+  const tokenHash = hashAccessToken(token);
+  return tokenHash ? findManagedAppointment(getDb(), tokenHash, new Date(), "JOIN_VIDEO") : null;
+});
