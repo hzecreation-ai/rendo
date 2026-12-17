@@ -52,6 +52,8 @@
 | S-044 | Langue de la page C4 (lien du rappel) | 1. cookie de langue ; 2. langue du rendez-vous ; 3. langue du navigateur ; lien de langue dans l'en-tête comme C1 | [P] | Avis PO du 2026-12-16 (Q8) : continuité avec le message lu dans la langue du rendez-vous | 021-e | sans objet |
 | S-045 | État des messages vu par le professionnel | mots « Prévu, Envoyé, Reçu, Lu, Échec, Pas envoyé » ; étiquette « Message en échec » dans l'agenda, seulement pour un rendez-vous à venir et non annulé | [P] | Avis PO du 2026-12-16 (Q7) ; maquette P6 (parties 2.4 à 2.6) | 021-f, 037 | sans objet |
 | S-046 | Annonce de l'envoi au client quand le professionnel annule | l'aperçu du message et la phrase d'envoi n'apparaissent que si le message partira vraiment ; sinon « Pensez à prévenir {client} vous-même » ; on annonce l'envoi, jamais la réception | [P] | Avis PO du 2026-12-16 (partie 3) | 018, 021-z | sans objet |
+| S-053 | Même lien ou même compte ouvert deux fois dans la visio | la deuxième connexion remplace la première (jamais plus de deux personnes dans la salle) ; l'appareil remplacé voit « La visio s'est ouverte sur un autre appareil » et ne se reconnecte pas seul | [P] | Recette PO du 022-b, 2026-12-17 ; raison : revenir après une coupure de réseau (contexte d'usage, règle de conception 2) compte plus que bloquer un lien transféré | 022-b, 022-e | sans objet |
+| S-054 | Comptage des minutes de visio | minutes-participant, arrondies à la minute entamée par présence ; à comparer au relevé LiveKit avant de fixer le plafond | [P] | Recette PO du 022-b, 2026-12-17 ; décision 13.4 (plafond après le pilote) | 022-b | sans objet |
 
 ## Références complètes
 - [R1a] Google Play Console Help, « User Data » (politique de confidentialité, suppression de compte) — https://support.google.com/googleplay/android-developer/answer/10144311?hl=en — lu le 2026-12-14.
@@ -79,3 +81,4 @@
 - 2026-12-15 — maquette P5 version 2 validée (décision 42) (PO, fiche 016) : lignes S-034 à S-037 (affichage à l'ouverture, semaine et nombre du mois, « nouveau », nom affiché et « prochain rendez-vous »).
 - 2026-12-16 — accord du porteur sur les espaces insécables du français (PO, ticket 041) : ligne S-038 ; références R12 et R13.
 - 2026-12-16 — maquettes de l'étape 5 (P6, C4, messages WhatsApp) (PO, tickets 018, 021-c, 021-e, 021-f, 021-z) : lignes S-040 à S-046 ; référence R14.
+- 2026-12-17 — recette du ticket 022-b (PO) : lignes S-053 et S-054 (numéros S-047 à S-052 réservés par l'avis PO sur la maquette C5, sur une autre branche).

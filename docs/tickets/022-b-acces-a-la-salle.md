@@ -1,6 +1,6 @@
 # Ticket 022-b — Accès à la salle de visio et comptage des minutes
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #51)
 - **Taille** : M
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -138,6 +138,23 @@ Sécurité et vie privée (relu) : aucun jeton ni numéro dans les journaux (seu
 - La route HTTP elle-même (session `readReadyProForApi`, `Content-Type`, en-têtes) : vérifiée par lecture, sans test qui passe par Next.js.
 - Appareil de test : sans objet (rien de visible).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (17/12/2026)
+
+- 2026-12-17, PO : **recette PO verte**, faite **sur dossier** (lecture de la fiche, de la passe revue + QA, de la maquette C5 et de l'avis PO du 2026-12-17 sur C5, des textes de C4 ; aucun écran, rien d'essayé sur appareil).
+
+1. **Fenêtre d'accès** : conforme. De 15 min avant le début (borne comprise, testée « pile 15 min avant ») à 30 min après la fin : c'est S-006 (architecture 6.1, ticket 004) et la maquette C5 (2.4, 2.5). Le jeton est raccourci pour ne jamais dépasser la fermeture, et une séance en cours n'est pas coupée : conforme à la décision PO du 2026-12-14 ci-dessus. Le refus « trop tôt » porte l'heure d'ouverture à l'heure du Maroc (« 14 h 45 » / « 14:45 ») : conforme à S-026 et à `video.error.tooEarly.text`.
+2. **Lien transféré, deuxième connexion qui remplace la première** : **accepté pour la V1** [P] (S-053). Revenir après une coupure de réseau est le cas courant (réseau mobile instable, règle de conception 2) ; un lien transféré à un tiers est rare, et le lien est personnel comme tout lien de rappel. La salle ne dépasse jamais deux personnes, et le vrai client peut toujours reprendre sa place. Conséquence pour le **022-e** (pas pour ce ticket) : l'appareil remplacé ne doit pas voir « connexion perdue » ni tenter de se reconnecter seul (sinon les deux appareils se sortiraient l'un l'autre) ; il voit une page à lui, textes fixés ici, arabe à faire relire par un locuteur natif :
+
+   | Clé | Français | Arabe |
+   |---|---|---|
+   | `video.error.openedElsewhere.title` | La visio s'est ouverte sur un autre appareil | فُتحت مكالمة الفيديو على جهاز آخر |
+   | `video.error.openedElsewhere.text` | Elle ne peut être ouverte que sur un seul appareil à la fois. | لا يمكن فتحها إلا على جهاز واحد في كل مرة. |
+   | bouton | `video.left.rejoin` *(existante)* « Revenir dans la visio » | |
+
+   Aucune reconnexion automatique sur cette page : seul l'appui sur « Revenir dans la visio » reprend la place. `video.error.roomFull.*` reste (cas d'une identité étrangère, rare).
+3. **Client après fin + 30 min → « lien plus valable »** : couvert. La page `clientAppointment.linkExpired.*` de C4 (fixée le 2026-12-16) dit « Ce lien n'est plus valable » et « Les liens des rappels ne marchent plus après le rendez-vous… » : vrai pour ce cas, sans dire si le lien a existé. La maquette C5 (2.4, remarque 021-b) le prévoit déjà ; **aucun texte à ajouter au 022-c**. Remarque pour le 022-c : si « Revenir dans la visio » reste affiché après la fermeture, l'appui mène à cette même page ; c'est acceptable (pas besoin de connaître l'heure de fermeture sur la page).
+4. **Comptage à la minute entamée** : **accepté pour le pilote** [P] (S-054). Rien n'est montré ni facturé au client, aucun plafond n'est appliqué ; l'écart est d'au plus une minute de trop par présence. **Avant de fixer le plafond** (après le pilote) : comparer au relevé LiveKit (minutes trop comptées par les reconnexions, minutes perdues si un `participant_left` n'arrive jamais) ; si l'écart gêne, enregistrer des secondes et arrondir au total du mois.
+
+Points techniques relevés par la QA (purge de `ProcessedWebhook`, taille du corps du webhook) : hors recette métier, au tech-lead et à l'architecte.
 
 ## PR
