@@ -180,6 +180,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 47. **Assistant du professionnel : après la première version** (2026-12-17). Le porteur : « pour les pro, il peuvent avoir des assistant pr s'occuper des rdv. donc je pense qu'il faut rajouter un nouveau role non ? ». Le chef de projet explique que c'est un gros morceau (deuxième compte relié au même agenda, droits à définir, données sensibles) qui touche presque tous les écrans du professionnel, et propose de ne pas l'ajouter à la première version : l'idée est inscrite dans la liste « à décider plus tard » (`docs/architecture.md`, 13.4) et une question est ajoutée aux entretiens de terrain (`docs/besoins.md`, partie 9). Réponse du porteur : « ok ».
 
+48. **Fusions dans `develop` sans redemander** (2026-12-17). Le porteur : « oui pr les fusion ne m'en parle plus tu peux le faire si tou te semble ok! sauf si tu as un truc important à faire valider sinon les fusion fais les direct ». Le chef de projet fusionne lui-même une PR dans `develop` quand tout est en ordre (revue + QA verte écrite, recette PO si requise, 9 vérifications vertes sur le dernier commit, branche à jour, captures validées par le porteur pour un changement visible) et le signale dans le point d'étape. Il demande toujours pour un point important ou un doute, et pour tout ce qui touche `main`, les tags et les publications. Remplace, pour les fusions dans `develop`, la règle du 2026-12-14 « chaque fusion après son accord ».
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
