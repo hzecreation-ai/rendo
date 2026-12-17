@@ -106,14 +106,19 @@ Le lien n'apparaît que sur C3, que pour un rendez-vous réservé dans cette vis
 - [x] Français et arabe (droite à gauche)
 
 ## Textes exacts
-À fixer par le PO avant le développement (recette seulement, mais visibles du porteur et de ses proches ; vouvoiement). Clés proposées par l'architecte ; textes de départ à reprendre ou corriger.
+Fixés par le PO le 2026-12-17 (recette seulement, mais visibles du porteur et de ses proches ; vouvoiement). Fichiers : `packages/i18n/src/messages/{fr,ar}/booking.json`, bloc `done`. Arabe à faire relire par un locuteur natif, comme le reste de C3 (ne bloque pas : texte de recette seulement).
 
 | Clé | Texte (fr) | Texte (ar) | Relu PO |
 |---|---|---|---|
-| `booking.done.stagingManageLink` | Ouvrir la page de votre rendez-vous *(proposition)* | *(à fixer)* | ☐ |
-| `booking.done.stagingNotice` | Version d'essai : ce lien remplace le rappel WhatsApp. Gardez la page ouverte pour rejoindre la visio. *(proposition)* | *(à fixer)* | ☐ |
+| `booking.done.stagingManageLink` | Ouvrir la page de votre rendez-vous | افتحوا صفحة موعدكم | ☑ 2026-12-17 |
+| `booking.done.stagingNotice` | Version d'essai : ce lien n'existe qu'ici. Dans l'appli publiée, il arrive dans le rappel WhatsApp. Pour une visio, gardez la page ouverte ou en favori : elle ne s'ouvre que 15 minutes avant l'heure. | نسخة تجريبية: هذا الرابط موجود هنا فقط. في التطبيق المنشور، يصلكم في تذكير واتساب. إذا كان الموعد بالفيديو، أبقوا الصفحة مفتوحة أو احفظوها في المفضلة: لا يُفتح الفيديو إلا قبل الموعد بـ15 دقيقة. | ☑ 2026-12-17 |
 
-Le PO dit aussi s'il garde la mention `booking.done.stagingNotice` (recommandation de l'architecte : oui, pour qu'un proche qui fait l'essai comprenne pourquoi ce lien existe) et si la phrase `booking.done.modeVideo` (« Le lien de la visio sera dans votre rappel WhatsApp. ») reste telle quelle en recette (recommandation : oui, inchangée ; le texte du produit ne bouge pas).
+Décisions du PO (2026-12-17) :
+- **La mention `booking.done.stagingNotice` est gardée**, affichée juste sous le lien, en texte secondaire (pas d'encadré d'alerte) : un proche qui fait l'essai comprend pourquoi ce lien existe et qu'il ne le retrouvera pas ailleurs.
+- **Une seule mention pour les deux modes** : « Pour une visio, … » rend la dernière phrase juste aussi pour un rendez-vous sur place (CA3 montre le lien dans les deux cas). Pas de clé distincte par mode.
+- « 15 minutes avant l'heure » reprend la fenêtre d'accès existante (choix 4) ; si cette fenêtre change, ce texte change avec elle.
+- Pas de nom du produit ni de mot technique (« recette », « jeton ») : « Version d'essai » et « appli publiée » suffisent.
+- **`booking.done.modeVideo` reste inchangée** en fr et en ar (« Le lien de la visio sera dans votre rappel WhatsApp. ») : c'est le texte du produit, et la mention d'essai explique l'écart. Aucun autre texte de C3 ne bouge.
 
 ## Hors périmètre
 - Envoyer les rappels en recette (tâche planifiée payante, WhatsApp réel : tickets 021-z et 022-z).
@@ -127,6 +132,7 @@ Aucune. (L'emplacement de la variable et sa suppression après l'essai sont expl
 ## Décisions
 - 2026-12-17, porteur : choix « A » (décision 49 de `docs/decisions.md`).
 - 2026-12-17, architecte : choix techniques 1 à 7 ci-dessus (nom, garde-fous sans refus au démarrage, action serveur et nouveau lien `MANAGE`, variable posée dans le tableau de bord et non dans `render.yaml`, tests).
+- 2026-12-17, PO : textes exacts fixés (section « Textes exacts ») ; mention d'essai gardée, une seule pour les deux modes ; `booking.done.modeVideo` inchangée.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
