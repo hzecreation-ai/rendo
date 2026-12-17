@@ -1,6 +1,6 @@
 # Ticket 044 — Essai de la visio à deux en recette : lien vers « Votre rendez-vous » après la réservation
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Ticket parent** : aucun (outil d'essai, rattaché à l'étape 6 « La visio »)
 - **Dépendances** : 015 (C3), 021-b (liens personnels), 021-e (C4), 022-d (« Rejoindre la visio » depuis C4) : tous fusionnés. Textes fixés par le PO (section « Textes exacts »). Aucune maquette nouvelle (voir « Décisions », point 7).
