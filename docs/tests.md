@@ -684,6 +684,14 @@ Allongement « ـ » retiré avant de chercher l'initiale (unitaire). Contre-ép
 
 Non couvert : téléphone Android du porteur ; WhatsApp réel ; arabe relu par un locuteur natif.
 
+**Nom et métier près de la pastille (BUG-008)** : e2e `nom-pres-de-la-pastille.spec.ts` ; captures à la demande `captures-bug008.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB8-01 | en-tête de C1 et de C2, nom dans l'autre sens que la page | « نادية التازي », « Coach كريم » (métier « مدرب ») et « Nadia Tazi », pages fr et ar : chaque ligne du nom et du métier commence à moins de 24 px de la pastille (bord de fin à côté, bord de début dessous, début de l'en-tête si la pastille est cachée) ; téléphone (taille de l'appareil, 320 px, 320 px à 200 %) et ordinateur ; paragraphes sans `dir`, texte dans un `<bdi dir="auto">` (ordre des lettres gardé, BUG-003) | e2e (quatre projets) |
+
+Contre-épreuve (revue + QA, 17/12/2026) : `page.tsx` et `booking-header.tsx` remis comme sur `develop` (`<p dir="auto">`) → TB8-01 rouge dans chromium-phone et chromium-desktop (ex. C1 412 px, page fr, « نادية التازي » à 194 px de la pastille ; C2 ordinateur, 390 px ; C1 ordinateur, « مدرب » 79 px) ; annulée, `git diff` vide. C3 partage l'en-tête de C2 (`BookingHeader`) : couvert par lecture, pas mesuré.
+
 ### 7.17 Service WhatsApp : interface, faux, vrai client non branché, webhooks (ticket 021-a) — périmètre point 4 ; ADR 004 ; architecture 4, 8.1, 9.3
 Fichiers : `packages/integrations/src/whatsapp/*.test.ts` (unitaires, sans réseau : le vrai client reçoit une fausse fonction `fetch`) ; `fixtures/*.json` (7 exemples officiels de Meta, rejoués tels quels). Aucun e2e (rien de visible).
 

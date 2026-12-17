@@ -1,6 +1,6 @@
 # BUG-008 — Sur téléphone, un nom écrit dans l'autre sens que la page s'aligne loin de la pastille (en-tête de C1 et C2)
 
-- **Statut** : en revue (développeur, 17/12/2026)
+- **Statut** : revue + QA verte (17/12/2026), PR #48
 - **Gravité** : mineure (rien de faux ni de caché ; l'en-tête paraît décousu : le nom part à l'autre bout de la bande, loin de la pastille et du métier)
 - **Trouvé le** : 16/12/2026, signalé par le développeur du BUG-006, confirmé par la revue + QA du BUG-006
 - **Tickets liés** : 014 (C1), 015 (C2, C3), BUG-006
@@ -64,4 +64,53 @@ Commande : `CAPTURES_DIR=<dossier> pnpm exec playwright test captures-bug008 --p
   - C3 partage l'en-tête de C2 (`BookingHeader`) : corrigé par le même changement, non mesuré à part par le test.
   - Un nom très long dans l'autre sens que la page qui passe à la ligne : ses lignes s'alignent au début de la page (vérifié par le test sur chaque ligne).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert.** Cause confirmée, correction minimale et conforme à `principes.md` (isolement par `<bdi>`), aucun changement pour un nom écrit dans le sens de la page ; le nouveau test aurait attrapé le défaut.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint, types ; unitaires et intégration : racine 55, i18n 104, domain 419, integrations 82, db 159, jobs 2, web 338, soit 1 159, 0 échec ; build).
+- e2e liés aux écrans touchés (décision 43), `E2E_PORT=3490` : `choisir-un-creneau`, `reserver-sans-compte`, `initiales-pastille`, `nom-pres-de-la-pastille`, quatre projets (chromium et webkit, téléphone et ordinateur) → 309 réussis, 87 sautés (prévus), 0 échec, aucun test instable vu. Suite e2e complète laissée à la CI.
+
+### Vérification du défaut et de la correction
+- Cause : confirmée. `dir="auto"` sur le `<p>` donne au paragraphe le sens de son texte, donc son alignement ; la colonne prenant toute la largeur restante (`grow` sur C1, `flex-1` sur C2 et C3), un nom dans l'autre sens partait à l'autre bout.
+- Correction : `<p>` sans `dir` (aligné sur la page) et texte dans `<bdi dir="auto">` (isolé, ordre des lettres gardé). Mêmes changements dans `page.tsx` (C1) et `booking-header.tsx` (C2 et C3). Pastille, initiales, tailles et couleurs inchangées.
+- Pas de régression à taille normale : les captures témoins « fr-nom-latin » (nom dans le sens de la page) sont **identiques octet pour octet** avant et après, à toutes les tailles, sur C1 et C2 ; C1 ordinateur identique aussi pour les autres noms (colonne étroite).
+- fr et ar : vérifié par le test sur les trois noms, dans les deux langues, quatre projets.
+- Trois thèmes : le test et les captures sont en Argile seulement ; la correction ne touche ni couleur ni police ni règle de thème, et l'alignement ne dépend pas du thème. Jugé suffisant.
+- Lecteur d'écran : `<bdi>` n'a pas de rôle et n'ajoute aucun texte ; le contenu lu du paragraphe reste exactement le nom (`toHaveText(displayName)` sur `header p` dans le nouveau test). `<bdi>` est déjà utilisé pour le nom dans la phrase d'aide de C2 et dans C3. Pas de lecture cassée attendue ; non essayé avec un vrai lecteur d'écran.
+
+### Captures relues (`docs/captures/BUG-008/`, dossier non versionné du worktree du développeur)
+- `c1-telephone-375px-argile-fr-nom-arabe.png` : avant, « نادية التازي » collé au lien « العربية » à droite, « Coach » seul près de la pastille ; après, nom et métier groupés juste à côté de la pastille. Montre bien la correction.
+- `c2-telephone-375px-argile-ar-nom-mele.png` (après) : « Coach كريم » et « مدرب » groupés à gauche de la pastille (page arabe), « Coach » avant « كريم » dans l'ordre de lecture.
+- 18 captures changent, 6 sont identiques (témoins et C1 ordinateur), comme attendu.
+
+### Cohérence avec `docs/design/` (à la place de l'avis du designer)
+- `principes.md` : « Mots latins dans une phrase arabe … isolés (`<bdi>` ou `unicode-bidi: isolate`) » : la correction applique exactement cette règle.
+- Maquette C1 (« nom arabe sur page française : `dir="auto"` ») : toujours respectée, `dir="auto"` est porté par le `<bdi>`.
+- Les maquettes C1 et C2 placent le nom et le métier à côté de la pastille : c'est ce que montrent les captures après correction. Conforme.
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- `e2e/tests/nom-pres-de-la-pastille.spec.ts` : la pastille est trouvée par le premier `span[aria-hidden='true']` de l'en-tête ; si un autre élément décoratif est ajouté avant elle, la mesure portera sur le mauvais élément. À rendre plus précis le jour où l'en-tête change (pas maintenant).
+- C3 (`/merci`) partage `BookingHeader` mais n'est pas mesuré par le test : couvert par lecture seulement.
+- `choisir-un-creneau.spec.ts` : l'adaptation (mesure sur le paragraphe parent du `<bdi>`) est juste ; le contrôle `dir="auto"` porte maintenant sur le `<bdi>`.
+
+### Contre-épreuves
+- `page.tsx` et `booking-header.tsx` remis comme sur `develop`, site reconstruit : `nom-pres-de-la-pastille` **rouge** dans chromium-phone et chromium-desktop (ex. C1 412 px, page fr, « نادية التازي » à 194 px de la pastille ; C2 ordinateur 390 px ; C1 ordinateur « مدرب » 79 px ; « Coach كريم » 176 px). Correction rétablie, `git diff` vide, site reconstruit, test rejoué : 12 sur 12 verts.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- (aucun ; cas TB8-01 et contre-épreuve ajoutés à `docs/tests.md`, partie 7.16)
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur) ni sur iPhone.
+- Lecteur d'écran réel (TalkBack, VoiceOver) : non essayé.
+- Thèmes Nuit et safran et Encre : pas de capture ni de test dédiés (sans incidence attendue).
+- C3 : pas de mesure automatique.
