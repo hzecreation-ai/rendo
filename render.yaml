@@ -50,6 +50,7 @@ services:
     # Render vérifie cette adresse avant de basculer sur une nouvelle version, puis la surveille.
     # Elle répond { "status": "ok" } si la base répond, une erreur 503 sinon.
     healthCheckPath: /api/health
+    # STAGING_MANAGE_LINK_VISIBLE : à poser dans le tableau de bord, jamais ici (ticket 044).
     envVars:
       - key: PORT
         value: "10000"

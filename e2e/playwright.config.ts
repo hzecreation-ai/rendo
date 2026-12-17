@@ -14,6 +14,7 @@ const baseURL = `http://localhost:${port}`;
 // d'annulation) y tournent, dans les projets « …-views-off » ; tous les autres restent sur le premier serveur.
 // Ticket 022-c : ce deuxième serveur a aussi la visio **visible** (`VIDEO_VISIBLE`, éteint par défaut) et branchée
 // sur le serveur LiveKit local (tests marqués `@video-on`) ; le premier serveur vérifie qu'elle reste cachée.
+// Ticket 044 : il a aussi le lien de C3 vers C4 de la recette (`STAGING_MANAGE_LINK_VISIBLE`, éteint par défaut).
 const viewsPort = port + 1;
 const viewsBaseURL = `http://localhost:${viewsPort}`;
 const VIEWS_OFF_TAG = /@views-off|@reminders-on|@video-on/;
@@ -124,6 +125,8 @@ export default defineConfig({
         AGENDA_VIEWS_VISIBLE: "false",
         REMINDERS_VISIBLE: "true",
         VIDEO_VISIBLE: "true",
+        // Ticket 044 : lien de C3 vers C4, réservé à la recette (hors Render et hors rendo.ma : autorisé ici).
+        STAGING_MANAGE_LINK_VISIBLE: "true",
         ...liveKitEnvironment,
       },
       reuseExistingServer: false,

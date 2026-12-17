@@ -1,4 +1,5 @@
 import { DEFAULT_IS_VIDEO_VISIBLE } from "@rdv/domain";
+import { PRODUCT_DOMAIN } from "../seo/site";
 
 /**
  * Interrupteurs des fonctions construites mais encore cachées (ADR 008, point 6). Lus par le serveur à chaque
@@ -61,4 +62,64 @@ export const VIDEO_VISIBLE_DEFAULT = DEFAULT_IS_VIDEO_VISIBLE;
  */
 export function isVideoVisible(environment: Environment = process.env): boolean {
   return readSwitch(environment.VIDEO_VISIBLE, VIDEO_VISIBLE_DEFAULT);
+}
+
+/**
+ * Valeur de l'interrupteur `STAGING_MANAGE_LINK_VISIBLE` quand la variable est absente ou illisible : **faux**
+ * (ticket 044, décision 49). Lecture stricte : seule la valeur exacte `"true"` l'allume.
+ */
+export const STAGING_MANAGE_LINK_VISIBLE_DEFAULT = false;
+
+/** Branche Git suivie par la recette sur Render (architecture, partie 12.2 ; la production suivra `main`). */
+const STAGING_GIT_BRANCH = "develop";
+
+/** Hôtes du produit en production : l'interrupteur de recette n'y a jamais d'effet. */
+const PRODUCTION_HOSTS: readonly string[] = [PRODUCT_DOMAIN, `www.${PRODUCT_DOMAIN}`];
+
+/** Le refus n'est écrit qu'une fois par processus dans le journal (ticket 044, choix 2). */
+let hasReportedStagingRefusal = false;
+
+/** Vrai si l'adresse désigne le domaine du produit. Adresse absente ou illisible : faux. */
+function isProductionUrl(value: string | undefined): boolean {
+  if (!value) return false;
+  try {
+    const host = new URL(value).hostname.toLowerCase().replace(/\.$/, "");
+    return PRODUCTION_HOSTS.includes(host);
+  } catch {
+    return false;
+  }
+}
+
+/** Raison du refus d'un interrupteur de recette allumé, ou `null` s'il est autorisé ici. */
+function stagingRefusal(environment: Environment): "domaine" | "branche" | null {
+  if (isProductionUrl(environment.SITE_URL) || isProductionUrl(environment.BETTER_AUTH_URL)) return "domaine";
+  if (environment.RENDER === "true" && environment.RENDER_GIT_BRANCH !== STAGING_GIT_BRANCH) return "branche";
+  return null;
+}
+
+/**
+ * **Recette seulement** (ticket 044, décision 49) : lien « Ouvrir la page de votre rendez-vous » de l'écran C3,
+ * qui crée un lien `MANAGE` et ouvre C4, pour essayer la visio à deux sans rappel WhatsApp. Vrai seulement si
+ * les trois conditions sont réunies :
+ * 1. `STAGING_MANAGE_LINK_VISIBLE` vaut exactement `"true"` ;
+ * 2. ni `SITE_URL` ni `BETTER_AUTH_URL` ne désignent `rendo.ma` ou `www.rendo.ma` ;
+ * 3. sur Render (`RENDER=true`), la branche du service (`RENDER_GIT_BRANCH`) est `develop`. Hors Render (poste,
+ *    CI, tests de bout en bout), cette condition ne s'applique pas.
+ *
+ * Allumé mais refusé (2 ou 3) : éteint, et une seule erreur par processus dans le journal, sans aucune valeur.
+ * Jamais de refus au démarrage : la production ne tombe pas pour une variable mal posée. Lu par la page C3 **et**
+ * par son action serveur.
+ */
+export function isStagingManageLinkEnabled(environment: Environment = process.env): boolean {
+  if (environment.STAGING_MANAGE_LINK_VISIBLE !== "true") return STAGING_MANAGE_LINK_VISIBLE_DEFAULT;
+  const refusal = stagingRefusal(environment);
+  if (!refusal) return true;
+  if (!hasReportedStagingRefusal) {
+    hasReportedStagingRefusal = true;
+    console.error(
+      "STAGING_MANAGE_LINK_VISIBLE ignoré : réservé à la recette (branche ou domaine de production).",
+      { condition: refusal },
+    );
+  }
+  return false;
 }

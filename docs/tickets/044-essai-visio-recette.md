@@ -1,6 +1,6 @@
 # Ticket 044 — Essai de la visio à deux en recette : lien vers « Votre rendez-vous » après la réservation
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Ticket parent** : aucun (outil d'essai, rattaché à l'étape 6 « La visio »)
 - **Dépendances** : 015 (C3), 021-b (liens personnels), 021-e (C4), 022-d (« Rejoindre la visio » depuis C4) : tous fusionnés. Textes fixés par le PO (section « Textes exacts »). Aucune maquette nouvelle (voir « Décisions », point 7).
@@ -134,18 +134,46 @@ Aucune. (L'emplacement de la variable et sa suppression après l'essai sont expl
 - 2026-12-17, architecte : choix techniques 1 à 7 ci-dessus (nom, garde-fous sans refus au démarrage, action serveur et nouveau lien `MANAGE`, variable posée dans le tableau de bord et non dans `render.yaml`, tests).
 - 2026-12-17, PO : textes exacts fixés (section « Textes exacts ») ; mention d'essai gardée, une seule pour les deux modes ; `booking.done.modeVideo` inchangée.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 17/12/2026)
+
+Fait selon les choix 1 à 7 de l'architecte et les textes du PO, sans nouvelle dépendance.
+- **Interrupteur** : `isStagingManageLinkEnabled()` et `STAGING_MANAGE_LINK_VISIBLE_DEFAULT = false` dans `feature-flags.ts`. Lecture stricte (`"true"` seulement). Refus si `SITE_URL` ou `BETTER_AUTH_URL` a pour hôte `rendo.ma` ou `www.rendo.ma` (casse et point final ignorés ; adresse illisible = pas le domaine du produit), ou si `RENDER=true` et `RENDER_GIT_BRANCH` n'est pas `develop`. Refus : éteint, et une seule erreur par processus (`STAGING_MANAGE_LINK_VISIBLE ignoré : réservé à la recette (branche ou domaine de production).`, avec `{ condition: "domaine" | "branche" }`, sans aucune valeur). Aucun refus au démarrage.
+- **`PRODUCT_DOMAIN`** déplacé de `link-preview/preview-image-store.ts` vers `seo/site.ts` (même valeur ; l'aperçu l'importe de là). Sinon `feature-flags.ts` aurait chargé le code de dessin des images d'aperçu. Petit déplacement hors du périmètre strict, signalé ici.
+- **`@rdv/db`** : nouvelle `createManageLinkForBookedAppointment(db, professionalId, appointmentId)`, cloisonnée (rendez-vous de ce professionnel, non annulé, sinon `null` sans rien créer). La création commune (tirage, hash, échéance, insertion) est factorisée dans `insertAccessLink`, partagée avec `createAccessLinkForJob`. Liste figée des exports (`index.test.ts`) mise à jour.
+- **Action** `openStagingManagePageAction(slug)` (`[slug]/merci/actions.ts`) : interrupteur revérifié (sinon `notFound()`), professionnel du lien, témoin `rdv_booking` (lu comme C3), nouveau lien `MANAGE`, redirection vers `/rdv/{jeton}` (303 d'une action serveur). Témoin absent ou faux, rendez-vous annulé ou d'un autre professionnel → C1. Erreur de la base → retour à C3, journal `{ name }` seulement.
+- **C3** : sous le bloc des rappels, un formulaire POST sans champ visible ; le bouton a l'allure d'un lien secondaire (souligné, couleur `primary-text` du thème, 48 px de haut), suivi de la mention en `text-small text-text-muted` (reliée par `aria-describedby`). « Terminé » reste la seule action principale. La page n'écrit toujours rien.
+- **Textes** : `booking.done.stagingManageLink` et `booking.done.stagingNotice` (fr, ar) exactement comme fixés ; en français, espaces insécables avant les deux-points, comme le reste du fichier.
+- **Recette** : ligne du tableau des variables, partie « Essayer la visio en recette » (tableau « Côté client », étape 3 point 5, « Pour l'essai à deux », « Après l'essai ») de `docs/deploiement.md` ; commentaire d'une ligne dans `render.yaml`.
+- **Tests de bout en bout** : `STAGING_MANAGE_LINK_VISIBLE: "true"` ajouté au deuxième serveur de `playwright.config.ts`. Aucun test existant du deuxième serveur ne passe par C3 (`reserver-sans-compte` et `captures-015` tournent sur le premier) : rien de cassé.
 
 ### Fichiers modifiés
+- `apps/web/src/server/feature-flags.ts`, `feature-flags.test.ts`
+- `apps/web/src/seo/site.ts`, `apps/web/src/link-preview/preview-image-store.ts` (`PRODUCT_DOMAIN`)
+- `apps/web/src/app/(app)/[slug]/merci/page.tsx`, `actions.ts` (nouveau)
+- `packages/db/src/access-links.ts`, `access-links.int.test.ts`, `index.ts`, `index.test.ts`
+- `packages/i18n/src/messages/fr/booking.json`, `ar/booking.json`
+- `e2e/playwright.config.ts`, `e2e/tests/essai-visio-recette.spec.ts` (nouveau), `e2e/tests/captures-044.spec.ts` (nouveau)
+- `docs/deploiement.md`, `render.yaml`
+
+### Résultats (poste local, 17/12/2026)
+- `pnpm check` : vert (format, lint, types, build ; tests unitaires et d'intégration : 1 647 réussis — web 570, db 218, domain 478, i18n 145, integrations 125, jobs 40, racine 71).
+- Bout en bout liés (`E2E_PORT=3301`) : `essai-visio-recette` 24/24 (4 navigateurs × premier serveur, 4 × deuxième serveur) ; `reserver-sans-compte` et `captures-015` (C3 sur le premier serveur, pour vérifier qu'il n'a pas changé) : 102 réussis, 66 sautés (captures et tests réservés à certains navigateurs, comme avant).
+- Non lancé sur le poste : le reste de `pnpm test:e2e` (laissé à la CI, décision 43). Le test du ticket s'arrête au titre de C5 : il n'entre pas dans la salle.
+
+### Captures
+`docs/captures/044/` (dossier ignoré par Git) : `C3-A-fr-telephone.png`, `C3-A-fr-ordinateur.png`, `C3-A-ar-telephone.png`, `C3-A-ar-ordinateur.png` (thème A, interrupteur allumé) ; `avant/` : C3 sans le lien (captures du ticket 015, premier serveur). Pour les refaire : `CAPTURES_DIR=… pnpm exec playwright test captures-044 --project=chromium-phone-views-off --project=chromium-desktop-views-off` depuis `e2e/`.
 
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé : `pnpm --filter @rdv/web test feature-flags.test.ts` ; `pnpm --filter @rdv/db test access-links.int.test.ts`.
+2. Test ciblé : `pnpm --filter @rdv/web test feature-flags.test.ts` ; `pnpm --filter @rdv/db test access-links.int.test.ts` ; depuis `e2e/` : `pnpm exec playwright test essai-visio-recette` (site construit).
 3. Sur l'appareil de test : après fusion et pose de `STAGING_MANAGE_LINK_VISIBLE=true` sur `rendo-recette`, suivre « Essayer la visio en recette » de `docs/deploiement.md`.
 
 ### Points d'attention pour la revue
 - Les trois conditions du garde-fou sont lues dans l'action serveur, pas seulement dans la page.
-- Aucun jeton dans un `console.*`, un témoin ou l'adresse de C3.
+- Aucun jeton dans un `console.*`, un témoin ou l'adresse de C3 (le test de bout en bout vérifie les témoins après l'appui).
+- Le test « interrupteur éteint » rejoue sur le premier serveur le formulaire relevé sur le deuxième (même site construit, même clé de chiffrement des actions, même base) : réponse 404, aucun lien `MANAGE` créé. Il dépend donc des deux serveurs de `playwright.config.ts` (ports N et N+1).
+- Chaque appui crée un nouveau lien (choix 3) ; pas de plafond.
+- **Non vérifié sur appareil** : l'essai à deux sur la recette (ordinateur + téléphone Android) attend la fusion et la pose de la variable par le porteur (CA9). Thèmes B et C non capturés (seules les couleurs changent, par les jetons du thème).
 
 ## Revue + QA (JJ/MM/AAAA)
 

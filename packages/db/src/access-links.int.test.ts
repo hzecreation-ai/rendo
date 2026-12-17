@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import {
   createAccessLinkForJob,
+  createManageLinkForBookedAppointment,
   deleteExpiredAccessLinks,
   findAccessLinkAppointment,
   generateAccessToken,
@@ -103,6 +104,55 @@ describe("vérification d'un lien personnel", () => {
     // La page du lien lit le thème du professionnel avec la même règle.
     expect(await findAccessLinkProfessional(db, hash, "MANAGE", justBefore)).toMatchObject({ theme: "INK" });
     expect(await findAccessLinkProfessional(db, hash, "MANAGE", EXPIRES_AT)).toBeNull();
+  });
+});
+
+// Ticket 044 : lien `MANAGE` du rendez-vous tout juste réservé (C3, recette seulement), cloisonné par professionnel.
+describe("lien MANAGE du rendez-vous tout juste réservé", () => {
+  it("crée un lien MANAGE : hash en base, pas le jeton ; échéance de la fenêtre d'accès ; il ouvre C4", async () => {
+    const created = await createManageLinkForBookedAppointment(
+      db,
+      appointment.professionalId,
+      appointment.id,
+    );
+    expect(created).not.toBeNull();
+    expect(created!.token).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(created!.expiresAt).toEqual(EXPIRES_AT);
+
+    const stored = await db.accessLink.findUnique({ where: { tokenHash: hashOf(created!.token) } });
+    expect(stored).toMatchObject({ appointmentId: appointment.id, purpose: "MANAGE", expiresAt: EXPIRES_AT });
+    expect(JSON.stringify(stored)).not.toContain(created!.token);
+    expect(await findAccessLinkAppointment(db, hashOf(created!.token), "MANAGE", NOW)).toEqual({
+      appointmentId: appointment.id,
+    });
+  });
+
+  it("rendez-vous d'un autre professionnel, annulé ou inconnu : null, aucun lien créé", async () => {
+    const otherPro = await createTestProfessional(db);
+    const countBefore = await db.accessLink.count({ where: { appointmentId: appointment.id } });
+    expect(await createManageLinkForBookedAppointment(db, otherPro.id, appointment.id)).toBeNull();
+    expect(await db.accessLink.count({ where: { appointmentId: appointment.id } })).toBe(countBefore);
+
+    const cancelled = await db.appointment.create({
+      data: {
+        ...testAppointmentData(
+          appointment.professionalId,
+          appointment.clientId,
+          new Date("2027-01-14T09:00:00Z"),
+        ),
+        status: "CANCELLED",
+        cancelledAt: NOW,
+        cancelledBy: "CLIENT",
+      },
+    });
+    expect(
+      await createManageLinkForBookedAppointment(db, appointment.professionalId, cancelled.id),
+    ).toBeNull();
+    expect(await db.accessLink.count({ where: { appointmentId: cancelled.id } })).toBe(0);
+
+    const unknownId = "00000000-0000-4000-8000-000000000044";
+    expect(await createManageLinkForBookedAppointment(db, appointment.professionalId, unknownId)).toBeNull();
+    expect(await db.accessLink.count({ where: { appointmentId: unknownId } })).toBe(0);
   });
 });
 

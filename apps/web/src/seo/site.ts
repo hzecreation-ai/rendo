@@ -17,6 +17,12 @@ export type SiteEnv = Readonly<Record<string, string | undefined>> & {
 
 const LOCAL_ORIGIN = "http://localhost:3000";
 
+/**
+ * Domaine du produit (décision 28). Écrit dans l'image d'aperçu quand le site n'a pas d'adresse publique réglée ;
+ * reconnu par les garde-fous des réglages de recette (ticket 044).
+ */
+export const PRODUCT_DOMAIN = "rendo.ma";
+
 /** Origine du site (`https://rendo.ma`), sans barre finale. Une valeur illisible est ignorée. */
 export function siteOrigin(env: SiteEnv): string {
   for (const candidate of [env.SITE_URL, env.RENDER_EXTERNAL_URL]) {
