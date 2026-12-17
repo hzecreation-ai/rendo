@@ -1,6 +1,6 @@
 # Ticket 022-c — Écran de visio : entrée et salle à deux (écran C5)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
