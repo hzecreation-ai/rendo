@@ -1,6 +1,6 @@
 # BUG-015 — Salle de visio : un avertissement disparaît trop tôt ou n'apparaît pas à l'arrivée
 
-- **Statut** : en revue
+- **Statut** : à corriger (revue + QA rouge du 17/12/2026 : un point important, voir « Revue + QA »)
 - **Gravité** : mineure (visio encore cachée par l'interrupteur `VIDEO_VISIBLE` ; à corriger avant de l'allumer, ticket 022-z)
 - **Trouvé le** : 17/12/2026, par la QA du ticket 022-e (lecture de code, points M2 et M3) ; réserve de la recette PO du 022-e
 - **Tickets liés** : 022-e (écran C5, états d'erreur), 022-z (essais réels)
@@ -75,4 +75,45 @@ Réalisée le 17/12/2026 (développeur). Aucun texte nouveau, aucune clé nouvel
 ## Fichiers modifiés
 Voir « Correction », ci-dessus.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : rouge** (un point important à corriger). Les deux cas sont bien corrigés et testés, mais la nouvelle `watchWeakConnection` peut laisser le bandeau « La connexion de {nom} est faible » affiché pour toujours quand l'autre revient dans la salle (régression par rapport à l'ancien code).
+
+### Suite complète
+- `pnpm check` (worktree `qa/BUG-015`, develop fusionnée, BUG-013 compris) : **vert**, 1 626 tests (racine 71, i18n 145, domain 478, integrations 125, db 216, web 551, jobs 40), 0 échec, build.
+- E2E sur ce poste (`E2E_PORT=3291`, `rejoindre-la-visio` et `visio-erreurs`, `chromium-desktop-views-off`, 2 workers) : 32 verts, 5 rouges, tous dans la salle ou dus à la base (`sql-runner` en échec ; salle LiveKit qui ne s'ouvre pas sur ce poste, problème connu). « hors ligne à l'heure d'ouverture » **vert** ici.
+- CI de la PR #62 (run 50118510402, tête `efb90ff`) : **toutes les vérifications réussies** (changes, check, build, integration, e2e 1/4 à 4/4, agrégat e2e ; `captures-022c` sauté, normal) ; e2e 1 764 verts, 0 rouge, 0 instable. « hors ligne à l'heure d'ouverture : pas de rechargement… » **vert sur les quatre projets** (Chromium et WebKit, téléphone et ordinateur, environ 20 s chacun).
+
+### Critères (attendus de la fiche)
+- Cas 1 (M2) : ✅ par `video-device-failures.test.ts` (échec du micro puis caméra coupée → le bandeau reste ; micro rallumé → retiré ; deux échecs) et lecture de `video-room.tsx` (mise à jour fonctionnelle de l'état, pas de valeur périmée).
+- Cas 2 (M3) : ✅ pour une première arrivée (`video-connection.test.ts`, qualité « faible » ou « perdue » à l'arrivée) ; ❌ pour un **retour** de l'autre dans la salle (voir « Important »).
+- Aucun texte ni clé nouveaux : ✅ (diff relu).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `apps/web/src/video/video-room.tsx:225-233` avec `video-connection.ts` (`watchWeakConnection`) — **bandeau « connexion faible de l'autre » qui reste pour toujours**. L'identité LiveKit est le rôle (`apps/web/src/server/video/video-entry.ts:124`) : l'autre garde la même identité quand il revient. Scénario : la connexion du client devient « perdue » (bandeau `weakOther` chez le professionnel, `weakIdentity` = rôle du client), le client sort de la salle puis revient avec un bon réseau. Le nouvel objet `Participant` relance l'écoute avec `isWeak = false` ; une bonne qualité n'appelle jamais `onChange(false)` (garde `isWeak &&`), et l'arrêt de l'ancienne écoute annule la minuterie sans remettre l'état à zéro : `weakIdentity` reste celui du client et le bandeau s'affiche dès son retour, sans fin. L'ancien code s'en remettait (une bonne qualité lançait la minuterie de 5 s sans condition). Même effet si l'écoute s'arrête pendant les 5 s de retrait. Correction proposée : que `watchWeakConnection` appelle toujours `onChange` avec l'état de départ (`onChange(isWeakConnection(source.connectionQuality))`, sans risque de clignotement), **ou** que le hook remette `weakIdentity` à `null` à l'arrêt de l'écoute. Test à ajouter : « nouvelle écoute en bonne qualité → `onChange(false)` » (ou test du hook avec deux `Participant` de même identité), avec contre-épreuve.
+
+Mineur :
+- `video-connection.test.ts` : relancer la minuterie à chaque « bonne » qualité reçue (au lieu de la garder) ne fait échouer aucun test. Sans effet visible aujourd'hui (LiveKit n'émet que les vrais changements) : simple remarque.
+- Changement d'entrée (`video-prejoin.tsx`) : **accepté**. Les deux allumages étaient déjà deux appels séparés ; dans le cas nominal rien ne change, et aucune demande d'autorisation de plus (l'autorisation est demandée une fois à l'arrivée, micro et caméra ensemble, critère 2 de `c5-visio.md`). Seul cas nouveau : micro occupé → la caméra est quand même essayée, la personne entre avec son image et le bandeau `video.error.deviceUnavailable` (« Votre caméra ou votre micro ne répond pas… », tableau 2.4), ce qui est conforme et plus utile. `choice.isMicOn` reste celui demandé même si l'allumage échoue (inchangé).
+- Nettoyage : l'écoute et la minuterie de `watchWeakConnection` sont bien arrêtées au départ de la salle (retour de l'effet ; contre-épreuves B et C) ; aucun autre abonnement ni minuterie ajouté.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- (aucun : le test manquant dépend de la correction choisie, voir « Important »)
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- A. Lecture de la qualité à l'arrivée retirée de `watchWeakConnection` → 4 tests rouges (« qualité déjà faible à l'arrivée… », « connexion perdue à l'arrivée… », « faible à l'arrivée puis bonne… », « arrêt… »).
+- B. `clearTimeout` retiré de l'arrêt → « arrêt : plus d'écoute ni de minuterie en attente » rouge.
+- C. `off` retiré de l'arrêt → même test rouge.
+- D. Succès sur un appareil qui efface tous les échecs (ancien comportement) → 4 tests rouges de `video-device-failures.test.ts`.
+- E. Minuterie relancée à chaque bonne qualité → aucun rouge (voir « Mineur »).
+
+### Non vérifié
+- Salle de visio sur ce poste (LiveKit sous Docker Desktop) : les tests de salle existants passent sur la CI Linux ; aucun e2e ne provoque un échec de micro ni une connexion faible.
+- **Non vérifié sur appareil** : micro pris par une autre appli, réseau mobile faible, retour de l'autre dans la salle (022-z).
