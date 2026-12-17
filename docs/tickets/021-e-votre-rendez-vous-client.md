@@ -1,6 +1,6 @@
 # Ticket 021-e — Le client ouvre son rendez-vous depuis le rappel (écran C4)
 
-- **Statut** : revue + QA verte (17/12/2026), captures à valider par le porteur
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #50)
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
