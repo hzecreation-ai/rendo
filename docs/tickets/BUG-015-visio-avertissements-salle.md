@@ -1,6 +1,6 @@
 # BUG-015 — Salle de visio : un avertissement disparaît trop tôt ou n'apparaît pas à l'arrivée
 
-- **Statut** : à corriger
+- **Statut** : en cours
 - **Gravité** : mineure (visio encore cachée par l'interrupteur `VIDEO_VISIBLE` ; à corriger avant de l'allumer, ticket 022-z)
 - **Trouvé le** : 17/12/2026, par la QA du ticket 022-e (lecture de code, points M2 et M3) ; réserve de la recette PO du 022-e
 - **Tickets liés** : 022-e (écran C5, états d'erreur), 022-z (essais réels)
