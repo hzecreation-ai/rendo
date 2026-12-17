@@ -482,7 +482,7 @@ describe("volume et exécutions simultanées (CA1)", () => {
     expect(second.sentMessages.length).toBeGreaterThan(0);
   });
 
-  it("500 messages dus au même passage : tous envoyés, une fois chacun", { timeout: 180_000 }, async () => {
+  it("500 messages dus au même passage : tous envoyés, une fois chacun", { timeout: 60_000 }, async () => {
     const startsAt = new Date("2027-02-01T09:00:00Z");
     const pros = await Promise.all(Array.from({ length: 5 }, () => createTestProfessional(db)));
     const appointments = [];
