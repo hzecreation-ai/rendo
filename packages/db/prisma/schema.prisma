@@ -289,6 +289,9 @@ model Reminder {
   dueAt         DateTime       @db.Timestamptz(3)
   /// 0 à 3 tentatives (vérifié par la base).
   attempts      Int            @default(0)
+  /// Dernière fois que la tâche planifiée a choisi ce message (ticket 021-c) : distingue un envoi en cours d'un
+  /// envoi interrompu.
+  lastAttemptAt DateTime?      @db.Timestamptz(3)
   sentAt        DateTime?      @db.Timestamptz(3)
   /// Relie la réponse du client (bouton) au rendez-vous.
   waMessageId   String?        @unique

@@ -6,6 +6,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
+    "job:scheduled": "node scripts/run-job.mjs scheduled",
+    "job:reminders": "node scripts/run-job.mjs send-reminders",
     "job:purge": "node scripts/run-job.mjs daily-purge"
   },
   "dependencies": {

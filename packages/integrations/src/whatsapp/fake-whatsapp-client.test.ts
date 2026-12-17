@@ -87,4 +87,26 @@ describe("faux client WhatsApp", () => {
     });
     await expect(client.sendTemplate(reminder)).resolves.toEqual({ messageId: "wamid.FAKE-1" });
   });
+
+  it("préfixe des identifiants réglable (un par passage de la tâche planifiée)", async () => {
+    const client = new FakeWhatsAppClient({ log: () => {}, messageIdPrefix: "wamid.FAKE-run42-" });
+    await expect(client.sendTemplate(reminder)).resolves.toEqual({ messageId: "wamid.FAKE-run42-1" });
+  });
+
+  it("erreurs simulées : issue connue (Meta a répondu par un code)", async () => {
+    const client = new FakeWhatsAppClient({ log: () => {}, failWith: "UNAVAILABLE" });
+    await expect(client.sendTemplate(reminder)).rejects.toMatchObject({ isOutcomeUnknown: false });
+  });
+
+  it("simule un délai dépassé au prochain envoi : issue inconnue, rien de gardé", async () => {
+    const client = new FakeWhatsAppClient({ log: () => {} });
+    client.timeOutNextSend();
+    await expect(client.sendTemplate(reminder)).rejects.toMatchObject({
+      kind: "UNAVAILABLE",
+      isTimeout: true,
+      isOutcomeUnknown: true,
+    });
+    expect(client.sentMessages).toEqual([]);
+    await expect(client.sendTemplate(reminder)).resolves.toEqual({ messageId: "wamid.FAKE-1" });
+  });
 });

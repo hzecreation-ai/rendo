@@ -170,20 +170,50 @@ describe("vrai client WhatsApp (Cloud API de Meta), sans réseau", () => {
     expect(error).toMatchObject({ kind, metaCode: undefined });
   });
 
-  it("réponse acceptée mais sans identifiant de message → panne", async () => {
-    const error = await sendError(clientWith(async () => jsonResponse(200, { messages: [] })));
-    expect(error.kind).toBe("UNAVAILABLE");
+  // Ticket 021-c : un envoi dont on ne connaît pas l'issue ne doit jamais être refait automatiquement.
+  it.each([
+    [500, true],
+    [502, true],
+    [429, false],
+    [400, false],
+  ] as const)("réponse HTTP %i sans code de Meta : issue inconnue = %s", async (status, isOutcomeUnknown) => {
+    const error = await sendError(clientWith(async () => new Response("<html>erreur</html>", { status })));
+    expect(error.isOutcomeUnknown).toBe(isOutcomeUnknown);
   });
 
-  it("réseau coupé → panne, à réessayer plus tard", async () => {
+  it("erreur avec un code de Meta (même une panne) : issue connue, rien n'est parti", async () => {
+    const error = await sendError(clientWith(async () => jsonResponse(503, metaError(131016))));
+    expect(error).toMatchObject({ kind: "UNAVAILABLE", isOutcomeUnknown: false });
+  });
+
+  it("réponse acceptée mais sans identifiant de message → panne, issue inconnue", async () => {
+    const error = await sendError(clientWith(async () => jsonResponse(200, { messages: [] })));
+    expect(error).toMatchObject({ kind: "UNAVAILABLE", isOutcomeUnknown: true });
+  });
+
+  it("réseau coupé en cours de route → panne, issue inconnue", async () => {
     const error = await sendError(
       clientWith(async () => {
-        throw new TypeError("fetch failed");
+        throw new TypeError("fetch failed", {
+          cause: Object.assign(new Error("reset"), { code: "ECONNRESET" }),
+        });
       }),
     );
-    expect(error).toMatchObject({ kind: "UNAVAILABLE", isTimeout: false });
+    expect(error).toMatchObject({ kind: "UNAVAILABLE", isTimeout: false, isOutcomeUnknown: true });
     expect(error.isRetryable).toBe(true);
   });
+
+  it.each(["ENOTFOUND", "ECONNREFUSED", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"])(
+    "connexion jamais ouverte (%s) → panne, issue connue (rien d'envoyé)",
+    async (code) => {
+      const error = await sendError(
+        clientWith(async () => {
+          throw new TypeError("fetch failed", { cause: Object.assign(new Error("connexion"), { code }) });
+        }),
+      );
+      expect(error).toMatchObject({ kind: "UNAVAILABLE", isOutcomeUnknown: false });
+    },
+  );
 
   it("réseau trop lent → délai dépassé, compté comme une panne", async () => {
     // Ne répond jamais : seul le délai d'attente (20 ms ici) arrête la demande.
@@ -192,7 +222,7 @@ describe("vrai client WhatsApp (Cloud API de Meta), sans réseau", () => {
         init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
       });
     const error = await sendError(clientWith(neverAnswers, 20));
-    expect(error).toMatchObject({ kind: "UNAVAILABLE", isTimeout: true });
+    expect(error).toMatchObject({ kind: "UNAVAILABLE", isTimeout: true, isOutcomeUnknown: true });
     expect(error.message).toBe("WhatsApp : délai d'attente dépassé (20 ms).");
   });
 

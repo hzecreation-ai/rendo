@@ -205,8 +205,9 @@ Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses var
 Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le porteur valide la dépense :
 - site : `plan: 0.5c-512mb` (7 $/mois, ne s'endort plus) ; base : `plan: 0.1c-256mb` (6 $/mois, sauvegardée, sans expiration) ;
 - migrations déplacées dans `preDeployCommand: pnpm db:deploy` ;
-- ajout de la tâche planifiée des rappels (`apps/jobs`, toutes les 5 minutes, ≈ 0,00016 $ la minute de calcul, 1 $/mois minimum) ;
-- **purge quotidienne** des liens personnels expirés (ticket 021-b) : pas de tâche planifiée à part (décision de l'architecte du 2026-12-16) ; la tâche unique des rappels (ticket 021-c, bloc `rendo-recette-jobs`) lance aussi `daily-purge` pendant l'heure de 03:00 GMT, sans dépense de plus. Le bloc en commentaire `rendo-recette-purge` de `render.yaml` sera remplacé au 021-c. En local : `pnpm --filter @rdv/jobs job:purge` ;
+- ajout de la tâche planifiée des rappels (`apps/jobs`, toutes les 5 minutes, ≈ 0,00016 $ la minute de calcul, 1 $/mois minimum) : bloc en commentaire `rendo-recette-jobs` de `render.yaml`, écrit au ticket 021-c, à activer (retirer les « # ») ; il lance `node scripts/run-job.mjs scheduled` avec `DATABASE_URL`, `WHATSAPP_MODE=fake` (messages écrits dans le journal de la tâche, numéro masqué : « [WhatsApp factice] modèle … ») et les deux clés de Meta à saisir au ticket 021-z ;
+- **purge quotidienne** des liens personnels expirés (ticket 021-b) et des compteurs de limitation de débit (ticket 008) : pas de tâche planifiée à part (décision de l'architecte du 2026-12-16) ; la tâche unique (ticket 021-c, bloc `rendo-recette-jobs`) lance aussi `daily-purge` à chaque passage de l'heure de 03:00 GMT, sans dépense de plus. En local : `pnpm --filter @rdv/jobs job:scheduled` (un passage), `job:reminders` (envoi seul), `job:purge` (purge seule) ;
+- **la migration `lastAttemptAt`** (ticket 021-c) est appliquée par `db:deploy` comme les autres ;
 - **la base gratuite ne devient pas payante d'elle-même** : soit on la passe en payant depuis son écran avant son expiration (bouton *Upgrade*), soit on en recrée une payante. À trancher dans ce ticket.
 
 ## Autorisations des agents (`.claude/settings.json`)

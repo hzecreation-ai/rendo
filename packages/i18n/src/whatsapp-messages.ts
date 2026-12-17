@@ -27,6 +27,58 @@ function fill(template: string, values: Readonly<Record<string, string>>): strin
   return template.replace(/\{(\w+)\}/g, (match: string, name: string) => values[name] ?? match);
 }
 
+/** Variables des modèles `rappel_sur_place` et `rappel_visio`, déjà écrites dans la langue du rendez-vous. */
+export interface ReminderVariables extends CancelledByProVariables {
+  /** Adresse complète de l'écran C4 (`https://rendo.ma/rdv/{jeton}`), écrite en clair dans le message. */
+  manageUrl: string;
+}
+
+/** Texte d'un rappel, avec les libellés de ses boutons dans l'ordre du modèle. */
+export interface WhatsAppReminderText extends WhatsAppMessageText {
+  buttons: string[];
+}
+
+/**
+ * Heure écrite dans un message WhatsApp, avec la mention du fuseau (`time.oneZone`, décision 26) :
+ * « 16 h 00 (heure du Maroc, GMT) » / « 16:00 (بتوقيت المغرب، GMT) ». C'est la variable `time` des modèles.
+ */
+export function formatMessageTime(locale: AppLocale, time: string): string {
+  return fill(MESSAGES[locale].time.oneZone, { time });
+}
+
+/**
+ * Message `rappel_sur_place` (ou `rappel_visio` si `isVideo`), tel que le client le lit (ticket 021-c), à partir
+ * des clés `whatsapp.*` : « Bonjour, », le rappel, la phrase des boutons (et celle de la visio), le lien de C4
+ * avant-dernier (Meta refuse un corps qui finit par une variable), puis la phrase fixe. Les étoiles du gras du
+ * modèle déposé ne sont pas dans les clés.
+ */
+export function buildReminderMessage(
+  locale: AppLocale,
+  variables: ReminderVariables,
+  options: { isVideo: boolean },
+): WhatsAppReminderText {
+  const { whatsapp } = MESSAGES[locale];
+  const body = [
+    whatsapp.greeting,
+    fill(whatsapp.reminder.body, {
+      proName: variables.proName,
+      date: variables.date,
+      time: formatMessageTime(locale, variables.time),
+    }),
+    "",
+    whatsapp.reminder.actions,
+    ...(options.isVideo ? [whatsapp.reminder.videoHint] : []),
+    "",
+    whatsapp.reminder.manageLink,
+    variables.manageUrl,
+    "",
+    whatsapp.contactPro,
+  ].join("\n");
+  const buttons = [whatsapp.button.confirm, whatsapp.button.cancel];
+  if (options.isVideo) buttons.push(whatsapp.button.joinVideo);
+  return { body, footer: whatsapp.footer, buttons };
+}
+
 /**
  * Message `annulation_par_le_professionnel` (ticket 018 : aperçu montré au professionnel sur P6 avant d'annuler ;
  * ticket 021-c : texte envoyé au faux WhatsApp), dans la langue du rendez-vous. Mêmes lignes que le modèle :
@@ -36,13 +88,13 @@ export function buildCancelledByProMessage(
   locale: AppLocale,
   variables: CancelledByProVariables,
 ): WhatsAppMessageText {
-  const { whatsapp, time } = MESSAGES[locale];
+  const { whatsapp } = MESSAGES[locale];
   const body = [
     whatsapp.greeting,
     fill(whatsapp.cancelledByPro.body, {
       proName: variables.proName,
       date: variables.date,
-      time: fill(time.oneZone, { time: variables.time }),
+      time: formatMessageTime(locale, variables.time),
     }),
     whatsapp.cancelledByPro.next,
   ].join("\n");

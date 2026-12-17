@@ -84,7 +84,8 @@ export class CloudApiWhatsAppClient implements WhatsAppClient {
         isTimeout
           ? `WhatsApp : délai d'attente dépassé (${this.timeoutMs} ms).`
           : "WhatsApp : service injoignable.",
-        { isTimeout, cause: error },
+        // Connexion jamais ouverte : la demande n'est pas partie, l'issue est connue (rien d'envoyé).
+        { isTimeout, isOutcomeUnknown: isTimeout || !isConnectionNeverOpened(error), cause: error },
       );
     }
 
@@ -93,7 +94,9 @@ export class CloudApiWhatsAppClient implements WhatsAppClient {
 
     const messageId = readMessageId(body);
     if (!messageId)
-      throw new WhatsAppSendError("UNAVAILABLE", "WhatsApp : réponse illisible (aucun identifiant).");
+      throw new WhatsAppSendError("UNAVAILABLE", "WhatsApp : réponse illisible (aucun identifiant).", {
+        isOutcomeUnknown: true,
+      });
     return { messageId };
   }
 }
@@ -152,7 +155,33 @@ function errorFromResponse(httpStatus: number, body: unknown): WhatsAppSendError
   }
   const kind: WhatsAppSendErrorKind =
     httpStatus === 429 ? "RATE_LIMITED" : httpStatus >= 500 ? "UNAVAILABLE" : "REJECTED";
-  return new WhatsAppSendError(kind, `WhatsApp : envoi refusé (HTTP ${httpStatus}).`);
+  // Panne sans code de Meta (par ex. 502 d'un intermédiaire) : Meta a pu traiter la demande.
+  return new WhatsAppSendError(kind, `WhatsApp : envoi refusé (HTTP ${httpStatus}).`, {
+    isOutcomeUnknown: kind === "UNAVAILABLE",
+  });
+}
+
+/**
+ * Codes d'erreur de Node pour une connexion jamais ouverte (adresse introuvable, refus, réseau absent) : la
+ * demande d'envoi n'a pas pu partir. Toute autre coupure peut survenir après l'envoi de la demande.
+ */
+const CONNECTION_NEVER_OPENED_CODES = new Set([
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+/** `fetch` de Node range la cause réseau dans `cause`, parfois sur plusieurs niveaux. */
+function isConnectionNeverOpened(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && isRecord(current); depth += 1) {
+    if (typeof current.code === "string" && CONNECTION_NEVER_OPENED_CODES.has(current.code)) return true;
+    current = current.cause;
+  }
+  return false;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
