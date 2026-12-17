@@ -1,6 +1,6 @@
 # BUG-015 — Salle de visio : un avertissement disparaît trop tôt ou n'apparaît pas à l'arrivée
 
-- **Statut** : à corriger (revue + QA rouge du 17/12/2026 : un point important, voir « Revue + QA »)
+- **Statut** : en revue (reprise après la revue rouge du 17/12/2026)
 - **Gravité** : mineure (visio encore cachée par l'interrupteur `VIDEO_VISIBLE` ; à corriger avant de l'allumer, ticket 022-z)
 - **Trouvé le** : 17/12/2026, par la QA du ticket 022-e (lecture de code, points M2 et M3) ; réserve de la recette PO du 022-e
 - **Tickets liés** : 022-e (écran C5, états d'erreur), 022-z (essais réels)
@@ -65,6 +65,15 @@ Réalisée le 17/12/2026 (développeur). Aucun texte nouveau, aucune clé nouvel
 - **Salle non vérifiée sur ce poste** (LiveKit sous Docker Desktop, problème connu) : le rendu du bandeau dans la salle est à confirmer par la CI Linux (tests de salle de `visio.spec` et `visio-erreurs`) ; il n'existe pas de test de bout en bout qui provoque un échec de micro ou une connexion faible (logique couverte en unitaire).
 - Le changement d'entrée (caméra essayée même si le micro échoue) : à valider par la revue.
 - **Non vérifié sur appareil** (micro pris par une autre appli, réseau mobile faible) : au 022-z.
+
+### Reprise après la revue rouge (17/12/2026, développeur)
+Branche mise à jour par `git merge qa/BUG-015` (passe de revue et `develop`).
+- **Point important corrigé** (bandeau « connexion faible de l'autre » qui pouvait rester pour toujours) : `watchWeakConnection` annonce **toujours** l'état de départ (`onChange(isWeakConnection(qualité actuelle))`, donc `onChange(false)` pour une nouvelle écoute en bonne qualité) ; son arrêt remet l'état à « pas faible » (`onChange(false)` s'il était faible, même pendant les 5 s de retrait) ; et `useIsWeakConnection` (`video-room.tsx`) remet `weakIdentity` à `null` quand l'écoute s'arrête.
+- **Remarque mineure** : la minuterie de retrait n'était déjà pas relancée à chaque bonne qualité reçue ; un test le prouve maintenant.
+- Tests ajoutés ou modifiés (`video-connection.test.ts`) : « nouvelle écoute en bonne qualité → `onChange(false)` tout de suite » ; « l'autre part avec une connexion faible et revient en bonne qualité : le bandeau ne reste pas » ; « arrêt pendant les 5 s de retrait : état remis à « pas faible » » ; « bonnes qualités répétées : la minuterie de retrait n'est pas relancée ».
+- Contre-épreuves, une par règle, chacune annulée ensuite : état de départ annoncé seulement s'il est faible → « nouvelle écoute en bonne qualité » rouge ; arrêt sans remise à zéro → « arrêt pendant les 5 s de retrait » rouge ; minuterie relancée à chaque bonne qualité → « bonnes qualités répétées » rouge.
+- `pnpm check` : **vert**, 1 629 tests (racine 71, i18n 145, domain 478, integrations 125, db 216, web 554, jobs 40), build.
+- E2E (`E2E_PORT=3271`, `visio-erreurs`) : le passage filtré « hors salle » n'a lancé que les 6 tests CA5. Ils entrent dans la salle : rouges, comme prévu sur ce poste. La base partagée a encore coupé pendant ce passage (`Connection terminated`) : pas d'autre essai. La reprise ne touche que la logique de la salle (aucune page d'avant la salle). Tests de salle **à confirmer par la CI** (Linux).
 
 ## Tests
 - Unitaires : échec du micro puis caméra coupée avec succès → bandeau toujours présent ; échec du micro puis micro rallumé → bandeau retiré. Qualité « faible » au montage → bandeau présent.

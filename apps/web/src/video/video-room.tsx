@@ -225,10 +225,16 @@ function useIsWeakConnection(participant: Participant | undefined): boolean {
   const [weakIdentity, setWeakIdentity] = useState<string | null>(null);
   useEffect(() => {
     if (!participant) return;
-    // La qualité déjà connue à l'arrivée compte aussi, pas seulement ses changements (BUG-015).
-    return watchWeakConnection(participant, (isWeak) =>
+    // La qualité déjà connue à l'arrivée compte aussi, pas seulement ses changements (BUG-015). L'état de départ
+    // est toujours annoncé.
+    const stop = watchWeakConnection(participant, (isWeak) =>
       setWeakIdentity(isWeak ? participant.identity : null),
     );
+    return () => {
+      stop();
+      // L'écoute s'arrête (l'autre part, même pendant les 5 s de retrait) : rien ne reste pour son nom.
+      setWeakIdentity(null);
+    };
   }, [participant]);
   return participant !== undefined && weakIdentity === participant.identity;
 }

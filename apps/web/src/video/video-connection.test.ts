@@ -161,14 +161,52 @@ describe("bandeau « connexion faible » au fil de la visio", () => {
     expect(onChange).toHaveBeenLastCalledWith(false);
   });
 
-  it("arrêt : plus d'écoute ni de minuterie en attente", () => {
+  it("arrêt pendant les 5 s de retrait : état remis à « pas faible », plus d'écoute ni de minuterie", () => {
     const participant = fakeParticipant(ConnectionQuality.Poor);
     const onChange = vi.fn();
     const stop = watchWeakConnection(participant.source, onChange);
     participant.change(ConnectionQuality.Good);
     stop();
+    expect(onChange).toHaveBeenLastCalledWith(false);
     expect(participant.isListening()).toBe(false);
+    const callsAfterStop = onChange.mock.calls.length;
     vi.advanceTimersByTime(NETWORK_NOTICE_HOLD_MS * 2);
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenCalledTimes(callsAfterStop);
+  });
+
+  it("nouvelle écoute en bonne qualité (l'autre revient sous le même nom) : `onChange(false)` tout de suite", () => {
+    const onChange = vi.fn();
+    watchWeakConnection(fakeParticipant(ConnectionQuality.Good).source, onChange);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("l'autre part avec une connexion faible et revient en bonne qualité : le bandeau ne reste pas", () => {
+    // Même fonction de rappel pour les deux écoutes, comme l'état du composant (une seule identité suivie).
+    let isShown = false;
+    const onChange = (isWeak: boolean) => {
+      isShown = isWeak;
+    };
+    const first = fakeParticipant(ConnectionQuality.Poor);
+    const stopFirst = watchWeakConnection(first.source, onChange);
+    expect(isShown).toBe(true);
+    stopFirst();
+    watchWeakConnection(fakeParticipant(ConnectionQuality.Excellent).source, onChange);
+    expect(isShown).toBe(false);
+    vi.advanceTimersByTime(NETWORK_NOTICE_HOLD_MS * 2);
+    expect(isShown).toBe(false);
+  });
+
+  it("bonnes qualités répétées : la minuterie de retrait n'est pas relancée", () => {
+    const participant = fakeParticipant(ConnectionQuality.Poor);
+    const onChange = vi.fn();
+    watchWeakConnection(participant.source, onChange);
+    participant.change(ConnectionQuality.Good);
+    for (let elapsedMs = 0; elapsedMs < NETWORK_NOTICE_HOLD_MS - 1_000; elapsedMs += 1_000) {
+      vi.advanceTimersByTime(1_000);
+      participant.change(ConnectionQuality.Excellent);
+    }
+    vi.advanceTimersByTime(1_000);
+    expect(onChange).toHaveBeenLastCalledWith(false);
   });
 });

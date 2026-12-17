@@ -85,7 +85,9 @@ export type QualitySource = {
 /**
  * Suit la connexion d'une personne pour le bandeau « connexion faible » : `onChange(true)` dès qu'elle est faible ou
  * perdue, **y compris à l'arrivée** (qualité déjà connue avant le premier changement, BUG-015), `onChange(false)`
- * seulement après `NETWORK_NOTICE_HOLD_MS` de bonne connexion. Rend la fonction qui arrête l'écoute et la minuterie.
+ * seulement après `NETWORK_NOTICE_HOLD_MS` de bonne connexion (minuterie lancée une fois, pas relancée à chaque
+ * bonne qualité reçue). L'état de départ est toujours annoncé. Rend la fonction qui arrête l'écoute et la minuterie,
+ * et remet l'état à « pas faible ».
  */
 export function watchWeakConnection(source: QualitySource, onChange: (isWeak: boolean) => void): () => void {
   let isWeak = false;
@@ -106,11 +108,19 @@ export function watchWeakConnection(source: QualitySource, onChange: (isWeak: bo
       }, NETWORK_NOTICE_HOLD_MS);
     }
   };
-  onQuality(source.connectionQuality);
+  // État de départ toujours annoncé, faible ou non : une nouvelle écoute (l'autre qui revient sous le même nom)
+  // ne doit jamais hériter du bandeau de la précédente (revue du BUG-015).
+  isWeak = isWeakConnection(source.connectionQuality);
+  onChange(isWeak);
   source.on(ParticipantEvent.ConnectionQualityChanged, onQuality);
   return () => {
     source.off(ParticipantEvent.ConnectionQualityChanged, onQuality);
     clearTimeout(timer);
     timer = undefined;
+    // Arrêt (même pendant les 5 s de retrait) : l'état revient à « pas faible », rien ne reste affiché.
+    if (isWeak) {
+      isWeak = false;
+      onChange(false);
+    }
   };
 }
