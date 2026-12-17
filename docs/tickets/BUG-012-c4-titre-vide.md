@@ -1,6 +1,6 @@
 # BUG-012 — Écran C4 « Votre rendez-vous » : titre de la page vide au contrôle d'accessibilité, après « Je confirme » ou « Oui, annuler » (tests instables en CI)
 
-- **Statut** : revue + QA verte (17/12/2026)
+- **Statut** : corrigé — fusionné dans develop (2026-12-17, PR #56)
 - **Gravité** : mineure (tests de bout en bout instables en CI ; rien de perceptible pour l'utilisateur : le titre manque quelques millisecondes)
 - **Trouvé le** : 17/12/2026, par la CI de `develop` (fusion de la PR #50, ticket 021-e) puis la CI de PR suivantes
 - **Tickets liés** : 021-e (écran C4), 018 (fusionné juste avant)
