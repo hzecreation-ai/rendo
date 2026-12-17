@@ -339,3 +339,34 @@ export function RetryIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** Barres de réseau : connexion faible ou coupée (écran C5, ticket 022-e ; maquette, planches 4a et 4c). */
+export function SignalIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M5 19v-2M10 19v-5M15 19v-8M20 19V5" />
+    </Icon>
+  );
+}
+
+/** Fenêtre de navigateur : « Ouvrez ce lien dans Chrome ou Safari » (écran C5, ticket 022-e, planche 4d). */
+export function BrowserIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <path d="M3 9h18M6.5 6.8h.01M9 6.8h.01" />
+    </Icon>
+  );
+}
+
+/** Deux personnes : « Il y a déjà deux personnes dans cette visio » (écran C5, ticket 022-e, planche 4i). */
+export function PeopleIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3 19.5c.8-3 3.2-4.8 6-4.8s5.2 1.8 6 4.8" />
+      <circle cx="17" cy="9" r="2.6" />
+      <path d="M16.5 14.6c2.3.2 4 1.8 4.5 4.4" />
+    </Icon>
+  );
+}

@@ -75,6 +75,9 @@
   --color-room-level: unset;
   --color-room-scrim: unset;
   --color-room-panel: unset;
+  --color-room-warning: unset;
+  --color-room-warning-bg: unset;
+  --color-room-veil: unset;
 
   /* Arrondis, ombre, polices */
   --radius-control: unset;
