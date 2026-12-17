@@ -59,6 +59,22 @@
   --color-bubble-text: unset;
   --color-bubble-muted: unset;
   --color-bubble-border: unset;
+  /* Salle de visio, commune à tous les thèmes (ticket 022-c) */
+  --color-room-bg: unset;
+  --color-room-tile: unset;
+  --color-room-text: unset;
+  --color-room-muted: unset;
+  --color-room-button: unset;
+  --color-room-button-border: unset;
+  --color-room-raised: unset;
+  --color-room-off: unset;
+  --color-on-room-off: unset;
+  --color-room-hangup: unset;
+  --color-on-room-hangup: unset;
+  --color-room-focus: unset;
+  --color-room-level: unset;
+  --color-room-scrim: unset;
+  --color-room-panel: unset;
 
   /* Arrondis, ombre, polices */
   --radius-control: unset;
@@ -112,5 +128,10 @@
   [data-theme] :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 3px;
+  }
+
+  /* Salle de visio (ticket 022-c ; maquette C5, partie 6) : contour blanc sur le fond sombre, dans tous les thèmes. */
+  [data-theme] [data-video-room] :focus-visible {
+    outline-color: var(--color-room-focus);
   }
 }

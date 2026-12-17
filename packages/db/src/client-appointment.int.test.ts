@@ -152,6 +152,21 @@ describe("rendez-vous lu par le lien MANAGE (C4)", () => {
     expect(await findManagedAppointment(db, "hash-inconnu", NOW)).toBeNull();
   });
 
+  it("usage JOIN_VIDEO (écran C5, ticket 022-c) : lit le rendez-vous de son lien, jamais celui d'un lien MANAGE", async () => {
+    const appointment = await createAppointment({ mode: "VIDEO" });
+    const videoHash = await manageLinkHash(appointment.id, "JOIN_VIDEO");
+    const managed = await findManagedAppointment(db, videoHash, NOW, "JOIN_VIDEO");
+    expect(managed?.appointmentId).toBe(appointment.id);
+    expect(managed?.mode).toBe("VIDEO");
+    expect(managed?.professional.displayName).toBe("Nadia Tazi");
+    expect(JSON.stringify(managed)).not.toContain("Client secret");
+    expect(
+      await findManagedAppointment(db, await manageLinkHash(appointment.id), NOW, "JOIN_VIDEO"),
+    ).toBeNull();
+    const expiry = new Date(appointment.endsAt.getTime() + 30 * MINUTE_MS);
+    expect(await findManagedAppointment(db, videoHash, expiry, "JOIN_VIDEO")).toBeNull();
+  });
+
   it("refuse le lien d'un professionnel en cours de suppression", async () => {
     const other = await createTestProfessional(db);
     const client = await db.client.create({

@@ -12,9 +12,32 @@ const baseURL = `http://localhost:${port}`;
 // `REMINDERS_VISIBLE` **allumé** (ticket 018 ; le défaut est éteint, décision de l'architecte du 2026-12-16). Seuls
 // les tests marqués `@views-off` (comportement du 016-a) ou `@reminders-on` (écran P6 avec l'aperçu du message
 // d'annulation) y tournent, dans les projets « …-views-off » ; tous les autres restent sur le premier serveur.
+// Ticket 022-c : ce deuxième serveur a aussi la visio **visible** (`VIDEO_VISIBLE`, éteint par défaut) et branchée
+// sur le serveur LiveKit local (tests marqués `@video-on`) ; le premier serveur vérifie qu'elle reste cachée.
 const viewsPort = port + 1;
 const viewsBaseURL = `http://localhost:${viewsPort}`;
-const VIEWS_OFF_TAG = /@views-off|@reminders-on/;
+const VIEWS_OFF_TAG = /@views-off|@reminders-on|@video-on/;
+
+// Serveur LiveKit local (docker-compose.yml, profil `livekit`, ticket 022-a ; service de la CI) : clés publiques
+// du mode développement (`--dev`), pas des secrets. Adresse modifiable par E2E_LIVEKIT_URL.
+const liveKitEnvironment = {
+  LIVEKIT_MODE: "real",
+  LIVEKIT_URL: process.env.E2E_LIVEKIT_URL ?? "ws://127.0.0.1:7880",
+  LIVEKIT_API_KEY: "devkey",
+  LIVEKIT_API_SECRET: "secret",
+};
+
+// Caméra et micro simulés de Chromium (mire et bip), pour les tests de la visio (ticket 022-c, CA7) ; la fenêtre
+// d'autorisation est acceptée d'office (sans ce second réglage, Chromium sans fenêtre répond « non pris en charge »).
+// Les refus sont simulés par les tests eux-mêmes (`tests/helpers/media.ts`). Le son et l'image vont au serveur
+// LiveKit de la même machine : Chromium doit annoncer sa vraie adresse (et non un nom « .local » masqué) et accepter
+// une connexion WebRTC vers sa propre machine. En CI, LiveKit annonce l'adresse de la machine (ci.yml).
+const FAKE_MEDIA_ARGS = [
+  "--use-fake-device-for-media-stream",
+  "--use-fake-ui-for-media-stream",
+  "--allow-loopback-in-peer-connection",
+  "--disable-features=WebRtcHideLocalIpsWithMdns",
+];
 
 // Base des tests de bout en bout (ticket 008) : une base par port, sur le PostgreSQL local de docker-compose.yml
 // (ou celui de la CI), migrée au lancement du site. Deux worktrees qui testent en même temps ne se gênent pas.
@@ -68,7 +91,11 @@ export default defineConfig({
       ] as const
     ).map(([name, device]) => ({
       name: `${name}-views-off`,
-      use: { ...devices[device], baseURL: viewsBaseURL },
+      use: {
+        ...devices[device],
+        baseURL: viewsBaseURL,
+        ...(name.startsWith("chromium") ? { launchOptions: { args: FAKE_MEDIA_ARGS } } : {}),
+      },
       grep: VIEWS_OFF_TAG,
     })),
   ],
@@ -87,7 +114,7 @@ export default defineConfig({
       stderr: "pipe",
     },
     {
-      // Affichages éteints, messages allumés ; base déjà migrée et jeu de démonstration déjà chargé par le premier.
+      // Affichages éteints, messages et visio allumés ; base déjà migrée et jeu de démonstration déjà chargé par le premier.
       command: `pnpm --filter @rdv/web start --port ${viewsPort}`,
       url: viewsBaseURL,
       env: {
@@ -96,6 +123,8 @@ export default defineConfig({
         SITE_URL: viewsBaseURL,
         AGENDA_VIEWS_VISIBLE: "false",
         REMINDERS_VISIBLE: "true",
+        VIDEO_VISIBLE: "true",
+        ...liveKitEnvironment,
       },
       reuseExistingServer: false,
       timeout: 180_000,

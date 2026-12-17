@@ -350,3 +350,19 @@ export function readAppointment(appointmentId: string): StoredAppointment {
       `FROM "Appointment" a WHERE a."id" = '${appointmentId}'`,
   );
 }
+
+/**
+ * Lien personnel de plus pour un rendez-vous déjà créé (ticket 022-c : lien `JOIN_VIDEO` du client pour le rendez-vous
+ * que le professionnel ouvre lui aussi) ; renvoie le jeton en clair (seul son hash est enregistré, ticket 021-b).
+ * Expiration : 30 minutes après la fin du rendez-vous, comme le vrai lien.
+ */
+export function createAccessLinkFor(appointmentId: string, purpose: "MANAGE" | "JOIN_VIDEO"): string {
+  const token = randomBytes(16).toString("base64url");
+  const tokenHash = createHash("sha256").update(token, "utf8").digest("base64url");
+  runSql(
+    `INSERT INTO "AccessLink" ("id", "appointmentId", "purpose", "tokenHash", "expiresAt") ` +
+      `SELECT gen_random_uuid(), "id", '${purpose}', '${tokenHash}', "endsAt" + interval '30 minutes' ` +
+      `FROM "Appointment" WHERE "id" = ${sqlText(appointmentId)};`,
+  );
+  return token;
+}

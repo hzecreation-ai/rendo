@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { AppointmentLinkLayout } from "../../../../components/appointment-link-layout";
 
 /**
- * Pages de `/visio/{jeton}` : thème du professionnel du rendez-vous (ticket 032-b). Aucune page encore : l'écran
- * C5 « Visio » (ticket 022-c) s'ajoutera ici et prendra le bon jeu sans code de plus.
+ * Pages de `/visio/{jeton}` : thème du professionnel du rendez-vous (ticket 032-b), pour l'écran C5 « Visio »
+ * (ticket 022-c).
  */
 export default async function VideoLinkLayout({
   children,

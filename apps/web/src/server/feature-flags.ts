@@ -1,3 +1,5 @@
+import { DEFAULT_IS_VIDEO_VISIBLE } from "@rdv/domain";
+
 /**
  * Interrupteurs des fonctions construites mais encore cachées (ADR 008, point 6). Lus par le serveur à chaque
  * requête, jamais figés dans le JavaScript du navigateur (pas de `NEXT_PUBLIC_`) : changer la variable sur
@@ -44,4 +46,19 @@ export const REMINDERS_VISIBLE_DEFAULT = false;
  */
 export function areRemindersVisible(environment: Environment = process.env): boolean {
   return readSwitch(environment.REMINDERS_VISIBLE, REMINDERS_VISIBLE_DEFAULT);
+}
+
+/**
+ * Valeur de l'interrupteur `VIDEO_VISIBLE` quand la variable est absente ou illisible : **faux** (fiche 022, « Comment
+ * la fonction reste cachée »), la même valeur que celle du choix du modèle de rappel (`DEFAULT_IS_VIDEO_VISIBLE` du
+ * domaine). Posée à `true` sur l'hébergeur au ticket 022-z, avec le vrai service de visio.
+ */
+export const VIDEO_VISIBLE_DEFAULT = DEFAULT_IS_VIDEO_VISIBLE;
+
+/**
+ * La visio (ticket 022) : écran C5 `/visio/{jeton}`, entrée du professionnel `/pro/rendez-vous/{id}/visio` et route
+ * `POST /api/visio/entree` (ticket 022-c). Éteint : ces adresses répondent « introuvable ».
+ */
+export function isVideoVisible(environment: Environment = process.env): boolean {
+  return readSwitch(environment.VIDEO_VISIBLE, VIDEO_VISIBLE_DEFAULT);
 }

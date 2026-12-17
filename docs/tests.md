@@ -836,6 +836,30 @@ Contre-épreuves (revue + QA, 17/12/2026) : `SKIP LOCKED` retiré → 1 rouge ; 
 
 Non couvert : la tâche en recette (offre gratuite sans tâche planifiée) ; envoi réel à Meta (021-z) ; arabe relu par un locuteur natif ; verrou `FOR SHARE` du rendez-vous (ordre seulement, la justesse tient sans lui).
 
+### 7.24 Écran C5 « Visio » : entrée et salle à deux (ticket 022-c) — périmètre point 5, règle de conception 2, décision 46 ; ADR 003 ; architecture 7.1, 8.2 ; maquette `c5-visio.md`
+Fichiers : `apps/web/src/video/media-access.test.ts` (une seule demande, refus, appareil occupé), `apps/web/src/video/video-entry-client.test.ts` (réponse de la route d'entrée), `apps/web/src/server/feature-flags.test.ts` (`VIDEO_VISIBLE`, faux par défaut), `apps/web/src/security-headers.test.ts` (`connect-src`), `apps/web/src/styles/themes/theme-tokens.test.ts` (contrastes de la salle), `packages/db/src/client-appointment.int.test.ts` (usage `JOIN_VIDEO`), `tests/no-video-recording.test.ts` (garde-fou), `e2e/tests/visio.spec.ts` (Chromium, caméra et micro simulés, serveur LiveKit local ; tests `@video-on` sur le deuxième serveur), `e2e/tests/captures-022c.spec.ts` (hors suite, `CAPTURES_DIR`).
+
+Sur Windows avec Docker Desktop, la salle ne s'ouvre presque jamais (messages de LiveKit perdus après l'offre WebRTC) : les cas de la salle se vérifient par la CI (Linux, LiveKit en `--network host`), journaux de `gh run view --job=<id> --log`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T022c-01 | interrupteur éteint | `/visio/{jeton}` et `/pro/rendez-vous/{id}/visio` → 404 (même pour son propre rendez-vous) ; `POST /api/visio/entree` → 404 `NOT_FOUND` | unitaire + e2e (cas du professionnel ajouté par la QA) |
+| T022c-02 | cloisonnement | professionnel A sur la visio d'un rendez-vous de B ou d'un rendez-vous sur place → 404, sans nom du client ; route d'entrée → `NOT_FOUND` | intégration (022-b) + e2e (QA) |
+| T022c-03 | lien | jeton `JOIN_VIDEO` valable → entrée au thème du pro ; inconnu, expiré ou `MANAGE` → « lien plus valable » de C4 | intégration + e2e |
+| T022c-04 | demande d'accès (CA1) | une seule demande caméra + micro dès l'arrivée, explication pendant l'attente (`role="status"`), « Entrer » `aria-disabled` ; après un refus, pas de seconde fenêtre pour le micro seul | unitaire + e2e |
+| T022c-05 | entrée prête (CA1) | aperçu en miroir « Votre image », bascules `aria-pressed` au mot changeant, une seule action principale, aucun champ ; caméra coupée avant d'entrer → caméra coupée en salle | e2e |
+| T022c-06 | refus (CA4) | caméra refusée → `cameraDenied` (`role="alert"`), « Entrer sans caméra » → salle caméra coupée, micro allumé ; tout refusé → « Réessayer » principal, « Entrer quand même » | e2e (salle : CI) |
+| T022c-07 | salle à deux (CA2) | chacun voit l'image nommée de l'autre, entière (`contain`) ; trois boutons ≥ 56 px, ordre Micro, Caméra, Raccrocher, inversé en arabe ; arrivée et départ annoncés ; caméra coupée → initiales et « Caméra coupée » chez l'autre | e2e (CI) |
+| T022c-08 | raccrocher | sans confirmation ; titre « Vous avez quitté la visio » focalisé ; « Revenir dans la visio » rentre directement avec les choix d'avant ; professionnel : un seul « Retour au rendez-vous » (plein) | e2e (CI) |
+| T022c-09 | jamais d'enregistrement | aucune API d'enregistrement dans le code ; jeton d'accès en mémoire seulement, jamais journalisé | garde-fou + lecture |
+| T022c-10 | accessibilité, thèmes | axe sans violation bloquante : entrée dans les trois thèmes, fr et ar, refus ; salle fr et ar ; focus sur Micro à l'entrée en salle | e2e |
+| T022c-11 | 320 px, police 200 % | entrée sans débordement ; salle : message d'attente entier, mots des commandes lisibles | e2e « salle à 320 px avec la police à 200 % » (panneau dans le cadre, aucun mot coupé ; contre-épreuve : rouge avec l'ancien code) + captures de la CI ; corrigé le 17/12/2026 (seconde passe) |
+| T022c-12 | langue du rendez-vous | sans cookie, `/visio/{jeton}` dans la langue du rendez-vous | e2e désactivé (BUG-013) |
+
+Contre-épreuves (revue + QA, 17/12/2026) : contrôle de l'interrupteur retiré de la page du professionnel → T022c-01 rouge ; condition « en visio » retirée de la lecture du rendez-vous → T022c-02 rouge ; test BUG-013 réactivé → rouge (`lang` « fr ») ; tout annulé, `git diff` vide.
+
+Non couvert : salle sur un poste Windows ; WebKit et iPhone (pas de caméra simulée) ; téléphone Android du porteur ; paysage du téléphone (lecture seule) ; lecteur d'écran à la main ; arabe relu par un locuteur natif ; captures de la salle et de la page de fin (à obtenir par la CI).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test:e2e": "pnpm --filter @rdv/web build && playwright test"
+    "test:e2e": "pnpm --filter @rdv/web build:e2e && playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

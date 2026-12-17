@@ -63,6 +63,22 @@ const COMMON_TOKENS = [
   "--color-bubble-text",
   "--color-bubble-muted",
   "--color-bubble-border",
+  // Salle de visio (maquette C5, planche 7 ; ticket 022-c).
+  "--color-room-bg",
+  "--color-room-tile",
+  "--color-room-text",
+  "--color-room-muted",
+  "--color-room-button",
+  "--color-room-button-border",
+  "--color-room-raised",
+  "--color-room-off",
+  "--color-on-room-off",
+  "--color-room-hangup",
+  "--color-on-room-hangup",
+  "--color-room-focus",
+  "--color-room-level",
+  "--color-room-scrim",
+  "--color-room-panel",
 ].sort();
 
 /** Police du système (ticket 032-b, CA10) : variable commune, pas un jeton de thème (themes.md, partie 3, inchangée). */
@@ -251,6 +267,24 @@ const COMMON_TEXT_PAIRS: Array<[foreground: string, background: string]> = [
   // Bulle de l'aperçu du message WhatsApp (ticket 018).
   ["--color-bubble-text", "--color-bubble-bg"],
   ["--color-bubble-muted", "--color-bubble-bg"],
+  // Salle de visio (maquette C5, planche 7) : textes sur le fond, sur un bouton allumé, sur un bouton coupé.
+  ["--color-room-text", "--color-room-bg"],
+  ["--color-room-text", "--color-room-tile"],
+  ["--color-room-muted", "--color-room-bg"],
+  ["--color-room-muted", "--color-room-tile"],
+  ["--color-room-text", "--color-room-button"],
+  ["--color-room-text", "--color-room-raised"],
+  ["--color-on-room-off", "--color-room-off"],
+];
+
+/** Salle de visio : bords, boutons et contour du focus (≥ 3:1, éléments d'interface). */
+const COMMON_NON_TEXT_PAIRS: Array<[foreground: string, background: string]> = [
+  ["--color-room-button-border", "--color-room-bg"],
+  ["--color-room-hangup", "--color-room-bg"],
+  ["--color-on-room-hangup", "--color-room-hangup"],
+  ["--color-room-off", "--color-room-bg"],
+  ["--color-room-focus", "--color-room-bg"],
+  ["--color-room-focus", "--color-room-button"],
 ];
 
 function failingPairs(
@@ -277,6 +311,11 @@ describe("contrastes des jeux de valeurs (CA6, formule WCAG 2)", () => {
   it("les couleurs communes atteignent 4,5:1", () => {
     const common = new Map(parseTokenBlocks(readCss("common.css"))[0]!.tokens);
     expect(failingPairs(common, COMMON_TEXT_PAIRS, 4.5, "commun")).toEqual([]);
+  });
+
+  it("salle de visio : bords, boutons et focus atteignent 3:1 (ticket 022-c)", () => {
+    const common = new Map(parseTokenBlocks(readCss("common.css"))[0]!.tokens);
+    expect(failingPairs(common, COMMON_NON_TEXT_PAIRS, 3, "salle")).toEqual([]);
   });
 
   for (const theme of THEME_SETS) {
