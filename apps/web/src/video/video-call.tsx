@@ -6,6 +6,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { Button, buttonClassName } from "../components/ui/button";
 import { CheckIcon, VideoIcon } from "../components/ui/icons";
 import { afterDisconnect } from "./video-connection";
+import type { DeviceFailures } from "./video-device-failures";
 import type { VideoEntryBody } from "./video-entry-client";
 import type { VideoCallLabels } from "./video-labels";
 import { type MediaChoice, VideoPrejoin } from "./video-prejoin";
@@ -34,7 +35,7 @@ export type VideoCallInitialState =
 
 type Phase =
   | { kind: "PREJOIN"; isRejoining: boolean }
-  | { kind: "ROOM"; room: Room; hasMediaFailed: boolean }
+  | { kind: "ROOM"; room: Room; deviceFailures: DeviceFailures }
   | { kind: "LEFT" }
   | { kind: "OPENED_ELSEWHERE" }
   | { kind: "CONNECTION_LOST" }
@@ -151,9 +152,9 @@ export function VideoCall({
   /** Annonce polie, dans une zone toujours présente (« La visio est ouverte. » quand « trop tôt » s'ouvre). */
   const [announcement, setAnnouncement] = useState("");
 
-  const onEntered = useCallback((room: Room, entered: MediaChoice, hasMediaFailed: boolean) => {
+  const onEntered = useCallback((room: Room, entered: MediaChoice, deviceFailures: DeviceFailures) => {
     setChoice(entered);
-    setPhase({ kind: "ROOM", room, hasMediaFailed });
+    setPhase({ kind: "ROOM", room, deviceFailures });
   }, []);
   const onUnsupported = useCallback(() => setPhase({ kind: "UNSUPPORTED" }), []);
   const onRoomFull = useCallback(() => setPhase({ kind: "ROOM_FULL" }), []);
@@ -189,7 +190,7 @@ export function VideoCall({
         <VideoRoomView
           otherName={otherName}
           labels={labels}
-          hasMediaFailed={phase.hasMediaFailed}
+          initialDeviceFailures={phase.deviceFailures}
           onHangUp={() => {
             // Choix gardés pour « Revenir dans la visio ».
             const local = phase.room.localParticipant;

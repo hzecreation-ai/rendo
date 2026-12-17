@@ -1,6 +1,7 @@
 import {
   ConnectionQuality,
   DisconnectReason,
+  ParticipantEvent,
   type ReconnectContext,
   type ReconnectPolicy,
 } from "livekit-client";
@@ -67,3 +68,49 @@ export function networkNoticeOf(isOwnWeak: boolean, isOtherWeak: boolean): Netwo
  * clignoter (ni annoncer sans cesse par le lecteur d'écran).
  */
 export const NETWORK_NOTICE_HOLD_MS = 5_000;
+
+/** Ce qu'il faut d'une personne de la salle (`Participant` de LiveKit) pour suivre sa qualité de connexion. */
+export type QualitySource = {
+  connectionQuality: ConnectionQuality;
+  on(
+    event: ParticipantEvent.ConnectionQualityChanged,
+    listener: (quality: ConnectionQuality) => void,
+  ): unknown;
+  off(
+    event: ParticipantEvent.ConnectionQualityChanged,
+    listener: (quality: ConnectionQuality) => void,
+  ): unknown;
+};
+
+/**
+ * Suit la connexion d'une personne pour le bandeau « connexion faible » : `onChange(true)` dès qu'elle est faible ou
+ * perdue, **y compris à l'arrivée** (qualité déjà connue avant le premier changement, BUG-015), `onChange(false)`
+ * seulement après `NETWORK_NOTICE_HOLD_MS` de bonne connexion. Rend la fonction qui arrête l'écoute et la minuterie.
+ */
+export function watchWeakConnection(source: QualitySource, onChange: (isWeak: boolean) => void): () => void {
+  let isWeak = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const onQuality = (quality: ConnectionQuality) => {
+    if (isWeakConnection(quality)) {
+      clearTimeout(timer);
+      timer = undefined;
+      if (!isWeak) {
+        isWeak = true;
+        onChange(true);
+      }
+    } else if (isWeak && timer === undefined) {
+      timer = setTimeout(() => {
+        timer = undefined;
+        isWeak = false;
+        onChange(false);
+      }, NETWORK_NOTICE_HOLD_MS);
+    }
+  };
+  onQuality(source.connectionQuality);
+  source.on(ParticipantEvent.ConnectionQualityChanged, onQuality);
+  return () => {
+    source.off(ParticipantEvent.ConnectionQualityChanged, onQuality);
+    clearTimeout(timer);
+    timer = undefined;
+  };
+}

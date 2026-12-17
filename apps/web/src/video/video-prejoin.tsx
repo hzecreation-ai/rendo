@@ -24,6 +24,7 @@ import {
   toMicPermission,
 } from "./media-access";
 import { type VideoEntryBody, entryRefusalScreen, requestVideoEntry } from "./video-entry-client";
+import { type DeviceFailures, deviceFailuresAtEntry } from "./video-device-failures";
 import type { VideoCallLabels } from "./video-labels";
 import { createVideoRoom } from "./video-room-options";
 import { isVideoSupported, readBrowserVideoFeatures } from "./video-support";
@@ -163,8 +164,8 @@ export function VideoPrejoin({
   entry: VideoEntryBody;
   initialChoice: MediaChoice;
   autoEnter: boolean;
-  /** `hasMediaFailed` : le micro ou la caméra choisis n'ont pas pu être allumés dans la salle. */
-  onEntered: (room: Room, choice: MediaChoice, hasMediaFailed: boolean) => void;
+  /** `deviceFailures` : le micro ou la caméra choisis qui n'ont pas pu être allumés dans la salle. */
+  onEntered: (room: Room, choice: MediaChoice, deviceFailures: DeviceFailures) => void;
   /** Navigateur qui ne permet pas la visio (fonctions absentes) : aucune demande d'accès n'est faite. */
   onUnsupported: () => void;
   onRoomFull: () => void;
@@ -227,26 +228,30 @@ export function VideoPrejoin({
       stopTracks({ audio, video });
       const shouldPublishMic = Boolean(audio) && isMicOn;
       const shouldPublishCamera = Boolean(video) && withCamera && isCameraOn;
-      let hasMediaFailed = false;
-      try {
-        if (shouldPublishMic) {
-          await room.localParticipant.setMicrophoneEnabled(
-            true,
-            micDeviceId ? { deviceId: micDeviceId } : undefined,
-          );
-        }
-        if (shouldPublishCamera) {
-          await room.localParticipant.setCameraEnabled(
-            true,
-            cameraDeviceId ? { deviceId: cameraDeviceId } : undefined,
-          );
-        }
-      } catch {
-        // Entré quand même, avec un message dans la salle : les boutons Micro et Caméra permettent de réessayer.
-        hasMediaFailed = true;
-      }
+      // Chaque appareil est essayé à part, et son échec noté à part (BUG-015) : entré quand même, avec un message
+      // dans la salle ; les boutons Micro et Caméra permettent de réessayer.
+      const hasMicFailed = shouldPublishMic
+        ? await room.localParticipant
+            .setMicrophoneEnabled(true, micDeviceId ? { deviceId: micDeviceId } : undefined)
+            .then(
+              () => false,
+              () => true,
+            )
+        : false;
+      const hasCameraFailed = shouldPublishCamera
+        ? await room.localParticipant
+            .setCameraEnabled(true, cameraDeviceId ? { deviceId: cameraDeviceId } : undefined)
+            .then(
+              () => false,
+              () => true,
+            )
+        : false;
       room.startAudio().catch(() => undefined);
-      onEntered(room, { isMicOn: shouldPublishMic, isCameraOn: shouldPublishCamera }, hasMediaFailed);
+      onEntered(
+        room,
+        { isMicOn: shouldPublishMic, isCameraOn: shouldPublishCamera },
+        deviceFailuresAtEntry({ hasMicFailed, hasCameraFailed }),
+      );
     },
     [entry, isMicOn, isCameraOn, onEntered, onRoomFull],
   );
