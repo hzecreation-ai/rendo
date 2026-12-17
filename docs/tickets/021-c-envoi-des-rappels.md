@@ -1,6 +1,6 @@
 # Ticket 021-c — Tâche planifiée : envoi des rappels dus et du message d'annulation
 
-- **Statut** : revue + QA verte (17/12/2026) ; recette PO à faire
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #55)
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
@@ -87,6 +87,8 @@ Fixés par le PO le 2026-12-16 (`docs/revues/2026-12-16-maquettes-etape-5-po.md`
 Aucune.
 
 ## Décisions
+- 2026-12-17, PO (question (a) du développeur, recette) : **accepté**. Le rappel de la veille est sauté (`SKIPPED`) dès que l'heure du rappel « une heure avant » est atteinte. Raisons : deux messages identiques à quelques minutes d'écart fatiguent le client et ressemblent à une erreur ; le rappel « une heure avant » suffit alors ; avant H-1, un rappel de la veille en retard reste juste, puisqu'il donne la date et l'heure et jamais « demain » (S-018). Pas de seuil plus fin (« sauter si H-1 part dans moins de N minutes ») : plus compliqué, sans gain visible. [P] (S-055)
+- 2026-12-17, PO (question (b) du développeur, recette) : **accepté tel quel**, conforme à l'architecture 8.1. La fenêtre de 30 minutes reste comptée depuis l'heure où le message était dû. Conséquence admise : si la tâche a été arrêtée plus de 30 minutes, un premier échec passager est définitif ; il faut deux événements rares en même temps, et le professionnel voit l'échec (021-f) et peut prévenir son client. Point à surveiller au pilote : une reprise après un arrêt envoie beaucoup de messages d'un coup, ce qui rend une limite de Meta (`RATE_LIMITED`) plus probable justement dans ce cas ; si le pilote montre de tels échecs, rouvrir pour compter la fenêtre depuis la première tentative (garder alors l'heure de la **première** tentative). [P] (S-056)
 - 2026-12-16, architecte (question du chef de projet sur S-046 et le message d'annulation) : la tâche planifiée **ne lit pas `REMINDERS_VISIBLE`** ; cet interrupteur ne règle que ce que disent les écrans (P6 au 018, carte du 021-f). Le message d'annulation est **toujours créé** par l'annulation (018, CA3), quelle que soit la position de l'interrupteur, et la tâche le traite comme les rappels : il part là où `WHATSAPP_MODE` l'envoie (au faux tant que ce n'est pas `real`), avec les règles CA4 à CA6 (rendez-vous commencé → `SKIPPED`). Raison : une seule règle pour tous les messages, et la trace en base reste juste quand on allume. La cohérence « l'écran promet un envoi seulement si le message part » est tenue par la configuration : `REMINDERS_VISIBLE=true` n'est posé sur Render **qu'avec** `WHATSAPP_MODE=real` (021-z en recette, 028 en production ; détail au ticket 018). Langue du message : la `locale` du `Reminder` (langue du rendez-vous, voir 021-e). Conséquence à noter au 021-z : en recette, les messages encore `PLANNED` et dus au moment de passer en `real` partiront vraiment au premier passage (aux seuls numéros autorisés par le numéro de test de Meta) ; sans effet en production, où il n'y a aucun rendez-vous avant.
 - 2026-12-16, architecte (question du chef de projet sur la purge du ticket 021-b, CA4) : **une seule tâche planifiée pour tout `apps/jobs`** (option b), ce que prévoyait déjà l'architecture (partie 4 : « tâche planifiée : envoi des rappels dus, purge des jetons expirés »).
   - **Ce que fait ce ticket** : un point d'entrée unique de `run-job.mjs` (nom au choix du développeur, par ex. `scheduled`) qui, à chaque passage, envoie les messages dus, puis, **si l'heure GMT est 3 h** (passages de 03:00 à 03:55), lance `daily-purge` (liens personnels expirés, ticket 021-b) et la purge des compteurs de limitation de débit (`deleteExpiredRateLimitCounters`, décision du 2026-12-15). Les purges sont sans effet quand il n'y a plus rien à effacer : les douze passages de cette heure-là ne coûtent rien de plus et une heure de passage retardée ne fait pas sauter la purge du jour. Aucun état à garder, aucune tâche de plus. Un échec de purge est journalisé (sans jeton ni numéro) et n'empêche jamais l'envoi des rappels : les rappels passent en premier. Test : purge lancée à 03:00 et 03:55 GMT, pas à 02:55 ni à 04:00 (horloge simulée).
@@ -225,7 +227,24 @@ Points demandés :
 - Lanceur réel `node scripts/run-job.mjs scheduled` : pas rejoué par la QA (essayé par le développeur sur une base jetable).
 - Aucun envoi réel à Meta (021-z) ; arabe non relu par un locuteur natif ; WebKit non rejoué pour les bout en bout (CI).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (17/12/2026)
+
+**Verdict : accepté (vert).** Recette **sur dossier** : lecture de la fiche (réalisation, revue + QA), de `docs/design/maquettes/messages-whatsapp.md`, des clés `packages/i18n/src/messages/{fr,ar}/whatsapp.json` et `time.json`, de `packages/i18n/src/whatsapp-messages.ts`, `packages/domain/src/reminders/reminder-dispatch.ts`, `apps/jobs/src/send-due-reminders.ts` et des fonctions de date et d'heure (`formatAgendaDay`, `formatTimeOfDay`). Pas d'essai sur appareil (rien de visible à l'écran ; aucun envoi réel avant le 021-z).
+
+**1. Messages reconstruits avec les variables envoyées** (rendez-vous du mercredi 16 décembre à 16 h, professionnelle « Nadia Tazi ») :
+- Rappel, français : « Bonjour, / Rappel de votre rendez-vous avec Nadia Tazi le *mercredi 16 décembre à 16 h 00 (heure du Maroc, GMT)*. / Vous pouvez le confirmer ou l'annuler avec les boutons ci-dessous. / Voir votre rendez-vous : / https://rendo.ma/rdv/… / Pour toute question, contactez directement votre professionnel. » ✅ identique au texte fixé et au rendu de la maquette.
+- Rappel, arabe : « مرحبًا، / تذكير بموعدكم مع Nadia Tazi يوم *الأربعاء 16 دجنبر على الساعة 16:00 (بتوقيت المغرب، GMT)*. / … » ✅ (vouvoiement au pluriel de politesse : موعدكم، يمكنكم، تواصلوا ; chiffres occidentaux ; mois « دجنبر » de l'usage marocain).
+- Annulation, français : « Bonjour, / Nadia Tazi a annulé votre rendez-vous du mercredi 16 décembre à 16 h 00 (heure du Maroc, GMT). / Pour un autre rendez-vous, contactez directement votre professionnel. » ✅ ; arabe : « تم إلغاء موعدكم المقرر يوم الأربعاء 16 دجنبر على الساعة 16:00 (بتوقيت المغرب، GMT) من طرف Nadia Tazi. » ✅
+- Vérifié : la mention « heure du Maroc, GMT » vient de `time.oneZone`, une seule fois, et l'heure est toujours calculée en `Africa/Casablanca`, quel que soit le fuseau du client (décisions 25 et 26) ✅ ; la date est sans année, en minuscules, dans la langue du rendez-vous (`Reminder.locale`, S-025), comme le modèle Meta (`language: locale`) ✅ ; aucun « demain » ni « dans une heure » (S-018) ✅ ; aucun nom du client (S-041) ✅ ; « 16 h 00 » avec espaces insécables, et U+00A0 présentes dans « Voir votre rendez-vous : » et « « Rejoindre la visio » : » (S-038, S-043) ✅ ; nom du professionnel nettoyé des retours à la ligne (règle de Meta) ✅ ; corps qui ne commence ni ne finit par une variable (« Bonjour, » en tête, phrase fixe en fin ; R14) ✅ ; boutons et pied conformes ✅.
+- Un rappel dont l'heure est déjà passée au moment de la réservation est créé `SKIPPED` (ticket 004) : cohérent avec S-005 et la réponse (a).
+
+**2. Questions du développeur** : (a) et (b) acceptées, réponses datées dans « Décisions » ; registre : S-055 et S-056.
+
+**Réserves** : aucune qui demande un changement de code. Rappels hors de ce ticket, déjà connus :
+- arabe des trois modèles à faire relire par un locuteur natif **avant le dépôt chez Meta** (021-z) ;
+- au 021-f, afficher l'état du message d'après son statut seul (remarque mineure de la QA : un rappel sauté peut garder un `errorCode`) ;
+- au pilote, surveiller les échecs `RATE_LIMITED` / `UNAVAILABLE` après une reprise de la tâche (S-056) ;
+- vérification « en recette » (CA8) après le passage de la recette en payant.
 
 ## PR
 - 2026-12-14, chef de projet : décision 26 du porteur : sur les écrans du client et dans les rappels, le fuseau est précisé : « heure du Maroc, GMT » (fr) / « بتوقيت المغرب، GMT » (ar, à faire relire) ; aucune mention de l'heure sur les écrans du professionnel.
