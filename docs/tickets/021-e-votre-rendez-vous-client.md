@@ -181,7 +181,36 @@ Mineur :
 - Suite e2e complète : laissée à la CI (décision 43).
 - 31 des 38 captures non relues une à une.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (17/12/2026)
+
+**Verdict : recette PO verte.** Faite **sur dossier** : relecture de la fiche, des fichiers `clientAppointment.json` (fr et ar) et de 12 captures sur 38 (réservé A fr téléphone et ordinateur, réservé B ar téléphone, 1c, 1d, 1e, 1f ar, 1g, 1h, 1i, 3a fr+ar). **Non vérifié sur appareil** (Android, navigateur intégré de WhatsApp, iPhone).
+
+### Textes
+- Les 25 clés de `clientAppointment.*` sont, en fr comme en ar, **exactement** celles de la table « Textes exacts » (fixées le 2026-12-16), y compris « أؤكد الموعد » (S-042) et « من حجزتم عنده » dans `linkExpired.text`. Insécables du français visibles sur les captures (« rendez-vous ? », « ici : ») (S-038).
+- Heure : « 16 h 00 (heure du Maroc, GMT) » / « 16:00 (بتوقيت المغرب، GMT) », date entière, ni « aujourd'hui » ni « demain » (décisions 25 et 26, S-026).
+- Aucun numéro du professionnel, aucune donnée du client sur l'écran.
+
+### États : ce que le client comprend
+| État | Ce qu'il voit | Avis |
+|---|---|---|
+| Réservé | « Réservé », la phrase, « Je confirme » plein, « Annuler le rendez-vous » à contour framboise | juste : l'action pleine est positive |
+| Confirmé (juste après) | message vert « Merci, votre rendez-vous est confirmé. », « Confirmé », seul « Annuler » | juste |
+| Confirmation d'annulation | la carte reste, encadré framboise avec la question, « Oui, annuler » / « Non, garder le rendez-vous » | juste : le client voit ce qu'il annule |
+| Annulé par le client | message vert, jour et heure barrés, « Choisir un autre créneau » | juste ; pas de promesse que le pro est prévenu autrement que par son agenda |
+| Annulé par le pro | « Ce rendez-vous a été annulé par {nom}. », « Choisir un autre créneau » | juste |
+| Commencé | message d'information, aucun bouton, « prévenez directement {nom} » | juste ; l'étiquette garde le statut (« Confirmé ») et la phrase dit que c'est commencé : pas de contradiction |
+| Passé | « Passé », « Choisir un autre créneau » | juste |
+| Lien plus valable | identité du produit, fr puis ar si la langue n'est pas connue, sans bouton d'accueil | juste ; même texte pour lien expiré, inconnu ou mal formé, sans dire lequel (pas de fuite d'information) |
+
+### Écarts à la maquette : tranchés [P]
+1. **Erreur « demande non envoyée » au-dessus des boutons** (et non en haut de la page) : **accepté**. Sur téléphone, avec la barre fixe, elle apparaît là où le client vient d'appuyer ; en haut de la page, elle pourrait être hors de l'écran. Elle reste annoncée (`role="alert"`). La maquette est à mettre à jour sur ce point (designer, sans urgence).
+2. **Icônes de la carte masquées à 375 px** : **accepté**. C'est le même composant et la même règle que C3, déjà vu par le porteur ; aucune information n'est portée par l'icône seule (le mode est écrit en mot : « Sur place », « Visio » ; le statut aussi). Si le porteur préfère garder les icônes sur un téléphone courant, ce sera un ticket commun à C3 et C4, pas une reprise de 021-e.
+3. **Étiquette de statut visible pendant la confirmation d'annulation** : **accepté**, c'est mieux que la maquette. Le client garde sous les yeux le rendez-vous et son état au moment de décider ; la phrase « Confirmez… » est bien masquée, il n'y a donc qu'une seule action proposée (règle de conception 3).
+
+### Points ouverts (ne bloquent pas la fusion)
+- Arabe non relu par un locuteur natif (déjà noté ; à faire avant l'ouverture du pilote, avec les autres textes arabes).
+- Essai sur le téléphone du porteur, depuis un vrai rappel, quand 021-c sera fusionné.
+- Les captures restent à valider par le porteur (CA6, condition 3 de la fusion).
 
 ## PR
 - 2026-12-14, chef de projet : décision 26 du porteur : sur les écrans du client et dans les rappels, le fuseau est précisé : « heure du Maroc, GMT » (fr) / « بتوقيت المغرب، GMT » (ar, à faire relire) ; aucune mention de l'heure sur les écrans du professionnel.
