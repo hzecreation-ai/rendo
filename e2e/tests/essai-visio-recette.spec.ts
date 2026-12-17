@@ -182,6 +182,29 @@ test.describe("interrupteur allumé (deuxième serveur) @video-on", () => {
     await expect(page.getByRole("heading", { level: 1, name: TEXT.ar.c4Title })).toBeVisible();
   });
 
+  // Revue + QA (17/12/2026) : condition « police agrandie, petit écran » du ticket.
+  for (const locale of ["fr", "ar"] as const) {
+    test(`320 px, police à 200 %, ${locale} : le lien et la mention passent à la ligne sans être coupés`, async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      await useLocale(context, baseURL, locale);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await bookThroughC2(page, { locale });
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      const link = page.getByRole("button", { name: TEXT[locale].link });
+      await expect(link).toBeVisible();
+      await expect(page.getByText(TEXT[locale].notice)).toBeVisible();
+      expect(await layoutProblems(page)).toEqual([]);
+      // Le lien reste dans la largeur de l'écran et garde au moins 48 px de haut.
+      const box = (await link.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+      expect(box.height).toBeGreaterThanOrEqual(48);
+    });
+  }
+
   test("témoin de réservation absent : retour à C1, aucun lien créé", async ({ page }) => {
     const { slug } = await bookThroughC2(page);
     const link = page.getByRole("button", { name: TEXT.fr.link });

@@ -129,6 +129,39 @@ describe("interrupteur STAGING_MANAGE_LINK_VISIBLE", () => {
     },
   );
 
+  // Revue + QA (17/12/2026) : cas limites de l'adresse (port, majuscules, point final, chemin).
+  it.each([
+    "https://rendo.ma:443",
+    "https://www.rendo.ma:8443/pro",
+    "http://RENDO.MA./",
+    "https://WWW.Rendo.Ma",
+    "https://rendo.ma/?x=onrender.com",
+  ])("« true » avec %s : éteint (port, casse, point final ignorés)", (url) => {
+    expect(isStagingManageLinkEnabled({ ...ON, SITE_URL: url })).toBe(false);
+    expect(isStagingManageLinkEnabled({ ...ON, BETTER_AUTH_URL: url })).toBe(false);
+  });
+
+  it("une seule des deux adresses sur rendo.ma suffit à éteindre, l'autre en .onrender.com", () => {
+    expect(
+      isStagingManageLinkEnabled({
+        ...ON,
+        ...RENDER_DEVELOP,
+        SITE_URL: "https://rendo-recette.onrender.com",
+        BETTER_AUTH_URL: "https://rendo.ma",
+      }),
+    ).toBe(false);
+  });
+
+  it("sur Render, la branche doit être exactement develop (casse, espaces, autre branche)", () => {
+    for (const branch of ["Develop", "develop ", "", "feature/044-essai-visio-recette", "release/1.0"]) {
+      expect(isStagingManageLinkEnabled({ ...ON, RENDER: "true", RENDER_GIT_BRANCH: branch })).toBe(false);
+    }
+  });
+
+  it("hors Render (RENDER absent), la branche n'est pas lue", () => {
+    expect(isStagingManageLinkEnabled({ ...ON, RENDER_GIT_BRANCH: "main" })).toBe(true);
+  });
+
   it("un autre domaine qui contient rendo.ma n'est pas le domaine du produit", () => {
     expect(isStagingManageLinkEnabled({ ...ON, SITE_URL: "https://recette.rendo.ma.example.com" })).toBe(
       true,
