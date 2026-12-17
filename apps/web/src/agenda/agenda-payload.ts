@@ -37,6 +37,11 @@ export interface AgendaAppointmentItem {
   isPast: boolean;
   /** Enregistré depuis l'ouverture de l'agenda (S-036). */
   isNew: boolean;
+  /**
+   * Visio dont la fenêtre d'accès est ouverte (15 min avant le début → fin + 30 min) : étiquette « Visio ouverte »
+   * (ticket 022-d). Toujours faux quand l'interrupteur `VIDEO_VISIBLE` est éteint.
+   */
+  isVideoOpen: boolean;
 }
 
 /** Un jour de la grille de la semaine (en-tête de colonne). */

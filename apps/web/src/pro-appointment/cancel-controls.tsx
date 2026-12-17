@@ -12,7 +12,7 @@ import {
 } from "react";
 import { useIsBarSticky, useIsHydrated } from "../components/browser-state";
 import { Button, buttonClassName } from "../components/ui/button";
-import { CrossIcon } from "../components/ui/icons";
+import { CrossIcon, VideoIcon } from "../components/ui/icons";
 import { Message } from "../components/ui/message";
 
 /**
@@ -68,50 +68,73 @@ export function CancelProvider({ initialOpen, children }: { initialOpen: boolean
   return <CancelContext.Provider value={value}>{children}</CancelContext.Provider>;
 }
 
-/**
- * « Annuler le rendez-vous » : à contour framboise avec une croix, jamais plein (`themes.md`, partie 4). `inline` : au
- * bout de la ligne du nom (ordinateur) ; `bar` : en bas, pleine largeur, à portée du pouce (téléphone), fixé en bas
- * seulement si l'écran est assez haut (pas à 200 %).
- */
-export function CancelTrigger({
-  label,
-  href,
-  placement,
-}: {
+/** Lien d'une action de P6 : son texte et son adresse. */
+export interface ProActionLink {
   label: string;
   href: string;
+}
+
+/**
+ * Actions de P6 à une place donnée. `inline` : au bout de la ligne du nom (ordinateur) ; `bar` : en bas, pleine
+ * largeur, à portée du pouce (téléphone), fixée en bas seulement si l'écran est assez haut (pas à 200 %).
+ *
+ * - « Rejoindre la visio » (ticket 022-d ; maquette `c5-visio.md`, planches 6d et 6e), pendant la fenêtre de la
+ *   visio : bouton plein avec la caméra, **avant** « Annuler » (au-dessus sur téléphone) ; seul après le début. Un
+ *   simple lien vers l'entrée de la visio (marche sans JavaScript).
+ * - « Annuler le rendez-vous » : à contour framboise avec une croix, jamais plein (`themes.md`, partie 4).
+ *
+ * Confirmation d'annulation ouverte : rien ici (l'encadré porte la seule action pleine, « Oui »).
+ */
+export function ProAppointmentActions({
+  cancel,
+  joinVideo = null,
+  placement,
+}: {
+  cancel: ProActionLink | null;
+  joinVideo?: ProActionLink | null;
   placement: "inline" | "bar";
 }) {
   const { isOpen, open } = useCancelContext();
   const isBarSticky = useIsBarSticky();
   const isHydrated = useIsHydrated();
-  if (isOpen) return null;
-  const link = (
-    <a
-      href={href}
-      data-cancel-trigger=""
-      // Repère de lecture : la confirmation s'ouvre sur place (sinon, lien vers `?annuler`).
-      data-hydrated={isHydrated ? "" : undefined}
-      onClick={(event) => {
-        event.preventDefault();
-        open();
-      }}
-      className={buttonClassName({ variant: "cancel", isBlock: placement === "bar" })}
-    >
-      <CrossIcon />
-      {label}
-    </a>
+  if (isOpen || (!cancel && !joinVideo)) return null;
+  const isBlock = placement === "bar";
+  const links = (
+    <>
+      {joinVideo ? (
+        <a href={joinVideo.href} data-join-video="" className={buttonClassName({ isBlock })}>
+          <VideoIcon />
+          {joinVideo.label}
+        </a>
+      ) : null}
+      {cancel ? (
+        <a
+          href={cancel.href}
+          data-cancel-trigger=""
+          // Repère de lecture : la confirmation s'ouvre sur place (sinon, lien vers `?annuler`).
+          data-hydrated={isHydrated ? "" : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            open();
+          }}
+          className={buttonClassName({ variant: "cancel", isBlock })}
+        >
+          <CrossIcon />
+          {cancel.label}
+        </a>
+      ) : null}
+    </>
   );
   if (placement === "inline") {
-    return <div className="hidden flex-none @min-[56em]/frame:block">{link}</div>;
+    return <div className="hidden flex-none flex-wrap gap-3 @min-[56em]/frame:flex">{links}</div>;
   }
   return (
     <div
-      className={`-mx-4 -mb-6 border-t border-border bg-surface px-4 pt-3 pb-4 @min-[56em]/frame:hidden ${
+      className={`-mx-4 -mb-6 flex flex-col gap-3 border-t border-border bg-surface px-4 pt-3 pb-4 @min-[56em]/frame:hidden ${
         isBarSticky ? "sticky bottom-0 mt-auto" : "mt-2"
       }`}
     >
-      {link}
+      {links}
     </div>
   );
 }

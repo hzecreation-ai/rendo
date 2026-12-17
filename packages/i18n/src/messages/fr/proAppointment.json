@@ -12,6 +12,7 @@
   "phoneLabel": "Numéro WhatsApp\u00A0:",
   "openClient": "Voir la fiche du client",
   "cancel": "Annuler le rendez-vous",
+  "joinVideo": "Rejoindre la visio",
   "cancelConfirm": {
     "question": "Annuler ce rendez-vous\u202F?",
     "text": "{day}, {start} – {end}. Le créneau redeviendra libre pour vos clients. Ce message sera envoyé à {client} sur WhatsApp\u00A0:",

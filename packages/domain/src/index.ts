@@ -22,6 +22,8 @@ export * from "./usage/usage-counters";
 
 // Ticket 022-b : entrée dans la salle de visio (rôle, refus, place libre) et minutes-participant.
 export * from "./video/video-room-entry";
+// Ticket 022-d : boutons « Rejoindre la visio » (C4, P6) et étiquette « Visio ouverte » (P5).
+export * from "./video/video-join";
 
 // Ticket 008 : connexion du professionnel par code e-mail, limitation de débit réutilisable.
 export * from "./auth/login-code";

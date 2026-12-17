@@ -1,5 +1,5 @@
 import type { ClientReplyResult } from "@rdv/db";
-import { getEffectiveStatus, hasStarted, type ReminderReply } from "@rdv/domain";
+import { getEffectiveStatus, hasStarted, type ReminderReply, type VideoJoinState } from "@rdv/domain";
 
 /**
  * Écran C4 « Votre rendez-vous » (ticket 021-e ; maquette `c4-votre-rendez-vous.md`, parties 2 et 5) : ce que
@@ -15,7 +15,10 @@ export type ClientAppointmentPhase =
   | "BOOKED"
   /** Confirmé, pas commencé : seulement « Annuler le rendez-vous ». */
   | "CONFIRMED"
-  /** Heure de début atteinte, pas annulé : information seulement (« Rejoindre la visio » au ticket 022-d). */
+  /**
+   * Heure de début atteinte, pas annulé : information seulement ; ou, pour la visio, « Rejoindre la visio » jusqu'à la
+   * fermeture de la fenêtre (fin + 30 min, ticket 022-d), même après l'heure de fin.
+   */
   | "STARTED"
   /** Heure de fin atteinte (lien encore valable) : « Choisir un autre créneau ». */
   | "PAST"
@@ -52,6 +55,15 @@ export interface ClientAppointmentView {
   info: "started" | "cancelledByPro" | null;
   /** Message en haut de l'écran, seulement s'il dit vrai sur l'état lu. */
   notice: ClientAppointmentNotice | null;
+  /**
+   * Visio (ticket 022-d ; maquette `c5-visio.md`, partie 2.5) : avant l'ouverture, l'heure d'ouverture sous la carte ;
+   * fenêtre ouverte, « Rejoindre la visio » seul bouton plein (« Je confirme » disparaît, le statut ne change pas ;
+   * « Annuler » reste à contour jusqu'au début). `null` : rendez-vous sur place ou annulé, fenêtre fermée, ou
+   * interrupteur `VIDEO_VISIBLE` éteint.
+   */
+  video: VideoJoinState | null;
+  /** « Rejoindre la visio » (fenêtre ouverte). */
+  canJoinVideo: boolean;
 }
 
 /** Valeurs de l'adresse de retour (`?fait=…`, `?erreur=…`), en français comme les autres adresses du site. */
@@ -105,17 +117,26 @@ export function cancelConfirmPath(token: string): string {
   return `${clientAppointmentPath(token)}?annuler`;
 }
 
-function phaseOf(appointment: ClientAppointmentState, now: Date): ClientAppointmentPhase {
+function phaseOf(
+  appointment: ClientAppointmentState,
+  now: Date,
+  isVideoOpen: boolean,
+): ClientAppointmentPhase {
   if (appointment.status === "CANCELLED") {
     return appointment.cancelledBy === "PROFESSIONAL" ? "CANCELLED_BY_PRO" : "CANCELLED_BY_CLIENT";
   }
-  if (getEffectiveStatus(appointment, now) === "COMPLETED") return "PAST";
+  // Visio dont la fenêtre est encore ouverte après l'heure de fin : on peut encore la rejoindre (maquette, 2.5).
+  if (getEffectiveStatus(appointment, now) === "COMPLETED") return isVideoOpen ? "STARTED" : "PAST";
   if (hasStarted(appointment, now)) return "STARTED";
   return appointment.status === "BOOKED" ? "BOOKED" : "CONFIRMED";
 }
 
 /** Le message demandé n'est montré que s'il correspond à l'état lu (une adresse recopiée ne ment pas). */
-function isNoticeTrue(notice: ClientAppointmentNotice, phase: ClientAppointmentPhase): boolean {
+function isNoticeTrue(
+  notice: ClientAppointmentNotice,
+  phase: ClientAppointmentPhase,
+  isVideoOpen: boolean,
+): boolean {
   switch (notice) {
     case "confirmed":
       return phase === "CONFIRMED";
@@ -126,17 +147,25 @@ function isNoticeTrue(notice: ClientAppointmentNotice, phase: ClientAppointmentP
     case "errorCancelledByPro":
       return phase === "CANCELLED_BY_PRO";
     case "errorFailed":
-      return phase === "BOOKED" || phase === "CONFIRMED";
+      // Aussi l'échec de « Rejoindre la visio » (ticket 022-d), possible tant que la fenêtre est ouverte.
+      return phase === "BOOKED" || phase === "CONFIRMED" || isVideoOpen;
   }
 }
 
+/**
+ * `video` : état du bouton « Rejoindre la visio » (`getVideoJoinState` du domaine), calculé par la page seulement
+ * quand l'interrupteur `VIDEO_VISIBLE` est allumé ; `null` sinon.
+ */
 export function buildClientAppointmentView(
   appointment: ClientAppointmentState,
   now: Date,
   requestedNotice: ClientAppointmentNotice | null = null,
+  video: VideoJoinState | null = null,
 ): ClientAppointmentView {
-  const phase = phaseOf(appointment, now);
-  const notice = requestedNotice && isNoticeTrue(requestedNotice, phase) ? requestedNotice : null;
+  const isVideoOpen = video?.kind === "OPEN";
+  const phase = phaseOf(appointment, now, isVideoOpen);
+  const notice =
+    requestedNotice && isNoticeTrue(requestedNotice, phase, isVideoOpen) ? requestedNotice : null;
   const tag: ClientAppointmentTag =
     phase === "CANCELLED_BY_CLIENT" || phase === "CANCELLED_BY_PRO"
       ? "cancelled"
@@ -146,8 +175,9 @@ export function buildClientAppointmentView(
           ? "confirmed"
           : "booked";
   // Annulé par le professionnel : l'erreur « déjà annulé par {nom} » remplace l'information qui dit la même chose.
+  // Visio ouverte : « La visio est ouverte. » remplace « Votre rendez-vous a commencé… » (maquette, 2.5).
   const info =
-    phase === "STARTED" && notice !== "errorStarted"
+    phase === "STARTED" && notice !== "errorStarted" && !isVideoOpen
       ? "started"
       : phase === "CANCELLED_BY_PRO" && notice !== "errorCancelledByPro"
         ? "cancelledByPro"
@@ -156,12 +186,14 @@ export function buildClientAppointmentView(
     phase,
     tag,
     isStruckThrough: tag === "cancelled",
-    hasQuestion: phase === "BOOKED",
-    canConfirm: phase === "BOOKED",
+    hasQuestion: phase === "BOOKED" && !isVideoOpen,
+    canConfirm: phase === "BOOKED" && !isVideoOpen,
     canCancel: phase === "BOOKED" || phase === "CONFIRMED",
     canRebook: phase === "PAST" || phase === "CANCELLED_BY_CLIENT" || phase === "CANCELLED_BY_PRO",
     info,
     notice,
+    video,
+    canJoinVideo: isVideoOpen,
   };
 }
 
@@ -187,4 +219,9 @@ export function noticeAfterReply(
     case "TRANSITION_NOT_ALLOWED":
       return null;
   }
+}
+
+/** Adresse de l'écran C5 « Visio » pour un jeton `JOIN_VIDEO` (ticket 022-d : bouton « Rejoindre la visio » de C4). */
+export function clientVideoPath(joinVideoToken: string): string {
+  return `/visio/${encodeURIComponent(joinVideoToken)}`;
 }

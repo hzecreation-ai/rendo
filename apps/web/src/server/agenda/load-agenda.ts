@@ -18,6 +18,7 @@ import {
   getDayMinutes,
   getMinBlockExtentMin,
   getMonthWeeks,
+  getVideoJoinState,
   getWeekDays,
   isCancelledAgendaStatus,
   isNewAppointment,
@@ -58,6 +59,11 @@ export interface LoadAgendaInput {
   /** Ouverture de l'agenda (déjà bornée, `boundAgendaSince`). */
   since: Date;
   now: Date;
+  /**
+   * Interrupteur `VIDEO_VISIBLE` (ticket 022-d) : allumé, un rendez-vous en visio dont la fenêtre d'accès est ouverte
+   * porte l'étiquette « Visio ouverte ». Éteint par défaut.
+   */
+  isVideoVisible?: boolean;
 }
 
 /**
@@ -66,7 +72,7 @@ export interface LoadAgendaInput {
  * (ADR 006) ; le navigateur n'a plus qu'à les afficher.
  */
 export async function loadAgenda(input: LoadAgendaInput): Promise<AgendaPayload> {
-  const { scope, timeZone, locale, view, day, since, now } = input;
+  const { scope, timeZone, locale, view, day, since, now, isVideoVisible = false } = input;
   const range = getAgendaInstantRange(view, day, timeZone);
   const today = getCalendarDay(now, timeZone);
   const startOfToday = getAgendaInstantRange("day", today, timeZone).from;
@@ -109,6 +115,7 @@ export async function loadAgenda(input: LoadAgendaInput): Promise<AgendaPayload>
       status: agendaStatusOf(appointment.status, appointment.cancelledBy),
       isPast: isPastAppointment(appointment, now),
       isNew: isNewAppointment(appointment, since),
+      isVideoOpen: isVideoVisible && getVideoJoinState(appointment, now)?.kind === "OPEN",
     };
   });
 

@@ -43,7 +43,7 @@ export type SendDueRemindersDeps = {
   log: (line: string) => void;
   /**
    * Interrupteur `VIDEO_VISIBLE` (ticket 004, CA6) : faux par défaut, tous les rappels partent avec
-   * `rappel_sur_place`. Branché sur la configuration par le ticket de la visio (022-d / 022-z).
+   * `rappel_sur_place`. Lu dans la variable `VIDEO_VISIBLE` par le point d'entrée (`index.ts`, ticket 022-d).
    */
   isVideoVisible?: boolean;
 };

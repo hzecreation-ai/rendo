@@ -91,6 +91,33 @@ describe("loadAgenda", () => {
     expect(payload.since).toBe(SINCE.toISOString());
   });
 
+  it("« Visio ouverte » (ticket 022-d) : visio dans sa fenêtre, seulement avec l'interrupteur allumé", async () => {
+    // Maintenant 14 h 05 : fenêtres 13 h 45 → 15 h 30 (début 14 h 00) et 14 h 05 → 15 h 50 (début 14 h 20).
+    const scope = fakeScope({
+      appointments: [
+        appointment("ouverte", "2026-12-15T14:00:00Z"),
+        appointment("a-l-ouverture", "2026-12-15T14:20:00Z"),
+        appointment("trop-tot", "2026-12-15T14:21:00Z"),
+        appointment("fermee", "2026-12-15T12:30:00Z"),
+        appointment("sur-place", "2026-12-15T13:30:00Z", { mode: "IN_PERSON" }),
+        appointment("annulee", "2026-12-15T13:45:00Z", { status: "CANCELLED", cancelledBy: "CLIENT" }),
+      ],
+    });
+    const isOpenById = (items: { id: string; isVideoOpen: boolean }[]) =>
+      Object.fromEntries(items.map((item) => [item.id, item.isVideoOpen]));
+    const visible = await loadAgenda({ ...base, scope, locale: "fr", isVideoVisible: true });
+    expect(isOpenById(visible.appointments)).toEqual({
+      ouverte: true,
+      "a-l-ouverture": true,
+      "trop-tot": false,
+      fermee: false,
+      "sur-place": false,
+      annulee: false,
+    });
+    const hidden = await loadAgenda({ ...base, scope, locale: "fr" });
+    expect(hidden.appointments.every((item) => !item.isVideoOpen)).toBe(true);
+  });
+
   it("heures en arabe : « 09:00 », date « الثلاثاء 15 دجنبر »", async () => {
     const scope = fakeScope({ appointments: [appointment("a", "2026-12-15T09:00:00Z")] });
     const payload = await loadAgenda({ ...base, scope, locale: "ar" });

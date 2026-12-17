@@ -1,9 +1,11 @@
+import { getVideoJoinState } from "@rdv/domain";
 import { describe, expect, it } from "vitest";
 import {
   buildClientAppointmentView,
   cancelConfirmPath,
   type ClientAppointmentState,
   clientAppointmentPath,
+  clientVideoPath,
   isCancelConfirmParam,
   noticeAfterReply,
   parseNoticeParams,
@@ -31,6 +33,8 @@ describe("état de l'écran C4", () => {
       canRebook: false,
       info: null,
       notice: null,
+      video: null,
+      canJoinVideo: false,
     });
   });
 
@@ -93,6 +97,110 @@ describe("état de l'écran C4", () => {
         info: "cancelledByPro",
       });
     }
+  });
+});
+
+// Ticket 022-d (maquette `c5-visio.md`, partie 2.5 et critère 14 ; décision 46) : rendez-vous en visio, interrupteur
+// `VIDEO_VISIBLE` allumé (la page passe alors l'état du domaine). Fenêtre : 15:45 → 17:30.
+describe("écran C4 : visio (ticket 022-d)", () => {
+  const OPENS_AT = new Date(STARTS_AT.getTime() - 15 * MINUTE_MS);
+  const CLOSES_AT = new Date(ENDS_AT.getTime() + 30 * MINUTE_MS);
+  const viewAt = (now: Date, overrides: Partial<ClientAppointmentState> = {}) => {
+    const appointment = state(overrides);
+    return buildClientAppointmentView(
+      appointment,
+      now,
+      null,
+      getVideoJoinState({ ...appointment, mode: "VIDEO" }, now),
+    );
+  };
+
+  it("une minute avant l'ouverture : heure d'ouverture, barre inchangée (« Je confirme », « Annuler »)", () => {
+    expect(viewAt(new Date(OPENS_AT.getTime() - MINUTE_MS))).toMatchObject({
+      phase: "BOOKED",
+      hasQuestion: true,
+      canConfirm: true,
+      canCancel: true,
+      canJoinVideo: false,
+      video: { kind: "OPENS_LATER", opensAt: OPENS_AT, msUntilOpen: MINUTE_MS },
+    });
+  });
+
+  it("à l'ouverture : « Rejoindre la visio », « Je confirme » et la phrase disparaissent, « Annuler » reste", () => {
+    expect(viewAt(OPENS_AT)).toMatchObject({
+      phase: "BOOKED",
+      tag: "booked",
+      hasQuestion: false,
+      canConfirm: false,
+      canCancel: true,
+      canJoinVideo: true,
+      video: { kind: "OPEN" },
+    });
+  });
+
+  it("au début : « Rejoindre la visio » seul, sans « Votre rendez-vous a commencé… »", () => {
+    expect(viewAt(STARTS_AT, { status: "CONFIRMED" })).toMatchObject({
+      phase: "STARTED",
+      tag: "confirmed",
+      canConfirm: false,
+      canCancel: false,
+      canRebook: false,
+      canJoinVideo: true,
+      info: null,
+    });
+  });
+
+  it("après la fin, fenêtre encore ouverte : on peut encore rejoindre (statut gardé, pas « Passé »)", () => {
+    expect(viewAt(ENDS_AT)).toMatchObject({
+      phase: "STARTED",
+      tag: "booked",
+      canRebook: false,
+      canJoinVideo: true,
+    });
+  });
+
+  it("à la fermeture : état « Passé » de l'étape 5, aucun bouton visio", () => {
+    expect(viewAt(CLOSES_AT)).toMatchObject({
+      phase: "PAST",
+      tag: "past",
+      canRebook: true,
+      canJoinVideo: false,
+      video: null,
+    });
+  });
+
+  it("annulé : état « Annulé », aucun bouton visio", () => {
+    expect(viewAt(OPENS_AT, { status: "CANCELLED", cancelledBy: "CLIENT" })).toMatchObject({
+      phase: "CANCELLED_BY_CLIENT",
+      canJoinVideo: false,
+      video: null,
+    });
+  });
+
+  it("échec de « Rejoindre la visio » après le début : le message d'échec est montré", () => {
+    const appointment = state();
+    const view = buildClientAppointmentView(
+      appointment,
+      STARTS_AT,
+      "errorFailed",
+      getVideoJoinState({ ...appointment, mode: "VIDEO" }, STARTS_AT),
+    );
+    expect(view.notice).toBe("errorFailed");
+    expect(buildClientAppointmentView(appointment, STARTS_AT, "errorFailed").notice).toBeNull();
+  });
+
+  it("interrupteur éteint (aucun état passé) : C4 de l'étape 5, inchangé", () => {
+    expect(buildClientAppointmentView(state(), OPENS_AT)).toMatchObject({
+      canConfirm: true,
+      hasQuestion: true,
+      canJoinVideo: false,
+      video: null,
+    });
+    expect(buildClientAppointmentView(state(), STARTS_AT)).toMatchObject({ info: "started" });
+  });
+
+  it("adresse de l'écran C5 pour le nouveau lien de visio", () => {
+    expect(clientVideoPath("abc_DEF-123")).toBe("/visio/abc_DEF-123");
   });
 });
 

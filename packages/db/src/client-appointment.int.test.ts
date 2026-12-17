@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { createAccessLinkForJob, hashAccessToken } from "./access-links";
+import { createAccessLinkForJob, findAccessLinkAppointment, hashAccessToken } from "./access-links";
 import { createDbClient } from "./client";
-import { applyClientReply, applyClientReplyByAccessLink, findManagedAppointment } from "./client-appointment";
+import {
+  MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT,
+  applyClientReply,
+  applyClientReplyByAccessLink,
+  createJoinVideoLinkFromManageLink,
+  findManagedAppointment,
+} from "./client-appointment";
 import type { Professional } from "./generated/prisma/client";
 import { createTestProfessional, testAppointmentData } from "./testing";
 
@@ -328,5 +334,126 @@ describe("réponse du client (CA3, mêmes effets que le bouton du rappel)", () =
       kind: "NOT_FOUND",
     });
     expect(await applyClientReply(db, "pas-un-identifiant", "CONFIRM", NOW)).toEqual({ kind: "NOT_FOUND" });
+  });
+});
+
+// Ticket 022-d : « Rejoindre la visio » depuis C4 (nouveau lien `JOIN_VIDEO` pour le rendez-vous du lien `MANAGE`).
+describe("lien de visio créé depuis C4 (ticket 022-d)", () => {
+  // Un jour différent pour chaque rendez-vous (un professionnel n'a pas deux rendez-vous en même temps).
+  let videoDay = 0;
+  async function videoAppointment(options: { mode?: "VIDEO" | "IN_PERSON" } = {}) {
+    videoDay += 1;
+    const startsAt = new Date(Date.UTC(2027, 4, videoDay, 9));
+    const appointment = await createAppointment({ startsAt, mode: options.mode ?? "VIDEO" });
+    return {
+      appointment,
+      startsAt,
+      opensAt: new Date(startsAt.getTime() - 15 * MINUTE_MS),
+      closesAt: new Date(startsAt.getTime() + 90 * MINUTE_MS),
+    };
+  }
+
+  it("fenêtre ouverte : un lien JOIN_VIDEO du même rendez-vous, valable jusqu'à la fermeture", async () => {
+    const { appointment, opensAt, closesAt } = await videoAppointment();
+    const manageHash = await manageLinkHash(appointment.id);
+    const created = await createJoinVideoLinkFromManageLink(db, manageHash, opensAt);
+    expect(created?.expiresAt).toEqual(closesAt);
+    const videoHash = hashAccessToken(created!.token)!;
+    expect(await findAccessLinkAppointment(db, videoHash, "JOIN_VIDEO", opensAt)).toEqual({
+      appointmentId: appointment.id,
+    });
+    // Le lien de C4 reste un lien MANAGE : il n'ouvre pas la visio lui-même.
+    expect(await findAccessLinkAppointment(db, manageHash, "JOIN_VIDEO", opensAt)).toBeNull();
+    // Rejoindre ne vaut pas confirmation : le statut ne change pas (décision 46, avis du PO).
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: appointment.id } })).status).toBe("BOOKED");
+  });
+
+  it("avant l'ouverture, à la fermeture, sur place ou annulé : refus, aucun lien créé", async () => {
+    const video = await videoAppointment();
+    const videoHash = await manageLinkHash(video.appointment.id);
+    expect(
+      await createJoinVideoLinkFromManageLink(db, videoHash, new Date(video.opensAt.getTime() - MINUTE_MS)),
+    ).toBeNull();
+    // À la fermeture, le lien MANAGE lui-même a expiré (même échéance).
+    expect(await createJoinVideoLinkFromManageLink(db, videoHash, video.closesAt)).toBeNull();
+    const inPerson = await videoAppointment({ mode: "IN_PERSON" });
+    expect(
+      await createJoinVideoLinkFromManageLink(
+        db,
+        await manageLinkHash(inPerson.appointment.id),
+        inPerson.startsAt,
+      ),
+    ).toBeNull();
+    const cancelled = await videoAppointment();
+    await db.appointment.update({
+      where: { id: cancelled.appointment.id },
+      data: { status: "CANCELLED", cancelledBy: "CLIENT", cancelledAt: NOW },
+    });
+    expect(
+      await createJoinVideoLinkFromManageLink(
+        db,
+        await manageLinkHash(cancelled.appointment.id),
+        cancelled.startsAt,
+      ),
+    ).toBeNull();
+    const ids = [video, inPerson, cancelled].map(({ appointment }) => appointment.id);
+    expect(await db.accessLink.count({ where: { appointmentId: { in: ids }, purpose: "JOIN_VIDEO" } })).toBe(
+      0,
+    );
+  });
+
+  it("lien JOIN_VIDEO ou inconnu à la place du lien MANAGE : refus", async () => {
+    const { appointment, startsAt } = await videoAppointment();
+    const videoHash = await manageLinkHash(appointment.id, "JOIN_VIDEO");
+    expect(await createJoinVideoLinkFromManageLink(db, videoHash, startsAt)).toBeNull();
+    expect(await createJoinVideoLinkFromManageLink(db, "hash-inconnu", startsAt)).toBeNull();
+  });
+
+  it(`appuis répétés : ${MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT} liens JOIN_VIDEO au plus par rendez-vous`, async () => {
+    const { appointment, startsAt, closesAt } = await videoAppointment();
+    const manageHash = await manageLinkHash(appointment.id);
+    await db.accessLink.createMany({
+      data: Array.from({ length: MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT - 1 }, (_, index) => ({
+        appointmentId: appointment.id,
+        purpose: "JOIN_VIDEO" as const,
+        tokenHash: `hash-test-022d-${appointment.id}-${index}`,
+        expiresAt: closesAt,
+      })),
+    });
+    expect(await createJoinVideoLinkFromManageLink(db, manageHash, startsAt)).not.toBeNull();
+    expect(await createJoinVideoLinkFromManageLink(db, manageHash, startsAt)).toBeNull();
+  });
+
+  // Revue + QA 022-d : lien MANAGE expiré alors que la fenêtre de visio est ouverte (c'est le contrôle de l'échéance
+  // du lien, et non celui de la fenêtre, qui fait le refus).
+  it("lien MANAGE expiré, fenêtre encore ouverte : refus, aucun lien créé", async () => {
+    const { appointment, startsAt } = await videoAppointment();
+    const manageHash = await manageLinkHash(appointment.id);
+    await db.accessLink.update({ where: { tokenHash: manageHash }, data: { expiresAt: startsAt } });
+    expect(await createJoinVideoLinkFromManageLink(db, manageHash, startsAt)).toBeNull();
+    expect(
+      await db.accessLink.count({ where: { appointmentId: appointment.id, purpose: "JOIN_VIDEO" } }),
+    ).toBe(0);
+  });
+
+  // Revue + QA 022-d (17/12/2026) : appuis simultanés, le plafond doit tenir (défaut B1, corrigé par le verrou).
+  it("appuis simultanés : jamais plus de MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT liens", async () => {
+    const { appointment, startsAt, closesAt } = await videoAppointment();
+    const manageHash = await manageLinkHash(appointment.id);
+    await db.accessLink.createMany({
+      data: Array.from({ length: MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT - 2 }, (_, index) => ({
+        appointmentId: appointment.id,
+        purpose: "JOIN_VIDEO" as const,
+        tokenHash: `hash-test-022d-simultane-${appointment.id}-${index}`,
+        expiresAt: closesAt,
+      })),
+    });
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => createJoinVideoLinkFromManageLink(db, manageHash, startsAt)),
+    );
+    expect(
+      await db.accessLink.count({ where: { appointmentId: appointment.id, purpose: "JOIN_VIDEO" } }),
+    ).toBe(MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT);
+    expect(results.filter((result) => result !== null)).toHaveLength(2);
   });
 });

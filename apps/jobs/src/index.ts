@@ -7,8 +7,9 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "@rdv/db";
 import { type WhatsAppClient, createWhatsAppClient } from "@rdv/integrations";
 import { runDailyPurge } from "./daily-purge";
+import { isVideoVisible } from "./feature-flags";
 import { runScheduledPass } from "./scheduled-pass";
-import { sendDueReminders } from "./send-due-reminders";
+import { type SendDueRemindersDeps, sendDueReminders } from "./send-due-reminders";
 
 export { runDailyPurge, type DailyPurgeDeps, type DailyPurgeResult } from "./daily-purge";
 export { runScheduledPass, type ScheduledPassResult, type ScheduledPassTasks } from "./scheduled-pass";
@@ -34,14 +35,26 @@ function createJobWhatsAppClient(): WhatsAppClient {
   });
 }
 
+/**
+ * Dépendances de l'envoi des rappels. Interrupteur `VIDEO_VISIBLE` lu à chaque lancement (ticket 022-d, CA2) :
+ * allumé, un rendez-vous en visio reçoit `rappel_visio` ; éteint (défaut), `rappel_sur_place`.
+ */
+function reminderDeps(): SendDueRemindersDeps {
+  return {
+    db: getDb(),
+    whatsApp: createJobWhatsAppClient(),
+    clock: () => new Date(),
+    log,
+    isVideoVisible: isVideoVisible(),
+  };
+}
+
 /** Tâches lançables par leur nom. */
 export const JOBS: Record<string, () => Promise<unknown>> = {
   // Ticket 021-c : passage toutes les 5 minutes (messages dus, puis purge pendant l'heure de 03:00 GMT).
-  scheduled: () =>
-    runScheduledPass({ db: getDb(), whatsApp: createJobWhatsAppClient(), clock: () => new Date(), log }),
+  scheduled: () => runScheduledPass(reminderDeps()),
   // Ticket 021-c : envoi des messages dus seul (à la main).
-  "send-reminders": () =>
-    sendDueReminders({ db: getDb(), whatsApp: createJobWhatsAppClient(), clock: () => new Date(), log }),
+  "send-reminders": () => sendDueReminders(reminderDeps()),
   // Ticket 021-b : purge seule (à la main).
   "daily-purge": () => runDailyPurge({ db: getDb(), now: new Date(), log }),
 };

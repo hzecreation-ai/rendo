@@ -36,6 +36,9 @@ export {
 // 021-d).
 export {
   applyClientReplyByAccessLink,
+  // Ticket 022-d : « Rejoindre la visio » depuis C4 (nouveau lien `JOIN_VIDEO` pour le rendez-vous du lien `MANAGE`).
+  createJoinVideoLinkFromManageLink,
+  MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT,
   findManagedAppointment,
   type ClientReplyResult,
   type ManagedAppointment,
