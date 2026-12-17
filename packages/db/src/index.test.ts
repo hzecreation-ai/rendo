@@ -17,10 +17,12 @@ describe("exports de @rdv/db", () => {
       "RecordNotFoundError",
       "SlotTakenError",
       "applyClientReplyByAccessLink",
+      "claimDueReminderForJob",
       "createAccessLinkForJob",
       "createDbClient",
       "deleteExpiredAccessLinks",
       "deleteExpiredRateLimitCounters",
+      "failInterruptedRemindersForJob",
       "findAccessLinkAppointment",
       "findAccessLinkProfessional",
       "findAccessLinkVideoAppointment",
@@ -39,7 +41,9 @@ describe("exports de @rdv/db", () => {
       "isPhoneTakenByAnotherAccount",
       "isSlotOverlapError",
       "recordLiveKitEventForWebhook",
+      "releaseClaimedReminderForJob",
       "saveProfessionalProfile",
+      "sendClaimedReminderForJob",
     ]);
   });
 });

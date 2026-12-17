@@ -58,7 +58,8 @@ export type CreatedAccessLink = {
  * expiration. Lève `RecordNotFoundError` si le rendez-vous n'existe pas.
  */
 export async function createAccessLinkForJob(
-  db: DbClient,
+  // Accepte aussi une transaction (ticket 021-c : lien créé dans la transaction de l'envoi du rappel).
+  db: Pick<DbClient, "appointment" | "accessLink">,
   appointmentId: string,
   purpose: AccessLinkPurpose,
 ): Promise<CreatedAccessLink> {
