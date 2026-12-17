@@ -1,6 +1,6 @@
 # Ticket 044 — Essai de la visio à deux en recette : lien vers « Votre rendez-vous » après la réservation
 
-- **Statut** : revue + QA verte (17/12/2026)
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #64) ; captures validées par le porteur le 2026-12-17 (« oui ») ; textes identiques à ceux du PO, vérifiés par la QA
 - **Taille** : S
 - **Ticket parent** : aucun (outil d'essai, rattaché à l'étape 6 « La visio »)
 - **Dépendances** : 015 (C3), 021-b (liens personnels), 021-e (C4), 022-d (« Rejoindre la visio » depuis C4) : tous fusionnés. Textes fixés par le PO (section « Textes exacts »). Aucune maquette nouvelle (voir « Décisions », point 7).
