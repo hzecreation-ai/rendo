@@ -581,10 +581,14 @@ function ErrorSummary({ children, ref }: { children: ReactNode; ref: Ref<HTMLDiv
       ref={ref}
       role="alert"
       tabIndex={-1}
-      className="flex scroll-mt-4 items-start gap-2.5 rounded-lg border-s-4 border-danger bg-danger-bg px-3.5 py-3 text-message text-text"
+      className="flex scroll-mt-4 items-start gap-[min(0.625rem,10px)] rounded-lg border-s-4 border-danger bg-danger-bg px-[min(0.875rem,14px)] py-3 text-message text-text"
     >
       <AlertIcon className="mt-[0.15em] text-danger" />
-      <div className="flex min-w-0 flex-col gap-1">{children}</div>
+      {/* BUG-007 : à 320 px et police à 200 %, un mot plus long que la colonne (« chevauchent. ») se coupe, avec
+          un trait d'union si la langue le permet, plutôt que de dépasser du cadre (comme le titre de l'écran).
+          L'écart et les marges intérieures du cadre ne grandissent plus au-delà de leur taille à 100 % (`min()`
+          ci-dessus) : la colonne du texte garde sa place quand la police est agrandie. */}
+      <div className="flex min-w-0 flex-col gap-1 hyphens-auto [overflow-wrap:anywhere]">{children}</div>
     </div>
   );
 }
