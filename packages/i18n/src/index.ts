@@ -18,5 +18,11 @@ export { formatDayName, formatDayTitle, formatMonthYear, formatWeekdayShort } fr
 export type { CalendarDateParts } from "./calendar";
 export type { Messages } from "./messages";
 // Ticket 018 : texte des messages WhatsApp (aperçu sur P6), à partir des clés `whatsapp.*`.
-export { buildCancelledByProMessage } from "./whatsapp-messages";
-export type { CancelledByProVariables, WhatsAppMessageText } from "./whatsapp-messages";
+// Ticket 021-c : texte des rappels et heure écrite dans les messages (variable `time` des modèles).
+export { buildCancelledByProMessage, buildReminderMessage, formatMessageTime } from "./whatsapp-messages";
+export type {
+  CancelledByProVariables,
+  ReminderVariables,
+  WhatsAppMessageText,
+  WhatsAppReminderText,
+} from "./whatsapp-messages";

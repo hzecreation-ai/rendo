@@ -1,5 +1,17 @@
 {
   "greeting": "Bonjour,",
+  "reminder": {
+    "body": "Rappel de votre rendez-vous avec {proName} le {date} à {time}.",
+    "actions": "Vous pouvez le confirmer ou l'annuler avec les boutons ci-dessous.",
+    "videoHint": "Au moment du rendez-vous, appuyez sur « Rejoindre la visio » : rien à installer.",
+    "manageLink": "Voir votre rendez-vous :"
+  },
+  "contactPro": "Pour toute question, contactez directement votre professionnel.",
+  "button": {
+    "confirm": "Je confirme",
+    "cancel": "J'annule",
+    "joinVideo": "Rejoindre la visio"
+  },
   "cancelledByPro": {
     "body": "{proName} a annulé votre rendez-vous du {date} à {time}.",
     "next": "Pour un autre rendez-vous, contactez directement votre professionnel."
