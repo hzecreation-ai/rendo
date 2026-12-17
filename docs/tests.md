@@ -741,6 +741,25 @@ Contre-épreuves (revue + QA, 17/12/2026) : `roomRecord: true`, import de `Egres
 
 Non couvert : lancement réel du serveur LiveKit local et connexion d'un navigateur (022-c) ; usage en CI (022-c, 022-e) ; vraies charges de LiveKit Cloud (022-z).
 
+### 7.20 Entrée dans la salle de visio, webhook LiveKit, minutes comptées (ticket 022-b) — périmètre point 5 ; ADR 003, 005 ; architecture 5.2, 6.1, 8.2, 9.3
+Rien de visible (l'écran C5 traduira les codes de refus : 022-c). Fichiers : `packages/domain/src/video/video-room-entry.test.ts` (unitaire), `packages/db/src/video-room.int.test.ts`, `apps/web/src/server/video/video-entry.int.test.ts` et `livekit-webhook-handler.int.test.ts` (base réelle, faux service de visio, faux webhooks signés), `video-entry-http.test.ts` (forme HTTP). Aucun e2e.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T022b-01 | fenêtre | ouverte de début − 15 min (compris) à fin + 30 min (exclu) ; séance de 3 h : on entre encore à la 3ᵉ heure | unitaire + intégration |
+| T022b-02 | refus | trop tôt → `TOO_EARLY` avec l'heure d'ouverture au Maroc (« 14 h 45 » / « 14:45 ») et aucune salle créée ; fermé → `ENDED` (professionnel) ou `LINK_INVALID` (client, lien expiré) ; annulé → `CANCELLED` ; sur place → `NOT_VIDEO` ; lien inconnu, mal formé ou `MANAGE` → `LINK_INVALID` | intégration |
+| T022b-03 | cloisonnement | le professionnel A ne lit pas le rendez-vous de B ni n'y pose de nom de salle (`NOT_FOUND`, aucun jeton) ; compte en cours de suppression : personne n'entre | intégration |
+| T022b-04 | salle | créée à la première entrée, nom gardé ; deux premières entrées simultanées → une seule salle gardée ; une identité étrangère en plus de deux → `ROOM_FULL` ; la même identité revient (reconnexion) | intégration + unitaire |
+| T022b-05 | jeton | identité `client` / `professional`, nom = nom saisi / nom du professionnel, aucun numéro ; 10 min, jamais au-delà de fin + 30 min ; `recorder: false` | intégration + unitaire |
+| T022b-06 | débit | 30 entrées par rendez-vous et rôle, 60 par IP, par quart d'heure → `RATE_LIMITED` (429, `Retry-After`) | intégration + unitaire |
+| T022b-07 | LiveKit injoignable | `VIDEO_UNAVAILABLE` (503), aucun nom de salle gardé, jeton absent du journal ; l'essai suivant réussit | intégration |
+| T022b-08 | webhook | `participant_left` → minutes (arrondies à la minute entamée) au professionnel du rendez-vous, rien à un autre ; doublon même simultané compté une fois ; 3 h avec reconnexions ; salle inconnue → 200 sans comptage ; signature absente, fausse ou d'un autre corps → 401 ; corps illisible → 400 ; base injoignable → 500 | intégration |
+| T022b-09 | webhook sans clés | tout refusé, y compris un JWT forgé avec un secret vide (`livekit-webhook.test.ts`, ajouté par la QA) | unitaire |
+
+Contre-épreuves (revue + QA, 17/12/2026) : filtre du professionnel retiré de `findVideoRoomAppointment` → 2 rouges (A chez B) ; usage `JOIN_VIDEO` non contrôlé → 1 rouge (`MANAGE`) ; durée du jeton non bornée → 2 rouges ; salle à 3 → 2 rouges ; fenêtre et statut ignorés → 3 rouges ; empreinte du corps non comparée → 2 rouges ; garde-fou « sans clés » retiré → seul le test ajouté par la QA rougit (le test d'origine signait avec de vraies clés) ; `ProcessedWebhook` contourné → 2 rouges ; nom de salle écrasé → 2 rouges. Toutes annulées, `git diff` vide.
+
+Non couvert : vrai serveur LiveKit (participants toujours connectés à fin + 31 min, refus réel d'une 3ᵉ connexion, reconnexion après expiration du jeton) ; vraies charges de webhook de LiveKit Cloud (022-z) ; route HTTP elle-même (session, `Content-Type`), vérifiée par lecture seulement.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

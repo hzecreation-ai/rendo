@@ -49,6 +49,19 @@ export const BOOKING_RATE_LIMITS = {
   perProfessional: { name: "booking-professional", limit: 40, windowMs: HOUR_MS },
 } as const satisfies Record<string, RateLimitRule>;
 
+/**
+ * Règles de l'entrée dans la salle de visio (ticket 022-b, CA6). Chaque entrée crée un jeton et, la première fois,
+ * une salle chez LiveKit : on borne pour éviter l'abus et la facture, sans gêner une séance où le réseau coupe
+ * souvent (chaque reconnexion après expiration du jeton redemande l'entrée).
+ * - par adresse IP, large (adresses partagées des opérateurs mobiles) : 60 par quart d'heure ;
+ * - par lien personnel ou par rendez-vous côté professionnel : 30 par quart d'heure (une entrée toutes les
+ *   30 secondes en moyenne : bien plus qu'une vraie séance, même sur un réseau très instable).
+ */
+export const VIDEO_ENTRY_RATE_LIMITS = {
+  perIp: { name: "video-entry-ip", limit: 60, windowMs: 15 * MINUTE_MS },
+  perSubject: { name: "video-entry-subject", limit: 30, windowMs: 15 * MINUTE_MS },
+} as const satisfies Record<string, RateLimitRule>;
+
 /** Début de la fenêtre qui contient `now`. */
 export function rateLimitWindowStart(now: Date, rule: RateLimitRule): Date {
   assertValidRule(rule);

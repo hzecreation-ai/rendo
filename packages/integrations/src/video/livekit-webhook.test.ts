@@ -1,3 +1,4 @@
+import { createHash, createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { AccessToken, WebhookReceiver } from "livekit-server-sdk";
@@ -127,6 +128,25 @@ describe("webhook LiveKit refusé", () => {
     expect(await rejection(parseLiveKitWebhook(body, header, { apiKey: "devkey", apiSecret: "" }))).toBe(
       "BAD_SIGNATURE",
     );
+  });
+
+  it("clés absentes : une signature forgée avec un secret vide est refusée", async () => {
+    // Ce que pourrait tenter un tiers si les clés ne sont pas saisies : JWT HS256 signé avec un secret vide.
+    const base64url = (value: string | Buffer) => Buffer.from(value).toString("base64url");
+    const nowSec = Math.floor(Date.now() / 1000);
+    const digest = createHash("sha256").update(body, "utf8").digest("base64");
+    for (const credentials of [
+      { apiKey: "", apiSecret: "" },
+      { apiKey: "devkey", apiSecret: "" },
+    ]) {
+      const header = base64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+      const claims = base64url(
+        JSON.stringify({ iss: credentials.apiKey, nbf: nowSec - 10, exp: nowSec + 600, sha256: digest }),
+      );
+      const signature = base64url(createHmac("sha256", "").update(`${header}.${claims}`).digest());
+      const forged = `${header}.${claims}.${signature}`;
+      expect(await rejection(parseLiveKitWebhook(body, forged, credentials))).toBe("BAD_SIGNATURE");
+    }
   });
 
   it("signature juste mais corps illisible ou incomplet", async () => {
