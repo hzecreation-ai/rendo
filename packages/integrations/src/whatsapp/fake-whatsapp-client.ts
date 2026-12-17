@@ -12,6 +12,12 @@ export interface FakeWhatsAppClientOptions {
   log?: (line: string) => void;
   /** Simule une erreur à chaque envoi (tests des messages d'erreur et de la reprise). */
   failWith?: WhatsAppSendErrorKind;
+  /**
+   * Début des identifiants rendus (défaut `wamid.FAKE-`, suivi d'un numéro d'ordre). La tâche planifiée en pose un
+   * propre à chaque passage (ticket 021-c) : `Reminder.waMessageId` est unique en base, et chaque passage est un
+   * nouveau processus qui recompte à partir de 1.
+   */
+  messageIdPrefix?: string;
 }
 
 /** Message gardé par le faux, avec l'identifiant qu'il a rendu. */
@@ -34,7 +40,7 @@ const SIMULATED_ERRORS: Record<WhatsAppSendErrorKind, { message: string; metaCod
  */
 export class FakeWhatsAppClient implements WhatsAppClient {
   readonly sentMessages: FakeSentWhatsAppMessage[] = [];
-  private nextFailures: WhatsAppSendErrorKind[] = [];
+  private nextFailures: (WhatsAppSendErrorKind | "TIMEOUT")[] = [];
   private sequence = 0;
 
   constructor(private readonly options: FakeWhatsAppClientOptions = {}) {}
@@ -44,14 +50,27 @@ export class FakeWhatsAppClient implements WhatsAppClient {
     this.nextFailures.push(kind);
   }
 
+  /**
+   * Simule un délai dépassé au prochain envoi (un seul) : on ne sait pas si Meta a reçu le message (ticket 021-c,
+   * `isOutcomeUnknown`). S'empile avec `failNextSendWith`.
+   */
+  timeOutNextSend(): void {
+    this.nextFailures.push("TIMEOUT");
+  }
+
   async sendTemplate(message: WhatsAppTemplateMessage): Promise<WhatsAppSendResult> {
     const failure = this.nextFailures.shift() ?? this.options.failWith;
+    if (failure === "TIMEOUT") {
+      throw new WhatsAppSendError("UNAVAILABLE", "Délai d'attente dépassé (simulation).", {
+        isTimeout: true,
+      });
+    }
     if (failure) {
       const simulated = SIMULATED_ERRORS[failure];
       throw new WhatsAppSendError(failure, simulated.message, { metaCode: simulated.metaCode });
     }
     this.sequence += 1;
-    const messageId = `wamid.FAKE-${this.sequence}`;
+    const messageId = `${this.options.messageIdPrefix ?? "wamid.FAKE-"}${this.sequence}`;
     this.sentMessages.push({ ...message, messageId });
     const log = this.options.log ?? ((line: string) => console.info(line));
     log(

@@ -69,17 +69,24 @@ export class WhatsAppSendError extends Error {
   readonly metaCode: number | undefined;
   /** Vrai si l'on dépasse le délai d'attente (cas particulier de `UNAVAILABLE`). */
   readonly isTimeout: boolean;
+  /**
+   * Vrai si Meta a **peut-être** accepté le message malgré l'erreur (ticket 021-c) : délai dépassé, réponse
+   * illisible, connexion coupée après l'envoi de la demande, panne sans code de Meta. Un tel envoi n'est jamais
+   * refait automatiquement : le client recevrait deux fois le même message. Vrai par défaut pour un délai dépassé.
+   */
+  readonly isOutcomeUnknown: boolean;
 
   constructor(
     kind: WhatsAppSendErrorKind,
     message: string,
-    options: { metaCode?: number; isTimeout?: boolean; cause?: unknown } = {},
+    options: { metaCode?: number; isTimeout?: boolean; isOutcomeUnknown?: boolean; cause?: unknown } = {},
   ) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
     this.name = "WhatsAppSendError";
     this.kind = kind;
     this.metaCode = options.metaCode;
     this.isTimeout = options.isTimeout ?? false;
+    this.isOutcomeUnknown = options.isOutcomeUnknown ?? this.isTimeout;
   }
 
   /** Vaut-il la peine de réessayer plus tard (limite ou panne) ? */

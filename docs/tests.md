@@ -812,6 +812,27 @@ Contre-épreuves (revue + QA, 17/12/2026) : condition `status` retirée de l'éc
 
 Non couvert : appareil réel (Android, navigateur intégré de WhatsApp), iPhone ; lecteur d'écran à la main ; arabe relu par un locuteur natif ; lien de C4 dans le vrai rappel (021-c).
 
+### 7.23 Envoi des rappels dus et du message d'annulation, tâche planifiée unique (ticket 021-c) — périmètre point 4 ; architecture 5.2, 6.1, 8.1, 10 ; ADR 004, 006 ; décisions 25, 26
+Fichiers : `packages/domain/src/reminders/reminder-dispatch.test.ts` (règles pures), `packages/db/src/reminder-dispatch.int.test.ts` (choix `SKIP LOCKED`, marque, verrous, envoi interrompu), `apps/jobs/src/send-due-reminders.int.test.ts` (passage complet, base jetable, faux WhatsApp, horloge simulée), `apps/jobs/src/scheduled-pass.test.ts` (heure de la purge, échecs isolés), `apps/jobs/src/daily-purge.test.ts`, `packages/integrations/src/whatsapp/*.test.ts` (issue inconnue), `packages/i18n/src/whatsapp-messages.test.ts` (texte des rappels). Commandes : `pnpm --filter @rdv/jobs test`, `pnpm --filter @rdv/db test reminder-dispatch`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T021c-01 | double exécution (CA1) | ligne verrouillée sautée sans attendre ; dix choix simultanés sur cinq messages → chacun une fois ; deux passages simultanés → aucun message deux fois, autant d'`UsageEvent` que d'envois | intégration |
+| T021c-02 | marque « envoi en cours » | posée et validée avant l'envoi ; un message marqué n'est jamais repris ; deux envois du même choix → un seul appel ; marque retirée ou levée pour un nouvel essai → l'ancien choix n'envoie rien | intégration (dernier cas ajouté par la QA) |
+| T021c-03 | envoi interrompu | message marqué, non verrouillé, choisi depuis 2 min → `FAILED` `OUTCOME_UNKNOWN`, jamais renvoyé ; choisi à l'instant ou verrouillé par un autre passage → intact | intégration |
+| T021c-04 | issue inconnue | délai dépassé, réponse 200 sans identifiant, coupure en cours de route, 5xx sans code de Meta → `FAILED` `OUTCOME_UNKNOWN` ; connexion jamais ouverte (`ENOTFOUND`, `ECONNREFUSED`…) ou erreur avec code de Meta → issue connue ; Meta accepte puis l'écriture échoue → `FAILED`, jamais renvoyé | unitaire + intégration (dernier cas ajouté par la QA) |
+| T021c-05 | nouveaux essais (CA5) | panne ou limite → `PLANNED` au passage suivant, pas dans le même ; 3 tentatives au plus, fenêtre de 30 min depuis `dueAt` ; sans WhatsApp ou refus → `FAILED` tout de suite | unitaire + intégration |
+| T021c-06 | revérification (CA4, CA6) | rappel d'un rendez-vous annulé jamais envoyé, même après un échec ; message d'annulation envoyé même si annulé ; « une heure avant » et annulation sautés dès le début ; veille sautée dès H-1 ; message sauté sans tentative comptée | unitaire + intégration |
+| T021c-07 | variables (CA2, CA3) | `pro_name` nettoyé, `date` au Maroc, `time` = `time.oneZone`, fr et ar, client à Paris → heure du Maroc ; `manage_token` dans les rappels, `JOIN_VIDEO` en bouton n° 2 de `rappel_visio`, rien dans l'annulation ; texte reconstruit égal aux clés `whatsapp.*` | unitaire + intégration |
+| T021c-08 | succès | `SENT`, `sentAt`, `waMessageId`, modèle, `UsageEvent` `WA_UTILITY` (refId = id du message) ; lien créé dans la transaction, seul son hash gardé | intégration |
+| T021c-09 | purge | lancée de 03:00 à 03:59 GMT (03:00, 03:55), pas à 02:55, 04:00, 12:00 ; liens et compteurs expirés effacés ; échec de la purge ou de l'envoi journalisé, l'autre partie passe, passage en erreur | unitaire + intégration |
+| T021c-10 | journal (CA7) | ni numéro complet, ni fin du numéro, ni jeton, ni nom ; le faux écrit le numéro masqué ; erreur de base : type et code seulement | intégration |
+| T021c-11 | volume | 500 messages dus au même passage : tous envoyés une fois | intégration (60 s au plus) |
+
+Contre-épreuves (revue + QA, 17/12/2026) : `SKIP LOCKED` retiré → 1 rouge ; condition `lastAttemptAt` retirée → 1 rouge ; vérification de la marque retirée → les tests d'origine restent verts, le test ajouté par la QA rouge ; `hasSendStarted` ignoré → test ajouté rouge ; issue inconnue ignorée (domaine) → 1 rouge ; coupure classée « jamais ouverte » → 1 rouge ; purge à `>= 3 h` → 2 rouges. Toutes annulées, `git diff` vide.
+
+Non couvert : la tâche en recette (offre gratuite sans tâche planifiée) ; envoi réel à Meta (021-z) ; arabe relu par un locuteur natif ; verrou `FOR SHARE` du rendez-vous (ordre seulement, la justesse tient sans lui).
+
 ### 7.24 Écran C5 « Visio » : entrée et salle à deux (ticket 022-c) — périmètre point 5, règle de conception 2, décision 46 ; ADR 003 ; architecture 7.1, 8.2 ; maquette `c5-visio.md`
 Fichiers : `apps/web/src/video/media-access.test.ts` (une seule demande, refus, appareil occupé), `apps/web/src/video/video-entry-client.test.ts` (réponse de la route d'entrée), `apps/web/src/server/feature-flags.test.ts` (`VIDEO_VISIBLE`, faux par défaut), `apps/web/src/security-headers.test.ts` (`connect-src`), `apps/web/src/styles/themes/theme-tokens.test.ts` (contrastes de la salle), `packages/db/src/client-appointment.int.test.ts` (usage `JOIN_VIDEO`), `tests/no-video-recording.test.ts` (garde-fou), `e2e/tests/visio.spec.ts` (Chromium, caméra et micro simulés, serveur LiveKit local ; tests `@video-on` sur le deuxième serveur), `e2e/tests/captures-022c.spec.ts` (hors suite, `CAPTURES_DIR`).
 

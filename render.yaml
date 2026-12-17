@@ -68,21 +68,25 @@ services:
       - key: BETTER_AUTH_SECRET
         generateValue: true
 
-  # Purge quotidienne (ticket 021-b, CA4) : efface les liens personnels expirés des rendez-vous.
+  # Tâche planifiée UNIQUE de apps/jobs (ticket 021-c ; décision de l'architecte du 2026-12-16), toutes les 5 minutes :
+  # envoi des messages WhatsApp dus (rappels de la veille et d'une heure avant, message d'annulation), puis, pendant
+  # l'heure de 03:00 GMT (= heure du Maroc), purge quotidienne (liens personnels expirés du ticket 021-b, compteurs
+  # de limitation de débit du ticket 008). Remplace le bloc « rendo-recette-purge » du ticket 021-b.
   # EN ATTENTE, donc en commentaire : une tâche planifiée n'existe pas en offre gratuite (1 $ par mois minimum).
   # Elle sera activée (retirer les « # ») par le ticket « Passer la recette en payant » (docs/deploiement.md),
   # quand le porteur aura validé la dépense ; vérifier alors la syntaxe et le nom de l'offre dans
-  # https://render.com/docs/blueprint-spec. Tous les jours à 03:00 GMT (= heure du Maroc). Elle ne lit que
-  # DATABASE_URL et ne journalise que le nombre de liens effacés.
+  # https://render.com/docs/blueprint-spec. Horaires de Render en UTC ; jamais deux passages en même temps.
+  # WHATSAPP_MODE reste « fake » (messages écrits dans le journal, numéro masqué) jusqu'au ticket 021-z, qui le passe
+  # à « real » ; les deux clés de Meta sont alors saisies par le porteur dans le tableau de bord (jamais ici).
   # - type: cron
-  #   name: rendo-recette-purge
+  #   name: rendo-recette-jobs
   #   runtime: node
   #   plan: starter
   #   region: frankfurt
   #   branch: develop
-  #   schedule: "0 3 * * *"
+  #   schedule: "*/5 * * * *"
   #   buildCommand: mkdir -p .bin && corepack enable --install-directory .bin && export PATH="$PWD/.bin:$PATH" && pnpm install --frozen-lockfile
-  #   startCommand: cd apps/jobs && node scripts/run-job.mjs daily-purge
+  #   startCommand: cd apps/jobs && node scripts/run-job.mjs scheduled
   #   envVars:
   #     - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
   #       value: "0"
@@ -90,6 +94,12 @@ services:
   #       fromDatabase:
   #         name: rendo-recette-db
   #         property: connectionString
+  #     - key: WHATSAPP_MODE
+  #       value: fake
+  #     - key: WHATSAPP_TOKEN
+  #       sync: false
+  #     - key: WHATSAPP_PHONE_NUMBER_ID
+  #       sync: false
 
 databases:
   - name: rendo-recette-db
