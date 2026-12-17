@@ -185,6 +185,27 @@ Minuteries : `TooEarlyView` (minuterie et `visibilitychange`), `useIsWeakConnect
 - Lecteur d'écran à la main ; arabe relu par un locuteur natif.
 - Les captures restent à valider par le porteur. Le cas où « Vous » peut être recouvert par le message d'attente (image de caméra en hauteur) n'a pas de capture : à voir par le designer.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (17/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : lecture de la fiche (réalisation, revue + QA), des textes `packages/i18n/src/messages/{fr,ar}/video.json` et des captures de la CI (exécution 50102169314). Non vérifié sur appareil (au 022-z).
+
+### Textes
+- `fr` et `ar` conformes, mot pour mot, au tableau « Textes exacts » (variables `{day}`/`{time}` et `{name}` dans les fichiers, à la place de `{jour}`/`{heure}`/`{nom}` du tableau : simple nom de variable, sans effet à l'écran). Première version de `video.error.tooEarly.hint` bien appliquée (décision 46).
+- **Aucun texte ne change, aucune clé nouvelle.** Arabe toujours à faire relire par un locuteur natif.
+
+### Décisions
+1. **`video.error.deviceUnavailable` dans la salle** (micro ou caméra qui ne s'allume pas) : **accepté tel quel**. Le texte (« Votre caméra ou votre micro ne répond pas. Une autre appli l'utilise peut-être : fermez-la, puis réessayez. ») vaut aussi dans la salle : « réessayez » se comprend comme un nouvel appui sur le bouton Micro ou Caméra. Mieux qu'un « Micro coupé » muet : la personne sait pourquoi on ne l'entend pas.
+2. **M4, « trop de demandes » affiché comme `video.error.serverUnavailable`** : **accepté**. Le refus pour trop de demandes vient d'appuis répétés ; le conseil « Réessayez dans un instant » est exactement ce qu'il faut faire. Un texte qui parlerait de « trop de demandes » donnerait l'impression d'une faute de la personne, sans rien lui apprendre de plus. Pas de clé nouvelle.
+3. **M2 (bandeau effacé alors que le micro reste en échec)** : **à corriger plus tard, avant d'allumer la visio** → réserve, `BUG-015-visio-avertissements-salle.md` (cas 1). Le risque est réel (la personne parle sans être entendue) mais limité : le bouton reste sur « Micro coupé », la visio est encore cachée par `VIDEO_VISIBLE` et la correction ne change aucun texte. Ne bloque pas la fusion du 022-e ; à faire avant le 022-z.
+4. **M3 (connexion déjà faible à l'arrivée, pas de bandeau)** : même logique, ajouté au même bug (cas 2), car c'est précisément le cas visé (client sur réseau mobile faible).
+5. **CA5** : **conforme**. `salle-a-deux-client-fr-telephone` : l'image du professionnel est en bandeau ; l'étiquette « Professionnel e2e » avec l'icône « micro coupé » est collée au coin bas gauche **de l'image**, pas du cadre noir. `salle-seul-ar-telephone` : « أنتم » au coin bas droit de l'image en bandeau (début en arabe). Vérifié aussi sur `salle-a-deux-client-ar-ordinateur` (image avec bandes noires sur les côtés : étiquette à l'intérieur de l'image, à droite) et `salle-reconnexion-fr-telephone` (« Vous » collé à l'image sous le voile). Le cas « image de caméra en hauteur où le message d'attente recouvre « Vous » » reste sans capture : à regarder au 022-z sur le téléphone du porteur, pas une réserve.
+6. Autres points vus sur les captures, sans remarque : navigateur intégré (arabe, « Lien copié » en vert), service indisponible (alerte au-dessus du bouton), reconnexion (voile lisible sur la dernière image).
+7. M1 (page « connexion coupée » un peu après 30 s) : accepté, conforme à « environ 30 s ».
+
+### Réserves (tickets créés)
+- `docs/tickets/BUG-015-visio-avertissements-salle.md` : M2 et M3, à corriger avant le 022-z. Numéro à vérifier par le chef de projet (créé depuis le worktree de la QA).
+
+### Reste à faire hors PO
+- Validation des captures par le porteur (CA4) ; CI à faire repasser avec le correctif I1 ; essais réels (vrai Wi-Fi coupé, vrai navigateur d'Instagram, iPhone) au 022-z.
 
 ## PR
