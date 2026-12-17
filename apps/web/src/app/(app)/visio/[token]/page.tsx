@@ -10,6 +10,7 @@ import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
 import { isVideoVisible } from "../../../../server/feature-flags";
 import { getVideoLinkAppointment } from "../../../../server/managed-appointment";
 import { buildVideoCallLabels } from "../../../../server/video/video-call-labels";
+import { buildVideoInitialState } from "../../../../server/video/video-initial-state";
 import { VideoCall } from "../../../../video/video-call";
 import { VideoWhen } from "../../../../video/video-when";
 
@@ -44,7 +45,8 @@ async function linkExpiredLocales(): Promise<[AppLocale, ...AppLocale[]]> {
  * `visio/[token]`). Le jour et l'heure sont ceux du Maroc, avec « (heure du Maroc, GMT) » (décisions 25 et 26).
  *
  * Interrupteur `VIDEO_VISIBLE` éteint (défaut) : « introuvable » (fiche 022). Lien inconnu, expiré ou d'un autre
- * usage : page « lien plus valable » de C4. Les refus du serveur (trop tôt, terminé, annulé…) sont au ticket 022-e.
+ * usage, ou rendez-vous sur place : page « lien plus valable » de C4. Trop tôt, terminé, annulé, navigateur qui ne
+ * convient pas : page à part, calculée ici (ticket 022-e).
  */
 export default async function ClientVideoPage({ params }: { params: PageParams }) {
   if (!isVideoVisible()) notFound();
@@ -54,12 +56,14 @@ export default async function ClientVideoPage({ params }: { params: PageParams }
 
   const requestLocale = await getLocale();
   const locale: AppLocale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
-  const [tTime, tBooking, labels] = await Promise.all([
+  const { displayName, profession, timeZone, slug } = appointment.professional;
+  const [tTime, tBooking, labels, initialState] = await Promise.all([
     getTranslations("time"),
     getTranslations("booking"),
     buildVideoCallLabels("client"),
+    buildVideoInitialState({ appointment, timeZone, locale, role: "client" }),
   ]);
-  const { displayName, profession, timeZone } = appointment.professional;
+  if (!initialState) return <LinkExpiredView locales={await linkExpiredLocales()} />;
   const summary = buildAppointmentSummaryTexts({
     startsAt: appointment.startsAt,
     mode: appointment.mode,
@@ -81,6 +85,8 @@ export default async function ClientVideoPage({ params }: { params: PageParams }
         />
       }
       when={<VideoWhen day={summary.dayTitle} time={summary.time} timeLine={summary.timeWithZone} />}
+      rebookHref={`/${slug}`}
+      initialState={initialState}
       labels={labels}
     />
   );

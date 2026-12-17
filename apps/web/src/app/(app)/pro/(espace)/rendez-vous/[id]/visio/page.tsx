@@ -10,6 +10,7 @@ import { agendaScopeOf, requestLocale } from "../../../../../../../server/agenda
 import { isVideoVisible } from "../../../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../../../server/pro-guard";
 import { buildVideoCallLabels } from "../../../../../../../server/video/video-call-labels";
+import { buildVideoInitialState } from "../../../../../../../server/video/video-initial-state";
 import { VideoCall } from "../../../../../../../video/video-call";
 import { VideoWhen } from "../../../../../../../video/video-when";
 
@@ -50,7 +51,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * Entrée du professionnel dans la visio d'un rendez-vous (écran C5, ticket 022-c ; maquette, planches 3a à 3c),
  * ouverte depuis P6 (bouton « Rejoindre la visio » au ticket 022-d). Thème du professionnel, sans menu (une seule
  * chose à faire) : « Retour au rendez-vous » en haut. Jour et heures du Maroc, sans mention de fuseau (décision 26).
- * Interrupteur `VIDEO_VISIBLE` éteint (défaut) : « introuvable ».
+ * Interrupteur `VIDEO_VISIBLE` éteint (défaut) : « introuvable ». Trop tôt, terminé, annulé, navigateur qui ne
+ * convient pas : page à part (ticket 022-e).
  */
 export default async function ProVideoPage({ params }: { params: Params }) {
   if (!isVideoVisible()) notFound();
@@ -58,12 +60,15 @@ export default async function ProVideoPage({ params }: { params: Params }) {
   const found = await readVideoAppointment(id);
   if (!found) notFound();
 
-  const [locale, tAgenda, labels] = await Promise.all([
-    requestLocale(),
+  const { detail, timeZone } = found;
+  const locale = await requestLocale();
+  const [tAgenda, labels, initialState] = await Promise.all([
     getTranslations("proAgenda"),
     buildVideoCallLabels("professional"),
+    buildVideoInitialState({ appointment: detail, timeZone, locale, role: "professional" }),
   ]);
-  const { detail, timeZone } = found;
+  // Rendez-vous sur place : déjà écarté par `readVideoAppointment` (« introuvable »).
+  if (!initialState) notFound();
   const day = capitalizeFirst(formatAgendaDay(getCalendarDay(detail.startsAt, timeZone), locale));
   const range = tAgenda("timeRange", {
     start: formatTimeOfDay(detail.startsAt, timeZone, locale),
@@ -89,6 +94,7 @@ export default async function ProVideoPage({ params }: { params: Params }) {
       afterCallHeader={null}
       when={<VideoWhen day={day} time={range} timeLine={range} isTimeLineLtr={locale === "ar"} />}
       backHref={backHref}
+      initialState={initialState}
       labels={labels}
     />
   );

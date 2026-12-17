@@ -23,9 +23,10 @@ import {
   shouldTryMicAlone,
   toMicPermission,
 } from "./media-access";
-import { type VideoEntryBody, requestVideoEntry } from "./video-entry-client";
+import { type VideoEntryBody, entryRefusalScreen, requestVideoEntry } from "./video-entry-client";
 import type { VideoCallLabels } from "./video-labels";
 import { createVideoRoom } from "./video-room-options";
+import { isVideoSupported, readBrowserVideoFeatures } from "./video-support";
 
 /** Micro et caméra choisis à l'entrée : ce sont ceux de l'arrivée en salle (maquette C5, critère 4). */
 export interface MediaChoice {
@@ -138,6 +139,10 @@ const TOGGLE_OFF = "border-cancelled bg-cancelled-bg text-cancelled";
  * professionnel. La demande d'accès part dès l'arrivée, avec son explication à l'écran (décision 46) ; on se voit
  * avant d'être vu ; une seule action principale. `autoEnter` : retour dans la visio après « Raccrocher » (on rentre
  * directement, avec les choix d'avant).
+ *
+ * Ticket 022-e : le navigateur est vérifié **avant** la demande d'accès (`onUnsupported`) ; un refus du serveur
+ * recharge la page (le serveur montre la bonne page), ouvre la page « salle pleine » (`onRoomFull`), ou dit que le
+ * service de visio ne répond pas, sous le bouton, qui réessaie.
  */
 export function VideoPrejoin({
   labels,
@@ -148,6 +153,8 @@ export function VideoPrejoin({
   initialChoice,
   autoEnter,
   onEntered,
+  onUnsupported,
+  onRoomFull,
 }: {
   labels: VideoCallLabels;
   otherName: string;
@@ -156,7 +163,11 @@ export function VideoPrejoin({
   entry: VideoEntryBody;
   initialChoice: MediaChoice;
   autoEnter: boolean;
-  onEntered: (room: Room, choice: MediaChoice) => void;
+  /** `hasMediaFailed` : le micro ou la caméra choisis n'ont pas pu être allumés dans la salle. */
+  onEntered: (room: Room, choice: MediaChoice, hasMediaFailed: boolean) => void;
+  /** Navigateur qui ne permet pas la visio (fonctions absentes) : aucune demande d'accès n'est faite. */
+  onUnsupported: () => void;
+  onRoomFull: () => void;
 }) {
   const [access, setAccess] = useState<MediaAccess>({ kind: "WAITING" });
   const [tracks, setTracks] = useState<PreviewTracks>({});
@@ -179,11 +190,20 @@ export function VideoPrejoin({
       setIsEntering(true);
       setHasEntryFailed(false);
       const result = await requestVideoEntry(entry);
-      if (result.kind === "LINK_INVALID") {
-        // La page, rechargée, dit « lien plus valable » (C4) : lien expiré après la fermeture de la visio.
+      const screen = result.kind === "REFUSED" ? entryRefusalScreen(result.reason) : null;
+      if (result.kind === "LINK_INVALID" || screen === "RELOAD") {
+        // L'état a changé depuis l'affichage (lien expiré après la fermeture, rendez-vous annulé, trop tôt…) : la
+        // page, rechargée, montre la page qui convient (« lien plus valable » de C4, « annulé », « trop tôt »…).
         window.location.reload();
         return;
       }
+      if (screen === "ROOM_FULL") {
+        isEnteringRef.current = false;
+        setIsEntering(false);
+        onRoomFull();
+        return;
+      }
+      // Service de visio injoignable, trop de demandes, réseau coupé : on peut réessayer avec le même bouton.
       const fail = () => {
         isEnteringRef.current = false;
         setIsEntering(false);
@@ -207,6 +227,7 @@ export function VideoPrejoin({
       stopTracks({ audio, video });
       const shouldPublishMic = Boolean(audio) && isMicOn;
       const shouldPublishCamera = Boolean(video) && withCamera && isCameraOn;
+      let hasMediaFailed = false;
       try {
         if (shouldPublishMic) {
           await room.localParticipant.setMicrophoneEnabled(
@@ -221,16 +242,21 @@ export function VideoPrejoin({
           );
         }
       } catch {
-        // Entré quand même : les boutons Micro et Caméra de la salle permettent de réessayer.
+        // Entré quand même, avec un message dans la salle : les boutons Micro et Caméra permettent de réessayer.
+        hasMediaFailed = true;
       }
       room.startAudio().catch(() => undefined);
-      onEntered(room, { isMicOn: shouldPublishMic, isCameraOn: shouldPublishCamera });
+      onEntered(room, { isMicOn: shouldPublishMic, isCameraOn: shouldPublishCamera }, hasMediaFailed);
     },
-    [entry, isMicOn, isCameraOn, onEntered],
+    [entry, isMicOn, isCameraOn, onEntered, onRoomFull],
   );
 
-  // Demande d'accès dès l'arrivée (et à chaque « Réessayer »).
+  // Demande d'accès dès l'arrivée (et à chaque « Réessayer »), sauf dans un navigateur qui ne permet pas la visio.
   useEffect(() => {
+    if (!isVideoSupported(readBrowserVideoFeatures())) {
+      onUnsupported();
+      return;
+    }
     let isCancelled = false;
     void acquireTracks().then(({ access: nextAccess, tracks: nextTracks }) => {
       if (isCancelled) {
@@ -244,7 +270,7 @@ export function VideoPrejoin({
     return () => {
       isCancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, onUnsupported]);
 
   // Choix d'avant appliqués aux nouvelles pistes ; puis entrée directe au retour dans la visio.
   useEffect(() => {
@@ -257,7 +283,8 @@ export function VideoPrejoin({
     const option = entryOptionOf(access);
     if (option === "ENTER" || option === "AUDIO_ONLY") {
       shouldAutoEnter.current = false;
-      void enter(option === "ENTER");
+      // Hors du corps de l'effet : l'entrée change l'état de l'écran (« Connexion… »).
+      void Promise.resolve().then(() => enter(option === "ENTER"));
     } else if (option === "RETRY") {
       shouldAutoEnter.current = false;
     }
@@ -418,7 +445,7 @@ export function VideoPrejoin({
           {problem ? <Message variant="error">{problem}</Message> : null}
           {showsHowTo ? <p className="text-small text-text-muted">{labels.howTo}</p> : null}
           <div className="mt-auto flex flex-col gap-3 pt-2 min-[56em]:mt-0">
-            {hasEntryFailed ? <Message variant="error">{labels.entryFailed}</Message> : null}
+            {hasEntryFailed ? <Message variant="error">{labels.serverUnavailable}</Message> : null}
             {actions}
             <p className="flex items-center justify-center gap-1.5 text-center text-small text-text-muted">
               <LockIcon className="size-[1.1em]" />

@@ -1,16 +1,62 @@
 "use client";
 
 import { RoomContext } from "@livekit/components-react";
-import { type Room, RoomEvent } from "livekit-client";
+import { type DisconnectReason, type Room, RoomEvent } from "livekit-client";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Button, buttonClassName } from "../components/ui/button";
 import { CheckIcon, VideoIcon } from "../components/ui/icons";
+import { afterDisconnect } from "./video-connection";
 import type { VideoEntryBody } from "./video-entry-client";
 import type { VideoCallLabels } from "./video-labels";
 import { type MediaChoice, VideoPrejoin } from "./video-prejoin";
 import { VideoRoomView } from "./video-room";
+import {
+  CancelledView,
+  ConnectionLostView,
+  EndedView,
+  OpenedElsewhereView,
+  RoomFullView,
+  TooEarlyView,
+  UnsupportedBrowserView,
+} from "./video-status-views";
 
-type Phase = { kind: "PREJOIN"; isRejoining: boolean } | { kind: "ROOM"; room: Room } | { kind: "LEFT" };
+/**
+ * Page de l'arrivée, calculée par le serveur (`video-page-state.ts`, ticket 022-e) : l'entrée, ou une page qui dit
+ * pourquoi on ne peut pas entrer. Textes déjà écrits par le serveur.
+ */
+export type VideoCallInitialState =
+  | { kind: "ENTRY" }
+  | { kind: "UNSUPPORTED_BROWSER" }
+  | { kind: "ENDED" }
+  | { kind: "CANCELLED" }
+  /** `text` : `video.error.tooEarly.text` ; `opensInMs` : délai avant de passer seul à l'entrée, ou `null`. */
+  | { kind: "TOO_EARLY"; text: string; opensInMs: number | null };
+
+type Phase =
+  | { kind: "PREJOIN"; isRejoining: boolean }
+  | { kind: "ROOM"; room: Room; hasMediaFailed: boolean }
+  | { kind: "LEFT" }
+  | { kind: "OPENED_ELSEWHERE" }
+  | { kind: "CONNECTION_LOST" }
+  | { kind: "ROOM_FULL" }
+  | { kind: "UNSUPPORTED" }
+  | { kind: "TOO_EARLY"; text: string; opensInMs: number | null }
+  | { kind: "ENDED" }
+  | { kind: "CANCELLED" };
+
+function phaseOf(initialState: VideoCallInitialState): Phase {
+  switch (initialState.kind) {
+    case "UNSUPPORTED_BROWSER":
+      return { kind: "UNSUPPORTED" };
+    case "TOO_EARLY":
+      return { kind: "TOO_EARLY", text: initialState.text, opensInMs: initialState.opensInMs };
+    case "ENDED":
+    case "CANCELLED":
+      return { kind: initialState.kind };
+    default:
+      return { kind: "PREJOIN", isRejoining: false };
+  }
+}
 
 /** Page « Vous avez quitté la visio » (maquette C5, planche 4j) : le titre reçoit le focus. */
 function LeftView({
@@ -64,8 +110,12 @@ function LeftView({
  * (`/pro/rendez-vous/{id}/visio`) ; seuls l'en-tête, le titre et le corps de la demande d'entrée changent.
  *
  * « Raccrocher » sort tout de suite, sans confirmation (décision 46) ; « Revenir dans la visio » rentre directement,
- * sans repasser par l'aperçu. Une coupure du réseau mène pour l'instant à la même page (message propre et
- * reconnexion au ticket 022-e).
+ * sans repasser par l'aperçu.
+ *
+ * Ticket 022-e : pages « navigateur qui ne convient pas », « trop tôt » (qui passe seule à l'entrée à l'heure
+ * d'ouverture), « terminé », « annulé », « déjà deux personnes », « ouverte sur un autre appareil » et « connexion
+ * coupée » (après l'échec de la reconnexion automatique) ; « Réessayer » et « Revenir dans la visio » rentrent
+ * directement.
  */
 export function VideoCall({
   entry,
@@ -74,6 +124,8 @@ export function VideoCall({
   afterCallHeader = header,
   when,
   backHref,
+  rebookHref,
+  initialState = { kind: "ENTRY" },
   labels,
 }: {
   entry: VideoEntryBody;
@@ -89,21 +141,33 @@ export function VideoCall({
   when: ReactNode;
   /** Écran P6 du rendez-vous (professionnel seulement). */
   backHref?: string;
+  /** Page de réservation du professionnel : « Choisir un autre créneau » sur la page « annulé » (client). */
+  rebookHref?: string;
+  initialState?: VideoCallInitialState;
   labels: VideoCallLabels;
 }) {
-  const [phase, setPhase] = useState<Phase>({ kind: "PREJOIN", isRejoining: false });
+  const [phase, setPhase] = useState<Phase>(() => phaseOf(initialState));
   const [choice, setChoice] = useState<MediaChoice>({ isMicOn: true, isCameraOn: true });
+  /** Annonce polie, dans une zone toujours présente (« La visio est ouverte. » quand « trop tôt » s'ouvre). */
+  const [announcement, setAnnouncement] = useState("");
 
-  const onEntered = useCallback((room: Room, entered: MediaChoice) => {
+  const onEntered = useCallback((room: Room, entered: MediaChoice, hasMediaFailed: boolean) => {
     setChoice(entered);
-    setPhase({ kind: "ROOM", room });
+    setPhase({ kind: "ROOM", room, hasMediaFailed });
   }, []);
+  const onUnsupported = useCallback(() => setPhase({ kind: "UNSUPPORTED" }), []);
+  const onRoomFull = useCallback(() => setPhase({ kind: "ROOM_FULL" }), []);
+  const rejoin = useCallback(() => setPhase({ kind: "PREJOIN", isRejoining: true }), []);
+  const onOpen = useCallback(() => {
+    setAnnouncement(labels.openNow);
+    setPhase({ kind: "PREJOIN", isRejoining: false });
+  }, [labels.openNow]);
 
-  // Sortie de la salle, par « Raccrocher » ou parce que la connexion s'est fermée.
+  // Sortie de la salle : « Raccrocher », place prise par un autre appareil, ou connexion perdue pour de bon.
   useEffect(() => {
     if (phase.kind !== "ROOM") return;
     const { room } = phase;
-    const onDisconnected = () => setPhase({ kind: "LEFT" });
+    const onDisconnected = (reason?: DisconnectReason) => setPhase({ kind: afterDisconnect(reason) });
     room.on(RoomEvent.Disconnected, onDisconnected);
     return () => {
       room.off(RoomEvent.Disconnected, onDisconnected);
@@ -111,12 +175,21 @@ export function VideoCall({
     };
   }, [phase]);
 
+  const backButton =
+    backHref && labels.back ? (
+      <a href={backHref} className={buttonClassName({ isBlock: true })}>
+        {labels.back}
+      </a>
+    ) : undefined;
+
+  let content: ReactNode;
   if (phase.kind === "ROOM") {
-    return (
+    content = (
       <RoomContext.Provider value={phase.room}>
         <VideoRoomView
           otherName={otherName}
           labels={labels}
+          hasMediaFailed={phase.hasMediaFailed}
           onHangUp={() => {
             // Choix gardés pour « Revenir dans la visio ».
             const local = phase.room.localParticipant;
@@ -126,30 +199,68 @@ export function VideoCall({
         />
       </RoomContext.Provider>
     );
-  }
-
-  if (phase.kind === "LEFT") {
-    return (
-      <LeftView
-        header={afterCallHeader}
+  } else if (phase.kind === "LEFT") {
+    content = <LeftView header={afterCallHeader} labels={labels} backHref={backHref} onRejoin={rejoin} />;
+  } else if (phase.kind === "OPENED_ELSEWHERE") {
+    content = (
+      <OpenedElsewhereView header={afterCallHeader} labels={labels} back={backButton} onRejoin={rejoin} />
+    );
+  } else if (phase.kind === "CONNECTION_LOST") {
+    content = <ConnectionLostView labels={labels} onRetry={rejoin} />;
+  } else if (phase.kind === "ROOM_FULL") {
+    content = <RoomFullView header={header} labels={labels} onRetry={rejoin} />;
+  } else if (phase.kind === "UNSUPPORTED") {
+    content = <UnsupportedBrowserView header={header} labels={labels} />;
+  } else if (phase.kind === "TOO_EARLY") {
+    content = (
+      <TooEarlyView
+        header={header}
         labels={labels}
-        backHref={backHref}
-        onRejoin={() => setPhase({ kind: "PREJOIN", isRejoining: true })}
+        text={phase.text}
+        when={when}
+        opensInMs={phase.opensInMs}
+        onOpen={onOpen}
+        onUnsupported={onUnsupported}
+      />
+    );
+  } else if (phase.kind === "ENDED") {
+    // Professionnel : « Retour au rendez-vous » en bouton plein, seul lien de ce nom sur la page.
+    content = <EndedView header={backButton ? afterCallHeader : header} labels={labels} back={backButton} />;
+  } else if (phase.kind === "CANCELLED") {
+    const action =
+      backButton ??
+      (rebookHref && labels.rebook ? (
+        <a href={rebookHref} className={buttonClassName({ isBlock: true })}>
+          {labels.rebook}
+        </a>
+      ) : undefined);
+    content = (
+      <CancelledView header={backButton ? afterCallHeader : header} labels={labels} action={action} />
+    );
+  } else {
+    content = (
+      <VideoPrejoin
+        key={phase.isRejoining ? "rejoin" : "first"}
+        labels={labels}
+        otherName={otherName}
+        header={header}
+        when={when}
+        entry={entry}
+        initialChoice={choice}
+        autoEnter={phase.isRejoining}
+        onEntered={onEntered}
+        onUnsupported={onUnsupported}
+        onRoomFull={onRoomFull}
       />
     );
   }
 
   return (
-    <VideoPrejoin
-      key={phase.isRejoining ? "rejoin" : "first"}
-      labels={labels}
-      otherName={otherName}
-      header={header}
-      when={when}
-      entry={entry}
-      initialChoice={choice}
-      autoEnter={phase.isRejoining}
-      onEntered={onEntered}
-    />
+    <>
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+      {content}
+    </>
   );
 }

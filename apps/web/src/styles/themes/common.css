@@ -44,6 +44,10 @@
   /* Fonds translucides posés sur l'image : étiquette du nom (72 %) et message d'attente (86 %). */
   --color-room-scrim: rgb(20 20 24 / 0.72);
   --color-room-panel: rgb(20 20 24 / 0.86);
+  /* Réseau (ticket 022-e ; planches 4a, 4b, 4c) : bandeau « connexion faible » et voile de la reconnexion. */
+  --color-room-warning: #f2c14e;
+  --color-room-warning-bg: #2a2410;
+  --color-room-veil: rgb(11 11 14 / 0.78);
 
   --font-system: system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
 }

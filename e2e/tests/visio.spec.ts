@@ -385,7 +385,7 @@ test.describe("écran C5 : entrée et salle @video-on", () => {
     // Chacun voit l'image de l'autre (nommée), entière.
     await expect(clientPage.getByLabel(TEXT.fr.otherImage(proName))).toBeVisible({ timeout: 20_000 });
     await expect(proPage.getByLabel(TEXT.fr.otherImage(clientName))).toBeVisible({ timeout: 20_000 });
-    await expect(proPage.getByRole("status")).toContainText(TEXT.fr.otherJoined(clientName));
+    await expect(proPage.locator("[data-room-notice]")).toContainText(TEXT.fr.otherJoined(clientName));
     expect(
       await clientPage
         .getByLabel(TEXT.fr.otherImage(proName))

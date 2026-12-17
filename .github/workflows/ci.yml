@@ -21,9 +21,9 @@ on:
   # Lancement à la demande (Actions > CI > Run workflow) sur n'importe quelle branche ; construit toujours tout.
   workflow_dispatch:
     inputs:
-      # Captures de l'écran de visio C5 pour la validation du porteur (ticket 022-c) : job `captures-022c`.
+      # Captures de l'écran de visio C5 pour la validation du porteur (tickets 022-c et 022-e) : job `captures-022c`.
       captures_022c:
-        description: "Produire aussi les captures de la visio (ticket 022-c)"
+        description: "Produire aussi les captures de la visio (tickets 022-c et 022-e)"
         type: boolean
         default: false
 
@@ -493,14 +493,14 @@ jobs:
           echo "::error::Le serveur LiveKit ne répond pas sur le port 7880."
           exit 1
 
-      # Build des tests (CSP avec le LiveKit local), puis seulement `captures-022c` sur les deux formats Chromium.
-      # Une capture ratée n'empêche pas de publier les autres.
+      # Build des tests (CSP avec le LiveKit local), puis seulement les captures de la visio (`captures-022c` et
+      # `captures-022e`, ticket 022-e) sur les deux formats Chromium. Une capture ratée n'empêche pas de publier les autres.
       - name: Produire les captures
         working-directory: e2e
         run: |
           mkdir -p "$GITHUB_WORKSPACE/captures-022c"
           pnpm --filter @rdv/web build:e2e
-          CAPTURES_DIR="$GITHUB_WORKSPACE/captures-022c" pnpm exec playwright test captures-022c \
+          CAPTURES_DIR="$GITHUB_WORKSPACE/captures-022c" pnpm exec playwright test captures-022 \
             --project=chromium-phone-views-off --project=chromium-desktop-views-off
           ls "$GITHUB_WORKSPACE/captures-022c"
 

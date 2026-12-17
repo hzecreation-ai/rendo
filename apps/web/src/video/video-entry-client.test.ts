@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { VIDEO_ENTRY_PATH, readVideoEntryResponse, requestVideoEntry } from "./video-entry-client";
+import {
+  VIDEO_ENTRY_PATH,
+  entryRefusalScreen,
+  readVideoEntryResponse,
+  requestVideoEntry,
+} from "./video-entry-client";
 
 // Ticket 022-c : demande du jeton d'accès à la salle depuis l'écran C5 (route du ticket 022-b).
 describe("lecture de la réponse de la route d'entrée", () => {
@@ -28,7 +33,7 @@ describe("lecture de la réponse de la route d'entrée", () => {
   });
 
   it.each(["TOO_EARLY", "ENDED", "CANCELLED", "ROOM_FULL", "VIDEO_UNAVAILABLE", "RATE_LIMITED", "NOT_FOUND"])(
-    "refus %s : gardé tel quel (pages du ticket 022-e)",
+    "refus %s : gardé tel quel",
     (reason) => {
       expect(readVideoEntryResponse(409, { ok: false, reason })).toEqual({ kind: "REFUSED", reason });
     },
@@ -74,4 +79,31 @@ describe("demande d'entrée", () => {
       reason: "HTTP_502",
     });
   });
+});
+
+// Ticket 022-e, CA3 : chaque refus avec ce qu'il faut faire.
+describe("écran après un refus d'entrer", () => {
+  it.each([
+    "LINK_INVALID",
+    "NOT_FOUND",
+    "NOT_VIDEO",
+    "CANCELLED",
+    "TOO_EARLY",
+    "ENDED",
+    "UNAUTHENTICATED",
+    "PRO_NOT_READY",
+  ])("%s : la page est rechargée (le serveur montre la bonne page)", (reason) => {
+    expect(entryRefusalScreen(reason)).toBe("RELOAD");
+  });
+
+  it("salle pleine : page « déjà deux personnes »", () => {
+    expect(entryRefusalScreen("ROOM_FULL")).toBe("ROOM_FULL");
+  });
+
+  it.each(["VIDEO_UNAVAILABLE", "RATE_LIMITED", "NETWORK", "HTTP_502", "BAD_REQUEST", "INCONNU"])(
+    "%s : « Le service de visio ne répond pas », on peut réessayer",
+    (reason) => {
+      expect(entryRefusalScreen(reason)).toBe("SERVER_UNAVAILABLE");
+    },
+  );
 });

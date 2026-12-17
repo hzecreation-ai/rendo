@@ -16,10 +16,36 @@ export type VideoEntryResult =
    */
   | { kind: "LINK_INVALID" }
   /**
-   * Tout autre refus (trop tôt, terminé, annulé, salle pleine, service injoignable, réseau coupé…) : message
-   * général pour l'instant ; chaque refus aura sa page au ticket 022-e. `reason` : code du serveur, ou `NETWORK`.
+   * Tout autre refus (trop tôt, terminé, annulé, salle pleine, service injoignable, réseau coupé…), montré selon
+   * `entryRefusalScreen` (ticket 022-e). `reason` : code du serveur, `NETWORK`, ou `HTTP_<statut>`.
    */
   | { kind: "REFUSED"; reason: string };
+
+/**
+ * Ce que montre l'écran après un refus d'entrer (ticket 022-e, CA3 ; maquette `c5-visio.md`, tableau 2.4) :
+ * - `RELOAD` : l'état du rendez-vous a changé depuis l'affichage (trop tôt, terminé, annulé, lien plus valable,
+ *   session du professionnel finie…) ; la page, rechargée, montre la bonne page, calculée par le serveur ;
+ * - `ROOM_FULL` : page « déjà deux personnes », avec « Réessayer » ;
+ * - `SERVER_UNAVAILABLE` : `video.error.serverUnavailable` sous le bouton d'entrée, qui réessaie (service de visio
+ *   injoignable, trop de demandes, réseau coupé, réponse illisible).
+ */
+export type EntryRefusalScreen = "RELOAD" | "ROOM_FULL" | "SERVER_UNAVAILABLE";
+
+const RELOAD_REASONS = new Set([
+  "LINK_INVALID",
+  "NOT_FOUND",
+  "NOT_VIDEO",
+  "CANCELLED",
+  "TOO_EARLY",
+  "ENDED",
+  "UNAUTHENTICATED",
+  "PRO_NOT_READY",
+]);
+
+export function entryRefusalScreen(reason: string): EntryRefusalScreen {
+  if (reason === "ROOM_FULL") return "ROOM_FULL";
+  return RELOAD_REASONS.has(reason) ? "RELOAD" : "SERVER_UNAVAILABLE";
+}
 
 /** Lit la réponse de la route d'entrée (statut HTTP et corps JSON déjà lu, ou `null` s'il est illisible). */
 export function readVideoEntryResponse(status: number, body: unknown): VideoEntryResult {

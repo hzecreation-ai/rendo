@@ -2,8 +2,10 @@
 
 import {
   RoomAudioRenderer,
+  type TrackReferenceOrPlaceholder,
   VideoTrack,
   isTrackReference,
+  useConnectionState,
   useIsMuted,
   useLocalParticipant,
   useRemoteParticipants,
@@ -11,18 +13,28 @@ import {
   useTracks,
 } from "@livekit/components-react";
 import { initialsOf } from "@rdv/domain";
-import { type Participant, RoomEvent, Track } from "livekit-client";
-import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+import {
+  type ConnectionQuality,
+  ConnectionState,
+  type Participant,
+  ParticipantEvent,
+  RoomEvent,
+  Track,
+} from "livekit-client";
+import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { TEXT_MARKER, withElement } from "../booking/booking-header";
 import {
+  AlertIcon,
   ClockIcon,
   HangUpIcon,
   InfoIcon,
   MicIcon,
   MicOffIcon,
+  SignalIcon,
   VideoIcon,
   VideoOffIcon,
 } from "../components/ui/icons";
+import { NETWORK_NOTICE_HOLD_MS, isWeakConnection, networkNoticeOf } from "./video-connection";
 import type { VideoCallLabels } from "./video-labels";
 
 /** Durée d'affichage de « {nom} a rejoint la visio. » (maquette C5, planche 5c) ; l'annonce, elle, est lue en entier. */
@@ -52,6 +64,71 @@ function useParticipantMedia(participant: Participant) {
   return { camera, microphone };
 }
 
+/** Rapport largeur / hauteur de l'image reçue par un élément `<video>` (suit les changements de format). */
+function useVideoRatio(element: HTMLVideoElement | null): number | null {
+  const [ratio, setRatio] = useState<number | null>(null);
+  useEffect(() => {
+    if (!element) return;
+    const update = () => {
+      if (element.videoWidth > 0 && element.videoHeight > 0)
+        setRatio(element.videoWidth / element.videoHeight);
+    };
+    update();
+    element.addEventListener("loadedmetadata", update);
+    element.addEventListener("resize", update);
+    return () => {
+      element.removeEventListener("loadedmetadata", update);
+      element.removeEventListener("resize", update);
+    };
+  }, [element]);
+  return ratio;
+}
+
+/**
+ * Image entière dans son cadre (`contain` : jamais coupée, un prof peut montrer une feuille), et une boîte qui a
+ * exactement la taille de l'image **affichée** : l'étiquette du nom y est posée au coin bas de début, collée à
+ * l'image, même quand elle n'occupe qu'un bandeau du cadre (téléphone tenu droit, autre personne sur ordinateur en
+ * largeur ; ticket 022-e, CA5 ; maquette C5, 2.3). Tant que le format de l'image n'est pas connu, la boîte prend
+ * tout le cadre.
+ */
+function FittedVideo({
+  trackRef,
+  label,
+  isMirrored = false,
+  tag,
+  testId,
+}: {
+  trackRef: TrackReferenceOrPlaceholder;
+  label?: string;
+  isMirrored?: boolean;
+  tag: ReactNode;
+  testId?: string;
+}) {
+  const [element, setElement] = useState<HTMLVideoElement | null>(null);
+  const ratio = useVideoRatio(element);
+  // Largeur de l'image affichée : la plus grande qui tient dans le cadre (unités du conteneur `size` ci-dessous).
+  const box: CSSProperties = ratio
+    ? { aspectRatio: String(ratio), width: `min(100cqw, calc(100cqh * ${ratio.toFixed(4)}))` }
+    : { width: "100%", height: "100%" };
+  return (
+    <div className="absolute inset-0 grid place-items-center [container-type:size]">
+      <div data-video-box="" className="relative max-h-full max-w-full" style={box}>
+        {isTrackReference(trackRef) ? (
+          <VideoTrack
+            ref={setElement}
+            trackRef={trackRef}
+            aria-label={label}
+            aria-hidden={label ? undefined : true}
+            className={`size-full object-contain ${isMirrored ? "-scale-x-100" : ""}`}
+            data-testid={testId}
+          />
+        ) : null}
+        {tag}
+      </div>
+    </div>
+  );
+}
+
 /** Image de l'autre personne, entière (`contain` : jamais coupée, un prof peut montrer une feuille). */
 function OtherTile({
   participant,
@@ -70,11 +147,16 @@ function OtherTile({
   return (
     <div className="absolute inset-0 grid place-items-center">
       {hasVideo ? (
-        <VideoTrack
+        <FittedVideo
           trackRef={camera}
-          aria-label={imageName}
-          className="size-full object-contain"
-          data-testid="other-video"
+          label={imageName}
+          testId="other-video"
+          tag={
+            <span className={NAME_TAG_CLASSES} data-name-tag="">
+              {isMicMuted ? <MicOffIcon className="size-[1.05em]" /> : null}
+              <bdi>{name}</bdi>
+            </span>
+          }
         />
       ) : (
         <div className="flex flex-col items-center gap-3 p-4 text-center">
@@ -92,12 +174,6 @@ function OtherTile({
           </span>
         </div>
       )}
-      {hasVideo ? (
-        <span className={NAME_TAG_CLASSES}>
-          {isMicMuted ? <MicOffIcon className="size-[1.05em]" /> : null}
-          <bdi>{name}</bdi>
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -107,6 +183,15 @@ function SelfTile({ isAlone, labels }: { isAlone: boolean; labels: VideoCallLabe
   const { localParticipant, isCameraEnabled, isMicrophoneEnabled } = useLocalParticipant();
   const { camera } = useParticipantMedia(localParticipant);
   const hasVideo = isCameraEnabled && isTrackReference(camera);
+  const youTag = (
+    <span
+      data-name-tag=""
+      className={`${NAME_TAG_CLASSES} ${isAlone ? "" : "start-1.5 bottom-1.5 px-2 text-[0.75rem] @max-[20rem]/room:hidden"}`}
+    >
+      {isMicrophoneEnabled ? null : <MicOffIcon className="size-[1.05em]" />}
+      {labels.you}
+    </span>
+  );
   const placement = isAlone
     ? "absolute inset-0"
     : "absolute end-3 top-3 z-[2] aspect-[3/4] w-24 overflow-hidden rounded-xl border border-room-button-border " +
@@ -119,23 +204,64 @@ function SelfTile({ isAlone, labels }: { isAlone: boolean; labels: VideoCallLabe
       className={`${placement} grid place-items-center bg-room-tile`}
       data-testid="self-tile"
     >
-      {hasVideo ? (
-        <VideoTrack
-          trackRef={camera}
-          aria-hidden="true"
-          className={`size-full -scale-x-100 ${isAlone ? "object-contain" : "object-cover"}`}
-        />
+      {hasVideo && isAlone ? (
+        // Seul : sa propre image en grand, « Vous » collé à l'image affichée (CA5), comme le nom de l'autre.
+        <FittedVideo trackRef={camera} isMirrored tag={youTag} />
+      ) : hasVideo ? (
+        <VideoTrack trackRef={camera} aria-hidden="true" className="size-full -scale-x-100 object-cover" />
       ) : (
         <VideoOffIcon className="size-7 text-room-muted" />
       )}
-      <span
-        className={`${NAME_TAG_CLASSES} ${isAlone ? "top-3 bottom-auto" : "start-1.5 bottom-1.5 px-2 text-[0.75rem] @max-[20rem]/room:hidden"}`}
-      >
-        {isMicrophoneEnabled ? null : <MicOffIcon className="size-[1.05em]" />}
-        {labels.you}
-      </span>
+      {hasVideo && isAlone ? null : youTag}
     </div>
   );
+}
+
+/**
+ * Connexion faible d'une personne de la salle (qualité mesurée par LiveKit) : vraie dès qu'elle est faible ou
+ * perdue, fausse seulement après quelques secondes de bonne connexion (pas de bandeau qui clignote).
+ */
+function useIsWeakConnection(participant: Participant | undefined): boolean {
+  const [weakIdentity, setWeakIdentity] = useState<string | null>(null);
+  useEffect(() => {
+    if (!participant) return;
+    let timer: number | undefined;
+    const onQuality = (quality: ConnectionQuality) => {
+      if (isWeakConnection(quality)) {
+        window.clearTimeout(timer);
+        timer = undefined;
+        setWeakIdentity(participant.identity);
+      } else if (timer === undefined) {
+        timer = window.setTimeout(() => {
+          timer = undefined;
+          setWeakIdentity(null);
+        }, NETWORK_NOTICE_HOLD_MS);
+      }
+    };
+    participant.on(ParticipantEvent.ConnectionQualityChanged, onQuality);
+    return () => {
+      participant.off(ParticipantEvent.ConnectionQualityChanged, onQuality);
+      window.clearTimeout(timer);
+    };
+  }, [participant]);
+  return participant !== undefined && weakIdentity === participant.identity;
+}
+
+/**
+ * Le panneau d'annonce ne devient un arrêt de tabulation que s'il défile (police très agrandie) : sinon, Tab va de
+ * Micro à Caméra puis à Raccrocher, sans arrêt de plus (maquette C5, partie 6 ; remarque de la revue du 022-c).
+ */
+function useIsScrollable(element: HTMLElement | null): boolean {
+  const [isScrollable, setIsScrollable] = useState(false);
+  useEffect(() => {
+    if (!element) return;
+    const update = () => setIsScrollable(element.scrollHeight > element.clientHeight + 1);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+  return isScrollable;
 }
 
 function ControlButton({
@@ -189,16 +315,29 @@ function ControlButton({
 export function VideoRoomView({
   otherName,
   labels,
+  hasMediaFailed = false,
   onHangUp,
 }: {
   otherName: string;
   labels: VideoCallLabels;
+  /** Le micro ou la caméra choisis n'ont pas pu être allumés à l'entrée (réseau ou appareil). */
+  hasMediaFailed?: boolean;
   onHangUp: () => void;
 }) {
   const participants = useRemoteParticipants();
   const other = participants[0];
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant();
   const room = useRoomContext();
+  const connectionState = useConnectionState(room);
+  // Connexion perdue : LiveKit essaie seul de revenir (`video-connection.ts`) ; la dernière image reste, voilée.
+  const isReconnecting =
+    connectionState === ConnectionState.Reconnecting ||
+    connectionState === ConnectionState.SignalReconnecting;
+  const networkNotice = networkNoticeOf(useIsWeakConnection(localParticipant), useIsWeakConnection(other));
+  // Micro ou caméra qui ne s'allument pas (à l'entrée ou par les boutons) : dit, au lieu d'un « Micro coupé » muet.
+  const [hasMediaProblem, setHasMediaProblem] = useState(hasMediaFailed);
+  const [noticeElement, setNoticeElement] = useState<HTMLParagraphElement | null>(null);
+  const isNoticeScrollable = useIsScrollable(noticeElement);
   // L'autre déjà là à notre arrivée compte comme « vu » : s'il part ensuite, on dit qu'il n'est plus là.
   const [hasSeenOther, setHasSeenOther] = useState(() => room.remoteParticipants.size > 0);
   const [isJoinedNoticeVisible, setIsJoinedNoticeVisible] = useState(false);
@@ -228,10 +367,16 @@ export function VideoRoomView({
   }, [room]);
 
   const toggleMicrophone = () => {
-    localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => undefined);
+    localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).then(
+      () => setHasMediaProblem(false),
+      () => setHasMediaProblem(true),
+    );
   };
   const toggleCamera = () => {
-    localParticipant.setCameraEnabled(!isCameraEnabled).catch(() => undefined);
+    localParticipant.setCameraEnabled(!isCameraEnabled).then(
+      () => setHasMediaProblem(false),
+      () => setHasMediaProblem(true),
+    );
   };
 
   let notice: ReactNode = null;
@@ -266,25 +411,65 @@ export function VideoRoomView({
     >
       <h1 className="sr-only">{withName(labels.roomTitle)}</h1>
       <RoomAudioRenderer />
-      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-room-tile min-[56em]:m-4 min-[56em]:mb-0 min-[56em]:rounded-xl">
-        {other ? <OtherTile participant={other} name={name} labels={labels} /> : null}
-        <SelfTile isAlone={!other} labels={labels} />
-        {/* Une seule zone d'annonces polies : attente, arrivée, départ (lue sans déplacer le focus). */}
-        {/* Avec une police très agrandie, la taille du texte est plafonnée (comme les étiquettes de nom) et le
-            panneau ne dépasse jamais le cadre : au-delà, il défile (atteignable au clavier). */}
-        <div
-          role="status"
-          className="pointer-events-none absolute inset-x-4 top-4 bottom-4 z-[3] flex items-end justify-center"
-        >
-          {notice ? (
-            <p
-              tabIndex={0}
-              data-room-notice
-              className="pointer-events-auto flex max-h-full max-w-[34rem] items-start gap-2.5 overflow-y-auto rounded-[14px] border border-room-raised bg-room-panel px-4 py-3.5 text-[min(0.9375rem,18px)] leading-snug break-words"
-            >
-              {notice}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* Bandeaux au-dessus de l'image (maquette, planche 4a) : annoncés poliment, sans déplacer le focus. */}
+        <div role="status" className="shrink-0 text-[min(0.9375rem,18px)] leading-snug break-words">
+          {hasMediaProblem ? (
+            <p className="flex items-start gap-2.5 border-s-4 border-room-warning bg-room-warning-bg px-3.5 py-2.5">
+              <AlertIcon className="mt-[0.1em] text-room-warning" />
+              <span>{labels.deviceUnavailable}</span>
             </p>
           ) : null}
+          {networkNotice ? (
+            <p
+              data-network-notice=""
+              className="flex items-start gap-2.5 border-s-4 border-room-warning bg-room-warning-bg px-3.5 py-2.5"
+            >
+              <SignalIcon className="mt-[0.1em] text-room-warning" />
+              <span>{networkNotice === "WEAK" ? labels.networkWeak : withName(labels.networkWeakOther)}</span>
+            </p>
+          ) : null}
+        </div>
+        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-room-tile min-[56em]:m-4 min-[56em]:mb-0 min-[56em]:rounded-xl">
+          {other ? <OtherTile participant={other} name={name} labels={labels} /> : null}
+          <SelfTile isAlone={!other} labels={labels} />
+          {/* Une seule zone d'annonces polies : attente, arrivée, départ (lue sans déplacer le focus). */}
+          {/* Avec une police très agrandie, la taille du texte est plafonnée (comme les étiquettes de nom) et le
+            panneau ne dépasse jamais le cadre : au-delà, il défile (atteignable au clavier). */}
+          <div
+            role="status"
+            className="pointer-events-none absolute inset-x-4 top-4 bottom-4 z-[3] flex items-end justify-center"
+          >
+            {notice ? (
+              <p
+                ref={setNoticeElement}
+                tabIndex={isNoticeScrollable ? 0 : undefined}
+                data-room-notice
+                className="pointer-events-auto flex max-h-full max-w-[34rem] items-start gap-2.5 overflow-y-auto rounded-[14px] border border-room-raised bg-room-panel px-4 py-3.5 text-[min(0.9375rem,18px)] leading-snug break-words"
+              >
+                {notice}
+              </p>
+            ) : null}
+          </div>
+          {/* Reconnexion automatique (planche 4b) : voile sur la dernière image ; « Raccrocher » reste possible. */}
+          {/* Zone d'annonce toujours présente (pour être lue quand le voile apparaît) ; visible seulement alors. */}
+          <div
+            role="status"
+            data-reconnecting={isReconnecting ? "" : undefined}
+            className={
+              isReconnecting ? "absolute inset-0 z-[4] grid place-items-center bg-room-veil p-4" : "sr-only"
+            }
+          >
+            {isReconnecting ? (
+              <p className="flex max-w-[18em] flex-col items-center gap-3 text-center text-[min(1rem,18px)] leading-snug">
+                <span
+                  aria-hidden="true"
+                  className="size-9 rounded-full border-4 border-room-raised border-t-room-text motion-safe:animate-spin"
+                />
+                {labels.reconnecting}
+              </p>
+            ) : null}
+          </div>
         </div>
       </div>
       <div

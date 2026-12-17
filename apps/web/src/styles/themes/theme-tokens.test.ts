@@ -79,6 +79,10 @@ const COMMON_TOKENS = [
   "--color-room-level",
   "--color-room-scrim",
   "--color-room-panel",
+  // Réseau de la salle (ticket 022-e).
+  "--color-room-warning",
+  "--color-room-warning-bg",
+  "--color-room-veil",
 ].sort();
 
 /** Police du système (ticket 032-b, CA10) : variable commune, pas un jeton de thème (themes.md, partie 3, inchangée). */
@@ -275,6 +279,8 @@ const COMMON_TEXT_PAIRS: Array<[foreground: string, background: string]> = [
   ["--color-room-text", "--color-room-button"],
   ["--color-room-text", "--color-room-raised"],
   ["--color-on-room-off", "--color-room-off"],
+  // Bandeau « connexion faible » (ticket 022-e, planche 4a).
+  ["--color-room-text", "--color-room-warning-bg"],
 ];
 
 /** Salle de visio : bords, boutons et contour du focus (≥ 3:1, éléments d'interface). */
@@ -285,6 +291,8 @@ const COMMON_NON_TEXT_PAIRS: Array<[foreground: string, background: string]> = [
   ["--color-room-off", "--color-room-bg"],
   ["--color-room-focus", "--color-room-bg"],
   ["--color-room-focus", "--color-room-button"],
+  ["--color-room-warning", "--color-room-warning-bg"],
+  ["--color-room-warning", "--color-room-button"],
 ];
 
 function failingPairs(
