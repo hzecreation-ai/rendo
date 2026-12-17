@@ -1,0 +1,108 @@
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Revue + QA du BUG-013 : le relais lit le lien **de l'usage de la page** (C4 `MANAGE`, C5 `JOIN_VIDEO`), et
+// seulement sur ces deux adresses, sans cookie de langue. La base est simulée : aucune connexion réelle.
+const db = vi.hoisted(() => ({
+  findAccessLinkAppointment: vi.fn(),
+  getAppointmentLocale: vi.fn(),
+  getSession: vi.fn(),
+}));
+
+vi.mock("@rdv/db", () => ({
+  getDb: () => ({}),
+  hashAccessToken: (token: string) => `hash-${token}`,
+  findAccessLinkAppointment: db.findAccessLinkAppointment,
+  getAppointmentLocale: db.getAppointmentLocale,
+}));
+vi.mock("./auth/auth", () => ({ AUTH_COOKIE_PREFIX: "rdv" }));
+vi.mock("./auth/server", () => ({ getAuth: () => ({ api: { getSession: db.getSession } }) }));
+
+const { proxy, config } = await import("./proxy");
+
+const TOKEN = "AbCdEfGhIjKlMnOpQrStUv";
+const APPOINTMENT_ID = "0b7c1b8e-2f4d-4c8a-9d6e-3a5f7e9b1c2d";
+
+/**
+ * En-tête que la page recevra : Next le transmet par `x-middleware-request-<nom>` sur la réponse du relais
+ * (convention publique de `NextResponse.next({ request: { headers } })`).
+ */
+function forwardedLocale(response: Response): string | null {
+  return response.headers.get("x-middleware-request-x-appointment-locale");
+}
+
+function request(path: string, init: { cookie?: string; forgedLocale?: string } = {}) {
+  const headers = new Headers({ "accept-language": "fr-FR" });
+  if (init.cookie) headers.set("cookie", init.cookie);
+  if (init.forgedLocale) headers.set("x-appointment-locale", init.forgedLocale);
+  return new NextRequest(`https://rendo.test${path}`, { headers });
+}
+
+describe("relais : langue du rendez-vous selon l'usage du lien (BUG-013)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    db.findAccessLinkAppointment.mockImplementation(async (_db, _hash, purpose: string) =>
+      purpose === "JOIN_VIDEO" ? { appointmentId: APPOINTMENT_ID } : null,
+    );
+    db.getAppointmentLocale.mockResolvedValue("ar");
+  });
+
+  it("C5 sans cookie : lien `JOIN_VIDEO` lu, la page reçoit l'arabe", async () => {
+    const response = await proxy(request(`/visio/${TOKEN}`));
+    expect(db.findAccessLinkAppointment).toHaveBeenCalledWith(
+      expect.anything(),
+      `hash-${TOKEN}`,
+      "JOIN_VIDEO",
+      expect.any(Date),
+    );
+    expect(forwardedLocale(response)).toBe("ar");
+  });
+
+  it("C4 : c'est un lien `MANAGE` qui est cherché ; un jeton de visio n'y change pas la langue", async () => {
+    const response = await proxy(request(`/rdv/${TOKEN}`));
+    expect(db.findAccessLinkAppointment).toHaveBeenCalledWith(
+      expect.anything(),
+      `hash-${TOKEN}`,
+      "MANAGE",
+      expect.any(Date),
+    );
+    expect(db.getAppointmentLocale).not.toHaveBeenCalled();
+    expect(forwardedLocale(response)).toBeNull();
+  });
+
+  it("C5 avec un cookie de langue : aucune lecture en base, l'en-tête forgé est effacé", async () => {
+    const response = await proxy(
+      request(`/visio/${TOKEN}`, { cookie: "NEXT_LOCALE=fr", forgedLocale: "ar" }),
+    );
+    expect(db.findAccessLinkAppointment).not.toHaveBeenCalled();
+    expect(forwardedLocale(response)).toBeNull();
+  });
+
+  it("C5, lien inconnu ou expiré : l'en-tête forgé est effacé, rien n'est posé", async () => {
+    db.findAccessLinkAppointment.mockResolvedValue(null);
+    const response = await proxy(request(`/visio/${TOKEN}`, { forgedLocale: "ar" }));
+    expect(db.getAppointmentLocale).not.toHaveBeenCalled();
+    expect(forwardedLocale(response)).toBeNull();
+  });
+
+  it.each(["/pro", "/pro/rendez-vous/abc/visio", `/visio/${TOKEN}/autre`])(
+    "%s : aucune lecture de lien en base",
+    async (path) => {
+      await proxy(request(path));
+      expect(db.findAccessLinkAppointment).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("adresses où passe le relais (`config.matcher`)", () => {
+  it.each([
+    [`/visio/${TOKEN}`, true],
+    [`/rdv/${TOKEN}`, true],
+    ["/pro/agenda", true],
+    ["/demo-salma", false],
+    ["/api/visio/entree", false],
+  ])("%s : %s", async (path, expected) => {
+    expect(unstable_doesMiddlewareMatch({ config, url: path })).toBe(expected);
+  });
+});
