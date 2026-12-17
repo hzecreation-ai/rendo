@@ -153,10 +153,11 @@ test.describe("captures du ticket 022-c @video-on", () => {
       const suffix = device(isMobile);
       const proContext = await browser.newContext({ baseURL });
       await simulateMediaAnswer(proContext, "granted");
-      await proContext.addCookies([{ name: "NEXT_LOCALE", value: locale, url: baseURL! }]);
       const proPage = await proContext.newPage();
       await useOwnClientIp(proPage);
       const email = await signIn(proPage);
+      // Langue posée après la connexion : l'aide de connexion des tests lit les libellés français.
+      await proContext.addCookies([{ name: "NEXT_LOCALE", value: locale, url: baseURL! }]);
       createProfessionalProfile(email, "CLAY", `cap-${randomUUID()}`);
       addWeeklyAvailability(email);
       const clientName = locale === "fr" ? "Youssef El Idrissi" : "يوسف الإدريسي";
