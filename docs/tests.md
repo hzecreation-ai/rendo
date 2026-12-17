@@ -402,8 +402,12 @@ Fichiers : `e2e/tests/presentation.spec.ts`, `apps/web/src/seo/site.test.ts`, `a
 | P-16 | accessibilité | axe sans violation critique ou sérieuse ; 200 % à 320 px sans texte coupé ni superposé, bouton atteignable ; polices bloquées : lisible ; clavier (« Aller au contenu », en-tête, bouton principal ; Chromium) ; logo « Rendo, accueil », dessin caché | e2e |
 | P-17 | console | aucune erreur (CSP comprise), fr et ar | e2e |
 | P-18 | couleurs de l'aperçu | prune et crème de `brand.css`, sans couleur inventée | unitaire |
+| P-19 | boutons des exemples = boutons du rappel (ticket 043) | fr et ar : `landing.example.confirm` / `.cancel` et `landing.section.clients.exampleJoin` identiques à `whatsapp.button.*` ; ar : les deux textes lus citent ces boutons entre « » ; « أُلغي » garde sa damma | unitaire (`packages/i18n/src/messages/landing-reminder-buttons.test.ts`) |
+| P-20 | boutons des exemples à 200 % et 320 px (ticket 043) | aucun mot d'un bouton coupé sur deux lignes (fr et ar, cinq boutons trouvés) ; à taille normale, rendu inchangé | e2e, quatre projets |
 
 Contre-épreuves faites (QA 033) : `await cookies()` dans la page → `/` et `/ar` rendues à la demande, P-01 rouge ; `data-theme="ink"` hors de l'illustration → P-03 rouge ; « thème » dans un texte → P-04 rouge ; « abonnement » dans la description → P-04 rouge (après l'ajout QA ; avant, invisible) ; composant client de 15 Ko → garde-fou de P-14 rouge, alors que le test `test.fail` restait vert. Tout annulé, site reconstruit.
+
+Contre-épreuves faites (QA 043, 2026-12-17) : « أُلغي » sans damma, « أؤكد » seul dans `exampleAlt`, `whatsapp.button.joinVideo` changé → P-19 rouge ; `[overflow-wrap:break-word]` retiré des boutons → P-20 rouge dans les quatre projets (« الموعد » coupé en ar, « confirme » et « J'annule » en fr). Tout annulé, site reconstruit. Rendu à taille normale comparé avant / après le correctif (fr, ar, quatre projets) : positions des boutons et captures pleine page identiques.
 
 Non couvert : appareil du porteur ; lecteur d'écran réel ; iPhone réel, Firefox ; Lighthouse (prévu au ticket 031) ; production réelle (`SEARCH_INDEXING=1`, `SITE_URL`, aperçu du lien dans WhatsApp, ticket 028).
 

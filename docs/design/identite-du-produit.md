@@ -143,7 +143,7 @@ Ces textes sont des exemples ; les textes définitifs viendront avec la maquette
 | `product.home.example.caption` | Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client. | مثال: صفحة الحجز لدى مهنية، والتذكير الذي يتلقاه زبونها. |
 | `product.home.example.reminderLabel` | Rappel sur WhatsApp | تذكير عبر واتساب |
 | `product.home.example.reminderText` | Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15. | موعدكم مع نادية التازي غدًا، الثلاثاء 22 دجنبر، على الساعة 11:15. |
-| `product.home.example.confirm` / `.cancel` | Je confirme / J'annule | أؤكد / ألغي |
+| `product.home.example.confirm` / `.cancel` | Je confirme / J'annule | أؤكد الموعد / أُلغي الموعد *(corrigé par le ticket 043 (2026-12-17) : mêmes mots que les boutons du rappel, `whatsapp.button.confirm` / `.cancel`)* |
 | `product.home.point.link` | Un lien à partager. Vos clients n'installent rien. | رابط تشاركونه. لا يحتاج زبائنكم إلى تثبيت أي شيء. |
 | `product.home.point.reminder` | Un rappel sur WhatsApp, pour confirmer ou annuler. | تذكير عبر واتساب للتأكيد أو الإلغاء. |
 | `product.home.point.video` | La visio s'ouvre depuis le rappel, en un geste. | تُفتح مكالمة الفيديو من التذكير بلمسة واحدة. |
