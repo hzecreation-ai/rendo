@@ -1,6 +1,6 @@
 # Ticket 021-c — Tâche planifiée : envoi des rappels dus et du message d'annulation
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
