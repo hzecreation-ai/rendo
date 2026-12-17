@@ -493,6 +493,7 @@ Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de r
 - Encaissement de l'abonnement et plafond mensuel d'usage (après le pilote).
 - Appli iPhone sur l'App Store.
 - *Ajoutés le 2026-12-14 (décision 19, ADR 007)* : choix libre des couleurs et des polices par le professionnel ; logo ou photo téléversés ; plus de trois thèmes ; thème différent pour l'espace du professionnel et pour ses clients ; sous-domaine par professionnel ; nom de domaine propre au professionnel ; thème sombre (question du designer en attente).
+- *Ajouté le 2026-12-17 (décision 47)* : rôle « assistant » (secrétaire) qui gère les rendez-vous d'un professionnel avec son propre compte ; droits à définir ; à rouvrir après les entretiens de terrain.
 
 ---
 
