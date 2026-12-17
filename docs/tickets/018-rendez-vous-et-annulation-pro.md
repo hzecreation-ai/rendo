@@ -132,7 +132,83 @@ Langue du rendez-vous : `getAppointmentLocale(db, appointmentId)` dans **`packag
 - Nom très long avec une partie latine entre parenthèses, en arabe à 200 % : les parenthèses se coupent selon les règles du sens d'écriture (capture `police-200-320px-a-venir-A-argile-ar-telephone`) ; rien n'est coupé ni ne déborde.
 - Non vérifié : sur l'appareil du porteur (téléphone Android, appli), lecteur d'écran réel, mode sombre forcé ; arabe non relu par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert**, avec un défaut important hors périmètre (BUG-011, coupure réseau pendant l'envoi) et des points mineurs pour le PO. Passe faite sur `de53690`, worktree séparé, `E2E_PORT=3510`.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert. 1 209 tests unitaires et d'intégration (domain 426, db 174, web 355, i18n 115, integrations 82, e2e/typecheck 55, jobs 2), 0 échec ; format, lint, types et build réussis.
+- Bout en bout liés, sur les 4 projets et les projets « views-off » (deuxième serveur : `REMINDERS_VISIBLE=true`, tests `@reminders-on`) :
+  - `rendez-vous-pro` + `agenda-jour` : 189 réussis, 7 sautés (cas « téléphone seulement » ou « Chromium seulement »), 0 échec.
+  - Écrans qui partagent `menu-frame` : `logo-espace-pro`, `votre-lien`, `theme-du-professionnel` : 173 réussis, 21 sautés, 2 échecs WebKit par délai dépassé (`votre-lien.spec.ts:516` sur `webkit-phone`, `theme-du-professionnel.spec.ts:63` sur `webkit-desktop`) ; rejoués seuls 3 fois dans les deux projets : 12/12 réussis. Instabilité due à la charge (plusieurs agents compilent), pas au ticket.
+  - `agenda-semaine`, `agenda-mois`, `vos-creneaux`, `votre-profil` : 289 réussis, 79 sautés, 0 échec.
+- La suite e2e complète est laissée à la CI.
+
+### Critères d'acceptation
+- CA1 : ✅ écran conforme à la maquette (captures relues : ordinateur avec menu de côté, « Votre agenda », nom et statut, bouton au bout de la ligne ; téléphone en écran secondaire avec flèche et titre, sans menu du bas, une carte, bouton en bas ; confirmation sur place ; « Annulé par vous » et message vert). Seule action « Annuler le rendez-vous », à contour framboise ; « Voir la fiche du client » mène à la fiche provisoire `/pro/clients/{id}` (cloisonnée par `getClient`). Écarts annoncés : voir plus bas.
+- CA2 : ✅ deux temps (lien `?annuler` puis « Oui ») ; Échap et « Non » referment ; pas de bouton à l'heure de début, sur un passé ou un annulé, même par `?annuler` ; numéro toujours visible. Test du domaine « présent 1 minute avant, absent à l'heure de début » + e2e « juste avant / commencé / passé ».
+- CA3 : ✅ `cancelAppointmentAsProfessional` : ligne verrouillée (`FOR UPDATE` filtré sur le professionnel), relue, décision par `decideProCancellation`, puis statut, `cancelledBy`, `cancelledAt`, rappels `PLANNED` → `SKIPPED`, `CANCELLED_BY_PROFESSIONAL` `PLANNED` dans la langue du rendez-vous (sinon celle du professionnel), le tout dans une transaction. Créneau libéré (test d'intégration : un autre client réserve la même heure). Deux envois simultanés : un seul effet. Annulé par le client ou commencé entre-temps : refus, rien d'écrit (intégration et e2e).
+- CA4 : ✅ A ne voit ni n'annule rien de B : `null` / `NOT_FOUND` en base, 404 sur la page (identifiant d'un autre, inconnu, mal formé), même page « introuvable » ; le professionnel vient de la session, jamais du formulaire.
+- CA5 : ✅ numéro entier `+212 6 61 23 45 67`, `dir="ltr"` isolé. Vérifié en plus par la QA en mesurant la position des caractères dans la page arabe (Chromium téléphone et ordinateur, WebKit ordinateur) : « + » à gauche, « 7 » à droite ; même chose pour la plage horaire « 16:00 – 17:00 ».
+- CA6 : ✅ tests présents et verts (domaine, intégration, unitaires de l'écran, Playwright fr et ar, axe dans les trois thèmes, interrupteur dans ses deux positions). ⚠️ Captures **à valider par le porteur**.
+
+### Conditions de vérification
+- Trois thèmes : ✅ axe dans A, B, C (fr et ar) ; bouton « Annuler » bien distinct dans A (contour framboise sur blanc).
+- Police à 200 % et 320 px : ✅ (fr, ar, nom très long, numéro étranger ; bouton atteignable, rien de coupé).
+- Hors ligne : ✅ quand le navigateur se sait hors ligne ; ❌ coupure pendant l'envoi alors qu'il se croit en ligne → **BUG-011** (voir « Important »).
+- Deux envois → un seul effet : ✅ (intégration en parallèle ; sans JavaScript, le second envoi tombe sur `ALREADY_CANCELLED_BY_PROFESSIONAL` et affiche le même message).
+- États : introuvable ✅, erreur au chargement ✅ (lecture du code : message et « Réessayer »), chargement : pas de squelette (écart accepté, voir plus bas).
+- fr et ar, téléphone et ordinateur : ✅. Clavier : focus sur la question à l'ouverture, retour au bouton à la fermeture, message de fin `role="status"` focalisé (e2e). Zones de 48 px : flèche `size-12`, liens `min-h-12`, boutons du système.
+- Sans JavaScript : ✅ (`?annuler`, « Non » par lien, « Oui » par formulaire, redirection 303).
+- Aucune mention de fuseau côté professionnel : ✅ (e2e et lecture) ; seul l'aperçu du message au client porte « heure du Maroc, GMT », comme le modèle WhatsApp (décision 26).
+- `REMINDERS_VISIBLE` : ✅ défaut faux ; éteint, ni aperçu, ni avertissement d'échec, ni phrase d'envoi (`textNoMessage`, `cancelDoneNoMessage`) ; allumé, aperçu exact dans la langue du client, `previewOtherLanguage` et `failedWarning`. P6 ne lit pas `WHATSAPP_MODE`. Conforme à S-046 et à la décision de l'architecte.
+
+### Textes
+Les 29 clés `proAppointment.*` et les 4 clés `whatsapp.*` sont identiques aux textes fixés (fr et ar, espaces insécables du français) et au modèle `annulation_par_le_professionnel` de `messages-whatsapp.md`. Clés **non fixées par le PO** : voir « Mineur ».
+
+### Écarts à la maquette annoncés par le développeur : acceptables
+- **Pas de squelette de chargement** : acceptable. La page est rendue d'un bloc par le serveur ; un `loading.tsx` cassait le 404 de « introuvable » (réponse 200), ce qui est plus grave qu'un squelette absent. « Oui » a son indicateur d'envoi.
+- **Pas de carte « Messages WhatsApp »** : acceptable, elle appartient au 021-f (la maquette le dit) et, interrupteur éteint, la maquette elle-même n'en montre pas.
+- **Cartes « Rendez-vous » et « Client » côte à côte sur ordinateur** (la maquette les empile à gauche, messages à droite) : acceptable tant qu'il n'y a pas de carte « Messages » ; **à reprendre au 021-f** (colonne de gauche empilée, messages à droite). À noter dans la fiche du 021-f.
+- Sans JavaScript, la maquette parlait d'une « clé d'idempotence » : remplacée par le verrou et la relecture de l'état, qui donnent le même résultat (deux envois = un seul effet, testé). Acceptable.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- **BUG-011** (hors périmètre du seul 018) : réseau coupé pendant l'envoi de « Oui » alors que le navigateur se croit en ligne (cas courant sur réseau mobile) → page d'erreur générique de Next.js **en anglais** ; la confirmation disparaît, rien n'est écrit. L'état 3d de la maquette n'est donc tenu que pour le « hors ligne connu ». Le site n'a aucun `error.tsx` ; les autres formulaires à action serveur ont sans doute le même défaut. Reproducteur désactivé dans `rendez-vous-pro.spec.ts` (`test.fixme("BUG-011 …")`, vérifié rouge une fois activé).
+- **Annulation par le client à venir** (ticket qui écrira l'annulation côté client, C4) : elle devra verrouiller la même ligne (`SELECT … FOR UPDATE`) ou n'écrire que si le statut est encore actif ; sinon, le client et le professionnel qui annulent à la même milliseconde pourraient écrire tous les deux. Côté 018, la course est fermée (relecture sous verrou), et testée en séquence (statut changé pendant la confirmation) ; la course réelle client/professionnel ne pourra être testée qu'avec ce ticket.
+
+Mineur :
+- `proAppointment.cancelConfirm.languageName.{fr,ar}` (« français », « arabe », « الفرنسية », « العربية ») : **non fixées par le PO**, à confirmer. En arabe, le résultat est « بـالعربية » (avec un trait d'allongement après la lettre ب) : à faire trancher par le PO ou un locuteur natif (« بالعربية » ou « باللغة العربية » sont les formes usuelles).
+- Titre de l'onglet `Rendez-vous · {client}` sans « · Rendo », alors que les autres écrans du professionnel finissent par « · Rendo ». Conforme à la maquette et au texte fixé ; uniformiser ou non : au PO.
+- Fiche client provisoire : titre de l'onglet sans « · Rendo », et pas de page « introuvable » propre (page générique). Provisoire, remplacée par le 019 : sans gravité.
+- Maquette, partie 5, « Mise à jour au retour sur l'onglet » : non fait (le statut peut changer si le client annule pendant que P6 est ouvert ; le refus à l'appui sur « Oui » couvre le risque). Utile surtout avec la carte « Messages » : à reprendre au 021-f.
+- Variable `REMINDERS_VISIBLE` à ajouter à `.env.example` et `docs/deploiement.md` (devops), et liste de l'ADR 008, point 6, à compléter (architecte) : annoncé par le développeur.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- `rendez-vous-pro.spec.ts`, `test.fixme("BUG-011 : coupure pendant l'envoi (en ligne) : …")` : reproducteur désactivé de BUG-011.
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- `FOR UPDATE` retiré du verrou → « deux envois, même en même temps : un seul effet, un seul message » échoue.
+- Filtre `"professionalId"` retiré du verrou → « A ne peut pas annuler chez B » échoue.
+- Filtre `...owned` retiré des lectures → « A ne voit rien de B » échoue.
+- `canCancel` sans la condition « pas commencé » → « bouton présent 1 minute avant le début, absent à l'heure de début (CA2) » et « à l'heure de début ou après : refus » échouent.
+- Aperçu montré interrupteur éteint (`showPreview: true`) → « éteint : « Pensez à prévenir… », ni aperçu ni avertissement d'échec » échoue.
+- Reproducteur BUG-011 activé → échoue (« element(s) not found » sur l'alerte).
+
+### Captures
+Échantillon relu (à venir A fr ordinateur, confirmation autre langue et échec A fr téléphone, annulé B ar téléphone, confirmation C ar ordinateur, à venir A ar ordinateur) : elles montrent bien la maquette (dispositions, couleurs, textes, sens d'écriture), interrupteur éteint et allumé. Dans l'aperçu arabe, le nom latin du professionnel en fin de phrase place le point à sa gauche : c'est le bon placement en écriture de droite à gauche.
+
+### Non vérifié
+- Sur l'appareil du porteur (téléphone Android, appli), lecteur d'écran réel, mode sombre forcé du système.
+- Arabe non relu par un locuteur natif.
+- Course réelle entre annulation par le client et par le professionnel (le chemin client n'existe pas encore).
+- Suite e2e complète (laissée à la CI).
 
 ## Recette PO (JJ/MM/AAAA)
 

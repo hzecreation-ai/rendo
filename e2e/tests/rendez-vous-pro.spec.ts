@@ -322,6 +322,26 @@ test.describe("écran P6, messages pas encore branchés (REMINDERS_VISIBLE étei
     expect(readAppointment(id)).toMatchObject({ status: "CANCELLED", cancelledBy: "PROFESSIONAL" });
   });
 
+  // BUG-011 : réseau coupé pendant l'envoi alors que le navigateur se croit en ligne (réseau mobile faible) → page
+  // d'erreur générique de Next.js, en anglais, au lieu de `error.cancelFailed` dans la confirmation. Désactivé
+  // jusqu'à la correction ; à réactiver (remplacer `test.fixme` par `test`) avec elle.
+  test.fixme("BUG-011 : coupure pendant l'envoi (en ligne) : erreur dans la confirmation, qui reste ouverte", async ({
+    page,
+  }) => {
+    const { id } = await openAppointment(page);
+    await openConfirm(page);
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+    );
+    await ui.yes(page).click();
+    await expect(page.getByRole("alert").filter({ hasText: TEXT.fr.cancelFailed })).toBeVisible();
+    await expect(ui.confirm(page)).toBeVisible();
+    expect(readAppointment(id).status).toBe("BOOKED");
+    await page.unroute("**/*");
+    await ui.yes(page).click();
+    await expect(page).toHaveURL(/\?issue=done$/);
+  });
+
   test("le client annule pendant la confirmation : message, aucun message WhatsApp, écran mis à jour", async ({
     page,
   }) => {

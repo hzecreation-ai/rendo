@@ -718,6 +718,28 @@ Contre-épreuves (revue + QA, 16/12/2026) : `isAccessLinkValid` en `<=` → 3 te
 
 Non couvert : programmation sur Render (reportée au ticket 021-c) ; écrans C4 et C5 (021-e, 022-c).
 
+### 7.19 Écran P6 « Rendez-vous » et annulation par le professionnel (ticket 018) — besoin 17.12, règle de conception 3, décisions 25, 26 ; architecture 5.2, 6.1, 7.2 ; S-023, S-046
+Fichiers : `packages/domain/src/appointments/pro-cancellation.test.ts`, `packages/db/src/pro-appointment.int.test.ts`, `packages/db/src/appointment-locale.int.test.ts`, `apps/web/src/pro-appointment/pro-appointment-flow.test.ts`, `apps/web/src/server/feature-flags.test.ts`, `packages/i18n/src/whatsapp-messages.test.ts`, `e2e/tests/rendez-vous-pro.spec.ts` (interrupteur éteint sur le premier serveur, allumé sur le second par l'étiquette `@reminders-on`), `e2e/tests/captures-018.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| RP-01 | contenu (CA1, CA5) | nom tapé, statut, jour et heures du Maroc **sans** mention de fuseau, mode, numéro entier de gauche à droite aussi en arabe, « Voir la fiche du client » | e2e fr et ar + mesure QA de l'ordre des caractères |
+| RP-02 | bouton « Annuler » (CA2) | présent 1 min avant le début, absent à l'heure de début, sur un passé, un annulé, même avec `?annuler` | domaine + e2e |
+| RP-03 | deux temps | lien `?annuler` → confirmation ; Échap et « Non » referment, focus rendu au bouton ; « Oui » annule ; message `role="status"` focalisé | e2e |
+| RP-04 | transaction (CA3) | `CANCELLED`, `cancelledBy` = `PROFESSIONAL`, `cancelledAt` ; rappels `PLANNED` → `SKIPPED` ; `CANCELLED_BY_PROFESSIONAL` `PLANNED` dans la langue du rendez-vous (sinon du professionnel) ; créneau de nouveau réservable | intégration |
+| RP-05 | double envoi | deux appels simultanés : un `CANCELLED`, un `ALREADY_CANCELLED_BY_PROFESSIONAL`, un seul message | intégration (contre-épreuve : sans `FOR UPDATE` → rouge) |
+| RP-06 | course | annulé par le client ou commencé pendant la confirmation : refus, rien d'écrit, message `alreadyCancelled` / `error.started` | intégration + e2e |
+| RP-07 | cloisonnement (CA4) | rendez-vous d'un autre, inconnu, mal formé : 404, même page « introuvable » ; annulation chez B → `NOT_FOUND`, rien d'écrit | intégration + e2e (contre-épreuves sur les deux filtres) |
+| RP-08 | `REMINDERS_VISIBLE` (S-046) | éteint (défaut) : `textNoMessage`, `cancelDoneNoMessage`, ni aperçu ni avertissement ; allumé : `text`, aperçu exact dans la langue du client, `previewOtherLanguage`, `failedWarning` si un message est `FAILED`, `cancelDone` | unitaire + e2e deux serveurs |
+| RP-09 | sans JavaScript | `?annuler`, « Non » par lien, « Oui » par formulaire et redirection | e2e |
+| RP-10 | hors ligne connu | erreur `cancelFailed` dans la confirmation, qui reste ouverte ; au retour du réseau, « Oui » annule | e2e |
+| RP-11 | coupure pendant l'envoi (navigateur « en ligne ») | même chose que RP-10 | **BUG-011**, reproducteur `test.fixme` |
+| RP-12 | thèmes, police, petit écran | axe sans violation dans A, B, C (fr, ar) ; 320 px à 200 %, nom très long, numéro étranger : rien de coupé, bouton atteignable | e2e |
+
+Contre-épreuves (revue + QA, 17/12/2026) : sans `FOR UPDATE` → RP-05 rouge ; sans filtre du professionnel dans le verrou ou dans les lectures → RP-07 rouge ; `canCancel` sans « pas commencé » → 2 rouges (domaine) ; aperçu forcé interrupteur éteint → 1 rouge ; annulées, `git diff` vide.
+
+Non couvert : course réelle client/professionnel (le chemin d'annulation du client n'existe pas encore) ; lecteur d'écran réel ; appareil du porteur.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
