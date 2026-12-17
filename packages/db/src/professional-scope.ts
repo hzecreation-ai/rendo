@@ -9,6 +9,8 @@
 // Les tickets suivants ajoutent ici les fonctions dont ils ont besoin, avec le même filtre et le même test
 // « A ne voit ni ne modifie rien de B ». Les rares fonctions sans ce filtre (tâche planifiée, webhooks)
 // vivront dans des fichiers à part, nommés comme tels.
+import { type ProCancellationRefusal, decideProCancellation, selectReminderTemplate } from "@rdv/domain";
+import { getAppointmentLocale } from "./appointment-locale";
 import type { DbClient } from "./client";
 import {
   BookingKeyTakenError,
@@ -125,6 +127,27 @@ export type AgendaAppointment = {
   createdAt: Date;
   displayName: string;
 };
+
+/**
+ * Rendez-vous tel que l'écran P6 le montre à son professionnel (ticket 018) : celui de l'agenda, plus le numéro du
+ * client (CA5 : en entier, pour son professionnel seulement), l'instant de l'annulation, la fiche du client, la
+ * langue du rendez-vous et la présence d'un message en échec (avertissement de la confirmation).
+ */
+export type ProAppointmentDetail = AgendaAppointment & {
+  cancelledAt: Date | null;
+  clientId: string;
+  phoneE164: string;
+  /** Langue du rendez-vous (`getAppointmentLocale`) ; `null` si elle est inconnue. */
+  locale: Locale | null;
+  /** Au moins un message WhatsApp de ce rendez-vous est `FAILED`. */
+  hasFailedMessage: boolean;
+};
+
+/**
+ * Issue d'une annulation demandée sur P6 : `CANCELLED` (faite maintenant), une raison de refus de `@rdv/domain`
+ * (`ALREADY_CANCELLED_BY_PROFESSIONAL` pour un double envoi), ou `NOT_FOUND` (inconnu, ou d'un autre professionnel).
+ */
+export type ProCancellationOutcome = "CANCELLED" | ProCancellationRefusal | "NOT_FOUND";
 
 /** Colonnes lues pour l'agenda : celles d'`AgendaAppointment`, plus ce qu'il faut pour le nom affiché. */
 const AGENDA_APPOINTMENT_SELECT = {
@@ -359,6 +382,93 @@ export function forProfessional(db: DbClient, professionalId: string) {
         select: AGENDA_APPOINTMENT_SELECT,
       });
       return row ? toAgendaAppointment(row) : null;
+    },
+
+    // --- Écran P6 (ticket 018) ------------------------------------------------------------------------
+
+    /** Un rendez-vous de ce professionnel, tel que l'écran P6 le montre ; `null` s'il est inconnu ou d'un autre. */
+    async getProAppointment(appointmentId: string): Promise<ProAppointmentDetail | null> {
+      if (!isUuid(appointmentId)) return null;
+      const row = await db.appointment.findFirst({
+        where: { id: appointmentId, ...owned },
+        select: {
+          ...AGENDA_APPOINTMENT_SELECT,
+          cancelledAt: true,
+          clientId: true,
+          client: { select: { phoneE164: true } },
+          reminders: { where: { status: "FAILED" }, select: { id: true }, take: 1 },
+        },
+      });
+      if (!row) return null;
+      const { cancelledAt, clientId, client, reminders, ...agendaRow } = row;
+      return {
+        ...toAgendaAppointment(agendaRow),
+        cancelledAt,
+        clientId,
+        phoneE164: client.phoneE164,
+        locale: await getAppointmentLocale(db, appointmentId),
+        hasFailedMessage: reminders.length > 0,
+      };
+    },
+
+    /**
+     * Annulation par le professionnel depuis P6 (ticket 018, CA3), en une seule transaction : statut `CANCELLED`,
+     * `cancelledBy` = professionnel, `cancelledAt` = `now` ; rappels encore prévus passés à `SKIPPED` ; message
+     * `CANCELLED_BY_PROFESSIONAL` créé `PLANNED` (dû maintenant, dans la langue du rendez-vous, sinon celle du
+     * professionnel), envoyé ensuite par la tâche planifiée (021-c). Le créneau redevient libre : un rendez-vous
+     * annulé n'entre plus dans la contrainte anti-chevauchement.
+     *
+     * La ligne du rendez-vous est verrouillée (`FOR UPDATE`) puis relue : un double envoi, ou le client qui annule
+     * au même moment, passe après, voit l'état déjà changé, et n'a aucun effet de plus. La décision vient de
+     * `decideProCancellation` (`@rdv/domain`) : refus dès l'heure de début.
+     */
+    async cancelAppointmentAsProfessional(appointmentId: string, now: Date): Promise<ProCancellationOutcome> {
+      if (!isUuid(appointmentId)) return "NOT_FOUND";
+      return retryOnTransactionConflict(() =>
+        db.$transaction(async (tx): Promise<ProCancellationOutcome> => {
+          const locked = await tx.$queryRaw<{ id: string }[]>`
+            SELECT "id" FROM "Appointment"
+            WHERE "id" = ${appointmentId}::uuid AND "professionalId" = ${professionalId}::uuid
+            FOR UPDATE`;
+          if (locked.length === 0) return "NOT_FOUND";
+          const appointment = await tx.appointment.findUniqueOrThrow({
+            where: { id: appointmentId },
+            select: {
+              status: true,
+              startsAt: true,
+              endsAt: true,
+              mode: true,
+              cancelledBy: true,
+              professional: { select: { locale: true } },
+              reminders: { select: { kind: true, status: true } },
+            },
+          });
+          const decision = decideProCancellation(appointment, now, appointment.reminders);
+          if (!decision.isAllowed) return decision.reason;
+
+          const { plan } = decision;
+          await tx.appointment.update({
+            where: { id: appointmentId },
+            data: { status: plan.status, cancelledBy: plan.cancelledBy, cancelledAt: plan.cancelledAt },
+          });
+          if (plan.remindersToSkip.length > 0) {
+            await tx.reminder.updateMany({
+              where: { appointmentId, kind: { in: plan.remindersToSkip }, status: "PLANNED" },
+              data: { status: "SKIPPED" },
+            });
+          }
+          if (plan.cancellationMessage) {
+            const locale = (await getAppointmentLocale(tx, appointmentId)) ?? appointment.professional.locale;
+            const { kind, dueAt, status } = plan.cancellationMessage;
+            const { templateName } = selectReminderTemplate({ kind, mode: appointment.mode, locale });
+            await tx.reminder.createMany({
+              data: [{ appointmentId, kind, status, dueAt, templateName, locale }],
+              skipDuplicates: true,
+            });
+          }
+          return "CANCELLED";
+        }),
+      );
     },
 
     /** Existe-t-il un rendez-vous non annulé qui commence à partir de cet instant ? (« agenda vide », S-037) */

@@ -10,6 +10,8 @@ export * from "./slots";
 // Ticket 004 : statuts, rappels, fenêtre de visio, compteurs d'usage.
 export * from "./appointments/appointment-status";
 export * from "./appointments/cancellation";
+// Ticket 018 : écran P6, annulation par le professionnel.
+export * from "./appointments/pro-cancellation";
 export * from "./reminders/reminder-schedule";
 export * from "./reminders/reminder-reply";
 export * from "./reminders/reminder-template";

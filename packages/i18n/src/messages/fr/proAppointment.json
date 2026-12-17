@@ -1,0 +1,43 @@
+{
+  "pageTitle": "Rendez-vous · {client}",
+  "title": "Rendez-vous",
+  "back": "Votre agenda",
+  "backLabel": "Retour à l'agenda",
+  "section": {
+    "appointment": "Rendez-vous",
+    "client": "Client"
+  },
+  "bookedAt": "Réservé le {day} à {time}",
+  "cancelledAt": "Annulé par vous le {day} à {time}",
+  "phoneLabel": "Numéro WhatsApp\u00A0:",
+  "openClient": "Voir la fiche du client",
+  "cancel": "Annuler le rendez-vous",
+  "cancelConfirm": {
+    "question": "Annuler ce rendez-vous\u202F?",
+    "text": "{day}, {start} – {end}. Le créneau redeviendra libre pour vos clients. Ce message sera envoyé à {client} sur WhatsApp\u00A0:",
+    "textNoMessage": "{day}, {start} – {end}. Le créneau redeviendra libre pour vos clients. Pensez à prévenir {client} vous-même.",
+    "previewLabel": "Message WhatsApp, envoyé par Rendo",
+    "previewOtherLanguage": "Message WhatsApp, envoyé par Rendo (en {language}, la langue du client)",
+    "languageName": {
+      "fr": "français",
+      "ar": "arabe"
+    },
+    "failedWarning": "Les rappels n'ont pas pu être envoyés à ce numéro. Ce message risque de ne pas arriver\u00A0: prévenez aussi votre client vous-même.",
+    "yes": "Oui, annuler le rendez-vous",
+    "no": "Non, garder le rendez-vous"
+  },
+  "cancelDone": "Rendez-vous annulé. Le message WhatsApp sera envoyé à {client} dans quelques minutes.",
+  "cancelDoneNoMessage": "Rendez-vous annulé. Pensez à prévenir {client} vous-même.",
+  "started": "Ce rendez-vous a commencé\u00A0: il ne peut plus être annulé ici. Pour prévenir votre client, utilisez son numéro.",
+  "error": {
+    "cancelFailed": "Le rendez-vous n'a pas pu être annulé. Vérifiez votre connexion, puis réessayez.",
+    "alreadyCancelled": "Ce rendez-vous vient d'être annulé par le client. Aucun message ne lui sera envoyé.",
+    "started": "Ce rendez-vous vient de commencer\u00A0: il ne peut plus être annulé ici."
+  },
+  "notFound": {
+    "title": "Ce rendez-vous est introuvable",
+    "text": "Il a peut-être été supprimé avec la fiche du client.",
+    "action": "Retour à l'agenda"
+  },
+  "loadFailed": "Ce rendez-vous n'a pas pu s'afficher. Réessayez dans un instant."
+}

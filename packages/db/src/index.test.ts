@@ -28,6 +28,7 @@ describe("exports de @rdv/db", () => {
       "findProfessionalByUserId",
       "forProfessional",
       "generateAccessToken",
+      "getAppointmentLocale",
       "getDb",
       "hashAccessToken",
       "incrementRateLimitCounter",
