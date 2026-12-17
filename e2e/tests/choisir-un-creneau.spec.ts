@@ -622,7 +622,13 @@ test.describe("mise en page (CA1, CA12)", () => {
     const name = page.getByText("Centre de soutien scolaire Les Jardins de la Réussite", { exact: true });
     await expect(name).toHaveAttribute("dir", "auto");
     await expect(name).toHaveCSS("text-overflow", "clip");
-    expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    // Le nom est dans un `<bdi>` (BUG-008) : on mesure son paragraphe.
+    expect(
+      await name.evaluate((element) => {
+        const paragraph = element.closest("p")!;
+        return paragraph.scrollWidth <= paragraph.clientWidth;
+      }),
+    ).toBe(true);
 
     const arabicSlug = newSlug();
     createBookableProfessional({

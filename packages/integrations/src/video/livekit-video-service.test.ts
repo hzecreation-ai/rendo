@@ -130,6 +130,7 @@ describe("service de visio LiveKit (vrai client, réseau simulé)", () => {
       roomCreate: false,
       roomList: false,
       roomRecord: false,
+      recorder: false,
       hidden: false,
     });
     // Si la salle est recréée par une entrée, elle garde la limite de deux personnes.

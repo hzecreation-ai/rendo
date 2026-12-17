@@ -28,3 +28,20 @@ function readSwitch(value: string | undefined, fallback: boolean): boolean {
 export function areAgendaViewsVisible(environment: Environment = process.env): boolean {
   return readSwitch(environment.AGENDA_VIEWS_VISIBLE, AGENDA_VIEWS_VISIBLE_DEFAULT);
 }
+
+/**
+ * Valeur de l'interrupteur `REMINDERS_VISIBLE` quand la variable est absente ou illisible : **faux**, et il le reste
+ * (décision de l'architecte du 2026-12-16, ticket 018). La variable est posée à `true` sur l'hébergeur **seulement en
+ * même temps que `WHATSAPP_MODE=real`** (recette au 021-z, production au 028) : l'écran ne promet un message que s'il
+ * part vraiment (S-046). En local et sur le deuxième serveur des tests de bout en bout, elle peut être allumée.
+ */
+export const REMINDERS_VISIBLE_DEFAULT = false;
+
+/**
+ * Ce que les écrans disent des messages WhatsApp (ticket 018 : aperçu du message d'annulation et phrases d'envoi sur
+ * P6 ; ticket 021-f : carte « Messages WhatsApp »). Éteint : « Pensez à prévenir {client} vous-même. », sans aperçu.
+ * Ne règle pas l'envoi : la tâche planifiée ne lit pas cet interrupteur (ticket 021-c) ; ne lit pas `WHATSAPP_MODE`.
+ */
+export function areRemindersVisible(environment: Environment = process.env): boolean {
+  return readSwitch(environment.REMINDERS_VISIBLE, REMINDERS_VISIBLE_DEFAULT);
+}

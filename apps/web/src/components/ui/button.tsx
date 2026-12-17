@@ -7,7 +7,11 @@ import type { ButtonHTMLAttributes, Ref } from "react";
 export type ButtonVariant = "primary" | "secondary" | "cancel" | "danger";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** `primary` : l'unique action principale de l'écran ; `secondary` : action d'appoint. */
+  /**
+   * `primary` : l'unique action principale de l'écran ; `secondary` : action d'appoint ; `cancel` : annuler un
+   * rendez-vous, à contour framboise, jamais plein (themes.md, partie 4 ; ticket 018) ; `danger` : la confirmation
+   * de cette annulation, framboise plein, le seul bouton plein de ce genre.
+   */
   variant?: ButtonVariant;
   /** Envoi en cours : le libellé dit ce qui se passe, un second appui ne fait rien. */
   isLoading?: boolean;

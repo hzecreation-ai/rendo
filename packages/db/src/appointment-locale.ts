@@ -1,25 +1,28 @@
-// Langue du rendez-vous (tickets 018 et 021-e ; architecture, partie 5.2, précisée le 2026-12-16).
+// Langue d'un rendez-vous (architecture 5.2, précision du 2026-12-16 ; tickets 018 et 021-e).
 //
-// C'est la `locale` du rappel `DAY_BEFORE`, posée à la réservation (langue de la page C2, ticket 015). Les rappels
-// `DAY_BEFORE` et `HOUR_BEFORE` sont toujours créés avec le rendez-vous (`SKIPPED` s'ils sont trop tard) : la ligne
-// `DAY_BEFORE` existe donc toujours, unique par rendez-vous et type. Pas de colonne `Appointment.locale`, qui
-// doublerait cette valeur.
+// La langue du rendez-vous est celle de la page C2 quand le client a réservé. Elle n'a pas de colonne sur
+// `Appointment` : c'est la `locale` du rappel `DAY_BEFORE`, toujours créé à la réservation (`SKIPPED` s'il est trop
+// tard), unique par rendez-vous et type. Une seule fonction la lit, partagée par l'écran P6 (aperçu du message
+// d'annulation, et langue du message d'annulation qui la recopie) et par C4 (021-e).
 //
-// Utilisée par l'écran C4 (langue de la page quand le client n'a pas choisi la sienne, ticket 021-e) et par
-// l'écran P6 (aperçu du message d'annulation, `locale` du `Reminder` d'annulation recopiée, ticket 018).
-//
-// Cloisonnement (ticket 002, CA4) : ne lit que la langue d'un rappel, ni `Client` ni `Appointment`. L'appelant a
-// déjà vérifié son droit sur ce rendez-vous (lien personnel valide, ou rendez-vous du professionnel connecté).
+// Elle ne lit ni `Client` ni `Appointment` (seulement `Reminder`), donc sans filtre du professionnel : l'appelant
+// a déjà vérifié à qui est le rendez-vous (session du professionnel, ou jeton du lien personnel).
 import type { DbClient } from "./client";
 import type { Locale } from "./generated/prisma/client";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Ce qu'il faut pour lire un rappel : le client de la base, ou une transaction en cours. */
+export type AppointmentLocaleReader = Pick<DbClient, "reminder">;
+
 /**
- * Langue du rendez-vous (`fr` ou `ar`), ou `null` si elle est inconnue (identifiant mal formé, rendez-vous inconnu
- * ou sans rappel `DAY_BEFORE`, ce qui n'arrive pas pour un rendez-vous pris par C2).
+ * Langue du rendez-vous (`fr` ou `ar`), ou `null` si elle est inconnue (identifiant mal formé ou inconnu, rendez-vous
+ * sans rappel de la veille : créé hors de C2, par exemple par le jeu de démonstration).
  */
-export async function getAppointmentLocale(db: DbClient, appointmentId: string): Promise<Locale | null> {
+export async function getAppointmentLocale(
+  db: AppointmentLocaleReader,
+  appointmentId: string,
+): Promise<Locale | null> {
   if (!UUID_PATTERN.test(appointmentId)) return null;
   const reminder = await db.reminder.findUnique({
     where: { appointmentId_kind: { appointmentId, kind: "DAY_BEFORE" } },

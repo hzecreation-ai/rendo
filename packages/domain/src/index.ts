@@ -10,11 +10,16 @@ export * from "./slots";
 // Ticket 004 : statuts, rappels, fenêtre de visio, compteurs d'usage.
 export * from "./appointments/appointment-status";
 export * from "./appointments/cancellation";
+// Ticket 018 : écran P6, annulation par le professionnel.
+export * from "./appointments/pro-cancellation";
 export * from "./reminders/reminder-schedule";
 export * from "./reminders/reminder-reply";
 export * from "./reminders/reminder-template";
 export * from "./video/video-access";
 export * from "./usage/usage-counters";
+
+// Ticket 022-b : entrée dans la salle de visio (rôle, refus, place libre) et minutes-participant.
+export * from "./video/video-room-entry";
 
 // Ticket 008 : connexion du professionnel par code e-mail, limitation de débit réutilisable.
 export * from "./auth/login-code";

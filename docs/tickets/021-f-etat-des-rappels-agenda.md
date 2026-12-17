@@ -88,3 +88,5 @@ Aucune.
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+
+- 2026-12-17, PO (recette du 018) : ce ticket reprend sur ordinateur la disposition de la maquette P6 (cartes « Rendez-vous » et « Client » à gauche, carte « Messages WhatsApp » à droite) et la mise à jour de P6 au retour sur l'onglet, laissées par le 018.

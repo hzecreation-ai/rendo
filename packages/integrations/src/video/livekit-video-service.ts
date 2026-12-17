@@ -7,7 +7,8 @@
  *
  * Documentation officielle lue le 2026-12-16 :
  * - jetons et permissions (« l'expiration ne vaut que pour la première connexion » ; configuration de salle
- *   portée par le jeton, « appliquée seulement à la création de la salle » ; permissions omises = accordées) :
+ *   portée par le jeton, « appliquée seulement à la création de la salle » ; permissions omises : accordées pour la
+ *   publication et la réception, refusées pour les autres) :
  *   https://docs.livekit.io/frontends/reference/tokens-grants.md
  * - salles (création automatique à l'entrée, active par défaut ; `max_participants`) :
  *   https://docs.livekit.io/intro/basics/rooms-participants-tracks/rooms.md
@@ -114,12 +115,14 @@ export class LiveKitVideoService implements VideoService {
       // Pas de messages ni de métadonnées : la salle ne sert qu'au son et à l'image.
       canPublishData: false,
       canUpdateOwnMetadata: false,
-      // Ni administration, ni enregistrement, ni participant caché : une permission omise est accordée,
-      // d'où chaque refus écrit en clair.
+      // Ni administration, ni enregistrement, ni participant caché. Chaque refus est écrit en clair : une
+      // permission omise est accordée pour `canPublish`, `canSubscribe` et `canPublishData`, refusée pour
+      // les autres (`recorder`, `roomAdmin`…) ; tout écrire évite d'avoir à retenir laquelle est laquelle.
       roomAdmin: false,
       roomCreate: false,
       roomList: false,
       roomRecord: false,
+      recorder: false,
       hidden: false,
     });
     // Si la salle a été fermée (vide trop longtemps) puis rouverte par une entrée, le serveur la recrée

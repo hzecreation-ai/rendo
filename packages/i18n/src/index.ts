@@ -17,3 +17,6 @@ export { MESSAGES } from "./messages";
 export { formatDayName, formatDayTitle, formatMonthYear, formatWeekdayShort } from "./calendar";
 export type { CalendarDateParts } from "./calendar";
 export type { Messages } from "./messages";
+// Ticket 018 : texte des messages WhatsApp (aperçu sur P6), à partir des clés `whatsapp.*`.
+export { buildCancelledByProMessage } from "./whatsapp-messages";
+export type { CancelledByProVariables, WhatsAppMessageText } from "./whatsapp-messages";

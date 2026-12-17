@@ -7,6 +7,7 @@ import arLanding from "./ar/landing.json";
 import arNotFound from "./ar/notFound.json";
 import arPreview from "./ar/preview.json";
 import arProAgenda from "./ar/proAgenda.json";
+import arProAppointment from "./ar/proAppointment.json";
 import arProLink from "./ar/proLink.json";
 import arProduct from "./ar/product.json";
 import arProLogin from "./ar/proLogin.json";
@@ -17,6 +18,7 @@ import arProSlots from "./ar/proSlots.json";
 import arProSpace from "./ar/proSpace.json";
 import arSampleElements from "./ar/sampleElements.json";
 import arTime from "./ar/time.json";
+import arWhatsapp from "./ar/whatsapp.json";
 import frBooking from "./fr/booking.json";
 import frClientAppointment from "./fr/clientAppointment.json";
 import frCommon from "./fr/common.json";
@@ -25,6 +27,7 @@ import frLanding from "./fr/landing.json";
 import frNotFound from "./fr/notFound.json";
 import frPreview from "./fr/preview.json";
 import frProAgenda from "./fr/proAgenda.json";
+import frProAppointment from "./fr/proAppointment.json";
 import frProLink from "./fr/proLink.json";
 import frProduct from "./fr/product.json";
 import frProLogin from "./fr/proLogin.json";
@@ -35,6 +38,7 @@ import frProSlots from "./fr/proSlots.json";
 import frProSpace from "./fr/proSpace.json";
 import frSampleElements from "./fr/sampleElements.json";
 import frTime from "./fr/time.json";
+import frWhatsapp from "./fr/whatsapp.json";
 
 /**
  * Messages de l'interface, un fichier par écran (espace de noms) et par langue : `messages/fr/<écran>.json`
@@ -53,6 +57,7 @@ const fr = {
   notFound: frNotFound,
   preview: frPreview,
   proAgenda: frProAgenda,
+  proAppointment: frProAppointment,
   product: frProduct,
   proLink: frProLink,
   proLogin: frProLogin,
@@ -63,6 +68,7 @@ const fr = {
   proSpace: frProSpace,
   sampleElements: frSampleElements,
   time: frTime,
+  whatsapp: frWhatsapp,
 };
 
 export type Messages = typeof fr;
@@ -76,6 +82,7 @@ const ar: Messages = {
   notFound: arNotFound,
   preview: arPreview,
   proAgenda: arProAgenda,
+  proAppointment: arProAppointment,
   product: arProduct,
   proLink: arProLink,
   proLogin: arProLogin,
@@ -86,6 +93,7 @@ const ar: Messages = {
   proSpace: arProSpace,
   sampleElements: arSampleElements,
   time: arTime,
+  whatsapp: arWhatsapp,
 };
 
 export const MESSAGES: Record<AppLocale, Messages> = { fr, ar };

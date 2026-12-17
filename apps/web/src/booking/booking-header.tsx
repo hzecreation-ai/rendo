@@ -32,12 +32,14 @@ export function BookingHeader({
           {initialsOf(displayName)}
         </span>
         <div className={`min-w-0 flex-1 ${aside ? "basis-[10em]" : ""}`}>
-          <p dir="auto" className="text-[1.0625em] leading-snug font-semibold [overflow-wrap:anywhere]">
-            {displayName}
+          {/* BUG-008 : le paragraphe suit le sens de la page (alignement au début de la page, près de la pastille) ;
+              le `<bdi>` garde l'ordre des lettres d'un nom écrit dans l'autre sens (BUG-003). */}
+          <p className="text-[1.0625em] leading-snug font-semibold [overflow-wrap:anywhere]">
+            <bdi dir="auto">{displayName}</bdi>
           </p>
           {profession ? (
-            <p dir="auto" className="text-small leading-snug text-text-muted [overflow-wrap:anywhere]">
-              {profession}
+            <p className="text-small leading-snug text-text-muted [overflow-wrap:anywhere]">
+              <bdi dir="auto">{profession}</bdi>
             </p>
           ) : null}
         </div>

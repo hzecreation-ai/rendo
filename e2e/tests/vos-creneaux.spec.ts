@@ -644,4 +644,74 @@ test.describe("P3 dans les trois thèmes (axe, petit écran)", () => {
       await expect(save).toBeInViewport();
     }
   });
+
+  // BUG-007 : à 320 px et 200 %, le mot le plus long d'un lien de l'encadré (« chevauchent. ») élargissait la
+  // colonne au-delà du cadre ; la page ne défilait pas de côté (`scrollWidth` = 320), mais la fin des mots était
+  // rognée par le bord. On mesure donc chaque ligne du texte (`Range.getClientRects()`), pas seulement la page.
+  for (const [stored, set] of [
+    ["CLAY", "clay"],
+    ["NIGHT_SAFFRON", "night-saffron"],
+    ["INK", "ink"],
+  ] as Array<[ProfessionalTheme, string]>) {
+    test(`encadré des erreurs à 320 px et 200 %, ${set} : tout le texte reste dans le cadre (fr et ar)`, async ({
+      page,
+      baseURL,
+    }) => {
+      // Deux connexions (fr puis ar) dans le même test : plus long que la moyenne sur WebKit.
+      test.slow();
+      for (const locale of ["fr", "ar"] as const) {
+        const fr = locale === "fr";
+        const day = fr ? "mercredi" : "الأربعاء";
+        await page.context().clearCookies();
+        await page.setViewportSize({ width: 320, height: 640 });
+        await openSlots(page, { theme: stored, locale, baseURL });
+        await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        // Mercredi : deux plages qui se chevauchent ; dimanche : une fin avant le début.
+        const add = (weekday: string) =>
+          page
+            .getByRole("listitem")
+            .filter({ has: page.getByRole("heading", { level: 3, name: weekday }) })
+            .getByRole("button", { name: fr ? "Ajouter une plage" : "إضافة فترة" });
+        await add(day).click();
+        await add(day).click();
+        await page
+          .getByLabel(fr ? `Début, ${day}, plage 2` : `البداية، ${day}، الفترة 2`, { exact: true })
+          .selectOption("10:00");
+        await add(fr ? "dimanche" : "الأحد").click();
+        await page
+          .getByLabel(fr ? "Fin, dimanche, plage 1" : "النهاية، الأحد، الفترة 1", { exact: true })
+          .selectOption("08:00");
+        await page.getByRole("button", { name: fr ? "Enregistrer" : "حفظ" }).click();
+        await expect(summaryBox(page)).toBeFocused();
+        await expect(summaryBox(page).getByRole("link")).toHaveCount(2);
+
+        // Mesure avec la police du thème chargée (sa largeur fait le défaut).
+        await page.evaluate(() => document.fonts.ready);
+        const outside = await summaryBox(page).evaluate((box) => {
+          const style = getComputedStyle(box);
+          const frame = box.getBoundingClientRect();
+          // Intérieur du cadre : sans la bordure ni la marge intérieure (le texte ne touche pas le bord).
+          const left = frame.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+          const right = frame.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+          const found: string[] = [];
+          const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const rect of range.getClientRects()) {
+              if (rect.width === 0) continue;
+              if (rect.left < left - 0.5 || rect.right > right + 0.5) {
+                found.push(
+                  `« ${node.textContent} » : ${Math.round(rect.left)}–${Math.round(rect.right)} hors de ${Math.round(left)}–${Math.round(right)}`,
+                );
+              }
+            }
+          }
+          return found;
+        });
+        expect(outside, `${set}, ${locale}`).toEqual([]);
+        expect(await horizontalOverflow(page), `${set}, ${locale}`).toBeLessThanOrEqual(0);
+      }
+    });
+  }
 });
