@@ -1,6 +1,6 @@
 # Ticket 022-e — Écran de visio : réseau faible, navigateur incompatible et refus du serveur (écran C5)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022

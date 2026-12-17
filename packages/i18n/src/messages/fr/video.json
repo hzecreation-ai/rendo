@@ -3,6 +3,8 @@
   "you": "Vous",
   "audioOnly": "Entrer sans caméra",
   "enterAnyway": "Entrer quand même",
+  "copyLink": "Copier le lien",
+  "linkCopied": "Lien copié. Collez-le dans Chrome ou Safari.",
   "prejoin": {
     "title": "Votre visio",
     "titlePro": "Visio avec {client}",
@@ -31,10 +33,46 @@
     "otherJoined": "{name} a rejoint la visio.",
     "otherLeft": "{name} n'est plus dans la visio. Vous pouvez attendre son retour ici."
   },
+  "network": {
+    "weak": "Votre connexion est faible. Couper votre caméra peut améliorer le son.",
+    "weakOther": "La connexion de {name} est faible. Son image peut se figer.",
+    "reconnecting": "Connexion perdue. Reconnexion…"
+  },
   "error": {
     "cameraDenied": "La caméra n'est pas autorisée. Vous pouvez entrer sans caméra : {name} vous entendra.",
     "permissionsDenied": "Le micro et la caméra ne sont pas autorisés. Sans micro, {name} ne pourra pas vous entendre.",
-    "deviceUnavailable": "Votre caméra ou votre micro ne répond pas. Une autre appli l'utilise peut-être : fermez-la, puis réessayez."
+    "deviceUnavailable": "Votre caméra ou votre micro ne répond pas. Une autre appli l'utilise peut-être : fermez-la, puis réessayez.",
+    "connectionLost": {
+      "title": "La connexion a été coupée",
+      "text": "Vérifiez votre réseau, puis réessayez."
+    },
+    "unsupportedBrowser": {
+      "title": "Ouvrez ce lien dans Chrome ou Safari",
+      "text": "Ce navigateur ne permet pas la visio. Copiez le lien, puis collez-le dans Chrome ou Safari.",
+      "menuHint": "Ou cherchez « Ouvrir dans le navigateur » dans le menu de cette appli."
+    },
+    "tooEarly": {
+      "title": "La visio n'est pas encore ouverte",
+      "text": "Elle ouvrira le {day} à {time}.",
+      "hint": "Si vous gardez cette page ouverte, la visio s'affichera ici à cette heure-là. Sinon, revenez avec le bouton « Rejoindre la visio » de votre rappel."
+    },
+    "ended": {
+      "title": "Ce rendez-vous est terminé",
+      "text": "La visio n'est plus ouverte."
+    },
+    "cancelled": {
+      "title": "Ce rendez-vous a été annulé",
+      "text": "La visio n'aura pas lieu."
+    },
+    "roomFull": {
+      "title": "Il y a déjà deux personnes dans cette visio",
+      "text": "Si vous l'avez ouverte sur un autre appareil, quittez-la d'abord, puis réessayez."
+    },
+    "serverUnavailable": "Le service de visio ne répond pas pour le moment. Réessayez dans un instant.",
+    "openedElsewhere": {
+      "title": "La visio s'est ouverte sur un autre appareil",
+      "text": "Elle ne peut être ouverte que sur un seul appareil à la fois."
+    }
   },
   "permissions": {
     "howTo": "Pour changer cela, ouvrez les réglages du site dans votre navigateur (souvent l'icône juste à côté de l'adresse), puis réessayez."
