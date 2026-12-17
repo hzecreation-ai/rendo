@@ -111,3 +111,4 @@ La personne qui prend rendez-vous : élève ou parent, client d'un coach, patien
 9. Un rappel WhatsApp envoyé au nom de l'outil leur conviendrait-il, ou veulent-ils qu'il parte de leur propre numéro ?
 10. Qu'est-ce qui les ferait abandonner WhatsApp et Calendly gratuit pour un nouvel outil ?
 11. Quelles inquiétudes ont-ils sur la confidentialité de leurs clients, surtout les thérapeutes ?
+12. Quelqu'un d'autre (secrétaire, assistant) gère-t-il leurs rendez-vous à leur place ? Que devrait-il pouvoir voir et faire ? *(ajoutée le 2026-12-17, décision 47)*
