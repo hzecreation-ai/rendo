@@ -1,6 +1,10 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
 
-export type ButtonVariant = "primary" | "secondary";
+/**
+ * `cancel` : « Annuler le rendez-vous », contour framboise, jamais plein (`themes.md`, partie 4) ;
+ * `danger` : « Oui, annuler », framboise plein, seul à l'étape de confirmation (écran C4, ticket 021-e).
+ */
+export type ButtonVariant = "primary" | "secondary" | "cancel" | "danger";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** `primary` : l'unique action principale de l'écran ; `secondary` : action d'appoint. */
@@ -18,6 +22,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "border-transparent bg-primary text-on-primary hover:bg-primary-hover",
   secondary: "border-border-input bg-surface text-text hover:border-primary hover:bg-primary-soft",
+  cancel: "border-danger bg-surface text-danger hover:bg-danger-bg",
+  danger: "border-transparent bg-danger text-on-danger hover:bg-danger-hover",
 };
 
 const BASE_CLASSES =

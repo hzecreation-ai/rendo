@@ -1,5 +1,6 @@
 import type { AppLocale } from "../locales";
 import arBooking from "./ar/booking.json";
+import arClientAppointment from "./ar/clientAppointment.json";
 import arCommon from "./ar/common.json";
 import arEmail from "./ar/email.json";
 import arLanding from "./ar/landing.json";
@@ -17,6 +18,7 @@ import arProSpace from "./ar/proSpace.json";
 import arSampleElements from "./ar/sampleElements.json";
 import arTime from "./ar/time.json";
 import frBooking from "./fr/booking.json";
+import frClientAppointment from "./fr/clientAppointment.json";
 import frCommon from "./fr/common.json";
 import frEmail from "./fr/email.json";
 import frLanding from "./fr/landing.json";
@@ -44,6 +46,7 @@ import frTime from "./fr/time.json";
  */
 const fr = {
   booking: frBooking,
+  clientAppointment: frClientAppointment,
   common: frCommon,
   email: frEmail,
   landing: frLanding,
@@ -66,6 +69,7 @@ export type Messages = typeof fr;
 
 const ar: Messages = {
   booking: arBooking,
+  clientAppointment: arClientAppointment,
   common: arCommon,
   email: arEmail,
   landing: arLanding,

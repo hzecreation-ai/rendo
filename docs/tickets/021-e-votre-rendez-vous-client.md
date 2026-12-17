@@ -1,6 +1,6 @@
 # Ticket 021-e — Le client ouvre son rendez-vous depuis le rappel (écran C4)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
@@ -16,11 +16,11 @@
 Depuis le lien personnel du rappel (`/rdv/{jeton}`), le client voit son rendez-vous (professionnel, jour et heure du Maroc, mode, statut) et peut l'annuler, sans se connecter. Le bouton « Rejoindre la visio » s'ajoutera au ticket 022-d.
 
 ## Critères d'acceptation
-- [ ] CA1 : écran C4 conforme à la maquette ; action principale « Annuler » (avec confirmation) tant que le rendez-vous n'a pas commencé ; rendez-vous annulé ou passé : information seulement.
-- [ ] CA2 : jeton `MANAGE` vérifié (021-b) ; jeton expiré ou inconnu → page claire, sans détail technique.
-- [ ] CA3 : annulation par le client : mêmes effets que « J'annule » dans WhatsApp (statut, rappels `SKIPPED`, créneau libre) ; une seule fonction serveur « annulation par le client », partagée avec 021-d (créée par le premier des deux tickets fusionné, reprise par l'autre).
-- [ ] CA4 : jour et heure du Maroc, avec le texte `time.oneZone` du ticket 003 (« 17 h 00 (heure du Maroc, GMT) »), quel que soit le réglage du téléphone du client (décision 25) ; test : navigateur réglé sur `Europe/Paris`, même affichage.
-- [ ] CA5 : place du lien dans le rappel décidée et notée dans « Décisions » : texte du message ou bouton lien (au plus 2 boutons lien par modèle, partie 8.1).
+- [x] CA1 : écran C4 conforme à la maquette ; action principale « Annuler » (avec confirmation) tant que le rendez-vous n'a pas commencé ; rendez-vous annulé ou passé : information seulement.
+- [x] CA2 : jeton `MANAGE` vérifié (021-b) ; jeton expiré ou inconnu → page claire, sans détail technique.
+- [x] CA3 : annulation par le client : mêmes effets que « J'annule » dans WhatsApp (statut, rappels `SKIPPED`, créneau libre) ; une seule fonction serveur « annulation par le client », partagée avec 021-d (créée par le premier des deux tickets fusionné, reprise par l'autre).
+- [x] CA4 : jour et heure du Maroc, avec le texte `time.oneZone` du ticket 003 (« 17 h 00 (heure du Maroc, GMT) »), quel que soit le réglage du téléphone du client (décision 25) ; test : navigateur réglé sur `Europe/Paris`, même affichage.
+- [x] CA5 : place du lien dans le rappel décidée et notée dans « Décisions » : texte du message ou bouton lien (au plus 2 boutons lien par modèle, partie 8.1).
 - [ ] CA6 : page non indexée ; tests (jeton valide, expiré, annulation, Playwright Chromium et WebKit `fr` et `ar`, axe) ; suite complète verte ; captures validées par le porteur.
 
 ## Conditions de vérification
@@ -90,13 +90,37 @@ Aucune.
 - 2026-12-16, designer (maquette `docs/design/maquettes/c4-votre-rendez-vous.md`, **à valider par le porteur**, ne change pas les CA tant qu'elle ne l'est pas) : précisions proposées : **CA1** : à l'état « réservé », bouton plein **« Je confirme »** (même effet que le bouton du rappel, fonction serveur partagée avec 021-d, comme l'annulation au CA3) et « Annuler le rendez-vous » à contour framboise ; confirmé : seulement « Annuler » ; annulé ou passé : « Choisir un autre créneau » vers `/{slug}` (pas de report) ; commencé : aucun bouton (question 1 et 2 au porteur dans `docs/design/maquettes/LISEZMOI.md`) ; confirmation d'annulation sur le même écran, aussi sans JavaScript (`?annuler`). **CA2** : page « lien plus valable » aux couleurs du produit, sans bouton vers l'accueil. Place réservée pour « Rejoindre la visio » (022-d). Clés : `.past` devient `.status.past`, `.linkExpired` devient `.linkExpired.title` et `.text` ; liste complète en partie 9 de la fiche. Textes des rappels : `docs/design/maquettes/messages-whatsapp.md`.
 - 2026-12-14, PO : décision 25 du porteur appliquée ; elle remplace la ligne précédente. C4 montre le jour et l'heure du Maroc avec `time.oneZone`, la date du Maroc ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » (CA4 et objectif réécrits) [P] (S-026).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 17/12/2026)
+
+Écran C4 réalisé selon la maquette validée (décision 45 : « Je confirme » et « Choisir un autre créneau » retenus). CA1 à CA5 faits ; CA6 : tests et suite verts, **captures à valider par le porteur**.
+
+- **Langue de C4** (S-044, décision de l'architecte) : `resolveLocale` (`@rdv/i18n`) reçoit `appointmentLocale` (cookie → langue du rendez-vous → navigateur → français). Le relais `proxy.ts` couvre `/rdv/:path*` : il **efface toujours** l'en-tête interne `x-appointment-locale` venu du navigateur et, sans cookie de langue valide, le pose d'après la langue du rendez-vous (lien `MANAGE` valide). `getAppointmentLocale(db, appointmentId)` est seule dans `packages/db/src/appointment-locale.ts` (rappel `DAY_BEFORE`), avec ses tests d'intégration (fichier attendu aussi par 018).
+- **Fonction serveur partagée avec 021-d** (CA3) : `applyClientReply(db, appointmentId, reply, now)` dans `packages/db/src/client-appointment.ts` (règles de `handleReminderReply` : `CONFIRMED` + `confirmedAt`, ou `CANCELLED` par le client + rappels `PLANNED` → `SKIPPED` ; écriture conditionnée au statut lu, reprise si un autre envoi l'a changé). Exportée par `@rdv/db` sous la forme `applyClientReplyByAccessLink` (jeton) ; **021-d importera `applyClientReply` et l'ajoutera aux exports** (nom au choix, par ex. réservé aux webhooks). Lecture de l'écran : `findManagedAppointment` (rien du client, ni numéro du professionnel ; professionnel en cours de suppression → lien plus valable).
+- **Écran** : `app/(app)/rdv/[token]/page.tsx` et `actions.ts` ; logique pure `client-appointment/client-appointment-view.ts` (états, messages de retour `?fait=confirme|annule`, `?erreur=commence|annule-par-pro|echec`, montrés seulement s'ils correspondent à l'état lu) ; actions `client-appointment-actions.tsx` (confirmation d'annulation sur le même écran, aussi sans JavaScript par `?annuler` ; focus sur la question, Échap et « Non » rendent le focus à « Annuler » ; « Envoi… » ; hors ligne → `error.actionFailed`) ; page « lien plus valable » `link-expired-view.tsx` (identité du produit, sans bouton d'accueil, une langue ou fr puis ar si la langue est inconnue).
+- **CA5** : déjà tranché (lien dans le texte du message, avant-dernière ligne) ; rien à coder ici.
 
 ### Fichiers modifiés
+- `packages/i18n/src/locales.ts` (+ `findBrowserLocale`), `locales.test.ts`, `index.ts`, `messages/index.ts`, `messages/fr|ar/clientAppointment.json` (nouveaux)
+- `packages/db/src/appointment-locale.ts` et `.int.test.ts` (nouveaux), `client-appointment.ts` et `.int.test.ts` (nouveaux), `index.ts`, `index.test.ts`
+- `apps/web/src/proxy.ts`, `i18n/request.ts`, `i18n/appointment-locale-header.ts` et `.test.ts` (nouveaux)
+- `apps/web/src/app/(app)/rdv/[token]/page.tsx`, `actions.ts` (nouveaux), `layout.tsx` (commentaire)
+- `apps/web/src/client-appointment/` (nouveau dossier : vue, test, actions, étiquette de statut, message d'arrivée, page lien plus valable), `server/managed-appointment.ts` (nouveau)
+- Composants partagés, modifications facultatives sans effet sur l'existant : `components/ui/button.tsx` (variantes `cancel` et `danger`), `booking/booking-header.tsx` (emplacement `aside` pour le lien de langue), `booking/appointment-summary.tsx` (`isStruckThrough`), `components/not-found-view.tsx` (export de `EmptyDaySymbol`)
+- `e2e/tests/votre-rendez-vous.spec.ts`, `e2e/tests/captures-021e.spec.ts` (nouveaux), `e2e/tests/helpers/database.ts` (`createManagedAppointment`, `readManagedAppointment`)
 
 ### Comment tester
+- `pnpm check` : vert (domain 419, db 174, web 363, i18n 117, integrations 82, jobs 2, racine 55 ; build OK).
+- e2e liés (décision 43) : `votre-rendez-vous` 64/64 (Chromium et WebKit, téléphone et ordinateur : réservé, Europe/Paris et Toronto, « Je confirme », annulation en deux temps, hors ligne, sans JavaScript, commencé, passé, annulé par le pro, lien expiré/inconnu/visio/mal formé, langue inconnue → fr puis ar, rendez-vous en arabe avec navigateur français, cookie prioritaire et lien de langue, en-tête forgé ignoré, 320 px à 200 % fr et ar, axe). Écrans voisins rejoués (C1, C2/C3, lien de langue, thème du pro, adresse inconnue, session glissante, éléments de base) : 521 réussis, 0 échec.
+- Captures : `CAPTURES_DIR=… pnpm exec playwright test captures-021e --project=chromium-phone --project=chromium-desktop` depuis `e2e/`. **38 captures** dans `docs/captures/021-e/` (non versionné) : réservé dans les 3 thèmes fr et ar, téléphone 375 px et ordinateur ; états 1c à 1i ; lien plus valable (fr, ar, fr+ar) ; police 200 % ; 320 px nom long, et 320 px à 200 %.
+- À la main : `pnpm dev`, créer un rendez-vous et un lien (pas encore d'écran : aide e2e `createManagedAppointment`), ouvrir `/rdv/{jeton}`.
 
 ### Points d'attention pour la revue
+- **Coordination 018** : même fichier `appointment-locale.ts` ; le second fusionné règle le conflit. 018 pourrait aussi ajouter des variantes de bouton dans `button.tsx` (conflit simple).
+- L'en-tête `x-appointment-locale` n'est effacé que sur `/rdv/…` (où passe le relais) ; ailleurs, un navigateur qui l'enverrait ne changerait que la langue de sa propre page (équivalent à `Accept-Language`).
+- Le jeton est dans l'adresse `/langue?retour=/rdv/{jeton}` du lien de langue (même site ; aucun journal ne l'écrit ; `Referrer-Policy` empêche sa sortie vers un autre site).
+- Écarts mineurs à la maquette : l'erreur « demande non envoyée » s'affiche au-dessus des boutons (dans la barre) et non en haut de la page ; à 375 px, les icônes de la carte sont masquées (règle « sous 20 em » déjà appliquée sur C3, même composant) ; sur ordinateur, la barre est en bas de la colonne comme sur C3 ; la carte garde l'étiquette pendant la confirmation d'annulation (la phrase « Confirmez… » est masquée).
+- Repère `data-hydrated` sur la barre d'actions : sert aux tests (attendre que React ait pris la main).
+- **Non vérifié** : appareil réel (Android, navigateur intégré de WhatsApp), iPhone, lecteur d'écran à la main ; arabe non relu par un locuteur natif.
 
 ## Revue + QA (JJ/MM/AAAA)
 

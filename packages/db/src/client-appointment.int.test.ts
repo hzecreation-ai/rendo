@@ -1,0 +1,231 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { createAccessLinkForJob, hashAccessToken } from "./access-links";
+import { createDbClient } from "./client";
+import { applyClientReply, applyClientReplyByAccessLink, findManagedAppointment } from "./client-appointment";
+import type { Professional } from "./generated/prisma/client";
+import { createTestProfessional, testAppointmentData } from "./testing";
+
+// Ticket 021-e : rendez-vous lu par le lien `MANAGE` (écran C4) et réponse du client (CA3, partagée avec 021-d),
+// dans une vraie base (jetable, migrée).
+const db = createDbClient(inject("migratedDatabaseUrl"));
+
+const NOW = new Date("2027-03-01T10:00:00Z");
+const MINUTE_MS = 60_000;
+
+let pro: Professional;
+let clientId: string;
+let nextDay = 0;
+
+beforeAll(async () => {
+  pro = await createTestProfessional(db, { displayName: "Nadia Tazi", profession: "Professeure" });
+  await db.professional.update({
+    where: { id: pro.id },
+    data: { theme: "INK", declaredPhoneE164: "+212612345678" },
+  });
+  const client = await db.client.create({
+    data: { professionalId: pro.id, displayName: "Client secret", phoneE164: "+212600000961" },
+  });
+  clientId = client.id;
+});
+
+afterAll(async () => {
+  await db.$disconnect();
+});
+
+/** Rendez-vous d'une heure (par défaut le lendemain de `NOW`, à un jour différent à chaque appel), avec ses rappels. */
+async function createAppointment(
+  options: { startsAt?: Date; status?: "BOOKED" | "CONFIRMED"; mode?: "VIDEO" | "IN_PERSON" } = {},
+) {
+  nextDay += 1;
+  const startsAt = options.startsAt ?? new Date(Date.UTC(2027, 3, nextDay, 9));
+  const appointment = await db.appointment.create({
+    data: {
+      ...testAppointmentData(pro.id, clientId, startsAt),
+      status: options.status ?? "BOOKED",
+      mode: options.mode ?? "IN_PERSON",
+    },
+  });
+  await db.reminder.createMany({
+    data: [
+      { kind: "DAY_BEFORE" as const, status: "SENT" as const },
+      { kind: "HOUR_BEFORE" as const, status: "PLANNED" as const },
+    ].map(({ kind, status }) => ({
+      appointmentId: appointment.id,
+      kind,
+      status,
+      locale: "fr" as const,
+      templateName: "rappel_sur_place",
+      dueAt: startsAt,
+    })),
+  });
+  return appointment;
+}
+
+/** Hash du jeton d'un nouveau lien `MANAGE` de ce rendez-vous. */
+async function manageLinkHash(appointmentId: string, purpose: "MANAGE" | "JOIN_VIDEO" = "MANAGE") {
+  const { token } = await createAccessLinkForJob(db, appointmentId, purpose);
+  const hash = hashAccessToken(token);
+  if (!hash) throw new Error("jeton mal formé");
+  return hash;
+}
+
+describe("rendez-vous lu par le lien MANAGE (C4)", () => {
+  it("donne le rendez-vous et le professionnel, sans rien du client ni le numéro du professionnel", async () => {
+    const appointment = await createAppointment();
+    const managed = await findManagedAppointment(db, await manageLinkHash(appointment.id), NOW);
+    expect(managed).toEqual({
+      appointmentId: appointment.id,
+      startsAt: appointment.startsAt,
+      endsAt: appointment.endsAt,
+      mode: "IN_PERSON",
+      status: "BOOKED",
+      cancelledBy: null,
+      professional: {
+        displayName: "Nadia Tazi",
+        profession: "Professeure",
+        slug: pro.slug,
+        timeZone: "Africa/Casablanca",
+        theme: "INK",
+      },
+    });
+    const text = JSON.stringify(managed);
+    expect(text).not.toContain("+212");
+    expect(text).not.toContain("Client secret");
+  });
+
+  it("refuse un lien d'un autre usage, expiré ou inconnu", async () => {
+    const appointment = await createAppointment();
+    expect(
+      await findManagedAppointment(db, await manageLinkHash(appointment.id, "JOIN_VIDEO"), NOW),
+    ).toBeNull();
+    const hash = await manageLinkHash(appointment.id);
+    // Le lien expire 30 minutes après la fin (ticket 021-b).
+    const expiry = new Date(appointment.endsAt.getTime() + 30 * MINUTE_MS);
+    expect(await findManagedAppointment(db, hash, new Date(expiry.getTime() - 1))).not.toBeNull();
+    expect(await findManagedAppointment(db, hash, expiry)).toBeNull();
+    expect(await findManagedAppointment(db, "hash-inconnu", NOW)).toBeNull();
+  });
+
+  it("refuse le lien d'un professionnel en cours de suppression", async () => {
+    const other = await createTestProfessional(db);
+    const client = await db.client.create({
+      data: { professionalId: other.id, displayName: "Client", phoneE164: "+212600000962" },
+    });
+    const appointment = await db.appointment.create({
+      data: testAppointmentData(other.id, client.id, new Date("2027-05-01T09:00:00Z")),
+    });
+    const hash = await manageLinkHash(appointment.id);
+    expect(await findManagedAppointment(db, hash, NOW)).not.toBeNull();
+    await db.professional.update({ where: { id: other.id }, data: { deletionRequestedAt: NOW } });
+    expect(await findManagedAppointment(db, hash, NOW)).toBeNull();
+    expect(await applyClientReplyByAccessLink(db, hash, "CANCEL", NOW)).toEqual({ kind: "NOT_FOUND" });
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: appointment.id } })).status).toBe("BOOKED");
+  });
+});
+
+describe("réponse du client (CA3, mêmes effets que le bouton du rappel)", () => {
+  it("« Je confirme » : CONFIRMED avec l'instant ; un second envoi ne confirme qu'une fois", async () => {
+    const appointment = await createAppointment();
+    const hash = await manageLinkHash(appointment.id);
+    expect(await applyClientReplyByAccessLink(db, hash, "CONFIRM", NOW)).toEqual({
+      kind: "APPLIED",
+      status: "CONFIRMED",
+    });
+    const later = new Date(NOW.getTime() + MINUTE_MS);
+    expect(await applyClientReplyByAccessLink(db, hash, "CONFIRM", later)).toMatchObject({
+      kind: "IGNORED",
+      reason: "ALREADY_CONFIRMED",
+    });
+    const stored = await db.appointment.findUniqueOrThrow({ where: { id: appointment.id } });
+    expect(stored).toMatchObject({ status: "CONFIRMED", confirmedAt: NOW, cancelledAt: null });
+  });
+
+  it("« J'annule » : CANCELLED par le client, rappels prévus SKIPPED, rappel déjà envoyé inchangé", async () => {
+    const appointment = await createAppointment({ status: "CONFIRMED" });
+    const hash = await manageLinkHash(appointment.id);
+    expect(await applyClientReplyByAccessLink(db, hash, "CANCEL", NOW)).toEqual({
+      kind: "APPLIED",
+      status: "CANCELLED",
+    });
+    const stored = await db.appointment.findUniqueOrThrow({
+      where: { id: appointment.id },
+      include: { reminders: { orderBy: { kind: "asc" } } },
+    });
+    expect(stored).toMatchObject({ status: "CANCELLED", cancelledBy: "CLIENT", cancelledAt: NOW });
+    expect(stored.reminders.map(({ kind, status }) => ({ kind, status }))).toEqual([
+      { kind: "DAY_BEFORE", status: "SENT" },
+      { kind: "HOUR_BEFORE", status: "SKIPPED" },
+    ]);
+    // Aucun message n'est créé pour le client.
+    expect(stored.reminders).toHaveLength(2);
+  });
+
+  it("après l'annulation, le créneau est de nouveau libre : un autre rendez-vous peut le prendre", async () => {
+    const appointment = await createAppointment();
+    await applyClientReplyByAccessLink(db, await manageLinkHash(appointment.id), "CANCEL", NOW);
+    await expect(
+      db.appointment.create({ data: testAppointmentData(pro.id, clientId, appointment.startsAt) }),
+    ).resolves.toMatchObject({ status: "BOOKED" });
+  });
+
+  it("« Je confirme » après « J'annule » : rien ne change, l'état annulé est rendu", async () => {
+    const appointment = await createAppointment();
+    const hash = await manageLinkHash(appointment.id);
+    await applyClientReplyByAccessLink(db, hash, "CANCEL", NOW);
+    expect(await applyClientReplyByAccessLink(db, hash, "CONFIRM", NOW)).toEqual({
+      kind: "IGNORED",
+      reason: "APPOINTMENT_CANCELLED",
+      status: "CANCELLED",
+      cancelledBy: "CLIENT",
+    });
+    expect(
+      (await db.appointment.findUniqueOrThrow({ where: { id: appointment.id } })).confirmedAt,
+    ).toBeNull();
+  });
+
+  it("annulé par le professionnel : la réponse est ignorée et le dit", async () => {
+    const appointment = await createAppointment();
+    await db.appointment.update({
+      where: { id: appointment.id },
+      data: { status: "CANCELLED", cancelledBy: "PROFESSIONAL", cancelledAt: NOW },
+    });
+    expect(
+      await applyClientReplyByAccessLink(db, await manageLinkHash(appointment.id), "CANCEL", NOW),
+    ).toMatchObject({ kind: "IGNORED", reason: "APPOINTMENT_CANCELLED", cancelledBy: "PROFESSIONAL" });
+  });
+
+  it("annulation possible 1 minute avant le début, refusée à l'heure de début (CA6 de la maquette)", async () => {
+    const before = await createAppointment();
+    expect(
+      await applyClientReplyByAccessLink(
+        db,
+        await manageLinkHash(before.id),
+        "CANCEL",
+        new Date(before.startsAt.getTime() - MINUTE_MS),
+      ),
+    ).toMatchObject({ kind: "APPLIED", status: "CANCELLED" });
+
+    const started = await createAppointment();
+    expect(
+      await applyClientReplyByAccessLink(db, await manageLinkHash(started.id), "CANCEL", started.startsAt),
+    ).toMatchObject({ kind: "IGNORED", reason: "APPOINTMENT_PAST", status: "BOOKED" });
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: started.id } })).status).toBe("BOOKED");
+  });
+
+  it("deux annulations simultanées : une seule est appliquée, l'autre trouve le rendez-vous annulé", async () => {
+    const appointment = await createAppointment();
+    const results = await Promise.all([
+      applyClientReply(db, appointment.id, "CANCEL", NOW),
+      applyClientReply(db, appointment.id, "CANCEL", NOW),
+    ]);
+    expect(results.filter((result) => result.kind === "APPLIED")).toHaveLength(1);
+    expect(results.filter((result) => result.kind === "IGNORED")).toHaveLength(1);
+  });
+
+  it("lien inconnu ou identifiant mal formé : NOT_FOUND, rien n'est écrit", async () => {
+    expect(await applyClientReplyByAccessLink(db, "hash-inconnu", "CONFIRM", NOW)).toEqual({
+      kind: "NOT_FOUND",
+    });
+    expect(await applyClientReply(db, "pas-un-identifiant", "CONFIRM", NOW)).toEqual({ kind: "NOT_FOUND" });
+  });
+});

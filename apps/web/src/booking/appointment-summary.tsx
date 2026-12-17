@@ -49,24 +49,28 @@ const ICON_CLASSES = "mt-[0.1em] text-text-muted @max-[20em]:hidden";
 export function AppointmentSummaryLines({
   texts,
   modeNote,
+  isStruckThrough = false,
 }: {
   texts: AppointmentSummaryTexts;
   modeNote?: ReactNode;
+  /** Jour et heure barrés, restés lisibles (rendez-vous annulé, écran C4, ticket 021-e). */
+  isStruckThrough?: boolean;
 }) {
   const { dayTitle, time, timeWithZone, mode, modeLabel } = texts;
   const timeIndex = timeWithZone.indexOf(time);
+  const strike = isStruckThrough ? "line-through decoration-text-muted" : "";
   return (
     <>
       <p className={LINE_CLASSES}>
         <CalendarIcon className={ICON_CLASSES} />
-        <strong className="font-semibold">{dayTitle}</strong>
+        <strong className={`font-semibold ${strike}`}>{dayTitle}</strong>
       </p>
       <p className={LINE_CLASSES}>
         <ClockIcon className={ICON_CLASSES} />
         {timeIndex < 0 ? (
-          <span>{timeWithZone}</span>
+          <span className={strike}>{timeWithZone}</span>
         ) : (
-          <span>
+          <span className={strike}>
             {timeWithZone.slice(0, timeIndex)}
             <strong className="font-semibold">{time}</strong>
             {timeWithZone.slice(timeIndex + time.length)}

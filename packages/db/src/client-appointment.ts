@@ -1,0 +1,191 @@
+// Le rendez-vous vu et géré par le client, sans compte (écran C4, ticket 021-e ; réponses au rappel, ticket 021-d ;
+// architecture, parties 6.1 et 9.3).
+//
+// Exception au cloisonnement (ticket 002, CA4), du même type que `findAccessLink…` : aucune session ici. Le lien
+// personnel `MANAGE` (dont seul le hash est gardé, ticket 021-b) vaut autorisation pour **son** rendez-vous ; la
+// réponse au rappel (021-d) est reliée au rendez-vous par l'identifiant du message WhatsApp. Rien n'est renvoyé du
+// client (ni nom, ni numéro), ni le numéro du professionnel (ticket 009, CA6 ter).
+import {
+  handleReminderReply,
+  isAccessLinkValid,
+  type ReminderReply,
+  type ReminderReplyIgnoredReason,
+} from "@rdv/domain";
+import type { DbClient } from "./client";
+import type { AppointmentMode, AppointmentStatus, CancelledBy, Theme } from "./generated/prisma/client";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Ce que C4 montre d'un rendez-vous et de son professionnel. */
+export type ManagedAppointment = {
+  appointmentId: string;
+  startsAt: Date;
+  endsAt: Date;
+  mode: AppointmentMode;
+  /** Statut enregistré (le statut « passé » est calculé par l'écran, `getEffectiveStatus`). */
+  status: AppointmentStatus;
+  cancelledBy: CancelledBy | null;
+  professional: {
+    displayName: string;
+    profession: string;
+    slug: string;
+    timeZone: string;
+    theme: Theme;
+  };
+};
+
+/**
+ * Rendez-vous d'un lien `MANAGE` encore valide, ou `null` : lien inconnu, expiré, d'un autre usage, ou professionnel
+ * en cours de suppression (la page ne dit pas lequel, ticket 021-b, CA3). `tokenHash` est le hash du jeton reçu
+ * (`hashAccessToken`), jamais le jeton lui-même.
+ */
+export async function findManagedAppointment(
+  db: DbClient,
+  tokenHash: string,
+  now: Date,
+): Promise<ManagedAppointment | null> {
+  const link = await db.accessLink.findUnique({
+    where: { tokenHash },
+    select: {
+      purpose: true,
+      expiresAt: true,
+      appointment: {
+        select: {
+          id: true,
+          startsAt: true,
+          endsAt: true,
+          mode: true,
+          status: true,
+          cancelledBy: true,
+          professional: {
+            select: {
+              displayName: true,
+              profession: true,
+              slug: true,
+              timeZone: true,
+              theme: true,
+              deletionRequestedAt: true,
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!link || link.purpose !== "MANAGE" || !isAccessLinkValid(link.expiresAt, now)) return null;
+  const { appointment } = link;
+  const { deletionRequestedAt, ...professional } = appointment.professional;
+  if (deletionRequestedAt !== null) return null;
+  return {
+    appointmentId: appointment.id,
+    startsAt: appointment.startsAt,
+    endsAt: appointment.endsAt,
+    mode: appointment.mode,
+    status: appointment.status,
+    cancelledBy: appointment.cancelledBy,
+    professional,
+  };
+}
+
+/** Effet d'une réponse du client (« Je confirme » ou « J'annule »), sur C4 ou dans WhatsApp. */
+export type ClientReplyResult =
+  | { kind: "APPLIED"; status: "CONFIRMED" | "CANCELLED" }
+  /** Rien n'a changé ; `status` et `cancelledBy` disent l'état trouvé (pour le message à montrer). */
+  | {
+      kind: "IGNORED";
+      reason: ReminderReplyIgnoredReason;
+      status: AppointmentStatus;
+      cancelledBy: CancelledBy | null;
+    }
+  | { kind: "NOT_FOUND" };
+
+/** Nombre d'essais quand un autre envoi a changé le rendez-vous entre la lecture et l'écriture. */
+const MAX_REPLY_ATTEMPTS = 3;
+
+/**
+ * **Seule fonction « réponse du client »** (ticket 021-e, CA3 ; partagée avec le ticket 021-d) : « Je confirme »
+ * → `CONFIRMED` (`confirmedAt`) ; « J'annule » → `CANCELLED` par le client, rappels encore prévus `SKIPPED`, créneau
+ * de nouveau libre (un rendez-vous annulé n'occupe plus son créneau). Les règles sont celles de
+ * `handleReminderReply` (`@rdv/domain`) : rendez-vous annulé ou commencé → rien ne change ; deux envois ne font
+ * l'effet qu'une fois. Aucun message n'est envoyé au client.
+ *
+ * Réservée aux appelants qui ont déjà prouvé leur droit sur ce rendez-vous : lien personnel valide
+ * (`applyClientReplyByAccessLink`) ou réponse WhatsApp reliée à son rappel (021-d).
+ *
+ * L'écriture n'a lieu que si le statut lu n'a pas changé entre-temps ; sinon la décision est reprise sur le
+ * nouvel état (un « J'annule » et un « Je confirme » simultanés ne s'écrasent pas).
+ */
+export async function applyClientReply(
+  db: DbClient,
+  appointmentId: string,
+  reply: ReminderReply,
+  now: Date,
+): Promise<ClientReplyResult> {
+  if (!UUID_PATTERN.test(appointmentId)) return { kind: "NOT_FOUND" };
+  for (let attempt = 1; attempt <= MAX_REPLY_ATTEMPTS; attempt += 1) {
+    const result = await db.$transaction(async (tx): Promise<ClientReplyResult | null> => {
+      const appointment = await tx.appointment.findUnique({
+        where: { id: appointmentId },
+        select: {
+          status: true,
+          startsAt: true,
+          endsAt: true,
+          cancelledBy: true,
+          reminders: { select: { kind: true, status: true } },
+        },
+      });
+      if (!appointment) return { kind: "NOT_FOUND" };
+      const outcome = handleReminderReply(appointment, reply, now, appointment.reminders);
+      if (!outcome.isApplied) {
+        return {
+          kind: "IGNORED",
+          reason: outcome.reason,
+          status: appointment.status,
+          cancelledBy: appointment.cancelledBy,
+        };
+      }
+      const data =
+        outcome.status === "CONFIRMED"
+          ? { status: "CONFIRMED" as const, confirmedAt: outcome.confirmedAt }
+          : {
+              status: "CANCELLED" as const,
+              cancelledAt: outcome.cancellation.cancelledAt,
+              cancelledBy: outcome.cancellation.cancelledBy,
+            };
+      const { count } = await tx.appointment.updateMany({
+        where: { id: appointmentId, status: appointment.status },
+        data,
+      });
+      // Changé par un autre envoi depuis la lecture : on relit et on décide à nouveau.
+      if (count === 0) return null;
+      if (outcome.status === "CANCELLED" && outcome.cancellation.remindersToSkip.length > 0) {
+        await tx.reminder.updateMany({
+          where: {
+            appointmentId,
+            kind: { in: outcome.cancellation.remindersToSkip },
+            status: "PLANNED",
+          },
+          data: { status: "SKIPPED" },
+        });
+      }
+      return { kind: "APPLIED", status: outcome.status };
+    });
+    if (result) return result;
+  }
+  throw new Error("Réponse du client : le rendez-vous change sans cesse, abandon.");
+}
+
+/**
+ * Réponse du client depuis l'écran C4 (ticket 021-e) : même effet que le bouton du rappel (`applyClientReply`),
+ * pour le rendez-vous du lien `MANAGE` encore valide. Lien inconnu, expiré, d'un autre usage ou professionnel en
+ * cours de suppression → `NOT_FOUND`, rien n'est écrit.
+ */
+export async function applyClientReplyByAccessLink(
+  db: DbClient,
+  tokenHash: string,
+  reply: ReminderReply,
+  now: Date,
+): Promise<ClientReplyResult> {
+  const managed = await findManagedAppointment(db, tokenHash, now);
+  if (!managed) return { kind: "NOT_FOUND" };
+  return applyClientReply(db, managed.appointmentId, reply, now);
+}

@@ -1,0 +1,35 @@
+{
+  "pageTitle": "Votre rendez-vous · {name}",
+  "title": "Votre rendez-vous",
+  "status": {
+    "booked": "Réservé",
+    "confirmed": "Confirmé",
+    "cancelled": "Annulé",
+    "past": "Passé"
+  },
+  "question": "Confirmez ce rendez-vous, ou annulez-le si vous n'êtes plus disponible.",
+  "confirm": "Je confirme",
+  "confirmed": "Merci, votre rendez-vous est confirmé.",
+  "cancel": "Annuler le rendez-vous",
+  "cancelConfirm": {
+    "question": "Annuler ce rendez-vous ?",
+    "text": "Le créneau sera libéré. L'annulation s'affichera dans l'agenda de {name}.",
+    "yes": "Oui, annuler",
+    "no": "Non, garder le rendez-vous"
+  },
+  "cancelled": "Votre rendez-vous est annulé. L'annulation s'affiche dans l'agenda de {name}.",
+  "cancelledByPro": "Ce rendez-vous a été annulé par {name}.",
+  "started": "Votre rendez-vous a commencé. Il ne peut plus être annulé ici : prévenez directement {name}.",
+  "rebook": "Choisir un autre créneau",
+  "sending": "Envoi…",
+  "error": {
+    "actionFailed": "Votre demande n'a pas pu être envoyée. Vérifiez votre connexion, puis réessayez.",
+    "alreadyCancelledByPro": "Ce rendez-vous a déjà été annulé par {name}.",
+    "started": "Ce rendez-vous a commencé : il ne peut plus être annulé ici."
+  },
+  "linkExpired": {
+    "pageTitle": "Lien plus valable · Rendo",
+    "title": "Ce lien n'est plus valable",
+    "text": "Les liens des rappels ne marchent plus après le rendez-vous. Pour un nouveau rendez-vous, utilisez le lien de réservation de votre professionnel."
+  }
+}

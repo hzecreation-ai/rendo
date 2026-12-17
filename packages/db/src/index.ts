@@ -21,6 +21,15 @@ export {
   type AccessLinkAppointment,
   type CreatedAccessLink,
 } from "./access-links";
+// Ticket 021-e : écran C4 « Votre rendez-vous » (lu et géré par le lien `MANAGE`, réponse du client partagée avec
+// 021-d) ; langue du rendez-vous (partagée avec 018).
+export {
+  applyClientReplyByAccessLink,
+  findManagedAppointment,
+  type ClientReplyResult,
+  type ManagedAppointment,
+} from "./client-appointment";
+export { getAppointmentLocale } from "./appointment-locale";
 export {
   findAccessLinkProfessional,
   findProfessionalBySlug,
