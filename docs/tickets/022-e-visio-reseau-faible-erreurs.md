@@ -1,6 +1,6 @@
 # Ticket 022-e — Écran de visio : réseau faible, navigateur incompatible et refus du serveur (écran C5)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (17/12/2026) ; recette PO à faire ; CI à faire repasser avec le correctif de test de la QA
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -126,7 +126,64 @@ Aucune.
 - **Pro sur la page « connexion coupée »** : seul « Réessayer », comme la planche 4c (pas de « Retour au rendez-vous »).
 - Arabe à faire relire par un locuteur natif (déjà noté par le PO).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert.** Les pages d'erreur, la reconnexion et l'étiquette collée à l'image sont conformes à la maquette et aux textes du PO. Le serveur ne laisse rien fuiter. La CI de la PR #60 était rouge à cause d'un ancien test du 022-c, devenu ambigu (pas un défaut du produit) : la QA l'a corrigé en une ligne. Il reste à envoyer ce commit et à faire repasser la CI.
+
+### Suite complète
+- `pnpm check` (worktree QA) : **vert**, 1 591 tests (racine 71, i18n 141, domain 478, integrations 125, db 216, web 520, jobs 40), build.
+- E2E sur ce poste (`E2E_PORT=3251`, `chromium-phone-views-off` et `chromium-desktop-views-off`) : `visio-erreurs` « avant la salle » **32/32 verts** (dont le test ajouté par la QA). Non-régression hors salle de `visio.spec` et de `rejoindre-la-visio` (avec `chromium-phone`) : **36/36 verts**.
+- CI de la PR #60 (exécution 50102089378, commit fa4c171) : check, integration, build et e2e parties 1 à 3 verts. **Partie 4/4 rouge** : `visio.spec.ts:388`, « à deux : chacun voit l'autre… (CA2) », sur Chromium téléphone et ordinateur, toujours avec l'erreur `strict mode violation: getByRole('status') resolved to 4 elements`. Le 022-e ajoute des zones `status` à la salle (bandeaux, voile, annonce de l'ouverture). Le test du 022-c cherchait « la » zone `status` sans préciser laquelle. Corrigé par la QA (voir plus bas). Le reste de ce test ne s'est pas exécuté en CI sur cette branche. D'après la lecture du code, aucune autre assertion n'est touchée par le 022-e.
+- Dans la même exécution, les tests du 022-e qui entrent dans la salle sont **verts sur Linux** : coupure et retour du réseau, autre appareil, CA5 (seul fr/ar, à deux), Chromium téléphone et ordinateur.
+- Captures (exécution 50102169314, job `captures-022c` réussi, 137 images) : relues par la QA.
+
+### Critères d'acceptation
+- CA1 : ✅ réglages 540p, simulcast 180p/360p, `adaptiveStream`, `dynacast` et politique de reconnexion (`video-room-options.test.ts`). Reconnexion bornée (`video-connection.test.ts`, contre-épreuve). Voile, puis « La connexion a été coupée », puis « Réessayer » : e2e vert en CI et captures `salle-reconnexion-*` et `salle-connexion-coupee-*` relues. Le bandeau « connexion faible » n'est vérifié qu'en unitaire.
+- CA2 : ✅ Instagram et Facebook sont reconnus sur le serveur, un navigateur sans WebRTC dans la page. **Aucune demande caméra** sur ces pages (e2e, contre-épreuve). La copie du lien est vérifiée dans le presse-papiers. Arabe et axe vérifiés. Captures `etat-navigateur-integre-*` relues.
+- CA3 : ✅ trop tôt (jour et heure ; « (heure du Maroc, GMT) » côté client seulement, contre-épreuve côté pro), avec passage seul à l'entrée et annonce. Terminé, annulé et lien invalide (page C4) vérifiés. Salle pleine et service indisponible aussi. Changement d'état après l'affichage → rechargement vers la bonne page.
+- CA4 : ✅ sauf la validation des captures par le porteur (à faire). Tests e2e coupure et retour (CI), navigateur, refus, fr et ar, axe dans les trois thèmes (page « annulé »).
+- CA5 : ✅ test de placement vert en CI (fr, ar, à deux avec micro coupé). Captures `salle-a-deux-client-fr-telephone` et `salle-seul-ar-telephone` relues : étiquette collée au coin bas de début de l'image en bandeau, à droite en arabe.
+
+### Conditions de vérification
+- Trois thèmes : ✅ (annulé, axe ; captures trop tôt A/B/C) ; police agrandie et 320 px : ✅ captures `etat-320px-police-200-*` (trop tôt, navigateur, entrée, salle), sans débordement ; téléphone et ordinateur : ✅ ; fr et ar : ✅ ; hors ligne : ✅ entrée hors ligne (e2e) et coupure de la signalisation (CI) ; erreurs annoncées : ✅ (`alert` pour le service, `status` pour le voile et la copie, titre focalisé sur les pages qui remplacent la salle).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- I1 (corrigé par la QA, à faire repasser) : `e2e/tests/visio.spec.ts:388`. Le sélecteur `getByRole("status")` n'est plus unique depuis le 022-e, d'où la CI rouge. Commit QA séparé : lecture dans `[data-room-notice]`. **CI à relancer** après l'envoi de la branche.
+
+Mineur :
+- M1 `apps/web/src/video/video-connection.ts` : aucun essai n'est *lancé* après 30 s. En revanche, le dernier essai peut durer quelques secondes (délais internes de LiveKit) : la page « connexion coupée » peut donc arriver un peu après 30 s. C'est conforme au « environ 30 s » de la maquette.
+- M2 `apps/web/src/video/video-room.tsx` (`toggleMicrophone` / `toggleCamera`) : si le micro ne s'allume pas, couper ensuite la caméra avec succès efface le bandeau `deviceUnavailable`, alors que le micro reste en échec. Proposition : un état par appareil.
+- M3 `apps/web/src/video/video-room.tsx` (`useIsWeakConnection`) : seuls les changements de qualité sont écoutés, pas la qualité au montage. Si la connexion est déjà faible à l'arrivée, le bandeau n'apparaît qu'au premier changement suivant.
+- M4 `apps/web/src/video/video-entry-client.ts` : `RATE_LIMITED` affiche « Le service de visio ne répond pas… ». C'est acceptable, à confirmer par le PO avec l'usage de `deviceUnavailable` dans la salle (point déjà ouvert par le développeur).
+- M5 (sécurité, lu et accepté) : sur la page « navigateur », si la copie échoue, l'adresse affichée contient le jeton personnel. C'est le lien de la personne, déjà dans sa barre d'adresse : ce n'est pas une fuite. Le `VideoEntryBody` des pages d'erreur ne contient que ce jeton (client) ou l'identifiant du rendez-vous (pro), jamais de jeton LiveKit (test ajouté). L'accès du pro à son seul rendez-vous n'a pas changé (`agendaScopeOf`, T022c-02).
+- M6 (CI) : le job de captures ne part seul que sur la branche du 022-c. La proposition du développeur (étiquette de PR) est à trancher par le devops ou le tech-lead.
+
+Minuteries : `TooEarlyView` (minuterie et `visibilitychange`), `useIsWeakConnection` (minuterie de 5 s) et `useIsScrollable` (`ResizeObserver`) sont nettoyés au démontage. Le délai de la page « trop tôt » vient du serveur et ne dépasse pas un jour (`openingRefreshPlan`). Contrastes : jetons `room-warning` testés, et le texte sur le voile mesure 9,4:1 au pire (image blanche dessous, calcul de la QA).
+
+### Petites corrections faites par la QA (commit séparé)
+- `5e77948` : `e2e/tests/visio.spec.ts:388`, sélecteur de l'annonce d'arrivée rendu unique (I1). Non rejoué ici, car la salle ne s'ouvre pas sur ce poste. Le journal de la CI montre que la zone visée est la seule qui contient ce texte.
+
+### Tests ajoutés par la QA
+- `bd34275`, « pages d'erreur : aucune demande d'entrée ni jeton de la salle dans la page (QA 022-e) » (`visio-erreurs.spec.ts`). Annulé, trop tôt et terminé : aucun appel de `/api/visio/entree`, aucun jeton LiveKit (`eyJ…`), aucune adresse du serveur de visio dans le HTML, aucune demande caméra.
+
+### Contre-épreuves
+- Contrôle des fonctions du navigateur retiré de l'entrée (`video-prejoin.tsx`) → « navigateur sans connexion directe » rouge.
+- « heure du Maroc » mise aussi côté pro (`video-initial-state.ts`) → « trop tôt, côté professionnel » rouge.
+- Appel de `/api/visio/entree` ajouté aux pages d'information (`video-status-views.tsx`) → test ajouté par la QA rouge (`Received: 1`).
+- `RECONNECT_GIVE_UP_MS` porté à 300 s → « abandon quand le prochain essai commencerait après 30 secondes » rouge.
+- Tout annulé, `git diff` du code vide, site reconstruit.
+- Le CA5 n'a pas eu de contre-épreuve : la salle ne s'ouvre pas sur ce poste.
+
+### Non vérifié
+- La salle sur ce poste Windows (vérifiée seulement par la CI Linux) ; le correctif I1 non rejoué en local.
+- Le bandeau « connexion faible » en vrai (pas de capture) ; une vraie coupure Wi-Fi (seule la signalisation est coupée dans les tests) ; le vrai navigateur d'Instagram.
+- WebKit et iPhone ; **non vérifié sur appareil** (téléphone Android du porteur) : au 022-z.
+- Lecteur d'écran à la main ; arabe relu par un locuteur natif.
+- Les captures restent à valider par le porteur. Le cas où « Vous » peut être recouvert par le message d'attente (image de caméra en hauteur) n'a pas de capture : à voir par le designer.
 
 ## Recette PO (JJ/MM/AAAA)
 

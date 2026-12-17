@@ -881,6 +881,26 @@ Contre-épreuves (revue + QA, 17/12/2026) : contrôle d'échéance retiré de `f
 
 Non couvert : WebKit et iPhone ; téléphone Android du porteur ; icône caméra de la grille de la semaine (lecture du code) ; lecteur d'écran à la main ; arabe relu par un locuteur natif ; « la veille » sur P6 en e2e (lecture du code) ; hors ligne à l'heure d'ouverture (I1).
 
+### 7.26 Écran C5 « Visio » : réseau faible, navigateur, refus du serveur (ticket 022-e) — périmètre point 5 ; ADR 003 ; architecture 7.1, 8.2 ; maquette `c5-visio.md`, tableau 2.4, planches 4a à 4j ; avis PO du 2026-12-17
+Fichiers : `apps/web/src/video/video-page-state.test.ts` (page calculée par le serveur), `video-support.test.ts` (navigateurs intégrés, fonctions), `video-connection.test.ts` (reconnexion bornée, fermeture, connexion faible), `video-entry-client.test.ts` (`entryRefusalScreen`), `video-room-options.test.ts` (540p, simulcast, politique de reconnexion), `apps/web/src/styles/themes/theme-tokens.test.ts` (jetons `room-warning`, `room-veil`), `e2e/tests/visio-erreurs.spec.ts` (`@video-on`, Chromium ; la coupure est simulée sur la signalisation WebSocket `/rtc` par `e2e/tests/helpers/video-signal.ts`), `e2e/tests/captures-022e.spec.ts` (hors suite, job `captures-022c` lancé à la main).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T022e-01 | ordre des pages | annulé, puis terminé, puis navigateur, puis trop tôt, sinon entrée ; heure du serveur ; sur place → « lien plus valable » (client), 404 (pro) | unitaire + e2e |
+| T022e-02 | navigateur (CA2) | Instagram / Facebook reconnus sur le serveur par leur nom ; sans WebRTC ou sans `getUserMedia` reconnu dans la page ; **aucune** demande caméra ; « Copier le lien » copie l'adresse, « Lien copié… » en `status` | unitaire + e2e fr/ar, axe (contre-épreuve) |
+| T022e-03 | trop tôt (CA3) | « Elle ouvrira le {jour} à {heure}. » avec « (heure du Maroc, GMT) » côté client seulement ; aide du client ; passe seule à l'entrée à l'ouverture + 1 s, annonce `videoOpenNow` ; aucune demande avant | unitaire + e2e fr/ar, pro (contre-épreuve) |
+| T022e-04 | terminé, annulé (CA3) | client : « Choisir un autre créneau » → `/{slug}` ; pro : un seul « Retour au rendez-vous » ; trois thèmes, axe | e2e |
+| T022e-05 | refus à l'entrée | état changé → rechargement, la bonne page ; `ROOM_FULL` → page, titre focalisé, « Réessayer » rentre ; 503, trop de demandes, hors ligne → `serverUnavailable` (`alert`) sous le bouton | unitaire + e2e |
+| T022e-06 | pages d'erreur sans fuite | ni appel de `/api/visio/entree`, ni jeton LiveKit, ni adresse du serveur de visio dans la page (annulé, trop tôt, terminé) | e2e ajouté par la QA (contre-épreuve) |
+| T022e-07 | reconnexion (CA1) | essais 0 ; 0,3 ; 1,2 ; 2,7 s puis 3 s ; aucun essai lancé après 30 s ; voile « Connexion perdue. Reconnexion… » en `status`, « Raccrocher » utilisable ; échec → « La connexion a été coupée », titre focalisé, « Réessayer » rentre | unitaire (contre-épreuve) + e2e (CI seulement) |
+| T022e-08 | autre appareil | `DUPLICATE_IDENTITY` → page à part, **sans** reconnexion automatique ; « Revenir dans la visio » reprend la place | unitaire + e2e (CI) |
+| T022e-09 | connexion faible | qualité « faible » ou « perdue » → bandeau (la sienne d'abord), retiré après 5 s de bonne connexion | unitaire seulement (pas provocable en e2e) |
+| T022e-10 | étiquette collée à l'image (CA5) | nom de l'autre (avec micro coupé) et « Vous » seul au coin bas de début de l'image **affichée**, aussi en bandeau et en arabe | e2e (CI) + captures |
+
+Contre-épreuves (revue + QA, 17/12/2026) : contrôle des fonctions du navigateur retiré de l'entrée → test « sans connexion directe » rouge ; « heure du Maroc » mise aussi côté pro → test « trop tôt, côté professionnel » rouge ; appel de `/api/visio/entree` ajouté aux pages d'information → T022e-06 rouge ; abandon porté à 300 s → test « abandon après 30 secondes » rouge. Tout annulé, `git diff` du code vide.
+
+Non couvert : salle sur un poste Windows (CI Linux seulement) ; bandeau « connexion faible » en vrai ; vraie coupure Wi-Fi (seule la signalisation est coupée dans les tests) ; vrai navigateur d'Instagram ; WebKit et iPhone ; téléphone Android du porteur ; lecteur d'écran à la main ; arabe relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
