@@ -1,6 +1,6 @@
 # BUG-013 — L'écran de visio `/visio/{jeton}` ne s'ouvre pas dans la langue du rendez-vous
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (17/12/2026)
 - **Gravité** : mineure (visio encore cachée par l'interrupteur `VIDEO_VISIBLE` ; à corriger avant de l'allumer, ticket 022-z)
 - **Trouvé le** : 17/12/2026, par QA du ticket 022-c (lecture de code, signalé aussi par le développeur)
 - **Tickets liés** : 022-c (écran C5), 021-e (relais de la langue du rendez-vous pour C4), 022-d (bouton « Rejoindre la visio » du rappel), 022-z
@@ -47,4 +47,48 @@ Test reproducteur désactivé : `e2e/tests/visio.spec.ts`, « BUG-013 : sans coo
 
 Points d'attention pour la revue : le relais passe désormais aussi sur chaque ouverture de `/visio/{jeton}` (une lecture en base de plus, comme pour C4, seulement sans cookie de langue). Non vérifié sur l'appareil de test (pas de changement de mise en page ; la visio reste cachée par `VIDEO_VISIBLE`).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert**. Le relais pose la langue du rendez-vous sur `/visio/{jeton}` avec un lien `JOIN_VIDEO` valable seulement ; cookie, en-tête forgé et liens d'un autre usage restent sans effet ; correction courte et lisible.
+
+### Suite complète
+- Commande : `pnpm check`, puis e2e liés (`E2E_PORT=3281`).
+- Sur ce poste : format, lint, types, build verts ; tests sans base verts (domain 478, i18n 145, integrations 125, jobs 16, web 472 + 7 nouveaux, dont les 19 de `appointment-locale-header.test.ts`). Tests d'intégration et e2e **non exécutables ici** : PostgreSQL du port 5433 injoignable depuis Windows (connexion TCP acceptée, aucune réponse ; `prisma migrate deploy` en P1001 au démarrage des e2e), base saine dans son conteneur (`pg_isready`). Rien n'a été arrêté ni redémarré.
+- CI de la PR #61 (commit `9517ce5`) : `check`, `build`, `integration`, `e2e` 1/4 à 4/4 réussis, `captures-022c` sauté. Test BUG-013 passé sur `chromium-phone-views-off` et `chromium-desktop-views-off` (sauté sur WebKit comme tout le bloc C5) ; tests S-044 de C4 verts sur les quatre projets ; aucun échec ni test instable dans les journaux.
+
+### Critères (attendu de la fiche)
+- Sans cookie, `/visio/{jeton}` s'ouvre dans la langue du rendez-vous : ✅ e2e BUG-013 (CI) + unitaires.
+- Le cookie de langue l'emporte toujours : ✅ unitaires (`appointment-locale-header.test.ts` et `proxy.test.ts` : aucune lecture en base avec un cookie valide).
+- En-tête interne venu du navigateur effacé : ✅ unitaires, y compris sur `/visio/` avec un cookie et avec un lien inconnu.
+- Lien d'un autre usage, expiré ou inconnu : ✅ rien n'est posé (`findAccessLinkAppointment` compare l'usage et l'échéance ; tests d'intégration de 021-e) ; un lien `MANAGE` sur `/visio/` ne peut pas donner la langue (usage passé tel quel, vérifié par `proxy.test.ts`). Un lien supprimé (compte du client supprimé) n'existe plus en base : même cas que « inconnu ».
+- Pas de lecture en trop : ✅ le relais ne lit la base que sur `/rdv/{jeton}` et `/visio/{jeton}` sans cookie (deux requêtes, comme C4) ; `/pro…`, `/visio/{jeton}/autre`, `/api/visio/entree` : aucune lecture de lien (`proxy.test.ts`). Une ouverture de C5 sans cookie coûte donc deux lectures de plus, acceptable (même choix que S-044).
+
+### Conditions de vérification
+- Thème, police agrandie, petit écran : sans objet (aucune mise en page touchée). Arabe de droite à gauche : `lang="ar"` vérifié par l'e2e ; `dir` suit la même langue dans la mise en page racine.
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- `apps/web/src/proxy.ts`, `lookupLinkLocale` : un professionnel qui a demandé la suppression de son compte voit sa page C5 répondre « lien plus valable », mais le relais donne encore la langue du rendez-vous (il ne lit pas `deletionRequestedAt`, contrairement à `findManagedAppointment`). Seule la langue de la page change, pour qui détient le jeton : rien n'est révélé. Comportement déjà présent pour C4 ; à laisser tel quel.
+- Le relais n'était testé qu'au niveau de `withAppointmentLocale` : l'usage passé à la base et le `matcher` n'étaient couverts que par l'e2e (ajout de la QA ci-dessous).
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA (commit `test(BUG-013)`)
+- `apps/web/src/proxy.test.ts` (12 tests, base simulée) : C5 sans cookie cherche un lien `JOIN_VIDEO` et transmet `ar` à la page ; C4 ne cherche qu'un lien `MANAGE` ; cookie → aucune lecture, en-tête forgé effacé ; lien inconnu → rien posé ; `/pro`, `/pro/rendez-vous/…/visio`, `/visio/{jeton}/autre` → aucune lecture de lien ; `config.matcher` couvre `/visio/{jeton}`, `/rdv/{jeton}`, `/pro/…`, pas `/demo-salma` ni `/api/visio/entree` (`unstable_doesMiddlewareMatch` de Next).
+
+### Contre-épreuves
+- Ligne `/visio/` retirée de `LINK_PATHS` → 3 tests de `appointment-locale-header.test.ts` rouges.
+- Usage figé à `"MANAGE"` dans `lookupLinkLocale` → « C5 sans cookie : lien `JOIN_VIDEO` lu » rouge.
+- `/visio/:path*` retiré du `matcher` → test du `matcher` rouge.
+- Test e2e reproducteur sans le correctif : rouge (`lang` « fr »), contre-épreuve faite par la QA du 022-c le 17/12/2026 sur `develop` ; non refaite ici (base injoignable), la CI le montre vert avec le correctif.
+- Tout annulé, `git diff` vide.
+
+### Non vérifié
+- Tests d'intégration et e2e sur ce poste (base injoignable) : appui sur la CI de la PR #61.
+- Le commit de tests de la QA n'est pas passé par la CI (pas d'envoi) ; vert ici avec format, lint et types.
+- Essai sur l'appareil de test (téléphone en français, rappel en arabe) : **non vérifié sur appareil** ; la visio reste cachée par `VIDEO_VISIBLE`.
