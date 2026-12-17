@@ -860,6 +860,26 @@ Contre-épreuves (revue + QA, 17/12/2026) : contrôle de l'interrupteur retiré 
 
 Non couvert : salle sur un poste Windows ; WebKit et iPhone (pas de caméra simulée) ; téléphone Android du porteur ; paysage du téléphone (lecture seule) ; lecteur d'écran à la main ; arabe relu par un locuteur natif ; captures de la salle et de la page de fin (à obtenir par la CI).
 
+### 7.25 Boutons « Rejoindre la visio » : C4, P6, agenda P5, rappel (ticket 022-d) — périmètre point 5, règle de conception 2, décision 46 ; ADR 003, 004 ; architecture 7.1, 7.2, 8.1 ; maquette `c5-visio.md`, partie 2.5
+Fichiers : `packages/domain/src/video/video-join.test.ts` (bornes de la fenêtre), `apps/web/src/client-appointment/client-appointment-view.test.ts` (C4 avec la visio), `apps/web/src/video/video-join-timing.test.ts` (délai de mise à jour), `apps/web/src/server/agenda/load-agenda.test.ts` (« Visio ouverte »), `apps/jobs/src/feature-flags.test.ts` (`VIDEO_VISIBLE` de la tâche), `packages/db/src/client-appointment.int.test.ts` (lien `JOIN_VIDEO` créé depuis C4), `e2e/tests/rejoindre-la-visio.spec.ts` (tests `@video-on` sur le deuxième serveur ; aucun n'entre dans la salle), `e2e/tests/captures-022d.spec.ts` (hors suite, `CAPTURES_DIR`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T022d-01 | interrupteur éteint | C4, P6 et agenda de l'étape 5 ; tâche : `rappel_sur_place` ; l'action de C4 ne crée rien | unitaire + e2e |
+| T022d-02 | bornes de la fenêtre | 1 min avant l'ouverture : heure annoncée ; à l'ouverture (début − 15 min), au début, à la fin, 1 min avant la fermeture : bouton ; à la fermeture (fin + 30 min) : rien ; annulé ou sur place : rien | unitaire (domaine, contre-épreuve) |
+| T022d-03 | C4 avant l'ouverture | « La visio ouvrira à {heure} (heure du Maroc, GMT), sur cette page. Rien à installer. » ; barre inchangée | vue + e2e fr/ar |
+| T022d-04 | C4 fenêtre ouverte | « Rejoindre la visio » seul bouton plein ; « Je confirme » et la question absents ; « Annuler » à contour jusqu'au début ; statut inchangé après « Rejoindre » ; sans JavaScript : formulaire vers C5 | vue (contre-épreuve) + intégration + e2e |
+| T022d-05 | P6 | avant : heure sans mention de fuseau ; fenêtre : étiquette « Visio ouverte », « Rejoindre » avant « Annuler », vers `/pro/rendez-vous/{id}/visio` ; après le début : « Rejoindre » seul | e2e fr/ar, axe |
+| T022d-06 | agenda P5 | « Visio ouverte » mot + icône, nom lu, un appui ouvre P6 ; téléphone : étiquettes l'une sous l'autre, rien ne recouvre l'heure | unitaire + e2e |
+| T022d-07 | mise à jour seule | délai du serveur, minuterie + 1 s, `router.refresh` ; zone `role="status"` gardée, nouveau texte annoncé | unitaire + e2e (instable sous charge, I1 de la fiche) |
+| T022d-08 | lien créé depuis C4 | refus : lien `MANAGE` expiré, inconnu ou `JOIN_VIDEO`, hors fenêtre, annulé, sur place ; jeton jamais journalisé | intégration (lien expiré ajouté par la QA, contre-épreuve) |
+| T022d-09 | plafond | 30 liens `JOIN_VIDEO` au plus par rendez-vous, **même sous appuis simultanés** | intégration ; cas simultané **désactivé** (défaut B1 du 17/12/2026 : 38 liens) |
+| T022d-10 | rappel | tâche : `VIDEO_VISIBLE` lu strictement (« true ») ; modèle `rappel_visio` / `rappel_sur_place` selon l'interrupteur | unitaire + intégration (021-c) |
+
+Contre-épreuves (revue + QA, 17/12/2026) : contrôle d'échéance retiré de `findManagedAppointment` → T022d-08 rouge ; borne d'ouverture `<` → `<=` → T022d-02 rouge ; `!isVideoOpen` retiré de `canConfirm` → T022d-04 rouge ; verrou de la ligne du rendez-vous ajouté → T022d-09 vert 3/3. Tout annulé, `git diff` du code vide.
+
+Non couvert : WebKit et iPhone ; téléphone Android du porteur ; icône caméra de la grille de la semaine (lecture du code) ; lecteur d'écran à la main ; arabe relu par un locuteur natif ; rendez-vous entre 00 h 00 et 00 h 14 (ouverture la veille, M1 de la fiche).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

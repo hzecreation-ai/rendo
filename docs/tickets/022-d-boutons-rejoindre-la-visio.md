@@ -1,6 +1,6 @@
 # Ticket 022-d — Boutons « Rejoindre la visio » : rappel, écran C4, écran P6
 
-- **Statut** : en revue
+- **Statut** : à corriger (revue + QA du 17/12/2026 : B1 bloquant, I1 important, M1 et M2 mineurs)
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -99,7 +99,49 @@ Tout est derrière l'interrupteur `VIDEO_VISIBLE` (faux par défaut) : éteint, 
 - `VIDEO_VISIBLE` à poser **aussi sur la tâche planifiée** chez l'hébergeur au 022-z (noté dans `docs/deploiement.md`).
 - Non vérifié : WebKit (tests lancés dans Chromium seulement sur ce poste ; la CI les lance dans tous les navigateurs), téléphone Android du porteur, lecteur d'écran réel, arabe relu par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : rouge** (un bloquant). Les écrans, la règle de la fenêtre, les textes et la tâche des rappels sont conformes ; mais le plafond de 30 liens `JOIN_VIDEO` par rendez-vous, garde-fou de la nouvelle exception au cloisonnement, ne tient pas sous des appuis simultanés.
+
+### Suite complète
+- `pnpm check` : vert, 1 535 tests (racine 71, i18n 141, domain 474, integrations 125, db 214, web 470, jobs 40), build. Avec les tests de la QA : db 216 dont 1 désactivé (reproducteur B1).
+- E2E Chromium (téléphone et ordinateur, deux serveurs, `E2E_PORT=3191`) de `rejoindre-la-visio`, `votre-rendez-vous`, `rendez-vous-pro`, `agenda-jour`, `agenda-semaine`, `presentation`, `visio` : premier passage 208 verts, 66 rouges, tous par coupures de la base partagée (« timeout exceeded when trying to connect », `P1001`), surtout sur le second serveur. Rejoués : `agenda-jour` sur le second serveur 61 verts ; « page restée ouverte » seul, répété : 4/4 verts (rouge seulement sous charge, voir I1) ; `visio` et `rejoindre-la-visio` sur le second serveur : voir ci-dessous. Les cas de la salle LiveKit ne s'ouvrent pas sur ce poste Windows (connu depuis le 022-c) : CI.
+
+### Critères d'acceptation
+- CA1 : ✅ C4 et P6, avant / pendant / après le début / après la fin / à la fermeture / annulé : tests de la vue (`client-appointment-view.test.ts`), du domaine et e2e ; captures du développeur relues (C4 téléphone dans la fenêtre, C4 ordinateur avant l'ouverture, P6 320 px 200 % arabe, agenda téléphone). « Je confirme » et la question disparaissent dans la fenêtre, « Annuler » reste à contour jusqu'au début, statut inchangé après « Rejoindre » (intégration + e2e).
+- CA2 : ✅ la tâche lit `VIDEO_VISIBLE` (`apps/jobs/src/feature-flags.ts`, lecture stricte « true ») et la passe aux deux points d'entrée ; choix du modèle déjà testé dans les deux positions au 021-c.
+- CA3 : ✅ « Visio ouverte » (mot + icône) sur la ligne du jour, ajouté au nom lu, un appui ouvre P6 avec le bouton (e2e) ; icône de la grille de la semaine : lecture du code seulement.
+- CA4 : ⚠️ tests présents (deux positions, avant/pendant/après, fr et ar, axe) ; suite e2e complète non verte sur ce poste à cause de la base (à juger sur la CI de la PR #57) ; captures à valider par le porteur.
+
+### Conditions de vérification
+- Trois thèmes : ✅ (e2e axe C4 par thème, captures) ; police 200 % et 320 px : ✅ (captures C4 et P6, fr et ar ; rien de coupé) ; fr et ar : ✅ ; téléphone et ordinateur : ✅ ; sans JavaScript : ✅ (« Rejoindre » est un formulaire, e2e) ; erreur : ✅ (`errorFailed` montré tant que la fenêtre est ouverte, test de la vue) ; hors ligne / réseau lent : voir I1 ; WebKit : non vérifié ici (CI).
+
+### Revue de code
+Bloquant :
+- **B1** `packages/db/src/client-appointment.ts`, `createJoinVideoLinkFromManageLink` : le plafond est un « compter puis créer » sans verrou ni transaction. Des appuis simultanés passent tous le compte : 28 liens existants + 10 appels simultanés → **38 liens** (attendu 30), trois fois sur trois. Rien d'autre ne limite l'action de C4 (pas de limitation de débit) : une rafale de requêtes avec le lien `MANAGE` crée autant de lignes qu'elle a d'appels parallèles. Correction proposée (essayée par la QA puis retirée, test vert trois fois) : dans `db.$transaction`, verrouiller la ligne du rendez-vous (`SELECT "id" FROM "Appointment" WHERE "id" = …::uuid FOR UPDATE`, comme `cancelAppointmentAsProfessional`), puis compter et créer avec `tx` (`createAccessLinkForJob` accepte déjà une transaction). Réactiver ensuite le test « appuis simultanés » (`client-appointment.int.test.ts`, `it.skip` ajouté par la QA).
+
+Important :
+- **I1** `apps/web/src/video/video-join-line.tsx` : la mise à jour à l'heure d'ouverture ne fait qu'un seul `router.refresh` ; s'il échoue (réseau faible, serveur lent), la page n'est plus jamais remise à jour, sauf retour au premier plan. Le test e2e « page restée ouverte » échoue sous charge (3 passages chargés sur 3, 4/4 vert seul). Proposition : après l'échéance, redemander la page jusqu'à voir la fenêtre ouverte (par ex. toutes les 30 s, et à l'événement `online`). Non bloquant (le client peut recharger), mais c'est le contexte « réseau faible » du `CLAUDE.md`.
+
+Mineur :
+- **M1** (cas signalé par le développeur) rendez-vous entre 00 h 00 et 00 h 14 : l'ouverture tombe la veille et la phrase donne « 23 h 50 » sans le jour, sous une carte qui montre le jour du rendez-vous ; le client peut croire que la visio ouvre après son rendez-vous. Rare (rendez-vous à minuit), pas de perte de données, l'écran se met à jour seul : **non bloquant**. Correction simple : quand le jour d'ouverture (`getCalendarDay(opensAt, timeZone)`) diffère de celui du début, dire le jour (nouvelle clé du PO, par ex. « La visio ouvrira la veille à {heure}, sur cette page. »), même règle sur P6. À trancher par le PO (texte).
+- **M2** `landing.section.clients.exampleAlt` (arabe) garde « الانضمام إلى مكالمة الفيديو » : au PO (déjà signalé).
+- Agenda : étiquettes l'une sous l'autre sur téléphone (écart à la maquette) : rien de coupé ni de chevauché sur les captures fr et ar, test de non-recouvrement présent ; à montrer au designer.
+
+Sécurité et vie privée, vérifié : le lien créé est toujours celui du rendez-vous du lien `MANAGE` (aucun identifiant reçu du navigateur) ; lien expiré, d'un autre usage (`JOIN_VIDEO`), inconnu, professionnel en suppression → refus ; hors fenêtre, annulé, sur place → refus sans écriture ; interrupteur éteint → l'action ne lit même pas la base ; seul le nom de l'erreur est journalisé, jamais le jeton ; création seulement par POST, jamais à l'affichage ; même échéance que le lien `MANAGE`. Délai d'ouverture calculé par le serveur ; zone `role="status"` qui reste en place (e2e).
+
+### Tests ajoutés par la QA (`packages/db/src/client-appointment.int.test.ts`)
+- « lien MANAGE expiré, fenêtre encore ouverte : refus, aucun lien créé » (vert).
+- « appuis simultanés : jamais plus de MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT liens » : reproduit B1, **désactivé** (`it.skip`), à réactiver avec la correction.
+
+### Contre-épreuves
+- Contrôle d'échéance retiré de `findManagedAppointment` → test « lien MANAGE expiré » rouge ; annulé.
+- Borne d'ouverture `<` changée en `<=` dans `checkVideoAccess` → « à l'ouverture (15 min avant le début) » rouge ; annulé.
+- `!isVideoOpen` retiré de `canConfirm` (C4) → « à l'ouverture : … « Je confirme » … disparaissent » rouge ; annulé.
+- Verrou ajouté (correction B1) → test « appuis simultanés » vert 3/3 ; retiré. `git diff` du code vide ensuite.
+
+### Non vérifié
+- WebKit et iPhone ; téléphone Android du porteur ; salle LiveKit (poste Windows) ; lecteur d'écran réel ; arabe relu par un locuteur natif ; icône de la grille de la semaine en e2e ; captures non validées par le porteur ; CI de la PR #57 non relue.
 
 ## Recette PO (JJ/MM/AAAA)
 
