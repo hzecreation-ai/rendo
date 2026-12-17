@@ -1,6 +1,6 @@
 # Ticket 022-d — Boutons « Rejoindre la visio » : rappel, écran C4, écran P6
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (17/12/2026), réserve importante I1 (page d’erreur du navigateur si hors ligne à l’heure d’ouverture) ; recette PO à faire (textes « la veille »)
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -150,6 +150,30 @@ Sécurité et vie privée, vérifié : le lien créé est toujours celui du rend
 - **M1 (rendez-vous entre 00 h 00 et 00 h 14)** : `isVideoOpeningDayBefore` (domaine, testé à 00 h 00, 00 h 14, 00 h 15, 16 h 00) ; C4 et P6 utilisent alors la nouvelle clé `appointment.videoOpensAtDayBefore` (C4 avec `time.oneZone`, P6 sans mention). **Textes provisoires, à fixer par le PO** : fr « La visio ouvrira la veille à {heure}, sur cette page. » ; ar proposé « ستُفتح مكالمة الفيديو في اليوم السابق على الساعة {heure}، في هذه الصفحة. ». E2E C4 à 00 h 05.
 - Vérifications : `pnpm check` vert ; tests rejoués : 1 542 (racine 71, i18n 141, domain 478, integrations 125, db 216, web 471, jobs 40). E2E Chromium (téléphone, ordinateur, deux serveurs, `E2E_PORT=3181`) : `rejoindre-la-visio` 36/36 ; `votre-rendez-vous`, `rendez-vous-pro`, `agenda-jour` 127 verts, 5 sautés. Aucune coupure de la base cette fois.
 - Non traités ici : M2 (texte arabe de la page de présentation, au PO).
+
+## Revue + QA, seconde passe (17/12/2026) — corrections seulement
+
+**Verdict : vert**, avec une réserve importante (I1, ci-dessous). B1, le seul bloquant, est corrigé et prouvé ; M1 est corrigé (textes à faire fixer par le PO). Fusion de `origin/feature/022-d-boutons-visio` (3ca5747) dans `qa/022-d`.
+
+### Suite complète
+- `pnpm check` : vert, 1 542 tests (racine 71, i18n 141, domain 478, integrations 125, db 216, web 471, jobs 40), build.
+- E2E `rejoindre-la-visio` (Chromium téléphone et ordinateur, deux serveurs, `E2E_PORT=3191`) : 36/36 verts.
+
+### Vérification des corrections
+- **B1 : corrigé.** Verrou `FOR UPDATE` de la ligne du rendez-vous dans une transaction, puis compte et création avec `tx`. Test « appuis simultanés » réactivé et vert. **Contre-épreuve** : `FOR UPDATE` retiré (transaction gardée) → 38 liens au lieu de 30, rouge 2 fois sur 2 ; annulée.
+- **M1 : corrigé.** `isVideoOpeningDayBefore` compare les jours du Maroc de l'ouverture et du début (tests à 00 h 00, 00 h 14, 00 h 15, 16 h 00) ; clé `appointment.videoOpensAtDayBefore` ; « heure du Maroc, GMT » sur C4 seulement (P6 utilise l'heure sans mention, lu dans le code) ; e2e C4 à 00 h 05 vert. Textes fr et ar **provisoires** : à fixer par le PO à la recette.
+- **I1 : partiellement corrigé, réserve importante.**
+  - La règle `openingRefreshPlan` est correcte (réessais toutes les 30 s, arrêt à la fermeture, aucune boucle si les données sont incohérentes ; nettoyage des minuteries et des écouteurs au démontage).
+  - Mais **le nouveau test e2e « demande de la page échouée » ne prouve pas les réessais** : contre-épreuve, réessais retirés (`setInterval` supprimé), site reconstruit → le test reste **vert**. Raison, mesurée par un test temporaire de la QA (non committé) : quand la demande de `router.refresh` échoue, Next.js **recharge toute la page** (une requête « document » à 16 s), et c'est ce rechargement qui fait apparaître le bouton.
+  - Conséquence réelle : **téléphone hors ligne à l'heure d'ouverture** → la page C4 est remplacée par la page d'erreur du navigateur (`chrome-error://`), et elle **ne revient pas** au retour du réseau (60 s d'attente) : le client doit recharger lui-même ou rouvrir le lien du rappel. Ce défaut existait déjà dans la première version (pas de régression).
+  - **Correction proposée** (essayée par la QA puis retirée) : dans `refresh` de `apps/web/src/video/video-join-line.tsx`, ne rien demander tant que `navigator.onLine` est faux (`if (!navigator.onLine) return;` avant `router.refresh()`) ; l'événement `online`, déjà écouté, relance la demande. Essai : hors ligne 25 s autour de l'ouverture puis retour du réseau → aucune page d'erreur, la page reste en place, le bouton apparaît dès le retour du réseau. Revoir aussi le test e2e : il devrait mettre le navigateur hors ligne (`context.setOffline`) plutôt que couper une seule requête, et vérifier qu'aucun rechargement complet n'a lieu.
+  - Non bloquant : la visio reste joignable en rechargeant ou par le lien du rappel. À corriger de préférence avant la PR, sinon en bug (BUG-015) ; au chef de projet de trancher.
+
+### Mineur
+- `createJoinVideoLinkFromManageLink` : le lien `MANAGE`, le statut et la fenêtre sont lus avant la transaction ; un rendez-vous annulé au même instant peut recevoir un lien. Sans effet : l'écran C5 revérifie tout à l'entrée (022-c).
+
+### Non vérifié
+- WebKit et iPhone ; téléphone Android du porteur ; texte arabe de `videoOpensAtDayBefore` par un locuteur natif ; « la veille » sur P6 en e2e (lecture du code seulement) ; CI de la PR #57.
 
 ## Recette PO (JJ/MM/AAAA)
 

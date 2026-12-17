@@ -868,17 +868,18 @@ Fichiers : `packages/domain/src/video/video-join.test.ts` (bornes de la fenêtre
 | T022d-01 | interrupteur éteint | C4, P6 et agenda de l'étape 5 ; tâche : `rappel_sur_place` ; l'action de C4 ne crée rien | unitaire + e2e |
 | T022d-02 | bornes de la fenêtre | 1 min avant l'ouverture : heure annoncée ; à l'ouverture (début − 15 min), au début, à la fin, 1 min avant la fermeture : bouton ; à la fermeture (fin + 30 min) : rien ; annulé ou sur place : rien | unitaire (domaine, contre-épreuve) |
 | T022d-03 | C4 avant l'ouverture | « La visio ouvrira à {heure} (heure du Maroc, GMT), sur cette page. Rien à installer. » ; barre inchangée | vue + e2e fr/ar |
+| T022d-11 | ouverture la veille | rendez-vous entre 00 h 00 et 00 h 14 : « La visio ouvrira la veille à {heure}… » (C4 avec « heure du Maroc, GMT », P6 sans) | unitaire (`isVideoOpeningDayBefore`) + e2e C4 à 00 h 05 ; textes à fixer par le PO |
 | T022d-04 | C4 fenêtre ouverte | « Rejoindre la visio » seul bouton plein ; « Je confirme » et la question absents ; « Annuler » à contour jusqu'au début ; statut inchangé après « Rejoindre » ; sans JavaScript : formulaire vers C5 | vue (contre-épreuve) + intégration + e2e |
 | T022d-05 | P6 | avant : heure sans mention de fuseau ; fenêtre : étiquette « Visio ouverte », « Rejoindre » avant « Annuler », vers `/pro/rendez-vous/{id}/visio` ; après le début : « Rejoindre » seul | e2e fr/ar, axe |
 | T022d-06 | agenda P5 | « Visio ouverte » mot + icône, nom lu, un appui ouvre P6 ; téléphone : étiquettes l'une sous l'autre, rien ne recouvre l'heure | unitaire + e2e |
-| T022d-07 | mise à jour seule | délai du serveur, minuterie + 1 s, `router.refresh` ; zone `role="status"` gardée, nouveau texte annoncé | unitaire + e2e (instable sous charge, I1 de la fiche) |
+| T022d-07 | mise à jour seule | délai du serveur, première demande à l'ouverture + 1 s, puis toutes les 30 s, au retour du réseau et au premier plan, jamais après la fermeture ; zone `role="status"` gardée, nouveau texte annoncé ; **hors ligne à l'ouverture : la page ne doit pas devenir la page d'erreur du navigateur** | unitaire (`openingRefreshPlan`) + e2e ; le test « demande de la page échouée » ne prouve pas les réessais (vert sans eux : Next.js recharge toute la page) ; cas hors ligne non couvert (réserve I1 du 17/12/2026) |
 | T022d-08 | lien créé depuis C4 | refus : lien `MANAGE` expiré, inconnu ou `JOIN_VIDEO`, hors fenêtre, annulé, sur place ; jeton jamais journalisé | intégration (lien expiré ajouté par la QA, contre-épreuve) |
-| T022d-09 | plafond | 30 liens `JOIN_VIDEO` au plus par rendez-vous, **même sous appuis simultanés** | intégration ; cas simultané **désactivé** (défaut B1 du 17/12/2026 : 38 liens) |
+| T022d-09 | plafond | 30 liens `JOIN_VIDEO` au plus par rendez-vous, **même sous appuis simultanés** (verrou `FOR UPDATE`) | intégration (cas simultané ajouté par la QA, contre-épreuve) |
 | T022d-10 | rappel | tâche : `VIDEO_VISIBLE` lu strictement (« true ») ; modèle `rappel_visio` / `rappel_sur_place` selon l'interrupteur | unitaire + intégration (021-c) |
 
-Contre-épreuves (revue + QA, 17/12/2026) : contrôle d'échéance retiré de `findManagedAppointment` → T022d-08 rouge ; borne d'ouverture `<` → `<=` → T022d-02 rouge ; `!isVideoOpen` retiré de `canConfirm` → T022d-04 rouge ; verrou de la ligne du rendez-vous ajouté → T022d-09 vert 3/3. Tout annulé, `git diff` du code vide.
+Contre-épreuves (revue + QA, 17/12/2026) : contrôle d'échéance retiré de `findManagedAppointment` → T022d-08 rouge ; borne d'ouverture `<` → `<=` → T022d-02 rouge ; `!isVideoOpen` retiré de `canConfirm` → T022d-04 rouge ; verrou de la ligne du rendez-vous ajouté → T022d-09 vert 3/3. Seconde passe : `FOR UPDATE` retiré → T022d-09 rouge (38 liens) ; réessais retirés → test « demande de la page échouée » encore vert (ne prouve pas I1) ; garde `navigator.onLine` essayée → hors ligne à l'ouverture, la page reste et le bouton apparaît au retour du réseau. Tout annulé, `git diff` du code vide.
 
-Non couvert : WebKit et iPhone ; téléphone Android du porteur ; icône caméra de la grille de la semaine (lecture du code) ; lecteur d'écran à la main ; arabe relu par un locuteur natif ; rendez-vous entre 00 h 00 et 00 h 14 (ouverture la veille, M1 de la fiche).
+Non couvert : WebKit et iPhone ; téléphone Android du porteur ; icône caméra de la grille de la semaine (lecture du code) ; lecteur d'écran à la main ; arabe relu par un locuteur natif ; « la veille » sur P6 en e2e (lecture du code) ; hors ligne à l'heure d'ouverture (I1).
 
 ---
 
