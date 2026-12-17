@@ -71,6 +71,7 @@ export function VideoCall({
   entry,
   otherName,
   header,
+  afterCallHeader = header,
   when,
   backHref,
   labels,
@@ -79,6 +80,11 @@ export function VideoCall({
   otherName: string;
   /** En-tête rendu par le serveur : celui du professionnel (client) ou « Retour au rendez-vous » (professionnel). */
   header: ReactNode;
+  /**
+   * En-tête de la page « Vous avez quitté la visio » (par défaut, le même). Le professionnel n'en a pas : la page a
+   * déjà « Retour au rendez-vous » en bouton plein (maquette C5, planche 4j), un seul lien de ce nom par page.
+   */
+  afterCallHeader?: ReactNode;
   /** Jour et heure du rendez-vous, écrits par le serveur à l'heure du Maroc. */
   when: ReactNode;
   /** Écran P6 du rendez-vous (professionnel seulement). */
@@ -125,7 +131,7 @@ export function VideoCall({
   if (phase.kind === "LEFT") {
     return (
       <LeftView
-        header={header}
+        header={afterCallHeader}
         labels={labels}
         backHref={backHref}
         onRejoin={() => setPhase({ kind: "PREJOIN", isRejoining: true })}

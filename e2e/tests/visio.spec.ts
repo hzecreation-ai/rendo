@@ -354,7 +354,12 @@ test.describe("écran C5 : entrée et salle @video-on", () => {
     // Le professionnel raccroche : « Retour au rendez-vous » (plein) et « Revenir dans la visio ».
     await proControls.getByRole("button", { name: TEXT.fr.hangUp }).click();
     await expect(proPage.getByRole("heading", { level: 1, name: TEXT.fr.leftTitle })).toBeFocused();
-    await expect(proPage.getByRole("link", { name: TEXT.fr.back })).toBeVisible();
+    // Un seul « Retour au rendez-vous » (planche 4j) : le lien du haut de l'entrée n'est plus là.
+    await expect(proPage.getByRole("link", { name: TEXT.fr.back })).toHaveCount(1);
+    await expect(proPage.getByRole("link", { name: TEXT.fr.back })).toHaveAttribute(
+      "href",
+      `/pro/rendez-vous/${appointmentId}`,
+    );
     await expect(proPage.getByRole("button", { name: TEXT.fr.rejoin })).toBeVisible();
     await expect(proPage.getByText(TEXT.fr.leftText)).toHaveCount(0);
 

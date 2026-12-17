@@ -128,6 +128,10 @@ Aucune.
 - **Police à 200 % sur 320 px** : la salle reste utilisable, mais le message d'attente recouvre sa propre image et les mots longs se coupent (« Raccro-cher »). À juger en revue.
 - Pas de maintien de l'écran allumé pendant la visio (non demandé) ; arabe à faire relire par un locuteur natif (déjà noté par le PO).
 
+### Correction après la première CI (PR #54, 17/12/2026)
+- La salle s'ouvre en CI (CA1 et CA4 verts). Échec corrigé : la page « Vous avez quitté la visio » du professionnel avait deux « Retour au rendez-vous » (le lien du haut de l'entrée et le bouton plein). Conforme à la planche 4j : seul le bouton plein reste (`afterCallHeader` de `VideoCall`, vide pour le professionnel) ; le test vérifie qu'il n'y en a qu'un, vers P6.
+- `votre-rendez-vous.spec.ts` (axe `document-title`) : sans lien avec ce ticket (même échec sur develop, CI de la fusion de la PR #50) ; traité à part (BUG-012).
+
 ## Revue + QA (JJ/MM/AAAA)
 
 ## Recette PO (JJ/MM/AAAA)

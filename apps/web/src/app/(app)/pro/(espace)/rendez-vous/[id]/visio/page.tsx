@@ -86,6 +86,7 @@ export default async function ProVideoPage({ params }: { params: Params }) {
           </a>
         </div>
       }
+      afterCallHeader={null}
       when={<VideoWhen day={day} time={range} timeLine={range} isTimeLineLtr={locale === "ar"} />}
       backHref={backHref}
       labels={labels}
