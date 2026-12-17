@@ -93,7 +93,53 @@ Tout est dans `packages/integrations/src/video/`, exporté par `packages/integra
 - **Garde-fou CA4** : volontairement large (tout nom contenant `Egress`, et `MediaRecorder`). Si un jour un nom légitime le déclenche, l'ajuster plutôt que de l'exclure fichier par fichier.
 - **Variables d'environnement** : `LIVEKIT_MODE` est nouvelle (rôle ci-dessus), notée dans `docs/deploiement.md` ; **non ajoutée à `.env.example`** (consigne : ne pas toucher à ce fichier). À y ajouter, avec pour le serveur local : `LIVEKIT_MODE=real`, `LIVEKIT_URL=ws://localhost:7880`, `LIVEKIT_API_KEY=devkey`, `LIVEKIT_API_SECRET=secret` (clés publiques du mode développement, pas des secrets) ; sans elles, le faux s'applique. `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` sont déjà prévues par l'architecture (partie 9).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert**. Service de visio propre et bien borné : jeton limité à une salle, sans enregistrement, court ; webhooks vérifiés comme le SDK ; garde-fou « jamais enregistré » efficace. Seul le lancement réel du serveur LiveKit local reste à faire (pas de téléchargement d'image autorisé), au premier ticket qui s'en sert.
+
+### Suite complète
+- Commande : `pnpm install --frozen-lockfile` puis `pnpm check` (décision 43 : pas de suite e2e sur le poste ; rien de visible ici, aucun e2e lié).
+- Résultat : vert. Tests du dépôt 70 (puis 71 avec le cas ajouté par la QA), i18n 104, domain 419, integrations 112, db 159, jobs 2, web 338 ; 0 échec ; format, lint, types, build verts.
+
+### Critères d'acceptation
+- CA1 : ✅ lecture + `livekit-video-service.test.ts` : salle `rdv-` + 128 bits, 2 personnes, `emptyTimeout` 300 s, `departureTimeout` 60 s (corps de la requête vérifié) ; jeton décodé : `room` = la salle seulement, `roomJoin`, caméra et micro seulement, `roomRecord: false`, `roomAdmin/roomCreate/roomList: false`, `hidden: false`, émetteur = clé, durée 600 s par défaut, 0 / 3601 / 1,5 s refusés ; aucun appel réseau pour le jeton ; `roomConfig` (2 personnes) porté par le jeton. SDK 2.20.2 déjà dans le verrouillage (aucune dépendance ajoutée).
+- CA2 : ✅ `livekit-webhook.test.ts` : les 3 événements + `OTHER` ; refus `BAD_SIGNATURE` (absente, autre secret, autre clé, corps modifié d'un caractère, jeton sans empreinte, clés vides) et `MALFORMED`. Vérifié dans le SDK : `TokenVerifier.verify` impose l'émetteur (`issuer: apiKey`) et la présence de `exp`. Le récepteur officiel du SDK accepte nos signatures. Charges construites d'après la liste des champs (la page officielle n'a pas d'exemple complet, noté par le développeur) : à rejouer au 022-z.
+- CA3 : ⚠️ en partie. Faux : ✅ (`fake-video-service.test.ts` : 3ᵉ personne refusée, salle vide fermée, pannes simulées, jeton jamais journalisé, seul « identité + durée » est écrit). `LIVEKIT_MODE` : ✅ (absent / `fake` → faux, `real` exige les trois variables, autre valeur refusée). `docker-compose.yml` : ✅ par lecture et `docker compose config --services` → sans profil : `db` seul ; avec `--profile livekit` : `db`, `livekit`. Ports limités à `127.0.0.1`, pas de volume, image figée, clés `devkey`/`secret` publiques du mode `--dev` seulement. **Non vérifié** : le serveur n'a jamais été lancé (image non téléchargée, consigne) ni branché à la CI.
+- CA4 : ✅ `tests/no-video-recording.test.ts` + contre-épreuves de la QA (ci-dessous).
+- CA5 : ✅ `integrations` n'importe que `livekit-server-sdk` et `node:crypto` ; lint vert sans règle modifiée.
+
+### Conditions de vérification
+- Service injoignable : ✅ (réseau coupé et 5xx → `UNAVAILABLE`, 401 → `REJECTED`, message sans secret). Signature fausse, salle pleine : ✅. Thème, police, petit écran, usage réel : sans objet (rien de visible).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `.claude/settings.json` n'autorise pas `docker compose --profile livekit up -d livekit` et `.env.example` n'a pas les variables `LIVEKIT_MODE`/`LIVEKIT_URL`/clés de dev : à faire (devops / porteur) **avant le 022-c**, sinon les agents ne pourront pas lancer le serveur. Le premier lancement réel (connexion d'un navigateur du poste à `ws://localhost:7880`, port UDP 7882) doit être fait et noté dans ce ticket-là.
+
+Mineur :
+- `livekit-video-service.ts`, `addGrant` : le commentaire « une permission omise est accordée » n'est vrai que pour `canPublish`, `canSubscribe`, `canPublishData` ; `recorder`, `agent`, `ingressAdmin` sont refusés par défaut et ne sont pas écrits. Sans effet aujourd'hui ; pour la cohérence, on pourrait écrire `recorder: false` aussi (le test du jeton le figerait).
+- `livekit-webhook.ts` : comparaison d'empreinte par `!==` (pas à temps constant). Sans risque réel : l'empreinte est celle du corps, connu de l'attaquant, et elle est déjà dans un jeton signé.
+- Garde-fou CA4 : il ne voit pas `roomRecord: variable` (seulement `: true`). Acceptable : le test du jeton fige `roomRecord: false`.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- `tests/no-video-recording.test.ts` : cas `recorder: true` ajouté aux contre-épreuves (le motif existait, aucun cas ne le prouvait).
+
+### Contre-épreuves
+- `roomRecord: false` → `true` dans `livekit-video-service.ts` → garde-fou rouge (« roomRecord: true ») ; annulée.
+- import de `EgressClient` dans `livekit-video-service.ts` → garde-fou rouge ; annulée.
+- fichier temporaire `apps/web/src/qa-tmp.ts` avec `new MediaRecorder(s)` → garde-fou rouge ; retiré.
+- contrôle de l'empreinte du corps désactivé dans `livekit-webhook.ts` → 2 tests rouges (corps modifié, jeton sans empreinte) ; annulée.
+- `VIDEO_ROOM_MAX_PARTICIPANTS` 2 → 3 → 3 tests rouges (faux, création de salle, jeton) ; annulée. `git status` vide après chaque annulation.
+
+### Non vérifié
+- Lancement du serveur LiveKit local et connexion d'un navigateur (image non téléchargée) ; usage en CI (`ci.yml` inchangé, rien ne s'en sert encore).
+- Vraies charges de webhook LiveKit (022-z).
+- Pas d'essai sur appareil : rien de visible.
 
 ## Recette PO (JJ/MM/AAAA)
 

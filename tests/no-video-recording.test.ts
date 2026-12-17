@@ -70,6 +70,7 @@ describe("aucun enregistrement de la visio (ADR 003)", () => {
       ["const egress = await startRecording();"],
       ["await fetch(`${host}/twirp/livekit.Egress/StartRoomCompositeEgress`);"],
       ["token.addGrant({ roomJoin: true, roomRecord: true });"],
+      ["token.addGrant({ roomJoin: true, recorder: true });"],
       ["new MediaRecorder(stream);"],
     ])("%s", (code) => {
       expect(recordingApiUses(code)).toEqual([code]);
