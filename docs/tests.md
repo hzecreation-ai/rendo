@@ -27,6 +27,7 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.
 - **Pas de réseau en test** ; données de test anonymisées uniquement.
 - Les tests ne laissent rien tourner derrière eux (tâches, processus, fichiers temporaires).
 - Identifiants de cas stables (`X-NNN`), repris dans le nom ou le commentaire du test.
+- **axe après une navigation dans la page** (lien `<Link>`, `router.push`/`router.replace`, action serveur qui redirige) : attendre d'abord le titre exact (`await expect(page).toHaveTitle(…)`), puis lancer axe. Next.js 16 retire le `<title>` puis le remet un rendu plus tard à chaque changement de page ; axe lancé dans ce trou signale `document-title` (BUG-012). Ne jamais exclure la règle.
 
 ### 1.3 Commandes
 **Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0**, pnpm **10.22.0**, Docker 28 démarré (base PostgreSQL 18 locale : `docker compose up -d db`), navigateurs de Playwright installés (`pnpm exec playwright install chromium webkit`, depuis `e2e/`). Aucune variable à poser pour les tests : la base de test est `rdv_test` du conteneur local (remplaçable par `TEST_DATABASE_URL`). Commandes vérifiées au ticket 001 (2026-12-14). Depuis le ticket 002, les tests de `@rdv/db` créent à chaque lancement leur propre base jetable `rdv_test_run_…` sur ce serveur, y rejouent toutes les migrations, puis la suppriment (le compte doit avoir le droit `CREATEDB`) ; plusieurs worktrees peuvent donc tester en même temps.
@@ -809,6 +810,8 @@ Fichiers : `apps/web/src/client-appointment/client-appointment-view.test.ts` (é
 | T021e-12 | textes | 25 clés `clientAppointment.*` identiques à la table du ticket, fr et ar ; insécables U+202F avant « ? », U+00A0 avant « : » | script QA (17/12/2026) |
 
 Contre-épreuves (revue + QA, 17/12/2026) : condition `status` retirée de l'écriture → l'ancien test « deux annulations simultanées » **reste vert** (les transactions ne se chevauchaient pas), les deux nouveaux tests à barrière deviennent rouges ; contrôle d'usage et d'expiration retiré de `findManagedAppointment` → 2 rouges ; effacement de l'en-tête retiré → unitaire rouge, e2e rouge seulement sur le cas du jeton inconnu ajouté ; toutes annulées, `git diff` vide.
+
+BUG-012 (17/12/2026) : après « Je confirme » et « Oui, annuler », le test exige le titre exact « Votre rendez-vous · {nom} » avant axe (titre retiré quelques millisecondes par Next.js au changement d'adresse `?fait=…`) ; même garde sur P6 (7.21) après « Oui, annuler » (`?issue=done`).
 
 Non couvert : appareil réel (Android, navigateur intégré de WhatsApp), iPhone ; lecteur d'écran à la main ; arabe relu par un locuteur natif ; lien de C4 dans le vrai rappel (021-c).
 
