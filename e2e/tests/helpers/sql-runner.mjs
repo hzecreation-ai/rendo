@@ -33,7 +33,8 @@ try {
   const last = Array.isArray(result) ? result.at(-1) : result;
   process.stdout.write(JSON.stringify({ rows: last?.rows ?? [] }));
 } catch (error) {
-  process.stderr.write(`sql-runner : ${error instanceof Error ? error.message : String(error)}\n`);
+  // Base injoignable : `pg` lève une AggregateError au message vide, avec le code (ECONNREFUSED) à part.
+  process.stderr.write(`sql-runner : ${(error instanceof Error && error.message) || error?.code || error}\n`);
   process.exitCode = 1;
 } finally {
   await client.end().catch(() => {});
