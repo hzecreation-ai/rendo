@@ -1,6 +1,6 @@
 # Ticket 022-a — Service LiveKit : interface, faux, serveur local et webhooks
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #45)
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
