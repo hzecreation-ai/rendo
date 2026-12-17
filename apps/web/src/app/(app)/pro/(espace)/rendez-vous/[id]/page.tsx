@@ -11,6 +11,7 @@ import {
   getCalendarDay,
   getProAppointmentState,
   getVideoJoinState,
+  isVideoOpeningDayBefore,
 } from "@rdv/domain";
 import { buildCancelledByProMessage, textDirection } from "@rdv/i18n";
 import type { Metadata } from "next";
@@ -372,11 +373,17 @@ export default async function ProAppointmentPage({
               {video ? (
                 <VideoJoinLine
                   msUntilOpen={video.kind === "OPENS_LATER" ? video.msUntilOpen : null}
+                  msUntilClose={video.kind === "OPENS_LATER" ? video.msUntilClose : null}
                   iconClassName="@max-[20em]/frame:hidden"
                 >
                   {video.kind === "OPEN"
                     ? tAppointment("videoOpenNow")
-                    : tAppointment("videoOpensAt", { time: time(video.opensAt) })}
+                    : tAppointment(
+                        isVideoOpeningDayBefore(detail, video.opensAt, timeZone)
+                          ? "videoOpensAtDayBefore"
+                          : "videoOpensAt",
+                        { time: time(video.opensAt) },
+                      )}
                 </VideoJoinLine>
               ) : null}
               <p className="order-last text-small text-text-muted @min-[56em]/frame:order-none">

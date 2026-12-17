@@ -9,11 +9,15 @@
  * Rendez-vous sur place ou annulé : rien. L'interrupteur `VIDEO_VISIBLE` est lu par l'appelant.
  */
 import type { AppointmentMode, AppointmentStatus } from "../appointments/appointment-status";
+import { getCalendarDay } from "../slots/zoned-time";
 import { DEFAULT_VIDEO_ACCESS_SETTINGS, type VideoAccessSettings, checkVideoAccess } from "./video-access";
 
 export type VideoJoinState =
-  /** Fenêtre pas encore ouverte : `opensAt` à annoncer, `msUntilOpen` pour la mise à jour de la page. */
-  | { kind: "OPENS_LATER"; opensAt: Date; msUntilOpen: number }
+  /**
+   * Fenêtre pas encore ouverte : `opensAt` à annoncer ; `msUntilOpen` et `msUntilClose` pour la mise à jour de la
+   * page (redemandée à l'ouverture, et pas au-delà de la fermeture).
+   */
+  | { kind: "OPENS_LATER"; opensAt: Date; msUntilOpen: number; msUntilClose: number }
   /** Fenêtre ouverte : « Rejoindre la visio ». */
   | { kind: "OPEN"; closesAt: Date };
 
@@ -37,7 +41,20 @@ export function getVideoJoinState(
       kind: "OPENS_LATER",
       opensAt: check.opensAt,
       msUntilOpen: check.opensAt.getTime() - now.getTime(),
+      msUntilClose: check.closesAt.getTime() - now.getTime(),
     };
   }
   return null;
+}
+
+/**
+ * L'ouverture tombe-t-elle un autre jour que le début (rendez-vous entre 00 h 00 et 00 h 14, fuseau `timeZone`) ?
+ * La phrase dit alors « la veille » (revue + QA du 022-d, M1), sinon l'heure seule prêterait à confusion.
+ */
+export function isVideoOpeningDayBefore(
+  appointment: { startsAt: Date },
+  opensAt: Date,
+  timeZone: string,
+): boolean {
+  return getCalendarDay(opensAt, timeZone) !== getCalendarDay(appointment.startsAt, timeZone);
 }

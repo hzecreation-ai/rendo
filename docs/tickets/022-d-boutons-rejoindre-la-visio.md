@@ -1,6 +1,6 @@
 # Ticket 022-d — Boutons « Rejoindre la visio » : rappel, écran C4, écran P6
 
-- **Statut** : à corriger (revue + QA du 17/12/2026 : B1 bloquant, I1 important, M1 et M2 mineurs)
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -142,6 +142,14 @@ Sécurité et vie privée, vérifié : le lien créé est toujours celui du rend
 
 ### Non vérifié
 - WebKit et iPhone ; téléphone Android du porteur ; salle LiveKit (poste Windows) ; lecteur d'écran réel ; arabe relu par un locuteur natif ; icône de la grille de la semaine en e2e ; captures non validées par le porteur ; CI de la PR #57 non relue.
+
+## Corrections après la revue + QA (développeur, 17/12/2026)
+- Fusions : `qa/022-d` puis `origin/develop` (déjà à jour).
+- **B1 (plafond sous appuis simultanés)** : `createJoinVideoLinkFromManageLink` compte puis crée dans une `db.$transaction`, après `SELECT "id" FROM "Appointment" WHERE "id" = … FOR UPDATE` (comme `cancelAppointmentAsProfessional`). Test « appuis simultanés » de la QA réactivé : vert trois fois sur trois (30 liens, 2 créations sur 10 appels).
+- **I1 (une seule nouvelle demande à l'ouverture)** : `VideoJoinLine` redemande la page juste après l'ouverture, puis toutes les 30 s et à l'événement `online` (et au retour au premier plan), tant que la page ne montre pas la fenêtre ouverte ; jamais au-delà de la fermeture (`msUntilClose`, ajouté à l'état « ouvre plus tard » du domaine). Règle pure `openingRefreshPlan` testée. E2E : « page restée ouverte » avec 15 s de marge et 75 s d'attente ; nouveau test où la première demande est coupée (`route.abort`) : le bouton apparaît à la demande suivante.
+- **M1 (rendez-vous entre 00 h 00 et 00 h 14)** : `isVideoOpeningDayBefore` (domaine, testé à 00 h 00, 00 h 14, 00 h 15, 16 h 00) ; C4 et P6 utilisent alors la nouvelle clé `appointment.videoOpensAtDayBefore` (C4 avec `time.oneZone`, P6 sans mention). **Textes provisoires, à fixer par le PO** : fr « La visio ouvrira la veille à {heure}, sur cette page. » ; ar proposé « ستُفتح مكالمة الفيديو في اليوم السابق على الساعة {heure}، في هذه الصفحة. ». E2E C4 à 00 h 05.
+- Vérifications : `pnpm check` vert ; tests rejoués : 1 542 (racine 71, i18n 141, domain 478, integrations 125, db 216, web 471, jobs 40). E2E Chromium (téléphone, ordinateur, deux serveurs, `E2E_PORT=3181`) : `rejoindre-la-visio` 36/36 ; `votre-rendez-vous`, `rendez-vous-pro`, `agenda-jour` 127 verts, 5 sautés. Aucune coupure de la base cette fois.
+- Non traités ici : M2 (texte arabe de la page de présentation, au PO).
 
 ## Recette PO (JJ/MM/AAAA)
 

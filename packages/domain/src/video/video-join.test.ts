@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppointmentStatus } from "../appointments/appointment-status";
-import { getVideoJoinState } from "./video-join";
+import { getVideoJoinState, isVideoOpeningDayBefore } from "./video-join";
 
 const MINUTE_MS = 60_000;
 const START = new Date("2027-01-13T16:00:00Z");
@@ -26,6 +26,7 @@ describe("bouton « Rejoindre la visio » (ticket 022-d, critère 14 de la maque
       kind: "OPENS_LATER",
       opensAt: OPENS_AT,
       msUntilOpen: 24 * 60 * MINUTE_MS,
+      msUntilClose: (24 * 60 + 105) * MINUTE_MS,
     });
   });
 
@@ -59,5 +60,19 @@ describe("bouton « Rejoindre la visio » (ticket 022-d, critère 14 de la maque
       expect(getVideoJoinState(appointment({ status: "CANCELLED" }), now)).toBeNull();
       expect(getVideoJoinState(appointment({ mode: "IN_PERSON" }), now)).toBeNull();
     }
+  });
+});
+
+describe("ouverture la veille (revue + QA, M1)", () => {
+  const TZ = "Africa/Casablanca";
+  it.each([
+    ["00 h 00", "2027-01-13T00:00:00Z", true],
+    ["00 h 14", "2027-01-13T00:14:00Z", true],
+    ["00 h 15 (ouverture à minuit pile)", "2027-01-13T00:15:00Z", false],
+    ["16 h 00", "2027-01-13T16:00:00Z", false],
+  ])("rendez-vous à %s", (_label, iso, expected) => {
+    const startsAt = new Date(iso);
+    const opensAt = new Date(startsAt.getTime() - 15 * MINUTE_MS);
+    expect(isVideoOpeningDayBefore({ startsAt }, opensAt, TZ)).toBe(expected);
   });
 });

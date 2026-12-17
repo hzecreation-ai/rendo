@@ -1,4 +1,4 @@
-import { formatTimeOfDay, getVideoJoinState } from "@rdv/domain";
+import { formatTimeOfDay, getVideoJoinState, isVideoOpeningDayBefore } from "@rdv/domain";
 import { type AppLocale, DEFAULT_LOCALE, findBrowserLocale, isLocale, LOCALE_COOKIE } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
@@ -146,9 +146,14 @@ export default async function ClientAppointmentPage({
     ? `${
         view.video.kind === "OPEN"
           ? tAppointment("videoOpenNow")
-          : tAppointment("videoOpensAt", {
-              time: tTime("oneZone", { time: formatTimeOfDay(view.video.opensAt, timeZone, locale) }),
-            })
+          : tAppointment(
+              isVideoOpeningDayBefore(managed, view.video.opensAt, timeZone)
+                ? "videoOpensAtDayBefore"
+                : "videoOpensAt",
+              {
+                time: tTime("oneZone", { time: formatTimeOfDay(view.video.opensAt, timeZone, locale) }),
+              },
+            )
       } ${t("videoNoInstall")}`
     : null;
 
@@ -175,7 +180,10 @@ export default async function ClientAppointmentPage({
             />
           </section>
           {videoLine && view.video ? (
-            <VideoJoinLine msUntilOpen={view.video.kind === "OPENS_LATER" ? view.video.msUntilOpen : null}>
+            <VideoJoinLine
+              msUntilOpen={view.video.kind === "OPENS_LATER" ? view.video.msUntilOpen : null}
+              msUntilClose={view.video.kind === "OPENS_LATER" ? view.video.msUntilClose : null}
+            >
               {videoLine}
             </VideoJoinLine>
           ) : null}

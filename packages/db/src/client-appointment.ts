@@ -218,9 +218,15 @@ export async function createJoinVideoLinkFromManageLink(
   const managed = await findManagedAppointment(db, manageTokenHash, now);
   if (!managed) return null;
   if (!checkVideoAccess(managed, now).isOpen) return null;
-  const existing = await db.accessLink.count({
-    where: { appointmentId: managed.appointmentId, purpose: "JOIN_VIDEO" },
+  const { appointmentId } = managed;
+  // Revue + QA, B1 : la ligne du rendez-vous est verrouillée (`FOR UPDATE`) avant de compter, pour que des appuis
+  // simultanés passent l'un après l'autre et que le plafond tienne.
+  return db.$transaction(async (tx): Promise<CreatedAccessLink | null> => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Appointment" WHERE "id" = ${appointmentId}::uuid FOR UPDATE`;
+    if (locked.length === 0) return null;
+    const existing = await tx.accessLink.count({ where: { appointmentId, purpose: "JOIN_VIDEO" } });
+    if (existing >= MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT) return null;
+    return createAccessLinkForJob(tx, appointmentId, "JOIN_VIDEO");
   });
-  if (existing >= MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT) return null;
-  return createAccessLinkForJob(db, managed.appointmentId, "JOIN_VIDEO");
 }

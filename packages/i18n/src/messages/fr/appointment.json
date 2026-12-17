@@ -1,4 +1,5 @@
 {
   "videoOpensAt": "La visio ouvrira à {time}, sur cette page.",
+  "videoOpensAtDayBefore": "La visio ouvrira la veille à {time}, sur cette page.",
   "videoOpenNow": "La visio est ouverte."
 }

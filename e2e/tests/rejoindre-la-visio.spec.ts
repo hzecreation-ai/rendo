@@ -166,17 +166,56 @@ test.describe("C4 : « Rejoindre la visio » (ticket 022-d) @video-on", () => {
   });
 
   test("page restée ouverte : le bouton apparaît seul à l'heure d'ouverture, annoncé", async ({ page }) => {
-    // Ouverture dans 6 secondes (début dans 15 min 6 s).
-    const token = prepareC4(15 + 0.1);
+    test.setTimeout(120_000);
+    // Ouverture dans 15 secondes (début dans 15 min 15 s) : de la marge pour charger la page sur un poste chargé.
+    const token = prepareC4(15 + 0.25);
     await page.goto(`/rdv/${token}`);
     await expect(videoLine(page)).toHaveText(TEXT.fr.opensAtClient);
     await expect(page.getByRole("button", { name: TEXT.fr.confirm })).toBeVisible();
     // Sans rechargement : la même zone `role="status"` change de texte.
     const line = await videoLine(page).elementHandle();
-    await expect(page.getByRole("button", { name: TEXT.fr.join })).toBeVisible({ timeout: 20_000 });
+    // Première demande juste après l'ouverture, puis une toutes les 30 s si elle échoue (revue + QA, I1).
+    await expect(page.getByRole("button", { name: TEXT.fr.join })).toBeVisible({ timeout: 75_000 });
     await expect(videoLine(page)).toHaveText(TEXT.fr.openNowClient);
     expect(await line!.evaluate((element) => element.isConnected)).toBe(true);
     await expect(page.getByRole("button", { name: TEXT.fr.confirm })).toHaveCount(0);
+  });
+
+  test("demande de la page échouée à l'ouverture : nouvelle demande, le bouton finit par apparaître", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const token = prepareC4(15 + 0.25);
+    await page.goto(`/rdv/${token}`);
+    await expect(videoLine(page)).toHaveText(TEXT.fr.opensAtClient);
+    // La première mise à jour de la page (requête « rsc » de Next.js) échoue, comme sur un réseau qui décroche.
+    let failed = 0;
+    await page.route(`**/rdv/${token}*`, async (route) => {
+      if (failed === 0 && route.request().headers()["rsc"] === "1") {
+        failed += 1;
+        await route.abort("internetdisconnected");
+        return;
+      }
+      await route.continue();
+    });
+    await expect(page.getByRole("button", { name: TEXT.fr.join })).toBeVisible({ timeout: 90_000 });
+    expect(failed).toBe(1);
+    await expect(videoLine(page)).toHaveText(TEXT.fr.openNowClient);
+  });
+
+  test("rendez-vous à 00 h 05 : l'ouverture est dite « la veille »", async ({ page }) => {
+    const slug = `c4v-${randomUUID().slice(0, 8)}`;
+    createBookableProfessional({ slug, displayName: PRO_NAME, theme: "CLAY", ranges: [] });
+    const day = Math.floor(Date.now() / 86_400_000) * 86_400_000;
+    const token = createManagedAppointment({
+      slug,
+      startsAt: new Date(day + 2 * 86_400_000 + 5 * MINUTE_MS),
+      mode: "VIDEO",
+    });
+    await page.goto(`/rdv/${token}`);
+    await expect(videoLine(page)).toHaveText(
+      /^La visio ouvrira la veille à .+ \(heure du Maroc, GMT\), sur cette page\. Rien à installer\.$/,
+    );
   });
 
   for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {

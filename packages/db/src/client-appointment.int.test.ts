@@ -436,9 +436,8 @@ describe("lien de visio créé depuis C4 (ticket 022-d)", () => {
     ).toBe(0);
   });
 
-  // Revue + QA 022-d (17/12/2026) : appuis simultanés, le plafond doit tenir. Reproduit le défaut B1 de la fiche
-  // (compte puis création sans verrou : 38 liens au lieu de 30) ; à réactiver avec sa correction.
-  it.skip("appuis simultanés : jamais plus de MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT liens", async () => {
+  // Revue + QA 022-d (17/12/2026) : appuis simultanés, le plafond doit tenir (défaut B1, corrigé par le verrou).
+  it("appuis simultanés : jamais plus de MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT liens", async () => {
     const { appointment, startsAt, closesAt } = await videoAppointment();
     const manageHash = await manageLinkHash(appointment.id);
     await db.accessLink.createMany({
