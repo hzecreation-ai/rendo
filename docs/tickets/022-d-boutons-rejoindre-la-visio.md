@@ -1,6 +1,6 @@
 # Ticket 022-d — Boutons « Rejoindre la visio » : rappel, écran C4, écran P6
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
