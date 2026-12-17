@@ -42,6 +42,8 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.
 
 Conventions de fichiers de test : `*.test.ts` (sans base ni réseau), `*.int.test.ts` (tests d'intégration avec PostgreSQL ; ils échouent si la base n'est pas démarrée, jamais sautés en silence), `e2e/tests/*.spec.ts` (Playwright).
 
+Préparer la base dans un test de bout en bout : aides de `e2e/tests/helpers/database.ts` (`runSql`, `readJson` et les aides qui s'en servent). Depuis le BUG-002 (17/12/2026), chaque appel passe par `e2e/tests/helpers/sql-runner.mjs`, un processus Node court qui se connecte directement à la base `rdv_e2e_<port>` avec le pilote `pg` déjà installé pour `@rdv/db` (environ 0,15 s par appel au lieu de 3 à 4 s avec `prisma db execute`) ; une erreur SQL ou une base injoignable fait échouer le test avec le message de PostgreSQL. Le SQL de ces aides est écrit par les tests seulement, jamais tiré de l'extérieur.
+
 Ne pas lancer de « clean » global ni arrêter un démon de build partagé quand plusieurs agents travaillent en parallèle.
 
 ---

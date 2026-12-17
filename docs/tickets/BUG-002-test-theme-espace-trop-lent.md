@@ -71,4 +71,48 @@ un message clair (« Cannot find module 'pg' ») ; il faudra alors l'adapter.
 - `e2e/tests/helpers/database.ts` : `runSql` et `readJson` passent par cet exécuteur.
 - `docs/tickets/BUG-002-test-theme-espace-trop-lent.md` : cette fiche.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert**. La cause est corrigée (plus de `prisma db execute` par requête) : le test visé passe en 3 s environ au lieu de 16 à 17 s, `readJson` rend exactement les mêmes valeurs, les erreurs remontent, aucune dépendance ajoutée.
+
+### Suite complète
+- Commande : `pnpm install --frozen-lockfile` puis `pnpm check` (vert : 55 + 104 + 419 + 82 + 159 + 2 + 338 tests, format, lint, types, build). Suite de bout en bout complète laissée à la CI (décision 43).
+- Bout en bout, `E2E_PORT=3470`, 4 projets (chromium et webkit, téléphone et ordinateur) :
+  - test visé (`theme-du-professionnel.spec.ts`, « nouveau compte… »), `--repeat-each=2` : 8 sur 8, **2,9 à 3,4 s** chacun ;
+  - `agenda-jour.spec.ts` (le plus gros utilisateur des aides), `reserver-sans-compte.spec.ts` (`bookedAppointments`, donc `readJson`), `vos-creneaux.spec.ts`, `theme-du-professionnel.spec.ts`, `--repeat-each=2` : **474 réussis, 78 sautés, 0 échec**, 2,6 min.
+
+### Critères (attendu de la fiche)
+- Le test passe quelle que soit la charge : ✅ marge large (3 s pour une limite de 30 s) ; la cause, et non la limite, est traitée (pas de `test.slow()`).
+- `readJson` inchangé : ✅ comparaison directe ancienne méthode (`prisma db execute` + `RAISE EXCEPTION`) / nouvelle, sur 7 valeurs (entier, `NULL`, texte avec apostrophe, guillemets, barre oblique inverse, arabe et « », `bigint`, objet JSON, tableau, `count(*)`) : identiques.
+
+### Revue de code
+`e2e/tests/helpers/sql-runner.mjs` et `database.ts` :
+- Injection : le SQL vient des tests seulement, comme avant ; il passe par l'entrée standard et l'adresse par l'environnement, avec `execFileSync` sans interpréteur de commandes (plus sûr que l'ancien `execSync` d'une ligne de commande). Rien de nouveau ouvert.
+- Erreurs : SQL faux → code 1, le test échoue avec le message de PostgreSQL (« relation … does not exist ») ; mot de passe faux, base absente, variable non posée → code 1 avec message. Un lot de plusieurs requêtes en erreur est annulé en entier (transaction implicite de PostgreSQL), vérifié.
+- Connexion fermée : `client.end()` dans `finally` ; après plusieurs appels, `pg_stat_activity` ne montre que la connexion de la requête en cours.
+- Dépendances : aucune (ni `package.json` ni fichier de verrouillage modifiés) ; `pg` retrouvé depuis `@prisma/adapter-pg` de `@rdv/db`, même organisation de pnpm en CI ; la CI e2e utilise la même adresse `rdv_e2e_<port>` sur `localhost:5433`. Preuve définitive : la CI de la PR.
+
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- Base injoignable (Docker arrêté) : `pg` lève une `AggregateError` au message vide, l'exécuteur écrivait « sql-runner : » sans rien. **Corrigé par la QA** (voir ci-dessous).
+- Dépendance à l'organisation de pnpm (`pg` à côté de `@prisma/adapter-pg`) : bien signalée par le développeur ; échec clair au premier appel si `@rdv/db` change de pilote.
+- Pas de test automatique propre à `sql-runner.mjs` (le dossier `e2e/` n'a pas de Vitest) : il est exercé par chaque test de bout en bout qui prépare la base.
+
+### Petites corrections faites par la QA (commit séparé `c4aba31`)
+- `sql-runner.mjs` : message lisible quand la base est injoignable (« sql-runner : ECONNREFUSED » au lieu de « sql-runner : »). Une ligne, vérifiée (base injoignable et SQL faux), lint et format verts.
+
+### Contre-épreuves
+- `process.exitCode = 1` retiré de l'exécuteur : `runSql` lève quand même une erreur (sortie vide → lecture JSON impossible) ; double protection, mais message moins clair. Annulée, `git status` sans changement de code.
+- Avant / après mesuré par le développeur (16,4 à 17,4 s → 3,7 à 4,2 s) ; mesure QA après : 2,9 à 3,4 s.
+
+### Échec isolé signalé dans `vos-creneaux.spec.ts` (« « Retour » : P2 avec le profil rempli… », webkit-desktop)
+- Sur `develop` (worktree détaché à `a95aa5e`, `E2E_PORT=3471`) : ce test seul `--repeat-each=10` sur webkit-desktop → 20 sur 20 (les deux tests « Retour ») ; tout `vos-creneaux.spec.ts` `--repeat-each=3` sur les 4 projets → 330 réussis, 0 échec (4,3 min, contre environ 2,6 min pour 4 fichiers avec la correction).
+- Sur la branche : même test seul `--repeat-each=10` → 20 sur 20 ; dans le lot de 4 fichiers → aucun échec.
+- **Conclusion** : non reproduit, ni sur `develop` ni sur la branche. L'échec du développeur est un clic sur un bouton « pas stable » sous charge, après les écritures en base réussies : sans lien avec la correction. Pas de fiche de bug ouverte faute de reproduction ; à ouvrir s'il revient.
+
+### Non vérifié
+- Exécution en CI (à lire sur la PR #46 avant fusion) ; suite de bout en bout complète (laissée à la CI, décision 43).
+- Comportement sous forte charge simultanée d'autres agents : non provoqué volontairement ; la marge (3 s pour 30 s) rend le dépassement très improbable.
