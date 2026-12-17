@@ -1,5 +1,52 @@
 # Maquettes
 
+## Étape 6 « La visio » — une maquette à valider
+
+*Préparé par le designer le 2026-12-17. Statut : **à valider par toi**. Les textes sont des propositions du designer, **à fixer par le product-owner** ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code.*
+
+### En bref
+- **Le chemin du client** : il touche « Rejoindre la visio » dans son rappel WhatsApp ; la page s'ouvre dans son navigateur et lui demande tout de suite la caméra et le micro (le navigateur l'impose) ; il se voit, puis appuie sur **« Entrer dans la visio »**. Trois appuis en tout, rien à installer, aucun champ à remplir.
+- **L'entrée** est aux couleurs du professionnel ; **la salle est sombre et la même pour tous** : l'image de l'autre en entier, la sienne en petit, et **trois gros boutons avec leur mot** : « Micro », « Caméra », « Raccrocher ». Rien d'autre (ni discussion écrite, ni partage d'écran, ni enregistrement). « Rien n'est enregistré » est écrit sous le bouton d'entrée.
+- **Quand ça ne va pas**, un message dit quoi faire : réseau faible (« Coupez votre caméra pour mieux entendre »), reconnexion automatique, puis « Réessayer » ; caméra refusée (« Entrer sans caméra ») ; lien ouvert dans Instagram (« Ouvrez ce lien dans Chrome ou Safari » et « Copier le lien ») ; trop tôt (l'heure d'ouverture) ; rendez-vous annulé ou terminé ; lien plus valable (la même page que pour C4).
+- **Le bouton « Rejoindre la visio »** remplace les zones jaunes de l'étape 5 : sur la page du client (C4) et sur ton rendez-vous (P6), il devient le bouton plein de 15 minutes avant le début à 30 minutes après la fin ; avant, une phrase dit à quelle heure la visio ouvrira. Dans ton agenda, l'étiquette **« Visio ouverte »** te signale le rendez-vous.
+- Côté client, les heures portent « (heure du Maroc, GMT) » ; côté professionnel, aucune mention.
+- Rien de nouveau au périmètre.
+
+| # | Fichier | Ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `c5-visio.html` | Entrée (téléphone, ordinateur, fr et ar, trois thèmes), salle (téléphone droit et en largeur, ordinateur), réseau faible et erreurs, police à 200 % et 320 px, boutons « Rejoindre la visio » sur C4, P6 et l'agenda, couleurs de la salle | 022-c, 022-e, 022-d |
+
+Fiche pour l'équipe : `c5-visio.md` (textes avec leurs clés, états, critères d'acceptation, questions au PO et à l'architecte).
+
+### Cinq questions (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
+
+1. **La demande d'accès à la caméra et au micro part dès l'arrivée sur la page**, sans bouton « Activer la caméra » en plus ?
+   Un appui de moins à chaque visio ; l'explication est à l'écran pendant que le navigateur pose sa question.
+   **Par défaut : oui.**
+
+2. **On garde le bouton « Entrer dans la visio »** : le client se voit (et peut couper sa caméra) avant d'être vu, plutôt que d'entrer directement ?
+   **Par défaut : oui** (c'est ce que prévoyait déjà l'architecture validée).
+
+3. **Pendant la fenêtre de la visio, « Je confirme » disparaît de la page du client**, et « Rejoindre la visio » devient le seul bouton plein ?
+   Un écran, une action principale ; venir à la visio vaut présence. Ton agenda continue d'afficher « Réservé » s'il n'avait pas confirmé.
+   **Par défaut : oui.**
+
+4. **Le client arrivé trop tôt voit l'heure d'ouverture, et la page s'ouvre toute seule à cette heure-là** s'il la garde ouverte ?
+   S'il touche le bouton dans le rappel de la veille, la page lui dit de revenir le lendemain avec ce même bouton.
+   **Par défaut : oui.**
+
+5. **« Raccrocher » sans confirmation**, avec « Revenir dans la visio » juste après en cas d'erreur ?
+   **Par défaut : oui.**
+
+Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te déplaît.
+
+### Ce que l'équipe vérifiera sans toi
+- Les textes (product-owner), dont les mots arabes de la visio et de « Raccrocher », et les phrases qui ne doivent pas dire si le professionnel est un homme ou une femme ; la relecture de l'arabe par une personne de langue maternelle arabe.
+- Des points techniques (architecte) : la demande d'accès dès l'arrivée sur chaque navigateur, la détection des navigateurs d'Instagram ou de Facebook, l'écran qui reste allumé pendant la visio, le bouton qui apparaît tout seul à l'heure d'ouverture.
+- Le rendu sur un vrai Android et un iPhone emprunté (ticket 022-z) : ces maquettes n'ont pas pu y être ouvertes.
+
+---
+
 ## Étape 5 « Les rappels WhatsApp et l'annulation » — deux maquettes et les textes des messages, à valider
 
 *Préparé par le designer le 2026-12-16 (accord du porteur du 2026-12-16 : « Oui, lance »), version 2 du même jour avec l'avis du product-owner (`docs/revues/2026-12-16-maquettes-etape-5-po.md`). Statut : **à valider par toi**. Les textes sont fixés par le product-owner ; l'arabe doit encore être relu par une personne de langue maternelle arabe avant le code.*
@@ -211,4 +258,5 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-15 — étape 4 à valider (designer) : `c1-choisir-un-creneau`, `c2-vos-coordonnees`, `c3-rendez-vous-reserve`, `p5-agenda`, `apercu-du-lien` (tickets 014 à 017), avec leurs fiches et six questions au porteur.
 - 2026-12-16 — étape 5 à valider (designer) : `p6-rendez-vous`, `c4-votre-rendez-vous` (tickets 018, 021-e, 021-f) et `messages-whatsapp.md` (021-c), avec quatre questions au porteur.
 - 2026-12-16 — étape 5, version 2 (designer) : avis du product-owner reporté (« Message en échec », bouton arabe « أُلغي الموعد », message après annulation qui annonce l'envoi, état « WhatsApp pas encore branché » sur P6, langue de C4, phrase arabe de la page « lien plus valable ») ; recommandation du PO ajoutée aux quatre questions, et cinquième question sur le domaine `rendo.ma`.
+- 2026-12-17 — étape 6 à valider (designer) : `c5-visio` (entrée, salle, erreurs ; tickets 022-c, 022-e) et boutons « Rejoindre la visio » sur C4, P6 et P5 (ticket 022-d), avec cinq questions au porteur ; textes à fixer par le PO.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.

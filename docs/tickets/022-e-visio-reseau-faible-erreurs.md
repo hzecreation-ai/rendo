@@ -51,6 +51,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, architecte : ticket créé en découpant 022-c sur l'avis du PO : 022-c garde l'entrée, la salle et la caméra refusée ; 022-e prend le réseau faible, le navigateur incompatible et les refus du serveur.
+- 2026-12-17, designer : maquette des états d'erreur de C5 prête, **à valider par le porteur** : `docs/design/maquettes/c5-visio.html`, partie 4 (réseau faible, reconnexion, échec, navigateur incompatible, trop tôt, terminé, annulé, lien plus valable, salle pleine) et fiche `c5-visio.md` (tableau 2.4, critères 10 à 13, textes proposés à fixer par le PO). Le lien invalide reprend la page « lien plus valable » de C4. Question 4 au porteur dans `docs/design/maquettes/LISEZMOI.md`.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

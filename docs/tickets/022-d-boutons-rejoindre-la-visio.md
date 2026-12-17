@@ -50,6 +50,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-14, PO : `rappel_visio` garde **trois boutons** (« Je confirme », « J'annule », « Rejoindre la visio »), tous visibles ; le lien vers C4 est dans le texte du message (ticket 021-c, S-007).
+- 2026-12-17, designer : maquette des boutons prête, **à valider par le porteur** : `docs/design/maquettes/c5-visio.html`, partie 6 (C4 avant, pendant et après le début de la fenêtre ; P6 ordinateur et téléphone ; étiquette « Visio ouverte » dans l'agenda) et fiche `c5-visio.md` (partie 2.5, critères 14 à 17, textes proposés à fixer par le PO). Question 3 au porteur (« Je confirme » disparaît dans la fenêtre) dans `docs/design/maquettes/LISEZMOI.md`.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

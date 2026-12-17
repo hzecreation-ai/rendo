@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette C5 - Visio : entrée, salle à deux, erreurs, et boutons « Rejoindre la visio » (tickets 022-c, 022-d, 022-e) - Rendo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&family=Readex+Pro:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Fraunces:wght@600&family=Noto+Naskh+Arabic:wght@600&display=swap" rel="stylesheet">
+<style>
+/* ===================== BASE COMMUNE DES MAQUETTES (voir elements-de-base.html) ===================== */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--color-danger-hover:#8E0F3B;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-soft:#F6E3DA;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-nav-bg:#FBF6F1;--color-border-input:#9A8478;--color-border:#EADFD6;--color-focus:#A63D1F;--color-avatar-bg:#F6E3DA;--color-avatar-text:#A63D1F;--radius-control:16px;--radius-button:16px;--radius-slot:999px;--radius-tag:999px;--radius-card:20px;--radius-avatar:18px;--shadow-card:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--nav-active-mark:0px;--font-family:"Cairo",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="night-saffron"]{--color-primary:#3A35A8;--color-on-primary:#FFFFFF;--color-primary-soft:#ECEBFB;--color-primary-text:#3A35A8;--color-text:#1B1A33;--color-text-muted:#55536E;--color-bg:#F7F7FB;--color-surface:#FFFFFF;--color-nav-bg:#FFFFFF;--color-border-input:#8C8AA3;--color-border:#D6D5E3;--color-focus:#3A35A8;--color-avatar-bg:#ECEBFB;--color-avatar-text:#3A35A8;--radius-control:12px;--radius-button:12px;--radius-slot:12px;--radius-tag:999px;--radius-card:16px;--radius-avatar:50%;--shadow-card:0 1px 2px rgba(27,26,51,.06),0 4px 16px rgba(27,26,51,.06);--nav-active-mark:0px;--font-family:"Readex Pro",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="ink"]{--color-primary:#16161D;--color-on-primary:#FFFFFF;--color-primary-soft:#F4F4F2;--color-primary-text:#16161D;--color-text:#16161D;--color-text-muted:#5C5C66;--color-bg:#FFFFFF;--color-surface:#FFFFFF;--color-nav-bg:#F4F4F2;--color-border-input:#8A8A93;--color-border:#E2E2DF;--color-focus:#16161D;--color-avatar-bg:#16161D;--color-avatar-text:#FFFFFF;--radius-control:6px;--radius-button:6px;--radius-slot:6px;--radius-tag:4px;--radius-card:8px;--radius-avatar:6px;--shadow-card:none;--nav-active-mark:3px;--font-family:"IBM Plex Sans","IBM Plex Sans Arabic",var(--font-fallback);--font-heading:var(--font-family)}
+[data-theme="brand"]{--color-primary:#5B2A63;--color-on-primary:#FFFFFF;--color-primary-soft:#EFE4F0;--color-primary-text:#5B2A63;--color-text:#2A1830;--color-text-muted:#5E4F63;--color-bg:#F6F1E9;--color-surface:#FFFFFF;--color-border-input:#8E8293;--color-border:#E3DACD;--color-focus:#5B2A63;--radius-button:999px;--radius-card:18px;--radius-tag:999px;--shadow-card:0 2px 6px rgba(42,24,48,.05),0 12px 28px rgba(42,24,48,.08);--font-family:var(--font-fallback);--font-heading:"Fraunces",Georgia,"Times New Roman",serif}
+[data-theme="brand"] [lang="ar"],[data-theme="brand"][lang="ar"]{--font-heading:"Noto Naskh Arabic","Traditional Arabic","Times New Roman",serif}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:96ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+figure.large .legende{max-width:110ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px;font-family:system-ui,sans-serif}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:320px}
+.tel>.ecran{min-height:640px;display:flex;flex-direction:column}
+.tel.paysage{width:700px}
+.tel.paysage>.ecran{min-height:340px}
+.extrait{width:360px;border-radius:16px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.12);border:1px solid #C4C4CC}
+.extrait.large{width:760px}
+.ecran{font-family:var(--font-family);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol,dl,dd,dt){margin:0;padding:0}
+.ecran :where(ul,ol){list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+.h1{font-family:var(--font-heading);font-size:1.5em;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.ordi .h1{font-size:1.75em}
+.muted{color:var(--color-text-muted)}
+.small{font-size:.875em}
+.stack{display:flex;flex-direction:column;gap:1em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.5em;border-radius:var(--radius-button);border:2px solid transparent;font:inherit;font-weight:600;line-height:1.25;text-decoration:none;cursor:pointer;text-align:center}
+.btn-block{display:flex;width:100%}
+.btn-primary{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-primary[aria-disabled="true"]{background:var(--color-disabled-bg,#EDE4DE);color:var(--color-disabled-text,#7A675E)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-cancel{background:var(--color-surface);color:var(--color-danger);border-color:var(--color-danger)}
+.btn-danger{background:var(--color-danger);color:var(--color-on-danger)}
+.link{color:var(--color-primary-text);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:.35em;min-height:3em;padding-inline:.25em;background:none;border:0;cursor:pointer}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.msg{display:flex;gap:.625em;align-items:flex-start;padding:.75em .875em;border-radius:8px;border-inline-start:4px solid;font-size:.9375em;color:var(--color-text)}
+.msg>.ic{margin-block-start:.15em}
+.msg-error{background:var(--color-danger-bg);border-color:var(--color-danger)}.msg-error>.ic{color:var(--color-danger)}
+.msg-info{background:var(--color-primary-soft);border-color:var(--color-primary-text)}.msg-info>.ic{color:var(--color-primary-text)}
+.msg-ok{background:var(--color-success-bg);border-color:var(--color-success)}.msg-ok>.ic{color:var(--color-success)}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:1.25em}
+.avatar{width:2.75em;height:2.75em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none}
+.actionbar{background:var(--color-surface);border-block-start:1px solid var(--color-border);padding:.75em 1em 1em;display:flex;flex-direction:column;gap:.5em;box-shadow:0 -6px 18px rgba(0,0,0,.05)}
+.tags{display:flex;flex-wrap:wrap;gap:.375em}
+.tag{display:inline-flex;align-items:center;gap:.3em;padding:.125em .625em;border-radius:var(--radius-tag);font-size:.875em;font-weight:600;white-space:nowrap;line-height:1.5}
+.tag .ic{width:1em;height:1em;stroke-width:2.25}
+.tag-pending{color:var(--color-pending);background:var(--color-pending-bg)}
+.tag-ok{color:var(--color-success);background:var(--color-success-bg)}
+.tag-cancel{color:var(--color-cancelled);background:var(--color-cancelled-bg)}
+.tag-video{color:var(--color-primary-text);background:var(--color-primary-soft)}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+/* ===================== FIN DE LA BASE COMMUNE ===================== */
+
+/* ---------- En-tête du professionnel, carte (repris de C3 / C4) ---------- */
+.c-head{display:flex;align-items:center;gap:.75em;padding:.75em 1em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.c-head .who{flex:1;min-width:0}
+.lang{font-family:var(--font-fallback);flex:none}
+.c-nom{font-weight:600;font-size:1.0625em;line-height:1.3;overflow-wrap:anywhere}
+.c-metier{font-size:.875em;color:var(--color-text-muted);line-height:1.35;overflow-wrap:anywhere}
+.c-main{flex:1;padding:1.25em 1em;display:flex;flex-direction:column;gap:1em;min-width:0}
+.recap{display:flex;flex-direction:column;gap:.625em}
+.recap-line{display:flex;gap:.625em;align-items:flex-start;line-height:1.4}
+.recap-line .ic{margin-block-start:.1em;color:var(--color-text-muted)}
+.recap-line strong{font-weight:600}
+.recap-line .sub{display:block;font-size:.9375em;color:var(--color-text-muted)}
+.question{font-size:.9375em;color:var(--color-text-muted)}
+.quand{color:var(--color-text-muted);font-size:.9375em}
+.quand strong{color:var(--color-text);font-weight:600}
+.x2 .recap-line .ic,.x2 .tag .ic{display:none}
+
+/* ---------- Écran d'entrée (thème du professionnel) ---------- */
+.apercu{position:relative;border-radius:var(--radius-card);overflow:hidden;background:#1F1F24;aspect-ratio:4/3;display:grid;place-items:center;color:#F2F2F5}
+.apercu.large{aspect-ratio:16/9}
+.apercu .moi-img{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 20%,#5E6E80 0%,#34404D 60%,#222A33 100%)}
+.apercu .moi-img svg,.v-img svg{position:absolute;inset-inline:0;inset-block-end:0;margin-inline:auto;width:70%;height:auto;fill:rgba(255,255,255,.16)}
+.apercu .etiq{position:absolute;inset-block-end:.6em;inset-inline-start:.6em;background:rgba(20,20,24,.72);color:#fff;border-radius:999px;padding:.1em .7em;font-size:.875em;font-family:var(--font-fallback);display:inline-flex;align-items:center;gap:.4em}
+.niveau{display:inline-flex;gap:2px;align-items:flex-end;height:.9em}
+.niveau i{display:block;width:3px;background:#7FE0A6;border-radius:2px}
+.apercu .attente{position:relative;display:flex;flex-direction:column;align-items:center;gap:.5em;padding:1em;text-align:center;font-family:var(--font-fallback);font-size:.9375em;max-width:22em}
+.apercu .attente .ic{width:2.25em;height:2.25em;stroke-width:1.5;color:#B8B8C2}
+.bascules{display:grid;grid-template-columns:1fr 1fr;gap:.625em}
+.bascule{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.4em .75em;border-radius:var(--radius-button);border:2px solid var(--color-border-input);background:var(--color-surface);color:var(--color-text);font:inherit;font-weight:600;line-height:1.25;text-align:center}
+.bascule[aria-pressed="false"]{background:var(--color-cancelled-bg);border-color:var(--color-cancelled);color:var(--color-cancelled)}
+.note-enreg{display:flex;align-items:center;justify-content:center;gap:.4em;font-size:.875em;color:var(--color-text-muted);text-align:center}
+.note-enreg .ic{width:1.1em;height:1.1em}
+.pj-desk{display:flex;flex-direction:column;min-height:620px}
+.pj-desk .haut{display:flex;align-items:center;gap:.75em;padding:12px 32px;border-block-end:1px solid var(--color-border);background:var(--color-surface)}
+.pj-desk .corps{flex:1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:40px;align-items:center;padding:40px 48px;max-width:1120px;margin-inline:auto;width:100%}
+.pj-desk .panneau{display:flex;flex-direction:column;gap:1em}
+
+/* ---------- Salle de visio : sombre, commune à tous (couleurs de la partie 7) ---------- */
+.salle{--room-bg:#141418;--room-tile:#0B0B0E;--room-text:#F2F2F5;--room-muted:#B8B8C2;--room-btn:#2E2E36;--room-btn-border:#8A8A96;--room-off:#F2F2F5;--room-hangup:#E8476F;--room-warn:#F2C14E;--room-focus:#FFFFFF;background:var(--room-bg);color:var(--room-text);font-family:var(--font-fallback);color-scheme:dark;position:relative}
+.salle :focus-visible,.salle .is-focus{outline:3px solid var(--room-focus);outline-offset:3px}
+.tel>.ecran.salle{display:flex;flex-direction:column}
+.v-autre{position:relative;flex:1;background:var(--room-tile);display:grid;place-items:center;overflow:hidden;min-height:0}
+.v-img{position:relative;width:100%;aspect-ratio:16/9;background:radial-gradient(120% 90% at 50% 25%,#8C6E5E 0%,#5A463D 55%,#2E2522 100%);overflow:hidden}
+.v-img.portrait{aspect-ratio:3/4;width:auto;height:100%;max-width:100%}
+.v-img.fige{filter:grayscale(.6) blur(1.5px)}
+.v-nom{position:absolute;inset-block-end:.75em;inset-inline-start:.75em;background:rgba(20,20,24,.72);color:#fff;border-radius:999px;padding:.15em .75em;font-size:.875em;display:inline-flex;align-items:center;gap:.35em;max-width:calc(100% - 1.5em);overflow-wrap:anywhere}
+.v-nom .ic{width:1.05em;height:1.05em}
+.v-moi{position:absolute;inset-block-start:.75em;inset-inline-end:.75em;width:96px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1px solid var(--room-btn-border);background:radial-gradient(120% 90% at 50% 20%,#5E6E80 0%,#34404D 60%,#222A33 100%);z-index:2}
+.v-moi svg{position:absolute;inset-inline:0;inset-block-end:0;margin-inline:auto;width:90%;fill:rgba(255,255,255,.16)}
+.v-moi .v-nom{inset-block-end:.35em;inset-inline-start:.35em;font-size:.75em;padding:.05em .5em}
+.v-moi.coupee{background:#26262D;display:grid;place-items:center}
+.v-moi.coupee .ic{width:28px;height:28px;color:var(--room-muted)}
+.v-moi.grand{width:180px}
+.v-sans{display:flex;flex-direction:column;align-items:center;gap:.75em;color:var(--room-text);text-align:center;padding:1em}
+.v-ini{width:96px;height:96px;border-radius:50%;background:#3A3A44;display:grid;place-items:center;font-size:2em;font-weight:600;color:#fff}
+.v-attente{position:absolute;inset-inline:1em;inset-block-end:1em;background:rgba(20,20,24,.86);border:1px solid #3A3A44;border-radius:14px;padding:.875em 1em;display:flex;gap:.625em;align-items:flex-start;font-size:.9375em;z-index:1}
+.v-attente .ic{margin-block-start:.1em;color:var(--room-muted)}
+.r-bandeau{display:flex;gap:.625em;align-items:flex-start;padding:.625em .875em;background:#2A2410;border-inline-start:4px solid var(--room-warn);font-size:.9375em;color:var(--room-text);z-index:3}
+.r-bandeau .ic{color:var(--room-warn);margin-block-start:.1em}
+.r-voile{position:absolute;inset:0;background:rgba(11,11,14,.78);display:grid;place-items:center;z-index:3}
+.r-voile .boite{display:flex;flex-direction:column;align-items:center;gap:.75em;text-align:center;padding:1em;max-width:18em}
+.tourne{width:36px;height:36px;border-radius:50%;border:4px solid #3A3A44;border-block-start-color:var(--room-text)}
+.ctrls{display:flex;justify-content:center;gap:.75em;padding:.875em .75em 1.125em;background:var(--room-bg)}
+.ctrl{display:flex;flex-direction:column;align-items:center;gap:.35em;background:none;border:0;padding:0;color:var(--room-text);font:inherit;font-size:.8125em;line-height:1.25;min-width:84px;text-align:center;cursor:pointer;border-radius:12px}
+.ctrl .rond{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--room-btn);border:1px solid var(--room-btn-border);color:var(--room-text);flex:none}
+.ctrl .rond .ic{width:26px;height:26px;stroke-width:2}
+.ctrl[aria-pressed="false"] .rond{background:var(--room-off);border-color:var(--room-off);color:#141418}
+.ctrl.raccrocher .rond{background:var(--room-hangup);border-color:var(--room-hangup);color:#FFFFFF}
+.ctrl.raccrocher .rond .ic{stroke-width:2.25}
+.x2 .ctrl{min-width:0;flex:1;font-size:.8125em}
+.x2 .ctrls{gap:.25em;padding-inline:.25em}
+/* Paysage : commandes en colonne sur le côté */
+.salle.paysage{display:grid !important;grid-template-columns:minmax(0,1fr) auto}
+.salle.paysage .ctrls{flex-direction:column;justify-content:center;padding:.5em .75em}
+.salle.paysage .ctrl{min-width:72px}
+.salle.paysage .v-moi{width:84px}
+/* Ordinateur */
+.salle-desk{display:flex;flex-direction:column;min-height:640px}
+.salle-desk .v-autre{padding:16px 16px 0}
+.salle-desk .v-img{max-width:900px;border-radius:12px}
+.salle-desk .v-moi{width:220px;aspect-ratio:16/9;inset-block-start:auto;inset-block-end:16px;inset-inline-end:16px}
+.salle-desk .ctrls{gap:1.5em;padding:16px 16px 20px}
+
+/* ---------- Pages d'information de C5 (thème du professionnel) ---------- */
+.info-page{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;padding:2em 1.25em;text-align:center}
+.info-page .rond-ic{width:4em;height:4em;border-radius:50%;background:var(--color-primary-soft);color:var(--color-primary-text);display:grid;place-items:center}
+.info-page .rond-ic .ic{width:2em;height:2em;stroke-width:1.5}
+.info-page .rond-ic.err{background:var(--color-danger-bg);color:var(--color-danger)}
+.info-page .rond-ic.gris{background:var(--color-cancelled-bg);color:var(--color-cancelled)}
+.info-page h1{font-family:var(--font-heading);font-size:1.375em;line-height:1.3;font-weight:600}
+.info-page p{max-width:30ch;color:var(--color-text-muted)}
+.info-page .recap{text-align:start;width:100%;max-width:22em}
+.salle .info-page p{color:var(--room-muted)}
+.salle .info-page h1{font-family:var(--font-fallback)}
+.salle .btn-room{background:var(--room-off);color:#141418;border-radius:12px}
+.salle .btn-room-sec{background:transparent;color:var(--room-text);border-color:var(--room-btn-border);border-radius:12px}
+
+/* Page « lien plus valable » : identité du produit (reprise de C4, planche 3a) */
+.nf-entete{display:flex;align-items:center;padding:8px 16px;border-block-end:1px solid var(--color-border)}
+.p-logo{display:inline-flex;align-items:center;gap:.5em;font-family:var(--font-heading);font-weight:600;font-size:1.25em;color:var(--color-text);text-decoration:none;min-height:2.4em}
+.p-logo svg{width:1.5em;height:1.5em}
+.nf-main{flex:1;display:flex;flex-direction:column;align-items:center;gap:1.5em;padding:2em 1.25em;text-align:center}
+.nf-bloc{display:flex;flex-direction:column;align-items:center;gap:.875em}
+.nf-bloc+.nf-bloc{border-block-start:1px solid var(--color-border);padding-block-start:1.75em}
+.nf-titre{font-family:var(--font-heading);font-weight:600;font-size:1.5em;line-height:1.3}
+.nf-texte{color:var(--color-text-muted);max-width:32ch}
+
+/* ---------- 022-d : P6 et P5 (repris de P6) ---------- */
+.pro-desk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:560px}
+.side{background:var(--color-nav-bg);border-inline-end:1px solid var(--color-border);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 20px;text-decoration:none;color:#2A1830;font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:1.25em}
+.logo svg{width:30px;height:30px;flex:none}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:3em;padding-inline:14px;border-radius:var(--radius-slot);color:var(--color-text);text-decoration:none;border-inline-start:0 solid currentColor}
+.nav a[aria-current="page"]{background:var(--color-primary-soft);color:var(--color-primary-text);font-weight:600;border-inline-start-width:var(--nav-active-mark)}
+.main{padding:20px 40px 40px;min-width:0;display:flex;flex-direction:column;gap:1.25em}
+.topbar{display:flex;align-items:center;gap:.25em;min-height:3.5em;padding:.25em .5em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.topbar .h1{font-size:1.25em;flex:1;min-width:0}
+.content{flex:1;padding:1em 1em 1.5em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
+.ibtn{display:inline-grid;place-items:center;width:3em;height:3em;flex:none;padding:0;border-radius:var(--radius-button);border:0;background:none;color:var(--color-text);cursor:pointer;font:inherit}
+.retour{align-self:flex-start;min-height:3em;font-weight:400}
+.tete{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.75em 1.5em}
+.tete-nom{display:flex;flex-direction:column;gap:.375em;min-width:0;flex:1 1 20em}
+.tete-btns{display:flex;flex-wrap:wrap;gap:.75em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25em;align-items:start}
+.card h2{font-size:1.0625em;font-weight:600;margin-block-end:.75em}
+.lignes{display:flex;flex-direction:column;gap:.625em}
+.ligne{display:flex;gap:.625em;align-items:flex-start;line-height:1.4}
+.ligne>.ic{margin-block-start:.1em;color:var(--color-text-muted)}
+.ligne strong{font-weight:600}
+.ligne .sub{display:block;font-size:.9375em;color:var(--color-text-muted)}
+.tel-num{font-weight:600;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.visio-ligne{display:flex;gap:.5em;align-items:flex-start;font-size:.9375em;padding:.625em .75em;border-radius:10px;background:var(--color-primary-soft);color:var(--color-text)}
+.visio-ligne .ic{color:var(--color-primary-text);margin-block-start:.1em}
+.rdv{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heure tags" "client chev" "mode chev";gap:.125em .75em;padding:.75em 1em;text-decoration:none;color:var(--color-text);border-block-start:1px solid var(--color-border);align-items:center}
+.rdv .heure{grid-area:heure;font-weight:600}.rdv .tags{grid-area:tags;justify-content:flex-end}.rdv .client{grid-area:client;font-weight:600}.rdv .mode{grid-area:mode;display:inline-flex;gap:.35em;align-items:center;color:var(--color-text-muted);font-size:.9375em}.rdv .chev{grid-area:chev;color:var(--color-text-muted)}
+.liste{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);overflow:hidden}
+.liste>li:first-child>a{border-block-start:0}
+
+/* ---------- Bulle WhatsApp (dessin neutre, pas l'interface de WhatsApp) ---------- */
+.chat{width:340px;background:#EDEBE6;border-radius:16px;padding:16px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 20px rgba(0,0,0,.12);font-family:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+.chat-exp{font-size:12px;color:#55555D;text-align:center;margin-block-end:4px}
+.bul{background:#fff;border-radius:4px 14px 14px 14px;padding:10px 12px;font-size:14px;line-height:1.45;color:#1F1F24;white-space:pre-line}
+.bul .url{color:#1A5FB4;text-decoration:underline;direction:ltr;unicode-bidi:isolate;word-break:break-all}
+.bul .pd{display:block;margin-block-start:6px;font-size:12.5px;color:#6A6A72}
+.qr{background:#fff;border-radius:10px;padding:9px;text-align:center;color:#1A5FB4;font-size:14px;font-weight:600}
+.qr.touche{outline:3px solid #8A6A00;outline-offset:2px}
+.qr-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fleche{align-self:center;font-size:2rem;color:#55555D}
+
+/* ---------- Palette de la salle ---------- */
+.palette{border-collapse:collapse;background:#fff;font-size:.9375rem;max-width:1180px}
+.palette th,.palette td{border:1px solid #C4C4CC;padding:8px 10px;text-align:start;vertical-align:middle}
+.pastille{display:inline-block;width:28px;height:28px;border-radius:6px;border:1px solid #888;vertical-align:middle}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="pers" viewBox="0 0 100 80"><circle cx="50" cy="30" r="17"/><path d="M14 80c2-20 17-31 36-31s34 11 36 31z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+  <symbol id="i-video-off" viewBox="0 0 24 24"><path d="M15.5 13.5v1.5a2.5 2.5 0 0 1-2.5 2.5H5.5A2.5 2.5 0 0 1 3 15V9a2.5 2.5 0 0 1 2.5-2.5h1M10 6.5h3a2.5 2.5 0 0 1 2.5 2.5v1.5l5-3v9l-1.5-.9M3 3l18 18"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M15 9.5V6a3 3 0 0 0-5.8-1M9 9v2a3 3 0 0 0 4.6 2.5M5.5 11a6.5 6.5 0 0 0 10.6 5M18.5 11a6.5 6.5 0 0 1-.6 2.7M12 17.5V21M8.5 21h7M3 3l18 18"/></symbol>
+  <symbol id="i-hangup" viewBox="0 0 24 24"><path d="M3 14.2c5-4.6 13-4.6 18 0l-2.1 2.6-3.7-1.4-.4-2.7a11 11 0 0 0-5.6 0l-.4 2.7-3.7 1.4z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M5 19v-2M10 19v-5M15 19v-8M20 19V5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+  <symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.8-3 3.2-4.8 6-4.8s5.2 1.8 6 4.8"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.3.2 4 1.8 4.5 4.4"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 9 19.1z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette de l'écran C5 «&nbsp;Visio&nbsp;» et des boutons «&nbsp;Rejoindre la visio&nbsp;», à valider avant de les construire. Les noms, les heures et les images sont des exemples.</strong>Le client touche «&nbsp;Rejoindre la visio&nbsp;» dans son rappel WhatsApp&nbsp;: il voit sa propre image, appuie sur «&nbsp;Entrer dans la visio&nbsp;», et se retrouve face au professionnel, dans son navigateur, sans rien installer. Le professionnel entre depuis le rendez-vous (P6). Ce que tu valides&nbsp;: l'écran d'entrée, la salle sombre avec trois gros boutons (micro, caméra, raccrocher), les messages quand quelque chose ne va pas, et la place du bouton «&nbsp;Rejoindre la visio&nbsp;» sur la page du client (C4) et sur ton rendez-vous (P6). Les cinq questions sont dans la fiche <code>c5-visio.md</code> et dans <code>LISEZMOI.md</code>.</p>
+  <header>
+    <h1>C5 — Visio&nbsp;: entrée, salle à deux, erreurs (tickets 022-c, 022-e) et boutons «&nbsp;Rejoindre la visio&nbsp;» (ticket 022-d)</h1>
+    <p class="chapeau">Exemple&nbsp;: nous sommes le mercredi 16 décembre 2026 à 15 h 52&nbsp;; rendez-vous en visio de 16 h 00 à 17 h 00 entre Nadia Tazi (thème «&nbsp;Argile&nbsp;») et son client Youssef El Idrissi. Vues aussi en «&nbsp;Nuit et safran&nbsp;» (Karim Alaoui) et en «&nbsp;Encre&nbsp;» (Yasmine Berrada). Adresse du client&nbsp;: <code>rendo.ma/visio/…</code> (lien personnel du rappel). L'entrée est aux couleurs du professionnel&nbsp;; <strong>la salle est sombre et la même pour tous</strong> (règle validée, <code>themes.md</code> partie 5). La visio s'ouvre de 15 minutes avant le début à 30 minutes après la fin. Côté client, l'heure porte «&nbsp;(heure du Maroc, GMT)&nbsp;»&nbsp;; côté professionnel, aucune mention.</p>
+  </header>
+
+  <!-- =========================================================== 0. LE GESTE DEPUIS LE RAPPEL =========================================================== -->
+  <h2 class="section">0. Le geste depuis le rappel</h2>
+  <p class="section-note">Le rappel d'une heure avant porte trois boutons (texte fixé à l'étape 5, <code>messages-whatsapp.md</code> 3.2). Un appui sur «&nbsp;Rejoindre la visio&nbsp;» ouvre directement l'écran d'entrée. Ensuite, le navigateur demande la caméra et le micro (obligatoire, on ne peut pas l'éviter), puis le client appuie sur «&nbsp;Entrer dans la visio&nbsp;». Trois appuis en tout, dont un imposé par le navigateur.</p>
+  <div class="rangee">
+    <div class="chat" aria-label="Exemple de rappel WhatsApp">
+      <p class="chat-exp">Rendo</p>
+      <div class="bul">Bonjour,
+Rappel de votre rendez-vous avec Nadia Tazi le <b>mercredi 16 décembre à 16 h 00 (heure du Maroc, GMT)</b>.
+
+Vous pouvez le confirmer ou l'annuler avec les boutons ci-dessous.
+Au moment du rendez-vous, appuyez sur «&nbsp;Rejoindre la visio&nbsp;»&nbsp;: rien à installer.
+
+Voir votre rendez-vous&nbsp;:
+<span class="url">https://rendo.ma/rdv/Zr4…</span>
+
+Pour toute question, contactez directement votre professionnel.<span class="pd">Ce numéro ne lit pas les messages.</span></div>
+      <div class="qr-row"><span class="qr">Je confirme</span><span class="qr">J'annule</span></div>
+      <span class="qr touche">Rejoindre la visio</span>
+    </div>
+    <span class="fleche" aria-hidden="true">→</span>
+    <p class="legende" style="align-self:center;max-width:46ch">1. Appui sur «&nbsp;Rejoindre la visio&nbsp;» (encadré)&nbsp;: la page 1a s'ouvre.<br>2. Le navigateur demande l'accès&nbsp;: «&nbsp;Autoriser&nbsp;» (planche 1a).<br>3. «&nbsp;Entrer dans la visio&nbsp;» (planche 1b)&nbsp;: la salle (planche 2b).<br><br>Si le client touche ce bouton dans le rappel de la veille, la page dit quand la visio ouvrira (planche 4e).</p>
+  </div>
+
+  <!-- =========================================================== 1. ENTRÉE, TÉLÉPHONE =========================================================== -->
+  <h2 class="section">1. Téléphone&nbsp;: l'écran d'entrée (ticket 022-c)</h2>
+  <p class="section-note">Aux couleurs du professionnel, avec le même en-tête que C1 à C4. Le titre, le jour et l'heure&nbsp;; l'aperçu de sa propre caméra (en miroir, comme dans un miroir), avec un petit indicateur qui bouge quand le micro entend&nbsp;; deux boutons pour couper le micro ou la caméra avant d'entrer&nbsp;; une seule action principale, «&nbsp;Entrer dans la visio&nbsp;», en bas, à portée du pouce. Aucun champ à remplir&nbsp;: le nom montré à l'autre personne est celui donné à la réservation.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>1a. À l'arrivée&nbsp;: le navigateur demande l'accès, Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="c-main">
+          <div><h1 class="h1">Votre visio</h1><p class="quand"><strong>Mercredi 16 décembre, 16 h 00</strong> (heure du Maroc, GMT)</p></div>
+          <div class="apercu"><div class="attente" role="status"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>En attente de votre réponse…</span></div></div>
+          <p class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Votre navigateur va demander l'accès à la caméra et au micro. Acceptez, pour que Nadia Tazi vous voie et vous entende.</span></p>
+        </main>
+        <div class="actionbar">
+          <span class="btn btn-primary btn-block" role="button" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Entrer dans la visio</span>
+        </div>
+      </div></div>
+      <p class="legende">La demande part toute seule à l'arrivée (question 1)&nbsp;: la fenêtre du navigateur s'affiche par-dessus, l'explication reste lisible dessous. Le bouton attend la réponse (quelques secondes). Une seule demande, pour la caméra et le micro ensemble.</p>
+    </figure>
+
+    <figure>
+      <figcaption>1b. Accès accepté&nbsp;: prêt à entrer, Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="c-main">
+          <div><h1 class="h1">Votre visio</h1><p class="quand"><strong>Mercredi 16 décembre, 16 h 00</strong> (heure du Maroc, GMT)</p></div>
+          <div class="apercu" aria-label="Votre image"><div class="moi-img"><svg aria-hidden="true"><use href="#pers"/></svg></div><span class="etiq">Vous <span class="niveau" aria-hidden="true"><i style="height:30%"></i><i style="height:70%"></i><i style="height:100%"></i><i style="height:55%"></i></span></span></div>
+          <div class="bascules">
+            <button class="bascule" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Micro</button>
+            <button class="bascule" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Caméra</button>
+          </div>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Entrer dans la visio</a>
+          <p class="note-enreg"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Rien n'est enregistré.</p>
+        </div>
+      </div></div>
+      <p class="legende">Le client se voit avant d'être vu. «&nbsp;Rien n'est enregistré&nbsp;» rassure (la visio ne l'est jamais, décision d'architecture). L'indicateur vert dans l'étiquette «&nbsp;Vous&nbsp;» montre que le micro entend&nbsp;: il est décoratif, le lecteur d'écran ne le lit pas.</p>
+    </figure>
+
+    <figure>
+      <figcaption>1c. Prêt à entrer, Argile, arabe</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="ar" dir="rtl">
+        <header class="c-head"><span class="avatar" aria-hidden="true">ن ت</span><div class="who"><p class="c-nom">نادية التازي</p><p class="c-metier">أستاذة الرياضيات</p></div><a class="link lang" href="#" lang="fr" hreflang="fr">Français</a></header>
+        <main class="c-main">
+          <div><h1 class="h1">موعدكم بالفيديو</h1><p class="quand"><strong>الأربعاء 16 دجنبر، 16:00</strong> (بتوقيت المغرب، GMT)</p></div>
+          <div class="apercu" aria-label="صورتكم"><div class="moi-img"><svg aria-hidden="true"><use href="#pers"/></svg></div><span class="etiq">أنتم <span class="niveau" aria-hidden="true"><i style="height:40%"></i><i style="height:90%"></i><i style="height:60%"></i><i style="height:30%"></i></span></span></div>
+          <div class="bascules">
+            <button class="bascule" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>الميكروفون</button>
+            <button class="bascule" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-video-off"/></svg>الكاميرا مغلقة</button>
+          </div>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>الدخول إلى الفيديو</a>
+          <p class="note-enreg"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>لا يُسجَّل أي شيء.</p>
+        </div>
+      </div></div>
+      <p class="legende">Tout s'inverse (étiquette «&nbsp;Vous&nbsp;» à droite, micro à droite). Ici la caméra a été coupée avant d'entrer&nbsp;: le bouton devient gris clair, son icône est barrée et son mot change («&nbsp;Caméra coupée&nbsp;»)&nbsp;: jamais la couleur seule. L'aperçu, lui, garderait l'image en arrière (non dessiné).</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>1d. Caméra refusée, micro accepté, Nuit et safran, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="night-saffron" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">KA</span><div class="who"><p class="c-nom">Karim Alaoui</p><p class="c-metier">Coach sportif</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="c-main">
+          <div><h1 class="h1">Votre visio</h1><p class="quand"><strong>Mercredi 16 décembre, 8 h 30</strong> (heure du Maroc, GMT)</p></div>
+          <div class="apercu"><div class="attente"><svg class="ic" aria-hidden="true"><use href="#i-video-off"/></svg><span>Caméra coupée</span></div></div>
+          <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>La caméra n'est pas autorisée. Vous pouvez entrer sans caméra&nbsp;: Karim Alaoui vous entendra.</span></p>
+          <p class="small muted">Pour l'autoriser, ouvrez les réglages du site dans votre navigateur (souvent le cadenas à côté de l'adresse), puis réessayez.</p>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Entrer sans caméra</a>
+          <a class="btn btn-secondary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Réessayer</a>
+        </div>
+      </div></div>
+      <p class="legende">L'action principale devient «&nbsp;Entrer sans caméra&nbsp;» (audio seul). «&nbsp;Réessayer&nbsp;» relance la demande (si le navigateur a retenu le refus, il faut passer par ses réglages&nbsp;: c'est dit).</p>
+    </figure>
+
+    <figure>
+      <figcaption>1e. Micro et caméra refusés, Encre, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="ink" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">YB</span><div class="who"><p class="c-nom">Yasmine Berrada</p><p class="c-metier">Coach en orientation</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="c-main">
+          <div><h1 class="h1">Votre visio</h1><p class="quand"><strong>Mercredi 16 décembre, 18 h 00</strong> (heure du Maroc, GMT)</p></div>
+          <div class="apercu"><div class="attente"><svg class="ic" aria-hidden="true"><use href="#i-mic-off"/></svg><span>Micro et caméra coupés</span></div></div>
+          <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Le micro et la caméra ne sont pas autorisés. Sans micro, Yasmine Berrada ne pourra pas vous entendre.</span></p>
+          <p class="small muted">Pour les autoriser, ouvrez les réglages du site dans votre navigateur (souvent le cadenas à côté de l'adresse), puis réessayez.</p>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Réessayer</a>
+          <a class="link" href="#" style="justify-content:center">Entrer quand même</a>
+        </div>
+      </div></div>
+      <p class="legende">Sans micro, entrer n'a presque pas de sens&nbsp;: «&nbsp;Réessayer&nbsp;» passe en principal, «&nbsp;Entrer quand même&nbsp;» reste possible en lien (le client voit et entend le professionnel).</p>
+    </figure>
+
+    <figure>
+      <figcaption>1f. Caméra ou micro occupé par une autre appli, puis «&nbsp;Connexion…&nbsp;», Argile</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="c-main">
+          <div><h1 class="h1">Votre visio</h1><p class="quand"><strong>Mercredi 16 décembre, 16 h 00</strong> (heure du Maroc, GMT)</p></div>
+          <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Votre caméra ou votre micro ne répond pas. Une autre appli l'utilise peut-être&nbsp;: fermez-la, puis réessayez.</span></p>
+          <div class="apercu"><div class="moi-img"><svg aria-hidden="true"><use href="#pers"/></svg></div><span class="etiq">Vous</span></div>
+        </main>
+        <div class="actionbar">
+          <span class="btn btn-primary btn-block" role="button" aria-disabled="true">Connexion…</span>
+          <p class="note-enreg"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Rien n'est enregistré.</p>
+        </div>
+      </div></div>
+      <p class="legende">Deux états en un dessin&nbsp;: en haut, le message si l'appareil est occupé (bouton «&nbsp;Réessayer&nbsp;» comme en 1e)&nbsp;; en bas, le bouton après un appui sur «&nbsp;Entrer&nbsp;»&nbsp;: «&nbsp;Connexion…&nbsp;», inactif, jusqu'à l'arrivée dans la salle (une à trois secondes).</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 2. SALLE, TÉLÉPHONE =========================================================== -->
+  <h2 class="section">2. Téléphone&nbsp;: la salle (sombre, la même pour tous)</h2>
+  <p class="section-note">L'image de l'autre personne occupe l'écran, <strong>entière</strong> (jamais coupée&nbsp;: un prof peut montrer une feuille). Sa propre image en petit dans le coin. En bas, trois gros boutons ronds avec leur mot&nbsp;: «&nbsp;Micro&nbsp;», «&nbsp;Caméra&nbsp;», «&nbsp;Raccrocher&nbsp;». Rien d'autre&nbsp;: pas de discussion écrite, pas de partage d'écran, pas d'enregistrement.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Seul dans la salle&nbsp;: en attente du professionnel, français</figcaption>
+      <div class="tel"><div class="ecran salle" lang="fr" dir="ltr">
+        <h1 class="sr">Visio avec Nadia Tazi</h1>
+        <div class="v-autre">
+          <div class="v-img portrait" style="background:radial-gradient(120% 90% at 50% 20%,#5E6E80 0%,#34404D 60%,#222A33 100%)"><svg aria-hidden="true"><use href="#pers"/></svg></div>
+          <span class="v-nom" style="inset-block-start:.75em;inset-block-end:auto">Vous</span>
+          <p class="v-attente" role="status"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>En attente de Nadia Tazi. Restez sur cette page&nbsp;: la visio commence dès son arrivée.</span></p>
+        </div>
+        <div class="ctrls" role="group" aria-label="Commandes de la visio">
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span>Micro</button>
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg></span>Caméra</button>
+          <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>Raccrocher</button>
+        </div>
+      </div></div>
+      <p class="legende">Tant que l'autre n'est pas là, sa propre image prend toute la place, avec un message. Dès son arrivée, la page l'annonce au lecteur d'écran («&nbsp;Nadia Tazi a rejoint la visio.&nbsp;») et passe à 2b. Aucun son.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2b. Les deux sont là, français (vue du client)</figcaption>
+      <div class="tel"><div class="ecran salle" lang="fr" dir="ltr">
+        <h1 class="sr">Visio avec Nadia Tazi</h1>
+        <div class="v-autre">
+          <div class="v-img"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">Nadia Tazi</span></div>
+          <div class="v-moi" aria-label="Votre image"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">Vous</span></div>
+        </div>
+        <div class="ctrls" role="group" aria-label="Commandes de la visio">
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span>Micro</button>
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg></span>Caméra</button>
+          <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>Raccrocher</button>
+        </div>
+      </div></div>
+      <p class="legende">Le professionnel filme en largeur depuis son ordinateur&nbsp;: sur un téléphone tenu droit, son image est entière, avec du noir au-dessus et en dessous. Les boutons sont de 56&nbsp;px, écartés de 12&nbsp;px au moins.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2c. Arabe&nbsp;: micro coupé, caméra de l'autre coupée</figcaption>
+      <div class="tel"><div class="ecran salle" lang="ar" dir="rtl">
+        <h1 class="sr">فيديو مع نادية التازي</h1>
+        <div class="v-autre">
+          <div class="v-sans"><span class="v-ini" aria-hidden="true">ن ت</span><span>نادية التازي</span><span class="small" style="color:#B8B8C2;display:inline-flex;gap:.35em;align-items:center"><svg class="ic" aria-hidden="true"><use href="#i-video-off"/></svg>الكاميرا مغلقة</span></div>
+          <div class="v-moi" aria-label="صورتكم"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom"><svg class="ic" aria-hidden="true"><use href="#i-mic-off"/></svg>أنتم</span></div>
+        </div>
+        <div class="ctrls" role="group" aria-label="أزرار الفيديو">
+          <button class="ctrl" aria-pressed="false"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic-off"/></svg></span>الميكروفون مغلق</button>
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg></span>الكاميرا</button>
+          <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>مغادرة</button>
+        </div>
+      </div></div>
+      <p class="legende">De droite à gauche&nbsp;: micro à droite, «&nbsp;Raccrocher&nbsp;» à gauche, sa propre image en haut à gauche. Un bouton coupé devient clair avec une icône barrée et change de mot. Une caméra coupée montre les initiales et «&nbsp;Caméra coupée&nbsp;»&nbsp;: la séance continue en audio.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>2d. Téléphone tourné en largeur, français</figcaption>
+      <div class="tel paysage"><div class="ecran salle paysage" lang="fr" dir="ltr">
+        <div class="v-autre">
+          <div class="v-img" style="width:auto;height:100%;max-height:340px"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">Nadia Tazi</span></div>
+          <div class="v-moi"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">Vous</span></div>
+        </div>
+        <div class="ctrls" role="group" aria-label="Commandes de la visio">
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span>Micro</button>
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg></span>Caméra</button>
+          <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>Raccrocher</button>
+        </div>
+      </div></div>
+      <p class="legende">En largeur, les trois boutons passent en colonne sur le côté (à gauche en arabe), pour laisser toute la hauteur à l'image. Même ordre de lecture.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 3. ORDINATEUR =========================================================== -->
+  <h2 class="section">3. Ordinateur&nbsp;: l'entrée du professionnel et la salle</h2>
+  <p class="section-note">Le professionnel arrive depuis son rendez-vous (P6, partie 6). L'entrée garde son thème, sans le menu de côté (une seule chose à faire), avec «&nbsp;Retour au rendez-vous&nbsp;» en haut. La salle remplit la fenêtre&nbsp;; en sortant, on revient au rendez-vous. Aucune mention de fuseau.</p>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>3a. Entrée du professionnel, Argile, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/rendez-vous/8f2c…/visio</div></div>
+        <div class="ecran pj-desk" data-theme="clay" lang="fr" dir="ltr">
+          <div class="haut"><a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Retour au rendez-vous</a></div>
+          <main class="corps">
+            <div class="apercu large" aria-label="Votre image"><div class="moi-img"><svg aria-hidden="true" style="width:46%"><use href="#pers"/></svg></div><span class="etiq">Vous <span class="niveau" aria-hidden="true"><i style="height:30%"></i><i style="height:80%"></i><i style="height:50%"></i><i style="height:20%"></i></span></span></div>
+            <div class="panneau">
+              <h1 class="h1">Visio avec Youssef El Idrissi</h1>
+              <p class="quand"><strong>Mercredi 16 décembre, 16 h 00 – 17 h 00</strong></p>
+              <div class="bascules">
+                <button class="bascule" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Micro</button>
+                <button class="bascule" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Caméra</button>
+              </div>
+              <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Entrer dans la visio</a>
+              <p class="note-enreg"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Rien n'est enregistré.</p>
+            </div>
+          </main>
+        </div>
+      </div>
+      <p class="legende">Sur ordinateur, l'autorisation de la caméra est le plus souvent déjà donnée une fois pour toutes&nbsp;: l'aperçu s'affiche tout de suite. Le client voit le même écran sur ordinateur, avec l'en-tête du professionnel en haut et «&nbsp;(heure du Maroc, GMT)&nbsp;».</p>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>3b. Salle, ordinateur, français (vue du professionnel)</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/rendez-vous/8f2c…/visio</div></div>
+        <div class="ecran salle salle-desk" lang="fr" dir="ltr">
+          <h1 class="sr">Visio avec Youssef El Idrissi</h1>
+          <div class="v-autre">
+            <div class="v-img" style="aspect-ratio:3/4;width:auto;height:520px;border-radius:12px;background:radial-gradient(120% 90% at 50% 25%,#7C8A6A 0%,#4C5640 55%,#262B20 100%)"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">Youssef El Idrissi</span></div>
+            <div class="v-moi" aria-label="Votre image"><svg aria-hidden="true" style="width:55%"><use href="#pers"/></svg><span class="v-nom">Vous</span></div>
+          </div>
+          <div class="ctrls" role="group" aria-label="Commandes de la visio">
+            <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span>Micro</button>
+            <button class="ctrl is-focus" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg></span>Caméra</button>
+            <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>Raccrocher</button>
+          </div>
+        </div>
+      </div>
+      <p class="legende">Le client filme souvent avec son téléphone tenu droit&nbsp;: son image est en hauteur, entière, centrée. Sa propre image en bas à droite (à gauche en arabe). Contour blanc de 3&nbsp;px au clavier (ici sur «&nbsp;Caméra&nbsp;»). Tab passe Micro → Caméra → Raccrocher&nbsp;; aucun raccourci clavier caché.</p>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>3c. Entrée du professionnel, Nuit et safran, arabe</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/rendez-vous/31ab…/visio</div></div>
+        <div class="ecran pj-desk" data-theme="night-saffron" lang="ar" dir="rtl">
+          <div class="haut"><a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>العودة إلى الموعد</a></div>
+          <main class="corps">
+            <div class="apercu large" aria-label="صورتكم"><div class="moi-img"><svg aria-hidden="true" style="width:46%"><use href="#pers"/></svg></div><span class="etiq">أنتم</span></div>
+            <div class="panneau">
+              <h1 class="h1">فيديو مع <bdi>Salma Bennani</bdi></h1>
+              <p class="quand"><strong>الأربعاء 16 دجنبر، 08:30 – 09:30</strong></p>
+              <div class="bascules">
+                <button class="bascule" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>الميكروفون</button>
+                <button class="bascule" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>الكاميرا</button>
+              </div>
+              <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>الدخول إلى الفيديو</a>
+              <p class="note-enreg"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>لا يُسجَّل أي شيء.</p>
+            </div>
+          </main>
+        </div>
+      </div>
+      <p class="legende">Aperçu à droite, commandes à gauche. Le nom du client écrit en lettres latines est isolé (<code>&lt;bdi&gt;</code>) dans la phrase arabe.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 4. RÉSEAU FAIBLE ET ERREURS =========================================================== -->
+  <h2 class="section">4. Réseau faible, navigateur qui ne convient pas, visio pas ouverte (ticket 022-e)</h2>
+  <p class="section-note">Chaque message dit ce qui se passe, puis quoi faire, sans accuser. Dans la salle&nbsp;: messages sur fond sombre. Avant la salle&nbsp;: pages aux couleurs du professionnel (on sait chez qui on est), sauf le lien plus valable, aux couleurs du produit (on ne sait plus).</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>4a. Connexion faible (la sienne), français</figcaption>
+      <div class="tel"><div class="ecran salle" lang="fr" dir="ltr">
+        <p class="r-bandeau" role="status"><svg class="ic" aria-hidden="true"><use href="#i-signal"/></svg><span>Votre connexion est faible. Coupez votre caméra pour mieux entendre.</span></p>
+        <div class="v-autre">
+          <div class="v-img"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">Nadia Tazi</span></div>
+          <div class="v-moi" style="inset-block-start:.75em"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">Vous</span></div>
+        </div>
+        <div class="ctrls" role="group" aria-label="Commandes de la visio">
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span>Micro</button>
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg></span>Caméra</button>
+          <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>Raccrocher</button>
+        </div>
+      </div></div>
+      <p class="legende">L'image baisse d'elle-même en qualité (540p au plus). Si ça ne suffit pas, le bandeau conseille de couper la caméra&nbsp;: un geste, le bouton juste en dessous. Il disparaît quand la connexion revient. Si c'est la connexion de l'autre&nbsp;: «&nbsp;La connexion de Nadia Tazi est faible. Son image peut se figer.&nbsp;»</p>
+    </figure>
+
+    <figure>
+      <figcaption>4b. Connexion perdue&nbsp;: reconnexion automatique, arabe</figcaption>
+      <div class="tel"><div class="ecran salle" lang="ar" dir="rtl">
+        <div class="v-autre">
+          <div class="v-img fige"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">نادية التازي</span></div>
+          <div class="r-voile"><div class="boite" role="status"><span class="tourne" aria-hidden="true"></span><span>انقطع الاتصال. جارٍ إعادة الاتصال…</span></div></div>
+        </div>
+        <div class="ctrls" role="group" aria-label="أزرار الفيديو">
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span>الميكروفون</button>
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg></span>الكاميرا</button>
+          <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>مغادرة</button>
+        </div>
+      </div></div>
+      <p class="legende">La page essaie seule de revenir (sans rien demander). La dernière image reste, grisée. «&nbsp;Raccrocher&nbsp;» reste utilisable. Sans animation si le téléphone demande moins d'animations.</p>
+    </figure>
+
+    <figure>
+      <figcaption>4c. La reconnexion a échoué, français</figcaption>
+      <div class="tel"><div class="ecran salle" lang="fr" dir="ltr">
+        <main class="info-page">
+          <span class="rond-ic" style="background:#2E2E36;color:#F2C14E" aria-hidden="true"><svg class="ic"><use href="#i-signal"/></svg></span>
+          <h1 tabindex="-1" class="is-focus">La connexion a été coupée</h1>
+          <p>Vérifiez votre réseau, puis réessayez.</p>
+        </main>
+        <div class="ctrls" style="flex-direction:column;align-items:stretch;padding-inline:1em">
+          <a class="btn btn-room" href="#"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Réessayer</a>
+        </div>
+      </div></div>
+      <p class="legende">Après environ 30 secondes sans réussir à revenir. «&nbsp;Réessayer&nbsp;» rentre directement dans la salle (sans repasser par l'entrée) tant que la visio est ouverte. Le titre reçoit le focus.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>4d. Ouvert dans le navigateur d'une appli qui ne permet pas la visio, Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="info-page">
+          <span class="rond-ic" aria-hidden="true"><svg class="ic"><use href="#i-browser"/></svg></span>
+          <h1>Ouvrez ce lien dans Chrome ou Safari</h1>
+          <p>Ce navigateur ne permet pas la visio. Copiez le lien, puis collez-le dans Chrome ou Safari.</p>
+          <p class="small">Ou cherchez «&nbsp;Ouvrir dans le navigateur&nbsp;» dans le menu de cette appli.</p>
+          <p class="msg msg-ok" role="status" style="text-align:start"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Lien copié. Collez-le dans Chrome ou Safari.</span></p>
+        </main>
+        <div class="actionbar"><a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copier le lien</a></div>
+      </div></div>
+      <p class="legende">Vu <strong>avant</strong> toute demande d'autorisation. Le message vert apparaît après un appui sur «&nbsp;Copier le lien&nbsp;». Le lien copié est le même lien personnel&nbsp;: il marche aussitôt dans l'autre navigateur.</p>
+    </figure>
+
+    <figure>
+      <figcaption>4e. Trop tôt (bouton du rappel de la veille), Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="info-page">
+          <span class="rond-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+          <h1>La visio n'est pas encore ouverte</h1>
+          <p>Elle ouvrira le mercredi 16 décembre à 15 h 45 (heure du Maroc, GMT).</p>
+          <p>Revenez à ce moment-là avec le bouton «&nbsp;Rejoindre la visio&nbsp;» de votre rappel.</p>
+          <section class="card recap" aria-label="Votre rendez-vous">
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mercredi 16 décembre</strong></p>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span><strong>16 h 00</strong> (heure du Maroc, GMT)</span></p>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Pas de bouton&nbsp;: rien à faire maintenant. Si la page reste ouverte jusqu'à l'heure d'ouverture, elle passe seule à l'écran d'entrée (1a), et l'annonce («&nbsp;La visio est ouverte.&nbsp;») (question 4). Côté professionnel, même page sans «&nbsp;(heure du Maroc, GMT)&nbsp;».</p>
+    </figure>
+
+    <figure>
+      <figcaption>4f. Rendez-vous terminé, Encre, arabe</figcaption>
+      <div class="tel"><div class="ecran" data-theme="ink" lang="ar" dir="rtl">
+        <header class="c-head"><span class="avatar" aria-hidden="true">ي ب</span><div class="who"><p class="c-nom">ياسمين برادة</p><p class="c-metier">مدربة في التوجيه</p></div><a class="link lang" href="#" lang="fr" hreflang="fr">Français</a></header>
+        <main class="info-page">
+          <span class="rond-ic gris" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <h1>انتهى هذا الموعد</h1>
+          <p>لم يعد الفيديو متاحًا.</p>
+        </main>
+      </div></div>
+      <p class="legende">Plus de 30 minutes après la fin. Pour le client, ce cas se confond avec le lien plus valable (4h), car son lien expire au même moment&nbsp;; il reste pour le professionnel (page ouverte depuis longtemps). Une séance en cours n'est jamais coupée à cette heure-là&nbsp;: on ne peut seulement plus entrer.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>4g. Rendez-vous annulé, Nuit et safran, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="night-saffron" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">KA</span><div class="who"><p class="c-nom">Karim Alaoui</p><p class="c-metier">Coach sportif</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="info-page">
+          <span class="rond-ic gris" aria-hidden="true"><svg class="ic"><use href="#i-x"/></svg></span>
+          <h1>Ce rendez-vous a été annulé</h1>
+          <p>La visio n'aura pas lieu.</p>
+        </main>
+        <div class="actionbar"><a class="btn btn-primary btn-block" href="#">Choisir un autre créneau</a></div>
+      </div></div>
+      <p class="legende">Annulé par l'un ou par l'autre&nbsp;: même page. Une seule suite, comme sur C4&nbsp;: la page de réservation du même professionnel. Côté professionnel&nbsp;: «&nbsp;Retour au rendez-vous&nbsp;» à la place.</p>
+    </figure>
+
+    <figure>
+      <figcaption>4h. Lien plus valable (expiré ou inconnu), couleurs du produit</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr" dir="ltr">
+        <header class="nf-entete"><a class="p-logo" href="#" aria-label="Rendo"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a></header>
+        <main class="nf-main">
+          <div class="nf-bloc" lang="fr"><h1 class="nf-titre">Ce lien n'est plus valable</h1><p class="nf-texte">Les liens des rappels ne marchent plus après le rendez-vous. Pour un nouveau rendez-vous, utilisez le lien de réservation de votre professionnel.</p></div>
+          <div class="nf-bloc" lang="ar" dir="rtl"><h2 class="nf-titre">هذا الرابط لم يعد صالحًا</h2><p class="nf-texte">لا تعمل روابط التذكيرات بعد انتهاء الموعد. لحجز موعد جديد، استعملوا رابط الحجز الخاص بمن حجزتم عنده.</p></div>
+        </main>
+      </div></div>
+      <p class="legende">Exactement la page de C4 (planche 3a), mêmes textes&nbsp;: un seul composant. On ne dit pas si le lien a expiré ou n'a jamais existé. Les deux langues si la langue du visiteur n'est pas connue.</p>
+    </figure>
+
+    <figure>
+      <figcaption>4i. Déjà deux personnes dans la salle, Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="info-page">
+          <span class="rond-ic err" aria-hidden="true"><svg class="ic"><use href="#i-users"/></svg></span>
+          <h1>Il y a déjà deux personnes dans cette visio</h1>
+          <p>Si vous l'avez ouverte sur un autre appareil, quittez-la d'abord.</p>
+        </main>
+        <div class="actionbar"><a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Réessayer</a></div>
+      </div></div>
+      <p class="legende">Cas rare (le client a ouvert le lien sur son téléphone et sur son ordinateur). La salle n'accepte jamais une troisième personne.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>4j. Après «&nbsp;Raccrocher&nbsp;», Argile, français (client)</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="info-page">
+          <span class="rond-ic" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <h1 tabindex="-1" class="is-focus">Vous avez quitté la visio</h1>
+          <p>Vous pouvez fermer cette page.</p>
+          <a class="btn btn-secondary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Revenir dans la visio</a>
+        </main>
+      </div></div>
+      <p class="legende">Raccrocher ne demande pas de confirmation (question 5)&nbsp;: une erreur se rattrape par «&nbsp;Revenir dans la visio&nbsp;» (à contour), tant que la visio est ouverte. Professionnel&nbsp;: «&nbsp;Retour au rendez-vous&nbsp;» (plein) et «&nbsp;Revenir dans la visio&nbsp;».</p>
+    </figure>
+
+    <figure>
+      <figcaption>4k. L'autre personne est partie, français</figcaption>
+      <div class="tel"><div class="ecran salle" lang="fr" dir="ltr">
+        <div class="v-autre">
+          <div class="v-img portrait" style="background:radial-gradient(120% 90% at 50% 20%,#5E6E80 0%,#34404D 60%,#222A33 100%)"><svg aria-hidden="true"><use href="#pers"/></svg></div>
+          <span class="v-nom" style="inset-block-start:.75em;inset-block-end:auto">Vous</span>
+          <p class="v-attente" role="status"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Nadia Tazi a quitté la visio. Vous pouvez attendre son retour ici.</span></p>
+        </div>
+        <div class="ctrls" role="group" aria-label="Commandes de la visio">
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span>Micro</button>
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg></span>Caméra</button>
+          <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>Raccrocher</button>
+        </div>
+      </div></div>
+      <p class="legende">Comme 2a, avec un autre message. Si l'autre a seulement perdu le réseau, il revient tout seul et la page repasse à 2b.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 5. POLICE AGRANDIE, PETIT ÉCRAN =========================================================== -->
+  <h2 class="section">5. Police agrandie (200&nbsp;%) et petit écran (320&nbsp;px)</h2>
+  <p class="section-note">Les ronds des boutons gardent leur taille (56&nbsp;px)&nbsp;; leurs mots grandissent et passent à la ligne. Sur l'écran d'entrée, l'aperçu rapetisse pour que le texte et le bouton restent atteignables&nbsp;; le bouton n'est plus fixé en bas, il suit le texte.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>5a. Entrée, 320&nbsp;px, police à 200&nbsp;%, français (début de page)</figcaption>
+      <div class="tel w320"><div class="ecran x2" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><div class="who"><p class="c-nom">Nadia Tazi</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="c-main">
+          <div><h1 class="h1">Votre visio</h1><p class="quand"><strong>Mercredi 16 décembre, 16 h 00</strong> (heure du Maroc, GMT)</p></div>
+          <div class="apercu" style="aspect-ratio:16/9"><div class="moi-img"><svg aria-hidden="true"><use href="#pers"/></svg></div><span class="etiq" style="font-size:.6em">Vous</span></div>
+          <div class="bascules" style="grid-template-columns:1fr">
+            <button class="bascule" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Micro</button>
+            <button class="bascule" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Caméra</button>
+          </div>
+          <a class="btn btn-primary btn-block" href="#">Entrer dans la visio</a>
+        </main>
+      </div></div>
+      <p class="legende">Les initiales de l'en-tête et le métier disparaissent sous 20&nbsp;em (règle de C1 à C4). Les deux boutons Micro et Caméra passent l'un sous l'autre. On fait défiler&nbsp;; aucun défilement de côté.</p>
+    </figure>
+
+    <figure>
+      <figcaption>5b. Salle, 320&nbsp;px, police à 200&nbsp;%, arabe</figcaption>
+      <div class="tel w320"><div class="ecran salle x2" lang="ar" dir="rtl">
+        <div class="v-autre">
+          <div class="v-img"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom" style="font-size:.55em">نادية التازي</span></div>
+          <div class="v-moi" style="width:72px"><svg aria-hidden="true"><use href="#pers"/></svg></div>
+        </div>
+        <div class="ctrls" role="group" aria-label="أزرار الفيديو">
+          <button class="ctrl" aria-pressed="false"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic-off"/></svg></span>الميكروفون مغلق</button>
+          <button class="ctrl" aria-pressed="false"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video-off"/></svg></span>الكاميرا مغلقة</button>
+          <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>مغادرة</button>
+        </div>
+      </div></div>
+      <p class="legende">Les trois boutons se partagent la largeur&nbsp;; les mots passent sur deux lignes. Sa propre image rapetisse (72&nbsp;px) et perd l'étiquette «&nbsp;Vous&nbsp;» (le nom reste lu par le lecteur d'écran). Les noms sur l'image ne grossissent pas au-delà de 18&nbsp;px pour ne pas cacher le visage.</p>
+    </figure>
+
+    <figure>
+      <figcaption>5c. Noms très longs, 360&nbsp;px, français</figcaption>
+      <div class="tel"><div class="ecran salle" lang="fr" dir="ltr">
+        <div class="v-autre">
+          <div class="v-img"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">Fatima-Zahra Benjelloun El Ouazzani Chahdi Lamrani</span></div>
+          <div class="v-moi"><svg aria-hidden="true"><use href="#pers"/></svg><span class="v-nom">Vous</span></div>
+          <p class="v-attente" style="inset-block-end:auto;inset-block-start:9em" role="status"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Fatima-Zahra Benjelloun El Ouazzani Chahdi Lamrani a rejoint la visio.</span></p>
+        </div>
+        <div class="ctrls" role="group" aria-label="Commandes de la visio">
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span>Micro</button>
+          <button class="ctrl" aria-pressed="true"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg></span>Caméra</button>
+          <button class="ctrl raccrocher"><span class="rond"><svg class="ic" aria-hidden="true"><use href="#i-hangup"/></svg></span>Raccrocher</button>
+        </div>
+      </div></div>
+      <p class="legende">Le nom passe à la ligne dans son étiquette, jamais de «&nbsp;…&nbsp;». Le message d'arrivée (visible 4 secondes, toujours lu par le lecteur d'écran) est montré ici pour la longueur.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 6. BOUTONS « REJOINDRE LA VISIO » (022-d) =========================================================== -->
+  <h2 class="section">6. Les boutons «&nbsp;Rejoindre la visio&nbsp;» sur C4 et P6, et l'agenda (ticket 022-d)</h2>
+  <p class="section-note">Ils remplacent les zones jaunes des maquettes de l'étape 5. Pour un rendez-vous en visio&nbsp;: <strong>avant</strong> l'ouverture, une phrase dit à quelle heure la visio ouvrira, sur cette même page&nbsp;; <strong>pendant</strong> (15 minutes avant le début jusqu'à 30 minutes après la fin), «&nbsp;Rejoindre la visio&nbsp;» est le bouton plein, en haut de la barre&nbsp;; <strong>après</strong>, plus rien. Le bouton apparaît tout seul à l'heure d'ouverture si la page est restée ouverte. Tant que la visio est cachée (interrupteur), rien de tout cela.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>6a. C4 avant l'ouverture (la veille), Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="c-main">
+          <h1 class="h1">Votre rendez-vous</h1>
+          <section class="card recap" aria-label="Votre rendez-vous">
+            <div class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></div>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mercredi 16 décembre</strong></p>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span><strong>16 h 00</strong> (heure du Maroc, GMT)</span></p>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>Visio</strong></p>
+          </section>
+          <p class="visio-ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>La visio ouvrira à 15 h 45 (heure du Maroc, GMT), sur cette page. Rien à installer.</span></p>
+          <p class="question">Confirmez ce rendez-vous, ou annulez-le si vous n'êtes plus disponible.</p>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Je confirme</a>
+          <a class="btn btn-cancel btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annuler le rendez-vous</a>
+        </div>
+      </div></div>
+      <p class="legende">Rien ne change dans la barre&nbsp;; la phrase sous la carte dit où et quand la visio s'ouvrira.</p>
+    </figure>
+
+    <figure>
+      <figcaption>6b. C4 dans la fenêtre, avant le début, Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="c-head"><span class="avatar" aria-hidden="true">NT</span><div class="who"><p class="c-nom">Nadia Tazi</p><p class="c-metier">Professeure de mathématiques</p></div><a class="link lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="c-main">
+          <h1 class="h1">Votre rendez-vous</h1>
+          <section class="card recap" aria-label="Votre rendez-vous">
+            <div class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></div>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mercredi 16 décembre</strong></p>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span><strong>16 h 00</strong> (heure du Maroc, GMT)</span></p>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>Visio</strong></p>
+          </section>
+          <p class="visio-ligne" role="status"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>La visio est ouverte. Rien à installer.</span></p>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Rejoindre la visio</a>
+          <a class="btn btn-cancel btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annuler le rendez-vous</a>
+        </div>
+      </div></div>
+      <p class="legende">«&nbsp;Rejoindre la visio&nbsp;» devient le seul bouton plein&nbsp;; «&nbsp;Je confirme&nbsp;» disparaît (venir suffit, question 3). «&nbsp;Annuler&nbsp;» reste, à contour, jusqu'à l'heure de début.</p>
+    </figure>
+
+    <figure>
+      <figcaption>6c. C4 après le début, dans la fenêtre, Encre, arabe</figcaption>
+      <div class="tel"><div class="ecran" data-theme="ink" lang="ar" dir="rtl">
+        <header class="c-head"><span class="avatar" aria-hidden="true">ي ب</span><div class="who"><p class="c-nom">ياسمين برادة</p><p class="c-metier">مدربة في التوجيه</p></div><a class="link lang" href="#" lang="fr" hreflang="fr">Français</a></header>
+        <main class="c-main">
+          <h1 class="h1">موعدكم</h1>
+          <section class="card recap" aria-label="موعدكم">
+            <div class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مؤكَّد</span></div>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>الأربعاء 16 دجنبر</strong></p>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span><strong>18:00</strong> (بتوقيت المغرب، GMT)</span></p>
+            <p class="recap-line"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>فيديو</strong></p>
+          </section>
+          <p class="visio-ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>الفيديو مفتوح الآن، دون تثبيت أي شيء.</span></p>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>الانضمام إلى الفيديو</a>
+        </div>
+      </div></div>
+      <p class="legende">Après l'heure de début&nbsp;: plus d'annulation, le bouton reste seul. La phrase «&nbsp;Votre rendez-vous a commencé…&nbsp;» de l'étape 5 est remplacée, pour la visio, par «&nbsp;La visio est ouverte&nbsp;». Même mot que le bouton du rappel («&nbsp;الانضمام إلى الفيديو&nbsp;»).</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>6d. P6 dans la fenêtre, avant le début, ordinateur, Argile, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/rendez-vous/8f2c…</div></div>
+        <div class="ecran pro-desk" data-theme="clay" lang="fr" dir="ltr">
+          <nav class="side" aria-label="Menu principal">
+            <a class="logo" href="#" aria-label="Rendo, votre agenda"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a>
+            <ul class="nav">
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</a></li>
+            </ul>
+          </nav>
+          <main class="main">
+            <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Votre agenda</a>
+            <div class="tete">
+              <div class="tete-nom">
+                <h1 class="h1">Youssef El Idrissi</h1>
+                <div class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span><span class="tag tag-video"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio ouverte</span></div>
+              </div>
+              <div class="tete-btns">
+                <a class="btn btn-primary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Rejoindre la visio</a>
+                <a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annuler le rendez-vous</a>
+              </div>
+            </div>
+            <div class="cols">
+              <section class="card" aria-labelledby="d1">
+                <h2 id="d1">Rendez-vous</h2>
+                <div class="lignes">
+                  <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mercredi 16 décembre</strong></p>
+                  <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>16 h 00 – 17 h 00</strong></p>
+                  <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>Visio</strong></p>
+                  <p class="visio-ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>La visio est ouverte.</span></p>
+                </div>
+              </section>
+              <section class="card" aria-labelledby="d2"><h2 id="d2">Messages WhatsApp</h2><p class="muted small">(carte de l'étape 5, inchangée)</p></section>
+            </div>
+          </main>
+        </div>
+      </div>
+      <p class="legende">«&nbsp;Rejoindre la visio&nbsp;» (plein) au bout de la ligne du nom, avant «&nbsp;Annuler&nbsp;» (à contour, croix)&nbsp;: deux formes différentes, aucun risque de confusion. L'étiquette «&nbsp;Visio ouverte&nbsp;» est la même que dans l'agenda (6g). Avant l'ouverture, la ligne dit «&nbsp;La visio ouvrira à 15 h 45, sur cette page.&nbsp;» (sans mention de fuseau) et seul «&nbsp;Annuler&nbsp;» est là.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>6e. P6 dans la fenêtre, téléphone, Nuit et safran, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="night-saffron" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à l'agenda"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1">Rendez-vous</p></header>
+        <main class="content">
+          <div class="tete-nom">
+            <h1 class="h1">Salma Bennani</h1>
+            <div class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span><span class="tag tag-video"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio ouverte</span></div>
+          </div>
+          <section class="card">
+            <div class="lignes">
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>Mercredi 16 décembre</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>8 h 30 – 9 h 30</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>Visio</strong></p>
+              <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tel-num">+212 7 01 22 33 44</span></p>
+            </div>
+          </section>
+          <p class="muted small">(carte «&nbsp;Messages WhatsApp&nbsp;» de l'étape 5, inchangée)</p>
+        </main>
+        <div class="actionbar">
+          <a class="btn btn-primary btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Rejoindre la visio</a>
+          <a class="btn btn-cancel btn-block" href="#"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annuler le rendez-vous</a>
+        </div>
+      </div></div>
+      <p class="legende">Dans l'appli, hors du bureau&nbsp;: «&nbsp;Rejoindre la visio&nbsp;» au-dessus de «&nbsp;Annuler&nbsp;», à portée du pouce. Après le début, il reste seul.</p>
+    </figure>
+
+    <figure>
+      <figcaption>6f. P6 avant l'ouverture, téléphone, Argile, arabe (extrait)</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="ar" dir="rtl" style="padding:1em">
+        <section class="card">
+          <div class="lignes">
+            <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>الأربعاء 16 دجنبر</strong></p>
+            <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><strong>16:00 – 17:00</strong></p>
+            <p class="ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><strong>فيديو</strong></p>
+            <p class="visio-ligne"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>سيُفتح الفيديو على الساعة 15:45، في هذه الصفحة.</span></p>
+          </div>
+        </section>
+      </div></div>
+      <p class="legende">Côté professionnel, l'heure d'ouverture sans aucune mention de fuseau (décision 26).</p>
+    </figure>
+
+    <figure>
+      <figcaption>6g. Agenda (P5), affichage Jour&nbsp;: visio ouverte, Argile, français (extrait)</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr" style="padding:1em">
+        <ul class="liste">
+          <li><a class="rdv" href="#"><span class="heure">16 h 00 – 17 h 00</span><span class="tags"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Confirmé</span><span class="tag tag-video"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio ouverte</span></span><span class="client">Youssef El Idrissi</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio</span><svg class="ic chev ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+          <li><a class="rdv" href="#"><span class="heure">18 h 00 – 19 h 00</span><span class="tags"><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Réservé</span></span><span class="client">Salma Bennani</span><span class="mode"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place</span><svg class="ic chev ic-sens" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+        </ul>
+      </div></div>
+      <p class="legende">Un appui sur la ligne ouvre P6 (un geste), où «&nbsp;Rejoindre la visio&nbsp;» attend. Étiquette au mot et à l'icône, couleur douce du thème (pas une couleur d'alerte). Dans la grille de la semaine&nbsp;: l'icône caméra en tête du bloc et «&nbsp;visio ouverte&nbsp;» ajouté au nom lu.</p>
+    </figure>
+  </div>
+
+  <!-- =========================================================== 7. COULEURS DE LA SALLE =========================================================== -->
+  <h2 class="section">7. Couleurs de la salle (communes à tous, contrastes calculés à la main)</h2>
+  <p class="section-note">La salle n'a pas de thème&nbsp;: mêmes couleurs et police du système pour tous (rien à télécharger de plus). Le framboise des erreurs n'atteint que 2,7:1 sur ce fond&nbsp;: «&nbsp;Raccrocher&nbsp;» prend un framboise plus clair, comme prévu par <code>themes.md</code>.</p>
+  <table class="palette">
+    <thead><tr><th>Rôle</th><th>Variable</th><th>Couleur</th><th>Contraste</th></tr></thead>
+    <tbody>
+      <tr><td>Fond de la salle</td><td><code>--room-bg</code></td><td><span class="pastille" style="background:#141418"></span> #141418</td><td>—</td></tr>
+      <tr><td>Fond derrière l'image</td><td><code>--room-tile</code></td><td><span class="pastille" style="background:#0B0B0E"></span> #0B0B0E</td><td>—</td></tr>
+      <tr><td>Texte</td><td><code>--room-text</code></td><td><span class="pastille" style="background:#F2F2F5"></span> #F2F2F5</td><td>16,4:1 sur le fond</td></tr>
+      <tr><td>Texte secondaire</td><td><code>--room-muted</code></td><td><span class="pastille" style="background:#B8B8C2"></span> #B8B8C2</td><td>9,3:1 sur le fond</td></tr>
+      <tr><td>Bouton allumé (fond / bord / icône)</td><td><code>--room-btn</code> / <code>--room-btn-border</code></td><td><span class="pastille" style="background:#2E2E36"></span> #2E2E36 / <span class="pastille" style="background:#8A8A96"></span> #8A8A96 / icône #F2F2F5</td><td>bord 5,4:1 sur le fond&nbsp;; icône 12,1:1 sur le bouton</td></tr>
+      <tr><td>Bouton coupé (fond / icône)</td><td><code>--room-off</code></td><td><span class="pastille" style="background:#F2F2F5"></span> #F2F2F5 / icône #141418</td><td>16,4:1</td></tr>
+      <tr><td>Raccrocher (fond / icône blanche)</td><td><code>--room-hangup</code></td><td><span class="pastille" style="background:#E8476F"></span> #E8476F / #FFFFFF</td><td>fond 4,9:1 sur le fond de la salle&nbsp;; icône 3,8:1 (seuil 3:1)</td></tr>
+      <tr><td>Avertissement (bord, icône)</td><td><code>--room-warn</code></td><td><span class="pastille" style="background:#F2C14E"></span> #F2C14E sur #2A2410</td><td>9,2:1</td></tr>
+      <tr><td>Étiquette de nom sur l'image</td><td>—</td><td>#FFFFFF sur noir à 72&nbsp;%</td><td>au moins 7:1, même sur une image blanche</td></tr>
+      <tr><td>Contour du focus clavier</td><td><code>--room-focus</code></td><td>#FFFFFF, 3&nbsp;px, décalé de 3&nbsp;px</td><td>18,4:1 sur le fond</td></tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

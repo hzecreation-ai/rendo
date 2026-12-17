@@ -55,6 +55,7 @@ Aucune.
 ## Décisions
 - 2026-12-14, PO : avis — ticket trop chargé pour une taille M (entrée, salle, réseau faible, navigateur incompatible, cinq refus du serveur) ; découpage suggéré : « entrée et salle » puis « réseau faible, navigateur incompatible, erreurs ». Décision laissée à l'architecte.
 - 2026-12-14, architecte : découpé comme proposé. 022-c garde l'entrée, la salle et la caméra refusée (CA1, CA2, CA4, CA7) ; le réseau faible, le navigateur incompatible et les refus du serveur passent au nouveau ticket 022-e (S). Taille de 022-c gardée à M (construction de la salle avec LiveKit).
+- 2026-12-17, designer : maquette de C5 prête, **à valider par le porteur** : `docs/design/maquettes/c5-visio.html` (planches 0 à 3, 5 et 7 pour ce ticket) et fiche `c5-visio.md` (textes proposés avec leurs clés, à fixer par le PO ; critères 1 à 9 et 18 à 20). Couleurs de la salle fixées (planche 7). Questions 1, 2 et 5 au porteur dans `docs/design/maquettes/LISEZMOI.md`.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
