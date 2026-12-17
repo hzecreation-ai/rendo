@@ -1,6 +1,6 @@
 # Ticket 021-e — Le client ouvre son rendez-vous depuis le rappel (écran C4)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (17/12/2026), captures à valider par le porteur
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
@@ -122,7 +122,64 @@ Aucune.
 - Repère `data-hydrated` sur la barre d'actions : sert aux tests (attendre que React ait pris la main).
 - **Non vérifié** : appareil réel (Android, navigateur intégré de WhatsApp), iPhone, lecteur d'écran à la main ; arabe non relu par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert.** Les CA1 à CA5 sont tenus, le lien personnel est sûr. La QA a ajouté trois tests d'intégration et renforcé un e2e, parce que deux garde-fous n'étaient pas vraiment prouvés. CA6 attend encore la validation des captures par le porteur.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` (worktree QA, SHA fc27620) : vert. Racine 71, i18n 117, domain 419, integrations 112, db 174, jobs 2, web 363 ; build OK. Après les ajouts de la QA, `client-appointment.int.test.ts` : 14/14, joué 3 fois.
+- e2e liés (décision 43), `E2E_PORT=3520`, 4 projets (Chromium et WebKit, téléphone et ordinateur) : `votre-rendez-vous` 64/64. Avec les écrans voisins (`choisir-un-creneau`, `reserver-sans-compte`, `lien-de-langue`, `theme-du-professionnel`, `adresse-inconnue`) : 540 tests, 437 réussis, 101 sautés, **2 échecs** dans `reserver-sans-compte.spec.ts:221` (fr et ar, `chromium-phone`, `clientTimeZone` vide). Rejoué seul 3 fois : 5/5 verts à chaque fois. C'est une course dans le test (envoi avant l'hydratation), sur un fichier que ce ticket ne touche pas : → **BUG-010**, le ticket n'est pas en cause.
+
+### Critères d'acceptation
+- CA1 : ✅ Unitaires des états, e2e (réservé, confirmé, confirmation d'annulation en deux temps, commencé, passé, annulé par le pro), relecture de 7 captures sur 38 (réservé A fr téléphone, 1d C fr, 1f C ar, 1i A fr, 4b 320 px à 200 % ar, 3a fr+ar).
+- CA2 : ✅ Lien expiré, inconnu, mal formé, `JOIN_VIDEO`, ou professionnel en cours de suppression : même page « lien plus valable », dans l'identité du produit, sans dire lequel des cas (intégration et e2e). `hashAccessToken` refuse les jetons mal formés sans faire de requête.
+- CA3 : ✅ Une seule fonction `applyClientReply`. Elle donne les effets prévus : statut changé, rappels `PLANNED` passés à `SKIPPED`, rappel déjà envoyé inchangé, créneau de nouveau libre. Un rendez-vous déjà annulé par le pro ou déjà commencé ne change pas. Deux envois simultanés n'ont qu'un seul effet : **prouvé seulement par les tests ajoutés par la QA** (voir « Contre-épreuves »).
+- CA4 : ✅ « 16 h 00 (heure du Maroc, GMT) » et « 16:00 (بتوقيت المغرب، GMT) » s'affichent identiques avec un navigateur réglé sur Casablanca, Paris ou Toronto (e2e).
+- CA5 : ✅ Déjà tranché : le lien est dans le texte du message, à l'avant-dernière ligne (S-040). Rien à coder ici.
+- CA6 : ✅ Page non indexée : `noindex` sur C4 et sur « lien plus valable », `no-store`, `/rdv/` interdit dans `robots.txt`. Tests et axe verts. ⏳ Captures à valider par le porteur.
+- Ordre de langue (S-044) : ✅ cookie, puis langue du rendez-vous, puis navigateur, puis français. Rendez-vous en arabe avec un navigateur français : page en arabe, `rtl`. Le cookie l'emporte, et le lien de langue pose le cookie.
+- Textes : ✅ Comparaison par script des 25 clés avec la table du ticket, en fr et en ar : 0 écart. Insécables conformes à S-038.
+
+### Conditions de vérification
+- Trois thèmes : ✅ (captures, axe). Police à 200 % et 320 px, fr et ar : ✅. Hors ligne : ✅. Sans JavaScript : ✅. Téléphone et ordinateur : ✅. Clavier : focus vérifié par e2e ✅. Thème sombre : sans objet (décision 22).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important (corrigé par la QA, uniquement des tests) :
+- `packages/db/src/client-appointment.int.test.ts`, test « deux annulations simultanées » : **il ne prouvait rien**. Il reste vert même sans la condition `status` dans l'`updateMany`, car les deux transactions ne se chevauchaient pas. La QA a ajouté deux tests avec une barrière placée après la lecture. Ils mettent en concurrence deux annulations, puis « Je confirme » contre « J'annule ». Ils échouent sans la condition. Le code de `applyClientReply` est juste : en lecture validée, l'`UPDATE … WHERE status = <lu>` est réévalué après le verrou, puis la décision est reprise.
+- `e2e/tests/votre-rendez-vous.spec.ts`, test « en-tête forgé ignoré » : il passait aussi sans l'effacement de l'en-tête, parce que la langue lue en base (`fr`) écrasait la valeur forgée. La QA a ajouté le cas d'un jeton inconnu : le relais ne pose alors rien lui-même, donc seul l'effacement empêche l'arabe.
+
+Mineur :
+- En-tête `x-appointment-locale` hors de `/rdv/` : **acceptable**. Il n'est effacé que là où passe le relais. Ailleurs, il ne peut changer que la langue de la page de celui qui l'envoie, comme `Accept-Language` déjà. Un autre site ne peut pas poser d'en-tête personnalisé sur une navigation. Toutes ces pages lisent `headers()` et sont donc rendues à chaque requête. À rouvrir seulement si un cache partagé (CDN) est un jour placé devant les pages HTML : il faudrait alors effacer l'en-tête partout ou le faire varier.
+- `apps/web/src/proxy.ts` (`lookupManageLinkLocale`) : il ne vérifie pas `deletionRequestedAt`. Pour le lien d'un professionnel en cours de suppression, la page « lien plus valable » s'affiche donc dans la langue du rendez-vous plutôt que dans celle du navigateur. Seul le détenteur du jeton le voit : sans gravité.
+- `client-appointment-actions.tsx` : pendant l'envoi de « Je confirme », le lien « Annuler » porte `aria-disabled`, mais un clic ouvre quand même la confirmation (`openConfirm` ne regarde pas `isPending`). Sans effet sur les données : la page repart de zéro au retour de l'envoi.
+- Écarts annoncés à la maquette, **acceptables** :
+  - Erreur au-dessus des boutons : plus proche du doigt, et visible avec une barre fixe.
+  - Icônes de la carte masquées à 375 px : même composant et même règle « sous 20 em » que C3, déjà validé. Le porteur le verra sur les captures, puisque 375 px est la largeur courante d'un téléphone.
+  - Étiquette visible pendant la confirmation : information utile, aucune action en plus.
+- Sécurité de l'action serveur : la valeur `reply` est contrôlée (`REPLIES`). Le jeton venu du client est la preuve du droit, puis il est haché. L'adresse de retour est encodée (`encodeURIComponent`), sans redirection ouverte. Aucun journal n'écrit le jeton. Aucune donnée du client ni le numéro du pro ne sont renvoyés (test d'intégration).
+
+### Petites corrections faites par la QA
+- (aucune dans le code)
+
+### Tests ajoutés par la QA
+- `client-appointment.int.test.ts` : « deux annulations lues en même temps : une seule est appliquée » ; « « Je confirme » et « J'annule » lus en même temps : l'annulation n'est jamais écrasée » (aide `withReadBarrier`) ; « lien de visio ou lien MANAGE expiré : NOT_FOUND, le rendez-vous à venir n'est pas annulé ».
+- `votre-rendez-vous.spec.ts` : cas du jeton inconnu dans « un en-tête de langue du rendez-vous envoyé par le navigateur est ignoré ».
+
+### Contre-épreuves
+- `client-appointment.ts`, `where: { id, status: appointment.status }` → `where: { id }` : l'ancien test simultané reste **vert** (2 passages). Les 2 nouveaux tests avec barrière deviennent rouges (2 passages sur 2). Annulée.
+- `findManagedAppointment` sans contrôle d'usage ni d'expiration : 2 rouges (« refuse un lien d'un autre usage, expiré ou inconnu » et le nouveau test `JOIN_VIDEO`/expiré). Annulée.
+- `appointment-locale-header.ts` sans `headers.delete(...)` : unitaire rouge. Après reconstruction, l'e2e est rouge à la ligne 335 (cas du jeton inconnu, `lang="ar"` reçu) ; la partie d'origine du test restait verte. Annulée et site reconstruit.
+- `git diff` vide sur le code après chaque contre-épreuve.
+
+### Non vérifié
+- Appareil réel (Android, navigateur intégré de WhatsApp), iPhone, lecteur d'écran à la main.
+- Arabe non relu par un locuteur natif.
+- Lien de C4 dans le vrai rappel (021-c).
+- Suite e2e complète : laissée à la CI (décision 43).
+- 31 des 38 captures non relues une à une.
 
 ## Recette PO (JJ/MM/AAAA)
 

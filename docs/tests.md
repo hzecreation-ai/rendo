@@ -738,6 +738,28 @@ Contre-épreuves (revue + QA, 17/12/2026) : `roomRecord: true`, import de `Egres
 
 Non couvert : lancement réel du serveur LiveKit local et connexion d'un navigateur (022-c) ; usage en CI (022-c, 022-e) ; vraies charges de LiveKit Cloud (022-z).
 
+### 7.20 Écran C4 « Votre rendez-vous », lien du rappel `/rdv/{jeton}` (ticket 021-e) — périmètre points 4 et 5, décisions 25, 26, 45 ; S-044 ; maquette `c4-votre-rendez-vous.md`
+Fichiers : `apps/web/src/client-appointment/client-appointment-view.test.ts` (états, messages de retour), `apps/web/src/i18n/appointment-locale-header.test.ts` (en-tête interne du relais), `packages/i18n/src/locales.test.ts` (ordre de langue), `packages/db/src/client-appointment.int.test.ts` et `appointment-locale.int.test.ts` (base jetable), `e2e/tests/votre-rendez-vous.spec.ts` (4 projets), `e2e/tests/captures-021e.spec.ts` (38 captures, hors suite).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T021e-01 | lien (CA2) | `MANAGE` valide → C4 au thème du pro ; expiré, inconnu, mal formé, `JOIN_VIDEO`, pro en cours de suppression → même page « lien plus valable », identité du produit, sans lien d'accueil, sans dire lequel | intégration + e2e |
+| T021e-02 | non indexée (CA6) | `<meta name="robots" content="noindex…">` sur C4 et sur la page « lien plus valable » ; `Cache-Control` avec `no-store` ; `/rdv/` interdit dans `robots.txt` | e2e + lecture |
+| T021e-03 | heure (CA4) | jour et heure du Maroc avec `time.oneZone` (« 16 h 00 (heure du Maroc, GMT) », « 16:00 (بتوقيت المغرب، GMT) ») ; navigateur en `Africa/Casablanca`, `Europe/Paris`, `America/Toronto` → même texte | e2e |
+| T021e-04 | états (CA1) | réservé : phrase, « Je confirme » plein, « Annuler » à contour ; confirmé : seulement « Annuler » ; « Annuler » présent 1 min avant, absent à l'heure de début ; commencé : information, aucun bouton ; passé, annulé (client ou pro) : « Choisir un autre créneau » vers `/{slug}` | unitaire + e2e |
+| T021e-05 | réponse du client (CA3) | « Je confirme » → `CONFIRMED` + `confirmedAt`, une seule fois ; « J'annule » → `CANCELLED` par le client, rappels `PLANNED` → `SKIPPED`, rappel envoyé inchangé, créneau de nouveau libre ; annulé par le pro ou commencé → rien ne change et l'écran le dit | intégration + e2e |
+| T021e-06 | envois simultanés | deux annulations lues en même temps → une seule appliquée ; « Je confirme » et « J'annule » lus en même temps → l'annulation n'est jamais écrasée (écriture conditionnée au statut lu, reprise) | intégration (barrière après lecture, ajoutée par la QA) |
+| T021e-07 | action par un lien refusé | lien `JOIN_VIDEO` ou `MANAGE` expiré sur un rendez-vous à venir → `NOT_FOUND`, rien n'est annulé | intégration (QA) |
+| T021e-08 | langue (S-044) | cookie → langue du rendez-vous → navigateur → français ; rendez-vous en arabe avec navigateur français → arabe, `dir="rtl"` ; cookie `fr` l'emporte ; lien de langue pose le cookie ; « lien plus valable » : cookie, sinon navigateur, sinon fr puis ar | unitaire + e2e |
+| T021e-09 | en-tête forgé | `x-appointment-locale` envoyé par le navigateur sur `/rdv/…` toujours effacé, y compris avec un jeton inconnu (où le relais ne pose rien lui-même) | unitaire + e2e (cas du jeton inconnu ajouté par la QA) |
+| T021e-10 | sans JavaScript, hors ligne | « Je confirme » et l'annulation par `?annuler` marchent en formulaires ; hors ligne : erreur `role="alert"`, rien n'est envoyé, un nouvel appui au retour du réseau passe | e2e |
+| T021e-11 | accessibilité | focus sur la question à l'ouverture, Échap et « Non » rendent le focus à « Annuler », focus sur le message de réussite ; axe sans violation bloquante (fr, ar, trois thèmes en captures) ; 320 px à 200 % fr et ar sans débordement | e2e |
+| T021e-12 | textes | 25 clés `clientAppointment.*` identiques à la table du ticket, fr et ar ; insécables U+202F avant « ? », U+00A0 avant « : » | script QA (17/12/2026) |
+
+Contre-épreuves (revue + QA, 17/12/2026) : condition `status` retirée de l'écriture → l'ancien test « deux annulations simultanées » **reste vert** (les transactions ne se chevauchaient pas), les deux nouveaux tests à barrière deviennent rouges ; contrôle d'usage et d'expiration retiré de `findManagedAppointment` → 2 rouges ; effacement de l'en-tête retiré → unitaire rouge, e2e rouge seulement sur le cas du jeton inconnu ajouté ; toutes annulées, `git diff` vide.
+
+Non couvert : appareil réel (Android, navigateur intégré de WhatsApp), iPhone ; lecteur d'écran à la main ; arabe relu par un locuteur natif ; lien de C4 dans le vrai rappel (021-c).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
