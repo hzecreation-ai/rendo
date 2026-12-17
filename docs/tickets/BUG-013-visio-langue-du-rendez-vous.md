@@ -1,6 +1,6 @@
 # BUG-013 — L'écran de visio `/visio/{jeton}` ne s'ouvre pas dans la langue du rendez-vous
 
-- **Statut** : revue + QA verte (17/12/2026)
+- **Statut** : corrigé — fusionné dans develop (2026-12-17, PR #61)
 - **Gravité** : mineure (visio encore cachée par l'interrupteur `VIDEO_VISIBLE` ; à corriger avant de l'allumer, ticket 022-z)
 - **Trouvé le** : 17/12/2026, par QA du ticket 022-c (lecture de code, signalé aussi par le développeur)
 - **Tickets liés** : 022-c (écran C5), 021-e (relais de la langue du rendez-vous pour C4), 022-d (bouton « Rejoindre la visio » du rappel), 022-z
