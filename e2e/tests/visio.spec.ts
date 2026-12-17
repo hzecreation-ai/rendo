@@ -9,6 +9,7 @@ import {
   createManagedAppointment,
   createProfessionalProfile,
   type ProfessionalTheme,
+  readJson,
 } from "./helpers/database";
 import { type MediaAnswer, mediaRequests, simulateMediaAnswer } from "./helpers/media";
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
@@ -114,6 +115,24 @@ test.describe("visio cachée (interrupteur VIDEO_VISIBLE éteint, défaut)", () 
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: TEXT.fr.title })).toHaveCount(0);
     const entry = await request.post("/api/visio/entree", { data: { token } });
+    expect(entry.status()).toBe(404);
+    expect(await entry.json()).toEqual({ ok: false, reason: "NOT_FOUND" });
+  });
+
+  test("entrée du professionnel : « introuvable », même pour son propre rendez-vous en visio", async ({
+    page,
+  }) => {
+    await useOwnClientIp(page);
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
+    addWeeklyAvailability(email);
+    const name = "Client caché";
+    addAppointments(email, [{ name, startsAt: new Date(Date.now() - 5 * MINUTE_MS), mode: "VIDEO" }]);
+    const appointmentId = appointmentIdOf(email, name);
+    const response = await page.goto(`/pro/rendez-vous/${appointmentId}/visio`);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("button", { name: TEXT.fr.enter })).toHaveCount(0);
+    const entry = await page.request.post("/api/visio/entree", { data: { appointmentId } });
     expect(entry.status()).toBe(404);
     expect(await entry.json()).toEqual({ ok: false, reason: "NOT_FOUND" });
   });
@@ -253,6 +272,66 @@ test.describe("écran C5 : entrée et salle @video-on", () => {
       await context.close();
     });
   }
+
+  test("cloisonnement : A n'ouvre ni la visio d'un rendez-vous de B, ni celle d'un rendez-vous sur place", async ({
+    page,
+  }) => {
+    await useOwnClientIp(page);
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
+    addWeeklyAvailability(email);
+    const inPersonName = "Client sur place";
+    addAppointments(email, [
+      { name: inPersonName, startsAt: new Date(Date.now() - 5 * MINUTE_MS), mode: "IN_PERSON" },
+    ]);
+    const inPersonId = appointmentIdOf(email, inPersonName);
+    const otherSlug = `c5-b-${randomUUID().slice(0, 8)}`;
+    createBookableProfessional({ slug: otherSlug, displayName: "Professionnel B", ranges: [] });
+    createManagedAppointment({
+      slug: otherSlug,
+      startsAt: new Date(Date.now() - 5 * MINUTE_MS),
+      mode: "VIDEO",
+      purpose: "JOIN_VIDEO",
+    });
+    const theirs = readJson<string>(
+      `SELECT a."id" FROM "Appointment" a JOIN "Professional" p ON p."id" = a."professionalId" ` +
+        `WHERE p."slug" = '${otherSlug}' LIMIT 1`,
+    );
+    for (const target of [theirs, inPersonId]) {
+      const response = await page.goto(`/pro/rendez-vous/${target}/visio`);
+      expect(response?.status()).toBe(404);
+      await expect(page.getByRole("button", { name: TEXT.fr.enter })).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText("Client e2e");
+    }
+    // La route d'entrée refuse aussi : aucune salle n'est ouverte pour A chez B.
+    const entry = await page.request.post("/api/visio/entree", { data: { appointmentId: theirs } });
+    expect(entry.status()).toBe(404);
+    expect(await entry.json()).toEqual({ ok: false, reason: "NOT_FOUND" });
+  });
+
+  // BUG-013 : le relais de la langue du rendez-vous (`proxy.ts`) ne couvre que `/rdv/`. À réactiver avec la correction.
+  test.fixme("BUG-013 : sans cookie, la page s'ouvre dans la langue du rendez-vous", async ({
+    browser,
+    baseURL,
+  }) => {
+    const slug = `c5-${randomUUID().slice(0, 8)}`;
+    createBookableProfessional({ slug, displayName: PRO_NAME, ranges: [] });
+    const token = createManagedAppointment({
+      slug,
+      startsAt: new Date(Date.now() - 5 * MINUTE_MS),
+      mode: "VIDEO",
+      purpose: "JOIN_VIDEO",
+      locale: "ar",
+    });
+    const context = await browser.newContext({ baseURL, locale: "fr-FR" });
+    await simulateMediaAnswer(context, "granted");
+    const page = await context.newPage();
+    await useOwnClientIp(page);
+    await page.goto(`/visio/${token}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.getByRole("heading", { level: 1, name: TEXT.ar.title })).toBeVisible();
+    await context.close();
+  });
 
   test("lien inconnu : page « lien plus valable » de C4", async ({ page }) => {
     await page.goto(`/visio/${randomUUID()}`);
