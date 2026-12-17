@@ -582,10 +582,19 @@ test.describe("mise en page (CA1, CA12)", () => {
 
   for (const locale of LOCALES) {
     test(`${locale} : cases d'au moins 48 × 48 px, 8 px d'écart`, async ({ page, context, baseURL }) => {
+      // BUG-014 : plages d'un seul jour de la semaine, dans deux jours. Avec des plages tous les jours, le premier
+      // jour affiché est aujourd'hui tant qu'il reste une heure libre : entre 14 h et 15 h (délai de 4 h), il n'en
+      // reste qu'une (19 h) et il n'y a plus de deuxième case pour mesurer l'écart.
       const slug = newSlug();
-      createBookableProfessional({ slug, ranges: EVERY_DAY });
+      const target = moroccoDay(2);
+      createBookableProfessional({
+        slug,
+        ranges: EVERY_DAY.filter((range) => range.weekday === target.weekday),
+      });
       await useLocale(context, baseURL, locale);
       await page.goto(`/${slug}`);
+      await expect(ui.selectedDay(page)).toHaveAttribute("href", `/${slug}?jour=${target.iso}`);
+      await expect(ui.slotLinks(page)).toHaveCount(8);
       const targets = [
         ui.dayLinks(page).first(),
         ui.slotLinks(page).first(),
@@ -598,11 +607,16 @@ test.describe("mise en page (CA1, CA12)", () => {
         expect(box.width).toBeGreaterThanOrEqual(48);
         expect(box.height).toBeGreaterThanOrEqual(48);
       }
-      const gaps = await ui.slotLinks(page).evaluateAll((links) => {
-        const [a, b] = links.map((link) => link.getBoundingClientRect());
-        return Math.abs(b!.left > a!.left ? b!.left - a!.right : a!.left - b!.right);
-      });
-      expect(gaps).toBeGreaterThanOrEqual(7.5);
+      // Écart entre les deux premières heures du matin (9 h et 10 h), voisines sur la même ligne.
+      const [first, second] = await ui.slotLinks(page).evaluateAll((links) =>
+        links.slice(0, 2).map((link) => {
+          const { top, left, right } = link.getBoundingClientRect();
+          return { top, left, right };
+        }),
+      );
+      expect(Math.abs(second!.top - first!.top)).toBeLessThan(1);
+      const gap = second!.left > first!.left ? second!.left - first!.right : first!.left - second!.right;
+      expect(gap).toBeGreaterThanOrEqual(7.5);
     });
   }
 
