@@ -850,7 +850,7 @@ Sur Windows avec Docker Desktop, la salle ne s'ouvre presque jamais (messages de
 | T022c-08 | raccrocher | sans confirmation ; titre « Vous avez quitté la visio » focalisé ; « Revenir dans la visio » rentre directement avec les choix d'avant ; professionnel : un seul « Retour au rendez-vous » (plein) | e2e (CI) |
 | T022c-09 | jamais d'enregistrement | aucune API d'enregistrement dans le code ; jeton d'accès en mémoire seulement, jamais journalisé | garde-fou + lecture |
 | T022c-10 | accessibilité, thèmes | axe sans violation bloquante : entrée dans les trois thèmes, fr et ar, refus ; salle fr et ar ; focus sur Micro à l'entrée en salle | e2e |
-| T022c-11 | 320 px, police 200 % | entrée sans débordement ; salle : message d'attente entier, mots des commandes lisibles | captures — **salle en défaut au 17/12/2026** (message coupé en haut) |
+| T022c-11 | 320 px, police 200 % | entrée sans débordement ; salle : message d'attente entier, mots des commandes lisibles | e2e « salle à 320 px avec la police à 200 % » (panneau dans le cadre, aucun mot coupé ; contre-épreuve : rouge avec l'ancien code) + captures de la CI ; corrigé le 17/12/2026 (seconde passe) |
 | T022c-12 | langue du rendez-vous | sans cookie, `/visio/{jeton}` dans la langue du rendez-vous | e2e désactivé (BUG-013) |
 
 Contre-épreuves (revue + QA, 17/12/2026) : contrôle de l'interrupteur retiré de la page du professionnel → T022c-01 rouge ; condition « en visio » retirée de la lecture du rendez-vous → T022c-02 rouge ; test BUG-013 réactivé → rouge (`lang` « fr ») ; tout annulé, `git diff` vide.
