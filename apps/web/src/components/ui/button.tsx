@@ -1,5 +1,9 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
 
+/**
+ * `cancel` : « Annuler le rendez-vous », contour framboise, jamais plein (`themes.md`, partie 4) ;
+ * `danger` : « Oui, annuler », framboise plein, seul à l'étape de confirmation (écran C4, ticket 021-e).
+ */
 export type ButtonVariant = "primary" | "secondary" | "cancel" | "danger";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

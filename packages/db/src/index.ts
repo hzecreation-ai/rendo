@@ -21,6 +21,14 @@ export {
   type AccessLinkAppointment,
   type CreatedAccessLink,
 } from "./access-links";
+// Ticket 021-e : écran C4 « Votre rendez-vous » (lu et géré par le lien `MANAGE`, réponse du client partagée avec
+// 021-d).
+export {
+  applyClientReplyByAccessLink,
+  findManagedAppointment,
+  type ClientReplyResult,
+  type ManagedAppointment,
+} from "./client-appointment";
 // Ticket 022-b : entrée dans la salle de visio (lien `JOIN_VIDEO`) et minutes comptées par le webhook LiveKit.
 export {
   findAccessLinkVideoAppointment,

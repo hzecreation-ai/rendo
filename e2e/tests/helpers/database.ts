@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import path from "node:path";
 
 /** Exécuteur SQL par connexion directe (BUG-002) : voir `sql-runner.mjs`. */
@@ -255,6 +255,72 @@ export function readAppointments(slug: string): BookedAppointment[] {
         `FROM "Appointment" a JOIN "Client" c ON c."id" = a."clientId" ` +
         `JOIN "Professional" p ON p."id" = a."professionalId" WHERE p."slug" = '${slug}' AND a."status" <> 'CANCELLED'`,
     ) ?? []
+  );
+}
+
+/** Rendez-vous ouvert par son lien personnel (écran C4, ticket 021-e). Instants en UTC (le Maroc est à GMT). */
+export interface TestManagedAppointment {
+  /** Lien de réservation du professionnel, créé par `createBookableProfessional`. */
+  slug: string;
+  startsAt: Date;
+  durationMin?: number;
+  mode?: "VIDEO" | "IN_PERSON";
+  status?: "BOOKED" | "CONFIRMED" | "CANCELLED";
+  cancelledBy?: "CLIENT" | "PROFESSIONAL";
+  /** Langue du rendez-vous (`locale` du rappel `DAY_BEFORE`, langue de la page C2 à la réservation). */
+  locale?: "fr" | "ar";
+  /** Usage du lien ; `MANAGE` par défaut (C4). */
+  purpose?: "MANAGE" | "JOIN_VIDEO";
+  /** Expiration du lien ; par défaut 30 minutes après la fin (ticket 021-b). */
+  linkExpiresAt?: Date;
+}
+
+/**
+ * Crée un rendez-vous chez le professionnel de ce lien, ses deux rappels (`DAY_BEFORE` envoyé, `HOUR_BEFORE` prévu)
+ * et un lien personnel ; renvoie le jeton en clair (seul son hash SHA-256 est enregistré, comme au ticket 021-b).
+ * Valeurs fabriquées par les tests seulement.
+ */
+export function createManagedAppointment(options: TestManagedAppointment): string {
+  const token = randomBytes(16).toString("base64url");
+  const tokenHash = createHash("sha256").update(token, "utf8").digest("base64url");
+  const endsAt = new Date(options.startsAt.getTime() + (options.durationMin ?? 60) * 60_000);
+  const expiresAt = options.linkExpiresAt ?? new Date(endsAt.getTime() + 30 * 60_000);
+  const status = options.status ?? "BOOKED";
+  const isCancelled = status === "CANCELLED";
+  const locale = options.locale ?? "fr";
+  runSql(
+    `WITH p AS (SELECT "id" FROM "Professional" WHERE "slug" = ${sqlText(options.slug)}), ` +
+      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
+      `SELECT gen_random_uuid(), "id", 'Client e2e', '${uniqueMobile()}' FROM p RETURNING "id", "professionalId"), ` +
+      `a AS (INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
+      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
+      `SELECT gen_random_uuid(), "professionalId", "id", '${options.startsAt.toISOString()}', '${endsAt.toISOString()}', ` +
+      `'${options.mode ?? "IN_PERSON"}', '${status}', 'Africa/Casablanca', 'Client e2e', ` +
+      `${isCancelled ? `'${options.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c ` +
+      `RETURNING "id", "startsAt"), ` +
+      `r AS (INSERT INTO "Reminder" ("id", "appointmentId", "kind", "templateName", "locale", "dueAt", "status") ` +
+      `SELECT gen_random_uuid(), "id", 'DAY_BEFORE'::"ReminderKind", 'rappel_sur_place', '${locale}'::"Locale", "startsAt" - interval '1 day', 'SENT'::"ReminderStatus" FROM a ` +
+      `UNION ALL SELECT gen_random_uuid(), "id", 'HOUR_BEFORE'::"ReminderKind", 'rappel_sur_place', '${locale}'::"Locale", "startsAt" - interval '1 hour', ` +
+      `'${isCancelled ? "SKIPPED" : "PLANNED"}'::"ReminderStatus" FROM a) ` +
+      `INSERT INTO "AccessLink" ("id", "appointmentId", "purpose", "tokenHash", "expiresAt") ` +
+      `SELECT gen_random_uuid(), "id", '${options.purpose ?? "MANAGE"}', '${tokenHash}', '${expiresAt.toISOString()}' FROM a;`,
+  );
+  return token;
+}
+
+/** État enregistré du rendez-vous d'un lien personnel et de ses rappels (ticket 021-e). */
+export function readManagedAppointment(token: string): {
+  status: string;
+  cancelledBy: string | null;
+  confirmedAt: string | null;
+  reminders: { kind: string; status: string }[];
+} {
+  const tokenHash = createHash("sha256").update(token, "utf8").digest("base64url");
+  return readJson(
+    `SELECT json_build_object('status', a."status", 'cancelledBy', a."cancelledBy", 'confirmedAt', a."confirmedAt", ` +
+      `'reminders', (SELECT json_agg(json_build_object('kind', r."kind", 'status', r."status") ORDER BY r."kind") ` +
+      `FROM "Reminder" r WHERE r."appointmentId" = a."id")) ` +
+      `FROM "AccessLink" l JOIN "Appointment" a ON a."id" = l."appointmentId" WHERE l."tokenHash" = '${tokenHash}'`,
   );
 }
 

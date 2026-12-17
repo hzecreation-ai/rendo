@@ -5,6 +5,7 @@ export {
   DEFAULT_LOCALE,
   LOCALE_COOKIE,
   LOCALES,
+  findBrowserLocale,
   isLocale,
   negotiateLocale,
   resolveLocale,

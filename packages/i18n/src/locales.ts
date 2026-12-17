@@ -23,12 +23,12 @@ export function textDirection(locale: AppLocale): "ltr" | "rtl" {
 }
 
 /**
- * Langue proposée au premier passage d'après l'en-tête `Accept-Language` du navigateur
- * (par exemple `ar-MA,ar;q=0.9,fr;q=0.8`). On garde la première langue connue par ordre de préférence ;
- * à défaut, le français.
+ * Première langue connue de l'en-tête `Accept-Language` du navigateur (par exemple `ar-MA,ar;q=0.9,fr;q=0.8`),
+ * par ordre de préférence, ou `null` si le navigateur n'en demande aucune (page « lien plus valable » de C4,
+ * ticket 021-e : langue inconnue → les deux langues).
  */
-export function negotiateLocale(acceptLanguage: string | null | undefined): AppLocale {
-  if (!acceptLanguage) return DEFAULT_LOCALE;
+export function findBrowserLocale(acceptLanguage: string | null | undefined): AppLocale | null {
+  if (!acceptLanguage) return null;
   const candidates = acceptLanguage
     .split(",")
     .map((part, index) => {
@@ -40,19 +40,34 @@ export function negotiateLocale(acceptLanguage: string | null | undefined): AppL
     .filter((candidate) => Number.isFinite(candidate.quality) && candidate.quality > 0)
     .sort((a, b) => b.quality - a.quality || a.index - b.index);
   const match = candidates.find((candidate) => isLocale(candidate.language));
-  return match && isLocale(match.language) ? match.language : DEFAULT_LOCALE;
+  return match && isLocale(match.language) ? match.language : null;
 }
 
 /**
- * Langue de la page : le choix retenu (cookie) s'il est valide, sinon celle du navigateur, sinon `fr`.
+ * Langue proposée au premier passage d'après l'en-tête `Accept-Language` du navigateur. On garde la première
+ * langue connue par ordre de préférence ; à défaut, le français.
+ */
+export function negotiateLocale(acceptLanguage: string | null | undefined): AppLocale {
+  return findBrowserLocale(acceptLanguage) ?? DEFAULT_LOCALE;
+}
+
+/**
+ * Langue de la page, dans cet ordre (ticket 021-e, décision de l'architecte du 2026-12-16 ; S-044) :
+ * 1. le choix retenu (cookie) s'il est valide ;
+ * 2. sinon la langue du rendez-vous (écran C4 seulement, passée par le relais `proxy.ts`), si elle est valide ;
+ * 3. sinon celle du navigateur ;
+ * 4. sinon `fr`.
  */
 export function resolveLocale({
   cookieValue,
+  appointmentLocale,
   acceptLanguage,
 }: {
   cookieValue: string | null | undefined;
+  appointmentLocale?: string | null | undefined;
   acceptLanguage: string | null | undefined;
 }): AppLocale {
   if (isLocale(cookieValue)) return cookieValue;
+  if (isLocale(appointmentLocale)) return appointmentLocale;
   return negotiateLocale(acceptLanguage);
 }
