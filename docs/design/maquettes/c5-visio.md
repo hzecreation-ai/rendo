@@ -1,6 +1,6 @@
 # Maquette — C5 Visio : entrée, salle à deux, erreurs (tickets 022-c, 022-e) et boutons « Rejoindre la visio » (ticket 022-d)
 
-*Version 1 du 2026-12-17, rédigée par le designer. Statut : **à valider par le porteur**. Textes : **proposés par le designer, à fixer par le product-owner** ; l'arabe est à faire relire par un locuteur natif.*
+*Version 1 du 2026-12-17, rédigée par le designer. Statut : **à valider par le porteur**. Textes : **fixés par le product-owner le 2026-12-17** (`docs/revues/2026-12-17-maquette-c5-visio-po.md`, partie 3, qui l'emporte sur la partie 9 ci-dessous) ; l'arabe est à faire relire par un locuteur natif.*
 *Planche : `c5-visio.html`. Sources : tickets 022 (fiche parent), 022-b (fenêtre, refus, 2 participants, nom affiché), 022-c, 022-d, 022-e ; 021-b (expiration du lien `JOIN_VIDEO` = fin de la fenêtre) ; `architecture.md` 6.1 (fenêtre : 15 min avant, 30 min après la fin), 7.1 (C5, C4 ; « un geste »), 7.2 (P6), 8.1 (bouton du rappel), 8.2 (réseau mobile instable, 540p, couper la caméra, « Réessayer ») ; ADR 003 (entrée avec aperçu et « Entrer », salle à deux tuiles, trois boutons, jamais d'enregistrement) ; décisions 16.5, 25, 26, 45 ; `principes.md` 1, 3, 4, 5, 6, 7 ; `themes.md` 4, 5 (entrée au thème du professionnel, salle sombre et commune) ; maquettes C4 et P6 de l'étape 5 (zones jaunes réservées) ; `messages-whatsapp.md` 3.2 (rappel visio, bouton « Rejoindre la visio » / « الانضمام إلى الفيديو »).*
 
 ---
@@ -154,7 +154,7 @@ Entrée : **Entrer dans la visio** (ou **Entrer sans caméra**, ou **Réessayer*
 19. axe sans violation critique ou sérieuse : entrée (prête, caméra refusée) et pages d'erreur dans les trois thèmes, `fr` et `ar` ; salle (couleurs communes) en `fr` et `ar` ; C4 et P6 avec le bouton.
 20. Pages `noindex`, `Cache-Control: private, no-store` ; le jeton n'apparaît dans aucun journal.
 
-## 9. Textes (proposés par le designer, **à fixer par le PO** ; arabe à faire relire par un locuteur natif)
+## 9. Textes (proposés par le designer ; **textes fixés : voir l'avis du PO du 2026-12-17, `docs/revues/2026-12-17-maquette-c5-visio-po.md`, partie 3**, et les fiches 022-c, 022-d, 022-e ; arabe à faire relire par un locuteur natif)
 
 Écrits ici avec des espaces ordinaires ; dans les fichiers JSON, les espaces insécables du français suivent `principes.md` 3.5. Les formulations évitent de marquer le genre du professionnel et du client (en arabe surtout : formes nominales).
 
