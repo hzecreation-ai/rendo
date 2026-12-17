@@ -139,7 +139,7 @@ test.describe("écran C4 : rendez-vous réservé", () => {
   test("« Je confirme » : message de réussite qui reçoit le focus, « Confirmé », seul « Annuler » reste", async ({
     page,
   }) => {
-    const { token } = prepare({ mode: "VIDEO" });
+    const { token, name } = prepare({ mode: "VIDEO" });
     await openInteractive(page, token);
     await page.getByRole("button", { name: TEXT.fr.confirm }).click();
     const status = page.getByRole("status").filter({ hasText: TEXT.fr.confirmed });
@@ -152,6 +152,9 @@ test.describe("écran C4 : rendez-vous réservé", () => {
     const stored = readManagedAppointment(token);
     expect(stored.status).toBe("CONFIRMED");
     expect(stored.confirmedAt).not.toBeNull();
+    // BUG-012 : après l'envoi, Next.js remplace la page (adresse `?fait=…`) et remet son titre un rendu plus tard
+    // (métadonnées en flux, Next 16) ; le message de réussite paraît avant. Attendre le titre exact avant axe.
+    await expect(page).toHaveTitle(TEXT.fr.pageTitle(name));
     await expectNoBlockingViolations(page);
   });
 
@@ -183,6 +186,9 @@ test.describe("écran C4 : rendez-vous réservé", () => {
     await expect(page.getByRole("region", { name: TEXT.fr.title })).toContainText(TEXT.fr.cancelledTag);
     await expect(page.getByRole("link", { name: TEXT.fr.cancel })).toHaveCount(0);
     await expect(page.getByRole("link", { name: TEXT.fr.rebook })).toHaveAttribute("href", `/${slug}`);
+    // BUG-012 : après l'envoi, Next.js remplace la page (adresse `?fait=…`) et remet son titre un rendu plus tard
+    // (métadonnées en flux, Next 16) ; le message de réussite paraît avant. Attendre le titre exact avant axe.
+    await expect(page).toHaveTitle(TEXT.fr.pageTitle(name));
     await expectNoBlockingViolations(page);
 
     const stored = readManagedAppointment(token);
