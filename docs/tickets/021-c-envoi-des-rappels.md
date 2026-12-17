@@ -1,6 +1,6 @@
 # Ticket 021-c — Tâche planifiée : envoi des rappels dus et du message d'annulation
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
@@ -104,13 +104,67 @@ Aucune.
 - 2026-12-14, PO (recette des tickets 003 et 004) : les modèles de rappel donnent **la date et l'heure** du rendez-vous, jamais « demain », « ce soir » ni « dans une heure » [P] (S-018). Raisons : le rappel de la veille part 24 h avant l'instant (ADR 006) et peut tomber le même jour à la montre d'un client dont le pays change d'heure ; la tâche passe toutes les 5 minutes et un nouvel essai peut partir jusqu'à 30 minutes plus tard. Heure écrite avec les textes `time.*` du ticket 003 (le Maroc toujours en clair) ; aucun nom de fuseau d'`Intl`.
 - 2026-12-14, PO : décision 25 du porteur appliquée. Les rappels et le message d'annulation donnent la date et l'heure **du Maroc**, avec `time.oneZone` (« 17 h 00 (heure du Maroc, GMT) ») ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » ni de date dans le calendrier du client (CA2 et « Textes exacts » réécrits) [P] (S-026). La règle « date et heure, jamais demain ni dans une heure » reste (S-018) : la tâche peut envoyer jusqu'à 30 minutes en retard, et un client hors du Maroc lit le message à une autre heure que la sienne.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 17/12/2026)
+
+**Tâche unique** (décision de l'architecte du 2026-12-16) : `node scripts/run-job.mjs scheduled` (`pnpm --filter @rdv/jobs job:scheduled`). À chaque passage : envoi des messages dus **d'abord**, puis, si le passage commence entre 03:00 et 03:59 GMT, `daily-purge` (liens personnels expirés du 021-b **et** compteurs de limitation de débit, `deleteExpiredRateLimitCounters`). Un échec d'une partie est journalisé (type et code de l'erreur seulement) et n'empêche pas l'autre ; le passage finit alors en erreur (code 1). Lanceur `run-job.mjs` inchangé (chargeur de modules de Vite, déjà là) ; aucune dépendance ajoutée. `render.yaml` : bloc `rendo-recette-jobs` **en commentaire** (`*/5 * * * *`, `DATABASE_URL`, `WHATSAPP_MODE=fake`, `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` en `sync: false`) à la place de `rendo-recette-purge`. La tâche ne lit pas `REMINDERS_VISIBLE`.
+
+**Jamais deux fois le même message** (CA1, consigne « issue inconnue ») :
+1. `claimDueReminderForJob` (`@rdv/db`) choisit le plus ancien message dû (`PLANNED`, `dueAt` passé, moins de 3 tentatives) avec `FOR UPDATE SKIP LOCKED`, compte la tentative, pose la marque « envoi en cours » (`errorCode = SENDING`) et l'heure (`lastAttemptAt`), et **valide avant l'envoi** ;
+2. `sendClaimedReminderForJob` verrouille le rendez-vous (`FOR SHARE` : une annulation attend la fin de l'envoi) puis le message (`FOR UPDATE`, même ordre que l'annulation du 018, pas d'interblocage), vérifie la marque, revérifie le rendez-vous, crée les liens, envoie, écrit le résultat dans la même transaction ;
+3. une ligne restée marquée, non verrouillée et choisie depuis plus de 2 minutes (tâche arrêtée pendant un envoi) passe à `FAILED` / `OUTCOME_UNKNOWN` au passage suivant, **sans nouvel essai** (`failInterruptedRemindersForJob`).
+Un message en échec passager n'est pas réessayé dans le même passage (il attend le suivant).
+
+**Règles** (`packages/domain/src/reminders/reminder-dispatch.ts`, pures) :
+- CA4 : revérification avant **chaque** tentative : rappel d'un rendez-vous annulé → `SKIPPED` ; message d'annulation envoyé même si le rendez-vous est annulé.
+- CA6 : « une heure avant » et annulation → `SKIPPED` dès le début du rendez-vous ; rappel de la veille → `SKIPPED` dès l'heure du rappel « une heure avant » (H-1), pour ne pas envoyer deux rappels à la suite après un arrêt de la tâche (**ajout à confirmer par le PO**). Un message sauté ne compte pas de tentative.
+- CA5 : succès → `SENT`, `sentAt`, `waMessageId`, modèle utilisé, `UsageEvent` `WA_UTILITY` (refId = id du `Reminder`). Limite atteinte ou panne annoncée par Meta (avec un code) → `PLANNED` (nouvel essai au passage suivant) tant qu'il reste une tentative et que `dueAt + 30 min` n'est pas passé, sinon `FAILED` ; sans WhatsApp ou refus → `FAILED` tout de suite ; **issue inconnue** (délai dépassé, réponse 200 illisible, connexion coupée après l'envoi de la demande, 5xx sans code) → `FAILED` / `OUTCOME_UNKNOWN`, jamais renvoyé. `errorCode` = `NOT_ON_WHATSAPP`, `RATE_LIMITED`, `REJECTED`, `UNAVAILABLE` ou `OUTCOME_UNKNOWN`.
+- CA2 : `date` = jour au Maroc (`formatAgendaDay`, comme l'aperçu de P6 du 018), `time` = `time.oneZone` (`formatMessageTime`, `@rdv/i18n`), toujours `Africa/Casablanca` quel que soit le fuseau du client ; langue = `Reminder.locale` ; `pro_name` nettoyé (retours à la ligne, tabulations, espaces répétées → une espace, règle de Meta).
+- CA3 : modèle par `selectReminderTemplate` (004) au moment de l'envoi ; `rappel_sur_place` et `rappel_visio` : `manage_token` (lien `MANAGE` créé à chaque rappel, dans le corps, avant-dernière ligne comme décidé au 021-e) ; `rappel_visio` : lien `JOIN_VIDEO` en bouton n° 2 ; annulation : ni lien ni bouton. Variables nommées `pro_name`, `date`, `time`, `manage_token`, sans nom du client.
+- `VIDEO_VISIBLE` : paramètre `isVideoVisible` de `sendDueReminders`, **faux** dans le point d'entrée (la tâche ne lit pas encore la variable ; à brancher au 022-d / 022-z).
+
+**Service WhatsApp** (021-a, petits ajouts) : `WhatsAppSendError.isOutcomeUnknown` (posé par le vrai client : délai dépassé, réponse illisible, coupure sauf connexion jamais ouverte `ENOTFOUND`/`ECONNREFUSED`/…, 5xx sans code de Meta) ; faux : `timeOutNextSend()` et `messageIdPrefix` (chaque passage est un nouveau processus qui recompterait `wamid.FAKE-1`, alors que `waMessageId` est unique en base : le point d'entrée pose un préfixe aléatoire).
+
+**Textes** : clés `whatsapp.reminder.*`, `whatsapp.contactPro`, `whatsapp.button.*` (fr avec espaces insécables, ar), copiées de la section « Textes exacts » ; `buildReminderMessage` (texte lu par le client, sans les étoiles du gras du modèle) à côté de `buildCancelledByProMessage` ; les tests reconstruisent le texte à partir des variables envoyées au faux.
+
+**Journal** (CA7) : identifiant du `Reminder`, modèle, numéro de tentative, type et code de l'erreur de Meta, totaux (« Rappels : 3 envoyé(s), 1 sauté(s), 0 à réessayer, 0 en échec. » ou « Rappels : aucun message dû. ») ; le faux écrit « [WhatsApp factice] modèle rappel_sur_place (fr) à +2126••••78 : wamid.FAKE-… ». Jamais un numéro complet, un nom ni un jeton (test).
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/reminders/reminder-dispatch.ts` (+ test), `packages/domain/src/index.ts`.
+- Base : `packages/db/src/reminder-dispatch.ts` (+ `.int.test.ts`), `packages/db/src/index.ts`, `packages/db/src/index.test.ts` (4 exports `…ForJob`), `packages/db/src/access-links.ts` (`createAccessLinkForJob` accepte une transaction), `packages/db/prisma/schema.prisma` et migration `20261217090000_reminder_last_attempt` (`Reminder.lastAttemptAt`).
+- Intégrations : `packages/integrations/src/whatsapp/whatsapp-client.ts`, `cloud-api-whatsapp-client.ts` (+ test), `fake-whatsapp-client.ts` (+ test).
+- Textes : `packages/i18n/src/messages/{fr,ar}/whatsapp.json`, `packages/i18n/src/whatsapp-messages.ts` (+ test), `packages/i18n/src/index.ts`.
+- Tâche : `apps/jobs/src/send-due-reminders.ts` (+ `.int.test.ts`), `apps/jobs/src/scheduled-pass.ts` (+ test), `apps/jobs/src/daily-purge.ts` (+ test), `apps/jobs/src/index.ts`, `apps/jobs/package.json` (scripts `job:scheduled`, `job:reminders`), `apps/jobs/vitest.config.ts` (nouveau).
+- Déploiement : `render.yaml` (bloc en commentaire), `docs/deploiement.md`.
 
 ### Comment tester
+- `pnpm --filter @rdv/jobs test` : envoi complet sur une base jetable avec le faux et une horloge simulée (veille, une heure avant, aucun message dû, client à Paris, arabe, nom très long, visio visible ou cachée, rendez-vous commencé, tâche arrêtée longtemps, échec puis annulation, annulation par le pro, échec puis réussite, trois échecs, plus de 30 minutes, sans WhatsApp, délai dépassé, passage interrompu, deux passages simultanés, 500 messages, journal, passage de 03:00) ; passage planifié (purge à 03:00 et 03:55, pas à 02:55 ni 04:00 ; échecs isolés).
+- `pnpm --filter @rdv/db test reminder-dispatch` : `FOR UPDATE SKIP LOCKED` (ligne verrouillée sautée sans attendre ; dix choix simultanés sur cinq messages), marque, double envoi du même message, envoi interrompu ou juste commencé. Contre-épreuve : sans `SKIP LOCKED`, deux tests échouent.
+- À la main : `docker compose up -d db`, `pnpm db:migrate`, puis `pnpm --filter @rdv/jobs job:scheduled` (lit `.env.local`, `WHATSAPP_MODE` absent = faux).
+- `pnpm check` : **vert** le 17/12/2026 (1 446 tests : racine 71, i18n 133, domain 465, integrations 125, db 208, web 412, jobs 32 ; format, lint, types, build).
+- Bout en bout liés (décision 43) : rien de neuf à l'écran ; seule la fonction du texte de l'aperçu de P6 (018) a été retouchée, donc `rendez-vous-pro` rejoué sur Chromium : téléphone et ordinateur 24 réussis, 4 sautés ; interrupteur des messages allumé (`-views-off`, aperçu du message d'annulation) 6 réussis. Ports **3131/3132** au lieu de 3121 : le port 3122 du second serveur était déjà pris par un autre agent. Suite complète laissée à la CI.
+- Fichier de jobs rejoué plusieurs fois : vert (500 messages en 7 s environ). Une exécution a échoué pendant une panne de la redirection de port de Docker Desktop (la base répondait dans le conteneur, pas depuis le poste, pendant une vingtaine de minutes, deux fois) : rejouée verte ensuite ; Docker n'a pas été redémarré (outil partagé).
+
+### Conditions de vérification
+- Hors ligne / Meta injoignable : panne annoncée → nouvel essai ; plus de 30 minutes → `FAILED` ; délai dépassé ou coupure en cours de route → `FAILED` / `OUTCOME_UNKNOWN`, jamais renvoyé ; connexion jamais ouverte → issue connue (tests du vrai client avec une fausse fonction `fetch`). Testé.
+- États vide et erreur : « Rappels : aucun message dû. » ; chaque erreur de Meta (faux) ; base coupée pendant un envoi (transaction annulée, marque levée ou passée en échec au passage suivant). Testé.
+- Valeurs extrêmes : 500 messages au même passage ; nom en arabe ; nom très long avec retours à la ligne. Testé.
+- Français et arabe : variables et texte reconstruit dans les deux langues. Testé. Arabe non relu par un locuteur natif.
+- Thème, police agrandie, petit écran, usage réel : sans objet (rien de visible).
+
+### Non vérifié
+- **En recette** (CA8, dernière partie) : la tâche planifiée n'existe pas encore (offre gratuite) ; à vérifier après le ticket « Passer la recette en payant » (journal de la tâche : lignes « [WhatsApp factice] … »).
+- Lanceur réel essayé le 17/12/2026 sur une **base jetable** migrée (pas sur la base locale partagée, non migrée par ce ticket) : `node scripts/run-job.mjs scheduled` → « [WhatsApp factice] modèle rappel_sur_place (fr) à +2126••••78 : wamid.FAKE-<préfixe>-1 », « Rappels : 1 envoyé(s)… », code 0 ; second passage → « Rappels : aucun message dû. » ; base sans tables → « Échec de l'envoi des rappels : PrismaClientKnownRequestError (P2028). », code 1. Base supprimée ensuite.
+- Aucun envoi réel à Meta (021-z). Pas d'essai sur appareil : sans objet.
 
 ### Points d'attention pour la revue
+- **Migration** ajoutée (`lastAttemptAt`, colonne facultative) : sans elle, un passage lancé à la main pouvait classer « interrompu » un envoi que l'autre passage venait de choisir (vu par le test de double exécution : un message passé en échec sans être envoyé, jamais deux fois).
+- **Rappel de la veille sauté à partir de H-1** (CA6, lecture du développeur) : à confirmer par le PO.
+- **Fenêtre des 30 minutes** comptée depuis `dueAt` : si la tâche a été arrêtée plus de 30 minutes, un premier échec passager est définitif (`FAILED`).
+- Panne réseau avant toute connexion (adresse introuvable, refus) : issue connue, nouvel essai ; toute autre coupure : issue inconnue, `FAILED` sans nouvel essai (choix prudent, le professionnel voit l'échec au 021-f).
+- Une transaction reste ouverte pendant l'appel à Meta (10 s au plus, transaction arrêtée à 60 s) ; une annulation du même rendez-vous attend ce temps-là.
+- `VIDEO_VISIBLE` pas lu par la tâche (faux) : à brancher avec la visio (022-d / 022-z).
+- `.env.example` non touché (consigne) : `WHATSAPP_MODE` y manque toujours (signalé au 021-a).
+- Au 021-z : les messages `PLANNED` dus au moment de passer en `real` partiront au premier passage (décision de l'architecte).
 
 ## Revue + QA (JJ/MM/AAAA)
 
