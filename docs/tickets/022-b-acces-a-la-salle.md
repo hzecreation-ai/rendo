@@ -82,7 +82,61 @@ Côté serveur seulement ; aucun écran, aucun texte visible. La maquette C5 n'�
 - **Service de visio** : un seul par processus (`getVideoService`), faux par défaut ; le faux garde ses salles en mémoire (aucun webhook n'arrive en local). Le webhook n'est utilisable qu'avec `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` (022-z) ; `.env.example` non touché (consigne).
 - Non vérifié : vrai serveur LiveKit (ni local ni Cloud), appareil de test. Thème, police agrandie et petit écran sans objet (aucun écran).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert.** Contrôle d'accès, jeton, fenêtre, salle, débit et webhook conformes et prouvés par des tests qui échouent quand on casse le code ; aucun bloquant. Recette PO à faire (fenêtre, point « lien transféré »).
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile` puis `pnpm check` (worktree QA, base `bc0c36e`).
+- Résultat : vert, 0 échec, 0 ignoré. Racine 71, i18n 104, domain 431, integrations 112 (113 avec le test ajouté par la QA), db 163, jobs 2, web 370 ; build OK, routes `/api/visio/entree` et `/api/webhooks/livekit` présentes. Pas d'e2e (aucun écran ; décision 43). `pnpm check` relancé vert après le test ajouté.
+
+### Critères d'acceptation
+- CA1 : ✅ `video-entry.int.test.ts` (fenêtre pile 15 min avant, trop tôt avec « 14 h 45 » / « 14:45 », fermeture, annulé, sur place, lien inconnu / mal formé / `MANAGE`) + `video-room-entry.test.ts` ; ordre lu dans `video-entry.ts` : débit IP → rendez-vous → débit par rendez-vous → fenêtre → salle → jeton.
+- CA2 : ✅ salle créée à la première entrée et gardée, deux entrées simultanées → une salle ; une identité étrangère en plus de deux → `ROOM_FULL`. Voir « Important » ci-dessous sur la portée réelle de « troisième personne refusée ».
+- CA3 : ✅ identité `client` / `professional`, nom saisi / nom du professionnel, aucun `+212` dans le jeton ; durée 10 min bornée à fin + 30 min (test « jeton jamais valable au-delà de la fermeture ») ; `recorder: false` figé par `livekit-video-service.test.ts` ; permissions limitées à la salle (022-a, T022a-02).
+- CA4 : ✅ `livekit-webhook-handler.int.test.ts` : minutes au bon professionnel (rien à l'autre), doublon simultané compté une fois, 3 h avec reconnexions, salle inconnue, signatures fausses (401), corps illisible (400), base injoignable (500), sans clés (401). Transaction `ProcessedWebhook` + `UsageEvent` lue : correcte.
+- CA5 : ✅ test « le professionnel A ne peut pas entrer dans la salle d'un rendez-vous de B » (aucun jeton, aucun nom de salle posé) + `video-room.int.test.ts` ; contre-épreuve faite.
+- CA6 : ✅ 30 par rendez-vous et rôle, 60 par IP, par quart d'heure ; 429 avec `Retry-After`.
+- CA7 : ✅ tests présents, suite complète verte.
+
+### Conditions de vérification
+- LiveKit injoignable : ✅ (création de salle et liste des présents) ; états trop tôt / trop tard / annulé / lien invalide : ✅ ; séance de 3 h, reconnexions répétées : ✅ (entrée et comptage).
+- Thème, police agrandie, petit écran, conditions d'usage réelles : sans objet (aucun écran).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- **« Troisième personne refusée » (CA2), à confirmer par le PO.** L'identité du jeton est le rôle : une 2ᵉ connexion avec le même lien client (lien transféré) ou la même session professionnelle **remplace** la personne déjà connectée au lieu d'être refusée. `ROOM_FULL` ne se produit donc en pratique que pour une identité étrangère, que notre serveur n'émet jamais. La salle ne dépasse jamais deux personnes, mais un lien transféré à un tiers peut **sortir le vrai client** (qui peut revenir et sortir le tiers à son tour). Avis QA : choix acceptable pour la V1, car revenir après une coupure de réseau compte plus (règle 2, réseau instable) et le lien est personnel ; refuser une identité déjà présente bloquerait le client après une coupure tant que LiveKit ne l'a pas sorti (jusqu'à `departureTimeout`, 60 s). À trancher par le PO à la recette ; le texte de C5 (022-c) n'en dépend pas.
+
+Mineur :
+- **Client après fin + 30 min → `LINK_INVALID`, pas `ENDED`** : d'accord avec le développeur. C'est la conséquence voulue de 021-b (un lien expiré ne se distingue pas d'un inconnu) et l'expiration du lien est exactement la fermeture (`getAccessLinkExpiresAt` = `closesAt`). L'écran C5 (022-c) doit avoir un texte qui couvre « lien expiré ou séance terminée » ; à noter dans 022-c.
+- **Arrondi à la minute entamée par présence** : acceptable tant qu'aucun plafond n'est appliqué ; il compte au plus une minute de trop par reconnexion (jamais moins). Avant de fixer le plafond (après le pilote), comparer au relevé LiveKit ; si l'écart gêne, enregistrer des secondes et arrondir à l'agrégation.
+- `recordLiveKitEventForWebhook` note **chaque** événement LiveKit (y compris `track_published`, `room_started`…) dans `ProcessedWebhook`, sans purge : la table grossit vite. Proposer une purge (ou ne noter que les trois événements utiles) dans un ticket ultérieur.
+- `apps/web/src/app/api/webhooks/livekit/route.ts` : corps lu sans limite de taille avant la vérification de la signature (la route d'entrée, elle, borne à 1 024 caractères). Risque faible ; une borne (quelques dizaines de Ko) serait plus prudente.
+- Le test d'origine « sans clés de vérification » signait avec de vraies clés : il restait vert sans le garde-fou. Complété par la QA (voir ci-dessous).
+
+Sécurité et vie privée (relu) : aucun jeton ni numéro dans les journaux (seuls `kind` / `name` d'erreur) ; `Cache-Control: private, no-store` ; `Content-Type: application/json` exigé (pas d'envoi depuis un formulaire d'un autre site) ; exceptions au cloisonnement nommées et limitées (`findAccessLink…` par hash et usage, `…ForWebhook` après signature) ; `isOverMonthlyCap()` non appelé (hors périmètre, conforme). Architecture : logique pure dans `domain`, accès base dans `db`, aucune dépendance interdite (lint vert).
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- `packages/integrations/src/video/livekit-webhook.test.ts`, « clés absentes : une signature forgée avec un secret vide est refusée » : un JWT HS256 signé avec un secret vide (émetteur vide ou `devkey`) doit être refusé quand les clés ne sont pas saisies. **Sans le garde-fou de `parseLiveKitWebhook`, cette signature forgée est acceptée** : le garde-fou est donc indispensable, et désormais figé.
+
+### Contre-épreuves (chacune annulée, `git diff` vide ensuite)
+- `professional-scope.ts` : filtre du professionnel retiré de `findVideoRoomAppointment` → « A chez B » rouge (web et db).
+- `video-room.ts` : usage `JOIN_VIDEO` non contrôlé → « lien … `MANAGE` » rouge.
+- `video-entry.ts` : durée du jeton non bornée à la fermeture → 2 rouges.
+- `video-room-entry.ts` : 3 personnes admises → 2 rouges ; fenêtre et statut ignorés → 3 rouges (trop tôt, fermé, annulé).
+- `livekit-webhook.ts` : empreinte du corps non comparée → 2 rouges ; garde-fou « sans clés » retiré → seul le test ajouté rougit.
+- `video-room.ts` : `ProcessedWebhook` contourné → doublon et salle inconnue rouges ; `professional-scope.ts` : nom de salle écrasé → « deux premières entrées simultanées » et « premier nom posé reste » rouges.
+
+### Non vérifié
+- Vrai serveur LiveKit (local ou Cloud) : refus réel d'une 3ᵉ connexion, remplacement d'une identité, participants toujours connectés à fin + 31 min, reconnexion après expiration du jeton, vraies charges de webhook (022-c, 022-z).
+- La route HTTP elle-même (session `readReadyProForApi`, `Content-Type`, en-têtes) : vérifiée par lecture, sans test qui passe par Next.js.
+- Appareil de test : sans objet (rien de visible).
 
 ## Recette PO (JJ/MM/AAAA)
 
