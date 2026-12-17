@@ -61,6 +61,52 @@ async function createAppointment(
   return appointment;
 }
 
+/**
+ * Client de base dont les `parties` premières lectures d'un rendez-vous, dans une transaction, attendent que
+ * toutes aient eu lieu avant de rendre leur résultat (les lectures suivantes, celles des reprises, passent).
+ */
+function withReadBarrier(parties: number): typeof db {
+  const waiting: (() => void)[] = [];
+  const afterRead = (): Promise<void> => {
+    if (waiting.length >= parties) return Promise.resolve();
+    return new Promise((resolve) => {
+      waiting.push(resolve);
+      if (waiting.length === parties) for (const release of waiting) release();
+    });
+  };
+  const wrapTx = (tx: object) =>
+    new Proxy(tx, {
+      get(target, property, receiver) {
+        const value: unknown = Reflect.get(target, property, receiver);
+        if (property !== "appointment" || typeof value !== "object" || value === null) return value;
+        return new Proxy(value, {
+          get(model, method, modelReceiver) {
+            const original: unknown = Reflect.get(model, method, modelReceiver);
+            if (method !== "findUnique" || typeof original !== "function") return original;
+            return async (...args: unknown[]) => {
+              const found: unknown = await (original as (...a: unknown[]) => Promise<unknown>).apply(
+                model,
+                args,
+              );
+              await afterRead();
+              return found;
+            };
+          },
+        });
+      },
+    });
+  return new Proxy(db, {
+    get(target, property, receiver) {
+      if (property !== "$transaction") return Reflect.get(target, property, receiver);
+      return (callback: (tx: object) => Promise<unknown>, options?: unknown) =>
+        (target.$transaction as (cb: (tx: object) => Promise<unknown>, o?: unknown) => Promise<unknown>)(
+          (tx) => callback(wrapTx(tx)),
+          options,
+        );
+    },
+  });
+}
+
 /** Hash du jeton d'un nouveau lien `MANAGE` de ce rendez-vous. */
 async function manageLinkHash(appointmentId: string, purpose: "MANAGE" | "JOIN_VIDEO" = "MANAGE") {
   const { token } = await createAccessLinkForJob(db, appointmentId, purpose);
@@ -220,6 +266,46 @@ describe("réponse du client (CA3, mêmes effets que le bouton du rappel)", () =
     ]);
     expect(results.filter((result) => result.kind === "APPLIED")).toHaveLength(1);
     expect(results.filter((result) => result.kind === "IGNORED")).toHaveLength(1);
+  });
+
+  // Revue + QA : les deux envois lisent le rendez-vous AVANT que l'un d'eux n'écrive (barrière après la lecture),
+  // ce qui force le cas que l'écriture conditionnée doit régler. Sans barrière, les deux transactions se suivent
+  // souvent sans se chevaucher et le test ci-dessus passerait même sans la condition.
+  it("deux annulations lues en même temps : une seule est appliquée", async () => {
+    const appointment = await createAppointment();
+    const racingDb = withReadBarrier(2);
+    const results = await Promise.all([
+      applyClientReply(racingDb, appointment.id, "CANCEL", NOW),
+      applyClientReply(racingDb, appointment.id, "CANCEL", NOW),
+    ]);
+    expect(results.filter((result) => result.kind === "APPLIED")).toHaveLength(1);
+    expect(results.filter((result) => result.kind === "IGNORED")).toHaveLength(1);
+  });
+
+  it("« Je confirme » et « J'annule » lus en même temps : l'annulation n'est jamais écrasée", async () => {
+    const appointment = await createAppointment();
+    const racingDb = withReadBarrier(2);
+    const [, cancelResult] = await Promise.all([
+      applyClientReply(racingDb, appointment.id, "CONFIRM", NOW),
+      applyClientReply(racingDb, appointment.id, "CANCEL", NOW),
+    ]);
+    expect(cancelResult).toMatchObject({ kind: "APPLIED", status: "CANCELLED" });
+    const stored = await db.appointment.findUniqueOrThrow({
+      where: { id: appointment.id },
+      include: { reminders: true },
+    });
+    expect(stored).toMatchObject({ status: "CANCELLED", cancelledBy: "CLIENT" });
+    expect(stored.reminders.find((reminder) => reminder.kind === "HOUR_BEFORE")?.status).toBe("SKIPPED");
+  });
+
+  it("lien de visio ou lien MANAGE expiré : NOT_FOUND, le rendez-vous à venir n'est pas annulé", async () => {
+    const appointment = await createAppointment();
+    const videoHash = await manageLinkHash(appointment.id, "JOIN_VIDEO");
+    expect(await applyClientReplyByAccessLink(db, videoHash, "CANCEL", NOW)).toEqual({ kind: "NOT_FOUND" });
+    const manageHash = await manageLinkHash(appointment.id);
+    await db.accessLink.update({ where: { tokenHash: manageHash }, data: { expiresAt: NOW } });
+    expect(await applyClientReplyByAccessLink(db, manageHash, "CANCEL", NOW)).toEqual({ kind: "NOT_FOUND" });
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: appointment.id } })).status).toBe("BOOKED");
   });
 
   it("lien inconnu ou identifiant mal formé : NOT_FOUND, rien n'est écrit", async () => {

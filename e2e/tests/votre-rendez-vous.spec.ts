@@ -330,6 +330,10 @@ test.describe("écran C4 : langue (S-044)", () => {
     await page.setExtraHTTPHeaders({ "x-appointment-locale": "ar" });
     await page.goto(`/rdv/${token}`);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    // Revue + QA : lien inconnu, le relais ne pose rien lui-même ; seul l'effacement empêche l'arabe ici.
+    await page.goto("/rdv/AAAAAAAAAAAAAAAAAAAAAA");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.expiredTitle })).toBeVisible();
   });
 });
 
