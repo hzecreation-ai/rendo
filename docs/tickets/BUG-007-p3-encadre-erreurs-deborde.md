@@ -1,6 +1,6 @@
 # BUG-007 — P3 « Vos créneaux » : à 320 px et police à 200 %, les mots longs de l'encadré des erreurs dépassent du cadre (« Nuit et safran », « Encre »)
 
-- **Statut** : en revue (développeur, 17/12/2026)
+- **Statut** : revue + QA verte (17/12/2026), PR #47
 - **Gravité** : cosmétique (rien ne casse, la page ne défile pas de côté, mais la fin de certains mots est coupée par le bord de l'encadré)
 - **Trouvé le** : 16/12/2026, par le développeur du ticket 041, confirmé et mesuré par la revue + QA du ticket 041
 - **Tickets liés** : 010 (écran P3), 041 (espaces insécables du français : ne crée pas le défaut, voir « Obtenu »)
@@ -70,4 +70,50 @@ Commande : `CAPTURES_DIR=<dossier> pnpm exec playwright test captures-bug007 --p
   - Avis du designer souhaitable (la fiche le demandait) sur la coupure d'un mot au milieu, avec trait d'union (« cré-neaux », « che-vauchent. ») à 320 px et 200 %, et sur le plafond de l'écart et des marges intérieures à leur taille de 100 % quand la police est agrandie (valable à toutes les largeurs).
   - La coupure avec trait d'union dépend du navigateur (dictionnaires de césure) : sans eux, le mot se coupe sans trait d'union ; il ne dépasse dans aucun cas.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert.** La cause est la bonne, la correction est limitée à `ErrorSummary`, ne change rien à taille de police normale et le nouveau test aurait attrapé le défaut.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint, types ; unitaires et intégration : racine 55, i18n 104, domain 419, integrations 82, db 159, jobs 2, web 338, soit 1 159, 0 échec ; build).
+- e2e liés à l'écran (décision 43), `E2E_PORT=3480` : `vos-creneaux` dans chromium-phone, chromium-desktop, webkit-phone, webkit-desktop → 122 réussis, 2 sautés (prévus), 0 échec, aucun test instable vu. Suite e2e complète laissée à la CI.
+
+### Vérification du défaut et de la correction
+- Cause : confirmée. Les liens `inline-flex` de l'encadré ont pour largeur minimale celle de leur mot le plus long ; la colonne (`min-w-0`) ne pouvait pas couper un mot, elle s'élargissait au-delà du cadre (`overflow` visible, donc pas de défilement de page).
+- Correction : `hyphens-auto [overflow-wrap:anywhere]` sur la colonne (même recette que les titres de P1, P2, P3, P4 et C1) et plafond de l'écart et des marges intérieures gauche-droite à leur taille à 100 % (`min()`). Valeurs à 100 % inchangées (10 px, 14 px).
+- Pas de régression à taille normale : les 12 captures « ordinateur » et « 375 px » (3 thèmes × fr/ar) sont **identiques octet pour octet** avant et après ; seules les 6 captures « 320 px, 200 % » changent.
+- fr et ar, trois thèmes : test reproducteur vert dans les quatre projets ; en arabe, aucun mot coupé sur les captures (la place suffit), ce qui évite de couper une ligature arabe.
+- Lecteur d'écran : sans objet pour la structure ; la correction ne touche que la mise en page (aucun nœud, rôle ni texte ajouté). Les traits d'union de césure sont affichés, pas lus.
+
+### Captures relues (`docs/captures/BUG-007/`, dossier non versionné du worktree du développeur)
+- Avant, Nuit et safran fr, 320 px à 200 % : « Le mercredi : », « chevauchent. » touchent le bord droit du cadre et le dépassent (le cadre rose s'arrête avant la fin des mots) : le défaut est bien visible.
+- Après : tout le texte est dans le cadre, « Vérifiez vos créneaux : » tient sur deux lignes au lieu de trois, coupures « mer-credi », « che-vauchent. », « di-manche ». Arabe (Encre) : propre, aucun mot coupé. Les captures montrent bien la correction.
+
+### Cohérence avec `docs/design/` (à la place de l'avis du designer)
+- `principes.md`, accessibilité : « Utilisable à 200 % sans texte coupé ni chevauchement » ; un mot coupé avec trait d'union vaut mieux qu'un mot rogné : conforme.
+- La recette `hyphens-auto [overflow-wrap:anywhere]` est déjà celle des titres de l'espace du professionnel et de C1 : cohérent.
+- Plafonner l'écart et les marges intérieures à leur taille de 100 % : la règle « tailles en rem » vise le texte ; un espacement qui ne grandit pas avec la police n'enlève rien à la lisibilité et laisse la place au texte. Acceptable.
+- Réserve légère (mineur, ci-dessous) : `hyphens-auto` coupe aussi des mots qui tiendraient seuls sur leur ligne (« mer-credi », « di-manche ») ; c'est le comportement normal de la césure, déjà accepté pour les titres. Ce jugement de QA ne remplace pas un avis du designer si le porteur en veut un.
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- `slots-form.tsx`, `ErrorSummary` : à 200 %, la césure coupe aussi les noms de jours (« mer-credi », « di-manche »). Si on voulait l'éviter, il faudrait `[overflow-wrap:anywhere]` seul, au prix d'une coupure sans trait d'union pour « chevauchent. ». Pas de changement demandé.
+- Le test reproducteur mesure les bords physiques (`borderLeftWidth`, `borderRightWidth`, `paddingLeft`, `paddingRight`) : juste en fr comme en ar (le bord de 4 px passe à droite en arabe, il est bien retiré).
+
+### Contre-épreuves
+- Correction retirée (`gap-2.5`, `px-3.5`, sans `hyphens-auto [overflow-wrap:anywhere]`), site reconstruit : le nouveau test est **rouge** dans les trois thèmes en français, par ex. Nuit et safran « Le mercredi : deux plages se chevauchent. » 122–317 hors de 64–260, Argile 122–290. Correction rétablie, `git diff` vide, site reconstruit.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- (aucun ; cas T10-10 et contre-épreuve ajoutés à `docs/tests.md`, partie 7.7)
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur, taille de texte maximale du système) ni sur iPhone.
+- Lecteur d'écran réel : non essayé (changement de mise en page seulement).
+- Arabe relu par un locuteur natif : non.

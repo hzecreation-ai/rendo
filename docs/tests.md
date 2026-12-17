@@ -464,8 +464,11 @@ Fichiers : `packages/domain/src/slots/weekly-schedule.test.ts` ; `packages/db/sr
 | T10-07 | garde | sans session → P1 ; profil incomplet → P2 (ajouts QA) | e2e |
 | T10-08 | écran | fr et ar (RTL, heures LTR début à gauche), trois thèmes × axe avec erreurs, 320 px à 200 % (Nuit et safran, fr et ar), clavier seul (ordinateur), hors ligne, réseau lent (case cochée avant les scripts), aucune mention de fuseau | e2e |
 | T10-09 | textes | identiques au tableau « Textes exacts », fr et ar (56 clés, 112 textes, même jeu de clés fr/ar ; script QA) | script QA |
+| T10-10 | encadré des erreurs à 320 px et 200 % (BUG-007) | trois thèmes, fr et ar : chaque ligne de chaque texte de l'encadré (`Range.getClientRects()`) reste dans l'intérieur du cadre (bordure et marge intérieure retirées, tolérance 0,5 px) ; un mot trop long se coupe (trait d'union si la langue le permet) ; page sans défilement de côté | e2e (`vos-creneaux.spec.ts`, « encadré des erreurs à 320 px et 200 % ») |
 
 Contre-épreuves faites (QA 010) : chevauchement en `<=` → 2 tests du domaine rouges ; transaction retirée de `replaceWeeklySchedule` → test « erreur en cours de route » rouge ; filtre `owned` retiré de la suppression → test « sans toucher B » rouge ; relecture du formulaire à l'arrivée des scripts coupée → test « réseau lent » rouge ; `isQuarterHour` toujours vrai → test serveur sans JavaScript rouge. Tout annulé.
+
+Contre-épreuve BUG-007 (QA, 17/12/2026) : correction retirée (`gap-2.5`, `px-3.5`, sans `hyphens-auto [overflow-wrap:anywhere]`) → T10-10 rouge en français dans les trois thèmes (lancé sur Chromium et WebKit téléphone ; Nuit et safran : texte jusqu'à 317 px pour un intérieur qui s'arrête à 260 px) ; annulée, `git diff` vide.
 
 Non couvert : téléphone Android du porteur et iPhone (champs d'heure natifs, AM/PM selon la langue du système, police système au maximum, mode sombre forcé) ; lecteur d'écran réel ; arabe relu par un locuteur natif ; écran des Réglages (ticket 020).
 
