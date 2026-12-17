@@ -58,6 +58,8 @@
 | S-050 | Mention de l'absence d'enregistrement | « La visio n'est jamais enregistrée. » (pas « Rien n'est enregistré » : le rendez-vous et les minutes le sont) ; la page « confidentialité » ajoute que le service ne peut pas empêcher l'autre personne de filmer son écran | [P] | Avis PO du 2026-12-17 (Q5) ; ADR 003 ; ticket 022-b (comptage des minutes) ; texte de la page de présentation (033) | 022-c, 037 | sans objet |
 | S-051 | Aide pour autoriser caméra et micro | ne pas nommer le cadenas ; « l'icône juste à côté de l'adresse » | [F] | Chrome a remplacé le cadenas de la barre d'adresse par une icône de réglages à partir de la version 117 (2023) [R15] | 022-c, 022-z | sans objet |
 | S-052 | Conseil en cas de connexion faible | couper sa caméra, au conditionnel (« peut améliorer le son ») | [P] | Avis PO du 2026-12-17 (partie 2) : couper sa caméra allège ce qu'on envoie, sans garantie sur ce qu'on reçoit | 022-e | sans objet |
+| S-053 | Même lien ou même compte ouvert deux fois dans la visio | la deuxième connexion remplace la première (jamais plus de deux personnes dans la salle) ; l'appareil remplacé voit « La visio s'est ouverte sur un autre appareil » et ne se reconnecte pas seul | [P] | Recette PO du 022-b, 2026-12-17 ; raison : revenir après une coupure de réseau (contexte d'usage, règle de conception 2) compte plus que bloquer un lien transféré | 022-b, 022-e | sans objet |
+| S-054 | Comptage des minutes de visio | minutes-participant, arrondies à la minute entamée par présence ; à comparer au relevé LiveKit avant de fixer le plafond | [P] | Recette PO du 022-b, 2026-12-17 ; décision 13.4 (plafond après le pilote) | 022-b | sans objet |
 
 ## Références complètes
 - [R1a] Google Play Console Help, « User Data » (politique de confidentialité, suppression de compte) — https://support.google.com/googleplay/android-developer/answer/10144311?hl=en — lu le 2026-12-14.
@@ -87,3 +89,4 @@
 - 2026-12-16 — accord du porteur sur les espaces insécables du français (PO, ticket 041) : ligne S-038 ; références R12 et R13.
 - 2026-12-16 — maquettes de l'étape 5 (P6, C4, messages WhatsApp) (PO, tickets 018, 021-c, 021-e, 021-f, 021-z) : lignes S-040 à S-046 ; référence R14.
 - 2026-12-17 — maquette C5 (visio) de l'étape 6 (PO, tickets 022-c, 022-d, 022-e, 037) : lignes S-047 à S-052 ; référence R15.
+- 2026-12-17 — recette du ticket 022-b (PO) : lignes S-053 et S-054 (numéros S-047 à S-052 réservés par l'avis PO sur la maquette C5, sur une autre branche).

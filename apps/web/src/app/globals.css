@@ -55,6 +55,10 @@
   --color-danger-bg: unset;
   --color-on-danger: unset;
   --color-danger-hover: unset;
+  --color-bubble-bg: unset;
+  --color-bubble-text: unset;
+  --color-bubble-muted: unset;
+  --color-bubble-border: unset;
 
   /* Arrondis, ombre, polices */
   --radius-control: unset;

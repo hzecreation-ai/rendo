@@ -1,20 +1,32 @@
-import { execSync } from "node:child_process";
-import { randomInt } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import path from "node:path";
 
-const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
+/** Exécuteur SQL par connexion directe (BUG-002) : voir `sql-runner.mjs`. */
+const sqlRunner = path.join(import.meta.dirname, "sql-runner.mjs");
+
+/**
+ * Exécute `sql` sur la base des tests de bout en bout (adresse posée par playwright.config.ts) et rend les lignes
+ * de la dernière requête. Un processus Node court avec une connexion PostgreSQL directe, au lieu de
+ * `prisma db execute` qui démarrait tout l'outil Prisma à chaque appel (plusieurs secondes sous charge,
+ * BUG-002). Une erreur SQL lève une exception, avec le message de PostgreSQL.
+ */
+function querySql(sql: string): Record<string, unknown>[] {
+  const output = execFileSync(process.execPath, [sqlRunner], {
+    input: sql,
+    stdio: ["pipe", "pipe", "pipe"],
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return (JSON.parse(output.toString("utf8")) as { rows: Record<string, unknown>[] }).rows;
+}
 
 /**
  * Lance une requête SQL sur la base des tests de bout en bout (adresse posée par playwright.config.ts), pour
  * préparer un cas qu'aucun écran ne permet encore de créer. Jamais de donnée venue de l'extérieur dans `sql`.
+ * Plusieurs requêtes séparées par des points-virgules sont permises.
  */
 export function runSql(sql: string): void {
-  execSync("pnpm --filter @rdv/db exec prisma db execute --stdin", {
-    cwd: repositoryRoot,
-    input: sql,
-    env: { ...process.env, DATABASE_URL: process.env.E2E_RESOLVED_DATABASE_URL },
-    stdio: ["pipe", "ignore", "pipe"],
-  });
+  querySql(sql);
 }
 
 /** Thèmes enregistrés d'un professionnel (énumération `Theme` de la base). */
@@ -87,6 +99,17 @@ export interface TestAppointment {
   mode?: "VIDEO" | "IN_PERSON";
   status?: "BOOKED" | "CONFIRMED" | "CANCELLED";
   cancelledBy?: "CLIENT" | "PROFESSIONAL";
+  /** Numéro de la fiche (E.164) ; par défaut un mobile fictif unique. */
+  phone?: string;
+  /** Messages WhatsApp du rendez-vous (ticket 018 : langue du rendez-vous, message en échec). Aucun par défaut. */
+  reminders?: TestReminder[];
+}
+
+/** Message WhatsApp préparé pour un test (`Reminder`). */
+export interface TestReminder {
+  kind: "DAY_BEFORE" | "HOUR_BEFORE";
+  status?: "PLANNED" | "SENT" | "FAILED" | "SKIPPED";
+  locale?: "fr" | "ar";
 }
 
 /** Texte SQL d'une chaîne (apostrophes doublées). Valeurs fabriquées par les tests seulement. */
@@ -104,19 +127,36 @@ export function addAppointments(email: string, appointments: readonly TestAppoin
     const endsAt = new Date(appointment.startsAt.getTime() + (appointment.durationMin ?? 60) * 60_000);
     const status = appointment.status ?? "BOOKED";
     const isCancelled = status === "CANCELLED";
-    return (
-      `WITH p AS (SELECT p."id" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
-      `WHERE u."email" = ${sqlText(email)}), ` +
-      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
-      `SELECT gen_random_uuid(), p."id", ${sqlText(appointment.clientName ?? appointment.name)}, '${uniqueMobile()}' FROM p ` +
-      `RETURNING "id", "professionalId") ` +
+    const reminders = appointment.reminders ?? [];
+    const insertAppointment =
       `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
       `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
       `SELECT gen_random_uuid(), c."professionalId", c."id", '${appointment.startsAt.toISOString()}', ` +
       `'${endsAt.toISOString()}', '${appointment.mode ?? "VIDEO"}', '${status}', 'Africa/Casablanca', ` +
       `${sqlText(appointment.name)}, ` +
-      `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c;`
-    );
+      `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c`;
+    const reminderRows = reminders
+      .map(
+        (reminder) =>
+          `(gen_random_uuid(), (SELECT "id" FROM a), '${reminder.kind}', 'rappel_sur_place', ` +
+          `'${reminder.locale ?? "fr"}', '${appointment.startsAt.toISOString()}'::timestamptz - interval ` +
+          `'${reminder.kind === "DAY_BEFORE" ? "24 hours" : "1 hour"}', '${reminder.status ?? "PLANNED"}')`,
+      )
+      .join(", ");
+    const clientPart =
+      `WITH p AS (SELECT p."id" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
+      `WHERE u."email" = ${sqlText(email)}), ` +
+      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
+      `SELECT gen_random_uuid(), p."id", ${sqlText(appointment.clientName ?? appointment.name)}, ` +
+      `'${appointment.phone ?? uniqueMobile()}' FROM p RETURNING "id", "professionalId")`;
+    if (reminders.length > 0) {
+      return (
+        `${clientPart}, a AS (${insertAppointment} RETURNING "id") ` +
+        `INSERT INTO "Reminder" ("id", "appointmentId", "kind", "templateName", "locale", "dueAt", "status") ` +
+        `VALUES ${reminderRows};`
+      );
+    }
+    return `${clientPart} ${insertAppointment};`;
   });
   runSql(statements.join("\n"));
 }
@@ -183,25 +223,15 @@ export function bookAppointment(slug: string, startsAtIso: string, durationMin =
 }
 
 /**
- * Lit une valeur dans la base des tests (ticket 015 : vérifier ce qu'une réservation a écrit). `prisma db execute`
- * n'affiche pas les résultats : la requête lève une erreur PostgreSQL qui porte la valeur en JSON, lue ici.
+ * Lit une valeur dans la base des tests (ticket 015 : vérifier ce qu'une réservation a écrit), lue directement
+ * (BUG-002 : plus besoin de la faire passer par une erreur PostgreSQL, `prisma db execute` n'affichant rien).
  * `sql` : une requête qui rend une seule valeur, fabriquée par les tests seulement.
  */
 export function readJson<T>(sql: string): T {
-  try {
-    execSync("pnpm --filter @rdv/db exec prisma db execute --stdin", {
-      cwd: repositoryRoot,
-      input: `DO $$ BEGIN RAISE EXCEPTION 'E2E_VALUE<%>E2E_END', (SELECT coalesce(to_json((${sql}))::text, 'null')); END $$;`,
-      env: { ...process.env, DATABASE_URL: process.env.E2E_RESOLVED_DATABASE_URL },
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-  } catch (error) {
-    const output = `${(error as { stderr?: Buffer }).stderr?.toString() ?? ""}${(error as { stdout?: Buffer }).stdout?.toString() ?? ""}`;
-    const match = /E2E_VALUE<([\s\S]*?)>E2E_END/.exec(output);
-    if (match) return JSON.parse(match[1]!) as T;
-    throw error;
-  }
-  throw new Error("readJson : aucune valeur rendue.");
+  const rows = querySql(`SELECT coalesce(to_json((${sql}))::text, 'null') AS "value";`);
+  const value = rows[0]?.value;
+  if (typeof value !== "string") throw new Error("readJson : aucune valeur rendue.");
+  return JSON.parse(value) as T;
 }
 
 /** Rendez-vous non annulés du professionnel de ce lien, avec leur fiche et leurs rappels (ticket 015). */
@@ -225,5 +255,98 @@ export function readAppointments(slug: string): BookedAppointment[] {
         `FROM "Appointment" a JOIN "Client" c ON c."id" = a."clientId" ` +
         `JOIN "Professional" p ON p."id" = a."professionalId" WHERE p."slug" = '${slug}' AND a."status" <> 'CANCELLED'`,
     ) ?? []
+  );
+}
+
+/** Rendez-vous ouvert par son lien personnel (écran C4, ticket 021-e). Instants en UTC (le Maroc est à GMT). */
+export interface TestManagedAppointment {
+  /** Lien de réservation du professionnel, créé par `createBookableProfessional`. */
+  slug: string;
+  startsAt: Date;
+  durationMin?: number;
+  mode?: "VIDEO" | "IN_PERSON";
+  status?: "BOOKED" | "CONFIRMED" | "CANCELLED";
+  cancelledBy?: "CLIENT" | "PROFESSIONAL";
+  /** Langue du rendez-vous (`locale` du rappel `DAY_BEFORE`, langue de la page C2 à la réservation). */
+  locale?: "fr" | "ar";
+  /** Usage du lien ; `MANAGE` par défaut (C4). */
+  purpose?: "MANAGE" | "JOIN_VIDEO";
+  /** Expiration du lien ; par défaut 30 minutes après la fin (ticket 021-b). */
+  linkExpiresAt?: Date;
+}
+
+/**
+ * Crée un rendez-vous chez le professionnel de ce lien, ses deux rappels (`DAY_BEFORE` envoyé, `HOUR_BEFORE` prévu)
+ * et un lien personnel ; renvoie le jeton en clair (seul son hash SHA-256 est enregistré, comme au ticket 021-b).
+ * Valeurs fabriquées par les tests seulement.
+ */
+export function createManagedAppointment(options: TestManagedAppointment): string {
+  const token = randomBytes(16).toString("base64url");
+  const tokenHash = createHash("sha256").update(token, "utf8").digest("base64url");
+  const endsAt = new Date(options.startsAt.getTime() + (options.durationMin ?? 60) * 60_000);
+  const expiresAt = options.linkExpiresAt ?? new Date(endsAt.getTime() + 30 * 60_000);
+  const status = options.status ?? "BOOKED";
+  const isCancelled = status === "CANCELLED";
+  const locale = options.locale ?? "fr";
+  runSql(
+    `WITH p AS (SELECT "id" FROM "Professional" WHERE "slug" = ${sqlText(options.slug)}), ` +
+      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
+      `SELECT gen_random_uuid(), "id", 'Client e2e', '${uniqueMobile()}' FROM p RETURNING "id", "professionalId"), ` +
+      `a AS (INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
+      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
+      `SELECT gen_random_uuid(), "professionalId", "id", '${options.startsAt.toISOString()}', '${endsAt.toISOString()}', ` +
+      `'${options.mode ?? "IN_PERSON"}', '${status}', 'Africa/Casablanca', 'Client e2e', ` +
+      `${isCancelled ? `'${options.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c ` +
+      `RETURNING "id", "startsAt"), ` +
+      `r AS (INSERT INTO "Reminder" ("id", "appointmentId", "kind", "templateName", "locale", "dueAt", "status") ` +
+      `SELECT gen_random_uuid(), "id", 'DAY_BEFORE'::"ReminderKind", 'rappel_sur_place', '${locale}'::"Locale", "startsAt" - interval '1 day', 'SENT'::"ReminderStatus" FROM a ` +
+      `UNION ALL SELECT gen_random_uuid(), "id", 'HOUR_BEFORE'::"ReminderKind", 'rappel_sur_place', '${locale}'::"Locale", "startsAt" - interval '1 hour', ` +
+      `'${isCancelled ? "SKIPPED" : "PLANNED"}'::"ReminderStatus" FROM a) ` +
+      `INSERT INTO "AccessLink" ("id", "appointmentId", "purpose", "tokenHash", "expiresAt") ` +
+      `SELECT gen_random_uuid(), "id", '${options.purpose ?? "MANAGE"}', '${tokenHash}', '${expiresAt.toISOString()}' FROM a;`,
+  );
+  return token;
+}
+
+/** État enregistré du rendez-vous d'un lien personnel et de ses rappels (ticket 021-e). */
+export function readManagedAppointment(token: string): {
+  status: string;
+  cancelledBy: string | null;
+  confirmedAt: string | null;
+  reminders: { kind: string; status: string }[];
+} {
+  const tokenHash = createHash("sha256").update(token, "utf8").digest("base64url");
+  return readJson(
+    `SELECT json_build_object('status', a."status", 'cancelledBy', a."cancelledBy", 'confirmedAt', a."confirmedAt", ` +
+      `'reminders', (SELECT json_agg(json_build_object('kind', r."kind", 'status', r."status") ORDER BY r."kind") ` +
+      `FROM "Reminder" r WHERE r."appointmentId" = a."id")) ` +
+      `FROM "AccessLink" l JOIN "Appointment" a ON a."id" = l."appointmentId" WHERE l."tokenHash" = '${tokenHash}'`,
+  );
+}
+
+/** Identifiant du rendez-vous de ce nom (nom tapé) chez le professionnel de cette adresse (ticket 018). */
+export function appointmentIdOf(email: string, name: string): string {
+  const id = readJson<string | null>(
+    `SELECT a."id" FROM "Appointment" a JOIN "Professional" p ON p."id" = a."professionalId" ` +
+      `JOIN "User" u ON u."id" = p."userId" WHERE u."email" = ${sqlText(email)} ` +
+      `AND a."bookedName" = ${sqlText(name)} ORDER BY a."startsAt" LIMIT 1`,
+  );
+  if (!id) throw new Error(`Rendez-vous « ${name} » introuvable.`);
+  return id;
+}
+
+/** Statut, auteur de l'annulation et messages d'un rendez-vous (ticket 018 : effet de l'annulation). */
+export interface StoredAppointment {
+  status: string;
+  cancelledBy: string | null;
+  reminders: { kind: string; status: string; locale: string }[];
+}
+
+export function readAppointment(appointmentId: string): StoredAppointment {
+  return readJson<StoredAppointment>(
+    `SELECT json_build_object('status', a."status", 'cancelledBy', a."cancelledBy", 'reminders', ` +
+      `(SELECT coalesce(json_agg(json_build_object('kind', r."kind", 'status', r."status", 'locale', r."locale") ` +
+      `ORDER BY r."kind"), '[]'::json) FROM "Reminder" r WHERE r."appointmentId" = a."id")) ` +
+      `FROM "Appointment" a WHERE a."id" = '${appointmentId}'`,
   );
 }

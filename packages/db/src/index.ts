@@ -21,6 +21,22 @@ export {
   type AccessLinkAppointment,
   type CreatedAccessLink,
 } from "./access-links";
+// Ticket 021-e : écran C4 « Votre rendez-vous » (lu et géré par le lien `MANAGE`, réponse du client partagée avec
+// 021-d).
+export {
+  applyClientReplyByAccessLink,
+  findManagedAppointment,
+  type ClientReplyResult,
+  type ManagedAppointment,
+} from "./client-appointment";
+// Ticket 022-b : entrée dans la salle de visio (lien `JOIN_VIDEO`) et minutes comptées par le webhook LiveKit.
+export {
+  findAccessLinkVideoAppointment,
+  recordLiveKitEventForWebhook,
+  type LiveKitEventRecord,
+  type LiveKitEventRecordOutcome,
+  type VideoRoomAppointment,
+} from "./video-room";
 export {
   findAccessLinkProfessional,
   findProfessionalBySlug,
@@ -45,6 +61,8 @@ export {
   type ProfessionalProfileInput,
   type SavedProfessionalProfile,
 } from "./pro-account";
+// Tickets 018 et 021-e : langue d'un rendez-vous (locale du rappel de la veille), sans lire Client ni Appointment.
+export { getAppointmentLocale, type AppointmentLocaleReader } from "./appointment-locale";
 export {
   findProfessionalByUserId,
   forProfessional,
@@ -57,6 +75,8 @@ export {
   type NewBooking,
   type NewBookingReminder,
   type NewWeeklyAvailability,
+  type ProAppointmentDetail,
+  type ProCancellationOutcome,
   type ProfessionalProfileChanges,
   type ProfessionalScope,
 } from "./professional-scope";

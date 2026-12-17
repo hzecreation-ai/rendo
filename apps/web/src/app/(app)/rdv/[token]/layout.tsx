@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { AppointmentLinkLayout } from "../../../../components/appointment-link-layout";
 
 /**
- * Pages de `/rdv/{jeton}` : thème du professionnel du rendez-vous (ticket 032-b). Aucune page encore : l'écran
- * C4 « Votre rendez-vous » (ticket 021-e) s'ajoutera ici et prendra le bon jeu sans code de plus.
+ * Pages de `/rdv/{jeton}` : thème du professionnel du rendez-vous (ticket 032-b) ; écran C4 « Votre rendez-vous »
+ * (ticket 021-e, `page.tsx`). Lien plus valable : identité du produit.
  */
 export default async function ManageLinkLayout({
   children,

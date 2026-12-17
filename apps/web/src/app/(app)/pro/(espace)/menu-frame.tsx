@@ -4,13 +4,27 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { PRO_HOME_PATH, PRO_LINK_PATH } from "../../../../auth/paths";
 import { ProductLogo } from "../../../../components/product-logo";
-import { CalendarIcon, LinkIcon } from "../../../../components/ui/icons";
+import { BackIcon, CalendarIcon, LinkIcon } from "../../../../components/ui/icons";
 import { CompactMenu } from "./compact-menu";
 import { SignOutButton } from "./sign-out-button";
 import { TabBarHeight } from "./tab-bar-height";
 
 /** Entrée du menu de l'écran affiché (`aria-current="page"`). */
 export type ProMenuEntry = "agenda" | "link";
+
+/**
+ * Écran secondaire (P6, ticket 018 ; maquette P6, partie 2.2) : sur téléphone, une barre du haut avec la flèche
+ * retour et le titre de barre, à la place de l'en-tête, et **pas de menu du bas** (sa place va au bouton de l'écran) ;
+ * sur ordinateur, le menu de côté reste.
+ */
+export interface SecondaryScreen {
+  /** Adresse de la flèche retour. */
+  backHref: string;
+  /** Nom lu de la flèche (« Retour à l'agenda »). */
+  backLabel: string;
+  /** Titre de la barre (« Rendez-vous ») : un repère, pas le titre de la page ; masqué sous 21 em. */
+  title: string;
+}
 
 interface MenuItem {
   key: ProMenuEntry;
@@ -49,7 +63,15 @@ const TAB_ENTRY_CLASSES =
  * CA6 : le site ajouté à l'écran d'accueil d'un iPhone n'a pas de bouton « retour »). « Se déconnecter » reste
  * accessible partout (provisoire : il rejoint les Réglages au ticket 020).
  */
-export async function ProMenuFrame({ current, children }: { current: ProMenuEntry; children: ReactNode }) {
+export async function ProMenuFrame({
+  current,
+  children,
+  secondary,
+}: {
+  current: ProMenuEntry;
+  children: ReactNode;
+  secondary?: SecondaryScreen;
+}) {
   const [t, tNav, tProduct, requestLocale] = await Promise.all([
     getTranslations("proSpace"),
     getTranslations("proNav"),
@@ -66,7 +88,23 @@ export async function ProMenuFrame({ current, children }: { current: ProMenuEntr
   return (
     <div className="@container/frame flex flex-1 flex-col">
       <div className="flex flex-1 flex-col @min-[56em]/frame:grid @min-[56em]/frame:grid-cols-[14.5rem_minmax(0,1fr)]">
-        <header className="relative flex flex-wrap items-center justify-between gap-x-3 border-b border-border bg-surface px-4 py-2 @min-[56em]/frame:sticky @min-[56em]/frame:top-0 @min-[56em]/frame:h-dvh @min-[56em]/frame:flex-col @min-[56em]/frame:flex-nowrap @min-[56em]/frame:items-stretch @min-[56em]/frame:justify-start @min-[56em]/frame:gap-1 @min-[56em]/frame:border-e @min-[56em]/frame:border-b-0 @min-[56em]/frame:bg-nav-bg @min-[56em]/frame:px-3 @min-[56em]/frame:py-5">
+        {secondary ? (
+          <header className="flex items-center gap-1 border-b border-border bg-surface px-1 py-1 @min-[56em]/frame:hidden">
+            <Link
+              href={secondary.backHref}
+              aria-label={secondary.backLabel}
+              className="inline-grid size-12 flex-none place-items-center rounded-button text-text"
+            >
+              <BackIcon className="rtl:-scale-x-100" />
+            </Link>
+            <p className="font-heading text-subtitle leading-tight font-semibold @max-[21em]/frame:hidden">
+              {secondary.title}
+            </p>
+          </header>
+        ) : null}
+        <header
+          className={`${secondary ? "hidden @min-[56em]/frame:flex" : "flex"} relative flex-wrap items-center justify-between gap-x-3 border-b border-border bg-surface px-4 py-2 @min-[56em]/frame:sticky @min-[56em]/frame:top-0 @min-[56em]/frame:h-dvh @min-[56em]/frame:flex-col @min-[56em]/frame:flex-nowrap @min-[56em]/frame:items-stretch @min-[56em]/frame:justify-start @min-[56em]/frame:gap-1 @min-[56em]/frame:border-e @min-[56em]/frame:border-b-0 @min-[56em]/frame:bg-nav-bg @min-[56em]/frame:px-3 @min-[56em]/frame:py-5`}
+        >
           {/*
             Logo de Rendo, dans ses propres couleurs sur le fond du thème (logo.md, « Dans l'espace du professionnel »,
             BUG-005), visible sur téléphone comme sur ordinateur. Nom accessible « Rendo, votre agenda » : il commence
@@ -118,24 +156,30 @@ export async function ProMenuFrame({ current, children }: { current: ProMenuEntr
         </header>
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </div>
-      <nav
-        aria-label={tNav("label")}
-        className="sticky bottom-0 z-10 hidden border-t border-border bg-surface px-1 pt-1 pb-2 @min-[21em]/frame:block @min-[56em]/frame:hidden"
-      >
-        <TabBarHeight />
-        <ul className="grid auto-cols-fr grid-flow-col">
-          {items.map((item) => (
-            <li key={item.key} className="flex">
-              <Link href={item.href} aria-current={currentOf(item)} className={`${TAB_ENTRY_CLASSES} flex-1`}>
-                <span className="grid h-[1.9em] w-14 place-items-center rounded-full group-aria-[current=page]:bg-primary-soft">
-                  <item.Icon />
-                </span>
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {secondary ? null : (
+        <nav
+          aria-label={tNav("label")}
+          className="sticky bottom-0 z-10 hidden border-t border-border bg-surface px-1 pt-1 pb-2 @min-[21em]/frame:block @min-[56em]/frame:hidden"
+        >
+          <TabBarHeight />
+          <ul className="grid auto-cols-fr grid-flow-col">
+            {items.map((item) => (
+              <li key={item.key} className="flex">
+                <Link
+                  href={item.href}
+                  aria-current={currentOf(item)}
+                  className={`${TAB_ENTRY_CLASSES} flex-1`}
+                >
+                  <span className="grid h-[1.9em] w-14 place-items-center rounded-full group-aria-[current=page]:bg-primary-soft">
+                    <item.Icon />
+                  </span>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }

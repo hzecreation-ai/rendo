@@ -1,6 +1,6 @@
 # Maquette — C5 Visio : entrée, salle à deux, erreurs (tickets 022-c, 022-e) et boutons « Rejoindre la visio » (ticket 022-d)
 
-*Version 1 du 2026-12-17, rédigée par le designer. Statut : **à valider par le porteur**. Textes : **fixés par le product-owner le 2026-12-17** (`docs/revues/2026-12-17-maquette-c5-visio-po.md`, partie 3, qui l'emporte sur la partie 9 ci-dessous) ; l'arabe est à faire relire par un locuteur natif.*
+*Version 1 du 2026-12-17, rédigée par le designer. Statut : **validée par le porteur le 2026-12-17** (décision 46, « oui pour tout » : les cinq propositions de la partie 10 sont retenues). Textes : **fixés par le product-owner le 2026-12-17** (`docs/revues/2026-12-17-maquette-c5-visio-po.md`, partie 3, qui l'emporte sur la partie 9 ci-dessous) ; l'arabe est à faire relire par un locuteur natif.*
 *Planche : `c5-visio.html`. Sources : tickets 022 (fiche parent), 022-b (fenêtre, refus, 2 participants, nom affiché), 022-c, 022-d, 022-e ; 021-b (expiration du lien `JOIN_VIDEO` = fin de la fenêtre) ; `architecture.md` 6.1 (fenêtre : 15 min avant, 30 min après la fin), 7.1 (C5, C4 ; « un geste »), 7.2 (P6), 8.1 (bouton du rappel), 8.2 (réseau mobile instable, 540p, couper la caméra, « Réessayer ») ; ADR 003 (entrée avec aperçu et « Entrer », salle à deux tuiles, trois boutons, jamais d'enregistrement) ; décisions 16.5, 25, 26, 45 ; `principes.md` 1, 3, 4, 5, 6, 7 ; `themes.md` 4, 5 (entrée au thème du professionnel, salle sombre et commune) ; maquettes C4 et P6 de l'étape 5 (zones jaunes réservées) ; `messages-whatsapp.md` 3.2 (rappel visio, bouton « Rejoindre la visio » / « الانضمام إلى الفيديو »).*
 
 ---
@@ -247,6 +247,8 @@ Correspondance avec les clés prévues par les tickets : 022-c `video.prejoin.ti
 4. **Le client arrivé trop tôt voit l'heure d'ouverture, et la page s'ouvre toute seule à cette heure-là** s'il la garde ouverte ? *Par défaut : oui.*
 5. **« Raccrocher » sans confirmation**, avec « Revenir dans la visio » ensuite ? *Par défaut : oui.*
 
+**Réponse du porteur (2026-12-17, décision 46) : oui aux cinq questions.**
+
 ### Au product-owner
 - Fixer tous les textes de la partie 9 (fr, ar) ; en particulier : le mot arabe de la visio (« فيديو » partout, comme le bouton du rappel déjà fixé, ou « مكالمة فيديو ») ; « مغادرة » pour « Raccrocher » ; les formes neutres en genre (`otherJoined`, `otherLeft`, `waitingForOther`, `permissionHint` arabe qui ne nomme pas le professionnel).
 - Le titre client « Votre visio » / « موعدكم بالفيديو ».
@@ -270,3 +272,4 @@ Correspondance avec les clés prévues par les tickets : 022-c `video.prejoin.ti
 
 ## Historique
 - 2026-12-17 — création (designer) : écran C5 (entrée, salle, erreurs) et boutons « Rejoindre la visio » de C4, P6 et P5, avec cinq questions au porteur.
+- 2026-12-17 — validée par le porteur (décision 46) : oui aux cinq questions.

@@ -1,8 +1,8 @@
 # Maquettes
 
-## Étape 6 « La visio » — une maquette à valider
+## Étape 6 « La visio » — une maquette, validée
 
-*Préparé par le designer le 2026-12-17. Statut : **à valider par toi**. Les textes sont des propositions du designer, **à fixer par le product-owner** ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code.*
+*Préparé par le designer le 2026-12-17. Statut : **validé par le porteur le 2026-12-17** (décision 46, « oui pour tout »). Les textes sont des propositions du designer, **à fixer par le product-owner** ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code.*
 
 ### En bref
 - **Le chemin du client** : il touche « Rejoindre la visio » dans son rappel WhatsApp ; la page s'ouvre dans son navigateur et lui demande tout de suite la caméra et le micro (le navigateur l'impose) ; il se voit, puis appuie sur **« Entrer dans la visio »**. Trois appuis en tout, rien à installer, aucun champ à remplir.
@@ -47,9 +47,9 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 
 ---
 
-## Étape 5 « Les rappels WhatsApp et l'annulation » — deux maquettes et les textes des messages, à valider
+## Étape 5 « Les rappels WhatsApp et l'annulation » — deux maquettes et les textes des messages, validées
 
-*Préparé par le designer le 2026-12-16 (accord du porteur du 2026-12-16 : « Oui, lance »), version 2 du même jour avec l'avis du product-owner (`docs/revues/2026-12-16-maquettes-etape-5-po.md`). Statut : **à valider par toi**. Les textes sont fixés par le product-owner ; l'arabe doit encore être relu par une personne de langue maternelle arabe avant le code.*
+*Préparé par le designer le 2026-12-16 (accord du porteur du 2026-12-16 : « Oui, lance »), version 2 du même jour avec l'avis du product-owner (`docs/revues/2026-12-16-maquettes-etape-5-po.md`). Statut : **validé par le porteur le 2026-12-16** (décision 45, « OUI A TOU »). Les textes sont fixés par le product-owner ; l'arabe doit encore être relu par une personne de langue maternelle arabe avant le code.*
 
 ### En bref
 - **P6, le rendez-vous vu par toi** : le nom du client, le jour, l'heure, visio ou sur place, son numéro, et une carte « Messages WhatsApp » qui dit **s'il a répondu** (« Pas encore de réponse », « A confirmé le… », « A annulé le… ») et où en est chaque rappel (« Prévu », « Envoyé », « Reçu », « Lu », « Échec », « Pas envoyé »).

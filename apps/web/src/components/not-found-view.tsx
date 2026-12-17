@@ -82,9 +82,10 @@ export async function NotFoundView({ locales }: { locales: readonly [AppLocale, 
 
 /**
  * Dessin de la page : le trait de stylo du logo qui entoure un jour vide (point remplacé par un petit cercle en
- * pointillé). Décoratif, jamais retourné en arabe. Taille fixe : il ne grandit pas avec la police.
+ * pointillé). Décoratif, jamais retourné en arabe. Taille fixe : il ne grandit pas avec la police. Repris par la
+ * page « lien plus valable » de C4 (ticket 021-e).
  */
-function EmptyDaySymbol(props: SVGProps<SVGSVGElement>) {
+export function EmptyDaySymbol(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" {...props}>
       <path

@@ -63,6 +63,9 @@ Fixés par le PO le 2026-12-17 (`docs/revues/2026-12-17-maquette-c5-visio-po.md`
 | `video.error.roomFull.title` | Il y a déjà deux personnes dans cette visio | يوجد شخصان بالفعل في مكالمة الفيديو هذه | ☑ 2026-12-17 |
 | `video.error.roomFull.text` | Si vous l'avez ouverte sur un autre appareil, quittez-la d'abord, puis réessayez. | إن فتحتموها على جهاز آخر، غادروها أولًا ثم أعيدوا المحاولة. | ☑ 2026-12-17 |
 | `video.error.serverUnavailable` | Le service de visio ne répond pas pour le moment. Réessayez dans un instant. | خدمة الفيديو لا تستجيب حاليًا. أعيدوا المحاولة بعد قليل. | ☑ 2026-12-17 |
+| `video.error.openedElsewhere.title` | La visio s'est ouverte sur un autre appareil | فُتحت مكالمة الفيديو على جهاز آخر | ☑ 2026-12-17 (recette 022-b, S-053) |
+| `video.error.openedElsewhere.text` | Elle ne peut être ouverte que sur un seul appareil à la fois. | لا يمكن فتحها إلا على جهاز واحد في كل مرة. | ☑ 2026-12-17 (recette 022-b, S-053) |
+| bouton de l'appareil remplacé | `video.left.rejoin` *(« Revenir dans la visio », 022-c)* ; pas de reconnexion automatique | | ☑ 2026-12-17 |
 | lien invalide, expiré, inconnu (`video.error.invalidLink`) | page « lien plus valable » de C4 : clés `clientAppointment.linkExpired.*` (fixées le 2026-12-16), aucune clé nouvelle | | ☑ 2026-12-17 |
 | `clientAppointment.rebook` | *(existante)* Choisir un autre créneau | *(existante)* | — |
 
@@ -77,6 +80,7 @@ Aucune.
 - 2026-12-14, architecte : ticket créé en découpant 022-c sur l'avis du PO : 022-c garde l'entrée, la salle et la caméra refusée ; 022-e prend le réseau faible, le navigateur incompatible et les refus du serveur.
 - 2026-12-17, designer : maquette des états d'erreur de C5 prête, **à valider par le porteur** : `docs/design/maquettes/c5-visio.html`, partie 4 (réseau faible, reconnexion, échec, navigateur incompatible, trop tôt, terminé, annulé, lien plus valable, salle pleine) et fiche `c5-visio.md` (tableau 2.4, critères 10 à 13, textes proposés à fixer par le PO). Le lien invalide reprend la page « lien plus valable » de C4. Question 4 au porteur dans `docs/design/maquettes/LISEZMOI.md`.
 - 2026-12-17, PO (`docs/revues/2026-12-17-maquette-c5-visio-po.md`) : textes fixés (tableau ci-dessus). Conseil « réseau faible » au conditionnel (« peut améliorer le son ») : couper sa caméra allège ce qu'on envoie, sans garantie (S-052). « Service de visio » pour l'erreur du serveur. Recommandation au porteur : oui à la question 4 (le rappel d'une heure avant arrive 45 minutes avant l'ouverture : cas fréquent), avec le texte d'aide adapté ; si elle est refusée, la seconde version de `video.error.tooEarly.hint` s'applique.
+- 2026-12-17, porteur (décision 46) : maquette C5 validée, oui aux cinq questions ; donc la question 4 est acceptée et la première version de `video.error.tooEarly.hint` s'applique.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
