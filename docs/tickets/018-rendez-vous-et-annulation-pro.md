@@ -1,6 +1,6 @@
 # Ticket 018 — Ouvrir un rendez-vous et l'annuler (écran P6)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : aucun
@@ -93,13 +93,44 @@ Aucune.
 - 2026-12-16, designer (maquette `docs/design/maquettes/p6-rendez-vous.md`, **à valider par le porteur**, ne change pas les CA tant qu'elle ne l'est pas) : précisions proposées pour le CA1 et le CA2 : « Annuler le rendez-vous » reste à contour framboise (jamais plein, `themes.md` 4) ; la confirmation s'ouvre **sur le même écran** (aussi sans JavaScript, `?annuler`) et **montre le message WhatsApp exact** que le client recevra (texte du modèle `annulation_par_le_professionnel`, langue du rendez-vous) : ce texte doit donc être fixé par le PO avant le développement (`messages-whatsapp.md`) ; si un message précédent est en échec, la confirmation le dit ; sur téléphone, P6 est un écran secondaire (flèche retour, sans menu du bas) ; retour à l'agenda sur l'affichage et la période d'origine. Clés de texte proposées : partie 9 de la fiche (dont `proAppointment.cancelDone`, `.started`, `.error.*`, `.notFound.*`).
 - 2026-12-14, PO : décision 25 du porteur (le Maroc seulement) : P6 montre le jour et l'heure du Maroc, comme tous les écrans ; le fuseau enregistré du client n'est pas affiché. Sur les écrans du professionnel, la mention « heure du Maroc » n'est pas ajoutée : il est au Maroc et lit sa propre heure (règle « un écran, une seule action principale », moins de texte) [P] (S-026). Le message d'annulation au client donne l'heure du Maroc (ticket 021-c).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 17/12/2026)
+
+Écran P6 à l'adresse `/pro/rendez-vous/{id}` (remplace l'écran provisoire du 016-a), ouvert depuis les lignes, blocs et cases de l'agenda. Nom tapé à la réservation en titre, statut (et « Passé »), jour et heures du Maroc sans mention de fuseau, mode, numéro WhatsApp entier (de gauche à droite aussi en arabe), « Voir la fiche du client ». Sur ordinateur : menu de côté, « Votre agenda », deux cartes, bouton au bout de la ligne du nom. Sur téléphone : écran secondaire (flèche « Retour à l'agenda », titre « Rendez-vous », pas de menu du bas), une seule carte, bouton en bas pleine largeur (fixé seulement si l'écran est assez haut, pas à 200 %).
+
+Annulation en deux temps sur le même écran (aussi sans JavaScript : `?annuler`, puis formulaire ordinaire) ; Échap ou « Non » referment et rendent le focus au bouton ; focus sur la question à l'ouverture ; message de fin dans `role="status"`, focalisé. Plus de bouton dès l'heure de début (règle du domaine `getProAppointmentState`, testée à 1 minute avant et à l'heure de début), ni sur un rendez-vous annulé ou passé. Après « Oui », retour sur P6 avec `?issue=done|alreadyCancelled|started` ; le message ne s'affiche que s'il correspond à l'état relu (une adresse gardée ne fait jamais dire « annulé » à tort).
+
+Transaction (`cancelAppointmentAsProfessional`, `packages/db`) : ligne du rendez-vous verrouillée (`FOR UPDATE`) puis relue ; décision par `decideProCancellation` (`@rdv/domain`) ; statut `CANCELLED`, `cancelledBy = PROFESSIONAL`, `cancelledAt` ; rappels `PLANNED` passés à `SKIPPED` ; `Reminder` `CANCELLED_BY_PROFESSIONAL` créé `PLANNED`, dû maintenant, modèle `annulation_par_le_professionnel`, dans la langue du rendez-vous (sinon celle du professionnel). Deux envois, même simultanés : un seul effet (test d'intégration avec deux appels en parallèle). Annulé par le client ou commencé entre-temps : refus, rien d'écrit.
+
+Interrupteur `REMINDERS_VISIBLE` (`apps/web/src/server/feature-flags.ts`, défaut **faux**) : éteint → `textNoMessage` et `cancelDoneNoMessage`, ni aperçu ni avertissement ; allumé → `text`, aperçu du message exact (construit par `buildCancelledByProMessage` de `@rdv/i18n` à partir des clés `whatsapp.*`, dans la langue du rendez-vous, avec `previewOtherLanguage` si elle diffère de la page), `failedWarning` si un message est `FAILED`, `cancelDone`.
+
+Langue du rendez-vous : `getAppointmentLocale(db, appointmentId)` dans **`packages/db/src/appointment-locale.ts`, seul dans son fichier**, avec `appointment-locale.int.test.ts` (partagée avec le 021-e ; le second fusionné règle le conflit, voir plus bas).
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/appointments/pro-cancellation.ts` (+ test), `packages/domain/src/index.ts`.
+- Base : `packages/db/src/appointment-locale.ts` (+ `.int.test.ts`), `packages/db/src/professional-scope.ts` (`getProAppointment`, `cancelAppointmentAsProfessional`, types `ProAppointmentDetail`, `ProCancellationOutcome`), `packages/db/src/pro-appointment.int.test.ts`, `packages/db/src/index.ts`, `packages/db/src/index.test.ts`.
+- Textes : `packages/i18n/src/messages/{fr,ar}/proAppointment.json`, `packages/i18n/src/messages/{fr,ar}/whatsapp.json` (seulement `greeting`, `cancelledByPro.*`, `footer`), `packages/i18n/src/messages/index.ts`, `packages/i18n/src/whatsapp-messages.ts` (+ test), `packages/i18n/src/index.ts`.
+- Site : `apps/web/src/app/(app)/pro/(espace)/rendez-vous/[id]/{page,actions,not-found}.tsx|ts` (l'ancien `(menu)/rendez-vous/[id]/page.tsx` est supprimé), `apps/web/src/app/(app)/pro/(espace)/clients/[id]/page.tsx` (fiche client **provisoire**, remplacée par le 019), `apps/web/src/pro-appointment/pro-appointment-flow.ts` (+ test), `apps/web/src/pro-appointment/cancel-controls.tsx`, `apps/web/src/app/(app)/pro/(espace)/menu-frame.tsx` (option `secondary`), `apps/web/src/components/ui/button.tsx` (variantes `cancel` et `danger`), `apps/web/src/server/feature-flags.ts` (+ test), `apps/web/src/styles/themes/common.css`, `apps/web/src/app/globals.css`, `apps/web/src/styles/themes/theme-tokens.test.ts` (jetons communs de la bulle `--color-bubble-*`), commentaire de `agenda-day-list.tsx`.
+- Tests de bout en bout : `e2e/tests/rendez-vous-pro.spec.ts`, `e2e/tests/captures-018.spec.ts`, `e2e/tests/agenda-jour.spec.ts` (le test de l'écran provisoire vise maintenant P6), `e2e/tests/helpers/database.ts` (numéro et rappels des rendez-vous de test, `appointmentIdOf`, `readAppointment`), `e2e/playwright.config.ts` (deuxième serveur : `REMINDERS_VISIBLE=true` et étiquette `@reminders-on`).
 
 ### Comment tester
+- `pnpm check` : vert le 17/12/2026 (1 209 tests unitaires et d'intégration : domain 426, db 174, web 355, i18n 115, integrations 82, e2e/typecheck 55, jobs 2 ; build réussi).
+- Bout en bout liés (décision 43), `E2E_PORT=3450` : `rendez-vous-pro` + `agenda-jour` dans les 4 projets Chromium (95 réussis, 3 sautés) ; `rendez-vous-pro` dans les 4 projets WebKit (34 réussis, 2 sautés) ; écrans qui partagent le cadre (`logo-espace-pro`, `votre-lien`, `theme-du-professionnel`, `agenda-semaine`, `agenda-mois`, Chromium : 144 réussis, 40 sautés). La suite complète est laissée à la CI.
+- À la main : `pnpm dev`, ouvrir un rendez-vous depuis l'agenda ; `REMINDERS_VISIBLE=true` dans l'environnement local pour voir l'aperçu.
+
+### Captures
+82 captures dans `docs/captures/018/` (dossier ignoré par Git, copié aussi dans le dépôt principal) : états « à venir », « confirmation », « annulé », 3 thèmes × fr/ar × téléphone/ordinateur, interrupteur éteint et allumé ; 320 px à 200 % (fr, ar, nom très long, numéro étranger) ; commencé ; introuvable ; client qui a réservé en arabe avec un rappel en échec. Script : `e2e/tests/captures-018.spec.ts` (`CAPTURES_DIR=…`). **À valider par le porteur.**
 
 ### Points d'attention pour la revue
+- **Variable à ajouter** (devops, `.env.example` et `docs/deploiement.md`, non touchés ici) : `REMINDERS_VISIBLE` (défaut faux ; `true` seulement avec `WHATSAPP_MODE=real`, au 021-z et au 028).
+- **Conflit attendu avec le 021-e** : `packages/db/src/appointment-locale.ts` et son test, ainsi que les lignes d'export de `packages/db/src/index.ts` et `index.test.ts`. Signature ici : `getAppointmentLocale(db: Pick<DbClient, "reminder">, appointmentId: string): Promise<Locale | null>` (accepte aussi une transaction).
+- **Conflit possible avec le 021-c** : `messages/{fr,ar}/whatsapp.json` (seulement les 4 clés de l'aperçu ici, textes du PO à l'identique) et `buildCancelledByProMessage`, à réutiliser par le 021-c pour le texte envoyé au faux WhatsApp.
+- **Clé ajoutée, non fixée par le PO** : `proAppointment.cancelConfirm.languageName.{fr,ar}` (« français »/« arabe », « الفرنسية »/« العربية »), la valeur `{langue}` de `previewOtherLanguage` (tirée de la planche 3g). À confirmer par le PO ; en arabe le résultat est « بـالعربية ».
+- **Titre de l'onglet** : exactement `pageTitle` (« Rendez-vous · {client} »), sans « · Rendo » comme les autres écrans : à trancher par le PO si l'on veut l'uniformiser.
+- **Écarts à la maquette** : pas d'état « chargement » à squelette (un `loading.tsx` rendait la page « introuvable » en 200 au lieu de 404 et doublait la zone principale pendant la transition : la page est rendue par le serveur d'un coup, « Oui » montre un indicateur d'envoi) ; pas de carte « Messages WhatsApp » ni d'étiquette « Message en échec » (021-f) ; sur ordinateur, les cartes « Rendez-vous » et « Client » sont côte à côte, la colonne de droite reviendra aux messages au 021-f ; `loadFailed` est un message avec « Réessayer » (lien vers la même adresse), comme l'agenda.
+- **Retour à l'agenda** : `/pro?date={jour du rendez-vous}` ; l'affichage est celui retenu par l'appareil (cookie `agendaView`), sinon celui par défaut ; un affichage choisi seulement par l'adresse (`?view=`) n'est pas retrouvé.
+- **ADR 008, point 6** : le deuxième serveur Playwright porte maintenant aussi `REMINDERS_VISIBLE=true` (tests `@reminders-on`) ; la liste de l'ADR est à compléter par l'architecte.
+- Nom très long avec une partie latine entre parenthèses, en arabe à 200 % : les parenthèses se coupent selon les règles du sens d'écriture (capture `police-200-320px-a-venir-A-argile-ar-telephone`) ; rien n'est coupé ni ne déborde.
+- Non vérifié : sur l'appareil du porteur (téléphone Android, appli), lecteur d'écran réel, mode sombre forcé ; arabe non relu par un locuteur natif.
 
 ## Revue + QA (JJ/MM/AAAA)
 

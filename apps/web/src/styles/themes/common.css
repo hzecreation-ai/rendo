@@ -18,6 +18,11 @@
   --color-danger-bg: #fce8ee;
   --color-on-danger: #ffffff;
   --color-danger-hover: #8e0f3b;
+  /* Bulle de l'aperçu d'un message WhatsApp (maquette P6, partie 7 : grise et neutre, la même dans les trois thèmes). */
+  --color-bubble-bg: #f1f1f3;
+  --color-bubble-text: #1f1f24;
+  --color-bubble-muted: #5a5a63;
+  --color-bubble-border: #dcdce1;
 
   --font-system: system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
 }

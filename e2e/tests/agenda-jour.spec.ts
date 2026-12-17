@@ -263,7 +263,7 @@ test.describe("agenda, affichage Jour", { tag: "@views-off" }, () => {
     expect(errors).toEqual([]);
   });
 
-  test("rendez-vous ouvert : écran provisoire, qui ramène à son jour", async ({ page }) => {
+  test("rendez-vous ouvert : écran P6 (ticket 018), qui ramène à son jour", async ({ page }) => {
     await openAgenda(page, {
       path: `${AGENDA_PATH}?date=${isoDay(1)}`,
       appointments: [{ name: "Salma Bennani", startsAt: at(1, 9), status: "CONFIRMED" }],
@@ -271,7 +271,8 @@ test.describe("agenda, affichage Jour", { tag: "@views-off" }, () => {
     await ui.rows(page).first().click();
     await expect(page).toHaveURL(/\/pro\/rendez-vous\//);
     await expect(page.getByRole("heading", { level: 1, name: "Salma Bennani" })).toBeVisible();
-    await page.getByRole("link", { name: TEXT.fr.showDay }).click();
+    // « Votre agenda » sur ordinateur, flèche « Retour à l'agenda » sur téléphone.
+    await page.getByRole("link", { name: /^(Votre agenda|Retour à l'agenda)$/ }).click();
     await expect(page).toHaveURL(new RegExp(`/pro\\?date=${isoDay(1)}$`));
   });
 

@@ -13,7 +13,7 @@ import {
   VideoIcon,
 } from "../../../../../components/ui/icons";
 
-/** Écran d'un rendez-vous (P6, ticket 018) ; écran provisoire tant que 018 n'est pas fusionné. */
+/** Écran d'un rendez-vous (P6, ticket 018). */
 export function appointmentPath(id: string): string {
   return `/pro/rendez-vous/${encodeURIComponent(id)}`;
 }
