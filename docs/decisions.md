@@ -182,6 +182,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 48. **Fusions dans `develop` sans redemander** (2026-12-17). Le porteur : « oui pr les fusion ne m'en parle plus tu peux le faire si tou te semble ok! sauf si tu as un truc important à faire valider sinon les fusion fais les direct ». Le chef de projet fusionne lui-même une PR dans `develop` quand tout est en ordre (revue + QA verte écrite, recette PO si requise, 9 vérifications vertes sur le dernier commit, branche à jour, captures validées par le porteur pour un changement visible) et le signale dans le point d'étape. Il demande toujours pour un point important ou un doute, et pour tout ce qui touche `main`, les tags et les publications. Remplace, pour les fusions dans `develop`, la règle du 2026-12-14 « chaque fusion après son accord ».
 
+49. **Essai de la visio à deux en recette : bouton propre à la recette** (2026-12-17). Le porteur a créé un projet LiveKit gratuit et posé ses clés sur la recette gratuite. Le client ne peut entrer dans la visio que par le lien du rappel WhatsApp, qui ne part pas en recette gratuite. Deux choix proposés : A, un interrupteur propre à la recette qui affiche, après la réservation, un lien vers la page « Votre rendez-vous » du client (jamais en production) ; B, brancher les rappels (021-z, Render payant, comptes Meta). Réponse du porteur : « A ». Ticket 044.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

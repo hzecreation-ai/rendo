@@ -18,7 +18,9 @@ import {
 import { readCurrentBookingReceipt } from "../../../../booking/booking-receipt";
 import { buttonClassName } from "../../../../components/ui/button";
 import { ChatIcon, CheckIcon } from "../../../../components/ui/icons";
+import { isStagingManageLinkEnabled } from "../../../../server/feature-flags";
 import { getVisibleProfessionalOfSlug } from "../../../../server/request-professional";
+import { openStagingManagePageAction } from "./actions";
 
 type PageParams = Promise<{ slug: string }>;
 
@@ -92,6 +94,23 @@ export default async function BookingDonePage({ params }: { params: PageParams }
             <ChatIcon className="mt-[0.15em] text-primary-text @max-[20em]:hidden" />
             <span>{withElement(t(`done.${remindersKey}`, { phone: TEXT_MARKER }), TEXT_MARKER, phone)}</span>
           </p>
+          {/* Recette seulement (ticket 044, décision 49) : lien secondaire vers C4, pour essayer la visio sans
+              rappel WhatsApp. Un formulaire POST sans champ (marche sans JavaScript) : la page elle-même ne crée
+              rien ; le lien `MANAGE` n'est créé qu'à l'appui, par l'action serveur. */}
+          {isStagingManageLinkEnabled() && (
+            <form action={openStagingManagePageAction.bind(null, slug)} className="flex flex-col gap-1">
+              <button
+                type="submit"
+                aria-describedby="staging-manage-notice"
+                className="-ms-1 inline-flex min-h-12 items-center self-start px-1 text-start font-semibold text-primary-text underline underline-offset-[3px] [overflow-wrap:anywhere] cursor-pointer"
+              >
+                {t("done.stagingManageLink")}
+              </button>
+              <p id="staging-manage-notice" className="text-small text-text-muted">
+                {t("done.stagingNotice")}
+              </p>
+            </form>
+          )}
         </div>
         {/* Une seule action : « Terminé » ramène à C1 du même professionnel (décision 40.4). Un simple lien : rien
             n'est envoyé. Barre du bas sur téléphone (à la suite du contenu), début de la ligne sur ordinateur. */}

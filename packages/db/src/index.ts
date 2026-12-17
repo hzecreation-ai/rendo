@@ -14,6 +14,8 @@ export {
 // Ticket 021-b : liens personnels du rendez-vous (jeton, hash, création par la tâche planifiée, purge).
 export {
   createAccessLinkForJob,
+  // Ticket 044 : lien `MANAGE` du rendez-vous tout juste réservé (C3, recette seulement), cloisonné.
+  createManageLinkForBookedAppointment,
   deleteExpiredAccessLinks,
   findAccessLinkAppointment,
   generateAccessToken,

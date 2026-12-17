@@ -110,6 +110,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 022-e | Écran de visio : réseau faible, navigateur incompatible, refus (C5) | S | 022-c ; maquette C5 (erreurs) |
 | 022-d | Boutons « Rejoindre la visio » : rappel, C4, P6 | S | 018, 021-c, 021-e, 022-c ; maquettes C4, P6 |
 | 022-z | Rendre visible : LiveKit réel, essais Android et iPhone | S | 022-a à 022-e, 021-z, 005 ; compte LiveKit et iPhone emprunté (toi) |
+| 044 | Essai de la visio à deux en recette : après la réservation, un lien vers « Votre rendez-vous » (interrupteur propre à la recette, jamais en production ; ajouté le 2026-12-17, ta décision 49) | S | 015, 021-e, 022-d ; textes fixés par le PO |
 
 ## Étape 7 — Tes clients, tes réglages et ton thème
 **Ce que tu pourras faire après cette étape** : voir la liste de tes clients avec le nombre de rendez-vous de chacun, ouvrir l'historique d'un client (passés et à venir) ; voir le nombre de tes rendez-vous ce mois-ci, le mois dernier et depuis le début ; depuis les Réglages, changer tes créneaux et ta langue, retrouver ton lien, te déconnecter ; **choisir ton thème** (« Argile », « Nuit et safran » ou « Encre ») et voir aussitôt ton espace et ta page de réservation changer, sur ton téléphone comme sur ton ordinateur ; corriger ton nom et ton métier (ton lien ne change pas) ; supprimer un client ; supprimer ton compte (tes clients qui avaient un rendez-vous à venir sont prévenus par WhatsApp, puis tout est effacé dans l'heure).

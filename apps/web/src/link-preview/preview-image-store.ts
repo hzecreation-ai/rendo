@@ -1,6 +1,6 @@
 import { initialsOf } from "@rdv/domain";
 import { type AppLocale, isLocale } from "@rdv/i18n";
-import { type SiteEnv, siteOrigin } from "../seo/site";
+import { PRODUCT_DOMAIN, type SiteEnv, siteOrigin } from "../seo/site";
 import { professionalThemeSet } from "../styles/themes/theme-sets";
 import type { ProfessionalThemeSet } from "../styles/themes/preview-image-colors";
 import { createFilePreviewFontSource, type PreviewFontSource } from "./preview-fonts";
@@ -10,9 +10,6 @@ import {
   renderProfessionalPreviewPng,
 } from "./preview-image";
 import { previewImageVersion } from "./preview-version";
-
-/** Domaine du produit, écrit dans l'image quand le site n'a pas d'adresse publique réglée (poste, construction). */
-export const PRODUCT_DOMAIN = "rendo.ma";
 
 /** Adresse écrite en bas de l'image : le domaine réglé du site (`SITE_URL`, sinon celui de Render), sinon rendo.ma. */
 export function previewSiteHost(env: SiteEnv): string {

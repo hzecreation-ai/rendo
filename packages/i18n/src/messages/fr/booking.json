@@ -43,7 +43,9 @@
     "modeInPerson": "À l'adresse convenue avec {name}.",
     "remindersInfo": "Vous recevrez un rappel sur WhatsApp la veille, puis une heure avant, au {phone}. Vous pourrez y confirmer ou annuler.",
     "remindersInfoHourOnly": "Vous recevrez un rappel sur WhatsApp une heure avant, au {phone}. Vous pourrez y confirmer ou annuler.",
-    "finish": "Terminé"
+    "finish": "Terminé",
+    "stagingManageLink": "Ouvrir la page de votre rendez-vous",
+    "stagingNotice": "Version d'essai\u00A0: ce lien n'existe qu'ici. Dans l'appli publiée, il arrive dans le rappel WhatsApp. Pour une visio, gardez la page ouverte ou en favori\u00A0: elle ne s'ouvre que 15 minutes avant l'heure."
   },
   "error": {
     "nameRequired": "Indiquez votre nom.",

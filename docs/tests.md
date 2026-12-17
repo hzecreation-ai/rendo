@@ -910,6 +910,23 @@ Contre-épreuves (revue + QA, 17/12/2026) : contrôle des fonctions du navigateu
 
 Non couvert : salle sur un poste Windows (CI Linux seulement) ; bandeau « connexion faible » en vrai ; vraie coupure Wi-Fi (seule la signalisation est coupée dans les tests) ; vrai navigateur d'Instagram ; WebKit et iPhone ; téléphone Android du porteur ; lecteur d'écran à la main ; arabe relu par un locuteur natif.
 
+### 7.27 Essai de la visio à deux en recette : lien de C3 vers C4 (ticket 044) — décision 49 ; recette seulement
+Fichiers : `apps/web/src/server/feature-flags.test.ts` (`isStagingManageLinkEnabled`), `packages/db/src/access-links.int.test.ts` (`createManageLinkForBookedAppointment`), `e2e/tests/essai-visio-recette.spec.ts` (premier serveur : interrupteur absent ; deuxième serveur `@video-on` : `STAGING_MANAGE_LINK_VISIBLE=true`), `e2e/tests/captures-044.spec.ts` (hors suite, `CAPTURES_DIR`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T044-01 | lecture stricte (CA1) | seule la valeur exacte `true` allume ; absente, `false`, `TRUE`, `1`, vide, ` true` → éteint | unitaire |
+| T044-02 | garde-fou domaine (CA2) | `SITE_URL` **ou** `BETTER_AUTH_URL` d'hôte `rendo.ma` / `www.rendo.ma` → éteint, même hors Render ou sur `develop` ; port, casse, point final, chemin ignorés ; `…rendo.ma.example.com` n'est pas le domaine du produit | unitaire (contre-épreuve) |
+| T044-03 | garde-fou branche (CA2) | `RENDER=true` : seule la branche exacte `develop` autorise (`main`, absente, `Develop`, `develop `, autre branche → éteint) ; `RENDER` absent : branche non lue | unitaire (contre-épreuve) |
+| T044-04 | journal du refus (CA2) | une seule erreur par processus, sans adresse ni branche ; rien quand éteint ou autorisé | unitaire (contre-épreuve) |
+| T044-05 | cloisonnement en base (CA4, CA5) | lien `MANAGE` : empreinte en base, jamais le jeton, échéance de la fenêtre d'accès ; autre professionnel, annulé, inconnu → `null`, aucun lien | intégration (contre-épreuve ×2) |
+| T044-06 | action revérifiée (CA4) | formulaire rejoué sur le serveur sans interrupteur → 404, aucun lien | e2e (contre-épreuve : 303 sans la revérification) |
+| T044-07 | parcours (CA3, CA4, CA6) | C3 : lien secondaire + mention, « Terminé » seul bouton plein ; C3 n'écrit rien ; appui → C4 du bon rendez-vous ; jeton absent des témoins et de l'adresse de C3 ; dans la fenêtre → C5 ; sur place et en arabe ; sans JavaScript ; axe | e2e |
+| T044-08 | erreurs (CA4) | témoin absent ou rendez-vous annulé entre-temps → C1, aucun lien | e2e |
+| T044-09 | police agrandie, petit écran | 320 px, police à 200 %, fr et ar : rien de coupé, lien dans l'écran, 48 px de haut | e2e ajouté par la QA (contre-épreuve : `whitespace-nowrap` → rouge) |
+
+Non couvert : refus sur Render réel (simulé par les variables seulement) ; essai à deux sur la recette (ordinateur + téléphone Android du porteur) ; thèmes B et C (couleurs par jetons) ; étape C5 dans WebKit sur poste Windows (BUG-016) ; arabe relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

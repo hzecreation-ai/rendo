@@ -71,6 +71,18 @@ export async function createAccessLinkForJob(
   if (!appointment) {
     throw new RecordNotFoundError("Rendez-vous");
   }
+  return insertAccessLink(db, appointment, purpose);
+}
+
+/**
+ * Partie commune de la création d'un lien personnel (tickets 021-b et 044) : tire un jeton, enregistre son seul
+ * hash avec l'échéance de la fenêtre d'accès du rendez-vous, et rend le jeton en clair (jamais journalisé).
+ */
+async function insertAccessLink(
+  db: Pick<DbClient, "accessLink">,
+  appointment: { id: string; startsAt: Date; endsAt: Date },
+  purpose: AccessLinkPurpose,
+): Promise<CreatedAccessLink> {
   const token = generateAccessToken();
   const tokenHash = hashAccessToken(token);
   if (!tokenHash) {
@@ -80,6 +92,26 @@ export async function createAccessLinkForJob(
   const expiresAt = getAccessLinkExpiresAt(appointment);
   await db.accessLink.create({ data: { appointmentId: appointment.id, purpose, tokenHash, expiresAt } });
   return { token, expiresAt };
+}
+
+/**
+ * **Recette seulement** (ticket 044, décision 49) : nouveau lien `MANAGE` pour le rendez-vous que le client vient
+ * de réserver, demandé depuis l'écran C3 quand l'interrupteur `STAGING_MANAGE_LINK_VISIBLE` est allumé et autorisé
+ * (contrôle fait par l'appelant). Cloisonné (ticket 002, CA4) : le rendez-vous doit appartenir à **ce**
+ * professionnel (connu par son lien public ; le rendez-vous, par le témoin signé de C3) et ne pas être annulé ;
+ * sinon `null`, sans rien créer. Même tirage, même hash et même échéance qu'un lien de rappel.
+ */
+export async function createManageLinkForBookedAppointment(
+  db: DbClient,
+  professionalId: string,
+  appointmentId: string,
+): Promise<CreatedAccessLink | null> {
+  const appointment = await db.appointment.findFirst({
+    where: { id: appointmentId, professionalId, status: { not: "CANCELLED" } },
+    select: { id: true, startsAt: true, endsAt: true },
+  });
+  if (!appointment) return null;
+  return insertAccessLink(db, appointment, "MANAGE");
 }
 
 /** Ce que donne un lien personnel valide : l'identifiant de **son** rendez-vous, rien d'autre. */
