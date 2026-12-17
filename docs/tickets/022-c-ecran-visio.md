@@ -209,7 +209,7 @@ Sécurité et vie privée (points demandés) : jeton d'accès LiveKit gardé en 
 - Fusion de `origin/feature/022-c-ecran-visio` (fa2a1c4, a280593) dans `qa/022-c`, sans conflit.
 - `pnpm check` : **vert**, 1 498 tests (racine 71, i18n 137, domain 465, integrations 125, db 210, web 457, jobs 33), build.
 - `pnpm test:e2e visio.spec.ts` (`E2E_PORT=3161`, Chromium ordinateur, avec et sans visio) : le **nouveau test 320 px / 200 % est vert sur ce poste**, de même que la visio cachée (client et professionnel), les trois thèmes, le cloisonnement et le lien inconnu. Les 5 tests qui ont besoin d'une salle complète échouent comme au premier passage (problème connu de LiveKit sous Windows, et coupures de la base `P1001` / `Connection terminated`) ; ils n'ont rien à voir avec les corrections.
-- CI 50058520260 (fa2a1c4) : le test 320 px / 200 % est vert sur `chromium-phone-views-off` et `chromium-desktop-views-off`. Deux échecs, sans lien avec les corrections : C4 `document-title` (BUG-012, corrigé ailleurs) et les captures « à deux » en arabe, réparées par a280593 (exécution 50060646682 en cours au moment de la passe).
+- CI 50058520260 (fa2a1c4) : le test 320 px / 200 % est vert sur `chromium-phone-views-off` et `chromium-desktop-views-off`. Deux échecs, sans lien avec les corrections : C4 `document-title` (BUG-012, corrigé ailleurs) et les captures « à deux » en arabe, réparées par a280593 : exécution 50060646682, job `captures-022c` vert ; le seul échec restant est BUG-012 (webkit-desktop, C4).
 
 ### Corrections vérifiées
 1. **Message d'attente** : texte plafonné à 18 px, zone `role="status"` bornée en haut et en bas du cadre, défilement au-delà. Captures de la CI `etat-320px-police-200-salle-A-argile-fr-telephone.png` et `…-ar-telephone.png` : le message est **entier**, lisible, sans mot coupé. **Défaut corrigé.** Libellés plafonnés à 16 px : « Raccrocher » et « مغادرة » tiennent sur une ligne.
@@ -228,7 +228,7 @@ Sécurité et vie privée (points demandés) : jeton d'accès LiveKit gardé en 
 - Toujours ouverts depuis la première passe : micro non publié sans message (022-e), BUG-013, image LiveKit désignée par son étiquette.
 
 ### Non vérifié
-- Les captures « à deux » en arabe (exécution 50060646682 pas finie au moment de la passe) ; WebKit et iPhone ; téléphone Android du porteur ; lecteur d'écran à la main.
+- WebKit et iPhone ; téléphone Android du porteur ; lecteur d'écran à la main.
 
 ## Recette PO (JJ/MM/AAAA)
 
