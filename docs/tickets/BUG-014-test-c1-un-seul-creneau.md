@@ -1,6 +1,6 @@
 # BUG-014 — Test de C1 « cases d'au moins 48 × 48 px, 8 px d'écart » en échec entre 14 h et 15 h GMT : le premier jour n'a plus qu'une heure
 
-- **Statut** : revue + QA verte (17/12/2026)
+- **Statut** : corrigé — fusionné dans develop (2026-12-17, PR #58)
 - **Gravité** : haute (bloque toutes les PR une partie de la journée ; pas de défaut vu par l'utilisateur)
 - **Trouvé le** : 17/12/2026, par la CI (`develop`, run 50070397610, commit 9299637 ; aussi sur la PR #57)
 - **Tickets liés** : 014 (écran C1)
