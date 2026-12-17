@@ -20,6 +20,7 @@ L'écran de visio du ticket 022-c reste utilisable quand le réseau faiblit ou s
 - [ ] CA2 : navigateur incompatible (par exemple navigateur intégré d'une appli) détecté **avant** d'entrer → conseil d'ouvrir le lien dans Chrome ou Safari, avec un bouton pour copier le lien.
 - [ ] CA3 : refus du serveur affichés clairement, chacun avec ce qu'il faut faire : trop tôt (avec l'heure d'ouverture), terminé, annulé, lien invalide.
 - [ ] CA4 : tests Playwright contre le serveur LiveKit local : coupure puis retour du réseau simulés, navigateur incompatible simulé, quatre refus ; `fr` et `ar` ; axe dans les trois thèmes ; suite complète verte ; captures validées par le porteur.
+- [ ] CA5 *(ajouté par le PO le 2026-12-17, réserve de la recette du 022-c)* : dans la salle, l'étiquette du nom de l'autre (avec son icône « micro coupé ») est collée au coin bas de début de **son image affichée**, pas du cadre, comme le prévoit la maquette C5 ; vrai aussi quand l'image est en bandeau (téléphone tenu droit, autre personne sur ordinateur en largeur) et en arabe. Même règle pour « Vous » sur sa propre image quand on est seul. Capture avant / après de `salle-a-deux-client-fr-telephone` et `salle-seul-ar-telephone`. Aucun texte nouveau.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (thème sombre hors V1 ; fond de la visio décidé par le designer)

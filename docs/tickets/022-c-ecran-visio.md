@@ -1,6 +1,6 @@
 # Ticket 022-c — Écran de visio : entrée et salle à deux (écran C5)
 
-- **Statut** : revue + QA verte (17/12/2026), recette PO à faire
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #54)
 - **Taille** : M
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
@@ -86,6 +86,8 @@ Aucune.
 - 2026-12-17, designer : maquette de C5 prête, **à valider par le porteur** : `docs/design/maquettes/c5-visio.html` (planches 0 à 3, 5 et 7 pour ce ticket) et fiche `c5-visio.md` (textes proposés avec leurs clés, à fixer par le PO ; critères 1 à 9 et 18 à 20). Couleurs de la salle fixées (planche 7). Questions 1, 2 et 5 au porteur dans `docs/design/maquettes/LISEZMOI.md`.
 - 2026-12-17, PO (`docs/revues/2026-12-17-maquette-c5-visio-po.md`) : textes fixés (tableau ci-dessus). Arabe : « فيديو » dans les boutons et mots courts, « مكالمة الفيديو » dans les phrases (S-047) ; « Raccrocher » = « مغادرة » (on sort seul, l'autre reste) ; formes sans genre pour les noms. « Rien n'est enregistré » remplacé par « La visio n'est jamais enregistrée » (le rendez-vous et les minutes, eux, sont enregistrés ; S-050). Aide aux autorisations sans « cadenas » (Chrome n'en affiche plus, S-051). Recommandation au porteur : oui aux questions 1, 2 et 5 ; pour la 1, le repli « Activer la caméra et le micro » s'applique au seul navigateur qui l'exige.
 - 2026-12-17, porteur (décision 46) : maquette C5 validée, oui aux cinq questions (demande d'accès dès l'arrivée, « Entrer dans la visio » gardé, « Je confirme » qui disparaît pendant la fenêtre sans changer le statut, page « trop tôt » qui s'ouvre seule à l'heure, « Raccrocher » sans confirmation).
+- 2026-12-17, PO (recette), question (a) « micro et caméra tous deux refusés : un mot dans l'aperçu ? » : **non, pas de texte nouveau.** L'alerte juste dessous (`video.error.permissionsDenied`, lue par les lecteurs d'écran) dit déjà ce qui manque et sa conséquence (« {nom} ne pourra pas vous entendre ») ; l'icône du micro barré montre ce qui compte le plus (pas de son) ; un deuxième texte répéterait l'alerte. Choix du projet [P], aucune règle nouvelle au registre.
+- 2026-12-17, PO (recette), question (b) « nom de l'autre en bas du cadre, loin de son image, sur téléphone tenu droit » : **acceptable pour fusionner 022-c, à corriger avant d'ouvrir la visio (au 022-e, CA5 ajouté).** Raisons : c'est la configuration la plus fréquente du produit (client sur téléphone tenu droit, professionnel sur ordinateur en largeur, `CLAUDE.md`, contexte d'usage) ; l'étiquette porte aussi l'icône « micro coupé » de l'autre, l'indice qui répond à « je ne vous entends pas » ; et la maquette validée la place « en bas de début de l'image », pas du cadre. Pas bloquant ici : la visio reste cachée (`VIDEO_VISIBLE` éteint) jusqu'au 022-z. Même correction pour sa propre image quand on est seul (« Vous » / « أنتم » en haut du cadre, loin de l'image en bandeau).
 
 ## Réalisation (développeur, 17/12/2026)
 
@@ -230,6 +232,37 @@ Sécurité et vie privée (points demandés) : jeton d'accès LiveKit gardé en 
 ### Non vérifié
 - WebKit et iPhone ; téléphone Android du porteur ; lecteur d'écran à la main.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (17/12/2026)
+
+**Verdict : accepté avec réserves.** Faite **sur dossier** : lecture de la fiche, des textes codés (`packages/i18n/src/messages/fr/video.json`, `ar/video.json`), de `apps/web/src/video/video-prejoin.tsx`, et des 35 captures de la CI (exécution 50058520260 ; image verte = caméra simulée). Pas d'essai sur appareil (téléphone du porteur, iPhone) : prévu au 022-z.
+
+### Textes
+- **Les 31 clés du tableau sont codées mot pour mot**, en français et en arabe (comparaison clé par clé). Espaces insécables du français avant « : » présents (S-038 ; aucune espace ordinaire avant « : ; ? ! » dans `fr/video.json`).
+- **Vouvoiement** partout (« Acceptez », « Restez », « Vous pouvez… ») ; en arabe, pluriel de politesse (« اقبلوا », « ابقوا », « يمكنكم »).
+- **Formes neutres en arabe** : aucun verbe ni pronom accordé avec `{name}` (« معكم الآن », « في انتظار عودة », « تلقائيًا », « تظهر صورتكم », `cameraDenied` sans le nom). Règle « فيديو » dans les boutons et mots courts, « مكالمة الفيديو » dans les phrases : respectée (S-047).
+- **« La visio n'est jamais enregistrée. »** / « لا تُسجَّل مكالمة الفيديو أبدًا. » : présente sous l'action principale de l'entrée, dans tous les états (S-050). Vraie : aucune API d'enregistrement (garde-fou vert, revue + QA).
+- Aucun mot propre à un métier (« visio », jamais « consultation » ni « séance ») ; rien qui présente la visio comme une téléconsultation.
+
+### Explication de l'autorisation caméra et micro (CA1)
+- `permissionHint` s'affiche **pendant** l'attente de la réponse du navigateur, avec « En attente de votre réponse… » dans l'aperçu (code, et e2e de la revue + QA : une seule demande). Pas de capture de cet état (il dure le temps de la fenêtre du navigateur) : vérifié par le code et les tests.
+- Aide aux réglages : « l'icône juste à côté de l'adresse », sans « cadenas » (S-051). À vérifier sur un vrai Chrome Android et Safari iPhone au 022-z (déjà noté).
+
+### Cas refusés (CA4)
+- **Caméra refusée** (captures fr téléphone et ordinateur) : alerte claire, action principale « Entrer sans caméra » (icône micro), « Réessayer » en second, aide aux réglages ; l'aperçu dit « Caméra coupée » et le niveau du micro reste visible : on comprend qu'on sera entendu. Conforme.
+- **Tout refusé** (captures ar, thème C) : « Réessayer » en principal, « Entrer quand même » en lien, conséquence dite (« لن يُسمع صوتكم »). Conforme. Aperçu sans texte : voir décision (a), accepté tel quel.
+- `deviceUnavailable` : texte conforme (pas de capture ; état difficile à simuler).
+
+### Salle et page de fin
+- Salle seul, à deux, autre parti (fr et ar, téléphone et ordinateur) : textes conformes ; « n'est plus dans la visio » ne prête pas à l'autre un geste qu'il n'a peut-être pas fait ; boutons Micro, Caméra, Raccrocher avec leurs mots, inversés en arabe ; 320 px à 200 % : message d'attente entier, « Raccrocher » sur une ligne.
+- **Page « Vous avez quitté la visio »** : client — titre, « Vous pouvez fermer cette page. », « Revenir dans la visio » (fr et ar) ; professionnel — titre, « Retour au rendez-vous » en principal, « Revenir dans la visio » en second, sans la phrase « fermer cette page » (il a un endroit où revenir). Un seul « Retour au rendez-vous ». Conforme à la maquette.
+- Heures : « (heure du Maroc, GMT) » côté client, aucune mention côté professionnel (décision 26). Conforme.
+
+### Périmètre
+Rien hors de la première version : ni discussion écrite, ni partage d'écran, ni enregistrement, ni groupe, ni minuteur ; rien de facturé ni montré au client sur les minutes. Rien ne contredit « ce que le produit ne fait pas ».
+
+### Réserves (ne bloquent pas la fusion de 022-c ; la visio reste cachée jusqu'au 022-z)
+1. **Étiquette du nom loin de l'image** sur téléphone tenu droit (décision (b) ci-dessus) : **reportée au 022-e, CA5** (ajouté le 2026-12-17). À faire avant d'allumer la visio.
+2. **Relecture de l'arabe par un locuteur natif** : toujours à faire avant l'ouverture au public (« مغادرة », « معكم الآن في مكالمة الفيديو », règle « فيديو » / « مكالمة الفيديو »).
+3. Remarques mineures de la revue + QA (panneau d'annonce focalisable même sans défilement, micro non publié sans message) : déjà rattachées au 022-e ; d'accord.
 
 ## PR
