@@ -1,6 +1,6 @@
 # BUG-014 — Test de C1 « cases d'au moins 48 × 48 px, 8 px d'écart » en échec entre 14 h et 15 h GMT : le premier jour n'a plus qu'une heure
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (17/12/2026)
 - **Gravité** : haute (bloque toutes les PR une partie de la journée ; pas de défaut vu par l'utilisateur)
 - **Trouvé le** : 17/12/2026, par la CI (`develop`, run 50070397610, commit 9299637 ; aussi sur la PR #57)
 - **Tickets liés** : 014 (écran C1)
@@ -63,3 +63,43 @@ Fait le 17/12/2026 (test seulement, aucun changement du produit).
 - **Suite** : `pnpm check` vert (code de sortie 0 ; domain 465, web 457, db 210, i18n 137, integrations 125, jobs 33, autres 71 tests). `e2e/tests/choisir-un-creneau.spec.ts` seul (`E2E_PORT=3201`) : **162 réussis, 50 sautés, 0 échec**.
 - **Points d'attention pour la revue** : la mesure se fait entre 9 h et 10 h, sur la même ligne (écart de `top` < 1 px), seuil inchangé (7,5 px) ; `captures-014.spec.ts` reste dépendant de l'heure pour le nombre d'heures montrées (captures seulement, signalé plus haut).
 - **Non vérifié** : un passage réel entre 14 h et 15 h GMT (remplacé par la reproduction ci-dessus) ; CI non lancée (pas d'envoi).
+
+## Revue + QA (17/12/2026)
+
+**Verdict : vert.** La cause est prouvée, le contrôle n'est pas affaibli et le test ne dépend plus de l'heure ni du jour du passage.
+
+### Suite complète
+- `pnpm check` : vert (code 0) ; domain 465, web 457, db 210, i18n 137, integrations 125, jobs 33, autres 71 tests, 0 échec.
+- `e2e/tests/choisir-un-creneau.spec.ts` seul (`E2E_PORT=3211`) : 162 réussis, 50 sautés, 0 échec.
+
+### Cause
+- Prouvée par le code : `buildSlotPicker` choisit le premier jour qui a une heure libre (`packages/domain/src/booking/slot-picker.ts`, l. 141) et une heure n'est libre qu'à 4 h au moins (`MIN_BOOKING_NOTICE_MIN` = 240, vérifié par `free-slots.test.ts`). Entre 14 h et 15 h, 18 h est exclue et seule 19 h reste : une case, `b` indéfini. Après 15 h, plus rien aujourd'hui, la page passe au lendemain : vert. Cohérent avec le run en échec à 14 h 01 GMT et avec la reproduction par les données décrite plus haut (4 échecs sur 4 navigateurs, même message).
+- La faiblesse signalée entre 6 h et 8 h (11 h et 14 h sur deux lignes : on mesurait la largeur d'une case) est juste aussi.
+
+### Le contrôle n'est pas affaibli
+- Mêmes 5 cases mesurées (premier jour, première heure, deux flèches, lien de langue), mêmes seuils (48 × 48 px, écart ≥ 7,5 px). Deux vérifications en plus : jour J+2 choisi et 8 heures affichées ; 9 h et 10 h sur la même ligne (écart de `top` < 1 px), sans quoi la mesure n'a pas de sens.
+
+### Indépendance de l'heure et du calendrier
+- J+2 se calcule en millisecondes depuis `Date.now()` en UTC (= heure du Maroc, sans changement d'heure) : fin de mois, fin d'année et bord de semaine sans effet (le jour de la semaine est celui de la date obtenue). J+2 commence au moins 24 h plus tard, toujours au-delà du délai de 4 h, et reste dans l'horizon de 30 jours.
+- Passage de minuit entre la création des données et l'ouverture de la page : J+2 devient J+1, reste le premier jour libre ; l'adresse attendue garde la même date. Pas d'échec possible.
+- Grille des heures : `minmax(min(8.5em,100%),1fr)`, au moins deux colonnes à la largeur des projets Playwright ; si un jour la grille passe à une colonne, le test échoue franchement (vérification de la ligne) au lieu de mesurer n'importe quoi.
+
+### Autres tests qui dépendent de l'heure (recherche rapide dans `e2e/tests/`)
+- Même schéma (plages tous les jours, page sans `?jour=`, au moins deux heures attendues) : aucun autre trouvé. `nom-pres-de-la-pastille.spec.ts` ouvre C2 à J+3 ; `reserver-sans-compte.spec.ts` fixe le jour ; agendas et visio placent leurs rendez-vous par rapport au minuit du jour ou à `Date.now()`, sans dépendre du délai de 4 h.
+- Risque différent, non traité ici : quelques tests de l'agenda (`agenda-jour.spec.ts`, rendez-vous à `at(0, 23)`) pourraient être troublés par un passage de minuit pendant le test. Très improbable, pas de bug ouvert.
+- `captures-014.spec.ts` : nombre d'heures selon l'heure du passage, captures seulement (déjà signalé par le développeur).
+
+### Revue de code
+Bloquant : aucun. Important : aucun.
+Mineur :
+- Le nom `target` est réutilisé dans la boucle `for (const target of targets)` qui masque le `target` du jour. Sans effet (la date n'est plus lue après) ; acceptable, à renommer si on retouche le test.
+
+### Contre-épreuves
+- `apps/web/src/booking/day-slots.tsx`, l. 7 : `gap-2` remplacé par `gap-1` → le test « cases d'au moins 48 × 48 px, 8 px d'écart » échoue 8 fois sur 8 (fr et ar, quatre navigateurs), « Expected >= 7.5, Received 4 ». Annulé, `git diff` vide.
+
+### Petites corrections faites par la QA
+- Aucune. `docs/tests.md` (T14-08) complété.
+
+### Non vérifié
+- Un passage réel entre 14 h et 15 h GMT (la revue a eu lieu hors de cette fenêtre) ; CI de la PR #58 non relue ici.
+- Appareil de test : sans objet (test seulement).
