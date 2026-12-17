@@ -1,6 +1,6 @@
 # Ticket 022-b — Accès à la salle de visio et comptage des minutes
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
