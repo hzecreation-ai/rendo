@@ -345,6 +345,40 @@ test.describe("écran C5 : navigateur, trop tôt, terminé, annulé (avant la sa
     await pro.context.close();
   });
 
+  test("pages d'erreur : aucune demande d'entrée ni jeton de la salle dans la page (QA 022-e)", async ({
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(90_000);
+    const links = [
+      prepareClientLink({ status: "CANCELLED" }),
+      prepareClientLink({ startsAt: new Date(Date.now() + 3 * 60 * MINUTE_MS) }),
+      prepareClientLink({
+        startsAt: new Date(Date.now() - 3 * 60 * MINUTE_MS),
+        linkExpiresAt: new Date(Date.now() + 60 * MINUTE_MS),
+      }),
+    ];
+    const titles = [TEXT.fr.cancelledTitle, TEXT.fr.tooEarlyTitle, TEXT.fr.endedTitle];
+    for (const [index, { token }] of links.entries()) {
+      const { context, page } = await newClientContext(browser, baseURL);
+      let entries = 0;
+      await page.route("**/api/visio/entree", (route) => {
+        entries += 1;
+        return route.abort();
+      });
+      const response = await page.goto(`/visio/${token}`);
+      await expect(page.getByRole("heading", { level: 1, name: titles[index] })).toBeVisible();
+      const html = (await response?.text()) ?? "";
+      // Ni jeton d'accès à la salle (JWT LiveKit), ni adresse du serveur de visio.
+      expect(html).not.toMatch(/eyJ[\w-]{10,}\.[\w-]{10,}/);
+      expect(html).not.toContain("7880");
+      await page.waitForTimeout(1_000);
+      expect(entries).toBe(0);
+      expect(await mediaRequests(page)).toBe(0);
+      await context.close();
+    }
+  });
+
   test("annulé pendant que la page est ouverte : « Entrer » montre la page « annulé »", async ({
     browser,
     baseURL,
