@@ -1,6 +1,6 @@
 # Ticket 022-e — Écran de visio : réseau faible, navigateur incompatible et refus du serveur (écran C5)
 
-- **Statut** : revue + QA verte (17/12/2026) ; recette PO à faire ; CI à faire repasser avec le correctif de test de la QA
+- **Statut** : terminé — fusionné dans develop (2026-12-17, PR #60) ; captures validées par le porteur le 2026-12-17 (« oui »)
 - **Taille** : S
 - **Étape** : 6 — La visio
 - **Ticket parent** : 022
