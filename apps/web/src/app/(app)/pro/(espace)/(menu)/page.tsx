@@ -15,6 +15,7 @@ import {
   readAgendaRequest,
   requestLocale,
 } from "../../../../../server/agenda/agenda-request-context";
+import { isVideoVisible } from "../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../server/pro-guard";
 import { AgendaScreen } from "./agenda-screen";
 
@@ -43,6 +44,7 @@ async function readFirstAgenda(params: AgendaSearchParams): Promise<FirstAgenda>
       // « Nouveau » = enregistré après cet instant du serveur (S-036), gardé par le navigateur tant que la page vit.
       since: now,
       now,
+      isVideoVisible: isVideoVisible(),
     });
     return { payload, viewsVisible: request.viewsVisible };
   } catch (error) {

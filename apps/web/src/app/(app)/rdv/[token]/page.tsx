@@ -1,3 +1,4 @@
+import { formatTimeOfDay, getVideoJoinState } from "@rdv/domain";
 import { type AppLocale, DEFAULT_LOCALE, findBrowserLocale, isLocale, LOCALE_COOKIE } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
@@ -25,8 +26,10 @@ import {
 import { LinkExpiredView } from "../../../../client-appointment/link-expired-view";
 import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
 import { Message } from "../../../../components/ui/message";
+import { isVideoVisible } from "../../../../server/feature-flags";
 import { getManagedAppointment } from "../../../../server/managed-appointment";
-import { replyAction } from "./actions";
+import { VideoJoinLine } from "../../../../video/video-join-line";
+import { joinVideoAction, replyAction } from "./actions";
 
 type PageParams = Promise<{ token: string }>;
 type PageSearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -65,7 +68,12 @@ async function linkExpiredLocales(): Promise<[AppLocale, ...AppLocale[]]> {
  * Langue : cookie, sinon langue du rendez-vous (relais `proxy.ts`), sinon navigateur (S-044).
  *
  * Adresse : `/rdv/{jeton}` ; `?annuler` ouvre la confirmation d'annulation sans JavaScript ; `?fait=…` ou
- * `?erreur=…` au retour d'un envoi (`actions.ts`). Rien de la visio à l'étape 5 (ticket 022-d).
+ * `?erreur=…` au retour d'un envoi (`actions.ts`).
+ *
+ * Visio (ticket 022-d ; maquette `c5-visio.md`, partie 2.5 ; décision 46), seulement avec l'interrupteur
+ * `VIDEO_VISIBLE` allumé : avant l'ouverture, une phrase sous la carte dit l'heure d'ouverture (heure du Maroc) ;
+ * pendant la fenêtre, « Rejoindre la visio » est le seul bouton plein (« Je confirme » disparaît, le statut ne change
+ * pas) ; la page restée ouverte se met à jour seule à l'heure d'ouverture.
  */
 export default async function ClientAppointmentPage({
   params,
@@ -80,13 +88,15 @@ export default async function ClientAppointmentPage({
 
   const query = await searchParams;
   const now = new Date();
-  const view = buildClientAppointmentView(managed, now, parseNoticeParams(query));
+  const video = isVideoVisible() ? getVideoJoinState(managed, now) : null;
+  const view = buildClientAppointmentView(managed, now, parseNoticeParams(query), video);
   const requestLocale = await getLocale();
   const locale: AppLocale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
-  const [t, tBooking, tTime] = await Promise.all([
+  const [t, tBooking, tTime, tAppointment] = await Promise.all([
     getTranslations("clientAppointment"),
     getTranslations("booking"),
     getTranslations("time"),
+    getTranslations("appointment"),
   ]);
   const { displayName, profession, slug, timeZone } = managed.professional;
 
@@ -130,6 +140,18 @@ export default async function ClientAppointmentPage({
         ? withName(t("cancelledByPro", { name: TEXT_MARKER }))
         : null;
 
+  // « La visio ouvrira à 15 h 45 (heure du Maroc, GMT), sur cette page. Rien à installer. » ou « La visio est
+  // ouverte. Rien à installer. » (maquette, planches 6a à 6c).
+  const videoLine = view.video
+    ? `${
+        view.video.kind === "OPEN"
+          ? tAppointment("videoOpenNow")
+          : tAppointment("videoOpensAt", {
+              time: tTime("oneZone", { time: formatTimeOfDay(view.video.opensAt, timeZone, locale) }),
+            })
+      } ${t("videoNoInstall")}`
+    : null;
+
   return (
     <div className="flex flex-1 flex-col">
       <BookingHeader
@@ -152,6 +174,11 @@ export default async function ClientAppointmentPage({
               isStruckThrough={view.isStruckThrough}
             />
           </section>
+          {videoLine && view.video ? (
+            <VideoJoinLine msUntilOpen={view.video.kind === "OPENS_LATER" ? view.video.msUntilOpen : null}>
+              {videoLine}
+            </VideoJoinLine>
+          ) : null}
           {info ? <Message variant="info">{info}</Message> : null}
           {/* Masquée quand la confirmation d'annulation est ouverte (maquette, planche 1d). */}
           {view.hasQuestion ? (
@@ -163,12 +190,14 @@ export default async function ClientAppointmentPage({
           key={view.phase}
           canConfirm={view.canConfirm}
           canCancel={view.canCancel}
+          canJoinVideo={view.canJoinVideo}
           rebookHref={view.canRebook ? `/${slug}` : null}
           isConfirmInitiallyOpen={view.canCancel && isCancelConfirmParam(query.annuler)}
           cancelConfirmHref={cancelConfirmPath(token)}
           closeHref={clientAppointmentPath(token)}
           confirmAction={replyAction.bind(null, token, "CONFIRM")}
           cancelAction={replyAction.bind(null, token, "CANCEL")}
+          joinVideoAction={joinVideoAction.bind(null, token)}
           labels={{
             confirm: t("confirm"),
             cancel: t("cancel"),
@@ -179,6 +208,7 @@ export default async function ClientAppointmentPage({
             cancelText: withName(t("cancelConfirm.text", { name: TEXT_MARKER })),
             cancelYes: t("cancelConfirm.yes"),
             cancelNo: t("cancelConfirm.no"),
+            joinVideo: t("joinVideo"),
           }}
         />
       </main>

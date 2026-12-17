@@ -6,11 +6,13 @@
 // réponse au rappel (021-d) est reliée au rendez-vous par l'identifiant du message WhatsApp. Rien n'est renvoyé du
 // client (ni nom, ni numéro), ni le numéro du professionnel (ticket 009, CA6 ter).
 import {
+  checkVideoAccess,
   handleReminderReply,
   isAccessLinkValid,
   type ReminderReply,
   type ReminderReplyIgnoredReason,
 } from "@rdv/domain";
+import { type CreatedAccessLink, createAccessLinkForJob } from "./access-links";
 import type { DbClient } from "./client";
 import type { AppointmentMode, AppointmentStatus, CancelledBy, Theme } from "./generated/prisma/client";
 
@@ -192,4 +194,33 @@ export async function applyClientReplyByAccessLink(
   const managed = await findManagedAppointment(db, tokenHash, now);
   if (!managed) return { kind: "NOT_FOUND" };
   return applyClientReply(db, managed.appointmentId, reply, now);
+}
+
+/** Nombre de liens `JOIN_VIDEO` au plus par rendez-vous (rappels compris) : borne les lignes créées depuis C4. */
+export const MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT = 30;
+
+/**
+ * « Rejoindre la visio » depuis l'écran C4 (ticket 022-d) : la page C4 n'a que le lien `MANAGE` ; l'écran C5 n'ouvre
+ * qu'un lien `JOIN_VIDEO` (ticket 022-c). On crée donc, pour **le même** rendez-vous, un nouveau lien `JOIN_VIDEO`
+ * (même expiration : fin + 30 min, ticket 021-b) et on rend son jeton en clair, une seule fois, pour l'adresse
+ * `/visio/{jeton}`. Le lien `MANAGE` vaut déjà autorisation sur ce rendez-vous (il permet de l'annuler).
+ *
+ * Refus (`null`, rien n'est écrit) : lien inconnu, expiré, d'un autre usage ou professionnel en cours de suppression ;
+ * rendez-vous sur place ou annulé ; fenêtre d'accès pas encore ouverte ou fermée (`checkVideoAccess`, ticket 004) ;
+ * déjà `MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT` liens `JOIN_VIDEO` pour ce rendez-vous (appuis répétés). L'interrupteur
+ * `VIDEO_VISIBLE` est lu par l'appelant.
+ */
+export async function createJoinVideoLinkFromManageLink(
+  db: DbClient,
+  manageTokenHash: string,
+  now: Date,
+): Promise<CreatedAccessLink | null> {
+  const managed = await findManagedAppointment(db, manageTokenHash, now);
+  if (!managed) return null;
+  if (!checkVideoAccess(managed, now).isOpen) return null;
+  const existing = await db.accessLink.count({
+    where: { appointmentId: managed.appointmentId, purpose: "JOIN_VIDEO" },
+  });
+  if (existing >= MAX_JOIN_VIDEO_LINKS_PER_APPOINTMENT) return null;
+  return createAccessLinkForJob(db, managed.appointmentId, "JOIN_VIDEO");
 }

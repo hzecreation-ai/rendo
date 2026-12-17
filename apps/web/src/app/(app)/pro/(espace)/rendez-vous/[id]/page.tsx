@@ -10,6 +10,7 @@ import {
   formatTimeOfDay,
   getCalendarDay,
   getProAppointmentState,
+  getVideoJoinState,
 } from "@rdv/domain";
 import { buildCancelledByProMessage, textDirection } from "@rdv/i18n";
 import type { Metadata } from "next";
@@ -36,7 +37,7 @@ import {
   CancelConfirm,
   CancelNotice,
   CancelProvider,
-  CancelTrigger,
+  ProAppointmentActions,
 } from "../../../../../../pro-appointment/cancel-controls";
 import {
   CONFIRM_PARAM,
@@ -46,11 +47,13 @@ import {
   isConfirmRequested,
   proAppointmentPath,
   proClientPath,
+  proVideoPath,
   readCancelNotice,
 } from "../../../../../../pro-appointment/pro-appointment-flow";
 import { agendaScopeOf, requestLocale } from "../../../../../../server/agenda/agenda-request-context";
-import { areRemindersVisible } from "../../../../../../server/feature-flags";
+import { areRemindersVisible, isVideoVisible } from "../../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
+import { VideoJoinLine } from "../../../../../../video/video-join-line";
 import { ProMenuFrame } from "../../menu-frame";
 import { cancelAppointmentAction } from "./actions";
 
@@ -148,7 +151,14 @@ const CARD_TITLE_CLASSES = "hidden text-[1.0625em] font-semibold @min-[56em]/fra
  *
  * Interrupteur `REMINDERS_VISIBLE` (S-046) : allumé, la confirmation montre le message WhatsApp exact que le client
  * recevra ; éteint (défaut), elle demande au professionnel de prévenir son client lui-même. La carte « Messages
- * WhatsApp » viendra au ticket 021-f, le bouton « Rejoindre la visio » au ticket 022-d.
+ * WhatsApp » viendra au ticket 021-f.
+ *
+ * Visio (ticket 022-d ; maquette `c5-visio.md`, partie 2.5, planches 6d à 6f), seulement avec l'interrupteur
+ * `VIDEO_VISIBLE` allumé : avant l'ouverture, « La visio ouvrira à {heure}, sur cette page. » dans la carte
+ * « Rendez-vous » (sans mention de fuseau, décision 26) ; pendant la fenêtre (15 min avant le début → fin + 30 min),
+ * étiquette « Visio ouverte », « Rejoindre la visio » (plein) avant « Annuler » puis seul après le début, et « La visio
+ * est ouverte. » à la place de « Ce rendez-vous a commencé… ». La page restée ouverte se met à jour seule à l'heure
+ * d'ouverture.
  */
 export default async function ProAppointmentPage({
   params,
@@ -157,7 +167,7 @@ export default async function ProAppointmentPage({
   params: Params;
   searchParams: SearchParams;
 }) {
-  const [{ id }, query, locale, t, tAgenda, tMode, tCommon] = await Promise.all([
+  const [{ id }, query, locale, t, tAgenda, tMode, tCommon, tAppointment] = await Promise.all([
     params,
     searchParams,
     requestLocale(),
@@ -165,6 +175,7 @@ export default async function ProAppointmentPage({
     getTranslations("proAgenda"),
     getTranslations("proSlots.mode"),
     getTranslations("common"),
+    getTranslations("appointment"),
   ]);
   const screen = await readScreen(id);
   if (screen.kind === "notFound") notFound();
@@ -194,6 +205,8 @@ export default async function ProAppointmentPage({
   const timeZone = professional.timeZone;
   const now = new Date();
   const state = getProAppointmentState(detail, now);
+  const video = isVideoVisible() ? getVideoJoinState(detail, now) : null;
+  const isVideoOpen = video?.kind === "OPEN";
   const status = agendaStatusOf(detail.status, detail.cancelledBy);
   const tag = STATUS_TAGS[status];
   const day = getCalendarDay(detail.startsAt, timeZone);
@@ -269,6 +282,8 @@ export default async function ProAppointmentPage({
   );
 
   const ModeIcon = detail.mode === "VIDEO" ? VideoIcon : PinIcon;
+  const cancelLink = state.canCancel ? { label: t("cancel"), href: `${pagePath}?${CONFIRM_PARAM}` } : null;
+  const joinVideoLink = isVideoOpen ? { label: t("joinVideo"), href: proVideoPath(detail.id) } : null;
   const bookedAt = at(detail.createdAt);
   const cancelledAt = status === "CANCELLED_BY_PRO" && detail.cancelledAt ? at(detail.cancelledAt) : null;
 
@@ -296,6 +311,12 @@ export default async function ProAppointmentPage({
                   <tag.Icon className="@max-[20em]/frame:hidden" />
                   {tAgenda(`status.${tag.key}`)}
                 </span>
+                {isVideoOpen ? (
+                  <span className={`${TAG_CLASSES} bg-primary-soft text-primary-text`}>
+                    <VideoIcon className="@max-[20em]/frame:hidden" />
+                    {tAgenda("videoOpenNow")}
+                  </span>
+                ) : null}
                 {state.isPast ? (
                   <span className={`${TAG_CLASSES} bg-cancelled-bg text-cancelled`}>
                     <ClockIcon className="@max-[20em]/frame:hidden" />
@@ -307,9 +328,7 @@ export default async function ProAppointmentPage({
                 <p className="text-small text-text-muted">{t("cancelledAt", cancelledAt)}</p>
               ) : null}
             </div>
-            {state.canCancel ? (
-              <CancelTrigger label={t("cancel")} href={`${pagePath}?${CONFIRM_PARAM}`} placement="inline" />
-            ) : null}
+            <ProAppointmentActions cancel={cancelLink} joinVideo={joinVideoLink} placement="inline" />
           </div>
           {state.canCancel ? (
             <CancelConfirm
@@ -325,7 +344,7 @@ export default async function ProAppointmentPage({
               {confirmBody}
             </CancelConfirm>
           ) : null}
-          {state.isInProgress && notice !== "started" ? (
+          {state.isInProgress && notice !== "started" && !isVideoOpen ? (
             <Message variant="info">{t("started")}</Message>
           ) : null}
           <div className={CARDS_CLASSES}>
@@ -350,6 +369,16 @@ export default async function ProAppointmentPage({
                   {tMode(detail.mode === "VIDEO" ? "video" : "inPerson")}
                 </strong>
               </p>
+              {video ? (
+                <VideoJoinLine
+                  msUntilOpen={video.kind === "OPENS_LATER" ? video.msUntilOpen : null}
+                  iconClassName="@max-[20em]/frame:hidden"
+                >
+                  {video.kind === "OPEN"
+                    ? tAppointment("videoOpenNow")
+                    : tAppointment("videoOpensAt", { time: time(video.opensAt) })}
+                </VideoJoinLine>
+              ) : null}
               <p className="order-last text-small text-text-muted @min-[56em]/frame:order-none">
                 {t("bookedAt", bookedAt)}
               </p>
@@ -380,9 +409,7 @@ export default async function ProAppointmentPage({
               </a>
             </section>
           </div>
-          {state.canCancel ? (
-            <CancelTrigger label={t("cancel")} href={`${pagePath}?${CONFIRM_PARAM}`} placement="bar" />
-          ) : null}
+          <ProAppointmentActions cancel={cancelLink} joinVideo={joinVideoLink} placement="bar" />
         </CancelProvider>
       </main>
     </ProMenuFrame>

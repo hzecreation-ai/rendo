@@ -11,6 +11,8 @@
   "confirm": "Je confirme",
   "confirmed": "Merci, votre rendez-vous est confirmé.",
   "cancel": "Annuler le rendez-vous",
+  "joinVideo": "Rejoindre la visio",
+  "videoNoInstall": "Rien à installer.",
   "cancelConfirm": {
     "question": "Annuler ce rendez-vous ?",
     "text": "Le créneau sera libéré. L'annulation s'affichera dans l'agenda de {name}.",
