@@ -1,6 +1,6 @@
 # BUG-012 — Écran C4 « Votre rendez-vous » : titre de la page vide au contrôle d'accessibilité, après « Je confirme » ou « Oui, annuler » (tests instables en CI)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (17/12/2026)
 - **Gravité** : mineure (tests de bout en bout instables en CI ; rien de perceptible pour l'utilisateur : le titre manque quelques millisecondes)
 - **Trouvé le** : 17/12/2026, par la CI de `develop` (fusion de la PR #50, ticket 021-e) puis la CI de PR suivantes
 - **Tickets liés** : 021-e (écran C4), 018 (fusionné juste avant)
@@ -57,4 +57,37 @@ Pas de changement du produit : supprimer le trou demanderait de ne plus changer 
 - `e2e/tests/votre-rendez-vous.spec.ts`
 - `docs/tickets/BUG-012-c4-titre-vide.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert.** Cause bien établie, correction juste et plus exigeante qu'avant ; le même trou existait dans un test de P6, garde identique ajoutée par la QA (commit séparé).
+
+### Suite complète
+- `pnpm check` : vert (format, lint, types, build). Tests unitaires et d'intégration : 71 + 133 + 465 + 125 + 209 + 412 + 33 = **1 448 verts**, 0 échec. Les premiers lancements sont tombés sur des coupures de la base partagée (port 5433 injoignable depuis le poste pendant quelques minutes, base saine dans le conteneur) ; rejoué une fois la base revenue, sans rien arrêter.
+- E2E ciblés (`E2E_PORT=3171`) : les deux tests C4 et les trois tests « P6 : axe dans les trois thèmes », 4 projets, `--repeat-each=10 --workers=8` : **200/200 verts** ; puis `votre-rendez-vous.spec.ts` et `rendez-vous-pro.spec.ts` en entier, 4 projets, `--repeat-each=3` : **396 verts, 24 sautés** (sauts prévus par les tests), 0 échec.
+
+### Points examinés
+1. **Cause** : convaincante. Vérifié dans Next 16.5.1 : `next/dist/lib/metadata/metadata.js` rend bien les métadonnées dans un `<Suspense>` propre au segment (`MetadataWrapper`) ; `ClientAppointmentActions` fait bien `router.replace(path)` vers `?fait=…`. Les essais rapportés (titre vidé au moment où le message paraît, aucun trou avec `router.refresh()` sur la même adresse, même trou sur C1, annonceur de Next ayant lu le `h1` dans la trace de CI) se tiennent. Pas de test reproducteur rouge : acceptable, la course dépend de la charge de la CI.
+2. **Ne pas corriger le produit** : raisonnable. Effet visible : aucun (quelques ms sans titre d'onglet). Lecteur d'écran : l'annonce de navigation peut dire « Votre rendez-vous » (le `h1`) au lieu du titre complet ; le message de réussite, qui prend le focus, est lu de toute façon. Comportement commun à toutes les navigations de l'appli, à revoir à une montée de Next.js, comme le note la fiche.
+3. **La correction ne masque rien** : axe tourne toujours, sans règle exclue ni filtre ajouté ; le titre exact est exigé (pas seulement « non vide »). Avant, axe aurait laissé passer un titre faux mais non vide (voir contre-épreuve).
+4. **Autres tests qui lancent axe juste après une navigation dans la page** (relevé de tous les appels de `blockingAxeViolations` et `expectNoBlockingViolations` dans `e2e/tests/`) :
+   - `rendez-vous-pro.spec.ts`, « écran P6 : axe dans les trois thèmes » : « Oui, annuler » → action serveur `redirect(path, RedirectType.replace)` vers `?issue=done` (navigation dans la page, même changement de segment que C4) → `toHaveURL` puis axe **aussitôt**. Même risque, évident ; **corrigé par la QA** à l'identique : `toHaveTitle("موعد · {client} · Rendo")` avant axe.
+   - `reserver-sans-compte.spec.ts` (test axe et mise en page, Chromium) : « Réserver » → `redirect` vers `/{slug}/merci` → plusieurs étapes (feuille de style, mesure de la mise en page, défilement) avant axe. Risque faible (le trou dure quelques ms, ces étapes bien plus) ; **non modifié**. S'il tombe un jour sur `document-title` : même correction (`toHaveTitle(TEXT[locale].donePageTitle(name))`).
+   - Sans risque : `agenda-jour` (« Jour précédent » est un `<a>` simple, donc rechargement complet), `elements-de-base` en arabe (lien de langue `<a>` simple), `pro-connexion` étapes 1 → 2, `votre-profil` et `vos-creneaux` avec erreurs (pas de changement d'adresse), `votre-lien` (copie refusée, puis `page.goto`), tous les autres après `page.goto`.
+   - La phrase « Aujourd'hui, seuls ces deux tests de C4 le font » (points d'attention) était donc inexacte : P6 aussi. Règle ajoutée dans `docs/tests.md` (1.2) pour les prochains tests.
+
+### Revue de code
+Bloquant : (aucun)
+Important : (aucun)
+Mineur :
+- Le commentaire de la correction est répété mot pour mot dans les deux tests C4 ; acceptable, chacun reste lisible seul.
+
+### Petites corrections faites par la QA (commit séparé)
+- `e2e/tests/rendez-vous-pro.spec.ts` (« écran P6 : axe dans les trois thèmes ») : attente du titre exact avant axe après « Oui, annuler », même garde que C4.
+
+### Contre-épreuves
+- Mutation temporaire des deux `generateMetadata` (C4 : aucune métadonnée si `?fait` ; P6 : aucune si `?issue`), site reconstruit → les deux tests C4 et le test P6 « CLAY » échouent sur `toHaveTitle` (« Expected: "Votre rendez-vous · Nadia Tazi" / Received: "Rendo" » ; P6 de même en arabe). Sans la garde, axe n'aurait rien vu (titre « Rendo » non vide). Mutation annulée (`git checkout`), aucun changement du produit restant, site reconstruit.
+
+### Non vérifié
+- La CI elle-même (le trou n'apparaît que sous sa charge) : à confirmer sur les exécutions de la PR #56 puis de `develop`.
+- `pnpm test:e2e` complet (consigne : seulement ces e2e).
+- Lecteur d'écran réel (annonce de navigation de Next.js). Appareil du porteur : sans objet (aucun changement visible).
