@@ -1,6 +1,6 @@
 # BUG-015 — Salle de visio : un avertissement disparaît trop tôt ou n'apparaît pas à l'arrivée
 
-- **Statut** : en revue (reprise après la revue rouge du 17/12/2026)
+- **Statut** : revue + QA verte (17/12/2026)
 - **Gravité** : mineure (visio encore cachée par l'interrupteur `VIDEO_VISIBLE` ; à corriger avant de l'allumer, ticket 022-z)
 - **Trouvé le** : 17/12/2026, par la QA du ticket 022-e (lecture de code, points M2 et M3) ; réserve de la recette PO du 022-e
 - **Tickets liés** : 022-e (écran C5, états d'erreur), 022-z (essais réels)
@@ -126,3 +126,13 @@ Mineur :
 ### Non vérifié
 - Salle de visio sur ce poste (LiveKit sous Docker Desktop) : les tests de salle existants passent sur la CI Linux ; aucun e2e ne provoque un échec de micro ni une connexion faible.
 - **Non vérifié sur appareil** : micro pris par une autre appli, réseau mobile faible, retour de l'autre dans la salle (022-z).
+
+## Revue + QA, seconde passe (17/12/2026)
+
+**Verdict : vert.** Le point important de la première passe est corrigé (commit `7f0d7b2`), le mineur aussi.
+
+- **Correction relue** : `watchWeakConnection` annonce toujours l'état de départ (faible ou non) et, à l'arrêt, remet l'état à « pas faible » (`onChange(false)` si le bandeau était montré, même pendant les 5 s de retrait) ; `useIsWeakConnection` remet en plus `weakIdentity` à `null` au nettoyage de l'effet ; la minuterie de retrait n'est plus relancée à chaque bonne qualité. L'autre qui revient sous le même nom ne retrouve donc plus l'ancien bandeau.
+- **Tests relus** (4 nouveaux ou modifiés dans `video-connection.test.ts`) : arrêt pendant le retrait, nouvelle écoute en bonne qualité, départ faible puis retour en bonne qualité avec la même fonction de rappel, bonnes qualités répétées. Ils prouvent ce qu'ils annoncent.
+- **Contre-épreuves** (annulées, `git diff` vide) : état de départ annoncé seulement s'il est faible → « nouvelle écoute en bonne qualité » rouge ; arrêt sans remise à zéro → « arrêt pendant les 5 s de retrait » rouge ; minuterie relancée à chaque bonne qualité → « bonnes qualités répétées » rouge.
+- **`pnpm check`** : vert, 1 629 tests (racine 71, i18n 145, domain 478, integrations 125, db 216, web 554, jobs 40), build compris. E2E non relancés ici : la CI de la PR #62 s'en charge (non attendue).
+- **Non vérifié** : remise à zéro du hook dans une vraie salle (pas de test du hook ; logique couverte en unitaire) ; **non vérifié sur appareil** (022-z).
