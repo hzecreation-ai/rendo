@@ -449,6 +449,32 @@ describe("échecs (CA5)", () => {
     });
     expect(logs[0]).toBe("Rappels : 1 envoi(s) interrompu(s) au passage précédent, passé(s) en échec.");
   });
+
+  // Ajouté par la QA (revue du 17/12/2026) : Meta a accepté le message, puis l'écriture du résultat échoue
+  // (transaction annulée). Le message a pu arriver : jamais de nouvel essai.
+  it("Meta accepte, puis l'écriture du résultat échoue : FAILED OUTCOME_UNKNOWN, jamais renvoyé", async () => {
+    // Un autre message porte déjà l'identifiant que le faux rendra (`wamid.FAKE-1`, unique en base).
+    const other = await bookAppointment(new Date("2027-03-01T16:00:00Z"));
+    await db.reminder.update({
+      where: { appointmentId_kind: { appointmentId: other.id, kind: "DAY_BEFORE" } },
+      data: { status: "SENT", waMessageId: "wamid.FAKE-1" },
+    });
+    const appointment = await bookAppointment(new Date("2027-01-13T16:00:00Z"));
+    const { run, whatsApp, advance, logs } = setup("2027-01-12T16:00:00Z");
+
+    expect(await run()).toMatchObject({ sent: 0, failed: 1, retryLater: 0 });
+    expect(whatsApp.sentMessages).toHaveLength(1);
+    expect(await reminderOf(appointment.id, "DAY_BEFORE")).toMatchObject({
+      status: "FAILED",
+      attempts: 1,
+      errorCode: "OUTCOME_UNKNOWN",
+    });
+    expect(logs.some((line) => line.includes("abandonné"))).toBe(true);
+
+    advance(5);
+    await run();
+    expect(whatsApp.sentMessages).toHaveLength(1);
+  });
 });
 
 describe("volume et exécutions simultanées (CA1)", () => {

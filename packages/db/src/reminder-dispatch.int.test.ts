@@ -263,6 +263,21 @@ describe("envoi d'un message choisi", () => {
     ).toBeNull();
     expect(isCalled).toBe(false);
   });
+
+  // Ajouté par la QA (revue du 17/12/2026) : seule la marque distingue ce cas (statut et tentatives inchangés).
+  it("marque levée pour un nouvel essai : l'ancien choix n'envoie plus rien", async () => {
+    await dueReminder();
+    const claim = (await claimDueReminderForJob(db, NOW))!;
+    await releaseClaimedReminderForJob(db, claim, { status: "PLANNED", errorCode: "UNAVAILABLE" });
+    let isCalled = false;
+    expect(
+      await sendClaimedReminderForJob(db, claim, NOW, async () => {
+        isCalled = true;
+        return sent("wamid.INT-6");
+      }),
+    ).toBeNull();
+    expect(isCalled).toBe(false);
+  });
 });
 
 describe("envoi interrompu", () => {
