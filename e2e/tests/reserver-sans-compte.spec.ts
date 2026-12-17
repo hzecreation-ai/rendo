@@ -153,6 +153,26 @@ function uniquePhone(): { typed: string; e164: string; spoken: string } {
   return { typed: grouped, e164, spoken: grouped };
 }
 
+/**
+ * Vérifie que `value` (adresse de la page, valeur du témoin) ne contient ni le nom ni le numéro du client.
+ * BUG-009 : on cherche le numéro entier sous toutes ses formes (E.164, sans « + », national « 06… », 9 ou 8
+ * chiffres, chiffres séparés par des espaces, points, tirets…), jamais un morceau de 3 chiffres comme « 612 » :
+ * l'adresse et le témoin portent des identifiants aléatoires (adresse `e2e-c2-<uuid>`, identifiant du rendez-vous)
+ * qui contiennent souvent de tels morceaux. 8 chiffres précis dans un identifiant hexadécimal : une chance sur
+ * plusieurs centaines de millions.
+ */
+function expectNoClientData(value: string, number: { e164: string; typed: string }, label: string): void {
+  expect(value, label).not.toMatch(/Salma|سلمى/);
+  const national = number.e164.slice(4); // « 6 » + 8 chiffres
+  for (const form of [number.e164, number.e164.slice(1), `0${national}`, national, national.slice(1)]) {
+    expect(value, `${label} : ${form}`).not.toContain(form);
+  }
+  // Chiffres séparés (« 6 12 34 56 78 », « 6.12.34.56.78 », « 6-12-34-56-78 »), avec ou sans indicatif.
+  const separated = new RegExp(national.split("").join("[\\s.\\-_/+]*"));
+  expect(value, `${label} : chiffres séparés`).not.toMatch(separated);
+  expect(decodeURIComponent(value), `${label} : forme décodée`).not.toMatch(separated);
+}
+
 /** Chiffres arabes orientaux (clavier arabe du téléphone). */
 function toEasternDigits(text: string): string {
   return text.replace(/[0-9]/g, (digit) => String.fromCharCode(0x0660 + Number(digit)));
@@ -271,7 +291,9 @@ test.describe("parcours C1 → C2 → C3 (CA1, CA4 à CA7)", () => {
       await expect(spokenPhone).toHaveText(number.spoken);
       await expect(page.getByText(/aujourd'hui|demain|اليوم(?! السابق)|غدًا|غدا/)).toHaveCount(0);
       // L'adresse ne contient ni le nom ni le numéro.
-      expect(page.url()).not.toMatch(/Salma|612|%/);
+      // BUG-009 : numéro entier sous toutes ses formes, pas un morceau qui peut tomber dans l'identifiant aléatoire.
+      expect(page.url()).not.toContain("%");
+      expectNoClientData(page.url(), number, "adresse de C3");
       await expect(page.getByRole("link", { name: /العربية|Français/ })).toHaveCount(0);
 
       // Ce qui est enregistré : nom tapé, E.164, mode de la plage, deux rappels dans la langue du client.
@@ -594,7 +616,12 @@ test.describe("page C3 (CA7 ter)", () => {
     expect(response.headers()["cache-control"]).toMatch(/no-store/);
     const cookie = (await context.cookies()).find((candidate) => candidate.name === "rdv_booking");
     expect(cookie).toMatchObject({ httpOnly: true, path: `/${slug}`, sameSite: "Lax", expires: -1 });
-    expect(cookie?.value).not.toMatch(/Salma|612/);
+    // BUG-009 : la valeur est `{identifiant du rendez-vous}.{fin de validité en ms}.{signature}` ; on vérifie cette
+    // forme, puis l'absence du numéro entier (pas d'un morceau, que l'identifiant aléatoire contient souvent).
+    expect(cookie?.value).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.\d{13}\.[\w-]{43}$/,
+    );
+    expectNoClientData(cookie?.value ?? "", number, "témoin");
     expect(await page.evaluate(() => document.cookie)).not.toContain("rdv_booking");
   });
 
