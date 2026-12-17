@@ -1,6 +1,6 @@
 # BUG-008 — Sur téléphone, un nom écrit dans l'autre sens que la page s'aligne loin de la pastille (en-tête de C1 et C2)
 
-- **Statut** : revue + QA verte (17/12/2026), PR #48
+- **Statut** : corrigé — fusionné dans develop (2026-12-17, PR #48) ; captures validées par le porteur le 2026-12-17
 - **Gravité** : mineure (rien de faux ni de caché ; l'en-tête paraît décousu : le nom part à l'autre bout de la bande, loin de la pastille et du métier)
 - **Trouvé le** : 16/12/2026, signalé par le développeur du BUG-006, confirmé par la revue + QA du BUG-006
 - **Tickets liés** : 014 (C1), 015 (C2, C3), BUG-006
