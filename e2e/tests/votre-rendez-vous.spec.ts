@@ -349,6 +349,8 @@ test.describe("écran C4 : petit écran et police agrandie", () => {
       await openInteractive(page, token);
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // Sous 30 em de haut, la barre du bas n'est plus fixée : attendre qu'elle ait suivi la nouvelle taille du texte.
+      await expect(page.locator("[data-hydrated]")).not.toHaveClass(/\bsticky\b/);
       expect(await layoutProblems(page)).toEqual([]);
       await page.getByRole("link", { name: TEXT[locale].cancel }).click();
       expect(await layoutProblems(page)).toEqual([]);
