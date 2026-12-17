@@ -1,6 +1,6 @@
 # Ticket 043 — Page de présentation : en arabe, les boutons de l'exemple de rappel reprennent ceux du vrai rappel
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation (correctif de textes du ticket 033, livré)
 - **Ticket parent** : aucun
@@ -16,13 +16,13 @@ Accord du porteur le 2026-12-17 pour ce petit ticket de textes, proposé par le 
 En arabe, les deux exemples de rappel de la page de présentation et les textes lus par le lecteur d'écran qui les décrivent reprennent mot pour mot les boutons du vrai rappel : « أؤكد الموعد », « أُلغي الموعد », « الانضمام إلى الفيديو ». Le français ne change pas.
 
 ## Critères d'acceptation
-- [ ] CA1 : `/ar`, premier exemple (haut de page) : les deux boutons du rappel affichent « أؤكد الموعد » et « أُلغي الموعد », la damma visible sur la première lettre de « أُلغي ».
-- [ ] CA2 : `/ar`, second exemple (« وبالنسبة لزبائنكم… ») : les trois boutons affichent « أؤكد الموعد », « أُلغي الموعد » et « الانضمام إلى الفيديو ».
-- [ ] CA3 : `/ar`, les textes lus par le lecteur d'écran des deux exemples (`example.alt`, `section.clients.exampleAlt`) citent ces trois mêmes boutons, tels que dans le tableau ci-dessous.
-- [ ] CA4 : chaque texte arabe de la page de présentation est **identique, caractère pour caractère**, à la clé du rappel correspondante (`whatsapp.button.confirm`, `whatsapp.button.cancel`, `whatsapp.button.joinVideo`) : un test le vérifie (comparaison des fichiers de messages), pour que les deux ne puissent plus diverger.
-- [ ] CA5 : `/` (français) : aucun changement visible ni lu ; les fichiers `fr` ne sont pas modifiés.
-- [ ] CA6 : sur un téléphone de 320 px de large et avec la police agrandie, les deux boutons côte à côte restent lisibles : aucun mot coupé au milieu ni texte qui déborde du cadre ; un retour à la ligne entre « أؤكد » et « الموعد » est acceptable. Même vérification sur ordinateur.
-- [ ] CA7 : les tableaux de textes de la documentation qui citent encore les anciens mots sont mis à jour : `docs/design/maquettes/page-de-presentation.md` (lignes `landing.example.confirm` / `.cancel`, `landing.example.alt`, `landing.section.clients.exampleJoin`) et `docs/design/identite-du-produit.md` (ligne `product.home.example.confirm` / `.cancel`), avec la mention « corrigé par le ticket 043 (2026-12-17) ».
+- [x] CA1 : `/ar`, premier exemple (haut de page) : les deux boutons du rappel affichent « أؤكد الموعد » et « أُلغي الموعد », la damma visible sur la première lettre de « أُلغي ».
+- [x] CA2 : `/ar`, second exemple (« وبالنسبة لزبائنكم… ») : les trois boutons affichent « أؤكد الموعد », « أُلغي الموعد » et « الانضمام إلى الفيديو ».
+- [x] CA3 : `/ar`, les textes lus par le lecteur d'écran des deux exemples (`example.alt`, `section.clients.exampleAlt`) citent ces trois mêmes boutons, tels que dans le tableau ci-dessous.
+- [x] CA4 : chaque texte arabe de la page de présentation est **identique, caractère pour caractère**, à la clé du rappel correspondante (`whatsapp.button.confirm`, `whatsapp.button.cancel`, `whatsapp.button.joinVideo`) : un test le vérifie (comparaison des fichiers de messages), pour que les deux ne puissent plus diverger.
+- [x] CA5 : `/` (français) : aucun changement visible ni lu ; les fichiers `fr` ne sont pas modifiés.
+- [x] CA6 : sur un téléphone de 320 px de large et avec la police agrandie, les deux boutons côte à côte restent lisibles : aucun mot coupé au milieu ni texte qui déborde du cadre ; un retour à la ligne entre « أؤكد » et « الموعد » est acceptable. Même vérification sur ordinateur.
+- [x] CA7 : les tableaux de textes de la documentation qui citent encore les anciens mots sont mis à jour : `docs/design/maquettes/page-de-presentation.md` (lignes `landing.example.confirm` / `.cancel`, `landing.example.alt`, `landing.section.clients.exampleJoin`) et `docs/design/identite-du-produit.md` (ligne `product.home.example.confirm` / `.cancel`), avec la mention « corrigé par le ticket 043 (2026-12-17) ».
 - [ ] CA8 : suite complète verte (`pnpm check` puis `pnpm test:e2e`) ; axe sans erreur sur `/ar`.
 - [ ] CA9 : captures `/ar` avant / après, téléphone et ordinateur (identité du produit : la page n'a pas de thème), montrées au porteur.
 
@@ -64,9 +64,23 @@ Aucune (accord du 2026-12-17).
 - 2026-12-17, PO : les guillemets « » autour des noms de boutons dans les deux textes lus par le lecteur d'écran séparent clairement les noms des boutons du reste de la phrase (sans eux, « مع أؤكد الموعد وأُلغي الموعد » se lirait comme une phrase). Même usage que `whatsapp.reminder.videoHint`. Le français garde sa forme actuelle (aucun changement demandé).
 - 2026-12-17, PO : `section.clients.exampleJoin` est déjà prévu au ticket 022-d (« à faire » à cette date). Le premier des deux tickets fusionné le corrige ; le second constate « déjà fait » dans sa réalisation. Les deux ne se font pas en même temps (même fichier).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 17/12/2026)
+
+Textes arabes de la fiche copiés tels quels (`example.confirm`, `example.cancel`, `example.alt`, `section.clients.exampleAlt`). `section.clients.exampleJoin` : **déjà fait** par le 022-d (« الانضمام إلى الفيديو »), constaté ici. Par contre, le 022-d avait déjà modifié `section.clients.exampleAlt` (« مع أؤكد وألغي والانضمام إلى الفيديو. ») : c'est remplacé par le texte de cette fiche, entre guillemets « ». Le français n'est pas touché (CA5).
+
+**Correctif d'affichage nécessaire pour le CA6** : à 320 px et police à 200 %, les boutons côte à côte du second exemple coupaient « الموعد » au milieu (« الموع » / « د »). En cause : le `overflow-wrap: anywhere` hérité d'un parent, qui laisse un bouton rétrécir jusqu'à une seule lettre. Les boutons de l'exemple (`Reminder` dans `landing-page.tsx`) ont maintenant `overflow-wrap: break-word` : quand les deux ne tiennent plus côte à côte, « أُلغي الموعد » passe sur la ligne suivante, sans couper de mot. Sur ordinateur et sur téléphone à taille normale, rien ne change (captures).
 
 ### Fichiers modifiés
+- `packages/i18n/src/messages/ar/landing.json` : les 4 textes de la fiche.
+- `packages/i18n/src/messages/landing-reminder-buttons.test.ts` (nouveau, CA4) : dans les deux langues, `landing.example.confirm` / `.cancel` et `landing.section.clients.exampleJoin` sont identiques à `whatsapp.button.confirm` / `.cancel` / `.joinVideo` ; en arabe, les deux textes lus citent ces boutons entre « » ; « أُلغي » garde sa damma.
+- `apps/web/src/landing/landing-page.tsx` : `overflow-wrap: break-word` sur les boutons de l'exemple de rappel (CA6).
+- `e2e/tests/presentation.spec.ts` : nouveau test « 200 % à 320 px : aucun mot des boutons des exemples de rappel coupé sur deux lignes » (fr et ar, 4 navigateurs). Contre-essai fait : avec l'ancien retour à la ligne (`anywhere`), il échoue.
+- `docs/design/maquettes/page-de-presentation.md` et `docs/design/identite-du-produit.md` : tableaux de textes mis à jour (CA7), avec la mention « corrigé par le ticket 043 (2026-12-17) ». Ligne `landing.section.clients.exampleAlt` ajoutée au tableau de la maquette (elle n'y était pas).
+
+### Résultats
+- `pnpm check` : vert (i18n 145, domain 478, integrations 125, db 216, web 471, jobs 40, autre 71 tests).
+- E2E de la page de présentation seulement (`E2E_PORT=3221`, `presentation.spec.ts`, 4 navigateurs) : 128 réussis, 44 sautés (sautés prévus), 0 échec ; axe sans erreur sur `/ar` (CA8). La suite e2e complète n'a pas été lancée (consigne du chef de projet).
+- Captures (CA9), dans `docs/captures/043/` (dossier ignoré par Git, à montrer au porteur) : `avant-` / `apres-telephone-ar.png`, `avant-` / `apres-ordinateur-ar.png`, et gros plans à 320 px avec police à 200 % : `apres-320px-police-200-ar-exemple-haut.png`, `apres-320px-police-200-ar-exemple-clients.png`.
 
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
@@ -74,6 +88,9 @@ Aucune (accord du 2026-12-17).
 3. Sur l'appareil de test : `/ar` sur le téléphone Android (Chrome), les deux exemples de rappel ; puis le lecteur d'écran (TalkBack) sur ces deux exemples.
 
 ### Points d'attention pour la revue
+- Le correctif CSS (`break-word`) sort du strict « textes seulement » de la fiche, mais le CA6 l'exige ; il ne touche que les boutons de l'exemple de rappel.
+- **Non vérifié sur appareil** (téléphone Android, TalkBack) ; vérifié dans Chromium et WebKit simulés seulement.
+- Le texte lu par le lecteur d'écran n'a pas été écouté avec un vrai lecteur d'écran (seulement vérifié dans les fichiers et le test).
 
 ## Revue + QA (JJ/MM/AAAA)
 

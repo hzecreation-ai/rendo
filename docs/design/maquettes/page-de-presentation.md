@@ -91,8 +91,9 @@ Les textes du haut de page sont ceux de la planche validée le 2026-12-14 (`iden
 | `landing.example.caption` *(nouvelle)* | Exemple : la page de réservation d'une professionnelle, et le rappel reçu par son client. | مثال: صفحة الحجز لدى مهنية، والتذكير الذي يتلقاه زبونها. |
 | `landing.example.reminderLabel` *(nouvelle)* | Rappel sur WhatsApp | تذكير عبر واتساب |
 | `landing.example.reminderText` *(nouvelle)* | Votre rendez-vous avec Nadia Tazi est demain, mardi 22 décembre, à 11 h 15. | موعدكم مع نادية التازي غدًا، الثلاثاء 22 دجنبر، على الساعة 11:15. |
-| `landing.example.confirm` / `.cancel` *(nouvelles)* | Je confirme / J'annule | أؤكد / ألغي |
-| `landing.example.alt` *(nouvelle, lue)* | Exemple : la page de réservation d'une professionnelle, avec visio ou sur place à côté de chaque heure, et le rappel reçu par son client sur WhatsApp, avec Je confirme et J'annule. | مثال: صفحة الحجز لدى مهنية، مع نوع الموعد بجانب كل ساعة، والتذكير الذي يتلقاه زبونها عبر واتساب. |
+| `landing.example.confirm` / `.cancel` *(nouvelles)* | Je confirme / J'annule | أؤكد الموعد / أُلغي الموعد *(corrigé par le ticket 043 (2026-12-17) : mêmes mots que les boutons du rappel, `whatsapp.button.confirm` / `.cancel`)* |
+| `landing.example.alt` *(nouvelle, lue)* | Exemple : la page de réservation d'une professionnelle, avec visio ou sur place à côté de chaque heure, et le rappel reçu par son client sur WhatsApp, avec Je confirme et J'annule. | مثال: صفحة الحجز لدى مهنية، مع الفيديو أو الحضور بجانب كل ساعة، والتذكير الذي يتلقاه زبونها عبر واتساب، مع «أؤكد الموعد» و«أُلغي الموعد». *(corrigé par le ticket 043 (2026-12-17))* |
+| `landing.section.clients.exampleAlt` *(lue)* | Exemple : le rappel reçu une heure avant un rendez-vous en visio, avec Je confirme, J'annule et Rejoindre la visio. | مثال: التذكير قبل ساعة من موعد عبر الفيديو، مع «أؤكد الموعد» و«أُلغي الموعد» و«الانضمام إلى الفيديو». *(corrigé par le ticket 043 (2026-12-17))* |
 | `landing.section.points.link` | Un lien à partager. Vos clients n'installent rien. | رابط تشاركونه. لا يحتاج زبائنكم إلى تثبيت أي شيء. |
 | `landing.section.points.reminder` | Un rappel sur WhatsApp, pour confirmer ou annuler. | تذكير عبر واتساب للتأكيد أو الإلغاء. |
 | `landing.section.points.video` | La visio s'ouvre depuis le rappel, en un geste. | تُفتح مكالمة الفيديو من التذكير بلمسة واحدة. |
@@ -106,7 +107,7 @@ Les textes du haut de page sont ceux de la planche validée le 2026-12-14 (`iden
 | `landing.section.clients.video` | La visio s'ouvre dans le navigateur, sans rien installer. Elle n'est jamais enregistrée. | تُفتح مكالمة الفيديو في المتصفح دون تثبيت أي شيء، ولا تُسجَّل أبدًا. |
 | `landing.section.clients.exampleLabel` | Rappel sur WhatsApp, une heure avant | تذكير عبر واتساب، قبل ساعة |
 | `landing.section.clients.exampleText` | Votre rendez-vous en visio avec Nadia Tazi commence à 11 h 15. | يبدأ موعدكم عبر الفيديو مع نادية التازي على الساعة 11:15. |
-| `landing.section.clients.exampleJoin` | Rejoindre la visio | الانضمام إلى مكالمة الفيديو |
+| `landing.section.clients.exampleJoin` | Rejoindre la visio | الانضمام إلى الفيديو *(corrigé par le ticket 022-d, constaté par le ticket 043 (2026-12-17) : `whatsapp.button.joinVideo`)* |
 | `landing.section.clients.exampleNote` | Exemple de rappel. Son texte exact sera fixé plus tard. | مثال للتذكير. سيُحدَّد نصه النهائي لاحقًا. |
 | `landing.section.all.title` | Tout au même endroit | كل شيء في مكان واحد |
 | `landing.section.all.agenda` | Votre agenda, sur ordinateur et sur téléphone. | جدول مواعيدكم، على الحاسوب وعلى الهاتف. |

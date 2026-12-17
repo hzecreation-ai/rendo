@@ -285,6 +285,8 @@ function IconItem({ icon, children }: { icon: ReactNode; children: ReactNode }) 
 /**
  * Exemple de rappel sur WhatsApp (dessiné en HTML et CSS, pas en image). Les « boutons » ne sont que du texte :
  * rien n'est cliquable ni focalisable. Il est toujours placé dans un élément `role="img"` qui le décrit.
+ * Ticket 043 : `overflow-wrap: break-word` sur les boutons, à la place du `anywhere` hérité, pour qu'un mot
+ * (« الموعد ») ne soit jamais coupé au milieu à 320 px avec la police agrandie : le bouton passe à la ligne.
  */
 function Reminder({
   label,
@@ -309,13 +311,13 @@ function Reminder({
         {choices.map((choice) => (
           <span
             key={choice}
-            className="flex-[1_1_30%] border-t border-border pt-[0.5em] text-center font-semibold"
+            className="flex-[1_1_30%] border-t border-border pt-[0.5em] text-center font-semibold [overflow-wrap:break-word]"
           >
             {choice}
           </span>
         ))}
         {wideChoice ? (
-          <span className="mt-[0.4em] flex-[1_1_100%] border-t border-border pt-[0.5em] text-center font-semibold">
+          <span className="mt-[0.4em] flex-[1_1_100%] border-t border-border pt-[0.5em] text-center font-semibold [overflow-wrap:break-word]">
             {wideChoice}
           </span>
         ) : null}

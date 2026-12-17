@@ -32,6 +32,12 @@ const TEXTS: Record<
   },
 };
 
+/** Boutons des exemples de rappel (= `whatsapp.button.*`, ticket 043). */
+const BUTTONS: Record<Locale, string[]> = {
+  fr: ["Je confirme", "J'annule", "Rejoindre la visio"],
+  ar: ["أؤكد الموعد", "أُلغي الموعد", "الانضمام إلى الفيديو"],
+};
+
 /** Budgets de la partie 11 de l'architecture (ADR 007, « Page de présentation »). */
 const JS_BUDGET_BYTES = 150 * 1024; // ADR 007, complément 2 du 2026-12-15
 const FONT_BUDGET_BYTES = 100 * 1024;
@@ -437,6 +443,37 @@ test.describe("accessibilité (CA8)", () => {
           "html { font-size: 200% !important; } [data-theme] { font-family: 'Courier New', monospace !important; }",
       });
       expect(await layoutProblems(page)).toEqual([]);
+    });
+
+    test(`200 % à 320 px : aucun mot des boutons des exemples de rappel coupé sur deux lignes (${locale})`, async ({
+      page,
+    }) => {
+      // Ticket 043, CA6 : « أؤكد الموعد » peut passer à la ligne entre ses deux mots, jamais au milieu d'un mot.
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openLanding(page, locale);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await page.evaluate(() => document.fonts.ready);
+      const brokenWords = await page.evaluate((buttons) => {
+        const spans = [...document.querySelectorAll("span")].filter((span) =>
+          buttons.includes(span.textContent?.trim() ?? ""),
+        );
+        const broken: string[] = [];
+        for (const span of spans) {
+          const node = span.firstChild;
+          if (!node || node.nodeType !== Node.TEXT_NODE) continue;
+          const content = node.textContent ?? "";
+          for (const match of content.matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            const lineTops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+            if (lineTops.size > 1) broken.push(match[0]);
+          }
+        }
+        return { found: spans.length, broken };
+      }, BUTTONS[locale]);
+      // Deux exemples : deux fois « confirmer / annuler », une fois « rejoindre ».
+      expect(brokenWords).toEqual({ found: 5, broken: [] });
     });
 
     test(`polices pas encore arrivées : la page reste lisible (${locale})`, async ({ page }) => {
