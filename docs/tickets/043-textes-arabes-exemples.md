@@ -1,6 +1,6 @@
 # Ticket 043 — Page de présentation : en arabe, les boutons de l'exemple de rappel reprennent ceux du vrai rappel
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (17/12/2026)
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation (correctif de textes du ticket 033, livré)
 - **Ticket parent** : aucun
@@ -92,7 +92,53 @@ Textes arabes de la fiche copiés tels quels (`example.confirm`, `example.cancel
 - **Non vérifié sur appareil** (téléphone Android, TalkBack) ; vérifié dans Chromium et WebKit simulés seulement.
 - Le texte lu par le lecteur d'écran n'a pas été écouté avec un vrai lecteur d'écran (seulement vérifié dans les fichiers et le test).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert**. Textes conformes à la fiche caractère pour caractère, français intact, correctif d'affichage sans effet à taille normale ; aucun bloquant.
+
+### Suite complète
+- `pnpm check` : vert (format, lint, types, build ; tests : racine 71, i18n 145, domain 478, integrations 125, db 216, web 471, jobs 40 ; 0 échec).
+- E2E de la page de présentation seulement (`E2E_PORT=3241 pnpm --filter @rdv/e2e test:e2e presentation.spec.ts`, consigne du chef de projet) : 124 réussis, 44 sautés (projets « views-off », prévus), 0 échec, sur 168. La réalisation annonçait « 128 réussis » : simple erreur de compte (128 + 44 ≠ 168). Suite e2e complète non lancée (laissée à la CI).
+
+### Critères d'acceptation
+- CA1 : ✅ `ar/landing.json` comparé au tableau de la fiche par script (égalité exacte) ; damma présente (U+064F après « أ ») ; visible sur la capture 320 px.
+- CA2 : ✅ mêmes valeurs ; `exampleJoin` déjà corrigé par le 022-d (constaté) ; capture `apres-320px-police-200-ar-exemple-clients.png`.
+- CA3 : ✅ `example.alt` et `section.clients.exampleAlt` identiques au texte de la fiche (guillemets « » sans espace) ; P-19.
+- CA4 : ✅ test `landing-reminder-buttons.test.ts` (P-19) ; contre-épreuves ci-dessous.
+- CA5 : ✅ aucun fichier `fr` dans le diff ; à taille normale, rendu `/` identique au pixel près (voir ci-dessous). Seul effet en français : à 200 % et 320 px, « Je confirme » et « J'annule » n'étaient plus coupés au milieu d'un mot non plus (amélioration, même défaut que l'arabe).
+- CA6 : ✅ test e2e « 200 % à 320 px : aucun mot des boutons… » (P-20), fr et ar, quatre projets dont ordinateur ; captures du développeur relues.
+- CA7 : ✅ tableaux de `page-de-presentation.md` et `identite-du-produit.md` relus, mention « corrigé par le ticket 043 (2026-12-17) » présente.
+- CA8 : ✅ pour `pnpm check` et la page de présentation (axe sans violation critique ni sérieuse, fr et ar, quatre projets) ; suite e2e complète par la CI.
+- CA9 : ⚠️ captures présentes (`docs/captures/043/` du worktree du développeur, non versionnées) ; validation du porteur à obtenir.
+
+### Conditions de vérification
+- Police agrandie et petit écran : ✅ (P-20, captures) ; grand écran : ✅ ; arabe de droite à gauche : ✅ ; valeurs extrêmes (boutons longs côte à côte) : ✅ ; lecteur d'écran : textes vérifiés dans les fichiers et par test, pas à l'écoute ; thème, hors ligne, états vide / erreur / chargement : sans objet.
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- `apps/web/src/landing/landing-page.tsx` : correctif limité aux `span` des boutons de `Reminder` ; commentaire juste. Rien à redire.
+- `e2e/tests/presentation.spec.ts` : le test retrouve les boutons par leur texte exact (`BUTTONS`) ; s'ils changeaient sans mise à jour du test, `found: 5` le ferait échouer, donc il ne peut pas passer à vide.
+- Décision 48 (`docs/decisions.md`, `CLAUDE.md`) : cohérente entre les deux fichiers. Reste, hors de ce ticket, que la ligne « Fusion d'une PR dans `develop` : les 4 conditions… accord du porteur » du `CLAUDE.md` et la condition 4 de `docs/git-workflow.md` ne renvoient pas encore à la décision 48 ; à aligner par le chef de projet ou le tech-lead si utile (non modifié ici).
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- Aucun dans le code ; cas P-19 et P-20 ajoutés à `docs/tests.md` (7.4).
+
+### Contre-épreuves
+- `ar/landing.json` : « أُلغي الموعد » → « ألغي الموعد » → 2 tests rouges (égalité, damma) ; « أؤكد » seul dans `exampleAlt` → test des textes lus rouge ; `ar/whatsapp.json` `joinVideo` changé → 2 tests rouges. Annulé, `git diff` vide.
+- `landing-page.tsx` : `[overflow-wrap:break-word]` retiré, site reconstruit → P-20 rouge dans les 8 cas (ar : « الموعد » coupé deux fois ; fr : « confirme », « J'annule »). Annulé, `git diff` vide, site reconstruit.
+- Taille normale : positions et tailles des boutons, et captures pleine page de `/` et `/ar` (Chromium et WebKit, téléphone et ordinateur), relevées sans puis avec le correctif : identiques (fichiers et pixels). Test temporaire supprimé.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android, Chrome) ni avec un vrai lecteur d'écran (TalkBack) ; seulement Chromium et WebKit simulés.
+- Suite e2e complète (laissée à la CI).
+- Relecture de l'arabe par un locuteur natif (prévue avec S-042).
 
 ## Recette PO (JJ/MM/AAAA)
 
