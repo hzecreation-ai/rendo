@@ -200,6 +200,8 @@ Onglet **Environment** du service `rendo-recette`.
 | `WHATSAPP_MODE` | réglage public, sans secret : `fake` (ou absente) = faux service WhatsApp, rien ne part ; `real` = vrai envoi par Meta, qui exige `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` ; toute autre valeur est refusée (erreur à la création du client ; code au ticket 021-a, `createWhatsAppClient`) | `real` en recette au ticket 021-z ; absente avant |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | **saisies par le porteur** (projet LiveKit de test) | ticket 022-z |
 | `LIVEKIT_MODE` | réglage public, sans secret : `fake` (ou absente) = faux service de visio, aucun appel à LiveKit ; `real` = vrai serveur LiveKit, qui exige `LIVEKIT_URL`, `LIVEKIT_API_KEY` et `LIVEKIT_API_SECRET` ; toute autre valeur est refusée (erreur à la création du service ; code au ticket 022-a, `createVideoService`) | `real` en recette au ticket 022-z ; absente avant |
+| `VIDEO_VISIBLE` | interrupteur public, sans secret : `true` = la visio est visible (écran C5, entrée du professionnel, `POST /api/visio/entree`) ; absente ou `false` = ces adresses répondent « introuvable ». Lu aussi par la tâche planifiée (choix du modèle de rappel `rappel_visio`) : à poser **aussi sur la tâche** quand elle existera | `true` sur le site, posée par le porteur le 2026-12-17 (essai de la visio) |
+| `REMINDERS_VISIBLE` | interrupteur public, sans secret : `true` = les écrans du professionnel annoncent les messages WhatsApp ; absente = « Pensez à prévenir votre client vous-même. ». À poser **seulement avec** `WHATSAPP_MODE=real` | ticket 021-z ; absente avant |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** | ticket 024 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
 
@@ -213,6 +215,69 @@ Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le por
 - **purge quotidienne** des liens personnels expirés (ticket 021-b) et des compteurs de limitation de débit (ticket 008) : pas de tâche planifiée à part (décision de l'architecte du 2026-12-16) ; la tâche unique (ticket 021-c, bloc `rendo-recette-jobs`) lance aussi `daily-purge` à chaque passage de l'heure de 03:00 GMT, sans dépense de plus. En local : `pnpm --filter @rdv/jobs job:scheduled` (un passage), `job:reminders` (envoi seul), `job:purge` (purge seule) ;
 - **la migration `lastAttemptAt`** (ticket 021-c) est appliquée par `db:deploy` comme les autres ;
 - **la base gratuite ne devient pas payante d'elle-même** : soit on la passe en payant depuis son écran avant son expiration (bouton *Upgrade*), soit on en recrée une payante. À trancher dans ce ticket.
+
+## Essayer la visio en recette
+Écrit le 2026-12-17, d'après le code de `develop` (commit 83a67d8) et la configuration de la recette gratuite. Le porteur a posé le même jour sur `rendo-recette` : `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (projet LiveKit Cloud gratuit), `LIVEKIT_MODE=real` et `VIDEO_VISIBLE=true`.
+
+### À lire avant : ce qui marche et ce qui ne marche pas en recette gratuite
+| Sujet | En recette gratuite aujourd'hui |
+|---|---|
+| Créer ton compte professionnel | **Oui**, mais le code n'arrive **pas** dans ta boîte e-mail : l'envoi réel d'e-mails n'est pas branché (faux service d'e-mail). Le code s'écrit dans le **journal du site chez Render** (« Logs »). Pas de connexion Google en recette (non branchée). |
+| Créneaux en visio, lien de réservation, réservation depuis ton téléphone | **Oui.** |
+| Côté professionnel (ordinateur) : entrer dans la visio | **Oui**, depuis la fiche du rendez-vous, de 15 minutes avant le début à 30 minutes après la fin. |
+| **Côté client (téléphone) : entrer dans la visio** | **Non, pas encore.** Le client n'a qu'un seul chemin vers la visio : le bouton « Rejoindre la visio » de son **rappel WhatsApp** (ou la page « Votre rendez-vous » dont le lien est aussi dans le rappel). Or, en recette gratuite, **aucun rappel ne part** : voir ci-dessous. La page « Votre rendez-vous est réservé » ne donne pas ce lien, et le lien n'est jamais écrit dans un journal (il est secret : seule son empreinte est gardée en base). |
+| Rappels WhatsApp | **Non.** Il faut la tâche planifiée `rendo-recette-jobs` (payante, 1 $ par mois minimum, encore en commentaire dans `render.yaml`) **et** le branchement réel de Meta (ticket 021-z : comptes Meta, modèles de messages acceptés, `WHATSAPP_MODE=real`). Même avec la tâche en faux mode (`WHATSAPP_MODE=fake`), le journal ne montre pas le lien du client. |
+| `VIDEO_VISIBLE` sur la tâche planifiée | Sans objet tant que la tâche n'existe pas. Quand elle sera activée, il faudra y poser **aussi** `VIDEO_VISIBLE=true`, sinon les rappels partiront sans le bouton « Rejoindre la visio ». |
+| Minutes de visio comptées (webhook LiveKit) | Facultatif pour cet essai. Pour les compter : dans la console LiveKit, déclarer l'adresse `https://<adresse>/api/webhooks/livekit` (ticket 022-z). Sans cela, la visio marche quand même. |
+| Mise en veille | Le site s'endort après 15 minutes sans visite : la première page met **environ une minute**. Ouvre-le **5 minutes avant** l'heure d'ouverture de la visio. |
+
+**En résumé** : aujourd'hui, tu peux essayer la visio **côté professionnel seulement** (étapes 1 à 5 ci-dessous). L'essai complet à deux (ordinateur + téléphone) demande d'abord un moyen de donner au client son lien sans WhatsApp, ou le branchement réel des rappels (voir « Pour l'essai à deux » en bas).
+
+### Étape 1 : créer ton compte professionnel (ordinateur, 5 minutes)
+Il te faut deux onglets : la recette, et le tableau de bord de Render.
+1. Onglet 1 : ouvre `https://<adresse>/pro/connexion` (l'adresse de tes favoris). Si une page d'attente de Render s'affiche, attends une minute.
+2. Tape ton adresse e-mail, puis **« Recevoir un code par e-mail »**. L'écran dit « Nous avons envoyé un code à 6 chiffres à … » : **rien n'arrivera dans ta boîte**, c'est normal en recette.
+3. Onglet 2 : https://dashboard.render.com > **`rendo-recette`** > **Logs** (menu de gauche). Dans la case de recherche du journal, tape `e-mail factice`. La ligne la plus récente ressemble à : `[e-mail factice] à t***@… : Votre code de connexion : 123456`. Les 6 chiffres à la fin sont ton code. Il est **valable 5 minutes** ; si tu en redemandes un, prends **le dernier**.
+4. Onglet 1 : tape le code, **« Continuer »**.
+5. **« Votre profil »** : ton nom (celui que verront les clients), ton métier, ton numéro de mobile marocain (aucun code n'est demandé pour ce numéro en recette). **« Continuer »**.
+6. **« Vos créneaux »** : passe à l'étape 2 sans quitter la page.
+
+### Étape 2 : régler des créneaux en visio (ordinateur, 2 minutes)
+**Attention à l'heure** : un client ne peut réserver qu'**au moins 4 heures à l'avance**. Choisis une plage qui commence au moins 4 h 30 après maintenant (par exemple, si tu fais l'essai le matin, une plage en fin d'après-midi aujourd'hui ; sinon demain).
+1. Choisis la durée d'un rendez-vous (30 min suffit).
+2. Coche une proposition, ou dans **« Votre semaine »** ajoute une plage le jour voulu (**« Ajouter une plage »**, heure de début, heure de fin).
+3. Sur cette plage, choisis **« Visio »** (ou, plus simple, **« Tout en visio »** en haut).
+4. **« Enregistrer »**. Tu arrives sur ton agenda.
+
+### Étape 3 : réserver depuis ton téléphone (téléphone, 3 minutes)
+1. Ordinateur : dans l'agenda, ouvre **« Votre lien de réservation »** puis **« Copier le lien »**. Envoie-le-toi sur WhatsApp (à toi-même, ou « Message à moi-même »).
+2. Téléphone : touche le lien dans WhatsApp ; s'il s'ouvre dans WhatsApp, choisis **« Ouvrir dans Chrome »** (menu ⋮).
+3. Choisis une heure marquée **« Visio »**, tape un nom (par exemple « Essai visio ») et ton numéro WhatsApp, puis **« Réserver »**.
+4. Tu dois lire **« Votre rendez-vous est réservé »** et « Le lien de la visio sera dans votre rappel WhatsApp. » En recette, **ce rappel n'arrivera pas** (voir plus haut).
+5. Ordinateur : le rendez-vous apparaît dans l'agenda (au besoin, recharge la page). Note son heure.
+
+### Étape 4 : entrer dans la visio côté professionnel (ordinateur, à l'heure du rendez-vous)
+La visio s'ouvre **15 minutes avant le début** et se ferme **30 minutes après la fin** (rendez-vous de 16 h 00 à 16 h 30 : ouverte de 15 h 45 à 17 h 00, heure du Maroc).
+1. Vers 15 h 40 (pour l'exemple) : ouvre la recette et attends qu'elle se réveille. Connecte-toi si besoin (code dans les « Logs », comme à l'étape 1).
+2. Dans l'agenda, le rendez-vous porte **« Visio ouverte »** dès l'heure d'ouverture. Ouvre-le : bouton **« Rejoindre la visio »**. Avant l'heure, la fiche dit « La visio ouvrira à …, sur cette page. »
+3. Écran **« Visio avec Essai visio »** : Chrome demande l'accès à la **caméra** et au **micro** : **Autoriser**. Tu dois voir ton image et la phrase « La visio n'est jamais enregistrée. »
+4. **« Entrer dans la visio »**. Tu dois voir ton image et le message **« En attente de Essai visio. Restez sur cette page : la visio commence dès son arrivée. »**
+5. Essaie les boutons **Micro**, **Caméra** (« Caméra coupée », puis rallumée) et **Raccrocher**.
+
+Ce que cet essai prouve : tes clés LiveKit sont bonnes, la salle s'ouvre, la caméra et le micro marchent. Si tu lis « Le service de visio ne répond pas pour le moment », une des trois valeurs LiveKit est mal collée : vérifie-les dans *Environment* (sans les recopier ailleurs), puis **« Save, rebuild, and deploy »**.
+
+### Étape 5 (facultative) : un deuxième appareil côté professionnel
+Connecte-toi aussi comme professionnel sur ton téléphone (Chrome), ouvre le même rendez-vous, **« Rejoindre la visio »**, **« Entrer dans la visio »**. C'est voulu : la visio ne s'ouvre que **sur un seul appareil à la fois** pour une même personne. L'ordinateur doit afficher **« La visio s'est ouverte sur un autre appareil »**. Ce n'est pas un essai à deux, mais cela vérifie la visio sur ton téléphone et sur le réseau mobile.
+
+### Pour l'essai à deux (côté client sur le téléphone) : à décider
+Ce qui manque est seulement **le lien du client**. Deux chemins :
+- **A, rapide et gratuit (recommandé par le devops)** : un petit ticket de développement, réservé à la recette par un interrupteur (comme `VIDEO_VISIBLE`), qui montre au client, sur la page « Votre rendez-vous est réservé », un bouton vers sa page « Votre rendez-vous » (c'est de là que part « Rejoindre la visio »). Interrupteur absent en production. À faire valider par le PO et l'architecte (ce n'est pas un changement du produit, mais il touche un écran).
+- **B, le chemin prévu (tickets 021-z puis 022-z)** : passer la recette en payant (au moins la tâche planifiée, 1 $ par mois minimum), brancher WhatsApp pour de vrai (comptes Meta, modèles acceptés, `WHATSAPP_MODE=real`, `REMINDERS_VISIBLE=true`), poser `VIDEO_VISIBLE=true` sur la tâche. Le rappel « une heure avant » arrive alors sur ton téléphone avec « Rejoindre la visio ». C'est l'essai complet, mais il demande plusieurs jours (validation des modèles par Meta).
+
+Une fois le lien du client disponible, l'essai à deux se fait ainsi : à l'heure d'ouverture, ordinateur comme à l'étape 4 ; téléphone : page « Votre rendez-vous » > **« Rejoindre la visio »** > **Autoriser** caméra et micro > **« Entrer dans la visio »**. Chacun doit voir et entendre l'autre ; l'ordinateur affiche « Essai visio a rejoint la visio. » ; couper puis rallumer la caméra d'un côté se voit de l'autre ; **« Raccrocher »** d'un côté affiche de l'autre « … n'est plus dans la visio. Vous pouvez attendre son retour ici. »
+
+### Après l'essai
+Rien à remettre en ordre : tes données d'essai restent en recette (elles disparaîtront avec la base gratuite). Si tu veux recacher la visio : *Environment* > `VIDEO_VISIBLE` > `false` > **« Save, rebuild, and deploy »**. Les clés LiveKit peuvent rester.
 
 ## Autorisations des agents (`.claude/settings.json`)
 Les agents qui tournent en arrière-plan **ne peuvent pas répondre à une demande d'autorisation** : une commande non autorisée est simplement refusée (commit impossible, build impossible). Le fichier `.claude/settings.json` du dépôt autorise donc dès le premier jour les commandes courantes (git en lecture et commit, worktrees, `gh pr checks/view`, commande de build), demande confirmation pour ce qui sort du poste (`git push`, `gh pr create/merge`, `gh repo`) et interdit le reste (push forcé, `git stash`, lecture des fichiers de secrets). À tenir à jour quand les commandes changent.
