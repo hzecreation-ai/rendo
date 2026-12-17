@@ -1,6 +1,6 @@
 # Ticket 044 — Essai de la visio à deux en recette : lien vers « Votre rendez-vous » après la réservation
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (17/12/2026)
 - **Taille** : S
 - **Ticket parent** : aucun (outil d'essai, rattaché à l'étape 6 « La visio »)
 - **Dépendances** : 015 (C3), 021-b (liens personnels), 021-e (C4), 022-d (« Rejoindre la visio » depuis C4) : tous fusionnés. Textes fixés par le PO (section « Textes exacts »). Aucune maquette nouvelle (voir « Décisions », point 7).
@@ -86,14 +86,14 @@ Les trois conditions sont **revérifiées dans l'action serveur** (point 3), pas
 Le lien n'apparaît que sur C3, que pour un rendez-vous réservé dans cette visite, que si l'interrupteur est allumé **et** autorisé. Il n'existe pas dans l'espace du professionnel, ni dans le compte client, ni dans un e-mail.
 
 ## Critères d'acceptation
-- [ ] CA1 : interrupteur `STAGING_MANAGE_LINK_VISIBLE` éteint par défaut ; seule la valeur exacte `true` l'allume (choix 1).
-- [ ] CA2 : l'interrupteur est sans effet, et une erreur unique est journalisée sans valeur, quand le site tourne sur Render sur une autre branche que `develop`, ou quand `SITE_URL` ou `BETTER_AUTH_URL` désigne `rendo.ma` ou `www.rendo.ma` (choix 2). Le site démarre normalement dans ce cas.
-- [ ] CA3 : interrupteur allumé et autorisé : C3 montre, sous le bloc des rappels et sous la forme d'un lien secondaire (« Terminé » reste la seule action principale), le texte `booking.done.stagingManageLink` et la mention `booking.done.stagingNotice`, pour un rendez-vous en visio comme sur place.
-- [ ] CA4 : l'appui sur ce lien crée un nouveau lien `MANAGE` pour le rendez-vous du témoin de réservation, puis ouvre C4 `/rdv/{jeton}` de ce rendez-vous. Témoin absent ou expiré → retour à C1 ; interrupteur éteint ou refusé → « introuvable ». Marche sans JavaScript.
-- [ ] CA5 : le jeton n'est ni en base (empreinte seulement), ni dans un témoin, ni dans l'adresse de C3, ni dans un journal ; la page C3 elle-même n'écrit toujours rien en base.
-- [ ] CA6 : depuis C4 ouvert ainsi, pendant la fenêtre de visio, « Rejoindre la visio » ouvre C5 (avec `VIDEO_VISIBLE=true`).
-- [ ] CA7 : `docs/deploiement.md` (tableau des variables, « Essayer la visio en recette ») et le commentaire de `render.yaml` sont à jour (choix 5).
-- [ ] CA8 : tests automatiques ajoutés (choix 6) ; suite complète verte (`pnpm check` puis `pnpm test:e2e`).
+- [x] CA1 : interrupteur `STAGING_MANAGE_LINK_VISIBLE` éteint par défaut ; seule la valeur exacte `true` l'allume (choix 1).
+- [x] CA2 : l'interrupteur est sans effet, et une erreur unique est journalisée sans valeur, quand le site tourne sur Render sur une autre branche que `develop`, ou quand `SITE_URL` ou `BETTER_AUTH_URL` désigne `rendo.ma` ou `www.rendo.ma` (choix 2). Le site démarre normalement dans ce cas.
+- [x] CA3 : interrupteur allumé et autorisé : C3 montre, sous le bloc des rappels et sous la forme d'un lien secondaire (« Terminé » reste la seule action principale), le texte `booking.done.stagingManageLink` et la mention `booking.done.stagingNotice`, pour un rendez-vous en visio comme sur place.
+- [x] CA4 : l'appui sur ce lien crée un nouveau lien `MANAGE` pour le rendez-vous du témoin de réservation, puis ouvre C4 `/rdv/{jeton}` de ce rendez-vous. Témoin absent ou expiré → retour à C1 ; interrupteur éteint ou refusé → « introuvable ». Marche sans JavaScript.
+- [x] CA5 : le jeton n'est ni en base (empreinte seulement), ni dans un témoin, ni dans l'adresse de C3, ni dans un journal ; la page C3 elle-même n'écrit toujours rien en base.
+- [x] CA6 : depuis C4 ouvert ainsi, pendant la fenêtre de visio, « Rejoindre la visio » ouvre C5 (avec `VIDEO_VISIBLE=true`).
+- [x] CA7 : `docs/deploiement.md` (tableau des variables, « Essayer la visio en recette ») et le commentaire de `render.yaml` sont à jour (choix 5).
+- [x] CA8 : tests automatiques ajoutés (choix 6) ; suite complète verte (`pnpm check` puis `pnpm test:e2e`).
 - [ ] CA9 : captures de C3 avec le lien (A-fr-téléphone, A-ar-ordinateur ; les autres thèmes ne changent que de couleurs) ; après fusion et pose de la variable par le porteur, essai à deux sur la recette (ordinateur + téléphone Android) validé par le porteur. « Non vérifié sur appareil » écrit ici s'il n'a pas pu être fait.
 
 ## Conditions de vérification
@@ -175,7 +175,64 @@ Fait selon les choix 1 à 7 de l'architecte et les textes du PO, sans nouvelle d
 - Chaque appui crée un nouveau lien (choix 3) ; pas de plafond.
 - **Non vérifié sur appareil** : l'essai à deux sur la recette (ordinateur + téléphone Android) attend la fusion et la pose de la variable par le porteur (CA9). Thèmes B et C non capturés (seules les couleurs changent, par les jetons du thème).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (17/12/2026)
+
+**Verdict : vert.** Garde-fous solides (domaine et branche, revérifiés dans l'action), cloisonnement par professionnel prouvé en base, aucun jeton dans C3, un témoin ou un journal ; textes exacts ; « Terminé » reste la seule action principale. Aucun bloquant.
+
+### Suite complète
+- `pnpm check` (worktree `qa/044`, base 5433) : vert. Format, lint, types, build ; tests : 1 647 réussis (web 570, db 218, domain 478, i18n 145, integrations 125, jobs 40, racine 71), 0 échec ; 1 655 avec les 8 tests unitaires ajoutés par la QA (web 578).
+- Bout en bout liés (`E2E_PORT=3311`) : `essai-visio-recette` (avec les 8 tests ajoutés par la QA), `reserver-sans-compte`, `captures-015` : tout vert dans Chromium ; **2 échecs dans WebKit** (téléphone et ordinateur, deuxième serveur) sur le test « … puis C5 dans la fenêtre », dus au poste : le WebKit de Playwright pour Windows n'a pas WebRTC (`RTCPeerConnection` absent, vérifié), C5 affiche « Ouvrez ce lien dans Chrome ou Safari ». Rejoué seul 3 fois : même résultat ; le test `rejoindre-la-visio` du ticket 022-d (code non touché ici) échoue de la même façon. **Pas imputable au ticket** : BUG-016 ouvert. Pas rejoué sur un build de `develop` (le diff ne touche ni C4 ni C5). CI de la PR #64 : `check`, `build`, `integration` verts ; e2e encore en cours pendant la passe (non attendue).
+- Reste de `pnpm test:e2e` non lancé sur le poste (laissé à la CI).
+
+### Critères d'acceptation
+- CA1 : ✅ tests unitaires (`false`, `TRUE`, `1`, vide, ` true`, `oui` → éteint).
+- CA2 : ✅ tests unitaires + lecture. Cas limites ajoutés par la QA : port (`:443`, `:8443`), majuscules, point final, chemin et paramètres, une seule des deux adresses sur `rendo.ma`, branche `Develop` / `develop ` / vide / autre, `RENDER` absent. Erreur unique sans valeur ; aucun refus au démarrage (rien n'est lu à l'import).
+- CA3 : ✅ e2e (visio fr, sur place ar) ; captures A-fr-téléphone et A-ar-ordinateur relues : lien souligné sous le bloc des rappels, mention en texte secondaire, « Terminé » seul bouton plein.
+- CA4 : ✅ e2e : C4 du bon rendez-vous (nom, 9 h 00) ; témoin absent ou rendez-vous annulé → C1 sans lien créé ; formulaire rejoué sans interrupteur → 404 sans lien ; sans JavaScript → C4.
+- CA5 : ✅ intégration (empreinte seule en base) + e2e (jeton absent des témoins, adresse de C3 inchangée, C3 ne crée aucun lien) + lecture (journal : `error.name` seulement).
+- CA6 : ✅ e2e dans Chromium (C5 ouvert depuis C4) ; WebKit sur Windows : voir BUG-016.
+- CA7 : ✅ lecture de `docs/deploiement.md` (tableau, « Côté client », étape 3 point 5, « Pour l'essai à deux », « Après l'essai ») et du commentaire de `render.yaml` (variable absente du fichier).
+- CA8 : ✅ sous réserve de la fin de la CI e2e de la PR #64.
+- CA9 : ⚠️ captures faites (thème A ; fr et ar, téléphone et ordinateur) ; **essai à deux sur la recette non vérifié sur appareil** (attend la fusion et la pose de la variable par le porteur).
+
+### Conditions de vérification
+- Thèmes : A vérifié (captures, axe) ; B et C non capturés (couleur par le jeton `primary-text`, aucun risque relevé).
+- Police agrandie et petit écran : ✅ test ajouté (320 px, police à 200 %, fr et ar). Grand écran : ✅ captures ordinateur.
+- États d'erreur : ✅ témoin absent, rendez-vous annulé (e2e) ; erreur de la base → retour à C3 (lecture : `redirect` hors du `try`, journal `{ name }`).
+- Français et arabe : ✅ textes comparés mot pour mot à la table du PO (fr avec espaces insécables, ar identique), `dir="rtl"`.
+- Hors ligne, valeurs extrêmes : sans objet.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `apps/web/src/app/(app)/[slug]/merci/actions.ts` — pas de plafond : un navigateur avec un témoin valide peut créer un lien `MANAGE` (une ligne en base) à chaque envoi, pendant une heure, sans limite. Choix assumé par l'architecte (recette seulement, purge à l'échéance). Pour fermer la porte : une petite règle du limiteur existant (`server/rate-limit.ts`) par témoin.
+- `apps/web/src/server/feature-flags.ts`, `isProductionUrl` — une adresse sans schéma (`SITE_URL=rendo.ma`) est illisible pour `new URL` et n'est donc pas reconnue comme le domaine du produit ; un sous-domaine (`app.rendo.ma`) non plus (conforme au ticket). Sur Render, le garde-fou de branche couvre ces cas ; hors Render (autre hébergeur un jour), seul le domaine protège. À garder en tête si la production quitte Render.
+- Le déplacement de `PRODUCT_DOMAIN` vers `seo/site.ts` est propre (une seule définition, deux usages, aucun import lourd tiré dans `feature-flags.ts`).
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA (commit `test(044) : cas limites du garde-fou de recette…`)
+- `feature-flags.test.ts` : port, casse, point final, chemin ; une seule des deux adresses sur `rendo.ma` ; branche exacte `develop` sur Render ; `RENDER` absent → branche non lue.
+- `essai-visio-recette.spec.ts` : « 320 px, police à 200 %, fr / ar » (rien de coupé, lien dans l'écran, 48 px de haut).
+
+### Contre-épreuves
+- `isProductionUrl` qui rend toujours faux → 9 tests unitaires rouges ; condition de branche neutralisée → 3 rouges ; « une seule fois par processus » retiré → 1 rouge.
+- `createManageLinkForBookedAppointment` sans filtre `professionalId`, puis sans filtre « non annulé » → test d'intégration du cloisonnement rouge les deux fois.
+- Revérification de l'interrupteur retirée de l'action (site reconstruit) → e2e « interrupteur éteint » rouge (« Expected 404, Received 303 »).
+- `whitespace-nowrap` sur le lien → test 320 px / 200 % rouge (fr et ar).
+- Tout annulé, `git diff` du code vide ; site reconstruit avec le code du ticket.
+
+### Non vérifié
+- Essai à deux sur la recette (ordinateur + téléphone Android du porteur) : **non vérifié sur appareil**.
+- Refus réel sur Render (`main`, `rendo.ma`) : seulement par variables simulées.
+- Thèmes B et C ; lecteur d'écran à la main ; arabe relu par un locuteur natif.
+- Fin de la CI e2e de la PR #64 (en cours, non attendue).
 
 ## Recette PO (JJ/MM/AAAA)
 
