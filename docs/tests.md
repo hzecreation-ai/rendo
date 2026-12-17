@@ -720,6 +720,24 @@ Contre-épreuves (revue + QA, 16/12/2026) : `isAccessLinkValid` en `<=` → 3 te
 
 Non couvert : programmation sur Render (reportée au ticket 021-c) ; écrans C4 et C5 (021-e, 022-c).
 
+### 7.19 Service de visio LiveKit : interface, faux, webhooks, serveur local (ticket 022-a) — périmètre point 5 ; ADR 003 ; architecture 4, 8.2, 11
+Rien de visible. Fichiers : `packages/integrations/src/video/*.test.ts` (unitaires, sans réseau : le vrai client reçoit une fausse fonction `fetch`), `fixtures/*.json` (4 charges construites d'après la liste des champs de la documentation), `tests/no-video-recording.test.ts` (garde-fou du dépôt). Aucun e2e.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T022a-01 | salle | nom `rdv-` + 128 bits, différent à chaque appel ; requête `CreateRoom` avec 2 personnes, `emptyTimeout` 300, `departureTimeout` 60 ; secret jamais dans la requête | unitaire (`livekit-video-service.test.ts`) |
+| T022a-02 | jeton | aucune requête réseau ; émetteur = clé ; durée 600 s par défaut, 1 à 3600 s, entier ; permissions : cette salle, caméra et micro, recevoir ; données, métadonnées, administration, création, liste, enregistrement, participant caché refusés ; `roomConfig` à 2 personnes ; refusé par un autre secret | unitaire |
+| T022a-03 | erreurs | réseau coupé et 5xx/429 → `UNAVAILABLE` (à réessayer) ; 4xx → `REJECTED` ; salle inconnue (404) → liste vide ; message sans secret | unitaire |
+| T022a-04 | webhooks | `participant_joined`, `participant_left`, `room_finished`, autres → `OTHER` ; `eventId`, `occurredAt`, heure d'entrée ; refus `BAD_SIGNATURE` (absente, autre secret, autre clé, corps modifié, sans empreinte, clés vides) et `MALFORMED` ; le récepteur du SDK accepte nos signatures | unitaire (`livekit-webhook.test.ts`) |
+| T022a-05 | faux | 3ᵉ personne → `ROOM_FULL`, retour d'une identité présente accepté, salle vide fermée, pannes simulées (une fois ou toujours), jeton gardé et non journalisé | unitaire (`fake-video-service.test.ts`) |
+| T022a-06 | `LIVEKIT_MODE` | absent / `fake` → faux sans réseau ; `real` exige adresse, clé, secret ; autre valeur refusée | unitaire (`create-video-service.test.ts`) |
+| T022a-07 | jamais enregistré | aucun `*Egress*`, option ou adresse `egress`, `roomRecord: true`, `recorder: true`, `MediaRecorder` dans `apps/`, `packages/`, `e2e/` (hors commentaires) ; 10 cas détectés, 5 non-alertes | unitaire du dépôt |
+| T022a-08 | `docker-compose.yml` | `docker compose config --services` : `db` seul sans profil ; `db` + `livekit` avec `--profile livekit` ; ports sur `127.0.0.1` | essai QA (17/12/2026) |
+
+Contre-épreuves (revue + QA, 17/12/2026) : `roomRecord: true`, import de `EgressClient`, fichier avec `MediaRecorder` → garde-fou rouge ; contrôle de l'empreinte du webhook retiré → 2 rouges ; 3 personnes par salle → 3 rouges ; toutes annulées, `git diff` vide.
+
+Non couvert : lancement réel du serveur LiveKit local et connexion d'un navigateur (022-c) ; usage en CI (022-c, 022-e) ; vraies charges de LiveKit Cloud (022-z).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
