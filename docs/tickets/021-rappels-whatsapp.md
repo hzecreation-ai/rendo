@@ -24,6 +24,7 @@ Quand un client réserve, il reçoit tout seul un rappel WhatsApp la veille et u
 ## Comment la fonction reste cachée
 - Variable d'environnement `WHATSAPP_MODE` = `fake` (défaut en local, en test et en recette) : tous les envois vont au faux, qui les garde en mémoire pour les tests et les écrit dans le journal du serveur (numéro masqué). `real` n'est posé qu'au ticket 021-z.
 - Interrupteur `REMINDERS_VISIBLE` = faux : l'agenda n'affiche pas l'état des rappels (021-f).
+  - *Précisé le 2026-12-16 (architecte, S-046)* : il règle aussi P6 (aperçu du message d'annulation et phrases d'envoi, ticket 018). Lu dans `apps/web/src/server/feature-flags.ts` comme `AGENDA_VIEWS_VISIBLE` (ADR 008 § 6) ; défaut du code **faux, définitivement** ; posé à `true` sur Render **seulement avec `WHATSAPP_MODE=real`** (recette au 021-z, production au 028). La tâche planifiée ne le lit pas (021-c).
 - Test qui garantit qu'en `fake`, aucun appel réseau vers Meta n'est possible.
 
 ## Décisions communes à tous les sous-tickets
