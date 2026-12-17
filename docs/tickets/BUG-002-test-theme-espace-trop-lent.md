@@ -1,6 +1,6 @@
 # BUG-002 — Le test e2e « nouveau compte : Argile dès P2, puis le thème enregistré » dépasse 30 s quand la machine est chargée
 
-- **Statut** : en revue
+- **Statut** : corrigé — fusionné dans develop (2026-12-17, PR #46)
 - **Gravité** : mineure (test instable, pas de défaut du produit)
 - **Trouvé le** : 15/12/2026, par QA du ticket 009 (contre-vérification)
 - **Tickets liés** : 032-b (test d'origine), 009
