@@ -21,6 +21,14 @@ export {
   type AccessLinkAppointment,
   type CreatedAccessLink,
 } from "./access-links";
+// Ticket 022-b : entrée dans la salle de visio (lien `JOIN_VIDEO`) et minutes comptées par le webhook LiveKit.
+export {
+  findAccessLinkVideoAppointment,
+  recordLiveKitEventForWebhook,
+  type LiveKitEventRecord,
+  type LiveKitEventRecordOutcome,
+  type VideoRoomAppointment,
+} from "./video-room";
 export {
   findAccessLinkProfessional,
   findProfessionalBySlug,
