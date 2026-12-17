@@ -1,12 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import {
-  type Browser,
-  type BrowserContext,
-  expect,
-  type Page,
-  test,
-  type WebSocketRoute,
-} from "@playwright/test";
+import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
 import {
   addAppointments,
   addWeeklyAvailability,
@@ -20,6 +13,7 @@ import {
 } from "./helpers/database";
 import { type MediaAnswer, mediaRequests, simulateMediaAnswer } from "./helpers/media";
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
+import { controlVideoSignal } from "./helpers/video-signal";
 import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
 
 // Ticket 022-e : écran C5 « Visio » quand quelque chose ne va pas (maquette `c5-visio.md`, tableau 2.4, planches 4a
@@ -201,8 +195,11 @@ test.describe("écran C5 : navigateur, trop tôt, terminé, annulé (avant la sa
   }) => {
     const { token } = prepareClientLink();
     const { context, page } = await newClientContext(browser, baseURL);
+    // Ni le nom courant ni l'ancien nom préfixé (que la bibliothèque de visio recopierait sous le nom courant).
     await context.addInitScript(() => {
-      Object.defineProperty(window, "RTCPeerConnection", { value: undefined, configurable: true });
+      for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection"]) {
+        Object.defineProperty(window, name, { value: undefined, configurable: true });
+      }
     });
     await page.goto(`/visio/${token}`);
     await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.unsupportedTitle })).toBeVisible();
@@ -418,32 +415,6 @@ test.describe("écran C5 : navigateur, trop tôt, terminé, annulé (avant la sa
   });
 });
 
-/** Coupe ou rétablit la connexion de signalisation avec le serveur LiveKit (la WebSocket `/rtc`). */
-async function controlSignal(page: Page): Promise<{ cut: () => void; restore: () => void }> {
-  let isCut = false;
-  const open: WebSocketRoute[] = [];
-  await page.routeWebSocket(
-    (url) => url.pathname.startsWith("/rtc"),
-    (socket) => {
-      if (isCut) {
-        void socket.close({ code: 1006 }).catch(() => undefined);
-        return;
-      }
-      socket.connectToServer();
-      open.push(socket);
-    },
-  );
-  return {
-    cut: () => {
-      isCut = true;
-      for (const socket of open.splice(0)) void socket.close({ code: 1006 }).catch(() => undefined);
-    },
-    restore: () => {
-      isCut = false;
-    },
-  };
-}
-
 test.describe("écran C5 : réseau et appareils dans la salle @video-on", () => {
   test.skip(({ browserName }) => browserName !== "chromium", "caméra et micro simulés : Chromium seulement");
 
@@ -454,7 +425,7 @@ test.describe("écran C5 : réseau et appareils dans la salle @video-on", () => 
     test.setTimeout(150_000);
     const { token } = prepareClientLink();
     const { context, page } = await newClientContext(browser, baseURL, { isPhone: true });
-    const signal = await controlSignal(page);
+    const signal = await controlVideoSignal(page);
     await page.goto(`/visio/${token}`);
     await page.getByRole("button", { name: TEXT.fr.enter }).click();
     const controls = page.getByRole("group", { name: TEXT.fr.controls });

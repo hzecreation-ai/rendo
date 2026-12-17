@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type Browser, expect, type Page, test, type WebSocketRoute } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 import {
   addAppointments,
   addWeeklyAvailability,
@@ -11,6 +11,7 @@ import {
 } from "./helpers/database";
 import { simulateMediaAnswer } from "./helpers/media";
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
+import { controlVideoSignal } from "./helpers/video-signal";
 
 // Ticket 022-e : captures pour la validation du porteur : écran C5 quand quelque chose ne va pas (navigateur qui
 // ne convient pas, trop tôt, terminé, annulé, déjà deux personnes, service indisponible, reconnexion, connexion
@@ -204,30 +205,17 @@ test.describe("captures du ticket 022-e @video-on", () => {
     const suffix = device(isMobile);
     for (const locale of ["fr", "ar"] as const) {
       const page = await newPage(browser, baseURL, isMobile, locale);
-      let isCut = false;
-      const open: WebSocketRoute[] = [];
-      await page.routeWebSocket(
-        (url) => url.pathname.startsWith("/rtc"),
-        (socket) => {
-          if (isCut) {
-            void socket.close({ code: 1006 }).catch(() => undefined);
-            return;
-          }
-          socket.connectToServer();
-          open.push(socket);
-        },
-      );
+      const signal = await controlVideoSignal(page);
       const token = prepare("CLAY", locale);
       await page.goto(`/visio/${token}`);
       await page.getByRole("button", { name: ENTER[locale] }).click();
       await expect(page.getByRole("group", { name: CONTROLS[locale] })).toBeVisible({ timeout: 30_000 });
-      isCut = true;
-      for (const socket of open.splice(0)) void socket.close({ code: 1006 }).catch(() => undefined);
+      signal.cut();
       await expect(page.locator("[data-reconnecting]")).toBeVisible({ timeout: 15_000 });
       await shoot(page, `salle-reconnexion-${locale}-${suffix}`, false);
       await expect(page.getByRole("heading", { level: 1 })).toBeFocused({ timeout: 60_000 });
       await shoot(page, `salle-connexion-coupee-${locale}-${suffix}`, false);
-      isCut = false;
+      signal.restore();
 
       // Le même lien ouvert ailleurs : cette page laisse la place.
       await page.getByRole("button").last().click();
