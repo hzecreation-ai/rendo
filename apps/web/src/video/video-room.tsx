@@ -13,14 +13,7 @@ import {
   useTracks,
 } from "@livekit/components-react";
 import { initialsOf } from "@rdv/domain";
-import {
-  type ConnectionQuality,
-  ConnectionState,
-  type Participant,
-  ParticipantEvent,
-  RoomEvent,
-  Track,
-} from "livekit-client";
+import { ConnectionState, type Participant, RoomEvent, Track } from "livekit-client";
 import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { TEXT_MARKER, withElement } from "../booking/booking-header";
 import {
@@ -34,7 +27,14 @@ import {
   VideoIcon,
   VideoOffIcon,
 } from "../components/ui/icons";
-import { NETWORK_NOTICE_HOLD_MS, isWeakConnection, networkNoticeOf } from "./video-connection";
+import { networkNoticeOf, watchWeakConnection } from "./video-connection";
+import {
+  type DeviceFailures,
+  NO_DEVICE_FAILURE,
+  type RoomDevice,
+  afterDeviceAction,
+  hasDeviceFailure,
+} from "./video-device-failures";
 import type { VideoCallLabels } from "./video-labels";
 
 /** Durée d'affichage de « {nom} a rejoint la visio. » (maquette C5, planche 5c) ; l'annonce, elle, est lue en entier. */
@@ -225,23 +225,15 @@ function useIsWeakConnection(participant: Participant | undefined): boolean {
   const [weakIdentity, setWeakIdentity] = useState<string | null>(null);
   useEffect(() => {
     if (!participant) return;
-    let timer: number | undefined;
-    const onQuality = (quality: ConnectionQuality) => {
-      if (isWeakConnection(quality)) {
-        window.clearTimeout(timer);
-        timer = undefined;
-        setWeakIdentity(participant.identity);
-      } else if (timer === undefined) {
-        timer = window.setTimeout(() => {
-          timer = undefined;
-          setWeakIdentity(null);
-        }, NETWORK_NOTICE_HOLD_MS);
-      }
-    };
-    participant.on(ParticipantEvent.ConnectionQualityChanged, onQuality);
+    // La qualité déjà connue à l'arrivée compte aussi, pas seulement ses changements (BUG-015). L'état de départ
+    // est toujours annoncé.
+    const stop = watchWeakConnection(participant, (isWeak) =>
+      setWeakIdentity(isWeak ? participant.identity : null),
+    );
     return () => {
-      participant.off(ParticipantEvent.ConnectionQualityChanged, onQuality);
-      window.clearTimeout(timer);
+      stop();
+      // L'écoute s'arrête (l'autre part, même pendant les 5 s de retrait) : rien ne reste pour son nom.
+      setWeakIdentity(null);
     };
   }, [participant]);
   return participant !== undefined && weakIdentity === participant.identity;
@@ -315,13 +307,13 @@ function ControlButton({
 export function VideoRoomView({
   otherName,
   labels,
-  hasMediaFailed = false,
+  initialDeviceFailures = NO_DEVICE_FAILURE,
   onHangUp,
 }: {
   otherName: string;
   labels: VideoCallLabels;
-  /** Le micro ou la caméra choisis n'ont pas pu être allumés à l'entrée (réseau ou appareil). */
-  hasMediaFailed?: boolean;
+  /** Le micro ou la caméra choisis qui n'ont pas pu être allumés à l'entrée (réseau ou appareil). */
+  initialDeviceFailures?: DeviceFailures;
   onHangUp: () => void;
 }) {
   const participants = useRemoteParticipants();
@@ -335,7 +327,9 @@ export function VideoRoomView({
     connectionState === ConnectionState.SignalReconnecting;
   const networkNotice = networkNoticeOf(useIsWeakConnection(localParticipant), useIsWeakConnection(other));
   // Micro ou caméra qui ne s'allument pas (à l'entrée ou par les boutons) : dit, au lieu d'un « Micro coupé » muet.
-  const [hasMediaProblem, setHasMediaProblem] = useState(hasMediaFailed);
+  // Un état par appareil : réussir sur l'un n'efface pas l'échec de l'autre (BUG-015).
+  const [deviceFailures, setDeviceFailures] = useState(initialDeviceFailures);
+  const hasMediaProblem = hasDeviceFailure(deviceFailures);
   const [noticeElement, setNoticeElement] = useState<HTMLParagraphElement | null>(null);
   const isNoticeScrollable = useIsScrollable(noticeElement);
   // L'autre déjà là à notre arrivée compte comme « vu » : s'il part ensuite, on dit qu'il n'est plus là.
@@ -366,16 +360,18 @@ export function VideoRoomView({
     };
   }, [room]);
 
+  const noteDeviceAction = (device: RoomDevice, isSuccess: boolean) =>
+    setDeviceFailures((failures) => afterDeviceAction(failures, device, isSuccess));
   const toggleMicrophone = () => {
     localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).then(
-      () => setHasMediaProblem(false),
-      () => setHasMediaProblem(true),
+      () => noteDeviceAction("MICROPHONE", true),
+      () => noteDeviceAction("MICROPHONE", false),
     );
   };
   const toggleCamera = () => {
     localParticipant.setCameraEnabled(!isCameraEnabled).then(
-      () => setHasMediaProblem(false),
-      () => setHasMediaProblem(true),
+      () => noteDeviceAction("CAMERA", true),
+      () => noteDeviceAction("CAMERA", false),
     );
   };
 
