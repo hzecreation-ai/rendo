@@ -13,7 +13,7 @@ import {
   isPastAppointment,
 } from "@rdv/domain";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ProgressLink } from "../../../../../../navigation/progress-link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { type ComponentType, type SVGProps, cache } from "react";
@@ -220,7 +220,7 @@ export default async function ProClientPage({
     const ModeIcon = appointment.mode === "VIDEO" ? VideoIcon : PinIcon;
     return (
       <li key={appointment.id} className="border-t border-border first:border-t-0">
-        <Link
+        <ProgressLink
           href={proAppointmentPath(appointment.id, true)}
           data-list-row=""
           data-appointment-id={appointment.id}
@@ -279,7 +279,7 @@ export default async function ProClientPage({
             </span>
           ) : null}
           <NextIcon className="col-start-3 row-span-3 row-start-1 self-center text-text-muted rtl:-scale-x-100 @max-[21em]/frame:hidden" />
-        </Link>
+        </ProgressLink>
       </li>
     );
   }
@@ -397,14 +397,14 @@ export default async function ProClientPage({
                   <p className="text-small text-text-muted">
                     {t("shown", { shown: historyShown, total: sheet.historyTotal })}
                   </p>
-                  <Link
+                  <ProgressLink
                     href={clientHref(client.id, historyShown + CLIENT_HISTORY_PAGE_SIZE)}
                     replace
                     scroll={false}
                     className={`${buttonClassName({ variant: "secondary", isBlock: true })} @min-[48em]/frame:inline-flex @min-[48em]/frame:w-auto`}
                   >
                     {t("showMore")}
-                  </Link>
+                  </ProgressLink>
                 </div>
               ) : null}
             </section>

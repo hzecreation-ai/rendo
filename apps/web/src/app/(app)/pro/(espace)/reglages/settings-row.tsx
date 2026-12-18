@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ProgressLink } from "../../../../../navigation/progress-link";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { NextIcon } from "../../../../../components/ui/icons";
 
@@ -35,11 +35,11 @@ export interface SettingsRowProps {
 /** Ligne qui ouvre un sous-écran des Réglages. */
 export function SettingsRow({ href, Icon, label, value }: SettingsRowProps) {
   return (
-    <Link href={href} className={SETTINGS_ROW_CLASSES}>
+    <ProgressLink href={href} className={SETTINGS_ROW_CLASSES}>
       <Icon className={`text-primary-text ${SETTINGS_ROW_ICON_CLASSES}`} />
       <SettingsRowText label={label} value={value} />
       <NextIcon className="text-text-muted rtl:-scale-x-100 @max-[20em]/settings:hidden" />
-    </Link>
+    </ProgressLink>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef } from "react";
 import { MenuIcon } from "../../../../components/ui/icons";
 
 /**
@@ -25,6 +25,15 @@ export function CompactMenu({
     if (details?.open) details.querySelector<HTMLAnchorElement>("a")?.focus();
   }
 
+  // Appui sur une entrée (ticket 046 ; maquette « Indicateur de chargement », partie 2) : la liste se referme tout
+  // de suite et le focus revient au bouton « Menu » ; on voit l'écran d'avant, avec la barre de chargement.
+  function handleClick(event: MouseEvent<HTMLDetailsElement>) {
+    const details = detailsRef.current;
+    if (!details?.open || !(event.target instanceof Element) || !event.target.closest("a[href]")) return;
+    details.open = false;
+    details.querySelector<HTMLElement>("summary")?.focus();
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLDetailsElement>) {
     const details = detailsRef.current;
     if (event.key !== "Escape" || !details?.open) return;
@@ -33,7 +42,13 @@ export function CompactMenu({
   }
 
   return (
-    <details ref={detailsRef} className={className} onToggle={handleToggle} onKeyDown={handleKeyDown}>
+    <details
+      ref={detailsRef}
+      className={className}
+      onToggle={handleToggle}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+    >
       <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-1.5 rounded-control border-[1.5px] border-border-input bg-surface px-3 font-semibold text-text [&::-webkit-details-marker]:hidden">
         <MenuIcon />
         {label}

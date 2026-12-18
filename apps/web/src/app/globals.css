@@ -98,6 +98,23 @@
   --text-subtitle: 1.125rem;
   --text-title: 1.5rem;
   --text-title-lg: 1.75rem;
+
+  /*
+   * Barre de chargement de l'espace du professionnel (ticket 046) : le trait, d'un tiers de la largeur, part
+   * hors du rail au début de la ligne et en sort à la fin, en 1,2 s. `--nav-progress-direction` vaut -1 de droite à
+   * gauche (arabe) : le trait court alors de droite à gauche.
+   */
+  --animate-nav-progress: nav-progress-slide 1.2s linear infinite;
+}
+
+/* Mouvement du trait de la barre de chargement (`animate-nav-progress`, ticket 046). */
+@keyframes nav-progress-slide {
+  from {
+    transform: translateX(calc(-100% * var(--nav-progress-direction, 1)));
+  }
+  to {
+    transform: translateX(calc(300% * var(--nav-progress-direction, 1)));
+  }
 }
 
 @layer base {
