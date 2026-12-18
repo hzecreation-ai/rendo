@@ -1,6 +1,6 @@
 # Ticket 032-z — Rendre visible les thèmes : menu « Thème » dans les Réglages (écran P10)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : 032
@@ -120,7 +120,61 @@ CA1 demande « chaque aperçu sous son propre `ThemeScope` », mais la règle du
 - À 1 280 px avec la police à 200 %, l'ordinateur prend la mise en page du téléphone (règle commune du cadre à 56 em) : pas de grand aperçu ; il revient, sous la liste, sur un écran plus large.
 - **Non vérifié sur l'appareil du porteur** (téléphone Android, appli) ni dans un vrai Safari d'iPhone ; mode sombre forcé non vérifié ; arabe non relu par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
+
+**Verdict : vert.** Écran conforme à la maquette, cloisonnement et refus des valeurs prouvés, aucune régression des thèmes ailleurs ; un écart à la règle des polices (`themes.md` 7.6) à trancher par l'architecte, non bloquant.
+
+Périmètre revu : les commits du 032-z seulement (`643a66f..5a819aa`), worktree séparé `qa/032-z`.
+
+### Suite complète
+- `pnpm check` : vert ; racine 71, i18n 165, domain 525, integrations 130, db 252, web 670, jobs 40 = **1 853 réussis**, 0 échec.
+- E2E (consigne : tests liés seulement, `E2E_PORT=3441`, 4 projets) : `menu-theme reglages theme-du-professionnel themes.spec elements-de-base presentation pro-connexion adresse-inconnue lien-de-langue choisir-un-creneau logo-espace-pro apercu-du-lien` : **945 réussis, 195 sautés, 0 échec**. Après les ajouts QA, `menu-theme` seul : 80 réussis, 8 sautés, 0 échec (les lignes « Invalid Server Actions request » du serveur viennent des envois forgés, voulus). `pnpm test:e2e` complet non lancé (consigne).
+
+### Critères d'acceptation
+- CA1 : ✅ e2e (ligne P9, groupe, cartes, miniatures dans leur thème, aperçu de l'ordinateur, bouton seulement si autre carte) + captures relues. « Chaque aperçu sous son propre `ThemeScope` » remplacé par `ThemePreviewScope` : voir revue de code.
+- CA2 : ✅ intégration (A seul écrit, B intact ; valeur hors liste, rien d'écrit) + e2e (valeur `BRAND` forcée refusée) ; ajout QA : envoi rejoué avec une autre origine ou sans session, rien d'écrit.
+- CA3 : ✅ e2e : espace changé sans rechargement, fond et `theme-color` suivis, P9 et `/{slug}` dans le nouveau thème ; ajout QA : l'adresse de l'image d'aperçu du lien change (le thème entre dans sa version, ticket 017) et l'image est servie. Note : `/{slug}` est rendue à chaque demande, `revalidatePath("/{slug}")` y est sans effet mais sans risque.
+- CA4 : ✅ intégration (profil, plages, rendez-vous, clients comparés avant et après) + e2e (profil, lien, plages).
+- CA5 : ✅ `fieldset`/`legend`, radios natifs nommés « {nom} Thème actuel », description lue à part, coche et bord épais en plus de la couleur ; clavier vérifié dans Chromium.
+- CA6 : ✅ aucun test « aucune route ne modifie le thème » n'existait ; remplacé par les tests du ticket.
+- CA7 : ✅ Playwright fr/ar, axe 3 thèmes × fr/ar à l'arrivée et carte cochée ; ⚠️ captures à valider par le porteur ; essai sur l'appareil **non fait**.
+
+### Conditions de vérification
+- Trois thèmes : ✅ (axe, fond de page, barre) ; police agrandie : ✅ 320 px à 200 % fr/ar, ordinateur à 200 % ; petit écran / ordinateur : ✅ ; hors ligne et réponse perdue : ✅ (choix gardé) ; chargement : ✅ « Application du thème… », `aria-busy`, une seule requête (ajout QA) ; erreur : ✅ ; nom et métier très longs : ✅ ; fr et ar : ✅ ; thème sombre : hors V1 ; mode sombre forcé : non vérifié.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- **Polices de P10** (`client-page-preview.tsx`) : mesuré dans Chromium, P10 en arabe télécharge 9 fichiers, **177 Ko** (Cairo, Readex Pro, et IBM Plex Sans Arabic en **400 et 600**) ; en français 4 fichiers, 68 Ko. `themes.md` 7.6 prévoit « seulement le poids 600 des deux autres familles » ; le budget de 100 Ko par page (ADR 007) est de toute façon dépassé par l'exception de 7.6. Écran du professionnel, le plus souvent sur ordinateur, ouvert rarement. À trancher par l'**architecte** : accepter l'écart (et l'écrire dans `themes.md` 7.6) ou n'écrire les miniatures qu'en 600 (environ 30 Ko de moins en arabe).
+- **Écart `ThemePreviewScope`** (avis de l'architecte attendu) : avis QA **sain**. La règle « un seul `ThemeScope` par page » et une seule `theme-color` sont gardées ; le poids du sélecteur de `<html>` est inchangé (0,2,0) grâce à `:where`, ce qui garde les variantes `:lang(ar)` devant (tests des polices d'Encre en arabe verts) ; les aperçus héritent de `lang` et prennent la bonne police arabe. Limites : toute future règle `:root:has([data-theme…])` devra reprendre l'exclusion ; rien n'empêche d'utiliser `ThemePreviewScope` ailleurs que sur P10 (`singleThemeOf` ignore les aperçus). Contre-épreuve faite (ci-dessous).
+
+Mineur :
+- **Sans JavaScript**, P10 s'affiche mais rien ne permet d'appliquer (aucun bouton, aucun message ; vérifié). Le niveau d'accessibilité « courant » demande clavier, lecteur d'écran et police agrandie, pas le fonctionnement sans script ; l'architecture ne l'exige que pour la page de réservation. **Acceptable** à ce niveau ; amélioration possible : un `<noscript>` qui le dit, ou le bouton rendu côté serveur.
+- Le message vert reste affiché quand on coche ensuite une autre carte (signalé par le développeur) : sans gravité.
+- Branche **pas à jour avec `develop`** (035 fusionné depuis, PR #73) : fusionner `develop` avant la PR ; conflit probable dans `docs/tests.md` (la QA a ajouté la partie 7.34).
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA (commit « test(032-z) : garde-fous de l'action du thème… »)
+- `menu-theme.spec.ts` « double appui pendant l'envoi » : une seule requête, « Application du thème… », `aria-busy`.
+- `menu-theme.spec.ts` « envoi rejoué depuis un autre site ou sans session » : rien d'écrit ; le même envoi du site avec la session est accepté (200, thème écrit).
+- `menu-theme.spec.ts` « l'image d'aperçu du lien change d'adresse avec le thème » : `og:image` différente après « Appliquer », image servie en PNG.
+- Sonde manuelle (non versionnée) : session perdue puis « Appliquer » → P1, aucune erreur de page ; mesures des polices ci-dessus.
+
+### Contre-épreuves
+- `ink.css` : `:not(:where([data-theme-preview]))` retiré → `theme-tokens.test.ts` 5 échecs, e2e « ligne Thème… trois choix » échoue (fond `rgb(255, 255, 255)` au lieu de `rgb(251, 246, 241)` : la miniature d'Encre repeignait la page) ; annulé.
+- `theme-picker.tsx` : `isLoading={false}` → e2e « double appui » échoue ; annulé.
+- `theme-flow.ts` : refus d'une valeur hors liste remplacé par « INK » → unitaire et intégration « valeur hors liste » échouent ; annulé.
+- Après chaque annulation, `git diff` vide sur le code ; site reconstruit et `menu-theme` rejoué vert.
+
+### Non vérifié
+- **Non vérifié sur l'appareil du porteur** (téléphone Android, appli) ni dans un vrai Safari d'iPhone ; police système au maximum et mode sombre forcé.
+- Lecteur d'écran réel (rôles et noms vérifiés par Playwright seulement) ; clavier dans Safari (Tab ne s'arrête pas sur les radios, réglage du système).
+- Captures non validées par le porteur ; arabe non relu par un locuteur natif.
+- Polices sur un réseau réellement lent (poids mesuré seulement).
 
 ## Recette PO (JJ/MM/AAAA)
 
