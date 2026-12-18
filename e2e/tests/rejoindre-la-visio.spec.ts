@@ -67,6 +67,11 @@ function prepareC4(
 const videoLine = (page: Page) => page.locator("[data-video-line]");
 
 /** Professionnel connecté avec un rendez-vous en visio commençant dans `startsInMin` minutes ; renvoie son identifiant. */
+/** Descend tout en bas de la page (la barre collée du bas de P6 reprend sa place). */
+async function scrollToEnd(page: Page): Promise<void> {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+}
+
 async function prepareP6(page: Page, startsInMin: number, name = "Salma Bennani"): Promise<string> {
   await useOwnClientIp(page);
   const email = await signIn(page);
@@ -271,6 +276,10 @@ test.describe("P6 et agenda : « Rejoindre la visio » (ticket 022-d) @video-on"
     const [joinBox, cancelBox] = [await join.boundingBox(), await cancel.boundingBox()];
     // Ordinateur : sur la ligne du nom, avant « Annuler » ; téléphone : au-dessus, dans la barre du bas.
     expect(joinBox!.y < cancelBox!.y || joinBox!.x < cancelBox!.x).toBe(true);
+    // Ticket 021-f : avec la carte « Messages WhatsApp », P6 dépasse la hauteur du téléphone ; la barre du bas,
+    // collée au bas de l'écran, passe par-dessus la fin de la page tant qu'on n'y est pas descendu. La mise en
+    // page se vérifie en bas de la page, où la barre reprend sa place.
+    await scrollToEnd(page);
     expect(await layoutProblems(page)).toEqual([]);
     expect(await blockingAxeViolations(page)).toEqual([]);
   });
@@ -295,6 +304,10 @@ test.describe("P6 et agenda : « Rejoindre la visio » (ticket 022-d) @video-on"
     await expect(page.getByText(TEXT.ar.videoOpenTag, { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: TEXT.ar.join })).toBeVisible();
     await expect(videoLine(page)).toHaveText(TEXT.ar.openNow);
+    // Ticket 021-f : avec la carte « Messages WhatsApp », P6 dépasse la hauteur du téléphone ; la barre du bas,
+    // collée au bas de l'écran, passe par-dessus la fin de la page tant qu'on n'y est pas descendu. La mise en
+    // page se vérifie en bas de la page, où la barre reprend sa place.
+    await scrollToEnd(page);
     expect(await layoutProblems(page)).toEqual([]);
     expect(await blockingAxeViolations(page)).toEqual([]);
   });

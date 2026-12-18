@@ -233,7 +233,7 @@ test.describe("menu de l'espace (décision 50)", () => {
     await openSettings(page, { path: "/pro" });
     await expect(page.getByRole("button", { name: /Se déconnecter/ })).toHaveCount(0);
     const nav = ui.nav(page, isMobile);
-    await expect(nav.getByRole("link")).toHaveText(["Agenda", "Votre lien", "Réglages"]);
+    await expect(nav.getByRole("link")).toHaveText(["Agenda", "Clients", "Votre lien", "Réglages"]);
     if (!isMobile) {
       // Le nom du professionnel (texte simple jusqu'au ticket 034) et ses initiales, en bas du menu de côté.
       const owner = page.locator("header p").filter({ hasText: "Professionnel e2e" });
@@ -401,6 +401,8 @@ test.describe("déconnexion (CA5)", () => {
     await ui.logout(page).click();
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
     await page.goBack();
+    // WebKit : le retour arrière renvoie aussitôt vers P1 ; attendre cette redirection avant de naviguer de nouveau.
+    await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
     await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title, exact: true })).toHaveCount(0);
     await page.goto(SETTINGS_PATH);
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
