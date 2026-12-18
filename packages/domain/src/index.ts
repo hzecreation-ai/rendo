@@ -40,6 +40,8 @@ export * from "./professional/profile";
 export * from "./professional/phone-input";
 export * from "./professional/pro-mobile";
 export * from "./professional/onboarding";
+// Ticket 036 : suppression du compte du professionnel (deux temps, délai d'effacement, rendez-vous proche).
+export * from "./professional/account-deletion";
 
 // Ticket 014 : écran C1 « Choisir un créneau » (bande de jours, heures par moment de la journée, adresses C1 → C2).
 export * from "./booking/slot-picker";
