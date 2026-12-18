@@ -1,6 +1,6 @@
 # Ticket 050 — P10 : effacer le message de réussite quand le choix change
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
