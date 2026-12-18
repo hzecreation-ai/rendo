@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette P11 - Votre compte et supprimer son compte (tickets 034 et 036) - Rendo</title>
+<style>
+/* ===================== BASE COMMUNE DES MAQUETTES DE L'ÉTAPE 7 (aucune ressource externe) ===================== */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-soft:#F6E3DA;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-nav-bg:#FBF6F1;--color-border-input:#9A8478;--color-border:#EADFD6;--color-focus:#A63D1F;--color-avatar-bg:#F6E3DA;--color-avatar-text:#A63D1F;--radius-control:16px;--radius-button:16px;--radius-slot:999px;--radius-tag:999px;--radius-card:20px;--radius-avatar:18px;--shadow-card:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--nav-active-mark:0px;--font-body:"Cairo",var(--font-fallback);--font-heading:var(--font-body)}
+[data-theme="night-saffron"]{--color-primary:#3A35A8;--color-on-primary:#FFFFFF;--color-primary-soft:#ECEBFB;--color-primary-text:#3A35A8;--color-text:#1B1A33;--color-text-muted:#55536E;--color-bg:#F7F7FB;--color-surface:#FFFFFF;--color-nav-bg:#FFFFFF;--color-border-input:#8C8AA3;--color-border:#D6D5E3;--color-focus:#3A35A8;--color-avatar-bg:#ECEBFB;--color-avatar-text:#3A35A8;--radius-control:12px;--radius-button:12px;--radius-slot:12px;--radius-tag:999px;--radius-card:16px;--radius-avatar:50%;--shadow-card:0 1px 2px rgba(27,26,51,.06),0 4px 16px rgba(27,26,51,.06);--nav-active-mark:0px;--font-body:"Readex Pro",var(--font-fallback);--font-heading:var(--font-body)}
+[data-theme="ink"]{--color-primary:#16161D;--color-on-primary:#FFFFFF;--color-primary-soft:#F4F4F2;--color-primary-text:#16161D;--color-text:#16161D;--color-text-muted:#5C5C66;--color-bg:#FFFFFF;--color-surface:#FFFFFF;--color-nav-bg:#F4F4F2;--color-border-input:#8A8A93;--color-border:#E2E2DF;--color-focus:#16161D;--color-avatar-bg:#16161D;--color-avatar-text:#FFFFFF;--radius-control:6px;--radius-button:6px;--radius-slot:6px;--radius-tag:4px;--radius-card:8px;--radius-avatar:6px;--shadow-card:none;--nav-active-mark:3px;--font-body:"IBM Plex Sans","IBM Plex Sans Arabic",var(--font-fallback);--font-heading:var(--font-body)}
+*{box-sizing:border-box}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:100ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+figure.large .legende{max-width:110ch}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:320px}
+.tel>.ecran{min-height:640px;display:flex;flex-direction:column}
+.ecran{font-family:var(--font-body);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol,dl,dd,dt){margin:0;padding:0}
+.ecran :where(ul,ol){list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+.h1{font-family:var(--font-heading);font-size:1.5em;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.ordi .h1{font-size:1.75em}
+.h2{font-size:1.125em;font-weight:600;line-height:1.35}
+.muted{color:var(--color-text-muted)}
+.small{font-size:.875em}
+.stack{display:flex;flex-direction:column;gap:1em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.5em;border-radius:var(--radius-button);border:2px solid transparent;font:inherit;font-weight:600;line-height:1.25;text-decoration:none;cursor:pointer;text-align:center}
+.btn-block{display:flex;width:100%}
+.btn-primary{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-cancel{background:var(--color-surface);color:var(--color-danger);border-color:var(--color-danger)}
+.btn-danger{background:var(--color-danger);color:var(--color-on-danger)}
+.link{color:var(--color-primary-text);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:.35em;min-height:3em;padding-inline:.25em;background:none;border:0;cursor:pointer}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.msg{display:flex;gap:.625em;align-items:flex-start;padding:.75em .875em;border-radius:8px;border-inline-start:4px solid;font-size:.9375em;color:var(--color-text)}
+.msg>.ic{margin-block-start:.15em}
+.msg-error{background:var(--color-danger-bg);border-color:var(--color-danger)}.msg-error>.ic{color:var(--color-danger)}
+.msg-info{background:var(--color-primary-soft);border-color:var(--color-primary-text)}.msg-info>.ic{color:var(--color-primary-text)}
+.msg-ok{background:var(--color-success-bg);border-color:var(--color-success)}.msg-ok>.ic{color:var(--color-success)}
+.msg-offline{background:var(--color-cancelled-bg);border-color:var(--color-cancelled)}.msg-offline>.ic{color:var(--color-cancelled)}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:1.25em}
+.avatar{width:2.75em;height:2.75em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none}
+.pro-desk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:640px}
+.side{background:var(--color-nav-bg);border-inline-end:1px solid var(--color-border);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 20px;text-decoration:none;color:#2A1830;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:1.25em}
+.logo svg{width:30px;height:30px;flex:none}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:3em;padding-inline:14px;border-radius:var(--radius-slot);color:var(--color-text);text-decoration:none;border-inline-start:0 solid currentColor}
+.nav a[aria-current="page"]{background:var(--color-primary-soft);color:var(--color-primary-text);font-weight:600;border-inline-start-width:var(--nav-active-mark)}
+.me{margin-block-start:auto;display:flex;align-items:center;gap:10px;padding:12px 10px 0;border-block-start:1px solid var(--color-border);font-size:.9375em;min-width:0;color:var(--color-text);text-decoration:none;min-height:3.5em}
+.me .avatar{width:2.25em;height:2.25em;font-size:.875em}
+.main{padding:20px 40px 40px;min-width:0;display:flex;flex-direction:column;gap:1.25em}
+.topbar{display:flex;align-items:center;gap:.25em;min-height:3.5em;padding:.25em .5em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.topbar .h1{font-size:1.25em;flex:1;min-width:0}
+.content{flex:1;padding:1em 1em 1.5em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
+.actionbar{background:var(--color-surface);border-block-start:1px solid var(--color-border);padding:.75em 1em 1em;display:flex;flex-direction:column;gap:.5em;box-shadow:0 -6px 18px rgba(0,0,0,.05)}
+.ibtn{display:inline-grid;place-items:center;width:3em;height:3em;flex:none;padding:0;border-radius:var(--radius-button);border:0;background:none;color:var(--color-text);cursor:pointer;font:inherit}
+.field{display:flex;flex-direction:column;gap:.375em}
+.field label{font-weight:600}
+.field .opt{font-weight:400;color:var(--color-text-muted)}
+.input{display:flex;align-items:center;min-height:3.25em;padding:0 .875em;border:1.5px solid var(--color-border-input);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text);font:inherit;width:100%}
+.input.err{border:2px solid var(--color-danger)}
+.input span{overflow-wrap:anywhere}
+.hint{font-size:.875em;color:var(--color-text-muted)}
+.fielderr{display:flex;gap:.4em;align-items:flex-start;font-size:.875em;color:var(--color-text)}
+.fielderr .ic{color:var(--color-danger);margin-block-start:.1em}
+.reserve{border:2px dashed #8A6A00;border-radius:12px;background:repeating-linear-gradient(45deg,#FFF9DC,#FFF9DC 8px,#FFF4C2 8px,#FFF4C2 16px);color:#2B2300;font-family:system-ui,sans-serif;font-size:13px;line-height:1.35;padding:.6em .8em}
+/* ===================== FIN DE LA BASE COMMUNE ===================== */
+
+/* ---------- Propre à P11 ---------- */
+.retour{align-self:flex-start;font-weight:400}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,22em);gap:1.5em;align-items:start;max-width:62em}
+.m .cols,.x2 .cols{grid-template-columns:minmax(0,1fr)}
+.form-actions{display:flex;justify-content:flex-end;margin-block-start:.5em}
+.ident dl{display:flex;flex-direction:column;gap:.75em}
+.ident dt{font-size:.875em;color:var(--color-text-muted)}
+.ident dd{font-weight:600;direction:ltr;unicode-bidi:isolate;text-align:start;overflow-wrap:anywhere}
+[dir="rtl"] .ident dd{text-align:end}
+.danger-zone{display:flex;flex-direction:column;gap:.5em;align-items:flex-start;padding-block-start:1.25em;border-block-start:1px solid var(--color-border);max-width:62em}
+.m .danger-zone .btn{width:100%}
+.confirm{border:2px solid var(--color-danger);border-radius:var(--radius-card);background:var(--color-surface);padding:1.25em;display:flex;flex-direction:column;gap:.875em;max-width:44em}
+.confirm h2{font-size:1.25em;font-weight:600;font-family:var(--font-heading)}
+.confirm ul{display:flex;flex-direction:column;gap:.5em}
+.confirm li{display:flex;gap:.5em;align-items:flex-start}
+.confirm li .ic{margin-block-start:.15em;color:var(--color-text-muted)}
+.confirm .btns{display:flex;flex-wrap:wrap;gap:.75em}
+.m .confirm .btns,.x2 .confirm .btns{flex-direction:column}
+.m .confirm .btns .btn,.x2 .confirm .btns .btn{width:100%}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 9 19.1z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-2.6 3.3M6.6 7.6C4 9.3 2.5 12 2.5 12s3.5 6 9.5 6c1.6 0 3-.4 4.2-1M9.9 10a2.8 2.8 0 0 0 4 4"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette de l'écran P11 «&nbsp;Votre compte&nbsp;» et de la suppression du compte, à valider avant de le construire. Les noms et les nombres sont des exemples.</strong>Ici le professionnel corrige son nom et son métier (ticket 034)&nbsp;; son lien ne change pas. Il voit aussi l'adresse e-mail et le numéro qui servent à se connecter. Tout en bas, «&nbsp;Supprimer mon compte&nbsp;» (ticket 036), avec une confirmation qui dit ce qui va se passer&nbsp;: ses rendez-vous à venir sont annulés, ses clients prévenus par WhatsApp, puis tout est effacé dans l'heure. Ce que tu valides&nbsp;: l'écran, la confirmation et la règle «&nbsp;prévenir puis effacer dans l'heure&nbsp;» (question 4). La page web publique et ce qui suit la suppression sont dans <code>suppression-compte.html</code>. Police de ton ordinateur à la place de celle des thèmes.</p>
+  <header>
+    <h1>P11 — Votre compte (ticket 034) et supprimer son compte (ticket 036)</h1>
+    <p class="chapeau">Exemple&nbsp;: Nadia Tazi, coach. Adresse proposée <code>rendo.ma/pro/reglages/compte</code>. Thème «&nbsp;Argile&nbsp;», avec des vues en «&nbsp;Nuit et safran&nbsp;» et en «&nbsp;Encre&nbsp;». Fiche&nbsp;: <code>p11-votre-compte.md</code>.</p>
+  </header>
+
+  <h2 class="section">1. Ordinateur</h2>
+  <p class="section-note">À gauche, les deux champs que voient les clients (mêmes règles que «&nbsp;Votre profil&nbsp;», P2) et «&nbsp;Enregistrer&nbsp;». À droite, ce qui sert à se connecter, en lecture seule. En bas, séparée par un trait, la suppression du compte.</p>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1a. Votre compte, Argile, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/reglages/compte</div></div>
+        <div class="ecran pro-desk" data-theme="clay" lang="fr" dir="ltr">
+          <nav class="side" aria-label="Menu principal">
+            <a class="logo" href="#" aria-label="Rendo, votre agenda"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a>
+            <ul class="nav">
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien</a></li>
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</a></li>
+            </ul>
+            <a class="me" href="#" aria-label="Nadia Tazi, votre compte"><span class="avatar" aria-hidden="true">NT</span><span>Nadia Tazi</span></a>
+          </nav>
+          <main class="main">
+            <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Réglages</a>
+            <div><h1 class="h1">Votre compte</h1><p class="muted">Vos clients voient votre nom et votre métier sur votre page et dans leurs rappels.</p></div>
+            <div class="cols">
+              <form class="card stack" onsubmit="return false">
+                <div class="field"><label for="n1">Votre nom</label><span class="input"><span dir="auto">Nadia Tazi</span></span><span class="hint">Votre nom, ou celui de votre activité.</span></div>
+                <div class="field"><label for="m1">Votre métier <span class="opt">(facultatif)</span></label><span class="input"><span dir="auto">Coach en prise de parole</span></span><span class="hint">Par exemple&nbsp;: professeure de piano, coach sportif, traductrice.</span></div>
+                <p class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>Votre lien ne change pas&nbsp;: <span dir="ltr" style="font-weight:600">rendo.ma/nadia-tazi</span>. Les rappels déjà envoyés gardent l'ancien nom.</span></p>
+                <div class="form-actions"><button class="btn btn-primary" type="submit">Enregistrer</button></div>
+              </form>
+              <section class="card ident" aria-labelledby="id1">
+                <h2 class="h2" id="id1" style="margin-bottom:.75em">Pour vous connecter</h2>
+                <dl>
+                  <div><dt>Adresse e-mail</dt><dd>nadia.tazi@exemple.ma</dd></div>
+                  <div><dt>Numéro WhatsApp</dt><dd>+212 6 61 23 45 67</dd></div>
+                </dl>
+                <p class="small muted" style="display:flex;gap:.4em;margin-top:.75em"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg>Vos clients ne les voient pas.</p>
+                <div class="reserve" style="margin-top:.75em">Étape 9 (ticket 040-c)&nbsp;: «&nbsp;Changer de numéro&nbsp;» viendra dans les Réglages, à la ligne «&nbsp;Connexion par WhatsApp&nbsp;».</div>
+              </section>
+            </div>
+            <div class="danger-zone">
+              <h2 class="h2">Supprimer votre compte</h2>
+              <p class="muted">Votre page, votre lien, vos clients et leur historique seront effacés.</p>
+              <a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer mon compte</a>
+            </div>
+          </main>
+        </div>
+      </div>
+      <p class="legende">Le bouton plein «&nbsp;Enregistrer&nbsp;» est la seule action principale&nbsp;; «&nbsp;Supprimer mon compte&nbsp;» est à contour framboise avec une corbeille, loin du formulaire. L'adresse et le numéro ne se modifient pas ici (hors périmètre du ticket 034)&nbsp;; le numéro se changera à l'étape 9.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">2. Téléphone</h2>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Votre compte, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Votre compte</h1></header>
+        <main class="content">
+          <p class="muted small">Vos clients voient votre nom et votre métier sur votre page et dans leurs rappels.</p>
+          <div class="field"><label>Votre nom</label><span class="input"><span dir="auto">Nadia Tazi</span></span></div>
+          <div class="field"><label>Votre métier <span class="opt">(facultatif)</span></label><span class="input"><span dir="auto">Coach en prise de parole</span></span></div>
+          <p class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>Votre lien ne change pas&nbsp;: <span dir="ltr" style="font-weight:600">rendo.ma/nadia-tazi</span>. Les rappels déjà envoyés gardent l'ancien nom.</span></p>
+          <section class="card ident" aria-labelledby="id2" style="padding:1em">
+            <h2 class="h2" id="id2" style="margin-bottom:.5em">Pour vous connecter</h2>
+            <dl><div><dt>Adresse e-mail</dt><dd>nadia.tazi@exemple.ma</dd></div><div><dt>Numéro WhatsApp</dt><dd>+212 6 61 23 45 67</dd></div></dl>
+            <p class="small muted" style="margin-top:.5em">Vos clients ne les voient pas.</p>
+          </section>
+          <div class="danger-zone">
+            <h2 class="h2">Supprimer votre compte</h2>
+            <p class="muted small">Votre page, votre lien, vos clients et leur historique seront effacés.</p>
+            <a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer mon compte</a>
+          </div>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Enregistrer</button></div>
+      </div></div>
+      <p class="legende">«&nbsp;Enregistrer&nbsp;» reste en bas, à portée du pouce. Après l'enregistrement&nbsp;: retour aux Réglages avec «&nbsp;Vos changements sont enregistrés.&nbsp;» (planche 2c de P9). La suppression est à la fin de la page.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2b. Votre compte, Nuit et safran, arabe</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="night-saffron" lang="ar" dir="rtl">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="العودة إلى الإعدادات"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">حسابكم</h1></header>
+        <main class="content">
+          <p class="muted small">يرى زبائنكم اسمكم ومهنتكم في صفحتكم وفي تذكيراتهم.</p>
+          <div class="field"><label>اسمكم</label><span class="input"><span dir="auto">نادية التازي</span></span></div>
+          <div class="field"><label>مهنتكم <span class="opt">(اختياري)</span></label><span class="input"><span dir="auto">مدربة في فن الخطابة</span></span></div>
+          <p class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>رابطكم لا يتغير: <bdi dir="ltr" style="font-weight:600">rendo.ma/nadia-tazi</bdi>. التذكيرات المرسلة سابقًا تحتفظ بالاسم القديم.</span></p>
+          <section class="card ident" aria-labelledby="id3" style="padding:1em">
+            <h2 class="h2" id="id3" style="margin-bottom:.5em">لتسجيل دخولكم</h2>
+            <dl><div><dt>البريد الإلكتروني</dt><dd>nadia.tazi@exemple.ma</dd></div><div><dt>رقم واتساب</dt><dd>+212 6 61 23 45 67</dd></div></dl>
+            <p class="small muted" style="margin-top:.5em">لا يراهما زبائنكم.</p>
+          </section>
+          <div class="danger-zone">
+            <h2 class="h2">حذف حسابكم</h2>
+            <a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>حذف حسابي</a>
+          </div>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">حفظ</button></div>
+      </div></div>
+      <p class="legende">L'adresse, le numéro et le lien restent de gauche à droite, alignés au début (à droite). Le slug du lien reste en lettres latines même si le nom est en arabe.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2c. Nom effacé, puis «&nbsp;Enregistrer&nbsp;», Encre, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="ink" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Votre compte</h1></header>
+        <main class="content">
+          <div class="field"><label>Votre nom</label><span class="input err" aria-invalid="true"><span></span></span><span class="fielderr"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Indiquez le nom que verront vos clients.</span></div>
+          <div class="field"><label>Votre métier <span class="opt">(facultatif)</span></label><span class="input"><span></span></span><span class="hint">Par exemple&nbsp;: professeure de piano, coach sportif, traductrice.</span></div>
+          <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Vos changements n'ont pas pu être enregistrés. Réessayez dans un instant.</span></p>
+          <p class="small muted">(Deux cas sur la même vue&nbsp;: nom vide sous le champ&nbsp;; échec de l'enregistrement en encadré. Le métier vide est accepté.)</p>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Enregistrer</button></div>
+      </div></div>
+      <p class="legende">Mêmes messages que P2. Le focus va dans le premier champ en erreur. La saisie n'est jamais perdue.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2d. Police à 200&nbsp;%, nom très long, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m x2" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1" style="font-size:1em">Votre compte</h1></header>
+        <main class="content">
+          <div class="field"><label>Votre nom</label><span class="input" style="min-height:auto;padding-block:.3em"><span dir="auto">Cabinet Atlas de traduction juridique et assermentée</span></span><span class="hint">60 caractères sur 60</span></div>
+          <p class="small muted">… la suite défile&nbsp;; «&nbsp;Enregistrer&nbsp;» suit le contenu</p>
+        </main>
+      </div></div>
+      <p class="legende">Le champ grandit en hauteur pour montrer tout le nom (champ de plusieurs lignes à 200&nbsp;%). Le compteur apparaît à partir de 50 caractères. La barre du bas n'est plus fixée.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">3. Supprimer son compte (ticket 036)&nbsp;: en deux temps, sur le même écran</h2>
+  <p class="section-note">Un appui sur «&nbsp;Supprimer mon compte&nbsp;» remplace la zone du bas par un encadré framboise&nbsp;; sur téléphone, la barre «&nbsp;Enregistrer&nbsp;» disparaît pour ne laisser qu'un choix. L'encadré donne les vrais nombres. Seul «&nbsp;Oui, supprimer mon compte&nbsp;» supprime.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>3a. Confirmation, 7 rendez-vous à venir, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Votre compte</h1></header>
+        <main class="content">
+          <p class="small muted">… (formulaire au-dessus, inchangé)</p>
+          <section class="confirm" aria-labelledby="s1">
+            <h2 id="s1" tabindex="-1" class="is-focus">Supprimer votre compte&nbsp;?</h2>
+            <ul>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Vos 7 rendez-vous à venir seront annulés.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Les clients concernés recevront le message WhatsApp d'annulation habituel.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>Dans l'heure, tout sera effacé&nbsp;: votre page, votre lien, vos créneaux, vos 48 clients et leur historique.</span></li>
+            </ul>
+            <p><strong>Cette suppression est définitive.</strong></p>
+            <div class="btns">
+              <button class="btn btn-danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Oui, supprimer mon compte</button>
+              <button class="btn btn-secondary" type="button">Non, garder mon compte</button>
+            </div>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Le focus va sur la question&nbsp;; Échap ou «&nbsp;Non&nbsp;» referment et rendent le focus au bouton. «&nbsp;Le message habituel&nbsp;» est celui qu'on voit sur P6 en annulant un rendez-vous.</p>
+    </figure>
+
+    <figure>
+      <figcaption>3b. Confirmation, aucun rendez-vous à venir, Encre, arabe</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="ink" lang="ar" dir="rtl">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="العودة إلى الإعدادات"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">حسابكم</h1></header>
+        <main class="content">
+          <section class="confirm" aria-labelledby="s2">
+            <h2 id="s2" tabindex="-1">حذف حسابكم؟</h2>
+            <ul>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>ليست لديكم مواعيد قادمة.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>خلال ساعة، سيُحذف كل شيء: صفحتكم ورابطكم وأوقاتكم و12 زبونًا وسجلهم.</span></li>
+            </ul>
+            <p><strong>هذا الحذف نهائي.</strong></p>
+            <div class="btns">
+              <button class="btn btn-danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>نعم، حذف حسابي</button>
+              <button class="btn btn-secondary" type="button">لا، الإبقاء على حسابي</button>
+            </div>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Sans rendez-vous à venir, la ligne sur les messages disparaît (personne à prévenir).</p>
+    </figure>
+
+    <figure>
+      <figcaption>3c. Confirmation tant que WhatsApp n'est pas branché, Nuit et safran, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="night-saffron" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Votre compte</h1></header>
+        <main class="content">
+          <section class="confirm" aria-labelledby="s3">
+            <h2 id="s3" tabindex="-1">Supprimer votre compte&nbsp;?</h2>
+            <ul>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Vos 7 rendez-vous à venir seront annulés.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Pensez à prévenir vous-même les clients concernés.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>Dans l'heure, tout sera effacé&nbsp;: votre page, votre lien, vos créneaux, vos 48 clients et leur historique.</span></li>
+            </ul>
+            <p><strong>Cette suppression est définitive.</strong></p>
+            <div class="btns">
+              <button class="btn btn-danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Oui, supprimer mon compte</button>
+              <button class="btn btn-secondary" type="button">Non, garder mon compte</button>
+            </div>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Même règle que P6 (S-046)&nbsp;: tant que les messages ne partent pas pour de vrai, l'écran ne promet aucun message. Le professionnel note ses clients <em>avant</em> de supprimer (sa liste disparaîtra).</p>
+    </figure>
+
+    <figure>
+      <figcaption>3d. Pendant l'envoi, puis échec, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Votre compte</h1></header>
+        <main class="content">
+          <section class="confirm" aria-busy="true"><h2>Supprimer votre compte&nbsp;?</h2><div class="btns"><button class="btn btn-danger" type="button" aria-disabled="true">Suppression…</button></div></section>
+          <section class="confirm" aria-labelledby="s4"><h2 id="s4">Supprimer votre compte&nbsp;?</h2>
+            <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Votre compte n'a pas pu être supprimé. Vérifiez votre connexion, puis réessayez.</span></p>
+            <div class="btns"><button class="btn btn-danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Oui, supprimer mon compte</button><button class="btn btn-secondary" type="button">Non, garder mon compte</button></div>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Pendant l'envoi, un second appui ne renvoie rien. En cas d'échec, rien n'a été annulé ni effacé&nbsp;; l'encadré reste ouvert. Après la réussite&nbsp;: la session est fermée et la page «&nbsp;Votre compte est en cours de suppression&nbsp;» s'ouvre (voir <code>suppression-compte.html</code>).</p>
+    </figure>
+
+    <figure class="large">
+      <figcaption>3e. Confirmation sur ordinateur, 50 rendez-vous à venir dont un qui commence dans 5 minutes, Argile, français (extrait)</figcaption>
+      <div class="ecran" data-theme="clay" lang="fr" dir="ltr" style="width:760px;padding:24px;border-radius:16px;border:1px solid #C4C4CC">
+        <section class="confirm" aria-labelledby="s5">
+          <h2 id="s5">Supprimer votre compte&nbsp;?</h2>
+          <ul>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Vos 50 rendez-vous à venir seront annulés, dont un qui commence aujourd'hui à 14 h 10.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Les clients concernés recevront le message WhatsApp d'annulation habituel.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>Dans l'heure, tout sera effacé&nbsp;: votre page, votre lien, vos créneaux, vos 312 clients et leur historique.</span></li>
+          </ul>
+          <p><strong>Cette suppression est définitive.</strong></p>
+          <div class="btns">
+            <button class="btn btn-danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Oui, supprimer mon compte</button>
+            <button class="btn btn-secondary" type="button">Non, garder mon compte</button>
+          </div>
+        </section>
+      </div>
+      <p class="legende">Sur ordinateur, l'encadré remplace la zone du bas, sous le formulaire. Un rendez-vous qui commence dans moins d'une heure est signalé à part&nbsp;: le client risque de ne pas lire le message à temps. Proposition à confirmer par le PO (voir la fiche).</p>
+    </figure>
+  </div>
+</div>
+</body>
+</html>

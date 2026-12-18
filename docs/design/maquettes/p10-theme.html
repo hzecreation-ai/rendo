@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette P10 - Thème (ticket 032-z) - Rendo</title>
+<style>
+/* ===================== BASE COMMUNE DES MAQUETTES DE L'ÉTAPE 7 (aucune ressource externe) ===================== */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-soft:#F6E3DA;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-nav-bg:#FBF6F1;--color-border-input:#9A8478;--color-border:#EADFD6;--color-focus:#A63D1F;--color-avatar-bg:#F6E3DA;--color-avatar-text:#A63D1F;--color-accent:#F6E3DA;--radius-control:16px;--radius-button:16px;--radius-slot:999px;--radius-tag:999px;--radius-card:20px;--radius-avatar:18px;--shadow-card:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--nav-active-mark:0px;--font-body:"Cairo",var(--font-fallback);--font-heading:var(--font-body)}
+[data-theme="night-saffron"]{--color-primary:#3A35A8;--color-on-primary:#FFFFFF;--color-primary-soft:#ECEBFB;--color-primary-text:#3A35A8;--color-text:#1B1A33;--color-text-muted:#55536E;--color-bg:#F7F7FB;--color-surface:#FFFFFF;--color-nav-bg:#FFFFFF;--color-border-input:#8C8AA3;--color-border:#D6D5E3;--color-focus:#3A35A8;--color-avatar-bg:#ECEBFB;--color-avatar-text:#3A35A8;--color-accent:#E8A317;--radius-control:12px;--radius-button:12px;--radius-slot:12px;--radius-tag:999px;--radius-card:16px;--radius-avatar:50%;--shadow-card:0 1px 2px rgba(27,26,51,.06),0 4px 16px rgba(27,26,51,.06);--nav-active-mark:0px;--font-body:"Readex Pro",var(--font-fallback);--font-heading:var(--font-body)}
+[data-theme="ink"]{--color-primary:#16161D;--color-on-primary:#FFFFFF;--color-primary-soft:#F4F4F2;--color-primary-text:#16161D;--color-text:#16161D;--color-text-muted:#5C5C66;--color-bg:#FFFFFF;--color-surface:#FFFFFF;--color-nav-bg:#F4F4F2;--color-border-input:#8A8A93;--color-border:#E2E2DF;--color-focus:#16161D;--color-avatar-bg:#16161D;--color-avatar-text:#FFFFFF;--color-accent:#16161D;--radius-control:6px;--radius-button:6px;--radius-slot:6px;--radius-tag:4px;--radius-card:8px;--radius-avatar:6px;--shadow-card:none;--nav-active-mark:3px;--font-body:"IBM Plex Sans","IBM Plex Sans Arabic",var(--font-fallback);--font-heading:var(--font-body)}
+*{box-sizing:border-box}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:100ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+figure.large .legende{max-width:110ch}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:320px}
+.tel>.ecran{min-height:640px;display:flex;flex-direction:column}
+.ecran{font-family:var(--font-body);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol,dl,dd,dt,fieldset,legend){margin:0;padding:0}
+.ecran fieldset{border:0;min-width:0}
+.ecran :where(ul,ol){list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+.h1{font-family:var(--font-heading);font-size:1.5em;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.ordi .h1{font-size:1.75em}
+.h2{font-size:1.125em;font-weight:600;line-height:1.35}
+.muted{color:var(--color-text-muted)}
+.small{font-size:.875em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.5em;border-radius:var(--radius-button);border:2px solid transparent;font:inherit;font-weight:600;line-height:1.25;text-decoration:none;cursor:pointer;text-align:center}
+.btn-block{display:flex;width:100%}
+.btn-primary{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.link{color:var(--color-primary-text);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:.35em;min-height:3em;padding-inline:.25em;background:none;border:0;cursor:pointer}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.msg{display:flex;gap:.625em;align-items:flex-start;padding:.75em .875em;border-radius:8px;border-inline-start:4px solid;font-size:.9375em;color:var(--color-text)}
+.msg>.ic{margin-block-start:.15em}
+.msg-error{background:var(--color-danger-bg);border-color:var(--color-danger)}.msg-error>.ic{color:var(--color-danger)}
+.msg-ok{background:var(--color-success-bg);border-color:var(--color-success)}.msg-ok>.ic{color:var(--color-success)}
+.msg-offline{background:var(--color-cancelled-bg);border-color:var(--color-cancelled)}.msg-offline>.ic{color:var(--color-cancelled)}
+.avatar{width:2.75em;height:2.75em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none}
+.pro-desk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:640px}
+.side{background:var(--color-nav-bg);border-inline-end:1px solid var(--color-border);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 20px;text-decoration:none;color:#2A1830;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:1.25em}
+.logo svg{width:30px;height:30px;flex:none}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:3em;padding-inline:14px;border-radius:var(--radius-slot);color:var(--color-text);text-decoration:none;border-inline-start:0 solid currentColor}
+.nav a[aria-current="page"]{background:var(--color-primary-soft);color:var(--color-primary-text);font-weight:600;border-inline-start-width:var(--nav-active-mark)}
+.me{margin-block-start:auto;display:flex;align-items:center;gap:10px;padding:12px 10px 0;border-block-start:1px solid var(--color-border);font-size:.9375em;min-width:0;color:var(--color-text);text-decoration:none;min-height:3.5em}
+.me .avatar{width:2.25em;height:2.25em;font-size:.875em}
+.main{padding:20px 40px 40px;min-width:0;display:flex;flex-direction:column;gap:1.25em}
+.topbar{display:flex;align-items:center;gap:.25em;min-height:3.5em;padding:.25em .5em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.topbar .h1{font-size:1.25em;flex:1;min-width:0}
+.content{flex:1;padding:1em 1em 1.5em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
+.actionbar{background:var(--color-surface);border-block-start:1px solid var(--color-border);padding:.75em 1em 1em;display:flex;flex-direction:column;gap:.5em;box-shadow:0 -6px 18px rgba(0,0,0,.05)}
+.ibtn{display:inline-grid;place-items:center;width:3em;height:3em;flex:none;padding:0;border-radius:var(--radius-button);border:0;background:none;color:var(--color-text);cursor:pointer;font:inherit}
+.tag{display:inline-flex;align-items:center;gap:.3em;padding:.125em .625em;border-radius:var(--radius-tag);font-size:.8125em;font-weight:600;white-space:nowrap;line-height:1.5}
+/* ===================== FIN DE LA BASE COMMUNE ===================== */
+
+/* ---------- Propre à P10 ---------- */
+.retour{align-self:flex-start;font-weight:400}
+.zone{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:2em;align-items:start}
+.x2 .zone{grid-template-columns:minmax(0,1fr)}
+.choix-liste{display:flex;flex-direction:column;gap:.75em}
+.choix{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1em;align-items:center;padding:.75em;border:1.5px solid var(--color-border-input);border-radius:var(--radius-card);background:var(--color-surface);cursor:pointer}
+.choix input{position:absolute;opacity:0;width:1px;height:1px}
+.choix.on{border:3px solid var(--color-primary);background:var(--color-primary-soft);padding:calc(.75em - 1.5px)}
+.choix .nom{font-weight:600;font-size:1.0625em;display:flex;flex-wrap:wrap;align-items:center;gap:.25em .5em}
+.choix .desc{color:var(--color-text-muted);font-size:.9375em}
+.choix .rond{width:1.75em;height:1.75em;border-radius:50%;border:2px solid var(--color-border-input);display:grid;place-items:center;background:var(--color-surface)}
+.choix.on .rond{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.choix .rond .ic{width:1.1em;height:1.1em;stroke-width:2.5;visibility:hidden}
+.choix.on .rond .ic{visibility:visible}
+.tag-cur{background:var(--color-success-bg);color:var(--color-success)}
+.x2 .choix,.m.narrow .choix{grid-template-columns:minmax(0,1fr) auto}
+.x2 .choix .vign{grid-column:1 / -1}
+/* Miniature de la page du client : rendue dans son propre thème */
+.vign{width:7.5em;border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,.12)}
+.mini{font-family:var(--font-body);background:var(--color-bg);color:var(--color-text);padding:.5em;display:flex;flex-direction:column;gap:.35em;font-size:9px;line-height:1.3}
+.mini-pro{display:flex;align-items:center;gap:.4em}
+.mini-av{width:2.2em;height:2.2em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none}
+.mini-pro b{display:block;font-weight:600}
+.mini-pro small{display:block;color:var(--color-text-muted);font-size:.9em}
+.mini-titre{font-weight:600;font-family:var(--font-heading)}
+.mini-jours{display:flex;gap:.3em}
+.mini-jours span{flex:1;text-align:center;border:1px solid var(--color-border-input);border-radius:var(--radius-control);padding:.2em 0;background:var(--color-surface)}
+.mini-jours span.on{background:var(--color-primary);color:var(--color-on-primary);border-color:var(--color-primary)}
+.mini-creneaux{display:flex;flex-wrap:wrap;gap:.3em}
+.mini-creneaux span{border:1px solid var(--color-border-input);border-radius:var(--radius-slot);padding:.15em .55em;background:var(--color-surface)}
+.mini-creneaux span.on{background:var(--color-primary);color:var(--color-on-primary);border-color:var(--color-primary)}
+.mini-acc{height:.35em;border-radius:999px;background:var(--color-accent);width:40%}
+.mini-btn{display:block;text-align:center;background:var(--color-primary);color:var(--color-on-primary);border-radius:var(--radius-button);padding:.4em;font-weight:600}
+.apercu{display:flex;flex-direction:column;gap:.5em;position:sticky;top:1em}
+.apercu-tel{border:8px solid #1F1F24;border-radius:28px;overflow:hidden}
+.apercu-tel .mini{font-size:13px;padding:1em;gap:.75em;min-height:420px}
+.actions{display:flex;flex-direction:column;align-items:flex-start;gap:.5em;margin-block-start:1em}
+.actuel-msg{font-weight:600;color:var(--color-text-muted);min-height:3.25em;display:flex;align-items:center}
+.m .actuel-msg{justify-content:center}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.4M14.5 10.6A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M11 5.6A15 15 0 0 1 22 9.5M12 20v.01"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette de l'écran P10 «&nbsp;Thème&nbsp;», à valider avant de le construire. Les noms sont des exemples.</strong>C'est le menu où le professionnel choisit l'habit de son espace et de la page de ses clients&nbsp;: «&nbsp;Argile&nbsp;», «&nbsp;Nuit et safran&nbsp;» ou «&nbsp;Encre&nbsp;». Il reprend la planche du menu «&nbsp;Thème&nbsp;» que tu as validée le 2026-12-14 (décision 22), dessinée maintenant en détail. Ce que tu valides&nbsp;: les trois cartes avec leur miniature, l'aperçu sur ordinateur, et le bouton «&nbsp;Appliquer ce thème&nbsp;». Les polices des thèmes ne sont pas téléchargées dans cette maquette&nbsp;: la vraie page montrera chaque nom dans sa propre police.</p>
+  <header>
+    <h1>P10 — Thème (ticket 032-z)</h1>
+    <p class="chapeau">Exemple&nbsp;: Nadia Tazi est en «&nbsp;Argile&nbsp;» (thème donné d'office à l'inscription). Adresse proposée <code>rendo.ma/pro/reglages/theme</code>. Règles de fond&nbsp;: <code>docs/design/themes.md</code>, partie 6. Fiche&nbsp;: <code>p10-theme.md</code>.</p>
+  </header>
+
+  <h2 class="section">1. Ordinateur&nbsp;: choisir, voir, appliquer</h2>
+  <p class="section-note">Trois cartes à gauche, un grand aperçu de la page des clients à droite. Toucher une carte ne change que l'aperçu&nbsp;: le reste de l'espace garde son thème tant qu'on n'a pas appuyé sur «&nbsp;Appliquer ce thème&nbsp;».</p>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1a. «&nbsp;Nuit et safran&nbsp;» sélectionné, l'espace reste en Argile, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/reglages/theme</div></div>
+        <div class="ecran pro-desk" data-theme="clay" lang="fr" dir="ltr">
+          <nav class="side" aria-label="Menu principal">
+            <a class="logo" href="#" aria-label="Rendo, votre agenda"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a>
+            <ul class="nav">
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien</a></li>
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</a></li>
+            </ul>
+            <a class="me" href="#"><span class="avatar" aria-hidden="true">NT</span><span>Nadia Tazi</span></a>
+          </nav>
+          <main class="main">
+            <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Réglages</a>
+            <div><h1 class="h1">Thème</h1><p class="muted">Choisissez l'allure de votre espace et de la page de vos clients.</p></div>
+            <div class="zone">
+              <div>
+                <fieldset class="choix-liste">
+                  <legend class="sr">Thèmes disponibles</legend>
+                  <label class="choix"><input type="radio" name="t1" value="clay">
+                    <span class="vign" data-theme="clay" aria-hidden="true"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach</small></span></span><span class="mini-titre">Choisissez un créneau</span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span><span>mer.</span></span><span class="mini-creneaux"><span>9 h</span><span class="on">11 h</span><span>15 h</span></span></span></span>
+                    <span><span class="nom">Argile <span class="tag tag-cur">Thème actuel</span></span><span class="desc">Chaleureux&nbsp;: terre cuite et formes rondes.</span></span>
+                    <span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+                  <label class="choix on"><input type="radio" name="t1" value="night-saffron" checked>
+                    <span class="vign" data-theme="night-saffron" aria-hidden="true"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach</small></span></span><span class="mini-titre">Choisissez un créneau</span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span><span>mer.</span></span><span class="mini-creneaux"><span>9 h</span><span class="on">11 h</span><span>15 h</span></span></span></span>
+                    <span><span class="nom">Nuit et safran</span><span class="desc">Calme&nbsp;: indigo profond et touche de safran.</span></span>
+                    <span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+                  <label class="choix"><input type="radio" name="t1" value="ink">
+                    <span class="vign" data-theme="ink" aria-hidden="true"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach</small></span></span><span class="mini-titre">Choisissez un créneau</span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span><span>mer.</span></span><span class="mini-creneaux"><span>9 h</span><span class="on">11 h</span><span>15 h</span></span></span></span>
+                    <span><span class="nom">Encre</span><span class="desc">Sobre&nbsp;: noir et blanc, lignes nettes.</span></span>
+                    <span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+                </fieldset>
+                <div class="actions">
+                  <button class="btn btn-primary" type="button">Appliquer ce thème</button>
+                  <p class="small muted">Vos clients le verront à leur prochaine visite.</p>
+                </div>
+              </div>
+              <section class="apercu" aria-labelledby="ap1">
+                <h2 class="h2" id="ap1">Aperçu de la page de vos clients</h2>
+                <p class="small muted">Vos menus et votre agenda prendront aussi ce thème.</p>
+                <div class="apercu-tel" data-theme="night-saffron" role="img" aria-label="Aperçu de votre page avec le thème Nuit et safran">
+                  <div class="mini">
+                    <div class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach en prise de parole</small></span></div>
+                    <span class="mini-acc"></span>
+                    <p class="mini-titre" style="font-size:1.2em">Choisissez un créneau</p>
+                    <div class="mini-jours"><span>lun.<br>21</span><span class="on">mar.<br>22</span><span>mer.<br>23</span><span>jeu.<br>24</span></div>
+                    <div class="mini-creneaux"><span>9 h 45</span><span>10 h 30</span><span class="on">11 h 15</span><span>14 h 45</span><span>15 h 30</span><span>16 h 15</span></div>
+                    <span class="mini-btn" style="margin-top:auto">Continuer</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </main>
+        </div>
+      </div>
+      <p class="legende">La carte choisie a un bord épais et une coche pleine&nbsp;: on ne dépend pas de la couleur. «&nbsp;Thème actuel&nbsp;» est écrit sur Argile. Le menu de gauche et le bouton restent en Argile&nbsp;: rien n'a encore changé. Chaque miniature est une vraie page réduite, dessinée dans son thème (cachée au lecteur d'écran)&nbsp;; l'aperçu de droite a un texte de remplacement.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1b. Juste après «&nbsp;Appliquer ce thème&nbsp;»&nbsp;: tout l'espace passe en Nuit et safran, sans recharger, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/reglages/theme</div></div>
+        <div class="ecran pro-desk" data-theme="night-saffron" lang="fr" dir="ltr">
+          <nav class="side" aria-label="Menu principal">
+            <a class="logo" href="#" aria-label="Rendo, votre agenda"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a>
+            <ul class="nav">
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien</a></li>
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</a></li>
+            </ul>
+            <a class="me" href="#"><span class="avatar" aria-hidden="true">NT</span><span>Nadia Tazi</span></a>
+          </nav>
+          <main class="main">
+            <a class="link retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Réglages</a>
+            <div><h1 class="h1">Thème</h1><p class="muted">Choisissez l'allure de votre espace et de la page de vos clients.</p></div>
+            <p class="msg msg-ok" role="status" tabindex="-1" style="max-width:44em"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Thème «&nbsp;Nuit et safran&nbsp;» appliqué. Vos clients le verront à leur prochaine visite.</span></p>
+            <div class="zone">
+              <div>
+                <fieldset class="choix-liste">
+                  <legend class="sr">Thèmes disponibles</legend>
+                  <label class="choix"><input type="radio" name="t2" value="clay">
+                    <span class="vign" data-theme="clay" aria-hidden="true"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach</small></span></span><span class="mini-titre">Choisissez un créneau</span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span><span>mer.</span></span><span class="mini-creneaux"><span>9 h</span><span class="on">11 h</span><span>15 h</span></span></span></span>
+                    <span><span class="nom">Argile</span><span class="desc">Chaleureux&nbsp;: terre cuite et formes rondes.</span></span>
+                    <span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+                  <label class="choix on"><input type="radio" name="t2" value="night-saffron" checked>
+                    <span class="vign" data-theme="night-saffron" aria-hidden="true"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach</small></span></span><span class="mini-titre">Choisissez un créneau</span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span><span>mer.</span></span><span class="mini-creneaux"><span>9 h</span><span class="on">11 h</span><span>15 h</span></span></span></span>
+                    <span><span class="nom">Nuit et safran <span class="tag tag-cur">Thème actuel</span></span><span class="desc">Calme&nbsp;: indigo profond et touche de safran.</span></span>
+                    <span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+                  <label class="choix"><input type="radio" name="t2" value="ink">
+                    <span class="vign" data-theme="ink" aria-hidden="true"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach</small></span></span><span class="mini-titre">Choisissez un créneau</span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span><span>mer.</span></span><span class="mini-creneaux"><span>9 h</span><span class="on">11 h</span><span>15 h</span></span></span></span>
+                    <span><span class="nom">Encre</span><span class="desc">Sobre&nbsp;: noir et blanc, lignes nettes.</span></span>
+                    <span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+                </fieldset>
+                <div class="actions"><p class="actuel-msg">C'est votre thème actuel.</p></div>
+              </div>
+              <section class="apercu" aria-labelledby="ap2">
+                <h2 class="h2" id="ap2">Aperçu de la page de vos clients</h2>
+                <p class="small muted">Vos menus et votre agenda prendront aussi ce thème.</p>
+                <div class="apercu-tel" data-theme="night-saffron" role="img" aria-label="Aperçu de votre page avec le thème Nuit et safran">
+                  <div class="mini">
+                    <div class="mini-pro"><span class="mini-av">NT</span><span><b>Nadia Tazi</b><small>Coach en prise de parole</small></span></div>
+                    <span class="mini-acc"></span>
+                    <p class="mini-titre" style="font-size:1.2em">Choisissez un créneau</p>
+                    <div class="mini-jours"><span>lun.<br>21</span><span class="on">mar.<br>22</span><span>mer.<br>23</span><span>jeu.<br>24</span></div>
+                    <div class="mini-creneaux"><span>9 h 45</span><span>10 h 30</span><span class="on">11 h 15</span><span>14 h 45</span><span>15 h 30</span><span>16 h 15</span></div>
+                    <span class="mini-btn" style="margin-top:auto">Continuer</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </main>
+        </div>
+      </div>
+      <p class="legende">Le menu, les cartes et les boutons ont changé d'un coup. Le message vert reçoit le focus et est lu. «&nbsp;Thème actuel&nbsp;» est passé sur Nuit et safran&nbsp;; à la place du bouton, «&nbsp;C'est votre thème actuel.&nbsp;» Seul le logo Rendo garde ses couleurs (il n'appartient à aucun thème).</p>
+    </figure>
+  </div>
+
+  <h2 class="section">2. Téléphone</h2>
+  <p class="section-note">Écran secondaire ouvert depuis les Réglages&nbsp;: flèche retour, pas de menu du bas. Les miniatures servent d'aperçu. Le bouton est en bas, pleine largeur, et n'apparaît que si la carte choisie n'est pas le thème actuel.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Arrivée sur l'écran, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Thème</h1></header>
+        <main class="content">
+          <p class="muted">Choisissez l'allure de votre espace et de la page de vos clients.</p>
+          <fieldset class="choix-liste"><legend class="sr">Thèmes disponibles</legend>
+            <label class="choix on"><input type="radio" name="t3" checked><span class="vign" data-theme="clay" aria-hidden="true" style="width:5.5em"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span></span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span></span><span class="mini-creneaux"><span class="on">11 h</span><span>15 h</span></span></span></span><span><span class="nom">Argile <span class="tag tag-cur">Thème actuel</span></span><span class="desc">Chaleureux&nbsp;: terre cuite et formes rondes.</span></span><span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+            <label class="choix"><input type="radio" name="t3"><span class="vign" data-theme="night-saffron" aria-hidden="true" style="width:5.5em"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span></span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span></span><span class="mini-creneaux"><span class="on">11 h</span><span>15 h</span></span></span></span><span><span class="nom">Nuit et safran</span><span class="desc">Calme&nbsp;: indigo profond et touche de safran.</span></span><span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+            <label class="choix"><input type="radio" name="t3"><span class="vign" data-theme="ink" aria-hidden="true" style="width:5.5em"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span></span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span></span><span class="mini-creneaux"><span class="on">11 h</span><span>15 h</span></span></span></span><span><span class="nom">Encre</span><span class="desc">Sobre&nbsp;: noir et blanc, lignes nettes.</span></span><span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+          </fieldset>
+        </main>
+        <div class="actionbar"><p class="actuel-msg">C'est votre thème actuel.</p></div>
+      </div></div>
+      <p class="legende">À l'arrivée, le thème actuel est sélectionné&nbsp;: pas de bouton, seulement «&nbsp;C'est votre thème actuel.&nbsp;»</p>
+    </figure>
+
+    <figure>
+      <figcaption>2b. «&nbsp;Encre&nbsp;» sélectionné, Argile, arabe</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="ar" dir="rtl">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="العودة إلى الإعدادات"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">المظهر</h1></header>
+        <main class="content">
+          <p class="muted">اختاروا مظهر فضائكم وصفحة زبائنكم.</p>
+          <fieldset class="choix-liste"><legend class="sr">المظاهر المتاحة</legend>
+            <label class="choix"><input type="radio" name="t4"><span class="vign" data-theme="clay" aria-hidden="true" style="width:5.5em"><span class="mini"><span class="mini-pro"><span class="mini-av">ن ت</span></span><span class="mini-jours"><span>اثنين</span><span class="on">ثلاثاء</span></span><span class="mini-creneaux"><span class="on">11:00</span></span></span></span><span><span class="nom">صلصال <span class="tag tag-cur">المظهر الحالي</span></span><span class="desc">دافئ: لون الطين وأشكال مستديرة.</span></span><span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+            <label class="choix"><input type="radio" name="t4"><span class="vign" data-theme="night-saffron" aria-hidden="true" style="width:5.5em"><span class="mini"><span class="mini-pro"><span class="mini-av">ن ت</span></span><span class="mini-jours"><span>اثنين</span><span class="on">ثلاثاء</span></span><span class="mini-creneaux"><span class="on">11:00</span></span></span></span><span><span class="nom">ليل وزعفران</span><span class="desc">هادئ: نيلي عميق ولمسة زعفران.</span></span><span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+            <label class="choix on"><input type="radio" name="t4" checked><span class="vign" data-theme="ink" aria-hidden="true" style="width:5.5em"><span class="mini"><span class="mini-pro"><span class="mini-av">ن ت</span></span><span class="mini-jours"><span>اثنين</span><span class="on">ثلاثاء</span></span><span class="mini-creneaux"><span class="on">11:00</span></span></span></span><span><span class="nom">حبر</span><span class="desc">بسيط: أبيض وأسود وخطوط واضحة.</span></span><span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+          </fieldset>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">تطبيق هذا المظهر</button><p class="small muted" style="text-align:center">سيراه زبائنكم في زيارتهم القادمة.</p></div>
+      </div></div>
+      <p class="legende">Les miniatures montrent la page arabe (initiales «&nbsp;ن ت&nbsp;», jours en arabe). Le bouton apparaît dès qu'une autre carte est choisie.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2c. Pendant l'application, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Thème</h1></header>
+        <main class="content">
+          <p class="muted small">… (cartes, «&nbsp;Encre&nbsp;» sélectionné)</p>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button" aria-busy="true">Application du thème…</button><p class="small muted" style="text-align:center">Vos clients le verront à leur prochaine visite.</p></div>
+      </div></div>
+      <p class="legende">Le bouton dit ce qui se passe&nbsp;; un second appui ne renvoie rien. Ensuite, tout l'écran passe en Encre (comme 1b) avec le message vert.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2d. Après l'application, Encre, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="ink" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Thème</h1></header>
+        <main class="content">
+          <p class="msg msg-ok" role="status" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Thème «&nbsp;Encre&nbsp;» appliqué. Vos clients le verront à leur prochaine visite.</span></p>
+          <fieldset class="choix-liste"><legend class="sr">Thèmes disponibles</legend>
+            <label class="choix"><input type="radio" name="t5"><span class="vign" data-theme="clay" aria-hidden="true" style="width:5.5em"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span></span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span></span><span class="mini-creneaux"><span class="on">11 h</span></span></span></span><span><span class="nom">Argile</span><span class="desc">Chaleureux&nbsp;: terre cuite et formes rondes.</span></span><span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+            <label class="choix on"><input type="radio" name="t5" checked><span class="vign" data-theme="ink" aria-hidden="true" style="width:5.5em"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span></span><span class="mini-jours"><span>lun.</span><span class="on">mar.</span></span><span class="mini-creneaux"><span class="on">11 h</span></span></span></span><span><span class="nom">Encre <span class="tag tag-cur">Thème actuel</span></span><span class="desc">Sobre&nbsp;: noir et blanc, lignes nettes.</span></span><span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+          </fieldset>
+          <p class="muted small">… (Nuit et safran entre les deux, non montré)</p>
+        </main>
+        <div class="actionbar"><p class="actuel-msg">C'est votre thème actuel.</p></div>
+      </div></div>
+      <p class="legende">La flèche retour ramène aux Réglages, déjà en Encre, avec «&nbsp;Thème&nbsp;: Encre&nbsp;» sur la ligne.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">3. Quand ça ne va pas, police à 200&nbsp;%, petit écran</h2>
+  <div class="rangee">
+    <figure>
+      <figcaption>3a. Échec de l'application, Argile, français</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Thème</h1></header>
+        <main class="content">
+          <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Le thème n'a pas pu être changé. Réessayez dans un instant.</span></p>
+          <p class="msg msg-offline" role="status"><svg class="ic" aria-hidden="true"><use href="#i-offline"/></svg><span>Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.</span></p>
+          <p class="muted small">… (cartes&nbsp;: «&nbsp;Encre&nbsp;» reste sélectionné, «&nbsp;Argile&nbsp;» reste le thème actuel)</p>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Appliquer ce thème</button></div>
+      </div></div>
+      <p class="legende">Deux cas sur la même vue&nbsp;: erreur du serveur (framboise) ou hors ligne (gris). L'espace garde son thème, le choix n'est pas perdu&nbsp;: il suffit de rappuyer.</p>
+    </figure>
+
+    <figure>
+      <figcaption>3b. Police à 200&nbsp;%, Nuit et safran, français</figcaption>
+      <div class="tel"><div class="ecran m x2" data-theme="night-saffron" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Thème</h1></header>
+        <main class="content">
+          <fieldset class="choix-liste"><legend class="sr">Thèmes disponibles</legend>
+            <label class="choix on"><input type="radio" name="t6" checked><span class="vign" data-theme="night-saffron" aria-hidden="true" style="width:4em"><span class="mini"><span class="mini-pro"><span class="mini-av">NT</span></span><span class="mini-creneaux"><span class="on">11 h</span></span></span></span><span><span class="nom">Nuit et safran <span class="tag tag-cur">Thème actuel</span></span><span class="desc">Calme&nbsp;: indigo profond et touche de safran.</span></span><span class="rond" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></label>
+          </fieldset>
+          <p class="muted small">… la suite défile</p>
+        </main>
+      </div></div>
+      <p class="legende">La miniature passe au-dessus du texte dans chaque carte&nbsp;; la barre du bas n'est plus fixée (elle suit les cartes).</p>
+    </figure>
+
+    <figure>
+      <figcaption>3c. Nom et métier très longs dans l'aperçu «&nbsp;Encre&nbsp;» (extrait, 320&nbsp;px de large)</figcaption>
+      <div class="ecran" data-theme="clay" lang="fr" dir="ltr" style="width:320px;padding:12px;border-radius:12px;border:1px solid #C4C4CC">
+        <div class="apercu-tel" data-theme="ink" role="img" aria-label="Aperçu de votre page avec le thème Encre">
+          <div class="mini" style="min-height:0">
+            <div class="mini-pro"><span class="mini-av">CA</span><span><b style="overflow-wrap:anywhere">Cabinet Atlas de traduction juridique et assermentée</b><small>Traductrice assermentée près la cour d'appel de Rabat</small></span></div>
+            <p class="mini-titre" style="font-size:1.2em">Choisissez un créneau</p>
+            <span class="mini-btn">Continuer</span>
+          </div>
+        </div>
+      </div>
+      <p class="legende">Le nom (60 caractères) et le métier (80) passent à la ligne dans l'aperçu, comme sur la vraie page.</p>
+    </figure>
+  </div>
+</div>
+</body>
+</html>
