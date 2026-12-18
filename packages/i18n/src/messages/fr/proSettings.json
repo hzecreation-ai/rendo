@@ -15,6 +15,9 @@
   "link": {
     "label": "Votre lien"
   },
+  "theme": {
+    "label": "Thème"
+  },
   "language": {
     "hint": "Elle sert aussi au message proposé quand vous partagez votre lien.",
     "switchLabel": "(passer en arabe)",
