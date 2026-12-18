@@ -1,6 +1,6 @@
 # Ticket 051 — Garde-fou des aperçus de thème (ThemePreviewScope réservé à P10)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
