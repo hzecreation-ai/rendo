@@ -126,6 +126,9 @@ Aucune.
 - 2026-12-18, porteur (décision 51) : « ok on ecrit le delai ». Le délai est écrit sur la page publique : `accountDeletion.noAccess.body` se termine par « Nous le supprimerons dans les 10 jours. » (ar « سنحذفه خلال 10 أيام. »). Remplace la proposition du PO de ne pas l'écrire.
 - 2026-12-18, PO : le message `proAccount.deletionInProgress` ne s'affiche **qu'après** la preuve de l'adresse (code e-mail ou Google) : on ne révèle pas à un inconnu qu'un compte existe.
 
+### Décision du porteur sur le contact
+- 2026-12-18, porteur : **adresse de contact** = son e-mail actuel, pour l’instant (à remplacer par `contact@rendo.ma` quand le domaine sera pris). Elle n’est écrite dans **aucun fichier du dépôt** (dépôt public) : c’est un réglage du site, `CONTACT_EMAIL`, saisi par le porteur dans Render ; en local et dans les tests, une adresse fictive. Le code lit ce réglage pour remplir `{contact}`.
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés
