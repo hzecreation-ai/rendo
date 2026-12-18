@@ -1139,6 +1139,21 @@ Fichiers : `apps/web/src/navigation/navigation-progress-store.test.ts` (unitaire
 
 Non couvert : essai sur le téléphone Android du porteur en 3G (CA5), appli Android, plein soleil, assombrissement forcé par le téléphone, TalkBack/VoiceOver réels ; lien `<a>` ordinaire qui ne quitte pas la page (téléchargement, arrêt par l'utilisateur) : aucun dans l'espace aujourd'hui.
 
+### 7.40 Icônes du site (ticket 053) — identité du produit (décisions 22 et 29), `docs/design/logo.md`
+Fichiers : `apps/web/src/app-icons.test.ts` (unitaire, 5 cas), `e2e/tests/icones-du-site.spec.ts` (4 projets), `e2e/tests/captures-053.spec.ts` (captures, hors CI, `CAPTURES_DIR`). Les icônes sont des fichiers statiques de `apps/web/src/app/` (conventions de Next.js), refaits par `node scripts/build-icons.mjs` depuis `apps/web` ; le script doit redonner des fichiers identiques (vérifié par la QA le 2026-12-18 : `git status` vide après exécution).
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| T053-01 | adresses servies (CA3, CA5) | `/icon.svg` `image/svg+xml`, `/favicon.ico` `image/x-icon` (2 images), `/apple-icon.png` `image/png` 180 × 180 ; statiques au build, avant `[slug]`, sans base | e2e + build |
+| T053-02 | déclaration sur chaque page (CA1, CA2) | `link rel=icon` = `/favicon.ico` et `/icon.svg`, `apple-touch-icon` = `/apple-icon.png` : présentation, connexion, page publique (Nuit et safran), rendez-vous du client, « introuvable », en fr et en ar | e2e (QA : contre-épreuve, `apple-icon.png` retiré → 5 tests en échec) |
+| T053-03 | même icône quel que soit le thème (CA4) | `/pro`, `/pro/clients`, `/pro/reglages` en Argile et en Encre ; couleurs écrites, ni `var(` ni `currentColor` | e2e + unitaire |
+| T053-04 | dessin conforme au script | `icon.svg` = `iconSvg(tab32)` ; trait et point plus gros que le symbole aux petites tailles | unitaire (QA : contre-épreuve, trait 7 → 5 → échec) |
+| T053-05 | `.ico` | 16 et 32 px, PNG de la bonne taille ; assemblage de `packIco` | unitaire |
+| T053-06 | écran d'accueil d'iPhone (CA2) | 180 × 180, opaque (alpha 255 partout, PNG décodé par la QA), fond `#5B2A63`, trait `#F6F1E9` | unitaire + contrôle QA |
+| T053-07 | adresse sondée par Safari | `/apple-touch-icon.png` reste « introuvable » (404, identité du produit), refusée par la forme sans base | e2e (`adresse-inconnue.spec.ts`) |
+
+Non couvert : vrai onglet de navigateur (captures à barre reconstituée), ordinateur du porteur, onglet sombre, écran d'accueil d'un iPhone réel ; lisibilité à 16 px (risque « cible » de logo.md) à juger à l'œil.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

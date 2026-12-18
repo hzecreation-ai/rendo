@@ -1,6 +1,6 @@
 # Ticket 053 — Icône Rendo dans l'onglet du navigateur
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -45,6 +45,51 @@ Fait le 2026-12-18.
 - À 16 px, la boucle et le point restent lisibles, mais le croisement en haut à droite est petit (logo.md signalait le risque « cible ») : à juger sur un vrai écran.
 - Icônes Android et site installable : hors périmètre (ticket 025).
 
-## Revue + QA
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. Les cinq critères sont tenus ; icônes statiques, conformes à logo.md, identiques à ce que produit le script, sans dépendance ajoutée.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert (format, lint, types, build). Tests unitaires et d'intégration : web 716, domain 529, db 269, i18n 165, integrations 130, jobs 40, e2e (vitest) 71 ; 0 échec.
+- e2e liés (`E2E_PORT=3621`, 4 projets) : `icones-du-site.spec.ts` et `adresse-inconnue.spec.ts` : 88 réussis, 8 sautés (prévus par le fichier), 0 échec.
+
+### Critères d'acceptation
+- CA1 : ✅ `icon.svg` (dessin simplifié, carré crème arrondi) et `favicon.ico` (16 + 32) déclarés sur présentation, connexion, espace du pro (`/pro`, `/pro/clients`, `/pro/reglages`), page publique, rendez-vous du client, « introuvable », en fr et en ar (e2e).
+- CA2 : ✅ `apple-icon.png` 180 × 180 ; PNG décodé par la QA : opaque partout (alpha 255), fond `#5B2A63`, trait `#F6F1E9`.
+- CA3 : ✅ les trois adresses sont statiques au build (`○ /icon.svg`, `○ /apple-icon.png`, `favicon.ico` prérendu dans `.next/server/app`), servies avant `[slug]` ; `proxy.ts` ne les couvre pas (`matcher` limité à `/pro`, `/rdv`, `/visio`) ; `favicon.ico`, `icon`, `apple-icon` restent des mots réservés (`slug.ts`).
+- CA4 : ✅ couleurs écrites en dur, ni `var(` ni `currentColor` (unitaire) ; même déclaration en Argile, Encre et Nuit et safran (e2e).
+- CA5 : ✅ `icones-du-site.spec.ts` : 200 et types `image/svg+xml`, `image/x-icon`, `image/png`.
+
+### Autres points vérifiés
+- Couleurs conformes à `docs/design/logo.md` (prune `#5B2A63`, crème `#F6F1E9`, petit carré crème aux petites tailles, fond plein pour l'iPhone) ; tracé et point repris à l'identique de `landing/logo-symbol.tsx`.
+- Fichiers générés : `node scripts/build-icons.mjs` relancé dans le worktree QA → `git status` vide, octets identiques.
+- Aucune dépendance ajoutée (`package.json` et `pnpm-lock.yaml` inchangés) ; PNG dessinés par `next/og`.
+- `adresse-inconnue.spec.ts` : intention gardée (adresse d'un niveau qui ne peut pas être un lien → « introuvable » à l'identité du produit, sans base) ; `/favicon.ico` remplacé par `/apple-touch-icon.png`, qui contient aussi un point et reste refusé par la forme.
+
+### Conditions de vérification
+- fr et ar : ✅ ; trois thèmes : ✅ ; Chromium et WebKit, téléphone et ordinateur : ✅ (4 projets e2e). Police agrandie, hors ligne, états vide/erreur : sans objet (aucun texte ni écran ajouté).
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- `apps/web/src/app-icons.test.ts` : le test de CA2 vérifie le SVG source, pas l'opacité du PNG produit, et les PNG ne sont pas comparés au script en CI (rendu de `next/og`). Contrôlé à la main par la QA ; acceptable.
+- À 16 px, le croisement du trait en haut à droite se perd presque (capture `icones-agrandies.png`) : l'icône peut rappeler une cible, risque déjà signalé par logo.md. À juger par le porteur sur un vrai onglet.
+
+### Petites corrections faites par la QA (commit séparé)
+- `apps/web/scripts/build-icons.mjs` : le commentaire citait `icons.test.ts` au lieu de `src/app-icons.test.ts`.
+
+### Tests ajoutés par la QA
+- Aucun ; cas de test notés dans `docs/tests.md` (7.40).
+
+### Contre-épreuves
+- `icon.svg` : `stroke-width="7"` → `"5"` → le test unitaire « icon.svg est le dessin simplifié du script » échoue ; annulé, `git diff` vide.
+- `apple-icon.png` supprimé, site reconstruit → les 5 tests de `icones-du-site.spec.ts` (chromium-desktop) échouent ; fichier restauré, `git diff` vide.
+
+### Non vérifié
+- Vrai onglet de navigateur (les captures ont une barre d'onglets reconstituée), onglet sombre, ordinateur du porteur.
+- Écran d'accueil d'un iPhone réel. **Non vérifié sur appareil.**
 
 ## PR
