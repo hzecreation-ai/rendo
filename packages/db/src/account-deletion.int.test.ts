@@ -341,6 +341,35 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     });
   });
 
+  it("QA : le compte client relié à une fiche du professionnel effacé reste, avec ses sessions et ses fiches ailleurs", async () => {
+    const clientUser = await db.user.create({
+      data: { name: "", email: `client-${randomUUID()}@example.com`, emailVerified: true },
+    });
+    await db.client.update({ where: { id: client.id }, data: { userId: clientUser.id } });
+    await addSession(clientUser.id);
+    const other = await createTestProfessional(db);
+    const elsewhere = await forProfessional(db, other.id).findOrCreateClient({
+      displayName: "Salma Bennani",
+      phoneE164: uniquePhone(),
+    });
+    await db.client.update({ where: { id: elsewhere.id }, data: { userId: clientUser.id } });
+    await appointmentAt(60 * 5);
+    await scope.requestAccountDeletion(NOW);
+    await db.reminder.updateMany({
+      where: { appointment: { professionalId: pro.id }, kind: "CANCELLED_BY_PROFESSIONAL" },
+      data: { status: "SENT", sentAt: minutesFromNow(5) },
+    });
+
+    expect(await eraseDueAccountsForJob(db, minutesFromNow(10))).toBe(1);
+
+    expect(await db.client.count({ where: { id: client.id } })).toBe(0);
+    expect(await db.user.count({ where: { id: clientUser.id } })).toBe(1);
+    expect(await db.session.count({ where: { userId: clientUser.id } })).toBe(1);
+    expect(await db.client.findUniqueOrThrow({ where: { id: elsewhere.id } })).toMatchObject({
+      userId: clientUser.id,
+    });
+  });
+
   it("CA5 : après l'effacement, la même adresse et le même numéro créent un compte neuf, sans donnée ancienne", async () => {
     const declaredPhone = `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
     await db.professional.update({ where: { id: pro.id }, data: { declaredPhoneE164: declaredPhone } });
