@@ -1,6 +1,6 @@
 # Ticket 045 — Message prérempli de « Votre lien » dans la langue du compte
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
