@@ -1,6 +1,6 @@
 # Ticket 021-f — Réponse du client et état des rappels visibles dans l'agenda
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
