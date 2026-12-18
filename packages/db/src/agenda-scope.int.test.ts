@@ -67,7 +67,17 @@ describe("listAgendaAppointments", () => {
     expect(list.map((item) => item.id)).toEqual([mine.id, cancelled.id]);
     expect(list[1]).toMatchObject({ status: "CANCELLED", cancelledBy: "CLIENT" });
     expect(Object.keys(list[0]!).sort()).toEqual(
-      ["cancelledBy", "createdAt", "displayName", "endsAt", "id", "mode", "startsAt", "status"].sort(),
+      [
+        "cancelledBy",
+        "createdAt",
+        "displayName",
+        "endsAt",
+        "hasFailedMessage",
+        "id",
+        "mode",
+        "startsAt",
+        "status",
+      ].sort(),
     );
     expect(JSON.stringify(list)).not.toContain("+212");
   });
@@ -92,6 +102,32 @@ describe("listAgendaAppointments", () => {
     expect(
       JSON.stringify(await a.scope.listAgendaAppointments({ from: DAY_FROM, to: DAY_TO })),
     ).not.toContain("Yasmine");
+  });
+
+  // Ticket 021-f : étiquette « Message en échec » de l'agenda.
+  it("signale un rendez-vous dont un message est en échec, et seulement celui-là", async () => {
+    const failed = await appointment(a, "2031-03-10T09:00:00Z");
+    const fine = await appointment(a, "2031-03-10T10:00:00Z");
+    for (const [appointmentId, status] of [
+      [failed.id, "FAILED"],
+      [fine.id, "SENT"],
+    ] as const) {
+      await db.reminder.create({
+        data: {
+          appointmentId,
+          kind: "DAY_BEFORE",
+          status,
+          locale: "fr",
+          templateName: "rappel_sur_place",
+          dueAt: new Date("2031-03-09T09:00:00Z"),
+        },
+      });
+    }
+    const list = await a.scope.listAgendaAppointments({ from: DAY_FROM, to: DAY_TO });
+    expect(list.map((item) => [item.id, item.hasFailedMessage])).toEqual([
+      [failed.id, true],
+      [fine.id, false],
+    ]);
   });
 });
 

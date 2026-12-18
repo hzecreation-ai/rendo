@@ -24,6 +24,7 @@ function appointment(
     cancelledBy: null,
     createdAt: new Date("2026-12-01T10:00:00Z"),
     displayName: `Client ${id}`,
+    hasFailedMessage: false,
     ...overrides,
   };
 }
@@ -116,6 +117,37 @@ describe("loadAgenda", () => {
     });
     const hidden = await loadAgenda({ ...base, scope, locale: "fr" });
     expect(hidden.appointments.every((item) => !item.isVideoOpen)).toBe(true);
+  });
+
+  it("« Message en échec » (ticket 021-f) : à venir et non annulé, seulement avec l'interrupteur allumé", async () => {
+    // Maintenant 14 h 05.
+    const scope = fakeScope({
+      appointments: [
+        appointment("a-venir", "2026-12-15T16:00:00Z", { hasFailedMessage: true }),
+        appointment("confirme", "2026-12-15T17:00:00Z", { status: "CONFIRMED", hasFailedMessage: true }),
+        appointment("sans-echec", "2026-12-15T18:00:00Z"),
+        appointment("commence", "2026-12-15T14:00:00Z", { hasFailedMessage: true }),
+        appointment("passe", "2026-12-15T09:00:00Z", { hasFailedMessage: true }),
+        appointment("annule", "2026-12-15T19:00:00Z", {
+          status: "CANCELLED",
+          cancelledBy: "PROFESSIONAL",
+          hasFailedMessage: true,
+        }),
+      ],
+    });
+    const failedById = (items: { id: string; isMessageFailed: boolean }[]) =>
+      Object.fromEntries(items.map((item) => [item.id, item.isMessageFailed]));
+    const visible = await loadAgenda({ ...base, scope, locale: "fr", isRemindersVisible: true });
+    expect(failedById(visible.appointments)).toEqual({
+      "a-venir": true,
+      confirme: true,
+      "sans-echec": false,
+      commence: false,
+      passe: false,
+      annule: false,
+    });
+    const hidden = await loadAgenda({ ...base, scope, locale: "fr" });
+    expect(hidden.appointments.every((item) => !item.isMessageFailed)).toBe(true);
   });
 
   it("heures en arabe : « 09:00 », date « الثلاثاء 15 دجنبر »", async () => {

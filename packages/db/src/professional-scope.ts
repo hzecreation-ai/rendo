@@ -131,21 +131,34 @@ export type AgendaAppointment = {
   cancelledBy: CancelledBy | null;
   createdAt: Date;
   displayName: string;
+  /** Au moins un message WhatsApp de ce rendez-vous est `FAILED` (étiquette « Message en échec », ticket 021-f). */
+  hasFailedMessage: boolean;
+};
+
+/** Un message WhatsApp d'un rendez-vous, tel que la carte « Messages WhatsApp » de P6 le montre (ticket 021-f). */
+export type ProAppointmentMessage = {
+  kind: ReminderKind;
+  status: ReminderStatus;
+  dueAt: Date;
+  sentAt: Date | null;
+  /** Cause d'un échec (`NOT_ON_WHATSAPP`, code de Meta…) ; jamais montrée telle quelle. */
+  errorCode: string | null;
 };
 
 /**
  * Rendez-vous tel que l'écran P6 le montre à son professionnel (ticket 018) : celui de l'agenda, plus le numéro du
  * client (CA5 : en entier, pour son professionnel seulement), l'instant de l'annulation, la fiche du client, la
- * langue du rendez-vous et la présence d'un message en échec (avertissement de la confirmation).
+ * langue du rendez-vous ; et (ticket 021-f) l'instant de la confirmation et ses messages WhatsApp.
  */
 export type ProAppointmentDetail = AgendaAppointment & {
   cancelledAt: Date | null;
+  confirmedAt: Date | null;
   clientId: string;
   phoneE164: string;
   /** Langue du rendez-vous (`getAppointmentLocale`) ; `null` si elle est inconnue. */
   locale: Locale | null;
-  /** Au moins un message WhatsApp de ce rendez-vous est `FAILED`. */
-  hasFailedMessage: boolean;
+  /** Messages enregistrés, dans l'ordre de la base (l'écran les range avec `sortProMessages`). */
+  messages: ProAppointmentMessage[];
 };
 
 /**
@@ -164,9 +177,14 @@ const AGENDA_APPOINTMENT_SELECT = {
   cancelledBy: true,
   createdAt: true,
   bookedName: true,
+  // Un seul message en échec suffit à l'étiquette (ticket 021-f).
+  reminders: { where: { status: "FAILED" as const }, select: { status: true }, take: 1 },
 } as const;
 
-type AgendaAppointmentRow = Omit<AgendaAppointment, "displayName"> & { bookedName: string };
+type AgendaAppointmentRow = Omit<AgendaAppointment, "displayName" | "hasFailedMessage"> & {
+  bookedName: string;
+  reminders: readonly { status: ReminderStatus }[];
+};
 
 /**
  * Nom affiché d'un rendez-vous dans l'agenda : **seule** fonction qui le choisit (ticket 016-a, CA3 ; S-037).
@@ -178,7 +196,7 @@ function agendaDisplayNameOf(row: AgendaAppointmentRow): string {
 }
 
 function toAgendaAppointment(row: AgendaAppointmentRow): AgendaAppointment {
-  const { id, startsAt, endsAt, mode, status, cancelledBy, createdAt } = row;
+  const { id, startsAt, endsAt, mode, status, cancelledBy, createdAt, reminders } = row;
   return {
     id,
     startsAt,
@@ -188,6 +206,7 @@ function toAgendaAppointment(row: AgendaAppointmentRow): AgendaAppointment {
     cancelledBy,
     createdAt,
     displayName: agendaDisplayNameOf(row),
+    hasFailedMessage: reminders.some((reminder) => reminder.status === "FAILED"),
   };
 }
 
@@ -399,20 +418,29 @@ export function forProfessional(db: DbClient, professionalId: string) {
         select: {
           ...AGENDA_APPOINTMENT_SELECT,
           cancelledAt: true,
+          confirmedAt: true,
           clientId: true,
           client: { select: { phoneE164: true } },
-          reminders: { where: { status: "FAILED" }, select: { id: true }, take: 1 },
+          // Tous les messages (ticket 021-f) ; l'étiquette d'échec est tirée de la même liste.
+          reminders: { select: { kind: true, status: true, dueAt: true, sentAt: true, errorCode: true } },
         },
       });
       if (!row) return null;
-      const { cancelledAt, clientId, client, reminders, ...agendaRow } = row;
+      const { cancelledAt, confirmedAt, clientId, client, ...agendaRow } = row;
       return {
         ...toAgendaAppointment(agendaRow),
         cancelledAt,
+        confirmedAt,
         clientId,
         phoneE164: client.phoneE164,
         locale: await getAppointmentLocale(db, appointmentId),
-        hasFailedMessage: reminders.length > 0,
+        messages: agendaRow.reminders.map(({ kind, status, dueAt, sentAt, errorCode }) => ({
+          kind,
+          status,
+          dueAt,
+          sentAt,
+          errorCode,
+        })),
       };
     },
 
