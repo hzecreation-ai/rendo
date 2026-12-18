@@ -36,7 +36,7 @@ Le professionnel veut **retrouver un client** (pour revoir quand il est venu, co
 | Recherche avec résultat | Liste filtrée, « 1 résultat », « Effacer la recherche » | 1b |
 | Recherche sans résultat | « Aucun client ne correspond à « Karim ». » et « Effacer la recherche » ; les cases du haut sont cachées pendant la recherche | 3b |
 | Aucun client | Dessin, titre, phrase, « Partager votre lien » ; ni cases ni recherche | 3a |
-| Chargement | Squelette (cases et lignes) | 3c |
+| Chargement | ~~Squelette (cases et lignes)~~ *Remplacé le 2026-12-18 (ticket 046)* : l'écran d'avant reste affiché, fine barre du thème en haut ; aucun squelette, ni pendant une recherche ni pendant « Voir plus » (`indicateur-de-chargement.md`) | 3c |
 | Erreur au chargement | Encadré d'erreur, « Réessayer » plein | 3d |
 | Hors ligne | Encadré gris ; la liste déjà affichée reste visible | 3d |
 | Après suppression d'un client (035) | Message vert « La fiche de {client} est supprimée. » qui reçoit le focus ; nombres recalculés | 2c (Encre fr) |
@@ -131,3 +131,4 @@ Mots « aujourd'hui », « demain » et format des jours : ceux de l'agenda (P5)
 
 ## Historique
 - 2026-12-18 — création (designer).
+- 2026-12-18 — état « Chargement » remplacé par la barre commune du ticket 046 ; planche 3c refaite (designer).

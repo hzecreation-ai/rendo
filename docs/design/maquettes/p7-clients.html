@@ -63,6 +63,14 @@ figure.large .legende{max-width:110ch}
 .msg-ok{background:var(--color-success-bg);border-color:var(--color-success)}.msg-ok>.ic{color:var(--color-success)}
 .msg-offline{background:var(--color-cancelled-bg);border-color:var(--color-cancelled)}.msg-offline>.ic{color:var(--color-cancelled)}
 .skel{display:block;background:var(--color-border);border-radius:8px;height:1em}
+/* Barre de chargement commune (ticket 046, indicateur-de-chargement.md) */
+.ecran.avec-barre{position:relative}
+.nav-progress{position:absolute;inset-block-start:0;inset-inline:0;height:4px;background:var(--color-primary-soft);overflow:hidden;z-index:5}
+.nav-progress::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:34%;background:var(--color-primary);animation:nav-progress 1.2s ease-in-out infinite}
+[dir="rtl"] .nav-progress::before{animation-name:nav-progress-rtl}
+@keyframes nav-progress{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+@keyframes nav-progress-rtl{from{transform:translateX(100%)}to{transform:translateX(-300%)}}
+@media (prefers-reduced-motion:reduce){.nav-progress::before{animation:none;width:100%}}
 .card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:1.25em}
 .avatar{width:2.75em;height:2.75em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none}
 .pro-desk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:640px}
@@ -141,6 +149,8 @@ figure.large .legende{max-width:110ch}
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -418,25 +428,27 @@ figure.large .legende{max-width:110ch}
     </figure>
 
     <figure>
-      <figcaption>3c. Chargement, Nuit et safran, français</figcaption>
-      <div class="tel"><div class="ecran m" data-theme="night-saffron" lang="fr" dir="ltr">
-        <header class="topbar"><h1 class="h1">Vos clients</h1></header>
-        <main class="content" aria-busy="true">
-          <p class="sr">Chargement…</p>
-          <div class="card" style="padding:1em"><span class="skel" style="width:40%"></span><div class="tiles" style="margin-top:.75em"><span class="skel" style="height:3.5em"></span><span class="skel" style="height:3.5em"></span><span class="skel" style="height:3.5em"></span></div></div>
-          <span class="skel" style="height:3.25em"></span>
-          <div class="liste" style="padding:1em;display:flex;flex-direction:column;gap:1.25em">
-            <span class="skel" style="width:60%"></span><span class="skel" style="width:40%"></span><span class="skel" style="width:70%"></span><span class="skel" style="width:35%"></span><span class="skel" style="width:55%"></span>
-          </div>
+      <figcaption>3c. Chargement : appui sur « Clients » depuis l'agenda, réseau lent, Nuit et safran, français <em>(refaite le 2026-12-18, ticket 046)</em></figcaption>
+      <div class="tel"><div class="ecran m avec-barre" data-theme="night-saffron" lang="fr" dir="ltr">
+        <div class="nav-progress" aria-hidden="true" data-testid="nav-progress"></div>
+        <p class="sr" role="status">Chargement…</p>
+        <header class="topbar"><h1 class="h1">Votre agenda</h1></header>
+        <main class="content">
+          <p class="h2">Aujourd'hui, mardi 15 décembre</p>
+          <ul class="liste">
+            <li><a class="cli" href="#"><span class="cli-nom">9 h 00 – 10 h 00</span><span class="cli-nb">Salma Bennani</span><span class="cli-date"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Sur place · Confirmé</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="cli" href="#"><span class="cli-nom">16 h 00 – 17 h 00</span><span class="cli-nb">Youssef El Idrissi</span><span class="cli-date"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio · Confirmé</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="cli" href="#"><span class="cli-nom">18 h 00 – 19 h 00</span><span class="cli-nb">Imane Chraïbi</span><span class="cli-date"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Visio · Réservé</span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+          </ul>
         </main>
         <nav aria-label="Menu principal"><ul class="tabbar">
-          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>Agenda</a></li>
-          <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>Clients</a></li>
+          <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>Agenda</a></li>
+          <li><a href="#" class="is-focus"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>Clients</a></li>
           <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span>Votre lien</a></li>
           <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>Réglages</a></li>
         </ul></nav>
       </div></div>
-      <p class="legende">Des blocs gris à la place des nombres et des lignes, jamais un écran blanc.</p>
+      <p class="legende">L'agenda (vue simplifiée) reste affiché et utilisable ; la fine barre de la couleur du thème court en haut tant que «&nbsp;Vos clients&nbsp;» n'est pas prêt, puis l'écran change d'un coup. Plus de squelette. Le menu garde «&nbsp;Agenda&nbsp;» actif jusqu'à l'arrivée (le contour montre ici le focus resté sur «&nbsp;Clients&nbsp;» après un appui au clavier). «&nbsp;Chargement…&nbsp;» n'est lu par le lecteur d'écran que si l'attente dépasse une seconde. Si l'appareil demande moins d'animations, la barre est pleine et immobile. Détail&nbsp;: <code>indicateur-de-chargement.md</code>.</p>
     </figure>
 
     <figure>

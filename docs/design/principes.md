@@ -102,6 +102,7 @@ Niveau choisi par le porteur le 2026-12-14. Il s'applique au minimum aux parcour
 - Pas de photo obligatoire : le professionnel est représenté par **ses initiales** dans une pastille.
 - Pas d'image décorative, pas de vidéo, pas d'animation lourde.
 - Pendant un chargement : des blocs gris à la place du contenu (« squelette »), jamais un écran blanc.
+- *Précisé le 2026-12-18 (ticket 046, à valider par le porteur)* : **quand on change d'écran dans l'espace du professionnel**, l'écran d'avant reste affiché et une fine barre de la couleur du thème court en haut de la fenêtre jusqu'à l'arrivée du suivant ; pas de squelette. Le squelette ne sert plus qu'à l'intérieur d'un écran déjà affiché. Détail : `maquettes/indicateur-de-chargement.md`.
 
 ## 7. Thèmes et identité du produit
 

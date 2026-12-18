@@ -37,7 +37,7 @@ Ouvrir un réglage (chaque ligne). Pas de bouton plein.
 | Retour d'un sous-écran après enregistrement | Message vert en haut, focus dessus | 2c (Encre fr) |
 | Métier vide | La ligne « Votre compte » n'affiche que le nom | — |
 | Sous-écran ouvert d'ici | Flèche « Retour aux réglages », pas de menu du bas | 3a |
-| Chargement | Squelette | 3b |
+| Chargement | ~~Squelette~~ *Remplacé le 2026-12-18 (ticket 046)* : l'écran d'avant reste affiché, fine barre du thème en haut (`indicateur-de-chargement.md`) | 3b |
 | Hors ligne / erreur en changeant de langue | Encadré gris ou framboise ; langue inchangée | 3c |
 | Police à 200 % | Icônes de début masquées, textes sur plusieurs lignes, « Menu » en haut | 3d |
 | 320 px, nom et métier très longs, lien long | Tout en entier, sur plusieurs lignes | 3e |

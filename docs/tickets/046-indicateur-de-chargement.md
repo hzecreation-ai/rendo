@@ -5,6 +5,7 @@
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
 - **Dépendances** : 019 (fusionné) ; forme de l'indicateur fixée par le designer (planches 3c et 4a à mettre à jour)
+- **Maquette** : 2026-12-18 — forme proposée par le designer, **à valider par le porteur** : `docs/design/maquettes/indicateur-de-chargement.md` (fine barre de 4 px en haut de la fenêtre, couleur du thème ; l'écran d'avant reste affiché ; plus de squelette au changement d'écran) ; planches refaites : `p7-clients.html` 3c et `p8-fiche-client.html` 4a. Points pour le PO : annonce `common.loading` seulement après 1 s d'attente ; CA3 précisé (même lien sans effet, autre lien = le dernier compte).
 - **Besoins** : ENF (simplicité, réseau mobile faible)
 - **Recette PO** : requise
 - **Branche** : `feature/046-indicateur-de-chargement`
