@@ -462,3 +462,72 @@ test.describe("indicateur de chargement (ticket 046)", () => {
     });
   }
 });
+
+// Cas ajoutés par la passe revue + QA du ticket 046 (2026-12-18).
+test.describe("indicateur de chargement : cas limites (QA 046)", () => {
+  test("« Voir plus » en bas d'une longue liste : la barre reste collée en haut de la fenêtre", async ({
+    page,
+  }) => {
+    await prepare(page, { manyClients: 60 });
+    await page.goto("/pro/clients");
+    await waitForReady(page);
+    await slowDownScreens(page, 3_000);
+    const more = page.getByRole("link", { name: "Voir plus de clients" });
+    await more.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await more.click();
+    await expectBarShape(page);
+    await expect(page.locator("#p7-list [data-list-row]")).toHaveCount(60, { timeout: 15_000 });
+    await expect(bar(page)).toHaveCount(0);
+  });
+
+  test("lien vers l'écran affiché (« Clients » depuis « Vos clients ») : aucune barre, aucune annonce", async ({
+    page,
+  }) => {
+    await prepare(page);
+    await page.goto("/pro/clients");
+    await waitForReady(page);
+    await slowDownScreens(page, 2_000);
+    await watchBar(page);
+    await menuEntry(page, "fr", TEXT.fr.clients).click();
+    await page.waitForTimeout(1_500);
+    expect((await readProbe(page)).seen).toBe(false);
+    await expect(status(page)).toBeEmpty();
+  });
+
+  test("erreur du serveur pendant l'attente : la barre ne reste pas bloquée", async ({ page }) => {
+    await prepare(page);
+    await page.goto("/pro/clients");
+    await waitForReady(page);
+    await page.route(
+      (url) => url.pathname.startsWith("/pro/clients/"),
+      async (route: Route) => {
+        const headers = route.request().headers();
+        if (headers["rsc"] === "1" && !headers["next-router-prefetch"]) {
+          await new Promise((resolve) => setTimeout(resolve, 1_000));
+          await route.fulfill({ status: 500, body: "Erreur" }).catch(() => undefined);
+          return;
+        }
+        await route.continue().catch(() => undefined);
+      },
+    );
+    await page.locator("#p7-list [data-list-row]").first().click();
+    await expect(bar(page)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(CLIENTS[0].name, { timeout: 15_000 });
+    await expect(bar(page)).toHaveCount(0);
+    await expect(status(page)).toBeEmpty();
+  });
+
+  test("pages hors de l'espace du professionnel : ni barre ni zone d'annonce", async ({ page }) => {
+    await useOwnClientIp(page);
+    const email = await signIn(page);
+    const slug = `e2e-046-qa-${randomUUID().slice(0, 8)}`;
+    createProfessionalProfile(email, "CLAY", slug);
+    for (const path of ["/", `/${slug}`]) {
+      await page.goto(path);
+      await expect(page.locator("h1").first()).toBeVisible();
+      await expect(status(page)).toHaveCount(0);
+      await expect(bar(page)).toHaveCount(0);
+    }
+  });
+});
