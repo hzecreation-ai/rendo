@@ -1,6 +1,6 @@
 # Ticket 034 — Votre compte : corriger le nom affiché et le métier (écran P11)
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #74)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -167,6 +167,37 @@ Mineur :
 - Arabe non relu par un locuteur natif.
 - Captures à valider par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (18/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : fiche, maquette P11, décision 50, fichiers de textes `fr`/`ar` (`proAccount`, `proSettings.account`, `proNav.accountLabel`) et 5 captures (P11 Argile fr et ar téléphone, Nuit et safran fr 320 px à 200 %, P9 après enregistrement fr ordinateur). Non vérifié sur appareil. Écrans déjà validés par le porteur. Aucune réserve ne bloque la PR.
+
+### Textes visibles
+- Les 13 clés de la partie « Textes exacts » sont reprises **mot pour mot** en `fr` et en `ar` (espace insécable avant le deux-points en français). Les champs reprennent bien `proProfile.*` de P2 : un seul texte, une seule règle.
+- Arabe : vouvoiement (forme en ـكم) tenu partout ; dans l'encadré, l'adresse reste lisible de gauche à droite dans la phrase arabe (capture Argile ar). Relu par le PO seulement : la relecture par un locuteur natif reste à faire avant le pilote, comme pour les autres écrans.
+- « Messages » plutôt que « rappels » dans l'encadré (choix du PO) : bien appliqué en fr et en ar.
+- Sur P9, la ligne « Votre compte » montre « {nom} · {métier} » et le message vert « Vos changements sont enregistrés. » apparaît au retour : conforme.
+
+### Règles
+- **Le lien ne change jamais** : seuls le nom et le métier sont écrits ; test QA avec `slug` glissé dans le formulaire sans effet ; l'ancienne adresse montre le nouveau nom. Conforme (règle [P], architecture 5.5).
+- **Page du lien, aperçu et rappels à venir prennent le nouveau nom** : la page et `og:title` sont vérifiés en e2e ; les rappels lisent le nom au moment de l'envoi (lu dans le code). Conforme. Note : l'aperçu déjà affiché dans une conversation WhatsApp peut garder l'ancien nom (WhatsApp le garde en mémoire) ; le texte « Les messages déjà envoyés… gardent l'ancien nom » couvre ce cas sans rien promettre de plus.
+- Seul le professionnel connecté modifie son profil ; erreurs au vouvoiement ; sans changement, retour sans message : conforme aux décisions du PO.
+- Droit de rectification (loi 09-08, art. 8, S-016) : le professionnel corrige lui-même son nom et son métier, à tout moment, gratuitement.
+
+### Écarts avec la maquette (tranchés)
+1. **Champs d'une seule ligne à 200 % (le nom long défile)** : **accepté pour ce ticket**, avec une réserve. Garder le même composant que P2 est juste. Mais cet écran sert justement à repérer une faute de frappe : à 320 px et 200 %, on ne voit que « Professionne… », ce qui gêne la personne qui agrandit le texte. Petit ticket de suite proposé (ci-dessous), **P2 et P11 ensemble**. Peut attendre : la saisie reste possible et juste.
+2. **Icône « information » au lieu de l'icône du lien** : **accepté**, sans suite. Même langage que les autres encadrés ; le texte dit déjà « Votre lien ».
+3. **Titre répété sur téléphone (barre du haut + grand titre)** : **accepté**, sans suite. Même règle que P3 sous les Réglages (020) ; à 200 % seule la barre perd son titre.
+4. **Numéro affiché = numéro déclaré sur P2** : **accepté pour l'instant**. Il est exact (c'est le numéro du compte) et privé. Réserve : tant qu'il n'est pas prouvé par un code WhatsApp (étape 9), il ne sert pas encore à se connecter, alors que la carte s'appelle « Pour vous connecter ». À régler dans le ticket **040-c**, pas par un nouveau ticket : critère à ajouter à 040-c, « si le numéro n'est pas encore prouvé, la carte le montre avec la mention “pas encore vérifié” et l'action pour le vérifier ; une fois prouvé, la mention disparaît » (textes à fixer par le PO avec 040-c).
+
+### Petit ticket de suite proposé (à créer par le chef de projet ; non créé)
+**« Nom et métier : champ qui s'agrandit à 200 % (P2 et P11) »**, taille S, après 034.
+- CA1 : à 320 px et police à 200 %, `fr` et `ar`, un nom de 60 caractères et un métier de 80 caractères se lisent **en entier** dans leur champ (le champ passe à la ligne et grandit), sans défilement de côté de la page.
+- CA2 : la touche Entrée **n'ajoute pas** de retour à la ligne : elle envoie le formulaire, comme aujourd'hui ; un retour à la ligne collé est remplacé par une espace.
+- CA3 : mêmes règles qu'aujourd'hui (2 à 60 / 0 à 80, espaces retirés, `dir="auto"`, compteur, erreurs, `aria-describedby`) ; un seul composant pour P2 et P11.
+- CA4 : à taille normale, rendu inchangé (une ligne) ; axe sans violation sérieuse dans les trois thèmes ; captures 320 px / 200 % fr et ar avant et après.
+
+### Divers (sans suite)
+- Les mineurs de la QA (coupure du nom lu dans le menu, message vert absent après un double envoi sans JavaScript) n'ont pas d'effet pour l'utilisateur : rien à faire.
+- Registre des sources : la règle « le lien ne change pas quand le nom change » est un choix du projet [P] (architecture 5.5) ; à porter dans `docs/sources.md` avec 034 lors de la prochaine mise à jour du registre, et ajouter 034 aux tickets de S-016.
 
 ## PR
