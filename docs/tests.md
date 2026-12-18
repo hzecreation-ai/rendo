@@ -944,6 +944,21 @@ Fichiers : `apps/web/src/app/api/webhooks/whatsapp/route.test.ts` (GET de vérif
 
 Non couvert : vrai webhook de Meta (021-z) ; libellés réels des boutons du modèle déposé ; « la trace n'est pas gardée si l'effet échoue » (pas de test qui fait échouer l'effet seul).
 
+### 7.29 Écran P9 « Réglages », langue en un appui, déconnexion (ticket 020) — périmètre points 1, 2 et 7, règle de conception 3, décision 50 ; maquette `p9-reglages.md`
+Fichiers : `apps/web/src/pro-settings/settings-flow.test.ts`, `apps/web/src/auth/paths.test.ts`, `e2e/tests/reglages.spec.ts` (4 projets), `e2e/tests/captures-020.spec.ts` (captures, non versionnées) ; ordres du clavier mis à jour dans `agenda-jour`, `agenda-mois`, `votre-lien`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T020-01 | écran (CA1) | titre d'onglet, `h1`, deux `h2` « Votre activité » / « Préférences », lignes avec valeur actuelle (adresse du lien en `bdi dir="ltr"`), aucun bouton plein, « Réglages » `aria-current` dans le menu, plus de « Se déconnecter » dans le menu, fr et ar | e2e |
+| T020-02 | P3 sous les Réglages (CA2) | `/pro/reglages/creneaux` sans étape, `existingUnchanged` ; « Enregistrer » → `/pro/reglages?enregistre=creneaux`, message `role="status"` focalisé ; rendez-vous déjà pris intact en base | e2e (fr, ar) |
+| T020-03 | P4 depuis les Réglages (CA3) | `/pro/lien?depuis=reglages` : écran secondaire (flèche, pas de menu du bas), retour à P9 ; ouvert par le menu, P4 inchangé | e2e |
+| T020-04 | langue (CA4) | un appui : `lang`/`dir` basculent, focus sur le titre, `Professional.locale` et cookie `NEXT_LOCALE` posés ; sans JavaScript aussi ; hors ligne : encadré, rien d'envoyé ; langue inconnue refusée ; échec de la base : cookie non posé | e2e + unitaire (contre-épreuves QA ×2 : liste blanche, ordre base puis cookie) |
+| T020-05 | déconnexion (CA5) | sans confirmation → P1 ; retour arrière (page chargée ou hydratée, après un passage par l'agenda, deux retours) ne rouvre pas l'espace | e2e |
+| T020-06 | accessibilité (CA6) | axe sans violation bloquante, 3 thèmes × fr/ar, P3 et P4 secondaires ; ordre du clavier ; 320 px et police 200 % sans défilement de côté ni texte coupé (fr, ar) ; 200 % sur ordinateur | e2e (contre-épreuve QA : sans `overflow-wrap:anywhere` sur la valeur, le test 320 px échoue en fr et ar) |
+| T020-07 | garde | sans session, `/pro/reglages` et `/pro/reglages/creneaux` → P1 | e2e |
+
+Non couvert : échec de la base pendant le changement de langue en e2e (unitaire seulement) ; vrai téléphone, mode sombre forcé ; lecteur d'écran réel.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

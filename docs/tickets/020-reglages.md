@@ -1,6 +1,6 @@
 # Ticket 020 — Réglages du professionnel (écran P9)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -113,7 +113,62 @@ Aucune propre à ce ticket.
 - **Coordination avec le 019** (entrée « Clients ») : je touche `menu-frame.tsx` (type `ProMenuEntry`, tableau `items`, bas du menu) et les ordres du clavier des e2e `agenda-jour`, `agenda-mois`, `votre-lien`, `reglages` ; le 019 devra insérer « Clients » entre « Agenda » et « Votre lien » (maquette) et ajouter un arrêt de Tab dans ces tests.
 - Non vérifié sur appareil (téléphone Android du porteur) ; arabe relu par le PO seulement (pas de locuteur natif).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. Écran conforme à la maquette et aux textes fixés, langue et déconnexion sûres ; aucun bloquant.
+
+### Suite complète
+- `pnpm check` : vert (racine 71, i18n 149, domaine 488, intégrations 130, base 240, web 604 + 1 sauté, jobs 40 ; build vert).
+- e2e (`E2E_PORT=3371`, 4 projets) : `reglages votre-lien agenda-mois` : 247 réussis, 51 sautés, 6 échecs, tous `votre-lien` « P4 dans les trois thèmes » sur WebKit (délai de 30 s dépassé dans axe, sous charge) ; rejoués seuls : 6/6 verts. Après la contre-épreuve et la reconstruction : déconnexion et 320 px × 3 répétitions × 4 projets : 60 réussis.
+
+### Critères d'acceptation
+- CA1 : ✅ e2e (deux groupes, valeurs actuelles, pas de bouton plein, entrée « Réglages » marquée) + captures lues (Argile ordinateur, Nuit et safran ar 320 px à 200 %).
+- CA2 : ✅ e2e fr et ar (sans étape, `existingUnchanged`, retour avec `role="status"` focalisé). « Les rendez-vous déjà pris ne changent pas » : vrai par construction, le service des créneaux n'écrit que les plages et la durée, jamais `Appointment` ; l'e2e le confirme en base.
+- CA3 : ✅ e2e.
+- CA4 : ✅ e2e (avec et sans JavaScript, hors ligne) + unitaires. L'aperçu du lien suit `Professional.locale` (version de l'image calculée avec la langue) ; le message prérempli suit la langue de l'interface (voir Important).
+- CA5 : ✅ e2e, y compris page hydratée (test ajouté).
+- CA6 : ✅ axe 3 thèmes × fr/ar, clavier ; captures à valider par le porteur.
+
+### Conditions de vérification
+- Trois thèmes : ✅ (axe) ; police 200 % et 320 px : ✅ (fr, ar, téléphone et ordinateur) ; hors ligne : ✅ ; erreur : unitaire ; chargement : pas de squelette (voir points à trancher) ; fr/ar : ✅ ; clavier : ✅ (Chromium ; WebKit sauté) ; mode sombre : non vérifié (`color-scheme: light`).
+
+### Revue de code
+Sécurité du changement de langue : ✅ action serveur derrière `requireReadyPro` (pro connecté et prêt seulement) ; valeur lue par `isLocale` (liste blanche `fr`/`ar`, toute autre valeur ne fait rien) ; redirection vers une adresse fixe (`/pro/reglages?langue=changee`), donc aucune redirection ouverte ; CSRF couvert par la vérification d'origine des actions serveur de Next.js ; base d'abord, cookie ensuite (rien à moitié changé) ; journal sans donnée personnelle. Le cookie partage ses réglages avec `/langue` (`httpOnly`, `sameSite=lax`).
+
+Bloquant :
+- (aucun)
+
+Important :
+- Message prérempli de P4 : il suit la langue de l'interface (cookie), pas `Professional.locale`. Après un changement dans les Réglages, les deux sont alignées ; mais un pro qui a changé de langue sur P1 (lien de langue de la page de connexion) a une interface en arabe, un message prérempli en arabe et un aperçu de lien en français. Écart avec la lettre du CA4 (« la langue du professionnel … sert au message prérempli »). Non bloquant : **avis PO à demander** (garder tel quel, ou faire suivre `Professional.locale` au message dans un petit ticket).
+
+Mineur :
+- Le test e2e du CA2 enregistre P3 sans changer les créneaux : il prouve que l'enregistrement ne touche pas le rendez-vous, pas qu'un créneau retiré le laisse en place. Suffisant ici (le service n'écrit jamais `Appointment`), à renforcer si le service évolue.
+- `votre-lien` « P4 dans les trois thèmes » frôle le délai de 30 s sur WebKit sous charge (préexistant, pas propre à ce ticket).
+
+Avis sur les points à trancher :
+- « Se déconnecter » dans le bandeau de la mise en route : **d'accord** (sans lui, impossible de sortir d'un mauvais compte avant la fin) ; à confirmer par le PO.
+- Lignes 034 et 032-z absentes : d'accord, `SettingsRow` les accueille.
+- Langue en bouton (sans `hreflang`) : d'accord, c'est une action qui enregistre ; `lang` posé, texte caché lu.
+- Pas de squelette de chargement : d'accord (l'écran ne lit rien de plus que la mise en page ; un `loading.tsx` bloquait sans JavaScript).
+- Flèche du bout masquée à 200 %/320 px : d'accord, toute la ligne reste un lien ; écart léger avec la planche 3d.
+- Échec de la base couvert en unitaire seulement : acceptable.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- `reglages.spec.ts` « page hydratée, après l'agenda : aucun retour arrière ne rouvre l'espace » : déconnexion après navigation par le routeur du navigateur (son cache sert les retours arrière), deux retours arrière → toujours P1 (4 projets, ×3 répétitions vertes).
+
+### Contre-épreuves
+- `settings-flow.ts` : `readLanguageChoice` sans liste blanche → « refuse une langue inconnue » échoue ; annulée.
+- `settings-flow.ts` : cookie posé avant l'enregistrement → 2 tests d'ordre échouent ; annulée.
+- `settings-row.tsx` : `[overflow-wrap:anywhere]` retiré de la valeur → le test 320 px / 200 % échoue en fr et ar ; annulée, site reconstruit, `git diff` vide.
+
+### Non vérifié
+- Non vérifié sur appareil (téléphone Android du porteur, appli, police système au maximum, mode sombre forcé).
+- Lecteur d'écran réel (seulement noms accessibles et ordre du clavier testés) ; clavier sous WebKit.
+- Arabe relu par le PO seulement, pas par un locuteur natif.
+- Captures à valider par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 
