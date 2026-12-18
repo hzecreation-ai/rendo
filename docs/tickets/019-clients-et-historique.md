@@ -219,6 +219,34 @@ Mineur :
 - Arabe non relu par un locuteur natif.
 - Captures non encore validées par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (18/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : lecture de la fiche (Réalisation, Revue + QA), des maquettes P7 et P8, de S-057, et de captures (`p7-liste-A-argile-fr-ordinateur`, `p7-liste-A-argile-ar-telephone`, `p8-historique-A-argile-fr-telephone`). Pas d'essai sur appareil.
+
+### Ce qui a été vérifié
+- **Nombres (S-057)** sur les captures : cases « Ce mois-ci 9 / dont 4 à venir / 2 annulés en plus », « Le mois dernier 4 » (aucune ligne d'annulés quand il n'y en a pas), « Depuis le début 16 », note « Les rendez-vous annulés sont comptés à part. » ; téléphone : phrase unique des annulés avec « 0 » pour le mois dernier. Fiche : « 2 À venir, 8 Passés, 1 Annulés » cohérent avec les listes (2 à venir ; 8 passés + 1 annulé dans l'historique). Conforme.
+- **Lignes de P7** : « Prochain : demain à 16 h 00 », « Prochain : mercredi 23 décembre à 10 h 00 », « Dernier : aujourd'hui à 7 h 00 », étiquette grise « 1 annulé » pour un client sans rendez-vous non annulé ; ordre conforme (à venir le plus proche d'abord, puis dernier le plus récent). Nom très long replié sans coupure.
+- **Textes** : français et arabe des captures identiques au tableau « Textes exacts » ; pluriels arabes justes (« موعدان », « 10 مواعيد », « 16 موعدًا », « 6 زبائن ») ; mois à la marocaine (« دجنبر », « فبراير »), cohérent avec l'agenda. Aucune mention de fuseau côté pro. `NO_SHOW` jamais montré (CA6).
+- Rien qui contredise « ce que le produit ne fait pas » : pas de notes ni de motif, recherche sans historique, numéro visible seulement sur la fiche.
+
+### Décisions sur les trois points
+1. **Pas d'écran de chargement (squelette)** : **accepté** pour ce ticket [P]. Les raisons de la QA sont bonnes (squelette à chaque frappe et à chaque « Voir plus », bloqué sans JavaScript, 404 perdu sur une fiche introuvable). Mais le professionnel utilise l'appli **hors du bureau, sur un réseau mobile parfois faible** (`CLAUDE.md`, contexte d'usage) : appuyer sur « Clients » sans que rien ne bouge pousse à appuyer de nouveau ou à croire l'appli en panne. D'où le **ticket de suite A** ci-dessous, à faire avant le pilote. Le designer confirme l'écart et met à jour les planches 3c (P7) et 4a (P8) (« chargement : indicateur de navigation commun, voir ticket de suite »).
+2. **« Dernier : {date future} » pour un client dont le seul rendez-vous est un annulé à venir** : **à corriger, peut attendre** (cas rare, aucune donnée fausse, mais « Dernier » suivi d'une date à venir se lit comme une erreur). Ticket de suite B ci-dessous. La règle S-057 est précisée ainsi : « à défaut, le dernier annulé **déjà commencé** ; s'il n'y en a aucun, pas de ligne de date ».
+3. **Étiquette « Passé » (heure de fin) et nombre « Passés » (déjà commencé)** : **accepté, sans changement** [P]. L'écart ne dure que le temps d'un rendez-vous en cours, pendant lequel le professionnel est justement en rendez-vous ; l'étiquette suit l'agenda et P6 (même sens partout dans les listes), le nombre suit S-057 (un rendez-vous commencé n'est plus « à venir »). Rien à afficher de plus.
+
+### Réserves
+- **Ticket de suite A** (à créer par le chef de projet, taille S, étape avant le pilote) — « Indicateur de chargement commun au menu du professionnel » :
+  - CA1 : après un appui sur une entrée du menu (Agenda, Clients, Votre lien) ou sur une ligne de P7, P5 ou P8, un signe de chargement visible apparaît en moins de 200 ms tant que l'écran suivant n'est pas affiché (forme fixée par le designer) ; il est annoncé au lecteur d'écran (`common.loading`, clé existante).
+  - CA2 : aucun squelette ne remplace l'écran pendant une recherche ou un « Voir plus » ; une fiche introuvable répond toujours 404.
+  - CA3 : un second appui pendant le chargement ne lance pas une seconde navigation.
+  - CA4 : sans JavaScript, les pages restent utilisables (pas d'indicateur bloqué).
+  - CA5 : e2e avec réseau ralenti (Playwright) sur P7 et P8, fr et ar ; essai sur le téléphone Android du porteur en 3G.
+- **Ticket de suite B** (taille XS, peut attendre) — « P7 : pas de « Dernier » avec une date à venir » :
+  - CA1 : un client sans rendez-vous non annulé dont tous les annulés commencent après maintenant affiche seulement l'étiquette `proClients.cancelledOnly` (« 1 annulé »), **sans ligne « Dernier »** ni « aujourd'hui à {heure} ».
+  - CA2 : s'il a aussi des annulés déjà commencés, « Dernier : {jour} » montre le plus récent de ceux-là.
+  - CA3 : l'ordre de la liste ne change pas (ce client reste classé avec les « autres », d'après le début de son dernier annulé) ; aucun nouveau texte.
+  - CA4 : test du domaine (`clientLineMomentOf`) pour les trois cas : annulé à venir seul, annulé à venir + annulé passé, annulé aujourd'hui avant l'heure.
+- **Arabe** des nouvelles clés toujours à faire relire par un locuteur natif (rappel de la fiche) ; ne bloque pas la fusion.
+- Captures à valider par le porteur (condition de fusion) ; **non vérifié sur appareil**.
 
 ## PR
