@@ -2,7 +2,7 @@
 
 - **Statut** : à faire
 - **Taille** : S
-- **Étape** : 7 — Clients, réglages et compte
+- **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
 - **Dépendances** : 020 (fusionné)
 - **Besoins** : PRO-2
