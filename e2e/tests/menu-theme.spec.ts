@@ -256,6 +256,38 @@ for (const locale of ["fr", "ar"] as const) {
       await page.goto(`/${slug}`);
       await expectSpaceTheme(page, "NIGHT_SAFFRON");
     });
+
+    test(`${locale} : après « Appliquer », cocher une autre carte efface le message de réussite (050)`, async ({
+      page,
+      baseURL,
+    }) => {
+      const t = TEXT[locale];
+      await openTheme(page, { locale, baseURL });
+      await waitForHydration(page);
+      await ui.card(page, "INK", locale).click();
+      await ui.apply(page, locale).click();
+      const success = page.locator("main [role=status]").filter({ hasText: t.applied(t.names.INK) });
+      await expect(success).toBeFocused();
+
+      // CA1 : une autre carte cochée, le message disparaît ; le focus reste sur la carte (CA3).
+      // Au clavier (Espace sur le bouton radio) : Safari ne donne pas le focus aux boutons radio touchés.
+      await ui.radio(page, "CLAY", locale).focus();
+      await page.keyboard.press("Space");
+      await expect(ui.radio(page, "CLAY", locale)).toBeChecked();
+      await expect(page.getByText(t.applied(t.names.INK))).toHaveCount(0);
+      await expect(ui.apply(page, locale)).toBeVisible();
+      await expect(ui.radio(page, "CLAY", locale)).toBeFocused();
+
+      // CA2 : recocher le thème actuel ne le fait pas revenir ; « C'est votre thème actuel. » comme à l'arrivée.
+      await ui.radio(page, "INK", locale).focus();
+      await page.keyboard.press("Space");
+      await expect(ui.radio(page, "INK", locale)).toBeChecked();
+      await expect(ui.radio(page, "INK", locale)).toBeFocused();
+      await expect(page.getByText(t.alreadyCurrent, { exact: true })).toBeVisible();
+      await expect(ui.apply(page, locale)).toHaveCount(0);
+      await expect(page.getByText(t.applied(t.names.INK))).toHaveCount(0);
+      await expect(page.locator("main [role=status]")).toHaveCount(0);
+    });
   });
 }
 

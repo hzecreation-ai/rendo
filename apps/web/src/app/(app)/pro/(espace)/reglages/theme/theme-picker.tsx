@@ -65,7 +65,8 @@ async function applyThemeSafely(previous: ThemeApplyState, formData: FormData): 
  * - Cocher une carte ne change que l'aperçu ; rien n'est enregistré tant qu'on n'appuie pas sur « Appliquer ce
  *   thème », qui n'apparaît que si la carte cochée n'est pas le thème actuel (sinon « C'est votre thème actuel. »).
  * - Appliquer : l'action serveur enregistre puis renvoie l'espace déjà recalculé ; la mise en page change de
- *   thème sans rechargement, le message vert reçoit le focus. Échec ou hors ligne : le choix reste coché.
+ *   thème sans rechargement, le message vert reçoit le focus ; il s'efface dès que le choix change (ticket 050).
+ *   Échec ou hors ligne : le choix reste coché.
  *
  * Mise en page : téléphone, une colonne et le bouton dans la barre du bas ; ordinateur, les cartes à gauche et le
  * grand aperçu à droite (sous la liste quand la police est très grande : largeurs mesurées en em).
@@ -89,10 +90,20 @@ export function ThemePicker({
   const noticeRef = useRef<HTMLDivElement>(null);
 
   const answerCount = state.kind === "idle" ? 0 : state.count;
+  // Réponse dont le message de réussite a été effacé parce que le choix a changé ensuite (ticket 050) : il ne
+  // revient pas quand on recoche le thème actuel ; seule une nouvelle réponse du serveur en affiche un autre.
+  const [dismissedAnswer, setDismissedAnswer] = useState(0);
   // Chaque réponse du serveur : le message (réussite ou erreur) reçoit le focus et est lu.
   useEffect(() => {
     if (answerCount > 0) noticeRef.current?.focus();
   }, [answerCount]);
+
+  // Cocher une autre carte : l'aperçu change et le message « Thème … appliqué » disparaît, sans déplacer le focus
+  // (il est sur la carte cochée) ni rien annoncer (une zone retirée n'est pas lue).
+  const selectTheme = (theme: ProfessionalTheme) => {
+    setSelected(theme);
+    if (state.kind === "applied") setDismissedAnswer(answerCount);
+  };
 
   const isChangePending = selected !== currentTheme;
 
@@ -107,7 +118,7 @@ export function ThemePicker({
   };
 
   let notice = null;
-  if (!isPending && state.kind === "applied") {
+  if (!isPending && state.kind === "applied" && answerCount !== dismissedAnswer) {
     notice = (
       <Message variant="success" ref={noticeRef} key={answerCount}>
         {labels.applied[state.theme]}
@@ -156,7 +167,7 @@ export function ThemePicker({
                   isChecked={selected === theme}
                   isCurrent={currentTheme === theme}
                   isDisabled={isPending}
-                  onSelect={() => setSelected(theme)}
+                  onSelect={() => selectTheme(theme)}
                   labels={labels}
                   preview={preview}
                 />
