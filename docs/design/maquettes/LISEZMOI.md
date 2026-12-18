@@ -1,8 +1,8 @@
 # Maquettes
 
-## Étape 7 « Tes clients, tes réglages et ton thème » — six maquettes à valider
+## Étape 7 « Tes clients, tes réglages et ton thème » — six maquettes validées
 
-*Préparé par le designer le 2026-12-18. Statut : **à valider par toi**. Les textes sont des propositions du designer, **à fixer par le product-owner** ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code. Dans ces maquettes, aucune police n'est téléchargée : les couleurs et les arrondis des thèmes sont fidèles, la police est celle de ton ordinateur.*
+*Préparé par le designer le 2026-12-18. Statut : **validé par le porteur le 2026-12-18** (« oui » ; décision 50, avec les cinq réponses par défaut). Les textes sont des propositions du designer, **à fixer par le product-owner** ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code. Dans ces maquettes, aucune police n'est téléchargée : les couleurs et les arrondis des thèmes sont fidèles, la police est celle de ton ordinateur.*
 
 ### En bref
 - **Vos clients (P7)** : en haut, tes rendez-vous **ce mois-ci, le mois dernier et depuis le début** (les annulés comptés à part) ; dessous, un champ pour chercher un client, puis la liste : le nom, le nombre de rendez-vous et la date du prochain (ou du dernier). Ceux qui ont un rendez-vous à venir passent en premier. Au-delà de 50 clients, « Voir plus de clients ».
@@ -317,4 +317,5 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-16 — étape 5, version 2 (designer) : avis du product-owner reporté (« Message en échec », bouton arabe « أُلغي الموعد », message après annulation qui annonce l'envoi, état « WhatsApp pas encore branché » sur P6, langue de C4, phrase arabe de la page « lien plus valable ») ; recommandation du PO ajoutée aux quatre questions, et cinquième question sur le domaine `rendo.ma`.
 - 2026-12-17 — étape 6 à valider (designer) : `c5-visio` (entrée, salle, erreurs ; tickets 022-c, 022-e) et boutons « Rejoindre la visio » sur C4, P6 et P5 (ticket 022-d), avec cinq questions au porteur ; textes à fixer par le PO.
 - 2026-12-18 — étape 7 à valider (designer) : `p7-clients`, `p8-fiche-client`, `p9-reglages`, `p10-theme`, `p11-votre-compte`, `suppression-compte` (tickets 019, 020, 032-z, 034, 035, 036), avec leurs fiches et cinq questions au porteur ; textes à fixer par le PO.
+- 2026-12-18 — étape 7 **validée** par le porteur (« oui », décision 50), avec les cinq réponses par défaut.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.
