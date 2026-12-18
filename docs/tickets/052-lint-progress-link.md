@@ -1,6 +1,6 @@
 # Ticket 052 — Règle de lint : les liens de l'espace du professionnel passent par ProgressLink
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : XS
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
