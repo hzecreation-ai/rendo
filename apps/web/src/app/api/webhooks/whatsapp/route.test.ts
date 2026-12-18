@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GET } from "./route";
+import { WHATSAPP_SIGNATURE_HEADER, signWhatsAppWebhookBody } from "@rdv/integrations";
+import { GET, POST } from "./route";
 
 // Ticket 021-d, CA1 : vérification de l'abonnement au webhook par Meta (GET). Jeton fictif, sans valeur secrète.
 const TOKEN = "jeton-de-verification-de-test";
@@ -12,6 +13,7 @@ function verify(query: Record<string, string>) {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe("route du webhook WhatsApp : vérification de l'abonnement", () => {
@@ -40,5 +42,53 @@ describe("route du webhook WhatsApp : vérification de l'abonnement", () => {
     expect(verify({ "hub.mode": "subscribe", "hub.verify_token": "", "hub.challenge": "1" }).status).toBe(
       403,
     );
+  });
+});
+
+// Passe revue + QA (18/12/2026) : la route elle-même (POST), sans base. Une charge d'un autre `object` ne donne
+// aucun événement : aucune requête n'est faite, l'adresse de base fictive n'est jamais jointe.
+describe("route du webhook WhatsApp : réception (POST)", () => {
+  const SECRET = "cle-secrete-de-test-route";
+  // Corps volontairement non canonique (espaces, retour à la ligne) : seule la signature du corps **brut** passe.
+  const RAW_BODY = '{ "object" : "page",\n  "entry": [] }';
+
+  function receive(body: string, signature: string | null) {
+    const headers = new Headers({ "content-type": "application/json" });
+    if (signature !== null) headers.set(WHATSAPP_SIGNATURE_HEADER, signature);
+    return POST(new NextRequest("http://localhost/api/webhooks/whatsapp", { method: "POST", body, headers }));
+  }
+
+  function stubDatabase() {
+    vi.stubEnv("DATABASE_URL", "postgresql://rdv:rdv@127.0.0.1:1/injoignable");
+    // Le refus est noté au journal (« Webhook WhatsApp refusé ») : on le tait ici.
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  }
+
+  it("corps brut signé : 200, sans cache", async () => {
+    stubDatabase();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const response = await receive(RAW_BODY, signWhatsAppWebhookBody(RAW_BODY, SECRET));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.text()).toBe("");
+  });
+
+  it("signature calculée sur le JSON remis en forme (et non sur le corps brut) : 401", async () => {
+    stubDatabase();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const reformatted = JSON.stringify(JSON.parse(RAW_BODY));
+    expect((await receive(RAW_BODY, signWhatsAppWebhookBody(reformatted, SECRET))).status).toBe(401);
+  });
+
+  it("aucune clé configurée : 401, même avec une signature faite d'une clé vide", async () => {
+    stubDatabase();
+    vi.stubEnv("WHATSAPP_APP_SECRET", "");
+    expect((await receive(RAW_BODY, signWhatsAppWebhookBody(RAW_BODY, ""))).status).toBe(401);
+  });
+
+  it("sans en-tête de signature : 401", async () => {
+    stubDatabase();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    expect((await receive(RAW_BODY, null)).status).toBe(401);
   });
 });

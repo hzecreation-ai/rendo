@@ -140,6 +140,26 @@ describe("réponse au rappel (CA3)", () => {
   });
 });
 
+describe("réponse limitée au rendez-vous du rappel visé (passe revue + QA, 18/12/2026)", () => {
+  it("« J'annule » sur le rappel d'un rendez-vous : l'autre rendez-vous du même client ne bouge pas", async () => {
+    const target = await createAppointment();
+    const other = await createAppointment();
+    expect(await recordWhatsAppEventForWebhook(db, button(target.waMessageId, "CANCEL"), NOW)).toMatchObject({
+      kind: "REPLY_APPLIED",
+      appointmentId: target.appointment.id,
+    });
+    expect((await readAppointment(target.appointment.id)).status).toBe("CANCELLED");
+    expect(await readAppointment(other.appointment.id)).toMatchObject({
+      status: "BOOKED",
+      cancelledBy: null,
+      reminders: [
+        { kind: "DAY_BEFORE", status: "SENT" },
+        { kind: "HOUR_BEFORE", status: "PLANNED" },
+      ],
+    });
+  });
+});
+
 describe("idempotence (CA2)", () => {
   it("un même événement reçu deux fois n'est traité qu'une fois", async () => {
     const { appointment, waMessageId } = await createAppointment();
