@@ -13,6 +13,7 @@ import { useIsHydrated } from "../components/browser-state";
 import { Button, buttonClassName } from "../components/ui/button";
 import { TrashIcon } from "../components/ui/icons";
 import { Message } from "../components/ui/message";
+import { CLEAR_DELETED_CLIENT_PATH, withoutDeletionAnnounce } from "./delete-client-flow";
 
 /**
  * « Supprimer ce client » en deux temps sur la fiche P8 (ticket 035 ; maquette P8, parties 2.2 et 6), sur le même
@@ -37,6 +38,13 @@ export interface DeleteClientLabels {
 }
 
 const QUESTION_ID = "p8-delete-question";
+
+/*
+ * Très petit écran (moins de 20 em : 320 px avec la police à 200 %) : corbeilles masquées et boutons moins
+ * rembourrés, pour qu'aucun mot ne soit coupé en deux (critère 12 de la maquette P8 ; revue + QA du 18/12/2026).
+ */
+const NARROW_HIDDEN_CLASSES = "@max-[20em]/frame:hidden";
+const NARROW_BUTTON_CLASSES = "@max-[20em]/frame:px-2";
 
 /**
  * Bouton « Supprimer ce client » et son encadré. `children` : les lignes de l'encadré rendues par le serveur (ce qui
@@ -103,9 +111,9 @@ export function DeleteClientControls({
             event.preventDefault();
             setIsOpen(true);
           }}
-          className={`${buttonClassName({ variant: "cancel", isBlock: true })} @min-[56em]/frame:inline-flex @min-[56em]/frame:w-auto @min-[56em]/frame:self-start`}
+          className={`${buttonClassName({ variant: "cancel", isBlock: true })} @min-[56em]/frame:inline-flex @min-[56em]/frame:w-auto @min-[56em]/frame:self-start ${NARROW_BUTTON_CLASSES}`}
         >
-          <TrashIcon />
+          <TrashIcon className={NARROW_HIDDEN_CLASSES} />
           {labels.action}
         </a>
         <p className="text-small text-text-muted">{labels.help}</p>
@@ -129,7 +137,7 @@ export function DeleteClientControls({
       aria-labelledby={QUESTION_ID}
       aria-busy={isPending || undefined}
       data-delete-confirm=""
-      className="flex flex-col gap-4 rounded-card border-2 border-danger bg-surface p-5"
+      className="flex flex-col gap-4 rounded-card border-2 border-danger bg-surface p-5 @max-[20em]/frame:-mx-2 @max-[20em]/frame:p-3"
     >
       <h2
         id={QUESTION_ID}
@@ -142,8 +150,15 @@ export function DeleteClientControls({
       {hasError ? <Message variant="error">{labels.deleteFailed}</Message> : null}
       {children}
       <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <Button type="submit" variant="danger" isLoading={isPending} loadingLabel={labels.deleting} isBlock>
-          <TrashIcon />
+        <Button
+          type="submit"
+          variant="danger"
+          isLoading={isPending}
+          loadingLabel={labels.deleting}
+          isBlock
+          className={NARROW_BUTTON_CLASSES}
+        >
+          <TrashIcon className={NARROW_HIDDEN_CLASSES} />
           {labels.yes}
         </Button>
         <a
@@ -152,7 +167,7 @@ export function DeleteClientControls({
             event.preventDefault();
             if (!isPending) close();
           }}
-          className={buttonClassName({ variant: "secondary", isBlock: true })}
+          className={`${buttonClassName({ variant: "secondary", isBlock: true })} ${NARROW_BUTTON_CLASSES}`}
         >
           {labels.no}
         </a>
@@ -169,6 +184,10 @@ export function DeletedNotice({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus();
+    // Message lu une fois : l'annonce quitte l'adresse (sans recharger la page) et le témoin est effacé. Un échec
+    // réseau n'a pas d'effet visible : le témoin s'éteint seul au bout d'une minute.
+    window.history.replaceState(window.history.state, "", withoutDeletionAnnounce(window.location.search));
+    fetch(CLEAR_DELETED_CLIENT_PATH, { method: "POST", credentials: "same-origin" }).catch(() => undefined);
   }, []);
   return (
     <Message variant="success" role="status" ref={ref}>

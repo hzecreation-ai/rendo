@@ -6,6 +6,7 @@ import {
   isDeleteConfirmRequested,
   isDeletionAnnounced,
   readDeletedClientName,
+  withoutDeletionAnnounce,
 } from "./delete-client-flow";
 
 // Ticket 035 : « Supprimer ce client » sur P8.
@@ -75,5 +76,13 @@ describe("message sur P7 après la suppression", () => {
       secure: true,
     });
     expect(deletedClientCookieOptions(false).secure).toBe(false);
+  });
+});
+
+describe("message lu une fois (revue + QA du 035)", () => {
+  it("l'annonce quitte l'adresse, les autres paramètres restent", () => {
+    expect(withoutDeletionAnnounce("?supprime=1")).toBe("/pro/clients");
+    expect(withoutDeletionAnnounce("?q=Imane&supprime=1")).toBe("/pro/clients?q=Imane");
+    expect(withoutDeletionAnnounce("")).toBe("/pro/clients");
   });
 });

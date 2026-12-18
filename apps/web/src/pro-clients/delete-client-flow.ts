@@ -84,3 +84,14 @@ export function deleteConfirmContent(counts: {
     hasUpcoming: counts.upcoming > 0,
   };
 }
+
+/** Route qui efface le témoin du message, appelée par P7 une fois le message affiché (revue + QA du 035). */
+export const CLEAR_DELETED_CLIENT_PATH = "/api/pro/clients/message-supprime";
+
+/** Adresse de P7 sans l'annonce `supprime` (les autres paramètres restent) : recharger ne remontre pas le message. */
+export function withoutDeletionAnnounce(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete(DELETED_PARAM);
+  const rest = params.toString();
+  return rest ? `${PRO_CLIENTS_PATH}?${rest}` : PRO_CLIENTS_PATH;
+}
