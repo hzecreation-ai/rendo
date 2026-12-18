@@ -1050,6 +1050,19 @@ Fichiers : `apps/web/src/pro-account/account-flow.test.ts`, `apps/web/src/pro-ac
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; lecteur d'écran réel ; échec de la base en e2e (unitaire et intégration seulement) ; rappels WhatsApp réels avec le nouveau nom (lecture du code : `reminder-dispatch.ts` lit `displayName` à l'envoi) ; arabe non relu par un locuteur natif.
 
+### 7.35 Message prérempli de P4 dans la langue du compte (ticket 045) — réserve R1 de la recette PO du ticket 020
+Fichiers : `e2e/tests/votre-lien.spec.ts` (bloc « P4 : message dans la langue du compte », 4 projets), `e2e/tests/captures-045.spec.ts` (captures, hors CI) ; `createProfessionalProfile` accepte la langue du compte.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T045-01 | message dans la langue du compte (CA1) | interface ar / compte fr et l'inverse : `text` du lien `wa.me` = `proLink.shareMessage` dans `Professional.locale` ; même texte dans « Message préparé » et dans « Partager autrement » (téléphone) | e2e (QA : contre-épreuve, traduction dans la langue de l'interface → échec des 8 cas) |
+| T045-02 | écran dans la langue de l'interface (CA2) | `html[lang]`, titre, phrase, « Copier le lien » dans la langue du cookie | e2e |
+| T045-03 | sens d'écriture | message préparé dans `q > bdi[lang][dir]` (rtl pour l'arabe), lien en `bdi dir="ltr"`, guillemets de l'interface | e2e (QA : contre-épreuve, `lang`/`dir` retirés → échec) + captures |
+| T045-04 | aperçu du lien (CA3) | `og:locale` de `/{slug}` (agent WhatsApp) dans la langue du compte, comme le message | e2e |
+| T045-05 | encodage | lien `wa.me` : arabe en UTF-8 encodé, espaces en `%20` (jamais `+`), `:` et `/` du lien encodés | vérifié par la QA (sonde temporaire) ; `whatsAppShareUrl` (`encodeURIComponent`) inchangé |
+
+Non couvert : appareil réel ; ouverture réelle de WhatsApp. Police d'un message arabe dans une interface française (sonde QA, Chromium) : Cairo (Argile) et Readex Pro (Nuit et safran) affichent l'arabe ; Encre retombe sur la police du système (IBM Plex Sans n'a pas de lettres arabes).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

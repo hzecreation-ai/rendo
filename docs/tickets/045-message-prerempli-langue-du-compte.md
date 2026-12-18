@@ -1,6 +1,6 @@
 # Ticket 045 — Message prérempli de « Votre lien » dans la langue du compte
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -47,8 +47,46 @@ Fait le 2026-12-18.
 - Un message arabe dans une interface française s'affiche dans la police de secours du système (la police arabe du thème n'est chargée que sur les pages en arabe) : même règle que le lien de langue. Visible sur la capture `p4-interface-fr-compte-ar-ordinateur.png`.
 - Non vérifié sur l'appareil de test (téléphone du porteur).
 
-## Revue + QA
-<!-- À remplir par l'agent qa. -->
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. Le message prérempli suit la langue du compte sur les trois sorties (WhatsApp, message préparé, « Partager autrement ») ; le reste de P4 garde la langue de l'interface ; aucune régression sur P4 ni sur l'aperçu du lien.
+
+### Suite complète
+- `pnpm check` : vert (format, lint, types, build) ; tests : racine 71, i18n 161, domain 525, integrations 130, db 261, web 666, jobs 40 ; 0 échec.
+- e2e liés (`E2E_PORT=3491`, `votre-lien` et `apercu-du-lien`, 4 projets) : 160 réussis, 11 sautés (sauts existants), 5 échecs WebKit par dépassement de temps (clic ou `evaluate` sans réponse sous charge, tests de copie refusée et « trois thèmes », non touchés par le ticket) ; rejoués seuls (`--workers=1`) : 8/8 réussis. Instabilité de charge, pas du ticket. Bloc du ticket rejoué après les contre-épreuves : 8/8.
+
+### Critères d'acceptation
+- CA1 : ✅ test « P4 : message dans la langue du compte » (`text` du lien `wa.me`, message préparé, `navigator.share` sur téléphone) ; lecture du code : un seul `shareMessage` alimente les trois.
+- CA2 : ✅ même test (`html[lang]`, titre, phrase, « Copier le lien ») et captures.
+- CA3 : ✅ même test, interface ar / compte fr et l'inverse, `og:locale` de l'aperçu dans la langue du compte.
+
+### Conditions de vérification
+- Encodage du lien WhatsApp (sonde QA, compte ar, 3 thèmes) : `https://wa.me/?text=%D9%85%D8%B1…%20…%3A%20http%3A%2F%2Flocalhost%3A3491%2F…` ; arabe en UTF-8, espaces en `%20`, aucun `+`, lien entier encodé ; décodé, il redonne exactement le message. ✅
+- Sens d'écriture : ✅ `bdi lang dir` (rtl pour l'arabe, ltr pour le français), lien en `bdi dir="ltr"`, guillemets de l'interface (captures avant/après relues).
+- Trois thèmes, police 200 %, 320 px, axe, clavier, hors ligne : couverts par les tests P4 existants, tous verts (WebKit après rejeu).
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- Ticket, « Points d'attention » : « la police arabe du thème n'est chargée que sur les pages en arabe » est inexact pour deux thèmes. Mesuré (Chromium, `CSS.getPlatformFontsForNode`) pour un message arabe dans une interface française : **Argile → Cairo**, **Nuit et safran → Readex Pro** (les familles déclarent leur plage arabe, le navigateur la télécharge à la demande) ; seul **Encre** retombe sur la police du système (Arial ici, en pratique Segoe UI sous Windows, Noto sous Android), car IBM Plex Sans n'a pas de lettres arabes. Avis QA : acceptable pour ce ticket (texte court, lisible, même règle que le lien de langue) ; si le designer veut l'harmoniser, une règle `[data-theme="ink"] [lang="ar"] { font-family: var(--font-plex-arabic), … }` suffirait (sur le modèle de `brand.css`). Pas de bug ouvert.
+- Interface ar / compte fr sur téléphone : le message français, plus long qu'une ligne, se coupe dans un paragraphe de droite à gauche ; la première ligne se lit « … ici : » collé au guillemet ouvrant. C'est le comportement normal de l'isolement bidirectionnel, sans perte d'information.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- Aucun test versionné ; sonde temporaire (encodage `wa.me` et police, 3 thèmes), retirée. Cas notés dans `docs/tests.md`, partie 7.35.
+
+### Contre-épreuves
+- `page.tsx` : message traduit dans la langue de l'interface (`getTranslations("proLink")`) → les 8 cas du bloc 045 échouent (« Expected: مرحبًا… / Received: Bonjour… » et l'inverse) ; annulée, `git diff` vide.
+- `link-share.tsx` : `lang` et `dir` retirés du `bdi` → échec sur `toHaveAttribute("lang", …)` ; annulée, `git diff` vide, site reconstruit.
+
+### Non vérifié
+- Non vérifié sur l'appareil de test (téléphone du porteur) ; ouverture réelle de WhatsApp et rendu du message dans la conversation.
+- Arabe non relu par un locuteur natif (texte inchangé, déjà validé au ticket 011).
 
 ## Recette PO
 <!-- À remplir par le product-owner. -->
