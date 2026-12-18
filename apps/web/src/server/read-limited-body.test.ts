@@ -7,6 +7,7 @@ const LIMIT = 1024;
 /** Flux envoyé par morceaux, sans `Content-Length` (« chunked ») ; compte les morceaux réellement tirés. */
 function chunkedRequest(chunkCount: number, chunkSize: number) {
   let pulled = 0;
+  let isCancelled = false;
   const stream = new ReadableStream<Uint8Array>(
     {
       pull(controller) {
@@ -17,6 +18,9 @@ function chunkedRequest(chunkCount: number, chunkSize: number) {
         pulled += 1;
         controller.enqueue(new Uint8Array(chunkSize).fill(97));
       },
+      cancel() {
+        isCancelled = true;
+      },
     },
     // Aucun morceau tiré d'avance : seul ce que le lecteur demande est produit.
     { highWaterMark: 0 },
@@ -26,7 +30,7 @@ function chunkedRequest(chunkCount: number, chunkSize: number) {
     body: stream,
     duplex: "half",
   } as RequestInit & { duplex: "half" });
-  return { request, pulledCount: () => pulled };
+  return { request, pulledCount: () => pulled, isCancelled: () => isCancelled };
 }
 
 describe("lecture bornée du corps d'une requête", () => {
@@ -68,6 +72,28 @@ describe("lecture bornée du corps d'une requête", () => {
     expect(await readLimitedBody(request, LIMIT)).toEqual({ ok: false, reason: "TOO_LARGE" });
     // 3 morceaux de 512 suffisent à dépasser 1 024 octets ; le flux ne doit pas être lu jusqu'au bout.
     expect(pulledCount()).toBeLessThan(10);
+  });
+
+  it("Content-Length menteur (petit annoncé, gros envoyé) : refusé, la lecture s'arrête à la borne", async () => {
+    const { request, pulledCount } = chunkedRequest(1000, 512);
+    request.headers.set("content-length", "10");
+    expect(await readLimitedBody(request, LIMIT)).toEqual({ ok: false, reason: "TOO_LARGE" });
+    expect(pulledCount()).toBe(3);
+  });
+
+  it("borne dépassée : le flux est annulé (la source est prévenue)", async () => {
+    const { request, isCancelled } = chunkedRequest(1000, 512);
+    expect(await readLimitedBody(request, LIMIT)).toEqual({ ok: false, reason: "TOO_LARGE" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(isCancelled()).toBe(true);
+  });
+
+  it("Content-Length illisible (négatif, texte) : ignoré, la lecture bornée décide", async () => {
+    for (const declared of ["-5", "abc", "1e9"]) {
+      const { request } = chunkedRequest(1000, 512);
+      request.headers.set("content-length", declared);
+      expect(await readLimitedBody(request, LIMIT)).toEqual({ ok: false, reason: "TOO_LARGE" });
+    }
   });
 
   it("envoi par morceaux sous la borne : morceaux réassemblés", async () => {

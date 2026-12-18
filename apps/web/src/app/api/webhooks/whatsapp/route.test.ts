@@ -211,6 +211,28 @@ describe("route du webhook WhatsApp : taille et lecture du corps (BUG-017)", () 
     expect(response.status).toBe(200);
   });
 
+  it("envoi Meta légitime (BOM, accents, arabe), découpé au milieu d'un caractère : signature juste, 200", async () => {
+    mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const json = JSON.stringify({ object: "page", entry: [], note: "Réservé à 10 h — أؤكد الموعد" });
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode(json)]);
+    // Coupure au milieu du premier caractère arabe (2 octets en UTF-8) : chaque morceau seul est de l'UTF-8 invalide.
+    const cut = bytes.indexOf(0xd8);
+    expect(cut).toBeGreaterThan(0);
+    const parts = [bytes.slice(0, cut + 1), bytes.slice(cut + 1)];
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const part = parts.shift();
+        if (part) controller.enqueue(part);
+        else controller.close();
+      },
+    });
+    const response = await post(stream, {
+      [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(bytes, SECRET),
+    });
+    expect(response.status).toBe(200);
+  });
+
   it("corps signé mais qui n'est pas de l'UTF-8 valide : 400 (jamais « réparé »)", async () => {
     const warn = mute();
     vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
