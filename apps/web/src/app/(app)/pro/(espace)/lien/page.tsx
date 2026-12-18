@@ -1,4 +1,5 @@
 import { forProfessional, getDb } from "@rdv/db";
+import type { AppLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
@@ -36,12 +37,19 @@ const SETTINGS_BACK_CLASSES =
 const TEXT_LINK_CLASSES =
   "inline-flex min-h-12 items-center gap-1.5 px-1 font-semibold text-primary-text underline underline-offset-[3px]";
 
-/** Ce que l'écran lit dans la base : le lien du professionnel et s'il a au moins une plage horaire. */
-async function readLinkScreen(): Promise<{ slug: string; hasSlots: boolean } | null> {
+/**
+ * Ce que l'écran lit dans la base : le lien du professionnel, s'il a au moins une plage horaire et la langue de son
+ * compte (`Professional.locale`), celle du message prérempli (ticket 045).
+ */
+async function readLinkScreen(): Promise<{
+  slug: string;
+  hasSlots: boolean;
+  accountLocale: AppLocale;
+} | null> {
   try {
     const { professional } = await requireReadyPro();
     const slots = await forProfessional(getDb(), professional.id).listWeeklyAvailabilities();
-    return { slug: professional.slug, hasSlots: slots.length > 0 };
+    return { slug: professional.slug, hasSlots: slots.length > 0, accountLocale: professional.locale };
   } catch (error) {
     // Redirections de la garde (P1, P2) : laissées à Next.js. Le reste : état « n'a pas pu s'afficher ».
     unstable_rethrow(error);
@@ -57,7 +65,9 @@ async function readLinkScreen(): Promise<{ slug: string; hasSlots: boolean } | n
  * favori `?depuis=creneaux` montre la même page. Ouvert depuis les Réglages (`?depuis=reglages`, ticket 020, CA3 ;
  * maquette P9, planche 3a) : écran secondaire, avec la flèche « Retour aux réglages » sur téléphone (sans menu du
  * bas) et le lien « Réglages » au-dessus du titre sur ordinateur. Le lien est construit à partir
- * de l'adresse du site lue dans l'environnement (ticket 011, CA3). Aucune mention de fuseau.
+ * de l'adresse du site lue dans l'environnement (ticket 011, CA3). Aucune mention de fuseau. L'écran suit la langue
+ * de l'interface ; le message prérempli (WhatsApp, message préparé, « Partager autrement ») suit la langue du
+ * compte, comme l'aperçu du lien (ticket 045).
  */
 export default async function ProLinkPage({
   searchParams,
@@ -74,6 +84,12 @@ export default async function ProLinkPage({
   const isFromSettingsScreen = isFromSettings(query[FROM_PARAM]);
   // Adresse publique du site (variable d'environnement, jamais en dur) suivie du lien du professionnel.
   const link = screen ? bookingLinkOf(siteOrigin(process.env), screen.slug) : "";
+  // Message prérempli dans la langue du compte, quelle que soit celle de l'interface (ticket 045, CA1).
+  const shareMessage = screen
+    ? (await getTranslations({ locale: screen.accountLocale, namespace: "proLink" }))("shareMessage", {
+        link,
+      })
+    : "";
 
   const top = (
     <div className="flex flex-col gap-2">
@@ -102,7 +118,8 @@ export default async function ProLinkPage({
         offline: tCommon("offline"),
       }}
       link={link}
-      shareMessage={t("shareMessage", { link })}
+      shareMessage={shareMessage}
+      shareMessageLocale={screen.accountLocale}
       top={top}
       notice={
         screen.hasSlots ? null : (
