@@ -33,14 +33,23 @@ function verificationIdentifiersOf(email: string, phoneNumbers: readonly string[
   ];
 }
 
+/** Bilan d'un passage d'effacement : comptes effacés et comptes en échec (laissés pour le passage suivant). */
+export type AccountErasureOutcome = {
+  erasedCount: number;
+  failedCount: number;
+};
+
 /**
  * Efface les comptes dont la suppression est due à `now` : plus aucun message d'annulation de ce professionnel
  * n'attend son envoi (`PLANNED`, y compris un envoi en cours), ou la demande date de plus de
  * `ACCOUNT_ERASURE_FORCED_AFTER_MIN` minutes (`@rdv/domain`). Un compte à la fois, chacun dans sa transaction ; un
- * message en cours d'envoi tient la ligne de son rendez-vous, et l'effacement l'attend. Rend le nombre de comptes
- * effacés.
+ * message en cours d'envoi tient la ligne de son rendez-vous, et l'effacement l'attend.
+ *
+ * Une erreur sur un compte n'arrête pas le passage : elle est comptée (`failedCount`), sa transaction est annulée,
+ * le compte reste demandé et sera repris au passage suivant ; les comptes suivants sont traités. L'erreur elle-même
+ * n'est pas rendue (elle peut citer des valeurs de la base) : à l'appelant de signaler l'échec, sans détail.
  */
-export async function eraseDueAccountsForJob(db: DbClient, now: Date): Promise<number> {
+export async function eraseDueAccountsForJob(db: DbClient, now: Date): Promise<AccountErasureOutcome> {
   const pending = await db.$queryRaw<PendingErasureRow[]>`
     SELECT
       p."id",
@@ -56,12 +65,16 @@ export async function eraseDueAccountsForJob(db: DbClient, now: Date): Promise<n
     WHERE p."deletionRequestedAt" IS NOT NULL
     ORDER BY p."deletionRequestedAt", p."id"`;
 
-  let erased = 0;
+  const outcome: AccountErasureOutcome = { erasedCount: 0, failedCount: 0 };
   for (const row of pending) {
     if (!isAccountErasureDue(row, now)) continue;
-    if (await eraseAccountForJob(db, row.id, now)) erased += 1;
+    try {
+      if (await eraseAccountForJob(db, row.id, now)) outcome.erasedCount += 1;
+    } catch {
+      outcome.failedCount += 1;
+    }
   }
-  return erased;
+  return outcome;
 }
 
 /**

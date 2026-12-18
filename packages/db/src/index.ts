@@ -35,7 +35,7 @@ export {
   type ReminderSendTools,
 } from "./reminder-dispatch";
 // Ticket 036 : effacement des comptes dont la suppression est due, réservé à la tâche planifiée.
-export { eraseDueAccountsForJob } from "./account-erasure";
+export { type AccountErasureOutcome, eraseDueAccountsForJob } from "./account-erasure";
 // Ticket 021-e : écran C4 « Votre rendez-vous » (lu et géré par le lien `MANAGE`, réponse du client partagée avec
 // 021-d).
 export {

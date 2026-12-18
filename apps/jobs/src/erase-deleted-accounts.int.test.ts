@@ -1,13 +1,16 @@
 import { type DbClient, createDbClient, forProfessional } from "@rdv/db";
 import {
+  allowUserDeletion,
   createMigratedTestDatabase,
   createTestProfessional,
   dropTestDatabase,
+  refuseUserDeletion,
   testAppointmentData,
 } from "@rdv/db/testing";
-import { ACCOUNT_ERASURE_MAX_DELAY_MIN } from "@rdv/domain";
+import { ACCOUNT_ERASURE_FORCED_AFTER_MIN, ACCOUNT_ERASURE_MAX_DELAY_MIN } from "@rdv/domain";
 import { FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eraseDeletedAccounts } from "./erase-deleted-accounts";
 import { runScheduledPass } from "./scheduled-pass";
 
 // Ticket 036, CA4 et CA8 : la suppression du compte vue par la tâche planifiée, dans une vraie base (jetable, migrée),
@@ -108,5 +111,70 @@ describe("suppression du compte par la tâche planifiée (ticket 036)", () => {
     }
     expect(erasedAtMin).not.toBeNull();
     expect(erasedAtMin).toBeLessThanOrEqual(ACCOUNT_ERASURE_MAX_DELAY_MIN);
+  });
+
+  it("message jamais parti (envoi en panne) : effacé au délai forcé, pas avant", async () => {
+    const pro = await professionalWithAppointment("+212612000004", 600);
+    await forProfessional(db, pro.id).requestAccountDeletion(REQUESTED_AT);
+    const noSending = {
+      sendReminders: async () => ({ sent: 0, skipped: 0, retryLater: 0, failed: 0, interrupted: 0 }),
+      eraseAccounts: eraseDeletedAccounts,
+      purge: async () => {
+        throw new Error("hors de l'heure de la purge");
+      },
+    };
+    const pass = (minute: number) =>
+      runScheduledPass(
+        { db, whatsApp: new FakeWhatsAppClient({ log: () => {} }), clock: () => at(minute), log: () => {} },
+        noSending,
+      );
+
+    // Le message d'annulation reste prévu : rien n'est effacé avant 55 minutes.
+    expect((await pass(ACCOUNT_ERASURE_FORCED_AFTER_MIN - 5)).erasedAccounts).toBe(0);
+    expect(await db.professional.count({ where: { id: pro.id } })).toBe(1);
+    expect((await pass(ACCOUNT_ERASURE_FORCED_AFTER_MIN)).erasedAccounts).toBe(1);
+    expect(await db.professional.count({ where: { id: pro.id } })).toBe(0);
+  });
+
+  it("un compte en erreur n'empêche pas l'effacement d'un autre ; passage en échec, journal sans donnée", async () => {
+    const failing = await professionalWithAppointment("+212612000005", 120);
+    const other = await professionalWithAppointment("+212612000006", 120);
+    // Le compte en erreur est traité en premier (demande la plus ancienne).
+    await forProfessional(db, failing.id).requestAccountDeletion(at(-1));
+    await forProfessional(db, other.id).requestAccountDeletion(REQUESTED_AT);
+    const { email } = await db.user.findUniqueOrThrow({ where: { id: failing.userId } });
+    const logs: string[] = [];
+
+    await refuseUserDeletion(db, failing.userId);
+    try {
+      await expect(runPass(at(5), new FakeWhatsAppClient({ log: () => {} }), logs)).rejects.toThrow(
+        "Passage incomplet : effacement des comptes supprimés.",
+      );
+    } finally {
+      await allowUserDeletion(db);
+    }
+
+    expect(await db.professional.count({ where: { id: other.id } })).toBe(0);
+    expect(await db.professional.count({ where: { id: failing.id } })).toBe(1);
+    expect(logs).toContain("Suppression de comptes : 1 compte(s) effacé(s).");
+    expect(logs).toContain("Suppression de comptes : 1 compte(s) en échec, repris au passage suivant.");
+    expect(logs).toContain("Échec de l'effacement des comptes supprimés : Error.");
+    const journal = logs.join("\n");
+    for (const secret of [
+      email,
+      "+212612000005",
+      "Nadia",
+      "Client secret",
+      failing.id,
+      failing.userId,
+      "refusé",
+    ]) {
+      expect(journal).not.toContain(secret);
+    }
+
+    // Passage suivant : le compte en erreur est repris et effacé.
+    const next = await runPass(at(10), new FakeWhatsAppClient({ log: () => {} }), []);
+    expect(next.erasedAccounts).toBe(1);
+    expect(await db.professional.count({ where: { id: failing.id } })).toBe(0);
   });
 });

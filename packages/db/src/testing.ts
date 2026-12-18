@@ -110,3 +110,25 @@ export async function dropTestDatabase(
     await admin.$disconnect();
   }
 }
+
+/**
+ * Panne simulée (ticket 036) : la base refuse d'effacer ce `User` (déclencheur qui lève une erreur), pour vérifier
+ * qu'un compte en échec n'arrête pas l'effacement des autres. **Base jetable seulement** ; toujours suivie de
+ * `allowUserDeletion` (dans un `finally`).
+ */
+export async function refuseUserDeletion(db: DbClient, userId: string): Promise<void> {
+  await db.$executeRawUnsafe(
+    "CREATE OR REPLACE FUNCTION test_refuse_user_deletion() RETURNS trigger LANGUAGE plpgsql AS " +
+      "'BEGIN RAISE EXCEPTION ''effacement refusé (test)''; END'",
+  );
+  await db.$executeRawUnsafe(
+    'CREATE TRIGGER test_refuse_user_deletion BEFORE DELETE ON "User" FOR EACH ROW ' +
+      `WHEN (OLD."id" = '${userId.replace(/'/g, "''")}') EXECUTE FUNCTION test_refuse_user_deletion()`,
+  );
+}
+
+/** Retire la panne posée par `refuseUserDeletion`. */
+export async function allowUserDeletion(db: DbClient): Promise<void> {
+  await db.$executeRawUnsafe('DROP TRIGGER IF EXISTS test_refuse_user_deletion ON "User"');
+  await db.$executeRawUnsafe("DROP FUNCTION IF EXISTS test_refuse_user_deletion()");
+}

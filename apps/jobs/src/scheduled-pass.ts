@@ -20,7 +20,10 @@ import {
 
 export type ScheduledPassResult = {
   reminders: SendDueRemindersResult | null;
-  /** Comptes effacés à ce passage (ticket 036) ; `null` si l'effacement a échoué. */
+  /**
+   * Comptes effacés à ce passage (ticket 036) ; `null` si l'effacement a échoué, même pour un seul compte (les
+   * autres sont effacés quand même, et leur nombre est dans le journal).
+   */
   erasedAccounts: number | null;
   /** `null` hors de l'heure de la purge (ou si elle a échoué). */
   purge: DailyPurgeResult | null;
