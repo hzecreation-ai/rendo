@@ -101,6 +101,17 @@ export class BookingKeyTakenError extends Error {
   }
 }
 
+/**
+ * Suppression d'un client refusée (ticket 048) : il a plus de rendez-vous à venir que l'encadré de confirmation n'en
+ * annonçait (une réservation est arrivée entre l'affichage et « Oui »). Rien n'est supprimé.
+ */
+export class UpcomingAppointmentsChangedError extends Error {
+  constructor() {
+    super("Le nombre de rendez-vous à venir a changé depuis l'affichage.");
+    this.name = "UpcomingAppointmentsChangedError";
+  }
+}
+
 /** Code Prisma d'un conflit d'écriture ou d'un interblocage qui a annulé la transaction (BUG-004). */
 const PRISMA_TRANSACTION_CONFLICT = "P2034";
 

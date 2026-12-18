@@ -23,6 +23,7 @@ import {
   BookingKeyTakenError,
   RecordNotFoundError,
   SlotTakenError,
+  UpcomingAppointmentsChangedError,
   isSlotOverlapError,
   isUniqueViolationError,
   translateSlotOverlap,
@@ -412,14 +413,33 @@ export function forProfessional(db: DbClient, professionalId: string) {
      *
      * Rend le nom de la fiche supprimée (message de P7). `RecordNotFoundError` si la fiche est inconnue, déjà
      * supprimée (double envoi : un seul effet) ou d'un autre professionnel (CA4).
+     *
+     * `shownUpcoming` (ticket 048) : nombre de rendez-vous à venir annoncé par l'encadré de confirmation. Il est
+     * recompté sous le verrou, dans la même transaction (non annulés, début après `now`, comme
+     * `countClientAppointments`) ; s'il a augmenté (une réservation est arrivée entre l'affichage et « Oui »), rien
+     * n'est supprimé : `UpcomingAppointmentsChangedError`. Un rendez-vous devenu passé ou annulé entre-temps fait
+     * baisser le nombre et ne bloque pas.
      */
-    async deleteClient(clientId: string): Promise<{ displayName: string }> {
+    async deleteClient(
+      clientId: string,
+      shownUpcoming?: { count: number; now: Date },
+    ): Promise<{ displayName: string }> {
       if (!isUuid(clientId)) {
         throw new RecordNotFoundError("Client");
       }
       const deleted = await retryOnTransactionConflict(() =>
         db.$transaction(async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int, hashtext(${professionalId}::text))`;
+          if (shownUpcoming) {
+            const [row] = await tx.$queryRaw<{ upcoming: number }[]>`
+              SELECT count(*)::int AS "upcoming"
+              FROM "Appointment"
+              WHERE "professionalId" = ${professionalId}::uuid AND "clientId" = ${clientId}::uuid
+                AND "status" <> 'CANCELLED' AND "startsAt" > ${shownUpcoming.now}`;
+            if ((row?.upcoming ?? 0) > shownUpcoming.count) {
+              throw new UpcomingAppointmentsChangedError();
+            }
+          }
           return tx.$queryRaw<{ displayName: string }[]>`
             DELETE FROM "Client"
             WHERE "id" = ${clientId}::uuid AND "professionalId" = ${professionalId}::uuid

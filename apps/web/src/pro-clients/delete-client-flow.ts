@@ -1,3 +1,4 @@
+import { proClientPath } from "../pro-appointment/pro-appointment-flow";
 import { PRO_CLIENTS_PATH } from "./clients-flow";
 
 /**
@@ -94,4 +95,45 @@ export function withoutDeletionAnnounce(search: string): string {
   params.delete(DELETED_PARAM);
   const rest = params.toString();
   return rest ? `${PRO_CLIENTS_PATH}?${rest}` : PRO_CLIENTS_PATH;
+}
+
+/*
+ * Ticket 048 : nombre de rendez-vous à venir revérifié au moment du « Oui ». S'il a augmenté (une réservation est
+ * arrivée entre l'affichage et l'envoi), rien n'est supprimé et la fiche se réaffiche, encadré ouvert, avec les
+ * nouveaux nombres et `proClient.deleteConfirm.changed` (aussi sans JavaScript, par une redirection).
+ */
+
+/** Paramètre posé sur P8 quand la suppression a été refusée parce que les nombres ont changé. */
+export const DELETE_CHANGED_PARAM = "verifier";
+
+/** Adresse de P8 après un refus : encadré ouvert (`?supprimer`) et ligne « Un rendez-vous vient d'être réservé. ». */
+export function pathAfterDeleteChanged(clientId: string): string {
+  return `${proClientPath(clientId)}?${DELETE_CONFIRM_PARAM}&${DELETE_CHANGED_PARAM}=1`;
+}
+
+/** Vrai si l'adresse de P8 annonce un refus pour nombres changés (`?verifier=1`). */
+export function isDeleteChangedAnnounced(
+  params: Readonly<Record<string, string | string[] | undefined>>,
+): boolean {
+  const value = params[DELETE_CHANGED_PARAM];
+  return (Array.isArray(value) ? value[0] : value) === "1";
+}
+
+/** Adresse de P8 sans l'annonce `verifier` (le reste est gardé) : recharger ne remontre pas la ligne. */
+export function withoutDeleteChangedAnnounce(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete(DELETE_CHANGED_PARAM);
+  // `?supprimer` n'a pas de valeur : on la garde telle quelle plutôt que « supprimer= ».
+  const rest = params
+    .toString()
+    .replace(new RegExp(`(^|&)${DELETE_CONFIRM_PARAM}=(?=&|$)`), `$1${DELETE_CONFIRM_PARAM}`);
+  return rest ? `${pathname}?${rest}` : pathname;
+}
+
+/**
+ * Nombre de rendez-vous à venir annoncé par l'encadré, envoyé avec « Oui » (lié par la page). Une valeur qui n'est
+ * pas un entier positif ou nul vaut 0 : le moindre rendez-vous à venir bloque alors la suppression (le plus prudent).
+ */
+export function readShownUpcomingCount(value: unknown): number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }

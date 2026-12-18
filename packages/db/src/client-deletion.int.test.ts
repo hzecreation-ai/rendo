@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
 import { createAccessLinkForJob, findAccessLinkAppointment, hashAccessToken } from "./access-links";
 import { createDbClient } from "./client";
-import { RecordNotFoundError } from "./errors";
+import { RecordNotFoundError, UpcomingAppointmentsChangedError } from "./errors";
 import type { Client, Professional } from "./generated/prisma/client";
 import { type ProfessionalScope, forProfessional } from "./professional-scope";
 import { createTestProfessional, testAppointmentData } from "./testing";
@@ -240,5 +240,112 @@ describe("deleteClient (ticket 035)", () => {
     await scope.deleteClient(client.id);
 
     expect(await db.appointment.count({ where: { professionalId: pro.id } })).toBe(0);
+  });
+});
+
+describe("deleteClient : nombres revérifiés au moment du « Oui » (ticket 048)", () => {
+  const BOOKING_LOCK_NAMESPACE = 15_004;
+
+  it("une réservation arrivée entre l'affichage et l'envoi : rien n'est effacé", async () => {
+    await appointmentAt(-24);
+    await appointmentAt(2);
+    // L'encadré affichait 1 rendez-vous à venir ; une réservation arrive avant « Oui ».
+    const shown = (await scope.countClientAppointments(client.id, NOW)).upcoming;
+    await appointmentAt(26);
+
+    await expect(scope.deleteClient(client.id, { count: shown, now: NOW })).rejects.toBeInstanceOf(
+      UpcomingAppointmentsChangedError,
+    );
+
+    expect(await scope.getClient(client.id)).not.toBeNull();
+    expect(await db.appointment.count({ where: { clientId: client.id } })).toBe(3);
+    expect(await db.reminder.count({ where: { appointment: { clientId: client.id } } })).toBe(6);
+    // Réaffiché avec le nouveau nombre, puis confirmé de nouveau : supprimé.
+    const again = (await scope.countClientAppointments(client.id, NOW)).upcoming;
+    expect(again).toBe(2);
+    await expect(scope.deleteClient(client.id, { count: again, now: NOW })).resolves.toEqual({
+      displayName: "Youssef El Idrissi",
+    });
+    expect(await scope.getClient(client.id)).toBeNull();
+  });
+
+  it("recompte sous le verrou : une réservation qui tient le verrou est vue par la suppression", async () => {
+    await appointmentAt(2);
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let acquired!: () => void;
+    const isAcquired = new Promise<void>((resolve) => (acquired = resolve));
+    const booking = db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int, hashtext(${pro.id}::text))`;
+        acquired();
+        await released;
+        await tx.appointment.create({ data: testAppointmentData(pro.id, client.id, at(50)) });
+      },
+      { timeout: 10_000 },
+    );
+    await isAcquired;
+
+    const deletion = scope.deleteClient(client.id, { count: 1, now: NOW });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    release();
+    await booking;
+
+    await expect(deletion).rejects.toBeInstanceOf(UpcomingAppointmentsChangedError);
+    expect(await db.appointment.count({ where: { clientId: client.id } })).toBe(2);
+  });
+
+  it("un rendez-vous annulé entre-temps ne bloque pas", async () => {
+    const first = await appointmentAt(2);
+    await appointmentAt(26);
+    await db.appointment.update({
+      where: { id: first.id },
+      data: { status: "CANCELLED", cancelledBy: "CLIENT", cancelledAt: NOW },
+    });
+
+    await expect(scope.deleteClient(client.id, { count: 2, now: NOW })).resolves.toEqual({
+      displayName: "Youssef El Idrissi",
+    });
+    expect(await db.appointment.count({ where: { clientId: client.id } })).toBe(0);
+  });
+
+  it("un rendez-vous devenu passé (ou terminé) entre-temps ne bloque pas", async () => {
+    await appointmentAt(1);
+    // Affiché à NOW avec 1 rendez-vous à venir ; « Oui » deux heures plus tard, le rendez-vous a commencé.
+    await expect(scope.deleteClient(client.id, { count: 1, now: at(2) })).resolves.toEqual({
+      displayName: "Youssef El Idrissi",
+    });
+    expect(await scope.getClient(client.id)).toBeNull();
+  });
+
+  it("un rendez-vous passé ou annulé ajouté entre-temps ne bloque pas (seul « à venir » est comparé)", async () => {
+    await appointmentAt(2);
+    await appointmentAt(-5);
+    await appointmentAt(30, "CANCELLED");
+
+    await expect(scope.deleteClient(client.id, { count: 1, now: NOW })).resolves.toEqual({
+      displayName: "Youssef El Idrissi",
+    });
+  });
+
+  it("double envoi avec la vérification : un seul effet", async () => {
+    await appointmentAt(2);
+    const results = await Promise.allSettled([
+      scope.deleteClient(client.id, { count: 1, now: NOW }),
+      scope.deleteClient(client.id, { count: 1, now: NOW }),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((result) => result.status === "rejected");
+    expect(rejected?.status === "rejected" && rejected.reason).toBeInstanceOf(RecordNotFoundError);
+    expect(await scope.getClient(client.id)).toBeNull();
+  });
+
+  it("A ne supprime rien chez B, même avec la vérification", async () => {
+    const otherPro = await createTestProfessional(db, { displayName: "Autre professionnel 048" });
+    await expect(
+      forProfessional(db, otherPro.id).deleteClient(client.id, { count: 0, now: NOW }),
+    ).rejects.toBeInstanceOf(RecordNotFoundError);
+    expect(await scope.getClient(client.id)).not.toBeNull();
   });
 });

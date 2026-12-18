@@ -3,7 +3,11 @@ import {
   PATH_AFTER_DELETION,
   deleteConfirmContent,
   deletedClientCookieOptions,
+  isDeleteChangedAnnounced,
   isDeleteConfirmRequested,
+  pathAfterDeleteChanged,
+  readShownUpcomingCount,
+  withoutDeleteChangedAnnounce,
   isDeletionAnnounced,
   readDeletedClientName,
   withoutDeletionAnnounce,
@@ -84,5 +88,39 @@ describe("message lu une fois (revue + QA du 035)", () => {
     expect(withoutDeletionAnnounce("?supprime=1")).toBe("/pro/clients");
     expect(withoutDeletionAnnounce("?q=Imane&supprime=1")).toBe("/pro/clients?q=Imane");
     expect(withoutDeletionAnnounce("")).toBe("/pro/clients");
+  });
+});
+
+// Ticket 048 : nombres revérifiés au moment du « Oui ».
+describe("refus quand les nombres ont changé", () => {
+  const ID = "0b9e4a52-6c4e-4f43-9d7b-1f0a2b3c4d5e";
+
+  it("réaffiche la fiche, encadré ouvert, avec l'annonce", () => {
+    expect(pathAfterDeleteChanged(ID)).toBe(`/pro/clients/${ID}?supprimer&verifier=1`);
+  });
+
+  it("`?verifier=1` seulement annonce le refus", () => {
+    expect(isDeleteChangedAnnounced({ supprimer: "", verifier: "1" })).toBe(true);
+    expect(isDeleteChangedAnnounced({ verifier: ["1", "2"] })).toBe(true);
+    expect(isDeleteChangedAnnounced({ verifier: "" })).toBe(false);
+    expect(isDeleteChangedAnnounced({})).toBe(false);
+  });
+
+  it("l'annonce quitte l'adresse, le reste est gardé", () => {
+    const path = `/pro/clients/${ID}`;
+    expect(withoutDeleteChangedAnnounce(path, "?supprimer&verifier=1")).toBe(`${path}?supprimer`);
+    expect(withoutDeleteChangedAnnounce(path, "?n=40&supprimer&verifier=1")).toBe(`${path}?n=40&supprimer`);
+    expect(withoutDeleteChangedAnnounce(path, "?verifier=1")).toBe(path);
+    expect(withoutDeleteChangedAnnounce(path, "")).toBe(path);
+  });
+
+  it("nombre annoncé : un entier positif ou nul, sinon 0 (le plus prudent)", () => {
+    expect(readShownUpcomingCount(3)).toBe(3);
+    expect(readShownUpcomingCount(0)).toBe(0);
+    expect(readShownUpcomingCount(-1)).toBe(0);
+    expect(readShownUpcomingCount(1.5)).toBe(0);
+    expect(readShownUpcomingCount("2")).toBe(0);
+    expect(readShownUpcomingCount(undefined)).toBe(0);
+    expect(readShownUpcomingCount(Number.POSITIVE_INFINITY)).toBe(0);
   });
 });

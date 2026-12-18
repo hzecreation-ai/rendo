@@ -33,6 +33,7 @@
     "help": "Efface sa fiche et tout son historique."
   },
   "deleteConfirm": {
+    "changed": "Un rendez-vous vient d'être réservé. Vérifiez, puis confirmez de nouveau.",
     "question": "Supprimer la fiche de {client}\u202F?",
     "effect": "{n, plural, =0 {Sa fiche et son numéro seront effacés.} one {Sa fiche, son numéro et son rendez-vous seront effacés.} other {Sa fiche, son numéro et ses {n} rendez-vous seront effacés.}}",
     "upcoming": "{n, plural, one {Son rendez-vous à venir sera supprimé, et son créneau redeviendra libre.} other {Ses {n} rendez-vous à venir seront supprimés, et leurs créneaux redeviendront libres.}}",
