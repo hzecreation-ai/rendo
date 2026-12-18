@@ -53,6 +53,13 @@ export {
   type LiveKitEventRecordOutcome,
   type VideoRoomAppointment,
 } from "./video-room";
+// Ticket 021-d : webhook WhatsApp (réponses au rappel, statuts de livraison, trace des messages libres).
+export {
+  recordWhatsAppEventForWebhook,
+  type WhatsAppEventRecord,
+  type WhatsAppEventRecordOutcome,
+  type WhatsAppReplyIgnoredReason,
+} from "./whatsapp-webhook";
 export {
   findAccessLinkProfessional,
   findProfessionalBySlug,
