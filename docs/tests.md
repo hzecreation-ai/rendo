@@ -1050,7 +1050,7 @@ Fichiers : `apps/web/src/pro-account/account-flow.test.ts`, `apps/web/src/pro-ac
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; lecteur d'écran réel ; échec de la base en e2e (unitaire et intégration seulement) ; rappels WhatsApp réels avec le nouveau nom (lecture du code : `reminder-dispatch.ts` lit `displayName` à l'envoi) ; arabe non relu par un locuteur natif.
 
-### 7.34 Écran P10 « Thème » et ligne « Thème » de P9 (ticket 032-z) — décisions 19, 21, 50 ; ADR 007 ; architecture 7.2 ; maquette `p10-theme.md`
+### 7.35 Écran P10 « Thème » et ligne « Thème » de P9 (ticket 032-z) — décisions 19, 21, 50 ; ADR 007 ; architecture 7.2 ; maquette `p10-theme.md`
 Fichiers : `apps/web/src/pro-theme/theme-flow.test.ts`, `apps/web/src/pro-theme/theme-services.int.test.ts`, `apps/web/src/styles/themes/theme-tokens.test.ts` (sélecteur de `<html>` sans les aperçus), `apps/web/src/theme-scope-placement.test.ts` (`ThemePreviewScope` sans `theme-color`), `e2e/tests/menu-theme.spec.ts` (4 projets), `e2e/tests/captures-032z.spec.ts` (captures, hors CI) ; non-régression : `themes.spec`, `theme-du-professionnel.spec`, `presentation.spec`, `pro-connexion.spec`, `elements-de-base.spec`, `apercu-du-lien.spec`, `reglages.spec` (ordre du clavier).
 
 | Id | Vérifié | Attendu | Test |
