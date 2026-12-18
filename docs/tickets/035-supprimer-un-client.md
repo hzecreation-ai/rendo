@@ -1,6 +1,6 @@
 # Ticket 035 — Supprimer un client (depuis sa fiche, écran P8)
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #73)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -178,6 +178,35 @@ Avis sur les points ouverts du développeur :
 - Reste mineur, sans changement demandé : nombres de l'encadré figés à l'affichage ; « Oui, supprimer ce client » sur deux lignes sur ordinateur (à montrer au porteur avec les captures) ; minutes d'une visio en cours non comptées après la suppression.
 - Non vérifié, inchangé : appareil de test (Android, appli), police système réelle, mode sombre forcé, visio réellement en cours, arabe non relu par un locuteur natif. Captures encore à valider par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (18/12/2026)
+
+**Verdict : accepté avec une réserve** (ticket de suite décrit au point 1, non bloquant). Recette **sur dossier** : lecture de la fiche (Réalisation, Revue + QA, recontrôle), de la décision 50, de S-058 et des captures `docs/captures/035/` (confirmation avec et sans rendez-vous à venir, fr et ar, téléphone et ordinateur ; P7 après suppression). Écrans déjà validés par le porteur. Non vérifié sur l'appareil de test.
+
+### Règles métier
+- **Rendez-vous à venir supprimés sans message WhatsApp** (décision 50, point 2 ; S-058) : conforme. Aucun message créé ni restant (CA3, intégration + e2e) ; un rappel pas encore pris n'est jamais envoyé ; un lien déjà envoyé mène à « Ce lien n'est plus valable ».
+- **Avertissement avant** : conforme. L'encadré donne les vrais nombres (capture : 2 + 9 + 1 = « ses 12 rendez-vous », « Ses 2 rendez-vous à venir ») et dit « Youssef El Idrissi ne recevra aucun message. Pensez à prévenir ce client vous-même. » ; sans rendez-vous à venir, les lignes `upcoming` et `noMessage` sont absentes (capture Hind Berrada), comme prévu.
+- **Compte du client intact** : conforme (CA2, `User` intact ; la fiche du même compte chez un autre professionnel aussi). Compteurs anonymes (`UsageEvent`) gardés.
+- Jamais en un clic, bouton à contour en bas, seul « Oui » est plein : conforme dans les trois thèmes.
+
+### Textes visibles
+- Français et arabe conformes mot pour mot au tableau « Textes exacts » (QA, et relu sur les captures). Formes plurielles arabes justes sur les captures : « و12 موعدًا » (many), « سيُحذف الموعدان القادمان، وتصبح أوقاتهما » (two).
+- Message de P7 : « La fiche de Youssef El Idrissi est supprimée. » ; compteurs recalculés.
+- La coupure « rendez- / vous » à 320 px et 200 % est une coupure normale après trait d'union : acceptée.
+- Arabe toujours à faire relire par un locuteur natif (comme pour toute l'étape 7) ; ne bloque pas la fusion.
+
+### Points tranchés
+1. **Réservation arrivée entre l'ouverture de l'encadré et « Oui »** : effacée sans être annoncée. Cas rare (quelques secondes à quelques minutes), mais c'est le seul où l'encadré ne dit pas la vérité, et le client vient de recevoir la confirmation de sa réservation : il peut se présenter ou attendre la visio sans que personne ne l'ait prévenu. **Non bloquant pour le 035** ; ticket de suite à créer par le chef de projet (taille XS) :
+   - Titre : « Supprimer un client : vérifier les nombres au moment du “Oui” ».
+   - CA1 : l'encadré envoie avec « Oui » le nombre de rendez-vous à venir qu'il affichait ; le serveur le recompte sous le verrou des réservations, dans la même transaction.
+   - CA2 : si le nombre a changé, **rien n'est supprimé** ; l'encadré reste ouvert avec les nouveaux nombres et une ligne en tête, annoncée au lecteur d'écran : `proClient.deleteConfirm.changed` = « Un rendez-vous vient d'être réservé. Vérifiez, puis confirmez de nouveau. » / « تم حجز موعد للتو. تحقّقوا ثم أكّدوا من جديد. » (arabe à relire par un locuteur natif).
+   - CA3 : sans JavaScript, même règle (la page de confirmation se réaffiche avec les nouveaux nombres).
+   - CA4 : un rendez-vous passé, annulé ou terminé entre-temps ne bloque pas (seul le nombre « à venir » est comparé) ; double envoi toujours sans effet en plus.
+   - CA5 : test d'intégration (réservation insérée entre l'affichage et l'envoi → rien d'effacé) et e2e fr et ar.
+2. **« Oui, supprimer ce client » sur deux lignes sur ordinateur** : accepté tel quel. Aucun mot coupé, bouton bien lisible et assez grand, écrans validés par le porteur. Pas de ticket.
+3. **Minutes d'une visio en cours non comptées après la suppression** : accepté. Aucun effet pour le professionnel ni pour le client aujourd'hui (rien n'est facturé au client ; le plafond mensuel n'est pas fixé). À reprendre dans le ticket qui fixera le plafond de visio après le pilote : compter ces minutes ou fermer la salle à la suppression. Pas de ticket maintenant.
+4. **Témoin `rdv_client_deleted`** : la page « confidentialité » est le bon endroit (liste des cookies nécessaires). Ajouté aux décisions de la fiche du ticket 037, avec un texte proposé.
+
+### Registre des sources
+S-058 inchangée ; elle couvre la règle livrée.
 
 ## PR
