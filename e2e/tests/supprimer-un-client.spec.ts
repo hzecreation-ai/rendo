@@ -168,7 +168,8 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
     // « Oui, supprimer ce client » : retour à P7, message annoncé et focalisé.
     await openConfirm(page);
     await ui.yes(page).click();
-    await expect(page).toHaveURL(/\/pro\/clients\?supprime=1$/);
+    // Message lu une fois : l'annonce `?supprime=1` quitte aussitôt l'adresse (revue + QA du 035).
+    await expect(page).toHaveURL(/\/pro\/clients$/);
     const notice = page.getByRole("status").filter({ hasText: TEXT.fr.deleted(YOUSSEF) });
     await expect(notice).toBeVisible();
     await expect(notice).toBeFocused();
@@ -177,6 +178,14 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
     // Nombres de P7 recalculés : il ne reste que les 2 rendez-vous de Rachid (1 passé, 1 annulé).
     await expect(page.locator("[data-period=allTime] [data-total]")).toHaveText("1");
     expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+
+    // Recharger « Vos clients » ne remontre pas le message : le témoin est effacé après sa lecture.
+    await expect
+      .poll(async () => (await page.context().cookies()).some((item) => item.name === "rdv_client_deleted"))
+      .toBe(false);
+    await page.reload();
+    await expect(page.locator("h1")).toHaveText("Vos clients");
+    await expect(page.locator("[data-client-deleted]")).toHaveCount(0);
 
     // L'ancienne fiche est introuvable ; le lien déjà envoyé au client mène à « lien expiré ».
     const response = await page.goto(`/pro/clients/${id}`);
@@ -251,7 +260,7 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
     expect(storedCounts(email).clients).toBe(2);
     await context.setOffline(false);
     await ui.yes(page).click();
-    await expect(page).toHaveURL(/\/pro\/clients\?supprime=1$/);
+    await expect(page).toHaveURL(/\/pro\/clients(\?supprime=1)?$/);
     expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
   });
 
@@ -301,7 +310,7 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
     await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
     await openConfirm(page);
     await ui.yes(page).click();
-    await expect(page).toHaveURL(/\?supprime=1$/);
+    await expect(page).toHaveURL(/\/pro\/clients(\?supprime=1)?$/);
     await page.goto(`/pro/clients?q=${encodeURIComponent("Youssef")}`);
     await expect(page.locator("#p7-list [data-list-row]")).toHaveCount(0);
   });
@@ -334,8 +343,10 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
     addClientWithAppointments(email, { name: arabicName }, [{ startsAt: at(4, 10) }]);
     await page.goto(`/pro/clients/${clientIdOf(email, arabicName)}`);
     await openConfirm(page, TEXT.ar.action);
+    // Effacement du témoin bloqué ici, pour en lire les réglages.
+    await page.route("**/api/pro/clients/message-supprime", (route) => route.abort());
     await ui.yes(page, TEXT.ar.yes).click();
-    await expect(page).toHaveURL(/\/pro\/clients\?supprime=1$/);
+    await expect(page).toHaveURL(/\/pro\/clients(\?supprime=1)?$/);
     await expect(page.getByRole("status").filter({ hasText: TEXT.ar.deleted(arabicName) })).toBeVisible();
     expect(page.url()).not.toContain(encodeURIComponent(arabicName));
 
@@ -380,7 +391,9 @@ async function brokenWords(page: Page, selector: string): Promise<string[]> {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent ?? "";
-      for (const match of text.matchAll(/[^\s]+/g)) {
+      // Un mot composé peut passer à la ligne après son trait d'union (« rendez- / vous »), comme en typographie
+      // française : chaque morceau est vérifié seul, trait d'union compris.
+      for (const match of text.matchAll(/[^\s-]+-?/g)) {
         const range = document.createRange();
         range.setStart(node, match.index);
         range.setEnd(node, match.index + match[0].length);
@@ -395,13 +408,10 @@ async function brokenWords(page: Page, selector: string): Promise<string[]> {
 // Revue + QA du 035 (18/12/2026) : à 320 px et police à 200 %, l'encadré coupe des mots en deux (« Supprime / r »,
 // « redeviendro / nt », bouton « Oui, sup / prim / er ce clien / t », et en arabe « حذ / ف », « الزبو / ن ») :
 // critère 12 de la maquette P8 (« aucun texte coupé »). `layoutProblems` ne le voit pas (`overflow-wrap: anywhere`).
-// À réactiver par le développeur avec la correction.
+// Corrigé le 18/12/2026 (encadré moins rembourré, corbeilles masquées sous 20 em).
 test.describe("supprimer un client : 320 px et police à 200 %, aucun mot coupé (ajout QA)", () => {
   for (const locale of ["fr", "ar"] as const) {
-    test.fixme(`${locale} : question, lignes et boutons de l'encadré sans mot coupé`, async ({
-      page,
-      baseURL,
-    }) => {
+    test(`${locale} : question, lignes et boutons de l'encadré sans mot coupé`, async ({ page, baseURL }) => {
       const email = await prepare(page, { theme: "CLAY", locale, baseURL });
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
