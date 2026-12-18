@@ -105,7 +105,7 @@ export type ClientReplyResult =
   | { kind: "NOT_FOUND" };
 
 /** Nombre d'essais quand un autre envoi a changé le rendez-vous entre la lecture et l'écriture. */
-const MAX_REPLY_ATTEMPTS = 3;
+export const MAX_REPLY_ATTEMPTS = 3;
 
 /**
  * **Seule fonction « réponse du client »** (ticket 021-e, CA3 ; partagée avec le ticket 021-d) : « Je confirme »
@@ -128,56 +128,71 @@ export async function applyClientReply(
 ): Promise<ClientReplyResult> {
   if (!UUID_PATTERN.test(appointmentId)) return { kind: "NOT_FOUND" };
   for (let attempt = 1; attempt <= MAX_REPLY_ATTEMPTS; attempt += 1) {
-    const result = await db.$transaction(async (tx): Promise<ClientReplyResult | null> => {
-      const appointment = await tx.appointment.findUnique({
-        where: { id: appointmentId },
-        select: {
-          status: true,
-          startsAt: true,
-          endsAt: true,
-          cancelledBy: true,
-          reminders: { select: { kind: true, status: true } },
-        },
-      });
-      if (!appointment) return { kind: "NOT_FOUND" };
-      const outcome = handleReminderReply(appointment, reply, now, appointment.reminders);
-      if (!outcome.isApplied) {
-        return {
-          kind: "IGNORED",
-          reason: outcome.reason,
-          status: appointment.status,
-          cancelledBy: appointment.cancelledBy,
-        };
-      }
-      const data =
-        outcome.status === "CONFIRMED"
-          ? { status: "CONFIRMED" as const, confirmedAt: outcome.confirmedAt }
-          : {
-              status: "CANCELLED" as const,
-              cancelledAt: outcome.cancellation.cancelledAt,
-              cancelledBy: outcome.cancellation.cancelledBy,
-            };
-      const { count } = await tx.appointment.updateMany({
-        where: { id: appointmentId, status: appointment.status },
-        data,
-      });
-      // Changé par un autre envoi depuis la lecture : on relit et on décide à nouveau.
-      if (count === 0) return null;
-      if (outcome.status === "CANCELLED" && outcome.cancellation.remindersToSkip.length > 0) {
-        await tx.reminder.updateMany({
-          where: {
-            appointmentId,
-            kind: { in: outcome.cancellation.remindersToSkip },
-            status: "PLANNED",
-          },
-          data: { status: "SKIPPED" },
-        });
-      }
-      return { kind: "APPLIED", status: outcome.status };
-    });
+    const result = await db.$transaction((tx) => writeClientReply(tx, appointmentId, reply, now));
     if (result) return result;
   }
   throw new Error("Réponse du client : le rendez-vous change sans cesse, abandon.");
+}
+
+/** Accès dont `writeClientReply` a besoin : une transaction déjà ouverte. */
+export type ClientReplyTransaction = Pick<DbClient, "appointment" | "reminder">;
+
+/**
+ * Cœur de `applyClientReply`, dans une transaction déjà ouverte (partagé avec le webhook WhatsApp, ticket 021-d) :
+ * lit le rendez-vous, décide (`handleReminderReply`) et écrit. Rend `null` si un autre envoi a changé le statut
+ * entre la lecture et l'écriture : l'appelant recommence dans une nouvelle transaction.
+ */
+export async function writeClientReply(
+  tx: ClientReplyTransaction,
+  appointmentId: string,
+  reply: ReminderReply,
+  now: Date,
+): Promise<ClientReplyResult | null> {
+  const appointment = await tx.appointment.findUnique({
+    where: { id: appointmentId },
+    select: {
+      status: true,
+      startsAt: true,
+      endsAt: true,
+      cancelledBy: true,
+      reminders: { select: { kind: true, status: true } },
+    },
+  });
+  if (!appointment) return { kind: "NOT_FOUND" };
+  const outcome = handleReminderReply(appointment, reply, now, appointment.reminders);
+  if (!outcome.isApplied) {
+    return {
+      kind: "IGNORED",
+      reason: outcome.reason,
+      status: appointment.status,
+      cancelledBy: appointment.cancelledBy,
+    };
+  }
+  const data =
+    outcome.status === "CONFIRMED"
+      ? { status: "CONFIRMED" as const, confirmedAt: outcome.confirmedAt }
+      : {
+          status: "CANCELLED" as const,
+          cancelledAt: outcome.cancellation.cancelledAt,
+          cancelledBy: outcome.cancellation.cancelledBy,
+        };
+  const { count } = await tx.appointment.updateMany({
+    where: { id: appointmentId, status: appointment.status },
+    data,
+  });
+  // Changé par un autre envoi depuis la lecture : on relit et on décide à nouveau.
+  if (count === 0) return null;
+  if (outcome.status === "CANCELLED" && outcome.cancellation.remindersToSkip.length > 0) {
+    await tx.reminder.updateMany({
+      where: {
+        appointmentId,
+        kind: { in: outcome.cancellation.remindersToSkip },
+        status: "PLANNED",
+      },
+      data: { status: "SKIPPED" },
+    });
+  }
+  return { kind: "APPLIED", status: outcome.status };
 }
 
 /**

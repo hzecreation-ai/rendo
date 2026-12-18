@@ -43,6 +43,7 @@ describe("exports de @rdv/db", () => {
       "isPhoneTakenByAnotherAccount",
       "isSlotOverlapError",
       "recordLiveKitEventForWebhook",
+      "recordWhatsAppEventForWebhook",
       "releaseClaimedReminderForJob",
       "saveProfessionalProfile",
       "sendClaimedReminderForJob",
