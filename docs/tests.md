@@ -1116,7 +1116,7 @@ Fichiers : `apps/web/src/components/ui/single-line.test.ts` (unitaire), `e2e/tes
 Non couvert : lecteur d'écran réel (Chromium expose bien `multiline: false` ; WebKit/VoiceOver et TalkBack non vérifiés) ; appareil réel (Android, police système) ; repli sans `field-sizing` quand seule la police change sans changement de largeur.
 
 ### 7.39 Indicateur de chargement de l'espace du professionnel (ticket 046) — ENF simplicité, réseau mobile faible ; réserve de la recette PO du 019 ; maquette `indicateur-de-chargement.md` (direction A)
-Fichiers : `apps/web/src/navigation/navigation-progress-store.test.ts` (unitaire, 15 cas, faux minuteurs), `e2e/tests/indicateur-de-chargement.spec.ts` (4 projets ; bloc « cas limites (QA 046) » ajouté par la QA), `e2e/tests/captures-046.spec.ts` (captures, hors CI). Réseau lent simulé par `page.route` : les requêtes RSC de navigation (en-tête `rsc: 1`, hors préchargement) sont retenues avant de partir au serveur. Règle de code : dans l'espace du professionnel, tout lien de Next.js passe par `ProgressLink` (aucun import de `next/link` ailleurs, vérifié par la QA le 2026-12-18).
+Fichiers : `apps/web/src/navigation/navigation-progress-store.test.ts` (unitaire, 15 cas, faux minuteurs), `e2e/tests/indicateur-de-chargement.spec.ts` (4 projets ; bloc « cas limites (QA 046) » ajouté par la QA), `e2e/tests/captures-046.spec.ts` (captures, hors CI). Réseau lent simulé par `page.route` : les requêtes RSC de navigation (en-tête `rsc: 1`, hors préchargement) sont retenues avant de partir au serveur. Règle de code : dans l'espace du professionnel, tout lien de Next.js passe par `ProgressLink` (aucun import de `next/link` ailleurs, vérifié par la QA le 2026-12-18) ; depuis le ticket 052, une règle de lint (`no-restricted-imports`, `eslint.config.mjs`) refuse `next/link` dans `apps/web/src/app/(app)/pro/(espace)/`, sous-dossiers compris.
 
 | ID | Cas | Données / conditions | Type |
 |---|---|---|---|
@@ -1135,6 +1135,7 @@ Fichiers : `apps/web/src/navigation/navigation-progress-store.test.ts` (unitaire
 | T046-13 | 320 px, police 200 % | fr et ar, trois thèmes : « Menu » se referme, barre de 4 px, rien de coupé, axe | e2e |
 | T046-14 | pas de fuite (QA) | page de présentation et page publique du professionnel : ni barre ni zone d'annonce | e2e |
 | T046-15 | contrastes | trait sur rail : Argile 5,1:1, Nuit et safran 7,9:1, Encre 16,3:1 ; sur blanc 6,3 / 9,3 / 18,0 (seuil 3:1) | calcul QA |
+| T052-01 | règle de lint (ticket 052) | import ou réexport de `next/link` dans `(espace)/` et `(espace)/(menu)/` : `pnpm lint` en échec, message citant `ProgressLink` ; `progress-link.tsx` et pages hors espace non concernés ; `livekit-server-sdk` et `web-push` toujours interdits dans l'espace (configuration effective comparée avant/après sur 10 fichiers) | lint (QA : contre-épreuve) |
 
 Non couvert : essai sur le téléphone Android du porteur en 3G (CA5), appli Android, plein soleil, assombrissement forcé par le téléphone, TalkBack/VoiceOver réels ; lien `<a>` ordinaire qui ne quitte pas la page (téléchargement, arrêt par l'utilisateur) : aucun dans l'espace aujourd'hui.
 
