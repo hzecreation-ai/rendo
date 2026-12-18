@@ -13,6 +13,7 @@ import {
   signIn,
   useOwnClientIp,
 } from "./helpers/pro-login";
+import { LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
 
 // Ticket 034 : écran P11 « Votre compte » (maquette p11-votre-compte.md, décision 50) : corriger son nom affiché et
 // son métier ; le lien ne change pas. Ouvert par la ligne « Votre compte » des Réglages et par le nom en bas du menu
@@ -337,6 +338,110 @@ test.describe("entrées vers P11", () => {
       await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`));
     });
   }
+});
+
+// Ticket 049 : le nom et le métier passent à la ligne au lieu de défiler de côté ; Entrée envoie toujours le
+// formulaire ; un retour à la ligne collé devient une espace.
+test.describe("P11 : nom et métier se lisent en entier (ticket 049)", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : 320 px et police à 200 %, nom de 60 et métier de 80 caractères en entier`, async ({
+      page,
+      baseURL,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "petit écran : sur téléphone");
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openAccount(page, { locale, baseURL, theme: "NIGHT_SAFFRON" });
+      await waitForHydration(page);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      const texts = LONGEST_PROFILE_TEXTS[locale];
+      await ui.name(page, locale).fill(texts.name);
+      await ui.profession(page, locale).fill(texts.profession);
+      await expect(ui.name(page, locale)).toHaveValue(texts.name);
+      await expect(ui.profession(page, locale)).toHaveValue(texts.profession);
+      for (const field of [ui.name(page, locale), ui.profession(page, locale)]) {
+        await expect.poll(async () => (await wrappingFieldMetrics(field)).lines).toBeGreaterThan(1);
+        const metrics = await wrappingFieldMetrics(field);
+        expect(metrics.hiddenWidth).toBeLessThanOrEqual(0);
+        expect(metrics.hiddenHeight).toBeLessThanOrEqual(1);
+      }
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test("taille normale : une ligne, même hauteur qu'un champ d'une ligne (52 px)", async ({ page }) => {
+    await openAccount(page);
+    await waitForHydration(page);
+    for (const field of [ui.name(page), ui.profession(page)]) {
+      const metrics = await wrappingFieldMetrics(field);
+      expect(metrics.lines).toBe(1);
+      expect(metrics.height).toBeGreaterThanOrEqual(51.5);
+      expect(metrics.height).toBeLessThanOrEqual(52.5);
+      await expect(field).toHaveAttribute("dir", "auto");
+      await expect(field).toHaveAttribute("aria-multiline", "false");
+    }
+  });
+
+  test("Entrée dans le nom envoie le formulaire, sans retour à la ligne", async ({ page }) => {
+    const { slug } = await openAccount(page);
+    await waitForHydration(page);
+    await ui.name(page).fill("Nadia Tazi");
+    await ui.name(page).press("Enter");
+    await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
+    expect(storedProfile(slug)?.displayName).toBe("Nadia Tazi");
+  });
+
+  test("un retour à la ligne collé devient une espace ; le compteur suit", async ({ page }) => {
+    const { slug } = await openAccount(page);
+    await waitForHydration(page);
+    // `fill` pose le texte d'un coup, comme un collage (les claviers simulés de WebKit tapent Entrée à chaque
+    // retour à la ligne, ce que ne fait pas un vrai collage).
+    await ui.profession(page).fill("Coach\r\nsportif\nà Rabat");
+    await expect(ui.profession(page)).toHaveValue("Coach sportif à Rabat");
+    await page.keyboard.type(" et Salé");
+    await expect(ui.profession(page)).toHaveValue("Coach sportif à Rabat et Salé");
+    await ui.save(page).click();
+    await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
+    expect(storedProfile(slug)?.profession).toBe("Coach sportif à Rabat et Salé");
+  });
+
+  test("Entrée avec un nom trop court : rien ne part, l'erreur est reliée au champ, aucun retour à la ligne", async ({
+    page,
+  }) => {
+    const { slug } = await openAccount(page);
+    await waitForHydration(page);
+    await ui.name(page).fill("N");
+    await ui.name(page).press("Enter");
+    await expect(page.getByText(TEXT.fr.nameTooShort)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`));
+    await expect(ui.name(page)).toHaveValue("N");
+    await expect(ui.name(page)).toBeFocused();
+    await expect(ui.name(page)).toHaveAttribute("aria-invalid", "true");
+    await expect(ui.name(page)).toHaveAccessibleDescription(new RegExp(`^${TEXT.fr.nameTooShort}`));
+    await ui.name(page).press("Shift+Enter");
+    await expect(ui.name(page)).toHaveValue("N");
+    expect(storedProfile(slug)?.displayName).toBe("Professionnel e2e");
+  });
+
+  test("sans JavaScript, un retour à la ligne tapé dans le nom est enregistré comme une espace", async ({
+    browser,
+    baseURL,
+  }) => {
+    const withScripts = await browser.newContext({ baseURL });
+    const loginPage = await withScripts.newPage();
+    await useOwnClientIp(loginPage);
+    const { slug } = await openAccount(loginPage);
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    await context.addCookies(await withScripts.cookies());
+    await withScripts.close();
+    const page = await context.newPage();
+    await page.goto(ACCOUNT_PATH);
+    await ui.name(page).fill("Salma\nSans Script");
+    await ui.save(page).click();
+    await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
+    expect(storedProfile(slug)?.displayName).toBe("Salma Sans Script");
+    await context.close();
+  });
 });
 
 test.describe("P11 dans les trois thèmes", () => {

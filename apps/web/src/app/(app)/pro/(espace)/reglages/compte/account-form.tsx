@@ -13,7 +13,7 @@ import { useIsBarSticky, useIsOnline } from "../../../../../../components/browse
 import { Button } from "../../../../../../components/ui/button";
 import { BackIcon, EyeOffIcon } from "../../../../../../components/ui/icons";
 import { Message } from "../../../../../../components/ui/message";
-import { TextField } from "../../../../../../components/ui/text-field";
+import { WrappingTextField } from "../../../../../../components/ui/wrapping-text-field";
 // Types seulement : `account-flow.ts` est la logique du serveur.
 import type { AccountFormErrors, AccountFormState } from "../../../../../../pro-account/account-flow";
 import { fillCounter } from "../../../../../../pro-profile/counter-template";
@@ -97,8 +97,8 @@ export function AccountForm({
   // scripts reste dans les champs. Les copies ci-dessous ne servent qu'au compteur.
   const [displayName, setDisplayName] = useState(state.values.displayName);
   const [profession, setProfession] = useState(state.values.profession);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const professionRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLTextAreaElement>(null);
+  const professionRef = useRef<HTMLTextAreaElement>(null);
 
   // Chaque réponse du serveur est un nouvel état : les champs sont remis à neuf avec les valeurs renvoyées (React
   // vide un formulaire non piloté après son action) et le focus est placé (méthode « état dérivé » de React).
@@ -189,7 +189,7 @@ export function AccountForm({
             {state.isSaveFailed && !clientErrors ? (
               <Message variant="error">{labels.saveFailed}</Message>
             ) : null}
-            <TextField
+            <WrappingTextField
               id={FIELD_IDS.displayName}
               name="displayName"
               label={labels.nameLabel}
@@ -204,7 +204,7 @@ export function AccountForm({
               autoComplete="name"
               readOnly={isPending}
             />
-            <TextField
+            <WrappingTextField
               id={FIELD_IDS.profession}
               name="profession"
               label={

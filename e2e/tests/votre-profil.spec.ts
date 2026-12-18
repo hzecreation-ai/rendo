@@ -7,6 +7,7 @@ import {
   uniqueMobile,
 } from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
+import { LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
 
 // Ticket 009 : écran P2 « Votre profil » (nom, métier, numéro WhatsApp déclaré), fr et ar, trois thèmes.
 // Le jeu de démonstration (chargé avant les tests) déclare +212600000001 à +212600000003.
@@ -386,6 +387,69 @@ test.describe("P2 : numéro collé avec des marques de direction invisibles (BUG
       ).toBe(e164);
     });
   }
+});
+
+// Ticket 049 : même champ que P11 (`WrappingTextField`) : le nom et le métier passent à la ligne.
+test.describe("P2 : nom et métier se lisent en entier (ticket 049)", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : 320 px et police à 200 %, nom de 60 et métier de 80 caractères en entier`, async ({
+      page,
+      baseURL,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "petit écran : sur téléphone");
+      await page.setViewportSize({ width: 320, height: 640 });
+      await signIn(page);
+      if (locale === "ar") {
+        await useArabic(page, baseURL);
+        await page.goto(PROFILE_PATH);
+      }
+      await page.waitForLoadState("networkidle");
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      const texts = LONGEST_PROFILE_TEXTS[locale];
+      const name = page.locator("#pro-profile-name");
+      const profession = page.locator("#pro-profile-profession");
+      await name.fill(texts.name);
+      await profession.fill(texts.profession);
+      await expect(name).toHaveValue(texts.name);
+      await expect(profession).toHaveValue(texts.profession);
+      for (const field of [name, profession]) {
+        await expect.poll(async () => (await wrappingFieldMetrics(field)).lines).toBeGreaterThan(1);
+        const metrics = await wrappingFieldMetrics(field);
+        expect(metrics.hiddenWidth).toBeLessThanOrEqual(0);
+        expect(metrics.hiddenHeight).toBeLessThanOrEqual(1);
+      }
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test("taille normale : nom et métier sur une ligne, même hauteur que le numéro", async ({ page }) => {
+    await signIn(page);
+    await page.waitForLoadState("networkidle");
+    await field.name(page).fill("Nadia Tazi");
+    await field.profession(page).fill("Coach en prise de parole");
+    const phoneHeight = await page
+      .locator("#pro-profile-phone")
+      .evaluate((element) => element.parentElement!.getBoundingClientRect().height);
+    for (const locator of [field.name(page), field.profession(page)]) {
+      const metrics = await wrappingFieldMetrics(locator);
+      expect(metrics.lines).toBe(1);
+      expect(Math.abs(metrics.height - phoneHeight)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("Entrée dans le nom envoie le formulaire, sans retour à la ligne", async ({ page }) => {
+    await signIn(page);
+    await page.waitForLoadState("networkidle");
+    const word = uniqueWord();
+    await field.phone(page).fill(typed(uniqueMobile()));
+    await field.name(page).fill(`Nadia ${word}`);
+    await field.name(page).press("Enter");
+    await expect(page).toHaveURL(/\/pro\/creneaux$/);
+    expect(readJson<string>(`SELECT "displayName" FROM "Professional" WHERE "slug" = 'nadia-${word}'`)).toBe(
+      `Nadia ${word}`,
+    );
+  });
 });
 
 test.describe("P2 dans les trois thèmes (axe, petit écran)", () => {
