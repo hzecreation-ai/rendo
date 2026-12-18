@@ -1,0 +1,27 @@
+{
+  "pageTitle": "Supprimer votre compte · Rendo",
+  "title": "Supprimer votre compte Rendo",
+  "intro": "Vous êtes professionnel et vous voulez supprimer votre compte\u202F? Voici comment faire, et ce qui est effacé.",
+  "how": {
+    "title": "Depuis Rendo",
+    "step1": "Connectez-vous à Rendo.",
+    "step2": "Ouvrez «\u00A0{settings}\u00A0», puis «\u00A0{account}\u00A0».",
+    "step3": "Choisissez «\u00A0{delete}\u00A0», puis confirmez.",
+    "action": "Se connecter"
+  },
+  "after": {
+    "title": "Ce qui se passe ensuite",
+    "cancel": "Vos rendez-vous à venir sont annulés.",
+    "message": "Un message WhatsApp d'annulation est envoyé aux clients concernés.",
+    "erase": "Dans l'heure, tout est effacé\u00A0: votre compte, votre page, votre lien, vos créneaux, vos clients et leur historique.",
+    "backups": "Les copies de secours de notre hébergeur sont effacées au bout de {duration}."
+  },
+  "noAccess": {
+    "title": "Vous n'avez plus accès à votre compte\u202F?",
+    "body": "Écrivez-nous à {contact} depuis l'adresse e-mail de votre compte. Nous le supprimerons dans les 10 jours."
+  },
+  "clients": {
+    "title": "Vous êtes client d'un professionnel\u202F?",
+    "body": "Demandez au professionnel d'effacer votre fiche depuis Rendo."
+  }
+}

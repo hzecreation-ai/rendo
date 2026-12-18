@@ -1,4 +1,6 @@
 import type { AppLocale } from "../locales";
+import arAccountDeleted from "./ar/accountDeleted.json";
+import arAccountDeletion from "./ar/accountDeletion.json";
 import arAppointment from "./ar/appointment.json";
 import arBooking from "./ar/booking.json";
 import arClientAppointment from "./ar/clientAppointment.json";
@@ -26,6 +28,8 @@ import arSampleElements from "./ar/sampleElements.json";
 import arTime from "./ar/time.json";
 import arVideo from "./ar/video.json";
 import arWhatsapp from "./ar/whatsapp.json";
+import frAccountDeleted from "./fr/accountDeleted.json";
+import frAccountDeletion from "./fr/accountDeletion.json";
 import frAppointment from "./fr/appointment.json";
 import frBooking from "./fr/booking.json";
 import frClientAppointment from "./fr/clientAppointment.json";
@@ -63,6 +67,8 @@ import frWhatsapp from "./fr/whatsapp.json";
  * et que chaque fichier du dossier est bien déclaré ici.
  */
 const fr = {
+  accountDeleted: frAccountDeleted,
+  accountDeletion: frAccountDeletion,
   appointment: frAppointment,
   booking: frBooking,
   clientAppointment: frClientAppointment,
@@ -95,6 +101,8 @@ const fr = {
 export type Messages = typeof fr;
 
 const ar: Messages = {
+  accountDeleted: arAccountDeleted,
+  accountDeletion: arAccountDeletion,
   appointment: arAppointment,
   booking: arBooking,
   clientAppointment: arClientAppointment,
