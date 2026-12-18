@@ -227,6 +227,11 @@ Mineur :
 - `.env.example` non relu (consigne : fichier à ne pas ouvrir) ; l'adresse fictive est seulement dans `playwright.config.ts`, aucune adresse réelle trouvée dans le reste du diff.
 - Captures à valider par le porteur.
 
+### Contre-vérification (18/12/2026, commits `74066b6` et `aba54cb`)
+- Défaut important corrigé : chaque compte est effacé dans sa propre transaction avec `try/catch` ; échec compté, journal en nombres seulement (testé : ni adresse, ni numéro, ni identifiant, ni texte de l'erreur), erreur sans détail, donc passage en échec et code de sortie 1 (`run-job.mjs`) ; compte repris et effacé au passage suivant (testé). Mineur du test des jobs corrigé : nouveau test où le message reste `PLANNED`, effacé à 55 min et pas avant.
+- Contre-épreuve : `catch` remplacé par un nouveau `throw` → « un compte en erreur n'empêche pas l'effacement d'un autre » échoue ; annulée, `git diff` vide. (Le test du délai forcé suit la constante ; la valeur de 55 min reste gardée par le test du domaine.)
+- `pnpm check` vert : racine 71, i18n 173, domain 534, integrations 130, db 284, web 727, jobs 46. Verdict inchangé : **vert**.
+
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
