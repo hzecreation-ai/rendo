@@ -238,7 +238,10 @@ test.describe("indicateur de chargement (ticket 046)", () => {
     await waitForReady(page);
     await page.locator("#p7-list [data-list-row]").first().click();
     await expect(bar(page)).toBeVisible();
-    await page.goBack();
+    // `history.back()` plutôt que `page.goBack()` : WebKit annule parfois ce retour (« Navigation canceled by
+    // policy check ») quand la navigation en attente de Next.js se termine au même moment, et `goBack` échoue alors
+    // sans rapport avec la barre. On vérifie l'effet attendu : la barre disparaît.
+    await page.evaluate(() => history.back());
     await expect(bar(page)).toHaveCount(0);
   });
 

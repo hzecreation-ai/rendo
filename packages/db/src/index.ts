@@ -34,6 +34,8 @@ export {
   type ReminderOutcomeForJob,
   type ReminderSendTools,
 } from "./reminder-dispatch";
+// Ticket 036 : effacement des comptes dont la suppression est due, réservé à la tâche planifiée.
+export { type AccountErasureOutcome, eraseDueAccountsForJob } from "./account-erasure";
 // Ticket 021-e : écran C4 « Votre rendez-vous » (lu et géré par le lien `MANAGE`, réponse du client partagée avec
 // 021-d).
 export {
@@ -78,7 +80,10 @@ export {
 export { findBookingReceipt, type BookingReceipt } from "./booking-receipt";
 // Ticket 009 : compte du professionnel connecté et écran P2 (aucune lecture de `Client` ni d'`Appointment`).
 export {
+  // Ticket 036 : connexion refusée pendant la suppression du compte (sans lecture de `Client` ni d'`Appointment`).
+  endSessionsOfDeletingAccount,
   findProAccountByUserId,
+  isAccountDeletionRequested,
   isPhoneTakenByAnotherAccount,
   saveProfessionalProfile,
   type ProAccount,
@@ -90,6 +95,8 @@ export { getAppointmentLocale, type AppointmentLocaleReader } from "./appointmen
 export {
   findProfessionalByUserId,
   forProfessional,
+  type AccountDeletionRequestOutcome,
+  type AccountDeletionSummary,
   type AgendaAppointment,
   type AppointmentStatusChange,
   type BookingByKey,

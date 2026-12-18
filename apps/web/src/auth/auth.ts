@@ -1,4 +1,4 @@
-import type { DbClient } from "@rdv/db";
+import { type DbClient, isAccountDeletionRequested } from "@rdv/db";
 import {
   LOGIN_CODE_LENGTH,
   LOGIN_CODE_MAX_ATTEMPTS,
@@ -6,6 +6,7 @@ import {
   normalizeEmailAddress,
 } from "@rdv/domain";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
@@ -28,6 +29,11 @@ export const SESSION_UPDATE_AGE_S = DAY_S;
 /** Préfixe des cookies de connexion (`rendo.session_token`, ou `__Secure-rendo.session_token` en HTTPS). */
 export const AUTH_COOKIE_PREFIX = "rendo";
 
+/** Vrai pour un cookie de connexion de Better Auth (`rendo.…` ou `__Secure-rendo.…`), à effacer après une suppression. */
+export function isAuthCookieName(name: string): boolean {
+  return name.startsWith(`${AUTH_COOKIE_PREFIX}.`) || name.startsWith(`__Secure-${AUTH_COOKIE_PREFIX}.`);
+}
+
 export interface AuthSettings {
   db: DbClient;
   /** Adresse publique du site (`https://…` en recette et en production). */
@@ -46,6 +52,12 @@ export function shouldUseSecureCookies(baseURL: string): boolean {
   const isLocalHttp = protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
   return !isLocalHttp;
 }
+
+/**
+ * Code d'erreur rendu par Better Auth quand la suppression du compte est en cours (ticket 036, CA3) : la preuve de
+ * l'adresse (code e-mail ou Google) est faite, mais aucune session n'est créée.
+ */
+export const DELETION_IN_PROGRESS_CODE = "ACCOUNT_DELETION_IN_PROGRESS";
 
 /** Les données d'un compte, avec l'adresse remise en forme (`normalizeEmailAddress`) si elle est donnée. */
 export function withNormalizedEmail<T extends object>(user: T): T {
@@ -71,6 +83,21 @@ export function createAuth(settings: AuthSettings) {
       user: {
         create: { before: async (user) => ({ data: withNormalizedEmail(user) }) },
         update: { before: async (user) => ({ data: withNormalizedEmail(user) }) },
+      },
+      // Ticket 036, CA3 : aucune session pour un compte en cours de suppression, quel que soit le chemin (code
+      // e-mail, Google, plus tard WhatsApp). Le crochet passe après la vérification du code : un inconnu qui tape
+      // l'adresse n'apprend pas que le compte existe (décision du PO du 2026-12-18).
+      session: {
+        create: {
+          before: async (session) => {
+            if (await isAccountDeletionRequested(settings.db, session.userId)) {
+              throw new APIError("FORBIDDEN", {
+                code: DELETION_IN_PROGRESS_CODE,
+                message: "Compte en cours de suppression.",
+              });
+            }
+          },
+        },
       },
     },
     advanced: {

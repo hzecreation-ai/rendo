@@ -1,19 +1,48 @@
+import { forProfessional, getDb } from "@rdv/db";
 import {
   DISPLAY_NAME_MAX_LENGTH,
   DISPLAY_NAME_MIN_LENGTH,
   PROFESSION_MAX_LENGTH,
   formatClientPhone,
+  formatTimeOfDay,
 } from "@rdv/domain";
+import { isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { PRO_SETTINGS_PATH } from "../../../../../../auth/paths";
+import { getLocale, getTranslations } from "next-intl/server";
+import { PRO_ACCOUNT_PATH, PRO_SETTINGS_PATH } from "../../../../../../auth/paths";
+import { CalendarIcon, ChatIcon, ClockIcon, TrashIcon } from "../../../../../../components/ui/icons";
 import type { AccountFormState } from "../../../../../../pro-account/account-flow";
 import { bookingLinkOf, displayedLinkOf, splitAroundLink } from "../../../../../../pro-link/booking-link";
+import { DeleteAccountControls } from "../../../../../../pro-account/delete-account-controls";
+import {
+  DELETE_ACCOUNT_CONFIRM_PARAM,
+  type DeleteConfirmLine,
+  deleteConfirmLines,
+  isDeleteAccountConfirmRequested,
+} from "../../../../../../pro-account/delete-account-flow";
+import { withParam } from "../../../../../../pro-appointment/pro-appointment-flow";
 import { COUNT_MARKER, MAX_MARKER } from "../../../../../../pro-profile/counter-template";
 import { siteOrigin } from "../../../../../../seo/site";
+import { areRemindersVisible } from "../../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
 import { ProMenuFrame } from "../../menu-frame";
 import { type AccountLabels, AccountForm } from "./account-form";
+import { deleteAccountAction } from "./actions";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const CONFIRM_LINE_CLASSES = "flex items-start gap-2.5";
+const CONFIRM_ICON_CLASSES = "mt-[0.15em] flex-none text-text-muted @max-[20em]/frame:hidden";
+
+/** Icône de chaque ligne de l'encadré « Supprimer votre compte ? » (comme l'encadré de P8). */
+const LINE_ICONS: Record<Exclude<DeleteConfirmLine["key"], "final">, typeof TrashIcon> = {
+  upcoming: CalendarIcon,
+  soon: ClockIcon,
+  noUpcoming: CalendarIcon,
+  message: ChatIcon,
+  noMessage: ChatIcon,
+  erase: TrashIcon,
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("proAccount");
@@ -28,9 +57,17 @@ export async function generateMetadata(): Promise<Metadata> {
  *
  * Écran secondaire des Réglages (comme P3 sous les Réglages) : sur téléphone, barre du haut avec la flèche
  * « Retour aux réglages » et sans menu du bas ; sur ordinateur, le lien « Réglages » au-dessus du titre.
+ *
+ * En bas : « Supprimer votre compte » (ticket 036). L'encadré de confirmation dit l'effet, avec les nombres lus à
+ * son ouverture (`getAccountDeletionSummary`) ; `?supprimer` l'ouvre sans JavaScript.
  */
-export default async function ProAccountPage() {
+export default async function ProAccountPage({ searchParams }: { searchParams: SearchParams }) {
   const { user, professional } = await requireReadyPro();
+  const query = await searchParams;
+  const now = new Date();
+  const summary = await forProfessional(getDb(), professional.id).getAccountDeletionSummary(now);
+  const requestLocale = await getLocale();
+  const locale = isLocale(requestLocale) ? requestLocale : "fr";
   const [t, tProfile, tCommon, tSettings] = await Promise.all([
     getTranslations("proAccount"),
     getTranslations("proProfile"),
@@ -67,6 +104,43 @@ export default async function ProAccountPage() {
     },
   };
 
+  const confirmLines = deleteConfirmLines(summary, now, areRemindersVisible());
+  const lineText = (line: DeleteConfirmLine): string => {
+    switch (line.key) {
+      case "upcoming":
+        return t("deleteConfirm.upcoming", { n: line.n });
+      case "soon":
+        // Heure locale du professionnel, sans mention du fuseau sur ses écrans (décision 26).
+        return t("deleteConfirm.soon", {
+          n: line.n,
+          time: formatTimeOfDay(line.startsAt, professional.timeZone, locale),
+        });
+      case "erase":
+        return t("deleteConfirm.erase", { n: line.n });
+      default:
+        return t(`deleteConfirm.${line.key}`);
+    }
+  };
+  const deleteBody = (
+    <>
+      <ul className="flex flex-col gap-2.5">
+        {confirmLines.map((line) => {
+          if (line.key === "final") return null;
+          const Icon = LINE_ICONS[line.key];
+          return (
+            <li key={line.key} className={CONFIRM_LINE_CLASSES} data-confirm-line={line.key}>
+              <Icon className={CONFIRM_ICON_CLASSES} />
+              <span>{lineText(line)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p>
+        <strong className="font-semibold">{t("deleteConfirm.final")}</strong>
+      </p>
+    </>
+  );
+
   const initialState: AccountFormState = {
     values: { displayName: professional.displayName, profession: professional.profession },
     errors: {},
@@ -87,6 +161,28 @@ export default async function ProAccountPage() {
           // Numéro saisi sur P2 (ticket 009) ; le numéro prouvé par un code WhatsApp viendra avec l'étape 9.
           phone: professional.declaredPhoneE164 ? formatClientPhone(professional.declaredPhoneE164) : null,
         }}
+        deleteZone={
+          <DeleteAccountControls
+            // Nouveaux nombres (réservation arrivée entre-temps) : encadré remis à neuf.
+            key={`${summary.upcomingCount}-${summary.clientCount}`}
+            labels={{
+              title: t("delete.title"),
+              text: t("delete.text"),
+              action: t("delete.action"),
+              question: t("deleteConfirm.question"),
+              yes: t("deleteConfirm.yes"),
+              no: t("deleteConfirm.no"),
+              deleting: t("deleting"),
+              deleteFailed: t("error.deleteFailed"),
+            }}
+            initialOpen={isDeleteAccountConfirmRequested(query)}
+            openHref={withParam(PRO_ACCOUNT_PATH, DELETE_ACCOUNT_CONFIRM_PARAM)}
+            closeHref={PRO_ACCOUNT_PATH}
+            action={deleteAccountAction}
+          >
+            {deleteBody}
+          </DeleteAccountControls>
+        }
       />
     </ProMenuFrame>
   );

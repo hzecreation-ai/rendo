@@ -35,6 +35,7 @@ import type {
   CancelledBy,
   Client,
   Locale,
+  Prisma,
   Professional,
   ReminderKind,
   ReminderStatus,
@@ -189,6 +190,26 @@ export type ClientAppointment = {
 /** Trois nombres de la fiche P8 (ticket 019). */
 export type ClientAppointmentCounts = { upcoming: number; past: number; cancelled: number };
 
+/** Ce que dit l'encadré « Supprimer votre compte ? » de P11 (ticket 036, CA1), lu à son ouverture. */
+export type AccountDeletionSummary = {
+  /** Rendez-vous non annulés qui n'ont pas commencé : ceux que le « Oui » annulera. */
+  upcomingCount: number;
+  /** Début du plus proche d'entre eux (`deleteConfirm.soon`), ou `null`. */
+  nextUpcomingStartsAt: Date | null;
+  /** Fiches clients effacées avec le compte. */
+  clientCount: number;
+};
+
+/** Issue du premier temps de la suppression du compte (ticket 036, CA2). */
+export type AccountDeletionRequestOutcome = {
+  /** Rendez-vous annulés par cette demande (0 au second envoi d'un double appui). */
+  cancelledCount: number;
+  /** Messages d'annulation planifiés par cette demande. */
+  plannedMessageCount: number;
+  /** La demande avait déjà été faite (double envoi) : rien de plus n'a été annulé. */
+  wasAlreadyRequested: boolean;
+};
+
 const CLIENT_APPOINTMENT_SELECT = {
   id: true,
   startsAt: true,
@@ -261,6 +282,87 @@ const ACTIVE = { status: { not: "CANCELLED" as const } };
 /** Identifiant valide (UUID) ; sinon rien ne peut lui appartenir. */
 function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
+}
+
+/** Durée maximale de la transaction du premier temps de la suppression du compte (ticket 036). */
+const ACCOUNT_DELETION_TRANSACTION_TIMEOUT_MS = 30_000;
+
+/**
+ * Annule, pour la suppression du compte (ticket 036, CA2), chaque rendez-vous de ce professionnel qui n'a pas commencé
+ * à `now`, avec la règle de P6 (`decideProCancellation`). Appelée dans la transaction de `requestAccountDeletion`,
+ * après le verrou des réservations et celui du professionnel. Les rendez-vous sont verrouillés (`FOR UPDATE`) avant
+ * que leurs messages ne soient touchés.
+ */
+async function cancelUpcomingForDeletion(
+  tx: Prisma.TransactionClient,
+  professionalId: string,
+  professionalLocale: Locale,
+  now: Date,
+): Promise<{ cancelledCount: number; plannedMessageCount: number }> {
+  const lockedIds = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "Appointment"
+    WHERE "professionalId" = ${professionalId}::uuid AND "status" <> 'CANCELLED' AND "startsAt" > ${now}
+    ORDER BY "id"
+    FOR UPDATE`;
+  if (lockedIds.length === 0) return { cancelledCount: 0, plannedMessageCount: 0 };
+
+  const appointments = await tx.appointment.findMany({
+    where: { id: { in: lockedIds.map((row) => row.id) }, professionalId },
+    select: {
+      id: true,
+      status: true,
+      startsAt: true,
+      endsAt: true,
+      mode: true,
+      cancelledBy: true,
+      reminders: { select: { kind: true, status: true, locale: true } },
+    },
+  });
+
+  const cancelledIds: string[] = [];
+  const toSkip: { appointmentId: string; kinds: ReminderKind[] }[] = [];
+  const messages: {
+    appointmentId: string;
+    kind: ReminderKind;
+    status: ReminderStatus;
+    dueAt: Date;
+    templateName: string;
+    locale: Locale;
+  }[] = [];
+  for (const appointment of appointments) {
+    const decision = decideProCancellation(appointment, now, appointment.reminders);
+    if (!decision.isAllowed) continue;
+    const { plan } = decision;
+    cancelledIds.push(appointment.id);
+    if (plan.remindersToSkip.length > 0)
+      toSkip.push({ appointmentId: appointment.id, kinds: plan.remindersToSkip });
+    if (plan.cancellationMessage) {
+      // Langue du rendez-vous : celle du rappel de la veille (même règle que `getAppointmentLocale`).
+      const locale =
+        appointment.reminders.find((reminder) => reminder.kind === "DAY_BEFORE")?.locale ??
+        professionalLocale;
+      const { kind, dueAt, status } = plan.cancellationMessage;
+      const { templateName } = selectReminderTemplate({ kind, mode: appointment.mode, locale });
+      messages.push({ appointmentId: appointment.id, kind, status, dueAt, templateName, locale });
+    }
+  }
+
+  if (cancelledIds.length > 0) {
+    await tx.appointment.updateMany({
+      where: { id: { in: cancelledIds }, professionalId },
+      data: { status: "CANCELLED", cancelledBy: "PROFESSIONAL", cancelledAt: now },
+    });
+  }
+  for (const { appointmentId, kinds } of toSkip) {
+    await tx.reminder.updateMany({
+      where: { appointmentId, kind: { in: kinds }, status: "PLANNED" },
+      data: { status: "SKIPPED" },
+    });
+  }
+  if (messages.length > 0) {
+    await tx.reminder.createMany({ data: messages, skipDuplicates: true });
+  }
+  return { cancelledCount: cancelledIds.length, plannedMessageCount: messages.length };
 }
 
 /** Retrouve le professionnel lié à un compte de connexion (après lecture de la session). */
@@ -449,6 +551,82 @@ export function forProfessional(db: DbClient, professionalId: string) {
       const row = deleted[0];
       ensureTouched(row ? 1 : 0, "Client");
       return { displayName: row?.displayName ?? "" };
+    },
+
+    // --- Suppression du compte (ticket 036) ------------------------------------------------------------
+
+    /**
+     * Nombres de l'encadré de confirmation de P11 (CA1) : rendez-vous à venir (non annulés, début après `now`, comme
+     * `countClientAppointments`), début du plus proche, nombre de fiches clients. En une requête.
+     */
+    async getAccountDeletionSummary(now: Date): Promise<AccountDeletionSummary> {
+      const [row] = await db.$queryRaw<AccountDeletionSummary[]>`
+        SELECT
+          (SELECT count(*)::int FROM "Appointment"
+            WHERE "professionalId" = ${professionalId}::uuid AND "status" <> 'CANCELLED' AND "startsAt" > ${now})
+            AS "upcomingCount",
+          (SELECT min("startsAt") FROM "Appointment"
+            WHERE "professionalId" = ${professionalId}::uuid AND "status" <> 'CANCELLED' AND "startsAt" > ${now})
+            AS "nextUpcomingStartsAt",
+          (SELECT count(*)::int FROM "Client" WHERE "professionalId" = ${professionalId}::uuid) AS "clientCount"`;
+      return row ?? { upcomingCount: 0, nextUpcomingStartsAt: null, clientCount: 0 };
+    },
+
+    /**
+     * Premier temps de la suppression du compte (ticket 036, CA2 ; architecture, partie 5.5 ; règle [P] S-059), en
+     * **une seule transaction** :
+     * - `Professional.deletionRequestedAt` posé à `now` ;
+     * - chaque rendez-vous qui n'a pas commencé à `now` est annulé par le professionnel, avec les mêmes effets qu'au
+     *   ticket 018 (`decideProCancellation` : rappels prévus passés à `SKIPPED`, message `CANCELLED_BY_PROFESSIONAL`
+     *   planifié, dû maintenant, dans la langue du rendez-vous, sinon celle du professionnel). Une réservation faite
+     *   après l'ouverture de l'encadré est annulée aussi ; un rendez-vous déjà commencé ne l'est pas (pas de message) ;
+     * - toutes les sessions du compte et ses abonnements aux notifications sont supprimés.
+     *
+     * Le verrou des réservations de ce professionnel (BUG-004) est pris d'abord : une réservation simultanée passe
+     * avant (son rendez-vous est annulé ici) ou après (elle voit la suppression en cours et est refusée). Les
+     * rendez-vous sont verrouillés avant leurs messages, dans le même ordre que l'envoi par la tâche planifiée.
+     *
+     * Double envoi : le second trouve la demande déjà posée, supprime de nouveau les sessions (sans effet) et
+     * n'annule rien de plus (CA7). `RecordNotFoundError` si le professionnel n'existe plus.
+     */
+    async requestAccountDeletion(now: Date): Promise<AccountDeletionRequestOutcome> {
+      return retryOnTransactionConflict(() =>
+        db.$transaction(
+          async (tx): Promise<AccountDeletionRequestOutcome> => {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int, hashtext(${professionalId}::text))`;
+            const locked = await tx.$queryRaw<
+              { userId: string; locale: Locale; deletionRequestedAt: Date | null }[]
+            >`
+              SELECT "userId", "locale", "deletionRequestedAt" FROM "Professional"
+              WHERE "id" = ${professionalId}::uuid
+              FOR UPDATE`;
+            const professional = locked[0];
+            if (!professional) throw new RecordNotFoundError("Professionnel");
+            const { userId } = professional;
+
+            let outcome: AccountDeletionRequestOutcome = {
+              cancelledCount: 0,
+              plannedMessageCount: 0,
+              wasAlreadyRequested: professional.deletionRequestedAt !== null,
+            };
+            if (!outcome.wasAlreadyRequested) {
+              await tx.professional.update({
+                where: { id: professionalId },
+                data: { deletionRequestedAt: now },
+              });
+              outcome = {
+                ...outcome,
+                ...(await cancelUpcomingForDeletion(tx, professionalId, professional.locale, now)),
+              };
+            }
+            await tx.session.deleteMany({ where: { userId } });
+            await tx.pushSubscription.deleteMany({ where: { userId } });
+            return outcome;
+          },
+          // Jusqu'à quelques dizaines de rendez-vous à annuler (50 dans les conditions de vérification).
+          { timeout: ACCOUNT_DELETION_TRANSACTION_TIMEOUT_MS },
+        ),
+      );
     },
 
     // --- Rendez-vous --------------------------------------------------------------------------------
@@ -811,6 +989,12 @@ export function forProfessional(db: DbClient, professionalId: string) {
             // avec lui, la seconde attend la fin de la première et tombe proprement sur 23P01 ou 23505.
             // Verrou de transaction : relâché tout seul au COMMIT ou au ROLLBACK.
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int, hashtext(${professionalId}::text))`;
+            // Ticket 036 : la suppression du compte prend le même verrou. Une réservation qui passe après elle
+            // (page C2 ouverte avant la demande) est refusée : aucun rendez-vous ne s'ajoute à un compte qui s'efface.
+            const deleting = await tx.professional.count({
+              where: { id: professionalId, deletionRequestedAt: { not: null } },
+            });
+            if (deleting > 0) throw new RecordNotFoundError("Professionnel");
             await tx.client.createMany({
               data: [{ professionalId, phoneE164, displayName: bookedName }],
               skipDuplicates: true,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SESSION_EXPIRES_IN_S,
   SESSION_UPDATE_AGE_S,
+  isAuthCookieName,
   resolveBaseURL,
   shouldUseSecureCookies,
   withNormalizedEmail,
@@ -41,5 +42,16 @@ describe("adresse e-mail toujours en minuscules, sans espaces autour (ticket 009
       name: "Nadia",
     });
     expect(withNormalizedEmail({ name: "Nadia" })).toEqual({ name: "Nadia" });
+  });
+});
+
+describe("cookies de connexion à effacer après une suppression de compte (ticket 036)", () => {
+  it("reconnaît les cookies de Better Auth, en HTTP comme en HTTPS, et seulement eux", () => {
+    expect(isAuthCookieName("rendo.session_token")).toBe(true);
+    expect(isAuthCookieName("__Secure-rendo.session_token")).toBe(true);
+    expect(isAuthCookieName("rendo.dont_remember")).toBe(true);
+    expect(isAuthCookieName("rdv_locale")).toBe(false);
+    expect(isAuthCookieName("agendaView")).toBe(false);
+    expect(isAuthCookieName("rendomize")).toBe(false);
   });
 });

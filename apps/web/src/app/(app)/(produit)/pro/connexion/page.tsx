@@ -30,6 +30,7 @@ export default async function ProLoginPage() {
 
   const t = await getTranslations("proLogin");
   const tCommon = await getTranslations("common");
+  const tAccount = await getTranslations("proAccount");
   const [sentToBefore = "", sentToAfter = ""] = t("code.sentTo", { email: EMAIL_MARKER }).split(EMAIL_MARKER);
 
   const labels: LoginLabels = {
@@ -59,6 +60,8 @@ export default async function ProLoginPage() {
       tooManyRequests: t("error.tooManyRequests"),
       sendFailed: t("error.sendFailed"),
       generic: tCommon("error.generic"),
+      // Ticket 036 : connexion pendant l'heure d'effacement du compte.
+      deletionInProgress: tAccount("deletionInProgress"),
     },
   };
 

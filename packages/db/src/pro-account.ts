@@ -52,6 +52,25 @@ export async function findProAccountByUserId(db: DbClient, userId: string): Prom
 }
 
 /**
+ * Vrai si la suppression du compte de cette personne est en cours (ticket 036, CA3) : la connexion est alors
+ * refusée, après la preuve de l'adresse (code e-mail ou Google), sans créer de session.
+ */
+export async function isAccountDeletionRequested(db: DbClient, userId: string): Promise<boolean> {
+  if (!UUID_PATTERN.test(userId)) return false;
+  const count = await db.professional.count({ where: { userId, deletionRequestedAt: { not: null } } });
+  return count > 0;
+}
+
+/**
+ * Supprime les sessions d'un compte dont la suppression est en cours (ticket 036, CA3) : filet de la garde des
+ * pages `/pro/…`, pour une session ouverte au même instant que la demande. Sans effet sur un autre compte.
+ */
+export async function endSessionsOfDeletingAccount(db: DbClient, userId: string): Promise<void> {
+  if (!(await isAccountDeletionRequested(db, userId))) return;
+  await db.session.deleteMany({ where: { userId } });
+}
+
+/**
  * Vrai si ce numéro appartient déjà à un **autre** compte : numéro prouvé d'un autre `User`, ou numéro déclaré d'un
  * autre professionnel (ADR 005, complément 2, point 3). Le professionnel qui renvoie P2 avec son propre numéro
  * n'est pas refusé.

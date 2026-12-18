@@ -16,6 +16,7 @@
   "error": {
     "generic": "Une erreur est survenue. Réessayez dans un instant."
   },
+  "hostBackupDuration": "7 jours",
   "loading": "Chargement…",
   "offline": "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.",
   "optional": "(facultatif)",
