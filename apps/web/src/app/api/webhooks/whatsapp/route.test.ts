@@ -3,6 +3,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WHATSAPP_SIGNATURE_HEADER, signWhatsAppWebhookBody } from "@rdv/integrations";
 import { GET, POST } from "./route";
 
+// La base n'est jamais ouverte par ces tests : `getDb` échoue s'il est appelé, et on vérifie qu'il ne l'est pas
+// avant la signature (BUG-017, point mineur de la QA du 021-d : 401 et non 500 sans base configurée).
+const { getDbMock } = vi.hoisted(() => ({
+  getDbMock: vi.fn(() => {
+    throw new Error("DATABASE_URL n'est pas définie (test).");
+  }),
+}));
+vi.mock("@rdv/db", async (importOriginal) => ({ ...(await importOriginal<object>()), getDb: getDbMock }));
+
 // Ticket 021-d, CA1 : vérification de l'abonnement au webhook par Meta (GET). Jeton fictif, sans valeur secrète.
 const TOKEN = "jeton-de-verification-de-test";
 
@@ -14,6 +23,7 @@ function verify(query: Record<string, string>) {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  getDbMock.mockClear();
 });
 
 describe("route du webhook WhatsApp : vérification de l'abonnement", () => {
@@ -59,7 +69,6 @@ describe("route du webhook WhatsApp : réception (POST)", () => {
   }
 
   function stubDatabase() {
-    vi.stubEnv("DATABASE_URL", "postgresql://rdv:rdv@127.0.0.1:1/injoignable");
     // Le refus est noté au journal (« Webhook WhatsApp refusé ») : on le tait ici.
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
   }
@@ -93,20 +102,161 @@ describe("route du webhook WhatsApp : réception (POST)", () => {
   });
 });
 
-// BUG-017 (trouvé à la passe revue + QA du 021-d, 18/12/2026) : le corps est lu en entier, sans borne, avant la
-// vérification de la signature. Test reproducteur désactivé : à activer avec la correction (borne proposée : 1 Mio).
-describe("route du webhook WhatsApp : taille du corps (BUG-017)", () => {
-  it.skip("BUG-017 : corps de plus de 1 Mio refusé (413), même bien signé", async () => {
-    vi.stubEnv("DATABASE_URL", "postgresql://rdv:rdv@127.0.0.1:1/injoignable");
-    vi.stubEnv("WHATSAPP_APP_SECRET", "cle-secrete-de-test-route");
-    const body = JSON.stringify({ object: "page", entry: [], padding: "a".repeat(2 * 1024 * 1024) });
-    const headers = new Headers({
-      "content-type": "application/json",
-      [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(body, "cle-secrete-de-test-route"),
-    });
-    const response = await POST(
-      new NextRequest("http://localhost/api/webhooks/whatsapp", { method: "POST", body, headers }),
+// BUG-017 (trouvé à la passe revue + QA du 021-d, 18/12/2026) : le corps était lu en entier, sans borne, avant la
+// vérification de la signature. Reproducteur réactivé avec la correction (borne : 1 Mio).
+describe("route du webhook WhatsApp : taille et lecture du corps (BUG-017)", () => {
+  const SECRET = "cle-secrete-de-test-route";
+  const MIB = 1024 * 1024;
+
+  function post(body: BodyInit, headers: Record<string, string>) {
+    return POST(
+      new NextRequest("http://localhost/api/webhooks/whatsapp", {
+        method: "POST",
+        body,
+        headers: new Headers({ "content-type": "application/json", ...headers }),
+        duplex: "half",
+      } as ConstructorParameters<typeof NextRequest>[1]),
     );
+  }
+
+  /** Corps JSON valide d'exactement `size` octets (sans événement : la base n'est pas touchée). */
+  function bodyOfSize(size: number) {
+    const empty = JSON.stringify({ object: "page", entry: [], padding: "" });
+    return JSON.stringify({ object: "page", entry: [], padding: "a".repeat(size - empty.length) });
+  }
+
+  function mute() {
+    return vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  }
+
+  it("BUG-017 : corps de plus de 1 Mio refusé (413), même bien signé", async () => {
+    const warn = mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const body = JSON.stringify({ object: "page", entry: [], padding: "a".repeat(2 * MIB) });
+    const response = await post(body, { [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(body, SECRET) });
     expect(response.status).toBe(413);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(warn).toHaveBeenCalledWith("Webhook WhatsApp refusé", { reason: "BODY_TOO_LARGE" });
+    expect(getDbMock).not.toHaveBeenCalled();
+  });
+
+  it("corps d'un octet de plus que 1 Mio : 413", async () => {
+    mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const body = bodyOfSize(MIB + 1);
+    const response = await post(body, { [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(body, SECRET) });
+    expect(response.status).toBe(413);
+  });
+
+  it("corps d'exactement 1 Mio, signé : traité normalement (200)", async () => {
+    mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const body = bodyOfSize(MIB);
+    expect(new TextEncoder().encode(body).byteLength).toBe(MIB);
+    const response = await post(body, { [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(body, SECRET) });
+    expect(response.status).toBe(200);
+  });
+
+  it("Content-Length annoncé au-delà de 1 Mio : 413 sans lire le corps", async () => {
+    mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          if (pulled === 100) return controller.close();
+          pulled += 1;
+          controller.enqueue(new Uint8Array(1024));
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const response = await post(stream, { "content-length": String(2 * MIB) });
+    expect(response.status).toBe(413);
+    expect(pulled).toBe(0);
+  });
+
+  it("envoi par morceaux, sans Content-Length, au-delà de 1 Mio : 413, lecture arrêtée à la borne", async () => {
+    mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    let pulled = 0;
+    // 100 morceaux, bien au-delà de la borne : sans borne, le tout serait lu (et le test échouerait sur le compte).
+    const stream = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          if (pulled === 100) return controller.close();
+          pulled += 1;
+          controller.enqueue(new Uint8Array(64 * 1024).fill(97));
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const response = await post(stream, {});
+    expect(response.status).toBe(413);
+    expect(pulled).toBe(17);
+  });
+
+  it("signature calculée sur les octets reçus : une BOM en tête ne fait pas refuser un envoi juste", async () => {
+    mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const bytes = new Uint8Array([
+      0xef,
+      0xbb,
+      0xbf,
+      ...new TextEncoder().encode('{"object":"page","entry":[]}'),
+    ]);
+    const response = await post(bytes, {
+      [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(bytes, SECRET),
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it("envoi Meta légitime (BOM, accents, arabe), découpé au milieu d'un caractère : signature juste, 200", async () => {
+    mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const json = JSON.stringify({ object: "page", entry: [], note: "Réservé à 10 h — أؤكد الموعد" });
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode(json)]);
+    // Coupure au milieu du premier caractère arabe (2 octets en UTF-8) : chaque morceau seul est de l'UTF-8 invalide.
+    const cut = bytes.indexOf(0xd8);
+    expect(cut).toBeGreaterThan(0);
+    const parts = [bytes.slice(0, cut + 1), bytes.slice(cut + 1)];
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const part = parts.shift();
+        if (part) controller.enqueue(part);
+        else controller.close();
+      },
+    });
+    const response = await post(stream, {
+      [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(bytes, SECRET),
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it("corps signé mais qui n'est pas de l'UTF-8 valide : 400 (jamais « réparé »)", async () => {
+    const warn = mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const bytes = new Uint8Array([
+      ...new TextEncoder().encode('{"object":"page","entry":[],"x":"'),
+      0xff,
+      0x22,
+      0x7d,
+    ]);
+    const response = await post(bytes, {
+      [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(bytes, SECRET),
+    });
+    expect(response.status).toBe(400);
+    expect(warn).toHaveBeenCalledWith("Webhook WhatsApp refusé", { reason: "MALFORMED_BODY" });
+  });
+
+  it("sans base configurée, signature fausse : 401 (et non 500), la base n'est jamais ouverte", async () => {
+    mute();
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    const body = '{"object":"whatsapp_business_account","entry":[]}';
+    const response = await post(body, {
+      [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(body, "autre"),
+    });
+    expect(response.status).toBe(401);
+    expect(getDbMock).not.toHaveBeenCalled();
   });
 });
