@@ -1,6 +1,6 @@
 # BUG-018 — Fiche d'un client (P8) : la plage horaire des rendez-vous déborde à 320 px avec la police à 200 %
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Gravité** : mineure
 - **Trouvé le** : 18/12/2026, par le développeur du ticket 035
 - **Tickets liés** : 019 (écran P8), 035
@@ -18,4 +18,44 @@ La plage horaire passe à la ligne sans dépasser la carte, sans mot coupé (cri
 La plage horaire des lignes de rendez-vous déborde de la carte. Le test 320 px du ticket 035 écarte ces lignes pour cette raison.
 
 ## Correction
-<!-- À remplir. Ajouter un test 320 px / 200 % sur les lignes de P8, fr et ar. -->
+Réalisée le 18/12/2026.
+
+**Cause** : sur P8, la plage horaire (`<bdi>` de chaque ligne) était toujours `whitespace-nowrap`. À 320 px et police
+à 200 %, « 16 h 00 – 17 h 00 » (environ 270 px) ne tient pas dans la zone de texte de la ligne (190 px) : elle
+sortait de la carte en français. En arabe, « 16:00 – 17:00 » empiétait déjà d'environ 2 px sur la marge intérieure
+de la carte, sans en sortir.
+
+**Correction** (`apps/web/src/app/(app)/pro/(espace)/clients/[id]/page.tsx`) : sous 21 em (largeur du cadre), la
+plage devient un bloc en ligne qui peut passer à la ligne (`@max-[21em]/frame:inline-block` et
+`@max-[21em]/frame:whitespace-normal`). Elle reste entière quand elle tient, sur sa propre ligne au besoin ; sinon
+elle passe à la ligne autour du tiret (« 16 h 00 – » / « 17 h 00 »). Chaque heure reste entière : les espaces de
+« 16 h 00 » sont insécables, et l'arabe n'a pas d'espace dans « 16:00 ». Au-dessus de 21 em, rien ne change.
+
+**Agenda P5** : il n'utilise pas le même composant (`agenda-day-list.tsx`) et passait déjà à la ligne sous 21 em
+(`@max-[21em]/frame:whitespace-normal`). Non modifié ; ses tests 320 px / 200 % (jour et semaine) repassés : verts.
+
+**Tests** (`e2e/tests/supprimer-un-client.spec.ts`) :
+- nouveau bloc « fiche d'un client : lignes de rendez-vous à 320 px et police à 200 % (BUG-018) », fr et ar :
+  chaque morceau de texte des lignes (jour, plage, étiquettes, mode) reste dans la zone de texte de sa ligne (hors
+  marge intérieure), aucun mot coupé dans « À venir » ni dans l'historique, `layoutProblems` vide. Il échouait avant
+  la correction en français (« 16 h 00 – 17 h 00 » hors de la carte, chromium et webkit) ;
+- test 320 px du 035 (« … encadré ouvert : rien de coupé ») réactivé sur les lignes : la feuille de style qui
+  cachait « À venir » et « Historique » est retirée.
+
+**Captures** avant/après (hors Git) : `docs/captures/BUG-018/avant/` et `docs/captures/BUG-018/apres/`, fiche
+entière à 320 px et 200 %, fr et ar (téléphone chromium et webkit ; « après » aussi en format ordinateur réduit à
+320 px). Pour les refaire : `CAPTURES_DIR=<dossier> E2E_PORT=3471 pnpm exec playwright test supprimer-un-client
+-g BUG-018` depuis `e2e/`, le site construit (`pnpm --filter @rdv/web build:e2e`).
+
+**Comment tester** : `pnpm --filter @rdv/web build:e2e`, puis depuis `e2e/` :
+`E2E_PORT=3471 pnpm exec playwright test supprimer-un-client`. À la main : fiche d'un client avec des rendez-vous,
+largeur 320 px, police du navigateur à 200 %, en français puis en arabe.
+
+**Résultats** : `pnpm check` vert (1 854 tests : web 666, domain 525, db 261, i18n 161, integrations 130, autre paquet
+71, jobs 40) ; e2e `supprimer-un-client` 68/68 sur les quatre projets (chromium et webkit, téléphone et ordinateur) ;
+agenda 320 px : 4/4.
+
+**Points d'attention pour la revue** :
+- en arabe, la plage passe désormais à la ligne (« 16:00 – » / « 17:00 ») à 320 px et 200 %, alors qu'elle
+  tenait de justesse en empiétant sur la marge : choix voulu, à valider sur les captures ;
+- non vérifié sur l'appareil de test (téléphone du porteur) ; suite e2e complète laissée à la CI (décision 43).
