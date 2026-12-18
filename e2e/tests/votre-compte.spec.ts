@@ -375,3 +375,141 @@ test.describe("P11 dans les trois thèmes", () => {
     }
   });
 });
+
+// Passe revue + QA du 2026-12-18 : garde-fous du serveur, vérifiés sans passer par les contrôles du navigateur.
+test.describe("garde-fous du serveur de P11", () => {
+  /** Contexte sans JavaScript, connecté au compte ouvert dans un contexte avec scripts (formulaire HTML seul). */
+  async function openWithoutScripts(
+    browser: import("@playwright/test").Browser,
+    baseURL: string | undefined,
+  ): Promise<{ page: Page; slug: string; close: () => Promise<void> }> {
+    const withScripts = await browser.newContext({ baseURL });
+    const loginPage = await withScripts.newPage();
+    await useOwnClientIp(loginPage);
+    const { slug } = await openAccount(loginPage);
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    await context.addCookies(await withScripts.cookies());
+    await withScripts.close();
+    const page = await context.newPage();
+    await useOwnClientIp(page);
+    await page.goto(ACCOUNT_PATH);
+    return { page, slug, close: () => context.close() };
+  }
+
+  test("champs ajoutés au formulaire (lien, thème, identifiants de B) : seuls le nom et le métier de A changent", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const other = await browser.newContext({ baseURL });
+    const otherPage = await other.newPage();
+    await useOwnClientIp(otherPage);
+    const b = await openAccount(otherPage);
+    await other.close();
+    const bIds = readJson<{ id: string; userId: string }>(
+      `SELECT json_build_object('id', "id", 'userId', "userId") FROM "Professional" WHERE "slug" = '${b.slug}'`,
+    );
+    const a = await openAccount(page);
+    await waitForHydration(page);
+    await page.locator("main form").evaluate((form, ids) => {
+      const extra: Record<string, string> = {
+        slug: "lien-vole",
+        theme: "INK",
+        locale: "ar",
+        id: ids.id,
+        userId: ids.userId,
+        professionalId: ids.id,
+      };
+      for (const [name, value] of Object.entries(extra)) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+      }
+    }, bIds);
+    await ui.name(page).fill("Nom de A");
+    await ui.save(page).click();
+    await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
+    expect(storedProfile(a.slug)).toEqual({ displayName: "Nom de A", profession: "Coach", slug: a.slug });
+    expect(readJson<string>(`SELECT "theme" FROM "Professional" WHERE "slug" = '${a.slug}'`)).toBe("CLAY");
+    expect(readJson<number>(`SELECT count(*) FROM "Professional" WHERE "slug" = 'lien-vole'`)).toBe(0);
+    expect(storedProfile(b.slug)).toEqual({
+      displayName: "Professionnel e2e",
+      profession: "Coach",
+      slug: b.slug,
+    });
+  });
+
+  test("sans JavaScript, le serveur refuse un nom vide : message sous le champ, rien n'est écrit", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { page, slug, close } = await openWithoutScripts(browser, baseURL);
+    await ui.name(page).fill("   ");
+    await ui.save(page).click();
+    await expect(page.getByText(TEXT.fr.nameRequired)).toBeVisible();
+    await expect(ui.name(page)).toHaveAttribute("aria-invalid", "true");
+    expect(storedProfile(slug)?.displayName).toBe("Professionnel e2e");
+    await close();
+  });
+
+  test("envoi venu d'un autre site (en-tête Origin) : refusé, rien n'est écrit ; le même envoi du site passe", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { page, slug, close } = await openWithoutScripts(browser, baseURL);
+    // L'envoi du formulaire est capturé (puis arrêté), et rejoué hors du navigateur avec une autre origine :
+    // Playwright ne sait pas changer l'en-tête Origin d'une requête du navigateur.
+    let captured: { headers: Record<string, string>; body: string | null } | null = null;
+    await page.route(`**${ACCOUNT_PATH}`, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      captured = { headers: route.request().headers(), body: route.request().postData() };
+      await route.abort();
+    });
+    await ui.name(page).fill("Nom pirate");
+    await ui.save(page).click();
+    await expect.poll(() => captured).not.toBeNull();
+    const request = captured as unknown as { headers: Record<string, string>; body: string | null };
+    const cookie = (await page.context().cookies()).map(({ name, value }) => `${name}=${value}`).join("; ");
+    const replay = (origin: string) =>
+      fetch(`${baseURL}${ACCOUNT_PATH}`, {
+        method: "POST",
+        headers: { ...request.headers, cookie, origin },
+        body: request.body,
+        redirect: "manual",
+      });
+    const forged = await replay("https://pirate.example");
+    expect(forged.status).toBeGreaterThanOrEqual(400);
+    expect(storedProfile(slug)?.displayName).toBe("Professionnel e2e");
+    // Contre-épreuve : le même envoi, depuis le site lui-même, est bien accepté.
+    const genuine = await replay(new URL(baseURL!).origin);
+    expect(genuine.status).toBe(303);
+    expect(storedProfile(slug)?.displayName).toBe("Nom pirate");
+    await close();
+  });
+
+  test("double envoi pendant l'enregistrement : une seule requête, « Enregistrement… », champs en lecture seule", async ({
+    page,
+  }) => {
+    const { slug } = await openAccount(page);
+    await waitForHydration(page);
+    let posts = 0;
+    await page.route(`**${ACCOUNT_PATH}`, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      posts += 1;
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.continue();
+    });
+    await ui.name(page).fill("Nadia Deux Fois");
+    await ui.save(page).click();
+    const busy = page.getByRole("button", { name: /Enregistrement…/ });
+    await expect(busy).toBeVisible();
+    await expect(ui.name(page)).toHaveAttribute("readonly", "");
+    await busy.click({ force: true });
+    await ui.name(page).press("Enter");
+    await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
+    expect(posts).toBe(1);
+    expect(storedProfile(slug)?.displayName).toBe("Nadia Deux Fois");
+  });
+});
