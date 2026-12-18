@@ -1,6 +1,6 @@
 # Ticket 021-f — Réponse du client et état des rappels visibles dans l'agenda
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #70)
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
