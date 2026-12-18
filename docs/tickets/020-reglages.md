@@ -170,6 +170,30 @@ Avis sur les points à trancher :
 - Arabe relu par le PO seulement, pas par un locuteur natif.
 - Captures à valider par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (18/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : fiche, maquette P9, fichiers `proSettings.json` (fr, ar) et captures de `docs/captures/020/` (P9 Argile fr téléphone, Argile ar ordinateur, Nuit et safran ar 320 px à 200 %, retour après « Enregistrer » Encre fr). Non essayé sur appareil.
+
+### Textes visibles
+- `proSettings.*` fr et ar : conformes mot pour mot au tableau « Textes exacts » ; espace insécable avant les deux-points de « Compte : {email} » présente (S-038).
+- Captures : deux groupes dans l'ordre fixé, langue actuelle + autre langue écrite dans sa langue au bout de la ligne, « Se déconnecter » à part, sans couleur de danger, avec l'adresse du compte ; message vert au retour de P3 (« Vos créneaux sont enregistrés. Les rendez-vous déjà pris ne changent pas. »). En arabe, l'adresse e-mail et l'adresse du lien restent lisibles de gauche à droite ; à 320 px et 200 %, rien n'est coupé ni ne déborde.
+- Arabe relu par le PO seulement : la relecture par un locuteur natif reste due (ticket 043), comme pour les autres écrans.
+
+### Règles métier
+- Rendez-vous déjà pris inchangés par un changement de créneaux : vérifié par la QA (le service n'écrit jamais les rendez-vous) et dit au professionnel au retour. Conforme.
+- Déconnexion sans confirmation, retour à P1, retour arrière sans effet : conforme à la décision PO du 2026-12-18.
+- Pas de ligne « Abonnement » : conforme (pas de paiement dans l'appli).
+- La langue du compte ne change pas la langue des rappels (ils suivent la langue du rendez-vous) : le texte d'aide ne promet rien de plus. Conforme.
+
+### Décisions (PO, 18/12/2026)
+1. **« Se déconnecter » dans le bandeau de la mise en route (P2, P3 au premier passage) : d'accord, on le garde.** La décision 50 du porteur vise l'espace avec menu (le menu de côté ne porte plus la déconnexion). Pendant la mise en route, il n'y a ni menu ni Réglages : sans ce bouton, un professionnel entré avec le mauvais compte (adresse d'un collègue, ordinateur partagé) resterait coincé jusqu'à la fin. Même texte `proSettings.logout.label`. Rien à demander au porteur : c'est une lecture de sa décision, pas un changement.
+2. **Message prérempli de P4 qui suit la langue de l'interface et non `Professional.locale` : on accepte ce ticket tel quel, correction dans un petit ticket à part.** Raison : le cas est rare (changement de langue sur P1 ou autre navigateur), et dès que le professionnel change de langue dans les Réglages, tout s'aligne ; rien de faux ne part chez un client sans que le professionnel le voie (il relit le message avant de l'envoyer). Mais la règle du CA4 est la bonne : le message part chez ses clients, il doit suivre la langue choisie sur son compte, comme l'aperçu du lien. Sinon il peut voir un aperçu en français et un message en arabe.
+   **Ticket de suite à créer** (par le chef de projet sur `develop`, numéro libre suivant, taille XS, étape 7, recette PO requise) — « Message prérempli de P4 dans la langue du compte » : CA1 le message prérempli de P4 (bouton WhatsApp et texte à copier) est écrit dans `Professional.locale`, quelle que soit la langue de l'interface ; CA2 l'interface de P4 reste dans la langue de l'interface ; CA3 test e2e : interface en arabe, compte en français → message en français, aperçu en français ; et l'inverse. Aucun texte nouveau. Pas de question au porteur.
+3. **Pas d'écran de chargement (squelette) : acceptable.** L'écran ne lit que le compte, déjà lu par la mise en page ; l'écran précédent reste affiché jusqu'à l'arrivée du suivant, et un squelette qui bloquait la page sans JavaScript serait pire pour un réseau faible. La planche 3b de la maquette est sans objet pour P9.
+4. Autres écarts lus dans la fiche, acceptés : lien de langue en bouton (sans `hreflang`), flèche du bout masquée à 200 % / 320 px (toute la ligne reste un lien), lignes « Votre compte » et « Thème » absentes jusqu'à leurs tickets (034, 032-z).
+
+### Réserves
+- R1 : ticket de suite « message prérempli de P4 dans la langue du compte » (point 2), à créer.
+- R2 : captures à faire valider par le porteur (condition de fusion d'un changement visible) ; essai sur le téléphone Android à faire après la fusion (non vérifié sur appareil).
 
 ## PR
