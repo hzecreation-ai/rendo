@@ -1,6 +1,6 @@
 # Ticket 036 — Supprimer son compte de professionnel (depuis l'appli et par un lien web)
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #85)
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
