@@ -1,6 +1,6 @@
 # Ticket 035 — Supprimer un client (depuis sa fiche, écran P8)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -166,6 +166,17 @@ Avis sur les points ouverts du développeur :
 - Appareil de test (téléphone Android, appli), police système réelle, mode sombre forcé.
 - Visio réellement en cours pendant la suppression (lu dans le code seulement).
 - Arabe non relu par un locuteur natif.
+
+### Recontrôle du 18/12/2026
+
+**Verdict : vert.** Le bloquant et le premier point mineur sont corrigés (commits 9ae16b8, 26eb882, 7c3c9b3).
+
+- Suite complète : `pnpm check` vert, 1 838 tests unitaires et d'intégration, 0 échec (web 654) ; e2e `supprimer-un-client` et `vos-clients` (`E2E_PORT=3411`, 4 projets) : 128 réussis, 0 échec, 0 désactivé (les tests « aucun mot coupé » sont réactivés).
+- **Mots coupés à 320 px et 200 %** : corrigé (encadré `p-3` et `-mx-2`, corbeilles masquées et boutons moins rembourrés sous 20 em). Captures `p8-confirmation-police-200-320px-*` relues : « Oui, supprimer / ce client », « نعم، حذف هذا / الزبون », plus aucun mot coupé. Contre-épreuve : correction retirée → les deux tests échouent (« Supprimer, redeviendront, supprimer, client » et « حذف, الزبون ») ; annulée, `git diff` vide.
+- **Changement de `brokenWords`** (passage à la ligne accepté juste après un trait d'union : « rendez- / vous », « vous- / même. ») : acceptable. C'est la coupure normale des mots composés en typographie française, le texte reste entier et lisible ; une coupure au milieu d'un mot reste détectée (contre-épreuve ci-dessus). Sans effet sur l'arabe (pas de trait d'union).
+- **Route `POST /api/pro/clients/message-supprime`** : ne lit rien (ni session, ni base, ni corps ; le témoin n'est d'ailleurs pas envoyé à ce chemin) et n'écrit qu'un `Set-Cookie` qui expire `rdv_client_deleted` (mêmes réglages, `Max-Age=0`) ; réponse 204 vide, `no-store`. Hors du relais `/pro` (pas de session prolongée). Appelée depuis un autre site, elle ne peut qu'effacer ce message d'une minute chez le professionnel : sans danger, rien à lire en retour. L'annonce `?supprime=1` quitte aussi l'adresse (`history.replaceState`) ; recharger ne remontre pas le message (e2e).
+- Reste mineur, sans changement demandé : nombres de l'encadré figés à l'affichage ; « Oui, supprimer ce client » sur deux lignes sur ordinateur (à montrer au porteur avec les captures) ; minutes d'une visio en cours non comptées après la suppression.
+- Non vérifié, inchangé : appareil de test (Android, appli), police système réelle, mode sombre forcé, visio réellement en cours, arabe non relu par un locuteur natif. Captures encore à valider par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 

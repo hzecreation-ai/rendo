@@ -1028,7 +1028,7 @@ Fichiers : `packages/db/src/client-deletion.int.test.ts`, `apps/web/src/pro-clie
 | T035-08 | témoin `rdv_client_deleted` | HttpOnly, `Path=/pro/clients`, SameSite=Lax, 60 s, nom jamais dans l'adresse ; nom en lettres arabes rendu intact | unitaire + e2e (QA) |
 | T035-09 | hors ligne | erreur dans l'encadré resté ouvert ; au retour du réseau, « Oui » supprime | e2e |
 | T035-10 | fiche neuve (CA6) | même numéro qui réserve de nouveau → nouvelle fiche sans historique | intégration |
-| T035-11 | textes, langues, disposition | textes exacts fr/ar ; RTL ; axe dans les trois thèmes, encadré ouvert ; 320 px et 200 % : aucun débordement **et aucun mot coupé** | e2e + captures (QA : `brokenWords`, désactivé en attendant la correction, voir la fiche) |
+| T035-11 | textes, langues, disposition | textes exacts fr/ar ; RTL ; axe dans les trois thèmes, encadré ouvert ; 320 px et 200 % : aucun débordement **et aucun mot coupé** | e2e + captures (QA : `brokenWords`, coupure admise après un trait d'union ; contre-épreuve, correction retirée) |
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; visio en cours au moment de la suppression (lu dans le code) ; arabe non relu par un locuteur natif.
 
