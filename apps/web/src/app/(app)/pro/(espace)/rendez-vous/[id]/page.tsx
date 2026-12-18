@@ -46,10 +46,12 @@ import {
   cancelConfirmContent,
   cancelDoneKey,
   isConfirmRequested,
+  isOpenedFromClient,
   proAppointmentPath,
   proClientPath,
   proVideoPath,
   readCancelNotice,
+  withParam,
 } from "../../../../../../pro-appointment/pro-appointment-flow";
 import { agendaScopeOf, requestLocale } from "../../../../../../server/agenda/agenda-request-context";
 import { areRemindersVisible, isVideoVisible } from "../../../../../../server/feature-flags";
@@ -222,8 +224,15 @@ export default async function ProAppointmentPage({
   const client = detail.displayName;
   const remindersVisible = areRemindersVisible();
   // Retour à l'agenda sur la période du rendez-vous ; l'affichage est celui retenu par l'appareil (cookie).
-  const backHref = buildAgendaHref({ view: "day", day, viewsVisible: false });
-  const pagePath = proAppointmentPath(detail.id);
+  // Ouvert depuis une fiche client (ticket 019, `?depuis=client`) : retour à cette fiche.
+  const fromClient = isOpenedFromClient(query);
+  const backHref = fromClient
+    ? proClientPath(detail.clientId)
+    : buildAgendaHref({ view: "day", day, viewsVisible: false });
+  const back = fromClient
+    ? { text: t("backToClient"), label: t("backToClientLabel") }
+    : { text: t("back"), label: t("backLabel") };
+  const pagePath = proAppointmentPath(detail.id, fromClient);
 
   const notice = readCancelNotice(query[OUTCOME_PARAM], {
     isCancelledByProfessional: status === "CANCELLED_BY_PRO",
@@ -283,13 +292,18 @@ export default async function ProAppointmentPage({
   );
 
   const ModeIcon = detail.mode === "VIDEO" ? VideoIcon : PinIcon;
-  const cancelLink = state.canCancel ? { label: t("cancel"), href: `${pagePath}?${CONFIRM_PARAM}` } : null;
+  const cancelLink = state.canCancel
+    ? { label: t("cancel"), href: withParam(pagePath, CONFIRM_PARAM) }
+    : null;
   const joinVideoLink = isVideoOpen ? { label: t("joinVideo"), href: proVideoPath(detail.id) } : null;
   const bookedAt = at(detail.createdAt);
   const cancelledAt = status === "CANCELLED_BY_PRO" && detail.cancelledAt ? at(detail.cancelledAt) : null;
 
   return (
-    <ProMenuFrame current="agenda" secondary={{ backHref, backLabel: t("backLabel"), title: t("title") }}>
+    <ProMenuFrame
+      current={fromClient ? "clients" : "agenda"}
+      secondary={{ backHref, backLabel: back.label, title: t("title") }}
+    >
       <main className={MAIN_CLASSES}>
         <CancelProvider
           key={`${detail.status}-${notice ?? ""}`}
@@ -297,7 +311,7 @@ export default async function ProAppointmentPage({
         >
           <a href={backHref} className={BACK_LINK_CLASSES}>
             <BackIcon className="rtl:-scale-x-100" />
-            {t("back")}
+            {back.text}
           </a>
           {noticeText ? (
             <CancelNotice variant={notice === "done" ? "success" : "info"}>{noticeText}</CancelNotice>
@@ -340,7 +354,7 @@ export default async function ProAppointmentPage({
                 cancelFailed: t("error.cancelFailed"),
               }}
               closeHref={pagePath}
-              action={cancelAppointmentAction.bind(null, detail.id)}
+              action={cancelAppointmentAction.bind(null, detail.id, fromClient)}
             >
               {confirmBody}
             </CancelConfirm>

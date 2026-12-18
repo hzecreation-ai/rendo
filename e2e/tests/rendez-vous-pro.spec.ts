@@ -198,7 +198,7 @@ test.describe("écran P6, messages pas encore branchés (REMINDERS_VISIBLE étei
     const back = page.getByRole("link", { name: isMobile ? t.backLabel : t.back, exact: true });
     await expect(back).toHaveAttribute("href", `/pro?date=${dayStart(2).toISOString().slice(0, 10)}`);
     if (isMobile) await expect(page.getByRole("navigation", { name: "Menu principal" })).toHaveCount(0);
-    // La fiche du client (écran provisoire tant que 019 n'est pas fusionné).
+    // La fiche du client (écran P8, ticket 019).
     await page.getByRole("link", { name: t.openClient }).click();
     await expect(page).toHaveURL(/\/pro\/clients\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(CLIENT);

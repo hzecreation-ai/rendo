@@ -1,0 +1,31 @@
+{
+  "pageTitle": "زبون · {client} · روندو",
+  "title": "الزبون",
+  "back": "زبائنكم",
+  "backLabel": "العودة إلى زبائنكم",
+  "phoneLabel": "رقم واتساب:",
+  "counts": {
+    "title": "عدد المواعيد",
+    "upcoming": "القادمة",
+    "past": "المنتهية",
+    "cancelled": "الملغاة"
+  },
+  "upcoming": {
+    "title": "المواعيد القادمة",
+    "empty": "لا مواعيد قادمة."
+  },
+  "history": {
+    "title": "السجل",
+    "empty": "لا يوجد سجل بعد."
+  },
+  "appointmentLabel": "{day}، {start} إلى {end}، {status}، {mode}",
+  "bookedName": "باسم: {name}",
+  "shown": "المعروض: {shown} من أصل {total}",
+  "showMore": "عرض المواعيد الأقدم",
+  "notFound": {
+    "title": "هذا الزبون غير موجود",
+    "text": "ربما حُذفت هذه البطاقة.",
+    "action": "العودة إلى زبائنكم"
+  },
+  "loadFailed": "تعذّر عرض هذه البطاقة. أعيدوا المحاولة بعد قليل."
+}

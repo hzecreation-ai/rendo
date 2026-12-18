@@ -3,6 +3,8 @@
   "title": "الموعد",
   "back": "جدول مواعيدكم",
   "backLabel": "العودة إلى جدول المواعيد",
+  "backToClient": "بطاقة الزبون",
+  "backToClientLabel": "العودة إلى بطاقة الزبون",
   "section": {
     "appointment": "الموعد",
     "client": "الزبون"

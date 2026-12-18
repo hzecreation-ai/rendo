@@ -11,9 +11,12 @@ import { requireReadyPro } from "../../../../../../server/pro-guard";
  * formulaire ; l'identifiant du rendez-vous est lié par la page et revérifié par la couche d'accès (un rendez-vous
  * d'un autre professionnel est « introuvable »). Une seule transaction (`cancelAppointmentAsProfessional`) ; puis
  * retour sur P6 avec ce qui s'est passé (redirection 303, aussi sans JavaScript ; elle remplace l'entrée de
- * l'historique). Ni l'état précédent ni le contenu du formulaire ne servent : rien d'autre n'est lu. Base injoignable : la confirmation reste ouverte avec `error.cancelFailed`.
+ * l'historique), en gardant `?depuis=client` si P6 a été ouvert depuis une fiche client (ticket 019). Ni l'état précédent ni le contenu du formulaire ne servent : rien d'autre n'est lu. Base injoignable : la confirmation reste ouverte avec `error.cancelFailed`.
  */
-export async function cancelAppointmentAction(appointmentId: string): Promise<CancelFormState> {
+export async function cancelAppointmentAction(
+  appointmentId: string,
+  fromClient: boolean,
+): Promise<CancelFormState> {
   const { professional } = await requireReadyPro();
   let path: string;
   try {
@@ -21,7 +24,7 @@ export async function cancelAppointmentAction(appointmentId: string): Promise<Ca
       appointmentId,
       new Date(),
     );
-    path = pathAfterCancellation(appointmentId, outcome);
+    path = pathAfterCancellation(appointmentId, outcome, fromClient);
   } catch (error) {
     unstable_rethrow(error);
     console.error("Écran P6 : annulation impossible", { name: (error as Error | null)?.name });

@@ -1,6 +1,8 @@
+import { getMonthPeriods, sortClientActivities } from "@rdv/domain";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { DEMO_PROFESSIONALS, seedDemoData } from "./demo-data";
+import { forProfessional, type ProfessionalScope } from "./professional-scope";
 import { createTestProfessional } from "./testing";
 
 // Jeu de démonstration (ticket 002, CA8).
@@ -73,5 +75,90 @@ describe("seedDemoData", () => {
     await seedDemoData(db);
     expect(await db.professional.count({ where: { slug: { in: demoSlugs } } })).toBe(3);
     expect(await db.professional.findUnique({ where: { id: other.id } })).not.toBeNull();
+  });
+});
+
+const CASABLANCA = "Africa/Casablanca";
+
+// Ticket 019 (CA2, CA6, CA7) : nombres des écrans P7 et P8 comparés à un comptage fait à la main.
+describe("jeu de démonstration : nombres de P7 et P8 (comptages faits à la main)", () => {
+  // Lundi 14 décembre 2026, 12 h. Demain = mardi 15. Rendez-vous de Salma Idrissi (demo-salma), d'après
+  // `demo-data.ts` : Omar lundi 7 décembre 9 h (confirmé, passé) et lundi 21 décembre 9 h (confirmé) ; Ilyas
+  // lundi 21 décembre 14 h (réservé) et samedi 19 décembre 10 h (annulé par le client) ; Léa mercredi 16 décembre
+  // 18 h (réservé).
+  const now = new Date("2026-12-14T12:00:00Z");
+
+  /** Remet le jeu à neuf pour `now`, puis lit avec la couche d'accès de Salma Idrissi. */
+  async function withSalma<T>(read: (scope: ProfessionalScope) => Promise<T>): Promise<T> {
+    await seedDemoData(db, now);
+    const pro = await db.professional.findUniqueOrThrow({ where: { slug: "demo-salma" } });
+    return read(forProfessional(db, pro.id));
+  }
+
+  it("P7 : ce mois-ci 4 dont 3 à venir et 1 annulé, le mois dernier 0, depuis le début 4", async () => {
+    const totals = await withSalma((scope) =>
+      scope.countAppointmentTotals(getMonthPeriods(now, CASABLANCA), now),
+    );
+    expect(totals).toEqual({
+      thisMonth: { count: 4, upcoming: 3, cancelled: 1 },
+      lastMonth: { count: 0, upcoming: 0, cancelled: 0 },
+      allTime: { count: 4, upcoming: 3, cancelled: 1 },
+    });
+  });
+
+  it("P7 : Léa (mercredi), Omar (lundi 9 h), Ilyas (lundi 14 h) avec leurs nombres", async () => {
+    const clients = sortClientActivities(await withSalma((scope) => scope.listClientActivities(now)));
+    expect(
+      clients.map(({ displayName, activeCount, cancelledCount, nextStartsAt, lastStartedAt }) => ({
+        displayName,
+        activeCount,
+        cancelledCount,
+        next: nextStartsAt?.toISOString() ?? null,
+        last: lastStartedAt?.toISOString() ?? null,
+      })),
+    ).toEqual([
+      {
+        displayName: "Léa Martin",
+        activeCount: 1,
+        cancelledCount: 0,
+        next: "2026-12-16T18:00:00.000Z",
+        last: null,
+      },
+      {
+        displayName: "Omar Benjelloun",
+        activeCount: 2,
+        cancelledCount: 0,
+        next: "2026-12-21T09:00:00.000Z",
+        last: "2026-12-07T09:00:00.000Z",
+      },
+      {
+        displayName: "Ilyas Chraibi",
+        activeCount: 1,
+        cancelledCount: 1,
+        next: "2026-12-21T14:00:00.000Z",
+        last: null,
+      },
+    ]);
+  });
+
+  it("P8 : Omar a 1 à venir, 1 passé, 0 annulé ; Ilyas 1 à venir, 0 passé, 1 annulé (dans l'historique)", async () => {
+    const read = await withSalma(async (scope) => {
+      const clients = await scope.listClientActivities(now);
+      const omar = clients.find((client) => client.displayName === "Omar Benjelloun")!;
+      const ilyas = clients.find((client) => client.displayName === "Ilyas Chraibi")!;
+      return {
+        omar: await scope.countClientAppointments(omar.id, now),
+        ilyas: await scope.countClientAppointments(ilyas.id, now),
+        ilyasUpcoming: (await scope.listClientUpcomingAppointments(ilyas.id, now)).map((a) => a.status),
+        ilyasHistory: (await scope.listClientHistory(ilyas.id, now, 20)).map((a) => a.status),
+      };
+    });
+    expect(read).toEqual({
+      omar: { upcoming: 1, past: 1, cancelled: 0 },
+      ilyas: { upcoming: 1, past: 0, cancelled: 1 },
+      // L'annulé à venir n'est pas dans « À venir » mais dans l'historique.
+      ilyasUpcoming: ["BOOKED"],
+      ilyasHistory: ["CANCELLED"],
+    });
   });
 });

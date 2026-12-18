@@ -3,6 +3,8 @@
   "title": "Rendez-vous",
   "back": "Votre agenda",
   "backLabel": "Retour à l'agenda",
+  "backToClient": "Fiche du client",
+  "backToClientLabel": "Retour à la fiche du client",
   "section": {
     "appointment": "Rendez-vous",
     "client": "Client"

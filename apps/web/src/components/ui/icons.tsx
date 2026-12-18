@@ -370,3 +370,13 @@ export function PeopleIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** Loupe : champ « Chercher un client » (écran P7, ticket 019). */
+export function SearchIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </Icon>
+  );
+}

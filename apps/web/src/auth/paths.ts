@@ -23,6 +23,9 @@ export const PRO_PROFILE_FROM_SLOTS_PATH = `${PRO_PROFILE_PATH}?${BACK_FROM_SLOT
 /** Écran ouvert après P2 : P3 « Vos créneaux » (ticket 010). */
 export const PRO_AFTER_PROFILE_PATH = PRO_SLOTS_PATH;
 
+/** Écran P7 « Vos clients » (ticket 019), défini avec les autres adresses de P7 et P8. */
+export { PRO_CLIENTS_PATH } from "../pro-clients/clients-flow";
+
 /** Écran P4 « Votre lien » (ticket 011), ouvert depuis l'agenda (ticket 011-b). Une seule version. */
 export const PRO_LINK_PATH = "/pro/lien";
 

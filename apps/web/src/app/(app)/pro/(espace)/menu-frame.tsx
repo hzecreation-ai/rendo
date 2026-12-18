@@ -2,15 +2,15 @@ import Link from "next/link";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ComponentType, ReactNode, SVGProps } from "react";
-import { PRO_HOME_PATH, PRO_LINK_PATH } from "../../../../auth/paths";
+import { PRO_CLIENTS_PATH, PRO_HOME_PATH, PRO_LINK_PATH } from "../../../../auth/paths";
 import { ProductLogo } from "../../../../components/product-logo";
-import { BackIcon, CalendarIcon, LinkIcon } from "../../../../components/ui/icons";
+import { BackIcon, CalendarIcon, LinkIcon, PersonIcon } from "../../../../components/ui/icons";
 import { CompactMenu } from "./compact-menu";
 import { SignOutButton } from "./sign-out-button";
 import { TabBarHeight } from "./tab-bar-height";
 
 /** Entrée du menu de l'écran affiché (`aria-current="page"`). */
-export type ProMenuEntry = "agenda" | "link";
+export type ProMenuEntry = "agenda" | "clients" | "link";
 
 /**
  * Écran secondaire (P6, ticket 018 ; maquette P6, partie 2.2) : sur téléphone, une barre du haut avec la flèche
@@ -57,8 +57,8 @@ const TAB_ENTRY_CLASSES =
  * Cadre des écrans de l'espace du professionnel, une fois la mise en route finie : partagé par l'agenda (groupe
  * `(menu)`) et par P4 « Votre lien » (ticket 011), qui vit hors du groupe pour garder son adresse `/pro/lien`.
  *
- * Menu du professionnel (ticket 016-a, CA11 ; maquette P5, partie 2.7) : Agenda, Votre lien (Clients et Réglages
- * s'ajouteront avec les tickets 019 et 020) ; sur le côté sur ordinateur, en bas sur téléphone (après le contenu
+ * Menu du professionnel (ticket 016-a, CA11 ; maquette P5, partie 2.7) : Agenda, Clients (ticket 019), Votre lien
+ * (Réglages s'ajoutera avec le ticket 020) ; sur le côté sur ordinateur, en bas sur téléphone (après le contenu
  * dans l'ordre de lecture), « Menu » en haut sur très petit écran. Le logo de Rendo ramène à l'agenda (ticket 011-b,
  * CA6 : le site ajouté à l'écran d'accueil d'un iPhone n'a pas de bouton « retour »). « Se déconnecter » reste
  * accessible partout (provisoire : il rejoint les Réglages au ticket 020).
@@ -81,6 +81,7 @@ export async function ProMenuFrame({
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
   const items: MenuItem[] = [
     { key: "agenda", href: PRO_HOME_PATH, label: tNav("agenda"), Icon: CalendarIcon },
+    { key: "clients", href: PRO_CLIENTS_PATH, label: tNav("clients"), Icon: PersonIcon },
     { key: "link", href: PRO_LINK_PATH, label: tNav("link"), Icon: LinkIcon },
   ];
   const currentOf = (item: MenuItem) => (item.key === current ? ("page" as const) : undefined);

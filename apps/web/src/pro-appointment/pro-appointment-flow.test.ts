@@ -3,6 +3,7 @@ import {
   cancelConfirmContent,
   cancelDoneKey,
   isConfirmRequested,
+  isOpenedFromClient,
   pathAfterCancellation,
   proAppointmentPath,
   proVideoPath,
@@ -31,6 +32,18 @@ describe("adresses", () => {
     );
     expect(pathAfterCancellation(ID, "STARTED")).toBe(`/pro/rendez-vous/${ID}?issue=started`);
     expect(pathAfterCancellation(ID, "NOT_FOUND")).toBe(`/pro/rendez-vous/${ID}`);
+  });
+
+  it("ouvert depuis une fiche client (ticket 019) : ?depuis=client, gardé après « Oui »", () => {
+    expect(proAppointmentPath(ID, true)).toBe(`/pro/rendez-vous/${ID}?depuis=client`);
+    expect(pathAfterCancellation(ID, "CANCELLED", true)).toBe(
+      `/pro/rendez-vous/${ID}?depuis=client&issue=done`,
+    );
+    expect(pathAfterCancellation(ID, "NOT_FOUND", true)).toBe(`/pro/rendez-vous/${ID}?depuis=client`);
+    expect(isOpenedFromClient({ depuis: "client" })).toBe(true);
+    expect(isOpenedFromClient({ depuis: ["client", "x"] })).toBe(true);
+    expect(isOpenedFromClient({ depuis: "agenda" })).toBe(false);
+    expect(isOpenedFromClient({})).toBe(false);
   });
 
   it("?annuler ouvre la confirmation sans JavaScript", () => {

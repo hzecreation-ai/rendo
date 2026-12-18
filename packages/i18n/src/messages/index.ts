@@ -9,6 +9,8 @@ import arNotFound from "./ar/notFound.json";
 import arPreview from "./ar/preview.json";
 import arProAgenda from "./ar/proAgenda.json";
 import arProAppointment from "./ar/proAppointment.json";
+import arProClient from "./ar/proClient.json";
+import arProClients from "./ar/proClients.json";
 import arProLink from "./ar/proLink.json";
 import arProduct from "./ar/product.json";
 import arProLogin from "./ar/proLogin.json";
@@ -31,6 +33,8 @@ import frNotFound from "./fr/notFound.json";
 import frPreview from "./fr/preview.json";
 import frProAgenda from "./fr/proAgenda.json";
 import frProAppointment from "./fr/proAppointment.json";
+import frProClient from "./fr/proClient.json";
+import frProClients from "./fr/proClients.json";
 import frProLink from "./fr/proLink.json";
 import frProduct from "./fr/product.json";
 import frProLogin from "./fr/proLogin.json";
@@ -63,6 +67,8 @@ const fr = {
   preview: frPreview,
   proAgenda: frProAgenda,
   proAppointment: frProAppointment,
+  proClient: frProClient,
+  proClients: frProClients,
   product: frProduct,
   proLink: frProLink,
   proLogin: frProLogin,
@@ -90,6 +96,8 @@ const ar: Messages = {
   preview: arPreview,
   proAgenda: arProAgenda,
   proAppointment: arProAppointment,
+  proClient: arProClient,
+  proClients: arProClients,
   product: arProduct,
   proLink: arProLink,
   proLogin: arProLogin,

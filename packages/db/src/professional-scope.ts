@@ -9,7 +9,14 @@
 // Les tickets suivants ajoutent ici les fonctions dont ils ont besoin, avec le même filtre et le même test
 // « A ne voit ni ne modifie rien de B ». Les rares fonctions sans ce filtre (tâche planifiée, webhooks)
 // vivront dans des fichiers à part, nommés comme tels.
-import { type ProCancellationRefusal, decideProCancellation, selectReminderTemplate } from "@rdv/domain";
+import {
+  type ClientActivity,
+  type ClientTotals,
+  type InstantPeriod,
+  type ProCancellationRefusal,
+  decideProCancellation,
+  selectReminderTemplate,
+} from "@rdv/domain";
 import { getAppointmentLocale } from "./appointment-locale";
 import type { DbClient } from "./client";
 import {
@@ -153,6 +160,43 @@ export type ProAppointmentDetail = AgendaAppointment & {
  * (`ALREADY_CANCELLED_BY_PROFESSIONAL` pour un double envoi), ou `NOT_FOUND` (inconnu, ou d'un autre professionnel).
  */
 export type ProCancellationOutcome = "CANCELLED" | ProCancellationRefusal | "NOT_FOUND";
+
+/** Rendez-vous d'une ligne de la fiche P8 (ticket 019) : `bookedName` brut, comparé au nom de la fiche à l'écran. */
+export type ClientAppointment = {
+  id: string;
+  startsAt: Date;
+  endsAt: Date;
+  mode: AppointmentMode;
+  status: AppointmentStatus;
+  cancelledBy: CancelledBy | null;
+  bookedName: string;
+};
+
+/** Trois nombres de la fiche P8 (ticket 019). */
+export type ClientAppointmentCounts = { upcoming: number; past: number; cancelled: number };
+
+const CLIENT_APPOINTMENT_SELECT = {
+  id: true,
+  startsAt: true,
+  endsAt: true,
+  mode: true,
+  status: true,
+  cancelledBy: true,
+  bookedName: true,
+} as const;
+
+/** Ligne lue par `countAppointmentTotals`. */
+type TotalsRow = {
+  thisCount: number;
+  thisUpcoming: number;
+  thisCancelled: number;
+  lastCount: number;
+  lastUpcoming: number;
+  lastCancelled: number;
+  allCount: number;
+  allUpcoming: number;
+  allCancelled: number;
+};
 
 /** Colonnes lues pour l'agenda : celles d'`AgendaAppointment`, plus ce qu'il faut pour le nom affiché. */
 const AGENDA_APPOINTMENT_SELECT = {
@@ -515,6 +559,115 @@ export function forProfessional(db: DbClient, professionalId: string) {
         take: query.take,
       });
       return rows.map(toAgendaAppointment);
+    },
+
+    // --- Écrans P7 et P8 (ticket 019) : nombres calculés par requête, sans table dédiée (architecture 5.2) ---
+
+    /**
+     * Trois cases de « Vos rendez-vous » (P7), en une requête : pour le mois en cours, le mois dernier et depuis le
+     * début, les rendez-vous non annulés dont le début tombe dans la période, ceux d'entre eux qui commencent après
+     * `now`, et les annulés à part (règles de `@rdv/domain`, `client-list.ts`). Les bornes des mois sont calculées
+     * dans Node, dans le fuseau du professionnel.
+     */
+    async countAppointmentTotals(
+      periods: { thisMonth: InstantPeriod; lastMonth: InstantPeriod },
+      now: Date,
+    ): Promise<ClientTotals> {
+      const { thisMonth: tm, lastMonth: lm } = periods;
+      const [row] = await db.$queryRaw<TotalsRow[]>`
+        SELECT
+          count(*) FILTER (WHERE "status" <> 'CANCELLED' AND "startsAt" >= ${tm.from} AND "startsAt" < ${tm.to})::int AS "thisCount",
+          count(*) FILTER (WHERE "status" <> 'CANCELLED' AND "startsAt" >= ${tm.from} AND "startsAt" < ${tm.to} AND "startsAt" > ${now})::int AS "thisUpcoming",
+          count(*) FILTER (WHERE "status" = 'CANCELLED' AND "startsAt" >= ${tm.from} AND "startsAt" < ${tm.to})::int AS "thisCancelled",
+          count(*) FILTER (WHERE "status" <> 'CANCELLED' AND "startsAt" >= ${lm.from} AND "startsAt" < ${lm.to})::int AS "lastCount",
+          count(*) FILTER (WHERE "status" <> 'CANCELLED' AND "startsAt" >= ${lm.from} AND "startsAt" < ${lm.to} AND "startsAt" > ${now})::int AS "lastUpcoming",
+          count(*) FILTER (WHERE "status" = 'CANCELLED' AND "startsAt" >= ${lm.from} AND "startsAt" < ${lm.to})::int AS "lastCancelled",
+          count(*) FILTER (WHERE "status" <> 'CANCELLED')::int AS "allCount",
+          count(*) FILTER (WHERE "status" <> 'CANCELLED' AND "startsAt" > ${now})::int AS "allUpcoming",
+          count(*) FILTER (WHERE "status" = 'CANCELLED')::int AS "allCancelled"
+        FROM "Appointment"
+        WHERE "professionalId" = ${professionalId}::uuid`;
+      const value = (key: keyof TotalsRow) => row?.[key] ?? 0;
+      return {
+        thisMonth: {
+          count: value("thisCount"),
+          upcoming: value("thisUpcoming"),
+          cancelled: value("thisCancelled"),
+        },
+        lastMonth: {
+          count: value("lastCount"),
+          upcoming: value("lastUpcoming"),
+          cancelled: value("lastCancelled"),
+        },
+        allTime: {
+          count: value("allCount"),
+          upcoming: value("allUpcoming"),
+          cancelled: value("allCancelled"),
+        },
+      };
+    },
+
+    /**
+     * Tous les clients de ce professionnel avec ce que la liste P7 en montre (nombres, prochain et dernier
+     * rendez-vous), en une requête groupée ; l'ordre, la recherche et les pages sont faits par `@rdv/domain`.
+     * Mille clients de deux cents rendez-vous restent une seule lecture par l'index `clientId`.
+     */
+    async listClientActivities(now: Date): Promise<ClientActivity[]> {
+      return db.$queryRaw<ClientActivity[]>`
+        SELECT
+          c."id"::text AS "id",
+          c."displayName",
+          c."phoneE164",
+          count(a."id") FILTER (WHERE a."status" <> 'CANCELLED')::int AS "activeCount",
+          count(a."id") FILTER (WHERE a."status" = 'CANCELLED')::int AS "cancelledCount",
+          min(a."startsAt") FILTER (WHERE a."status" <> 'CANCELLED' AND a."startsAt" > ${now}) AS "nextStartsAt",
+          max(a."startsAt") FILTER (WHERE a."status" <> 'CANCELLED' AND a."startsAt" <= ${now}) AS "lastStartedAt",
+          max(a."startsAt") FILTER (WHERE a."status" = 'CANCELLED') AS "lastCancelledStartsAt"
+        FROM "Client" c
+        LEFT JOIN "Appointment" a
+          ON a."clientId" = c."id" AND a."professionalId" = ${professionalId}::uuid
+        WHERE c."professionalId" = ${professionalId}::uuid
+        GROUP BY c."id"`;
+    },
+
+    /**
+     * Trois nombres de la fiche P8 : à venir (non annulés, début après `now`), passés (non annulés déjà commencés :
+     * `COMPLETED` calculé) et annulés (tous). Client inconnu ou d'un autre : zéros.
+     */
+    async countClientAppointments(clientId: string, now: Date): Promise<ClientAppointmentCounts> {
+      if (!isUuid(clientId)) return { upcoming: 0, past: 0, cancelled: 0 };
+      const [row] = await db.$queryRaw<ClientAppointmentCounts[]>`
+        SELECT
+          count(*) FILTER (WHERE "status" <> 'CANCELLED' AND "startsAt" > ${now})::int AS "upcoming",
+          count(*) FILTER (WHERE "status" <> 'CANCELLED' AND "startsAt" <= ${now})::int AS "past",
+          count(*) FILTER (WHERE "status" = 'CANCELLED')::int AS "cancelled"
+        FROM "Appointment"
+        WHERE "professionalId" = ${professionalId}::uuid AND "clientId" = ${clientId}::uuid`;
+      return row ?? { upcoming: 0, past: 0, cancelled: 0 };
+    },
+
+    /** « À venir » de la fiche P8 : tous les rendez-vous non annulés qui commencent après `now`, le plus proche d'abord. */
+    async listClientUpcomingAppointments(clientId: string, now: Date): Promise<ClientAppointment[]> {
+      if (!isUuid(clientId)) return [];
+      return db.appointment.findMany({
+        where: { ...owned, ...ACTIVE, clientId, startsAt: { gt: now } },
+        select: CLIENT_APPOINTMENT_SELECT,
+        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      });
+    },
+
+    /**
+     * « Historique » de la fiche P8 : rendez-vous non annulés déjà commencés et **tous** les annulés, du plus récent
+     * au plus ancien, les `take` premiers (« Voir les rendez-vous plus anciens » en demande davantage).
+     */
+    async listClientHistory(clientId: string, now: Date, take: number): Promise<ClientAppointment[]> {
+      if (!isUuid(clientId)) return [];
+      return db.appointment.findMany({
+        where: { ...owned, clientId, OR: [{ status: "CANCELLED" }, { startsAt: { lte: now } }] },
+        select: CLIENT_APPOINTMENT_SELECT,
+        orderBy: [{ startsAt: "desc" }, { id: "desc" }],
+        take,
+      });
     },
 
     /** Historique d'un client chez ce professionnel (point 6 du périmètre). */

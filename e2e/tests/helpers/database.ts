@@ -366,3 +366,69 @@ export function createAccessLinkFor(appointmentId: string, purpose: "MANAGE" | "
   );
   return token;
 }
+
+/** Rendez-vous d'une fiche préparée par `addClientWithAppointments` (nom tapé : celui de la fiche par défaut). */
+export type ClientAppointmentSpec = Omit<TestAppointment, "name" | "clientName" | "phone" | "reminders"> & {
+  name?: string;
+};
+
+/**
+ * Une fiche client et plusieurs rendez-vous sur cette même fiche (écrans P7 et P8, ticket 019), en une requête.
+ * `name` de chaque rendez-vous : le nom tapé à la réservation (par défaut celui de la fiche).
+ */
+export function addClientWithAppointments(
+  email: string,
+  client: { name: string; phone?: string },
+  appointments: readonly ClientAppointmentSpec[],
+): void {
+  const rows = appointments
+    .map((appointment) => {
+      const endsAt = new Date(appointment.startsAt.getTime() + (appointment.durationMin ?? 60) * 60_000);
+      const status = appointment.status ?? "BOOKED";
+      const isCancelled = status === "CANCELLED";
+      return (
+        `(gen_random_uuid(), '${appointment.startsAt.toISOString()}'::timestamptz, ` +
+        `'${endsAt.toISOString()}'::timestamptz, '${appointment.mode ?? "VIDEO"}'::"AppointmentMode", ` +
+        `'${status}'::"AppointmentStatus", ${sqlText(appointment.name ?? client.name)}, ` +
+        `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'::"CancelledBy"` : 'NULL::"CancelledBy"'}, ` +
+        `${isCancelled ? "now()" : "NULL::timestamptz"})`
+      );
+    })
+    .join(", ");
+  const insertClient =
+    `WITH p AS (SELECT p."id" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
+    `WHERE u."email" = ${sqlText(email)}), ` +
+    `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
+    `SELECT gen_random_uuid(), p."id", ${sqlText(client.name)}, '${client.phone ?? uniqueMobile()}' FROM p ` +
+    `RETURNING "id", "professionalId")`;
+  if (rows === "") {
+    runSql(`${insertClient} SELECT 1 FROM c;`);
+    return;
+  }
+  runSql(
+    `${insertClient} INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", ` +
+      `"status", "clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
+      `SELECT v.id, c."professionalId", c."id", v.s, v.e, v.m, v.st, 'Africa/Casablanca', v.n, v.cb, v.ca ` +
+      `FROM c, (VALUES ${rows}) AS v(id, s, e, m, st, n, cb, ca);`,
+  );
+}
+
+/**
+ * `count` clients « Client 0001 »… avec chacun un rendez-vous passé (un par heure, en remontant depuis `latest`),
+ * en une requête : longue liste de P7 (ticket 019, 1 000 clients).
+ */
+export function addManyClients(email: string, count: number, latest: Date): void {
+  runSql(
+    `WITH p AS (SELECT p."id" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
+      `WHERE u."email" = ${sqlText(email)}), ` +
+      `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
+      `SELECT gen_random_uuid(), p."id", 'Client ' || lpad(g::text, 4, '0'), '+2126' || lpad((70000000 + g)::text, 8, '0') ` +
+      `FROM p, generate_series(1, ${count}) AS g RETURNING "id", "professionalId", "displayName") ` +
+      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
+      `"clientTimeZone", "bookedName") ` +
+      `SELECT gen_random_uuid(), c."professionalId", c."id", ` +
+      `'${latest.toISOString()}'::timestamptz - (substring(c."displayName" from 8)::int * interval '1 hour'), ` +
+      `'${latest.toISOString()}'::timestamptz - (substring(c."displayName" from 8)::int * interval '1 hour') + interval '1 hour', ` +
+      `'VIDEO', 'CONFIRMED', 'Africa/Casablanca', c."displayName" FROM c;`,
+  );
+}

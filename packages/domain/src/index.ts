@@ -61,3 +61,6 @@ export * from "./link-preview/link-preview";
 
 // Ticket 021-b : fin de validité des liens personnels du rendez-vous (`/rdv/{jeton}`, `/visio/{jeton}`).
 export * from "./appointments/access-link-expiry";
+
+// Ticket 019 : écrans P7 « Vos clients » et P8 « Fiche d'un client » (nombres, ordre, recherche, pages, dates).
+export * from "./clients/client-list";

@@ -1,0 +1,38 @@
+{
+  "pageTitle": "زبائنكم · روندو",
+  "title": "زبائنكم",
+  "totals": {
+    "title": "مواعيدكم",
+    "thisMonth": "هذا الشهر",
+    "lastMonth": "الشهر الماضي",
+    "allTime": "منذ البداية",
+    "unit": "{n, plural, =0 {موعد} one {موعد} two {موعدان} few {مواعيد} many {موعدًا} other {موعد}}",
+    "upcoming": "{n, plural, one {منها موعد قادم} two {منها موعدان قادمان} few {منها {n} مواعيد قادمة} many {منها {n} موعدًا قادمًا} other {منها {n} موعد قادم}}",
+    "cancelled": "الملغاة على حدة: {n}",
+    "note": "المواعيد الملغاة تُحسب على حدة.",
+    "cancelledSummary": "الملغاة على حدة: {month} هذا الشهر، {last} الشهر الماضي، {all} منذ البداية."
+  },
+  "search": {
+    "label": "البحث عن زبون",
+    "hint": "الاسم أو الرقم"
+  },
+  "count": "{n, plural, one {زبون واحد} two {زبونان} few {{n} زبائن} many {{n} زبونًا} other {{n} زبون}}",
+  "resultCount": "{n, plural, =0 {لا نتائج} one {نتيجة واحدة} two {نتيجتان} few {{n} نتائج} many {{n} نتيجة} other {{n} نتيجة}}",
+  "noResult": "لا يوجد زبون يطابق «{query}».",
+  "clearSearch": "مسح البحث",
+  "appointmentCount": "{n, plural, one {موعد واحد} two {موعدان} few {{n} مواعيد} many {{n} موعدًا} other {{n} موعد}}",
+  "cancelledOnly": "{n, plural, one {موعد ملغى} two {موعدان ملغيان} few {{n} مواعيد ملغاة} many {{n} موعدًا ملغى} other {{n} موعد ملغى}}",
+  "next": "الموعد القادم: {day} على الساعة {time}",
+  "nextToday": "الموعد القادم: اليوم على الساعة {time}",
+  "nextTomorrow": "الموعد القادم: غدًا على الساعة {time}",
+  "last": "آخر موعد: {day}",
+  "lastToday": "آخر موعد: اليوم على الساعة {time}",
+  "shown": "المعروض: {shown} من أصل {total}",
+  "showMore": "عرض المزيد من الزبائن",
+  "empty": {
+    "title": "لا زبائن بعد",
+    "text": "سيظهر زبائنكم هنا بعد أول حجز لهم.",
+    "action": "مشاركة رابطكم"
+  },
+  "loadFailed": "تعذّر عرض زبائنكم. أعيدوا المحاولة بعد قليل."
+}
