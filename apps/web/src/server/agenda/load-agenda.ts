@@ -22,6 +22,7 @@ import {
   getWeekDays,
   isCancelledAgendaStatus,
   isNewAppointment,
+  isMessageFailureShown,
   isPastAppointment,
   layoutWeekBlocks,
   sortAgendaAppointments,
@@ -64,6 +65,11 @@ export interface LoadAgendaInput {
    * porte l'étiquette « Visio ouverte ». Éteint par défaut.
    */
   isVideoVisible?: boolean;
+  /**
+   * Interrupteur `REMINDERS_VISIBLE` (ticket 021-f) : allumé, un rendez-vous à venir et non annulé dont un message
+   * est en échec porte l'étiquette « Message en échec ». Éteint par défaut.
+   */
+  isRemindersVisible?: boolean;
 }
 
 /**
@@ -72,7 +78,17 @@ export interface LoadAgendaInput {
  * (ADR 006) ; le navigateur n'a plus qu'à les afficher.
  */
 export async function loadAgenda(input: LoadAgendaInput): Promise<AgendaPayload> {
-  const { scope, timeZone, locale, view, day, since, now, isVideoVisible = false } = input;
+  const {
+    scope,
+    timeZone,
+    locale,
+    view,
+    day,
+    since,
+    now,
+    isVideoVisible = false,
+    isRemindersVisible = false,
+  } = input;
   const range = getAgendaInstantRange(view, day, timeZone);
   const today = getCalendarDay(now, timeZone);
   const startOfToday = getAgendaInstantRange("day", today, timeZone).from;
@@ -116,6 +132,7 @@ export async function loadAgenda(input: LoadAgendaInput): Promise<AgendaPayload>
       isPast: isPastAppointment(appointment, now),
       isNew: isNewAppointment(appointment, since),
       isVideoOpen: isVideoVisible && getVideoJoinState(appointment, now)?.kind === "OPEN",
+      isMessageFailed: isRemindersVisible && isMessageFailureShown(appointment, now),
     };
   });
 

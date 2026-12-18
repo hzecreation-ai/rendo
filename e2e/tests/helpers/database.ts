@@ -103,18 +103,30 @@ export interface TestAppointment {
   phone?: string;
   /** Messages WhatsApp du rendez-vous (ticket 018 : langue du rendez-vous, message en échec). Aucun par défaut. */
   reminders?: TestReminder[];
+  /** Instant de la confirmation par le client (ticket 021-f : « A confirmé le… ») ; aucun par défaut. */
+  confirmedAt?: Date;
 }
 
 /** Message WhatsApp préparé pour un test (`Reminder`). */
 export interface TestReminder {
-  kind: "DAY_BEFORE" | "HOUR_BEFORE";
-  status?: "PLANNED" | "SENT" | "FAILED" | "SKIPPED";
+  kind: "DAY_BEFORE" | "HOUR_BEFORE" | "CANCELLED_BY_PROFESSIONAL";
+  status?: "PLANNED" | "SENT" | "DELIVERED" | "READ" | "FAILED" | "SKIPPED";
   locale?: "fr" | "ar";
+  /** Instant de l'envoi (ticket 021-f : « Envoyé le… ») ; aucun par défaut. */
+  sentAt?: Date;
+  /** Cause d'un échec (ticket 021-f : `NOT_ON_WHATSAPP` → « Ce numéro n'a pas WhatsApp. ») ; aucune par défaut. */
+  errorCode?: string;
 }
 
 /** Texte SQL d'une chaîne (apostrophes doublées). Valeurs fabriquées par les tests seulement. */
 function sqlText(value: string): string {
   return `'${value.replace(/'/g, "''")}'`;
+}
+
+/** Heure d'envoi d'un message : 24 h ou 1 h avant le début ; le message d'annulation, maintenant. */
+function dueAtSql(kind: TestReminder["kind"], startsAt: Date): string {
+  if (kind === "CANCELLED_BY_PROFESSIONAL") return "now()";
+  return `'${startsAt.toISOString()}'::timestamptz - interval '${kind === "DAY_BEFORE" ? "24 hours" : "1 hour"}'`;
 }
 
 /**
@@ -130,17 +142,19 @@ export function addAppointments(email: string, appointments: readonly TestAppoin
     const reminders = appointment.reminders ?? [];
     const insertAppointment =
       `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
-      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
+      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt", "confirmedAt") ` +
       `SELECT gen_random_uuid(), c."professionalId", c."id", '${appointment.startsAt.toISOString()}', ` +
       `'${endsAt.toISOString()}', '${appointment.mode ?? "VIDEO"}', '${status}', 'Africa/Casablanca', ` +
       `${sqlText(appointment.name)}, ` +
-      `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c`;
+      `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"}, ` +
+      `${appointment.confirmedAt ? `'${appointment.confirmedAt.toISOString()}'` : "NULL"} FROM c`;
     const reminderRows = reminders
       .map(
         (reminder) =>
           `(gen_random_uuid(), (SELECT "id" FROM a), '${reminder.kind}', 'rappel_sur_place', ` +
-          `'${reminder.locale ?? "fr"}', '${appointment.startsAt.toISOString()}'::timestamptz - interval ` +
-          `'${reminder.kind === "DAY_BEFORE" ? "24 hours" : "1 hour"}', '${reminder.status ?? "PLANNED"}')`,
+          `'${reminder.locale ?? "fr"}', ${dueAtSql(reminder.kind, appointment.startsAt)}, '${reminder.status ?? "PLANNED"}', ` +
+          `${reminder.sentAt ? `'${reminder.sentAt.toISOString()}'` : "NULL"}, ` +
+          `${reminder.errorCode ? sqlText(reminder.errorCode) : "NULL"})`,
       )
       .join(", ");
     const clientPart =
@@ -152,7 +166,8 @@ export function addAppointments(email: string, appointments: readonly TestAppoin
     if (reminders.length > 0) {
       return (
         `${clientPart}, a AS (${insertAppointment} RETURNING "id") ` +
-        `INSERT INTO "Reminder" ("id", "appointmentId", "kind", "templateName", "locale", "dueAt", "status") ` +
+        `INSERT INTO "Reminder" ("id", "appointmentId", "kind", "templateName", "locale", "dueAt", "status", ` +
+        `"sentAt", "errorCode") ` +
         `VALUES ${reminderRows};`
       );
     }

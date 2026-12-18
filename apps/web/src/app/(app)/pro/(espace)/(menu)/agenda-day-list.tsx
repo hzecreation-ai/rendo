@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ComponentType, SVGProps } from "react";
 import type { AgendaAppointmentItem } from "../../../../../agenda/agenda-payload";
 import {
+  AlertIcon,
   CheckIcon,
   CrossIcon,
   DotsIcon,
@@ -58,7 +59,7 @@ const ROW_CLASSES =
 /**
  * Liste de l'affichage Jour (ticket 016-a, CA1, CA3, CA4, CA14 ; maquette P5, partie 2.3) : déjà dans l'ordre de
  * l'agenda (préparé par le serveur). Statut en mot et en icône, « Passé » en mot, « Nouveau » en mot, « Visio
- * ouverte » en mot et en icône (ticket 022-d) : rien ne dépend de la couleur seule. Nom entier, à la ligne (jamais de « … »).
+ * ouverte » en mot et en icône (ticket 022-d), « Message en échec » en mot et en icône (ticket 021-f) : rien ne dépend de la couleur seule. Nom entier, à la ligne (jamais de « … »).
  */
 export function AgendaDayList({
   appointments,
@@ -90,6 +91,7 @@ export function AgendaDayList({
           }),
           appointment.isPast ? t("a11y.past") : null,
           appointment.isVideoOpen ? lower(t("videoOpenNow")) : null,
+          appointment.isMessageFailed ? lower(t("messageFailed")) : null,
         ]
           .filter((part) => part !== null)
           .join(LIST_SEPARATOR[locale]);
@@ -138,7 +140,7 @@ export function AgendaDayList({
                 aria-hidden="true"
                 // Avec « Visio ouverte » (ticket 022-d), sur téléphone : étiquettes l'une sous l'autre, sinon elles
                 // mangent la place de l'heure.
-                className={`col-start-2 row-start-1 flex flex-wrap justify-end gap-1.5 @max-[21em]/frame:col-start-1 @max-[21em]/frame:row-start-2 @max-[21em]/frame:justify-start @min-[48em]/frame:col-start-4 @min-[48em]/frame:row-start-1 @min-[48em]/frame:justify-start ${appointment.isVideoOpen ? "@max-[48em]/frame:flex-col @max-[48em]/frame:items-end @max-[21em]/frame:flex-row @max-[21em]/frame:items-start" : ""}`}
+                className={`col-start-2 row-start-1 flex flex-wrap justify-end gap-1.5 @max-[21em]/frame:col-start-1 @max-[21em]/frame:row-start-2 @max-[21em]/frame:justify-start @min-[48em]/frame:col-start-4 @min-[48em]/frame:row-start-1 @min-[48em]/frame:justify-start ${appointment.isVideoOpen || appointment.isMessageFailed ? "@max-[48em]/frame:flex-col @max-[48em]/frame:items-end @max-[21em]/frame:flex-row @max-[21em]/frame:items-start" : ""}`}
               >
                 {appointment.isNew ? (
                   <span className={`${TAG_CLASSES} bg-primary text-on-primary`}>{t("new")}</span>
@@ -152,6 +154,13 @@ export function AgendaDayList({
                   <span data-video-open="" className={`${TAG_CLASSES} bg-primary-soft text-primary-text`}>
                     <VideoIcon className="size-[1em] @max-[20em]/frame:hidden" strokeWidth={2.25} />
                     {t("videoOpenNow")}
+                  </span>
+                ) : null}
+                {/* Ticket 021-f : un message WhatsApp n'a pas pu partir ; le professionnel prévient lui-même son client. */}
+                {appointment.isMessageFailed ? (
+                  <span data-message-failed="" className={`${TAG_CLASSES} bg-danger-bg text-danger`}>
+                    <AlertIcon className="size-[1em] @max-[20em]/frame:hidden" strokeWidth={2.25} />
+                    {t("messageFailed")}
                   </span>
                 ) : null}
               </span>

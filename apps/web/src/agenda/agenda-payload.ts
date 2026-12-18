@@ -42,6 +42,11 @@ export interface AgendaAppointmentItem {
    * (ticket 022-d). Toujours faux quand l'interrupteur `VIDEO_VISIBLE` est éteint.
    */
   isVideoOpen: boolean;
+  /**
+   * Un message WhatsApp de ce rendez-vous à venir et non annulé est en échec : étiquette « Message en échec »
+   * (ticket 021-f). Toujours faux quand l'interrupteur `REMINDERS_VISIBLE` est éteint.
+   */
+  isMessageFailed: boolean;
 }
 
 /** Un jour de la grille de la semaine (en-tête de colonne). */
