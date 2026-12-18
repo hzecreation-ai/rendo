@@ -1,6 +1,6 @@
 # Ticket 036 — Supprimer son compte de professionnel (depuis l'appli et par un lien web)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -170,7 +170,60 @@ Suppression en deux temps, comme l'architecture (parties 5.5 et 9.3) :
 - Arabe : textes de la fiche repris tels quels ; à relire en recette PO (en particulier le duel « موعداكم القادمان » pour 2).
 - **Non vérifié sur l'appareil de test** (téléphone Android du porteur) ; vérifié dans Chromium et WebKit (téléphone et ordinateur) par Playwright.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
+
+**Verdict : vert.** Les deux temps, le cloisonnement, le verrou et la connexion refusée sont justes et prouvés par des tests qui savent échouer ; aucun bloquant.
+
+### Suite complète
+- `pnpm check` : vert (racine 71, i18n 173, domain 534, integrations 130, db 282, web 727, jobs 44 ; 0 échec). Puis test ajouté par la QA : db `account-deletion.int.test.ts` 14/14.
+- E2E liés (`E2E_PORT=3601`, après `build:e2e`) : `supprimer-son-compte votre-compte pro-connexion adresse-inconnue session-glissante` → **400 réussis, 24 sautés** (tests « téléphone seulement » ou « WhatsApp branché » hors de leur projet), 0 échec. Les traces « Invalid Server Actions request » du journal viennent du test d'origine étrangère de `votre-compte` (refus voulu).
+
+### Critères d'acceptation
+- CA1 : ✅ encadré, lignes et ordre (unitaire + e2e fr/ar), jamais en un clic ; textes fr/ar relus clé par clé contre la fiche : identiques.
+- CA2 : ✅ une transaction, verrou des réservations puis du professionnel, rendez-vous verrouillés ; rappels `SKIPPED`, message planifié dans la langue du rendez-vous ; sessions et abonnements supprimés (intégration, 50 rendez-vous compris).
+- CA3 : ✅ connexion refusée après la preuve du code (code faux : erreur habituelle), `/{slug}`, aperçu, `merci`, réservation et liens personnels filtrés par `deletionRequestedAt` (lecture du code + tests) ; webhook WhatsApp aussi.
+- CA4 : ✅ effacement par le `User` en cascade (schéma relu : `Session`, `Account`, `PushSubscription`, `Professional` → plages, clients, rendez-vous, rappels, liens, compteurs) ; `Verification` effacées à la main (formats d'identifiant vérifiés dans le code de Better Auth 1.7.30) ; horloge simulée ; 55 min au plus.
+- CA5 : ✅ intégration (adresse et numéro) + e2e.
+- CA6 : ✅ page publique fr/ar, adresse notée dans `docs/deploiement.md`.
+- CA7 : ✅ professionnel lu de la session seulement ; double envoi et envois simultanés = un effet ; origine contrôlée par Next pour toutes les actions serveur.
+- CA8 : ✅ journaux sans donnée (testés) ; 7 jours dans une seule clé + constante vérifiées ensemble.
+- CA9 : ✅ sauf captures à valider par le porteur et essai sur appareil.
+
+### Conditions de vérification
+- Trois thèmes (axe) : ✅ ; identité du produit : ✅ ; police 200 % et 320 px : ✅ (e2e + captures relues) ; hors ligne / double envoi : ✅ ; aucun rendez-vous, message en échec, 50 rendez-vous, rendez-vous dans 5 min : ✅ ; fr/ar : ✅ ; téléphone/ordinateur : ✅ (Chromium, WebKit) ; clavier : ✅ (focus à la question, retour au bouton, Échap) ; sans JavaScript : ✅.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `packages/db/src/account-erasure.ts`, boucle de `eraseDueAccountsForJob` : une erreur sur un compte arrête le passage pour **tous** les comptes suivants ; une erreur qui se répète sur un même compte empêcherait les autres d'être effacés « dans l'heure ». Proposition : `try/catch` par compte, compter les échecs, lever à la fin (le passage reste en erreur, journal sans donnée). Pas bloquant (toutes les clés étrangères sont en cascade, erreur persistante peu probable) ; ticket de suite ou correction avant l'ouverture publique.
+- **Tâche planifiée pas en ligne** (`cron` en commentaire dans `render.yaml`, état hérité du 021-c) : **pas bloquant pour la fusion** (en recette le compte est fermé : connexion refusée, lien introuvable, rendez-vous annulés) ; **bloquant pour l'ouverture publique et pour donner l'adresse `/suppression-compte` à Google Play**, qui promettent « dans l'heure » (et sans elle les messages d'annulation ne partent pas non plus).
+
+Mineur :
+- `apps/jobs/src/erase-deleted-accounts.int.test.ts`, « WhatsApp indisponible à chaque passage » : le message passe `FAILED` à la fin de la fenêtre des nouveaux essais (30 min), donc le **délai forcé n'est jamais atteint** dans ce test (il passe encore avec un délai forcé à 65 min). La garde réelle est le test du domaine (« marge d'un passage »), qui, lui, échoue. Renommer ou garder le message `PLANNED` (faux WhatsApp « en cours ») pour prouver le chemin forcé de bout en bout.
+- Avec JavaScript, les nombres de l'encadré sont ceux du chargement de P11, pas de l'ouverture de l'encadré (règle S-059 : « lus à l'ouverture »). Sans effet sur ce qui est annulé (tout ce qui n'a pas commencé au « Oui ») ; écart de texte possible si une réservation arrive entre les deux.
+- Un rendez-vous déjà commencé au « Oui » garde ses rappels `PLANNED` ; si un rappel « une heure avant » était en retard, il pourrait encore partir pendant l'heure d'effacement. Cas marginal.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- `packages/db/src/account-deletion.int.test.ts`, « QA : le compte client relié à une fiche du professionnel effacé reste, avec ses sessions et ses fiches ailleurs » : cloisonnement côté comptes clients (rien ne le prouvait).
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- `professional-scope.ts`, refus de réservation pendant la suppression retiré → « refuse ensuite toute réservation » échoue.
+- `auth.ts`, crochet `session.create.before` neutralisé → « compte en cours de suppression : code juste, aucune session » échoue.
+- `account-deletion.ts` (domaine), délai forcé 60 + 5 au lieu de 60 − 5 → « garde une marge d'un passage » échoue (le test des jobs, lui, passe : voir mineur).
+- `account-form.tsx`, classe qui cache la barre « Enregistrer » retirée (rebuild) → e2e « téléphone : la barre disparaît » échoue (`toBeHidden`).
+- `account-erasure.ts`, effacement étendu aux comptes clients liés → test QA échoue.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur, appli Android) ; TalkBack/VoiceOver réels.
+- Effacement réel en recette (tâche planifiée pas en ligne).
+- Arabe : relecture native toujours à faire (duel « موعداكم القادمان » notamment) ; à la recette PO.
+- `.env.example` non relu (consigne : fichier à ne pas ouvrir) ; l'adresse fictive est seulement dans `playwright.config.ts`, aucune adresse réelle trouvée dans le reste du diff.
+- Captures à valider par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 
