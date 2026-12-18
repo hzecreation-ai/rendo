@@ -1,6 +1,6 @@
 # Ticket 032-z — Rendre visible les thèmes : menu « Thème » dans les Réglages (écran P10)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : 032
