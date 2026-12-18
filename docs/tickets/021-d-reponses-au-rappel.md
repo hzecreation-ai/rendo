@@ -1,6 +1,6 @@
 # Ticket 021-d — Réception des réponses au rappel et des statuts de livraison
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026) ; recette PO à faire
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
@@ -93,7 +93,66 @@ Rien de visible. La route ne fait rien sans les clés de Meta : sans `WHATSAPP_A
 - `POST` appelle `getDb()` avant la vérification de la signature, comme la route LiveKit : sans `DATABASE_URL`, réponse 500 au lieu de 401 (sans effet en recette).
 - `docs/deploiement.md` non touché : l'adresse du webhook à déclarer chez Meta relève du pas-à-pas du 021-z.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
+
+**Verdict : vert.** Signature, idempotence, effet des boutons et statuts sont justes et prouvés par des tests qui échouent quand on casse le code ; un point de sécurité commun aux deux webhooks (corps lu sans borne) part en BUG-017, à corriger avant la déclaration du webhook chez Meta (021-z).
+
+### Suite complète
+- Commande : `pnpm check` (pas d'e2e : rien de visible), `DATABASE_URL` sur la base partagée 5433.
+- Résultat sur la branche du développeur : vert ; racine 71, i18n 145, domain 488, integrations 130, db 239, web 591, jobs 40, soit 1 704 tests, 0 échec. Build vert (route `/api/webhooks/whatsapp` présente).
+- Après les ajouts de la QA : vert ; db 240, web 595 + 1 ignoré (reproducteur BUG-017), soit 1 709 tests, 0 échec. Aucun test instable rencontré.
+
+### Critères d'acceptation
+- CA1 : ✅ GET (jeton à temps constant, défi filtré, refus sans jeton configuré) par `webhook-subscription.test.ts` et `route.test.ts` ; POST : signature sur le corps **brut** avant `JSON.parse`, refus sans clé, sans en-tête, signature fausse ou faite sur le JSON remis en forme (tests ajoutés par la QA au niveau de la route) ; rien n'est écrit sur un refus (test d'intégration).
+- CA2 : ✅ `ProcessedWebhook` créé dans la même transaction que l'effet ; doublon en série et simultané → un seul effet, une seule notification. Lecture : en cas de reprise (`ReplyConflict`), la trace est annulée avec la transaction, donc un doublon simultané n'est jamais perdu.
+- CA3 : ✅ rappel trouvé par `waMessageId` = `context.id` ; confirmé avec `confirmedAt` ; annulé par `CLIENT`, rappel `PLANNED` → `SKIPPED`, créneau de nouveau libre (insertion d'un autre rendez-vous au même créneau) ; aucun envoi au client (aucun client WhatsApp dans les dépendances). Test QA : la réponse ne touche que le rendez-vous du rappel visé.
+- CA4 : ✅ passé (heure exacte comprise), annulé, déjà confirmé, autre bouton, message d'annulation, pro en suppression, rappel inconnu ; journal avec `reason` et `button`, sans numéro, nom ni identifiant WhatsApp (test). « Passé » compté à la réception : à confirmer à la recette PO.
+- CA5 : ✅ ordre `SENT` → `DELIVERED` → `READ` sans retour, `FAILED` définitif avec code, verrou de ligne pour deux statuts simultanés.
+- CA6 : ✅ trace `INBOUND_TEXT` seule, ni texte ni numéro (test sur la ligne écrite).
+- CA7 : ✅ `onClientReply` appelé une fois par réponse appliquée, jamais pour un doublon ; son erreur est notée et ne change rien (test). Non branché (024).
+- CA8 : ✅ aucun appel sortant (seule la base) ; 100 événements bien sous 10 s.
+- CA9 : ✅ charges à la forme des exemples officiels (fixtures du 021-a) ; suite verte.
+
+### Conditions de vérification
+- Thème, police agrandie, petit écran, hors ligne, usage réel : sans objet (rien de visible).
+- Charge mal formée, rappel inconnu, 100 événements, désordre : ✅ (tests).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `apps/web/src/app/api/webhooks/whatsapp/route.ts:28` — `request.text()` lit tout le corps, sans borne, **avant** la signature ; le relais `proxy.ts` ne couvre pas `/api/webhooks/…`, donc aucune borne de Next.js ne s'applique. Un envoi énorme non signé peut saturer la mémoire. Même défaut dans la route LiveKit (déjà relevé au 022-b, sans fiche). → **BUG-017** ouvert (fiche, piste de correction commune aux deux routes, test reproducteur désactivé qui échoue aujourd'hui : 200 au lieu de 413). À corriger avant le 021-z.
+
+Mineur :
+- Même endroit — la signature est calculée sur le texte décodé puis ré-encodé, pas sur les octets reçus : une BOM en tête serait retirée par le décodage et des octets UTF-8 invalides remplacés, ce qui ferait refuser un envoi authentique (jamais accepter un faux). Meta envoie de l'UTF-8 valide : sans effet attendu ; à régler avec BUG-017 (lecture en octets).
+- `route.ts:31` — `getDb()` avant la signature : 500 au lieu de 401 sans `DATABASE_URL` (déjà noté par le développeur ; sans effet en recette).
+- `apps/web/src/server/whatsapp/whatsapp-webhook-handler.ts:77-85` — un événement qui échoue toujours (par ex. reprises épuisées) bloque les suivants de la même requête jusqu'à l'abandon de Meta. Rare ; à garder en tête si des 500 répétés apparaissent au journal.
+- L'expéditeur (`from`) n'est pas comparé au numéro du client : le lien passe par `context.id`, que Meta fixe à partir de la conversation du client ; acceptable. Non vérifié : comportement d'un rappel transféré à un tiers (les boutons de réponse rapide ne devraient pas suivre).
+- Non testé : « si l'effet échoue, la trace n'est pas gardée » (garanti par la transaction unique, vu à la lecture).
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- `route.test.ts` › « réception (POST) » (4 tests) : corps brut non canonique signé → 200 `no-store` ; signature du JSON remis en forme → 401 ; clé vide → 401 ; sans en-tête → 401.
+- `whatsapp-webhook.int.test.ts` › « « J'annule » sur le rappel d'un rendez-vous : l'autre rendez-vous du même client ne bouge pas ».
+- `route.test.ts` › `it.skip("BUG-017 : …")` : reproducteur désactivé.
+
+### Contre-épreuves (chaque fois annulée, `git diff` vide ensuite)
+- Vérification de signature sautée (`handler.ts:59`) → 4 tests rouges (intégration « signature fausse… » et 3 tests de route).
+- Route qui signe le JSON remis en forme au lieu du corps brut (`route.ts:28`) → 2 tests de route rouges.
+- Trace `ProcessedWebhook` rendue unique à chaque fois et doublon non reconnu (`whatsapp-webhook.ts:107,168`) → 8 tests rouges (dont série et simultané).
+- Rappels restants non sautés à l'annulation (`client-appointment.ts`, `writeClientReply`) → « J'annule → … SKIPPED, créneau libre » rouge.
+- Libellé « J'annule » lu comme « Je confirme » (`reminder-delivery.ts`) → 3 tests du domaine et 2 d'intégration rouges.
+- Réponse appliquée au dernier rendez-vous `BOOKED` du client au lieu de celui du rappel → 5 tests rouges, dont celui ajouté par la QA.
+- Statut qui peut revenir en arrière (`reminder-delivery.ts:32`) → 1 test du domaine, 1 d'intégration rouges.
+- Verrou `FOR UPDATE` retiré → « deux statuts en même temps » rouge 2 fois sur 3 (test probabiliste, utile mais pas absolu).
+
+### Non vérifié
+- Vrai webhook de Meta (abonnement, signature, libellés réels des boutons du modèle déposé, arabe compris) : au 021-z.
+- Charge de plusieurs Mo en conditions réelles sur Render (BUG-017 vu par lecture et test seulement).
+- Rappel transféré à un tiers.
 
 ## Recette PO (JJ/MM/AAAA)
 

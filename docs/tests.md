@@ -927,6 +927,23 @@ Fichiers : `apps/web/src/server/feature-flags.test.ts` (`isStagingManageLinkEnab
 
 Non couvert : refus sur Render réel (simulé par les variables seulement) ; essai à deux sur la recette (ordinateur + téléphone Android du porteur) ; thèmes B et C (couleurs par jetons) ; étape C5 dans WebKit sur poste Windows (BUG-016) ; arabe relu par un locuteur natif.
 
+### 7.28 Webhook WhatsApp : réponses au rappel et statuts de livraison (ticket 021-d) — périmètre point 4 ; architecture 5.2, 6.1, 8.1, 9.3 ; ADR 004
+Fichiers : `apps/web/src/app/api/webhooks/whatsapp/route.test.ts` (GET de vérification, POST sur le corps brut), `apps/web/src/server/whatsapp/whatsapp-webhook-handler.int.test.ts` (faux webhooks signés, base jetable), `packages/db/src/whatsapp-webhook.int.test.ts`, `packages/domain/src/reminders/reminder-delivery.test.ts`, `packages/integrations/src/whatsapp/webhook-subscription.test.ts`. Rien de visible : pas d'e2e.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T021d-01 | vérification d'abonnement (CA1) | `hub.mode=subscribe` + jeton juste → défi en texte, `no-store` ; jeton faux, absent, non configuré, défi hors `[A-Za-z0-9_-]{1,200}` → 403 vide ; comparaison à temps constant (empreintes) | unitaire |
+| T021d-02 | signature (CA1) | fausse, absente, clé vide, corps modifié, signature du JSON remis en forme → 401, rien d'écrit ; signée mais illisible → 400 ; autre `object`, éléments incomplets → 200 sans effet | unitaire + intégration (QA : POST de la route, contre-épreuves ×2) |
+| T021d-03 | idempotence (CA2) | même événement deux fois, en série ou en même temps → un seul effet, une seule trace, une seule notification | intégration (contre-épreuve) |
+| T021d-04 | effet des boutons (CA3) | « Je confirme » → `CONFIRMED` + `confirmedAt` ; « J'annule » → `CANCELLED` par `CLIENT`, rappels `PLANNED` → `SKIPPED`, créneau libre ; libellé fr ou ar, apostrophe typographique, casse ; l'autre rendez-vous du même client ne bouge pas | unitaire + intégration (QA : rendez-vous visé ; contre-épreuves ×3) |
+| T021d-05 | réponses ignorées (CA4) | commencé (heure exacte comprise), annulé, déjà confirmé, autre bouton, message d'annulation, pro en suppression, rappel inconnu → rien ne change, journal avec raison et bouton, sans numéro, nom ni identifiant WhatsApp | intégration |
+| T021d-06 | statuts (CA5) | `SENT` → `DELIVERED` → `READ`, jamais de retour ; `failed` → `FAILED` + premier code (`UNKNOWN` sans code), définitif ; statuts simultanés → le plus avancé (verrou `FOR UPDATE`) | unitaire + intégration (contre-épreuve ; le cas simultané est probabiliste : rouge 2 fois sur 3 sans verrou) |
+| T021d-07 | message libre (CA6) | trace `INBOUND_TEXT` seule, ni texte ni numéro | intégration |
+| T021d-08 | volume (CA8) | 100 événements dans une requête : tous traités, moins de 10 s ; base injoignable → 500 sans détail | intégration |
+| T021d-09 | taille du corps | corps de plus de 1 Mio → 413 avant lecture complète | **désactivé (BUG-017)** |
+
+Non couvert : vrai webhook de Meta (021-z) ; libellés réels des boutons du modèle déposé ; « la trace n'est pas gardée si l'effet échoue » (pas de test qui fait échouer l'effet seul).
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
