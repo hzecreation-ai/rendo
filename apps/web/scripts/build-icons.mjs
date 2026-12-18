@@ -5,7 +5,7 @@
 //
 // Les trois fichiers sont versionnés : ce script ne sert qu'à les refaire quand le dessin change
 // (`node scripts/build-icons.mjs` depuis `apps/web`). Les PNG sont dessinés par `next/og` (déjà installé avec
-// Next.js) : aucune dépendance de plus. `icons.test.ts` vérifie que `icon.svg` suit bien ce script.
+// Next.js) : aucune dépendance de plus. `src/app-icons.test.ts` vérifie que `icon.svg` suit bien ce script.
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
