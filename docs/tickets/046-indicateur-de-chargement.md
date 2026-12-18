@@ -1,6 +1,6 @@
 # Ticket 046 — Indicateur de chargement commun au menu du professionnel
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -63,7 +63,67 @@ Fait le 2026-12-18 par le développeur (direction A de la maquette `indicateur-d
 - Points PO de la maquette (annonce après 1 s seulement, CA3 « le dernier compte ») : faits comme la maquette, à confirmer en recette.
 - **Non vérifié sur appareil** (téléphone Android du porteur en 3G, appli Android, plein soleil, mode sombre forcé, TalkBack) ni sur un vrai Safari d'iPhone.
 
-## Revue + QA
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. La barre fait ce que dit la maquette (direction A), ne reste bloquée dans aucun des cas essayés, et aucun lien de Next.js de l'espace n'a été oublié ; seuls l'essai en 3G sur le téléphone du porteur et les lecteurs d'écran réels restent à faire.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert. 1 915 tests unitaires et d'intégration (racine 71, i18n 165, domain 529, integrations 130, db 269, web 711, jobs 40), 0 échec ; format, lint, types et build verts.
+- e2e liés (`E2E_PORT=3581`, quatre projets) :
+  - `indicateur-de-chargement` (avec les 4 cas ajoutés par la QA) : 60/60 réussis. Premier passage à 12 workers : 59 réussis et un test (« ar, P7 → P8 », webkit-desktop) resté figé au-delà de son délai, sans message d'erreur (blocage du worker Playwright sous charge) ; rejoué seul 5 fois puis tout le projet webkit-desktop (15/15) : vert. Non imputé au ticket.
+  - `vos-clients`, `supprimer-un-client`, `logo-espace-pro`, `menu-theme` : 278 réussis, 18 sautés (prévus).
+  - `agenda-jour`, `agenda-semaine`, `agenda-mois`, `rendez-vous-pro`, `reglages`, `votre-lien` : 367 réussis, 97 sautés (prévus : téléphone/ordinateur, autre serveur).
+
+### Critères d'acceptation
+- CA1 : ✅ menu (côté, bas, « Menu »), lignes de P5 (rechargement complet), P7 et P8 : barre mesurée entre 100 et 200 ms, annonce `common.loading` une seule fois après 1 s, zone `role="status"` unique et vide au repos (e2e T046-01 à 03, 09). Lignes de P9 : même composant `ProgressLink`, vérifiées par lecture.
+- CA2 : ✅ « Voir plus » garde la liste, recherche sans barre ni squelette, fiche introuvable en 404 ; aucun `loading.tsx` dans l'espace.
+- CA3 : ✅ même ligne appuyée trois fois (clic, clic, Entrée) = une seule requête ; autre ligne = la dernière compte (point PO de la maquette, à confirmer en recette).
+- CA4 : ✅ sans JavaScript, aucune barre dans le HTML, menu utilisable.
+- CA5 : ✅ e2e réseau ralenti sur P7 et P8, fr et ar, Chromium et WebKit ; ⚠️ essai sur le téléphone Android du porteur en 3G **non fait**.
+
+### Conditions de vérification
+- Barre jamais bloquée : « retour » du navigateur ✅, coupure du réseau ✅, erreur 500 du serveur ✅ (QA), lien vers l'écran affiché ✅ (QA : ni barre ni annonce), lien arrêté par un script (« Supprimer ce client ») ✅.
+- Mouvement réduit ✅ ; RTL ✅ (trait parti de la droite) ; 320 px et police 200 %, fr et ar, trois thèmes ✅ (axe pendant l'attente) ; barre fixée en haut même page défilée ✅ (QA).
+- Contrastes (calculés par la QA sur les variables des thèmes) : trait sur rail 5,1:1 (Argile), 7,9:1 (Nuit et safran), 16,3:1 (Encre) ; trait sur blanc 6,3 / 9,3 / 18,0 ; seuil 3:1 ✅.
+- Pas de fuite : page de présentation et page publique d'un professionnel sans barre ni zone d'annonce ✅ (QA) ; `NavigationProgress` n'est rendu que dans la mise en page de l'espace.
+- Captures `docs/captures/046/` (12 images du développeur) relues : barre visible en haut, fr et ar, téléphone et ordinateur, trois thèmes ; l'écran d'avant reste affiché.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `apps/web/src/navigation/navigation-progress.tsx` (`followPlainLink`) — un lien `<a>` ordinaire dont la navigation ne quitte pas la page (téléchargement, réponse 204, arrêt par la touche Échap du navigateur) laisserait la barre jusqu'au prochain appui. Aucun lien de ce genre dans l'espace aujourd'hui ; à garder en tête si un export de fichier arrive.
+- Un lien de Next.js ajouté plus tard dans l'espace sans `ProgressLink` n'aurait pas de barre (point déjà noté par le développeur). Suggestion : une règle de lint `no-restricted-imports` sur `next/link` dans `apps/web/src/app/(app)/pro/(espace)/` et `apps/web/src/pro-*`. Vérifié aujourd'hui : plus aucun import de `next/link` dans `apps/web/src` hors de `progress-link.tsx`.
+- Retour par le serveur sur l'adresse de départ : barre jusqu'à l'appui suivant (noté par le développeur ; aucun cas connu).
+- Ordre des imports : `ProgressLink` (import relatif) est glissé entre `next/link` et `next/navigation` dans plusieurs pages ; sans effet, la mise en forme et le lint passent.
+
+Sécurité et vie privée : rien de nouveau (aucune donnée lue ni envoyée ; texte d'annonce par clé existante). Architecture : logique sans React ni DOM dans un fichier testé à part, composant unique placé dans la mise en page, conforme à la maquette et au point « architecte » de sa partie 13.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+Dans `e2e/tests/indicateur-de-chargement.spec.ts`, bloc « cas limites (QA 046) », quatre projets :
+- « Voir plus » en bas d'une longue liste : la barre reste collée en haut de la fenêtre (page défilée).
+- Lien vers l'écran affiché (« Clients » depuis « Vos clients ») : aucune barre, aucune annonce.
+- Erreur 500 du serveur pendant l'attente : la barre ne reste pas, la fiche finit par s'afficher.
+- Pages hors de l'espace du professionnel (présentation, page publique) : ni barre ni zone d'annonce.
+
+### Contre-épreuves
+Trois mutations temporaires en même temps, site reconstruit, tests rejoués (chromium-desktop, sans nouvel essai) :
+- `navigation-progress-store.ts`, `isDuplicate` qui rend toujours faux → « même ligne appuyée deux fois » échoue (3 requêtes au lieu d'une).
+- `navigation-progress-store.ts`, `navigationTargetOf` sans la règle « même écran » → « lien vers l'écran affiché » échoue (barre vue, puis bloquée).
+- `navigation-progress.tsx`, `fixed` remplacé par `absolute` → « Voir plus en bas d'une longue liste » échoue (barre hors de y = 0).
+Annulées (`git checkout` des deux fichiers), site reconstruit, `git diff` du code vide ; les 16 cas QA repassent sur les quatre projets.
+
+### Non vérifié
+- **Non vérifié sur appareil** : téléphone Android du porteur en 3G (CA5), appli Android, plein soleil, assombrissement forcé par le téléphone.
+- Lecteurs d'écran réels (TalkBack, VoiceOver) : ordre de « Chargement… » et du titre du nouvel écran.
+- Vrai Safari d'iPhone (WebKit de Playwright seulement).
 
 ## Recette PO
 
