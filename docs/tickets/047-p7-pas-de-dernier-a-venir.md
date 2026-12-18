@@ -1,6 +1,6 @@
 # Ticket 047 — P7 : pas de « Dernier » avec une date à venir
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #76)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -93,5 +93,12 @@ Mineur :
 - Thèmes B et C, police 200 % et 320 px non refaits à la main (voir plus haut).
 
 ## Recette PO
+18/12/2026, **sur dossier** (fiche, revue + QA, ligne S-057 de `docs/sources.md`, captures avant/après fr et ar, téléphone et ordinateur).
+
+**Verdict : accepté.**
+- La règle S-057 précisée est respectée : « Dernier » ne montre plus de date à venir. Avant : Karim « Dernier : lundi 21 décembre » ; après : seulement « 1 annulé ». Leila montre maintenant son annulé passé (« Dernier : dimanche 13 décembre ») au lieu du 20 décembre à venir (CA1, CA2). L'arabe suit la même règle (« آخر موعد » absent pour كريم et عمر).
+- Ordre de la liste inchangé, aucun texte nouveau (CA3) : rien à relire côté textes.
+- Lecture métier : une ligne sans date pour un client qui n'a que des annulés à venir est juste et prudente ; le professionnel voit l'essentiel (« 1 annulé ») sans fausse information.
+- Non vérifié sur appareil (comme noté par la QA) ; sans réserve bloquante, une ligne de date en moins ne change pas la mise en page.
 
 ## PR
