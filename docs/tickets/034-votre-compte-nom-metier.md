@@ -1,6 +1,6 @@
 # Ticket 034 — Votre compte : corriger le nom affiché et le métier (écran P11)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -106,7 +106,66 @@ Aucune.
 - Changements limités dans `reglages/page.tsx` et `menu-frame.tsx` (le menu « Thème » viendra s'y ajouter).
 - Non vérifié sur appareil (téléphone Android du porteur) ; arabe relu par le PO seulement (pas de locuteur natif).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. P11 fait ce que demandent la fiche et la maquette : seul le professionnel connecté corrige son nom et son métier, le lien ne bouge jamais, et le serveur refait les vérifications.
+
+### Suite complète
+- Commande : `pnpm check` (worktree `qa/034`) : vert. Racine 71, i18n 161, domaine 525, intégrations 130, base 252, web 657, jobs 40 ; build vert. Rejoués après l'ajout des tests : format, lint et types verts.
+- e2e (`E2E_PORT=3421`, 4 projets, plus les projets « views-off ») : `votre-compte reglages` : 189 réussis, 19 sautés, 0 échec (dont les 4 tests ajoutés par la QA × 4 projets) ; `agenda-jour agenda-mois votre-lien logo-espace-pro initiales-pastille vos-clients` : 413 réussis, 55 sautés, 0 échec.
+
+### Critères d'acceptation
+- CA1 : ✅ ligne « Votre compte » de P9 (« {nom} · {métier} », ou le nom seul), écran conforme (champs et clés de P2, encadré du lien toujours visible, carte « Pour vous connecter » en lecture seule, une seule action), pas encore de « Supprimer mon compte » ; e2e fr/ar et captures.
+- CA2 : ✅ `slug` jamais écrit (seuls `displayName` et `profession` partent vers `updateProfile`, qui ignore le reste) ; test QA ajouté : `slug`, `theme`, `locale`, `id`, `userId` et `professionalId` de B glissés dans le formulaire n'ont aucun effet ; texte de l'écran conforme.
+- CA3 : ✅ page du lien et `og:title` en e2e ; rappels : lu dans le code, `reminder-dispatch.ts` lit `Professional.displayName` au moment de l'envoi, rien n'est recopié.
+- CA4 : ✅ professionnel lu de la session (`requireReadyPro`) ; « A ne modifie rien chez B » en intégration et en e2e.
+- CA5 : ✅ messages de P2 au vouvoiement, focus, `aria-invalid`, aucune requête ; validation refaite par le serveur (test QA sans JavaScript).
+- CA6 : ✅ Playwright fr et ar, axe dans les trois thèmes, suite verte ; ⚠️ captures (16 images, `docs/captures/034/`) à valider par le porteur.
+
+### Conditions de vérification
+- Trois thèmes : ✅ (axe ×3 ×fr/ar, captures) ; police 200 % : ✅ (320 px fr/ar, ordinateur) ; petit écran 320 px : ✅ sans défilement de côté ; hors ligne : ✅ ; états erreur / enregistrement : ✅ ; valeurs extrêmes (nom de 60, nom arabe, métier effacé) : ✅ ; sans JavaScript : ✅ ; double envoi : ✅ ; CSRF : ✅ ; RTL : ✅.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `menu-frame.tsx` : `splitAroundLink` cherche le **dernier** endroit où le nom apparaît dans « {nom}, votre compte ». Pour un nom comme « te » ou « كم », le morceau visible devient la fin de « compte » / « حسابكم » au lieu du début : le texte affiché et le nom lu restent justes (même chaîne), seul l'endroit de la coupure change. Sans effet visible ; un `indexOf` serait plus juste si on y revient.
+- Sans JavaScript, un double clic sur « Enregistrer » envoie deux fois : la seconde requête trouve le nom déjà changé et ramène aux Réglages **sans** le message vert. Un seul effet en base, donc conforme ; seul le message peut manquer.
+- Le CSRF repose sur la vérification d'origine de Next.js (une requête **sans** en-tête `Origin` est acceptée, comme partout dans le site ; les navigateurs l'envoient toujours sur un POST d'un autre site). Rien de propre à ce ticket.
+
+**Avis sur les écarts signalés par le développeur** :
+- Champs d'une ligne à 200 % (au lieu de champs de plusieurs lignes, planche 2d) : acceptable, même composant que P2 comme le veut la maquette (« un seul composant ») ; un nom long défile dans le champ (capture 320 px : « Professionne… »). À signaler au porteur avec les captures ; si on change, c'est P2 et P11 ensemble.
+- Icône « information » au lieu de l'icône du lien dans l'encadré : acceptable, cohérent avec les autres encadrés.
+- Titre répété (barre du haut + `h1`) sur téléphone : comme P3 sous les Réglages (020), cohérent. À 320 px / 200 % le titre de la barre se cache (règle du 020) et le `h1` reste.
+- Correction de `reglages.spec.ts` (« Clients » dans le menu du bas) : juste.
+- Numéro affiché = numéro déclaré sur P2 : conforme à la fiche (le numéro prouvé arrive à l'étape 9).
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA (`e2e/tests/votre-compte.spec.ts`, « garde-fous du serveur de P11 », 4 projets)
+- Champs ajoutés au formulaire (`slug`, `theme`, `locale`, identifiants de B) : seuls le nom et le métier de A changent, `slug` et thème intacts, B intact.
+- Sans JavaScript, nom vide : refusé par le serveur, message sous le champ, rien d'écrit.
+- Envoi rejoué avec une autre origine : refusé, rien d'écrit ; le même envoi depuis le site passe (303).
+- Double envoi pendant l'enregistrement : une seule requête, « Enregistrement… », champs en lecture seule.
+
+### Contre-épreuves (code cassé temporairement, site reconstruit, puis annulé : `git diff` vide sur `apps/`)
+- `actions.ts` : professionnel pris dans un champ `professionalId` du formulaire → « champs ajoutés » échoue (B modifié).
+- `account-flow.ts` : validation retirée → « sans JavaScript, nom vide » échoue.
+- `account-flow.ts` : comparaison « sans changement » retirée → « sans changement : retour sans message » échoue (`?enregistre=compte`).
+- `menu-frame.tsx` : fin « , votre compte » du nom lu retirée → « le nom en bas du menu ouvre P11 » échoue en fr et en ar.
+- CSRF : la contre-épreuve est dans le test (même envoi accepté avec la bonne origine).
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur, appli, police système au maximum, mode sombre forcé).
+- Lecteur d'écran réel (nom calculé par Playwright et axe seulement).
+- Rappels WhatsApp réels portant le nouveau nom (lecture du code).
+- Arabe non relu par un locuteur natif.
+- Captures à valider par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 
