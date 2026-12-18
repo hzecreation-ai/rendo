@@ -5,9 +5,11 @@ import {
   PRO_ACCOUNT_PATH,
   PRO_LINK_FROM_SETTINGS_PATH,
   PRO_SETTINGS_SLOTS_PATH,
+  PRO_THEME_PATH,
 } from "../../../../../auth/paths";
-import { ClockIcon, LinkIcon, LogoutIcon, PersonIcon } from "../../../../../components/ui/icons";
+import { ClockIcon, LinkIcon, LogoutIcon, PaletteIcon, PersonIcon } from "../../../../../components/ui/icons";
 import { bookingLinkOf, displayedLinkOf } from "../../../../../pro-link/booking-link";
+import { THEME_MESSAGE_KEYS, shownThemeOf } from "../../../../../pro-theme/theme-flow";
 import {
   LANGUAGE_CHANGED_PARAM,
   type QueryValue,
@@ -65,19 +67,20 @@ function AccountValue({ name, profession }: { name: string; profession: string }
  * en deux groupes, puis « Se déconnecter » à part. Pas de bouton plein : l'action de l'écran est d'ouvrir une
  * ligne (règle 3).
  * - « Votre activité » : Votre compte (P11, ticket 034), Vos créneaux (P3 sous les Réglages), Votre lien (P4, avec
- *   la barre de retour). « Thème » (032-z) s'y ajoute avec son ticket, par le composant `SettingsRow`.
+ *   la barre de retour), Thème (P10, ticket 032-z ; valeur : nom du thème actuel).
  * - « Préférences » : la langue, changée d'un appui (CA4) ; puis Notifications (024), Connexion par WhatsApp
  *   (040-c), Confidentialité (037).
  * - « Se déconnecter » : sans confirmation, retour à P1 (CA5 ; décision du PO du 2026-12-18).
  */
 export default async function ProSettingsPage({ searchParams }: { searchParams: SearchParams }) {
   const { user, professional } = await requireReadyPro();
-  const [query, t, tCommon, tSlots, tAccount, requestLocale] = await Promise.all([
+  const [query, t, tCommon, tSlots, tAccount, tTheme, requestLocale] = await Promise.all([
     searchParams,
     getTranslations("proSettings"),
     getTranslations("common"),
     getTranslations("proSlots"),
     getTranslations("proAccount"),
+    getTranslations("proTheme"),
     getLocale(),
   ]);
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
@@ -123,6 +126,14 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
               Icon={LinkIcon}
               label={t("link.label")}
               value={<bdi dir="ltr">{link}</bdi>}
+            />
+          </li>
+          <li>
+            <SettingsRow
+              href={PRO_THEME_PATH}
+              Icon={PaletteIcon}
+              label={t("theme.label")}
+              value={tTheme(`name.${THEME_MESSAGE_KEYS[shownThemeOf(professional.theme)]}`)}
             />
           </li>
         </SettingsGroup>
