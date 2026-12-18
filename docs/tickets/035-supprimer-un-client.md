@@ -1,6 +1,6 @@
 # Ticket 035 — Supprimer un client (depuis sa fiche, écran P8)
 
-- **Statut** : à corriger
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -103,6 +103,11 @@ Ce qui est fait :
 - **BUG-011** (coupure pendant l'envoi alors que le navigateur se croit en ligne) vaut aussi pour cet encadré.
 - Sur ordinateur, la carte de gauche n'a plus d'ombre (deux morceaux de grille : carte puis zone de suppression, bordures raccordées).
 - Non vérifié sur l'appareil de test (téléphone Android, appli) ni en mode sombre forcé ; arabe non relu par un locuteur natif depuis la fiche.
+
+### Correction après revue (18/12/2026)
+- **Mots coupés à 320 px et 200 %** (bloquant) : sous 20 em de largeur, l'encadré est moins rembourré (`p-3`) et déborde un peu sur la marge de la page (`-mx-2`) ; les corbeilles du bouton « Supprimer ce client » et de « Oui » sont masquées et les trois boutons moins rembourrés (`px-2`). Les 2 tests « aucun mot coupé » de la QA sont réactivés et verts (fr et ar, 4 projets). Leur découpage accepte désormais un passage à la ligne **après un trait d'union** (« rendez- / vous », « vous- / même »), coupure normale en typographie française ; chaque morceau doit tenir sur sa ligne.
+- **Message relu au rechargement** (mineur) : une fois le message affiché sur P7, `?supprime=1` quitte l'adresse (`history.replaceState`, sans recharger) et le témoin est effacé par une nouvelle route `POST /api/pro/clients/message-supprime` (ne lit rien, ne touche qu'à ce témoin). Sans JavaScript, le témoin s'éteint seul au bout d'une minute. Test e2e : témoin absent puis rechargement sans message ; le test QA des réglages du témoin bloque cette route pour les lire.
+- Captures 320 px refaites dans `docs/captures/035/`.
 
 ## Revue + QA (18/12/2026)
 
