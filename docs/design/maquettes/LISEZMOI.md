@@ -1,5 +1,62 @@
 # Maquettes
 
+## Étape 7 « Tes clients, tes réglages et ton thème » — six maquettes validées
+
+*Préparé par le designer le 2026-12-18. Statut : **validé par le porteur le 2026-12-18** (« oui » ; décision 50, avec les cinq réponses par défaut). Les textes sont des propositions du designer, **à fixer par le product-owner** ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code. Dans ces maquettes, aucune police n'est téléchargée : les couleurs et les arrondis des thèmes sont fidèles, la police est celle de ton ordinateur.*
+
+### En bref
+- **Vos clients (P7)** : en haut, tes rendez-vous **ce mois-ci, le mois dernier et depuis le début** (les annulés comptés à part) ; dessous, un champ pour chercher un client, puis la liste : le nom, le nombre de rendez-vous et la date du prochain (ou du dernier). Ceux qui ont un rendez-vous à venir passent en premier. Au-delà de 50 clients, « Voir plus de clients ».
+- **La fiche d'un client (P8)** : son numéro, trois nombres (à venir, passés, annulés), ses rendez-vous à venir puis son historique ; chacun s'ouvre comme dans l'agenda. Si un rendez-vous a été pris sous un autre nom (« Adam » sur la fiche de sa mère), la ligne le dit.
+- **Supprimer un client** : tout en bas de sa fiche, à contour framboise avec une corbeille. Un encadré dit ce qui sera effacé, avec les vrais nombres, et que le client **ne recevra aucun message**.
+- **Réglages (P9)** : Votre compte, Vos créneaux, Votre lien, Thème, la langue (un appui sur « العربية » suffit), et Se déconnecter. Chaque ligne montre sa valeur (ton nom, ton lien, ton thème). Des places sont gardées pour les notifications, la connexion par WhatsApp et la confidentialité (étapes 8 et 9).
+- **Thème (P10)** : le menu que tu as validé le 2026-12-14, dessiné en détail : trois cartes avec une miniature de ta page, un grand aperçu sur ordinateur, « Appliquer ce thème », et tout ton espace change aussitôt.
+- **Votre compte (P11)** : ton nom et ton métier à corriger (« Votre lien ne change pas » est écrit), ton adresse et ton numéro de connexion (en lecture seule), et en bas « Supprimer mon compte » : un encadré dit combien de rendez-vous seront annulés, que tes clients recevront le message WhatsApp d'annulation, puis que tout sera effacé dans l'heure.
+- **La page publique « Supprimer votre compte »** demandée par Google Play, aux couleurs de Rendo, et la page qui s'affiche juste après la suppression.
+- Rien de nouveau au périmètre : ni graphique, ni notes sur les clients, ni « prendre un rendez-vous pour un client », ni export, ni abonnement.
+
+| # | Fichier | Ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `p7-clients.html` | Vos clients : nombres, recherche, liste ; vide, sans résultat, erreur, 1 000 clients | 019 |
+| 2 | `p8-fiche-client.html` | Fiche d'un client et sa suppression en deux temps | 019, 035 |
+| 3 | `p9-reglages.html` | Réglages, passage en arabe, retour après enregistrement | 020 (et les lignes de 032-z, 034) |
+| 4 | `p10-theme.html` | Choisir et appliquer un thème, avant et après, téléphone et ordinateur | 032-z |
+| 5 | `p11-votre-compte.html` | Corriger son nom et son métier ; supprimer son compte | 034, 036 |
+| 6 | `suppression-compte.html` | Page publique pour Google Play, page « en cours de suppression », message à la connexion | 036 |
+
+Chaque maquette a sa fiche (`.md` du même nom) : textes en français et en arabe avec leur clé, états, police à 200 %, petit écran, clavier et lecteur d'écran, et ce que le développeur devra vérifier.
+
+### Cinq questions (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
+
+1. **Un champ « Chercher un client » sur « Vos clients » (nom ou numéro) ?**
+   Sans lui, retrouver un client parmi 300 sur un téléphone est long. Il ne garde rien de nouveau.
+   **Par défaut : oui.**
+
+2. **Quand tu supprimes un client, ses rendez-vous à venir sont supprimés sans message WhatsApp, et l'encadré te le dit (« Pensez à prévenir ce client vous-même ») ?**
+   Le plus souvent, c'est le client qui a demandé l'effacement. L'autre choix : annuler d'abord ses rendez-vous avec le message d'annulation habituel.
+   **Par défaut : oui, sans message** (proposition de l'architecte, à confirmer aussi par le product-owner).
+
+3. **« Se déconnecter » seulement dans les Réglages, et ton nom en bas du menu ouvre « Votre compte » ?**
+   Le ticket remplace le lien provisoire du bas du menu ; ton nom y reste, et devient un raccourci vers « Votre compte ».
+   **Par défaut : oui.**
+
+4. **Quand tu supprimes ton compte : tes rendez-vous à venir sont annulés, tes clients reçoivent le message WhatsApp d'annulation, puis tout est effacé dans l'heure ?**
+   L'autre choix (plus simple à construire, plus lourd pour toi) : refuser la suppression tant qu'il reste des rendez-vous à venir.
+   **Par défaut : oui, annuler, prévenir, puis effacer dans l'heure.**
+
+5. **Les nombres de « Vos rendez-vous » comptent les rendez-vous à venir et passés, et les annulés sont montrés à part (« 18 rendez-vous, 2 annulés en plus ») ?**
+   « 18 » veut alors dire « 18 séances tenues ou prévues ».
+   **Par défaut : oui.**
+
+Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te déplaît.
+
+### Ce que l'équipe vérifiera sans toi
+- Les textes (product-owner), dont les pluriels arabes, le libellé « Appliquer ce thème » (le ticket disait « Enregistrer ») et les phrases qui ne doivent pas dire si le client ou le professionnel est un homme ou une femme ; la relecture de l'arabe.
+- Des points techniques (architecte) : recherche sans accents et par chiffres du numéro, retour de l'écran d'un rendez-vous vers la fiche du client, enregistrement de la langue, polices du menu « Thème », durée des copies de secours pour la page publique.
+- Le rendu sur un vrai téléphone, dans l'appli Android, avec la police au maximum : ces maquettes n'ont pas pu y être ouvertes.
+- La page publique attend ta réponse déjà demandée sur **le nom et l'adresse de contact** de la page « Confidentialité ».
+
+---
+
 ## Étape 6 « La visio » — une maquette, validée
 
 *Préparé par le designer le 2026-12-17. Statut : **validé par le porteur le 2026-12-17** (décision 46, « oui pour tout »). Les textes sont des propositions du designer, **à fixer par le product-owner** ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code.*
@@ -259,4 +316,6 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-16 — étape 5 à valider (designer) : `p6-rendez-vous`, `c4-votre-rendez-vous` (tickets 018, 021-e, 021-f) et `messages-whatsapp.md` (021-c), avec quatre questions au porteur.
 - 2026-12-16 — étape 5, version 2 (designer) : avis du product-owner reporté (« Message en échec », bouton arabe « أُلغي الموعد », message après annulation qui annonce l'envoi, état « WhatsApp pas encore branché » sur P6, langue de C4, phrase arabe de la page « lien plus valable ») ; recommandation du PO ajoutée aux quatre questions, et cinquième question sur le domaine `rendo.ma`.
 - 2026-12-17 — étape 6 à valider (designer) : `c5-visio` (entrée, salle, erreurs ; tickets 022-c, 022-e) et boutons « Rejoindre la visio » sur C4, P6 et P5 (ticket 022-d), avec cinq questions au porteur ; textes à fixer par le PO.
+- 2026-12-18 — étape 7 à valider (designer) : `p7-clients`, `p8-fiche-client`, `p9-reglages`, `p10-theme`, `p11-votre-compte`, `suppression-compte` (tickets 019, 020, 032-z, 034, 035, 036), avec leurs fiches et cinq questions au porteur ; textes à fixer par le PO.
+- 2026-12-18 — étape 7 **validée** par le porteur (« oui », décision 50), avec les cinq réponses par défaut.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.
