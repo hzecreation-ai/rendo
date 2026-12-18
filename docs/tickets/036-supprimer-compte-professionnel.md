@@ -1,6 +1,6 @@
 # Ticket 036 — Supprimer son compte de professionnel (depuis l'appli et par un lien web)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -134,13 +134,41 @@ Aucune.
 ### Décision du porteur sur le contact
 - 2026-12-18, porteur : **adresse de contact** = son e-mail actuel, pour l’instant (à remplacer par `contact@rendo.ma` quand le domaine sera pris). Elle n’est écrite dans **aucun fichier du dépôt** (dépôt public) : c’est un réglage du site, `CONTACT_EMAIL`, saisi par le porteur dans Render ; en local et dans les tests, une adresse fictive. Le code lit ce réglage pour remplir `{contact}`.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 18/12/2026)
+
+Suppression en deux temps, comme l'architecture (parties 5.5 et 9.3) :
+1. **« Oui, supprimer mon compte »** (P11) : en une transaction, sous le verrou des réservations, la demande est posée (`Professional.deletionRequestedAt`), les rendez-vous non commencés sont annulés « par le professionnel » avec les mêmes effets qu'au ticket 018 (rappels sautés, message d'annulation planifié dans la langue du rendez-vous), puis toutes les sessions et les abonnements aux notifications sont supprimés. Un double envoi n'annule rien deux fois. Une réservation qui arrive après est refusée (« introuvable »).
+2. **Tâche planifiée** (passage toutes les 5 minutes, nouvelle étape entre les rappels et la purge) : efface le compte (`User`, puis tout le reste par cascade ; les codes de connexion encore en attente) dès qu'aucun message d'annulation n'attend plus son envoi, et au plus tard 55 minutes après la demande (une heure moins un passage). Les fiches « client » liées au compte client gardent leurs rendez-vous chez les autres professionnels.
+
+Écrans :
+- **P11** : zone « Supprimer votre compte » en bas, encadré de confirmation sur le même écran (lignes selon les nombres lus à l'ouverture : à venir, « commence dans moins d'une heure », message ou « pensez à prévenir », ce qui est effacé), `?supprimer` l'ouvre sans JavaScript ; Échap et « Non » referment et rendent le focus ; hors ligne, rien ne part. Sur téléphone, la barre « Enregistrer » se cache tant que l'encadré est ouvert.
+- **`/pro/compte-supprime`** : page « Votre compte est en cours de suppression » (identité du produit), phrase sur les clients seulement s'il y avait des rendez-vous à venir **et** que les messages WhatsApp sont branchés (`REMINDERS_VISIBLE`).
+- **P1** : connexion refusée pendant l'effacement (code juste, encadré `proAccount.deletionInProgress`, aucune session). Code faux : erreur habituelle (rien n'est révélé).
+- **`/suppression-compte` et `/ar/suppression-compte`** : page publique (sans session, identité du produit), quatre blocs, lien « Se connecter » vers P1 dans la langue de la page, lien de langue. `{contact}` = réglage `CONTACT_EMAIL` (phrase omise s'il manque) ; `{duration}` = clé `common.hostBackupDuration` (« 7 jours » / « 7 أيام »), seule source, avec la constante `HOST_BACKUP_RETENTION_DAYS` (un test vérifie qu'elles disent le même nombre) : la page « Confidentialité » (037) réutilise la clé.
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/professional/account-deletion.ts` (+ test), `index.ts`.
+- Base : `packages/db/src/professional-scope.ts` (`getAccountDeletionSummary`, `requestAccountDeletion`, refus dans `bookAppointment`), `account-erasure.ts` (`eraseDueAccountsForJob`), `pro-account.ts` (`isAccountDeletionRequested`, `endSessionsOfDeletingAccount`), `index.ts` (+ `index.test.ts`), `account-deletion.int.test.ts` (base jetable propre au fichier).
+- Tâche planifiée : `apps/jobs/src/erase-deleted-accounts.ts` (+ `.int.test.ts`), `scheduled-pass.ts` (+ test).
+- Web : `apps/web/src/pro-account/delete-account-flow.ts` (+ test), `delete-account-controls.tsx` ; `app/(app)/pro/(espace)/reglages/compte/{page.tsx,account-form.tsx,actions.ts}` ; `app/(app)/(produit)/pro/compte-supprime/page.tsx` ; `components/focused-title.tsx` ; `account-deletion/account-deletion-page.tsx` (+ test des textes) ; `app/(landing)/suppression-compte/page.tsx`, `app/ar/suppression-compte/page.tsx` ; `seo/site.ts` (`ACCOUNT_DELETION_PATHS`) ; `server/contact-email.ts` (+ test) ; connexion : `auth/auth.ts` (crochet `session.create.before`, `isAuthCookieName`), `auth/login-flow.ts`, `auth/login-services.ts`, `connexion/{login-form.tsx,page.tsx}` (+ `auth.test.ts`, `auth.int.test.ts`) ; `server/pro-guard.ts` (filet : session restante d'un compte en suppression fermée, renvoi vers P1).
+- Textes : `packages/i18n/src/messages/{fr,ar}/{proAccount,accountDeletion,accountDeleted,common}.json`, `messages/index.ts`.
+- Réglages : `.env.example` (`CONTACT_EMAIL=` vide, commentaire avec l'exemple fictif), `render.yaml` (`CONTACT_EMAIL`, `sync: false`), `e2e/playwright.config.ts` (adresse fictive), `docs/deploiement.md` (réglage, adresse pour Google Play, engagement des 10 jours, durée des copies).
+- E2E : `e2e/tests/supprimer-son-compte.spec.ts`, `e2e/tests/captures-036.spec.ts` ; commentaire mis à jour dans `votre-compte.spec.ts`.
 
 ### Comment tester
+- `pnpm check` (vert le 18/12 : domain 534, i18n 173, integrations 130, db 282, web 727, jobs 44, racine 71 tests).
+- `E2E_PORT=3591 pnpm --filter @rdv/e2e exec playwright test supprimer-son-compte` (86 réussis, 2 sautés : test « téléphone seulement » sur ordinateur) ; non-régression `votre-compte pro-connexion reglages presentation.spec` : 453 réussis.
+- Captures : `CAPTURES_DIR=<dossier> pnpm --filter @rdv/e2e exec playwright test captures-036 --project=chromium-phone --project=chromium-desktop` (faites dans `docs/captures/036/`, non versionné : P11 avant et encadré ouvert, page d'après, page publique, fr et ar, téléphone, ordinateur, 320 px à 200 %).
+- À la main : `pnpm dev`, P11 > « Supprimer mon compte » > « Oui » ; puis `/suppression-compte`, `/ar/suppression-compte`.
 
 ### Points d'attention pour la revue
+- **Tâche planifiée pas encore en ligne** : le service `cron` est en commentaire dans `render.yaml`. En recette, un compte supprimé est fermé (connexion refusée, lien introuvable, rendez-vous annulés) mais **pas effacé** tant que la tâche ne tourne pas. À prévoir avant d'ouvrir la page publique.
+- Refus de connexion par le crochet `databaseHooks.session.create.before` de Better Auth, qui lève une `APIError` (code `ACCOUNT_DELETION_IN_PROGRESS`) : rendre `false` ferait planter l'écriture du cookie. Le crochet passe après la vérification du code.
+- Délai forcé : 55 minutes (60 − un passage de 5) pour tenir « dans l'heure » même si le message d'annulation n'est pas parti (WhatsApp indisponible) ; un message « échoué » ou « sauté » ne bloque pas.
+- `.env.example` : `CONTACT_EMAIL=` laissé vide (le fichier n'a aucune valeur), l'adresse fictive n'est que dans le commentaire et dans la configuration Playwright.
+- Phrase « Écrivez-nous à … » omise si `CONTACT_EMAIL` manque ou est mal écrit : la page reste publiable sans contact, mais Google Play attend un moyen de demande ; poser le réglage avant.
+- Arabe : textes de la fiche repris tels quels ; à relire en recette PO (en particulier le duel « موعداكم القادمان » pour 2).
+- **Non vérifié sur l'appareil de test** (téléphone Android du porteur) ; vérifié dans Chromium et WebKit (téléphone et ordinateur) par Playwright.
 
 ## Revue + QA (JJ/MM/AAAA)
 
