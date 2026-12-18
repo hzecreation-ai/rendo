@@ -1,6 +1,6 @@
 # Ticket 021-d — Réception des réponses au rappel et des statuts de livraison
 
-- **Statut** : revue + QA verte (18/12/2026) ; recette PO à faire
+- **Statut** : terminé — fusionné dans develop (2026-12-18, PR #66) ; points métier tranchés par le PO (docs/revues/2026-12-18-021-d-points-po.md) ; BUG-017 à corriger avant le 021-z
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
