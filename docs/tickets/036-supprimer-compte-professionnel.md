@@ -1,13 +1,13 @@
 # Ticket 036 — Supprimer son compte de professionnel (depuis l'appli et par un lien web)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
 - **Dépendances** : 018, 021-c (message d'annulation au client), 034 (écran P11) ; maquettes de la confirmation sur P11 et de la page `/suppression-compte` validées (2026-12-18, décision 50) ; pour publier la page publique seulement : adresse de contact (en attente, ticket 037) et durée des sauvegardes (CA8)
 - **Besoins** : décision 20.3 (« le professionnel [...] supprime son compte ») ; exigence de Google Play (suppression depuis l'appli **et** depuis un lien web, avis du PO, S-013) ; loi 09-08, droit d'effacement ; architecture parties 5.5, 6.1, 7.0, 9.3
 - **Recette PO** : requise (textes, règle pour les rendez-vous à venir, page web)
-- **Branche** : `feature/036-supprimer-compte-pro`
+- **Branche** : `feature/036-supprimer-compte-professionnel`
 
 ## Besoin (porteur)
 « Corriger et supprimer : Oui » (décision 20.3). Google Play l'exige pour publier une appli où l'on crée un compte ; désactiver ou « geler » le compte ne suffit pas (avis du PO).
