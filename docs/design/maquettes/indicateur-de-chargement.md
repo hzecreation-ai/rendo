@@ -8,7 +8,7 @@
 ## 1. Problème
 Hors du bureau, sur un réseau mobile faible, le professionnel appuie sur « Clients » (ou sur une ligne de l'agenda, de ses clients, d'une fiche) et **rien ne bouge** pendant une ou deux secondes. Il croit que l'appui n'a pas été pris, appuie de nouveau, ou pense que l'appli est en panne. Aujourd'hui, les maquettes prévoyaient un squelette (blocs gris) à l'arrivée, mais il n'apparaît qu'une fois la nouvelle page commencée : pendant l'attente, l'écran reste figé.
 
-## 2. Proposition (direction A, recommandée)
+## 2. Proposition (direction A, validée par le porteur le 2026-12-18)
 **Une fine barre de la couleur du thème, tout en haut de la fenêtre, qui court de gauche à droite (de droite à gauche en arabe) pendant l'attente ; l'écran d'avant reste affiché et utilisable jusqu'à l'arrivée du suivant.**
 
 - **Forme** : une barre de **4 px** de haut, sur toute la largeur de la fenêtre. Un rail pâle (`--color-primary-soft`) et, dessus, un trait plein (`--color-primary`) d'environ un tiers de la largeur qui glisse du début à la fin du rail, puis repart (environ 1,2 s par passage). Pas de pourcentage : on ne sait pas combien de temps il reste.
