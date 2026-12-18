@@ -1100,6 +1100,21 @@ Fichier : `apps/web/src/theme-preview-placement.test.ts` (unitaire, lit les fich
 
 Non couvert (vérifié par la QA) : `html:has(…)`, `:root:has(> … [data-theme])`, `:root:has(div[data-theme])` ; règles hors `.css` (classes Tailwind arbitraires, `<style>`).
 
+### 7.38 Nom et métier qui passent à la ligne sur P2 et P11 (ticket 049) — accessibilité « courant » ; réserve de la recette PO du 034
+Fichiers : `apps/web/src/components/ui/single-line.test.ts` (unitaire), `e2e/tests/votre-profil.spec.ts` et `e2e/tests/votre-compte.spec.ts` (blocs « ticket 049 », 4 projets), `e2e/tests/helpers/wrapping-field.ts`, `e2e/tests/captures-049.spec.ts` (captures, hors CI). Composant : `WrappingTextField` (zone de texte d'une ligne qui grandit) ; `TextField` partage le cadre `FieldFrame`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T049-01 | lecture en entier (CA1) | 320 px, police 200 %, fr et ar, nom de 60 et métier de 80 caractères : plusieurs lignes, rien de caché dans le champ, pas de défilement de côté ; P2 et P11 | e2e (QA : contre-épreuve, `field-sizing` et repli retirés → 4 échecs) |
+| T049-02 | taille normale (CA4) | une ligne, 52 px (même hauteur que le numéro sur P2), `dir="auto"`, `aria-multiline="false"` | e2e |
+| T049-03 | Entrée (CA2) | Entrée envoie (P2 → P3, P11 → Réglages) ; avec un nom trop court : rien ne part, erreur reliée (`aria-describedby`), focus, valeur inchangée sans retour à la ligne ; Maj+Entrée non plus | e2e (QA : contre-épreuve, `requestSubmit` retiré → 3 échecs) |
+| T049-04 | collage (CA2) | « \r\n », « \n », « \r », U+2028, U+2029 → une espace, curseur gardé ; enregistré | unitaire + e2e (QA : contre-épreuve, remplacement retiré → échec) |
+| T049-05 | sans JavaScript | un retour à la ligne tapé dans le nom est enregistré comme une espace (serveur) | e2e (QA) |
+| T049-06 | repli sans `field-sizing` | hauteur ajustée par le script : 1 ligne à 52 px, 2 lignes au nom long, 5 lignes à 320 px / 200 %, rien de caché | vérifié à la main par la QA (Chromium et WebKit, `CSS.supports` forcé à faux) |
+| T049-07 | non-régression de `TextField` | P1 (connexion), C2 (réservation), « Éléments de base » : suites e2e vertes | e2e |
+
+Non couvert : lecteur d'écran réel (Chromium expose bien `multiline: false` ; WebKit/VoiceOver et TalkBack non vérifiés) ; appareil réel (Android, police système) ; repli sans `field-sizing` quand seule la police change sans changement de largeur.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
