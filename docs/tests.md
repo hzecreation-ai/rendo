@@ -1083,6 +1083,16 @@ Fichiers : `e2e/tests/votre-lien.spec.ts` (bloc « P4 : message dans la langue d
 
 Non couvert : appareil réel ; ouverture réelle de WhatsApp. Police d'un message arabe dans une interface française (sonde QA, Chromium) : Cairo (Argile) et Readex Pro (Nuit et safran) affichent l'arabe ; Encre retombe sur la police du système (IBM Plex Sans n'a pas de lettres arabes).
 
+### 7.37 Garde-fous des aperçus de thème (ticket 051) — ADR 007, complément du 2026-12-18 ; avis de l'architecte sur le 032-z
+Fichier : `apps/web/src/theme-preview-placement.test.ts` (unitaire, lit les fichiers de `apps/web/src`).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T051-01 | aperçu réservé à P10 (CA1) | `ThemePreviewScope`, `data-theme-preview` ou un import de `theme-preview-scope` hors de `reglages/theme/`, du composant et des tests → échec qui nomme le fichier ; P10 s'en sert bien | unitaire (QA : contre-épreuve, attribut ajouté à `components/theme-scope.tsx` → échec) |
+| T051-02 | fond de page sans les aperçus (CA2) | tout sélecteur `:root:has([data-theme…])` d'un `.css` porte `:not(:where([data-theme-preview]))` dans le même `:has` ; `:not` sans `:where` refusé ; les quatre jeux ont leur règle | unitaire (QA : contre-épreuve, `:where` retiré d'`ink.css` → 2 échecs) |
+
+Non couvert (vérifié par la QA) : `html:has(…)`, `:root:has(> … [data-theme])`, `:root:has(div[data-theme])` ; règles hors `.css` (classes Tailwind arbitraires, `<style>`).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
