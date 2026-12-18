@@ -1115,6 +1115,29 @@ Fichiers : `apps/web/src/components/ui/single-line.test.ts` (unitaire), `e2e/tes
 
 Non couvert : lecteur d'écran réel (Chromium expose bien `multiline: false` ; WebKit/VoiceOver et TalkBack non vérifiés) ; appareil réel (Android, police système) ; repli sans `field-sizing` quand seule la police change sans changement de largeur.
 
+### 7.39 Indicateur de chargement de l'espace du professionnel (ticket 046) — ENF simplicité, réseau mobile faible ; réserve de la recette PO du 019 ; maquette `indicateur-de-chargement.md` (direction A)
+Fichiers : `apps/web/src/navigation/navigation-progress-store.test.ts` (unitaire, 15 cas, faux minuteurs), `e2e/tests/indicateur-de-chargement.spec.ts` (4 projets ; bloc « cas limites (QA 046) » ajouté par la QA), `e2e/tests/captures-046.spec.ts` (captures, hors CI). Réseau lent simulé par `page.route` : les requêtes RSC de navigation (en-tête `rsc: 1`, hors préchargement) sont retenues avant de partir au serveur. Règle de code : dans l'espace du professionnel, tout lien de Next.js passe par `ProgressLink` (aucun import de `next/link` ailleurs, vérifié par la QA le 2026-12-18).
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| T046-01 | apparition (CA1) | P5 → P7 par le menu, fr : barre entre 100 et 200 ms (mesurée dans la page), 4 px, toute la largeur, en haut, couleurs `--color-primary` / `--color-primary-soft`, `aria-hidden`, rien de focalisable ; titre et sa position inchangés ; axe pendant l'attente | e2e |
+| T046-02 | annonce (CA1) | zone `role="status"` unique, vide au repos, « Chargement… » / « جارٍ التحميل… » après 1 s, vidée à l'arrivée | unitaire + e2e |
+| T046-03 | sens de lecture | trait parti de la gauche en fr, de la droite en ar (animation figée à 300 ms) | e2e |
+| T046-04 | second appui (CA3) | même ligne 3 fois (clic, clic, Entrée) → une seule requête ; autre ligne pendant l'attente → la dernière s'affiche | unitaire + e2e (QA : contre-épreuve, garde « même lien » retirée → 3 requêtes, échec) |
+| T046-05 | lien arrêté par un script | « Supprimer ce client » : jamais de barre, l'encadré se rouvre | e2e |
+| T046-06 | pas de squelette (CA2) | « Voir plus » garde les 50 lignes puis 60 ; recherche sans barre ; fiche introuvable en 404 | e2e |
+| T046-07 | barre jamais bloquée | « retour » du navigateur, coupure du réseau (`common.offline`), erreur 500 du serveur (QA), lien vers l'écran affiché : pas de barre (QA) | e2e (QA : contre-épreuve, règle « même écran » retirée → barre bloquée, échec) |
+| T046-08 | position fixe (QA) | « Voir plus » en bas d'une liste de 60, page défilée : barre toujours à y = 0 | e2e (QA : contre-épreuve, `fixed` → `absolute` → échec) |
+| T046-09 | rechargement complet | ligne de P5 → P6 : barre et annonce sur l'agenda pendant le chargement | e2e |
+| T046-10 | période de l'agenda | barre puis départ, annonce vidée | e2e |
+| T046-11 | mouvement réduit | barre pleine, immobile, aucune animation | e2e |
+| T046-12 | sans JavaScript (CA4) | aucune barre dans le HTML, menu utilisable | e2e |
+| T046-13 | 320 px, police 200 % | fr et ar, trois thèmes : « Menu » se referme, barre de 4 px, rien de coupé, axe | e2e |
+| T046-14 | pas de fuite (QA) | page de présentation et page publique du professionnel : ni barre ni zone d'annonce | e2e |
+| T046-15 | contrastes | trait sur rail : Argile 5,1:1, Nuit et safran 7,9:1, Encre 16,3:1 ; sur blanc 6,3 / 9,3 / 18,0 (seuil 3:1) | calcul QA |
+
+Non couvert : essai sur le téléphone Android du porteur en 3G (CA5), appli Android, plein soleil, assombrissement forcé par le téléphone, TalkBack/VoiceOver réels ; lien `<a>` ordinaire qui ne quitte pas la page (téléchargement, arrêt par l'utilisateur) : aucun dans l'espace aujourd'hui.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

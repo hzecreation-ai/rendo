@@ -12,7 +12,7 @@ import {
 } from "@rdv/domain";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import Link from "next/link";
+import { ProgressLink } from "../../../../../navigation/progress-link";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PRO_LINK_PATH } from "../../../../../auth/paths";
@@ -293,7 +293,7 @@ export default async function ProClientsPage({ searchParams }: { searchParams: S
                 const MomentIcon = clientLineMomentOf(client)?.kind === "next" ? CalendarIcon : ClockIcon;
                 return (
                   <li key={client.id} className="border-t border-border first:border-t-0">
-                    <Link
+                    <ProgressLink
                       href={clientHref(client.id)}
                       data-list-row=""
                       data-client-id={client.id}
@@ -330,7 +330,7 @@ export default async function ProClientsPage({ searchParams }: { searchParams: S
                         </span>
                       ) : null}
                       <NextIcon className="col-start-2 row-span-3 row-start-1 self-center justify-self-end text-text-muted rtl:-scale-x-100 @max-[21em]/frame:hidden @min-[48em]/frame:col-start-4 @min-[48em]/frame:row-span-1" />
-                    </Link>
+                    </ProgressLink>
                   </li>
                 );
               })}
@@ -350,14 +350,14 @@ export default async function ProClientsPage({ searchParams }: { searchParams: S
               <p className="text-small text-text-muted">
                 {t("shown", { shown: shownCount, total: screen.matchingCount })}
               </p>
-              <Link
+              <ProgressLink
                 href={clientsHref({ query: searchText, shown: shownCount + CLIENTS_PAGE_SIZE })}
                 replace
                 scroll={false}
                 className={`${buttonClassName({ variant: "secondary", isBlock: true })} @min-[48em]/frame:inline-flex @min-[48em]/frame:w-auto`}
               >
                 {t("showMore")}
-              </Link>
+              </ProgressLink>
             </div>
           ) : null}
         </div>

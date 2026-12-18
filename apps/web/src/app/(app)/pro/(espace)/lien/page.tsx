@@ -1,7 +1,7 @@
 import { forProfessional, getDb } from "@rdv/db";
 import type { AppLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ProgressLink } from "../../../../../navigation/progress-link";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PRO_LINK_PATH, PRO_SETTINGS_PATH, PRO_SLOTS_PATH } from "../../../../../auth/paths";
@@ -125,9 +125,9 @@ export default async function ProLinkPage({
         screen.hasSlots ? null : (
           <Message variant="info">
             <p>{t("noSlots")}</p>
-            <Link href={PRO_SLOTS_PATH} className={`${TEXT_LINK_CLASSES} -ms-1`}>
+            <ProgressLink href={PRO_SLOTS_PATH} className={`${TEXT_LINK_CLASSES} -ms-1`}>
               {t("addSlots")}
-            </Link>
+            </ProgressLink>
           </Message>
         )
       }

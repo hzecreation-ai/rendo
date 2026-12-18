@@ -38,7 +38,8 @@ Un seul jeu de briques, décrit par des **variables** (`--color-primary`, `--rad
 | Message d'erreur | Échec d'une action | Fond framboise pâle, trait framboise, icône « ! », texte de couleur normale ; `role="alert"` |
 | Message d'information | Une précision | Fond doux du thème, trait de la couleur du thème, icône « i » |
 | Message hors ligne | Pas de réseau | Fond gris, trait gris, icône réseau barré ; `role="status"` |
-| Squelette | Chargement | Blocs de la couleur des bords, à la place du contenu ; jamais un écran blanc |
+| Squelette | Chargement **à l'intérieur** d'un écran déjà affiché (changement de jour sur C1, de période sur P5) | Blocs de la couleur des bords, à la place du contenu ; jamais un écran blanc. *Précisé le 2026-12-18 (ticket 046) : plus de squelette au changement d'écran dans l'espace du professionnel.* |
+| Barre de chargement *(2026-12-18, ticket 046)* | Changement d'écran dans l'espace du professionnel | 4 px en haut de la fenêtre, toute la largeur, par-dessus la page ; trait `--color-primary` qui glisse sur un rail `--color-primary-soft` (sens de lecture) ; après 100 ms d'attente ; l'écran d'avant reste affiché ; pleine et immobile si moins d'animations ; cachée au lecteur d'écran, `common.loading` lu une fois après 1 s. Détail : `indicateur-de-chargement.md` |
 | Pastille d'initiales | Représente le professionnel | Deux initiales ; en arabe, deux lettres séparées d'un espace |
 
 ## 5. En-têtes et menu

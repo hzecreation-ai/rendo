@@ -63,6 +63,14 @@ figure.large .legende{max-width:110ch}
 .msg-ok{background:var(--color-success-bg);border-color:var(--color-success)}.msg-ok>.ic{color:var(--color-success)}
 .msg-offline{background:var(--color-cancelled-bg);border-color:var(--color-cancelled)}.msg-offline>.ic{color:var(--color-cancelled)}
 .skel{display:block;background:var(--color-border);border-radius:8px;height:1em}
+/* Barre de chargement commune (ticket 046, indicateur-de-chargement.md) */
+.ecran.avec-barre{position:relative}
+.nav-progress{position:absolute;inset-block-start:0;inset-inline:0;height:4px;background:var(--color-primary-soft);overflow:hidden;z-index:5}
+.nav-progress::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:34%;background:var(--color-primary);animation:nav-progress 1.2s ease-in-out infinite}
+[dir="rtl"] .nav-progress::before{animation-name:nav-progress-rtl}
+@keyframes nav-progress{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+@keyframes nav-progress-rtl{from{transform:translateX(100%)}to{transform:translateX(-300%)}}
+@media (prefers-reduced-motion:reduce){.nav-progress::before{animation:none;width:100%}}
 .card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:1.25em}
 .avatar{width:2.75em;height:2.75em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none}
 .pro-desk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:640px}
@@ -431,15 +439,27 @@ figure.large .legende{max-width:110ch}
   <h2 class="section">4. États&nbsp;: chargement, introuvable, long historique, police à 200&nbsp;%, 320&nbsp;px</h2>
   <div class="rangee">
     <figure>
-      <figcaption>4a. Chargement, Argile, français</figcaption>
-      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
-        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour à vos clients"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><p class="h1" style="font-size:1.125em">Client</p></header>
-        <main class="content" aria-busy="true">
-          <span class="skel" style="height:1.75em;width:70%"></span><span class="skel" style="width:50%"></span>
-          <div class="counts"><span class="skel" style="height:3.5em"></span><span class="skel" style="height:3.5em"></span><span class="skel" style="height:3.5em"></span></div>
-          <div class="liste" style="padding:1em;display:flex;flex-direction:column;gap:1.25em"><span class="skel" style="width:80%"></span><span class="skel" style="width:40%"></span><span class="skel" style="width:75%"></span></div>
+      <figcaption>4a. Chargement : appui sur un client dans «&nbsp;Vos clients&nbsp;», réseau lent, Argile, arabe <em>(refaite le 2026-12-18, ticket 046)</em></figcaption>
+      <div class="tel"><div class="ecran m avec-barre" data-theme="clay" lang="ar" dir="rtl">
+        <div class="nav-progress" aria-hidden="true" data-testid="nav-progress"></div>
+        <p class="sr" role="status">جارٍ التحميل…</p>
+        <header class="topbar"><h1 class="h1">زبائنكم</h1></header>
+        <main class="content">
+          <p class="muted">24 زبونًا</p>
+          <ul class="liste">
+            <li><a class="rdv is-focus" href="#"><span class="quand">يوسف الإدريسي</span><span class="info"><span>11 موعدًا</span><span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>الموعد القادم: الأربعاء 16 دجنبر على الساعة 16:00</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="rdv" href="#"><span class="quand">إيمان الشرايبي</span><span class="info"><span>4 مواعيد</span><span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>الموعد القادم: اليوم على الساعة 18:00</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="rdv" href="#"><span class="quand"><bdi>Salma Bennani</bdi></span><span class="info"><span>7 مواعيد</span><span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>آخر موعد: اليوم على الساعة 09:00</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+          </ul>
         </main>
+        <nav aria-label="القائمة الرئيسية"><ul class="tabbar">
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span>جدول المواعيد</a></li>
+          <li><a href="#" aria-current="page"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>الزبائن</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span>رابطكم</a></li>
+          <li><a href="#"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>الإعدادات</a></li>
+        </ul></nav>
       </div></div>
+      <p class="legende">«&nbsp;Vos clients&nbsp;» (vue simplifiée) reste affiché&nbsp;; en arabe, la barre court de droite à gauche. La fiche remplace l'écran d'un coup quand elle est prête&nbsp;; plus de squelette. Le contour montre le focus resté sur la ligne appuyée. Un second appui sur la même ligne ne fait rien de plus. Détail&nbsp;: <code>indicateur-de-chargement.md</code>.</p>
     </figure>
 
     <figure>

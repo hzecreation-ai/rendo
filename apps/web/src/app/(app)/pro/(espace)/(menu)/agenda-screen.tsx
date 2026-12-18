@@ -21,6 +21,7 @@ import { useIsOnline } from "../../../../../components/browser-state";
 import { Button, buttonClassName } from "../../../../../components/ui/button";
 import { BackIcon, BellIcon, CalendarIcon, LinkIcon, NextIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
+import { navigationProgress } from "../../../../../navigation/navigation-progress-store";
 import { rememberAgendaView } from "./actions";
 import { AgendaDayList } from "./agenda-day-list";
 import { AgendaMonth } from "./agenda-month";
@@ -171,6 +172,8 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
       pollRequestRef.current?.abort();
       const controller = new AbortController();
       periodRequestRef.current = controller;
+      // Barre de chargement commune de l'espace (ticket 046) : elle court en plus de l'état 4f de l'agenda.
+      const endProgress = navigationProgress.beginWork();
       shownRef.current = target;
       setShown(target);
       setStatus("pending");
@@ -191,7 +194,10 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
           if (controller.signal.aborted || error instanceof AccessRefused) return;
           setStatus("failed");
         })
-        .finally(() => window.clearTimeout(slowTimer));
+        .finally(() => {
+          window.clearTimeout(slowTimer);
+          endProgress();
+        });
     },
     [applyPayload, fetchAgenda],
   );

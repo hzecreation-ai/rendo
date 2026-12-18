@@ -35,7 +35,7 @@ Exception : si le lien n'a pas pu s'afficher, l'action principale devient « Ré
 | Premier passage | Coche, « Votre lien est prêt », étape 3 sur 3, « Aller à votre agenda » | 1a, 2a, 2b |
 | Depuis le menu | Titre « Votre lien », menu actif sur « Votre lien » | 1b, 2c |
 | Lien copié | « Lien copié » avec coche ; annoncé ; redevient « Copier le lien » au geste suivant | 2c |
-| Chargement (depuis le menu) | Squelette ; « Chargement… » lu | 3a |
+| Chargement (depuis le menu) | ~~Squelette ; « Chargement… » lu~~ *Remplacé le 2026-12-18 (ticket 046)* : l'écran d'avant reste affiché, fine barre du thème en haut ; « Chargement… » lu si l'attente dépasse une seconde (`indicateur-de-chargement.md`) | 3a |
 | Erreur de chargement | Encadré d'erreur, « Réessayer » | 3b |
 | Copie refusée | Encadré d'erreur ; le lien est sélectionné en entier | 3c |
 | Vide : pas de créneaux | Information + lien « Indiquer vos créneaux » ; partage possible | 3d |

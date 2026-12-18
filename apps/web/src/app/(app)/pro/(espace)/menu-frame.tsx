@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ProgressLink } from "../../../../navigation/progress-link";
 import { initialsOf } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -118,13 +118,13 @@ export async function ProMenuFrame({
       <div className="flex flex-1 flex-col @min-[56em]/frame:grid @min-[56em]/frame:grid-cols-[14.5rem_minmax(0,1fr)]">
         {secondary ? (
           <header className="flex items-center gap-1 border-b border-border bg-surface px-1 py-1 @min-[56em]/frame:hidden">
-            <Link
+            <ProgressLink
               href={secondary.backHref}
               aria-label={secondary.backLabel}
               className="inline-grid size-12 flex-none place-items-center rounded-button text-text"
             >
               <BackIcon className="rtl:-scale-x-100" />
-            </Link>
+            </ProgressLink>
             <p className="font-heading text-subtitle leading-tight font-semibold @max-[21em]/frame:hidden">
               {secondary.title}
             </p>
@@ -138,18 +138,18 @@ export async function ProMenuFrame({
             BUG-005), visible sur téléphone comme sur ordinateur. Nom accessible « Rendo, votre agenda » : il commence
             par le texte visible.
           */}
-          <Link
+          <ProgressLink
             href={PRO_HOME_PATH}
             aria-label={t("homeLink")}
             className="inline-flex min-h-12 items-center px-1 text-subtitle @min-[56em]/frame:px-2.5 @min-[56em]/frame:pb-4"
           >
             <ProductLogo name={tProduct("name")} locale={locale} />
-          </Link>
+          </ProgressLink>
           <nav aria-label={tNav("label")} className="hidden @min-[56em]/frame:block">
             <ul className="flex flex-col gap-1">
               {items.map((item) => (
                 <li key={item.key}>
-                  <Link
+                  <ProgressLink
                     href={item.href}
                     aria-current={currentOf(item)}
                     className={SIDE_ENTRY_CLASSES}
@@ -159,7 +159,7 @@ export async function ProMenuFrame({
                   >
                     <item.Icon />
                     {item.label}
-                  </Link>
+                  </ProgressLink>
                 </li>
               ))}
             </ul>
@@ -170,17 +170,21 @@ export async function ProMenuFrame({
                 <ul className="flex flex-col gap-1">
                   {items.map((item) => (
                     <li key={item.key}>
-                      <Link href={item.href} aria-current={currentOf(item)} className={SIDE_ENTRY_CLASSES}>
+                      <ProgressLink
+                        href={item.href}
+                        aria-current={currentOf(item)}
+                        className={SIDE_ENTRY_CLASSES}
+                      >
                         <item.Icon />
                         {item.label}
-                      </Link>
+                      </ProgressLink>
                     </li>
                   ))}
                 </ul>
               </nav>
             </CompactMenu>
             {owner && accountLabel ? (
-              <Link
+              <ProgressLink
                 href={PRO_ACCOUNT_PATH}
                 className="hidden min-h-14 min-w-0 items-center gap-2.5 rounded-slot px-2.5 text-message text-text hover:bg-primary-soft @min-[56em]/frame:flex"
               >
@@ -198,7 +202,7 @@ export async function ProMenuFrame({
                   <bdi dir="auto">{accountLabel.link}</bdi>
                   {accountLabel.after ? <span className="sr-only">{accountLabel.after}</span> : null}
                 </span>
-              </Link>
+              </ProgressLink>
             ) : null}
           </div>
         </header>
@@ -213,7 +217,7 @@ export async function ProMenuFrame({
           <ul className="grid auto-cols-fr grid-flow-col">
             {items.map((item) => (
               <li key={item.key} className="flex">
-                <Link
+                <ProgressLink
                   href={item.href}
                   aria-current={currentOf(item)}
                   className={`${TAB_ENTRY_CLASSES} flex-1`}
@@ -222,7 +226,7 @@ export async function ProMenuFrame({
                     <item.Icon />
                   </span>
                   {item.label}
-                </Link>
+                </ProgressLink>
               </li>
             ))}
           </ul>

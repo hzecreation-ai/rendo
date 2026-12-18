@@ -64,7 +64,7 @@ Contrôles à l'enregistrement (ticket 010, CA4), pas pendant la frappe : fin ap
 |---|---|---|
 | Arrivée, vide | 60 min choisie, rien de coché, chaque jour « Aucune plage » | 2a |
 | Normal | Propositions cochées, semaine remplie, modes mêlés | 1a, 2b, 2c, 2d, 2e |
-| Chargement (depuis les Réglages) | Squelette ; « Chargement… » lu par le lecteur d'écran | 3a |
+| Chargement (depuis les Réglages) | ~~Squelette ; « Chargement… » lu par le lecteur d'écran~~ *Remplacé le 2026-12-18 (ticket 046)* : les Réglages restent affichés, fine barre du thème en haut ; « Chargement… » lu si l'attente dépasse une seconde (`indicateur-de-chargement.md`) | 3a |
 | Aucune plage à l'enregistrement | Encadré d'erreur en haut, focus dessus | 3b |
 | Fin avant début ; chevauchement | Encadré récapitulatif avec liens vers chaque plage fautive ; bord framboise et message sous la plage | 3c |
 | Plage trop courte | Avertissement d'information, non bloquant | 3d |

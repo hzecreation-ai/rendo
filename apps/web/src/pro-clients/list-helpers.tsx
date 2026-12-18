@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ProgressLink } from "../navigation/progress-link";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useIsOnline } from "../components/browser-state";
 import { Message } from "../components/ui/message";
@@ -46,7 +46,7 @@ export function ClearSearchLink({
   children: ReactNode;
 }) {
   return (
-    <Link
+    <ProgressLink
       href={href}
       replace
       scroll={false}
@@ -54,7 +54,7 @@ export function ClearSearchLink({
       onClick={() => document.getElementById(inputId)?.focus()}
     >
       {children}
-    </Link>
+    </ProgressLink>
   );
 }
 

@@ -90,7 +90,7 @@ Pour un rendez-vous en visio, **« Rejoindre la visio » (plein)** viendra : sur
 | Rendez-vous réservé moins de 24 h avant | Rappel de la veille « Pas envoyé » : « réservé moins de 24 heures avant » | — |
 | Commencé (heure de début atteinte) | Message d'information, pas de bouton, numéro visible | 3a |
 | Passé | Étiquettes « Confirmé » (ou « Réservé ») et « Passé », pas de bouton | 3b |
-| Chargement | Squelette ; bouton inactif | 3c |
+| Chargement | ~~Squelette ; bouton inactif~~ *Remplacé le 2026-12-18 (ticket 046)* : l'écran d'avant (agenda ou fiche) reste affiché, fine barre du thème en haut (`indicateur-de-chargement.md`) | 3c |
 | Erreur d'annulation (réseau) | Encadré d'erreur dans la confirmation, qui reste ouverte | 3d |
 | Annulé par le client entre-temps | « Ce rendez-vous vient d'être annulé par le client. Aucun message ne lui sera envoyé. » ; écran mis à jour | 3e |
 | Commencé entre-temps | « Ce rendez-vous vient de commencer : il ne peut plus être annulé ici. » | (texte de 3e) |

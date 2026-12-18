@@ -53,7 +53,7 @@ Le professionnel ouvre un client pour **revoir son historique** (quand est-il ve
 | Échec de la suppression | Encadré d'erreur dans la confirmation, qui reste ouverte | 3c |
 | Après la suppression | Retour à P7, message vert | P7, 2c |
 | Long historique (200) | 20 par 20, « Voir les rendez-vous plus anciens » | 4c |
-| Chargement | Squelette | 4a |
+| Chargement | ~~Squelette~~ *Remplacé le 2026-12-18 (ticket 046)* : l'écran d'avant reste affiché, fine barre du thème en haut ; aucun squelette pendant « Voir les rendez-vous plus anciens » (`indicateur-de-chargement.md`) | 4a |
 | Introuvable (supprimé, autre professionnel, adresse fausse) | Titre, phrase, « Retour à vos clients » | 4b |
 | Erreur au chargement | `proClient.loadFailed` et « Réessayer » | — |
 | Hors ligne | `common.offline` ; la fiche déjà affichée reste | — |
@@ -146,3 +146,4 @@ Note : la planche 3b montre « لا مواعيد قادمة. » dans l'encadré 
 
 ## Historique
 - 2026-12-18 — création (designer).
+- 2026-12-18 — état « Chargement » remplacé par la barre commune du ticket 046 ; planche 4a refaite, en arabe (designer).
