@@ -1,6 +1,6 @@
 # Ticket 019 — Clients, historique et nombre de rendez-vous (écrans P7 et P8)
 
-- **Statut** : à faire
+- **Statut** : en cours (développeur, 2026-12-18)
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
