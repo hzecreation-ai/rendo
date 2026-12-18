@@ -1,6 +1,6 @@
 # Ticket 049 — Nom et métier : champ qui s'agrandit à 200 % (P2 et P11)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
