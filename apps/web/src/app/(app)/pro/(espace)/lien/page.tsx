@@ -3,10 +3,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { PRO_LINK_PATH, PRO_SLOTS_PATH } from "../../../../../auth/paths";
+import { PRO_LINK_PATH, PRO_SETTINGS_PATH, PRO_SLOTS_PATH } from "../../../../../auth/paths";
 import { Button } from "../../../../../components/ui/button";
+import { BackIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
 import { bookingLinkOf } from "../../../../../pro-link/booking-link";
+import {
+  FROM_PARAM,
+  FROM_SETTINGS_VALUE,
+  type QueryValue,
+  isFromSettings,
+} from "../../../../../pro-settings/settings-flow";
 import { siteOrigin } from "../../../../../seo/site";
 import { requireReadyPro } from "../../../../../server/pro-guard";
 import { ProMenuFrame } from "../menu-frame";
@@ -20,6 +27,11 @@ export async function generateMetadata(): Promise<Metadata> {
 const TITLE_CLASSES =
   "font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] " +
   "min-[56em]:text-title-lg";
+
+/** Lien « Réglages » au-dessus du titre, sur ordinateur, quand P4 est ouvert depuis les Réglages (ticket 020). */
+const SETTINGS_BACK_CLASSES =
+  "hidden min-h-12 items-center gap-1.5 self-start px-1 font-semibold text-primary-text underline " +
+  "underline-offset-[3px] @min-[56em]/frame:inline-flex";
 
 const TEXT_LINK_CLASSES =
   "inline-flex min-h-12 items-center gap-1.5 px-1 font-semibold text-primary-text underline underline-offset-[3px]";
@@ -41,21 +53,36 @@ async function readLinkScreen(): Promise<{ slug: string; hasSlots: boolean } | n
 /**
  * Écran P4 « Votre lien » (ticket 011 ; maquette `p4-votre-lien.md`) : le lien de réservation, « Partager sur
  * WhatsApp » (action principale) et « Copier le lien ». Une seule version, dans le cadre de l'espace, ouverte
- * depuis l'agenda (ticket 011-b, décision 38 : le lien n'est plus une étape de la mise en route). Les paramètres de
- * l'adresse sont ignorés : un ancien favori `?depuis=creneaux` montre la même page. Le lien est construit à partir
+ * depuis l'agenda et le menu (ticket 011-b, décision 38 : le lien n'est plus une étape de la mise en route). Un ancien
+ * favori `?depuis=creneaux` montre la même page. Ouvert depuis les Réglages (`?depuis=reglages`, ticket 020, CA3 ;
+ * maquette P9, planche 3a) : écran secondaire, avec la flèche « Retour aux réglages » sur téléphone (sans menu du
+ * bas) et le lien « Réglages » au-dessus du titre sur ordinateur. Le lien est construit à partir
  * de l'adresse du site lue dans l'environnement (ticket 011, CA3). Aucune mention de fuseau.
  */
-export default async function ProLinkPage() {
-  const [screen, t, tCommon] = await Promise.all([
+export default async function ProLinkPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, QueryValue>>;
+}) {
+  const [screen, t, tCommon, tSettings, query] = await Promise.all([
     readLinkScreen(),
     getTranslations("proLink"),
     getTranslations("common"),
+    getTranslations("proSettings"),
+    searchParams,
   ]);
+  const isFromSettingsScreen = isFromSettings(query[FROM_PARAM]);
   // Adresse publique du site (variable d'environnement, jamais en dur) suivie du lien du professionnel.
   const link = screen ? bookingLinkOf(siteOrigin(process.env), screen.slug) : "";
 
   const top = (
     <div className="flex flex-col gap-2">
+      {isFromSettingsScreen ? (
+        <a href={PRO_SETTINGS_PATH} className={SETTINGS_BACK_CLASSES}>
+          <BackIcon className="rtl:-scale-x-100" />
+          {tSettings("back")}
+        </a>
+      ) : null}
       <h1 className={TITLE_CLASSES}>{t("title")}</h1>
       {screen ? <p className="text-text-muted">{t("intro")}</p> : null}
     </div>
@@ -96,10 +123,20 @@ export default async function ProLinkPage() {
       {top}
       <Message variant="error">{t("loadFailed")}</Message>
       <form method="get" action={PRO_LINK_PATH}>
+        {isFromSettingsScreen ? <input type="hidden" name={FROM_PARAM} value={FROM_SETTINGS_VALUE} /> : null}
         <Button type="submit">{tCommon("retry")}</Button>
       </form>
     </main>
   );
 
-  return <ProMenuFrame current="link">{content}</ProMenuFrame>;
+  return isFromSettingsScreen ? (
+    <ProMenuFrame
+      current="settings"
+      secondary={{ backHref: PRO_SETTINGS_PATH, backLabel: tSettings("backLabel"), title: t("title") }}
+    >
+      {content}
+    </ProMenuFrame>
+  ) : (
+    <ProMenuFrame current="link">{content}</ProMenuFrame>
+  );
 }

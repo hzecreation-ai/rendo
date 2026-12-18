@@ -1,0 +1,26 @@
+{
+  "pageTitle": "Réglages · Rendo",
+  "title": "Réglages",
+  "group": {
+    "activity": "Votre activité",
+    "preferences": "Préférences"
+  },
+  "slots": {
+    "label": "Vos créneaux",
+    "hint": "Jours, heures, visio ou sur place"
+  },
+  "link": {
+    "label": "Votre lien"
+  },
+  "language": {
+    "hint": "Elle sert aussi au message proposé quand vous partagez votre lien.",
+    "switchLabel": "(passer en arabe)",
+    "error": "La langue n'a pas pu être changée. Réessayez dans un instant."
+  },
+  "logout": {
+    "label": "Se déconnecter",
+    "hint": "Compte\u00A0: {email}"
+  },
+  "back": "Réglages",
+  "backLabel": "Retour aux réglages"
+}

@@ -48,7 +48,7 @@ const TEXT = {
       "Vous n'avez pas encore indiqué vos créneaux\u00A0: vos clients ne peuvent pas réserver pour l'instant.",
     addSlots: "Indiquer vos créneaux",
     offline: "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.",
-    signOut: "Se déconnecter",
+    navSettings: "Réglages",
   },
   ar: {
     title: "رابطكم",
@@ -70,7 +70,7 @@ const TEXT = {
     noSlots: "لم تحدّدوا أوقاتكم بعد: لا يمكن لزبائنكم الحجز الآن.",
     addSlots: "تحديد أوقاتكم",
     offline: "يبدو أنكم غير متصلين بالإنترنت. تحققوا من الاتصال ثم أعيدوا المحاولة.",
-    signOut: "تسجيل الخروج",
+    navSettings: "الإعدادات",
   },
 } as const;
 
@@ -171,7 +171,8 @@ test.describe("P4 en français", () => {
     await expect(page.getByText(/sur 3|sur 2/)).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).not.toBeFocused();
     await expect(ui.home(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: t.signOut })).toBeVisible();
+    // « Se déconnecter » n'est plus que dans les Réglages (ticket 020, décision 50).
+    await expect(page.getByRole("button", { name: /Se déconnecter/ })).toHaveCount(0);
     await expect(page.getByText(t.intro)).toBeVisible();
     await expect(page.getByText(t.linkLabel, { exact: true })).toBeVisible();
     // À l'écran sans « http(s):// » (CA3 : adresse du site lue dans l'environnement, jamais en dur).
@@ -384,7 +385,7 @@ test.describe("P4 en français", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Votre lien", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: TEXT.fr.signOut })).toBeFocused();
+    await expect(page.getByRole("link", { name: TEXT.fr.navSettings, exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(ui.whatsApp(page)).toBeFocused();
     await page.keyboard.press("Tab");
@@ -579,12 +580,13 @@ test.describe("agenda : bouton « Votre lien de réservation » (ticket 011-b)",
         // Ordinateur : largeur de son texte.
         expect(box.width).toBeLessThan(mainBox.width / 2);
       }
-      // Ordre de lecture : « Rendo », « Se déconnecter », titre, texte de la carte « agenda vide », bouton.
+      // Ordre de lecture : « Rendo », le menu (« Se déconnecter » n'est plus que dans les Réglages, ticket 020),
+      // titre, texte de la carte « agenda vide », bouton.
       const order = await page.evaluate(
         ([homeLink, hint, openLink]) => {
           const nodes = [
             document.querySelector(`a[aria-label="${homeLink}"]`),
-            document.querySelector("header form button"),
+            document.querySelector("header nav, header details"),
             document.querySelector("main h1"),
             [...document.querySelectorAll("main p")].find((p) => p.textContent === hint),
             [...document.querySelectorAll("main a")].find((a) => a.textContent === openLink),
@@ -614,10 +616,10 @@ test.describe("agenda : bouton « Votre lien de réservation » (ticket 011-b)",
       await expect(ui.openLink(page, locale)).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(ui.home(page, locale)).toBeFocused();
-      // Puis le menu de côté (2 entrées), « Se déconnecter », le sélecteur Jour / Semaine / Mois (ticket 016-c),
+      // Puis le menu de côté (Agenda, Votre lien, Réglages), le sélecteur Jour / Semaine / Mois (ticket 016-c),
       // « Aujourd'hui » et les deux flèches (ticket 016-a), puis le bouton de la carte de l'agenda vide.
       for (let index = 0; index < 3; index += 1) await page.keyboard.press("Tab");
-      await expect(page.getByRole("button", { name: TEXT[locale].signOut })).toBeFocused();
+      await expect(page.getByRole("link", { name: TEXT[locale].navSettings, exact: true })).toBeFocused();
       for (let index = 0; index < 7; index += 1) await page.keyboard.press("Tab");
       await expect(ui.openLink(page, locale)).toBeFocused();
       await page.keyboard.press("Enter");
