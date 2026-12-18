@@ -1013,7 +1013,26 @@ Fichiers : `packages/domain/src/clients/client-list.test.ts` (mois, ordre, reche
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; réseau lent (pas d'écran de chargement, voir la fiche) ; état « erreur » de P7 et P8 en e2e (lu dans le code seulement) ; arabe non relu par un locuteur natif.
 
-### 7.33 Écran P11 « Votre compte », nom et métier (ticket 034) — décisions 20.3, 50 ; architecture 5.5, 7.2 ; maquette `p11-votre-compte.md`
+### 7.33 Supprimer un client depuis P8 (ticket 035) — décisions 20.3, 50 ; S-058 ; architecture 5.5, 7.2 ; maquette `p8-fiche-client.md` (2.2, partie 8, critères 7 à 13)
+Fichiers : `packages/db/src/client-deletion.int.test.ts`, `apps/web/src/pro-clients/delete-client-flow.test.ts`, `e2e/tests/supprimer-un-client.spec.ts`, `e2e/tests/captures-035.spec.ts` (captures, hors CI).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T035-01 | effacement complet (CA2) | fiche, tous les rendez-vous (annulés compris), `Reminder`, `AccessLink` effacés en une instruction ; `UsageEvent` gardés ; compte client (`User`) et sa fiche chez un autre professionnel intacts ; plus rien dans P5, P7, P8 | intégration + e2e |
+| T035-02 | aucun message (CA3, décision 50) | aucun `Reminder` restant ni créé (pas de `CANCELLED_BY_PROFESSIONAL`) ; un rappel en cours d'envoi : la tâche trouve le message disparu et n'écrit rien | intégration ; envoi en cours lu dans le code (`FOR SHARE`) |
+| T035-03 | créneaux et liens (CA3) | même heure reprenable ; lien personnel déjà envoyé → « Ce lien n'est plus valable » | intégration + e2e |
+| T035-04 | cloisonnement (CA4) | fiche d'un autre professionnel, inconnue ou mal formée → `RecordNotFoundError`, rien d'effacé chez B | intégration (QA : contre-épreuve, filtre du professionnel retiré) |
+| T035-05 | double envoi et verrou (CA4) | deux suppressions simultanées : une seule réussit ; sans JavaScript, deux onglets : un seul effet ; la suppression attend le verrou des réservations du professionnel | intégration + e2e (QA : test du verrou, contre-épreuve verrou retiré) |
+| T035-06 | encadré (CA1) | jamais en un clic ; vrais nombres (0, 2, 4, 200) ; lignes « à venir » et « aucun message » seulement s'il y a des rendez-vous à venir ; focus sur la question ; Échap et « Non » rendent le focus au bouton ; sans JavaScript par `?supprimer` | unitaire + e2e (QA : contre-épreuve, focus retiré) |
+| T035-07 | retour à P7 (CA5) | `?supprime=1`, message `role="status"` focalisé ; nombres recalculés ; sans témoin, pas de message | e2e |
+| T035-08 | témoin `rdv_client_deleted` | HttpOnly, `Path=/pro/clients`, SameSite=Lax, 60 s, nom jamais dans l'adresse ; nom en lettres arabes rendu intact | unitaire + e2e (QA) |
+| T035-09 | hors ligne | erreur dans l'encadré resté ouvert ; au retour du réseau, « Oui » supprime | e2e |
+| T035-10 | fiche neuve (CA6) | même numéro qui réserve de nouveau → nouvelle fiche sans historique | intégration |
+| T035-11 | textes, langues, disposition | textes exacts fr/ar ; RTL ; axe dans les trois thèmes, encadré ouvert ; 320 px et 200 % : aucun débordement **et aucun mot coupé** | e2e + captures (QA : `brokenWords`, coupure admise après un trait d'union ; contre-épreuve, correction retirée) |
+
+Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; visio en cours au moment de la suppression (lu dans le code) ; arabe non relu par un locuteur natif.
+
+### 7.34 Écran P11 « Votre compte », nom et métier (ticket 034) — décisions 20.3, 50 ; architecture 5.5, 7.2 ; maquette `p11-votre-compte.md`
 Fichiers : `apps/web/src/pro-account/account-flow.test.ts`, `apps/web/src/pro-account/account-services.int.test.ts`, `packages/db/src/professional-scope.int.test.ts` (`updateProfile`), `apps/web/src/pro-settings/settings-flow.test.ts`, `e2e/tests/votre-compte.spec.ts` (4 projets), `e2e/tests/captures-034.spec.ts` (captures, hors CI) ; ordres du clavier mis à jour dans `reglages`, `agenda-jour`, `agenda-mois`, `votre-lien` (le nom en bas du menu de côté devient un arrêt).
 
 | Id | Vérifié | Attendu | Test |
