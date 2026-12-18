@@ -1,6 +1,6 @@
 # Ticket 019 — Clients, historique et nombre de rendez-vous (écrans P7 et P8)
 
-- **Statut** : en cours (développeur, 2026-12-18)
+- **Statut** : en revue (développeur, 2026-12-18)
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -132,13 +132,37 @@ Aucune propre à ce ticket.
 - 2026-12-18, PO (point du designer, CA5 de la maquette P8) : **retour de P6 vers la fiche**. Quand P6 est ouvert depuis une fiche client, son lien de retour ramène à cette fiche, avec `proAppointment.backToClient` (ordinateur) et `proAppointment.backToClientLabel` (flèche) ; ouvert depuis l'agenda, rien ne change (« Votre agenda »). Le moyen (paramètre d'adresse ou autre) est laissé à l'architecte ; ne pas se fier à l'historique du navigateur seul (lien ouvert dans un nouvel onglet). Depuis P8, la flèche retour mène toujours à « Vos clients ».
 - 2026-12-18, PO : la **recherche** ne garde rien (pas d'historique de recherche) ; le numéro n'est pas affiché sur la liste, seulement sur la fiche.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 18/12/2026)
+
+Ce qui est fait : P7 « Vos clients » (`/pro/clients`) et P8 « Fiche d'un client » (`/pro/clients/{id}`, remplace la fiche provisoire du 018), avec les textes exacts de cette fiche ; entrée « Clients » du menu ; retour de P6 vers la fiche.
+
+- **Nombres (CA2, CA6, S-057)** : une requête pour les trois cases (`count(*) FILTER …`), une requête groupée pour la liste (nombre de rendez-vous non annulés, annulés, prochain, dernier commencé, dernier annulé), trois requêtes pour la fiche. Bornes des mois calculées dans Node à l'heure du professionnel (jamais `AT TIME ZONE`). « Passé » = non annulé déjà commencé ; `NO_SHOW` compte comme non annulé et n'est jamais montré (statut de l'agenda).
+- **Liste P7** : ordre, recherche et pages faits par `@rdv/domain` sur la liste lue en entier (1 000 clients = une seule requête groupée). À venir d'abord (le plus proche), puis dernier le plus récent, puis nom et identifiant. 50 par page (`?n=100`…), « Voir plus de clients » met le focus sur le premier ajouté.
+- **Recherche** : `?q=` dans l'adresse (formulaire GET : marche sans JavaScript) ; avec JavaScript, 300 ms après la frappe, l'adresse est remplacée (pas d'historique), Échap efface. Sans accents ni majuscules, hamza et voyelles brèves arabes ignorées ; une recherche faite de chiffres cherche dans le numéro, aussi tapé à la marocaine (« 06… »). Rien n'est gardé.
+- **Fiche P8** : nom de la fiche en titre, numéro, trois nombres (zéro affiché), « À venir » en entier, « Historique » (passés et tous les annulés) 20 par 20. « Nom donné : … » seulement quand `bookedName` diffère du nom de la fiche. Une fiche d'un autre professionnel, inconnue ou mal formée : « introuvable », réponse 404.
+- **Retour de P6** (décision du PO du 2026-12-18) : chaque ligne de P8 ouvre `/pro/rendez-vous/{id}?depuis=client` ; P6 montre alors « Fiche du client » / « Retour à la fiche du client » vers la fiche du rendez-vous, garde le paramètre pendant l'annulation (`?annuler`, redirection après « Oui ») et met « Clients » en cours dans le menu. Sans le paramètre, rien ne change.
+- **États** : vide (« Partager votre lien » vers P4), recherche sans résultat, erreur (« Réessayer »), hors ligne (encadré gris, liste gardée), petit rond dans le champ pendant une recherche.
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/clients/client-list.ts` (+ test), `index.ts`.
+- Données : `packages/db/src/professional-scope.ts` (`countAppointmentTotals`, `listClientActivities`, `countClientAppointments`, `listClientUpcomingAppointments`, `listClientHistory`), `index.ts` (types) ; tests `client-list.int.test.ts` (cloisonnement A/B, listes) et `demo-data.int.test.ts` (comptages faits à la main sur le jeu de démonstration, dans ce fichier pour ne jamais recharger le jeu en même temps qu'un autre fichier de tests).
+- Web : `app/(app)/pro/(espace)/clients/page.tsx` (P7), `clients/[id]/page.tsx` et `not-found.tsx` (P8) ; `pro-clients/clients-flow.ts` (+ test), `client-search-field.tsx`, `list-helpers.tsx` ; `server/clients/load-clients.ts` (+ test) ; `menu-frame.tsx` (**entrée « Clients » seulement**, entre « Agenda » et « Votre lien ») ; `auth/paths.ts` (`PRO_CLIENTS_PATH`) ; `components/ui/icons.tsx` (`SearchIcon`) ; P6 : `rendez-vous/[id]/page.tsx`, `actions.ts`, `pro-appointment/pro-appointment-flow.ts` (+ test).
+- Textes : `packages/i18n/src/messages/{fr,ar}/proClients.json`, `proClient.json` (nouveaux), `proNav.json` (`clients`), `proAppointment.json` (`backToClient`, `backToClientLabel`), `messages/index.ts`.
+- E2E : `vos-clients.spec.ts` (nouveau), `captures-019.spec.ts` (nouveau), `helpers/database.ts` (`addClientWithAppointments`, `addManyClients`) ; parcours au clavier mis à jour pour l'entrée « Clients » : `agenda-jour.spec.ts`, `agenda-mois.spec.ts`, `votre-lien.spec.ts` ; commentaire dans `rendez-vous-pro.spec.ts`.
 
 ### Comment tester
+- `pnpm check` ; `E2E_PORT=3331 pnpm --filter @rdv/web build:e2e` puis, depuis `e2e/`, `E2E_PORT=3331 pnpm exec playwright test vos-clients`.
+- Captures : depuis `e2e/`, `CAPTURES_DIR=<worktree>/docs/captures/019 E2E_PORT=3331 pnpm exec playwright test captures-019 --project=chromium-phone --project=chromium-desktop` (40 images, dossier ignoré par Git) : P7 et P8 dans les trois thèmes, fr et ar, téléphone et ordinateur ; P7 vide (fr, ar), recherche, recherche sans résultat ; P8 avec historique ; introuvable ; 320 px et police à 200 %.
+- À la main : `pnpm db:seed`, se connecter avec `demo-a@example.com`, menu « Clients ».
 
 ### Points d'attention pour la revue
+- **Pas d'écran de chargement (squelette)** : un `loading.tsx` de Next.js s'affichait à **chaque** frappe de recherche et à chaque « Voir plus » (l'adresse change), restait bloqué sans JavaScript, et faisait répondre 200 au lieu de 404 pour une fiche introuvable. Retiré : l'écran précédent reste affiché pendant le chargement (comme P6), avec un petit rond dans le champ pendant une recherche. Écart avec les planches 3c (P7) et 4a (P8) : à valider par le PO et le designer.
+- **Pagination par `?n=`** (nombre de lignes affichées) et non par curseur : la liste entière des clients est lue puis triée dans Node à chaque affichage (une requête groupée, rapide à 1 000 clients). Ordre stable (nom puis identifiant).
+- **Menu** : seule l'entrée « Clients » est ajoutée ; le ticket 020 (Réglages) touche le même tableau `items` et les mêmes parcours au clavier des tests e2e : petite fusion à prévoir.
+- **Dates** : sur P8, le jour est toujours en toutes lettres (« Mercredi 16 décembre », année hors année en cours) ; « aujourd'hui » et « demain » ne sont utilisés que sur P7 (les textes fixés ne prévoient pas ces mots pour P8).
+- « Passé » (étiquette) sur une ligne de P8 suit l'agenda (heure de fin atteinte), alors que le nombre « Passés » suit S-057 (déjà commencé) : un rendez-vous en cours compte dans « Passés » mais n'a pas encore l'étiquette.
+- Arabe des textes non relu par un locuteur natif (rappel de la fiche).
+- **Non vérifié sur appareil** (téléphone Android du porteur, appli Android, police système au maximum, mode sombre forcé) ; vérifié dans Chromium et WebKit (Playwright), téléphone et ordinateur.
 
 ## Revue + QA (JJ/MM/AAAA)
 
