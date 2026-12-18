@@ -1,0 +1,28 @@
+{
+  "pageTitle": "Thème · Rendo",
+  "title": "Thème",
+  "intro": "Choisissez l'allure de votre espace et de la page de vos clients.",
+  "legend": "Thèmes disponibles",
+  "current": "Thème actuel",
+  "name": {
+    "clay": "Argile",
+    "nightSaffron": "Nuit et safran",
+    "ink": "Encre"
+  },
+  "description": {
+    "clay": "Chaleureux\u00A0: terre cuite et formes rondes.",
+    "nightSaffron": "Calme\u00A0: indigo profond et touche de safran.",
+    "ink": "Sobre\u00A0: noir et blanc, lignes nettes."
+  },
+  "preview": {
+    "title": "Aperçu de la page de vos clients",
+    "note": "Vos menus et votre agenda prendront aussi ce thème.",
+    "alt": "Aperçu de votre page avec le thème {name}"
+  },
+  "apply": "Appliquer ce thème",
+  "applyHelp": "Vos clients le verront à leur prochaine visite.",
+  "applying": "Application du thème…",
+  "applied": "Thème «\u00A0{name}\u00A0» appliqué. Vos clients le verront à leur prochaine visite.",
+  "alreadyCurrent": "C'est votre thème actuel.",
+  "error": "Le thème n'a pas pu être changé. Réessayez dans un instant."
+}

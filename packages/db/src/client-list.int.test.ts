@@ -123,6 +123,30 @@ describe("fiche P8 : listes", () => {
     expect(upcoming.map((item) => item.bookedName)).toEqual(["Adam", owner.client.displayName]);
   });
 
+  it("ticket 047 : dernier annulé (pour l'ordre) et dernier annulé déjà commencé (pour « Dernier »)", async () => {
+    const owner = await side("Professionnel annulés", "+212600000559");
+    await appointment(owner, "2031-03-10T09:00:00Z", { status: "CANCELLED" });
+    await appointment(owner, "2031-03-15T12:00:00Z", { status: "CANCELLED" }); // commence maintenant : commencé
+    await appointment(owner, "2031-03-15T15:00:00Z", { status: "CANCELLED" }); // plus tard aujourd'hui : à venir
+    await appointment(owner, "2031-03-20T09:00:00Z", { status: "CANCELLED" });
+    const [client] = await owner.scope.listClientActivities(now);
+    expect(client).toMatchObject({
+      activeCount: 0,
+      cancelledCount: 4,
+      lastStartedAt: null,
+      lastCancelledStartsAt: new Date("2031-03-20T09:00:00Z"),
+      lastPastCancelledStartsAt: new Date("2031-03-15T12:00:00Z"),
+    });
+
+    const future = await side("Professionnel annulés à venir", "+212600000560");
+    await appointment(future, "2031-03-15T15:00:00Z", { status: "CANCELLED" });
+    const [onlyFuture] = await future.scope.listClientActivities(now);
+    expect(onlyFuture).toMatchObject({
+      lastCancelledStartsAt: new Date("2031-03-15T15:00:00Z"),
+      lastPastCancelledStartsAt: null,
+    });
+  });
+
   it("un client sans aucun rendez-vous figure dans la liste, avec des zéros", async () => {
     const owner = await side("Professionnel vide", "+212600000557");
     const clients = await owner.scope.listClientActivities(now);
@@ -134,6 +158,7 @@ describe("fiche P8 : listes", () => {
         nextStartsAt: null,
         lastStartedAt: null,
         lastCancelledStartsAt: null,
+        lastPastCancelledStartsAt: null,
       }),
     ]);
   });

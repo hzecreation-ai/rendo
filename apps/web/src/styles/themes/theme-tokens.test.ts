@@ -97,10 +97,10 @@ function readCss(fileName: string): string {
 
 /**
  * Sélecteur du bloc principal d'un jeu : l'élément posé par `ThemeScope`, et `<html>` qui le contient (fond de
- * toute la page, ticket 032-b, CA12).
+ * toute la page, ticket 032-b, CA12), sauf si l'élément n'est qu'un aperçu (menu « Thème », ticket 032-z).
  */
 function mainSelectorOf(theme: ThemeSet): string {
-  return `[data-theme="${theme}"], :root:has([data-theme="${theme}"])`;
+  return `[data-theme="${theme}"], :root:has([data-theme="${theme}"]:not(:where([data-theme-preview])))`;
 }
 
 /** Jetons d'un jeu : ceux de son bloc principal (`[data-theme="…"]`), complétés par ses variantes (`:lang(ar)`). */
