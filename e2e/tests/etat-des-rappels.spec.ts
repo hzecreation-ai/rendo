@@ -6,6 +6,7 @@ import {
   appointmentIdOf,
   createProfessionalProfile,
   type ProfessionalTheme,
+  runSql,
   type TestAppointment,
 } from "./helpers/database";
 import { blockingAxeViolations, signIn, useOwnClientIp } from "./helpers/pro-login";
@@ -333,6 +334,55 @@ test.describe("interrupteur REMINDERS_VISIBLE allumé", { tag: "@reminders-on" }
       await expect(ui.failedTag(page)).toHaveCount(1);
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
       expect(await layoutProblems(page)).toEqual([]);
+    });
+  }
+
+  // Ajouté par la passe revue + QA (18/12/2026) : mise à jour au retour sur l'onglet (maquette P6, partie 5).
+  test("retour sur l'onglet : la réponse du client et l'état des messages se mettent à jour", async ({
+    page,
+  }) => {
+    const email = await prepare(page, [
+      { name: CLIENT, startsAt: at(2, 16), reminders: [{ kind: "DAY_BEFORE" }, { kind: "HOUR_BEFORE" }] },
+    ]);
+    const id = await openAppointment(page, email);
+    await expect(ui.message(page, "DAY_BEFORE")).toHaveAttribute("data-message-status", "PLANNED");
+    await expect(ui.reply(page)).toContainText(TEXT.fr.none);
+    // Pendant que la page est cachée : le rappel part, il est lu, et le client confirme.
+    runSql(
+      `UPDATE "Reminder" SET status = 'READ', "sentAt" = now() WHERE "appointmentId" = '${id}' AND kind = 'DAY_BEFORE';` +
+        `UPDATE "Appointment" SET status = 'CONFIRMED', "confirmedAt" = now() WHERE id = '${id}';`,
+    );
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(ui.message(page, "DAY_BEFORE")).toHaveAttribute("data-message-status", "READ");
+    await expect(ui.message(page, "DAY_BEFORE")).toContainText(TEXT.fr.read);
+    await expect(ui.reply(page)).toContainText("A confirmé le ");
+  });
+
+  // Ajouté par la passe revue + QA (18/12/2026) : disposition sur ordinateur (maquette P6, partie 2.1).
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : ordinateur : « Rendez-vous » et « Client » d'un côté, « Messages WhatsApp » de l'autre`, async ({
+      page,
+      baseURL,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "ordinateur seulement");
+      const email = await prepare(page, [FAILED_APPOINTMENT], { locale, baseURL });
+      await openAppointment(page, email);
+      const appointmentCard = (await page
+        .locator('section[aria-labelledby="p6-appointment"]')
+        .boundingBox())!;
+      const clientCard = (await page.locator('section[aria-labelledby="p6-client"]').boundingBox())!;
+      const messagesCard = (await ui.card(page).boundingBox())!;
+      // « Client » sous « Rendez-vous », dans la même colonne.
+      expect(clientCard.y).toBeGreaterThanOrEqual(appointmentCard.y + appointmentCard.height - 1);
+      expect(Math.abs(clientCard.x - appointmentCard.x)).toBeLessThan(2);
+      // « Messages WhatsApp » dans l'autre colonne, en haut (à droite en français, à gauche en arabe).
+      expect(Math.abs(messagesCard.y - appointmentCard.y)).toBeLessThan(2);
+      if (locale === "fr") {
+        expect(messagesCard.x).toBeGreaterThanOrEqual(appointmentCard.x + appointmentCard.width);
+      } else {
+        expect(messagesCard.x + messagesCard.width).toBeLessThanOrEqual(appointmentCard.x);
+      }
     });
   }
 
