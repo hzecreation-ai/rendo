@@ -18,6 +18,8 @@ export * from "./reminders/reminder-delivery";
 export * from "./reminders/reminder-template";
 // Ticket 021-c : envoi des messages dus par la tâche planifiée.
 export * from "./reminders/reminder-dispatch";
+// Ticket 021-f : état des messages et réponse du client sur P6, étiquette « Message en échec » sur P5.
+export * from "./reminders/reminder-display";
 export * from "./video/video-access";
 export * from "./usage/usage-counters";
 

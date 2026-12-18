@@ -382,11 +382,39 @@ export function SettingsIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Double coche : message « Reçu » (carte « Messages WhatsApp » de P6, ticket 021-f). */
+export function DoubleCheckIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 12.5l4.5 4.5L16.5 7.5M11 16l1 1L21.5 7.5" />
+    </Icon>
+  );
+}
+
 /** Porte et flèche : « Se déconnecter » (ticket 020) ; retournée en arabe par `rtl:-scale-x-100`. */
 export function LogoutIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>
       <path d="M14 4.5H6.5v15H14M10.5 12h10M17 8.5l3.5 3.5-3.5 3.5" />
+    </Icon>
+  );
+}
+
+/** Œil : message « Lu » (carte « Messages WhatsApp » de P6, ticket 021-f). */
+export function EyeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.75" />
+    </Icon>
+  );
+}
+
+/** Tiret : message « Pas envoyé » (carte « Messages WhatsApp » de P6, ticket 021-f). */
+export function DashIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M6 12h12" />
     </Icon>
   );
 }

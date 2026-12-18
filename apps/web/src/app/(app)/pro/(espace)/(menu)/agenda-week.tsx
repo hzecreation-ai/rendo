@@ -19,7 +19,14 @@ import type {
   AgendaWeekDay,
   AgendaWeekGrid,
 } from "../../../../../agenda/agenda-payload";
-import { CheckIcon, CrossIcon, DotsIcon, PinIcon, VideoIcon } from "../../../../../components/ui/icons";
+import {
+  AlertIcon,
+  CheckIcon,
+  CrossIcon,
+  DotsIcon,
+  PinIcon,
+  VideoIcon,
+} from "../../../../../components/ui/icons";
 import { AgendaDayList, appointmentPath } from "./agenda-day-list";
 
 /** Séparateur des morceaux du nom lu (« nouveau, mardi 15 décembre, … »). */
@@ -288,6 +295,8 @@ function WeekBlock({
       appointment.isPast ? t("a11y.past") : null,
       // Ticket 022-d : « visio ouverte » ajouté au nom lu (maquette `c5-visio.md`, planche 6g).
       appointment.isVideoOpen ? lower(t("videoOpenNow")) : null,
+      // Ticket 021-f : « message en échec » ajouté au nom lu (maquette `p6-rendez-vous.md`, partie 2.6).
+      appointment.isMessageFailed ? lower(t("messageFailed")) : null,
     ]
       .filter((part) => part !== null)
       .join(LIST_SEPARATOR[locale]),
@@ -320,6 +329,10 @@ function WeekBlock({
   const videoOpenIcon = appointment.isVideoOpen ? (
     <VideoIcon data-video-open="" className="size-[1.05em] shrink-0 text-primary-text" strokeWidth={2.25} />
   ) : null;
+  // Ticket 021-f : un message en échec, icône « ! » en tête du bloc.
+  const messageFailedIcon = appointment.isMessageFailed ? (
+    <AlertIcon data-message-failed="" className="size-[1.05em] shrink-0 text-danger" strokeWidth={2.25} />
+  ) : null;
   // Chaque ligne est une rangée d'une seule ligne de texte (marquée `data-block-line` pour les tests).
   const lineClasses = "flex min-w-0 items-center gap-1";
 
@@ -335,6 +348,7 @@ function WeekBlock({
       {lineCount === 1 ? (
         // Icône du statut, heure de début (et « Nouveau »), nom.
         <span aria-hidden="true" data-block-line className={lineClasses}>
+          {messageFailedIcon}
           {videoOpenIcon}
           {statusIcon}
           <span className="flex shrink-0 items-center gap-1 font-semibold">
@@ -346,6 +360,7 @@ function WeekBlock({
       ) : (
         <>
           <span aria-hidden="true" data-block-line className={`${lineClasses} font-semibold`}>
+            {messageFailedIcon}
             {videoOpenIcon}
             {lineCount === 2 ? statusIcon : null}
             {timeText}
