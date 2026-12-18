@@ -235,10 +235,11 @@ test.describe("menu de l'espace (décision 50)", () => {
     const nav = ui.nav(page, isMobile);
     await expect(nav.getByRole("link")).toHaveText(["Agenda", "Clients", "Votre lien", "Réglages"]);
     if (!isMobile) {
-      // Le nom du professionnel (texte simple jusqu'au ticket 034) et ses initiales, en bas du menu de côté.
-      const owner = page.locator("header p").filter({ hasText: "Professionnel e2e" });
+      // Le nom du professionnel et ses initiales, en bas du menu de côté : un lien vers « Votre compte » (034).
+      // Nom lu « Professionnel e2e, votre compte » (la fin est pour le lecteur d'écran seulement).
+      const owner = page.locator("header").getByRole("link", { name: /^Professionnel e2e ?, votre compte$/ });
       await expect(owner).toBeVisible();
-      await expect(owner.getByRole("link")).toHaveCount(0);
+      await expect(owner).toHaveAttribute("href", "/pro/reglages/compte");
     }
     await nav.getByRole("link", { name: "Réglages", exact: true }).click();
     await expect(page).toHaveURL(/\/pro\/reglages$/);
@@ -443,6 +444,9 @@ test.describe("clavier", () => {
       page.getByRole("link", { name: "Clients", exact: true }),
       page.getByRole("link", { name: "Votre lien", exact: true }),
       page.getByRole("link", { name: "Réglages", exact: true }),
+      // Nom en bas du menu de côté, vers « Votre compte » (ticket 034), puis sa ligne des Réglages.
+      page.getByRole("link", { name: /^Professionnel e2e ?, votre compte$/ }),
+      page.locator("main").getByRole("link", { name: /^Votre compte/ }),
       ui.slotsRow(page),
       ui.linkRow(page),
       ui.languageSwitch(page),

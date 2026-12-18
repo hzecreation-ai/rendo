@@ -3,10 +3,17 @@ import { initialsOf } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ComponentType, ReactNode, SVGProps } from "react";
-import { PRO_CLIENTS_PATH, PRO_HOME_PATH, PRO_LINK_PATH, PRO_SETTINGS_PATH } from "../../../../auth/paths";
+import {
+  PRO_ACCOUNT_PATH,
+  PRO_CLIENTS_PATH,
+  PRO_HOME_PATH,
+  PRO_LINK_PATH,
+  PRO_SETTINGS_PATH,
+} from "../../../../auth/paths";
 import { getSessionUser } from "../../../../auth/server";
 import { ProductLogo } from "../../../../components/product-logo";
 import { BackIcon, CalendarIcon, LinkIcon, PersonIcon, SettingsIcon } from "../../../../components/ui/icons";
+import { splitAroundLink } from "../../../../pro-link/booking-link";
 import { getProfessionalOfUser } from "../../../../server/request-professional";
 import { CompactMenu } from "./compact-menu";
 import { TabBarHeight } from "./tab-bar-height";
@@ -74,8 +81,8 @@ async function readOwner(): Promise<{ displayName: string } | null> {
  * CA6 : le site ajouté à l'écran d'accueil d'un iPhone n'a pas de bouton « retour »).
  *
  * Bas du menu de côté (ticket 020, décision 50) : les initiales et le nom du professionnel. « Se déconnecter »
- * n'est plus que dans les Réglages. Le nom reste un simple texte jusqu'au ticket 034, qui en fait un lien vers
- * « Votre compte » (`proNav.accountLabel`).
+ * n'est plus que dans les Réglages. Le nom et les initiales forment un lien vers « Votre compte » (P11, ticket 034),
+ * lu « {nom}, votre compte » (`proNav.accountLabel`).
  */
 export async function ProMenuFrame({
   current,
@@ -100,6 +107,10 @@ export async function ProMenuFrame({
     { key: "link", href: PRO_LINK_PATH, label: tNav("link"), Icon: LinkIcon },
     { key: "settings", href: PRO_SETTINGS_PATH, label: tNav("settings"), Icon: SettingsIcon },
   ];
+  // Nom lu du lien vers « Votre compte », coupé autour du nom (affiché seul).
+  const accountLabel = owner
+    ? splitAroundLink(tNav("accountLabel", { name: owner.displayName }), owner.displayName)
+    : null;
   const currentOf = (item: MenuItem) => (item.key === current ? ("page" as const) : undefined);
 
   return (
@@ -168,8 +179,11 @@ export async function ProMenuFrame({
                 </ul>
               </nav>
             </CompactMenu>
-            {owner ? (
-              <p className="hidden min-h-14 min-w-0 items-center gap-2.5 px-2.5 text-message @min-[56em]/frame:flex">
+            {owner && accountLabel ? (
+              <Link
+                href={PRO_ACCOUNT_PATH}
+                className="hidden min-h-14 min-w-0 items-center gap-2.5 rounded-slot px-2.5 text-message text-text hover:bg-primary-soft @min-[56em]/frame:flex"
+              >
                 <span
                   aria-hidden="true"
                   dir="auto"
@@ -177,10 +191,14 @@ export async function ProMenuFrame({
                 >
                   {initialsOf(owner.displayName)}
                 </span>
-                <bdi dir="auto" className="min-w-0 [overflow-wrap:anywhere]">
-                  {owner.displayName}
-                </bdi>
-              </p>
+                {/* Lu « {nom}, votre compte » : le nom visible, le reste pour le lecteur d'écran seulement (le nom
+                    lu commence par le texte visible). */}
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {accountLabel.before ? <span className="sr-only">{accountLabel.before}</span> : null}
+                  <bdi dir="auto">{accountLabel.link}</bdi>
+                  {accountLabel.after ? <span className="sr-only">{accountLabel.after}</span> : null}
+                </span>
+              </Link>
             ) : null}
           </div>
         </header>

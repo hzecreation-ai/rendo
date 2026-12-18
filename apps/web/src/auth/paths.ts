@@ -2,6 +2,7 @@ import { type DbClient, type ProAccount, findProAccountByUserId } from "@rdv/db"
 import { type ProOnboardingStep, getProOnboardingStep } from "@rdv/domain";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "./back-from-slots";
 import {
+  ACCOUNT_SAVED_VALUE,
   FROM_PARAM,
   FROM_SETTINGS_VALUE,
   LANGUAGE_CHANGED_PARAM,
@@ -45,6 +46,12 @@ export const PRO_SETTINGS_SLOTS_PATH = `${PRO_SETTINGS_PATH}/creneaux`;
 
 /** Retour aux Réglages après « Enregistrer » sur P3 : message `proSlots.saved` en haut (ticket 020, CA2). */
 export const PRO_SETTINGS_AFTER_SLOTS_PATH = `${PRO_SETTINGS_PATH}?${SAVED_PARAM}=${SLOTS_SAVED_VALUE}`;
+
+/** Écran P11 « Votre compte » (ticket 034), ouvert par sa ligne des Réglages et par le nom en bas du menu. */
+export const PRO_ACCOUNT_PATH = `${PRO_SETTINGS_PATH}/compte`;
+
+/** Retour aux Réglages après un changement enregistré sur P11 : message `proAccount.saved` en haut. */
+export const PRO_SETTINGS_AFTER_ACCOUNT_PATH = `${PRO_SETTINGS_PATH}?${SAVED_PARAM}=${ACCOUNT_SAVED_VALUE}`;
 
 /** Réglages après un changement de langue : le titre prend le focus (maquette P9, critère 3). */
 export const PRO_SETTINGS_AFTER_LANGUAGE_PATH = `${PRO_SETTINGS_PATH}?${LANGUAGE_CHANGED_PARAM}=${LANGUAGE_CHANGED_VALUE}`;

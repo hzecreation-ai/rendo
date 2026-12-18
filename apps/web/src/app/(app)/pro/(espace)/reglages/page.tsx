@@ -1,8 +1,12 @@
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { PRO_LINK_FROM_SETTINGS_PATH, PRO_SETTINGS_SLOTS_PATH } from "../../../../../auth/paths";
-import { ClockIcon, LinkIcon, LogoutIcon } from "../../../../../components/ui/icons";
+import {
+  PRO_ACCOUNT_PATH,
+  PRO_LINK_FROM_SETTINGS_PATH,
+  PRO_SETTINGS_SLOTS_PATH,
+} from "../../../../../auth/paths";
+import { ClockIcon, LinkIcon, LogoutIcon, PersonIcon } from "../../../../../components/ui/icons";
 import { bookingLinkOf, displayedLinkOf } from "../../../../../pro-link/booking-link";
 import {
   LANGUAGE_CHANGED_PARAM,
@@ -39,22 +43,41 @@ const POP_DIRECTIONAL_ISOLATE = "\u2069";
 type SearchParams = Promise<Record<string, QueryValue>>;
 
 /**
+ * Valeur de la ligne « Votre compte » (ticket 034) : « {nom} · {métier} », ou le nom seul si le métier est vide.
+ * Chaque partie garde son sens d'écriture (un nom arabe dans la page française).
+ */
+function AccountValue({ name, profession }: { name: string; profession: string }) {
+  return (
+    <>
+      <bdi dir="auto">{name}</bdi>
+      {profession === "" ? null : (
+        <>
+          {" · "}
+          <bdi dir="auto">{profession}</bdi>
+        </>
+      )}
+    </>
+  );
+}
+
+/**
  * Écran P9 « Réglages » (ticket 020 ; maquette `p9-reglages.md`, validée le 2026-12-18, décision 50) : une liste
  * en deux groupes, puis « Se déconnecter » à part. Pas de bouton plein : l'action de l'écran est d'ouvrir une
  * ligne (règle 3).
- * - « Votre activité » : Vos créneaux (P3 sous les Réglages), Votre lien (P4, avec la barre de retour). « Votre
- *   compte » (034) et « Thème » (032-z) s'y ajoutent avec leurs tickets, par le composant `SettingsRow`.
+ * - « Votre activité » : Votre compte (P11, ticket 034), Vos créneaux (P3 sous les Réglages), Votre lien (P4, avec
+ *   la barre de retour). « Thème » (032-z) s'y ajoute avec son ticket, par le composant `SettingsRow`.
  * - « Préférences » : la langue, changée d'un appui (CA4) ; puis Notifications (024), Connexion par WhatsApp
  *   (040-c), Confidentialité (037).
  * - « Se déconnecter » : sans confirmation, retour à P1 (CA5 ; décision du PO du 2026-12-18).
  */
 export default async function ProSettingsPage({ searchParams }: { searchParams: SearchParams }) {
   const { user, professional } = await requireReadyPro();
-  const [query, t, tCommon, tSlots, requestLocale] = await Promise.all([
+  const [query, t, tCommon, tSlots, tAccount, requestLocale] = await Promise.all([
     searchParams,
     getTranslations("proSettings"),
     getTranslations("common"),
     getTranslations("proSlots"),
+    getTranslations("proAccount"),
     getLocale(),
   ]);
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
@@ -75,8 +98,17 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
             {tSlots("saved")} {tSlots("existingUnchanged")}
           </SettingsSavedNotice>
         ) : null}
+        {notice === "accountSaved" ? <SettingsSavedNotice>{tAccount("saved")}</SettingsSavedNotice> : null}
 
         <SettingsGroup id="settings-activity" title={t("group.activity")}>
+          <li>
+            <SettingsRow
+              href={PRO_ACCOUNT_PATH}
+              Icon={PersonIcon}
+              label={t("account.label")}
+              value={<AccountValue name={professional.displayName} profession={professional.profession} />}
+            />
+          </li>
           <li>
             <SettingsRow
               href={PRO_SETTINGS_SLOTS_PATH}

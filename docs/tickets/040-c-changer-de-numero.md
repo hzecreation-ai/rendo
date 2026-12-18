@@ -20,6 +20,7 @@ Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : une entrée « Connexion par
 - [ ] CA2 — **Sous-écran** (thème du professionnel) : numéro actuel masqué au milieu (`+212 6•• •• •• 12`), une action « Changer de numéro » ; saisie (`parseProMobile`), puis code sur le **nouveau** numéro, puis « Continuer », par `attachProvenPhone` (session exigée).
 - [ ] CA3 — **Effets** : `User.phoneNumber` remplacé ; l'ancien numéro n'ouvre plus le compte, le nouveau l'ouvre (test) ; si ce `User` a aussi des fiches client, celles de l'ancien numéro sont détachées et celles du nouveau reliées (crochet de 027-a, test) ; une déclaration identique d'un autre professionnel est effacée (« la preuve l'emporte »).
 - [ ] CA4 — **Refus** : nouveau numéro prouvé par un autre compte → `…phoneTaken`, aucun code envoyé, rien n'est modifié ; même numéro que l'actuel → message clair, aucun code. Erreurs du code, limitation de débit et comptage `WA_AUTH` : comme 040-a.
+- [ ] CA4 bis — **Carte « Pour vous connecter » de P11** (recette PO du 034, 18/12/2026) : si le numéro n'est pas encore prouvé, la carte le montre avec la mention « pas encore vérifié » et l’action pour le vérifier ; une fois prouvé, la mention disparaît (textes à fixer par le PO avec ce ticket).
 - [ ] CA5 — Tests automatiques : intégration (changement, ancien numéro refusé à la connexion, fiches client détachées et reliées, refus), Playwright Chromium et WebKit en `fr` et `ar`, axe ; suite complète verte ; captures (6, trois thèmes) validées par le porteur.
 
 ## Conditions de vérification

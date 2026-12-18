@@ -5,6 +5,9 @@
     "activity": "Votre activité",
     "preferences": "Préférences"
   },
+  "account": {
+    "label": "Votre compte"
+  },
   "slots": {
     "label": "Vos créneaux",
     "hint": "Jours, heures, visio ou sur place"

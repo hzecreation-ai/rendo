@@ -4,5 +4,6 @@
   "agenda": "Agenda",
   "clients": "Clients",
   "link": "Votre lien",
-  "settings": "Réglages"
+  "settings": "Réglages",
+  "accountLabel": "{name}, votre compte"
 }

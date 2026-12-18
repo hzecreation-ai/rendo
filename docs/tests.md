@@ -1032,6 +1032,24 @@ Fichiers : `packages/db/src/client-deletion.int.test.ts`, `apps/web/src/pro-clie
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; visio en cours au moment de la suppression (lu dans le code) ; arabe non relu par un locuteur natif.
 
+### 7.34 Écran P11 « Votre compte », nom et métier (ticket 034) — décisions 20.3, 50 ; architecture 5.5, 7.2 ; maquette `p11-votre-compte.md`
+Fichiers : `apps/web/src/pro-account/account-flow.test.ts`, `apps/web/src/pro-account/account-services.int.test.ts`, `packages/db/src/professional-scope.int.test.ts` (`updateProfile`), `apps/web/src/pro-settings/settings-flow.test.ts`, `e2e/tests/votre-compte.spec.ts` (4 projets), `e2e/tests/captures-034.spec.ts` (captures, hors CI) ; ordres du clavier mis à jour dans `reglages`, `agenda-jour`, `agenda-mois`, `votre-lien` (le nom en bas du menu de côté devient un arrêt).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T034-01 | écran (CA1) | onglet, `h1`, phrase, champs de P2 préremplis (`dir="auto"`), encadré du lien toujours visible (`bdi dir="ltr"`), carte « Pour vous connecter » en lecture seule (`dl`, adresse et numéro `dir="ltr"`, aucun champ ni bouton), un seul bouton ; téléphone : flèche de retour, pas de menu du bas ; ordinateur : « Réglages » `aria-current` ; fr et ar | e2e |
+| T034-02 | entrées | ligne « Votre compte » de P9 (« {nom} · {métier} » ou le nom seul) ; nom en bas du menu de côté, lu « {nom}, votre compte » | e2e (QA : contre-épreuve, fin du nom lu retirée → échec fr et ar) |
+| T034-03 | lien inchangé, effets (CA2, CA3) | `slug` inchangé ; `/{slug}` et `og:title` portent le nouveau nom ; champs ajoutés au formulaire (`slug`, `theme`, `locale`, `id`, `userId`, `professionalId` de B) sans effet | intégration + e2e (QA : contre-épreuve, `professionalId` lu du formulaire → échec) |
+| T034-04 | cloisonnement (CA4) | A ne modifie que lui ; B intact | intégration + e2e |
+| T034-05 | validation (CA5) | nom vide / trop court / trop long, métier trop long : messages de P2, focus, `aria-invalid`, aucune requête ; **refait par le serveur** (sans JavaScript, nom vide refusé) ; champ bloqué à 60, compteur | unitaire + e2e (QA : contre-épreuve, validation du serveur retirée → échec) |
+| T034-06 | sans changement | retour à `/pro/reglages` sans message, rien d'écrit (aux espaces près) | unitaire + e2e (QA : contre-épreuve, écriture forcée → échec) |
+| T034-07 | envoi | changement → `?enregistre=compte`, message `role="status"` focalisé ; échec de la base → `saveFailed`, saisie gardée, journal sans le nom ; hors ligne → encadré, rien ne part ; double envoi → une seule requête, « Enregistrement… », champs en lecture seule ; sans JavaScript | unitaire + intégration + e2e |
+| T034-08 | CSRF | envoi rejoué avec une autre origine (`Origin`) → refusé (erreur), rien d'écrit ; le même envoi depuis le site → 303 | e2e (QA) |
+| T034-09 | accessibilité, disposition | axe sans violation bloquante, 3 thèmes × fr/ar ; 320 px et police 200 % sans défilement de côté (fr, ar) ; 200 % sur ordinateur | e2e + captures |
+| T034-10 | garde | sans session, `/pro/reglages/compte` → P1 | e2e |
+
+Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; lecteur d'écran réel ; échec de la base en e2e (unitaire et intégration seulement) ; rappels WhatsApp réels avec le nouveau nom (lecture du code : `reminder-dispatch.ts` lit `displayName` à l'envoi) ; arabe non relu par un locuteur natif.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

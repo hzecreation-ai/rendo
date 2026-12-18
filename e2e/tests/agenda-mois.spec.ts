@@ -444,6 +444,8 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
       page.getByRole("link", { name: "Clients", exact: true }),
       page.getByRole("link", { name: t.navLink, exact: true }),
       page.getByRole("link", { name: t.navSettings, exact: true }),
+      // Nom en bas du menu de côté, vers « Votre compte » (ticket 034).
+      page.getByRole("link", { name: /, votre compte$/ }),
       ui.openLink(page),
       ui.view(page, "day"),
       ui.view(page, "week"),

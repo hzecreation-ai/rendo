@@ -1,0 +1,17 @@
+{
+  "pageTitle": "Votre compte · Rendo",
+  "title": "Votre compte",
+  "intro": "Vos clients voient votre nom et votre métier sur votre page et dans leurs rappels.",
+  "linkUnchanged": "Votre lien ne change pas\u00A0: {link}. Les messages déjà envoyés à vos clients gardent l'ancien nom.",
+  "save": "Enregistrer",
+  "saved": "Vos changements sont enregistrés.",
+  "error": {
+    "saveFailed": "Vos changements n'ont pas pu être enregistrés. Réessayez dans un instant."
+  },
+  "login": {
+    "title": "Pour vous connecter",
+    "email": "Adresse e-mail",
+    "phone": "Numéro WhatsApp",
+    "private": "Vos clients ne les voient pas."
+  }
+}
