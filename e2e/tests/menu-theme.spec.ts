@@ -336,6 +336,92 @@ test.describe("P10 : clavier, échecs, retour sans appliquer", () => {
     await expectSpaceTheme(page, "INK");
   });
 
+  // Ajouts QA (18/12/2026) : garde-fous du serveur de l'action (double appui, origine, session).
+  test("double appui pendant l'envoi : une seule requête, « Application du thème… », aria-busy", async ({
+    page,
+  }) => {
+    const { slug } = await openTheme(page);
+    await waitForHydration(page);
+    await ui.card(page, "INK").click();
+    let posts = 0;
+    await page.route(`**${THEME_PATH}`, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      posts += 1;
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.continue();
+    });
+    await ui.apply(page).click();
+    const busy = page.getByRole("button", { name: /Application du thème…/ });
+    await expect(busy).toBeVisible();
+    await expect(page.locator("form[aria-busy=true]")).toHaveCount(1);
+    await busy.click({ force: true });
+    await busy.press("Enter").catch(() => {});
+    await expect(page.getByText(TEXT.fr.applied(TEXT.fr.names.INK))).toBeVisible();
+    expect(posts).toBe(1);
+    expect(storedTheme(slug)).toBe("INK");
+  });
+
+  test("envoi rejoué depuis un autre site ou sans session : refusé, rien n'est écrit ; le vrai envoi passe", async ({
+    page,
+    baseURL,
+  }) => {
+    const { slug } = await openTheme(page);
+    await waitForHydration(page);
+    // L'appel de l'action est capturé puis arrêté, et rejoué hors du navigateur (Playwright ne sait pas changer
+    // l'en-tête Origin d'une requête du navigateur).
+    let captured: { headers: Record<string, string>; body: string | null } | null = null;
+    await page.route(`**${THEME_PATH}`, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      captured = { headers: route.request().headers(), body: route.request().postData() };
+      await route.abort();
+    });
+    await ui.card(page, "INK").click();
+    await ui.apply(page).click();
+    await expect.poll(() => captured).not.toBeNull();
+    const request = captured as unknown as { headers: Record<string, string>; body: string | null };
+    const cookie = (await page.context().cookies()).map(({ name, value }) => `${name}=${value}`).join("; ");
+    const replay = (headers: Record<string, string>) =>
+      fetch(`${baseURL}${THEME_PATH}`, {
+        method: "POST",
+        headers: { ...request.headers, ...headers },
+        body: request.body,
+        redirect: "manual",
+      });
+
+    await replay({ cookie, origin: "https://pirate.example" });
+    expect(storedTheme(slug)).toBe("CLAY");
+    await replay({ cookie: "", origin: new URL(baseURL!).origin });
+    expect(storedTheme(slug)).toBe("CLAY");
+    // Contre-épreuve : le même envoi, depuis le site et avec la session, est accepté.
+    const genuine = await replay({ cookie, origin: new URL(baseURL!).origin });
+    expect(genuine.status).toBe(200);
+    expect(storedTheme(slug)).toBe("INK");
+  });
+
+  test("l'image d'aperçu du lien change d'adresse avec le thème (ticket 017 ; maquette P10, partie 10)", async ({
+    page,
+    request,
+  }) => {
+    const { slug } = await openTheme(page);
+    const imageOf = async () => {
+      const response = await request.get(`/${slug}`);
+      const html = await response.text();
+      return /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? null;
+    };
+    const before = await imageOf();
+    expect(before).not.toBeNull();
+    await waitForHydration(page);
+    await ui.card(page, "INK").click();
+    await ui.apply(page).click();
+    await expect(page.getByText(TEXT.fr.applied(TEXT.fr.names.INK))).toBeVisible();
+    const after = await imageOf();
+    expect(after).not.toBeNull();
+    expect(after).not.toBe(before);
+    const image = await request.get(new URL(after!).pathname);
+    expect(image.status()).toBe(200);
+    expect(image.headers()["content-type"]).toBe("image/png");
+  });
+
   test("valeur hors liste envoyée à la main : refusée, thème inchangé (CA2)", async ({ page }) => {
     const { slug } = await openTheme(page);
     await waitForHydration(page);
