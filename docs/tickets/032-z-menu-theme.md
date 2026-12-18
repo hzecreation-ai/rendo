@@ -1,6 +1,6 @@
 # Ticket 032-z — Rendre visible les thèmes : menu « Thème » dans les Réglages (écran P10)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : 032
@@ -83,13 +83,42 @@ Aucune.
 - 2026-12-18, PO : « Vos clients le verront à leur prochaine visite » reste juste parce que le cache de `/{slug}` est invalidé (CA3). L'aperçu d'un lien **déjà partagé** dans une conversation WhatsApp peut garder l'ancienne image : WhatsApp la garde en mémoire, on n'y peut rien ; le texte ne promet rien à ce sujet.
 - 2026-12-18, PO : clés `pro.theme.*` de `themes.md` renommées en `proTheme.*` (voir « Textes exacts ») ; le designer reporte le renommage dans `themes.md` partie 6 à sa prochaine mise à jour (le ticket fait foi).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 18/12/2026)
+
+### Ce qui est fait
+- **Ligne « Thème » des Réglages (P9)** : dans « Votre activité », après « Votre lien », par `SettingsRow` (icône palette de la maquette P9) ; valeur : `proTheme.name.<thème actuel>` ; ouvre `/pro/reglages/theme`.
+- **Écran P10** (CA1, CA5) : écran secondaire des Réglages (flèche « Retour aux réglages » et pas de menu du bas sur téléphone ; lien « Réglages » au-dessus du titre sur ordinateur). Trois cartes dans un `fieldset` avec `legend` cachée ; chaque carte est un `label` avec un bouton radio caché (nom lu : « Argile Thème actuel », description lue à part), une miniature de la page C1 (initiales, nom, métier, « Choisissez un créneau », jours, heures, dans la langue de l'interface) dessinée dans son thème, le nom écrit, la phrase, l'étiquette « Thème actuel », une coche pleine et un bord épais sur la carte cochée. Ordinateur : grand aperçu à droite (`role="img"`, `proTheme.preview.alt`, sans `aria-live`) ; il passe sous la liste quand la place manque (police très grande).
+- **Une action** : « Appliquer ce thème » seulement si la carte cochée n'est pas le thème actuel, sinon « C'est votre thème actuel. ». Cocher ne change que l'aperçu ; quitter n'enregistre rien.
+- **Appliquer** (CA2, CA3, CA4) : action serveur `applyThemeAction` ; le professionnel vient de la session, le formulaire n'envoie que le thème ; valeur hors liste refusée (`proTheme.error`) ; écriture par `forProfessional(…).updateProfile({ theme })` ; puis `revalidatePath("/pro", "layout")` et `revalidatePath("/{slug}")`. La réponse porte l'espace recalculé : `data-theme`, la couleur de barre et le fond de la page changent **sans rechargement** ; message vert `proTheme.applied` avec le focus. Pendant l'envoi : `proTheme.applying`, `aria-busy`, second appui sans effet. Hors ligne : `common.offline`, rien n'est envoyé. Réponse perdue (coupure réseau) : `proTheme.error`, le choix reste coché.
+- **CA6** : aucun test « aucune route ne modifie le thème » n'existait dans le code (seulement la phrase de la fiche parent) ; les tests de ce ticket le remplacent (`theme-services.int.test.ts` : seul le thème de A change, B intact, valeur hors liste refusée ; e2e). Le commentaire « en attendant le menu Thème » de `e2e/tests/helpers/database.ts` est laissé (le raccourci SQL reste utile aux autres tests).
+
+### Écart d'architecture signalé (petit, à valider par l'architecte)
+CA1 demande « chaque aperçu sous son propre `ThemeScope` », mais la règle du 032-b est « un seul `ThemeScope` par page » (et `ThemeScope` pose une balise `theme-color` ; `:root:has([data-theme=…])` aurait aussi changé le fond de `<html>` selon la dernière miniature). Choix fait :
+- nouveau composant `components/theme-preview-scope.tsx` (`ThemePreviewScope`) : pose `data-theme` et `data-theme-preview`, **sans** `theme-color` ;
+- dans les quatre fichiers de thème, le bloc de `<html>` devient `:root:has([data-theme="…"]:not(:where([data-theme-preview])))`. Le `:where` est indispensable : sans lui, Lightning CSS regroupe les deux sélecteurs dans un `:is()` plus lourd, qui passait devant `[data-theme="ink"]:lang(ar)` (vu par le test des polices d'Encre et de l'identité en arabe, corrigé) ;
+- tests adaptés : `theme-tokens.test.ts` (sélecteur attendu), `theme-scope-placement.test.ts` (l'aperçu ne pose ni `meta` ni `ThemeScope`), `singleThemeOf` (e2e) ignore les aperçus.
 
 ### Fichiers modifiés
+- Nouveaux : `apps/web/src/app/(app)/pro/(espace)/reglages/theme/` (`page.tsx`, `actions.ts`, `theme-picker.tsx`, `client-page-preview.tsx`) ; `apps/web/src/pro-theme/theme-flow.ts` (+ `theme-flow.test.ts`), `theme-services.ts` (+ `theme-services.int.test.ts`) ; `apps/web/src/components/theme-preview-scope.tsx` ; `packages/i18n/src/messages/{fr,ar}/proTheme.json` ; `e2e/tests/menu-theme.spec.ts`, `e2e/tests/captures-032z.spec.ts`.
+- Modifiés : `apps/web/src/app/(app)/pro/(espace)/reglages/page.tsx` (ligne « Thème ») ; `apps/web/src/auth/paths.ts` (`PRO_THEME_PATH`) ; `apps/web/src/components/ui/icons.tsx` (`PaletteIcon`) ; `apps/web/src/styles/themes/{clay,night-saffron,ink,brand}.css` et `theme-tokens.test.ts` ; `apps/web/src/theme-scope-placement.test.ts` ; `packages/i18n/src/messages/index.ts`, `{fr,ar}/proSettings.json` (`proSettings.theme.label`) ; `e2e/tests/support/page-checks.ts` ; `e2e/tests/reglages.spec.ts` (ordre au clavier : la ligne « Thème » s'ajoute).
+
+### Résultat de la suite (18/12/2026)
+- `pnpm check` : vert. Tests unitaires et d'intégration : racine 71, i18n 165, domain 525, integrations 130, db 252, web 670, jobs 40 = **1 853 réussis**, 0 échec.
+- E2E (consigne : seulement les tests liés, `E2E_PORT=3431`, quatre projets) : `menu-theme reglages theme-du-professionnel themes.spec votre-compte adresse-inconnue elements-de-base lien-de-langue` : **571 réussis, 101 sautés, 0 échec** ; après la dernière retouche de mise en page, `menu-theme` + captures : 96 réussis, 44 sautés (captures hors Chromium, petit écran / ordinateur selon le projet, clavier sous Safari). `pnpm test:e2e` complet **non lancé** (consigne).
 
 ### Comment tester
+1. `pnpm check` puis `E2E_PORT=3431 pnpm --filter @rdv/e2e exec playwright test menu-theme reglages` (après `pnpm --filter @rdv/web build:e2e`).
+2. À la main : `pnpm dev`, se connecter, Réglages → « Thème » ; cocher « Encre » (seul l'aperçu change), « Appliquer ce thème » (tout l'espace passe en Encre sans recharger) ; ouvrir `/{votre-lien}` : en Encre.
+3. Captures : `CAPTURES_DIR=<dossier> pnpm exec playwright test captures-032z --project=chromium-phone --project=chromium-desktop` depuis `e2e/`. Faites dans `docs/captures/032-z/` (non versionné, 28 images) : P10 dans les trois thèmes × fr/ar × téléphone/ordinateur ; Encre cochée sur un espace en Argile ; juste après « Appliquer » ; ligne « Thème » de P9 ; 320 px à 200 % (fr, ar) ; ordinateur à 200 %. **À faire valider par le porteur.**
 
 ### Points d'attention pour la revue
+- Écart `ThemePreviewScope` ci-dessus : avis de l'architecte attendu.
+- **Polices** : les miniatures font télécharger les polices des deux autres thèmes sur P10 (prévu par la maquette) ; je n'ai pas limité au seul poids 600 (`themes.md` 7.6) : Cairo, Readex Pro et Plex Sans sont un seul fichier variable ; seule Plex Sans Arabic (Encre, arabe) charge deux graisses. Poids non mesuré.
+- **Sans JavaScript** : P10 ne marche pas (le bouton n'apparaît qu'en changeant de carte ; l'envoi passe par le script, car l'envoi natif de React remet le formulaire à zéro et décochait la carte choisie). La ligne de P9 et l'arrivée sur P10 s'affichent sans script.
+- Le message vert reste affiché si l'on coche ensuite une autre carte (jusqu'au prochain envoi ou au départ de l'écran).
+- Jours et heures des miniatures : exemple fixe (lun. 21 – jeu. 24, 9 h 45…), pas les vrais créneaux.
+- À 1 280 px avec la police à 200 %, l'ordinateur prend la mise en page du téléphone (règle commune du cadre à 56 em) : pas de grand aperçu ; il revient, sous la liste, sur un écran plus large.
+- **Non vérifié sur l'appareil du porteur** (téléphone Android, appli) ni dans un vrai Safari d'iPhone ; mode sombre forcé non vérifié ; arabe non relu par un locuteur natif.
 
 ## Revue + QA (JJ/MM/AAAA)
 
