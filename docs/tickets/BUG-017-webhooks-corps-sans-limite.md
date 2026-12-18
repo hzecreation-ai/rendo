@@ -1,6 +1,6 @@
 # BUG-017 — Les webhooks WhatsApp et LiveKit lisent le corps en entier, sans borne de taille, avant la signature
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : corrigé — fusionné dans develop (2026-12-18, PR #69)
 - **Gravité** : majeure (sécurité : un envoi énorme et non signé peut saturer la mémoire du serveur)
 - **Trouvé le** : 18/12/2026, par la QA du ticket 021-d (déjà relevé, sans fiche, à la QA du 022-b)
 - **Tickets liés** : 021-d, 022-b, 021-z
