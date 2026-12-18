@@ -101,6 +101,7 @@ export {
   type NewBookingReminder,
   type NewWeeklyAvailability,
   type ProAppointmentDetail,
+  type ProAppointmentMessage,
   type ProCancellationOutcome,
   type ProfessionalProfileChanges,
   type ProfessionalScope,

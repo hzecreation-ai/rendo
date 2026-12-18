@@ -1,16 +1,18 @@
 import Link from "next/link";
+import { initialsOf } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ComponentType, ReactNode, SVGProps } from "react";
-import { PRO_CLIENTS_PATH, PRO_HOME_PATH, PRO_LINK_PATH } from "../../../../auth/paths";
+import { PRO_CLIENTS_PATH, PRO_HOME_PATH, PRO_LINK_PATH, PRO_SETTINGS_PATH } from "../../../../auth/paths";
+import { getSessionUser } from "../../../../auth/server";
 import { ProductLogo } from "../../../../components/product-logo";
-import { BackIcon, CalendarIcon, LinkIcon, PersonIcon } from "../../../../components/ui/icons";
+import { BackIcon, CalendarIcon, LinkIcon, PersonIcon, SettingsIcon } from "../../../../components/ui/icons";
+import { getProfessionalOfUser } from "../../../../server/request-professional";
 import { CompactMenu } from "./compact-menu";
-import { SignOutButton } from "./sign-out-button";
 import { TabBarHeight } from "./tab-bar-height";
 
 /** Entrée du menu de l'écran affiché (`aria-current="page"`). */
-export type ProMenuEntry = "agenda" | "clients" | "link";
+export type ProMenuEntry = "agenda" | "clients" | "link" | "settings";
 
 /**
  * Écran secondaire (P6, ticket 018 ; maquette P6, partie 2.2) : sur téléphone, une barre du haut avec la flèche
@@ -54,14 +56,26 @@ const TAB_ENTRY_CLASSES =
   "text-small leading-tight text-text-muted aria-[current=page]:font-semibold aria-[current=page]:text-primary-text";
 
 /**
+ * Professionnel connecté, pour le bas du menu : même lecture que la garde de la page et le thème de la mise en
+ * page (`cache` de React), donc sans requête de plus.
+ */
+async function readOwner(): Promise<{ displayName: string } | null> {
+  const user = await getSessionUser();
+  return user ? getProfessionalOfUser(user.id) : null;
+}
+
+/**
  * Cadre des écrans de l'espace du professionnel, une fois la mise en route finie : partagé par l'agenda (groupe
  * `(menu)`) et par P4 « Votre lien » (ticket 011), qui vit hors du groupe pour garder son adresse `/pro/lien`.
  *
- * Menu du professionnel (ticket 016-a, CA11 ; maquette P5, partie 2.7) : Agenda, Clients (ticket 019), Votre lien
- * (Réglages s'ajoutera avec le ticket 020) ; sur le côté sur ordinateur, en bas sur téléphone (après le contenu
+ * Menu du professionnel (ticket 016-a, CA11 ; maquette P5, partie 2.7) : Agenda, Clients (ticket 019), Votre lien,
+ * Réglages (ticket 020) ; sur le côté sur ordinateur, en bas sur téléphone (après le contenu
  * dans l'ordre de lecture), « Menu » en haut sur très petit écran. Le logo de Rendo ramène à l'agenda (ticket 011-b,
- * CA6 : le site ajouté à l'écran d'accueil d'un iPhone n'a pas de bouton « retour »). « Se déconnecter » reste
- * accessible partout (provisoire : il rejoint les Réglages au ticket 020).
+ * CA6 : le site ajouté à l'écran d'accueil d'un iPhone n'a pas de bouton « retour »).
+ *
+ * Bas du menu de côté (ticket 020, décision 50) : les initiales et le nom du professionnel. « Se déconnecter »
+ * n'est plus que dans les Réglages. Le nom reste un simple texte jusqu'au ticket 034, qui en fait un lien vers
+ * « Votre compte » (`proNav.accountLabel`).
  */
 export async function ProMenuFrame({
   current,
@@ -72,17 +86,19 @@ export async function ProMenuFrame({
   children: ReactNode;
   secondary?: SecondaryScreen;
 }) {
-  const [t, tNav, tProduct, requestLocale] = await Promise.all([
+  const [t, tNav, tProduct, requestLocale, owner] = await Promise.all([
     getTranslations("proSpace"),
     getTranslations("proNav"),
     getTranslations("product"),
     getLocale(),
+    readOwner(),
   ]);
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
   const items: MenuItem[] = [
     { key: "agenda", href: PRO_HOME_PATH, label: tNav("agenda"), Icon: CalendarIcon },
     { key: "clients", href: PRO_CLIENTS_PATH, label: tNav("clients"), Icon: PersonIcon },
     { key: "link", href: PRO_LINK_PATH, label: tNav("link"), Icon: LinkIcon },
+    { key: "settings", href: PRO_SETTINGS_PATH, label: tNav("settings"), Icon: SettingsIcon },
   ];
   const currentOf = (item: MenuItem) => (item.key === current ? ("page" as const) : undefined);
 
@@ -152,7 +168,20 @@ export async function ProMenuFrame({
                 </ul>
               </nav>
             </CompactMenu>
-            <SignOutButton label={t("signOut")} />
+            {owner ? (
+              <p className="hidden min-h-14 min-w-0 items-center gap-2.5 px-2.5 text-message @min-[56em]/frame:flex">
+                <span
+                  aria-hidden="true"
+                  dir="auto"
+                  className="grid size-[2.25em] shrink-0 place-items-center rounded-avatar bg-avatar-bg text-small font-semibold text-avatar-text"
+                >
+                  {initialsOf(owner.displayName)}
+                </span>
+                <bdi dir="auto" className="min-w-0 [overflow-wrap:anywhere]">
+                  {owner.displayName}
+                </bdi>
+              </p>
+            ) : null}
           </div>
         </header>
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>

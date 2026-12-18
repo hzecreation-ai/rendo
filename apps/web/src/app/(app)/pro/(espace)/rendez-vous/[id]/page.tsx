@@ -11,6 +11,7 @@ import {
   getCalendarDay,
   getProAppointmentState,
   getVideoJoinState,
+  isMessageFailureShown,
   isVideoOpeningDayBefore,
 } from "@rdv/domain";
 import { buildCancelledByProMessage, textDirection } from "@rdv/i18n";
@@ -21,6 +22,7 @@ import { type ComponentType, type SVGProps, cache } from "react";
 import { PRO_HOME_PATH } from "../../../../../../auth/paths";
 import { buttonClassName } from "../../../../../../components/ui/button";
 import {
+  AlertIcon,
   BackIcon,
   CalendarIcon,
   ChatIcon,
@@ -40,6 +42,7 @@ import {
   CancelProvider,
   ProAppointmentActions,
 } from "../../../../../../pro-appointment/cancel-controls";
+import { MessagesCard } from "../../../../../../pro-appointment/messages-card";
 import {
   CONFIRM_PARAM,
   OUTCOME_PARAM,
@@ -53,6 +56,7 @@ import {
   readCancelNotice,
   withParam,
 } from "../../../../../../pro-appointment/pro-appointment-flow";
+import { RefreshOnReturn } from "../../../../../../pro-appointment/refresh-on-return";
 import { agendaScopeOf, requestLocale } from "../../../../../../server/agenda/agenda-request-context";
 import { areRemindersVisible, isVideoVisible } from "../../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
@@ -143,6 +147,18 @@ const CARD_CLASSES =
   "contents @min-[56em]/frame:flex @min-[56em]/frame:flex-col @min-[56em]/frame:gap-2.5 " +
   "@min-[56em]/frame:rounded-card @min-[56em]/frame:border @min-[56em]/frame:border-border " +
   "@min-[56em]/frame:bg-surface @min-[56em]/frame:p-5 @min-[56em]/frame:shadow-card";
+/*
+ * Interrupteur `REMINDERS_VISIBLE` allumé (ticket 021-f ; maquette P6, 2.1 et 2.2) : sur ordinateur, les cartes
+ * « Rendez-vous » et « Client » s'empilent à gauche et la carte « Messages WhatsApp » prend la colonne de droite ;
+ * sur téléphone, la carte commune, puis la carte « Messages WhatsApp », puis « Réservé le… » en petit.
+ */
+const LAYOUT_WITH_MESSAGES_CLASSES =
+  "flex flex-col gap-4 @min-[56em]/frame:grid @min-[56em]/frame:grid-cols-2 @min-[56em]/frame:items-start " +
+  "@min-[56em]/frame:gap-5";
+const STACKED_CARDS_CLASSES =
+  "flex flex-col gap-2.5 rounded-card border border-border bg-surface p-4 shadow-card " +
+  "@min-[56em]/frame:gap-5 @min-[56em]/frame:border-0 @min-[56em]/frame:bg-transparent @min-[56em]/frame:p-0 " +
+  "@min-[56em]/frame:shadow-none";
 /** Titres des cartes : sur ordinateur seulement (ils nomment quand même leur section, par `aria-labelledby`). */
 const CARD_TITLE_CLASSES = "hidden text-[1.0625em] font-semibold @min-[56em]/frame:block";
 
@@ -154,7 +170,8 @@ const CARD_TITLE_CLASSES = "hidden text-[1.0625em] font-semibold @min-[56em]/fra
  *
  * Interrupteur `REMINDERS_VISIBLE` (S-046) : allumé, la confirmation montre le message WhatsApp exact que le client
  * recevra ; éteint (défaut), elle demande au professionnel de prévenir son client lui-même. La carte « Messages
- * WhatsApp » viendra au ticket 021-f.
+ * WhatsApp » (ticket 021-f) : seulement allumé, avec l'étiquette « Message en échec » et la mise à jour au retour
+ * sur l'onglet.
  *
  * Visio (ticket 022-d ; maquette `c5-visio.md`, partie 2.5, planches 6d à 6f), seulement avec l'interrupteur
  * `VIDEO_VISIBLE` allumé : avant l'ouverture, « La visio ouvrira à {heure}, sur cette page. » dans la carte
@@ -223,6 +240,8 @@ export default async function ProAppointmentPage({
   });
   const client = detail.displayName;
   const remindersVisible = areRemindersVisible();
+  // Ticket 021-f : étiquette « Message en échec » sous le nom, comme sur la ligne de l'agenda (CA1).
+  const showMessageFailed = remindersVisible && isMessageFailureShown(detail, now);
   // Retour à l'agenda sur la période du rendez-vous ; l'affichage est celui retenu par l'appareil (cookie).
   // Ouvert depuis une fiche client (ticket 019, `?depuis=client`) : retour à cette fiche.
   const fromClient = isOpenedFromClient(query);
@@ -332,6 +351,12 @@ export default async function ProAppointmentPage({
                     {tAgenda("videoOpenNow")}
                   </span>
                 ) : null}
+                {showMessageFailed ? (
+                  <span data-message-failed="" className={`${TAG_CLASSES} bg-danger-bg text-danger`}>
+                    <AlertIcon className="@max-[20em]/frame:hidden" />
+                    {tAgenda("messageFailed")}
+                  </span>
+                ) : null}
                 {state.isPast ? (
                   <span className={`${TAG_CLASSES} bg-cancelled-bg text-cancelled`}>
                     <ClockIcon className="@max-[20em]/frame:hidden" />
@@ -362,73 +387,90 @@ export default async function ProAppointmentPage({
           {state.isInProgress && notice !== "started" && !isVideoOpen ? (
             <Message variant="info">{t("started")}</Message>
           ) : null}
-          <div className={CARDS_CLASSES}>
-            <section aria-labelledby="p6-appointment" className={CARD_CLASSES}>
-              <h2 id="p6-appointment" className={CARD_TITLE_CLASSES}>
-                {t("section.appointment")}
-              </h2>
-              <p className={LINE_CLASSES}>
-                <CalendarIcon className={ICON_CLASSES} />
-                <strong className="font-semibold">{dayTitle}</strong>
-              </p>
-              <p className={LINE_CLASSES}>
-                <ClockIcon className={ICON_CLASSES} />
-                {/* Arabe : la plage reste écrite de gauche à droite, début à gauche (comme l'agenda). */}
-                <strong className="font-semibold">
-                  <bdi dir={locale === "ar" ? "ltr" : undefined}>{tAgenda("timeRange", { start, end })}</bdi>
-                </strong>
-              </p>
-              <p className={LINE_CLASSES}>
-                <ModeIcon className={ICON_CLASSES} />
-                <strong className="font-semibold">
-                  {tMode(detail.mode === "VIDEO" ? "video" : "inPerson")}
-                </strong>
-              </p>
-              {video ? (
-                <VideoJoinLine
-                  msUntilOpen={video.kind === "OPENS_LATER" ? video.msUntilOpen : null}
-                  msUntilClose={video.kind === "OPENS_LATER" ? video.msUntilClose : null}
-                  iconClassName="@max-[20em]/frame:hidden"
+          {/* Interrupteur éteint : disposition du ticket 018 (deux cartes côte à côte sur ordinateur). */}
+          <div className={remindersVisible ? LAYOUT_WITH_MESSAGES_CLASSES : "contents"}>
+            <div className={remindersVisible ? STACKED_CARDS_CLASSES : CARDS_CLASSES}>
+              <section aria-labelledby="p6-appointment" className={CARD_CLASSES}>
+                <h2 id="p6-appointment" className={CARD_TITLE_CLASSES}>
+                  {t("section.appointment")}
+                </h2>
+                <p className={LINE_CLASSES}>
+                  <CalendarIcon className={ICON_CLASSES} />
+                  <strong className="font-semibold">{dayTitle}</strong>
+                </p>
+                <p className={LINE_CLASSES}>
+                  <ClockIcon className={ICON_CLASSES} />
+                  {/* Arabe : la plage reste écrite de gauche à droite, début à gauche (comme l'agenda). */}
+                  <strong className="font-semibold">
+                    <bdi dir={locale === "ar" ? "ltr" : undefined}>
+                      {tAgenda("timeRange", { start, end })}
+                    </bdi>
+                  </strong>
+                </p>
+                <p className={LINE_CLASSES}>
+                  <ModeIcon className={ICON_CLASSES} />
+                  <strong className="font-semibold">
+                    {tMode(detail.mode === "VIDEO" ? "video" : "inPerson")}
+                  </strong>
+                </p>
+                {video ? (
+                  <VideoJoinLine
+                    msUntilOpen={video.kind === "OPENS_LATER" ? video.msUntilOpen : null}
+                    msUntilClose={video.kind === "OPENS_LATER" ? video.msUntilClose : null}
+                    iconClassName="@max-[20em]/frame:hidden"
+                  >
+                    {video.kind === "OPEN"
+                      ? tAppointment("videoOpenNow")
+                      : tAppointment(
+                          isVideoOpeningDayBefore(detail, video.opensAt, timeZone)
+                            ? "videoOpensAtDayBefore"
+                            : "videoOpensAt",
+                          { time: time(video.opensAt) },
+                        )}
+                  </VideoJoinLine>
+                ) : null}
+                <p
+                  className={`order-last text-small text-text-muted @min-[56em]/frame:order-none ${remindersVisible ? "hidden @min-[56em]/frame:block" : ""}`}
                 >
-                  {video.kind === "OPEN"
-                    ? tAppointment("videoOpenNow")
-                    : tAppointment(
-                        isVideoOpeningDayBefore(detail, video.opensAt, timeZone)
-                          ? "videoOpensAtDayBefore"
-                          : "videoOpensAt",
-                        { time: time(video.opensAt) },
-                      )}
-                </VideoJoinLine>
-              ) : null}
-              <p className="order-last text-small text-text-muted @min-[56em]/frame:order-none">
-                {t("bookedAt", bookedAt)}
-              </p>
-            </section>
-            <section aria-labelledby="p6-client" className={CARD_CLASSES}>
-              <h2 id="p6-client" className={CARD_TITLE_CLASSES}>
-                {t("section.client")}
-              </h2>
-              <p className={`${LINE_CLASSES} hidden @min-[56em]/frame:flex`}>
-                <PersonIcon className={ICON_CLASSES} />
-                <strong className="font-semibold">
-                  <bdi>{client}</bdi>
-                </strong>
-              </p>
-              <p className={LINE_CLASSES}>
-                <ChatIcon className={ICON_CLASSES} />
-                <span>
-                  <span className="sr-only">{`${t("phoneLabel")} `}</span>
-                  {/* Numéro entier, de gauche à droite aussi en arabe (CA5). */}
-                  <span dir="ltr" data-client-phone="" className="font-semibold [unicode-bidi:isolate]">
-                    {formatClientPhone(detail.phoneE164)}
+                  {t("bookedAt", bookedAt)}
+                </p>
+              </section>
+              <section aria-labelledby="p6-client" className={CARD_CLASSES}>
+                <h2 id="p6-client" className={CARD_TITLE_CLASSES}>
+                  {t("section.client")}
+                </h2>
+                <p className={`${LINE_CLASSES} hidden @min-[56em]/frame:flex`}>
+                  <PersonIcon className={ICON_CLASSES} />
+                  <strong className="font-semibold">
+                    <bdi>{client}</bdi>
+                  </strong>
+                </p>
+                <p className={LINE_CLASSES}>
+                  <ChatIcon className={ICON_CLASSES} />
+                  <span>
+                    <span className="sr-only">{`${t("phoneLabel")} `}</span>
+                    {/* Numéro entier, de gauche à droite aussi en arabe (CA5). */}
+                    <span dir="ltr" data-client-phone="" className="font-semibold [unicode-bidi:isolate]">
+                      {formatClientPhone(detail.phoneE164)}
+                    </span>
                   </span>
-                </span>
-              </p>
-              <a href={proClientPath(detail.clientId)} className={`${TEXT_LINK_CLASSES} -ms-1`}>
-                {t("openClient")}
-                <NextIcon className="rtl:-scale-x-100" />
-              </a>
-            </section>
+                </p>
+                <a href={proClientPath(detail.clientId)} className={`${TEXT_LINK_CLASSES} -ms-1`}>
+                  {t("openClient")}
+                  <NextIcon className="rtl:-scale-x-100" />
+                </a>
+              </section>
+            </div>
+            {remindersVisible ? (
+              <>
+                <MessagesCard detail={detail} timeZone={timeZone} locale={locale} />
+                {/* Téléphone : « Réservé le… » sous la carte des messages (maquette, planche 2a). */}
+                <p className="text-small text-text-muted @min-[56em]/frame:hidden">
+                  {t("bookedAt", bookedAt)}
+                </p>
+                <RefreshOnReturn />
+              </>
+            ) : null}
           </div>
           <ProAppointmentActions cancel={cancelLink} joinVideo={joinVideoLink} placement="bar" />
         </CancelProvider>

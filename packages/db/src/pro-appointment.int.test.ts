@@ -121,6 +121,35 @@ describe("getProAppointment", () => {
     });
   });
 
+  it("rend l'instant de la confirmation et chaque message avec son état (ticket 021-f)", async () => {
+    const created = await appointment(a, {
+      status: "CONFIRMED",
+      reminders: [
+        { kind: "DAY_BEFORE", status: "FAILED", locale: "fr" },
+        { kind: "HOUR_BEFORE", status: "PLANNED", locale: "fr" },
+      ],
+    });
+    const confirmedAt = beforeStart(600);
+    const sentAt = beforeStart(1439);
+    await db.appointment.update({ where: { id: created.id }, data: { confirmedAt } });
+    await db.reminder.updateMany({
+      where: { appointmentId: created.id, kind: "DAY_BEFORE" },
+      data: { sentAt, errorCode: "NOT_ON_WHATSAPP" },
+    });
+    const detail = await a.scope.getProAppointment(created.id);
+    expect(detail?.confirmedAt).toEqual(confirmedAt);
+    expect([...(detail?.messages ?? [])].sort((x, y) => x.kind.localeCompare(y.kind))).toEqual([
+      {
+        kind: "DAY_BEFORE",
+        status: "FAILED",
+        dueAt: beforeStart(1440),
+        sentAt,
+        errorCode: "NOT_ON_WHATSAPP",
+      },
+      { kind: "HOUR_BEFORE", status: "PLANNED", dueAt: beforeStart(60), sentAt: null, errorCode: null },
+    ]);
+  });
+
   it("A ne voit rien de B : même réponse qu'un identifiant inconnu (CA4)", async () => {
     const theirs = await appointment(b);
     expect(await a.scope.getProAppointment(theirs.id)).toBeNull();

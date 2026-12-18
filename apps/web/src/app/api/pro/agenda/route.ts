@@ -6,7 +6,7 @@ import {
   readAgendaRequest,
   requestLocale,
 } from "../../../../server/agenda/agenda-request-context";
-import { isVideoVisible } from "../../../../server/feature-flags";
+import { areRemindersVisible, isVideoVisible } from "../../../../server/feature-flags";
 import { readReadyProForApi } from "../../../../server/pro-guard";
 
 /** Réponse jamais gardée en cache : elle est propre au professionnel connecté et change à chaque réservation. */
@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
       since: boundAgendaSince(searchParams.get("since"), now),
       now,
       isVideoVisible: isVideoVisible(),
+      isRemindersVisible: areRemindersVisible(),
     });
     return NextResponse.json(payload, { headers: NO_STORE });
   } catch (error) {

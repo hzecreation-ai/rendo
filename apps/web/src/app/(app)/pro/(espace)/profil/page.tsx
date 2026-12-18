@@ -34,11 +34,11 @@ export default async function ProProfilePage({
   // Retour depuis P3 (ticket 010) : le profil complet s'ouvre ici au lieu de renvoyer à l'agenda.
   const isBackFromSlots = (await searchParams)[BACK_FROM_SLOTS_PARAM] === BACK_FROM_SLOTS_VALUE;
   const { account } = await requireProfileStep({ isBackFromSlots });
-  const [t, tSetup, tCommon, tSpace, tProduct, requestLocale] = await Promise.all([
+  const [t, tSetup, tCommon, tSettings, tProduct, requestLocale] = await Promise.all([
     getTranslations("proProfile"),
     getTranslations("proSetup"),
     getTranslations("common"),
-    getTranslations("proSpace"),
+    getTranslations("proSettings"),
     getTranslations("product"),
     getLocale(),
   ]);
@@ -92,7 +92,7 @@ export default async function ProProfilePage({
       <SetupHeader
         current={1}
         stepLabel={tSetup("step", { current: 1, total: SETUP_STEP_COUNT, name: tSetup("stepName.profile") })}
-        signOutLabel={tSpace("signOut")}
+        signOutLabel={tSettings("logout.label")}
         productName={tProduct("name")}
         locale={locale}
       />

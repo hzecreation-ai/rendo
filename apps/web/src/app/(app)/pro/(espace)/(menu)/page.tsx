@@ -15,7 +15,7 @@ import {
   readAgendaRequest,
   requestLocale,
 } from "../../../../../server/agenda/agenda-request-context";
-import { isVideoVisible } from "../../../../../server/feature-flags";
+import { areRemindersVisible, isVideoVisible } from "../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../server/pro-guard";
 import { AgendaScreen } from "./agenda-screen";
 
@@ -45,6 +45,7 @@ async function readFirstAgenda(params: AgendaSearchParams): Promise<FirstAgenda>
       since: now,
       now,
       isVideoVisible: isVideoVisible(),
+      isRemindersVisible: areRemindersVisible(),
     });
     return { payload, viewsVisible: request.viewsVisible };
   } catch (error) {

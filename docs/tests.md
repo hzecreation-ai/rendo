@@ -940,11 +940,64 @@ Fichiers : `apps/web/src/app/api/webhooks/whatsapp/route.test.ts` (GET de vérif
 | T021d-06 | statuts (CA5) | `SENT` → `DELIVERED` → `READ`, jamais de retour ; `failed` → `FAILED` + premier code (`UNKNOWN` sans code), définitif ; statuts simultanés → le plus avancé (verrou `FOR UPDATE`) | unitaire + intégration (contre-épreuve ; le cas simultané est probabiliste : rouge 2 fois sur 3 sans verrou) |
 | T021d-07 | message libre (CA6) | trace `INBOUND_TEXT` seule, ni texte ni numéro | intégration |
 | T021d-08 | volume (CA8) | 100 événements dans une requête : tous traités, moins de 10 s ; base injoignable → 500 sans détail | intégration |
-| T021d-09 | taille du corps | corps de plus de 1 Mio → 413 avant lecture complète | **désactivé (BUG-017)** |
+| T021d-09 | taille du corps | corps de plus de 1 Mio → 413 avant lecture complète | unitaire, réactivé par BUG-017 (voir 7.29) |
 
 Non couvert : vrai webhook de Meta (021-z) ; libellés réels des boutons du modèle déposé ; « la trace n'est pas gardée si l'effet échoue » (pas de test qui fait échouer l'effet seul).
 
-### 7.29 Écrans P7 « Vos clients » et P8 « Fiche d'un client » (ticket 019) — périmètre point 6, décisions 9, 16.6, 50 ; S-057 ; architecture 5.2, 7.2 ; maquettes `p7-clients.md`, `p8-fiche-client.md`
+### 7.29 Corps des webhooks WhatsApp et LiveKit borné (BUG-017) — sécurité ; tickets 021-d, 022-b
+Rien de visible. Fichiers : `apps/web/src/server/read-limited-body.test.ts`, `apps/web/src/app/api/webhooks/whatsapp/route.test.ts`, `apps/web/src/app/api/webhooks/livekit/route.test.ts` (sans base : `getDb` remplacé). Bornes : 1 Mio (WhatsApp), 64 Kio (LiveKit).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB017-01 | borne exacte | exactement la borne, signé → 200 ; un octet de plus → 413 `no-store`, journal `BODY_TOO_LARGE`, base jamais ouverte | unitaire (deux routes) |
+| TB017-02 | `Content-Length` trop grand | 413 sans tirer un seul morceau du flux | unitaire (deux routes + lecture bornée) |
+| TB017-03 | envoi « chunked » | lecture arrêtée au premier morceau qui dépasse (17ᵉ de 64 Kio, 5ᵉ de 16 Kio) | unitaire |
+| TB017-04 | `Content-Length` menteur ou illisible | petit annoncé, gros envoyé → refusé à la borne ; `-5`, `abc`, `1e9` ignorés, la lecture bornée décide | unitaire (ajouté par la QA) |
+| TB017-05 | annulation du flux | la source est prévenue (`cancel`) au dépassement | unitaire (ajouté par la QA) |
+| TB017-06 | octets reçus (WhatsApp) | BOM signée → 200 ; BOM + accents + arabe, découpé au milieu d'un caractère → 200 ; UTF-8 invalide signé → 400 | unitaire (le second ajouté par la QA) |
+| TB017-07 | base après la signature | signature fausse, clés absentes → 401, `getDb` jamais appelé | unitaire (deux routes) |
+| TB017-08 | serveur réel | `next start` construit : 200 Mo annoncés ou « chunked » → 413 après moins de 2 Mo reçus, mémoire stable ; `Content-Length` menteur coupé par Node (10 octets lus, reste → 400) | essai manuel de la QA (18/12/2026) |
+
+Contre-épreuves (QA, 18/12/2026) : annulation retirée → TB017-05 rouge ; borne retirée dans la boucle → 10 rouges ; signature sur le texte décodé → 3 rouges ; toutes annulées.
+
+Non couvert : gros envoi sur Render (plateforme devant le serveur) ; vrais webhooks de Meta et de LiveKit (021-z, 022-z).
+
+### 7.30 État des messages WhatsApp sur P6, « Message en échec » sur P5 (ticket 021-f) — périmètre point 4 ; architecture 7.2, 8.1 ; décision 26 ; S-045 ; maquettes `p5-agenda.md`, `p6-rendez-vous.md` (2.4 à 2.6)
+Fichiers : `packages/domain/src/reminders/reminder-display.test.ts`, `packages/db/src/agenda-scope.int.test.ts`, `packages/db/src/pro-appointment.int.test.ts`, `apps/web/src/server/agenda/load-agenda.test.ts`, `apps/web/src/app/(app)/pro/(espace)/(menu)/agenda-message-failed.test.tsx` (rendu serveur de la ligne et de la grille), `e2e/tests/etat-des-rappels.spec.ts` (interrupteur éteint sur le premier serveur, allumé par `@reminders-on`), `e2e/tests/captures-021f.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T021f-01 | interrupteur éteint (CA4) | ni carte « Messages WhatsApp » ni étiquette, sur P6, Jour et Semaine ; `isMessageFailed` toujours faux | unitaire + e2e (contre-épreuve) |
+| T021f-02 | étiquette « Message en échec » (CA1) | un `FAILED`, rendez-vous non annulé, début pas atteint ; rien sur annulé, commencé, passé, sans échec ; ligne (mot + icône + nom lu), grille (icône en tête + nom lu), P6 sous le nom | domaine + unitaire + rendu serveur + e2e (contre-épreuves ×2) |
+| T021f-03 | réponse du client (CA2) | aucune / « A confirmé le… » / « A annulé le… » ; annulation du client > confirmation ; annulation du pro n'est pas une réponse | domaine + e2e fr et ar |
+| T021f-04 | état et détail de chaque message (CA2) | ordre annulation, veille, une heure avant ; mots Prévu, Envoyé, Reçu, Lu, Échec, Pas envoyé avec icône ; dates du Maroc sans mention de fuseau ; `noWhatsApp` seulement sur `NOT_ON_WHATSAPP` | domaine + e2e |
+| T021f-05 | raison d'un « Pas envoyé » | réservé tard (`dueAt` < `createdAt`) ; annulé avant la limite d'envoi ; sinon parti trop tard | domaine (contre-épreuve) + e2e |
+| T021f-06 | lecture d'un seul tenant (CA3) | « Rappel de la veille, lu, envoyé le… » ; icônes décoratives ; axe trois thèmes, fr et ar | e2e |
+| T021f-07 | disposition ordinateur | « Rendez-vous » puis « Client » dans une colonne, « Messages WhatsApp » en haut de l'autre (à droite en fr, à gauche en ar) | e2e QA (contre-épreuve) |
+| T021f-08 | mise à jour au retour sur l'onglet | réponse et état changés en base pendant que la page est cachée → affichés au retour | e2e QA (contre-épreuve) |
+| T021f-09 | 320 px et 200 %, fr et ar | rien de coupé, P6 et ligne de l'agenda | e2e |
+| T021f-10 | cloisonnement | `hasFailedMessage` et messages lus sous la portée du professionnel ; A ne voit rien de B | intégration |
+
+Non couvert : grille de la semaine avec l'interrupteur allumé dans un vrai navigateur (le deuxième serveur a les affichages éteints ; rendu serveur seulement) ; retour du réseau (`online`) ; essai sur appareil.
+
+---
+
+### 7.31 Écran P9 « Réglages », langue en un appui, déconnexion (ticket 020) — périmètre points 1, 2 et 7, règle de conception 3, décision 50 ; maquette `p9-reglages.md`
+Fichiers : `apps/web/src/pro-settings/settings-flow.test.ts`, `apps/web/src/auth/paths.test.ts`, `e2e/tests/reglages.spec.ts` (4 projets), `e2e/tests/captures-020.spec.ts` (captures, non versionnées) ; ordres du clavier mis à jour dans `agenda-jour`, `agenda-mois`, `votre-lien`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T020-01 | écran (CA1) | titre d'onglet, `h1`, deux `h2` « Votre activité » / « Préférences », lignes avec valeur actuelle (adresse du lien en `bdi dir="ltr"`), aucun bouton plein, « Réglages » `aria-current` dans le menu, plus de « Se déconnecter » dans le menu, fr et ar | e2e |
+| T020-02 | P3 sous les Réglages (CA2) | `/pro/reglages/creneaux` sans étape, `existingUnchanged` ; « Enregistrer » → `/pro/reglages?enregistre=creneaux`, message `role="status"` focalisé ; rendez-vous déjà pris intact en base | e2e (fr, ar) |
+| T020-03 | P4 depuis les Réglages (CA3) | `/pro/lien?depuis=reglages` : écran secondaire (flèche, pas de menu du bas), retour à P9 ; ouvert par le menu, P4 inchangé | e2e |
+| T020-04 | langue (CA4) | un appui : `lang`/`dir` basculent, focus sur le titre, `Professional.locale` et cookie `NEXT_LOCALE` posés ; sans JavaScript aussi ; hors ligne : encadré, rien d'envoyé ; langue inconnue refusée ; échec de la base : cookie non posé | e2e + unitaire (contre-épreuves QA ×2 : liste blanche, ordre base puis cookie) |
+| T020-05 | déconnexion (CA5) | sans confirmation → P1 ; retour arrière (page chargée ou hydratée, après un passage par l'agenda, deux retours) ne rouvre pas l'espace | e2e |
+| T020-06 | accessibilité (CA6) | axe sans violation bloquante, 3 thèmes × fr/ar, P3 et P4 secondaires ; ordre du clavier ; 320 px et police 200 % sans défilement de côté ni texte coupé (fr, ar) ; 200 % sur ordinateur | e2e (contre-épreuve QA : sans `overflow-wrap:anywhere` sur la valeur, le test 320 px échoue en fr et ar) |
+| T020-07 | garde | sans session, `/pro/reglages` et `/pro/reglages/creneaux` → P1 | e2e |
+
+Non couvert : échec de la base pendant le changement de langue en e2e (unitaire seulement) ; vrai téléphone, mode sombre forcé ; lecteur d'écran réel.
+
+### 7.32 Écrans P7 « Vos clients » et P8 « Fiche d'un client » (ticket 019) — périmètre point 6, décisions 9, 16.6, 50 ; S-057 ; architecture 5.2, 7.2 ; maquettes `p7-clients.md`, `p8-fiche-client.md`
 Fichiers : `packages/domain/src/clients/client-list.test.ts` (mois, ordre, recherche, `?n=`, dates), `packages/db/src/client-list.int.test.ts` (cloisonnement, listes, bornes des mois), `packages/db/src/demo-data.int.test.ts` (comptages à la main sur le jeu de démonstration), `apps/web/src/server/clients/load-clients.test.ts`, `apps/web/src/pro-clients/clients-flow.test.ts`, `apps/web/src/pro-appointment/pro-appointment-flow.test.ts`, `e2e/tests/vos-clients.spec.ts`, `e2e/tests/captures-019.spec.ts` (captures, hors CI).
 
 | Id | Vérifié | Attendu | Test |
@@ -959,8 +1012,6 @@ Fichiers : `packages/domain/src/clients/client-list.test.ts` (mois, ordre, reche
 | T019-08 | textes, langues, disposition | textes exacts fr/ar, aucune mention de fuseau ; RTL, numéro de gauche à droite ; 320 px et 200 % sans débordement ; axe dans les trois thèmes | e2e + captures |
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; réseau lent (pas d'écran de chargement, voir la fiche) ; état « erreur » de P7 et P8 en e2e (lu dans le code seulement) ; arabe non relu par un locuteur natif.
-
----
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

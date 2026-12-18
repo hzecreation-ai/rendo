@@ -42,5 +42,39 @@
     "text": "Il a peut-être été supprimé avec la fiche du client.",
     "action": "Retour à l'agenda"
   },
-  "loadFailed": "Ce rendez-vous n'a pas pu s'afficher. Réessayez dans un instant."
+  "loadFailed": "Ce rendez-vous n'a pas pu s'afficher. Réessayez dans un instant.",
+  "messages": {
+    "title": "Messages WhatsApp",
+    "reply": {
+      "label": "Réponse du client\u00A0:",
+      "none": "Pas encore de réponse",
+      "confirmed": "A confirmé le {day} à {time}",
+      "cancelled": "A annulé le {day} à {time}"
+    },
+    "kind": {
+      "dayBefore": "Rappel de la veille",
+      "hourBefore": "Rappel une heure avant",
+      "cancellation": "Message d'annulation"
+    },
+    "status": {
+      "planned": "Prévu",
+      "sent": "Envoyé",
+      "delivered": "Reçu",
+      "read": "Lu",
+      "failed": "Échec",
+      "skipped": "Pas envoyé"
+    },
+    "plannedAt": "{day} à {time}",
+    "plannedSoon": "Part dans quelques minutes",
+    "sentAt": "Envoyé le {day} à {time}",
+    "error": {
+      "noWhatsApp": "Ce numéro n'a pas WhatsApp. Prévenez votre client vous-même.",
+      "other": "Le message n'a pas pu partir. Prévenez votre client vous-même."
+    },
+    "skipped": {
+      "cancelled": "Le rendez-vous a été annulé avant.",
+      "bookedLate": "Le rendez-vous a été réservé moins de 24\u00A0heures avant.",
+      "late": "Il n'a pas pu partir à temps."
+    }
+  }
 }
