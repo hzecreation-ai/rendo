@@ -1,6 +1,6 @@
 # Ticket 053 — Icône Rendo dans l'onglet du navigateur
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #86)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
