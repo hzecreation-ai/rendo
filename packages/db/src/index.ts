@@ -71,6 +71,7 @@ export {
   PhoneTakenError,
   RecordNotFoundError,
   SlotTakenError,
+  UpcomingAppointmentsChangedError,
   isSlotOverlapError,
 } from "./errors";
 // Ticket 015 : page « Rendez-vous réservé » (C3), lue par un identifiant signé et le professionnel du lien.
