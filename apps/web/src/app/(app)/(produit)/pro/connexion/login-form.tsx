@@ -51,6 +51,7 @@ const BOX_ERRORS: readonly LoginBoxError[] = [
   "tooManyRequests",
   "sendFailed",
   "generic",
+  "deletionInProgress",
 ];
 
 /** Le navigateur se croit-il en ligne ? (suivi des événements `online` / `offline`). */

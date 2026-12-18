@@ -1,13 +1,13 @@
 # Ticket 036 — Supprimer son compte de professionnel (depuis l'appli et par un lien web)
 
-- **Statut** : à faire
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #85)
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
 - **Dépendances** : 018, 021-c (message d'annulation au client), 034 (écran P11) ; maquettes de la confirmation sur P11 et de la page `/suppression-compte` validées (2026-12-18, décision 50) ; pour publier la page publique seulement : adresse de contact (en attente, ticket 037) et durée des sauvegardes (CA8)
 - **Besoins** : décision 20.3 (« le professionnel [...] supprime son compte ») ; exigence de Google Play (suppression depuis l'appli **et** depuis un lien web, avis du PO, S-013) ; loi 09-08, droit d'effacement ; architecture parties 5.5, 6.1, 7.0, 9.3
 - **Recette PO** : requise (textes, règle pour les rendez-vous à venir, page web)
-- **Branche** : `feature/036-supprimer-compte-pro`
+- **Branche** : `feature/036-supprimer-compte-professionnel`
 
 ## Besoin (porteur)
 « Corriger et supprimer : Oui » (décision 20.3). Google Play l'exige pour publier une appli où l'on crée un compte ; désactiver ou « geler » le compte ne suffit pas (avis du PO).
@@ -125,17 +125,143 @@ Aucune.
 - 2026-12-18, PO : **demande sans accès au compte** (S-060) — traitée à la main par le porteur, seulement si l'e-mail vient de l'adresse du compte (on ne supprime pas le compte de quelqu'un sur la demande d'un inconnu), **dans les dix jours francs** (loi 09-08, art. 8, S-016). C'est une obligation du porteur, à rappeler dans `docs/deploiement.md` avec l'adresse de la page.
 - 2026-12-18, porteur (décision 51) : « ok on ecrit le delai ». Le délai est écrit sur la page publique : `accountDeletion.noAccess.body` se termine par « Nous le supprimerons dans les 10 jours. » (ar « سنحذفه خلال 10 أيام. »). Remplace la proposition du PO de ne pas l'écrire.
 - 2026-12-18, PO : le message `proAccount.deletionInProgress` ne s'affiche **qu'après** la preuve de l'adresse (code e-mail ou Google) : on ne révèle pas à un inconnu qu'un compte existe.
+- 2026-12-18, architecte (CA8, `{duration}` de `accountDeletion.after.backups`) : **`{duration}` = « 7 jours » (fr) / « 7 أيام » (ar)**. Texte complet : « Les copies de secours de notre hébergeur sont effacées au bout de 7 jours. » / « تُحذف النسخ الاحتياطية لدى مستضيفنا بعد 7 أيام. ». La valeur peut être écrite directement dans les deux phrases (plus de paramètre) ; choix laissé au PO.
+  - **Faits** [VÉRIFIÉ le 2026-12-18, [Render, sauvegardes PostgreSQL](https://render.com/docs/postgresql-backups) et [tarifs Render](https://render.com/pricing)] : 1) retour en arrière à un instant donné (PITR) : « Past 3 days » pour l'espace **Hobby**, « Past 7 days » pour **Pro ou plus** (Pro, Scale, Enterprise : 7 jours) ; 2) exports (sauvegardes logiques), créés seulement à la main depuis la page *Recovery* : « Render retains logical backups for seven days after creation, regardless of your workspace plan » ; 3) base **Free** : ni PITR ni export.
+  - **Plan prévu au pilote** (partie 9 de l'architecture : espace Hobby à 0 USD, base payante à partir de 6 USD) : la copie continue disparaît au bout de **3 jours**, mais un export fait à la main (par exemple avant une migration délicate) garde les données **7 jours**. La durée juste pour « toutes les copies » est donc **7 jours**. Elle reste vraie si l'on passe à l'espace Pro (25 USD par mois en plus) ou au-delà (7 jours aussi) : **le texte ne change pas avec le plan**. Écrire « 3 jours » serait faux dès qu'un export existe.
+  - **Ce qui changerait la valeur** (à revoir alors dans ce texte et sur la page « Confidentialité », ticket 037) : une copie hors de Render (par exemple une tâche `pg_dump` vers un stockage externe, que Render documente mais que nous ne prévoyons pas), ou un changement de durée chez Render. La recette sur base Free n'a aucune sauvegarde et ne contient que des données d'essai : sans effet sur le texte.
+  - Le développeur garde cette durée dans une seule constante partagée avec la page « Confidentialité » (037), pour qu'elles ne divergent pas.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+### Décision du porteur sur le contact
+- 2026-12-18, porteur : **adresse de contact** = son e-mail actuel, pour l’instant (à remplacer par `contact@rendo.ma` quand le domaine sera pris). Elle n’est écrite dans **aucun fichier du dépôt** (dépôt public) : c’est un réglage du site, `CONTACT_EMAIL`, saisi par le porteur dans Render ; en local et dans les tests, une adresse fictive. Le code lit ce réglage pour remplir `{contact}`.
+
+## Réalisation (développeur, 18/12/2026)
+
+Suppression en deux temps, comme l'architecture (parties 5.5 et 9.3) :
+1. **« Oui, supprimer mon compte »** (P11) : en une transaction, sous le verrou des réservations, la demande est posée (`Professional.deletionRequestedAt`), les rendez-vous non commencés sont annulés « par le professionnel » avec les mêmes effets qu'au ticket 018 (rappels sautés, message d'annulation planifié dans la langue du rendez-vous), puis toutes les sessions et les abonnements aux notifications sont supprimés. Un double envoi n'annule rien deux fois. Une réservation qui arrive après est refusée (« introuvable »).
+2. **Tâche planifiée** (passage toutes les 5 minutes, nouvelle étape entre les rappels et la purge) : efface le compte (`User`, puis tout le reste par cascade ; les codes de connexion encore en attente) dès qu'aucun message d'annulation n'attend plus son envoi, et au plus tard 55 minutes après la demande (une heure moins un passage). Les fiches « client » liées au compte client gardent leurs rendez-vous chez les autres professionnels.
+
+Écrans :
+- **P11** : zone « Supprimer votre compte » en bas, encadré de confirmation sur le même écran (lignes selon les nombres lus à l'ouverture : à venir, « commence dans moins d'une heure », message ou « pensez à prévenir », ce qui est effacé), `?supprimer` l'ouvre sans JavaScript ; Échap et « Non » referment et rendent le focus ; hors ligne, rien ne part. Sur téléphone, la barre « Enregistrer » se cache tant que l'encadré est ouvert.
+- **`/pro/compte-supprime`** : page « Votre compte est en cours de suppression » (identité du produit), phrase sur les clients seulement s'il y avait des rendez-vous à venir **et** que les messages WhatsApp sont branchés (`REMINDERS_VISIBLE`).
+- **P1** : connexion refusée pendant l'effacement (code juste, encadré `proAccount.deletionInProgress`, aucune session). Code faux : erreur habituelle (rien n'est révélé).
+- **`/suppression-compte` et `/ar/suppression-compte`** : page publique (sans session, identité du produit), quatre blocs, lien « Se connecter » vers P1 dans la langue de la page, lien de langue. `{contact}` = réglage `CONTACT_EMAIL` (phrase omise s'il manque) ; `{duration}` = clé `common.hostBackupDuration` (« 7 jours » / « 7 أيام »), seule source, avec la constante `HOST_BACKUP_RETENTION_DAYS` (un test vérifie qu'elles disent le même nombre) : la page « Confidentialité » (037) réutilise la clé.
+
+**Correction après la revue + QA (18/12/2026)** : un compte en erreur n'arrête plus le passage. `eraseDueAccountsForJob` traite chaque compte dans son propre `try` et rend `{ erasedCount, failedCount }` ; le compte en échec garde sa demande et est repris au passage suivant. La tâche planifiée écrit « Suppression de comptes : N compte(s) en échec, repris au passage suivant. » (aucune donnée personnelle, ni texte d'erreur de la base) et le passage se termine en échec (code de sortie 1). Tests : `account-deletion.int.test.ts` et `erase-deleted-accounts.int.test.ts` (panne simulée par un déclencheur de base, `refuseUserDeletion` dans `@rdv/db/testing`) ; le mineur est corrigé aussi : un test de la tâche passe vraiment par le délai forcé (rien à 50 minutes, effacé à 55).
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/professional/account-deletion.ts` (+ test), `index.ts`.
+- Base : `packages/db/src/professional-scope.ts` (`getAccountDeletionSummary`, `requestAccountDeletion`, refus dans `bookAppointment`), `account-erasure.ts` (`eraseDueAccountsForJob`), `pro-account.ts` (`isAccountDeletionRequested`, `endSessionsOfDeletingAccount`), `index.ts` (+ `index.test.ts`), `account-deletion.int.test.ts` (base jetable propre au fichier).
+- Tâche planifiée : `apps/jobs/src/erase-deleted-accounts.ts` (+ `.int.test.ts`), `scheduled-pass.ts` (+ test) ; aide de test `packages/db/src/testing.ts` (`refuseUserDeletion`, `allowUserDeletion`).
+- Web : `apps/web/src/pro-account/delete-account-flow.ts` (+ test), `delete-account-controls.tsx` ; `app/(app)/pro/(espace)/reglages/compte/{page.tsx,account-form.tsx,actions.ts}` ; `app/(app)/(produit)/pro/compte-supprime/page.tsx` ; `components/focused-title.tsx` ; `account-deletion/account-deletion-page.tsx` (+ test des textes) ; `app/(landing)/suppression-compte/page.tsx`, `app/ar/suppression-compte/page.tsx` ; `seo/site.ts` (`ACCOUNT_DELETION_PATHS`) ; `server/contact-email.ts` (+ test) ; connexion : `auth/auth.ts` (crochet `session.create.before`, `isAuthCookieName`), `auth/login-flow.ts`, `auth/login-services.ts`, `connexion/{login-form.tsx,page.tsx}` (+ `auth.test.ts`, `auth.int.test.ts`) ; `server/pro-guard.ts` (filet : session restante d'un compte en suppression fermée, renvoi vers P1).
+- Textes : `packages/i18n/src/messages/{fr,ar}/{proAccount,accountDeletion,accountDeleted,common}.json`, `messages/index.ts`.
+- Réglages : `.env.example` (`CONTACT_EMAIL=` vide, commentaire avec l'exemple fictif), `render.yaml` (`CONTACT_EMAIL`, `sync: false`), `e2e/playwright.config.ts` (adresse fictive), `docs/deploiement.md` (réglage, adresse pour Google Play, engagement des 10 jours, durée des copies).
+- E2E : `e2e/tests/supprimer-son-compte.spec.ts`, `e2e/tests/captures-036.spec.ts` ; commentaire mis à jour dans `votre-compte.spec.ts`.
 
 ### Comment tester
+- `pnpm check` (vert le 18/12 : domain 534, i18n 173, integrations 130, db 282, web 727, jobs 44, racine 71 tests).
+- `E2E_PORT=3591 pnpm --filter @rdv/e2e exec playwright test supprimer-son-compte` (86 réussis, 2 sautés : test « téléphone seulement » sur ordinateur) ; non-régression `votre-compte pro-connexion reglages presentation.spec` : 453 réussis.
+- Captures : `CAPTURES_DIR=<dossier> pnpm --filter @rdv/e2e exec playwright test captures-036 --project=chromium-phone --project=chromium-desktop` (faites dans `docs/captures/036/`, non versionné : P11 avant et encadré ouvert, page d'après, page publique, fr et ar, téléphone, ordinateur, 320 px à 200 %).
+- À la main : `pnpm dev`, P11 > « Supprimer mon compte » > « Oui » ; puis `/suppression-compte`, `/ar/suppression-compte`.
 
 ### Points d'attention pour la revue
+- **Tâche planifiée pas encore en ligne** : le service `cron` est en commentaire dans `render.yaml`. En recette, un compte supprimé est fermé (connexion refusée, lien introuvable, rendez-vous annulés) mais **pas effacé** tant que la tâche ne tourne pas. À prévoir avant d'ouvrir la page publique.
+- Refus de connexion par le crochet `databaseHooks.session.create.before` de Better Auth, qui lève une `APIError` (code `ACCOUNT_DELETION_IN_PROGRESS`) : rendre `false` ferait planter l'écriture du cookie. Le crochet passe après la vérification du code.
+- Délai forcé : 55 minutes (60 − un passage de 5) pour tenir « dans l'heure » même si le message d'annulation n'est pas parti (WhatsApp indisponible) ; un message « échoué » ou « sauté » ne bloque pas.
+- `.env.example` : `CONTACT_EMAIL=` laissé vide (le fichier n'a aucune valeur), l'adresse fictive n'est que dans le commentaire et dans la configuration Playwright.
+- Phrase « Écrivez-nous à … » omise si `CONTACT_EMAIL` manque ou est mal écrit : la page reste publiable sans contact, mais Google Play attend un moyen de demande ; poser le réglage avant.
+- Arabe : textes de la fiche repris tels quels ; à relire en recette PO (en particulier le duel « موعداكم القادمان » pour 2).
+- **Non vérifié sur l'appareil de test** (téléphone Android du porteur) ; vérifié dans Chromium et WebKit (téléphone et ordinateur) par Playwright.
+- **CI de la PR #85, e2e partie 3/4 (18/12/2026)** : `indicateur-de-chargement.spec.ts` (ticket 046), « ar, P7 → P8 par une ligne », échouait sur webkit-desktop à `page.goBack()` (« Navigation canceled by policy check »). **Cause : une course du test, pas le 036.** Le 036 ne touche ni P7, ni P8, ni `ProgressLink` ; pour un compte normal, `pro-guard` ne fait aucune requête de plus (`deletionRequestedAt` est lu avec le compte). Rejoué seul sur la branche : 1 échec sur 10. WebKit annule parfois le retour du navigateur quand la navigation en attente de Next.js se termine au même moment, et `goBack` lève alors une erreur, quel que soit l'état de la barre. Correction dans le test : `history.back()` au lieu de `page.goBack()`, puis la même vérification (la barre disparaît) ; 30 passages sur 30 ensuite. Pas de comparaison sur `develop` : elle demandait un worktree avec `.env.local`, que je ne copie pas.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
 
-## Recette PO (JJ/MM/AAAA)
+**Verdict : vert.** Les deux temps, le cloisonnement, le verrou et la connexion refusée sont justes et prouvés par des tests qui savent échouer ; aucun bloquant.
+
+### Suite complète
+- `pnpm check` : vert (racine 71, i18n 173, domain 534, integrations 130, db 282, web 727, jobs 44 ; 0 échec). Puis test ajouté par la QA : db `account-deletion.int.test.ts` 14/14.
+- E2E liés (`E2E_PORT=3601`, après `build:e2e`) : `supprimer-son-compte votre-compte pro-connexion adresse-inconnue session-glissante` → **400 réussis, 24 sautés** (tests « téléphone seulement » ou « WhatsApp branché » hors de leur projet), 0 échec. Les traces « Invalid Server Actions request » du journal viennent du test d'origine étrangère de `votre-compte` (refus voulu).
+
+### Critères d'acceptation
+- CA1 : ✅ encadré, lignes et ordre (unitaire + e2e fr/ar), jamais en un clic ; textes fr/ar relus clé par clé contre la fiche : identiques.
+- CA2 : ✅ une transaction, verrou des réservations puis du professionnel, rendez-vous verrouillés ; rappels `SKIPPED`, message planifié dans la langue du rendez-vous ; sessions et abonnements supprimés (intégration, 50 rendez-vous compris).
+- CA3 : ✅ connexion refusée après la preuve du code (code faux : erreur habituelle), `/{slug}`, aperçu, `merci`, réservation et liens personnels filtrés par `deletionRequestedAt` (lecture du code + tests) ; webhook WhatsApp aussi.
+- CA4 : ✅ effacement par le `User` en cascade (schéma relu : `Session`, `Account`, `PushSubscription`, `Professional` → plages, clients, rendez-vous, rappels, liens, compteurs) ; `Verification` effacées à la main (formats d'identifiant vérifiés dans le code de Better Auth 1.7.30) ; horloge simulée ; 55 min au plus.
+- CA5 : ✅ intégration (adresse et numéro) + e2e.
+- CA6 : ✅ page publique fr/ar, adresse notée dans `docs/deploiement.md`.
+- CA7 : ✅ professionnel lu de la session seulement ; double envoi et envois simultanés = un effet ; origine contrôlée par Next pour toutes les actions serveur.
+- CA8 : ✅ journaux sans donnée (testés) ; 7 jours dans une seule clé + constante vérifiées ensemble.
+- CA9 : ✅ sauf captures à valider par le porteur et essai sur appareil.
+
+### Conditions de vérification
+- Trois thèmes (axe) : ✅ ; identité du produit : ✅ ; police 200 % et 320 px : ✅ (e2e + captures relues) ; hors ligne / double envoi : ✅ ; aucun rendez-vous, message en échec, 50 rendez-vous, rendez-vous dans 5 min : ✅ ; fr/ar : ✅ ; téléphone/ordinateur : ✅ (Chromium, WebKit) ; clavier : ✅ (focus à la question, retour au bouton, Échap) ; sans JavaScript : ✅.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `packages/db/src/account-erasure.ts`, boucle de `eraseDueAccountsForJob` : une erreur sur un compte arrête le passage pour **tous** les comptes suivants ; une erreur qui se répète sur un même compte empêcherait les autres d'être effacés « dans l'heure ». Proposition : `try/catch` par compte, compter les échecs, lever à la fin (le passage reste en erreur, journal sans donnée). Pas bloquant (toutes les clés étrangères sont en cascade, erreur persistante peu probable) ; ticket de suite ou correction avant l'ouverture publique.
+- **Tâche planifiée pas en ligne** (`cron` en commentaire dans `render.yaml`, état hérité du 021-c) : **pas bloquant pour la fusion** (en recette le compte est fermé : connexion refusée, lien introuvable, rendez-vous annulés) ; **bloquant pour l'ouverture publique et pour donner l'adresse `/suppression-compte` à Google Play**, qui promettent « dans l'heure » (et sans elle les messages d'annulation ne partent pas non plus).
+
+Mineur :
+- `apps/jobs/src/erase-deleted-accounts.int.test.ts`, « WhatsApp indisponible à chaque passage » : le message passe `FAILED` à la fin de la fenêtre des nouveaux essais (30 min), donc le **délai forcé n'est jamais atteint** dans ce test (il passe encore avec un délai forcé à 65 min). La garde réelle est le test du domaine (« marge d'un passage »), qui, lui, échoue. Renommer ou garder le message `PLANNED` (faux WhatsApp « en cours ») pour prouver le chemin forcé de bout en bout.
+- Avec JavaScript, les nombres de l'encadré sont ceux du chargement de P11, pas de l'ouverture de l'encadré (règle S-059 : « lus à l'ouverture »). Sans effet sur ce qui est annulé (tout ce qui n'a pas commencé au « Oui ») ; écart de texte possible si une réservation arrive entre les deux.
+- Un rendez-vous déjà commencé au « Oui » garde ses rappels `PLANNED` ; si un rappel « une heure avant » était en retard, il pourrait encore partir pendant l'heure d'effacement. Cas marginal.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- `packages/db/src/account-deletion.int.test.ts`, « QA : le compte client relié à une fiche du professionnel effacé reste, avec ses sessions et ses fiches ailleurs » : cloisonnement côté comptes clients (rien ne le prouvait).
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- `professional-scope.ts`, refus de réservation pendant la suppression retiré → « refuse ensuite toute réservation » échoue.
+- `auth.ts`, crochet `session.create.before` neutralisé → « compte en cours de suppression : code juste, aucune session » échoue.
+- `account-deletion.ts` (domaine), délai forcé 60 + 5 au lieu de 60 − 5 → « garde une marge d'un passage » échoue (le test des jobs, lui, passe : voir mineur).
+- `account-form.tsx`, classe qui cache la barre « Enregistrer » retirée (rebuild) → e2e « téléphone : la barre disparaît » échoue (`toBeHidden`).
+- `account-erasure.ts`, effacement étendu aux comptes clients liés → test QA échoue.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur, appli Android) ; TalkBack/VoiceOver réels.
+- Effacement réel en recette (tâche planifiée pas en ligne).
+- Arabe : relecture native toujours à faire (duel « موعداكم القادمان » notamment) ; à la recette PO.
+- `.env.example` non relu (consigne : fichier à ne pas ouvrir) ; l'adresse fictive est seulement dans `playwright.config.ts`, aucune adresse réelle trouvée dans le reste du diff.
+- Captures à valider par le porteur.
+
+### Contre-vérification (18/12/2026, commits `74066b6` et `aba54cb`)
+- Défaut important corrigé : chaque compte est effacé dans sa propre transaction avec `try/catch` ; échec compté, journal en nombres seulement (testé : ni adresse, ni numéro, ni identifiant, ni texte de l'erreur), erreur sans détail, donc passage en échec et code de sortie 1 (`run-job.mjs`) ; compte repris et effacé au passage suivant (testé). Mineur du test des jobs corrigé : nouveau test où le message reste `PLANNED`, effacé à 55 min et pas avant.
+- Contre-épreuve : `catch` remplacé par un nouveau `throw` → « un compte en erreur n'empêche pas l'effacement d'un autre » échoue ; annulée, `git diff` vide. (Le test du délai forcé suit la constante ; la valeur de 55 min reste gardée par le test du domaine.)
+- `pnpm check` vert : racine 71, i18n 173, domain 534, integrations 130, db 284, web 727, jobs 46. Verdict inchangé : **vert**.
+
+## Recette PO (18/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** (fiche, revue + QA et contre-vérification, 22 captures de `docs/captures/036/` : P11 avant et encadré ouvert, page d'après, page publique ; fr et ar ; téléphone, ordinateur, 320 px à 200 %). **Non vérifié sur l'appareil de test** (téléphone Android du porteur, appli Android).
+
+### Textes exacts
+- P11 (encadré), `/pro/compte-supprime`, `/suppression-compte` et `/ar/suppression-compte` : textes fr et ar lus sur les captures, identiques à la fiche ; ordre des lignes de l'encadré conforme (question, `upcoming` + `soon`, `noMessage`, `erase`, `final`, boutons). Pluriels justes sur les captures (fr « Vos 2 rendez-vous… », « vos 2 clients » ; ar duel « سيُلغى موعداكم القادمان », « أحدهما », « وزبوناكم وسجلهما »). Heure « 19 h 49 » / « 19:49 », sans mention GMT : juste pour un écran du professionnel (décision 26).
+- `{duration}` = « 7 jours » / « 7 أيام » (avis de l'architecte du 18/12, Render, vrai quel que soit le plan) : accepté ; une seule source partagée avec la page « Confidentialité » (037) : bien.
+- `{contact}` : lu dans le réglage `CONTACT_EMAIL` (décision du porteur du 18/12), adresse fictive sur les captures, aucune adresse réelle dans le dépôt : conforme.
+- Arabe : **relecture par un locuteur natif toujours à faire avant l'ouverture publique** (ne bloque pas la fusion) ; le duel « موعداكم القادمان » me paraît correct (nûn tombé devant le pronom), à confirmer.
+
+### Règle des rendez-vous à venir (S-059)
+- Conforme : rendez-vous non commencés au « Oui » annulés comme au 018, rendez-vous dans moins d'une heure annulé et signalé (`soon`, vérifié sur 5 min), déjà commencé non annulé ; `message` / `noMessage` selon que WhatsApp est branché (capture : « Pensez à prévenir vous-même… », juste tant que WhatsApp n'est pas branché) ; jamais en un clic ; double envoi = un effet.
+- **Mineur QA 1 (nombres lus au chargement de P11 et non à l'ouverture de l'encadré) : accepté tel quel, règle précisée dans S-059.** Ce qui est annulé reste juste (tout ce qui n'a pas commencé au « Oui ») et le message d'annulation part pour chacun quand WhatsApp est branché ; seul le nombre affiché peut avoir un rendez-vous de retard si une réservation arrive pendant que la page est ouverte. Le cas gênant (« aucun rendez-vous » affiché, un client réservé entre-temps et WhatsApp pas branché) n'existe qu'avant le 021-z. Pas de ticket.
+- **Mineur QA 2 (rappels d'un rendez-vous déjà commencé encore prévus) : réserve, ticket 054** (XS, avant l'ouverture publique) : à la demande, tous les rappels prévus du professionnel passent à `SKIPPED` et la tâche des rappels ignore un compte en suppression. Un rappel venant d'une page déjà « introuvable » serait incohérent pour le client.
+
+### Page publique et promesses
+- « Dans l'heure » : tenu par le délai forcé de 55 min (une heure moins un passage), testé avec horloge simulée, et un compte en erreur n'arrête plus les autres (contre-vérification) : la promesse est juste **dès que la tâche planifiée tourne**.
+- Message d'annulation : la ligne `accountDeletion.after.message` n'apparaît que si WhatsApp est branché (absente des captures, comme attendu) ; page d'après : `accountDeleted.clients` absente aussi. Aucune promesse d'un message qui ne part pas (S-046) : conforme.
+- « Nous le supprimerons dans les 10 jours » : délai légal (S-060, décision 51) ; c'est un engagement **du porteur**, traité à la main, seulement si l'e-mail vient de l'adresse du compte ; rappelé dans `docs/deploiement.md` (CA6).
+- Exigence Google Play (S-013) : suppression depuis l'appli (P11) et depuis un lien web public, sans session, qui nomme l'appli (« Supprimer votre compte Rendo »), donne les étapes, dit ce qui est effacé et ce qui est gardé et combien de temps (copies de secours 7 jours), et offre un moyen de demande sans accès à l'appli : **conforme**, à condition que `CONTACT_EMAIL` soit saisi (sinon la phrase disparaît et le lien web ne permet plus de demander quoi que ce soit).
+
+### Ce qui doit être fait avant de donner l'adresse à Google Play et avant l'ouverture publique
+1. **Tâche planifiée en ligne** (service `cron` de `render.yaml`) : sans elle, un compte supprimé est fermé mais jamais effacé, et aucun message d'annulation ne part. Écrit dans le ticket 021-z (décision du 18/12) avec un essai réel de suppression.
+2. **`CONTACT_EMAIL` saisi** par le porteur dans Render (puis `contact@rendo.ma` quand le domaine sera pris).
+3. **Ticket 054** fait.
+4. **Arabe relu** par un locuteur natif (encadré et page publique).
+5. Essai sur le téléphone Android du porteur (P11 > supprimer > page d'après ; page publique fr et ar).
+
+### Remarque sans ticket (designer)
+- Sur les captures, le titre « Supprimer votre compte ? » porte un cadre de focus épais à l'ouverture de l'encadré (focus placé sur la question, voulu pour le clavier et le lecteur d'écran). À la souris ou au doigt, il peut se lire comme une erreur ; à regarder par le designer à l'occasion (cadre seulement au clavier), sans bloquer.
 
 ## PR

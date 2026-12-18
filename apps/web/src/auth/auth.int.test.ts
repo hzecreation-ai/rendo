@@ -225,4 +225,55 @@ describe("connexion par code e-mail (Better Auth)", () => {
     expect(errors.filter((error) => error === "tooManyRequests")).toHaveLength(1);
     expect(errors.at(-1)).toBe("tooManyRequests");
   });
+
+  it("ticket 036, CA3 : compte en cours de suppression : code juste, aucune session, message sur P1", async () => {
+    const email = uniqueEmail();
+    const { services: real, emailSender, clientIp } = services();
+    const sent = await runLoginStep(INITIAL_LOGIN_STATE, { intent: "send", email, code: "", clientIp }, real);
+    const codeState = (sent as { state: LoginFormState }).state;
+    expect(
+      await runLoginStep(
+        codeState,
+        { intent: "verify", email, code: codeFrom(emailSender, email), clientIp },
+        real,
+      ),
+    ).toEqual({ kind: "redirect", path: PRO_PROFILE_PATH });
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    await db.professional.create({
+      data: {
+        userId: user.id,
+        displayName: "Nadia",
+        profession: "",
+        slug: `nadia-${randomUUID()}`,
+        deletionRequestedAt: new Date(),
+      },
+    });
+    await db.session.deleteMany({ where: { userId: user.id } });
+
+    // Code faux : réponse habituelle, rien n'est révélé.
+    const again = (await runLoginStep(
+      INITIAL_LOGIN_STATE,
+      { intent: "send", email, code: "", clientIp },
+      real,
+    )) as {
+      state: LoginFormState;
+    };
+    const wrong = await runLoginStep(
+      again.state,
+      { intent: "verify", email, code: "000000", clientIp },
+      real,
+    );
+    expect((wrong as { state: LoginFormState }).state.error).toBe("wrongCode");
+
+    const refused = await runLoginStep(
+      again.state,
+      { intent: "verify", email, code: codeFrom(emailSender, email), clientIp },
+      real,
+    );
+    expect(refused).toEqual({
+      kind: "state",
+      state: { ...INITIAL_LOGIN_STATE, email, error: "deletionInProgress" },
+    });
+    expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
+  });
 });

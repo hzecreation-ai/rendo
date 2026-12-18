@@ -1139,6 +1139,27 @@ Fichiers : `apps/web/src/navigation/navigation-progress-store.test.ts` (unitaire
 
 Non couvert : essai sur le téléphone Android du porteur en 3G (CA5), appli Android, plein soleil, assombrissement forcé par le téléphone, TalkBack/VoiceOver réels ; lien `<a>` ordinaire qui ne quitte pas la page (téléchargement, arrêt par l'utilisateur) : aucun dans l'espace aujourd'hui.
 
+### 7.40 Supprimer son compte de professionnel (ticket 036) — décisions 20.3, 50, 51 ; S-059, S-060 ; architecture 5.5, 9.3 ; maquettes `p11-votre-compte.md`, `suppression-compte.md`
+Fichiers : `packages/domain/src/professional/account-deletion.test.ts` (échéance de l'effacement, « dans moins d'une heure »), `packages/db/src/account-deletion.int.test.ts` (base jetable propre au fichier ; deux temps, cascade, cloisonnement, CA5), `apps/jobs/src/erase-deleted-accounts.int.test.ts` et `scheduled-pass.test.ts` (tâche planifiée, horloge simulée, journal), `apps/web/src/pro-account/delete-account-flow.test.ts`, `apps/web/src/auth/auth.int.test.ts` (connexion refusée), `e2e/tests/supprimer-son-compte.spec.ts` (4 projets + projets « affichages éteints »), `e2e/tests/captures-036.spec.ts` (captures, hors CI).
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| T036-01 | encadré (CA1) | lignes `upcoming` (+ `soon`) ou `noUpcoming`, `message` ou `noMessage` selon `REMINDERS_VISIBLE`, `erase` avec 0, 1, n clients, `final` ; jamais en un clic ; « Non » et Échap rendent le focus | unitaire + e2e |
+| T036-02 | premier temps (CA2) | une transaction : demande posée, rendez-vous non commencés annulés (rappels `SKIPPED`, message planifié dans la langue du rendez-vous), rendez-vous commencé non annulé, sessions et abonnements supprimés ; 50 rendez-vous | intégration |
+| T036-03 | double envoi (CA7) | deux appels successifs et deux simultanés : un seul effet ; hors ligne : rien ne part, puis un seul effet | intégration + e2e |
+| T036-04 | réservation concurrente | C2 ouverte avant la demande : réservation refusée après (même verrou que BUG-004) | intégration (QA : contre-épreuve, contrôle retiré → échec) |
+| T036-05 | pendant la suppression (CA3) | `/{slug}` introuvable, liens personnels expirés, garde de `/pro/…` qui ferme une session restante, API 401 | intégration + e2e |
+| T036-06 | connexion refusée (CA3) | code faux : erreur habituelle (rien n'est révélé) ; code juste : encadré `deletionInProgress`, aucune session | intégration (QA : contre-épreuve, crochet neutralisé → échec) |
+| T036-07 | second temps (CA4) | attend le message `PLANNED`, efface dès qu'il est envoyé, échoué ou sauté ; délai forcé à 55 min ; codes de connexion de l'adresse effacés, pas ceux d'une adresse voisine | domaine + intégration (QA : contre-épreuve, délai forcé à 65 min → test domaine en échec) |
+| T036-08 | cloisonnement | un autre professionnel intact ; fiche d'un autre pro reliée au compte : reste, `userId` vide ; **compte client** relié à une fiche du pro effacé : reste, avec sa session et ses fiches ailleurs (QA) | intégration (QA : contre-épreuve, effacement étendu aux comptes clients → échec) |
+| T036-09 | CA5 | même adresse et même numéro : compte neuf, sans donnée | intégration + e2e |
+| T036-10 | journal (CA8) | ni adresse, ni numéro, ni nom, ni identifiant ; échec de l'effacement journalisé sans donnée, la purge passe quand même | intégration + unitaire |
+| T036-11 | page publique (CA6) | `/suppression-compte` et `/ar/…` sans session, identité du produit, quatre blocs, contact `CONTACT_EMAIL` (phrase omise sinon), 7 jours, ligne du message seulement si WhatsApp branché | e2e |
+| T036-12 | sans JavaScript | `?supprimer` ouvre l'encadré, « Oui » supprime, « Non » revient | e2e |
+| T036-13 | petit écran | téléphone : barre « Enregistrer » cachée encadré ouvert ; 320 px à 200 % sans défilement de côté ; axe dans les trois thèmes, fr et ar | e2e (QA : contre-épreuve, classe retirée → échec) |
+
+Non couvert : téléphone Android du porteur et appli Android ; effacement réel en recette (service `cron` encore en commentaire dans `render.yaml`) ; TalkBack/VoiceOver réels ; relecture native de l'arabe.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

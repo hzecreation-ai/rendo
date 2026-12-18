@@ -1,4 +1,4 @@
-import type { ProAccount } from "@rdv/db";
+import { type ProAccount, endSessionsOfDeletingAccount, getDb } from "@rdv/db";
 import { redirect } from "next/navigation";
 import { PRO_HOME_PATH, PRO_LOGIN_PATH, PRO_PROFILE_PATH, onboardingStepOf } from "../auth/paths";
 import { type SessionUser, getSessionUser, requireSessionUser } from "../auth/server";
@@ -19,6 +19,12 @@ async function readContext(): Promise<ProPageContext> {
   const account = await getProAccount(user.id);
   // Session d'un compte qui n'existe plus (supprimé entre-temps) : retour à P1.
   if (!account) redirect(PRO_LOGIN_PATH);
+  // Ticket 036, CA3 : suppression du compte en cours. Ses sessions sont supprimées avec la demande ; une session
+  // ouverte au même instant est fermée ici, puis retour à P1 (qui ne renvoie plus dans l'espace).
+  if (account.professional?.deletionRequestedAt) {
+    await endSessionsOfDeletingAccount(getDb(), user.id);
+    redirect(PRO_LOGIN_PATH);
+  }
   return { user, account };
 }
 
@@ -58,7 +64,7 @@ export async function readReadyProForApi(): Promise<ProApiAccess> {
   const user = await getSessionUser();
   if (!user) return { isAllowed: false, status: 401 };
   const account = await getProAccount(user.id);
-  if (!account) return { isAllowed: false, status: 401 };
+  if (!account || account.professional?.deletionRequestedAt) return { isAllowed: false, status: 401 };
   const { professional } = account;
   if (onboardingStepOf(account).step !== "READY" || !professional) return { isAllowed: false, status: 403 };
   return { isAllowed: true, professional };

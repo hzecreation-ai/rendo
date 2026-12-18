@@ -6,12 +6,32 @@
   "save": "Enregistrer",
   "saved": "Vos changements sont enregistrés.",
   "error": {
-    "saveFailed": "Vos changements n'ont pas pu être enregistrés. Réessayez dans un instant."
+    "saveFailed": "Vos changements n'ont pas pu être enregistrés. Réessayez dans un instant.",
+    "deleteFailed": "Votre compte n'a pas pu être supprimé. Vérifiez votre connexion, puis réessayez."
   },
   "login": {
     "title": "Pour vous connecter",
     "email": "Adresse e-mail",
     "phone": "Numéro WhatsApp",
     "private": "Vos clients ne les voient pas."
-  }
+  },
+  "delete": {
+    "title": "Supprimer votre compte",
+    "text": "Votre page, votre lien, vos clients et leur historique seront effacés.",
+    "action": "Supprimer mon compte"
+  },
+  "deleteConfirm": {
+    "question": "Supprimer votre compte\u202F?",
+    "upcoming": "{n, plural, one {Votre rendez-vous à venir sera annulé.} other {Vos {n} rendez-vous à venir seront annulés.}}",
+    "soon": "{n, plural, one {Il commence dans moins d'une heure, à {time}.} other {L'un d'eux commence dans moins d'une heure, à {time}.}}",
+    "noUpcoming": "Vous n'avez aucun rendez-vous à venir.",
+    "message": "Le message WhatsApp d'annulation habituel sera envoyé aux clients concernés.",
+    "noMessage": "Pensez à prévenir vous-même les clients concernés.",
+    "erase": "{n, plural, =0 {Dans l'heure, tout sera effacé\u00A0: votre page, votre lien et vos créneaux.} one {Dans l'heure, tout sera effacé\u00A0: votre page, votre lien, vos créneaux, votre client et son historique.} other {Dans l'heure, tout sera effacé\u00A0: votre page, votre lien, vos créneaux, vos {n} clients et leur historique.}}",
+    "final": "Cette suppression est définitive.",
+    "yes": "Oui, supprimer mon compte",
+    "no": "Non, garder mon compte"
+  },
+  "deleting": "Suppression…",
+  "deletionInProgress": "Ce compte est en cours de suppression. Il sera effacé dans l'heure. Vous pourrez ensuite créer un nouveau compte."
 }

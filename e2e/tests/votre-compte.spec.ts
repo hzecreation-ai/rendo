@@ -154,7 +154,7 @@ for (const locale of ["fr", "ar"] as const) {
       await expect(login.locator("dd").first()).toHaveAttribute("dir", "ltr");
       await expect(login).toContainText(t.loginPrivate);
       await expect(login.locator("input, button, a")).toHaveCount(0);
-      // Une seule action principale ; pas encore de « Supprimer mon compte » (ticket 036).
+      // Une seule action principale ; « Supprimer mon compte » (ticket 036) est un lien secondaire, en bas.
       await expect(page.locator("main button")).toHaveCount(1);
       await expect(ui.save(page, locale)).toBeVisible();
       if (isMobile) {
