@@ -59,7 +59,7 @@ export function LanguageSwitch({
 
   return (
     <div className="flex flex-col">
-      <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 px-4.5 py-3">
+      <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 px-4.5 py-3 @max-[20em]/settings:px-3">
         <GlobeIcon className={`text-primary-text ${SETTINGS_ROW_ICON_CLASSES}`} />
         <span className="flex min-w-0 grow basis-[12em]">
           <SettingsRowText
@@ -89,7 +89,7 @@ export function LanguageSwitch({
         </form>
       </div>
       {isOfflineShown || isErrorShown ? (
-        <div className="px-4.5 pb-3">
+        <div className="px-4.5 pb-3 @max-[20em]/settings:px-3">
           {isOfflineShown ? (
             <Message variant="offline">{labels.offline}</Message>
           ) : (

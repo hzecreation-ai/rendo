@@ -1,6 +1,6 @@
 # Ticket 020 — Réglages du professionnel (écran P9)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -83,13 +83,35 @@ Aucune propre à ce ticket.
 - 2026-12-18, PO : **deux groupes** : « Votre activité » (Votre compte, Vos créneaux, Votre lien, Thème, dans cet ordre) et « Préférences » (Langue, puis à leur arrivée : Notifications 024, Connexion par WhatsApp 040-c, Confidentialité 037). Les libellés de ces futures lignes sont fixés dans leurs tickets. Pas de ligne « Abonnement » (pas de paiement dans l'appli).
 - 2026-12-18, PO : **langue en un geste** (lien vers l'autre langue au bout de la ligne, sans sous-écran) ; elle s'enregistre sur le compte du professionnel et sert à l'aperçu du lien et au message prérempli de P4. Elle ne change pas la langue des rappels, qui suivent la langue du rendez-vous.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 18/12/2026)
+
+Écran P9 « Réglages » (`/pro/reglages`) : groupe « Votre activité » (Vos créneaux, Votre lien avec son adresse), groupe « Préférences » (Langue, avec l'autre langue au bout de la ligne), puis « Se déconnecter » avec « Compte : {email} ». Entrée « Réglages » ajoutée au menu (côté, bas, « Menu »). Bas du menu de côté : initiales et nom du professionnel, en simple texte (le lien vient avec 034) ; « Se déconnecter » a quitté le menu (décision 50).
+- **CA2** : P3 sous les Réglages, `/pro/reglages/creneaux` (même formulaire, `context="settings"`, sans bandeau d'étape, `proSlots.existingUnchanged`) ; écran secondaire : flèche « Retour aux réglages » sans menu du bas sur téléphone, lien « Réglages » au-dessus du titre sur ordinateur. « Enregistrer » ramène à `/pro/reglages?enregistre=creneaux` : `proSlots.saved` + `proSlots.existingUnchanged` dans un message vert `role="status"` qui reçoit le focus. Le test e2e vérifie qu'un rendez-vous déjà pris reste tel quel.
+- **CA3** : « Votre lien » ouvre `/pro/lien?depuis=reglages` : P4 en écran secondaire (même barre de retour) ; P4 ouvert par le menu reste inchangé.
+- **CA4** : petit formulaire (action serveur) : enregistre `Professional.locale`, puis pose le cookie de langue (mêmes réglages que `/langue`, mis en commun dans `i18n/locale-cookie.ts`), puis rouvre `/pro/reglages?langue=changee` : interface basculée, focus sur le titre. Marche sans JavaScript. Hors ligne : `common.offline`, rien n'est envoyé ; échec de l'enregistrement : `proSettings.language.error`, cookie non posé (langue inchangée).
+- **CA5** : « Se déconnecter » sans confirmation → P1 ; le retour arrière ne rouvre pas l'espace (testé).
+- Textes : `proSettings.*` (fr, ar) et `proNav.settings` exactement comme le tableau ; `proSpace.signOut` supprimée.
 
 ### Fichiers modifiés
+- Nouveaux : `apps/web/src/app/(app)/pro/(espace)/reglages/{page,actions,settings-row,language-switch,focus-on-arrival}.tsx|ts`, `reglages/creneaux/page.tsx`, `creneaux/slots-screen.ts` (textes de P3 partagés par ses deux adresses), `pro-settings/{settings-flow,language-field}.ts` + `settings-flow.test.ts`, `i18n/locale-cookie.ts`, `packages/i18n/src/messages/{fr,ar}/proSettings.json`, `e2e/tests/reglages.spec.ts`, `e2e/tests/captures-020.spec.ts`.
+- Modifiés : `menu-frame.tsx` (entrée « Réglages », nom en bas), `creneaux/{page,actions,slots-form}` (retour aux Réglages, lien « Réglages »), `lien/page.tsx` (`?depuis=reglages`), `profil/page.tsx`, `setup-header.tsx`, `sign-out-button.tsx`, `auth/paths.ts` (+ test), `app/langue/route.ts`, `components/ui/icons.tsx` (`SettingsIcon`, `LogoutIcon`), `messages/{fr,ar}/{proNav,proSpace}.json`, `messages/index.ts` ; e2e `agenda-jour`, `agenda-mois`, `votre-lien` (« Se déconnecter » du menu remplacé par « Réglages » dans l'ordre du clavier).
 
 ### Comment tester
+- `pnpm check` (vert le 18/12/2026 : domaine 488, base 240, web 604 + 1 sauté, i18n 149, intégrations 130, jobs 40, racine 71 ; build vert).
+- e2e (`E2E_PORT=3341`) : `reglages` sur les 4 projets : 83 réussis ; `reglages agenda-mois agenda-semaine votre-lien vos-creneaux votre-profil pro-connexion logo-espace-pro theme-du-professionnel rendez-vous-pro lien-de-langue` sur les 4 projets : 739 réussis, 123 sautés, 10 échecs, tous corrigés ou rejoués verts (8 = ordre de lecture de `votre-lien` qui cherchait « Se déconnecter » dans l'en-tête, corrigé ; 2 = WebKit ordinateur sous charge, rejoués seuls : verts) ; `agenda-jour` interrupteur éteint (3 projets) : 91 réussis, 2 sautés.
+- Captures (non versionnées) : `docs/captures/020/`, 20 images (P9 Argile fr/ar téléphone/ordinateur, Nuit et safran ar, Encre fr, menu sur l'agenda fr/ar, 320 px à 200 % fr/ar, P3 et P4 depuis les Réglages, retour après « Enregistrer »). Depuis `e2e/` : `CAPTURES_DIR=../docs/captures/020 pnpm exec playwright test captures-020 --project=chromium-phone --project=chromium-desktop`.
+- À la main : `pnpm dev`, se connecter avec un compte prêt, menu « Réglages ».
 
 ### Points d'attention pour la revue
+- **« Se déconnecter » reste dans le bandeau de la mise en route (P2, P3 au premier passage)**, avec le texte `proSettings.logout.label` : sans lui, un professionnel entré avec le mauvais compte ne pourrait pas en sortir avant d'avoir fini (raison notée au ticket 009). Décision 50 lue comme visant l'espace avec menu. À confirmer par le PO.
+- Lignes « Votre compte » (034) et « Thème » (032-z) **non ajoutées** : elles viennent avec leurs tickets, par le composant `SettingsRow` ; aucune ligne réservée n'est affichée.
+- Le lien de langue est un **bouton** (action qui enregistre) et non un lien : `lang` posé, mais pas `hreflang` (sans objet sur un bouton). Il est annoncé « bouton ».
+- Le message prérempli de P4 reste dans la langue de l'interface (comme avant) ; après un changement de langue dans les Réglages, les deux sont alignées. Un professionnel dont le cookie diffère de la langue du compte (autre navigateur) verra P4 dans la langue de l'interface.
+- **Pas de squelette de chargement** (planche 3b, P3 état 3a) : essayé avec `loading.tsx`, mais sans JavaScript la page restait bloquée sur le squelette, et le cadre était en double dans la page. Retiré : l'écran ne lit que le compte, déjà lu par la mise en page ; la navigation garde l'écran précédent jusqu'à l'arrivée du suivant.
+- À 200 % / 320 px, la flèche du bout de ligne disparaît aussi (en plus des icônes du début) et les marges se resserrent : sinon les mots étaient coupés au milieu (« crénea|ux »). Écart léger avec la planche 3d.
+- **Échec du serveur au changement de langue** : couvert par les tests unitaires (`settings-flow.test.ts`), pas par un e2e (pas de moyen simple de faire échouer la base pendant le test).
+- **Coordination avec le 019** (entrée « Clients ») : je touche `menu-frame.tsx` (type `ProMenuEntry`, tableau `items`, bas du menu) et les ordres du clavier des e2e `agenda-jour`, `agenda-mois`, `votre-lien`, `reglages` ; le 019 devra insérer « Clients » entre « Agenda » et « Votre lien » (maquette) et ajouter un arrêt de Tab dans ces tests.
+- Non vérifié sur appareil (téléphone Android du porteur) ; arabe relu par le PO seulement (pas de locuteur natif).
 
 ## Revue + QA (JJ/MM/AAAA)
 

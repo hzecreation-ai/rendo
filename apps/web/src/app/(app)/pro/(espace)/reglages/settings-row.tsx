@@ -8,19 +8,21 @@ import { NextIcon } from "../../../../../components/ui/icons";
  * WhatsApp 040-c, Confidentialité 037) prennent ce composant, sans changer la mise en page.
  *
  * Largeurs mesurées sur la liste (`@container/settings`, posé par l'écran) : sous 20 em (police à 200 %, 320 px),
- * les icônes du début disparaissent et les textes passent sur plusieurs lignes, sans rien couper.
+ * les icônes du début et la flèche du bout disparaissent (toute la ligne reste un lien) et les marges se resserrent :
+ * les mots gardent la place de tenir entiers, les textes passent sur plusieurs lignes.
  */
 
 /** Classes communes d'une ligne (lien ou bouton) : 64 px de haut au moins, toute la ligne se touche. */
 export const SETTINGS_ROW_CLASSES =
   "flex min-h-16 w-full items-center gap-4 px-4.5 py-3 text-start text-text hover:bg-primary-soft " +
-  "focus-visible:-outline-offset-4";
+  "focus-visible:-outline-offset-4 @max-[20em]/settings:gap-2 @max-[20em]/settings:px-3";
 
 /** Icône du début, décorative, masquée quand la place manque. */
 export const SETTINGS_ROW_ICON_CLASSES = "@max-[20em]/settings:hidden";
 
 /** Valeur ou précision sous le libellé. */
-export const SETTINGS_ROW_VALUE_CLASSES = "text-message text-text-muted [overflow-wrap:anywhere]";
+export const SETTINGS_ROW_VALUE_CLASSES =
+  "text-message text-text-muted hyphens-auto [overflow-wrap:anywhere]";
 
 export interface SettingsRowProps {
   href: string;
@@ -36,7 +38,7 @@ export function SettingsRow({ href, Icon, label, value }: SettingsRowProps) {
     <Link href={href} className={SETTINGS_ROW_CLASSES}>
       <Icon className={`text-primary-text ${SETTINGS_ROW_ICON_CLASSES}`} />
       <SettingsRowText label={label} value={value} />
-      <NextIcon className="text-text-muted rtl:-scale-x-100" />
+      <NextIcon className="text-text-muted rtl:-scale-x-100 @max-[20em]/settings:hidden" />
     </Link>
   );
 }
@@ -45,7 +47,7 @@ export function SettingsRow({ href, Icon, label, value }: SettingsRowProps) {
 export function SettingsRowText({ label, value }: { label: string; value?: ReactNode }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col">
-      <span className="font-semibold [overflow-wrap:anywhere]">{label}</span>
+      <span className="font-semibold hyphens-auto [overflow-wrap:anywhere]">{label}</span>
       {value ? <span className={SETTINGS_ROW_VALUE_CLASSES}>{value}</span> : null}
     </span>
   );
