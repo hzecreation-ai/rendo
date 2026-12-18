@@ -208,10 +208,11 @@ test.describe("cas 1 : adresse qui ne correspond à rien, français puis arabe",
     expect((await request.get(`/adresse-inconnue-${randomUUID()}`)).status()).toBe(404);
   });
 
-  test("ce qui ne peut pas être un lien (favicon.ico, majuscules, accents) : « introuvable », dans la langue du visiteur", async ({
+  test("ce qui ne peut pas être un lien (majuscules, accents, point) : « introuvable », dans la langue du visiteur", async ({
     page,
   }) => {
-    for (const path of ["/favicon.ico", "/Demo-Salma", "/nad%C3%AFa", "/robots.TXT"]) {
+    // `/favicon.ico` est maintenant une vraie icône (ticket 053, `icones-du-site.spec.ts`).
+    for (const path of ["/Demo-Salma", "/nad%C3%AFa", "/robots.TXT", "/apple-touch-icon.png"]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(404);
       await expect(page.getByRole("heading", { level: 1, name: TEXTS.fr.title }), path).toBeVisible();

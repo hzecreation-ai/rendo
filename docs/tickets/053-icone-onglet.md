@@ -1,6 +1,6 @@
 # Ticket 053 — Icône Rendo dans l'onglet du navigateur
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
