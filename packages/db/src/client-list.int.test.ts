@@ -138,3 +138,38 @@ describe("fiche P8 : listes", () => {
     ]);
   });
 });
+
+describe("nombres de P7 et P8 : bornes des mois et NO_SHOW (revue + QA)", () => {
+  const now = new Date("2031-03-15T12:00:00Z");
+
+  it("un début à minuit local du 1er compte dans le mois, une minute avant dans le mois d'avant ; NO_SHOW compte comme non annulé", async () => {
+    // Paris : minuit du 1er mars = 23 h UTC la veille (heure d'hiver) ; minuit du 1er avril = 22 h UTC (heure d'été).
+    // Un fuseau décalé de l'UTC rend visibles une borne prise en UTC ou une comparaison stricte au lieu de `>=`.
+    const owner = await side("Professionnel bornes", "+212600000558");
+    const add = (startsAt: string, status: "BOOKED" | "NO_SHOW" | "CANCELLED" = "BOOKED") =>
+      db.appointment.create({
+        data: {
+          // Rendez-vous d'une minute : pas de chevauchement entre des débuts voisins.
+          ...testAppointmentData(owner.pro.id, owner.client.id, new Date(startsAt), 1),
+          status,
+          cancelledAt: status === "CANCELLED" ? new Date(startsAt) : null,
+          cancelledBy: status === "CANCELLED" ? "CLIENT" : null,
+        },
+      });
+    await add("2031-02-28T22:58:00Z"); // 28 février, 23 h 58 à Paris : mois dernier
+    await add("2031-02-28T23:00:00Z", "NO_SHOW"); // 1er mars, 0 h 00 : ce mois-ci, passé
+    await add("2031-03-01T09:00:00Z", "CANCELLED"); // annulé, ce mois-ci
+    await add("2031-03-31T21:58:00Z"); // 31 mars, 23 h 58 : ce mois-ci, à venir
+    await add("2031-03-31T22:00:00Z"); // 1er avril, 0 h 00 : hors des deux mois, à venir
+    expect(await owner.scope.countAppointmentTotals(getMonthPeriods(now, "Europe/Paris"), now)).toEqual({
+      thisMonth: { count: 2, upcoming: 1, cancelled: 1 },
+      lastMonth: { count: 1, upcoming: 0, cancelled: 0 },
+      allTime: { count: 4, upcoming: 2, cancelled: 1 },
+    });
+    expect(await owner.scope.countClientAppointments(owner.client.id, now)).toEqual({
+      upcoming: 2,
+      past: 2,
+      cancelled: 1,
+    });
+  });
+});

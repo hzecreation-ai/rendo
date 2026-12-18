@@ -399,6 +399,38 @@ test.describe("écran P8 « Fiche d'un client »", () => {
     await expect(rows.nth(20)).toBeFocused();
   });
 
+  test("P6 ouvert depuis la fiche : l'annulation garde le retour vers la fiche, nombres mis à jour ; ?depuis trafiqué : retour à l'agenda", async ({
+    page,
+    isMobile,
+  }) => {
+    const email = await prepare(page);
+    const id = clientIdOf(email, "Yasmine Alaoui");
+    await page.goto(`/pro/clients/${id}`);
+    await page.locator("main [data-list-row]").first().click();
+    await expect(page).toHaveURL(/\?depuis=client$/);
+    const appointmentUrl = page.url();
+    await page.getByRole("link", { name: "Annuler le rendez-vous", exact: true }).click();
+    await page.getByRole("button", { name: "Oui, annuler le rendez-vous", exact: true }).click();
+    await expect(page).toHaveURL(/\?depuis=client&issue=done$/);
+    const backName = isMobile ? "Retour à la fiche du client" : "Fiche du client";
+    await page.getByRole("link", { name: backName, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/pro/clients/${id}$`));
+    await expect(page.locator("[data-count=upcoming] dd")).toHaveText("0");
+    await expect(page.locator("[data-count=cancelled] dd")).toHaveText("1");
+
+    // Valeur inconnue ou adresse extérieure dans `depuis` : rien ne change, retour à l'agenda (pas de redirection ouverte).
+    const base = appointmentUrl.replace(/\?.*$/, "");
+    for (const value of ["https://exemple.invalid", "//exemple.invalid", "clients"]) {
+      await page.goto(`${base}?depuis=${encodeURIComponent(value)}`);
+      const back = page.getByRole("link", {
+        name: isMobile ? "Retour à l'agenda" : "Votre agenda",
+        exact: true,
+      });
+      await expect(back.first()).toHaveAttribute("href", /^\/pro(\?|$)/);
+      await expect(page.locator("a[href*='exemple.invalid']")).toHaveCount(0);
+    }
+  });
+
   test("introuvable : identifiant inconnu, mal formé, ou fiche d'un autre professionnel (CA4)", async ({
     page,
     browser,
