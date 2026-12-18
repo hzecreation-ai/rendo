@@ -1,6 +1,6 @@
 # Ticket 046 — Indicateur de chargement commun au menu du professionnel
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #83)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -126,5 +126,17 @@ Annulées (`git checkout` des deux fichiers), site reconstruit, `git diff` du co
 - Vrai Safari d'iPhone (WebKit de Playwright seulement).
 
 ## Recette PO
+
+**18/12/2026 — verdict : accepté.** Recette **sur dossier** (fiche, maquette `indicateur-de-chargement.md`, 12 captures de `docs/captures/046/` relues, dont Argile fr téléphone et Nuit et safran ar ordinateur). **Non vérifié sur l'appareil de test** (téléphone Android du porteur en 3G, plein soleil, TalkBack) : à faire à l'installation qui suit la fusion ; un défaut trouvé alors fera l'objet d'un bug.
+
+**Point 1 — annonce `common.loading` seulement après 1 s : confirmé.** Le CA1 se lit désormais : « annoncé au lecteur d'écran (`common.loading`) si l'attente dépasse 1 s, une seule fois par changement d'écran ». Raison : au bureau les écrans arrivent en quelques centaines de millisecondes ; une annonce à chaque appui couperait la lecture du titre du nouvel écran, qui reste la vraie information. Une zone `role="status"` polie, vide au repos et remplie seulement quand l'attente devient perceptible, est conforme à l'esprit des messages d'état (WCAG 2.2, critère 4.1.3). Valeurs 100 ms (barre) et 1 s (annonce) : **[P]**, choix du projet, sans enjeu de sécurité pour l'utilisateur.
+
+**Point 2 — CA3 précisé : confirmé.** Le CA3 se lit désormais : « un second appui sur le **même** lien pendant l'attente est sans effet (une seule navigation) ; un appui sur **un autre** lien est un changement d'avis : c'est le dernier appui qui compte, la barre continue ». C'est le comportement attendu d'un professionnel qui s'est trompé d'entrée sur un réseau lent ; le bloquer le punirait.
+
+**Textes** : aucun texte nouveau ; `common.loading` (« Chargement… » / « جارٍ التحميل… ») et `common.offline` existants, inchangés. Rien de contraire aux principes produit (un seul signe, pas de texte en plus, l'écran d'avant reste lisible : règle « un écran, une action principale » respectée).
+
+**Suggestion de la QA (lint sur `next/link`)** : oui, elle mérite un petit ticket technique **052** (taille XS, sans recette PO) : règle `no-restricted-imports` interdisant `next/link` dans l'espace du professionnel (`apps/web/src/app/(app)/pro/(espace)/` et `apps/web/src/pro-*`), avec un message qui renvoie vers `ProgressLink`. Raison : sans elle, un futur lien oublié ferait revenir en silence le problème « j'appuie et rien ne bouge » que ce ticket corrige ; aucun test ne le verrait. Non bloquant pour 046 ; à faire avant le pilote, à la convenance du chef de projet.
+
+**Autres mineurs de la QA** (téléchargement ou réponse 204, retour du serveur sur l'adresse de départ, ordre des imports) : sans cas réel aujourd'hui, pas de ticket ; le premier à rouvrir si un export de fichier arrive dans l'espace.
 
 ## PR
