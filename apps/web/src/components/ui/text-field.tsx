@@ -1,7 +1,8 @@
 import type { InputHTMLAttributes, ReactNode, Ref } from "react";
 import { AlertIcon } from "./icons";
 
-export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "dir"> {
+/** Ce qui entoure le champ : étiquette, aide, erreur et compteur (communs à `TextField` et `WrappingTextField`). */
+export interface FieldFrameProps {
   id: string;
   /**
    * Étiquette toujours visible au-dessus du champ (jamais un simple texte grisé dans le champ). Peut contenir une
@@ -12,6 +13,13 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   hint?: string;
   /** Message d'erreur sous le champ ; le champ passe en erreur (bord framboise, `aria-invalid`). */
   error?: string;
+  /** Compteur de caractères sous l'aide (« 52 caractères sur 60 »), déjà traduit ; absent s'il est vide. */
+  counter?: string;
+  className?: string;
+}
+
+export interface TextFieldProps
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, "dir" | "id">, FieldFrameProps {
   /**
    * Sens d'écriture du texte saisi :
    * - `auto` (par défaut) pour un nom : un nom arabe s'écrit de droite à gauche même dans la page française ;
@@ -23,14 +31,65 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   ref?: Ref<HTMLInputElement>;
   /** Classes de plus pour le champ lui-même (par ex. le grand champ du code de connexion). */
   inputClassName?: string;
-  /** Compteur de caractères sous l'aide (« 52 caractères sur 60 »), déjà traduit ; absent s'il est vide. */
-  counter?: string;
 }
 
+/** Identifiants reliés au champ par `aria-describedby` : l'erreur, puis l'aide, puis le compteur. */
+export function describedByFor({
+  id,
+  hint,
+  error,
+  counter,
+}: Pick<FieldFrameProps, "id" | "hint" | "error" | "counter">): string | undefined {
+  const ids = [error ? `${id}-error` : "", hint ? `${id}-hint` : "", counter ? `${id}-counter` : ""];
+  return ids.filter(Boolean).join(" ") || undefined;
+}
+
+/** Classes du champ lui-même : bord, fond, hauteur minimale de 52 px, état en erreur. */
+export const FIELD_CONTROL_CLASS_NAME = [
+  "min-h-13 w-full rounded-control border-[1.5px] border-border-input bg-surface px-3.5 text-text",
+  "focus-visible:outline-offset-2 aria-invalid:border-2 aria-invalid:border-danger",
+].join(" ");
+
 /**
- * Champ de saisie avec étiquette, message d'erreur, aide et compteur reliés (maquette « Éléments de base »,
- * partie 8). L'erreur vient en premier, à l'écran comme pour le lecteur d'écran (maquette P2, partie 7).
+ * Cadre d'un champ (maquette « Éléments de base », partie 8) : étiquette, puis le champ, puis l'erreur, l'aide et
+ * le compteur. L'erreur vient en premier, à l'écran comme pour le lecteur d'écran (maquette P2, partie 7).
  */
+export function FieldFrame({
+  id,
+  label,
+  hint,
+  error,
+  counter,
+  className,
+  children,
+}: FieldFrameProps & { children: ReactNode }) {
+  return (
+    <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
+      <label htmlFor={id} className="font-semibold">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="flex items-start gap-1.5 text-message font-semibold text-danger">
+          <AlertIcon className="mt-[0.15em]" />
+          <span>{error}</span>
+        </p>
+      ) : null}
+      {hint ? (
+        <p id={`${id}-hint`} className="text-small text-text-muted">
+          {hint}
+        </p>
+      ) : null}
+      {counter ? (
+        <p id={`${id}-counter`} className="text-end text-small text-text-muted">
+          {counter}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Champ de saisie d'une ligne avec étiquette, message d'erreur, aide et compteur reliés. */
 export function TextField({
   id,
   label,
@@ -42,45 +101,21 @@ export function TextField({
   counter,
   ...props
 }: TextFieldProps) {
-  const hintId = hint ? `${id}-hint` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
-  const counterId = counter ? `${id}-counter` : undefined;
-  const describedBy = [errorId, hintId, counterId].filter(Boolean).join(" ") || undefined;
-
   return (
-    <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
-      <label htmlFor={id} className="font-semibold">
-        {label}
-      </label>
+    <FieldFrame id={id} label={label} hint={hint} error={error} counter={counter} className={className}>
       <input
         {...props}
         id={id}
         dir={textDirection}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
+        aria-describedby={describedByFor({ id, hint, error, counter })}
         className={[
-          "min-h-13 w-full rounded-control border-[1.5px] border-border-input bg-surface px-3.5 py-2 text-text",
-          "focus-visible:outline-offset-2 aria-invalid:border-2 aria-invalid:border-danger",
+          FIELD_CONTROL_CLASS_NAME,
+          "py-2",
           textDirection === "ltr" ? "rtl:text-end" : "",
           inputClassName ?? "",
         ].join(" ")}
       />
-      {error ? (
-        <p id={errorId} className="flex items-start gap-1.5 text-message font-semibold text-danger">
-          <AlertIcon className="mt-[0.15em]" />
-          <span>{error}</span>
-        </p>
-      ) : null}
-      {hint ? (
-        <p id={hintId} className="text-small text-text-muted">
-          {hint}
-        </p>
-      ) : null}
-      {counter ? (
-        <p id={counterId} className="text-end text-small text-text-muted">
-          {counter}
-        </p>
-      ) : null}
-    </div>
+    </FieldFrame>
   );
 }

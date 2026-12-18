@@ -16,7 +16,7 @@ import { useIsBarSticky, useIsOnline } from "../../../../../components/browser-s
 import { Button } from "../../../../../components/ui/button";
 import { AlertIcon, EyeOffIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
-import { TextField } from "../../../../../components/ui/text-field";
+import { WrappingTextField } from "../../../../../components/ui/wrapping-text-field";
 import { fillCounter } from "../../../../../pro-profile/counter-template";
 // Types seulement : `profile-flow.ts` est la logique du serveur.
 import type {
@@ -102,8 +102,8 @@ export function ProfileForm({
   // servent qu'à l'aperçu et au compteur ; elles sont lues dans les champs.
   const [displayName, setDisplayName] = useState(state.values.displayName);
   const [profession, setProfession] = useState(state.values.profession);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const professionRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLTextAreaElement>(null);
+  const professionRef = useRef<HTMLTextAreaElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
 
   // Chaque réponse du serveur est un nouvel état : on compte les réponses pour remettre les champs à neuf avec les
@@ -133,7 +133,9 @@ export function ProfileForm({
   // et aperçu remis d'accord avec ce qui a déjà été tapé avant le chargement des scripts.
   // Sur réseau lent, si le professionnel tape déjà dans un champ, le focus y reste (sa frappe n'est pas coupée).
   useEffect(() => {
-    if (!(document.activeElement instanceof HTMLInputElement)) titleRef.current?.focus();
+    const active = document.activeElement;
+    if (!(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement))
+      titleRef.current?.focus();
     syncPreview();
   }, []);
 
@@ -208,7 +210,7 @@ export function ProfileForm({
             {state.isSaveFailed && !clientErrors ? (
               <Message variant="error">{labels.saveFailed}</Message>
             ) : null}
-            <TextField
+            <WrappingTextField
               id={FIELD_IDS.displayName}
               name="displayName"
               label={labels.nameLabel}
@@ -223,7 +225,7 @@ export function ProfileForm({
               autoComplete="name"
               readOnly={isPending}
             />
-            <TextField
+            <WrappingTextField
               id={FIELD_IDS.profession}
               name="profession"
               label={
