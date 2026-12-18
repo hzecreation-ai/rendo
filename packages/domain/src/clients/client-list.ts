@@ -68,20 +68,23 @@ export interface ClientActivity {
   nextStartsAt: Date | null;
   /** Début du dernier rendez-vous non annulé déjà commencé. */
   lastStartedAt: Date | null;
-  /** Début du dernier rendez-vous annulé. */
+  /** Début du dernier rendez-vous annulé, à venir ou non (ordre de la liste). */
   lastCancelledStartsAt: Date | null;
+  /** Début du dernier rendez-vous annulé déjà commencé (ligne « Dernier » ; ticket 047). */
+  lastPastCancelledStartsAt: Date | null;
 }
 
 /**
- * Ce que la ligne d'un client montre (décision du PO du 2026-12-18) : « Prochain » s'il a un rendez-vous non annulé
- * à venir ; sinon « Dernier » (dernier non annulé déjà commencé, à défaut le dernier annulé) ; rien s'il n'a aucun
- * rendez-vous.
+ * Ce que la ligne d'un client montre (décision du PO du 2026-12-18, précisée au ticket 047) : « Prochain » s'il a un
+ * rendez-vous non annulé à venir ; sinon « Dernier » (dernier non annulé déjà commencé, à défaut le dernier annulé
+ * **déjà commencé**) ; rien s'il n'a aucun rendez-vous, ou que des annulés à venir : « Dernier » ne montre jamais une
+ * date à venir.
  */
 export type ClientLineMoment = { kind: "next"; at: Date } | { kind: "last"; at: Date } | null;
 
 export function clientLineMomentOf(client: ClientActivity): ClientLineMoment {
   if (client.nextStartsAt) return { kind: "next", at: client.nextStartsAt };
-  const last = client.lastStartedAt ?? client.lastCancelledStartsAt;
+  const last = client.lastStartedAt ?? client.lastPastCancelledStartsAt;
   return last ? { kind: "last", at: last } : null;
 }
 
@@ -101,10 +104,12 @@ function compareText(a: string, b: string): number {
  * même d'un chargement à l'autre).
  */
 export function sortClientActivities<T extends ClientActivity>(clients: readonly T[]): T[] {
+  // Classement d'après le début, même à venir, du dernier annulé (CA3 du ticket 047 : ordre inchangé), et non
+  // d'après la date montrée sur la ligne.
   const rankOf = (client: T): [number, number] => {
-    const moment = clientLineMomentOf(client);
-    if (moment?.kind === "next") return [0, moment.at.getTime()];
-    if (moment?.kind === "last") return [1, -moment.at.getTime()];
+    if (client.nextStartsAt) return [0, client.nextStartsAt.getTime()];
+    const last = client.lastStartedAt ?? client.lastCancelledStartsAt;
+    if (last) return [1, -last.getTime()];
     return [2, 0];
   };
   return [...clients].sort((a, b) => {

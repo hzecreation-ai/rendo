@@ -26,6 +26,7 @@ function activity(overrides: Partial<ClientActivity> & { id: string }): ClientAc
     nextStartsAt: null,
     lastStartedAt: null,
     lastCancelledStartsAt: null,
+    lastPastCancelledStartsAt: null,
     ...overrides,
   };
 }
@@ -70,10 +71,50 @@ describe("ligne d'un client (Prochain, Dernier, que des annulés)", () => {
     ).toEqual({ kind: "last", at: last });
   });
 
-  it("à défaut, le dernier annulé, avec l'étiquette « annulé »", () => {
-    const client = activity({ id: "a", activeCount: 0, cancelledCount: 1, lastCancelledStartsAt: cancelled });
+  it("à défaut, le dernier annulé déjà commencé, avec l'étiquette « annulé »", () => {
+    const client = activity({
+      id: "a",
+      activeCount: 0,
+      cancelledCount: 1,
+      lastCancelledStartsAt: cancelled,
+      lastPastCancelledStartsAt: cancelled,
+    });
     expect(clientLineMomentOf(client)).toEqual({ kind: "last", at: cancelled });
     expect(isCancelledOnlyClient(client)).toBe(true);
+  });
+
+  // Ticket 047 (S-057 précisée) : « Dernier » ne montre jamais une date à venir.
+  it("que des annulés à venir : pas de « Dernier », l'étiquette « annulé » seule", () => {
+    const client = activity({
+      id: "a",
+      activeCount: 0,
+      cancelledCount: 1,
+      lastCancelledStartsAt: new Date("2026-12-20T09:00:00Z"),
+    });
+    expect(clientLineMomentOf(client)).toBeNull();
+    expect(isCancelledOnlyClient(client)).toBe(true);
+  });
+
+  it("un annulé à venir et un annulé passé : « Dernier » montre le passé", () => {
+    const client = activity({
+      id: "a",
+      activeCount: 0,
+      cancelledCount: 2,
+      lastCancelledStartsAt: new Date("2026-12-20T09:00:00Z"),
+      lastPastCancelledStartsAt: cancelled,
+    });
+    expect(clientLineMomentOf(client)).toEqual({ kind: "last", at: cancelled });
+  });
+
+  it("un annulé aujourd'hui, plus tard que maintenant : pas de « Dernier » (ni « aujourd'hui à … »)", () => {
+    // Maintenant : 15 décembre, 14 h 05 ; l'annulé commence à 17 h le même jour, pas encore commencé.
+    const client = activity({
+      id: "a",
+      activeCount: 0,
+      cancelledCount: 1,
+      lastCancelledStartsAt: new Date("2026-12-15T17:00:00Z"),
+    });
+    expect(clientLineMomentOf(client)).toBeNull();
   });
 
   it("rien pour un client sans rendez-vous ; pas d'étiquette « annulé » non plus", () => {
@@ -97,6 +138,7 @@ describe("sortClientActivities (CA5 : ordre stable)", () => {
       activeCount: 0,
       cancelledCount: 1,
       lastCancelledStartsAt: at("2026-12-02T09:00:00Z"),
+      lastPastCancelledStartsAt: at("2026-12-02T09:00:00Z"),
     }),
   ];
 
@@ -121,6 +163,27 @@ describe("sortClientActivities (CA5 : ordre stable)", () => {
     const expected = ["a", "c", "b"];
     expect(sortClientActivities(tied).map((client) => client.id)).toEqual(expected);
     expect(sortClientActivities([...tied].reverse()).map((client) => client.id)).toEqual(expected);
+  });
+
+  it("ticket 047 : un client qui n'a que des annulés à venir reste classé d'après le début de son dernier annulé", () => {
+    const sorted = sortClientActivities([
+      activity({ id: "p", displayName: "Passé", lastStartedAt: at("2026-12-10T09:00:00Z") }),
+      activity({
+        id: "f",
+        displayName: "Annulé à venir",
+        activeCount: 0,
+        cancelledCount: 1,
+        lastCancelledStartsAt: at("2026-12-20T09:00:00Z"),
+      }),
+      activity({ id: "n", displayName: "Prochain", nextStartsAt: at("2026-12-16T09:00:00Z") }),
+      activity({ id: "z", displayName: "Sans rendez-vous", activeCount: 0 }),
+    ]);
+    expect(sorted.map((client) => client.displayName)).toEqual([
+      "Prochain",
+      "Annulé à venir",
+      "Passé",
+      "Sans rendez-vous",
+    ]);
   });
 
   it("ne modifie pas la liste reçue", () => {
