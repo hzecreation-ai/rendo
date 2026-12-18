@@ -171,6 +171,7 @@ Suppression en deux temps, comme l'architecture (parties 5.5 et 9.3) :
 - Phrase « Écrivez-nous à … » omise si `CONTACT_EMAIL` manque ou est mal écrit : la page reste publiable sans contact, mais Google Play attend un moyen de demande ; poser le réglage avant.
 - Arabe : textes de la fiche repris tels quels ; à relire en recette PO (en particulier le duel « موعداكم القادمان » pour 2).
 - **Non vérifié sur l'appareil de test** (téléphone Android du porteur) ; vérifié dans Chromium et WebKit (téléphone et ordinateur) par Playwright.
+- **CI de la PR #85, e2e partie 3/4 (18/12/2026)** : `indicateur-de-chargement.spec.ts` (ticket 046), « ar, P7 → P8 par une ligne », échouait sur webkit-desktop à `page.goBack()` (« Navigation canceled by policy check »). **Cause : une course du test, pas le 036.** Le 036 ne touche ni P7, ni P8, ni `ProgressLink` ; pour un compte normal, `pro-guard` ne fait aucune requête de plus (`deletionRequestedAt` est lu avec le compte). Rejoué seul sur la branche : 1 échec sur 10. WebKit annule parfois le retour du navigateur quand la navigation en attente de Next.js se termine au même moment, et `goBack` lève alors une erreur, quel que soit l'état de la barre. Correction dans le test : `history.back()` au lieu de `page.goBack()`, puis la même vérification (la barre disparaît) ; 30 passages sur 30 ensuite. Pas de comparaison sur `develop` : elle demandait un worktree avec `.env.local`, que je ne copie pas.
 
 ## Revue + QA (18/12/2026)
 
