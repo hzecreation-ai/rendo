@@ -1,6 +1,6 @@
 # Ticket 045 — Message prérempli de « Votre lien » dans la langue du compte
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #77)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -44,7 +44,7 @@ Fait le 2026-12-18.
 **Résultats** : `pnpm check` vert (tests : web 666, db 261, domain 525, i18n 161, integrations 130, jobs 40, racine 71) ; e2e `votre-lien` et `apercu-du-lien` : 165 réussis, 11 sautés (sauts déjà existants : clavier et barre du bas selon l'appareil), 0 échec.
 
 **Points d'attention pour la revue**
-- Un message arabe dans une interface française s'affiche dans la police de secours du système (la police arabe du thème n'est chargée que sur les pages en arabe) : même règle que le lien de langue. Visible sur la capture `p4-interface-fr-compte-ar-ordinateur.png`.
+- Un message arabe dans une interface française s'affiche dans la police arabe du thème pour **Argile** (Cairo) et **Nuit et safran** (Readex Pro), que le navigateur télécharge à la demande ; seul **Encre** retombe sur la police arabe du système (IBM Plex Sans n'a pas de lettres arabes), comme le lien de langue. Note corrigée par le PO le 18/12/2026 d'après la mesure de la revue + QA (la première version disait, à tort, que la police arabe n'était chargée que sur les pages en arabe). Visible sur la capture `p4-interface-fr-compte-ar-ordinateur.png`.
 - Non vérifié sur l'appareil de test (téléphone du porteur).
 
 ## Revue + QA (18/12/2026)
@@ -89,7 +89,13 @@ Mineur :
 - Arabe non relu par un locuteur natif (texte inchangé, déjà validé au ticket 011).
 
 ## Recette PO
-<!-- À remplir par le product-owner. -->
+**18/12/2026 — accepté.** Recette **sur dossier** (fiche, revue + QA, captures avant / après téléphone et ordinateur relues) ; non vérifié sur l'appareil de test.
+
+- Réserve R1 de la recette du 020 levée : le message envoyé aux clients (WhatsApp, message préparé, « Partager autrement ») suit la langue du compte, comme l'aperçu du lien ; le reste de P4 suit la langue de l'interface. C'est le bon choix métier : le professionnel écrit à ses clients dans la langue qu'il a choisie pour eux, pas dans celle de son navigateur du moment.
+- Aucun texte nouveau ; `proLink.shareMessage` inchangé (fr et ar validés au 011). Guillemets de l'interface autour du message : correct.
+- Captures : message arabe de droite à gauche dans l'interface française, message français de gauche à droite dans l'interface arabe, lien lisible. Sur téléphone (interface ar, compte fr), le message coupé sur deux lignes place les guillemets de façon peu naturelle (« ici :» puis «http… ») : sans perte d'information, et le texte réellement envoyé est exact. Accepté tel quel.
+- Note inexacte sur la police arabe corrigée dans « Points d'attention » (vraie pour Encre seulement).
+- **Police arabe d'Encre : pas de ticket de suite pour l'instant.** Le cas est étroit (thème Encre + compte en arabe + interface en français, ou lien de langue), la police du système (Segoe UI, Noto) reste nette et lisible, et rien n'est faux pour le client, qui reçoit le message dans WhatsApp avec sa propre police. Si le designer reprend Encre, ou si un professionnel du pilote le remarque, ticket XS « Encre : police arabe du thème hors des pages en arabe » : règle `[data-theme="ink"] [lang="ar"]` vers la police arabe d'Encre, sur le modèle de `brand.css` ; CA : message préparé et lien de langue en arabe dans la police arabe d'Encre, interface française ; aucune autre page changée ; captures ordinateur et téléphone. Le même ticket pourrait mettre le message préparé sur sa propre ligne sous « Message préparé : » pour régler la coupure des guillemets sur téléphone.
 
 ## PR
 <!-- À remplir. -->
