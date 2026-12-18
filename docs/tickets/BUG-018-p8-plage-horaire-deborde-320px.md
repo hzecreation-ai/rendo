@@ -1,6 +1,6 @@
 # BUG-018 — Fiche d'un client (P8) : la plage horaire des rendez-vous déborde à 320 px avec la police à 200 %
 
-- **Statut** : à corriger
+- **Statut** : en cours
 - **Gravité** : mineure
 - **Trouvé le** : 18/12/2026, par le développeur du ticket 035
 - **Tickets liés** : 019 (écran P8), 035
