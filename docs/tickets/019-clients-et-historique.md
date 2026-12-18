@@ -1,6 +1,6 @@
 # Ticket 019 — Clients, historique et nombre de rendez-vous (écrans P7 et P8)
 
-- **Statut** : en revue (développeur, 2026-12-18)
+- **Statut** : revue + QA verte (18/12/2026) ; recette PO à faire
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -164,7 +164,60 @@ Ce qui est fait : P7 « Vos clients » (`/pro/clients`) et P8 « Fiche d'un clie
 - Arabe des textes non relu par un locuteur natif (rappel de la fiche).
 - **Non vérifié sur appareil** (téléphone Android du porteur, appli Android, police système au maximum, mode sombre forcé) ; vérifié dans Chromium et WebKit (Playwright), téléphone et ordinateur.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
+
+**Verdict : vert.** Cloisonnement, nombres (S-057), recherche, pages et retour de P6 justes et testés ; deux écarts à faire valider par le PO et le designer (écran de chargement, « Dernier » d'un client qui n'a qu'un annulé à venir), sans blocage.
+
+### Suite complète
+- `pnpm check` : vert (format, lint, types, build). Tests : racine 71, i18n 153, domain 509, integrations 130, db 249 (+1 QA : 250), web 607 (1 sauté, existant), jobs 40 ; 0 échec.
+- E2E liés (`E2E_PORT=3381`, Chromium et WebKit, téléphone et ordinateur) : `vos-clients`, `agenda-jour`, `agenda-mois`, `votre-lien`, `rendez-vous-pro` → 419 réussis, 53 sautés (projets `@views-off` / `@reminders-on` hors de leur serveur), 0 échec ; après ajout QA, `vos-clients` seul → 68 réussis.
+
+### Critères d'acceptation
+- CA1 : ✅ P7 (nom, nombre, Prochain/Dernier, ligne = un lien vers P8) ; e2e + captures, conforme à la planche (téléphone : grand nombre seul, annulés en une phrase).
+- CA2 : ✅ trois cases en une requête `count(*) FILTER`, bornes des mois calculées dans Node à l'heure du professionnel ; comptages à la main sur le jeu de démonstration ; bornes de mois ajoutées par la QA.
+- CA3 : ✅ P8 (nom de la fiche, numéro de gauche à droite, trois nombres, à venir, historique 20 par 20, « Nom donné » seulement si différent) ; e2e fr et ar.
+- CA4 : ✅ « A ne voit rien de B » en intégration (nombres, liste, fiche, historique) et en e2e (fiche de B → 404 « introuvable », rien de B dans la page). Toutes les requêtes filtrent `professionalId` ; identifiant non UUID refusé avant la base.
+- CA5 : ✅ 50 par page puis +50, focus sur le premier ajouté (1 000 clients) ; historique 20 par 20 (200 rendez-vous) ; tri stable (nom puis identifiant).
+- CA6 : ✅ passé = non annulé commencé ; `NO_SHOW` compté comme non annulé, montré comme « Réservé » (test QA).
+- CA7 : ✅ tests automatiques, axe trois thèmes fr/ar ; ⚠️ captures (40, `docs/captures/019/`) à valider par le porteur.
+- Critères des maquettes (P7 1 à 12, P8 1 à 6) : ✅ ; textes fr et ar identiques au tableau de cette fiche (relus clé par clé), aucune mention de fuseau côté pro (e2e).
+
+### Conditions de vérification
+- Trois thèmes : ✅ (axe + captures) ; police 200 % et 320 px : ✅ (e2e « rien de coupé » fr/ar, captures Nuit et safran) ; fr/ar RTL : ✅ ; téléphone et ordinateur : ✅ ; clavier : ✅ (parcours au clavier de l'agenda mis à jour, focus après « Voir plus », Échap) ; sans JavaScript : ✅ (`?q=`) ; vide : ✅ ; hors ligne : ✅ dans le code (encadré gris, liste gardée), pas d'e2e dédié ; erreur : lu dans le code seulement ; réseau lent : voir « Important » 1 ; valeurs extrêmes (1 000 clients, 200 rendez-vous, zéro à venir, nom très long) : ✅.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important (non bloquant, à trancher par le PO et le designer) :
+1. **Pas d'écran de chargement** (écart avec les planches 3c et 4a). Avis QA : **d'accord avec le retrait**. Un `loading.tsx` réapparaîtrait à chaque frappe et à chaque « Voir plus », resterait bloqué sans JavaScript et ferait répondre 200 au lieu de 404 à une fiche introuvable (le flux commence avant `notFound()`). En contrepartie, quand on arrive depuis le menu sur un réseau lent, rien ne bouge avant la réponse (pas de préchargement des pages dynamiques sans `loading.tsx`). Proposition : un indicateur de navigation commun au menu (ticket à part, qui vaudrait aussi pour P5 et P6), plutôt qu'un squelette par écran.
+2. **Pagination par `?n=`** : chaque affichage (et chaque recherche, 300 ms après la frappe) relit tous les clients avec une requête groupée sur tous les rendez-vous du professionnel, puis trie et filtre dans Node. Avis QA : **bon choix pour la V1**. 1 000 clients s'affichent sans lenteur en e2e ; la recherche « sans accents, hamza, numéro à la marocaine » serait bien plus difficile en SQL ; `q` est borné à 100 caractères et `n` à 10 000 (aucune injection possible : requêtes paramétrées, recherche faite en mémoire). La requête lit tous les rendez-vous du professionnel par l'index `(professionalId, startsAt)`. À revoir au-delà de quelques milliers de clients ou d'environ 100 000 rendez-vous par professionnel, ou si le pilote montre des lenteurs.
+
+Mineur :
+- `packages/domain/src/clients/client-list.ts`, `clientLineMomentOf` : un client dont le seul rendez-vous est un annulé **à venir** affiche « Dernier : {jour futur} » (ou « Dernier : aujourd'hui à {heure} » avant l'heure). C'est la règle S-057 à la lettre (« à défaut le dernier annulé ») mais « Dernier » avec une date future surprend. À trancher par le PO (garder, ou n'afficher que l'étiquette « annulé »).
+- Étiquette « Passé » (fin atteinte) et nombre « Passés » (déjà commencé) diffèrent pendant un rendez-vous en cours : déjà signalé par le développeur, acceptable.
+- `rendez-vous/[id]/page.tsx` : `fromClient` est un argument lié de l'action serveur, modifiable par le navigateur ; sans risque (il ne choisit qu'entre deux adresses fixes du même rendez-vous).
+- `?depuis=client` : pas de redirection ouverte. Le retour est calculé depuis `detail.clientId` lu en base ; toute autre valeur ramène à l'agenda (test QA avec une adresse extérieure).
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- `client-list.int.test.ts`, « un début à minuit local du 1er compte dans le mois… ; NO_SHOW compte comme non annulé » : bornes des mois dans un fuseau décalé de l'UTC (Paris, passage à l'heure d'été compris), annulé à part, `NO_SHOW` compté, nombres de P8.
+- `vos-clients.spec.ts`, « P6 ouvert depuis la fiche : l'annulation garde le retour vers la fiche… ; ?depuis trafiqué : retour à l'agenda » : annulation depuis P6 ouvert depuis P8 (`?depuis=client&issue=done`, retour vers la fiche, nombres de P8 à jour), puis `depuis` = adresse extérieure, `//…`, valeur inconnue → retour à l'agenda, aucun lien extérieur. Quatre projets.
+
+### Contre-épreuves
+- `professional-scope.ts`, `listClientActivities` : filtre `c."professionalId"` retiré → « liste de P7 : seulement les clients de A » et « un client sans aucun rendez-vous » échouent ; annulée.
+- `professional-scope.ts`, `countAppointmentTotals` : `>=` → `>` sur le début du mois → le test des bornes (QA) échoue ; aucun test existant ne le voyait ; annulée.
+- `list-helpers.tsx`, `FocusAddedRow` : `focus()` retiré (build reconstruit) → « 1 000 clients… focus » et « 200 rendez-vous… focus » échouent (`toBeFocused`) ; annulée.
+- `rendez-vous/[id]/page.tsx` : `fromClient` remplacé par `false` dans l'action → le test e2e QA échoue (`toHaveURL`) ; annulée.
+- `git diff` du code vide après chaque essai ; build e2e reconstruit sur le code d'origine, `vos-clients` rejoué en vert.
+
+### Non vérifié
+- **Non vérifié sur appareil** : téléphone Android du porteur, appli Android, police système au maximum, mode sombre forcé.
+- Réseau lent réel (seulement raisonné, voir « Important » 1) ; état « erreur » de P7 et P8 (lu dans le code, pas d'e2e).
+- Arabe non relu par un locuteur natif.
+- Captures non encore validées par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 

@@ -944,6 +944,22 @@ Fichiers : `apps/web/src/app/api/webhooks/whatsapp/route.test.ts` (GET de vérif
 
 Non couvert : vrai webhook de Meta (021-z) ; libellés réels des boutons du modèle déposé ; « la trace n'est pas gardée si l'effet échoue » (pas de test qui fait échouer l'effet seul).
 
+### 7.29 Écrans P7 « Vos clients » et P8 « Fiche d'un client » (ticket 019) — périmètre point 6, décisions 9, 16.6, 50 ; S-057 ; architecture 5.2, 7.2 ; maquettes `p7-clients.md`, `p8-fiche-client.md`
+Fichiers : `packages/domain/src/clients/client-list.test.ts` (mois, ordre, recherche, `?n=`, dates), `packages/db/src/client-list.int.test.ts` (cloisonnement, listes, bornes des mois), `packages/db/src/demo-data.int.test.ts` (comptages à la main sur le jeu de démonstration), `apps/web/src/server/clients/load-clients.test.ts`, `apps/web/src/pro-clients/clients-flow.test.ts`, `apps/web/src/pro-appointment/pro-appointment-flow.test.ts`, `e2e/tests/vos-clients.spec.ts`, `e2e/tests/captures-019.spec.ts` (captures, hors CI).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T019-01 | cloisonnement (CA4) | A ne voit ni les clients, ni les nombres, ni la fiche, ni l'historique de B ; fiche de B, inconnue ou mal formée → « introuvable », 404, rien de B dans la page | intégration + e2e (QA : contre-épreuve, filtre du professionnel retiré) |
+| T019-02 | nombres de P7 (CA2, S-057) | grand nombre = non annulés dont le début tombe dans le mois civil local ; « dont n à venir » si n > 0 ; annulés à part, au mois de leur début ; minuit local du 1er compris, minute d'avant dans le mois précédent ; `NO_SHOW` compté comme non annulé | intégration + jeu de démonstration + e2e (QA : bornes à Paris, contre-épreuve `>=` → `>`) |
+| T019-03 | nombres de P8 (CA3, CA6) | à venir = non annulés après maintenant ; passés = non annulés commencés ; annulés = tous ; zéro affiché | intégration + e2e |
+| T019-04 | ligne et ordre (CA1, CA5) | Prochain, sinon Dernier non annulé, sinon dernier annulé + étiquette ; à venir d'abord, puis le plus récent, puis nom et identifiant ; même ordre à chaque chargement | unitaire + e2e |
+| T019-05 | recherche | sans casse ni accents, arabe (hamza, voyelles brèves), chiffres du numéro (aussi « 06… », chiffres arabes orientaux) ; 100 caractères au plus ; sans JavaScript par `?q=` ; Échap et « Effacer la recherche » ; nombre de résultats annoncé | unitaire + e2e |
+| T019-06 | pages (CA5) | 50 clients, puis +50, focus sur le premier ajouté ; historique 20 par 20, focus sur le premier ajouté ; `?n=` trafiqué → une page, borné à 10 000 | unitaire + e2e (QA : contre-épreuve, focus retiré) |
+| T019-07 | retour de P6 | `?depuis=client` : « Fiche du client » vers la fiche du rendez-vous, gardé après l'annulation, nombres de P8 à jour ; autre valeur (adresse extérieure comprise) → retour à l'agenda | unitaire + e2e (QA ; contre-épreuve, paramètre perdu à l'annulation) |
+| T019-08 | textes, langues, disposition | textes exacts fr/ar, aucune mention de fuseau ; RTL, numéro de gauche à droite ; 320 px et 200 % sans débordement ; axe dans les trois thèmes | e2e + captures |
+
+Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; réseau lent (pas d'écran de chargement, voir la fiche) ; état « erreur » de P7 et P8 en e2e (lu dans le code seulement) ; arabe non relu par un locuteur natif.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
