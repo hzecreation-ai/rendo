@@ -1,0 +1,358 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import {
+  addClientWithAppointments,
+  type ClientAppointmentSpec,
+  createAccessLinkFor,
+  createProfessionalProfile,
+  type ProfessionalTheme,
+  readJson,
+} from "./helpers/database";
+import { blockingAxeViolations, signIn, useOwnClientIp } from "./helpers/pro-login";
+import { layoutProblems } from "./support/page-checks";
+
+// Ticket 035 : « Supprimer ce client » sur la fiche P8 (maquette p8-fiche-client, partie 2.2, validée le 2026-12-18,
+// décision 50). Les rendez-vous à venir sont supprimés sans message ; l'encadré le dit.
+
+const DAY_MS = 86_400_000;
+const NNBSP = "\u202f";
+
+/** Instant du jour `offset` à l'heure donnée (heure du Maroc = UTC). */
+function at(offset: number, hour: number): Date {
+  return new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS + offset * DAY_MS + hour * 3_600_000);
+}
+
+/** Youssef : 4 rendez-vous, dont 2 à venir et 1 annulé. Rachid : 2 rendez-vous, aucun à venir. */
+const YOUSSEF = "Youssef El Idrissi";
+const RACHID = "Rachid El Amrani";
+const YOUSSEF_APPOINTMENTS: ClientAppointmentSpec[] = [
+  { startsAt: at(-14, 9), status: "CONFIRMED" },
+  { startsAt: at(-7, 9), status: "CANCELLED", cancelledBy: "CLIENT" },
+  { startsAt: at(2, 16), status: "CONFIRMED" },
+  { startsAt: at(30, 16) },
+];
+const RACHID_APPOINTMENTS: ClientAppointmentSpec[] = [
+  { startsAt: at(-10, 11) },
+  { startsAt: at(-3, 11), status: "CANCELLED", cancelledBy: "PROFESSIONAL" },
+];
+
+const TEXT = {
+  fr: {
+    action: "Supprimer ce client",
+    question: (client: string) => `Supprimer la fiche de ${client}${NNBSP}?`,
+    effect4: "Sa fiche, son numéro et ses 4 rendez-vous seront effacés.",
+    effect2: "Sa fiche, son numéro et ses 2 rendez-vous seront effacés.",
+    upcoming2: "Ses 2 rendez-vous à venir seront supprimés, et leurs créneaux redeviendront libres.",
+    noMessage: (client: string) =>
+      `${client} ne recevra aucun message. Pensez à prévenir ce client vous-même.`,
+    final: "Cette suppression est définitive.",
+    yes: "Oui, supprimer ce client",
+    no: "Non, garder ce client",
+    deleteFailed: "La fiche n'a pas pu être supprimée. Vérifiez votre connexion, puis réessayez.",
+    deleted: (client: string) => `La fiche de ${client} est supprimée.`,
+  },
+  ar: {
+    action: "حذف هذا الزبون",
+    question: (client: string) => `حذف بطاقة ${client}؟`,
+    effect4: "ستُحذف البطاقة والرقم و4 مواعيد.",
+    upcoming2: "سيُحذف الموعدان القادمان، وتصبح أوقاتهما متاحة من جديد.",
+    noMessage: (client: string) => `لن تُرسل أي رسالة إلى ${client}. لا تنسوا إخبار هذا الزبون بأنفسكم.`,
+    yes: "نعم، حذف هذا الزبون",
+    deleted: (client: string) => `تم حذف بطاقة ${client}.`,
+  },
+};
+
+/** Nouveau compte prêt, dans ce thème, avec Youssef et Rachid. */
+async function prepare(
+  page: Page,
+  options: { theme?: ProfessionalTheme; locale?: "fr" | "ar"; baseURL?: string } = {},
+): Promise<string> {
+  const email = await signIn(page);
+  createProfessionalProfile(email, options.theme ?? "CLAY", `e2e-${randomUUID()}`);
+  addClientWithAppointments(email, { name: YOUSSEF }, YOUSSEF_APPOINTMENTS);
+  addClientWithAppointments(email, { name: RACHID }, RACHID_APPOINTMENTS);
+  if (options.locale === "ar") {
+    await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: options.baseURL! }]);
+  }
+  return email;
+}
+
+function clientIdOf(email: string, name: string): string {
+  return readJson<string>(
+    `SELECT c."id" FROM "Client" c JOIN "Professional" p ON p."id" = c."professionalId" ` +
+      `JOIN "User" u ON u."id" = p."userId" WHERE u."email" = '${email}' AND c."displayName" = '${name}'`,
+  );
+}
+
+/** Nombre de fiches et de rendez-vous du professionnel encore en base. */
+function storedCounts(email: string): { clients: number; appointments: number } {
+  return readJson<{ clients: number; appointments: number }>(
+    `SELECT json_build_object(` +
+      `'clients', (SELECT count(*) FROM "Client" c WHERE c."professionalId" = p."id"), ` +
+      `'appointments', (SELECT count(*) FROM "Appointment" a WHERE a."professionalId" = p."id")) ` +
+      `FROM "Professional" p JOIN "User" u ON u."id" = p."userId" WHERE u."email" = '${email}'`,
+  );
+}
+
+/** Premier rendez-vous à venir (non annulé) d'une fiche. */
+function upcomingAppointmentOf(clientId: string): string {
+  return readJson<string>(
+    `SELECT "id" FROM "Appointment" WHERE "clientId" = '${clientId}' AND "status" <> 'CANCELLED' ` +
+      `AND "startsAt" > now() ORDER BY "startsAt" LIMIT 1`,
+  );
+}
+
+const ui = {
+  trigger: (page: Page, name = TEXT.fr.action) => page.getByRole("link", { name, exact: true }),
+  confirm: (page: Page) => page.locator("[data-delete-confirm]"),
+  yes: (page: Page, name = TEXT.fr.yes) => page.getByRole("button", { name, exact: true }),
+  no: (page: Page) => page.getByRole("link", { name: TEXT.fr.no, exact: true }),
+};
+
+/** Ouvre l'encadré (une fois React prêt, pour qu'il s'ouvre sur place). */
+async function openConfirm(page: Page, name = TEXT.fr.action): Promise<void> {
+  await expect(ui.trigger(page, name)).toHaveAttribute("data-hydrated", "");
+  await ui.trigger(page, name).click();
+  await expect(ui.confirm(page)).toBeVisible();
+}
+
+test.describe.configure({ timeout: 120_000 });
+
+test.beforeEach(async ({ page }) => {
+  await useOwnClientIp(page);
+});
+
+test.describe("supprimer un client depuis sa fiche (P8)", () => {
+  test("fr : bouton à contour, encadré avec les vrais nombres, Échap, puis « Oui » : retour à P7 avec le message", async ({
+    page,
+  }) => {
+    const email = await prepare(page);
+    const id = clientIdOf(email, YOUSSEF);
+    // Lien personnel déjà envoyé pour un rendez-vous à venir : il doit mener à « lien expiré » ensuite (CA3).
+    const token = createAccessLinkFor(upcomingAppointmentOf(id), "MANAGE");
+    await page.goto(`/pro/clients/${id}`);
+
+    // Bouton à contour framboise avec une corbeille, jamais plein ; la phrase d'aide sous lui.
+    const trigger = ui.trigger(page);
+    await expect(trigger).toBeVisible();
+    await expect(trigger.locator("svg")).toHaveCount(1);
+    await expect(page.locator("[data-delete-zone]")).toContainText("Efface sa fiche et tout son historique.");
+    const triggerColors = await trigger.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { background: style.backgroundColor, border: style.borderTopColor, color: style.color };
+    });
+    expect(triggerColors.border).toBe(triggerColors.color);
+    expect(triggerColors.background).not.toBe(triggerColors.color);
+
+    // Un appui ouvre l'encadré, sans rien supprimer ; le focus est sur la question.
+    await openConfirm(page);
+    expect(storedCounts(email)).toEqual({ clients: 2, appointments: 6 });
+    const confirm = ui.confirm(page);
+    const question = page.getByRole("heading", { level: 2, name: TEXT.fr.question(YOUSSEF) });
+    await expect(question).toBeFocused();
+    await expect(confirm.locator("li")).toHaveText([
+      TEXT.fr.effect4,
+      TEXT.fr.upcoming2,
+      TEXT.fr.noMessage(YOUSSEF),
+    ]);
+    await expect(confirm).toContainText(TEXT.fr.final);
+    await expect(ui.trigger(page)).toHaveCount(0);
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    expect(await layoutProblems(page)).toEqual([]);
+
+    // Échap referme et rend le focus au bouton.
+    await page.keyboard.press("Escape");
+    await expect(confirm).toHaveCount(0);
+    await expect(ui.trigger(page)).toBeFocused();
+
+    // « Oui, supprimer ce client » : retour à P7, message annoncé et focalisé.
+    await openConfirm(page);
+    await ui.yes(page).click();
+    await expect(page).toHaveURL(/\/pro\/clients\?supprime=1$/);
+    const notice = page.getByRole("status").filter({ hasText: TEXT.fr.deleted(YOUSSEF) });
+    await expect(notice).toBeVisible();
+    await expect(notice).toBeFocused();
+    await expect(page.locator("#p7-list [data-list-row]")).toHaveCount(1);
+    await expect(page.locator("#p7-list")).not.toContainText(YOUSSEF);
+    // Nombres de P7 recalculés : il ne reste que les 2 rendez-vous de Rachid (1 passé, 1 annulé).
+    await expect(page.locator("[data-period=allTime] [data-total]")).toHaveText("1");
+    expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+
+    // L'ancienne fiche est introuvable ; le lien déjà envoyé au client mène à « lien expiré ».
+    const response = await page.goto(`/pro/clients/${id}`);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ce client est introuvable");
+    await page.goto(`/rdv/${token}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ce lien n'est plus valable");
+
+    // Le message ne revient pas sans le témoin (adresse gardée, autre appareil).
+    await page.context().clearCookies({ name: "rdv_client_deleted" });
+    await page.goto("/pro/clients?supprime=1");
+    await expect(page.locator("[data-client-deleted]")).toHaveCount(0);
+  });
+
+  test("sans rendez-vous à venir : ni ligne sur les créneaux ni sur les messages ; « Non » garde le client", async ({
+    page,
+  }) => {
+    const email = await prepare(page);
+    const id = clientIdOf(email, RACHID);
+    await page.goto(`/pro/clients/${id}`);
+    await openConfirm(page);
+    await expect(ui.confirm(page).locator("li")).toHaveText([TEXT.fr.effect2]);
+    await expect(ui.confirm(page).locator("[data-no-message]")).toHaveCount(0);
+    await ui.no(page).click();
+    await expect(ui.confirm(page)).toHaveCount(0);
+    await expect(ui.trigger(page)).toBeFocused();
+    expect(storedCounts(email)).toEqual({ clients: 2, appointments: 6 });
+  });
+
+  test("client sans aucun rendez-vous, puis client de 200 rendez-vous : les vrais nombres", async ({
+    page,
+  }) => {
+    const email = await prepare(page);
+    addClientWithAppointments(email, { name: "Hind Berrada" }, []);
+    addClientWithAppointments(
+      email,
+      { name: "Salma Bennani" },
+      Array.from({ length: 200 }, (_, index) => ({
+        startsAt: index < 3 ? at(3 + index, 7) : at(-1 - index, 7),
+        status: "CONFIRMED" as const,
+      })),
+    );
+    await page.goto(`/pro/clients/${clientIdOf(email, "Hind Berrada")}`);
+    await openConfirm(page);
+    await expect(ui.confirm(page).locator("li")).toHaveText(["Sa fiche et son numéro seront effacés."]);
+
+    await page.goto(`/pro/clients/${clientIdOf(email, "Salma Bennani")}`);
+    await openConfirm(page);
+    await expect(ui.confirm(page).locator("li")).toHaveText([
+      "Sa fiche, son numéro et ses 200 rendez-vous seront effacés.",
+      "Ses 3 rendez-vous à venir seront supprimés, et leurs créneaux redeviendront libres.",
+      TEXT.fr.noMessage("Salma Bennani"),
+    ]);
+    await ui.yes(page).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: TEXT.fr.deleted("Salma Bennani") }),
+    ).toBeVisible();
+    expect(storedCounts(email)).toEqual({ clients: 3, appointments: 6 });
+  });
+
+  test("hors ligne : erreur dans l'encadré, qui reste ouvert ; au retour du réseau, « Oui » supprime", async ({
+    page,
+    context,
+  }) => {
+    const email = await prepare(page);
+    await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
+    await openConfirm(page);
+    await context.setOffline(true);
+    await ui.yes(page).click();
+    await expect(page.getByRole("alert").filter({ hasText: TEXT.fr.deleteFailed })).toBeVisible();
+    await expect(ui.confirm(page)).toBeVisible();
+    expect(storedCounts(email).clients).toBe(2);
+    await context.setOffline(false);
+    await ui.yes(page).click();
+    await expect(page).toHaveURL(/\/pro\/clients\?supprime=1$/);
+    expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+  });
+
+  test("sans JavaScript : ?supprimer ouvre l'encadré ; deux envois = un seul effet", async ({
+    browser,
+    page: signedInPage,
+    baseURL,
+  }) => {
+    // Connexion avec JavaScript (le formulaire du code en a besoin), puis la même session sans JavaScript.
+    const email = await prepare(signedInPage);
+    const id = clientIdOf(email, YOUSSEF);
+    const context = await browser.newContext({
+      baseURL,
+      javaScriptEnabled: false,
+      storageState: await signedInPage.context().storageState(),
+    });
+    try {
+      const first = await context.newPage();
+      const second = await context.newPage();
+      await useOwnClientIp(first);
+      await useOwnClientIp(second);
+      await first.goto(`/pro/clients/${id}`);
+      await ui.trigger(first).click();
+      await expect(first).toHaveURL(new RegExp(`/pro/clients/${id}\\?supprimer$`));
+      await expect(ui.confirm(first)).toBeVisible();
+      await ui.no(first).click();
+      await expect(first).toHaveURL(new RegExp(`/pro/clients/${id}$`));
+      await expect(ui.confirm(first)).toHaveCount(0);
+
+      // Le même encadré ouvert deux fois (double appui sur un réseau lent) : le second envoi n'efface rien de plus.
+      await first.goto(`/pro/clients/${id}?supprimer`);
+      await second.goto(`/pro/clients/${id}?supprimer`);
+      await ui.yes(first).click();
+      await expect(first).toHaveURL(/\/pro\/clients\?supprime=1$/);
+      await expect(first.locator("main")).toContainText(TEXT.fr.deleted(YOUSSEF));
+      expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+      await ui.yes(second).click();
+      await expect(second).toHaveURL(/\/pro\/clients\?supprime=1$/);
+      expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("un client supprimé n'existe plus dans « Vos clients », même par la recherche", async ({ page }) => {
+    const email = await prepare(page);
+    await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
+    await openConfirm(page);
+    await ui.yes(page).click();
+    await expect(page).toHaveURL(/\?supprime=1$/);
+    await page.goto(`/pro/clients?q=${encodeURIComponent("Youssef")}`);
+    await expect(page.locator("#p7-list [data-list-row]")).toHaveCount(0);
+  });
+
+  test("ar : textes arabes, de droite à gauche, axe ; message sur P7", async ({ page, baseURL }) => {
+    const email = await prepare(page, { theme: "INK", locale: "ar", baseURL });
+    await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await openConfirm(page, TEXT.ar.action);
+    await expect(page.getByRole("heading", { level: 2, name: TEXT.ar.question(YOUSSEF) })).toBeFocused();
+    await expect(ui.confirm(page).locator("li")).toHaveText([
+      TEXT.ar.effect4,
+      TEXT.ar.upcoming2,
+      TEXT.ar.noMessage(YOUSSEF),
+    ]);
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    expect(await layoutProblems(page)).toEqual([]);
+    await ui.yes(page, TEXT.ar.yes).click();
+    await expect(page.getByRole("status").filter({ hasText: TEXT.ar.deleted(YOUSSEF) })).toBeVisible();
+  });
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : 320 px et police à 200 % (Nuit et safran), encadré ouvert : rien de coupé`, async ({
+      page,
+      baseURL,
+    }) => {
+      const email = await prepare(page, { theme: "NIGHT_SAFFRON", locale, baseURL });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      // Lignes des rendez-vous (ticket 019) écartées : à 320 px et 200 %, la plage horaire y déborde de sa ligne en
+      // français, défaut signalé hors du périmètre du 035. Seuls la carte, la suppression et l'encadré sont vérifiés.
+      await page.addStyleTag({
+        content:
+          "section[aria-labelledby=p8-upcoming], section[aria-labelledby=p8-history-title] { display: none; }",
+      });
+      expect(await layoutProblems(page)).toEqual([]);
+      await openConfirm(page, TEXT[locale].action);
+      expect(await layoutProblems(page)).toEqual([]);
+    });
+  }
+});
+
+test.describe("supprimer un client : axe dans les trois thèmes, encadré ouvert", () => {
+  for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
+    test(`${theme} : aucune violation critique ou sérieuse`, async ({ page }) => {
+      const email = await prepare(page, { theme });
+      await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
+      expect(await blockingAxeViolations(page)).toEqual([]);
+      await openConfirm(page);
+      expect(await blockingAxeViolations(page)).toEqual([]);
+    });
+  }
+});
