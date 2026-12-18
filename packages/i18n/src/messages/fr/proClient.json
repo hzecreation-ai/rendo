@@ -27,5 +27,23 @@
     "text": "Cette fiche a peut-être été supprimée.",
     "action": "Retour à vos clients"
   },
-  "loadFailed": "Cette fiche n'a pas pu s'afficher. Réessayez dans un instant."
+  "loadFailed": "Cette fiche n'a pas pu s'afficher. Réessayez dans un instant.",
+  "delete": {
+    "action": "Supprimer ce client",
+    "help": "Efface sa fiche et tout son historique."
+  },
+  "deleteConfirm": {
+    "question": "Supprimer la fiche de {client}\u202F?",
+    "effect": "{n, plural, =0 {Sa fiche et son numéro seront effacés.} one {Sa fiche, son numéro et son rendez-vous seront effacés.} other {Sa fiche, son numéro et ses {n} rendez-vous seront effacés.}}",
+    "upcoming": "{n, plural, one {Son rendez-vous à venir sera supprimé, et son créneau redeviendra libre.} other {Ses {n} rendez-vous à venir seront supprimés, et leurs créneaux redeviendront libres.}}",
+    "noMessage": "{client} ne recevra aucun message. Pensez à prévenir ce client vous-même.",
+    "final": "Cette suppression est définitive.",
+    "yes": "Oui, supprimer ce client",
+    "no": "Non, garder ce client"
+  },
+  "deleting": "Suppression…",
+  "error": {
+    "deleteFailed": "La fiche n'a pas pu être supprimée. Vérifiez votre connexion, puis réessayez."
+  },
+  "deleted": "La fiche de {client} est supprimée."
 }

@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import {
+  PATH_AFTER_DELETION,
+  deleteConfirmContent,
+  deletedClientCookieOptions,
+  isDeleteConfirmRequested,
+  isDeletionAnnounced,
+  readDeletedClientName,
+} from "./delete-client-flow";
+
+// Ticket 035 : « Supprimer ce client » sur P8.
+
+describe("ouverture de la confirmation sans JavaScript", () => {
+  it("`?supprimer` ouvre l'encadré, quelle que soit sa valeur", () => {
+    expect(isDeleteConfirmRequested({ supprimer: "" })).toBe(true);
+    expect(isDeleteConfirmRequested({ supprimer: ["1", "2"] })).toBe(true);
+    expect(isDeleteConfirmRequested({})).toBe(false);
+    expect(isDeleteConfirmRequested({ annuler: "" })).toBe(false);
+  });
+});
+
+describe("contenu de l'encadré", () => {
+  it("compte tous les rendez-vous, annulés compris, et ceux à venir à part", () => {
+    expect(deleteConfirmContent({ upcoming: 2, past: 9, cancelled: 1 })).toEqual({
+      totalCount: 12,
+      upcomingCount: 2,
+      hasUpcoming: true,
+    });
+  });
+
+  it("sans rendez-vous à venir : pas de ligne sur les créneaux ni sur les messages", () => {
+    expect(deleteConfirmContent({ upcoming: 0, past: 1, cancelled: 1 })).toEqual({
+      totalCount: 2,
+      upcomingCount: 0,
+      hasUpcoming: false,
+    });
+  });
+
+  it("client sans aucun rendez-vous, puis client de 200 rendez-vous", () => {
+    expect(deleteConfirmContent({ upcoming: 0, past: 0, cancelled: 0 }).totalCount).toBe(0);
+    expect(deleteConfirmContent({ upcoming: 3, past: 190, cancelled: 7 })).toEqual({
+      totalCount: 200,
+      upcomingCount: 3,
+      hasUpcoming: true,
+    });
+  });
+});
+
+describe("message sur P7 après la suppression", () => {
+  it("retour à « Vos clients » avec l'annonce dans l'adresse, sans le nom", () => {
+    expect(PATH_AFTER_DELETION).toBe("/pro/clients?supprime=1");
+  });
+
+  it("le nom vient du témoin, seulement si l'adresse annonce la suppression", () => {
+    expect(readDeletedClientName(true, "Youssef El Idrissi")).toBe("Youssef El Idrissi");
+    expect(readDeletedClientName(false, "Youssef El Idrissi")).toBeNull();
+    expect(readDeletedClientName(true, undefined)).toBeNull();
+    expect(readDeletedClientName(true, "   ")).toBeNull();
+    expect(readDeletedClientName(true, "x".repeat(500))).toHaveLength(60);
+  });
+
+  it("l'annonce n'est lue que sous la forme `supprime=1`", () => {
+    expect(isDeletionAnnounced({ supprime: "1" })).toBe(true);
+    expect(isDeletionAnnounced({ supprime: ["1"] })).toBe(true);
+    expect(isDeletionAnnounced({ supprime: "oui" })).toBe(false);
+    expect(isDeletionAnnounced({})).toBe(false);
+  });
+
+  it("témoin court, limité aux pages des clients, illisible par les scripts", () => {
+    expect(deletedClientCookieOptions(true)).toEqual({
+      path: "/pro/clients",
+      maxAge: 60,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: true,
+    });
+    expect(deletedClientCookieOptions(false).secure).toBe(false);
+  });
+});
