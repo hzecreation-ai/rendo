@@ -449,6 +449,8 @@ test.describe("clavier", () => {
       page.locator("main").getByRole("link", { name: /^Votre compte/ }),
       ui.slotsRow(page),
       ui.linkRow(page),
+      // Ligne « Thème » (ticket 032-z).
+      page.locator("main").getByRole("link", { name: /^Thème/ }),
       ui.languageSwitch(page),
       ui.logout(page),
     ];

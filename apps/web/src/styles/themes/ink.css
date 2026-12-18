@@ -4,9 +4,11 @@
  * et de la maquette validée docs/design/maquettes/elements-de-base.html (décision 23).
  * Pas d'ombre : les cartes sont délimitées par un bord.
  */
-/* Aussi sur <html> (ticket 032-b, CA12) : le fond vu en tirant la page au-delà de son bord est celui du jeu. */
+/* Aussi sur <html> (ticket 032-b, CA12) : le fond vu en tirant la page au-delà de son bord est celui du jeu.
+ * Pas pour un aperçu (`data-theme-preview`, menu « Thème », ticket 032-z) : il ne change pas le fond de la page.
+ * `:where` garde le poids du sélecteur (sinon le bloc passerait devant les variantes comme `:lang(ar)`). */
 [data-theme="ink"],
-:root:has([data-theme="ink"]) {
+:root:has([data-theme="ink"]:not(:where([data-theme-preview]))) {
   --color-primary: #16161d;
   --color-on-primary: #ffffff;
   --color-primary-hover: #3a3a46;

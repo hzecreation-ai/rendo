@@ -60,11 +60,12 @@ export async function layoutProblems(page: Page, scrollerSelector?: string): Pro
 
 /**
  * Un seul jeu par page (ticket 032-b, CA12) : un seul élément `data-theme` (donc aucun imbriqué) et une seule
- * couleur de barre du navigateur. Renvoie le jeu de la page.
+ * couleur de barre du navigateur. Renvoie le jeu de la page. Les aperçus du menu « Thème » (`data-theme-preview`,
+ * ticket 032-z) ne comptent pas : ils ne changent ni la barre ni le fond.
  */
 export async function singleThemeOf(page: Page): Promise<string> {
   const { themes, barColors } = await page.evaluate(() => ({
-    themes: [...document.querySelectorAll("[data-theme]")].map((element) =>
+    themes: [...document.querySelectorAll("[data-theme]:not([data-theme-preview])")].map((element) =>
       element.getAttribute("data-theme"),
     ),
     barColors: document.querySelectorAll('meta[name="theme-color"]').length,
