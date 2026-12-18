@@ -1,6 +1,6 @@
 # Ticket 046 — Indicateur de chargement commun au menu du professionnel
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
