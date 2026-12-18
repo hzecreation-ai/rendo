@@ -1,6 +1,6 @@
 # Ticket 032-z — Rendre visible les thèmes : menu « Thème » dans les Réglages (écran P10)
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #75)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : 032
@@ -77,6 +77,7 @@ Clés existantes réutilisées : `proSettings.back` et `proSettings.backLabel` (
 Aucune.
 
 ## Décisions
+- 2026-12-18, architecte (`docs/revues/2026-12-18-032-z-avis-architecte.md`) : `ThemePreviewScope` accepté, réservé à P10 (garde-fou : ticket 051) ; il remplace « chaque aperçu sous son propre `ThemeScope` » du CA1 (ADR 007, complément du 2026-12-18). Polices de P10 : graisses 400 et 600, plafond 200 Ko sur P10 seulement (`themes.md` 7.6). Ticket de suite PO : 050.
 - 2026-12-14, architecte : placé à l'étape 7 avec les Réglages (020), dont il dépend ; il peut être développé plus tôt, en même temps que 020, pour occuper une attente.
 - 2026-12-18, porteur (décision 50) : maquette P10 validée (`docs/design/maquettes/p10-theme.md`), sans question nouvelle par rapport à la planche du 2026-12-14. Les critères 1 à 10 de sa partie 8 (et les 10 critères de `themes.md` partie 6) complètent CA1 à CA7.
 - 2026-12-18, PO : bouton **« Appliquer ce thème »** et non « Enregistrer » : le libellé dit ce qui va se passer (`principes.md` 1) et c'est le texte de la planche validée le 2026-12-14. Il n'apparaît que si le thème coché n'est pas le thème actuel ; sinon « C'est votre thème actuel. ». Cocher une carte ne change que l'aperçu ; quitter l'écran sans appliquer n'enregistre rien et ne demande rien.
@@ -176,6 +177,37 @@ Mineur :
 - Captures non validées par le porteur ; arabe non relu par un locuteur natif.
 - Polices sur un réseau réellement lent (poids mesuré seulement).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (18/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : lecture de la fiche (Réalisation, Revue + QA), de la maquette P10, des fichiers de textes `fr`/`ar` et de captures (`p10-A-argile-encre-cochee-fr-ordinateur`, `p10-applique-B-nuit-et-safran-ar-telephone`, entre autres). Non faite sur l'appareil.
+
+### Textes visibles
+- `packages/i18n/src/messages/{fr,ar}/proTheme.json` : les 22 textes sont **identiques** à la table « Textes exacts » (clés comprises). Espaces insécables du français en place (deux-points des descriptions, guillemets de `proTheme.applied`). En arabe, guillemets « » sans espace : correct.
+- `proSettings.theme.label` : « Thème » / « المظهر », conforme ; la ligne de P9 affiche le nom du thème actuel (`proTheme.name.<thème>`), conforme.
+- Captures : libellés, étiquette « Thème actuel », bouton « Appliquer ce thème » visible seulement sur une autre carte, « C'est votre thème actuel. » sinon, message vert après application : conformes. Vouvoiement respecté partout.
+
+### Règles du produit
+- **Trois thèmes** (A Argile, B Nuit et safran, C Encre), noms écrits sur chaque carte : conforme (décision 19).
+- **Argile par défaut** : la base donne `CLAY` à tout nouveau compte (`@default(CLAY)`), rien dans l'inscription ne propose de thème : conforme (décision 19.2, hors périmètre du ticket respecté).
+- **Changer quand il veut** : depuis Réglages, à tout moment ; cocher ne change que l'aperçu, quitter n'enregistre rien : conforme.
+- **La page des clients suit** : prouvé par la QA (`/{slug}` et image d'aperçu du lien dans le nouveau thème). La phrase « Vos clients le verront à leur prochaine visite » reste juste ; elle ne promet rien sur l'aperçu déjà affiché dans une conversation WhatsApp (voir « Décisions »).
+- **Rien sur la page de présentation ni sur la connexion** : les textes `proTheme.*` et `ThemePreviewScope` ne sont utilisés que dans `reglages/` (P9, P10) : conforme (décision 21).
+- **Rien d'autre ne change** (rendez-vous, lien, textes) : prouvé par la QA (CA4).
+
+### Points mineurs tranchés
+1. **P10 sans JavaScript** (rien ne permet d'appliquer) : **accepté tel quel, sans `<noscript>`.** L'espace du professionnel s'utilise dans un navigateur récent ou dans l'appli Android, où les scripts sont toujours actifs ; le niveau d'accessibilité choisi (« courant ») ne demande pas le fonctionnement sans script ; un message sur « JavaScript » serait du jargon pour le professionnel. À rouvrir seulement si un cas réel apparaît au pilote.
+2. **Message vert qui reste quand on coche une autre carte** : sans risque (le message reste vrai), mais il montre « Thème Nuit et safran appliqué » au-dessus d'une autre carte cochée et d'un bouton « Appliquer ce thème » : deux messages qui se contredisent en apparence (règle « un écran, une action »). **Peut attendre** : petit ticket de suite proposé ci-dessous, non créé.
+
+### Petit ticket de suite proposé (non créé, taille XS)
+« P10 : effacer le message de réussite quand le choix change »
+- CA1 : après « Appliquer », cocher une autre carte fait disparaître le message `proTheme.applied`.
+- CA2 : recocher la carte du thème actuel ne le fait pas revenir ; « C'est votre thème actuel. » s'affiche comme à l'arrivée.
+- CA3 : le focus reste sur la carte cochée (pas de saut de focus quand le message disparaît) ; rien n'est annoncé par le lecteur d'écran à ce moment.
+- CA4 : test Playwright `fr` et `ar` ; aucun texte nouveau.
+
+### Réserves (n'empêchent pas la fusion)
+- **Essai sur l'appareil du porteur** (CA7) : changer de thème dans l'appli Android puis ouvrir sa page sur le téléphone. À faire après la fusion ; « non vérifié sur appareil » tant qu'il n'est pas fait.
+- **Arabe non relu par un locuteur natif**, noms des thèmes compris (صلصال, ليل وزعفران, حبر) : réserve commune aux écrans traduits, à lever avant l'ouverture du pilote.
+- Poids des polices de P10 : point technique, laissé à l'architecte.
 
 ## PR
