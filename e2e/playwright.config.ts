@@ -64,6 +64,8 @@ const serverEnvironment = {
   // Adresse publique du site (ticket 011, CA3 : le lien de l'écran P4 en est tiré) : celle du site des tests.
   // La page de présentation, rendue à l'avance au moment du build, n'en dépend pas.
   SITE_URL: baseURL,
+  // Adresse de contact de la page /suppression-compte (ticket 036) : fictive, jamais une vraie adresse.
+  CONTACT_EMAIL: "contact@example.invalid",
 };
 
 export default defineConfig({
