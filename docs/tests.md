@@ -1010,6 +1010,7 @@ Fichiers : `packages/domain/src/clients/client-list.test.ts` (mois, ordre, reche
 | T019-06 | pages (CA5) | 50 clients, puis +50, focus sur le premier ajouté ; historique 20 par 20, focus sur le premier ajouté ; `?n=` trafiqué → une page, borné à 10 000 | unitaire + e2e (QA : contre-épreuve, focus retiré) |
 | T019-07 | retour de P6 | `?depuis=client` : « Fiche du client » vers la fiche du rendez-vous, gardé après l'annulation, nombres de P8 à jour ; autre valeur (adresse extérieure comprise) → retour à l'agenda | unitaire + e2e (QA ; contre-épreuve, paramètre perdu à l'annulation) |
 | T019-08 | textes, langues, disposition | textes exacts fr/ar, aucune mention de fuseau ; RTL, numéro de gauche à droite ; 320 px et 200 % sans débordement ; axe dans les trois thèmes | e2e + captures |
+| T047-01 | « Dernier » jamais à venir (ticket 047, S-057 précisée) | client sans non annulé : « Dernier » = dernier annulé **déjà commencé** (début ≤ maintenant, borne comprise) ; que des annulés à venir, même plus tard aujourd'hui → étiquette « n annulé(s) » seule, ni « Dernier » ni « aujourd'hui à … » ; ordre inchangé (classé d'après le dernier annulé, même à venir) | unitaire + intégration + e2e (QA : contre-épreuves `lastPastCancelledStartsAt` → `lastCancelledStartsAt`, `<=` → `<` dans la requête, tri par la date affichée) |
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; réseau lent (pas d'écran de chargement, voir la fiche) ; état « erreur » de P7 et P8 en e2e (lu dans le code seulement) ; arabe non relu par un locuteur natif.
 
@@ -1050,6 +1051,24 @@ Fichiers : `apps/web/src/pro-account/account-flow.test.ts`, `apps/web/src/pro-ac
 | T034-10 | garde | sans session, `/pro/reglages/compte` → P1 | e2e |
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; lecteur d'écran réel ; échec de la base en e2e (unitaire et intégration seulement) ; rappels WhatsApp réels avec le nouveau nom (lecture du code : `reminder-dispatch.ts` lit `displayName` à l'envoi) ; arabe non relu par un locuteur natif.
+
+### 7.35 Écran P10 « Thème » et ligne « Thème » de P9 (ticket 032-z) — décisions 19, 21, 50 ; ADR 007 ; architecture 7.2 ; maquette `p10-theme.md`
+Fichiers : `apps/web/src/pro-theme/theme-flow.test.ts`, `apps/web/src/pro-theme/theme-services.int.test.ts`, `apps/web/src/styles/themes/theme-tokens.test.ts` (sélecteur de `<html>` sans les aperçus), `apps/web/src/theme-scope-placement.test.ts` (`ThemePreviewScope` sans `theme-color`), `e2e/tests/menu-theme.spec.ts` (4 projets), `e2e/tests/captures-032z.spec.ts` (captures, hors CI) ; non-régression : `themes.spec`, `theme-du-professionnel.spec`, `presentation.spec`, `pro-connexion.spec`, `elements-de-base.spec`, `apercu-du-lien.spec`, `reglages.spec` (ordre du clavier).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T032z-01 | écran (CA1) | ligne « Thème » de P9 (« Thème {nom du thème} ») → P10 ; onglet, `h1`, phrase ; groupe radio « Thèmes disponibles », 3 cartes (nom, description lue à part, « Thème actuel ») ; miniatures `aria-hidden` dans leur thème ; grand aperçu `role="img"` sur ordinateur ; « C'est votre thème actuel. » sans bouton ; fr et ar | e2e |
+| T032z-02 | cocher / quitter | cocher : seul l'aperçu change, bouton visible, espace et base inchangés ; quitter sans appliquer : rien d'enregistré | e2e |
+| T032z-03 | appliquer (CA3) | `data-theme`, fond de `<html>` et `theme-color` changent sans rechargement ; message `role="status"` focalisé ; P9 et `/{slug}` dans le nouveau thème ; adresse de l'image d'aperçu du lien changée et servie | e2e (QA : image d'aperçu) |
+| T032z-04 | cloisonnement, valeur (CA2, CA4) | seul le thème de A change ; B, plages, rendez-vous, clients, lien intacts ; valeur hors liste (`BRAND`, absente) refusée | unitaire + intégration + e2e (QA : contre-épreuve, refus retiré → 2 échecs) |
+| T032z-05 | garde-fous du serveur | envoi rejoué avec une autre origine ou sans session → rien d'écrit ; le même envoi du site, avec la session → écrit ; session perdue dans la page → P1, sans erreur | e2e (QA) |
+| T032z-06 | envoi | double appui → une requête, « Application du thème… », `aria-busy` ; hors ligne → encadré, rien ne part, choix gardé ; réponse perdue → `proTheme.error` focalisé, choix gardé, second essai passe | e2e (QA : double appui ; contre-épreuve, état de chargement retiré → échec) |
+| T032z-07 | aperçus sans effet sur la page | un aperçu ne change ni le fond de `<html>` ni la barre (un seul jeu hors aperçus) | unitaire + e2e (QA : contre-épreuve, `:not(:where([data-theme-preview]))` retiré d'`ink.css` → fond blanc au lieu d'Argile, échec) |
+| T032z-08 | accessibilité, disposition | axe 3 thèmes × fr/ar, à l'arrivée et carte cochée ; clavier Tab / flèches / Tab / Entrée (Chromium) ; 320 px et 200 % fr/ar ; 200 % sur ordinateur ; nom et métier très longs | e2e + captures |
+
+Mesure QA (18/12/2026, Chromium) : polices de P10 en arabe 9 fichiers, 177 Ko (Plex Sans Arabic en 400 et 600) ; en français 4 fichiers, 68 Ko. `themes.md` 7.6 prévoit seulement le poids 600 des deux autres familles. Sans JavaScript, P10 s'affiche mais ne permet pas d'appliquer (aucun bouton).
+
+Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; lecteur d'écran réel ; clavier dans Safari (focus des boutons radio par Tab désactivé par le système) ; arabe non relu par un locuteur natif.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
