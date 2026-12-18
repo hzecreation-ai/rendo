@@ -1,6 +1,6 @@
 # Ticket 049 — Nom et métier : champ qui s'agrandit à 200 % (P2 et P11)
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #82)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -98,5 +98,15 @@ Mineur :
 - Clavier avec composition (IME, suggestions du clavier arabe sur Android) : la garde `isComposing` est lue, pas essayée.
 
 ## Recette PO
+
+18/12/2026, **sur dossier** (fiche, captures `docs/captures/049/avant` et `apres`, validées par le porteur). **Non vérifié sur l'appareil de test** (téléphone Android du porteur, police système agrandie) ni sur un vrai Safari d'iPhone.
+
+**Verdict : accepté.**
+
+- La réserve du 034 est levée : à 320 px et police à 200 %, le nom de 60 caractères (« Cabinet Atlas de traduction juridique et assermentée, Rabat. ») et le métier de 80 caractères se lisent en entier, en français comme en arabe (lecture de droite à gauche correcte), sur P2 et P11. Avant : « Cabinet Atlas d… », « Traductrice ass… ». Le professionnel peut maintenant repérer une faute de frappe avant d'enregistrer, ce qui compte puisque ce nom part dans les rappels WhatsApp de ses clients.
+- Sur ordinateur, rendu sobre : le nom tient sur une ligne, le métier long passe proprement à la ligne. Aucun texte visible nouveau ni modifié : pas de clé à fixer.
+- Entrée enregistre toujours (habitude d'un champ d'une ligne gardée) ; un retour à la ligne collé devient une espace : le nom reste sur une ligne dans les rappels.
+- Les 3 points mineurs de la revue (repli des vieux navigateurs, commentaire, portée d'un test) ne touchent pas l'usage réel visé (Chrome Android, Safari, navigateurs d'ordinateur récents) : pas de ticket de réserve.
+- À l'essai sur le téléphone du porteur, quand il aura lieu : police système agrandie, taper un nom long sur P11 avec le clavier arabe (suggestions du clavier) et vérifier qu'Entrée enregistre sans ajouter de ligne.
 
 ## PR
