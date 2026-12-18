@@ -1,6 +1,6 @@
 # Ticket 047 — P7 : pas de « Dernier » avec une date à venir
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
