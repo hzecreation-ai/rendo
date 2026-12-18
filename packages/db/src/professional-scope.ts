@@ -398,13 +398,37 @@ export function forProfessional(db: DbClient, professionalId: string) {
       }
     },
 
-    /** Supprime la fiche et, en cascade, ses rendez-vous, messages et liens (partie 5.5). */
-    async deleteClient(clientId: string): Promise<void> {
+    /**
+     * Supprime la fiche et, en cascade, tous ses rendez-vous (annulés compris), leurs messages (`Reminder`) et
+     * leurs liens personnels (`AccessLink`) : une seule instruction `DELETE`, dans une transaction (partie 5.5 ;
+     * ticket 035, CA2 et CA3). Aucun message n'est envoyé ; les rendez-vous à venir disparaissent, leurs créneaux
+     * redeviennent libres. Les `UsageEvent` restent (aucune clé étrangère) ; le compte du client (`User`), s'il
+     * existe, n'est pas touché : seul le lien avec ce professionnel disparaît avec la fiche.
+     *
+     * Le verrou des réservations de ce professionnel (BUG-004) est pris d'abord : une réservation du même client au
+     * même moment passe avant (son rendez-vous est effacé avec la fiche) ou après (elle crée une fiche neuve, sans
+     * historique, CA6). Un message en cours d'envoi par la tâche planifiée tient la ligne du rendez-vous : la
+     * suppression l'attend ; un message pas encore pris n'est jamais envoyé.
+     *
+     * Rend le nom de la fiche supprimée (message de P7). `RecordNotFoundError` si la fiche est inconnue, déjà
+     * supprimée (double envoi : un seul effet) ou d'un autre professionnel (CA4).
+     */
+    async deleteClient(clientId: string): Promise<{ displayName: string }> {
       if (!isUuid(clientId)) {
         throw new RecordNotFoundError("Client");
       }
-      const { count } = await db.client.deleteMany({ where: { id: clientId, ...owned } });
-      ensureTouched(count, "Client");
+      const deleted = await retryOnTransactionConflict(() =>
+        db.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int, hashtext(${professionalId}::text))`;
+          return tx.$queryRaw<{ displayName: string }[]>`
+            DELETE FROM "Client"
+            WHERE "id" = ${clientId}::uuid AND "professionalId" = ${professionalId}::uuid
+            RETURNING "displayName"`;
+        }),
+      );
+      const row = deleted[0];
+      ensureTouched(row ? 1 : 0, "Client");
+      return { displayName: row?.displayName ?? "" };
     },
 
     // --- Rendez-vous --------------------------------------------------------------------------------

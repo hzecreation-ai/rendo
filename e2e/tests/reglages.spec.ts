@@ -402,6 +402,8 @@ test.describe("déconnexion (CA5)", () => {
     await ui.logout(page).click();
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
     await page.goBack();
+    // WebKit : le retour arrière renvoie aussitôt vers P1 ; attendre cette redirection avant de naviguer de nouveau.
+    await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
     await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title, exact: true })).toHaveCount(0);
     await page.goto(SETTINGS_PATH);
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
