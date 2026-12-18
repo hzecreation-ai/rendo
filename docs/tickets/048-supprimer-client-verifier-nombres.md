@@ -1,6 +1,6 @@
 # Ticket 048 — Supprimer un client : vérifier les nombres au moment du « Oui »
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -50,7 +50,54 @@ Ce qui est fait :
 - Arabe (vu sur la capture ordinateur, déjà au 035) : « و13 موعدًا » s'affiche « 13و » au début de la ligne, effet de l'algorithme bidirectionnel sur « و » collé au nombre. Hors périmètre, texte du 035 ; à signaler au PO pour la relecture par un locuteur natif.
 - Non vérifié sur l'appareil de test (téléphone Android, appli) ni avec la police système réelle ; arabe non relu par un locuteur natif.
 
-## Revue + QA
+## Revue + QA (18/12/2026)
+
+**Verdict : vert.** Le recomptage se fait bien sous le verrou des réservations, dans la transaction de suppression ; les 5 critères sont tenus, avec et sans JavaScript, en fr et en ar, à 320 px et 200 %.
+
+### Suite complète
+- `pnpm check` : vert (format, lint, types, build). Tests : domain 529, db 269, web 683, i18n 165, integrations 130, jobs 40, racine 71 = **1 887 réussis, 0 échec**.
+- e2e liés : `E2E_PORT=3541 pnpm --filter @rdv/e2e test:e2e supprimer-un-client vos-clients` : **160 réussis** sur les 4 projets (chromium et webkit, téléphone et ordinateur), 0 échec, aucun rejeu nécessaire.
+
+### Critères d'acceptation
+- CA1 : ✅ nombre lié au « Oui » (`bind(null, id, upcomingCount)`), recompté après `pg_advisory_xact_lock` (même verrou que `bookAppointment`, seule écriture qui crée un rendez-vous dans l'appli), même transaction ; même règle que `countClientAppointments` (non annulés, début > maintenant). Test d'intégration « recompte sous le verrou » + contre-épreuve.
+- CA2 : ✅ rien d'effacé (fiche, rendez-vous, rappels comptés) ; encadré rouvert avec les nouveaux nombres, ligne `deleteConfirm.changed` en tête, `role="alert"`, focalisée ; textes fr/ar exacts de la fiche (e2e fr et ar, captures).
+- CA3 : ✅ sans JavaScript, redirection vers `?supprimer&verifier=1`, nouveaux nombres et ligne affichés, second « Oui » supprime (e2e).
+- CA4 : ✅ annulé ou commencé entre-temps, passé/annulé ajouté : ne bloque pas ; double envoi : un seul effet (intégration + e2e).
+- CA5 : ✅ 7 tests d'intégration, 4 unitaires, 7 e2e (×4 projets).
+
+### Conditions de vérification
+- Trois thèmes : axe déjà couvert par le 035, encadré « Encre » en ar vérifié ici ; RTL : ✅ ; 320 px et police 200 % fr/ar : ✅ (aucun débordement, aucun mot coupé) ; sans JavaScript : ✅ ; lecteur d'écran : `role="alert"` + focus ✅ (vérifié par test, pas avec un vrai lecteur) ; hors ligne : inchangé depuis le 035.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- **Nombre envoyé par le navigateur** : il revient du navigateur avec « Oui » ; il peut donc être modifié par le professionnel lui-même. Négatif, décimal, chaîne, infini → 0 (bloque au moindre rendez-vous à venir, le plus prudent) : ✅. Un nombre trop grand ne fait que lever ce garde-fou, pour sa propre fiche, alors qu'il est connecté et pourrait de toute façon confirmer : **aucun enjeu de sécurité** (le cloisonnement par professionnel reste dans la requête). Le chiffrement des arguments liés par Next, annoncé dans la réalisation, n'a pas été vérifié ; il n'est pas nécessaire ici.
+- **« A augmenté » plutôt que « a changé »** (CA2) : lecture cohérente avec CA4, notée par le développeur ; le cas limite (un rendez-vous commence **et** un autre est réservé dans le même intervalle) reste non détecté. Acceptable ; au PO de confirmer à la recette.
+- `delete-client-controls.tsx` : la clé de l'encadré dépend du nombre à venir ; si, au retour du refus, un rendez-vous a commencé entre-temps et ramène le nombre à la valeur d'avant, l'encadré n'est pas refait et la ligne ne s'affiche pas (avec JavaScript seulement). Cas de quelques millisecondes, sans perte de donnée (rien n'a été supprimé) : pas de ticket.
+
+### Point d'affichage arabe signalé par le développeur (« و13 موعدًا » vu « 13و »)
+**Pas un défaut de sens d'écriture.** Dans une ligne de droite à gauche, « و » (écrit en premier) se place à droite et le nombre à sa gauche : vu de gauche à droite, on lit « 13و », ce qui correspond au bon ordre de lecture arabe « و13 ». Le texte du DOM est dans le bon ordre (e2e : « ستُحذف البطاقة والرقم و5 مواعيد. »). Seul effet visible : à certaines largeurs, « و13 » reste en fin de ligne et « موعدًا » passe à la ligne suivante (simple retour à la ligne, comme en français). **Pas de bug créé** ; à mentionner au locuteur natif qui relira l'arabe, s'il préfère garder le nombre avec son nom.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune) ; `docs/tests.md` complété (T048-01 à T048-06).
+
+### Tests ajoutés par la QA
+- (aucun : la couverture du développeur suffit, contre-épreuves faites)
+
+### Contre-épreuves
+- `professional-scope.ts` : verrou déplacé **après** le recomptage → « recompte sous le verrou… » échoue ; annulée, `git diff` vide.
+- `professional-scope.ts` : comparaison neutralisée (`> count + 1000`) → 2 tests d'intégration échouent ; annulée.
+- `delete-client-controls.tsx` : focus sur la ligne retiré **et** classes « sous 20 em » retirées → 6 e2e échouent (focus fr/ar sur chromium téléphone et ordinateur, 320 px fr) ; annulée, `git diff` vide. Le test 320 px ar passe sans les classes (texte arabe plus court) : normal.
+
+### Non vérifié
+- **Non vérifié sur l'appareil de test** (téléphone Android, appli installée, police système réelle).
+- Lecteur d'écran réel (seulement `role="alert"` et le focus, par test).
+- Arabe de la ligne non relu par un locuteur natif.
 
 ## Recette PO
 

@@ -1014,8 +1014,8 @@ Fichiers : `packages/domain/src/clients/client-list.test.ts` (mois, ordre, reche
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; réseau lent (pas d'écran de chargement, voir la fiche) ; état « erreur » de P7 et P8 en e2e (lu dans le code seulement) ; arabe non relu par un locuteur natif.
 
-### 7.33 Supprimer un client depuis P8 (ticket 035) — décisions 20.3, 50 ; S-058 ; architecture 5.5, 7.2 ; maquette `p8-fiche-client.md` (2.2, partie 8, critères 7 à 13)
-Fichiers : `packages/db/src/client-deletion.int.test.ts`, `apps/web/src/pro-clients/delete-client-flow.test.ts`, `e2e/tests/supprimer-un-client.spec.ts`, `e2e/tests/captures-035.spec.ts` (captures, hors CI).
+### 7.33 Supprimer un client depuis P8 (tickets 035 et 048) — décisions 20.3, 50 ; S-058 ; architecture 5.5, 7.2 ; maquette `p8-fiche-client.md` (2.2, partie 8, critères 7 à 13)
+Fichiers : `e2e/tests/captures-048.spec.ts` (captures 048, hors CI), `packages/db/src/client-deletion.int.test.ts`, `apps/web/src/pro-clients/delete-client-flow.test.ts`, `e2e/tests/supprimer-un-client.spec.ts`, `e2e/tests/captures-035.spec.ts` (captures, hors CI).
 
 | Id | Vérifié | Attendu | Test |
 |---|---|---|---|
@@ -1030,6 +1030,12 @@ Fichiers : `packages/db/src/client-deletion.int.test.ts`, `apps/web/src/pro-clie
 | T035-09 | hors ligne | erreur dans l'encadré resté ouvert ; au retour du réseau, « Oui » supprime | e2e |
 | T035-10 | fiche neuve (CA6) | même numéro qui réserve de nouveau → nouvelle fiche sans historique | intégration |
 | T035-11 | textes, langues, disposition | textes exacts fr/ar ; RTL ; axe dans les trois thèmes, encadré ouvert ; 320 px et 200 % : aucun débordement **et aucun mot coupé** | e2e + captures (QA : `brokenWords`, coupure admise après un trait d'union ; contre-épreuve, correction retirée) |
+| T048-01 | nombres revérifiés au « Oui » (ticket 048, CA1, CA2) | le nombre « à venir » affiché part avec « Oui » ; recompté **sous le verrou** des réservations, même transaction ; s'il a **augmenté** : rien d'effacé (fiche, rendez-vous, rappels), `UpcomingAppointmentsChangedError`, fiche réaffichée `?supprimer&verifier=1`, nouveaux nombres, ligne `deleteConfirm.changed` en tête (`role="alert"`, focalisée) ; « Oui » de nouveau supprime | intégration + e2e fr/ar (QA : contre-épreuves verrou pris après le recomptage, comparaison neutralisée, focus retiré) |
+| T048-02 | baisse ou rendez-vous passé/annulé ajouté (CA4) | un rendez-vous annulé ou commencé entre-temps, ou un passé/annulé ajouté : la suppression se fait ; double envoi : un seul effet ; cloisonnement intact | intégration + e2e |
+| T048-03 | sans JavaScript (CA3) | même redirection, nouveaux nombres et ligne affichés, second « Oui » supprime | e2e |
+| T048-04 | ligne lue une fois | `?verifier=1` retiré de l'adresse (`replaceState`) ; « Non » puis rouvrir, ou recharger : plus de ligne | unitaire + e2e |
+| T048-05 | nombre envoyé par le navigateur | non entier, négatif, chaîne, infini → 0 (le plus prudent) ; un nombre trop grand ne fait que lever le garde-fou pour le professionnel lui-même (sa propre donnée, il est connecté) : sans enjeu de sécurité | unitaire + lecture |
+| T048-06 | disposition | 320 px et 200 % fr/ar : rien ne déborde, aucun mot coupé (icône masquée sous 20 em) | e2e + captures (QA : contre-épreuve, classes retirées → fr échoue) |
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; visio en cours au moment de la suppression (lu dans le code) ; arabe non relu par un locuteur natif.
 
