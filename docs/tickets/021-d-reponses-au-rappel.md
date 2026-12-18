@@ -1,6 +1,6 @@
 # Ticket 021-d — Réception des réponses au rappel et des statuts de livraison
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
