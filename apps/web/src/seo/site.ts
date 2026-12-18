@@ -46,6 +46,15 @@ export function isSearchIndexingEnabled(env: SiteEnv): boolean {
 export const LANDING_PATHS: Record<AppLocale, string> = { fr: "/", ar: "/ar" };
 
 /**
+ * Adresse de la page publique « Supprimer votre compte » dans chaque langue (ticket 036, CA6), notée dans
+ * `docs/deploiement.md` pour la fiche du Play Store (ticket 026). Même règle que la page de présentation.
+ */
+export const ACCOUNT_DELETION_PATHS: Record<AppLocale, string> = {
+  fr: "/suppression-compte",
+  ar: "/ar/suppression-compte",
+};
+
+/**
  * Adresses jamais proposées aux moteurs (CA6) : espace du professionnel, rendez-vous et visio des clients,
  * « Mes rendez-vous », lien de langue, API, pages d'exemple. `$` = l'adresse exacte (sans cela, `/pro`
  * bloquerait aussi la page d'un professionnel dont le lien commence par « pro »).

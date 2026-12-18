@@ -68,6 +68,9 @@ services:
       # Clé de la connexion (Better Auth, ticket 012) : tirée au hasard par Render à la création, jamais écrite ici.
       - key: BETTER_AUTH_SECRET
         generateValue: true
+      # Adresse de contact de la page /suppression-compte (ticket 036) : saisie par le porteur, jamais écrite ici.
+      - key: CONTACT_EMAIL
+        sync: false
 
   # Tâche planifiée UNIQUE de apps/jobs (ticket 021-c ; décision de l'architecte du 2026-12-16), toutes les 5 minutes :
   # envoi des messages WhatsApp dus (rappels de la veille et d'une heure avant, message d'annulation), puis, pendant

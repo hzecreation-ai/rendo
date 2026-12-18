@@ -2,7 +2,7 @@ import type { DbClient } from "@rdv/db";
 import type { AppLocale } from "@rdv/i18n";
 import type { EmailSender } from "@rdv/integrations";
 import { isAPIError } from "better-auth/api";
-import type { Auth } from "./auth";
+import { type Auth, DELETION_IN_PROGRESS_CODE } from "./auth";
 import { buildLoginCodeEmail } from "./login-code-email";
 import type { LoginServices, SignInResult } from "./login-flow";
 import { professionalHomePath } from "./paths";
@@ -24,6 +24,8 @@ const SIGN_IN_ERRORS: Record<string, SignInResult["status"]> = {
   INVALID_OTP: "WRONG_CODE",
   OTP_EXPIRED: "EXPIRED_CODE",
   TOO_MANY_ATTEMPTS: "TOO_MANY_ATTEMPTS",
+  // Ticket 036 : code juste, mais le compte est en cours de suppression (crochet de `createAuth`).
+  [DELETION_IN_PROGRESS_CODE]: "DELETION_IN_PROGRESS",
 };
 
 /** Services réels du parcours P1 : notre base, Better Auth et le service d'e-mail. */

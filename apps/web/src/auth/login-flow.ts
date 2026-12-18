@@ -20,7 +20,14 @@ import {
 export type LoginFieldError = "emptyEmail" | "invalidEmail" | "emptyCode" | "wrongCode";
 
 /** Erreurs affichées en encadré. */
-export type LoginBoxError = "expiredCode" | "tooManyAttempts" | "tooManyRequests" | "sendFailed" | "generic";
+export type LoginBoxError =
+  | "expiredCode"
+  | "tooManyAttempts"
+  | "tooManyRequests"
+  | "sendFailed"
+  | "generic"
+  /** Ticket 036 : compte en cours de suppression (`proAccount.deletionInProgress`), après la preuve du code. */
+  | "deletionInProgress";
 
 export type LoginError = LoginFieldError | LoginBoxError;
 
@@ -58,7 +65,9 @@ export type SignInResult =
   | { status: "SIGNED_IN"; userId: string }
   | { status: "WRONG_CODE" }
   | { status: "EXPIRED_CODE" }
-  | { status: "TOO_MANY_ATTEMPTS" };
+  | { status: "TOO_MANY_ATTEMPTS" }
+  /** Code juste, mais le compte est en cours de suppression : aucune session (ticket 036, CA3). */
+  | { status: "DELETION_IN_PROGRESS" };
 
 export interface LoginServices {
   /** Compte l'action pour la règle et le sujet donnés, et dit si elle est permise. */
@@ -192,5 +201,8 @@ async function verifyCode(
       return state({ ...base, code: "", isCodeBlocked: true, error: "expiredCode" });
     case "TOO_MANY_ATTEMPTS":
       return state({ ...base, code: "", isCodeBlocked: true, error: "tooManyAttempts" });
+    case "DELETION_IN_PROGRESS":
+      // Retour à l'étape 1, l'encadré au-dessus du champ (maquette `suppression-compte.md`, partie 2.3).
+      return state({ ...INITIAL_LOGIN_STATE, email: rawEmail, error: "deletionInProgress" });
   }
 }

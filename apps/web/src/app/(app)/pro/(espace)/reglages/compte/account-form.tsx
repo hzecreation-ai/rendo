@@ -8,7 +8,7 @@ import {
   isProfileCounterShown,
   normalizeProfileText,
 } from "@rdv/domain";
-import { type FormEvent, useActionState, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useActionState, useEffect, useRef, useState } from "react";
 import { useIsBarSticky, useIsOnline } from "../../../../../../components/browser-state";
 import { Button } from "../../../../../../components/ui/button";
 import { BackIcon, EyeOffIcon } from "../../../../../../components/ui/icons";
@@ -79,17 +79,22 @@ function checkBeforeSending(values: { displayName: string; profession: string })
  *   (avant la carte « Pour vous connecter », maquette partie 6) : la carte de gauche est `display: contents` et la
  *   barre passe à la fin par `order` ;
  * - ordinateur : les champs et « Enregistrer » dans une carte à gauche, « Pour vous connecter » à droite.
+ *
+ * `deleteZone` : « Supprimer votre compte » (ticket 036), en bas de l'écran, hors du formulaire. Sur téléphone, la
+ * barre « Enregistrer » disparaît tant que son encadré de confirmation est ouvert (maquette P11, CA 7).
  */
 export function AccountForm({
   labels,
   initialState,
   login,
   backHref,
+  deleteZone,
 }: {
   labels: AccountLabels;
   initialState: AccountFormState;
   login: AccountLogin;
   backHref: string;
+  deleteZone?: ReactNode;
 }) {
   const [state, formAction, isPending] = useActionState(saveAccountAction, initialState);
 
@@ -160,7 +165,7 @@ export function AccountForm({
       : undefined;
 
   return (
-    <main className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col gap-6 px-4 pt-4 pb-0 @min-[56em]/frame:mx-0 @min-[56em]/frame:max-w-[62em] @min-[56em]/frame:px-10 @min-[56em]/frame:pt-8 @min-[56em]/frame:pb-10">
+    <main className="group/account mx-auto flex w-full max-w-[40rem] flex-1 flex-col gap-6 px-4 pt-4 pb-0 @min-[56em]/frame:mx-0 @min-[56em]/frame:max-w-[62em] @min-[56em]/frame:px-10 @min-[56em]/frame:pt-8 @min-[56em]/frame:pb-10">
       <div className="flex flex-col gap-2">
         <a
           href={backHref}
@@ -238,6 +243,8 @@ export function AccountForm({
             className={[
               "order-last border-t border-border bg-surface px-4 pt-3 pb-4",
               isBarSticky ? "sticky bottom-0" : "",
+              // Encadré « Supprimer votre compte ? » ouvert (ticket 036) : plus de barre sur téléphone.
+              "@max-[56em]/frame:group-has-[[data-delete-confirm]]/account:hidden",
               "@min-[56em]/frame:static! @min-[56em]/frame:order-none @min-[56em]/frame:flex @min-[56em]/frame:justify-end @min-[56em]/frame:border-0 @min-[56em]/frame:bg-transparent @min-[56em]/frame:p-0",
             ].join(" ")}
           >
@@ -280,8 +287,10 @@ export function AccountForm({
             <span>{labels.loginPrivate}</span>
           </p>
         </section>
-        {/* Place de « Supprimer votre compte » (ticket 036), en bas de l'écran. */}
       </form>
+      {deleteZone ? (
+        <div className="pb-8 @min-[56em]/frame:max-w-[40rem] @min-[56em]/frame:pb-0">{deleteZone}</div>
+      ) : null}
     </main>
   );
 }
