@@ -92,3 +92,21 @@ describe("route du webhook WhatsApp : réception (POST)", () => {
     expect((await receive(RAW_BODY, null)).status).toBe(401);
   });
 });
+
+// BUG-017 (trouvé à la passe revue + QA du 021-d, 18/12/2026) : le corps est lu en entier, sans borne, avant la
+// vérification de la signature. Test reproducteur désactivé : à activer avec la correction (borne proposée : 1 Mio).
+describe("route du webhook WhatsApp : taille du corps (BUG-017)", () => {
+  it.skip("BUG-017 : corps de plus de 1 Mio refusé (413), même bien signé", async () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://rdv:rdv@127.0.0.1:1/injoignable");
+    vi.stubEnv("WHATSAPP_APP_SECRET", "cle-secrete-de-test-route");
+    const body = JSON.stringify({ object: "page", entry: [], padding: "a".repeat(2 * 1024 * 1024) });
+    const headers = new Headers({
+      "content-type": "application/json",
+      [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(body, "cle-secrete-de-test-route"),
+    });
+    const response = await POST(
+      new NextRequest("http://localhost/api/webhooks/whatsapp", { method: "POST", body, headers }),
+    );
+    expect(response.status).toBe(413);
+  });
+});
