@@ -940,9 +940,27 @@ Fichiers : `apps/web/src/app/api/webhooks/whatsapp/route.test.ts` (GET de vérif
 | T021d-06 | statuts (CA5) | `SENT` → `DELIVERED` → `READ`, jamais de retour ; `failed` → `FAILED` + premier code (`UNKNOWN` sans code), définitif ; statuts simultanés → le plus avancé (verrou `FOR UPDATE`) | unitaire + intégration (contre-épreuve ; le cas simultané est probabiliste : rouge 2 fois sur 3 sans verrou) |
 | T021d-07 | message libre (CA6) | trace `INBOUND_TEXT` seule, ni texte ni numéro | intégration |
 | T021d-08 | volume (CA8) | 100 événements dans une requête : tous traités, moins de 10 s ; base injoignable → 500 sans détail | intégration |
-| T021d-09 | taille du corps | corps de plus de 1 Mio → 413 avant lecture complète | **désactivé (BUG-017)** |
+| T021d-09 | taille du corps | corps de plus de 1 Mio → 413 avant lecture complète | unitaire, réactivé par BUG-017 (voir 7.29) |
 
 Non couvert : vrai webhook de Meta (021-z) ; libellés réels des boutons du modèle déposé ; « la trace n'est pas gardée si l'effet échoue » (pas de test qui fait échouer l'effet seul).
+
+### 7.29 Corps des webhooks WhatsApp et LiveKit borné (BUG-017) — sécurité ; tickets 021-d, 022-b
+Rien de visible. Fichiers : `apps/web/src/server/read-limited-body.test.ts`, `apps/web/src/app/api/webhooks/whatsapp/route.test.ts`, `apps/web/src/app/api/webhooks/livekit/route.test.ts` (sans base : `getDb` remplacé). Bornes : 1 Mio (WhatsApp), 64 Kio (LiveKit).
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB017-01 | borne exacte | exactement la borne, signé → 200 ; un octet de plus → 413 `no-store`, journal `BODY_TOO_LARGE`, base jamais ouverte | unitaire (deux routes) |
+| TB017-02 | `Content-Length` trop grand | 413 sans tirer un seul morceau du flux | unitaire (deux routes + lecture bornée) |
+| TB017-03 | envoi « chunked » | lecture arrêtée au premier morceau qui dépasse (17ᵉ de 64 Kio, 5ᵉ de 16 Kio) | unitaire |
+| TB017-04 | `Content-Length` menteur ou illisible | petit annoncé, gros envoyé → refusé à la borne ; `-5`, `abc`, `1e9` ignorés, la lecture bornée décide | unitaire (ajouté par la QA) |
+| TB017-05 | annulation du flux | la source est prévenue (`cancel`) au dépassement | unitaire (ajouté par la QA) |
+| TB017-06 | octets reçus (WhatsApp) | BOM signée → 200 ; BOM + accents + arabe, découpé au milieu d'un caractère → 200 ; UTF-8 invalide signé → 400 | unitaire (le second ajouté par la QA) |
+| TB017-07 | base après la signature | signature fausse, clés absentes → 401, `getDb` jamais appelé | unitaire (deux routes) |
+| TB017-08 | serveur réel | `next start` construit : 200 Mo annoncés ou « chunked » → 413 après moins de 2 Mo reçus, mémoire stable ; `Content-Length` menteur coupé par Node (10 octets lus, reste → 400) | essai manuel de la QA (18/12/2026) |
+
+Contre-épreuves (QA, 18/12/2026) : annulation retirée → TB017-05 rouge ; borne retirée dans la boucle → 10 rouges ; signature sur le texte décodé → 3 rouges ; toutes annulées.
+
+Non couvert : gros envoi sur Render (plateforme devant le serveur) ; vrais webhooks de Meta et de LiveKit (021-z, 022-z).
 
 ---
 
