@@ -1,6 +1,6 @@
 # BUG-017 — Les webhooks WhatsApp et LiveKit lisent le corps en entier, sans borne de taille, avant la signature
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Gravité** : majeure (sécurité : un envoi énorme et non signé peut saturer la mémoire du serveur)
 - **Trouvé le** : 18/12/2026, par la QA du ticket 021-d (déjà relevé, sans fiche, à la QA du 022-b)
 - **Tickets liés** : 021-d, 022-b, 021-z
@@ -61,4 +61,48 @@ Contre-épreuves (chaque fois annulée, `git diff` vide ensuite) :
 - Point mineur de la QA du 021-d **non traité** ici (hors du sujet) : un événement qui échoue toujours bloque les suivants de la même requête.
 - Non vérifié : gros envoi réel sur Render (la plateforme ou Next.js pourraient déjà couper avant) ; vrai webhook de Meta et de LiveKit (021-z).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. La borne tient dans tous les cas demandés (`Content-Length` trop grand, menteur, illisible, « chunked »), le flux est annulé, un envoi Meta légitime passe toujours, la route LiveKit ne régresse pas ; aucun bloquant.
+
+### Suite complète
+- Commande : `pnpm check` (pas d'e2e : rien de visible), base partagée 5433.
+- Résultat : vert ; racine 71, i18n 145, domain 488, integrations 130, db 240, web 620, jobs 40, soit **1 734 tests, 0 échec, 0 ignoré** (1 730 du développeur + 4 de la QA) ; build vert. Aussi vert avant les ajouts de la QA (1 730).
+
+### Attendus de la fiche
+- Corps au-delà de la borne → 413, sans lecture complète, avant signature et base : ✅ tests des deux routes + lecture bornée ; **essai sur le serveur construit** (`next start`, port à part, arrêté ensuite) : 200 Mo annoncés → 413 après 384 Kio (WhatsApp) / 512 Kio (LiveKit) poussés ; 200 Mo « chunked » → 413 après 1,75 Mio / 448 Kio poussés ; mémoire du serveur stable (≈ 140 Mo au départ, ≈ 120 Mo à la fin) ; journal `BODY_TOO_LARGE`.
+- `Content-Length` menteur (petit annoncé, gros envoyé) : ✅ test ajouté (lecture arrêtée au 3ᵉ morceau). Sur le serveur réel, Node coupe lui-même au `Content-Length` : 10 octets lus → 401, le reste rejeté par Node en 400.
+- Flux annulé : ✅ test ajouté (la source reçoit `cancel`).
+- Signature WhatsApp sur les octets reçus, UTF-8 strict : ✅ BOM → 200 ; BOM + accents + arabe découpé au milieu d'un caractère → 200 (test ajouté) ; UTF-8 invalide → 400.
+- `getDb()` après la signature : ✅ 401 sans base, `getDb` jamais appelé (deux routes) ; lu par accesseur, `getDb` garde son instance unique (pas de connexion par événement).
+- LiveKit sans régression : ✅ tests d'intégration du 022-b verts ; décodage non strict, comme `request.text()` avant (même comportement).
+
+### Conditions de vérification
+- Thème, police agrandie, petit écran : sans objet (rien de visible). États d'erreur : 413, 401, 400 vérifiés.
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- `apps/web/src/server/read-limited-body.ts:1-11` : le commentaire du module est suivi directement de celui de la constante ; l'éditeur l'attache à rien. Sans effet ; à laisser ou à déplacer au-dessus de `readLimitedBody`.
+- La petite fonction `log` est recopiée dans les deux routes : acceptable à deux endroits.
+- Le point « un événement qui échoue bloque les suivants » (QA du 021-d) reste ouvert, hors du sujet, comme l'écrit la fiche.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA (commit séparé)
+- `read-limited-body.test.ts` : « Content-Length menteur (petit annoncé, gros envoyé) », « borne dépassée : le flux est annulé », « Content-Length illisible (négatif, texte) ».
+- `whatsapp/route.test.ts` : « envoi Meta légitime (BOM, accents, arabe), découpé au milieu d'un caractère : signature juste, 200 ».
+- `docs/tests.md` : ligne T021d-09 réactivée, nouvelle partie 7.29.
+
+### Contre-épreuves
+- `reader.cancel()` retiré → « le flux est annulé » rouge (1 test) ; annulé.
+- Contrôle `total > maxBytes` neutralisé dans la boucle → 10 rouges (reproducteur, chunked des deux routes, menteur, annulation…) ; annulé.
+- Signature WhatsApp calculée sur le texte décodé → 3 rouges (BOM, arabe découpé, UTF-8 invalide) ; annulé.
+- `git diff` des fichiers de code vide après chaque mutation.
+
+### Non vérifié
+- Gros envoi sur Render (la plateforme est devant le serveur) ; vrais webhooks de Meta et de LiveKit (021-z, 022-z). Pas d'essai sur appareil : sans objet (rien de visible).
