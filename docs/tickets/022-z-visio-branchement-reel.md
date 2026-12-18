@@ -49,6 +49,8 @@ Aucune.
 ## Décisions
 - 2026-12-14, PO (avis) : taille S gardée pour le code, mais le plan prévoit le temps des essais avec le porteur (Android, iPhone emprunté, 4G).
 
+- 2026-12-18 : **premier essai réel réussi en recette** (gratuite). Le porteur a créé un projet LiveKit Cloud gratuit, posé lui-même `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_MODE=real`, `VIDEO_VISIBLE=true` et `STAGING_MANAGE_LINK_VISIBLE=true` (ticket 044) sur `rendo-recette`, puis fait une visio à deux. Ses mots : « j'ai testé la videconference, c'est ok ». Ne remplace pas les vérifications de ce ticket (production, tâche planifiée, webhook LiveKit, iPhone).
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés
