@@ -197,6 +197,39 @@ describe("deleteClient (ticket 035)", () => {
     });
   });
 
+  it("attend le verrou des réservations du professionnel : une réservation en cours passe avant (ajout QA)", async () => {
+    // Premier nombre du verrou, recopié de `BOOKING_LOCK_NAMESPACE` (non exporté), comme dans booking.int.test.ts.
+    const BOOKING_LOCK_NAMESPACE = 15_004;
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let acquired!: () => void;
+    const isAcquired = new Promise<void>((resolve) => (acquired = resolve));
+    const holder = db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int, hashtext(${pro.id}::text))`;
+        acquired();
+        await released;
+      },
+      { timeout: 10_000 },
+    );
+    await isAcquired;
+
+    let isDone = false;
+    const deletion = scope.deleteClient(client.id).then((result) => {
+      isDone = true;
+      return result;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    // Tant que la réservation tient le verrou, la fiche n'est pas supprimée.
+    expect(isDone).toBe(false);
+    expect(await scope.getClient(client.id)).not.toBeNull();
+
+    release();
+    await holder;
+    await expect(deletion).resolves.toEqual({ displayName: "Youssef El Idrissi" });
+    expect(await scope.getClient(client.id)).toBeNull();
+  });
+
   it("supprime aussi un client de 200 rendez-vous en une fois", async () => {
     await db.appointment.createMany({
       data: Array.from({ length: 200 }, (_, index) =>

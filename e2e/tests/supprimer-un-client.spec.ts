@@ -323,6 +323,32 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
     await expect(page.getByRole("status").filter({ hasText: TEXT.ar.deleted(YOUSSEF) })).toBeVisible();
   });
 
+  test("nom en lettres arabes : le message de P7 le redonne tel quel ; témoin HttpOnly, limité à /pro/clients, hors de l'adresse", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    // Revue + QA du 035 : le nom voyage dans un témoin ; un nom non latin doit revenir intact.
+    const arabicName = "يوسف الإدريسي";
+    const email = await prepare(page, { locale: "ar", baseURL });
+    addClientWithAppointments(email, { name: arabicName }, [{ startsAt: at(4, 10) }]);
+    await page.goto(`/pro/clients/${clientIdOf(email, arabicName)}`);
+    await openConfirm(page, TEXT.ar.action);
+    await ui.yes(page, TEXT.ar.yes).click();
+    await expect(page).toHaveURL(/\/pro\/clients\?supprime=1$/);
+    await expect(page.getByRole("status").filter({ hasText: TEXT.ar.deleted(arabicName) })).toBeVisible();
+    expect(page.url()).not.toContain(encodeURIComponent(arabicName));
+
+    const cookie = (await context.cookies()).find((item) => item.name === "rdv_client_deleted");
+    expect(cookie).toBeDefined();
+    expect(cookie?.httpOnly).toBe(true);
+    expect(cookie?.path).toBe("/pro/clients");
+    expect(cookie?.sameSite).toBe("Lax");
+    // Une minute au plus (quelques secondes de marge pour la lenteur du test).
+    expect((cookie?.expires ?? 0) - Date.now() / 1000).toBeLessThanOrEqual(61);
+    expect((cookie?.expires ?? 0) - Date.now() / 1000).toBeGreaterThan(0);
+  });
+
   for (const locale of ["fr", "ar"] as const) {
     test(`${locale} : 320 px et police à 200 % (Nuit et safran), encadré ouvert : rien de coupé`, async ({
       page,
@@ -341,6 +367,48 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
       expect(await layoutProblems(page)).toEqual([]);
       await openConfirm(page, TEXT[locale].action);
       expect(await layoutProblems(page)).toEqual([]);
+    });
+  }
+});
+
+/** Mots coupés en deux lignes dans `selector` (un mot entier doit tenir sur une ligne). */
+async function brokenWords(page: Page, selector: string): Promise<string[]> {
+  return page.evaluate((selector) => {
+    const broken: string[] = [];
+    const root = document.querySelector(selector);
+    if (!root) return ["zone absente"];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? "";
+      for (const match of text.matchAll(/[^\s]+/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+        if (tops.size > 1) broken.push(match[0]);
+      }
+    }
+    return broken;
+  }, selector);
+}
+
+// Revue + QA du 035 (18/12/2026) : à 320 px et police à 200 %, l'encadré coupe des mots en deux (« Supprime / r »,
+// « redeviendro / nt », bouton « Oui, sup / prim / er ce clien / t », et en arabe « حذ / ف », « الزبو / ن ») :
+// critère 12 de la maquette P8 (« aucun texte coupé »). `layoutProblems` ne le voit pas (`overflow-wrap: anywhere`).
+// À réactiver par le développeur avec la correction.
+test.describe("supprimer un client : 320 px et police à 200 %, aucun mot coupé (ajout QA)", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test.fixme(`${locale} : question, lignes et boutons de l'encadré sans mot coupé`, async ({
+      page,
+      baseURL,
+    }) => {
+      const email = await prepare(page, { theme: "CLAY", locale, baseURL });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      expect(await brokenWords(page, "[data-delete-zone]")).toEqual([]);
+      await openConfirm(page, TEXT[locale].action);
+      expect(await brokenWords(page, "[data-delete-confirm]")).toEqual([]);
     });
   }
 });
