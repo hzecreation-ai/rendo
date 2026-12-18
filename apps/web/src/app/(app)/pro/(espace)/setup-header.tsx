@@ -23,7 +23,8 @@ export interface SetupHeaderProps {
 /**
  * Bandeau des écrans de la mise en route (maquette P2, P3) : logo du produit, étape en cours et barre de
  * progression (décorative : l'étape est lue dans le texte), sans menu. Le lien « Se déconnecter » reste au bout
- * (provisoire, ticket 020) : sans lui, on ne pourrait pas changer de compte avant d'avoir fini la mise en route.
+ * (`proSettings.logout.label`) : sans lui, on ne pourrait pas changer de compte avant d'avoir fini la mise en route ;
+ * ensuite, il n'est plus que dans les Réglages (ticket 020).
  */
 export function SetupHeader({ current, stepLabel, signOutLabel, productName, locale }: SetupHeaderProps) {
   return (

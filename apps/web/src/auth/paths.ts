@@ -1,6 +1,14 @@
 import { type DbClient, type ProAccount, findProAccountByUserId } from "@rdv/db";
 import { type ProOnboardingStep, getProOnboardingStep } from "@rdv/domain";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "./back-from-slots";
+import {
+  FROM_PARAM,
+  FROM_SETTINGS_VALUE,
+  LANGUAGE_CHANGED_PARAM,
+  LANGUAGE_CHANGED_VALUE,
+  SAVED_PARAM,
+  SLOTS_SAVED_VALUE,
+} from "../pro-settings/settings-flow";
 
 /** Écran P1, connexion et inscription du professionnel (ADR 007, architecture partie 7.0). */
 export const PRO_LOGIN_PATH = "/pro/connexion";
@@ -25,6 +33,21 @@ export const PRO_AFTER_PROFILE_PATH = PRO_SLOTS_PATH;
 
 /** Écran P4 « Votre lien » (ticket 011), ouvert depuis l'agenda (ticket 011-b). Une seule version. */
 export const PRO_LINK_PATH = "/pro/lien";
+
+/** Écran P9 « Réglages » (ticket 020), ouvert par l'entrée « Réglages » du menu. */
+export const PRO_SETTINGS_PATH = "/pro/reglages";
+
+/** P3 « Vos créneaux » ouvert depuis les Réglages (ticket 020, CA2) : sans bandeau d'étape, retour aux Réglages. */
+export const PRO_SETTINGS_SLOTS_PATH = `${PRO_SETTINGS_PATH}/creneaux`;
+
+/** Retour aux Réglages après « Enregistrer » sur P3 : message `proSlots.saved` en haut (ticket 020, CA2). */
+export const PRO_SETTINGS_AFTER_SLOTS_PATH = `${PRO_SETTINGS_PATH}?${SAVED_PARAM}=${SLOTS_SAVED_VALUE}`;
+
+/** Réglages après un changement de langue : le titre prend le focus (maquette P9, critère 3). */
+export const PRO_SETTINGS_AFTER_LANGUAGE_PATH = `${PRO_SETTINGS_PATH}?${LANGUAGE_CHANGED_PARAM}=${LANGUAGE_CHANGED_VALUE}`;
+
+/** P4 ouvert depuis les Réglages (ticket 020, CA3) : barre « Retour aux réglages » sur téléphone. */
+export const PRO_LINK_FROM_SETTINGS_PATH = `${PRO_LINK_PATH}?${FROM_PARAM}=${FROM_SETTINGS_VALUE}`;
 
 /**
  * Écran ouvert après P3 à la première mise en route : l'agenda (ticket 011-b, décision 38). La mise en route compte

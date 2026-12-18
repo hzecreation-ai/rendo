@@ -142,6 +142,7 @@ export function SlotsForm({
   locale,
   context,
   backHref,
+  settingsBack,
 }: {
   labels: SlotsLabels;
   initialState: SlotsFormState;
@@ -149,6 +150,11 @@ export function SlotsForm({
   context: SlotsContext;
   /** « Retour » (premier passage : vers P2) ; absent depuis les Réglages, qui ont leur propre barre de titre. */
   backHref?: string;
+  /**
+   * Depuis les Réglages, sur ordinateur (ticket 020 ; maquette P9, planche 3a) : le lien « Réglages » avec sa flèche,
+   * au-dessus du titre. Sur téléphone, la barre du haut du cadre porte la flèche « Retour aux réglages ».
+   */
+  settingsBack?: { href: string; label: string };
 }) {
   const [state, formAction, isPending] = useActionState(saveSlotsAction, initialState);
   const [draft, setDraft] = useState<SlotsDraft>(state.draft);
@@ -350,6 +356,15 @@ export function SlotsForm({
         <input type="hidden" name={SLOTS_FIELDS.context} value={context} />
         <div className="mx-auto flex w-full max-w-[56.25rem] flex-1 flex-col gap-7 px-4 pt-4 pb-6 min-[56em]:px-10 min-[56em]:pt-8">
           <div className="flex flex-col gap-2">
+            {settingsBack ? (
+              <a
+                href={settingsBack.href}
+                className="hidden min-h-12 items-center gap-1.5 self-start px-1 font-semibold text-primary-text underline underline-offset-[3px] @min-[56em]/frame:inline-flex"
+              >
+                <BackIcon className="rtl:-scale-x-100" />
+                {settingsBack.label}
+              </a>
+            ) : null}
             <h1
               ref={titleRef}
               tabIndex={-1}

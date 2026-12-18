@@ -370,3 +370,23 @@ export function PeopleIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** Curseurs : entrée « Réglages » du menu du professionnel (ticket 020, maquette P9). */
+export function SettingsIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </Icon>
+  );
+}
+
+/** Porte et flèche : « Se déconnecter » (ticket 020) ; retournée en arabe par `rtl:-scale-x-100`. */
+export function LogoutIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M14 4.5H6.5v15H14M10.5 12h10M17 8.5l3.5 3.5-3.5 3.5" />
+    </Icon>
+  );
+}

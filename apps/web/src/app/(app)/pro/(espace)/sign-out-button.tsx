@@ -1,6 +1,10 @@
 import { signOutAction } from "./actions";
 
-/** Lien « Se déconnecter » de l'espace du professionnel (provisoire : il rejoint les Réglages au ticket 020). */
+/**
+ * Lien « Se déconnecter » du bandeau de la mise en route (P2, P3 au premier passage) : sans lui, on ne pourrait pas
+ * changer de compte avant d'avoir fini. Une fois la mise en route finie, « Se déconnecter » n'est plus que dans les
+ * Réglages (ticket 020, décision 50).
+ */
 export function SignOutButton({ label }: { label: string }) {
   return (
     <form action={signOutAction}>

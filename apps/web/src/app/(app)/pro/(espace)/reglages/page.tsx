@@ -1,0 +1,134 @@
+import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import { PRO_LINK_FROM_SETTINGS_PATH, PRO_SETTINGS_SLOTS_PATH } from "../../../../../auth/paths";
+import { ClockIcon, LinkIcon, LogoutIcon } from "../../../../../components/ui/icons";
+import { bookingLinkOf, displayedLinkOf } from "../../../../../pro-link/booking-link";
+import {
+  LANGUAGE_CHANGED_PARAM,
+  type QueryValue,
+  SAVED_PARAM,
+  isLanguageJustChanged,
+  otherLocaleOf,
+  settingsNoticeOf,
+} from "../../../../../pro-settings/settings-flow";
+import { siteOrigin } from "../../../../../seo/site";
+import { requireReadyPro } from "../../../../../server/pro-guard";
+import { signOutAction } from "../actions";
+import { ProMenuFrame } from "../menu-frame";
+import { SettingsSavedNotice, SettingsTitle } from "./focus-on-arrival";
+import { LanguageSwitch } from "./language-switch";
+import {
+  SETTINGS_ROW_CLASSES,
+  SETTINGS_ROW_ICON_CLASSES,
+  SettingsGroup,
+  SettingsList,
+  SettingsRow,
+  SettingsRowText,
+} from "./settings-row";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("proSettings");
+  return { title: t("pageTitle") };
+}
+
+/** Marques d'isolement (LRI … PDI) : une adresse e-mail reste de gauche à droite dans une phrase arabe. */
+const LEFT_TO_RIGHT_ISOLATE = "\u2066";
+const POP_DIRECTIONAL_ISOLATE = "\u2069";
+
+type SearchParams = Promise<Record<string, QueryValue>>;
+
+/**
+ * Écran P9 « Réglages » (ticket 020 ; maquette `p9-reglages.md`, validée le 2026-12-18, décision 50) : une liste
+ * en deux groupes, puis « Se déconnecter » à part. Pas de bouton plein : l'action de l'écran est d'ouvrir une
+ * ligne (règle 3).
+ * - « Votre activité » : Vos créneaux (P3 sous les Réglages), Votre lien (P4, avec la barre de retour). « Votre
+ *   compte » (034) et « Thème » (032-z) s'y ajoutent avec leurs tickets, par le composant `SettingsRow`.
+ * - « Préférences » : la langue, changée d'un appui (CA4) ; puis Notifications (024), Connexion par WhatsApp
+ *   (040-c), Confidentialité (037).
+ * - « Se déconnecter » : sans confirmation, retour à P1 (CA5 ; décision du PO du 2026-12-18).
+ */
+export default async function ProSettingsPage({ searchParams }: { searchParams: SearchParams }) {
+  const { user, professional } = await requireReadyPro();
+  const [query, t, tCommon, tSlots, requestLocale] = await Promise.all([
+    searchParams,
+    getTranslations("proSettings"),
+    getTranslations("common"),
+    getTranslations("proSlots"),
+    getLocale(),
+  ]);
+  const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
+  const otherLocale = otherLocaleOf(locale);
+  const notice = settingsNoticeOf(query[SAVED_PARAM]);
+  const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), professional.slug));
+
+  return (
+    <ProMenuFrame current="settings">
+      <main className="@container/settings mx-auto flex w-full max-w-[40rem] flex-1 flex-col gap-6 px-4 pt-4 pb-6 @min-[56em]/frame:mx-0 @min-[56em]/frame:px-10 @min-[56em]/frame:pt-8 @min-[56em]/frame:pb-10">
+        {/* Remonté à chaque langue : le titre reprend le focus après le changement. */}
+        <SettingsTitle key={locale} shouldFocus={isLanguageJustChanged(query[LANGUAGE_CHANGED_PARAM])}>
+          {t("title")}
+        </SettingsTitle>
+
+        {notice === "slotsSaved" ? (
+          <SettingsSavedNotice>
+            {tSlots("saved")} {tSlots("existingUnchanged")}
+          </SettingsSavedNotice>
+        ) : null}
+
+        <SettingsGroup id="settings-activity" title={t("group.activity")}>
+          <li>
+            <SettingsRow
+              href={PRO_SETTINGS_SLOTS_PATH}
+              Icon={ClockIcon}
+              label={t("slots.label")}
+              value={t("slots.hint")}
+            />
+          </li>
+          <li>
+            <SettingsRow
+              href={PRO_LINK_FROM_SETTINGS_PATH}
+              Icon={LinkIcon}
+              label={t("link.label")}
+              value={<bdi dir="ltr">{link}</bdi>}
+            />
+          </li>
+        </SettingsGroup>
+
+        <SettingsGroup id="settings-preferences" title={t("group.preferences")}>
+          <li>
+            <LanguageSwitch
+              currentLocale={locale}
+              otherLocale={otherLocale}
+              labels={{
+                label: tCommon("language.label"),
+                currentName: tCommon(`language.${locale}`),
+                hint: t("language.hint"),
+                otherName: tCommon(`language.${otherLocale}`),
+                switchLabel: t("language.switchLabel"),
+                offline: tCommon("offline"),
+                error: t("language.error"),
+              }}
+            />
+          </li>
+        </SettingsGroup>
+
+        <SettingsList>
+          <li>
+            <form action={signOutAction}>
+              <button type="submit" className={`${SETTINGS_ROW_CLASSES} cursor-pointer`}>
+                <LogoutIcon className={`rtl:-scale-x-100 ${SETTINGS_ROW_ICON_CLASSES}`} />
+                <SettingsRowText
+                  label={t("logout.label")}
+                  value={t("logout.hint", {
+                    email: `${LEFT_TO_RIGHT_ISOLATE}${user.email}${POP_DIRECTIONAL_ISOLATE}`,
+                  })}
+                />
+              </button>
+            </form>
+          </li>
+        </SettingsList>
+      </main>
+    </ProMenuFrame>
+  );
+}

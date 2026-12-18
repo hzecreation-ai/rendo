@@ -1,9 +1,7 @@
 import { isLocale, LOCALE_COOKIE } from "@rdv/i18n";
 import { type NextRequest, NextResponse } from "next/server";
+import { LOCALE_COOKIE_OPTIONS } from "../../i18n/locale-cookie";
 import { safeReturnPath } from "../../i18n/return-path";
-
-/** La langue choisie est retenue un an. */
-const LOCALE_COOKIE_MAX_AGE_S = 60 * 60 * 24 * 365;
 
 /**
  * Lien de langue (ticket 007) : `/langue?vers=ar&retour=/chemin` retient la langue dans un cookie puis
@@ -18,12 +16,7 @@ export function GET(request: NextRequest) {
     headers: { Location: safeReturnPath(searchParams.get("retour")), "Cache-Control": "no-store" },
   });
   if (isLocale(targetLocale)) {
-    response.cookies.set(LOCALE_COOKIE, targetLocale, {
-      path: "/",
-      maxAge: LOCALE_COOKIE_MAX_AGE_S,
-      sameSite: "lax",
-      httpOnly: true,
-    });
+    response.cookies.set(LOCALE_COOKIE, targetLocale, LOCALE_COOKIE_OPTIONS);
   }
   return response;
 }
