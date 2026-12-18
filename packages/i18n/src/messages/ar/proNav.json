@@ -4,5 +4,6 @@
   "agenda": "جدول المواعيد",
   "clients": "الزبائن",
   "link": "رابطكم",
-  "settings": "الإعدادات"
+  "settings": "الإعدادات",
+  "accountLabel": "{name}، حسابكم"
 }

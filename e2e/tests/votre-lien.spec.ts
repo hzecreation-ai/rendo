@@ -387,6 +387,9 @@ test.describe("P4 en français", () => {
     await expect(page.getByRole("link", { name: "Votre lien", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: TEXT.fr.navSettings, exact: true })).toBeFocused();
+    // Nom en bas du menu de côté, vers « Votre compte » (ticket 034).
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: /, votre compte$/ })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(ui.whatsApp(page)).toBeFocused();
     await page.keyboard.press("Tab");
@@ -618,10 +621,11 @@ test.describe("agenda : bouton « Votre lien de réservation » (ticket 011-b)",
       await page.keyboard.press("Tab");
       await expect(ui.home(page, locale)).toBeFocused();
       // Puis le menu de côté (Agenda, Clients, Votre lien, Réglages), le sélecteur Jour / Semaine / Mois (ticket 016-c),
-      // « Aujourd'hui » et les deux flèches (ticket 016-a), puis le bouton de la carte de l'agenda vide.
+      // « Aujourd'hui » et les deux flèches (ticket 016-a), puis le bouton de la carte de l'agenda vide. Le nom en
+      // bas du menu de côté, vers « Votre compte » (ticket 034), s'ajoute après « Réglages ».
       for (let index = 0; index < 4; index += 1) await page.keyboard.press("Tab");
       await expect(page.getByRole("link", { name: TEXT[locale].navSettings, exact: true })).toBeFocused();
-      for (let index = 0; index < 7; index += 1) await page.keyboard.press("Tab");
+      for (let index = 0; index < 8; index += 1) await page.keyboard.press("Tab");
       await expect(ui.openLink(page, locale)).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/pro\/lien$/);

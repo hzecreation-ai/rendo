@@ -1,6 +1,6 @@
 # Ticket 034 — Votre compte : corriger le nom affiché et le métier (écran P11)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -73,13 +73,38 @@ Aucune.
 - 2026-12-18, PO : la carte **« Pour vous connecter »** (adresse e-mail et numéro WhatsApp, en lecture seule, « Vos clients ne les voient pas. ») fait partie de ce ticket. Rien n'y est modifiable : le numéro le sera au ticket 040-c, l'adresse n'est pas prévue. Cohérent avec P2, qui dit déjà du numéro « Il sert à vous connecter ».
 - 2026-12-18, PO : enregistrer **sans changement** revient aux Réglages sans message ; avec un changement, `proAccount.saved`. Le texte « Votre lien ne change pas » est toujours visible, même avant une modification (c'est la crainte n° 1).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 18/12/2026)
+
+Écran P11 « Votre compte » (`/pro/reglages/compte`), écran secondaire des Réglages (comme P3 sous les Réglages) : flèche « Retour aux réglages » sans menu du bas sur téléphone, lien « Réglages » au-dessus du titre et menu de côté sur ordinateur.
+- **CA1** : ligne « Votre compte » en tête du groupe « Votre activité » de P9 (composant `SettingsRow`, icône personne), valeur « {nom} · {métier} » ou le nom seul si le métier est vide (chaque partie en `bdi dir="auto"`). P11 : titre, phrase, champs nom et métier **repris de P2** (mêmes clés `proProfile.*`, mêmes règles `@rdv/domain` : 2 à 60 / 0 à 80, espaces retirés, `dir="auto"`, compteur à 10 de la limite), encadré `proAccount.linkUnchanged` toujours visible, une seule action « Enregistrer ». Sur ordinateur : carte des champs avec « Enregistrer » à gauche, carte « Pour vous connecter » à droite ; sur téléphone : une colonne, « Enregistrer » en barre du bas (fixée si l'écran est assez haut), **après les champs dans l'ordre du code** et avant la carte « Pour vous connecter » (maquette partie 6 : carte de gauche en `display: contents` sur téléphone, barre placée à la fin par `order`). Rien n'est encore réservé pour « Supprimer mon compte » (036) : un commentaire marque sa place en fin de formulaire.
+- **Pour vous connecter** (décision du PO) : liste de définitions en lecture seule, adresse e-mail de la session et numéro déclaré sur P2, groupés « +212 6 61 23 45 67 » (`formatClientPhone`), `dir="ltr"`, alignés au début en arabe ; « Vos clients ne les voient pas. ».
+- **CA2** : seuls `displayName` et `profession` sont écrits, par `forProfessional(db, id).updateProfile` (ticket 002), qui ignore tout autre champ ; le `slug` n'est jamais touché (test d'intégration + e2e : l'ancienne adresse `/{slug}` montre le nouveau nom).
+- **CA3** : rien à recopier : la page du lien, l'aperçu (`og:title`) et l'envoi des rappels (`reminder-dispatch.ts`) lisent `Professional.displayName` au moment où ils servent ; les messages déjà envoyés ne sont pas stockés avec le nom. e2e : page du lien et `og:title` portent le nouveau nom. Les initiales du menu suivent (lues à chaque page).
+- **CA4** : le professionnel vient de la session (`requireReadyPro`), jamais du formulaire ; tests « A ne modifie rien chez B » en intégration et en e2e.
+- **CA5** : nom vide / trop court / trop long, métier trop long : messages de P2 sous le champ, focus dans le premier champ en erreur, **aucune requête** (vérifié avant l'envoi, refait par le serveur). Échec de la base : `proAccount.error.saveFailed`, saisie gardée ; hors ligne : `common.offline`, rien ne part ; pendant l'envoi : `common.saving`, champs en lecture seule, double envoi sans second effet.
+- **Retour** : un changement → `/pro/reglages?enregistre=compte`, message vert `proAccount.saved` (`role="status"`, focus) ; sans changement (aux espaces près) → `/pro/reglages` sans message, rien n'est écrit (décision du PO).
+- **Nom en bas du menu de côté** (décision 50) : initiales et nom deviennent un lien vers P11, lu « {nom}, votre compte » (`proNav.accountLabel`).
+- Marche sans JavaScript (e2e).
 
 ### Fichiers modifiés
+- Nouveaux : `apps/web/src/app/(app)/pro/(espace)/reglages/compte/{page.tsx,actions.ts,account-form.tsx}`, `apps/web/src/pro-account/{account-flow.ts,account-services.ts}` + `account-flow.test.ts` + `account-services.int.test.ts`, `packages/i18n/src/messages/{fr,ar}/proAccount.json`, `e2e/tests/votre-compte.spec.ts`, `e2e/tests/captures-034.spec.ts`.
+- Modifiés : `reglages/page.tsx` (ligne « Votre compte » et message de retour), `menu-frame.tsx` (nom en lien), `auth/paths.ts` (`PRO_ACCOUNT_PATH`, `PRO_SETTINGS_AFTER_ACCOUNT_PATH`), `pro-settings/settings-flow.ts` (+ test : valeur `compte`), `messages/{fr,ar}/{proSettings,proNav}.json` (`proSettings.account.label`, `proNav.accountLabel`), `messages/index.ts` ; e2e `reglages.spec.ts` (nom du menu devenu un lien, deux arrêts de plus dans l'ordre du clavier, « Clients » dans le menu du bas), `agenda-jour`, `agenda-mois`, `votre-lien` (un arrêt de Tab de plus : le nom en bas du menu).
 
 ### Comment tester
+- `pnpm check` : vert le 18/12/2026 (racine 71, i18n 161, domaine 525, intégrations 130, base 252, web 657 dont 11 nouveaux pour P11, jobs 40 ; build vert).
+- e2e (`E2E_PORT=3391`, 4 projets) : `votre-compte reglages` : 173 réussis, 19 sautés, 0 échec. `agenda-jour agenda-mois agenda-semaine vos-creneaux votre-lien logo-espace-pro initiales-pastille vos-clients theme-du-professionnel rendez-vous-pro` : 688 réussis, 103 sautés, 5 échecs, tous des ordres du clavier sur ordinateur (le nom du menu devient un arrêt de Tab) : corrigés, rejoués verts (5/5).
+- Captures (non versionnées) : `docs/captures/034/`, 16 images (P11 Argile fr/ar téléphone/ordinateur, Nuit et safran ar, Encre fr nom vide et nom long, 320 px à 200 % fr/ar, retour aux Réglages avec le message fr/ar téléphone/ordinateur). Depuis `e2e/` : `CAPTURES_DIR=../docs/captures/034 pnpm exec playwright test captures-034 --project=chromium-phone --project=chromium-desktop`.
+- À la main : `pnpm dev`, compte prêt, Réglages → « Votre compte » (ou le nom en bas du menu de côté), changer le nom, « Enregistrer », puis ouvrir son lien.
 
 ### Points d'attention pour la revue
+- **Nom lu du lien du menu** : d'abord fait avec `aria-label`, mais axe signalait `label-content-name-mismatch` (sérieux) à cause des initiales. Le nom est maintenant lu par le contenu : initiales cachées, nom visible, et la suite de `proNav.accountLabel` (« , votre compte ») en `sr-only` (texte coupé autour du nom). Le nom calculé par Playwright peut porter une espace avant la virgule ; les tests l'acceptent.
+- **e2e `reglages.spec.ts` « menu de l'espace »** : il attendait encore `["Agenda", "Votre lien", "Réglages"]` dans le menu du bas, sans « Clients » (ticket 019) ; il échouait déjà sur la base. Corrigé ici (une ligne) ; à reporter si le 019/020 le corrige de son côté.
+- **Numéro affiché** : le numéro **déclaré** sur P2 (`declaredPhoneE164`) ; le numéro prouvé par code WhatsApp n'existe pas encore pour un professionnel (étape 9, 040-c le rendra modifiable). Sans numéro, la ligne n'apparaît pas.
+- **Champs d'une ligne** (`input`) comme P2, et non des champs de plusieurs lignes à 200 % (planche 2d) : même composant que P2, comme le veut la maquette (« un seul composant de formulaire ») ; un nom de 60 caractères à 200 % défile dans le champ.
+- Encadré du lien : icône « information » du composant `Message` (la planche montre l'icône du lien) ; je n'ai pas touché au composant partagé.
+- Sur téléphone, la barre de titre porte « Votre compte » et le `h1` le répète sous la barre, comme P3 sous les Réglages (020).
+- Changements limités dans `reglages/page.tsx` et `menu-frame.tsx` (le menu « Thème » viendra s'y ajouter).
+- Non vérifié sur appareil (téléphone Android du porteur) ; arabe relu par le PO seulement (pas de locuteur natif).
 
 ## Revue + QA (JJ/MM/AAAA)
 

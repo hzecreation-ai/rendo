@@ -20,7 +20,12 @@ describe("paramètres d'adresse des Réglages", () => {
     expect(settingsNoticeOf("creneaux")).toBe("slotsSaved");
     expect(settingsNoticeOf(["autre", "creneaux"])).toBe("slotsSaved");
     expect(settingsNoticeOf(undefined)).toBeNull();
-    expect(settingsNoticeOf("compte")).toBeNull();
+    expect(settingsNoticeOf("autre")).toBeNull();
+  });
+
+  it("montre le message de « Votre compte » pour « enregistre=compte » (ticket 034)", () => {
+    expect(settingsNoticeOf("compte")).toBe("accountSaved");
+    expect(settingsNoticeOf(["compte"])).toBe("accountSaved");
   });
 
   it("reconnaît l'arrivée après un changement de langue", () => {

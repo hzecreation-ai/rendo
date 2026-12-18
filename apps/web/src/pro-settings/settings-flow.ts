@@ -10,6 +10,8 @@ export { LANGUAGE_FIELD };
  */
 export const SAVED_PARAM = "enregistre";
 export const SLOTS_SAVED_VALUE = "creneaux";
+/** Retour de P11 « Votre compte » (ticket 034) après un changement enregistré. */
+export const ACCOUNT_SAVED_VALUE = "compte";
 
 /**
  * Paramètre posé après un changement de langue (`/pro/reglages?langue=changee`) : le titre reçoit le focus
@@ -30,8 +32,10 @@ function hasValue(value: QueryValue, expected: string): boolean {
 }
 
 /** Message à montrer en haut des Réglages au retour d'un sous-écran, ou `null`. */
-export function settingsNoticeOf(value: QueryValue): "slotsSaved" | null {
-  return hasValue(value, SLOTS_SAVED_VALUE) ? "slotsSaved" : null;
+export function settingsNoticeOf(value: QueryValue): "slotsSaved" | "accountSaved" | null {
+  if (hasValue(value, SLOTS_SAVED_VALUE)) return "slotsSaved";
+  if (hasValue(value, ACCOUNT_SAVED_VALUE)) return "accountSaved";
+  return null;
 }
 
 /** Vrai si l'écran arrive d'un changement de langue (le titre prend alors le focus). */
