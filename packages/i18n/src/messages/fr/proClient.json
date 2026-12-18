@@ -1,0 +1,31 @@
+{
+  "pageTitle": "Client · {client} · Rendo",
+  "title": "Client",
+  "back": "Vos clients",
+  "backLabel": "Retour à vos clients",
+  "phoneLabel": "Numéro WhatsApp\u00A0:",
+  "counts": {
+    "title": "Nombre de rendez-vous",
+    "upcoming": "À venir",
+    "past": "Passés",
+    "cancelled": "Annulés"
+  },
+  "upcoming": {
+    "title": "À venir",
+    "empty": "Aucun rendez-vous à venir."
+  },
+  "history": {
+    "title": "Historique",
+    "empty": "Pas encore d'historique."
+  },
+  "appointmentLabel": "{day}, {start} à {end}, {status}, {mode}",
+  "bookedName": "Nom donné\u00A0: {name}",
+  "shown": "{shown} rendez-vous affichés sur {total}",
+  "showMore": "Voir les rendez-vous plus anciens",
+  "notFound": {
+    "title": "Ce client est introuvable",
+    "text": "Cette fiche a peut-être été supprimée.",
+    "action": "Retour à vos clients"
+  },
+  "loadFailed": "Cette fiche n'a pas pu s'afficher. Réessayez dans un instant."
+}

@@ -6,9 +6,29 @@ import type { Locale } from "@rdv/domain";
  * montré après l'appui sur « Oui », et textes de la confirmation selon l'interrupteur `REMINDERS_VISIBLE`.
  */
 
-/** Adresse de l'écran P6 d'un rendez-vous. */
-export function proAppointmentPath(appointmentId: string): string {
-  return `/pro/rendez-vous/${encodeURIComponent(appointmentId)}`;
+/** Adresse de l'écran P6 d'un rendez-vous ; `fromClient` : ouvert depuis la fiche du client (ticket 019). */
+export function proAppointmentPath(appointmentId: string, fromClient = false): string {
+  const path = `/pro/rendez-vous/${encodeURIComponent(appointmentId)}`;
+  return fromClient ? `${path}?${FROM_PARAM}=${FROM_CLIENT_VALUE}` : path;
+}
+
+/**
+ * Paramètre de l'adresse de P6 qui dit d'où il a été ouvert (ticket 019, décision du PO du 2026-12-18) :
+ * `?depuis=client` depuis une fiche client P8, dont le lien de retour ramène alors à cette fiche. Porté par
+ * l'adresse (et non par l'historique du navigateur) : il vaut aussi pour un lien ouvert dans un nouvel onglet.
+ */
+export const FROM_PARAM = "depuis";
+export const FROM_CLIENT_VALUE = "client";
+
+/** Vrai si P6 a été ouvert depuis une fiche client (`?depuis=client`). */
+export function isOpenedFromClient(params: Readonly<Record<string, string | string[] | undefined>>): boolean {
+  const value = params[FROM_PARAM];
+  return (Array.isArray(value) ? value[0] : value) === FROM_CLIENT_VALUE;
+}
+
+/** Ajoute un paramètre à une adresse qui en a peut-être déjà (`?` ou `&`). */
+export function withParam(path: string, param: string): string {
+  return `${path}${path.includes("?") ? "&" : "?"}${param}`;
 }
 
 /** Entrée du professionnel dans la visio d'un rendez-vous (écran C5, ticket 022-c ; bouton de P6 au ticket 022-d). */
@@ -16,7 +36,7 @@ export function proVideoPath(appointmentId: string): string {
   return `${proAppointmentPath(appointmentId)}/visio`;
 }
 
-/** Fiche du client (écran P8 du ticket 019 ; écran provisoire tant que 019 n'est pas fusionné). */
+/** Fiche du client (écran P8, ticket 019). */
 export function proClientPath(clientId: string): string {
   return `/pro/clients/${encodeURIComponent(clientId)}`;
 }
@@ -42,10 +62,14 @@ const NOTICE_OF_OUTCOME: Record<Exclude<ProCancellationOutcome, "NOT_FOUND">, Ca
  * Adresse où renvoyer après l'appui sur « Oui » (redirection, aussi sans JavaScript) : l'écran P6 du rendez-vous,
  * avec ce qui s'est passé. Introuvable : l'écran P6 lui-même, qui dit « introuvable ».
  */
-export function pathAfterCancellation(appointmentId: string, outcome: ProCancellationOutcome): string {
-  const path = proAppointmentPath(appointmentId);
+export function pathAfterCancellation(
+  appointmentId: string,
+  outcome: ProCancellationOutcome,
+  fromClient = false,
+): string {
+  const path = proAppointmentPath(appointmentId, fromClient);
   if (outcome === "NOT_FOUND") return path;
-  return `${path}?${OUTCOME_PARAM}=${NOTICE_OF_OUTCOME[outcome]}`;
+  return withParam(path, `${OUTCOME_PARAM}=${NOTICE_OF_OUTCOME[outcome]}`);
 }
 
 /** Ce que l'écran sait du rendez-vous au moment de choisir le message. */

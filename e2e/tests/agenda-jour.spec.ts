@@ -485,6 +485,8 @@ test.describe("agenda, affichage Jour", { tag: "@views-off" }, () => {
     const order = [
       page.getByRole("link", { name: t.homeLink }),
       page.getByRole("link", { name: t.navAgenda, exact: true }),
+      // Entrée « Clients » du menu (ticket 019).
+      page.getByRole("link", { name: "Clients", exact: true }),
       page.getByRole("link", { name: t.navLink, exact: true }),
       page.getByRole("link", { name: t.navSettings, exact: true }),
       ui.openLink(page),

@@ -371,6 +371,16 @@ export function PeopleIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Loupe : champ « Chercher un client » (écran P7, ticket 019). */
+export function SearchIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </Icon>
+  );
+}
+
 /** Curseurs : entrée « Réglages » du menu du professionnel (ticket 020, maquette P9). */
 export function SettingsIcon(props: SVGProps<SVGSVGElement>) {
   return (

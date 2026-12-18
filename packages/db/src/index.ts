@@ -92,6 +92,8 @@ export {
   type AgendaAppointment,
   type AppointmentStatusChange,
   type BookingByKey,
+  type ClientAppointment,
+  type ClientAppointmentCounts,
   type ClientIdentity,
   type InstantRange,
   type NewAppointment,

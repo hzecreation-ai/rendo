@@ -1,0 +1,38 @@
+{
+  "pageTitle": "Vos clients · Rendo",
+  "title": "Vos clients",
+  "totals": {
+    "title": "Vos rendez-vous",
+    "thisMonth": "Ce mois-ci",
+    "lastMonth": "Le mois dernier",
+    "allTime": "Depuis le début",
+    "unit": "{n, plural, one {rendez-vous} other {rendez-vous}}",
+    "upcoming": "{n, plural, one {dont {n} à venir} other {dont {n} à venir}}",
+    "cancelled": "{n, plural, one {{n} annulé en plus} other {{n} annulés en plus}}",
+    "note": "Les rendez-vous annulés sont comptés à part.",
+    "cancelledSummary": "Annulés en plus\u00A0: {month} ce mois-ci, {last} le mois dernier, {all} depuis le début."
+  },
+  "search": {
+    "label": "Chercher un client",
+    "hint": "Nom ou numéro"
+  },
+  "count": "{n, plural, one {{n} client} other {{n} clients}}",
+  "resultCount": "{n, plural, =0 {Aucun résultat} one {{n} résultat} other {{n} résultats}}",
+  "noResult": "Aucun client ne correspond à «\u00A0{query}\u00A0».",
+  "clearSearch": "Effacer la recherche",
+  "appointmentCount": "{n, plural, one {{n} rendez-vous} other {{n} rendez-vous}}",
+  "cancelledOnly": "{n, plural, one {{n} annulé} other {{n} annulés}}",
+  "next": "Prochain\u00A0: {day} à {time}",
+  "nextToday": "Prochain\u00A0: aujourd'hui à {time}",
+  "nextTomorrow": "Prochain\u00A0: demain à {time}",
+  "last": "Dernier\u00A0: {day}",
+  "lastToday": "Dernier\u00A0: aujourd'hui à {time}",
+  "shown": "{shown} clients affichés sur {total}",
+  "showMore": "Voir plus de clients",
+  "empty": {
+    "title": "Pas encore de client",
+    "text": "Vos clients apparaîtront ici dès leur première réservation.",
+    "action": "Partager votre lien"
+  },
+  "loadFailed": "Vos clients n'ont pas pu s'afficher. Réessayez dans un instant."
+}
