@@ -1030,6 +1030,7 @@ Fichiers : `packages/db/src/client-deletion.int.test.ts`, `apps/web/src/pro-clie
 | T035-09 | hors ligne | erreur dans l'encadré resté ouvert ; au retour du réseau, « Oui » supprime | e2e |
 | T035-10 | fiche neuve (CA6) | même numéro qui réserve de nouveau → nouvelle fiche sans historique | intégration |
 | T035-11 | textes, langues, disposition | textes exacts fr/ar ; RTL ; axe dans les trois thèmes, encadré ouvert ; 320 px et 200 % : aucun débordement **et aucun mot coupé** | e2e + captures (QA : `brokenWords`, coupure admise après un trait d'union ; contre-épreuve, correction retirée) |
+| T035-12 | lignes de rendez-vous de P8 à 320 px et 200 % (BUG-018) | « À venir » et historique compris dans le test 320 px du 035 ; fr et ar : chaque morceau des lignes (jour, plage, étiquettes, mode) dans la zone de texte de la ligne (hors marge intérieure) ; plage à la ligne autour du tiret, jamais dans une heure ; aucun mot coupé ; au-dessus de 21 em, plage d'un bloc | e2e (QA du 18/12/2026 : contre-épreuve, classes `@max-[21em]` retirées → 6 échecs sur téléphone chromium et webkit, fr et ar, et test 320 px du 035 en fr) |
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; visio en cours au moment de la suppression (lu dans le code) ; arabe non relu par un locuteur natif.
 
@@ -1069,7 +1070,20 @@ Mesure QA (18/12/2026, Chromium) : polices de P10 en arabe 9 fichiers, 177 Ko (P
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; lecteur d'écran réel ; clavier dans Safari (focus des boutons radio par Tab désactivé par le système) ; arabe non relu par un locuteur natif.
 
-### 7.36 Garde-fous des aperçus de thème (ticket 051) — ADR 007, complément du 2026-12-18 ; avis de l'architecte sur le 032-z
+### 7.36 Message prérempli de P4 dans la langue du compte (ticket 045) — réserve R1 de la recette PO du ticket 020
+Fichiers : `e2e/tests/votre-lien.spec.ts` (bloc « P4 : message dans la langue du compte », 4 projets), `e2e/tests/captures-045.spec.ts` (captures, hors CI) ; `createProfessionalProfile` accepte la langue du compte.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T045-01 | message dans la langue du compte (CA1) | interface ar / compte fr et l'inverse : `text` du lien `wa.me` = `proLink.shareMessage` dans `Professional.locale` ; même texte dans « Message préparé » et dans « Partager autrement » (téléphone) | e2e (QA : contre-épreuve, traduction dans la langue de l'interface → échec des 8 cas) |
+| T045-02 | écran dans la langue de l'interface (CA2) | `html[lang]`, titre, phrase, « Copier le lien » dans la langue du cookie | e2e |
+| T045-03 | sens d'écriture | message préparé dans `q > bdi[lang][dir]` (rtl pour l'arabe), lien en `bdi dir="ltr"`, guillemets de l'interface | e2e (QA : contre-épreuve, `lang`/`dir` retirés → échec) + captures |
+| T045-04 | aperçu du lien (CA3) | `og:locale` de `/{slug}` (agent WhatsApp) dans la langue du compte, comme le message | e2e |
+| T045-05 | encodage | lien `wa.me` : arabe en UTF-8 encodé, espaces en `%20` (jamais `+`), `:` et `/` du lien encodés | vérifié par la QA (sonde temporaire) ; `whatsAppShareUrl` (`encodeURIComponent`) inchangé |
+
+Non couvert : appareil réel ; ouverture réelle de WhatsApp. Police d'un message arabe dans une interface française (sonde QA, Chromium) : Cairo (Argile) et Readex Pro (Nuit et safran) affichent l'arabe ; Encre retombe sur la police du système (IBM Plex Sans n'a pas de lettres arabes).
+
+### 7.37 Garde-fous des aperçus de thème (ticket 051) — ADR 007, complément du 2026-12-18 ; avis de l'architecte sur le 032-z
 Fichier : `apps/web/src/theme-preview-placement.test.ts` (unitaire, lit les fichiers de `apps/web/src`).
 
 | Id | Vérifié | Attendu | Test |
