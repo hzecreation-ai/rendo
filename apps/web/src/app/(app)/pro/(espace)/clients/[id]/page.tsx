@@ -236,8 +236,16 @@ export default async function ProClientPage({
             className={`col-start-1 row-start-1 font-semibold ${isCancelled || isPast ? "text-text-muted" : ""}`}
           >
             {`${day}${LIST_SEPARATOR[locale]}`}
-            {/* Arabe : la plage reste écrite de gauche à droite, début à gauche (comme l'agenda). */}
-            <bdi dir={locale === "ar" ? "ltr" : undefined} className="whitespace-nowrap">
+            {/*
+             * Arabe : la plage reste écrite de gauche à droite, début à gauche (comme l'agenda). D'un bloc ; sous
+             * 21 em (320 px et police à 200 %), si elle ne tient pas sur une ligne, elle passe à la ligne autour du
+             * tiret, chaque heure restant entière (espaces insécables), sans sortir de la carte (BUG-018). Le bloc
+             * en ligne la garde entière quand elle tient, sur sa propre ligne au besoin.
+             */}
+            <bdi
+              dir={locale === "ar" ? "ltr" : undefined}
+              className="whitespace-nowrap @max-[21em]/frame:inline-block @max-[21em]/frame:whitespace-normal"
+            >
               {tAgenda("timeRange", { start, end })}
             </bdi>
           </span>

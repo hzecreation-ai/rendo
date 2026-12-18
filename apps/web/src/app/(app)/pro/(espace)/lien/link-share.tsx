@@ -1,5 +1,6 @@
 "use client";
 
+import { type AppLocale, textDirection } from "@rdv/i18n";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useIsBarSticky, useIsOnline } from "../../../../../components/browser-state";
 import { buttonClassName } from "../../../../../components/ui/button";
@@ -23,8 +24,13 @@ export interface LinkShareProps {
   labels: LinkShareLabels;
   /** Adresse complète de la page C1 (`https://…/{slug}`) : copiée et partagée telle quelle. */
   link: string;
-  /** Message prérempli (`proLink.shareMessage`), déjà traduit dans la langue de l'interface, le lien en dernier. */
+  /**
+   * Message prérempli (`proLink.shareMessage`), déjà traduit dans la langue du compte (`Professional.locale`, ticket
+   * 045), qui peut différer de celle de l'interface ; le lien en dernier.
+   */
   shareMessage: string;
+  /** Langue du message prérempli : le message préparé affiché est isolé dans sa langue et son sens d'écriture. */
+  shareMessageLocale: AppLocale;
   /** Titre et phrase d'introduction (avant le lien). */
   top: ReactNode;
   /** Information « pas encore de créneaux », sous l'introduction. */
@@ -71,7 +77,15 @@ function copyWithSelection(text: string): boolean {
  * boutons sont affichés dans une barre fixée en bas, sans changer cet ordre ; sinon (police à 200 %, sans
  * JavaScript), ils suivent le lien.
  */
-export function LinkShare({ labels, link, shareMessage, top, notice, bottom }: LinkShareProps) {
+export function LinkShare({
+  labels,
+  link,
+  shareMessage,
+  shareMessageLocale,
+  top,
+  notice,
+  bottom,
+}: LinkShareProps) {
   const isBarSticky = useIsBarSticky();
   const isOnline = useIsOnline();
   const isShareOtherShown = useSyncExternalStore(subscribeToNothing, canShareFromPhone, () => false);
@@ -194,9 +208,12 @@ export function LinkShare({ labels, link, shareMessage, top, notice, bottom }: L
       <p className="text-small text-text-muted [overflow-wrap:anywhere]">
         {labels.preparedMessage}{" "}
         <q className="text-text [quotes:'«\a0'_'\a0»'] rtl:[quotes:'«'_'»']">
-          {parts.before}
-          <bdi dir="ltr">{parts.link}</bdi>
-          {parts.after}
+          {/* Guillemets de la langue de l'interface ; le message, dans la langue du compte (ticket 045). */}
+          <bdi lang={shareMessageLocale} dir={textDirection(shareMessageLocale)}>
+            {parts.before}
+            <bdi dir="ltr">{parts.link}</bdi>
+            {parts.after}
+          </bdi>
         </q>
       </p>
       {isShareOtherShown ? (

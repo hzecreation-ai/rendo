@@ -386,12 +386,7 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-      // Lignes des rendez-vous (ticket 019) écartées : à 320 px et 200 %, la plage horaire y déborde de sa ligne en
-      // français, défaut signalé hors du périmètre du 035. Seuls la carte, la suppression et l'encadré sont vérifiés.
-      await page.addStyleTag({
-        content:
-          "section[aria-labelledby=p8-upcoming], section[aria-labelledby=p8-history-title] { display: none; }",
-      });
+      // Lignes des rendez-vous comprises : elles étaient écartées tant que la plage horaire débordait (BUG-018).
       expect(await layoutProblems(page)).toEqual([]);
       await openConfirm(page, TEXT[locale].action);
       expect(await layoutProblems(page)).toEqual([]);
@@ -436,6 +431,50 @@ test.describe("supprimer un client : 320 px et police à 200 %, aucun mot coupé
       expect(await brokenWords(page, "[data-delete-zone]")).toEqual([]);
       await openConfirm(page, TEXT[locale].action);
       expect(await brokenWords(page, "[data-delete-confirm]")).toEqual([]);
+    });
+  }
+});
+
+// BUG-018 (18/12/2026) : à 320 px et police à 200 %, la plage horaire des lignes de rendez-vous de P8 (« À venir » et
+// historique) restait sur une ligne et sortait de la carte. Attendu : elle passe à la ligne, sans mot coupé.
+test.describe("fiche d'un client : lignes de rendez-vous à 320 px et police à 200 % (BUG-018)", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : la plage horaire reste dans la carte, sans mot coupé`, async ({ page, baseURL }) => {
+      const email = await prepare(page, { theme: "CLAY", locale, baseURL });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await expect(page.locator("[data-list-row]")).toHaveCount(YOUSSEF_APPOINTMENTS.length);
+      // Captures avant/après pour la revue, seulement sur demande (dossier hors du dépôt Git, par ex.
+      // `docs/captures/BUG-018`) : `CAPTURES_DIR=… pnpm exec playwright test supprimer-un-client -g BUG-018`.
+      const capturesDir = process.env.CAPTURES_DIR;
+      if (capturesDir) {
+        await page.screenshot({
+          path: `${capturesDir}/p8-lignes-320px-200pc-${locale}-${test.info().project.name}.png`,
+          fullPage: true,
+        });
+      }
+
+      // Chaque morceau de texte visible des lignes (jour, plage, étiquettes, mode) reste dans la zone de texte de sa ligne : la marge
+      // intérieure de la carte ne compte pas (avant la correction, la plage arabe y empiétait de 2 px sans en sortir).
+      const escaping = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("[data-list-row]")].flatMap((row) => {
+          const box = row.getBoundingClientRect();
+          const style = getComputedStyle(row);
+          const left = box.left + parseFloat(style.paddingLeft);
+          const right = box.right - parseFloat(style.paddingRight);
+          const parts = [...row.querySelectorAll<HTMLElement>("[aria-hidden=true], [aria-hidden=true] bdi")];
+          return parts.flatMap((part) =>
+            [...part.getClientRects()]
+              .filter((rect) => rect.right > right + 1 || rect.left < left - 1)
+              .map(() => (part.textContent ?? "").trim()),
+          );
+        }),
+      );
+      expect(escaping).toEqual([]);
+      expect(await brokenWords(page, "section[aria-labelledby=p8-upcoming] ul")).toEqual([]);
+      expect(await brokenWords(page, "#p8-history")).toEqual([]);
+      expect(await layoutProblems(page)).toEqual([]);
     });
   }
 });

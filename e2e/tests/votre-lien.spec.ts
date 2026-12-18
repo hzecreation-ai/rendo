@@ -82,13 +82,15 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * Nouveau compte avec un profil complet (et une plage, sauf `hasSlots: false`), puis P4 (ou l'adresse `path`, par
- * ex. l'agenda). Rend le lien attendu.
+ * ex. l'agenda). Rend le lien attendu. `locale` : langue de l'interface (cookie) ; `accountLocale` : langue du
+ * compte (`Professional.locale`, ticket 045), la même que celle de l'interface par défaut.
  */
 async function openLink(
   page: Page,
   options: {
     theme?: ProfessionalTheme;
     locale?: Locale;
+    accountLocale?: Locale;
     baseURL?: string;
     slug?: string;
     hasSlots?: boolean;
@@ -97,7 +99,13 @@ async function openLink(
 ): Promise<{ email: string; link: string }> {
   const slug = options.slug ?? `e2e-${randomUUID()}`;
   const email = await signIn(page);
-  createProfessionalProfile(email, options.theme ?? "CLAY", slug);
+  createProfessionalProfile(
+    email,
+    options.theme ?? "CLAY",
+    slug,
+    undefined,
+    options.accountLocale ?? options.locale ?? "fr",
+  );
   if (options.hasSlots !== false) addWeeklyAvailability(email);
   if (options.locale === "ar") {
     await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: options.baseURL! }]);
@@ -486,6 +494,53 @@ test.describe("P4 en arabe", () => {
     await expect(page.getByText(t.offline)).toBeVisible();
     await context.setOffline(false);
   });
+});
+
+test.describe("P4 : message dans la langue du compte (ticket 045)", () => {
+  const OG_LOCALE = { fr: "fr_MA", ar: "ar_MA" } as const;
+  const cases: { ui: Locale; account: Locale }[] = [
+    { ui: "ar", account: "fr" },
+    { ui: "fr", account: "ar" },
+  ];
+
+  for (const { ui: uiLocale, account } of cases) {
+    test(`interface ${uiLocale}, compte ${account} : écran en ${uiLocale}, message et aperçu en ${account}`, async ({
+      page,
+      baseURL,
+      isMobile,
+    }) => {
+      await stubNativeShare(page);
+      const slug = `e2e-${randomUUID()}`;
+      const { link } = await openLink(page, { baseURL, locale: uiLocale, accountLocale: account, slug });
+      const shown = TEXT[uiLocale];
+      const message = TEXT[account].message(link);
+      // CA2 : l'écran reste dans la langue de l'interface.
+      await expect(page.locator("html")).toHaveAttribute("lang", uiLocale);
+      await expect(page.getByRole("heading", { level: 1, name: shown.title, exact: true })).toBeVisible();
+      await expect(page.getByText(shown.intro)).toBeVisible();
+      await expect(ui.copy(page, uiLocale)).toBeVisible();
+      // CA1 : bouton WhatsApp et message préparé dans la langue du compte, isolé dans sa langue et son sens.
+      const href = new URL((await ui.whatsApp(page, uiLocale).getAttribute("href"))!);
+      expect(href.searchParams.get("text")).toBe(message);
+      await expect(page.getByText(shown.prepared)).toHaveText(`${shown.prepared} ${message}`);
+      const preparedText = page.locator("q > bdi");
+      await expect(preparedText).toHaveAttribute("lang", account);
+      await expect(preparedText).toHaveAttribute("dir", account === "ar" ? "rtl" : "ltr");
+      await expect(preparedText).toHaveText(message);
+      // « Partager autrement » (téléphone seulement) : le même message.
+      if (isMobile) {
+        await page.getByRole("button", { name: shown.shareOther }).click();
+        expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([
+          { text: message },
+        ]);
+      }
+      // CA3 : l'aperçu du lien collé dans WhatsApp est dans la même langue que le message.
+      const response = await page.request.get(`/${slug}`, {
+        headers: { "User-Agent": "WhatsApp/2.23.20.0 A" },
+      });
+      expect(await response.text()).toContain(`<meta property="og:locale" content="${OG_LOCALE[account]}"`);
+    });
+  }
 });
 
 test.describe("P4 dans les trois thèmes", () => {

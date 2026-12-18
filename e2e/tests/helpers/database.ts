@@ -42,18 +42,20 @@ export function uniqueMobile(): string {
 /**
  * Profil complet (nom et numéro déclaré, ticket 009) pour le compte de cette adresse, dans ce thème (ticket 032-b) :
  * plus rapide que de remplir P2, et le menu « Thème » n'existe pas encore. `declaredPhone` : `null` pour un
- * compte créé avant le ticket 009 (sans numéro, renvoyé sur P2). Valeurs fabriquées par les tests seulement.
+ * compte créé avant le ticket 009 (sans numéro, renvoyé sur P2). `locale` : langue du compte
+ * (`Professional.locale`, ticket 045), indépendante du cookie de l'interface. Valeurs fabriquées par les tests seulement.
  */
 export function createProfessionalProfile(
   email: string,
   theme: ProfessionalTheme,
   slug: string,
   declaredPhone: string | null = uniqueMobile(),
+  locale: "fr" | "ar" = "fr",
 ): void {
   const phone = declaredPhone === null ? "NULL" : `'${declaredPhone}'`;
   runSql(
-    `INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug", "theme", "declaredPhoneE164") ` +
-      `SELECT gen_random_uuid(), "id", 'Professionnel e2e', 'Coach', '${slug}', '${theme}', ${phone} ` +
+    `INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug", "theme", "declaredPhoneE164", "locale") ` +
+      `SELECT gen_random_uuid(), "id", 'Professionnel e2e', 'Coach', '${slug}', '${theme}', ${phone}, '${locale}' ` +
       `FROM "User" WHERE "email" = '${email}';`,
   );
 }
