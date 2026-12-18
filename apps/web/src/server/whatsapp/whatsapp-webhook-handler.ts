@@ -51,8 +51,16 @@ export const REMINDER_REPLY_BUTTON_LABELS: ReminderReplyButtonLabels = {
   cancel: Object.values(MESSAGES).map((messages) => messages.whatsapp.button.cancel),
 };
 
+/** Décodage strict : un corps qui n'est pas de l'UTF-8 valide est illisible (400), jamais « réparé ». */
+const UTF8 = new TextDecoder("utf-8", { fatal: true });
+
+/**
+ * `rawBody` : le corps tel que reçu ; la route passe les **octets** (BUG-017), pour que la signature porte sur ce
+ * que Meta a signé, sans décodage préalable (une BOM retirée ou un octet remplacé ferait refuser un envoi juste).
+ * `deps.db` n'est lu qu'après la signature : une requête non signée ne touche jamais la base.
+ */
 export async function handleWhatsAppWebhook(
-  rawBody: string,
+  rawBody: string | Uint8Array,
   signatureHeader: string | null,
   deps: WhatsAppWebhookDependencies,
 ): Promise<WhatsAppWebhookResult> {
@@ -64,7 +72,7 @@ export async function handleWhatsAppWebhook(
   }
   let payload: unknown;
   try {
-    payload = JSON.parse(rawBody);
+    payload = JSON.parse(typeof rawBody === "string" ? rawBody : UTF8.decode(rawBody));
   } catch {
     deps.log("warn", "Webhook WhatsApp refusé", { reason: "MALFORMED_BODY" });
     return { status: 400 };
