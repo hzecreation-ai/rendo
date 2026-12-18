@@ -1,6 +1,6 @@
 # Ticket 034 — Votre compte : corriger le nom affiché et le métier (écran P11)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
