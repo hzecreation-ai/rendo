@@ -37,6 +37,8 @@ export {
   isValidWhatsAppSignature,
   signWhatsAppWebhookBody,
 } from "./whatsapp/webhook-signature";
+// Ticket 021-d : vérification de l'abonnement au webhook (GET de Meta).
+export { readWhatsAppSubscriptionChallenge } from "./whatsapp/webhook-subscription";
 export {
   parseWhatsAppWebhook,
   type WhatsAppButtonReplyEvent,

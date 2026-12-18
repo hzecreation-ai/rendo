@@ -14,6 +14,7 @@ export * from "./appointments/cancellation";
 export * from "./appointments/pro-cancellation";
 export * from "./reminders/reminder-schedule";
 export * from "./reminders/reminder-reply";
+export * from "./reminders/reminder-delivery";
 export * from "./reminders/reminder-template";
 // Ticket 021-c : envoi des messages dus par la tâche planifiée.
 export * from "./reminders/reminder-dispatch";
