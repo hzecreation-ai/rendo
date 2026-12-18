@@ -80,6 +80,7 @@ describe("route du webhook LiveKit : taille du corps (BUG-017)", () => {
     const stream = new ReadableStream<Uint8Array>(
       {
         pull(controller) {
+          if (pulled === 100) return controller.close();
           pulled += 1;
           controller.enqueue(new Uint8Array(KIB));
         },
@@ -94,10 +95,11 @@ describe("route du webhook LiveKit : taille du corps (BUG-017)", () => {
   it("envoi par morceaux, sans Content-Length, au-delà de 64 Kio : 413, lecture arrêtée à la borne", async () => {
     configure();
     let pulled = 0;
-    // Flux sans fin : sans borne, la route ne rendrait jamais la main.
+    // 100 morceaux, bien au-delà de la borne : sans borne, le tout serait lu (et le test échouerait sur le compte).
     const stream = new ReadableStream<Uint8Array>(
       {
         pull(controller) {
+          if (pulled === 100) return controller.close();
           pulled += 1;
           controller.enqueue(new Uint8Array(16 * KIB).fill(97));
         },

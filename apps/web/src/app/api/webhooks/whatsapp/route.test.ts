@@ -164,6 +164,7 @@ describe("route du webhook WhatsApp : taille et lecture du corps (BUG-017)", () 
     const stream = new ReadableStream<Uint8Array>(
       {
         pull(controller) {
+          if (pulled === 100) return controller.close();
           pulled += 1;
           controller.enqueue(new Uint8Array(1024));
         },
@@ -179,10 +180,11 @@ describe("route du webhook WhatsApp : taille et lecture du corps (BUG-017)", () 
     mute();
     vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
     let pulled = 0;
-    // Flux sans fin : sans borne, la route ne rendrait jamais la main.
+    // 100 morceaux, bien au-delà de la borne : sans borne, le tout serait lu (et le test échouerait sur le compte).
     const stream = new ReadableStream<Uint8Array>(
       {
         pull(controller) {
+          if (pulled === 100) return controller.close();
           pulled += 1;
           controller.enqueue(new Uint8Array(64 * 1024).fill(97));
         },
