@@ -1,6 +1,6 @@
 # Ticket 048 — Supprimer un client : vérifier les nombres au moment du « Oui »
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #81)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -100,5 +100,16 @@ Mineur :
 - Arabe de la ligne non relu par un locuteur natif.
 
 ## Recette PO
+
+18/12/2026, product-owner. **Sur dossier** : fiche (Réalisation, Revue + QA verte) et captures `docs/captures/048/` (fr et ar, téléphone et ordinateur, 320 px à 200 %). Écrans validés par le porteur.
+
+**Verdict : accepté.**
+
+- **Seule une hausse bloque** : confirmé, c'est la bonne lecture. Le risque à couvrir est un client qui vient de recevoir sa confirmation et dont le rendez-vous serait effacé sans que le professionnel le sache ; seul un nouveau rendez-vous crée ce risque. Un rendez-vous annulé ou qui commence entre-temps ne change rien à ce que le professionnel a accepté de perdre. [P]
+- **Cas limite non détecté** (un rendez-vous commence **et** un autre est réservé dans le même intervalle) : accepté sans ticket. Il faut qu'un rendez-vous de ce client commence pendant les quelques secondes où l'encadré est ouvert, et que ce même client réserve au même moment : très improbable. Envoyer la liste des rendez-vous ajouterait de la complexité pour un gain quasi nul. À rouvrir seulement si un cas réel est signalé.
+- **Ligne placée avant la question** : confirmé, c'est l'ordre voulu. Le professionnel lit d'abord ce qui a changé, puis les nouveaux nombres, puis décide. L'erreur `deleteFailed` reste sous la question, comme au 035 : correct.
+- **Textes** : `proClient.deleteConfirm.changed` conforme à la fiche en fr (vérifié sur capture) ; nouveaux nombres affichés (13 rendez-vous, 3 à venir), cohérents avec les compteurs de la fiche. Ton : vouvoiement, phrase courte, pas d'alarme : conforme.
+- **Arabe « و13 »** : pas de ticket ; point ajouté à la liste de relecture par un locuteur natif (garder le nombre avec son nom si possible), avec le texte de la ligne `changed`.
+- Restent écrits : **non vérifié sur l'appareil de test**, lecteur d'écran réel non essayé, arabe non relu par un locuteur natif.
 
 ## PR
