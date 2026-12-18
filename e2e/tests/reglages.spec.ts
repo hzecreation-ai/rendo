@@ -405,6 +405,23 @@ test.describe("déconnexion (CA5)", () => {
     await page.goto(SETTINGS_PATH);
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
   });
+
+  // Passe revue + QA : la même chose une fois la page hydratée (action serveur et routeur du navigateur, dont le
+  // cache sert les retours arrière), après un passage par l'agenda, puis deux retours arrière.
+  test("page hydratée, après l'agenda : aucun retour arrière ne rouvre l'espace", async ({ page }) => {
+    await openSettings(page, { path: "/pro" });
+    await waitForHydration(page);
+    await page.getByRole("link", { name: "Réglages", exact: true }).first().click();
+    await expect(ui.title(page)).toBeVisible();
+    await waitForHydration(page);
+    await ui.logout(page).click();
+    await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
+    for (let step = 0; step < 2; step++) {
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
+      await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title, exact: true })).toHaveCount(0);
+    }
+  });
 });
 
 test.describe("clavier", () => {
