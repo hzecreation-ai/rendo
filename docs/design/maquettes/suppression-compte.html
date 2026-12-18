@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette - Page « Supprimer votre compte » et après la suppression (ticket 036) - Rendo</title>
+<style>
+/* Identité du produit « Carnet » (identite-du-produit.md) ; aucune ressource externe */
+.prod{--p:#5B2A63;--p-hover:#45204B;--txt:#2A1830;--txt2:#5E4F63;--bg:#F6F1E9;--surf:#FFFFFF;--soft:#EFE4F0;--border-input:#8E8293;--border:#E4DCE6;--danger:#B0144A;--danger-bg:#FCE8EE;--ok:#1E6B45;--ok-bg:#E4F3EA;--sys:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;--head:"Fraunces",Georgia,"Noto Naskh Arabic","Times New Roman",serif}
+*{box-sizing:border-box}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:100ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+figure.large .legende{max-width:110ch}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel>.prod{min-height:640px;display:flex;flex-direction:column}
+.prod{font-family:var(--sys);color:var(--txt);background:var(--bg);font-size:16px;line-height:1.55;text-align:start}
+.prod[lang="ar"]{line-height:1.75}
+.prod.x2{font-size:32px}
+.prod :where(h1,h2,h3,p,ul,ol){margin:0;padding:0}
+.prod ul{list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.prod :focus-visible,.prod .is-focus{outline:3px solid var(--p);outline-offset:3px}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.75em 1.25em;border-block-end:1px solid var(--border)}
+.marque{display:flex;align-items:center;gap:.5em;color:var(--txt);text-decoration:none;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:1.25em;direction:ltr}
+.marque svg{width:1.6em;height:1.6em}
+.lien{color:var(--p);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:3em;display:inline-flex;align-items:center;padding-inline:.25em}
+.lang{font-family:var(--sys)}
+.corps{flex:1;padding:2em 1.25em;display:flex;flex-direction:column;gap:1.75em;max-width:44em;margin-inline:auto;width:100%}
+.ordi .corps{padding:3em 2em}
+.t1{font-family:var(--head);font-weight:600;font-size:1.75em;line-height:1.25;overflow-wrap:anywhere}
+.ordi .t1{font-size:2.25em}
+.prod[lang="ar"] .t1,.prod[lang="ar"] .t2{font-family:"Noto Naskh Arabic","Times New Roman",var(--sys)}
+.t2{font-family:var(--head);font-weight:600;font-size:1.25em;line-height:1.3}
+.intro{color:var(--txt2);font-size:1.0625em}
+.bloc{display:flex;flex-direction:column;gap:.75em}
+.etapes{counter-reset:e;list-style:none;display:flex;flex-direction:column;gap:.75em}
+.etapes li{counter-increment:e;display:grid;grid-template-columns:2em minmax(0,1fr);gap:.75em;align-items:start}
+.etapes li::before{content:counter(e);width:2em;height:2em;border-radius:50%;background:var(--soft);color:var(--p);display:grid;place-items:center;font-weight:600}
+.points{display:flex;flex-direction:column;gap:.6em}
+.points li{display:flex;gap:.6em;align-items:flex-start}
+.points li .ic{color:var(--p);margin-block-start:.15em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.75em;border-radius:999px;border:2px solid transparent;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn-p{background:var(--p);color:#fff}
+.btn-block{display:flex;width:100%}
+.carte{background:var(--surf);border:1px solid var(--border);border-radius:16px;padding:1.25em;display:flex;flex-direction:column;gap:.6em}
+.msg{display:flex;gap:.625em;align-items:flex-start;padding:.75em .875em;border-radius:8px;border-inline-start:4px solid;font-size:.9375em;color:var(--txt)}
+.msg>.ic{margin-block-start:.15em}
+.msg-err{background:var(--danger-bg);border-color:var(--danger)}.msg-err>.ic{color:var(--danger)}
+.msg-ok{background:var(--ok-bg);border-color:var(--ok)}.msg-ok>.ic{color:var(--ok)}
+.pied{border-block-start:1px solid var(--border);padding:1em 1.25em;display:flex;gap:1.5em;flex-wrap:wrap;font-size:.9375em}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.champ{display:flex;flex-direction:column;gap:.375em}
+.champ label{font-weight:600}
+.champ .inp{min-height:3.25em;border:1.5px solid var(--border-input);border-radius:12px;background:var(--surf);display:flex;align-items:center;padding-inline:.875em;direction:ltr}
+.reserve{border:2px dashed #8A6A00;border-radius:12px;background:repeating-linear-gradient(45deg,#FFF9DC,#FFF9DC 8px,#FFF4C2 8px,#FFF4C2 16px);color:#2B2300;font-family:system-ui,sans-serif;font-size:13px;line-height:1.35;padding:.6em .8em}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 9 19.1z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="5" rx="1.5"/><path d="M5 9.5v9a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-9M10 13h4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette de la page web «&nbsp;Supprimer votre compte&nbsp;» et de ce qui suit la suppression, à valider avant de les construire. Le contenu est un exemple.</strong>Google Play exige une page web publique qui explique comment supprimer son compte (ticket 036). Elle est aux couleurs de Rendo (crème et prune), pas d'un thème&nbsp;: elle n'appartient à aucun professionnel. Tu vois aussi la page qui s'affiche juste après la suppression, et le message si quelqu'un essaie de se connecter pendant l'heure où le compte s'efface. Ce que tu valides&nbsp;: ce que dit la page publique. L'adresse de contact dépend de ta réponse à la question «&nbsp;confidentialité&nbsp;» (ticket 037)&nbsp;: elle est marquée en jaune.</p>
+  <header>
+    <h1>Page publique <code>/suppression-compte</code>, page «&nbsp;en cours de suppression&nbsp;», message à la connexion (ticket 036)</h1>
+    <p class="chapeau">Identité du produit «&nbsp;Carnet&nbsp;» (<code>identite-du-produit.md</code>), police des titres remplacée ici par Georgia (aucune police téléchargée). Fiche&nbsp;: <code>suppression-compte.md</code>.</p>
+  </header>
+
+  <h2 class="section">1. La page publique «&nbsp;Supprimer votre compte&nbsp;»</h2>
+  <p class="section-note">Une seule colonne de lecture, quatre blocs courts&nbsp;: comment faire, ce qui se passe ensuite, si l'on n'a plus accès à son compte, et pour les clients. Une seule action principale&nbsp;: «&nbsp;Se connecter&nbsp;».</p>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1a. Ordinateur, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/suppression-compte</div></div>
+        <div class="prod" lang="fr" dir="ltr">
+          <header class="hdr"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+          <main class="corps">
+            <div class="bloc"><h1 class="t1">Supprimer votre compte Rendo</h1><p class="intro">Vous êtes professionnel et vous voulez supprimer votre compte&nbsp;? Voici comment faire, et ce qui est effacé.</p></div>
+            <section class="bloc" aria-labelledby="a1">
+              <h2 class="t2" id="a1">Depuis Rendo</h2>
+              <ol class="etapes">
+                <li><span>Connectez-vous à Rendo.</span></li>
+                <li><span>Ouvrez «&nbsp;Réglages&nbsp;», puis «&nbsp;Votre compte&nbsp;».</span></li>
+                <li><span>Touchez «&nbsp;Supprimer mon compte&nbsp;», puis confirmez.</span></li>
+              </ol>
+              <p><a class="btn btn-p" href="#">Se connecter</a></p>
+            </section>
+            <section class="bloc" aria-labelledby="a2">
+              <h2 class="t2" id="a2">Ce qui se passe ensuite</h2>
+              <ul class="points">
+                <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Vos rendez-vous à venir sont annulés.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Vos clients concernés reçoivent un message WhatsApp d'annulation.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>Dans l'heure, tout est effacé&nbsp;: votre compte, votre page, votre lien, vos créneaux, vos clients et leur historique.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span>Les copies de secours de notre hébergeur sont effacées au bout de <span class="reserve" style="display:inline;padding:.1em .4em">{durée, notée par l'architecte}</span>.</span></li>
+              </ul>
+            </section>
+            <section class="bloc carte" aria-labelledby="a3">
+              <h2 class="t2" id="a3">Vous n'avez plus accès à votre compte&nbsp;?</h2>
+              <p>Écrivez-nous à <span class="reserve" style="display:inline;padding:.1em .4em">{adresse de contact, ticket 037}</span> depuis l'adresse e-mail de votre compte. Nous le supprimerons pour vous.</p>
+            </section>
+            <section class="bloc" aria-labelledby="a4">
+              <h2 class="t2" id="a4">Vous êtes client d'un professionnel&nbsp;?</h2>
+              <p>Demandez-lui d'effacer votre fiche&nbsp;: il peut le faire depuis Rendo.</p>
+              <div class="reserve">Étape 9 (ticket 027-c)&nbsp;: une phrase s'ajoutera ici pour le compte client («&nbsp;Si vous avez créé un compte client, supprimez-le depuis «&nbsp;Mes rendez-vous&nbsp;».&nbsp;»).</div>
+            </section>
+          </main>
+          <footer class="pied"><a class="lien" href="#">Confidentialité</a><span style="color:var(--txt2);display:inline-flex;align-items:center">Rendo</span></footer>
+        </div>
+      </div>
+      <p class="legende">Pas de thème, pas de menu de l'espace professionnel&nbsp;: c'est une page publique, ouverte depuis la fiche du Play Store. «&nbsp;Se connecter&nbsp;» ouvre la page de connexion (P1)&nbsp;; une fois connecté, le professionnel arrive sur son agenda (pas directement sur la suppression&nbsp;: on ne pousse pas à supprimer).</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>1b. Téléphone, français</figcaption>
+      <div class="tel"><div class="prod" lang="fr" dir="ltr">
+        <header class="hdr"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="corps">
+          <div class="bloc"><h1 class="t1">Supprimer votre compte Rendo</h1><p class="intro">Vous êtes professionnel et vous voulez supprimer votre compte&nbsp;? Voici comment faire, et ce qui est effacé.</p></div>
+          <section class="bloc"><h2 class="t2">Depuis Rendo</h2>
+            <ol class="etapes"><li><span>Connectez-vous à Rendo.</span></li><li><span>Ouvrez «&nbsp;Réglages&nbsp;», puis «&nbsp;Votre compte&nbsp;».</span></li><li><span>Touchez «&nbsp;Supprimer mon compte&nbsp;», puis confirmez.</span></li></ol>
+            <a class="btn btn-p btn-block" href="#">Se connecter</a>
+          </section>
+          <p style="color:var(--txt2);font-size:.875em">… (blocs suivants comme sur ordinateur)</p>
+        </main>
+      </div></div>
+    </figure>
+
+    <figure>
+      <figcaption>1c. Téléphone, arabe</figcaption>
+      <div class="tel"><div class="prod" lang="ar" dir="rtl">
+        <header class="hdr"><a class="marque" href="#" aria-label="روندو، الصفحة الرئيسية"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien lang" href="#" lang="fr" hreflang="fr">Français</a></header>
+        <main class="corps">
+          <div class="bloc"><h1 class="t1">حذف حسابكم على <bdi>Rendo</bdi></h1><p class="intro">أنتم مهنيون وتريدون حذف حسابكم؟ إليكم الطريقة، وما الذي يُحذف.</p></div>
+          <section class="bloc"><h2 class="t2">من داخل <bdi>Rendo</bdi></h2>
+            <ol class="etapes"><li><span>سجّلوا الدخول إلى <bdi>Rendo</bdi>.</span></li><li><span>افتحوا «الإعدادات»، ثم «حسابكم».</span></li><li><span>اضغطوا على «حذف حسابي»، ثم أكّدوا.</span></li></ol>
+            <a class="btn btn-p btn-block" href="#">تسجيل الدخول</a>
+          </section>
+          <section class="bloc"><h2 class="t2">ماذا يحدث بعد ذلك</h2>
+            <ul class="points">
+              <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>تُلغى مواعيدكم القادمة.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>يتلقى زبائنكم المعنيون رسالة إلغاء على واتساب.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>خلال ساعة، يُحذف كل شيء: حسابكم وصفحتكم ورابطكم وأوقاتكم وزبائنكم وسجلهم.</span></li>
+            </ul>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Le nom du produit reste en lettres latines, isolé dans la phrase arabe (écriture arabe du nom encore à décider, `principes.md`).</p>
+    </figure>
+  </div>
+
+  <h2 class="section">2. Juste après la suppression, et pendant l'heure d'effacement</h2>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Page «&nbsp;en cours de suppression&nbsp;», français</figcaption>
+      <div class="tel"><div class="prod" lang="fr" dir="ltr">
+        <header class="hdr"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a></header>
+        <main class="corps" style="justify-content:center">
+          <p class="msg msg-ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Votre demande est enregistrée.</span></p>
+          <h1 class="t1" tabindex="-1">Votre compte est en cours de suppression</h1>
+          <p>Les clients qui avaient un rendez-vous à venir recevront le message d'annulation dans quelques minutes.</p>
+          <p>Tout sera effacé dans l'heure. Merci d'avoir utilisé Rendo.</p>
+          <a class="btn btn-p btn-block" href="#">Aller à l'accueil</a>
+        </main>
+      </div></div>
+      <p class="legende">La session est déjà fermée. Le message annonce l'envoi, jamais la réception (règle S-046). Sans rendez-vous à venir, ou tant que WhatsApp n'est pas branché, la phrase sur les clients disparaît.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2b. Même page, arabe</figcaption>
+      <div class="tel"><div class="prod" lang="ar" dir="rtl">
+        <header class="hdr"><a class="marque" href="#" aria-label="روندو، الصفحة الرئيسية"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a></header>
+        <main class="corps" style="justify-content:center">
+          <p class="msg msg-ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>تم تسجيل طلبكم.</span></p>
+          <h1 class="t1">حسابكم قيد الحذف</h1>
+          <p>سيتلقى الزبائن الذين لديهم موعد قادم رسالة الإلغاء خلال دقائق.</p>
+          <p>سيُحذف كل شيء خلال ساعة. شكرًا لاستعمالكم <bdi>Rendo</bdi>.</p>
+          <a class="btn btn-p btn-block" href="#">الذهاب إلى الصفحة الرئيسية</a>
+        </main>
+      </div></div>
+    </figure>
+
+    <figure>
+      <figcaption>2c. Connexion pendant l'heure d'effacement (page de connexion P1), français</figcaption>
+      <div class="tel"><div class="prod" lang="fr" dir="ltr">
+        <header class="hdr"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="corps">
+          <h1 class="t1">Votre espace professionnel</h1>
+          <p class="msg msg-err" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Ce compte est en cours de suppression. Il sera effacé dans l'heure. Vous pourrez ensuite créer un nouveau compte.</span></p>
+          <div class="champ"><label>Votre adresse e-mail</label><span class="inp">nadia.tazi@exemple.ma</span></div>
+          <p style="color:var(--txt2);font-size:.875em">… (reste de P1 inchangé)</p>
+        </main>
+      </div></div>
+      <p class="legende">Le message s'affiche après le code e-mail (ou Google), là où la connexion échoue&nbsp;; il ne dit rien qu'un inconnu ne puisse savoir, puisqu'il faut d'abord prouver l'adresse. Pendant cette heure, l'adresse et le numéro restent pris&nbsp;; ensuite, ils servent à un compte neuf.</p>
+    </figure>
+  </div>
+</div>
+</body>
+</html>
