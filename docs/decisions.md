@@ -186,6 +186,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 50. **Maquettes de l'étape 7 validées** (2026-12-18). Écrans P7 Vos clients, P8 Fiche d'un client, P9 Réglages, P10 Thème, P11 Votre compte, page publique de suppression du compte (tickets 019, 020, 032-z, 034, 035, 036). Réponse du porteur : « oui » aux maquettes et aux cinq propositions : (1) un champ « Chercher un client » (nom ou numéro) sur P7 ; (2) supprimer un client supprime ses rendez-vous à venir **sans** message WhatsApp, et un encadré le dit avant ; (3) « Se déconnecter » seulement dans les Réglages, le nom en bas du menu ouvre « Votre compte » ; (4) supprimer son compte annule les rendez-vous à venir, les clients reçoivent le message WhatsApp d'annulation, puis tout est effacé dans l'heure ; (5) dans les chiffres d'un client, le grand nombre compte les rendez-vous à venir et passés, les annulés à part. Textes à fixer par le PO.
 
+51. **Délai écrit sur la page publique de suppression du compte** (2026-12-18). Le PO demande s'il faut écrire sur la page `/suppression-compte` le délai de traitement d'une demande envoyée par e-mail par un professionnel qui n'a plus accès à son compte (la loi 09-08, art. 8, impose dix jours ; proposition par défaut : ne pas l'écrire). Réponse du porteur : « ok on ecrit le delai ». Texte : « Écrivez-nous à {contact} depuis l'adresse e-mail de votre compte. Nous le supprimerons dans les 10 jours. » Ticket 036.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

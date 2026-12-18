@@ -4,7 +4,7 @@
 - **Taille** : M
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
-- **Dépendances** : 018, 021-c (message d'annulation au client), 034 (écran P11) ; maquettes de la confirmation sur P11 et de la page `/suppression-compte` validées
+- **Dépendances** : 018, 021-c (message d'annulation au client), 034 (écran P11) ; maquettes de la confirmation sur P11 et de la page `/suppression-compte` validées (2026-12-18, décision 50) ; pour publier la page publique seulement : adresse de contact (en attente, ticket 037) et durée des sauvegardes (CA8)
 - **Besoins** : décision 20.3 (« le professionnel [...] supprime son compte ») ; exigence de Google Play (suppression depuis l'appli **et** depuis un lien web, avis du PO, S-013) ; loi 09-08, droit d'effacement ; architecture parties 5.5, 6.1, 7.0, 9.3
 - **Recette PO** : requise (textes, règle pour les rendez-vous à venir, page web)
 - **Branche** : `feature/036-supprimer-compte-pro`
@@ -42,12 +42,67 @@ Depuis « Votre compte », le professionnel supprime son compte après une confi
 - [x] Réseau lent
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `proAccount.delete` | à fixer par le PO (fr, ar) | ☐ |
-| `proAccount.deleteConfirm.question` / `.effect` (avec le nombre de rendez-vous) / `.yes` / `.no` | à fixer par le PO | ☐ |
-| `proAccount.deletionInProgress` (message à la connexion) | à fixer par le PO | ☐ |
-| `accountDeletion.title` / `accountDeletion.body` (page web) | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-18, d'après la partie 9 de `docs/design/maquettes/p11-votre-compte.md` et de `docs/design/maquettes/suppression-compte.md` (maquettes validées, décision 50). **Arabe à faire relire par un locuteur natif avant le code.** Français : espaces insécables selon S-038 (dans les JSON). Pluriels en ICU, formes arabes comme `proAgenda.dayCount`. Nom du produit en arabe : روندو (décision 29), isolé (`<bdi>`).
+
+Clés renommées par rapport à la fiche et aux maquettes : `proAccount.delete` → `proAccount.delete.action` (groupe `delete` avec `.title` et `.text`) ; `.effect` est découpée en lignes (`upcoming`, `soon`, `noUpcoming`, `message`, `noMessage`, `erase`) pour les cas sans rendez-vous et sans WhatsApp ; `accountDeletion.body` est découpée en blocs (`how`, `after`, `noAccess`, `clients`).
+
+**Dans l'appli (bas de P11 et encadré de confirmation)**
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `proAccount.delete.title` | Supprimer votre compte | حذف حسابكم | ☑ 2026-12-18 |
+| `proAccount.delete.text` | Votre page, votre lien, vos clients et leur historique seront effacés. | ستُحذف صفحتكم ورابطكم وزبائنكم وسجلهم. | ☑ 2026-12-18 |
+| `proAccount.delete.action` (contour framboise, corbeille) | Supprimer mon compte | حذف حسابي | ☑ 2026-12-18 |
+| `proAccount.deleteConfirm.question` | Supprimer votre compte ? | حذف حسابكم؟ | ☑ 2026-12-18 |
+| `proAccount.deleteConfirm.upcoming` (n = rendez-vous à venir, si n > 0) | {n, plural, one {Votre rendez-vous à venir sera annulé.} other {Vos {n} rendez-vous à venir seront annulés.}} | {n, plural, one {سيُلغى موعدكم القادم.} two {سيُلغى موعداكم القادمان.} few {ستُلغى {n} مواعيد قادمة.} many {سيُلغى {n} موعدًا قادمًا.} other {سيُلغى {n} موعد قادم.}} | ☑ 2026-12-18 |
+| `proAccount.deleteConfirm.soon` (si l'un commence dans moins d'une heure ; même n) | {n, plural, one {Il commence dans moins d'une heure, à {time}.} other {L'un d'eux commence dans moins d'une heure, à {time}.}} | {n, plural, one {يبدأ بعد أقل من ساعة، على الساعة {time}.} two {أحدهما يبدأ بعد أقل من ساعة، على الساعة {time}.} other {أحدها يبدأ بعد أقل من ساعة، على الساعة {time}.}} | ☑ 2026-12-18 (phrase à part, pas une fin de phrase collée ; « dans moins d'une heure » plutôt qu'« aujourd'hui », faux autour de minuit) |
+| `proAccount.deleteConfirm.noUpcoming` | Vous n'avez aucun rendez-vous à venir. | ليست لديكم أي مواعيد قادمة. | ☑ 2026-12-18 |
+| `proAccount.deleteConfirm.message` (rendez-vous à venir et WhatsApp branché) | Le message WhatsApp d'annulation habituel sera envoyé aux clients concernés. | ستُرسل رسالة الإلغاء المعتادة على واتساب إلى الزبائن المعنيين. | ☑ 2026-12-18 (on annonce l'envoi, jamais la réception : S-046) |
+| `proAccount.deleteConfirm.noMessage` (rendez-vous à venir et WhatsApp pas branché) | Pensez à prévenir vous-même les clients concernés. | لا تنسوا إخبار الزبائن المعنيين بأنفسكم. | ☑ 2026-12-18 |
+| `proAccount.deleteConfirm.erase` (n = nombre de clients) | {n, plural, =0 {Dans l'heure, tout sera effacé : votre page, votre lien et vos créneaux.} one {Dans l'heure, tout sera effacé : votre page, votre lien, vos créneaux, votre client et son historique.} other {Dans l'heure, tout sera effacé : votre page, votre lien, vos créneaux, vos {n} clients et leur historique.}} | {n, plural, =0 {خلال ساعة، سيُحذف كل شيء: صفحتكم ورابطكم وأوقاتكم.} one {خلال ساعة، سيُحذف كل شيء: صفحتكم ورابطكم وأوقاتكم وزبونكم وسجله.} two {خلال ساعة، سيُحذف كل شيء: صفحتكم ورابطكم وأوقاتكم وزبوناكم وسجلهما.} few {خلال ساعة، سيُحذف كل شيء: صفحتكم ورابطكم وأوقاتكم و{n} زبائن وسجلهم.} many {خلال ساعة، سيُحذف كل شيء: صفحتكم ورابطكم وأوقاتكم و{n} زبونًا وسجلهم.} other {خلال ساعة، سيُحذف كل شيء: صفحتكم ورابطكم وأوقاتكم و{n} زبون وسجلهم.}} | ☑ 2026-12-18 |
+| `proAccount.deleteConfirm.final` | Cette suppression est définitive. | هذا الحذف نهائي. | ☑ 2026-12-18 |
+| `proAccount.deleteConfirm.yes` | Oui, supprimer mon compte | نعم، حذف حسابي | ☑ 2026-12-18 |
+| `proAccount.deleteConfirm.no` | Non, garder mon compte | لا، الإبقاء على حسابي | ☑ 2026-12-18 |
+| `proAccount.deleting` | Suppression… | جارٍ الحذف… | ☑ 2026-12-18 |
+| `proAccount.error.deleteFailed` | Votre compte n'a pas pu être supprimé. Vérifiez votre connexion, puis réessayez. | تعذّر حذف حسابكم. تحقّقوا من الاتصال ثم أعيدوا المحاولة. | ☑ 2026-12-18 |
+| `proAccount.deletionInProgress` (sur P1, après la preuve du code ou de Google) | Ce compte est en cours de suppression. Il sera effacé dans l'heure. Vous pourrez ensuite créer un nouveau compte. | هذا الحساب قيد الحذف. سيُحذف خلال ساعة. يمكنكم بعد ذلك إنشاء حساب جديد. | ☑ 2026-12-18 |
+
+Ordre des lignes de l'encadré : question ; `upcoming` (+ `soon`) ou `noUpcoming` ; `message` ou `noMessage` (seulement s'il y a des rendez-vous à venir) ; `erase` ; `final` ; les deux boutons.
+
+**Page publique `/suppression-compte` (identité du produit)**
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `accountDeletion.pageTitle` (onglet) | Supprimer votre compte · Rendo | حذف حسابكم · روندو | ☑ 2026-12-18 |
+| `accountDeletion.title` | Supprimer votre compte Rendo | حذف حسابكم على روندو | ☑ 2026-12-18 |
+| `accountDeletion.intro` | Vous êtes professionnel et vous voulez supprimer votre compte ? Voici comment faire, et ce qui est effacé. | أنتم مهنيون وتريدون حذف حسابكم؟ إليكم الطريقة، وما الذي يُحذف. | ☑ 2026-12-18 |
+| `accountDeletion.how.title` | Depuis Rendo | من داخل روندو | ☑ 2026-12-18 |
+| `accountDeletion.how.step1` | Connectez-vous à Rendo. | سجّلوا الدخول إلى روندو. | ☑ 2026-12-18 |
+| `accountDeletion.how.step2` ({settings} = `proNav.settings`, {account} = `proSettings.account.label`) | Ouvrez « {settings} », puis « {account} ». | افتحوا «{settings}»، ثم «{account}». | ☑ 2026-12-18 |
+| `accountDeletion.how.step3` ({delete} = `proAccount.delete.action`) | Choisissez « {delete} », puis confirmez. | اختاروا «{delete}»، ثم أكّدوا. | ☑ 2026-12-18 (« Choisissez » plutôt que « Touchez » : vaut aussi sur ordinateur) |
+| `accountDeletion.how.action` (bouton plein, vers P1) | Se connecter | تسجيل الدخول | ☑ 2026-12-18 |
+| `accountDeletion.after.title` | Ce qui se passe ensuite | ماذا يحدث بعد ذلك | ☑ 2026-12-18 |
+| `accountDeletion.after.cancel` | Vos rendez-vous à venir sont annulés. | تُلغى مواعيدكم القادمة. | ☑ 2026-12-18 |
+| `accountDeletion.after.message` (seulement quand WhatsApp est branché) | Un message WhatsApp d'annulation est envoyé aux clients concernés. | تُرسل رسالة إلغاء على واتساب إلى الزبائن المعنيين. | ☑ 2026-12-18 (S-046) |
+| `accountDeletion.after.erase` | Dans l'heure, tout est effacé : votre compte, votre page, votre lien, vos créneaux, vos clients et leur historique. | خلال ساعة، يُحذف كل شيء: حسابكم وصفحتكم ورابطكم وأوقاتكم وزبائنكم وسجلهم. | ☑ 2026-12-18 |
+| `accountDeletion.after.backups` | Les copies de secours de notre hébergeur sont effacées au bout de {duration}. | تُحذف النسخ الاحتياطية لدى مستضيفنا بعد {duration}. | ☑ 2026-12-18 ; **{duration} en attente** (durée des sauvegardes de Render, CA8, notée par l'architecte ; même source que la page « Confidentialité », 037) |
+| `accountDeletion.noAccess.title` | Vous n'avez plus accès à votre compte ? | لم يعد بإمكانكم الدخول إلى حسابكم؟ | ☑ 2026-12-18 |
+| `accountDeletion.noAccess.body` | Écrivez-nous à {contact} depuis l'adresse e-mail de votre compte. Nous le supprimerons dans les 10 jours. | راسلونا على {contact} من البريد الإلكتروني لحسابكم. سنحذفه خلال 10 أيام. | ☑ 2026-12-18 (délai écrit, décision 51 du porteur) ; **{contact} en attente** (adresse de contact de la page « Confidentialité », ticket 037, réponse du porteur attendue) |
+| `accountDeletion.clients.title` | Vous êtes client d'un professionnel ? | أنتم زبائن لدى مهني؟ | ☑ 2026-12-18 |
+| `accountDeletion.clients.body` | Demandez au professionnel d'effacer votre fiche depuis Rendo. | اطلبوا من المهني حذف بطاقتكم من داخل روندو. | ☑ 2026-12-18 (forme sans pronom, proposée par le designer) |
+
+**Page « en cours de suppression » (après « Oui, supprimer mon compte » ; identité du produit)**
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `accountDeleted.pageTitle` (onglet) | Compte en cours de suppression · Rendo | الحساب قيد الحذف · روندو | ☑ 2026-12-18 |
+| `accountDeleted.done` (message vert) | Votre demande est enregistrée. | تم تسجيل طلبكم. | ☑ 2026-12-18 |
+| `accountDeleted.title` | Votre compte est en cours de suppression | حسابكم قيد الحذف | ☑ 2026-12-18 |
+| `accountDeleted.clients` (seulement s'il y avait des rendez-vous à venir **et** que WhatsApp est branché) | Le message d'annulation sera envoyé dans quelques minutes aux clients qui avaient un rendez-vous à venir. | ستُرسل رسالة الإلغاء خلال دقائق إلى الزبائن الذين كان لديهم موعد قادم. | ☑ 2026-12-18 (S-046 : l'envoi, pas la réception) |
+| `accountDeleted.erase` | Tout sera effacé dans l'heure. Merci d'avoir utilisé Rendo. | سيُحذف كل شيء خلال ساعة. شكرًا لاستعمالكم روندو. | ☑ 2026-12-18 |
+| `accountDeleted.action` (bouton plein, vers la page de présentation) | Aller à l'accueil | الذهاب إلى الصفحة الرئيسية | ☑ 2026-12-18 |
+
+Clés existantes réutilisées : `common.privacy` (pied de la page publique), `common.language.*`, `common.offline`.
 
 ## Hors périmètre
 - Export des données avant suppression (non prévu).
@@ -63,6 +118,13 @@ Aucune.
 - 2026-12-15, architecte (décision 33, ticket 040) : quand le professionnel a relié un numéro WhatsApp, son `User` peut aussi servir de compte client (même numéro). L'effacement du `User` (CA4) efface donc aussi ce compte client ; ses fiches chez les autres professionnels restent, avec `Client.userId` remis à vide (comme au ticket 027-c). La confirmation n'en parle pas (cas rare) ; à confirmer par le PO.
 - 2026-12-15, PO : **confirmé** — la confirmation ne parle pas du compte client porté par le même numéro (cas rare) ; ses fiches chez les autres professionnels restent. Et, avec la décision 34 du porteur (numéro obligatoire), le CA5 vaut **aussi pour le numéro** : après l'effacement, une nouvelle inscription avec la même adresse ou le même numéro crée un compte neuf, sans donnée ancienne (S-027).
 - 2026-12-15, architecte (ADR 005, complément 2) : l'adresse et le numéro (prouvé dans `User.phoneNumber` ou déclaré dans `Professional.declaredPhoneE164`) sont libérés **à l'effacement** du `User` (une heure au plus après la demande), pas à la demande : pendant cette heure, ils restent refusés comme « déjà utilisés ». Les connexions sont refusées dès la demande (CA existant). Test d'intégration : après l'effacement, la même adresse et le même numéro créent un compte neuf.
+- 2026-12-18, porteur (décision 50, point 4) : maquettes validées (`docs/design/maquettes/p11-votre-compte.md`, partie appli ; `docs/design/maquettes/suppression-compte.md`, page publique, page d'après et message sur P1). **Supprimer son compte annule les rendez-vous à venir, les clients reçoivent le message WhatsApp d'annulation, puis tout est effacé dans l'heure.** La règle en deux temps de l'architecte est donc confirmée ; l'autre possibilité (refuser tant qu'il reste des rendez-vous) est écartée. Les critères 7 à 11 de la partie 8 de P11 et 1 à 7 de `suppression-compte.md` complètent CA1 à CA9.
+- 2026-12-18, PO : règle [P] (S-059) — **rendez-vous concernés** : ceux qui n'ont pas commencé au moment de « Oui » (le nombre affiché est lu à l'ouverture de l'encadré ; une réservation faite entre-temps est annulée aussi). Un rendez-vous **qui commence dans moins d'une heure** est annulé comme les autres, et l'encadré le signale (`soon`) ; un rendez-vous **déjà commencé** n'est pas annulé (pas de message) et il est effacé avec le reste. Le message d'annulation n'est annoncé que s'il partira vraiment (WhatsApp branché, S-046) ; sinon `noMessage`.
+- 2026-12-18, PO : **pas de mot à taper** (« SUPPRIMER ») : deux temps et un bouton framboise suffisent, comme pour P6 et P8. Bouton « Supprimer mon compte » à la première personne (voix de la personne qui agit, comme « Je confirme ») sous le titre « Supprimer votre compte » : accepté.
+- 2026-12-18, PO : **page publique** — une ligne « message d'annulation » qui n'apparaît que si WhatsApp est branché (`accountDeletion.after.message`), pour que la page ne promette jamais un message qui ne part pas. Deux valeurs restent **en attente** : `{contact}` (ticket 037, réponse du porteur sur le nom et le contact) et `{duration}` (CA8, architecte). La page ne peut pas être publiée sans elles ; le reste du ticket peut avancer.
+- 2026-12-18, PO : **demande sans accès au compte** (S-060) — traitée à la main par le porteur, seulement si l'e-mail vient de l'adresse du compte (on ne supprime pas le compte de quelqu'un sur la demande d'un inconnu), **dans les dix jours francs** (loi 09-08, art. 8, S-016). C'est une obligation du porteur, à rappeler dans `docs/deploiement.md` avec l'adresse de la page.
+- 2026-12-18, porteur (décision 51) : « ok on ecrit le delai ». Le délai est écrit sur la page publique : `accountDeletion.noAccess.body` se termine par « Nous le supprimerons dans les 10 jours. » (ar « سنحذفه خلال 10 أيام. »). Remplace la proposition du PO de ne pas l'écrire.
+- 2026-12-18, PO : le message `proAccount.deletionInProgress` ne s'affiche **qu'après** la preuve de l'adresse (code e-mail ou Google) : on ne révèle pas à un inconnu qu'un compte existe.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

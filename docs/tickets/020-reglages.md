@@ -38,10 +38,29 @@ Depuis la navigation, le professionnel ouvre ses Réglages : modifier ses créne
 - [x] Réseau lent
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `proSettings.title` | à fixer par le PO (fr, ar) | ☐ |
-| `proSettings.slots` / `proSettings.link` / `proSettings.language` / `proSettings.logout` | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-18, d'après la partie 9 de `docs/design/maquettes/p9-reglages.md` (maquette validée, décision 50). **Arabe à faire relire par un locuteur natif avant le code.** Français : espaces insécables selon S-038 (dans les JSON).
+
+Clés : **chaque ligne de réglage est un groupe** (`proSettings.<ligne>.label`, et `.hint` si besoin), pour que les lignes à venir (024, 037, 040-c) suivent la même forme et qu'aucune clé ne soit à la fois un texte et un groupe. Lignes des autres tickets : `proSettings.account.label` (034), `proSettings.theme.label` (032-z).
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `proNav.settings` (entrée du menu, absente des JSON) | Réglages | الإعدادات | ☑ 2026-12-18 |
+| `proSettings.pageTitle` (onglet) | Réglages · Rendo | الإعدادات · روندو | ☑ 2026-12-18 |
+| `proSettings.title` | Réglages | الإعدادات | ☑ 2026-12-18 |
+| `proSettings.group.activity` | Votre activité | نشاطكم | ☑ 2026-12-18 |
+| `proSettings.group.preferences` | Préférences | التفضيلات | ☑ 2026-12-18 |
+| `proSettings.slots.label` | Vos créneaux | أوقاتكم المتاحة | ☑ 2026-12-18 |
+| `proSettings.slots.hint` | Jours, heures, visio ou sur place | الأيام والساعات، فيديو أو حضوريًا | ☑ 2026-12-18 |
+| `proSettings.link.label` (valeur affichée : l'adresse du lien) | Votre lien | رابطكم | ☑ 2026-12-18 |
+| `proSettings.language.hint` | Elle sert aussi au message proposé quand vous partagez votre lien. | تُستعمل أيضًا في الرسالة المقترحة عند مشاركة رابطكم. | ☑ 2026-12-18 (plus précis que « message envoyé avec votre lien » : les rappels, eux, partent dans la langue du rendez-vous) |
+| `proSettings.language.switchLabel` (lu seulement, dans le lien de langue) | (passer en arabe) | (التحويل إلى الفرنسية) | ☑ 2026-12-18 |
+| `proSettings.language.error` | La langue n'a pas pu être changée. Réessayez dans un instant. | تعذّر تغيير اللغة. أعيدوا المحاولة بعد قليل. | ☑ 2026-12-18 |
+| `proSettings.logout.label` | Se déconnecter | تسجيل الخروج | ☑ 2026-12-18 |
+| `proSettings.logout.hint` | Compte : {email} | الحساب: {email} | ☑ 2026-12-18 |
+| `proSettings.back` (ordinateur, au-dessus du titre d'un sous-écran) | Réglages | الإعدادات | ☑ 2026-12-18 |
+| `proSettings.backLabel` (nom de la flèche, téléphone) | Retour aux réglages | العودة إلى الإعدادات | ☑ 2026-12-18 |
+
+Clés existantes réutilisées : `common.language.label` (« Langue », titre de la ligne), `common.language.fr` et `common.language.ar` (langue actuelle et lien vers l'autre langue), `proSlots.saved` et `proSlots.existingUnchanged` (message au retour de P3), `common.offline`, `common.loading`. La clé `proSpace.signOut` disparaît avec le lien provisoire du ticket 008 (CA5).
 
 ## Hors périmètre
 - Notifications (ticket 024).
@@ -58,6 +77,11 @@ Aucune propre à ce ticket.
 - 2026-12-15, PO (décision 38 du porteur, ticket 011-b) : l'entrée « Votre lien » des Réglages (CA3) **s'ajoute** au bouton « Votre lien de réservation » de l'agenda (consigne datée dans la fiche 016) ; elle ne le remplace pas. P4 n'a plus qu'une version (sans étape, sans « Aller à votre agenda »). P3 ouvert depuis les Réglages ne montre plus de bandeau « Étape 2 sur 2 ».
 
 - 2026-12-15, architecte : reprend la seconde moitié du CA6 du ticket 010. P3 s'ouvre sous les Réglages avec `context="settings"`, déjà accepté par le formulaire et l'action du 010. À faire ici : la page sous les Réglages avec sa barre de titre et le lien retour (libellé « Retour aux réglages », clé à fixer par le PO, fr et ar) ; le squelette de chargement (`common.loading`, état 3a de la maquette P3) ; le retour aux Réglages après l'enregistrement, qui remplace l'adresse provisoire, avec l'affichage de `proSlots.saved` ; `proSlots.existingUnchanged` visible (état 3h). Tests e2e fr et ar, axe.
+
+- 2026-12-18, porteur (décision 50, point 3) : maquette P9 validée ; **« Se déconnecter » seulement dans les Réglages**, et le nom en bas du menu de côté ouvre « Votre compte ». Les critères 1 à 9 de la partie 8 de `docs/design/maquettes/p9-reglages.md` complètent CA1 à CA6. Tant que le ticket 034 n'est pas fusionné, le nom en bas du menu reste un simple texte (il devient un lien avec 034, clé `proNav.accountLabel`).
+- 2026-12-18, PO : **déconnexion sans confirmation** (rien n'est perdu ; se reconnecter ne demande qu'un code). Après la déconnexion, P1 ; le retour arrière du navigateur ne rouvre pas l'espace.
+- 2026-12-18, PO : **deux groupes** : « Votre activité » (Votre compte, Vos créneaux, Votre lien, Thème, dans cet ordre) et « Préférences » (Langue, puis à leur arrivée : Notifications 024, Connexion par WhatsApp 040-c, Confidentialité 037). Les libellés de ces futures lignes sont fixés dans leurs tickets. Pas de ligne « Abonnement » (pas de paiement dans l'appli).
+- 2026-12-18, PO : **langue en un geste** (lien vers l'autre langue au bout de la ligne, sans sous-écran) ; elle s'enregistre sur le compte du professionnel et sert à l'aperçu du lien et au message prérempli de P4. Elle ne change pas la langue des rappels, qui suivent la langue du rendez-vous.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
