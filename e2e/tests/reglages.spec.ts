@@ -233,7 +233,7 @@ test.describe("menu de l'espace (décision 50)", () => {
     await openSettings(page, { path: "/pro" });
     await expect(page.getByRole("button", { name: /Se déconnecter/ })).toHaveCount(0);
     const nav = ui.nav(page, isMobile);
-    await expect(nav.getByRole("link")).toHaveText(["Agenda", "Votre lien", "Réglages"]);
+    await expect(nav.getByRole("link")).toHaveText(["Agenda", "Clients", "Votre lien", "Réglages"]);
     if (!isMobile) {
       // Le nom du professionnel (texte simple jusqu'au ticket 034) et ses initiales, en bas du menu de côté.
       const owner = page.locator("header p").filter({ hasText: "Professionnel e2e" });
