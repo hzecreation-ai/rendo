@@ -404,6 +404,44 @@ test.describe("P11 : nom et métier se lisent en entier (ticket 049)", () => {
     await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
     expect(storedProfile(slug)?.profession).toBe("Coach sportif à Rabat et Salé");
   });
+
+  test("Entrée avec un nom trop court : rien ne part, l'erreur est reliée au champ, aucun retour à la ligne", async ({
+    page,
+  }) => {
+    const { slug } = await openAccount(page);
+    await waitForHydration(page);
+    await ui.name(page).fill("N");
+    await ui.name(page).press("Enter");
+    await expect(page.getByText(TEXT.fr.nameTooShort)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`));
+    await expect(ui.name(page)).toHaveValue("N");
+    await expect(ui.name(page)).toBeFocused();
+    await expect(ui.name(page)).toHaveAttribute("aria-invalid", "true");
+    await expect(ui.name(page)).toHaveAccessibleDescription(new RegExp(`^${TEXT.fr.nameTooShort}`));
+    await ui.name(page).press("Shift+Enter");
+    await expect(ui.name(page)).toHaveValue("N");
+    expect(storedProfile(slug)?.displayName).toBe("Professionnel e2e");
+  });
+
+  test("sans JavaScript, un retour à la ligne tapé dans le nom est enregistré comme une espace", async ({
+    browser,
+    baseURL,
+  }) => {
+    const withScripts = await browser.newContext({ baseURL });
+    const loginPage = await withScripts.newPage();
+    await useOwnClientIp(loginPage);
+    const { slug } = await openAccount(loginPage);
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    await context.addCookies(await withScripts.cookies());
+    await withScripts.close();
+    const page = await context.newPage();
+    await page.goto(ACCOUNT_PATH);
+    await ui.name(page).fill("Salma\nSans Script");
+    await ui.save(page).click();
+    await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
+    expect(storedProfile(slug)?.displayName).toBe("Salma Sans Script");
+    await context.close();
+  });
 });
 
 test.describe("P11 dans les trois thèmes", () => {
