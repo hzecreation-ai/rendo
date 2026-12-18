@@ -1,6 +1,6 @@
 # Ticket 051 — Garde-fou des aperçus de thème (ThemePreviewScope réservé à P10)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -44,6 +44,48 @@ Fichiers remis dans leur état : les 6 tests passent.
 - CA2 ne lit que les fichiers `.css` ; une règle écrite dans un `<style>` d'un composant ne serait pas vue (aucune n'existe aujourd'hui).
 - `theme-tokens.test.ts` attend déjà le sélecteur exact dans les quatre fichiers de thème : le nouveau test le complète pour toute autre règle et tout autre fichier.
 
-## Revue + QA
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. Les deux garde-fous attrapent ce qu'ils promettent, sur des mutations différentes de celles du développeur ; ils sont déterministes ; leurs limites sont réelles mais hors de la lettre des critères.
+
+### Suite complète
+- Commande : `pnpm check` (worktree `qa/051`).
+- Résultat : vert au second passage, 1882 tests (scripts 71, i18n 165, domain 529, integrations 130, db 262, web 685 dont +6, jobs 40), 0 échec, build réussi. Premier passage : `apps/web` arrêté par « resource busy or locked » sur `vite/package.json` (verrou de fichier Windows pendant que d'autres agents compilent), sans lien avec le ticket ; relancé tel quel, vert.
+- Pas d'e2e : rien de visible ne change.
+
+### Critères d'acceptation
+- CA1 : ✅ test « ThemePreviewScope et data-theme-preview n'apparaissent que dans P10 et dans le composant », test « P10 s'en sert bien » (pas de réussite à vide), cas écrits à la main.
+- CA2 : ✅ test « aucune feuille de style n'a de sélecteur :root:has([data-theme…]) sans l'exclusion », test des quatre jeux, cas écrits à la main (liste, `@media`, `:lang(ar)`, `:not` sans `:where`).
+- CA3 : ✅ contre-épreuves du développeur écrites dans la fiche ; deux autres rejouées par la QA (ci-dessous).
+
+### Conditions de vérification
+- Sans objet (tests de code seulement, aucun écran touché). Stabilité : le fichier rejoué seul 3 fois, 6/6 à chaque fois (lecture de fichiers, ni réseau ni horloge).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `apps/web/src/theme-preview-placement.test.ts`, `rootThemeSelectors` : ne voit que les sélecteurs qui commencent par `:root:has([data-theme` (ou `:root :has(`). Vérifié par la QA : `html:has([data-theme="ink"])`, `:root:has(> body [data-theme="ink"])` et `:root:has(div[data-theme="ink"])` ajoutés à `globals.css` sans exclusion → les 6 tests passent. C'est la lettre du CA2 ; à élargir (`html`, et tout `:has(` dont l'argument contient `[data-theme`) si l'on veut fermer la porte complètement.
+- Même fonction : l'exclusion est cherchée dans l'argument du `:has(…)` une fois les espaces retirés, donc `[data-theme="ink"] :not(:where([data-theme-preview]))` (avec espace, sens « descendant ») serait accepté. Cas peu probable.
+- CA1 lit le texte brut (un commentaire qui cite `ThemePreviewScope` ailleurs fait échouer) : voulu et écrit dans la fiche.
+- CA2 ne lit que les `.css` : une règle dans une classe Tailwind arbitraire ou un `<style>` ne serait pas vue (aucune aujourd'hui ; noté par le développeur).
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- (aucun) ; cas T051-01 et T051-02 ajoutés à `docs/tests.md` (7.36).
+
+### Contre-épreuves
+- `export const PREVIEW_ATTR = "data-theme-preview";` ajouté à `components/theme-scope.tsx` → échec de « …n'apparaissent que dans P10 et dans le composant », qui nomme `components/theme-scope.tsx` (1 échec sur 6) ; annulé.
+- `:not(:where([data-theme-preview]))` remplacé par `:not([data-theme-preview])` dans `styles/themes/ink.css` → 2 échecs sur 6 (règle CA2 et règle de fond des quatre jeux) ; annulé.
+- `git status` vide après chaque annulation.
+
+### Non vérifié
+- Rien (pas d'écran, pas d'appareil concerné).
 
 ## PR
