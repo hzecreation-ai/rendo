@@ -78,6 +78,38 @@ const CLIENTS: { name: string; phone: string; appointments: ClientAppointmentSpe
   },
 ];
 
+/**
+ * Jeu du ticket 047 : clients qui n'ont que des annulés, à venir ou déjà commencés. « Omar » a un annulé plus tard
+ * aujourd'hui (une demi-heure après maintenant : toujours à venir, même juste avant minuit).
+ */
+const CANCELLED_ONLY_CLIENTS: { name: string; phone: string; appointments: ClientAppointmentSpec[] }[] = [
+  {
+    name: "Karim Tahiri",
+    phone: "+212644444441",
+    appointments: [{ startsAt: at(3, 10), status: "CANCELLED", cancelledBy: "CLIENT" }],
+  },
+  {
+    name: "Leila Berrada",
+    phone: "+212644444442",
+    appointments: [
+      { startsAt: at(2, 10), status: "CANCELLED", cancelledBy: "CLIENT" },
+      { startsAt: at(-5, 10), status: "CANCELLED", cancelledBy: "PROFESSIONAL" },
+    ],
+  },
+  {
+    name: "Omar Benali",
+    phone: "+212644444443",
+    appointments: [
+      { startsAt: new Date(Date.now() + 30 * 60_000), status: "CANCELLED", cancelledBy: "CLIENT" },
+    ],
+  },
+  {
+    name: "Sanaa Idrissi",
+    phone: "+212644444444",
+    appointments: [{ startsAt: at(-6, 9), status: "CONFIRMED" }],
+  },
+];
+
 /** Nombres attendus d'une période (mois civil `month` = « AAAA-MM », ou tout). */
 function expectedTotals(month: string | null): { count: number; upcoming: number; cancelled: number } {
   const all = CLIENTS.flatMap((client) => client.appointments);
@@ -203,6 +235,29 @@ test.describe("écran P7 « Vos clients »", () => {
     await ui.rows(page).nth(0).click();
     await expect(page).toHaveURL(/\/pro\/clients\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Imane Chraïbi");
+  });
+
+  test("ticket 047 : que des annulés à venir, pas de « Dernier » ; à défaut, le dernier annulé déjà commencé", async ({
+    page,
+  }) => {
+    const email = await prepare(page, { withClients: false });
+    for (const client of CANCELLED_ONLY_CLIENTS) {
+      addClientWithAppointments(email, { name: client.name, phone: client.phone }, client.appointments);
+    }
+    await page.goto("/pro/clients");
+    await expect(ui.rows(page)).toHaveCount(4);
+    // Ordre inchangé (CA3) : classés avec les « autres », d'après le début de leur dernier annulé, même à venir.
+    expect(await ui.rows(page).locator(".sr-only").allTextContents()).toEqual([
+      "Karim Tahiri, 1 annulé",
+      `Leila Berrada, 2 annulés, Dernier${NB}: ${dayLabel(-5)}`,
+      "Omar Benali, 1 annulé",
+      `Sanaa Idrissi, 1 rendez-vous, Dernier${NB}: ${dayLabel(-6)}`,
+    ]);
+    // Rien à côté de l'étiquette (CA1) : ni « Dernier » ni « aujourd'hui à … ».
+    await expect(ui.rows(page).nth(0)).not.toContainText(/Dernier|aujourd/);
+    await expect(ui.rows(page).nth(2)).not.toContainText(/Dernier|aujourd/);
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    expect(await layoutProblems(page)).toEqual([]);
   });
 
   test("recherche : sans accents, par chiffres du numéro, sans résultat, Échap et « Effacer la recherche »", async ({

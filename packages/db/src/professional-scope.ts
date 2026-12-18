@@ -674,7 +674,8 @@ export function forProfessional(db: DbClient, professionalId: string) {
           count(a."id") FILTER (WHERE a."status" = 'CANCELLED')::int AS "cancelledCount",
           min(a."startsAt") FILTER (WHERE a."status" <> 'CANCELLED' AND a."startsAt" > ${now}) AS "nextStartsAt",
           max(a."startsAt") FILTER (WHERE a."status" <> 'CANCELLED' AND a."startsAt" <= ${now}) AS "lastStartedAt",
-          max(a."startsAt") FILTER (WHERE a."status" = 'CANCELLED') AS "lastCancelledStartsAt"
+          max(a."startsAt") FILTER (WHERE a."status" = 'CANCELLED') AS "lastCancelledStartsAt",
+          max(a."startsAt") FILTER (WHERE a."status" = 'CANCELLED' AND a."startsAt" <= ${now}) AS "lastPastCancelledStartsAt"
         FROM "Client" c
         LEFT JOIN "Appointment" a
           ON a."clientId" = c."id" AND a."professionalId" = ${professionalId}::uuid

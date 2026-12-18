@@ -21,6 +21,7 @@ function client(index: number, overrides: Partial<ClientActivity> = {}): ClientA
     nextStartsAt: null,
     lastStartedAt: new Date(Date.UTC(2026, 0, 1) + index * 60_000),
     lastCancelledStartsAt: null,
+    lastPastCancelledStartsAt: null,
     ...overrides,
   };
 }
