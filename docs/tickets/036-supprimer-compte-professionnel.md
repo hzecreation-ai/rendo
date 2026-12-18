@@ -232,6 +232,35 @@ Mineur :
 - Contre-épreuve : `catch` remplacé par un nouveau `throw` → « un compte en erreur n'empêche pas l'effacement d'un autre » échoue ; annulée, `git diff` vide. (Le test du délai forcé suit la constante ; la valeur de 55 min reste gardée par le test du domaine.)
 - `pnpm check` vert : racine 71, i18n 173, domain 534, integrations 130, db 284, web 727, jobs 46. Verdict inchangé : **vert**.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (18/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** (fiche, revue + QA et contre-vérification, 22 captures de `docs/captures/036/` : P11 avant et encadré ouvert, page d'après, page publique ; fr et ar ; téléphone, ordinateur, 320 px à 200 %). **Non vérifié sur l'appareil de test** (téléphone Android du porteur, appli Android).
+
+### Textes exacts
+- P11 (encadré), `/pro/compte-supprime`, `/suppression-compte` et `/ar/suppression-compte` : textes fr et ar lus sur les captures, identiques à la fiche ; ordre des lignes de l'encadré conforme (question, `upcoming` + `soon`, `noMessage`, `erase`, `final`, boutons). Pluriels justes sur les captures (fr « Vos 2 rendez-vous… », « vos 2 clients » ; ar duel « سيُلغى موعداكم القادمان », « أحدهما », « وزبوناكم وسجلهما »). Heure « 19 h 49 » / « 19:49 », sans mention GMT : juste pour un écran du professionnel (décision 26).
+- `{duration}` = « 7 jours » / « 7 أيام » (avis de l'architecte du 18/12, Render, vrai quel que soit le plan) : accepté ; une seule source partagée avec la page « Confidentialité » (037) : bien.
+- `{contact}` : lu dans le réglage `CONTACT_EMAIL` (décision du porteur du 18/12), adresse fictive sur les captures, aucune adresse réelle dans le dépôt : conforme.
+- Arabe : **relecture par un locuteur natif toujours à faire avant l'ouverture publique** (ne bloque pas la fusion) ; le duel « موعداكم القادمان » me paraît correct (nûn tombé devant le pronom), à confirmer.
+
+### Règle des rendez-vous à venir (S-059)
+- Conforme : rendez-vous non commencés au « Oui » annulés comme au 018, rendez-vous dans moins d'une heure annulé et signalé (`soon`, vérifié sur 5 min), déjà commencé non annulé ; `message` / `noMessage` selon que WhatsApp est branché (capture : « Pensez à prévenir vous-même… », juste tant que WhatsApp n'est pas branché) ; jamais en un clic ; double envoi = un effet.
+- **Mineur QA 1 (nombres lus au chargement de P11 et non à l'ouverture de l'encadré) : accepté tel quel, règle précisée dans S-059.** Ce qui est annulé reste juste (tout ce qui n'a pas commencé au « Oui ») et le message d'annulation part pour chacun quand WhatsApp est branché ; seul le nombre affiché peut avoir un rendez-vous de retard si une réservation arrive pendant que la page est ouverte. Le cas gênant (« aucun rendez-vous » affiché, un client réservé entre-temps et WhatsApp pas branché) n'existe qu'avant le 021-z. Pas de ticket.
+- **Mineur QA 2 (rappels d'un rendez-vous déjà commencé encore prévus) : réserve, ticket 054** (XS, avant l'ouverture publique) : à la demande, tous les rappels prévus du professionnel passent à `SKIPPED` et la tâche des rappels ignore un compte en suppression. Un rappel venant d'une page déjà « introuvable » serait incohérent pour le client.
+
+### Page publique et promesses
+- « Dans l'heure » : tenu par le délai forcé de 55 min (une heure moins un passage), testé avec horloge simulée, et un compte en erreur n'arrête plus les autres (contre-vérification) : la promesse est juste **dès que la tâche planifiée tourne**.
+- Message d'annulation : la ligne `accountDeletion.after.message` n'apparaît que si WhatsApp est branché (absente des captures, comme attendu) ; page d'après : `accountDeleted.clients` absente aussi. Aucune promesse d'un message qui ne part pas (S-046) : conforme.
+- « Nous le supprimerons dans les 10 jours » : délai légal (S-060, décision 51) ; c'est un engagement **du porteur**, traité à la main, seulement si l'e-mail vient de l'adresse du compte ; rappelé dans `docs/deploiement.md` (CA6).
+- Exigence Google Play (S-013) : suppression depuis l'appli (P11) et depuis un lien web public, sans session, qui nomme l'appli (« Supprimer votre compte Rendo »), donne les étapes, dit ce qui est effacé et ce qui est gardé et combien de temps (copies de secours 7 jours), et offre un moyen de demande sans accès à l'appli : **conforme**, à condition que `CONTACT_EMAIL` soit saisi (sinon la phrase disparaît et le lien web ne permet plus de demander quoi que ce soit).
+
+### Ce qui doit être fait avant de donner l'adresse à Google Play et avant l'ouverture publique
+1. **Tâche planifiée en ligne** (service `cron` de `render.yaml`) : sans elle, un compte supprimé est fermé mais jamais effacé, et aucun message d'annulation ne part. Écrit dans le ticket 021-z (décision du 18/12) avec un essai réel de suppression.
+2. **`CONTACT_EMAIL` saisi** par le porteur dans Render (puis `contact@rendo.ma` quand le domaine sera pris).
+3. **Ticket 054** fait.
+4. **Arabe relu** par un locuteur natif (encadré et page publique).
+5. Essai sur le téléphone Android du porteur (P11 > supprimer > page d'après ; page publique fr et ar).
+
+### Remarque sans ticket (designer)
+- Sur les captures, le titre « Supprimer votre compte ? » porte un cadre de focus épais à l'ouverture de l'encadré (focus placé sur la question, voulu pour le clavier et le lecteur d'écran). À la souris ou au doigt, il peut se lire comme une erreur ; à regarder par le designer à l'occasion (cadre seulement au clavier), sans bloquer.
 
 ## PR
