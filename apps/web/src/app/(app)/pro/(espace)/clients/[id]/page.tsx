@@ -39,6 +39,7 @@ import { DeleteClientControls } from "../../../../../../pro-clients/delete-clien
 import {
   DELETE_CONFIRM_PARAM,
   deleteConfirmContent,
+  isDeleteChangedAnnounced,
   isDeleteConfirmRequested,
 } from "../../../../../../pro-clients/delete-client-flow";
 import { FocusAddedRow, OfflineNotice } from "../../../../../../pro-clients/list-helpers";
@@ -235,8 +236,16 @@ export default async function ProClientPage({
             className={`col-start-1 row-start-1 font-semibold ${isCancelled || isPast ? "text-text-muted" : ""}`}
           >
             {`${day}${LIST_SEPARATOR[locale]}`}
-            {/* Arabe : la plage reste écrite de gauche à droite, début à gauche (comme l'agenda). */}
-            <bdi dir={locale === "ar" ? "ltr" : undefined} className="whitespace-nowrap">
+            {/*
+             * Arabe : la plage reste écrite de gauche à droite, début à gauche (comme l'agenda). D'un bloc ; sous
+             * 21 em (320 px et police à 200 %), si elle ne tient pas sur une ligne, elle passe à la ligne autour du
+             * tiret, chaque heure restant entière (espaces insécables), sans sortir de la carte (BUG-018). Le bloc
+             * en ligne la garde entière quand elle tient, sur sa propre ligne au besoin.
+             */}
+            <bdi
+              dir={locale === "ar" ? "ltr" : undefined}
+              className="whitespace-nowrap @max-[21em]/frame:inline-block @max-[21em]/frame:whitespace-normal"
+            >
               {tAgenda("timeRange", { start, end })}
             </bdi>
           </span>
@@ -403,8 +412,12 @@ export default async function ProClientPage({
 
           <div className="pt-1 @min-[56em]/frame:col-start-1 @min-[56em]/frame:row-start-2 @min-[56em]/frame:rounded-b-card @min-[56em]/frame:border @min-[56em]/frame:border-t-0 @min-[56em]/frame:border-border @min-[56em]/frame:bg-surface @min-[56em]/frame:px-5 @min-[56em]/frame:pt-4 @min-[56em]/frame:pb-5">
             <div className="flex flex-col border-t border-border pt-5 @min-[56em]/frame:pt-4">
+              {/*
+               * Clé avec le nombre à venir (ticket 048) : après un refus, l'encadré est refait avec les nouveaux
+               * nombres et le nouveau « Oui ».
+               */}
               <DeleteClientControls
-                key={client.id}
+                key={`${client.id}-${deletion.upcomingCount}`}
                 labels={{
                   action: t("delete.action"),
                   help: t("delete.help"),
@@ -413,11 +426,13 @@ export default async function ProClientPage({
                   no: t("deleteConfirm.no"),
                   deleting: t("deleting"),
                   deleteFailed: t("error.deleteFailed"),
+                  changed: t("deleteConfirm.changed"),
                 }}
                 initialOpen={isDeleteConfirmRequested(query)}
+                isChanged={isDeleteConfirmRequested(query) && isDeleteChangedAnnounced(query)}
                 openHref={withParam(pagePath, DELETE_CONFIRM_PARAM)}
                 closeHref={pagePath}
-                action={deleteClientAction.bind(null, client.id)}
+                action={deleteClientAction.bind(null, client.id, deletion.upcomingCount)}
               >
                 {deleteBody}
               </DeleteClientControls>

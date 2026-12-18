@@ -13,7 +13,11 @@ import { useIsHydrated } from "../components/browser-state";
 import { Button, buttonClassName } from "../components/ui/button";
 import { TrashIcon } from "../components/ui/icons";
 import { Message } from "../components/ui/message";
-import { CLEAR_DELETED_CLIENT_PATH, withoutDeletionAnnounce } from "./delete-client-flow";
+import {
+  CLEAR_DELETED_CLIENT_PATH,
+  withoutDeleteChangedAnnounce,
+  withoutDeletionAnnounce,
+} from "./delete-client-flow";
 
 /**
  * « Supprimer ce client » en deux temps sur la fiche P8 (ticket 035 ; maquette P8, parties 2.2 et 6), sur le même
@@ -35,6 +39,8 @@ export interface DeleteClientLabels {
   no: string;
   deleting: string;
   deleteFailed: string;
+  /** « Un rendez-vous vient d'être réservé. Vérifiez, puis confirmez de nouveau. » (ticket 048). */
+  changed: string;
 }
 
 const QUESTION_ID = "p8-delete-question";
@@ -54,6 +60,7 @@ const NARROW_BUTTON_CLASSES = "@max-[20em]/frame:px-2";
 export function DeleteClientControls({
   labels,
   initialOpen,
+  isChanged,
   openHref,
   closeHref,
   action,
@@ -61,28 +68,48 @@ export function DeleteClientControls({
 }: {
   labels: DeleteClientLabels;
   initialOpen: boolean;
+  /** Ticket 048 : la suppression vient d'être refusée, les nombres ont changé (ligne en tête de l'encadré). */
+  isChanged: boolean;
   openHref: string;
   closeHref: string;
   action: (state: DeleteClientFormState, formData: FormData) => Promise<DeleteClientFormState>;
   children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(initialOpen);
+  // Ligne du refus (ticket 048) : montrée jusqu'à ce que l'encadré soit refermé.
+  const [isChangedShown, setIsChangedShown] = useState(isChanged);
   const [closeCount, setCloseCount] = useState(0);
   const [state, formAction, isPending] = useActionState(action, { error: null });
   const [isOfflineError, setIsOfflineError] = useState(false);
   const isHydrated = useIsHydrated();
   const questionRef = useRef<HTMLHeadingElement>(null);
+  const changedRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLAnchorElement>(null);
 
   const close = useCallback(() => {
     setIsOpen(false);
+    setIsChangedShown(false);
     setIsOfflineError(false);
     setCloseCount((count) => count + 1);
   }, []);
 
+  // À l'ouverture, le focus va à la question ; après un refus (ticket 048), à la ligne « Un rendez-vous vient
+  // d'être réservé. », lue tout de suite par le lecteur d'écran.
   useEffect(() => {
-    if (isOpen) questionRef.current?.focus();
-  }, [isOpen]);
+    if (!isOpen) return;
+    if (isChangedShown) changedRef.current?.focus();
+    else questionRef.current?.focus();
+  }, [isOpen, isChangedShown]);
+
+  // Ligne lue une fois : l'annonce quitte l'adresse (sans recharger), recharger ne la remontre pas.
+  useEffect(() => {
+    if (!isChanged) return;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      withoutDeleteChangedAnnounce(window.location.pathname, window.location.search),
+    );
+  }, [isChanged]);
 
   // Refermé par « Non » ou Échap : le focus revient au bouton (partie 6).
   useEffect(() => {
@@ -139,6 +166,17 @@ export function DeleteClientControls({
       data-delete-confirm=""
       className="flex flex-col gap-4 rounded-card border-2 border-danger bg-surface p-5 @max-[20em]/frame:-mx-2 @max-[20em]/frame:p-3"
     >
+      {isChangedShown ? (
+        // Sous 20 em, icône masquée et marges réduites : aucun mot coupé (comme les lignes de l'encadré).
+        <div
+          data-delete-changed=""
+          className="@max-[20em]/frame:[&_svg]:hidden @max-[20em]/frame:[&>div]:px-2"
+        >
+          <Message variant="info" role="alert" ref={changedRef}>
+            {labels.changed}
+          </Message>
+        </div>
+      ) : null}
       <h2
         id={QUESTION_ID}
         ref={questionRef}

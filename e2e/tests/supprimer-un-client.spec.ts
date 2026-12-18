@@ -7,6 +7,7 @@ import {
   createProfessionalProfile,
   type ProfessionalTheme,
   readJson,
+  runSql,
 } from "./helpers/database";
 import { blockingAxeViolations, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { layoutProblems } from "./support/page-checks";
@@ -101,6 +102,22 @@ function upcomingAppointmentOf(clientId: string): string {
       `AND "startsAt" > now() ORDER BY "startsAt" LIMIT 1`,
   );
 }
+
+/** Réservation arrivée pendant que l'encadré est ouvert (ticket 048) : un rendez-vous à venir de plus. */
+function bookMeanwhile(clientId: string, startsAt: Date): void {
+  const endsAt = new Date(startsAt.getTime() + 3_600_000);
+  runSql(
+    `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
+      `"clientTimeZone", "bookedName") SELECT gen_random_uuid(), c."professionalId", c."id", ` +
+      `'${startsAt.toISOString()}'::timestamptz, '${endsAt.toISOString()}'::timestamptz, 'VIDEO', 'BOOKED', ` +
+      `'Africa/Casablanca', c."displayName" FROM "Client" c WHERE c."id" = '${clientId}';`,
+  );
+}
+
+const CHANGED = {
+  fr: "Un rendez-vous vient d'être réservé. Vérifiez, puis confirmez de nouveau.",
+  ar: "تم حجز موعد للتو. تحقّقوا ثم أكّدوا من جديد.",
+};
 
 const ui = {
   trigger: (page: Page, name = TEXT.fr.action) => page.getByRole("link", { name, exact: true }),
@@ -369,12 +386,7 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-      // Lignes des rendez-vous (ticket 019) écartées : à 320 px et 200 %, la plage horaire y déborde de sa ligne en
-      // français, défaut signalé hors du périmètre du 035. Seuls la carte, la suppression et l'encadré sont vérifiés.
-      await page.addStyleTag({
-        content:
-          "section[aria-labelledby=p8-upcoming], section[aria-labelledby=p8-history-title] { display: none; }",
-      });
+      // Lignes des rendez-vous comprises : elles étaient écartées tant que la plage horaire débordait (BUG-018).
       expect(await layoutProblems(page)).toEqual([]);
       await openConfirm(page, TEXT[locale].action);
       expect(await layoutProblems(page)).toEqual([]);
@@ -423,6 +435,50 @@ test.describe("supprimer un client : 320 px et police à 200 %, aucun mot coupé
   }
 });
 
+// BUG-018 (18/12/2026) : à 320 px et police à 200 %, la plage horaire des lignes de rendez-vous de P8 (« À venir » et
+// historique) restait sur une ligne et sortait de la carte. Attendu : elle passe à la ligne, sans mot coupé.
+test.describe("fiche d'un client : lignes de rendez-vous à 320 px et police à 200 % (BUG-018)", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : la plage horaire reste dans la carte, sans mot coupé`, async ({ page, baseURL }) => {
+      const email = await prepare(page, { theme: "CLAY", locale, baseURL });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await expect(page.locator("[data-list-row]")).toHaveCount(YOUSSEF_APPOINTMENTS.length);
+      // Captures avant/après pour la revue, seulement sur demande (dossier hors du dépôt Git, par ex.
+      // `docs/captures/BUG-018`) : `CAPTURES_DIR=… pnpm exec playwright test supprimer-un-client -g BUG-018`.
+      const capturesDir = process.env.CAPTURES_DIR;
+      if (capturesDir) {
+        await page.screenshot({
+          path: `${capturesDir}/p8-lignes-320px-200pc-${locale}-${test.info().project.name}.png`,
+          fullPage: true,
+        });
+      }
+
+      // Chaque morceau de texte visible des lignes (jour, plage, étiquettes, mode) reste dans la zone de texte de sa ligne : la marge
+      // intérieure de la carte ne compte pas (avant la correction, la plage arabe y empiétait de 2 px sans en sortir).
+      const escaping = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("[data-list-row]")].flatMap((row) => {
+          const box = row.getBoundingClientRect();
+          const style = getComputedStyle(row);
+          const left = box.left + parseFloat(style.paddingLeft);
+          const right = box.right - parseFloat(style.paddingRight);
+          const parts = [...row.querySelectorAll<HTMLElement>("[aria-hidden=true], [aria-hidden=true] bdi")];
+          return parts.flatMap((part) =>
+            [...part.getClientRects()]
+              .filter((rect) => rect.right > right + 1 || rect.left < left - 1)
+              .map(() => (part.textContent ?? "").trim()),
+          );
+        }),
+      );
+      expect(escaping).toEqual([]);
+      expect(await brokenWords(page, "section[aria-labelledby=p8-upcoming] ul")).toEqual([]);
+      expect(await brokenWords(page, "#p8-history")).toEqual([]);
+      expect(await layoutProblems(page)).toEqual([]);
+    });
+  }
+});
+
 test.describe("supprimer un client : axe dans les trois thèmes, encadré ouvert", () => {
   for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
     test(`${theme} : aucune violation critique ou sérieuse`, async ({ page }) => {
@@ -431,6 +487,171 @@ test.describe("supprimer un client : axe dans les trois thèmes, encadré ouvert
       expect(await blockingAxeViolations(page)).toEqual([]);
       await openConfirm(page);
       expect(await blockingAxeViolations(page)).toEqual([]);
+    });
+  }
+});
+
+// Ticket 048 : le nombre de rendez-vous à venir est revérifié au moment du « Oui ». Une réservation arrivée entre
+// l'affichage et l'envoi : rien n'est supprimé, l'encadré redonne les nouveaux nombres avec une ligne en tête.
+test.describe("supprimer un client : nombres revérifiés au moment du « Oui » (ticket 048)", () => {
+  const changedLine = (page: Page) => ui.confirm(page).locator("[data-delete-changed]");
+
+  test("fr : réservation arrivée pendant l'encadré : rien d'effacé, nouveaux nombres et ligne annoncée ; puis « Oui » supprime", async ({
+    page,
+  }) => {
+    const email = await prepare(page);
+    const id = clientIdOf(email, YOUSSEF);
+    await page.goto(`/pro/clients/${id}`);
+    await openConfirm(page);
+    await expect(changedLine(page)).toHaveCount(0);
+    bookMeanwhile(id, at(12, 10));
+
+    await ui.yes(page).click();
+    const alert = page.getByRole("alert").filter({ hasText: CHANGED.fr });
+    await expect(alert).toBeVisible();
+    await expect(alert).toBeFocused();
+    expect(storedCounts(email)).toEqual({ clients: 2, appointments: 7 });
+    await expect(ui.confirm(page).locator("li")).toHaveText([
+      "Sa fiche, son numéro et ses 5 rendez-vous seront effacés.",
+      "Ses 3 rendez-vous à venir seront supprimés, et leurs créneaux redeviendront libres.",
+      TEXT.fr.noMessage(YOUSSEF),
+    ]);
+    // La ligne est en tête de l'encadré, avant la question.
+    await expect(ui.confirm(page).locator(":scope > *").first()).toHaveAttribute("data-delete-changed", "");
+    await expect(page.locator("[data-count=upcoming] dd")).toHaveText("3");
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    expect(await layoutProblems(page)).toEqual([]);
+    // L'annonce quitte l'adresse : recharger ne remontre pas la ligne.
+    await expect(page).toHaveURL(new RegExp(`/pro/clients/${id}\\?supprimer$`));
+
+    // Confirmé de nouveau, avec les nouveaux nombres : supprimé.
+    await ui.yes(page).click();
+    await expect(page.getByRole("status").filter({ hasText: TEXT.fr.deleted(YOUSSEF) })).toBeVisible();
+    expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+  });
+
+  test("« Non » après le refus referme l'encadré ; rouvert, il n'a plus la ligne ; recharger non plus", async ({
+    page,
+  }) => {
+    const email = await prepare(page);
+    const id = clientIdOf(email, YOUSSEF);
+    await page.goto(`/pro/clients/${id}`);
+    await openConfirm(page);
+    bookMeanwhile(id, at(12, 10));
+    await ui.yes(page).click();
+    await expect(changedLine(page)).toBeVisible();
+
+    await ui.no(page).click();
+    await expect(ui.confirm(page)).toHaveCount(0);
+    await expect(ui.trigger(page)).toBeFocused();
+    await openConfirm(page);
+    await expect(changedLine(page)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 2, name: TEXT.fr.question(YOUSSEF) })).toBeFocused();
+
+    await page.goto(`/pro/clients/${id}?supprimer`);
+    await expect(ui.confirm(page)).toBeVisible();
+    await expect(changedLine(page)).toHaveCount(0);
+    expect(storedCounts(email)).toEqual({ clients: 2, appointments: 7 });
+  });
+
+  test("un rendez-vous annulé pendant l'encadré ne bloque pas : « Oui » supprime", async ({ page }) => {
+    const email = await prepare(page);
+    const id = clientIdOf(email, YOUSSEF);
+    await page.goto(`/pro/clients/${id}`);
+    await openConfirm(page);
+    runSql(
+      `UPDATE "Appointment" SET "status" = 'CANCELLED', "cancelledBy" = 'CLIENT', "cancelledAt" = now() ` +
+        `WHERE "id" = '${upcomingAppointmentOf(id)}';`,
+    );
+    await ui.yes(page).click();
+    await expect(page.getByRole("status").filter({ hasText: TEXT.fr.deleted(YOUSSEF) })).toBeVisible();
+    expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+  });
+
+  test("ar : ligne en arabe, nouveaux nombres, de droite à gauche, axe", async ({ page, baseURL }) => {
+    const email = await prepare(page, { theme: "INK", locale: "ar", baseURL });
+    const id = clientIdOf(email, YOUSSEF);
+    await page.goto(`/pro/clients/${id}`);
+    await openConfirm(page, TEXT.ar.action);
+    bookMeanwhile(id, at(12, 10));
+
+    await ui.yes(page, TEXT.ar.yes).click();
+    const alert = page.getByRole("alert").filter({ hasText: CHANGED.ar });
+    await expect(alert).toBeVisible();
+    await expect(alert).toBeFocused();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(ui.confirm(page).locator("li")).toHaveText([
+      "ستُحذف البطاقة والرقم و5 مواعيد.",
+      "ستُحذف 3 مواعيد قادمة، وتصبح أوقاتها متاحة من جديد.",
+      TEXT.ar.noMessage(YOUSSEF),
+    ]);
+    expect(storedCounts(email)).toEqual({ clients: 2, appointments: 7 });
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    expect(await layoutProblems(page)).toEqual([]);
+
+    await ui.yes(page, TEXT.ar.yes).click();
+    await expect(page.getByRole("status").filter({ hasText: TEXT.ar.deleted(YOUSSEF) })).toBeVisible();
+    expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+  });
+
+  test("sans JavaScript : même règle, la page de confirmation se réaffiche avec les nouveaux nombres", async ({
+    browser,
+    page: signedInPage,
+    baseURL,
+  }) => {
+    const email = await prepare(signedInPage);
+    const id = clientIdOf(email, YOUSSEF);
+    const context = await browser.newContext({
+      baseURL,
+      javaScriptEnabled: false,
+      storageState: await signedInPage.context().storageState(),
+    });
+    try {
+      const page = await context.newPage();
+      await useOwnClientIp(page);
+      await page.goto(`/pro/clients/${id}?supprimer`);
+      await expect(ui.confirm(page).locator("li")).toHaveText([
+        TEXT.fr.effect4,
+        TEXT.fr.upcoming2,
+        TEXT.fr.noMessage(YOUSSEF),
+      ]);
+      bookMeanwhile(id, at(12, 10));
+
+      await ui.yes(page).click();
+      await expect(page).toHaveURL(new RegExp(`/pro/clients/${id}\\?supprimer&verifier=1$`));
+      await expect(changedLine(page)).toHaveText(CHANGED.fr);
+      await expect(ui.confirm(page).locator("li").nth(1)).toHaveText(
+        "Ses 3 rendez-vous à venir seront supprimés, et leurs créneaux redeviendront libres.",
+      );
+      expect(storedCounts(email)).toEqual({ clients: 2, appointments: 7 });
+
+      await ui.yes(page).click();
+      await expect(page).toHaveURL(/\/pro\/clients\?supprime=1$/);
+      await expect(page.locator("main")).toContainText(TEXT.fr.deleted(YOUSSEF));
+      expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test.describe("supprimer un client : ligne du refus à 320 px et police à 200 % (ticket 048)", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : rien ne déborde, aucun mot coupé`, async ({ page, baseURL }) => {
+      const email = await prepare(page, { theme: "CLAY", locale, baseURL });
+      const id = clientIdOf(email, YOUSSEF);
+      await page.setViewportSize({ width: 320, height: 640 });
+      // Sans JavaScript côté page : l'adresse du refus, telle que la redirection la donne.
+      bookMeanwhile(id, at(12, 10));
+      await page.goto(`/pro/clients/${id}?supprimer&verifier=1`);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await expect(ui.confirm(page).locator("[data-delete-changed]")).toHaveText(CHANGED[locale]);
+      await page.addStyleTag({
+        content:
+          "section[aria-labelledby=p8-upcoming], section[aria-labelledby=p8-history-title] { display: none; }",
+      });
+      expect(await layoutProblems(page)).toEqual([]);
+      expect(await brokenWords(page, "[data-delete-confirm]")).toEqual([]);
     });
   }
 });

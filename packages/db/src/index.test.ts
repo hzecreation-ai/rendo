@@ -16,6 +16,7 @@ describe("exports de @rdv/db", () => {
       "PhoneTakenError",
       "RecordNotFoundError",
       "SlotTakenError",
+      "UpcomingAppointmentsChangedError",
       "applyClientReplyByAccessLink",
       "claimDueReminderForJob",
       "createAccessLinkForJob",
