@@ -9,9 +9,11 @@
  * reprises du modèle d'Argile (accent = sélection douce ; jour en cours = plein de la couleur principale),
  * confirmées par le designer le 15/12/2026 (docs/revues/2026-12-15-032a-points-visuels-designer.md).
  */
-/* Aussi sur <html> (ticket 032-b, CA12) : le fond vu en tirant la page au-delà de son bord est celui du jeu. */
+/* Aussi sur <html> (ticket 032-b, CA12) : le fond vu en tirant la page au-delà de son bord est celui du jeu.
+ * Pas pour un aperçu (`data-theme-preview`, menu « Thème », ticket 032-z) : il ne change pas le fond de la page.
+ * `:where` garde le poids du sélecteur (sinon le bloc passerait devant les variantes comme `:lang(ar)`). */
 [data-theme="brand"],
-:root:has([data-theme="brand"]) {
+:root:has([data-theme="brand"]:not(:where([data-theme-preview]))) {
   --color-primary: #5b2a63;
   --color-on-primary: #ffffff;
   --color-primary-hover: #45204b;

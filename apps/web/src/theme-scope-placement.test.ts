@@ -51,6 +51,15 @@ describe("un seul ThemeScope par page (CA2, CA12)", () => {
     expect(others).toEqual([]);
   });
 
+  it("un aperçu de thème (menu « Thème », 032-z) ne pose ni couleur de barre ni fond de page", () => {
+    const source = readFileSync(
+      path.join(import.meta.dirname, "components", "theme-preview-scope.tsx"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/<meta\b|<ThemeScope\b|name="theme-color"/);
+    expect(source).toMatch(/data-theme-preview/);
+  });
+
   it("le composant de la page « introuvable » et celui des liens personnels posent chacun un seul jeu", () => {
     const components = path.join(import.meta.dirname, "components");
     for (const file of ["not-found-view.tsx", "appointment-link-layout.tsx"]) {
