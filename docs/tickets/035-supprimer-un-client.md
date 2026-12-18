@@ -1,6 +1,6 @@
 # Ticket 035 — Supprimer un client (depuis sa fiche, écran P8)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -73,13 +73,36 @@ Aucune.
 - 2026-12-18, PO : règle [P] (S-058) — tout est effacé en une fois (fiche, numéro, tous les rendez-vous, annulés compris, leurs messages et liens) ; les rendez-vous à venir sont supprimés sans message, même quand WhatsApp est branché ; la confirmation donne les vrais nombres et dit « ne recevra aucun message » ; un rendez-vous déjà commencé compte parmi les rendez-vous effacés, pas parmi les « à venir ». Raison : le cas courant est un client qui a demandé l'effacement (loi 09-08, art. 8, S-016) ; un message d'annulation automatique dans ce cas serait déroutant ; le professionnel reste libre de prévenir lui-même.
 - 2026-12-18, PO : bouton **à contour framboise avec une corbeille**, en bas de la fiche, jamais plein (maquette P8, 2.2) ; seule l'étape de confirmation a un bouton plein.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 18/12/2026)
+
+Ce qui est fait :
+- **P8** : « Supprimer ce client » (contour framboise, corbeille, jamais plein) avec « Efface sa fiche et tout son historique. », tout en bas : sur téléphone après l'historique, séparé par un trait ; sur ordinateur collé en bas de la carte de gauche par la grille, mais **après les rendez-vous dans l'ordre du clavier** (maquette, partie 6). Un appui remplace le bouton par l'encadré (question focalisée, lignes `effect`, puis `upcoming` et `noMessage` seulement s'il y a des rendez-vous à venir, `final`, « Oui » plein, « Non » à contour). Échap ou « Non » referment et rendent le focus au bouton. Sans JavaScript : lien vers `?supprimer`, formulaire ordinaire. Pendant l'envoi : `proClient.deleting`, `aria-busy`, second appui sans effet. Hors ligne : `error.deleteFailed` dans l'encadré resté ouvert.
+- **Données** : `deleteClient` (couche d'accès) fait un seul `DELETE … RETURNING` dans une transaction ; la cascade de la base efface rendez-vous (annulés compris), `Reminder` et `AccessLink` ; aucun message créé ; `UsageEvent` et compte du client (`User`) intacts. Le verrou des réservations du professionnel (BUG-004) est pris d'abord : une réservation simultanée du même numéro passe avant (effacée avec la fiche) ou après (fiche neuve, CA6). Fiche inconnue, déjà supprimée ou d'un autre professionnel : `RecordNotFoundError` (rien ne change).
+- **Après « Oui »** : redirection vers `/pro/clients?supprime=1` ; le nom voyage dans un témoin `rdv_client_deleted` (HttpOnly, `Path=/pro/clients`, 60 s), **jamais dans l'adresse** ; P7 montre `proClient.deleted` (`role="status"`, focalisé) seulement si l'adresse et le témoin sont là. Second envoi d'un double appui : même retour, sans message, rien de plus effacé.
 
 ### Fichiers modifiés
+- `packages/db/src/professional-scope.ts` (`deleteClient` : transaction, verrou, rend le nom)
+- `packages/db/src/client-deletion.int.test.ts` (nouveau, 8 tests)
+- `apps/web/src/app/(app)/pro/(espace)/clients/[id]/actions.ts` (nouveau, action serveur)
+- `apps/web/src/app/(app)/pro/(espace)/clients/[id]/page.tsx` (zone de suppression, encadré, grille ordinateur)
+- `apps/web/src/app/(app)/pro/(espace)/clients/page.tsx` (message après suppression)
+- `apps/web/src/pro-clients/delete-client-controls.tsx`, `delete-client-flow.ts`, `delete-client-flow.test.ts` (nouveaux)
+- `packages/i18n/src/messages/fr/proClient.json`, `ar/proClient.json` (clés exactes de la fiche)
+- `e2e/tests/supprimer-un-client.spec.ts` (nouveau), `e2e/tests/captures-035.spec.ts` (nouveau)
 
 ### Comment tester
+- `pnpm check` ; `E2E_PORT=3401 pnpm --filter @rdv/e2e test:e2e supprimer-un-client vos-clients`.
+- Captures : `docs/captures/035/` (ignoré par Git), produites par `CAPTURES_DIR=… pnpm exec playwright test captures-035 --project=chromium-phone --project=chromium-desktop` depuis `e2e/` : thème A fr et ar, téléphone et ordinateur (bouton, encadré avec et sans rendez-vous à venir, P7 après suppression), encadré dans B et C, 320 px à 200 %. Les captures « avant » sont celles du ticket 019 (`p8-fiche-*`).
+- À la main : `pnpm db:seed`, `pnpm dev`, ouvrir un client depuis « Vos clients », « Supprimer ce client ».
 
 ### Points d'attention pour la revue
+- **Visio en cours** : si un rendez-vous est en cours de visio au moment de la suppression, les personnes déjà dans la salle LiveKit y restent jusqu'à la fin de leur jeton court ; plus personne ne peut entrer (lien et rendez-vous effacés). Fermer la salle demanderait un appel LiveKit (`deleteRoom`), hors du périmètre ; à trancher par l'architecte si besoin.
+- **Rappel en cours d'envoi** : la tâche planifiée tient la ligne du rendez-vous (`FOR SHARE`) ; la suppression attend la fin de cet envoi (le message déjà parti est parti). Un rappel pas encore pris n'est jamais envoyé. Les accusés de WhatsApp arrivés ensuite tombent sur « message inconnu » (déjà prévu par le webhook).
+- **Témoin `rdv_client_deleted`** : nouveau témoin de une minute contenant le nom de la fiche supprimée, sur le navigateur du professionnel ; à citer dans la page « confidentialité » (ticket 037).
+- **Défaut du 019 repéré, non corrigé ici** : sur P8, à 320 px avec la police à 200 % en français, la plage horaire des lignes de rendez-vous déborde de sa ligne (`layoutProblems` : « texte qui déborde » sur les liens). Le test 320 px du 035 écarte ces lignes et ne vérifie que la carte, le bouton et l'encadré. À ouvrir en bug.
+- **BUG-011** (coupure pendant l'envoi alors que le navigateur se croit en ligne) vaut aussi pour cet encadré.
+- Sur ordinateur, la carte de gauche n'a plus d'ombre (deux morceaux de grille : carte puis zone de suppression, bordures raccordées).
+- Non vérifié sur l'appareil de test (téléphone Android, appli) ni en mode sombre forcé ; arabe non relu par un locuteur natif depuis la fiche.
 
 ## Revue + QA (JJ/MM/AAAA)
 
