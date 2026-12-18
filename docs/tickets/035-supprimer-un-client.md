@@ -1,6 +1,6 @@
 # Ticket 035 — Supprimer un client (depuis sa fiche, écran P8)
 
-- **Statut** : en revue
+- **Statut** : à corriger
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -104,7 +104,63 @@ Ce qui est fait :
 - Sur ordinateur, la carte de gauche n'a plus d'ombre (deux morceaux de grille : carte puis zone de suppression, bordures raccordées).
 - Non vérifié sur l'appareil de test (téléphone Android, appli) ni en mode sombre forcé ; arabe non relu par un locuteur natif depuis la fiche.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
+
+**Verdict : rouge**. Le fond est solide (effacement complet en une transaction, aucun message, cloisonnement, double envoi, verrou, témoin sûr), mais à 320 px avec la police à 200 % l'encadré coupe des mots en deux, en français comme en arabe : critère 12 de la maquette P8 (« aucun texte coupé ») non tenu. Correction de mise en page courte, puis nouvelles captures.
+
+### Suite complète
+- `pnpm check` : vert (format, lint, types, build) ; unitaires et intégration 1 837 tests, 0 échec (domain 525, web 653, db 261 avec l'ajout QA, i18n 157, integrations 130, jobs 40, autres 71).
+- e2e liés (`E2E_PORT=3411`, `supprimer-un-client` et `vos-clients`, 4 projets) : 120 réussis, 0 échec (avec le test ajouté sur le nom arabe et le témoin) ; 8 désactivés (`test.fixme`, mots coupés, voir plus bas).
+
+### Critères d'acceptation
+- CA1 : ✅ e2e (bouton à contour, encadré, vrais nombres 0, 2, 4, 200 ; lignes « à venir » et « aucun message » seulement s'il y en a ; jamais en un clic).
+- CA2 : ✅ intégration (fiche, rendez-vous annulés compris, `Reminder`, `AccessLink` effacés ; `UsageEvent` et `User` intacts ; fiche du même compte chez un autre professionnel intacte).
+- CA3 : ✅ intégration + e2e (aucun message créé ni restant ; créneau reprenable ; lien déjà envoyé → « Ce lien n'est plus valable »).
+- CA4 : ✅ intégration (A ne supprime rien chez B ; deux envois simultanés = un effet) + e2e sans JavaScript à deux onglets.
+- CA5 : ✅ e2e (P7, `role="status"` focalisé, nombres recalculés).
+- CA6 : ✅ intégration (fiche neuve sans historique).
+- CA7 : ⚠️ tests et axe dans les trois thèmes verts ; **condition « 320 px et 200 % » non tenue** (voir Bloquant) ; captures pas encore validées par le porteur.
+
+### Conditions de vérification
+- Trois thèmes : ✅ (axe encadré ouvert) ; police agrandie et petit écran : ❌ mots coupés (voir Bloquant) ; hors ligne : ✅ ; états vide / erreur / envoi : ✅ ; 0 et 200 rendez-vous : ✅ ; fr et ar : ✅ textes conformes à la fiche, mot pour mot ; téléphone et ordinateur : ✅ ; clavier : ✅ (focus, Échap, retour du focus) ; sans JavaScript : ✅.
+
+### Revue de code
+Bloquant :
+- `apps/web/src/pro-clients/delete-client-controls.tsx` (encadré `p-5` + `border-2`, dans la page déjà rembourrée) : à 320 px et 200 %, la colonne de texte de l'encadré ne fait que quelques caractères ; `overflow-wrap: anywhere` coupe alors les mots : « Supprime / r la fiche », « redeviendro / nt », « vous- / même. », bouton « Oui, sup / prim / er ce clien / t » ; en arabe « حذ / ف », « الزبو / ن » (visible aussi sur les captures `p8-confirmation-police-200-320px-*`). Le test du 035 à 320 px ne le voit pas : `layoutProblems` ne cherche que les débordements. Correction proposée : sous `@max-[20em]/frame`, rembourrage réduit de l'encadré (par ex. `p-3`) et corbeille masquée dans « Oui » (comme les icônes des lignes) ; puis réactiver les deux tests `test.fixme` « aucun mot coupé » de `e2e/tests/supprimer-un-client.spec.ts` et refaire les captures 320 px.
+
+Important :
+- (aucun)
+
+Mineur :
+- `apps/web/src/app/(app)/pro/(espace)/clients/page.tsx` : le témoin `rdv_client_deleted` n'est pas effacé après lecture (une page serveur ne peut pas écrire de témoin) ; recharger P7 dans la minute remontre le message. Sans gravité ; à laisser ou à effacer par un petit gestionnaire de route si on y tient.
+- Encadré sur ordinateur : la colonne de gauche (20 rem au plus) fait passer « Oui, supprimer ce client » sur deux lignes (capture `p8-confirmation-a-venir-A-argile-fr-ordinateur`), alors que la planche 3d de la maquette le montre sur 560 px, sur une ligne. Ni coupure de mot ni défaut d'accès : avis QA, acceptable ; à montrer au porteur avec les captures. S'il gêne, le même rembourrage réduit que pour le bloquant (ou `pb`/`px` de l'encadré à 4) suffit sans élargir la colonne.
+- Les nombres de l'encadré sont ceux de l'affichage : une réservation arrivée entre l'ouverture et « Oui » est effacée aussi, sans être annoncée. Cas rare, conforme à l'esprit de la décision 50 ; pas de changement demandé.
+
+Avis sur les points ouverts du développeur :
+- **Visio en cours** : acceptable pour la V1 (personne ne peut plus entrer ; les présents restent jusqu'à la fin de leur jeton court). Effet de bord à connaître : les minutes de cette visio ne sont plus comptées (`recordLiveKitEventForWebhook` → `UNKNOWN_ROOM`, le rendez-vous n'existe plus). Pas un défaut pour le 035 ; à noter pour le ticket du plafond mensuel si un jour on veut fermer la salle (`deleteRoom`) ou compter quand même.
+- **Rappel en cours d'envoi** : lu dans `reminder-dispatch.ts` : la tâche relit le message sous verrou et sort sans rien écrire s'il a disparu. Correct.
+- **Témoin à citer dans la page « confidentialité » (037)** : d'accord.
+- **Défaut 019 à 320 px (plage horaire qui déborde)** : déjà connu du 019 ; à ouvrir en bug par le chef de projet si ce n'est pas fait (non ouvert ici pour éviter un doublon).
+- Sécurité : professionnel pris de la session, identifiant lié côté serveur puis revérifié par la couche d'accès ; action serveur protégée par le contrôle d'origine de Next ; aucun nom dans l'adresse ni dans les journaux (seul le nom de l'erreur est journalisé). Rien à redire.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- `client-deletion.int.test.ts` « attend le verrou des réservations du professionnel » : tant qu'une réservation tient le verrou, la fiche n'est pas supprimée ; ensuite elle l'est.
+- `supprimer-un-client.spec.ts` « nom en lettres arabes… témoin HttpOnly… » : nom arabe rendu intact sur P7, absent de l'adresse ; témoin HttpOnly, `Path=/pro/clients`, `SameSite=Lax`, 60 s au plus.
+- `supprimer-un-client.spec.ts` « 320 px et police à 200 %, aucun mot coupé » (fr, ar), avec l'aide `brokenWords` : **désactivé (`test.fixme`)** en attendant la correction du bloquant ; activé, il échoue aujourd'hui sur « Supprimer, redeviendront, vous-même., supprimer, client » et « حذف, الزبون ».
+
+### Contre-épreuves
+- Verrou retiré de `deleteClient` (`professional-scope.ts`) → le test du verrou échoue ; annulée, `git diff` vide.
+- Filtre `"professionalId"` retiré du `DELETE` → « A ne supprime rien chez B » échoue ; annulée, `git diff` vide.
+- Retour du focus au bouton retiré (`delete-client-controls.tsx`) → les deux tests e2e Échap et « Non » échouent (`toBeFocused`) ; annulée, `git diff` vide.
+- Test « aucun mot coupé » activé sur le code actuel → échoue (fr et ar), ce qui prouve qu'il voit le défaut ; la zone du bouton fermé, elle, passe.
+
+### Non vérifié
+- Appareil de test (téléphone Android, appli), police système réelle, mode sombre forcé.
+- Visio réellement en cours pendant la suppression (lu dans le code seulement).
+- Arabe non relu par un locuteur natif.
 
 ## Recette PO (JJ/MM/AAAA)
 
