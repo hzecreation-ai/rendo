@@ -1,6 +1,6 @@
 # Ticket 050 — P10 : effacer le message de réussite quand le choix change
 
-- **Statut** : revue + QA verte (18/12/2026)
+- **Statut** : terminé — fusionné dans develop (18/12/2026, PR #79)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -91,5 +91,15 @@ Mineur :
 - Captures Chromium seulement (celles du développeur).
 
 ## Recette PO
+
+18/12/2026, product-owner. **Sur dossier**, lecture de la Réalisation, de la Revue + QA verte (18/12/2026) et des captures `docs/captures/050/` (avant et après, fr et ar, téléphone et ordinateur). Écrans validés par le porteur.
+
+**Verdict : accepté.**
+
+- CA1 : sur la capture « après » (Encre appliqué, puis Argile cochée), plus de message vert ; restent la carte cochée, le badge « Thème actuel » sur Encre et le bouton « Appliquer ce thème » : l'écran ne se contredit plus et garde une seule action principale (règle de conception 3).
+- CA2 et CA3 : comportement décrit conforme à la fiche ; disparition silencieuse et sans saut de focus : c'est ce qu'il faut, le professionnel a lui-même changé son choix, il n'y a rien à lui annoncer.
+- CA4 : aucun texte nouveau, aucune clé nouvelle : conforme.
+- **Cartes qui remontent quand le message disparaît** (téléphone) : accepté sans ticket. Le décalage (70 à 99 px mesurés par la QA) n'a lieu qu'une fois, juste après un toucher, et ne provoque pas de second choix involontaire : le saut suit l'appui, et appliquer demande un second geste sur le bouton. À rouvrir si le porteur le remarque sur son téléphone.
+- Reste écrit : **non vérifié sur l'appareil de test**.
 
 ## PR
