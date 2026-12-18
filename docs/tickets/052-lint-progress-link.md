@@ -1,6 +1,6 @@
 # Ticket 052 — Règle de lint : les liens de l'espace du professionnel passent par ProgressLink
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : XS
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -38,6 +38,42 @@ Imports retirés ensuite (fichiers restaurés, rien d'autre de modifié).
 
 **Suite** : `pnpm check` vert (format, lint, types, build ; 1 915 tests unitaires et d'intégration : domain 529, web 711, db 269, i18n 165, integrations 130, racine 71, jobs 40). Pas d'e2e : rien de visible.
 
-## Revue + QA
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. La règle refuse bien `next/link` dans tout l'espace du professionnel, sans perdre aucune interdiction existante.
+
+### Suite complète
+- Commande : `pnpm check` (worktree QA, après `pnpm install --frozen-lockfile`). Pas d'e2e : rien de visible.
+- Résultat : vert, 1 915 tests, 0 échec (domain 529, web 711, db 269, i18n 165, integrations 130, racine 71, jobs 40) ; lint, types, format et build verts.
+
+### Critères d'acceptation
+- CA1 : ✅ contre-épreuve QA ci-dessous (message citant `ProgressLink`, sortie en échec).
+- CA2 : ✅ configuration effective de `progress-link.tsx` et des pages hors espace inchangée (pas de `next/link` interdit).
+- CA3 : ✅ contre-épreuve du développeur écrite dans la fiche, rejouée par la QA.
+
+### Conditions de vérification
+- Sans objet (aucun changement visible).
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- Un `import("next/link")` dynamique ou `next/link.js` échapperaient à la règle ; aucun usage plausible, pas de correction demandée.
+
+**Aucune interdiction perdue** : la configuration effective de `no-restricted-imports` (`eslint --print-config`) a été comparée entre `develop` et la branche sur 10 fichiers : trois de l'espace (`lien/page.tsx`, `actions.ts`, `(menu)/layout.tsx`), `progress-link.tsx`, `global-not-found.tsx`, `apps/jobs`, `packages/db`, `packages/i18n`, `packages/domain`, `packages/integrations`. Sept sont strictement identiques ; les trois de l'espace gardent `livekit-server-sdk` et `web-push` et gagnent seulement `next/link`. Le bloc de `packages/domain` (liste `impureLibraries`) ne recoupe pas le nouveau bloc. Les parenthèses de `(app)`, `(espace)` et `(menu)` sont bien prises par le motif (vérifié sur `(espace)/(menu)/layout.tsx`).
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- Cas T052-01 dans `docs/tests.md` (partie 7.39).
+
+### Contre-épreuves
+- Ajout temporaire de `export { default as QaLink } from "next/link"` dans `(espace)/(menu)/layout.tsx` (dossier à parenthèses imbriquées, réexport) et de `import "web-push"` dans `(espace)/actions.ts`, puis `pnpm exec eslint` sur ces deux fichiers et `progress-link.tsx` : 2 erreurs (`next/link` avec le message `ProgressLink`, `web-push` avec le message d'architecture), sortie 1 ; `progress-link.tsx` sans erreur. Ajouts annulés, `git diff` vide.
+
+### Non vérifié
+- Rien d'utile : changement de configuration de lint seulement, sans effet à l'exécution.
 
 ## PR
