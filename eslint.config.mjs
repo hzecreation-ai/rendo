@@ -37,6 +37,18 @@ const impureLibraries = [
   ...builtinModules.flatMap((name) => [name, `${name}/*`]),
 ];
 
+/** Services externes appelés seulement depuis `integrations` (interdits ailleurs). */
+const externalServicePaths = [
+  {
+    name: "livekit-server-sdk",
+    message: boundaryMessage("LiveKit (serveur) ne s'appelle que depuis `@rdv/integrations`."),
+  },
+  {
+    name: "web-push",
+    message: boundaryMessage("Les notifications ne s'envoient que depuis `@rdv/integrations`."),
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -143,17 +155,26 @@ export default tseslint.config(
   {
     files: ["apps/**/*.{ts,tsx}", "packages/db/**/*.ts", "packages/i18n/**/*.ts"],
     rules: {
+      "no-restricted-imports": ["error", { paths: externalServicePaths }],
+    },
+  },
+
+  // Espace du professionnel : chaque lien interne passe par `ProgressLink`, qui allume la barre de chargement
+  // (ticket 046). Un `next/link` ajouté ici laisserait l'écran figé pendant le chargement (ticket 052).
+  // Les options d'une règle ne se cumulent pas entre blocs : on reprend donc les interdictions générales.
+  {
+    files: ["apps/web/src/app/(app)/pro/(espace)/**/*.{ts,tsx}"],
+    rules: {
       "no-restricted-imports": [
         "error",
         {
           paths: [
+            ...externalServicePaths,
             {
-              name: "livekit-server-sdk",
-              message: boundaryMessage("LiveKit (serveur) ne s'appelle que depuis `@rdv/integrations`."),
-            },
-            {
-              name: "web-push",
-              message: boundaryMessage("Les notifications ne s'envoient que depuis `@rdv/integrations`."),
+              name: "next/link",
+              message:
+                "Dans l'espace du professionnel, utilisez `ProgressLink` (`apps/web/src/navigation/progress-link.tsx`) " +
+                "à la place de `next/link` : il affiche la barre de chargement (tickets 046 et 052).",
             },
           ],
         },
