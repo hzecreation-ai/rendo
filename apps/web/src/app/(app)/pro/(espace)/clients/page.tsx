@@ -11,6 +11,7 @@ import {
   relativeDayOf,
 } from "@rdv/domain";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -20,6 +21,12 @@ import { CalendarIcon, ClockIcon, CrossIcon, NextIcon, PeopleIcon } from "../../
 import { Message } from "../../../../../components/ui/message";
 import { clientHref, clientsHref, searchTextOf } from "../../../../../pro-clients/clients-flow";
 import { ClientSearchField } from "../../../../../pro-clients/client-search-field";
+import { DeletedNotice } from "../../../../../pro-clients/delete-client-controls";
+import {
+  DELETED_CLIENT_COOKIE,
+  isDeletionAnnounced,
+  readDeletedClientName,
+} from "../../../../../pro-clients/delete-client-flow";
 import { ClearSearchLink, FocusAddedRow, OfflineNotice } from "../../../../../pro-clients/list-helpers";
 import { agendaScopeOf, requestLocale } from "../../../../../server/agenda/agenda-request-context";
 import { type ClientsScreen, loadClients } from "../../../../../server/clients/load-clients";
@@ -87,15 +94,27 @@ async function readScreen(query: unknown, shown: unknown): Promise<Loaded> {
  * « Vos rendez-vous » (ce mois-ci, le mois dernier, depuis le début ; annulés à part) ; puis « Chercher un client » ;
  * puis la liste, une ligne par client vers sa fiche (P8), 50 par 50. Nombres calculés par requête (architecture
  * 5.2) ; seuls les clients du professionnel connecté. Heures du Maroc, sans mention (décision 26).
+ *
+ * Après la suppression d'une fiche depuis P8 (ticket 035, CA5) : « La fiche de {client} est supprimée. » en haut,
+ * annoncé au lecteur d'écran et focalisé ; le nom vient d'un témoin d'une minute (jamais de l'adresse).
  */
 export default async function ProClientsPage({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
-  const [loaded, locale, t, tCommon] = await Promise.all([
+  const [loaded, locale, t, tCommon, tClient, cookieStore] = await Promise.all([
     readScreen(query.q, query.n),
     requestLocale(),
     getTranslations("proClients"),
     getTranslations("common"),
+    getTranslations("proClient"),
+    cookies(),
   ]);
+  const deletedName = readDeletedClientName(
+    isDeletionAnnounced(query),
+    cookieStore.get(DELETED_CLIENT_COOKIE)?.value,
+  );
+  const deletedNotice = deletedName ? (
+    <DeletedNotice>{tClient("deleted", { client: deletedName })}</DeletedNotice>
+  ) : null;
   const searchText = searchTextOf(query.q);
   const join = (parts: (string | null)[]) =>
     parts.filter((part) => part !== null).join(LIST_SEPARATOR[locale]);
@@ -123,6 +142,7 @@ export default async function ProClientsPage({ searchParams }: { searchParams: S
       <ProMenuFrame current="clients">
         <main className={MAIN_CLASSES}>
           <h1 className={TITLE_CLASSES}>{t("title")}</h1>
+          {deletedNotice}
           <OfflineNotice text={tCommon("offline")} />
           <div className={`${CARD_CLASSES} flex flex-col items-center gap-3 px-5 py-8 text-center`}>
             <span className="grid size-16 place-items-center rounded-full bg-primary-soft text-primary-text">
@@ -173,6 +193,7 @@ export default async function ProClientsPage({ searchParams }: { searchParams: S
     <ProMenuFrame current="clients">
       <main className={MAIN_CLASSES}>
         <h1 className={TITLE_CLASSES}>{t("title")}</h1>
+        {deletedNotice}
         <OfflineNotice text={tCommon("offline")} />
 
         {screen.isSearching ? null : (

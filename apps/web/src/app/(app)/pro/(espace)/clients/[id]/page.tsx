@@ -21,6 +21,7 @@ import { PRO_CLIENTS_PATH } from "../../../../../../auth/paths";
 import { buttonClassName } from "../../../../../../components/ui/button";
 import {
   BackIcon,
+  CalendarIcon,
   ChatIcon,
   CheckIcon,
   CrossIcon,
@@ -28,16 +29,24 @@ import {
   NextIcon,
   PersonIcon,
   PinIcon,
+  TrashIcon,
   VideoIcon,
 } from "../../../../../../components/ui/icons";
 import { Message } from "../../../../../../components/ui/message";
-import { proAppointmentPath } from "../../../../../../pro-appointment/pro-appointment-flow";
+import { proAppointmentPath, withParam } from "../../../../../../pro-appointment/pro-appointment-flow";
 import { clientHref, firstParam } from "../../../../../../pro-clients/clients-flow";
+import { DeleteClientControls } from "../../../../../../pro-clients/delete-client-controls";
+import {
+  DELETE_CONFIRM_PARAM,
+  deleteConfirmContent,
+  isDeleteConfirmRequested,
+} from "../../../../../../pro-clients/delete-client-flow";
 import { FocusAddedRow, OfflineNotice } from "../../../../../../pro-clients/list-helpers";
 import { agendaScopeOf, requestLocale } from "../../../../../../server/agenda/agenda-request-context";
 import { type ClientSheet, loadClientSheet } from "../../../../../../server/clients/load-clients";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
 import { ProMenuFrame } from "../../menu-frame";
+import { deleteClientAction } from "./actions";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -120,6 +129,9 @@ const ROW_CLASSES =
 
 const LIST_SEPARATOR: Record<Locale, string> = { fr: ", ", ar: "، " };
 const HISTORY_LIST_ID = "p8-history";
+/** Lignes de l'encadré de suppression : icône au début, texte à côté (maquette P8, planche 3a). */
+const CONFIRM_LINE_CLASSES = "flex items-start gap-2.5";
+const CONFIRM_ICON_CLASSES = "mt-[0.15em] flex-none text-text-muted @max-[20em]/frame:hidden";
 
 /**
  * Écran P8 « Fiche d'un client » (ticket 019 ; maquette `p8-fiche-client.md`, validée le 2026-12-18, décision 50) :
@@ -127,8 +139,10 @@ const HISTORY_LIST_ID = "p8-history";
  * WhatsApp, trois nombres (à venir, passés, annulés), puis « À venir » (en entier, le plus proche d'abord) et
  * « Historique » (passés et annulés, du plus récent au plus ancien, 20 par 20). Chaque ligne ouvre P6, dont le retour
  * ramène ici (`?depuis=client`). Sur ordinateur, deux colonnes ; sur téléphone, écran secondaire comme P6 (flèche
- * retour vers « Vos clients », pas de menu du bas). La place de « Supprimer ce client » est laissée au ticket 035.
- * Heures du Maroc, sans mention (décision 26).
+ * retour vers « Vos clients », pas de menu du bas). Heures du Maroc, sans mention (décision 26).
+ *
+ * « Supprimer ce client » (ticket 035) : tout en bas, séparé par un trait ; sur ordinateur, en bas de la carte de
+ * gauche (par la grille), mais après les rendez-vous dans l'ordre du clavier (maquette P8, partie 6).
  */
 export default async function ProClientPage({
   params,
@@ -263,6 +277,35 @@ export default async function ProClientPage({
 
   const historyShown = sheet.history.length;
   const hasMoreHistory = historyShown < sheet.historyTotal;
+  const pagePath = clientHref(client.id, historyShown);
+  const deletion = deleteConfirmContent(counts);
+  // Lignes de l'encadré (ticket 035, textes du PO) : ce qui est effacé ; puis, seulement s'il y a des rendez-vous à
+  // venir, leurs créneaux libérés et « aucun message » (décision 50) ; enfin « définitive ».
+  const deleteBody = (
+    <>
+      <ul className="flex flex-col gap-2.5">
+        <li className={CONFIRM_LINE_CLASSES}>
+          <TrashIcon className={CONFIRM_ICON_CLASSES} />
+          <span>{t("deleteConfirm.effect", { n: deletion.totalCount })}</span>
+        </li>
+        {deletion.hasUpcoming ? (
+          <>
+            <li className={CONFIRM_LINE_CLASSES}>
+              <CalendarIcon className={CONFIRM_ICON_CLASSES} />
+              <span>{t("deleteConfirm.upcoming", { n: deletion.upcomingCount })}</span>
+            </li>
+            <li className={CONFIRM_LINE_CLASSES} data-no-message="">
+              <ChatIcon className={CONFIRM_ICON_CLASSES} />
+              <span>{t("deleteConfirm.noMessage", { client: client.displayName })}</span>
+            </li>
+          </>
+        ) : null}
+      </ul>
+      <p>
+        <strong className="font-semibold">{t("deleteConfirm.final")}</strong>
+      </p>
+    </>
+  );
   const countItems: { key: "upcoming" | "past" | "cancelled"; value: number }[] = [
     { key: "upcoming", value: counts.upcoming },
     { key: "past", value: counts.past },
@@ -274,12 +317,17 @@ export default async function ProClientPage({
       <main className={MAIN_CLASSES}>
         {backLink}
         <OfflineNotice text={tCommon("offline")} />
-        <div className="flex flex-col gap-5 @min-[56em]/frame:grid @min-[56em]/frame:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] @min-[56em]/frame:items-start @min-[56em]/frame:gap-6">
-          <div className="flex flex-col gap-4">
+        {/*
+         * Ordinateur : grille à deux colonnes ; à gauche le nom et la carte (ligne 1), puis la suppression collée en
+         * bas de la carte (ligne 2) ; à droite les rendez-vous, sur les deux lignes. La ligne 2 prend le reste de la
+         * hauteur : la carte n'est jamais étirée par la colonne de droite.
+         */}
+        <div className="flex flex-col gap-5 @min-[56em]/frame:grid @min-[56em]/frame:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] @min-[56em]/frame:grid-rows-[auto_1fr] @min-[56em]/frame:items-start @min-[56em]/frame:gap-x-6 @min-[56em]/frame:gap-y-0">
+          <div className="flex flex-col gap-4 @min-[56em]/frame:col-start-1 @min-[56em]/frame:row-start-1">
             <h1 className={TITLE_CLASSES}>
               <bdi>{client.displayName}</bdi>
             </h1>
-            <div className="flex flex-col gap-4 @min-[56em]/frame:rounded-card @min-[56em]/frame:border @min-[56em]/frame:border-border @min-[56em]/frame:bg-surface @min-[56em]/frame:p-5 @min-[56em]/frame:shadow-card">
+            <div className="flex flex-col gap-4 @min-[56em]/frame:rounded-t-card @min-[56em]/frame:border @min-[56em]/frame:border-b-0 @min-[56em]/frame:border-border @min-[56em]/frame:bg-surface @min-[56em]/frame:p-5 @min-[56em]/frame:pb-0">
               <p className="flex items-start gap-2.5">
                 <ChatIcon className="mt-[0.1em] text-text-muted @max-[20em]/frame:hidden" />
                 <span>
@@ -311,7 +359,7 @@ export default async function ProClientPage({
             </div>
           </div>
 
-          <div className="flex flex-col gap-5 @min-[56em]/frame:pt-1">
+          <div className="flex flex-col gap-5 @min-[56em]/frame:col-start-2 @min-[56em]/frame:row-span-2 @min-[56em]/frame:row-start-1 @min-[56em]/frame:pt-1">
             <section aria-labelledby="p8-upcoming" className="flex flex-col gap-2">
               <h2 id="p8-upcoming" className={SECTION_TITLE_CLASSES}>
                 {t("upcoming.title")}
@@ -351,6 +399,29 @@ export default async function ProClientPage({
                 </div>
               ) : null}
             </section>
+          </div>
+
+          <div className="pt-1 @min-[56em]/frame:col-start-1 @min-[56em]/frame:row-start-2 @min-[56em]/frame:rounded-b-card @min-[56em]/frame:border @min-[56em]/frame:border-t-0 @min-[56em]/frame:border-border @min-[56em]/frame:bg-surface @min-[56em]/frame:px-5 @min-[56em]/frame:pt-4 @min-[56em]/frame:pb-5">
+            <div className="flex flex-col border-t border-border pt-5 @min-[56em]/frame:pt-4">
+              <DeleteClientControls
+                key={client.id}
+                labels={{
+                  action: t("delete.action"),
+                  help: t("delete.help"),
+                  question: t("deleteConfirm.question", { client: client.displayName }),
+                  yes: t("deleteConfirm.yes"),
+                  no: t("deleteConfirm.no"),
+                  deleting: t("deleting"),
+                  deleteFailed: t("error.deleteFailed"),
+                }}
+                initialOpen={isDeleteConfirmRequested(query)}
+                openHref={withParam(pagePath, DELETE_CONFIRM_PARAM)}
+                closeHref={pagePath}
+                action={deleteClientAction.bind(null, client.id)}
+              >
+                {deleteBody}
+              </DeleteClientControls>
+            </div>
           </div>
         </div>
       </main>

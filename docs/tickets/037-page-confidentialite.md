@@ -53,6 +53,7 @@ Une page publique, simple, en français et en arabe, au vouvoiement, dit qui éd
 - Le nom affiché comme responsable et l'adresse de contact sont publics : voir la question dans `docs/tickets/LISEZMOI.md`.
 
 ## Décisions
+- 2026-12-18, PO (recette du ticket 035) : ajouter le cookie `rdv_client_deleted` à la liste des cookies nécessaires (espace du professionnel seulement). Texte proposé : « le nom du client que vous venez de supprimer, gardé une minute au plus pour afficher la confirmation, puis effacé ». Texte exact (fr, ar) à fixer avec le reste de la page.
 - 2026-12-17, PO (`docs/revues/2026-12-17-maquette-c5-visio-po.md`, S-050) : la page dit que la visio n'est jamais enregistrée (ni image ni son) ; qu'elle passe par le service LiveKit (destinataire, pays à préciser) ; que le service compte seulement la durée de la visio par professionnel ; et qu'il ne peut pas empêcher l'autre personne de filmer son propre écran. Texte exact à écrire avec le reste de la page.
 - 2026-12-16, PO (`docs/revues/2026-12-16-maquettes-etape-5-po.md`, ticket 021-f) : la page dit aussi que le professionnel voit l'état des messages WhatsApp envoyés au client (envoyé, reçu, lu) et sa réponse au rappel ; « lu » dépend du réglage de confirmation de lecture du client dans WhatsApp. Texte exact à écrire avec le reste de la page.
 - 2026-12-15, chef de projet (ticket 016-a, architecte) : ajouter le cookie `agendaView` à la liste des cookies de la page « confidentialité ». Texte proposé : « l’affichage de l’agenda choisi sur cet appareil, gardé un an ».
