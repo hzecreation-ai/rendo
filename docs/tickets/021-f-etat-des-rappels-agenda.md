@@ -1,6 +1,6 @@
 # Ticket 021-f — Réponse du client et état des rappels visibles dans l'agenda
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
@@ -115,7 +115,60 @@ Tout reste derrière `REMINDERS_VISIBLE` (défaut éteint) : éteint, P5 et P6 s
 - Arabe : textes de la fiche, pas encore relus par un locuteur natif (comme indiqué dans la fiche).
 - **Non vérifié sur appareil** (téléphone Android du porteur).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (18/12/2026)
+
+**Verdict : vert.** Tout est conforme aux critères et aux maquettes, derrière `REMINDERS_VISIBLE` ; aucun bloquant, une remarque mineure et une question au PO, non bloquantes.
+
+### Suite complète
+- `pnpm check` : vert (racine 71, i18n 145, domain 504, integrations 130, db 242, web 599 + 1 sauté, jobs 40 ; 0 échec).
+- E2e liés (`E2E_PORT=3361`) : `etat-des-rappels`, `rendez-vous-pro`, `agenda-jour`, `agenda-semaine`, 8 projets : **279 réussis, 57 sautés, 0 échec**. Après ajout des tests QA, `etat-des-rappels` seul : **40 réussis, 8 sautés** (formats hors sujet).
+
+### Critères d'acceptation
+- CA1 : ✅ étiquette sur la ligne (Jour, Semaine en liste), icône + nom lu dans la grille, sous le nom sur P6 ; règle « un `FAILED`, non annulé, début pas atteint » dans le domaine (`isMessageFailureShown`), vérifiée par domaine, `load-agenda.test.ts`, rendu serveur et e2e. Mois : rien de plus, conforme à la maquette. La réponse du client reste portée par le statut.
+- CA2 : ✅ carte « Messages WhatsApp » : réponse du client, ordre, mots, icônes, dates, phrases d'échec, raisons d'un « Pas envoyé » (e2e fr et ar + domaine). Mots « Reçu » et « Pas envoyé » selon la décision du PO du 2026-12-16.
+- CA3 : ✅ chaque état a mot + icône ; ligne lue d'un seul tenant (`.sr-only`, le texte visible est `aria-hidden`), icônes décoratives ; axe sans violation bloquante dans les trois thèmes, fr et ar.
+- CA4 : ✅ deux positions testées (unitaire + e2e). Éteint : P6 garde la disposition du 018 (`contents` + `CARDS_CLASSES`), pas de `RefreshOnReturn`, rien dans l'agenda.
+- CA5 : ✅ Playwright fr et ar, axe, suite verte. Captures : 29 dans le worktree du développeur (`docs/captures/021-f/`), cohérentes avec les maquettes (vues : P6 échec ordinateur fr, P6 annulé par vous téléphone ar, P5 téléphone fr) ; **validation du porteur à obtenir**.
+- Textes : identiques à la fiche, fr et ar (variables `{day}`/`{time}` au lieu de `{jour}`/`{heure}`, comme les clés existantes ; insécables S-038 en place). Aucune mention « GMT » ni « heure du Maroc » côté pro (vérifié par l'e2e).
+
+### Conditions de vérification
+- Trois thèmes : ✅ (axe e2e + captures) ; police 200 % et 320 px, fr et ar : ✅ (`layoutProblems`) ; téléphone et ordinateur : ✅ (disposition vérifiée par un test QA) ; hors ligne : ✅ par lecture (`navigator.onLine`), retour du réseau non testé ; états vide/chargement/erreur : ✅ (sans message : seule la réponse ; chargement et erreur du 018 inchangés) ; thème sombre : sans objet en V1 ; clavier : aucun nouvel élément focalisable, carte titrée `h2`.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `packages/db/src/professional-scope.ts:181` — la liste de l'agenda lit maintenant les rappels `FAILED` (relation imbriquée) même interrupteur éteint : au plus une requête groupée de plus par chargement ou mise à jour de l'agenda (index unique `appointmentId, kind`), jamais une par rendez-vous. Acceptable ; on pourra la conditionner à l'interrupteur si l'agenda devient lent.
+- Question au PO (non bloquante) : l'étiquette reste tant qu'**un** message est `FAILED`, même si le rappel suivant a été reçu (échec passager la veille, rappel d'une heure avant « Lu »). Conforme au texte de la décision S-045 ; à confirmer en recette.
+
+**Avis demandé sur la raison d'un « Pas envoyé »** : je suis d'accord avec le développeur. Comparer `cancelledAt` à la **limite d'envoi** (`getReminderDeadline`) plutôt qu'à `dueAt` est juste : un rappel encore `PLANNED` après `dueAt` (tâche en retard) puis sauté par l'annulation l'a bien été « par l'annulation », et la tâche ne saute pour retard qu'à partir de la limite, donc les deux causes ne se recouvrent pas. Les autres cas tiennent aussi : réservé tard testé en premier (il l'emporte sur une annulation ultérieure) ; un rappel d'une heure avant sauté à la réservation dit « réservé moins de 24 heures avant », vrai (texte de la maquette) ; message d'annulation sauté → « parti trop tard », seule cause possible. La règle de la maquette (partie 2.5, « avant `dueAt` ») est à mettre à jour par le designer ; pas de changement de code.
+- Codes de Meta (`131026`…) → phrase « autre » : d'accord (131026 a plusieurs causes) ; à revoir au 021-z si besoin.
+
+Sécurité et vie privée : `errorCode` jamais montré ; messages lus sous la portée du professionnel (`getProAppointment`, `listAgendaAppointments`), test « A ne voit rien de B » existant toujours vert ; aucun numéro ajouté à la réponse de l'agenda.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA (`e2e/tests/etat-des-rappels.spec.ts`)
+- « retour sur l'onglet : la réponse du client et l'état des messages se mettent à jour » : rappel passé à `READ` et rendez-vous confirmé en base, `visibilitychange` → la carte montre « Lu » et « A confirmé le… ».
+- « fr / ar : ordinateur : « Rendez-vous » et « Client » d'un côté, « Messages WhatsApp » de l'autre » : mesure des cartes (colonne commune, carte des messages en haut de l'autre colonne, à droite en fr, à gauche en ar).
+
+### Contre-épreuves (toutes annulées, `git diff` du code vide ensuite)
+- `reminder-display.ts` : condition « début pas atteint » remplacée par `true` → « jamais … commencé ou passé » échoue ; comparaison à `dueAt` au lieu de la limite → « annulé après l'heure d'envoi mais avant la limite » échoue.
+- `load-agenda.ts` : interrupteur retiré → le test « seulement avec l'interrupteur allumé » échoue.
+- `agenda-week.tsx` : icône du bloc retirée → « grille de la semaine : icône en tête du bloc » échoue.
+- `rendez-vous/[id]/page.tsx` : `grid-cols-2` → `grid-cols-1` et `refresh-on-return.tsx` sans `router.refresh()` → les 3 tests QA échouent (chromium-desktop-views-off) ; code rétabli, spécification rejouée : verte.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur, ordinateur du porteur).
+- Grille de la semaine avec l'interrupteur allumé dans un vrai navigateur (rendu serveur seulement, comme dit par le développeur).
+- Retour du réseau (événement `online`) : lu, pas testé.
+- Arabe : pas relu par un locuteur natif.
+- Captures : pas encore validées par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 

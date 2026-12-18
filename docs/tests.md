@@ -944,6 +944,24 @@ Fichiers : `apps/web/src/app/api/webhooks/whatsapp/route.test.ts` (GET de vérif
 
 Non couvert : vrai webhook de Meta (021-z) ; libellés réels des boutons du modèle déposé ; « la trace n'est pas gardée si l'effet échoue » (pas de test qui fait échouer l'effet seul).
 
+### 7.29 État des messages WhatsApp sur P6, « Message en échec » sur P5 (ticket 021-f) — périmètre point 4 ; architecture 7.2, 8.1 ; décision 26 ; S-045 ; maquettes `p5-agenda.md`, `p6-rendez-vous.md` (2.4 à 2.6)
+Fichiers : `packages/domain/src/reminders/reminder-display.test.ts`, `packages/db/src/agenda-scope.int.test.ts`, `packages/db/src/pro-appointment.int.test.ts`, `apps/web/src/server/agenda/load-agenda.test.ts`, `apps/web/src/app/(app)/pro/(espace)/(menu)/agenda-message-failed.test.tsx` (rendu serveur de la ligne et de la grille), `e2e/tests/etat-des-rappels.spec.ts` (interrupteur éteint sur le premier serveur, allumé par `@reminders-on`), `e2e/tests/captures-021f.spec.ts`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T021f-01 | interrupteur éteint (CA4) | ni carte « Messages WhatsApp » ni étiquette, sur P6, Jour et Semaine ; `isMessageFailed` toujours faux | unitaire + e2e (contre-épreuve) |
+| T021f-02 | étiquette « Message en échec » (CA1) | un `FAILED`, rendez-vous non annulé, début pas atteint ; rien sur annulé, commencé, passé, sans échec ; ligne (mot + icône + nom lu), grille (icône en tête + nom lu), P6 sous le nom | domaine + unitaire + rendu serveur + e2e (contre-épreuves ×2) |
+| T021f-03 | réponse du client (CA2) | aucune / « A confirmé le… » / « A annulé le… » ; annulation du client > confirmation ; annulation du pro n'est pas une réponse | domaine + e2e fr et ar |
+| T021f-04 | état et détail de chaque message (CA2) | ordre annulation, veille, une heure avant ; mots Prévu, Envoyé, Reçu, Lu, Échec, Pas envoyé avec icône ; dates du Maroc sans mention de fuseau ; `noWhatsApp` seulement sur `NOT_ON_WHATSAPP` | domaine + e2e |
+| T021f-05 | raison d'un « Pas envoyé » | réservé tard (`dueAt` < `createdAt`) ; annulé avant la limite d'envoi ; sinon parti trop tard | domaine (contre-épreuve) + e2e |
+| T021f-06 | lecture d'un seul tenant (CA3) | « Rappel de la veille, lu, envoyé le… » ; icônes décoratives ; axe trois thèmes, fr et ar | e2e |
+| T021f-07 | disposition ordinateur | « Rendez-vous » puis « Client » dans une colonne, « Messages WhatsApp » en haut de l'autre (à droite en fr, à gauche en ar) | e2e QA (contre-épreuve) |
+| T021f-08 | mise à jour au retour sur l'onglet | réponse et état changés en base pendant que la page est cachée → affichés au retour | e2e QA (contre-épreuve) |
+| T021f-09 | 320 px et 200 %, fr et ar | rien de coupé, P6 et ligne de l'agenda | e2e |
+| T021f-10 | cloisonnement | `hasFailedMessage` et messages lus sous la portée du professionnel ; A ne voit rien de B | intégration |
+
+Non couvert : grille de la semaine avec l'interrupteur allumé dans un vrai navigateur (le deuxième serveur a les affichages éteints ; rendu serveur seulement) ; retour du réseau (`online`) ; essai sur appareil.
+
 ---
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
