@@ -1029,6 +1029,7 @@ Fichiers : `packages/db/src/client-deletion.int.test.ts`, `apps/web/src/pro-clie
 | T035-09 | hors ligne | erreur dans l'encadré resté ouvert ; au retour du réseau, « Oui » supprime | e2e |
 | T035-10 | fiche neuve (CA6) | même numéro qui réserve de nouveau → nouvelle fiche sans historique | intégration |
 | T035-11 | textes, langues, disposition | textes exacts fr/ar ; RTL ; axe dans les trois thèmes, encadré ouvert ; 320 px et 200 % : aucun débordement **et aucun mot coupé** | e2e + captures (QA : `brokenWords`, coupure admise après un trait d'union ; contre-épreuve, correction retirée) |
+| T035-12 | lignes de rendez-vous de P8 à 320 px et 200 % (BUG-018) | « À venir » et historique compris dans le test 320 px du 035 ; fr et ar : chaque morceau des lignes (jour, plage, étiquettes, mode) dans la zone de texte de la ligne (hors marge intérieure) ; plage à la ligne autour du tiret, jamais dans une heure ; aucun mot coupé ; au-dessus de 21 em, plage d'un bloc | e2e (QA du 18/12/2026 : contre-épreuve, classes `@max-[21em]` retirées → 6 échecs sur téléphone chromium et webkit, fr et ar, et test 320 px du 035 en fr) |
 
 Non couvert : appareil réel (Android, appli, police système, mode sombre forcé) ; visio en cours au moment de la suppression (lu dans le code) ; arabe non relu par un locuteur natif.
 

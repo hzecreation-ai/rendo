@@ -1,6 +1,6 @@
 # BUG-018 — Fiche d'un client (P8) : la plage horaire des rendez-vous déborde à 320 px avec la police à 200 %
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Gravité** : mineure
 - **Trouvé le** : 18/12/2026, par le développeur du ticket 035
 - **Tickets liés** : 019 (écran P8), 035
@@ -59,3 +59,62 @@ agenda 320 px : 4/4.
 - en arabe, la plage passe désormais à la ligne (« 16:00 – » / « 17:00 ») à 320 px et 200 %, alors qu'elle
   tenait de justesse en empiétant sur la marge : choix voulu, à valider sur les captures ;
 - non vérifié sur l'appareil de test (téléphone du porteur) ; suite e2e complète laissée à la CI (décision 43).
+
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. La plage horaire des lignes de P8 passe à la ligne autour du tiret sous 21 em, sans sortir de
+la carte ni couper une heure ; rien ne change au-dessus de 21 em ; l'agenda P5 n'est pas touché.
+
+### Suite complète
+- `pnpm install --frozen-lockfile` puis `pnpm check` : vert, 1 854 tests (web 666, domain 525, db 261, i18n 161,
+  integrations 130, autre paquet 71, jobs 40), 0 échec ; format, lint, types et build verts.
+- e2e liés (`E2E_PORT=3501`, site construit par `build:e2e`) : `supprimer-un-client`, `vos-clients`, `agenda-jour`,
+  `agenda-semaine` sur tous les projets : 307 réussis, 41 sautés (sauts prévus par projet), 0 échec. Le reste de la
+  suite e2e est laissé à la CI (décision 43).
+- Bloc BUG-018 rejoué 3 fois sur les quatre projets : 24/24.
+
+### Critères (résultat attendu de la fiche)
+- Plage à la ligne sans dépasser la carte, fr : ✅ test BUG-018 (chromium et webkit, téléphone et ordinateur) et
+  capture « après » (« 16 h 00 – » / « 17 h 00 »).
+- Arabe : ✅ plus d'empiètement sur la marge intérieure ; capture « après » : « 16:00 – » / « 17:00 », lu de gauche
+  à droite dans l'ordre début puis fin.
+- Aucun mot coupé : ✅ `brokenWords` sur « À venir » et l'historique ; heures entières (espaces insécables en
+  français, vérifié dans `formatTimeOfDay` ; pas d'espace dans « 16:00 »).
+- Test 320 px du 035 vérifiant de nouveau les lignes : ✅ feuille de style d'exclusion retirée, test vert.
+- Au-dessus de 21 em : ✅ par lecture (classes seulement sous `@max-[21em]/frame`, `whitespace-nowrap` gardé) ; tests
+  ordinateur de `vos-clients` et `supprimer-un-client` verts.
+- Agenda P5 : ✅ composant distinct non modifié ; tests 320 px / 200 % de `agenda-jour` et `agenda-semaine` verts.
+
+### Conditions de vérification
+- Petit écran 320 px et police à 200 % : ✅ ; fr et ar (RTL) : ✅ ; thème : Argile dans le nouveau test, Nuit et
+  safran dans celui du 035 : ✅ ; hors ligne, états vide/erreur/chargement : sans objet (CSS seulement).
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- `e2e/tests/supprimer-un-client.spec.ts` : la ligne de commentaire « Chaque morceau de texte visible… » dépasse
+  110 colonnes (Prettier ne replie pas les commentaires ; d'autres lignes du fichier font de même). Sans effet.
+- Le sélecteur `[aria-hidden=true] bdi` est redondant avec `[aria-hidden=true]` (les rectangles de ligne du parent
+  couvrent déjà la plage) ; sans effet sur ce que le test prouve.
+- Arabe, plage repliée : la seconde heure s'aligne à droite sous la première (rendu correct et lisible) ; à regarder
+  par le porteur sur les captures, comme le signale le développeur.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- (aucun) ; ligne T035-12 ajoutée dans `docs/tests.md`, partie 7.33.
+
+### Contre-épreuves
+- Classes `@max-[21em]/frame:inline-block @max-[21em]/frame:whitespace-normal` retirées de la `<bdi>` de
+  `clients/[id]/page.tsx`, site reconstruit → 6 échecs sur téléphone chromium et webkit : BUG-018 fr et ar
+  (`escaping` non vide) et test 320 px du 035 en fr (`layoutProblems`) ; annulé, `git diff` vide, site reconstruit,
+  tests de nouveau verts.
+
+### Non vérifié
+- Non vérifié sur l'appareil de test (téléphone du porteur, police système agrandie).
+- Arabe non relu par un locuteur natif (aucun texte changé).
+- Suite e2e complète : laissée à la CI.
