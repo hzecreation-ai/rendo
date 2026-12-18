@@ -1,6 +1,6 @@
 # Ticket 050 — P10 : effacer le message de réussite quand le choix change
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (18/12/2026)
 - **Taille** : S
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
@@ -46,7 +46,49 @@ Le message de réussite disparaît dès que le choix change.
 - Le test e2e coche les cartes au clavier (Espace sur le bouton radio), pas au toucher : Safari ne donne pas le focus à un bouton radio touché, ce qui rendrait CA3 invérifiable dans WebKit.
 - Non vérifié sur l'appareil de test (téléphone du porteur) ; captures Chromium seulement.
 
-## Revue + QA
+## Revue + QA (18/12/2026)
+
+**Verdict : vert**. Les quatre critères sont tenus ; la correction est petite et lisible ; le test e2e attrape les deux façons plausibles de rater le ticket.
+
+### Suite complète
+- Commande : `pnpm check` (worktree `qa/050`) : vert, 1876 tests (scripts 71, i18n 165, domain 529, integrations 130, db 262, web 679, jobs 40), 0 échec, build réussi.
+- e2e liés : `pnpm --filter @rdv/web build:e2e` puis, depuis `e2e/`, `E2E_PORT=3531 pnpm exec playwright test menu-theme` : 88 réussis, 8 sautés (tests clavier et captures prévus hors WebKit ou hors CI), 0 échec. Test 050 rejoué seul `--repeat-each=3` : 24/24.
+
+### Critères d'acceptation
+- CA1 : ✅ test e2e 050 (fr, ar, 4 projets) ; captures `avant/` et `apres/` regardées (téléphone fr, ordinateur ar) : le message vert n'est plus au-dessus de « Appliquer ce thème ».
+- CA2 : ✅ même test : recocher Encre → « C'est votre thème actuel. », aucun bouton, aucun `role="status"`.
+- CA3 : ✅ focus gardé sur le bouton radio coché (test, au clavier) ; mesure QA au clic aussi : Chromium, focus sur le bouton radio après disparition du message. Rien d'annoncé : la zone est retirée, pas vidée (lecture du code). Lecteur d'écran réel non essayé.
+- CA4 : ✅ test en `fr` et `ar` ; aucun fichier de traduction dans le diff.
+
+### Conditions de vérification
+- Saut de mise en page (mesure QA, essai temporaire non versionné, carte Argile cliquée après « Appliquer ») : les cartes remontent de la hauteur du message plus l'écart, sans défilement : téléphone fr −93 px (Chromium et WebKit), ar −73,5 px (Chromium) / −99 px (WebKit) ; ordinateur −70,5 px (fr) / −73,5 px (ar). La carte touchée bouge sous le doigt après l'appui ; aucun risque de second appui sur une autre carte, puisque le saut suit l'appui. Comportement voulu (fiche, « Points d'attention ») ; à juger par le PO à la recette.
+- Petit écran, police à 200 %, trois thèmes, fr/ar : tests 032-z de `menu-theme` repassés, verts. Hors ligne et erreur : inchangés (le message d'erreur n'est pas effacé, voulu et écrit dans la fiche).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- Safari (WebKit), au clic ou au toucher : le focus finit sur `body` après le changement de carte. Vérifié par la QA que c'est le comportement de Safari indépendamment du ticket (même résultat sans aucun message à l'écran : Safari ne donne jamais le focus à un bouton radio cliqué). D'où le test au clavier : choix justifié.
+- `theme-picker.tsx` : `dismissedAnswer` retient un numéro de réponse plutôt qu'un booléen ; c'est ce qui permet à un nouvel « Appliquer » de réafficher un message sans remise à zéro. Clair et commenté.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- (aucun) ; cas T050-01 ajouté à `docs/tests.md` (7.35).
+
+### Contre-épreuves
+- A : `&& answerCount !== dismissedAnswer` retiré de la condition d'affichage → site reconstruit, test 050 : 8 échecs sur 8, tous sur la ligne CA1 (« Expected: 0, Received: 1 ») ; annulé.
+- B : condition remplacée par `&& !isChangePending` (message rendu dès que le choix redevient le thème actuel) → 8 échecs sur 8, tous sur la ligne CA2 ; annulé.
+- `git status` vide ensuite ; site reconstruit propre, test rejoué vert.
+
+### Non vérifié
+- Non vérifié sur l'appareil de test (téléphone du porteur, appli) ni avec un lecteur d'écran réel (TalkBack, VoiceOver).
+- Captures Chromium seulement (celles du développeur).
 
 ## Recette PO
 
