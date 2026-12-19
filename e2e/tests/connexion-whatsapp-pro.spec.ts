@@ -121,7 +121,8 @@ test.describe("P1, code sur WhatsApp @pro-whatsapp-on", () => {
       await expect(page.getByRole("button", { name: texts.sendEmail, exact: true })).toHaveCount(0);
       await expect(phone).toHaveAttribute("type", "tel");
       await expect(phone).toHaveAttribute("inputmode", "tel");
-      await expect(phone).toHaveAttribute("autocomplete", "tel");
+      // Formulaire commun du 040-c (préfixe « +212 ») : numéro national, comme la maquette.
+      await expect(phone).toHaveAttribute("autocomplete", "tel-national");
       await expect(phone).toHaveAttribute("dir", "ltr");
       await expect(page.getByText("+212", { exact: true })).toBeVisible();
       await expect(page.getByText(texts.phoneHint)).toBeVisible();
@@ -324,6 +325,8 @@ test.describe("P1 par WhatsApp, puis l'adresse sur P2 @pro-whatsapp-on", () => {
     const email = uniqueEmail();
     await page.getByLabel(texts.email).fill(email);
     await page.getByRole("button", { name: texts.continue }).click();
+    // Attendre le second temps (titre focalisé) avant de saisir le code.
+    await expect(page.getByRole("heading", { level: 1, name: texts.confirmEmail })).toBeFocused();
     await page.getByLabel(texts.code).fill(await readLoginCode(email));
     await page.getByRole("button", { name: texts.continue }).click();
     await expect(page).toHaveURL(/\/pro\/creneaux$/);
