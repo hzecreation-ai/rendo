@@ -539,10 +539,14 @@ L'alias de la clé est toujours `rendo` (il est écrit dans `apps/android/twa-ma
 #### Étape 1 : créer ta clé de signature (ordinateur, une seule fois, 5 minutes)
 Personne d'autre que toi ne crée ni ne voit cette clé : ni l'équipe, ni le dépôt.
 1. Crée un dossier **hors du projet**, par exemple `Documents\Rendo-cle`. Ouvre-le dans l'Explorateur, clic droit dans le dossier > **« Ouvrir dans le terminal »** (PowerShell).
-2. Vérifie que l'outil de Java est là : tape `keytool -help` puis Entrée. Une liste d'options doit s'afficher (le Java déjà installé sur ton ordinateur suffit pour cette étape). Si le terminal répond qu'il ne connaît pas `keytool`, préviens le chef de projet.
-3. Tape cette commande (une seule ligne), puis Entrée :
+2. Trouve l'outil de Java qui crée la clé (`keytool`) : le Java déjà installé sur ton ordinateur suffit, mais le terminal ne connaît pas ce mot tout seul. Tape cette commande (une seule ligne), puis Entrée :
    ```powershell
-   keytool -genkeypair -v -keystore rendo.keystore -storetype PKCS12 -alias rendo -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Rendo, C=MA"
+   $keytool = (Get-ChildItem "C:\Program Files\Java\*\bin\keytool.exe" | Select-Object -First 1).FullName; $keytool
+   ```
+   Une ligne qui finit par `keytool.exe` doit s'afficher (par exemple `C:\Program Files\Java\jdk-23\bin\keytool.exe`). Si rien ne s'affiche, préviens le chef de projet. Garde ce terminal ouvert pour l'étape suivante.
+3. Tape cette commande (une seule ligne, elle commence par `&`), puis Entrée :
+   ```powershell
+   & $keytool -genkeypair -v -keystore rendo.keystore -storetype PKCS12 -alias rendo -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Rendo, C=MA"
    ```
 4. Il te demande un **mot de passe** deux fois (rien ne s'affiche quand tu tapes : c'est normal). Choisis un mot de passe long (au moins 16 caractères), par exemple généré par ton gestionnaire de mots de passe. Il n'apparaît ni dans la commande ni à l'écran.
 5. Le fichier `rendo.keystore` apparaît dans le dossier. La clé est valable environ 27 ans (10 000 jours ; le Play Store en demande au moins 25).
@@ -573,7 +577,7 @@ GitHub ne réaffiche jamais un secret : pour le changer, on le remplace (« Upda
 4. En bas de la page du run, partie **Artifacts** : télécharge **`appli-android`** (un fichier `.zip`, gardé 3 jours) et décompresse-le. Il contient `rendo-0.1.0.apk`, `rendo-0.1.0.aab` et `empreinte-sha256.txt`.
 
 #### Étape 5 : donner l'empreinte à la recette (ordinateur, 3 minutes)
-1. Ouvre `empreinte-sha256.txt` (bloc-notes) et copie toute la ligne. (Autre moyen, dans le terminal du dossier de la clé : `keytool -list -v -keystore rendo.keystore -alias rendo`, ligne `SHA256:`.)
+1. Ouvre `empreinte-sha256.txt` (bloc-notes) et copie toute la ligne. (Autre moyen, dans un terminal ouvert dans le dossier de la clé : la commande de l'étape 1, point 2, puis `& $keytool -list -v -keystore rendo.keystore -alias rendo`, ligne `SHA256:`.)
 2. Render > **`rendo-recette`** > **Environment** > **« + Add Environment Variable »** : *Key* : `ANDROID_CERT_SHA256` ; *Value* : coller la ligne ; **« Save and deploy »** (une minute environ).
 3. Vérifie dans ton navigateur : `https://<adresse de la recette>/.well-known/assetlinks.json` affiche une ligne de texte qui contient `ma.rendo.app` et ton empreinte. Si la page dit « Not found » : la valeur est mal copiée (il faut 32 paires séparées par « : »), ou le déploiement n'est pas fini.
 
