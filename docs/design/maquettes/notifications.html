@@ -148,7 +148,7 @@ figure.large .legende{max-width:110ch}
 </svg>
 
 <div class="planche">
-  <p class="bandeau" role="note"><strong>Maquette des notifications au professionnel (ticket 024), à valider avant de les construire. Les noms et les heures sont des exemples.</strong>Le professionnel active les notifications depuis ses Réglages, une fois par appareil (téléphone, ordinateur). Il reçoit ensuite une notification quand un client <strong>réserve</strong>, <strong>confirme</strong> ou <strong>annule</strong>&nbsp;; un appui ouvre le rendez-vous. Tu vois la nouvelle ligne des Réglages, l'écran «&nbsp;Notifications&nbsp;» (à activer, activé, bloqué, impossible), et les notifications elles-mêmes sur un téléphone verrouillé. Les fenêtres grises du téléphone (question «&nbsp;Autoriser&nbsp;», écran verrouillé) sont dessinées par le téléphone, pas par nous. Ce que tu valides&nbsp;: ce que dit une notification (question 2) et l'endroit où on l'active (question 3). Police de ton ordinateur à la place de celle des thèmes.</p>
+  <p class="bandeau" role="note"><strong>Maquette des notifications au professionnel (ticket 024). Validée par le porteur le 2026-12-19 (décision 52)&nbsp;; date entière dans chaque notification (décision du PO). Les noms et les heures sont des exemples&nbsp;; la planche est datée du lundi 21 décembre.</strong>Le professionnel active les notifications depuis ses Réglages, une fois par appareil (téléphone, ordinateur). Il reçoit ensuite une notification quand un client <strong>réserve</strong>, <strong>confirme</strong> ou <strong>annule</strong>&nbsp;; un appui ouvre le rendez-vous. Tu vois la nouvelle ligne des Réglages, l'écran «&nbsp;Notifications&nbsp;» (à activer, activé, bloqué, impossible), et les notifications elles-mêmes sur un téléphone verrouillé. Les fenêtres grises du téléphone (question «&nbsp;Autoriser&nbsp;», écran verrouillé) sont dessinées par le téléphone, pas par nous. Ce que tu valides&nbsp;: ce que dit une notification (question 2) et l'endroit où on l'active (question 3). Police de ton ordinateur à la place de celle des thèmes.</p>
   <header>
     <h1>Notifications au professionnel&nbsp;: Réglages, écran «&nbsp;Notifications&nbsp;», contenu des notifications (ticket 024)</h1>
     <p class="chapeau">Adresse proposée <code>rendo.ma/pro/reglages/notifications</code>. Thème «&nbsp;Argile&nbsp;», avec des vues en «&nbsp;Nuit et safran&nbsp;» et en «&nbsp;Encre&nbsp;». Les notifications elles-mêmes portent l'identité de Rendo (icône crème et prune). Fiche&nbsp;: <code>notifications.md</code>.</p>
@@ -207,9 +207,9 @@ figure.large .legende{max-width:110ch}
           <p>Recevez une notification sur cet appareil quand un client réserve, confirme ou annule.</p>
           <div class="carte" aria-labelledby="ex1">
             <p class="exemple-titre" id="ex1">Exemple</p>
-            <div class="notif" role="img" aria-label="Exemple de notification : Nouveau rendez-vous, Karim Benali, demain à 14 h 30">
+            <div class="notif" role="img" aria-label="Exemple de notification : Nouveau rendez-vous, Karim Benali, mardi 22 décembre à 14 h 30">
               <span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · maintenant</span>
-              <span class="t">Nouveau rendez-vous</span><span class="b">Karim Benali · demain à 14 h 30</span>
+              <span class="t">Nouveau rendez-vous</span><span class="b">Karim Benali · mardi 22 décembre à 14 h 30</span>
               <span class="grand"><svg><use href="#s3"/></svg></span>
             </div>
             <p class="small muted">Un appui ouvre le rendez-vous. Le numéro du client n'y figure jamais.</p>
@@ -243,7 +243,8 @@ figure.large .legende{max-width:110ch}
         <main class="content">
           <p class="msg msg-ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Les notifications sont activées sur cet appareil.</span></p>
           <p>Rendo vous préviendra ici quand un client réserve, confirme ou annule.</p>
-          <p class="small muted">Une notification d'essai vient de s'afficher en haut de votre écran.</p>
+          <p class="small muted">Une notification d'essai vient de s'afficher.</p>
+          <p class="small muted">Rien ne s'est affiché&nbsp;? Vérifiez que le mode «&nbsp;Ne pas déranger&nbsp;» est coupé.</p>
         </main>
         <div class="bas"><button class="btn btn-secondary btn-block" type="button">Désactiver sur cet appareil</button></div>
       </div></div>
@@ -259,9 +260,9 @@ figure.large .legende{max-width:110ch}
             <p>سيُنبّهكم <bdi>Rendo</bdi> هنا عندما يحجز زبون موعدًا أو يؤكده أو يلغيه.</p></div>
           <div class="carte">
             <p class="exemple-titre">مثال</p>
-            <div class="notif" dir="rtl" role="img" aria-label="مثال: موعد جديد، كريم بنعلي، غدًا على الساعة 14:30">
+            <div class="notif" dir="rtl" role="img" aria-label="مثال لإشعار: موعد جديد، كريم بنعلي، الثلاثاء 22 دجنبر على الساعة 14:30">
               <span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · الآن</span>
-              <span class="t">موعد جديد</span><span class="b">كريم بنعلي · غدًا على الساعة 14:30</span>
+              <span class="t">موعد جديد</span><span class="b">كريم بنعلي · الثلاثاء 22 دجنبر على الساعة 14:30</span>
               <span class="grand"><svg><use href="#s3"/></svg></span>
             </div>
           </div>
@@ -380,14 +381,14 @@ figure.large .legende{max-width:110ch}
   </div>
 
   <h2 class="section">4. Les notifications elles-mêmes</h2>
-  <p class="section-note">Trois notifications, toutes bâties pareil&nbsp;: <strong>le titre dit ce qui s'est passé</strong>, <strong>la ligne dit qui et quand</strong>. Jamais le numéro du client, jamais le métier, jamais «&nbsp;visio&nbsp;» ou «&nbsp;sur place&nbsp;». Heure du Maroc sans mention (écrans du professionnel, décision 26). «&nbsp;Aujourd'hui&nbsp;» ou «&nbsp;demain&nbsp;» quand c'est le cas&nbsp;: plus rapide à lire d'un coup d'œil.</p>
+  <p class="section-note">Trois notifications, toutes bâties pareil&nbsp;: <strong>le titre dit ce qui s'est passé</strong>, <strong>la ligne dit qui et quand</strong>. Jamais le numéro du client, jamais le métier, jamais «&nbsp;visio&nbsp;» ou «&nbsp;sur place&nbsp;». Heure du Maroc sans mention (écrans du professionnel, décision 26). <strong>Toujours la date entière</strong> («&nbsp;mardi 22 décembre à 14 h 30&nbsp;»), jamais «&nbsp;aujourd'hui&nbsp;» ni «&nbsp;demain&nbsp;», même le jour même&nbsp;: une notification peut arriver en retard ou rester des heures sur l'écran (décision du PO). Ici, on est le lundi 21 décembre.</p>
   <div class="rangee">
     <figure>
       <figcaption>4a. Écran verrouillé, appli Android, français</figcaption>
       <div class="tel"><div class="verrou" aria-hidden="true">
         <p class="heure">14:31</p><p class="date">lundi 21 décembre</p>
-        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · maintenant</span><span class="t">Nouveau rendez-vous</span><span class="b">Karim Benali · demain à 14 h 30</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
-        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · il y a 5 min</span><span class="t">Rendez-vous confirmé</span><span class="b">Salma El Idrissi · aujourd'hui à 17 h 00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · maintenant</span><span class="t">Nouveau rendez-vous</span><span class="b">Karim Benali · mardi 22 décembre à 14 h 30</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · il y a 5 min</span><span class="t">Rendez-vous confirmé</span><span class="b">Salma El Idrissi · lundi 21 décembre à 17 h 00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
         <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · il y a 12 min</span><span class="t">Rendez-vous annulé par le client</span><span class="b">Youssef Amrani · mardi 22 décembre à 10 h 00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
       </div></div>
       <p class="legende">Petite icône&nbsp;: le symbole blanc (Android la colore lui-même)&nbsp;; grande icône&nbsp;: l'icône crème et prune. Le nom affiché est «&nbsp;Rendo&nbsp;» dans l'appli&nbsp;; dans Chrome sans l'appli, c'est «&nbsp;Chrome · rendo.ma&nbsp;». Un appui ouvre le rendez-vous (P6), après déverrouillage.</p>
@@ -396,8 +397,8 @@ figure.large .legende{max-width:110ch}
     <figure>
       <figcaption>4b. Volet des notifications, arabe</figcaption>
       <div class="tel"><div class="volet" aria-hidden="true" dir="rtl">
-        <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · الآن</span><span class="t">موعد جديد</span><span class="b">كريم بنعلي · غدًا على الساعة 14:30</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
-        <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · قبل 5 دقائق</span><span class="t">تأكيد موعد</span><span class="b">سلمى الإدريسي · اليوم على الساعة 17:00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · الآن</span><span class="t">موعد جديد</span><span class="b">كريم بنعلي · الثلاثاء 22 دجنبر على الساعة 14:30</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · قبل 5 دقائق</span><span class="t">تم تأكيد موعد</span><span class="b">سلمى الإدريسي · الاثنين 21 دجنبر على الساعة 17:00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
         <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · قبل 12 دقيقة</span><span class="t">موعد ألغاه الزبون</span><span class="b">يوسف العمراني · الثلاثاء 22 دجنبر على الساعة 10:00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
         <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · الآن</span><span class="t">موعد جديد</span><span class="b"><bdi>Anne-Sophie Benjelloun-Martin de la Fontaine</bdi> · الأربعاء 23 دجنبر على الساعة 9:15</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
       </div></div>
@@ -417,7 +418,7 @@ figure.large .legende{max-width:110ch}
   <div class="rangee">
     <figure>
       <figcaption>4d. Ordinateur (Windows, Chrome), français</figcaption>
-      <div class="win-notif" aria-hidden="true"><span class="app">Google Chrome · rendo.ma</span><span class="grand"><svg><use href="#s3"/></svg></span><span class="t">Nouveau rendez-vous</span><span>Karim Benali · demain à 14 h 30</span></div>
+      <div class="win-notif" aria-hidden="true"><span class="app">Google Chrome · rendo.ma</span><span class="grand"><svg><use href="#s3"/></svg></span><span class="t">Nouveau rendez-vous</span><span>Karim Benali · mardi 22 décembre à 14 h 30</span></div>
       <p class="legende">Même contenu. Un clic ouvre le rendez-vous dans l'onglet de Rendo s'il est ouvert, sinon dans un nouvel onglet.</p>
     </figure>
 
@@ -430,11 +431,11 @@ figure.large .legende{max-width:110ch}
     </figure>
 
     <figure>
-      <figcaption>4f. Variante plus discrète (non retenue par défaut)&nbsp;: sans le nom</figcaption>
+      <figcaption>4f. Variante plus discrète, non retenue&nbsp;: sans le nom</figcaption>
       <div style="width:360px;background:#DDE1E8;padding:12px;border-radius:16px" aria-hidden="true">
-        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · maintenant</span><span class="t">Nouveau rendez-vous</span><span class="b">Demain à 14 h 30. Touchez pour voir le client.</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · maintenant</span><span class="t">Nouveau rendez-vous</span><span class="b">Mardi 22 décembre à 14 h 30. Touchez pour voir le client.</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
       </div>
-      <p class="legende">Plus discrète pour un thérapeute, mais moins utile&nbsp;: il faut ouvrir l'appli pour savoir qui. À trancher avec le product-owner (question 2).</p>
+      <p class="legende">Plus discrète pour un thérapeute, mais moins utile&nbsp;: il faut ouvrir l'appli pour savoir qui. Non retenue (porteur et PO, 2026-12-19)&nbsp;; à rouvrir avant de démarcher psychologues et thérapeutes.</p>
     </figure>
   </div>
 </div>

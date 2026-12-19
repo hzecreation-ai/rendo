@@ -99,9 +99,9 @@ figure.large .legende{max-width:110ch}
 </svg>
 
 <div class="planche">
-  <p class="bandeau" role="note"><strong>Maquette de la page «&nbsp;Confidentialité&nbsp;» (ticket 037), à valider avant de la construire. Les phrases sont des propositions&nbsp;: le texte définitif sera écrit par le product-owner.</strong>Une page publique, aux couleurs de Rendo (pas d'un thème), en français et en arabe, qui dit qui édite Rendo et comment le joindre, quelles données sont gardées, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer. Google Play l'exige, la CNDP le demande. <strong>En bleu</strong>&nbsp;: les valeurs qui viennent d'un réglage du site, jamais écrites dans le code (ton adresse de contact, le nom du responsable, le numéro de la CNDP). <strong>En jaune</strong>&nbsp;: ce que l'équipe doit encore préciser. Ce que tu valides&nbsp;: l'ordre des parties, et le nom affiché comme responsable (question 4).</p>
+  <p class="bandeau" role="note"><strong>Maquette de la page «&nbsp;Confidentialité&nbsp;» (ticket 037). Validée par le porteur le 2026-12-19 (décision 52). Les phrases sont celles fixées par le product-owner (ticket 037).</strong>Une page publique, aux couleurs de Rendo (pas d'un thème), en français et en arabe, qui dit qui édite Rendo et comment le joindre, quelles données sont gardées, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer. Google Play l'exige, la CNDP le demande. <strong>En bleu</strong>&nbsp;: les valeurs qui viennent d'un réglage du site, jamais écrites dans le code (ton adresse de contact, le nom du responsable, le numéro de la CNDP). <strong>En jaune</strong>&nbsp;: ce qui s'ajoutera à l'étape 9 (compte client). Le responsable affiché est ta structure, que tu saisis dans Render (décision 53).</p>
   <header>
-    <h1>Page «&nbsp;Confidentialité&nbsp;» <code>/confidentialite</code> (ticket 037)</h1>
+    <h1>Page «&nbsp;Confidentialité&nbsp;» <code>/confidentialite</code> et <code>/ar/confidentialite</code> (ticket 037)</h1>
     <p class="chapeau">Identité du produit «&nbsp;Carnet&nbsp;», titres en Georgia ici (Fraunces et Noto Naskh Arabic dans la vraie page). Fiche&nbsp;: <code>confidentialite.md</code>.</p>
   </header>
 
@@ -126,21 +126,21 @@ figure.large .legende{max-width:110ch}
               <a href="#r7">Cookies</a>
             </nav>
             <main class="corps">
-              <div class="bloc"><h1 class="t1">Confidentialité</h1><p class="muted">Mise à jour le 19 décembre 2026.</p><p>Cette page dit quelles données Rendo garde, pourquoi, où elles vont, et comment les faire corriger ou effacer.</p></div>
+              <div class="bloc"><h1 class="t1">Confidentialité</h1><p class="muted">Mise à jour le 19 décembre 2026.</p><p>Cette page dit quelles données Rendo garde, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer.</p></div>
               <section class="bref" aria-labelledby="b0"><h2 class="t3" id="b0">En bref</h2>
                 <ul>
-                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Nous gardons le minimum pour vos rendez-vous.</span></li>
-                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Rien n'est vendu ni utilisé pour de la publicité.</span></li>
-                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Les visios ne sont jamais enregistrées.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Nous gardons seulement ce qu'il faut pour vos rendez-vous.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Vos données ne sont ni vendues ni utilisées pour de la publicité.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>La visio n'est jamais enregistrée.</span></li>
                   <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Vous pouvez faire corriger ou effacer vos données.</span></li>
                 </ul>
               </section>
 
               <section class="bloc" aria-labelledby="r1"><h2 class="t2" id="r1">Qui est responsable</h2>
-                <p>Rendo est édité par <span class="reglage">PRIVACY_CONTROLLER_NAME</span>.</p>
+                <p>Rendo est édité par <span class="reglage">PRIVACY_CONTROLLER_NAME</span>, responsable de ce service.</p>
                 <p>Pour toute question sur vos données, écrivez à <a class="lien ltr" href="#" style="min-height:auto"><span class="reglage">CONTACT_EMAIL</span></a>.</p>
                 <p>Déclaration auprès de la CNDP&nbsp;: récépissé n°&nbsp;<span class="reglage">CNDP_RECEIPT</span>. <span class="small muted">(ligne absente tant que le réglage est vide)</span></p>
-                <div class="reserve">PO&nbsp;: une phrase sur le rôle du professionnel pour les données de ses clients (c'est lui qui décide de garder ou d'effacer une fiche).</div>
+                <p>Le professionnel chez qui vous prenez rendez-vous voit vos données et peut effacer votre fiche. Rendo les garde pour lui et ne s'en sert que pour le service décrit ici.</p>
               </section>
 
               <section class="bloc" aria-labelledby="r2"><h2 class="t2" id="r2">Les données que nous gardons</h2>
@@ -149,23 +149,26 @@ figure.large .legende{max-width:110ch}
                     <li>Le nom que vous donnez et votre numéro WhatsApp.</li>
                     <li>Vos rendez-vous&nbsp;: jour, heure, visio ou sur place, et leur état (réservé, confirmé, annulé).</li>
                     <li>Votre réponse au rappel, et si nos messages WhatsApp ont été envoyés, reçus ou lus. «&nbsp;Lu&nbsp;» dépend de votre réglage de confirmation de lecture dans WhatsApp.</li>
-                    <li>Le fuseau horaire de votre téléphone.</li>
+                    <li>Le fuseau horaire de votre téléphone. Il n'est jamais affiché.</li>
+                    <li>Si vous écrivez au numéro WhatsApp de Rendo&nbsp;: l'heure de votre message, jamais son texte.</li>
                   </ul>
+                  <p class="muted">Le nom et le numéro sont nécessaires&nbsp;: sans eux, pas de rendez-vous ni de rappel.</p>
                   <div class="reserve">Étape 9 (027)&nbsp;: «&nbsp;Si vous créez un compte&nbsp;: votre adresse e-mail, si vous l'ajoutez.&nbsp;»</div>
                 </div>
                 <div class="sous"><h3 class="t3">Si vous êtes professionnel</h3>
                   <ul class="puces">
-                    <li>Votre nom affiché, votre métier, votre adresse e-mail et votre numéro WhatsApp. Ce numéro sert à vous connecter&nbsp;; vos clients ne le voient jamais.</li>
+                    <li>Votre nom affiché, votre métier, votre adresse e-mail et votre numéro WhatsApp.</li>
+                    <li>Ce numéro sert seulement à vous connecter&nbsp;; vos clients ne le voient jamais.</li>
                     <li>Votre langue, vos créneaux et votre thème.</li>
-                    <li>Le nombre de vos messages WhatsApp et la durée de vos visios.</li>
+                    <li>Le nombre de vos messages WhatsApp et les minutes de vos visios.</li>
                     <li>Les appareils où vous avez activé les notifications.</li>
                   </ul>
                 </div>
-                <div class="sous"><h3 class="t3">Ce que nous ne gardons jamais</h3>
+                <div class="sous"><h3 class="t3">Ce que nous ne gardons pas</h3>
                   <ul class="puces non">
                     <li>Le contenu des visios&nbsp;: ni image ni son.</li>
-                    <li>Le motif des rendez-vous et les notes de séance.</li>
-                    <li>Un mot de passe ou une adresse postale.</li>
+                    <li>Le motif du rendez-vous ou des notes de séance&nbsp;: Rendo ne les demande pas.</li>
+                    <li>Un mot de passe ou une adresse postale&nbsp;: Rendo ne les demande pas.</li>
                   </ul>
                 </div>
               </section>
@@ -177,7 +180,7 @@ figure.large .legende{max-width:110ch}
                   <li>Ouvrir la visio du rendez-vous.</li>
                   <li>Vous connecter avec un code.</li>
                   <li>Prévenir le professionnel quand un client réserve, confirme ou annule.</li>
-                  <li>Compter l'usage compris dans l'abonnement du professionnel.</li>
+                  <li>Compter les messages et les minutes de visio de chaque professionnel.</li>
                   <li>Protéger le service contre les abus.</li>
                 </ul>
               </section>
@@ -186,36 +189,37 @@ figure.large .legende{max-width:110ch}
                 <table class="tableau">
                   <thead><tr><th scope="col">Service</th><th scope="col">Ce qu'il reçoit</th><th scope="col">Où</th></tr></thead>
                   <tbody>
-                    <tr><th scope="row">Render</th><td>Le site et la base de données&nbsp;: tout ce qui est décrit ci-dessus.</td><td>Allemagne (Francfort, Union européenne)</td></tr>
-                    <tr><th scope="row">WhatsApp (Meta)</th><td>Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les codes.</td><td><span class="reserve r-in">pays à préciser (PO)</span></td></tr>
-                    <tr><th scope="row">LiveKit</th><td>L'image et le son de la visio, pendant qu'elle a lieu, et sa durée.</td><td>Société américaine&nbsp;; serveur le plus proche de vous</td></tr>
-                    <tr><th scope="row">Resend</th><td>L'adresse e-mail, pour envoyer un code de connexion.</td><td>États-Unis</td></tr>
+                    <tr><th scope="row">Le professionnel</th><td>Le nom, le numéro et les rendez-vous de ses clients, et l'état des messages.</td><td>Dans son espace Rendo</td></tr>
+                    <tr><th scope="row">Render (hébergeur)</th><td>Le site et la base de données&nbsp;: tout ce qui est décrit plus haut.</td><td>Allemagne (Francfort, Union européenne)</td></tr>
+                    <tr><th scope="row">Meta (WhatsApp)</th><td>Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les messages d'annulation. Meta les garde 30 jours au plus.</td><td>Société américaine&nbsp;; serveurs aux États-Unis et dans d'autres pays</td></tr>
+                    <tr><th scope="row">LiveKit (visio)</th><td>L'image et le son de la visio, seulement pendant qu'elle a lieu, et sa durée.</td><td>Société américaine&nbsp;; la visio passe par le serveur le plus proche</td></tr>
+                    <tr><th scope="row">Resend (e-mails)</th><td>L'adresse e-mail du professionnel, pour lui envoyer un code de connexion.</td><td>États-Unis <span class="small muted">(«&nbsp;Irlande (Union européenne)&nbsp;» si le domaine d'envoi y est créé, ticket 028)</span></td></tr>
                     <tr><th scope="row">Google</th><td>Seulement si le professionnel choisit «&nbsp;Continuer avec Google&nbsp;»&nbsp;: son nom et son adresse e-mail.</td><td>États-Unis</td></tr>
-                    <tr><th scope="row">Service de notification du téléphone</th><td>Les notifications du professionnel, chiffrées.</td><td><span class="reserve r-in">à préciser (architecte)</span></td></tr>
+                    <tr><th scope="row">Service de notification du téléphone ou du navigateur (Google, Apple, Microsoft ou Mozilla)</th><td>Les notifications du professionnel, chiffrées&nbsp;: ce service ne peut pas les lire.</td><td>États-Unis</td></tr>
                   </tbody>
                 </table>
-                <div class="encadre"><h3 class="t3">La visio</h3><p>Elle n'est jamais enregistrée, ni l'image ni le son. Rendo compte seulement sa durée. Rendo ne peut pas empêcher l'autre personne de filmer son propre écran.</p></div>
+                <div class="encadre"><h3 class="t3">La visio</h3><p>La visio n'est jamais enregistrée, ni l'image ni le son. Rendo compte seulement sa durée. Rendo ne peut pas empêcher l'autre personne de filmer son propre écran.</p></div>
                 <p>Le professionnel voit l'état des messages WhatsApp envoyés à son client (envoyé, reçu, lu) et sa réponse au rappel.</p>
               </section>
 
               <section class="bloc" aria-labelledby="r5"><h2 class="t2" id="r5">Combien de temps</h2>
                 <ul class="puces">
-                  <li>Les rendez-vous et les fiches des clients&nbsp;: tant que le professionnel garde son compte, ou jusqu'à ce qu'il les efface.</li>
-                  <li>Le compte d'un professionnel&nbsp;: jusqu'à sa suppression. Tout est alors effacé dans l'heure.</li>
-                  <li>Les liens personnels du rappel&nbsp;: ils ne marchent plus après le rendez-vous.</li>
-                  <li>Les codes de connexion&nbsp;: <span class="reserve r-in">{durée} (architecte)</span>.</li>
-                  <li>Les journaux techniques&nbsp;: <span class="reserve r-in">{durée} (architecte)</span>.</li>
+                  <li>Les rendez-vous et les fiches des clients&nbsp;: tant que le professionnel garde son compte, ou jusqu'à ce qu'il efface la fiche.</li>
+                  <li>Le compte d'un professionnel&nbsp;: jusqu'à sa suppression. Tout est alors effacé dans l'heure qui suit.</li>
+                  <li>Les liens personnels des rappels&nbsp;: ils ne marchent plus après le rendez-vous.</li>
+                  <li>Les codes de connexion&nbsp;: valables 5 minutes&nbsp;; seule une empreinte est gardée, effacée dans les 24 heures.</li>
+                  <li>Les journaux techniques, sans numéro complet&nbsp;: effacés au bout de 7 jours.</li>
                   <li>Les copies de secours de notre hébergeur&nbsp;: effacées au bout de 7 jours.</li>
                 </ul>
                 <div class="reserve">Étape 9 (027)&nbsp;: «&nbsp;Le compte d'un client&nbsp;: jusqu'à sa suppression.&nbsp;»</div>
               </section>
 
               <section class="bloc" aria-labelledby="r6"><h2 class="t2" id="r6">Vos droits</h2>
-                <p>Vous pouvez demander à voir vos données, les faire corriger, vous opposer à leur usage ou les faire effacer.</p>
-                <div class="sous"><h3 class="t3">Vous êtes client</h3><p>Demandez-le au professionnel&nbsp;: il peut corriger ou effacer votre fiche dans Rendo. Vous pouvez aussi nous écrire.</p></div>
+                <p>Vous pouvez demander à voir vos données, à les faire corriger ou effacer, et vous opposer à leur usage. C'est gratuit.</p>
+                <div class="sous"><h3 class="t3">Vous êtes client</h3><p>Le professionnel peut effacer votre fiche dans Rendo&nbsp;: demandez-le-lui. Pour voir ou corriger vos données, écrivez-nous.</p></div>
                 <div class="sous"><h3 class="t3">Vous êtes professionnel</h3><p>Corrigez votre nom et votre métier dans Réglages, puis «&nbsp;Votre compte&nbsp;». Vous pouvez aussi y supprimer votre compte.</p><p><a class="lien" href="#">Comment supprimer votre compte</a></p></div>
                 <div class="encadre"><p style="display:flex;gap:.6em;align-items:flex-start"><svg class="ic" aria-hidden="true" style="color:var(--p);margin-block-start:.2em"><use href="#i-mail"/></svg><span>Écrivez-nous à <a class="lien ltr" href="#" style="min-height:auto"><span class="reglage">CONTACT_EMAIL</span></a>. Nous répondons dans les 10 jours.</span></p></div>
-                <div class="reserve">PO&nbsp;: dire que l'on peut aussi s'adresser à la CNDP (avec son adresse) ou non.</div>
+                <p>Si notre réponse ne vous convient pas, vous pouvez vous adresser à la CNDP, sur <a class="lien ltr" href="#" style="min-height:auto">cndp.ma</a>.</p>
               </section>
 
               <section class="bloc" aria-labelledby="r7"><h2 class="t2" id="r7">Cookies</h2>
@@ -225,7 +229,7 @@ figure.large .legende{max-width:110ch}
                   <li>La langue choisie.</li>
                   <li>Votre réservation, gardée une heure au plus pour afficher sa confirmation.</li>
                   <li>Pour le professionnel&nbsp;: l'affichage de l'agenda choisi sur cet appareil, gardé un an.</li>
-                  <li>Pour le professionnel&nbsp;: le nom du client qu'il vient de supprimer, gardé une minute au plus pour afficher la confirmation, puis effacé.</li>
+                  <li>Pour le professionnel&nbsp;: le nom du client qu'il vient de supprimer, gardé une minute au plus, puis effacé.</li>
                 </ul>
               </section>
             </main>
@@ -233,7 +237,7 @@ figure.large .legende{max-width:110ch}
           <footer class="pied"><a class="lien" href="#">Supprimer votre compte</a><a class="lien" href="#">Accueil</a><span class="muted">Rendo</span></footer>
         </div>
       </div>
-      <p class="legende">Le sommaire suit la lecture (la partie en cours est marquée). Le tableau des services n'existe que sur ordinateur&nbsp;; sur téléphone, il devient une carte par service (1d). Les noms des services restent en lettres latines dans les deux langues.</p>
+      <p class="legende">Le sommaire suit la lecture (la partie en cours est marquée). Le tableau des destinataires n'existe que sur ordinateur&nbsp;; sur téléphone, il devient une carte par destinataire (2c), le professionnel en premier. Les noms des services restent en lettres latines dans les deux langues. Le lien «&nbsp;العربية&nbsp;» mène à <code>/ar/confidentialite</code>.</p>
     </figure>
   </div>
 
@@ -245,17 +249,17 @@ figure.large .legende{max-width:110ch}
       <div class="tel"><div class="prod" lang="fr" dir="ltr">
         <header class="hdr"><a class="lien retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Retour aux réglages</a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
         <main class="corps-tel">
-          <div class="bloc"><h1 class="t1">Confidentialité</h1><p class="muted">Mise à jour le 19 décembre 2026.</p><p>Cette page dit quelles données Rendo garde, pourquoi, où elles vont, et comment les faire corriger ou effacer.</p></div>
+          <div class="bloc"><h1 class="t1">Confidentialité</h1><p class="muted">Mise à jour le 19 décembre 2026.</p><p>Cette page dit quelles données Rendo garde, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer.</p></div>
           <section class="bref"><h2 class="t3">En bref</h2><ul>
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Nous gardons le minimum pour vos rendez-vous.</span></li>
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Rien n'est vendu ni utilisé pour de la publicité.</span></li>
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Les visios ne sont jamais enregistrées.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Nous gardons seulement ce qu'il faut pour vos rendez-vous.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Vos données ne sont ni vendues ni utilisées pour de la publicité.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>La visio n'est jamais enregistrée.</span></li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Vous pouvez faire corriger ou effacer vos données.</span></li></ul></section>
           <nav aria-labelledby="som2" class="bloc" style="gap:.1em"><h2 class="t3" id="som2">Sur cette page</h2>
             <a class="lien" href="#">Qui est responsable</a><a class="lien" href="#">Les données gardées</a><a class="lien" href="#">Pourquoi</a><a class="lien" href="#">…</a></nav>
         </main>
       </div></div>
-      <p class="legende">Sans le paramètre «&nbsp;depuis les Réglages&nbsp;» (lien du formulaire C2, de P1, de la page de présentation), l'en-tête montre le logo, qui mène à l'accueil, comme sur ordinateur.</p>
+      <p class="legende">Adresse <code>/confidentialite?depuis=reglages</code>&nbsp;; «&nbsp;Retour aux réglages&nbsp;» mène toujours à <code>/pro/reglages</code>. Sans ce paramètre (lien du formulaire C2, de P1, de la page de présentation), l'en-tête montre le logo, qui mène à l'accueil, comme sur ordinateur.</p>
     </figure>
 
     <figure>
@@ -263,19 +267,20 @@ figure.large .legende{max-width:110ch}
       <div class="tel"><div class="prod" lang="ar" dir="rtl">
         <header class="hdr"><a class="marque" href="#" aria-label="روندو، الصفحة الرئيسية"><svg aria-hidden="true"><use href="#s3"/></svg>روندو</a><a class="lien lang" href="#" lang="fr" hreflang="fr">Français</a></header>
         <main class="corps-tel">
-          <div class="bloc"><h1 class="t1">الخصوصية</h1><p class="muted">آخر تحديث في 19 دجنبر 2026.</p><p>تبيّن هذه الصفحة البيانات التي يحتفظ بها <bdi>Rendo</bdi>، ولماذا، وإلى أين تذهب، وكيف يمكنكم تصحيحها أو حذفها.</p></div>
+          <div class="bloc"><h1 class="t1">الخصوصية</h1><p class="muted">آخر تحديث: 19 دجنبر 2026.</p><p>تبيّن هذه الصفحة البيانات التي يحتفظ بها <bdi>Rendo</bdi>، ولماذا، وإلى أين تذهب، وإلى متى، وكيف يمكنكم تصحيحها أو حذفها.</p></div>
           <section class="bref"><h2 class="t3">باختصار</h2><ul>
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>نحتفظ بالحد الأدنى اللازم لمواعيدكم.</span></li>
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>لا نبيع أي شيء ولا نستعمله للإشهار.</span></li>
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>مكالمات الفيديو لا تُسجَّل أبدًا.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>نحتفظ فقط بما يلزم لمواعيدكم.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>لا تُباع بياناتكم ولا تُستعمل للإشهار.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>مكالمة الفيديو لا تُسجَّل أبدًا.</span></li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>يمكنكم طلب تصحيح بياناتكم أو حذفها.</span></li></ul></section>
           <section class="bloc"><h2 class="t2">من المسؤول</h2>
-            <p>يُصدر <bdi>Rendo</bdi> من طرف <span class="reglage">PRIVACY_CONTROLLER_NAME</span>.</p>
+            <p><bdi>Rendo</bdi> من إصدار <span class="reglage">PRIVACY_CONTROLLER_NAME</span>، المسؤول عن هذه الخدمة.</p>
             <p>لأي سؤال عن بياناتكم، راسلونا على <span class="reglage ltr">CONTACT_EMAIL</span>.</p>
+            <p>المهني الذي تحجزون عنده يرى بياناتكم ويمكنه حذف بطاقتكم. يحتفظ بها <bdi>Rendo</bdi> لحسابه ولا يستعملها إلا للخدمة الموصوفة هنا.</p>
           </section>
         </main>
       </div></div>
-      <p class="legende">Interligne plus grand, adresse e-mail de gauche à droite, isolée. Le nom du responsable s'écrit tel qu'il est saisi dans le réglage (lettres latines ou arabes).</p>
+      <p class="legende">Adresse <code>/ar/confidentialite</code>&nbsp;; le lien «&nbsp;Français&nbsp;» mène à <code>/confidentialite</code>. Interligne plus grand, adresse e-mail de gauche à droite, isolée. Le nom du responsable s'écrit tel qu'il est saisi dans le réglage (lettres latines ou arabes).</p>
     </figure>
 
     <figure>
@@ -285,15 +290,15 @@ figure.large .legende{max-width:110ch}
         <main class="corps-tel">
           <section class="bloc"><h2 class="t2">Où vont vos données</h2>
             <dl class="cartes">
-              <div class="carte"><dt>Render</dt><dd>Le site et la base de données&nbsp;: tout ce qui est décrit plus haut.</dd><dd class="lieu">Allemagne (Francfort, Union européenne)</dd></div>
-              <div class="carte"><dt>WhatsApp (Meta)</dt><dd>Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les codes.</dd><dd class="lieu"><span class="reserve r-in">pays à préciser (PO)</span></dd></div>
-              <div class="carte"><dt>LiveKit</dt><dd>L'image et le son de la visio, pendant qu'elle a lieu, et sa durée.</dd><dd class="lieu">Société américaine&nbsp;; serveur le plus proche de vous</dd></div>
+              <div class="carte"><dt>Le professionnel</dt><dd>Le nom, le numéro et les rendez-vous de ses clients, et l'état des messages.</dd><dd class="lieu">Dans son espace Rendo</dd></div>
+              <div class="carte"><dt>Render (hébergeur)</dt><dd>Le site et la base de données&nbsp;: tout ce qui est décrit plus haut.</dd><dd class="lieu">Allemagne (Francfort, Union européenne)</dd></div>
+              <div class="carte"><dt>Meta (WhatsApp)</dt><dd>Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les messages d'annulation. Meta les garde 30 jours au plus.</dd><dd class="lieu">Société américaine&nbsp;; serveurs aux États-Unis et dans d'autres pays</dd></div>
             </dl>
-            <p class="small muted">… Resend, Google, service de notification (comme sur ordinateur)</p>
+            <p class="small muted">… LiveKit, Resend, Google, service de notification (comme sur ordinateur)</p>
           </section>
         </main>
       </div></div>
-      <p class="legende">Pas de tableau sur téléphone (il obligerait à faire défiler de côté)&nbsp;: une carte par service, «&nbsp;Où&nbsp;» en dernier, en gris.</p>
+      <p class="legende">Pas de tableau sur téléphone (il obligerait à faire défiler de côté)&nbsp;: une carte par destinataire, le professionnel en premier, «&nbsp;Où&nbsp;» en dernier, en gris.</p>
     </figure>
 
     <figure>
@@ -302,7 +307,7 @@ figure.large .legende{max-width:110ch}
         <header class="hdr" style="padding:.4em .6em"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien lang" href="#" lang="ar">العربية</a></header>
         <main class="corps-tel" style="padding:.6em">
           <div class="bloc"><h1 class="t1">Confiden&shy;tialité</h1><p class="muted">Mise à jour le 19 décembre 2026.</p></div>
-          <section class="bref" style="padding:.6em"><h2 class="t3">En bref</h2><ul><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Nous gardons le minimum pour vos rendez-vous.</span></li></ul></section>
+          <section class="bref" style="padding:.6em"><h2 class="t3">En bref</h2><ul><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Nous gardons seulement ce qu'il faut pour vos rendez-vous.</span></li></ul></section>
         </main>
       </div></div>
       <p class="legende">Le lien de langue passe sous le logo. Les longs mots se coupent par un trait d'union&nbsp;; rien ne déborde.</p>

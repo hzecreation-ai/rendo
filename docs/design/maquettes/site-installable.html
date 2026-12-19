@@ -69,9 +69,27 @@ figure.large .legende{max-width:110ch}
 .app.theme .ico-app svg{width:38px;height:38px}
 .ios{background:linear-gradient(170deg,#6C4F7A,#24324A);min-height:612px;padding:30px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px 12px;align-content:start}
 .ios .ico-app{border-radius:14px;width:60px;height:60px}
-.ecran-demarrage{background:#F6F1E9;min-height:640px;display:grid;place-items:center}
-.ecran-demarrage .rond{width:160px;height:160px;border-radius:50%;background:#F6F1E9;display:grid;place-items:center}
-.ecran-demarrage svg{width:110px;height:110px}
+/* Écran de démarrage : le symbole exactement au centre, le nom sous le centre (il ne fait pas bouger le symbole) */
+.tel.demar{width:300px}
+.ecran-demarrage{position:relative;background:#F6F1E9;height:600px;overflow:hidden}
+.ecran-demarrage .symb{position:absolute;left:50%;top:50%;width:93px;height:93px;transform:translate(-50%,-50%)}
+.ecran-demarrage .nom{position:absolute;left:0;right:0;top:calc(50% + 46px + 20px);text-align:center;font:600 37px/1 Georgia,"Times New Roman",serif;color:#2A1830;direction:ltr;letter-spacing:.01em}
+.ecran-demarrage .nom.sys{font:500 22px/1.2 system-ui,Roboto,"Segoe UI",sans-serif}
+.ecran-demarrage .icone-sys{position:absolute;left:50%;top:50%;width:150px;height:150px;transform:translate(-50%,-50%);border-radius:50%;background:#F6F1E9;display:grid;place-items:center}
+.ecran-demarrage .icone-sys svg{width:93px;height:93px}
+.ecran-demarrage .icone-chrome{position:absolute;left:50%;top:50%;width:96px;height:96px;transform:translate(-50%,-50%);border-radius:50%;background:#F6F1E9;box-shadow:0 0 0 1px #E4DCE6;display:grid;place-items:center}
+.ecran-demarrage .icone-chrome svg{width:64px;height:64px}
+.sequence{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.sequence .fleche{font:600 22px system-ui,sans-serif;color:#55555D}
+.mini-legende{font:600 13px/1.3 system-ui,sans-serif;color:#26262B;margin:0 0 6px;max-width:300px}
+/* Mesures de l'image de démarrage (1 px = 1 dp) */
+.mesure{position:relative;width:320px;height:320px;background:repeating-conic-gradient(#F6F1E9 0 25%,#EFE8DC 0 50%) 0 0/16px 16px;border:1px dashed #8A6A00}
+.mesure .symb{position:absolute;left:104px;top:104px;width:112px;height:112px;outline:1px dashed #24508C}
+.mesure .nom{position:absolute;left:0;right:0;top:240px;text-align:center;font:600 44px/30px Georgia,"Times New Roman",serif;height:30px;color:#2A1830;direction:ltr}
+.mesure .nom span{outline:1px dashed #24508C}
+.mesure .cote{position:absolute;font:600 11px/1.2 system-ui,sans-serif;color:#132B4D;background:#E7F0FB;border-radius:4px;padding:1px 4px;white-space:nowrap}
+.mesure .croix{position:absolute;left:160px;top:0;bottom:0;border-inline-start:1px dotted #B0144A}
+.mesure .croix2{position:absolute;top:160px;left:0;right:0;border-block-start:1px dotted #B0144A}
 .mini{width:300px;border:10px solid #1F1F24;border-radius:28px 28px 0 0;border-block-end:0;overflow:hidden}
 .mini .barre{min-height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;border-block-start:1px solid rgba(0,0,0,.06);font:600 15px/1.2 system-ui,sans-serif}
 .tableau{border-collapse:collapse;background:#fff;font-size:.9375rem;max-width:1180px}
@@ -98,14 +116,14 @@ figure.large .legende{max-width:110ch}
 </svg>
 
 <div class="planche">
-  <p class="bandeau" role="note"><strong>Maquette de la page «&nbsp;hors ligne&nbsp;» et de ce que montre l'appli installée (ticket 023, et 025 pour l'appli Android), à valider avant de les construire.</strong>Quand le téléphone n'a plus internet et qu'on ouvre une page de Rendo, cette page s'affiche à la place d'un écran d'erreur du navigateur. Elle est aux couleurs de Rendo (crème et prune), en français et en arabe à la fois. Tu vois aussi l'icône sous laquelle «&nbsp;Rendo&nbsp;» s'affiche, l'écran de démarrage de l'appli et la couleur de la barre du haut du téléphone. Les écrans gris ou bleus (fond d'écran, autres applis) sont dessinés par le téléphone, pas par nous. Ce que tu valides&nbsp;: la page hors ligne (question 1) et ce que l'installation montre.</p>
+  <p class="bandeau" role="note"><strong>Maquette de la page «&nbsp;hors ligne&nbsp;» et de ce que montre l'appli installée (ticket 023, et 025 pour l'appli Android). Validée par le porteur le 2026-12-19 (décision 52), avec le nom «&nbsp;Rendo&nbsp;» sous le logo sur l'écran de démarrage (planche 2b).</strong>Quand le téléphone n'a plus internet et qu'on ouvre une page de Rendo, cette page s'affiche à la place d'un écran d'erreur du navigateur. Elle est aux couleurs de Rendo (crème et prune), en français et en arabe à la fois. Tu vois aussi l'icône sous laquelle «&nbsp;Rendo&nbsp;» s'affiche, l'écran de démarrage de l'appli et la couleur de la barre du haut du téléphone. Les écrans gris ou bleus (fond d'écran, autres applis) sont dessinés par le téléphone, pas par nous. Ce que tu valides&nbsp;: la page hors ligne (question 1) et ce que l'installation montre.</p>
   <header>
     <h1>Site installable&nbsp;: page «&nbsp;hors ligne&nbsp;», icône, écran de démarrage, barre du haut (tickets 023 et 025)</h1>
     <p class="chapeau">Identité du produit «&nbsp;Carnet&nbsp;» (<code>identite-du-produit.md</code>, <code>logo.md</code>), titres en Georgia&nbsp;: la page hors ligne n'utilise <strong>aucune police téléchargée</strong>, puisqu'elle doit s'afficher sans réseau. Fiche&nbsp;: <code>site-installable.md</code>.</p>
   </header>
 
   <h2 class="section">1. La page «&nbsp;hors ligne&nbsp;»</h2>
-  <p class="section-note">Une seule page, gardée dans le téléphone, la même pour tout le monde (professionnel et client). Le français puis l'arabe&nbsp;: la page ne sait pas quelle langue la personne utilisait. Une action&nbsp;: «&nbsp;Réessayer&nbsp;», proposée dans chaque langue. Dès que la connexion revient, la page demandée s'ouvre toute seule.</p>
+  <p class="section-note">Une seule page, écrite dans le petit programme du site qui tourne en arrière-plan (rien d'autre n'est gardé dans le téléphone), la même pour tout le monde (professionnel et client). Le français puis l'arabe&nbsp;: la page ne sait pas quelle langue la personne utilisait. Une action&nbsp;: «&nbsp;Réessayer&nbsp;», proposée dans chaque langue. Dès que la connexion revient, la page demandée s'ouvre toute seule.</p>
   <div class="rangee">
     <figure>
       <figcaption>1a. Téléphone, dans l'appli Android (haut de page)</figcaption>
@@ -114,9 +132,9 @@ figure.large .legende{max-width:110ch}
           <header class="hdr"><span class="marque"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span></header>
           <main class="corps">
             <svg class="dessin" aria-hidden="true"><use href="#d-off"/></svg>
-            <section class="bloc" lang="fr" aria-labelledby="o1"><h1 class="t1" id="o1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.</p><p class="muted">Elle s'ouvrira toute seule dès que la connexion revient.</p><button class="btn btn-p btn-block" type="button">Réessayer</button></section>
+            <section class="bloc" lang="fr" aria-labelledby="o1"><h1 class="t1" id="o1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.</p><p class="muted">Elle s'ouvrira toute seule quand la connexion reviendra.</p><button class="btn btn-p btn-block" type="button">Réessayer</button></section>
             <hr class="sep">
-            <section class="bloc" lang="ar" dir="rtl" aria-labelledby="o2"><h2 class="t1" id="o2">لا يوجد اتصال بالإنترنت</h2><p>تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحققوا من شبكة <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.</p><p class="muted">ستُفتح تلقائيًا بمجرد عودة الاتصال.</p><button class="btn btn-p btn-block" type="button">إعادة المحاولة</button></section>
+            <section class="bloc" lang="ar" dir="rtl" aria-labelledby="o2"><h2 class="t1" id="o2">لا يوجد اتصال بالإنترنت</h2><p>تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحقّقوا من الـ <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.</p><p class="muted">ستُفتح تلقائيًا عند عودة الاتصال.</p><button class="btn btn-p btn-block" type="button">إعادة المحاولة</button></section>
           </main>
         </div></div>
       <p class="legende">Le logo n'est pas un lien (l'accueil ne s'ouvrirait pas non plus). Le dessin reprend le trait du logo, interrompu en pointillé&nbsp;: «&nbsp;le lien est coupé&nbsp;». Le bloc arabe défile sous le français.</p>
@@ -129,7 +147,7 @@ figure.large .legende{max-width:110ch}
           <header class="hdr"><span class="marque"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span></header>
           <main class="corps">
             <svg class="dessin" aria-hidden="true"><use href="#d-off"/></svg>
-            <section class="bloc" lang="fr"><h1 class="t1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.</p><p class="muted">Elle s'ouvrira toute seule dès que la connexion revient.</p>
+            <section class="bloc" lang="fr"><h1 class="t1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.</p><p class="muted">Elle s'ouvrira toute seule quand la connexion reviendra.</p>
               <button class="btn btn-block" type="button" aria-disabled="true">Nouvel essai…</button>
             </section>
             <p class="msg msg-off" role="status"><svg class="ic" aria-hidden="true"><use href="#i-off"/></svg><span>Toujours pas de connexion. Réessayez dans un instant.</span></p>
@@ -160,9 +178,9 @@ figure.large .legende{max-width:110ch}
           <header class="hdr"><span class="marque"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span></header>
           <svg class="dessin" aria-hidden="true" style="display:block;margin:2.5em auto 0"><use href="#d-off"/></svg>
           <div class="deux">
-            <section class="bloc" lang="fr"><h1 class="t1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.</p><p class="muted">Elle s'ouvrira toute seule dès que la connexion revient.</p><p><button class="btn btn-p" type="button">Réessayer</button></p></section>
+            <section class="bloc" lang="fr"><h1 class="t1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.</p><p class="muted">Elle s'ouvrira toute seule quand la connexion reviendra.</p><p><button class="btn btn-p" type="button">Réessayer</button></p></section>
             <div class="vsep" aria-hidden="true"></div>
-            <section class="bloc" lang="ar" dir="rtl"><h2 class="t1">لا يوجد اتصال بالإنترنت</h2><p>تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحققوا من شبكة <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.</p><p class="muted">ستُفتح تلقائيًا بمجرد عودة الاتصال.</p><p><button class="btn btn-p" type="button">إعادة المحاولة</button></p></section>
+            <section class="bloc" lang="ar" dir="rtl"><h2 class="t1">لا يوجد اتصال بالإنترنت</h2><p>تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحقّقوا من الـ <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.</p><p class="muted">ستُفتح تلقائيًا عند عودة الاتصال.</p><p><button class="btn btn-p" type="button">إعادة المحاولة</button></p></section>
           </div>
         </div>
       </div>
@@ -190,12 +208,6 @@ figure.large .legende{max-width:110ch}
     </figure>
 
     <figure>
-      <figcaption>2b. Écran de démarrage de l'appli Android</figcaption>
-      <div class="tel"><div class="ecran-demarrage" aria-hidden="true"><span class="rond"><svg><use href="#s3"/></svg></span></div></div>
-      <p class="legende">Fond crème <code>#F6F1E9</code>, symbole prune au centre (9,5:1). Pas de texte&nbsp;: Android n'en met pas sur cet écran, et il ne dure qu'un instant. Ensuite s'ouvre l'agenda, ou la connexion (P1) si la session a expiré.</p>
-    </figure>
-
-    <figure>
       <figcaption>2c. iPhone&nbsp;: site ajouté à l'écran d'accueil</figcaption>
       <div class="tel">
         <div class="ios" aria-hidden="true">
@@ -209,6 +221,42 @@ figure.large .legende{max-width:110ch}
   </div>
 
   <div class="rangee">
+    <figure class="large">
+      <figcaption>2b. Écran de démarrage de l'appli Android&nbsp;: le symbole, et «&nbsp;Rendo&nbsp;» dessous (demande du porteur, décision 52)</figcaption>
+      <div class="sequence">
+        <div>
+          <p class="mini-legende">① Sur certains téléphones récents, une fraction de seconde&nbsp;: l'écran d'Android (icône seule, Android n'accepte pas de nom ici)</p>
+          <div class="tel demar"><div class="ecran-demarrage" aria-hidden="true"><span class="icone-sys"><svg><use href="#s3"/></svg></span></div></div>
+        </div>
+        <span class="fleche" aria-hidden="true">→</span>
+        <div>
+          <p class="mini-legende">② L'écran de Rendo, jusqu'à l'ouverture de l'agenda&nbsp;: le symbole ne bouge pas, le nom apparaît dessous</p>
+          <div class="tel demar"><div class="ecran-demarrage" aria-hidden="true"><svg class="symb"><use href="#s3"/></svg><span class="nom">Rendo</span></div></div>
+        </div>
+        <div style="margin-inline-start:24px">
+          <p class="mini-legende">Pour comparer&nbsp;: site installé depuis Chrome (sans le Play Store), dessiné par Chrome</p>
+          <div class="tel demar"><div class="ecran-demarrage" aria-hidden="true"><span class="icone-chrome"><svg><use href="#s3"/></svg></span><span class="nom sys" style="top:calc(50% + 48px + 18px)">Rendo</span></div></div>
+        </div>
+      </div>
+      <p class="legende">Fond crème <code>#F6F1E9</code>&nbsp;; symbole prune au <strong>centre exact</strong> de l'écran (9,5:1)&nbsp;; dessous, «&nbsp;Rendo&nbsp;» dessiné comme dans le logo complet&nbsp;: Fraunces 600 en tracés, encre prune <code>#2A1830</code> (14,7:1). Ici en Georgia, faute de la police sur ce poste. Toujours «&nbsp;Rendo&nbsp;» en lettres latines, en français comme en arabe (décision 29). Ensuite s'ouvre l'agenda, ou la connexion (P1) si la session a expiré.<br><strong>Limite d'Android, à connaître</strong>&nbsp;: l'écran ① est dessiné par Android lui-même sur certains téléphones récents (Android 12 et plus) et n'accepte que l'icône. Comme le symbole est à la même place sur ① et ②, on voit seulement le nom apparaître. Depuis Chrome (troisième écran), Chrome met lui-même le nom, dans la police du téléphone&nbsp;: on ne peut pas le changer.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>2b bis. L'image de démarrage&nbsp;: mesures (1 px ici = 1 dp)</figcaption>
+      <div class="mesure" aria-hidden="true">
+        <span class="croix"></span><span class="croix2"></span>
+        <svg class="symb"><use href="#s3"/></svg>
+        <div class="nom"><span>Rendo</span></div>
+        <span class="cote" style="left:4px;top:4px">carré 320 × 320 dp, fond transparent</span>
+        <span class="cote" style="left:220px;top:150px">symbole 112 dp</span>
+        <span class="cote" style="left:220px;top:220px">24 dp</span>
+        <span class="cote" style="left:226px;top:278px">capitales 30 dp</span>
+      </div>
+      <p class="legende">Un seul fichier SVG, exporté en PNG pour chaque densité (320 à 1&nbsp;280 px). Le centre du symbole est le centre du carré, donc de l'écran. L'image générée d'office par Bubblewrap (tirée de l'icône) est remplacée par celle-ci <strong>dans le script de fabrication</strong>&nbsp;; l'icône de l'écran d'accueil reste sans le nom.</p>
+    </figure>
+
     <figure>
       <figcaption>2d. La barre du haut du téléphone, dans l'appli</figcaption>
       <div style="display:flex;flex-direction:column;gap:16px">
@@ -235,12 +283,13 @@ figure.large .legende{max-width:110ch}
     <thead><tr><th scope="col">Réglage</th><th scope="col">Valeur proposée</th><th scope="col">Pourquoi</th></tr></thead>
     <tbody>
       <tr><td>Nom, nom court</td><td>Rendo / Rendo</td><td>Le nom du produit (décision 28)&nbsp;; court, jamais coupé sous l'icône.</td></tr>
-      <tr><td>Adresse de départ</td><td><code>/pro</code> (agenda)</td><td>Ticket 023, CA1. Sans session, l'agenda renvoie à la connexion (P1).</td></tr>
+      <tr><td>Identifiant (<code>id</code>), adresse de départ, portée (<code>scope</code>)</td><td><code>/pro</code>, <code>/pro</code> (agenda), <code>/</code></td><td>Ticket 023, CA1. Sans session, l'agenda renvoie à la connexion (P1). Identifiant explicite&nbsp;: changer plus tard l'adresse de départ ne crée pas une «&nbsp;autre&nbsp;» appli. Portée <code>/</code>&nbsp;: les liens internes (confidentialité) restent dans l'appli.</td></tr>
       <tr><td>Affichage</td><td><code>standalone</code></td><td>Sans barre d'adresse, mais avec la barre du téléphone (heure, batterie). Un vrai «&nbsp;plein écran&nbsp;» cacherait l'heure&nbsp;: gênant pour qui gère des rendez-vous.</td></tr>
       <tr><td>Couleur de la barre (<code>theme_color</code>)</td><td><span class="pastille" style="background:#F6F1E9"></span><code>#F6F1E9</code> crème</td><td>Identité du produit au démarrage&nbsp;; ensuite chaque page donne la sienne.</td></tr>
       <tr><td>Fond du démarrage (<code>background_color</code>)</td><td><span class="pastille" style="background:#F6F1E9"></span><code>#F6F1E9</code> crème</td><td>Le symbole prune y garde 9,5:1.</td></tr>
-      <tr><td>Icônes</td><td>192 et 512 (normale et «&nbsp;masquable&nbsp;»), monochrome, 180 pour l'iPhone</td><td>Fichiers listés dans <code>logo.md</code>&nbsp;; le dessin tient dans le cercle central de 66&nbsp;%.</td></tr>
-      <tr><td>Langue</td><td><code>fr</code>, sens <code>auto</code></td><td>Le nom «&nbsp;Rendo&nbsp;» est le même dans les deux langues&nbsp;; un seul manifeste suffit.</td></tr>
+      <tr><td>Icônes</td><td>192 et 512 normales&nbsp;; 512 «&nbsp;masquable&nbsp;» dans un fichier à part&nbsp;; 512 monochrome&nbsp;; 180 pour l'iPhone</td><td>Fichiers listés dans <code>logo.md</code>&nbsp;; le dessin tient dans le cercle central de 66&nbsp;%.</td></tr>
+      <tr><td>Langue</td><td><code>fr</code>, sens <code>ltr</code></td><td>Le nom «&nbsp;Rendo&nbsp;» est le même dans les deux langues&nbsp;; un seul manifeste, en français (PO).</td></tr>
+      <tr><td>Pages reliées au manifeste</td><td><code>/</code>, <code>/ar</code>, P1, <code>/pro/…</code></td><td>Jamais les pages des clients ni les pages communes&nbsp;: Chrome ne propose pas d'installer la page de réservation (architecte).</td></tr>
     </tbody>
   </table>
 </div>

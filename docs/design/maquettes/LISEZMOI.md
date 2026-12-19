@@ -1,8 +1,8 @@
 # Maquettes
 
-## Étape 8 « Notifications, appli Android et confidentialité » — trois maquettes à valider
+## Étape 8 « Notifications, appli Android et confidentialité » — trois maquettes validées
 
-*Préparé par le designer le 2026-12-19. Statut : **à valider par toi**. Les textes sont des propositions du designer, **à fixer par le product-owner** (pour la confidentialité, c'est lui qui écrit le texte final) ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code. Aucune police n'est téléchargée dans ces maquettes.*
+*Préparé par le designer le 2026-12-19. Statut : **validées par le porteur le 2026-12-19 (décision 52)** : « oui pour tout sauf pour l'écran de démarrage, je veux que le nom Rendo apparaisse aussi sous le logo ». Retouches faites le même jour (versions 2) : **nom « Rendo » sous le symbole sur l'écran de démarrage** (planche 2b de `site-installable.html`, avec la limite d'Android expliquée) ; **date entière** dans chaque notification, jamais « aujourd'hui » ni « demain » (décision du PO) ; corrections du PO et de l'architecte (deux adresses pour la confidentialité, texte final du PO). Les textes exacts sont dans les tickets 023, 024, 025 et 037 ; l'arabe doit être relu par une personne de langue maternelle arabe avant la fusion. Le texte ci-dessous est celui présenté avant la validation.*
 
 ### En bref
 - **Sans réseau** : quand une page de Rendo ne peut pas s'ouvrir, une page simple s'affiche à la place de l'erreur du navigateur : « Pas de connexion internet », ce qu'il faut vérifier, et « Réessayer ». Dès que le réseau revient, la page demandée s'ouvre toute seule. Elle est **aux couleurs de Rendo**, en **français et en arabe à la fois** : le téléphone la garde une fois pour toutes, sans savoir à quel professionnel ni dans quelle langue on était (et sans rien garder de personnel).
@@ -370,4 +370,5 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-18 — étape 7 **validée** par le porteur (« oui », décision 50), avec les cinq réponses par défaut.
 - 2026-12-18 — indicateur de chargement à valider (designer, ticket 046) : `indicateur-de-chargement.md` ; planches 3c de `p7-clients` et 4a de `p8-fiche-client` refaites (écran d'avant + fine barre en haut, plus de squelette) ; lignes « Chargement » de P3, P4, P6, P7, P8, P9 mises à jour. Une question au porteur (direction A ou B ; par défaut A).
 - 2026-12-19 — étape 8 à valider (designer) : `site-installable`, `notifications`, `confidentialite` (tickets 023, 024, 025, 037), avec leurs fiches et quatre questions au porteur ; textes à fixer par le PO.
+- 2026-12-19 — étape 8 **validée par le porteur (décision 52)**, avec le nom « Rendo » sous le logo sur l'écran de démarrage. Versions 2 (designer) : écran de démarrage avec le nom (ce qu'Android permet, mesures de l'image) ; date entière dans les notifications (PO) ; corrections du PO et de l'architecte ; textes renvoyés aux tickets.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.
