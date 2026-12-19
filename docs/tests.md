@@ -1297,6 +1297,21 @@ Commandes : `pnpm --filter @rdv/db test client-account.int.test.ts` ; `pnpm --fi
 
 Non couvert : état « erreur de lecture » de C7 en e2e ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
 
+### Le client supprime son compte depuis C7 (ticket 027-c) ; codes WhatsApp effacés par empreinte (BUG-019)
+Commandes : `pnpm --filter @rdv/db test client-account-deletion.int.test.ts account-deletion.int.test.ts verification-identifier.test.ts` ; `pnpm --filter @rdv/web test delete-client-account-flow.test.ts whatsapp-code.int.test.ts` ; e2e `supprimer-compte-client` (deuxième serveur, `@client-account-on`), non-régression `supprimer-son-compte mes-rendez-vous compte-client-connexion`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027c-01 | une transaction (CA2) | `User` et sessions supprimés ; 10 fiches détachées ; rendez-vous, statut et rappels inchangés ; aucun `Reminder` créé ; panne de la base → rien d'effacé ni détaché | intégration (QA, contre-épreuve : rappels effacés dans la transaction → 1 échec) |
+| T027c-02 | double envoi | deux appels simultanés → `DELETED` + `GONE` ; identifiant mal formé ou inconnu → `GONE`, rien touché | intégration (QA, contre-épreuve : `FOR UPDATE` retiré → 1 échec, 3 fois sur 3) |
+| T027c-03 | compte avec espace pro (décision 33) | `User`, sessions et codes gardés, fiches détachées ; session du navigateur gardée (`DETACHED`) | intégration + unitaire (QA, contre-épreuve : garde `hasProfessional` retirée → 1 échec) |
+| T027c-04 | après (CA3) | cookies effacés ; C7 redemande la connexion ; nouveau code → compte neuf relié de nouveau aux fiches | intégration + e2e |
+| T027c-05 | confirmation (CA1) | jamais en un appui ; focus sur la question ; « Non » et Échap rendent le focus au bouton ; sans JavaScript `?supprimer` ; hors ligne → erreur, rien ne part | e2e (QA, contre-épreuve : focus de la question retiré → 1 échec) |
+| T027c-06 | page `/compte-supprime` | identité du produit, titre focalisé, aucun bouton ni lien dans `main`, axe, fr/ar, 320 px à 200 % ; interrupteur éteint → 404 ; mot réservé | e2e + unitaire |
+| TBUG019-01 | empreinte | même valeur qu'au 027-a (valeur figée) ; codes `phone-number-otp-`/`-reset-` du numéro prouvé et déclaré effacés, un autre numéro gardé ; code réellement rangé par Better Auth effacé avec le compte client | unitaire + intégration (QA : valeur figée et test Better Auth ajoutés ; contre-épreuves : numéro cherché en clair → 3 échecs ; clé changée → 1) |
+
+Non couvert : effacement planifié sans `BETTER_AUTH_SECRET` (BUG-022) ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

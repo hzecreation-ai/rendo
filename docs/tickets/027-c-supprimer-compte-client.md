@@ -1,6 +1,6 @@
 # Ticket 027-c — Le client supprime son compte (depuis « Mes rendez-vous », écran C7)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -146,7 +146,57 @@ les 6 tests C7 × 4 navigateurs verts, avec `compte-client-connexion` et `suppri
 - Arabe à faire relire par une personne de langue maternelle (fiche).
 - Non vérifié sur l'appareil de test (téléphone du porteur).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert**. Données justes (une transaction, verrou, rien sur les rendez-vous ni les rappels, compte pro gardé), écran conforme ; deux remarques importantes à trancher avant 040, pas avant la fusion.
+
+### Suite complète
+- `pnpm check` : vert (format, lint, types, build) ; 2 379 tests unitaires et d'intégration (domain 563, db 323, web 971, i18n 215, integrations 165, jobs 48, outils 94), 0 échec. Tests ajoutés par la QA : `@rdv/db` 30/30 et `whatsapp-code.int.test.ts` 19/19 sur les fichiers concernés.
+- e2e (`E2E_PORT=3871`) `supprimer-compte-client supprimer-son-compte mes-rendez-vous compte-client-connexion` : 205 réussis, 5 sautés, 2 échecs par dépassement de temps sur `webkit-phone-views-off` (`mes-rendez-vous` : « CA3 … introuvable » et « arabe, 1280 px ») ; rejoués seuls 3 fois : 24/24 verts. Instabilité de charge (plusieurs agents compilent), pas du ticket.
+
+### Critères d'acceptation
+- CA1 : ✅ e2e (deux temps, focus sur la question, « Non » et Échap rendent le focus au bouton, sans JavaScript `?supprimer`) ; textes fr et ar conformes au tableau (JSON et captures).
+- CA2 : ✅ `client-account-deletion.int.test.ts` (10 professionnels, rendez-vous et rappels identiques avant et après, aucun `Reminder` créé, panne → rien de changé) + e2e (2 fiches, 2 réservés, 4 rappels prévus, aucun message WhatsApp).
+- CA3 : ✅ cookies effacés (`clearAuthCookies` : code de P11 déplacé tel quel, comportement de P11 inchangé, `supprimer-son-compte` vert) ; C7 redemande la connexion ; compte neuf relié de nouveau (intégration + e2e). Pas de `cookieCache` dans Better Auth : les sessions effacées en base ne valent plus nulle part.
+- CA4 : ⚠️ le compte vient toujours de la session (`getSessionUser`, aucun champ du formulaire) ✅ ; mais un professionnel connecté **accède** à l'action (voir « Important » 1), comme le veut la décision du 2026-12-15 qui remplace en partie ce critère.
+- CA5 : ✅ interrupteur relu dans l'action et dans la page (`/compte-supprime` → 404 éteint, e2e) ; Chromium et WebKit, fr et ar, axe ; captures à valider par le porteur.
+- Mot réservé `compte-supprime` : ✅ (`slug.ts` + test).
+
+### Conditions de vérification
+- Identité du produit (`singleThemeOf` = `brand`) : ✅ ; police à 200 % à 320 px : ✅ (rien de coupé, e2e et captures) ; téléphone et ordinateur : ✅ (captures) ; hors ligne : ✅ (rien ne part, `role="alert"`) ; double envoi : ✅ ; chargement : ✅ (« Suppression… », `aria-busy`) ; fr/ar droite à gauche : ✅ ; 10 professionnels : ✅ ; clavier : ✅ ; thème sombre : hors V1.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+1. **Compte qui porte un espace pro (point ouvert du développeur, pour l'architecte)**. Aujourd'hui (avant 040), un professionnel connecté ouvre C7 (`requireClientAccountUser` accepte toute session), voit « Supprimer mon compte » et, après « Oui », lit « Votre compte est supprimé » alors que rien n'est effacé (`DETACHED`, 0 fiche). Après 040, les fiches détachées seront **reliées de nouveau** à la session suivante par `syncClientAccountLinks` (même numéro prouvé) : l'action n'a alors qu'un effet passager, sous un message faux. Avis QA : c'est un vrai problème, mais pas pour cette PR (interrupteur éteint, aucune donnée perdue, aucun pro n'a encore de numéro prouvé). À trancher **avant 040** par l'architecte et le PO. Proposition : appliquer CA4 à la lettre (pas de bouton, action refusée quand le `User` porte un `Professional`) plutôt qu'ajouter au modèle une marque « ne plus relier ».
+2. **BUG-019 côté tâche planifiée** : sans `BETTER_AUTH_SECRET`, l'échec est silencieux ou illisible. BUG-022 créé (voir la fiche BUG-019).
+
+Mineur :
+- Coupures de mots à 320 px et 200 % : « Supprime/r votre compte ? » (titre de l'encadré) et « Suppre/ssion… » (bouton), à cause de `overflow-wrap:anywhere` sans césure. Rien n'est caché, mais `hyphens-auto` sur le titre (comme « Vos ren-dez-vous ») serait plus lisible. Même défaut déjà présent sur C7 (« mathématiqu/es », 027-b).
+- `mes-rendez-vous/page.tsx` : l'import relatif de `DeleteClientAccountSection` est placé avant les imports de paquets.
+- Échap ferme l'encadré même quand le focus est ailleurs sur la page (écouteur sur `document`).
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA (commit `test(027-c, BUG-019) : …`)
+- `verification-identifier.test.ts`, « valeur figée (BUG-019) » : empreinte égale à celle de la version du 027-a.
+- `whatsapp-code.int.test.ts` : un code réellement rangé par Better Auth (plugin « numéro de téléphone ») est effacé par `deleteClientAccount`.
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- Garde `hasProfessional` retirée → « décision 33 » échoue.
+- `FOR UPDATE` retiré → « deux envois simultanés » échoue (3 fois sur 3).
+- Rappels effacés dans la transaction → « CA2 » échoue.
+- Numéro cherché en clair au lieu de l'empreinte → les 2 tests BUG-019 de `@rdv/db` et le test Better Auth échouent.
+- Clé de l'empreinte changée → « valeur figée » échoue.
+- Focus de la question retiré (build e2e) → e2e « CA1 à CA3 » échoue (`toBeFocused`).
+
+### Non vérifié
+- **Non vérifié sur l'appareil de test** (téléphone du porteur), ni au lecteur d'écran réel.
+- Arabe : relecture par une personne de langue maternelle toujours à faire.
+- Captures relues par la QA (fr/ar, téléphone, ordinateur, 320 px à 200 %), **à valider par le porteur**.
 
 ## Recette PO (JJ/MM/AAAA)
 

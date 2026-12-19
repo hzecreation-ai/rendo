@@ -1,6 +1,6 @@
 # BUG-019 — L'effacement d'un compte ne retrouve pas les codes WhatsApp en cours (identifiant mal formé)
 
-- **Statut** : en revue (corrigé dans la branche `feature/027-c-supprimer-compte-client`)
+- **Statut** : revue + QA verte (19/12/2026) (corrigé dans la branche `feature/027-c-supprimer-compte-client`)
 - **Gravité** : mineure (un code dure 5 minutes et la purge quotidienne l'efface ; rien d'exploitable)
 - **Trouvé le** : 19/12/2026, par la QA du ticket 027-a (lecture de code, non reproduit)
 - **Tickets liés** : 036 (effacement du compte du professionnel), 027-a (plugin « numéro de téléphone »), 027-c (suppression du compte client), 040
@@ -55,4 +55,30 @@ Complément du 19/12/2026 (QA) : depuis l'ADR 005, complément 3, l'identifiant 
 Point d'attention : sans `BETTER_AUTH_SECRET` en production, l'effacement planifié échoue (refus voulu) ; à poser
 quand la tâche planifiée sera activée (ticket « Passer la recette en payant »).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert**. Les deux effacements (compte pro planifié, compte client) retrouvent `phone-number-otp-` et `phone-number-reset-` par l'empreinte, avec la même clé que la connexion. Reste un manque de robustesse si la clé manque à la tâche planifiée (BUG-022).
+
+### Suite complète
+- `pnpm check` vert (voir la fiche 027-c) ; `account-deletion.int.test.ts`, `client-account-deletion.int.test.ts`, `verification-identifier.test.ts` : 30/30.
+
+### Vérifications
+- Déplacement de `verificationIdentifierHasher` vers `@rdv/db` : code identique à celui de `apps/web` sur `develop` (seuls les commentaires changent) ; **valeur figée** ajoutée par la QA : même empreinte qu'au 027-a. `@rdv/db` ne lit aucune variable : la clé vient de l'appelant (site : `process.env.BETTER_AUTH_SECRET`, même source que `auth/server.ts` ; tâche : `process.env`).
+- Effacement pro (`eraseAccountForJob`) : numéro prouvé et numéro déclaré, `otp` et `reset`, par empreinte ; un autre numéro gardé ✅. Effacement client (`deleteClientAccount`) : idem ✅. Test QA de bout en bout : un code réellement émis par Better Auth est effacé avec le compte client ✅.
+- `render.yaml` : `BETTER_AUTH_SECRET` ajouté par `fromService` au bloc commenté de `rendo-recette-jobs` ✅.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- **Clé absente dans la tâche planifiée : échec silencieux ou illisible** → BUG-022. Le bloc de `render.yaml` ne pose pas `NODE_ENV`, et `run-job.mjs` passe par Vite, qui met `NODE_ENV=development` quand il est vide : sans la clé, la clé locale est prise **sans erreur** et les codes restent (retour de ce bug, en silence). Avec `NODE_ENV=production`, l'erreur est levée mais journalisée « Error » seulement (`describeError` ne garde que le nom), et plus aucun compte n'est effacé tant que la variable manque. Sans effet aujourd'hui (tâche planifiée non activée) ; à corriger avant de l'activer.
+
+Mineur :
+- (aucun)
+
+### Contre-épreuves
+- Numéro cherché en clair → 3 tests échouent ; clé de l'empreinte changée → « valeur figée » échoue. Annulées, `git diff` vide.
+
+### Non vérifié
+- Comportement réel chez Render (tâche planifiée non activée).
