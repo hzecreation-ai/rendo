@@ -21,6 +21,12 @@ describe("empreinte des identifiants de vérification", () => {
     expect(digest).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
+  it("valeur figée (BUG-019) : même empreinte qu'au ticket 027-a, quand la fonction était dans `apps/web`", async () => {
+    // Valeur calculée avec la version du 027-a (`apps/web/src/auth/verification-identifier.ts` sur `develop`) : si
+    // elle change, les codes rangés par le site ne sont plus retrouvés par l'effacement des comptes.
+    expect(await hashOf(OTP)).toBe("PYjTxeTYU0yWgud-boaReZ_5fLPymVZk5_lWdFz6wyQ");
+  });
+
   it("deux numéros, deux empreintes ; le préfixe compte aussi", async () => {
     expect(await hashOf(OTP)).not.toBe(await hashOf("phone-number-otp-+212612345679"));
     expect(await hashOf(OTP)).not.toBe(await hashOf("phone-number-reset-+212612345678"));
