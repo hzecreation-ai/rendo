@@ -347,7 +347,11 @@ function AccountSection({
             <p className="flex min-w-0 flex-col">
               <span className="font-semibold">{labels.phone}</span>
               {/* Numéro entier, de gauche à droite aussi en arabe. */}
-              <span dir="ltr" data-account-phone="" className="text-text-muted [unicode-bidi:isolate]">
+              <span
+                dir="ltr"
+                data-account-phone=""
+                className="self-start text-text-muted [unicode-bidi:isolate]"
+              >
                 {formatClientPhone(phone)}
               </span>
             </p>
@@ -358,7 +362,11 @@ function AccountSection({
             <MailIcon className={iconClasses} />
             <p className="flex min-w-0 flex-col">
               <span className="font-semibold">{labels.email}</span>
-              <span dir="ltr" data-account-email="" className="text-text-muted [unicode-bidi:isolate]">
+              <span
+                dir="ltr"
+                data-account-email=""
+                className="self-start text-text-muted [unicode-bidi:isolate]"
+              >
                 {email}
               </span>
             </p>

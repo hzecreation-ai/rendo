@@ -1,6 +1,6 @@
 # Ticket 027-b — Le client retrouve tous ses rendez-vous (écran C7)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -96,13 +96,30 @@ Aucune.
 
 - 2026-12-15, architecte (décisions 34 et 35) : l'état « compte sans numéro prouvé » de C7 (liste vide, action « Ajouter mon numéro WhatsApp ») est fait au sous-ticket **027-d**, pas ici : un tel compte n'existe qu'à partir de 027-d. Ici, C7 suppose un numéro prouvé (seul cas possible avec 027-a). Laisser la place, dans la mise en page, à une action de plus (027-d) et à une action secondaire (027-e).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
 
-### Fichiers modifiés
+Ce qui est fait :
+- **C7 `/mes-rendez-vous`** (identité du produit) : titre, « Heures du Maroc (GMT) » une seule fois sous le titre (absent quand la liste est vide), « À venir » (tous, le plus proche en haut, fin après maintenant : un annulé y reste jusqu'à son heure de fin, jour barré, « Annulé » non barré), « Passés » (le plus récent en haut, 20 par 20, `?n=`, `CLIENT_HISTORY_PAGE_SIZE` et `readShownCount` comme P8, focus sur la première ligne ajoutée). Chaque ligne est un seul lien `ProgressLink` lu en entier (`rowLabel` / `rowLabelNoProfession` + `rowVideoOpen`). Statut = celui de C4 au même instant (`buildClientAppointmentView`) ; « Visio ouverte » = même règle que l'agenda (`VIDEO_VISIBLE` et fenêtre ouverte), jamais sur un annulé. Ordinateur (≥ 40 em) : mode et statut en colonne à droite ; sous 20 em : pastille, chevron et icônes masqués. États vide, erreur de lecture (encadré + « Réessayer ») et hors ligne (encadré gris).
+- **« Votre compte »** : numéro WhatsApp prouvé, adresse e-mail seulement si prouvée, phrase `account.both` si les deux, « Se déconnecter » (sans confirmation, vers C6). Places laissées en commentaire pour 027-e (ligne « Ajouter mon adresse e-mail »), 027-c (bouton « Supprimer mon compte ») et 027-d (carte du compte sans numéro).
+- **C4 depuis C7 `/mes-rendez-vous/{id}`** (hors de `(produit)`) : nouvelle zone `client-account-appointment` de `page-theme.ts` → thème du professionnel ; contenu de C4 extrait dans `ClientAppointmentScreen`, partagé avec `/rdv/{jeton}` (même affichage, mêmes actions) ; lien « Mes rendez-vous » (`back`, lu `backLabel`) en haut, en `ProgressLink`. Actions par la session : `applyClientReply` et nouveau lien `JOIN_VIDEO` vers C5 inchangé, notification au professionnel comme sur `/rdv`. Aucun lien `MANAGE` créé.
+- **Accès** : `CLIENT_ACCOUNT_VISIBLE` éteint → 404 (liste, rendez-vous, actions) ; sans session → C6 `?retour=` puis retour ; identifiant mal formé, rendez-vous d'un autre compte, fiche sans le numéro prouvé → 404.
+- **Données** (`@rdv/db`, `forClientAccount`) : `listUpcomingAppointments`, `listPastAppointments` (borne de lecture), `findAppointment`, `applyReply`, `createJoinVideoLink`, `getAccountSummary` ; même filtre partout (fiche reliée **et** numéro prouvé). `createJoinVideoLinkForVerifiedAppointment` extrait de `createJoinVideoLinkFromManageLink` (même comportement). Aucune nouvelle fonction exportée (le test des exports est inchangé).
+- **Chargement** : `NavigationProgress` monté dans les deux mises en page ; pas de `loading.tsx`.
+
+Fichiers : `apps/web/src/app/(app)/(produit)/mes-rendez-vous/` (layout, page, actions), `apps/web/src/app/(app)/mes-rendez-vous/[id]/` (layout, page, actions), `apps/web/src/app/(app)/rdv/[token]/page.tsx` (repose sur l'écran commun), `apps/web/src/client-account/` (adresses, logique d'une ligne + tests), `apps/web/src/client-appointment/` (`client-appointment-screen.tsx`, `appointment-status-tag.tsx`, `withNoticeParam`), `apps/web/src/server/` (`client-account-guard.ts`, `client-account-appointment.ts`, `page-theme.ts`, `request-professional.ts` + tests), `apps/web/src/navigation/progress-link.tsx` (commentaire élargi), `apps/web/src/theme-scope-placement.test.ts`, `packages/db/src/` (`client-account.ts`, `client-appointment.ts`, `access-links.ts`, `index.ts` + tests), `packages/i18n/src/messages/{fr,ar}/clientAppointments.json`, `e2e/tests/mes-rendez-vous.spec.ts`, `e2e/tests/captures-027b.spec.ts`, `e2e/tests/helpers/database.ts`.
 
 ### Comment tester
+- `pnpm check` (vert le 19/12 : 2 351 tests unitaires et d'intégration), puis `E2E_PORT=3761 pnpm --filter @rdv/e2e exec playwright test mes-rendez-vous` (36 verts, Chromium et WebKit, téléphone et ordinateur, fr et ar, axe, 320 px et 200 %). Non-régression : `votre-rendez-vous rejoindre-la-visio compte-client-connexion theme-du-professionnel indicateur-de-chargement` (289 verts, 3 sautés comme avant).
+- Captures (non versionnées) : `docs/captures/027-b/`, par `CAPTURES_DIR=… playwright test captures-027b --project=chromium-phone-views-off --project=chromium-desktop-views-off` : liste fr/ar téléphone et ordinateur, 320 px à 200 %, C4 ouvert chez les trois professionnels de démonstration (Argile, Nuit et safran, Encre), état vide. Pas de capture « avant » : l'adresse répondait « introuvable ».
+- En local : `CLIENT_ACCOUNT_VISIBLE=true`, se connecter sur `/connexion` avec le numéro d'une fiche client (faux WhatsApp : code dans le journal ou le dossier `FAKE_WHATSAPP_OUTBOX_DIR`).
 
 ### Points d'attention pour la revue
+- **Professionnel en cours de suppression** : ses rendez-vous disparaissent de C7 tout de suite (comme toutes ses pages côté client : C1, C4 par jeton, C5), alors que la maquette (partie 5) les montrait « annulés, puis disparus à l'effacement ». Choix fait pour ne jamais avoir de ligne qui mène à une page « introuvable ». À confirmer par le PO.
+- **Année** : le jour suit la règle de P8 (`formatClientDay`) : l'année est ajoutée quand elle n'est pas celle d'aujourd'hui (« Vendredi 1 janvier 2027 »), alors que la planche montrait « Lundi 4 janvier » sans année.
+- Un rendez-vous dont la visio reste ouverte après l'heure de fin (30 min) est déjà dans « Passés », avec « Visio ouverte » et le statut de C4 (Réservé/Confirmé).
+- Un groupe vide (« À venir » sans rendez-vous, ou « Passés ») n'est pas affiché ; les deux vides : l'état vide.
+- `.env.local` absent de ce worktree : non nécessaire aux tests (ni lu ni créé).
+- Non vérifié : appareil réel (Android, iPhone), TalkBack/VoiceOver, mode sombre forcé ; l'état « erreur de lecture » n'a pas de test de bout en bout (base injoignable difficile à simuler) ; arabe à faire relire par une personne de langue maternelle.
 
 ## Revue + QA (JJ/MM/AAAA)
 
