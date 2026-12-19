@@ -14,7 +14,6 @@ import { type FormEvent, useActionState, useEffect, useRef, useState } from "rea
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
 import { type WhatsAppCodeLabels, WhatsAppCodeFormView } from "../../../../../auth-code/whatsapp-code-form";
 import type { WhatsAppCodeBoxError } from "../../../../../auth-code/whatsapp-code-state";
-import { PRO_RETURN_PARAM } from "../../../../../auth/pro-return-path";
 import { useIsBarSticky, useIsOnline } from "../../../../../components/browser-state";
 import { sentText, useSendFailureSafeAction } from "../../../../../components/send-failure";
 import { Button, buttonClassName } from "../../../../../components/ui/button";
@@ -135,7 +134,7 @@ export function ProfileForm({
   isBackFromSlots = false,
   provenPhone,
   isProveOnce = false,
-  returnPath,
+  returnField,
 }: {
   labels: ProfileLabels;
   initialState: ProfileFormState;
@@ -145,8 +144,11 @@ export function ProfileForm({
   provenPhone?: string;
   /** Ticket 040-a, CA5 : compte qui n'a qu'un numéro déclaré, à prouver une fois (encadré `proveOnce`). */
   isProveOnce?: boolean;
-  /** Ticket 040-a, CA5 : page demandée au départ, rouverte après la preuve. */
-  returnPath?: string;
+  /**
+   * Ticket 040-a, CA5 : page demandée au départ, rouverte après la preuve (champ caché ; nom et valeur donnés par la
+   * page, le module des adresses de retour lisant la base).
+   */
+  returnField?: { name: string; value: string };
 }) {
   const [state, formAction, isPending] = useActionState(
     useSendFailureSafeAction(saveProfileAction, toProfileFailed),
@@ -258,7 +260,7 @@ export function ProfileForm({
   // Champs cachés communs aux deux temps : retour depuis P3 (ticket 010), page demandée (ticket 040-a, CA5).
   const hiddenFields: Record<string, string> = {
     ...(isBackFromSlots ? { [BACK_FROM_SLOTS_PARAM]: BACK_FROM_SLOTS_VALUE } : {}),
-    ...(returnPath ? { [PRO_RETURN_PARAM]: returnPath } : {}),
+    ...(returnField ? { [returnField.name]: returnField.value } : {}),
   };
 
   const phoneErrorId = errors.phone ? `${FIELD_IDS.phone}-error` : undefined;

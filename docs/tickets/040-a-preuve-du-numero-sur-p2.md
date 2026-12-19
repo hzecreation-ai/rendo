@@ -99,16 +99,40 @@ Aucune.
 
 - 2026-12-19, PO (report de la décision de l'architecte du 2026-12-19, fiche 027-a, partie « Décisions », point 2 « sur la revue + QA ») : **la limite par adresse IP sur 24 h vaut 15, et non 50**. Elle remplace le « 50 / 24 h » du point 2 ci-dessus (CA7 corrigé). Valeurs en vigueur, communes à C6, C7, P1, P2 et P9, reprises sans changement : par adresse IP 10 / 15 min et **15 / 24 h** ; par numéro 3 / 15 min et 10 / 24 h ; plafond général 50 / 24 h (`WA_AUTH_DAILY_CAP`), dont 10 au plus vers l'étranger. Ordre des contrôles fixé par l'architecte : IP 15 min → IP 24 h → numéro 15 min → numéro 24 h → part « étranger » → plafond général ; le premier refus arrête la suite et ne consomme aucun compteur placé après lui. Règle durable citée par l'architecte : « limite IP sur 24 h ≤ 30 % du plafond général par défaut ». Pour P2, l'ordre complet devient : format → ces limites → contrôle « déjà pris » → envoi ; le plafond général atteint ouvre le chemin du CA7 bis, les limites par adresse IP et par numéro gardent `tooManyRequests`. Registre : S-068 mis à jour.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Branche partie de `feature/027-d-compte-client-email` (`attachProvenPhone` et son moteur réutilisés, non réécrits).
+
+**Interrupteur** `PRO_WHATSAPP_LOGIN_VISIBLE` (`server/feature-flags.ts`, éteint par défaut, `true` exact pour l'allumer), relu par la garde des pages `/pro/…`, par P2 et par son action. Éteint : P2 et la mise en route exactement comme au 009 (même code, `runProfileStep`).
+
+**Allumé** :
+- Premier « Continuer » (`pro-profile/phone-proof-flow.ts`, `runPhoneProofStep`) : format (`validateProfile`, donc `parseProMobile`) → nom, métier et lien enregistrés **sans numéro** (`saveProfessionalProfile` accepte maintenant un numéro absent : ni contrôle « déjà pris » ni écriture) → `attachProvenPhone` (limites, « déjà pris », envoi) → second temps sur le même écran (écran du code commun, `WhatsAppCodeFormView`, titre focalisé, « Étape 1 sur 2 » gardé, aperçu gardé sur ordinateur).
+- Second temps : `runCodeStep` avec `attachProvenPhoneDriver` ; bon code → `User.phoneNumber` vérifié puis `declaredPhoneE164` effacé (`clearDeclaredPhone`, enveloppe de `verifyAndAttach` dans `phone-proof-services.ts`) → P3, ou la page demandée (CA5). « Changer de numéro » et « pris entre-temps » ramènent au premier temps (numéro gardé et sélectionné ; `proProfile.error.phoneTaken`).
+- CA7 bis : plafond général atteint → règle du 009 (contrôle « déjà pris » + `declaredPhoneE164`), aucun code ni `UsageEvent`, état « codes suspendus » (`proProfile.codesPausedContinue`, `role="status"`, focalisé, lien plein « Continuer »). `getProOnboardingStep` reçoit `isPhoneProofPaused` (plafond lu **sans consommer**, `readRateLimitCounter`, seulement pour un compte à numéro déclaré).
+- CA5 : la garde renvoie un compte à numéro seulement déclaré sur `/pro/profil?retour=<page>` (adresse demandée passée par le relais `proxy.ts` dans un en-tête interne, toujours écrasé, filtré par `safeProReturnPath`) ; encadré `proveOnce`, pas d'« Étape 1 sur 2 », numéro prérempli.
+- CA6 : numéro prouvé en lecture seule (texte, « Vérifié », `phoneProven`), aucune demande de code possible depuis P2.
+- CA8 : `UsageEvent` `WA_AUTH` avec le professionnel de la session (`requesterUserId`).
+
+**Ajustement de `attachProvenPhone` (petit)** : nouveau code de refus `CAP_REACHED` pour le plafond général (et sa part « étranger »), distinct de `CODES_PAUSED` (limite de Meta) ; seul `CAP_REACHED` ouvre le chemin du CA7 bis. C7 affiche toujours le même encadré `codesPaused` (test ajouté). L'ordre des contrôles n'est pas touché (correction en cours sur 027-d, à fusionner ensuite).
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/professional/onboarding.ts` (+ test).
+- Base : `packages/db/src/pro-account.ts` (`provenPhoneE164`, numéro facultatif, `clearDeclaredPhone`), `rate-limit-counter.ts` (`readRateLimitCounter`), `client-account.ts` (`requesterUserId`), `index.ts` (+ test des exports).
+- Web : `auth-code/attach-proven-phone.ts` (+ test), `auth-code/whatsapp-code-services.ts`, `auth-code/whatsapp-code-form.tsx` (affichage séparé de son action, `WhatsAppCodeFormView`), `auth/paths.ts` (+ test), `auth/login-services.ts`, P1 `pro/connexion/page.tsx`, `proxy.ts` (+ test), `server/feature-flags.ts` (+ test), `server/rate-limit.ts`, `server/pro-guard.ts`, nouveaux `server/pro-phone-proof.ts`, `server/pro-request-path.ts`, `pro-profile/phone-proof-flow.ts` (+ test), `phone-proof-services.ts`, `profile-next-path.ts` (+ test), `phone-proof.int.test.ts`, `profile-flow.ts`, P2 `profil/page.tsx`, `actions.ts`, `profile-form.tsx`, `setup-header.tsx` (étape facultative).
+- Textes : `proProfile.phoneHintCode`, `.phoneVerified`, `.phoneProven`, `.proveOnce`, `.codesPausedContinue` (fr, ar ; textes exacts de la fiche).
+- Tests de bout en bout : `e2e/playwright.config.ts` (3ᵉ serveur `@pro-whatsapp-on`, 4ᵉ serveur `@pro-codes-paused` avec sa propre clé d'empreinte et un plafond de 1), `e2e/tests/preuve-du-numero.spec.ts`, `helpers/codes-cap.ts`, `captures-040a.spec.ts`.
+- `docs/deploiement.md` : ligne de l'interrupteur.
 
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé :
-3. Sur l'appareil de test :
+2. Test ciblé : `pnpm --filter @rdv/web test phone-proof` ; `E2E_PORT=3861 pnpm --filter @rdv/e2e test:e2e preuve-du-numero votre-profil pro-connexion`.
+3. Sur l'appareil de test : `PRO_WHATSAPP_LOGIN_VISIBLE=true` en local, créer un compte par P1, P2 → code lu dans le dossier du faux WhatsApp. **Non vérifié sur appareil.**
 
 ### Points d'attention pour la revue
+- Second temps sans JavaScript : une seule action pour tout P2, donc il marche aussi sans JavaScript (non essayé à la main).
+- P2 rouvert pour un compte entré par WhatsApp sans adresse prouvée (040-b) : non traité ici (pas encore de chemin pour y arriver).
+- Après P1, un compte à numéro déclaré va sur P2 sans `?retour=` (l'arrivée de P1 n'est pas une « page demandée ») : retour à l'agenda après la preuve.
+- Arabe des nouvelles clés à relire par une personne de langue maternelle (décision 55).
 
 ## Revue + QA (JJ/MM/AAAA)
 

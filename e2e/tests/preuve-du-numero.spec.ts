@@ -1,0 +1,208 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { readWhatsAppCode, whatsAppMessagesTo } from "./helpers/client-login";
+import { fillCodesCap } from "./helpers/codes-cap";
+import { createProfessionalProfile, readJson, runSql, uniqueMobile } from "./helpers/database";
+import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
+
+// Ticket 040-a : le numéro du professionnel est prouvé par un code WhatsApp sur P2 (interrupteur
+// `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : troisième serveur, tests `@pro-whatsapp-on` ; plafond général atteint :
+// quatrième serveur, tests `@pro-codes-paused`). Faux WhatsApp : les codes sont lus dans son dossier, aucun réseau.
+
+/** Numéro au format international → forme tapée « 06 12 34 56 78 ». */
+function typed(e164: string): string {
+  return `0${e164.slice(4)}`.replace(/^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1 $2 $3 $4 $5");
+}
+
+/** Numéro rappelé au second temps (« +212 6 12 34 56 78 »). */
+function grouped(e164: string): string {
+  return `+212 ${e164.slice(4, 5)} ${e164.slice(5).replace(/(\d{2})(?=\d)/g, "$1 ")}`;
+}
+
+const TEXTS = {
+  fr: {
+    name: "Votre nom",
+    phone: "Votre numéro WhatsApp",
+    continue: "Continuer",
+    codeTitle: "Confirmez votre numéro",
+    code: "Code à 6 chiffres",
+    changePhone: "Changer de numéro",
+    hint: "Il sert à vous connecter. Vos clients ne le voient pas. Nous y enverrons un code sur WhatsApp.",
+    taken: "Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre.",
+    paused:
+      "L'envoi des codes WhatsApp est suspendu pour le moment. Continuez\u00A0: nous vous demanderons ce code plus tard.",
+  },
+  ar: {
+    name: "اسمكم",
+    phone: "رقمكم على واتساب",
+    continue: "متابعة",
+    codeTitle: "أكّدوا رقمكم",
+    code: "الرمز المكوّن من 6 أرقام",
+    changePhone: "تغيير الرقم",
+    hint: "يُستعمل لتسجيل دخولكم. لا يراه زبائنكم. سنرسل إليه رمزًا على واتساب.",
+    taken: "هذا الرقم مستعمل في حساب آخر. تحققوا منه أو أدخلوا رقمًا آخر.",
+    paused: "إرسال رموز واتساب متوقف حاليًا. تابعوا، وسنطلب منكم هذا الرمز لاحقًا.",
+  },
+} as const;
+
+type Locale = keyof typeof TEXTS;
+
+async function useLocale(page: Page, locale: Locale, baseURL: string | undefined) {
+  if (locale === "ar") await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: baseURL! }]);
+}
+
+/** Premier temps de P2 : nom et numéro, puis « Continuer ». */
+async function fillFirstStep(page: Page, locale: Locale, phone: string) {
+  const texts = TEXTS[locale];
+  await page.getByLabel(texts.name, { exact: true }).fill("Nadia Tazi");
+  await page.getByLabel(texts.phone).fill(phone);
+  await page.getByRole("button", { name: texts.continue }).click();
+}
+
+test.beforeEach(async ({ page }) => {
+  await useOwnClientIp(page);
+});
+
+test.describe("P2, preuve du numéro @pro-whatsapp-on", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : code reçu sur WhatsApp, saisi sur le même écran, puis « Vos créneaux »`, async ({
+      page,
+      baseURL,
+    }) => {
+      const texts = TEXTS[locale];
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      const email = await signIn(page);
+      await useLocale(page, locale, baseURL);
+      await page.reload();
+      await expect(page.getByText(texts.hint)).toBeVisible();
+
+      const phone = uniqueMobile();
+      // Valeur extrême : collé avec « +212 » et le 0, espaces et tirets.
+      await fillFirstStep(page, locale, `+212 0${phone.slice(4, 6)}-${phone.slice(6)}`);
+
+      const title = page.getByRole("heading", { level: 1, name: texts.codeTitle });
+      await expect(title).toBeFocused();
+      await expect(page.locator("#pro-profile-sent-to bdi")).toHaveText(grouped(phone));
+      await expect(page.locator("#pro-profile-sent-to bdi")).toHaveAttribute("dir", "ltr");
+      // Toujours « Étape 1 sur 2 » (même écran).
+      await expect(page.locator("header ol li")).toHaveCount(2);
+      // Nom enregistré dès le premier « Continuer », numéro pas encore écrit.
+      expect(
+        readJson<{ displayName: string; declaredPhoneE164: string | null }[]>(
+          `SELECT json_agg(json_build_object('displayName', p."displayName", 'declaredPhoneE164', p."declaredPhoneE164")) ` +
+            `FROM "Professional" p JOIN "User" u ON u."id" = p."userId" WHERE u."email" = '${email}'`,
+        ),
+      ).toEqual([{ displayName: "Nadia Tazi", declaredPhoneE164: null }]);
+
+      const code = page.getByLabel(texts.code);
+      await expect(code).toHaveAttribute("dir", "ltr");
+      await expect(code).toHaveAttribute("autocomplete", "one-time-code");
+      expect(await blockingAxeViolations(page)).toEqual([]);
+      expect(await horizontalOverflow(page)).toBe(0);
+
+      await code.fill(await readWhatsAppCode(phone));
+      await page.getByRole("button", { name: texts.continue }).click();
+      await expect(page).toHaveURL(/\/pro\/creneaux$/);
+      expect(
+        readJson<string>(
+          `SELECT "phoneNumber" FROM "User" WHERE "email" = '${email}' AND "phoneNumberVerified"`,
+        ),
+      ).toBe(phone);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("numéro prouvé par un autre compte : message sous le champ, aucun code envoyé", async ({ page }) => {
+    const phone = uniqueMobile();
+    runSql(
+      `INSERT INTO "User" ("id", "name", "email", "emailVerified", "phoneNumber", "phoneNumberVerified", "createdAt", "updatedAt") ` +
+        `VALUES (gen_random_uuid(), '', 'autre-${phone.slice(1)}@example.com', true, '${phone}', true, now(), now());`,
+    );
+    await signIn(page);
+    await fillFirstStep(page, "fr", typed(phone));
+    await expect(page.getByText(TEXTS.fr.taken)).toBeVisible();
+    await expect(page.getByLabel(TEXTS.fr.phone)).toBeFocused();
+    expect(whatsAppMessagesTo(phone)).toEqual([]);
+  });
+
+  test("« Changer de numéro » : retour au premier temps, numéro gardé et sélectionné", async ({ page }) => {
+    const phone = uniqueMobile();
+    await signIn(page);
+    await fillFirstStep(page, "fr", typed(phone));
+    await page.getByRole("button", { name: TEXTS.fr.changePhone }).click();
+    const field = page.getByLabel(TEXTS.fr.phone);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(typed(phone).slice(1));
+    await expect(page.getByLabel(TEXTS.fr.name, { exact: true })).toHaveValue("Nadia Tazi");
+  });
+
+  test("numéro sans WhatsApp : encadré d'erreur, jamais un code technique", async ({ page }) => {
+    const phone = uniqueMobile();
+    const directory = process.env.E2E_WHATSAPP_OUTBOX_DIR ?? "";
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, `${phone.replace(/[^0-9]/g, "")}.fail`), "NOT_ON_WHATSAPP");
+    await signIn(page);
+    await fillFirstStep(page, "fr", typed(phone));
+    await expect(page.locator("main [role=alert]")).toContainText(
+      "Ce numéro ne semble pas avoir WhatsApp. Vérifiez-le, ou indiquez-en un autre.",
+    );
+  });
+
+  test("compte qui n'avait qu'un numéro déclaré (Encre) : renvoyé une fois sur P2, puis la page demandée", async ({
+    page,
+  }) => {
+    const email = await signIn(page);
+    const phone = uniqueMobile();
+    createProfessionalProfile(email, "INK", `e2e-${phone.slice(1)}`, phone);
+
+    await page.goto("/pro/clients");
+    await expect(page).toHaveURL(/\/pro\/profil\?retour=%2Fpro%2Fclients$/);
+    await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "ink");
+    await expect(
+      page.getByText("Confirmez votre numéro WhatsApp avec un code. Cela ne se fait qu'une fois."),
+    ).toBeVisible();
+    await expect(page.locator("header ol")).toHaveCount(0);
+    await expect(page.getByLabel(TEXTS.fr.phone)).toHaveValue(typed(phone).slice(1));
+    expect(await blockingAxeViolations(page)).toEqual([]);
+
+    await page.getByRole("button", { name: TEXTS.fr.continue }).click();
+    await page.getByLabel(TEXTS.fr.code).fill(await readWhatsAppCode(phone));
+    await page.getByRole("button", { name: TEXTS.fr.continue }).click();
+    await expect(page).toHaveURL(/\/pro\/clients$/);
+
+    // Numéro prouvé : P2 rouvert depuis P3 le montre en lecture seule, sans champ (CA6).
+    await page.goto("/pro/profil?depuis=creneaux");
+    await expect(page.getByLabel(TEXTS.fr.phone)).toHaveCount(0);
+    await expect(page.getByText(grouped(phone))).toBeVisible();
+    await expect(page.getByText("Vérifié", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Pour en changer\u00A0: Réglages, puis «\u00A0Connexion par WhatsApp\u00A0»."),
+    ).toBeVisible();
+  });
+});
+
+test.describe("P2, codes suspendus par le plafond général @pro-codes-paused", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : numéro déclaré, aucun code, « Continuer » vers « Vos créneaux »`, async ({
+      page,
+      baseURL,
+    }) => {
+      const texts = TEXTS[locale];
+      fillCodesCap();
+      await signIn(page);
+      await useLocale(page, locale, baseURL);
+      await page.reload();
+      const phone = uniqueMobile();
+      await fillFirstStep(page, locale, typed(phone));
+
+      const notice = page.getByRole("status").filter({ hasText: texts.paused });
+      await expect(notice).toBeFocused();
+      expect(whatsAppMessagesTo(phone)).toEqual([]);
+      expect(await blockingAxeViolations(page)).toEqual([]);
+      await page.getByRole("link", { name: texts.continue }).click();
+      await expect(page).toHaveURL(/\/pro\/creneaux$/);
+    });
+  }
+});

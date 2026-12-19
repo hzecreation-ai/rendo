@@ -27,6 +27,24 @@ const ANDROID_TEST_FINGERPRINT =
 // `@client-account-on`) ; le premier serveur vérifie que `/connexion` répond 404.
 const VIEWS_OFF_TAG = /@views-off|@reminders-on|@video-on|@android-linked|@client-account-on/;
 
+// Ticket 040-a : troisième serveur, la preuve du numéro du professionnel **allumée** (`PRO_WHATSAPP_LOGIN_VISIBLE`,
+// éteint par défaut ; tests marqués `@pro-whatsapp-on`), le reste comme le premier serveur. Quatrième serveur, le même
+// avec le plafond général des codes atteint (tests marqués `@pro-codes-paused`) : sa propre clé d'empreinte des
+// compteurs (`BETTER_AUTH_SECRET`), pour que le plafond rempli par un test ne gêne aucun autre serveur ; le test
+// remplit ce compteur lui-même (`tests/helpers/codes-cap.ts`).
+const PRO_WHATSAPP_TAG = /@pro-whatsapp-on/;
+const CODES_PAUSED_TAG = /@pro-codes-paused/;
+const OTHER_SERVER_TAGS = new RegExp(
+  [VIEWS_OFF_TAG.source, PRO_WHATSAPP_TAG.source, CODES_PAUSED_TAG.source].join("|"),
+);
+const proWhatsAppPort = port + 2;
+const proWhatsAppBaseURL = `http://localhost:${proWhatsAppPort}`;
+const codesPausedPort = port + 3;
+const codesPausedBaseURL = `http://localhost:${codesPausedPort}`;
+/** Clé d'empreinte du quatrième serveur (valeur de test, sans rien de secret ; lue par `helpers/codes-cap.ts`). */
+const CODES_PAUSED_SECRET = "e2e-only-codes-paused-secret-not-used-anywhere-else-0123456789";
+process.env.E2E_CODES_PAUSED_SECRET = CODES_PAUSED_SECRET;
+
 // Serveur LiveKit local (docker-compose.yml, profil `livekit`, ticket 022-a ; service de la CI) : clés publiques
 // du mode développement (`--dev`), pas des secrets. Adresse modifiable par E2E_LIVEKIT_URL.
 const liveKitEnvironment = {
@@ -109,6 +127,8 @@ const serverEnvironment = {
   WA_AUTH_DAILY_CAP: "100000",
   // Compte client caché sur le premier serveur, quoi que dise `.env.local` (valeur par défaut de la fiche 027).
   CLIENT_ACCOUNT_VISIBLE: "false",
+  // Preuve du numéro du professionnel éteinte, quoi que dise `.env.local` (valeur par défaut de la fiche 040).
+  PRO_WHATSAPP_LOGIN_VISIBLE: "false",
 };
 
 export default defineConfig({
@@ -127,10 +147,10 @@ export default defineConfig({
   },
   // Formats téléphone et ordinateur, moteurs de Chrome (Android) et de Safari (iPhone) : architecture, partie 11.
   projects: [
-    { name: "chromium-phone", use: { ...devices["Pixel 7"] }, grepInvert: VIEWS_OFF_TAG },
-    { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] }, grepInvert: VIEWS_OFF_TAG },
-    { name: "webkit-phone", use: { ...devices["iPhone 15"] }, grepInvert: VIEWS_OFF_TAG },
-    { name: "webkit-desktop", use: { ...devices["Desktop Safari"] }, grepInvert: VIEWS_OFF_TAG },
+    { name: "chromium-phone", use: { ...devices["Pixel 7"] }, grepInvert: OTHER_SERVER_TAGS },
+    { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] }, grepInvert: OTHER_SERVER_TAGS },
+    { name: "webkit-phone", use: { ...devices["iPhone 15"] }, grepInvert: OTHER_SERVER_TAGS },
+    { name: "webkit-desktop", use: { ...devices["Desktop Safari"] }, grepInvert: OTHER_SERVER_TAGS },
     // Interrupteur des affichages de l'agenda éteint, interrupteur des messages allumé (deuxième serveur).
     ...(
       [
@@ -148,6 +168,26 @@ export default defineConfig({
       },
       grep: VIEWS_OFF_TAG,
     })),
+    // Ticket 040-a : preuve du numéro allumée (troisième serveur), plafond général atteint (quatrième).
+    ...(
+      [
+        ["chromium-phone", "Pixel 7"],
+        ["chromium-desktop", "Desktop Chrome"],
+        ["webkit-phone", "iPhone 15"],
+        ["webkit-desktop", "Desktop Safari"],
+      ] as const
+    ).flatMap(([name, device]) => [
+      {
+        name: `${name}-pro-whatsapp`,
+        use: { ...devices[device], baseURL: proWhatsAppBaseURL },
+        grep: PRO_WHATSAPP_TAG,
+      },
+      {
+        name: `${name}-codes-paused`,
+        use: { ...devices[device], baseURL: codesPausedBaseURL },
+        grep: CODES_PAUSED_TAG,
+      },
+    ]),
   ],
   // Le site construit (`next build`, fait par `pnpm test:e2e`) est servi en mode production, après avoir
   // appliqué les migrations sur la base des tests (créée au besoin par Prisma) et chargé le jeu de démonstration
@@ -181,6 +221,38 @@ export default defineConfig({
         // Ticket 025 : empreinte fictive (une empreinte est publique ; celle-ci ne correspond à aucune clé).
         ANDROID_CERT_SHA256: ANDROID_TEST_FINGERPRINT,
         ...liveKitEnvironment,
+      },
+      reuseExistingServer: false,
+      timeout: 180_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+    {
+      // Ticket 040-a : preuve du numéro du professionnel allumée.
+      command: `pnpm --filter @rdv/web start --port ${proWhatsAppPort}`,
+      url: proWhatsAppBaseURL,
+      env: {
+        ...serverEnvironment,
+        BETTER_AUTH_URL: proWhatsAppBaseURL,
+        SITE_URL: proWhatsAppBaseURL,
+        PRO_WHATSAPP_LOGIN_VISIBLE: "true",
+      },
+      reuseExistingServer: false,
+      timeout: 180_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+    {
+      // Ticket 040-a, CA7 bis : preuve allumée, plafond général de 1 (compteurs à part, remplis par le test).
+      command: `pnpm --filter @rdv/web start --port ${codesPausedPort}`,
+      url: codesPausedBaseURL,
+      env: {
+        ...serverEnvironment,
+        BETTER_AUTH_URL: codesPausedBaseURL,
+        SITE_URL: codesPausedBaseURL,
+        BETTER_AUTH_SECRET: CODES_PAUSED_SECRET,
+        PRO_WHATSAPP_LOGIN_VISIBLE: "true",
+        WA_AUTH_DAILY_CAP: "1",
       },
       reuseExistingServer: false,
       timeout: 180_000,

@@ -176,7 +176,7 @@ export default async function ProProfilePage({
         isBackFromSlots={isBackFromSlots}
         provenPhone={provenPhone}
         isProveOnce={isProveOnce}
-        returnPath={returnPath}
+        returnField={returnPath ? { name: PRO_RETURN_PARAM, value: returnPath } : undefined}
       />
     </>
   );

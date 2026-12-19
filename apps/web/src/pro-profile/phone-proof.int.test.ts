@@ -104,7 +104,10 @@ function setup(
       context,
       services,
     );
-  const codeTo = (e164: string) => String(whatsApp.lastMessageTo(e164)?.bodyVariables?.[0] ?? "");
+  const codeTo = (e164: string) => {
+    const variables = whatsApp.lastMessageTo(e164)?.bodyVariables;
+    return Array.isArray(variables) ? String(variables[0]) : "";
+  };
   return { whatsApp, run, codeTo };
 }
 
