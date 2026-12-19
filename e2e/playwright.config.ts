@@ -80,6 +80,10 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "retain-on-failure",
+    // Service worker du site (ticket 023, ADR 009) : bloqué par défaut. Playwright ne voit pas les requêtes qu'un
+    // service worker relaie (`page.route` et `setOffline` des autres tests ne s'appliqueraient plus aux navigations).
+    // Il est permis, et vérifié, dans `site-installable.spec.ts` (`test.use({ serviceWorkers: "allow" })`).
+    serviceWorkers: "block",
   },
   // Formats téléphone et ordinateur, moteurs de Chrome (Android) et de Safari (iPhone) : architecture, partie 11.
   projects: [

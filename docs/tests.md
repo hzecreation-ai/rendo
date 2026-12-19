@@ -1172,12 +1172,33 @@ Fichiers : `apps/web/src/app-icons.test.ts` (unitaire, 5 cas), `e2e/tests/icones
 | T053-03 | même icône quel que soit le thème (CA4) | `/pro`, `/pro/clients`, `/pro/reglages` en Argile et en Encre ; couleurs écrites, ni `var(` ni `currentColor` | e2e + unitaire |
 | T053-04 | dessin conforme au script | `icon.svg` = `iconSvg(tab32)` ; trait et point plus gros que le symbole aux petites tailles | unitaire (QA : contre-épreuve, trait 7 → 5 → échec) |
 | T053-05 | `.ico` | 16 et 32 px, PNG de la bonne taille ; assemblage de `packIco` | unitaire |
-| T053-06 | écran d'accueil d'iPhone (CA2) | 180 × 180, opaque (alpha 255 partout, PNG décodé par la QA), fond `#5B2A63`, trait `#F6F1E9` | unitaire + contrôle QA |
+| T053-06 | écran d'accueil d'iPhone (CA2) | 180 × 180, opaque (alpha 255 partout, PNG décodé par la QA) ; **depuis le ticket 023** (planche 2c validée, décision 52) : fond crème `#F6F1E9`, trait prune (avant : fond `#5B2A63`, trait crème) | unitaire + contrôle QA |
 | T053-07 | adresse sondée par Safari | `/apple-touch-icon.png` reste « introuvable » (404, identité du produit), refusée par la forme sans base | e2e (`adresse-inconnue.spec.ts`) |
 
 Non couvert : vrai onglet de navigateur (captures à barre reconstituée), ordinateur du porteur, onglet sombre, écran d'accueil d'un iPhone réel ; lisibilité à 16 px (risque « cible » de logo.md) à juger à l'œil.
 
-### 7.42 Page « Confidentialité » (ticket 037) — décision 20.2 ; S-014, S-015 ; architecture 7.0, 9 ; avis de l'architecte du 2026-12-19 (partie 1) ; maquette `confidentialite.md`
+### 7.42 Site installable, service worker sans cache, page « hors ligne » (ticket 023) — périmètre point 7 ; ADR 009 ; architecture 5.3, 7 ; maquette `site-installable.md` (décision 52)
+Fichiers : `apps/web/src/installable/*.test.ts(x)` (manifeste, service worker exécuté dans un faux environnement, page hors ligne, inscription), `apps/web/src/styles/themes/offline-page-colors.test.ts`, `apps/web/src/app-icons.test.ts` (icônes du manifeste), `e2e/tests/site-installable.spec.ts` (4 projets ; service worker vérifié sous Chromium seulement), `e2e/tests/captures-023.spec.ts` (captures, hors CI). **Le service worker est bloqué dans tout le reste de la suite** (`serviceWorkers: "block"` de `playwright.config.ts`) : seuls les tests de `site-installable.spec.ts` le voient. Sous service worker, Playwright ne voit pas le `Set-Cookie` d'une navigation relayée : lire le cookie gardé (`context.cookies()`), pas l'en-tête.
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| T023-01 | manifeste (CA1, CA4) | `/manifest.webmanifest` `application/manifest+json` : `id`/`start_url` `/pro`, `scope` `/`, `standalone`, nom, description, couleurs `#f6f1e9`, icônes 192/512 `any`, 512 `maskable` et `monochrome` servies à la bonne taille, pas de `prefer_related_applications` | unitaire + e2e |
+| T023-02 | pages reliées (CA1) | un seul `rel="manifest"` et `apple-mobile-web-app-title` « Rendo » sur `/`, `/ar`, P1, `/pro`, `/pro/clients`, `/pro/lien`, `/pro/reglages` ; aucun sur C1, C4, `/confidentialite`, `/suppression-compte` (fr, ar), `/hors-ligne`, « introuvable » ; `/pro/compte-supprime` non relié (page commune) | e2e (QA : contre-épreuve, manifeste ajouté à la mise en page `(app)` → échec) |
+| T023-03 | aucun cache (CA2) | le code de `/sw.js` ne cite ni `caches`, ni `indexedDB`, ni `localStorage` ; `caches.keys()` vide après navigations et coupure | unitaire + e2e (QA : contre-épreuve, `caches.open` ajouté → échec) |
+| T023-04 | erreurs du serveur transmises (CA2) | 404 et 500 passent telles quelles (pas la page hors ligne) ; vraie 404 sous service worker : « introuvable », statut 404 | unitaire + e2e (QA : contre-épreuve, `!response.ok` → page hors ligne → échec) |
+| T023-05 | seulement les navigations `GET` | requêtes `cors`, `no-cors`, navigation `POST` : non touchées ; préchargement utilisé sans seconde requête | unitaire |
+| T023-06 | mise à jour sans blocage (CA2) | `skipWaiting`, préchargement, `clients.claim` ; aucun `clients.matchAll` ni `navigate()` | unitaire |
+| T023-07 | parcours principaux sous service worker (ajout QA) | connexion par code, espace `/pro`, session glissante (cookie prolongé à 60 jours, lu dans le navigateur) ; réservation C1 → C2 → C3 enregistrée | e2e Chromium (QA : contre-épreuve, `fetch(url, { credentials: "omit" })` → connexion en échec) |
+| T023-08 | coupure réseau (CA2, CA5) | `/pro` hors ligne : page hors ligne (503) à la même adresse, `brand`, h1 fr, h2 ar ; « Réessayer » : « Nouvel essai… », encadré gris dans le `status` du bloc, focus gardé, pas de rechargement ; retour du réseau : la page s'ouvre seule | e2e Chromium |
+| T023-09 | « Réessayer » avec réseau | rechargement à la même adresse, encadré vide | e2e |
+| T023-10 | page `/hors-ligne` | 200, `noindex` (balise et en-tête), titre bilingue, textes exacts, 2 boutons, 0 lien, 2 `status`, axe, ordre du clavier fr → ar | e2e |
+| T023-11 | 320 px à 200 %, ordinateur | rien de coupé, dessin masqué, boutons ≥ 48 px ; côte à côte au-delà de 56 em | e2e |
+| T023-12 | budget de C1 (CA3) | JavaScript et affichage principal de C1 et de la présentation dans leurs budgets avec l'inscription | e2e (`choisir-un-creneau`, `presentation`) |
+| T023-13 | icônes reproductibles | `node scripts/build-icons.mjs` redonne des fichiers identiques (QA 19/12 : `git status` vide) | contrôle QA |
+
+Non couvert : WebKit (service worker non vérifié par Playwright : iPhone à la main), installation réelle sur le téléphone du porteur, onglet « Application » de Chrome, appli Android (025), mode sombre forcé et police système au maximum sur un vrai téléphone.
+
+### 7.43 Page « Confidentialité » (ticket 037) — décision 20.2 ; S-014, S-015 ; architecture 7.0, 9 ; avis de l'architecte du 2026-12-19 (partie 1) ; maquette `confidentialite.md`
 Fichiers : `apps/web/src/server/privacy-settings.test.ts` (réglages et garde de production), `apps/web/src/privacy/privacy-links.test.ts`, `privacy-texts.test.ts`, `apps/web/src/seo/site.test.ts` (plan du site), `packages/db/src/login-code-purge.int.test.ts`, `apps/jobs/src/daily-purge.test.ts`, `tests/privacy-settings-not-in-repo.test.ts`, `tests/privacy-cookies-listed.test.ts` (QA), `e2e/tests/confidentialite.spec.ts` (4 projets), `e2e/tests/captures-037.spec.ts` (captures, hors CI). Contrôle QA : textes fr et ar comparés clé par clé à la fiche (script de la passe QA, 190 valeurs ; seuls écarts : ceux notés dans la réalisation).
 
 | ID | Cas | Données / conditions | Type |

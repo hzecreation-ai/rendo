@@ -3,10 +3,15 @@
 // entouré » (docs/design/logo.md, proposition 3, décision 29), même tracé que `landing/logo-symbol.tsx`, toujours
 // dans les couleurs du produit, jamais celles d'un thème.
 //
-// Les trois fichiers sont versionnés : ce script ne sert qu'à les refaire quand le dessin change
+// Ticket 023 (site installable) : icônes du manifeste, dans `public/icons/` : 192 et 512 px (« any »), 512 px
+// « masquable » et 512 px « monochrome », chacune dans son propre fichier (logo.md, « Fichiers à livrer » ; maquette
+// `site-installable.md`, partie 2.2). L'icône d'iPhone passe sur fond crème plein (maquette validée le 2026-12-19,
+// décision 52, planche 2c ; le ticket 053 l'avait faite sur fond prune).
+//
+// Les fichiers sont versionnés : ce script ne sert qu'à les refaire quand le dessin change
 // (`node scripts/build-icons.mjs` depuis `apps/web`). Les PNG sont dessinés par `next/og` (déjà installé avec
-// Next.js) : aucune dépendance de plus. `src/app-icons.test.ts` vérifie que `icon.svg` suit bien ce script.
-import { writeFileSync } from "node:fs";
+// Next.js) : aucune dépendance de plus. `src/app-icons.test.ts` vérifie que les fichiers suivent bien ce script.
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -23,14 +28,47 @@ const DRAWING_CENTER = { x: 33.5, y: 30.5 };
 
 /**
  * Dessins, du plus petit au plus grand. Petites tailles (logo.md) : dessin simplifié, trait plus épais et point
- * plus gros, sur un petit carré crème arrondi. Écran d'accueil d'iPhone : fond plein prune (sans transparence),
- * trait crème, dessin d'origine, avec de la marge (l'iPhone arrondit les coins).
+ * plus gros, sur un petit carré crème arrondi. Écran d'accueil d'iPhone : fond plein crème (sans transparence),
+ * trait prune, dessin d'origine, avec de la marge (l'iPhone arrondit les coins).
+ *
+ * Site installable (ticket 023) :
+ * - `installAny` (192 et 512, « any ») : carré crème arrondi, pour l'ordinateur (fenêtre de l'appli, menus) ;
+ * - `installMaskable` (512, « maskable ») : fond crème jusqu'aux bords, dessin dans le cercle central de 66 % : le
+ *   téléphone découpe l'icône (rond, carré arrondi, goutte) sans rien couper du dessin ;
+ * - `installMonochrome` (512, « monochrome ») : symbole seul, sans fond ; le téléphone n'en garde que la forme et la
+ *   peint à ses couleurs. Même place que dans l'icône masquable.
+ * `background: null` : pas de fond (transparent).
  */
 export const ICON_VARIANTS = {
   tab16: { scale: 0.86, strokeWidth: 8, dotRadius: 8.5, background: CREAM, ink: PLUM, cornerRadius: 14 },
   tab32: { scale: 0.84, strokeWidth: 7, dotRadius: 8, background: CREAM, ink: PLUM, cornerRadius: 14 },
-  homeScreen: { scale: 0.72, strokeWidth: 5.5, dotRadius: 6, background: PLUM, ink: CREAM, cornerRadius: 0 },
+  homeScreen: { scale: 0.72, strokeWidth: 5.5, dotRadius: 6, background: CREAM, ink: PLUM, cornerRadius: 0 },
+  installAny: { scale: 0.78, strokeWidth: 5.5, dotRadius: 6, background: CREAM, ink: PLUM, cornerRadius: 12 },
+  installMaskable: {
+    scale: 0.62,
+    strokeWidth: 6,
+    dotRadius: 6.5,
+    background: CREAM,
+    ink: PLUM,
+    cornerRadius: 0,
+  },
+  installMonochrome: {
+    scale: 0.62,
+    strokeWidth: 6,
+    dotRadius: 6.5,
+    background: null,
+    ink: PLUM,
+    cornerRadius: 0,
+  },
 };
+
+/** Icônes du manifeste (ticket 023), servies depuis `public/icons/` : fichier, taille, dessin, usage. */
+export const INSTALL_ICONS = [
+  { file: "rendo-192.png", size: 192, variant: "installAny", purpose: "any" },
+  { file: "rendo-512.png", size: 512, variant: "installAny", purpose: "any" },
+  { file: "rendo-maskable-512.png", size: 512, variant: "installMaskable", purpose: "maskable" },
+  { file: "rendo-monochrome-512.png", size: 512, variant: "installMonochrome", purpose: "monochrome" },
+];
 
 /** SVG d'une variante, dans un carré de 64. */
 export function iconSvg(variant) {
@@ -39,7 +77,9 @@ export function iconSvg(variant) {
   const dy = round(32 - DRAWING_CENTER.y * scale);
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">',
-    `<rect width="64" height="64" rx="${cornerRadius}" fill="${background}"/>`,
+    ...(background === null
+      ? []
+      : [`<rect width="64" height="64" rx="${cornerRadius}" fill="${background}"/>`]),
     `<g transform="translate(${dx} ${dy}) scale(${scale})">`,
     `<path d="${LOOP_PATH}" fill="none" stroke="${ink}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`,
     `<circle cx="${DOT.cx}" cy="${DOT.cy}" r="${dotRadius}" fill="${ink}"/>`,
@@ -94,6 +134,11 @@ async function main() {
   ]);
   writeFileSync(path.join(appDir, "favicon.ico"), ico);
   writeFileSync(path.join(appDir, "apple-icon.png"), await renderPng(iconSvg(ICON_VARIANTS.homeScreen), 180));
+  const installDir = path.join(import.meta.dirname, "..", "public", "icons");
+  mkdirSync(installDir, { recursive: true });
+  for (const { file, size, variant } of INSTALL_ICONS) {
+    writeFileSync(path.join(installDir, file), await renderPng(iconSvg(ICON_VARIANTS[variant]), size));
+  }
 }
 
 if (import.meta.main) await main();

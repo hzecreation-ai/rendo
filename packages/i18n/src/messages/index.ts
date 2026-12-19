@@ -7,7 +7,9 @@ import arClientAppointment from "./ar/clientAppointment.json";
 import arCommon from "./ar/common.json";
 import arEmail from "./ar/email.json";
 import arLanding from "./ar/landing.json";
+import arManifest from "./ar/manifest.json";
 import arNotFound from "./ar/notFound.json";
+import arOffline from "./ar/offline.json";
 import arPreview from "./ar/preview.json";
 import arPrivacy from "./ar/privacy.json";
 import arProAccount from "./ar/proAccount.json";
@@ -37,7 +39,9 @@ import frClientAppointment from "./fr/clientAppointment.json";
 import frCommon from "./fr/common.json";
 import frEmail from "./fr/email.json";
 import frLanding from "./fr/landing.json";
+import frManifest from "./fr/manifest.json";
 import frNotFound from "./fr/notFound.json";
+import frOffline from "./fr/offline.json";
 import frPreview from "./fr/preview.json";
 import frPrivacy from "./fr/privacy.json";
 import frProAccount from "./fr/proAccount.json";
@@ -77,7 +81,9 @@ const fr = {
   common: frCommon,
   email: frEmail,
   landing: frLanding,
+  manifest: frManifest,
   notFound: frNotFound,
+  offline: frOffline,
   preview: frPreview,
   privacy: frPrivacy,
   proAccount: frProAccount,
@@ -112,7 +118,9 @@ const ar: Messages = {
   common: arCommon,
   email: arEmail,
   landing: arLanding,
+  manifest: arManifest,
   notFound: arNotFound,
+  offline: arOffline,
   preview: arPreview,
   privacy: arPrivacy,
   proAccount: arProAccount,

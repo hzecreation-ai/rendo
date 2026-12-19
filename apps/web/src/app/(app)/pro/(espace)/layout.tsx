@@ -2,8 +2,12 @@ import { getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
 import { requireSessionUser } from "../../../../auth/server";
 import { ThemeScope } from "../../../../components/theme-scope";
+import { INSTALLABLE_APP_METADATA } from "../../../../installable/web-manifest";
 import { NavigationProgress } from "../../../../navigation/navigation-progress";
 import { getPageTheme } from "../../../../server/request-professional";
+
+/** Site installable (ticket 023) : toutes les pages de l'espace sont reliées au manifeste. */
+export const metadata = INSTALLABLE_APP_METADATA;
 
 /**
  * Espace du professionnel (pages sous `/pro/…`, sauf P1) : réservé aux personnes connectées ; sans session,

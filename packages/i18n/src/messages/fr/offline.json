@@ -1,0 +1,9 @@
+{
+  "pageTitle": "Hors ligne · غير متصل — Rendo",
+  "title": "Pas de connexion internet",
+  "body": "Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.",
+  "auto": "Elle s'ouvrira toute seule quand la connexion reviendra.",
+  "retry": "Réessayer",
+  "retrying": "Nouvel essai…",
+  "stillOffline": "Toujours pas de connexion. Réessayez dans un instant."
+}

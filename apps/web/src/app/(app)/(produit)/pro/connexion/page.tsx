@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PRO_LOGIN_PATH, professionalHomePath } from "../../../../../auth/paths";
 import { getSessionUser } from "../../../../../auth/server";
 import { LanguageSwitcher } from "../../../../../components/ui/language-switcher";
+import { INSTALLABLE_APP_METADATA } from "../../../../../installable/web-manifest";
 import { privacyPathOf } from "../../../../../privacy/privacy-links";
 import { type LoginLabels, LoginForm } from "./login-form";
 
@@ -14,7 +15,12 @@ const EMAIL_MARKER = "\u0000email\u0000";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("proLogin");
-  return { title: `${t("title")} · Rendo`, robots: { index: false, follow: false } };
+  // Site installable (ticket 023) : P1 fait partie des pages d'où l'on peut installer Rendo.
+  return {
+    title: `${t("title")} · Rendo`,
+    robots: { index: false, follow: false },
+    ...INSTALLABLE_APP_METADATA,
+  };
 }
 
 /**
