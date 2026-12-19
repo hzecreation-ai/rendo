@@ -309,6 +309,39 @@ describe("écran C7 et C4 ouvert depuis C7 (ticket 027-b)", () => {
     expect((await db.appointment.findUniqueOrThrow({ where: { id: ofB.id } })).status).toBe("BOOKED");
     expect(await a.scope.findAppointment("pas-un-uuid")).toBeNull();
     expect(await a.scope.findAppointment(randomUUID())).toBeNull();
+    // Revue + QA : aucun lien n'a été créé pour le rendez-vous de B.
+    expect(await db.accessLink.count({ where: { appointmentId: ofB.id } })).toBe(0);
+  });
+
+  it("revue + QA : fiche reliée sans le numéro prouvé (lien égaré, compte sans numéro) : introuvable, aucune action", async () => {
+    // Lien resté par erreur : la fiche reliée au compte porte un autre numéro que le numéro prouvé.
+    const stray = await clientAt(uniquePhone(), "Égarée");
+    const strayAppointment = await db.appointment.create({
+      data: testAppointmentData(stray.pro.id, stray.client.id, hours(24)),
+    });
+    const withPhone = await provenAccount(uniquePhone());
+    await db.client.update({ where: { id: stray.client.id }, data: { userId: withPhone.id } });
+    // Compte sans numéro prouvé (par e-mail) relié par erreur à une fiche.
+    const side = await clientAt(uniquePhone(), "Sans numéro");
+    const sideAppointment = await db.appointment.create({
+      data: testAppointmentData(side.pro.id, side.client.id, hours(24)),
+    });
+    const withoutPhone = await provenAccount(null);
+    await db.client.update({ where: { id: side.client.id }, data: { userId: withoutPhone.id } });
+
+    for (const [userId, appointmentId] of [
+      [withPhone.id, strayAppointment.id],
+      [withoutPhone.id, sideAppointment.id],
+    ] as const) {
+      const scope = forClientAccount(db, userId);
+      expect(await scope.listUpcomingAppointments(now)).toEqual([]);
+      expect(await scope.listPastAppointments(hours(48), 20)).toEqual([]);
+      expect(await scope.findAppointment(appointmentId)).toBeNull();
+      expect(await scope.applyReply(appointmentId, "CANCEL", now)).toEqual({ kind: "NOT_FOUND" });
+      expect(await scope.createJoinVideoLink(appointmentId, hours(24))).toBeNull();
+      expect((await db.appointment.findUniqueOrThrow({ where: { id: appointmentId } })).status).toBe("BOOKED");
+      expect(await db.accessLink.count({ where: { appointmentId } })).toBe(0);
+    }
   });
 
   it("C4 ouvert depuis C7 : même contenu que le lien `MANAGE`, réponse et visio par les mêmes fonctions", async () => {
