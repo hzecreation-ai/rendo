@@ -12,10 +12,12 @@ import {
 } from "@rdv/domain";
 import { type FormEvent, useActionState, useEffect, useRef, useState } from "react";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
+import { type WhatsAppCodeLabels, WhatsAppCodeFormView } from "../../../../../auth-code/whatsapp-code-form";
+import type { WhatsAppCodeBoxError } from "../../../../../auth-code/whatsapp-code-state";
 import { useIsBarSticky, useIsOnline } from "../../../../../components/browser-state";
 import { sentText, useSendFailureSafeAction } from "../../../../../components/send-failure";
-import { Button } from "../../../../../components/ui/button";
-import { AlertIcon, EyeOffIcon } from "../../../../../components/ui/icons";
+import { Button, buttonClassName } from "../../../../../components/ui/button";
+import { AlertIcon, EyeOffIcon, SuccessIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
 import { WrappingTextField } from "../../../../../components/ui/wrapping-text-field";
 import { fillCounter } from "../../../../../pro-profile/counter-template";
@@ -29,6 +31,16 @@ import { saveProfileAction } from "./actions";
 
 /** Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : l'encadré d'échec, la saisie gardée. */
 function toProfileFailed(previous: ProfileFormState, formData: FormData): ProfileFormState {
+  // Second temps (ticket 040-a) : on y reste, avec l'encadré d'erreur de l'écran du code.
+  if (previous.phoneProof?.step === "code") {
+    return {
+      ...previous,
+      phoneProof: {
+        ...previous.phoneProof,
+        code: { ...previous.phoneProof.code, error: "generic", notice: undefined },
+      },
+    };
+  }
   const sent = (name: keyof ProfileFormState["values"]) =>
     formData.has(name) ? sentText(formData, name) : previous.values[name];
   return {
@@ -61,6 +73,25 @@ export interface ProfileLabels {
     NonNullable<ProfileFormErrors["displayName"] | ProfileFormErrors["profession"]> | PhoneFieldError,
     string
   >;
+  /** Ticket 040-a : textes de la preuve du numéro, quand l'interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé. */
+  phoneProof?: PhoneProofLabels;
+}
+
+/** Textes de la preuve du numéro sur P2 (ticket 040-a ; jeu commun `authCode.*` et clés `proProfile.*`). */
+export interface PhoneProofLabels {
+  code: WhatsAppCodeLabels;
+  /** « Le code n'arrive pas ? Vérifiez que ce numéro a WhatsApp… », après un premier nouveau code. */
+  notReceived: string;
+  /** Encadrés du premier temps quand l'envoi est refusé (trop de demandes, envoi impossible…). */
+  sendErrors: Record<WhatsAppCodeBoxError, string>;
+  /** « Vérifié », à côté du numéro prouvé. */
+  verified: string;
+  /** « Pour en changer : Réglages, puis « Connexion par WhatsApp ». » */
+  proven: string;
+  /** « Confirmez votre numéro WhatsApp avec un code. Cela ne se fait qu'une fois. » */
+  proveOnce: string;
+  /** « L'envoi des codes WhatsApp est suspendu pour le moment. Continuez : … » */
+  codesPausedContinue: string;
 }
 
 /** Longueur de saisie du numéro (maquette P2, partie 5). */
@@ -101,11 +132,23 @@ export function ProfileForm({
   labels,
   initialState,
   isBackFromSlots = false,
+  provenPhone,
+  isProveOnce = false,
+  returnField,
 }: {
   labels: ProfileLabels;
   initialState: ProfileFormState;
   /** P2 rouvert par « Retour » de P3 (ticket 010) : dit au serveur d'accepter un profil déjà complet. */
   isBackFromSlots?: boolean;
+  /** Ticket 040-a, CA6 : numéro déjà prouvé (« +212 6 12 34 56 78 »), montré en lecture seule, sans champ. */
+  provenPhone?: string;
+  /** Ticket 040-a, CA5 : compte qui n'a qu'un numéro déclaré, à prouver une fois (encadré `proveOnce`). */
+  isProveOnce?: boolean;
+  /**
+   * Ticket 040-a, CA5 : page demandée au départ, rouverte après la preuve (champ caché ; nom et valeur donnés par la
+   * page, le module des adresses de retour lisant la base).
+   */
+  returnField?: { name: string; value: string };
 }) {
   const [state, formAction, isPending] = useActionState(
     useSendFailureSafeAction(saveProfileAction, toProfileFailed),
@@ -128,7 +171,13 @@ export function ProfileForm({
   const [responseCount, setResponseCount] = useState(0);
   const [clientErrors, setClientErrors] = useState<ProfileFormErrors | null>(null);
   const [clientErrorCount, setClientErrorCount] = useState(0);
+  // Ticket 040-a : retour du second temps au premier sans erreur (« Changer de numéro ») : focus dans le numéro,
+  // valeur sélectionnée (maquette, partie 6).
+  const [isPhoneSelectRequested, setIsPhoneSelectRequested] = useState(false);
   if (shownState !== state) {
+    setIsPhoneSelectRequested(
+      shownState.phoneProof?.step === "code" && !state.phoneProof && !state.errors.phone && !state.sendError,
+    );
     setShownState(state);
     setResponseCount((count) => count + 1);
     setClientErrors(null);
@@ -163,18 +212,35 @@ export function ProfileForm({
   useEffect(() => {
     if (responseCount === 0 && clientErrorCount === 0) return;
     if (firstErrorField) document.getElementById(FIELD_IDS[firstErrorField])?.focus();
-  }, [responseCount, clientErrorCount, firstErrorField]);
+    else if (state.sendError) sendErrorRef.current?.focus();
+    else if (isPhoneSelectRequested) phoneRef.current?.select();
+  }, [responseCount, clientErrorCount, firstErrorField, state.sendError, isPhoneSelectRequested]);
+
+  // Ticket 040-a, CA7 bis : « codes suspendus » reçoit le focus et est lu.
+  const pausedRef = useRef<HTMLDivElement>(null);
+  const sendErrorRef = useRef<HTMLDivElement>(null);
+  const isPaused = state.phoneProof?.step === "paused";
+  useEffect(() => {
+    if (isPaused) pausedRef.current?.focus();
+  }, [isPaused]);
+
+  // Un envoi est parti et sa réponse n'est pas revenue : bloque un double appui très rapide, avant même que
+  // `isPending` ne soit vrai (ticket 040-a : « Continuer » appuyé deux fois, un seul code).
+  const isSubmittingRef = useRef(false);
+  useEffect(() => {
+    if (!isPending) isSubmittingRef.current = false;
+  }, [isPending]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     // Hors ligne ou envoi déjà en cours : rien ne part (le message « hors ligne » est déjà affiché).
-    if (isPending || !navigator.onLine) {
+    if (isPending || isSubmittingRef.current || !navigator.onLine) {
       event.preventDefault();
       return;
     }
     const found = checkBeforeSending({
       displayName: nameRef.current?.value ?? "",
       profession: professionRef.current?.value ?? "",
-      phone: phoneRef.current?.value ?? "",
+      phone: provenPhone ?? phoneRef.current?.value ?? "",
     });
     if (Object.keys(found).length > 0) {
       event.preventDefault();
@@ -182,6 +248,7 @@ export function ProfileForm({
       setClientErrorCount((count) => count + 1);
       return;
     }
+    isSubmittingRef.current = true;
     setClientErrors(null);
   };
 
@@ -189,6 +256,12 @@ export function ProfileForm({
     isProfileCounterShown(value.length, max)
       ? fillCounter(labels.counterTemplate, value.length, max)
       : undefined;
+
+  // Champs cachés communs aux deux temps : retour depuis P3 (ticket 010), page demandée (ticket 040-a, CA5).
+  const hiddenFields: Record<string, string> = {
+    ...(isBackFromSlots ? { [BACK_FROM_SLOTS_PARAM]: BACK_FROM_SLOTS_VALUE } : {}),
+    ...(returnField ? { [returnField.name]: returnField.value } : {}),
+  };
 
   const phoneErrorId = errors.phone ? `${FIELD_IDS.phone}-error` : undefined;
   const phoneHintId = `${FIELD_IDS.phone}-hint`;
@@ -200,143 +273,224 @@ export function ProfileForm({
   return (
     <div className="flex flex-1 flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,32.5rem)_20rem] min-[56em]:items-start min-[56em]:justify-center min-[56em]:gap-14 min-[56em]:px-10 min-[56em]:pt-10 min-[56em]:pb-14">
       <main className="flex min-w-0 flex-1 flex-col">
-        <form
-          action={formAction}
-          onSubmit={handleSubmit}
-          noValidate
-          aria-busy={isPending || undefined}
-          className="flex flex-1 flex-col"
-        >
-          {isBackFromSlots ? (
-            <input type="hidden" name={BACK_FROM_SLOTS_PARAM} value={BACK_FROM_SLOTS_VALUE} />
-          ) : null}
-          <div className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
-            <div className="flex flex-col gap-2">
-              <h1
-                ref={titleRef}
-                tabIndex={-1}
-                className="font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 min-[56em]:text-title-lg"
-              >
+        {state.phoneProof?.step === "code" && labels.phoneProof ? (
+          <div className="flex flex-1 flex-col px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
+            <WhatsAppCodeFormView
+              state={state.phoneProof.code}
+              formAction={formAction}
+              isPending={isPending}
+              labels={labels.phoneProof.code}
+              idPrefix="pro-profile"
+              phoneStepHeading={null}
+              hiddenFields={hiddenFields}
+              isTitleFocusedOnMount
+              codeStepFooter={
+                state.phoneProof.hasResent ? (
+                  <p className="px-1 pt-2 text-small text-text-muted">{labels.phoneProof.notReceived}</p>
+                ) : null
+              }
+            />
+          </div>
+        ) : state.phoneProof?.step === "paused" && labels.phoneProof ? (
+          <>
+            <div className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
+              <h1 className="font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] min-[56em]:text-title-lg">
                 {labels.title}
               </h1>
-              <p className="text-text-muted">{labels.intro}</p>
-            </div>
-            {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
-            {state.isSaveFailed && !clientErrors ? (
-              <Message variant="error">{labels.saveFailed}</Message>
-            ) : null}
-            <WrappingTextField
-              id={FIELD_IDS.displayName}
-              name="displayName"
-              label={labels.nameLabel}
-              hint={labels.nameHint}
-              error={errors.displayName ? labels.errors[errors.displayName] : undefined}
-              counter={counterFor(displayName, DISPLAY_NAME_MAX_LENGTH)}
-              key={`name-${responseCount}`}
-              ref={nameRef}
-              defaultValue={state.values.displayName}
-              onInput={syncPreview}
-              maxLength={DISPLAY_NAME_MAX_LENGTH}
-              autoComplete="name"
-              readOnly={isPending}
-            />
-            <WrappingTextField
-              id={FIELD_IDS.profession}
-              name="profession"
-              label={
-                <>
-                  {labels.professionLabel}{" "}
-                  <span className="font-normal text-text-muted">{labels.optional}</span>
-                </>
-              }
-              hint={labels.professionHint}
-              error={errors.profession ? labels.errors[errors.profession] : undefined}
-              counter={counterFor(profession, PROFESSION_MAX_LENGTH)}
-              key={`profession-${responseCount}`}
-              ref={professionRef}
-              defaultValue={state.values.profession}
-              onInput={syncPreview}
-              maxLength={PROFESSION_MAX_LENGTH}
-              autoComplete="organization-title"
-              readOnly={isPending}
-            />
-            {/* Ce qui sert à se connecter, sous un trait : jamais montré aux clients. */}
-            <div className="flex flex-col gap-1.5 border-t border-border pt-5">
-              <label htmlFor={FIELD_IDS.phone} className="font-semibold">
-                {labels.phoneLabel}
-              </label>
-              {/* Toujours de gauche à droite, même en arabe : « +212 » à gauche, puis le numéro. */}
-              <div
-                dir="ltr"
-                className={[
-                  "flex min-h-13 items-stretch rounded-control bg-surface",
-                  "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
-                  errors.phone ? "border-2 border-danger" : "border-[1.5px] border-border-input",
-                ].join(" ")}
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex shrink-0 items-center border-e border-border ps-3.5 pe-2.5 font-semibold text-text-muted tabular-nums"
-                >
-                  +212
-                </span>
-                <input
-                  key={`phone-${responseCount}`}
-                  ref={phoneRef}
-                  id={FIELD_IDS.phone}
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  dir="ltr"
-                  maxLength={PHONE_INPUT_MAX_LENGTH}
-                  defaultValue={state.values.phone}
-                  onBlur={(event) => {
-                    // Écrit directement dans le champ (non piloté).
-                    const input = event.currentTarget;
-                    const grouped = groupMoroccanMobileInput(input.value);
-                    if (grouped !== input.value) input.value = grouped;
-                  }}
-                  readOnly={isPending}
-                  aria-invalid={errors.phone ? true : undefined}
-                  aria-describedby={[phoneErrorId, phoneHintId].filter(Boolean).join(" ")}
-                  className="min-w-0 flex-1 rounded-e-control bg-transparent px-3.5 py-2 text-start tracking-[0.02em] text-text tabular-nums focus-visible:outline-none"
-                />
-              </div>
-              {errors.phone ? (
-                <p
-                  id={phoneErrorId}
-                  className="flex items-start gap-1.5 text-message font-semibold text-danger"
-                >
-                  <AlertIcon className="mt-[0.15em]" />
-                  <span>{labels.errors[errors.phone]}</span>
+              <Message variant="info" role="status" ref={pausedRef}>
+                {labels.phoneProof.codesPausedContinue}
+              </Message>
+              <div className="flex flex-col gap-1.5 border-t border-border pt-5">
+                <p className="font-semibold">{labels.phoneLabel}</p>
+                <p dir="ltr" className="self-start text-start font-semibold tabular-nums">
+                  {state.phoneProof.phone}
                 </p>
-              ) : null}
-              <p id={phoneHintId} className="flex items-start gap-1.5 text-small text-text-muted">
-                <EyeOffIcon className="mt-[0.1em] size-[1.15em]" />
-                <span>{labels.phoneHint}</span>
-              </p>
+              </div>
             </div>
-          </div>
-          {/* Sur téléphone : barre du bas, fixée seulement si l'écran a assez de hauteur (30 em). Sur ordinateur :
-              à la fin du formulaire, alignée à la fin de la ligne. */}
-          <div
-            className={[
-              "border-t border-border bg-surface px-4 pt-3 pb-4",
-              isBarSticky ? "sticky bottom-0" : "",
-              "min-[56em]:static! min-[56em]:flex min-[56em]:justify-end min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:px-0",
-            ].join(" ")}
-          >
-            <Button
-              type="submit"
-              isLoading={isPending}
-              loadingLabel={labels.saving}
-              className="flex w-full min-[56em]:inline-flex min-[56em]:w-auto"
+            <div
+              className={[
+                "border-t border-border bg-surface px-4 pt-3 pb-4",
+                isBarSticky ? "sticky bottom-0" : "",
+                "min-[56em]:static! min-[56em]:flex min-[56em]:justify-end min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:px-0",
+              ].join(" ")}
             >
-              {labels.continue}
-            </Button>
-          </div>
-        </form>
+              <a
+                href={state.phoneProof.nextPath}
+                className={`${buttonClassName({ isBlock: true })} min-[56em]:inline-flex min-[56em]:w-auto`}
+              >
+                {labels.continue}
+              </a>
+            </div>
+          </>
+        ) : (
+          <form
+            action={formAction}
+            onSubmit={handleSubmit}
+            noValidate
+            aria-busy={isPending || undefined}
+            className="flex flex-1 flex-col"
+          >
+            {Object.entries(hiddenFields).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+            <div className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
+              <div className="flex flex-col gap-2">
+                <h1
+                  ref={titleRef}
+                  tabIndex={-1}
+                  className="font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 min-[56em]:text-title-lg"
+                >
+                  {labels.title}
+                </h1>
+                <p className="text-text-muted">{labels.intro}</p>
+              </div>
+              {isProveOnce && labels.phoneProof ? (
+                <Message variant="info" role="status">
+                  {labels.phoneProof.proveOnce}
+                </Message>
+              ) : null}
+              {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+              {state.isSaveFailed && !clientErrors ? (
+                <Message variant="error">{labels.saveFailed}</Message>
+              ) : null}
+              {state.sendError && !clientErrors && labels.phoneProof ? (
+                <Message variant="error" ref={sendErrorRef}>
+                  {labels.phoneProof.sendErrors[state.sendError]}
+                </Message>
+              ) : null}
+              <WrappingTextField
+                id={FIELD_IDS.displayName}
+                name="displayName"
+                label={labels.nameLabel}
+                hint={labels.nameHint}
+                error={errors.displayName ? labels.errors[errors.displayName] : undefined}
+                counter={counterFor(displayName, DISPLAY_NAME_MAX_LENGTH)}
+                key={`name-${responseCount}`}
+                ref={nameRef}
+                defaultValue={state.values.displayName}
+                onInput={syncPreview}
+                maxLength={DISPLAY_NAME_MAX_LENGTH}
+                autoComplete="name"
+                readOnly={isPending}
+              />
+              <WrappingTextField
+                id={FIELD_IDS.profession}
+                name="profession"
+                label={
+                  <>
+                    {labels.professionLabel}{" "}
+                    <span className="font-normal text-text-muted">{labels.optional}</span>
+                  </>
+                }
+                hint={labels.professionHint}
+                error={errors.profession ? labels.errors[errors.profession] : undefined}
+                counter={counterFor(profession, PROFESSION_MAX_LENGTH)}
+                key={`profession-${responseCount}`}
+                ref={professionRef}
+                defaultValue={state.values.profession}
+                onInput={syncPreview}
+                maxLength={PROFESSION_MAX_LENGTH}
+                autoComplete="organization-title"
+                readOnly={isPending}
+              />
+              {/* Ce qui sert à se connecter, sous un trait : jamais montré aux clients. */}
+              {provenPhone && labels.phoneProof ? (
+                // Ticket 040-a, CA6 : numéro prouvé, du texte (lu en entier, pas un champ grisé) ; changer de numéro
+                // passe par les Réglages (040-c).
+                <div className="flex flex-col gap-1.5 border-t border-border pt-5">
+                  <p className="font-semibold">{labels.phoneLabel}</p>
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <bdi dir="ltr" className="font-semibold tabular-nums">
+                      {provenPhone}
+                    </bdi>
+                    <span className="inline-flex items-center gap-1 text-small font-semibold text-success">
+                      <SuccessIcon className="size-[1.15em]" />
+                      {labels.phoneProof.verified}
+                    </span>
+                  </p>
+                  <p className="text-small text-text-muted">{labels.phoneProof.proven}</p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1.5 border-t border-border pt-5">
+                  <label htmlFor={FIELD_IDS.phone} className="font-semibold">
+                    {labels.phoneLabel}
+                  </label>
+                  {/* Toujours de gauche à droite, même en arabe : « +212 » à gauche, puis le numéro. */}
+                  <div
+                    dir="ltr"
+                    className={[
+                      "flex min-h-13 items-stretch rounded-control bg-surface",
+                      "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
+                      errors.phone ? "border-2 border-danger" : "border-[1.5px] border-border-input",
+                    ].join(" ")}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex shrink-0 items-center border-e border-border ps-3.5 pe-2.5 font-semibold text-text-muted tabular-nums"
+                    >
+                      +212
+                    </span>
+                    <input
+                      key={`phone-${responseCount}`}
+                      ref={phoneRef}
+                      id={FIELD_IDS.phone}
+                      name="phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      dir="ltr"
+                      maxLength={PHONE_INPUT_MAX_LENGTH}
+                      defaultValue={state.values.phone}
+                      onBlur={(event) => {
+                        // Écrit directement dans le champ (non piloté).
+                        const input = event.currentTarget;
+                        const grouped = groupMoroccanMobileInput(input.value);
+                        if (grouped !== input.value) input.value = grouped;
+                      }}
+                      readOnly={isPending}
+                      aria-invalid={errors.phone ? true : undefined}
+                      aria-describedby={[phoneErrorId, phoneHintId].filter(Boolean).join(" ")}
+                      className="min-w-0 flex-1 rounded-e-control bg-transparent px-3.5 py-2 text-start tracking-[0.02em] text-text tabular-nums focus-visible:outline-none"
+                    />
+                  </div>
+                  {errors.phone ? (
+                    <p
+                      id={phoneErrorId}
+                      className="flex items-start gap-1.5 text-message font-semibold text-danger"
+                    >
+                      <AlertIcon className="mt-[0.15em]" />
+                      <span>{labels.errors[errors.phone]}</span>
+                    </p>
+                  ) : null}
+                  <p id={phoneHintId} className="flex items-start gap-1.5 text-small text-text-muted">
+                    <EyeOffIcon className="mt-[0.1em] size-[1.15em]" />
+                    <span>{labels.phoneHint}</span>
+                  </p>
+                </div>
+              )}
+            </div>
+            {/* Sur téléphone : barre du bas, fixée seulement si l'écran a assez de hauteur (30 em). Sur ordinateur :
+              à la fin du formulaire, alignée à la fin de la ligne. */}
+            <div
+              className={[
+                "border-t border-border bg-surface px-4 pt-3 pb-4",
+                isBarSticky ? "sticky bottom-0" : "",
+                "min-[56em]:static! min-[56em]:flex min-[56em]:justify-end min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:px-0",
+              ].join(" ")}
+            >
+              <Button
+                type="submit"
+                name="intent"
+                value="save"
+                isLoading={isPending}
+                loadingLabel={labels.saving}
+                className="flex w-full min-[56em]:inline-flex min-[56em]:w-auto"
+              >
+                {labels.continue}
+              </Button>
+            </div>
+          </form>
+        )}
       </main>
       {/* Aperçu (ordinateur) : après le bouton dans l'ordre du code ; ne s'annonce pas à chaque frappe. */}
       <aside aria-labelledby="pro-profile-preview-title" className="hidden flex-col gap-3 min-[56em]:flex">

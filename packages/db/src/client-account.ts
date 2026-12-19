@@ -256,24 +256,29 @@ export function forClientAccount(db: DbClient, userId: string): ClientAccountSco
 
 /**
  * Code de connexion accepté par WhatsApp : compté en `UsageEvent` `WA_AUTH` (ticket 027-a, CA1), avec le
- * professionnel du compte dont ce numéro est prouvé s'il en a un (040-a CA8), vide sinon. `refId` : l'identifiant du
- * message chez Meta (aucun numéro n'est gardé).
+ * professionnel du compte dont ce numéro est prouvé s'il en a un, sinon celui du compte qui demande le code pour
+ * prouver son numéro (`requesterUserId`, P2 du ticket 040-a, CA8), vide sinon. `refId` : l'identifiant du message
+ * chez Meta (aucun numéro n'est gardé).
  */
 export async function recordWhatsAppAuthCodeSent(
   db: DbClient,
-  sent: { phoneE164: string; messageId: string; occurredAt: Date },
+  sent: { phoneE164: string; messageId: string; occurredAt: Date; requesterUserId?: string },
 ): Promise<void> {
   const owner = await db.user.findFirst({
     where: { phoneNumber: sent.phoneE164, phoneNumberVerified: true },
     select: { professional: { select: { id: true } } },
   });
+  const requester =
+    owner?.professional || !sent.requesterUserId || !UUID_PATTERN.test(sent.requesterUserId)
+      ? null
+      : await db.professional.findUnique({ where: { userId: sent.requesterUserId }, select: { id: true } });
   await db.usageEvent.create({
     data: {
       kind: "WA_AUTH",
       quantity: 1,
       occurredAt: sent.occurredAt,
       refId: sent.messageId,
-      professionalId: owner?.professional?.id ?? null,
+      professionalId: owner?.professional?.id ?? requester?.id ?? null,
     },
   });
 }

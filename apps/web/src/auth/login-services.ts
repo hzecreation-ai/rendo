@@ -6,6 +6,7 @@ import { type Auth, DELETION_IN_PROGRESS_CODE } from "./auth";
 import { clientArrivalPath } from "./client-return-path";
 import { buildLoginCodeEmail } from "./login-code-email";
 import type { LoginServices, SignInResult } from "./login-flow";
+import { readPhoneProofSettings } from "../server/pro-phone-proof";
 import { professionalHomePath } from "./paths";
 import { consumeRateLimit } from "../server/rate-limit";
 
@@ -53,7 +54,9 @@ export function createLoginServices(deps: LoginServiceDependencies): LoginServic
       }
     },
 
-    homePathFor: (userId) => professionalHomePath(deps.db, userId),
+    // Ticket 040-a : règles du numéro de l'interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` (numéro déclaré à prouver : P2).
+    homePathFor: (userId) =>
+      professionalHomePath(deps.db, userId, (account) => readPhoneProofSettings(deps.db, account)),
   };
 }
 

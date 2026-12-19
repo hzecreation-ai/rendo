@@ -9,6 +9,7 @@ import {
   areRemindersVisible,
   isStagingManageLinkEnabled,
   isClientAccountVisible,
+  isProWhatsAppLoginVisible,
   isVideoVisible,
 } from "./feature-flags";
 
@@ -209,5 +210,17 @@ describe("interrupteur CLIENT_ACCOUNT_VISIBLE (fiche 027)", () => {
 
   it("allumé seulement par « true »", () => {
     expect(isClientAccountVisible({ CLIENT_ACCOUNT_VISIBLE: "true" })).toBe(true);
+  });
+});
+
+describe("interrupteur PRO_WHATSAPP_LOGIN_VISIBLE (fiche 040, ticket 040-a, CA1)", () => {
+  it("éteint par défaut, et pour toute valeur illisible", () => {
+    expect(isProWhatsAppLoginVisible({})).toBe(false);
+    expect(isProWhatsAppLoginVisible({ PRO_WHATSAPP_LOGIN_VISIBLE: "1" })).toBe(false);
+    expect(isProWhatsAppLoginVisible({ PRO_WHATSAPP_LOGIN_VISIBLE: "false" })).toBe(false);
+  });
+
+  it("allumé seulement par « true »", () => {
+    expect(isProWhatsAppLoginVisible({ PRO_WHATSAPP_LOGIN_VISIBLE: "true" })).toBe(true);
   });
 });
