@@ -1,6 +1,6 @@
 # Ticket 025 — Appli Android : projet, lien vérifié avec le site, fabrication signée
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : M
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
@@ -85,7 +85,59 @@ Aucune.
 - **CA5 et CA6 : non vérifiés sur appareil.** À faire sur le téléphone du porteur après la fusion, une fois sa clé créée, les secrets saisis et `ANDROID_CERT_SHA256` posé chez Render (pas-à-pas : `docs/deploiement.md`, « Procédure pas à pas : appli Android ») : plein écran sans barre d'adresse grâce à la vraie vérification, connexion, agenda (au moins deux thèmes), notifications (ticket 024), visio si 022-z, `fr` et `ar`, liens WhatsApp et Google, retour arrière, mode avion (page hors ligne), police au maximum, TalkBack.
 - Le workflow `release.yml` n'a pas tourné (il lui faut les secrets du porteur) : la fabrication qu'il lance est celle essayée sur le poste.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** Secrets bien tenus, lien vérifié et garde-fous prouvés, fabrication rejouée de bout en bout avec une clé jetable ; un défaut du pas-à-pas (`keytool` inconnu du terminal du poste) corrigé par la QA en commit séparé. CA5 et CA6 restent à faire sur le téléphone du porteur.
+
+### Suite complète
+- `pnpm check` (worktree `qa/025`, base 5433) : vert. Dépôt 94 tests (7 fichiers), i18n 185, domain 537, integrations 130, db 286, web 806, jobs 48 : **2 086 tests, 0 échec** ; format, lint, types, build verts (route `/.well-known/assetlinks.json` dynamique).
+- E2E liés : `E2E_PORT=3701 pnpm --filter @rdv/e2e test:e2e appli-android icones-du-site site-installable` : **68 réussis, 8 sautés** (sauts WebKit du service worker, déjà connus au ticket 023), 0 échec.
+- CI de la PR #90 au moment de la passe : `changes`, `check`, `integration`, `build` réussis ; e2e en attente (à relire avant fusion).
+
+### Critères d'acceptation
+- CA1 : ✅ `twa-manifest.json` relu et vérifié par `tests/android-app.test.ts` ; versions JDK 17 / build-tools 36.1.0 / Android 36 dans `CLAUDE.md`, `docs/deploiement.md` et `Dockerfile` (empreinte de l'image Temurin, sommes de Node et des outils Android vérifiées au build).
+- CA2 : ✅ unitaire + e2e (404 sans réglage, JSON exact sans redirection avec une empreinte fictive, valeur invalide écartée et jamais recopiée au journal).
+- CA3 : ✅ par lecture et garde-fous : manuel seulement, actions figées par SHA (les mêmes que `ci.yml`), `contents: read`, `persist-credentials: false`, secrets passés par `env:` puis `-e NOM` (jamais sur la ligne de commande), clé décodée dans `$RUNNER_TEMP` (dossier 700), montée en lecture seule, effacée par `shred` en `if: always()`, artefact 3 jours, aucun envoi au Play Store. Le workflow lui-même n'a pas tourné (secrets du porteur).
+- CA4 : ✅ après correction QA (voir plus bas) : clé créée par le porteur seul, secrets saisis seulement dans GitHub, empreinte (publique) chez Render ; aucun secret demandé ailleurs. Ordre des étapes juste (le bouton « Run workflow » existe : `release.yml` est déjà sur `main`, branche par défaut ; choisir `develop` lance la nouvelle version).
+- CA5 : ⚠️ non vérifié sur appareil (téléphone du porteur, après la fusion et la saisie de ses secrets).
+- CA6 : ⚠️ non vérifié sur appareil.
+
+### Conditions de vérification
+- Identité du produit (icône, nom, écran de démarrage) : ✅ captures du développeur (`docs/captures/025/`, émulateur) ; `node scripts/build-icons.mjs` refait icônes et écran de démarrage **à l'identique** (`git status` vide) : icônes existantes inchangées.
+- Thèmes dans l'appli, police au maximum, TalkBack, mode avion, fr/ar dans l'appli, réseau lent : non vérifiés sur appareil (CA5).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `docs/deploiement.md`, étape 1 (points 2 et 3) et étape 5 : **`keytool` seul n'est pas reconnu** sur l'ordinateur du porteur (vérifié : Java n'y rend visible que `java.exe` ; `keytool.exe` est dans `C:\Program Files\Java\jdk-23\bin`). Le porteur aurait été arrêté dès l'étape 1. **Corrigé par la QA** (commit séparé) : la commande cherche `keytool.exe` sous `C:\Program Files\Java\` puis l'appelle par `& $keytool`. Essayé sur le poste avec une clé jetable (créée, encodée en base64 : 5,7 Ko, bien sous la limite de GitHub ; puis effacée). À relire par le chef de projet ou le PO pour la formulation.
+
+Mineur :
+- `docs/deploiement.md`, étape 3 : si l'historique du presse-papiers de Windows (Win+V) est activé, la clé en base64 et le mot de passe y restent ; `Set-Clipboard -Value " "` ne vide pas cet historique. Proposition : ajouter « si l'historique est activé : Win+V > Effacer tout ».
+- `apps/web/src/installable/android-asset-links.ts` : sans réglage, chaque appel de `/.well-known/assetlinks.json` (robots, vérifications d'Android) écrit un avertissement au journal ; bruit sur la recette tant que l'empreinte n'est pas posée. Acceptable (sans valeur recopiée).
+- Heure et batterie en blanc sur crème pendant l'écran de démarrage : déjà signalé par le développeur, au PO de trancher après essai.
+
+### `enableSiteSettingsShortcut` à `true` : démontré
+Deux APK fabriqués par la QA dans l'atelier `rendo-android:025` (clé jetable), l'un avec `true`, l'autre avec `false`. Manifestes comparés (`aapt2`) : à `false`, l'activité `ManageDataLauncherActivity` (et `manageSpaceActivity`) disparaît du manifeste. Installés sur un émulateur Android 16 lancé par la QA (lecture seule, arrêté ensuite) : à `false`, plantage immédiat au lancement, « java.lang.IllegalArgumentException: Component class R.u does not exist in ma.rendo.app » ; à `true`, l'appli démarre sans plantage. Le garde-fou de `tests/android-app.test.ts` est donc justifié.
+
+### Fabrication rejouée
+`fabriquer.sh` dans l'atelier local, clé jetable hors du dépôt : vert en 1 min 21, `.apk`, `.aab` et `empreinte-sha256.txt` produits, « Écran de démarrage remplacé » affiché, **mot de passe absent du journal** (recherché). Une clé PKCS12 créée par le Java 23 du poste (commande du pas-à-pas, 4 096 bits, 10 000 jours) est lue par le `keytool` du JDK 17 de l'atelier et donne une empreinte au bon format. Clés jetables effacées (`shred`) à la fin.
+
+### Petites corrections faites par la QA (commit séparé)
+- `docs/deploiement.md` : `keytool` appelé par son chemin complet (voir « Important »).
+
+### Tests ajoutés par la QA
+- Aucun test automatique ; cas T025-01 à T025-07 ajoutés à `docs/tests.md` (7.44).
+
+### Contre-épreuves
+- `android-asset-links.ts` : expression des empreintes rendue permissive (`/^[0-9A-Z:]+$/`) → 2 tests en échec (« écarte les empreintes mal écrites… », « une empreinte mal écrite à côté d'une bonne… ») ; annulée, `git diff` vide.
+- `release.yml` : `if: always()` de l'effacement de la clé remplacé par `if: success()` → « efface la clé du runner même en cas d'échec… » en échec ; annulée, `git diff` vide.
+
+### Non vérifié
+- **Non vérifié sur appareil** : CA5 et CA6 (téléphone du porteur : plein écran par la vraie vérification, connexion, agenda dans au moins deux thèmes, notifications, visio, fr et ar, liens WhatsApp et Google, retour arrière, mode avion, police au maximum, TalkBack).
+- `release.yml` non lancé sur GitHub (secrets du porteur) ; seule la fabrication par le même script a été rejouée.
+- Écran d'Android 12+ (icône seule) avant le nôtre : non observé (pas sur l'émulateur Android 16).
 
 ## Recette PO (JJ/MM/AAAA)
 

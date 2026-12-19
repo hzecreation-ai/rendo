@@ -1216,6 +1216,21 @@ Fichiers : `apps/web/src/server/privacy-settings.test.ts` (réglages et garde de
 
 Non couvert : téléphone Android du porteur, appli Android, iPhone ; lecteur d'écran réel ; relecture native de l'arabe ; cookies posés par Better Auth lui-même (par exemple le témoin de l'aller-retour Google), hors du code du dépôt.
 
+### 7.44 Appli Android : projet Bubblewrap, lien vérifié, fabrication signée (ticket 025) — périmètre point 7 ; ADR 001, 009 ; architecture 3.1, 12.2 ; maquette `site-installable.md`, partie 2
+Fichiers : `apps/web/src/installable/android-asset-links.test.ts`, `apps/web/src/app-icons.test.ts` (écran de démarrage), `tests/android-app.test.ts` (garde-fous sur `apps/android` et `release.yml`, lecture du texte), `e2e/tests/appli-android.spec.ts` (404 sur le premier serveur, fichier sur le deuxième, `@android-linked`). Fabrication réelle : `apps/android/LISEZMOI.md` (atelier Docker, **clé jetable** hors du dépôt, effacée ensuite).
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| T025-01 | projet de l'appli (CA1) | `ma.rendo.app`, « Rendo », `/pro`, `standalone`, crème partout, notifications déléguées, icônes du ticket 023, `host` fictif, aucun mot de passe | unitaire |
+| T025-02 | `enableSiteSettingsShortcut` à `true` | à `false`, l'appli plante au démarrage | unitaire (garde-fou) + essai QA du 19/12 : deux APK fabriqués ; à `false`, `ManageDataLauncherActivity` disparaît du manifeste et l'émulateur Android 16 donne « Component class R.u does not exist » au lancement ; à `true`, pas de plantage |
+| T025-03 | empreintes `ANDROID_CERT_SHA256` (CA2) | une ou plusieurs, majuscules, doublons retirés ; trop courte, SHA-1, sans « : », hors hexadécimal écartées ; absent ou invalide → 404 et avertissement **sans la valeur** | unitaire (QA : contre-épreuve, expression permissive → 2 tests en échec) |
+| T025-04 | `/.well-known/assetlinks.json` servi (CA2) | 404 sans réglage ; JSON exact sans redirection avec une empreinte fictive | e2e (4 projets) |
+| T025-05 | `release.yml` (CA3) | manuel seulement ; actions figées par SHA ; secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` seuls ; clé effacée `if: always()` ; artefact ≤ 3 jours ; aucun envoi au Play Store ; `contents: read` | unitaire (QA : contre-épreuve, `if: success()` → échec) |
+| T025-06 | écran de démarrage | SVG égal au script, tracé du logo, symbole centré, capitales 30 dp, 24 dp d'écart, 5 PNG avec transparence ; icônes existantes inchangées (`node scripts/build-icons.mjs` → `git status` vide) | unitaire + contrôle QA |
+| T025-07 | fabrication et secrets | fabrication de bout en bout avec une clé jetable : `.apk`, `.aab`, empreinte ; « Écran de démarrage remplacé » ; mot de passe absent du journal ; clé PKCS12 créée par le Java 23 du poste lisible par le JDK 17 de l'atelier | essai QA (atelier Docker) |
+
+Non couvert : workflow `release.yml` lancé sur GitHub (il faut les secrets du porteur) ; téléphone Android du porteur (CA5, CA6 : plein écran par la vraie vérification, connexion, thèmes, notifications, liens externes, retour arrière, mode avion, police au maximum, TalkBack).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
