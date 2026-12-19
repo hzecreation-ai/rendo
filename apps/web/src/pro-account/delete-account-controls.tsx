@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { useIsHydrated } from "../components/browser-state";
+import { useSendFailureSafeAction } from "../components/send-failure";
 import { Button, buttonClassName } from "../components/ui/button";
 import { TrashIcon } from "../components/ui/icons";
 import { Message } from "../components/ui/message";
@@ -29,6 +30,11 @@ import { Message } from "../components/ui/message";
 export interface DeleteAccountFormState {
   error: "deleteFailed" | null;
 }
+
+const INITIAL_DELETE_STATE: DeleteAccountFormState = { error: null };
+
+/** Envoi de « Oui » qui n'aboutit pas (coupure du réseau, BUG-011) : l'encadré reste ouvert avec l'erreur. */
+const toDeleteFailed = (): DeleteAccountFormState => ({ error: "deleteFailed" });
 
 export interface DeleteAccountLabels {
   title: string;
@@ -71,7 +77,10 @@ export function DeleteAccountControls({
 }) {
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [closeCount, setCloseCount] = useState(0);
-  const [state, formAction, isPending] = useActionState(action, { error: null });
+  const [state, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(action, toDeleteFailed),
+    INITIAL_DELETE_STATE,
+  );
   const [isOfflineError, setIsOfflineError] = useState(false);
   const isHydrated = useIsHydrated();
   const questionRef = useRef<HTMLHeadingElement>(null);

@@ -201,6 +201,35 @@ test.describe("P1 en français", () => {
     expect(postCount).toBe(1);
   });
 
+  // BUG-011 : réseau coupé pendant l'envoi alors que le navigateur se croit en ligne (réseau mobile faible).
+  test("BUG-011 : coupure pendant l'envoi (en ligne) : « le code n'a pas pu être envoyé », adresse gardée", async ({
+    page,
+    context,
+  }) => {
+    await page.goto(LOGIN_PATH);
+    // Page prise en main : le message « hors ligne » n'apparaît qu'avec les scripts.
+    const offline = page.getByText("Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.");
+    await context.setOffline(true);
+    await expect(offline).toBeVisible();
+    await context.setOffline(false);
+    await expect(offline).toHaveCount(0);
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+    );
+    const email = uniqueEmail();
+    await page.getByLabel("Votre adresse e-mail").fill(email);
+    await page.getByRole("button", { name: "Recevoir un code par e-mail" }).click();
+    await expect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: "Le code n'a pas pu être envoyé. Réessayez dans un instant." }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Votre adresse e-mail")).toHaveValue(email);
+    await page.unroute("**/*");
+    await page.getByRole("button", { name: "Recevoir un code par e-mail" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+  });
+
   test("hors ligne : message, qui disparaît au retour du réseau, texte saisi gardé", async ({
     page,
     context,

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { useIsHydrated } from "../components/browser-state";
+import { useSendFailureSafeAction } from "../components/send-failure";
 import { Button, buttonClassName } from "../components/ui/button";
 import { TrashIcon } from "../components/ui/icons";
 import { Message } from "../components/ui/message";
@@ -30,6 +31,11 @@ import {
 export interface DeleteClientFormState {
   error: "deleteFailed" | null;
 }
+
+const INITIAL_DELETE_STATE: DeleteClientFormState = { error: null };
+
+/** Envoi de « Oui » qui n'aboutit pas (coupure du réseau, BUG-011) : la confirmation reste ouverte avec l'erreur. */
+const toDeleteFailed = (): DeleteClientFormState => ({ error: "deleteFailed" });
 
 export interface DeleteClientLabels {
   action: string;
@@ -79,7 +85,10 @@ export function DeleteClientControls({
   // Ligne du refus (ticket 048) : montrée jusqu'à ce que l'encadré soit refermé.
   const [isChangedShown, setIsChangedShown] = useState(isChanged);
   const [closeCount, setCloseCount] = useState(0);
-  const [state, formAction, isPending] = useActionState(action, { error: null });
+  const [state, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(action, toDeleteFailed),
+    INITIAL_DELETE_STATE,
+  );
   const [isOfflineError, setIsOfflineError] = useState(false);
   const isHydrated = useIsHydrated();
   const questionRef = useRef<HTMLHeadingElement>(null);

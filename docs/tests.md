@@ -788,7 +788,7 @@ Fichiers : `packages/domain/src/appointments/pro-cancellation.test.ts`, `package
 | RP-08 | `REMINDERS_VISIBLE` (S-046) | éteint (défaut) : `textNoMessage`, `cancelDoneNoMessage`, ni aperçu ni avertissement ; allumé : `text`, aperçu exact dans la langue du client, `previewOtherLanguage`, `failedWarning` si un message est `FAILED`, `cancelDone` | unitaire + e2e deux serveurs |
 | RP-09 | sans JavaScript | `?annuler`, « Non » par lien, « Oui » par formulaire et redirection | e2e |
 | RP-10 | hors ligne connu | erreur `cancelFailed` dans la confirmation, qui reste ouverte ; au retour du réseau, « Oui » annule | e2e |
-| RP-11 | coupure pendant l'envoi (navigateur « en ligne ») | même chose que RP-10 | **BUG-011**, reproducteur `test.fixme` |
+| RP-11 | coupure pendant l'envoi (navigateur « en ligne ») | même chose que RP-10 | e2e (BUG-011 corrigé le 19/12/2026, test réactivé) |
 | RP-12 | thèmes, police, petit écran | axe sans violation dans A, B, C (fr, ar) ; 320 px à 200 %, nom très long, numéro étranger : rien de coupé, bouton atteignable | e2e |
 
 Contre-épreuves (revue + QA, 17/12/2026) : sans `FOR UPDATE` → RP-05 rouge ; sans filtre du professionnel dans le verrou ou dans les lectures → RP-07 rouge ; `canCancel` sans « pas commencé » → 2 rouges (domaine) ; aperçu forcé interrupteur éteint → 1 rouge ; annulées, `git diff` vide.
@@ -925,7 +925,7 @@ Fichiers : `apps/web/src/server/feature-flags.test.ts` (`isStagingManageLinkEnab
 | T044-08 | erreurs (CA4) | témoin absent ou rendez-vous annulé entre-temps → C1, aucun lien | e2e |
 | T044-09 | police agrandie, petit écran | 320 px, police à 200 %, fr et ar : rien de coupé, lien dans l'écran, 48 px de haut | e2e ajouté par la QA (contre-épreuve : `whitespace-nowrap` → rouge) |
 
-Non couvert : refus sur Render réel (simulé par les variables seulement) ; essai à deux sur la recette (ordinateur + téléphone Android du porteur) ; thèmes B et C (couleurs par jetons) ; étape C5 dans WebKit sur poste Windows (BUG-016) ; arabe relu par un locuteur natif.
+Non couvert : refus sur Render réel (simulé par les variables seulement) ; essai à deux sur la recette (ordinateur + téléphone Android du porteur) ; thèmes B et C (couleurs par jetons) ; étape C5 dans WebKit sur poste Windows : seule la page « navigateur non permis » y est vérifiée, faute de WebRTC (BUG-016) ; arabe relu par un locuteur natif.
 
 ### 7.28 Webhook WhatsApp : réponses au rappel et statuts de livraison (ticket 021-d) — périmètre point 4 ; architecture 5.2, 6.1, 8.1, 9.3 ; ADR 004
 Fichiers : `apps/web/src/app/api/webhooks/whatsapp/route.test.ts` (GET de vérification, POST sur le corps brut), `apps/web/src/server/whatsapp/whatsapp-webhook-handler.int.test.ts` (faux webhooks signés, base jetable), `packages/db/src/whatsapp-webhook.int.test.ts`, `packages/domain/src/reminders/reminder-delivery.test.ts`, `packages/integrations/src/whatsapp/webhook-subscription.test.ts`. Rien de visible : pas d'e2e.
@@ -1249,6 +1249,20 @@ Fichiers : `packages/integrations/src/push/*.test.ts` (liste blanche, clés de l
 | T024-11 | accessibilité, petit écran | axe sans violation bloquante dans les 3 thèmes (désactivées puis activées) ; 320 px à 200 % sans défilement de côté ; **exemple de notification lisible à 320 px et 200 %** (titre en 3 lignes au plus) | e2e (QA : ajouté le 19/12, en échec tant que l'exemple n'est pas corrigé) |
 
 Non couvert : vrai service de notification (Google, Apple…) et notification affichée par le système ; téléphone Android du porteur, appli Android (025), iPhone (CA7) ; lecteur d'écran réel ; relecture native de l'arabe.
+
+### 7.46 Coupure du réseau pendant un envoi, page d'erreur traduite (BUG-011) ; repère de prise en main de C2 (BUG-010) ; C5 sans WebRTC (BUG-016) — réseau mobile faible ; accessibilité « courant »
+Fichiers : `apps/web/src/components/send-failure.test.ts`, `apps/web/src/app/(app)/error-page.test.tsx`, `apps/web/src/theme-scope-placement.test.ts` ; e2e « BUG-011 » de `rendez-vous-pro`, `reserver-sans-compte`, `pro-connexion`, `vos-creneaux`, `supprimer-un-client`, `votre-compte` et `reglages` (coupure simulée par `page.route` qui abandonne les POST, navigateur « en ligne ») ; « BUG-010 » et parcours C1 → C2 → C3 de `reserver-sans-compte` ; « … puis l'écran C5 » (`rejoindre-la-visio`) et « … puis C5 dans la fenêtre » (`essai-visio-recette`).
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| ENV-01 | coupure pendant l'envoi | P1 (demande de code), P3, P6, P8, C2, P11, ligne « Langue » : message d'échec existant du formulaire, saisie gardée, rien d'écrit ; nouvel essai réussi au retour du réseau | e2e (P11 et « Langue » ajoutés par la QA le 19/12/2026) |
+| ENV-02 | redirections et « introuvable » | `redirect()` et `notFound()` relancés tels quels, jamais pris pour un échec | unitaire (contre-épreuve QA : sans `unstable_rethrow` → 2 rouges) + e2e (nouvel essai réussi = redirection) |
+| ENV-03 | sans JavaScript | formulaires envoyés en HTML ordinaire (action serveur telle quelle avant la prise en main) | e2e « sans JavaScript » existants (C2, P3, P6, P8, P11) |
+| ENV-04 | page d'erreur imprévue | fr et ar, vouvoiement, titre focalisé, « Réessayer », identité du produit, aucun détail de l'erreur, onglet traduit | unitaire ; essai QA du 19/12/2026 sur une erreur provoquée (statut 500, Chromium et WebKit, axe sans violation, 320 px à 200 %), non gardé en test |
+| ENV-05 | repère `data-hydrated` de C2 | absent avant la prise en main, présent après ; fuseau enregistré | e2e (contre-épreuve QA : repère toujours présent → rouge) |
+| ENV-06 | C5 selon le navigateur | « Votre visio » si WebRTC et caméra, sinon « Ouvrez ce lien dans Chrome ou Safari » | e2e (contre-épreuve QA : visio toujours refusée → 4 rouges dans Chromium) |
+
+Non couvert : P2 et suppression du compte en coupure (même aide, pas d'e2e propre) ; erreur dans la mise en page racine (`global-error`, non ajouté) ; vrai réseau mobile sur le téléphone du porteur ; relecture native de l'arabe.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

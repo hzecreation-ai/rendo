@@ -13,6 +13,7 @@ import {
 import { type FormEvent, useActionState, useEffect, useRef, useState } from "react";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
 import { useIsBarSticky, useIsOnline } from "../../../../../components/browser-state";
+import { sentText, useSendFailureSafeAction } from "../../../../../components/send-failure";
 import { Button } from "../../../../../components/ui/button";
 import { AlertIcon, EyeOffIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
@@ -25,6 +26,17 @@ import type {
   ProfileFormState,
 } from "../../../../../pro-profile/profile-flow";
 import { saveProfileAction } from "./actions";
+
+/** Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : l'encadré d'échec, la saisie gardée. */
+function toProfileFailed(previous: ProfileFormState, formData: FormData): ProfileFormState {
+  const sent = (name: keyof ProfileFormState["values"]) =>
+    formData.has(name) ? sentText(formData, name) : previous.values[name];
+  return {
+    values: { displayName: sent("displayName"), profession: sent("profession"), phone: sent("phone") },
+    errors: {},
+    isSaveFailed: true,
+  };
+}
 
 /** Textes de l'écran, déjà traduits par la page (aucun fichier de traduction envoyé au navigateur). */
 export interface ProfileLabels {
@@ -95,7 +107,10 @@ export function ProfileForm({
   /** P2 rouvert par « Retour » de P3 (ticket 010) : dit au serveur d'accepter un profil déjà complet. */
   isBackFromSlots?: boolean;
 }) {
-  const [state, formAction, isPending] = useActionState(saveProfileAction, initialState);
+  const [state, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(saveProfileAction, toProfileFailed),
+    initialState,
+  );
 
   // Champs **non pilotés** (`defaultValue`, comme P1) : sur réseau lent, ce qui est tapé avant le chargement des
   // scripts reste dans les champs quand React prend la main (revue + QA du 15/12/2026). Les copies ci-dessous ne

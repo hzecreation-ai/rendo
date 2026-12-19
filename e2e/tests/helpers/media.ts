@@ -37,3 +37,16 @@ export async function simulateMediaAnswer(context: BrowserContext, answer: Media
 export async function mediaRequests(page: Page): Promise<number> {
   return page.evaluate(() => (window as unknown as { __mediaRequests: number }).__mediaRequests);
 }
+
+/**
+ * Le navigateur du test a-t-il ce que demande l'écran C5 (connexion directe WebRTC et accès à la caméra) ? Même
+ * contrôle que la page (`video-support.ts`). BUG-016 : le WebKit de Playwright pour Windows n'a pas WebRTC ; C5 y
+ * montre, à juste titre, « Ouvrez ce lien dans Chrome ou Safari » après la prise en main de la page.
+ */
+export async function canRunVideo(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () =>
+      typeof window.RTCPeerConnection === "function" &&
+      typeof navigator.mediaDevices?.getUserMedia === "function",
+  );
+}
