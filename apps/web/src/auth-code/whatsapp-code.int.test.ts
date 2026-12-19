@@ -5,6 +5,7 @@ import { formatClientPhone, parseClientPhone } from "@rdv/domain";
 import { FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Auth, SESSION_EXPIRES_IN_S, createAuth, issuePhoneLoginCode } from "../auth/auth";
+import { verificationIdentifierHasher } from "../auth/verification-identifier";
 import {
   type WhatsAppCodeFormState,
   type WhatsAppCodeOutcome,
@@ -18,6 +19,10 @@ import { createWhatsAppCodeServices } from "./whatsapp-code-services";
 // le faux WhatsApp à la place de Meta. Aucun réseau. Valeurs de test seulement : aucune n'est une vraie clé.
 const TEST_SECRET = "test-only-secret-not-used-anywhere-else-0123456789";
 const OPTIONS = { parsePhone: parseClientPhone, formatPhone: formatClientPhone };
+
+/** Identifiant rangé en base pour le code de ce numéro : son empreinte (ADR 005, complément 3), jamais le numéro. */
+const otpIdentifierOf = (phone: string) =>
+  verificationIdentifierHasher({ BETTER_AUTH_SECRET: TEST_SECRET }).hash(`phone-number-otp-${phone}`);
 
 let databaseUrl: string;
 let db: DbClient;
@@ -90,7 +95,7 @@ describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléph
     // Bouton « Copier le code » du modèle d'authentification (S-067).
     expect(message?.urlButton).toEqual({ index: 0, value: code });
 
-    const rows = await db.verification.findMany({ where: { identifier: { contains: phone } } });
+    const rows = await db.verification.findMany({ where: { identifier: await otpIdentifierOf(phone) } });
     expect(rows).toHaveLength(1);
     const validityS = ((rows[0]?.expiresAt.getTime() ?? 0) - Date.now()) / 1000;
     expect(validityS).toBeGreaterThan(290);
@@ -98,6 +103,28 @@ describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléph
 
     const usage = await db.usageEvent.findMany({ where: { refId: message?.messageId } });
     expect(usage).toMatchObject([{ kind: "WA_AUTH", quantity: 1, professionalId: null }]);
+  });
+
+  it("ADR 005, complément 3 : aucune ligne de Verification ne porte le numéro ; le code est rangé sous l'empreinte", async () => {
+    const phone = uniquePhone();
+    const national = phone.slice(4);
+    const { whatsApp, run } = setup();
+    let state = stateOf(await run(initialWhatsAppCodeState(), { phone: `0${national}` }));
+    expect(state.step).toBe("code");
+    for (const fragment of [phone, phone.slice(1), `0${national}`, national]) {
+      expect(await db.verification.count({ where: { identifier: { contains: fragment } } }), fragment).toBe(
+        0,
+      );
+    }
+    const row = await db.verification.findFirstOrThrow({
+      where: { identifier: await otpIdentifierOf(phone) },
+    });
+    expect(row.identifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    // Le parcours marche toujours sous l'empreinte : un nouveau code remplace l'ancien, le bon passe.
+    state = stateOf(await run(state, { intent: "resend" }));
+    expect(await db.verification.count({ where: { identifier: await otpIdentifierOf(phone) } })).toBe(1);
+    expect((await run(state, { intent: "verify", code: lastCode(whatsApp, phone) })).kind).toBe("signed-in");
+    expect(await db.verification.count({ where: { identifier: await otpIdentifierOf(phone) } })).toBe(0);
   });
 
   it("premier bon code : compte créé (adresse provisoire en .invalid, nom vide, numéro prouvé), session de 60 jours", async () => {
@@ -176,7 +203,7 @@ describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléph
     const phone = uniquePhone();
     const code = await issuePhoneLoginCode(auth, phone);
     await db.verification.updateMany({
-      where: { identifier: { contains: phone } },
+      where: { identifier: await otpIdentifierOf(phone) },
       data: { expiresAt: new Date(Date.now() - 1000) },
     });
     expect(await services_verify(phone, code)).toBe("EXPIRED_CODE");
@@ -312,7 +339,7 @@ describe("contournements (revue + QA)", () => {
     );
     const statuses = await Promise.all(wrongCodes.map((guess) => services_verify(phone, guess)));
     expect(statuses).not.toContain("SIGNED_IN");
-    const row = await db.verification.findFirst({ where: { identifier: { contains: phone } } });
+    const row = await db.verification.findFirst({ where: { identifier: await otpIdentifierOf(phone) } });
     // Le compteur d'essais gardé avec le code ne dépasse jamais 3 (ou la ligne a disparu).
     const attempts = Number(row?.value.split(":")[1] ?? 3);
     expect(attempts).toBeLessThanOrEqual(3);
@@ -339,6 +366,7 @@ describe("contournements (revue + QA)", () => {
     const national = uniqueNational();
     await expect(issuePhoneLoginCode(auth, `0${national}`)).rejects.toThrow();
     await expect(issuePhoneLoginCode(auth, ` +212${national}`)).rejects.toThrow();
-    expect(await db.verification.count({ where: { identifier: { contains: national } } })).toBe(0);
+    const refused = await Promise.all([`0${national}`, ` +212${national}`].map(otpIdentifierOf));
+    expect(await db.verification.count({ where: { identifier: { in: refused } } })).toBe(0);
   });
 });

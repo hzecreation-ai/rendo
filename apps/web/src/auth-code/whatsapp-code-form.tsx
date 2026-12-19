@@ -224,10 +224,13 @@ export function WhatsAppCodeForm({
           </h1>
           <p id={ids.sentTo} className="text-text-muted">
             {labels.sentToBefore}
-            <bdi dir="ltr" className="inline-block max-w-full tabular-nums">
-              {state.sentTo}
-            </bdi>
-            {labels.sentToAfter}
+            {/* Numéro et ponctuation finale d'un seul tenant : le point ne part jamais seul à la ligne (QA 027-a). */}
+            <span className="inline-block max-w-full">
+              <bdi dir="ltr" className="tabular-nums">
+                {state.sentTo}
+              </bdi>
+              {labels.sentToAfter}
+            </span>
           </p>
           <input type="hidden" name="phone" value={state.phone} />
           {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
@@ -265,7 +268,9 @@ export function WhatsAppCodeForm({
                 error={fieldError}
                 onPaste={handleCodePaste}
                 onInput={handleCodeInput}
-                inputClassName="max-w-[11em] text-[1.5em] tracking-[0.3em] tabular-nums"
+                // Taille et espacement bornés par la largeur de l'écran : les 6 chiffres tiennent à 320 px avec la police à
+                // 200 % (QA 027-a), sans changer l'aspect ailleurs.
+                inputClassName="max-w-[11em] text-[min(1.5em,8.5vw)] tracking-[min(0.3em,1.5vw)] tabular-nums"
               />
               <Button
                 ref={primaryRef}

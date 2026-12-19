@@ -71,13 +71,19 @@ describe("codes de connexion WhatsApp (ticket 027-a, CA5)", () => {
   const MINUTE = 60 * 1000;
   const DAY = 24 * 60 * MINUTE;
 
-  it("valeurs de l'architecte : 3 / 15 min et 10 / jour par numéro, 10 / 15 min et 50 / jour par adresse IP", () => {
+  it("valeurs de l'architecte : 3 / 15 min et 10 / jour par numéro, 10 / 15 min et 15 / jour par adresse IP", () => {
     expect(WHATSAPP_CODE_RATE_LIMITS.sendCodePerPhone).toMatchObject({ limit: 3, windowMs: 15 * MINUTE });
     expect(WHATSAPP_CODE_RATE_LIMITS.sendCodePerPhoneDay).toMatchObject({ limit: 10, windowMs: DAY });
     expect(WHATSAPP_CODE_RATE_LIMITS.sendCodePerIp).toMatchObject({ limit: 10, windowMs: 15 * MINUTE });
-    expect(WHATSAPP_CODE_RATE_LIMITS.sendCodePerIpDay).toMatchObject({ limit: 50, windowMs: DAY });
+    expect(WHATSAPP_CODE_RATE_LIMITS.sendCodePerIpDay).toMatchObject({ limit: 15, windowMs: DAY });
     // Saisie d'un code : la règle de P1 reprise telle quelle (même compteur).
     expect(WHATSAPP_CODE_RATE_LIMITS.verifyCodePerIp).toBe(PRO_LOGIN_RATE_LIMITS.verifyCodePerIp);
+  });
+
+  it("règle durable : la limite par adresse IP sur 24 h reste au plus 30 % du plafond général par défaut", () => {
+    expect(WHATSAPP_CODE_RATE_LIMITS.sendCodePerIpDay.limit * 10).toBeLessThanOrEqual(
+      WA_AUTH_DAILY_CAP_DEFAULT * 3,
+    );
   });
 
   it("les noms des règles sont tous différents (un compteur par règle)", () => {

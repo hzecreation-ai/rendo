@@ -77,7 +77,8 @@ export const WHATSAPP_CODE_RATE_LIMITS = {
   sendCodePerPhone: { name: "wa-code-send-phone", limit: 3, windowMs: 15 * MINUTE_MS },
   sendCodePerPhoneDay: { name: "wa-code-send-phone-day", limit: 10, windowMs: DAY_MS },
   sendCodePerIp: { name: "wa-code-send-ip", limit: 10, windowMs: 15 * MINUTE_MS },
-  sendCodePerIpDay: { name: "wa-code-send-ip-day", limit: 50, windowMs: DAY_MS },
+  // Décision de l'architecte du 2026-12-19 : 15 (au lieu de 50), au plus 30 % du plafond général par défaut.
+  sendCodePerIpDay: { name: "wa-code-send-ip-day", limit: 15, windowMs: DAY_MS },
   verifyCodePerIp: PRO_LOGIN_RATE_LIMITS.verifyCodePerIp,
 } as const satisfies Record<string, RateLimitRule>;
 
@@ -86,6 +87,9 @@ export const WHATSAPP_CODE_RATE_LIMITS = {
  * défaut du réglage `WA_AUTH_DAILY_CAP`. Meta limite un compte neuf à 250 destinataires par 24 h, **partagés avec
  * les rappels** : 50 codes laissent la place aux rappels et bornent le pire cas à ≈ 12 DH par jour. À remonter
  * quand Meta relève la limite du compte.
+ *
+ * Règle durable (architecte, 2026-12-19) : la limite par adresse IP sur 24 h reste **au plus 30 %** de ce plafond,
+ * pour qu'il faille au moins quatre adresses IP pour couper l'envoi des codes à tout le site.
  */
 export const WA_AUTH_DAILY_CAP_DEFAULT = 50;
 

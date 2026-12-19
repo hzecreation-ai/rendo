@@ -15,6 +15,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { phoneNumber } from "better-auth/plugins/phone-number";
+import { verificationIdentifierHasher } from "./verification-identifier";
 
 /**
  * Connexion (ADR 005 ; ticket 008, CA1) : Better Auth, tables dans notre base (adaptateur Prisma),
@@ -111,6 +112,10 @@ export function withNormalizedEmail<T extends object>(user: T): T {
 }
 
 export function createAuth(settings: AuthSettings) {
+  const phoneIdentifierHasher = verificationIdentifierHasher({
+    BETTER_AUTH_SECRET: settings.secret,
+    NODE_ENV: process.env.NODE_ENV,
+  });
   return betterAuth({
     appName: "Rendo",
     baseURL: settings.baseURL,
@@ -122,6 +127,17 @@ export function createAuth(settings: AuthSettings) {
     // IP) est appliquée par les actions de P1 (ticket 008, CA6).
     rateLimit: { enabled: false },
     telemetry: { enabled: false },
+    // ADR 005, complément 3 (ticket 027-a) : les identifiants qui portent un numéro sont rangés sous une empreinte ;
+    // les autres (code e-mail de P1) restent en clair (point 1 de l'ADR).
+    verification: {
+      storeIdentifier: {
+        default: "plain",
+        overrides: {
+          "phone-number-otp-": phoneIdentifierHasher,
+          "phone-number-reset-": phoneIdentifierHasher,
+        },
+      },
+    },
     // Adresse toujours en minuscules sans espaces autour, quel que soit le chemin (code e-mail, Google, changement
     // d'adresse) : une adresse = un compte (ADR 005, complément 2, point 3 ; contrainte `CHECK` de la base).
     databaseHooks: {

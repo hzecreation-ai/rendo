@@ -20,6 +20,33 @@ function grouped(e164: string): string {
   return `+212 ${a} ${b} ${c} ${d} ${e}`;
 }
 
+/** Champs dont le texte dépasse la largeur visible (il défile : début ou fin coupés). */
+async function scrolledFields(page: Page): Promise<string[]> {
+  return page
+    .locator("input:visible")
+    .evaluateAll((inputs) =>
+      inputs
+        .filter((input) => input.scrollWidth > input.clientWidth + 1)
+        .map((input) => `#${input.id} : ${input.scrollWidth} > ${input.clientWidth}`),
+    );
+}
+
+/** Le dernier caractère du rappel « …au {numéro}. » est sur la même ligne que la fin du numéro. */
+async function isFinalPunctuationWithNumber(page: Page): Promise<boolean> {
+  return page.locator("#c6-sent-to").evaluate((paragraph) => {
+    const bdi = paragraph.querySelector("bdi");
+    const last = paragraph.lastChild?.lastChild;
+    if (!bdi || !last || last.nodeType !== Node.TEXT_NODE) return false;
+    const range = document.createRange();
+    range.setStart(last, Math.max(0, (last.textContent ?? "").length - 1));
+    range.setEnd(last, (last.textContent ?? "").length);
+    const lines = [...bdi.getClientRects()];
+    const numberEnd = lines[lines.length - 1];
+    const point = range.getBoundingClientRect();
+    return numberEnd !== undefined && Math.abs(point.top - numberEnd.top) < numberEnd.height / 2;
+  });
+}
+
 async function useArabic(page: Page, baseURL: string | undefined) {
   await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ar", url: baseURL ?? "" }]);
 }
@@ -237,6 +264,11 @@ test.describe("écran C6 @client-account-on", () => {
       await expect(page.locator("#c6-code")).toBeVisible();
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
       expect(await layoutProblems(page)).toEqual([]);
+      // Revue + QA 027-a : les 6 chiffres (les plus larges) tiennent dans le champ, sans défiler ni être coupés.
+      await page.locator("#c6-code").fill("888888");
+      expect(await scrolledFields(page)).toEqual([]);
+      // Le point final reste sur la ligne de la fin du numéro.
+      expect(await isFinalPunctuationWithNumber(page)).toBe(true);
     });
   }
 });

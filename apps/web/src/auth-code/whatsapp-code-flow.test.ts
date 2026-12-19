@@ -136,11 +136,29 @@ describe("C6, premier temps : recevoir un code sur WhatsApp", () => {
     );
     expect(services.sendCode).toHaveBeenCalledWith("+33645129870");
     expect(outcome).toMatchObject({ state: { step: "code", sentTo: "+33 6 45 12 98 70" } });
-    expect(rateLimitCalls.at(-1)).toEqual({ rule: "wa-code-daily-cap-foreign", subject: "all" });
+    // Ordre de l'architecte (2026-12-19) : la part « étranger » avant le plafond général.
+    expect(rateLimitCalls.slice(-2)).toEqual([
+      { rule: "wa-code-daily-cap-foreign", subject: "all" },
+      { rule: "wa-code-daily-cap", subject: "all" },
+    ]);
+  });
+
+  it("numéro étranger refusé par sa part : le plafond général n'est pas touché, aucune alerte", async () => {
+    const { services, rateLimitCalls } = fakeServices({}, { refuse: "wa-code-daily-cap-foreign" });
+    const outcome = await runWhatsAppCodeStep(
+      initialWhatsAppCodeState(),
+      request({ phone: "+33 6 45 12 98 70" }),
+      services,
+      OPTIONS,
+    );
+    expect(outcome).toMatchObject({ state: { step: "phone", error: "codesPaused" } });
+    expect(rateLimitCalls.map((call) => call.rule)).not.toContain("wa-code-daily-cap");
+    expect(services.logCapAlert).not.toHaveBeenCalled();
+    expect(services.sendCode).not.toHaveBeenCalled();
   });
 
   it.each(["wa-code-send-ip", "wa-code-send-ip-day", "wa-code-send-phone", "wa-code-send-phone-day"])(
-    "limite « %s » dépassée : « trop de codes », rien n'est envoyé ni compté au plafond général",
+    "limite « %s » dépassée : « trop de codes », rien n'est envoyé ni compté après elle",
     async (rule) => {
       const { services, rateLimitCalls } = fakeServices({}, { refuse: rule });
       const outcome = await runWhatsAppCodeStep(
@@ -151,6 +169,8 @@ describe("C6, premier temps : recevoir un code sur WhatsApp", () => {
       );
       expect(outcome).toMatchObject({ state: { step: "phone", phone: PHONE, error: "tooManyRequests" } });
       expect(services.sendCode).not.toHaveBeenCalled();
+      // La règle qui refuse est la dernière comptée : aucun compteur après elle (ni « étranger » ni général).
+      expect(rateLimitCalls.at(-1)?.rule).toBe(rule);
       expect(rateLimitCalls.map((call) => call.rule)).not.toContain("wa-code-daily-cap");
     },
   );

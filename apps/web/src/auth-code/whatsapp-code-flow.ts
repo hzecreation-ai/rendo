@@ -95,9 +95,11 @@ export async function runWhatsAppCodeStep(
 }
 
 /**
- * Limites avant l'envoi (avis de l'architecte, partie 7) : par adresse IP, puis par numéro, puis plafond général
- * (et sa part vers l'étranger). La première qui refuse arrête la suite : une demande refusée ne consomme pas le
- * plafond général. Renvoie l'erreur à afficher, ou `null` si l'envoi peut partir.
+ * Limites avant l'envoi (décision de l'architecte du 2026-12-19), dans cet ordre : adresse IP sur 15 min, puis sur
+ * 24 h, numéro sur 15 min, puis sur 24 h, part « étranger » (numéros non marocains seulement), plafond général. La
+ * première qui refuse arrête la suite : une demande refusée ne consomme aucun compteur placé après elle (un numéro
+ * étranger refusé par sa part ne prend rien au plafond général). L'alerte 80 % / 100 % ne regarde que le plafond
+ * général. Renvoie l'erreur à afficher, ou `null` si l'envoi peut partir.
  */
 async function checkSendLimits(
   phoneE164: string,
@@ -113,11 +115,6 @@ async function checkSendLimits(
   ] as const) {
     if (!(await services.consumeRateLimit(rule, subject)).isAllowed) return "tooManyRequests";
   }
-  const cap = services.dailyCap;
-  const general = await services.consumeRateLimit(waAuthDailyCapRule(cap), WA_AUTH_DAILY_CAP_SUBJECT);
-  const alert = waAuthCapAlert(general.count, cap);
-  if (alert) services.logCapAlert(alert, cap);
-  if (!general.isAllowed) return "codesPaused";
   if (!isMoroccanE164(phoneE164)) {
     const foreign = await services.consumeRateLimit(
       WA_AUTH_FOREIGN_DAILY_CAP_RULE,
@@ -125,7 +122,11 @@ async function checkSendLimits(
     );
     if (!foreign.isAllowed) return "codesPaused";
   }
-  return null;
+  const cap = services.dailyCap;
+  const general = await services.consumeRateLimit(waAuthDailyCapRule(cap), WA_AUTH_DAILY_CAP_SUBJECT);
+  const alert = waAuthCapAlert(general.count, cap);
+  if (alert) services.logCapAlert(alert, cap);
+  return general.isAllowed ? null : "codesPaused";
 }
 
 /** Erreur à afficher pour un envoi refusé par WhatsApp (jamais le détail technique). */
