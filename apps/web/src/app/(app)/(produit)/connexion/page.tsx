@@ -13,6 +13,7 @@ import {
   parseClientLoginMethod,
   safeClientReturnPath,
 } from "../../../../auth/client-return-path";
+import type { LoginError } from "../../../../auth/login-flow";
 import { PRO_LOGIN_PATH } from "../../../../auth/paths";
 import { getSessionUser } from "../../../../auth/server";
 import { ProductLogo } from "../../../../components/product-logo";
@@ -114,7 +115,7 @@ export default async function ClientLoginPage({
     },
   };
 
-  const emailLabels: EmailCodeLabels = {
+  const emailLabels: EmailCodeLabels<LoginError> = {
     emailLabel: tCode("emailLabel"),
     emailHint: t("emailHint"),
     send: tCode("sendEmail"),

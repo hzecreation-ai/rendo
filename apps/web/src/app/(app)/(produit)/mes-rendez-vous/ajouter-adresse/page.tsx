@@ -1,11 +1,13 @@
 import { forClientAccount, getDb } from "@rdv/db";
+import { EMAIL_ADDRESS_MAX_LENGTH } from "@rdv/domain";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { type EmailCodeLabels, EmailCodeForm } from "../../../../../auth-code/email-code-form";
 import { CLIENT_HOME_PATH } from "../../../../../auth/paths";
-import { type AddEmailLabels, AddEmailForm } from "../../../../../client-account/add-email-form";
 import { CLIENT_ADD_EMAIL_PATH } from "../../../../../client-account/add-email-paths";
-import { BackIcon } from "../../../../../components/ui/icons";
+import type { AddEmailError } from "../../../../../client-account/add-email-state";
+import { BackIcon, MailIcon } from "../../../../../components/ui/icons";
 import { ProgressLink } from "../../../../../navigation/progress-link";
 import { requireClientAccountUser } from "../../../../../server/client-account-guard";
 import { isClientAccountVisible } from "../../../../../server/feature-flags";
@@ -42,8 +44,7 @@ export default async function AddEmailPage() {
     EMAIL_MARKER,
   );
 
-  const labels: AddEmailLabels = {
-    intro: t("intro"),
+  const labels: EmailCodeLabels<AddEmailError> = {
     emailLabel: tCode("emailLabel"),
     send: tCode("sendEmail"),
     sending: tCode("sending"),
@@ -53,7 +54,7 @@ export default async function AddEmailPage() {
     codeHint: tCode("hintEmail"),
     codeLabel: tCode("label"),
     submit: tCode("submit"),
-    checking: tCode("checking"),
+    signingIn: tCode("checking"),
     resend: tCode("resend"),
     resent: tCode("resent"),
     changeEmail: tCode("changeEmail"),
@@ -89,7 +90,16 @@ export default async function AddEmailPage() {
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-[30rem] flex-1 flex-col px-5 pt-6 pb-8 [overflow-wrap:anywhere] min-[36em]:px-0">
-        <AddEmailForm action={addEmailAction} labels={labels} />
+        {/* Formulaire commun avec C6 (ticket 055) ; le titre de l'écran (`h1`) est dans la barre du haut. */}
+        <EmailCodeForm
+          action={addEmailAction}
+          labels={labels}
+          idPrefix="c7-add"
+          emailStepHeading={<p className="text-text-muted">{t("intro")}</p>}
+          sendIcon={<MailIcon />}
+          emailMaxLength={EMAIL_ADDRESS_MAX_LENGTH + 10}
+          codeTitleLevel={2}
+        />
       </main>
     </div>
   );
