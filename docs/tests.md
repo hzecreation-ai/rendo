@@ -1308,7 +1308,7 @@ Commandes : `pnpm --filter @rdv/web test attach-proven-phone` (unitaire et inté
 | T027d-04 | « déjà pris » (CA5, CA6) | prouvé par un autre `User` → `PHONE_TAKEN`, aucun code, aucun `WA_AUTH` ; déclaré par un pro → ne bloque pas ; refus `PHONE_NUMBER_EXIST` après le code → `PHONE_TAKEN`, rien modifié ; sans session → refus | unitaire + intégration (contre-épreuves QA : contrôle retiré → 3 échecs ; contrôle avant les limites → 4 ; correspondance `PHONE_NUMBER_EXIST` retirée → 1) |
 | T027d-05 | ordre des limites | IP 15 min, IP 24 h, numéro 15 min, numéro 24 h, part étranger, plafond général, puis « pris », puis envoi | unitaire |
 | T027d-06 | encadrés vers l'e-mail | « pas de WhatsApp », « envoi suspendu », « Le code n'arrive pas ? » → formulaire e-mail, fr et ar | e2e |
-| T027d-07 | compte qui a déjà un numéro prouvé | onglet resté ouvert sur le sous-écran → aucun code envoyé, retour à C7 | e2e `test.fixme` (revue + QA 027-d : **échoue** aujourd'hui) |
+| T027d-07 | compte qui a déjà un numéro prouvé | onglet resté ouvert sur le sous-écran → aucun code envoyé, retour à C7 | e2e (contre-épreuve QA : redirection retirée de l'action → échec) |
 | T027d-08 | disposition | C6 e-mail, C7 sans numéro, sous-écran : 320 px à 200 %, fr et ar, axe | e2e |
 | T027d-09 | faux WhatsApp | `.fail` ne vise que ce numéro ; genre inconnu ou hérité (`constructor`) ignoré | unitaire (contre-épreuve QA : `in` remis → 1 échec) |
 

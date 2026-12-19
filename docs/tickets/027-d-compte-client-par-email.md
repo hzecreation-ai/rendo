@@ -1,6 +1,6 @@
 # Ticket 027-d — Le client crée son compte par e-mail (C6) et ajoute son numéro depuis C7
 
-- **Statut** : en revue (corrections de la revue + QA faites)
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -207,6 +207,15 @@ Mineur :
 - Appareil de test (Android, navigateur intégré de WhatsApp), TalkBack, VoiceOver : **non vérifié sur appareil**.
 - Relecture de l'arabe par une personne de langue maternelle.
 - Reste de `pnpm test:e2e` (hors `compte-client`, `mes-rendez-vous`, `pro-connexion`).
+
+### Contre-vérification (19/12/2026, commit `681e75c`) : **verte**
+- B1 corrigé : l'action relit le compte et renvoie vers C7, sans aucun envoi, si un numéro est déjà prouvé ; test « onglet resté ouvert » actif. Contre-épreuve : redirection retirée de l'action → ce test e2e échoue ; annulée.
+- m1 corrigé : `checkSendLimits` = `checkRequestLimits` puis `consumeDailyCaps`, C6 inchangé (IP 15 min, IP 24 h, numéro 15 min, numéro 24 h, part étranger, plafond général) ; l'ajout du numéro place « pris » entre les deux, un numéro pris ne consomme plus aucun plafond. Contre-épreuves : plafonds remis avant « pris » → 2 échecs ; plafonds avant les limites dans `checkSendLimits` → 5 échecs ou plus (C6) ; annulées.
+- m3 corrigé : captures refaites (48), encadré « pas de WhatsApp » bien visible, plus d'« Envoi du code… ». m5 corrigé : `createClientEmailLoginServices`, utilisé par l'action et par le test d'intégration (retour client sûr suivi ; `/pro/…`, autre site → C7). Commentaire de `isClientOnlyAccount` complété.
+- `pnpm check` : vert (web 1004, db 310, domain 563, integrations 166, i18n 215, jobs 48, racine 94). Un premier passage avait 3 fichiers d'intégration en dépassement de délai à la création de la base (`free-slots-loader`, `account-services`, `livekit-webhook-handler`, non touchés par le ticket) ; rejoués seuls deux fois puis suite complète : verts. Charge de la base partagée.
+- e2e `compte-client mes-rendez-vous pro-connexion` (`E2E_PORT=3851`) : 285 réussis, 3 sautés (déjà sautés avant).
+- QA : commentaire du test « onglet resté ouvert » remis au présent (il décrivait encore le défaut).
+- Restent ouverts, non bloquants : m2 (fusion des formulaires e-mail, fiche 040), m4 (numéro coupé en arabe à 320 px, écran du 027-a), question d'usage `/pro/connexion` pour l'architecte et le PO, et les « Non vérifié » ci-dessus.
 
 ## Recette PO (JJ/MM/AAAA)
 
