@@ -358,3 +358,29 @@ model RateLimitCounter {
   @@id([key, windowStart])
   @@index([expiresAt])
 }
+
+/// Statut d'un message de code de connexion chez Meta (ticket 027-f).
+enum AuthCodeMessageStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+/// Code de connexion WhatsApp accepté par Meta (ticket 027-f ; avis de l'architecte du 2026-12-19, partie 2) :
+/// le webhook y range son statut, l'écran du code le demande pour signaler un numéro sans WhatsApp (131026).
+/// `phoneKey` = empreinte HMAC-SHA-256 du numéro, avec une clé du serveur : jamais le numéro en clair, ni le code.
+/// Gardé 24 heures (`expiresAt`), puis effacé par la purge quotidienne.
+model AuthCodeMessage {
+  id          String                @id @default(uuid()) @db.Uuid
+  waMessageId String                @unique
+  phoneKey    String
+  status      AuthCodeMessageStatus @default(SENT)
+  /// Code d'erreur de Meta pour un statut `FAILED` (ex. « 131026 »).
+  errorCode   String?
+  createdAt   DateTime              @default(now()) @db.Timestamptz(3)
+  expiresAt   DateTime              @db.Timestamptz(3)
+
+  @@index([phoneKey, createdAt])
+  @@index([expiresAt])
+}

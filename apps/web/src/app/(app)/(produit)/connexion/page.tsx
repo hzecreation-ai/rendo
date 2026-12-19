@@ -17,7 +17,7 @@ import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
 import { privacyPathOf } from "../../../../privacy/privacy-links";
 import { LANDING_PATHS } from "../../../../seo/site";
 import { isClientAccountVisible } from "../../../../server/feature-flags";
-import { clientLoginAction } from "./actions";
+import { clientLoginAction, clientLoginDeliveryAction } from "./actions";
 
 /** Repère remplacé par le numéro dans la phrase « Nous avons envoyé un code … au {phone}. ». */
 const PHONE_MARKER = "\u0000phone\u0000";
@@ -114,6 +114,7 @@ export default async function ClientLoginPage({
         <div className="flex w-full flex-col gap-5 px-5 pt-6 pb-6 [overflow-wrap:anywhere] min-[36em]:max-w-[30rem] min-[36em]:rounded-card min-[36em]:border min-[36em]:border-border min-[36em]:bg-surface min-[36em]:px-8 min-[36em]:pt-8 min-[36em]:shadow-card">
           <WhatsAppCodeForm
             action={clientLoginAction}
+            checkDelivery={clientLoginDeliveryAction}
             labels={labels}
             idPrefix="c6"
             initialPhone={CLIENT_PHONE_INITIAL_VALUE}

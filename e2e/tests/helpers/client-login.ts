@@ -1,6 +1,7 @@
+import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { type APIRequestContext, expect, type Page } from "@playwright/test";
 
 // Aides des tests de l'écran C6, connexion du client par un code WhatsApp (ticket 027-a).
 
@@ -14,12 +15,16 @@ function outboxFile(e164: string): string {
 }
 
 /** Messages « envoyés » par le faux WhatsApp à ce numéro, du plus ancien au plus récent. */
-export function whatsAppMessagesTo(e164: string): { templateName: string; bodyVariables: string[] }[] {
+export function whatsAppMessagesTo(
+  e164: string,
+): { templateName: string; bodyVariables: string[]; messageId: string }[] {
   try {
     return readFileSync(outboxFile(e164), "utf8")
       .split("\n")
       .filter(Boolean)
-      .map((line) => JSON.parse(line) as { templateName: string; bodyVariables: string[] });
+      .map(
+        (line) => JSON.parse(line) as { templateName: string; bodyVariables: string[]; messageId: string },
+      );
   } catch {
     return [];
   }
@@ -52,4 +57,52 @@ export async function signInAsClient(page: Page, phone: string): Promise<string>
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page).toHaveURL(/\/mes-rendez-vous$/);
   return phone;
+}
+
+/**
+ * Ticket 027-f : statut de Meta pour le dernier message envoyé à ce numéro, livré au webhook comme Meta le ferait
+ * (corps signé avec la clé des tests, forme des exemples officiels). `errorCode` : code d'erreur d'un échec.
+ */
+export async function sendWhatsAppStatus(
+  request: APIRequestContext,
+  e164: string,
+  status: "delivered" | "read" | "failed",
+  errorCode?: number,
+): Promise<void> {
+  const secret = process.env.E2E_WHATSAPP_APP_SECRET;
+  if (!secret) throw new Error("E2E_WHATSAPP_APP_SECRET n'est pas posée (voir playwright.config.ts).");
+  const messageId = whatsAppMessagesTo(e164).at(-1)?.messageId;
+  if (!messageId) throw new Error("Aucun message envoyé à ce numéro.");
+  const body = JSON.stringify({
+    object: "whatsapp_business_account",
+    entry: [
+      {
+        id: "102290129340398",
+        changes: [
+          {
+            field: "messages",
+            value: {
+              messaging_product: "whatsapp",
+              metadata: { display_phone_number: "15550783881", phone_number_id: "106540352242922" },
+              statuses: [
+                {
+                  id: messageId,
+                  status,
+                  timestamp: String(Math.floor(Date.now() / 1000)),
+                  recipient_id: e164.replace(/[^0-9]/g, ""),
+                  ...(errorCode ? { errors: [{ code: errorCode, title: "Message undeliverable." }] } : {}),
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const signature = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
+  const response = await request.post("/api/webhooks/whatsapp", {
+    data: body,
+    headers: { "Content-Type": "application/json", "X-Hub-Signature-256": signature },
+  });
+  expect(response.status()).toBe(200);
 }

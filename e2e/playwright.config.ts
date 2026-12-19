@@ -78,6 +78,11 @@ const vapidKeys = (() => {
 const whatsAppOutboxDirectory = path.join(tmpdir(), `rdv-e2e-whatsapp-${port}`);
 process.env.E2E_WHATSAPP_OUTBOX_DIR = whatsAppOutboxDirectory;
 
+// Ticket 027-f : clé du webhook WhatsApp des tests (valeur de test seulement, sans rien de secret) : les tests
+// envoient des statuts de Meta signés avec elle (`tests/helpers/client-login.ts`, `sendWhatsAppStatus`).
+const whatsAppAppSecret = "e2e-only-whatsapp-app-secret-not-used-anywhere-else";
+process.env.E2E_WHATSAPP_APP_SECRET = whatsAppAppSecret;
+
 /** Environnement des serveurs des tests. */
 const serverEnvironment = {
   // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
@@ -103,6 +108,7 @@ const serverEnvironment = {
   VAPID_PRIVATE_KEY: vapidKeys.privateKey,
   FAKE_PUSH_OUTBOX_DIR: pushOutboxDirectory,
   FAKE_WHATSAPP_OUTBOX_DIR: whatsAppOutboxDirectory,
+  WHATSAPP_APP_SECRET: whatsAppAppSecret,
   // Plafond général des codes WhatsApp (ticket 027-a) : compteur commun à toute la base des tests, qui garde ses
   // compteurs d'un lancement à l'autre. Relevé ici pour que les tests ne se bloquent pas entre eux ; la règle des
   // 50 par jour est vérifiée par les tests unitaires et d'intégration.
