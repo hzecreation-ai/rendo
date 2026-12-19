@@ -1,13 +1,13 @@
 # Ticket 027-a — Connexion du client par code WhatsApp (écran C6)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
 - **Dépendances** : 008 (Better Auth en place), 015, 021-a ; identité visuelle validée ; maquette de l'écran C6 validée
 - **Besoins** : précision « compte client facultatif, par un code reçu sur WhatsApp » ; architecture parties 5.2, 7.1 (C6), 9.3 ; ADR 004, 005
 - **Recette PO** : requise (textes, modèle `code_connexion`)
-- **Branche** : `feature/027-a-connexion-client`
+- **Branche** : `feature/027-a-connexion-client-whatsapp`
 
 ## Besoin (porteur)
 « Le client a un compte, comme le professionnel » (décision 8) ; « code reçu sur WhatsApp pour le client » (décision 17.7).

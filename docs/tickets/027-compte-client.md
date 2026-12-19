@@ -13,7 +13,7 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
 ## Découpage
 | Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Statut |
 |---|---|---|---|---|
-| 027-a | Connexion du client par code WhatsApp (écran C6) et rattachement de ses fiches | rien (caché : aucun lien vers `/connexion`) | M | à faire |
+| 027-a | Connexion du client par code WhatsApp (écran C6) et rattachement de ses fiches | rien (caché : aucun lien vers `/connexion`) | M | en cours |
 | 027-b | Écran C7 « Mes rendez-vous » | rien (caché) | S | à faire |
 | 027-c | Le client supprime son compte depuis C7 (ajouté le 2026-12-14, décision 20.3) | rien (caché) | S | à faire |
 | 027-d | Compte par e-mail sur C6 ; C7 sans numéro → « Ajouter mon numéro WhatsApp » ; fonction partagée `attachProvenPhone` (ajouté le 2026-12-15, décision 34) | rien (caché) | M | à faire |
