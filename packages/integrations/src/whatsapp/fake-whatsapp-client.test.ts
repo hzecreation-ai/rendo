@@ -144,9 +144,11 @@ describe("dossier de dépôt du faux (tests de bout en bout, ticket 027-a)", () 
       await expect(client.sendTemplate({ ...reminder, to: "+212612345679" })).resolves.toEqual({
         messageId: "wamid.FAKE-1",
       });
-      // Genre inconnu : ignoré, l'envoi part.
-      writeFileSync(path.join(directory, whatsAppFailureFileName("+212612345678")), "AUTRE");
+      // Genre inconnu (y compris un nom hérité d'un objet, comme `constructor`) : ignoré, l'envoi part.
+      writeFileSync(path.join(directory, whatsAppFailureFileName("+212612345678")), "constructor");
       await expect(client.sendTemplate(reminder)).resolves.toEqual({ messageId: "wamid.FAKE-2" });
+      writeFileSync(path.join(directory, whatsAppFailureFileName("+212612345678")), "AUTRE");
+      await expect(client.sendTemplate(reminder)).resolves.toEqual({ messageId: "wamid.FAKE-3" });
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
