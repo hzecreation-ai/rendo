@@ -1,6 +1,6 @@
 # Ticket 025 — Appli Android : projet, lien vérifié avec le site, fabrication signée
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
