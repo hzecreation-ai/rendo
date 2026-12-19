@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { buildOfflinePageHtml, escapeHtml, loadOfflinePageTexts } from "./offline-page";
+
+// Ticket 023 : page « hors ligne » (maquette `site-installable.md`, critères 2, 4 et 5 ; textes du PO).
+const texts = loadOfflinePageTexts();
+const html = buildOfflinePageHtml(texts);
+
+/** Contenu d'une section de langue. */
+function section(locale: "fr" | "ar"): string {
+  const match = new RegExp(`<section[^>]*lang="${locale}"[^>]*>([\\s\\S]*?)</section>`).exec(html);
+  if (!match) throw new Error(`section ${locale} introuvable`);
+  return match[0];
+}
+
+describe("page « hors ligne » (ticket 023)", () => {
+  it("textes exacts du PO, tirés des fichiers de traduction", () => {
+    expect(texts.pageTitle).toBe("Hors ligne · غير متصل — Rendo");
+    expect(texts.productName).toBe("Rendo");
+    expect(texts.blocks.fr).toEqual({
+      title: "Pas de connexion internet",
+      body: "Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.",
+      auto: "Elle s'ouvrira toute seule quand la connexion reviendra.",
+      retry: "Réessayer",
+      retrying: "Nouvel essai…",
+      stillOffline: "Toujours pas de connexion. Réessayez dans un instant.",
+    });
+    expect(texts.blocks.ar.title).toBe("لا يوجد اتصال بالإنترنت");
+    expect(texts.blocks.ar.retry).toBe("إعادة المحاولة");
+  });
+
+  it("document complet, français, identité du produit, jamais indexé", () => {
+    expect(html.startsWith("<!doctype html>")).toBe(true);
+    expect(html).toContain('<html lang="fr" dir="ltr">');
+    expect(html).toContain('<body data-theme="brand">');
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
+    expect(html).toContain('<meta name="theme-color" content="#f6f1e9">');
+    expect(html).toContain('<meta name="color-scheme" content="light">');
+    expect(html).toContain("<title>Hors ligne · غير متصل — Rendo</title>");
+  });
+
+  it("français puis arabe : h1 puis h2, un bouton et une zone d'état par langue (CA4)", () => {
+    const fr = section("fr");
+    const ar = section("ar");
+    expect(html.indexOf(fr)).toBeLessThan(html.indexOf(ar));
+    expect(fr).toMatch(/<h1 class="title" id="offline-title-fr">Pas de connexion internet<\/h1>/);
+    expect(fr).toContain('aria-labelledby="offline-title-fr"');
+    expect(ar).toContain('dir="rtl"');
+    expect(ar).toMatch(/<h2 class="title" id="offline-title-ar">لا يوجد اتصال بالإنترنت<\/h2>/);
+    for (const [block, locale] of [
+      [fr, "fr"],
+      [ar, "ar"],
+    ] as const) {
+      expect(block.match(/<button /g)).toHaveLength(1);
+      expect(block).toContain(`<div class="status" id="offline-status-${locale}" role="status"`);
+      expect(block).toContain(`data-status-id="offline-status-${locale}"`);
+    }
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+  });
+
+  it("« Wi-Fi » isolé dans la phrase arabe", () => {
+    expect(section("ar")).toContain("تحقّقوا من الـ <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.");
+    expect(section("fr")).not.toContain("<bdi>");
+  });
+
+  it("textes des états dans les attributs du bouton, échappés", () => {
+    expect(section("fr")).toContain('data-retrying="Nouvel essai…"');
+    expect(section("fr")).toContain(
+      'data-still-offline="Toujours pas de connexion. Réessayez dans un instant."',
+    );
+    expect(section("fr")).toContain("Cette page a besoin d&#39;internet");
+    expect(escapeHtml(`<a href="x">l'été & co</a>`)).toBe(
+      "&lt;a href=&quot;x&quot;&gt;l&#39;été &amp; co&lt;/a&gt;",
+    );
+  });
+
+  it("logo non cliquable et dessin cachés au lecteur d'écran ; le nom reste lisible par la machine", () => {
+    expect(html).not.toMatch(/<a[\s>]/);
+    expect(html).toContain('<span class="sr-only">Rendo</span>');
+    const markup = html.slice(0, html.indexOf("<script>"));
+    const svgs = markup.match(/<svg[^>]*>/g) ?? [];
+    expect(svgs.length).toBeGreaterThanOrEqual(3);
+    for (const svg of svgs) expect(svg).toContain('aria-hidden="true"');
+  });
+
+  it("aucune ressource externe ni police téléchargée (critère 2)", () => {
+    expect(html).not.toMatch(/\b(src|href)=/);
+    expect(html).not.toMatch(/url\(/);
+    expect(html).not.toMatch(/@font-face|@import/);
+    expect(html).not.toMatch(/https?:\/\//);
+  });
+
+  it("« Réessayer » interroge /hors-ligne sans cache, avant de recharger (critère 5)", () => {
+    expect(html).toContain('fetch("/hors-ligne", { method: "HEAD", cache: "no-store" })');
+    expect(html).toContain('window.addEventListener("online", reload)');
+    expect(html).toContain("location.reload()");
+    expect(html).not.toMatch(/\bcaches\b|localStorage|sessionStorage|indexedDB/);
+  });
+});

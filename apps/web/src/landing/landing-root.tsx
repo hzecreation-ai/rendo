@@ -2,6 +2,7 @@ import { type AppLocale, textDirection } from "@rdv/i18n";
 import type { ReactNode } from "react";
 import { ThemeScope } from "../components/theme-scope";
 import { fraunces, notoNaskhArabic } from "../fonts";
+import { ServiceWorkerRegistration } from "../installable/service-worker-registration";
 
 /**
  * Élément racine de la page de présentation (ADR 007, « Complément du 2026-12-14 », point 1 ; ticket 033,
@@ -24,6 +25,7 @@ export function LandingRoot({ locale, children }: { locale: AppLocale; children:
         <ThemeScope theme="brand" className="flex min-h-dvh flex-col [overflow-wrap:anywhere]">
           {children}
         </ThemeScope>
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

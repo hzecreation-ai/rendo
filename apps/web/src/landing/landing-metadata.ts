@@ -1,6 +1,7 @@
 import type { AppLocale } from "@rdv/i18n";
 import type { Metadata, Viewport } from "next";
 import { getTranslations } from "next-intl/server";
+import { INSTALLABLE_APP_METADATA } from "../installable/web-manifest";
 import { isSearchIndexingEnabled, LANDING_PATHS, OPEN_GRAPH_LOCALES, siteOrigin } from "../seo/site";
 
 /**
@@ -45,5 +46,7 @@ export async function landingMetadata(locale: AppLocale): Promise<Metadata> {
       alternateLocale: [OPEN_GRAPH_LOCALES[otherLocale]],
     },
     robots: isIndexable ? { index: true, follow: true } : { index: false, follow: false },
+    // Site installable (ticket 023) : on peut installer Rendo depuis la page de présentation.
+    ...INSTALLABLE_APP_METADATA,
   };
 }
