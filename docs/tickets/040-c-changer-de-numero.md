@@ -1,6 +1,6 @@
 # Ticket 040-c — Le professionnel change de numéro WhatsApp (Réglages)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : S
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -76,6 +76,8 @@ Aucune.
 
 - 2026-12-19, architecte (maquettes de l'étape 9) : adresse **`/pro/reglages/whatsapp`** confirmée (`pro/(espace)/reglages/whatsapp/`, constante `PRO_WHATSAPP_LOGIN_PATH` dans `apps/web/src/auth/paths.ts`) ; ligne de P9 et lien « Changer » de P11 par `ProgressLink` ; l'ancien numéro reste valable jusqu'au bon code sur le nouveau (`verify` avec `updatePhoneNumber`) ; les sessions ouvertes ne sont pas fermées. Écran du code commun de 027-a.
 
+- 2026-12-19, chef de projet : la mention « Pas encore vérifié » de P11 (CA4 bis) ne s'affiche **que** si `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé (éteint, aucun professionnel ne peut encore prouver son numéro).
+
 ## Réalisation (développeur, 19/12/2026)
 
 Branche partie de `feature/027-d-compte-client-email` (PR #101), pas de `develop`.
@@ -103,7 +105,62 @@ Branche partie de `feature/027-d-compte-client-email` (PR #101), pas de `develop
 - `docs/tests.md` : section 7.53.
 - Arabe à faire relire avant la fusion.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** Les gardes de sécurité sont en place et prouvées par des contre-épreuves. Le préfixe « +212 » est maintenant fixe, comme sur la maquette (correction faite par la QA). Deux tests ont été ajoutés : comptage du code au nom du pro, déclaration effacée.
+
+### Suite complète
+- `pnpm check` (branche `qa/040-c` = `ba0c151`) : vert. 2 536 tests unitaires et d'intégration : domain 580, db 335, web 1 098, integrations 166, i18n 215, jobs 48, racine 94. Build réussi.
+- e2e ciblés, `E2E_PORT=3921` : `reglages-whatsapp` et `preuve-du-numero` → 72 réussis ; `reglages.spec`, `votre-compte` et `pro-connexion` → 353 réussis et 23 sautés (sautés d'autres fichiers). Pas de suite e2e complète (consigne : base partagée).
+- Après les commits de la QA : `reglages-whatsapp`, `preuve-du-numero`, `compte-client-connexion`, `compte-client-email` et `numero-sans-whatsapp` (tous les écrans du formulaire commun) → 224 réussis, 3 sautés, 1 échec. L'échec vient de `compte-client-email.spec.ts:363` sur `webkit-desktop-views-off` (délai de 5 s pendant la charge) ; rejoué seul 5 fois : 5 réussis. C'est un test instable du 027-d, sur un écran qui n'utilise pas le nouveau préfixe. Typecheck, format et unitaires `whatsapp` (113) : verts.
+
+### Critères d'acceptation
+- CA1 : ✅ Interrupteur éteint : ni ligne dans P9, ni « Changer » dans P11, page en 404 (e2e). L'action relit l'interrupteur (`notFound()`, vu à la lecture ; pas de test direct).
+- CA2 : ✅ Numéro en entier (S-071) dans `<bdi dir="ltr">`. Saisie avec `parseProMobile` ; code envoyé sur le **nouveau** numéro ; session exigée (`requireReadyPro` et Better Auth `updatePhoneNumber`). Vérifié par e2e en fr et ar, axe à chaque temps.
+- CA3 : ✅ `User.phoneNumber` est remplacé seulement au bon code. L'ancien numéro ouvre le compte jusque-là, puis plus du tout. Les fiches client sont détachées puis reliées, et une déclaration identique d'un autre pro est effacée (intégration). La déclaration du pro lui-même est effacée par `clearDeclaredPhone` (e2e ajouté par la QA).
+- CA4 : ✅ Ordre des contrôles dans `attachProvenPhone` : IP puis numéro (`checkRequestLimits`), « déjà pris », 131026 sur un renvoi, puis `consumeDailyCaps` → `CAP_REACHED`, puis l'envoi. Le contrôle `samePhone` et la forme du numéro passent avant tout (aucun compteur pris). Un numéro prouvé par un autre compte reçoit `phoneTaken` et aucun code (unitaire, intégration, e2e). Un code faux laisse l'ancien numéro (intégration) ; un abandon ne modifie rien. Le code est compté `WA_AUTH` **au nom du pro** (`requesterUserId`, e2e ajouté par la QA).
+- CA4 bis : ✅ La mention « Pas encore vérifié » n'apparaît qu'avec l'interrupteur allumé (décision du chef de projet, notée ci-dessus). Interrupteur éteint : le numéro seul (e2e `votre-compte`, premier serveur, et `@pro-codes-paused`).
+- CA5 : ✅ pour les tests automatiques (intégration, Chromium et WebKit, fr et ar, axe). ⚠️ Captures à valider par le porteur.
+
+### Conditions de vérification
+- Trois thèmes : 42 captures refaites par la QA après la correction du préfixe. Dossier local non versionné : `docs/captures/040-c/` du worktree `rdv-pro-040c-qa` ; elles remplacent celles du worktree du développeur.
+- 320 px avec la police à 200 % en arabe, à chaque temps : rien ne déborde (e2e). Arabe de droite à gauche, numéro de gauche à droite : ✅.
+- Clavier et focus : ✅ (« Changer » → champ ; « Garder » → « Changer » ; titre du code ; message de P9).
+- Hors ligne et chargement : formulaire commun, couvert par les tests du 027-a.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `reglages/page.tsx` : `?enregistre=whatsapp` affiche « Votre numéro est changé » même interrupteur éteint, ou sans changement. Pas de risque : c'est le même comportement que les autres messages de retour. À garder ou à conditionner à l'interrupteur.
+- `changeProPhoneAction` : `clearDeclaredPhone` passe après la vérification Better Auth, hors transaction. Si cette écriture échoue, le numéro est changé mais l'écran affiche une erreur. Cas très improbable, et la déclaration ne sert alors plus à rien.
+- `captures-040c` : sur téléphone (« 7-p11-carte »), la barre fixe « Enregistrer » cache la ligne du numéro dans la capture pleine page. Sur ordinateur, la carte est bien visible. Il faudrait faire défiler jusqu'à la carte avant la capture.
+- Le champ du nouveau numéro ne remet pas les chiffres en groupes à la sortie du champ, contrairement à P2 (`groupMoroccanMobileInput`). Pur confort.
+- `docs/tests.md` disait « action → introuvable » vérifié en e2e : corrigé (seule la page est testée).
+- Sécurité, vérifiée sans remarque : aucun numéro dans les journaux (l'action n'écrit rien ; les services de 027-a ne journalisent que des noms d'erreur) ; redirection vers une constante, `?changer` lu comme un simple booléen : pas de redirection ouverte. `proLoginPhoneOf` lit `ProAccount.provenPhoneE164`. Au `verify`, le numéro repasse par `parseProMobile` : impossible d'y poser un numéro étranger avec un code reçu ailleurs.
+
+### Petites corrections faites par la QA (commit séparé)
+- `ff7e205` : « +212 » fixe devant le champ, comme la maquette (`p9-connexion-whatsapp.md` : « +212 » fixe) et P2. Ajout d'une prop facultative `phonePrefix` à `WhatsAppCodeFormView` ; C6, C7 et P2 restent inchangés. Le champ démarre vide ; un « +212 » retapé reste accepté. Commentaire de `newPhoneError` mis à jour.
+
+### Tests ajoutés par la QA
+- `39366b6` (`reglages-whatsapp.spec.ts`) : code `WA_AUTH` compté au nom du pro ; `declaredPhoneE164` effacé au bon code.
+- `ff7e205` : champ vide au départ et « +212 » `aria-hidden` visible.
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- Gardes de l'interrupteur retirées (page, P9, P11) → 3 échecs e2e (`interrupteur éteint`, `votre-compte` fr et ar).
+- Contrôle `samePhone` retiré → 5 échecs (unitaire et intégration) ; renvoi qui ne relit plus le numéro gardé → 1 échec.
+- « Déjà pris » déplacé après les plafonds → 3 échecs (`attach-proven-phone.test.ts`, ordre et plafonds non consommés) ; limites IP et numéro retirées → 4 échecs.
+- `requesterUserId` retiré → échec du nouveau test (0 au lieu de 1) ; `clearDeclaredPhone` retiré → échec du nouveau test (déclaration restée).
+- Préfixe : pas de contre-épreuve exécutée. Avant la correction, le champ valait « +212 » : la valeur vide attendue échouait forcément.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android, iPhone), ni avec TalkBack ou VoiceOver.
+- Relecture de l'arabe par une personne de langue maternelle, à faire avant la fusion.
+- Captures à valider par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 
