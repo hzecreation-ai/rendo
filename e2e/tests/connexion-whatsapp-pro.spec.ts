@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { readWhatsAppCode, signInAsClient, whatsAppMessagesTo } from "./helpers/client-login";
+import {
+  readWhatsAppCode,
+  sendWhatsAppStatus,
+  signInAsClient,
+  whatsAppMessagesTo,
+} from "./helpers/client-login";
 import { readJson, runSql, uniqueMobile } from "./helpers/database";
 import {
   LOGIN_PATH,
@@ -172,6 +177,29 @@ test.describe("P1, code sur WhatsApp @pro-whatsapp-on", () => {
     await page.getByRole("button", { name: texts.notReceived }).click();
     await expect(page.getByLabel(texts.email)).toBeFocused();
     await expect(page.getByRole("button", { name: texts.sendEmail })).toBeVisible();
+  });
+
+  test("027-f : numéro sans WhatsApp signalé après l'envoi ; le lien vers l'e-mail reste la sortie", async ({
+    page,
+  }) => {
+    const texts = TEXTS.fr;
+    const phone = uniqueMobile();
+    await openP1(page, "fr", "?moyen=whatsapp");
+    await page.getByLabel(texts.phone).fill(typed(phone));
+    await page.getByRole("button", { name: texts.sendWhatsApp }).click();
+    await expect(page.getByRole("heading", { level: 1, name: texts.codeTitle })).toBeFocused();
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+
+    await sendWhatsAppStatus(page.request, phone, "failed", 131026);
+    const box = page
+      .locator("main")
+      .getByRole("alert")
+      .filter({ hasText: "Ce numéro ne semble pas avoir WhatsApp." });
+    // L'écran du code demande l'état toutes les 3 s.
+    await expect(box).toBeVisible({ timeout: 8_000 });
+    await expect(page.locator("main")).not.toContainText("131026");
+    await page.getByRole("button", { name: texts.notReceived }).click();
+    await expect(page.getByLabel(texts.email)).toBeFocused();
   });
 
   test("à 320 px avec la police à 200 % : « +212 » et le champ tiennent, rien ne déborde", async ({

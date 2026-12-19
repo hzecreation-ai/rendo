@@ -6,7 +6,7 @@ import { MethodSwitch } from "../../../../../auth-code/method-switch";
 import { type WhatsAppCodeLabels, WhatsAppCodeForm } from "../../../../../auth-code/whatsapp-code-form";
 import type { ProLoginMethod } from "../../../../../auth/pro-return-path";
 import { ChatIcon, MailIcon } from "../../../../../components/ui/icons";
-import { proWhatsAppLoginAction } from "./actions";
+import { proLoginDeliveryAction, proWhatsAppLoginAction } from "./actions";
 import { type LoginLabels, LoginForm } from "./login-form";
 
 /** Textes du passage d'un moyen à l'autre (jeu commun `authCode.*`), déjà traduits par la page. */
@@ -102,6 +102,8 @@ export function ProLoginMethods({
       <div ref={whatsAppRef} hidden={method !== "whatsapp"}>
         <WhatsAppCodeForm
           action={proWhatsAppLoginAction}
+          // Ticket 027-f : numéro sans WhatsApp signalé après l'envoi.
+          checkDelivery={proLoginDeliveryAction}
           labels={whatsAppLabels}
           idPrefix="pro-login"
           initialPhone=""

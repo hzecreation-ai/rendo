@@ -19,7 +19,8 @@ function fakeServices(overrides: Partial<ProWhatsAppLoginServices> = {}): ProWha
     consumeRateLimit: vi.fn(async () => ({ isAllowed: true, retryAfterMs: 0, count: 1 })),
     dailyCap: 50,
     logCapAlert: vi.fn(),
-    sendCode: vi.fn(async () => {}),
+    sendCode: vi.fn(async (): Promise<{ deliveryId?: string }> => ({})),
+    isLastCodeNotOnWhatsApp: vi.fn(async () => false),
     verifyCode: vi.fn(async (): Promise<WhatsAppCodeVerifyResult> => ({
       status: "SIGNED_IN",
       userId: "user-1",

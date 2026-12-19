@@ -2,9 +2,11 @@
 
 import { getDb } from "@rdv/db";
 import {
+  type AuthCodeDelivery,
   EMAIL_ADDRESS_MAX_LENGTH,
   LOGIN_CODE_MAX_ATTEMPTS,
   PRO_MOBILE_INPUT_MAX_LENGTH,
+  isAuthCodeDeliveryId,
   readWaAuthDailyCap,
 } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
@@ -16,6 +18,7 @@ import {
   parseWhatsAppCodeIntent,
   sanitizeWhatsAppCodeState,
 } from "../../../../../auth-code/whatsapp-code-flow";
+import { readWhatsAppCodeDelivery } from "../../../../../auth-code/whatsapp-code-delivery";
 import { createWhatsAppCodeServices } from "../../../../../auth-code/whatsapp-code-services";
 import {
   INITIAL_LOGIN_STATE,
@@ -136,4 +139,15 @@ export async function proWhatsAppLoginAction(
   if (outcome.kind === "redirect")
     redirect(arrivalPathAfterLogin(outcome.path, formData.get(PRO_RETURN_PARAM)));
   return outcome.state;
+}
+
+/**
+ * État de remise du code WhatsApp envoyé depuis P1 (ticket 027-f, repris par 040-b) : l'écran du code le demande
+ * toutes les 3 s et affiche « numéro sans WhatsApp » ou « envoi impossible » après coup. Même lecture que C6
+ * (`clientLoginDeliveryAction`) ; introuvable quand l'interrupteur est éteint.
+ */
+export async function proLoginDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
+  if (!isProWhatsAppLoginVisible()) notFound();
+  if (!isAuthCodeDeliveryId(deliveryId)) return "UNKNOWN";
+  return readWhatsAppCodeDelivery(getDb(), deliveryId, new Date());
 }
