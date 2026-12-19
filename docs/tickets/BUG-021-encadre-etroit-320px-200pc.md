@@ -1,6 +1,6 @@
 # BUG-021 — C6 : à 320 px avec la police à 200 %, l'encadré d'erreur est si étroit que les mots se coupent au milieu
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : corrigé — fusionné dans develop (19/12/2026, PR #107)
 - **Gravité** : mineure (rien ne déborde et tout reste lisible, mais la lecture est hachée ; accessibilité de niveau « courant », cas extrême)
 - **Trouvé le** : 19/12/2026, par la QA du ticket 027-f (signalé par le développeur, vu sur ses captures)
 - **Tickets liés** : 027-a (écran C6, composant `Message`), 027-f (encadré 4g « après coup »), BUG-020 (même largeur extrême, champ du code)
