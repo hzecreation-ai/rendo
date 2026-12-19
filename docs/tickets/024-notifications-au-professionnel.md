@@ -1,6 +1,6 @@
 # Ticket 024 — Notifications au professionnel : réservation, confirmation, annulation
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #91)
 - **Taille** : M
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
