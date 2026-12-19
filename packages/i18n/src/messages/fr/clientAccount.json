@@ -8,6 +8,11 @@
   "phoneAdded": "Votre numéro est vérifié. Voici vos rendez-vous.",
   "phoneAddedEmpty": "Votre numéro est vérifié. Aucun rendez-vous n'est encore lié à ce numéro.",
   "backLabel": "Retour à mes rendez-vous",
+  "deleted": {
+    "pageTitle": "Compte supprimé · Rendo",
+    "title": "Votre compte est supprimé",
+    "text": "Vos rendez-vous restent chez vos professionnels. Vous pouvez créer un nouveau compte quand vous voulez."
+  },
   "addEmail": {
     "action": "Ajouter mon adresse e-mail",
     "hint": "Pour vous connecter aussi par e-mail.",

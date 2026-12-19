@@ -1,6 +1,6 @@
 # Ticket 027-d — Le client crée son compte par e-mail (C6) et ajoute son numéro depuis C7
 
-- **Statut** : en revue (corrections de la revue + QA faites)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #101)
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -208,6 +208,49 @@ Mineur :
 - Relecture de l'arabe par une personne de langue maternelle.
 - Reste de `pnpm test:e2e` (hors `compte-client`, `mes-rendez-vous`, `pro-connexion`).
 
-## Recette PO (JJ/MM/AAAA)
+### Contre-vérification (19/12/2026, commit `681e75c`) : **verte**
+- B1 corrigé : l'action relit le compte et renvoie vers C7, sans aucun envoi, si un numéro est déjà prouvé ; test « onglet resté ouvert » actif. Contre-épreuve : redirection retirée de l'action → ce test e2e échoue ; annulée.
+- m1 corrigé : `checkSendLimits` = `checkRequestLimits` puis `consumeDailyCaps`, C6 inchangé (IP 15 min, IP 24 h, numéro 15 min, numéro 24 h, part étranger, plafond général) ; l'ajout du numéro place « pris » entre les deux, un numéro pris ne consomme plus aucun plafond. Contre-épreuves : plafonds remis avant « pris » → 2 échecs ; plafonds avant les limites dans `checkSendLimits` → 5 échecs ou plus (C6) ; annulées.
+- m3 corrigé : captures refaites (48), encadré « pas de WhatsApp » bien visible, plus d'« Envoi du code… ». m5 corrigé : `createClientEmailLoginServices`, utilisé par l'action et par le test d'intégration (retour client sûr suivi ; `/pro/…`, autre site → C7). Commentaire de `isClientOnlyAccount` complété.
+- `pnpm check` : vert (web 1004, db 310, domain 563, integrations 166, i18n 215, jobs 48, racine 94). Un premier passage avait 3 fichiers d'intégration en dépassement de délai à la création de la base (`free-slots-loader`, `account-services`, `livekit-webhook-handler`, non touchés par le ticket) ; rejoués seuls deux fois puis suite complète : verts. Charge de la base partagée.
+- e2e `compte-client mes-rendez-vous pro-connexion` (`E2E_PORT=3851`) : 285 réussis, 3 sautés (déjà sautés avant).
+- QA : commentaire du test « onglet resté ouvert » remis au présent (il décrivait encore le défaut).
+- Restent ouverts, non bloquants : m2 (fusion des formulaires e-mail, fiche 040), m4 (numéro coupé en arabe à 320 px, écran du 027-a), question d'usage `/pro/connexion` pour l'architecte et le PO, et les « Non vérifié » ci-dessus.
+
+### Contre-vérification après la fusion de `develop` avec le 027-f (19/12/2026, commit `06a811e`) : **verte**
+- **Ordre des contrôles** : C6 et `attachProvenPhone` suivent le même ordre. D'abord les limites IP et numéro, puis « déjà pris » (ajout du numéro seulement), puis la règle 131026 (nouveau code seulement, moins de 24 h, sans envoi ni plafond), puis `consumeDailyCaps`. Deux contre-épreuves, annulées ensuite :
+  - 131026 placé après les plafonds → 2 échecs ;
+  - 131026 placé avant les limites (C6) et avant « pris » (ajout du numéro) → 3 échecs.
+- **`checkDelivery`** : branché sur le formulaire WhatsApp de C6 (`clientLoginDeliveryAction`, qui rend un état seulement et relit l'interrupteur). Le lien « Le code n'arrive pas ? Recevez-le par e-mail » reste sous l'encadré 4g affiché après coup et ouvre le formulaire e-mail (e2e `numero-sans-whatsapp`, fr et ar). Le sous-écran d'ajout du numéro ne demande pas l'état de l'envoi.
+- **`docs/tests.md`** : rien de perdu. Les sections 027-b, 027-d et 027-f sont numérotées 7.48 à 7.50 ; les contenus du 027-d (T027d-01 à 09, plus T027d-10 pour l'encadré 4g) et du 027-f sont complets.
+- **`pnpm check`** : format, lint, types et build verts. Tests : racine 94, i18n 215, domain 578, integrations 166, db 319, web 1 030, jobs 48. Au premier passage, 4 fichiers d'intégration hors ticket ont dépassé le délai à la création de la base partagée ; rejoués seuls, ils passent.
+- **e2e** `compte-client numero-sans-whatsapp mes-rendez-vous pro-connexion` (`E2E_PORT=3851`) : 313 réussis, 3 sautés (déjà sautés avant).
+
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette faite **sur dossier** (fiche, textes de `packages/i18n/src/messages/{fr,ar}/`, captures `docs/captures/027-d/` du worktree `qa/027-d`, validées par le porteur le 19/12). **Non vérifié sur l'appareil de test.**
+
+1. **Textes** : conformes. Les 11 clés de la partie « Textes exacts » ont été comparées une à une aux fichiers `clientLogin.json`, `clientAppointments.json` et `clientAccount.json` (fr et ar) : aucun écart. Seules différences, voulues : l'espace insécable avant « : » en français (`addPhone.hint`) et la marque de gauche à droite devant `+212` en arabe, qui suivent les règles d'écriture de la fiche 027-a. À l'écran (captures fr et ar, téléphone, ordinateur, 320 px à 200 %), les textes sont ceux de la fiche ; le vouvoiement est respecté. L'arabe reste à faire relire par une personne de langue maternelle, en une fois avant le 027-z (décision 55) : **ne bloque pas la fusion**.
+2. **Règle « aucun rendez-vous rattaché par un numéro non prouvé »** : respectée [P] (décision 35.3 du porteur).
+   - Connexion par e-mail : aucune fiche `Client` reliée (CA3, test d'intégration et e2e ; `Client` n'a d'ailleurs pas de colonne d'adresse). C7 sans numéro prouvé montre la carte `noPhone` et un seul bouton plein, sans liste ni « Heures du Maroc » (capture 04).
+   - Les rendez-vous n'apparaissent qu'après le code WhatsApp (capture 08 : message `phoneAdded`, puis la liste et le numéro dans « Votre compte »).
+   - Numéro prouvé par un autre compte : `phoneTaken`, aucun code envoyé (capture 06). Le B1 est corrigé : un compte qui a déjà un numéro prouvé ne peut pas en changer depuis un onglet resté ouvert (ADR 005, « changer de numéro » hors V1).
+   - Le texte `clientLogin.emailHint`, affiché dès C6 sous le champ de l'adresse, prévient le client avant qu'il entre. C'est le point clé pour éviter un « où sont mes rendez-vous ? ».
+3. **Écarts avec la maquette** : acceptés tous les deux.
+   - Liens vers l'e-mail **sous** les encadrés et non dedans : acceptable. L'encadré dit déjà « …ou recevez plutôt un code par e-mail », et le lien suit le bouton, à la place habituelle de la bascule (CA1). Le client trouve donc l'e-mail au même endroit dans tous les cas. Un lien dans un encadré d'alerte serait d'ailleurs moins sûr pour le lecteur d'écran. Sur téléphone, le lien est visible sans défiler (capture fr 02) ; à 320 px et 200 %, il faut défiler, comme pour tout l'écran.
+   - `h2` `authCode.confirmPhoneTitle` (« Confirmez votre numéro ») au second temps du sous-écran : acceptable, et même utile. Il marque le passage au second temps, sous un `h1` qui reste « Ajouter votre numéro WhatsApp », et il est déjà prévu dans les clés de la fiche. La planche 2b est à mettre à jour par le designer au prochain passage, sans urgence.
+   - L'absence du lien de langue dans la barre du sous-écran est conforme à la planche.
+4. **Client entré par e-mail qui ouvre `/pro/connexion` et arrive sur P2** : tranché par le PO, **pas d'écran intermédiaire** ; pas de nouveau ticket.
+   - Raison : une adresse = un compte (décision 33), et le professionnel a obligatoirement une adresse e-mail. Un client qui veut devenir professionnel doit donc pouvoir le faire avec **sa** même adresse : c'est le « même compte, écrans séparés » de la fiche 027. Bloquer ce cas l'obligerait à prendre une autre adresse.
+   - P2 ne crée rien tant qu'il n'a pas rempli et validé le formulaire (nom, métier, mobile). Un clic par curiosité sur « Espace professionnel » n'a donc pas de conséquence ; un écran de plus irait contre « un écran, une seule action principale » et contre la simplicité.
+   - Différence assumée avec le compte ouvert par WhatsApp seul, renvoyé hors de l'espace pro (027-a, CA4) : ce compte n'a pas d'adresse et ne peut pas devenir professionnel tel quel.
+   - À observer pendant le pilote et dans la recette du 027-z. On rouvre si des clients se plaignent d'être « tombés » dans l'espace pro. Pas besoin de l'architecte : la QA a confirmé qu'il n'y a pas de faille.
+5. **m4, numéro coupé en arabe à 320 px et 200 %** : même défaut que le **BUG-021** (composant commun de l'écran du code du 027-a, colonne trop étroite à cette taille). Le BUG-021 cite déjà ce cas, la phrase « …إلى الرقم +212 6 19 51 38 / .36 », qu'il ne range pas parmi les défauts : le numéro se coupe entre deux groupes, et le point en fin de ligne à gauche est le bon ordre en écriture de droite à gauche. **Rattaché au BUG-021** : à vérifier avec sa correction, sur l'encadré et sur la phrase du numéro, au sous-écran « Ajouter votre numéro » comme sur C6. La ligne de rattachement est à ajouter dans la fiche du BUG-021 quand elle arrivera dans `develop` (elle n'est aujourd'hui que dans le worktree du 027-f). Ne bloque pas.
+
+**Réserves** (aucune ne bloque la fusion ; pas de nouveau ticket, chacune a déjà sa place) :
+- arabe à faire relire avant le 027-z (décision 55) ;
+- m4 suivi par le BUG-021 ;
+- planche 2b à mettre à jour (titre `confirmPhoneTitle`) par le designer ;
+- essai sur le téléphone Android du porteur, en passant par le navigateur intégré de WhatsApp (recopier le code reçu par e-mail puis par WhatsApp) : **non vérifié sur l'appareil de test**, à faire à l'installation qui suit la fusion ou à la recette du 027-z.
 
 ## PR

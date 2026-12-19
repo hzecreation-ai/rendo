@@ -129,6 +129,8 @@ test.describe("ajouter son adresse e-mail @client-account-on", () => {
     await expect(page).toHaveURL(`${C7_PATH}?fait=adresse`);
     const notice = page.getByRole("status").filter({ hasText: TEXT.fr.emailAdded });
     await expect(notice).toBeFocused();
+    // Raccord avec 027-d : le message « numéro vérifié » (`?fait=numero`) ne s'affiche pas ici.
+    await expect(page.getByText(/Votre numéro est vérifié/)).toHaveCount(0);
     await expect(account.locator("[data-account-email]")).toHaveText(email);
     await expect(account.locator("[data-account-email]")).toHaveAttribute("dir", "ltr");
     await expect(account.locator("[data-add-email]")).toHaveCount(0);

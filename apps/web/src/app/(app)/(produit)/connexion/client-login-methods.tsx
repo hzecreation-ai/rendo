@@ -6,7 +6,7 @@ import { MethodSwitch } from "../../../../auth-code/method-switch";
 import { type WhatsAppCodeLabels, WhatsAppCodeForm } from "../../../../auth-code/whatsapp-code-form";
 import type { ClientLoginMethod } from "../../../../auth/client-return-path";
 import { ChatIcon, MailIcon } from "../../../../components/ui/icons";
-import { clientEmailLoginAction, clientLoginAction } from "./actions";
+import { clientEmailLoginAction, clientLoginAction, clientLoginDeliveryAction } from "./actions";
 
 /** Textes du passage d'un moyen à l'autre (espace `authCode.*`), déjà traduits par la page. */
 export interface ClientLoginSwitchLabels {
@@ -83,6 +83,7 @@ export function ClientLoginMethods({
       <div ref={whatsAppRef} hidden={method !== "whatsapp"}>
         <WhatsAppCodeForm
           action={clientLoginAction}
+          checkDelivery={clientLoginDeliveryAction}
           labels={whatsAppLabels}
           idPrefix="c6"
           initialPhone={initialPhone}

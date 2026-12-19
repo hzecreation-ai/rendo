@@ -23,12 +23,14 @@ const VERIFY_ERRORS: Record<string, Exclude<PhoneProofVerification, "ATTACHED">>
 export function createAttachProvenPhoneServices(
   deps: WhatsAppCodeServiceDependencies,
 ): AttachProvenPhoneServices {
-  const { consumeRateLimit, dailyCap, logCapAlert, sendCode } = createWhatsAppCodeServices(deps);
+  const { consumeRateLimit, dailyCap, logCapAlert, sendCode, isLastCodeNotOnWhatsApp } =
+    createWhatsAppCodeServices(deps);
   return {
     consumeRateLimit,
     dailyCap,
     logCapAlert,
     sendCode,
+    isLastCodeNotOnWhatsApp,
 
     findProvenPhoneOwnerId: (phoneE164) => findProvenPhoneOwnerId(deps.db, phoneE164),
 

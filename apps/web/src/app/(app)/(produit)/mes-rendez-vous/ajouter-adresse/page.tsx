@@ -32,11 +32,11 @@ export default async function AddEmailPage() {
   const account = await forClientAccount(getDb(), user.id).getAccountSummary();
   if (account.provenEmail) redirect(CLIENT_HOME_PATH);
 
-  const [t, tCode, tCommon, tAppointments] = await Promise.all([
+  const [t, tCode, tCommon, tAccount] = await Promise.all([
     getTranslations("clientAccount.addEmail"),
     getTranslations("authCode"),
     getTranslations("common"),
-    getTranslations("clientAppointments"),
+    getTranslations("clientAccount"),
   ]);
   const [sentToBefore = "", sentToAfter = ""] = tCode("sentToEmail", { email: EMAIL_MARKER }).split(
     EMAIL_MARKER,
@@ -78,7 +78,7 @@ export default async function AddEmailPage() {
         <div className="mx-auto flex min-h-14 w-full max-w-[30rem] items-center gap-1 px-2 py-1 min-[36em]:px-0">
           <ProgressLink
             href={CLIENT_HOME_PATH}
-            aria-label={tAppointments("backLabel")}
+            aria-label={tAccount("backLabel")}
             className="grid size-12 shrink-0 place-items-center rounded-full text-text hover:bg-primary-soft"
           >
             <BackIcon className="rtl:-scale-x-100" />

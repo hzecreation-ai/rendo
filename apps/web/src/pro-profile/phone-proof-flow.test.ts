@@ -62,8 +62,10 @@ function fakeServices({
       }),
       sendCode: vi.fn(async () => {
         steps.push("send");
+        return {};
       }),
       verifyAndAttach: vi.fn(async (): Promise<PhoneProofVerification> => "ATTACHED"),
+      isLastCodeNotOnWhatsApp: vi.fn(async () => false),
       ...attach,
     },
   };
