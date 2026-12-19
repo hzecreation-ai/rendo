@@ -1,6 +1,6 @@
 # Ticket 027-d — Le client crée son compte par e-mail (C6) et ajoute son numéro depuis C7
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -78,16 +78,63 @@ Aucune.
 
 - 2026-12-19, PO (report de la décision de l'architecte du 2026-12-19, fiche 027-a, partie « Décisions », point 3 « sur la revue + QA », et de la recette PO du 027-a) : **le 027-d branche le lien vers l'e-mail dans les deux encadrés de C6** livrés au 027-a sans lien : « pas de WhatsApp » (`authCode.error.noWhatsApp`) et « envoi suspendu » (`authCode.error.codesPausedUseEmail`). Il ajoute aussi, au second temps de C6, le lien `authCode.notReceivedUseEmail` (« Le code n'arrive pas ? Recevez-le par e-mail »). Les trois mènent au formulaire e-mail de C6 (`/connexion?moyen=email`, ou bascule sur place avec focus dans le champ de l'adresse, comme le CA1). Les textes ne changent pas. Selon l'architecte : « Ne pas créer de variante provisoire sans e-mail : ce serait du code à retirer » ; la recette du 027-z vérifie que ces trois liens mènent bien à l'e-mail. À ajouter aux tests Playwright de ce ticket (fr et ar) : depuis chaque encadré, le lien ouvre le formulaire e-mail.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Branche `feature/027-d-compte-client-email`, partie de `feature/027-b` (PR #97).
+
+### Ce qui est fait
+- **C6 par e-mail (CA1, CA2)** : les deux formulaires (WhatsApp, e-mail) sont dans la page, un seul visible (`hidden` sur l'autre, saisie gardée). Sans JavaScript, la bascule est un lien vers `/connexion?moyen=email` ; une fois la page prise en main, c'est un `button`. Il n'y a pas de rechargement, le focus va dans le champ montré, un `aria-live` annonce le changement (`authCode.switchedToEmail` / `switchedToWhatsApp`) et l'adresse de la page est mise à jour (`replaceState`). Le code par e-mail suit le parcours de P1 (`runLoginStep`, mêmes limites). Seule l'arrivée change : C7, ou `?retour=`. Une adresse déjà utilisée ouvre le compte existant.
+- **Liens vers l'e-mail (décision PO du 2026-12-19)** : le lien `authCode.useEmail` est sous le bouton du premier temps, donc sous les encadrés « pas de WhatsApp » et « envoi suspendu ». `authCode.notReceivedUseEmail` est ajouté au second temps. Les trois cas sont testés en Playwright, en fr et en ar.
+- **CA3** : aucune fiche n'est reliée par l'adresse e-mail (test d'intégration).
+- **C7 sans numéro prouvé (CA4)** : carte `clientAppointments.noPhone.title` / `.text` et un seul bouton plein, `clientAppointments.addPhone`. Ni liste, ni état vide, ni « Heures du Maroc ». « Votre compte » et la déconnexion restent. La place réservée au 027-c (commentaire `Ticket 027-c`) n'est pas touchée.
+- **Sous-écran `/mes-rendez-vous/ajouter-numero` (CA5)**
+  - Barre : flèche de retour (`clientAccount.backLabel`) et `h1` `clientAccount.addPhone.title`, puis l'écran du code commun (`WhatsAppCodeForm`).
+  - Second temps : `h2` `authCode.confirmPhoneTitle`, textes `authCode.checking` et `notReceivedCheckPhone`. Erreurs `noWhatsAppNoAlt` et `codesPaused`. Aucun autre moyen n'est proposé.
+  - Un compte qui a déjà un numéro prouvé est renvoyé sur C7.
+  - Réussite : redirection vers `/mes-rendez-vous?fait=numero` (aligné sur le `?fait=adresse` du 027-e). Le message `clientAccount.phoneAdded` ou `.phoneAddedEmpty` s'affiche en `role="status"` et reçoit le focus.
+- **`attachProvenPhone` (CA6)**, dans `apps/web/src/auth-code/attach-proven-phone.ts`
+  - Envoi : limites communes à C6 (`checkSendLimits`), puis contrôle « déjà pris » (numéro **prouvé** par un autre `User` seulement), puis envoi et comptage `WA_AUTH`.
+  - Vérification : limite par IP, puis `verifyPhoneNumber` avec `updatePhoneNumber: true` (session exigée). Le cas `PHONE_NUMBER_EXIST` (deux comptes en même temps) donne `PHONE_TAKEN`, sans rien modifier.
+  - Codes neutres : `PHONE_TAKEN`, `CODE_INVALID`, `CODE_EXPIRED`, `TOO_MANY_ATTEMPTS`, `RATE_LIMITED`, `SEND_FAILED`, plus `CODES_PAUSED` et `NOT_ON_WHATSAPP`, ajoutés pour les textes du PO.
+  - Services réels : `attach-proven-phone-services.ts`. `attachProvenPhoneDriver` branche la fonction sur l'écran du code commun, pour que 040-a et 040-c la réutilisent telle quelle.
 
 ### Fichiers modifiés
+- Nouveaux :
+  - `apps/web/src/auth-code/` : `attach-proven-phone.ts`, `attach-proven-phone-services.ts`, `attach-proven-phone.test.ts`, `attach-proven-phone.int.test.ts`, `email-code-form.tsx`
+  - `apps/web/src/app/(app)/(produit)/connexion/client-login-methods.tsx`
+  - `apps/web/src/app/(app)/(produit)/mes-rendez-vous/ajouter-numero/page.tsx` et `actions.ts`
+  - `packages/i18n/src/messages/{fr,ar}/clientAccount.json`
+  - `e2e/tests/compte-client-email.spec.ts`, `e2e/tests/captures-027d.spec.ts`
+- Modifiés :
+  - `auth-code/whatsapp-code-flow.ts` : `runCodeStep` et `WhatsAppCodeDriver` ; `runWhatsAppCodeStep` est inchangé pour C6.
+  - `whatsapp-code-state.ts` : erreur `phoneTaken`.
+  - `whatsapp-code-form.tsx` : `phoneStepFooter`, `codeStepFooter`, `codeTitleLevel`, `isHidden`.
+  - `auth/login-flow.ts` : `sanitizeLoginState`.
+  - `auth/client-return-path.ts` : `?moyen=email`.
+  - `client-account/client-account-paths.ts`.
+  - Pages et actions de `connexion/` et de `mes-rendez-vous/`.
+  - `packages/db/src/index.ts` et `index.test.ts` : export de `findProvenPhoneOwnerId`.
+  - Textes : `clientLogin.emailHint`, `clientAppointments.noPhone.*` et `addPhone`.
+  - `packages/integrations/src/whatsapp/fake-whatsapp-client.ts` (voir les points d'attention).
 
 ### Comment tester
-1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé :
-3. Sur l'appareil de test :
+1. `pnpm check` : vert (web 993 tests, db 309, domain 563, integrations 166, i18n 215, jobs 48, racine 94 ; build compris).
+2. E2E liés : `E2E_PORT=3811 pnpm --filter @rdv/e2e test:e2e compte-client mes-rendez-vous` donne 157 réussis et 3 sautés, sur Chromium et WebKit, téléphone et ordinateur. Les 3 tests sautés l'étaient déjà avant ce ticket. Le reste de `pnpm test:e2e` n'a pas été relancé.
+3. Tests ciblés : `pnpm --filter @rdv/web test attach-proven-phone` (21 tests unitaires et 9 d'intégration).
+4. Captures, non versionnées, dans `docs/captures/027-d/` du worktree : fr et ar, téléphone et ordinateur, 320 px à 200 %. Elles montrent C6 e-mail, l'encadré « pas de WhatsApp », le code e-mail, C7 sans numéro, le sous-écran (saisie, numéro pris, code) et le retour avec le message vert. Pour les refaire : `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-027d --project=chromium-phone-views-off --project=chromium-desktop-views-off`.
+5. Sur l'appareil de test : **non vérifié**.
 
 ### Points d'attention pour la revue
+- **Hors du périmètre strict** : le faux `FakeWhatsAppClient` lit un fichier `<chiffres>.fail` dans son dossier de dépôt pour simuler « pas de WhatsApp » ou « envoi suspendu » sur un numéro. Il ne sert qu'aux tests de bout en bout ; sans lui, les tests des encadrés demandés par le PO étaient impossibles.
+- **Écarts avec la maquette**
+  - Le second temps du sous-écran a le sous-titre `authCode.confirmPhoneTitle` (`h2`), prévu par les clés de la fiche, alors que la planche 2b ne le montre pas.
+  - Pas de lien de langue dans la barre du sous-écran, comme sur la planche.
+  - Les liens vers l'e-mail sont **sous** les encadrés, pas **dedans**.
+- **Hors ligne** : le formulaire caché ne montre plus son propre encadré « hors ligne » (`isHidden`), sinon il y en avait deux dans la page.
+- P1 garde sa copie locale de `sanitizeState`, non touchée ; `sanitizeLoginState` est la version partagée.
+- **Fusion avec 027-c et 027-e** : conflits simples à régler à la main dans `clientAccount.json` (fr, ar), `messages/index.ts`, `packages/db/src/index.test.ts` et `mes-rendez-vous/page.tsx`. Ce ticket n'importe pas `verification-identifier`, que le 027-c déplace.
+- **Compte client par e-mail qui ouvre `/pro/connexion`** : son adresse étant prouvée, `isClientOnlyAccount` vaut faux, et il est envoyé sur P2 comme un professionnel qui commence. C'est la règle du 027-a, inchangée ; à confirmer avec l'architecte.
+- **Non vérifié** : appareil de test (Android, navigateur intégré de WhatsApp), TalkBack et VoiceOver. L'arabe reste à faire relire.
 
 ## Revue + QA (JJ/MM/AAAA)
 
