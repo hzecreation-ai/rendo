@@ -180,6 +180,18 @@ test.describe("P1 en français", () => {
     await expect(page.getByText(email)).toBeVisible();
   });
 
+  // Ticket 040-b (décision de l'architecte du 2026-12-19, point 3) : P1 lit le jeu commun `authCode.*` de 027-a,
+  // même interrupteur éteint ; ces deux textes ont changé.
+  test("code vide : « Saisissez les 6 chiffres reçus. » sous le champ (jeu commun authCode)", async ({
+    page,
+  }) => {
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, uniqueEmail());
+    await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByText("Saisissez les 6 chiffres reçus.")).toBeVisible();
+  });
+
   test("pendant l'envoi, le bouton dit « Envoi du code… » et un second appui n'envoie rien", async ({
     page,
   }) => {
@@ -324,6 +336,25 @@ test.describe("P1 en arabe (de droite à gauche)", () => {
   test("message d'erreur en arabe, au vouvoiement", async ({ page }) => {
     await page.getByRole("button", { name: "تلقي رمز عبر البريد الإلكتروني" }).click();
     await expect(page.getByText("أدخلوا بريدكم الإلكتروني.")).toBeVisible();
+  });
+
+  // Ticket 040-b (décision de l'architecte du 2026-12-19, point 3) : textes communs `authCode.*` en arabe.
+  test("code vide, puis trop de codes demandés : textes du jeu commun authCode", async ({ page }) => {
+    const email = uniqueEmail();
+    await requestCode(page, email, "تلقي رمز عبر البريد الإلكتروني");
+    await expect(page.getByRole("heading", { level: 1, name: "أدخلوا الرمز" })).toBeVisible();
+    await page.getByRole("button", { name: "متابعة" }).click();
+    await expect(page.getByText("أدخلوا الأرقام الستة التي وصلتكم.")).toBeVisible();
+
+    let previous = await readLoginCode(email);
+    for (let i = 0; i < 4; i += 1) {
+      await page.getByRole("button", { name: "تلقي رمز جديد" }).click();
+      previous = await readLoginCode(email, previous);
+    }
+    await page.getByRole("button", { name: "تلقي رمز جديد" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "طلبتم رموزًا كثيرة. أعيدوا المحاولة لاحقًا.",
+    );
   });
 
   test("aucune violation d'accessibilité critique ou sérieuse (étapes 1 et 2)", async ({ page }) => {

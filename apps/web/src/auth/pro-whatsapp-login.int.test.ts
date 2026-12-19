@@ -10,6 +10,9 @@ import { createAttachProvenEmailServices } from "./attach-proven-email-services"
 import { type Auth, createAuth, issuePhoneLoginCode } from "./auth";
 import { PRO_HOME_PATH, PRO_PROFILE_PATH, type PhoneProofSettings, professionalHomePath } from "./paths";
 import { runProWhatsAppLoginStep } from "./pro-whatsapp-login";
+import { type EmailProofRequest, runEmailProofStep } from "../pro-profile/email-proof-flow";
+import { createEmailProofServices } from "../pro-profile/email-proof-services";
+import type { ProfileFormState } from "../pro-profile/profile-flow";
 
 // Ticket 040-b (CA3, CA4, CA5) : connexion du professionnel par un code WhatsApp sur P1, avec Better Auth et son
 // plugin « numéro de téléphone » sur une base jetable, le faux WhatsApp et le faux service d'e-mail. Aucun réseau.
@@ -251,5 +254,99 @@ describe("P2 après une entrée par WhatsApp : l'adresse prouvée (CA5)", () => 
     await expect(
       loginEmailSender.send({ to: provisional.email, subject: "test", text: "test" }),
     ).rejects.toThrow();
+  });
+});
+
+describe("P2 d'un compte seulement client : rien côté professionnel avant le bon code e-mail", () => {
+  // Décision de l'architecte du 2026-12-19 (fiche 040-b, point 1 a et b) : un client entré par C6 qui ouvre P2,
+  // tape « Continuer » puis abandonne ne garde aucun `Professional` (ni adresse de page réservée). « Supprimer mon
+  // compte » sur C7 (027-c, `deleteClientAccount`) ne refuse qu'un compte qui porte un `Professional` : il reste
+  // donc possible.
+  const CONTEXT = {
+    savedValues: { displayName: "Omar Kettani", profession: "Coach" },
+    nextPath: PRO_HOME_PATH,
+    signedOutPath: "/pro/connexion",
+  };
+  const VALUES = { displayName: "Omar Kettani", profession: "Coach", phone: "" };
+  const FIRST: ProfileFormState = { values: { ...VALUES, email: "" }, errors: {}, isSaveFailed: false };
+
+  function proofServices(userId: string, requestHeaders: Headers, emailSender: FakeEmailSender) {
+    return createEmailProofServices({
+      db,
+      userId,
+      locale: "fr",
+      auth,
+      emailSender,
+      requestHeaders,
+      rateLimitHashKey: "test-rate-limit-key",
+      log: () => {},
+    });
+  }
+
+  it("« Continuer » puis abandon : code envoyé, aucun Professional ; au bon code, le profil est créé", async () => {
+    const phone = uniquePhone();
+    const { userId, requestHeaders } = await sessionByWhatsApp(phone);
+    const emailSender = new FakeEmailSender({ log: () => {} });
+    const services = proofServices(userId, requestHeaders, emailSender);
+    const email = uniqueEmail();
+    const clientIp = randomUUID();
+    const save: EmailProofRequest = { intent: "save", values: { ...VALUES, email }, code: "", clientIp };
+
+    const sent = await runEmailProofStep(FIRST, save, CONTEXT, services);
+    expect(sent).toMatchObject({ kind: "state", state: { emailProof: { step: "code" } } });
+    expect(emailSender.lastMessageTo(email)).toBeDefined();
+    // Abandon ici : rien côté professionnel, le compte reste « seulement client ».
+    expect(await db.professional.count({ where: { userId } })).toBe(0);
+    expect(await db.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({
+      emailVerified: false,
+      email: expect.stringMatching(/@rendo\.invalid$/),
+    });
+
+    // Code faux : toujours rien.
+    if (sent.kind !== "state") throw new Error("second temps attendu");
+    const wrong = await runEmailProofStep(
+      sent.state,
+      { intent: "verify", values: { ...VALUES, email }, code: "000000", clientIp },
+      CONTEXT,
+      services,
+    );
+    expect(wrong.kind).toBe("state");
+    expect(await db.professional.count({ where: { userId } })).toBe(0);
+
+    // Bon code : adresse prouvée, puis seulement le profil.
+    const code = emailSender.lastMessageTo(email)?.subject.match(/\d{6}/)?.[0] ?? "";
+    const previous = wrong.kind === "state" ? wrong.state : sent.state;
+    expect(
+      await runEmailProofStep(
+        previous,
+        { intent: "verify", values: { ...VALUES, email }, code, clientIp },
+        CONTEXT,
+        services,
+      ),
+    ).toEqual({ kind: "done", path: PRO_HOME_PATH });
+    expect(await db.professional.findUniqueOrThrow({ where: { userId } })).toMatchObject({
+      displayName: "Omar Kettani",
+      profession: "Coach",
+    });
+    expect(await db.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({
+      email,
+      emailVerified: true,
+    });
+  });
+
+  it("adresse déjà prise : aucun code, aucun Professional", async () => {
+    const { userId, requestHeaders } = await sessionByWhatsApp(uniquePhone());
+    const other = await createTestProfessional(db);
+    const taken = (await db.user.findUniqueOrThrow({ where: { id: other.userId } })).email;
+    const emailSender = new FakeEmailSender({ log: () => {} });
+    const outcome = await runEmailProofStep(
+      { ...FIRST, emailProof: undefined },
+      { intent: "save", values: { ...VALUES, email: taken }, code: "", clientIp: randomUUID() },
+      CONTEXT,
+      proofServices(userId, requestHeaders, emailSender),
+    );
+    expect(outcome).toMatchObject({ kind: "state", state: { errors: { email: "emailTaken" } } });
+    expect(emailSender.sentMessages).toEqual([]);
+    expect(await db.professional.count({ where: { userId } })).toBe(0);
   });
 });

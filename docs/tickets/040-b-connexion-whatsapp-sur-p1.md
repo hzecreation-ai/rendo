@@ -89,9 +89,9 @@ Branche partie du 040-a (PR #102), avec le 027-e (PR #99, `attachProvenEmail`) e
 
 **Rattachement** (CA4) : rien de nouveau dans Better Auth ; il cherche par `User.phoneNumber` prouvé. Le compte neuf est créé par `signUpOnVerification` (027-a), et la déclaration d'un autre professionnel est effacée par le crochet `syncClientAccountLinks` (040-a). `UsageEvent` `WA_AUTH` : `professionalId` du compte qui a prouvé le numéro, déjà fait par `recordWhatsAppAuthCodeSent`.
 
-**P2** : un compte qui a un numéro prouvé mais pas d'adresse prouvée voit, sous le trait, « Votre adresse e-mail » (`proProfile.emailHint`) et, dessous, le numéro en lecture seule avec « Vérifié » (planche 4a). « Continuer » enregistre le nom et le métier, puis appelle `attachProvenEmail` : si l'adresse est prise, `authCode.error.emailTaken` s'affiche sous le champ et aucun code ne part. Au second temps (`EmailCodeStep`, planche 4b), le bon code mène à P3. « Changer d'adresse e-mail » revient au premier temps, adresse sélectionnée. L'adresse provisoire n'est jamais lue pour l'affichage.
+**P2** : un compte qui a un numéro prouvé mais pas d'adresse prouvée voit, sous le trait, « Votre adresse e-mail » (`proProfile.emailHint`) et, dessous, le numéro en lecture seule avec « Vérifié » (planche 4a). « Continuer » vérifie le nom, le métier et l'adresse **sans rien enregistrer**, puis appelle `attachProvenEmail` : si l'adresse est prise, `authCode.error.emailTaken` s'affiche sous le champ et aucun code ne part. Au second temps (`EmailCodeStep`, planche 4b), le nom et le métier restent dans le formulaire (champs cachés, avec ou sans JavaScript). Au bon code, ils sont vérifiés de nouveau puis enregistrés (création du `Professional` et de son lien), et P3 s'ouvre. Un abandon avant le bon code ne laisse donc aucun `Professional` (décision de l'architecte du 2026-12-19, point 1 a). « Changer d'adresse e-mail » revient au premier temps, adresse sélectionnée. L'adresse provisoire n'est jamais lue pour l'affichage.
 
-**Garde** : avec l'interrupteur allumé, un compte « seulement client » (numéro prouvé, ni adresse ni profil) n'est plus renvoyé sur P1. Il va sur P2, comme un compte ouvert par son adresse (décision 34, symétrie R6). P1 envoie aussi dans l'espace un tel compte déjà connecté (CA7). Interrupteur éteint : règle du 027-a inchangée.
+**Garde** : avec l'interrupteur allumé, un compte « seulement client » (numéro prouvé, ni adresse ni profil) n'est plus renvoyé sur P1. Il va sur P2, comme un compte ouvert par son adresse (décision 34, symétrie R6). P1 envoie aussi dans l'espace un tel compte déjà connecté (CA7). Interrupteur éteint : règle du 027-a inchangée. Le commentaire de `isClientOnlyAccount` (`auth/paths.ts`) le dit et renvoie à `isBlockedClientOnlyAccount` (point 1 c).
 
 **Textes** : `proLogin.phoneHint` et `proProfile.emailHint` ajoutés (fr, ar). P1 lit maintenant `authCode.*`. Les anciennes clés `proLogin.emailLabel`, `.sendCode`, `.sending`, `.code.*`, `.codeLabel`, `.validate`, `.signingIn`, `.resend`, `.resent`, `.changeEmail` et `.error.*` sont retirées. Deux textes visibles changent donc aussi avec l'interrupteur éteint : `tooManyRequests` (« Réessayez un peu plus tard. ») et `emptyCode` (« Saisissez les 6 chiffres reçus. »), comme le prévoit la fiche 027-a.
 
@@ -101,7 +101,7 @@ Branche partie du 040-a (PR #102), avec le 027-e (PR #99, `attachProvenEmail`) e
 - P2 : `apps/web/src/app/(app)/pro/(espace)/profil/` (`page.tsx`, `actions.ts`, `profile-form.tsx`, nouveau `email-code-step.tsx`) ; `apps/web/src/pro-profile/email-proof-flow.ts` et `email-proof-services.ts` (nouveaux), `profile-flow.ts` (adresse et second temps dans l'état), `phone-proof-flow.ts` (un `case` pour le nouveau type commun).
 - Garde : `apps/web/src/server/pro-guard.ts`.
 - Textes : `packages/i18n/src/messages/{fr,ar}/proLogin.json`, `proProfile.json`.
-- Tests : `auth/pro-whatsapp-login.test.ts`, `auth/pro-whatsapp-login.int.test.ts`, `pro-profile/email-proof-flow.test.ts`, `auth/pro-return-path.test.ts` ; `e2e/tests/connexion-whatsapp-pro.spec.ts` (nouveau), `captures-040b.spec.ts` (nouveau), `pro-connexion.spec.ts` (texte `tooManyRequests`).
+- Tests : `auth/pro-whatsapp-login.test.ts`, `auth/pro-whatsapp-login.int.test.ts`, `pro-profile/email-proof-flow.test.ts`, `auth/pro-return-path.test.ts` ; `e2e/tests/connexion-whatsapp-pro.spec.ts` (nouveau), `captures-040b.spec.ts` (nouveau), `pro-connexion.spec.ts` (`tooManyRequests` et `emptyCode` en fr et en ar) ; `e2e/playwright.config.ts` : compte client visible aussi sur le serveur `@pro-whatsapp-on` (session C6 dans le test de la garde).
 
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
@@ -110,17 +110,31 @@ Branche partie du 040-a (PR #102), avec le 027-e (PR #99, `attachProvenEmail`) e
    - `pnpm check` vert : 2 535 tests (web 1 135, db 312, domain 565, integrations 166, i18n 215, jobs 48, racine 94), build compris.
    - e2e liés (`E2E_PORT=3901`, Chromium et WebKit, téléphone et ordinateur, quatre serveurs) : 424 tests, 405 réussis et 15 sautés (sauts déjà présents). Les 4 échecs venaient du test lui-même : en arabe, le nom du bouton « تلقي رمز على واتساب » est le début du texte du lien de bascule. Corrigé (`exact: true`).
    - Second passage de `connexion-whatsapp-pro` et `pro-connexion` : 163 réussis et 1 échec isolé (WebKit ordinateur, « adresse déjà prise », code vide), pendant que la base partagée coupait des connexions. Rejoué seul 4 fois sur les 4 projets : 16/16.
+   - Après les décisions de l'architecte (19/12/2026, soir) :
+     - `pnpm check` vert : 2 539 tests (web 1 139, db 312, domain 565, integrations 166, i18n 215, jobs 48, racine 94), build compris ;
+     - e2e liés : 436 tests, 417 réussis et 15 sautés. Les 4 échecs restants venaient du nouveau test, qui visait `/pro/agenda` (introuvable) au lieu de `/pro`. Corrigé, puis rejoué : 4/4.
+   - Contre-épreuves :
+     - flux réintroduisant l'enregistrement avant le code : 3 tests en échec (1 unitaire, 2 d'intégration) ;
+     - garde inversée, après reconstruction : 8 échecs, « session C6 » (interrupteur allumé) et « CA4 » de `compte-client-connexion` (interrupteur éteint), sur les 4 projets de chacun ;
+     - code remis : 8/8 verts.
 4. Sur l'appareil de test, avec `PRO_WHATSAPP_LOGIN_VISIBLE=true` : sur P1, appuyer sur « Recevoir plutôt un code sur WhatsApp », taper un numéro inconnu, puis le code. P2 demande l'adresse : la saisir, puis taper le code e-mail ; on arrive sur P3. Ensuite, se déconnecter et se reconnecter par l'adresse : c'est le même compte.
 
 ### Points d'attention pour la revue
-- **Garde « seulement client »** : avec l'interrupteur allumé, un client entré par C6 qui ouvre `/pro/…` arrive sur P2, comme un client entré par e-mail depuis 027-d. C'est indispensable au CA4 (« compte client → P2 »), mais cela change la règle de sécurité du 027-a (CA4) : à confirmer par l'architecte.
+- **Garde « seulement client »** : acceptée par l'architecte le 2026-12-19, à trois conditions, toutes faites :
+  - (a) aucun `Professional` avant le bon code e-mail ;
+  - (b) tests, chacun vérifié par une contre-épreuve :
+    - interrupteur éteint, `compte-client-connexion` « CA4 » (P1, 401) ;
+    - interrupteur allumé, `connexion-whatsapp-pro` « session C6 » (`/pro/agenda` → P2, `/api/pro/agenda` → 403, abandon → aucun `Professional`) ;
+    - intégration `pro-whatsapp-login.int.test.ts` (abandon et code faux → aucun `Professional`, bon code → profil créé ; adresse prise → rien) ;
+  - (c) commentaire de `isClientOnlyAccount`.
+- **C7 « Supprimer mon compte »** : le 027-c (sur `develop`) n'est pas dans cette branche. La fusion de `develop` fait 12 conflits, qui viennent de 027-e, 027-d et 040-a (pas de ce ticket) : ces branches doivent les résoudre d'abord. Le test prouve donc la condition dont dépend la suppression : `deleteClientAccount` ne refuse qu'un compte qui porte un `Professional`, et il n'y en a aucun. **L'appel réel de C7 après un abandon de P2 n'est pas testé** : à ajouter à `connexion-whatsapp-pro.spec.ts` quand `develop` sera fusionné dans la branche.
 - **Google** (CA2, CA5) : le ticket 013 n'est pas fait, donc il n'y a pas de bouton Google sur P1. Le bouton du formulaire affiché est le bouton plein (cas de la planche 2d). Le « Google ouvre le même compte » du CA5 n'est **pas testé** ; seul le code e-mail l'est (intégration et Playwright).
 - « +212 » est `aria-hidden`, comme sur P2 (040-a) : il n'est pas lu avec le libellé, contrairement à ce que suggère la maquette (partie 6). `autocomplete="tel"` (fiche) et non `tel-national` (maquette) : la fiche fait foi.
 - L'aide de l'adresse sur P2 n'a pas l'icône « œil barré » de la planche 4a : `TextField` commun.
 - `EmailCodeStep` reprend la forme du second temps de C7 (027-e) au lieu de réutiliser `AddEmailForm` : celui-ci a sa propre action et un titre `h2`, alors que P2 a besoin d'un `h1` et de l'action de tout l'écran.
 - Arabe des deux nouvelles clés : à faire relire par une personne de langue maternelle (fiche).
 - **Non vérifié sur l'appareil de test** (téléphone Android, vrai WhatsApp).
-- **Captures incomplètes** (`docs/captures/040-b/`, non versionné, spec `captures-040b.spec.ts`). Faites : P1 « avant » (fr/ar, téléphone, ordinateur, 320 px à 200 %), et P1 « après » au premier temps (e-mail par défaut, formulaire WhatsApp, numéro vide), dans les mêmes variantes. **Manquent** : le second temps WhatsApp de P1 et les trois états de P2 « adresse ». Le relais Docker du port 5433 refusait alors les nouvelles connexions (`Connection terminated due to connection timeout`, `P1001`) ; ces écrans sont pourtant parcourus et vérifiés (axe, 320 px) par `connexion-whatsapp-pro.spec.ts`. À relancer quand la base répond : `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-040b --project=chromium-phone-pro-whatsapp --project=chromium-desktop-pro-whatsapp`. Les captures « avant » de P1 sont prises sur le serveur dont l'interrupteur est éteint (même écran qu'avant le ticket, au texte de `tooManyRequests` près). P2 « adresse » n'a pas d'« avant » : un compte entré par WhatsApp n'arrivait pas sur P2.
+- **Captures** (`docs/captures/040-b/`, non versionné, spec `captures-040b.spec.ts`) : 48 images, en fr et en ar, sur téléphone, sur ordinateur et à 320 px à 200 %. P1 « avant » (serveur dont l'interrupteur est éteint : même écran qu'avant le ticket, sauf les textes `tooManyRequests` et `emptyCode`). P1 « après » : e-mail par défaut, formulaire WhatsApp, numéro vide, second temps du code. P2 « adresse » : premier temps, adresse prise, code e-mail. P2 « adresse » n'a pas d'« avant » : un compte entré par WhatsApp n'arrivait pas sur P2.
 
 ## Revue + QA (JJ/MM/AAAA)
 

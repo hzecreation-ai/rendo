@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { readWhatsAppCode, whatsAppMessagesTo } from "./helpers/client-login";
+import { readWhatsAppCode, signInAsClient, whatsAppMessagesTo } from "./helpers/client-login";
 import { readJson, runSql, uniqueMobile } from "./helpers/database";
 import {
   LOGIN_PATH,
@@ -182,6 +182,44 @@ test.describe("P1, code sur WhatsApp @pro-whatsapp-on", () => {
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     await expect(page.getByLabel(TEXTS.ar.phone)).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe("compte seulement client, interrupteur allumé @pro-whatsapp-on", () => {
+  // Décision de l'architecte du 2026-12-19 (fiche 040-b, point 1) : un compte ouvert sur C6 par son numéro n'atteint
+  // que P2 (pages : renvoi sur P2 ; `/api/pro/…` : 403), et rien n'est créé côté professionnel avant le bon code
+  // e-mail. Interrupteur éteint, la règle du 027-a (CA4 : P1 et 401) est vérifiée par `compte-client-connexion`.
+  test("session C6 : l'agenda (/pro) mène à P2, /api/pro/agenda répond 403 ; abandon après « Continuer » : aucun Professional", async ({
+    page,
+  }) => {
+    const texts = TEXTS.fr;
+    const phone = await signInAsClient(page, uniqueMobile());
+
+    // L'agenda (`/pro`) et une autre page de l'espace : renvoi sur P2.
+    for (const path of ["/pro", "/pro/reglages"]) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(/\/pro\/profil$/);
+    }
+    await expect(page.getByRole("heading", { level: 1, name: texts.profileTitle })).toBeVisible();
+    await expect(page.getByLabel(texts.email)).toBeVisible();
+    const api = await page.request.get("/api/pro/agenda");
+    expect(api.status()).toBe(403);
+
+    await page.getByLabel(texts.name, { exact: true }).fill("Omar Kettani");
+    await page.getByLabel(texts.email).fill(uniqueEmail());
+    await page.getByRole("button", { name: texts.continue }).click();
+    await expect(page.getByRole("heading", { level: 1, name: texts.confirmEmail })).toBeVisible();
+
+    // Abandon ici : retour à C7. Aucun `Professional`, donc « Supprimer mon compte » (027-c) reste possible.
+    await page.goto("/mes-rendez-vous");
+    await expect(page).toHaveURL(/\/mes-rendez-vous$/);
+    expect(
+      readJson<number>(
+        `SELECT count(*)::int FROM "Professional" p JOIN "User" u ON u."id" = p."userId" ` +
+          `WHERE u."phoneNumber" = '${phone}'`,
+      ),
+    ).toBe(0);
+    expect((await page.request.get("/api/pro/agenda")).status()).toBe(403);
   });
 });
 

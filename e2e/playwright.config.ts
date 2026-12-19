@@ -236,6 +236,9 @@ export default defineConfig({
         BETTER_AUTH_URL: proWhatsAppBaseURL,
         SITE_URL: proWhatsAppBaseURL,
         PRO_WHATSAPP_LOGIN_VISIBLE: "true",
+        // Ticket 040-b : compte client visible aussi (C6), pour vérifier qu'un compte ouvert par son numéro sur C6
+        // n'atteint que P2 quand l'entrée du professionnel par WhatsApp est allumée.
+        CLIENT_ACCOUNT_VISIBLE: "true",
       },
       reuseExistingServer: false,
       timeout: 180_000,
