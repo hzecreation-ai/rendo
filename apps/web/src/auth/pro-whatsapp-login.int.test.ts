@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { type DbClient, createDbClient } from "@rdv/db";
+import { type DbClient, createDbClient, deleteClientAccount, verificationIdentifierHasher } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender, FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -332,6 +332,26 @@ describe("P2 d'un compte seulement client : rien côté professionnel avant le b
       email,
       emailVerified: true,
     });
+  });
+
+  it("abandon de P2 après « Continuer » : C7 supprime réellement le compte (deleteClientAccount, 027-c)", async () => {
+    const phone = uniquePhone();
+    const { userId, requestHeaders } = await sessionByWhatsApp(phone);
+    const emailSender = new FakeEmailSender({ log: () => {} });
+    const email = uniqueEmail();
+    const sent = await runEmailProofStep(
+      FIRST,
+      { intent: "save", values: { ...VALUES, email }, code: "", clientIp: randomUUID() },
+      CONTEXT,
+      proofServices(userId, requestHeaders, emailSender),
+    );
+    expect(sent).toMatchObject({ kind: "state", state: { emailProof: { step: "code" } } });
+
+    // « Supprimer mon compte » sur C7 : même appel que l'action de C7, compte de la session.
+    const { hash } = verificationIdentifierHasher({ BETTER_AUTH_SECRET: TEST_SECRET });
+    expect((await deleteClientAccount(db, userId, hash)).kind).toBe("DELETED");
+    expect(await db.user.count({ where: { id: userId } })).toBe(0);
+    expect(await db.user.count({ where: { phoneNumber: phone } })).toBe(0);
   });
 
   it("adresse déjà prise : aucun code, aucun Professional", async () => {
