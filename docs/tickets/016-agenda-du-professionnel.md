@@ -1,6 +1,6 @@
 # Ticket 016 — Agenda du professionnel en trois affichages, jour, semaine, mois (écran P5, accueil ; fiche parent)
 
-- **Statut** : à faire
+- **Statut** : terminé — tous les sous-tickets fusionnés dans develop (016-a PR #27, 016-b PR #29, 016-c PR #32)
 - **Besoins** : périmètre point 3 (« le professionnel le voit aussitôt dans son agenda ») ; règle de conception 3 ; contexte d'usage (ordinateur au bureau, téléphone dehors) ; décisions 38, 40 (point 5) et 42 du porteur ; architecture parties 5.2 (`Appointment.bookedName`), 6.2, 7.2 (P5), 9.3
 - **ADR** : 006 (heures) ; 007 (thèmes)
 - **Maquette** : `docs/design/maquettes/p5-agenda.md` et `.html`, **version 2, validée par le porteur le 2026-12-15 (décision 42)**
