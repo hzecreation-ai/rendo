@@ -1,6 +1,6 @@
 # Ticket 027-f — Numéro sans WhatsApp signalé après l'envoi du code
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -85,7 +85,77 @@ Ce qui est fait :
 - Capture arabe à 320 px / 200 % : l'encadré est étroit (le point final passe seul à la ligne, et le numéro rappelé au-dessus se coupe en « 38 / .36 ») ; c'est le rendu existant du composant `Message` et du rappel du numéro (027-a, BUG-020), pas modifié ici. À signaler au designer si besoin.
 - Le texte de 4g est celui du 027-a (☐ ci-dessus pour la recette du PO).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** Les sept critères sont tenus, la vie privée aussi : aucun numéro en clair, l'action d'état ne rend qu'un état, le webhook est idempotent et ne revient jamais en arrière. Aucun bloquant. L'encadré étroit à 320 px et 200 % est classé en BUG-021 (mineur, il vient d'avant ce ticket).
+
+### Suite complète
+- `pnpm check` (worktree `qa/027-f`, develop fusionné, donc avec le 027-b) : vert. Racine 94, i18n 211, domain 578, integrations 165, db 319, web 991, jobs 48 ; format, lint, types, build OK. Après l'ajout de la QA : web 994 (+3).
+- `E2E_PORT=3841 pnpm --filter @rdv/e2e test:e2e numero-sans-whatsapp compte-client-connexion etat-des-rappels` : 121 réussis, 11 sautés, 0 échec (Chromium et WebKit, téléphone et ordinateur). Les sauts sont voulus : test arabe au numéro étranger limité à un projet, cas propres à un projet.
+- `numero-sans-whatsapp` rejoué seul avec `--repeat-each=2` : 56/56, rien d'instable (interrogation toutes les 3 s).
+- Il n'existe pas d'e2e propre au webhook. Le webhook est couvert par les tests d'intégration (`auth-code-message.int.test.ts`, `whatsapp-code.int.test.ts`, qui passent par le vrai `handleWhatsAppWebhook` signé) et, côté rappels, par `etat-des-rappels`.
+- Migration : sur une base jetable (`rdv_qa_027f_diff`, créée puis supprimée sur le PostgreSQL partagé), `prisma migrate deploy` puis `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma` donnent « No difference detected ».
+
+### Critères d'acceptation
+- CA1 : ✅ Table conforme : UUID, `waMessageId` unique, `phoneKey` = HMAC-SHA-256 du numéro E.164 avec `auth-code-phone:` + clé des compteurs, `status`, `errorCode`, `createdAt`, `expiresAt` à 24 h. La migration ne contient aucune colonne qui puisse porter le numéro (le test d'intégration vérifie la liste des champs et l'absence du numéro sous 3 formes). Une ligne par code accepté ; aucune ligne pour un refus immédiat.
+- CA2 : ✅ Le repli vers `AuthCodeMessage` se fait seulement quand aucun rappel ne porte l'identifiant, dans la même transaction que `ProcessedWebhook`, avec la ligne verrouillée (`FOR UPDATE`). La règle `nextAuthCodeMessageStatus` est la même que pour les rappels : `FAILED` seulement depuis `SENT`, et un statut final ne change plus. Un événement rejoué donne `DUPLICATE`. Le chemin des rappels n'a pas changé (diff relu, `etat-des-rappels` vert). Le journal ne note que les codes de Meta.
+- CA3 : ✅ Une demande toutes les 3 s, 10 au plus. Arrêt sur toute réponse définitive. Hors ligne ou erreur : arrêt sans message. `NO_WHATSAPP` → 4g, autre échec → 4h, et aucun code technique n'est affiché (e2e).
+- CA4 : ✅ La règle est lue après les limites par IP et par numéro (on ne peut pas s'en servir pour sonder des numéros) et avant la part « étranger » et le plafond général : ni envoi, ni `UsageEvent`, ni compteur général. Elle marche depuis un autre navigateur (recherche par empreinte) et sans JavaScript (e2e). Au-delà de 24 h, l'envoi repart.
+- CA5 : ✅ `deleteExpiredAuthCodeMessages` est appelée par `runDailyPurge` (échéance atteinte comprise) et ne journalise que le nombre.
+- CA6 : ✅ Les tests demandés sont là : faux WhatsApp, faux webhook signé (échec immédiat, échec après coup, remis), identifiant deviné ou mal formé → `UNKNOWN`, e2e sur 4 projets en fr et ar. Captures : elles restent à valider par le porteur.
+- CA7 : ✅ pour C6 : `CLIENT_ACCOUNT_VISIBLE` est relu par l'action d'envoi et par l'action d'état (test unitaire ajouté par la QA). P1, P2, P9 et C7 n'utilisent pas encore le parcours WhatsApp commun : ils devront passer leur propre `checkDelivery` dans leurs tickets.
+
+### Conditions de vérification
+- Police agrandie et petit écran : rien ne déborde (e2e 320 px à 200 %, fr et ar), mais des mots se coupent dans l'encadré : **BUG-021**.
+- Hors ligne : l'interrogation s'arrête sans message (unitaire et e2e).
+- États : en attente, remis (aucun encadré, plus aucune demande, e2e), 4g et 4h.
+- Client qui passe à WhatsApp puis revient : minuteries retardées simulées (une dernière demande, puis arrêt).
+- Arabe : textes identiques à la fiche, de droite à gauche, numéro rappelé de gauche à droite (captures), axe sans violation bloquante.
+- Thème sombre et valeurs extrêmes : sans objet.
+
+### Sécurité et vie privée (points demandés)
+- **Numéro en clair** : jamais, ni dans la table, ni dans les journaux (codes de Meta seulement), ni dans l'état rendu au navigateur (identifiant UUID seulement).
+- **Action `clientLoginDeliveryAction`** : elle ne rend que l'un des 5 états, sans numéro, sans code et sans identifiant de Meta. L'identifiant est vérifié (forme UUID, minuscules) avant toute lecture ; la lecture se fait par clé primaire avec `expiresAt > maintenant`. Un identifiant deviné ou étranger donne `UNKNOWN`. Un identifiant valide mais étranger rendrait l'état d'un envoi anonyme, sans rien qui le relie à une personne, et un UUID v4 (122 bits) ne se devine pas.
+- **Pas de limitation de débit propre** : acceptable. Il n'y a rien à énumérer (UUID aléatoire), la réponse ne contient aucune donnée personnelle et le coût est d'une lecture par clé primaire, du même ordre que l'affichage d'une page publique. La protection générale de l'hébergeur suffit.
+- **Faux webhook de l'e2e** : il n'y a pas de route de test. Les tests signent un corps et l'envoient au vrai `/api/webhooks/whatsapp`, qui refuse tout si `WHATSAPP_APP_SECRET` est absente. La clé de test (`"e2e-only-whatsapp-app-secret-not-used-anywhere-else"`) n'existe que dans `e2e/playwright.config.ts` ; elle est passée aux serveurs de test au lancement et ne se retrouve ni dans `apps/web/src`, ni dans le build `.next` (recherche faite). Ce n'est pas une vraie valeur.
+- **Idempotence et rappels** : voir CA2.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- **Choix du développeur, « Changer de numéro » puis renvoi au même numéro** : accepté. Ce renvoi reste borné par les limites du numéro (3 par 15 min, 10 par 24 h) et de l'IP, et il couvre le cas d'un WhatsApp installé entre-temps. Il consomme le plafond général, comme tout envoi.
+- `whatsapp-code-form.tsx`, `useDeliveryError` : l'encadré trouvé après coup reste affiché si le client tape ensuite un mauvais code (on voit alors l'erreur du champ et l'encadré 4g). C'est cohérent (le numéro n'a toujours pas WhatsApp) ; à revoir seulement si le PO le juge gênant.
+- Le texte de 4g propose « recevez plutôt un code par e-mail », mais le lien vers l'e-mail n'arrive qu'au 027-d. Ce défaut vient du 027-a ; le PO l'a déjà noté pour la recette.
+- La page « Confidentialité » dit déjà que les codes sont « effacés dans les 24 heures ». L'empreinte du numéro et l'état de l'envoi, gardés 24 h, entrent dans cette phrase ; le PO peut vouloir la préciser au moment de la recette.
+- Les actions serveur de Next passent l'une après l'autre : un appui sur « Continuer » pendant une demande d'état attend sa fin, qui ne prend qu'une lecture par clé primaire. Négligeable.
+
+### Affichage (320 px, police à 200 %)
+Pas corrigé dans cette passe, parce que ce n'est ni simple ni sans risque. Le numéro rappelé passe à la ligne entre deux groupes de chiffres, ce qui est permis, et l'ordre de droite à gauche est juste. Le rendre insécable ferait déborder la ligne : le numéro entier est plus large que la colonne. Dans l'encadré, la colonne de texte ne fait qu'environ 128 px, parce que les marges, l'icône et l'écart sont en rem et doublent avec la police. Sur le conteneur de la page, `[overflow-wrap:anywhere]` coupe alors les mots trop longs, ce qui donne « WhatsAp / p. » et le point arabe seul sur sa ligne. La correction touche le composant commun `Message` et demande une décision du designer : **BUG-021**.
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- `apps/web/src/app/(app)/(produit)/connexion/actions.test.ts` (3 tests). Interrupteur éteint → « introuvable », sans lecture de la base. Identifiants mal formés ou d'un autre type venus du navigateur (`""`, `wamid.…`, injection SQL, numéro, nombre, `null`, objet) → `UNKNOWN`, sans lecture. Identifiant valide → l'état seul.
+
+### Contre-épreuves (chaque mutation annulée, `git diff` vide ensuite)
+- Interrupteur retiré de `clientLoginDeliveryAction` → 1 échec (test QA).
+- Règle CA4 placée après le plafond général (`whatsapp-code-flow.ts`) → 1 échec (« … sans nouvel envoi ni plafond général »).
+- `FAILED` permis depuis `DELIVERED` (`auth-code-delivery.ts`) → 1 échec.
+- Test `navigator.onLine` retiré (`delivery-polling.ts`) → 1 échec (« réseau coupé »).
+- Repli du webhook vers `AuthCodeMessage` retiré (`whatsapp-webhook.ts`) → 3 échecs d'intégration.
+- Fenêtre de 24 h retirée de `findLatestAuthCodeMessageState` → 1 échec d'intégration.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur) ; vrai 131026 de Meta (faux WhatsApp jusqu'au 027-z).
+- Lecteur d'écran réel ; relecture de l'arabe par une personne arabophone.
+- `pnpm test:e2e` complet non lancé (seulement les e2e liés).
+- Captures : relues par la QA, **à valider par le porteur**.
 
 ## Recette PO (JJ/MM/AAAA)
 
