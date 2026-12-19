@@ -202,7 +202,7 @@ describe("deleteClientAccount (ticket 027-c)", () => {
     });
   });
 
-  it("décision 33 : un compte qui porte un espace professionnel garde son `User` et ses sessions ; ses fiches client sont détachées", async () => {
+  it("CA4 : un compte qui porte un espace professionnel est refusé, rien n'est modifié (fiches, sessions, codes)", async () => {
     const phone = uniquePhone();
     const sides = await bookedAt(phone, 2);
     const own = await createTestProfessional(db, { displayName: "Pro et client" });
@@ -220,15 +220,20 @@ describe("deleteClientAccount (ticket 027-c)", () => {
     });
 
     expect(await deleteClientAccount(db, own.userId, hashIdentifier)).toEqual({
-      kind: "DETACHED",
-      detachedCount: 2,
+      kind: "PROFESSIONAL_ACCOUNT",
+      detachedCount: 0,
     });
     expect(await db.user.count({ where: { id: own.userId } })).toBe(1);
     expect(await db.professional.count({ where: { id: own.id } })).toBe(1);
     expect(await db.session.count({ where: { userId: own.userId } })).toBe(1);
     expect(await db.verification.count({ where: { identifier: ownCodes } })).toBe(1);
     const clients = await db.client.findMany({ where: { id: { in: sides.map((side) => side.client.id) } } });
-    expect(clients.every((client) => client.userId === null)).toBe(true);
+    expect(clients.every((client) => client.userId === own.userId)).toBe(true);
+
+    // Contre-épreuve : le même compte, sans espace professionnel, est bien supprimé.
+    await db.professional.delete({ where: { id: own.id } });
+    expect((await deleteClientAccount(db, own.userId, hashIdentifier)).kind).toBe("DELETED");
+    expect(await db.user.count({ where: { id: own.userId } })).toBe(0);
   });
 
   it("échec de la base : rien n'est effacé ni détaché (une seule transaction)", async () => {

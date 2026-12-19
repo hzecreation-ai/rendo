@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-import { DeleteClientAccountSection } from "../../../../client-account-deletion/delete-client-account-section";
 import { type ClientAccountAppointment, type ClientAccountSummary, forClientAccount, getDb } from "@rdv/db";
 import {
   CLIENT_HISTORY_PAGE_SIZE,
@@ -14,12 +12,14 @@ import {
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import {
   CLIENT_APPOINTMENTS_SHOWN_PARAM,
   clientAccountAppointmentPath,
   clientAppointmentsHref,
 } from "../../../../client-account/client-account-paths";
 import { buildClientAppointmentRow } from "../../../../client-account/client-appointments-view";
+import { DeleteClientAccountSection } from "../../../../client-account-deletion/delete-client-account-section";
 import {
   AppointmentStatusBadge,
   TAG_BASE_CLASSES,

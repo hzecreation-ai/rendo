@@ -72,6 +72,7 @@ export function DeleteClientAccountControls({
   const [isOfflineError, setIsOfflineError] = useState(false);
   const isHydrated = useIsHydrated();
   const questionRef = useRef<HTMLHeadingElement>(null);
+  const confirmRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLAnchorElement>(null);
 
   const close = useCallback(() => {
@@ -93,7 +94,9 @@ export function DeleteClientAccountControls({
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isPending) close();
+      // Seulement si le focus est dans l'encadré (revue + QA) : Échap ailleurs sur la page ne le referme pas.
+      const isFocusInside = confirmRef.current?.contains(document.activeElement) ?? false;
+      if (event.key === "Escape" && isFocusInside && !isPending) close();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -122,7 +125,7 @@ export function DeleteClientAccountControls({
           event.preventDefault();
           setIsOpen(true);
         }}
-        className={`${buttonClassName({ variant: "cancel", isBlock: true })} mt-2 @min-[40em]/c7:inline-flex @min-[40em]/c7:w-auto @min-[40em]/c7:self-start ${NARROW_BUTTON_CLASSES}`}
+        className={`${buttonClassName({ variant: "cancel", isBlock: true })} mt-2 @min-[40em]/c7:inline-flex @min-[40em]/c7:w-auto @min-[40em]/c7:self-start hyphens-auto ${NARROW_BUTTON_CLASSES}`}
       >
         <TrashIcon className={NARROW_HIDDEN_CLASSES} />
         {labels.action}
@@ -132,6 +135,7 @@ export function DeleteClientAccountControls({
 
   return (
     <section
+      ref={confirmRef}
       aria-labelledby={QUESTION_ID}
       aria-busy={isPending || undefined}
       data-client-delete-confirm=""
@@ -141,7 +145,7 @@ export function DeleteClientAccountControls({
         id={QUESTION_ID}
         ref={questionRef}
         tabIndex={-1}
-        className="font-heading text-[1.25em] leading-tight font-semibold"
+        className="font-heading text-[1.25em] leading-tight font-semibold hyphens-auto"
       >
         {labels.question}
       </h3>
@@ -156,7 +160,7 @@ export function DeleteClientAccountControls({
           isLoading={isPending}
           loadingLabel={labels.deleting}
           isBlock
-          className={NARROW_BUTTON_CLASSES}
+          className={`hyphens-auto ${NARROW_BUTTON_CLASSES}`}
         >
           <TrashIcon className={NARROW_HIDDEN_CLASSES} />
           {labels.yes}
@@ -167,7 +171,7 @@ export function DeleteClientAccountControls({
             event.preventDefault();
             if (!isPending) close();
           }}
-          className={`${buttonClassName({ variant: "secondary", isBlock: true })} ${NARROW_BUTTON_CLASSES}`}
+          className={`${buttonClassName({ variant: "secondary", isBlock: true })} hyphens-auto ${NARROW_BUTTON_CLASSES}`}
         >
           {labels.no}
         </a>

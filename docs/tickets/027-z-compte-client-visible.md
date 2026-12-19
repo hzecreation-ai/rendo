@@ -82,6 +82,8 @@ Aucune.
   3. **Session sur C3** : `getSessionUser()` complété du numéro prouvé ; même numéro → `booking.done.inAccount` et lien vers C7 ; autre numéro → rien ; pas de session → l'encadré.
   4. **Page « Confidentialité » et `/suppression-compte` complétées ici** (textes du PO, fr et ar) : données du client qui crée un compte ; Meta reçoit aussi les codes de connexion ; Resend reçoit aussi l'adresse du client qui en a ajouté une ; durée du compte client ; suppression depuis « Mes rendez-vous » ; ligne du cookie `rdv_login_prefill` (le test `privacy-cookies-listed` échoue sans elle) ; phrase du client sur `/suppression-compte`. Changer `privacy.updatedOn`.
 
+- 2026-12-19, PO (recette du 027-c, section 4 de sa fiche) : **textes exacts fixés** pour la place « compte client » de `/suppression-compte` (`accountDeletion.clients.account`, `.accountEffect`) et de la page Confidentialité (`privacy.section.data.client.account`, `.accountLinks`, `recipients.meta.data` et `recipients.resend.data` remplacés, `retention.clientAccount`, `rights.client.account`, `cookies.6`). Tableau complet dans la fiche 027-c, « Recette PO (19/12/2026) », à recopier ici au moment du code. Ces lignes ne s'affichent que si `CLIENT_ACCOUNT_VISIBLE` est allumé (S-076). BUG-022 ne bloque pas ce ticket.
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés

@@ -44,9 +44,9 @@ describe("runClientAccountDeletion", () => {
     expect(deps.clearSessionCookies).toHaveBeenCalledOnce();
   });
 
-  it("décision 33 : compte qui porte un espace professionnel, fiches détachées, session gardée", async () => {
-    const deps = services(async () => ({ kind: "DETACHED", detachedCount: 2 }));
-    expect((await runClientAccountDeletion(deps)).kind).toBe("deleted");
+  it("CA4 : compte qui porte un espace professionnel, refusé, cookies gardés, pas de page d'après", async () => {
+    const deps = services(async () => ({ kind: "PROFESSIONAL_ACCOUNT", detachedCount: 0 }));
+    expect(await runClientAccountDeletion(deps)).toEqual({ kind: "refused" });
     expect(deps.clearSessionCookies).not.toHaveBeenCalled();
   });
 

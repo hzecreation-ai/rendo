@@ -198,6 +198,82 @@ Mineur :
 - Arabe : relecture par une personne de langue maternelle toujours à faire.
 - Captures relues par la QA (fr/ar, téléphone, ordinateur, 320 px à 200 %), **à valider par le porteur**.
 
-## Recette PO (JJ/MM/AAAA)
+### Corrections après la revue + QA (développeur, 19/12/2026)
+- **Important 1, CA4 appliqué à la lettre** : un compte qui porte un espace professionnel n'a plus le bouton
+  (`DeleteClientAccountSection` ne rend rien) ; un envoi forgé est refusé par la base (`PROFESSIONAL_ACCOUNT`, avant
+  toute écriture) et l'action répond « introuvable », sans cookies effacés ni page d'après. Remplace la décision du
+  2026-12-15 (détacher seulement les fiches), dont l'effet était passager et le message faux. Tests :
+  `client-account-deletion.int.test.ts` « CA4 … rien n'est modifié » (contre-épreuve dans le test : sans espace pro,
+  le même compte est supprimé ; garde retirée → le test échoue, vérifié) ; e2e « CA4 : … n'a pas le bouton, et un
+  envoi est refusé sans rien changer » (contre-épreuve : bouton présent avant que le compte reçoive un espace pro).
+- Mineurs : `hyphens-auto` sur le titre de l'encadré et les trois boutons ; import de `DeleteClientAccountSection`
+  remis à sa place dans `mes-rendez-vous/page.tsx` ; Échap ne referme l'encadré que si le focus est dedans.
+- BUG-022 non touché (traité à part).
+- Suite : `pnpm check` vert (db 324, web 972, domain 563, i18n 215, integrations 165, jobs 48) ; e2e
+  `supprimer-compte-client supprimer-son-compte mes-rendez-vous` : 154 réussis, 4 échecs WebKit dans
+  `mes-rendez-vous` (027-b, C4 et 200 %), même instabilité de charge que relevée par la QA ; rejoués seuls :
+  15/16 puis le restant 3/3 verts. Aucun ne passe par le code de ce ticket.
+
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : fiche, textes des fichiers `clientAppointments.json` et `clientAccount.json` (fr, ar), captures `docs/captures/027-c/` (téléphone, ordinateur, 320 px à 200 %), revue + QA. **Non vérifié sur l'appareil de test** (téléphone du porteur).
+
+### 1. Textes à l'écran
+Conformes au tableau « Textes exacts », mot pour mot, en fr et en ar (fichiers de traduction et captures) :
+- encadré de confirmation : question, `effect`, `kept`, `askPro`, « Oui, supprimer mon compte » / « Non, garder mon compte » ✅ (captures 2) ;
+- « Suppression… » / « جارٍ الحذف… » sur le bouton plein pendant l'envoi ✅ (captures 4) ;
+- erreur hors ligne `error.deleteFailed` dans l'encadré, sous la question, avec le bandeau hors ligne commun en haut de page ✅ (captures 3) ;
+- page `/compte-supprime` : titre et texte, identité du produit, aucun bouton ✅ (captures 5). Titre d'onglet : vérifié dans le fichier seulement.
+
+Remarques sans réserve : dans les captures arabes, le métier du professionnel reste en français (« Professeure de mathématiques ») : c'est une donnée saisie par le professionnel, pas un texte du produit. Les coupures de mots à 320 px et 200 % relevées par la QA (« Supprime/r », « Suppre/ssion… ») ne gênent pas la lecture ; elles seront à reprendre avec le même défaut de C7 (027-b) si le porteur les remarque à l'essai.
+
+### 2. Règle métier : rendez-vous et rappels gardés (décision 54, point 6 ; S-073)
+✅ L'encadré dit exactement ce qui se passe : « Vos rendez-vous restent chez chaque professionnel. Ceux à venir ne sont pas annulés, et leurs rappels WhatsApp partiront comme prévu. » La revue + QA prouve le même effet en base (CA2 : rendez-vous et rappels identiques avant et après, aucun `Reminder` ni message créé, 10 professionnels). Le texte annonce l'envoi, jamais la réception (S-046, S-073). La page d'après redit que les rendez-vous restent chez les professionnels, sans répéter les rappels : suffisant, le client vient de le lire.
+
+Cohérence vérifiée : le client garde un moyen d'annuler un rendez-vous à venir après la suppression, par le lien personnel du rappel (C4, sans compte). Rien à ajouter au texte.
+
+### 3. Compte qui porte aussi un espace pro (correctif en cours, CA4)
+Avis PO : d'accord avec la proposition de la QA, **CA4 appliqué à la lettre** : pas de bouton « Supprimer mon compte » sur C7 quand le compte porte un espace professionnel, action refusée côté serveur. Raison métier : la page d'après dirait « Votre compte est supprimé » alors que rien n'est effacé (message faux). Le professionnel supprime son compte depuis P11 (036), ce qui détache aussi ses fiches client.
+- **Aucun texte nouveau** : le bouton est simplement absent ; une demande refusée (forgée, sans passer par l'écran) revient sur C7 sans message. Ne pas réutiliser `error.deleteFailed`, qui parle de connexion.
+- Réserve 1 : ce correctif est dans la même PR et repasse une revue + QA courte avant la fusion. Pas de nouveau ticket.
+
+### 4. Textes en attente : place « compte client » de `/suppression-compte` et de la page Confidentialité
+**Ticket d'accueil : 027-z** (déjà prévu par l'architecte le 2026-12-19, décision point 4 de la fiche 027-z). Raison : ces lignes ne doivent paraître que lorsque le compte client existe pour de vrai ; elles s'affichent **seulement si `CLIENT_ACCOUNT_VISIBLE` est allumé**, comme les écrans (une page qui décrit une fonction absente induit en erreur). `privacy.updatedOn` change avec 027-z. Espaces insécables selon S-038 (avant « ? », « : », à l'intérieur des guillemets). Arabe : relecture par une personne de langue maternelle avec les écrans de l'étape 9 (décision 55). Règle : S-076.
+
+**`/suppression-compte`** (bloc « Vous êtes client d'un professionnel ? », après `accountDeletion.clients.body`) :
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `accountDeletion.clients.account` | Vous avez un compte client ? Connectez-vous, ouvrez « {myAppointments} », puis choisissez « {delete} » en bas de la page. | لديكم حساب زبون؟ سجّلوا الدخول، وافتحوا «{myAppointments}»، ثم اختاروا «{delete}» أسفل الصفحة. | ☑ 2026-12-19 |
+| `accountDeletion.clients.accountEffect` | Votre compte et vos moyens de connexion sont effacés aussitôt. Vos rendez-vous restent chez chaque professionnel, qui peut les effacer à votre demande. | يُحذف حسابكم ووسائل الدخول إليه فورًا. تبقى مواعيدكم لدى كل مهني، ويمكنه حذفها بطلب منكم. | ☑ 2026-12-19 |
+
+`{myAppointments}` = `booking.footer.myAppointments` (« Mes rendez-vous » / « مواعيدي ») ; `{delete}` = `clientAppointments.deleteAccount` (« Supprimer mon compte » / « حذف حسابي ») : mêmes clés que les écrans, comme les étapes du professionnel (critère 2 de la maquette `suppression-compte.md`). Pas de second bouton : l'action principale de la page reste « Se connecter ».
+
+**Page Confidentialité** (places réservées « Étape 9 » de la fiche 037) :
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `privacy.section.data.client.account` *(partie 2, après `client.5`)* | Si vous créez un compte : votre numéro WhatsApp ou votre adresse e-mail, ou les deux, pour vous connecter. | إذا أنشأتم حسابًا: رقم واتساب الخاص بكم أو بريدكم الإلكتروني، أو كلاهما، لتسجيل دخولكم. | ☑ 2026-12-19 |
+| `privacy.section.data.client.accountLinks` | Votre compte regroupe les rendez-vous pris avec votre numéro chez tous vos professionnels. Chaque professionnel ne voit que les siens. | يجمع حسابكم المواعيد المحجوزة برقمكم لدى جميع المهنيين. ولا يرى كل مهني إلا مواعيده. | ☑ 2026-12-19 (données sensibles possibles : un professionnel ne voit jamais les autres) |
+| `privacy.section.recipients.meta.data` *(remplace le texte de 037)* | Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les messages d'annulation ; le numéro et le code, pour les codes de connexion. Meta les garde 30 jours au plus. | الرقم واسم المهني واليوم والساعة، من أجل التذكيرات ورسائل الإلغاء؛ والرقم والرمز، من أجل رموز الدخول. تحتفظ بها Meta مدة أقصاها 30 يومًا. | ☑ 2026-12-19 (R16 ; vaut aussi pour les codes du professionnel, 040) |
+| `privacy.section.recipients.resend.data` *(remplace le texte de 037)* | L'adresse e-mail du professionnel, ou du client qui en a donné une, pour lui envoyer un code de connexion. | البريد الإلكتروني للمهني، أو للزبون الذي قدّمه، لإرسال رمز الدخول إليه. | ☑ 2026-12-19 |
+| `privacy.section.retention.clientAccount` *(partie 5, après `retention.2`)* | Le compte d'un client : jusqu'à ce qu'il le supprime, depuis « Mes rendez-vous ». Il est alors effacé aussitôt ; les rendez-vous restent chez chaque professionnel. | حساب الزبون: إلى أن يحذفه من «مواعيدي». يُحذف حينها فورًا، وتبقى المواعيد لدى كل مهني. | ☑ 2026-12-19 |
+| `privacy.section.rights.client.account` *(partie 6, après `rights.client.text`)* | Si vous avez un compte, vous pouvez le supprimer vous-même dans « Mes rendez-vous ». | إذا كان لديكم حساب، يمكنكم حذفه بأنفسكم من «مواعيدي». | ☑ 2026-12-19 |
+| `privacy.section.cookies.6` *(cookie `rdv_login_prefill`, 027-z)* | Votre réservation, gardée 10 minutes au plus pour remplir votre numéro quand vous créez votre compte. | حجزكم، يُحتفظ به 10 دقائق على الأكثر لملء رقمكم عند إنشاء حسابكم. | ☑ 2026-12-19 (durée de l'architecte, fiche 027-z ; à corriger si elle change) |
+
+Quand l'interrupteur est éteint, `meta.data` et `resend.data` gardent le texte de 037 (rien sur le client ni sur les codes WhatsApp) ; les autres lignes sont absentes. Le cookie de session (`cookies.1`) couvre déjà le client connecté.
+
+Limite acceptée : un compte qui porte aussi un espace pro ne voit pas « Supprimer mon compte » sur C7 (section 3) ; la page ne le détaille pas, ce professionnel supprime tout depuis P11.
+
+### 5. BUG-022 (tâche planifiée sans clé d'empreinte)
+- **Ne bloque pas 027-z** : la suppression du compte client tourne dans le site, avec la clé du site (`process.env.BETTER_AUTH_SECRET`, déjà exigée pour la connexion). Elle ne passe pas par la tâche planifiée.
+- **Bloque l'activation de la tâche planifiée, donc la mise en production** (ticket « Passer la recette en payant », puis ouverture du pilote). Raison métier : avec `NODE_ENV=production` et la clé absente, **aucun** compte professionnel n'est plus effacé, alors que `/suppression-compte` et la page Confidentialité promettent « tout est effacé dans l'heure » (S-059) ; c'est le droit d'effacement de la loi 09-08 (S-016). Sans `NODE_ENV`, les codes restent en silence (effet mineur, purge quotidienne). À corriger avant d'activer la tâche, avec un journal qui nomme la variable manquante.
+
+### Réserves
+1. Correctif CA4 (section 3) : dans cette PR, revue + QA courte avant la fusion.
+2. Textes de la section 4 : à coder dans 027-z (fiche 027-z mise à jour le 19/12/2026).
+3. Arabe : relecture par une personne de langue maternelle avant d'allumer `CLIENT_ACCOUNT_VISIBLE` (décision 55, 027-z).
+
+Aucun ticket nouveau : les réserves vont dans des tickets existants (027-c lui-même, 027-z, BUG-022).
 
 ## PR

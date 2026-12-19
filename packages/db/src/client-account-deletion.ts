@@ -8,8 +8,9 @@
 //   et de son numéro sont effacés, ceux du numéro par leur empreinte (BUG-019), puis le `User` ; la base efface en
 //   cascade ses sessions, ses liaisons (`Account`) et ses abonnements aux notifications. Son adresse et son numéro
 //   sont ainsi libérés : un nouveau code crée un compte neuf, qui se relie de nouveau aux fiches (décision 34) ;
-// - compte qui porte aussi un espace professionnel (décision 33, ticket 040) : le `User` reste (le professionnel
-//   supprime son compte depuis P11, ticket 036) ; seules les fiches sont détachées.
+// - compte qui porte aussi un espace professionnel : **refusé, rien n'est modifié** (CA4 appliqué à la lettre après
+//   la revue + QA du 2026-12-19 ; le professionnel supprime son compte depuis P11, ticket 036). Détacher seulement
+//   ses fiches n'aurait qu'un effet passager : `syncClientAccountLinks` les relie de nouveau à la session suivante.
 //
 // Le compte vient toujours de la session (CA4) : jamais d'un champ envoyé par le navigateur. Aucune fonction de ce
 // fichier n'écrit dans un journal.
@@ -21,11 +22,11 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 /**
  * Issue de la suppression :
  * - `DELETED` : compte effacé (compte seulement client) ;
- * - `DETACHED` : fiches détachées, `User` gardé (il porte un espace professionnel) ;
+ * - `PROFESSIONAL_ACCOUNT` : refusé, rien n'est modifié (le compte porte un espace professionnel, CA4) ;
  * - `GONE` : le compte n'existe plus (second envoi après la suppression) ; même suite qu'une réussite.
  */
 export type ClientAccountDeletionOutcome = {
-  kind: "DELETED" | "DETACHED" | "GONE";
+  kind: "DELETED" | "PROFESSIONAL_ACCOUNT" | "GONE";
   /** Fiches `Client` détachées par cet appel (pour les tests ; aucun numéro). */
   detachedCount: number;
 };
@@ -55,12 +56,12 @@ export async function deleteClientAccount(
       FOR UPDATE`;
     const user = locked[0];
     if (!user) return { kind: "GONE", detachedCount: 0 };
+    if (user.hasProfessional) return { kind: "PROFESSIONAL_ACCOUNT", detachedCount: 0 };
 
     const { count: detachedCount } = await tx.client.updateMany({
       where: { userId },
       data: { userId: null },
     });
-    if (user.hasProfessional) return { kind: "DETACHED", detachedCount };
 
     const phoneNumbers = user.phoneNumber ? [user.phoneNumber] : [];
     await tx.verification.deleteMany({

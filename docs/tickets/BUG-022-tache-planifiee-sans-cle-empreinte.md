@@ -21,6 +21,10 @@ Deux cas, selon `NODE_ENV` (lecture de code) :
 ## Piste
 Dans `apps/jobs/src/erase-deleted-accounts.ts`, lire `BETTER_AUTH_SECRET` explicitement et, s'il manque hors test, lever une erreur nommée (ex. `name = "MissingAuthSecretError"`) que `describeError` rend lisible ; ou bien passer `NODE_ENV: "production"` dans le bloc de `render.yaml`. Test : `runScheduledPass` sans la variable → journal qui nomme la variable.
 
+## Avis PO (19/12/2026, recette du 027-c)
+- Ne bloque pas 027-z (la suppression du compte client tourne dans le site, pas dans la tâche planifiée).
+- **Bloque l'activation de la tâche planifiée, donc la mise en production** : avec la clé absente et `NODE_ENV=production`, plus aucun compte professionnel n'est effacé, alors que `/suppression-compte` et la page Confidentialité promettent « tout est effacé dans l'heure » (S-059 ; droit d'effacement, S-016). À ajouter aux dépendances du ticket « Passer la recette en payant ».
+
 ## Correction
 
 ## Tests

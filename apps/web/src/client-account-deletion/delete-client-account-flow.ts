@@ -52,14 +52,14 @@ export interface DeleteClientAccountServices {
   logError(message: string, details: Record<string, string>): void;
 }
 
-export type DeleteClientAccountOutcome = { kind: "deleted"; path: string } | { kind: "failed" };
+export type DeleteClientAccountOutcome =
+  { kind: "deleted"; path: string } | { kind: "refused" } | { kind: "failed" };
 
 /**
  * « Oui, supprimer mon compte » (critère 15) : suppression en une transaction, puis cookies de session effacés et page
  * d'après. Compte déjà parti (second envoi) : même suite qu'une réussite. Compte qui porte aussi un espace
- * professionnel (décision 33) : ses fiches sont détachées, mais sa session reste (elle sert aussi à son espace) ; la
- * page d'après est la même (l'encadré ne change pas, critère 16). Échec : rien n'est effacé, l'encadré affiche
- * `error.deleteFailed`.
+ * professionnel (CA4) : refusé, rien n'est modifié, ni cookies effacés ni page d'après (`refused`). Échec : rien
+ * n'est effacé, l'encadré affiche `error.deleteFailed`.
  */
 export async function runClientAccountDeletion(
   services: DeleteClientAccountServices,
@@ -73,6 +73,7 @@ export async function runClientAccountDeletion(
     });
     return { kind: "failed" };
   }
-  if (outcome.kind !== "DETACHED") await services.clearSessionCookies();
+  if (outcome.kind === "PROFESSIONAL_ACCOUNT") return { kind: "refused" };
+  await services.clearSessionCookies();
   return { kind: "deleted", path: CLIENT_ACCOUNT_DELETED_PATH };
 }

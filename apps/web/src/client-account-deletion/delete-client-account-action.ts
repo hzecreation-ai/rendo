@@ -18,7 +18,9 @@ import { runClientAccountDeletion } from "./delete-client-account-flow";
  * Suppression en une transaction (`deleteClientAccount`) ; les codes WhatsApp en attente du numéro sont retrouvés par
  * leur empreinte, avec la même clé que la connexion (`auth.ts`, BUG-019). Puis les cookies de session sont effacés et
  * la page « Votre compte est supprimé » s'ouvre (redirection qui remplace l'entrée de l'historique, aussi sans
- * JavaScript). Échec : l'encadré reste ouvert avec `clientAppointments.error.deleteFailed`.
+ * JavaScript). Échec : l'encadré reste ouvert avec `clientAppointments.error.deleteFailed`. Compte qui porte un
+ * espace professionnel (CA4) : le bouton n'est pas proposé ; un envoi forgé est refusé (« introuvable »), rien
+ * n'est modifié.
  */
 export async function deleteClientAccountAction(): Promise<DeleteClientAccountFormState> {
   if (!isClientAccountVisible()) notFound();
@@ -34,6 +36,7 @@ export async function deleteClientAccountAction(): Promise<DeleteClientAccountFo
     clearSessionCookies: clearAuthCookies,
     logError: (message, details) => console.error(message, details),
   });
+  if (outcome.kind === "refused") notFound();
   if (outcome.kind === "failed") return { error: "deleteFailed" };
   redirect(outcome.path, RedirectType.replace);
 }

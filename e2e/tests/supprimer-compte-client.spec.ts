@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { signInAsClient, whatsAppMessagesTo } from "./helpers/client-login";
-import { addAppointments, createBookableProfessional, readJson, uniqueMobile } from "./helpers/database";
+import {
+  addAppointments,
+  createBookableProfessional,
+  readJson,
+  runSql,
+  uniqueMobile,
+} from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
 import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
 
@@ -151,6 +157,37 @@ test.describe("supprimer son compte depuis C7 @client-account-on", () => {
     await expect(page).toHaveURL(/\/connexion\?retour=/);
     await signInAsClient(page, phone);
     expect(storedState(phone)).toMatchObject({ users: 1, linked: 2 });
+  });
+
+  test("CA4 : un compte qui porte un espace professionnel n'a pas le bouton, et un envoi est refusé sans rien changer", async ({
+    page,
+  }) => {
+    const phone = uniqueMobile();
+    clientBookedAtTwoProfessionals(phone);
+    await signInAsClient(page, phone);
+    // Contre-épreuve : compte seulement client, le bouton est là ; l'encadré est ouvert avant que le compte ne
+    // reçoive un espace professionnel (envoi « forgé » depuis une page déjà affichée).
+    await page.getByRole("link", { name: FR.trigger }).click();
+    await expect(page.getByRole("button", { name: FR.yes })).toBeVisible();
+
+    runSql(
+      `INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug") ` +
+        `SELECT gen_random_uuid(), "id", 'Pro et client', '', 'e2e-027c-pro-${randomUUID().slice(0, 8)}' ` +
+        `FROM "User" WHERE "phoneNumber" = '${phone}';`,
+    );
+    const refused = page.waitForResponse((response) => response.request().method() === "POST");
+    await page.getByRole("button", { name: FR.yes }).click();
+    await refused;
+    await expect(page.getByRole("heading", { level: 1, name: FR.title })).toHaveCount(0);
+    expect(page.url()).not.toContain(DELETED_PATH);
+    expect(storedState(phone)).toMatchObject({ users: 1, linked: 2, booked: 2, planned: 4 });
+
+    // Le bouton n'est plus proposé, ni l'encadré par `?supprimer`.
+    await page.goto(CLIENT_HOME_PATH);
+    await expect(page.getByRole("heading", { level: 1, name: "Vos rendez-vous" })).toBeVisible();
+    await expect(page.getByRole("link", { name: FR.trigger })).toHaveCount(0);
+    await page.goto(`${CLIENT_HOME_PATH}?supprimer`);
+    await expect(page.getByRole("button", { name: FR.yes })).toHaveCount(0);
   });
 
   test("sans JavaScript : `?supprimer` ouvre l'encadré, « Oui » supprime", async ({ page, browser }) => {
