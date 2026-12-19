@@ -7,6 +7,7 @@
 - **Dépendances** : 005, 006 (conclusions de l'essai), 023 ; nom du produit choisi ; clé de signature de l'appli créée et gardée par le porteur, secrets de CI saisis par lui ; dépôt GitHub (pour le workflow `release.yml`)
 - **Besoins** : périmètre point 7 (appli mobile) ; décision « un seul site web qui sert aussi d'appli Android sur le Play Store » ; architecture parties 3.1, 12.2 ; ADR 001
 - **Recette PO** : requise (nom de l'appli, icône, écran de démarrage)
+- **Maquette** : `docs/design/maquettes/site-installable.html` et `.md`, partie 2 (icône, nom, écran de démarrage, barre du haut ; designer, 2026-12-19) — à valider par le porteur
 - **Branche** : `feature/025-appli-android`
 
 ## Besoin (porteur)
@@ -40,7 +41,7 @@
 ## Textes exacts
 | Clé | Texte | Relu PO |
 |---|---|---|
-| Nom de l'appli (sous l'icône) | à fixer par le PO (dépend du nom du produit) | ☐ |
+| Nom de l'appli (sous l'icône) | Rendo (en français comme en arabe, décision 29 ; identique à `manifest.shortName`, ticket 023) | ☑ 2026-12-19 |
 
 ## Hors périmètre
 - Publication sur le Play Store (ticket 026) ; App Store (exclu en V1, décision 17.2).
@@ -49,6 +50,7 @@
 Aucune.
 
 ## Décisions
+- 2026-12-19, architecte (`docs/revues/2026-12-19-maquettes-etape-8-architecte.md`, partie 2.3 ; ADR 009 proposée) : identifiant de l'appli `ma.rendo.app` (constante, définitif après la première publication) ; `assetlinks.json` lit une liste d'empreintes SHA-256 séparées par des virgules dans le réglage `ANDROID_CERT_SHA256` (validées, 404 si absent ou invalide) ; Bubblewrap : `startUrl` `/pro`, `display` `standalone`, couleurs `#F6F1E9`, `enableNotifications: true` ; JDK 17 exactement, build-tools 36.1.0, Android 36 (essai 006).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

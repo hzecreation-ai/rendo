@@ -188,6 +188,10 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 51. **Délai écrit sur la page publique de suppression du compte** (2026-12-18). Le PO demande s'il faut écrire sur la page `/suppression-compte` le délai de traitement d'une demande envoyée par e-mail par un professionnel qui n'a plus accès à son compte (la loi 09-08, art. 8, impose dix jours ; proposition par défaut : ne pas l'écrire). Réponse du porteur : « ok on ecrit le delai ». Texte : « Écrivez-nous à {contact} depuis l'adresse e-mail de votre compte. Nous le supprimerons dans les 10 jours. » Ticket 036.
 
+52. **Maquettes de l’étape 8 validées** (2026-12-19). Site installable et page hors ligne (023, 025), notifications (024), page confidentialité (037). Réponse du porteur : « oui pour tout sauf pour lecran de demarrage je veux que le nom Rendo apparaisse aussi sous le logo ». Donc : page hors ligne aux couleurs de Rendo, en français et en arabe à la fois ; une notification montre le nom du client et la date (jamais le numéro) ; les notifications s’activent seulement depuis les Réglages ; le responsable des données est la structure du porteur, sinon son nom, saisi par lui dans Render ; **l’écran de démarrage de l’appli montre le nom « Rendo » sous le logo**. Le PO a précisé ensuite que la notification porte toujours la date entière (jamais « aujourd’hui » ni « demain »).
+
+53. **Structure légale et compte Google Play** (2026-12-19). Le porteur : « le compte est pret ! le nom du responsable c’est hze creation ». Le responsable des données affiché sur la page confidentialité est la structure **HZE Création** (réglage `PRIVACY_CONTROLLER_NAME` saisi par le porteur dans Render, jamais écrit dans le code). Le compte développeur Google Play est ouvert (ticket 026).
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

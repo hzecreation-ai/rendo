@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette - Notifications au professionnel (ticket 024) - Rendo</title>
+<style>
+/* ===================== BASE COMMUNE (reprise de l'étape 7 ; aucune ressource externe) ===================== */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-soft:#F6E3DA;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-nav-bg:#FBF6F1;--color-border-input:#9A8478;--color-border:#EADFD6;--color-focus:#A63D1F;--color-avatar-bg:#F6E3DA;--color-avatar-text:#A63D1F;--color-disabled-bg:#EDE4DE;--color-disabled-text:#7A675E;--radius-control:16px;--radius-button:16px;--radius-slot:999px;--radius-card:20px;--radius-avatar:18px;--shadow-card:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--nav-active-mark:0px;--font-body:"Cairo",var(--font-fallback);--font-heading:var(--font-body)}
+[data-theme="night-saffron"]{--color-primary:#3A35A8;--color-on-primary:#FFFFFF;--color-primary-soft:#ECEBFB;--color-primary-text:#3A35A8;--color-text:#1B1A33;--color-text-muted:#55536E;--color-bg:#F7F7FB;--color-surface:#FFFFFF;--color-nav-bg:#FFFFFF;--color-border-input:#8C8AA3;--color-border:#D6D5E3;--color-focus:#3A35A8;--color-avatar-bg:#ECEBFB;--color-avatar-text:#3A35A8;--color-disabled-bg:#E4E3EE;--color-disabled-text:#6E6C86;--radius-control:12px;--radius-button:12px;--radius-slot:12px;--radius-card:16px;--radius-avatar:50%;--shadow-card:0 1px 2px rgba(27,26,51,.06),0 4px 16px rgba(27,26,51,.06);--nav-active-mark:0px;--font-body:"Readex Pro",var(--font-fallback);--font-heading:var(--font-body)}
+[data-theme="ink"]{--color-primary:#16161D;--color-on-primary:#FFFFFF;--color-primary-soft:#F4F4F2;--color-primary-text:#16161D;--color-text:#16161D;--color-text-muted:#5C5C66;--color-bg:#FFFFFF;--color-surface:#FFFFFF;--color-nav-bg:#F4F4F2;--color-border-input:#8A8A93;--color-border:#E2E2DF;--color-focus:#16161D;--color-avatar-bg:#16161D;--color-avatar-text:#FFFFFF;--color-disabled-bg:#E6E6E3;--color-disabled-text:#6B6B73;--radius-control:6px;--radius-button:6px;--radius-slot:6px;--radius-card:8px;--radius-avatar:6px;--shadow-card:none;--nav-active-mark:3px;--font-body:"IBM Plex Sans","IBM Plex Sans Arabic",var(--font-fallback);--font-heading:var(--font-body)}
+*{box-sizing:border-box}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:100ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+figure.large .legende{max-width:110ch}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff;position:relative}
+.tel.w320{width:320px}
+.tel>.ecran{min-height:640px;display:flex;flex-direction:column}
+.ecran{font-family:var(--font-body);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol){margin:0;padding:0}
+.ecran :where(ul,ol){list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+.h1{font-family:var(--font-heading);font-size:1.5em;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.ordi .h1{font-size:1.75em}
+.h2{font-size:1.125em;font-weight:600;line-height:1.35}
+.muted{color:var(--color-text-muted)}
+.small{font-size:.875em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.5em;border-radius:var(--radius-button);border:2px solid transparent;font:inherit;font-weight:600;line-height:1.25;text-decoration:none;cursor:pointer;text-align:center}
+.btn-block{display:flex;width:100%}
+.btn-primary{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn[aria-disabled="true"]{background:var(--color-disabled-bg);color:var(--color-disabled-text)}
+.link{color:var(--color-primary-text);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:.35em;min-height:3em;padding-inline:.25em;background:none;border:0;cursor:pointer}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.msg{display:flex;gap:.625em;align-items:flex-start;padding:.75em .875em;border-radius:8px;border-inline-start:4px solid;font-size:.9375em;color:var(--color-text)}
+.msg>.ic{margin-block-start:.15em}
+.msg-error{background:var(--color-danger-bg);border-color:var(--color-danger)}.msg-error>.ic{color:var(--color-danger)}
+.msg-ok{background:var(--color-success-bg);border-color:var(--color-success)}.msg-ok>.ic{color:var(--color-success)}
+.msg-offline{background:var(--color-cancelled-bg);border-color:var(--color-cancelled)}.msg-offline>.ic{color:var(--color-cancelled)}
+.avatar{width:2.25em;height:2.25em;border-radius:var(--radius-avatar);background:var(--color-avatar-bg);color:var(--color-avatar-text);display:grid;place-items:center;font-weight:600;flex:none;font-size:.875em}
+.pro-desk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:600px}
+.side{background:var(--color-nav-bg);border-inline-end:1px solid var(--color-border);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 20px;text-decoration:none;color:#2A1830;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:1.25em}
+.logo svg{width:30px;height:30px;flex:none}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:3em;padding-inline:14px;border-radius:var(--radius-slot);color:var(--color-text);text-decoration:none;border-inline-start:0 solid currentColor}
+.nav a[aria-current="page"]{background:var(--color-primary-soft);color:var(--color-primary-text);font-weight:600;border-inline-start-width:var(--nav-active-mark)}
+.me{margin-block-start:auto;display:flex;align-items:center;gap:10px;padding:12px 10px 0;border-block-start:1px solid var(--color-border);font-size:.9375em;color:var(--color-text);text-decoration:none;min-height:3.5em}
+.main{padding:20px 40px 40px;min-width:0;display:flex;flex-direction:column;gap:1.25em}
+.topbar{display:flex;align-items:center;gap:.25em;min-height:3.5em;padding:.25em .5em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.topbar .h1{font-size:1.25em;flex:1;min-width:0}
+.back{display:grid;place-items:center;width:3em;height:3em;color:var(--color-text);border-radius:var(--radius-control)}
+.content{flex:1;padding:1em 1em 1.5em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
+.bas{padding:.75em 1em 1em;background:var(--color-surface);border-block-start:1px solid var(--color-border);display:flex;flex-direction:column;gap:.5em}
+.reserve{border:2px dashed #8A6A00;border-radius:12px;background:repeating-linear-gradient(45deg,#FFF9DC,#FFF9DC 8px,#FFF4C2 8px,#FFF4C2 16px);color:#2B2300;font-family:system-ui,sans-serif;font-size:13px;line-height:1.35;padding:.6em .8em}
+.ltr{direction:ltr;unicode-bidi:isolate}
+/* Liste des réglages (P9) */
+.groupe{display:flex;flex-direction:column;gap:.5em}
+.groupe>h2{font-size:.9375em;font-weight:600;color:var(--color-text-muted);padding-inline:.25em}
+.lst{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);overflow:hidden}
+.lst>li+li{border-block-start:1px solid var(--color-border)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.25em 1em;padding:.75em 1.125em;min-height:4em;color:var(--color-text);text-decoration:none}
+.row>.ic:first-child{color:var(--color-primary-text)}
+.row .txt{display:flex;flex-direction:column;min-width:0}
+.row .lbl{font-weight:600}
+.row .val{color:var(--color-text-muted);font-size:.9375em;overflow-wrap:anywhere}
+.row .chev{color:var(--color-text-muted)}
+.reserve-li{padding:.5em .75em}
+.nouveau{outline:3px solid #8A6A00;outline-offset:-3px;position:relative}
+.nouveau::after{content:"nouveau";position:absolute;inset-block-start:4px;inset-inline-end:44px;font:600 11px system-ui,sans-serif;background:#FFF4C2;color:#2B2300;border:1px solid #8A6A00;border-radius:4px;padding:0 4px}
+/* Écran « Notifications » */
+.carte{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:1em 1.125em;display:flex;flex-direction:column;gap:.75em}
+.etat{display:flex;align-items:center;gap:.6em;font-weight:600}
+.etat .ic{color:var(--color-text-muted)}
+.etapes{counter-reset:e;display:flex;flex-direction:column;gap:.6em}
+.etapes li{counter-increment:e;display:grid;grid-template-columns:1.9em minmax(0,1fr);gap:.6em;align-items:start}
+.etapes li::before{content:counter(e);width:1.9em;height:1.9em;border-radius:50%;background:var(--color-primary-soft);color:var(--color-primary-text);display:grid;place-items:center;font-weight:600;font-size:.9375em}
+.exemple-titre{font-size:.875em;font-weight:600;color:var(--color-text-muted)}
+/* Notification dessinée par le téléphone (pas par nous) */
+.notif{background:#FFFFFF;border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:2px 10px;font-family:system-ui,"Segoe UI",Roboto,"Noto Sans Arabic",Arial,sans-serif;color:#1F1F24;font-size:14px;line-height:1.35;box-shadow:0 1px 3px rgba(0,0,0,.12);text-align:start}
+.notif .app{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:12px;color:#55555D}
+.notif .app .badge{width:16px;height:16px;border-radius:50%;background:#5B2A63;display:grid;place-items:center}
+.notif .app .badge svg{width:11px;height:11px}
+.notif .t{font-weight:600;grid-column:1}
+.notif .b{grid-column:1;overflow-wrap:anywhere}
+.notif .grand{grid-column:2;grid-row:2/4;width:40px;height:40px;border-radius:50%;background:#F6F1E9;display:grid;place-items:center;align-self:center}
+.notif .grand svg{width:28px;height:28px}
+.verrou{background:linear-gradient(170deg,#2D3A4F,#121722);min-height:640px;padding:20px 14px;display:flex;flex-direction:column;gap:10px;color:#fff;font-family:system-ui,sans-serif}
+.verrou .heure{font-size:64px;font-weight:300;text-align:center;line-height:1;margin:24px 0 4px}
+.verrou .date{text-align:center;font-size:14px;margin-block-end:22px;opacity:.9}
+.volet{background:#DDE1E8;min-height:640px;padding:18px 12px;display:flex;flex-direction:column;gap:8px}
+.dialogue-fond{position:absolute;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:end center;padding:16px}
+.dialogue{background:#F2EEF6;border-radius:28px;padding:22px 20px 12px;width:100%;font-family:system-ui,Roboto,sans-serif;color:#1F1F24;text-align:center;display:flex;flex-direction:column;gap:10px}
+.dialogue .q{font-size:17px;line-height:1.35}
+.dialogue .r{display:flex;flex-direction:column;gap:4px}
+.dialogue .r span{display:block;padding:12px;border-radius:20px;font-weight:600;color:#3D3561;background:#E6DEF0}
+.dialogue .badge-sys{width:28px;height:28px;margin:0 auto;border-radius:50%;background:#F6F1E9;display:grid;place-items:center}
+.dialogue .badge-sys svg{width:20px;height:20px}
+.win-notif{width:380px;background:#F3F3F3;border:1px solid #D0D0D0;border-radius:10px;padding:12px 14px;font-family:"Segoe UI",system-ui,sans-serif;font-size:14px;color:#1F1F24;box-shadow:0 10px 30px rgba(0,0,0,.18);display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px}
+.win-notif .app{grid-column:1/-1;font-size:12px;color:#55555D;display:flex;gap:6px;align-items:center}
+.win-notif .grand{grid-row:2/4;width:40px;height:40px;border-radius:8px;background:#F6F1E9;display:grid;place-items:center}
+.win-notif .grand svg{width:28px;height:28px}
+.win-notif .t{font-weight:600}
+.x2 .row{grid-template-columns:minmax(0,1fr) auto}
+.x2 .row>.ic:first-child{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="s3-blanc" viewBox="0 0 64 64"><path style="fill:none;stroke:#FFFFFF;stroke-width:7;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#FFFFFF" cx="33" cy="31.5" r="7"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 9.2-5.1M18 11v5.5l1.5 2h-12M10 20.5a2 2 0 0 0 4 0M3 3l18 18"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 2.5v5.5c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.2-2.4M19 13a10 10 0 0 0-2.3-1.6M2 9.5a15 15 0 0 1 4.3-2.8M22 9.5A15 15 0 0 0 11 5.6M12 20h.01"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M6.5 11H5.5v9h13v-9h-1"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette des notifications au professionnel (ticket 024). Validée par le porteur le 2026-12-19 (décision 52)&nbsp;; date entière dans chaque notification (décision du PO). Les noms et les heures sont des exemples&nbsp;; la planche est datée du lundi 21 décembre.</strong>Le professionnel active les notifications depuis ses Réglages, une fois par appareil (téléphone, ordinateur). Il reçoit ensuite une notification quand un client <strong>réserve</strong>, <strong>confirme</strong> ou <strong>annule</strong>&nbsp;; un appui ouvre le rendez-vous. Tu vois la nouvelle ligne des Réglages, l'écran «&nbsp;Notifications&nbsp;» (à activer, activé, bloqué, impossible), et les notifications elles-mêmes sur un téléphone verrouillé. Les fenêtres grises du téléphone (question «&nbsp;Autoriser&nbsp;», écran verrouillé) sont dessinées par le téléphone, pas par nous. Ce que tu valides&nbsp;: ce que dit une notification (question 2) et l'endroit où on l'active (question 3). Police de ton ordinateur à la place de celle des thèmes.</p>
+  <header>
+    <h1>Notifications au professionnel&nbsp;: Réglages, écran «&nbsp;Notifications&nbsp;», contenu des notifications (ticket 024)</h1>
+    <p class="chapeau">Adresse proposée <code>rendo.ma/pro/reglages/notifications</code>. Thème «&nbsp;Argile&nbsp;», avec des vues en «&nbsp;Nuit et safran&nbsp;» et en «&nbsp;Encre&nbsp;». Les notifications elles-mêmes portent l'identité de Rendo (icône crème et prune). Fiche&nbsp;: <code>notifications.md</code>.</p>
+  </header>
+
+  <h2 class="section">1. La ligne «&nbsp;Notifications&nbsp;» dans les Réglages</h2>
+  <p class="section-note">Dans le groupe «&nbsp;Préférences&nbsp;», à la place réservée à l'étape 7, sous «&nbsp;Langue&nbsp;». La ligne dit l'état <strong>sur cet appareil</strong>. «&nbsp;Confidentialité&nbsp;» (ticket 037) arrive dans le même groupe, en dernier.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>1a. Réglages, Argile, français (notifications pas encore activées)</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><h1 class="h1" style="padding-inline:.5em">Réglages</h1></header>
+        <main class="content">
+          <section class="groupe"><h2>Votre activité</h2>
+            <div class="reserve">Votre compte, Vos créneaux, Votre lien, Thème (inchangés, maquette P9)</div>
+          </section>
+          <section class="groupe" aria-labelledby="p1"><h2 id="p1">Préférences</h2>
+            <ul class="lst">
+              <li><div class="row" style="cursor:default"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><span class="txt"><span class="lbl">Langue</span><span class="val">Français</span></span><a class="link" href="#" lang="ar" style="font-family:var(--font-fallback)">العربية</a></div></li>
+              <li class="nouveau"><a class="row" href="#"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="txt"><span class="lbl">Notifications</span><span class="val">Désactivées sur cet appareil</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li class="reserve-li"><div class="reserve">Étape 9 (ticket 040-c)&nbsp;: «&nbsp;Connexion par WhatsApp&nbsp;».</div></li>
+              <li class="nouveau"><a class="row" href="#"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span class="txt"><span class="lbl">Confidentialité</span><span class="val">Les données que Rendo garde</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Les deux lignes nouvelles sont entourées en jaune sur la planche (pas dans l'appli). «&nbsp;Notifications&nbsp;» ouvre son écran (section 2)&nbsp;; «&nbsp;Confidentialité&nbsp;» ouvre la page commune (maquette <code>confidentialite.html</code>).</p>
+    </figure>
+
+    <figure>
+      <figcaption>1b. Réglages, Nuit et safran, arabe (notifications activées)</figcaption>
+      <div class="tel"><div class="ecran" data-theme="night-saffron" lang="ar" dir="rtl">
+        <header class="topbar"><h1 class="h1" style="padding-inline:.5em">الإعدادات</h1></header>
+        <main class="content">
+          <section class="groupe" aria-labelledby="p2"><h2 id="p2">التفضيلات</h2>
+            <ul class="lst">
+              <li><div class="row" style="cursor:default"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><span class="txt"><span class="lbl">اللغة</span><span class="val">العربية</span></span><a class="link" href="#" lang="fr" style="font-family:var(--font-fallback)">Français</a></div></li>
+              <li><a class="row" href="#"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="txt"><span class="lbl">الإشعارات</span><span class="val">مفعّلة على هذا الجهاز</span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="row" href="#"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span class="txt"><span class="lbl">الخصوصية</span><span class="val">البيانات التي يحتفظ بها <bdi>Rendo</bdi></span></span><svg class="ic ic-sens chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            </ul>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Valeurs possibles de la ligne&nbsp;: «&nbsp;Activées sur cet appareil&nbsp;», «&nbsp;Désactivées sur cet appareil&nbsp;», «&nbsp;Bloquées sur cet appareil&nbsp;», «&nbsp;Pas disponibles ici&nbsp;». Elle est calculée par le téléphone lui-même (le serveur ne sait pas quel appareil est en main).</p>
+    </figure>
+  </div>
+
+  <h2 class="section">2. L'écran «&nbsp;Notifications&nbsp;»</h2>
+  <p class="section-note">Une explication, un exemple de notification, et une seule action&nbsp;: «&nbsp;Activer les notifications&nbsp;». La question du téléphone («&nbsp;Autoriser&nbsp;?&nbsp;») n'apparaît qu'après ce geste, jamais à l'ouverture d'un écran.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Pas encore activées, Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="back" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Notifications</h1></header>
+        <main class="content">
+          <p>Recevez une notification sur cet appareil quand un client réserve, confirme ou annule.</p>
+          <div class="carte" aria-labelledby="ex1">
+            <p class="exemple-titre" id="ex1">Exemple</p>
+            <div class="notif" role="img" aria-label="Exemple de notification : Nouveau rendez-vous, Karim Benali, mardi 22 décembre à 14 h 30">
+              <span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · maintenant</span>
+              <span class="t">Nouveau rendez-vous</span><span class="b">Karim Benali · mardi 22 décembre à 14 h 30</span>
+              <span class="grand"><svg><use href="#s3"/></svg></span>
+            </div>
+            <p class="small muted">Un appui ouvre le rendez-vous. Le numéro du client n'y figure jamais.</p>
+          </div>
+          <p class="small muted">Ce réglage vaut pour cet appareil. Faites de même sur vos autres appareils.</p>
+        </main>
+        <div class="bas"><button class="btn btn-primary btn-block" type="button">Activer les notifications</button></div>
+      </div></div>
+      <p class="legende">Le bouton est en bas, à portée du pouce. L'exemple montre exactement ce qui s'affichera&nbsp;: le professionnel sait à quoi il dit oui.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2b. Après «&nbsp;Activer&nbsp;»&nbsp;: la question du téléphone (appli Android)</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="back" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Notifications</h1></header>
+        <main class="content">
+          <p>Recevez une notification sur cet appareil quand un client réserve, confirme ou annule.</p>
+          <p class="small muted">Répondez à la question de votre téléphone ou de votre navigateur.</p>
+        </main>
+        <div class="bas"><button class="btn btn-block" type="button" aria-disabled="true">En attente de votre réponse…</button></div>
+      </div>
+      <div class="dialogue-fond" aria-hidden="true"><div class="dialogue"><span class="badge-sys"><svg><use href="#s3"/></svg></span><p class="q">Autoriser <strong>Rendo</strong> à vous envoyer des notifications&nbsp;?</p><div class="r"><span>Autoriser</span><span>Ne pas autoriser</span></div></div></div>
+      </div>
+      <p class="legende">La fenêtre grise est celle d'Android (ses mots, pas les nôtres). Dans Chrome ou sur ordinateur, c'est une petite bulle du navigateur sous la barre d'adresse. «&nbsp;Ne pas autoriser&nbsp;» mène à l'état «&nbsp;bloquées&nbsp;» (3a).</p>
+    </figure>
+
+    <figure>
+      <figcaption>2c. Activées, Encre, français (juste après)</figcaption>
+      <div class="tel"><div class="ecran" data-theme="ink" lang="fr" dir="ltr">
+        <header class="topbar"><a class="back" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Notifications</h1></header>
+        <main class="content">
+          <p class="msg msg-ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Les notifications sont activées sur cet appareil.</span></p>
+          <p>Rendo vous préviendra ici quand un client réserve, confirme ou annule.</p>
+          <p class="small muted">Une notification d'essai vient de s'afficher.</p>
+          <p class="small muted">Rien ne s'est affiché&nbsp;? Vérifiez que le mode «&nbsp;Ne pas déranger&nbsp;» est coupé.</p>
+        </main>
+        <div class="bas"><button class="btn btn-secondary btn-block" type="button">Désactiver sur cet appareil</button></div>
+      </div></div>
+      <p class="legende">Message vert annoncé au lecteur d'écran. Une notification d'essai («&nbsp;Notifications activées&nbsp;») part tout de suite&nbsp;: le professionnel voit que ça marche. «&nbsp;Désactiver&nbsp;» est un bouton à contour, sans confirmation (on réactive d'un geste)&nbsp;; ce n'est pas une destruction, donc pas de framboise.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2d. Activées, Nuit et safran, arabe</figcaption>
+      <div class="tel"><div class="ecran" data-theme="night-saffron" lang="ar" dir="rtl">
+        <header class="topbar"><a class="back" href="#" aria-label="العودة إلى الإعدادات"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">الإشعارات</h1></header>
+        <main class="content">
+          <div class="carte"><p class="etat"><svg class="ic" aria-hidden="true" style="color:var(--color-success)"><use href="#i-check"/></svg>الإشعارات مفعّلة على هذا الجهاز.</p>
+            <p>سيُنبّهكم <bdi>Rendo</bdi> هنا عندما يحجز زبون موعدًا أو يؤكده أو يلغيه.</p></div>
+          <div class="carte">
+            <p class="exemple-titre">مثال</p>
+            <div class="notif" dir="rtl" role="img" aria-label="مثال لإشعار: موعد جديد، كريم بنعلي، الثلاثاء 22 دجنبر على الساعة 14:30">
+              <span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · الآن</span>
+              <span class="t">موعد جديد</span><span class="b">كريم بنعلي · الثلاثاء 22 دجنبر على الساعة 14:30</span>
+              <span class="grand"><svg><use href="#s3"/></svg></span>
+            </div>
+          </div>
+        </main>
+        <div class="bas"><button class="btn btn-secondary btn-block" type="button">إيقاف الإشعارات على هذا الجهاز</button></div>
+      </div></div>
+      <p class="legende">À la visite suivante, l'état «&nbsp;activées&nbsp;» s'affiche dans une carte (sans message vert, qui ne sert qu'après le geste). L'exemple reste visible.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>2e. Ordinateur, Argile, français (pas encore activées)</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro/reglages/notifications</div></div>
+        <div class="ecran pro-desk" data-theme="clay" lang="fr" dir="ltr">
+          <nav class="side" aria-label="Menu principal">
+            <a class="logo" href="#" aria-label="Rendo, votre agenda"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a>
+            <ul class="nav">
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Agenda</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Clients</a></li>
+              <li><a href="#"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Votre lien</a></li>
+              <li><a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</a></li>
+            </ul>
+            <a class="me" href="#" aria-label="Nadia Tazi, votre compte"><span class="avatar" aria-hidden="true">NT</span><span>Nadia Tazi</span></a>
+          </nav>
+          <main class="main" style="max-width:46em">
+            <a class="link" href="#" style="align-self:flex-start;min-height:2.5em"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Réglages</a>
+            <h1 class="h1">Notifications</h1>
+            <p>Recevez une notification sur cet appareil quand un client réserve, confirme ou annule.</p>
+            <div class="carte" style="max-width:30em">
+              <p class="exemple-titre">Exemple</p>
+              <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · rendo.ma · maintenant</span><span class="t">Rendez-vous confirmé</span><span class="b">Salma El Idrissi · mardi 22 décembre à 9 h 00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+              <p class="small muted">Un clic ouvre le rendez-vous. Le numéro du client n'y figure jamais.</p>
+            </div>
+            <p class="small muted">Ce réglage vaut pour cet ordinateur et ce navigateur. Activez-le aussi sur votre téléphone.</p>
+            <p><button class="btn btn-primary" type="button">Activer les notifications</button></p>
+          </main>
+        </div>
+      </div>
+      <p class="legende">Sur ordinateur, le bouton est à la fin du contenu. La phrase sur l'appareil change selon l'appareil&nbsp;: elle invite à activer aussi sur le téléphone (c'est là que le professionnel hors du bureau en a besoin).</p>
+    </figure>
+  </div>
+
+  <h2 class="section">3. Quand ça ne marche pas</h2>
+  <p class="section-note">Chaque cas dit ce qui se passe, puis quoi faire, en étapes numérotées adaptées à l'appareil. Pas de bouton plein&nbsp;: la seule action possible se fait dans les réglages du téléphone. L'écran se met à jour tout seul au retour.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>3a. Bloquées, appli Android, Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="back" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Notifications</h1></header>
+        <main class="content">
+          <div class="msg msg-offline" role="status"><svg class="ic" aria-hidden="true"><use href="#i-bell-off"/></svg><span>Les notifications sont bloquées pour Rendo sur cet appareil.</span></div>
+          <section class="carte" aria-labelledby="d1"><h2 class="h2" id="d1">Pour les débloquer</h2>
+            <ol class="etapes"><li><span>Ouvrez les Paramètres du téléphone.</span></li><li><span>Touchez «&nbsp;Applications&nbsp;», puis «&nbsp;Rendo&nbsp;».</span></li><li><span>Touchez «&nbsp;Notifications&nbsp;», puis activez-les.</span></li></ol>
+            <p class="small muted">Revenez ensuite ici&nbsp;: l'écran se mettra à jour tout seul.</p>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Encadré gris, pas framboise&nbsp;: c'est un choix du professionnel, pas une erreur. Les étapes changent selon l'appareil&nbsp;: appli Android (ici), Chrome sur téléphone, ordinateur, iPhone (textes dans la fiche).</p>
+    </figure>
+
+    <figure>
+      <figcaption>3b. iPhone, site ouvert dans Safari, Nuit et safran, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="night-saffron" lang="fr" dir="ltr">
+        <header class="topbar"><a class="back" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Notifications</h1></header>
+        <main class="content">
+          <p>Recevez une notification sur cet appareil quand un client réserve, confirme ou annule.</p>
+          <section class="carte" aria-labelledby="d2"><h2 class="h2" id="d2">Sur iPhone, ajoutez d'abord Rendo à votre écran d'accueil</h2>
+            <ol class="etapes"><li><span>Dans Safari, touchez le bouton Partager <svg class="ic" aria-hidden="true" style="vertical-align:-.2em"><use href="#i-share"/></svg>.</span></li><li><span>Choisissez «&nbsp;Sur l'écran d'accueil&nbsp;».</span></li><li><span>Ouvrez Rendo depuis la nouvelle icône, puis revenez ici.</span></li></ol>
+            <p class="small muted">Il faut un iPhone à jour (iOS 16.4 ou plus récent).</p>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Sur iPhone, les notifications ne marchent que depuis l'icône de l'écran d'accueil (décision 17.2, architecture 7.2). Une fois Rendo ouvert depuis l'icône, l'écran redevient 2a avec le bouton.</p>
+    </figure>
+
+    <figure>
+      <figcaption>3c. Navigateur sans notifications, Encre, arabe</figcaption>
+      <div class="tel"><div class="ecran" data-theme="ink" lang="ar" dir="rtl">
+        <header class="topbar"><a class="back" href="#" aria-label="العودة إلى الإعدادات"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">الإشعارات</h1></header>
+        <main class="content">
+          <div class="msg msg-offline" role="status"><svg class="ic" aria-hidden="true"><use href="#i-bell-off"/></svg><span>لا يستطيع هذا المتصفح عرض إشعارات <bdi>Rendo</bdi>.</span></div>
+          <p>افتحوا <bdi>Rendo</bdi> في <bdi>Chrome</bdi> أو <bdi>Edge</bdi> أو <bdi>Firefox</bdi> أو <bdi>Safari</bdi>.</p>
+        </main>
+      </div></div>
+      <p class="legende">Cas d'un navigateur intégré (Instagram, Facebook) ou trop ancien. Pas de bouton&nbsp;: rien à faire ici.</p>
+    </figure>
+
+    <figure>
+      <figcaption>3d. Échec de l'activation (réseau), Argile, français</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="back" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Notifications</h1></header>
+        <main class="content">
+          <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Les notifications n'ont pas pu être activées. Réessayez dans un instant.</span></p>
+          <p>Recevez une notification sur cet appareil quand un client réserve, confirme ou annule.</p>
+          <p class="small muted">… (exemple comme en 2a)</p>
+        </main>
+        <div class="bas"><button class="btn btn-primary btn-block" type="button">Activer les notifications</button></div>
+      </div></div>
+      <p class="legende">Le téléphone a dit oui, mais l'enregistrement sur le serveur a échoué&nbsp;: encadré framboise, le bouton revient. Sans réseau du tout&nbsp;: encadré gris <code>common.offline</code> à la place.</p>
+    </figure>
+
+    <figure>
+      <figcaption>3e. 320 px, police à 200 %, Argile, français</figcaption>
+      <div class="tel w320"><div class="ecran x2" data-theme="clay" lang="fr" dir="ltr" style="font-size:28px">
+        <header class="topbar"><a class="back" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Notifi&shy;cations</h1></header>
+        <main class="content" style="padding:.5em">
+          <p>Recevez une notification sur cet appareil quand un client réserve, confirme ou annule.</p>
+          <div class="carte" style="padding:.5em"><p class="exemple-titre">Exemple</p><p class="small">(la notification d'exemple garde la taille du système)</p></div>
+        </main>
+        <div class="bas" style="padding:.5em"><button class="btn btn-primary btn-block" type="button" style="padding-inline:.4em">Activer les notifi&shy;cations</button></div>
+      </div></div>
+      <p class="legende">Le bouton du bas défile avec le contenu quand il prendrait plus d'un tiers de l'écran (règle commune). Le titre peut se couper par un trait d'union, jamais par «&nbsp;…&nbsp;».</p>
+    </figure>
+  </div>
+
+  <h2 class="section">4. Les notifications elles-mêmes</h2>
+  <p class="section-note">Trois notifications, toutes bâties pareil&nbsp;: <strong>le titre dit ce qui s'est passé</strong>, <strong>la ligne dit qui et quand</strong>. Jamais le numéro du client, jamais le métier, jamais «&nbsp;visio&nbsp;» ou «&nbsp;sur place&nbsp;». Heure du Maroc sans mention (écrans du professionnel, décision 26). <strong>Toujours la date entière</strong> («&nbsp;mardi 22 décembre à 14 h 30&nbsp;»), jamais «&nbsp;aujourd'hui&nbsp;» ni «&nbsp;demain&nbsp;», même le jour même&nbsp;: une notification peut arriver en retard ou rester des heures sur l'écran (décision du PO). Ici, on est le lundi 21 décembre.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>4a. Écran verrouillé, appli Android, français</figcaption>
+      <div class="tel"><div class="verrou" aria-hidden="true">
+        <p class="heure">14:31</p><p class="date">lundi 21 décembre</p>
+        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · maintenant</span><span class="t">Nouveau rendez-vous</span><span class="b">Karim Benali · mardi 22 décembre à 14 h 30</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · il y a 5 min</span><span class="t">Rendez-vous confirmé</span><span class="b">Salma El Idrissi · lundi 21 décembre à 17 h 00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · il y a 12 min</span><span class="t">Rendez-vous annulé par le client</span><span class="b">Youssef Amrani · mardi 22 décembre à 10 h 00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+      </div></div>
+      <p class="legende">Petite icône&nbsp;: le symbole blanc (Android la colore lui-même)&nbsp;; grande icône&nbsp;: l'icône crème et prune. Le nom affiché est «&nbsp;Rendo&nbsp;» dans l'appli&nbsp;; dans Chrome sans l'appli, c'est «&nbsp;Chrome · rendo.ma&nbsp;». Un appui ouvre le rendez-vous (P6), après déverrouillage.</p>
+    </figure>
+
+    <figure>
+      <figcaption>4b. Volet des notifications, arabe</figcaption>
+      <div class="tel"><div class="volet" aria-hidden="true" dir="rtl">
+        <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · الآن</span><span class="t">موعد جديد</span><span class="b">كريم بنعلي · الثلاثاء 22 دجنبر على الساعة 14:30</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · قبل 5 دقائق</span><span class="t">تم تأكيد موعد</span><span class="b">سلمى الإدريسي · الاثنين 21 دجنبر على الساعة 17:00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · قبل 12 دقيقة</span><span class="t">موعد ألغاه الزبون</span><span class="b">يوسف العمراني · الثلاثاء 22 دجنبر على الساعة 10:00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+        <div class="notif" dir="rtl"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span><bdi>Rendo</bdi> · الآن</span><span class="t">موعد جديد</span><span class="b"><bdi>Anne-Sophie Benjelloun-Martin de la Fontaine</bdi> · الأربعاء 23 دجنبر على الساعة 9:15</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+      </div></div>
+      <p class="legende">Langue du professionnel (celle de son compte). Chiffres occidentaux. Un nom latin dans une notification arabe est isolé. Nom très long&nbsp;: le téléphone le coupe sur l'écran verrouillé et le montre en entier en dépliant la notification&nbsp;; nous envoyons le nom entier (60 caractères au plus).</p>
+    </figure>
+
+    <figure>
+      <figcaption>4c. Téléphone réglé pour masquer le contenu sur l'écran verrouillé</figcaption>
+      <div class="tel"><div class="verrou" aria-hidden="true">
+        <p class="heure">14:31</p><p class="date">lundi 21 décembre</p>
+        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · maintenant</span><span class="t">Contenu masqué</span><span class="b">&nbsp;</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+      </div></div>
+      <p class="legende">Le nom du client ne s'affiche sur l'écran verrouillé que si le téléphone le permet. Android et iPhone ont un réglage «&nbsp;masquer le contenu sensible&nbsp;»&nbsp;: alors seuls «&nbsp;Rendo&nbsp;» et l'heure se voient. Un site ne peut pas choisir lui-même ce qui se voit verrouillé.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>4d. Ordinateur (Windows, Chrome), français</figcaption>
+      <div class="win-notif" aria-hidden="true"><span class="app">Google Chrome · rendo.ma</span><span class="grand"><svg><use href="#s3"/></svg></span><span class="t">Nouveau rendez-vous</span><span>Karim Benali · mardi 22 décembre à 14 h 30</span></div>
+      <p class="legende">Même contenu. Un clic ouvre le rendez-vous dans l'onglet de Rendo s'il est ouvert, sinon dans un nouvel onglet.</p>
+    </figure>
+
+    <figure>
+      <figcaption>4e. Plusieurs événements</figcaption>
+      <div style="width:360px;display:flex;flex-direction:column;gap:8px;background:#DDE1E8;padding:12px;border-radius:16px" aria-hidden="true">
+        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · 4 notifications</span><span class="t">Nouveau rendez-vous</span><span class="b">Omar Kettani · jeudi 24 décembre à 11 h 00</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+      </div>
+      <p class="legende">20 réservations en une minute&nbsp;: une notification par rendez-vous, que le téléphone regroupe sous «&nbsp;Rendo&nbsp;». Pour un même rendez-vous, la plus récente remplace la précédente (réservé puis annulé&nbsp;: on ne voit que «&nbsp;annulé&nbsp;»). Jamais de notification pour ce que fait le professionnel lui-même.</p>
+    </figure>
+
+    <figure>
+      <figcaption>4f. Variante plus discrète, non retenue&nbsp;: sans le nom</figcaption>
+      <div style="width:360px;background:#DDE1E8;padding:12px;border-radius:16px" aria-hidden="true">
+        <div class="notif"><span class="app"><span class="badge"><svg><use href="#s3-blanc"/></svg></span>Rendo · maintenant</span><span class="t">Nouveau rendez-vous</span><span class="b">Mardi 22 décembre à 14 h 30. Touchez pour voir le client.</span><span class="grand"><svg><use href="#s3"/></svg></span></div>
+      </div>
+      <p class="legende">Plus discrète pour un thérapeute, mais moins utile&nbsp;: il faut ouvrir l'appli pour savoir qui. Non retenue (porteur et PO, 2026-12-19)&nbsp;; à rouvrir avant de démarcher psychologues et thérapeutes.</p>
+    </figure>
+  </div>
+</div>
+</body>
+</html>

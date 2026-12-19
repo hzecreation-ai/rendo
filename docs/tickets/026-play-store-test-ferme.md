@@ -47,6 +47,7 @@ Aucune nouvelle (voir LISEZMOI : compte personnel ou au nom de la structure ; re
 ## Décisions
 - 2026-12-14, PO : deux conditions de Google Play à ajouter aux dépendances [F] : un lien vers la politique de confidentialité dans la console **et dans l'appli** (S-015), et, puisque le professionnel crée un compte dans l'appli, la **suppression du compte depuis l'appli et depuis un lien web** (S-013). Le ticket dépend donc des réponses du porteur aux questions 3 et 4 (`docs/tickets/LISEZMOI.md`).
 - 2026-12-14, porteur : oui aux deux (décisions 20.2 et 20.3). Dépendances ajoutées par l'architecte : 036 (suppression du compte depuis l'appli et adresse web `/suppression-compte` à déclarer dans la console) et 037 (page de confidentialité).
+- 2026-12-19, architecte (`docs/revues/2026-12-19-maquettes-etape-8-architecte.md`, partie 2.3) : l'empreinte de la clé de signature du Play Store s'**ajoute** au réglage `ANDROID_CERT_SHA256` (liste séparée par des virgules) ; l'appli installée à la main (signée par la clé du porteur) doit être **désinstallée** avant d'installer celle du Play Store (même identifiant `ma.rendo.app`, signature différente).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

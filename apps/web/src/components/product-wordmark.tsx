@@ -58,3 +58,6 @@ export function ProductWordmark({ locale, className }: { locale: AppLocale; clas
     </svg>
   );
 }
+
+/** Tracés du nom, repris par la page « hors ligne » (ticket 023), écrite sans React ni feuille de style. */
+export { WORDMARKS };
