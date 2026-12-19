@@ -175,7 +175,7 @@ test.describe("P1 en français", () => {
     }
     await page.getByRole("button", { name: "Recevoir un nouveau code" }).click();
     await expect(page.locator("main").getByRole("alert")).toHaveText(
-      "Trop de codes demandés. Réessayez dans un quart d'heure.",
+      "Trop de codes demandés. Réessayez un peu plus tard.",
     );
     await expect(page.getByText(email)).toBeVisible();
   });
