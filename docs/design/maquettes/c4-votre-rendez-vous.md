@@ -133,7 +133,7 @@ Voir le tableau de la partie 2. « Je confirme » (réservé) ; aucune (confirm�
 | `booking.chooseSlot.mode.video` / `.inPerson` | *(existants)* Visio / Sur place | |
 | `time.oneZone` | *(existant)* {time} (heure du Maroc, GMT) | {time} (بتوقيت المغرب، GMT) |
 | lien de langue | *(existant, C1)* العربية / Français | |
-| `client.myAppointments.linkAll` | *(principes 7 ter, avec le ticket 027-z)* Voir tous mes rendez-vous | عرض جميع مواعيدي |
+| `clientAppointment.myAppointments` *(clé renommée par le PO le 2026-12-19, fiche 027-z)* | *(principes 7 ter, avec le ticket 027-z)* Voir tous mes rendez-vous | عرض جميع مواعيدي |
 
 Correspondance avec les clés prévues par le ticket 021-e : `clientAppointment.title`, `.cancel`, `.cancelConfirm.*`, `.cancelled` repris tels quels ; `.past` devient `.status.past` ; `.linkExpired` devient `.linkExpired.title` et `.text`.
 

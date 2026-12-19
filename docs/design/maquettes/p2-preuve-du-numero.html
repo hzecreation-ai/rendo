@@ -204,18 +204,22 @@ figure.large .legende{max-width:110ch}
     <figure>
       <figcaption>2b. Pris entre-temps (après un bon code)</figcaption>
       <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="p-main">
-        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Ce numéro vient d'être vérifié par un autre compte. Indiquez-en un autre. Si c'est le vôtre, connectez-vous avec lui.</span></p>
-        <div class="field"><label for="e2">Votre numéro WhatsApp</label><div class="prefix-field"><span class="pre" aria-hidden="true">+212</span><input id="e2" value="6 61 23 45 67"></div></div>
+        <div class="field is-error"><label for="e2">Votre numéro WhatsApp</label><div class="prefix-field"><span class="pre" aria-hidden="true">+212</span><input id="e2" value="6 61 23 45 67" aria-invalid="true" aria-describedby="e2-e"></div><p class="field-error" id="e2-e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre.</p></div>
       </div></div></div>
-      <p class="legende">Cas très rare (deux personnes au même moment). Retour au premier temps, rien n'est modifié. Le texte invite à entrer par WhatsApp (ADR 005)&nbsp;: à fixer par le product-owner.</p>
+      <p class="legende">Cas presque impossible (deux personnes au même moment). <strong>Même message que 2a</strong>, sans message à part (décision du product-owner)&nbsp;: retour au premier temps, rien n'est modifié.</p>
     </figure>
     <figure>
-      <figcaption>2c. Trop de codes demandés aujourd'hui (plafond général)</figcaption>
-      <div class="extrait"><div class="ecran" data-theme="clay" lang="fr" dir="ltr"><div class="p-main">
-        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Les codes WhatsApp sont momentanément indisponibles. Réessayez dans une heure.</span></p>
-        <button class="btn btn-primary btn-block" type="button">Continuer</button>
-      </div></div></div>
-      <p class="legende">Plafond de 300 codes par 24 h pour tout Rendo (040-a, CA7)&nbsp;: rare, mais le professionnel ne doit pas croire à une erreur de sa part. Le nom et le métier sont déjà enregistrés.</p>
+      <figcaption>2c. Codes suspendus pour tout Rendo&nbsp;: vous pouvez continuer</figcaption>
+      <div class="tel"><div class="ecran" data-theme="clay" lang="fr" dir="ltr">
+        <header class="setup-head"><span class="haut"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span><span class="etape">Étape 1 sur 2&nbsp;: votre profil</span><span class="barre" aria-hidden="true"><span></span></span></header>
+        <main class="p-main">
+          <h1 class="h1">Votre profil</h1>
+          <p class="msg msg-info is-focus" role="status" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>L'envoi des codes WhatsApp est suspendu pour le moment. Continuez&nbsp;: nous vous demanderons ce code plus tard.</span></p>
+          <div class="field"><span class="lbl">Votre numéro WhatsApp</span><p class="prouve"><span class="num">+212 6 61 23 45 67</span></p></div>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="button">Continuer</button></div>
+      </div></div>
+      <p class="legende">Le plafond général de codes (50 par 24&nbsp;h pour tout Rendo) est atteint&nbsp;: ce n'est pas la faute du professionnel, on ne le bloque pas. <strong>Aucun code n'est envoyé</strong>&nbsp;: le numéro est enregistré comme «&nbsp;déclaré&nbsp;» (comme avant l'étape 9), nom et métier déjà enregistrés. Message d'information (pas d'erreur), qui reçoit le focus. «&nbsp;Continuer&nbsp;», le même bouton que sur P2, mène à «&nbsp;Vos créneaux&nbsp;». Le numéro se prouvera plus tard&nbsp;: dès que les codes repartent, une page de l'espace ramène une fois ici (planche 1c). Les limites par numéro et par adresse IP, elles, restent bloquantes («&nbsp;Trop de codes demandés&nbsp;»).</p>
     </figure>
     <figure>
       <figcaption>2d. Le code n'arrive pas</figcaption>

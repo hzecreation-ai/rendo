@@ -1,6 +1,6 @@
 # Maquette — C7 Mes rendez-vous (tickets 027-b, 027-c, 027-d, 027-e)
 
-*Version 1 du 2026-12-19, rédigée par le designer. Statut : **à valider par le porteur**. Textes : **proposés par le designer, à fixer par le product-owner** (sauf ceux déjà fixés, signalés) ; l'arabe est à faire relire par un locuteur natif.*
+*Version 2 du 2026-12-19, rédigée par le designer. Statut : **validée par le porteur le 2026-12-19 (décision 54)**, puis retouchée d'après les avis du PO et de l'architecte : texte retouché de la confirmation de suppression, planche 7a (chargement grisé) retirée, clés renommées et jeu commun `authCode.*`. Textes exacts : **fiches 027-b, 027-c, 027-d, 027-e, 027-z** (elles font foi) ; l'arabe est à faire relire par un locuteur natif.*
 *Planche : `c7-mes-rendez-vous.html`. Sources : tickets 027 (fiche parent), 027-b (CA1 à CA6 et décisions : décision 25, `timeZoneNote`, « rien de plus » en V1, lien depuis la page de présentation), 027-c (CA1 à CA5, décisions du 2026-12-15), 027-d (CA4, CA5, CA7), 027-e (CA1 à CA4) ; décisions 20.3, 25, 26, 34, 35.3, 46 ; avis du PO R0, R10, R11, R13, R15, R16 ; `architecture.md` 7.1 (C7) ; ADR 005, 007 ; `principes.md` 1, 3, 7, 7 ter ; maquettes C4 (contenu d'un rendez-vous), C5 (visio), P8 (liste et suppression), P11 (encadré de suppression).*
 
 ---
@@ -31,7 +31,7 @@ Le client a un compte. Il veut **voir d'un coup d'œil ses prochains rendez-vous
 ### 2.3 Compte sans numéro (027-d)
 - Le titre « Vos rendez-vous », puis **une carte** : « Ajoutez votre numéro WhatsApp » — « Vos rendez-vous sont liés au numéro donné en réservant. Ajoutez-le pour les voir ici. » — et **un seul bouton plein : « Ajouter mon numéro WhatsApp »** (décision 35.3).
 - « Votre compte » en dessous (adresse, se déconnecter, supprimer).
-- Le bouton ouvre un **sous-écran** (barre du haut avec la flèche « Retour à mes rendez-vous ») en deux temps, comme C6 : numéro (« +212 » modifiable, règle du client), « Recevoir le code sur WhatsApp » → code, « Continuer ». À la réussite : retour à la liste, message vert « Votre numéro est vérifié. Voici vos rendez-vous. » (focus dessus), rendez-vous affichés.
+- Le bouton ouvre un **sous-écran** (barre du haut avec la flèche « Retour à mes rendez-vous ») en deux temps, comme C6 : numéro (« +212 » modifiable, règle du client), « Recevoir un code sur WhatsApp » → code, « Continuer ». À la réussite : retour à la liste, message vert « Votre numéro est vérifié. Voici vos rendez-vous. » (focus dessus), rendez-vous affichés.
 
 ### 2.4 Ajouter son adresse e-mail (027-e)
 - Ligne secondaire **« Ajouter mon adresse e-mail »** dans « Votre compte » (« Pour vous connecter aussi par e-mail. »), seulement si le compte n'a pas d'adresse vérifiée.
@@ -40,7 +40,7 @@ Le client a un compte. Il veut **voir d'un coup d'œil ses prochains rendez-vous
 ### 2.5 Supprimer son compte (027-c)
 - « Supprimer mon compte » (contour framboise, corbeille) remplace le bouton par un **encadré sur la même page** : « Supprimer votre compte ? » puis trois lignes :
   - « Votre compte et vos moyens de connexion seront effacés. » (décision du PO du 2026-12-15) ;
-  - « Vos rendez-vous restent chez chaque professionnel : ils ne sont pas annulés, et leurs rappels arrivent toujours sur WhatsApp. » ;
+  - « Vos rendez-vous restent chez chaque professionnel. Ceux à venir ne sont pas annulés, et leurs rappels WhatsApp partiront comme prévu. » (texte retouché par le PO : on annonce l'envoi, jamais la réception, S-046, S-073) ;
   - « Pour les faire effacer, demandez-le à chaque professionnel. »
 - **« Oui, supprimer mon compte »** (framboise plein, seul bouton plein) et « Non, garder mon compte ».
 - Après : déconnexion, page **« Votre compte est supprimé »** (identité du produit) : « Vos rendez-vous restent chez vos professionnels. Vous pouvez créer un nouveau compte quand vous voulez. » Pas de bouton.
@@ -60,7 +60,7 @@ Le client a un compte. Il veut **voir d'un coup d'œil ses prochains rendez-vous
 ## 4. Action principale (une seule)
 - Liste : **ouvrir un rendez-vous** (chaque ligne ; pas de bouton plein).
 - Compte sans numéro : **Ajouter mon numéro WhatsApp**.
-- Sous-écrans : **Recevoir le code…**, puis **Continuer**.
+- Sous-écrans : **Recevoir un code…**, puis **Continuer**.
 - Confirmation de suppression : **Oui, supprimer mon compte** (framboise).
 
 ## 5. États
@@ -79,7 +79,7 @@ Le client a un compte. Il veut **voir d'un coup d'œil ses prochains rendez-vous
 | Après la suppression | Page « Votre compte est supprimé » | 4c |
 | Rendez-vous ouvert depuis la liste | C4 dans le thème du professionnel, lien « Mes rendez-vous » en haut | 6a (Argile), 6b (Nuit et safran ar) |
 | C4 ouvert depuis le rappel | Lien « Voir tous mes rendez-vous » en bas | 6c (Encre) |
-| Chargement | Blocs gris (la page est faite sur le serveur ; visibles seulement sur réseau très lent) | 7a |
+| Chargement | Pas d'écran grisé : à la première ouverture, C7 est rendue par le serveur et arrive complète (indicateur du navigateur) ; ensuite, règle du ticket 046 : l'écran d'avant reste affiché avec la fine barre en haut (`ProgressLink`, `NavigationProgress`) | — (direction A validée le 2026-12-18, `indicateur-de-chargement.md`) |
 | Erreur de chargement | Encadré + « Réessayer » | 7b |
 | Hors ligne | Page « hors ligne » de Rendo à l'ouverture ; encadré gris pendant une action | 7c |
 | Nom de 60 caractères, métier de 80, métier vide, annulé | Tout passe à la ligne ; jour barré + « Annulé » | 7d |
@@ -114,27 +114,28 @@ Le client a un compte. Il veut **voir d'un coup d'œil ses prochains rendez-vous
 5. « Visio ouverte » pendant la fenêtre de la visio (15 min avant à 30 min après, décision 46), même règle que l'agenda.
 6. Plus de 20 passés : 20 affichés, puis 20 de plus par appui sur « Voir les rendez-vous plus anciens ».
 7. Une ligne ouvre C4 dans le thème du professionnel du rendez-vous, mêmes actions que C4 (fonctions serveur partagées), accès vérifié par la session ; un autre client connecté qui tape l'adresse obtient « introuvable » (test).
-8. C4 ouvert depuis la liste a le lien `clientAppointments.back` en haut ; C4 ouvert par le jeton a `client.myAppointments.linkAll` en bas (si `CLIENT_ACCOUNT_VISIBLE`).
+8. C4 ouvert depuis la liste a le lien `clientAppointments.back` en haut ; C4 ouvert par le jeton a `clientAppointment.myAppointments` en bas (si `CLIENT_ACCOUNT_VISIBLE`).
+8 bis. Chargement (règle du ticket 046, confirmée par l'architecte) : les lignes de C7, le lien « Mes rendez-vous » de C4, « Voir les rendez-vous plus anciens » et les liens vers les deux sous-écrans sont des `ProgressLink` ; `NavigationProgress` est monté dans les mises en page de `/mes-rendez-vous` et de `/mes-rendez-vous/{id}` ; **aucun `loading.tsx`** ni squelette gris sous `/mes-rendez-vous` ; l'écran d'avant reste affiché jusqu'à l'arrivée du suivant.
 9. « Se déconnecter » ferme la session sans confirmation et ouvre C6.
 
 **Compte sans numéro, ajout du numéro (027-d)**
-10. Compte sans numéro vérifié : pas de liste, la carte `clientAppointments.noPhone.*` et un seul bouton plein `clientAppointments.addPhone`.
-11. Sous-écran : numéro (règle du ticket 015), puis code par `attachProvenPhone` ; numéro vérifié par un autre compte → `clientAccount.error.phoneTaken`, **aucun code envoyé** (test) ; réussite → retour à la liste avec `clientAccount.phoneAdded` (ou `.phoneAddedEmpty`) en `role="status"`, focus dessus.
+10. Compte sans numéro vérifié : pas de liste, la carte `clientAppointments.noPhone.title` + `clientAppointments.noPhone.text` et un seul bouton plein `clientAppointments.addPhone`.
+11. Sous-écran : numéro (règle du ticket 015), puis code par `attachProvenPhone` ; numéro vérifié par un autre compte → `authCode.error.phoneTaken`, **aucun code envoyé** (test) ; réussite → retour à la liste avec `clientAccount.phoneAdded` (ou `.phoneAddedEmpty`) en `role="status"`, focus dessus.
 
 **Ajout de l'adresse (027-e)**
-12. La ligne `clientAccount.addEmail` n'apparaît que si le compte n'a pas d'adresse vérifiée.
-13. Adresse prise → `clientAccount.error.emailTaken`, aucun code envoyé ; réussite → `clientAccount.emailAdded`, l'adresse s'affiche en minuscules, la ligne disparaît.
+12. La ligne `clientAccount.addEmail.action` n'apparaît que si le compte n'a pas d'adresse vérifiée.
+13. Adresse prise → `authCode.error.emailTaken`, aucun code envoyé ; réussite → `clientAccount.emailAdded`, l'adresse s'affiche en minuscules, la ligne disparaît.
 
 **Suppression (027-c)**
 14. Jamais en un seul appui ; l'encadré marche aussi sans JavaScript (`?supprimer`).
-15. « Oui » : `clientAppointments.deleting`, `aria-busy`, double appui = une seule suppression ; réussite → déconnexion et page `clientAccount.deleted.*` ; échec → `clientAppointments.error.deleteFailed`, rien d'effacé.
+15. « Oui » : `clientAppointments.deleting`, `aria-busy`, double appui = une seule suppression ; réussite → déconnexion et page `clientAccount.deleted.title` + `clientAccount.deleted.text` ; échec → `clientAppointments.error.deleteFailed`, rien d'effacé.
 16. Aucun rendez-vous n'est annulé, aucun message n'est envoyé (test) ; un compte qui a aussi un espace professionnel garde son `User` (027-c, décision du 2026-12-15) et l'encadré ne change pas.
 
 **Commun**
 17. À 320 px et à 200 %, `fr` et `ar` : aucun texte coupé, aucun défilement horizontal.
 18. axe sans violation critique ou sérieuse, `fr` et `ar`, téléphone et ordinateur, liste, compte sans numéro, encadré ouvert, sous-écrans.
 
-## 9. Textes (proposés ; à fixer par le PO ; arabe à faire relire)
+## 9. Textes (proposition du designer, alignée sur les clés du PO ; **textes exacts dans les fiches 027-b à 027-e et 027-z**, qui font foi ; arabe à faire relire)
 | Clé | Français | Arabe |
 |---|---|---|
 | `clientAppointments.pageTitle` *(onglet)* | Mes rendez-vous · Rendo | مواعيدي · روندو |
@@ -151,9 +152,9 @@ Le client a un compte. Il veut **voir d'un coup d'œil ses prochains rendez-vous
 | `clientAppointments.emptyHint` | Pour réserver, utilisez le lien que votre professionnel vous a envoyé. | للحجز، استعملوا الرابط الذي توصلتم به من المهني. |
 | `clientAppointments.loadFailed` | Vos rendez-vous n'ont pas pu s'afficher. Réessayez dans un instant. | تعذّر عرض مواعيدكم. أعيدوا المحاولة بعد قليل. |
 | `clientAppointments.back` *(C4 ouvert depuis la liste)* | Mes rendez-vous *(lu : « Retour à mes rendez-vous »)* | مواعيدي |
-| `client.myAppointments.linkAll` | *(principes 7 ter)* Voir tous mes rendez-vous | عرض جميع مواعيدي |
-| `clientAppointments.noPhone.title` *(027-d)* | Ajoutez votre numéro WhatsApp | أضيفوا رقم واتساب الخاص بكم |
-| `clientAppointments.noPhone` *(027-d)* | Vos rendez-vous sont liés au numéro donné en réservant. Ajoutez-le pour les voir ici. | مواعيدكم مرتبطة بالرقم الذي قدمتموه عند الحجز. أضيفوه لتظهر هنا. |
+| `clientAppointment.myAppointments` *(bas de C4 ouvert par le rappel ; principes 7 ter ; fiche 027-z)* | Voir tous mes rendez-vous | عرض جميع مواعيدي |
+| `clientAppointments.noPhone.title` *(027-d)* | Ajoutez votre numéro WhatsApp | أضيفوا رقمكم على واتساب |
+| `clientAppointments.noPhone.text` *(027-d)* | Vos rendez-vous sont liés au numéro donné en réservant. Ajoutez-le pour les voir ici. | مواعيدكم مرتبطة بالرقم الذي قدمتموه عند الحجز. أضيفوه لتظهر هنا. |
 | `clientAppointments.addPhone` *(027-d)* | Ajouter mon numéro WhatsApp | إضافة رقم واتساب الخاص بي |
 | `clientAppointments.account.title` | Votre compte | حسابكم |
 | `clientAppointments.account.phone` | Numéro WhatsApp | رقم واتساب |
@@ -161,41 +162,41 @@ Le client a un compte. Il veut **voir d'un coup d'œil ses prochains rendez-vous
 | `clientAppointments.account.both` | Vous pouvez vous connecter avec l'un ou l'autre. | يمكنكم الدخول بأحدهما. |
 | `clientAppointments.logout` | Se déconnecter | تسجيل الخروج |
 | `clientAccount.addPhone.title` *(027-d)* | Ajouter votre numéro WhatsApp | إضافة رقم واتساب الخاص بكم |
-| `clientAccount.addPhone.intro` | Indiquez le numéro donné en réservant. Un code le vérifiera. | أدخلوا الرقم الذي قدمتموه عند الحجز. سيتم التحقق منه برمز. |
-| `clientAccount.phoneLabel` / `clientAccount.code.sentToPhone` | *(reprennent `clientLogin.phoneLabel` et `clientLogin.code.sentToPhone`)* | |
-| `clientAccount.phoneHint` | Numéro étranger : remplacez +212 par l'indicatif de votre pays. | رقم أجنبي: عوّضوا ‎+212 برمز بلدكم. |
+| `clientAccount.addPhone.intro` | Indiquez le numéro donné en réservant. Nous y enverrons un code sur WhatsApp. | أدخلوا الرقم الذي قدمتموه عند الحجز. سنرسل إليه رمزًا على واتساب. |
+| Champ, envoi, second temps, erreurs du code (numéro) | Jeu commun `authCode.*` (fiche 027-a), sans copie : `phoneLabel`, `sendWhatsApp`, `confirmPhoneTitle`, `sentToPhone`, `hintWhatsApp`, `label`, `submit`, `checking`, `resend`, `resent`, `changePhone`, `notReceivedCheckPhone`, `error.noWhatsAppNoAlt`, `.codesPaused`, `.phoneTaken` et les autres erreurs du code | |
+| `clientAccount.addPhone.hint` | Numéro étranger : remplacez +212 par l'indicatif de votre pays. | رقم أجنبي: عوّضوا ‎+212 برمز بلدكم. |
 | `clientAccount.phoneAdded` | Votre numéro est vérifié. Voici vos rendez-vous. | تم التحقق من رقمكم. هذه مواعيدكم. |
 | `clientAccount.phoneAddedEmpty` | Votre numéro est vérifié. Aucun rendez-vous n'est encore lié à ce numéro. | تم التحقق من رقمكم. لا يوجد بعدُ أي موعد مرتبط بهذا الرقم. |
-| `clientAccount.error.phoneTaken` *(PO, R15)* | Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre. | هذا الرقم مستعمل في حساب آخر. تحققوا منه أو أدخلوا رقمًا آخر. |
-| `clientAccount.addEmail` *(027-e)* | Ajouter mon adresse e-mail | إضافة بريدي الإلكتروني |
-| `clientAccount.addEmailHint` | Pour vous connecter aussi par e-mail. | للدخول أيضًا عبر البريد الإلكتروني. |
+| `clientAccount.addEmail.action` *(027-e, ligne de « Votre compte »)* | Ajouter mon adresse e-mail | إضافة بريدي الإلكتروني |
+| `clientAccount.addEmail.hint` | Pour vous connecter aussi par e-mail. | للدخول أيضًا عبر البريد الإلكتروني. |
 | `clientAccount.addEmail.title` | Ajouter votre adresse e-mail | إضافة بريدكم الإلكتروني |
 | `clientAccount.addEmail.intro` | Vous pourrez ensuite vous connecter par e-mail ou par WhatsApp. Elle ne sert qu'à cela. | ستتمكنون بعد ذلك من الدخول عبر البريد الإلكتروني أو واتساب. لا يُستعمل إلا لذلك. |
-| `clientAccount.emailLabel` / `clientAccount.code.sentToEmail` | *(reprennent `clientLogin.emailLabel` et `.code.sentToEmail`)* | |
+| Champ, envoi, second temps, erreurs du code (adresse) | Jeu commun `authCode.*` (fiche 027-a), sans copie : `emailLabel`, `sendEmail`, `confirmEmailTitle`, `sentToEmail`, `hintEmail`, `label`, `submit`, `checking`, `resend`, `resent`, `changeEmail`, `error.emptyEmail`, `.invalidEmail`, `.emailTaken` et les autres erreurs du code | |
 | `clientAccount.emailAdded` | Votre adresse e-mail est ajoutée. Vous pouvez maintenant vous connecter avec elle. | تمت إضافة بريدكم الإلكتروني. يمكنكم الآن الدخول به. |
-| `clientAccount.error.emailTaken` *(PO, R15)* | Cette adresse est déjà utilisée par un autre compte. Connectez-vous avec elle, ou indiquez-en une autre. | هذا البريد الإلكتروني مستعمل في حساب آخر. ادخلوا به أو أدخلوا بريدًا آخر. |
 | `clientAccount.backLabel` *(flèche)* | Retour à mes rendez-vous | العودة إلى مواعيدي |
 | `clientAppointments.deleteAccount` *(027-c)* | Supprimer mon compte | حذف حسابي |
 | `clientAppointments.deleteConfirm.question` | Supprimer votre compte ? | حذف حسابكم؟ |
 | `clientAppointments.deleteConfirm.effect` *(PO, 2026-12-15)* | Votre compte et vos moyens de connexion seront effacés. | سيُحذف حسابكم ووسائل الدخول إليه. |
-| `clientAppointments.deleteConfirm.kept` *(nouvelle)* | Vos rendez-vous restent chez chaque professionnel : ils ne sont pas annulés, et leurs rappels arrivent toujours sur WhatsApp. | تبقى مواعيدكم لدى كل مهني: لا تُلغى، وتستمر تذكيراتها في الوصول على واتساب. |
+| `clientAppointments.deleteConfirm.kept` *(retouché par le PO, S-073)* | Vos rendez-vous restent chez chaque professionnel. Ceux à venir ne sont pas annulés, et leurs rappels WhatsApp partiront comme prévu. | تبقى مواعيدكم لدى كل مهني. المواعيد القادمة لا تُلغى، وستُرسل تذكيراتها على واتساب كما هو مقرر. |
 | `clientAppointments.deleteConfirm.askPro` *(nouvelle)* | Pour les faire effacer, demandez-le à chaque professionnel. | لحذفها، اطلبوا ذلك من كل مهني. |
 | `clientAppointments.deleteConfirm.yes` | Oui, supprimer mon compte | نعم، حذف حسابي |
 | `clientAppointments.deleteConfirm.no` | Non, garder mon compte | لا، الإبقاء على حسابي |
 | `clientAppointments.deleting` | Suppression… | جارٍ الحذف… |
 | `clientAppointments.error.deleteFailed` | Votre compte n'a pas pu être supprimé. Vérifiez votre connexion, puis réessayez. | تعذّر حذف حسابكم. تحقّقوا من الاتصال ثم أعيدوا المحاولة. |
 | `clientAccount.deleted.title` | Votre compte est supprimé | تم حذف حسابكم |
-| `clientAccount.deleted` | Vos rendez-vous restent chez vos professionnels. Vous pouvez créer un nouveau compte quand vous voulez. | تبقى مواعيدكم لدى المهنيين. يمكنكم إنشاء حساب جديد متى شئتم. |
+| `clientAccount.deleted.text` | Vos rendez-vous restent chez vos professionnels. Vous pouvez créer un nouveau compte quand vous voulez. | تبقى مواعيدكم لدى المهنيين. يمكنكم إنشاء حساب جديد متى شئتم. |
 | `common.retry`, `common.offline`, `common.privacy` | *(existants)* | |
 
 Note : le ticket 027-c prévoyait `deleteConfirm.effect` seul ; il est découpé en trois lignes (`effect`, `kept`, `askPro`) pour lire une idée par phrase.
 
+Clés renommées par le PO en version 2 (une clé ne peut pas être à la fois un texte et un groupe, et l'espace `client.*` n'existe pas) : `clientAccount.addEmail` → `clientAccount.addEmail.action` ; `clientAccount.addEmailHint` → `clientAccount.addEmail.hint` ; `clientAccount.deleted` → `clientAccount.deleted.text` ; `clientAppointments.noPhone` → `clientAppointments.noPhone.text` ; `client.myAppointments.linkAll` → `clientAppointment.myAppointments` (C4) et `booking.done.myAppointments` (C3) ; `client.myAppointments.link` → `booking.footer.myAppointments` (C1). `clientAccount.phoneHint` → `clientAccount.addPhone.hint`. Les clés du code (`clientAccount.phoneLabel`, `.code.*`, `.error.phoneTaken`, `.emailLabel`, `.error.emailTaken`) sont remplacées par le jeu commun `authCode.*`.
+
 ## 10. Points pour l'équipe
-- **PO — confirmer la phrase sur les rappels** (`deleteConfirm.kept`) : les rappels partent vers le numéro de la réservation, compte ou pas (R8). Si le PO préfère ne pas promettre, retirer « et leurs rappels… ».
+- **PO — phrase sur les rappels (tranché le 2026-12-19)** : confirmée (S-073), retouchée pour annoncer l'envoi et non la réception : « …et leurs rappels WhatsApp partiront comme prévu. »
 - **PO — rendez-vous à venir annulé** : gardé dans « À venir » (barré) jusqu'à son heure. Autre choix : le passer aussitôt dans « Passés ».
 - **PO — le pluriel arabe** de « Passés »/« À venir » et la forme neutre « المهني » (le professionnel peut être une femme) : à relire.
 - **Architecte** : adresses `/mes-rendez-vous/{id}`, `/mes-rendez-vous/ajouter-numero`, `/mes-rendez-vous/ajouter-adresse` ; pagination des passés (20) ; « Visio ouverte » calculé comme l'agenda (`packages/domain`).
-- **Chargement** : la règle « écran d'avant + fine barre en haut » (ticket 046) ne vise que l'espace du professionnel. Pour C7, les blocs gris (7a) ne servent qu'à la première ouverture sur réseau très lent ; le passage C7 → C4 → C7 suit la même idée que 046 (l'écran d'avant reste affiché, pas de page grise). À confirmer par l'architecte (même composant `ProgressLink` côté client ou non).
+- **Chargement (tranché par l'architecte le 2026-12-19)** : la règle du ticket 046 vaut aussi pour C7 → C4 → C7, avec le même composant `ProgressLink` et `NavigationProgress` (barre à la couleur `--color-primary` de la page de départ : prune sur C7, couleur du thème sur C4). Pas de squelette gris : la planche 7a de la version 1 est retirée (critère 8 bis).
 - **Confidentialité (037)** : les places jaunes « compte client » de `confidentialite.html` se remplissent avec 027 (adresse facultative, codes, suppression depuis « Mes rendez-vous ») ; la page publique `/suppression-compte` reçoit la phrase prévue pour le client (`suppression-compte.html`, place jaune).
 
 ## 11. Ce qui n'a pas pu être vérifié
@@ -205,3 +206,4 @@ Note : le ticket 027-c prévoyait `deleteConfirm.effect` seul ; il est découpé
 
 ## Historique
 - 2026-12-19 — création (designer), étape 9.
+- 2026-12-19 — version 2 (designer), après la validation du porteur (décision 54) et les avis du PO et de l'architecte : texte retouché de `deleteConfirm.kept` (planche 4a) ; planche 7a retirée, chargement selon le ticket 046 (`ProgressLink`) ; clés renommées et jeu commun `authCode.*` ; boutons « Recevoir un code… ».
