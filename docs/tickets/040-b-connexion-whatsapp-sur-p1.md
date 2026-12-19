@@ -117,6 +117,11 @@ Branche partie du 040-a (PR #102), avec le 027-e (PR #99, `attachProvenEmail`) e
      - flux réintroduisant l'enregistrement avant le code : 3 tests en échec (1 unitaire, 2 d'intégration) ;
      - garde inversée, après reconstruction : 8 échecs, « session C6 » (interrupteur allumé) et « CA4 » de `compte-client-connexion` (interrupteur éteint), sur les 4 projets de chacun ;
      - code remis : 8/8 verts.
+   - Après la fusion de `develop` (027-c, 027-d, 027-e, 040-a) :
+     - P1 branché sur le suivi de remise du 027-f (`proLoginDeliveryAction`, encadré « numéro sans WhatsApp » après coup, test e2e ajouté) ;
+     - `pnpm check` vert : 2 611 tests (web 1 173, db 335, domain 580, integrations 166, i18n 215, jobs 48, racine 94) ;
+     - e2e `connexion-whatsapp-pro pro-connexion preuve-du-numero votre-profil compte-client supprimer-compte-client ajouter-adresse` : 509 réussis, 15 sautés, 0 échec ;
+     - captures refaites.
 4. Sur l'appareil de test, avec `PRO_WHATSAPP_LOGIN_VISIBLE=true` : sur P1, appuyer sur « Recevoir plutôt un code sur WhatsApp », taper un numéro inconnu, puis le code. P2 demande l'adresse : la saisir, puis taper le code e-mail ; on arrive sur P3. Ensuite, se déconnecter et se reconnecter par l'adresse : c'est le même compte.
 
 ### Points d'attention pour la revue
