@@ -39,5 +39,7 @@ Comme professionnel : en créant ton compte, tu reçois un code sur WhatsApp qui
   4. **Pas de fusion** de deux comptes. Cas rare : une personne qui a déjà un compte client par son numéro et s'inscrit comme professionnel avec une **autre** adresse voit son numéro refusé sur P2 ; elle peut entrer par WhatsApp sur P1 (même compte) ou supprimer son compte client (027-c). Texte du refus à fixer par le PO (040-a).
   5. **Ordre** : 040-a, puis 040-b et 040-c (qui peuvent aller ensemble : P1 et P9 sont des écrans différents), puis 040-z.
 
+- 2026-12-19, architecte (maquettes de l'étape 9 ; avis `docs/revues/2026-12-19-maquettes-etape-9-architecte.md`) : (1) **plafond général** ramené de 300 à **50 codes par 24 h** (réglage `WA_AUTH_DAILY_CAP`), écrit au 027-a, car la limite de Meta (250 destinataires par 24 h) est partagée avec les rappels ; limites par adresse IP 10 / 15 min et 50 / 24 h ; (2) nom et métier enregistrés avant le code sur P2 : validé, sans écrire `declaredPhoneE164` (040-a) ; (3) `/pro/reglages/whatsapp` confirmé (040-c) ; (4) **040-z** complète la page « Confidentialité » : Meta reçoit aussi le numéro du professionnel quand un code lui est envoyé (texte du PO). Ordre inchangé.
+
 ## Points à relire par un professionnel (domaine sensible)
 Sans objet (domaine « courant »). Rappel : un numéro tapé de travers ne doit jamais donner accès à l'agenda ni aux clients d'un professionnel (thérapeutes : données qui peuvent révéler un état de santé).

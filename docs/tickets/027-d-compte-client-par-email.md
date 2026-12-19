@@ -41,15 +41,25 @@ Sur C6, le client peut recevoir son code par e-mail au lieu de WhatsApp. Un comp
 ## Textes exacts
 Fixés par le PO avant le développement (fr, ar, vouvoiement) ; arabe relu par un locuteur natif.
 
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `clientLogin.useEmail` / `clientLogin.useWhatsApp` | à fixer par le PO | ☐ |
-| `clientLogin.emailLabel` / `clientLogin.sendEmailCode` / `clientLogin.code.sentToEmail` | à fixer par le PO | ☐ |
-| `clientAppointments.noPhone` / `clientAppointments.addPhone` | à fixer par le PO | ☐ |
-| `clientAccount.phoneLabel` / `clientAccount.code.sentToPhone` | à fixer par le PO | ☐ |
-| `clientAccount.error.phoneTaken` (« Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre. », avis du PO R15) | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle avant la fusion.**
 
-Les clés communes avec 008 et 027-a sont reprises, pas dupliquées.
+Repris du jeu commun `authCode.*` (fiche 027-a), sans copie : `useEmail`, `useWhatsApp`, `switchedToEmail`, `switchedToWhatsApp`, `emailLabel`, `sendEmail`, `sentToEmail`, `hintEmail`, `changeEmail`, `phoneLabel`, `sendWhatsApp`, `confirmPhoneTitle`, `sentToPhone`, `hintWhatsApp`, `checking`, `notReceivedCheckPhone`, et les erreurs `emptyEmail`, `invalidEmail`, `noWhatsAppNoAlt`, `codesPaused`, `phoneTaken` et celles du code. Numéro invalide : `booking.error.invalidPhone`.
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `clientLogin.emailHint` *(C6, sous le champ de l'adresse)* | Vos rendez-vous s'afficheront quand vous aurez ajouté votre numéro WhatsApp. | ستظهر مواعيدكم بعد أن تضيفوا رقمكم على واتساب. | ☑ |
+| `clientAppointments.noPhone.title` | Ajoutez votre numéro WhatsApp | أضيفوا رقمكم على واتساب | ☑ |
+| `clientAppointments.noPhone.text` | Vos rendez-vous sont liés au numéro donné en réservant. Ajoutez-le pour les voir ici. | مواعيدكم مرتبطة بالرقم الذي قدمتموه عند الحجز. أضيفوه لتظهر هنا. | ☑ |
+| `clientAppointments.addPhone` *(seul bouton plein)* | Ajouter mon numéro WhatsApp | إضافة رقمي على واتساب | ☑ |
+| `clientAccount.addPhone.pageTitle` *(onglet)* | Ajouter votre numéro · Rendo | إضافة رقمكم · روندو | ☑ |
+| `clientAccount.addPhone.title` | Ajouter votre numéro WhatsApp | إضافة رقمكم على واتساب | ☑ |
+| `clientAccount.addPhone.intro` | Indiquez le numéro donné en réservant. Nous y enverrons un code sur WhatsApp. | أدخلوا الرقم الذي قدمتموه عند الحجز. سنرسل إليه رمزًا على واتساب. | ☑ |
+| `clientAccount.addPhone.hint` | Numéro étranger : remplacez +212 par l'indicatif de votre pays. | رقم أجنبي: عوّضوا ‎+212 برمز بلدكم. | ☑ |
+| `clientAccount.phoneAdded` | Votre numéro est vérifié. Voici vos rendez-vous. | تم التحقق من رقمكم. هذه مواعيدكم. | ☑ |
+| `clientAccount.phoneAddedEmpty` | Votre numéro est vérifié. Aucun rendez-vous n'est encore lié à ce numéro. | تم التحقق من رقمكم. لا يوجد بعدُ أي موعد مرتبط بهذا الرقم. | ☑ |
+| `clientAccount.backLabel` *(flèche des sous-écrans, lu)* | Retour à mes rendez-vous | العودة إلى مواعيدي | ☑ |
+
+Les clés `clientLogin.useEmail`, `.emailLabel`, `.sendEmailCode`, `.code.sentToEmail`, `clientAccount.phoneLabel`, `.code.sentToPhone` et `clientAccount.error.phoneTaken` prévues au découpage sont remplacées par leurs équivalents `authCode.*`. `clientAppointments.noPhone` devient `noPhone.title` + `noPhone.text` (une clé ne peut pas être à la fois un texte et un groupe).
 
 ## Hors périmètre
 - Ajouter son adresse quand on est entré par WhatsApp : 027-e.
@@ -62,6 +72,9 @@ Aucune.
 
 ## Décisions
 - 2026-12-15, architecte : sous-ticket créé après la décision 34 (proposition « 027-d » du PO). Il porte la connexion du client par e-mail **et** l'ajout du numéro depuis C7, parce qu'un compte par e-mail sans ce second geste ne verrait jamais ses rendez-vous. L'ajout de l'adresse (cas inverse, facultatif) est à part : 027-e. L'état « compte sans numéro » de C7, d'abord rangé par le PO dans 027-b, est fait ici (un tel compte n'existe pas avant ce ticket).
+- 2026-12-19, PO (maquettes C6 et C7 ; avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`) : textes exacts fixés ci-dessus, avec le jeu commun `authCode.*` de la fiche 027-a. Sur le sous-écran « Ajouter votre numéro », pas d'autre moyen à proposer : erreurs `noWhatsAppNoAlt` et `codesPaused` (sans délai promis, S-072).
+
+- 2026-12-19, architecte (maquettes de l'étape 9 ; avis `docs/revues/2026-12-19-maquettes-etape-9-architecte.md`) : `/connexion?moyen=email` ouvre C6 avec le formulaire e-mail (seule valeur lue ; sert sans JavaScript et au lien « Le code n'arrive pas ? ») ; sous-écran d'ajout du numéro à `/mes-rendez-vous/ajouter-numero` (groupe `(produit)`), avec l'écran du code commun de 027-a ; limites de débit et plafond général : ceux de 027-a, sans rien ajouter.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

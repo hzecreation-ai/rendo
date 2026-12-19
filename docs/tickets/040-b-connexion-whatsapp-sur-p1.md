@@ -42,14 +42,21 @@ Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : sur P1, le professionnel peu
 ## Textes exacts
 Fixés par le PO avant le développement (fr, ar, vouvoiement) ; arabe relu par un locuteur natif.
 
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `proLogin.useWhatsApp` / `proLogin.useEmail` | à fixer par le PO | ☐ |
-| `proLogin.phoneLabel` / `proLogin.sendWhatsAppCode` | à fixer par le PO | ☐ |
-| `proLogin.code.sentToPhone` (avec `{phone}`) / `proLogin.code.hintWhatsApp` / `proLogin.changePhone` | à fixer par le PO | ☐ |
-| `proLogin.error.emptyPhone` / `.invalidPhone` / `.notMoroccanMobile` (peuvent reprendre ceux de `proProfile`) | à fixer par le PO | ☐ |
-| `proProfile.emailLabel` / `proProfile.emailHint` / `proProfile.code.sentToEmail` | à fixer par le PO | ☐ |
-| `proProfile.error.emailTaken` (« Cette adresse est déjà utilisée par un autre compte. Connectez-vous avec elle, ou indiquez-en une autre. », avis du PO R15) | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle avant la fusion.**
+
+**P1.** Repris du jeu commun `authCode.*` (fiche 027-a), sans copie : `useWhatsApp`, `useEmail`, `switchedToWhatsApp`, `switchedToEmail`, `phoneLabel`, `sendWhatsApp`, `sendEmail`, `title`, `sentToPhone`, `sentToEmail`, `hintWhatsApp`, `hintEmail`, `label`, `submit`, `signingIn`, `resend`, `resent`, `changePhone`, `changeEmail`, `notReceivedUseEmail`, et les erreurs `emptyPhone`, `emptyEmail`, `invalidEmail`, `emptyCode`, `wrongCode`, `expiredCode`, `tooManyAttempts`, `tooManyRequests`, `sendFailed`, `noWhatsApp`, `codesPausedUseEmail`. Erreurs de forme du numéro : `proProfile.error.invalidPhone` et `.notMoroccanMobile` (existants). P1 passe ainsi à `authCode.*` pour l'e-mail aussi ; les anciennes clés `proLogin.sendCode`, `.sending`, `.code.*`, `.codeLabel`, `.validate`, `.signingIn`, `.resend`, `.resent`, `.changeEmail`, `.emailLabel`, `.error.*` sont alors retirées (textes identiques, sauf `tooManyRequests` et `emptyCode`, voir 027-a).
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `proLogin.phoneHint` *(sous le champ, préfixe « +212 » fixe)* | Un mobile marocain, qui commence par 06 ou 07. | رقم هاتف محمول مغربي يبدأ بـ 06 أو 07. | ☑ |
+
+**P2, adresse e-mail (professionnel entré par WhatsApp).** Repris de `authCode.*` : `emailLabel`, `confirmEmailTitle`, `sentToEmail`, `hintEmail`, `checking`, `resend`, `resent`, `changeEmail`, et les erreurs `emptyEmail`, `invalidEmail`, `emailTaken` et celles du code. Le numéro prouvé s'affiche en lecture seule avec `proProfile.phoneVerified` (« Vérifié », fiche 040-a).
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `proProfile.emailHint` | Elle sert à vous connecter. Vos clients ne la voient pas. | يُستعمل لتسجيل دخولكم. لا يراه زبائنكم. | ☑ |
+
+Les clés `proLogin.useWhatsApp`, `.useEmail`, `.phoneLabel`, `.sendWhatsAppCode`, `.code.sentToPhone`, `.code.hintWhatsApp`, `.changePhone`, `.notReceived`, `.error.emptyPhone`, `.error.noWhatsApp`, `proProfile.emailLabel`, `.code.sentToEmail`, `.emailCode.title`, `.changeEmail` et `.error.emailTaken` des maquettes sont remplacées par leurs équivalents `authCode.*`.
 
 ## Hors périmètre
 - SMS (décision 17.7) ; fusion de deux comptes.
@@ -62,6 +69,9 @@ Aucune.
 
 ## Décisions
 - 2026-12-15, architecte : sous-ticket créé au découpage de la fiche 040. Reprend les anciens CA1, CA2, CA4, CA7, CA9 et CA11 du ticket 040, mis à jour par les décisions 34 et 35 (compte neuf → adresse obligatoire et prouvée sur P2).
+- 2026-12-19, PO (maquettes P1 et P2 ; avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`) : textes exacts fixés ci-dessus, avec le jeu commun `authCode.*` de la fiche 027-a ; P1 y passe entièrement (e-mail compris). Quand le plafond global est atteint, P1 propose l'e-mail (`codesPausedUseEmail`, S-072).
+
+- 2026-12-19, architecte (maquettes de l'étape 9 ; avis `docs/revues/2026-12-19-maquettes-etape-9-architecte.md`) : confirmé, un numéro seulement **déclaré** tapé sur P1 crée un compte neuf et la preuve tranche (CA4). Écran du code et textes communs `authCode.*` de 027-a ; numéro sans WhatsApp : refus immédiat par 027-a, signalement après coup par 027-f (le lien e-mail du CA6 reste la sortie). Limites : celles de 027-a.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
