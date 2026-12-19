@@ -268,6 +268,21 @@ Mineur :
 - Lecteur d'écran réel ; relecture de l'arabe par une personne de langue maternelle (exigée avant la fusion par la fiche).
 - Captures pas encore validées par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : lecture de la fiche (réalisation, revue + QA, décisions de l'architecte), des fichiers de textes `packages/i18n/src/messages/{fr,ar}/{authCode,clientLogin}.json` et des 24 captures (fr et ar ; téléphone, ordinateur, 320 px à 200 %). **Non vérifié sur l'appareil de test** (téléphone Android du porteur). Captures validées par le porteur le 19/12.
+
+1. **Textes : conformes.** Les 42 clés `authCode.*` et les 5 clés `clientLogin.*` sont identiques à la fiche, en français et en arabe, mot pour mot. Espaces insécables conformes (U+00A0 avant « : », U+202F avant « ? » en français ; « ؟ » en arabe) ; `+212` isolé de gauche à droite dans `clientLogin.phoneHint` en arabe. À l'écran (captures) : titre, intro, aide du champ, bouton, `emptyPhone`, `title`, `sentToPhone` (numéro d'un seul tenant, point gardé avec lui, à la bonne place en arabe), `label`, `hintWhatsApp`, `submit`, `resend`, `changePhone`, `wrongCode`, pied de page « Confidentialité » et « Espace professionnel » : conformes, vouvoiement partout, une seule action pleine par écran. Le lien « Le code n'arrive pas ? Recevez-le par e-mail » est absent du second temps : normal, il arrive au 027-d.
+2. **Encadrés « pas de WhatsApp » et « envoi suspendu » qui proposent l'e-mail : acceptable**, aux conditions suivantes. Le client ne les lira jamais avant que l'e-mail existe : l'écran est caché (`CLIENT_ACCOUNT_VISIBLE` éteint) jusqu'au 027-z, qui vient après le 027-d. Une variante provisoire sans e-mail serait un texte de plus à relire en arabe, puis à retirer, sans aucun utilisateur. Conditions :
+   - `CLIENT_ACCOUNT_VISIBLE` reste éteint **partout où un vrai client peut arriver**, recette Render comprise, tant que le 027-d n'est pas fusionné. Si le porteur veut l'allumer en recette pour essayer C6 avant, il sait que ces deux messages promettent un e-mail qui n'existe pas encore ;
+   - le 027-d branche le lien (report fait dans sa partie « Décisions ») ; la recette du 027-z vérifie les trois liens vers l'e-mail.
+3. **Report dans les autres fiches** (fait ce jour) : 040-a, partie « Décisions » (limite IP sur 24 h = 15, ordre des contrôles) ; 027-d, partie « Décisions » (lien vers l'e-mail dans les deux encadrés et sous « Le code n'arrive pas ? »). Registre `docs/sources.md` : S-068 mis à jour (15 / 24 h par adresse IP, plafond général 50 / 24 h dont 10 vers l'étranger ; l'ancienne ligne disait 10 par heure et 300).
+
+**Réserves** (aucune ne bloque la fusion dans `develop`, l'écran restant caché) :
+- R1 — **Arabe** : relecture par une personne de langue maternelle exigée par la fiche **avant la fusion**. Le PO ne la remplace pas. Si le porteur l'accepte, elle peut être faite d'un coup pour tout le jeu `authCode.*` avant le 027-z (qui ouvre l'écran) : c'est la question posée au chef de projet ci-dessous. Sans cette décision, la règle de la fiche s'applique.
+- R2 — **Essai sur le téléphone du porteur** : à faire au 027-z, avec un vrai code WhatsApp (passage de WhatsApp au navigateur, bouton « Copier le code »). Pas de nouveau ticket : déjà dans le périmètre du 027-z.
+- R3 — **Champ du code de P1** à 320 px et 200 % : même défaut, déjà ouvert en **BUG-020** par la QA. Pas de nouveau ticket.
+
+Question pour le porteur (par le chef de projet) : la relecture de l'arabe par une personne de langue maternelle peut-elle se faire une seule fois pour tout le jeu `authCode.*`, avant l'ouverture de l'écran (027-z), plutôt qu'avant la fusion du 027-a ? Recommandation : oui, l'écran étant caché d'ici là. Proposition par défaut : oui.
 
 ## PR

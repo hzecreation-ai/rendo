@@ -76,6 +76,8 @@ Aucune.
 
 - 2026-12-19, architecte (maquettes de l'étape 9 ; avis `docs/revues/2026-12-19-maquettes-etape-9-architecte.md`) : `/connexion?moyen=email` ouvre C6 avec le formulaire e-mail (seule valeur lue ; sert sans JavaScript et au lien « Le code n'arrive pas ? ») ; sous-écran d'ajout du numéro à `/mes-rendez-vous/ajouter-numero` (groupe `(produit)`), avec l'écran du code commun de 027-a ; limites de débit et plafond général : ceux de 027-a, sans rien ajouter.
 
+- 2026-12-19, PO (report de la décision de l'architecte du 2026-12-19, fiche 027-a, partie « Décisions », point 3 « sur la revue + QA », et de la recette PO du 027-a) : **le 027-d branche le lien vers l'e-mail dans les deux encadrés de C6** livrés au 027-a sans lien : « pas de WhatsApp » (`authCode.error.noWhatsApp`) et « envoi suspendu » (`authCode.error.codesPausedUseEmail`). Il ajoute aussi, au second temps de C6, le lien `authCode.notReceivedUseEmail` (« Le code n'arrive pas ? Recevez-le par e-mail »). Les trois mènent au formulaire e-mail de C6 (`/connexion?moyen=email`, ou bascule sur place avec focus dans le champ de l'adresse, comme le CA1). Les textes ne changent pas. Selon l'architecte : « Ne pas créer de variante provisoire sans e-mail : ce serait du code à retirer » ; la recette du 027-z vérifie que ces trois liens mènent bien à l'e-mail. À ajouter aux tests Playwright de ce ticket (fr et ar) : depuis chaque encadré, le lien ouvre le formulaire e-mail.
+
 ## Réalisation (développeur, JJ/MM/AAAA)
 
 ### Fichiers modifiés
