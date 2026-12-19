@@ -440,3 +440,13 @@ export function DashIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** Bouclier coché : ligne « Confidentialité » des Réglages (P9, ticket 037 ; planche 1a de `notifications.html`). */
+export function ShieldIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3.5l7 2.5v5.5c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6z" />
+      <path d="M9 12l2 2 4-4" />
+    </Icon>
+  );
+}

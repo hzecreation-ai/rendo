@@ -1,0 +1,153 @@
+{
+  "pageTitle": "Confidentialité · Rendo",
+  "title": "Confidentialité",
+  "updatedAt": "Mise à jour le {date}.",
+  "updatedOn": "19 décembre 2026",
+  "intro": "Cette page dit quelles données Rendo garde, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer.",
+  "backToSettings": "Retour aux réglages",
+  "toc": {
+    "title": "Sur cette page"
+  },
+  "summary": {
+    "title": "En bref",
+    "minimum": "Nous gardons seulement ce qu'il faut pour vos rendez-vous.",
+    "noSale": "Vos données ne sont ni vendues ni utilisées pour de la publicité.",
+    "noRecording": "La visio n'est jamais enregistrée.",
+    "rights": "Vous pouvez faire corriger ou effacer vos données."
+  },
+  "section": {
+    "controller": {
+      "title": "Qui est responsable",
+      "editor": "Rendo est édité par {controllerName}, responsable de ce service.",
+      "contact": "Pour toute question sur vos données, écrivez à {contact}.",
+      "cndp": "Déclaration auprès de la CNDP\u00A0: récépissé n°\u00A0{cndpReceipt}.",
+      "proRole": {
+        "1": "Le professionnel chez qui vous prenez rendez-vous voit vos données et peut effacer votre fiche.",
+        "2": "Rendo les garde pour lui et ne s'en sert que pour le service décrit ici."
+      }
+    },
+    "data": {
+      "title": "Les données que nous gardons",
+      "client": {
+        "title": "Si vous prenez rendez-vous",
+        "1": "Le nom que vous donnez et votre numéro WhatsApp.",
+        "2": "Vos rendez-vous\u00A0: jour, heure, visio ou sur place, et leur état (réservé, confirmé, annulé).",
+        "3": "Votre réponse au rappel, et si nos messages WhatsApp ont été envoyés, reçus ou lus. «\u00A0Lu\u00A0» dépend de votre réglage de confirmation de lecture dans WhatsApp.",
+        "4": "Le fuseau horaire de votre téléphone. Il n'est jamais affiché.",
+        "5": "Si vous écrivez au numéro WhatsApp de Rendo\u00A0: l'heure de votre message, jamais son texte.",
+        "required": "Le nom et le numéro sont nécessaires\u00A0: sans eux, pas de rendez-vous ni de rappel."
+      },
+      "pro": {
+        "title": "Si vous êtes professionnel",
+        "1": "Votre nom affiché, votre métier, votre adresse e-mail et votre numéro WhatsApp.",
+        "2": "Ce numéro sert seulement à vous connecter\u202F; vos clients ne le voient jamais.",
+        "3": "Votre langue, vos créneaux et votre thème.",
+        "4": "Le nombre de vos messages WhatsApp et les minutes de vos visios.",
+        "5": "Les appareils où vous avez activé les notifications."
+      },
+      "never": {
+        "title": "Ce que nous ne gardons pas",
+        "1": "Le contenu des visios\u00A0: ni image ni son.",
+        "2": "Le motif du rendez-vous ou des notes de séance\u00A0: Rendo ne les demande pas.",
+        "3": "Un mot de passe ou une adresse postale\u00A0: Rendo ne les demande pas."
+      }
+    },
+    "purposes": {
+      "title": "Pourquoi nous les gardons",
+      "1": "Réserver un créneau et l'afficher dans l'agenda du professionnel.",
+      "2": "Envoyer les rappels et les messages d'annulation sur WhatsApp.",
+      "3": "Ouvrir la visio du rendez-vous.",
+      "4": "Vous connecter avec un code.",
+      "5": "Prévenir le professionnel quand un client réserve, confirme ou annule.",
+      "6": "Compter les messages et les minutes de visio de chaque professionnel.",
+      "7": "Protéger le service contre les abus."
+    },
+    "recipients": {
+      "title": "Où vont vos données",
+      "col": {
+        "service": "Service",
+        "data": "Ce qu'il reçoit",
+        "where": "Où"
+      },
+      "pro": {
+        "name": "Le professionnel",
+        "data": "Le nom, le numéro et les rendez-vous de ses clients, et l'état des messages.",
+        "where": "Dans son espace Rendo"
+      },
+      "render": {
+        "name": "Render (hébergeur)",
+        "data": "Le site et la base de données\u00A0: tout ce qui est décrit plus haut.",
+        "where": "Allemagne (Francfort, Union européenne)"
+      },
+      "meta": {
+        "name": "Meta (WhatsApp)",
+        "data": "Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les messages d'annulation. Meta les garde 30 jours au plus.",
+        "where": "Société américaine\u202F; serveurs aux États-Unis et dans d'autres pays"
+      },
+      "livekit": {
+        "name": "LiveKit (visio)",
+        "data": "L'image et le son de la visio, seulement pendant qu'elle a lieu, et sa durée.",
+        "where": "Société américaine\u202F; la visio passe par le serveur le plus proche"
+      },
+      "resend": {
+        "name": "Resend (e-mails)",
+        "data": "L'adresse e-mail du professionnel, pour lui envoyer un code de connexion.",
+        "where": "États-Unis"
+      },
+      "google": {
+        "name": "Google",
+        "data": "Seulement si le professionnel choisit «\u00A0Continuer avec Google\u00A0»\u00A0: son nom et son adresse e-mail.",
+        "where": "États-Unis"
+      },
+      "push": {
+        "name": "Service de notification du téléphone ou du navigateur (Google, Apple, Microsoft ou Mozilla)",
+        "data": "Les notifications du professionnel, chiffrées\u00A0: ce service ne peut pas les lire.",
+        "where": "États-Unis"
+      },
+      "video": {
+        "title": "La visio",
+        "1": "La visio n'est jamais enregistrée, ni l'image ni le son.",
+        "2": "Rendo compte seulement sa durée.",
+        "3": "Rendo ne peut pas empêcher l'autre personne de filmer son propre écran."
+      },
+      "whatsappStatus": "Le professionnel voit l'état des messages WhatsApp envoyés à son client (envoyé, reçu, lu) et sa réponse au rappel."
+    },
+    "retention": {
+      "title": "Combien de temps",
+      "1": "Les rendez-vous et les fiches des clients\u00A0: tant que le professionnel garde son compte, ou jusqu'à ce qu'il efface la fiche.",
+      "2": "Le compte d'un professionnel\u00A0: jusqu'à sa suppression. Tout est alors effacé dans l'heure qui suit.",
+      "3": "Les liens personnels des rappels\u00A0: ils ne marchent plus après le rendez-vous.",
+      "4": "Les codes de connexion\u00A0: valables 5 minutes, puis effacés dans les 24 heures.",
+      "5": "Les journaux techniques, sans numéro complet\u00A0: effacés au bout de 7 jours.",
+      "6": "Les copies de secours de notre hébergeur\u00A0: effacées au bout de {duration}."
+    },
+    "rights": {
+      "title": "Vos droits",
+      "intro": "Vous pouvez demander à voir vos données, à les faire corriger ou effacer, et vous opposer à leur usage. C'est gratuit.",
+      "client": {
+        "title": "Vous êtes client",
+        "text": "Le professionnel peut effacer votre fiche dans Rendo\u00A0: demandez-le-lui. Pour voir ou corriger vos données, écrivez-nous."
+      },
+      "pro": {
+        "title": "Vous êtes professionnel",
+        "text": "Corrigez votre nom et votre métier dans Réglages, puis «\u00A0Votre compte\u00A0». Vous pouvez aussi y supprimer votre compte."
+      },
+      "deletionLink": "Comment supprimer votre compte",
+      "contact": "Écrivez-nous à {contact}. Nous répondons dans les 10 jours.",
+      "cndp": "Si notre réponse ne vous convient pas, vous pouvez vous adresser à la CNDP, sur cndp.ma."
+    },
+    "cookies": {
+      "title": "Cookies",
+      "intro": "Rendo n'utilise que les cookies nécessaires à son fonctionnement. Aucun cookie de publicité ni de mesure d'audience.",
+      "1": "Votre session, pour garder votre connexion ouverte.",
+      "2": "La langue choisie.",
+      "3": "Votre réservation, gardée une heure au plus pour afficher sa confirmation.",
+      "4": "Pour le professionnel\u00A0: l'affichage de l'agenda choisi sur cet appareil, gardé un an.",
+      "5": "Pour le professionnel\u00A0: le nom du client qu'il vient de supprimer, gardé une minute au plus, puis effacé."
+    }
+  },
+  "footer": {
+    "deleteAccount": "Supprimer votre compte",
+    "home": "Accueil"
+  }
+}

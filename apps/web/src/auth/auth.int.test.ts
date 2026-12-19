@@ -2,6 +2,8 @@ import { type DbClient, createDbClient } from "@rdv/db";
 import { createMigratedTestDatabase, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender } from "@rdv/integrations";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Auth, SESSION_EXPIRES_IN_S, createAuth } from "./auth";
 import { INITIAL_LOGIN_STATE, type LoginFormState, runLoginStep } from "./login-flow";
@@ -108,6 +110,44 @@ describe("connexion par code e-mail (Better Auth)", () => {
     const lifetimeDays = (session.expiresAt.getTime() - Date.now()) / (24 * 3600 * 1000);
     expect(lifetimeDays).toBeGreaterThan(59.9);
     expect(lifetimeDays).toBeLessThanOrEqual(60);
+  });
+
+  it("ticket 037 : la session ne garde ni l'adresse IP ni le navigateur", async () => {
+    const email = uniqueEmail();
+    const code = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    await auth.api.signInEmailOTP({
+      body: { email, otp: code },
+      headers: new Headers({
+        "x-forwarded-for": "203.0.113.7",
+        "x-real-ip": "203.0.113.7",
+        "user-agent": "Mozilla/5.0 (Linux; Android 14) Navigateur-de-test",
+      }),
+    });
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    const session = await db.session.findFirstOrThrow({ where: { userId: user.id } });
+    expect(session.ipAddress ?? "").toBe("");
+    expect(session.userAgent ?? "").toBe("");
+  });
+
+  it("ticket 037 : la migration vide l'adresse IP et le navigateur des sessions déjà ouvertes", async () => {
+    const email = uniqueEmail();
+    const code = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    await signInWithCode(email, code);
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    await db.session.updateMany({
+      where: { userId: user.id },
+      data: { ipAddress: "203.0.113.7", userAgent: "Navigateur-de-test" },
+    });
+    const migration = readFileSync(
+      path.resolve(
+        import.meta.dirname,
+        "../../../../packages/db/prisma/migrations/20261219090000_session_without_ip_and_browser/migration.sql",
+      ),
+      "utf8",
+    );
+    await db.$executeRawUnsafe(migration);
+    const session = await db.session.findFirstOrThrow({ where: { userId: user.id } });
+    expect(session).toMatchObject({ ipAddress: null, userAgent: null });
   });
 
   it("le cookie de session permet de retrouver la personne, la déconnexion le rend inutile", async () => {

@@ -15,8 +15,6 @@ import type { AppointmentMode, AppointmentStatus } from "./generated/prisma/clie
 export type VideoRoomAppointment = {
   appointmentId: string;
   professionalId: string;
-  /** Nom affiché du professionnel (nom dans la salle quand il entre). */
-  professionalDisplayName: string;
   /** Suppression du compte du professionnel en cours : plus personne n'entre. */
   isProfessionalDeleting: boolean;
   startsAt: Date;
@@ -25,8 +23,6 @@ export type VideoRoomAppointment = {
   status: AppointmentStatus;
   /** Salle déjà créée pour ce rendez-vous, ou `null` avant la première entrée. */
   videoRoomName: string | null;
-  /** Nom tapé par le client sur C2 pour ce rendez-vous (nom dans la salle quand il entre). */
-  bookedName: string;
 };
 
 /** Champs lus ; partagés par la lecture par lien et par la lecture du professionnel connecté. */
@@ -38,8 +34,7 @@ export const VIDEO_ROOM_APPOINTMENT_SELECT = {
   mode: true,
   status: true,
   videoRoomName: true,
-  bookedName: true,
-  professional: { select: { displayName: true, deletionRequestedAt: true } },
+  professional: { select: { deletionRequestedAt: true } },
 } as const;
 
 type VideoRoomAppointmentRow = {
@@ -50,22 +45,19 @@ type VideoRoomAppointmentRow = {
   mode: AppointmentMode;
   status: AppointmentStatus;
   videoRoomName: string | null;
-  bookedName: string;
-  professional: { displayName: string; deletionRequestedAt: Date | null };
+  professional: { deletionRequestedAt: Date | null };
 };
 
 export function toVideoRoomAppointment(row: VideoRoomAppointmentRow): VideoRoomAppointment {
   return {
     appointmentId: row.id,
     professionalId: row.professionalId,
-    professionalDisplayName: row.professional.displayName,
     isProfessionalDeleting: row.professional.deletionRequestedAt !== null,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
     mode: row.mode,
     status: row.status,
     videoRoomName: row.videoRoomName,
-    bookedName: row.bookedName,
   };
 }
 

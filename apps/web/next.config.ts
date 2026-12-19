@@ -3,11 +3,17 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { loadRootEnv } from "./src/load-root-env";
 import { buildSecurityHeaders } from "./src/security-headers";
+import { assertProductionPrivacySettings } from "./src/server/privacy-settings";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
 
 // Les réglages locaux (`.env.local`) sont à la racine du dépôt, partagés avec `@rdv/db`.
 loadRootEnv(repositoryRoot);
+
+// Garde de production (ticket 037 ; avis de l'architecte du 2026-12-19, partie 1.1) : avec `SEARCH_INDEXING=1`,
+// pas de fabrication ni de démarrage sans nom du responsable ni adresse de contact valides (les pages
+// « Confidentialité » et « Supprimer votre compte » seraient fausses). Chez Render, l'ancienne version reste en ligne.
+assertProductionPrivacySettings(process.env);
 
 const isDev = process.env.NODE_ENV === "development";
 

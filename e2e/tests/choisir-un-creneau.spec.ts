@@ -181,10 +181,13 @@ test.describe("écran C1 : contenu (CA1, CA4, CA10, CA11)", () => {
       // Une seule heure par case, aucune deuxième heure ni nom de fuseau.
       expect(await page.locator("main").textContent()).not.toMatch(/Paris|UTC|heure :/);
 
-      // Bas de page : signature sans lien, « Confidentialité » sans lien (ticket 037).
+      // Bas de page : signature sans lien ; « Confidentialité » en lien vers la page de la langue (ticket 037).
       await expect(page.getByText(text.poweredBy, { exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: text.poweredBy })).toHaveCount(0);
-      await expect(page.getByText(text.privacy, { exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: text.privacy, exact: true })).toHaveAttribute(
+        "href",
+        locale === "ar" ? "/ar/confidentialite" : "/confidentialite",
+      );
       // Aucun bouton « Continuer » ni bouton plein sur l'écran normal.
       await expect(page.getByRole("button", { name: /Continuer|متابعة/ })).toHaveCount(0);
     });

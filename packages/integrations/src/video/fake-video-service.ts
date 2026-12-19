@@ -23,7 +23,6 @@ export interface FakeVideoServiceOptions {
 export interface FakeIssuedVideoToken extends VideoAccessToken {
   roomName: string;
   identity: string;
-  displayName: string;
 }
 
 /** Adresse fictive rendue par le faux : aucun navigateur ne peut s'y connecter. */
@@ -72,7 +71,6 @@ export class FakeVideoService implements VideoService {
       expiresAt: new Date(now.getTime() + ttlSec * 1000),
       roomName: request.roomName,
       identity: request.identity,
-      displayName: request.displayName,
     };
     this.issuedTokens.push(issued);
     this.log(`[Visio factice] jeton délivré à « ${request.identity} » pour ${ttlSec} s`);

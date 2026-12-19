@@ -11,6 +11,7 @@ import arManifest from "./ar/manifest.json";
 import arNotFound from "./ar/notFound.json";
 import arOffline from "./ar/offline.json";
 import arPreview from "./ar/preview.json";
+import arPrivacy from "./ar/privacy.json";
 import arProAccount from "./ar/proAccount.json";
 import arProAgenda from "./ar/proAgenda.json";
 import arProAppointment from "./ar/proAppointment.json";
@@ -42,6 +43,7 @@ import frManifest from "./fr/manifest.json";
 import frNotFound from "./fr/notFound.json";
 import frOffline from "./fr/offline.json";
 import frPreview from "./fr/preview.json";
+import frPrivacy from "./fr/privacy.json";
 import frProAccount from "./fr/proAccount.json";
 import frProAgenda from "./fr/proAgenda.json";
 import frProAppointment from "./fr/proAppointment.json";
@@ -83,6 +85,7 @@ const fr = {
   notFound: frNotFound,
   offline: frOffline,
   preview: frPreview,
+  privacy: frPrivacy,
   proAccount: frProAccount,
   proAgenda: frProAgenda,
   proAppointment: frProAppointment,
@@ -119,6 +122,7 @@ const ar: Messages = {
   notFound: arNotFound,
   offline: arOffline,
   preview: arPreview,
+  privacy: arPrivacy,
   proAccount: arProAccount,
   proAgenda: arProAgenda,
   proAppointment: arProAppointment,

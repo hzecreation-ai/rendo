@@ -13,7 +13,7 @@ import {
   VideoIcon,
 } from "../components/ui/icons";
 import { ProductLogo } from "../components/product-logo";
-import { LANDING_PATHS } from "../seo/site";
+import { LANDING_PATHS, PRIVACY_PATHS } from "../seo/site";
 import { linkInLocale } from "./site-links";
 
 type LandingTranslator = Awaited<ReturnType<typeof getTranslations<"landing">>>;
@@ -219,6 +219,13 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-[75rem] flex-wrap items-center gap-x-5 gap-y-2 px-5 pt-4 pb-6 text-[0.9375rem] md:px-10 md:pt-5 md:pb-7">
           <Logo t={t} name={productName} locale={locale} href={LANDING_PATHS[locale]} className="me-auto" />
+          {/* Ticket 037 (CA3) : lien direct vers la page dans la langue de la présentation. */}
+          <a
+            href={PRIVACY_PATHS[locale]}
+            className="inline-flex min-h-12 items-center px-1 text-text-muted underline underline-offset-[3px]"
+          >
+            {tCommon("privacy")}
+          </a>
           <a
             href={loginHref}
             className="inline-flex min-h-12 items-center px-1 text-text-muted underline underline-offset-[3px]"

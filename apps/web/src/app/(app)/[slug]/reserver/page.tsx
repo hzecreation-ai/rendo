@@ -26,6 +26,7 @@ import {
 import { bookingDayPath, bookingDonePath } from "../../../../booking/booking-paths";
 import { readCurrentBookingReceipt } from "../../../../booking/booking-receipt";
 import { checkSlotAt } from "../../../../booking/free-slots-loader";
+import { privacyPathOf } from "../../../../privacy/privacy-links";
 import { getVisibleProfessionalOfSlug } from "../../../../server/request-professional";
 import { bookAction } from "./actions";
 
@@ -127,7 +128,18 @@ export default async function BookingDetailsPage({
           action={bookAction.bind(null, slug)}
           initialState={INITIAL_STATE}
           hidden={{ startsAt: formatSlotParam(slot.startsAt), mode: slot.mode, bookingKey: randomUUID() }}
-          notice={withElement(t("details.remindersNotice", { name: TEXT_MARKER }), TEXT_MARKER, proName)}
+          notice={
+            <>
+              {withElement(t("details.remindersNotice", { name: TEXT_MARKER }), TEXT_MARKER, proName)}{" "}
+              {/* Ticket 037 (CA3) : la mention se termine par le lien vers la page « Confidentialité ». */}
+              <a
+                href={privacyPathOf(locale)}
+                className="font-semibold text-primary-text underline underline-offset-3"
+              >
+                {tCommon("privacy")}
+              </a>
+            </>
+          }
           labels={{
             nameLabel: t("details.nameLabel"),
             nameHelp: t("details.nameHelp", { name: displayName }),

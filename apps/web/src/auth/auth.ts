@@ -96,6 +96,9 @@ export function createAuth(settings: AuthSettings) {
                 message: "Compte en cours de suppression.",
               });
             }
+            // Ni adresse IP ni navigateur gardés (page « confidentialité », ticket 037 ; décision de l'architecte du
+            // 2026-12-19) : aucun code ne les lit.
+            return { data: { ...session, ipAddress: null, userAgent: null } };
           },
         },
       },
@@ -106,6 +109,9 @@ export function createAuth(settings: AuthSettings) {
       cookiePrefix: AUTH_COOKIE_PREFIX,
       useSecureCookies: shouldUseSecureCookies(settings.baseURL),
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
+      // Ticket 037 : l'adresse IP n'est jamais lue par Better Auth (sa limitation de débit est déjà coupée ; la nôtre,
+      // `server/rate-limit.ts`, ne garde qu'une empreinte de courte durée).
+      ipAddress: { disableIpTracking: true },
     },
     plugins: [
       emailOTP({

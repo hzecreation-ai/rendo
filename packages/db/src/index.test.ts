@@ -25,6 +25,7 @@ describe("exports de @rdv/db", () => {
       "createManageLinkForBookedAppointment",
       "deleteExpiredAccessLinks",
       "deleteExpiredRateLimitCounters",
+      "deleteExpiredVerifications",
       "endSessionsOfDeletingAccount",
       "eraseDueAccountsForJob",
       "failInterruptedRemindersForJob",

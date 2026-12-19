@@ -1198,6 +1198,24 @@ Fichiers : `apps/web/src/installable/*.test.ts(x)` (manifeste, service worker ex
 
 Non couvert : WebKit (service worker non vérifié par Playwright : iPhone à la main), installation réelle sur le téléphone du porteur, onglet « Application » de Chrome, appli Android (025), mode sombre forcé et police système au maximum sur un vrai téléphone.
 
+### 7.43 Page « Confidentialité » (ticket 037) — décision 20.2 ; S-014, S-015 ; architecture 7.0, 9 ; avis de l'architecte du 2026-12-19 (partie 1) ; maquette `confidentialite.md`
+Fichiers : `apps/web/src/server/privacy-settings.test.ts` (réglages et garde de production), `apps/web/src/privacy/privacy-links.test.ts`, `privacy-texts.test.ts`, `apps/web/src/seo/site.test.ts` (plan du site), `packages/db/src/login-code-purge.int.test.ts`, `apps/jobs/src/daily-purge.test.ts`, `tests/privacy-settings-not-in-repo.test.ts`, `tests/privacy-cookies-listed.test.ts` (QA), `e2e/tests/confidentialite.spec.ts` (4 projets), `e2e/tests/captures-037.spec.ts` (captures, hors CI). Contrôle QA : textes fr et ar comparés clé par clé à la fiche (script de la passe QA, 190 valeurs ; seuls écarts : ceux notés dans la réalisation).
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| T037-01 | page servie (CA1) | `/confidentialite` et `/ar/confidentialite` sans session, HTML, `lang`/`dir`, identité du produit (aussi pour un pro connecté), sept `h2` aux ancres de la maquette, aucun bouton dans `main` | e2e |
+| T037-02 | réglages (CA2) | nom et contact fictifs affichés ; `CNDP_RECEIPT` vide → ligne absente ; invalide → `null` et un seul avertissement sans la valeur ; aucune valeur par défaut | unitaire + e2e |
+| T037-03 | garde de production | `SEARCH_INDEXING=1` sans nom ou sans contact → `next build` s'arrête (message nommant le réglage, sans valeur) ; sans `SEARCH_INDEXING` (recette, poste) → aucune erreur | unitaire (QA : contre-épreuve, marqueur `"1"` → `"2"` → 3 tests en échec) + essai QA de `next build` |
+| T037-04 | réglages hors du dépôt | `.env.example` vide, `render.yaml` `sync: false`, e2e fictifs seulement | unitaire |
+| T037-05 | `?depuis=reglages` | seule cette valeur montre « Retour aux réglages » (lien fixe `/pro/reglages`) ; une adresse dans le paramètre est ignorée ; canonique sans paramètre | e2e |
+| T037-06 | liens (CA3) | présentation, `/suppression-compte`, P1, C1, C2 (avant « Réserver »), P9 (langue du pro, avec retour) ; « précédent » depuis C2 garde la saisie | e2e (QA : contre-épreuve, lien de C2 vers `/` → 2 tests en échec) |
+| T037-07 | indexation (CA5) | `noindex` hors production ; plan du site avec les deux adresses et `hreflang` en production ; date de mise à jour affichée | unitaire + e2e |
+| T037-08 | purge des codes | `Verification` échue (passée ou pile à l'instant) effacée, encore valable gardée ; nombre seul au journal | intégration (QA : contre-épreuve, seuil décalé d'une heure → échec) |
+| T037-09 | cookies listés | chaque écriture de cookie du site correspond à une ligne de la partie « Cookies » ; aucun `document.cookie` ; une ligne par cookie en fr et en ar | unitaire QA (contre-épreuve, cookie `rdv_espion` ajouté → échec) |
+| T037-10 | accessibilité, petit écran | axe sans violation bloquante en fr et ar ; 320 px à 200 % sans défilement de côté ; sommaire : `aria-current`, focus sur le titre choisi | e2e |
+
+Non couvert : téléphone Android du porteur, appli Android, iPhone ; lecteur d'écran réel ; relecture native de l'arabe ; cookies posés par Better Auth lui-même (par exemple le témoin de l'aller-retour Google), hors du code du dépôt.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

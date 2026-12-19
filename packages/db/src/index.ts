@@ -6,6 +6,8 @@
 // La liste des exports est vérifiée par `index.test.ts` : un ajout se fait en connaissance de cause.
 export { createDbClient, getDb, type DbClient } from "./client";
 export { isDatabaseReachable } from "./health";
+// Ticket 037 : purge quotidienne des codes de connexion expirés (table `Verification` de Better Auth).
+export { deleteExpiredVerifications } from "./login-code-purge";
 export {
   deleteExpiredRateLimitCounters,
   incrementRateLimitCounter,

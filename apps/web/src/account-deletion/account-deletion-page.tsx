@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { PRO_LOGIN_PATH } from "../auth/paths";
 import { ProductLogo } from "../components/product-logo";
 import { linkInLocale } from "../landing/site-links";
+import { privacyPathOf } from "../privacy/privacy-links";
 import { readContactEmail } from "../server/contact-email";
 import { areRemindersVisible } from "../server/feature-flags";
 import { ACCOUNT_DELETION_PATHS, LANDING_PATHS, isSearchIndexingEnabled, siteOrigin } from "../seo/site";
@@ -147,8 +148,13 @@ export async function AccountDeletionPage({ locale }: { locale: AppLocale }) {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-[48rem] flex-wrap items-center gap-x-5 px-5 pt-4 pb-6 text-[0.9375rem] text-text-muted md:px-10">
-          {/* « Confidentialité » deviendra un lien au ticket 037, comme sur la page du lien. */}
-          <span className="py-3">{tCommon("privacy")}</span>
+          {/* « Confidentialité » : lien du ticket 037 (CA3), vers la page dans la langue affichée. */}
+          <a
+            href={privacyPathOf(locale)}
+            className="inline-flex min-h-12 items-center underline underline-offset-[3px]"
+          >
+            {tCommon("privacy")}
+          </a>
         </div>
       </footer>
     </>

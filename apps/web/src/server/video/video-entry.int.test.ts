@@ -92,14 +92,16 @@ describe("entrée dans la salle de visio (ticket 022-b)", () => {
     expect(issued).toMatchObject({
       roomName: saved.videoRoomName,
       identity: "client",
-      displayName: "Youssef",
     });
+    // Ticket 037 : aucun nom transmis au service de visio.
+    expect(issued).not.toHaveProperty("displayName");
+    expect(JSON.stringify(issued)).not.toContain("Youssef");
     // Jeton court : 10 minutes.
     expect(issued.expiresAt.getTime() - now.getTime()).toBe(10 * MIN);
     expect(JSON.stringify(issued)).not.toContain("+212");
   });
 
-  it("CA2 : le professionnel entre ensuite dans la même salle, sous son nom ; pas de seconde salle", async () => {
+  it("CA2 : le professionnel entre ensuite dans la même salle, sans nom transmis ; pas de seconde salle", async () => {
     const professional = await createTestProfessional(db, { displayName: "Salma Bennani" });
     const { appointment, token, startsAt } = await videoAppointment(professional);
     const { services, video } = setup(new Date(startsAt.getTime() + 2 * MIN));
@@ -114,8 +116,8 @@ describe("entrée dans la salle de visio (ticket 022-b)", () => {
     expect(video.issuedTokens[1]).toMatchObject({
       roomName,
       identity: "professional",
-      displayName: "Salma Bennani",
     });
+    expect(JSON.stringify(video.issuedTokens[1])).not.toContain("Salma");
     expect((await db.appointment.findUniqueOrThrow({ where: { id: appointment.id } })).videoRoomName).toBe(
       roomName,
     );

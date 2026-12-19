@@ -49,8 +49,6 @@ export interface VideoAccessRequest {
    * une adresse e-mail (ticket 022-b, CA3). Une même identité qui revient remplace sa connexion précédente.
    */
   identity: string;
-  /** Nom affiché à l'autre personne. */
-  displayName: string;
   /** Durée de validité en secondes (par défaut `DEFAULT_VIDEO_TOKEN_TTL_SEC`). */
   ttlSec?: number;
 }

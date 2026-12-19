@@ -101,8 +101,8 @@ export class LiveKitVideoService implements VideoService {
     const ttlSec = assertValidAccessRequest(request);
     const issuedAtMs = Date.now();
     const accessToken = new AccessToken(this.options.apiKey, this.options.apiSecret, {
+      // Identité neutre seulement (`client`, `professional`) : LiveKit ne reçoit aucun nom (ticket 037).
       identity: request.identity,
-      name: request.displayName,
       ttl: ttlSec,
     });
     accessToken.addGrant({

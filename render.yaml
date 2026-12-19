@@ -71,6 +71,12 @@ services:
       # Adresse de contact de la page /suppression-compte (ticket 036) : saisie par le porteur, jamais écrite ici.
       - key: CONTACT_EMAIL
         sync: false
+      # Page « Confidentialité » (ticket 037) : nom du responsable et récépissé de la CNDP (facultatif), saisis par
+      # le porteur, jamais écrits ici. Avec SEARCH_INDEXING=1 (production), la fabrication échoue sans nom ni contact.
+      - key: PRIVACY_CONTROLLER_NAME
+        sync: false
+      - key: CNDP_RECEIPT
+        sync: false
 
   # Tâche planifiée UNIQUE de apps/jobs (ticket 021-c ; décision de l'architecte du 2026-12-16), toutes les 5 minutes :
   # envoi des messages WhatsApp dus (rappels de la veille et d'une heure avant, message d'annulation), puis, pendant

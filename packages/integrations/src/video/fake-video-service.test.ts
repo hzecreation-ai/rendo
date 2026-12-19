@@ -30,7 +30,6 @@ describe("faux service de visio", () => {
     const access = await service.createAccessToken({
       roomName: "rdv-salle",
       identity: "client",
-      displayName: "Youssef",
       ttlSec: 120,
     });
     expect(access).toEqual({
@@ -38,9 +37,7 @@ describe("faux service de visio", () => {
       serverUrl: FAKE_VIDEO_SERVER_URL,
       expiresAt: new Date("2026-12-17T10:02:00Z"),
     });
-    expect(service.issuedTokens).toEqual([
-      { ...access, roomName: "rdv-salle", identity: "client", displayName: "Youssef" },
-    ]);
+    expect(service.issuedTokens).toEqual([{ ...access, roomName: "rdv-salle", identity: "client" }]);
     expect(lines.join("\n")).not.toContain(access.token);
   });
 
@@ -83,18 +80,16 @@ describe("faux service de visio", () => {
     const down = quietService({ failWith: "UNAVAILABLE" });
     await expect(down.createRoom()).rejects.toBeInstanceOf(VideoServiceError);
     await expect(down.listParticipantIdentities("rdv-x")).rejects.toMatchObject({ kind: "UNAVAILABLE" });
-    await expect(
-      down.createAccessToken({ roomName: "rdv-x", identity: "client", displayName: "Y" }),
-    ).rejects.toMatchObject({ kind: "UNAVAILABLE" });
+    await expect(down.createAccessToken({ roomName: "rdv-x", identity: "client" })).rejects.toMatchObject({
+      kind: "UNAVAILABLE",
+    });
   });
 
   it("refuse une demande de jeton incomplète, comme le vrai service", async () => {
     const service = quietService();
-    await expect(
-      service.createAccessToken({ roomName: "", identity: "c", displayName: "Y" }),
-    ).rejects.toThrow(/salle/);
-    await expect(
-      service.createAccessToken({ roomName: "rdv-x", identity: "c", displayName: "Y", ttlSec: -1 }),
-    ).rejects.toThrow(/durée/);
+    await expect(service.createAccessToken({ roomName: "", identity: "c" })).rejects.toThrow(/salle/);
+    await expect(service.createAccessToken({ roomName: "rdv-x", identity: "c", ttlSec: -1 })).rejects.toThrow(
+      /durée/,
+    );
   });
 });
