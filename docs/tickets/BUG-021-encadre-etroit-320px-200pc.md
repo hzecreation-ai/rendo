@@ -1,6 +1,6 @@
 # BUG-021 — C6 : à 320 px avec la police à 200 %, l'encadré d'erreur est si étroit que les mots se coupent au milieu
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Gravité** : mineure (rien ne déborde et tout reste lisible, mais la lecture est hachée ; accessibilité de niveau « courant », cas extrême)
 - **Trouvé le** : 19/12/2026, par la QA du ticket 027-f (signalé par le développeur, vu sur ses captures)
 - **Tickets liés** : 027-a (écran C6, composant `Message`), 027-f (encadré 4g « après coup »), BUG-020 (même largeur extrême, champ du code)
@@ -117,4 +117,46 @@ Règle du designer appliquée telle quelle.
 - `e2e/tests/support/message-layout.ts` (nouveau), `e2e/tests/captures-bug021.spec.ts` (nouveau)
 - `e2e/tests/numero-sans-whatsapp.spec.ts`, `compte-client-email.spec.ts`, `preuve-du-numero.spec.ts`, `reglages-whatsapp.spec.ts`, `pro-connexion.spec.ts`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** La règle du designer est appliquée à la lettre sur C6, C7 (trois pages), P1, P2, P9 et l'agenda. Aucun autre usage de `Message` n'est rétréci. Avec la police normale, rien ne bouge, sauf l'encadré « période non chargée » de P5, élargi comme le prévoit la règle (à montrer au porteur avec les captures).
+
+### Suite complète
+- `pnpm install --frozen-lockfile`, `pnpm db:generate`, `pnpm check` : vert. domain 580, web 1 193, db 335, integrations 166, i18n 215, jobs 56, racine 94 ; format, lint, types, build OK.
+- e2e ciblés (pas de suite complète, base partagée) : `E2E_PORT=3981 pnpm --filter @rdv/e2e test:e2e captures-bug021 numero-sans-whatsapp compte-client preuve-du-numero reglages-whatsapp pro-connexion agenda` : **701 réussis, 107 sautés, 0 échec, 0 instable** (5,4 min).
+
+### Critères d'acceptation
+- 1 (320 px, 200 %, aucun mot coupé, colonne ≥ mot le plus long, icône au-dessus) : ✅ tests `BUG-021` des cinq fichiers, fr et ar, 4 projets. Capture arabe vue : icône à droite contre le trait, « الإلكتروني. » entier.
+- 2 (police normale, valeurs de `develop`) : ✅ tests à 320/360 px, **et** comparaison QA à 360, 412 et 1 280 px contre `origin/develop` (worktree jetable, supprimé). La géométrie de chaque élément de l'encadré et la capture de l'encadré sont **identiques** sur C6 4g, P2 et P9 « codes suspendus » et P5 « hors ligne » (seule l'heure « Dernière mise à jour » diffère), en fr et ar, sur Chromium téléphone et ordinateur. Écart unique : voir « Important ».
+- 3 (contre-épreuve) : ✅ refaite (voir plus bas).
+- 4 (captures avant/après) : ⚠️ à valider par le porteur.
+- Sens de droite à gauche : ✅ icône au début de la ligne (à droite), mesurée par `isIconAtLineStart` et vue sur capture.
+
+### Conditions de vérification
+- Police à 200 % : ✅ ; petit écran (320 px) : ✅ ; grand écran (1 280 px) : ✅ ; hors ligne : ✅ (C6, P1, P5) ; erreur : ✅ ; thèmes : sans objet (aucune couleur touchée) ; fr/ar : ✅.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `agenda-screen.tsx:514` : avec la police normale, l'encadré « Cette période n'a pas pu s'afficher » de P5 prend désormais **toute la largeur** de la colonne (944 px au lieu de 451 px à 1 280 px en fr ; 380 px au lieu de 352 px à 412 px en ar). C'est la conséquence voulue du `w-full` prescrit par le designer : un conteneur `inline-size` ne peut pas prendre la largeur de son texte. L'encadré s'aligne maintenant sur l'encadré « hors ligne » juste au-dessus. Pas à corriger, mais **à montrer au porteur** avec les captures, car c'est un changement visible hors des écrans du bug.
+
+Mineur :
+- Relecture de tous les usages de `Message` (35 fichiers). Tous sont dans des colonnes `flex-col` étirées, dans un bloc ou dans une cellule pleine (`col-span-2 basis-full`, `min-[56em]:basis-full` de la barre de C4) ; seul l'agenda était en `items-start`. Le `self-start` de la colonne de la visio (`video-prejoin.tsx`) agit sur l'axe vertical de la grille, sans effet sur la largeur. `delete-client-controls.tsx` (`[&>div]:px-2`, `[&_svg]:hidden`) vise toujours la racine et l'icône : OK. Aucune requête de conteneur **sans nom** (`@max-[…]:`) dans le contenu d'un encadré : la nouvelle racine `@container/message` ne capte donc aucune règle existante. Page de présentation et confidentialité : aucun `Message`.
+- `message-layout.ts` : robuste (icône = premier `svg`, colonne = son voisin, sans dépendre de l'imbrication ; tolérance d'une demi-ligne). Limite connue : la largeur d'un mot est mesurée dans le style de son premier nœud de texte (un mot à cheval sur un `bdi` gras serait un peu sous-estimé) ; sans effet sur les textes testés.
+- « Comment tester » ne cite pas l'agenda : il n'a pas de test `BUG-021` (son `w-full` n'est vérifié que par la comparaison QA).
+
+### Petites corrections faites par la QA
+- (aucune)
+
+### Tests ajoutés par la QA
+- Aucun versionné. Spec jetable de comparaison à `develop` (72 cas, supprimée) ; cas décrits dans `docs/tests.md`, partie 7.57.
+
+### Contre-épreuves
+- `message.tsx` de `develop` remis (marges des écrans gardées), tests `BUG-021` sur Chromium téléphone : **12 échecs** à 200 % (« icône beside, attendue au-dessus », « colonne de 170,5 px < « demanderons » (174,5 px) »), **8 verts** en police normale. Annulé, `git status` propre.
+
+### Non vérifié
+- **Non vérifié sur l'appareil de test** (téléphone du porteur, police au maximum).
+- Comparaison à `develop` faite sous Chromium seulement (pas WebKit).
+- Écrans sans e2e à 200 % (P6, P7/P8, P11, C1 à C4) : relus, pas mesurés.
