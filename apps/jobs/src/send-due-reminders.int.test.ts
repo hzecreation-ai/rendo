@@ -350,6 +350,63 @@ describe("message d'annulation par le professionnel", () => {
   });
 });
 
+describe("professionnel en cours de suppression (ticket 054)", () => {
+  /** Professionnel neuf avec un client et un rendez-vous BOOKED à `startsAt`, rappels prévus. */
+  async function deletingProAppointment(startsAt: Date) {
+    const deletingPro = await createTestProfessional(db, { displayName: "Professionnel 054" });
+    const client = await db.client.create({
+      data: { professionalId: deletingPro.id, displayName: "Client 054", phoneE164: "+212612340054" },
+    });
+    const appointment = await db.appointment.create({
+      data: { ...testAppointmentData(deletingPro.id, client.id, startsAt), mode: "IN_PERSON" },
+    });
+    await db.reminder.createMany({
+      data: [
+        {
+          kind: "DAY_BEFORE" as const,
+          dueAt: new Date(startsAt.getTime() - 24 * HOUR_MS),
+          status: "SENT" as const,
+        },
+        { kind: "HOUR_BEFORE" as const, dueAt: new Date(startsAt.getTime() - HOUR_MS) },
+      ].map((reminder) => ({
+        ...reminder,
+        appointmentId: appointment.id,
+        locale: "fr" as const,
+        templateName: "rappel_sur_place",
+      })),
+    });
+    return { deletingPro, appointment };
+  }
+
+  it("filet (CA2) : un rappel « une heure avant » en retard resté prévu ne part pas → SKIPPED", async () => {
+    const { deletingPro, appointment } = await deletingProAppointment(new Date("2027-01-13T16:00:00Z"));
+    // Demande posée sans passer par `requestAccountDeletion` (qui sauterait déjà le rappel) : seul le filet protège.
+    await db.professional.update({
+      where: { id: deletingPro.id },
+      data: { deletionRequestedAt: new Date("2027-01-13T15:20:00Z") },
+    });
+    const { run, whatsApp } = setup("2027-01-13T15:30:00Z");
+
+    expect(await run()).toMatchObject({ sent: 0, skipped: 1 });
+    expect(whatsApp.sentMessages).toEqual([]);
+    expect(await reminderOf(appointment.id, "HOUR_BEFORE")).toMatchObject({ status: "SKIPPED", attempts: 0 });
+  });
+
+  it("CA3 : après la demande, seul le message d'annulation part ; aucun rappel", async () => {
+    const { deletingPro, appointment } = await deletingProAppointment(new Date("2027-01-13T16:00:00Z"));
+    const requestedAt = new Date("2027-01-13T15:20:00Z");
+    await forProfessional(db, deletingPro.id).requestAccountDeletion(requestedAt);
+    const { run, whatsApp } = setup("2027-01-13T15:25:00Z");
+
+    expect(await run()).toMatchObject({ sent: 1, skipped: 0 });
+    expect(whatsApp.sentMessages.map((message) => message.templateName)).toEqual([
+      "annulation_par_le_professionnel",
+    ]);
+    expect((await reminderOf(appointment.id, "CANCELLED_BY_PROFESSIONAL")).status).toBe("SENT");
+    expect((await reminderOf(appointment.id, "HOUR_BEFORE")).status).toBe("SKIPPED");
+  });
+});
+
 describe("échecs (CA5)", () => {
   it("échec puis réussite : nouvel essai au passage suivant, une seule réussite comptée", async () => {
     const appointment = await bookAppointment(new Date("2027-01-13T16:00:00Z"));

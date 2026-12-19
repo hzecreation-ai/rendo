@@ -51,6 +51,35 @@ describe("revérification avant l'envoi (CA4, CA6)", () => {
     ).toEqual({ action: "SEND" });
   });
 
+  it.each(["DAY_BEFORE", "HOUR_BEFORE"] as const)(
+    "%s d'un professionnel en cours de suppression → sauté (ticket 054)",
+    (kind) => {
+      expect(
+        decideReminderDispatch(
+          {
+            kind,
+            appointment: { status: "CONFIRMED", startsAt: STARTS_AT },
+            isAccountDeletionRequested: true,
+          },
+          at("2027-01-13T15:30:00Z"),
+        ),
+      ).toEqual({ action: "SKIP", reason: "ACCOUNT_DELETION_REQUESTED" });
+    },
+  );
+
+  it("message d'annulation d'un professionnel en cours de suppression → envoyé (ticket 054)", () => {
+    expect(
+      decideReminderDispatch(
+        {
+          kind: "CANCELLED_BY_PROFESSIONAL",
+          appointment: { status: "CANCELLED", startsAt: STARTS_AT },
+          isAccountDeletionRequested: true,
+        },
+        at("2027-01-13T15:30:00Z"),
+      ),
+    ).toEqual({ action: "SEND" });
+  });
+
   it("message d'annulation dû mais rendez-vous commencé → sauté", () => {
     expect(
       decideReminderDispatch(
