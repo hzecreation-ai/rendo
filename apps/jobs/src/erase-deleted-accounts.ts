@@ -10,7 +10,8 @@
 // erreur (code de sortie non nul). Le compte reste demandé et sera repris au passage suivant.
 //
 // Codes WhatsApp en attente (BUG-019) : rangés sous une empreinte calculée avec `BETTER_AUTH_SECRET` ; la tâche
-// planifiée a donc besoin de la **même** variable que le site (`render.yaml`, bloc `rendo-recette-jobs`).
+// planifiée a donc besoin de la **même** variable que le site (`render.yaml`, bloc `rendo-recette-jobs`). Elle est
+// vérifiée au démarrage de la tâche (`job-environment.ts`, BUG-022) : la clé locale de repli ne sert qu'aux tests.
 import {
   type DbClient,
   type HashVerificationIdentifier,
