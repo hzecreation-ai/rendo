@@ -95,7 +95,7 @@ export default async function AddClientPhonePage() {
         </h1>
       </header>
       <main className="flex flex-1 flex-col bg-surface min-[36em]:items-center min-[36em]:bg-transparent min-[36em]:px-5 min-[36em]:pt-8 min-[36em]:pb-12">
-        <div className="flex w-full flex-col gap-5 px-5 pt-6 pb-8 [overflow-wrap:anywhere] min-[36em]:max-w-[30rem] min-[36em]:rounded-card min-[36em]:border min-[36em]:border-border min-[36em]:bg-surface min-[36em]:px-8 min-[36em]:pt-8 min-[36em]:shadow-card">
+        <div className="flex w-full flex-col gap-5 px-[min(1.25rem,20px)] pt-6 pb-8 [overflow-wrap:anywhere] min-[36em]:max-w-[30rem] min-[36em]:rounded-card min-[36em]:border min-[36em]:border-border min-[36em]:bg-surface min-[36em]:px-8 min-[36em]:pt-8 min-[36em]:shadow-card">
           <WhatsAppCodeForm
             action={addClientPhoneAction}
             labels={labels}

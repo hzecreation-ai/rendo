@@ -89,7 +89,7 @@ export default async function AddEmailPage() {
           </h1>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-[30rem] flex-1 flex-col px-5 pt-6 pb-8 [overflow-wrap:anywhere] min-[36em]:px-0">
+      <main className="mx-auto flex w-full max-w-[30rem] flex-1 flex-col px-[min(1.25rem,20px)] pt-6 pb-8 [overflow-wrap:anywhere] min-[36em]:px-0">
         {/* Formulaire commun avec C6 (ticket 055) ; le titre de l'écran (`h1`) est dans la barre du haut. */}
         <EmailCodeForm
           action={addEmailAction}

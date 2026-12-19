@@ -332,7 +332,7 @@ export function ProfileForm({
     <div className="flex flex-1 flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,32.5rem)_20rem] min-[56em]:items-start min-[56em]:justify-center min-[56em]:gap-14 min-[56em]:px-10 min-[56em]:pt-10 min-[56em]:pb-14">
       <main className="flex min-w-0 flex-1 flex-col">
         {state.emailProof && labels.emailProof ? (
-          <div className="flex flex-1 flex-col px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
+          <div className="flex flex-1 flex-col px-[min(1rem,16px)] pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
             <EmailCodeStep
               state={state.emailProof.code}
               formAction={formAction}
@@ -348,7 +348,7 @@ export function ProfileForm({
             />
           </div>
         ) : state.phoneProof?.step === "code" && labels.phoneProof ? (
-          <div className="flex flex-1 flex-col px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
+          <div className="flex flex-1 flex-col px-[min(1rem,16px)] pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
             <WhatsAppCodeFormView
               state={state.phoneProof.code}
               formAction={formAction}
@@ -367,7 +367,7 @@ export function ProfileForm({
           </div>
         ) : state.phoneProof?.step === "paused" && labels.phoneProof ? (
           <>
-            <div className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
+            <div className="flex flex-1 flex-col gap-6 px-[min(1rem,16px)] pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
               <h1 className="font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] min-[56em]:text-title-lg">
                 {labels.title}
               </h1>
@@ -383,7 +383,7 @@ export function ProfileForm({
             </div>
             <div
               className={[
-                "border-t border-border bg-surface px-4 pt-3 pb-4",
+                "border-t border-border bg-surface px-[min(1rem,16px)] pt-3 pb-4",
                 isBarSticky ? "sticky bottom-0" : "",
                 "min-[56em]:static! min-[56em]:flex min-[56em]:justify-end min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:px-0",
               ].join(" ")}
@@ -407,7 +407,7 @@ export function ProfileForm({
             {Object.entries(hiddenFields).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}
-            <div className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
+            <div className="flex flex-1 flex-col gap-6 px-[min(1rem,16px)] pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
               <div className="flex flex-col gap-2">
                 <h1
                   ref={titleRef}
@@ -583,7 +583,7 @@ export function ProfileForm({
               à la fin du formulaire, alignée à la fin de la ligne. */}
             <div
               className={[
-                "border-t border-border bg-surface px-4 pt-3 pb-4",
+                "border-t border-border bg-surface px-[min(1rem,16px)] pt-3 pb-4",
                 isBarSticky ? "sticky bottom-0" : "",
                 "min-[56em]:static! min-[56em]:flex min-[56em]:justify-end min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:px-0",
               ].join(" ")}

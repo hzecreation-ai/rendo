@@ -1,6 +1,6 @@
 # BUG-021 — C6 : à 320 px avec la police à 200 %, l'encadré d'erreur est si étroit que les mots se coupent au milieu
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Gravité** : mineure (rien ne déborde et tout reste lisible, mais la lecture est hachée ; accessibilité de niveau « courant », cas extrême)
 - **Trouvé le** : 19/12/2026, par la QA du ticket 027-f (signalé par le développeur, vu sur ses captures)
 - **Tickets liés** : 027-a (écran C6, composant `Message`), 027-f (encadré 4g « après coup »), BUG-020 (même largeur extrême, champ du code)
@@ -80,12 +80,41 @@ Sur P2 et P9 (marges `px-4`), (c) donne 256 px.
 3. Contre-épreuve : avec l'ancien `Message` remis par-dessus, le critère 1 est rouge (fr et ar).
 4. Captures 320 px / 200 % fr et ar, et 360 px police normale, avant et après, à faire valider par le porteur (changement visible).
 
+### Réalisation (19/12/2026, développeur)
+Règle du designer appliquée telle quelle.
+- **`Message`** : racine `@container/message` avec `px-[min(0.875rem,14px)]` et `py-3`, sans `flex` ; enfant unique `flex items-start gap-[min(0.625rem,10px)] @max-[15rem]/message:flex-col @max-[15rem]/message:gap-1` ; icône `mt-[0.15em] @max-[15rem]/message:mt-0` ; colonne `min-w-0` inchangée. Pas de `[overflow-wrap:anywhere]` ajouté (laissé sur les conteneurs des pages).
+- **Marges des écrans, sur téléphone seulement** : `px-5` → `px-[min(1.25rem,20px)]` sur C6 (bloc principal et pied), `ajouter-numero`, `ajouter-adresse` ; `px-4` → `px-[min(1rem,16px)]` sur `mes-rendez-vous` (colonne, ligne 99), P2 (`profile-form.tsx` : quatre blocs et deux barres du bas), P9. Marges d'ordinateur et en-têtes inchangés.
+- **P1** concerné : son `main` (`pro/connexion/page.tsx`, `px-5`) contient les encadrés du formulaire → `px-[min(1.25rem,20px)]`.
+- **Parents qui rétrécissent** : relu chaque usage de `Message`. Un seul cas : l'agenda (`agenda-screen.tsx`, encadré « période non chargée » dans une colonne `items-start`, à côté du bouton « Réessayer ») → l'encadré est enveloppé dans un `div` `w-full`. `delete-client-controls.tsx` garde son `[&>div]:px-2` sous 20 em (plus précis que la classe plafonnée : il s'applique toujours).
+- CSS produit vérifié : `@container message not (min-width:15rem)` et `padding-inline:min(.875rem,14px)`.
+
+**Points d'attention pour la revue**
+- Le test « police normale » compare des valeurs fixes (20/16 px, 14 px, 10 px, icône à côté), et la contre-épreuve montre que develop donne les mêmes. Seules les largeurs 320 et 360 px sont testées, pas 412 ni 1 280 px. Sur ordinateur, les classes d'ordinateur (`min-[36em]:px-8`…) priment comme avant.
+- L'aide de mesure `e2e/tests/support/message-layout.ts` repère l'icône (premier `svg`) et la colonne (son voisin) sans dépendre de l'imbrication. C'est ce qui permet à la contre-épreuve de mesurer l'ancien `Message`. Un mot tient sur une ligne si les hauts de ses rectangles diffèrent de moins d'une demi-hauteur de rectangle.
+- **Non vérifié sur l'appareil de test** (téléphone du porteur, police au maximum).
+
 ## Tests
+- **Nouveaux e2e** (Chromium et WebKit, téléphone et ordinateur, fr et ar), décrits par `BUG-021` :
+  - à 320 px et 200 %, aucun mot coupé, colonne ≥ mot le plus long, icône au-dessus et au début de la ligne. Écrans : C6 encadré 4g et « hors ligne » (`numero-sans-whatsapp.spec.ts`), C6 « envoi suspendu » (`compte-client-email.spec.ts`), P2 « codes suspendus » (`preuve-du-numero.spec.ts`), P9 « codes suspendus » (`reglages-whatsapp.spec.ts`) et P1 « hors ligne » (`pro-connexion.spec.ts`). Marges de l'écran plafonnées : 20 px sur C6 et P1, 16 px sur P2 et P9 ;
+  - à 320 et 360 px avec la police normale (C6 4g) et à 360 px (P2, P9) : icône à côté, marges de l'écran 20/16 px, marges intérieures 14 px, écart 10 px.
+- **Contre-épreuve** (worktree jetable de develop + nouveaux tests) : **48 échecs sur 48** à 200 %, en fr et en ar. Exemples : « WhatsApp. », « الإلكتروني. », « connexion, », « demanderons » coupés ; colonne de 122,5 px. Les **32 tests en police normale sont verts** : même disposition que develop.
+- `pnpm check` vert : domain 580, web 1 193, db 335, integrations 166, i18n 215, jobs 56, tests de la racine du dépôt 94 ; format, lint, types et build OK.
+- e2e `numero-sans-whatsapp compte-client mes-rendez-vous ajouter-adresse preuve-du-numero votre-profil reglages-whatsapp pro-connexion` (`E2E_PORT=3961`) : **641 réussis, 15 sautés, 0 échec**. Après la correction de l'aide de mesure, les 80 tests `BUG-021` ont été rejoués : **80/80**.
+- Captures avant/après (non versionnées) dans `docs/captures/BUG-021/avant/` et `docs/captures/BUG-021/apres/`. Elles couvrent C6 4g et P2 « codes suspendus », en fr et en ar, à 320 px et 200 % et à 360 px avec la police normale. Elles sont produites par `captures-bug021.spec.ts` (avec `CAPTURES_DIR`). **À faire valider par le porteur.**
 
 ## Comment tester
-- Test ciblé : `E2E_PORT=3841 pnpm --filter @rdv/e2e test:e2e numero-sans-whatsapp`
+- Tests ciblés : `E2E_PORT=3841 pnpm --filter @rdv/e2e test:e2e numero-sans-whatsapp compte-client-email preuve-du-numero reglages-whatsapp pro-connexion --grep BUG-021`
 - Sur l'appareil de test : police du téléphone au maximum, C6, second temps, encadré 4g.
 
 ## Fichiers modifiés
+- `apps/web/src/components/ui/message.tsx`
+- `apps/web/src/app/(app)/(produit)/connexion/page.tsx` (C6)
+- `apps/web/src/app/(app)/(produit)/mes-rendez-vous/page.tsx`, `ajouter-numero/page.tsx`, `ajouter-adresse/page.tsx` (C7)
+- `apps/web/src/app/(app)/(produit)/pro/connexion/page.tsx` (P1)
+- `apps/web/src/app/(app)/pro/(espace)/profil/profile-form.tsx` (P2)
+- `apps/web/src/app/(app)/pro/(espace)/reglages/whatsapp/page.tsx` (P9)
+- `apps/web/src/app/(app)/pro/(espace)/(menu)/agenda-screen.tsx` (`w-full` autour d'un encadré)
+- `e2e/tests/support/message-layout.ts` (nouveau), `e2e/tests/captures-bug021.spec.ts` (nouveau)
+- `e2e/tests/numero-sans-whatsapp.spec.ts`, `compte-client-email.spec.ts`, `preuve-du-numero.spec.ts`, `reglages-whatsapp.spec.ts`, `pro-connexion.spec.ts`
 
 ## Revue + QA (JJ/MM/AAAA)
