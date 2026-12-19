@@ -1,6 +1,6 @@
 # Ticket 040-b — Le professionnel entre par un code WhatsApp (P1) ; adresse e-mail prouvée sur P2
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #104)
 - **Taille** : M
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -18,7 +18,7 @@ Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : sur P1, le professionnel peu
 ## Critères d'acceptation
 - [ ] CA1 — **Interrupteur** : faux → P1 comme aux tickets 008 et 013 (test) ; vrai → CA2 à CA7.
 - [ ] CA2 — **P1, une action principale** : « Continuer avec Google » reste l'action principale ; en dessous, **un seul** formulaire de code à la fois : e-mail par défaut (comme 008), avec un lien « Recevoir plutôt un code sur WhatsApp » qui le remplace par le champ du numéro et le bouton « Recevoir un code sur WhatsApp » (et un lien de retour vers l'e-mail). Jamais deux boutons de code côte à côte. Sans Google, le bouton du formulaire affiché devient le bouton principal plein (comme la planche 2d). Bascule sans recharger ni perdre la saisie ; au clavier, focus dans le nouveau champ, annoncée au lecteur d'écran.
-- [ ] CA3 — **Numéro** : normalisé par `parseProMobile` (ticket 009) avant tout envoi ; mobile marocain seulement ; champ `type="tel"`, `inputmode="tel"`, `autocomplete="tel"`, `dir="ltr"`, préfixe `+212` affiché. Code : mêmes règles et même code que 027-a ; `UsageEvent` `WA_AUTH` (`professionalId` si le compte a un espace professionnel, vide sinon) ; compteurs communs (040-a, CA7).
+- [ ] CA3 — **Numéro** : normalisé par `parseProMobile` (ticket 009) avant tout envoi ; mobile marocain seulement ; champ `type="tel"`, `inputmode="tel"`, `autocomplete="tel-national"` (corrigé par la recette PO du 19/12/2026 : `tel` à l'origine), `dir="ltr"`, préfixe `+212` affiché. Code : mêmes règles et même code que 027-a ; `UsageEvent` `WA_AUTH` (`professionalId` si le compte a un espace professionnel, vide sinon) ; compteurs communs (040-a, CA7).
 - [ ] CA4 — **Rattachement** (Better Auth cherche par `User.phoneNumber`, donc par numéro **prouvé** seulement) : numéro prouvé d'un compte avec espace professionnel → agenda (ou P2 s'il manque l'adresse) ; numéro prouvé d'un compte sans espace professionnel (compte client) → P2 ; numéro inconnu → compte neuf (adresse provisoire `u-<uuid>@rendo.invalid`, nom vide, numéro prouvé) → P2. Un numéro seulement **déclaré** par un professionnel n'ouvre jamais son compte : il est traité comme inconnu, et la déclaration est effacée (« la preuve l'emporte », 040-a CA4). Tests des quatre cas.
 - [ ] CA5 — **Adresse sur P2** (compte sans adresse prouvée) : champ « Votre adresse e-mail » sur P2, prouvé par un code e-mail au second temps de l'écran, par `attachProvenEmail` (027-e) : adresse déjà prise → `…emailTaken`, **aucun code envoyé** (Better Auth répondrait « succès » sans rien envoyer) ; à la réussite, `User.email` = adresse, `emailVerified` = vrai, et l'adresse provisoire disparaît. Ensuite, le code par e-mail et Google ouvrent ce même compte (test). L'adresse provisoire n'est **jamais** affichée, et `EmailSender` refuse d'écrire à une adresse en `.invalid` (test).
 - [ ] CA6 — **Pas de SMS** : si le numéro n'a pas WhatsApp ou si le code n'arrive pas, l'écran du code propose « Recevoir plutôt un code par e-mail ».
@@ -42,7 +42,7 @@ Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : sur P1, le professionnel peu
 ## Textes exacts
 Fixés par le PO avant le développement (fr, ar, vouvoiement) ; arabe relu par un locuteur natif.
 
-Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle avant la fusion.**
+Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle**, en une seule fois avec tous les textes de l'étape 9, avant le 027-z et le 040-z (décision 55 du 2026-12-19) ; cette relecture ne bloque pas la fusion de ce ticket, l'écran restant caché (`PRO_WHATSAPP_LOGIN_VISIBLE` éteint).
 
 **P1.** Repris du jeu commun `authCode.*` (fiche 027-a), sans copie : `useWhatsApp`, `useEmail`, `switchedToWhatsApp`, `switchedToEmail`, `phoneLabel`, `sendWhatsApp`, `sendEmail`, `title`, `sentToPhone`, `sentToEmail`, `hintWhatsApp`, `hintEmail`, `label`, `submit`, `signingIn`, `resend`, `resent`, `changePhone`, `changeEmail`, `notReceivedUseEmail`, et les erreurs `emptyPhone`, `emptyEmail`, `invalidEmail`, `emptyCode`, `wrongCode`, `expiredCode`, `tooManyAttempts`, `tooManyRequests`, `sendFailed`, `noWhatsApp`, `codesPausedUseEmail`. Erreurs de forme du numéro : `proProfile.error.invalidPhone` et `.notMoroccanMobile` (existants). P1 passe ainsi à `authCode.*` pour l'e-mail aussi ; les anciennes clés `proLogin.sendCode`, `.sending`, `.code.*`, `.codeLabel`, `.validate`, `.signingIn`, `.resend`, `.resent`, `.changeEmail`, `.emailLabel`, `.error.*` sont alors retirées (textes identiques, sauf `tooManyRequests` et `emptyCode`, voir 027-a).
 
@@ -235,6 +235,40 @@ Mineur :
 - Relecture native de l'arabe de `proLogin.phoneHint` et `proProfile.emailHint` : à faire avant la fusion (fiche).
 - Suite e2e complète : non lancée (consigne).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette faite **sur dossier** : lecture de la fiche, des fichiers de textes `packages/i18n/src/messages/{fr,ar}/`, des maquettes `p1-connexion-whatsapp.md`, `p2-preuve-du-numero.md` et `p2-votre-profil.md`, et des captures `docs/captures/040-b/` (validées par le porteur le 19/12/2026). **Non vérifié sur l'appareil de test** (téléphone Android, vrai WhatsApp) : l'essai réel est prévu au 040-z (CA2). Les réserves ne bloquent pas la fusion ; elles sont reportées au 040-z et au 013.
+
+### 1. Textes fr et ar
+- `proLogin.phoneHint` : fr « Un mobile marocain, qui commence par 06 ou 07. », ar « رقم هاتف محمول مغربي يبدأ بـ 06 أو 07. » : **conformes** à la fiche, mot pour mot.
+- `proProfile.emailHint` : fr « Elle sert à vous connecter. Vos clients ne la voient pas. », ar « يُستعمل لتسجيل دخولكم. لا يراه زبائنكم. » : **conformes**. L'accord au masculin en arabe est juste (البريد الإلكتروني est masculin), comme pour l'aide du numéro.
+- Jeu commun `authCode.*` : textes conformes à la fiche 027-a (contrôle par sondage des clés lues par P1 et P2, et contrôle des clés de `packages/i18n` vert d'après la QA). Aucune ancienne clé `proLogin.*` retirée n'est encore lue.
+- Vouvoiement partout, en fr comme en ar (formes en ـوا / ـكم) : conforme à `CLAUDE.md`, partie « Ton ».
+
+### 2. P1 interrupteur éteint : deux textes qui changent (question de l'architecte, point 3)
+**Confirmés tous les deux.**
+- `authCode.error.tooManyRequests` : « Trop de codes demandés. Réessayez un peu plus tard. » (ar « طلبتم رموزًا كثيرة. أعيدوا المحاولة لاحقًا. »). Le retrait de « dans un quart d'heure » est voulu (S-072) : la durée réelle dépend de la limite atteinte (par numéro, par adresse IP), on ne promet pas un délai qui peut être faux.
+- `authCode.error.emptyCode` : « Saisissez les 6 chiffres reçus. » (ar « أدخلوا الأرقام الستة التي وصلتكم. »). Le retrait de « par e-mail » est sans perte : le titre et la phrase `sentToEmail` disent déjà où le code est parti, et le même texte sert au code WhatsApp.
+- P1 et C6 disent enfin la même chose ; un seul jeu de clés, pas de ménage à faire au 040-z.
+
+### 3. Règles métier
+- **Numéro prouvé → son compte** : conforme (CA4, test d'intégration des quatre cas). Un compte avec espace pro va à l'agenda (ou P2 s'il manque l'adresse) ; un compte seulement client va sur P2, et n'atteint que P2 tant qu'il n'est pas prêt (garde, routes `/api/pro/…` en 403). C'est la symétrie voulue par la décision 34 : « via son mail ou tel, aucune différence ».
+- **Numéro inconnu → compte neuf → P2, déclaration d'un autre pro effacée** (« la preuve l'emporte », 040-a CA4, R14) : conforme, testé (compte de l'autre pro intact, seule sa déclaration non prouvée disparaît). Un numéro seulement déclaré n'ouvre jamais un compte : c'est la bonne protection contre la prise de compte par un numéro tapé par erreur ou par un tiers.
+- **`Professional` créé seulement au bon code e-mail** : conforme (condition 1 a de l'architecte, contre-épreuves du développeur et de la QA). Écart assumé avec la maquette P2 (partie 2.1 : « nom et métier enregistrés au premier Continuer ») : cette phrase vaut pour la preuve du **numéro** (040-a) ; pour l'**adresse** d'un compte entré par WhatsApp, la décision de l'architecte du 19/12/2026 l'emporte. Côté utilisateur, rien n'est à retaper : le nom et le métier restent dans le formulaire entre les deux temps.
+- **Adresse provisoire** jamais affichée ni écrite : conforme (CA5).
+- **Pas de SMS** ; sortie par e-mail au premier et au second temps : conforme (CA6).
+
+### 4. Points mineurs de la QA
+- **(a) `autocomplete="tel-national"`** : **on garde**, et la fiche est corrigée (CA3). Avec un « +212 » fixe devant le champ, le navigateur doit proposer le numéro sans indicatif (« 06… »), ce que `parseProMobile` accepte ; `tel` proposerait « +212 6… » et doublerait l'indicatif à l'écran. C'est aussi ce que dit la maquette P1 (partie 6) et le formulaire commun du 040-c.
+- **(b) « +212 » caché au lecteur d'écran (`aria-hidden`)** : **on garde, à ne pas corriger** (ni maintenant ni au 040-z), pour P1, P2 et P9. Raisons : la maquette P2 validée (`p2-votre-profil.md`, partie 6 : « l'étiquette et le message `notMoroccanMobile` suffisent ») et le 040-c ont déjà fait ce choix, et le formulaire est commun ; sur P1, l'aide `phoneHint` (« … qui commence par 06 ou 07 ») guide la saisie, et taper « 06… » est accepté. Faire lire « indicatif plus 212 » pousserait plutôt à retaper « 212 ». Seule la phrase de la maquette P1 (partie 6) est à aligner : reporté au 040-z (CA8, documentation seulement).
+- **(c) Icône « œil barré » sous l'adresse sur P2** : **au 040-z** (CA7), non bloquant. L'information est déjà dans le texte (« Vos clients ne la voient pas ») ; l'icône est décorative. Mais la maquette P2 s'en sert pour distinguer d'un coup d'œil ce qui est privé de ce qui est montré aux clients : à aligner sur l'aide du numéro, pour que les deux champs privés se ressemblent.
+
+### 5. Relecture de l'arabe
+Alignée sur la décision 55 : relecture par une personne de langue maternelle en une seule fois, avant le 027-z et le 040-z ; **ne bloque pas la fusion** (la phrase « avant la fusion » de « Textes exacts » est corrigée). Elle porte ici sur `proLogin.phoneHint` et `proProfile.emailHint`.
+
+### Réserves (non bloquantes)
+1. 040-z, CA7 : icône « œil barré » devant l'aide de l'adresse sur P2 (compte entré par WhatsApp), comme pour le numéro.
+2. 040-z, CA8 : aligner la maquette `p1-connexion-whatsapp.md` (partie 6) sur le choix « +212 » `aria-hidden`.
+3. 013 : tester que Google ouvre le compte né sur P1 par WhatsApp une fois son adresse prouvée sur P2 (CA5 de ce ticket, non testé faute de 013). Ligne ajoutée à la fiche 013.
 
 ## PR
