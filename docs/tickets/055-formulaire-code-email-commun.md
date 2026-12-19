@@ -1,6 +1,6 @@
 # Ticket 055 — Un seul formulaire « adresse puis code e-mail »
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #106)
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : aucun (suite de la revue + QA et de la recette PO du 027-e)
