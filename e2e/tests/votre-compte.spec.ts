@@ -36,6 +36,7 @@ const TEXT = {
     loginTitle: "Pour vous connecter",
     loginEmail: "Adresse e-mail",
     loginPhone: "Numéro WhatsApp",
+    unverified: "Pas encore vérifié",
     loginPrivate: "Vos clients ne les voient pas.",
     accountRow: "Votre compte",
     accountLabel: (name: string) => new RegExp(`^${name} ?, votre compte$`),
@@ -59,6 +60,7 @@ const TEXT = {
     loginTitle: "لتسجيل دخولكم",
     loginEmail: "البريد الإلكتروني",
     loginPhone: "رقم واتساب",
+    unverified: "لم يتم التحقق منه بعد",
     loginPrivate: "لا يراهما زبائنكم.",
     accountRow: "حسابكم",
     accountLabel: (name: string) => new RegExp(`^${name} ?، حسابكم$`),
@@ -151,7 +153,11 @@ for (const locale of ["fr", "ar"] as const) {
       // Ce qui sert à se connecter : en lecture seule, de gauche à droite.
       const login = page.getByRole("region", { name: t.loginTitle });
       await expect(login.locator("dt")).toHaveText([t.loginEmail, t.loginPhone]);
-      await expect(login.locator("dd")).toHaveText([email, groupedPhone(phone)]);
+      await expect(login.locator("dd").first()).toHaveText(email);
+      await expect(login.locator("dd bdi")).toHaveText(groupedPhone(phone));
+      await expect(login.locator("dd bdi")).toHaveAttribute("dir", "ltr");
+      // Ticket 040-c, CA4 bis : numéro seulement déclaré sur P2 → « Pas encore vérifié », sans bouton.
+      await expect(login.locator("dd").nth(1)).toContainText(t.unverified);
       await expect(login.locator("dd").first()).toHaveAttribute("dir", "ltr");
       await expect(login).toContainText(t.loginPrivate);
       await expect(login.locator("input, button, a")).toHaveCount(0);

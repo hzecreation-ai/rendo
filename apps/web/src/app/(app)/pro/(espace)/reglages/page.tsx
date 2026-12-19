@@ -1,3 +1,4 @@
+import { formatClientPhone } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -7,8 +8,10 @@ import {
   PRO_NOTIFICATIONS_PATH,
   PRO_SETTINGS_SLOTS_PATH,
   PRO_THEME_PATH,
+  PRO_WHATSAPP_LOGIN_PATH,
 } from "../../../../../auth/paths";
 import {
+  ChatIcon,
   ClockIcon,
   LinkIcon,
   LogoutIcon,
@@ -28,7 +31,9 @@ import {
   settingsNoticeOf,
 } from "../../../../../pro-settings/settings-flow";
 import { siteOrigin } from "../../../../../seo/site";
+import { isProWhatsAppLoginVisible } from "../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../server/pro-guard";
+import { readProLoginPhone } from "../../../../../server/pro-login-phone";
 import { readPushPublicKey } from "../../../../../server/push/push-setup";
 import { SignOutForm } from "../sign-out-form";
 import { ProMenuFrame } from "../menu-frame";
@@ -98,6 +103,10 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
   const otherLocale = otherLocaleOf(locale);
   const notice = settingsNoticeOf(query[SAVED_PARAM]);
   const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), professional.slug));
+  // Ticket 040-c : ligne « Connexion par WhatsApp », seulement avec l'interrupteur allumé.
+  const loginPhone = isProWhatsAppLoginVisible()
+    ? await readProLoginPhone(user.id, professional.declaredPhoneE164)
+    : null;
 
   return (
     <ProMenuFrame current="settings">
@@ -113,6 +122,9 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
           </SettingsSavedNotice>
         ) : null}
         {notice === "accountSaved" ? <SettingsSavedNotice>{tAccount("saved")}</SettingsSavedNotice> : null}
+        {notice === "phoneChanged" ? (
+          <SettingsSavedNotice>{t("whatsAppLogin.changed")}</SettingsSavedNotice>
+        ) : null}
 
         <SettingsGroup id="settings-activity" title={t("group.activity")}>
           <li>
@@ -177,6 +189,23 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
                   blocked: t("notifications.state.blocked"),
                   unavailable: t("notifications.state.unavailable"),
                 }}
+              />
+            </li>
+          ) : null}
+          {loginPhone ? (
+            <li>
+              {/* Ticket 040-c : numéro en entier (S-071), de gauche à droite même en arabe. */}
+              <SettingsRow
+                href={PRO_WHATSAPP_LOGIN_PATH}
+                Icon={ChatIcon}
+                label={t("whatsAppLogin.title")}
+                value={
+                  loginPhone.phoneE164 ? (
+                    <bdi dir="ltr" className="tabular-nums">
+                      {formatClientPhone(loginPhone.phoneE164)}
+                    </bdi>
+                  ) : undefined
+                }
               />
             </li>
           ) : null}

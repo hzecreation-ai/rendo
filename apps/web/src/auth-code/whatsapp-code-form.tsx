@@ -21,6 +21,7 @@ import {
   type WhatsAppCodeError,
   type WhatsAppCodeFormState,
   type WhatsAppCodeIntent,
+  type WhatsAppCodeScreenError,
   initialWhatsAppCodeState,
 } from "./whatsapp-code-state";
 
@@ -45,7 +46,9 @@ export interface WhatsAppCodeLabels {
   resent: string;
   changePhone: string;
   offline: string;
-  errors: Record<WhatsAppCodeError, string>;
+  /** Les erreurs propres à un écran (`WhatsAppCodeScreenError`) sont facultatives : à défaut, `invalidPhone`. */
+  errors: Record<Exclude<WhatsAppCodeError, WhatsAppCodeScreenError>, string> &
+    Partial<Record<WhatsAppCodeScreenError, string>>;
 }
 
 export type WhatsAppCodeAction = (
@@ -172,7 +175,8 @@ export function WhatsAppCodeForm({
     state.error && WHATSAPP_CODE_BOX_ERRORS.includes(state.error as WhatsAppCodeBoxError)
       ? state.error
       : undefined;
-  const fieldError = state.error && !boxError ? labels.errors[state.error] : undefined;
+  const fieldError =
+    state.error && !boxError ? (labels.errors[state.error] ?? labels.errors.invalidPhone) : undefined;
   const isSending = isPending && (pendingIntent === "send" || pendingIntent === "resend");
   const isSigningIn = isPending && pendingIntent === "verify";
   const ids = {

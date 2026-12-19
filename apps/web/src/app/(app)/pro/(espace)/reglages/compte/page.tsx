@@ -9,7 +9,7 @@ import {
 import { isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { PRO_ACCOUNT_PATH, PRO_SETTINGS_PATH } from "../../../../../../auth/paths";
+import { PRO_ACCOUNT_PATH, PRO_SETTINGS_PATH, PRO_WHATSAPP_LOGIN_PATH } from "../../../../../../auth/paths";
 import { CalendarIcon, ChatIcon, ClockIcon, TrashIcon } from "../../../../../../components/ui/icons";
 import type { AccountFormState } from "../../../../../../pro-account/account-flow";
 import { bookingLinkOf, displayedLinkOf, splitAroundLink } from "../../../../../../pro-link/booking-link";
@@ -23,8 +23,9 @@ import {
 import { withParam } from "../../../../../../pro-appointment/pro-appointment-flow";
 import { COUNT_MARKER, MAX_MARKER } from "../../../../../../pro-profile/counter-template";
 import { siteOrigin } from "../../../../../../seo/site";
-import { areRemindersVisible } from "../../../../../../server/feature-flags";
+import { areRemindersVisible, isProWhatsAppLoginVisible } from "../../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
+import { readProLoginPhone } from "../../../../../../server/pro-login-phone";
 import { ProMenuFrame } from "../../menu-frame";
 import { type AccountLabels, AccountForm } from "./account-form";
 import { deleteAccountAction } from "./actions";
@@ -74,6 +75,7 @@ export default async function ProAccountPage({ searchParams }: { searchParams: S
     getTranslations("common"),
     getTranslations("proSettings"),
   ]);
+  const loginPhone = await readProLoginPhone(user.id, professional.declaredPhoneE164);
   const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), professional.slug));
 
   // Champs : les clés de P2, un seul texte et une seule règle (fiche du ticket, « Textes exacts »).
@@ -96,6 +98,9 @@ export default async function ProAccountPage({ searchParams }: { searchParams: S
     loginEmail: t("login.email"),
     loginPhone: t("login.phone"),
     loginPrivate: t("login.private"),
+    loginChange: t("login.change"),
+    loginChangeLabel: t("login.changeLabel"),
+    loginUnverified: t("login.unverified"),
     errors: {
       nameRequired: tProfile("error.nameRequired"),
       nameTooShort: tProfile("error.nameTooShort", { min: DISPLAY_NAME_MIN_LENGTH }),
@@ -158,8 +163,12 @@ export default async function ProAccountPage({ searchParams }: { searchParams: S
         backHref={PRO_SETTINGS_PATH}
         login={{
           email: user.email,
-          // Numéro saisi sur P2 (ticket 009) ; le numéro prouvé par un code WhatsApp viendra avec l'étape 9.
-          phone: professional.declaredPhoneE164 ? formatClientPhone(professional.declaredPhoneE164) : null,
+          // Ticket 040-c : le numéro prouvé, sinon le numéro déclaré sur P2 (ticket 009), « Pas encore vérifié »
+          // (CA4 bis). « Changer » mène au sous-écran des Réglages, seulement avec l'interrupteur et un numéro prouvé.
+          phone: loginPhone.phoneE164 ? formatClientPhone(loginPhone.phoneE164) : null,
+          isPhoneProven: loginPhone.isProven,
+          changePhoneHref:
+            isProWhatsAppLoginVisible() && loginPhone.isProven ? PRO_WHATSAPP_LOGIN_PATH : null,
         }}
         deleteZone={
           <DeleteAccountControls

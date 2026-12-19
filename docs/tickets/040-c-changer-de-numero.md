@@ -1,6 +1,6 @@
 # Ticket 040-c — Le professionnel change de numéro WhatsApp (Réglages)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -76,16 +76,32 @@ Aucune.
 
 - 2026-12-19, architecte (maquettes de l'étape 9) : adresse **`/pro/reglages/whatsapp`** confirmée (`pro/(espace)/reglages/whatsapp/`, constante `PRO_WHATSAPP_LOGIN_PATH` dans `apps/web/src/auth/paths.ts`) ; ligne de P9 et lien « Changer » de P11 par `ProgressLink` ; l'ancien numéro reste valable jusqu'au bon code sur le nouveau (`verify` avec `updatePhoneNumber`) ; les sessions ouvertes ne sont pas fermées. Écran du code commun de 027-a.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Branche partie de `feature/027-d-compte-client-email` (PR #101), pas de `develop`.
+
+- **CA1** : `isProWhatsAppLoginVisible()` (copie **à l'identique** du bloc de 040-a dans `feature-flags.ts` et son test, pour une fusion sans conflit). Éteint : pas de ligne dans P9, pas de « Changer » dans P11, page et action → `notFound()`.
+- **CA2** : sous-écran `/pro/reglages/whatsapp` (`PRO_WHATSAPP_LOGIN_PATH`), trois temps sur la même adresse : numéro actuel en entier (`<bdi dir="ltr">`) + « Changer de numéro » à contour ; nouveau numéro (écran du code commun `WhatsAppCodeForm`) + « Garder mon numéro » (rend le focus au bouton) ; code reçu sur le nouveau numéro. Sans JavaScript : `?changer` ouvre le deuxième temps. Ligne de P9 dans « Préférences » (entre Notifications et Confidentialité), par `ProgressLink`.
+- **CA3** : moteur `attachProvenPhoneDriver` (027-d), réutilisé tel quel ; au bon code, Better Auth remplace `User.phoneNumber` (`updatePhoneNumber`) et le crochet existant `user.update.after` → `syncClientAccountLinks` détache les fiches de l'ancien numéro, relie celles du nouveau et efface la déclaration identique d'un autre pro (« la preuve l'emporte », déjà dans 027-a : rien à écrire de plus). L'ancien numéro reste valable jusqu'au bon code ; les sessions ne sont pas fermées. Retour à P9 `?enregistre=whatsapp`, message `…changed` en `role="status"` avec le focus.
+- **CA4** : `runWhatsAppLoginStep` (`pro-settings/whatsapp-login-flow.ts`) contrôle le numéro **avant** tout envoi (vide, forme, `notMoroccanMobile`, `samePhone`), y compris sur « Recevoir un nouveau code » (numéro venu du navigateur). Numéro prouvé par un autre compte : refus de `attachProvenPhone`, aucun code, aucun plafond consommé. Limites, plafonds, `WA_AUTH` : ceux de 027-a/027-d. Aucun numéro écrit dans les journaux par ce ticket.
+- **CA4 bis** : carte « Pour vous connecter » de P11 : numéro prouvé, sinon numéro déclaré avec « Pas encore vérifié » (sans bouton) ; lien « Changer » (lu « Changer de numéro WhatsApp ») seulement avec l'interrupteur et un numéro prouvé.
 
 ### Fichiers modifiés
+- Nouveaux : `apps/web/src/app/(app)/pro/(espace)/reglages/whatsapp/{page.tsx,actions.ts,whatsapp-login-panel.tsx}`, `apps/web/src/pro-settings/whatsapp-login-flow.ts` (+ `.test.ts`, `whatsapp-login.int.test.ts`), `apps/web/src/server/pro-login-phone.ts`, `e2e/tests/reglages-whatsapp.spec.ts`, `e2e/tests/captures-040c.spec.ts`.
+- Modifiés : `reglages/page.tsx` (ligne + message), `reglages/compte/{page.tsx,account-form.tsx}` (CA4 bis), `auth/paths.ts`, `pro-settings/settings-flow.ts` (+ test), `auth-code/whatsapp-code-state.ts` et `whatsapp-code-form.tsx` (deux erreurs propres à un écran, facultatives pour les autres), `server/feature-flags.ts` (+ test), `e2e/playwright.config.ts` (serveurs de 040-a, à l'identique), `e2e/tests/votre-compte.spec.ts` (mention « Pas encore vérifié »), textes `proSettings.whatsAppLogin.*` et `proAccount.login.{change,changeLabel,unverified}` en fr et ar.
 
 ### Comment tester
-1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé :
-3. Sur l'appareil de test :
+1. `pnpm check` : vert (2 422 tests unitaires et d'intégration, build). e2e liés : `E2E_PORT=3881 pnpm --filter @rdv/e2e test:e2e reglages-whatsapp reglages.spec votre-compte pro-connexion` → 369 réussis, 23 sautés (sautés d'autres fichiers), dont `reglages-whatsapp` sur les 4 projets `-pro-whatsapp` et le test « interrupteur éteint » sur les 4 projets du premier serveur.
+2. Test ciblé : `pnpm --filter @rdv/web test whatsapp-login` (unitaire + intégration : changement, ancien numéro qui n'ouvre plus le compte, nouveau qui l'ouvre, fiches détachées et reliées, déclaration effacée, `phoneTaken` sans code, `samePhone`, fixe, code faux).
+3. Captures : `CAPTURES_DIR=… E2E_PORT=3881 pnpm --filter @rdv/e2e exec playwright test captures-040c --project=chromium-phone-pro-whatsapp --project=chromium-desktop-pro-whatsapp` → `docs/captures/040-c/` (non versionné) : 42 images, fr et ar, téléphone, ordinateur, 320 px à 200 %, trois thèmes répartis.
+4. Sur l'appareil de test : **non vérifié sur appareil**.
 
 ### Points d'attention pour la revue
+- **Raccord avec 040-a au merge** : `feature-flags.ts` (+ test) et `playwright.config.ts` sont des copies exactes de 040-a (fusion propre attendue). `server/pro-login-phone.ts` lit le numéro prouvé par `forClientAccount(...).getAccountSummary()` ; 040-a ajoute `ProAccount.provenPhoneE164`, à utiliser à la place après fusion. 040-a remplace dans `attachProvenPhone` `checkRequestLimits`/`consumeDailyCaps` par `checkSendLimits` et ajoute `CAP_REACHED` : ce ticket n'appelle que `attachProvenPhoneDriver`, sans dépendre de ces détails. Le propre numéro **déclaré** du pro n'est pas effacé ici quand il prouve un numéro (avant 040-a, un pro prêt peut n'avoir qu'un numéro déclaré) : `clearDeclaredPhone` de 040-a pourra être branché dans l'action si on le souhaite.
+- **Champ du nouveau numéro** : écran commun `WhatsAppCodeForm`, donc « +212 » pré-rempli et modifiable (comme C7), et non un préfixe fixe comme sur la maquette. Un préfixe fixe demanderait de modifier le formulaire commun, que 040-a refond (`WhatsAppCodeFormView`) : à reprendre après fusion si le designer y tient.
+- **CA4 bis** : la mention « Pas encore vérifié » s'affiche aussi interrupteur éteint (maquette : « tant que la vérification n'est pas allumée (local, recette) »), donc pour tous les pros actuels, qui n'ont qu'un numéro déclaré.
+- `docs/tests.md` non complété (fichier aussi touché par 040-a : à faire par la QA pour éviter un conflit).
+- Arabe à faire relire avant la fusion.
 
 ## Revue + QA (JJ/MM/AAAA)
 

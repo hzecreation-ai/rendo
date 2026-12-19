@@ -13,7 +13,10 @@
     "title": "Pour vous connecter",
     "email": "Adresse e-mail",
     "phone": "Numéro WhatsApp",
-    "private": "Vos clients ne les voient pas."
+    "private": "Vos clients ne les voient pas.",
+    "change": "Changer",
+    "changeLabel": "Changer de numéro WhatsApp",
+    "unverified": "Pas encore vérifié"
   },
   "delete": {
     "title": "Supprimer votre compte",

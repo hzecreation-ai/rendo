@@ -15,6 +15,7 @@ import { Button } from "../../../../../../components/ui/button";
 import { BackIcon, EyeOffIcon } from "../../../../../../components/ui/icons";
 import { Message } from "../../../../../../components/ui/message";
 import { WrappingTextField } from "../../../../../../components/ui/wrapping-text-field";
+import { ProgressLink } from "../../../../../../navigation/progress-link";
 // Types seulement : `account-flow.ts` est la logique du serveur.
 import type { AccountFormErrors, AccountFormState } from "../../../../../../pro-account/account-flow";
 import { fillCounter } from "../../../../../../pro-profile/counter-template";
@@ -54,6 +55,11 @@ export interface AccountLabels {
   loginEmail: string;
   loginPhone: string;
   loginPrivate: string;
+  /** Ticket 040-c : lien « Changer » (`proAccount.login.change`), lu `proAccount.login.changeLabel`. */
+  loginChange: string;
+  loginChangeLabel: string;
+  /** Ticket 040-c, CA4 bis : mention d'un numéro seulement déclaré (`proAccount.login.unverified`). */
+  loginUnverified: string;
   errors: Record<NonNullable<AccountFormErrors["displayName"] | AccountFormErrors["profession"]>, string>;
 }
 
@@ -62,6 +68,13 @@ export interface AccountLogin {
   email: string;
   /** Numéro groupé (« +212 6 61 23 45 67 »), ou `null` s'il n'y en a pas. */
   phone: string | null;
+  /** Numéro prouvé par un code WhatsApp ; sinon il porte la mention « Pas encore vérifié » (ticket 040-c, CA4 bis). */
+  isPhoneProven: boolean;
+  /**
+   * Adresse du sous-écran « Connexion par WhatsApp » (ticket 040-c), ou `null` : interrupteur éteint, ou numéro pas
+   * encore vérifié (sans bouton, maquette planche 5b).
+   */
+  changePhoneHref: string | null;
 }
 
 const FIELD_IDS = {
@@ -291,8 +304,22 @@ export function AccountForm({
             {login.phone ? (
               <div>
                 <dt className="text-message text-text-muted">{labels.loginPhone}</dt>
-                <dd dir="ltr" className="font-semibold tabular-nums [overflow-wrap:anywhere] rtl:text-end">
-                  {login.phone}
+                <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <bdi dir="ltr" className="font-semibold tabular-nums [overflow-wrap:anywhere]">
+                    {login.phone}
+                  </bdi>
+                  {login.isPhoneProven ? null : (
+                    <span className="text-small text-text-muted">{labels.loginUnverified}</span>
+                  )}
+                  {login.changePhoneHref ? (
+                    <ProgressLink
+                      href={login.changePhoneHref}
+                      aria-label={labels.loginChangeLabel}
+                      className="inline-flex min-h-12 items-center px-1 font-semibold text-primary-text underline underline-offset-[3px]"
+                    >
+                      {labels.loginChange}
+                    </ProgressLink>
+                  ) : null}
                 </dd>
               </div>
             ) : null}

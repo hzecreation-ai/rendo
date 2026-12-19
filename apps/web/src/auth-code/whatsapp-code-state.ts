@@ -7,7 +7,15 @@
  * Erreurs affichées sous un champ. `phoneTaken` : numéro déjà prouvé par un autre compte, quand on ajoute son numéro
  * (`attachProvenPhone`, ticket 027-d ; maquette C7, état 2d) ; jamais à la connexion.
  */
-export type WhatsAppCodeFieldError = "emptyPhone" | "invalidPhone" | "emptyCode" | "wrongCode" | "phoneTaken";
+export type WhatsAppCodeFieldError =
+  "emptyPhone" | "invalidPhone" | "emptyCode" | "wrongCode" | "phoneTaken" | WhatsAppCodeScreenError;
+
+/**
+ * Erreurs du numéro propres à un écran (ticket 040-c, « Changer de numéro » de P9) : `notMoroccanMobile` (règle du
+ * professionnel, `parseProMobile`) et `samePhone` (c'est déjà le numéro du compte). Rendues seulement par l'action de
+ * cet écran ; leur texte est facultatif pour les autres écrans (à défaut, celui de `invalidPhone`).
+ */
+export type WhatsAppCodeScreenError = "notMoroccanMobile" | "samePhone";
 
 /** Erreurs affichées en encadré. */
 export type WhatsAppCodeBoxError =
