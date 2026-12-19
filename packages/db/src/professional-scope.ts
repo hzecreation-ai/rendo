@@ -618,6 +618,16 @@ export function forProfessional(db: DbClient, professionalId: string) {
                 ...outcome,
                 ...(await cancelUpcomingForDeletion(tx, professionalId, professional.locale, now)),
               };
+              // Ticket 054 : plus aucun rappel pendant l'effacement, y compris ceux d'un rendez-vous déjà
+              // commencé (qui n'est pas annulé). Les messages d'annulation planifiés ci-dessus partent.
+              await tx.reminder.updateMany({
+                where: {
+                  appointment: { professionalId },
+                  kind: { in: ["DAY_BEFORE", "HOUR_BEFORE"] },
+                  status: "PLANNED",
+                },
+                data: { status: "SKIPPED", errorCode: null },
+              });
             }
             await tx.session.deleteMany({ where: { userId } });
             await tx.pushSubscription.deleteMany({ where: { userId } });
