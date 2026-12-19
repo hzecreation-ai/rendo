@@ -67,7 +67,7 @@ Aucune.
 
 ### Conditions de vérification
 - Cloisonnement : ✅ filtre `appointment: { professionalId }` ; le test vérifie qu'un rappel prévu d'un autre pro reste `PLANNED` (contre-épreuve ci-dessous).
-- Pros normaux : ✅ aucune requête de plus par rappel : `deletionRequestedAt` est lu dans la jointure déjà faite par `sendClaimedReminderForJob` ; valeur absente = faux, les 46 autres tests de la tâche restent verts.
+- Pros normaux : ✅ aucune requête de plus par rappel : `deletionRequestedAt` est lu dans la jointure déjà faite par `sendClaimedReminderForJob` ; valeur absente = faux, les 24 autres tests de `send-due-reminders.int.test.ts` restent verts.
 - Course demande / passage de la tâche (lecture du code) : ✅
   - demande validée avant la relecture sous verrou : le filet voit `deletionRequestedAt` (lecture faite après les verrous, en lecture validée) → sauté ;
   - envoi en cours (rappel verrouillé) : la mise à `SKIPPED` attend la fin (envoi WhatsApp borné à 10 s, transaction de la demande 30 s) puis réévalue la ligne : déjà `SENT`, elle n'est pas réécrite ; rappel seulement choisi (marque posée, pas encore verrouillé) : passé à `SKIPPED`, l'envoi le voit et ne fait rien (`null`).
