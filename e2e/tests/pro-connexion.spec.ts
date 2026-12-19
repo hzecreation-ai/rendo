@@ -238,6 +238,21 @@ test.describe("P1 en français", () => {
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
   });
 
+  // BUG-020 : à 320 px avec la police à 200 %, le code tapé ne tient pas dans son champ (il défile, début coupé).
+  // Désactivé tant que le bug est ouvert (échoue sur les 4 projets) ; à réactiver avec la correction.
+  test.fixme("BUG-020 : à 320 px avec la police à 200 %, les 6 chiffres du code tiennent dans leur champ", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(LOGIN_PATH);
+    await requestCode(page, uniqueEmail());
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    const code = page.getByLabel("Code à 6 chiffres");
+    await code.fill("888888");
+    const overflow = await code.evaluate((input) => input.scrollWidth - input.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+
   test("aucune violation d'accessibilité critique ou sérieuse (étapes 1 et 2)", async ({ page }) => {
     await page.goto(LOGIN_PATH);
     expect(await blockingAxeViolations(page)).toEqual([]);

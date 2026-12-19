@@ -343,6 +343,8 @@ describe("contournements (revue + QA)", () => {
     // Le compteur d'essais gardé avec le code ne dépasse jamais 3 (ou la ligne a disparu).
     const attempts = Number(row?.value.split(":")[1] ?? 3);
     expect(attempts).toBeLessThanOrEqual(3);
+    // Codes faux réécrits par le plugin : toujours sous l'empreinte, jamais sous le numéro (ADR 005, complément 3).
+    expect(await db.verification.count({ where: { identifier: { contains: phone.slice(1) } } })).toBe(0);
   });
 
   it("rejouer un code déjà utilisé : refusé, aucune seconde session", async () => {
