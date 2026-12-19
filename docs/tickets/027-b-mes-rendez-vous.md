@@ -1,6 +1,6 @@
 # Ticket 027-b — Le client retrouve tous ses rendez-vous (écran C7)
 
-- **Statut** : revue + QA verte (19/12/2026) ; recette PO à faire
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #97)
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -182,7 +182,18 @@ Mineur :
 ### Non vérifié
 - **Non vérifié sur appareil** (téléphone Android du porteur, iPhone) ; TalkBack / VoiceOver réels ; état « erreur de lecture » et encadré hors ligne de C7 en e2e ; relecture de l'arabe par une personne de langue maternelle (demandée avant la fusion) ; captures pas encore validées par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté.** Recette **sur dossier** (fiche, textes de `packages/i18n/src/messages/{fr,ar}/clientAppointments.json`, 24 captures de `docs/captures/027-b/`, maquette `c7-mes-rendez-vous.md`). **Non vérifié sur l'appareil de test** (téléphone Android du porteur, iPhone).
+
+1. **Textes** : les 19 clés `clientAppointments.*` sont mot pour mot celles du tableau « Textes exacts », en français et en arabe (titre d'onglet compris). Sur les captures : « Vos rendez-vous », « Heures du Maroc (GMT) » une seule fois, « À venir », « Passés », statuts, « Visio ouverte », « Votre compte », « Numéro WhatsApp », « Se déconnecter », état vide (phrase et aide) : conformes ; même chose en arabe (مواعيدكم، بتوقيت المغرب (GMT)، القادمة، السابقة، حسابكم، رقم واتساب، تسجيل الخروج). Règles de S-069 visibles : annulé à venir gardé à sa place, jour barré, « Annulé » non barré, pas de « Visio ouverte » sur un annulé ; jour en entier, jamais « aujourd'hui » ni « demain ».
+2. **Écarts avec la maquette, tranchés** :
+   - a. **Professionnel en cours de suppression : ses rendez-vous disparaissent tout de suite de C7. Accepté.** Aucune règle ni décision du porteur n'est contredite : quand le professionnel demande la suppression, le client reçoit le message WhatsApp d'annulation (ticket 036, T036-15 ; « quand le professionnel annule, le client reçoit automatiquement un message WhatsApp », périmètre du 2026-12-14), et l'effacement a lieu dans l'heure. Montrer une ligne « Annulé » pendant ce court délai n'apporte rien au client, et une ligne qui ouvre une page « introuvable » serait pire. Ça reste cohérent avec C1, C4 par jeton et C5 (page « introuvable » qui ne révèle rien, `page-introuvable.md`, point 4). La ligne de la maquette (partie 5, « Annulé par lui (message reçu), puis disparaît… ») est à corriger par le designer : « disparaît dès la demande de suppression (message d'annulation reçu sur WhatsApp) ». C'est une correction de documentation, sans ticket [P] (S-074).
+   - b. **Année affichée quand ce n'est pas l'année en cours. Accepté.** Ça suit la règle de P8 (`formatClientDay`). Le jour reste en entier, sans « aujourd'hui » ni « demain ». Sans l'année, un rendez-vous de janvier vu en décembre (cas des captures) ou un passé de l'an dernier serait ambigu. Planche à aligner par le designer, comme au point a [P] (S-075).
+3. **Mineur QA (état « erreur de lecture » sans « Se déconnecter »)** : **acceptable**, conforme à la planche 7b. L'état est passager, avec « Réessayer ». La déconnexion passe elle aussi par la base, donc elle échouerait très probablement au même moment. Aucun ticket.
+4. **Arabe** : textes conformes à la fiche ; relecture par une personne de langue maternelle reportée en une fois avant le 027-z (décision 55). **Ne bloque pas la fusion.**
+
+Registre des sources : S-074 et S-075 ajoutés à `docs/sources.md`.
 
 ## PR
 - 2026-12-14, chef de projet : décision 26 du porteur : sur les écrans du client et dans les rappels, le fuseau est précisé : « heure du Maroc, GMT » (fr) / « بتوقيت المغرب، GMT » (ar, à faire relire) ; aucune mention de l'heure sur les écrans du professionnel.
