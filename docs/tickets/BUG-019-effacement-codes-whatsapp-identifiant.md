@@ -1,6 +1,6 @@
 # BUG-019 — L'effacement d'un compte ne retrouve pas les codes WhatsApp en cours (identifiant mal formé)
 
-- **Statut** : revue + QA verte (19/12/2026) (corrigé dans la branche `feature/027-c-supprimer-compte-client`)
+- **Statut** : corrigé — fusionné dans develop (19/12/2026, PR #98)
 - **Gravité** : mineure (un code dure 5 minutes et la purge quotidienne l'efface ; rien d'exploitable)
 - **Trouvé le** : 19/12/2026, par la QA du ticket 027-a (lecture de code, non reproduit)
 - **Tickets liés** : 036 (effacement du compte du professionnel), 027-a (plugin « numéro de téléphone »), 027-c (suppression du compte client), 040

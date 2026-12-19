@@ -1,6 +1,6 @@
 # Ticket 027-c — Le client supprime son compte (depuis « Mes rendez-vous », écran C7)
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #98)
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
