@@ -1,6 +1,6 @@
 # Ticket 054 — Suppression du compte : aucun rappel ne part pendant l'heure d'effacement
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : XS
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
