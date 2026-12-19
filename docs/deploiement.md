@@ -229,10 +229,17 @@ Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses var
 ### Notifications au professionnel (ticket 024)
 Une notification arrive sur le téléphone ou l'ordinateur du professionnel quand un client réserve, confirme ou annule. Le site a besoin pour cela d'une **paire de clés** (« clés VAPID » : elles prouvent aux services de notification de Google, Apple, Mozilla et Microsoft que c'est bien notre site qui envoie). Rien à créer chez eux : ni compte ni contrat.
 
-Durée : environ 10 minutes, sur l'ordinateur, puis 5 minutes sur le téléphone. Tu n'as rien à taper dans un terminal.
+Durée : environ 10 minutes, sur l'ordinateur, puis 5 minutes sur le téléphone. Tu tires toi-même les clés (décision du porteur du 2026-12-19) : une seule commande à coller, rien ne s'affiche.
 
-1. **Recevoir le fichier des clés** (une seule fois par site ; recette et production ont chacune les leurs). Le chef de projet le prépare pour toi, comme pour l'essai 006 : il le dépose dans un dossier **hors du projet**, sur ton ordinateur (par exemple `Documents/rendo-cles`), et te donne son emplacement. Ce fichier s'appelle `cles-notifications.txt` et contient deux lignes.
-   *(Pour l'équipe : `pnpm --filter @rdv/integrations vapid:keys "<dossier hors du dépôt>"` ; le script refuse un dossier du dépôt et n'affiche rien.)*
+1. **Tirer les clés** (une seule fois par site ; recette et production ont chacune les leurs).
+   1. Crée un dossier **hors du projet** : `Documents\rendo-cles`.
+   2. Dans l'Explorateur, ouvre le **dossier du projet** Rendo, clic droit dans le dossier > **« Ouvrir dans le terminal »** (PowerShell).
+   3. Copie cette commande (une seule ligne), colle-la par un clic droit, puis Entrée :
+      ```powershell
+      pnpm --filter @rdv/integrations vapid:keys "$env:USERPROFILE\Documents\rendo-cles"
+      ```
+   4. Une seule ligne doit s'afficher : « Clés écrites dans … cles-notifications.txt ». Aucune clé n'apparaît à l'écran. Si un texte rouge apparaît, arrête-toi et préviens le chef de projet (sans copier de clé).
+   5. Le fichier `cles-notifications.txt` est dans `Documents\rendo-cles` : il contient deux lignes.
 2. **Les coller chez Render**, et **nulle part ailleurs** : https://dashboard.render.com > **`rendo-recette`** > **Environment** > **« + Add Environment Variable »**, deux fois. Ouvre `cles-notifications.txt` avec le Bloc-notes et copie seulement ce qui est **après** le signe `=` (sans espace avant ni après) :
    | Nom (à copier tel quel) | Valeur |
    |---|---|
@@ -242,7 +249,7 @@ Durée : environ 10 minutes, sur l'ordinateur, puis 5 minutes sur le téléphone
    Puis **« Save, rebuild, and deploy »** et attendre **« Live »** (5 à 10 minutes).
 3. **Supprimer `cles-notifications.txt`** puis vider la corbeille. Ces clés sont **secrètes** : ne les colle jamais dans la conversation avec l'équipe, un e-mail, un message WhatsApp, une capture d'écran ou un document. Si tu as un doute, dis seulement « c'est collé » ou « je n'y arrive pas ».
 4. **Vérifier**, sur ton téléphone Android (Chrome, puis l'appli Rendo) : se connecter comme professionnel, ouvrir *Réglages* : la ligne « Notifications » est là. L'ouvrir, toucher « Activer les notifications », accepter : une notification d'essai arrive. Puis faire une réservation de test par ton lien (depuis un autre appareil) : « Nouveau rendez-vous » arrive avec le nom du client et la date. Recommencer une fois **téléphone verrouillé**.
-   - **La ligne « Notifications » n'apparaît pas** : une clé est mal collée (un morceau manquant, un espace, ou les deux clés inversées). Recommence l'étape 2 en remplaçant les deux valeurs ; si le fichier est déjà supprimé, demande-en un nouveau au chef de projet.
+   - **La ligne « Notifications » n'apparaît pas** : une clé est mal collée (un morceau manquant, un espace, ou les deux clés inversées). Recommence l'étape 2 en remplaçant les deux valeurs ; si le fichier est déjà supprimé, refais l'étape 1 pour en tirer de nouvelles.
    - **Aucune notification n'arrive** : vérifie que le mode « Ne pas déranger » est coupé, puis préviens l'équipe.
 
 **Changer de clés** (clé privée montrée par erreur, par exemple collée dans un message) : préviens le chef de projet, puis refaire les étapes 1 à 3 en remplaçant les deux valeurs chez Render. Tous les appareils déjà abonnés cessent de recevoir (le service répond « abonnement inconnu », le site les retire) : chaque professionnel doit rouvrir *Réglages > Notifications* et réactiver.
