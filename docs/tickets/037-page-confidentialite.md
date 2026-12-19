@@ -1,6 +1,6 @@
 # Ticket 037 — Page « confidentialité »
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
@@ -190,13 +190,33 @@ Liste des cookies à confirmer par l'architecte avant le code (noms et durées r
 ### Décision du porteur sur le contact
 - 2026-12-18, porteur : **adresse de contact** = son e-mail actuel, pour l’instant (à remplacer par `contact@rendo.ma` quand le domaine sera pris). Elle n’est écrite dans **aucun fichier du dépôt** (dépôt public) : c’est un réglage du site, `CONTACT_EMAIL`, saisi par le porteur dans Render ; en local et dans les tests, une adresse fictive. Le code lit ce réglage pour remplir `{contact}`.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Page publique `/confidentialite` et `/ar/confidentialite` (groupe `(landing)` et mise en page `ar/`, identité du produit, rendue à chaque requête), d'après la maquette validée et les textes exacts du PO. En-tête : logo (ou « Retour aux réglages » avec `?depuis=reglages`, seule valeur lue, lien fixe `/pro/reglages`) et lien de langue ; titre, date, introduction, « En bref », sommaire (à côté et collant sur ordinateur ≥ 56 em, sous « En bref » sur téléphone ; partie en cours marquée `aria-current`, focus sur le titre choisi), sept parties `h2` aux ancres de la maquette ; destinataires en tableau sur ordinateur, en cartes `dl` sur téléphone, le professionnel en premier ; pied « Supprimer votre compte », « Accueil », « Rendo ». En arabe, les mots latins (Rendo, noms des services), l'adresse et `cndp.ma` sont isolés (`<bdi>`).
+
+Réglages (avis de l'architecte, partie 1.1) : `apps/web/src/server/privacy-settings.ts` lit `PRIVACY_CONTROLLER_NAME` (2 à 120 caractères, sans caractère de contrôle), `CONTACT_EMAIL` (réutilise `readContactEmail`) et `CNDP_RECEIPT` (facultatif ; invalide → un avertissement au journal, nom du réglage seul) ; aucune valeur par défaut ; valeur absente → ligne omise. **Garde de production** dans `next.config.ts` : avec `SEARCH_INDEXING=1`, la fabrication et le démarrage échouent si le nom ou le contact manque (vérifié à la main : `next build` s'arrête avec « Réglage PRIVACY_CONTROLLER_NAME manquant ou invalide… »). Elle couvre aussi `/suppression-compte`.
+
+Purge des codes : **faite dans ce ticket** (demandée par l'architecte pour tenir « effacée dans les 24 heures ») : `deleteExpiredVerifications` (`@rdv/db`) appelée par la purge quotidienne de `apps/jobs` (03:00), avec un test d'intégration.
+
+Liens (CA3) : C1 (pied), C2 (fin de la mention, avant « Réserver »), P1 (nouveau pied, sous le formulaire), page de présentation (pied), `/suppression-compte` (pied), P9 (dernière ligne de « Préférences », icône bouclier, vers la langue du professionnel avec `?depuis=reglages`). Libellé `common.privacy` partout. Plan du site : les deux adresses avec `hreflang` (production seulement). CA4 : adresses notées dans `docs/deploiement.md` (Play Store et écran d'autorisation de Google), avec les deux nouveaux réglages.
 
 ### Fichiers modifiés
+- Nouveaux : `apps/web/src/privacy/privacy-page.tsx`, `privacy-toc.tsx`, `privacy-links.ts` (+ tests `privacy-links.test.ts`, `privacy-texts.test.ts`) ; `apps/web/src/server/privacy-settings.ts` (+ test) ; `apps/web/src/app/(landing)/confidentialite/page.tsx`, `apps/web/src/app/ar/confidentialite/page.tsx` ; `packages/i18n/src/messages/{fr,ar}/privacy.json` ; `packages/db/src/login-code-purge.ts` (+ test d'intégration) ; `tests/privacy-settings-not-in-repo.test.ts` ; `e2e/tests/confidentialite.spec.ts`, `e2e/tests/captures-037.spec.ts`.
+- Modifiés : `apps/web/next.config.ts` (garde), `apps/web/src/seo/site.ts` (+ test : `PRIVACY_PATHS`, plan du site), `account-deletion-page.tsx`, `landing-page.tsx`, `app/(app)/[slug]/page.tsx`, `app/(app)/[slug]/reserver/page.tsx`, `app/(app)/(produit)/pro/connexion/page.tsx`, `app/(app)/pro/(espace)/reglages/page.tsx`, `components/ui/icons.tsx` (`ShieldIcon`) ; `packages/i18n/src/messages/index.ts`, `{fr,ar}/proSettings.json` ; `packages/db/src/index.ts` (+ test des exports) ; `apps/jobs/src/daily-purge.ts` (+ tests) ; `.env.example`, `render.yaml` (valeurs vides, `sync: false`), `e2e/playwright.config.ts` (« Exemple SARL ») ; e2e mis à jour pour les nouveaux arrêts du clavier et le lien de C1 (`choisir-un-creneau`, `reserver-sans-compte`, `reglages`) ; `docs/deploiement.md`.
 
 ### Comment tester
+- `pnpm check` (vert : 75 + 177 + 537 + 130 + 286 + 759 + 48 tests) ; e2e liés : `E2E_PORT=3641 pnpm test:e2e tests/confidentialite.spec.ts tests/choisir-un-creneau.spec.ts tests/supprimer-son-compte.spec.ts tests/presentation.spec.ts tests/pro-connexion.spec.ts tests/reglages.spec.ts tests/reserver-sans-compte.spec.ts` (4 navigateurs ; axe, 320 px à 200 %, liens depuis chaque écran, retour par « précédent » sur C2 avec la saisie gardée, identité du produit pour un professionnel connecté).
+- À la main : `pnpm dev`, poser en local `PRIVACY_CONTROLLER_NAME` et `CONTACT_EMAIL` fictifs, ouvrir `/confidentialite`, `/ar/confidentialite`, puis Réglages > Confidentialité.
+- Captures (non versionnées) : `docs/captures/037/` (page fr/ar téléphone et ordinateur, page entière et haut, ouverte depuis les Réglages, 320 px à 200 %, C2 et P9 fr/ar). Pas de captures « avant ».
 
 ### Points d'attention pour la revue
+- **Textes à valider par le PO (recette)** : les deux durées en attente de l'architecte ont été écrites sans paramètre, d'après ses valeurs : `retention.4` « Les codes de connexion : valables 5 minutes ; seule une empreinte est gardée, effacée dans les 24 heures. » / « رموز الدخول: صالحة لمدة 5 دقائق؛ لا يُحتفظ إلا ببصمتها، وتُحذف خلال 24 ساعة. » ; `retention.5` « … : effacés au bout de 7 jours. » / « السجلات التقنية، بدون رقم كامل: تُحذف بعد 7 أيام. ». **L'arabe de ces deux phrases est de moi** (relecture native à faire, comme le reste).
+- Clés ajoutées ou déplacées : `privacy.updatedOn` (« 19 décembre 2026 » / « 19 دجنبر 2026 », la date de `{date}` écrite dans les traductions ; **à changer au jour de la fusion** si elle n'a pas lieu le 19) ; `proSettings.privacy.label` / `.hint` au lieu de `proSettings.privacy` / `proSettings.privacy.hint` (une clé ne peut pas être à la fois un texte et un groupe) ; « Aller au contenu » reprend `landing.skipLink` (même texte, pas de clé commune) ; `retention.6` prend `{duration}` = `common.hostBackupDuration`.
+- Sommaire : libellés = titres des parties (la maquette montre des titres raccourcis, « Les données gardées », « Pourquoi »…, sans clé dans la fiche).
+- P1 : seul « Confidentialité » est ajouté au pied ; « Retour à l'accueil » de la maquette P1 n'a pas de clé et sort du périmètre.
+- Resend « États-Unis » (domaine d'envoi pas encore créé en Irlande, ticket 028) ; Render Hobby 7 jours de journaux.
+- La garde de production arrêtera la prochaine mise en ligne de production tant que le porteur n'a pas saisi `PRIVACY_CONTROLLER_NAME` et `CONTACT_EMAIL` (voulu). La recette (sans `SEARCH_INDEXING`) n'est pas touchée.
+- Non vérifié : téléphone Android réel, appli Android, mode sombre forcé, iPhone ; lecteur d'écran réel (seulement axe et tests clavier).
 
 ## Revue + QA (JJ/MM/AAAA)
 
