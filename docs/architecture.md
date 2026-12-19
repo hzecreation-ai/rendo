@@ -429,7 +429,7 @@ Jobs : `changes` (filtre de chemins) → `check` (format, lint, types, tests uni
 - **iPhone** : pas d'App Store en V1 (question 2).
 
 ### 12.3 Proposition pour « Commandes exactes » de `CLAUDE.md` (à recopier après validation et ticket 001)
-**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS) ; pnpm **10.22.0** (`corepack enable`) ; Docker 28 (PostgreSQL 18 local) ; fichier `.env.local` copié de `.env.example`, rempli par le porteur pour les clés réelles (les tests n'en ont pas besoin). Pour l'appli Android seulement : JDK et SDK Android installés par Bubblewrap [version de JDK attendue à vérifier au ticket concerné ; Java 23 installé ne convient probablement pas].
+**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS) ; pnpm **10.22.0** (`corepack enable`) ; Docker 28 (PostgreSQL 18 local) ; fichier `.env.local` copié de `.env.example`, rempli par le porteur pour les clés réelles (les tests n'en ont pas besoin). Pour l'appli Android seulement : JDK 17 exactement, build-tools 36.1.0 et plateforme Android 36 (Bubblewrap 1.28.1), fournis par l'atelier Docker `apps/android/Dockerfile` [VÉRIFIÉ au ticket 025 le 2026-12-19 ; le Java 23 du poste est refusé].
 
 | Besoin | Commande proposée |
 |---|---|
@@ -473,7 +473,7 @@ Téléphone Android du porteur (Chrome, WhatsApp) : ouvrir l'adresse de recette 
 - Compatibilité TypeScript 7 / Next.js 16.5 : tranchée au ticket 001 (2026-12-14). TypeScript **6.0.3** et ESLint **9.39.5** retenus, car les outils de lint n'acceptent pas encore TypeScript 7 ni ESLint 10. ESLint 9 n'est plus suivi par ses auteurs : à rouvrir dès que `eslint-config-next` accepte ESLint 10.
 - Aperçu du lien dans WhatsApp (taille d'image acceptée) : à vérifier sur appareil. *Précisé le 2026-12-15 (ticket 017)* : Meta écrit « moins de 600 Ko, 300 px de large au moins, rapport 4:1 au plus » et demande `og:url` et un `<head>` dans les 300 premiers Ko du HTML [VÉRIFIÉ le 2026-12-15, [Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/)] ; on vise 300 Ko au plus (PNG). Reste à voir sur appareil : l'affichage réel et la durée de mémoire de WhatsApp.
 - Liste CNDP en vigueur des pays « à protection suffisante » : non relue.
-- Version de JDK attendue par Bubblewrap 1.28 : à vérifier au ticket Android.
+- Version de JDK attendue par Bubblewrap 1.28 : **levé** (tickets 006 et 025) : JDK 17 exactement, dans l'atelier Docker `apps/android/Dockerfile`.
 - *Ajoutés le 2026-12-14 (ADR 007)* : poids réel des polices des trois thèmes (et existence de versions « variables ») ; téléchargement d'une seule famille par page sans préchargement (à prouver par un test au ticket 032-a) ; rendu de l'arabe dans l'image d'aperçu du lien selon la police du thème (ticket 017) ; mise à jour de l'aperçu déjà partagé dans WhatsApp après un changement de thème (probablement non) ; blocage des envois contenant un secret sur GitHub (ticket 030).
 
 ### 13.3 Précisions laissées au PO et au designer (sans nouvelle fonction)

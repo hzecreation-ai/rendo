@@ -77,6 +77,10 @@ services:
         sync: false
       - key: CNDP_RECEIPT
         sync: false
+      # Appli Android (ticket 025) : empreinte(s) SHA-256 du certificat de signature, séparées par des virgules,
+      # servies par /.well-known/assetlinks.json. Publiques mais propres à la clé du porteur : saisies par lui.
+      - key: ANDROID_CERT_SHA256
+        sync: false
 
   # Tâche planifiée UNIQUE de apps/jobs (ticket 021-c ; décision de l'architecte du 2026-12-16), toutes les 5 minutes :
   # envoi des messages WhatsApp dus (rappels de la veille et d'une heure avant, message d'annulation), puis, pendant

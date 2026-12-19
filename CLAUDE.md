@@ -162,7 +162,7 @@ Les versions sont figées au ticket 001 (fichier de verrouillage) ; toute monté
 ## Commandes exactes
 Confirmées par le ticket 001 le 2026-12-14. Les agents les copient telles quelles.
 
-**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS) ; pnpm **10.22.0** ; **Docker Desktop démarré** (base PostgreSQL 18.7 locale sur le port **5433**, partagée par tous les worktrees ; sans elle, les tests d'intégration `*.int.test.ts` échouent, ils ne sont pas sautés) ; fichier `.env.local` à la racine, copié de `.env.example`, avec `DATABASE_URL=postgresql://…@localhost:5433/rdv` (les clés réelles sont saisies par le porteur ; les tests n'en ont pas besoin). Une fois par poste : `pnpm exec playwright install chromium webkit`, depuis `e2e/`. Pour l'appli Android seulement : JDK et SDK Android demandés par Bubblewrap (version à vérifier au ticket 025).
+**Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0** (LTS) ; pnpm **10.22.0** ; **Docker Desktop démarré** (base PostgreSQL 18.7 locale sur le port **5433**, partagée par tous les worktrees ; sans elle, les tests d'intégration `*.int.test.ts` échouent, ils ne sont pas sautés) ; fichier `.env.local` à la racine, copié de `.env.example`, avec `DATABASE_URL=postgresql://…@localhost:5433/rdv` (les clés réelles sont saisies par le porteur ; les tests n'en ont pas besoin). Une fois par poste : `pnpm exec playwright install chromium webkit`, depuis `e2e/`. Pour l'appli Android seulement (vérifié au ticket 025 le 2026-12-19, Bubblewrap 1.28.1) : **JDK 17 exactement** (Bubblewrap refuse le Java 23 du poste), **build-tools 36.1.0**, **plateforme Android 36** ; rien à installer sur le poste : tout est dans l'atelier Docker `apps/android/Dockerfile` (JDK Temurin 17.0.21.1), utilisé aussi par `release.yml` (`apps/android/LISEZMOI.md`).
 
 Versions figées au ticket 001 (détail dans le ticket) : Next 16.5.1, React 19.3.1, Tailwind 4.3.5, Prisma 7.10.1 (jamais la 8.0 rc, même si Prisma la suggère), **TypeScript 6.0.3** et **ESLint 9.39.5** (les outils de lint n'acceptent pas encore TypeScript 7 ni ESLint 10 ; à rouvrir quand ce sera le cas).
 
@@ -173,7 +173,7 @@ Versions figées au ticket 001 (détail dans le ticket) : Next 16.5.1, React 19.
 | Corriger la mise en forme | `pnpm format` |
 | Tests d'un seul module / d'un seul test | `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/domain test slots.test.ts` (**sans `--`** : avec `--`, le filtre est ignoré) |
 | Lancer le produit en local | `docker compose up -d db` puis `pnpm db:migrate` puis `pnpm dev` |
-| Build de livraison | web : `pnpm build` ; Android : workflow `release.yml` lancé à la main |
+| Build de livraison | web : `pnpm build` ; Android : workflow `release.yml` lancé à la main (essai sur le poste : `apps/android/LISEZMOI.md`) |
 | Autres | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check`, `pnpm db:generate`, `pnpm db:deploy` |
 | Jeu de démonstration | `pnpm db:seed` (trois professionnels fictifs, un par thème ; refusé en production) |
 
