@@ -1,6 +1,6 @@
 # Ticket 037 — Page « confidentialité »
 
-- **Statut** : en revue
+- **Statut** : à corriger (revue + QA rouge du 19/12/2026)
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
@@ -218,7 +218,63 @@ Liens (CA3) : C1 (pied), C2 (fin de la mention, avant « Réserver »), P1 (nouv
 - La garde de production arrêtera la prochaine mise en ligne de production tant que le porteur n'a pas saisi `PRIVACY_CONTROLLER_NAME` et `CONTACT_EMAIL` (voulu). La recette (sans `SEARCH_INDEXING`) n'est pas touchée.
 - Non vérifié : téléphone Android réel, appli Android, mode sombre forcé, iPhone ; lecteur d'écran réel (seulement axe et tests clavier).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : rouge**. Le code, les liens, la garde de production et la purge sont justes et bien testés ; mais deux phrases de la page ne disent pas tout ce que le code fait vraiment des données (LiveKit reçoit les noms ; la connexion garde l'adresse IP et le navigateur). Correction de texte (PO) ou de code (architecte), puis nouvelle passe courte.
+
+### Suite complète
+- `pnpm check` : vert (75 + 177 + 537 + 130 + 286 + 759 + 48 tests, 0 échec), plus le test QA (4 cas).
+- e2e liés (`E2E_PORT=3671`, `confidentialite`, `choisir-un-creneau`, `supprimer-son-compte`, `presentation`, `pro-connexion`, `reglages`, `reserver-sans-compte`) : **708 réussis**, 132 sautés (projets « affichages éteints »), 0 échec.
+
+### Critères d'acceptation
+- CA1 : ✅ e2e (`/confidentialite` et `/ar/confidentialite` sans compte, HTML, identité du produit, aussi pour un pro connecté) ; textes fr et ar comparés **clé par clé** à « Textes exacts » (190 valeurs) : seuls écarts, ceux annoncés dans la réalisation (`retention.4`, `.5`, `.6`, clés regroupées, `skipToContent` → `landing.skipLink`).
+- CA2 : ⚠️ tout le contenu demandé est là, mais voir les bloquants 1 et 2 (destinataires et données gardées incomplets par rapport au code). Récépissé : ligne absente sans `CNDP_RECEIPT` ✅.
+- CA3 : ✅ e2e (présentation, `/suppression-compte`, P1, C1, C2 avant « Réserver », P9 avec retour) ; appli Android : sans objet tant que 025 n'existe pas (la ligne de P9 y sera).
+- CA4 : ✅ lecture de `docs/deploiement.md`.
+- CA5 : ✅ `noindex` hors production, plan du site avec `hreflang` (unitaire) ; date affichée.
+- CA6 : ✅ côté tests ; captures à valider par le porteur.
+
+### Vérités de la page contrôlées dans le code
+- Cookies : la liste de la page correspond exactement à ce que le code écrit (`rendo.*` de la connexion, `NEXT_LOCALE`, `rdv_booking`, `agendaView`, `rdv_client_deleted`) ; figée par le test QA.
+- Meta reçoit le numéro, le nom du pro, le jour, l'heure (et les liens personnels) : conforme (`send-due-reminders.ts`). Message libre : seule la trace est gardée (`whatsapp-webhook.ts`) ✅. Fuseau du client gardé, jamais affiché ✅. Codes 5 minutes, empreinte seule ✅ ; purge quotidienne ✅.
+- Recette non touchée par la garde : `render.yaml` ne pose pas `SEARCH_INDEXING` ✅.
+
+### Conditions de vérification
+- Identité du produit : ✅ e2e ; police agrandie et 320 px : ✅ (e2e 320 px à 200 %, capture) ; fr et ar (RTL, `<bdi>`) : ✅ ; téléphone et ordinateur : ✅ (tableau / cartes) ; clavier : sommaire et focus ✅, lien d'évitement ✅ ; axe ✅. Hors ligne : sans objet (page sans état ; pas encore de service worker, ticket 023). États vide/erreur : réglage absent → ligne omise ✅.
+
+### Revue de code
+Bloquant :
+1. `privacy.section.recipients.livekit.data` (fr et ar) — la page dit que LiveKit reçoit « l'image et le son … et sa durée » ; or `apps/web/src/server/video/video-entry.ts:125` envoie aussi à LiveKit le **nom** de chaque personne (`displayName` : `bookedName` du client, nom affiché du pro). Proposition : le PO ajoute « le nom affiché des deux personnes » (fr et ar), ou l'architecte décide de ne plus envoyer de nom (la salle n'en a peut-être pas besoin).
+2. `privacy.section.data.pro.*` — Better Auth (1.7.30, `db/internal-adapter.mjs:333`) garde dans `Session` l'**adresse IP et le navigateur** (`ipAddress`, `userAgent`) de chaque connexion, pendant la vie de la session (60 jours glissants). La page n'en dit rien. Proposition : soit une ligne de plus (PO, avec la durée), soit l'architecte coupe cet enregistrement (`advanced.ipAddress.disableIpTracking` et un crochet qui vide `userAgent`), puis la page reste telle quelle.
+Important :
+- (aucun)
+Mineur :
+- Cookies posés par Better Auth lui-même pendant « Continuer avec Google » (témoin `rendo.state`, 5 minutes, `state.mjs`) : couverts en gros par « Votre session » ; le PO peut préciser « votre connexion » si besoin.
+- `data.pro.5` et le destinataire « Service de notification » décrivent le ticket 024, pas encore fait : juste quand 024 sera fusionné (même étape) ; à ne pas publier en production avant.
+- Durée de la session (« 60 jours, prolongée quand vous revenez », avis de l'architecte 1.2) non reprise dans « Cookies » : au PO de dire s'il la veut.
+- `privacy.updatedOn` = « 19 décembre 2026 » : à changer si la fusion a lieu un autre jour (et après la correction des bloquants, puisque le texte change).
+
+### À la recette PO
+- `retention.4` et `retention.5` écrits par le développeur (fr et ar, arabe non relu) : « Les codes de connexion : valables 5 minutes ; seule une empreinte est gardée, effacée dans les 24 heures. » / « Les journaux techniques, sans numéro complet : effacés au bout de 7 jours. » Valeurs conformes au code et à l'avis de l'architecte.
+- Relecture native de l'arabe de toute la page (déjà prévue).
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- `tests/privacy-cookies-listed.test.ts` (commit `test(037) : liste des cookies…`) : chaque écriture de cookie du site correspond à une ligne de la partie « Cookies », aucun `document.cookie`, une ligne par cookie en fr et en ar (proposé par l'architecte, partie 1.4).
+
+### Contre-épreuves
+- Fichier temporaire qui écrit un cookie `rdv_espion` → `privacy-cookies-listed` échoue ; retiré.
+- `login-code-purge.ts` : seuil `lte: now` décalé d'une heure → le test d'intégration échoue (le code encore valable est effacé) ; annulé.
+- `privacy-settings.ts` : marqueur `SEARCH_INDEXING !== "1"` → `"2"` → 3 tests de la garde en échec ; annulé.
+- C2 : lien « Confidentialité » vers `/` → e2e « C1 et C2 » en échec (fr et ar) ; annulé.
+- Garde réelle : `SEARCH_INDEXING=1 next build` sans nom ni contact → arrêt avec les deux messages ; sans contact seul → un message. `git diff` vide après chaque essai.
+
+### Non vérifié
+- Téléphone Android du porteur, appli Android, iPhone ; lecteur d'écran réel ; mode sombre forcé.
+- Relecture native de l'arabe.
+- Mise en ligne réelle en production avec la garde (seulement `next build` en local).
 
 ## Recette PO (JJ/MM/AAAA)
 
