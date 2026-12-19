@@ -12,7 +12,7 @@ describe("choix de l'envoi des notifications", () => {
   it("PUSH_MODE : absent = vrai envoi, « fake » = faux, le reste refusé", () => {
     expect(readPushMode(undefined)).toBe("real");
     expect(readPushMode(" fake ")).toBe("fake");
-    expect(() => readPushMode("faux")).toThrow(/PUSH_MODE inconnu/);
+    expect(readPushMode("faux")).toBeNull();
   });
 
   it("sans clés : aucun envoi, aucune clé publique", () => {
@@ -20,6 +20,15 @@ describe("choix de l'envoi des notifications", () => {
       sender: null,
       publicKey: null,
       vapid: { ok: false, problem: "MISSING" },
+    });
+  });
+
+  it("PUSH_MODE inconnu, même avec de bonnes clés : pas de notifications, sans erreur levée (QA du 024)", () => {
+    const keys = generateVapidKeyPair();
+    expect(createPushSetup({ ...keys, mode: "faux", siteOrigin: "https://rendo.example" })).toEqual({
+      sender: null,
+      publicKey: null,
+      vapid: { ok: false, problem: "BAD_MODE" },
     });
   });
 

@@ -425,32 +425,36 @@ function Steps({ steps, isArabic }: { steps: readonly string[]; isArabic: boolea
  */
 function ExampleNotification({ labels }: { labels: NotificationsLabels }) {
   return (
-    <div
-      role="img"
-      aria-label={labels.exampleAlt}
-      className="notification-example grid grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-x-2.5 gap-y-0.5 rounded-[1.125rem] px-3.5 py-3 text-[0.875rem] leading-snug"
-    >
-      <span
-        aria-hidden="true"
-        className="notification-example-app col-span-full flex items-center gap-1.5 text-[0.75rem]"
+    // Conteneur mesuré : à petite largeur (320 px, police à 200 %), la grande icône quitte la colonne du texte
+    // (le petit symbole à côté de « Rendo » reste), sinon le texte n'aurait plus que quelques pixels.
+    <div className="@container/notification">
+      <div
+        role="img"
+        aria-label={labels.exampleAlt}
+        className="notification-example grid grid-cols-[minmax(0,1fr)] items-center @min-[15em]/notification:grid-cols-[minmax(0,1fr)_2.5rem] gap-x-2.5 gap-y-0.5 rounded-[1.125rem] px-3.5 py-3 text-[0.875rem] leading-snug"
       >
-        <span className="notification-example-badge grid size-4 place-items-center rounded-full">
-          <LogoSymbol className="size-[0.7rem]" />
+        <span
+          aria-hidden="true"
+          className="notification-example-app col-span-full flex items-center gap-1.5 text-[0.75rem]"
+        >
+          <span className="notification-example-badge grid size-4 place-items-center rounded-full">
+            <LogoSymbol className="size-[0.7rem]" />
+          </span>
+          <bdi>{labels.appName}</bdi>
         </span>
-        <bdi>{labels.appName}</bdi>
-      </span>
-      <span aria-hidden="true" className="col-start-1 font-semibold">
-        {labels.exampleTitle}
-      </span>
-      <span aria-hidden="true" className="col-start-1 row-start-3 [overflow-wrap:anywhere]">
-        {labels.exampleBody}
-      </span>
-      <span
-        aria-hidden="true"
-        className="notification-example-icon col-start-2 row-span-2 row-start-2 grid size-10 place-items-center rounded-full"
-      >
-        <LogoSymbol className="size-7" />
-      </span>
+        <span aria-hidden="true" className="col-start-1 font-semibold">
+          {labels.exampleTitle}
+        </span>
+        <span aria-hidden="true" className="col-start-1 row-start-3 [overflow-wrap:anywhere]">
+          {labels.exampleBody}
+        </span>
+        <span
+          aria-hidden="true"
+          className="notification-example-icon col-start-2 row-span-2 row-start-2 hidden size-10 @min-[15em]/notification:grid place-items-center rounded-full"
+        >
+          <LogoSymbol className="size-7" />
+        </span>
+      </div>
     </div>
   );
 }

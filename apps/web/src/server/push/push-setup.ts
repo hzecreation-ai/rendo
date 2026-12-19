@@ -9,7 +9,8 @@ import { siteOrigin } from "../../seo/site";
  *   rien n'est envoyé, le reste du site marche comme avant (avis de l'architecte, partie 3.1 : pas de blocage du
  *   démarrage). Clés présentes mais fausses : **un** avertissement au journal, sans valeur.
  * - `PUSH_MODE=fake` (tests de bout en bout) : faux envoi, aucun appel réseau, notifications déposées dans
- *   `FAKE_PUSH_OUTBOX_DIR` si ce dossier est posé.
+ *   `FAKE_PUSH_OUTBOX_DIR` si ce dossier est posé. Valeur inconnue : comme sans clés (aucune page ne plante), un
+ *   avertissement `BAD_MODE` au journal, sans la valeur.
  */
 const globalForPush = globalThis as unknown as { rdvPushSetup?: PushSetup };
 

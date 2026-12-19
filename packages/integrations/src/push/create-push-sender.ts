@@ -4,7 +4,8 @@
  * - clés justes et `PUSH_MODE` absent : vrai envoi par `web-push` (recette et production) ;
  * - clés justes et `PUSH_MODE=fake` : le faux, aucun appel réseau (tests de bout en bout).
  *
- * Toute autre valeur de `PUSH_MODE` est refusée plutôt que devinée. Le paquet ne lit pas lui-même les variables
+ * Toute autre valeur de `PUSH_MODE` est refusée plutôt que devinée : aucun envoi, comme sans clés (problème
+ * `BAD_MODE`, que l'appli signale au journal sans la valeur), et aucune page ne plante. Le paquet ne lit pas lui-même les variables
  * d'environnement : l'appli les passe.
  */
 import { FakePushSender, type FakePushSenderOptions } from "./fake-push-sender";
@@ -14,12 +15,12 @@ import { WebPushSender } from "./web-push-sender";
 
 export type PushMode = "real" | "fake";
 
-/** Mode lu dans la configuration : absent = vrai envoi (les clés suffisent à l'activer). */
-export function readPushMode(value: string | undefined): PushMode {
+/** Mode lu dans la configuration : absent = vrai envoi (les clés suffisent à l'activer) ; inconnu = `null`. */
+export function readPushMode(value: string | undefined): PushMode | null {
   const mode = (value ?? "").trim();
   if (mode === "" || mode === "real") return "real";
   if (mode === "fake") return "fake";
-  throw new Error(`PUSH_MODE inconnu : « ${mode} » (valeurs possibles : real, fake).`);
+  return null;
 }
 
 export interface PushSenderConfig {
@@ -45,6 +46,7 @@ export interface PushSetup {
 
 export function createPushSetup(config: PushSenderConfig): PushSetup {
   const mode = readPushMode(config.mode);
+  if (mode === null) return { sender: null, publicKey: null, vapid: { ok: false, problem: "BAD_MODE" } };
   const vapid = readVapidConfig({
     publicKey: config.publicKey,
     privateKey: config.privateKey,

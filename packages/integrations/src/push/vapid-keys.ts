@@ -22,9 +22,10 @@ export interface VapidConfig {
  * - `MISSING` : une des deux clés n'est pas posée (cas normal en local et en test) ;
  * - `MALFORMED` : une clé n'a pas la bonne forme ;
  * - `MISMATCH` : la clé publique ne correspond pas à la clé privée ;
- * - `BAD_SUBJECT` : l'adresse du site n'est pas en `https://` (Apple et la bibliothèque la refusent).
+ * - `BAD_SUBJECT` : l'adresse du site n'est pas en `https://` (Apple et la bibliothèque la refusent) ;
+ * - `BAD_MODE` : `PUSH_MODE` a une valeur inconnue (posé par `createPushSetup`, jamais par la lecture des clés).
  */
-export type VapidConfigProblem = "MISSING" | "MALFORMED" | "MISMATCH" | "BAD_SUBJECT";
+export type VapidConfigProblem = "MISSING" | "MALFORMED" | "MISMATCH" | "BAD_SUBJECT" | "BAD_MODE";
 
 export type VapidConfigResult =
   { ok: true; config: VapidConfig } | { ok: false; problem: VapidConfigProblem };
