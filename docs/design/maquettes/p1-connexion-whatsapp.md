@@ -1,6 +1,6 @@
 # Maquette — P1 complétée : se connecter par un code WhatsApp (ticket 040-b)
 
-*Version 1 du 2026-12-19, rédigée par le designer. Statut : **à valider par le porteur**. Textes : **proposés, à fixer par le product-owner** ; arabe à faire relire.*
+*Version 2 du 2026-12-19, rédigée par le designer. Statut : **validée par le porteur le 2026-12-19 (décision 54)** ; version 2 : clés renvoyées au jeu commun `authCode.*` (avis du PO). Textes exacts : **fiche 040-b** (elle fait foi) ; arabe à faire relire.*
 *Planche : `p1-connexion-whatsapp.html`. Base validée : `p1-connexion.md` (étape 3, puis code par e-mail). Sources : tickets 040 (parent), 040-b (CA1 à CA6), 040-a (compteurs, modèle `code_connexion`) ; décisions 21, 33, 34 ; avis du PO R1 à R6, R11, R12 ; ADR 005 ; `principes.md` 1, 3, 5.*
 
 ---
@@ -48,31 +48,33 @@ Identité du produit ; `color-scheme: light` ; à 200 % et à 320 px, une colonn
 ## 8. Critères d'acceptation (pour le développeur)
 1. Avec `PRO_WHATSAPP_LOGIN_VISIBLE` faux : P1 identique à aujourd'hui.
 2. Avec vrai : e-mail par défaut ; le lien bascule sans recharger ; jamais deux formulaires ni deux boutons pleins.
-3. Numéro : 9 chiffres après « +212 », commençant par 6 ou 7 (un « 0 » de tête tapé est accepté et retiré) ; sinon `proLogin.error.notMoroccanMobile` ou `.invalidPhone`, aucun code envoyé.
+3. Numéro : 9 chiffres après « +212 », commençant par 6 ou 7 (un « 0 » de tête tapé est accepté et retiré) ; sinon `proProfile.error.notMoroccanMobile` ou `.invalidPhone`, aucun code envoyé.
 4. Code : 6 chiffres, 5 min, 3 essais ; compteurs communs avec 040-a et 027-a.
 5. Numéro vérifié par un compte → ce compte ; numéro inconnu → nouveau compte puis P2 (qui demande l'adresse) ; un numéro seulement déclaré n'ouvre **aucun** compte existant (R5, test).
 6. Aucun SMS ; aucune mention des thèmes.
 7. Clavier seul, 320 px, 200 %, `fr`/`ar`, axe : comme `p1-connexion.md`.
 
-## 9. Textes (proposés ; à fixer par le PO ; arabe à faire relire)
+## 9. Textes (proposition du designer, alignée sur les clés du PO ; **textes exacts dans la fiche 040-b**, qui fait foi ; arabe à faire relire)
 | Clé | Français | Arabe |
 |---|---|---|
-| `proLogin.useWhatsApp` | Recevoir plutôt un code sur WhatsApp | تلقي رمز على واتساب بدلًا من ذلك |
-| `proLogin.useEmail` | Recevoir plutôt un code par e-mail | تلقي رمز عبر البريد الإلكتروني بدلًا من ذلك |
-| `proLogin.phoneLabel` | Votre numéro WhatsApp | رقمكم على واتساب |
-| `proLogin.phoneHint` | Un mobile marocain, qui commence par 06 ou 07. | رقم هاتف محمول مغربي يبدأ بـ 06 أو 07. |
-| `proLogin.sendWhatsAppCode` | Recevoir un code sur WhatsApp | تلقي رمز على واتساب |
-| `proLogin.code.sentToPhone` | Nous avons envoyé un code à 6 chiffres sur WhatsApp, au {phone}. | أرسلنا رمزًا من 6 أرقام على واتساب، إلى الرقم {phone}. |
-| `proLogin.code.hintWhatsApp` | Il est valable 5 minutes. Il arrive dans WhatsApp, de la part de Rendo. | الرمز صالح لمدة 5 دقائق. يصلكم على واتساب من روندو. |
-| `proLogin.changePhone` | Changer de numéro | تغيير الرقم |
-| `proLogin.notReceived` | Le code n'arrive pas ? Recevez-le par e-mail | لم يصلكم الرمز؟ تلقوه عبر البريد الإلكتروني |
-| `proLogin.error.emptyPhone` | Indiquez votre numéro WhatsApp. | أدخلوا رقمكم على واتساب. |
-| `proLogin.error.invalidPhone` | *(= `proProfile.error.invalidPhone`)* | *(existant)* |
-| `proLogin.error.notMoroccanMobile` | *(= `proProfile.error.notMoroccanMobile`)* | *(existant)* |
-| `proLogin.error.noWhatsApp` | Ce numéro ne semble pas avoir WhatsApp. Vérifiez-le, ou recevez plutôt un code par e-mail. | يبدو أن هذا الرقم لا يستعمل واتساب. تحققوا منه، أو تلقوا الرمز عبر البريد الإلكتروني. |
+| `authCode.useWhatsApp` *(jeu commun, fiche 027-a)* | Recevoir plutôt un code sur WhatsApp | تلقي رمز على واتساب بدلًا من ذلك |
+| `authCode.useEmail` | Recevoir plutôt un code par e-mail | تلقي رمز عبر البريد الإلكتروني بدلًا من ذلك |
+| `authCode.phoneLabel` | Votre numéro WhatsApp | رقمكم على واتساب |
+| `proLogin.phoneHint` *(propre à P1)* | Un mobile marocain, qui commence par 06 ou 07. | رقم هاتف محمول مغربي يبدأ بـ 06 أو 07. |
+| `authCode.sendWhatsApp` | Recevoir un code sur WhatsApp | تلقي رمز على واتساب |
+| `authCode.sentToPhone` | Nous avons envoyé un code à 6 chiffres sur WhatsApp, au {phone}. | أرسلنا رمزًا من 6 أرقام على واتساب إلى الرقم {phone}. |
+| `authCode.hintWhatsApp` | Il est valable 5 minutes. Il arrive dans WhatsApp, de la part de Rendo. | الرمز صالح لمدة 5 دقائق. يصلكم على واتساب من روندو. |
+| `authCode.changePhone` | Changer de numéro | تغيير الرقم |
+| `authCode.notReceivedUseEmail` | Le code n'arrive pas ? Recevez-le par e-mail | لم يصلكم الرمز؟ تلقوه عبر البريد الإلكتروني |
+| `authCode.error.emptyPhone` | Indiquez votre numéro WhatsApp. | أدخلوا رقمكم على واتساب. |
+| `proProfile.error.invalidPhone`, `.notMoroccanMobile` | *(existants)* | *(existants)* |
+| `authCode.error.noWhatsApp` | Ce numéro ne semble pas avoir WhatsApp. Vérifiez-le, ou recevez plutôt un code par e-mail. | يبدو أن هذا الرقم لا يستعمل واتساب. تحققوا منه، أو تلقوا رمزًا عبر البريد الإلكتروني. |
+| Reste du code, e-mail compris (jeu commun, sans copie) | `switchedToWhatsApp`, `switchedToEmail`, `sendEmail`, `title`, `sentToEmail`, `hintEmail`, `label`, `submit`, `signingIn`, `resend`, `resent`, `changeEmail`, `error.emptyEmail`, `.invalidEmail`, `.emptyCode`, `.wrongCode`, `.expiredCode`, `.tooManyAttempts`, `.tooManyRequests`, `.sendFailed`, `.codesPausedUseEmail` | |
+
+Les clés `proLogin.*` du code de la version 1 (et celles du ticket 008 : `sendCode`, `code.*`, `codeLabel`, `validate`, `error.*`…) sont remplacées par le jeu commun `authCode.*` au ticket 040-b.
 
 ## 10. Points pour l'équipe
-- **PO** : espace de noms partagé pour les erreurs de code (voir `c6-compte-client.md` partie 10) ; modèle Meta `code_connexion`.
+- **PO (tranché le 2026-12-19)** : jeu commun `authCode.*` (fiche 027-a) ; modèle Meta `code_connexion` (S-067).
 - **Architecte** : un numéro seulement « déclaré » par un compte existant, tapé sur P1 → nouveau compte ? (R5 : rien ne se rattache par un numéro non prouvé ; mais la création échouera ensuite sur P2 si l'autre compte le prouve d'abord). Proposition : créer le compte et laisser la preuve trancher, comme écrit dans 040-b.
 
 ## 11. Non vérifié
@@ -80,3 +82,4 @@ Rendu sur un vrai téléphone ; arabe non relu ; texte imposé par Meta.
 
 ## Historique
 - 2026-12-19 — création (designer), étape 9.
+- 2026-12-19 — version 2 (designer) : clés du code remplacées par le jeu commun `authCode.*` (planche inchangée).

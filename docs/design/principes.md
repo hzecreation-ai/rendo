@@ -136,8 +136,11 @@ Le lien mène à « Mes rendez-vous » (C7) si le client est connecté, sinon à
 
 | Clé | Français | Arabe |
 |---|---|---|
-| `client.myAppointments.link` | Mes rendez-vous | مواعيدي |
-| `client.myAppointments.linkAll` | Voir tous mes rendez-vous | عرض جميع مواعيدي |
+| `clientAppointment.myAppointments` *(C4, en bas)* | Voir tous mes rendez-vous | عرض جميع مواعيدي |
+| `booking.footer.myAppointments` *(C1, en bas)* | Mes rendez-vous | مواعيدي |
+| `booking.done.myAppointments` *(C3, client connecté avec le même numéro)* | Voir tous mes rendez-vous | عرض جميع مواعيدي |
+
+Clés fixées par le PO le 2026-12-19 (fiche 027-z) ; elles remplacent `client.myAppointments.link` et `.linkAll` (l'espace `client.*` n'existe pas). Le lien de l'en-tête de la page de présentation (point 3) n'a pas encore de clé fixée : à fixer par le PO dans l'espace `landing.*`.
 
 ## 8. Ce que chaque future maquette doit contenir
 

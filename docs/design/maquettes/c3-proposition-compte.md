@@ -1,6 +1,6 @@
 # Maquette — C3 complétée : proposer un compte après la réservation (ticket 027-a, CA6)
 
-*Version 1 du 2026-12-19, rédigée par le designer. Statut : **à valider par le porteur**. Textes : **proposés, à fixer par le product-owner** ; arabe à faire relire.*
+*Version 2 du 2026-12-19, rédigée par le designer. Statut : **validée par le porteur le 2026-12-19 (décision 54)**, puis retouchée d'après l'avis du PO (`docs/revues/2026-12-19-maquettes-etape-9-po.md`, parties 1.6 et 3.1) : ligne « autre numéro » (planche 1d), clés renommées. Textes exacts : **fiche 027-z** (elle fait foi) ; arabe à faire relire.*
 *Planche : `c3-proposition-compte.html`. Base validée : `c3-rendez-vous-reserve.md` (étape 4). Sources : tickets 027 (« C3 : proposition facultative et discrète »), 027-a (CA6), 027-z ; décisions 17.7, 33, 35 ; avis du PO R9 ; `architecture.md` 7.1 (C3, C6) ; `principes.md` 1, 7 ter.*
 
 ---
@@ -14,9 +14,9 @@ Le client vient de réserver sans compte. C'est le bon moment pour lui dire qu'i
   - titre **« Retrouvez tous vos rendez-vous »** ;
   - phrase **« Facultatif : créez votre compte avec un code reçu sur WhatsApp, sans mot de passe. »** ;
   - bouton **à contour** **« Créer mon compte »**.
-- Le bouton ouvre **C6** (identité du produit) avec le **numéro de la réservation déjà écrit** dans le champ ; le client appuie lui-même sur « Recevoir le code sur WhatsApp ». Aucun code ne part sans son geste.
+- Le bouton ouvre **C6** (identité du produit) avec le **numéro de la réservation déjà écrit** dans le champ ; le client appuie lui-même sur « Recevoir un code sur WhatsApp » (`authCode.sendWhatsApp`). Aucun code ne part sans son geste.
 - **Client déjà connecté** avec le même numéro vérifié : pas de proposition, mais une ligne « Ce rendez-vous est aussi dans votre compte. » et le lien **« Voir tous mes rendez-vous »**.
-- **Client connecté qui a réservé avec un autre numéro** : rien (le rendez-vous n'est pas relié à son compte ; le lui dire ici serait déroutant). Point PO.
+- **Client connecté qui a réservé avec un autre numéro** (par exemple pour sa fille, avec le numéro de celle-ci) : ni encadré ni lien, mais **une seule ligne d'information, sans bouton** : « Ce rendez-vous n'apparaîtra pas dans votre compte : il a été pris avec un autre numéro. » Le numéro n'y est pas répété (il est écrit juste au-dessus, dans la phrase des rappels). Décision du PO (S-070) : sans elle, le client chercherait ce rendez-vous dans son compte et croirait à une panne.
 - Interrupteur `CLIENT_ACCOUNT_VISIBLE` faux : l'encadré n'existe pas, C3 est exactement celle de l'étape 4.
 
 Liens « Mes rendez-vous » ailleurs (même lot, 027-z) : pied de C1 (« Mes rendez-vous », à côté de « Confidentialité ») et bas de C4 (« Voir tous mes rendez-vous ») ; planche, section 4.
@@ -36,7 +36,7 @@ Liens « Mes rendez-vous » ailleurs (même lot, 027-z) : pied de C1 (« Mes ren
 |---|---|---|
 | Sans compte, français / arabe | C3 + encadré | 1a, 1b |
 | Client connecté, même numéro | Ligne + lien « Voir tous mes rendez-vous » | 1c |
-| Client connecté, autre numéro | C3 sans encadré | (légende 1c) |
+| Client connecté, autre numéro | C3 sans encadré ni lien ; une ligne d'information grise | 1d |
 | Ordinateur | Encadré sous « Terminé » | 2a |
 | Police à 200 % | Encadré après « Terminé », barre non fixée | 3a |
 | 320 px, arabe | Rien ne déborde | 3b |
@@ -54,27 +54,32 @@ Liens « Mes rendez-vous » ailleurs (même lot, 027-z) : pied de C1 (« Mes ren
 ## 8. Critères d'acceptation (pour le développeur)
 1. Avec `CLIENT_ACCOUNT_VISIBLE` faux : C3 identique à l'étape 4 (test de capture ou de contenu).
 2. Sans session client : l'encadré `booking.done.createAccount*` est affiché, bouton à contour ; « Terminé » reste le seul bouton plein.
-3. « Créer mon compte » ouvre C6 avec le numéro de la réservation dans le champ ; **aucun code n'est envoyé** sans appui sur « Recevoir le code sur WhatsApp » (test) ; le numéro n'apparaît pas dans l'adresse.
-4. Session client avec le même numéro vérifié : pas d'encadré ; `booking.done.inAccount` et le lien `client.myAppointments.linkAll` vers C7.
-5. Session client avec un autre numéro : ni encadré, ni lien.
+3. « Créer mon compte » ouvre C6 avec le numéro de la réservation dans le champ ; **aucun code n'est envoyé** sans appui sur `authCode.sendWhatsApp` (test) ; le numéro n'apparaît pas dans l'adresse.
+4. Session client avec le même numéro vérifié : pas d'encadré ; `booking.done.inAccount` et le lien `booking.done.myAppointments` vers C7.
+5. Session client avec un autre numéro : ni encadré, ni lien, ni bouton ; seulement la ligne `booking.done.otherNumber` (texte simple, sans le numéro) ; « Terminé » reste la seule action.
 6. À 320 px et 200 %, `fr` et `ar` : rien de coupé ; axe sans violation critique ou sérieuse.
 
-## 9. Textes (proposés ; à fixer par le PO ; arabe à faire relire)
+## 9. Textes (fixés par le PO le 2026-12-19 ; **fiche 027-z**, qui fait foi ; arabe à faire relire)
 | Clé | Français | Arabe |
 |---|---|---|
 | `booking.done.createAccountTitle` | Retrouvez tous vos rendez-vous | اطّلعوا على جميع مواعيدكم |
 | `booking.done.createAccountHint` | Facultatif : créez votre compte avec un code reçu sur WhatsApp, sans mot de passe. | اختياري: أنشئوا حسابكم برمز يصلكم على واتساب، دون كلمة مرور. |
 | `booking.done.createAccount` | Créer mon compte | إنشاء حسابي |
 | `booking.done.inAccount` | Ce rendez-vous est aussi dans votre compte. | هذا الموعد موجود أيضًا في حسابكم. |
-| `client.myAppointments.linkAll` | Voir tous mes rendez-vous | عرض جميع مواعيدي |
-| `client.myAppointments.link` *(pied de C1)* | Mes rendez-vous | مواعيدي |
+| `booking.done.myAppointments` *(C3, même numéro)* | Voir tous mes rendez-vous | عرض جميع مواعيدي |
+| `booking.done.otherNumber` *(C3, autre numéro ; ni encadré ni lien)* | Ce rendez-vous n'apparaîtra pas dans votre compte : il a été pris avec un autre numéro. | لن يظهر هذا الموعد في حسابكم، لأنه حُجز برقم آخر. |
+| `clientAppointment.myAppointments` *(bas de C4)* | Voir tous mes rendez-vous | عرض جميع مواعيدي |
+| `booking.footer.myAppointments` *(pied de C1)* | Mes rendez-vous | مواعيدي |
+
+Les clés `client.myAppointments.linkAll` et `client.myAppointments.link` de la version 1 sont remplacées par les trois clés `…myAppointments` ci-dessus (l'espace `client.*` n'existe pas).
 
 ## 10. Points pour l'équipe
-- **PO** : réservé avec un autre numéro que celui du compte → rien (proposé). Autre choix : « Ce rendez-vous est lié au {phone}. » (plus clair, mais plus long).
-- **Architecte** : comment C6 reçoit le numéro sans le mettre dans l'adresse ; détection de la session client sur C3 (page aujourd'hui sans session).
+- **PO (tranché le 2026-12-19)** : réservé avec un autre numéro → la ligne `booking.done.otherNumber`, sans action (S-070).
+- **Architecte (tranché le 2026-12-19)** : formulaire POST sans champ et témoin signé `rdv_login_prefill` (`Path=/connexion`, 10 minutes) pour passer le numéro à C6 ; session client lue sur C3 par `getSessionUser()` (avis de l'architecte, partie 3).
 
 ## 11. Non vérifié
 Rendu sur un vrai téléphone ; arabe non relu.
 
 ## Historique
 - 2026-12-19 — création (designer), étape 9.
+- 2026-12-19 — version 2 (designer), après la validation du porteur (décision 54) et l'avis du PO : planche 1d « réservé avec un autre numéro » (une ligne, sans bouton) ; clés `client.myAppointments.*` remplacées par `booking.done.myAppointments`, `clientAppointment.myAppointments` et `booking.footer.myAppointments`.

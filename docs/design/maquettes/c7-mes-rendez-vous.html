@@ -277,7 +277,7 @@ figure.large .legende{max-width:110ch}
           <p class="muted">Indiquez le numéro donné en réservant. Un code le vérifiera.</p>
           <form class="stack" action="#" novalidate>
             <div class="field"><label for="n-tel">Votre numéro WhatsApp</label><input class="input is-focus" id="n-tel" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" value="+212 6 12 34 56 78" aria-describedby="n-tel-h"><span class="hint" id="n-tel-h">Numéro étranger&nbsp;: remplacez +212 par l'indicatif de votre pays.</span></div>
-            <button class="btn btn-primary btn-block" type="submit">Recevoir le code sur WhatsApp</button>
+            <button class="btn btn-primary btn-block" type="submit">Recevoir un code sur WhatsApp</button>
           </form>
         </main>
       </div></div>
@@ -316,7 +316,7 @@ figure.large .legende{max-width:110ch}
       <figcaption>2d. Numéro déjà utilisé par un autre compte</figcaption>
       <div class="extrait"><div class="ecran" data-theme="brand" lang="fr" dir="ltr"><div class="c7-main" style="background:var(--color-surface)">
         <div class="field is-error"><label for="n-pris">Votre numéro WhatsApp</label><input class="input" id="n-pris" dir="ltr" value="+212 6 12 34 56 78" aria-invalid="true" aria-describedby="n-pris-e"><p class="field-error" id="n-pris-e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre.</p></div>
-        <button class="btn btn-primary btn-block" type="button">Recevoir le code sur WhatsApp</button>
+        <button class="btn btn-primary btn-block" type="button">Recevoir un code sur WhatsApp</button>
       </div></div></div>
       <p class="legende">Aucun code n'est envoyé. On ne dit jamais à qui il appartient. Même message si le refus arrive après le code (rien n'est modifié). Les autres erreurs (code faux, expiré, trop d'essais, trop de demandes, envoi impossible) sont celles de C6.</p>
     </figure>
@@ -334,7 +334,7 @@ figure.large .legende{max-width:110ch}
           <p class="muted">Vous pourrez ensuite vous connecter par e-mail ou par WhatsApp. Elle ne sert qu'à cela.</p>
           <form class="stack" action="#" novalidate>
             <div class="field"><label for="m-mail">Votre adresse e-mail</label><input class="input is-focus" id="m-mail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" dir="ltr"></div>
-            <button class="btn btn-primary btn-block" type="submit">Recevoir le code par e-mail</button>
+            <button class="btn btn-primary btn-block" type="submit">Recevoir un code par e-mail</button>
           </form>
         </main>
       </div></div>
@@ -368,7 +368,7 @@ figure.large .legende{max-width:110ch}
       <figcaption>3d. Adresse déjà utilisée</figcaption>
       <div class="extrait"><div class="ecran" data-theme="brand" lang="fr" dir="ltr"><div class="c7-main" style="background:var(--color-surface)">
         <div class="field is-error"><label for="m-pris">Votre adresse e-mail</label><input class="input" id="m-pris" dir="ltr" value="amine.chraibi@example.com" aria-invalid="true" aria-describedby="m-pris-e"><p class="field-error" id="m-pris-e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Cette adresse est déjà utilisée par un autre compte. Connectez-vous avec elle, ou indiquez-en une autre.</p></div>
-        <button class="btn btn-primary btn-block" type="button">Recevoir le code par e-mail</button>
+        <button class="btn btn-primary btn-block" type="button">Recevoir un code par e-mail</button>
       </div></div></div>
       <p class="legende">Aucun code n'est envoyé (texte du product-owner, règle R15).</p>
     </figure>
@@ -392,7 +392,7 @@ figure.large .legende{max-width:110ch}
             <h2 class="h2 is-focus" id="del-q" tabindex="-1">Supprimer votre compte&#8239;?</h2>
             <ul>
               <li><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>Votre compte et vos moyens de connexion seront effacés.</span></li>
-              <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Vos rendez-vous restent chez chaque professionnel&nbsp;: ils ne sont pas annulés, et leurs rappels arrivent toujours sur WhatsApp.</span></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Vos rendez-vous restent chez chaque professionnel. Ceux à venir ne sont pas annulés, et leurs rappels WhatsApp partiront comme prévu.</span></li>
               <li><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>Pour les faire effacer, demandez-le à chaque professionnel.</span></li>
             </ul>
             <button class="btn btn-danger btn-block" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Oui, supprimer mon compte</button>
@@ -553,16 +553,8 @@ figure.large .legende{max-width:110ch}
 
   <!-- ======================================== 7. États ======================================== -->
   <h2 class="section">7. Autres états</h2>
+  <p class="section-note"><strong>Chargement</strong> (version 2&nbsp;: l'ancienne planche 7a, avec des blocs gris, est retirée)&nbsp;: même règle que dans l'espace du professionnel (ticket 046, direction A validée le 2026-12-18). Quand on passe de la liste à un rendez-vous et retour, l'écran d'avant reste affiché et une fine barre avance en haut, à la couleur de la page de départ (prune ici, couleur du thème sur un rendez-vous ouvert). À la première ouverture, la page arrive complète du serveur&nbsp;: c'est l'indicateur du navigateur qui tourne.</p>
   <div class="rangee">
-    <figure>
-      <figcaption>7a. Chargement</figcaption>
-      <div class="extrait"><div class="ecran" data-theme="brand" lang="fr" dir="ltr"><div class="c7-main">
-        <h1 class="h1">Vos rendez-vous</h1>
-        <ul class="lst" aria-busy="true"><li style="padding:1em;display:flex;gap:.875em"><span class="skel" style="width:2.5em;height:2.5em;border-radius:12px"></span><span style="flex:1;display:flex;flex-direction:column;gap:.5em"><span class="skel" style="width:60%"></span><span class="skel" style="width:80%"></span></span></li><li style="padding:1em;display:flex;gap:.875em"><span class="skel" style="width:2.5em;height:2.5em;border-radius:12px"></span><span style="flex:1;display:flex;flex-direction:column;gap:.5em"><span class="skel" style="width:50%"></span><span class="skel" style="width:75%"></span></span></li></ul>
-        <p class="sr" role="status">Chargement…</p>
-      </div></div></div>
-      <p class="legende">La page est faite sur le serveur&nbsp;; les blocs gris ne se voient que sur un réseau très lent.</p>
-    </figure>
     <figure>
       <figcaption>7b. Erreur de chargement</figcaption>
       <div class="extrait"><div class="ecran" data-theme="brand" lang="fr" dir="ltr"><div class="c7-main">
