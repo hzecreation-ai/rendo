@@ -1,6 +1,6 @@
 # Ticket 037 — Page « confidentialité »
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
