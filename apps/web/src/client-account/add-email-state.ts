@@ -1,6 +1,7 @@
 /**
  * État du sous-écran « Ajouter votre adresse e-mail » de C7 (ticket 027-e), sans aucune dépendance du serveur : lu par
- * le composant du navigateur (`add-email-form.tsx`) comme par le parcours (`add-email-flow.ts`).
+ * le formulaire commun du navigateur (`auth-code/email-code-form.tsx`, ticket 055) comme par le parcours
+ * (`add-email-flow.ts`).
  */
 
 /** Erreurs affichées sous un champ (adresse ou code). */

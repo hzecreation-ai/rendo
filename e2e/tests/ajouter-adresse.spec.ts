@@ -173,6 +173,77 @@ test.describe("ajouter son adresse e-mail @client-account-on", () => {
     await expect(page.getByLabel(TEXT.fr.emailLabel)).toHaveValue(email);
   });
 
+  // Revue + QA du 055 : C7 passe sur le formulaire commun de C6 ; les comportements communs restent les siens.
+  test("revue + QA 055 : double appui sur l'envoi : une seule requête, second temps en h2 sous le seul h1 ; champ borné, pas sur C6", async ({
+    page,
+  }) => {
+    // C6 : aucune longueur maximale sur l'adresse.
+    await page.goto(`${CLIENT_LOGIN_PATH}?moyen=email`);
+    await expect(page.getByLabel(TEXT.fr.emailLabel)).not.toHaveAttribute("maxlength");
+
+    await signInAsClient(page, uniqueMobile());
+    await page.goto(ADD_EMAIL_PATH);
+    await expect(page.getByLabel(TEXT.fr.emailLabel)).toHaveAttribute("maxlength", "264");
+
+    let posts = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST") posts += 1;
+    });
+    await page.getByLabel(TEXT.fr.emailLabel).fill(uniqueClientEmail());
+    // Deux envois dans le même instant, avant que React n'ait pu rendre « envoi en cours » : seul le garde-fou du
+    // formulaire (`isSubmittingRef`) arrête le second (un `dblclick` laisse React rendre entre les deux appuis).
+    const send = page.getByRole("button", { name: TEXT.fr.send });
+    await send.evaluate((button: HTMLButtonElement) => {
+      button.form?.requestSubmit(button);
+      button.form?.requestSubmit(button);
+    });
+    await expect(page.getByRole("heading", { level: 2, name: TEXT.fr.confirmTitle })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(posts).toBe(1);
+  });
+
+  test("revue + QA 055 : hors ligne : encadré gris, rien ne part, la saisie reste", async ({
+    page,
+    context,
+  }) => {
+    const offline = "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.";
+    await signInAsClient(page, uniqueMobile());
+    await page.goto(ADD_EMAIL_PATH);
+    const email = uniqueClientEmail();
+    await page.getByLabel(TEXT.fr.emailLabel).fill(email);
+    await context.setOffline(true);
+    await expect(page.getByText(offline)).toBeVisible();
+    await page.getByRole("button", { name: TEXT.fr.send }).click();
+    await expect(page.getByLabel(TEXT.fr.emailLabel)).toHaveValue(email);
+    expect(hasEmailTo(email)).toBe(false);
+    await context.setOffline(false);
+    await expect(page.getByText(offline)).toHaveCount(0);
+  });
+
+  test("revue + QA 055 : sans JavaScript : l'adresse, puis le code, retour à C7 avec le message", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    await signInAsClient(page, uniqueMobile());
+    const storageState = await page.context().storageState();
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL, storageState });
+    const noJs = await context.newPage();
+    await useOwnClientIp(noJs);
+    await noJs.goto(ADD_EMAIL_PATH);
+    const email = uniqueClientEmail();
+    await noJs.getByLabel(TEXT.fr.emailLabel).fill(email);
+    await noJs.getByRole("button", { name: TEXT.fr.send }).click();
+    await expect(noJs.getByRole("heading", { level: 2, name: TEXT.fr.confirmTitle })).toBeVisible();
+    await noJs.getByLabel(TEXT.fr.codeLabel).fill(await readLoginCode(email));
+    await noJs.getByRole("button", { name: TEXT.fr.submit }).click();
+    await expect(noJs).toHaveURL(`${C7_PATH}?fait=adresse`);
+    await expect(noJs.getByText(TEXT.fr.emailAdded)).toBeVisible();
+    await context.close();
+  });
+
   for (const width of [320, 1280]) {
     test(`arabe, ${width} px et police à 200 % : rien de coupé, adresse de gauche à droite`, async ({
       page,

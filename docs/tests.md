@@ -1426,6 +1426,20 @@ Commandes : `pnpm --filter @rdv/web test pro-whatsapp-login email-proof-flow pro
 
 Non couvert : appareil réel (vrai WhatsApp), Google (ticket 013), relecture native de l'arabe des clés `proLogin.phoneHint` et `proProfile.emailHint`.
 
+### 7.56 Un seul formulaire « adresse puis code e-mail » pour C6 et C7 (ticket 055)
+Refonte sans changement visible : `auth-code/email-code-form.tsx` sert à C6 (entrée par e-mail) et à `/mes-rendez-vous/ajouter-adresse`. Commandes : `pnpm check` ; e2e `compte-client ajouter-adresse mes-rendez-vous` ; captures avant/après : `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-027d captures-027e --project=chromium-phone-views-off --project=chromium-desktop-views-off`, sur la branche puis sur `develop`, comparées au pixel (seules les zones des adresses et numéros tirés au hasard peuvent différer).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T055-01 | rendu inchangé | captures fr et ar, téléphone, ordinateur, 320 px à 200 % : identiques hors données aléatoires | captures (QA, comparaison au pixel) |
+| T055-02 | double appui sur C7 | deux envois dans le même instant → une seule requête | e2e (QA ; contre-épreuve : garde retirée → 2 requêtes) |
+| T055-03 | hors ligne sur C7 | encadré gris, aucun e-mail, saisie gardée, encadré retiré au retour du réseau | e2e (QA) |
+| T055-04 | sans JavaScript sur C7 | adresse, code, retour à C7 avec le message | e2e (QA) |
+| T055-05 | niveau du titre, longueur | C7 : second temps en `h2` sous le seul `h1`, `maxlength` 264 ; C6 : `h1`, pas de `maxlength` | e2e (QA) + e2e existants de C6 |
+| T055-06 | typage des erreurs | un écran doit fournir les textes de `sendFailed` et `generic` (erreurs produites par le formulaire lui-même) | `tsc` (contre-épreuve QA : écran fictif sans ces textes refusé, TS2739) |
+
+Non couvert : appareil réel ; captures WebKit ; double appui de C6 testé par `dblclick` seulement (ne prouve pas la garde, voir fiche 055).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

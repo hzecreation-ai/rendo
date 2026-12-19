@@ -5,6 +5,7 @@ import { type EmailCodeLabels, EmailCodeForm } from "../../../../auth-code/email
 import { MethodSwitch } from "../../../../auth-code/method-switch";
 import { type WhatsAppCodeLabels, WhatsAppCodeForm } from "../../../../auth-code/whatsapp-code-form";
 import type { ClientLoginMethod } from "../../../../auth/client-return-path";
+import type { LoginError } from "../../../../auth/login-flow";
 import { ChatIcon, MailIcon } from "../../../../components/ui/icons";
 import { clientEmailLoginAction, clientLoginAction, clientLoginDeliveryAction } from "./actions";
 
@@ -43,7 +44,7 @@ export function ClientLoginMethods({
   /** Titre et phrase de C6, les mêmes pour les deux moyens. */
   heading: ReactNode;
   whatsAppLabels: WhatsAppCodeLabels;
-  emailLabels: EmailCodeLabels;
+  emailLabels: EmailCodeLabels<LoginError>;
   switchLabels: ClientLoginSwitchLabels;
   initialPhone: string;
   /** Adresse de C6 pour chaque moyen (avec le retour accepté). */
