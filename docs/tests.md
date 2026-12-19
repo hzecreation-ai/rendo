@@ -1409,6 +1409,8 @@ Commandes : `pnpm --filter @rdv/web test pro-whatsapp-login email-proof-flow pro
 | T040b-05 | rien avant la preuve (décision 1 a) | « Continuer », code faux ou abandon : aucun `Professional` ; bon code : profil créé ; après abandon, `deleteClientAccount` (C7) supprime le compte | unitaire + intégration (contre-épreuve : enregistrement avant le code → 3 échecs, dont la suppression refusée) |
 | T040b-06 | garde (décision 1 b) | interrupteur allumé : session C6 → `/pro` et `/pro/reglages` mènent à P2, `/api/pro/agenda` → 403 ; éteint : P1 et 401 (027-a, CA4) | e2e (contre-épreuve : garde inversée → 8 échecs) |
 | T040b-07 | textes communs de P1 (décision 3) | `emptyCode` et `tooManyRequests` du jeu `authCode.*`, en fr et en ar | e2e `pro-connexion` |
+| T040b-08 | P1 déjà connecté (CA7) | interrupteur allumé : un compte ouvert par son numéro qui rouvre P1 va sur P2 | e2e fr/ar (contre-épreuve QA : condition retirée de la page → échec, 19/12/2026) |
+| T040b-09 | nom et métier gardés en champs cachés (décision 1 a) | au bon code, revérifiés côté serveur : nom trafiqué → rien d'enregistré, erreur sous le nom | unitaire (contre-épreuve QA : revérification retirée → échec) |
 
 Non couvert : appareil réel (vrai WhatsApp), Google (ticket 013), relecture native de l'arabe des clés `proLogin.phoneHint` et `proProfile.emailHint`.
 

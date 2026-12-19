@@ -1,6 +1,6 @@
 # Ticket 040-b — Le professionnel entre par un code WhatsApp (P1) ; adresse e-mail prouvée sur P2
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : M
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -146,7 +146,94 @@ Branche partie du 040-a (PR #102), avec le 027-e (PR #99, `attachProvenEmail`) e
 - **Non vérifié sur l'appareil de test** (téléphone Android, vrai WhatsApp).
 - **Captures** (`docs/captures/040-b/`, non versionné, spec `captures-040b.spec.ts`) : 48 images, en fr et en ar, sur téléphone, sur ordinateur et à 320 px à 200 %. P1 « avant » (serveur dont l'interrupteur est éteint : même écran qu'avant le ticket, sauf les textes `tooManyRequests` et `emptyCode`). P1 « après » : e-mail par défaut, formulaire WhatsApp, numéro vide, second temps du code. P2 « adresse » : premier temps, adresse prise, code e-mail. P2 « adresse » n'a pas d'« avant » : un compte entré par WhatsApp n'arrivait pas sur P2.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant ni important. Les trois conditions de l'architecte sont tenues et prouvées par des contre-épreuves. Interrupteur allumé, un compte seulement client n'atteint que P2 et ne voit aucune donnée pro. Restent quatre points mineurs, dont deux à trancher par le PO.
+
+Passe faite dans un worktree séparé, branche `revue/040-b` = `c9bcecb` (develop 456c946 compris : 040-a, 040-c, 027-c/d/e/f).
+
+### Suite complète
+- `pnpm install --frozen-lockfile`, `pnpm db:generate`, puis `pnpm check` : **vert**, 2 631 tests (web 1 193, db 335, domain 580, integrations 166, i18n 215, jobs 48, racine 94), format, lint, types et build compris.
+- E2E ciblés (`E2E_PORT=3941`, quatre serveurs, Chromium et WebKit, téléphone et ordinateur), en trois lots :
+  - `connexion-whatsapp-pro pro-connexion` : 180 réussis ;
+  - `preuve-du-numero votre-profil reglages-whatsapp votre-compte` : 298 réussis, 26 sautés (sauts déjà présents) ;
+  - `compte-client` (`-connexion`, `-email`, `supprimer-compte-client`) et `ajouter-adresse` : 193 réussis, 3 sautés.
+  - Total : **671 réussis, 29 sautés, 0 échec**, aucun test instable.
+- Suite e2e complète **non lancée** : consigne, pour ne pas saturer la base partagée.
+
+### Critères d'acceptation
+- CA1 : ✅
+  - interrupteur éteint : `connexion-whatsapp-pro` « interrupteur éteint » (aucune mention de WhatsApp, `?moyen=whatsapp` ignoré) et `pro-connexion` complet ;
+  - `proWhatsAppLoginAction` et `proLoginDeliveryAction` relisent l'interrupteur (`notFound()`), vérifié à la lecture : aucun test ne vise l'action seule (voir les points mineurs).
+- CA2 : ✅ e2e fr/ar :
+  - un seul formulaire ;
+  - bascule sans rechargement, saisie gardée, focus et annonce `aria-live` ;
+  - lien sans JavaScript ;
+  - bouton plein sans Google.
+- CA3 : ✅
+  - `parseProMobile`, avec `notMoroccanMobile` à part (unitaire et e2e) ;
+  - `type="tel"`, `inputmode="tel"`, `dir="ltr"`, « +212 » fixe (formulaire commun du 040-c, `phonePrefix`, un seul préfixe) ;
+  - `UsageEvent` : `professionalId` du propriétaire du numéro prouvé, sinon vide (`recordWhatsAppAuthCodeSent`, test d'intégration « le code est compté avec son professionnel ») ;
+  - ordre des contrôles, commun avec C6 (`signInDriver.send`) : limites par IP et par numéro, puis 131026 (au renvoi seulement), puis plafonds et `CAP_REACHED`, puis l'envoi ;
+  - écart : `autocomplete="tel-national"` au lieu de `tel` (voir les points mineurs).
+- CA4 : ✅ intégration, les quatre cas plus le compte sans adresse :
+  - numéro déclaré par un autre : compte neuf, déclaration effacée, compte de l'autre intact.
+- CA5 : ✅ intégration et e2e fr/ar :
+  - adresse prise : `emailTaken`, aucun code envoyé, rien d'enregistré ;
+  - bon code : adresse prouvée, adresse provisoire disparue, puis P3 ;
+  - le code e-mail rouvre ensuite le même compte ;
+  - `rendo.invalid` n'est jamais affiché, et `EmailSender` refuse une adresse `.invalid`.
+  - ⚠️ « Google ouvre le même compte » **non testé** : le ticket 013 n'est pas fait.
+- CA6 : ✅ e2e :
+  - « Recevoir plutôt un code par e-mail » au premier temps, « Le code n'arrive pas ? » au second ;
+  - numéro sans WhatsApp signalé après coup (027-f).
+- CA7 : ✅ `data-theme="brand"` (`pro-connexion`, « identité du produit ») ; déjà connecté → espace (e2e, contre-épreuve ci-dessous).
+- CA8 : ✅ textes fr et ar de toutes les erreurs listées, vérifiés à la lecture et en partie par l'e2e. `emptyCode` et `tooManyRequests` passent au jeu commun, comme accepté par l'architecte (point 3).
+- CA9 : ✅ tests présents et verts.
+  - Captures **refaites** dans ce worktree (48, `docs/captures/040-b/`, non versionné) : identiques à celles du développeur au pixel près, sauf les numéros et adresses tirés au hasard (comparaison octet par octet, puis à l'œil). La mise en page de P1 et de P2 n'a pas changé avec le raccord du 040-c.
+  - Validation par le porteur : à faire.
+
+### Sécurité (priorité de la passe)
+- **Garde** : toutes les pages `/pro/(espace)/…` et leurs actions passent par `requireReadyPro` ou `requireProfileStep`. Les routes à données passent par `readReadyProForApi` : `/api/pro/agenda`, `/api/visio/entree` côté pro, actions des notifications.
+  - Les trois routes sans garde ne lisent rien : `agenda/affichage`, `rememberAgendaView` (un cookie d'affichage) et `clients/message-supprime` (efface un témoin).
+  - Un compte sans `Professional` ne peut pas passer `requireReadyPro` : le type l'interdit (la contre-épreuve « fuite » ne compile pas).
+- **(a)** Le `Professional` n'est créé qu'après `added` ou `already-proven` de `attachProvenEmail` (`saveAfterProof`). Nom et métier, gardés en champs cachés, sont **revérifiés côté serveur** par `checkIdentity`, avec les règles mêmes du premier temps. Rien ne peut être enregistré qu'on ne pourrait pas saisir. Le numéro n'est jamais repris du formulaire (`phone: ""`).
+- **(b)** Tests présents : CA4 du 027-a (`compte-client-connexion`, interrupteur éteint : P1 et 401) ; session C6 interrupteur allumé (`/pro` et `/pro/reglages` → P2, `/api/pro/agenda` → 403, abandon → aucun `Professional`) ; intégration « abandon de P2 : C7 supprime réellement le compte ».
+- **(c)** Commentaire de `isClientOnlyAccount` à jour ; il renvoie à `isBlockedClientOnlyAccount`.
+- **Redirection** : `retour` passe par `safeProReturnPath` (`/pro/…` seulement, ni `\`, ni `/..`, ni P1) et ne sert qu'à un compte prêt. `moyen` n'accepte que `whatsapp`. Aucune redirection ouverte.
+- **Journaux** : un seul ajout (`saveAfterProof`), qui n'écrit que le nom de l'erreur. Pas de numéro ni d'adresse (test « rien d'écrit au journal sur l'adresse »).
+- **`proLoginDeliveryAction`** : même code que `clientLoginDeliveryAction` (C6). L'identifiant est un UUID opaque, vérifié par `isAuthCodeDeliveryId`, et la réponse n'est qu'un état (`AuthCodeDelivery`). Elle n'expose rien de plus que C6 et ne dit rien d'un autre envoi.
+- **`MethodSwitch`** : déplacement à l'identique (même balisage, mêmes classes). Les e2e `compte-client-connexion` et `compte-client-email` sont verts sur les 4 projets.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- **À trancher par le PO**, `autocomplete="tel-national"` au lieu du `tel` de la fiche. Il vient du formulaire commun du 040-c et colle au « +212 » fixe (le navigateur propose le numéro sans indicatif). Recommandation : garder `tel-national` et corriger la fiche.
+- **À trancher par le PO**, « +212 » est `aria-hidden` (comme sur P2 et P9), alors que la maquette le fait lire avec le libellé. À confirmer avec le designer ; l'aide « Un mobile marocain… » compense.
+- L'interrupteur relu par `proWhatsAppLoginAction` et `proLoginDeliveryAction` n'a aucun test propre : la ligne est lue, simple et juste. Même limite que pour P9 (7.54).
+- L'aide de l'adresse sur P2 n'a pas l'icône « œil barré » de la planche 4a (`TextField` commun), déjà signalé par le développeur.
+
+### Petites corrections faites par la QA
+- (aucune dans le code) ; `docs/tests.md` 7.55 : cas T040b-08 et T040b-09 ajoutés.
+
+### Contre-épreuves (chacune annulée, `git status` vide ensuite)
+1. `email-proof-flow.ts`, `saveAfterProof` : revérification du nom et du métier retirée → « bon code mais nom trafiqué » échoue (unitaire).
+2. P1 `page.tsx` : `|| isWhatsAppVisible` retiré (un compte ouvert par son numéro et déjà connecté revoit P1) → « numéro inconnu → compte neuf → P2 » échoue, `toHaveURL(/\/pro\/profil$/)` (ligne 279), en Chromium ordinateur et WebKit téléphone.
+3. `pro-guard.ts`, `requireReadyPro` : fuite pour un compte seulement client → **le build refuse** (`professional` non nul exigé). Le typage tient lieu de garde.
+4. `pro-guard.ts`, `isBlockedClientOnlyAccount` toujours faux (règle du 027-a ignorée interrupteur éteint) → `compte-client-connexion` « CA4 » échoue sur les 4 projets (`/pro/connexion` attendu).
+- Celles du développeur (enregistrement avant le code, garde inversée) n'ont pas été refaites.
+
+### Non vérifié
+- **Non vérifié sur l'appareil de test** (téléphone Android, vrai WhatsApp, appli qui passe à WhatsApp et revient).
+- Google (CA2, CA5) : ticket 013 non fait.
+- Lecteur d'écran réel (TalkBack, VoiceOver) : seuls axe, le focus et `aria-live` sont vérifiés par l'e2e.
+- Relecture native de l'arabe de `proLogin.phoneHint` et `proProfile.emailHint` : à faire avant la fusion (fiche).
+- Suite e2e complète : non lancée (consigne).
 
 ## Recette PO (JJ/MM/AAAA)
 
