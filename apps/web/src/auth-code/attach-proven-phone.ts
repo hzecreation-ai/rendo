@@ -1,6 +1,7 @@
 import { WHATSAPP_CODE_RATE_LIMITS } from "@rdv/domain";
 import {
   type WhatsAppCodeDriver,
+  type WhatsAppCodeSendResult,
   type WhatsAppCodeServices,
   checkRequestLimits,
   consumeDailyCaps,
@@ -33,7 +34,12 @@ export type AttachProvenPhoneError =
   | "CODE_EXPIRED"
   | "TOO_MANY_ATTEMPTS"
   | "RATE_LIMITED"
-  /** Plafond général des codes atteint, ou limite d'envoi de Meta : « envoi suspendu » (S-072). */
+  /**
+   * Plafond général des codes atteint (ou part « étranger » de ce plafond) : « envoi suspendu » (S-072). À part de
+   * `CODES_PAUSED` (ticket 040-a, CA7 bis) : sur P2, seul ce plafond laisse continuer avec un numéro déclaré.
+   */
+  | "CAP_REACHED"
+  /** Limite d'envoi de Meta : « envoi suspendu » (S-072). */
   | "CODES_PAUSED"
   /** Meta dit tout de suite que ce numéro n'a pas WhatsApp (131026). */
   | "NOT_ON_WHATSAPP"
@@ -41,11 +47,21 @@ export type AttachProvenPhoneError =
 
 export type AttachProvenPhoneRequest =
   /** `userId` : le compte de la session ; un numéro prouvé par **lui-même** n'est pas « pris ». */
-  | { step: "send"; userId: string; phoneE164: string; clientIp: string }
+  | {
+      step: "send";
+      userId: string;
+      phoneE164: string;
+      clientIp: string;
+      /** « Recevoir un nouveau code » depuis le second temps (règle 131026 du ticket 027-f). */
+      isResend?: boolean;
+    }
   | { step: "verify"; phoneE164: string; code: string; clientIp: string };
 
 export type AttachProvenPhoneResult =
-  { status: "CODE_SENT" } | { status: "ATTACHED" } | { status: "REFUSED"; error: AttachProvenPhoneError };
+  /** `deliveryId` : identifiant opaque de l'envoi (ticket 027-f), absent s'il n'a pas pu être noté. */
+  | { status: "CODE_SENT"; deliveryId?: string }
+  | { status: "ATTACHED" }
+  | { status: "REFUSED"; error: AttachProvenPhoneError };
 
 /** Réponse de Better Auth à la vérification du code (`verifyPhoneNumber` avec `updatePhoneNumber: true`). */
 export type PhoneProofVerification =
@@ -53,7 +69,7 @@ export type PhoneProofVerification =
 
 export interface AttachProvenPhoneServices extends Pick<
   WhatsAppCodeServices,
-  "consumeRateLimit" | "dailyCap" | "logCapAlert" | "sendCode"
+  "consumeRateLimit" | "dailyCap" | "logCapAlert" | "sendCode" | "isLastCodeNotOnWhatsApp"
 > {
   /** Compte dont ce numéro est **prouvé**, ou `null` (aucun, ou seulement déclaré par un professionnel). */
   findProvenPhoneOwnerId(phoneE164: string): Promise<string | null>;
@@ -62,6 +78,11 @@ export interface AttachProvenPhoneServices extends Pick<
 }
 
 const refused = (error: AttachProvenPhoneError): AttachProvenPhoneResult => ({ status: "REFUSED", error });
+
+/** Refus des plafonds (`consumeDailyCaps`) : plafond général ou sa part « étranger ». */
+const CAP_ERRORS = {
+  codesPaused: "CAP_REACHED",
+} as const satisfies Record<string, AttachProvenPhoneError>;
 
 const SEND_ERRORS = {
   tooManyRequests: "RATE_LIMITED",
@@ -89,14 +110,20 @@ export async function attachProvenPhone(
     if (limitError) return refused(SEND_ERRORS[limitError]);
     const owner = await services.findProvenPhoneOwnerId(request.phoneE164);
     if (owner !== null && owner !== request.userId) return refused("PHONE_TAKEN");
+    // Ticket 027-f, CA4 (même règle que C6) : un nouveau code demandé alors que le dernier n'a pas pu être remis
+    // faute de WhatsApp, il y a moins de 24 h, ne part pas et ne consomme rien des plafonds.
+    if (request.isResend && (await services.isLastCodeNotOnWhatsApp(request.phoneE164))) {
+      return refused("NOT_ON_WHATSAPP");
+    }
+    // Plafond général (ou sa part « étranger ») : `CAP_REACHED`, à part de la limite de Meta (ticket 040-a, CA7 bis).
     const capError = await consumeDailyCaps(request.phoneE164, services);
-    if (capError) return refused(SEND_ERRORS[capError]);
+    if (capError) return refused(CAP_ERRORS[capError]);
     try {
-      await services.sendCode(request.phoneE164);
+      const { deliveryId } = await services.sendCode(request.phoneE164);
+      return deliveryId ? { status: "CODE_SENT", deliveryId } : { status: "CODE_SENT" };
     } catch (error) {
       return refused(SEND_ERRORS[sendErrorOf(error)]);
     }
-    return { status: "CODE_SENT" };
   }
 
   const perIp = await services.consumeRateLimit(WHATSAPP_CODE_RATE_LIMITS.verifyCodePerIp, request.clientIp);
@@ -109,6 +136,7 @@ export async function attachProvenPhone(
 const SEND_REFUSALS_ON_SCREEN = {
   PHONE_TAKEN: "phoneTaken",
   RATE_LIMITED: "tooManyRequests",
+  CAP_REACHED: "codesPaused",
   CODES_PAUSED: "codesPaused",
   NOT_ON_WHATSAPP: "noWhatsApp",
   SEND_FAILED: "sendFailed",
@@ -116,7 +144,10 @@ const SEND_REFUSALS_ON_SCREEN = {
   CODE_INVALID: "sendFailed",
   CODE_EXPIRED: "sendFailed",
   TOO_MANY_ATTEMPTS: "sendFailed",
-} as const satisfies Record<AttachProvenPhoneError, Awaited<ReturnType<WhatsAppCodeDriver["send"]>>>;
+} as const satisfies Record<
+  AttachProvenPhoneError,
+  Extract<WhatsAppCodeSendResult, { error: unknown }>["error"]
+>;
 
 /**
  * Moteur de l'écran du code commun pour un compte **déjà ouvert** : l'écran (`runCodeStep`) reste celui de C6, seul
@@ -127,9 +158,13 @@ export function attachProvenPhoneDriver(
   services: AttachProvenPhoneServices,
 ): WhatsAppCodeDriver {
   return {
-    async send(phoneE164, clientIp) {
-      const result = await attachProvenPhone({ step: "send", userId, phoneE164, clientIp }, services);
-      return result.status === "REFUSED" ? SEND_REFUSALS_ON_SCREEN[result.error] : null;
+    async send(phoneE164, clientIp, isResend) {
+      const result = await attachProvenPhone(
+        { step: "send", userId, phoneE164, clientIp, isResend },
+        services,
+      );
+      if (result.status === "REFUSED") return { error: SEND_REFUSALS_ON_SCREEN[result.error] };
+      return result.status === "CODE_SENT" && result.deliveryId ? { deliveryId: result.deliveryId } : {};
     },
     async verify(phoneE164, code, clientIp) {
       const result = await attachProvenPhone({ step: "verify", phoneE164, code, clientIp }, services);

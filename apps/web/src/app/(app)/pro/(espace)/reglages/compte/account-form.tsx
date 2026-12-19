@@ -68,8 +68,12 @@ export interface AccountLogin {
   email: string;
   /** Numéro groupé (« +212 6 61 23 45 67 »), ou `null` s'il n'y en a pas. */
   phone: string | null;
-  /** Numéro prouvé par un code WhatsApp ; sinon il porte la mention « Pas encore vérifié » (ticket 040-c, CA4 bis). */
-  isPhoneProven: boolean;
+  /**
+   * Mention « Pas encore vérifié » à côté du numéro (ticket 040-c, CA4 bis) : numéro seulement déclaré, et seulement
+   * avec l'interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` (décision du chef de projet du 2026-12-19 : éteint, aucun pro
+   * ne peut encore prouver son numéro).
+   */
+  isPhoneUnverifiedShown: boolean;
   /**
    * Adresse du sous-écran « Connexion par WhatsApp » (ticket 040-c), ou `null` : interrupteur éteint, ou numéro pas
    * encore vérifié (sans bouton, maquette planche 5b).
@@ -308,9 +312,9 @@ export function AccountForm({
                   <bdi dir="ltr" className="font-semibold tabular-nums [overflow-wrap:anywhere]">
                     {login.phone}
                   </bdi>
-                  {login.isPhoneProven ? null : (
+                  {login.isPhoneUnverifiedShown ? (
                     <span className="text-small text-text-muted">{labels.loginUnverified}</span>
-                  )}
+                  ) : null}
                   {login.changePhoneHref ? (
                     <ProgressLink
                       href={login.changePhoneHref}

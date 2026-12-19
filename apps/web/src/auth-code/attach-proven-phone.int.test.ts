@@ -186,6 +186,8 @@ describe("attachProvenPhone avec Better Auth (ticket 027-d, CA5 et CA6)", () => 
 
     expect(await attachProvenPhone({ step: "send", userId, phoneE164: phone, clientIp }, services)).toEqual({
       status: "CODE_SENT",
+      // Envoi noté dans `AuthCodeMessage` (ticket 027-f) : identifiant opaque rendu à l'écran.
+      deliveryId: expect.any(String),
     });
     const message = whatsApp.lastMessageTo(phone);
     expect(message).toMatchObject({ templateName: "code_connexion", language: "fr" });

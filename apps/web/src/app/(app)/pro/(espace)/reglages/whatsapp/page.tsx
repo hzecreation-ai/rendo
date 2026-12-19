@@ -8,7 +8,7 @@ import { BackIcon } from "../../../../../../components/ui/icons";
 import { ProgressLink } from "../../../../../../navigation/progress-link";
 import { isProWhatsAppLoginVisible } from "../../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
-import { readProLoginPhone } from "../../../../../../server/pro-login-phone";
+import { proLoginPhoneOf } from "../../../../../../server/pro-login-phone";
 import { ProMenuFrame } from "../../menu-frame";
 import { changeProPhoneAction } from "./actions";
 import { WhatsAppLoginPanel } from "./whatsapp-login-panel";
@@ -41,10 +41,10 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function ProWhatsAppLoginPage({ searchParams }: { searchParams: SearchParams }) {
   if (!isProWhatsAppLoginVisible()) notFound();
-  const { user, professional } = await requireReadyPro();
-  const [query, current, t, tSettings, tAccount, tCode, tProfile, tCommon] = await Promise.all([
+  const { account } = await requireReadyPro();
+  const current = proLoginPhoneOf(account);
+  const [query, t, tSettings, tAccount, tCode, tProfile, tCommon] = await Promise.all([
     searchParams,
-    readProLoginPhone(user.id, professional.declaredPhoneE164),
     getTranslations("proSettings.whatsAppLogin"),
     getTranslations("proSettings"),
     getTranslations("proAccount"),

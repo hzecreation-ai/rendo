@@ -3,6 +3,7 @@ import {
   type WhatsAppCodeCheck,
   type WhatsAppCodeDriver,
   type WhatsAppCodeFormState,
+  type WhatsAppCodeSendResult,
   initialWhatsAppCodeState,
 } from "../auth-code/whatsapp-code-flow";
 import { newPhoneError, runWhatsAppLoginStep } from "./whatsapp-login-flow";
@@ -14,14 +15,14 @@ const CURRENT = "+212612345678";
 const IP = "203.0.113.7";
 
 function fakeDriver({
-  refusal = null,
+  refusal,
   check = { status: "DONE", userId: "user-1" },
 }: {
-  refusal?: Awaited<ReturnType<WhatsAppCodeDriver["send"]>>;
+  refusal?: Extract<WhatsAppCodeSendResult, { error: unknown }>["error"];
   check?: WhatsAppCodeCheck;
 } = {}) {
   return {
-    send: vi.fn(async () => refusal),
+    send: vi.fn(async (): Promise<WhatsAppCodeSendResult> => (refusal ? { error: refusal } : {})),
     verify: vi.fn(async () => check),
   } satisfies WhatsAppCodeDriver;
 }
@@ -86,7 +87,7 @@ describe("runWhatsAppLoginStep", () => {
       driver,
       CURRENT,
     );
-    expect(driver.send).toHaveBeenCalledWith("+212711223344", IP);
+    expect(driver.send).toHaveBeenCalledWith("+212711223344", IP, false);
     expect(outcome).toMatchObject({ kind: "state", state: { step: "code", sentTo: "+212 7 11 22 33 44" } });
   });
 

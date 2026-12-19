@@ -17,6 +17,7 @@ import {
   refuseUserDeletion,
   testAppointmentData,
 } from "./testing";
+import { verificationIdentifierHasher } from "./verification-identifier";
 
 // Ticket 036 : suppression du compte du professionnel, en deux temps (architecture, partie 5.5). Premier temps
 // (`requestAccountDeletion`) : demande posée, rendez-vous à venir annulés avec leur message, sessions et abonnements
@@ -41,6 +42,8 @@ afterAll(async () => {
 const NOW = new Date("2030-05-10T12:00:00Z");
 const MINUTE_MS = 60_000;
 const minutesFromNow = (minutes: number) => new Date(NOW.getTime() + minutes * MINUTE_MS);
+/** Empreinte des identifiants de code, avec une clé de test (BUG-019). */
+const hashIdentifier = verificationIdentifierHasher({ BETTER_AUTH_SECRET: "secret-de-test-036" }).hash;
 
 let pro: Professional;
 let scope: ProfessionalScope;
@@ -322,14 +325,14 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     });
     await scope.requestAccountDeletion(NOW);
 
-    expect((await eraseDueAccountsForJob(db, minutesFromNow(5))).erasedCount).toBe(0);
+    expect((await eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier)).erasedCount).toBe(0);
     expect((await remainingOf(pro)).professionals).toBe(1);
 
     await db.reminder.updateMany({
       where: { appointmentId: appointment.id, kind: "CANCELLED_BY_PROFESSIONAL" },
       data: { status: "SENT", sentAt: minutesFromNow(5) },
     });
-    expect((await eraseDueAccountsForJob(db, minutesFromNow(10))).erasedCount).toBe(1);
+    expect((await eraseDueAccountsForJob(db, minutesFromNow(10), hashIdentifier)).erasedCount).toBe(1);
 
     expect(await remainingOf(pro)).toEqual({
       users: 0,
@@ -357,7 +360,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     const empty = await createTestProfessional(db);
     await forProfessional(db, empty.id).requestAccountDeletion(NOW);
 
-    expect((await eraseDueAccountsForJob(db, minutesFromNow(5))).erasedCount).toBe(2);
+    expect((await eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier)).erasedCount).toBe(2);
     expect((await remainingOf(pro)).users).toBe(0);
     expect((await remainingOf(empty)).users).toBe(0);
   });
@@ -367,10 +370,12 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     await scope.requestAccountDeletion(NOW);
 
     expect(
-      (await eraseDueAccountsForJob(db, minutesFromNow(ACCOUNT_ERASURE_FORCED_AFTER_MIN - 1))).erasedCount,
+      (await eraseDueAccountsForJob(db, minutesFromNow(ACCOUNT_ERASURE_FORCED_AFTER_MIN - 1), hashIdentifier))
+        .erasedCount,
     ).toBe(0);
     expect(
-      (await eraseDueAccountsForJob(db, minutesFromNow(ACCOUNT_ERASURE_FORCED_AFTER_MIN))).erasedCount,
+      (await eraseDueAccountsForJob(db, minutesFromNow(ACCOUNT_ERASURE_FORCED_AFTER_MIN), hashIdentifier))
+        .erasedCount,
     ).toBe(1);
     expect((await remainingOf(pro)).users).toBe(0);
   });
@@ -382,7 +387,10 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     await scope.requestAccountDeletion(NOW);
     await refuseUserDeletion(db, failing.userId);
     try {
-      expect(await eraseDueAccountsForJob(db, minutesFromNow(5))).toEqual({ erasedCount: 1, failedCount: 1 });
+      expect(await eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier)).toEqual({
+        erasedCount: 1,
+        failedCount: 1,
+      });
       expect((await remainingOf(pro)).users).toBe(0);
       expect(await db.professional.findUniqueOrThrow({ where: { id: failing.id } })).toMatchObject({
         deletionRequestedAt: minutesFromNow(-1),
@@ -391,7 +399,10 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
       await allowUserDeletion(db);
     }
     // Passage suivant, la cause levée : le compte est effacé.
-    expect(await eraseDueAccountsForJob(db, minutesFromNow(10))).toEqual({ erasedCount: 1, failedCount: 0 });
+    expect(await eraseDueAccountsForJob(db, minutesFromNow(10), hashIdentifier)).toEqual({
+      erasedCount: 1,
+      failedCount: 0,
+    });
     expect((await remainingOf(failing)).users).toBe(0);
   });
 
@@ -405,7 +416,9 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     await db.client.update({ where: { id: linkedClient.id }, data: { userId: pro.userId } });
     await scope.requestAccountDeletion(NOW);
 
-    expect((await eraseDueAccountsForJob(db, minutesFromNow(5))).erasedCount).toBeGreaterThanOrEqual(1);
+    expect(
+      (await eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier)).erasedCount,
+    ).toBeGreaterThanOrEqual(1);
     expect((await remainingOf(other)).professionals).toBe(1);
     expect(await db.client.findUniqueOrThrow({ where: { id: linkedClient.id } })).toMatchObject({
       userId: null,
@@ -431,7 +444,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
       data: { status: "SENT", sentAt: minutesFromNow(5) },
     });
 
-    expect((await eraseDueAccountsForJob(db, minutesFromNow(10))).erasedCount).toBe(1);
+    expect((await eraseDueAccountsForJob(db, minutesFromNow(10), hashIdentifier)).erasedCount).toBe(1);
 
     expect(await db.client.count({ where: { id: client.id } })).toBe(0);
     expect(await db.user.count({ where: { id: clientUser.id } })).toBe(1);
@@ -447,7 +460,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     const { email } = await db.user.findUniqueOrThrow({ where: { id: pro.userId } });
     await appointmentAt(-60 * 24);
     await scope.requestAccountDeletion(NOW);
-    await eraseDueAccountsForJob(db, minutesFromNow(5));
+    await eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier);
 
     const user = await db.user.create({ data: { name: "", email, emailVerified: true } });
     const fresh = await db.professional.create({
@@ -468,5 +481,39 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
       availabilities: 0,
       usage: 0,
     });
+  });
+
+  it("BUG-019 : les codes WhatsApp en attente du numéro prouvé et du numéro déclaré sont effacés, par leur empreinte", async () => {
+    const provenPhone = uniquePhone();
+    const declaredPhone = uniquePhone();
+    const otherPhone = uniquePhone();
+    await db.user.update({
+      where: { id: pro.userId },
+      data: { phoneNumber: provenPhone, phoneNumberVerified: true },
+    });
+    await db.professional.update({ where: { id: pro.id }, data: { declaredPhoneE164: declaredPhone } });
+    const identifiers = {
+      provenOtp: await hashIdentifier(`phone-number-otp-${provenPhone}`),
+      provenReset: await hashIdentifier(`phone-number-reset-${provenPhone}`),
+      declaredOtp: await hashIdentifier(`phone-number-otp-${declaredPhone}`),
+      otherOtp: await hashIdentifier(`phone-number-otp-${otherPhone}`),
+    };
+    await db.verification.createMany({
+      data: Object.values(identifiers).map((identifier) => ({
+        identifier,
+        value: "123456:0",
+        expiresAt: minutesFromNow(5),
+      })),
+    });
+    await scope.requestAccountDeletion(NOW);
+
+    expect((await eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier)).erasedCount).toBe(1);
+
+    const left = await db.verification.findMany({
+      where: { identifier: { in: Object.values(identifiers) } },
+      select: { identifier: true },
+    });
+    // Seul le code d'un autre numéro reste.
+    expect(left.map((row) => row.identifier)).toEqual([identifiers.otherOtp]);
   });
 });

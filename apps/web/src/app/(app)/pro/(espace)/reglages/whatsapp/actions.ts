@@ -1,6 +1,6 @@
 "use server";
 
-import { getDb } from "@rdv/db";
+import { clearDeclaredPhone, getDb } from "@rdv/db";
 import { CLIENT_PHONE_INPUT_MAX_LENGTH, readWaAuthDailyCap } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import { headers } from "next/headers";
@@ -19,7 +19,7 @@ import { runWhatsAppLoginStep } from "../../../../../../pro-settings/whatsapp-lo
 import { clientIpFrom } from "../../../../../../server/client-ip";
 import { isProWhatsAppLoginVisible } from "../../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
-import { readProLoginPhone } from "../../../../../../server/pro-login-phone";
+import { proLoginPhoneOf } from "../../../../../../server/pro-login-phone";
 import { rateLimitHashKey } from "../../../../../../server/rate-limit";
 import { getAuthCodeWhatsAppClient } from "../../../../../../server/whatsapp/auth-code-whatsapp-client";
 
@@ -44,8 +44,8 @@ export async function changeProPhoneAction(
   formData: FormData,
 ): Promise<WhatsAppCodeFormState> {
   if (!isProWhatsAppLoginVisible()) notFound();
-  const { user, professional } = await requireReadyPro();
-  const current = await readProLoginPhone(user.id, professional.declaredPhoneE164);
+  const { user, account } = await requireReadyPro();
+  const current = proLoginPhoneOf(account);
   const requestHeaders = await headers();
   const requestLocale = await getLocale();
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
@@ -58,6 +58,8 @@ export async function changeProPhoneAction(
     requestHeaders: new Headers(requestHeaders),
     rateLimitHashKey: rateLimitHashKey(process.env),
     dailyCap: readWaAuthDailyCap(process.env.WA_AUTH_DAILY_CAP),
+    // Comme P2 (040-a, CA8) : le code est compté avec le professionnel de la session.
+    requesterUserId: user.id,
   });
   const outcome = await runWhatsAppLoginStep(
     sanitizeWhatsAppCodeState(previous, CLIENT_PHONE_INPUT_MAX_LENGTH),
@@ -71,6 +73,10 @@ export async function changeProPhoneAction(
     current.isProven ? current.phoneE164 : null,
   );
 
-  if (outcome.kind === "done") redirect(PRO_SETTINGS_AFTER_WHATSAPP_PATH);
+  if (outcome.kind === "done") {
+    // Raccord avec 040-a : le numéro prouvé remplace le numéro seulement déclaré du professionnel (comme sur P2).
+    await clearDeclaredPhone(getDb(), user.id);
+    redirect(PRO_SETTINGS_AFTER_WHATSAPP_PATH);
+  }
   return outcome.state;
 }

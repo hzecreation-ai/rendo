@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   type ProfileFormValues,
   type ProfileServices,
-  type ValidProfile,
+  type ProfileToSave,
   runProfileStep,
   validateProfile,
 } from "./profile-flow";
@@ -10,7 +10,7 @@ import {
 // Ticket 009 : décisions de l'écran P2, sans base (services factices).
 
 function fakeServices(save: ProfileServices["saveProfile"] = async () => ({ status: "SAVED" })) {
-  const saved: ValidProfile[] = [];
+  const saved: ProfileToSave[] = [];
   const logs: { message: string; details: Record<string, string> }[] = [];
   const services: ProfileServices = {
     async saveProfile(profile) {

@@ -224,20 +224,14 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
     expect(storedPhone(email)).toBe(phone);
   });
 
-  test("P11 : « Changer » mène au sous-écran ; numéro seulement déclaré : « Pas encore vérifié », sans lien", async ({
-    page,
-  }) => {
+  test("P11 : « Changer » mène au sous-écran, sans « Pas encore vérifié »", async ({ page }) => {
     await openAs(page, { path: ACCOUNT_PATH });
     const change = page.getByRole("link", { name: TEXT.fr.loginChange });
     await expect(change).toHaveText("Changer");
     await expect(page.getByText(TEXT.fr.unverified)).toHaveCount(0);
     await change.click();
     await expect(page).toHaveURL(new RegExp(`${WHATSAPP_PATH}$`));
-
-    await page.context().clearCookies();
-    await openAs(page, { path: ACCOUNT_PATH, isProven: false });
-    await expect(page.getByText(TEXT.fr.unverified)).toBeVisible();
-    await expect(page.getByRole("link", { name: TEXT.fr.loginChange })).toHaveCount(0);
+    // Numéro seulement déclaré, interrupteur allumé : voir `votre-compte.spec.ts` (`@pro-codes-paused`).
   });
 
   test("320 px avec la police à 200 %, en arabe : rien ne déborde, à chaque temps", async ({

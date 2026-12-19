@@ -29,6 +29,21 @@ export async function incrementRateLimitCounter(db: DbClient, hit: RateLimitCoun
   return count;
 }
 
+/**
+ * Total de la fenêtre en cours, **sans rien compter** (0 si aucune action) : lecture du plafond général des codes
+ * WhatsApp par la garde des pages du professionnel (ticket 040-a, CA7 bis).
+ */
+export async function readRateLimitCounter(
+  db: DbClient,
+  window: Pick<RateLimitCounterHit, "key" | "windowStart">,
+): Promise<number> {
+  const row = await db.rateLimitCounter.findUnique({
+    where: { key_windowStart: { key: window.key, windowStart: window.windowStart } },
+    select: { count: true },
+  });
+  return row?.count ?? 0;
+}
+
 /** Efface les compteurs dont la fenêtre est finie (pour la tâche planifiée de purge). Renvoie leur nombre. */
 export async function deleteExpiredRateLimitCounters(db: DbClient, now: Date): Promise<number> {
   const { count } = await db.rateLimitCounter.deleteMany({ where: { expiresAt: { lte: now } } });

@@ -1,13 +1,18 @@
 import { type ProAccount, endSessionsOfDeletingAccount, getDb } from "@rdv/db";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   PRO_HOME_PATH,
   PRO_LOGIN_PATH,
   PRO_PROFILE_PATH,
+  type PhoneProofSettings,
   isClientOnlyAccount,
   onboardingStepOf,
 } from "../auth/paths";
+import { PRO_RETURN_PARAM } from "../auth/pro-return-path";
 import { type SessionUser, getSessionUser, requireSessionUser } from "../auth/server";
+import { readPhoneProofSettings } from "./pro-phone-proof";
+import { proRequestPathOf } from "./pro-request-path";
 import { getProAccount } from "./request-professional";
 
 /**
@@ -18,6 +23,8 @@ import { getProAccount } from "./request-professional";
 export interface ProPageContext {
   user: SessionUser;
   account: ProAccount;
+  /** Règles du numéro (ticket 040-a : interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE`, plafond général des codes). */
+  phoneProof: PhoneProofSettings;
 }
 
 async function readContext(): Promise<ProPageContext> {
@@ -33,7 +40,7 @@ async function readContext(): Promise<ProPageContext> {
     await endSessionsOfDeletingAccount(getDb(), user.id);
     redirect(PRO_LOGIN_PATH);
   }
-  return { user, account };
+  return { user, account, phoneProof: await readPhoneProofSettings(getDb(), account) };
 }
 
 /** Pages de l'espace (agenda, réglages…) : tant que la mise en route n'est pas finie, retour sur P2. */
@@ -42,7 +49,19 @@ export async function requireReadyPro(): Promise<
 > {
   const context = await readContext();
   const { professional } = context.account;
-  if (onboardingStepOf(context.account).step !== "READY" || !professional) redirect(PRO_PROFILE_PATH);
+  const onboarding = onboardingStepOf(context.account, context.phoneProof);
+  if (onboarding.step !== "READY" || !professional) {
+    // Ticket 040-a, CA5 : numéro seulement déclaré à prouver une fois, puis retour à la page demandée.
+    const returnPath =
+      onboarding.step === "PROFILE" && onboarding.missing.includes("PHONE_PROOF")
+        ? proRequestPathOf(await headers())
+        : null;
+    redirect(
+      returnPath
+        ? `${PRO_PROFILE_PATH}?${PRO_RETURN_PARAM}=${encodeURIComponent(returnPath)}`
+        : PRO_PROFILE_PATH,
+    );
+  }
   return { ...context, professional };
 }
 
@@ -54,7 +73,9 @@ export async function requireProfileStep(
   { isBackFromSlots }: { isBackFromSlots: boolean } = { isBackFromSlots: false },
 ): Promise<ProPageContext> {
   const context = await readContext();
-  if (onboardingStepOf(context.account).step === "READY" && !isBackFromSlots) redirect(PRO_HOME_PATH);
+  if (onboardingStepOf(context.account, context.phoneProof).step === "READY" && !isBackFromSlots) {
+    redirect(PRO_HOME_PATH);
+  }
   return context;
 }
 
@@ -76,6 +97,9 @@ export async function readReadyProForApi(): Promise<ProApiAccess> {
     return { isAllowed: false, status: 401 };
   }
   const { professional } = account;
-  if (onboardingStepOf(account).step !== "READY" || !professional) return { isAllowed: false, status: 403 };
+  const phoneProof = await readPhoneProofSettings(getDb(), account);
+  if (onboardingStepOf(account, phoneProof).step !== "READY" || !professional) {
+    return { isAllowed: false, status: 403 };
+  }
   return { isAllowed: true, professional };
 }

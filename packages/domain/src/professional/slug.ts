@@ -43,6 +43,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "visio",
   "api",
   "mes-rendez-vous",
+  // Page « Votre compte est supprimé » du client (ticket 027-c)
+  "compte-supprime",
   "confidentialite",
   "suppression-compte",
   "langue",

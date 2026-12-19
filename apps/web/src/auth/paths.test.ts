@@ -9,6 +9,7 @@ import {
   PRO_SETTINGS_PATH,
   PRO_SETTINGS_SLOTS_PATH,
   homePathOf,
+  NO_PHONE_PROOF,
   isClientOnlyAccount,
   onboardingStepOf,
 } from "./paths";
@@ -17,7 +18,14 @@ import {
 const PROFESSIONAL = { displayName: "Nadia", declaredPhoneE164: null } as unknown as Professional;
 
 function account(overrides: Partial<ProAccount> = {}): ProAccount {
-  return { userName: "", hasProvenEmail: true, hasProvenPhone: false, professional: null, ...overrides };
+  return {
+    userName: "",
+    hasProvenEmail: true,
+    hasProvenPhone: false,
+    provenPhoneE164: null,
+    professional: null,
+    ...overrides,
+  };
 }
 
 describe("page d'arrivée du professionnel (ticket 009, CA6)", () => {
@@ -62,5 +70,30 @@ describe("compte seulement client (ticket 027-a, CA4)", () => {
   it("adresse prouvée (P1) ou profil de professionnel : compte de professionnel", () => {
     expect(isClientOnlyAccount(account())).toBe(false);
     expect(isClientOnlyAccount(account({ hasProvenEmail: false, professional: PROFESSIONAL }))).toBe(false);
+  });
+});
+
+describe("interrupteur PRO_WHATSAPP_LOGIN_VISIBLE (ticket 040-a, CA1, CA5, CA7 bis)", () => {
+  const declared = { ...PROFESSIONAL, declaredPhoneE164: "+212661234567" } as Professional;
+  const required = { isPhoneProofRequired: true, isPhoneProofPaused: false };
+
+  it("éteint (par défaut) : le ticket 009 tel quel", () => {
+    expect(homePathOf(account({ professional: declared }), NO_PHONE_PROOF)).toBe(PRO_HOME_PATH);
+  });
+
+  it("allumé : numéro seulement déclaré → P2 pour la preuve ; numéro prouvé → l'agenda", () => {
+    expect(onboardingStepOf(account({ professional: declared }), required)).toEqual({
+      step: "PROFILE",
+      missing: ["PHONE_PROOF"],
+    });
+    expect(homePathOf(account({ professional: PROFESSIONAL, hasProvenPhone: true }), required)).toBe(
+      PRO_HOME_PATH,
+    );
+  });
+
+  it("allumé, plafond général atteint : le numéro déclaré suffit pour l'instant", () => {
+    expect(homePathOf(account({ professional: declared }), { ...required, isPhoneProofPaused: true })).toBe(
+      PRO_HOME_PATH,
+    );
   });
 });

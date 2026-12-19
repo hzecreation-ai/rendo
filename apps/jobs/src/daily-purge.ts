@@ -1,7 +1,8 @@
 // Purge quotidienne : efface les liens personnels expirés (`AccessLink`, ticket 021-b, CA4), les compteurs de
 // limitation de débit dont la fenêtre est finie (`RateLimitCounter`, ticket 008 ; décision du chef de projet du
 // 2026-12-15) et les codes de connexion expirés (`Verification`, ticket 037 : la page « Confidentialité » dit que
-// leur empreinte est effacée dans les 24 heures). Lancée par les passages de la tâche planifiée de 03:00 à 03:59 GMT
+// leur empreinte est effacée dans les 24 heures), ainsi que l'état d'envoi des codes WhatsApp gardé 24 heures
+// (`AuthCodeMessage`, ticket 027-f). Lancée par les passages de la tâche planifiée de 03:00 à 03:59 GMT
 // (`scheduled-pass.ts`, ticket 021-c), ou à la main par `pnpm --filter @rdv/jobs job:purge`. Sans effet quand il n'y
 // a plus rien à effacer.
 //
@@ -10,6 +11,7 @@
 import {
   type DbClient,
   deleteExpiredAccessLinks,
+  deleteExpiredAuthCodeMessages,
   deleteExpiredRateLimitCounters,
   deleteExpiredVerifications,
 } from "@rdv/db";
@@ -24,6 +26,7 @@ export type DailyPurgeResult = {
   deletedAccessLinks: number;
   deletedRateLimitCounters: number;
   deletedLoginCodes: number;
+  deletedAuthCodeMessages: number;
 };
 
 export async function runDailyPurge({ db, now, log }: DailyPurgeDeps): Promise<DailyPurgeResult> {
@@ -33,5 +36,7 @@ export async function runDailyPurge({ db, now, log }: DailyPurgeDeps): Promise<D
   log(`Purge quotidienne : ${deletedRateLimitCounters} compteur(s) de limitation de débit effacé(s).`);
   const deletedLoginCodes = await deleteExpiredVerifications(db, now);
   log(`Purge quotidienne : ${deletedLoginCodes} code(s) de connexion expiré(s) effacé(s).`);
-  return { deletedAccessLinks, deletedRateLimitCounters, deletedLoginCodes };
+  const deletedAuthCodeMessages = await deleteExpiredAuthCodeMessages(db, now);
+  log(`Purge quotidienne : ${deletedAuthCodeMessages} état(s) d'envoi de code WhatsApp effacé(s).`);
+  return { deletedAccessLinks, deletedRateLimitCounters, deletedLoginCodes, deletedAuthCodeMessages };
 }

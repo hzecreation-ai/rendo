@@ -12,7 +12,7 @@ import { type WhatsAppWebhookEvent, isValidWhatsAppSignature, parseWhatsAppWebho
  * Traitement d'un webhook WhatsApp (ticket 021-d ; architecture, parties 6.1, 8.1 et 9.3) : signature vérifiée sur
  * le corps **brut**, avant toute lecture ; puis chaque événement, dans l'ordre reçu, est noté une seule fois
  * (`ProcessedWebhook`) et appliqué : réponse au rappel (« Je confirme » / « J'annule »), statut de livraison du
- * rappel, ou simple trace d'un message libre.
+ * rappel ou d'un code de connexion (ticket 027-f), ou simple trace d'un message libre.
  *
  * Réponse à Meta : 200 dès que tous les événements sont notés (ou l'étaient déjà) ; 401 signature fausse ou clé
  * absente (rien n'est lu ni écrit) ; 400 corps illisible ; 500 si la base ne répond pas (Meta renverra la requête,
@@ -135,7 +135,7 @@ function report(
       });
       return;
     case "UNKNOWN_MESSAGE":
-      // Les statuts des autres messages (codes de connexion…) arrivent aussi ici : seule une réponse est notée.
+      // Statuts d'autres messages (code de connexion effacé…) : seule une réponse est notée.
       if (record.kind === "BUTTON_REPLY") {
         deps.log("warn", "Réponse à un message inconnu ignorée", {
           reason: "UNKNOWN_REMINDER",
@@ -149,6 +149,12 @@ function report(
           reminderId: outcome.reminderId,
           errorCodes: record.errorCodes,
         });
+      }
+      return;
+    case "AUTH_CODE_STATUS_UPDATED":
+      // Ticket 027-f : un code de connexion non remis est noté (codes de Meta seulement, jamais le numéro).
+      if (outcome.status === "FAILED" && record.kind === "STATUS") {
+        deps.log("warn", "Code de connexion non remis (statut de Meta)", { errorCodes: record.errorCodes });
       }
       return;
     case "REPLY_APPLIED":

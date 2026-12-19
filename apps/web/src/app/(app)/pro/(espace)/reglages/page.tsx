@@ -33,7 +33,7 @@ import {
 import { siteOrigin } from "../../../../../seo/site";
 import { isProWhatsAppLoginVisible } from "../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../server/pro-guard";
-import { readProLoginPhone } from "../../../../../server/pro-login-phone";
+import { proLoginPhoneOf } from "../../../../../server/pro-login-phone";
 import { readPushPublicKey } from "../../../../../server/push/push-setup";
 import { SignOutForm } from "../sign-out-form";
 import { ProMenuFrame } from "../menu-frame";
@@ -89,7 +89,7 @@ function AccountValue({ name, profession }: { name: string; profession: string }
  * - « Se déconnecter » : sans confirmation, retour à P1 (CA5 ; décision du PO du 2026-12-18).
  */
 export default async function ProSettingsPage({ searchParams }: { searchParams: SearchParams }) {
-  const { user, professional } = await requireReadyPro();
+  const { user, account, professional } = await requireReadyPro();
   const [query, t, tCommon, tSlots, tAccount, tTheme, requestLocale] = await Promise.all([
     searchParams,
     getTranslations("proSettings"),
@@ -104,9 +104,7 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
   const notice = settingsNoticeOf(query[SAVED_PARAM]);
   const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), professional.slug));
   // Ticket 040-c : ligne « Connexion par WhatsApp », seulement avec l'interrupteur allumé.
-  const loginPhone = isProWhatsAppLoginVisible()
-    ? await readProLoginPhone(user.id, professional.declaredPhoneE164)
-    : null;
+  const loginPhone = isProWhatsAppLoginVisible() ? proLoginPhoneOf(account) : null;
 
   return (
     <ProMenuFrame current="settings">

@@ -7,6 +7,11 @@
   "professionHint": "Par exemple\u00A0: professeure de piano, coach sportif, traductrice.",
   "phoneLabel": "Votre numéro WhatsApp",
   "phoneHint": "Il sert à vous connecter. Vos clients ne le voient pas.",
+  "phoneHintCode": "Il sert à vous connecter. Vos clients ne le voient pas. Nous y enverrons un code sur WhatsApp.",
+  "phoneVerified": "Vérifié",
+  "phoneProven": "Pour en changer\u00A0: Réglages, puis «\u00A0Connexion par WhatsApp\u00A0».",
+  "proveOnce": "Confirmez votre numéro WhatsApp avec un code. Cela ne se fait qu'une fois.",
+  "codesPausedContinue": "L'envoi des codes WhatsApp est suspendu pour le moment. Continuez\u00A0: nous vous demanderons ce code plus tard.",
   "counter": "{n} caractères sur {max}",
   "preview": {
     "title": "Ce que verront vos clients",

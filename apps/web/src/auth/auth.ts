@@ -1,6 +1,11 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { type DbClient, isAccountDeletionRequested, syncClientAccountLinks } from "@rdv/db";
+import {
+  type DbClient,
+  isAccountDeletionRequested,
+  syncClientAccountLinks,
+  verificationIdentifierHasher,
+} from "@rdv/db";
 import {
   CLIENT_ACCOUNT_EMAIL_DOMAIN,
   LOGIN_CODE_LENGTH,
@@ -15,7 +20,6 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { phoneNumber } from "better-auth/plugins/phone-number";
-import { verificationIdentifierHasher } from "./verification-identifier";
 
 /**
  * Connexion (ADR 005 ; ticket 008, CA1) : Better Auth, tables dans notre base (adaptateur Prisma),

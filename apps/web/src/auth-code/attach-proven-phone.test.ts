@@ -18,7 +18,11 @@ const IP = "203.0.113.7";
 
 function fakeServices(
   overrides: Partial<AttachProvenPhoneServices> = {},
-  { refuse, owner = null }: { refuse?: string; owner?: string | null } = {},
+  {
+    refuse,
+    owner = null,
+    isLastNotOnWhatsApp = false,
+  }: { refuse?: string; owner?: string | null; isLastNotOnWhatsApp?: boolean } = {},
 ) {
   const steps: string[] = [];
   const services: AttachProvenPhoneServices = {
@@ -32,8 +36,13 @@ function fakeServices(
       steps.push("owner");
       return owner;
     }),
-    sendCode: vi.fn(async () => {
+    sendCode: vi.fn(async (): Promise<{ deliveryId?: string }> => {
       steps.push("send");
+      return { deliveryId: "delivery-1" };
+    }),
+    isLastCodeNotOnWhatsApp: vi.fn(async () => {
+      steps.push("last-not-on-whatsapp");
+      return isLastNotOnWhatsApp;
     }),
     verifyAndAttach: vi.fn(async (): Promise<PhoneProofVerification> => "ATTACHED"),
     ...overrides,
@@ -41,8 +50,8 @@ function fakeServices(
   return { services, steps };
 }
 
-const send = (services: AttachProvenPhoneServices, phoneE164 = E164) =>
-  attachProvenPhone({ step: "send", userId: USER_ID, phoneE164, clientIp: IP }, services);
+const send = (services: AttachProvenPhoneServices, phoneE164 = E164, isResend = false) =>
+  attachProvenPhone({ step: "send", userId: USER_ID, phoneE164, clientIp: IP, isResend }, services);
 const verify = (services: AttachProvenPhoneServices, code = "482915") =>
   attachProvenPhone({ step: "verify", phoneE164: E164, code, clientIp: IP }, services);
 
@@ -54,7 +63,7 @@ const failingSend = (kind: WhatsAppSendErrorKind) =>
 describe("attachProvenPhone, envoi du code", () => {
   it("ordre : limites (adresse IP, numéro), puis « déjà pris », puis plafond général, puis envoi", async () => {
     const { services, steps } = fakeServices();
-    expect(await send(services)).toEqual({ status: "CODE_SENT" });
+    expect(await send(services)).toEqual({ status: "CODE_SENT", deliveryId: "delivery-1" });
     expect(steps).toEqual([
       "wa-code-send-ip",
       "wa-code-send-ip-day",
@@ -79,6 +88,26 @@ describe("attachProvenPhone, envoi du code", () => {
     expect(services.sendCode).not.toHaveBeenCalled();
   });
 
+  it("027-f : nouveau code alors que le dernier n'a pas trouvé WhatsApp : NOT_ON_WHATSAPP, ni plafond ni envoi", async () => {
+    const { services, steps } = fakeServices({}, { isLastNotOnWhatsApp: true });
+    expect(await send(services, E164, true)).toEqual({ status: "REFUSED", error: "NOT_ON_WHATSAPP" });
+    expect(steps).toEqual([
+      "wa-code-send-ip",
+      "wa-code-send-ip-day",
+      "wa-code-send-phone",
+      "wa-code-send-phone-day",
+      "owner",
+      "last-not-on-whatsapp",
+    ]);
+    expect(services.sendCode).not.toHaveBeenCalled();
+  });
+
+  it("027-f : premier envoi (pas un nouveau code) : l'état du dernier envoi n'est pas lu ; l'identifiant est rendu", async () => {
+    const { services, steps } = fakeServices({}, { isLastNotOnWhatsApp: true });
+    expect(await send(services)).toEqual({ status: "CODE_SENT", deliveryId: "delivery-1" });
+    expect(steps).not.toContain("last-not-on-whatsapp");
+  });
+
   it("numéro pris (marocain ou étranger) : rien n'est pris au plafond général ni à la part « étranger »", async () => {
     for (const phoneE164 of [E164, "+33612345678"]) {
       const { services, steps } = fakeServices({}, { owner: "user-2" });
@@ -92,7 +121,7 @@ describe("attachProvenPhone, envoi du code", () => {
   it("numéro seulement déclaré (aucun propriétaire prouvé) ou déjà au compte lui-même : le code part", async () => {
     for (const owner of [null, USER_ID]) {
       const { services } = fakeServices({}, { owner });
-      expect(await send(services)).toEqual({ status: "CODE_SENT" });
+      expect(await send(services)).toEqual({ status: "CODE_SENT", deliveryId: "delivery-1" });
       expect(services.sendCode).toHaveBeenCalledTimes(1);
     }
   });
@@ -110,9 +139,10 @@ describe("attachProvenPhone, envoi du code", () => {
     },
   );
 
-  it("plafond général atteint : CODES_PAUSED, aucun envoi", async () => {
+  // À part de la limite de Meta (ticket 040-a, CA7 bis) ; C7 affiche le même message « envoi suspendu ».
+  it("plafond général atteint : CAP_REACHED, aucun envoi", async () => {
     const { services } = fakeServices({}, { refuse: "wa-code-daily-cap" });
-    expect(await send(services)).toEqual({ status: "REFUSED", error: "CODES_PAUSED" });
+    expect(await send(services)).toEqual({ status: "REFUSED", error: "CAP_REACHED" });
     expect(services.sendCode).not.toHaveBeenCalled();
   });
 
@@ -216,5 +246,16 @@ describe("sous-écran « Ajouter votre numéro » : même écran du code que C6,
       options,
     );
     expect(afterSend).toMatchObject({ state: { step: "phone", error: "noWhatsApp" } });
+  });
+
+  it("plafond général atteint (ticket 040-a) : même encadré « envoi suspendu » qu'avant sur C7", async () => {
+    const { services } = fakeServices({}, { refuse: "wa-code-daily-cap" });
+    const outcome = await runCodeStep(
+      initialWhatsAppCodeState(),
+      request,
+      attachProvenPhoneDriver(USER_ID, services),
+      options,
+    );
+    expect(outcome).toMatchObject({ state: { step: "phone", error: "codesPaused" } });
   });
 });

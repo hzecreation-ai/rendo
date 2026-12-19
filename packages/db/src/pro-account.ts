@@ -25,6 +25,8 @@ export interface ProAccount {
   hasProvenEmail: boolean;
   /** Numéro prouvé par un code WhatsApp (`User.phoneNumber`, toujours vérifié par contrainte de la base). */
   hasProvenPhone: boolean;
+  /** Ce numéro prouvé (E.164), ou `null` : montré en lecture seule sur P2 (ticket 040-a, CA6). */
+  provenPhoneE164: string | null;
   /** Profil du professionnel, `null` tant que P2 n'a pas été enregistré. */
   professional: Professional | null;
 }
@@ -43,10 +45,12 @@ export async function findProAccountByUserId(db: DbClient, userId: string): Prom
     },
   });
   if (!user) return null;
+  const provenPhoneE164 = user.phoneNumberVerified === true ? user.phoneNumber : null;
   return {
     userName: user.name,
     hasProvenEmail: user.emailVerified,
-    hasProvenPhone: user.phoneNumber !== null && user.phoneNumberVerified === true,
+    hasProvenPhone: provenPhoneE164 !== null,
+    provenPhoneE164,
     professional: user.professional,
   };
 }
@@ -87,12 +91,28 @@ export async function isPhoneTakenByAnotherAccount(
   return provenElsewhere + declaredElsewhere > 0;
 }
 
+/**
+ * Efface le numéro **déclaré** du professionnel de ce compte (ticket 040-a, CA3) : appelé juste après la preuve de
+ * son numéro sur P2, qui l'écrit dans `User.phoneNumber`. Sans effet sur un autre compte, ni sans profil.
+ */
+export async function clearDeclaredPhone(db: DbClient, userId: string): Promise<void> {
+  if (!UUID_PATTERN.test(userId)) return;
+  await db.professional.updateMany({
+    where: { userId, declaredPhoneE164: { not: null } },
+    data: { declaredPhoneE164: null },
+  });
+}
+
 /** Ce que P2 enregistre (déjà normalisé et vérifié par `@rdv/domain`). */
 export interface ProfessionalProfileInput {
   displayName: string;
   profession: string;
-  /** Numéro déclaré, au format international (`+2126…`, `+2127…`). */
-  declaredPhoneE164: string;
+  /**
+   * Numéro déclaré, au format international (`+2126…`, `+2127…`). Absent (ticket 040-a, interrupteur
+   * `PRO_WHATSAPP_LOGIN_VISIBLE` allumé) : seuls le nom et le métier sont enregistrés, le numéro déclaré reste tel
+   * qu'il était et aucun contrôle « déjà pris » n'est fait (le numéro sera écrit à la preuve, dans `User`).
+   */
+  declaredPhoneE164?: string;
   /** Langue de l'interface au moment de l'inscription (ticket 009, CA5) ; ignorée si le profil existe déjà. */
   locale: Locale;
 }
@@ -127,7 +147,9 @@ export async function saveProfessionalProfile(
   const { displayName, profession, declaredPhoneE164, locale } = input;
 
   for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
-    if (await isPhoneTakenByAnotherAccount(db, userId, declaredPhoneE164)) throw new PhoneTakenError();
+    if (declaredPhoneE164 && (await isPhoneTakenByAnotherAccount(db, userId, declaredPhoneE164))) {
+      throw new PhoneTakenError();
+    }
     try {
       const existing = await db.professional.findUnique({ where: { userId }, select: { id: true } });
       if (existing) {
@@ -148,7 +170,9 @@ export async function saveProfessionalProfile(
       if (!isUniqueViolationError(error)) throw error;
     }
   }
-  if (await isPhoneTakenByAnotherAccount(db, userId, declaredPhoneE164)) throw new PhoneTakenError();
+  if (declaredPhoneE164 && (await isPhoneTakenByAnotherAccount(db, userId, declaredPhoneE164))) {
+    throw new PhoneTakenError();
+  }
   throw new Error("Le lien de réservation n'a pas pu être créé.");
 }
 

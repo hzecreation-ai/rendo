@@ -25,7 +25,7 @@ import { COUNT_MARKER, MAX_MARKER } from "../../../../../../pro-profile/counter-
 import { siteOrigin } from "../../../../../../seo/site";
 import { areRemindersVisible, isProWhatsAppLoginVisible } from "../../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
-import { readProLoginPhone } from "../../../../../../server/pro-login-phone";
+import { proLoginPhoneOf } from "../../../../../../server/pro-login-phone";
 import { ProMenuFrame } from "../../menu-frame";
 import { type AccountLabels, AccountForm } from "./account-form";
 import { deleteAccountAction } from "./actions";
@@ -63,7 +63,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * son ouverture (`getAccountDeletionSummary`) ; `?supprimer` l'ouvre sans JavaScript.
  */
 export default async function ProAccountPage({ searchParams }: { searchParams: SearchParams }) {
-  const { user, professional } = await requireReadyPro();
+  const { user, account, professional } = await requireReadyPro();
   const query = await searchParams;
   const now = new Date();
   const summary = await forProfessional(getDb(), professional.id).getAccountDeletionSummary(now);
@@ -75,7 +75,8 @@ export default async function ProAccountPage({ searchParams }: { searchParams: S
     getTranslations("common"),
     getTranslations("proSettings"),
   ]);
-  const loginPhone = await readProLoginPhone(user.id, professional.declaredPhoneE164);
+  const loginPhone = proLoginPhoneOf(account);
+  const isWhatsAppLoginOn = isProWhatsAppLoginVisible();
   const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), professional.slug));
 
   // Champs : les clés de P2, un seul texte et une seule règle (fiche du ticket, « Textes exacts »).
@@ -163,12 +164,11 @@ export default async function ProAccountPage({ searchParams }: { searchParams: S
         backHref={PRO_SETTINGS_PATH}
         login={{
           email: user.email,
-          // Ticket 040-c : le numéro prouvé, sinon le numéro déclaré sur P2 (ticket 009), « Pas encore vérifié »
-          // (CA4 bis). « Changer » mène au sous-écran des Réglages, seulement avec l'interrupteur et un numéro prouvé.
+          // Ticket 040-c : le numéro prouvé, sinon le numéro déclaré sur P2 (ticket 009). Avec l'interrupteur seulement :
+          // « Pas encore vérifié » pour un numéro déclaré (CA4 bis), « Changer » pour un numéro prouvé.
           phone: loginPhone.phoneE164 ? formatClientPhone(loginPhone.phoneE164) : null,
-          isPhoneProven: loginPhone.isProven,
-          changePhoneHref:
-            isProWhatsAppLoginVisible() && loginPhone.isProven ? PRO_WHATSAPP_LOGIN_PATH : null,
+          isPhoneUnverifiedShown: isWhatsAppLoginOn && !loginPhone.isProven,
+          changePhoneHref: isWhatsAppLoginOn && loginPhone.isProven ? PRO_WHATSAPP_LOGIN_PATH : null,
         }}
         deleteZone={
           <DeleteAccountControls

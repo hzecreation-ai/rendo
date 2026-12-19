@@ -4,8 +4,8 @@ import arAccountDeletion from "./ar/accountDeletion.json";
 import arAppointment from "./ar/appointment.json";
 import arAuthCode from "./ar/authCode.json";
 import arBooking from "./ar/booking.json";
-import arClientAppointment from "./ar/clientAppointment.json";
 import arClientAccount from "./ar/clientAccount.json";
+import arClientAppointment from "./ar/clientAppointment.json";
 import arClientAppointments from "./ar/clientAppointments.json";
 import arClientLogin from "./ar/clientLogin.json";
 import arCommon from "./ar/common.json";
@@ -42,8 +42,8 @@ import frAccountDeletion from "./fr/accountDeletion.json";
 import frAppointment from "./fr/appointment.json";
 import frAuthCode from "./fr/authCode.json";
 import frBooking from "./fr/booking.json";
-import frClientAppointment from "./fr/clientAppointment.json";
 import frClientAccount from "./fr/clientAccount.json";
+import frClientAppointment from "./fr/clientAppointment.json";
 import frClientAppointments from "./fr/clientAppointments.json";
 import frClientLogin from "./fr/clientLogin.json";
 import frCommon from "./fr/common.json";
@@ -90,8 +90,8 @@ const fr = {
   appointment: frAppointment,
   authCode: frAuthCode,
   booking: frBooking,
-  clientAppointment: frClientAppointment,
   clientAccount: frClientAccount,
+  clientAppointment: frClientAppointment,
   clientAppointments: frClientAppointments,
   clientLogin: frClientLogin,
   common: frCommon,
@@ -133,8 +133,8 @@ const ar: Messages = {
   appointment: arAppointment,
   authCode: arAuthCode,
   booking: arBooking,
-  clientAppointment: arClientAppointment,
   clientAccount: arClientAccount,
+  clientAppointment: arClientAppointment,
   clientAppointments: arClientAppointments,
   clientLogin: arClientLogin,
   common: arCommon,

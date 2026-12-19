@@ -2,8 +2,10 @@
 
 import { getDb } from "@rdv/db";
 import {
+  type AuthCodeDelivery,
   CLIENT_PHONE_INPUT_MAX_LENGTH,
   formatClientPhone,
+  isAuthCodeDeliveryId,
   parseClientPhone,
   readWaAuthDailyCap,
 } from "@rdv/domain";
@@ -17,6 +19,7 @@ import {
   runWhatsAppCodeStep,
   sanitizeWhatsAppCodeState,
 } from "../../../../auth-code/whatsapp-code-flow";
+import { readWhatsAppCodeDelivery } from "../../../../auth-code/whatsapp-code-delivery";
 import { createWhatsAppCodeServices } from "../../../../auth-code/whatsapp-code-services";
 import { CLIENT_RETURN_PARAM, clientArrivalPath } from "../../../../auth/client-return-path";
 import {
@@ -117,4 +120,16 @@ export async function clientEmailLoginAction(
 
   if (outcome.kind === "redirect") redirect(outcome.path);
   return outcome.state;
+}
+
+/**
+ * État de l'envoi du code (ticket 027-f, CA3), demandé par l'écran C6 toutes les 3 s pendant 30 s au plus. Reçoit
+ * l'identifiant opaque de l'envoi et ne rend qu'un état (`PENDING`, `DELIVERED`, `NO_WHATSAPP`, `FAILED`,
+ * `UNKNOWN`) : ni numéro, ni code. Un identifiant deviné ne montre donc rien de personnel. Interrupteur éteint :
+ * « introuvable », comme l'écran.
+ */
+export async function clientLoginDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
+  if (!isClientAccountVisible()) notFound();
+  if (!isAuthCodeDeliveryId(deliveryId)) return "UNKNOWN";
+  return readWhatsAppCodeDelivery(getDb(), deliveryId, new Date());
 }
