@@ -1,10 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import {
   addWeeklyAvailability,
   createBookableProfessional,
   createManagedAppointment,
   createProfessionalProfile,
+  readAppointments,
+  runSql,
 } from "./helpers/database";
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
 import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
@@ -171,6 +173,64 @@ test.describe("service worker sans cache (CA2)", () => {
     expect(unknown?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cette page est introuvable");
     expect(await page.evaluate(() => caches.keys())).toEqual([]);
+  });
+});
+
+test.describe("parcours principaux avec le service worker actif (CA2, revue + QA)", () => {
+  // Le reste de la suite tourne sans service worker (`playwright.config.ts`) : ces deux parcours vérifient que les
+  // navigations relayées par lui ne cassent ni la connexion, ni la session glissante, ni l'envoi d'un formulaire.
+  test.skip(({ browserName }) => browserName !== "chromium", "service worker vérifié sous Chromium");
+
+  test("connexion par code, espace du professionnel, session prolongée (cookie posé à travers lui)", async ({
+    page,
+    context,
+  }) => {
+    await useOwnClientIp(page);
+    await page.goto("/pro/connexion");
+    await waitForServiceWorker(page);
+    const email = await signIn(page);
+    expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await page.goto("/pro/reglages");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    // Session ouverte il y a deux jours : la visite suivante la prolonge. Le `Set-Cookie` d'une réponse relayée par
+    // le service worker n'est pas visible de Playwright : on lit le cookie gardé par le navigateur.
+    runSql(
+      `UPDATE "Session" SET "expiresAt" = now() + interval '58 days' ` +
+        `WHERE "userId" = (SELECT "id" FROM "User" WHERE "email" = '${email}');`,
+    );
+    const sessionCookie = (await context.cookies()).find((cookie) => cookie.name.endsWith("session_token"))!;
+    await context.addCookies([{ ...sessionCookie, expires: Math.floor(Date.now() / 1000) + 58 * 86_400 }]);
+    await page.goto("/pro/profil");
+    await expect(page.getByRole("heading", { level: 1, name: "Votre profil" })).toBeVisible();
+    const refreshed = (await context.cookies()).find((cookie) => cookie.name.endsWith("session_token"))!;
+    expect((refreshed.expires * 1000 - Date.now()) / 86_400_000).toBeGreaterThan(59);
+    expect(await page.evaluate(() => caches.keys())).toEqual([]);
+  });
+
+  test("réservation d'un client : C1 → C2 → C3, rendez-vous enregistré", async ({ page }) => {
+    await useOwnClientIp(page);
+    const slug = `installable-${randomUUID().slice(0, 8)}`;
+    createBookableProfessional({
+      slug,
+      ranges: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+        weekday,
+        start: "09:00",
+        end: "18:00",
+        mode: "IN_PERSON" as const,
+      })),
+    });
+    await page.goto(`/${slug}`);
+    await waitForServiceWorker(page);
+    await page.locator(`main a[href^="/${slug}/reserver?creneau="]`).first().click();
+    await page.getByLabel("Votre nom", { exact: true }).fill("Client Essai");
+    await page
+      .getByLabel("Votre numéro WhatsApp", { exact: true })
+      .fill(`+212 6${randomInt(10_000_000, 99_999_999)}`);
+    await page.getByRole("button", { name: "Réserver" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Votre rendez-vous est réservé");
+    expect(readAppointments(slug)).toHaveLength(1);
+    expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   });
 });
 
