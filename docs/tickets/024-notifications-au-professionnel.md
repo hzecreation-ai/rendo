@@ -1,6 +1,6 @@
 # Ticket 024 — Notifications au professionnel : réservation, confirmation, annulation
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
@@ -106,13 +106,44 @@ Aucune.
 - 2026-12-19, architecte (`docs/revues/2026-12-19-maquettes-etape-8-architecte.md`, partie 3 ; ADR 009 proposée) : faisable avec `web-push` 4.0.0, sans autre dépendance. Clés VAPID saisies par le porteur, une paire par environnement, jamais changées en service ; `subject` = adresse `https://` du site ; abonnements limités aux services Google, Mozilla, Apple, Microsoft, 10 appareils au plus ; envoi après la réponse (`after()`), `TTL` 24 h, `urgency: high`, `topic` = identifiant du rendez-vous sans tirets ; texte mis en forme par le serveur (date entière, décision du PO ci-dessous) ; désabonnement de l'appareil à la déconnexion ; P1 accepte un `retour` limité à `/pro/…` (session expirée → P6).
 - 2026-12-19, PO (`docs/revues/2026-12-19-maquettes-etape-8-po.md`) : textes fixés (« Textes exacts »). (1) **Nom du client et date** dans la notification (variante A de la maquette), jamais le numéro, le métier ni le mode [P] (S-061), sous réserve de la réponse du porteur à la question 2 ; à revoir avant de démarcher psychologues et thérapeutes. (2) **Toujours la date entière** (« mardi 22 décembre à 14 h 30 »), jamais « aujourd'hui » ni « demain » : une notification peut arriver en retard (téléphone hors réseau, attente jusqu'à 24 h) et rester des heures sur l'écran ; même règle que les rappels (S-018) [P] (S-062). Remplace la proposition de la maquette. (3) « Rendez-vous confirmé » aussi pour une confirmation depuis C4. (4) Notification d'essai à l'activation : oui. (5) Demande d'autorisation seulement après un geste, depuis les Réglages (S-063).
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Notification Web Push au professionnel quand un **client** réserve, confirme ou annule (rappel WhatsApp ou C4) ; jamais pour une action du professionnel. Écran « Notifications » des Réglages selon la maquette (désactivées, en attente de la réponse, activées, bloquées avec les étapes de l'appareil, iPhone hors écran d'accueil, navigateur sans notifications, échec, hors ligne). Textes exacts du ticket, par clés.
+
+- **Envoi** (`packages/integrations/src/push/`) : interface `PushSender`, `WebPushSender` (`web-push` 4.0.0, seul import de la bibliothèque ; `TTL` 24 h, `urgency: high`, `topic` = identifiant du rendez-vous sans tirets, délai 5 s), faux `FakePushSender` (aucun réseau, dépôt dans un dossier pour les tests). Clés lues par `readVapidConfig` (paire vérifiée, `subject` = adresse `https://` du site). Liste blanche des services (Google, Mozilla, Apple, Microsoft), clés de l'appareil vérifiées (65 et 16 octets).
+- **Sans clés** (`VAPID_*` absentes ou fausses) : pas de ligne « Notifications » dans P9, l'écran répond « introuvable », rien n'est envoyé ; le reste du site marche. Un avertissement au journal (sans valeur) si les clés sont présentes mais fausses.
+- **Base** (`packages/db/src/push-subscriptions.ts`) : enregistrement par `endpoint` (rattaché au compte qui active), 10 appareils au plus (le plus ancien sort), retrait par l'écran, à la déconnexion, sur réponse 404/410, et avec le compte (cascade existante). `writeClientReply` rend maintenant l'identifiant du rendez-vous et du professionnel.
+- **Déclencheurs** (après la réponse, `after()`, dans un `try/catch` : un échec ne bloque jamais l'action) : réservation (`onBooked` du `booking-flow`, seulement pour une réservation nouvelle, pas pour un double envoi), réponse WhatsApp (webhook) et C4.
+- **Texte** (`packages/i18n/src/push-messages.ts`, `push.json`) : titre selon l'événement, « {nom} · {jour} {date} {mois} à {heure} » dans la langue et le fuseau du professionnel ; toujours la date entière, jamais le numéro ; en arabe, nom isolé (FSI/PDI). Appui → `/pro/rendez-vous/{id}`.
+- **Service worker** (`/sw.js`, ticket 023) : gestionnaires `push` (toujours une notification ; icônes du produit ; étiquette = rendez-vous, `renotify`) et `notificationclick` (fenêtre du site déjà ouverte sinon nouvelle ; seules les adresses `/pro/…` sont suivies). **Toujours aucun cache** (test conservé).
+- **P1 `?retour=`** (`auth/pro-return-path.ts`) : l'appui ouvre `/pro/connexion?retour=/pro/rendez-vous/{id}` ; connecté → tout de suite au rendez-vous, sinon après la connexion (champ caché). Limité à `/pro/…` ; ignoré pendant la mise en route.
+- **Déconnexion** (`sign-out-form.tsx`, P9 et bandeau de la mise en route) : l'abonnement de l'appareil est retiré dans le navigateur et sur le serveur avant la déconnexion ; sans JavaScript, déconnexion comme avant.
+- **Clés** : script `pnpm --filter @rdv/integrations vapid:keys "<dossier hors du dépôt>"` (refuse un dossier du dépôt, n'affiche rien) ; pas-à-pas du porteur dans `docs/deploiement.md` (« Notifications au professionnel ») ; `render.yaml` : `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` en `sync: false` ; `.env.example` inchangé (lignes vides déjà présentes). `PUSH_MODE=fake` réservé aux tests de bout en bout (clés tirées au hasard à chaque lancement dans `playwright.config.ts`).
+- **Page « Confidentialité »** : vérifiée, conforme (appareils activés gardés ; texte chiffré vers le service de notification ; rien n'est gardé dans le navigateur par le site).
 
 ### Fichiers modifiés
+- `packages/integrations` : `src/push/*` (nouveaux, avec tests), `src/index.ts`, `package.json` (script `vapid:keys`), `scripts/cles-vapid.mjs`.
+- `packages/db` : `src/push-subscriptions.ts` et `.int.test.ts` (nouveaux), `src/client-appointment.ts` (+ test), `src/index.ts`, `src/index.test.ts`.
+- `packages/i18n` : `messages/{fr,ar}/push.json` (nouveaux), `messages/{fr,ar}/proSettings.json` (groupe `notifications`), `messages/index.ts`, `calendar.ts` (`calendarDateWords`), `push-messages.ts` (+ test), `index.ts`.
+- `apps/web` : `push/*` (nouveaux : état de l'appareil, API du navigateur, actions serveur, lecture de l'abonnement, icônes), `server/push/*` (nouveaux : réglages, envoi après la réponse), `app/(app)/pro/(espace)/reglages/notifications/` (page et panneau), `reglages/notifications-row.tsx`, `reglages/page.tsx`, `sign-out-form.tsx`, `sign-out-button.tsx`, `actions.ts` (déconnexion), `(produit)/pro/connexion/{page,actions,login-form}`, `auth/paths.ts`, `auth/pro-return-path.ts` (+ test), `booking/booking-flow.ts` et `booking-services.ts` (+ test), `api/webhooks/whatsapp/route.ts`, `rdv/[token]/actions.ts`, `installable/service-worker.ts` (+ test), `components/ui/message.tsx` (icône imposée), `components/ui/icons.tsx` (`BellOffIcon`), `styles/themes/notification-example.css`, `app/globals.css`, `client-appointment/client-appointment-view.test.ts`.
+- `e2e` : `playwright.config.ts`, `tests/helpers/push.ts`, `tests/notifications.spec.ts`, `tests/captures-024.spec.ts` (nouveaux), `tests/reglages.spec.ts` (ordre du clavier avec la nouvelle ligne).
+- `render.yaml`, `docs/deploiement.md`.
 
 ### Comment tester
+- `pnpm check` : vert (2 148 tests unitaires et d'intégration, fabrication).
+- `E2E_PORT=3681 pnpm test:e2e notifications.spec.ts reglages.spec.ts pro-connexion.spec.ts site-installable.spec.ts votre-rendez-vous.spec.ts reserver-sans-compte.spec.ts` : 456 réussis, 63 sautés, 1 échec par lenteur (`site-installable`, « reliée au manifeste », webkit-desktop, délai de 30 s dépassé pendant la charge) qui passe rejoué seul. `notifications.spec.ts` seul : 61 réussis, 11 sautés (cas propres à un appareil).
+- Captures (non versionnées) : `docs/captures/024/` (36 fichiers : ligne des Réglages, désactivées, en attente, activées, visite suivante, bloquées, iPhone ; fr et ar ; téléphone et ordinateur ; 320 px à 200 %). `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-024 --project=chromium-phone --project=chromium-desktop --project=webkit-phone --workers=2`.
+- En recette (CA7) : suivre « Notifications au professionnel » de `docs/deploiement.md` (clés à tirer et saisir par le porteur), puis activer depuis le téléphone et faire une réservation de test.
 
 ### Points d'attention pour la revue
+- **Clés renommées** (une clé JSON ne peut pas être à la fois un texte et un groupe) : `perDevice` → `perDevice.default` et `perDevice.desktop` ; `denied` → `denied.text` (avec `denied.howTitle`, `denied.{app,chrome,desktop,iphone}.{1,2,3}`, `denied.after`) ; `unsupported` → `unsupported.text` et `unsupported.how`. Textes inchangés.
+- **Actions serveur au lieu de la route** `POST/DELETE /api/pro/notifications/abonnement` prévue par l'architecte : même contrôle (professionnel prêt, service connu, clés valides) avec la protection d'origine de Next.js. À confirmer par l'architecte.
+- Le navigateur des tests n'a pas de vrai service de notification : l'autorisation, le service worker et l'abonnement sont **simulés** dans la page (`e2e/tests/helpers/push.ts`) ; l'envoi passe par le faux du serveur. Le vrai chiffrement est testé en unitaire (`web-push-sender.test.ts`, sans réseau).
+- La question du navigateur et la notification elle-même ne se capturent pas (dessinées par le système) : l'exemple de l'écran les représente.
+- Sans `https` (`pnpm dev` en local), le vrai mode refuse les clés (`BAD_SUBJECT`) : pas de notifications en local, sauf `PUSH_MODE=fake`.
+- Nom de client très long : le texte est coupé à 500 caractères par le service worker ; le système raccourcit l'affichage. 20 réservations en une minute : 20 notifications distinctes (une étiquette par rendez-vous).
+- **Non vérifié sur appareil** (téléphone Android du porteur, appli du ticket 025, iPhone) : CA7 reste à faire en recette, une fois les clés saisies.
+- Arabe à relire par le PO (textes du ticket ; sur iPhone, « أولًا » du titre s'affiche un peu haut dans la capture WebKit, à regarder sur un vrai iPhone).
 
 ## Revue + QA (JJ/MM/AAAA)
 
