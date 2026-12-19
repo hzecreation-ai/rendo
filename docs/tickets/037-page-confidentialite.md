@@ -1,6 +1,6 @@
 # Ticket 037 — Page « confidentialité »
 
-- **Statut** : en revue
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #89)
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
@@ -130,9 +130,9 @@ Fixés par le PO le 2026-12-19 (`docs/revues/2026-12-19-maquettes-etape-8-po.md`
 | `privacy.section.retention.1` | Les rendez-vous et les fiches des clients : tant que le professionnel garde son compte, ou jusqu'à ce qu'il efface la fiche. | المواعيد وبطاقات الزبائن: ما دام المهني يحتفظ بحسابه، أو إلى أن يحذف البطاقة. | ☑ 2026-12-19 |
 | `privacy.section.retention.2` | Le compte d'un professionnel : jusqu'à sa suppression. Tout est alors effacé dans l'heure qui suit. | حساب المهني: إلى حين حذفه. يُحذف حينها كل شيء خلال الساعة الموالية. | ☑ 2026-12-19 (S-059) |
 | `privacy.section.retention.3` | Les liens personnels des rappels : ils ne marchent plus après le rendez-vous. | الروابط الشخصية في التذكيرات: تتوقف بعد الموعد. | ☑ 2026-12-19 |
-| `privacy.section.retention.4` | Les codes de connexion : {codeDuration}. | رموز الدخول: {codeDuration}. | ☑ 2026-12-19 ; **valeur en attente de l'architecte** (écrite dans les deux phrases, sans paramètre) ; sans valeur, la ligne n'est pas publiée |
-| `privacy.section.retention.5` | Les journaux techniques, sans numéro complet : {logDuration}. | السجلات التقنية، بدون رقم كامل: {logDuration}. | ☑ 2026-12-19 ; **valeur en attente de l'architecte**, même règle |
-| `privacy.section.retention.6` | Les copies de secours de notre hébergeur : effacées au bout de 7 jours. | النسخ الاحتياطية لدى مستضيفنا: تُحذف بعد 7 أيام. | ☑ 2026-12-19 (ticket 036, CA8) |
+| `privacy.section.retention.4` | Les codes de connexion : valables 5 minutes, puis effacés dans les 24 heures. | رموز الدخول: صالحة لمدة 5 دقائق، ثم تُحذف خلال 24 ساعة. | ☑ 2026-12-19, recette (valeurs de l'architecte : codes 5 minutes, purge quotidienne ; « empreinte » retiré, mot technique) |
+| `privacy.section.retention.5` | Les journaux techniques, sans numéro complet : effacés au bout de 7 jours. | السجلات التقنية، بدون رقم كامل: تُحذف بعد 7 أيام. | ☑ 2026-12-19, recette (texte du développeur gardé ; Render, espace Hobby) |
+| `privacy.section.retention.6` | Les copies de secours de notre hébergeur : effacées au bout de {duration}. | النسخ الاحتياطية لدى مستضيفنا: تُحذف بعد {duration}. | ☑ 2026-12-19 (ticket 036, CA8 ; `{duration}` = `common.hostBackupDuration`, « 7 jours ») |
 
 **6. Vos droits** (`id` `droits`)
 | Clé | Français | Arabe | Relu PO |
@@ -165,7 +165,8 @@ Liste des cookies à confirmer par l'architecte avant le code (noms et durées r
 |---|---|---|---|
 | `privacy.footer.deleteAccount` / `privacy.footer.home` | Supprimer votre compte / Accueil | حذف حسابكم / الصفحة الرئيسية | ☑ 2026-12-19 |
 | `common.privacy` (existant ; remplace `common.privacyLink` prévu au découpage) | Confidentialité | الخصوصية | ☑ 2026-12-19 |
-| `proSettings.privacy` / `proSettings.privacy.hint` (ligne de P9) | Confidentialité / Les données que Rendo garde | الخصوصية / البيانات التي يحتفظ بها Rendo | ☑ 2026-12-19 |
+| `proSettings.privacy.label` / `proSettings.privacy.hint` (ligne de P9 ; `.label` remplace `proSettings.privacy`, recette du 2026-12-19) | Confidentialité / Les données que Rendo garde | الخصوصية / البيانات التي يحتفظ بها Rendo | ☑ 2026-12-19 |
+| `privacy.updatedOn` (valeur de `{date}` de `privacy.updatedAt`, ajoutée à la recette du 2026-12-19) | 19 décembre 2026 | 19 دجنبر 2026 | ☑ 2026-12-19 ; à changer si la fusion a lieu un autre jour, et à chaque changement du texte |
 
 **Étape 9 (compte client, tickets 027)** : places réservées de la maquette ; textes écrits par le PO avec ces tickets (e-mail facultatif du client, codes envoyés par WhatsApp à Meta et par e-mail à Resend, durée du compte client, suppression depuis « Mes rendez-vous »).
 
@@ -305,6 +306,47 @@ Mineur :
 - Contre-épreuve : `name: "Salma"` remis dans le jeton LiveKit → `livekit-video-service.test.ts` échoue ; annulé.
 - **Non fait** : base partagée (port 5433) injoignable depuis le poste pendant toute la passe (conteneur sain, connexion TCP acceptée mais aucune réponse, plus de 6 minutes d'essais). Donc pas de `pnpm check` complet, pas de tests d'intégration (dont les deux nouveaux de `auth.int.test.ts` et leur contre-épreuve), pas d'e2e visio, connexion, confidentialité. À relancer quand la base répond.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : fiche, textes `fr` et `ar` de `packages/i18n/src/messages/{fr,ar}/privacy.json`, décision de l'architecte du 2026-12-19 et captures de `docs/captures/037/` (validées par le porteur). **Non vérifié sur l'appareil de test.** Réserve générale : relecture de l'arabe de toute la page par une personne de langue maternelle arabe (déjà prévue, ne bloque pas la fusion dans `develop`).
+
+**Une seule correction de texte avant la fusion** (fr et ar, rien d'autre) :
+- `privacy.section.retention.4`
+  - fr : « Les codes de connexion\u00A0: valables 5 minutes, puis effacés dans les 24 heures. » (espace insécable avant « : », comme le reste du fichier)
+  - ar : « رموز الدخول: صالحة لمدة 5 دقائق، ثم تُحذف خلال 24 ساعة. »
+  - Raison : « empreinte » est un mot technique (ton : pas de jargon). La phrase reste vraie : ce qui est gardé du code est effacé par la purge quotidienne. Pas de nouvelles captures nécessaires (une ligne de liste, même longueur).
+
+**1. Durées écrites par le développeur**
+- `retention.4` : valeurs justes (5 minutes, purge quotidienne testée) ; reformulée, voir ci-dessus.
+- `retention.5` : **validée telle quelle** (fr et ar). 7 jours = rétention des journaux de Render sur l'espace Hobby (avis de l'architecte). Si l'espace Render change, la durée change avec lui.
+
+**2. Écarts annoncés : tous acceptés**
+- `privacy.updatedOn` = « 19 décembre 2026 » / « 19 دجنبر 2026 » : accepté, ajouté au tableau. Le mois en arabe suit l'usage marocain (دجنبر), cohérent avec le reste du produit. À changer seulement si la fusion n'a pas lieu le 19/12/2026 (la correction de `retention.4` se fait le même jour, la date reste bonne).
+- `proSettings.privacy.label` / `.hint` : accepté (contrainte technique, textes inchangés) ; tableau mis à jour.
+- Sommaire avec les titres entiers des parties : accepté, et même préféré (un seul libellé par partie, rien à traduire en plus ; le sommaire reste lisible sur les captures téléphone et 320 px à 200 %).
+- Pied de P1 avec seulement « Confidentialité » : accepté (« Retour à l'accueil » sort du périmètre du ticket).
+- « Aller au contenu » = `landing.skipLink` et `retention.6` avec `{duration}` = `common.hostBackupDuration` : acceptés (mêmes textes).
+
+**3. Mineurs de la QA**
+- `data.pro.5` et destinataire « Service de notification » (ticket 024, pas encore fait) : **gardés**. Le Play Store (026) dépend de 024 et de 037 ; la page sera donc juste au moment de la publication. Aujourd'hui ces deux lignes n'affirment rien de faux (aucun appareil enregistré, aucune notification envoyée), elles annoncent un usage prochain. Réserve : **pas de mise en ligne publique de production (`SEARCH_INDEXING=1`) avant la fusion de 024** ; si 024 est abandonné ou repoussé après la publication, retirer ces deux lignes (fr et ar) avant.
+- Durée de session (60 jours, prolongée à chaque visite) absente de « Cookies » : **pas ajoutée**. Ni la CNDP ni Google Play n'exigent la durée de chaque cookie ; « Votre session, pour garder votre connexion ouverte » est vrai. À reprendre au ticket 027 (compte client) si une durée de session y est fixée.
+- Cookie `rendo.state` (5 minutes, pendant « Continuer avec Google ») : couvert par « Votre session, pour garder votre connexion ouverte » (il sert à ouvrir cette connexion). Pas de ligne de plus.
+
+**4. Suggestion de l'architecte (LiveKit voit l'adresse de connexion de l'appareil)** : **pas de texte ajouté.** Raisons : tous les services en ligne de la liste (Render, Meta, Google, LiveKit) voient cette adresse pour transporter les données ; la citer pour LiveKit seul ferait croire qu'il en reçoit plus que les autres ; la page dit ce que chaque service reçoit pour rendre le service. Aucune phrase de la page n'affirme que l'adresse n'est vue par personne.
+- Réserve (question à l'architecte, avant la mise en ligne publique, pas avant la fusion) : nos journaux Render ou notre limiteur de débit gardent-ils l'adresse IP en clair plus de quelques minutes ? Si oui, `retention.5` devient « Les journaux techniques, avec l'adresse de connexion mais sans numéro complet\u00A0: effacés au bout de 7 jours. » / « السجلات التقنية، مع عنوان الاتصال وبدون رقم كامل: تُحذف بعد 7 أيام. » (texte prêt, à appliquer seulement sur sa réponse).
+
+**Vérité de la page après la décision de l'architecte du 2026-12-19** (phrase par phrase, sur les parties touchées) :
+- `recipients.livekit.data` (« l'image et le son…, et sa durée ») : vrai, LiveKit ne reçoit plus de nom (identité neutre `client` / `professional`).
+- `recipients.video.2` (« Rendo compte seulement sa durée ») et `never.1` : vrais.
+- `data.pro.*`, `data.client.*` : vrais ; ni adresse IP ni navigateur gardés dans les sessions (crochet + migration), donc rien à ajouter.
+- `purposes.7` (« Protéger le service contre les abus ») : vrai (limiteur sur empreinte à durée courte).
+- `recipients.pro.data` : vrai ; dans la salle, le pro voit le nom de la fiche (comme dans P6), qui est bien une donnée qu'il a déjà.
+- Cookies : liste conforme au code (test QA `privacy-cookies-listed`).
+
+**Réserves (aucun nouveau ticket : elles tiennent dans des fiches existantes)**
+- Relecture native de l'arabe de toute la page (dont `retention.4` et `.5`).
+- Pas de production publique avant la fusion de 024 (noté aussi pour 026).
+- Question à l'architecte sur l'adresse IP dans les journaux (texte de repli prêt ci-dessus).
+- Rappel au porteur (fait légal, `CLAUDE.md`) : formalité CNDP avant d'ouvrir le pilote ; la ligne du récépissé apparaîtra quand `CNDP_RECEIPT` sera saisi.
 
 ## PR
