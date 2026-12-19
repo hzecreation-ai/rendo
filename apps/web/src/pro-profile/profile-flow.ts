@@ -1,6 +1,7 @@
 import {
   DISPLAY_NAME_MAX_LENGTH,
   type DisplayNameError,
+  EMAIL_ADDRESS_MAX_LENGTH,
   PROFESSION_MAX_LENGTH,
   type ProMobileError,
   type ProfessionError,
@@ -11,6 +12,7 @@ import {
   parseProMobile,
 } from "@rdv/domain";
 import type { WhatsAppCodeBoxError, WhatsAppCodeFormState } from "../auth-code/whatsapp-code-state";
+import type { AddEmailFormState } from "../client-account/add-email-state";
 
 /**
  * Enregistrement de l'écran P2 « Votre profil » (ticket 009). Ce module décide de la réponse ; les services (base,
@@ -29,12 +31,21 @@ export interface ProfileFormValues {
   profession: string;
   /** Numéro tel qu'il a été tapé (gardé à l'écran en cas d'erreur). */
   phone: string;
+  /**
+   * Ticket 040-b : adresse e-mail telle qu'elle a été tapée, pour un compte entré par WhatsApp qui n'a pas encore
+   * d'adresse prouvée (elle remplace alors le numéro, déjà prouvé). Absente sinon.
+   */
+  email?: string;
 }
+
+/** Erreurs de l'adresse (ticket 040-b, jeu commun `authCode.error.*`) ; `emailTaken` vient de la base. */
+export type EmailFieldError = "emptyEmail" | "invalidEmail" | "emailTaken";
 
 export interface ProfileFormErrors {
   displayName?: DisplayNameError;
   profession?: ProfessionError;
   phone?: PhoneFieldError;
+  email?: EmailFieldError;
 }
 
 /**
@@ -65,6 +76,11 @@ export interface ProfileFormState {
   phoneProof?: PhoneProofStage;
   /** Ticket 040-a : envoi du code refusé, encadré au premier temps (trop de demandes, envoi impossible…). */
   sendError?: WhatsAppCodeBoxError;
+  /**
+   * Ticket 040-b : second temps de P2 pour un compte entré par WhatsApp, le code reçu à l'adresse e-mail (écran du
+   * code de `attachProvenEmail`, 027-e). Absent au premier temps.
+   */
+  emailProof?: { step: "code"; code: AddEmailFormState };
 }
 
 export const PHONE_ERRORS: Record<ProMobileError, PhoneFieldError> = {
@@ -78,6 +94,7 @@ export const PROFILE_FIELD_LIMITS = {
   displayName: DISPLAY_NAME_MAX_LENGTH * 4,
   profession: PROFESSION_MAX_LENGTH * 4,
   phone: 64,
+  email: EMAIL_ADDRESS_MAX_LENGTH + 10,
 } as const;
 
 /** Ce qui est enregistré, déjà vérifié. */

@@ -1328,7 +1328,19 @@ Commandes : `pnpm --filter @rdv/db test client-account-deletion.int.test.ts acco
 | T027c-06 | page `/compte-supprime` | identité du produit, titre focalisé, aucun bouton ni lien dans `main`, axe, fr/ar, 320 px à 200 % ; interrupteur éteint → 404 ; mot réservé | e2e + unitaire |
 | TBUG019-01 | empreinte | même valeur qu'au 027-a (valeur figée) ; codes `phone-number-otp-`/`-reset-` du numéro prouvé et déclaré effacés, un autre numéro gardé ; code réellement rangé par Better Auth effacé avec le compte client | unitaire + intégration (QA : valeur figée et test Better Auth ajoutés ; contre-épreuves : numéro cherché en clair → 3 échecs ; clé changée → 1) |
 
-Non couvert : effacement planifié sans `BETTER_AUTH_SECRET` (BUG-022) ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
+Non couvert : appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
+
+**Tâche planifiée sans `BETTER_AUTH_SECRET` (BUG-022, 19/12/2026).** Fichier : `apps/jobs/src/job-environment.test.ts`. Commande : `pnpm --filter @rdv/jobs test job-environment.test.ts`. Essai à la main (depuis `apps/jobs`, base injoignable volontaire pour prouver qu'elle n'est pas ouverte) : `BETTER_AUTH_SECRET= DATABASE_URL=postgresql://x:y@127.0.0.1:1/none node scripts/run-job.mjs scheduled`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TBUG022-01 | variable absente, vide ou faite d'espaces | `MissingEnvironmentVariableError` qui nomme `BETTER_AUTH_SECRET`, jamais sa valeur ; `NODE_ENV=development` ne dispense pas | unitaire (QA, contre-épreuves : `trim()` retiré → 1 échec ; `scheduled` sans variable obligatoire → 5 échecs) |
+| TBUG022-02 | refus avant tout travail | `runJob("scheduled")` refuse sans appeler la tâche ; à la main : un seul message, code de sortie 1, aucune erreur Prisma (base jamais ouverte) | unitaire + essai à la main (QA, contre-épreuve : appel de `assertJobEnvironment` retiré → 1 échec) |
+| TBUG022-03 | tâches à la main | `send-reminders` et `daily-purge` sans la variable : pas de refus (aucune ne calcule d'empreinte) | unitaire + essai à la main |
+| TBUG022-04 | espion de `JOBS.scheduled` | retiré après le test (`vi.restoreAllMocks`) | unitaire (QA, contre-épreuve : `restoreAllMocks` retiré → 1 échec) |
+| TBUG022-05 | secret jamais au journal | passage avec une valeur repère et une base injoignable : la valeur n'apparaît nulle part | essai à la main (QA) |
+
+Non couvert (BUG-022) : vrai passage sur Render (tâche planifiée pas encore active).
 
 ### 7.51 Numéro sans WhatsApp signalé après l'envoi du code (ticket 027-f) — décision 17.7 ; architecture 8.1, 9.3 ; avis de l'architecte du 2026-12-19 (partie 2) ; maquette `c6-compte-client.md` (4g, 4h)
 Commandes : `pnpm --filter @rdv/domain test auth-code-delivery` ; `pnpm --filter @rdv/db test auth-code-message` ; `pnpm --filter @rdv/web test whatsapp-code` ; `pnpm --filter @rdv/web test delivery-polling` ; `pnpm --filter @rdv/web test connexion/actions.test` ; `pnpm --filter @rdv/jobs test daily-purge` ; e2e `numero-sans-whatsapp` (deuxième serveur, `@client-account-on`) et non-régression `compte-client-connexion etat-des-rappels`. Le statut de Meta arrive par le **vrai** webhook, signé avec la clé de test `WHATSAPP_APP_SECRET` posée dans `e2e/playwright.config.ts` (aucune route de test dans le site).
@@ -1397,7 +1409,24 @@ Commandes : `pnpm --filter @rdv/web test whatsapp-login settings-flow feature-fl
 
 Non couvert : appareil réel, TalkBack et VoiceOver ; relecture native de l'arabe ; garde de l'interrupteur sur l'action seule (sans la page).
 
-### 7.55 Un seul formulaire « adresse puis code e-mail » pour C6 et C7 (ticket 055)
+### 7.55 P1 : connexion du professionnel par un code WhatsApp ; P2 : adresse prouvée (ticket 040-b) — décisions 33 à 35 ; ADR 005 ; décisions de l'architecte du 2026-12-19 (fiche 040-b) ; maquettes `p1-connexion-whatsapp.md`, `p2-preuve-du-numero.md` (4a à 4d)
+Commandes : `pnpm --filter @rdv/web test pro-whatsapp-login email-proof-flow pro-return-path` (unitaire et intégration) ; e2e `connexion-whatsapp-pro` (troisième serveur `@pro-whatsapp-on`, compte client visible aussi), `pro-connexion compte-client-connexion` (premier et deuxième serveurs).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T040b-01 | P1, choix du moyen (CA1, CA2, CA6) | e-mail par défaut ; un seul formulaire à la fois ; bascule sans recharger (focus, annonce), lien `?moyen=whatsapp` sans JavaScript ; retour vers l'e-mail aux deux temps | e2e fr/ar, 4 projets |
+| T040b-02 | numéro (CA3) | vide, invalide, pas un mobile marocain : message sous le champ, saisie gardée ; « +212 » fixe ; plafond atteint → `codesPausedUseEmail` | unitaire + e2e |
+| T040b-03 | quel compte s'ouvre (CA4) | numéro prouvé → son compte ; compte client → ce compte, puis P2 ; numéro inconnu → compte neuf ; numéro seulement déclaré → compte neuf, déclaration effacée ; `UsageEvent` du bon professionnel | intégration |
+| T040b-04 | P2 adresse (CA5) | adresse demandée, numéro en lecture seule ; adresse prise → `emailTaken`, aucun code ; bon code → adresse prouvée, puis P3 ; ensuite le code e-mail ouvre le même compte ; rien n'est envoyé à une adresse `.invalid` | intégration + e2e fr/ar |
+| T040b-05 | rien avant la preuve (décision 1 a) | « Continuer », code faux ou abandon : aucun `Professional` ; bon code : profil créé ; après abandon, `deleteClientAccount` (C7) supprime le compte | unitaire + intégration (contre-épreuve : enregistrement avant le code → 3 échecs, dont la suppression refusée) |
+| T040b-06 | garde (décision 1 b) | interrupteur allumé : session C6 → `/pro` et `/pro/reglages` mènent à P2, `/api/pro/agenda` → 403 ; éteint : P1 et 401 (027-a, CA4) | e2e (contre-épreuve : garde inversée → 8 échecs) |
+| T040b-07 | textes communs de P1 (décision 3) | `emptyCode` et `tooManyRequests` du jeu `authCode.*`, en fr et en ar | e2e `pro-connexion` |
+| T040b-08 | P1 déjà connecté (CA7) | interrupteur allumé : un compte ouvert par son numéro qui rouvre P1 va sur P2 | e2e fr/ar (contre-épreuve QA : condition retirée de la page → échec, 19/12/2026) |
+| T040b-09 | nom et métier gardés en champs cachés (décision 1 a) | au bon code, revérifiés côté serveur : nom trafiqué → rien d'enregistré, erreur sous le nom | unitaire (contre-épreuve QA : revérification retirée → échec) |
+
+Non couvert : appareil réel (vrai WhatsApp), Google (ticket 013), relecture native de l'arabe des clés `proLogin.phoneHint` et `proProfile.emailHint`.
+
+### 7.56 Un seul formulaire « adresse puis code e-mail » pour C6 et C7 (ticket 055)
 Refonte sans changement visible : `auth-code/email-code-form.tsx` sert à C6 (entrée par e-mail) et à `/mes-rendez-vous/ajouter-adresse`. Commandes : `pnpm check` ; e2e `compte-client ajouter-adresse mes-rendez-vous` ; captures avant/après : `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-027d captures-027e --project=chromium-phone-views-off --project=chromium-desktop-views-off`, sur la branche puis sur `develop`, comparées au pixel (seules les zones des adresses et numéros tirés au hasard peuvent différer).
 
 | Id | Cas | Attendu | Test |

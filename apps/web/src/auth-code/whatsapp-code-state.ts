@@ -11,9 +11,9 @@ export type WhatsAppCodeFieldError =
   "emptyPhone" | "invalidPhone" | "emptyCode" | "wrongCode" | "phoneTaken" | WhatsAppCodeScreenError;
 
 /**
- * Erreurs du numéro propres à un écran (ticket 040-c, « Changer de numéro » de P9) : `notMoroccanMobile` (règle du
- * professionnel, `parseProMobile`) et `samePhone` (c'est déjà le numéro du compte). Rendues seulement par l'action de
- * cet écran ; leur texte est facultatif pour les autres écrans (à défaut, celui de `invalidPhone`).
+ * Erreurs du numéro propres à un écran : `notMoroccanMobile` (règle du professionnel, `parseProMobile` ; P1 du
+ * ticket 040-b et « Changer de numéro » de P9 du ticket 040-c) et `samePhone` (P9 seulement : c'est déjà le numéro du
+ * compte). Jamais rendues sur C6 ; leur texte est facultatif pour les autres écrans (à défaut, celui de `invalidPhone`).
  */
 export type WhatsAppCodeScreenError = "notMoroccanMobile" | "samePhone";
 
