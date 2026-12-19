@@ -168,6 +168,51 @@ describe("requestAccountDeletion (ticket 036, CA2, CA3, CA7)", () => {
     expect((await forProfessional(db, other.id).getProfile())?.deletionRequestedAt).toBeNull();
   });
 
+  it("ticket 054 : plus aucun rappel prévu, même d'un rendez-vous commencé ; les messages d'annulation restent prévus", async () => {
+    const started = await appointmentAt(-10);
+    const upcoming = await appointmentAt(90);
+    // Rappel « une heure avant » en retard d'un rendez-vous commencé, resté prévu (tâche en retard).
+    expect(
+      (await db.reminder.findMany({ where: { appointmentId: started.id } })).map((r) => r.status),
+    ).toEqual(["PLANNED", "PLANNED"]);
+    const other = await createTestProfessional(db);
+    const otherClient = await forProfessional(db, other.id).findOrCreateClient({
+      displayName: "Autre",
+      phoneE164: uniquePhone(),
+    });
+    const otherAppointment = await db.appointment.create({
+      data: testAppointmentData(other.id, otherClient.id, minutesFromNow(-10)),
+    });
+    await db.reminder.create({
+      data: {
+        appointmentId: otherAppointment.id,
+        kind: "HOUR_BEFORE",
+        dueAt: minutesFromNow(-70),
+        templateName: "rappel_visio",
+        locale: "fr",
+      },
+    });
+
+    await scope.requestAccountDeletion(NOW);
+
+    expect(await db.appointment.findUniqueOrThrow({ where: { id: started.id } })).toMatchObject({
+      status: "BOOKED",
+    });
+    expect(
+      await db.reminder.findMany({
+        where: { appointment: { professionalId: pro.id }, status: "PLANNED" },
+        select: { appointmentId: true, kind: true },
+      }),
+    ).toEqual([{ appointmentId: upcoming.id, kind: "CANCELLED_BY_PROFESSIONAL" }]);
+    expect(
+      (await db.reminder.findMany({ where: { appointmentId: started.id } })).map((r) => r.status),
+    ).toEqual(["SKIPPED", "SKIPPED"]);
+    // Cloisonnement : le rappel de l'autre professionnel reste prévu.
+    expect(
+      await db.reminder.count({ where: { appointmentId: otherAppointment.id, status: "PLANNED" } }),
+    ).toBe(1);
+  });
+
   it("50 rendez-vous à venir : tous annulés, 50 messages", async () => {
     for (let index = 0; index < 50; index += 1) await appointmentAt(60 * (2 + index * 2));
     const outcome = await scope.requestAccountDeletion(NOW);

@@ -56,6 +56,8 @@ export type DueReminderForJob = {
     mode: AppointmentMode;
     professionalId: string;
     professionalName: string;
+    /** Vrai si le professionnel a demandé la suppression de son compte (ticket 054 : plus aucun rappel). */
+    isAccountDeletionRequested: boolean;
     clientPhoneE164: string;
   };
 };
@@ -175,7 +177,7 @@ export async function sendClaimedReminderForJob(
               startsAt: true,
               mode: true,
               professionalId: true,
-              professional: { select: { displayName: true } },
+              professional: { select: { displayName: true, deletionRequestedAt: true } },
               client: { select: { phoneE164: true } },
             },
           },
@@ -196,6 +198,7 @@ export async function sendClaimedReminderForJob(
             mode: appointment.mode,
             professionalId: appointment.professionalId,
             professionalName: appointment.professional.displayName,
+            isAccountDeletionRequested: appointment.professional.deletionRequestedAt !== null,
             clientPhoneE164: appointment.client.phoneE164,
           },
         },

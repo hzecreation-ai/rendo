@@ -131,8 +131,12 @@ async function dispatchReminder(
   const { whatsApp, clock, log } = deps;
   const { appointment, locale } = reminder;
 
-  // CA4 et CA6 : revérifié avant chaque tentative, y compris un nouvel essai.
-  const decision = decideReminderDispatch({ kind: reminder.kind, appointment }, clock());
+  // CA4 et CA6 : revérifié avant chaque tentative, y compris un nouvel essai ; ticket 054 : rien pour un
+  // professionnel en cours de suppression, sauf le message d'annulation.
+  const decision = decideReminderDispatch(
+    { kind: reminder.kind, appointment, isAccountDeletionRequested: appointment.isAccountDeletionRequested },
+    clock(),
+  );
   if (decision.action === "SKIP") return { status: "SKIPPED" };
 
   // CA2 et CA3 : modèle, langue du rendez-vous, date et heure au Maroc, liens personnels.

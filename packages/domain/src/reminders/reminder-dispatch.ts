@@ -6,6 +6,7 @@
  *   rendez-vous annulé n'est jamais envoyé ; le message d'annulation, lui, part même si le rendez-vous est annulé
  *   (c'est sa raison d'être).
  * - Un message dû depuis plus longtemps que sa raison d'être n'est plus envoyé (CA6) : `SKIPPED`.
+ * - Professionnel en cours de suppression (ticket 054) : plus aucun rappel ; le message d'annulation part encore.
  * - Échec : nouvel essai au passage suivant, 3 tentatives au plus sur 30 minutes, puis `FAILED` (CA5) ; numéro
  *   sans WhatsApp ou refus de Meta : `FAILED` sans nouvel essai. **Un envoi dont on ne connaît pas l'issue**
  *   (délai dépassé, réponse illisible, tâche interrompue pendant l'envoi) **ne part jamais deux fois** :
@@ -68,17 +69,26 @@ export function getReminderDeadline(kind: ReminderKind, startsAt: Date): Date {
 export interface ReminderDispatchInput {
   kind: ReminderKind;
   appointment: { status: AppointmentStatus; startsAt: Date };
+  /**
+   * Vrai si le professionnel a demandé la suppression de son compte (`Professional.deletionRequestedAt`, ticket
+   * 054, CA2) : plus aucun rappel ne part ; seul le message d'annulation part encore. Faux si absent.
+   */
+  isAccountDeletionRequested?: boolean;
 }
 
-export type ReminderSkipReason = "APPOINTMENT_CANCELLED" | "TOO_LATE";
+export type ReminderSkipReason = "APPOINTMENT_CANCELLED" | "ACCOUNT_DELETION_REQUESTED" | "TOO_LATE";
 
 export type ReminderDispatchDecision = { action: "SEND" } | { action: "SKIP"; reason: ReminderSkipReason };
 
 /** Envoyer ou sauter ce message, à l'instant `now` (revérifié avant chaque tentative, CA4 et CA6). */
 export function decideReminderDispatch(input: ReminderDispatchInput, now: Date): ReminderDispatchDecision {
-  const { kind, appointment } = input;
+  const { kind, appointment, isAccountDeletionRequested = false } = input;
   if (kind !== "CANCELLED_BY_PROFESSIONAL" && !isActiveStatus(appointment.status)) {
     return { action: "SKIP", reason: "APPOINTMENT_CANCELLED" };
+  }
+  // Filet du ticket 054 : la demande de suppression saute déjà ces rappels ; un rappel resté prévu ne part pas.
+  if (kind !== "CANCELLED_BY_PROFESSIONAL" && isAccountDeletionRequested) {
+    return { action: "SKIP", reason: "ACCOUNT_DELETION_REQUESTED" };
   }
   if (now.getTime() >= getReminderDeadline(kind, appointment.startsAt).getTime()) {
     return { action: "SKIP", reason: "TOO_LATE" };
