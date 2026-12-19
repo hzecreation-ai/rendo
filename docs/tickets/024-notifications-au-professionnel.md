@@ -23,7 +23,7 @@ Le professionnel active les notifications depuis ses Réglages ; il reçoit alor
 - [ ] CA4 : envoi déclenché par : réservation (ticket 015), « Je confirme » et « J'annule » (021-d), annulation depuis C4 (021-e) ; jamais pour une action du professionnel lui-même.
 - [ ] CA5 : contenu de la notification : sans numéro de téléphone ; nom du client et heure dans le fuseau du professionnel ; langue du professionnel ; appui → P6 du rendez-vous.
 - [ ] CA6 : l'envoi ne bloque ni ne fait échouer l'action qui le déclenche (envoi après l'enregistrement, erreurs journalisées).
-- [ ] CA7 : essai réel en recette : sur le téléphone Android du porteur (Chrome, puis l'appli du ticket 025 si elle existe), notification reçue écran verrouillé ; sur iPhone avec le site ajouté à l'écran d'accueil si un iPhone est disponible (sinon noté).
+- [x] CA7 (Android, Chrome ; appli 025 et iPhone restent à voir) : essai réel en recette : sur le téléphone Android du porteur (Chrome, puis l'appli du ticket 025 si elle existe), notification reçue écran verrouillé ; sur iPhone avec le site ajouté à l'écran d'accueil si un iPhone est disponible (sinon noté).
 - [ ] CA8 : tests (déclencheurs, contenu, abonnement expiré, Playwright `fr` et `ar` sur l'écran de réglage, axe) ; suite complète verte ; captures validées par le porteur.
 
 ## Conditions de vérification
@@ -243,5 +243,9 @@ Vert. La garde ajoutée à `readCurrentSubscription` (abonnement lu seulement si
 4. Mineur, sans ticket : en français, la césure automatique coupe « fi-gure » dans la note de l'exemple (`exampleNote`) sur téléphone. Acceptable ; à revoir seulement si le porteur le remarque.
 
 **Sources** : règles S-061 (nom et date, jamais le numéro) et S-062 (date entière) [P], S-063 (demande après un geste), S-065 et R18 [F] (iOS 16.4) : déjà au registre `docs/sources.md`, rien à ajouter.
+
+## Essai sur appareil (19/12/2026)
+
+CA7, essai du porteur sur la recette, avec ses propres clés tirées et saisies par lui dans Render : sur son téléphone Android (site installé depuis Chrome), la notification d’essai arrive, puis « Nouveau rendez-vous » après une réservation faite depuis un autre appareil ; la notification arrive aussi téléphone verrouillé (porteur : « ça marche »). **Reste non vérifié** : dans l’appli Android du ticket 025 (pas encore installée) et sur iPhone.
 
 ## PR
