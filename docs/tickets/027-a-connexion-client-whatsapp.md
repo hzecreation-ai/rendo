@@ -1,6 +1,6 @@
 # Ticket 027-a — Connexion du client par code WhatsApp (écran C6)
 
-- **Statut** : en revue
+- **Statut** : à corriger (revue + QA du 19/12/2026)
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -164,7 +164,71 @@ Aucune.
 7. À 320 px et police à 200 %, le numéro rappelé au second temps passe à la ligne (il ne tient pas sur une ligne) ; ailleurs il reste d'un seul tenant.
 8. Textes arabes : repris tels que fixés par le PO, à relire par un arabophone. **Non vérifié sur l'appareil** du porteur.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : rouge (à corriger)**. La sécurité tient : aucun contournement trouvé sur les limites, le code, le rattachement ni la garde de `/pro`. Un seul bloquant, d'affichage : à 320 px avec la police à 200 %, le code à 6 chiffres ne tient pas dans son champ. La correction est petite.
+
+### Suite complète
+- `pnpm check` : vert (format, lint, types, build). Tests : i18n 203, domain 562, integrations 165, db 303, web 934 (925 + 9 ajoutés par la QA), jobs 48, racine 94 ; 0 échec.
+- `E2E_PORT=3751 pnpm --filter @rdv/e2e test:e2e compte-client-connexion` : 53 réussis, 3 sautés (le numéro étranger ne tourne que sur un projet, point 6 du développeur), 0 échec, avant et après l'ajout QA. `pro-connexion` (P1, touchée par le ticket) : 116 réussis.
+- Aucun test instable rencontré. Base 5433 partagée : aucune coupure.
+
+### Critères d'acceptation
+- CA1 : ✅ vérifié par `whatsapp-code.int.test.ts` : 6 chiffres, 5 minutes, 3 essais, compte créé à la vérification, modèle `code_connexion`, `UsageEvent` `WA_AUTH`. Le plugin est en 1.7.30 : j'ai lu son code. La consommation du code est atomique (la ligne est retirée puis réécrite) : des essais faux lancés en parallèle ne dépassent pas 3 (test QA).
+- CA2 : ✅ par le test e2e (« +212 » déjà écrit, un seul bouton plein) et les captures, avec la réserve du bloquant ci-dessous.
+- CA3 : ✅ par `client-account.int.test.ts` et `whatsapp-code.int.test.ts`. Le rattachement passe par `syncClientAccountLinks`, appelé par les trois crochets, ou par `findProvenPhoneOwnerId` à la création d'une fiche. Les deux ne lisent que `phoneNumberVerified = true`. Aucun autre chemin n'écrit `Client.userId` (vérifié par recherche dans le code).
+- CA4 : ✅ par le test e2e. J'y ai ajouté `/api/pro/agenda` → 401. Toutes les actions serveur de l'espace passent par `requireReadyPro` ou `requireProfileStep`, donc par la nouvelle garde. Il n'existe aucune route `/api/auth/…` : les points d'entrée du plugin (`/phone-number/send-otp`, `/verify`) ne sont pas exposés. De plus, `sendOTP` refuse tout appel fait hors de `issuePhoneLoginCode`.
+- CA5 : ✅ Les valeurs sont celles de l'architecte (unitaire). Mes essais de contournement sont restés sans effet : même numéro écrit sous cinq formes, 20 envois en parallèle, 15 numéros en parallèle depuis une même adresse IP, numéro qui n'est pas au format E.164 passé directement à Better Auth. Les compteurs sont atomiques (`INSERT … ON CONFLICT … RETURNING`).
+- CA6 : ✅ par les tests unitaires, e2e et les captures. Textes comparés clé par clé à la fiche : 94 valeurs fr et ar, 0 écart.
+- CA7 : ✅ en partie : session de 60 jours (intégration) et session glissante sur C6 et C7 (relais). La déconnexion depuis C7 relève de 027-b.
+- CA8 : ✅ L'interrupteur est éteint par défaut : 404 (e2e sur le premier serveur, unitaire). Il est relu par la page, par `generateMetadata` et par l'action. La partie « captures validées par le porteur » reste à faire.
+- Aucune fuite d'existence de compte : envoi et écran identiques pour un nouveau numéro et pour un retour ; « compte en cours de suppression » n'apparaît qu'après un bon code.
+- Le numéro n'apparaît ni dans une adresse (formulaire envoyé en POST, `?retour=` limité à C7), ni dans un cookie, ni dans le journal (alertes et erreurs sans numéro, faux WhatsApp masqué). Il est stocké en clair dans `Verification.identifier` : voir « Important ».
+
+### Conditions de vérification
+- Identité du produit : ✅ (e2e, captures). Police à 200 % et 320 px : ❌ (bloquant 1). Téléphone et ordinateur : ✅. Hors ligne : ✅ (e2e). États vide, erreur et chargement : ✅ (e2e, captures). Arabe de droite à gauche : ✅ (numéro isolé de gauche à droite, captures). Clavier : ✅ (e2e). Numéro étranger : ✅. Client chez 10 professionnels : couvert par 3 professionnels en intégration (même requête).
+
+### Revue de code
+Bloquant :
+1. `apps/web/src/auth-code/whatsapp-code-form.tsx`, champ du code (`text-[1.5em] tracking-[0.3em]`). À 320 px avec la police à 200 %, en fr comme en ar, le code tapé ne tient pas dans le champ : le premier chiffre est coupé et le texte défile (captures `c6-fr-320px-200pc-4-code-faux.png` et `c6-ar-320px-200pc-4-code-faux.png`). Le test « 320 px et police à 200 %, rien de coupé » ne le voit pas, car il ne mesure pas le défilement à l'intérieur d'un champ. Correction proposée : espacement et taille réduits quand l'écran est étroit, ou champ en pleine largeur. Ajouter au test e2e une vérification `scrollWidth <= clientWidth` sur le champ, avec le code `000000` saisi.
+
+Important :
+2. Même écran, phrase « …au {phone}. » à 320 px et 200 % : le point final tombe seul sur sa ligne, sous le numéro (captures `…-3-code` et `…-4-code-faux`, fr et ar). C'est la conséquence du `inline-block` du `<bdi>`. Proposition : garder le point avec le numéro (`sentToAfter` dans le même groupe insécable), ou retirer `inline-block` et laisser le numéro passer à la ligne entre ses blocs.
+3. **Codes en clair en base** : ce n'est pas un bloquant, c'est **à confier à l'architecte**. Risque réel mesuré : un code ne sert que 5 minutes. Il est retiré dès le bon code, et une ligne expirée ne vaut plus rien, même lue. La purge du 037 efface les lignes expirées sous 24 h. Seuls l'appli, l'hébergeur et le porteur (avec `DATABASE_URL`) lisent la base, et quelqu'un qui la lit voit déjà tous les rendez-vous. Le gain d'un attaquant serait donc d'ouvrir un compte client pendant 5 minutes à partir d'une simple fuite en lecture (copie de sauvegarde prise à ce moment-là, journal de requêtes). Deux points restent à trancher :
+   - l'écart avec le code par e-mail, haché (`storeOTP: "hashed"`) ;
+   - **le numéro en clair dans `Verification.identifier`** (`phone-number-otp-+212…`), gardé jusqu'à la purge (24 h au plus). Pourtant les compteurs de débit n'en gardent qu'une empreinte HMAC.
+
+   Le plugin offre `verifyOTP` (vérification à nous), qui permettrait d'enregistrer nous-mêmes une empreinte. Sinon, noter l'acceptation dans l'ADR 005. La page « Confidentialité » ne promet pas d'empreinte : elle reste juste dans les deux cas.
+4. **Plafond général et déni de service (à l'architecte)** : la limite par adresse IP (50 par 24 h) égale le plafond général (50). Une seule adresse IP peut donc couper les codes WhatsApp de tout le site pendant 24 h, pour un coût de 50 codes au plus (≈ 12 DH). Par ailleurs, une demande vers l'étranger refusée par la part « étranger » consomme quand même une unité du plafond général (`checkSendLimits` compte le général avant la part étrangère). C'est conforme aux valeurs fixées par l'architecte, mais le risque mérite une décision avant 027-z : par exemple une limite par adresse IP sur 24 h bien en dessous du plafond, ou un plafond plus haut une fois Meta relevé.
+
+Mineur :
+5. `apps/web/src/server/whatsapp/auth-code-whatsapp-client.ts` : le faux WhatsApp garde en mémoire chaque message (numéro et code dans `sentMessages`), sans limite, pendant toute la vie du processus. C'est sans effet tant que l'interrupteur est éteint. À retirer au 027-z, ou à empêcher si `CLIENT_ACCOUNT_VISIBLE` est allumé en recette avant 027-z.
+6. Les encadrés « pas de WhatsApp » et « envoi suspendu » proposent l'e-mail, qui n'arrive qu'au 027-d (point 3 du développeur). À valider par le PO à la recette, ou à faire passer avant 027-z.
+7. Hors périmètre, **BUG-019** : l'effacement d'un compte (036) cherche les codes sous l'identifiant « numéro » et non `phone-number-otp-<numéro>`. Sans conséquence réelle (5 minutes, purge quotidienne), à reprendre au 027-c.
+
+### Petites corrections faites par la QA (commit séparé)
+- `apps/web/src/auth/client-return-path.ts` : `?retour=/mes-rendez-vous/%2e%2e/pro` était accepté. Le navigateur le lit comme `/pro` : on reste sur le site, mais la règle « C7 seulement » était contournée. Toute forme `%2e` est désormais refusée, et deux cas ont été ajoutés au test.
+
+### Tests ajoutés par la QA
+- `whatsapp-code.int.test.ts`, bloc « contournements (revue + QA) » :
+  - même numéro écrit sous cinq formes → un seul compteur ;
+  - 20 envois en parallèle → 3 codes ;
+  - 15 numéros en parallèle depuis une même adresse IP → 10 codes ;
+  - 30 codes faux en parallèle → compteur ≤ 3 ;
+  - code rejoué après usage → refusé, une seule session ;
+  - code d'un numéro refusé pour un autre ;
+  - Better Auth refuse un numéro qui n'est pas au format E.164.
+- `compte-client-connexion.spec.ts` (CA4) : `/api/pro/agenda` → 401 pour un compte seulement client.
+
+### Contre-épreuves
+- Clé des compteurs « par numéro » rendue propre à l'adresse IP (`whatsapp-code-flow.ts`) → 3 échecs : cinq formes, envois en parallèle, test unitaire existant. Annulée, `git diff` vide sur le fichier.
+- Garde `isClientOnlyAccount` retirée de `readContext` et de `readReadyProForApi` (`pro-guard.ts`) → l'e2e CA4 échoue (« Received: …/pro/profil »). Annulée, e2e relancé vert.
+- Contrôle du chemin retiré dans `safeClientReturnPath` → 7 échecs. Annulé.
+
+### Non vérifié
+- **Non vérifié sur l'appareil** du porteur (téléphone Android) ; aucun vrai envoi WhatsApp (faux jusqu'au 027-z).
+- Lecteur d'écran réel ; relecture de l'arabe par une personne de langue maternelle (exigée avant la fusion par la fiche).
+- Captures pas encore validées par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 

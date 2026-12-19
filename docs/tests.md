@@ -1250,6 +1250,23 @@ Fichiers : `packages/integrations/src/push/*.test.ts` (liste blanche, clés de l
 
 Non couvert : vrai service de notification (Google, Apple…) et notification affichée par le système ; téléphone Android du porteur, appli Android (025), iPhone (CA7) ; lecteur d'écran réel ; relecture native de l'arabe.
 
+### 7.46 Connexion du client par code WhatsApp, écran C6 (ticket 027-a) — décisions 8, 17.7, 34, 35 ; ADR 005 ; architecture 7.1, 9.3 ; avis de l'architecte et du PO du 2026-12-19 ; maquette `c6-compte-client.md`
+Fichiers : `apps/web/src/auth-code/whatsapp-code-flow.test.ts` (parcours sans base), `apps/web/src/auth-code/whatsapp-code.int.test.ts` (Better Auth réel, plugin « numéro de téléphone », faux WhatsApp ; bloc « contournements (revue + QA) »), `packages/db/src/client-account.int.test.ts` (rattachement, lecture), `apps/web/src/auth/client-return-path.test.ts`, `apps/web/src/auth/paths.test.ts`, `apps/web/src/server/feature-flags.test.ts`, `packages/domain/src/rate-limit/rate-limit.test.ts`, `e2e/tests/compte-client-connexion.spec.ts` (interrupteur éteint sur le premier serveur ; `@client-account-on` sur le second), `e2e/tests/captures-027a.spec.ts` (captures, hors CI). Code lu par les tests de bout en bout dans le dossier du faux WhatsApp (`FAKE_WHATSAPP_OUTBOX_DIR`). Contrôle QA : textes fr et ar comparés clé par clé à la fiche (94 valeurs, 0 écart).
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| T027a-01 | code (CA1) | 6 chiffres, 5 minutes, modèle `code_connexion` dans la langue de l'écran, bouton « Copier le code », un `UsageEvent` `WA_AUTH` par code parti | intégration |
+| T027a-02 | essais | 3 faux → bloqué ; nouveau code → essais à zéro, l'ancien ne passe plus ; expiré ; **rejoué après usage → refusé, une seule session** ; code d'un numéro refusé pour un autre ; **30 codes faux en parallèle → compteur ≤ 3** | intégration (QA : 4 cas ajoutés) |
+| T027a-03 | compte | premier bon code crée le compte (`u-<uuid>@rendo.invalid`, nom vide, numéro prouvé) ; retour → même compte ; numéro seulement déclaré par un pro → jamais son compte | intégration |
+| T027a-04 | limites (CA5) | numéro 3 / 15 min et 10 / 24 h ; IP 10 / 15 min et 50 / 24 h ; plafond général `WA_AUTH_DAILY_CAP` (alerte 80 % et 100 % sans numéro), dont 10 vers l'étranger ; **même numéro sous 5 formes → un seul compteur** ; **20 demandes en parallèle → 3 codes** ; **15 numéros en parallèle depuis une IP → 10 codes** ; Better Auth refuse un numéro non E.164 | unitaire + intégration (QA : 4 cas ajoutés ; contre-épreuve : clé « par numéro » rendue propre à l'IP → 3 échecs) |
+| T027a-05 | rattachement (CA3) | fiches du numéro chez tous les pros ; fiche créée plus tard reliée ; changement de numéro ; « la preuve l'emporte » ; lecture filtrée par compte **et** numéro prouvé | intégration |
+| T027a-06 | cloisonnement (CA4) | compte seulement client : `/pro`, `/pro/profil`, `/pro/reglages` → P1 ; **`/api/pro/agenda` → 401** | e2e (QA : appel d'API ajouté ; contre-épreuve : garde retirée → arrive sur `/pro/profil`, échec) |
+| T027a-07 | `?retour=` | seulement `/mes-rendez-vous…` ; refusés : autre site, `//`, `\`, `/..`, **`%2e%2e`** (correction QA), contrôle, non ASCII, > 300 | unitaire (contre-épreuve : contrôle du chemin retiré → 7 échecs) |
+| T027a-08 | interrupteur (CA8) | `CLIENT_ACCOUNT_VISIBLE` éteint par défaut → `/connexion` 404 ; l'action le relit | unitaire + e2e |
+| T027a-09 | écran (CA2, CA6) | « +212 » écrit, numéro vide, invalide, double appui (un seul code), hors ligne, clavier seul, arabe et numéro étranger, axe aux deux temps, 320 px à 200 % | e2e (4 projets) |
+
+Non couvert : vrai envoi par Meta (027-z) ; téléphone Android du porteur ; lecteur d'écran réel ; relecture native de l'arabe ; code entièrement visible dans son champ à 320 px et 200 % (vu sur les captures, pas testé : le test « rien de coupé » ne voit pas un texte qui défile dans un champ).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
