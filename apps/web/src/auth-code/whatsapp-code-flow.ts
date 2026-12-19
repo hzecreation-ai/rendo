@@ -1,5 +1,6 @@
 import {
   LOGIN_CODE_MAX_ATTEMPTS,
+  isAuthCodeDeliveryId,
   type RateLimitDecision,
   type RateLimitRule,
   WA_AUTH_DAILY_CAP_SUBJECT,
@@ -49,9 +50,15 @@ export interface WhatsAppCodeServices {
   logCapAlert(level: "80" | "100", cap: number): void;
   /**
    * Crée un nouveau code (l'ancien ne sert plus), l'envoie par WhatsApp et le compte (`UsageEvent` `WA_AUTH`) ; lève
-   * une `WhatsAppSendError` si WhatsApp refuse l'envoi.
+   * une `WhatsAppSendError` si WhatsApp refuse l'envoi. Rend l'identifiant opaque de l'envoi (ticket 027-f), absent
+   * s'il n'a pas pu être noté (le code est parti quand même).
    */
-  sendCode(phoneE164: string): Promise<void>;
+  sendCode(phoneE164: string): Promise<{ deliveryId?: string }>;
+  /**
+   * Vrai si le dernier code envoyé à ce numéro a échoué en 131026 (numéro sans WhatsApp) dans les 24 heures
+   * (ticket 027-f, CA4) : « Recevoir un nouveau code » ne renvoie alors rien.
+   */
+  isLastCodeNotOnWhatsApp(phoneE164: string): Promise<boolean>;
   /** Vérifie le code ; en cas de réussite, le compte est ouvert ou créé et la session posée (cookie). */
   verifyCode(phoneE164: string, code: string): Promise<WhatsAppCodeVerifyResult>;
 }
@@ -96,12 +103,13 @@ export async function runWhatsAppCodeStep(
 
 /**
  * Limites avant l'envoi (décision de l'architecte du 2026-12-19), dans cet ordre : adresse IP sur 15 min, puis sur
- * 24 h, numéro sur 15 min, puis sur 24 h, part « étranger » (numéros non marocains seulement), plafond général. La
- * première qui refuse arrête la suite : une demande refusée ne consomme aucun compteur placé après elle (un numéro
- * étranger refusé par sa part ne prend rien au plafond général). L'alerte 80 % / 100 % ne regarde que le plafond
- * général. Renvoie l'erreur à afficher, ou `null` si l'envoi peut partir.
+ * 24 h, numéro sur 15 min, puis sur 24 h (`checkRequesterLimits`), puis part « étranger » (numéros non marocains
+ * seulement) et plafond général (`checkCapLimits`). La première qui refuse arrête la suite : une demande refusée ne
+ * consomme aucun compteur placé après elle (un numéro étranger refusé par sa part ne prend rien au plafond général).
+ * L'alerte 80 % / 100 % ne regarde que le plafond général. Renvoie l'erreur à afficher, ou `null` si l'envoi peut
+ * partir.
  */
-async function checkSendLimits(
+async function checkRequesterLimits(
   phoneE164: string,
   clientIp: string,
   services: WhatsAppCodeServices,
@@ -115,6 +123,13 @@ async function checkSendLimits(
   ] as const) {
     if (!(await services.consumeRateLimit(rule, subject)).isAllowed) return "tooManyRequests";
   }
+  return null;
+}
+
+async function checkCapLimits(
+  phoneE164: string,
+  services: WhatsAppCodeServices,
+): Promise<WhatsAppCodeBoxError | null> {
   if (!isMoroccanE164(phoneE164)) {
     const foreign = await services.consumeRateLimit(
       WA_AUTH_FOREIGN_DAILY_CAP_RULE,
@@ -160,11 +175,19 @@ async function sendCode(
       ? state({ ...previous, step: "code", phone: rawPhone, sentTo, error, notice: undefined })
       : toPhoneStep(error);
 
-  const limitError = await checkSendLimits(parsed.e164, request.clientIp, services);
+  const limitError = await checkRequesterLimits(parsed.e164, request.clientIp, services);
   if (limitError) return failure(limitError);
+  // Ticket 027-f, CA4 : le dernier code de ce numéro n'a pas pu être remis faute de WhatsApp : on le redit sans
+  // rien renvoyer (ni code, ni compteur du plafond général). Placé après les limites par adresse IP et par numéro,
+  // pour que cette lecture ne serve pas à sonder des numéros. Seul « Recevoir un nouveau code » est concerné :
+  // « Changer de numéro » puis un nouvel envoi reste possible (WhatsApp installé entre-temps).
+  if (isResend && (await services.isLastCodeNotOnWhatsApp(parsed.e164))) return failure("noWhatsApp");
+  const capError = await checkCapLimits(parsed.e164, services);
+  if (capError) return failure(capError);
 
+  let deliveryId: string | undefined;
   try {
-    await services.sendCode(parsed.e164);
+    ({ deliveryId } = await services.sendCode(parsed.e164));
   } catch (error) {
     return failure(sendErrorOf(error));
   }
@@ -177,6 +200,7 @@ async function sendCode(
     failedAttempts: 0,
     isCodeBlocked: false,
     notice: isResend ? "resent" : undefined,
+    ...(deliveryId ? { deliveryId } : {}),
   });
 }
 
@@ -249,5 +273,6 @@ export function sanitizeWhatsAppCodeState(value: unknown, phoneMaxLength: number
         ? Math.min(failedAttempts, LOGIN_CODE_MAX_ATTEMPTS)
         : 0,
     isCodeBlocked: raw.isCodeBlocked === true,
+    ...(isAuthCodeDeliveryId(raw.deliveryId) ? { deliveryId: raw.deliveryId } : {}),
   };
 }

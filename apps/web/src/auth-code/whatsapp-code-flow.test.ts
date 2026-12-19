@@ -13,6 +13,9 @@ import {
 } from "./whatsapp-code-flow";
 
 // Ticket 027-a : parcours commun du code WhatsApp (écran C6), sans base ni réseau (services simulés).
+// Ticket 027-f : identifiant opaque de l'envoi, et pas de nouvel envoi si le dernier code a échoué en 131026.
+
+const DELIVERY_ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
 const OPTIONS = { parsePhone: parseClientPhone, formatPhone: formatClientPhone };
 const PHONE = "+212 612 34 56 78";
@@ -31,7 +34,8 @@ function fakeServices(
     }),
     dailyCap: 50,
     logCapAlert: vi.fn(),
-    sendCode: vi.fn(async () => {}),
+    sendCode: vi.fn(async (): Promise<{ deliveryId?: string }> => ({})),
+    isLastCodeNotOnWhatsApp: vi.fn(async () => false),
     verifyCode: vi.fn(async (): Promise<WhatsAppCodeVerifyResult> => ({
       status: "SIGNED_IN",
       userId: "user-1",
@@ -382,6 +386,51 @@ describe("C6, second temps : saisir le code", () => {
     expect(outcome).toMatchObject({ state: { step: "code", error: "noWhatsApp", notice: undefined } });
   });
 
+  it("027-f : l'identifiant opaque de l'envoi est rendu avec le second temps (premier envoi et nouveau code)", async () => {
+    const { services } = fakeServices({ sendCode: vi.fn(async () => ({ deliveryId: DELIVERY_ID })) });
+    const first = await runWhatsAppCodeStep(
+      initialWhatsAppCodeState(),
+      request({ phone: PHONE }),
+      services,
+      OPTIONS,
+    );
+    expect(first).toMatchObject({ state: { step: "code", deliveryId: DELIVERY_ID } });
+    const again = await runWhatsAppCodeStep(codeStep, request({ intent: "resend" }), services, OPTIONS);
+    expect(again).toMatchObject({ state: { step: "code", notice: "resent", deliveryId: DELIVERY_ID } });
+  });
+
+  it("027-f, CA4 : dernier code en échec 131026 → encadré 4g sans nouvel envoi ni plafond général", async () => {
+    const { services, rateLimitCalls } = fakeServices({ isLastCodeNotOnWhatsApp: vi.fn(async () => true) });
+    const outcome = await runWhatsAppCodeStep(codeStep, request({ intent: "resend" }), services, OPTIONS);
+    expect(outcome).toMatchObject({ state: { step: "code", error: "noWhatsApp", notice: undefined } });
+    expect(services.isLastCodeNotOnWhatsApp).toHaveBeenCalledExactlyOnceWith(E164);
+    expect(services.sendCode).not.toHaveBeenCalled();
+    // Limites par adresse IP et par numéro d'abord (pas de sondage libre), plafond général jamais touché.
+    expect(rateLimitCalls.map((call) => call.rule)).toEqual([
+      "wa-code-send-ip",
+      "wa-code-send-ip-day",
+      "wa-code-send-phone",
+      "wa-code-send-phone-day",
+    ]);
+  });
+
+  it("027-f, CA4 : limite par numéro dépassée → « trop de codes », l'état du dernier code n'est pas lu", async () => {
+    const { services } = fakeServices(
+      { isLastCodeNotOnWhatsApp: vi.fn(async () => true) },
+      { refuse: "wa-code-send-phone" },
+    );
+    const outcome = await runWhatsAppCodeStep(codeStep, request({ intent: "resend" }), services, OPTIONS);
+    expect(outcome).toMatchObject({ state: { error: "tooManyRequests" } });
+    expect(services.isLastCodeNotOnWhatsApp).not.toHaveBeenCalled();
+  });
+
+  it("027-f : premier envoi (« Recevoir un code ») : l'état du dernier code n'est pas lu, le code part", async () => {
+    const { services } = fakeServices({ isLastCodeNotOnWhatsApp: vi.fn(async () => true) });
+    await runWhatsAppCodeStep(initialWhatsAppCodeState(), request({ phone: PHONE }), services, OPTIONS);
+    expect(services.isLastCodeNotOnWhatsApp).not.toHaveBeenCalled();
+    expect(services.sendCode).toHaveBeenCalledOnce();
+  });
+
   it("« Changer de numéro » : premier temps, numéro gardé", async () => {
     const { services } = fakeServices();
     const outcome = await runWhatsAppCodeStep(
@@ -421,6 +470,15 @@ describe("état venu du navigateur", () => {
       step: "phone",
       failedAttempts: 0,
     });
+  });
+
+  it("027-f : l'identifiant de l'envoi n'est gardé que s'il a la forme d'un UUID", () => {
+    expect(sanitizeWhatsAppCodeState({ step: "code", deliveryId: DELIVERY_ID }, 30).deliveryId).toBe(
+      DELIVERY_ID,
+    );
+    for (const deliveryId of ["wamid.ABC", "", 12, { id: DELIVERY_ID }]) {
+      expect(sanitizeWhatsAppCodeState({ step: "code", deliveryId }, 30)).not.toHaveProperty("deliveryId");
+    }
   });
 
   it("intention inconnue : « recevoir un code »", () => {

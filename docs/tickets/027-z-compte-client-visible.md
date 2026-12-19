@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
-- **Dépendances** : 027-a, 027-b, 027-c, 027-d, 027-e (ajoutés le 2026-12-15, décision 34), 027-f (ajouté le 2026-12-19), 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
+- **Dépendances** : 027-a, 027-b, 027-c, 027-d, 027-e (ajoutés le 2026-12-15, décision 34), 027-f (ajouté le 2026-12-19), BUG-021 (ajouté le 2026-12-19, recette PO du 027-f), 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
 - **Besoins** : précision « compte client facultatif, par un code reçu sur WhatsApp » ; architecture partie 7.1 (C3 : « proposition secondaire : créer un compte ») ; ADR 004, 005
 - **Recette PO** : requise (texte de la proposition, essai réel)
 - **Branche** : `feature/027-z-compte-client-visible`
@@ -83,6 +83,10 @@ Aucune.
   4. **Page « Confidentialité » et `/suppression-compte` complétées ici** (textes du PO, fr et ar) : données du client qui crée un compte ; Meta reçoit aussi les codes de connexion ; Resend reçoit aussi l'adresse du client qui en a ajouté une ; durée du compte client ; suppression depuis « Mes rendez-vous » ; ligne du cookie `rdv_login_prefill` (le test `privacy-cookies-listed` échoue sans elle) ; phrase du client sur `/suppression-compte`. Changer `privacy.updatedOn`.
 
 - 2026-12-19, PO (recette du 027-c, section 4 de sa fiche) : **textes exacts fixés** pour la place « compte client » de `/suppression-compte` (`accountDeletion.clients.account`, `.accountEffect`) et de la page Confidentialité (`privacy.section.data.client.account`, `.accountLinks`, `recipients.meta.data` et `recipients.resend.data` remplacés, `retention.clientAccount`, `rights.client.account`, `cookies.6`). Tableau complet dans la fiche 027-c, « Recette PO (19/12/2026) », à recopier ici au moment du code. Ces lignes ne s'affichent que si `CLIENT_ACCOUNT_VISIBLE` est allumé (S-076). BUG-022 ne bloque pas ce ticket.
+- 2026-12-19, PO (recette du 027-f, réserves reportées ici) :
+  1. **Lien e-mail dans l'encadré 4g** : à la recette, vérifier que « recevez plutôt un code par e-mail » porte bien le lien du 027-d dans les deux cas (refus immédiat et échec après coup signalé par le webhook), en fr et en ar.
+  2. **Page « Confidentialité »** : `privacy.retention.4` remplacé par — fr : « Les codes de connexion et la trace de leur envoi, sans votre numéro : les codes sont valables 5 minutes, puis tout est effacé dans les 24 heures. » ; ar : « رموز الدخول وأثر إرسالها، دون رقمكم: الرموز صالحة لمدة 5 دقائق، ثم يُحذف كل شيء خلال 24 ساعة. » (☑ PO ; arabe compris dans la relecture de la décision 55).
+  3. **BUG-021** (encadré étroit à 320 px, police à 200 %) corrigé avant d'allumer `CLIENT_ACCOUNT_VISIBLE` : ajouté aux dépendances.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

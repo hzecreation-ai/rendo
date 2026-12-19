@@ -51,7 +51,8 @@ describe("migrations (CA7)", () => {
     expect(timestamps.length).toBeGreaterThan(10);
     expect(timestamps.filter((column) => column.data_type !== "timestamp with time zone")).toEqual([]);
     const ids = columns.filter((column) => column.column_name === "id");
-    expect(ids).toHaveLength(13);
+    // 14 tables avec un `id` depuis le ticket 027-f (`AuthCodeMessage`).
+    expect(ids).toHaveLength(14);
     expect(ids.filter((column) => column.data_type !== "uuid")).toEqual([]);
   });
 });

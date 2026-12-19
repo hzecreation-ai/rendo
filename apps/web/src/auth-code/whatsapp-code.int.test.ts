@@ -8,10 +8,11 @@ import {
 } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { formatClientPhone, parseClientPhone } from "@rdv/domain";
-import { FakeWhatsAppClient } from "@rdv/integrations";
+import { FakeWhatsAppClient, signWhatsAppWebhookBody } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Auth, SESSION_EXPIRES_IN_S, createAuth, issuePhoneLoginCode } from "../auth/auth";
-
+import { handleWhatsAppWebhook } from "../server/whatsapp/whatsapp-webhook-handler";
+import { authCodePhoneKey, readWhatsAppCodeDelivery } from "./whatsapp-code-delivery";
 import {
   type WhatsAppCodeFormState,
   type WhatsAppCodeOutcome,
@@ -392,5 +393,152 @@ describe("contournements (revue + QA)", () => {
     await expect(issuePhoneLoginCode(auth, ` +212${national}`)).rejects.toThrow();
     const refused = await Promise.all([`0${national}`, ` +212${national}`].map(otpIdentifierOf));
     expect(await db.verification.count({ where: { identifier: { in: refused } } })).toBe(0);
+  });
+});
+
+// Ticket 027-f (CA1 à CA4, CA6) : numéro sans WhatsApp signalé après coup. Le faux WhatsApp accepte l'envoi, puis un
+// faux webhook signé (forme des exemples officiels de Meta, ticket 021-d) apporte le statut, comme Meta le ferait.
+describe("027-f : état d'envoi du code (faux WhatsApp, faux webhook)", () => {
+  const APP_SECRET = "cle-de-test-du-webhook";
+
+  /** Statut de Meta pour ce message, livré par le vrai traitement du webhook (signature comprise). */
+  async function deliverStatus(messageId: string, status: string, errorCodes: number[] = []) {
+    const body = JSON.stringify({
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          id: "102290129340398",
+          changes: [
+            {
+              field: "messages",
+              value: {
+                messaging_product: "whatsapp",
+                metadata: { display_phone_number: "15550783881", phone_number_id: "106540352242922" },
+                statuses: [
+                  {
+                    id: messageId,
+                    status,
+                    timestamp: "1751142888",
+                    recipient_id: "212600000000",
+                    ...(errorCodes.length > 0
+                      ? { errors: errorCodes.map((code) => ({ code, title: "Message undeliverable." })) }
+                      : {}),
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const result = await handleWhatsAppWebhook(body, signWhatsAppWebhookBody(body, APP_SECRET), {
+      db,
+      appSecret: APP_SECRET,
+      now: () => new Date(),
+      log: () => {},
+    });
+    expect(result.status).toBe(200);
+  }
+
+  /** Envoi accepté par le faux WhatsApp ; rend l'état de l'écran et l'identifiant de Meta. */
+  async function sendAccepted(phone: string, context = setup()) {
+    const state = stateOf(await context.run(initialWhatsAppCodeState(), { phone }));
+    const messageId = context.whatsApp.lastMessageTo(phone)?.messageId ?? "";
+    return { ...context, state, messageId };
+  }
+
+  const deliveryOf = (state: WhatsAppCodeFormState) =>
+    readWhatsAppCodeDelivery(db, state.deliveryId ?? "", new Date());
+
+  it("CA1 : une ligne par code accepté, avec l'empreinte du numéro, jamais le numéro ; l'écran reçoit l'identifiant", async () => {
+    const phone = uniquePhone();
+    const { state, messageId } = await sendAccepted(phone);
+    expect(state.deliveryId).toMatch(/^[0-9a-f-]{36}$/);
+    const row = await db.authCodeMessage.findUniqueOrThrow({ where: { id: state.deliveryId } });
+    expect(row).toMatchObject({ waMessageId: messageId, status: "SENT", errorCode: null });
+    expect(row.phoneKey).toBe(authCodePhoneKey("test-rate-limit-key", phone));
+    for (const fragment of [phone, phone.slice(1), phone.slice(4)]) {
+      expect(JSON.stringify(row), fragment).not.toContain(fragment);
+    }
+    expect(await deliveryOf(state)).toBe("PENDING");
+  });
+
+  it("échec immédiat (Meta refuse l'envoi) : aucune ligne, pas d'identifiant (déjà traité par 027-a)", async () => {
+    const phone = uniquePhone();
+    const context = setup();
+    context.whatsApp.failNextSendWith("NOT_ON_WHATSAPP");
+    const state = stateOf(await context.run(initialWhatsAppCodeState(), { phone }));
+    expect(state).toMatchObject({ step: "phone", error: "noWhatsApp" });
+    expect(state.deliveryId).toBeUndefined();
+    expect(
+      await db.authCodeMessage.count({ where: { phoneKey: authCodePhoneKey("test-rate-limit-key", phone) } }),
+    ).toBe(0);
+  });
+
+  it("CA2, CA3, CA4 : échec 131026 après coup → NO_WHATSAPP ; « nouveau code » : encadré 4g sans nouvel envoi", async () => {
+    const phone = uniquePhone();
+    const { state, messageId, whatsApp, run } = await sendAccepted(phone);
+    await deliverStatus(messageId, "failed", [131026]);
+    expect(await deliveryOf(state)).toBe("NO_WHATSAPP");
+    // Meta renvoie le même événement : rien ne change (idempotent).
+    await deliverStatus(messageId, "failed", [131026]);
+    expect(await deliveryOf(state)).toBe("NO_WHATSAPP");
+
+    const sentBefore = whatsApp.sentMessages.length;
+    const usageBefore = await db.usageEvent.count({ where: { kind: "WA_AUTH" } });
+    const again = stateOf(await run(state, { intent: "resend" }));
+    expect(again).toMatchObject({ step: "code", error: "noWhatsApp", notice: undefined });
+    expect(whatsApp.sentMessages).toHaveLength(sentBefore);
+    expect(await db.usageEvent.count({ where: { kind: "WA_AUTH" } })).toBe(usageBefore);
+
+    // Même numéro depuis un autre navigateur : même réponse (le dernier code est cherché par l'empreinte).
+    const other = setup();
+    const otherState = stateOf(await other.run({ ...state, deliveryId: undefined }, { intent: "resend" }));
+    expect(otherState.error).toBe("noWhatsApp");
+    expect(other.whatsApp.sentMessages).toHaveLength(0);
+  });
+
+  it("remis : DELIVERED, puis lu ; « nouveau code » repart normalement", async () => {
+    const phone = uniquePhone();
+    const { state, messageId, whatsApp, run } = await sendAccepted(phone);
+    await deliverStatus(messageId, "delivered");
+    expect(await deliveryOf(state)).toBe("DELIVERED");
+    await deliverStatus(messageId, "read");
+    expect(await deliveryOf(state)).toBe("DELIVERED");
+    const again = stateOf(await run(state, { intent: "resend" }));
+    expect(again).toMatchObject({ step: "code", notice: "resent" });
+    expect(again.deliveryId).not.toBe(state.deliveryId);
+    expect(whatsApp.sentMessages).toHaveLength(2);
+  });
+
+  it("autre échec après coup (131049) : FAILED (« envoi impossible ») ; « nouveau code » repart", async () => {
+    const phone = uniquePhone();
+    const { state, messageId, whatsApp, run } = await sendAccepted(phone);
+    await deliverStatus(messageId, "failed", [131049]);
+    expect(await deliveryOf(state)).toBe("FAILED");
+    expect(stateOf(await run(state, { intent: "resend" })).notice).toBe("resent");
+    expect(whatsApp.sentMessages).toHaveLength(2);
+  });
+
+  it("CA6 : un identifiant deviné ou mal formé ne rend rien (aucune donnée personnelle)", async () => {
+    const phone = uniquePhone();
+    const { messageId } = await sendAccepted(phone);
+    await deliverStatus(messageId, "failed", [131026]);
+    expect(await readWhatsAppCodeDelivery(db, randomUUID(), new Date())).toBe("UNKNOWN");
+    for (const guess of [messageId, phone, "", "1 OR 1=1"]) {
+      expect(await readWhatsAppCodeDelivery(db, guess, new Date()), guess).toBe("UNKNOWN");
+    }
+  });
+
+  it("CA4 : un échec 131026 vieux de plus de 24 heures ne bloque plus le nouvel envoi", async () => {
+    const phone = uniquePhone();
+    const { state, messageId, whatsApp, run } = await sendAccepted(phone);
+    await deliverStatus(messageId, "failed", [131026]);
+    await db.authCodeMessage.update({
+      where: { id: state.deliveryId },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    expect(stateOf(await run(state, { intent: "resend" })).notice).toBe("resent");
+    expect(whatsApp.sentMessages).toHaveLength(2);
   });
 });

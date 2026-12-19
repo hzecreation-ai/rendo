@@ -15,7 +15,12 @@ const NO_REMINDERS: SendDueRemindersResult = {
   failed: 0,
   interrupted: 0,
 };
-const PURGED: DailyPurgeResult = { deletedAccessLinks: 0, deletedRateLimitCounters: 0, deletedLoginCodes: 0 };
+const PURGED: DailyPurgeResult = {
+  deletedAccessLinks: 0,
+  deletedRateLimitCounters: 0,
+  deletedLoginCodes: 0,
+  deletedAuthCodeMessages: 0,
+};
 
 function pass(iso: string, overrides: (calls: string[]) => Partial<ScheduledPassTasks> = () => ({})) {
   const calls: string[] = [];

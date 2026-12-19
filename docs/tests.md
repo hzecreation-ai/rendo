@@ -1312,6 +1312,21 @@ Commandes : `pnpm --filter @rdv/db test client-account-deletion.int.test.ts acco
 
 Non couvert : effacement planifié sans `BETTER_AUTH_SECRET` (BUG-022) ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
 
+### Numéro sans WhatsApp signalé après l'envoi du code (ticket 027-f) — décision 17.7 ; architecture 8.1, 9.3 ; avis de l'architecte du 2026-12-19 (partie 2) ; maquette `c6-compte-client.md` (4g, 4h)
+Commandes : `pnpm --filter @rdv/domain test auth-code-delivery` ; `pnpm --filter @rdv/db test auth-code-message` ; `pnpm --filter @rdv/web test whatsapp-code` ; `pnpm --filter @rdv/web test delivery-polling` ; `pnpm --filter @rdv/web test connexion/actions.test` ; `pnpm --filter @rdv/jobs test daily-purge` ; e2e `numero-sans-whatsapp` (deuxième serveur, `@client-account-on`) et non-régression `compte-client-connexion etat-des-rappels`. Le statut de Meta arrive par le **vrai** webhook, signé avec la clé de test `WHATSAPP_APP_SECRET` posée dans `e2e/playwright.config.ts` (aucune route de test dans le site).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027f-01 | table (CA1) | une ligne par code accepté par Meta : UUID, `waMessageId`, empreinte HMAC du numéro (préfixe `auth-code-phone:`), `SENT`, 24 h ; aucune colonne ne porte le numéro ; refus immédiat → aucune ligne ; migration sans dérive (`migrate diff` → « No difference detected ») | intégration (contre-épreuve : fenêtre de 24 h retirée de la lecture du dernier envoi → 1 échec) |
+| T027f-02 | webhook (CA2) | statut d'un message qui n'est pas un rappel → `AuthCodeMessage` ; `FAILED` seulement depuis `SENT`, jamais de retour en arrière ; premier code de Meta gardé ; même événement deux fois → `DUPLICATE` ; ni rappel ni code → `UNKNOWN_MESSAGE` ; journal sans numéro ; rappels inchangés | unitaire + intégration + e2e `etat-des-rappels` (contre-épreuves : repli vers `AuthCodeMessage` retiré → 3 échecs ; `FAILED` permis depuis `DELIVERED` → 1 échec) |
+| T027f-03 | interrogation (CA3) | première demande à 3 s, puis toutes les 3 s, 10 au plus (30 s) ; arrêt dès `DELIVERED`, `NO_WHATSAPP`, `FAILED`, `UNKNOWN` ; hors ligne ou erreur → arrêt sans message ; onglet mis de côté → une dernière demande au retour ; `NO_WHATSAPP` → 4g, autre échec → 4h | unitaire (minuteries simulées) + e2e 4 projets (contre-épreuve : test `navigator.onLine` retiré → 1 échec) |
+| T027f-04 | action d'état (CA3, CA6, CA7) | interrupteur éteint → 404 sans lecture ; identifiant mal formé ou d'un autre type → `UNKNOWN` sans lecture ; deviné → `UNKNOWN` ; ne rend qu'un état | unitaire (QA, `connexion/actions.test.ts` ; contre-épreuve : interrupteur retiré → 1 échec) + intégration |
+| T027f-05 | « Recevoir un nouveau code » (CA4) | dernier code du numéro en 131026 depuis moins de 24 h → 4g, aucun envoi, ni `UsageEvent`, ni plafond général (limites IP et numéro d'abord) ; même numéro depuis un autre navigateur → 4g ; plus de 24 h → repart ; sans JavaScript → 4g ; « Changer de numéro » puis même numéro → repart (choix du développeur, accepté) | unitaire + intégration + e2e sans JavaScript (contre-épreuve : règle placée après le plafond général → 1 échec) |
+| T027f-06 | purge (CA5) | lignes échues effacées (échéance atteinte comprise), les autres gardées ; journal du nombre seulement | unitaire + intégration |
+| T027f-07 | écran | fr et ar, axe, aucun code d'erreur affiché, 320 px à 200 % sans débordement | e2e 4 projets (rejoué deux fois : 56/56) |
+
+Non couvert : vrai 131026 de Meta (027-z) ; appareil réel ; lecteur d'écran réel ; mots coupés dans l'encadré à 320 px et 200 % (BUG-021) ; P1, P2, P9 et C7 n'ont pas encore leur action d'état (leurs tickets).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
