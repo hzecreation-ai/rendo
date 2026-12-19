@@ -1,6 +1,6 @@
 # BUG-022 — Tâche planifiée sans `BETTER_AUTH_SECRET` : les codes WhatsApp d'un compte effacé restent, sans erreur claire
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : corrigé — fusionné dans develop (19/12/2026, PR #105)
 - **Gravité** : mineure (la tâche planifiée n'est pas encore active ; un code dure 5 minutes et la purge quotidienne l'efface)
 - **Trouvé le** : 19/12/2026, par la QA du ticket 027-c (passe sur BUG-019 ; lecture de code, non reproduit sur Render)
 - **Tickets liés** : BUG-019, 036, 027-c ; ticket « Passer la recette en payant » (activation de la tâche planifiée)
