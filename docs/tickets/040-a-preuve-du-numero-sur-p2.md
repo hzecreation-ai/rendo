@@ -1,6 +1,6 @@
 # Ticket 040-a — Le numéro du professionnel est prouvé par un code WhatsApp (P2)
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #102)
 - **Taille** : M
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -215,6 +215,22 @@ Chaque mutation annulée ensuite, `git diff` vide sur le code.
 - Arabe des nouvelles clés : relecture par une personne de langue maternelle (décision 55).
 - Captures à valider par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette faite **sur dossier** (fiche, parties Réalisation et Revue + QA ; fichiers `proProfile.json` et `authCode.json` fr et ar ; captures de `docs/captures/040-a/`, validées par le porteur le 19/12). **Non vérifié sur l'appareil de test.**
+
+1. **Textes** : conformes.
+   - Les 5 clés `proProfile.*` (`phoneHintCode`, `phoneVerified`, `phoneProven`, `proveOnce`, `codesPausedContinue`) sont identiques en fr et en ar au tableau « Textes exacts » (espaces insécables du français en plus, attendus). À l'écran : `phoneHintCode` (fr et ar, premier temps), `phoneVerified` et `phoneProven` (numéro vérifié), `proveOnce` (ar, compte à numéro déclaré), `codesPausedContinue` (fr et ar) correspondent.
+   - Jeu commun `authCode.*` à l'écran du code : `confirmPhoneTitle`, `sentToPhone`, `label`, `hintWhatsApp`, `submit` (« Continuer »), `resend`, `changePhone` : textes de la fiche 027-a, sans copie. Le CA2 dit « Modifier le numéro », mais la partie « Textes exacts » renvoie à `authCode.changePhone` (« Changer de numéro ») : c'est ce texte commun qui fait foi, le libellé du CA2 n'était qu'indicatif.
+   - Bouton de l'état « codes suspendus » : **« Continuer »** (même libellé que le bouton de P2), comme proposé par l'architecte. Libellé fixé par le PO.
+   - Numéro toujours de gauche à droite en arabe, `+212` à gauche : correct.
+2. **« La preuve l'emporte » (R14)** : conforme. Le CA4 est couvert par un test d'intégration à deux professionnels (le numéro seulement déclaré par l'autre ne bloque pas ; sa déclaration est effacée ; il revient sur P2 ; un code reçu sur ce numéro n'ouvre pas son compte), avec contre-épreuve (effacement retiré → échec). Un numéro **prouvé** par un autre bloque toujours, avant et après le code, avec le message neutre `phoneTaken` qui ne dit pas à qui est le numéro : c'est la règle voulue.
+3. **CA7 bis, texte `codesPausedContinue`** : juste. Il dit ce qui se passe (envoi suspendu), ce que fait le professionnel (continuer) et ce qui l'attend (le code demandé plus tard, par `proveOnce`), sans délai promis ni cause technique, au vouvoiement. Il ne laisse pas croire que la connexion par WhatsApp marche déjà ; c'est exact puisque le professionnel s'est inscrit par e-mail ou Google. « ce code » se comprend (le code WhatsApp de la phrase d'avant). Aucune modification.
+4. **Encadré « codes suspendus » à 320 px et 200 % en arabe** (colonne étroite, un ou deux mots par ligne, aucun mot coupé) : **acceptable** pour cette PR. Le texte reste lisible et complet, le bouton « متابعة » est visible ; c'est un état rare (plafond général atteint) ; la correction vient du composant commun `Message` dans BUG-021. Réserve : ne pas fermer BUG-021 sans vérifier aussi cet encadré (capture `apres-ar-320px-200pc-05`).
+
+**Réserves** (aucune ne bloque la PR) :
+- BUG-021 : ajouter l'encadré « codes suspendus » de P2 à ses cas à vérifier (point 4).
+- Arabe des 5 nouvelles clés : relecture par une personne de langue maternelle (décision 55), déjà suivie.
+- Thème « Nuit et safran » non vu, et essai sur l'appareil (ordinateur + téléphone, appli Android qui passe à WhatsApp et revient) : à faire au 040-z.
 
 ## PR
