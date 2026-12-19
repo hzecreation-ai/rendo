@@ -105,7 +105,7 @@ Note l'adresse dans tes favoris. Elle ne change pas tant que le service `rendo-r
 
 **Ordinateur** : ouvrir la même adresse dans le navigateur, l'ajouter aux favoris.
 
-**Appli Android** (piste de test fermé du Play Store) : à écrire au ticket 025. Pour l'appli d'**essai** du ticket 006, installée sans le Play Store : voir « Essai 006 » ci-dessous.
+**Appli Android** : fabriquée par le workflow `release.yml` et installée directement sur le téléphone (ticket 025) : pas-à-pas dans « Appli Android » plus bas (partie « Publication »). Depuis la piste de test fermé du Play Store : ticket 026. L'appli d'**essai** du ticket 006 (« Essai 006 » ci-dessous) est à désinstaller avant.
 
 ## Essai 006 : appli Android d'essai (pas-à-pas du porteur)
 Écrit au ticket 006 (2026-12-14). **Tout est jetable** : cette appli sert seulement à vérifier deux choses sur ton téléphone, avant de construire les vraies notifications et la vraie appli :
@@ -208,6 +208,7 @@ Onglet **Environment** du service `rendo-recette`.
 | `CNDP_RECEIPT` | **saisie par le porteur** quand il aura le récépissé de la CNDP : numéro écrit sur la page « Confidentialité » (lettres latines, chiffres, espace, `/`, `.`, `-` ; 40 caractères au plus). Absente = la ligne n'est pas affichée ; invalide = ligne absente et un avertissement au journal | ticket 037 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** (pas-à-pas : « Notifications au professionnel » ci-dessous). Absentes = pas de notifications : la ligne « Notifications » des Réglages n'apparaît pas et son écran répond « introuvable » ; le reste du site marche. Une paire mal collée (clés qui ne vont pas ensemble) : même chose, avec un avertissement au journal | ticket 024 |
 | `PUSH_MODE` | réglage public, sans secret : absente ou `real` = vrai envoi aux services de notification (exige les deux clés) ; `fake` = faux service, rien ne part (tests de bout en bout seulement, jamais en recette ni en production) ; toute autre valeur est refusée (erreur à la création du service ; code : `createPushSetup`) | absente |
+| `ANDROID_CERT_SHA256` | **saisie par le porteur** : empreinte SHA-256 du certificat de sa clé de signature de l'appli Android (fichier `empreinte-sha256.txt` de l'artefact de `release.yml`), puis, au ticket 026, `,` et celle de la clé du Play Store. Publique (pas un secret), mais propre à sa clé : jamais dans le dépôt. Servie par `/.well-known/assetlinks.json` ; absente ou mal écrite = 404 et un avertissement au journal (l'appli s'ouvre alors avec une barre d'adresse). Lue à chaque appel, sans refabrication du site : « Save and deploy » suffit (le site redémarre avec la nouvelle valeur) | ticket 025 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
 
 Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses variables n'existe et le site utilise le « faux » de ce service. Pour en ajouter une le moment venu : *Environment* > **« + Add Environment Variable »**, coller le nom exact du tableau, coller la valeur, **« Save, rebuild, and deploy »**. Les valeurs ne s'écrivent jamais dans le dépôt, un ticket, un message ou un journal. (Render ne demande les variables marquées `sync: false` dans `render.yaml` qu'à la création du Blueprint ; celles ajoutées plus tard se saisissent donc toujours dans cet onglet.)
@@ -530,16 +531,99 @@ Règles de sobriété appliquées par `ci.yml` :
 À surveiller (dépôt privé seulement) : Settings > Billing and plans (ou « Billing and licensing » > Usage) : minutes consommées dans le mois. Si le stockage d'artefacts approche du quota : supprimer les anciens artefacts (onglet Actions, run concerné, « Artifacts », icône corbeille).
 
 ## Versions
-<!-- À REMPLIR : où se règle le numéro de version, règle d'incrément. Notes de version : CHANGELOG.md. -->
+- **Site** : pas de numéro affiché ; la recette suit `develop`. Notes de version : `CHANGELOG.md`.
+- **Appli Android** (ticket 025) : version `MAJEUR.MINEUR.CORRECTIF`, donnée au lancement de `release.yml` (case « Version de l'appli ») ; vide = celle de `apps/android/twa-manifest.json` (`appVersion`, `0.1.0` au ticket 025). Le **numéro interne** qu'Android et le Play Store comparent est calculé : MAJEUR × 10 000 + MINEUR × 100 + CORRECTIF (`0.1.0` → 100 ; `1.0.0` → 10 000). Mineur et correctif restent sous 100. Le Play Store refuse un numéro déjà envoyé : chaque nouvel envoi au Play Store (ticket 026) prend une version plus haute. Pour une installation directe sur le téléphone, la même version peut être réinstallée par-dessus.
 
 ## Publication
 ### Build de livraison
-`.github/workflows/release.yml` : lancé **à la main** (Actions > Release > Run workflow), build signé avec les secrets de CI, résultat publié en artefact gardé peu de temps. Aucun envoi automatique vers une boutique : le porteur télécharge et publie lui-même.
+`.github/workflows/release.yml` : lancé **à la main** (Actions > Release > Run workflow), il fabrique l'**appli Android signée** dans le même atelier que sur le poste (`apps/android/Dockerfile`, `apps/android/fabriquer.sh`) et la publie en artefact `appli-android` gardé **3 jours** : `rendo-<version>.apk` (installation directe sur un téléphone), `rendo-<version>.aab` (fichier attendu par le Play Store, ticket 026) et `empreinte-sha256.txt` (empreinte publique du certificat). Aucun envoi automatique vers une boutique : le porteur télécharge et publie lui-même. Le site, lui, n'a pas de build de livraison à part : Render le construit (`pnpm build`).
+
+Versions de l'atelier (relevées dans le code de Bubblewrap 1.28.1 au ticket 006, revérifiées au ticket 025 le 2026-12-19) : **JDK 17 exactement** (Eclipse Temurin 17.0.21.1, image figée par son empreinte ; Bubblewrap refuse le Java 23 et le JDK 21 installés sur le poste), **build-tools 36.1.0**, **plateforme Android 36** (Android Gradle Plugin 8.9.1, Gradle 8.11.1, `targetSdkVersion` 36, `minSdkVersion` 24 : Android 7 et plus), Node 24.24.0, outils Android en ligne de commande 17093898. Tout est dans le conteneur : rien à installer sur le poste à part Docker Desktop. Fabrication d'essai par un agent : `apps/android/LISEZMOI.md`.
 
 ### Signature : secrets attendus
-<!-- Noms des secrets de CI, jamais leurs valeurs. Exemple : SIGNING_KEY_BASE64, SIGNING_KEY_PASSWORD. -->
+Dans GitHub, dépôt `rendo` > **Settings** > **Secrets and variables** > **Actions** (noms seulement ; les valeurs ne s'écrivent jamais ailleurs) :
 
-### Procédure pas à pas
+| Onglet | Nom | Contenu |
+|---|---|---|
+| *Secrets* | `ANDROID_KEYSTORE_BASE64` | le fichier de ta clé de signature `rendo.keystore`, transformé en texte (base64) |
+| *Secrets* | `ANDROID_KEYSTORE_PASSWORD` | le mot de passe de ta clé |
+| *Variables* (pas un secret) | `ANDROID_SITE_HOST` | l'adresse du site que l'appli ouvre, **sans** `https://` : pour l'instant celle de la recette (`rendo-recette.onrender.com`), `rendo.ma` à la mise en production (ticket 028) |
+
+L'alias de la clé est toujours `rendo` (il est écrit dans `apps/android/twa-manifest.json`). Côté Render : `ANDROID_CERT_SHA256` (tableau des variables de la recette, plus haut).
+
+### Procédure pas à pas : appli Android (ticket 025)
+**Quand** : après la fusion du ticket 025 dans `develop` (la recette doit savoir répondre `/.well-known/assetlinks.json`). Il te faut ton ordinateur (une demi-heure la première fois) puis ton téléphone Android (10 minutes).
+
+**Mots utiles** : la **clé de signature** est un fichier secret qui prouve que l'appli vient de toi ; Android refuse toute mise à jour de l'appli qui n'est pas signée par la même clé. Son **empreinte** est un résumé public de cette clé (une suite de paires de lettres et chiffres séparées par « : ») : on la donne au site pour qu'il reconnaisse l'appli.
+
+#### Étape 1 : créer ta clé de signature (ordinateur, une seule fois, 5 minutes)
+Personne d'autre que toi ne crée ni ne voit cette clé : ni l'équipe, ni le dépôt.
+1. Crée un dossier **hors du projet**, par exemple `Documents\Rendo-cle`. Ouvre-le dans l'Explorateur, clic droit dans le dossier > **« Ouvrir dans le terminal »** (PowerShell).
+2. Trouve l'outil de Java qui crée la clé (`keytool`) : le Java déjà installé sur ton ordinateur suffit, mais le terminal ne connaît pas ce mot tout seul. Copie cette commande (une seule ligne ; bouton de copie en haut à droite du cadre), colle-la dans le terminal par un clic droit, puis Entrée :
+   ```powershell
+   $keytool = (Get-ChildItem "C:\Program Files\Java\*\bin\keytool.exe" | Select-Object -First 1).FullName; $keytool
+   ```
+   Une ligne qui finit par `keytool.exe` doit s'afficher (par exemple `C:\Program Files\Java\jdk-23\bin\keytool.exe`). Si rien ne s'affiche, ou si un texte rouge apparaît, arrête-toi là et préviens le chef de projet. Garde ce terminal ouvert pour le point suivant.
+3. Copie et colle de la même façon cette commande (une seule ligne, elle commence par `&`), puis Entrée :
+   ```powershell
+   & $keytool -genkeypair -v -keystore rendo.keystore -storetype PKCS12 -alias rendo -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Rendo, C=MA"
+   ```
+4. Il te demande un **mot de passe** deux fois (rien ne s'affiche quand tu tapes : c'est normal). Choisis un mot de passe long (au moins 16 caractères), par exemple généré par ton gestionnaire de mots de passe ; tu peux le coller par un clic droit, même si rien ne s'affiche. Il n'apparaît ni dans la commande ni à l'écran.
+5. Le fichier `rendo.keystore` apparaît dans le dossier. La clé est valable environ 27 ans (10 000 jours ; le Play Store en demande au moins 25).
+
+#### Étape 2 : garder ta clé en lieu sûr (5 minutes)
+- **Deux copies** du fichier `rendo.keystore` en plus de celle de l'ordinateur : par exemple une clé USB rangée chez toi, et un coffre en ligne protégé (ton gestionnaire de mots de passe accepte souvent les fichiers joints).
+- Le **mot de passe** dans ton gestionnaire de mots de passe, à côté du fichier.
+- **Jamais** dans le dossier du projet, un e-mail, WhatsApp, un ticket ou un message à l'équipe.
+- Si tu perds la clé ou son mot de passe avant la mise sur le Play Store : on en crée une nouvelle, et il faut désinstaller puis réinstaller l'appli sur les téléphones. Après la mise sur le Play Store (ticket 026), Google garde sa propre clé de publication ; la tienne ne sert plus qu'à lui envoyer les versions, et Google sait la remplacer sur demande.
+
+#### Étape 3 : saisir les secrets dans GitHub (ordinateur, 5 minutes)
+1. Dans le même terminal (dossier de la clé), tape cette commande : elle copie le fichier de la clé, transformé en texte, dans le presse-papiers, **sans l'afficher** :
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\rendo.keystore")) | Set-Clipboard
+   ```
+2. Sur https://github.com, dépôt `rendo` > **Settings** > **Secrets and variables** > **Actions** > onglet **Secrets** > **« New repository secret »** :
+   - *Name* : `ANDROID_KEYSTORE_BASE64` ; *Secret* : coller (Ctrl+V) ; **« Add secret »** ;
+   - de nouveau **« New repository secret »** : *Name* : `ANDROID_KEYSTORE_PASSWORD` ; *Secret* : ton mot de passe (copié depuis ton gestionnaire de mots de passe) ; **« Add secret »**.
+3. Vide le presse-papiers : dans le terminal, `Set-Clipboard -Value " "`. Si l'historique du presse-papiers est activé (Win+V), ouvre-le et choisis « Effacer tout ».
+4. Même page, onglet **Variables** > **« New repository variable »** : *Name* : `ANDROID_SITE_HOST` ; *Value* : l'adresse de la recette sans `https://` (par exemple `rendo-recette.onrender.com`) ; **« Add variable »**.
+
+GitHub ne réaffiche jamais un secret : pour le changer, on le remplace (« Update »).
+
+#### Étape 4 : fabriquer l'appli (ordinateur, 10 minutes dont 7 d'attente)
+1. GitHub > dépôt `rendo` > onglet **Actions** > à gauche **« Release »** > bouton **« Run workflow »**.
+2. *Use workflow from* : **`develop`** ; *Version de l'appli* : laisser vide la première fois (version 0.1.0) ; bouton vert **« Run workflow »**.
+3. Attends la coche verte (environ 5 à 7 minutes). Croix rouge : ouvre le run, copie les dernières lignes de l'étape en rouge et donne-les au chef de projet (elles ne contiennent ni la clé ni le mot de passe). Les causes les plus probables y sont écrites en français (secret absent, mauvais mot de passe, adresse absente).
+4. En bas de la page du run, partie **Artifacts** : télécharge **`appli-android`** (un fichier `.zip`, gardé 3 jours) et décompresse-le. Il contient `rendo-0.1.0.apk`, `rendo-0.1.0.aab` et `empreinte-sha256.txt`.
+
+#### Étape 5 : donner l'empreinte à la recette (ordinateur, 3 minutes)
+1. Ouvre `empreinte-sha256.txt` (bloc-notes) et copie toute la ligne. (Autre moyen, dans un terminal ouvert dans le dossier de la clé : la commande de l'étape 1, point 2, puis `& $keytool -list -v -keystore rendo.keystore -alias rendo`, ligne `SHA256:`.)
+2. Render > **`rendo-recette`** > **Environment** > **« + Add Environment Variable »** : *Key* : `ANDROID_CERT_SHA256` ; *Value* : coller la ligne ; **« Save and deploy »** (une minute environ).
+3. Vérifie dans ton navigateur : `https://<adresse de la recette>/.well-known/assetlinks.json` affiche une ligne de texte qui contient `ma.rendo.app` et ton empreinte. Si la page dit « Not found » : la valeur est mal copiée (il faut 32 paires séparées par « : »), ou le déploiement n'est pas fini.
+
+#### Étape 6 : installer l'appli sur ton téléphone (téléphone, 10 minutes)
+1. **Désinstalle l'appli d'essai** « Rendo essai » du ticket 006 si elle est encore là (appui long sur son icône > « Désinstaller »).
+2. Envoie-toi le fichier `rendo-0.1.0.apk` (le `.apk`, pas le `.aab`) : par exemple dépose-le dans ton Google Drive depuis l'ordinateur, ou branche le téléphone en USB et copie-le dans « Téléchargements ».
+3. Sur le téléphone, ouvre le fichier (application **Fichiers** > Téléchargements, ou Drive). Android demande d'**autoriser l'installation d'applis depuis cette source** : touche **« Paramètres »**, active l'autorisation, reviens. Touche **« Installer »**. Si Play Protect affiche « Appli non reconnue » : **« Plus d'infos »** > **« Installer quand même »** (normal : l'appli ne vient pas encore du Play Store). Tu peux ensuite retirer l'autorisation donnée à Fichiers ou à Drive.
+4. Ouvre **Rendo** depuis l'écran d'accueil.
+
+**Ce que tu dois voir** (dis au chef de projet, point par point, ce que tu as vu ou pas : il le note dans la fiche du ticket 025) :
+- l'icône **Rendo** (symbole prune sur fond crème), le nom « Rendo » dessous ;
+- à l'ouverture, l'écran crème avec le symbole et « Rendo » dessous (sur certains téléphones, un instant le symbole seul avant, c'est Android qui le dessine). Pendant cet écran, l'heure et la batterie en haut sont presque invisibles (blanc sur crème) une à deux secondes : c'est connu ; dis seulement si cela te gêne ;
+- un appui long sur l'icône montre un raccourci « paramètres du site » (ou équivalent) : il vient de Chrome et doit rester (sans lui, l'appli ne démarre pas) ;
+- puis la page de connexion ou ton agenda, **sans barre d'adresse en haut** : c'est la preuve que le lien entre le site et l'appli est vérifié ;
+- connexion, agenda, réglages, notifications (ticket 024), en français puis en arabe ;
+- un lien WhatsApp ou Google ouvre bien WhatsApp ou la page de Google, et le bouton « retour » du téléphone revient en arrière dans l'appli de façon logique ;
+- en mode avion : la page « hors ligne » de Rendo (ticket 023), pas un écran de Chrome.
+
+**Si une barre d'adresse s'affiche en haut** : l'empreinte n'est pas (ou pas encore) reconnue. Vérifie l'étape 5 (adresse `assetlinks.json`), puis désinstalle et réinstalle l'appli (Android garde le premier résultat de la vérification un moment). L'appli reste utilisable avec la barre en attendant.
+
+**Nouvelle version plus tard** : relance l'étape 4 (avec une version plus haute si tu veux la distinguer), puis l'étape 6 sans désinstaller : la nouvelle version s'installe par-dessus et garde ta connexion. Elle doit être signée par **la même clé** : c'est pour cela qu'il faut la garder.
+
+### Retirer le service worker en urgence (point de la revue du ticket 023)
+Le **service worker** est un petit programme que le site installe dans le navigateur et dans l'appli : il ne garde aucune donnée (aucun cache) et sert seulement la page « hors ligne » (et, au ticket 024, les notifications). S'il posait un jour un problème grave (pages qui ne s'ouvrent plus, par exemple) :
+- **Pour un seul téléphone, tout de suite** : dans Chrome, menu ⋮ > Paramètres > Paramètres des sites > Tous les sites > l'adresse du site > **« Effacer et réinitialiser »**. Dans l'appli Rendo : Paramètres du téléphone > Applications > Rendo > Stockage > **« Gérer l'espace »** (ouvre les réglages de Chrome pour le site) > **« Effacer et réinitialiser »**. La personne devra se reconnecter.
+- **Pour tout le monde (correctif, le développeur)** : un ticket `hotfix/…` remplace le contenu de `/sw.js` (`apps/web/src/app/sw.js/route.ts`) par un script qui se retire lui-même (à l'installation : `self.skipWaiting()` ; à l'activation : `self.registration.unregister()`, puis rechargement des pages ouvertes par `clients.matchAll()` et `client.navigate(client.url)`) **et** retire l'inscription faite par les pages (`installable/service-worker-registration.tsx`), sinon elles le réinscriraient. `/sw.js` n'est jamais gardé en cache (`no-cache`, `updateViaCache: "none"`) : chaque téléphone qui ouvre le site prend le script de retrait à sa visite suivante. Ne **pas** se contenter d'effacer `/sw.js` (réponse 404) : le navigateur garde alors l'ancien service worker. Une fois la cause corrigée, une version suivante remet le vrai service worker.
 
 ### Actions réservées au porteur (dans l'ordre)
 1. Créer les comptes (dépôt, boutique, services).
@@ -547,8 +631,8 @@ Règles de sobriété appliquées par `ci.yml` :
 3. Autoriser chaque envoi (`git push`), ouverture et fusion de PR.
 4. **Recette Render** : la créer depuis le Blueprint (une fois, après la fusion du ticket 005), recréer la base gratuite tous les 30 jours, saisir les clés des services au fil des tickets de branchement, valider le passage en payant avant l'étape 5. Pas-à-pas : « Recette en ligne (Render) » ci-dessus.
 5. **Essai 006** : saisir les trois réglages d'essai chez Render, montrer la branche d'essai, installer l'appli d'essai sur le téléphone, faire les essais, puis tout remettre en ordre. Pas-à-pas : « Essai 006 » ci-dessus.
-6. Créer et garder la clé de signature ; renseigner les secrets de CI.
-7. Lancer le build de livraison et publier.
+6. **Appli Android** (ticket 025) : créer et garder la clé de signature ; saisir `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` (secrets) et `ANDROID_SITE_HOST` (variable) dans GitHub, puis `ANDROID_CERT_SHA256` chez Render ; lancer `release.yml` ; installer l'appli sur le téléphone et l'essayer. Pas-à-pas : « Procédure pas à pas : appli Android » ci-dessus.
+7. Publier sur le Play Store (ticket 026).
 
 ## Points à trancher
 - Passage de la recette en payant (avant l'étape 5) : passer la base gratuite en payant avant son expiration, ou en recréer une payante (voir « Passer la recette en payant »).

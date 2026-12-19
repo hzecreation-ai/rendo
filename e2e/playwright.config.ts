@@ -16,9 +16,14 @@ const baseURL = `http://localhost:${port}`;
 // Ticket 022-c : ce deuxième serveur a aussi la visio **visible** (`VIDEO_VISIBLE`, éteint par défaut) et branchée
 // sur le serveur LiveKit local (tests marqués `@video-on`) ; le premier serveur vérifie qu'elle reste cachée.
 // Ticket 044 : il a aussi le lien de C3 vers C4 de la recette (`STAGING_MANAGE_LINK_VISIBLE`, éteint par défaut).
+// Ticket 025 : il a aussi une empreinte d'appli Android fictive (`ANDROID_CERT_SHA256`, absente par défaut) pour
+// `/.well-known/assetlinks.json` (tests marqués `@android-linked`) ; le premier serveur vérifie la réponse 404.
 const viewsPort = port + 1;
 const viewsBaseURL = `http://localhost:${viewsPort}`;
-const VIEWS_OFF_TAG = /@views-off|@reminders-on|@video-on/;
+/** Empreinte fictive de l'appli Android, servie par le deuxième serveur (ticket 025). */
+const ANDROID_TEST_FINGERPRINT =
+  "AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89";
+const VIEWS_OFF_TAG = /@views-off|@reminders-on|@video-on|@android-linked/;
 
 // Serveur LiveKit local (docker-compose.yml, profil `livekit`, ticket 022-a ; service de la CI) : clés publiques
 // du mode développement (`--dev`), pas des secrets. Adresse modifiable par E2E_LIVEKIT_URL.
@@ -83,6 +88,9 @@ const serverEnvironment = {
   // Nom du responsable de la page « Confidentialité » (ticket 037) : fictif, jamais une vraie valeur. Pas de
   // récépissé CNDP : la ligne doit être absente.
   PRIVACY_CONTROLLER_NAME: "Exemple SARL",
+  // Ticket 025 : aucune empreinte d'appli Android sur le premier serveur (même si `.env.local` en a une) :
+  // `/.well-known/assetlinks.json` y répond 404.
+  ANDROID_CERT_SHA256: "",
   PUSH_MODE: "fake",
   VAPID_PUBLIC_KEY: vapidKeys.publicKey,
   VAPID_PRIVATE_KEY: vapidKeys.privateKey,
@@ -154,6 +162,8 @@ export default defineConfig({
         VIDEO_VISIBLE: "true",
         // Ticket 044 : lien de C3 vers C4, réservé à la recette (hors Render et hors rendo.ma : autorisé ici).
         STAGING_MANAGE_LINK_VISIBLE: "true",
+        // Ticket 025 : empreinte fictive (une empreinte est publique ; celle-ci ne correspond à aucune clé).
+        ANDROID_CERT_SHA256: ANDROID_TEST_FINGERPRINT,
         ...liveKitEnvironment,
       },
       reuseExistingServer: false,

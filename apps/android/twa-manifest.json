@@ -1,0 +1,41 @@
+{
+  "packageId": "ma.rendo.app",
+  "host": "ADRESSE-DU-SITE",
+  "name": "Rendo",
+  "launcherName": "Rendo",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#F6F1E9",
+  "themeColorDark": "#F6F1E9",
+  "navigationColor": "#F6F1E9",
+  "navigationColorDark": "#F6F1E9",
+  "navigationDividerColor": "#F6F1E9",
+  "navigationDividerColorDark": "#F6F1E9",
+  "backgroundColor": "#F6F1E9",
+  "enableNotifications": true,
+  "startUrl": "/pro",
+  "iconUrl": "http://127.0.0.1:8099/rendo-512.png",
+  "maskableIconUrl": "http://127.0.0.1:8099/rendo-maskable-512.png",
+  "monochromeIconUrl": "http://127.0.0.1:8099/rendo-monochrome-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/cle/rendo.keystore",
+    "alias": "rendo"
+  },
+  "appVersion": "0.1.0",
+  "appVersionCode": 100,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}

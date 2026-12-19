@@ -1,7 +1,22 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CREAM, ICON_VARIANTS, INSTALL_ICONS, PLUM, iconSvg, packIco } from "../scripts/build-icons.mjs";
+import {
+  CREAM,
+  ICON_VARIANTS,
+  INK,
+  INSTALL_ICONS,
+  PLUM,
+  SPLASH,
+  SPLASH_DENSITIES,
+  SPLASH_WORDMARK,
+  iconSvg,
+  packIco,
+  splashLayout,
+  splashSvg,
+  symbolBottom,
+} from "../scripts/build-icons.mjs";
+import { WORDMARKS } from "./components/product-wordmark";
 
 /**
  * Ticket 053 : icônes de Rendo servies par les conventions de fichiers de Next.js (`app/icon.svg`,
@@ -150,5 +165,64 @@ describe("icônes de Rendo (ticket 053)", () => {
       { size: 16, png },
       { size: 32, png },
     ]);
+  });
+});
+
+describe("écran de démarrage de l'appli Android (ticket 025 ; maquette site-installable.md, partie 2.3)", () => {
+  const SPLASH_DIR = path.join(import.meta.dirname, "..", "..", "android", "splash");
+  const layout = splashLayout();
+
+  it("splash.svg est celui du script : symbole prune et nom en encre prune, sans fond ni police", () => {
+    const svg = readFileSync(path.join(SPLASH_DIR, "splash.svg"), "utf8");
+    expect(svg).toBe(splashSvg());
+    expect(svg).toContain('viewBox="0 0 320 320"');
+    expect(svg).not.toContain("<rect");
+    expect(svg).not.toMatch(/<text|font-family|currentColor|var\(/);
+    expect(svg).toContain(`stroke="${PLUM}"`);
+    expect(svg).toContain(`fill="${INK}"`);
+  });
+
+  it("le nom est le tracé « Rendo » du logo (Fraunces 600), pas un texte", () => {
+    expect(SPLASH_WORDMARK.d).toBe(WORDMARKS.fr.d);
+  });
+
+  it("symbole au centre exact, nom dessous : capitales de 30 dp, 24 dp sous le symbole, tout dans le carré", () => {
+    const { symbol, word } = layout;
+    // Milieu du dessin (33,5 ; 30,5 dans le carré de 64) au centre du carré de 320.
+    expect(symbol.dx + 33.5 * symbol.scale).toBeCloseTo(160, 0);
+    expect(symbol.dy + 30.5 * symbol.scale).toBeCloseTo(160, 0);
+    expect(word.top - symbol.bottom).toBeCloseTo(SPLASH.gapDp, 0);
+    expect((SPLASH_WORDMARK.baseline - SPLASH_WORDMARK.capTop) * word.scale).toBeCloseTo(30, 1);
+    expect((word.left + word.right) / 2).toBeCloseTo(160, 0);
+    expect(word.left).toBeGreaterThan(0);
+    expect(word.right).toBeLessThan(SPLASH.sizeDp);
+    expect(word.bottom).toBeLessThan(SPLASH.sizeDp);
+  });
+
+  it("même trait et même point que l'icône masquable : le symbole ne change pas d'aspect d'un écran à l'autre", () => {
+    const svg = splashSvg();
+    expect(svg).toContain(`stroke-width="${ICON_VARIANTS.installMaskable.strokeWidth}"`);
+    expect(svg).toContain(`r="${ICON_VARIANTS.installMaskable.dotRadius}"`);
+  });
+
+  it("un PNG par densité d'écran, 320 dp × la densité, avec transparence", () => {
+    expect(SPLASH_DENSITIES.map(({ folder, size }) => `${folder} ${size}`)).toEqual([
+      "drawable-mdpi 320",
+      "drawable-hdpi 480",
+      "drawable-xhdpi 640",
+      "drawable-xxhdpi 960",
+      "drawable-xxxhdpi 1280",
+    ]);
+    for (const { folder, size } of SPLASH_DENSITIES) {
+      const png = readFileSync(path.join(SPLASH_DIR, folder, "splash.png"));
+      expect(pngHeader(png), folder).toEqual({ width: size, height: size });
+      expect(png.readUInt8(25), folder).toBe(6);
+    }
+  });
+
+  it("bas du symbole lu sur la boucle (trait compris), sous le point", () => {
+    const bottom = symbolBottom(ICON_VARIANTS.installMaskable);
+    expect(bottom).toBeGreaterThan(51);
+    expect(bottom).toBeLessThan(57);
   });
 });
