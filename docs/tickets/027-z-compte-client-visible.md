@@ -69,6 +69,8 @@ Si Meta ne propose pas l'arabe pour ce type de modèle : un seul modèle, en fra
 Aucune.
 
 ## Décisions
+
+- 2026-12-19, porteur (décision 55) : **avant d’allumer `CLIENT_ACCOUNT_VISIBLE`**, relecture par une personne de langue maternelle arabe de tous les textes `authCode.*` et des écrans de l’étape 9 (C6, C7, C3), en une seule fois.
 - 2026-12-14, PO : à préciser par le designer avant ce ticket — un client qui revient doit pouvoir retrouver « Mes rendez-vous » (accès discret, par exemple depuis C4) ; aujourd'hui seule la page C3 y mène. Aucune fonction nouvelle : un simple lien.
 
 - 2026-12-15, architecte (décision 34) : l'essai réel (CA4) ajoute un passage par l'e-mail : compte créé par e-mail → C7 vide → « Ajouter mon numéro WhatsApp » → code reçu → les rendez-vous apparaissent ; puis connexion par l'un et par l'autre dans le même compte. En recette, Resend n'écrit qu'à l'adresse du porteur (ticket 012) : l'essai se fait avec elle.

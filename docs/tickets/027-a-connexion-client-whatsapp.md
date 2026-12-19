@@ -1,6 +1,6 @@
 # Ticket 027-a — Connexion du client par code WhatsApp (écran C6)
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #94)
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
