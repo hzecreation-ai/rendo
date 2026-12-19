@@ -1,6 +1,6 @@
 # Ticket 054 — Suppression du compte : aucun rappel ne part pendant l'heure d'effacement
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #87)
 - **Taille** : XS
 - **Étape** : 7 — Tes clients, tes réglages et ton thème
 - **Ticket parent** : aucun
