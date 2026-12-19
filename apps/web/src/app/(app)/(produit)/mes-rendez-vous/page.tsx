@@ -17,6 +17,7 @@ import {
   clientAccountAppointmentPath,
   clientAppointmentsHref,
 } from "../../../../client-account/client-account-paths";
+import { AddEmailAccountRow, EmailAddedBanner } from "../../../../client-account/add-email-c7-parts";
 import { buildClientAppointmentRow } from "../../../../client-account/client-appointments-view";
 import {
   AppointmentStatusBadge,
@@ -260,6 +261,8 @@ export default async function ClientAppointmentsPage({ searchParams }: { searchP
           {title}
           {isEmpty ? null : <p className="text-small text-text-muted">{tBooking("timeZoneNote")}</p>}
         </div>
+        {/* Ticket 027-e : retour du sous-écran « Ajouter votre adresse e-mail ». */}
+        <EmailAddedBanner query={query} hasProvenEmail={account.provenEmail !== null} />
 
         {isEmpty ? (
           <section className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface p-5 shadow-card">
@@ -372,7 +375,8 @@ function AccountSection({
             </p>
           </li>
         ) : null}
-        {/* Ticket 027-e : ligne « Ajouter mon adresse e-mail » ici, si le compte n'a pas d'adresse prouvée. */}
+        {/* Ticket 027-e : « Ajouter mon adresse e-mail », si le compte n'a pas d'adresse prouvée. */}
+        {email ? null : <AddEmailAccountRow />}
         <li className="border-t border-border first:border-t-0">
           <form action={clientSignOutAction}>
             <button

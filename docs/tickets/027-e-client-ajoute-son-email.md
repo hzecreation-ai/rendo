@@ -1,6 +1,6 @@
 # Ticket 027-e — Le client ajoute son adresse e-mail depuis C7
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027

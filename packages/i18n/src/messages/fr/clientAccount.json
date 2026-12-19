@@ -1,0 +1,10 @@
+{
+  "addEmail": {
+    "action": "Ajouter mon adresse e-mail",
+    "hint": "Pour vous connecter aussi par e-mail.",
+    "pageTitle": "Ajouter votre adresse e-mail · Rendo",
+    "title": "Ajouter votre adresse e-mail",
+    "intro": "Vous pourrez ensuite vous connecter par e-mail ou par WhatsApp. Elle ne sert qu'à cela."
+  },
+  "emailAdded": "Votre adresse e-mail est ajoutée. Vous pouvez maintenant vous connecter avec elle."
+}
