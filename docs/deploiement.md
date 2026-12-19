@@ -261,6 +261,7 @@ Durée : environ 10 minutes, sur l'ordinateur, puis 5 minutes sur le téléphone
 
 ### Passer la recette en payant (juste avant l'étape 5)
 Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le porteur valide la dépense :
+- **avant d'activer la tâche planifiée : corriger BUG-022** (sans `BETTER_AUTH_SECRET`, l'effacement des codes WhatsApp échoue en silence ou sans message lisible ; `docs/tickets/BUG-022-tache-planifiee-sans-cle-empreinte.md`) ;
 - site : `plan: 0.5c-512mb` (7 $/mois, ne s'endort plus) ; base : `plan: 0.1c-256mb` (6 $/mois, sauvegardée, sans expiration) ;
 - migrations déplacées dans `preDeployCommand: pnpm db:deploy` ;
 - ajout de la tâche planifiée des rappels (`apps/jobs`, toutes les 5 minutes, ≈ 0,00016 $ la minute de calcul, 1 $/mois minimum) : bloc en commentaire `rendo-recette-jobs` de `render.yaml`, écrit au ticket 021-c, à activer (retirer les « # ») ; il lance `node scripts/run-job.mjs scheduled` avec `DATABASE_URL`, `WHATSAPP_MODE=fake` (messages écrits dans le journal de la tâche, numéro masqué : « [WhatsApp factice] modèle … ») et les deux clés de Meta à saisir au ticket 021-z ;

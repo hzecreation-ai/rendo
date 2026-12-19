@@ -1,11 +1,16 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { type DbClient, createDbClient, forProfessional } from "@rdv/db";
+import {
+  type DbClient,
+  createDbClient,
+  deleteClientAccount,
+  forProfessional,
+  verificationIdentifierHasher,
+} from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { formatClientPhone, parseClientPhone } from "@rdv/domain";
 import { FakeWhatsAppClient, signWhatsAppWebhookBody } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Auth, SESSION_EXPIRES_IN_S, createAuth, issuePhoneLoginCode } from "../auth/auth";
-import { verificationIdentifierHasher } from "../auth/verification-identifier";
 import { handleWhatsAppWebhook } from "../server/whatsapp/whatsapp-webhook-handler";
 import { authCodePhoneKey, readWhatsAppCodeDelivery } from "./whatsapp-code-delivery";
 import {
@@ -152,6 +157,22 @@ describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléph
     // Ticket 037 : ni adresse IP ni navigateur gardés.
     const session = await db.session.findFirstOrThrow({ where: { userId: user.id } });
     expect(session).toMatchObject({ ipAddress: null, userAgent: null });
+  });
+
+  it("BUG-019, ticket 027-c : un code en attente rangé par Better Auth est effacé avec le compte client", async () => {
+    const phone = uniquePhone();
+    const firstCode = await issuePhoneLoginCode(auth, phone);
+    await auth.api.verifyPhoneNumber({
+      body: { phoneNumber: phone, code: firstCode },
+      headers: new Headers(),
+    });
+    const user = await db.user.findUniqueOrThrow({ where: { phoneNumber: phone } });
+    await issuePhoneLoginCode(auth, phone);
+    expect(await db.verification.count({ where: { identifier: await otpIdentifierOf(phone) } })).toBe(1);
+
+    const { hash } = verificationIdentifierHasher({ BETTER_AUTH_SECRET: TEST_SECRET });
+    expect((await deleteClientAccount(db, user.id, hash)).kind).toBe("DELETED");
+    expect(await db.verification.count({ where: { identifier: await otpIdentifierOf(phone) } })).toBe(0);
   });
 
   it("retour : le même numéro rouvre le même compte (aucun doublon)", async () => {

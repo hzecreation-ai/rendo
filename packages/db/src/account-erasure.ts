@@ -6,11 +6,13 @@
 // `Professional` et, avec lui, ses plages, ses fiches clients, ses rendez-vous, leurs messages et liens personnels,
 // et ses compteurs d'usage. Les fiches `Client` des **autres** professionnels reliées à ce `User` (compte client porté
 // par le même numéro, ticket 040) restent, avec `userId` remis à vide. Les codes de connexion en attente
-// (`Verification`) de l'adresse et du numéro sont effacés à la main : ils n'ont pas de clé étrangère.
+// (`Verification`) de l'adresse et du numéro sont effacés à la main : ils n'ont pas de clé étrangère ; ceux du
+// numéro sont retrouvés par leur empreinte (BUG-019 ; `loginCodeIdentifiersOf`).
 //
 // Aucune fonction de ce fichier n'écrit dans un journal (ni adresse, ni numéro, ni identifiant).
 import { isAccountErasureDue } from "@rdv/domain";
 import type { DbClient } from "./client";
+import { type HashVerificationIdentifier, loginCodeIdentifiersOf } from "./verification-identifier";
 
 /** Demande de suppression en attente d'effacement, avec ce qu'il faut pour décider (`isAccountErasureDue`). */
 type PendingErasureRow = {
@@ -18,20 +20,6 @@ type PendingErasureRow = {
   deletionRequestedAt: Date;
   hasPlannedCancellationMessages: boolean;
 };
-
-/**
- * Identifiants des codes de connexion de Better Auth (`Verification.identifier`, plugin « code par e-mail » :
- * `<type>-otp-<adresse>`) liés à cette adresse. Le changement d'adresse porte l'identifiant du compte, cherché à part.
- */
-function verificationIdentifiersOf(email: string, phoneNumbers: readonly string[]): string[] {
-  return [
-    email,
-    `sign-in-otp-${email}`,
-    `email-verification-otp-${email}`,
-    `forget-password-otp-${email}`,
-    ...phoneNumbers,
-  ];
-}
 
 /** Bilan d'un passage d'effacement : comptes effacés et comptes en échec (laissés pour le passage suivant). */
 export type AccountErasureOutcome = {
@@ -48,8 +36,15 @@ export type AccountErasureOutcome = {
  * Une erreur sur un compte n'arrête pas le passage : elle est comptée (`failedCount`), sa transaction est annulée,
  * le compte reste demandé et sera repris au passage suivant ; les comptes suivants sont traités. L'erreur elle-même
  * n'est pas rendue (elle peut citer des valeurs de la base) : à l'appelant de signaler l'échec, sans détail.
+ *
+ * `hashIdentifier` : empreinte des identifiants de code qui portent un numéro, avec la même clé que l'application
+ * web (`verificationIdentifierHasher`, BUG-019).
  */
-export async function eraseDueAccountsForJob(db: DbClient, now: Date): Promise<AccountErasureOutcome> {
+export async function eraseDueAccountsForJob(
+  db: DbClient,
+  now: Date,
+  hashIdentifier: HashVerificationIdentifier,
+): Promise<AccountErasureOutcome> {
   const pending = await db.$queryRaw<PendingErasureRow[]>`
     SELECT
       p."id",
@@ -69,7 +64,7 @@ export async function eraseDueAccountsForJob(db: DbClient, now: Date): Promise<A
   for (const row of pending) {
     if (!isAccountErasureDue(row, now)) continue;
     try {
-      if (await eraseAccountForJob(db, row.id, now)) outcome.erasedCount += 1;
+      if (await eraseAccountForJob(db, row.id, now, hashIdentifier)) outcome.erasedCount += 1;
     } catch {
       outcome.failedCount += 1;
     }
@@ -81,7 +76,12 @@ export async function eraseDueAccountsForJob(db: DbClient, now: Date): Promise<A
  * Efface un compte dont la suppression est demandée, s'il est toujours dû (relu sous verrou). Rend vrai si le compte
  * a été effacé ; faux s'il n'existe plus (autre passage) ou n'est plus dû.
  */
-async function eraseAccountForJob(db: DbClient, professionalId: string, now: Date): Promise<boolean> {
+async function eraseAccountForJob(
+  db: DbClient,
+  professionalId: string,
+  now: Date,
+  hashIdentifier: HashVerificationIdentifier,
+): Promise<boolean> {
   return db.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<
       { userId: string; deletionRequestedAt: Date | null; declaredPhoneE164: string | null }[]
@@ -115,7 +115,7 @@ async function eraseAccountForJob(db: DbClient, professionalId: string, now: Dat
       await tx.verification.deleteMany({
         where: {
           OR: [
-            { identifier: { in: verificationIdentifiersOf(user.email, phoneNumbers) } },
+            { identifier: { in: await loginCodeIdentifiersOf(user.email, phoneNumbers, hashIdentifier) } },
             { identifier: { startsWith: `change-email-otp-${professional.userId}:` } },
           ],
         },

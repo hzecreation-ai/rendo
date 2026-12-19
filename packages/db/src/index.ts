@@ -98,6 +98,14 @@ export {
   // Ticket 027-b : groupe « Votre compte » de C7.
   type ClientAccountSummary,
 } from "./client-account";
+// Ticket 027-c : le client supprime son compte (fiches détachées, rendez-vous gardés chez chaque professionnel).
+export { deleteClientAccount, type ClientAccountDeletionOutcome } from "./client-account-deletion";
+// Ticket 027-a, BUG-019 : empreinte des identifiants de code qui portent un numéro (clé donnée par l'appelant).
+export {
+  verificationIdentifierHasher,
+  type HashVerificationIdentifier,
+  type VerificationIdentifierHasher,
+} from "./verification-identifier";
 // Ticket 015 : page « Rendez-vous réservé » (C3), lue par un identifiant signé et le professionnel du lien.
 export { findBookingReceipt, type BookingReceipt } from "./booking-receipt";
 // Ticket 009 : compte du professionnel connecté et écran P2 (aucune lecture de `Client` ni d'`Appointment`).
