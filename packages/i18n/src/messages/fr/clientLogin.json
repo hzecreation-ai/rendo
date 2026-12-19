@@ -3,5 +3,6 @@
   "title": "Retrouvez tous vos rendez-vous",
   "intro": "Ceux réservés avec votre numéro WhatsApp, chez tous vos professionnels. Première visite ou retour\u00A0: le chemin est le même.",
   "phoneHint": "Celui que vous avez donné en réservant. Numéro étranger\u00A0: remplacez +212 par l'indicatif de votre pays.",
-  "proLink": "Espace professionnel"
+  "proLink": "Espace professionnel",
+  "emailHint": "Vos rendez-vous s'afficheront quand vous aurez ajouté votre numéro WhatsApp."
 }

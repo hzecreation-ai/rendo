@@ -26,7 +26,8 @@ export * from "./whatsapp-code-state";
 /**
  * Parcours commun du **code reçu sur WhatsApp** (ticket 027-a ; avis de l'architecte du 2026-12-19, parties 7 et 10) :
  * saisie du numéro, envoi du code, saisie du code. Rien de propre à un écran : C6 (connexion du client) l'utilise
- * ici ; C7 « ajouter le numéro » (027-d), P1, P2 et P9 (fiche 040) le reprendront avec leurs propres services.
+ * ici ; C7 « ajouter le numéro » (027-d, `attachProvenPhone`), P1, P2 et P9 (fiche 040) le reprennent avec leurs
+ * propres services.
  *
  * Ce module décide de l'état suivant de l'écran ; les services (base, Better Auth, WhatsApp) lui sont fournis, pour
  * être testés sans base ni réseau (`whatsapp-code-flow.test.ts`).
@@ -74,23 +75,81 @@ export interface WhatsAppCodeOptions {
 export type WhatsAppCodeOutcome =
   { kind: "state"; state: WhatsAppCodeFormState } | { kind: "signed-in"; userId: string };
 
-const state = (value: WhatsAppCodeFormState): WhatsAppCodeOutcome => ({ kind: "state", state: value });
+/**
+ * Ce que l'écran demande à son moteur (ticket 027-d) : C6 se connecte (`runWhatsAppCodeStep`), C7 ajoute un numéro
+ * au compte ouvert (`attachProvenPhone`). L'écran, lui, est le même : un seul jeu d'états pour les deux.
+ */
+export interface WhatsAppCodeDriver {
+  /** Limites, contrôles et envoi : `null` si le code est parti, sinon l'erreur à afficher. */
+  send(phoneE164: string, clientIp: string): Promise<WhatsAppCodeBoxError | "phoneTaken" | null>;
+  /** Vérifie le code. Une exception devient l'erreur générale. */
+  verify(phoneE164: string, code: string, clientIp: string): Promise<WhatsAppCodeCheck>;
+}
 
-/** Décide de l'état suivant de l'écran du code, ou dit que la personne est connectée. */
+/** Réponse d'un moteur à la vérification d'un code. */
+export type WhatsAppCodeCheck =
+  | { status: "DONE"; userId: string }
+  | { status: "WRONG_CODE" }
+  | { status: "EXPIRED_CODE" }
+  | { status: "TOO_MANY_ATTEMPTS" }
+  | { status: "DELETION_IN_PROGRESS" }
+  | { status: "RATE_LIMITED" }
+  /** Numéro prouvé par un autre compte entre l'envoi et la vérification (refus final de Better Auth, 027-d). */
+  | { status: "PHONE_TAKEN" };
+
+export type WhatsAppCodeStepOutcome =
+  { kind: "state"; state: WhatsAppCodeFormState } | { kind: "done"; userId: string };
+
+const state = (value: WhatsAppCodeFormState): WhatsAppCodeStepOutcome => ({ kind: "state", state: value });
+
+/** Décide de l'état suivant de l'écran C6, ou dit que la personne est connectée. */
 export async function runWhatsAppCodeStep(
   previous: WhatsAppCodeFormState,
   request: WhatsAppCodeRequest,
   services: WhatsAppCodeServices,
   options: WhatsAppCodeOptions,
 ): Promise<WhatsAppCodeOutcome> {
+  const outcome = await runCodeStep(previous, request, signInDriver(services), options);
+  return outcome.kind === "done" ? { kind: "signed-in", userId: outcome.userId } : outcome;
+}
+
+/** Moteur de la connexion par code WhatsApp (C6 ; P1 et P2 avec la fiche 040). */
+function signInDriver(services: WhatsAppCodeServices): WhatsAppCodeDriver {
+  return {
+    async send(phoneE164, clientIp) {
+      const limitError = await checkSendLimits(phoneE164, clientIp, services);
+      if (limitError) return limitError;
+      try {
+        await services.sendCode(phoneE164);
+        return null;
+      } catch (error) {
+        return sendErrorOf(error);
+      }
+    },
+    async verify(phoneE164, code, clientIp) {
+      const perIp = await services.consumeRateLimit(WHATSAPP_CODE_RATE_LIMITS.verifyCodePerIp, clientIp);
+      if (!perIp.isAllowed) return { status: "RATE_LIMITED" };
+      const result = await services.verifyCode(phoneE164, code);
+      return result.status === "SIGNED_IN" ? { status: "DONE", userId: result.userId } : result;
+    },
+  };
+}
+
+/** État suivant de l'écran du code, quel que soit son moteur (connexion de C6, ajout du numéro de C7). */
+export async function runCodeStep(
+  previous: WhatsAppCodeFormState,
+  request: WhatsAppCodeRequest,
+  driver: WhatsAppCodeDriver,
+  options: WhatsAppCodeOptions,
+): Promise<WhatsAppCodeStepOutcome> {
   switch (request.intent) {
     case "change-phone":
       return state(initialWhatsAppCodeState(previous.phone || request.phone));
     case "send":
     case "resend":
-      return sendCode(previous, request, services, options);
+      return sendCode(previous, request, driver, options);
     case "verify":
-      return verifyCode(previous, request, services, options);
+      return verifyCode(previous, request, driver, options);
   }
 }
 
@@ -99,13 +158,14 @@ export async function runWhatsAppCodeStep(
  * 24 h, numéro sur 15 min, puis sur 24 h, part « étranger » (numéros non marocains seulement), plafond général. La
  * première qui refuse arrête la suite : une demande refusée ne consomme aucun compteur placé après elle (un numéro
  * étranger refusé par sa part ne prend rien au plafond général). L'alerte 80 % / 100 % ne regarde que le plafond
- * général. Renvoie l'erreur à afficher, ou `null` si l'envoi peut partir.
+ * général. Renvoie l'erreur à afficher, ou `null` si l'envoi peut partir. Mêmes compteurs pour tous les écrans
+ * (C6, ajout du numéro, fiche 040) : la clé est le numéro, pas l'écran.
  */
-async function checkSendLimits(
+export async function checkSendLimits(
   phoneE164: string,
   clientIp: string,
-  services: WhatsAppCodeServices,
-): Promise<WhatsAppCodeBoxError | null> {
+  services: Pick<WhatsAppCodeServices, "consumeRateLimit" | "dailyCap" | "logCapAlert">,
+): Promise<"tooManyRequests" | "codesPaused" | null> {
   const rules = WHATSAPP_CODE_RATE_LIMITS;
   for (const [rule, subject] of [
     [rules.sendCodePerIp, clientIp],
@@ -130,7 +190,7 @@ async function checkSendLimits(
 }
 
 /** Erreur à afficher pour un envoi refusé par WhatsApp (jamais le détail technique). */
-function sendErrorOf(error: unknown): WhatsAppCodeBoxError {
+export function sendErrorOf(error: unknown): "noWhatsApp" | "codesPaused" | "sendFailed" {
   if (error instanceof WhatsAppSendError) {
     if (error.kind === "NOT_ON_WHATSAPP") return "noWhatsApp";
     if (error.kind === "RATE_LIMITED") return "codesPaused";
@@ -141,12 +201,12 @@ function sendErrorOf(error: unknown): WhatsAppCodeBoxError {
 async function sendCode(
   previous: WhatsAppCodeFormState,
   request: WhatsAppCodeRequest,
-  services: WhatsAppCodeServices,
+  driver: WhatsAppCodeDriver,
   options: WhatsAppCodeOptions,
-): Promise<WhatsAppCodeOutcome> {
+): Promise<WhatsAppCodeStepOutcome> {
   const isResend = request.intent === "resend";
   const rawPhone = isResend ? previous.phone || request.phone : request.phone;
-  const toPhoneStep = (error: WhatsAppCodeError): WhatsAppCodeOutcome =>
+  const toPhoneStep = (error: WhatsAppCodeError): WhatsAppCodeStepOutcome =>
     state({ ...initialWhatsAppCodeState(rawPhone), error });
 
   if (isClientPhoneInputEmpty(rawPhone)) return toPhoneStep("emptyPhone");
@@ -154,19 +214,13 @@ async function sendCode(
   if (!parsed.ok) return toPhoneStep("invalidPhone");
   const sentTo = options.formatPhone(parsed.e164);
 
-  // Échec d'un nouvel envoi depuis le second temps : on y reste, avec un encadré ; sinon retour au premier temps.
-  const failure = (error: WhatsAppCodeBoxError): WhatsAppCodeOutcome =>
-    isResend
-      ? state({ ...previous, step: "code", phone: rawPhone, sentTo, error, notice: undefined })
-      : toPhoneStep(error);
-
-  const limitError = await checkSendLimits(parsed.e164, request.clientIp, services);
-  if (limitError) return failure(limitError);
-
-  try {
-    await services.sendCode(parsed.e164);
-  } catch (error) {
-    return failure(sendErrorOf(error));
+  const refusal = await driver.send(parsed.e164, request.clientIp);
+  if (refusal === "phoneTaken") return toPhoneStep("phoneTaken");
+  if (refusal) {
+    // Échec d'un nouvel envoi depuis le second temps : on y reste, avec un encadré ; sinon retour au premier temps.
+    return isResend
+      ? state({ ...previous, step: "code", phone: rawPhone, sentTo, error: refusal, notice: undefined })
+      : toPhoneStep(refusal);
   }
 
   return state({
@@ -183,9 +237,9 @@ async function sendCode(
 async function verifyCode(
   previous: WhatsAppCodeFormState,
   request: WhatsAppCodeRequest,
-  services: WhatsAppCodeServices,
+  driver: WhatsAppCodeDriver,
   options: WhatsAppCodeOptions,
-): Promise<WhatsAppCodeOutcome> {
+): Promise<WhatsAppCodeStepOutcome> {
   const rawPhone = previous.phone || request.phone;
   const parsed = options.parsePhone(rawPhone);
   if (!parsed.ok) return state({ ...initialWhatsAppCodeState(rawPhone), error: "invalidPhone" });
@@ -201,19 +255,18 @@ async function verifyCode(
   const code = normalizeLoginCode(request.code);
   if (!isCompleteLoginCode(code)) return state({ ...base, code, error: "emptyCode" });
 
-  const perIp = await services.consumeRateLimit(WHATSAPP_CODE_RATE_LIMITS.verifyCodePerIp, request.clientIp);
-  if (!perIp.isAllowed) return state({ ...base, code, error: "tooManyRequests" });
-
-  let result: WhatsAppCodeVerifyResult;
+  let result: WhatsAppCodeCheck;
   try {
-    result = await services.verifyCode(parsed.e164, code);
+    result = await driver.verify(parsed.e164, code, request.clientIp);
   } catch {
     return state({ ...base, code, error: "generic" });
   }
 
   switch (result.status) {
-    case "SIGNED_IN":
-      return { kind: "signed-in", userId: result.userId };
+    case "DONE":
+      return { kind: "done", userId: result.userId };
+    case "RATE_LIMITED":
+      return state({ ...base, code, error: "tooManyRequests" });
     case "WRONG_CODE": {
       const failedAttempts = previous.failedAttempts + 1;
       // Au 3ᵉ échec, le code ne peut plus servir : le dire tout de suite plutôt qu'au 4ᵉ essai (maquette C6, 4d).
@@ -228,6 +281,9 @@ async function verifyCode(
       return state({ ...base, code: "", isCodeBlocked: true, error: "tooManyAttempts" });
     case "DELETION_IN_PROGRESS":
       return state({ ...initialWhatsAppCodeState(rawPhone), error: "deletionInProgress" });
+    case "PHONE_TAKEN":
+      // Même message qu'avant l'envoi, sur le premier temps ; rien n'a été modifié (maquette C7, état 2d).
+      return state({ ...initialWhatsAppCodeState(rawPhone), error: "phoneTaken" });
   }
 }
 

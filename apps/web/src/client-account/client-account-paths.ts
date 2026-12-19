@@ -30,3 +30,13 @@ export function clientAccountAppointmentPath(
 export function clientAccountCancelConfirmPath(appointmentId: string): string {
   return `${clientAccountAppointmentPath(appointmentId)}?annuler`;
 }
+
+/** Sous-écran « Ajouter votre numéro WhatsApp » de C7 (ticket 027-d ; avis de l'architecte du 2026-12-19, partie 1). */
+export const CLIENT_ADD_PHONE_PATH = `${CLIENT_HOME_PATH}/ajouter-numero`;
+
+/** Retour à C7 après un ajout réussi (`?ajout=numero`) : message vert en haut de la liste, qui reçoit le focus. */
+export const CLIENT_ADDED_PARAM = "ajout";
+export const CLIENT_ADDED_PHONE_VALUE = "numero";
+
+/** C7 après l'ajout du numéro (ticket 027-d). */
+export const CLIENT_APPOINTMENTS_AFTER_PHONE_ADDED_PATH = `${CLIENT_HOME_PATH}?${CLIENT_ADDED_PARAM}=${CLIENT_ADDED_PHONE_VALUE}`;

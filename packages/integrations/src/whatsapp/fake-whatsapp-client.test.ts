@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FakeWhatsAppClient, whatsAppOutboxFileName } from "./fake-whatsapp-client";
+import { FakeWhatsAppClient, whatsAppFailureFileName, whatsAppOutboxFileName } from "./fake-whatsapp-client";
 import {
   WHATSAPP_SEND_ERROR_KINDS,
   WhatsAppSendError,
@@ -134,8 +134,27 @@ describe("dossier de dépôt du faux (tests de bout en bout, ticket 027-a)", () 
     }
   });
 
+  it("ticket 027-d : un fichier `.fail` fait échouer chaque envoi à ce numéro, et seulement à lui", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "rdv-wa-outbox-"));
+    try {
+      const client = new FakeWhatsAppClient({ log: () => {}, outboxDirectory: directory });
+      writeFileSync(path.join(directory, whatsAppFailureFileName("+212612345678")), "NOT_ON_WHATSAPP\n");
+      await expect(client.sendTemplate(reminder)).rejects.toMatchObject({ kind: "NOT_ON_WHATSAPP" });
+      await expect(client.sendTemplate(reminder)).rejects.toMatchObject({ kind: "NOT_ON_WHATSAPP" });
+      await expect(client.sendTemplate({ ...reminder, to: "+212612345679" })).resolves.toEqual({
+        messageId: "wamid.FAKE-1",
+      });
+      // Genre inconnu : ignoré, l'envoi part.
+      writeFileSync(path.join(directory, whatsAppFailureFileName("+212612345678")), "AUTRE");
+      await expect(client.sendTemplate(reminder)).resolves.toEqual({ messageId: "wamid.FAKE-2" });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("nom du fichier : les chiffres du numéro seulement", () => {
     expect(whatsAppOutboxFileName("+212612345678")).toBe("212612345678.jsonl");
     expect(whatsAppOutboxFileName("+33 6 45")).toBe("33645.jsonl");
+    expect(whatsAppFailureFileName("+212612345678")).toBe("212612345678.fail");
   });
 });

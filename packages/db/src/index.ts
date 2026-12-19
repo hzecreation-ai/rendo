@@ -81,6 +81,7 @@ export {
 // Ticket 027-a : compte du client, troisième exception au cloisonnement (architecture, partie 9.3) : fiches
 // reliées par un numéro prouvé seulement, lues par une seule porte filtrée par le compte **et** son numéro prouvé.
 export {
+  findProvenPhoneOwnerId,
   forClientAccount,
   recordWhatsAppAuthCodeSent,
   syncClientAccountLinks,

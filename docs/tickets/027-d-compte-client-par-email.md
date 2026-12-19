@@ -1,6 +1,6 @@
 # Ticket 027-d — Le client crée son compte par e-mail (C6) et ajoute son numéro depuis C7
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027

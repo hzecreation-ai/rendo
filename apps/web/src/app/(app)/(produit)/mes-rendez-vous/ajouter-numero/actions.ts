@@ -1,0 +1,77 @@
+"use server";
+
+import { getDb } from "@rdv/db";
+import {
+  CLIENT_PHONE_INPUT_MAX_LENGTH,
+  formatClientPhone,
+  parseClientPhone,
+  readWaAuthDailyCap,
+} from "@rdv/domain";
+import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { attachProvenPhoneDriver } from "../../../../../auth-code/attach-proven-phone";
+import { createAttachProvenPhoneServices } from "../../../../../auth-code/attach-proven-phone-services";
+import {
+  type WhatsAppCodeFormState,
+  parseWhatsAppCodeIntent,
+  runCodeStep,
+  sanitizeWhatsAppCodeState,
+} from "../../../../../auth-code/whatsapp-code-flow";
+import { getAuth } from "../../../../../auth/server";
+import {
+  CLIENT_ADD_PHONE_PATH,
+  CLIENT_APPOINTMENTS_AFTER_PHONE_ADDED_PATH,
+} from "../../../../../client-account/client-account-paths";
+import { requireClientAccountUser } from "../../../../../server/client-account-guard";
+import { clientIpFrom } from "../../../../../server/client-ip";
+import { rateLimitHashKey } from "../../../../../server/rate-limit";
+import { getAuthCodeWhatsAppClient } from "../../../../../server/whatsapp/auth-code-whatsapp-client";
+
+/** Texte d'un champ du formulaire, borné (rien d'énorme ne part vers la base ou les journaux). */
+function formText(formData: FormData, name: string, maxLength: number): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.slice(0, maxLength) : "";
+}
+
+/**
+ * Action du sous-écran « Ajouter votre numéro WhatsApp » de C7 (ticket 027-d, CA5). Même écran du code que C6, mais
+ * le moteur est `attachProvenPhone` : le numéro est posé sur le compte **de la session**, jamais sur un autre ;
+ * numéro prouvé par un autre compte → refus sans code. Interrupteur éteint : « introuvable » ; session perdue : C6,
+ * puis retour ici. Après le bon code : C7, avec le message vert (`?ajout=numero`).
+ */
+export async function addClientPhoneAction(
+  previous: WhatsAppCodeFormState,
+  formData: FormData,
+): Promise<WhatsAppCodeFormState> {
+  const user = await requireClientAccountUser(CLIENT_ADD_PHONE_PATH);
+  const requestHeaders = await headers();
+  const requestLocale = await getLocale();
+  const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
+
+  const services = createAttachProvenPhoneServices({
+    auth: getAuth(),
+    db: getDb(),
+    whatsApp: getAuthCodeWhatsAppClient(),
+    locale,
+    requestHeaders: new Headers(requestHeaders),
+    rateLimitHashKey: rateLimitHashKey(process.env),
+    dailyCap: readWaAuthDailyCap(process.env.WA_AUTH_DAILY_CAP),
+  });
+  const outcome = await runCodeStep(
+    sanitizeWhatsAppCodeState(previous, CLIENT_PHONE_INPUT_MAX_LENGTH),
+    {
+      intent: parseWhatsAppCodeIntent(formData.get("intent")),
+      phone: formText(formData, "phone", CLIENT_PHONE_INPUT_MAX_LENGTH),
+      code: formText(formData, "code", 32),
+      clientIp: clientIpFrom(requestHeaders),
+    },
+    attachProvenPhoneDriver(user.id, services),
+    // Numéro du client : la règle de la réservation (ticket 015), marocain ou étranger.
+    { parsePhone: parseClientPhone, formatPhone: formatClientPhone },
+  );
+
+  if (outcome.kind === "done") redirect(CLIENT_APPOINTMENTS_AFTER_PHONE_ADDED_PATH);
+  return outcome.state;
+}

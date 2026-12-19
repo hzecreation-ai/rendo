@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { maskPhoneNumber } from "@rdv/domain";
 import {
@@ -25,6 +25,10 @@ export interface FakeWhatsAppClientOptions {
    * `whatsAppOutboxFileName`), pour que les tests de bout en bout lisent le code de connexion (ticket 027-a).
    * **Seulement en test** : le fichier contient les variables du message, donc le code. Jamais posé en recette ni en
    * production.
+   *
+   * Ticket 027-d : un fichier `<chiffres du numéro>.fail` posé dans ce dossier, contenant un genre d'erreur
+   * (`NOT_ON_WHATSAPP`, `RATE_LIMITED`…), fait échouer chaque envoi à ce numéro (encadrés « pas de WhatsApp » et
+   * « envoi suspendu » de C6, vus de bout en bout).
    */
   outboxDirectory?: string;
 }
@@ -68,7 +72,7 @@ export class FakeWhatsAppClient implements WhatsAppClient {
   }
 
   async sendTemplate(message: WhatsAppTemplateMessage): Promise<WhatsAppSendResult> {
-    const failure = this.nextFailures.shift() ?? this.options.failWith;
+    const failure = this.nextFailures.shift() ?? this.outboxFailureFor(message.to) ?? this.options.failWith;
     if (failure === "TIMEOUT") {
       throw new WhatsAppSendError("UNAVAILABLE", "Délai d'attente dépassé (simulation).", {
         isTimeout: true,
@@ -96,6 +100,21 @@ export class FakeWhatsAppClient implements WhatsAppClient {
     return { messageId };
   }
 
+  /** Échec demandé pour ce numéro dans le dossier de dépôt (`<chiffres>.fail`), s'il y en a un. */
+  private outboxFailureFor(to: string): WhatsAppSendErrorKind | undefined {
+    if (!this.options.outboxDirectory) return undefined;
+    let kind: string;
+    try {
+      kind = readFileSync(
+        path.join(this.options.outboxDirectory, whatsAppFailureFileName(to)),
+        "utf8",
+      ).trim();
+    } catch {
+      return undefined;
+    }
+    return kind in SIMULATED_ERRORS ? (kind as WhatsAppSendErrorKind) : undefined;
+  }
+
   /** Dernier message envoyé à ce numéro, s'il y en a un. */
   lastMessageTo(to: string): FakeSentWhatsAppMessage | undefined {
     return this.sentMessages.findLast((message) => message.to === to);
@@ -105,4 +124,9 @@ export class FakeWhatsAppClient implements WhatsAppClient {
 /** Nom du fichier des messages d'un numéro, dans le dossier de dépôt du faux (`+212612345678` → `212612345678.jsonl`). */
 export function whatsAppOutboxFileName(to: string): string {
   return `${to.replace(/[^0-9]/g, "")}.jsonl`;
+}
+
+/** Nom du fichier qui fait échouer les envois à un numéro (`+212612345678` → `212612345678.fail`, ticket 027-d). */
+export function whatsAppFailureFileName(to: string): string {
+  return `${to.replace(/[^0-9]/g, "")}.fail`;
 }
