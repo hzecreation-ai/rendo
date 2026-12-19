@@ -1,6 +1,6 @@
 # Ticket 023 — Site installable : icône, plein écran, page hors ligne (PWA)
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #88)
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
