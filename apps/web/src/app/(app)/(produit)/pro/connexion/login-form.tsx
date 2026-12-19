@@ -1,8 +1,6 @@
 "use client";
 
-import { LOGIN_CODE_LENGTH, normalizeLoginCode } from "@rdv/domain";
 import {
-  type ClipboardEvent,
   type FormEvent,
   type FormEventHandler,
   useActionState,
@@ -16,6 +14,7 @@ import { Button } from "../../../../../components/ui/button";
 import { MailIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
 import { TextField } from "../../../../../components/ui/text-field";
+import { CodeField } from "../../../../../auth-code/code-field";
 import {
   INITIAL_LOGIN_STATE,
   type LoginBoxError,
@@ -146,18 +145,6 @@ export function LoginForm({
     setPendingIntent(intent as LoginIntent);
   };
 
-  // Code collé : « 482 915 », « 482-915 » ou en chiffres arabes deviennent 482915.
-  const handleCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault();
-    const input = event.currentTarget;
-    input.value = normalizeLoginCode(event.clipboardData.getData("text")).slice(0, LOGIN_CODE_LENGTH);
-  };
-  const handleCodeInput = (event: FormEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const normalized = normalizeLoginCode(input.value).slice(0, LOGIN_CODE_LENGTH);
-    if (normalized !== input.value) input.value = normalized;
-  };
-
   const boxError = state.error && BOX_ERRORS.includes(state.error as LoginBoxError) ? state.error : undefined;
   const fieldError = state.error && !boxError ? labels.errors[state.error] : undefined;
   const isSending = isPending && (pendingIntent === "send" || pendingIntent === "resend");
@@ -233,23 +220,15 @@ export function LoginForm({
             </Button>
           ) : (
             <>
-              <TextField
+              <CodeField
                 key={`code-${responseCount}`}
                 ref={codeRef}
                 id="pro-login-code"
                 name="code"
                 label={labels.codeLabel}
                 hint={labels.codeHint}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoCapitalize="off"
-                spellCheck={false}
-                textDirection="ltr"
                 defaultValue={state.code}
                 error={fieldError}
-                onPaste={handleCodePaste}
-                onInput={handleCodeInput}
-                inputClassName="max-w-[11em] text-[1.5em] tracking-[0.3em] tabular-nums"
               />
               <Button
                 ref={primaryRef}
