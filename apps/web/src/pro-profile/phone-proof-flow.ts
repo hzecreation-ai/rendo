@@ -277,6 +277,13 @@ async function runSecondStep(
       return { kind: "state", state: { values, errors: { phone: "phoneTaken" }, isSaveFailed: false } };
     case "emptyPhone":
       return { kind: "state", state: { values, errors: { phone: "phoneRequired" }, isSaveFailed: false } };
+    case "notMoroccanMobile":
+      return {
+        kind: "state",
+        state: { values, errors: { phone: "notMoroccanMobile" }, isSaveFailed: false },
+      };
+    // Erreurs propres au sous-écran « Connexion par WhatsApp » (ticket 040-c) : jamais rendues ici.
+    case "samePhone":
     case "invalidPhone":
     case "emptyCode":
     case "wrongCode":

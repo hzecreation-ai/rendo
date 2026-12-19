@@ -9,6 +9,7 @@ import {
   LANGUAGE_CHANGED_VALUE,
   SAVED_PARAM,
   SLOTS_SAVED_VALUE,
+  WHATSAPP_CHANGED_VALUE,
 } from "../pro-settings/settings-flow";
 
 /** Écran P1, connexion et inscription du professionnel (ADR 007, architecture partie 7.0). */
@@ -64,6 +65,15 @@ export const PRO_THEME_PATH = `${PRO_SETTINGS_PATH}/theme`;
 
 /** Écran « Notifications » (ticket 024), ouvert par sa ligne des Réglages. */
 export const PRO_NOTIFICATIONS_PATH = `${PRO_SETTINGS_PATH}/notifications`;
+
+/**
+ * Sous-écran « Connexion par WhatsApp » (ticket 040-c), ouvert par sa ligne des Réglages et par « Changer » de la
+ * carte « Pour vous connecter » de P11. Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` éteint : introuvable.
+ */
+export const PRO_WHATSAPP_LOGIN_PATH = `${PRO_SETTINGS_PATH}/whatsapp`;
+
+/** Retour aux Réglages après un changement de numéro : message `proSettings.whatsAppLogin.changed` en haut. */
+export const PRO_SETTINGS_AFTER_WHATSAPP_PATH = `${PRO_SETTINGS_PATH}?${SAVED_PARAM}=${WHATSAPP_CHANGED_VALUE}`;
 
 /** Réglages après un changement de langue : le titre prend le focus (maquette P9, critère 3). */
 export const PRO_SETTINGS_AFTER_LANGUAGE_PATH = `${PRO_SETTINGS_PATH}?${LANGUAGE_CHANGED_PARAM}=${LANGUAGE_CHANGED_VALUE}`;

@@ -28,6 +28,11 @@ describe("paramètres d'adresse des Réglages", () => {
     expect(settingsNoticeOf(["compte"])).toBe("accountSaved");
   });
 
+  it("montre le message du numéro changé pour « enregistre=whatsapp » (ticket 040-c)", () => {
+    expect(settingsNoticeOf("whatsapp")).toBe("phoneChanged");
+    expect(settingsNoticeOf(["whatsapp"])).toBe("phoneChanged");
+  });
+
   it("reconnaît l'arrivée après un changement de langue", () => {
     expect(isLanguageJustChanged("changee")).toBe(true);
     expect(isLanguageJustChanged(undefined)).toBe(false);

@@ -13,6 +13,7 @@ import {
   signIn,
   useOwnClientIp,
 } from "./helpers/pro-login";
+import { fillCodesCap } from "./helpers/codes-cap";
 import { LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
 
 // Ticket 034 : écran P11 « Votre compte » (maquette p11-votre-compte.md, décision 50) : corriger son nom affiché et
@@ -36,6 +37,7 @@ const TEXT = {
     loginTitle: "Pour vous connecter",
     loginEmail: "Adresse e-mail",
     loginPhone: "Numéro WhatsApp",
+    unverified: "Pas encore vérifié",
     loginPrivate: "Vos clients ne les voient pas.",
     accountRow: "Votre compte",
     accountLabel: (name: string) => new RegExp(`^${name} ?, votre compte$`),
@@ -59,6 +61,7 @@ const TEXT = {
     loginTitle: "لتسجيل دخولكم",
     loginEmail: "البريد الإلكتروني",
     loginPhone: "رقم واتساب",
+    unverified: "لم يتم التحقق منه بعد",
     loginPrivate: "لا يراهما زبائنكم.",
     accountRow: "حسابكم",
     accountLabel: (name: string) => new RegExp(`^${name} ?، حسابكم$`),
@@ -151,7 +154,11 @@ for (const locale of ["fr", "ar"] as const) {
       // Ce qui sert à se connecter : en lecture seule, de gauche à droite.
       const login = page.getByRole("region", { name: t.loginTitle });
       await expect(login.locator("dt")).toHaveText([t.loginEmail, t.loginPhone]);
-      await expect(login.locator("dd")).toHaveText([email, groupedPhone(phone)]);
+      await expect(login.locator("dd").first()).toHaveText(email);
+      await expect(login.locator("dd bdi")).toHaveText(groupedPhone(phone));
+      await expect(login.locator("dd bdi")).toHaveAttribute("dir", "ltr");
+      // Ticket 040-c : interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` éteint → le numéro seul, sans « Pas encore vérifié ».
+      await expect(login.locator("dd").nth(1)).toHaveText(groupedPhone(phone));
       await expect(login.locator("dd").first()).toHaveAttribute("dir", "ltr");
       await expect(login).toContainText(t.loginPrivate);
       await expect(login.locator("input, button, a")).toHaveCount(0);
@@ -644,4 +651,24 @@ test.describe("garde-fous du serveur de P11", () => {
     expect(posts).toBe(1);
     expect(storedProfile(slug)?.displayName).toBe("Nadia Deux Fois");
   });
+});
+
+// Ticket 040-c, CA4 bis (décision du chef de projet du 2026-12-19) : la mention ne paraît qu'avec l'interrupteur
+// allumé. Un numéro seulement déclaré n'arrive alors sur P11 que si les codes sont suspendus par le plafond général
+// (040-a, CA7 bis) : quatrième serveur des tests.
+test.describe("P11, numéro seulement déclaré, interrupteur allumé @pro-codes-paused", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : « Pas encore vérifié » à côté du numéro, sans lien « Changer »`, async ({
+      page,
+      baseURL,
+    }) => {
+      const t = TEXT[locale];
+      fillCodesCap();
+      const { phone } = await openAccount(page, { locale, baseURL });
+      const login = page.getByRole("region", { name: t.loginTitle });
+      await expect(login.locator("dd bdi")).toHaveText(groupedPhone(phone));
+      await expect(login.locator("dd").nth(1)).toContainText(t.unverified);
+      await expect(login.locator("input, button, a")).toHaveCount(0);
+    });
+  }
 });
