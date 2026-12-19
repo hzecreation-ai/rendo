@@ -25,6 +25,8 @@ describe("adresse de retour après la connexion du client", () => {
     "//exemple.com/mes-rendez-vous",
     "/mes-rendez-vous/\\exemple.com",
     "/mes-rendez-vous/../pro",
+    "/mes-rendez-vous/%2e%2e/pro",
+    "/mes-rendez-vous/%2E%2E/pro",
     "/mes-rendez-vous/\nabc",
     "/mes-rendez-vous/نص",
     `/mes-rendez-vous/${"a".repeat(300)}`,

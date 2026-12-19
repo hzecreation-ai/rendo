@@ -13,7 +13,8 @@ const CLIENT_RETURN_MAX_LENGTH = 300;
 /** Adresse de retour acceptée, ou `null`. */
 export function safeClientReturnPath(value: unknown): string | null {
   if (typeof value !== "string" || value.length > CLIENT_RETURN_MAX_LENGTH) return null;
-  if (value.includes("\\") || value.includes("/..")) return null;
+  // `%2e%2e` vaut « .. » pour le navigateur : refusé comme « /.. » (passe revue + QA du 2026-12-19).
+  if (value.includes("\\") || value.includes("/..") || /%2e/i.test(value)) return null;
   const pathname = value.split(/[?#]/)[0] ?? "";
   if (pathname !== CLIENT_HOME_PATH && !pathname.startsWith(`${CLIENT_HOME_PATH}/`)) return null;
   if (safeReturnPath(value) !== value) return null;
