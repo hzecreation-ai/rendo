@@ -1,6 +1,6 @@
 # BUG-020 — P1 : à 320 px avec la police à 200 %, le code à 6 chiffres ne tient pas dans son champ
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : corrigé — fusionné dans develop (19/12/2026, PR #96)
 - **Gravité** : mineure (le code reste saisissable, mais on ne voit pas tous les chiffres ; accessibilité de niveau « courant »)
 - **Trouvé le** : 19/12/2026, par la QA du ticket 027-a (signalé par le développeur, reproduit par un test)
 - **Tickets liés** : 008 (P1), 027-a (même défaut corrigé sur C6), 040-b (P1 passera à `authCode.*`)
