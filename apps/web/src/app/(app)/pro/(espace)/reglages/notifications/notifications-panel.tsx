@@ -200,7 +200,9 @@ export function NotificationsPanel({
   const isJustEnabled = shownNotice === "enabled";
 
   const example = (
-    <section aria-labelledby={EXAMPLE_ID} className={CARD_CLASSES}>
+    // Petit écran avec police agrandie (320 px, 200 %) : marges de la carte réduites, pour laisser au texte de
+    // l'exemple la place d'un mot entier, même avec les polices plus larges de Linux et d'Android.
+    <section aria-labelledby={EXAMPLE_ID} className={`${CARD_CLASSES} @max-[18em]/frame:p-2`}>
       <p id={EXAMPLE_ID} className="text-small font-semibold text-text-muted">
         {labels.example}
       </p>
@@ -431,7 +433,7 @@ function ExampleNotification({ labels }: { labels: NotificationsLabels }) {
       <div
         role="img"
         aria-label={labels.exampleAlt}
-        className="notification-example grid grid-cols-[minmax(0,1fr)] items-center @min-[15em]/notification:grid-cols-[minmax(0,1fr)_2.5rem] gap-x-2.5 gap-y-0.5 rounded-[1.125rem] px-3.5 py-3 text-[0.875rem] leading-snug"
+        className="notification-example grid grid-cols-[minmax(0,1fr)] items-center @min-[15em]/notification:grid-cols-[minmax(0,1fr)_2.5rem] gap-x-2.5 gap-y-0.5 rounded-[1.125rem] px-3.5 py-3 text-[0.875rem] leading-snug @max-[15em]/notification:px-2"
       >
         <span
           aria-hidden="true"

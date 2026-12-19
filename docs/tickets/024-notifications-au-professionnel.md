@@ -153,6 +153,12 @@ Notification Web Push au professionnel quand un **client** réserve, confirme ou
 - Branche mise à jour avec `develop` (tickets 025 et 037) ; conflits résolus dans `render.yaml`, `e2e/playwright.config.ts`, `docs/deploiement.md` (réglages des deux tickets gardés) et `docs/tests.md` (partie de develop d'abord, la nôtre renumérotée 7.45).
 - `pnpm check` vert (2 179 tests) ; e2e `notifications` et `reglages` (site reconstruit) : 164 réussis, 24 sautés, aucun échec. Captures « désactivées » et 320 px / 200 % refaites dans `docs/captures/024/`.
 
+### Corrections après la CI rouge de la PR #91 (19/12/2026)
+- **Exemple de notification à 320 px / 200 % sous Linux** : 4 lignes en CI (polices plus larges qu'en local). Le seuil n'est **pas** relâché : à cette taille, les marges de la carte « Exemple » passent de 1 à 0,5 rem (`@max-[18em]/frame:p-2`) et celles de l'exemple de 0,875 à 0,5 rem. Le texte a maintenant 190 px au lieu de 134 ; mesuré avec Verdana bold (plus large que les polices de la CI) : 3 lignes. Aspect inchangé à largeur normale.
+- **`site-installable` sur WebKit (« reliée au manifeste »)** : ce n'était pas une lenteur, la page `/pro/reglages` se **bloquait** (reproduit 6 fois sur 6 en local après `/pro`, `/pro/clients`, `/pro/lien`) : l'appel `navigator.serviceWorker.getRegistration()` de la ligne « Notifications », pendant que le service worker prend la main, figeait la page dans le WebKit des tests. Correction : l'abonnement n'est lu que si les notifications sont autorisées (`Notification.permission === "granted"`), seul cas où il peut servir ; 6 sur 6 réussis ensuite. Reste à regarder sur un vrai iPhone une fois les notifications autorisées.
+- **« Invalid Server Actions request » du journal de la CI** : attendus, sans lien avec le 024. La CI de `develop` (run 50492824377) en a autant (12) : ils viennent des tests qui envoient exprès des formulaires trafiqués ou sans JavaScript (par exemple `votre-compte.spec.ts`, « champs ajoutés au formulaire »). Les tests de `?retour=` ne font que des navigations GET.
+- `pnpm check` vert (2 179 tests) ; e2e `notifications`, `reglages` et `site-installable` (site reconstruit) : 204 réussis, 32 sautés, 0 échec.
+
 ## Revue + QA (19/12/2026)
 
 **Verdict : rouge** (à corriger). Le fond est solide : déclencheurs, contenu, sécurité de `retour=`, abonnements, service worker sans cache. Il reste un défaut visible : à 320 px avec la police à 200 %, l'exemple de notification de l'écran se coupe lettre par lettre (fr et ar).

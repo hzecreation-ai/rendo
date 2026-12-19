@@ -37,6 +37,10 @@ export function readDeviceBasics(): Omit<PushDeviceFacts, "isSubscribed"> {
 /** Abonnement de ce navigateur au site, s'il existe (sans rien inscrire). */
 export async function readCurrentSubscription(): Promise<PushSubscription | null> {
   if (!("serviceWorker" in navigator) || typeof PushManager === "undefined") return null;
+  // Sans autorisation, aucun abonnement ne peut servir : on ne demande rien au service worker. Évite aussi
+  // `getRegistration()` sur chaque page des Réglages : dans le WebKit des tests, cet appel, fait pendant que le
+  // service worker prend la main, bloquait la page (CI de la PR #91).
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return null;
   const registration = await navigator.serviceWorker.getRegistration(SERVICE_WORKER_SCOPE);
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
