@@ -1,6 +1,6 @@
 # Ticket 027-b — Le client retrouve tous ses rendez-vous (écran C7)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026) ; recette PO à faire
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -121,7 +121,66 @@ Fichiers : `apps/web/src/app/(app)/(produit)/mes-rendez-vous/` (layout, page, ac
 - `.env.local` absent de ce worktree : non nécessaire aux tests (ni lu ni créé).
 - Non vérifié : appareil réel (Android, iPhone), TalkBack/VoiceOver, mode sombre forcé ; l'état « erreur de lecture » n'a pas de test de bout en bout (base injoignable difficile à simuler) ; arabe à faire relire par une personne de langue maternelle.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** Isolation des données tenue partout (liste, détail, actions), C4 par jeton inchangé, règles d'affichage et textes conformes ; deux écarts avec la maquette à trancher par le PO (ci-dessous). Passe faite dans un worktree séparé (`qa/027-b`), diff relu : `136eecf..9827ad7` (la branche repose sur 027-a, PR #94, pas encore fusionnée).
+
+### Suite complète
+- `pnpm check` : vert, **2 357 tests** unitaires et d'intégration (2 351 du développeur + 6 ajoutés par la QA), lint, types, build.
+- `E2E_PORT=3801` : `mes-rendez-vous votre-rendez-vous rejoindre-la-visio compte-client-connexion` → **225 verts, 3 sautés** (les mêmes qu'avant), Chromium et WebKit, téléphone et ordinateur ; rejoué en entier après les ajouts de la QA : même résultat.
+
+### Critères d'acceptation
+- CA1 : ✅ e2e (à venir puis passés, chez trois pros, identité du produit) + captures relues (fr/ar, téléphone, ordinateur, 320 px à 200 %, vide).
+- CA2 : ✅ e2e et unitaire : nom, métier, jour, heure, mode, statut ; « Heures du Maroc (GMT) » une seule fois (`toHaveCount(1)`), absent quand la liste est vide ; nom lu complet ; statut = celui de C4 (`buildClientAppointmentView` partagé).
+- CA3 : ✅ e2e : chaque ligne ouvre C4 dans le thème de son pro (A, B, C), « Je confirme », « Oui, annuler », « Rejoindre la visio » → C5 ; accès par session et numéro prouvé, aucun jeton dans l'adresse.
+- CA4 : ✅ intégration + e2e : seulement les fiches reliées **et** au numéro prouvé ; autre client → 404 ; état vide.
+- CA5 : ✅ e2e : « Se déconnecter » sans confirmation → C6, C7 redemande la connexion.
+- CA6 : ✅ interrupteur éteint → 404 (e2e pour les pages, unitaire QA pour les actions) ; axe, fr et ar, Chromium et WebKit. ⚠️ Captures à valider par le porteur.
+
+### Isolation (priorité 1)
+- IDOR sur `/mes-rendez-vous/{id}` : 404 pour un autre compte, un id inconnu, un id mal formé (e2e + intégration). Actions serveur : l'id vient des arguments liés par la page, mais un appel forgé passe quand même par `forClientAccount(…).applyReply / createJoinVideoLink`, qui refait `findAppointment` avec l'utilisateur de la session → `NOT_FOUND` / `null`, rien d'écrit, **aucun lien créé** (vérifié par la QA).
+- Seul filtre : `client.userId = session` **et** `client.phoneE164 = numéro prouvé` **et** pro sans suppression en cours, identique pour liste, détail, réponse, visio et thème de la mise en page.
+- Numéro non prouvé (compte par e-mail, lien égaré) → rien, 404. Interrupteur éteint → 404 avant toute lecture. **Session expirée → C6 avec `?retour=`** (et non 404), comme le prévoient la fiche et l'avis de l'architecte (ADR 007, complément 1) : conforme.
+- Aucun lien `MANAGE` créé (le code n'en crée nulle part) ; `JOIN_VIDEO` : mêmes refus que C4 (sur place, annulé, fenêtre fermée) et même plafond de 30 liens par rendez-vous, partagé avec C4 par jeton (`FOR UPDATE`).
+
+### Non-régression de C4 (`/rdv/{jeton}`)
+✅ Extraction dans `ClientAppointmentScreen` relue ligne à ligne : contenu, messages, actions, `key={view.phase}`, `?annuler` et sélecteur de langue identiques ; seul ajout, `top` (absent sur `/rdv`). e2e `votre-rendez-vous` et `rejoindre-la-visio` verts (thèmes A, B, C, sans JavaScript, arabe).
+
+### Conditions de vérification
+- Identité du produit (C7) / thème du pro (C4) : ✅ ; police à 200 % et 320 px : ✅ (e2e + captures ; à 320 px / 200 %, les mots très longs se coupent en plein mot, « mathématiqu-es », accepté aux valeurs extrêmes) ; arabe de droite à gauche : ✅ (numéro de gauche à droite, chevrons retournés) ; hors ligne : encadré gris présent (lu, non testé en e2e sur C7) ; états vide ✅, chargement (barre commune) ✅, erreur : lu seulement ; 100 rendez-vous chez 5 pros : ✅ ; thème sombre : sans objet (pas de mode sombre dans l'identité validée).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun) — les actions serveur `mes-rendez-vous/[id]/actions.ts` n'avaient aucun test de leurs gardes (interrupteur, session, utilisateur de la session) : ajouté par la QA.
+
+Mineur :
+- `(produit)/mes-rendez-vous/page.tsx` : l'état « erreur de lecture » n'a ni « Votre compte » ni « Se déconnecter » ; conforme à la planche 7b, mais le client ne peut pas se déconnecter tant que la base ne répond pas. À voir avec le designer, rien à faire dans ce ticket.
+- `packages/db/src/access-links.ts:52-54` : commentaire mal recoupé (ligne courte « client) : crée un lien personnel pour ce »), sans effet.
+
+### Écarts avec la maquette, à trancher par le PO (non tranchés par la QA)
+1. **Pro en cours de suppression** : ses rendez-vous disparaissent tout de suite de C7 (comme C1, C4 par jeton, C5), alors que la maquette (partie 5, ligne « Rendez-vous d'un professionnel qui a supprimé son compte ») les montre « annulés par lui, puis disparus une fois ses données effacées ». Raison du développeur : aucune ligne ne doit mener à une page « introuvable ».
+2. **Année** : ajoutée quand ce n'est pas l'année en cours (« Vendredi 1 janvier 2027 », règle de P8 `formatClientDay`), la planche montrait « Lundi 4 janvier » sans année. Visible dès maintenant sur les captures (rendez-vous de janvier).
+
+### Petites corrections faites par la QA (commit séparé)
+- `apps/web/src/navigation/progress-link.tsx` : commentaire remis à 110 colonnes (deux lignes dépassaient).
+
+### Tests ajoutés par la QA
+- `client-account.int.test.ts` : « fiche reliée sans le numéro prouvé (lien égaré, compte sans numéro) : introuvable, aucune action » (liste, détail, réponse, visio, statut inchangé, aucun lien) ; le cas A/B vérifie en plus qu'aucun lien n'a été créé pour B.
+- `apps/web/src/app/(app)/mes-rendez-vous/[id]/actions.test.ts` (5 tests) : interrupteur éteint → 404 sans lecture ; sans session → C6 `?retour=` ; `forClientAccount` appelé avec l'utilisateur de la session et l'id lié (un id glissé dans le formulaire est ignoré) ; réponse inconnue → rien ; visio refusée ou cachée → retour sur C4, aucun lien.
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- Filtre `phoneE164: provenPhone` retiré de `ownedWhere` → 3 échecs (dont le test ajouté).
+- Filtre `deletionRequestedAt: null` retiré → 1 échec.
+- `applyReply` sans `findAppointment` (écriture par id nu) → 2 échecs (A/B et test ajouté).
+- « À venir » filtré par le début au lieu de la fin → 1 échec ; annulés exclus des « À venir » → 1 échec.
+- Interrupteur retiré de `requireClientAccountUser` → 1 échec ; garde de session retirée des deux actions → 4 échecs.
+- Disposition : `overflow-wrap`, grille d'une colonne sous 20 em et masquage des icônes retirés de C7, site reconstruit → les 4 tests « arabe, 320/1280 px et police à 200 % » échouent ; site reconstruit ensuite sans la mutation.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android du porteur, iPhone) ; TalkBack / VoiceOver réels ; état « erreur de lecture » et encadré hors ligne de C7 en e2e ; relecture de l'arabe par une personne de langue maternelle (demandée avant la fusion) ; captures pas encore validées par le porteur.
 
 ## Recette PO (JJ/MM/AAAA)
 

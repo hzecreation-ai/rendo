@@ -1282,6 +1282,20 @@ Fichiers : `apps/web/src/auth-code/whatsapp-code-flow.test.ts` (parcours sans ba
 
 Non couvert : vrai envoi par Meta (027-z) ; téléphone Android du porteur ; lecteur d'écran réel ; relecture native de l'arabe ; code de P1 à 320 px et 200 % : BUG-020 (test désactivé dans `pro-connexion.spec.ts`). Le champ du code de C6 est désormais testé (défilement mesuré, point collé au numéro).
 
+### C7 « Mes rendez-vous » et C4 depuis C7 (ticket 027-b)
+Commandes : `pnpm --filter @rdv/db test client-account.int.test.ts` ; `pnpm --filter @rdv/web test mes-rendez-vous` ; e2e `mes-rendez-vous` (deuxième serveur, `@client-account-on`) et non-régression de C4 : `votre-rendez-vous rejoindre-la-visio compte-client-connexion`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027b-01 | isolation (CA4) | A ne voit rien de B : liste, `findAppointment`, `applyReply` (NOT_FOUND, statut inchangé), `createJoinVideoLink` (null, **aucun lien créé**) ; fiche reliée d'un autre numéro ou compte sans numéro prouvé → rien ; numéro changé → l'ancienne fiche disparaît ; pro en suppression → disparaît | intégration (QA : cas « fiche reliée sans numéro prouvé » ajouté ; contre-épreuves : filtre du numéro retiré → 3 échecs ; filtre suppression retiré → 1 ; `applyReply` sans `findAppointment` → 2) |
+| T027b-02 | gardes des actions | interrupteur éteint → 404 sans lecture ; sans session → C6 `?retour=` ; `forClientAccount` avec l'utilisateur de la session et l'id lié (jamais un champ du formulaire) ; réponse inconnue → rien ; `VIDEO_VISIBLE` éteint → aucun lien | unitaire (QA, `actions.test.ts` ; contre-épreuves : interrupteur retiré de la garde → 1 échec ; garde retirée des actions → 4) |
+| T027b-03 | listes | « À venir » = fin après maintenant, annulés compris, du plus proche ; « Passés » du plus récent, 20 par 20 (`?n=`), focus sur la 21ᵉ ligne ; 100 rendez-vous chez 5 pros | intégration + e2e (contre-épreuves : « à venir » par le début → 1 échec ; annulés exclus → 1) |
+| T027b-04 | lignes (CA2) | statut de C4 ; annulé barré, « Annulé » jamais barré ; « Visio ouverte » seulement pendant la fenêtre, jamais annulé ni sur place ; fuseau dit une fois ; nom lu complet | unitaire + e2e |
+| T027b-05 | C4 depuis C7 (CA3) | thème du pro (A, B, C), mêmes actions que `/rdv/{jeton}`, autre client → 404, id mal formé → 404 | e2e |
+| T027b-06 | disposition | arabe, 320 et 1280 px, police à 200 %, axe | e2e (contre-épreuve : colonne étroite et `overflow-wrap` retirés → 4 échecs) |
+
+Non couvert : état « erreur de lecture » de C7 en e2e ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
