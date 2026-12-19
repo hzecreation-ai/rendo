@@ -96,6 +96,7 @@ export function WhatsAppCodeForm({
   phoneStepFooter = null,
   codeStepFooter = null,
   codeTitleLevel = 1,
+  isHidden = false,
 }: {
   action: WhatsAppCodeAction;
   labels: WhatsAppCodeLabels;
@@ -106,6 +107,8 @@ export function WhatsAppCodeForm({
   phoneStepFooter?: ReactNode;
   codeStepFooter?: ReactNode;
   codeTitleLevel?: 1 | 2;
+  /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
+  isHidden?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialWhatsAppCodeState(initialPhone));
   const [pendingIntent, setPendingIntent] = useState<WhatsAppCodeIntent>("send");
@@ -199,7 +202,7 @@ export function WhatsAppCodeForm({
       {state.step === "phone" ? (
         <>
           {phoneStepHeading}
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           <TextField
             key={`phone-${responseCount}`}
@@ -253,7 +256,7 @@ export function WhatsAppCodeForm({
             </span>
           </p>
           <input type="hidden" name="phone" value={state.phone} />
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {state.notice === "resent" ? <Message variant="success">{labels.resent}</Message> : null}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           {state.isCodeBlocked ? (

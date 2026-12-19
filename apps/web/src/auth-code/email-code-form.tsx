@@ -110,6 +110,7 @@ export function EmailCodeForm({
   idPrefix,
   hiddenFields = {},
   emailStepFooter = null,
+  isHidden = false,
 }: {
   action: EmailCodeAction;
   labels: EmailCodeLabels;
@@ -117,6 +118,8 @@ export function EmailCodeForm({
   idPrefix: string;
   hiddenFields?: Record<string, string>;
   emailStepFooter?: ReactNode;
+  /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
+  isHidden?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(
     useSendFailureSafeAction(action, toEmailCodeFailed),
@@ -207,7 +210,7 @@ export function EmailCodeForm({
       {state.step === "email" ? (
         <>
           {emailStepHeading}
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           <TextField
             key={`email-${responseCount}`}
@@ -253,7 +256,7 @@ export function EmailCodeForm({
             {labels.sentToAfter}
           </p>
           <input type="hidden" name="email" value={state.email} />
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {state.notice === "resent" ? <Message variant="success">{labels.resent}</Message> : null}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           {state.isCodeBlocked ? (

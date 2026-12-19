@@ -39,7 +39,7 @@ function formText(formData: FormData, name: string, maxLength: number): string {
  * Action du sous-écran « Ajouter votre numéro WhatsApp » de C7 (ticket 027-d, CA5). Même écran du code que C6, mais
  * le moteur est `attachProvenPhone` : le numéro est posé sur le compte **de la session**, jamais sur un autre ;
  * numéro prouvé par un autre compte → refus sans code. Interrupteur éteint : « introuvable » ; session perdue : C6,
- * puis retour ici. Après le bon code : C7, avec le message vert (`?ajout=numero`).
+ * puis retour ici. Après le bon code : C7, avec le message vert (`?fait=numero`).
  */
 export async function addClientPhoneAction(
   previous: WhatsAppCodeFormState,

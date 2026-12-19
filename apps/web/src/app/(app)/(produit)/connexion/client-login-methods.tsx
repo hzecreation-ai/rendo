@@ -125,6 +125,7 @@ export function ClientLoginMethods({
           initialPhone={initialPhone}
           hiddenFields={hiddenFields}
           phoneStepHeading={heading}
+          isHidden={method !== "whatsapp"}
           phoneStepFooter={toEmail(switchLabels.useEmail, <MailIcon className="size-[1.2em] flex-none" />)}
           codeStepFooter={toEmail(switchLabels.notReceivedUseEmail)}
         />
@@ -136,6 +137,7 @@ export function ClientLoginMethods({
           idPrefix="c6"
           hiddenFields={hiddenFields}
           emailStepHeading={heading}
+          isHidden={method !== "email"}
           emailStepFooter={
             <MethodSwitch
               href={methodPaths.whatsapp}

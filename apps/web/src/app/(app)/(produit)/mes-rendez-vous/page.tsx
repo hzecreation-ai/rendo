@@ -125,7 +125,7 @@ const NARROW_HIDDEN = "@max-[20em]/c7:hidden";
  * sous la liste).
  *
  * Ticket 027-d : un compte sans numéro prouvé (entré par e-mail) ne voit aucune liste, mais la carte « Ajoutez votre
- * numéro WhatsApp » et une seule action pleine, vers `/mes-rendez-vous/ajouter-numero`. Au retour (`?ajout=numero`),
+ * numéro WhatsApp » et une seule action pleine, vers `/mes-rendez-vous/ajouter-numero`. Au retour (`?fait=numero`),
  * message vert qui reçoit le focus (« Voici vos rendez-vous », ou « Aucun rendez-vous n'est encore lié… »).
  */
 export default async function ClientAppointmentsPage({ searchParams }: { searchParams: SearchParams }) {
