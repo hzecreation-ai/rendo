@@ -89,6 +89,21 @@ function storedPhone(email: string): string | null {
   return readJson<string | null>(`SELECT "phoneNumber" FROM "User" WHERE "email" = '${email}'`);
 }
 
+/** Numéro seulement déclaré sur P2 (`Professional.declaredPhoneE164`) du professionnel de cette adresse. */
+function declaredPhone(email: string): string | null {
+  return readJson<string | null>(
+    `SELECT p."declaredPhoneE164" FROM "Professional" p JOIN "User" u ON u."id" = p."userId" WHERE u."email" = '${email}'`,
+  );
+}
+
+/** Codes WhatsApp comptés (`WA_AUTH`) au nom du professionnel de cette adresse (040-a, CA8 : `requesterUserId`). */
+function proWaAuthCount(email: string): number {
+  return readJson<number>(
+    `SELECT count(*)::int FROM "UsageEvent" e JOIN "Professional" p ON p."id" = e."professionalId" ` +
+      `JOIN "User" u ON u."id" = p."userId" WHERE u."email" = '${email}' AND e."kind" = 'WA_AUTH'`,
+  );
+}
+
 /** Nouveau professionnel prêt, avec un numéro prouvé (ou seulement déclaré), dans cette langue, puis `path`. */
 async function openAs(
   page: Page,
@@ -151,6 +166,11 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
       page.on("pageerror", (error) => errors.push(error.message));
       const t = TEXT[locale];
       const { email, phone } = await openAs(page, { locale, baseURL });
+      // Reste d'une déclaration sur P2 à côté du numéro prouvé : effacée au bon code (`clearDeclaredPhone`).
+      runSql(
+        `UPDATE "Professional" SET "declaredPhoneE164" = '${phone}' ` +
+          `WHERE "userId" = (SELECT "id" FROM "User" WHERE "email" = '${email}');`,
+      );
 
       // P9 : la ligne, lue avec le numéro en entier, de gauche à droite.
       const row = ui.row(page, locale);
@@ -187,6 +207,8 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
       await ui.send(page, locale).click();
       await expect(page.getByRole("heading", { level: 2, name: t.codeTitle })).toBeFocused();
       await expect(page.locator("main")).toContainText(grouped(newPhone));
+      // Le code est compté au nom du professionnel (`requesterUserId`), pas comme celui d'un client.
+      expect(proWaAuthCount(email)).toBe(1);
       expect(await blockingAxeViolations(page)).toEqual([]);
       await page.getByLabel(t.codeLabel).fill(await readWhatsAppCode(newPhone));
       // L'ancien numéro reste celui du compte tant que le code n'est pas validé.
@@ -199,6 +221,7 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
       await expect(status).toBeFocused();
       await expect(ui.row(page, locale)).toContainText(grouped(newPhone));
       expect(storedPhone(email)).toBe(newPhone);
+      expect(declaredPhone(email)).toBeNull();
       expect(whatsAppMessagesTo(phone)).toEqual([]);
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
       expect(errors).toEqual([]);
