@@ -1,6 +1,6 @@
 # Ticket 055 — Un seul formulaire « adresse puis code e-mail »
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : aucun (suite de la revue + QA et de la recette PO du 027-e)
