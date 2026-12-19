@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { clientArrivalPath, clientLoginPathWithReturn, safeClientReturnPath } from "./client-return-path";
+import {
+  clientArrivalPath,
+  clientLoginMethodPath,
+  clientLoginPathWithReturn,
+  parseClientLoginMethod,
+  safeClientReturnPath,
+} from "./client-return-path";
 
 // Ticket 027-a (avis de l'architecte du 2026-12-19, partie 1) : `?retour=` limité à « Mes rendez-vous ».
 const C4_FROM_C7 = "/mes-rendez-vous/0b8f1c2e-1111-4222-8333-944455556666";
@@ -43,5 +49,24 @@ describe("adresse de retour après la connexion du client", () => {
     expect(clientArrivalPath(C4_FROM_C7)).toBe(C4_FROM_C7);
     expect(clientArrivalPath("//exemple.com")).toBe("/mes-rendez-vous");
     expect(clientArrivalPath(null)).toBe("/mes-rendez-vous");
+  });
+
+  it("ticket 027-d : `?moyen=email` est la seule valeur lue ; toute autre donne WhatsApp", () => {
+    expect(parseClientLoginMethod("email")).toBe("email");
+    for (const other of [undefined, null, "", "EMAIL", "whatsapp", ["email"], "sms"]) {
+      expect(parseClientLoginMethod(other)).toBe("whatsapp");
+    }
+  });
+
+  it("ticket 027-d : adresse de C6 pour un moyen, retour gardé s'il est accepté", () => {
+    expect(clientLoginMethodPath("whatsapp", null)).toBe("/connexion");
+    expect(clientLoginMethodPath("email", null)).toBe("/connexion?moyen=email");
+    expect(clientLoginMethodPath("email", C4_FROM_C7)).toBe(
+      `/connexion?moyen=email&retour=${encodeURIComponent(C4_FROM_C7)}`,
+    );
+    expect(clientLoginMethodPath("whatsapp", C4_FROM_C7)).toBe(
+      `/connexion?retour=${encodeURIComponent(C4_FROM_C7)}`,
+    );
+    expect(clientLoginMethodPath("email", "https://exemple.com")).toBe("/connexion?moyen=email");
   });
 });

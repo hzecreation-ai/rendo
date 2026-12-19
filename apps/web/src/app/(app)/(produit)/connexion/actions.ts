@@ -2,8 +2,10 @@
 
 import { getDb } from "@rdv/db";
 import {
+  type AuthCodeDelivery,
   CLIENT_PHONE_INPUT_MAX_LENGTH,
   formatClientPhone,
+  isAuthCodeDeliveryId,
   parseClientPhone,
   readWaAuthDailyCap,
 } from "@rdv/domain";
@@ -17,9 +19,18 @@ import {
   runWhatsAppCodeStep,
   sanitizeWhatsAppCodeState,
 } from "../../../../auth-code/whatsapp-code-flow";
+import { readWhatsAppCodeDelivery } from "../../../../auth-code/whatsapp-code-delivery";
 import { createWhatsAppCodeServices } from "../../../../auth-code/whatsapp-code-services";
 import { CLIENT_RETURN_PARAM, clientArrivalPath } from "../../../../auth/client-return-path";
-import { getAuth } from "../../../../auth/server";
+import {
+  LOGIN_EMAIL_INPUT_MAX_LENGTH,
+  type LoginFormState,
+  parseLoginIntent,
+  runLoginStep,
+  sanitizeLoginState,
+} from "../../../../auth/login-flow";
+import { createClientEmailLoginServices } from "../../../../auth/login-services";
+import { getAuth, getEmailSender } from "../../../../auth/server";
 import { clientIpFrom } from "../../../../server/client-ip";
 import { isClientAccountVisible } from "../../../../server/feature-flags";
 import { rateLimitHashKey } from "../../../../server/rate-limit";
@@ -68,4 +79,57 @@ export async function clientLoginAction(
 
   if (outcome.kind === "signed-in") redirect(clientArrivalPath(formData.get(CLIENT_RETURN_PARAM)));
   return outcome.state;
+}
+
+/**
+ * Action de C6 par e-mail (ticket 027-d, CA2) : même plugin et mêmes règles que P1 (ticket 008 : 6 chiffres,
+ * 5 minutes, 3 essais, limites par adresse et par adresse IP, compte créé à la première connexion, adresse en
+ * minuscules). Une adresse qui appartient déjà à un compte ouvre **ce** compte. Après le bon code : C7 (ou l'adresse
+ * `retour` si elle est une page du client), jamais l'espace du professionnel. Aucune fiche `Client` n'est reliée par
+ * l'adresse (CA3) : seul un numéro prouvé relie des fiches.
+ */
+export async function clientEmailLoginAction(
+  previous: LoginFormState,
+  formData: FormData,
+): Promise<LoginFormState> {
+  if (!isClientAccountVisible()) notFound();
+  const requestHeaders = await headers();
+  const requestLocale = await getLocale();
+  const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
+
+  const outcome = await runLoginStep(
+    sanitizeLoginState(previous),
+    {
+      intent: parseLoginIntent(formData.get("intent")),
+      email: formText(formData, "email", LOGIN_EMAIL_INPUT_MAX_LENGTH),
+      code: formText(formData, "code", 32),
+      clientIp: clientIpFrom(requestHeaders),
+    },
+    createClientEmailLoginServices(
+      {
+        auth: getAuth(),
+        db: getDb(),
+        emailSender: getEmailSender(),
+        locale,
+        requestHeaders: new Headers(requestHeaders),
+        rateLimitHashKey: rateLimitHashKey(process.env),
+      },
+      formData.get(CLIENT_RETURN_PARAM),
+    ),
+  );
+
+  if (outcome.kind === "redirect") redirect(outcome.path);
+  return outcome.state;
+}
+
+/**
+ * État de l'envoi du code (ticket 027-f, CA3), demandé par l'écran C6 toutes les 3 s pendant 30 s au plus. Reçoit
+ * l'identifiant opaque de l'envoi et ne rend qu'un état (`PENDING`, `DELIVERED`, `NO_WHATSAPP`, `FAILED`,
+ * `UNKNOWN`) : ni numéro, ni code. Un identifiant deviné ne montre donc rien de personnel. Interrupteur éteint :
+ * « introuvable », comme l'écran.
+ */
+export async function clientLoginDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
+  if (!isClientAccountVisible()) notFound();
+  if (!isAuthCodeDeliveryId(deliveryId)) return "UNKNOWN";
+  return readWhatsAppCodeDelivery(getDb(), deliveryId, new Date());
 }

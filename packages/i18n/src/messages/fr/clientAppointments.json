@@ -18,5 +18,23 @@
     "email": "Adresse e-mail",
     "both": "Vous pouvez vous connecter avec l'un ou l'autre."
   },
-  "logout": "Se déconnecter"
+  "logout": "Se déconnecter",
+  "noPhone": {
+    "title": "Ajoutez votre numéro WhatsApp",
+    "text": "Vos rendez-vous sont liés au numéro donné en réservant. Ajoutez-le pour les voir ici."
+  },
+  "addPhone": "Ajouter mon numéro WhatsApp",
+  "deleteAccount": "Supprimer mon compte",
+  "deleteConfirm": {
+    "question": "Supprimer votre compte ?",
+    "effect": "Votre compte et vos moyens de connexion seront effacés.",
+    "kept": "Vos rendez-vous restent chez chaque professionnel. Ceux à venir ne sont pas annulés, et leurs rappels WhatsApp partiront comme prévu.",
+    "askPro": "Pour les faire effacer, demandez-le à chaque professionnel.",
+    "yes": "Oui, supprimer mon compte",
+    "no": "Non, garder mon compte"
+  },
+  "deleting": "Suppression…",
+  "error": {
+    "deleteFailed": "Votre compte n'a pas pu être supprimé. Vérifiez votre connexion, puis réessayez."
+  }
 }

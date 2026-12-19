@@ -1,10 +1,11 @@
-import { type DbClient, recordWhatsAppAuthCodeSent } from "@rdv/db";
+import { type DbClient, recordAuthCodeMessage, recordWhatsAppAuthCodeSent } from "@rdv/db";
 import { WHATSAPP_LOGIN_CODE_TEMPLATE } from "@rdv/domain";
 import type { AppLocale } from "@rdv/i18n";
 import type { WhatsAppClient } from "@rdv/integrations";
 import { isAPIError } from "better-auth/api";
 import { type Auth, DELETION_IN_PROGRESS_CODE, issuePhoneLoginCode } from "../auth/auth";
 import { consumeRateLimit } from "../server/rate-limit";
+import { authCodePhoneKey, isLastCodeNotOnWhatsApp } from "./whatsapp-code-delivery";
 import type { WhatsAppCodeServices, WhatsAppCodeVerifyResult } from "./whatsapp-code-flow";
 
 export interface WhatsAppCodeServiceDependencies {
@@ -65,15 +66,34 @@ export function createWhatsAppCodeServices(deps: WhatsAppCodeServiceDependencies
         bodyVariables: [code],
         urlButton: { index: 0, value: code },
       });
+      const sentAt = now();
       try {
-        await recordWhatsAppAuthCodeSent(deps.db, { phoneE164, messageId, occurredAt: now() });
+        await recordWhatsAppAuthCodeSent(deps.db, { phoneE164, messageId, occurredAt: sentAt });
       } catch (error) {
         // Le code est parti : ne pas le faire redemander pour un comptage manqué.
         log("Code WhatsApp envoyé mais non compté (UsageEvent).", {
           error: error instanceof Error ? error.name : "inconnue",
         });
       }
+      // Ticket 027-f, CA1 : l'état de l'envoi, pour le webhook et l'écran (empreinte du numéro seulement).
+      try {
+        const deliveryId = await recordAuthCodeMessage(deps.db, {
+          waMessageId: messageId,
+          phoneKey: authCodePhoneKey(deps.rateLimitHashKey, phoneE164),
+          sentAt,
+        });
+        return { deliveryId };
+      } catch (error) {
+        // Même règle : le code est parti ; l'écran ne pourra simplement pas dire s'il a été remis.
+        log("Code WhatsApp envoyé mais état d'envoi non noté (AuthCodeMessage).", {
+          error: error instanceof Error ? error.name : "inconnue",
+        });
+        return {};
+      }
     },
+
+    isLastCodeNotOnWhatsApp: (phoneE164) =>
+      isLastCodeNotOnWhatsApp(deps.db, authCodePhoneKey(deps.rateLimitHashKey, phoneE164), now()),
 
     async verifyCode(phoneE164, code) {
       try {

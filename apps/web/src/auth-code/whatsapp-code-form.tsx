@@ -1,8 +1,7 @@
 "use client";
 
-import { CLIENT_PHONE_INPUT_MAX_LENGTH, LOGIN_CODE_LENGTH, normalizeLoginCode } from "@rdv/domain";
+import { type AuthCodeDelivery, CLIENT_PHONE_INPUT_MAX_LENGTH, LOGIN_CODE_LENGTH } from "@rdv/domain";
 import {
-  type ClipboardEvent,
   type FormEvent,
   type FormEventHandler,
   type ReactNode,
@@ -15,6 +14,8 @@ import {
 import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
 import { TextField } from "../components/ui/text-field";
+import { CodeField } from "./code-field";
+import { startDeliveryPolling } from "./delivery-polling";
 import {
   WHATSAPP_CODE_BOX_ERRORS,
   type WhatsAppCodeBoxError,
@@ -53,6 +54,46 @@ export type WhatsAppCodeAction = (
   formData: FormData,
 ) => Promise<WhatsAppCodeFormState>;
 
+/**
+ * Action serveur qui rend l'état d'un envoi (ticket 027-f, CA3) à partir de son identifiant opaque : un état,
+ * jamais le numéro. Propre à chaque écran (elle relit son interrupteur).
+ */
+export type WhatsAppCodeDeliveryAction = (deliveryId: string) => Promise<AuthCodeDelivery>;
+
+/** Encadré à montrer après un échec signalé par Meta après coup (maquette C6 : 4g ou 4h). */
+function deliveryErrorOf(delivery: AuthCodeDelivery): WhatsAppCodeBoxError | undefined {
+  if (delivery === "NO_WHATSAPP") return "noWhatsApp";
+  if (delivery === "FAILED") return "sendFailed";
+  return undefined;
+}
+
+/**
+ * Ticket 027-f, CA3 : au second temps, demande l'état de l'envoi toutes les 3 s pendant 30 s au plus, et s'arrête dès
+ * une réponse définitive (remis, lu, échec, inconnu). Réseau coupé ou erreur : arrêt sans message (le lien vers
+ * l'e-mail et « Recevoir un nouveau code » restent les sorties). Rend l'encadré à montrer pour cet envoi.
+ */
+function useDeliveryError(
+  deliveryId: string | undefined,
+  checkDelivery: WhatsAppCodeDeliveryAction | undefined,
+): WhatsAppCodeBoxError | undefined {
+  const [found, setFound] = useState<{ deliveryId: string; error: WhatsAppCodeBoxError } | null>(null);
+  useEffect(() => {
+    if (!deliveryId || !checkDelivery) return;
+    return startDeliveryPolling({
+      check: () => checkDelivery(deliveryId),
+      onFinal: (delivery) => {
+        const error = deliveryErrorOf(delivery);
+        if (error) setFound({ deliveryId, error });
+      },
+      isOnline: () => navigator.onLine,
+      now: () => Date.now(),
+      schedule: (run, delayMs) => window.setTimeout(run, delayMs),
+      cancel: (handle) => window.clearTimeout(handle as number),
+    });
+  }, [deliveryId, checkDelivery]);
+  return found && found.deliveryId === deliveryId ? found.error : undefined;
+}
+
 /** Le navigateur se croit-il en ligne ? (suivi des événements `online` / `offline`). */
 function subscribeToNetwork(onChange: () => void): () => void {
   window.addEventListener("online", onChange);
@@ -71,6 +112,10 @@ const TITLE_CLASSES =
   "font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] " +
   "focus-visible:outline-offset-4";
 
+const SUBTITLE_CLASSES =
+  "font-heading text-subtitle leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] " +
+  "focus-visible:outline-offset-4";
+
 /**
  * Écran du code reçu sur WhatsApp (ticket 027-a ; maquette `c6-compte-client.md`, états 1a, 1b, 4a à 4i), commun à
  * C6 et aux écrans qui le reprendront (027-d, fiche 040) : premier temps, le numéro ; second temps, le code. Tout
@@ -78,6 +123,10 @@ const TITLE_CLASSES =
  * ligne » et l'état « envoi en cours » (un second appui n'envoie rien).
  *
  * `phoneStepHeading` : titre et phrase du premier temps, propres à l'écran (le second temps a le titre commun).
+ * Ticket 027-d : `phoneStepFooter` (sous le bouton du premier temps) et `codeStepFooter` (après les liens du second
+ * temps) reçoivent ce qui est propre à l'écran, par exemple le passage à l'e-mail de C6 ; `codeTitleLevel` vaut 2
+ * quand l'écran a déjà son titre (`h1` de la barre d'un sous-écran de C7).
+ * `checkDelivery` : action qui rend l'état de l'envoi (ticket 027-f) ; sans elle, l'écran ne le demande pas.
  */
 export function WhatsAppCodeForm({
   action,
@@ -86,13 +135,24 @@ export function WhatsAppCodeForm({
   initialPhone,
   idPrefix,
   hiddenFields = {},
+  phoneStepFooter = null,
+  codeStepFooter = null,
+  codeTitleLevel = 1,
+  isHidden = false,
+  checkDelivery,
 }: {
   action: WhatsAppCodeAction;
+  checkDelivery?: WhatsAppCodeDeliveryAction;
   labels: WhatsAppCodeLabels;
   phoneStepHeading: ReactNode;
   initialPhone: string;
   idPrefix: string;
   hiddenFields?: Record<string, string>;
+  phoneStepFooter?: ReactNode;
+  codeStepFooter?: ReactNode;
+  codeTitleLevel?: 1 | 2;
+  /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
+  isHidden?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialWhatsAppCodeState(initialPhone));
   const [pendingIntent, setPendingIntent] = useState<WhatsAppCodeIntent>("send");
@@ -152,23 +212,14 @@ export function WhatsAppCodeForm({
     setPendingIntent(intent as WhatsAppCodeIntent);
   };
 
-  // Code collé : « 482 915 », « 482-915 » ou en chiffres arabes deviennent 482915.
-  const handleCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault();
-    const input = event.currentTarget;
-    input.value = normalizeLoginCode(event.clipboardData.getData("text")).slice(0, LOGIN_CODE_LENGTH);
-  };
-  const handleCodeInput = (event: FormEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const normalized = normalizeLoginCode(input.value).slice(0, LOGIN_CODE_LENGTH);
-    if (normalized !== input.value) input.value = normalized;
-  };
-
-  const boxError =
+  const deliveryError = useDeliveryError(state.step === "code" ? state.deliveryId : undefined, checkDelivery);
+  const stateBoxError =
     state.error && WHATSAPP_CODE_BOX_ERRORS.includes(state.error as WhatsAppCodeBoxError)
       ? state.error
       : undefined;
-  const fieldError = state.error && !boxError ? labels.errors[state.error] : undefined;
+  // Un seul encadré : la dernière réponse du serveur l'emporte sur l'état demandé après coup.
+  const boxError = stateBoxError ?? deliveryError;
+  const fieldError = state.error && !stateBoxError ? labels.errors[state.error] : undefined;
   const isSending = isPending && (pendingIntent === "send" || pendingIntent === "resend");
   const isSigningIn = isPending && pendingIntent === "verify";
   const ids = {
@@ -186,7 +237,7 @@ export function WhatsAppCodeForm({
       {state.step === "phone" ? (
         <>
           {phoneStepHeading}
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           <TextField
             key={`phone-${responseCount}`}
@@ -216,12 +267,19 @@ export function WhatsAppCodeForm({
           >
             {labels.send}
           </Button>
+          {phoneStepFooter}
         </>
       ) : (
         <>
-          <h1 ref={titleRef} id={ids.title} tabIndex={-1} className={TITLE_CLASSES}>
-            {labels.codeTitle}
-          </h1>
+          {codeTitleLevel === 1 ? (
+            <h1 ref={titleRef} id={ids.title} tabIndex={-1} className={TITLE_CLASSES}>
+              {labels.codeTitle}
+            </h1>
+          ) : (
+            <h2 ref={titleRef} id={ids.title} tabIndex={-1} className={SUBTITLE_CLASSES}>
+              {labels.codeTitle}
+            </h2>
+          )}
           <p id={ids.sentTo} className="text-text-muted">
             {labels.sentToBefore}
             {/* Numéro et ponctuation finale d'un seul tenant : le point ne part jamais seul à la ligne (QA 027-a). */}
@@ -233,7 +291,7 @@ export function WhatsAppCodeForm({
             </span>
           </p>
           <input type="hidden" name="phone" value={state.phone} />
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {state.notice === "resent" ? <Message variant="success">{labels.resent}</Message> : null}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           {state.isCodeBlocked ? (
@@ -250,27 +308,17 @@ export function WhatsAppCodeForm({
             </Button>
           ) : (
             <>
-              <TextField
+              <CodeField
                 key={`code-${responseCount}`}
                 ref={codeRef}
                 id={ids.code}
                 name="code"
                 label={labels.codeLabel}
                 hint={labels.codeHint}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoCapitalize="off"
-                spellCheck={false}
                 enterKeyHint="go"
-                textDirection="ltr"
                 maxLength={LOGIN_CODE_LENGTH}
                 defaultValue={state.code}
                 error={fieldError}
-                onPaste={handleCodePaste}
-                onInput={handleCodeInput}
-                // Taille et espacement bornés par la largeur de l'écran : les 6 chiffres tiennent à 320 px avec la police à
-                // 200 % (QA 027-a), sans changer l'aspect ailleurs.
-                inputClassName="max-w-[11em] text-[min(1.5em,8.5vw)] tracking-[min(0.3em,1.5vw)] tabular-nums"
               />
               <Button
                 ref={primaryRef}
@@ -306,6 +354,7 @@ export function WhatsAppCodeForm({
             >
               {labels.changePhone}
             </button>
+            {codeStepFooter}
           </div>
         </>
       )}

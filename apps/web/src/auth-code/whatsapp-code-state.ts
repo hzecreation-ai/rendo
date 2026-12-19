@@ -3,8 +3,11 @@
  * navigateur (`whatsapp-code-form.tsx`) comme par le parcours (`whatsapp-code-flow.ts`).
  */
 
-/** Erreurs affichées sous un champ. */
-export type WhatsAppCodeFieldError = "emptyPhone" | "invalidPhone" | "emptyCode" | "wrongCode";
+/**
+ * Erreurs affichées sous un champ. `phoneTaken` : numéro déjà prouvé par un autre compte, quand on ajoute son numéro
+ * (`attachProvenPhone`, ticket 027-d ; maquette C7, état 2d) ; jamais à la connexion.
+ */
+export type WhatsAppCodeFieldError = "emptyPhone" | "invalidPhone" | "emptyCode" | "wrongCode" | "phoneTaken";
 
 /** Erreurs affichées en encadré. */
 export type WhatsAppCodeBoxError =
@@ -12,7 +15,10 @@ export type WhatsAppCodeBoxError =
   | "tooManyAttempts"
   | "tooManyRequests"
   | "sendFailed"
-  /** Meta refuse tout de suite l'envoi : le numéro n'a pas WhatsApp (131026). Le cas « après coup » est le 027-f. */
+  /**
+   * Le numéro n'a pas WhatsApp (131026) : Meta refuse tout de suite l'envoi (027-a), le signale après coup par le
+   * webhook (027-f, demande de l'état par l'écran), ou l'a signalé pour le dernier code de ce numéro (027-f, CA4).
+   */
   | "noWhatsApp"
   /** Plafond général des codes atteint (ou limite d'envoi de Meta) : `authCode.error.codesPaused…` (S-072). */
   | "codesPaused"
@@ -48,6 +54,11 @@ export interface WhatsAppCodeFormState {
   error?: WhatsAppCodeError;
   /** « Nous vous avons envoyé un nouveau code. » */
   notice?: "resent";
+  /**
+   * Identifiant opaque du dernier envoi accepté par Meta (ticket 027-f, `AuthCodeMessage.id`) : l'écran s'en sert
+   * pour demander l'état de l'envoi. Il ne donne accès qu'à cet état, jamais au numéro.
+   */
+  deliveryId?: string;
 }
 
 export function initialWhatsAppCodeState(phone = ""): WhatsAppCodeFormState {
