@@ -38,10 +38,19 @@ Le site peut être ajouté à l'écran d'accueil (Android et iPhone) avec son ic
 - [x] Réseau lent
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `manifest.name` / `manifest.shortName` | à fixer par le PO (dépend du nom du produit) | ☐ |
-| `offline.title` / `offline.body` / `offline.retry` | à fixer par le PO (fr, ar) | ☐ |
+Fixés par le PO le 2026-12-19 (`docs/revues/2026-12-19-maquettes-etape-8-po.md`). Ils remplacent la partie 9 de la maquette `site-installable.md`. Arabe : **relecture native à faire avant la fusion** ; « Wi-Fi » isolé. Les textes de la page hors ligne sont tirés des fichiers de traduction au moment de la fabrication du site (page gardée hors ligne, les deux langues sur la même page).
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `manifest.name` / `manifest.shortName` | Rendo | — (un seul manifeste, en français ; le nom est le même partout, décision 29) | ☑ 2026-12-19 |
+| `manifest.description` | Vos rendez-vous clients en un seul endroit. | — (manifeste en français seulement) | ☑ 2026-12-19 |
+| `offline.pageTitle` (onglet) | Hors ligne · غير متصل — Rendo | (la même) | ☑ 2026-12-19 |
+| `offline.title` | Pas de connexion internet | لا يوجد اتصال بالإنترنت | ☑ 2026-12-19 |
+| `offline.body` | Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles. | تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحقّقوا من الـ Wi-Fi أو من بيانات الهاتف. | ☑ 2026-12-19 |
+| `offline.auto` | Elle s'ouvrira toute seule quand la connexion reviendra. | ستُفتح تلقائيًا عند عودة الاتصال. | ☑ 2026-12-19 |
+| `offline.retry` | Réessayer | إعادة المحاولة | ☑ 2026-12-19 |
+| `offline.retrying` | Nouvel essai… | محاولة جديدة… | ☑ 2026-12-19 |
+| `offline.stillOffline` | Toujours pas de connexion. Réessayez dans un instant. | لا يزال الاتصال مقطوعًا. أعيدوا المحاولة بعد قليل. | ☑ 2026-12-19 |
 
 ## Hors périmètre
 - Données disponibles hors ligne (exclu, partie 5.3).
@@ -51,6 +60,8 @@ Le site peut être ajouté à l'écran d'accueil (Android et iPhone) avec son ic
 Aucune.
 
 ## Décisions
+- 2026-12-19, architecte (`docs/revues/2026-12-19-maquettes-etape-8-architecte.md`, partie 2 ; ADR 009 proposée) : `display: standalone` confirmé ; manifeste servi par `/manifest.webmanifest` (gestionnaire de route), `id`/`start_url` `/pro`, `scope` `/`, relié seulement sur `/`, `/ar`, P1 et `/pro/…` (jamais sur C1 à C7 ni les pages communes) ; service worker `/sw.js` **sans aucun cache**, la page hors ligne étant écrite dans son code à la fabrication (aussi servie à `/hors-ligne` pour les tests) ; « Réessayer » = `HEAD /hors-ligne` sans cache ; CA4 sans Lighthouse (catégorie PWA retirée) : test du manifeste, onglet Application de Chrome et téléphone.
+- 2026-12-19, PO (`docs/revues/2026-12-19-maquettes-etape-8-po.md`) : textes fixés. Page hors ligne à l'identité du produit, en français et en arabe sur la même page (S-066), sous réserve de la réponse du porteur à la question 1. Manifeste unique, en français (le nom « Rendo » est le même dans les deux langues). Aucune invitation à installer (hors périmètre, confirmé).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

@@ -41,7 +41,7 @@
 ## Textes exacts
 | Clé | Texte | Relu PO |
 |---|---|---|
-| Nom de l'appli (sous l'icône) | à fixer par le PO (dépend du nom du produit) | ☐ |
+| Nom de l'appli (sous l'icône) | Rendo (en français comme en arabe, décision 29 ; identique à `manifest.shortName`, ticket 023) | ☑ 2026-12-19 |
 
 ## Hors périmètre
 - Publication sur le Play Store (ticket 026) ; App Store (exclu en V1, décision 17.2).
@@ -50,6 +50,7 @@
 Aucune.
 
 ## Décisions
+- 2026-12-19, architecte (`docs/revues/2026-12-19-maquettes-etape-8-architecte.md`, partie 2.3 ; ADR 009 proposée) : identifiant de l'appli `ma.rendo.app` (constante, définitif après la première publication) ; `assetlinks.json` lit une liste d'empreintes SHA-256 séparées par des virgules dans le réglage `ANDROID_CERT_SHA256` (validées, 404 si absent ou invalide) ; Bubblewrap : `startUrl` `/pro`, `display` `standalone`, couleurs `#F6F1E9`, `enableNotifications: true` ; JDK 17 exactement, build-tools 36.1.0, Android 36 (essai 006).
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
