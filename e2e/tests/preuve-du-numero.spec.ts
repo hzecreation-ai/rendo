@@ -206,3 +206,92 @@ test.describe("P2, codes suspendus par le plafond général @pro-codes-paused", 
     });
   }
 });
+
+// Revue + QA du 19/12/2026 : garde-fous de l'adresse de retour (CA5), second temps sans JavaScript, double appui.
+test.describe("P2, garde-fous de la preuve du numéro (revue + QA) @pro-whatsapp-on", () => {
+  test("en-tête interne envoyé par le navigateur : remplacé par le relais, l'adresse réelle est gardée", async ({
+    page,
+  }) => {
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-qa-${uniqueMobile().slice(1)}`);
+    for (const forged of ["/pro/reglages", "//evil.example/x", "https://evil.example/x"]) {
+      const response = await page.request.get("/pro/clients", {
+        headers: {
+          "x-rdv-pro-request-path": forged,
+          "x-middleware-request-x-rdv-pro-request-path": forged,
+          "x-middleware-override-headers": "x-rdv-pro-request-path",
+        },
+        maxRedirects: 0,
+      });
+      expect(response.status()).toBe(307);
+      expect(response.headers().location).toBe("/pro/profil?retour=%2Fpro%2Fclients");
+    }
+  });
+
+  test("adresse de retour hors de l'espace (requête ou champ caché modifié) : jamais suivie", async ({
+    page,
+    baseURL,
+  }) => {
+    const email = await signIn(page);
+    const phone = uniqueMobile();
+    createProfessionalProfile(email, "CLAY", `e2e-qa-${phone.slice(1)}`, phone);
+    for (const evil of [
+      "https://evil.example/x",
+      "//evil.example/x",
+      "/pro/..//evil.example",
+      "/\\evil.example",
+    ]) {
+      await page.goto(`/pro/profil?retour=${encodeURIComponent(evil)}`);
+      await expect(page.locator("input[name=retour]")).toHaveCount(0);
+    }
+    await page.goto("/pro/clients");
+    await expect(page).toHaveURL(/\/pro\/profil\?retour=%2Fpro%2Fclients$/);
+    await page.getByRole("button", { name: TEXTS.fr.continue }).click();
+    await page.getByLabel(TEXTS.fr.code).fill(await readWhatsAppCode(phone));
+    // Champ caché modifié dans le navigateur avant le bon code : l'action le refuse, retour à l'agenda.
+    await page.locator("input[name=retour]").evaluate((input: HTMLInputElement) => {
+      input.value = "//evil.example/x";
+    });
+    await page.getByRole("button", { name: TEXTS.fr.continue }).click();
+    await expect(page).toHaveURL(new RegExp(`^${baseURL}/pro$`));
+  });
+
+  test("sans JavaScript : premier temps, code, puis « Vos créneaux »", async ({ page, browser, baseURL }) => {
+    const email = await signIn(page);
+    const storageState = await page.context().storageState();
+    const context = await browser.newContext({ storageState, javaScriptEnabled: false, baseURL });
+    try {
+      const noScript = await context.newPage();
+      await useOwnClientIp(noScript);
+      await noScript.goto("/pro/profil");
+      const phone = uniqueMobile();
+      await fillFirstStep(noScript, "fr", typed(phone));
+      await expect(noScript.getByRole("heading", { level: 1, name: TEXTS.fr.codeTitle })).toBeVisible();
+      await noScript.getByLabel(TEXTS.fr.code).fill(await readWhatsAppCode(phone));
+      await noScript.getByRole("button", { name: TEXTS.fr.continue }).click();
+      await expect(noScript).toHaveURL(/\/pro\/creneaux$/);
+      expect(
+        readJson<string>(
+          `SELECT "phoneNumber" FROM "User" WHERE "email" = '${email}' AND "phoneNumberVerified"`,
+        ),
+      ).toBe(phone);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("« Continuer » appuyé deux fois sur réseau lent : un seul code envoyé", async ({ page }) => {
+    await signIn(page);
+    await page.route("**/pro/profil**", async (route) => {
+      if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    const phone = uniqueMobile();
+    await page.getByLabel(TEXTS.fr.name, { exact: true }).fill("Nadia Tazi");
+    await page.getByLabel(TEXTS.fr.phone).fill(typed(phone));
+    await page.getByRole("button", { name: TEXTS.fr.continue }).dblclick();
+    await expect(page.getByRole("heading", { level: 1, name: TEXTS.fr.codeTitle })).toBeVisible();
+    await page.waitForTimeout(2000);
+    expect(whatsAppMessagesTo(phone)).toHaveLength(1);
+  });
+});
