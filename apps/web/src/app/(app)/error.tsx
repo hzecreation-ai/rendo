@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { FocusedTitle } from "../../components/focused-title";
 import { ThemeScope } from "../../components/theme-scope";
 import { Button } from "../../components/ui/button";
 
@@ -16,13 +16,6 @@ import { Button } from "../../components/ui/button";
 export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   const t = useTranslations("errorPage");
   const tCommon = useTranslations("common");
-  const titleRef = useRef<HTMLHeadingElement>(null);
-
-  // Le titre prend le focus : le lecteur d'écran annonce que la page a changé.
-  useEffect(() => {
-    titleRef.current?.focus();
-  }, []);
-
   return (
     <ThemeScope theme="brand" className="flex min-h-dvh flex-col [overflow-wrap:anywhere]">
       <title>{t("metaTitle")}</title>
@@ -30,13 +23,11 @@ export default function ErrorPage({ retry }: { error: unknown; retry: () => void
         data-error-page=""
         className="flex flex-1 flex-col items-center justify-center gap-4 px-5 py-10 text-center min-[56em]:px-10"
       >
-        <h1
-          ref={titleRef}
-          tabIndex={-1}
-          className="font-heading text-[1.625rem] leading-tight font-semibold hyphens-auto min-[56em]:text-[2.125rem]"
-        >
+        {/* Le titre prend le focus à l'arrivée (le lecteur d'écran annonce que la page a changé), sans cadre tant
+            qu'on n'utilise pas le clavier. Tailles communes du design (`text-title`, `text-title-lg`). */}
+        <FocusedTitle className="font-heading text-title leading-tight font-semibold hyphens-auto min-[56em]:text-title-lg">
           {t("title")}
-        </h1>
+        </FocusedTitle>
         <p className="max-w-[32ch] text-text-muted">{t("text")}</p>
         <Button type="button" onClick={() => retry()} className="mt-2">
           {tCommon("retry")}
