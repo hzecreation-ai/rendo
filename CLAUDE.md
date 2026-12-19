@@ -129,7 +129,7 @@ Et aussi : **rien en dehors du périmètre de la première version** sans décis
 - Phrases courtes, mots simples, pas de jargon.
 - Détail ensuite dans `docs/design/principes.md`.
 
-Avec le porteur (et non dans le produit) : français simple, sans jargon, tutoiement. Si un terme technique est inévitable, l'expliquer en une phrase.
+Avec le porteur (et non dans le produit) : en français, tutoiement, vocabulaire technique direct sans vulgariser : il est développeur fullstack (précisé par lui le 2026-12-19).
 
 ## Domaine métier et niveau de risque
 Prise de rendez-vous et visio pour les professionnels de service au Maroc (profs particuliers, coachs, thérapeutes, consultants, etc.), avec les usages locaux : WhatsApp, paiement en espèces, français, arabe et darija. Références : `docs/etude-marche.md` et les notes de `research_notes/`.
