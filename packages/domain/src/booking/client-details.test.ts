@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  isClientPhoneInputEmpty,
   CLIENT_NAME_MAX_LENGTH,
   CLIENT_PHONE_INITIAL_VALUE,
   checkClientName,
   normalizeClientName,
 } from "./client-details";
-import { formatClientPhone, parseClientPhone } from "./client-phone";
+import { formatClientPhone, isMoroccanE164, parseClientPhone } from "./client-phone";
 
 describe("nom du client sur C2 (ticket 015, CA1 ter)", () => {
   it("est obligatoire, nettoyé, et compte au plus 60 caractères", () => {
@@ -134,5 +135,21 @@ describe("numéro redit sur C3 (ticket 015, CA7 bis)", () => {
     expect(formatClientPhone("+212790123456")).toBe("+212 7 90 12 34 56");
     expect(formatClientPhone("+33645129870")).toBe("+33 6 45 12 98 70");
     expect(formatClientPhone("+15145550199")).toBe("+1 514 555 0199");
+  });
+});
+
+describe("numéro du client sur C6 (ticket 027-a)", () => {
+  it.each(["", "  ", "+", "+212", "+212 ", " +212\u00A0", "00212"])("« %s » : rien de tapé", (raw) => {
+    expect(isClientPhoneInputEmpty(raw)).toBe(true);
+  });
+
+  it.each(["+212 6", "0612345678", "+33 6 45 12 98 70", "abc"])("« %s » : quelque chose de tapé", (raw) => {
+    expect(isClientPhoneInputEmpty(raw)).toBe(false);
+  });
+
+  it("numéro marocain ou étranger (plafond des codes vers l'étranger)", () => {
+    expect(isMoroccanE164("+212612345678")).toBe(true);
+    expect(isMoroccanE164("+33645129870")).toBe(false);
+    expect(isMoroccanE164("+15145550199")).toBe(false);
   });
 });

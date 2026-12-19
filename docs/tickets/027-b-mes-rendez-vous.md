@@ -38,11 +38,35 @@ Le client connecté voit la liste de ses rendez-vous à venir et passés, chez t
 - [x] Réseau lent
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `clientAppointments.title` | à fixer par le PO (fr, ar) | ☐ |
-| `clientAppointments.upcoming` / `.past` / `.empty` | à fixer par le PO | ☐ |
-| `clientAppointments.logout` | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle avant la fusion.**
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `clientAppointments.pageTitle` *(onglet)* | Mes rendez-vous · Rendo | مواعيدي · روندو | ☑ |
+| `clientAppointments.title` | Vos rendez-vous | مواعيدكم | ☑ |
+| `booking.chooseSlot.timeZoneNote` | *(existant)* Heures du Maroc (GMT) | *(existant)* بتوقيت المغرب (GMT) | ☑ |
+| `clientAppointments.upcoming` | À venir | القادمة | ☑ |
+| `clientAppointments.past` | Passés | السابقة | ☑ |
+| `clientAppointments.rowLabel` *(lu)* | {name}, {profession}, {day} à {time}, {mode}, {status} | {name}، {profession}، {day} على الساعة {time}، {mode}، {status} | ☑ |
+| `clientAppointments.rowLabelNoProfession` *(lu, métier vide)* | {name}, {day} à {time}, {mode}, {status} | {name}، {day} على الساعة {time}، {mode}، {status} | ☑ |
+| `clientAppointments.rowVideoOpen` *(lu, ajouté au nom du lien pendant la fenêtre)* | , visio ouverte | ، الفيديو مفتوح | ☑ |
+| Statuts | reprennent `clientAppointment.status.*` (Réservé, Confirmé, Annulé, Passé) | *(existants)* | ☑ |
+| Étiquette « Visio ouverte » | reprend `proAgenda.videoOpenNow` (Visio ouverte) | *(existant)* الفيديو مفتوح | ☑ |
+| Mode | reprend `booking.chooseSlot.mode.video` / `.inPerson` (Visio / Sur place) | *(existants)* | ☑ |
+| `clientAppointments.morePast` | Voir les rendez-vous plus anciens | عرض المواعيد الأقدم | ☑ |
+| `clientAppointments.empty` | Aucun rendez-vous pour l'instant. | لا توجد مواعيد حاليًا. | ☑ |
+| `clientAppointments.emptyHint` | Pour réserver, utilisez le lien que votre professionnel vous a envoyé. | للحجز، استعملوا الرابط الذي توصلتم به من المهني. | ☑ |
+| `clientAppointments.loadFailed` | Vos rendez-vous n'ont pas pu s'afficher. Réessayez dans un instant. | تعذّر عرض مواعيدكم. أعيدوا المحاولة بعد قليل. | ☑ |
+| `clientAppointments.back` *(haut de C4 ouvert depuis la liste)* | Mes rendez-vous | مواعيدي | ☑ |
+| `clientAppointments.backLabel` *(lu)* | Retour à mes rendez-vous | العودة إلى مواعيدي | ☑ |
+| `clientAppointments.account.title` | Votre compte | حسابكم | ☑ |
+| `clientAppointments.account.phone` | Numéro WhatsApp | رقم واتساب | ☑ |
+| `clientAppointments.account.email` | Adresse e-mail | البريد الإلكتروني | ☑ |
+| `clientAppointments.account.both` *(si le compte a les deux)* | Vous pouvez vous connecter avec l'un ou l'autre. | يمكنكم الدخول بأيٍّ منهما. | ☑ |
+| `clientAppointments.logout` | Se déconnecter | تسجيل الخروج | ☑ |
+| `common.retry`, `common.offline`, `common.privacy` | *(existants)* | | ☑ |
+
+Règles d'affichage liées aux textes (S-069) : un rendez-vous à venir **annulé** reste dans « À venir », à sa place, jusqu'à son heure de fin ; jour et heure barrés, mot « Annulé » jamais barré ; jamais « Visio ouverte » sur un rendez-vous annulé ; dans « Passés », « Annulé » passe avant « Passé ». Jour toujours en entier (« Lundi 21 décembre · 11 h 15 »), jamais « aujourd'hui » ni « demain ».
 
 ## Hors périmètre
 - Réserver depuis C7 (pas d'annuaire : on réserve par le lien du professionnel).
@@ -59,6 +83,16 @@ Aucune.
 - 2026-12-14, PO (recette du ticket 003) : l'heure de chaque ligne (CA2) est écrite avec les textes `time.oneZone`, `time.twoZones`, `time.twoZonesOtherDay` du ticket 003 (aucun nom de fuseau d'`Intl`) ; si un professionnel n'est pas dans un fuseau du Maroc, nouveaux textes à demander au PO [P] (S-019).
 - 2026-12-14, PO : décision 25 du porteur appliquée ; elle remplace la ligne précédente. Chaque ligne donne le jour et l'heure du Maroc, sans mention répétée ; « Heures du Maroc (GMT) » est dit une fois en haut de la liste ; un rendez-vous ouvert reprend C4 (`time.oneZone`) ; plus de `time.twoZones` ni `time.twoZonesOtherDay`, plus de « chez vous » (CA2 réécrit) [P] (S-026).
 - 2026-12-14, architecte (ADR 007, complément, point 1) : la page de présentation est rendue à l'avance et ne sait pas si le client est connecté ; son lien « Mes rendez-vous » mène toujours à `/mes-rendez-vous`. Sans session de client, cette adresse conduit donc à la connexion du client (C6, ticket 027-a), puis revient à C7 après connexion. Test à ajouter.
+
+- 2026-12-19, PO (maquette C7 ; avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`) : textes exacts fixés ci-dessus. Rendez-vous à venir annulé : gardé dans « À venir » jusqu'à son heure de fin, statut écrit (S-069), comme le point 3 des critères de la maquette (`c7-mes-rendez-vous.md`, partie 8).
+
+- 2026-12-19, architecte (maquettes de l'étape 9 ; avis `docs/revues/2026-12-19-maquettes-etape-9-architecte.md`, parties 1, 4, 6, 8) :
+  1. **Adresses** : liste dans `app/(app)/(produit)/mes-rendez-vous/` ; rendez-vous ouvert à `/mes-rendez-vous/{id}` dans `app/(app)/mes-rendez-vous/[id]/` (hors de `(produit)`, mise en page qui résout le thème du professionnel par une nouvelle zone `client-account-appointment` de `apps/web/src/server/page-theme.ts`). `{id}` = identifiant du rendez-vous ; pas la forme d'un UUID, autre client, pas de numéro prouvé → **404**. Sans session → C6 avec `?retour=`.
+  2. **C4 depuis C7 (CA3)** : mêmes composants (`apps/web/src/client-appointment/`) et mêmes fonctions de la base que `/rdv/{jeton}`, avec une entrée par compte au lieu du jeton ; « Rejoindre la visio » crée un lien `JOIN_VIDEO` et ouvre C5 `/visio/{jeton}` inchangé ; notification au professionnel comme `rdv/[token]/actions.ts`. Pas de lien `MANAGE` créé pour ouvrir C4 (il expire après le rendez-vous). Lien « Mes rendez-vous » en haut, vers la liste.
+  3. **Passés par lots de 20, validé** : `CLIENT_HISTORY_PAGE_SIZE` et `readShownCount` (`packages/domain/src/clients/client-list.ts`), paramètre `?n=`, comme P8. Tous les rendez-vous à venir sont affichés.
+  4. **Chargement (règle du 046)** : `ProgressLink` pour les lignes, « Voir les rendez-vous plus anciens », le lien retour de C4 et les sous-écrans ; `NavigationProgress` monté dans les deux mises en page (`(produit)/mes-rendez-vous/layout.tsx` et `mes-rendez-vous/[id]/layout.tsx`). **Pas de `loading.tsx`** : les blocs gris de la planche 7a ne sont pas faits.
+  5. **Lecture** par `forClientAccount(db, userId)` (filtre `Client.userId` **et** numéro prouvé du compte), écrit au 027-a. Tests : A ne voit rien de B (liste et `/{id}`) ; un `User` qui a aussi un espace professionnel ne voit que les rendez-vous où il est client.
+  6. « Visio ouverte » : `isVideoAccessOpen` (`packages/domain/src/video/video-access.ts`), calculé sur le serveur.
 
 - 2026-12-15, architecte (décisions 34 et 35) : l'état « compte sans numéro prouvé » de C7 (liste vide, action « Ajouter mon numéro WhatsApp ») est fait au sous-ticket **027-d**, pas ici : un tel compte n'existe qu'à partir de 027-d. Ici, C7 suppose un numéro prouvé (seul cas possible avec 027-a). Laisser la place, dans la mise en page, à une action de plus (027-d) et à une action secondaire (027-e).
 

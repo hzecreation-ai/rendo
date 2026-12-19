@@ -1,5 +1,68 @@
 # Maquettes
 
+## Étape 9 « Compte client et connexion par WhatsApp » — six maquettes validées
+
+*Statut : **validées par le porteur le 2026-12-19 (décision 54, « oui pour tout »)**, avec les six réponses par défaut. Versions 2 du même jour, d'après les avis du PO et de l'architecte : numéro du professionnel **en entier** sur P9 et P11 ; sur C3, une ligne « réservé avec un autre numéro » sans bouton ; texte retouché de la suppression du compte client (« …leurs rappels WhatsApp partiront comme prévu ») ; planche 7a de C7 retirée (chargement selon le ticket 046) ; P2 : plus de `phoneTakenMeanwhile`, et l'état « codes suspendus » laisse continuer (numéro déclaré, prouvé plus tard) ; clés renommées et jeu commun `authCode.*`. Les textes exacts sont dans les fiches 027-a à 027-e, 027-z, 040-a à 040-c. Le texte ci-dessous est celui présenté avant la validation.*
+
+*Préparé par le designer le 2026-12-19. Statut d'origine : **à valider par le porteur**. Les textes sont des propositions du designer, **à fixer par le product-owner** ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code. Aucune police n'est téléchargée dans ces maquettes : couleurs et arrondis fidèles, police de ton ordinateur.*
+
+### En bref
+- **Le compte du client (C6)** : aux couleurs de Rendo (pas d'un professionnel, car il regroupe les rendez-vous de plusieurs). Titre « Retrouvez tous vos rendez-vous ». Le client tape son numéro WhatsApp (« +212 » déjà écrit, modifiable pour un numéro étranger), reçoit un code sur WhatsApp, le tape : il est dedans. Première fois ou retour, c'est le même chemin. Un lien permet de recevoir plutôt le code par e-mail ; l'écran prévient alors que les rendez-vous ne s'afficheront qu'avec le numéro. Jamais de SMS.
+- **Mes rendez-vous (C7)** : « À venir » puis « Passés », chez tous ses professionnels : nom, jour, heure, visio ou sur place, statut. « Heures du Maroc (GMT) » écrit une fois en haut. Un appui ouvre le rendez-vous **dans le thème de son professionnel**, avec les mêmes boutons qu'aujourd'hui (confirmer, annuler, rejoindre la visio).
+- **Entré par e-mail** : à la place de la liste, une carte explique que les rendez-vous sont liés au numéro donné en réservant, avec **un seul bouton, « Ajouter mon numéro WhatsApp »**. Ajouter son e-mail est une ligne discrète en bas.
+- **Supprimer son compte** client : un encadré dit que le compte est effacé, mais que **les rendez-vous restent chez chaque professionnel, pas annulés, avec leurs rappels**.
+- **Après une réservation (C3)** : un encadré discret « Retrouvez tous vos rendez-vous — Facultatif… » avec un bouton à contour « Créer mon compte ». « Terminé » reste le bouton principal.
+- **Ta connexion (P1)** : sous Google, un lien « Recevoir plutôt un code sur WhatsApp » ; tu tapes ton mobile, tu reçois un code.
+- **Ton profil (P2)** : après « Continuer », un code part sur WhatsApp pour vérifier ton numéro ; tu le tapes sur le même écran, toujours « Étape 1 sur 2 ». Si tu es entré par WhatsApp, l'écran te demande ton adresse e-mail, vérifiée aussi par un code.
+- **Tes Réglages (P9)** : nouvelle ligne « Connexion par WhatsApp » (numéro masqué ; en entier depuis la version 2) pour changer de numéro ; l'ancien marche jusqu'à ce que le nouveau soit vérifié.
+- Rien de nouveau au périmètre : pas de mot de passe, pas de SMS, pas de recherche de professionnels, pas de « réserver » depuis le compte.
+
+| # | Fichier | Ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `c6-compte-client.html` | Connexion ou création du compte client : numéro, code, bascule vers l'e-mail, tous les messages d'erreur, ordinateur, arabe, 200 %, 320 px | 027-a, 027-d |
+| 2 | `c7-mes-rendez-vous.html` | La liste, le compte sans numéro, l'ajout du numéro et de l'e-mail, la suppression du compte, un rendez-vous ouvert dans le thème de son professionnel, chargement, erreur, hors ligne | 027-b, 027-c, 027-d, 027-e, 027-z |
+| 3 | `c3-proposition-compte.html` | La proposition de compte après la réservation ; client déjà connecté ; liens « Mes rendez-vous » en bas de C1 et de C4 | 027-a, 027-z |
+| 4 | `p1-connexion-whatsapp.html` | P1 avec le code WhatsApp : numéro, code, sans Google, erreurs | 040-b |
+| 5 | `p2-preuve-du-numero.html` | P2 : le code qui vérifie le numéro ; numéro vérifié en lecture seule ; l'adresse e-mail pour qui est entré par WhatsApp | 040-a, 040-b |
+| 6 | `p9-connexion-whatsapp.html` | Ligne des Réglages et sous-écran pour changer de numéro ; lien « Changer » sur « Votre compte » | 040-c |
+
+Chaque maquette a sa fiche (`.md` du même nom) : textes en français et en arabe avec leur clé, états, police à 200 %, petit écran, clavier et lecteur d'écran, et ce que le développeur devra vérifier.
+
+### Six questions (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
+
+1. **« Mes rendez-vous » est aux couleurs de Rendo, et chaque rendez-vous s'ouvre dans le thème de son professionnel ?**
+   C'est ce que prévoient l'architecture et la fiche des thèmes : la liste mélange plusieurs professionnels, aucun thème n'est « le bon ».
+   **Par défaut : oui.**
+
+2. **« Créer mon compte » (après une réservation) ouvre la connexion avec le numéro déjà écrit, mais n'envoie pas le code tout seul ?**
+   Le client appuie lui-même sur « Recevoir le code ». Un code ne part (et ne coûte) que s'il le veut.
+   **Par défaut : oui.**
+
+3. **Quand le client choisit l'e-mail, l'écran le prévient tout de suite** que ses rendez-vous s'afficheront seulement avec son numéro WhatsApp ?
+   Sinon il découvre une page vide et croit à une panne.
+   **Par défaut : oui.**
+
+4. **« Prêt en deux minutes » : on garde la vérification du numéro par un code sur ton profil ?**
+   Elle ajoute 20 à 40 secondes. Estimation : par Google environ 1 min 10 à 1 min 45 ; par e-mail 1 min 40 à 2 min 35 ; en entrant par WhatsApp (avec l'adresse à vérifier) 1 min 50 à 2 min 40. On chronométrera sur ton téléphone à la fin de l'étape.
+   **Par défaut : oui, on la garde, et on en reparle si le chronomètre dépasse nettement.**
+
+5. **Un lien discret « Espace professionnel » en bas de la connexion du client ?**
+   Pour un professionnel arrivé là par erreur. Il mène à ta page de connexion.
+   **Par défaut : oui.**
+
+6. **La confirmation de suppression du compte client dit que les rappels continuent d'arriver ?**
+   C'est vrai (les rappels vont au numéro donné en réservant) et ça évite qu'un client croie avoir annulé. Le product-owner le vérifiera.
+   **Par défaut : oui.**
+
+Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te déplaît.
+
+### Ce que l'équipe vérifiera sans toi
+- Le product-owner : tous les textes (une soixantaine de nouvelles clés, listées dans chaque fiche, partie 9), un jeu commun pour les messages du code (P1, P2, P9, C6, C7), le texte imposé par Meta pour le message du code (modèle `code_connexion`), le cas « réservé avec un autre numéro que celui du compte » sur C3, la relecture de l'arabe.
+- L'architecte : adresses des sous-écrans (`/mes-rendez-vous/{id}`, `/mes-rendez-vous/ajouter-numero`, `/mes-rendez-vous/ajouter-adresse`, `/pro/reglages/whatsapp`), comment savoir qu'un numéro n'a pas WhatsApp, passage du numéro de C3 vers C6 sans le mettre dans l'adresse, rendez-vous passés par lots de 20, nom et métier enregistrés avant le code sur P2.
+- Le rendu sur ton téléphone Android et dans le navigateur de WhatsApp : ces maquettes n'ont pas pu y être ouvertes.
+
+---
+
 ## Étape 8 « Notifications, appli Android et confidentialité » — trois maquettes validées
 
 *Préparé par le designer le 2026-12-19. Statut : **validées par le porteur le 2026-12-19 (décision 52)** : « oui pour tout sauf pour l'écran de démarrage, je veux que le nom Rendo apparaisse aussi sous le logo ». Retouches faites le même jour (versions 2) : **nom « Rendo » sous le symbole sur l'écran de démarrage** (planche 2b de `site-installable.html`, avec la limite d'Android expliquée) ; **date entière** dans chaque notification, jamais « aujourd'hui » ni « demain » (décision du PO) ; corrections du PO et de l'architecte (deux adresses pour la confidentialité, texte final du PO). Les textes exacts sont dans les tickets 023, 024, 025 et 037 ; l'arabe doit être relu par une personne de langue maternelle arabe avant la fusion. Le texte ci-dessous est celui présenté avant la validation.*
@@ -371,4 +434,6 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-18 — indicateur de chargement à valider (designer, ticket 046) : `indicateur-de-chargement.md` ; planches 3c de `p7-clients` et 4a de `p8-fiche-client` refaites (écran d'avant + fine barre en haut, plus de squelette) ; lignes « Chargement » de P3, P4, P6, P7, P8, P9 mises à jour. Une question au porteur (direction A ou B ; par défaut A).
 - 2026-12-19 — étape 8 à valider (designer) : `site-installable`, `notifications`, `confidentialite` (tickets 023, 024, 025, 037), avec leurs fiches et quatre questions au porteur ; textes à fixer par le PO.
 - 2026-12-19 — étape 8 **validée par le porteur (décision 52)**, avec le nom « Rendo » sous le logo sur l'écran de démarrage. Versions 2 (designer) : écran de démarrage avec le nom (ce qu'Android permet, mesures de l'image) ; date entière dans les notifications (PO) ; corrections du PO et de l'architecte ; textes renvoyés aux tickets.
+- 2026-12-19 — étape 9 à valider (designer) : `c6-compte-client`, `c7-mes-rendez-vous`, `c3-proposition-compte`, `p1-connexion-whatsapp`, `p2-preuve-du-numero`, `p9-connexion-whatsapp` (tickets 027-a à 027-e, 027-z, 040-a à 040-c), avec leurs fiches et six questions au porteur ; textes à fixer par le PO.
+- 2026-12-19 — étape 9 **validée par le porteur (décision 54)**. Versions 2 (designer), d'après les avis du PO et de l'architecte (`docs/revues/2026-12-19-maquettes-etape-9-po.md`, `…-architecte.md`) : numéro du professionnel en entier sur P9 et P11 (`p9-connexion-whatsapp`) ; planche 1d de C3, une ligne `booking.done.otherNumber` sans bouton ; texte retouché de `deleteConfirm.kept` (C7, 4a) ; planche 7a de C7 retirée, chargement C7 → C4 par `ProgressLink` (ticket 046) ; P2 : 2b sans `phoneTakenMeanwhile`, 2c « codes suspendus, vous pouvez continuer » (040-a CA7 bis) ; clés renommées (`clientAccount.addEmail.action`, `.addEmail.hint`, `.deleted.text`, `clientAppointments.noPhone.text`, `clientAppointment.myAppointments`, `booking.done.myAppointments`, `booking.footer.myAppointments`) et jeu commun `authCode.*` dans les six fiches, `c4-votre-rendez-vous.md`, `page-de-presentation.md` et `principes.md` 7 ter ; boutons « Recevoir un code… » et erreurs sans délai promis sur les planches C6 et C7.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.

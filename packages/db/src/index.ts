@@ -78,6 +78,16 @@ export {
   UpcomingAppointmentsChangedError,
   isSlotOverlapError,
 } from "./errors";
+// Ticket 027-a : compte du client, troisième exception au cloisonnement (architecture, partie 9.3) : fiches
+// reliées par un numéro prouvé seulement, lues par une seule porte filtrée par le compte **et** son numéro prouvé.
+export {
+  forClientAccount,
+  recordWhatsAppAuthCodeSent,
+  syncClientAccountLinks,
+  type ClientAccountAppointment,
+  type ClientAccountLinkChanges,
+  type ClientAccountScope,
+} from "./client-account";
 // Ticket 015 : page « Rendez-vous réservé » (C3), lue par un identifiant signé et le professionnel du lien.
 export { findBookingReceipt, type BookingReceipt } from "./booking-receipt";
 // Ticket 009 : compte du professionnel connecté et écran P2 (aucune lecture de `Client` ni d'`Appointment`).

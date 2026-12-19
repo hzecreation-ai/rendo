@@ -79,7 +79,7 @@ Les textes du haut de page sont ceux de la planche validée le 2026-12-14 (`iden
 | `landing.meta.title` | {produit} — vos rendez-vous clients en un seul endroit | {produit} — مواعيد زبائنكم في مكان واحد |
 | `landing.meta.description` | Partagez votre lien, vos clients réservent. Rappel sur WhatsApp et visio dans le navigateur. En français et en arabe. | شاركوا رابطكم ويحجز زبائنكم. تذكير عبر واتساب ومكالمة فيديو في المتصفح. بالعربية وبالفرنسية. |
 | `landing.skipLink` *(nouvelle)* | Aller au contenu | الانتقال إلى المحتوى |
-| `client.myAppointments.link` | Mes rendez-vous | مواعيدي |
+| *(clé à fixer par le PO dans `landing.*` ; l'ancienne `client.myAppointments.link` n'existe pas, mise à jour du 2026-12-19)* | Mes rendez-vous | مواعيدي |
 | `landing.nav.login` *(nouvelle)* | Se connecter | تسجيل الدخول |
 | `landing.footer.language` | العربية *(page française)* / Français *(page arabe)* | — |
 | `landing.hero.kicker` *(nouvelle)* | Pour tous les professionnels qui reçoivent sur rendez-vous | لجميع المهنيين الذين يعملون بالمواعيد |

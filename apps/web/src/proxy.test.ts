@@ -100,6 +100,11 @@ describe("adresses où passe le relais (`config.matcher`)", () => {
     [`/visio/${TOKEN}`, true],
     [`/rdv/${TOKEN}`, true],
     ["/pro/agenda", true],
+    // Ticket 027-a, CA7 : session glissante du client aussi.
+    ["/connexion", true],
+    ["/mes-rendez-vous", true],
+    [`/mes-rendez-vous/${TOKEN}`, true],
+    ["/connexion-faux", false],
     ["/demo-salma", false],
     ["/api/visio/entree", false],
   ])("%s : %s", async (path, expected) => {

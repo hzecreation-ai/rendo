@@ -14,7 +14,10 @@ export interface EmailMessage {
 }
 
 export interface EmailSender {
-  /** Envoie le message ; lève une `EmailSendError` si l'envoi échoue. */
+  /**
+   * Envoie le message ; lève une `EmailSendError` si l'envoi échoue. Toute mise en œuvre refuse d'abord une adresse
+   * qui ne peut pas recevoir de courrier (`isUndeliverableEmailAddress`, ticket 027-a).
+   */
   send(message: EmailMessage): Promise<void>;
 }
 
@@ -24,6 +27,15 @@ export class EmailSendError extends Error {
     super(message, options);
     this.name = "EmailSendError";
   }
+}
+
+/**
+ * Adresse qui ne peut recevoir aucun courrier : domaine en `.invalid` (RFC 2606). C'est le cas de l'adresse
+ * provisoire d'un compte créé par son numéro WhatsApp (`u-<uuid>@rendo.invalid`, ticket 027-a) : aucun e-mail n'y
+ * part jamais.
+ */
+export function isUndeliverableEmailAddress(to: string): boolean {
+  return /\.invalid\.?$/i.test(to.trim());
 }
 
 /**

@@ -1,6 +1,6 @@
 # Ticket 032 — Les thèmes : chaque professionnel a sa page à son image (fiche parent)
 
-- **Statut** : à faire
+- **Statut** : terminé — tous les sous-tickets fusionnés dans develop (032-a PR #15, 032-b PR #19, 032-z PR #75)
 - **Besoins** : décision 19 du porteur ; principe « Multi site » de `CLAUDE.md` ; périmètre point 7 ; accessibilité « courante » ; architecture parties 4, 5.2 (`Professional.theme`), 7, 11
 - **ADR** : 007 (thèmes du professionnel, identité du produit et page de présentation)
 

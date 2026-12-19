@@ -27,6 +27,7 @@ Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : sur P2, après « Continuer 
 - [ ] CA9 — **Pas de SMS** : aucun envoi ni repli par SMS ; un envoi refusé par Meta donne le message d'erreur d'envoi, jamais un code technique.
 - [ ] CA10 — **Erreurs** claires au vouvoiement, `fr` et `ar` : code faux, expiré, trop d'essais, trop de demandes, envoi impossible, numéro pris (avant et après le code).
 - [ ] CA11 — **Journaux** : numéro toujours masqué (`+2126••••12`).
+- [ ] CA7 bis — **Plafond général atteint** (décision de l'architecte du 2026-12-19, point 1) : le professionnel continue avec son numéro déclaré (règles du ticket 009, aucun code) et voit `proProfile.codesPausedContinue` ; il le prouve par le CA5 dès que le plafond se libère. Les limites par numéro et par adresse IP restent bloquantes.
 - [ ] CA12 — Tests automatiques : unitaires (`getProOnboardingStep` avec `isPhoneProofRequired` vrai), intégration (preuve, refus sans code, course, « la preuve l'emporte », compte à numéro déclaré, compteurs, plafond global, **un code reçu sur un numéro déclaré par un autre ne donne aucun accès à son compte**), Playwright Chromium et WebKit en `fr` et `ar`, téléphone et ordinateur, axe ; faux `WhatsAppClient`, aucun appel réseau ; suite complète verte ; captures (6, trois thèmes) validées par le porteur.
 
 ## Conditions de vérification
@@ -45,15 +46,20 @@ Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : sur P2, après « Continuer 
 ## Textes exacts
 Fixés par le PO avant le développement (fr, ar, vouvoiement) ; arabe relu par un locuteur natif.
 
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `proProfile.code.sentToPhone` (avec `{phone}`) | à fixer par le PO | ☐ |
-| `proProfile.code.hint` | à fixer par le PO | ☐ |
-| `proProfile.code.changePhone` | à fixer par le PO | ☐ |
-| `proProfile.phoneProven` (numéro déjà prouvé, lecture seule) | à fixer par le PO | ☐ |
-| `proProfile.error.phoneTaken` après un code réussi (CA3 ; peut inviter à entrer par WhatsApp, ADR 005, complément 2) | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle avant la fusion.**
 
-Les clés communes avec 008 et 027-a (code faux, expiré, trop d'essais, trop de demandes, envoi impossible, « Recevoir un nouveau code ») sont reprises, pas dupliquées. Le message WhatsApp est le modèle `code_connexion`.
+Repris du jeu commun `authCode.*` (fiche 027-a), sans copie : `confirmPhoneTitle` (« Confirmez votre numéro »), `sentToPhone`, `hintWhatsApp`, `label`, `submit`, `checking`, `resend`, `resent`, `changePhone`, `notReceivedCheckPhone` (après un premier nouveau code ; **pas** de repli par e-mail ici), et les erreurs `wrongCode`, `expiredCode`, `tooManyAttempts`, `tooManyRequests`, `sendFailed`, `noWhatsAppNoAlt`, `codesPaused`. Numéro pris, **avant comme après le code** : `proProfile.error.phoneTaken` (existant, même texte que `authCode.error.phoneTaken`) ; pas de message à part pour la course après le code (`phoneTakenMeanwhile` abandonné). Champ du numéro et ses erreurs de forme : `proProfile.phoneLabel`, `.error.phoneRequired`, `.error.invalidPhone`, `.error.notMoroccanMobile` (existants, ticket 009).
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `proProfile.phoneHintCode` *(remplace `phoneHint` quand l'interrupteur est vrai)* | Il sert à vous connecter. Vos clients ne le voient pas. Nous y enverrons un code sur WhatsApp. | يُستعمل لتسجيل دخولكم. لا يراه زبائنكم. سنرسل إليه رمزًا على واتساب. | ☑ |
+| `proProfile.phoneVerified` *(étiquette à côté du numéro prouvé)* | Vérifié | تم التحقق منه | ☑ |
+| `proProfile.phoneProven` *(numéro prouvé, lecture seule)* | Pour en changer : Réglages, puis « Connexion par WhatsApp ». | لتغييره: الإعدادات، ثم «الدخول عبر واتساب». | ☑ |
+| `proProfile.proveOnce` *(compte à numéro seulement déclaré, renvoyé une fois sur P2)* | Confirmez votre numéro WhatsApp avec un code. Cela ne se fait qu'une fois. | أكّدوا رقمكم على واتساب برمز. يتم ذلك مرة واحدة فقط. | ☑ |
+
+Les clés `proProfile.code.sentToPhone`, `.code.hint`, `.code.changePhone` prévues au découpage sont remplacées par `authCode.sentToPhone`, `.hintWhatsApp`, `.changePhone`. Le message WhatsApp est le modèle `code_connexion` (S-067, fiches 027-a et 027-z).
+
+Si l'architecte retient l'idée du point 3.3 de l'avis (laisser continuer un professionnel neuf quand le plafond global est atteint), texte à utiliser à la place de `codesPaused` sur P2 : `proProfile.codesPausedContinue` — « L'envoi des codes WhatsApp est suspendu pour le moment. Continuez : nous vous demanderons ce code plus tard. » / « إرسال رموز واتساب متوقف حاليًا. تابعوا، وسنطلب منكم هذا الرمز لاحقًا. »
 
 ## Hors périmètre
 - Entrer par WhatsApp sur P1, prouver l'adresse sur P2 : 040-b.
@@ -67,7 +73,31 @@ Aucune.
 ## Décisions
 - 2026-12-15, architecte : sous-ticket créé au découpage de la fiche 040 (ADR 005, complément 2). Reprend les anciens CA3, CA6 et une partie du CA8 du ticket 040.
 
+- 2026-12-19, PO (maquette P2 ; avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`) : textes exacts fixés ci-dessus. `phoneTakenMeanwhile` abandonné (course presque impossible ; le texte proposé révélait l'action d'une autre personne) : même message que le refus avant le code. `codesPaused` sans délai promis (S-072). Question à l'architecte : sur P2, un professionnel neuf bloqué par le plafond global peut-il continuer avec un numéro déclaré, prouvé plus tard par le mécanisme du CA5 ? Point signalé : un client qui devient professionnel avec une autre adresse (ADR 005, complément 2, point 4) n'a pas de chemin simple (avis, partie 3.6).
+
 - 2026-12-15, architecte (ticket 010) : sur P2 rouvert par `?depuis=creneaux`, un numéro déjà prouvé (`hasProvenPhone`) ne peut pas être remplacé sans nouvelle preuve : le champ s'affiche en lecture seule, ou le changement passe par `attachProvenPhone`. Test.
+
+- 2026-12-19, architecte (maquettes de l'étape 9 ; avis `docs/revues/2026-12-19-maquettes-etape-9-architecte.md`, parties 5 et 7) :
+  1. **Nom et métier enregistrés avant le code (CA2) : validé.** Le premier « Continuer » enregistre nom, métier et `slug` par `saveProfessionalProfile` (`apps/web/src/pro-profile/profile-services.ts`), puis appelle `attachProvenPhone`. **Interrupteur allumé, il n'écrit pas `declaredPhoneE164`** (son unicité ferait refuser un numéro seulement déclaré par un autre, contraire au CA4) : le numéro n'est écrit qu'à la preuve, dans `User.phoneNumber`. `getProOnboardingStep` garde l'espace fermé tant que le numéro n'est pas prouvé.
+  2. **CA7 corrigé** : les limites et le plafond général sont écrits au **027-a** et repris ici sans changement : par numéro 3 / 15 min et 10 / 24 h ; par adresse IP **10 / 15 min et 50 / 24 h** (au lieu de 10 par heure) ; **plafond général 50 codes / 24 h** (réglage `WA_AUTH_DAILY_CAP`, au lieu de 300 : la limite de Meta est de 250 destinataires par 24 h, partagée avec les rappels).
+  3. « 3 essais » remis à zéro au nouveau code : oui, comme P1 (test au 027-a).
+  4. Écran du code : composant et textes communs `authCode.*` de 027-a.
+
+- 2026-12-19, architecte (questions du PO, avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`, points 3.3 et 3.6) :
+  1. **Plafond général atteint sur P2 : le professionnel continue, il prouvera son numéro plus tard** (idée du PO retenue). Seul le **plafond général** (`WA_AUTH_DAILY_CAP`, 50 codes / 24 h) ouvre ce chemin : c'est une protection du service, pas une faute du professionnel. Les limites **par numéro et par adresse IP** gardent le refus `tooManyRequests`, sans suite possible (sinon elles ne protègent plus rien).
+     - **Comportement** : au premier « Continuer », après le format, les limites par adresse IP et par numéro, si le plafond général est atteint, P2 fait **exactement ce que faisait le ticket 009** : contrôle « déjà pris » de 009 (numéro prouvé par un autre `User` **ou** déclaré par un autre professionnel → `proProfile.error.phoneTaken`), puis écriture dans `Professional.declaredPhoneE164`. **Aucun code envoyé, aucun `UsageEvent`.** L'écran affiche `proProfile.codesPausedContinue` à la place du second temps, avec un seul bouton qui mène à la suite du parcours (P3 pour une inscription, sinon la page demandée). Ce cas est la **seule** exception à la décision 1 ci-dessus (« interrupteur allumé, P2 n'écrit pas `declaredPhoneE164` »).
+     - **Plus tard** : `getProOnboardingStep` reçoit une entrée de plus, `isPhoneProofPaused` (= plafond général atteint au moment de la requête, lu sans rien consommer). Interrupteur allumé : prêt = profil + adresse prouvée + (numéro prouvé **ou** numéro déclaré pendant que `isPhoneProofPaused` est vrai). L'adresse reste toujours exigée. Dès que le plafond se libère, la règle du CA5 s'applique d'elle-même : la page `/pro/…` suivante mène à P2, numéro prérempli, texte `proProfile.proveOnce`. Rien d'autre à construire : c'est le mécanisme du CA5.
+     - **Sécurité inchangée** : un numéro déclaré n'ouvre aucun compte (décision 35) ; la preuve d'un autre l'efface (CA4). La connexion par WhatsApp ne marche pour ce professionnel qu'après la preuve ; Google et l'e-mail marchent dès le début.
+     - **Conséquence** : des numéros seulement déclarés peuvent exister en production, rarement et pour peu de temps. La colonne `declaredPhoneE164` reste donc après le pilote (ADR 005, complément 2, note du 2026-12-19).
+     - **Tests à ajouter** (dans le CA12) : unitaires de `getProOnboardingStep` avec `isPhoneProofPaused` (vrai et faux, avec et sans adresse prouvée) ; intégration : plafond atteint → numéro déclaré, aucun code, aucun `UsageEvent`, espace ouvert ; plafond libéré → renvoi sur P2 prérempli, puis preuve ; limite par numéro atteinte → `tooManyRequests`, rien d'écrit ; refus de 009 (numéro déclaré par un autre) pendant le plafond. Playwright : l'état « codes suspendus » de P2 en `fr` et `ar`. Taille inchangée (M).
+     - **Au PO** : le texte `proProfile.codesPausedContinue` de la partie « Textes exacts » est **retenu** ; merci de fixer le libellé du bouton (proposition : reprendre le « Continuer » existant de P2). **Au designer** (par le chef de projet) : l'état 2c de la maquette P2 devient « codes suspendus, vous pouvez continuer » avec ce bouton.
+  2. **Client devenu professionnel avec une autre adresse : cas accepté, rien de nouveau à coder.** Pas de fusion de comptes (décisions 33 à 35, ADR 005, complément 2, point 5).
+     - **Correction** : la sortie « entrer par WhatsApp sur P1 » écrite dans l'ADR 005 ne marche pas, comme le dit le PO (l'adresse est déjà prise par le compte professionnel commencé). Elle est retirée.
+     - **Le chemin qui marche** : se connecter au compte client (C6, code WhatsApp), le supprimer (C7, ticket 027-c), puis revenir dans le compte professionnel par e-mail ou Google et reprendre P2 une fois l'effacement fait. **Rien n'est perdu** : les rendez-vous restent chez chaque professionnel, et dès que le numéro est prouvé sur P2, le crochet de rattachement (ADR 005, point 6) relie les fiches de ce numéro au compte professionnel, qui retrouve « Mes rendez-vous ». Autre sortie, que le message laisse déjà ouverte : indiquer un autre numéro (deuxième carte SIM).
+     - **Pourquoi ne pas faire plus** : le cas est rare (le compte client est facultatif et récent ; le premier public, ce sont les profs et les coachs, pas leurs clients) ; le traiter dans l'appli voudrait dire, soit dire sur P2 que ce numéro a un compte client (on ne révèle jamais à qui est un identifiant), soit déplacer un numéro d'un compte à l'autre (une fusion déguisée). À rouvrir si le pilote montre ce cas plus d'une fois ; la piste serait alors « la preuve l'emporte » étendue à un compte **seulement client** (le code sur P2 prouve qu'on tient le numéro), à décider avec le porteur.
+     - **Message** : `proProfile.error.phoneTaken` reste neutre, **aucun texte nouveau**. Le chemin ci-dessus est la réponse que le porteur donne si un professionnel le contacte ; 040-z l'essaie une fois à la main.
+
+- 2026-12-19, PO (report de la décision de l'architecte du 2026-12-19, fiche 027-a, partie « Décisions », point 2 « sur la revue + QA ») : **la limite par adresse IP sur 24 h vaut 15, et non 50**. Elle remplace le « 50 / 24 h » du point 2 ci-dessus (CA7 corrigé). Valeurs en vigueur, communes à C6, C7, P1, P2 et P9, reprises sans changement : par adresse IP 10 / 15 min et **15 / 24 h** ; par numéro 3 / 15 min et 10 / 24 h ; plafond général 50 / 24 h (`WA_AUTH_DAILY_CAP`), dont 10 au plus vers l'étranger. Ordre des contrôles fixé par l'architecte : IP 15 min → IP 24 h → numéro 15 min → numéro 24 h → part « étranger » → plafond général ; le premier refus arrête la suite et ne consomme aucun compteur placé après lui. Règle durable citée par l'architecte : « limite IP sur 24 h ≤ 30 % du plafond général par défaut ». Pour P2, l'ordre complet devient : format → ces limites → contrôle « déjà pris » → envoi ; le plafond général atteint ouvre le chemin du CA7 bis, les limites par adresse IP et par numéro gardent `tooManyRequests`. Registre : S-068 mis à jour.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

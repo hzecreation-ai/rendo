@@ -36,11 +36,20 @@ Un client entré par WhatsApp ajoute, s'il le veut, son adresse e-mail depuis C7
 - [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
 
 ## Textes exacts
-| Clé | Texte | Relu PO |
-|---|---|---|
-| `clientAccount.addEmail` / `clientAccount.emailLabel` / `clientAccount.code.sentToEmail` | à fixer par le PO | ☐ |
-| `clientAccount.emailAdded` | à fixer par le PO | ☐ |
-| `clientAccount.error.emailTaken` (« Cette adresse est déjà utilisée par un autre compte. Connectez-vous avec elle, ou indiquez-en une autre. », avis du PO R15) | à fixer par le PO | ☐ |
+Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle avant la fusion.**
+
+Repris du jeu commun `authCode.*` (fiche 027-a), sans copie : `emailLabel`, `sendEmail`, `confirmEmailTitle`, `sentToEmail`, `hintEmail`, `label`, `submit`, `checking`, `resend`, `resent`, `changeEmail`, et les erreurs `emptyEmail`, `invalidEmail`, `emailTaken` et celles du code.
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `clientAccount.addEmail.action` *(ligne de « Votre compte »)* | Ajouter mon adresse e-mail | إضافة بريدي الإلكتروني | ☑ |
+| `clientAccount.addEmail.hint` *(sous la ligne)* | Pour vous connecter aussi par e-mail. | للدخول أيضًا عبر البريد الإلكتروني. | ☑ |
+| `clientAccount.addEmail.pageTitle` *(onglet)* | Ajouter votre adresse e-mail · Rendo | إضافة بريدكم الإلكتروني · روندو | ☑ |
+| `clientAccount.addEmail.title` | Ajouter votre adresse e-mail | إضافة بريدكم الإلكتروني | ☑ |
+| `clientAccount.addEmail.intro` | Vous pourrez ensuite vous connecter par e-mail ou par WhatsApp. Elle ne sert qu'à cela. | ستتمكنون بعد ذلك من الدخول عبر البريد الإلكتروني أو واتساب. لا يُستعمل إلا لذلك. | ☑ |
+| `clientAccount.emailAdded` | Votre adresse e-mail est ajoutée. Vous pouvez maintenant vous connecter avec elle. | تمت إضافة بريدكم الإلكتروني. يمكنكم الآن الدخول به. | ☑ |
+
+« Elle ne sert qu'à cela » est vrai en V1 (aucun e-mail au client : architecture 13.4) ; à revoir si un jour Rendo écrit au client par e-mail. Les clés `clientAccount.addEmail`, `.emailLabel`, `.code.sentToEmail` et `clientAccount.error.emailTaken` prévues au découpage sont remplacées par `clientAccount.addEmail.action` et les équivalents `authCode.*`.
 
 ## Hors périmètre
 - Changer ou retirer une adresse déjà prouvée (hors V1).
@@ -51,6 +60,9 @@ Aucune.
 
 ## Décisions
 - 2026-12-15, architecte : sous-ticket créé après la décision 34, séparé de 027-d pour rester de taille S. Facultatif pour le client, mais nécessaire à la décision 34 (« aucune différence » une fois les deux identifiants dans le compte) et à 040-b, qui reprend `attachProvenEmail`.
+- 2026-12-19, PO (maquette C7 ; avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`) : textes exacts fixés ci-dessus, avec le jeu commun `authCode.*` de la fiche 027-a.
+
+- 2026-12-19, architecte (maquettes de l'étape 9) : sous-écran à `/mes-rendez-vous/ajouter-adresse` (groupe `(produit)`), même composant que l'ajout du numéro (027-d) ; retour à C7 avec le message de réussite.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

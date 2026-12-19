@@ -1,15 +1,21 @@
-import { type DbClient, isAccountDeletionRequested } from "@rdv/db";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
+import { type DbClient, isAccountDeletionRequested, syncClientAccountLinks } from "@rdv/db";
 import {
+  CLIENT_ACCOUNT_EMAIL_DOMAIN,
   LOGIN_CODE_LENGTH,
   LOGIN_CODE_MAX_ATTEMPTS,
   LOGIN_CODE_VALIDITY_MIN,
   normalizeEmailAddress,
+  parseClientPhone,
 } from "@rdv/domain";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
+import { phoneNumber } from "better-auth/plugins/phone-number";
+import { verificationIdentifierHasher } from "./verification-identifier";
 
 /**
  * Connexion (ADR 005 ; ticket 008, CA1) : Better Auth, tables dans notre base (adaptateur Prisma),
@@ -59,6 +65,46 @@ export function shouldUseSecureCookies(baseURL: string): boolean {
  */
 export const DELETION_IN_PROGRESS_CODE = "ACCOUNT_DELETION_IN_PROGRESS";
 
+/**
+ * Adresse provisoire d'un compte créé par son numéro WhatsApp (ticket 027-a, décision de l'architecte du 2026-12-15) :
+ * `u-<uuid>@rendo.invalid`. Aucun numéro dedans, et aucun e-mail n'y part jamais (`isUndeliverableEmailAddress`).
+ */
+export function temporaryAccountEmail(): string {
+  return `u-${randomUUID()}@${CLIENT_ACCOUNT_EMAIL_DOMAIN}`;
+}
+
+/**
+ * Le plugin « numéro de téléphone » remet le code à `sendOTP` ; l'écran l'envoie ensuite lui-même par WhatsApp
+ * (comme P1 pour l'e-mail), pour en connaître le résultat (numéro sans WhatsApp…) et le compter. Le code passe par ce
+ * contexte propre à l'appel : `issuePhoneLoginCode` seule le reçoit.
+ */
+const phoneCodeCapture = new AsyncLocalStorage<{ code?: string }>();
+
+/**
+ * Crée un nouveau code de connexion pour ce numéro (E.164) et le rend, **sans l'envoyer**. L'ancien code de ce numéro
+ * est effacé : il ne passe plus, et les essais repartent à zéro (test d'intégration, ticket 027-a).
+ */
+export async function issuePhoneLoginCode(auth: Auth, phoneE164: string): Promise<string> {
+  const holder: { code?: string } = {};
+  await phoneCodeCapture.run(holder, () => auth.api.sendPhoneNumberOTP({ body: { phoneNumber: phoneE164 } }));
+  if (!holder.code) throw new Error("Le code de connexion n'a pas été créé.");
+  return holder.code;
+}
+
+/**
+ * Rattachement des fiches `Client` au numéro prouvé du compte (ticket 027-a, CA3 ; `syncClientAccountLinks`). Ne
+ * bloque jamais la connexion : un échec est écrit au journal (sans numéro) et rattrapé à la session suivante.
+ */
+async function syncLinksQuietly(db: DbClient, userId: string): Promise<void> {
+  try {
+    await syncClientAccountLinks(db, userId);
+  } catch (error) {
+    console.error("Rattachement des fiches client impossible (rattrapé à la prochaine session).", {
+      error: error instanceof Error ? error.name : "inconnue",
+    });
+  }
+}
+
 /** Les données d'un compte, avec l'adresse remise en forme (`normalizeEmailAddress`) si elle est donnée. */
 export function withNormalizedEmail<T extends object>(user: T): T {
   const email = (user as { email?: unknown }).email;
@@ -66,6 +112,10 @@ export function withNormalizedEmail<T extends object>(user: T): T {
 }
 
 export function createAuth(settings: AuthSettings) {
+  const phoneIdentifierHasher = verificationIdentifierHasher({
+    BETTER_AUTH_SECRET: settings.secret,
+    NODE_ENV: process.env.NODE_ENV,
+  });
   return betterAuth({
     appName: "Rendo",
     baseURL: settings.baseURL,
@@ -77,12 +127,31 @@ export function createAuth(settings: AuthSettings) {
     // IP) est appliquée par les actions de P1 (ticket 008, CA6).
     rateLimit: { enabled: false },
     telemetry: { enabled: false },
+    // ADR 005, complément 3 (ticket 027-a) : les identifiants qui portent un numéro sont rangés sous une empreinte ;
+    // les autres (code e-mail de P1) restent en clair (point 1 de l'ADR).
+    verification: {
+      storeIdentifier: {
+        default: "plain",
+        overrides: {
+          "phone-number-otp-": phoneIdentifierHasher,
+          "phone-number-reset-": phoneIdentifierHasher,
+        },
+      },
+    },
     // Adresse toujours en minuscules sans espaces autour, quel que soit le chemin (code e-mail, Google, changement
     // d'adresse) : une adresse = un compte (ADR 005, complément 2, point 3 ; contrainte `CHECK` de la base).
     databaseHooks: {
       user: {
-        create: { before: async (user) => ({ data: withNormalizedEmail(user) }) },
-        update: { before: async (user) => ({ data: withNormalizedEmail(user) }) },
+        create: {
+          before: async (user) => ({ data: withNormalizedEmail(user) }),
+          // Ticket 027-a, CA3 : compte créé par un code WhatsApp → ses fiches `Client` lui sont reliées.
+          after: async (user) => syncLinksQuietly(settings.db, user.id),
+        },
+        update: {
+          before: async (user) => ({ data: withNormalizedEmail(user) }),
+          // Numéro prouvé, changé ou retiré : liens remis en accord (fiches de l'ancien numéro détachées).
+          after: async (user) => syncLinksQuietly(settings.db, user.id),
+        },
       },
       // Ticket 036, CA3 : aucune session pour un compte en cours de suppression, quel que soit le chemin (code
       // e-mail, Google, plus tard WhatsApp). Le crochet passe après la vérification du code : un inconnu qui tape
@@ -100,6 +169,9 @@ export function createAuth(settings: AuthSettings) {
             // 2026-12-19) : aucun code ne les lit.
             return { data: { ...session, ipAddress: null, userAgent: null } };
           },
+          // Ticket 027-a (avis de l'architecte du 2026-12-19, partie 8) : à chaque nouvelle session, même
+          // rattachement idempotent, qui rattrape une fiche créée pendant la preuve du numéro.
+          after: async (session) => syncLinksQuietly(settings.db, session.userId),
         },
       },
     },
@@ -122,6 +194,28 @@ export function createAuth(settings: AuthSettings) {
         storeOTP: "hashed",
         // Appelé seulement si Better Auth envoie lui-même un code ; P1 crée le code puis l'envoie elle-même.
         sendVerificationOTP: async ({ email, otp }) => settings.sendLoginCode(email, otp),
+      }),
+      // Ticket 027-a, CA1 : connexion par un code reçu sur WhatsApp (6 chiffres, 5 minutes, 3 essais). Le compte est
+      // créé à la vérification du code (adresse provisoire en `.invalid`, nom vide). Le code est gardé en clair
+      // le temps de sa validité : le plugin n'offre pas l'empreinte (point d'attention de la fiche).
+      phoneNumber({
+        otpLength: LOGIN_CODE_LENGTH,
+        expiresIn: LOGIN_CODE_VALIDITY_MIN * 60,
+        allowedAttempts: LOGIN_CODE_MAX_ATTEMPTS,
+        // Défense en profondeur : seul un numéro déjà mis au format international par nos écrans est accepté.
+        phoneNumberValidator: (value) => {
+          const parsed = parseClientPhone(value);
+          return parsed.ok && parsed.e164 === value;
+        },
+        sendOTP: ({ code }) => {
+          const holder = phoneCodeCapture.getStore();
+          if (!holder) throw new Error("Code de connexion demandé hors d'un écran de Rendo.");
+          holder.code = code;
+        },
+        signUpOnVerification: {
+          getTempEmail: () => temporaryAccountEmail(),
+          getTempName: () => "",
+        },
       }),
       // Pose les cookies de session depuis les actions serveur de Next.js ; doit rester le dernier.
       nextCookies(),

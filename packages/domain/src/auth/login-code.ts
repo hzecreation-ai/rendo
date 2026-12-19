@@ -14,6 +14,15 @@ export const LOGIN_CODE_VALIDITY_MIN = 5;
 /** Nombre d'essais permis pour un même code ; au-delà, il faut en demander un nouveau. */
 export const LOGIN_CODE_MAX_ATTEMPTS = 3;
 
+/**
+ * Domaine de l'adresse provisoire d'un compte créé par son numéro WhatsApp (ticket 027-a) : `.invalid` ne reçoit
+ * jamais de courrier (RFC 2606).
+ */
+export const CLIENT_ACCOUNT_EMAIL_DOMAIN = "rendo.invalid";
+
+/** Modèle WhatsApp du code de connexion (catégorie « authentification » chez Meta, ADR 004 ; S-067). */
+export const WHATSAPP_LOGIN_CODE_TEMPLATE = "code_connexion";
+
 /** Longueur maximale d'une adresse e-mail (RFC 5321 : 254 caractères utiles). */
 export const EMAIL_ADDRESS_MAX_LENGTH = 254;
 

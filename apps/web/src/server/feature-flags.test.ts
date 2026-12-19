@@ -8,6 +8,7 @@ import {
   areAgendaViewsVisible,
   areRemindersVisible,
   isStagingManageLinkEnabled,
+  isClientAccountVisible,
   isVideoVisible,
 } from "./feature-flags";
 
@@ -196,5 +197,17 @@ describe("interrupteur STAGING_MANAGE_LINK_VISIBLE", () => {
     flags.isStagingManageLinkEnabled({ ...ON, ...RENDER_DEVELOP });
     flags.isStagingManageLinkEnabled({ STAGING_MANAGE_LINK_VISIBLE: "false", SITE_URL: "https://rendo.ma" });
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("interrupteur CLIENT_ACCOUNT_VISIBLE (fiche 027)", () => {
+  it("éteint par défaut, et pour toute valeur illisible", () => {
+    expect(isClientAccountVisible({})).toBe(false);
+    expect(isClientAccountVisible({ CLIENT_ACCOUNT_VISIBLE: "oui" })).toBe(false);
+    expect(isClientAccountVisible({ CLIENT_ACCOUNT_VISIBLE: "false" })).toBe(false);
+  });
+
+  it("allumé seulement par « true »", () => {
+    expect(isClientAccountVisible({ CLIENT_ACCOUNT_VISIBLE: "true" })).toBe(true);
   });
 });

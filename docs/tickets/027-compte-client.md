@@ -13,12 +13,13 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
 ## Découpage
 | Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Statut |
 |---|---|---|---|---|
-| 027-a | Connexion du client par code WhatsApp (écran C6) et rattachement de ses fiches | rien (caché : aucun lien vers `/connexion`) | M | à faire |
+| 027-a | Connexion du client par code WhatsApp (écran C6) et rattachement de ses fiches | rien (caché : aucun lien vers `/connexion`) | M | en revue |
 | 027-b | Écran C7 « Mes rendez-vous » | rien (caché) | S | à faire |
 | 027-c | Le client supprime son compte depuis C7 (ajouté le 2026-12-14, décision 20.3) | rien (caché) | S | à faire |
 | 027-d | Compte par e-mail sur C6 ; C7 sans numéro → « Ajouter mon numéro WhatsApp » ; fonction partagée `attachProvenPhone` (ajouté le 2026-12-15, décision 34) | rien (caché) | M | à faire |
 | 027-e | Ajouter son adresse e-mail depuis C7 ; fonction partagée `attachProvenEmail` (ajouté le 2026-12-15, décision 34) | rien (caché) | S | à faire |
-| 027-z | **Rendre visible** : proposition depuis C3, modèle `code_connexion` chez Meta, essai réel | le compte client apparaît | S | à faire |
+| 027-f | Numéro sans WhatsApp signalé après l'envoi du code (ajouté le 2026-12-19, architecte) | rien (caché) | S | à faire |
+| 027-z | **Rendre visible** : proposition depuis C3, modèle `code_connexion` chez Meta, page « Confidentialité » complétée, essai réel | le compte client apparaît | S | à faire |
 
 ## Comment la fonction reste cachée
 - Interrupteur `CLIENT_ACCOUNT_VISIBLE` = faux : `/connexion` et `/mes-rendez-vous` répondent « introuvable » ; C3 ne propose pas de créer un compte. Tests des deux positions.
@@ -37,6 +38,12 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
   6. Maquettes C6 et C7 à compléter par le designer (choix WhatsApp / e-mail, ajout de l'autre identifiant, C7 vide sans numéro).
 - 2026-12-15, architecte (décisions 34 et 35 ; ADR 005, complément 2) : deux sous-tickets ajoutés, **027-d** (M : C6 par e-mail et ajout du numéro depuis C7, avec l'état « compte sans numéro » ; fonction `attachProvenPhone`) et **027-e** (S : ajout de l'adresse depuis C7 ; fonction `attachProvenEmail`). Les deux fonctions sont reprises par la fiche 040. Ordre : 027-a → 027-b → 027-c → 027-d → 027-e → 027-z (027-b à 027-e touchent tous C7 : jamais en parallèle). 027-z dépend de 027-d et 027-e. Le titre « par code WhatsApp » de cette fiche reste pour l'historique : le client choisit WhatsApp ou e-mail.
 - 2026-12-14, architecte : C6 et C7 portent l'identité du produit (communs à plusieurs professionnels) ; un rendez-vous ouvert depuis C7 s'affiche dans le thème de son professionnel (ADR 007). Suppression du compte client : sous-ticket 027-c.
+- 2026-12-19, architecte (maquettes de l'étape 9 ; avis `docs/revues/2026-12-19-maquettes-etape-9-architecte.md`) :
+  1. **Adresses confirmées** : `/connexion` (`?moyen=email`, `?retour=` limité à `/mes-rendez-vous…`), `/mes-rendez-vous`, `/mes-rendez-vous/{id}` (thème du professionnel, accès par la session, sinon 404), `/mes-rendez-vous/ajouter-numero`, `/mes-rendez-vous/ajouter-adresse`.
+  2. **Nouveau sous-ticket 027-f** (S) : numéro sans WhatsApp signalé par Meta après l'envoi. Ordre : 027-a → (027-b et 027-f en parallèle) → 027-c → 027-d → 027-e → 027-z ; 027-z dépend aussi de 027-f.
+  3. **Lecture des rendez-vous d'un compte** : une seule porte d'entrée `forClientAccount` dans `@rdv/db`, qui filtre par `Client.userId` **et** par le numéro prouvé du compte ; rattachement au moment de la preuve, à la création d'une fiche et à chaque nouvelle session (avis, partie 8).
+  4. **Écran du code commun** (composant et textes `authCode.*`), écrit par 027-a et repris par 027-d, 027-e, 027-f et la fiche 040.
+  5. **Page « Confidentialité » et `/suppression-compte`** mises à jour dans 027-z (avis, partie 9).
 
 ## Points à relire par un professionnel (domaine sensible)
 Sans objet (domaine « courant »). Rappel : la liste des rendez-vous d'un client chez un thérapeute peut révéler un état de santé ; le client ne voit que les siens.

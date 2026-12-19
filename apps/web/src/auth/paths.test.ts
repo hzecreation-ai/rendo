@@ -9,6 +9,7 @@ import {
   PRO_SETTINGS_PATH,
   PRO_SETTINGS_SLOTS_PATH,
   homePathOf,
+  isClientOnlyAccount,
   onboardingStepOf,
 } from "./paths";
 
@@ -50,5 +51,16 @@ describe("adresses des Réglages (ticket 020)", () => {
     expect(PRO_SETTINGS_AFTER_SLOTS_PATH).toBe("/pro/reglages?enregistre=creneaux");
     expect(PRO_SETTINGS_AFTER_LANGUAGE_PATH).toBe("/pro/reglages?langue=changee");
     expect(PRO_LINK_FROM_SETTINGS_PATH).toBe("/pro/lien?depuis=reglages");
+  });
+});
+
+describe("compte seulement client (ticket 027-a, CA4)", () => {
+  it("ouvert par un code WhatsApp, sans adresse prouvée ni profil : hors de l'espace du professionnel", () => {
+    expect(isClientOnlyAccount(account({ hasProvenEmail: false, hasProvenPhone: true }))).toBe(true);
+  });
+
+  it("adresse prouvée (P1) ou profil de professionnel : compte de professionnel", () => {
+    expect(isClientOnlyAccount(account())).toBe(false);
+    expect(isClientOnlyAccount(account({ hasProvenEmail: false, professional: PROFESSIONAL }))).toBe(false);
   });
 });

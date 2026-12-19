@@ -145,7 +145,8 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 027-c | Le client supprime son compte (C7) | S | 027-a, 027-b ; maquette |
 | 027-d | Compte client par e-mail (C6) ; ajouter son numéro depuis C7 (ajouté le 2026-12-15, décision 34) | M | 027-a, 027-b, 027-c ; maquettes C6 et C7 complétées |
 | 027-e | Le client ajoute son adresse e-mail depuis C7 (ajouté le 2026-12-15, décision 34) | S | 027-d ; maquette C7 |
-| 027-z | Rendre visible le compte client | S | 027-a à 027-e, 021-z ; maquette C3 |
+| 027-f | Numéro sans WhatsApp signalé après l'envoi du code (ajouté le 2026-12-19, architecte) | S | 027-a ; maquette C6 |
+| 027-z | Rendre visible le compte client | S | 027-a à 027-f, 021-z ; maquette C3 |
 | 040-a | Le numéro du professionnel est prouvé par un code WhatsApp (P2) (fiche parent 040, ajoutée le 2026-12-15) | M | 009, 027-a, 027-d ; maquette P2 « code » |
 | 040-b | Le professionnel entre par un code WhatsApp (P1) ; adresse prouvée sur P2 | M | 040-a, 013, 027-e ; maquettes P1 complétée et P2 « adresse » |
 | 040-c | Le professionnel change de numéro (Réglages) | S | 040-a, 020 ; maquette « Connexion par WhatsApp » |
@@ -199,7 +200,7 @@ Ces tickets ne touchent pas les mêmes fichiers et peuvent être confiés à plu
 - **Étapes 5 et 6** : 022-b et 022-c pendant 021-c et 021-d ; 022-e dès que 022-c est fait.
 - **Étape 7** (019, 020, 032-z, 034, 035) : prête dès que 016-a (et 010, 011, 014, 015 selon les tickets) est fait. Rangée plus loin parce que moins urgente, mais un agent peut la faire plus tôt pour occuper une attente (par exemple pendant que tes comptes Meta ou LiveKit s'ouvrent). Seul 036 attend les rappels (021-c).
 - **Après 015 et 021-a** : 027-a, en même temps que les étapes 5 à 8.
-- **Étape 9, compte client** : 027-a → 027-b → 027-c → 027-d → 027-e → 027-z, l'un après l'autre (tous touchent C6 ou C7).
+- **Étape 9, compte client** : 027-a → 027-b → 027-c → 027-d → 027-e → 027-z, l'un après l'autre (tous touchent C6 ou C7). *Ajouté le 2026-12-19* : 027-f après 027-a, en parallèle de 027-b (il ne touche que l'écran du code et le webhook), avant 027-z.
 - **Fiche 040** (mis à jour le 2026-12-15) : 040-a dès que 027-d est fait (sans attendre 027-z : WhatsApp reste « faux » jusqu'à 040-z), en même temps que 027-e ; puis 040-b (après 027-e) et 040-c **ensemble** (P1 et Réglages sont des écrans différents) ; 040-z après 027-z. 040-a et 040-b touchent P2 : pas en même temps que 034 ; 040-b touche P1 : pas en même temps que 013 ou 033 ; 040-c touche P9 : pas en même temps que 020, 024, 032-z, 034 ou 037.
 - **Étape 10** : 028 (devops) et 029 (qa) ensemble ; l'essai en production de 028 vient en dernier.
 

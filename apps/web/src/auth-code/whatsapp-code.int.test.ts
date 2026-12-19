@@ -1,0 +1,374 @@
+import { randomInt, randomUUID } from "node:crypto";
+import { type DbClient, createDbClient, forProfessional } from "@rdv/db";
+import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
+import { formatClientPhone, parseClientPhone } from "@rdv/domain";
+import { FakeWhatsAppClient } from "@rdv/integrations";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type Auth, SESSION_EXPIRES_IN_S, createAuth, issuePhoneLoginCode } from "../auth/auth";
+import { verificationIdentifierHasher } from "../auth/verification-identifier";
+import {
+  type WhatsAppCodeFormState,
+  type WhatsAppCodeOutcome,
+  type WhatsAppCodeRequest,
+  initialWhatsAppCodeState,
+  runWhatsAppCodeStep,
+} from "./whatsapp-code-flow";
+import { createWhatsAppCodeServices } from "./whatsapp-code-services";
+
+// Ticket 027-a (CA1, CA3, CA5, CA6) : Better Auth et son plugin « numéro de téléphone » branchés sur une base jetable,
+// le faux WhatsApp à la place de Meta. Aucun réseau. Valeurs de test seulement : aucune n'est une vraie clé.
+const TEST_SECRET = "test-only-secret-not-used-anywhere-else-0123456789";
+const OPTIONS = { parsePhone: parseClientPhone, formatPhone: formatClientPhone };
+
+/** Identifiant rangé en base pour le code de ce numéro : son empreinte (ADR 005, complément 3), jamais le numéro. */
+const otpIdentifierOf = (phone: string) =>
+  verificationIdentifierHasher({ BETTER_AUTH_SECRET: TEST_SECRET }).hash(`phone-number-otp-${phone}`);
+
+let databaseUrl: string;
+let db: DbClient;
+let auth: Auth;
+
+beforeAll(async () => {
+  databaseUrl = await createMigratedTestDatabase();
+  db = createDbClient(databaseUrl);
+  auth = createAuth({
+    db,
+    baseURL: "https://rendo.example",
+    secret: TEST_SECRET,
+    sendLoginCode: async () => {},
+  });
+}, 60_000);
+
+afterAll(async () => {
+  await db?.$disconnect();
+  if (databaseUrl) await dropTestDatabase(databaseUrl);
+});
+
+/** Mobile marocain fictif, différent à chaque appel. */
+const uniquePhone = () => `+21267${String(randomInt(1_000_000, 9_999_999))}`;
+
+function setup({ dailyCap = 50, logs = [] as string[] } = {}) {
+  const whatsApp = new FakeWhatsAppClient({ log: () => {}, messageIdPrefix: `wamid.T-${randomUUID()}-` });
+  const services = createWhatsAppCodeServices({
+    auth,
+    db,
+    whatsApp,
+    locale: "ar",
+    requestHeaders: new Headers(),
+    rateLimitHashKey: "test-rate-limit-key",
+    dailyCap,
+    log: (message) => logs.push(message),
+  });
+  const clientIp = randomUUID();
+  const run = (previous: WhatsAppCodeFormState, request: Partial<WhatsAppCodeRequest>) =>
+    runWhatsAppCodeStep(
+      previous,
+      { intent: "send", phone: "", code: "", clientIp, ...request },
+      services,
+      OPTIONS,
+    );
+  return { whatsApp, services, run, logs };
+}
+
+function stateOf(outcome: WhatsAppCodeOutcome): WhatsAppCodeFormState {
+  if (outcome.kind !== "state") throw new Error("état de l'écran attendu");
+  return outcome.state;
+}
+
+/** Code du dernier message WhatsApp envoyé à ce numéro par le faux. */
+function lastCode(whatsApp: FakeWhatsAppClient, phone: string): string {
+  const variables = whatsApp.lastMessageTo(phone)?.bodyVariables;
+  return Array.isArray(variables) ? String(variables[0]) : "";
+}
+
+describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléphone »)", () => {
+  it("modèle `code_connexion` dans la langue de l'écran, code à 6 chiffres valable 5 minutes, compté en WA_AUTH", async () => {
+    const phone = uniquePhone();
+    const { whatsApp, run } = setup();
+    const state = stateOf(await run(initialWhatsAppCodeState(), { phone }));
+    expect(state.step).toBe("code");
+
+    const message = whatsApp.lastMessageTo(phone);
+    expect(message).toMatchObject({ templateName: "code_connexion", language: "ar" });
+    const code = lastCode(whatsApp, phone);
+    expect(code).toMatch(/^\d{6}$/);
+    // Bouton « Copier le code » du modèle d'authentification (S-067).
+    expect(message?.urlButton).toEqual({ index: 0, value: code });
+
+    const rows = await db.verification.findMany({ where: { identifier: await otpIdentifierOf(phone) } });
+    expect(rows).toHaveLength(1);
+    const validityS = ((rows[0]?.expiresAt.getTime() ?? 0) - Date.now()) / 1000;
+    expect(validityS).toBeGreaterThan(290);
+    expect(validityS).toBeLessThanOrEqual(300);
+
+    const usage = await db.usageEvent.findMany({ where: { refId: message?.messageId } });
+    expect(usage).toMatchObject([{ kind: "WA_AUTH", quantity: 1, professionalId: null }]);
+  });
+
+  it("ADR 005, complément 3 : aucune ligne de Verification ne porte le numéro ; le code est rangé sous l'empreinte", async () => {
+    const phone = uniquePhone();
+    const national = phone.slice(4);
+    const { whatsApp, run } = setup();
+    let state = stateOf(await run(initialWhatsAppCodeState(), { phone: `0${national}` }));
+    expect(state.step).toBe("code");
+    for (const fragment of [phone, phone.slice(1), `0${national}`, national]) {
+      expect(await db.verification.count({ where: { identifier: { contains: fragment } } }), fragment).toBe(
+        0,
+      );
+    }
+    const row = await db.verification.findFirstOrThrow({
+      where: { identifier: await otpIdentifierOf(phone) },
+    });
+    expect(row.identifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    // Le parcours marche toujours sous l'empreinte : un nouveau code remplace l'ancien, le bon passe.
+    state = stateOf(await run(state, { intent: "resend" }));
+    expect(await db.verification.count({ where: { identifier: await otpIdentifierOf(phone) } })).toBe(1);
+    expect((await run(state, { intent: "verify", code: lastCode(whatsApp, phone) })).kind).toBe("signed-in");
+    expect(await db.verification.count({ where: { identifier: await otpIdentifierOf(phone) } })).toBe(0);
+  });
+
+  it("premier bon code : compte créé (adresse provisoire en .invalid, nom vide, numéro prouvé), session de 60 jours", async () => {
+    const phone = uniquePhone();
+    const code = await issuePhoneLoginCode(auth, phone);
+    const { headers, response } = await auth.api.verifyPhoneNumber({
+      body: { phoneNumber: phone, code },
+      headers: new Headers(),
+      returnHeaders: true,
+    });
+    const user = await db.user.findUniqueOrThrow({ where: { phoneNumber: phone } });
+    expect(user.id).toBe(response.user?.id);
+    expect(user.email).toMatch(/^u-[0-9a-f-]{36}@rendo\.invalid$/);
+    expect(user.email).not.toContain(phone.slice(1));
+    expect(user.name).toBe("");
+    expect(user.phoneNumberVerified).toBe(true);
+    expect(user.emailVerified).toBe(false);
+    expect(await db.professional.findUnique({ where: { userId: user.id } })).toBeNull();
+
+    const setCookie = headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain("__Secure-rendo.session_token=");
+    expect(setCookie).toContain(`Max-Age=${SESSION_EXPIRES_IN_S}`);
+    // Ticket 037 : ni adresse IP ni navigateur gardés.
+    const session = await db.session.findFirstOrThrow({ where: { userId: user.id } });
+    expect(session).toMatchObject({ ipAddress: null, userAgent: null });
+  });
+
+  it("retour : le même numéro rouvre le même compte (aucun doublon)", async () => {
+    const phone = uniquePhone();
+    const { whatsApp, run } = setup();
+    let state = stateOf(await run(initialWhatsAppCodeState(), { phone }));
+    const first = await run(state, { intent: "verify", code: lastCode(whatsApp, phone) });
+    state = stateOf(await run(initialWhatsAppCodeState(), { phone }));
+    const second = await run(state, { intent: "verify", code: lastCode(whatsApp, phone) });
+    expect(first.kind).toBe("signed-in");
+    expect(second).toEqual(first);
+    expect(await db.user.count({ where: { phoneNumber: phone } })).toBe(1);
+  });
+
+  it("décision 4 de l'architecte : 3 codes faux, nouveau code, le bon passe ; l'ancien ne passe plus", async () => {
+    const phone = uniquePhone();
+    const { whatsApp, run } = setup();
+    let state = stateOf(await run(initialWhatsAppCodeState(), { phone }));
+    const oldCode = lastCode(whatsApp, phone);
+    const wrong = oldCode === "000000" ? "111111" : "000000";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      state = stateOf(await run(state, { intent: "verify", code: wrong }));
+    }
+    expect(state).toMatchObject({ isCodeBlocked: true, error: "tooManyAttempts" });
+    // Le code est vraiment inutilisable côté serveur, même juste.
+    expect(await services_verify(phone, oldCode)).not.toBe("SIGNED_IN");
+
+    state = stateOf(await run(state, { intent: "resend" }));
+    expect(state).toMatchObject({ step: "code", notice: "resent", failedAttempts: 0, isCodeBlocked: false });
+    const newCode = lastCode(whatsApp, phone);
+    // L'ancien code ne passe plus (1ᵉʳ essai du nouveau code), puis encore une erreur : les essais sont bien remis à
+    // zéro (deux erreurs sur le nouveau code, et il passe encore).
+    const firstTry = newCode === oldCode ? wrong : oldCode;
+    state = stateOf(await run(state, { intent: "verify", code: firstTry }));
+    expect(state.error).toBe("wrongCode");
+    state = stateOf(await run(state, { intent: "verify", code: wrong }));
+    expect(state.error).toBe("wrongCode");
+    expect((await run(state, { intent: "verify", code: newCode })).kind).toBe("signed-in");
+  });
+
+  it("nouveau code demandé avant tout essai : l'ancien ne passe plus, le nouveau oui", async () => {
+    const phone = uniquePhone();
+    const oldCode = await issuePhoneLoginCode(auth, phone);
+    let newCode = await issuePhoneLoginCode(auth, phone);
+    while (newCode === oldCode) newCode = await issuePhoneLoginCode(auth, phone);
+    expect(await services_verify(phone, oldCode)).toBe("WRONG_CODE");
+    expect(await services_verify(phone, newCode)).toBe("SIGNED_IN");
+  });
+
+  it("code expiré : « expiré », il faut un nouveau code", async () => {
+    const phone = uniquePhone();
+    const code = await issuePhoneLoginCode(auth, phone);
+    await db.verification.updateMany({
+      where: { identifier: await otpIdentifierOf(phone) },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    expect(await services_verify(phone, code)).toBe("EXPIRED_CODE");
+  });
+
+  it("CA3 : à la vérification, les fiches de ce numéro chez tous les professionnels sont reliées", async () => {
+    const phone = uniquePhone();
+    const clients = [];
+    for (let index = 0; index < 3; index += 1) {
+      const pro = await createTestProfessional(db);
+      clients.push(
+        await forProfessional(db, pro.id).findOrCreateClient({ displayName: "Nadia", phoneE164: phone }),
+      );
+    }
+    const { whatsApp, run } = setup();
+    const state = stateOf(await run(initialWhatsAppCodeState(), { phone }));
+    const outcome = await run(state, { intent: "verify", code: lastCode(whatsApp, phone) });
+    if (outcome.kind !== "signed-in") throw new Error("connexion attendue");
+    const linked = await db.client.findMany({ where: { id: { in: clients.map((client) => client.id) } } });
+    expect(linked.map((client) => client.userId)).toEqual([outcome.userId, outcome.userId, outcome.userId]);
+  });
+
+  it("un code reçu sur un numéro seulement déclaré par un professionnel n'ouvre jamais son compte", async () => {
+    const phone = uniquePhone();
+    const pro = await createTestProfessional(db);
+    await db.professional.update({ where: { id: pro.id }, data: { declaredPhoneE164: phone } });
+    const { whatsApp, run } = setup();
+    const state = stateOf(await run(initialWhatsAppCodeState(), { phone }));
+    const outcome = await run(state, { intent: "verify", code: lastCode(whatsApp, phone) });
+    if (outcome.kind !== "signed-in") throw new Error("connexion attendue");
+    expect(outcome.userId).not.toBe(pro.userId);
+    // « La preuve l'emporte » : le professionnel perd ce numéro seulement déclaré.
+    expect((await db.professional.findUniqueOrThrow({ where: { id: pro.id } })).declaredPhoneE164).toBeNull();
+  });
+
+  it("numéro sans WhatsApp (refus immédiat de Meta) : encadré, aucun code compté, la demande compte pour la limite", async () => {
+    const phone = uniquePhone();
+    const { whatsApp, run } = setup();
+    whatsApp.failNextSendWith("NOT_ON_WHATSAPP");
+    const state = stateOf(await run(initialWhatsAppCodeState(), { phone }));
+    expect(state).toMatchObject({ step: "phone", error: "noWhatsApp" });
+    expect(whatsApp.sentMessages).toHaveLength(0);
+    // Deux autres demandes passent ; la 4ᵉ dans le quart d'heure est refusée (3 par numéro).
+    expect(stateOf(await run(initialWhatsAppCodeState(), { phone })).step).toBe("code");
+    expect(stateOf(await run(initialWhatsAppCodeState(), { phone })).step).toBe("code");
+    expect(stateOf(await run(initialWhatsAppCodeState(), { phone })).error).toBe("tooManyRequests");
+    const usage = await db.usageEvent.count({
+      where: { kind: "WA_AUTH", refId: { in: whatsApp.sentMessages.map((message) => message.messageId) } },
+    });
+    expect(usage).toBe(2);
+  });
+
+  it("plafond général réglé bas : alerte puis « envoi suspendu », sans numéro dans le journal", async () => {
+    // Compteur commun à tout le site : plafond égal au total déjà compté + 1 dans ce fichier de tests.
+    const logs: string[] = [];
+    const probe = setup({ dailyCap: 100_000, logs });
+    const before = await probe.services.consumeRateLimit(
+      { name: "wa-code-daily-cap", limit: 100_000, windowMs: 24 * 60 * 60 * 1000 },
+      "all",
+    );
+    const { run } = setup({ dailyCap: before.count + 1, logs });
+    const phone = uniquePhone();
+    expect(stateOf(await run(initialWhatsAppCodeState(), { phone })).step).toBe("code");
+    expect(stateOf(await run(initialWhatsAppCodeState(), { phone: uniquePhone() })).error).toBe(
+      "codesPaused",
+    );
+    expect(logs.some((line) => line.includes("plafond général atteint"))).toBe(true);
+    expect(logs.join("\n")).not.toContain(phone.slice(4));
+  });
+});
+
+/** Vérifie un code directement par les services réels (sans passer par l'écran), et rend le statut. */
+async function services_verify(phone: string, code: string): Promise<string> {
+  const { services } = setup();
+  return (await services.verifyCode(phone, code)).status;
+}
+
+// Passe « revue + QA » du 2026-12-19 : essais de contournement des limites et du code (fiche 027-a, priorité 1).
+describe("contournements (revue + QA)", () => {
+  /** Partie nationale d'un mobile marocain fictif (« 6 7x xx xx xx »), pour l'écrire sous plusieurs formes. */
+  const uniqueNational = () => `67${String(randomInt(1_000_000, 9_999_999))}`;
+
+  it("le même numéro écrit sous cinq formes partage le même compteur : 3 codes au plus par quart d'heure", async () => {
+    const national = uniqueNational();
+    const forms = [
+      `0${national}`,
+      `+212${national}`,
+      `00212 ${national.slice(0, 1)} ${national.slice(1, 3)} ${national.slice(3)}`,
+      `+212 (0)${national}`,
+      `0${national.slice(0, 1)}.${national.slice(1, 3)}.${national.slice(3, 5)}.${national.slice(5)}`,
+    ];
+    const { whatsApp, run } = setup();
+    const results = [];
+    for (const phone of forms) {
+      // Une adresse IP différente à chaque forme : seule la limite par numéro peut refuser.
+      results.push(stateOf(await run(initialWhatsAppCodeState(), { phone, clientIp: randomUUID() })));
+    }
+    const accepted = results.filter((state) => state.step === "code");
+    expect(accepted.length).toBeLessThanOrEqual(3);
+    expect(results.filter((state) => state.error === "tooManyRequests").length).toBe(forms.length - 3);
+    expect(whatsApp.sentMessages.every((message) => message.to === `+212${national}`)).toBe(true);
+  });
+
+  it("20 demandes en parallèle pour un numéro : 3 codes partent, pas un de plus", async () => {
+    const phone = uniquePhone();
+    const { whatsApp, run } = setup();
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        run(initialWhatsAppCodeState(), { phone, clientIp: randomUUID() }).then(stateOf),
+      ),
+    );
+    expect(results.filter((state) => state.step === "code")).toHaveLength(3);
+    expect(whatsApp.sentMessages).toHaveLength(3);
+  });
+
+  it("une adresse IP, 15 numéros différents en parallèle : 10 codes au plus par quart d'heure", async () => {
+    const { whatsApp, run } = setup();
+    const results = await Promise.all(
+      Array.from({ length: 15 }, () =>
+        run(initialWhatsAppCodeState(), { phone: uniquePhone() }).then(stateOf),
+      ),
+    );
+    expect(results.filter((state) => state.step === "code")).toHaveLength(10);
+    expect(results.filter((state) => state.error === "tooManyRequests")).toHaveLength(5);
+    expect(whatsApp.sentMessages).toHaveLength(10);
+  });
+
+  it("30 codes faux en parallèle : au plus 3 comparés, le code n'est pas deviné par la foule", async () => {
+    const phone = uniquePhone();
+    const code = await issuePhoneLoginCode(auth, phone);
+    const wrongCodes = Array.from({ length: 30 }, (_, index) => String(index).padStart(6, "0")).filter(
+      (guess) => guess !== code,
+    );
+    const statuses = await Promise.all(wrongCodes.map((guess) => services_verify(phone, guess)));
+    expect(statuses).not.toContain("SIGNED_IN");
+    const row = await db.verification.findFirst({ where: { identifier: await otpIdentifierOf(phone) } });
+    // Le compteur d'essais gardé avec le code ne dépasse jamais 3 (ou la ligne a disparu).
+    const attempts = Number(row?.value.split(":")[1] ?? 3);
+    expect(attempts).toBeLessThanOrEqual(3);
+    // Codes faux réécrits par le plugin : toujours sous l'empreinte, jamais sous le numéro (ADR 005, complément 3).
+    expect(await db.verification.count({ where: { identifier: { contains: phone.slice(1) } } })).toBe(0);
+  });
+
+  it("rejouer un code déjà utilisé : refusé, aucune seconde session", async () => {
+    const phone = uniquePhone();
+    const code = await issuePhoneLoginCode(auth, phone);
+    expect(await services_verify(phone, code)).toBe("SIGNED_IN");
+    expect(await services_verify(phone, code)).not.toBe("SIGNED_IN");
+    const user = await db.user.findUniqueOrThrow({ where: { phoneNumber: phone } });
+    expect(await db.session.count({ where: { userId: user.id } })).toBe(1);
+  });
+
+  it("un code d'un numéro ne vaut pas pour un autre numéro", async () => {
+    const phoneA = uniquePhone();
+    const phoneB = uniquePhone();
+    const codeA = await issuePhoneLoginCode(auth, phoneA);
+    await issuePhoneLoginCode(auth, phoneB);
+    expect(await services_verify(phoneB, codeA)).not.toBe("SIGNED_IN");
+  });
+
+  it("Better Auth refuse un numéro qui n'est pas déjà au format international (défense en profondeur)", async () => {
+    const national = uniqueNational();
+    await expect(issuePhoneLoginCode(auth, `0${national}`)).rejects.toThrow();
+    await expect(issuePhoneLoginCode(auth, ` +212${national}`)).rejects.toThrow();
+    const refused = await Promise.all([`0${national}`, ` +212${national}`].map(otpIdentifierOf));
+    expect(await db.verification.count({ where: { identifier: { in: refused } } })).toBe(0);
+  });
+});
