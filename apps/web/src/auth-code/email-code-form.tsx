@@ -17,6 +17,9 @@ import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
 import { TextField } from "../components/ui/text-field";
 
+/** Erreurs que le formulaire produit lui-même quand un envoi n'aboutit pas (`toEmailCodeFailed`), sur tous les écrans. */
+type SendFailureError = "sendFailed" | "generic";
+
 /**
  * État commun des formulaires « adresse puis code e-mail » (ticket 055) : C6 (`LoginFormState`, connexion du client)
  * et l'ajout de l'adresse de C7 (`AddEmailFormState`) ont la même forme ; seules les erreurs possibles diffèrent.
@@ -31,7 +34,7 @@ export interface EmailCodeFormState<Error extends string> {
   failedAttempts: number;
   /** Le code en cours ne peut plus servir (expiré ou trop d'essais) : il faut en demander un nouveau. */
   isCodeBlocked: boolean;
-  error?: Error;
+  error?: Error | SendFailureError;
   /** « Nous vous avons envoyé un nouveau code. » */
   notice?: "resent";
 }
@@ -70,7 +73,8 @@ export interface EmailCodeLabels<Error extends string> {
   resent: string;
   changeEmail: string;
   offline: string;
-  errors: Record<Error, string>;
+  /** Un texte par erreur de l'écran, y compris celles d'un envoi qui n'aboutit pas. */
+  errors: Record<Error | SendFailureError, string>;
 }
 
 /**
@@ -95,15 +99,13 @@ function toEmailCodeFailed<Error extends string>(
   formData: FormData,
 ): EmailCodeFormState<Error> {
   const intent = sentText(formData, "intent");
-  // « sendFailed » et « generic » font partie des erreurs de chaque écran (encadrés communs).
-  const sendFailed = "sendFailed" as Error;
   if (previous.step === "email") {
-    return { ...previous, email: sentText(formData, "email"), error: sendFailed, notice: undefined };
+    return { ...previous, email: sentText(formData, "email"), error: "sendFailed", notice: undefined };
   }
   return {
     ...previous,
     code: intent === "verify" ? sentText(formData, "code") : previous.code,
-    error: intent === "resend" ? sendFailed : ("generic" as Error),
+    error: intent === "resend" ? "sendFailed" : "generic",
     notice: undefined,
   };
 }
