@@ -306,6 +306,8 @@ Mineur :
 - Contre-épreuve : `name: "Salma"` remis dans le jeton LiveKit → `livekit-video-service.test.ts` échoue ; annulé.
 - **Non fait** : base partagée (port 5433) injoignable depuis le poste pendant toute la passe (conteneur sain, connexion TCP acceptée mais aucune réponse, plus de 6 minutes d'essais). Donc pas de `pnpm check` complet, pas de tests d'intégration (dont les deux nouveaux de `auth.int.test.ts` et leur contre-épreuve), pas d'e2e visio, connexion, confidentialité. À relancer quand la base répond.
 
+**Clôture (chef de projet, 19/12/2026)** : les vérifications restées en attente faute de base locale (`pnpm check` complet, tests d’intégration dont `auth.int.test.ts`, e2e visio, connexion et confidentialité) passent toutes dans la CI de la PR #89 sur `a6406dc` (9 vérifications vertes). Verdict : **revue + QA verte (19/12/2026)**.
+
 ## Recette PO (19/12/2026)
 
 **Verdict : accepté avec réserves.** Recette **sur dossier** : fiche, textes `fr` et `ar` de `packages/i18n/src/messages/{fr,ar}/privacy.json`, décision de l'architecte du 2026-12-19 et captures de `docs/captures/037/` (validées par le porteur). **Non vérifié sur l'appareil de test.** Réserve générale : relecture de l'arabe de toute la page par une personne de langue maternelle arabe (déjà prévue, ne bloque pas la fusion dans `develop`).
