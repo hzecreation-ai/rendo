@@ -1,6 +1,6 @@
 # Ticket 040-a — Le numéro du professionnel est prouvé par un code WhatsApp (P2)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -128,7 +128,14 @@ Branche partie de `feature/027-d-compte-client-email` (`attachProvenPhone` et so
 2. Test ciblé : `pnpm --filter @rdv/web test phone-proof` ; `E2E_PORT=3861 pnpm --filter @rdv/e2e test:e2e preuve-du-numero votre-profil pro-connexion`.
 3. Sur l'appareil de test : `PRO_WHATSAPP_LOGIN_VISIBLE=true` en local, créer un compte par P1, P2 → code lu dans le dossier du faux WhatsApp. **Non vérifié sur appareil.**
 
+### Résultats (19/12/2026)
+- `pnpm check` vert : web 1036, db 311, domain 565, integrations 166, i18n 215, jobs 48 tests.
+- E2E liés (`E2E_PORT=3861`, Chromium et WebKit, téléphone et ordinateur) : `votre-profil`, `pro-connexion` et `preuve-du-numero` verts (236 puis 32 après correction d'un sélecteur du test). Suite e2e complète non relancée.
+- Captures avant/après (fr, ar, téléphone, ordinateur, 320 px à 200 %) dans `docs/captures/040-a/` (non versionné), à valider par le porteur ; matrice réduite des thèmes : Argile (code, codes suspendus) et Encre (compte à numéro déclaré) ; Nuit et safran non capturé.
+
 ### Points d'attention pour la revue
+- Lecture seule du numéro prouvé à 320 px et 200 % en arabe : le numéro se coupe sur deux lignes, aligné à gauche (bloc de gauche à droite).
+- 2 serveurs de plus pour les e2e (ports +2 et +3) : le 4ᵉ a sa propre clé d'empreinte des compteurs pour remplir le plafond sans gêner les autres tests.
 - Second temps sans JavaScript : une seule action pour tout P2, donc il marche aussi sans JavaScript (non essayé à la main).
 - P2 rouvert pour un compte entré par WhatsApp sans adresse prouvée (040-b) : non traité ici (pas encore de chemin pour y arriver).
 - Après P1, un compte à numéro déclaré va sur P2 sans `?retour=` (l'arrivée de P1 n'est pas une « page demandée ») : retour à l'agenda après la preuve.
