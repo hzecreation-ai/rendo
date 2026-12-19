@@ -275,6 +275,15 @@ export function BellIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Cloche barrée : notifications bloquées ou impossibles (ticket 024). */
+export function BellOffIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M6 16.5V11a6 6 0 0 1 9.2-5.1M18 11v5.5l1.5 2h-12M10 20.5a2 2 0 0 0 4 0M3 3l18 18" />
+    </Icon>
+  );
+}
+
 /** Trois traits : bouton « Menu » (petit écran, police agrandie). */
 export function MenuIcon(props: SVGProps<SVGSVGElement>) {
   return (

@@ -13,6 +13,7 @@ import {
   runLoginStep,
 } from "../../../../../auth/login-flow";
 import { createLoginServices } from "../../../../../auth/login-services";
+import { PRO_RETURN_PARAM, arrivalPathAfterLogin } from "../../../../../auth/pro-return-path";
 import { getAuth, getEmailSender } from "../../../../../auth/server";
 import { clientIpFrom } from "../../../../../server/client-ip";
 import { rateLimitHashKey } from "../../../../../server/rate-limit";
@@ -70,6 +71,8 @@ export async function loginAction(previous: LoginFormState, formData: FormData):
     }),
   );
 
-  if (outcome.kind === "redirect") redirect(outcome.path);
+  // Ticket 024 : retour à l'adresse de l'espace demandée (`?retour=`, relue et vérifiée ici), sinon l'arrivée habituelle.
+  if (outcome.kind === "redirect")
+    redirect(arrivalPathAfterLogin(outcome.path, formData.get(PRO_RETURN_PARAM)));
   return outcome.state;
 }

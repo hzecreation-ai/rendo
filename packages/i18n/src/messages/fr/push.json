@@ -1,0 +1,17 @@
+{
+  "booked": {
+    "title": "Nouveau rendez-vous"
+  },
+  "confirmed": {
+    "title": "Rendez-vous confirmé"
+  },
+  "cancelled": {
+    "title": "Rendez-vous annulé par le client"
+  },
+  "body": "{client} · {when}",
+  "when": "{weekday} {day} {month} à {time}",
+  "test": {
+    "title": "Notifications activées",
+    "body": "Rendo vous préviendra ici quand un client réserve, confirme ou annule."
+  }
+}

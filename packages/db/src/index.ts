@@ -94,6 +94,17 @@ export {
 } from "./pro-account";
 // Tickets 018 et 021-e : langue d'un rendez-vous (locale du rappel de la veille), sans lire Client ni Appointment.
 export { getAppointmentLocale, type AppointmentLocaleReader } from "./appointment-locale";
+// Ticket 024 : appareils où le professionnel a activé les notifications, et ce qu'il faut pour le prévenir.
+export {
+  MAX_PUSH_SUBSCRIPTIONS_PER_USER,
+  deleteExpiredPushSubscriptionForSender,
+  deletePushSubscription,
+  findProPushTarget,
+  hasPushSubscription,
+  savePushSubscription,
+  type ProPushTarget,
+  type PushSubscriptionInput,
+} from "./push-subscriptions";
 export {
   findProfessionalByUserId,
   forProfessional,

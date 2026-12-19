@@ -197,6 +197,8 @@ describe("réponse du client (CA3, mêmes effets que le bouton du rappel)", () =
     expect(await applyClientReplyByAccessLink(db, hash, "CONFIRM", NOW)).toEqual({
       kind: "APPLIED",
       status: "CONFIRMED",
+      appointmentId: appointment.id,
+      professionalId: appointment.professionalId,
     });
     const later = new Date(NOW.getTime() + MINUTE_MS);
     expect(await applyClientReplyByAccessLink(db, hash, "CONFIRM", later)).toMatchObject({
@@ -213,6 +215,8 @@ describe("réponse du client (CA3, mêmes effets que le bouton du rappel)", () =
     expect(await applyClientReplyByAccessLink(db, hash, "CANCEL", NOW)).toEqual({
       kind: "APPLIED",
       status: "CANCELLED",
+      appointmentId: appointment.id,
+      professionalId: appointment.professionalId,
     });
     const stored = await db.appointment.findUniqueOrThrow({
       where: { id: appointment.id },

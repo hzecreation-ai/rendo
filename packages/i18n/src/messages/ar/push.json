@@ -1,0 +1,17 @@
+{
+  "booked": {
+    "title": "موعد جديد"
+  },
+  "confirmed": {
+    "title": "تم تأكيد موعد"
+  },
+  "cancelled": {
+    "title": "موعد ألغاه الزبون"
+  },
+  "body": "{client} · {when}",
+  "when": "{weekday} {day} {month} على الساعة {time}",
+  "test": {
+    "title": "تم تفعيل الإشعارات",
+    "body": "سيُنبّهكم Rendo هنا عندما يحجز زبون موعدًا أو يؤكده أو يلغيه."
+  }
+}

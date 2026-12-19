@@ -79,9 +79,26 @@ function dayNumber(date: CalendarDateParts, locale: AppLocale): string {
   return locale === "fr" && date.dayOfMonth === 1 ? "1er" : String(date.dayOfMonth);
 }
 
+/** Les trois mots d'une date, en minuscules : jour de la semaine, numéro du jour, mois (ticket 024). */
+export interface CalendarDateWords {
+  weekday: string;
+  day: string;
+  month: string;
+}
+
+/** « mardi », « 22 », « décembre » / « الثلاثاء », « 22 », « دجنبر » ; « 1er » en français. */
+export function calendarDateWords(date: CalendarDateParts, locale: AppLocale): CalendarDateWords {
+  return {
+    weekday: pick(WEEKDAYS_LONG[locale], date.weekday),
+    day: dayNumber(date, locale),
+    month: pick(MONTHS[locale], date.month - 1),
+  };
+}
+
 /** Nom complet d'un jour, en minuscules : « mercredi 16 décembre » / « الأربعاء 16 دجنبر ». */
 export function formatDayName(date: CalendarDateParts, locale: AppLocale): string {
-  return `${pick(WEEKDAYS_LONG[locale], date.weekday)} ${dayNumber(date, locale)} ${pick(MONTHS[locale], date.month - 1)}`;
+  const { weekday, day, month } = calendarDateWords(date, locale);
+  return `${weekday} ${day} ${month}`;
 }
 
 /** Titre d'un jour : « Mercredi 16 décembre » / « الأربعاء 16 دجنبر ». */
