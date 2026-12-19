@@ -1,6 +1,6 @@
 # Ticket 027-f — Numéro sans WhatsApp signalé après l'envoi du code
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
