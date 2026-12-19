@@ -9,6 +9,8 @@ import { DEFAULT_THEME_SET, professionalThemeSet, type ThemeSet } from "../style
  * - `booking-link` : pages de son lien (`/{slug}` et ses sous-pages), d'après le professionnel du lien ;
  * - `appointment-link` : pages d'un lien personnel (`/rdv/{jeton}`, `/visio/{jeton}`), d'après le professionnel
  *   du rendez-vous ;
+ * - `client-account-appointment` : C4 ouvert depuis « Mes rendez-vous » (`/mes-rendez-vous/{id}`, ticket 027-b),
+ *   d'après le professionnel du rendez-vous lu par le compte client connecté (`forClientAccount`) ;
  * - `product` : tout le reste (P1, pages communes, « introuvable », « lien expiré »…).
  *
  * Lien inconnu, jeton invalide ou expiré, professionnel en cours de suppression : identité du produit, pour ne
@@ -18,7 +20,8 @@ export type PageArea =
   | { kind: "product" }
   | { kind: "pro-space"; userId: string }
   | { kind: "booking-link"; slug: string }
-  | { kind: "appointment-link"; token: string; purpose: AccessLinkPurpose };
+  | { kind: "appointment-link"; token: string; purpose: AccessLinkPurpose }
+  | { kind: "client-account-appointment"; userId: string; appointmentId: string };
 
 /** Usage d'un lien personnel : gérer son rendez-vous (`/rdv/…`) ou entrer dans la visio (`/visio/…`). */
 export type AccessLinkPurpose = "MANAGE" | "JOIN_VIDEO";
@@ -37,6 +40,11 @@ export interface PageThemeLookups {
   professionalOfUser(userId: string): Promise<ThemedProfessional | null>;
   professionalOfSlug(slug: string): Promise<ThemedProfessional | null>;
   professionalOfAccessLink(token: string, purpose: AccessLinkPurpose): Promise<ThemedProfessional | null>;
+  /** Professionnel d'un rendez-vous du compte client connecté, ou `null` (pas le sien, inconnu…). */
+  professionalOfClientAccountAppointment(
+    userId: string,
+    appointmentId: string,
+  ): Promise<ThemedProfessional | null>;
 }
 
 /** Professionnel dont les clients peuvent encore voir les pages (pas de suppression en cours). */
@@ -60,6 +68,13 @@ export async function resolvePageTheme(area: PageArea, lookups: PageThemeLookups
     }
     case "appointment-link": {
       const professional = await lookups.professionalOfAccessLink(area.token, area.purpose);
+      return isPubliclyVisible(professional) ? professionalThemeSet(professional.theme) : "brand";
+    }
+    case "client-account-appointment": {
+      const professional = await lookups.professionalOfClientAccountAppointment(
+        area.userId,
+        area.appointmentId,
+      );
       return isPubliclyVisible(professional) ? professionalThemeSet(professional.theme) : "brand";
     }
   }

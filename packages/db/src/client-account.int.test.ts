@@ -249,3 +249,144 @@ describe("code de connexion compté (CA1)", () => {
     ]);
   });
 });
+
+describe("écran C7 et C4 ouvert depuis C7 (ticket 027-b)", () => {
+  const now = new Date("2031-07-10T12:00:00Z");
+  const hours = (count: number) => new Date(now.getTime() + count * 60 * 60 * 1000);
+
+  /** Compte prouvé et fiche reliée chez un nouveau professionnel. */
+  async function linkedAccount(name = "Client") {
+    const phone = uniquePhone();
+    const side = await clientAt(phone, name);
+    const user = await provenAccount(phone);
+    await syncClientAccountLinks(db, user.id);
+    return { ...side, phone, user, scope: forClientAccount(db, user.id) };
+  }
+
+  it("« À venir » : pas encore finis, annulés compris, du plus proche au plus lointain ; « Passés » : l'inverse", async () => {
+    const { pro, client, scope } = await linkedAccount();
+    const create = (startsAt: Date, data: Record<string, unknown> = {}) =>
+      db.appointment.create({ data: { ...testAppointmentData(pro.id, client.id, startsAt), ...data } });
+    const later = await create(hours(48));
+    const cancelledSoon = await create(hours(5), {
+      status: "CANCELLED",
+      cancelledBy: "CLIENT",
+      cancelledAt: now,
+    });
+    // Commencé il y a 30 min, fini dans 30 min : encore « à venir ».
+    const ongoing = await create(hours(-0.5));
+    const pastOne = await create(hours(-3));
+    const pastCancelled = await create(hours(-24), {
+      status: "CANCELLED",
+      cancelledBy: "PROFESSIONAL",
+      cancelledAt: hours(-30),
+    });
+
+    const upcoming = await scope.listUpcomingAppointments(now);
+    expect(upcoming.map((appointment) => appointment.id)).toEqual([ongoing.id, cancelledSoon.id, later.id]);
+    expect(upcoming[1]).toMatchObject({
+      status: "CANCELLED",
+      cancelledBy: "CLIENT",
+      professionalDisplayName: "Pro de Client",
+      professionalProfession: "Coach",
+      professionalTimeZone: "Africa/Casablanca",
+    });
+    const past = await scope.listPastAppointments(now, 10);
+    expect(past.map((appointment) => appointment.id)).toEqual([pastOne.id, pastCancelled.id]);
+    expect(await scope.listPastAppointments(now, 1)).toHaveLength(1);
+    expect(await scope.listPastAppointments(now, 0)).toEqual([]);
+  });
+
+  it("A ne voit rien de B, ni dans la liste, ni par l'identifiant (introuvable), ni pour agir", async () => {
+    const a = await linkedAccount("A");
+    const b = await linkedAccount("B");
+    const ofB = await db.appointment.create({ data: testAppointmentData(b.pro.id, b.client.id, hours(24)) });
+
+    expect(await a.scope.listUpcomingAppointments(now)).toEqual([]);
+    expect(await a.scope.findAppointment(ofB.id)).toBeNull();
+    expect(await a.scope.applyReply(ofB.id, "CANCEL", now)).toEqual({ kind: "NOT_FOUND" });
+    expect(await a.scope.createJoinVideoLink(ofB.id, hours(24))).toBeNull();
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: ofB.id } })).status).toBe("BOOKED");
+    expect(await a.scope.findAppointment("pas-un-uuid")).toBeNull();
+    expect(await a.scope.findAppointment(randomUUID())).toBeNull();
+  });
+
+  it("C4 ouvert depuis C7 : même contenu que le lien `MANAGE`, réponse et visio par les mêmes fonctions", async () => {
+    const { pro, client, scope } = await linkedAccount();
+    const appointment = await db.appointment.create({
+      data: testAppointmentData(pro.id, client.id, hours(24)),
+    });
+    expect(await scope.findAppointment(appointment.id)).toEqual({
+      appointmentId: appointment.id,
+      startsAt: appointment.startsAt,
+      endsAt: appointment.endsAt,
+      mode: "VIDEO",
+      status: "BOOKED",
+      cancelledBy: null,
+      professional: {
+        displayName: pro.displayName,
+        profession: pro.profession,
+        slug: pro.slug,
+        timeZone: pro.timeZone,
+        theme: pro.theme,
+      },
+    });
+
+    // Visio : refusée avant la fenêtre, un lien `JOIN_VIDEO` dans la fenêtre.
+    expect(await scope.createJoinVideoLink(appointment.id, now)).toBeNull();
+    const created = await scope.createJoinVideoLink(appointment.id, hours(24));
+    expect(created?.token).toEqual(expect.any(String));
+    expect(
+      await db.accessLink.count({ where: { appointmentId: appointment.id, purpose: "JOIN_VIDEO" } }),
+    ).toBe(1);
+
+    const confirmed = await scope.applyReply(appointment.id, "CONFIRM", now);
+    expect(confirmed).toEqual({
+      kind: "APPLIED",
+      status: "CONFIRMED",
+      appointmentId: appointment.id,
+      professionalId: pro.id,
+    });
+    expect((await scope.findAppointment(appointment.id))?.status).toBe("CONFIRMED");
+  });
+
+  it("numéro changé : les rendez-vous de l'ancienne fiche disparaissent de C7", async () => {
+    const { pro, client, user, scope } = await linkedAccount();
+    const appointment = await db.appointment.create({
+      data: testAppointmentData(pro.id, client.id, hours(24)),
+    });
+    expect(await scope.listUpcomingAppointments(now)).toHaveLength(1);
+    await db.user.update({ where: { id: user.id }, data: { phoneNumber: uniquePhone() } });
+    expect(await scope.listUpcomingAppointments(now)).toEqual([]);
+    expect(await scope.findAppointment(appointment.id)).toBeNull();
+  });
+
+  it("un professionnel en cours de suppression n'apparaît plus", async () => {
+    const { pro, client, scope } = await linkedAccount();
+    const appointment = await db.appointment.create({
+      data: testAppointmentData(pro.id, client.id, hours(24)),
+    });
+    await db.professional.update({ where: { id: pro.id }, data: { deletionRequestedAt: now } });
+    expect(await scope.listUpcomingAppointments(now)).toEqual([]);
+    expect(await scope.findAppointment(appointment.id)).toBeNull();
+  });
+
+  it("« Votre compte » : seulement les moyens prouvés", async () => {
+    const { phone, scope } = await linkedAccount();
+    expect(await scope.getAccountSummary()).toEqual({ provenPhoneE164: phone, provenEmail: null });
+    const withEmail = await db.user.create({
+      data: {
+        name: "",
+        email: `c-${randomUUID()}@example.com`,
+        emailVerified: true,
+        phoneNumber: uniquePhone(),
+        phoneNumberVerified: true,
+      },
+    });
+    expect((await forClientAccount(db, withEmail.id).getAccountSummary()).provenEmail).toBe(withEmail.email);
+    expect(await forClientAccount(db, "pas-un-uuid").getAccountSummary()).toEqual({
+      provenPhoneE164: null,
+      provenEmail: null,
+    });
+  });
+});

@@ -4,6 +4,7 @@ import {
   findProAccountByUserId,
   findProfessionalBySlug,
   findProfessionalByUserId,
+  forClientAccount,
   getDb,
   hashAccessToken,
   type ProAccount,
@@ -11,6 +12,7 @@ import {
 } from "@rdv/db";
 import { cache } from "react";
 import type { ThemeSet } from "../styles/themes/theme-sets";
+import { getClientAccountAppointment } from "./client-account-appointment";
 import {
   type AccessLinkPurpose,
   isPubliclyVisible,
@@ -30,6 +32,10 @@ export function createPageThemeLookups(db: DbClient, now: () => Date = () => new
     async professionalOfAccessLink(token, purpose) {
       const tokenHash = hashAccessToken(token);
       return tokenHash ? findAccessLinkProfessional(db, tokenHash, purpose, now()) : null;
+    },
+    async professionalOfClientAccountAppointment(userId, appointmentId) {
+      const appointment = await forClientAccount(db, userId).findAppointment(appointmentId);
+      return appointment ? { theme: appointment.professional.theme, deletionRequestedAt: null } : null;
     },
   };
 }
@@ -73,10 +79,21 @@ export const getProfessionalOfAccessLink = cache((token: string, purpose: Access
   createPageThemeLookups(getDb()).professionalOfAccessLink(token, purpose),
 );
 
+/**
+ * Professionnel d'un rendez-vous ouvert depuis « Mes rendez-vous » (ticket 027-b), tiré de la lecture que la page
+ * fait aussi (`getClientAccountAppointment`) : le thème ne coûte aucune requête de plus. Un professionnel en cours de
+ * suppression n'est jamais rendu par cette lecture.
+ */
+async function getProfessionalOfClientAccountAppointment(userId: string, appointmentId: string) {
+  const appointment = await getClientAccountAppointment(userId, appointmentId);
+  return appointment ? { theme: appointment.professional.theme, deletionRequestedAt: null } : null;
+}
+
 const REQUEST_LOOKUPS: PageThemeLookups = {
   professionalOfUser: getProfessionalOfUser,
   professionalOfSlug: getProfessionalOfSlug,
   professionalOfAccessLink: getProfessionalOfAccessLink,
+  professionalOfClientAccountAppointment: getProfessionalOfClientAccountAppointment,
 };
 
 /** Jeu de valeurs de la page en cours (fonction unique, CA1) : appelée par la mise en page de chaque groupe. */

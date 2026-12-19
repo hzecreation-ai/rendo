@@ -87,6 +87,8 @@ export {
   type ClientAccountAppointment,
   type ClientAccountLinkChanges,
   type ClientAccountScope,
+  // Ticket 027-b : groupe « Votre compte » de C7.
+  type ClientAccountSummary,
 } from "./client-account";
 // Ticket 015 : page « Rendez-vous réservé » (C3), lue par un identifiant signé et le professionnel du lien.
 export { findBookingReceipt, type BookingReceipt } from "./booking-receipt";

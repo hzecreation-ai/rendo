@@ -17,17 +17,36 @@ const TAG_STYLES: Record<
   past: { classes: "bg-cancelled-bg text-cancelled", Icon: ClockIcon },
 };
 
-export function AppointmentStatusTag({ tag, label }: { tag: ClientAppointmentTag; label: string }) {
+/** Classes communes des étiquettes (statut, « Visio ouverte » de C7). */
+export const TAG_BASE_CLASSES =
+  "inline-flex items-center gap-1 rounded-tag px-2.5 py-0.5 text-small leading-normal font-semibold";
+
+/**
+ * L'étiquette seule, sans paragraphe autour : aussi sur chaque ligne de C7 « Mes rendez-vous » (ticket 027-b, mêmes
+ * mots et mêmes couleurs que C4). `iconClassName` : quand masquer l'icône (très grande police).
+ */
+export function AppointmentStatusBadge({
+  tag,
+  label,
+  iconClassName = "@max-[20em]:hidden",
+}: {
+  tag: ClientAppointmentTag;
+  label: string;
+  iconClassName?: string;
+}) {
   const { classes, Icon } = TAG_STYLES[tag];
   return (
+    <span data-status={tag} className={`${TAG_BASE_CLASSES} ${classes}`}>
+      <Icon className={`size-[1.1em] shrink-0 stroke-2 ${iconClassName}`} />
+      {label}
+    </span>
+  );
+}
+
+export function AppointmentStatusTag({ tag, label }: { tag: ClientAppointmentTag; label: string }) {
+  return (
     <p>
-      <span
-        data-status={tag}
-        className={`inline-flex items-center gap-1 rounded-tag px-2.5 py-0.5 text-small leading-normal font-semibold ${classes}`}
-      >
-        <Icon className="size-[1.1em] shrink-0 stroke-2 @max-[20em]:hidden" />
-        {label}
-      </span>
+      <AppointmentStatusBadge tag={tag} label={label} />
     </p>
   );
 }

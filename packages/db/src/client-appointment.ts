@@ -238,7 +238,20 @@ export async function createJoinVideoLinkFromManageLink(
   now: Date,
 ): Promise<CreatedAccessLink | null> {
   const managed = await findManagedAppointment(db, manageTokenHash, now);
-  if (!managed) return null;
+  return managed ? createJoinVideoLinkForVerifiedAppointment(db, managed, now) : null;
+}
+
+/**
+ * Cœur de « Rejoindre la visio », pour un rendez-vous dont l'appelant a **déjà prouvé** le droit : lien `MANAGE`
+ * valide (`createJoinVideoLinkFromManageLink`) ou compte client relié par son numéro prouvé (ticket 027-b,
+ * `forClientAccount(…).createJoinVideoLink`). Mêmes refus : rendez-vous sur place ou annulé, fenêtre fermée, plafond
+ * des liens atteint.
+ */
+export async function createJoinVideoLinkForVerifiedAppointment(
+  db: DbClient,
+  managed: Pick<ManagedAppointment, "appointmentId" | "startsAt" | "endsAt" | "mode" | "status">,
+  now: Date,
+): Promise<CreatedAccessLink | null> {
   if (!checkVideoAccess(managed, now).isOpen) return null;
   const { appointmentId } = managed;
   // Revue + QA, B1 : la ligne du rendez-vous est verrouillée (`FOR UPDATE`) avant de compter, pour que des appuis
