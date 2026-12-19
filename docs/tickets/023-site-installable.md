@@ -1,6 +1,6 @@
 # Ticket 023 — Site installable : icône, plein écran, page hors ligne (PWA)
 
-- **Statut** : à faire
+- **Statut** : en cours (développeur, 19/12/2026)
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
