@@ -299,6 +299,12 @@ Mineur :
 - Relecture native de l'arabe.
 - Mise en ligne réelle en production avec la garde (seulement `next build` en local).
 
+### Contre-vérification des deux bloquants (19/12/2026, après `674d62f`) — **inachevée, statut inchangé**
+- Lecture : LiveKit ne reçoit plus de nom (`displayName` retiré de l'interface, du faux, du vrai service et de `video-entry.ts` ; jeton = identité neutre `client`/`professional`) ; la salle affiche `otherName` donné par notre serveur. Sessions : `disableIpTracking` et crochet `session.create.before` qui met `ipAddress`/`userAgent` à `null` ; Better Auth 1.7.30 n'écrit ces champs que dans `createSession` (`db/internal-adapter.mjs:333`), chemin commun au code e-mail et à Google (`oauth2/link-account.mjs:373`), donc le crochet couvre les deux. Migration `20261219090000_session_without_ip_and_browser` : un seul `UPDATE … SET NULL`, aucune colonne ni session supprimée ✅.
+- Format, lint, types : verts. Tests sans base : `@rdv/web` 684, `@rdv/integrations` 130, dépôt 79, 0 échec.
+- Contre-épreuve : `name: "Salma"` remis dans le jeton LiveKit → `livekit-video-service.test.ts` échoue ; annulé.
+- **Non fait** : base partagée (port 5433) injoignable depuis le poste pendant toute la passe (conteneur sain, connexion TCP acceptée mais aucune réponse, plus de 6 minutes d'essais). Donc pas de `pnpm check` complet, pas de tests d'intégration (dont les deux nouveaux de `auth.int.test.ts` et leur contre-épreuve), pas d'e2e visio, connexion, confidentialité. À relancer quand la base répond.
+
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
