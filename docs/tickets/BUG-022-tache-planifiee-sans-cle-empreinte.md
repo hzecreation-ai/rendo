@@ -1,6 +1,6 @@
 # BUG-022 — Tâche planifiée sans `BETTER_AUTH_SECRET` : les codes WhatsApp d'un compte effacé restent, sans erreur claire
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Gravité** : mineure (la tâche planifiée n'est pas encore active ; un code dure 5 minutes et la purge quotidienne l'efface)
 - **Trouvé le** : 19/12/2026, par la QA du ticket 027-c (passe sur BUG-019 ; lecture de code, non reproduit sur Render)
 - **Tickets liés** : BUG-019, 036, 027-c ; ticket « Passer la recette en payant » (activation de la tâche planifiée)
@@ -53,4 +53,47 @@ Points d'attention pour la revue : le contrôle est dans `runJob` (donc aussi po
 - `docs/deploiement.md`
 - `docs/tickets/BUG-022-tache-planifiee-sans-cle-empreinte.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** La tâche `scheduled` refuse de démarrer sans `BETTER_AUTH_SECRET`, avant tout travail et sans ouvrir la base, avec un message qui nomme la variable et le code de sortie 1 ; aucun bloquant.
+
+### Suite complète
+- Commandes : `pnpm install --frozen-lockfile`, `pnpm db:generate`, `pnpm check` (worktree `qa/BUG-022`). Pas d'e2e (rien de visible).
+- Résultat : `pnpm check` vert (format, lint, types, tests, build) : racine 94, i18n 215, domain 580, integrations 166, db 335, web 1193, jobs 48 (49 avec le test ajouté par la QA) ; 0 échec.
+
+### Points vérifiés
+1. **Contrôle avant tout travail et avant la base** : ✅ `assertJobEnvironment(name)` est appelé dans `runJob` avant le `try` : ni la tâche, ni `getDb()` (pas même le `$disconnect` du `finally`). Essai à la main avec une base injoignable volontaire (`DATABASE_URL=…@127.0.0.1:1` ; base partagée jamais touchée) : variable absente, vide ou faite d'espaces → un seul message « Échec de la tâche « scheduled » : MissingEnvironmentVariableError : BETTER_AUTH_SECRET manque ou est vide : la tâche ne démarre pas (BUG-022 ; voir render.yaml, bloc rendo-recette-jobs). », **aucune** erreur Prisma : la base n'est pas ouverte, rien ne tourne à moitié.
+2. **Aucun secret au journal** : ✅ l'erreur ne reçoit que des noms de variables (le constructeur n'a pas accès aux valeurs). Essai avec une valeur repère pour la clé et pour le mot de passe de la base, base injoignable : la valeur repère n'apparaît dans aucune ligne (`describeError` ne garde que le nom et le code Prisma).
+3. **Code de sortie** : ✅ `scripts/run-job.mjs` met `process.exitCode = 1` dans son `catch` ; mesuré : 1 dans les trois cas. Render lance `cd apps/jobs && node scripts/run-job.mjs scheduled` : le shell rend le code de `node`, la tâche est donc marquée en échec.
+4. **Exclusion de `send-reminders` et `daily-purge`** : ✅ juste. Aucune ne calcule d'empreinte : `daily-purge` efface `Verification` et `AuthCodeMessage` **par date d'expiration** (`deleteMany` sur `expiresAt`), sans recalculer d'empreinte ; `send-reminders` ne touche pas aux codes. Seul `eraseDeletedAccounts` (dans `scheduled`) appelle `verificationIdentifierHasher`. Essai : sans la variable, les deux tâches partent (puis échouent sur la base injoignable, comme attendu).
+5. **Espion de `JOBS.scheduled`** : ✅ propre. `vi.spyOn` sur une propriété d'un objet simple, retiré par `vi.restoreAllMocks()` dans `afterEach` ; Vitest isole chaque fichier de test (modules rechargés) : pas de fuite entre fichiers. La QA a ajouté un test qui le prouve dans le fichier (voir plus bas).
+6. **`render.yaml` et `docs/deploiement.md`** : ✅ cohérents : le bloc commenté `rendo-recette-jobs` reprend `BETTER_AUTH_SECRET` du service web `rendo-recette` (nom exact du service) par `fromService` ; `deploiement.md` dit que BUG-022 est corrigé, que la variable doit rester, et l'ajoute à la liste des variables de la tâche.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `apps/jobs/src/job-environment.test.ts`, test `runJob` : il prouve que la tâche n'est pas appelée, pas que la base reste fermée (si le contrôle passait dans le `try`, le test resterait vert). Couvert par l'essai à la main ; sans gravité.
+- En local, `.env.example` laisse `BETTER_AUTH_SECRET=` vide : `pnpm --filter @rdv/jobs job:scheduled` est désormais refusé tant qu'on ne la remplit pas. Voulu (pas de clé locale en silence), et le message le dit ; rien à changer.
+- Hors périmètre, déjà là avant : `run-job.mjs` recopie le message entier d'une erreur Prisma quand `send-reminders` ou `daily-purge` échoue seule (plusieurs lignes, extrait de code ; hôte et port, jamais le mot de passe). Pas de bug ouvert.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- `après le test de runJob, JOBS.scheduled est de nouveau la vraie tâche` (`job-environment.test.ts`) : l'espion ne fuit pas vers les tests suivants (commit séparé).
+
+### Contre-épreuves
+- Appel de `assertJobEnvironment(name)` retiré de `runJob` → le test `runJob('scheduled') sans la variable` échoue.
+- `!environment[name]?.trim()` remplacé par `!environment[name]` → le cas « faite d'espaces » échoue.
+- `scheduled: []` dans `REQUIRED_ENV_BY_JOB` → 5 échecs.
+- `vi.restoreAllMocks()` retiré de `afterEach` → le test QA de l'espion échoue.
+- Tout annulé à chaque fois, `git diff` vide ; fichier rejoué seul 3 fois : 8 sur 8.
+
+### Non vérifié
+- Vrai passage sur Render (tâche planifiée pas encore active) : le code de sortie lu par Render est déduit de la commande de lancement, pas observé.
+- Sur l'appareil de test : sans objet (rien de visible).
