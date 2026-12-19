@@ -13,7 +13,7 @@ import {
 } from "react";
 import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
-import { TextField } from "../components/ui/text-field";
+import { FieldFrame, TextField, describedByFor } from "../components/ui/text-field";
 import { CodeField } from "./code-field";
 import {
   WHATSAPP_CODE_BOX_ERRORS,
@@ -45,7 +45,11 @@ export interface WhatsAppCodeLabels {
   resent: string;
   changePhone: string;
   offline: string;
-  errors: Record<WhatsAppCodeError, string>;
+  /**
+   * `notMoroccanMobile` : seulement les écrans dont la règle du numéro le distingue (P1, ticket 040-b) ; sinon le
+   * texte de `invalidPhone`.
+   */
+  errors: Record<Exclude<WhatsAppCodeError, "notMoroccanMobile">, string> & { notMoroccanMobile?: string };
 }
 
 export type WhatsAppCodeAction = (
@@ -113,6 +117,13 @@ export interface WhatsAppCodeFormViewProps {
   /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
   isHidden?: boolean;
   /**
+   * Indicatif fixe affiché devant le champ du numéro (« +212 » sur P1, ticket 040-b : le professionnel a un mobile
+   * marocain), toujours de gauche à droite, comme le numéro de P2. Absent : champ simple (C6, numéro étranger permis).
+   */
+  phonePrefix?: string;
+  /** Longueur de saisie du numéro (par défaut, celle du client). */
+  phoneMaxLength?: number;
+  /**
    * Le formulaire apparaît déjà au second temps, en réponse à l'écran qui l'affiche (P2, ticket 040-a) : le titre
    * reçoit le focus à son arrivée, comme au passage du premier temps au second.
    */
@@ -137,6 +148,8 @@ export function WhatsAppCodeFormView({
   codeTitleLevel = 1,
   isHidden = false,
   isTitleFocusedOnMount = false,
+  phonePrefix,
+  phoneMaxLength = CLIENT_PHONE_INPUT_MAX_LENGTH,
 }: WhatsAppCodeFormViewProps) {
   const [pendingIntent, setPendingIntent] = useState<WhatsAppCodeIntent>("send");
 
@@ -204,7 +217,9 @@ export function WhatsAppCodeFormView({
     state.error && WHATSAPP_CODE_BOX_ERRORS.includes(state.error as WhatsAppCodeBoxError)
       ? state.error
       : undefined;
-  const fieldError = state.error && !boxError ? labels.errors[state.error] : undefined;
+  const errorTexts: Partial<Record<WhatsAppCodeError, string>> = labels.errors;
+  const fieldError =
+    state.error && !boxError ? (errorTexts[state.error] ?? labels.errors.invalidPhone) : undefined;
   const isSending = isPending && (pendingIntent === "send" || pendingIntent === "resend");
   const isSigningIn = isPending && pendingIntent === "verify";
   const ids = {
@@ -224,23 +239,64 @@ export function WhatsAppCodeFormView({
           {phoneStepHeading}
           {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
-          <TextField
-            key={`phone-${responseCount}`}
-            ref={phoneRef}
-            id={ids.phone}
-            name="phone"
-            label={labels.phoneLabel}
-            hint={labels.phoneHint}
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            enterKeyHint="send"
-            textDirection="ltr"
-            maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
-            defaultValue={state.phone}
-            error={fieldError}
-            inputClassName="tabular-nums"
-          />
+          {phonePrefix ? (
+            <FieldFrame id={ids.phone} label={labels.phoneLabel} hint={labels.phoneHint} error={fieldError}>
+              {/* Toujours de gauche à droite, même en arabe : l'indicatif à gauche, puis le numéro (comme P2). */}
+              <div
+                dir="ltr"
+                className={[
+                  "flex min-h-13 items-stretch rounded-control bg-surface",
+                  "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
+                  fieldError ? "border-2 border-danger" : "border-[1.5px] border-border-input",
+                ].join(" ")}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex shrink-0 items-center border-e border-border ps-3.5 pe-2.5 font-semibold text-text-muted tabular-nums"
+                >
+                  {phonePrefix}
+                </span>
+                <input
+                  key={`phone-${responseCount}`}
+                  ref={phoneRef}
+                  id={ids.phone}
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  enterKeyHint="send"
+                  dir="ltr"
+                  maxLength={phoneMaxLength}
+                  defaultValue={state.phone}
+                  aria-invalid={fieldError ? true : undefined}
+                  aria-describedby={describedByFor({
+                    id: ids.phone,
+                    hint: labels.phoneHint,
+                    error: fieldError,
+                  })}
+                  className="min-w-0 flex-1 rounded-e-control bg-transparent px-3.5 py-2 text-start text-text tabular-nums focus-visible:outline-none"
+                />
+              </div>
+            </FieldFrame>
+          ) : (
+            <TextField
+              key={`phone-${responseCount}`}
+              ref={phoneRef}
+              id={ids.phone}
+              name="phone"
+              label={labels.phoneLabel}
+              hint={labels.phoneHint}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              enterKeyHint="send"
+              textDirection="ltr"
+              maxLength={phoneMaxLength}
+              defaultValue={state.phone}
+              error={fieldError}
+              inputClassName="tabular-nums"
+            />
+          )}
           <Button
             ref={primaryRef}
             type="submit"

@@ -37,3 +37,28 @@ export function arrivalPathAfterLogin(homePath: string, returnPath: unknown): st
   const safe = safeProReturnPath(returnPath);
   return safe && homePath === PRO_HOME_PATH ? safe : homePath;
 }
+
+/**
+ * Moyen du code sur P1 (ticket 040-b) : e-mail par défaut ; `?moyen=whatsapp` ouvre P1 avec le formulaire du numéro
+ * (sans JavaScript, et lien « Recevoir plutôt un code sur WhatsApp »). Lu seulement quand l'interrupteur
+ * `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé ; toute autre valeur = e-mail.
+ */
+export const PRO_LOGIN_METHOD_PARAM = "moyen";
+export const PRO_LOGIN_WHATSAPP_METHOD = "whatsapp";
+
+export type ProLoginMethod = "email" | "whatsapp";
+
+/** Moyen demandé par l'adresse de P1 ; toujours l'e-mail quand la connexion par WhatsApp est cachée. */
+export function parseProLoginMethod(value: unknown, isWhatsAppVisible: boolean): ProLoginMethod {
+  return isWhatsAppVisible && value === PRO_LOGIN_WHATSAPP_METHOD ? "whatsapp" : "email";
+}
+
+/** Adresse de P1 pour ce moyen, avec l'adresse de retour si elle est acceptée. */
+export function proLoginMethodPath(method: ProLoginMethod, returnPath: unknown): string {
+  const params = new URLSearchParams();
+  if (method === "whatsapp") params.set(PRO_LOGIN_METHOD_PARAM, PRO_LOGIN_WHATSAPP_METHOD);
+  const safe = safeProReturnPath(returnPath);
+  if (safe) params.set(PRO_RETURN_PARAM, safe);
+  const query = params.toString();
+  return query ? `${PRO_LOGIN_PATH}?${query}` : PRO_LOGIN_PATH;
+}

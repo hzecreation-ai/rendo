@@ -66,8 +66,12 @@ export interface WhatsAppCodeRequest {
 }
 
 export interface WhatsAppCodeOptions {
-  /** Règle du numéro de l'écran (C6 : `parseClientPhone`, numéro marocain ou étranger, ticket 015). */
-  parsePhone(raw: string): { ok: true; e164: string } | { ok: false };
+  /**
+   * Règle du numéro de l'écran (C6 : `parseClientPhone`, numéro marocain ou étranger, ticket 015 ; P1 :
+   * `parseProMobile`, mobile marocain seulement, ticket 040-b). `error` précise le refus quand l'écran a un message
+   * à part ; sinon `invalidPhone`.
+   */
+  parsePhone(raw: string): { ok: true; e164: string } | { ok: false; error?: "notMoroccanMobile" };
   /** Numéro rappelé au second temps (« +212 6 12 34 56 78 »). */
   formatPhone(e164: string): string;
 }
@@ -232,7 +236,7 @@ async function sendCode(
 
   if (isClientPhoneInputEmpty(rawPhone)) return toPhoneStep("emptyPhone");
   const parsed = options.parsePhone(rawPhone);
-  if (!parsed.ok) return toPhoneStep("invalidPhone");
+  if (!parsed.ok) return toPhoneStep(parsed.error ?? "invalidPhone");
   const sentTo = options.formatPhone(parsed.e164);
 
   const refusal = await driver.send(parsed.e164, request.clientIp);

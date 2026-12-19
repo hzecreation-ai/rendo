@@ -17,10 +17,17 @@ import type { ProfileFormState } from "../../../../../pro-profile/profile-flow";
 import { requireProfileStep } from "../../../../../server/pro-guard";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
 import { SETUP_STEP_COUNT, SetupHeader } from "../setup-header";
-import { type PhoneProofLabels, type ProfileLabels, ProfileForm } from "./profile-form";
+import {
+  type EmailProofLabels,
+  type PhoneProofLabels,
+  type ProfileLabels,
+  ProfileForm,
+} from "./profile-form";
 
 /** Repère remplacé par le numéro dans la phrase « Nous avons envoyé un code … au {phone}. ». */
 const PHONE_MARKER = "\u0000phone\u0000";
+/** Repère remplacé par l'adresse dans la phrase « Nous avons envoyé un code à 6 chiffres à {email}. ». */
+const EMAIL_MARKER = "\u0000email\u0000";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("proProfile");
@@ -58,6 +65,9 @@ export default async function ProProfilePage({
   const isProveOnce = isPhoneProofOn && hasOnlyDeclaredPhone(account) && !isBackFromSlots;
   const provenPhone =
     isPhoneProofOn && account.provenPhoneE164 ? formatClientPhone(account.provenPhoneE164) : undefined;
+  // Ticket 040-b, CA5 : entré par WhatsApp, sans adresse prouvée → P2 demande l'adresse (l'adresse provisoire n'est
+  // jamais lue ni affichée).
+  const isEmailRequired = isPhoneProofOn && !account.hasProvenEmail && account.hasProvenPhone;
   const returnPath = safeProReturnPath(query[PRO_RETURN_PARAM]) ?? undefined;
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
 
@@ -89,7 +99,46 @@ export default async function ProProfilePage({
       phoneTaken: t("error.phoneTaken"),
     },
     phoneProof: isPhoneProofOn ? phoneProofLabels() : undefined,
+    emailProof: isEmailRequired ? emailProofLabels() : undefined,
   };
+
+  function emailProofLabels(): EmailProofLabels {
+    const [sentToBefore = "", sentToAfter = ""] = tCode("sentToEmail", { email: EMAIL_MARKER }).split(
+      EMAIL_MARKER,
+    );
+    return {
+      emailLabel: tCode("emailLabel"),
+      emailHint: t("emailHint"),
+      emailErrors: {
+        emptyEmail: tCode("error.emptyEmail"),
+        invalidEmail: tCode("error.invalidEmail"),
+        emailTaken: tCode("error.emailTaken"),
+      },
+      code: {
+        title: tCode("confirmEmailTitle"),
+        sentToBefore,
+        sentToAfter,
+        codeLabel: tCode("label"),
+        codeHint: tCode("hintEmail"),
+        submit: tCode("submit"),
+        checking: tCode("checking"),
+        sending: tCode("sending"),
+        resend: tCode("resend"),
+        resent: tCode("resent"),
+        changeEmail: tCode("changeEmail"),
+        offline: tCommon("offline"),
+        errors: {
+          emptyCode: tCode("error.emptyCode"),
+          wrongCode: tCode("error.wrongCode"),
+          expiredCode: tCode("error.expiredCode"),
+          tooManyAttempts: tCode("error.tooManyAttempts"),
+          tooManyRequests: tCode("error.tooManyRequests"),
+          sendFailed: tCode("error.sendFailed"),
+          generic: tCommon("error.generic"),
+        },
+      },
+    };
+  }
 
   function phoneProofLabels(): PhoneProofLabels {
     const [sentToBefore = "", sentToAfter = ""] = tCode("sentToPhone", { phone: PHONE_MARKER }).split(
@@ -151,6 +200,7 @@ export default async function ProProfilePage({
       phone: account.professional?.declaredPhoneE164
         ? groupMoroccanMobileInput(account.professional.declaredPhoneE164)
         : "",
+      ...(isEmailRequired ? { email: "" } : {}),
     },
     errors: {},
     isSaveFailed: false,
@@ -176,6 +226,7 @@ export default async function ProProfilePage({
         isBackFromSlots={isBackFromSlots}
         provenPhone={provenPhone}
         isProveOnce={isProveOnce}
+        isEmailRequired={isEmailRequired}
         returnField={returnPath ? { name: PRO_RETURN_PARAM, value: returnPath } : undefined}
       />
     </>

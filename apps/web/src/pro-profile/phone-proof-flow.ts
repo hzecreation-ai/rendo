@@ -277,6 +277,12 @@ async function runSecondStep(
       return { kind: "state", state: { values, errors: { phone: "phoneTaken" }, isSaveFailed: false } };
     case "emptyPhone":
       return { kind: "state", state: { values, errors: { phone: "phoneRequired" }, isSaveFailed: false } };
+    case "notMoroccanMobile":
+      // Jamais rendu ici (règle de P2 sans précision) ; type commun depuis le ticket 040-b.
+      return {
+        kind: "state",
+        state: { values, errors: { phone: "notMoroccanMobile" }, isSaveFailed: false },
+      };
     case "invalidPhone":
     case "emptyCode":
     case "wrongCode":

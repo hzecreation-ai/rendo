@@ -8,6 +8,7 @@
   "phoneLabel": "Votre numéro WhatsApp",
   "phoneHint": "Il sert à vous connecter. Vos clients ne le voient pas.",
   "phoneHintCode": "Il sert à vous connecter. Vos clients ne le voient pas. Nous y enverrons un code sur WhatsApp.",
+  "emailHint": "Elle sert à vous connecter. Vos clients ne la voient pas.",
   "phoneVerified": "Vérifié",
   "phoneProven": "Pour en changer\u00A0: Réglages, puis «\u00A0Connexion par WhatsApp\u00A0».",
   "proveOnce": "Confirmez votre numéro WhatsApp avec un code. Cela ne se fait qu'une fois.",

@@ -1,6 +1,6 @@
 # Ticket 040-b — Le professionnel entre par un code WhatsApp (P1) ; adresse e-mail prouvée sur P2
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040

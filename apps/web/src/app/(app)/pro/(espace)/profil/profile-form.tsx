@@ -2,6 +2,7 @@
 
 import {
   DISPLAY_NAME_MAX_LENGTH,
+  EMAIL_ADDRESS_MAX_LENGTH,
   PROFESSION_MAX_LENGTH,
   checkDisplayName,
   checkProfession,
@@ -19,18 +20,31 @@ import { sentText, useSendFailureSafeAction } from "../../../../../components/se
 import { Button, buttonClassName } from "../../../../../components/ui/button";
 import { AlertIcon, EyeOffIcon, SuccessIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
+import { TextField } from "../../../../../components/ui/text-field";
 import { WrappingTextField } from "../../../../../components/ui/wrapping-text-field";
 import { fillCounter } from "../../../../../pro-profile/counter-template";
 // Types seulement : `profile-flow.ts` est la logique du serveur.
 import type {
+  EmailFieldError,
   PhoneFieldError,
   ProfileFormErrors,
   ProfileFormState,
 } from "../../../../../pro-profile/profile-flow";
 import { saveProfileAction } from "./actions";
+import { type EmailCodeStepLabels, EmailCodeStep } from "./email-code-step";
 
 /** Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : l'encadré d'échec, la saisie gardée. */
 function toProfileFailed(previous: ProfileFormState, formData: FormData): ProfileFormState {
+  // Second temps « adresse » (ticket 040-b) : on y reste, avec l'encadré d'erreur de l'écran du code.
+  if (previous.emailProof) {
+    return {
+      ...previous,
+      emailProof: {
+        step: "code",
+        code: { ...previous.emailProof.code, error: "generic", notice: undefined },
+      },
+    };
+  }
   // Second temps (ticket 040-a) : on y reste, avec l'encadré d'erreur de l'écran du code.
   if (previous.phoneProof?.step === "code") {
     return {
@@ -42,9 +56,14 @@ function toProfileFailed(previous: ProfileFormState, formData: FormData): Profil
     };
   }
   const sent = (name: keyof ProfileFormState["values"]) =>
-    formData.has(name) ? sentText(formData, name) : previous.values[name];
+    formData.has(name) ? sentText(formData, name) : (previous.values[name] ?? "");
   return {
-    values: { displayName: sent("displayName"), profession: sent("profession"), phone: sent("phone") },
+    values: {
+      displayName: sent("displayName"),
+      profession: sent("profession"),
+      phone: sent("phone"),
+      ...(formData.has("email") ? { email: sent("email") } : {}),
+    },
     errors: {},
     isSaveFailed: true,
   };
@@ -75,6 +94,17 @@ export interface ProfileLabels {
   >;
   /** Ticket 040-a : textes de la preuve du numéro, quand l'interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé. */
   phoneProof?: PhoneProofLabels;
+  /** Ticket 040-b : textes de l'adresse e-mail, pour un compte entré par WhatsApp (interrupteur allumé). */
+  emailProof?: EmailProofLabels;
+}
+
+/** Textes de l'adresse e-mail sur P2 (ticket 040-b ; jeu commun `authCode.*` et `proProfile.emailHint`). */
+export interface EmailProofLabels {
+  emailLabel: string;
+  /** « Elle sert à vous connecter. Vos clients ne la voient pas. » */
+  emailHint: string;
+  emailErrors: Record<EmailFieldError, string>;
+  code: EmailCodeStepLabels;
 }
 
 /** Textes de la preuve du numéro sur P2 (ticket 040-a ; jeu commun `authCode.*` et clés `proProfile.*`). */
@@ -101,6 +131,7 @@ const FIELD_IDS = {
   displayName: "pro-profile-name",
   profession: "pro-profile-profession",
   phone: "pro-profile-phone",
+  email: "pro-profile-email",
 };
 
 /**
@@ -112,13 +143,17 @@ function checkBeforeSending(values: {
   displayName: string;
   profession: string;
   phone: string;
+  /** Ticket 040-b : adresse demandée (compte entré par WhatsApp) ; le numéro, déjà prouvé, n'est alors pas vérifié. */
+  email?: string;
 }): ProfileFormErrors {
   const errors: ProfileFormErrors = {};
   const nameError = checkDisplayName(normalizeProfileText(values.displayName));
   if (nameError) errors.displayName = nameError;
   const professionError = checkProfession(normalizeProfileText(values.profession));
   if (professionError) errors.profession = professionError;
-  if (values.phone.trim() === "") errors.phone = "phoneRequired";
+  if (values.email !== undefined) {
+    if (values.email.trim() === "") errors.email = "emptyEmail";
+  } else if (values.phone.trim() === "") errors.phone = "phoneRequired";
   return errors;
 }
 
@@ -134,6 +169,7 @@ export function ProfileForm({
   isBackFromSlots = false,
   provenPhone,
   isProveOnce = false,
+  isEmailRequired = false,
   returnField,
 }: {
   labels: ProfileLabels;
@@ -144,6 +180,11 @@ export function ProfileForm({
   provenPhone?: string;
   /** Ticket 040-a, CA5 : compte qui n'a qu'un numéro déclaré, à prouver une fois (encadré `proveOnce`). */
   isProveOnce?: boolean;
+  /**
+   * Ticket 040-b, CA5 : compte entré par WhatsApp, sans adresse prouvée : le champ de l'adresse remplace celui du
+   * numéro (montré en lecture seule, `provenPhone`), et l'adresse est prouvée par un code e-mail au second temps.
+   */
+  isEmailRequired?: boolean;
   /**
    * Ticket 040-a, CA5 : page demandée au départ, rouverte après la preuve (champ caché ; nom et valeur donnés par la
    * page, le module des adresses de retour lisant la base).
@@ -163,6 +204,8 @@ export function ProfileForm({
   const nameRef = useRef<HTMLTextAreaElement>(null);
   const professionRef = useRef<HTMLTextAreaElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const isEmailMode = isEmailRequired && labels.emailProof !== undefined;
 
   // Chaque réponse du serveur est un nouvel état : on compte les réponses pour remettre les champs à neuf avec les
   // valeurs renvoyées (React vide un formulaire non piloté après son action) et placer le focus (méthode « état
@@ -176,7 +219,12 @@ export function ProfileForm({
   const [isPhoneSelectRequested, setIsPhoneSelectRequested] = useState(false);
   if (shownState !== state) {
     setIsPhoneSelectRequested(
-      shownState.phoneProof?.step === "code" && !state.phoneProof && !state.errors.phone && !state.sendError,
+      (shownState.phoneProof?.step === "code" || shownState.emailProof !== undefined) &&
+        !state.phoneProof &&
+        !state.emailProof &&
+        !state.errors.phone &&
+        !state.errors.email &&
+        !state.sendError,
     );
     setShownState(state);
     setResponseCount((count) => count + 1);
@@ -191,7 +239,9 @@ export function ProfileForm({
 
   const titleRef = useRef<HTMLHeadingElement>(null);
   const errors = clientErrors ?? state.errors;
-  const firstErrorField = (["displayName", "profession", "phone"] as const).find((field) => errors[field]);
+  const firstErrorField = (["displayName", "profession", "phone", "email"] as const).find(
+    (field) => errors[field],
+  );
 
   // À l'arrivée : focus sur le titre (le clavier du téléphone ne cache pas l'écran d'emblée, maquette partie 7),
   // et aperçu remis d'accord avec ce qui a déjà été tapé avant le chargement des scripts.
@@ -213,8 +263,15 @@ export function ProfileForm({
     if (responseCount === 0 && clientErrorCount === 0) return;
     if (firstErrorField) document.getElementById(FIELD_IDS[firstErrorField])?.focus();
     else if (state.sendError) sendErrorRef.current?.focus();
-    else if (isPhoneSelectRequested) phoneRef.current?.select();
-  }, [responseCount, clientErrorCount, firstErrorField, state.sendError, isPhoneSelectRequested]);
+    else if (isPhoneSelectRequested) (isEmailMode ? emailRef : phoneRef).current?.select();
+  }, [
+    responseCount,
+    clientErrorCount,
+    firstErrorField,
+    state.sendError,
+    isPhoneSelectRequested,
+    isEmailMode,
+  ]);
 
   // Ticket 040-a, CA7 bis : « codes suspendus » reçoit le focus et est lu.
   const pausedRef = useRef<HTMLDivElement>(null);
@@ -241,6 +298,7 @@ export function ProfileForm({
       displayName: nameRef.current?.value ?? "",
       profession: professionRef.current?.value ?? "",
       phone: provenPhone ?? phoneRef.current?.value ?? "",
+      ...(isEmailMode ? { email: emailRef.current?.value ?? "" } : {}),
     });
     if (Object.keys(found).length > 0) {
       event.preventDefault();
@@ -273,7 +331,17 @@ export function ProfileForm({
   return (
     <div className="flex flex-1 flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,32.5rem)_20rem] min-[56em]:items-start min-[56em]:justify-center min-[56em]:gap-14 min-[56em]:px-10 min-[56em]:pt-10 min-[56em]:pb-14">
       <main className="flex min-w-0 flex-1 flex-col">
-        {state.phoneProof?.step === "code" && labels.phoneProof ? (
+        {state.emailProof && labels.emailProof ? (
+          <div className="flex flex-1 flex-col px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
+            <EmailCodeStep
+              state={state.emailProof.code}
+              formAction={formAction}
+              isPending={isPending}
+              labels={labels.emailProof.code}
+              hiddenFields={hiddenFields}
+            />
+          </div>
+        ) : state.phoneProof?.step === "code" && labels.phoneProof ? (
           <div className="flex flex-1 flex-col px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
             <WhatsAppCodeFormView
               state={state.phoneProof.code}
@@ -394,7 +462,43 @@ export function ProfileForm({
                 readOnly={isPending}
               />
               {/* Ce qui sert à se connecter, sous un trait : jamais montré aux clients. */}
-              {provenPhone && labels.phoneProof ? (
+              {isEmailMode && labels.emailProof ? (
+                // Ticket 040-b, CA5 : à la même place que le numéro, l'adresse demandée ; le numéro prouvé dessous.
+                <div className="flex flex-col gap-5 border-t border-border pt-5">
+                  <TextField
+                    key={`email-${responseCount}`}
+                    ref={emailRef}
+                    id={FIELD_IDS.email}
+                    name="email"
+                    label={labels.emailProof.emailLabel}
+                    hint={labels.emailProof.emailHint}
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    textDirection="ltr"
+                    maxLength={EMAIL_ADDRESS_MAX_LENGTH + 10}
+                    defaultValue={state.values.email ?? ""}
+                    readOnly={isPending}
+                    error={errors.email ? labels.emailProof.emailErrors[errors.email] : undefined}
+                  />
+                  {provenPhone && labels.phoneProof ? (
+                    <div className="flex flex-col gap-1.5">
+                      <p className="font-semibold">{labels.phoneLabel}</p>
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <bdi dir="ltr" className="font-semibold tabular-nums">
+                          {provenPhone}
+                        </bdi>
+                        <span className="inline-flex items-center gap-1 text-small font-semibold text-success">
+                          <SuccessIcon className="size-[1.15em]" />
+                          {labels.phoneProof.verified}
+                        </span>
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              ) : provenPhone && labels.phoneProof ? (
                 // Ticket 040-a, CA6 : numéro prouvé, du texte (lu en entier, pas un champ grisé) ; changer de numéro
                 // passe par les Réglages (040-c).
                 <div className="flex flex-col gap-1.5 border-t border-border pt-5">

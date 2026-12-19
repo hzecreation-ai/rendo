@@ -3,6 +3,7 @@
 import {
   type FormEvent,
   type FormEventHandler,
+  type ReactNode,
   useActionState,
   useEffect,
   useRef,
@@ -90,13 +91,20 @@ const LINK_BUTTON_CLASSES =
  * Formulaire de l'écran P1 (ticket 008 ; maquette `p1-connexion.md`) : étape 1, l'adresse e-mail ;
  * étape 2, le code. Tout passe par l'action serveur `loginAction` ; ce composant ne fait que l'affichage,
  * le focus, l'état « hors ligne » et l'état « envoi en cours ».
+ *
+ * Ticket 040-b : `emailStepFooter` reçoit, sous le bouton de l'étape 1, le lien « Recevoir plutôt un code sur
+ * WhatsApp » ; `isHidden` dit que le formulaire WhatsApp est montré à sa place (pas de « hors ligne » en double).
  */
 export function LoginForm({
   labels,
   returnPath = null,
+  emailStepFooter = null,
+  isHidden = false,
 }: {
   labels: LoginLabels;
   returnPath?: string | null;
+  emailStepFooter?: ReactNode;
+  isHidden?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(
     useSendFailureSafeAction(loginAction, toLoginFailed),
@@ -160,7 +168,7 @@ export function LoginForm({
             {labels.title}
           </h1>
           <p className="text-text-muted">{labels.intro}</p>
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           <TextField
             key={`email-${responseCount}`}
@@ -189,6 +197,7 @@ export function LoginForm({
             <MailIcon />
             {labels.sendCode}
           </Button>
+          {emailStepFooter}
         </>
       ) : (
         <>
@@ -203,7 +212,7 @@ export function LoginForm({
             {labels.sentToAfter}
           </p>
           <input type="hidden" name="email" value={state.email} />
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {state.notice === "resent" ? <Message variant="success">{labels.resent}</Message> : null}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           {state.isCodeBlocked ? (
