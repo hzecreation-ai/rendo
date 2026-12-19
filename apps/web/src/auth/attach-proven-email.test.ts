@@ -132,6 +132,32 @@ describe("attachProvenEmail, premier temps : envoyer le code", () => {
     expect(proven.issueCode).not.toHaveBeenCalled();
   });
 
+  it("sans session ou adresse déjà prouvée : rien n'est compté, aucun contrôle « déjà prise »", async () => {
+    for (const getSignedInAccount of [
+      vi.fn(async () => null),
+      vi.fn(async () => ({ userId: "user-1", hasProvenEmail: true })),
+    ]) {
+      const { services } = fakeServices({ getSignedInAccount });
+      expect((await attachProvenEmail(send("a@example.com"), services)).ok).toBe(false);
+      expect(services.consumeRateLimit).not.toHaveBeenCalled();
+      expect(services.isEmailTakenByAnother).not.toHaveBeenCalled();
+    }
+  });
+
+  it("trop de demandes depuis cette adresse IP : le compteur de l'adresse n'est pas touché", async () => {
+    const { services, rateLimitCalls } = fakeServices({
+      consumeRateLimit: vi.fn(async (rule: RateLimitRule, subject: string) => {
+        rateLimitCalls.push({ rule: rule.name, subject });
+        return { isAllowed: false, retryAfterMs: 60_000 };
+      }),
+    });
+    expect(await attachProvenEmail(send("a@example.com"), services)).toEqual({
+      ok: false,
+      error: "RATE_LIMITED",
+    });
+    expect(rateLimitCalls).toEqual([{ rule: "pro-login-send-ip", subject: IP }]);
+  });
+
   it("base indisponible : FAILED, sans lever d'erreur", async () => {
     const { services } = fakeServices({
       isEmailTakenByAnother: vi.fn(async () => {
