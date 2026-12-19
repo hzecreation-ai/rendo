@@ -1,6 +1,12 @@
 import { type ProAccount, endSessionsOfDeletingAccount, getDb } from "@rdv/db";
 import { redirect } from "next/navigation";
-import { PRO_HOME_PATH, PRO_LOGIN_PATH, PRO_PROFILE_PATH, onboardingStepOf } from "../auth/paths";
+import {
+  PRO_HOME_PATH,
+  PRO_LOGIN_PATH,
+  PRO_PROFILE_PATH,
+  isClientOnlyAccount,
+  onboardingStepOf,
+} from "../auth/paths";
 import { type SessionUser, getSessionUser, requireSessionUser } from "../auth/server";
 import { getProAccount } from "./request-professional";
 
@@ -19,6 +25,8 @@ async function readContext(): Promise<ProPageContext> {
   const account = await getProAccount(user.id);
   // Session d'un compte qui n'existe plus (supprimé entre-temps) : retour à P1.
   if (!account) redirect(PRO_LOGIN_PATH);
+  // Ticket 027-a, CA4 : un compte seulement client (code WhatsApp) n'entre dans aucune page du professionnel.
+  if (isClientOnlyAccount(account)) redirect(PRO_LOGIN_PATH);
   // Ticket 036, CA3 : suppression du compte en cours. Ses sessions sont supprimées avec la demande ; une session
   // ouverte au même instant est fermée ici, puis retour à P1 (qui ne renvoie plus dans l'espace).
   if (account.professional?.deletionRequestedAt) {
@@ -64,7 +72,9 @@ export async function readReadyProForApi(): Promise<ProApiAccess> {
   const user = await getSessionUser();
   if (!user) return { isAllowed: false, status: 401 };
   const account = await getProAccount(user.id);
-  if (!account || account.professional?.deletionRequestedAt) return { isAllowed: false, status: 401 };
+  if (!account || account.professional?.deletionRequestedAt || isClientOnlyAccount(account)) {
+    return { isAllowed: false, status: 401 };
+  }
   const { professional } = account;
   if (onboardingStepOf(account).step !== "READY" || !professional) return { isAllowed: false, status: 403 };
   return { isAllowed: true, professional };

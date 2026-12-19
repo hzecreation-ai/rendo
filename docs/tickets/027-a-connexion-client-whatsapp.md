@@ -1,6 +1,6 @@
 # Ticket 027-a — Connexion du client par code WhatsApp (écran C6)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -131,13 +131,38 @@ Aucune.
   6. **Préremplissage depuis C3** : pas ici ; tout est dans 027-z (témoin et lecture). Le champ du numéro de C6 doit seulement accepter une valeur initiale donnée par le serveur.
 - 2026-12-19, PO (maquettes de l'étape 9 ; avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`) : textes exacts fixés ci-dessus, dont le jeu commun `authCode.*` (créé par ce ticket, repris par 027-d, 027-e, 040-a, 040-b, 040-c). Modèle `code_connexion` : options fixées (S-067), texte imposé par Meta relevé au 027-z. Erreurs sans délai promis (`tooManyRequests`, `codesPaused…` : S-072). Boutons « Recevoir **un** code… » pour le client comme pour le professionnel.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Écran C6 (`/connexion`), identité de Rendo (jamais le thème d'un professionnel), caché derrière l'interrupteur `CLIENT_ACCOUNT_VISIBLE` (défaut faux : 404). Premier temps « numéro », second temps « code » ; code à 6 chiffres valable 5 minutes, envoyé par le modèle `code_connexion` (code en variable et bouton « Copier le code »). Better Auth reçoit le plugin « numéro de téléphone » : le premier bon code crée le compte (adresse provisoire `u-<uuid>@rendo.invalid`, nom vide, numéro prouvé), un retour rouvre le même compte. Arrivée sur C7 (`/mes-rendez-vous`, ou `?retour=` accepté pour C7 seulement).
+
+- **Parcours commun** (avis de l'architecte, point 3) : `apps/web/src/auth-code/` (état, parcours, services, formulaire) et textes `authCode.*`, sans rien de propre à C6 ; C6 n'ajoute que `clientLogin.*`.
+- **Limites** (point 2) : IP 10 / 15 min et 50 / 24 h, numéro 3 / 15 min et 10 / 24 h → « trop de demandes » ; puis plafond général `WA_AUTH_DAILY_CAP` (défaut 50, alerte au journal à 80 % et 100 %, sans numéro), dont 10 vers l'étranger → « envoi suspendu » ; vérification : règle `verifyCodePerIp` existante. Chaque code parti est compté (`UsageEvent` `WA_AUTH`).
+- **Refus immédiat de Meta** (`NOT_ON_WHATSAPP`) → encadré « pas de WhatsApp », rien de compté ; le signalement après coup reste au 027-f.
+- **Rattachement (CA3)** : une seule fonction, `syncClientAccountLinks` (`packages/db/src/client-account.ts`), lancée par les crochets `user.create.after`, `user.update.after` et `session.create.after` ; elle relie les fiches du numéro **prouvé** chez tous les professionnels, détache celles d'un ancien numéro et retire ce numéro « seulement déclaré » chez les autres professionnels (« la preuve l'emporte »). `findOrCreateClient` et la réservation posent `userId` à la création si un compte a prouvé ce numéro. Lecture : `forClientAccount(db, userId).listAppointments()` (filtre `userId` **et** numéro prouvé), prête pour 027-b.
+- **Sécurité** : un compte seulement client (sans adresse prouvée ni profil) n'entre dans aucune page `/pro` (renvoyé sur P1 ; API 401). Le faux e-mail sender refuse les adresses `.invalid`.
+- **Envoi** : toujours le **faux** WhatsApp (`getAuthCodeWhatsAppClient`) jusqu'au 027-z ; rien ne part pour de vrai.
 
 ### Fichiers modifiés
 
+- Nouveaux : `apps/web/src/app/(app)/(produit)/connexion/{page,actions}.tsx|ts`, `apps/web/src/auth-code/whatsapp-code-{state,flow,services}.ts`, `whatsapp-code-form.tsx` et leurs tests (`whatsapp-code-flow.test.ts`, `whatsapp-code.int.test.ts`), `apps/web/src/auth/client-return-path.ts` (+ test), `apps/web/src/server/whatsapp/auth-code-whatsapp-client.ts`, `packages/db/src/client-account.ts` (+ `client-account.int.test.ts`), `packages/i18n/src/messages/{fr,ar}/{authCode,clientLogin}.json`, `e2e/tests/compte-client-connexion.spec.ts`, `e2e/tests/captures-027a.spec.ts`, `e2e/tests/helpers/client-login.ts`.
+- Modifiés : `apps/web/src/auth/auth.ts` (plugin, crochets), `auth/paths.ts`, `server/pro-guard.ts`, `server/rate-limit.ts` (renvoie le total), `server/feature-flags.ts`, `proxy.ts` (session glissante sur C6 et C7), `app/(app)/(produit)/pro/connexion/page.tsx` (un client connecté voit le formulaire P1) ; `packages/domain` (`rate-limit.ts`, `client-details.ts`, `client-phone.ts`, `login-code.ts`) ; `packages/db` (`professional-scope.ts`, `index.ts`) ; `packages/integrations` (faux WhatsApp : dossier d'envoi ; e-mail : adresses `.invalid`) ; `packages/i18n/src/messages/index.ts` ; `e2e/playwright.config.ts` (C6 allumé sur le deuxième serveur, tests `@client-account-on`) ; `docs/deploiement.md` (trois réglages).
+
 ### Comment tester
 
+- `pnpm check` (vert) puis `E2E_PORT=3741 pnpm --filter @rdv/e2e test:e2e compte-client-connexion`.
+- En local : `.env.local` avec `CLIENT_ACCOUNT_VISIBLE=true` et `FAKE_WHATSAPP_OUTBOX_DIR=<dossier hors du dépôt>`, puis `pnpm dev`, ouvrir `/connexion`, saisir un mobile ; le code est dans `<dossier>/<chiffres du numéro>.jsonl` (`bodyVariables[0]`). Après le bon code, `/mes-rendez-vous` répond encore « introuvable » (C7 arrive au 027-b).
+- Captures : `CAPTURES_DIR=<dossier> pnpm --filter @rdv/e2e exec playwright test captures-027a --project=chromium-phone-views-off --project=chromium-desktop-views-off` ; faites dans `docs/captures/027-a/` (non versionné) : fr et ar, téléphone, ordinateur, 320 px à 200 % ; numéro, numéro vide, code, code faux.
+
 ### Points d'attention pour la revue
+
+1. **Le plugin de Better Auth garde le code en clair** en base (`Verification`, forme `code:essais`, 5 minutes) : il n'a pas d'option de hachage. Les codes par e-mail (P1) sont dans la même table. À trancher par l'architecte si ce n'est pas acceptable.
+2. Test obligatoire (point 4) vérifié sur Better Auth réel : un nouveau code remet les essais à zéro et l'ancien ne passe plus (`whatsapp-code.int.test.ts`).
+3. Les encadrés « pas de WhatsApp » et « envoi suspendu » proposent l'e-mail, qui n'arrive qu'au 027-d (textes du PO).
+4. C7 n'existe pas encore : l'arrivée après le code donne la page « introuvable » jusqu'au 027-b (l'interrupteur reste éteint d'ici là).
+5. Le numéro « seulement déclaré » n'est retiré que chez les **autres** professionnels que le titulaire du compte.
+6. Le plafond « étranger » (10 / 24 h) n'est pas réglable : le test de bout en bout du numéro étranger ne tourne que sur un projet. La base des tests garde ses compteurs ; `WA_AUTH_DAILY_CAP=100000` est posé pour les tests de bout en bout.
+7. À 320 px et police à 200 %, le numéro rappelé au second temps passe à la ligne (il ne tient pas sur une ligne) ; ailleurs il reste d'un seul tenant.
+8. Textes arabes : repris tels que fixés par le PO, à relire par un arabophone. **Non vérifié sur l'appareil** du porteur.
 
 ## Revue + QA (JJ/MM/AAAA)
 

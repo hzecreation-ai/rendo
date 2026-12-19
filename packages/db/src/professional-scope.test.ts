@@ -3,14 +3,18 @@ import type { DbClient } from "./client";
 import { forProfessional } from "./professional-scope";
 
 // BUG-001 : la relecture de `findOrCreateClient` ne se déclenche que sur une violation d'unicité.
-// Sans base : un faux client Prisma qui n'expose que `client.upsert` et `client.findUnique`.
+// Sans base : un faux client Prisma qui n'expose que `client.upsert` et `client.findUnique` (et `user.findFirst`, lu
+// par le rattachement au compte client du ticket 027-a : aucun compte n'a prouvé ce numéro).
 const PROFESSIONAL_ID = "11111111-1111-4111-8111-111111111111";
 const IDENTITY = { displayName: "Client", phoneE164: "+212610000300" };
 const EXISTING = { id: "22222222-2222-4222-8222-222222222222", professionalId: PROFESSIONAL_ID };
 
 function fakeDb(upsertError: Error, found: unknown = EXISTING) {
   const findUnique = vi.fn().mockResolvedValue(found);
-  const db = { client: { upsert: vi.fn().mockRejectedValue(upsertError), findUnique } };
+  const db = {
+    client: { upsert: vi.fn().mockRejectedValue(upsertError), findUnique },
+    user: { findFirst: vi.fn().mockResolvedValue(null) },
+  };
   return { db: db as unknown as DbClient, findUnique };
 }
 

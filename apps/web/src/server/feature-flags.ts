@@ -123,3 +123,18 @@ export function isStagingManageLinkEnabled(environment: Environment = process.en
   }
   return false;
 }
+
+/**
+ * Valeur de l'interrupteur `CLIENT_ACCOUNT_VISIBLE` quand la variable est absente ou illisible : **faux** (fiche 027,
+ * « Comment la fonction reste cachée »), jusqu'au ticket 027-z qui rend le compte client visible.
+ */
+export const CLIENT_ACCOUNT_VISIBLE_DEFAULT = false;
+
+/**
+ * Le compte client (fiche 027) : écran C6 `/connexion` (ticket 027-a) et « Mes rendez-vous » `/mes-rendez-vous`
+ * (027-b). Éteint : ces adresses répondent « introuvable » et C3 ne propose pas de créer un compte. Lu par la page
+ * **et** par son action serveur.
+ */
+export function isClientAccountVisible(environment: Environment = process.env): boolean {
+  return readSwitch(environment.CLIENT_ACCOUNT_VISIBLE, CLIENT_ACCOUNT_VISIBLE_DEFAULT);
+}

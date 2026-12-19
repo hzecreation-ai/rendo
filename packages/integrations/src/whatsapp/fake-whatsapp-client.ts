@@ -1,3 +1,5 @@
+import { appendFileSync, mkdirSync } from "node:fs";
+import path from "node:path";
 import { maskPhoneNumber } from "@rdv/domain";
 import {
   type WhatsAppClient,
@@ -18,6 +20,13 @@ export interface FakeWhatsAppClientOptions {
    * nouveau processus qui recompte à partir de 1.
    */
   messageIdPrefix?: string;
+  /**
+   * Dossier où ajouter chaque message « envoyé » (une ligne JSON par message, un fichier par numéro :
+   * `whatsAppOutboxFileName`), pour que les tests de bout en bout lisent le code de connexion (ticket 027-a).
+   * **Seulement en test** : le fichier contient les variables du message, donc le code. Jamais posé en recette ni en
+   * production.
+   */
+  outboxDirectory?: string;
 }
 
 /** Message gardé par le faux, avec l'identifiant qu'il a rendu. */
@@ -72,6 +81,14 @@ export class FakeWhatsAppClient implements WhatsAppClient {
     this.sequence += 1;
     const messageId = `${this.options.messageIdPrefix ?? "wamid.FAKE-"}${this.sequence}`;
     this.sentMessages.push({ ...message, messageId });
+    if (this.options.outboxDirectory) {
+      mkdirSync(this.options.outboxDirectory, { recursive: true });
+      appendFileSync(
+        path.join(this.options.outboxDirectory, whatsAppOutboxFileName(message.to)),
+        `${JSON.stringify({ ...message, messageId })}\n`,
+        "utf8",
+      );
+    }
     const log = this.options.log ?? ((line: string) => console.info(line));
     log(
       `[WhatsApp factice] modèle ${message.templateName} (${message.language}) à ${maskPhoneNumber(message.to)} : ${messageId}`,
@@ -83,4 +100,9 @@ export class FakeWhatsAppClient implements WhatsAppClient {
   lastMessageTo(to: string): FakeSentWhatsAppMessage | undefined {
     return this.sentMessages.findLast((message) => message.to === to);
   }
+}
+
+/** Nom du fichier des messages d'un numéro, dans le dossier de dépôt du faux (`+212612345678` → `212612345678.jsonl`). */
+export function whatsAppOutboxFileName(to: string): string {
+  return `${to.replace(/[^0-9]/g, "")}.jsonl`;
 }

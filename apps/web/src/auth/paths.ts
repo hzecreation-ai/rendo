@@ -14,6 +14,12 @@ import {
 /** Écran P1, connexion et inscription du professionnel (ADR 007, architecture partie 7.0). */
 export const PRO_LOGIN_PATH = "/pro/connexion";
 
+/** Écran C6, connexion et création du compte client (ticket 027-a ; architecture, partie 7.1). */
+export const CLIENT_LOGIN_PATH = "/connexion";
+
+/** Écran C7 « Mes rendez-vous » (ticket 027-b), où arrive le client connecté. */
+export const CLIENT_HOME_PATH = "/mes-rendez-vous";
+
 /** Agenda, accueil de l'espace du professionnel (écran provisoire jusqu'au ticket 016). */
 export const PRO_HOME_PATH = "/pro";
 
@@ -76,6 +82,15 @@ export const PRO_AFTER_SLOTS_PATH = PRO_HOME_PATH;
  * `PRO_WHATSAPP_LOGIN_VISIBLE` du ticket 040-a le posera.
  */
 export const IS_PRO_PHONE_PROOF_REQUIRED = false;
+
+/**
+ * Compte **seulement client** (ticket 027-a, CA4) : ouvert par un code WhatsApp, sans adresse prouvée ni espace
+ * professionnel. Il n'entre dans aucune page `/pro/…` : la garde le renvoie à P1, qui lui montre le formulaire (une
+ * connexion par e-mail y ouvre un autre compte ; les deux usages restent séparés, fiche 027).
+ */
+export function isClientOnlyAccount(account: ProAccount): boolean {
+  return !account.hasProvenEmail && account.professional === null;
+}
 
 /** Où en est le professionnel connecté (ADR 005, complément 2, point 7). Compte introuvable : rien de fait. */
 export function onboardingStepOf(account: ProAccount | null): ProOnboardingStep {

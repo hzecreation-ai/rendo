@@ -40,6 +40,7 @@ describe("exports de @rdv/db", () => {
       "findProPushTarget",
       "findProfessionalBySlug",
       "findProfessionalByUserId",
+      "forClientAccount",
       "forProfessional",
       "generateAccessToken",
       "getAppointmentLocale",
@@ -52,11 +53,13 @@ describe("exports de @rdv/db", () => {
       "isPhoneTakenByAnotherAccount",
       "isSlotOverlapError",
       "recordLiveKitEventForWebhook",
+      "recordWhatsAppAuthCodeSent",
       "recordWhatsAppEventForWebhook",
       "releaseClaimedReminderForJob",
       "saveProfessionalProfile",
       "savePushSubscription",
       "sendClaimedReminderForJob",
+      "syncClientAccountLinks",
     ]);
   });
 });

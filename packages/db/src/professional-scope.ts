@@ -18,6 +18,7 @@ import {
   selectReminderTemplate,
 } from "@rdv/domain";
 import { getAppointmentLocale } from "./appointment-locale";
+import { findProvenPhoneOwnerId } from "./client-account";
 import type { DbClient } from "./client";
 import {
   BookingKeyTakenError,
@@ -483,11 +484,14 @@ export function forProfessional(db: DbClient, professionalId: string) {
     async findOrCreateClient(identity: ClientIdentity): Promise<Client> {
       const { displayName, phoneE164 } = identity;
       const where = { professionalId_phoneE164: { professionalId, phoneE164 } };
+      // Ticket 027-a, CA3 : une fiche de ce numéro est reliée au compte qui l'a **prouvé** par un code WhatsApp
+      // (`client-account.ts`, seule règle de rattachement). Une course avec la preuve est rattrapée à la session.
+      const userId = (await findProvenPhoneOwnerId(db, phoneE164)) ?? undefined;
       try {
         return await db.client.upsert({
           where,
-          create: { displayName, phoneE164, professionalId },
-          update: {},
+          create: { displayName, phoneE164, professionalId, userId },
+          update: userId ? { userId } : {},
         });
       } catch (error) {
         if (!isUniqueViolationError(error)) {
@@ -1005,14 +1009,19 @@ export function forProfessional(db: DbClient, professionalId: string) {
               where: { id: professionalId, deletionRequestedAt: { not: null } },
             });
             if (deleting > 0) throw new RecordNotFoundError("Professionnel");
+            // Ticket 027-a, CA3 : fiche reliée au compte qui a **prouvé** ce numéro (`client-account.ts`).
+            const ownerId = await findProvenPhoneOwnerId(tx, phoneE164);
             await tx.client.createMany({
-              data: [{ professionalId, phoneE164, displayName: bookedName }],
+              data: [{ professionalId, phoneE164, displayName: bookedName, userId: ownerId }],
               skipDuplicates: true,
             });
             const client = await tx.client.findUniqueOrThrow({
               where: { professionalId_phoneE164: { professionalId, phoneE164 } },
-              select: { id: true },
+              select: { id: true, userId: true },
             });
+            if (ownerId && client.userId !== ownerId) {
+              await tx.client.update({ where: { id: client.id }, data: { userId: ownerId } });
+            }
             const appointment = await tx.appointment.create({
               data: {
                 professionalId,

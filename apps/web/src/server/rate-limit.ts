@@ -22,13 +22,14 @@ export async function consumeRateLimit(
   rule: RateLimitRule,
   subject: string,
   now: Date = new Date(),
-): Promise<RateLimitDecision> {
+): Promise<RateLimitDecision & { count: number }> {
   const count = await incrementRateLimitCounter(db, {
     key: rateLimitKey(hashKey, rule, subject),
     windowStart: rateLimitWindowStart(now, rule),
     expiresAt: rateLimitWindowEnd(now, rule),
   });
-  return decideRateLimit(count, now, rule);
+  // `count` : total de la fenêtre, action comprise (alertes du plafond général des codes WhatsApp, ticket 027-a).
+  return { ...decideRateLimit(count, now, rule), count };
 }
 
 /** Clé du compteur : nom de la règle et empreinte du sujet. */

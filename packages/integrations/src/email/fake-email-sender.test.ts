@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EmailSendError, maskEmailAddress } from "./email-sender";
+import { EmailSendError, isUndeliverableEmailAddress, maskEmailAddress } from "./email-sender";
 import { FakeEmailSender, outboxFileName } from "./fake-email-sender";
 
 const message = {
@@ -26,6 +26,22 @@ describe("faux service d'e-mail", () => {
     expect(sender.lastMessageTo("nadia.tazi@example.com")).toEqual(message);
     expect(lines).toEqual(["[e-mail factice] à n••••@example.com : Votre code de connexion\u00A0: 482915"]);
     expect(lines.join("")).not.toContain("nadia.tazi");
+  });
+
+  it("ticket 027-a : refuse une adresse en .invalid (compte créé par numéro), sans rien garder", async () => {
+    const lines: string[] = [];
+    const sender = new FakeEmailSender({ log: (line) => lines.push(line) });
+    for (const to of [
+      "u-0b8f1c2e-1111-4222-8333-944455556666@rendo.invalid",
+      "X@Rendo.INVALID",
+      "a@b.invalid.",
+    ]) {
+      await expect(sender.send({ ...message, to })).rejects.toBeInstanceOf(EmailSendError);
+    }
+    expect(sender.sentMessages).toEqual([]);
+    expect(lines).toEqual([]);
+    expect(isUndeliverableEmailAddress("nadia@invalid.example.com")).toBe(false);
+    expect(isUndeliverableEmailAddress("nadia@example.com")).toBe(false);
   });
 
   it("n'appelle jamais le réseau", async () => {

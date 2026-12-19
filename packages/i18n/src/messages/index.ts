@@ -2,8 +2,10 @@ import type { AppLocale } from "../locales";
 import arAccountDeleted from "./ar/accountDeleted.json";
 import arAccountDeletion from "./ar/accountDeletion.json";
 import arAppointment from "./ar/appointment.json";
+import arAuthCode from "./ar/authCode.json";
 import arBooking from "./ar/booking.json";
 import arClientAppointment from "./ar/clientAppointment.json";
+import arClientLogin from "./ar/clientLogin.json";
 import arCommon from "./ar/common.json";
 import arEmail from "./ar/email.json";
 import arLanding from "./ar/landing.json";
@@ -35,8 +37,10 @@ import arWhatsapp from "./ar/whatsapp.json";
 import frAccountDeleted from "./fr/accountDeleted.json";
 import frAccountDeletion from "./fr/accountDeletion.json";
 import frAppointment from "./fr/appointment.json";
+import frAuthCode from "./fr/authCode.json";
 import frBooking from "./fr/booking.json";
 import frClientAppointment from "./fr/clientAppointment.json";
+import frClientLogin from "./fr/clientLogin.json";
 import frCommon from "./fr/common.json";
 import frEmail from "./fr/email.json";
 import frLanding from "./fr/landing.json";
@@ -78,8 +82,10 @@ const fr = {
   accountDeleted: frAccountDeleted,
   accountDeletion: frAccountDeletion,
   appointment: frAppointment,
+  authCode: frAuthCode,
   booking: frBooking,
   clientAppointment: frClientAppointment,
+  clientLogin: frClientLogin,
   common: frCommon,
   email: frEmail,
   landing: frLanding,
@@ -116,8 +122,10 @@ const ar: Messages = {
   accountDeleted: arAccountDeleted,
   accountDeletion: arAccountDeletion,
   appointment: arAppointment,
+  authCode: arAuthCode,
   booking: arBooking,
   clientAppointment: arClientAppointment,
+  clientLogin: arClientLogin,
   common: arCommon,
   email: arEmail,
   landing: arLanding,

@@ -8,7 +8,8 @@ import { type AppointmentLink, withAppointmentLocale } from "./i18n/appointment-
 /**
  * Relais qui passe avant certaines pages (`config.matcher`).
  *
- * 1. Espace du professionnel (`/pro…`) : session de 60 jours GLISSANTS (ticket 008, CA1). Une page ne peut pas
+ * 1. Espace du professionnel (`/pro…`) et pages du compte client (`/connexion`, `/mes-rendez-vous…`, ticket 027-a,
+ *    CA7) : session de 60 jours GLISSANTS (ticket 008, CA1 ; ADR 005). Une page ne peut pas
  *    écrire de cookie ; ce relais le peut : quand la session a plus d'un jour, Better Auth la prolonge en base et
  *    renvoie un nouveau cookie, recopié ici dans la réponse. Il ne décide pas de l'accès : chaque page vérifie
  *    elle-même la session (`requireSessionUser`). En cas de problème (base injoignable…), la page s'affiche comme
@@ -62,5 +63,13 @@ async function withSlidingSession(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/pro", "/pro/:path*", "/rdv/:path*", "/visio/:path*"],
+  matcher: [
+    "/pro",
+    "/pro/:path*",
+    "/connexion",
+    "/mes-rendez-vous",
+    "/mes-rendez-vous/:path*",
+    "/rdv/:path*",
+    "/visio/:path*",
+  ],
 };

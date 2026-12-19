@@ -43,3 +43,11 @@ export function formatClientPhone(e164: string): string {
   if (moroccan) return [MOROCCO_CALLING_CODE, ...moroccan.slice(1)].join(" ");
   return parsePhoneNumberFromString(e164)?.formatInternational() ?? e164;
 }
+
+/**
+ * Numéro marocain (indicatif +212) ? Les autres comptent dans le plafond des codes vers l'étranger (ticket 027-a,
+ * CA5) : un code y coûte plus cher.
+ */
+export function isMoroccanE164(e164: string): boolean {
+  return e164.startsWith(MOROCCO_CALLING_CODE);
+}

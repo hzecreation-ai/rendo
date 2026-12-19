@@ -2,7 +2,13 @@
 // et leurs « faux » pour les tests : e-mail au ticket 008 (interface et faux ; envoi réel au 012),
 // puis tickets 021-a, 022-a, 024.
 // Dépend de `@rdv/domain` (types) seulement, jamais de `@rdv/db` (architecture, partie 4).
-export { EmailSendError, maskEmailAddress, type EmailMessage, type EmailSender } from "./email/email-sender";
+export {
+  EmailSendError,
+  isUndeliverableEmailAddress,
+  maskEmailAddress,
+  type EmailMessage,
+  type EmailSender,
+} from "./email/email-sender";
 export { FakeEmailSender, outboxFileName, type FakeEmailSenderOptions } from "./email/fake-email-sender";
 
 // Ticket 021-a : WhatsApp (interface, faux, vrai client non branché avant le 021-z, webhooks).
@@ -19,6 +25,7 @@ export {
   FakeWhatsAppClient,
   type FakeSentWhatsAppMessage,
   type FakeWhatsAppClientOptions,
+  whatsAppOutboxFileName,
 } from "./whatsapp/fake-whatsapp-client";
 export {
   CloudApiWhatsAppClient,

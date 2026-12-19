@@ -23,7 +23,9 @@ const viewsBaseURL = `http://localhost:${viewsPort}`;
 /** Empreinte fictive de l'appli Android, servie par le deuxième serveur (ticket 025). */
 const ANDROID_TEST_FINGERPRINT =
   "AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89";
-const VIEWS_OFF_TAG = /@views-off|@reminders-on|@video-on|@android-linked/;
+// Ticket 027-a : il a aussi le compte client **visible** (`CLIENT_ACCOUNT_VISIBLE`, éteint par défaut ; tests marqués
+// `@client-account-on`) ; le premier serveur vérifie que `/connexion` répond 404.
+const VIEWS_OFF_TAG = /@views-off|@reminders-on|@video-on|@android-linked|@client-account-on/;
 
 // Serveur LiveKit local (docker-compose.yml, profil `livekit`, ticket 022-a ; service de la CI) : clés publiques
 // du mode développement (`--dev`), pas des secrets. Adresse modifiable par E2E_LIVEKIT_URL.
@@ -71,6 +73,11 @@ const vapidKeys = (() => {
   };
 })();
 
+// Codes de connexion WhatsApp (ticket 027-a) : le faux client WhatsApp ajoute chaque message, code compris, au fichier
+// du numéro dans ce dossier ; les tests y lisent le code (`tests/helpers/client-login.ts`). Hors du dépôt.
+const whatsAppOutboxDirectory = path.join(tmpdir(), `rdv-e2e-whatsapp-${port}`);
+process.env.E2E_WHATSAPP_OUTBOX_DIR = whatsAppOutboxDirectory;
+
 /** Environnement des serveurs des tests. */
 const serverEnvironment = {
   // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
@@ -95,6 +102,13 @@ const serverEnvironment = {
   VAPID_PUBLIC_KEY: vapidKeys.publicKey,
   VAPID_PRIVATE_KEY: vapidKeys.privateKey,
   FAKE_PUSH_OUTBOX_DIR: pushOutboxDirectory,
+  FAKE_WHATSAPP_OUTBOX_DIR: whatsAppOutboxDirectory,
+  // Plafond général des codes WhatsApp (ticket 027-a) : compteur commun à toute la base des tests, qui garde ses
+  // compteurs d'un lancement à l'autre. Relevé ici pour que les tests ne se bloquent pas entre eux ; la règle des
+  // 50 par jour est vérifiée par les tests unitaires et d'intégration.
+  WA_AUTH_DAILY_CAP: "100000",
+  // Compte client caché sur le premier serveur, quoi que dise `.env.local` (valeur par défaut de la fiche 027).
+  CLIENT_ACCOUNT_VISIBLE: "false",
 };
 
 export default defineConfig({
@@ -162,6 +176,8 @@ export default defineConfig({
         VIDEO_VISIBLE: "true",
         // Ticket 044 : lien de C3 vers C4, réservé à la recette (hors Render et hors rendo.ma : autorisé ici).
         STAGING_MANAGE_LINK_VISIBLE: "true",
+        // Ticket 027-a : compte client visible (écran C6 `/connexion`).
+        CLIENT_ACCOUNT_VISIBLE: "true",
         // Ticket 025 : empreinte fictive (une empreinte est publique ; celle-ci ne correspond à aucune clé).
         ANDROID_CERT_SHA256: ANDROID_TEST_FINGERPRINT,
         ...liveKitEnvironment,

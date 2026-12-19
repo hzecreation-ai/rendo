@@ -1,6 +1,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { type EmailMessage, type EmailSender, EmailSendError, maskEmailAddress } from "./email-sender";
+import {
+  type EmailMessage,
+  type EmailSender,
+  EmailSendError,
+  isUndeliverableEmailAddress,
+  maskEmailAddress,
+} from "./email-sender";
 
 export interface FakeEmailSenderOptions {
   /**
@@ -27,6 +33,9 @@ export class FakeEmailSender implements EmailSender {
   constructor(private readonly options: FakeEmailSenderOptions = {}) {}
 
   async send(message: EmailMessage): Promise<void> {
+    if (isUndeliverableEmailAddress(message.to)) {
+      throw new EmailSendError("Adresse sans boîte aux lettres (.invalid) : rien n'est envoyé.");
+    }
     if (this.options.shouldFail) {
       throw new EmailSendError("Envoi refusé par le faux service d'e-mail (simulation).");
     }

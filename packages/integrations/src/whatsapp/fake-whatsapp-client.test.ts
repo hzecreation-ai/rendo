@@ -1,5 +1,8 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FakeWhatsAppClient } from "./fake-whatsapp-client";
+import { FakeWhatsAppClient, whatsAppOutboxFileName } from "./fake-whatsapp-client";
 import {
   WHATSAPP_SEND_ERROR_KINDS,
   WhatsAppSendError,
@@ -108,5 +111,31 @@ describe("faux client WhatsApp", () => {
     });
     expect(client.sentMessages).toEqual([]);
     await expect(client.sendTemplate(reminder)).resolves.toEqual({ messageId: "wamid.FAKE-1" });
+  });
+});
+
+describe("dossier de dépôt du faux (tests de bout en bout, ticket 027-a)", () => {
+  it("ajoute une ligne par message dans le fichier du numéro, variables comprises", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "rdv-wa-outbox-"));
+    try {
+      const client = new FakeWhatsAppClient({ log: () => {}, outboxDirectory: directory });
+      const code = { ...reminder, templateName: "code_connexion", bodyVariables: ["482915"] };
+      await client.sendTemplate(code);
+      await client.sendTemplate({ ...code, bodyVariables: ["104377"] });
+      const file = path.join(directory, whatsAppOutboxFileName("+212612345678"));
+      const lines = readFileSync(file, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      expect(lines.map((line) => line.bodyVariables[0])).toEqual(["482915", "104377"]);
+      expect(lines[1]).toMatchObject({ templateName: "code_connexion", messageId: "wamid.FAKE-2" });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("nom du fichier : les chiffres du numéro seulement", () => {
+    expect(whatsAppOutboxFileName("+212612345678")).toBe("212612345678.jsonl");
+    expect(whatsAppOutboxFileName("+33 6 45")).toBe("33645.jsonl");
   });
 });

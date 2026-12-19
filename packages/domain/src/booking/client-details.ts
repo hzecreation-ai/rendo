@@ -27,3 +27,12 @@ export function checkClientName(name: string): ClientNameError | null {
   if (name.length > CLIENT_NAME_MAX_LENGTH) return "nameTooLong";
   return null;
 }
+
+/**
+ * Numéro laissé vide ou réduit à « +212 » (ou à « + ») : le client n'a rien tapé. Sert à choisir le message
+ * « Indiquez votre numéro » plutôt que « Vérifiez ce numéro » (C6, ticket 027-a). Utilisable dans le navigateur.
+ */
+export function isClientPhoneInputEmpty(raw: string): boolean {
+  const compact = raw.replace(/[\s.\-()\u00A0\u202F]/g, "");
+  return compact === "" || compact === "+" || compact === "+212" || compact === "00212";
+}

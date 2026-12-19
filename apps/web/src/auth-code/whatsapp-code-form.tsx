@@ -1,0 +1,309 @@
+"use client";
+
+import { CLIENT_PHONE_INPUT_MAX_LENGTH, LOGIN_CODE_LENGTH, normalizeLoginCode } from "@rdv/domain";
+import {
+  type ClipboardEvent,
+  type FormEvent,
+  type FormEventHandler,
+  type ReactNode,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { Button } from "../components/ui/button";
+import { Message } from "../components/ui/message";
+import { TextField } from "../components/ui/text-field";
+import {
+  WHATSAPP_CODE_BOX_ERRORS,
+  type WhatsAppCodeBoxError,
+  type WhatsAppCodeError,
+  type WhatsAppCodeFormState,
+  type WhatsAppCodeIntent,
+  initialWhatsAppCodeState,
+} from "./whatsapp-code-state";
+
+/**
+ * Textes de l'écran du code, déjà traduits par la page (espace `authCode.*`, sauf l'aide du numéro propre à
+ * l'écran). Aucun fichier de traduction n'est envoyé au navigateur.
+ */
+export interface WhatsAppCodeLabels {
+  phoneLabel: string;
+  phoneHint: string;
+  send: string;
+  sending: string;
+  codeTitle: string;
+  /** Phrase « Nous avons envoyé un code … au {phone}. » coupée autour du numéro. */
+  sentToBefore: string;
+  sentToAfter: string;
+  codeHint: string;
+  codeLabel: string;
+  submit: string;
+  signingIn: string;
+  resend: string;
+  resent: string;
+  changePhone: string;
+  offline: string;
+  errors: Record<WhatsAppCodeError, string>;
+}
+
+export type WhatsAppCodeAction = (
+  previous: WhatsAppCodeFormState,
+  formData: FormData,
+) => Promise<WhatsAppCodeFormState>;
+
+/** Le navigateur se croit-il en ligne ? (suivi des événements `online` / `offline`). */
+function subscribeToNetwork(onChange: () => void): () => void {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
+const LINK_BUTTON_CLASSES =
+  "inline-flex min-h-12 items-center px-1 text-start font-semibold text-primary-text underline " +
+  "underline-offset-[3px] cursor-pointer [overflow-wrap:anywhere] aria-disabled:cursor-progress";
+
+const TITLE_CLASSES =
+  "font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] " +
+  "focus-visible:outline-offset-4";
+
+/**
+ * Écran du code reçu sur WhatsApp (ticket 027-a ; maquette `c6-compte-client.md`, états 1a, 1b, 4a à 4i), commun à
+ * C6 et aux écrans qui le reprendront (027-d, fiche 040) : premier temps, le numéro ; second temps, le code. Tout
+ * passe par l'action serveur reçue (`action`) ; ce composant ne fait que l'affichage, le focus, l'état « hors
+ * ligne » et l'état « envoi en cours » (un second appui n'envoie rien).
+ *
+ * `phoneStepHeading` : titre et phrase du premier temps, propres à l'écran (le second temps a le titre commun).
+ */
+export function WhatsAppCodeForm({
+  action,
+  labels,
+  phoneStepHeading,
+  initialPhone,
+  idPrefix,
+  hiddenFields = {},
+}: {
+  action: WhatsAppCodeAction;
+  labels: WhatsAppCodeLabels;
+  phoneStepHeading: ReactNode;
+  initialPhone: string;
+  idPrefix: string;
+  hiddenFields?: Record<string, string>;
+}) {
+  const [state, formAction, isPending] = useActionState(action, initialWhatsAppCodeState(initialPhone));
+  const [pendingIntent, setPendingIntent] = useState<WhatsAppCodeIntent>("send");
+
+  // Chaque réponse du serveur est un nouvel état : on compte les réponses pour remettre les champs à neuf et placer
+  // le focus (méthode « état dérivé » de React). `isArrivingOnCode` : on vient de passer au second temps.
+  const [shownState, setShownState] = useState(state);
+  const [responseCount, setResponseCount] = useState(0);
+  const [isArrivingOnCode, setIsArrivingOnCode] = useState(false);
+  if (shownState !== state) {
+    setIsArrivingOnCode(shownState.step === "phone" && state.step === "code");
+    setShownState(state);
+    setResponseCount((count) => count + 1);
+  }
+
+  const isOnline = useSyncExternalStore(
+    subscribeToNetwork,
+    () => navigator.onLine,
+    () => true,
+  );
+
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  // Un envoi est parti et sa réponse n'est pas revenue : bloque un double appui très rapide, avant même que
+  // `isPending` ne soit vrai (un seul code part).
+  const isSubmittingRef = useRef(false);
+
+  // Après chaque réponse : au second temps, le titre quand on y arrive (maquette C6, critère 4), sinon le champ du
+  // code (ou « Recevoir un nouveau code » si le code ne sert plus) ; au premier temps, le champ du numéro en cas
+  // d'erreur. Rien à l'arrivée sur la page.
+  // Fin d'un envoi (réponse, ou erreur réseau) : un nouvel appui est de nouveau permis.
+  useEffect(() => {
+    if (!isPending) isSubmittingRef.current = false;
+  }, [isPending]);
+
+  useEffect(() => {
+    if (responseCount === 0) return;
+    if (state.step === "code") {
+      if (isArrivingOnCode) titleRef.current?.focus();
+      else (state.isCodeBlocked ? primaryRef : codeRef).current?.focus();
+    } else if (state.error) {
+      phoneRef.current?.focus();
+    }
+  }, [responseCount, state, isArrivingOnCode]);
+
+  const handleSubmit: FormEventHandler<HTMLFormElement> = (event: FormEvent<HTMLFormElement>) => {
+    // Hors ligne ou envoi déjà en cours : rien ne part (le message « hors ligne » est déjà affiché).
+    if (isPending || isSubmittingRef.current || !navigator.onLine) {
+      event.preventDefault();
+      return;
+    }
+    isSubmittingRef.current = true;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const intent = submitter instanceof HTMLButtonElement ? submitter.value : "send";
+    setPendingIntent(intent as WhatsAppCodeIntent);
+  };
+
+  // Code collé : « 482 915 », « 482-915 » ou en chiffres arabes deviennent 482915.
+  const handleCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    event.preventDefault();
+    const input = event.currentTarget;
+    input.value = normalizeLoginCode(event.clipboardData.getData("text")).slice(0, LOGIN_CODE_LENGTH);
+  };
+  const handleCodeInput = (event: FormEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const normalized = normalizeLoginCode(input.value).slice(0, LOGIN_CODE_LENGTH);
+    if (normalized !== input.value) input.value = normalized;
+  };
+
+  const boxError =
+    state.error && WHATSAPP_CODE_BOX_ERRORS.includes(state.error as WhatsAppCodeBoxError)
+      ? state.error
+      : undefined;
+  const fieldError = state.error && !boxError ? labels.errors[state.error] : undefined;
+  const isSending = isPending && (pendingIntent === "send" || pendingIntent === "resend");
+  const isSigningIn = isPending && pendingIntent === "verify";
+  const ids = {
+    phone: `${idPrefix}-phone`,
+    code: `${idPrefix}-code`,
+    title: `${idPrefix}-code-title`,
+    sentTo: `${idPrefix}-sent-to`,
+  };
+
+  return (
+    <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+      {Object.entries(hiddenFields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      {state.step === "phone" ? (
+        <>
+          {phoneStepHeading}
+          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
+          <TextField
+            key={`phone-${responseCount}`}
+            ref={phoneRef}
+            id={ids.phone}
+            name="phone"
+            label={labels.phoneLabel}
+            hint={labels.phoneHint}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            enterKeyHint="send"
+            textDirection="ltr"
+            maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
+            defaultValue={state.phone}
+            error={fieldError}
+            inputClassName="tabular-nums"
+          />
+          <Button
+            ref={primaryRef}
+            type="submit"
+            name="intent"
+            value="send"
+            isBlock
+            isLoading={isSending}
+            loadingLabel={labels.sending}
+          >
+            {labels.send}
+          </Button>
+        </>
+      ) : (
+        <>
+          <h1 ref={titleRef} id={ids.title} tabIndex={-1} className={TITLE_CLASSES}>
+            {labels.codeTitle}
+          </h1>
+          <p id={ids.sentTo} className="text-text-muted">
+            {labels.sentToBefore}
+            <bdi dir="ltr" className="inline-block max-w-full tabular-nums">
+              {state.sentTo}
+            </bdi>
+            {labels.sentToAfter}
+          </p>
+          <input type="hidden" name="phone" value={state.phone} />
+          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {state.notice === "resent" ? <Message variant="success">{labels.resent}</Message> : null}
+          {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
+          {state.isCodeBlocked ? (
+            <Button
+              ref={primaryRef}
+              type="submit"
+              name="intent"
+              value="resend"
+              isBlock
+              isLoading={isSending}
+              loadingLabel={labels.sending}
+            >
+              {labels.resend}
+            </Button>
+          ) : (
+            <>
+              <TextField
+                key={`code-${responseCount}`}
+                ref={codeRef}
+                id={ids.code}
+                name="code"
+                label={labels.codeLabel}
+                hint={labels.codeHint}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoCapitalize="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                textDirection="ltr"
+                maxLength={LOGIN_CODE_LENGTH}
+                defaultValue={state.code}
+                error={fieldError}
+                onPaste={handleCodePaste}
+                onInput={handleCodeInput}
+                inputClassName="max-w-[11em] text-[1.5em] tracking-[0.3em] tabular-nums"
+              />
+              <Button
+                ref={primaryRef}
+                type="submit"
+                name="intent"
+                value="verify"
+                isBlock
+                isLoading={isSigningIn}
+                loadingLabel={labels.signingIn}
+              >
+                {labels.submit}
+              </Button>
+            </>
+          )}
+          <div className="flex flex-col items-start">
+            {state.isCodeBlocked ? null : (
+              <button
+                type="submit"
+                name="intent"
+                value="resend"
+                aria-disabled={isPending || undefined}
+                className={LINK_BUTTON_CLASSES}
+              >
+                {labels.resend}
+              </button>
+            )}
+            <button
+              type="submit"
+              name="intent"
+              value="change-phone"
+              aria-disabled={isPending || undefined}
+              className={LINK_BUTTON_CLASSES}
+            >
+              {labels.changePhone}
+            </button>
+          </div>
+        </>
+      )}
+    </form>
+  );
+}

@@ -1,9 +1,9 @@
-import { getDb } from "@rdv/db";
+import { findProAccountByUserId, getDb } from "@rdv/db";
 import { type AppLocale, DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { PRO_LOGIN_PATH, professionalHomePath } from "../../../../../auth/paths";
+import { PRO_LOGIN_PATH, homePathOf, isClientOnlyAccount } from "../../../../../auth/paths";
 import {
   PRO_RETURN_PARAM,
   arrivalPathAfterLogin,
@@ -46,7 +46,13 @@ export default async function ProLoginPage({
 }) {
   const returnPath = safeProReturnPath((await searchParams)[PRO_RETURN_PARAM]);
   const user = await getSessionUser();
-  if (user) redirect(arrivalPathAfterLogin(await professionalHomePath(getDb(), user.id), returnPath));
+  if (user) {
+    const account = await findProAccountByUserId(getDb(), user.id);
+    // Ticket 027-a, CA4 : un compte seulement client voit le formulaire ; ailleurs, l'espace du professionnel.
+    if (!account || !isClientOnlyAccount(account)) {
+      redirect(arrivalPathAfterLogin(homePathOf(account), returnPath));
+    }
+  }
 
   const t = await getTranslations("proLogin");
   const tCommon = await getTranslations("common");
