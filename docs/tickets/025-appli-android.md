@@ -139,6 +139,18 @@ Deux APK fabriqués par la QA dans l'atelier `rendo-android:025` (clé jetable),
 - `release.yml` non lancé sur GitHub (secrets du porteur) ; seule la fabrication par le même script a été rejouée.
 - Écran d'Android 12+ (icône seule) avant le nôtre : non observé (pas sur l'émulateur Android 16).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** (fiche, captures `docs/captures/025/` validées par le porteur le 19/12, pas-à-pas de `docs/deploiement.md`). **Non vérifié sur l'appareil de test** : CA5 et CA6 seront faits par le porteur sur son téléphone après la fusion.
+
+- **Nom, icône, écran de démarrage** : conformes à l'identité du produit et à la maquette (`site-installable.md`, partie 2) : « Rendo » sous l'icône en `fr` comme en `ar` (décision 29), symbole prune et « Rendo » centrés sur crème, une seule identité pour tous les professionnels. [P]
+- **Heure et batterie en blanc sur crème pendant l'écran de démarrage (1 à 2 s)** : **accepté pour l'instant**. Ce sont des informations du téléphone, pas un texte du produit ; elles redeviennent foncées dès que la page s'affiche ; les corriger demanderait de modifier le code généré par Bubblewrap à chaque fabrication. Ne bloque ni l'installation directe ni le test fermé (ticket 026). À revoir sur le téléphone du porteur (CA5) : s'il le remarque ou en est gêné, un ticket est créé avant la **publication pour tous** sur le Play Store. Note ajoutée au ticket 026.
+- **Raccourci Chrome « paramètres du site » à l'appui long sur l'icône** : **accepté, imposé**. Sans lui, l'appli plante au démarrage (démontré par la QA sur Android 16) ; le texte est celui de Chrome, hors de nos clés ; il sert aussi au retrait d'urgence du service worker (« Gérer l'espace »). Signalé au porteur dans le pas-à-pas pour qu'il ne s'en étonne pas.
+- **Pas-à-pas du porteur** (`docs/deploiement.md`, « Procédure pas à pas : appli Android ») relu comme le porteur le lira ; ordre juste ; les secrets ne sont saisis que dans GitHub, l'empreinte (publique) chez Render. Étape `keytool` de la QA claire. Corrections faites par le PO :
+  - étape 1 : « copie la commande (bouton de copie), colle-la par un clic droit » au lieu de « tape » ; « si un texte rouge apparaît, arrête-toi et préviens le chef de projet » ; le mot de passe peut être collé même si rien ne s'affiche ;
+  - étape 3 : mot de passe « copié depuis ton gestionnaire de mots de passe » ; après le vidage du presse-papiers : « Si l'historique du presse-papiers est activé (Win+V), ouvre-le et choisis « Effacer tout » » (mineur de la QA) ;
+  - « Ce que tu dois voir » : le porteur ne remplit pas la fiche, il dit au chef de projet ce qu'il a vu ; ajout de la barre d'état claire au démarrage et du raccourci « paramètres du site », pour qu'il les reconnaisse.
+
+Réserves : CA5 et CA6 à faire par le porteur après la fusion (liste dans « Non vérifié ») ; barre d'état au démarrage à revoir à ce moment (suite notée au ticket 026).
 
 ## PR

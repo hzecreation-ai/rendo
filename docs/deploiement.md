@@ -539,16 +539,16 @@ L'alias de la clé est toujours `rendo` (il est écrit dans `apps/android/twa-ma
 #### Étape 1 : créer ta clé de signature (ordinateur, une seule fois, 5 minutes)
 Personne d'autre que toi ne crée ni ne voit cette clé : ni l'équipe, ni le dépôt.
 1. Crée un dossier **hors du projet**, par exemple `Documents\Rendo-cle`. Ouvre-le dans l'Explorateur, clic droit dans le dossier > **« Ouvrir dans le terminal »** (PowerShell).
-2. Trouve l'outil de Java qui crée la clé (`keytool`) : le Java déjà installé sur ton ordinateur suffit, mais le terminal ne connaît pas ce mot tout seul. Tape cette commande (une seule ligne), puis Entrée :
+2. Trouve l'outil de Java qui crée la clé (`keytool`) : le Java déjà installé sur ton ordinateur suffit, mais le terminal ne connaît pas ce mot tout seul. Copie cette commande (une seule ligne ; bouton de copie en haut à droite du cadre), colle-la dans le terminal par un clic droit, puis Entrée :
    ```powershell
    $keytool = (Get-ChildItem "C:\Program Files\Java\*\bin\keytool.exe" | Select-Object -First 1).FullName; $keytool
    ```
-   Une ligne qui finit par `keytool.exe` doit s'afficher (par exemple `C:\Program Files\Java\jdk-23\bin\keytool.exe`). Si rien ne s'affiche, préviens le chef de projet. Garde ce terminal ouvert pour l'étape suivante.
-3. Tape cette commande (une seule ligne, elle commence par `&`), puis Entrée :
+   Une ligne qui finit par `keytool.exe` doit s'afficher (par exemple `C:\Program Files\Java\jdk-23\bin\keytool.exe`). Si rien ne s'affiche, ou si un texte rouge apparaît, arrête-toi là et préviens le chef de projet. Garde ce terminal ouvert pour le point suivant.
+3. Copie et colle de la même façon cette commande (une seule ligne, elle commence par `&`), puis Entrée :
    ```powershell
    & $keytool -genkeypair -v -keystore rendo.keystore -storetype PKCS12 -alias rendo -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Rendo, C=MA"
    ```
-4. Il te demande un **mot de passe** deux fois (rien ne s'affiche quand tu tapes : c'est normal). Choisis un mot de passe long (au moins 16 caractères), par exemple généré par ton gestionnaire de mots de passe. Il n'apparaît ni dans la commande ni à l'écran.
+4. Il te demande un **mot de passe** deux fois (rien ne s'affiche quand tu tapes : c'est normal). Choisis un mot de passe long (au moins 16 caractères), par exemple généré par ton gestionnaire de mots de passe ; tu peux le coller par un clic droit, même si rien ne s'affiche. Il n'apparaît ni dans la commande ni à l'écran.
 5. Le fichier `rendo.keystore` apparaît dans le dossier. La clé est valable environ 27 ans (10 000 jours ; le Play Store en demande au moins 25).
 
 #### Étape 2 : garder ta clé en lieu sûr (5 minutes)
@@ -564,8 +564,8 @@ Personne d'autre que toi ne crée ni ne voit cette clé : ni l'équipe, ni le d�
    ```
 2. Sur https://github.com, dépôt `rendo` > **Settings** > **Secrets and variables** > **Actions** > onglet **Secrets** > **« New repository secret »** :
    - *Name* : `ANDROID_KEYSTORE_BASE64` ; *Secret* : coller (Ctrl+V) ; **« Add secret »** ;
-   - de nouveau **« New repository secret »** : *Name* : `ANDROID_KEYSTORE_PASSWORD` ; *Secret* : ton mot de passe ; **« Add secret »**.
-3. Vide le presse-papiers : dans le terminal, `Set-Clipboard -Value " "`.
+   - de nouveau **« New repository secret »** : *Name* : `ANDROID_KEYSTORE_PASSWORD` ; *Secret* : ton mot de passe (copié depuis ton gestionnaire de mots de passe) ; **« Add secret »**.
+3. Vide le presse-papiers : dans le terminal, `Set-Clipboard -Value " "`. Si l'historique du presse-papiers est activé (Win+V), ouvre-le et choisis « Effacer tout ».
 4. Même page, onglet **Variables** > **« New repository variable »** : *Name* : `ANDROID_SITE_HOST` ; *Value* : l'adresse de la recette sans `https://` (par exemple `rendo-recette.onrender.com`) ; **« Add variable »**.
 
 GitHub ne réaffiche jamais un secret : pour le changer, on le remplace (« Update »).
@@ -587,9 +587,10 @@ GitHub ne réaffiche jamais un secret : pour le changer, on le remplace (« Upda
 3. Sur le téléphone, ouvre le fichier (application **Fichiers** > Téléchargements, ou Drive). Android demande d'**autoriser l'installation d'applis depuis cette source** : touche **« Paramètres »**, active l'autorisation, reviens. Touche **« Installer »**. Si Play Protect affiche « Appli non reconnue » : **« Plus d'infos »** > **« Installer quand même »** (normal : l'appli ne vient pas encore du Play Store). Tu peux ensuite retirer l'autorisation donnée à Fichiers ou à Drive.
 4. Ouvre **Rendo** depuis l'écran d'accueil.
 
-**Ce que tu dois voir** (à noter dans la fiche du ticket 025, partie « Recette ») :
+**Ce que tu dois voir** (dis au chef de projet, point par point, ce que tu as vu ou pas : il le note dans la fiche du ticket 025) :
 - l'icône **Rendo** (symbole prune sur fond crème), le nom « Rendo » dessous ;
-- à l'ouverture, l'écran crème avec le symbole et « Rendo » dessous (sur certains téléphones, un instant le symbole seul avant, c'est Android qui le dessine) ;
+- à l'ouverture, l'écran crème avec le symbole et « Rendo » dessous (sur certains téléphones, un instant le symbole seul avant, c'est Android qui le dessine). Pendant cet écran, l'heure et la batterie en haut sont presque invisibles (blanc sur crème) une à deux secondes : c'est connu ; dis seulement si cela te gêne ;
+- un appui long sur l'icône montre un raccourci « paramètres du site » (ou équivalent) : il vient de Chrome et doit rester (sans lui, l'appli ne démarre pas) ;
 - puis la page de connexion ou ton agenda, **sans barre d'adresse en haut** : c'est la preuve que le lien entre le site et l'appli est vérifié ;
 - connexion, agenda, réglages, notifications (ticket 024), en français puis en arabe ;
 - un lien WhatsApp ou Google ouvre bien WhatsApp ou la page de Google, et le bouton « retour » du téléphone revient en arrière dans l'appli de façon logique ;
