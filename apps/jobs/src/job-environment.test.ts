@@ -49,4 +49,9 @@ describe("variables vérifiées au démarrage d'une tâche", () => {
     await expect(runJob("scheduled")).rejects.toThrow(MissingEnvironmentVariableError);
     expect(scheduled).not.toHaveBeenCalled();
   });
+
+  // QA : l'espion du test précédent est retiré par `afterEach` ; il ne fuit pas vers les tests suivants.
+  it("après le test de runJob, JOBS.scheduled est de nouveau la vraie tâche", () => {
+    expect(vi.isMockFunction(JOBS.scheduled)).toBe(false);
+  });
 });
