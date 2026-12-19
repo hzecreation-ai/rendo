@@ -1,6 +1,6 @@
 # Ticket 027-f — Numéro sans WhatsApp signalé après l'envoi du code
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #100)
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -37,7 +37,7 @@ Quand Meta signale, quelques secondes après l'envoi, que le code n'a pas pu êt
 ## Textes exacts
 | Clé | Texte | Relu PO |
 |---|---|---|
-| `authCode.error.noWhatsApp` *(encadré 4g, C6 ; clé existante du 027-a, reprise telle quelle pour le cas « après coup »)* | fr : Ce numéro ne semble pas avoir WhatsApp. Vérifiez-le, ou recevez plutôt un code par e-mail. — ar : يبدو أن هذا الرقم لا يستعمل واتساب. تحققوا منه، أو تلقوا رمزًا عبر البريد الإلكتروني. | ☐ (proposition du développeur : texte déjà relu pour le refus immédiat au 027-a ; à confirmer par le PO pour le cas « après coup » à la recette) |
+| `authCode.error.noWhatsApp` *(encadré 4g, C6 ; clé existante du 027-a, reprise telle quelle pour le cas « après coup »)* | fr : Ce numéro ne semble pas avoir WhatsApp. Vérifiez-le, ou recevez plutôt un code par e-mail. — ar : يبدو أن هذا الرقم لا يستعمل واتساب. تحققوا منه، أو تلقوا رمزًا عبر البريد الإلكتروني. | ☑ (PO, 19/12/2026 : validé tel quel pour le cas « après coup » ; voir « Recette PO ») |
 | `authCode.error.sendFailed` *(4h, autre échec après coup ; clé existante)* | inchangé (027-a) | ☑ (027-a) |
 
 ## Hors périmètre
@@ -157,6 +157,27 @@ Pas corrigé dans cette passe, parce que ce n'est ni simple ni sans risque. Le n
 - `pnpm test:e2e` complet non lancé (seulement les e2e liés).
 - Captures : relues par la QA, **à valider par le porteur**.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** (fiche, parties Réalisation et Revue + QA, six captures `c6-{fr,ar}-{telephone,ordinateur,320px-200pc}-4g-sans-whatsapp.png`). **Non vérifié sur l'appareil de test** : le faux WhatsApp reste branché jusqu'au 027-z, le vrai 131026 de Meta ne pourra être vu qu'alors (essai réel du 027-z, CA4).
+
+1. **Encadré 4g, `authCode.error.noWhatsApp` : validé tel quel, fr et ar** (case cochée dans « Textes exacts »).
+   - fr : « Ce numéro ne semble pas avoir WhatsApp. Vérifiez-le, ou recevez plutôt un code par e-mail. »
+   - ar : « يبدو أن هذا الرقم لا يستعمل واتساب. تحققوا منه، أو تلقوا رمزًا عبر البريد الإلكتروني. »
+   - Raisons : « ne semble pas » reste prudent, ce qui convient au cas « après coup » : l'écran vient de dire « Nous avons envoyé un code… », et l'échec 131026 peut aussi venir d'un numéro mal tapé ou d'un WhatsApp désinstallé. Le texte n'accuse pas le client et propose tout de suite une issue. Il vouvoie, en arabe aussi (pluriel de politesse, comme les autres textes `authCode.*`). Une seule clé pour les deux moments (refus immédiat et après coup), c'est plus simple et c'est cohérent : le client n'a pas à savoir quand Meta a répondu.
+   - Le point mineur de la QA est accepté : l'encadré reste affiché si le client tape ensuite un mauvais code. L'information reste vraie, et le client voit pourquoi le code n'arrive pas.
+   - L'arabe entre dans la relecture par une personne de langue maternelle prévue avant d'allumer `CLIENT_ACCOUNT_VISIBLE` (décision 55, fiche 027-z).
+
+2. **Lien vers l'e-mail apporté par le 027-d : acceptable.** L'écran reste caché derrière `CLIENT_ACCOUNT_VISIBLE` jusqu'au 027-z, et le 027-d figure déjà dans les dépendances du 027-z. Aucun client ne verra donc « recevez plutôt un code par e-mail » sans le lien. Condition (réserve) : à la recette du 027-z, vérifier que le lien e-mail est bien présent dans l'encadré 4g dans les deux cas (refus immédiat et après coup), en fr et en ar. Ce point est noté dans la fiche 027-z.
+
+3. **Page « Confidentialité » : un texte, porté par le 027-z** (pas de nouveau ticket). La phrase actuelle « Les codes de connexion : valables 5 minutes, puis effacés dans les 24 heures » ne dit pas qu'on garde aussi, 24 h, une trace de l'envoi. La donnée n'est collectée qu'une fois l'écran visible : la correction doit donc arriver au plus tard avec le 027-z, qui complète déjà cette page (décision de l'architecte du 2026-12-19, point 4). Texte fixé :
+   | Clé | Français | Arabe |
+   |---|---|---|
+   | `privacy.retention.4` *(remplace le texte actuel)* | Les codes de connexion et la trace de leur envoi, sans votre numéro : les codes sont valables 5 minutes, puis tout est effacé dans les 24 heures. | رموز الدخول وأثر إرسالها، دون رقمكم: الرموز صالحة لمدة 5 دقائق، ثم يُحذف كل شيء خلال 24 ساعة. |
+   « Sans votre numéro » est exact : la table ne garde qu'une empreinte, pas le numéro. On n'en dit pas plus (pas de jargon technique sur la page). Changer `privacy.updatedOn` avec le reste du 027-z.
+
+4. **BUG-021 : ne bloque pas le 027-f, mais bloque le 027-z.** Rien ne déborde et le défaut vient d'avant ce ticket (composant `Message`). En revanche, la capture arabe à 320 px / 200 % montre un mot par ligne et le point seul sur sa ligne : c'est difficile à lire, et le niveau d'accessibilité « courant » choisi par le porteur demande un produit utilisable avec une police très agrandie. Le client voit cet écran sur son téléphone, souvent avec une grande police. Le BUG-021 doit donc être corrigé avant d'allumer le compte client. Il est ajouté aux dépendances du 027-z.
+
+Réserves suivies dans la fiche 027-z (aucun nouveau ticket) : lien e-mail vérifié dans l'encadré 4g ; texte `privacy.retention.4` ; BUG-021 corrigé avant l'ouverture.
 
 ## PR

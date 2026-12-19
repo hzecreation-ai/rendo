@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
-- **Dépendances** : 027-a, 027-b, 027-c, 027-d, 027-e (ajoutés le 2026-12-15, décision 34), 027-f (ajouté le 2026-12-19), 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
+- **Dépendances** : 027-a, 027-b, 027-c, 027-d, 027-e (ajoutés le 2026-12-15, décision 34), 027-f (ajouté le 2026-12-19), BUG-021 (ajouté le 2026-12-19, recette PO du 027-f), 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
 - **Besoins** : précision « compte client facultatif, par un code reçu sur WhatsApp » ; architecture partie 7.1 (C3 : « proposition secondaire : créer un compte ») ; ADR 004, 005
 - **Recette PO** : requise (texte de la proposition, essai réel)
 - **Branche** : `feature/027-z-compte-client-visible`
@@ -81,6 +81,11 @@ Aucune.
   2. **Numéro de C3 vers C6 sans le mettre dans l'adresse** : « Créer mon compte » est un formulaire POST sans champ ; action `startClientAccountFromBookingAction(slug)` dans `app/(app)/[slug]/merci/actions.ts` (sur le modèle de `openStagingManagePageAction`) : revérifie `CLIENT_ACCOUNT_VISIBLE`, lit `rdv_booking`, pose le témoin signé **`rdv_login_prefill`** (`{appointmentId}.{expiresAtMs}.{signature}`, `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS, `Path=/connexion`, **10 minutes**), puis redirige vers `/connexion?retour=/mes-rendez-vous`. `booking-receipt-cookie.ts` devient générique (préfixe de clé et durée en paramètres ; préfixe `login-prefill:`). `/connexion` lit le numéro par une nouvelle fonction `findBookingReceiptPhone(db, appointmentId)` de `@rdv/db` (rendez-vous non annulé, ne rend que le numéro) et le met dans le champ ; **aucun code envoyé** sans appui ; témoin effacé après une connexion réussie.
   3. **Session sur C3** : `getSessionUser()` complété du numéro prouvé ; même numéro → `booking.done.inAccount` et lien vers C7 ; autre numéro → rien ; pas de session → l'encadré.
   4. **Page « Confidentialité » et `/suppression-compte` complétées ici** (textes du PO, fr et ar) : données du client qui crée un compte ; Meta reçoit aussi les codes de connexion ; Resend reçoit aussi l'adresse du client qui en a ajouté une ; durée du compte client ; suppression depuis « Mes rendez-vous » ; ligne du cookie `rdv_login_prefill` (le test `privacy-cookies-listed` échoue sans elle) ; phrase du client sur `/suppression-compte`. Changer `privacy.updatedOn`.
+
+- 2026-12-19, PO (recette du 027-f, réserves reportées ici) :
+  1. **Lien e-mail dans l'encadré 4g** : à la recette, vérifier que « recevez plutôt un code par e-mail » porte bien le lien du 027-d dans les deux cas (refus immédiat et échec après coup signalé par le webhook), en fr et en ar.
+  2. **Page « Confidentialité »** : `privacy.retention.4` remplacé par — fr : « Les codes de connexion et la trace de leur envoi, sans votre numéro : les codes sont valables 5 minutes, puis tout est effacé dans les 24 heures. » ; ar : « رموز الدخول وأثر إرسالها، دون رقمكم: الرموز صالحة لمدة 5 دقائق، ثم يُحذف كل شيء خلال 24 ساعة. » (☑ PO ; arabe compris dans la relecture de la décision 55).
+  3. **BUG-021** (encadré étroit à 320 px, police à 200 %) corrigé avant d'allumer `CLIENT_ACCOUNT_VISIBLE` : ajouté aux dépendances.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
