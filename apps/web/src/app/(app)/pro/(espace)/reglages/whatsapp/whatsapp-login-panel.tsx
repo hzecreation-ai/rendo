@@ -1,6 +1,5 @@
 "use client";
 
-import { CLIENT_PHONE_INITIAL_VALUE } from "@rdv/domain";
 import { useEffect, useRef, useState } from "react";
 import {
   type WhatsAppCodeAction,
@@ -29,7 +28,7 @@ const LINK_BUTTON_CLASSES =
  * trois temps sur la même adresse :
  * 1. le numéro actuel **en entier** (S-071), isolé de gauche à droite, et « Changer de numéro » à contour (rien
  *    n'incite à changer) ;
- * 2. le nouveau numéro (écran du code commun, `WhatsAppCodeForm`), avec « Garder mon numéro », qui revient au premier
+ * 2. le nouveau numéro (écran du code commun, `WhatsAppCodeForm`, « +212 » fixe devant le champ comme sur P2), avec « Garder mon numéro », qui revient au premier
  *    temps et rend le focus à « Changer de numéro » ;
  * 3. le code reçu sur le **nouveau** numéro (même écran commun).
  *
@@ -109,7 +108,8 @@ export function WhatsAppLoginPanel({
       action={action}
       labels={formLabels}
       idPrefix={ID_PREFIX}
-      initialPhone={CLIENT_PHONE_INITIAL_VALUE}
+      initialPhone=""
+      phonePrefix="+212"
       codeTitleLevel={2}
       phoneStepHeading={<p className="text-text-muted">{labels.intro}</p>}
       phoneStepFooter={

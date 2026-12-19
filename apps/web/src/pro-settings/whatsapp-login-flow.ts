@@ -30,8 +30,8 @@ export const PRO_PHONE_OPTIONS: WhatsAppCodeOptions = {
 
 /**
  * Vérifie le nouveau numéro **avant** tout envoi : vide, forme, mobile marocain (CA2), puis « c'est déjà votre
- * numéro » (CA4). Rend l'erreur à afficher, ou `null` si le numéro peut recevoir un code. Le champ démarre sur
- * « +212 » : il compte comme vide (`isClientPhoneInputEmpty`, comme C7).
+ * numéro » (CA4). Rend l'erreur à afficher, ou `null` si le numéro peut recevoir un code. Le champ démarre vide,
+ * « +212 » fixe devant lui ; un « +212 » retapé seul compte aussi comme vide (`isClientPhoneInputEmpty`, comme C7).
  */
 export function newPhoneError(raw: string, currentPhoneE164: string | null): WhatsAppCodeFieldError | null {
   if (isClientPhoneInputEmpty(raw)) return "emptyPhone";

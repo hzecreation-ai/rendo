@@ -189,6 +189,9 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
 
       // Deuxième temps, puis « Garder mon numéro » : le focus revient à « Changer de numéro ».
       await openChange(page, locale);
+      // « +212 » fixe devant le champ, hors du champ et caché au lecteur d'écran (maquette, comme P2) ; champ vide.
+      await expect(ui.newPhone(page, locale)).toHaveValue("");
+      await expect(page.locator('main [aria-hidden="true"]').filter({ hasText: /^\+212$/ })).toBeVisible();
       await page.getByRole("link", { name: t.keep }).click();
       await expect(ui.change(page, locale)).toBeFocused();
       await openChange(page, locale);
