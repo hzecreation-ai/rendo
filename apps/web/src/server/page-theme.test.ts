@@ -11,6 +11,7 @@ function lookups(found: {
   byUser?: ThemedProfessional | null;
   bySlug?: ThemedProfessional | null;
   byAccessLink?: ThemedProfessional | null;
+  byClientAccount?: ThemedProfessional | null;
 }): PageThemeLookups & { calls: string[] } {
   const calls: string[] = [];
   return {
@@ -26,6 +27,10 @@ function lookups(found: {
     async professionalOfAccessLink(token, purpose) {
       calls.push(`link:${purpose}`);
       return found.byAccessLink ?? null;
+    },
+    async professionalOfClientAccountAppointment(userId, appointmentId) {
+      calls.push(`account:${userId}:${appointmentId}`);
+      return found.byClientAccount ?? null;
     },
   };
 }
@@ -100,5 +105,23 @@ describe("jeu des pages d'un lien personnel (/rdv/{jeton}, /visio/{jeton})", () 
     expect(await resolvePageTheme({ kind: "appointment-link", token: "t", purpose: "MANAGE" }, reads)).toBe(
       "brand",
     );
+  });
+});
+
+describe("jeu de C4 ouvert depuis « Mes rendez-vous » (/mes-rendez-vous/{id}, ticket 027-b)", () => {
+  const area = { kind: "client-account-appointment", userId: "u1", appointmentId: "a1" } as const;
+
+  it.each([
+    ["CLAY", "clay"],
+    ["NIGHT_SAFFRON", "night-saffron"],
+    ["INK", "ink"],
+  ])("thème %s du professionnel du rendez-vous → jeu « %s »", async (theme, expected) => {
+    const reads = lookups({ byClientAccount: pro(theme) });
+    expect(await resolvePageTheme(area, reads)).toBe(expected);
+    expect(reads.calls).toEqual(["account:u1:a1"]);
+  });
+
+  it("rendez-vous introuvable pour ce compte : identité du produit", async () => {
+    expect(await resolvePageTheme(area, lookups({ byUser: pro("INK") }))).toBe("brand");
   });
 });

@@ -5,6 +5,7 @@ import arAppointment from "./ar/appointment.json";
 import arAuthCode from "./ar/authCode.json";
 import arBooking from "./ar/booking.json";
 import arClientAppointment from "./ar/clientAppointment.json";
+import arClientAppointments from "./ar/clientAppointments.json";
 import arClientLogin from "./ar/clientLogin.json";
 import arCommon from "./ar/common.json";
 import arEmail from "./ar/email.json";
@@ -41,6 +42,7 @@ import frAppointment from "./fr/appointment.json";
 import frAuthCode from "./fr/authCode.json";
 import frBooking from "./fr/booking.json";
 import frClientAppointment from "./fr/clientAppointment.json";
+import frClientAppointments from "./fr/clientAppointments.json";
 import frClientLogin from "./fr/clientLogin.json";
 import frCommon from "./fr/common.json";
 import frEmail from "./fr/email.json";
@@ -87,6 +89,7 @@ const fr = {
   authCode: frAuthCode,
   booking: frBooking,
   clientAppointment: frClientAppointment,
+  clientAppointments: frClientAppointments,
   clientLogin: frClientLogin,
   common: frCommon,
   email: frEmail,
@@ -128,6 +131,7 @@ const ar: Messages = {
   authCode: arAuthCode,
   booking: arBooking,
   clientAppointment: arClientAppointment,
+  clientAppointments: arClientAppointments,
   clientLogin: arClientLogin,
   common: arCommon,
   email: arEmail,

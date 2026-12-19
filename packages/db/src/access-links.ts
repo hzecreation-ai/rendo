@@ -49,8 +49,9 @@ export type CreatedAccessLink = {
 };
 
 /**
- * **Réservé à la tâche planifiée** (envoi des rappels, ticket 021-c) et à `createJoinVideoLinkFromManageLink` (bouton
- * « Rejoindre la visio » de C4, ticket 022-d, après contrôle du lien `MANAGE`) : crée un lien personnel pour ce
+ * **Réservé à la tâche planifiée** (envoi des rappels, ticket 021-c) et à `createJoinVideoLinkForVerifiedAppointment`
+ * (bouton « Rejoindre la visio » de C4, ticket 022-d, après contrôle du lien `MANAGE` ou, ticket 027-b, du compte
+ * client) : crée un lien personnel pour ce
  * rendez-vous et cet usage. Exception au cloisonnement (ticket 002, CA4) : le rendez-vous est lu par son seul
  * identifiant, pris dans un rappel dû, sans session de professionnel.
  *

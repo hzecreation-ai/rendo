@@ -106,10 +106,14 @@ export function isCancelConfirmParam(value: SearchParamValue): boolean {
   return value !== undefined;
 }
 
+/** Adresse de C4 (sans paramètre) suivie du message à montrer au retour (`?fait=…`, `?erreur=…`). */
+export function withNoticeParam(path: string, notice: ClientAppointmentNotice | null): string {
+  return notice ? `${path}?${NOTICE_PARAMS[notice]}` : path;
+}
+
 /** Adresse de C4 pour ce jeton, avec le message à montrer au retour. */
 export function clientAppointmentPath(token: string, notice: ClientAppointmentNotice | null = null): string {
-  const path = `/rdv/${encodeURIComponent(token)}`;
-  return notice ? `${path}?${NOTICE_PARAMS[notice]}` : path;
+  return withNoticeParam(`/rdv/${encodeURIComponent(token)}`, notice);
 }
 
 /** Adresse de la confirmation d'annulation sans JavaScript. */

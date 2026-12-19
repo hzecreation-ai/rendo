@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { createHash, randomBytes, randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import path from "node:path";
 
 /** Exécuteur SQL par connexion directe (BUG-002) : voir `sql-runner.mjs`. */
@@ -448,4 +448,54 @@ export function addManyClients(email: string, count: number, latest: Date): void
       `'${latest.toISOString()}'::timestamptz - (substring(c."displayName" from 8)::int * interval '1 hour') + interval '1 hour', ` +
       `'VIDEO', 'CONFIRMED', 'Africa/Casablanca', c."displayName" FROM c;`,
   );
+}
+
+/** Rendez-vous d'un client identifié par son numéro, chez le professionnel d'un lien (ticket 027-b). */
+export interface TestClientAppointment {
+  slug: string;
+  phoneE164: string;
+  startsAt: Date;
+  durationMin?: number;
+  mode?: "VIDEO" | "IN_PERSON";
+  status?: "BOOKED" | "CONFIRMED" | "CANCELLED";
+  cancelledBy?: "CLIENT" | "PROFESSIONAL";
+}
+
+/**
+ * Crée des rendez-vous pour ce numéro (la fiche `Client` du professionnel est créée au besoin, une par numéro), sans
+ * lien personnel : le compte client les retrouve par son numéro prouvé (C7, ticket 027-b). Une seule requête pour
+ * toute la liste (100 rendez-vous chez 5 professionnels). Renvoie les identifiants, dans l'ordre donné. Valeurs
+ * fabriquées par les tests seulement.
+ */
+export function createClientAppointments(appointments: TestClientAppointment[]): string[] {
+  const ids = appointments.map(() => randomUUID());
+  const clients = [...new Map(appointments.map((a) => [`${a.slug}|${a.phoneE164}`, a])).values()]
+    .map(
+      (a) =>
+        `INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
+        `SELECT gen_random_uuid(), "id", 'Client e2e', ${sqlText(a.phoneE164)} FROM "Professional" ` +
+        `WHERE "slug" = ${sqlText(a.slug)} ON CONFLICT ("professionalId", "phoneE164") DO NOTHING;`,
+    )
+    .join(" ");
+  const rows = appointments.map((a, index) => {
+    const endsAt = new Date(a.startsAt.getTime() + (a.durationMin ?? 60) * 60_000);
+    const status = a.status ?? "BOOKED";
+    const isCancelled = status === "CANCELLED";
+    return (
+      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
+      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
+      `SELECT '${ids[index]}', p."id", c."id", '${a.startsAt.toISOString()}', '${endsAt.toISOString()}', ` +
+      `'${a.mode ?? "VIDEO"}', '${status}', 'Africa/Casablanca', 'Client e2e', ` +
+      `${isCancelled ? `'${a.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} ` +
+      `FROM "Professional" p JOIN "Client" c ON c."professionalId" = p."id" AND c."phoneE164" = ${sqlText(a.phoneE164)} ` +
+      `WHERE p."slug" = ${sqlText(a.slug)};`
+    );
+  });
+  runSql(`${clients} ${rows.join(" ")}`);
+  return ids;
+}
+
+/** Statut enregistré d'un rendez-vous (ticket 027-b). */
+export function readAppointmentStatus(appointmentId: string): string {
+  return readJson<string>(`SELECT "status" FROM "Appointment" WHERE "id" = '${appointmentId}'`);
 }
