@@ -215,6 +215,24 @@ Vérifié sans remarque : `retour=` (`safeProReturnPath` + `safeReturnPath`, aus
 ### Contre-vérification (19/12/2026, après `392b855` et la fusion de `develop`)
 **Verdict : vert.** Exemple lisible à 320 px et 200 % : le test QA passe, et les nouvelles captures fr et ar sont lisibles (icône hors de la colonne sous 15 em). Un `PUSH_MODE` inconnu ne fait plus planter de page (`BAD_MODE`, test ajouté). Fusion de `develop` (025, 037) vérifiée : aucune ligne de `develop` perdue dans `render.yaml` ni `playwright.config.ts` ; dans `deploiement.md`, la ligne courte des clés VAPID est remplacée par la ligne détaillée du 024 ; dans `tests.md`, les sections sont renumérotées 7.44 (025) et 7.45 (024). `pnpm check` vert (2 179 tests) ; e2e `notifications`, `reglages`, `site-installable`, `appli-android` (port 3711, site reconstruit) : 212 réussis, 32 sautés, 0 échec. Contre-épreuve : la grande icône remise dans la colonne → le test de lisibilité échoue (10 lignes en fr, 4 en ar) ; annulée, `git diff` vide. Toujours **non vérifié sur appareil** (CA7).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** (fiche, captures `docs/captures/024/` refaites après la correction de 320 px, fichiers de textes `push.json` et `proSettings.json` fr et ar, `push-messages.ts`, `docs/deploiement.md`). **Non vérifié sur l'appareil de test** : CA7 sera fait par le porteur.
+
+**Textes** : conformes aux « Textes exacts ». Les clés renommées (`perDevice.default` / `.desktop`, `denied.text`, `unsupported.text` / `.how`) portent bien les textes fixés, fr et ar, sans changement d'un mot (relu sur les fichiers arabes ; comparaison complète par script faite par la QA). Les textes visibles dans les captures (désactivées, activées, bloquées, iPhone, fr et ar, téléphone et ordinateur, 320 px à 200 %) sont ceux de la fiche ; le vouvoiement est respecté ; aucun « cadenas » ni « à gauche » (S-051).
+
+**Règle « nom + date complète »** : respectée. Titre selon l'événement, ligne `{client} · {jour} {date} {mois} à {heure}` ; `push.when.today` et `.tomorrow` n'existent pas ; le numéro, le métier et le mode ne sont même pas des entrées de la fonction qui écrit le texte ; en arabe, nom isolé et mois marocain (« دجنبر »). L'exemple de l'écran montre bien « Karim Benali · mardi 22 décembre à 14 h 30 » / « الثلاثاء 22 دجنبر على الساعة 14:30 ». Le texte réel de la notification sur le téléphone reste à voir au CA7.
+
+**« أولًا » sur iPhone (décision du PO)** : **gardé tel quel.** C'est le signe du tanwin posé sur la ligature lam-alif, dessiné haut par la police dans WebKit ; le mot est juste, lisible, et ne chevauche pas la ligne du dessus. Pas de ticket. Seule exception : si, sur un vrai iPhone, le signe touche la ligne du dessus ou est coupé, remplacer par « أولا » (sans tanwin, graphie courante), correction acceptée d'avance par le PO.
+
+**Pas-à-pas des clés (`docs/deploiement.md`, « Notifications au professionnel »)** : corrigé par le PO. Le porteur n'ouvre plus de terminal : l'équipe lui prépare le fichier hors du projet, comme pour l'essai 006 ; il ne fait que copier deux valeurs dans Render. Ajouts : adresse de Render, « copier seulement ce qui suit `=` », attente de « Live », interdiction explicite de coller les clés ailleurs que dans Render (conversation, e-mail, WhatsApp, capture), que faire si la ligne « Notifications » n'apparaît pas ou si rien n'arrive, essai téléphone verrouillé.
+
+**Réserves** (ne bloquent pas la fusion) :
+1. **CA7 sur l'appareil**, par le porteur : notification d'essai, réservation, confirmation et annulation reçues sur le téléphone Android (Chrome puis l'appli 025), écran verrouillé ; appui → le rendez-vous ; noter « iPhone non disponible » si c'est le cas. À noter dans cette fiche.
+2. **Mots des étapes** (« Applications », « Autorisations », « Notifications », « Autoriser ») : à comparer au vrai téléphone du porteur pendant le CA7 ; correction relue par le PO si l'un a changé.
+3. **Relecture native de l'arabe** : réserve générale du projet, inchangée.
+4. Mineur, sans ticket : en français, la césure automatique coupe « fi-gure » dans la note de l'exemple (`exampleNote`) sur téléphone. Acceptable ; à revoir seulement si le porteur le remarque.
+
+**Sources** : règles S-061 (nom et date, jamais le numéro) et S-062 (date entière) [P], S-063 (demande après un geste), S-065 et R18 [F] (iOS 16.4) : déjà au registre `docs/sources.md`, rien à ajouter.
 
 ## PR
