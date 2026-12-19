@@ -198,6 +198,8 @@ Mineur :
 - Arabe : relecture par une personne de langue maternelle toujours à faire.
 - Captures relues par la QA (fr/ar, téléphone, ordinateur, 320 px à 200 %), **à valider par le porteur**.
 
+**Contre-vérification du 19/12/2026 (QA, commit `21fc373`) : toujours vert.** `pnpm check` vert (2 381 tests) ; e2e `supprimer-compte-client supprimer-son-compte mes-rendez-vous` : 158 réussis, 2 sautés, 0 échec. CA4 : bouton absent pour un compte pro, envoi forgé refusé par la base avant toute écriture (`notFound`, ni page d'après ni cookies effacés : C7 s'ouvre ensuite avec la même session), aucun nouveau texte ; contre-épreuves rejouées : garde `hasProfessional` retirée → test d'intégration CA4 en échec ; garde de `DeleteClientAccountSection` retirée seule (build e2e) → e2e CA4 en échec (`toHaveCount(0)` sur le bouton) ; annulées, `git diff` vide. Mineurs corrigés : césure vue sur captures à 320 px et 200 % (« Suppri-mer votre compte ? », « Sup-pres-sion… », « Non, gar-der mon compte »), import remis en ordre, Échap limité au focus dans l'encadré (lu, non testé). WebKit `mes-rendez-vous` rejoué seul 3 fois (phone et desktop) : 47/48, le seul échec est sur C6 (champ du code resté vide avant d'arriver sur C7, 1 fois sur 6 rejoué seul), code que ce ticket ne touche pas ; les tests C4 et 200 % signalés par le développeur passent tous. Instabilité confirmée, non causée par le ticket (non rejoué sur `develop`).
+
 ### Corrections après la revue + QA (développeur, 19/12/2026)
 - **Important 1, CA4 appliqué à la lettre** : un compte qui porte un espace professionnel n'a plus le bouton
   (`DeleteClientAccountSection` ne rend rien) ; un envoi forgé est refusé par la base (`PROFESSIONAL_ACCOUNT`, avant
