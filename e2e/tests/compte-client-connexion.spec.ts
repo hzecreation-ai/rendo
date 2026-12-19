@@ -105,6 +105,9 @@ test.describe("écran C6 @client-account-on", () => {
       await expect(page, path).toHaveURL(/\/pro\/connexion$/);
       await expect(page.getByLabel("Votre adresse e-mail")).toBeVisible();
     }
+    // Routes de l'espace : refus « pas de session de professionnel » (401), jamais ses données.
+    const api = await page.request.get("/api/pro/agenda");
+    expect(api.status()).toBe(401);
   });
 
   test("CA6 : numéro vide, numéro invalide ; la saisie est gardée", async ({ page }) => {
