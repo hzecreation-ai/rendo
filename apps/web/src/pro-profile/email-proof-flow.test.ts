@@ -52,10 +52,11 @@ const SECOND: ProfileFormState = {
 };
 
 describe("040-b, P2 premier temps : nom, métier et adresse", () => {
-  it("tout est bon : nom et métier enregistrés (sans numéro), code envoyé à l'adresse, second temps", async () => {
+  it("tout est bon : rien n'est enregistré, code envoyé à l'adresse, second temps", async () => {
     const services = fakeServices();
     const outcome = await runEmailProofStep(FIRST, request({}), CONTEXT, services);
-    expect(services.saveProfile).toHaveBeenCalledWith({ displayName: "Omar Kettani", profession: "Coach" });
+    // Décision de l'architecte du 2026-12-19 : aucun `Professional` avant le bon code e-mail.
+    expect(services.saveProfile).not.toHaveBeenCalled();
     expect(services.attach.sendCodeEmail).toHaveBeenCalledWith("omar@example.com", "482915");
     expect(outcome).toMatchObject({
       kind: "state",
@@ -129,18 +130,7 @@ describe("040-b, P2 premier temps : nom, métier et adresse", () => {
     });
   });
 
-  it("profil non enregistré : encadré d'échec, aucun code envoyé, rien d'écrit au journal sur l'adresse", async () => {
-    const services = fakeServices();
-    services.saveProfile = vi.fn(async () => {
-      throw new Error("base indisponible : omar@example.com");
-    });
-    const outcome = await runEmailProofStep(FIRST, request({}), CONTEXT, services);
-    expect(outcome).toMatchObject({ kind: "state", state: { isSaveFailed: true } });
-    expect(services.attach.sendCodeEmail).not.toHaveBeenCalled();
-    expect(JSON.stringify(vi.mocked(services.logError).mock.calls)).not.toContain("omar@");
-  });
-
-  it("adresse déjà prouvée entre-temps (autre onglet) : page suivante", async () => {
+  it("adresse déjà prouvée entre-temps (autre onglet) : profil enregistré, page suivante", async () => {
     const services = fakeServices({
       getSignedInAccount: vi.fn(async () => ({ userId: "user-1", hasProvenEmail: true })),
     });
@@ -148,6 +138,7 @@ describe("040-b, P2 premier temps : nom, métier et adresse", () => {
       kind: "done",
       path: "/pro/creneaux",
     });
+    expect(services.saveProfile).toHaveBeenCalledWith({ displayName: "Omar Kettani", profession: "Coach" });
   });
 });
 
@@ -162,6 +153,44 @@ describe("040-b, P2 second temps : le code reçu par e-mail", () => {
     );
     expect(outcome).toEqual({ kind: "done", path: "/pro/creneaux" });
     expect(services.attach.changeEmail).toHaveBeenCalledWith("omar@example.com", "482915");
+    // Nom et métier enregistrés seulement maintenant, après la preuve, et une seule fois.
+    expect(services.saveProfile).toHaveBeenCalledTimes(1);
+    expect(services.saveProfile).toHaveBeenCalledWith({ displayName: "Omar Kettani", profession: "Coach" });
+    expect(vi.mocked(services.attach.changeEmail).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(services.saveProfile).mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("bon code mais nom trafiqué dans le formulaire : rien d'enregistré, erreur sous le nom", async () => {
+    const services = fakeServices();
+    const outcome = await runEmailProofStep(
+      SECOND,
+      request({ intent: "verify", code: "482915" }),
+      { ...CONTEXT, savedValues: { displayName: " ", profession: "Coach" } },
+      services,
+    );
+    expect(outcome).toMatchObject({ kind: "state", state: { errors: { displayName: "nameRequired" } } });
+    expect(services.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it("bon code, profil non enregistré : encadré d'échec, rien d'écrit au journal sur l'adresse", async () => {
+    const services = fakeServices();
+    services.saveProfile = vi.fn(async () => {
+      throw new Error("base indisponible : omar@example.com");
+    });
+    const outcome = await runEmailProofStep(
+      SECOND,
+      request({ intent: "verify", code: "482915" }),
+      CONTEXT,
+      services,
+    );
+    expect(outcome).toMatchObject({ kind: "state", state: { isSaveFailed: true } });
+    expect(JSON.stringify(vi.mocked(services.logError).mock.calls)).not.toContain("omar@");
+  });
+
+  it("code faux : rien n'est enregistré", async () => {
+    const services = fakeServices({ changeEmail: vi.fn(async () => ({ status: "WRONG_CODE" }) as const) });
+    await runEmailProofStep(SECOND, request({ intent: "verify", code: "000000" }), CONTEXT, services);
     expect(services.saveProfile).not.toHaveBeenCalled();
   });
 

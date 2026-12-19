@@ -23,11 +23,14 @@ import type {
  * partie 2.2, planches 4a à 4d), interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : son numéro est déjà prouvé, il
  * lui manque l'adresse e-mail (décision 34, obligatoire).
  *
- * - Premier « Continuer » : nom, métier et adresse vérifiés ; nom et métier enregistrés d'abord (rien n'est perdu si
- *   le code tarde, comme 040-a) ; puis `attachProvenEmail` (027-e) envoie le code à l'adresse. Adresse déjà prise :
- *   `emailTaken` sous le champ, **aucun code envoyé**.
- * - Second temps : l'écran du code de C7 « ajouter une adresse » (`runAddEmailStep`) ; au bon code, l'adresse
- *   provisoire (`u-…@rendo.invalid`) est remplacée par l'adresse prouvée, puis P3 (ou la page suivante prévue).
+ * - Premier « Continuer » : nom, métier et adresse vérifiés, **rien n'est enregistré** ; puis `attachProvenEmail`
+ *   (027-e) envoie le code à l'adresse. Adresse déjà prise : `emailTaken` sous le champ, aucun code envoyé.
+ * - Second temps : l'écran du code de C7 « ajouter une adresse » (`runAddEmailStep`) ; nom et métier restent dans le
+ *   formulaire (champs cachés). Au bon code, l'adresse provisoire (`u-…@rendo.invalid`) est remplacée par l'adresse
+ *   prouvée, **puis seulement** nom et métier sont enregistrés (création du `Professional` et de son lien), puis P3.
+ *
+ * Décision de l'architecte du 2026-12-19 (fiche 040-b, point 1 a) : un compte seulement client qui ouvre P2 par
+ * erreur et abandonne avant le code ne garde aucun `Professional` ; « Supprimer mon compte » (C7, 027-c) reste possible.
  *
  * Le numéro n'est jamais modifié ici (lecture seule). Les services sont fournis, pour être testés sans base ni réseau
  * (`email-proof-flow.test.ts`).
@@ -50,7 +53,7 @@ export interface EmailProofRequest {
 }
 
 export interface EmailProofContext {
-  /** Nom et métier enregistrés, remis dans les champs au retour du second temps vers le premier. */
+  /** Nom et métier gardés par le formulaire (ou déjà enregistrés), remis dans les champs au retour au premier temps. */
   savedValues: Pick<ProfileFormValues, "displayName" | "profession">;
   /** Écran ouvert après la preuve (P3 pour la mise en route). */
   nextPath: string;
@@ -64,6 +67,21 @@ export interface EmailProofServices extends ProfileServices {
 }
 
 const EMAIL_FIELD_ERRORS: readonly AddEmailError[] = ["emptyEmail", "invalidEmail", "emailTaken"];
+
+/** Nom et métier normalisés, ou leurs erreurs. */
+function checkIdentity(values: Pick<ProfileFormValues, "displayName" | "profession">): {
+  identity: { displayName: string; profession: string };
+  errors: ProfileFormErrors;
+} {
+  const displayName = normalizeProfileText(values.displayName);
+  const profession = normalizeProfileText(values.profession);
+  const errors: ProfileFormErrors = {};
+  const nameError = checkDisplayName(displayName);
+  if (nameError) errors.displayName = nameError;
+  const professionError = checkProfession(profession);
+  if (professionError) errors.profession = professionError;
+  return { identity: { displayName, profession }, errors };
+}
 
 /** Erreurs de l'adresse vérifiées avant tout envoi (mêmes règles que `attachProvenEmail`). */
 function checkEmail(raw: string): EmailFieldError | undefined {
@@ -111,33 +129,45 @@ async function saveAndSendCode(
   services: EmailProofServices,
 ): Promise<PhoneProofOutcome> {
   const values: ProfileFormValues = { ...request.values, phone: "", email: request.values.email ?? "" };
-  const displayName = normalizeProfileText(values.displayName);
-  const profession = normalizeProfileText(values.profession);
-  const errors: ProfileFormErrors = {};
-  const nameError = checkDisplayName(displayName);
-  if (nameError) errors.displayName = nameError;
-  const professionError = checkProfession(profession);
-  if (professionError) errors.profession = professionError;
+  const { errors } = checkIdentity(values);
   const emailError = checkEmail(values.email ?? "");
   if (emailError) errors.email = emailError;
   if (Object.keys(errors).length > 0) return stateOutcome({ values, errors, isSaveFailed: false });
 
-  // Nom, métier et lien d'abord : rien n'est perdu si le code tarde ou si le professionnel quitte l'écran.
-  try {
-    await services.saveProfile({ displayName, profession });
-  } catch (error) {
-    services.logError("P2 : profil non enregistré", {
-      error: error instanceof Error ? error.name : "inconnue",
-    });
-    return stateOutcome({ values, errors: {}, isSaveFailed: true });
-  }
-
+  // Rien n'est enregistré avant la preuve de l'adresse (décision de l'architecte du 2026-12-19).
   const outcome = await runAddEmailStep(
     INITIAL_ADD_EMAIL_STATE,
     { intent: "send", email: values.email ?? "", code: "", clientIp: request.clientIp },
     services.attach,
   );
+  // Adresse déjà prouvée entre-temps (autre onglet) : le profil s'enregistre maintenant.
+  if (outcome.kind === "added" || outcome.kind === "already-proven") {
+    return saveAfterProof(values, context, services);
+  }
   return toProfileOutcome(outcome, values, context);
+}
+
+/**
+ * Adresse prouvée : nom et métier gardés par le formulaire sont vérifiés de nouveau (ils viennent du navigateur), puis
+ * enregistrés ; ensuite l'écran suivant. Un échec laisse le premier temps de P2 : l'adresse est prouvée, l'envoi
+ * suivant passe par le flux du numéro (040-a), qui enregistre le profil.
+ */
+async function saveAfterProof(
+  values: ProfileFormValues,
+  context: EmailProofContext,
+  services: EmailProofServices,
+): Promise<PhoneProofOutcome> {
+  const { identity, errors } = checkIdentity(values);
+  if (Object.keys(errors).length > 0) return stateOutcome({ values, errors, isSaveFailed: false });
+  try {
+    await services.saveProfile(identity);
+  } catch (error) {
+    services.logError("P2 : profil non enregistré après la preuve de l'adresse", {
+      error: error instanceof Error ? error.name : "inconnue",
+    });
+    return stateOutcome({ values, errors: {}, isSaveFailed: true });
+  }
+  return { kind: "done", path: context.nextPath };
 }
 
 async function runSecondStep(
@@ -160,7 +190,11 @@ async function runSecondStep(
     services.attach,
   );
   const email = outcome.kind === "state" ? outcome.state.email : (request.values.email ?? "");
-  return toProfileOutcome(outcome, { ...context.savedValues, phone: "", email }, context);
+  const values: ProfileFormValues = { ...context.savedValues, phone: "", email };
+  if (outcome.kind === "added" || outcome.kind === "already-proven") {
+    return saveAfterProof(values, context, services);
+  }
+  return toProfileOutcome(outcome, values, context);
 }
 
 /** Réponse de l'écran du code traduite pour P2. */

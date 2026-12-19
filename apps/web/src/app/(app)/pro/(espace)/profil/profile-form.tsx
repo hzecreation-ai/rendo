@@ -338,7 +338,13 @@ export function ProfileForm({
               formAction={formAction}
               isPending={isPending}
               labels={labels.emailProof.code}
-              hiddenFields={hiddenFields}
+              // Nom et métier ne sont enregistrés qu'au bon code (ticket 040-b, décision du 2026-12-19) : le
+              // formulaire les garde jusque-là, avec ou sans JavaScript.
+              hiddenFields={{
+                ...hiddenFields,
+                displayName: state.values.displayName,
+                profession: state.values.profession,
+              }}
             />
           </div>
         ) : state.phoneProof?.step === "code" && labels.phoneProof ? (
