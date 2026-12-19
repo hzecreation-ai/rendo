@@ -8,10 +8,12 @@ import { getDb } from "@rdv/db";
 import { type WhatsAppClient, createWhatsAppClient } from "@rdv/integrations";
 import { runDailyPurge } from "./daily-purge";
 import { isVideoVisible } from "./feature-flags";
+import { assertJobEnvironment } from "./job-environment";
 import { runScheduledPass } from "./scheduled-pass";
 import { type SendDueRemindersDeps, sendDueReminders } from "./send-due-reminders";
 
 export { runDailyPurge, type DailyPurgeDeps, type DailyPurgeResult } from "./daily-purge";
+export { MissingEnvironmentVariableError, assertJobEnvironment } from "./job-environment";
 export { runScheduledPass, type ScheduledPassResult, type ScheduledPassTasks } from "./scheduled-pass";
 export {
   describeError,
@@ -59,12 +61,16 @@ export const JOBS: Record<string, () => Promise<unknown>> = {
   "daily-purge": () => runDailyPurge({ db: getDb(), now: new Date(), log }),
 };
 
-/** Lance une tâche par son nom, puis ferme la connexion à la base. */
+/**
+ * Lance une tâche par son nom, puis ferme la connexion à la base. Les variables obligatoires de la tâche sont
+ * vérifiées d'abord (BUG-022) : si l'une manque, rien ne tourne et la base n'est pas ouverte.
+ */
 export async function runJob(name: string): Promise<void> {
   const job = JOBS[name];
   if (!job) {
     throw new Error(`Tâche inconnue : « ${name} ». Tâches connues : ${Object.keys(JOBS).join(", ")}.`);
   }
+  assertJobEnvironment(name);
   try {
     await job();
   } finally {

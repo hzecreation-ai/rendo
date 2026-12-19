@@ -116,6 +116,7 @@ services:
   #         name: rendo-recette-db
   #         property: connectionString
   #     # BUG-019 : même clé que le site, pour retrouver (par leur empreinte) les codes WhatsApp d'un compte effacé.
+  #     # BUG-022 : obligatoire ; absente ou vide, la tâche refuse de démarrer (journal + code de sortie 1).
   #     - key: BETTER_AUTH_SECRET
   #       fromService:
   #         type: web
