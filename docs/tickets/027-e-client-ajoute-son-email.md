@@ -1,6 +1,6 @@
 # Ticket 027-e — Le client ajoute son adresse e-mail depuis C7
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #99)
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -36,7 +36,7 @@ Un client entré par WhatsApp ajoute, s'il le veut, son adresse e-mail depuis C7
 - [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
 
 ## Textes exacts
-Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle avant la fusion.**
+Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle avant d'allumer `CLIENT_ACCOUNT_VISIBLE` (ticket 027-z), en une seule fois avec tous les textes de l'étape 9** (décision 55 du porteur, 2026-12-19, qui remplace « avant la fusion »). Cette relecture ne bloque pas la fusion de ce ticket.
 
 Repris du jeu commun `authCode.*` (fiche 027-a), sans copie : `emailLabel`, `sendEmail`, `confirmEmailTitle`, `sentToEmail`, `hintEmail`, `label`, `submit`, `checking`, `resend`, `resent`, `changeEmail`, et les erreurs `emptyEmail`, `invalidEmail`, `emailTaken` et celles du code.
 
@@ -143,6 +143,37 @@ Mineur :
 - Captures : relues par la QA, **validation du porteur à faire** (`docs/captures/027-e/` du worktree du développeur).
 - Suite e2e complète non lancée (consigne).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette faite **sur dossier** (fiche, fichiers `clientAccount.json` fr et ar, `email.json`, captures `docs/captures/027-e/` relues : téléphone, ordinateur, 320 px à 200 %). **Non vérifié sur l'appareil de test.** Captures validées par le porteur le 19/12/2026.
+
+### 1. Textes affichés
+Conformes, mot pour mot, en fr et en ar : `clientAccount.addEmail.action`, `.hint`, `.pageTitle`, `.title`, `.intro` et `clientAccount.emailAdded` sont identiques au tableau « Textes exacts » (fichiers de traduction relus clé par clé ; rendu vérifié sur les captures de C7, du sous-écran et du retour à C7). Vouvoiement respecté ; adresse et numéro de gauche à droite dans l'écran arabe. La flèche reprend `clientAccount.backLabel` (correction de la QA), même texte que 027-d : conforme. « Elle ne sert qu'à cela » reste vrai en V1 (aucun e-mail au client, architecture 13.4).
+
+### 2. E-mail du code (réserve 1)
+Le texte de la connexion (`email.loginCode`) n'est pas faux, mais il trompe sur un point qui compte : il est envoyé à une adresse **qui n'est pas encore prouvée**. Si un client se trompe d'adresse (ou si quelqu'un saisit l'adresse d'un autre), le vrai titulaire lit « Votre code de connexion… pour entrer dans votre espace Rendo » : il peut croire qu'on tente d'entrer dans *son* compte, ou au contraire transmettre le code. Un texte qui dit « ajouter cette adresse à un compte » lui permet de comprendre et d'ignorer. Il sert aussi tel quel au 040-b (professionnel entré par WhatsApp qui ajoute son adresse) : il est donc écrit sans mot propre au client. **[P]** (usage courant des e-mails de vérification d'adresse ; pas de source réglementaire).
+
+Textes fixés par le PO le 19/12/2026 :
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `email.addEmailCode.subject` | Votre code pour ajouter cette adresse : {code} | رمز إضافة هذا البريد الإلكتروني: {code} | ☑ |
+| `email.addEmailCode.body` | Bonjour,⏎Voici votre code pour ajouter cette adresse e-mail à votre compte {product} : {code}⏎Il est valable 5 minutes.⏎Ne communiquez ce code à personne.⏎Si vous n'avez rien demandé, ignorez ce message : cette adresse ne sera pas ajoutée. | مرحبًا،⏎هذا هو رمز إضافة هذا البريد الإلكتروني إلى حسابكم في {product}: {code}⏎الرمز صالح لمدة 5 دقائق.⏎لا تشاركوا هذا الرمز مع أي شخص.⏎إذا لم تطلبوا أي شيء، تجاهلوا هذه الرسالة: لن يُضاف هذا البريد الإلكتروني. | ☑ |
+
+Mêmes règles que `email.loginCode` (ticket 008) : espace insécable avant « : » en français, « 5 minutes » vrai (le code `change-email` sort du même plugin, `expiresIn: LOGIN_CODE_VALIDITY_MIN * 60`, lu dans `auth.ts`). Arabe compris dans la relecture unique de la décision 55.
+
+**Où le faire** : pas dans ce ticket (revue + QA verte, captures validées, écran éteint pour tout vrai client : aucun risque d'ici là). **Dans le 027-z**, avant d'allumer `CLIENT_ACCOUNT_VISIBLE` (report noté dans sa fiche). Si le 040-b est rendu visible aux professionnels avant le 027-z, le texte doit y entrer d'abord (même fonction `attachProvenEmail`).
+
+### 3. Relecture de l'arabe (réserve 2)
+Fiche alignée sur la décision 55 (partie « Textes exacts ») : relecture par une personne de langue maternelle **avant le 027-z**, en une seule fois, avec tous les textes de l'étape 9 et les deux clés `email.addEmailCode.*` ci-dessus. Elle **ne bloque pas** la fusion de ce ticket.
+
+### 4. Formulaire en double (suite proposée par la QA)
+Oui, un ticket : deux copies de la logique « double appui, hors ligne, focus » finiront par diverger, et le client verrait alors deux comportements différents pour le même geste (ajouter un e-mail, entrer par e-mail). Aucun texte ni comportement visible ne change. Fiche créée : `docs/tickets/055-formulaire-code-email-commun.md` (taille S, étape 9). Ne bloque ni cette fusion ni le 027-z.
+
+### Réserves et suites
+- Réserve 1 : e-mail du code propre à l'ajout d'une adresse → reporté dans le **027-z** (décision du PO ajoutée à sa fiche).
+- Réserve 2 : relecture de l'arabe → **027-z** (décision 55).
+- Suite : **055** (formulaire commun).
+- Rien ne bloque la fusion de ce ticket du point de vue métier.
 
 ## PR
