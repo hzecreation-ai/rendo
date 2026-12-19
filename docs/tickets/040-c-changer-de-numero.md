@@ -1,6 +1,6 @@
 # Ticket 040-c — Le professionnel change de numéro WhatsApp (Réglages)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
