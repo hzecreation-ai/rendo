@@ -1,6 +1,6 @@
 # Ticket 040-c — Le professionnel change de numéro WhatsApp (Réglages)
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #103)
 - **Taille** : S
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -37,7 +37,7 @@ Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : une entrée « Connexion par
 - [x] Clavier et lecteur d'écran sur le parcours (accessibilité de niveau courant)
 
 ## Textes exacts
-Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle avant la fusion.**
+Fixés par le PO le 2026-12-19 (avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`). Règles d'écriture : celles de la fiche 027-a. **Arabe à faire relire par une personne de langue maternelle en une seule fois avant le 040-z et le 027-z (décision 55 du 2026-12-19, qui remplace la condition « avant la fusion »).**
 
 Repris du jeu commun `authCode.*` (fiche 027-a), sans copie : `sendWhatsApp`, `sentToPhone`, `hintWhatsApp`, `label`, `submit`, `checking`, `resend`, `resent`, `changePhone`, `notReceivedCheckPhone`, et les erreurs `wrongCode`, `expiredCode`, `tooManyAttempts`, `tooManyRequests`, `sendFailed`, `noWhatsAppNoAlt`, `codesPaused`, `phoneTaken`. Erreurs de forme : `proProfile.error.phoneRequired`, `.invalidPhone`, `.notMoroccanMobile` (existants). Flèche de retour : `proSettings.backLabel` (existant, « Retour aux réglages »).
 
@@ -162,6 +162,28 @@ Mineur :
 - Relecture de l'arabe par une personne de langue maternelle, à faire avant la fusion.
 - Captures à valider par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : lecture de la fiche, des fichiers de textes `fr` et `ar` (`proSettings.json`, `proAccount.json`) et des captures de `docs/captures/040-c/` (téléphone, ordinateur, 320 px à 200 %, fr et ar). **Non vérifié sur l'appareil de test.**
+
+### Textes
+- Les 14 clés du tableau « Textes exacts » sont identiques, en français et en arabe, à celles de la fiche (comparées caractère par caractère dans les fichiers de textes). Les captures montrent les bons textes au bon endroit : ligne de P9, titre et introduction du sous-écran, « Numéro actuel », « Changer de numéro » à contour, « Votre nouveau numéro WhatsApp » et son aide, « Garder mon numéro », « Confirmez votre nouveau numéro », message de retour sur P9, erreur `samePhone`, lien « Changer » de P11.
+- Numéro en entier (S-071) et écrit de gauche à droite dans l'écran arabe : conforme.
+- Vouvoiement respecté partout, y compris en arabe (formes au pluriel de politesse).
+- Rappel : l'arabe doit encore être relu par une personne de langue maternelle **avant la fusion** (condition déjà écrite dans la fiche).
+- Chef de projet (19/12/2026) : la relecture de l'arabe suit la décision 55 (une seule fois avant le 027-z et le 040-z) ; elle ne bloque pas la fusion.
+
+### Règles métier
+- **L'ancien numéro reste valable jusqu'au bon code** : conforme. C'est la bonne règle pour l'usage réel (changement de téléphone, double carte SIM) : un professionnel qui se trompe de chiffre ou abandonne ne perd pas l'accès à son compte. Les sessions ouvertes restent ouvertes : accepté (il a prouvé le nouveau numéro et il est déjà connecté).
+- **Numéro déjà prouvé par un autre compte : refusé, sans code envoyé** : conforme à la décision 34 (« email et tel uniques »). Le refus passe avant tout envoi, donc aucun message n'arrive chez le titulaire de ce numéro.
+- **« Pas encore vérifié » sur P11 seulement si l'interrupteur est allumé** (décision du chef de projet du 19/12/2026) : **confirmé**. Interrupteur éteint, aucun professionnel ne peut encore prouver son numéro : la mention inquiéterait sans offrir d'issue, ce qui va contre le principe de simplicité. Allumé, elle n'apparaît que dans le cas rare des codes suspendus, et c'est alors une information juste.
+
+### Défauts mineurs relevés par la QA
+- (a) `?enregistre=whatsapp` affiche « Votre numéro est changé » même interrupteur éteint ou sans changement : **jamais**. Interrupteur éteint, on n'y arrive qu'en tapant l'adresse à la main ; allumé (vrai en production dès le 028), le message ne suit qu'un vrai changement, ou un rechargement de la page juste après, comme les autres messages de retour des Réglages.
+- (b) Barre « Enregistrer » qui cache le numéro sur la capture P11 téléphone : **jamais** comme défaut du produit. C'est un effet de la capture pleine page avec une barre fixe (la même chose arrive à la ligne de P9 sous la barre de navigation, capture « 6-p9-numero-change ») ; l'espace prévu sous la carte montre qu'elle défile bien au-dessus de la barre. À contrôler sur le téléphone au 040-z (contrôle sur l'appareil déjà prévu). Corriger le script de capture seulement s'il resservait.
+- (c) Numéro tapé non regroupé par paires, contrairement à P2 : **plus tard, au 040-z** (CA6 ajouté à cette fiche). Le regroupement aide le professionnel à relire son numéro avant l'envoi du code ; ce n'est pas bloquant puisque le code prouve de toute façon le bon numéro.
+
+### Remarque sans suite
+Avec le « +212 » fixe, le professionnel tape « 06… » comme le lui dit l'aide ; le numéro est accepté. Même comportement que P2 : rien à changer.
 
 ## PR

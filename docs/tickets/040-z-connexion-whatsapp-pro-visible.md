@@ -21,6 +21,7 @@
 - [ ] CA3 : chronométrage du parcours « prêt en deux minutes » sur les deux chemins (Google + code WhatsApp ; code e-mail + code WhatsApp), noté dans « Réalisation ». Au-delà de deux minutes : le chef de projet en parle au porteur, sans retirer la preuve (avis du PO, R7).
 - [ ] CA4 : la page « confidentialité » (037) dit que le numéro du professionnel est **obligatoire**, sert à se connecter, est transmis à Meta quand un code part, et n'est jamais montré aux clients (texte du PO, déjà prévu au 037) ; vérifié ici.
 - [ ] CA5 : tests mis à jour pour l'interrupteur vrai par défaut en e2e ; suite complète verte ; captures validées par le porteur.
+- [ ] CA6 (réserve de la recette PO du 040-c, 19/12/2026) : dans le sous-écran « Connexion par WhatsApp », le nouveau numéro est regroupé par paires à la sortie du champ, comme sur P2 (`groupMoroccanMobileInput`). Sur le téléphone, la ligne « Connexion par WhatsApp » de P9 et la carte « Pour vous connecter » de P11 se lisent en entier en faisant défiler, sans rester sous la barre du bas.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (thème sombre hors V1)
@@ -39,7 +40,7 @@
 Aucun nouveau texte (tous fixés aux sous-tickets et au 037).
 
 ## Hors périmètre
-- Tout changement de fonction : seulement l'allumage, l'essai réel et le chronométrage.
+- Tout changement de fonction : seulement l'allumage, l'essai réel, le chronométrage et la petite retouche du CA6.
 
 ## Questions au porteur
 Aucune.
