@@ -126,3 +126,26 @@ Documentation et code relus le 2026-12-15 (Better Auth : code source de la branc
 - − Une personne qui a déjà un compte client par son numéro et s'inscrit comme professionnel avec une **autre** adresse se voit refuser ce numéro sur P2 (pas de fusion). Elle peut entrer par WhatsApp sur P1 (même compte), ou supprimer son compte client (027-c). Le texte du refus, après un code réussi, peut l'y inviter (à fixer par le PO, ticket 040-a).
 - *Note du 2026-12-19 (architecte, fiche 040-a)* : (a) quand le plafond général de codes WhatsApp est atteint, P2 enregistre le numéro comme **déclaré** et le professionnel le prouve dès que le plafond se libère : des numéros déclarés peuvent donc exister en production, rarement ; la colonne `declaredPhoneE164` reste. (b) Pour le client devenu professionnel avec une autre adresse, la sortie « entrer par WhatsApp sur P1 » ne marche pas (l'adresse est prise par le compte professionnel commencé) : seule la suppression du compte client, puis P2, est retenue ; le texte du refus reste neutre.
 - Garde-fous testés : un numéro déclaré n'ouvre aucun compte ; un code reçu sur un numéro déclaré par un autre ne donne aucun accès à ce compte ; unicité des adresses (majuscules comprises) et des numéros ; « la preuve l'emporte » ; aucune fiche reliée par une adresse.
+
+## Complément 3 du 2026-12-19 — ce que la table `Verification` garde d'un code WhatsApp (ticket 027-a)
+
+**Statut** : accepté (architecte, 2026-12-19, sur la revue + QA du ticket 027-a). Aucun choix du porteur engagé : rien ne change pour lui ni pour les utilisateurs, et la page « confidentialité » (037) reste vraie.
+
+**Contexte.** Le plugin « numéro de téléphone » de Better Auth 1.7.30 écrit chaque code dans `Verification` : `identifier = "phone-number-otp-<numéro E.164>"`, `value = "<code>:<essais>"`, 5 minutes. Le code par e-mail, lui, est haché (`storeOTP: "hashed"` du plugin « code par e-mail »). Les compteurs de débit ne gardent du numéro qu'une empreinte HMAC.
+
+Documentation et code relus le 2026-12-19 :
+- Plugin « numéro de téléphone » : options `sendOTP`, `verifyOTP`, `expiresIn`, `allowedAttempts`, `otpLength` ; **aucune option de hachage du code** — https://www.better-auth.com/docs/plugins/phone-number
+- `verifyOTP` remplace seulement la **vérification** : l'envoi (`issuePhoneNumberOTP`, `dist/plugins/phone-number/routes.mjs` de la 1.7.30) écrit toujours le code en clair, que `verifyOTP` soit fourni ou non. L'utiliser n'enlève donc pas le code en clair, sauf à réécrire nous-mêmes l'émission, le compte des essais et la consommation atomique du code (ce que le plugin fait déjà bien, vérifié par la QA).
+- Option générale `verification.storeIdentifier` : `"plain"`, `"hashed"` ou un hacheur à nous, et `{ default, overrides }` par préfixe d'identifiant ; « les hacheurs à nous doivent hacher l'identifiant complet, préfixe compris » — https://better-auth.com/docs/reference/options. Forme lue dans le code 1.7.30 (`dist/db/verification-token-storage.mjs`) : `{ hash: (identifier) => string | Promise<string> }`. Le mode `"hashed"` est un SHA-256 **sans clé** : insuffisant pour un numéro (on retrouve un numéro marocain en essayant les quelques centaines de millions possibles).
+
+**Décision.**
+1. **Le numéro ne reste jamais en clair dans `Verification`** : `verification.storeIdentifier = { default: "plain", overrides: { "phone-number-otp-": hmac, "phone-number-reset-": hmac } }`, où `hmac` est un HMAC-SHA-256 de l'identifiant complet (préfixe compris), avec une clé tirée de `BETTER_AUTH_SECRET` et un préfixe de clé propre (`verification-id:`), même principe que les compteurs de débit et le témoin de C3. Les autres identifiants (code par e-mail, Google) restent en clair : les toucher changerait l'effacement des comptes (036) sans gain pour le pilote ; à rouvrir avec un ticket si on le souhaite.
+2. **Le code WhatsApp reste en clair, cinq minutes au plus**, accepté : sans le numéro à côté (point 1), un code lu dans une copie de la base ou un journal de requêtes ne permet plus d'ouvrir un compte ; il est retiré au bon code ou au troisième essai faux, et la purge (037) efface les lignes expirées. Pas de `verifyOTP` à nous.
+3. Toute recherche d'une ligne de code WhatsApp par notre code (effacement d'un compte, BUG-019 ; tests) passe par la même fonction d'empreinte, jamais par le numéro en clair.
+
+**Conséquences.**
+- \+ Le numéro n'est en clair que là où il sert (`User.phoneNumber`, `Client.phoneE164`) ; la table des codes ne révèle plus qui a demandé un code.
+- \+ Aucune réécriture de la logique du code : le plugin reste seul juge des essais et de l'expiration.
+- − Les codes en cours au moment du déploiement deviennent introuvables (5 minutes au plus ; sans objet tant que l'interrupteur est éteint).
+- − Changer `BETTER_AUTH_SECRET` invalide les codes en cours (déjà vrai des sessions).
+- − Écart assumé avec le code e-mail, haché : le plugin téléphone n'offre pas ce réglage. À rouvrir si une version de Better Auth l'ajoute (montée de version par ticket).
