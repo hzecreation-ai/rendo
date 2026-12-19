@@ -10,8 +10,11 @@ const folder = process.argv[2];
 if (!folder || !existsSync(folder)) {
   throw new Error("Usage : pnpm --filter @rdv/integrations vapid:keys <dossier existant hors du dépôt>");
 }
-const repositoryRoot = realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.."));
-const target = realpathSync(folder);
+const repositoryRoot = realpathSync.native(
+  path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.."),
+);
+// `.native` : chemin réel avec sa casse (sous Windows, « c:/dev/… » désigne le même dossier que « C:/DEV/… »).
+const target = realpathSync.native(folder);
 if (target === repositoryRoot || target.startsWith(repositoryRoot + path.sep)) {
   throw new Error("Choisissez un dossier HORS du dépôt : les clés ne doivent jamais y être écrites.");
 }
