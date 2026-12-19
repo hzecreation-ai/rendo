@@ -12,6 +12,7 @@ import {
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import {
   CLIENT_ADD_PHONE_PATH,
   CLIENT_ADDED_PARAM,
@@ -22,6 +23,7 @@ import {
 } from "../../../../client-account/client-account-paths";
 import { buildClientAppointmentRow } from "../../../../client-account/client-appointments-view";
 import { ArrivalMessage } from "../../../../client-appointment/arrival-message";
+import { DeleteClientAccountSection } from "../../../../client-account-deletion/delete-client-account-section";
 import {
   AppointmentStatusBadge,
   TAG_BASE_CLASSES,
@@ -127,6 +129,8 @@ const NARROW_HIDDEN = "@max-[20em]/c7:hidden";
  * Ticket 027-d : un compte sans numéro prouvé (entré par e-mail) ne voit aucune liste, mais la carte « Ajoutez votre
  * numéro WhatsApp » et une seule action pleine, vers `/mes-rendez-vous/ajouter-numero`. Au retour (`?fait=numero`),
  * message vert qui reçoit le focus (« Voici vos rendez-vous », ou « Aucun rendez-vous n'est encore lié… »).
+ * « Votre compte » reste sous la carte, avec « Supprimer mon compte » en action secondaire (027-c ; absent pour un
+ * compte qui porte un espace professionnel, CA4 du 027-c).
  */
 export default async function ClientAppointmentsPage({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
@@ -361,6 +365,7 @@ export default async function ClientAppointmentsPage({ searchParams }: { searchP
           }}
           rowClasses={accountRowClasses}
           iconClasses={accountIconClasses}
+          deleteSection={<DeleteClientAccountSection pagePath={pagePath} searchParams={query} />}
         />
       </main>
     </div>
@@ -373,11 +378,13 @@ function AccountSection({
   labels,
   rowClasses,
   iconClasses,
+  deleteSection,
 }: {
   account: ClientAccountSummary;
   labels: { title: string; phone: string; email: string; both: string; logout: string };
   rowClasses: string;
   iconClasses: string;
+  deleteSection: ReactNode;
 }) {
   const { provenPhoneE164: phone, provenEmail: email } = account;
   return (
@@ -431,7 +438,8 @@ function AccountSection({
         </li>
       </ul>
       {phone && email ? <p className="px-1 text-small text-text-muted">{labels.both}</p> : null}
-      {/* Ticket 027-c : bouton à contour « Supprimer mon compte » ici. */}
+      {/* Ticket 027-c : « Supprimer mon compte » et son encadré de confirmation. */}
+      {deleteSection}
     </section>
   );
 }

@@ -31,6 +31,8 @@ export * from "./video/video-join";
 // Ticket 008 : connexion du professionnel par code e-mail, limitation de débit réutilisable.
 export * from "./auth/login-code";
 export * from "./rate-limit/rate-limit";
+// Ticket 027-f : état d'envoi d'un code WhatsApp (numéro sans WhatsApp signalé après coup).
+export * from "./auth/auth-code-delivery";
 
 // Ticket 032-b puis 009 : lien de réservation (forme, mots réservés, création).
 export * from "./professional/slug";

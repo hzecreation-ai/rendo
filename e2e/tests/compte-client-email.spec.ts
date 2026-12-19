@@ -358,8 +358,8 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
     expect(whatsAppMessagesTo(phone)).toEqual([]);
   });
 
-  // Revue + QA du 2026-12-19 : l'action du sous-écran ne refait pas le contrôle « numéro déjà prouvé » de la page.
-  // Un second onglet resté ouvert sur le sous-écran change alors le numéro prouvé du compte (hors V1, ADR 005).
+  // Revue + QA du 2026-12-19 : l'action du sous-écran refait le contrôle « numéro déjà prouvé » de la page ; sans
+  // lui, un second onglet resté ouvert changeait le numéro prouvé du compte (hors V1, ADR 005).
   test("revue + QA 027-d : compte qui a déjà un numéro prouvé, onglet resté ouvert → aucun code envoyé", async ({
     page,
   }) => {

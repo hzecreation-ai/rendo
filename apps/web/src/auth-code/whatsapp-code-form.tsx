@@ -1,6 +1,6 @@
 "use client";
 
-import { CLIENT_PHONE_INPUT_MAX_LENGTH, LOGIN_CODE_LENGTH } from "@rdv/domain";
+import { type AuthCodeDelivery, CLIENT_PHONE_INPUT_MAX_LENGTH, LOGIN_CODE_LENGTH } from "@rdv/domain";
 import {
   type FormEvent,
   type FormEventHandler,
@@ -15,6 +15,7 @@ import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
 import { TextField } from "../components/ui/text-field";
 import { CodeField } from "./code-field";
+import { startDeliveryPolling } from "./delivery-polling";
 import {
   WHATSAPP_CODE_BOX_ERRORS,
   type WhatsAppCodeBoxError,
@@ -53,6 +54,46 @@ export type WhatsAppCodeAction = (
   formData: FormData,
 ) => Promise<WhatsAppCodeFormState>;
 
+/**
+ * Action serveur qui rend l'état d'un envoi (ticket 027-f, CA3) à partir de son identifiant opaque : un état,
+ * jamais le numéro. Propre à chaque écran (elle relit son interrupteur).
+ */
+export type WhatsAppCodeDeliveryAction = (deliveryId: string) => Promise<AuthCodeDelivery>;
+
+/** Encadré à montrer après un échec signalé par Meta après coup (maquette C6 : 4g ou 4h). */
+function deliveryErrorOf(delivery: AuthCodeDelivery): WhatsAppCodeBoxError | undefined {
+  if (delivery === "NO_WHATSAPP") return "noWhatsApp";
+  if (delivery === "FAILED") return "sendFailed";
+  return undefined;
+}
+
+/**
+ * Ticket 027-f, CA3 : au second temps, demande l'état de l'envoi toutes les 3 s pendant 30 s au plus, et s'arrête dès
+ * une réponse définitive (remis, lu, échec, inconnu). Réseau coupé ou erreur : arrêt sans message (le lien vers
+ * l'e-mail et « Recevoir un nouveau code » restent les sorties). Rend l'encadré à montrer pour cet envoi.
+ */
+function useDeliveryError(
+  deliveryId: string | undefined,
+  checkDelivery: WhatsAppCodeDeliveryAction | undefined,
+): WhatsAppCodeBoxError | undefined {
+  const [found, setFound] = useState<{ deliveryId: string; error: WhatsAppCodeBoxError } | null>(null);
+  useEffect(() => {
+    if (!deliveryId || !checkDelivery) return;
+    return startDeliveryPolling({
+      check: () => checkDelivery(deliveryId),
+      onFinal: (delivery) => {
+        const error = deliveryErrorOf(delivery);
+        if (error) setFound({ deliveryId, error });
+      },
+      isOnline: () => navigator.onLine,
+      now: () => Date.now(),
+      schedule: (run, delayMs) => window.setTimeout(run, delayMs),
+      cancel: (handle) => window.clearTimeout(handle as number),
+    });
+  }, [deliveryId, checkDelivery]);
+  return found && found.deliveryId === deliveryId ? found.error : undefined;
+}
+
 /** Le navigateur se croit-il en ligne ? (suivi des événements `online` / `offline`). */
 function subscribeToNetwork(onChange: () => void): () => void {
   window.addEventListener("online", onChange);
@@ -85,6 +126,7 @@ const SUBTITLE_CLASSES =
  * Ticket 027-d : `phoneStepFooter` (sous le bouton du premier temps) et `codeStepFooter` (après les liens du second
  * temps) reçoivent ce qui est propre à l'écran, par exemple le passage à l'e-mail de C6 ; `codeTitleLevel` vaut 2
  * quand l'écran a déjà son titre (`h1` de la barre d'un sous-écran de C7).
+ * `checkDelivery` : action qui rend l'état de l'envoi (ticket 027-f) ; sans elle, l'écran ne le demande pas.
  */
 export function WhatsAppCodeForm({
   action,
@@ -103,6 +145,8 @@ export interface WhatsAppCodeFormViewProps {
   state: WhatsAppCodeFormState;
   formAction: (formData: FormData) => void;
   isPending: boolean;
+  /** Action qui rend l'état de l'envoi (ticket 027-f) ; sans elle, l'écran ne le demande pas. */
+  checkDelivery?: WhatsAppCodeDeliveryAction;
   labels: WhatsAppCodeLabels;
   phoneStepHeading: ReactNode;
   idPrefix: string;
@@ -137,6 +181,7 @@ export function WhatsAppCodeFormView({
   codeTitleLevel = 1,
   isHidden = false,
   isTitleFocusedOnMount = false,
+  checkDelivery,
 }: WhatsAppCodeFormViewProps) {
   const [pendingIntent, setPendingIntent] = useState<WhatsAppCodeIntent>("send");
 
@@ -200,11 +245,14 @@ export function WhatsAppCodeFormView({
     setPendingIntent(intent as WhatsAppCodeIntent);
   };
 
-  const boxError =
+  const deliveryError = useDeliveryError(state.step === "code" ? state.deliveryId : undefined, checkDelivery);
+  const stateBoxError =
     state.error && WHATSAPP_CODE_BOX_ERRORS.includes(state.error as WhatsAppCodeBoxError)
       ? state.error
       : undefined;
-  const fieldError = state.error && !boxError ? labels.errors[state.error] : undefined;
+  // Un seul encadré : la dernière réponse du serveur l'emporte sur l'état demandé après coup.
+  const boxError = stateBoxError ?? deliveryError;
+  const fieldError = state.error && !stateBoxError ? labels.errors[state.error] : undefined;
   const isSending = isPending && (pendingIntent === "send" || pendingIntent === "resend");
   const isSigningIn = isPending && pendingIntent === "verify";
   const ids = {

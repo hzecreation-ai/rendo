@@ -24,7 +24,9 @@ describe("exports de @rdv/db", () => {
       "createDbClient",
       "createJoinVideoLinkFromManageLink",
       "createManageLinkForBookedAppointment",
+      "deleteClientAccount",
       "deleteExpiredAccessLinks",
+      "deleteExpiredAuthCodeMessages",
       "deleteExpiredPushSubscriptionForSender",
       "deleteExpiredRateLimitCounters",
       "deleteExpiredVerifications",
@@ -35,7 +37,9 @@ describe("exports de @rdv/db", () => {
       "findAccessLinkAppointment",
       "findAccessLinkProfessional",
       "findAccessLinkVideoAppointment",
+      "findAuthCodeMessageState",
       "findBookingReceipt",
+      "findLatestAuthCodeMessageState",
       "findManagedAppointment",
       "findProAccountByUserId",
       "findProPushTarget",
@@ -55,6 +59,7 @@ describe("exports de @rdv/db", () => {
       "isPhoneTakenByAnotherAccount",
       "isSlotOverlapError",
       "readRateLimitCounter",
+      "recordAuthCodeMessage",
       "recordLiveKitEventForWebhook",
       "recordWhatsAppAuthCodeSent",
       "recordWhatsAppEventForWebhook",
@@ -63,6 +68,7 @@ describe("exports de @rdv/db", () => {
       "savePushSubscription",
       "sendClaimedReminderForJob",
       "syncClientAccountLinks",
+      "verificationIdentifierHasher",
     ]);
   });
 });
