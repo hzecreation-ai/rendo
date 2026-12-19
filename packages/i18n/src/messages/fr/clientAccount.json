@@ -3,9 +3,17 @@
     "pageTitle": "Ajouter votre numéro · Rendo",
     "title": "Ajouter votre numéro WhatsApp",
     "intro": "Indiquez le numéro donné en réservant. Nous y enverrons un code sur WhatsApp.",
-    "hint": "Numéro étranger\u00A0: remplacez +212 par l'indicatif de votre pays."
+    "hint": "Numéro étranger : remplacez +212 par l'indicatif de votre pays."
   },
   "phoneAdded": "Votre numéro est vérifié. Voici vos rendez-vous.",
   "phoneAddedEmpty": "Votre numéro est vérifié. Aucun rendez-vous n'est encore lié à ce numéro.",
-  "backLabel": "Retour à mes rendez-vous"
+  "backLabel": "Retour à mes rendez-vous",
+  "addEmail": {
+    "action": "Ajouter mon adresse e-mail",
+    "hint": "Pour vous connecter aussi par e-mail.",
+    "pageTitle": "Ajouter votre adresse e-mail · Rendo",
+    "title": "Ajouter votre adresse e-mail",
+    "intro": "Vous pourrez ensuite vous connecter par e-mail ou par WhatsApp. Elle ne sert qu'à cela."
+  },
+  "emailAdded": "Votre adresse e-mail est ajoutée. Vous pouvez maintenant vous connecter avec elle."
 }

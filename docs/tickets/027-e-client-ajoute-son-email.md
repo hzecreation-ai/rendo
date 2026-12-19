@@ -1,6 +1,6 @@
 # Ticket 027-e — Le client ajoute son adresse e-mail depuis C7
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -64,16 +64,32 @@ Aucune.
 
 - 2026-12-19, architecte (maquettes de l'étape 9) : sous-écran à `/mes-rendez-vous/ajouter-adresse` (groupe `(produit)`), même composant que l'ajout du numéro (027-d) ; retour à C7 avec le message de réussite.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Fonction partagée `attachProvenEmail` (deux temps, `send` puis `verify`, codes neutres `EMAIL_EMPTY`, `EMAIL_INVALID`, `EMAIL_TAKEN`, `ALREADY_PROVEN`, `CODE_EMPTY`, `CODE_INVALID`, `CODE_EXPIRED`, `TOO_MANY_ATTEMPTS`, `RATE_LIMITED`, `SEND_FAILED`, `NOT_SIGNED_IN`, `FAILED`), plugin « code par e-mail » avec `changeEmail: { enabled: true, verifyCurrentEmail: false }`. Ordre : forme de l'adresse (une adresse en `.invalid` est refusée), session, adresse déjà prouvée, limites du ticket 008 (par adresse IP puis par adresse), contrôle « déjà prise », code, envoi. Le code de `requestEmailChange` est capté (comme le code WhatsApp de 027-a) puis envoyé par notre `EmailSender` : on sait si l'envoi a échoué (Better Auth avalerait l'erreur). Après le code, le refus « Email already in use » (ou une course perdue jusqu'à la contrainte d'unicité) donne `EMAIL_TAKEN`, rien n'est modifié.
+
+Sous-écran `/mes-rendez-vous/ajouter-adresse` (barre du haut avec la flèche et le titre, adresse puis code, focus sur « Confirmez votre adresse e-mail » à l'arrivée au second temps, marche sans JavaScript, envoi coupé gardé grâce à `useSendFailureSafeAction`). Retour sur `/mes-rendez-vous?fait=adresse` : message vert `role="status"` qui reçoit le focus, affiché seulement si le compte a bien une adresse prouvée. Sur C7, ligne `ProgressLink` « Ajouter mon adresse e-mail » à la place prévue dans « Votre compte », seulement sans adresse prouvée. Compte qui a déjà une adresse prouvée : le sous-écran renvoie à C7.
 
 ### Fichiers modifiés
+- `apps/web/src/auth/attach-proven-email.ts` (+ `.test.ts`, `.int.test.ts`), `attach-proven-email-services.ts` : fonction partagée et ses services réels.
+- `apps/web/src/auth/auth.ts` : `changeEmail` activé, `issueEmailChangeCode` (capture du code de `type: "change-email"`).
+- `apps/web/src/client-account/add-email-state.ts`, `add-email-flow.ts` (+ `.test.ts`), `add-email-form.tsx`, `add-email-paths.ts`, `add-email-c7-parts.tsx`, `email-added-notice.tsx` : parcours, formulaire et parties de C7.
+- `apps/web/src/app/(app)/(produit)/mes-rendez-vous/ajouter-adresse/page.tsx`, `actions.ts` : sous-écran.
+- `apps/web/src/app/(app)/(produit)/mes-rendez-vous/page.tsx` : trois ajouts seulement (import, message de retour, ligne « Ajouter »).
+- `packages/i18n/src/messages/{fr,ar}/clientAccount.json` (nouveau fichier), `messages/index.ts`.
+- `e2e/tests/ajouter-adresse.spec.ts`, `e2e/tests/captures-027e.spec.ts`.
 
 ### Comment tester
-1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé :
-3. Sur l'appareil de test :
+1. Suite complète : `pnpm check` → vert (2 412 tests unitaires et d'intégration, build). e2e liés (`E2E_PORT=3821 … playwright test ajouter-adresse mes-rendez-vous compte-client-connexion`) : 117 réussis, 3 sautés, 0 échec, sur Chromium et WebKit, téléphone et ordinateur.
+2. Test ciblé : `pnpm --filter @rdv/web test attach-proven-email` ; `pnpm --filter @rdv/web test add-email-flow.test.ts` ; Playwright `ajouter-adresse`.
+3. Sur l'appareil de test : `CLIENT_ACCOUNT_VISIBLE=true`, se connecter par WhatsApp sur `/connexion`, puis « Ajouter mon adresse e-mail » sur C7. Le code est dans le journal du serveur (faux service d'e-mail).
+4. Captures (non versionnées) : `docs/captures/027-e/` (fr et ar, téléphone, ordinateur, 320 px à 200 % : ligne de C7, adresse, adresse prise, code, retour à C7).
 
 ### Points d'attention pour la revue
+- **Raccord avec 027-d** (développé en parallèle) : (a) les deux tickets créent `clientAccount.json` (fr, ar) et sa ligne dans `messages/index.ts` : conflit attendu, à fusionner à la main ; (b) la flèche du sous-écran reprend `clientAppointments.backLabel` (même texte), à remplacer par `clientAccount.backLabel` quand 027-d l'aura créée ; (c) le message de retour est `?fait=adresse` : 027-d gagnera à prendre la même forme (`fait=numero`) ; (d) le formulaire `AddEmailForm` reste à part et n'est pas fusionné avec celui de 027-d (la maquette prévoit « le même composant ») : à mettre en commun si la revue le demande ; (e) sur un compte sans numéro (027-d), la ligne « Ajouter mon adresse e-mail » ne s'affiche pas, puisque le compte a déjà une adresse.
+- L'e-mail du code est celui de la connexion (`email.loginCode`, « …pour entrer dans votre espace Rendo ») : aucun texte d'e-mail propre n'est prévu par le PO.
+- Les compteurs de débit sont ceux de P1 (`pro-login-send-*`, `pro-login-verify-ip`), comme le demande CA2 : ils sont partagés avec la connexion par e-mail.
+- Non vérifié : sur l'appareil réel (téléphone Android, police système au maximum, mode sombre), au lecteur d'écran (TalkBack, VoiceOver), et la relecture de l'arabe par un locuteur natif.
 
 ## Revue + QA (JJ/MM/AAAA)
 
