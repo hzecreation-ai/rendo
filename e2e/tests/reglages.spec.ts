@@ -47,6 +47,7 @@ const TEXT = {
     saved: "Vos créneaux sont enregistrés. Les rendez-vous déjà pris ne changent pas.",
     existingUnchanged: "Les rendez-vous déjà pris ne changent pas.",
     offline: "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.",
+    languageError: "La langue n'a pas pu être changée. Réessayez dans un instant.",
     menu: "Menu",
     slotsTitle: "Vos créneaux",
     linkTitle: "Votre lien",
@@ -393,6 +394,31 @@ test.describe("langue en un appui (CA4)", () => {
     expect(storedLocale(slug)).toBe("fr");
     await context.setOffline(false);
     await expect(page.getByText(TEXT.fr.offline)).toHaveCount(0);
+  });
+
+  // BUG-011 (ajouté par la QA) : réseau coupé pendant l'envoi alors que le navigateur se croit en ligne.
+  test("BUG-011 : coupure pendant l'envoi (en ligne) : message d'échec, la langue ne change pas ; puis elle change", async ({
+    page,
+    context,
+  }) => {
+    const { slug } = await openSettings(page);
+    await waitForHydration(page);
+    // Page prise en main : l'encadré « hors ligne » n'apparaît qu'avec les scripts.
+    await context.setOffline(true);
+    await ui.languageSwitch(page, "fr").click();
+    await expect(page.locator("main [role=status]").filter({ hasText: TEXT.fr.offline })).toBeVisible();
+    await context.setOffline(false);
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+    );
+    await ui.languageSwitch(page, "fr").click();
+    await expect(page.getByText(TEXT.fr.languageError)).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    expect(storedLocale(slug)).toBe("fr");
+    await page.unroute("**/*");
+    await ui.languageSwitch(page, "fr").click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    expect(storedLocale(slug)).toBe("ar");
   });
 });
 

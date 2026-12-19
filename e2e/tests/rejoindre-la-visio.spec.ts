@@ -11,6 +11,7 @@ import {
   readManagedAppointment,
   type TestManagedAppointment,
 } from "./helpers/database";
+import { canRunVideo } from "./helpers/media";
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
 import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
 
@@ -37,6 +38,7 @@ const TEXT = {
     startedPro: "Ce rendez-vous a commencé",
     videoOpenTag: "Visio ouverte",
     videoTitle: "Votre visio",
+    unsupportedTitle: "Ouvrez ce lien dans Chrome ou Safari",
   },
   ar: {
     join: "الانضمام إلى الفيديو",
@@ -140,7 +142,10 @@ test.describe("C4 : « Rejoindre la visio » (ticket 022-d) @video-on", () => {
 
     await join.click();
     await expect(page).toHaveURL(/\/visio\/[A-Za-z0-9_-]{22}$/);
-    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.videoTitle })).toBeVisible();
+    // BUG-016 : sans WebRTC (WebKit de Playwright sous Windows), C5 montre à juste titre la page « navigateur non
+    // permis » une fois prise en main ; le titre attendu dépend donc du navigateur, jamais de la vitesse de la page.
+    const c5Title = (await canRunVideo(page)) ? TEXT.fr.videoTitle : TEXT.fr.unsupportedTitle;
+    await expect(page.getByRole("heading", { level: 1, name: c5Title })).toBeVisible();
     // Rejoindre ne vaut pas confirmation : le rendez-vous reste « Réservé » (décision 46).
     expect(readManagedAppointment(token)).toMatchObject({ status: "BOOKED", confirmedAt: null });
   });

@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { createBookableProfessional, readJson, runSql, type TestRange } from "./helpers/database";
+import { canRunVideo } from "./helpers/media";
 import { useOwnClientIp } from "./helpers/pro-login";
 import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
 
@@ -23,6 +24,7 @@ const TEXT = {
     c4Title: "Votre rendez-vous",
     join: "Rejoindre la visio",
     videoTitle: "Votre visio",
+    unsupportedTitle: "Ouvrez ce lien dans Chrome ou Safari",
   },
   ar: {
     submit: "حجز",
@@ -163,7 +165,10 @@ test.describe("interrupteur allumé (deuxième serveur) @video-on", () => {
     await page.goto(`/rdv/${token}`);
     await page.getByRole("button", { name: TEXT.fr.join }).click();
     await expect(page).toHaveURL(/\/visio\/[A-Za-z0-9_-]{22}$/, AFTER_SUBMIT);
-    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.videoTitle })).toBeVisible();
+    // BUG-016 : sans WebRTC (WebKit de Playwright sous Windows), C5 montre à juste titre la page « navigateur non
+    // permis » une fois prise en main ; le titre attendu dépend donc du navigateur, jamais de la vitesse de la page.
+    const c5Title = (await canRunVideo(page)) ? TEXT.fr.videoTitle : TEXT.fr.unsupportedTitle;
+    await expect(page.getByRole("heading", { level: 1, name: c5Title })).toBeVisible();
   });
 
   test("sur place, en arabe : le lien et la mention, de droite à gauche", async ({

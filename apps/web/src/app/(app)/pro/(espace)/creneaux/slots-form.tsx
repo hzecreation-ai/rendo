@@ -32,6 +32,7 @@ import {
   useState,
 } from "react";
 import { useIsBarSticky, useIsHydrated, useIsOnline } from "../../../../../components/browser-state";
+import { useSendFailureSafeAction } from "../../../../../components/send-failure";
 import { Button } from "../../../../../components/ui/button";
 import {
   AlertIcon,
@@ -52,6 +53,14 @@ import {
   readSlotsForm,
 } from "../../../../../pro-slots/slots-flow";
 import { saveSlotsAction } from "./actions";
+
+/** Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : l'encadré d'échec ; tout ce qui est réglé reste à l'écran. */
+const toSlotsFailed = (previous: SlotsFormState): SlotsFormState => ({
+  ...previous,
+  issues: [],
+  isEmpty: false,
+  isSaveFailed: true,
+});
 
 /** Textes de l'écran, déjà traduits par la page (repères `TEMPLATE_MARKERS` à la place des paramètres). */
 export interface SlotsLabels {
@@ -156,7 +165,10 @@ export function SlotsForm({
    */
   settingsBack?: { href: string; label: string };
 }) {
-  const [state, formAction, isPending] = useActionState(saveSlotsAction, initialState);
+  const [state, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(saveSlotsAction, toSlotsFailed),
+    initialState,
+  );
   const [draft, setDraft] = useState<SlotsDraft>(state.draft);
   const [modeRevision, setModeRevision] = useState(0);
   const [presetRevision, setPresetRevision] = useState(0);

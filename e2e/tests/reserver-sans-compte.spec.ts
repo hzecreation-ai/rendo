@@ -51,6 +51,7 @@ const TEXT = {
       `Vous recevrez un rappel sur WhatsApp une heure avant, au ${phone}. Vous pourrez y confirmer ou annuler.`,
     finish: "Terminé",
     offline: "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.",
+    failed: "La réservation n'a pas abouti. Réessayez dans un instant.",
   },
   ar: {
     detailsPageTitle: (name: string) => `معلوماتكم · ${name}`,
@@ -231,6 +232,8 @@ test.describe("parcours C1 → C2 → C3 (CA1, CA4 à CA7)", () => {
 
       // C2.
       await expect(page).toHaveURL(`/${slug}/reserver?creneau=${day.iso}T14:00Z`);
+      // BUG-010 : le fuseau n'est écrit que par la page prise en main ; envoyé avant, le formulaire part sans lui.
+      await expect(page.locator("main form[data-hydrated]")).toBeAttached();
       await expect(page).toHaveTitle(text.detailsPageTitle("Nadia Tazi"));
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(text.detailsTitle);
       const card = page.getByRole("region", { name: text.slotHeading });
@@ -452,6 +455,31 @@ test.describe("erreurs des champs (CA1 ter, CA1 quater, CA1 quinquies)", () => {
   });
 });
 
+test.describe("BUG-010 : fuseau du client", () => {
+  test("scripts lents : la page signale sa prise en main, puis le fuseau est enregistré", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "une fois suffit");
+    const { slug, path } = setup();
+    // Scripts retardés : la page reste un moment sans React, comme sur un poste ou un réseau chargé.
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.continue();
+    });
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    const form = page.locator("main form");
+    await expect(form).toBeAttached();
+    await expect(form).not.toHaveAttribute("data-hydrated");
+    await expect(form).toHaveAttribute("data-hydrated", "", { timeout: 15_000 });
+    const number = uniquePhone();
+    await fillAndSubmit(page, "Salma", number.typed);
+    await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
+    const [saved] = readAppointments(slug);
+    expect(saved?.clientTimeZone).toBeTruthy();
+  });
+});
+
 test.describe("sans JavaScript (CA3)", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -539,6 +567,28 @@ test.describe("réservation sûre (CA2, CA3)", () => {
     await expect(page.getByText(TEXT.fr.remindersInfo(number.spoken))).toBeVisible();
     // C2 rechargée par le navigateur avec ce créneau : la réservation de cette visite renvoie à C3.
     await page.goto(path);
+    await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
+    expect(readAppointments(slug)).toHaveLength(1);
+  });
+
+  // BUG-011 : réseau coupé pendant l'envoi alors que le navigateur se croit en ligne (réseau mobile faible).
+  test("BUG-011 : coupure pendant l'envoi (en ligne) : encadré d'échec, saisie gardée ; puis « Réserver » envoie", async ({
+    page,
+  }) => {
+    const { slug, path } = setup();
+    await page.goto(path);
+    await expect(page.locator("main form[data-hydrated]")).toBeAttached();
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+    );
+    const number = uniquePhone();
+    await fillAndSubmit(page, "Salma", number.typed);
+    await expect(ui.alert(page)).toHaveText(TEXT.fr.failed);
+    await expect(ui.name(page)).toHaveValue("Salma");
+    await expect(ui.phone(page)).toHaveValue(number.typed);
+    expect(readAppointments(slug)).toEqual([]);
+    await page.unroute("**/*");
+    await ui.submit(page).click();
     await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
     expect(readAppointments(slug)).toHaveLength(1);
   });

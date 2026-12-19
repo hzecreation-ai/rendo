@@ -263,6 +263,26 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
     expect(storedCounts(email)).toEqual({ clients: 3, appointments: 6 });
   });
 
+  // BUG-011 : réseau coupé pendant l'envoi alors que le navigateur se croit en ligne (réseau mobile faible).
+  test("BUG-011 : coupure pendant l'envoi (en ligne) : erreur dans l'encadré, qui reste ouvert ; puis « Oui »", async ({
+    page,
+  }) => {
+    const email = await prepare(page);
+    await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
+    await openConfirm(page);
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+    );
+    await ui.yes(page).click();
+    await expect(page.getByRole("alert").filter({ hasText: TEXT.fr.deleteFailed })).toBeVisible();
+    await expect(ui.confirm(page)).toBeVisible();
+    expect(storedCounts(email).clients).toBe(2);
+    await page.unroute("**/*");
+    await ui.yes(page).click();
+    await expect(page).toHaveURL(/\/pro\/clients(\?supprime=1)?$/);
+    expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
+  });
+
   test("hors ligne : erreur dans l'encadré, qui reste ouvert ; au retour du réseau, « Oui » supprime", async ({
     page,
     context,

@@ -8,6 +8,7 @@ import arClientAppointment from "./ar/clientAppointment.json";
 import arClientLogin from "./ar/clientLogin.json";
 import arCommon from "./ar/common.json";
 import arEmail from "./ar/email.json";
+import arErrorPage from "./ar/errorPage.json";
 import arLanding from "./ar/landing.json";
 import arManifest from "./ar/manifest.json";
 import arNotFound from "./ar/notFound.json";
@@ -43,6 +44,7 @@ import frClientAppointment from "./fr/clientAppointment.json";
 import frClientLogin from "./fr/clientLogin.json";
 import frCommon from "./fr/common.json";
 import frEmail from "./fr/email.json";
+import frErrorPage from "./fr/errorPage.json";
 import frLanding from "./fr/landing.json";
 import frManifest from "./fr/manifest.json";
 import frNotFound from "./fr/notFound.json";
@@ -88,6 +90,7 @@ const fr = {
   clientLogin: frClientLogin,
   common: frCommon,
   email: frEmail,
+  errorPage: frErrorPage,
   landing: frLanding,
   manifest: frManifest,
   notFound: frNotFound,
@@ -128,6 +131,7 @@ const ar: Messages = {
   clientLogin: arClientLogin,
   common: arCommon,
   email: arEmail,
+  errorPage: arErrorPage,
   landing: arLanding,
   manifest: arManifest,
   notFound: arNotFound,

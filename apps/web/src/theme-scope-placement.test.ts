@@ -31,6 +31,8 @@ const THEME_OWNERS: Record<string, RegExp> = {
   "(app)/rdv/[token]/layout.tsx": /<AppointmentLinkLayout\b/g,
   "(app)/visio/[token]/layout.tsx": /<AppointmentLinkLayout\b/g,
   "(app)/not-found.tsx": /<NotFoundView\b/g,
+  // BUG-011 : la page d'erreur remplace tout ce qui est sous la mise en page racine, groupes compris.
+  "(app)/error.tsx": /<ThemeScope\b/g,
   "global-not-found.tsx": /<NotFoundView\b/g,
   "(app)/exemples/elements-de-base/page.tsx": /<ThemeScope\b/g,
 };

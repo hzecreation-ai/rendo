@@ -7,7 +7,8 @@ import {
   normalizeClientName,
 } from "@rdv/domain";
 import { type FormEvent, type ReactNode, useActionState, useEffect, useRef, useState } from "react";
-import { useIsBarSticky, useIsOnline } from "../components/browser-state";
+import { useIsBarSticky, useIsHydrated, useIsOnline } from "../components/browser-state";
+import { sentText, useSendFailureSafeAction } from "../components/send-failure";
 import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
 import { TextField } from "../components/ui/text-field";
@@ -74,6 +75,18 @@ function browserTimeZone(): string {
   }
 }
 
+/**
+ * Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : l'encadré `booking.error.failed`, la saisie gardée. La même
+ * clé de réservation repartira au prochain appui : un seul rendez-vous si le premier envoi était arrivé.
+ */
+function toBookingFailed(_previous: BookingFormState, formData: FormData): BookingFormState {
+  return {
+    values: { name: sentText(formData, "name"), phone: sentText(formData, "phone") },
+    errors: {},
+    formError: "failed",
+  };
+}
+
 /** Numéro laissé vide ou à « +212 » : refusé avant l'envoi (la forme complète n'est vérifiée que par le serveur). */
 function isPhoneLeftEmpty(phone: string): boolean {
   const compact = phone.replace(/[\s.\-()]/g, "");
@@ -111,7 +124,10 @@ export function BookingForm({
   /** Mention d'information (`booking.details.remindersNotice`), rendue par la page. */
   notice: ReactNode;
 }) {
-  const [state, formAction, isPending] = useActionState(action, initialState);
+  const [state, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(action, toBookingFailed),
+    initialState,
+  );
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const formErrorRef = useRef<HTMLDivElement>(null);
@@ -131,6 +147,7 @@ export function BookingForm({
 
   const isBarSticky = useIsBarSticky();
   const isOnline = useIsOnline();
+  const isHydrated = useIsHydrated();
   const errors = clientErrors ?? state.errors;
   const formError = clientErrors ? null : state.formError;
   const firstErrorField = (["name", "phone"] as const).find((field) => errors[field]);
@@ -197,6 +214,8 @@ export function BookingForm({
       onInput={saveDraft}
       noValidate
       className="flex flex-1 flex-col"
+      // Repère « page prise en main » (BUG-010) : avant, le formulaire part en HTML ordinaire, sans le fuseau.
+      data-hydrated={isHydrated ? "" : undefined}
     >
       <input type="hidden" name="startsAt" value={hidden.startsAt} />
       <input type="hidden" name="mode" value={hidden.mode} />
