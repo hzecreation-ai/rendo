@@ -1,10 +1,9 @@
 "use server";
 
 import { RecordNotFoundError, forProfessional, getDb } from "@rdv/db";
-import { cookies } from "next/headers";
 import { RedirectType, redirect } from "next/navigation";
-import { isAuthCookieName, resolveBaseURL } from "../../../../../../auth/auth";
 import { PRO_SETTINGS_AFTER_ACCOUNT_PATH, PRO_SETTINGS_PATH } from "../../../../../../auth/paths";
+import { clearAuthCookies } from "../../../../../../auth/session-cookies";
 import {
   ACCOUNT_FIELD_LIMITS,
   type AccountFormState,
@@ -60,20 +59,7 @@ export async function deleteAccountAction(): Promise<DeleteAccountFormState> {
     {
       requestDeletion: () => forProfessional(getDb(), professional.id).requestAccountDeletion(new Date()),
       isAccountGone: (error) => error instanceof RecordNotFoundError,
-      async clearSessionCookies() {
-        const store = await cookies();
-        const isSecure = resolveBaseURL(process.env).startsWith("https://");
-        for (const { name } of store.getAll()) {
-          if (!isAuthCookieName(name)) continue;
-          store.set(name, "", {
-            path: "/",
-            maxAge: 0,
-            httpOnly: true,
-            sameSite: "lax",
-            secure: isSecure || name.startsWith("__Secure-"),
-          });
-        }
-      },
+      clearSessionCookies: clearAuthCookies,
       logError: (message, details) => console.error(message, details),
     },
     areRemindersVisible(),
