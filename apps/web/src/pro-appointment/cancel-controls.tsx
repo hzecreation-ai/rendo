@@ -13,6 +13,7 @@ import {
 import { useIsBarSticky, useIsHydrated } from "../components/browser-state";
 import { Button, buttonClassName } from "../components/ui/button";
 import { CrossIcon, VideoIcon } from "../components/ui/icons";
+import { useSendFailureSafeAction } from "../components/send-failure";
 import { Message } from "../components/ui/message";
 
 /**
@@ -26,6 +27,11 @@ import { Message } from "../components/ui/message";
 export interface CancelFormState {
   error: "cancelFailed" | null;
 }
+
+const INITIAL_CANCEL_STATE: CancelFormState = { error: null };
+
+/** Envoi de « Oui » qui n'aboutit pas (coupure du réseau, BUG-011) : la confirmation reste ouverte avec l'erreur. */
+const toCancelFailed = (): CancelFormState => ({ error: "cancelFailed" });
 
 interface CancelContextValue {
   isOpen: boolean;
@@ -164,7 +170,10 @@ export function CancelConfirm({
   children: ReactNode;
 }) {
   const { isOpen, close } = useCancelContext();
-  const [state, formAction, isPending] = useActionState(action, { error: null });
+  const [state, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(action, toCancelFailed),
+    INITIAL_CANCEL_STATE,
+  );
   const [isOfflineError, setIsOfflineError] = useState(false);
   const questionRef = useRef<HTMLHeadingElement>(null);
 

@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, isLocale, textDirection } from "@rdv/i18n";
 import type { Metadata, Viewport } from "next";
-import { getLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ALL_FONT_VARIABLES } from "../../fonts";
 import { ServiceWorkerRegistration } from "../../installable/service-worker-registration";
@@ -22,10 +23,18 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const requestLocale = await getLocale();
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
+  // Textes de la page d'erreur (`error.tsx`, BUG-011), seuls envoyés au navigateur à ce niveau : elle est rendue
+  // dans le navigateur, sans accès aux traductions du serveur.
+  const messages = await getMessages({ locale });
   return (
     <html lang={locale} dir={textDirection(locale)} className={ALL_FONT_VARIABLES}>
       <body>
-        {children}
+        <NextIntlClientProvider
+          locale={locale}
+          messages={{ errorPage: messages.errorPage, common: { retry: messages.common.retry } }}
+        >
+          {children}
+        </NextIntlClientProvider>
         <ServiceWorkerRegistration />
       </body>
     </html>

@@ -11,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { sentText, useSendFailureSafeAction } from "../../../../../components/send-failure";
 import { Button } from "../../../../../components/ui/button";
 import { MailIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
@@ -19,9 +20,27 @@ import {
   INITIAL_LOGIN_STATE,
   type LoginBoxError,
   type LoginError,
+  type LoginFormState,
   type LoginIntent,
 } from "../../../../../auth/login-flow";
 import { loginAction } from "./actions";
+
+/**
+ * Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : même étape, saisie gardée ; « le code n'a pas pu être
+ * envoyé » pour une demande de code, l'erreur générale pour la vérification du code.
+ */
+function toLoginFailed(previous: LoginFormState, formData: FormData): LoginFormState {
+  const intent = sentText(formData, "intent");
+  if (previous.step === "email") {
+    return { ...previous, email: sentText(formData, "email"), error: "sendFailed", notice: undefined };
+  }
+  return {
+    ...previous,
+    code: intent === "verify" ? sentText(formData, "code") : previous.code,
+    error: intent === "resend" ? "sendFailed" : "generic",
+    notice: undefined,
+  };
+}
 
 /** Textes de l'écran, déjà traduits par la page (aucun fichier de traduction envoyé au navigateur). */
 export interface LoginLabels {
@@ -80,7 +99,10 @@ export function LoginForm({
   labels: LoginLabels;
   returnPath?: string | null;
 }) {
-  const [state, formAction, isPending] = useActionState(loginAction, INITIAL_LOGIN_STATE);
+  const [state, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(loginAction, toLoginFailed),
+    INITIAL_LOGIN_STATE,
+  );
   const [pendingIntent, setPendingIntent] = useState<LoginIntent>("send");
 
   // Chaque réponse du serveur est un nouvel état : on compte les réponses pour remettre les champs à neuf

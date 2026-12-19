@@ -3,11 +3,17 @@
 import type { AppLocale } from "@rdv/i18n";
 import { type FormEvent, useActionState, useState } from "react";
 import { useIsOnline } from "../../../../../components/browser-state";
+import { useSendFailureSafeAction } from "../../../../../components/send-failure";
 import { GlobeIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
 import { LANGUAGE_FIELD } from "../../../../../pro-settings/language-field";
 import { switchLanguageAction } from "./actions";
 import { SETTINGS_ROW_ICON_CLASSES, SettingsRowText } from "./settings-row";
+
+const INITIAL_SWITCH_STATE = { isFailed: false };
+
+/** Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : `proSettings.language.error`, la langue ne change pas. */
+const toSwitchFailed = () => ({ isFailed: true });
 
 /** Textes de la ligne « Langue », déjà traduits par la page. */
 export interface LanguageSwitchLabels {
@@ -43,7 +49,10 @@ export function LanguageSwitch({
   currentLocale: AppLocale;
   otherLocale: AppLocale;
 }) {
-  const [state, formAction, isPending] = useActionState(switchLanguageAction, { isFailed: false });
+  const [state, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(switchLanguageAction, toSwitchFailed),
+    INITIAL_SWITCH_STATE,
+  );
   const isOnline = useIsOnline();
   const [isOfflineAttempt, setIsOfflineAttempt] = useState(false);
 

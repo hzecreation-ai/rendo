@@ -788,7 +788,7 @@ Fichiers : `packages/domain/src/appointments/pro-cancellation.test.ts`, `package
 | RP-08 | `REMINDERS_VISIBLE` (S-046) | éteint (défaut) : `textNoMessage`, `cancelDoneNoMessage`, ni aperçu ni avertissement ; allumé : `text`, aperçu exact dans la langue du client, `previewOtherLanguage`, `failedWarning` si un message est `FAILED`, `cancelDone` | unitaire + e2e deux serveurs |
 | RP-09 | sans JavaScript | `?annuler`, « Non » par lien, « Oui » par formulaire et redirection | e2e |
 | RP-10 | hors ligne connu | erreur `cancelFailed` dans la confirmation, qui reste ouverte ; au retour du réseau, « Oui » annule | e2e |
-| RP-11 | coupure pendant l'envoi (navigateur « en ligne ») | même chose que RP-10 | **BUG-011**, reproducteur `test.fixme` |
+| RP-11 | coupure pendant l'envoi (navigateur « en ligne ») | même chose que RP-10 | e2e (BUG-011 corrigé le 19/12/2026, test réactivé) |
 | RP-12 | thèmes, police, petit écran | axe sans violation dans A, B, C (fr, ar) ; 320 px à 200 %, nom très long, numéro étranger : rien de coupé, bouton atteignable | e2e |
 
 Contre-épreuves (revue + QA, 17/12/2026) : sans `FOR UPDATE` → RP-05 rouge ; sans filtre du professionnel dans le verrou ou dans les lectures → RP-07 rouge ; `canCancel` sans « pas commencé » → 2 rouges (domaine) ; aperçu forcé interrupteur éteint → 1 rouge ; annulées, `git diff` vide.
@@ -925,7 +925,7 @@ Fichiers : `apps/web/src/server/feature-flags.test.ts` (`isStagingManageLinkEnab
 | T044-08 | erreurs (CA4) | témoin absent ou rendez-vous annulé entre-temps → C1, aucun lien | e2e |
 | T044-09 | police agrandie, petit écran | 320 px, police à 200 %, fr et ar : rien de coupé, lien dans l'écran, 48 px de haut | e2e ajouté par la QA (contre-épreuve : `whitespace-nowrap` → rouge) |
 
-Non couvert : refus sur Render réel (simulé par les variables seulement) ; essai à deux sur la recette (ordinateur + téléphone Android du porteur) ; thèmes B et C (couleurs par jetons) ; étape C5 dans WebKit sur poste Windows (BUG-016) ; arabe relu par un locuteur natif.
+Non couvert : refus sur Render réel (simulé par les variables seulement) ; essai à deux sur la recette (ordinateur + téléphone Android du porteur) ; thèmes B et C (couleurs par jetons) ; étape C5 dans WebKit sur poste Windows : seule la page « navigateur non permis » y est vérifiée, faute de WebRTC (BUG-016) ; arabe relu par un locuteur natif.
 
 ### 7.28 Webhook WhatsApp : réponses au rappel et statuts de livraison (ticket 021-d) — périmètre point 4 ; architecture 5.2, 6.1, 8.1, 9.3 ; ADR 004
 Fichiers : `apps/web/src/app/api/webhooks/whatsapp/route.test.ts` (GET de vérification, POST sur le corps brut), `apps/web/src/server/whatsapp/whatsapp-webhook-handler.int.test.ts` (faux webhooks signés, base jetable), `packages/db/src/whatsapp-webhook.int.test.ts`, `packages/domain/src/reminders/reminder-delivery.test.ts`, `packages/integrations/src/whatsapp/webhook-subscription.test.ts`. Rien de visible : pas d'e2e.

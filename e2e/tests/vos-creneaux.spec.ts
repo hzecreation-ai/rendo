@@ -301,6 +301,33 @@ test.describe("P3 en français", () => {
     await expect(page.getByRole("radio", { name: "90 min" })).toBeChecked();
   });
 
+  // BUG-011 : réseau coupé pendant l'envoi alors que le navigateur se croit en ligne (réseau mobile faible).
+  test("BUG-011 : coupure pendant l'envoi (en ligne) : encadré d'échec, tout est gardé ; puis « Enregistrer »", async ({
+    page,
+    context,
+  }) => {
+    await openSlots(page);
+    await ui.preset(page, "Le samedi matin").check();
+    // Page prise en main : le message « hors ligne » n'apparaît qu'avec les scripts.
+    const offline = page.getByText("Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.");
+    await context.setOffline(true);
+    await expect(offline).toBeVisible();
+    await context.setOffline(false);
+    await expect(offline).toHaveCount(0);
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+    );
+    await ui.save(page).click();
+    await expect(
+      page.getByText("Vos créneaux n'ont pas pu être enregistrés. Réessayez dans un instant."),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/pro\/creneaux$/);
+    await expect(ui.start(page, "samedi")).toHaveValue("09:00");
+    await page.unroute("**/*");
+    await ui.save(page).click();
+    await expect(page).toHaveURL(AFTER_SLOTS);
+  });
+
   test("hors ligne : message, rien ne part, tout est gardé", async ({ page, context }) => {
     await openSlots(page);
     await ui.preset(page, "Le samedi matin").check();

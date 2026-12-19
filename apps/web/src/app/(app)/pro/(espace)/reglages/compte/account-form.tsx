@@ -10,6 +10,7 @@ import {
 } from "@rdv/domain";
 import { type FormEvent, type ReactNode, useActionState, useEffect, useRef, useState } from "react";
 import { useIsBarSticky, useIsOnline } from "../../../../../../components/browser-state";
+import { sentText, useSendFailureSafeAction } from "../../../../../../components/send-failure";
 import { Button } from "../../../../../../components/ui/button";
 import { BackIcon, EyeOffIcon } from "../../../../../../components/ui/icons";
 import { Message } from "../../../../../../components/ui/message";
@@ -18,6 +19,17 @@ import { WrappingTextField } from "../../../../../../components/ui/wrapping-text
 import type { AccountFormErrors, AccountFormState } from "../../../../../../pro-account/account-flow";
 import { fillCounter } from "../../../../../../pro-profile/counter-template";
 import { saveAccountAction } from "./actions";
+
+/** Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : l'encadré d'échec, la saisie gardée. */
+function toAccountFailed(previous: AccountFormState, formData: FormData): AccountFormState {
+  const sent = (name: keyof AccountFormState["values"]) =>
+    formData.has(name) ? sentText(formData, name) : previous.values[name];
+  return {
+    values: { displayName: sent("displayName"), profession: sent("profession") },
+    errors: {},
+    isSaveFailed: true,
+  };
+}
 
 /** Textes de l'écran, déjà traduits par la page (aucun fichier de traduction envoyé au navigateur). */
 export interface AccountLabels {
@@ -96,7 +108,10 @@ export function AccountForm({
   backHref: string;
   deleteZone?: ReactNode;
 }) {
-  const [state, formAction, isPending] = useActionState(saveAccountAction, initialState);
+  const [state, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(saveAccountAction, toAccountFailed),
+    initialState,
+  );
 
   // Champs non pilotés (`defaultValue`, comme P2) : sur réseau lent, ce qui est tapé avant le chargement des
   // scripts reste dans les champs. Les copies ci-dessous ne servent qu'au compteur.
