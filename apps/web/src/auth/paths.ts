@@ -78,10 +78,16 @@ export const PRO_LINK_FROM_SETTINGS_PATH = `${PRO_LINK_PATH}?${FROM_PARAM}=${FRO
 export const PRO_AFTER_SLOTS_PATH = PRO_HOME_PATH;
 
 /**
- * Le numéro doit-il être prouvé par un code WhatsApp ? Toujours non au ticket 009 (numéro déclaré) ; l'interrupteur
- * `PRO_WHATSAPP_LOGIN_VISIBLE` du ticket 040-a le posera.
+ * Règles du numéro pour la mise en route (ticket 040-a) : preuve exigée (interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE`)
+ * et codes suspendus par le plafond général (CA7 bis). Lues par `readPhoneProofSettings` (`server/pro-phone-proof.ts`).
  */
-export const IS_PRO_PHONE_PROOF_REQUIRED = false;
+export interface PhoneProofSettings {
+  isPhoneProofRequired: boolean;
+  isPhoneProofPaused: boolean;
+}
+
+/** Règles du ticket 009 (interrupteur éteint) : un numéro déclaré suffit. */
+export const NO_PHONE_PROOF: PhoneProofSettings = { isPhoneProofRequired: false, isPhoneProofPaused: false };
 
 /**
  * Compte **seulement client** (ticket 027-a, CA4) : ouvert par un code WhatsApp, sans adresse prouvée ni espace
@@ -93,13 +99,16 @@ export function isClientOnlyAccount(account: ProAccount): boolean {
 }
 
 /** Où en est le professionnel connecté (ADR 005, complément 2, point 7). Compte introuvable : rien de fait. */
-export function onboardingStepOf(account: ProAccount | null): ProOnboardingStep {
+export function onboardingStepOf(
+  account: ProAccount | null,
+  settings: PhoneProofSettings = NO_PHONE_PROOF,
+): ProOnboardingStep {
   return getProOnboardingStep({
     hasProfessional: account?.professional != null,
     hasProvenEmail: account?.hasProvenEmail ?? false,
     hasProvenPhone: account?.hasProvenPhone ?? false,
     hasDeclaredPhone: account?.professional?.declaredPhoneE164 != null,
-    isPhoneProofRequired: IS_PRO_PHONE_PROOF_REQUIRED,
+    ...settings,
   });
 }
 
@@ -107,11 +116,19 @@ export function onboardingStepOf(account: ProAccount | null): ProOnboardingStep 
  * Page d'arrivée d'une personne connectée (ticket 008, CA4 ; ticket 009, CA6) : P2 tant qu'il manque le profil ou
  * le numéro (compte créé avant le ticket 009, mise en route interrompue), l'agenda ensuite.
  */
-export async function professionalHomePath(db: DbClient, userId: string): Promise<string> {
-  return homePathOf(await findProAccountByUserId(db, userId));
+export async function professionalHomePath(
+  db: DbClient,
+  userId: string,
+  readSettings: (account: ProAccount | null) => Promise<PhoneProofSettings> = async () => NO_PHONE_PROOF,
+): Promise<string> {
+  const account = await findProAccountByUserId(db, userId);
+  return homePathOf(account, await readSettings(account));
 }
 
 /** Même règle, pour un compte déjà lu. */
-export function homePathOf(account: ProAccount | null): string {
-  return onboardingStepOf(account).step === "READY" ? PRO_HOME_PATH : PRO_PROFILE_PATH;
+export function homePathOf(
+  account: ProAccount | null,
+  settings: PhoneProofSettings = NO_PHONE_PROOF,
+): string {
+  return onboardingStepOf(account, settings).step === "READY" ? PRO_HOME_PATH : PRO_PROFILE_PATH;
 }

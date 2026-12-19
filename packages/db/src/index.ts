@@ -11,6 +11,8 @@ export { deleteExpiredVerifications } from "./login-code-purge";
 export {
   deleteExpiredRateLimitCounters,
   incrementRateLimitCounter,
+  // Ticket 040-a : lecture du plafond général des codes WhatsApp, sans le consommer.
+  readRateLimitCounter,
   type RateLimitCounterHit,
 } from "./rate-limit-counter";
 // Ticket 021-b : liens personnels du rendez-vous (jeton, hash, création par la tâche planifiée, purge).
@@ -100,6 +102,8 @@ export {
   findProAccountByUserId,
   isAccountDeletionRequested,
   isPhoneTakenByAnotherAccount,
+  // Ticket 040-a : le numéro déclaré s'efface quand le professionnel prouve son numéro sur P2.
+  clearDeclaredPhone,
   saveProfessionalProfile,
   type ProAccount,
   type ProfessionalProfileInput,

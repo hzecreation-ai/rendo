@@ -18,6 +18,11 @@ export interface WhatsAppCodeServiceDependencies {
   rateLimitHashKey: string;
   /** Plafond général des codes par 24 h (réglage `WA_AUTH_DAILY_CAP`). */
   dailyCap: number;
+  /**
+   * Compte de la session qui demande un code pour **prouver** son numéro (P2, ticket 040-a, CA8) : son professionnel
+   * est noté sur le `UsageEvent` `WA_AUTH` tant que le numéro n'est prouvé par personne. Absent pour la connexion.
+   */
+  requesterUserId?: string;
   /** Journal du serveur (par défaut, la console). */
   log?: (message: string, details?: Record<string, unknown>) => void;
   now?: () => Date;
@@ -66,7 +71,12 @@ export function createWhatsAppCodeServices(deps: WhatsAppCodeServiceDependencies
         urlButton: { index: 0, value: code },
       });
       try {
-        await recordWhatsAppAuthCodeSent(deps.db, { phoneE164, messageId, occurredAt: now() });
+        await recordWhatsAppAuthCodeSent(deps.db, {
+          phoneE164,
+          messageId,
+          occurredAt: now(),
+          requesterUserId: deps.requesterUserId,
+        });
       } catch (error) {
         // Le code est parti : ne pas le faire redemander pour un comptage manqué.
         log("Code WhatsApp envoyé mais non compté (UsageEvent).", {

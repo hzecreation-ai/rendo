@@ -10,6 +10,7 @@ import {
   normalizeProfileText,
   parseProMobile,
 } from "@rdv/domain";
+import type { WhatsAppCodeBoxError, WhatsAppCodeFormState } from "../auth-code/whatsapp-code-state";
 
 /**
  * Enregistrement de l'écran P2 « Votre profil » (ticket 009). Ce module décide de la réponse ; les services (base,
@@ -36,11 +37,34 @@ export interface ProfileFormErrors {
   phone?: PhoneFieldError;
 }
 
+/**
+ * Après le premier temps, interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé (ticket 040-a) : le second temps (code
+ * reçu sur WhatsApp, écran commun de 027-a), ou « codes suspendus, vous pouvez continuer » (CA7 bis).
+ */
+export type PhoneProofStage =
+  | {
+      step: "code";
+      code: WhatsAppCodeFormState;
+      /** Un nouveau code a déjà été demandé : la phrase « Le code n'arrive pas ? » s'affiche. */
+      hasResent: boolean;
+    }
+  | {
+      step: "paused";
+      /** Numéro déclaré, rappelé en lecture seule (« +212 6 12 34 56 78 »). */
+      phone: string;
+      /** Écran suivant (P3, ou la page demandée), ouvert par « Continuer ». */
+      nextPath: string;
+    };
+
 export interface ProfileFormState {
   values: ProfileFormValues;
   errors: ProfileFormErrors;
   /** Échec de l'enregistrement (encadré) : la saisie est gardée, numéro compris. */
   isSaveFailed: boolean;
+  /** Ticket 040-a : second temps de P2, ou codes suspendus. Absent au premier temps. */
+  phoneProof?: PhoneProofStage;
+  /** Ticket 040-a : envoi du code refusé, encadré au premier temps (trop de demandes, envoi impossible…). */
+  sendError?: WhatsAppCodeBoxError;
 }
 
 export const PHONE_ERRORS: Record<ProMobileError, PhoneFieldError> = {
@@ -65,9 +89,15 @@ export interface ValidProfile {
 
 export type SaveProfileResult = { status: "SAVED" } | { status: "PHONE_TAKEN" };
 
+/**
+ * Ce qui est enregistré. Sans numéro (ticket 040-a, interrupteur allumé) : le nom et le métier seulement, le numéro
+ * sera écrit à la preuve.
+ */
+export type ProfileToSave = Omit<ValidProfile, "declaredPhoneE164"> & { declaredPhoneE164?: string };
+
 export interface ProfileServices {
   /** Enregistre le profil du compte connecté (crée le lien à la première fois). */
-  saveProfile(profile: ValidProfile): Promise<SaveProfileResult>;
+  saveProfile(profile: ProfileToSave): Promise<SaveProfileResult>;
   /** Journal du serveur : jamais de numéro en entier, jamais le message d'une erreur de la base. */
   logError(message: string, details: Record<string, string>): void;
 }

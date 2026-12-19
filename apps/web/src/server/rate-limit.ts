@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { type DbClient, incrementRateLimitCounter } from "@rdv/db";
+import { type DbClient, incrementRateLimitCounter, readRateLimitCounter } from "@rdv/db";
 import {
   type RateLimitDecision,
   type RateLimitRule,
@@ -30,6 +30,23 @@ export async function consumeRateLimit(
   });
   // `count` : total de la fenêtre, action comprise (alertes du plafond général des codes WhatsApp, ticket 027-a).
   return { ...decideRateLimit(count, now, rule), count };
+}
+
+/**
+ * Total de la fenêtre en cours pour la règle et le sujet donnés, **sans compter d'action** (ticket 040-a, CA7 bis :
+ * la garde des pages du professionnel regarde si le plafond général des codes WhatsApp est atteint).
+ */
+export async function readRateLimitCount(
+  db: DbClient,
+  hashKey: string,
+  rule: RateLimitRule,
+  subject: string,
+  now: Date = new Date(),
+): Promise<number> {
+  return readRateLimitCounter(db, {
+    key: rateLimitKey(hashKey, rule, subject),
+    windowStart: rateLimitWindowStart(now, rule),
+  });
 }
 
 /** Clé du compteur : nom de la règle et empreinte du sujet. */

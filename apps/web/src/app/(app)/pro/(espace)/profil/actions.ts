@@ -1,11 +1,18 @@
 "use server";
 
 import { getDb } from "@rdv/db";
+import { readWaAuthDailyCap } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
 import { PRO_AFTER_PROFILE_PATH } from "../../../../../auth/paths";
+import { PRO_RETURN_PARAM } from "../../../../../auth/pro-return-path";
+import { getAuth } from "../../../../../auth/server";
+import { parsePhoneProofIntent, runPhoneProofStep } from "../../../../../pro-profile/phone-proof-flow";
+import { createPhoneProofServices } from "../../../../../pro-profile/phone-proof-services";
+import { profileNextPath } from "../../../../../pro-profile/profile-next-path";
 import {
   PROFILE_FIELD_LIMITS,
   type ProfileFormState,
@@ -13,7 +20,11 @@ import {
   runProfileStep,
 } from "../../../../../pro-profile/profile-flow";
 import { createProfileServices } from "../../../../../pro-profile/profile-services";
+import { clientIpFrom } from "../../../../../server/client-ip";
+import { isProWhatsAppLoginVisible } from "../../../../../server/feature-flags";
 import { requireProfileStep } from "../../../../../server/pro-guard";
+import { rateLimitHashKey } from "../../../../../server/rate-limit";
+import { getAuthCodeWhatsAppClient } from "../../../../../server/whatsapp/auth-code-whatsapp-client";
 
 /** Texte d'un champ du formulaire, borné (rien d'énorme ne part vers la base ou les journaux). */
 function formText(formData: FormData, name: keyof ProfileFormValues): string {
@@ -25,14 +36,17 @@ function formText(formData: FormData, name: keyof ProfileFormValues): string {
  * Action de l'écran P2 (ticket 009) : vérifie et enregistre le nom, le métier et le numéro déclaré, crée le lien,
  * puis ouvre l'écran suivant. Le compte vient de la session ; un profil déjà complet n'est pas réécrit (CA6). Elle
  * marche aussi sans JavaScript (formulaire envoyé au serveur, page renvoyée).
+ *
+ * Ticket 040-a : interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé (relu ici), le numéro est prouvé par un code
+ * WhatsApp sur le même écran (`runPhoneProofStep`), puis P3, ou la page demandée (`?retour=`) pour un compte qui
+ * n'avait qu'un numéro déclaré (CA5).
  */
 export async function saveProfileAction(
-  _previous: ProfileFormState,
+  previous: ProfileFormState,
   formData: FormData,
 ): Promise<ProfileFormState> {
-  const { user } = await requireProfileStep({
-    isBackFromSlots: formData.get(BACK_FROM_SLOTS_PARAM) === BACK_FROM_SLOTS_VALUE,
-  });
+  const isBackFromSlots = formData.get(BACK_FROM_SLOTS_PARAM) === BACK_FROM_SLOTS_VALUE;
+  const { user, account } = await requireProfileStep({ isBackFromSlots });
   const requestLocale = await getLocale();
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
 
@@ -41,10 +55,46 @@ export async function saveProfileAction(
     profession: formText(formData, "profession"),
     phone: formText(formData, "phone"),
   };
-  const outcome = await runProfileStep(
-    values,
-    createProfileServices({ db: getDb(), userId: user.id, locale }),
+
+  if (!isProWhatsAppLoginVisible()) {
+    const outcome = await runProfileStep(
+      values,
+      createProfileServices({ db: getDb(), userId: user.id, locale }),
+    );
+    if (outcome.kind === "saved") redirect(PRO_AFTER_PROFILE_PATH);
+    return outcome.state;
+  }
+
+  const requestHeaders = await headers();
+  const code = formData.get("code");
+  const outcome = await runPhoneProofStep(
+    previous,
+    {
+      intent: parsePhoneProofIntent(formData.get("intent")),
+      values,
+      code: typeof code === "string" ? code.slice(0, 32) : "",
+      clientIp: clientIpFrom(requestHeaders),
+    },
+    {
+      userId: user.id,
+      provenPhoneE164: account.provenPhoneE164,
+      savedValues: {
+        displayName: account.professional?.displayName ?? values.displayName,
+        profession: account.professional?.profession ?? values.profession,
+      },
+      nextPath: profileNextPath(account, { isBackFromSlots, returnPath: formData.get(PRO_RETURN_PARAM) }),
+    },
+    createPhoneProofServices({
+      db: getDb(),
+      userId: user.id,
+      locale,
+      auth: getAuth(),
+      whatsApp: getAuthCodeWhatsAppClient(),
+      requestHeaders: new Headers(requestHeaders),
+      rateLimitHashKey: rateLimitHashKey(process.env),
+      dailyCap: readWaAuthDailyCap(process.env.WA_AUTH_DAILY_CAP),
+    }),
   );
-  if (outcome.kind === "saved") redirect(PRO_AFTER_PROFILE_PATH);
+  if (outcome.kind === "done") redirect(outcome.path);
   return outcome.state;
 }
