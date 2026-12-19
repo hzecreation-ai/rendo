@@ -92,3 +92,37 @@ export {
   type LiveKitWebhookErrorReason,
   type LiveKitWebhookEvent,
 } from "./video/livekit-webhook";
+
+// Ticket 024 : notifications au professionnel (Web Push ; interface, faux, vrai envoi par `web-push` 4.0.0).
+export {
+  PUSH_TIMEOUT_MS,
+  PUSH_TTL_SEC,
+  isExpiredPushStatus,
+  pushTopicOf,
+  type PushMessage,
+  type PushSendResult,
+  type PushSender,
+  type PushTarget,
+} from "./push/push-sender";
+export {
+  PUSH_ENDPOINT_MAX_LENGTH,
+  isAllowedPushEndpoint,
+  isValidPushAuthSecret,
+  isValidPushPublicKey,
+} from "./push/push-endpoint";
+export { FakePushSender, type FakePushSenderOptions, type FakeSentPush } from "./push/fake-push-sender";
+export { WebPushSender, type SendNotificationFunction } from "./push/web-push-sender";
+export {
+  generateVapidKeyPair,
+  readVapidConfig,
+  type VapidConfig,
+  type VapidConfigProblem,
+  type VapidConfigResult,
+} from "./push/vapid-keys";
+export {
+  createPushSetup,
+  readPushMode,
+  type PushMode,
+  type PushSenderConfig,
+  type PushSetup,
+} from "./push/create-push-sender";

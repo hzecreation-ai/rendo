@@ -1,0 +1,41 @@
+/*
+ * Exemple de notification de l'écran « Notifications » (ticket 024 ; maquette `notifications.md`, planche 2a) :
+ * dessiné comme le téléphone l'affichera, donc dans les couleurs du système (carte blanche, texte noir), jamais
+ * celles du thème du professionnel ; l'icône est celle du produit (symbole prune sur crème, comme
+ * `public/icons/rendo-192.png`). Valeurs définies une seule fois, ici ; aucun `data-theme` ne les redéfinit.
+ * Contrastes : texte 16:1, ligne de l'appli 7,4:1 sur blanc.
+ */
+:root {
+  --notification-example-bg: #ffffff;
+  --notification-example-text: #1f1f24;
+  --notification-example-muted: #55555d;
+  --notification-example-edge: rgb(0 0 0 / 0.12);
+  --notification-example-icon-bg: #f6f1e9;
+  --notification-example-mark: #5b2a63;
+  --notification-example-mark-text: #ffffff;
+}
+
+@layer components {
+  .notification-example {
+    background: var(--notification-example-bg);
+    color: var(--notification-example-text);
+    font-family: var(--font-system);
+    box-shadow:
+      0 1px 3px var(--notification-example-edge),
+      0 0 0 1px var(--notification-example-edge);
+  }
+
+  .notification-example-app {
+    color: var(--notification-example-muted);
+  }
+
+  .notification-example-badge {
+    background: var(--notification-example-mark);
+    color: var(--notification-example-mark-text);
+  }
+
+  .notification-example-icon {
+    background: var(--notification-example-icon-bg);
+    color: var(--notification-example-mark);
+  }
+}

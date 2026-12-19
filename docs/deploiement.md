@@ -206,7 +206,8 @@ Onglet **Environment** du service `rendo-recette`.
 | `CONTACT_EMAIL` | **saisie par le porteur** (pour l'instant son adresse e-mail, plus tard `contact@rendo.ma`) : adresse de contact écrite sur la page publique `/suppression-compte` (et sur « Confidentialité », ticket 037). Jamais dans le dépôt ; absente = la phrase « Écrivez-nous à … » n'est pas affichée. Une adresse fictive (`contact@example.invalid`) en local et dans les tests | ticket 036 |
 | `PRIVACY_CONTROLLER_NAME` | **saisie par le porteur** (sa structure, décision 53) : nom du responsable écrit sur la page « Confidentialité » (2 à 120 caractères). Jamais dans le dépôt ; absente = la ligne « Rendo est édité par … » n'est pas affichée. Un nom fictif (« Exemple SARL ») en local et dans les tests. **En production (`SEARCH_INDEXING=1`), la fabrication et le démarrage échouent sans ce réglage ni `CONTACT_EMAIL` valides** (l'ancienne version reste en ligne) | ticket 037 |
 | `CNDP_RECEIPT` | **saisie par le porteur** quand il aura le récépissé de la CNDP : numéro écrit sur la page « Confidentialité » (lettres latines, chiffres, espace, `/`, `.`, `-` ; 40 caractères au plus). Absente = la ligne n'est pas affichée ; invalide = ligne absente et un avertissement au journal | ticket 037 |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** | ticket 024 |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** (pas-à-pas : « Notifications au professionnel » ci-dessous). Absentes = pas de notifications : la ligne « Notifications » des Réglages n'apparaît pas et son écran répond « introuvable » ; le reste du site marche. Une paire mal collée (clés qui ne vont pas ensemble) : même chose, avec un avertissement au journal | ticket 024 |
+| `PUSH_MODE` | réglage public, sans secret : absente ou `real` = vrai envoi aux services de notification (exige les deux clés) ; `fake` = faux service, rien ne part (tests de bout en bout seulement, jamais en recette ni en production) ; toute autre valeur est refusée (erreur à la création du service ; code : `createPushSetup`) | absente |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
 
 Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses variables n'existe et le site utilise le « faux » de ce service. Pour en ajouter une le moment venu : *Environment* > **« + Add Environment Variable »**, coller le nom exact du tableau, coller la valeur, **« Save, rebuild, and deploy »**. Les valeurs ne s'écrivent jamais dans le dépôt, un ticket, un message ou un journal. (Render ne demande les variables marquées `sync: false` dans `render.yaml` qu'à la création du Blueprint ; celles ajoutées plus tard se saisissent donc toujours dans cet onglet.)
@@ -223,6 +224,25 @@ Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses var
 - **Avant la production** : poser `PRIVACY_CONTROLLER_NAME` et `CONTACT_EMAIL` (tableau ci-dessus) ; sans eux, la mise en ligne avec `SEARCH_INDEXING=1` échoue avec un message qui nomme le réglage manquant. `CNDP_RECEIPT` s'ajoute quand la formalité auprès de la CNDP est faite.
 - **Durées annoncées** : codes de connexion valables 5 minutes, empreinte effacée dans les 24 heures (purge quotidienne de la tâche planifiée, qui efface aussi les codes expirés) ; journaux techniques effacés au bout de 7 jours (espace Hobby de Render ; **14 jours si l'espace passe en Pro : changer alors la clé `privacy.section.retention.5`**).
 - **Date de mise à jour** : clé `privacy.updatedOn`, changée par le PO à chaque changement du texte (jamais la date de fabrication).
+
+### Notifications au professionnel (ticket 024)
+Une notification arrive sur le téléphone ou l'ordinateur du professionnel quand un client réserve, confirme ou annule. Le site a besoin pour cela d'une **paire de clés** (« clés VAPID » : elles prouvent aux services de notification de Google, Apple, Mozilla et Microsoft que c'est bien notre site qui envoie). Rien à créer chez eux : ni compte ni contrat.
+
+1. **Tirer les clés** (une seule fois par site ; recette et production ont chacune les leurs). Sur l'ordinateur, créer un dossier **hors du dépôt** (par exemple `Documents/rendo-cles`), puis, dans un terminal ouvert dans le dépôt :
+   `pnpm --filter @rdv/integrations vapid:keys "<chemin du dossier>"`
+   Le script écrit `cles-notifications.txt` dans ce dossier (deux lignes) et n'affiche rien d'autre. Il refuse un dossier du dépôt.
+2. **Les saisir chez Render** : *rendo-recette* > **Environment** > « + Add Environment Variable », deux fois :
+   | Nom | Valeur |
+   |---|---|
+   | `VAPID_PUBLIC_KEY` | dans `cles-notifications.txt`, ce qui suit `VAPID_PUBLIC_KEY=` |
+   | `VAPID_PRIVATE_KEY` | dans `cles-notifications.txt`, ce qui suit `VAPID_PRIVATE_KEY=` |
+   puis **« Save, rebuild, and deploy »**.
+3. **Supprimer `cles-notifications.txt`** (et vider la corbeille). Les clés ne s'écrivent jamais dans le dépôt, un ticket, un message ou un journal.
+4. **Vérifier** : se connecter comme professionnel, *Réglages* : la ligne « Notifications » est là. L'ouvrir, « Activer les notifications », accepter : une notification d'essai arrive. Faire une réservation de test par le lien : « Nouveau rendez-vous » arrive avec le nom du client et la date.
+
+**Changer de clés** (clé privée perdue ou montrée par erreur) : refaire les étapes 1 à 3. Tous les appareils déjà abonnés cessent de recevoir (le service répond « abonnement inconnu », le site les retire) : chaque professionnel doit rouvrir *Réglages > Notifications* et réactiver.
+
+**Ce que le site garde** (conforme à la page « Confidentialité ») : pour chaque appareil activé, l'adresse fournie par le service de notification et ses deux clés de chiffrement ; 10 appareils au plus par compte ; retirés à la désactivation, à la déconnexion depuis cet appareil, quand le service répond que l'abonnement n'existe plus, et avec le compte. Le texte de chaque notification part chiffré ; le service ne peut pas le lire.
 
 ### Passer la recette en payant (juste avant l'étape 5)
 Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le porteur valide la dépense :

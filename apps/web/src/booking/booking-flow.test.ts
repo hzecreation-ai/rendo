@@ -39,7 +39,13 @@ function fakeServices(
     bookResult?: Awaited<ReturnType<BookingServices["book"]>> | Error;
   } = {},
 ) {
-  const calls = { rules: [] as string[], booked: [] as ValidBooking[], logs: [] as string[], keyReads: 0 };
+  const calls = {
+    rules: [] as string[],
+    booked: [] as ValidBooking[],
+    logs: [] as string[],
+    keyReads: 0,
+    notified: [] as string[],
+  };
   const services: BookingServices = {
     now: () => NOW,
     async findByBookingKey() {
@@ -62,6 +68,9 @@ function fakeServices(
       calls.booked.push(booking);
       if (options.bookResult instanceof Error) throw options.bookResult;
       return options.bookResult ?? { appointmentId: "rdv-1" };
+    },
+    onBooked(appointmentId) {
+      calls.notified.push(appointmentId);
     },
     log(level, message, details) {
       calls.logs.push(`${level} ${message} ${JSON.stringify(details)}`);
@@ -92,6 +101,15 @@ describe("vérification du nom et du numéro (ticket 015, CA1 ter, CA1 quater)",
 });
 
 describe("envoi de C2 (ticket 015)", () => {
+  it("ticket 024 (CA4) : une réservation nouvelle prévient le professionnel, une seule fois", async () => {
+    const { services, calls } = fakeServices();
+    await runBooking(request(), services);
+    expect(calls.notified).toEqual(["rdv-1"]);
+    const refused = fakeServices({ bookResult: { conflict: "SLOT_TAKEN" } });
+    await runBooking(request(), refused.services);
+    expect(refused.calls.notified).toEqual([]);
+  });
+
   it("réservation enregistrée : nom tapé, E.164, mode et heures de la plage, fuseau, rappels dans la langue du client", async () => {
     const { services, calls } = fakeServices();
     expect(await runBooking(request(), services)).toEqual({ kind: "booked", appointmentId: "rdv-1" });
@@ -180,11 +198,13 @@ describe("envoi de C2 (ticket 015)", () => {
   });
 
   it("conflit à l'enregistrement, clé gagnée par un autre envoi du même formulaire : C3 (CA3)", async () => {
-    const { services } = fakeServices({
+    const { services, calls } = fakeServices({
       bookResult: { conflict: "SLOT_TAKEN" },
       afterConflict: { appointmentId: "rdv-1", phoneE164: "+212612345678" },
     });
     expect(await runBooking(request(), services)).toEqual({ kind: "booked", appointmentId: "rdv-1" });
+    // Ticket 024 : le professionnel est prévenu par l'envoi qui a enregistré, pas une seconde fois.
+    expect(calls.notified).toEqual([]);
   });
 
   it("conflit à l'enregistrement, créneau pris par un autre client : « créneau pris » (CA2)", async () => {
@@ -199,6 +219,7 @@ describe("envoi de C2 (ticket 015)", () => {
     expect(await runBooking(request(), services)).toEqual({ kind: "booked", appointmentId: "rdv-0" });
     expect(calls.rules).toEqual([]);
     expect(calls.booked).toEqual([]);
+    expect(calls.notified).toEqual([]);
   });
 
   it("clé déjà enregistrée avec un autre numéro : « La réservation n'a pas abouti »", async () => {

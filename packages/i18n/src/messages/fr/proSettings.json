@@ -23,6 +23,70 @@
     "switchLabel": "(passer en arabe)",
     "error": "La langue n'a pas pu être changée. Réessayez dans un instant."
   },
+  "notifications": {
+    "title": "Notifications",
+    "pageTitle": "Notifications · Rendo",
+    "state": {
+      "on": "Activées sur cet appareil",
+      "off": "Désactivées sur cet appareil",
+      "blocked": "Bloquées sur cet appareil",
+      "unavailable": "Pas disponibles ici"
+    },
+    "intro": "Recevez une notification sur cet appareil quand un client réserve, confirme ou annule.",
+    "example": "Exemple",
+    "exampleAlt": "Exemple de notification\u00A0: Nouveau rendez-vous, Karim Benali, mardi 22 décembre à 14\u00A0h\u00A030",
+    "exampleNote": "Un appui ouvre le rendez-vous. Le numéro du client n'y figure jamais.",
+    "perDevice": {
+      "default": "Ce réglage vaut pour cet appareil. Faites de même sur vos autres appareils.",
+      "desktop": "Ce réglage vaut pour cet ordinateur et ce navigateur. Activez-le aussi sur votre téléphone."
+    },
+    "enable": "Activer les notifications",
+    "waiting": "En attente de votre réponse…",
+    "waitingHelp": "Répondez à la question de votre téléphone ou de votre navigateur.",
+    "enabled": "Les notifications sont activées sur cet appareil.",
+    "enabledText": "Rendo vous préviendra ici quand un client réserve, confirme ou annule.",
+    "testSent": "Une notification d'essai vient de s'afficher.",
+    "testMissing": "Rien ne s'est affiché\u202F? Vérifiez que le mode «\u00A0Ne pas déranger\u00A0» est coupé.",
+    "disable": "Désactiver sur cet appareil",
+    "disabledDone": "Les notifications sont désactivées sur cet appareil.",
+    "denied": {
+      "text": "Les notifications sont bloquées pour Rendo sur cet appareil.",
+      "howTitle": "Pour les débloquer",
+      "app": {
+        "1": "Ouvrez les Paramètres du téléphone.",
+        "2": "Touchez «\u00A0Applications\u00A0», puis «\u00A0Rendo\u00A0».",
+        "3": "Touchez «\u00A0Notifications\u00A0», puis activez-les."
+      },
+      "chrome": {
+        "1": "Touchez l'icône juste à côté de l'adresse, en haut.",
+        "2": "Touchez «\u00A0Autorisations\u00A0», puis «\u00A0Notifications\u00A0».",
+        "3": "Choisissez «\u00A0Autoriser\u00A0»."
+      },
+      "desktop": {
+        "1": "Cliquez sur l'icône juste à côté de l'adresse.",
+        "2": "Ouvrez «\u00A0Notifications\u00A0» et choisissez «\u00A0Autoriser\u00A0».",
+        "3": "Rechargez la page."
+      },
+      "iphone": {
+        "1": "Ouvrez les Réglages de l'iPhone.",
+        "2": "Touchez «\u00A0Notifications\u00A0», puis «\u00A0Rendo\u00A0».",
+        "3": "Activez «\u00A0Autoriser les notifications\u00A0»."
+      },
+      "after": "Revenez ensuite ici\u00A0: l'écran se mettra à jour tout seul."
+    },
+    "iphone": {
+      "1": "Dans Safari, touchez le bouton Partager.",
+      "2": "Choisissez «\u00A0Sur l'écran d'accueil\u00A0».",
+      "3": "Ouvrez Rendo depuis la nouvelle icône, puis revenez ici.",
+      "title": "Sur iPhone, ajoutez d'abord Rendo à votre écran d'accueil",
+      "update": "Il faut un iPhone à jour (iOS 16.4 ou plus récent)."
+    },
+    "unsupported": {
+      "text": "Ce navigateur ne peut pas afficher les notifications de Rendo.",
+      "how": "Ouvrez Rendo dans Chrome, Edge, Firefox ou Safari."
+    },
+    "error": "Les notifications n'ont pas pu être activées. Réessayez dans un instant."
+  },
   "privacy": {
     "label": "Confidentialité",
     "hint": "Les données que Rendo garde"

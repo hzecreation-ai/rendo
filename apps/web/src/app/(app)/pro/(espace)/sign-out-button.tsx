@@ -1,4 +1,4 @@
-import { signOutAction } from "./actions";
+import { SignOutForm } from "./sign-out-form";
 
 /**
  * Lien « Se déconnecter » du bandeau de la mise en route (P2, P3 au premier passage) : sans lui, on ne pourrait pas
@@ -7,13 +7,13 @@ import { signOutAction } from "./actions";
  */
 export function SignOutButton({ label }: { label: string }) {
   return (
-    <form action={signOutAction}>
+    <SignOutForm>
       <button
         type="submit"
         className="inline-flex min-h-12 cursor-pointer items-center px-1 font-semibold text-primary-text underline underline-offset-[3px]"
       >
         {label}
       </button>
-    </form>
+    </SignOutForm>
   );
 }

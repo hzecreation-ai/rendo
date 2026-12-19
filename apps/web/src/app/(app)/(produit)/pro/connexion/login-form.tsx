@@ -73,7 +73,13 @@ const LINK_BUTTON_CLASSES =
  * étape 2, le code. Tout passe par l'action serveur `loginAction` ; ce composant ne fait que l'affichage,
  * le focus, l'état « hors ligne » et l'état « envoi en cours ».
  */
-export function LoginForm({ labels }: { labels: LoginLabels }) {
+export function LoginForm({
+  labels,
+  returnPath = null,
+}: {
+  labels: LoginLabels;
+  returnPath?: string | null;
+}) {
   const [state, formAction, isPending] = useActionState(loginAction, INITIAL_LOGIN_STATE);
   const [pendingIntent, setPendingIntent] = useState<LoginIntent>("send");
 
@@ -137,6 +143,8 @@ export function LoginForm({ labels }: { labels: LoginLabels }) {
 
   return (
     <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+      {/* Ticket 024 : adresse où revenir une fois connecté (appui sur une notification), relue par le serveur. */}
+      {returnPath ? <input type="hidden" name="retour" value={returnPath} /> : null}
       {state.step === "email" ? (
         <>
           <h1 className="font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] min-[56em]:text-title-lg">

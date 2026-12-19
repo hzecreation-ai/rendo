@@ -77,6 +77,13 @@ services:
         sync: false
       - key: CNDP_RECEIPT
         sync: false
+      # Notifications au professionnel (ticket 024) : paire de clés tirée par le porteur (docs/deploiement.md,
+      # « Notifications au professionnel »), saisie dans le tableau de bord, jamais écrite ici. Absentes = pas de
+      # notifications (la ligne « Notifications » des Réglages n'apparaît pas), le reste du site marche.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
 
   # Tâche planifiée UNIQUE de apps/jobs (ticket 021-c ; décision de l'architecte du 2026-12-16), toutes les 5 minutes :
   # envoi des messages WhatsApp dus (rappels de la veille et d'une heure avant, message d'annulation), puis, pendant

@@ -26,3 +26,8 @@ export type {
   WhatsAppMessageText,
   WhatsAppReminderText,
 } from "./whatsapp-messages";
+// Ticket 024 : texte des notifications au professionnel (clés `push.*`), date entière toujours.
+export { calendarDateWords } from "./calendar";
+export type { CalendarDateWords } from "./calendar";
+export { buildProPushText, buildTestPushText, formatPushWhen } from "./push-messages";
+export type { ProPushEvent, ProPushText, ProPushVariables } from "./push-messages";

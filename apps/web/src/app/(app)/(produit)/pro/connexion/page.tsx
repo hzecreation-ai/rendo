@@ -4,6 +4,12 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PRO_LOGIN_PATH, professionalHomePath } from "../../../../../auth/paths";
+import {
+  PRO_RETURN_PARAM,
+  arrivalPathAfterLogin,
+  proLoginPathWithReturn,
+  safeProReturnPath,
+} from "../../../../../auth/pro-return-path";
 import { getSessionUser } from "../../../../../auth/server";
 import { LanguageSwitcher } from "../../../../../components/ui/language-switcher";
 import { INSTALLABLE_APP_METADATA } from "../../../../../installable/web-manifest";
@@ -26,15 +32,21 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * Écran P1 : connexion et inscription du professionnel (ticket 008 ; maquette `p1-connexion.md`).
  * Un professionnel déjà connecté va directement dans son espace (CA4) : la page de présentation, identique
- * pour tous, mène ici.
+ * pour tous, mène ici. Ticket 024 : `?retour=/pro/…` (appui sur une notification) le mène, connecté ou une fois
+ * connecté, à cette adresse de son espace plutôt qu'à l'agenda.
  *
  * Identité du produit (`brand`, ADR 007 et décision 19.2), avec ou sans session : posée par la mise en page des
  * pages du produit (`(produit)/layout.tsx`, ticket 032-b), jamais un thème de professionnel. Aucun texte sur les
  * thèmes (décision 21).
  */
-export default async function ProLoginPage() {
+export default async function ProLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const returnPath = safeProReturnPath((await searchParams)[PRO_RETURN_PARAM]);
   const user = await getSessionUser();
-  if (user) redirect(await professionalHomePath(getDb(), user.id));
+  if (user) redirect(arrivalPathAfterLogin(await professionalHomePath(getDb(), user.id), returnPath));
 
   const t = await getTranslations("proLogin");
   const tCommon = await getTranslations("common");
@@ -83,7 +95,7 @@ export default async function ProLoginPage() {
           <p className="font-heading text-subtitle font-semibold min-[56em]:text-[1.25rem]">
             <bdi>Rendo</bdi>
           </p>
-          <LanguageSwitcher returnTo={PRO_LOGIN_PATH} />
+          <LanguageSwitcher returnTo={returnPath ? proLoginPathWithReturn(returnPath) : PRO_LOGIN_PATH} />
         </div>
         <div className="hidden flex-1 flex-col justify-end gap-6 min-[56em]:flex">
           <p className="max-w-[16ch] font-heading text-[2.25rem] leading-tight font-semibold">
@@ -93,7 +105,7 @@ export default async function ProLoginPage() {
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-8 bg-surface px-5 pt-6 pb-8 min-[56em]:px-14 min-[56em]:pt-12">
-        <LoginForm labels={labels} />
+        <LoginForm labels={labels} returnPath={returnPath} />
         {/* Pied de P1 (maquette p1-connexion.md) : lien « Confidentialité » du ticket 037 (CA3). */}
         <div className="mt-auto flex flex-wrap gap-x-4 border-t border-border pt-2">
           <a

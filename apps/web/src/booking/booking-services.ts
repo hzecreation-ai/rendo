@@ -5,6 +5,7 @@ import {
   type PublicProfessional,
   SlotTakenError,
 } from "@rdv/db";
+import { notifyProfessionalAfterResponse } from "../server/push/pro-push-notifier";
 import { consumeRateLimit } from "../server/rate-limit";
 import type { BookingServices } from "./booking-flow";
 import { checkSlotAt } from "./free-slots-loader";
@@ -35,6 +36,15 @@ export function createBookingServices(deps: BookingServiceDependencies): Booking
         if (error instanceof BookingKeyTakenError) return { conflict: "BOOKING_KEY_TAKEN" };
         throw error;
       }
+    },
+
+    // Ticket 024 : notification au professionnel, envoyée après la réponse (jamais un frein à la réservation).
+    onBooked(appointmentId) {
+      notifyProfessionalAfterResponse({
+        event: "BOOKED",
+        professionalId: deps.professional.id,
+        appointmentId,
+      });
     },
 
     log(level, message, details) {
