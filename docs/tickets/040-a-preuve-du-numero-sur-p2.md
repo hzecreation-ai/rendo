@@ -1,6 +1,6 @@
 # Ticket 040-a — Le numéro du professionnel est prouvé par un code WhatsApp (P2)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
