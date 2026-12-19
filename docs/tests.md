@@ -370,12 +370,13 @@ Fichiers : `packages/domain/src/auth/login-code.test.ts`, `packages/domain/src/r
 | C-17 | pages protégées | `/pro`, `/pro/profil` sans session → P1 ; déconnexion → P1 et l'espace n'est plus accessible ; `/` → P1 jusqu'au ticket 033 (depuis : page de présentation, P-10) | e2e |
 | C-18 | clavier | de l'arrivée sur P1 à P2 au clavier seul ; focus dans le champ du code à l'étape 2 | e2e |
 | C-19 | disposition | adresse très longue rappelée en entier sans défilement de côté ; 320 px et 200 % sans débordement, « Continuer » atteignable ; à 320 px police normale, **aucun mot des titres coupé** en fr et en ar (titres coupables `hyphens-auto`, `overflow-wrap:anywhere`) | e2e (dernier cas : ajout QA) |
+| C-19 bis | champ du code (BUG-020) | à 320 px et 200 %, les 6 chiffres tiennent dans le champ (`scrollWidth - clientWidth` ≤ 1) ; composant `CodeField` commun à P1 et C6 : `inputmode=numeric`, `autocomplete=one-time-code`, `dir=ltr`, sans correcteur ; `enterKeyHint` et `maxLength` seulement sur C6 ; taille `min(1.5em, 8.5vw)`, espacement `0.3em` de cette taille (7,2 px à police normale sur toutes les largeurs, comme la maquette) | e2e fr, quatre projets + unitaire `code-field.test.tsx` (ajout QA) |
 | C-20 | identité | P1 en `brand` (fr / ar), une seule famille de police servie par notre site, ≤ 100 Ko ; espace en `clay` ; aucune mention des thèmes | e2e |
 | C-21 | axe | aucune violation critique ou sérieuse, étapes 1 et 2, fr et ar, quatre projets | e2e |
 | C-22 | e-mail du code | langue de l'écran, code dans l'objet et le corps, ligne « Ne communiquez ce code à personne » ; journal : adresse masquée (`n••••@example.com`) ; aucun appel réseau | unitaire |
 | C-23 | textes | les 32 clés de « Textes exacts » du ticket = fichiers `fr` / `ar` (comparaison faite par la QA, 64 textes, 0 écart) | lecture outillée (QA 008) |
 
-Contre-épreuves faites (QA 008) : route `app/api/auth/[...all]/route.ts` ouverte → C-16 rouge (200 au lieu de 404) ; titre de l'étape 1 limité à `max-w-[3ch]` → C-19 rouge (mots coupés listés) ; gestionnaire du collage retiré → C-12 rouge (champ vide) ; Chromium téléphone et WebKit ordinateur. Tout annulé, site reconstruit.
+Contre-épreuves faites (QA 008) : route `app/api/auth/[...all]/route.ts` ouverte → C-16 rouge (200 au lieu de 404) ; titre de l'étape 1 limité à `max-w-[3ch]` → C-19 rouge (mots coupés listés) ; gestionnaire du collage retiré → C-12 rouge (champ vide) ; Chromium téléphone et WebKit ordinateur. Tout annulé, site reconstruit. Contre-épreuve (QA BUG-020) : ancien style `text-[1.5em] tracking-[0.3em]` → C-19 bis rouge sur les 4 projets (60 à 62 px de défilement) ; annulé.
 
 Non couvert : appareil du porteur (Android, ordinateur) ; lecteur d'écran réel (annonce du titre et du message « nouveau code ») ; police système au maximum sur un vrai téléphone (simulée à 200 %) ; arrivée d'un vrai e-mail (ticket 012) ; lecture de l'adresse IP derrière le relais de Render (ticket 028) ; job e2e de la CI avec son service PostgreSQL (vérifié seulement à la PR).
 
@@ -1280,7 +1281,7 @@ Fichiers : `apps/web/src/auth-code/whatsapp-code-flow.test.ts` (parcours sans ba
 | T027a-08 | interrupteur (CA8) | `CLIENT_ACCOUNT_VISIBLE` éteint par défaut → `/connexion` 404 ; l'action le relit | unitaire + e2e |
 | T027a-09 | écran (CA2, CA6) | « +212 » écrit, numéro vide, invalide, double appui (un seul code), hors ligne, clavier seul, arabe et numéro étranger, axe aux deux temps, 320 px à 200 % | e2e (4 projets) |
 
-Non couvert : vrai envoi par Meta (027-z) ; téléphone Android du porteur ; lecteur d'écran réel ; relecture native de l'arabe ; code de P1 à 320 px et 200 % : BUG-020 (test désactivé dans `pro-connexion.spec.ts`). Le champ du code de C6 est désormais testé (défilement mesuré, point collé au numéro).
+Non couvert : vrai envoi par Meta (027-z) ; téléphone Android du porteur ; lecteur d'écran réel ; relecture native de l'arabe ; code de P1 à 320 px et 200 % : BUG-020, corrigé (test réactivé, voir C-19 bis). Le champ du code de C6 est désormais testé (défilement mesuré, point collé au numéro).
 
 ### C7 « Mes rendez-vous » et C4 depuis C7 (ticket 027-b)
 Commandes : `pnpm --filter @rdv/db test client-account.int.test.ts` ; `pnpm --filter @rdv/web test mes-rendez-vous` ; e2e `mes-rendez-vous` (deuxième serveur, `@client-account-on`) et non-régression de C4 : `votre-rendez-vous rejoindre-la-visio compte-client-connexion`.
