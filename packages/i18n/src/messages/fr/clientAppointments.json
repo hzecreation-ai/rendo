@@ -1,4 +1,24 @@
 {
+  "pageTitle": "Mes rendez-vous · Rendo",
+  "title": "Vos rendez-vous",
+  "upcoming": "À venir",
+  "past": "Passés",
+  "rowLabel": "{name}, {profession}, {day} à {time}, {mode}, {status}",
+  "rowLabelNoProfession": "{name}, {day} à {time}, {mode}, {status}",
+  "rowVideoOpen": ", visio ouverte",
+  "morePast": "Voir les rendez-vous plus anciens",
+  "empty": "Aucun rendez-vous pour l'instant.",
+  "emptyHint": "Pour réserver, utilisez le lien que votre professionnel vous a envoyé.",
+  "loadFailed": "Vos rendez-vous n'ont pas pu s'afficher. Réessayez dans un instant.",
+  "back": "Mes rendez-vous",
+  "backLabel": "Retour à mes rendez-vous",
+  "account": {
+    "title": "Votre compte",
+    "phone": "Numéro WhatsApp",
+    "email": "Adresse e-mail",
+    "both": "Vous pouvez vous connecter avec l'un ou l'autre."
+  },
+  "logout": "Se déconnecter",
   "deleteAccount": "Supprimer mon compte",
   "deleteConfirm": {
     "question": "Supprimer votre compte ?",

@@ -107,10 +107,8 @@ test.describe("page « Votre compte est supprimé » @client-account-on", () => 
   }
 });
 
-// Parcours depuis C7. Le point d'entrée (`DeleteClientAccountSection`) est branché dans C7 au merge du ticket 027-b :
-// ces tests se réactivent à ce moment-là (retirer `.fixme`). Vérifiés avant le merge sur une branche d'essai qui
-// réunissait 027-b et 027-c (fiche 027-c, « Réalisation »).
-test.describe.fixme("supprimer son compte depuis C7 @client-account-on", () => {
+// Parcours depuis C7 (point d'entrée `DeleteClientAccountSection`, branché dans « Votre compte »).
+test.describe("supprimer son compte depuis C7 @client-account-on", () => {
   test.beforeEach(async ({ page }) => {
     await useOwnClientIp(page);
   });

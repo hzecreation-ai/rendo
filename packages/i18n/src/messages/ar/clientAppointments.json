@@ -1,4 +1,24 @@
 {
+  "pageTitle": "مواعيدي · روندو",
+  "title": "مواعيدكم",
+  "upcoming": "القادمة",
+  "past": "السابقة",
+  "rowLabel": "{name}، {profession}، {day} على الساعة {time}، {mode}، {status}",
+  "rowLabelNoProfession": "{name}، {day} على الساعة {time}، {mode}، {status}",
+  "rowVideoOpen": "، الفيديو مفتوح",
+  "morePast": "عرض المواعيد الأقدم",
+  "empty": "لا توجد مواعيد حاليًا.",
+  "emptyHint": "للحجز، استعملوا الرابط الذي توصلتم به من المهني.",
+  "loadFailed": "تعذّر عرض مواعيدكم. أعيدوا المحاولة بعد قليل.",
+  "back": "مواعيدي",
+  "backLabel": "العودة إلى مواعيدي",
+  "account": {
+    "title": "حسابكم",
+    "phone": "رقم واتساب",
+    "email": "البريد الإلكتروني",
+    "both": "يمكنكم الدخول بأيٍّ منهما."
+  },
+  "logout": "تسجيل الخروج",
   "deleteAccount": "حذف حسابي",
   "deleteConfirm": {
     "question": "حذف حسابكم؟",

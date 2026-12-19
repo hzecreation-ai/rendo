@@ -30,6 +30,8 @@ const THEME_OWNERS: Record<string, RegExp> = {
   "(app)/[slug]/layout.tsx": /<ThemeScope\b/g,
   "(app)/rdv/[token]/layout.tsx": /<AppointmentLinkLayout\b/g,
   "(app)/visio/[token]/layout.tsx": /<AppointmentLinkLayout\b/g,
+  // Ticket 027-b : C4 ouvert depuis « Mes rendez-vous », thème du professionnel du rendez-vous.
+  "(app)/mes-rendez-vous/[id]/layout.tsx": /<ThemeScope\b/g,
   "(app)/not-found.tsx": /<NotFoundView\b/g,
   // BUG-011 : la page d'erreur remplace tout ce qui est sous la mise en page racine, groupes compris.
   "(app)/error.tsx": /<ThemeScope\b/g,

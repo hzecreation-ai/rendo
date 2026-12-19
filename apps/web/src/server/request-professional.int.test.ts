@@ -112,3 +112,28 @@ describe("jeu des pages, d'après la base", () => {
     );
   });
 });
+
+describe("C4 ouvert depuis « Mes rendez-vous » (ticket 027-b)", () => {
+  it("thème du professionnel du rendez-vous pour son client ; identité du produit pour un autre compte", async () => {
+    const pro = await createTestProfessional(db);
+    await db.professional.update({ where: { id: pro.id }, data: { theme: "NIGHT_SAFFRON" } });
+    const phone = `+21266${String(Date.now()).slice(-7)}`;
+    const owner = await db.user.create({
+      data: {
+        name: "",
+        email: `c-${randomUUID()}@example.com`,
+        phoneNumber: phone,
+        phoneNumberVerified: true,
+      },
+    });
+    const client = await db.client.create({
+      data: { professionalId: pro.id, displayName: "Client", phoneE164: phone, userId: owner.id },
+    });
+    const appointment = await db.appointment.create({
+      data: testAppointmentData(pro.id, client.id, new Date("2027-01-12T09:00:00Z")),
+    });
+    const area = { kind: "client-account-appointment", appointmentId: appointment.id } as const;
+    expect(await resolvePageTheme({ ...area, userId: owner.id }, lookups())).toBe("night-saffron");
+    expect(await resolvePageTheme({ ...area, userId: randomUUID() }, lookups())).toBe("brand");
+  });
+});

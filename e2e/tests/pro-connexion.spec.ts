@@ -267,9 +267,9 @@ test.describe("P1 en français", () => {
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
   });
 
-  // BUG-020 : à 320 px avec la police à 200 %, le code tapé ne tient pas dans son champ (il défile, début coupé).
-  // Désactivé tant que le bug est ouvert (échoue sur les 4 projets) ; à réactiver avec la correction.
-  test.fixme("BUG-020 : à 320 px avec la police à 200 %, les 6 chiffres du code tiennent dans leur champ", async ({
+  // BUG-020 : le code tapé ne tenait pas dans son champ (il défilait, début coupé). Contre-épreuve : avec l'ancien
+  // style (1,5 em et 0,3 em sans borne), il échoue sur les 4 projets.
+  test("BUG-020 : à 320 px avec la police à 200 %, les 6 chiffres du code tiennent dans leur champ", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });

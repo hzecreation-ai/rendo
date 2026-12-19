@@ -87,6 +87,8 @@ export {
   type ClientAccountAppointment,
   type ClientAccountLinkChanges,
   type ClientAccountScope,
+  // Ticket 027-b : groupe « Votre compte » de C7.
+  type ClientAccountSummary,
 } from "./client-account";
 // Ticket 027-c : le client supprime son compte (fiches détachées, rendez-vous gardés chez chaque professionnel).
 export { deleteClientAccount, type ClientAccountDeletionOutcome } from "./client-account-deletion";

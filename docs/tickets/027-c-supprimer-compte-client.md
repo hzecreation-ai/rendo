@@ -95,7 +95,7 @@ branche (sa fiche).
 - **Partagé** : l'effacement des cookies de session de P11 est sorti dans `auth/session-cookies.ts`
   (`clearAuthCookies`), utilisé par P11 et C7 (pas de changement de comportement pour P11).
 
-### À brancher au merge du 027-b
+### Branchement dans C7 (fait le 19/12/2026, après le merge du 027-b, PR #97)
 1. Dans `apps/web/src/app/(app)/(produit)/mes-rendez-vous/page.tsx`, remplacer le commentaire
    `{/* Ticket 027-c : bouton à contour « Supprimer mon compte » ici. */}` (fin de `AccountSection`) par
    `<DeleteClientAccountSection pagePath={pagePath} searchParams={query} />` (import depuis
