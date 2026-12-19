@@ -112,7 +112,7 @@ export class FakeWhatsAppClient implements WhatsAppClient {
     } catch {
       return undefined;
     }
-    return kind in SIMULATED_ERRORS ? (kind as WhatsAppSendErrorKind) : undefined;
+    return Object.hasOwn(SIMULATED_ERRORS, kind) ? (kind as WhatsAppSendErrorKind) : undefined;
   }
 
   /** Dernier message envoyé à ce numéro, s'il y en a un. */

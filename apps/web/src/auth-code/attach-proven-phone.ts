@@ -2,7 +2,8 @@ import { WHATSAPP_CODE_RATE_LIMITS } from "@rdv/domain";
 import {
   type WhatsAppCodeDriver,
   type WhatsAppCodeServices,
-  checkSendLimits,
+  checkRequestLimits,
+  consumeDailyCaps,
   sendErrorOf,
 } from "./whatsapp-code-flow";
 
@@ -67,8 +68,8 @@ export interface AttachProvenPhoneServices extends Pick<
 
 const refused = (error: AttachProvenPhoneError): AttachProvenPhoneResult => ({ status: "REFUSED", error });
 
-const LIMIT_ERRORS = {
-  tooManyRequests: "RATE_LIMITED",
+/** Refus des plafonds (`consumeDailyCaps`) : plafond général ou sa part « étranger ». */
+const CAP_ERRORS = {
   codesPaused: "CAP_REACHED",
 } as const satisfies Record<string, AttachProvenPhoneError>;
 
@@ -92,10 +93,15 @@ export async function attachProvenPhone(
   services: AttachProvenPhoneServices,
 ): Promise<AttachProvenPhoneResult> {
   if (request.step === "send") {
-    const limitError = await checkSendLimits(request.phoneE164, request.clientIp, services);
-    if (limitError) return refused(LIMIT_ERRORS[limitError]);
+    // Limites par adresse IP et par numéro d'abord (rien à deviner), puis « déjà pris », puis les plafonds : un
+    // numéro pris ne consomme rien des plafonds (le premier refus arrête la suite, décision de l'architecte).
+    const limitError = await checkRequestLimits(request.phoneE164, request.clientIp, services);
+    if (limitError) return refused(SEND_ERRORS[limitError]);
     const owner = await services.findProvenPhoneOwnerId(request.phoneE164);
     if (owner !== null && owner !== request.userId) return refused("PHONE_TAKEN");
+    // Plafond général (ou sa part « étranger ») : `CAP_REACHED`, à part de la limite de Meta (ticket 040-a, CA7 bis).
+    const capError = await consumeDailyCaps(request.phoneE164, services);
+    if (capError) return refused(CAP_ERRORS[capError]);
     try {
       await services.sendCode(request.phoneE164);
     } catch (error) {

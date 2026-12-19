@@ -1,8 +1,7 @@
 "use client";
 
-import { CLIENT_PHONE_INPUT_MAX_LENGTH, LOGIN_CODE_LENGTH, normalizeLoginCode } from "@rdv/domain";
+import { CLIENT_PHONE_INPUT_MAX_LENGTH, LOGIN_CODE_LENGTH } from "@rdv/domain";
 import {
-  type ClipboardEvent,
   type FormEvent,
   type FormEventHandler,
   type ReactNode,
@@ -15,6 +14,7 @@ import {
 import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
 import { TextField } from "../components/ui/text-field";
+import { CodeField } from "./code-field";
 import {
   WHATSAPP_CODE_BOX_ERRORS,
   type WhatsAppCodeBoxError,
@@ -200,18 +200,6 @@ export function WhatsAppCodeFormView({
     setPendingIntent(intent as WhatsAppCodeIntent);
   };
 
-  // Code collé : « 482 915 », « 482-915 » ou en chiffres arabes deviennent 482915.
-  const handleCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault();
-    const input = event.currentTarget;
-    input.value = normalizeLoginCode(event.clipboardData.getData("text")).slice(0, LOGIN_CODE_LENGTH);
-  };
-  const handleCodeInput = (event: FormEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const normalized = normalizeLoginCode(input.value).slice(0, LOGIN_CODE_LENGTH);
-    if (normalized !== input.value) input.value = normalized;
-  };
-
   const boxError =
     state.error && WHATSAPP_CODE_BOX_ERRORS.includes(state.error as WhatsAppCodeBoxError)
       ? state.error
@@ -305,27 +293,17 @@ export function WhatsAppCodeFormView({
             </Button>
           ) : (
             <>
-              <TextField
+              <CodeField
                 key={`code-${responseCount}`}
                 ref={codeRef}
                 id={ids.code}
                 name="code"
                 label={labels.codeLabel}
                 hint={labels.codeHint}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoCapitalize="off"
-                spellCheck={false}
                 enterKeyHint="go"
-                textDirection="ltr"
                 maxLength={LOGIN_CODE_LENGTH}
                 defaultValue={state.code}
                 error={fieldError}
-                onPaste={handleCodePaste}
-                onInput={handleCodeInput}
-                // Taille et espacement bornés par la largeur de l'écran : les 6 chiffres tiennent à 320 px avec la police à
-                // 200 % (QA 027-a), sans changer l'aspect ailleurs.
-                inputClassName="max-w-[11em] text-[min(1.5em,8.5vw)] tracking-[min(0.3em,1.5vw)] tabular-nums"
               />
               <Button
                 ref={primaryRef}

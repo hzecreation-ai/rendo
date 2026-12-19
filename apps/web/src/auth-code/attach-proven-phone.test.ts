@@ -52,7 +52,7 @@ const failingSend = (kind: WhatsAppSendErrorKind) =>
   });
 
 describe("attachProvenPhone, envoi du code", () => {
-  it("ordre : limites (adresse IP, numéro, plafond général), puis « déjà pris », puis envoi", async () => {
+  it("ordre : limites (adresse IP, numéro), puis « déjà pris », puis plafond général, puis envoi", async () => {
     const { services, steps } = fakeServices();
     expect(await send(services)).toEqual({ status: "CODE_SENT" });
     expect(steps).toEqual([
@@ -60,8 +60,8 @@ describe("attachProvenPhone, envoi du code", () => {
       "wa-code-send-ip-day",
       "wa-code-send-phone",
       "wa-code-send-phone-day",
-      "wa-code-daily-cap",
       "owner",
+      "wa-code-daily-cap",
       "send",
     ]);
     expect(services.sendCode).toHaveBeenCalledWith(E164);
@@ -79,6 +79,16 @@ describe("attachProvenPhone, envoi du code", () => {
     expect(services.sendCode).not.toHaveBeenCalled();
   });
 
+  it("numéro pris (marocain ou étranger) : rien n'est pris au plafond général ni à la part « étranger »", async () => {
+    for (const phoneE164 of [E164, "+33612345678"]) {
+      const { services, steps } = fakeServices({}, { owner: "user-2" });
+      expect(await send(services, phoneE164)).toEqual({ status: "REFUSED", error: "PHONE_TAKEN" });
+      expect(steps).not.toContain("wa-code-daily-cap");
+      expect(steps).not.toContain("wa-code-daily-cap-foreign");
+      expect(services.logCapAlert).not.toHaveBeenCalled();
+    }
+  });
+
   it("numéro seulement déclaré (aucun propriétaire prouvé) ou déjà au compte lui-même : le code part", async () => {
     for (const owner of [null, USER_ID]) {
       const { services } = fakeServices({}, { owner });
@@ -90,8 +100,6 @@ describe("attachProvenPhone, envoi du code", () => {
   it.each([
     ["wa-code-send-ip", "RATE_LIMITED"],
     ["wa-code-send-phone", "RATE_LIMITED"],
-    // À part de la limite de Meta (ticket 040-a, CA7 bis) ; C7 affiche le même message « envoi suspendu ».
-    ["wa-code-daily-cap", "CAP_REACHED"],
   ])(
     "limite « %s » atteinte : %s, ni contrôle « déjà pris » ni envoi (rien à deviner)",
     async (rule, error) => {
@@ -101,6 +109,13 @@ describe("attachProvenPhone, envoi du code", () => {
       expect(services.sendCode).not.toHaveBeenCalled();
     },
   );
+
+  // À part de la limite de Meta (ticket 040-a, CA7 bis) ; C7 affiche le même message « envoi suspendu ».
+  it("plafond général atteint : CAP_REACHED, aucun envoi", async () => {
+    const { services } = fakeServices({}, { refuse: "wa-code-daily-cap" });
+    expect(await send(services)).toEqual({ status: "REFUSED", error: "CAP_REACHED" });
+    expect(services.sendCode).not.toHaveBeenCalled();
+  });
 
   it.each([
     ["NOT_ON_WHATSAPP", "NOT_ON_WHATSAPP"],

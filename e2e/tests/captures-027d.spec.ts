@@ -68,7 +68,17 @@ test.describe("captures du ticket 027-d @client-account-on", () => {
       await page.goto("/connexion");
       await page.locator("#c6-phone").fill(noWhatsApp);
       await visibleSubmit(page, "send").click();
-      await expect(page.getByRole("alert")).toBeVisible();
+      // L'encadré lui-même (texte du PO), et plus aucun « Envoi du code… » : la capture montre l'état final.
+      await expect(
+        page.getByRole("alert").filter({
+          hasText:
+            locale === "fr"
+              ? "Ce numéro ne semble pas avoir WhatsApp."
+              : "يبدو أن هذا الرقم لا يستعمل واتساب.",
+        }),
+      ).toBeVisible();
+      await expect(page.locator("button[aria-busy=true], button[aria-disabled=true]:visible")).toHaveCount(0);
+      await expect(visibleSubmit(page, "send")).toBeEnabled();
       await shoot(page, `${prefix}-02-c6-pas-de-whatsapp`, large);
 
       // C6, second temps par e-mail (1d), adresse longue.

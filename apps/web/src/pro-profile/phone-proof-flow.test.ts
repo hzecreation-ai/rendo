@@ -91,7 +91,7 @@ describe("P2, premier « Continuer » (ticket 040-a, CA2)", () => {
     const outcome = await runPhoneProofStep(EMPTY, request(), CONTEXT, services);
     expect(saved).toEqual([{ displayName: "Nadia Tazi", profession: "Coach" }]);
     expect(steps[0]).toBe("save");
-    expect(steps.slice(-2)).toEqual(["owner", "send"]);
+    expect(steps.slice(-3)).toEqual(["owner", "wa-code-daily-cap", "send"]);
     expect(services.attach.sendCode).toHaveBeenCalledWith(E164);
     expect(outcome).toEqual({
       kind: "state",

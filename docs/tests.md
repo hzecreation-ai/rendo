@@ -370,12 +370,13 @@ Fichiers : `packages/domain/src/auth/login-code.test.ts`, `packages/domain/src/r
 | C-17 | pages protégées | `/pro`, `/pro/profil` sans session → P1 ; déconnexion → P1 et l'espace n'est plus accessible ; `/` → P1 jusqu'au ticket 033 (depuis : page de présentation, P-10) | e2e |
 | C-18 | clavier | de l'arrivée sur P1 à P2 au clavier seul ; focus dans le champ du code à l'étape 2 | e2e |
 | C-19 | disposition | adresse très longue rappelée en entier sans défilement de côté ; 320 px et 200 % sans débordement, « Continuer » atteignable ; à 320 px police normale, **aucun mot des titres coupé** en fr et en ar (titres coupables `hyphens-auto`, `overflow-wrap:anywhere`) | e2e (dernier cas : ajout QA) |
+| C-19 bis | champ du code (BUG-020) | à 320 px et 200 %, les 6 chiffres tiennent dans le champ (`scrollWidth - clientWidth` ≤ 1) ; composant `CodeField` commun à P1 et C6 : `inputmode=numeric`, `autocomplete=one-time-code`, `dir=ltr`, sans correcteur ; `enterKeyHint` et `maxLength` seulement sur C6 ; taille `min(1.5em, 8.5vw)`, espacement `0.3em` de cette taille (7,2 px à police normale sur toutes les largeurs, comme la maquette) | e2e fr, quatre projets + unitaire `code-field.test.tsx` (ajout QA) |
 | C-20 | identité | P1 en `brand` (fr / ar), une seule famille de police servie par notre site, ≤ 100 Ko ; espace en `clay` ; aucune mention des thèmes | e2e |
 | C-21 | axe | aucune violation critique ou sérieuse, étapes 1 et 2, fr et ar, quatre projets | e2e |
 | C-22 | e-mail du code | langue de l'écran, code dans l'objet et le corps, ligne « Ne communiquez ce code à personne » ; journal : adresse masquée (`n••••@example.com`) ; aucun appel réseau | unitaire |
 | C-23 | textes | les 32 clés de « Textes exacts » du ticket = fichiers `fr` / `ar` (comparaison faite par la QA, 64 textes, 0 écart) | lecture outillée (QA 008) |
 
-Contre-épreuves faites (QA 008) : route `app/api/auth/[...all]/route.ts` ouverte → C-16 rouge (200 au lieu de 404) ; titre de l'étape 1 limité à `max-w-[3ch]` → C-19 rouge (mots coupés listés) ; gestionnaire du collage retiré → C-12 rouge (champ vide) ; Chromium téléphone et WebKit ordinateur. Tout annulé, site reconstruit.
+Contre-épreuves faites (QA 008) : route `app/api/auth/[...all]/route.ts` ouverte → C-16 rouge (200 au lieu de 404) ; titre de l'étape 1 limité à `max-w-[3ch]` → C-19 rouge (mots coupés listés) ; gestionnaire du collage retiré → C-12 rouge (champ vide) ; Chromium téléphone et WebKit ordinateur. Tout annulé, site reconstruit. Contre-épreuve (QA BUG-020) : ancien style `text-[1.5em] tracking-[0.3em]` → C-19 bis rouge sur les 4 projets (60 à 62 px de défilement) ; annulé.
 
 Non couvert : appareil du porteur (Android, ordinateur) ; lecteur d'écran réel (annonce du titre et du message « nouveau code ») ; police système au maximum sur un vrai téléphone (simulée à 200 %) ; arrivée d'un vrai e-mail (ticket 012) ; lecture de l'adresse IP derrière le relais de Render (ticket 028) ; job e2e de la CI avec son service PostgreSQL (vérifié seulement à la PR).
 
@@ -1280,7 +1281,38 @@ Fichiers : `apps/web/src/auth-code/whatsapp-code-flow.test.ts` (parcours sans ba
 | T027a-08 | interrupteur (CA8) | `CLIENT_ACCOUNT_VISIBLE` éteint par défaut → `/connexion` 404 ; l'action le relit | unitaire + e2e |
 | T027a-09 | écran (CA2, CA6) | « +212 » écrit, numéro vide, invalide, double appui (un seul code), hors ligne, clavier seul, arabe et numéro étranger, axe aux deux temps, 320 px à 200 % | e2e (4 projets) |
 
-Non couvert : vrai envoi par Meta (027-z) ; téléphone Android du porteur ; lecteur d'écran réel ; relecture native de l'arabe ; code de P1 à 320 px et 200 % : BUG-020 (test désactivé dans `pro-connexion.spec.ts`). Le champ du code de C6 est désormais testé (défilement mesuré, point collé au numéro).
+Non couvert : vrai envoi par Meta (027-z) ; téléphone Android du porteur ; lecteur d'écran réel ; relecture native de l'arabe ; code de P1 à 320 px et 200 % : BUG-020, corrigé (test réactivé, voir C-19 bis). Le champ du code de C6 est désormais testé (défilement mesuré, point collé au numéro).
+
+### C7 « Mes rendez-vous » et C4 depuis C7 (ticket 027-b)
+Commandes : `pnpm --filter @rdv/db test client-account.int.test.ts` ; `pnpm --filter @rdv/web test mes-rendez-vous` ; e2e `mes-rendez-vous` (deuxième serveur, `@client-account-on`) et non-régression de C4 : `votre-rendez-vous rejoindre-la-visio compte-client-connexion`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027b-01 | isolation (CA4) | A ne voit rien de B : liste, `findAppointment`, `applyReply` (NOT_FOUND, statut inchangé), `createJoinVideoLink` (null, **aucun lien créé**) ; fiche reliée d'un autre numéro ou compte sans numéro prouvé → rien ; numéro changé → l'ancienne fiche disparaît ; pro en suppression → disparaît | intégration (QA : cas « fiche reliée sans numéro prouvé » ajouté ; contre-épreuves : filtre du numéro retiré → 3 échecs ; filtre suppression retiré → 1 ; `applyReply` sans `findAppointment` → 2) |
+| T027b-02 | gardes des actions | interrupteur éteint → 404 sans lecture ; sans session → C6 `?retour=` ; `forClientAccount` avec l'utilisateur de la session et l'id lié (jamais un champ du formulaire) ; réponse inconnue → rien ; `VIDEO_VISIBLE` éteint → aucun lien | unitaire (QA, `actions.test.ts` ; contre-épreuves : interrupteur retiré de la garde → 1 échec ; garde retirée des actions → 4) |
+| T027b-03 | listes | « À venir » = fin après maintenant, annulés compris, du plus proche ; « Passés » du plus récent, 20 par 20 (`?n=`), focus sur la 21ᵉ ligne ; 100 rendez-vous chez 5 pros | intégration + e2e (contre-épreuves : « à venir » par le début → 1 échec ; annulés exclus → 1) |
+| T027b-04 | lignes (CA2) | statut de C4 ; annulé barré, « Annulé » jamais barré ; « Visio ouverte » seulement pendant la fenêtre, jamais annulé ni sur place ; fuseau dit une fois ; nom lu complet | unitaire + e2e |
+| T027b-05 | C4 depuis C7 (CA3) | thème du pro (A, B, C), mêmes actions que `/rdv/{jeton}`, autre client → 404, id mal formé → 404 | e2e |
+| T027b-06 | disposition | arabe, 320 et 1280 px, police à 200 %, axe | e2e (contre-épreuve : colonne étroite et `overflow-wrap` retirés → 4 échecs) |
+
+Non couvert : état « erreur de lecture » de C7 en e2e ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
+
+### C6 par e-mail, C7 sans numéro, ajout du numéro, `attachProvenPhone` (ticket 027-d)
+Commandes : `pnpm --filter @rdv/web test attach-proven-phone` (unitaire et intégration) ; `pnpm --filter @rdv/integrations test fake-whatsapp-client` ; e2e `compte-client mes-rendez-vous pro-connexion` (deuxième serveur, `@client-account-on`). Échecs d'envoi simulés de bout en bout par un fichier `<chiffres>.fail` dans `FAKE_WHATSAPP_OUTBOX_DIR` (tests seulement, jamais posé en recette ni en production).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027d-01 | bascule WhatsApp ↔ e-mail (CA1) | un seul formulaire visible, sans rechargement, focus dans le champ, `aria-live`, saisie gardée, `?moyen=email` ; sans JavaScript : lien vers `?moyen=email`, retour gardé | e2e |
+| T027d-02 | code par e-mail (CA2) | majuscules → minuscules, compte créé, adresse existante → même compte, arrivée sur C7 | intégration + e2e |
+| T027d-03 | aucun rattachement par l'adresse (CA3) | fiche du numéro invisible tant que le numéro n'est pas prouvé | intégration + e2e |
+| T027d-04 | « déjà pris » (CA5, CA6) | prouvé par un autre `User` → `PHONE_TAKEN`, aucun code, aucun `WA_AUTH` ; déclaré par un pro → ne bloque pas ; refus `PHONE_NUMBER_EXIST` après le code → `PHONE_TAKEN`, rien modifié ; sans session → refus | unitaire + intégration (contre-épreuves QA : contrôle retiré → 3 échecs ; contrôle avant les limites → 4 ; correspondance `PHONE_NUMBER_EXIST` retirée → 1) |
+| T027d-05 | ordre des limites | IP 15 min, IP 24 h, numéro 15 min, numéro 24 h, part étranger, plafond général, puis « pris », puis envoi | unitaire |
+| T027d-06 | encadrés vers l'e-mail | « pas de WhatsApp », « envoi suspendu », « Le code n'arrive pas ? » → formulaire e-mail, fr et ar | e2e |
+| T027d-07 | compte qui a déjà un numéro prouvé | onglet resté ouvert sur le sous-écran → aucun code envoyé, retour à C7 | e2e `test.fixme` (revue + QA 027-d : **échoue** aujourd'hui) |
+| T027d-08 | disposition | C6 e-mail, C7 sans numéro, sous-écran : 320 px à 200 %, fr et ar, axe | e2e |
+| T027d-09 | faux WhatsApp | `.fail` ne vise que ce numéro ; genre inconnu ou hérité (`constructor`) ignoré | unitaire (contre-épreuve QA : `in` remis → 1 échec) |
+
+Non couvert : appareil réel, navigateur intégré de WhatsApp, TalkBack et VoiceOver ; relecture native de l'arabe.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

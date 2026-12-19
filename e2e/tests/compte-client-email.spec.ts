@@ -358,6 +358,29 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
     expect(whatsAppMessagesTo(phone)).toEqual([]);
   });
 
+  // Revue + QA du 2026-12-19 : l'action du sous-écran ne refait pas le contrôle « numéro déjà prouvé » de la page.
+  // Un second onglet resté ouvert sur le sous-écran change alors le numéro prouvé du compte (hors V1, ADR 005).
+  test("revue + QA 027-d : compte qui a déjà un numéro prouvé, onglet resté ouvert → aucun code envoyé", async ({
+    page,
+  }) => {
+    const first = uniqueMobile();
+    const second = uniqueMobile();
+    await signInByEmail(page);
+    const staleTab = await page.context().newPage();
+    await useOwnClientIp(staleTab);
+    await staleTab.goto(ADD_PHONE_PATH);
+
+    await page.goto(ADD_PHONE_PATH);
+    await requestWhatsAppCode(page, first);
+    await page.getByLabel(TEXT.fr.codeLabel).fill(await readWhatsAppCode(first));
+    await page.getByRole("button", { name: TEXT.fr.submit }).click();
+    await expect(page).toHaveURL(/\/mes-rendez-vous\?fait=numero$/);
+
+    await requestWhatsAppCode(staleTab, second);
+    await expect(staleTab).toHaveURL(/\/mes-rendez-vous$/);
+    expect(whatsAppMessagesTo(second)).toEqual([]);
+  });
+
   test("sans session : le sous-écran renvoie à C6, puis y revient", async ({ page }) => {
     await page.goto(ADD_PHONE_PATH);
     await expect(page).toHaveURL(`${CLIENT_LOGIN_PATH}?retour=${encodeURIComponent(ADD_PHONE_PATH)}`);

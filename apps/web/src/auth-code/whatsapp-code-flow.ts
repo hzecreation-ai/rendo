@@ -166,6 +166,19 @@ export async function checkSendLimits(
   clientIp: string,
   services: Pick<WhatsAppCodeServices, "consumeRateLimit" | "dailyCap" | "logCapAlert">,
 ): Promise<"tooManyRequests" | "codesPaused" | null> {
+  return (await checkRequestLimits(phoneE164, clientIp, services)) ?? consumeDailyCaps(phoneE164, services);
+}
+
+/**
+ * Première moitié de `checkSendLimits` : limites par adresse IP et par numéro (15 min, puis 24 h). Séparée pour
+ * qu'un écran puisse placer un refus à lui (« numéro déjà pris », ticket 027-d) entre elles et les plafonds : ce
+ * refus ne consomme alors rien des plafonds, puisque le premier refus arrête la suite.
+ */
+export async function checkRequestLimits(
+  phoneE164: string,
+  clientIp: string,
+  services: Pick<WhatsAppCodeServices, "consumeRateLimit">,
+): Promise<"tooManyRequests" | null> {
   const rules = WHATSAPP_CODE_RATE_LIMITS;
   for (const [rule, subject] of [
     [rules.sendCodePerIp, clientIp],
@@ -175,6 +188,14 @@ export async function checkSendLimits(
   ] as const) {
     if (!(await services.consumeRateLimit(rule, subject)).isAllowed) return "tooManyRequests";
   }
+  return null;
+}
+
+/** Seconde moitié de `checkSendLimits` : part « étranger », puis plafond général (et son alerte). */
+export async function consumeDailyCaps(
+  phoneE164: string,
+  services: Pick<WhatsAppCodeServices, "consumeRateLimit" | "dailyCap" | "logCapAlert">,
+): Promise<"codesPaused" | null> {
   if (!isMoroccanE164(phoneE164)) {
     const foreign = await services.consumeRateLimit(
       WA_AUTH_FOREIGN_DAILY_CAP_RULE,
