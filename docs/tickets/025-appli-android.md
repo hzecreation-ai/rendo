@@ -1,6 +1,6 @@
 # Ticket 025 — Appli Android : projet, lien vérifié avec le site, fabrication signée
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #90)
 - **Taille** : M
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
