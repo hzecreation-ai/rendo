@@ -1,6 +1,6 @@
 # Ticket 027-c — Le client supprime son compte (depuis « Mes rendez-vous », écran C7)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -70,13 +70,81 @@ Aucune.
 - 2026-12-15, PO (décision 34 du porteur) : après la suppression, l'adresse e-mail et le numéro du client sont **libérés** : un nouveau code (WhatsApp ou e-mail) crée un compte neuf (S-027). La confirmation dit « votre compte et vos moyens de connexion sont effacés », sans détailler.
 - 2026-12-19, PO (maquette C7 ; avis `docs/revues/2026-12-19-maquettes-etape-9-po.md`, question 6) : vérifié que les rappels continuent après la suppression (ils partent vers le numéro de la réservation ; CA2 ne touche ni aux rendez-vous ni aux messages). La confirmation le dit, en annonçant l'envoi et non la réception (S-073). Textes exacts fixés ci-dessus.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Fait en parallèle du 027-b (C7), sur une branche partie du 027-a. Pour ne pas toucher à la page C7 du 027-b, le point
+d'entrée est un composant prêt à brancher (voir « À brancher au merge du 027-b »). BUG-019 est corrigé dans la même
+branche (sa fiche).
+
+- **Base** (`deleteClientAccount`, `@rdv/db`) : une transaction, verrou sur le `User` (`FOR UPDATE`). Fiches `Client`
+  du compte détachées chez tous les professionnels ; aucun rendez-vous, aucun rappel touché, aucun message créé
+  (CA2). Compte seulement client : codes en attente effacés (adresse en clair, numéro par son empreinte, BUG-019,
+  `change-email-otp-<id>:`), puis le `User` (sessions, `Account`, abonnements en cascade). Compte qui porte un
+  `Professional` : `User`, sessions et codes gardés, fiches seulement détachées (décision du 2026-12-15).
+  Issue `DELETED` / `DETACHED` / `GONE` (compte déjà parti : second envoi, même suite qu'une réussite).
+- **Action** `deleteClientAccountAction` : interrupteur relu (sinon « introuvable »), compte pris dans la session
+  (CA4), sans session → C6 avec retour sur C7 ; réussite → cookies de session effacés (sauf `DETACHED`, la session
+  sert aussi à l'espace pro) puis `/compte-supprime` (redirection qui remplace l'historique) ; échec →
+  `clientAppointments.error.deleteFailed`, rien d'effacé.
+- **Encadré** `DeleteClientAccountControls` (sur le modèle de P11, ticket 036) : bouton à contour framboise, encadré
+  avec la question (focus), trois lignes, « Oui » plein framboise et « Non » ; Échap et « Non » rendent le focus au
+  bouton ; `aria-busy` et `deleting` pendant l'envoi ; hors ligne : rien ne part, erreur `role="alert"` ; sans
+  JavaScript : lien `?supprimer`, formulaire ordinaire. Mise en forme par le conteneur `@container/c7` du 027-b.
+- **Page** `/compte-supprime` (identité du produit, titre qui prend le focus, aucun bouton, pas d'indexation,
+  « introuvable » si l'interrupteur est éteint) ; `compte-supprime` ajouté aux mots réservés des liens.
+- **Partagé** : l'effacement des cookies de session de P11 est sorti dans `auth/session-cookies.ts`
+  (`clearAuthCookies`), utilisé par P11 et C7 (pas de changement de comportement pour P11).
+
+### À brancher au merge du 027-b
+1. Dans `apps/web/src/app/(app)/(produit)/mes-rendez-vous/page.tsx`, remplacer le commentaire
+   `{/* Ticket 027-c : bouton à contour « Supprimer mon compte » ici. */}` (fin de `AccountSection`) par
+   `<DeleteClientAccountSection pagePath={pagePath} searchParams={query} />` (import depuis
+   `../../../../client-account-deletion/delete-client-account-section`), en le passant à `AccountSection` par une
+   propriété (`deleteSection: ReactNode`), comme fait sur la branche d'essai.
+2. Fichiers `packages/i18n/src/messages/{fr,ar}/clientAppointments.json` créés des deux côtés (conflit « add/add ») :
+   garder les clés des deux (les nôtres : `deleteAccount`, `deleteConfirm.*`, `deleting`, `error.deleteFailed`).
+3. Dans `e2e/tests/supprimer-compte-client.spec.ts`, retirer `.fixme` de `test.describe.fixme("supprimer son compte
+   depuis C7 …")`.
+
+Vérifié avant le merge sur une branche d'essai locale (027-c + 027-b, branchement ci-dessus), supprimée ensuite :
+les 6 tests C7 × 4 navigateurs verts, avec `compte-client-connexion` et `supprimer-son-compte` (171 réussis).
 
 ### Fichiers modifiés
+- `packages/db/src/client-account-deletion.ts` (+ `.int.test.ts`), `packages/db/src/index.ts`, `index.test.ts`
+- `packages/db/src/verification-identifier.ts` (déplacé depuis `apps/web/src/auth/`, + test), `account-erasure.ts`,
+  `account-deletion.int.test.ts` (BUG-019)
+- `apps/web/src/client-account-deletion/` : `delete-client-account-flow.ts` (+ test), `-action.ts`, `-controls.tsx`,
+  `-section.tsx`
+- `apps/web/src/app/(app)/(produit)/compte-supprime/page.tsx`
+- `apps/web/src/auth/session-cookies.ts`, `apps/web/src/app/(app)/pro/(espace)/reglages/compte/actions.ts`,
+  `apps/web/src/auth/auth.ts`, `apps/web/src/auth-code/whatsapp-code.int.test.ts` (import déplacé)
+- `apps/jobs/src/erase-deleted-accounts.ts`, `render.yaml` (bloc en attente de la tâche planifiée)
+- `packages/domain/src/professional/slug.ts` (+ test)
+- `packages/i18n/src/messages/{fr,ar}/clientAppointments.json`, `clientAccount.json`, `index.ts`
+- `e2e/tests/supprimer-compte-client.spec.ts`, `e2e/tests/captures-027c.spec.ts`
 
 ### Comment tester
+- `pnpm --filter @rdv/db test client-account-deletion.int.test.ts` (transaction, 10 professionnels, compte neuf
+  relié de nouveau, double envoi simultané, compte pro gardé, panne de la base : rien de changé).
+- `pnpm --filter @rdv/web test delete-client-account-flow.test.ts`.
+- `E2E_PORT=3781 pnpm test:e2e supprimer-compte-client` (page d'après fr/ar, axe, 320 px à 200 %, 404 interrupteur
+  éteint ; parcours C7 après le branchement).
+- Captures : `docs/captures/027-c/` (non versionné) : bouton, encadré, erreur hors ligne, « Suppression… », page
+  d'après ; fr et ar, téléphone, ordinateur, 320 px à 200 %. Faites sur la branche d'essai (C7 du 027-b).
 
 ### Points d'attention pour la revue
+- `verificationIdentifierHasher` passe de `apps/web` à `@rdv/db` : la tâche planifiée (effacement du compte pro) doit
+  calculer la même empreinte, et `apps/jobs` ne peut pas importer `apps/web`. La clé reste donnée par l'appelant.
+  Conséquence : la tâche planifiée a besoin de `BETTER_AUTH_SECRET` (ajouté au bloc commenté de `render.yaml`, par
+  `fromService`) ; sans elle, en production, l'effacement échoue à chaque passage (règle « refus en production »).
+- Compte qui porte un espace pro (cas du 040, pas encore possible) : les fiches sont détachées mais seront **reliées
+  de nouveau** à la prochaine session par `syncClientAccountLinks` (même numéro prouvé). Limite à trancher avec 040
+  (architecte) ; la page d'après dit « Votre compte est supprimé » à ce professionnel (l'encadré ne change pas,
+  critère 16).
+- Non fait, faute de texte fixé par le PO : la phrase pour le compte client sur `/suppression-compte` (place prévue
+  par la maquette `suppression-compte.md`) et les places « compte client » de la page « Confidentialité » (037).
+- Arabe à faire relire par une personne de langue maternelle (fiche).
+- Non vérifié sur l'appareil de test (téléphone du porteur).
 
 ## Revue + QA (JJ/MM/AAAA)
 

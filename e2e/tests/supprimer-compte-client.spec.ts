@@ -187,7 +187,7 @@ test.describe.fixme("supprimer son compte depuis C7 @client-account-on", () => {
     await page.getByRole("link", { name: FR.trigger }).click();
     await page.context().setOffline(true);
     await page.getByRole("button", { name: FR.yes }).click();
-    await expect(page.getByRole("alert")).toHaveText(FR.failed);
+    await expect(page.locator("[data-client-delete-confirm]").getByRole("alert")).toHaveText(FR.failed);
     expect(storedState(phone).users).toBe(1);
     await page.context().setOffline(false);
     await page.getByRole("button", { name: FR.yes }).click();
