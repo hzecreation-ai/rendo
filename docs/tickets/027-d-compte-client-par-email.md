@@ -1,6 +1,6 @@
 # Ticket 027-d — Le client crée son compte par e-mail (C6) et ajoute son numéro depuis C7
 
-- **Statut** : à corriger (revue + QA du 19/12/2026)
+- **Statut** : en revue (corrections de la revue + QA faites)
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -135,6 +135,14 @@ Branche `feature/027-d-compte-client-email`, partie de `feature/027-b` (PR #97).
 - **Fusion avec 027-c et 027-e** : conflits simples à régler à la main dans `clientAccount.json` (fr, ar), `messages/index.ts`, `packages/db/src/index.test.ts` et `mes-rendez-vous/page.tsx`. Ce ticket n'importe pas `verification-identifier`, que le 027-c déplace.
 - **Compte client par e-mail qui ouvre `/pro/connexion`** : son adresse étant prouvée, `isClientOnlyAccount` vaut faux, et il est envoyé sur P2 comme un professionnel qui commence. C'est la règle du 027-a, inchangée ; à confirmer avec l'architecte.
 - **Non vérifié** : appareil de test (Android, navigateur intégré de WhatsApp), TalkBack et VoiceOver. L'arabe reste à faire relire.
+
+### Corrections après la revue + QA (19/12/2026, branche `qa/027-d`)
+- **B1** : `ajouter-numero/actions.ts` refait le contrôle de la page avant tout envoi. Si le compte a déjà un numéro prouvé (`forClientAccount(…).getAccountSummary().provenPhoneE164`), il est redirigé vers C7, sans code ni compteur consommé. Le test e2e « revue + QA 027-d : … onglet resté ouvert … » est réactivé et passe.
+- **m1** : `checkSendLimits` est coupée en deux, `checkRequestLimits` (IP, numéro) puis `consumeDailyCaps` (part « étranger », plafond général). L'ordre et le comportement de C6 ne changent pas. `attachProvenPhone` suit maintenant l'ordre limites IP et numéro → « déjà pris » → plafonds → envoi. Un numéro pris ne consomme donc rien des plafonds. Test unitaire ajouté, pour un numéro marocain et un numéro étranger ; le test d'ordre est mis à jour.
+- **m3** : la capture « pas de WhatsApp » attend l'encadré (texte du PO) et l'absence de bouton occupé. Les captures ont été refaites dans `docs/captures/027-d/` du worktree `qa/027-d`.
+- **m5** : nouvelle fonction `createClientEmailLoginServices(deps, returnPath)` dans `auth/login-services.ts`. L'action `clientEmailLoginAction` et le test d'intégration l'utilisent tous les deux. Cas ajouté : un `?retour=` client sûr est suivi ; un retour vers `/pro/…`, vers un autre site ou une valeur qui n'est pas du texte mène à C7.
+- Le commentaire de `isClientOnlyAccount` (`auth/paths.ts`) couvre maintenant le compte client ouvert par e-mail.
+- `pnpm check` : vert (web 1004, db 310, domain 563, integrations 166, i18n 215, jobs 48, racine 94 ; build compris). E2E `compte-client mes-rendez-vous pro-connexion` (`E2E_PORT=3811`) : 285 réussis, 3 sautés (déjà sautés avant le ticket).
 
 ## Revue + QA (19/12/2026)
 

@@ -2,7 +2,8 @@ import { WHATSAPP_CODE_RATE_LIMITS } from "@rdv/domain";
 import {
   type WhatsAppCodeDriver,
   type WhatsAppCodeServices,
-  checkSendLimits,
+  checkRequestLimits,
+  consumeDailyCaps,
   sendErrorOf,
 } from "./whatsapp-code-flow";
 
@@ -82,10 +83,14 @@ export async function attachProvenPhone(
   services: AttachProvenPhoneServices,
 ): Promise<AttachProvenPhoneResult> {
   if (request.step === "send") {
-    const limitError = await checkSendLimits(request.phoneE164, request.clientIp, services);
+    // Limites par adresse IP et par numéro d'abord (rien à deviner), puis « déjà pris », puis les plafonds : un
+    // numéro pris ne consomme rien des plafonds (le premier refus arrête la suite, décision de l'architecte).
+    const limitError = await checkRequestLimits(request.phoneE164, request.clientIp, services);
     if (limitError) return refused(SEND_ERRORS[limitError]);
     const owner = await services.findProvenPhoneOwnerId(request.phoneE164);
     if (owner !== null && owner !== request.userId) return refused("PHONE_TAKEN");
+    const capError = await consumeDailyCaps(request.phoneE164, services);
+    if (capError) return refused(SEND_ERRORS[capError]);
     try {
       await services.sendCode(request.phoneE164);
     } catch (error) {

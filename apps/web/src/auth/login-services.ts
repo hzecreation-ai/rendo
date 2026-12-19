@@ -3,6 +3,7 @@ import type { AppLocale } from "@rdv/i18n";
 import type { EmailSender } from "@rdv/integrations";
 import { isAPIError } from "better-auth/api";
 import { type Auth, DELETION_IN_PROGRESS_CODE } from "./auth";
+import { clientArrivalPath } from "./client-return-path";
 import { buildLoginCodeEmail } from "./login-code-email";
 import type { LoginServices, SignInResult } from "./login-flow";
 import { professionalHomePath } from "./paths";
@@ -54,4 +55,16 @@ export function createLoginServices(deps: LoginServiceDependencies): LoginServic
 
     homePathFor: (userId) => professionalHomePath(deps.db, userId),
   };
+}
+
+/**
+ * Services de C6 par e-mail (ticket 027-d, CA2) : ceux de P1, seule l'arrivée change. `returnPath` est le
+ * `?retour=` reçu tel quel (non vérifié) : un chemin client sûr, sinon C7 ; jamais l'espace professionnel.
+ */
+export function createClientEmailLoginServices(
+  deps: LoginServiceDependencies,
+  returnPath: unknown,
+): LoginServices {
+  const arrivalPath = clientArrivalPath(returnPath);
+  return { ...createLoginServices(deps), homePathFor: async () => arrivalPath };
 }

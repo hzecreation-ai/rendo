@@ -360,7 +360,7 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
 
   // Revue + QA du 2026-12-19 : l'action du sous-écran ne refait pas le contrôle « numéro déjà prouvé » de la page.
   // Un second onglet resté ouvert sur le sous-écran change alors le numéro prouvé du compte (hors V1, ADR 005).
-  test.fixme("revue + QA 027-d : compte qui a déjà un numéro prouvé, onglet resté ouvert → aucun code envoyé", async ({
+  test("revue + QA 027-d : compte qui a déjà un numéro prouvé, onglet resté ouvert → aucun code envoyé", async ({
     page,
   }) => {
     const first = uniqueMobile();

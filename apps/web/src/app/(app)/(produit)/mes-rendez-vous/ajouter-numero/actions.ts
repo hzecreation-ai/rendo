@@ -1,6 +1,6 @@
 "use server";
 
-import { getDb } from "@rdv/db";
+import { forClientAccount, getDb } from "@rdv/db";
 import {
   CLIENT_PHONE_INPUT_MAX_LENGTH,
   formatClientPhone,
@@ -19,6 +19,7 @@ import {
   runCodeStep,
   sanitizeWhatsAppCodeState,
 } from "../../../../../auth-code/whatsapp-code-flow";
+import { CLIENT_HOME_PATH } from "../../../../../auth/paths";
 import { getAuth } from "../../../../../auth/server";
 import {
   CLIENT_ADD_PHONE_PATH,
@@ -46,6 +47,10 @@ export async function addClientPhoneAction(
   formData: FormData,
 ): Promise<WhatsAppCodeFormState> {
   const user = await requireClientAccountUser(CLIENT_ADD_PHONE_PATH);
+  // Même contrôle que la page, refait ici : un onglet resté ouvert (ou un appel direct de l'action) ne doit jamais
+  // remplacer un numéro déjà prouvé (changer de numéro est hors V1 pour le client, ADR 005). Aucun envoi.
+  const account = await forClientAccount(getDb(), user.id).getAccountSummary();
+  if (account.provenPhoneE164) redirect(CLIENT_HOME_PATH);
   const requestHeaders = await headers();
   const requestLocale = await getLocale();
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;

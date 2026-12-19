@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Auth, createAuth, issuePhoneLoginCode } from "../auth/auth";
 import { CLIENT_HOME_PATH } from "../auth/paths";
 import { INITIAL_LOGIN_STATE, type LoginFormState, runLoginStep } from "../auth/login-flow";
-import { createLoginServices } from "../auth/login-services";
+import { createClientEmailLoginServices } from "../auth/login-services";
 import { attachProvenPhone } from "./attach-proven-phone";
 import { createAttachProvenPhoneServices } from "./attach-proven-phone-services";
 
@@ -51,28 +51,29 @@ function whatsAppCodeFrom(whatsApp: FakeWhatsAppClient, phone: string): string {
 }
 
 /**
- * Services de C6 par e-mail, comme l'action `clientEmailLoginAction` : ceux de P1 (ticket 008), arrivée sur C7.
+ * Services de C6 par e-mail, ceux de l'action `clientEmailLoginAction` (même fonction) ; `returnPath` est le
+ * `?retour=` reçu par l'action.
  */
-function emailLoginServices(emailSender: FakeEmailSender) {
-  return {
-    ...createLoginServices({
+function emailLoginServices(emailSender: FakeEmailSender, returnPath?: unknown) {
+  return createClientEmailLoginServices(
+    {
       auth,
       db,
       emailSender,
       locale: "fr",
       requestHeaders: new Headers(),
       rateLimitHashKey: "test-rate-limit-key",
-    }),
-    homePathFor: async () => CLIENT_HOME_PATH,
-  };
+    },
+    returnPath,
+  );
 }
 
 /**
  * Le parcours complet de C6 par e-mail (adresse, code) ; rend l'état final ou l'adresse d'arrivée.
  */
-async function runEmailLogin(email: string) {
+async function runEmailLogin(email: string, returnPath?: unknown) {
   const emailSender = new FakeEmailSender({ log: () => {} });
-  const services = emailLoginServices(emailSender);
+  const services = emailLoginServices(emailSender, returnPath);
   const clientIp = randomUUID();
   const sent = await runLoginStep(
     INITIAL_LOGIN_STATE,
@@ -129,6 +130,20 @@ describe("C6 par e-mail (ticket 027-d, CA2 et CA3)", () => {
     });
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     expect(user).toMatchObject({ emailVerified: true, phoneNumber: null });
+  });
+
+  it("arrivée : le `?retour=` client sûr est suivi ; un retour vers l'espace pro ou un autre site mène à C7", async () => {
+    const appointmentPath = `${CLIENT_HOME_PATH}/${randomUUID()}`;
+    expect(await runEmailLogin(uniqueEmail(), appointmentPath)).toEqual({
+      kind: "redirect",
+      path: appointmentPath,
+    });
+    for (const unsafe of ["/pro/agenda", "https://exemple.org/mes-rendez-vous", "//exemple.org", 42]) {
+      expect(await runEmailLogin(uniqueEmail(), unsafe)).toEqual({
+        kind: "redirect",
+        path: CLIENT_HOME_PATH,
+      });
+    }
   });
 
   it("une adresse qui appartient déjà à un compte (professionnel) ouvre ce compte, et mène à C7", async () => {

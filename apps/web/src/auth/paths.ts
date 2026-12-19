@@ -87,6 +87,12 @@ export const IS_PRO_PHONE_PROOF_REQUIRED = false;
  * Compte **seulement client** (ticket 027-a, CA4) : ouvert par un code WhatsApp, sans adresse prouvée ni espace
  * professionnel. Il n'entre dans aucune page `/pro/…` : la garde le renvoie à P1, qui lui montre le formulaire (une
  * connexion par e-mail y ouvre un autre compte ; les deux usages restent séparés, fiche 027).
+ *
+ * Un compte client ouvert **par e-mail** sur C6 (ticket 027-d) n'est pas « seulement client » au sens de cette
+ * fonction : son adresse est prouvée. S'il ouvre `/pro/…`, il est traité comme un professionnel qui commence et
+ * mène à P2, exactement comme la même personne qui saisirait cette adresse sur P1 (une adresse = un compte,
+ * décision 33 et ADR 005). Il n'y gagne rien : P2 ne crée qu'un profil sur son propre compte. Pas d'écran
+ * intermédiaire pour l'instant (question d'usage ouverte à l'architecte et au PO, revue + QA du 027-d).
  */
 export function isClientOnlyAccount(account: ProAccount): boolean {
   return !account.hasProvenEmail && account.professional === null;

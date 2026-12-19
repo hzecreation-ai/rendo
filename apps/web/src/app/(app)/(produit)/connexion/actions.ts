@@ -26,7 +26,7 @@ import {
   runLoginStep,
   sanitizeLoginState,
 } from "../../../../auth/login-flow";
-import { createLoginServices } from "../../../../auth/login-services";
+import { createClientEmailLoginServices } from "../../../../auth/login-services";
 import { getAuth, getEmailSender } from "../../../../auth/server";
 import { clientIpFrom } from "../../../../server/client-ip";
 import { isClientAccountVisible } from "../../../../server/feature-flags";
@@ -93,7 +93,6 @@ export async function clientEmailLoginAction(
   const requestHeaders = await headers();
   const requestLocale = await getLocale();
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
-  const arrivalPath = clientArrivalPath(formData.get(CLIENT_RETURN_PARAM));
 
   const outcome = await runLoginStep(
     sanitizeLoginState(previous),
@@ -103,17 +102,17 @@ export async function clientEmailLoginAction(
       code: formText(formData, "code", 32),
       clientIp: clientIpFrom(requestHeaders),
     },
-    {
-      ...createLoginServices({
+    createClientEmailLoginServices(
+      {
         auth: getAuth(),
         db: getDb(),
         emailSender: getEmailSender(),
         locale,
         requestHeaders: new Headers(requestHeaders),
         rateLimitHashKey: rateLimitHashKey(process.env),
-      }),
-      homePathFor: async () => arrivalPath,
-    },
+      },
+      formData.get(CLIENT_RETURN_PARAM),
+    ),
   );
 
   if (outcome.kind === "redirect") redirect(outcome.path);
