@@ -1328,7 +1328,19 @@ Commandes : `pnpm --filter @rdv/db test client-account-deletion.int.test.ts acco
 | T027c-06 | page `/compte-supprime` | identité du produit, titre focalisé, aucun bouton ni lien dans `main`, axe, fr/ar, 320 px à 200 % ; interrupteur éteint → 404 ; mot réservé | e2e + unitaire |
 | TBUG019-01 | empreinte | même valeur qu'au 027-a (valeur figée) ; codes `phone-number-otp-`/`-reset-` du numéro prouvé et déclaré effacés, un autre numéro gardé ; code réellement rangé par Better Auth effacé avec le compte client | unitaire + intégration (QA : valeur figée et test Better Auth ajoutés ; contre-épreuves : numéro cherché en clair → 3 échecs ; clé changée → 1) |
 
-Non couvert : effacement planifié sans `BETTER_AUTH_SECRET` (BUG-022) ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
+Non couvert : appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
+
+**Tâche planifiée sans `BETTER_AUTH_SECRET` (BUG-022, 19/12/2026).** Fichier : `apps/jobs/src/job-environment.test.ts`. Commande : `pnpm --filter @rdv/jobs test job-environment.test.ts`. Essai à la main (depuis `apps/jobs`, base injoignable volontaire pour prouver qu'elle n'est pas ouverte) : `BETTER_AUTH_SECRET= DATABASE_URL=postgresql://x:y@127.0.0.1:1/none node scripts/run-job.mjs scheduled`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TBUG022-01 | variable absente, vide ou faite d'espaces | `MissingEnvironmentVariableError` qui nomme `BETTER_AUTH_SECRET`, jamais sa valeur ; `NODE_ENV=development` ne dispense pas | unitaire (QA, contre-épreuves : `trim()` retiré → 1 échec ; `scheduled` sans variable obligatoire → 5 échecs) |
+| TBUG022-02 | refus avant tout travail | `runJob("scheduled")` refuse sans appeler la tâche ; à la main : un seul message, code de sortie 1, aucune erreur Prisma (base jamais ouverte) | unitaire + essai à la main (QA, contre-épreuve : appel de `assertJobEnvironment` retiré → 1 échec) |
+| TBUG022-03 | tâches à la main | `send-reminders` et `daily-purge` sans la variable : pas de refus (aucune ne calcule d'empreinte) | unitaire + essai à la main |
+| TBUG022-04 | espion de `JOBS.scheduled` | retiré après le test (`vi.restoreAllMocks`) | unitaire (QA, contre-épreuve : `restoreAllMocks` retiré → 1 échec) |
+| TBUG022-05 | secret jamais au journal | passage avec une valeur repère et une base injoignable : la valeur n'apparaît nulle part | essai à la main (QA) |
+
+Non couvert (BUG-022) : vrai passage sur Render (tâche planifiée pas encore active).
 
 ### 7.51 Numéro sans WhatsApp signalé après l'envoi du code (ticket 027-f) — décision 17.7 ; architecture 8.1, 9.3 ; avis de l'architecte du 2026-12-19 (partie 2) ; maquette `c6-compte-client.md` (4g, 4h)
 Commandes : `pnpm --filter @rdv/domain test auth-code-delivery` ; `pnpm --filter @rdv/db test auth-code-message` ; `pnpm --filter @rdv/web test whatsapp-code` ; `pnpm --filter @rdv/web test delivery-polling` ; `pnpm --filter @rdv/web test connexion/actions.test` ; `pnpm --filter @rdv/jobs test daily-purge` ; e2e `numero-sans-whatsapp` (deuxième serveur, `@client-account-on`) et non-régression `compte-client-connexion etat-des-rappels`. Le statut de Meta arrive par le **vrai** webhook, signé avec la clé de test `WHATSAPP_APP_SECRET` posée dans `e2e/playwright.config.ts` (aucune route de test dans le site).
