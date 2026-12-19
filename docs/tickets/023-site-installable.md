@@ -46,7 +46,7 @@ Fixés par le PO le 2026-12-19 (`docs/revues/2026-12-19-maquettes-etape-8-po.md`
 | `manifest.description` | Vos rendez-vous clients en un seul endroit. | — (manifeste en français seulement) | ☑ 2026-12-19 |
 | `offline.pageTitle` (onglet) | Hors ligne · غير متصل — Rendo | (la même) | ☑ 2026-12-19 |
 | `offline.title` | Pas de connexion internet | لا يوجد اتصال بالإنترنت | ☑ 2026-12-19 |
-| `offline.body` | Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles. | تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحقّقوا من الـ Wi-Fi أو من بيانات الهاتف. | ☑ 2026-12-19 |
+| `offline.body` | Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles. | تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحقّقوا من شبكة Wi-Fi أو من بيانات الهاتف. (modifié à la recette du 19/12/2026 : « الـ » remplacé par « شبكة », voir « Recette PO ») | ☑ 2026-12-19 |
 | `offline.auto` | Elle s'ouvrira toute seule quand la connexion reviendra. | ستُفتح تلقائيًا عند عودة الاتصال. | ☑ 2026-12-19 |
 | `offline.retry` | Réessayer | إعادة المحاولة | ☑ 2026-12-19 |
 | `offline.retrying` | Nouvel essai… | محاولة جديدة… | ☑ 2026-12-19 |
@@ -147,6 +147,25 @@ Mineur :
 - Lecteur d'écran à la main.
 - Textes arabes : **relecture native à faire avant la fusion** (fiche).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves**, à condition d'appliquer avant la PR la correction arabe ci-dessous (une seule valeur de traduction, dans ce ticket ; pas de nouveau ticket).
+Recette **sur dossier** : lecture de la fiche (Réalisation, Revue + QA) et des captures `docs/captures/023/` (téléphone, ordinateur, essai raté fr et ar). **Non vérifié sur l'appareil de test** (installation sur le téléphone Android du porteur, iPhone, onglet « Application » de Chrome).
+
+Ce qui a été vérifié :
+- **Textes exacts** : français et arabe affichés conformes au tableau « Textes exacts » (titre, corps, phrase « Elle s'ouvrira toute seule… », « Réessayer », « Toujours pas de connexion… » / « لا يزال الاتصال مقطوعًا… » dans l'encadré gris). Vouvoiement respecté dans les deux langues (« Vérifiez », « تحقّقوا », « أعيدوا »). Nom « Rendo » et description du manifeste conformes.
+- **Promesse « aucune donnée gardée »** : tenue. Le service worker n'ouvre aucun cache (`caches.keys()` vide, contre-épreuve faite par la QA), la page hors ligne est bâtie à partir des seuls fichiers de traduction et ne contient ni nom, ni rendez-vous, ni donnée d'un client. Rien de personnel ne reste dans le téléphone, ce qui est cohérent avec la partie 5.3 et la page « confidentialité ». Aucun texte visible ne promet davantage (pas de « vos données sont disponibles hors ligne »).
+- **Manifeste absent des pages des clients** (C1 à C7) et des pages communes : vérifié par test et par contre-épreuve de la QA. Le client ne se voit jamais proposer d'installer Rendo : conforme au principe « le client n'installe rien ». Le service worker, lui, s'inscrit aussi chez le client, ce qui est voulu (page hors ligne claire au lieu de l'erreur du navigateur) et sans risque puisqu'il ne garde rien.
+- `/pro/compte-supprime` non relié au manifeste : d'accord (proposer d'installer après une suppression de compte serait déplacé).
+- Icône d'iPhone sur fond crème : conforme à la planche 2c validée le 19/12.
+
+**Mineur arabe tranché (« الـ » seul en fin de ligne avant « Wi-Fi »)** : **reformulation**, pas d'espace insécable. Nouveau texte de `offline.body` (ar) :
+« تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحقّقوا من شبكة Wi-Fi أو من بيانات الهاتف. »
+Raisons : « شبكة Wi-Fi » est la tournure courante au Maroc et en arabe standard ; « شبكة » est un mot entier, donc une coupure de ligne avant « Wi-Fi » reste lisible ; une espace insécable entre un article arabe et un mot latin dépend du moteur d'affichage (sens d'écriture mixte) et reste fragile. À faire par le développeur dans `packages/i18n/src/messages/ar/offline.json`, « Wi-Fi » toujours isolé dans `<bdi>` ; refaire la capture `hors-ligne-telephone.png`. Tableau « Textes exacts » mis à jour.
+
+Réserves (ne bloquent pas la fusion) :
+1. **Relecture native de l'arabe** : réserve générale du projet, à faire avant la publication publique, pas un blocage de ce ticket.
+2. **Essai sur l'appareil** : ajout à l'écran d'accueil du téléphone Android du porteur (nom « Rendo », icône, ouverture en plein écran sur l'agenda, page hors ligne en mode avion) à faire au ticket 025 au plus tard ; iPhone à noter quand un appareil sera emprunté.
+3. Les mineurs techniques de la QA (retrait d'urgence du service worker, réponse 503 dans l'appli Android, script et CSP) relèvent du ticket 025 ou de l'architecte, pas de la recette.
 
 ## PR
