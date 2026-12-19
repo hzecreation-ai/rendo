@@ -87,6 +87,7 @@ Aucune.
   1. **Lien e-mail dans l'encadré 4g** : à la recette, vérifier que « recevez plutôt un code par e-mail » porte bien le lien du 027-d dans les deux cas (refus immédiat et échec après coup signalé par le webhook), en fr et en ar.
   2. **Page « Confidentialité »** : `privacy.retention.4` remplacé par — fr : « Les codes de connexion et la trace de leur envoi, sans votre numéro : les codes sont valables 5 minutes, puis tout est effacé dans les 24 heures. » ; ar : « رموز الدخول وأثر إرسالها، دون رقمكم: الرموز صالحة لمدة 5 دقائق، ثم يُحذف كل شيء خلال 24 ساعة. » (☑ PO ; arabe compris dans la relecture de la décision 55).
   3. **BUG-021** (encadré étroit à 320 px, police à 200 %) corrigé avant d'allumer `CLIENT_ACCOUNT_VISIBLE` : ajouté aux dépendances.
+- 2026-12-19, PO (recette du 027-e, réserve reportée ici) : **e-mail du code d'ajout d'adresse**. Le code envoyé par `attachProvenEmail` (type `change-email`) prend ses propres textes `email.addEmailCode.subject` et `email.addEmailCode.body` au lieu de `email.loginCode` ; textes exacts fr et ar dans la fiche 027-e, « Recette PO (19/12/2026) », partie 2, à recopier ici au moment du code. Test : le faux `EmailSender` reçoit ce sujet pour un ajout d'adresse et `email.loginCode` pour une connexion. Arabe compris dans la relecture de la décision 55. Si le 040-b est rendu visible avant ce ticket, ce changement passe dans le 040-b.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

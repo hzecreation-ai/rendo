@@ -96,6 +96,31 @@ export async function issuePhoneLoginCode(auth: Auth, phoneE164: string): Promis
 }
 
 /**
+ * Code d'ajout d'une adresse (ticket 027-e, `attachProvenEmail`) : le plugin « code par e-mail » remet le code de
+ * `requestEmailChange` à `sendVerificationOTP` ; l'écran l'envoie ensuite lui-même, pour savoir si l'envoi a réussi
+ * (Better Auth avalerait l'erreur). Le code passe par ce contexte propre à l'appel : `issueEmailChangeCode` seule le
+ * reçoit.
+ */
+const emailChangeCodeCapture = new AsyncLocalStorage<{ code?: string }>();
+
+/**
+ * Crée le code qui prouvera `newEmail` (déjà en minuscules) pour la personne connectée (`requestHeaders` porte son
+ * cookie), et le rend **sans l'envoyer**. Le code précédent pour cette adresse est effacé. Rend `null` quand Better
+ * Auth n'a pas créé de code : l'adresse appartient déjà à un compte (il répond « succès » sans rien créer).
+ */
+export async function issueEmailChangeCode(
+  auth: Auth,
+  newEmail: string,
+  requestHeaders: Headers,
+): Promise<string | null> {
+  const holder: { code?: string } = {};
+  await emailChangeCodeCapture.run(holder, () =>
+    auth.api.requestEmailChangeEmailOTP({ body: { newEmail }, headers: requestHeaders }),
+  );
+  return holder.code ?? null;
+}
+
+/**
  * Rattachement des fiches `Client` au numéro prouvé du compte (ticket 027-a, CA3 ; `syncClientAccountLinks`). Ne
  * bloque jamais la connexion : un échec est écrit au journal (sans numéro) et rattrapé à la session suivante.
  */
@@ -196,8 +221,20 @@ export function createAuth(settings: AuthSettings) {
         allowedAttempts: LOGIN_CODE_MAX_ATTEMPTS,
         // Seule une empreinte du code est gardée en base.
         storeOTP: "hashed",
-        // Appelé seulement si Better Auth envoie lui-même un code ; P1 crée le code puis l'envoie elle-même.
-        sendVerificationOTP: async ({ email, otp }) => settings.sendLoginCode(email, otp),
+        // Appelé seulement si Better Auth envoie lui-même un code ; P1 crée le code puis l'envoie elle-même. Le code
+        // d'ajout d'une adresse (027-e) ne part jamais d'ici : il est rendu à `issueEmailChangeCode`.
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          if (type === "change-email") {
+            const holder = emailChangeCodeCapture.getStore();
+            if (!holder) throw new Error("Code d'ajout d'adresse demandé hors d'un écran de Rendo.");
+            holder.code = otp;
+            return;
+          }
+          await settings.sendLoginCode(email, otp);
+        },
+        // Ticket 027-e (ADR 005, complément 2, point 5) : un compte créé par WhatsApp ajoute son adresse, prouvée par
+        // un code envoyé à cette adresse. Son adresse actuelle est provisoire (`.invalid`) : rien à prouver dessus.
+        changeEmail: { enabled: true, verifyCurrentEmail: false },
       }),
       // Ticket 027-a, CA1 : connexion par un code reçu sur WhatsApp (6 chiffres, 5 minutes, 3 essais). Le compte est
       // créé à la vérification du code (adresse provisoire en `.invalid`, nom vide). Le code est gardé en clair

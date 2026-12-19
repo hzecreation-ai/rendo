@@ -1365,7 +1365,22 @@ Commandes : `pnpm --filter @rdv/web test phone-proof` (unitaire et intégration,
 
 Non couvert : appareil réel (ordinateur + téléphone, appli Android qui passe à WhatsApp et revient), TalkBack et VoiceOver ; relecture native de l'arabe ; thème Nuit et safran non capturé.
 
-### 7.53 Changer de numéro WhatsApp depuis les Réglages (ticket 040-c) — décision 34 ; ADR 005, compléments 2 et 3 ; maquette `p9-connexion-whatsapp.md`
+### 7.53 Le client ajoute son adresse e-mail depuis C7, `attachProvenEmail` (ticket 027-e) — décision 34 ; ADR 005, complément 2 ; maquette `c7-mes-rendez-vous.md` (1a, 3a à 3d)
+Commandes : `pnpm --filter @rdv/web test attach-proven-email` (unitaire et intégration) ; `pnpm --filter @rdv/web test add-email-flow.test.ts` ; e2e `ajouter-adresse compte-client mes-rendez-vous` (deuxième serveur, `@client-account-on`). Faux service d'e-mail (codes lus dans son dossier de dépôt).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027e-01 | ordre du premier temps (CA2) | forme (vide, invalide, `.invalid`), puis session et `ALREADY_PROVEN` (rien compté), puis compteurs IP puis adresse (P1 : `pro-login-send-*`), puis « déjà prise » (aucun code), puis code, puis envoi | unitaire (contre-épreuves QA : `.invalid` accepté → 1 échec ; session après les compteurs → 1 ; « déjà prise » avant les compteurs → 1) |
+| T027e-02 | second temps (CA2) | code incomplet, faux, expiré, 3 essais, IP limitée ; adresse prouvée entre les deux temps → `ALREADY_PROVEN`, jamais remplacée ; code d'une adresse ne prouve pas une autre | unitaire + intégration (contre-épreuve QA : contrôle retiré au second temps → 1 échec) |
+| T027e-03 | refus après le code | adresse prise entre-temps (« Email already in use » ou contrainte d'unicité) → `EMAIL_TAKEN`, compte inchangé (adresse `.invalid`, non prouvée) | intégration (contre-épreuve QA : correspondance retirée → 1 échec) |
+| T027e-04 | effets (CA3) | adresse en minuscules, prouvée, provisoire disparue ; code e-mail de C6 → même compte ; aucune fiche `Client` reliée par l'adresse | intégration |
+| T027e-05 | C7 (CA1) | ligne secondaire « Ajouter mon adresse e-mail » seulement sans adresse prouvée ; compte entré par e-mail : ni ligne ni sous-écran ; `?fait=adresse` et `?fait=numero` affichent chacun leur seul message | e2e (QA ; contre-épreuve : ligne toujours affichée → échec) |
+| T027e-06 | parcours et erreurs (CA4) | adresse invalide, prise (aucun e-mail parti), code faux ; focus ; « Changer d'adresse e-mail » garde l'adresse ; retour à C7 avec message focalisé | unitaire + e2e |
+| T027e-07 | disposition | fr et ar, 320 et 1280 px à 200 %, adresse très longue de gauche à droite, axe | e2e |
+
+Non couvert : appareil réel, TalkBack et VoiceOver, relecture native de l'arabe ; texte de l'e-mail du code (celui de la connexion, à trancher par le PO).
+
+### 7.54 Changer de numéro WhatsApp depuis les Réglages (ticket 040-c) — décision 34 ; ADR 005, compléments 2 et 3 ; maquette `p9-connexion-whatsapp.md`
 Commandes : `pnpm --filter @rdv/web test whatsapp-login settings-flow feature-flags` (unitaire et intégration) ; e2e `reglages-whatsapp reglages votre-compte` (premier serveur : interrupteur éteint ; troisième `@pro-whatsapp-on` ; quatrième `@pro-codes-paused` pour la mention de P11). Captures : `captures-040c` avec `CAPTURES_DIR`.
 
 | Id | Cas | Attendu | Test |

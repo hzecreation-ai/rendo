@@ -102,7 +102,7 @@ Branche partie de `feature/027-d-compte-client-email` (PR #101), pas de `develop
 - **Raccords avec 040-a (merge de develop du 19/12/2026, après la PR #102)** : conflit dans `whatsapp-code-form.tsx` résolu en gardant les deux apports (`WhatsAppCodeFormView`/`checkDelivery` de develop, erreurs facultatives `samePhone`/`notMoroccanMobile` de ce ticket ; `phone-proof-flow.ts` de 040-a complété pour ces deux erreurs). `server/pro-login-phone.ts` devient `proLoginPhoneOf(account)` et lit `ProAccount.provenPhoneE164` (plus de requête). L'action appelle `clearDeclaredPhone` au bon code et compte le code avec le pro (`requesterUserId`, comme P2). `feature-flags.ts` (+ test) et `playwright.config.ts` : une seule copie, pas de doublon. Le sous-écran n'utilise pas encore `checkDelivery` (027-f : « pas de WhatsApp » après coup), comme C7.
 - **Champ du nouveau numéro** : écran commun `WhatsAppCodeForm`, donc « +212 » pré-rempli et modifiable (comme C7), et non un préfixe fixe comme sur la maquette. Un préfixe fixe demanderait de modifier le formulaire commun, que 040-a refond (`WhatsAppCodeFormView`) : à reprendre après fusion si le designer y tient.
 - **CA4 bis (décision du chef de projet du 2026-12-19)** : « Pas encore vérifié » ne s'affiche **que** si `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé (sinon tous les pros actuels la verraient sans pouvoir prouver leur numéro). Allumé, un pro à numéro seulement déclaré n'arrive sur P11 que si les codes sont suspendus (040-a, CA7 bis) : testé sur le quatrième serveur (`@pro-codes-paused`, `votre-compte.spec.ts`).
-- `docs/tests.md` : section 7.53.
+- `docs/tests.md` : section 7.54.
 - Arabe à faire relire avant la fusion.
 
 ## Revue + QA (19/12/2026)
