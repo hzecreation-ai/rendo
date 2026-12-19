@@ -7,6 +7,7 @@ import {
   addWeeklyAvailability,
   type ProfessionalTheme,
   readJson,
+  runSql,
 } from "./helpers/database";
 import { horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 import {
@@ -15,6 +16,7 @@ import {
   fakePushRecord,
   installFakePush,
   setFakePermission,
+  sentPushesTo,
   storedEndpoints,
   waitForPush,
 } from "./helpers/push";
@@ -309,6 +311,58 @@ test("déconnexion : cet appareil ne reçoit plus les notifications", async ({ p
   expect((await fakePushRecord(page)).endpoint).toBeNull();
 });
 
+// Date des rendez-vous de ces tests : dans 10 jours à 14 h 30, heure du Maroc (= UTC, ADR 006), écrite comme la
+// notification doit l'écrire (jour et mois en toutes lettres, jamais « aujourd'hui » ni « demain »).
+const FR_WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const FR_MONTHS = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
+const AR_WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const AR_MONTHS = [
+  "يناير",
+  "فبراير",
+  "مارس",
+  "أبريل",
+  "ماي",
+  "يونيو",
+  "يوليوز",
+  "غشت",
+  "شتنبر",
+  "أكتوبر",
+  "نونبر",
+  "دجنبر",
+];
+
+function appointmentIn10Days(): { startsAt: Date; fr: string; ar: string } {
+  const day = new Date(Date.now() + 10 * 86_400_000);
+  const startsAt = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 14, 30));
+  const dayOfMonth = startsAt.getUTCDate();
+  const weekday = startsAt.getUTCDay();
+  const month = startsAt.getUTCMonth();
+  return {
+    startsAt,
+    fr: `${FR_WEEKDAYS[weekday]} ${dayOfMonth === 1 ? "1er" : dayOfMonth} ${FR_MONTHS[month]} à 14${NBSP}h${NBSP}30`,
+    ar: `${AR_WEEKDAYS[weekday]} ${dayOfMonth} ${AR_MONTHS[month]} على الساعة 14:30`,
+  };
+}
+
+function appointmentIdOfSlug(slug: string): string {
+  return readJson<string>(
+    `SELECT a."id" FROM "Appointment" a JOIN "Professional" p ON p."id" = a."professionalId" WHERE p."slug" = '${slug}'`,
+  );
+}
+
 test("le client confirme : notification au professionnel, nom et date complète, jamais le numéro", async ({
   page,
 }) => {
@@ -316,27 +370,96 @@ test("le client confirme : notification au professionnel, nom et date complète,
   createBookableProfessional({ slug, ranges: [] });
   const endpoint = fakeEndpoint();
   addPushSubscription(slug, endpoint);
-  // Mardi 22 décembre 2026, 14 h 30 à l'heure du Maroc (= UTC) ; dans le futur pour pouvoir confirmer.
-  const startsAt = new Date(Date.UTC(2026, 11, 22, 14, 30));
-  test.skip(startsAt.getTime() < Date.now() + 3 * 3_600_000, "date d'exemple passée");
-  const token = createManagedAppointment({ slug, startsAt });
+  const when = appointmentIn10Days();
+  const token = createManagedAppointment({ slug, startsAt: when.startsAt });
   await page.goto(`/rdv/${token}`);
   await expect(page.locator("[data-hydrated]")).toBeAttached();
   await page.getByRole("button", { name: "Je confirme" }).click();
   await expect(page.getByRole("status").first()).toBeVisible();
 
   const push = await waitForPush(endpoint);
-  const appointmentId = readJson<string>(
-    `SELECT a."id" FROM "Appointment" a JOIN "Professional" p ON p."id" = a."professionalId" WHERE p."slug" = '${slug}'`,
-  );
+  const appointmentId = appointmentIdOfSlug(slug);
   expect(push.message).toEqual({
     title: "Rendez-vous confirmé",
-    body: `Client e2e · mardi 22 décembre à 14${NBSP}h${NBSP}30`,
+    body: `Client e2e · ${when.fr}`,
     url: `/pro/rendez-vous/${appointmentId}`,
     tag: appointmentId,
     lang: "fr",
   });
+  expect(push.topic).toBe(appointmentId.replace(/-/g, ""));
   expect(JSON.stringify(push)).not.toMatch(/\+212|aujourd|demain/);
+});
+
+test("le client réserve par le lien : « Nouveau rendez-vous », sans son numéro, une seule fois", async ({
+  page,
+}) => {
+  const slug = `n-${randomUUID().slice(0, 8)}`;
+  const when = appointmentIn10Days();
+  createBookableProfessional({
+    slug,
+    ranges: [{ weekday: when.startsAt.getUTCDay(), start: "14:00", end: "17:00", mode: "IN_PERSON" }],
+    durationMin: 30,
+  });
+  const endpoint = fakeEndpoint();
+  addPushSubscription(slug, endpoint);
+  const digits = String(10_000_000 + Math.floor(Math.random() * 89_999_999));
+  await page.goto(`/${slug}/reserver?creneau=${when.startsAt.toISOString().slice(0, 16)}Z`);
+  await page.getByLabel("Votre nom", { exact: true }).fill("Salma Idrissi");
+  await page.getByLabel("Votre numéro WhatsApp", { exact: true }).fill(`06${digits}`);
+  await page.getByRole("button", { name: "Réserver" }).click();
+  await expect(page).toHaveURL(`/${slug}/merci`, { timeout: 15_000 });
+
+  const push = await waitForPush(endpoint);
+  expect(push.message).toMatchObject({
+    title: "Nouveau rendez-vous",
+    body: `Salma Idrissi · ${when.fr}`,
+    url: `/pro/rendez-vous/${appointmentIdOfSlug(slug)}`,
+    lang: "fr",
+  });
+  expect(JSON.stringify(push)).not.toContain(digits);
+  await page.waitForTimeout(1_500);
+  expect(sentPushesTo(endpoint)).toHaveLength(1);
+});
+
+test("le client annule depuis C4, professionnel en arabe : titre, nom isolé et date en arabe", async ({
+  page,
+}) => {
+  const slug = `n-${randomUUID().slice(0, 8)}`;
+  createBookableProfessional({ slug, ranges: [] });
+  runSql(`UPDATE "Professional" SET "locale" = 'ar' WHERE "slug" = '${slug}';`);
+  const endpoint = fakeEndpoint();
+  addPushSubscription(slug, endpoint);
+  const when = appointmentIn10Days();
+  const token = createManagedAppointment({ slug, startsAt: when.startsAt });
+  await page.goto(`/rdv/${token}`);
+  await expect(page.locator("[data-hydrated]")).toBeAttached();
+  await page.getByRole("link", { name: "Annuler le rendez-vous" }).click();
+  await page.getByRole("button", { name: "Oui, annuler" }).click();
+  await expect(page.getByRole("status").first()).toBeVisible();
+
+  const push = await waitForPush(endpoint);
+  expect(push.message).toMatchObject({
+    title: "موعد ألغاه الزبون",
+    body: `\u2068Client e2e\u2069 · ${when.ar}`,
+    lang: "ar",
+  });
+});
+
+test("le professionnel annule lui-même (P6) : aucune notification", async ({ page, baseURL }) => {
+  const { slug } = await signInReady(page, { baseURL });
+  const endpoint = fakeEndpoint();
+  addPushSubscription(slug, endpoint);
+  createManagedAppointment({ slug, startsAt: appointmentIn10Days().startsAt });
+  const appointmentId = appointmentIdOfSlug(slug);
+  await page.goto(`/pro/rendez-vous/${appointmentId}`);
+  await page.getByRole("link", { name: "Annuler le rendez-vous", exact: true }).click();
+  await page.getByRole("button", { name: "Oui, annuler le rendez-vous", exact: true }).click();
+  await expect
+    .poll(() => readJson<string>(`SELECT "status" FROM "Appointment" WHERE "id" = '${appointmentId}'`))
+    .toBe("CANCELLED");
+  // L'envoi part après la réponse : on laisse à un envoi fautif le temps d'arriver.
+  await page.waitForTimeout(3_000);
+  expect(sentPushesTo(endpoint)).toEqual([]);
 });
 
 test("appui sur la notification : P1 mène au rendez-vous, déjà connecté ou après la connexion", async ({
@@ -350,6 +473,18 @@ test("appui sur la notification : P1 mène au rendez-vous, déjà connecté ou a
   for (const unsafe of ["//exemple.com/pro/x", "https://exemple.com/pro", "/rdv/abc"]) {
     await page.goto(`/pro/connexion?retour=${encodeURIComponent(unsafe)}`);
     await expect(page).toHaveURL(new RegExp(`${baseURL}/pro(/agenda)?$`));
+  }
+  // Formes encodées (points, barres doublées, barre oblique inverse) : on ne quitte jamais le site.
+  for (const query of [
+    "%2F%2Fexemple.com",
+    "%2F%5Cexemple.com",
+    "/pro/%5C%5Cexemple.com",
+    "/pro/%252e%252e/%252e%252e//exemple.com",
+    "/pro/%2F%2Fexemple.com",
+    "/pro%2F..%2F..%2F%2Fexemple.com",
+  ]) {
+    await page.goto(`/pro/connexion?retour=${query}`).catch(() => undefined);
+    expect(new URL(page.url()).origin, query).toBe(new URL(baseURL!).origin);
   }
 });
 
@@ -390,5 +525,32 @@ for (const locale of ["fr", "ar"] as const) {
     await ui.enable(page, locale).click();
     await expect(page.locator("main ol li")).toHaveCount(3);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+}
+
+// Revue + QA du 19/12/2026 : à 320 px et police à 200 %, le texte de l'exemple se coupait lettre par lettre (colonne
+// d'environ 30 px à côté de l'icône) sans défilement de côté, donc invisible pour le test précédent. Le titre
+// « Nouveau rendez-vous » doit tenir en trois lignes au plus.
+for (const locale of ["fr", "ar"] as const) {
+  test(`${locale} : 320 px et police à 200 %, l'exemple de notification reste lisible`, async ({
+    page,
+    baseURL,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "petit écran : sur téléphone");
+    await installFakePush(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await signInReady(page, { baseURL, locale });
+    await page.goto(NOTIFICATIONS_PATH);
+    await expect(ui.enable(page, locale)).toBeVisible();
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    const lines = await page
+      .getByRole("img", { name: TEXT[locale].exampleAlt })
+      .locator("span.font-semibold")
+      .evaluate((title) => {
+        const style = getComputedStyle(title);
+        return title.getBoundingClientRect().height / parseFloat(style.lineHeight);
+      });
+    expect(lines).toBeLessThanOrEqual(3.2);
   });
 }

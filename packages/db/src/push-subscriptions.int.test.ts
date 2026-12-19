@@ -52,6 +52,8 @@ describe("appareils abonnés", () => {
   });
 
   it("10 appareils au plus : le plus ancien est retiré", async () => {
+    // Valeur fixée par l'architecte (avis du 2026-12-19, partie 3.2) : la constante seule ne la prouve pas.
+    expect(MAX_PUSH_SUBSCRIPTIONS_PER_USER).toBe(10);
     const pro = await createTestProfessional(db);
     const devices = Array.from({ length: MAX_PUSH_SUBSCRIPTIONS_PER_USER + 1 }, (_, index) =>
       device(`${String(index).padStart(2, "0")}-${randomUUID()}`),
