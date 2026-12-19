@@ -11,8 +11,11 @@ export const SETUP_STEP_COUNT = 2;
 export interface SetupHeaderProps {
   /** Étape en cours (1 ou 2). */
   current: number;
-  /** « Étape 1 sur 2 : votre profil », déjà traduit (`proSetup.step`). */
-  stepLabel: string;
+  /**
+   * « Étape 1 sur 2 : votre profil », déjà traduit (`proSetup.step`). Absent (P2 rouvert pour prouver un numéro
+   * déclaré, ticket 040-a, CA5) : ni étape ni barre, la mise en route est faite.
+   */
+  stepLabel?: string;
   signOutLabel: string;
   /** Nom du produit dans la langue de la page (`product.name`). */
   productName: string;
@@ -33,17 +36,21 @@ export function SetupHeader({ current, stepLabel, signOutLabel, productName, loc
       <p className="flex min-h-12 items-center text-subtitle">
         <ProductLogo name={productName} locale={locale} />
       </p>
-      <div className="flex min-w-[9em] flex-1 flex-col gap-1.5 min-[56em]:ms-auto min-[56em]:max-w-xs">
-        <p className="text-small font-semibold text-text-muted">{stepLabel}</p>
-        <ol aria-hidden="true" className="grid grid-cols-2 gap-1">
-          {Array.from({ length: SETUP_STEP_COUNT }, (_, index) => (
-            <li
-              key={index}
-              className={`h-1.5 rounded-full ${index < current ? "bg-primary" : "bg-border"}`}
-            />
-          ))}
-        </ol>
-      </div>
+      {stepLabel === undefined ? (
+        <div className="flex-1" />
+      ) : (
+        <div className="flex min-w-[9em] flex-1 flex-col gap-1.5 min-[56em]:ms-auto min-[56em]:max-w-xs">
+          <p className="text-small font-semibold text-text-muted">{stepLabel}</p>
+          <ol aria-hidden="true" className="grid grid-cols-2 gap-1">
+            {Array.from({ length: SETUP_STEP_COUNT }, (_, index) => (
+              <li
+                key={index}
+                className={`h-1.5 rounded-full ${index < current ? "bg-primary" : "bg-border"}`}
+              />
+            ))}
+          </ol>
+        </div>
+      )}
       <SignOutButton label={signOutLabel} />
     </header>
   );

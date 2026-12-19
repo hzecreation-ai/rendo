@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { AUTH_COOKIE_PREFIX } from "./auth/auth";
 import { getAuth } from "./auth/server";
 import { type AppointmentLink, withAppointmentLocale } from "./i18n/appointment-locale-header";
+import { withProRequestPath } from "./server/pro-request-path";
 
 /**
  * Relais qui passe avant certaines pages (`config.matcher`).
@@ -18,6 +19,8 @@ import { type AppointmentLink, withAppointmentLocale } from "./i18n/appointment-
  *    la page dans un en-tête interne, quand le client n'a pas choisi sa langue
  *    (`i18n/appointment-locale-header.ts`). La mise en page racine lit la langue (`lang`, `dir`) avant que la page
  *    ne connaisse le rendez-vous : c'est donc ici qu'elle est trouvée.
+ * 3. Espace du professionnel (`/pro…`, ticket 040-a, CA5) : l'adresse demandée est passée à la page dans un en-tête
+ *    interne (`server/pro-request-path.ts`), pour revenir à cette page après la preuve du numéro sur P2.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -46,19 +49,28 @@ async function withLinkLocale(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
+/** Suite de la requête ; pour `/pro…`, avec l'adresse demandée dans l'en-tête interne (point 3). */
+function next(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  if (pathname !== "/pro" && !pathname.startsWith("/pro/")) return NextResponse.next();
+  return NextResponse.next({
+    request: { headers: withProRequestPath(request.headers, { pathname, search }) },
+  });
+}
+
 async function withSlidingSession(request: NextRequest) {
   const hasSessionCookie = request.cookies
     .getAll()
     .some((cookie) => cookie.name.endsWith(`${AUTH_COOKIE_PREFIX}.session_token`));
-  if (!hasSessionCookie) return NextResponse.next();
+  if (!hasSessionCookie) return next(request);
 
   try {
     const { headers } = await getAuth().api.getSession({ headers: request.headers, returnHeaders: true });
-    const response = NextResponse.next();
+    const response = next(request);
     for (const cookie of headers.getSetCookie()) response.headers.append("set-cookie", cookie);
     return response;
   } catch {
-    return NextResponse.next();
+    return next(request);
   }
 }
 

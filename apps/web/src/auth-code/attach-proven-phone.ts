@@ -34,7 +34,12 @@ export type AttachProvenPhoneError =
   | "CODE_EXPIRED"
   | "TOO_MANY_ATTEMPTS"
   | "RATE_LIMITED"
-  /** Plafond général des codes atteint, ou limite d'envoi de Meta : « envoi suspendu » (S-072). */
+  /**
+   * Plafond général des codes atteint (ou part « étranger » de ce plafond) : « envoi suspendu » (S-072). À part de
+   * `CODES_PAUSED` (ticket 040-a, CA7 bis) : sur P2, seul ce plafond laisse continuer avec un numéro déclaré.
+   */
+  | "CAP_REACHED"
+  /** Limite d'envoi de Meta : « envoi suspendu » (S-072). */
   | "CODES_PAUSED"
   /** Meta dit tout de suite que ce numéro n'a pas WhatsApp (131026). */
   | "NOT_ON_WHATSAPP"
@@ -74,6 +79,11 @@ export interface AttachProvenPhoneServices extends Pick<
 
 const refused = (error: AttachProvenPhoneError): AttachProvenPhoneResult => ({ status: "REFUSED", error });
 
+/** Refus des plafonds (`consumeDailyCaps`) : plafond général ou sa part « étranger ». */
+const CAP_ERRORS = {
+  codesPaused: "CAP_REACHED",
+} as const satisfies Record<string, AttachProvenPhoneError>;
+
 const SEND_ERRORS = {
   tooManyRequests: "RATE_LIMITED",
   codesPaused: "CODES_PAUSED",
@@ -105,8 +115,9 @@ export async function attachProvenPhone(
     if (request.isResend && (await services.isLastCodeNotOnWhatsApp(request.phoneE164))) {
       return refused("NOT_ON_WHATSAPP");
     }
+    // Plafond général (ou sa part « étranger ») : `CAP_REACHED`, à part de la limite de Meta (ticket 040-a, CA7 bis).
     const capError = await consumeDailyCaps(request.phoneE164, services);
-    if (capError) return refused(SEND_ERRORS[capError]);
+    if (capError) return refused(CAP_ERRORS[capError]);
     try {
       const { deliveryId } = await services.sendCode(request.phoneE164);
       return deliveryId ? { status: "CODE_SENT", deliveryId } : { status: "CODE_SENT" };
@@ -125,6 +136,7 @@ export async function attachProvenPhone(
 const SEND_REFUSALS_ON_SCREEN = {
   PHONE_TAKEN: "phoneTaken",
   RATE_LIMITED: "tooManyRequests",
+  CAP_REACHED: "codesPaused",
   CODES_PAUSED: "codesPaused",
   NOT_ON_WHATSAPP: "noWhatsApp",
   SEND_FAILED: "sendFailed",

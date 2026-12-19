@@ -139,9 +139,10 @@ describe("attachProvenPhone, envoi du code", () => {
     },
   );
 
-  it("plafond général atteint : CODES_PAUSED, aucun envoi", async () => {
+  // À part de la limite de Meta (ticket 040-a, CA7 bis) ; C7 affiche le même message « envoi suspendu ».
+  it("plafond général atteint : CAP_REACHED, aucun envoi", async () => {
     const { services } = fakeServices({}, { refuse: "wa-code-daily-cap" });
-    expect(await send(services)).toEqual({ status: "REFUSED", error: "CODES_PAUSED" });
+    expect(await send(services)).toEqual({ status: "REFUSED", error: "CAP_REACHED" });
     expect(services.sendCode).not.toHaveBeenCalled();
   });
 
@@ -245,5 +246,16 @@ describe("sous-écran « Ajouter votre numéro » : même écran du code que C6,
       options,
     );
     expect(afterSend).toMatchObject({ state: { step: "phone", error: "noWhatsApp" } });
+  });
+
+  it("plafond général atteint (ticket 040-a) : même encadré « envoi suspendu » qu'avant sur C7", async () => {
+    const { services } = fakeServices({}, { refuse: "wa-code-daily-cap" });
+    const outcome = await runCodeStep(
+      initialWhatsAppCodeState(),
+      request,
+      attachProvenPhoneDriver(USER_ID, services),
+      options,
+    );
+    expect(outcome).toMatchObject({ state: { step: "phone", error: "codesPaused" } });
   });
 });

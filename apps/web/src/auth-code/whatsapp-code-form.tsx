@@ -130,22 +130,25 @@ const SUBTITLE_CLASSES =
  */
 export function WhatsAppCodeForm({
   action,
-  labels,
-  phoneStepHeading,
   initialPhone,
-  idPrefix,
-  hiddenFields = {},
-  phoneStepFooter = null,
-  codeStepFooter = null,
-  codeTitleLevel = 1,
-  isHidden = false,
-  checkDelivery,
+  ...viewProps
 }: {
   action: WhatsAppCodeAction;
+  initialPhone: string;
+} & Omit<WhatsAppCodeFormViewProps, "state" | "formAction" | "isPending" | "isTitleFocusedOnMount">) {
+  const [state, formAction, isPending] = useActionState(action, initialWhatsAppCodeState(initialPhone));
+  return <WhatsAppCodeFormView state={state} formAction={formAction} isPending={isPending} {...viewProps} />;
+}
+
+export interface WhatsAppCodeFormViewProps {
+  /** État rendu par l'action serveur de l'écran. */
+  state: WhatsAppCodeFormState;
+  formAction: (formData: FormData) => void;
+  isPending: boolean;
+  /** Action qui rend l'état de l'envoi (ticket 027-f) ; sans elle, l'écran ne le demande pas. */
   checkDelivery?: WhatsAppCodeDeliveryAction;
   labels: WhatsAppCodeLabels;
   phoneStepHeading: ReactNode;
-  initialPhone: string;
   idPrefix: string;
   hiddenFields?: Record<string, string>;
   phoneStepFooter?: ReactNode;
@@ -153,8 +156,33 @@ export function WhatsAppCodeForm({
   codeTitleLevel?: 1 | 2;
   /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
   isHidden?: boolean;
-}) {
-  const [state, formAction, isPending] = useActionState(action, initialWhatsAppCodeState(initialPhone));
+  /**
+   * Le formulaire apparaît déjà au second temps, en réponse à l'écran qui l'affiche (P2, ticket 040-a) : le titre
+   * reçoit le focus à son arrivée, comme au passage du premier temps au second.
+   */
+  isTitleFocusedOnMount?: boolean;
+}
+
+/**
+ * Affichage de l'écran du code, sans son action (ticket 040-a) : `WhatsAppCodeForm` le branche sur sa propre action ;
+ * P2 l'affiche au second temps, avec l'action de tout l'écran (le premier temps de P2 est le sien : nom, métier,
+ * numéro).
+ */
+export function WhatsAppCodeFormView({
+  state,
+  formAction,
+  isPending,
+  labels,
+  phoneStepHeading,
+  idPrefix,
+  hiddenFields = {},
+  phoneStepFooter = null,
+  codeStepFooter = null,
+  codeTitleLevel = 1,
+  isHidden = false,
+  isTitleFocusedOnMount = false,
+  checkDelivery,
+}: WhatsAppCodeFormViewProps) {
   const [pendingIntent, setPendingIntent] = useState<WhatsAppCodeIntent>("send");
 
   // Chaque réponse du serveur est un nouvel état : on compte les réponses pour remettre les champs à neuf et placer
@@ -189,6 +217,11 @@ export function WhatsAppCodeForm({
   useEffect(() => {
     if (!isPending) isSubmittingRef.current = false;
   }, [isPending]);
+
+  useEffect(() => {
+    // À l'arrivée seulement : la valeur ne change pas pendant la vie du formulaire.
+    if (isTitleFocusedOnMount) titleRef.current?.focus();
+  }, [isTitleFocusedOnMount]);
 
   useEffect(() => {
     if (responseCount === 0) return;

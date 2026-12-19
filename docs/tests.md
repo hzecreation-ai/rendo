@@ -1345,6 +1345,26 @@ Commandes : `pnpm --filter @rdv/domain test auth-code-delivery` ; `pnpm --filter
 
 Non couvert : vrai 131026 de Meta (027-z) ; appareil réel ; lecteur d'écran réel ; mots coupés dans l'encadré à 320 px et 200 % (BUG-021) ; P1, P2, P9 et C7 n'ont pas encore leur action d'état (leurs tickets).
 
+### 7.52 P2 : preuve du numéro par un code WhatsApp (ticket 040-a)
+Commandes : `pnpm --filter @rdv/web test phone-proof` (unitaire et intégration, dont `pro-phone-proof.test.ts`) ; `pnpm --filter @rdv/web test attach-proven-phone proxy profile-next-path paths` ; `pnpm --filter @rdv/domain test onboarding` ; e2e `preuve-du-numero votre-profil pro-connexion compte-client` (troisième serveur `@pro-whatsapp-on`, port +2 ; quatrième `@pro-codes-paused`, port +3, plafond général de 1 et sa propre clé d'empreinte).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T040a-01 | interrupteur éteint (CA1) | P2, garde et arrivée après P1 exactement comme au 009 ; plafond jamais lu | unitaire `pro-phone-proof.test.ts` (QA ; contre-épreuve : interrupteur ignoré → 1 échec) + e2e `votre-profil` (premier serveur) |
+| T040a-02 | premier « Continuer » (CA2) | nom, métier et lien enregistrés sans numéro ; code envoyé ; second temps, titre focalisé, « Étape 1 sur 2 » ; numéro prouvé par un autre → `phoneTaken`, aucun code | unitaire + intégration + e2e fr/ar |
+| T040a-03 | preuve (CA3) | `User.phoneNumber` vérifié, `declaredPhoneE164` effacé ; `PHONE_NUMBER_EXIST` → `phoneTaken`, rien modifié | intégration (contre-épreuve QA : effacement retiré → 1 échec) + e2e |
+| T040a-04 | la preuve l'emporte (CA4) | numéro seulement déclaré par un autre : ne bloque pas, sa déclaration effacée, renvoyé sur P2 ; le code ne donne aucun accès à son compte | intégration |
+| T040a-05 | numéro seulement déclaré (CA5) | toute page `/pro/…` → `/pro/profil?retour=…`, encadré `proveOnce`, numéro prérempli, puis la page demandée | intégration + e2e (thème Encre) |
+| T040a-06 | adresse de retour (CA5, sécurité) | en-tête interne forgé par le navigateur (`x-rdv-pro-request-path`, `x-middleware-request-…`) remplacé ; `retour` hors de `/pro/` (`https://`, `//`, `/..`, `/\`) ignoré dans la requête et dans le champ caché modifié | unitaire `proxy.test.ts`, `profile-next-path.test.ts` (contre-épreuves QA : en-tête non écrasé → 1 échec ; filtre retiré → 1 échec) + e2e QA |
+| T040a-07 | numéro déjà prouvé (CA6) | lecture seule (texte, « Vérifié », `phoneProven`), aucun code depuis P2, même avec `intent=verify` forgé | unitaire + e2e |
+| T040a-08 | ordre des contrôles (CA7) | IP et numéro, puis « déjà pris », puis 131026 du dernier code (027-f, nouveau code seulement), puis plafonds, puis envoi ; un numéro pris ne consomme pas le plafond | unitaire (contre-épreuve QA : plafond avant « déjà pris » → 2 échecs) |
+| T040a-09 | plafond général atteint (CA7 bis) | `CAP_REACHED` (et non `CODES_PAUSED`) → règle du 009, numéro déclaré, aucun code ni `UsageEvent`, encadré focalisé, « Continuer » ; plafond lu sans consommer par la garde | unitaire + intégration (contre-épreuve QA : `CAP_REACHED` remplacé → 4 échecs) + e2e fr/ar |
+| T040a-10 | comptage (CA8) | `UsageEvent` `WA_AUTH` avec le `professionalId` du demandeur | intégration |
+| T040a-11 | sans JavaScript | premier temps, code, puis P3 | e2e QA (4 projets) |
+| T040a-12 | double appui sur réseau lent | un seul code envoyé | e2e QA (non contre-éprouvé : il faudrait reconstruire le site) |
+
+Non couvert : appareil réel (ordinateur + téléphone, appli Android qui passe à WhatsApp et revient), TalkBack et VoiceOver ; relecture native de l'arabe ; thème Nuit et safran non capturé.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

@@ -14,6 +14,7 @@ import { getSessionUser } from "../../../../../auth/server";
 import { LanguageSwitcher } from "../../../../../components/ui/language-switcher";
 import { INSTALLABLE_APP_METADATA } from "../../../../../installable/web-manifest";
 import { privacyPathOf } from "../../../../../privacy/privacy-links";
+import { readPhoneProofSettings } from "../../../../../server/pro-phone-proof";
 import { type LoginLabels, LoginForm } from "./login-form";
 
 /** Repère remplacé par l'adresse dans la phrase « Nous avons envoyé un code à {email}. ». */
@@ -47,10 +48,13 @@ export default async function ProLoginPage({
   const returnPath = safeProReturnPath((await searchParams)[PRO_RETURN_PARAM]);
   const user = await getSessionUser();
   if (user) {
-    const account = await findProAccountByUserId(getDb(), user.id);
+    const db = getDb();
+    const account = await findProAccountByUserId(db, user.id);
     // Ticket 027-a, CA4 : un compte seulement client voit le formulaire ; ailleurs, l'espace du professionnel.
     if (!account || !isClientOnlyAccount(account)) {
-      redirect(arrivalPathAfterLogin(homePathOf(account), returnPath));
+      redirect(
+        arrivalPathAfterLogin(homePathOf(account, await readPhoneProofSettings(db, account)), returnPath),
+      );
     }
   }
 

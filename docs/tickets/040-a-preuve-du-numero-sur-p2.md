@@ -1,6 +1,6 @@
 # Ticket 040-a — Le numéro du professionnel est prouvé par un code WhatsApp (P2)
 
-- **Statut** : à faire
+- **Statut** : terminé — fusionné dans develop (19/12/2026, PR #102)
 - **Taille** : M
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -99,19 +99,138 @@ Aucune.
 
 - 2026-12-19, PO (report de la décision de l'architecte du 2026-12-19, fiche 027-a, partie « Décisions », point 2 « sur la revue + QA ») : **la limite par adresse IP sur 24 h vaut 15, et non 50**. Elle remplace le « 50 / 24 h » du point 2 ci-dessus (CA7 corrigé). Valeurs en vigueur, communes à C6, C7, P1, P2 et P9, reprises sans changement : par adresse IP 10 / 15 min et **15 / 24 h** ; par numéro 3 / 15 min et 10 / 24 h ; plafond général 50 / 24 h (`WA_AUTH_DAILY_CAP`), dont 10 au plus vers l'étranger. Ordre des contrôles fixé par l'architecte : IP 15 min → IP 24 h → numéro 15 min → numéro 24 h → part « étranger » → plafond général ; le premier refus arrête la suite et ne consomme aucun compteur placé après lui. Règle durable citée par l'architecte : « limite IP sur 24 h ≤ 30 % du plafond général par défaut ». Pour P2, l'ordre complet devient : format → ces limites → contrôle « déjà pris » → envoi ; le plafond général atteint ouvre le chemin du CA7 bis, les limites par adresse IP et par numéro gardent `tooManyRequests`. Registre : S-068 mis à jour.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Branche partie de `feature/027-d-compte-client-email` (`attachProvenPhone` et son moteur réutilisés, non réécrits).
+
+**Interrupteur** `PRO_WHATSAPP_LOGIN_VISIBLE` (`server/feature-flags.ts`, éteint par défaut, `true` exact pour l'allumer), relu par la garde des pages `/pro/…`, par P2 et par son action. Éteint : P2 et la mise en route exactement comme au 009 (même code, `runProfileStep`).
+
+**Allumé** :
+- Premier « Continuer » (`pro-profile/phone-proof-flow.ts`, `runPhoneProofStep`) : format (`validateProfile`, donc `parseProMobile`) → nom, métier et lien enregistrés **sans numéro** (`saveProfessionalProfile` accepte maintenant un numéro absent : ni contrôle « déjà pris » ni écriture) → `attachProvenPhone` (limites, « déjà pris », envoi) → second temps sur le même écran (écran du code commun, `WhatsAppCodeFormView`, titre focalisé, « Étape 1 sur 2 » gardé, aperçu gardé sur ordinateur).
+- Second temps : `runCodeStep` avec `attachProvenPhoneDriver` ; bon code → `User.phoneNumber` vérifié puis `declaredPhoneE164` effacé (`clearDeclaredPhone`, enveloppe de `verifyAndAttach` dans `phone-proof-services.ts`) → P3, ou la page demandée (CA5). « Changer de numéro » et « pris entre-temps » ramènent au premier temps (numéro gardé et sélectionné ; `proProfile.error.phoneTaken`).
+- CA7 bis : plafond général atteint → règle du 009 (contrôle « déjà pris » + `declaredPhoneE164`), aucun code ni `UsageEvent`, état « codes suspendus » (`proProfile.codesPausedContinue`, `role="status"`, focalisé, lien plein « Continuer »). `getProOnboardingStep` reçoit `isPhoneProofPaused` (plafond lu **sans consommer**, `readRateLimitCounter`, seulement pour un compte à numéro déclaré).
+- CA5 : la garde renvoie un compte à numéro seulement déclaré sur `/pro/profil?retour=<page>` (adresse demandée passée par le relais `proxy.ts` dans un en-tête interne, toujours écrasé, filtré par `safeProReturnPath`) ; encadré `proveOnce`, pas d'« Étape 1 sur 2 », numéro prérempli.
+- CA6 : numéro prouvé en lecture seule (texte, « Vérifié », `phoneProven`), aucune demande de code possible depuis P2.
+- CA8 : `UsageEvent` `WA_AUTH` avec le professionnel de la session (`requesterUserId`).
+
+**Ajustement de `attachProvenPhone` (petit)** : nouveau code de refus `CAP_REACHED` pour le plafond général (et sa part « étranger »), distinct de `CODES_PAUSED` (limite de Meta) ; seul `CAP_REACHED` ouvre le chemin du CA7 bis. C7 affiche toujours le même encadré `codesPaused` (test ajouté). L'ordre des contrôles n'est pas touché (correction en cours sur 027-d, à fusionner ensuite).
 
 ### Fichiers modifiés
+- Domaine : `packages/domain/src/professional/onboarding.ts` (+ test).
+- Base : `packages/db/src/pro-account.ts` (`provenPhoneE164`, numéro facultatif, `clearDeclaredPhone`), `rate-limit-counter.ts` (`readRateLimitCounter`), `client-account.ts` (`requesterUserId`), `index.ts` (+ test des exports).
+- Web : `auth-code/attach-proven-phone.ts` (+ test), `auth-code/whatsapp-code-services.ts`, `auth-code/whatsapp-code-form.tsx` (affichage séparé de son action, `WhatsAppCodeFormView`), `auth/paths.ts` (+ test), `auth/login-services.ts`, P1 `pro/connexion/page.tsx`, `proxy.ts` (+ test), `server/feature-flags.ts` (+ test), `server/rate-limit.ts`, `server/pro-guard.ts`, nouveaux `server/pro-phone-proof.ts`, `server/pro-request-path.ts`, `pro-profile/phone-proof-flow.ts` (+ test), `phone-proof-services.ts`, `profile-next-path.ts` (+ test), `phone-proof.int.test.ts`, `profile-flow.ts`, P2 `profil/page.tsx`, `actions.ts`, `profile-form.tsx`, `setup-header.tsx` (étape facultative).
+- Textes : `proProfile.phoneHintCode`, `.phoneVerified`, `.phoneProven`, `.proveOnce`, `.codesPausedContinue` (fr, ar ; textes exacts de la fiche).
+- Tests de bout en bout : `e2e/playwright.config.ts` (3ᵉ serveur `@pro-whatsapp-on`, 4ᵉ serveur `@pro-codes-paused` avec sa propre clé d'empreinte et un plafond de 1), `e2e/tests/preuve-du-numero.spec.ts`, `helpers/codes-cap.ts`, `captures-040a.spec.ts`.
+- `docs/deploiement.md` : ligne de l'interrupteur.
 
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé :
-3. Sur l'appareil de test :
+2. Test ciblé : `pnpm --filter @rdv/web test phone-proof` ; `E2E_PORT=3861 pnpm --filter @rdv/e2e test:e2e preuve-du-numero votre-profil pro-connexion`.
+3. Sur l'appareil de test : `PRO_WHATSAPP_LOGIN_VISIBLE=true` en local, créer un compte par P1, P2 → code lu dans le dossier du faux WhatsApp. **Non vérifié sur appareil.**
+
+### Résultats (19/12/2026)
+- `pnpm check` vert : web 1036, db 311, domain 565, integrations 166, i18n 215, jobs 48 tests.
+- E2E liés (`E2E_PORT=3861`, Chromium et WebKit, téléphone et ordinateur) : `votre-profil`, `pro-connexion` et `preuve-du-numero` verts (236 puis 32 après correction d'un sélecteur du test). Suite e2e complète non relancée.
+- Captures avant/après (fr, ar, téléphone, ordinateur, 320 px à 200 %) dans `docs/captures/040-a/` (non versionné), à valider par le porteur ; matrice réduite des thèmes : Argile (code, codes suspendus) et Encre (compte à numéro déclaré) ; Nuit et safran non capturé.
 
 ### Points d'attention pour la revue
+- Lecture seule du numéro prouvé à 320 px et 200 % en arabe : le numéro se coupe sur deux lignes, aligné à gauche (bloc de gauche à droite).
+- 2 serveurs de plus pour les e2e (ports +2 et +3) : le 4ᵉ a sa propre clé d'empreinte des compteurs pour remplir le plafond sans gêner les autres tests.
+- Second temps sans JavaScript : une seule action pour tout P2, donc il marche aussi sans JavaScript (non essayé à la main).
+- P2 rouvert pour un compte entré par WhatsApp sans adresse prouvée (040-b) : non traité ici (pas encore de chemin pour y arriver).
+- Après P1, un compte à numéro déclaré va sur P2 sans `?retour=` (l'arrivée de P1 n'est pas une « page demandée ») : retour à l'agenda après la preuve.
+- Arabe des nouvelles clés à relire par une personne de langue maternelle (décision 55).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
 
-## Recette PO (JJ/MM/AAAA)
+**Verdict : vert**. Aucun bloquant : les garde-fous de sécurité tiennent (interrupteur, preuve, « la preuve l'emporte », ordre des contrôles, plafond lu sans être consommé, adresse de retour), C6 et C7 ne régressent pas ; trois remarques mineures, sans correction exigée avant la PR.
+
+Passe faite dans le worktree `qa/040-a` (040-a avec le 027-d corrigé fusionné, commit `fca8b0d`). La PR #101 (027-d) doit être fusionnée avant celle-ci.
+
+### Suite complète
+- `pnpm check` : vert. Racine 94, i18n 215, domain 565, integrations 166, db 312, web 1047 (+3 de la QA = 1050), jobs 48 ; 0 échec.
+- e2e ciblés (`E2E_PORT=3891`, `preuve-du-numero votre-profil pro-connexion compte-client`, 4 serveurs) : 369 réussis, 15 sautés (sauts existants : clavier et aperçu sur téléphone, 320 px sur ordinateur, BUG-003 sous WebKit, C6 arabe étranger), 0 échec. Tests QA ajoutés : 16 réussis (4 tests × 4 projets `-pro-whatsapp`).
+- e2e complets (`E2E_PORT=3891 pnpm test:e2e`) : 2747 réussis, 1557 sautés, **156 échecs** (25,4 min), tous hors du périmètre : 155 sur le deuxième serveur (`-views-off` : agenda Jour, visio, « Rejoindre la visio », essai de la visio, état des rappels, C6 et C7) et 1 axe de l'agenda Mois sous WebKit (délai de 5 min dépassé), avec des centaines de « Connection terminated due to connection timeout » de la base partagée (plusieurs agents en parallèle). Rejoués seuls (4 workers) : 69 passent, 87 échouent encore (agenda Jour, visio, agenda Mois). Les **mêmes specs rejouées sur `develop`** (`fe78c8f`, worktree jetable, port 3895, mêmes projets) : 71 échecs, mêmes erreurs de connexion. Instabilité de l'environnement local, pas du ticket ; **la CI doit le confirmer** (aucune des specs en échec n'est touchée par le 040-a ; le deuxième serveur n'a pas changé).
+
+### Critères d'acceptation
+- CA1 (interrupteur) : ✅ éteint, même code qu'au 009 (`runProfileStep`, `NO_PHONE_PROOF`, plafond jamais lu) ; `votre-profil` vert sur le premier serveur ; test unitaire ajouté par la QA (`pro-phone-proof.test.ts`). Allumé : `getProOnboardingStep` reçoit `isPhoneProofRequired` et `isPhoneProofPaused` (unitaires du domaine).
+- CA2 : ✅ nom, métier et lien enregistrés avant le code, aucun numéro écrit ; numéro prouvé par un autre → `phoneTaken`, aucun code (unitaire, intégration, e2e) ; second temps : un champ, collage accepté, « Recevoir un nouveau code », « Changer de numéro » (numéro gardé et sélectionné).
+- CA3 : ✅ `User.phoneNumber` vérifié puis `declaredPhoneE164` effacé dans la même action serveur (intégration ; contre-épreuve ci-dessous) ; `PHONE_NUMBER_EXIST` → `phoneTaken`, rien modifié ; P3 ensuite.
+- CA4 : ✅ intégration avec deux professionnels : le numéro seulement déclaré par l'autre ne bloque pas, sa déclaration est effacée par le crochet de 027-a, il revient sur P2 ; un code reçu sur ce numéro n'ouvre pas son compte.
+- CA5 : ✅ `/pro/clients` → `/pro/profil?retour=%2Fpro%2Fclients`, encadré `proveOnce`, pas d'« Étape 1 sur 2 », numéro prérempli, puis retour sur `/pro/clients` (e2e, thème Encre). Relais : voir « Revue de code ».
+- CA6 : ✅ lecture seule (texte, « Vérifié », `phoneProven`), `<bdi dir="ltr">` ; aucun code depuis P2, même avec `intent=verify` ou `resend` forgé (unitaire).
+- CA7 : ✅ ordre dans `attachProvenPhone` : IP et numéro (`checkRequestLimits`), puis « déjà pris », puis `consumeDailyCaps`, puis envoi ; un numéro pris ne consomme pas le plafond (unitaire ; contre-épreuve).
+- CA7 bis : ✅ `consumeDailyCaps` refusé → `CAP_REACHED` (et lui seul ; `CODES_PAUSED` de Meta garde l'encadré) → règle du 009 (prouvé **ou** déclaré par un autre → `phoneTaken`), numéro déclaré, aucun code ni `UsageEvent`, encadré `role="status"` focalisé, lien « Continuer » ; la garde lit le plafond par `readRateLimitCount` (lecture seule, et seulement pour un compte à numéro déclaré) ; limites par IP et par numéro → `tooManyRequests` (intégration, e2e fr/ar sur le 4ᵉ serveur).
+- CA8 : ✅ `WA_AUTH` avec le `professionalId` du demandeur (`requesterUserId`, identifiant vérifié par `UUID_PATTERN`) (intégration).
+- CA9 : ✅ aucun SMS ; refus de Meta → encadré `noWhatsAppNoAlt` / `sendFailed` (e2e « numéro sans WhatsApp »).
+- CA10 : ✅ textes fr et ar identiques à la fiche (relus dans `proProfile.json`) ; erreurs du jeu commun `authCode.*`.
+- CA11 : ✅ les deux nouvelles lignes de journal passent par `maskPhoneNumber` ; l'alerte du plafond est celle de 027-a.
+- CA12 : ✅ unitaires, intégration, Playwright Chromium et WebKit, fr et ar, téléphone et ordinateur, axe. Captures : 36 fichiers dans le worktree du développeur, **à valider par le porteur** ; Nuit et safran non capturé (matrice réduite).
+
+### Conditions de vérification
+- Trois thèmes : Argile et Encre en e2e et en captures ; Nuit et safran non vu (même composant, mêmes jetons).
+- Police agrandie et petit écran : captures 320 px à 200 % relues (fr, ar, 5 états) ; aucun débordement (`horizontalOverflow` = 0 au second temps). Voir la remarque mineure sur le numéro en arabe.
+- Réseau lent : « Continuer » appuyé deux fois → un seul code (e2e QA, envoi retardé de 1,5 s).
+- Sans JavaScript : premier temps, code, puis P3 (e2e QA, 4 projets) : l'état du second temps passe bien par le formulaire.
+- États : erreur (pris, sans WhatsApp, trop de demandes), chargement, codes suspendus : ✅.
+- Valeurs extrêmes : numéro collé avec `+212 0`, espaces et tirets (e2e).
+- Clavier et lecteur d'écran : focus du titre au second temps, du numéro après « Changer de numéro », de l'encadré « codes suspendus » (e2e) ; lecteur d'écran réel non essayé.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `apps/web/src/proxy.ts` (fonction `next`) : l'en-tête interne `x-rdv-pro-request-path` n'est écrasé que sur `/pro…`. Une action serveur de l'espace peut être appelée en POST sur une autre adresse du relais (`/connexion`), avec un en-tête forgé : `requireReadyPro` le lirait. Sans effet réel (filtré par `safeProReturnPath` : seulement une page `/pro/…` du même site, dans la requête de la personne elle-même), mais pour la défense en profondeur, le relais pourrait **supprimer** cet en-tête sur toutes ses autres adresses. À faire au passage, pas avant la PR.
+- `apps/web/src/pro-profile/phone-proof-services.ts` : la pose du numéro (Better Auth) et l'effacement du numéro déclaré sont deux écritures, sans transaction commune. Si la seconde échoue, le compte garde un numéro prouvé et un numéro déclaré : sans conséquence (le prouvé l'emporte partout ; la mise en route est « prête »), l'écran montre « erreur générale » alors que la preuve est faite. Acceptable.
+- Lecture seule du numéro à 320 px et 200 %, en arabe (point signalé par le développeur) : le numéro passe à la ligne entre deux groupes de chiffres (« +212 6 16 13 42 / 98 »), aligné à gauche, dans le bon ordre. Ce n'est pas le défaut de BUG-021 (mots coupés au milieu dans un encadré trop étroit) mais le cas que BUG-021 décrit déjà comme **acceptable** : le numéro entier est plus large que la colonne, `whitespace-nowrap` ferait déborder. Pas de bug ouvert. En revanche, l'encadré « codes suspendus » à 320 px et 200 % (capture `apres-ar-320px-200pc-05`) a la colonne étroite de BUG-021 (un ou deux mots par ligne, sans coupure de mot) : il sera corrigé avec BUG-021, qui vise le composant commun `Message`.
+- Interrupteur éteint, `/pro/profil?retour=/pro/…` ajoute un champ caché `retour` que l'action ignore : HTML légèrement différent du 009, comportement identique.
+
+e2e et CI : `playwright.config.ts` lance 4 serveurs (ports `E2E_PORT` à `E2E_PORT+3`) ; le 4ᵉ a sa propre clé d'empreinte, donc le plafond rempli par `fillCodesCap` ne touche aucun autre serveur (vérifié : les 369 tests ciblés passent ensemble, et dans la suite complète aucun échec ne touche les 3ᵉ et 4ᵉ serveurs). Deux `next start` de plus par partie de la CI : coût de démarrage en parallèle, quelques secondes ; plus de mémoire, sans risque sur un exécuteur de 16 Go. Un worktree qui lance ses e2e doit laisser libres 4 ports consécutifs.
+
+### Petites corrections faites par la QA (commit séparé)
+- (aucune)
+
+### Tests ajoutés par la QA
+- `apps/web/src/server/pro-phone-proof.test.ts` (3 tests) : interrupteur éteint, absent ou illisible → règles du 009 sans lecture du plafond ; allumé → plafond lu seulement pour un numéro seulement déclaré, « atteint » dès que le total égale le plafond.
+- `e2e/tests/preuve-du-numero.spec.ts`, « garde-fous (revue + QA) » : en-tête interne forgé (y compris `x-middleware-request-…` et `x-middleware-override-headers`) remplacé par le relais ; `retour` hors de `/pro/` ignoré dans la requête et dans le champ caché modifié avant le bon code (arrivée sur `/pro`) ; second temps sans JavaScript ; double appui sur réseau lent → un seul code.
+- `docs/tests.md` : section « P2 : preuve du numéro par un code WhatsApp (ticket 040-a) », T040a-01 à 12.
+
+### Contre-épreuves
+Chaque mutation annulée ensuite, `git diff` vide sur le code.
+- `server/pro-request-path.ts` : en-tête écrit seulement s'il est absent → `proxy.test.ts` « une valeur forgée par le navigateur est remplacée » échoue (1).
+- `pro-profile/profile-next-path.ts` : filtre `safeProReturnPath` retiré → 1 échec.
+- `auth-code/attach-proven-phone.ts` : `consumeDailyCaps` placé avant « déjà pris » → 2 échecs (ordre ; numéro pris sans consommer le plafond).
+- `auth-code/attach-proven-phone.ts` : `CAP_REACHED` remplacé par `CODES_PAUSED` → 4 échecs (`phone-proof`).
+- `server/pro-phone-proof.ts` : interrupteur ignoré → 1 échec du nouveau test (aucun avant lui : le cas n'était couvert qu'en e2e).
+- `pro-profile/phone-proof-services.ts` : effacement du numéro déclaré retiré → 1 échec (`phone-proof.int.test.ts`).
+- Non contre-éprouvé : le double appui (il faudrait reconstruire le site sans la garde).
+
+### Non vérifié
+- **Non vérifié sur appareil** (ordinateur + téléphone du porteur, appli Android qui passe à WhatsApp et revient) ; TalkBack et VoiceOver.
+- Thème Nuit et safran (ni capture ni e2e propre à 040-a).
+- Arabe des nouvelles clés : relecture par une personne de langue maternelle (décision 55).
+- Captures à valider par le porteur.
+
+## Recette PO (19/12/2026)
+
+**Verdict : accepté avec réserves.** Recette faite **sur dossier** (fiche, parties Réalisation et Revue + QA ; fichiers `proProfile.json` et `authCode.json` fr et ar ; captures de `docs/captures/040-a/`, validées par le porteur le 19/12). **Non vérifié sur l'appareil de test.**
+
+1. **Textes** : conformes.
+   - Les 5 clés `proProfile.*` (`phoneHintCode`, `phoneVerified`, `phoneProven`, `proveOnce`, `codesPausedContinue`) sont identiques en fr et en ar au tableau « Textes exacts » (espaces insécables du français en plus, attendus). À l'écran : `phoneHintCode` (fr et ar, premier temps), `phoneVerified` et `phoneProven` (numéro vérifié), `proveOnce` (ar, compte à numéro déclaré), `codesPausedContinue` (fr et ar) correspondent.
+   - Jeu commun `authCode.*` à l'écran du code : `confirmPhoneTitle`, `sentToPhone`, `label`, `hintWhatsApp`, `submit` (« Continuer »), `resend`, `changePhone` : textes de la fiche 027-a, sans copie. Le CA2 dit « Modifier le numéro », mais la partie « Textes exacts » renvoie à `authCode.changePhone` (« Changer de numéro ») : c'est ce texte commun qui fait foi, le libellé du CA2 n'était qu'indicatif.
+   - Bouton de l'état « codes suspendus » : **« Continuer »** (même libellé que le bouton de P2), comme proposé par l'architecte. Libellé fixé par le PO.
+   - Numéro toujours de gauche à droite en arabe, `+212` à gauche : correct.
+2. **« La preuve l'emporte » (R14)** : conforme. Le CA4 est couvert par un test d'intégration à deux professionnels (le numéro seulement déclaré par l'autre ne bloque pas ; sa déclaration est effacée ; il revient sur P2 ; un code reçu sur ce numéro n'ouvre pas son compte), avec contre-épreuve (effacement retiré → échec). Un numéro **prouvé** par un autre bloque toujours, avant et après le code, avec le message neutre `phoneTaken` qui ne dit pas à qui est le numéro : c'est la règle voulue.
+3. **CA7 bis, texte `codesPausedContinue`** : juste. Il dit ce qui se passe (envoi suspendu), ce que fait le professionnel (continuer) et ce qui l'attend (le code demandé plus tard, par `proveOnce`), sans délai promis ni cause technique, au vouvoiement. Il ne laisse pas croire que la connexion par WhatsApp marche déjà ; c'est exact puisque le professionnel s'est inscrit par e-mail ou Google. « ce code » se comprend (le code WhatsApp de la phrase d'avant). Aucune modification.
+4. **Encadré « codes suspendus » à 320 px et 200 % en arabe** (colonne étroite, un ou deux mots par ligne, aucun mot coupé) : **acceptable** pour cette PR. Le texte reste lisible et complet, le bouton « متابعة » est visible ; c'est un état rare (plafond général atteint) ; la correction vient du composant commun `Message` dans BUG-021. Réserve : ne pas fermer BUG-021 sans vérifier aussi cet encadré (capture `apres-ar-320px-200pc-05`).
+
+**Réserves** (aucune ne bloque la PR) :
+- BUG-021 : ajouter l'encadré « codes suspendus » de P2 à ses cas à vérifier (point 4).
+- Arabe des 5 nouvelles clés : relecture par une personne de langue maternelle (décision 55), déjà suivie.
+- Thème « Nuit et safran » non vu, et essai sur l'appareil (ordinateur + téléphone, appli Android qui passe à WhatsApp et revient) : à faire au 040-z.
 
 ## PR

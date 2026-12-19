@@ -111,3 +111,30 @@ describe("adresses où passe le relais (`config.matcher`)", () => {
     expect(unstable_doesMiddlewareMatch({ config, url: path })).toBe(expected);
   });
 });
+
+describe("relais : adresse demandée d'une page de l'espace (ticket 040-a, CA5)", () => {
+  const forwardedPath = (response: Response) =>
+    response.headers.get("x-middleware-request-x-rdv-pro-request-path");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    db.getSession.mockResolvedValue({ headers: new Headers() });
+  });
+
+  it("page /pro/… avec ou sans session : l'adresse (et ses paramètres) est passée à la page", async () => {
+    expect(forwardedPath(await proxy(request("/pro/clients?page=2")))).toBe("/pro/clients?page=2");
+    const withSession = await proxy(request("/pro/reglages", { cookie: "rdv.session_token=abc" }));
+    expect(forwardedPath(withSession)).toBe("/pro/reglages");
+  });
+
+  it("une valeur forgée par le navigateur est remplacée", async () => {
+    const forged = new NextRequest("https://rendo.test/pro/lien", {
+      headers: { "x-rdv-pro-request-path": "/pro/autre" },
+    });
+    expect(forwardedPath(await proxy(forged))).toBe("/pro/lien");
+  });
+
+  it("hors de l'espace du professionnel : rien n'est passé", async () => {
+    expect(forwardedPath(await proxy(request("/connexion")))).toBeNull();
+  });
+});

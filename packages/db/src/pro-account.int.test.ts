@@ -5,7 +5,12 @@ import { PRO_MOBILE_E164_PATTERN, parseProMobile } from "@rdv/domain";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { PhoneTakenError } from "./errors";
-import { findProAccountByUserId, isPhoneTakenByAnotherAccount, saveProfessionalProfile } from "./pro-account";
+import {
+  clearDeclaredPhone,
+  findProAccountByUserId,
+  isPhoneTakenByAnotherAccount,
+  saveProfessionalProfile,
+} from "./pro-account";
 import { findProfessionalBySlug } from "./public-lookups";
 
 // Ticket 009 (CA4, CA5, CA6 ter, CA6 quater) : écran P2 côté base, sur la base jetable migrée.
@@ -275,6 +280,7 @@ describe("lectures", () => {
       userName: "",
       hasProvenEmail: true,
       hasProvenPhone: true,
+      provenPhoneE164: phone,
       professional: null,
     });
     expect(await findProAccountByUserId(db, "pas-un-uuid")).toBeNull();
@@ -293,5 +299,46 @@ describe("lectures", () => {
     expect(seen?.displayName).toBe(professional.displayName);
     expect(seen).not.toHaveProperty("declaredPhoneE164");
     expect(JSON.stringify(seen)).not.toContain(professional.declaredPhoneE164 ?? "absent");
+  });
+});
+
+describe("P2 avec la preuve du numéro (ticket 040-a)", () => {
+  it("sans numéro : nom, métier et lien enregistrés ; aucun contrôle « déjà pris » ; numéro déclaré gardé", async () => {
+    const phone = uniqueMobile();
+    await saveProfessionalProfile(db, (await createUser()).id, profile("Autre", phone), random);
+    const user = await createUser();
+    const { displayName, profession, locale } = profile("Nadia Sans Numéro");
+    const { professional } = await saveProfessionalProfile(
+      db,
+      user.id,
+      { displayName, profession, locale },
+      random,
+    );
+    expect(professional).toMatchObject({ displayName: "Nadia Sans Numéro", declaredPhoneE164: null });
+    expect(professional.slug).not.toBe("");
+
+    await saveProfessionalProfile(db, user.id, profile("Nadia"), random);
+    const again = await saveProfessionalProfile(
+      db,
+      user.id,
+      { displayName: "Nadia B", profession, locale },
+      random,
+    );
+    expect(again.professional.declaredPhoneE164).not.toBeNull();
+  });
+
+  it("clearDeclaredPhone : efface le numéro déclaré de ce compte seulement", async () => {
+    const mine = await createUser();
+    const other = await createUser();
+    await saveProfessionalProfile(db, mine.id, profile("Moi"), random);
+    await saveProfessionalProfile(db, other.id, profile("Autre"), random);
+    await clearDeclaredPhone(db, mine.id);
+    expect(
+      (await db.professional.findUniqueOrThrow({ where: { userId: mine.id } })).declaredPhoneE164,
+    ).toBeNull();
+    expect(
+      (await db.professional.findUniqueOrThrow({ where: { userId: other.id } })).declaredPhoneE164,
+    ).not.toBeNull();
+    await expect(clearDeclaredPhone(db, "pas-un-uuid")).resolves.toBeUndefined();
   });
 });

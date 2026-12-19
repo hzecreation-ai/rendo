@@ -138,3 +138,19 @@ export const CLIENT_ACCOUNT_VISIBLE_DEFAULT = false;
 export function isClientAccountVisible(environment: Environment = process.env): boolean {
   return readSwitch(environment.CLIENT_ACCOUNT_VISIBLE, CLIENT_ACCOUNT_VISIBLE_DEFAULT);
 }
+
+/**
+ * Valeur de l'interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` quand la variable est absente ou illisible : **faux** (fiche
+ * 040), jusqu'au ticket 040-z qui rend visible la connexion du professionnel par WhatsApp.
+ */
+export const PRO_WHATSAPP_LOGIN_VISIBLE_DEFAULT = false;
+
+/**
+ * La connexion du professionnel par WhatsApp (fiche 040). Ticket 040-a : allumé, le numéro saisi sur P2 est prouvé
+ * par un code WhatsApp et la mise en route exige un numéro prouvé (`getProOnboardingStep`, `isPhoneProofRequired`).
+ * Éteint : P2 exactement comme au ticket 009 (numéro déclaré). Lu par la garde des pages `/pro/…`, par P2 **et** par
+ * son action serveur.
+ */
+export function isProWhatsAppLoginVisible(environment: Environment = process.env): boolean {
+  return readSwitch(environment.PRO_WHATSAPP_LOGIN_VISIBLE, PRO_WHATSAPP_LOGIN_VISIBLE_DEFAULT);
+}
