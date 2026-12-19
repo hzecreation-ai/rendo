@@ -73,16 +73,41 @@ Aucune.
 
 - 2026-12-19, architecte (maquettes de l'étape 9 ; avis `docs/revues/2026-12-19-maquettes-etape-9-architecte.md`) : confirmé, un numéro seulement **déclaré** tapé sur P1 crée un compte neuf et la preuve tranche (CA4). Écran du code et textes communs `authCode.*` de 027-a ; numéro sans WhatsApp : refus immédiat par 027-a, signalement après coup par 027-f (le lien e-mail du CA6 reste la sortie). Limites : celles de 027-a.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 19/12/2026)
+
+Branche partie du 040-a (PR #102), avec le 027-e (PR #99, `attachProvenEmail`) et le 027-d déjà fusionnés dedans. Réutilisés tels quels : `runWhatsAppCodeStep`, `createWhatsAppCodeServices`, `WhatsAppCodeForm`, `CodeField`, compteurs communs, `attachProvenEmail` et `runAddEmailStep` (027-e).
+
+**P1** (interrupteur allumé) : `ProLoginMethods` montre un seul formulaire à la fois, l'e-mail par défaut (le formulaire du ticket 008, inchangé), et le lien « Recevoir plutôt un code sur WhatsApp ». La bascule se fait sans recharger, avec le focus dans le champ et une annonce `aria-live`. L'adresse suit (`?moyen=whatsapp`), et sans JavaScript la bascule est un lien. Côté WhatsApp : « +212 » fixe devant le champ, `parseProMobile` (erreurs `proProfile.error.invalidPhone` et `.notMoroccanMobile`), « Recevoir plutôt un code par e-mail » au premier temps et « Le code n'arrive pas ? Recevez-le par e-mail » au second (CA6). Plafond atteint : `codesPausedUseEmail`. L'action `proWhatsAppLoginAction` relit l'interrupteur (éteint → introuvable) et calcule l'arrivée comme le code e-mail (`professionalHomePath`, preuve comprise, `?retour=`). Avec l'interrupteur éteint, P1 ne change pas (seuls les textes passent à `authCode.*`, voir ci-dessous).
+
+**Rattachement** (CA4) : rien de nouveau dans Better Auth ; il cherche par `User.phoneNumber` prouvé. Le compte neuf est créé par `signUpOnVerification` (027-a), et la déclaration d'un autre professionnel est effacée par le crochet `syncClientAccountLinks` (040-a). `UsageEvent` `WA_AUTH` : `professionalId` du compte qui a prouvé le numéro, déjà fait par `recordWhatsAppAuthCodeSent`.
+
+**P2** : un compte qui a un numéro prouvé mais pas d'adresse prouvée voit, sous le trait, « Votre adresse e-mail » (`proProfile.emailHint`) et, dessous, le numéro en lecture seule avec « Vérifié » (planche 4a). « Continuer » enregistre le nom et le métier, puis appelle `attachProvenEmail` : si l'adresse est prise, `authCode.error.emailTaken` s'affiche sous le champ et aucun code ne part. Au second temps (`EmailCodeStep`, planche 4b), le bon code mène à P3. « Changer d'adresse e-mail » revient au premier temps, adresse sélectionnée. L'adresse provisoire n'est jamais lue pour l'affichage.
+
+**Garde** : avec l'interrupteur allumé, un compte « seulement client » (numéro prouvé, ni adresse ni profil) n'est plus renvoyé sur P1. Il va sur P2, comme un compte ouvert par son adresse (décision 34, symétrie R6). P1 envoie aussi dans l'espace un tel compte déjà connecté (CA7). Interrupteur éteint : règle du 027-a inchangée.
+
+**Textes** : `proLogin.phoneHint` et `proProfile.emailHint` ajoutés (fr, ar). P1 lit maintenant `authCode.*`. Les anciennes clés `proLogin.emailLabel`, `.sendCode`, `.sending`, `.code.*`, `.codeLabel`, `.validate`, `.signingIn`, `.resend`, `.resent`, `.changeEmail` et `.error.*` sont retirées. Deux textes visibles changent donc aussi avec l'interrupteur éteint : `tooManyRequests` (« Réessayez un peu plus tard. ») et `emptyCode` (« Saisissez les 6 chiffres reçus. »), comme le prévoit la fiche 027-a.
 
 ### Fichiers modifiés
+- P1 : `apps/web/src/app/(app)/(produit)/pro/connexion/` (`page.tsx`, `actions.ts`, `login-form.tsx`, nouveau `pro-login-methods.tsx`) ; `apps/web/src/auth/pro-whatsapp-login.ts` (nouveau) ; `apps/web/src/auth/pro-return-path.ts` (`?moyen=`).
+- Commun : `apps/web/src/auth-code/method-switch.tsx` (nouveau, sorti de C6), `whatsapp-code-form.tsx` (préfixe facultatif, longueur du numéro, `notMoroccanMobile` facultatif dans les textes), `whatsapp-code-flow.ts` et `whatsapp-code-state.ts` (erreur `notMoroccanMobile` rendue par `parsePhone`) ; `app/(app)/(produit)/connexion/client-login-methods.tsx` (import de `MethodSwitch`, sans changement de comportement).
+- P2 : `apps/web/src/app/(app)/pro/(espace)/profil/` (`page.tsx`, `actions.ts`, `profile-form.tsx`, nouveau `email-code-step.tsx`) ; `apps/web/src/pro-profile/email-proof-flow.ts` et `email-proof-services.ts` (nouveaux), `profile-flow.ts` (adresse et second temps dans l'état), `phone-proof-flow.ts` (un `case` pour le nouveau type commun).
+- Garde : `apps/web/src/server/pro-guard.ts`.
+- Textes : `packages/i18n/src/messages/{fr,ar}/proLogin.json`, `proProfile.json`.
+- Tests : `auth/pro-whatsapp-login.test.ts`, `auth/pro-whatsapp-login.int.test.ts`, `pro-profile/email-proof-flow.test.ts`, `auth/pro-return-path.test.ts` ; `e2e/tests/connexion-whatsapp-pro.spec.ts` (nouveau), `captures-040b.spec.ts` (nouveau), `pro-connexion.spec.ts` (texte `tooManyRequests`).
 
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé :
-3. Sur l'appareil de test :
+2. Test ciblé : `pnpm --filter @rdv/web test pro-whatsapp-login email-proof-flow` ; `E2E_PORT=3901 pnpm test:e2e connexion-whatsapp-pro pro-connexion preuve-du-numero votre-profil compte-client-connexion compte-client-email`.
+3. Sur l'appareil de test, avec `PRO_WHATSAPP_LOGIN_VISIBLE=true` : sur P1, appuyer sur « Recevoir plutôt un code sur WhatsApp », taper un numéro inconnu, puis le code. P2 demande l'adresse : la saisir, puis taper le code e-mail ; on arrive sur P3. Ensuite, se déconnecter et se reconnecter par l'adresse : c'est le même compte.
 
 ### Points d'attention pour la revue
+- **Garde « seulement client »** : avec l'interrupteur allumé, un client entré par C6 qui ouvre `/pro/…` arrive sur P2, comme un client entré par e-mail depuis 027-d. C'est indispensable au CA4 (« compte client → P2 »), mais cela change la règle de sécurité du 027-a (CA4) : à confirmer par l'architecte.
+- **Google** (CA2, CA5) : le ticket 013 n'est pas fait, donc il n'y a pas de bouton Google sur P1. Le bouton du formulaire affiché est le bouton plein (cas de la planche 2d). Le « Google ouvre le même compte » du CA5 n'est **pas testé** ; seul le code e-mail l'est (intégration et Playwright).
+- « +212 » est `aria-hidden`, comme sur P2 (040-a) : il n'est pas lu avec le libellé, contrairement à ce que suggère la maquette (partie 6). `autocomplete="tel"` (fiche) et non `tel-national` (maquette) : la fiche fait foi.
+- L'aide de l'adresse sur P2 n'a pas l'icône « œil barré » de la planche 4a : `TextField` commun.
+- `EmailCodeStep` reprend la forme du second temps de C7 (027-e) au lieu de réutiliser `AddEmailForm` : celui-ci a sa propre action et un titre `h2`, alors que P2 a besoin d'un `h1` et de l'action de tout l'écran.
+- Arabe des deux nouvelles clés : à faire relire par une personne de langue maternelle (fiche).
+- Non vérifié sur l'appareil de test (téléphone Android, vrai WhatsApp) ; captures dans `docs/captures/040-b/` (non versionné). Les captures « avant » de P1 sont prises sur le serveur dont l'interrupteur est éteint (même écran qu'avant le ticket, au texte de `tooManyRequests` près). P2 « adresse » n'a pas d'« avant » : un compte entré par WhatsApp n'arrivait pas sur P2.
 
 ## Revue + QA (JJ/MM/AAAA)
 

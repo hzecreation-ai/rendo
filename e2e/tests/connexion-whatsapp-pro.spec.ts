@@ -102,8 +102,8 @@ test.describe("P1, code sur WhatsApp @pro-whatsapp-on", () => {
       const email = page.getByLabel(texts.email);
       await expect(email).toBeVisible();
       await expect(page.getByLabel(texts.phone)).toBeHidden();
-      // Jamais deux boutons de code côte à côte.
-      await expect(page.getByRole("button", { name: texts.sendWhatsApp })).toHaveCount(0);
+      // Jamais deux boutons de code côte à côte (nom exact : en arabe, il est le début du texte du lien de bascule).
+      await expect(page.getByRole("button", { name: texts.sendWhatsApp, exact: true })).toHaveCount(0);
       await email.fill("nadia@example.com");
       expect(await blockingAxeViolations(page)).toEqual([]);
 
@@ -113,7 +113,7 @@ test.describe("P1, code sur WhatsApp @pro-whatsapp-on", () => {
       await expect(page).toHaveURL(/\/pro\/connexion\?moyen=whatsapp$/);
       // Bascule annoncée au lecteur d'écran.
       await expect(page.locator("p.sr-only[aria-live=polite]")).toHaveText(texts.switchedToWhatsApp);
-      await expect(page.getByRole("button", { name: texts.sendEmail })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: texts.sendEmail, exact: true })).toHaveCount(0);
       await expect(phone).toHaveAttribute("type", "tel");
       await expect(phone).toHaveAttribute("inputmode", "tel");
       await expect(phone).toHaveAttribute("autocomplete", "tel");
