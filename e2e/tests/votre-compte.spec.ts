@@ -42,6 +42,7 @@ const TEXT = {
     nameRequired: "Indiquez le nom que verront vos clients.",
     nameTooShort: "Votre nom doit compter au moins 2 caractères.",
     offline: "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.",
+    saveFailed: "Vos changements n'ont pas pu être enregistrés. Réessayez dans un instant.",
     back: "Réglages",
     backLabel: "Retour aux réglages",
   },
@@ -245,6 +246,32 @@ test.describe("règles de P11", () => {
     await expect(ui.name(page)).toHaveValue("Nadia Hors Ligne");
     expect(storedProfile(slug)?.displayName).toBe("Professionnel e2e");
     await context.setOffline(false);
+  });
+
+  // BUG-011 (ajouté par la QA) : réseau coupé pendant l'envoi alors que le navigateur se croit en ligne.
+  test("BUG-011 : coupure pendant l'envoi (en ligne) : encadré d'échec, saisie gardée ; puis « Enregistrer »", async ({
+    page,
+    context,
+  }) => {
+    const { slug } = await openAccount(page);
+    // Page prise en main : l'encadré « hors ligne » n'apparaît qu'avec les scripts.
+    await context.setOffline(true);
+    await ui.save(page).click();
+    await expect(page.locator("main [role=status]").filter({ hasText: TEXT.fr.offline })).toBeVisible();
+    await context.setOffline(false);
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+    );
+    await ui.name(page).fill("Nadia Coupure");
+    await ui.save(page).click();
+    await expect(page.getByText(TEXT.fr.saveFailed)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`));
+    await expect(ui.name(page)).toHaveValue("Nadia Coupure");
+    expect(storedProfile(slug)?.displayName).toBe("Professionnel e2e");
+    await page.unroute("**/*");
+    await ui.save(page).click();
+    await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
+    expect(storedProfile(slug)?.displayName).toBe("Nadia Coupure");
   });
 
   test("la page du lien et son aperçu prennent le nouveau nom ; l'ancien lien marche toujours (CA2, CA3)", async ({
