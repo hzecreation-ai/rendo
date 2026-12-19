@@ -1,6 +1,6 @@
 # Ticket 023 — Site installable : icône, plein écran, page hors ligne (PWA)
 
-- **Statut** : en revue (développeur, 19/12/2026)
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
@@ -93,7 +93,59 @@ Fait selon l'ADR 009 et l'avis de l'architecte (partie 2), la maquette validée 
 - Le gestionnaire `push` et `notificationclick` viendra au ticket 024 dans le même `/sw.js`.
 - **Non vérifié sur appareil** : installation réelle sur le téléphone Android du porteur, onglet « Application » de Chrome, iPhone (pas d'iPhone disponible), mode sombre forcé et police système au maximum sur un vrai téléphone, suggestion d'installation affichée d'elle-même par Chrome (à observer). Lecteur d'écran non essayé à la main (ordre du clavier et axe vérifiés par les tests).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** Le service worker ne garde rien, ne touche qu'aux navigations `GET`, laisse passer les erreurs du serveur, les formulaires, la connexion et le cookie de session ; le manifeste n'est relié qu'aux pages prévues ; textes, icônes et page hors ligne conformes à la maquette validée. Aucun bloquant.
+
+### Suite complète
+- `pnpm check` : vert ; racine 71, i18n 181, domain 537, db 285, integrations 130, web 762, jobs 48 ; 0 échec. Build : `/manifest.webmanifest`, `/sw.js`, `/hors-ligne` statiques.
+- e2e liés (`E2E_PORT=3661`) : `site-installable`, `choisir-un-creneau`, `logo-espace-pro`, `themes`, `icones-du-site`, `presentation`, `adresse-inconnue`, `pro-connexion` : **662 réussis, 0 échec**, 178 sautés (service worker sous Chromium seulement, projets « views-off »).
+- Instabilité vue et écartée : au premier passage, « affichage principal ≤ 2,5 s » de `presentation` a échoué (chromium-phone, plusieurs builds en même temps sur le poste) ; rejoué seul 10 fois : 1 216 à 1 640 ms, 10/10 réussis. Le test tourne sans service worker ; rien à imputer au ticket.
+
+### Critères d'acceptation
+- CA1 : ✅ `web-manifest.test.ts` + e2e « critères d'installation de Chrome, icônes servies » (champs, 4 icônes à la bonne taille, PNG) ; icône d'iPhone 180 × 180 opaque, fond crème, trait prune : conforme à la planche 2c validée (fichier ouvert et comparé). Le script des icônes redonne des fichiers identiques.
+- CA2 : ✅ `service-worker.test.ts` (aucun `caches`, 503 seulement sur échec réseau, 404/500 transmis, `POST` et requêtes non-navigation ignorés, `skipWaiting` + `clients.claim` sans rechargement) ; e2e : `caches.keys()` vide, vraie 404 transmise, coupure réseau, « Réessayer », retour du réseau ; **ajout QA** : connexion, session glissante et réservation C1 → C3 avec le service worker actif.
+- CA3 : ✅ budgets de C1 (`choisir-un-creneau`) et de la présentation verts avec l'inscription (script de moins de 300 octets, après `load`) ; aucun manifeste sur C1.
+- CA4 : ✅ en partie (critères vérifiés par test, comme décidé par l'architecte) ; ⚠️ onglet « Application » de Chrome et installation sur le téléphone **non faits**.
+- CA5 : ✅ tests présents, suite verte ; captures `docs/captures/023/` relues (fr et ar, essai raté, 320 px à 200 %, icônes) ; **validation du porteur à obtenir**.
+
+### Conditions de vérification
+- Identité du produit : ✅ (`brand`, `color-scheme: light`) ; police agrandie et 320 px : ✅ (e2e, axe) ; téléphone et ordinateur : ✅ ; fr et ar (RTL, « Wi-Fi » isolé) : ✅ ; hors ligne : ✅ (Chromium) ; états chargement (« Nouvel essai… ») et erreur (encadré gris) : ✅ ; clavier : ✅ (ordre fr → ar) ; lecteur d'écran : non essayé à la main ; thème sombre : sans objet (une seule identité claire), assombrissement forcé non vérifié sur appareil.
+
+### Points demandés par le chef de projet
+- **Le service worker sur les pages des clients** : il **s'y inscrit, volontairement** (ADR 009 : « inscrit sur toutes les pages, y compris celles des clients » ; sinon pas de page hors ligne pour eux). Ce qui ne doit pas y être, c'est le **manifeste** (pas de proposition d'installer) : vérifié et contre-éprouvé.
+- **Blocage par défaut dans Playwright** : justifié (sous service worker, Playwright ne voit plus les `Set-Cookie` des navigations relayées, et `page.route`/`setOffline` ne s'appliquent plus aux navigations). Pour vérifier qu'il ne masque rien, la QA a relancé 8 fichiers de parcours principaux (connexion, réservation, suppression de compte, C4, session glissante, réglages, votre compte, introuvable) **avec le service worker permis**, sous Chromium : 333 réussis, 2 échecs, tous deux de `session-glissante` ; cause : l'en-tête `Set-Cookie` n'est pas visible de Playwright sur une réponse relayée, **le navigateur, lui, prolonge bien le cookie** (vérifié : 60 jours). Faux défaut. Deux e2e ajoutés en permanence (T023-07) pour garder ce point sous test ; pas besoin d'en faire plus.
+- **`/pro/compte-supprime` non relié** : d'accord (page commune du groupe `(produit)`, compte déjà supprimé ; l'avis de l'architecte range « suppression » parmi les pages communes).
+- **Icône d'iPhone sur fond crème** : conforme à la planche 2c (« fond crème plein, sans transparence ») ; `docs/tests.md` (T053-06) mis à jour.
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- `packages/i18n/src/messages/ar/offline.json` (`body`) — à l'écran, le passage à la ligne tombe entre « الـ » et « Wi-Fi » (capture `hors-ligne-telephone.png`) : l'article se retrouve seul en fin de ligne. Proposition pour la relecture native : espace insécable entre « الـ » et « Wi-Fi ». Texte du PO, non modifié par la QA.
+- Pas de procédure écrite pour retirer le service worker en urgence (servir un `/sw.js` qui se désinscrit, ou une 404 qui le fait tomber à la vérification suivante). Rien ne presse (il ne garde rien et se met à jour à chaque visite grâce à `no-cache` + `updateViaCache: "none"`) ; une ligne dans `docs/deploiement.md` au ticket 025 suffirait.
+- La page hors ligne répond en 503 : sans effet dans le navigateur, à observer dans l'appli Android (025).
+- Le script d'inscription en ligne repose sur `'unsafe-inline'` de la politique de sécurité (CSP) actuelle : si elle passe un jour à des « nonces », il faudra l'y inclure (sinon l'inscription échoue sans bruit).
+
+### Petites corrections faites par la QA (commit séparé)
+- Aucune.
+
+### Tests ajoutés par la QA
+- `site-installable.spec.ts`, « parcours principaux avec le service worker actif » : connexion par code, espace `/pro`, session prolongée (cookie lu dans le navigateur) ; réservation C1 → C2 → C3 enregistrée en base (Chromium, téléphone et ordinateur).
+- `docs/tests.md` : section 7.42 (T023-01 à T023-13).
+
+### Contre-épreuves
+- `service-worker.ts` : réponse non `ok` remplacée par la page hors ligne + appel à `caches.open` → « erreur du serveur (404, 500) » et « n'appelle jamais le stockage de cache » échouent ; annulée.
+- Manifeste ajouté à la mise en page `(app)` (donc aux pages des clients) → e2e « jamais aux pages des clients ni aux pages communes » échoue ; annulée.
+- `service-worker.ts` : `fetch(request.url, { credentials: "omit" })` sans préchargement → e2e ajouté « connexion par code… » échoue ; annulée, site refabriqué, `git diff` vide.
+
+### Non vérifié
+- **Non vérifié sur appareil** : installation sur le téléphone Android du porteur, onglet « Application » de Chrome, suggestion d'installation de Chrome, mode sombre forcé et police système au maximum sur un vrai téléphone.
+- **iPhone / WebKit** : service worker et page hors ligne non vérifiés (Playwright WebKit sauté ; pas d'iPhone).
+- Lecteur d'écran à la main.
+- Textes arabes : **relecture native à faire avant la fusion** (fiche).
 
 ## Recette PO (JJ/MM/AAAA)
 
