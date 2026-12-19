@@ -1,5 +1,55 @@
 # Maquettes
 
+## Étape 8 « Notifications, appli Android et confidentialité » — trois maquettes à valider
+
+*Préparé par le designer le 2026-12-19. Statut : **à valider par toi**. Les textes sont des propositions du designer, **à fixer par le product-owner** (pour la confidentialité, c'est lui qui écrit le texte final) ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code. Aucune police n'est téléchargée dans ces maquettes.*
+
+### En bref
+- **Sans réseau** : quand une page de Rendo ne peut pas s'ouvrir, une page simple s'affiche à la place de l'erreur du navigateur : « Pas de connexion internet », ce qu'il faut vérifier, et « Réessayer ». Dès que le réseau revient, la page demandée s'ouvre toute seule. Elle est **aux couleurs de Rendo**, en **français et en arabe à la fois** : le téléphone la garde une fois pour toutes, sans savoir à quel professionnel ni dans quelle langue on était (et sans rien garder de personnel).
+- **L'appli installée** : l'icône crème et prune avec **« Rendo »** dessous, un écran de démarrage crème avec le symbole, la barre du haut du téléphone crème puis à la couleur de ton thème. L'heure et la batterie restent visibles ; seule la barre d'adresse disparaît.
+- **Notifications** : une ligne « Notifications » dans tes Réglages ouvre un écran qui explique, montre un **exemple**, et propose **un seul bouton, « Activer les notifications »**. Une notification d'essai part tout de suite pour que tu voies que ça marche. Si le téléphone les a bloquées, l'écran donne les trois étapes pour les débloquer, selon ton appareil. Sur iPhone, il explique d'abord comment mettre Rendo sur l'écran d'accueil.
+- **Ce que dit une notification** : en titre, ce qui s'est passé (« Nouveau rendez-vous », « Rendez-vous confirmé », « Rendez-vous annulé par le client ») ; dessous, qui et quand (« Karim Benali · demain à 14 h 30 »). **Jamais** le numéro du client, ni ton métier, ni « visio » ou « sur place ». Un appui ouvre le rendez-vous.
+- **La page « Confidentialité »** : aux couleurs de Rendo, en français et en arabe. En haut, **quatre phrases « En bref »** (le minimum gardé, rien n'est vendu, la visio jamais enregistrée, tout peut être corrigé ou effacé), puis sept parties : qui est responsable, les données, pourquoi, où elles vont, combien de temps, vos droits, les cookies. Ton **adresse de contact et le nom du responsable viennent de réglages que tu saisis** dans Render : ils ne sont jamais écrits dans le code public.
+- On la trouve sous le formulaire de réservation, sur la connexion, la page de présentation, la page de suppression du compte, et dans tes Réglages (dernière ligne, aussi dans l'appli).
+- Rien de nouveau au périmètre : pas d'invitation à installer l'appli, pas de notification au client, pas de bandeau de cookies (il n'y a que des cookies nécessaires).
+
+| # | Fichier | Ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `site-installable.html` | Page « hors ligne » (téléphone, ordinateur, nouvel essai raté, 200 %), icône et nom sur l'écran d'accueil (Android, iPhone), écran de démarrage, couleur de la barre du haut, fenêtre sur ordinateur, valeurs du manifeste | 023, 025 |
+| 2 | `notifications.html` | Ligne des Réglages ; écran « Notifications » (à activer, question du téléphone, activées, bloquées, iPhone, navigateur incompatible, échec, 200 %) ; les notifications sur l'écran verrouillé, en arabe, sur ordinateur, regroupées, et la variante sans nom | 024 |
+| 3 | `confidentialite.html` | La page entière sur ordinateur ; téléphone en français (depuis les Réglages) et en arabe ; les services en cartes ; 200 % ; où se trouvent les liens | 037 |
+
+Chaque maquette a sa fiche (`.md` du même nom) : textes en français et en arabe avec leur clé, états, police à 200 %, petit écran, clavier et lecteur d'écran, et ce que le développeur devra vérifier.
+
+### Quatre questions (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
+
+1. **La page « hors ligne » est aux couleurs de Rendo (pas de ton thème), en français et en arabe à la fois ?**
+   Le téléphone garde une seule page pour tout le site ; pour l'habiller de ton thème, il faudrait garder dans le téléphone des informations sur toi, ce que l'architecture exclut. C'est la même mise en page que la page « introuvable » que tu as validée.
+   **Par défaut : oui.**
+
+2. **La notification montre le nom du client et le moment (« Karim Benali · demain à 14 h 30 ») ?**
+   Jamais son numéro ni ton métier. Sur l'écran verrouillé, c'est le réglage de ton téléphone (« masquer le contenu sensible ») qui décide de cacher ou non le nom. L'autre choix, plus discret mais moins utile : « Nouveau rendez-vous — demain à 14 h 30 », sans le nom (planche 4f). Le product-owner vérifiera aussi ce point.
+   **Par défaut : oui, avec le nom.**
+
+3. **Les notifications s'activent seulement depuis tes Réglages** (rien ne s'affiche sur l'agenda pour te les proposer) ?
+   C'est ce que prévoit le ticket. Si, à l'essai, des professionnels ne les trouvent pas, on pourra ajouter un petit encadré sur l'agenda.
+   **Par défaut : oui.**
+
+4. **Quel nom apparaît comme responsable sur la page « Confidentialité » ?** (question déjà posée au découpage ; l'adresse est choisie depuis le 2026-12-18)
+   Ce nom est public (page et fiche du Play Store). Tu le saisis toi-même comme réglage dans Render, comme l'adresse.
+   **Par défaut : le nom de ta structure légale si elle existe, sinon ton nom.**
+
+Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te déplaît.
+
+### Ce que l'équipe vérifiera sans toi
+- Le product-owner : tous les textes, et le texte final de la page « Confidentialité » (pays de Meta, rôle du professionnel pour les données de ses clients, « nous répondons dans les 10 jours », mention de la CNDP) ; la relecture de l'arabe.
+- L'architecte : noms des réglages (`CONTACT_EMAIL`, nom du responsable, numéro de la CNDP), durées des codes et des journaux, services qui transmettent les notifications, pages qui proposent l'installation (pas celles de tes clients), barre du téléphone gardée.
+- Le devops (appli Android) : couleurs de l'écran de démarrage, comportement de la barre du haut et de la question « Autoriser » dans l'appli.
+- Le rendu sur ton téléphone Android, dans l'appli, sur un iPhone et sur Windows : ces maquettes n'ont pas pu y être ouvertes.
+- Après ta validation : l'icône et l'image de présentation de la fiche du Play Store (ticket 026).
+
+---
+
 ## Étape 7 « Tes clients, tes réglages et ton thème » — six maquettes validées
 
 *Préparé par le designer le 2026-12-18. Statut : **validé par le porteur le 2026-12-18** (« oui » ; décision 50, avec les cinq réponses par défaut). Les textes sont des propositions du designer, **à fixer par le product-owner** ; l'arabe doit être relu par une personne de langue maternelle arabe avant le code. Dans ces maquettes, aucune police n'est téléchargée : les couleurs et les arrondis des thèmes sont fidèles, la police est celle de ton ordinateur.*
@@ -319,4 +369,5 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-18 — étape 7 à valider (designer) : `p7-clients`, `p8-fiche-client`, `p9-reglages`, `p10-theme`, `p11-votre-compte`, `suppression-compte` (tickets 019, 020, 032-z, 034, 035, 036), avec leurs fiches et cinq questions au porteur ; textes à fixer par le PO.
 - 2026-12-18 — étape 7 **validée** par le porteur (« oui », décision 50), avec les cinq réponses par défaut.
 - 2026-12-18 — indicateur de chargement à valider (designer, ticket 046) : `indicateur-de-chargement.md` ; planches 3c de `p7-clients` et 4a de `p8-fiche-client` refaites (écran d'avant + fine barre en haut, plus de squelette) ; lignes « Chargement » de P3, P4, P6, P7, P8, P9 mises à jour. Une question au porteur (direction A ou B ; par défaut A).
+- 2026-12-19 — étape 8 à valider (designer) : `site-installable`, `notifications`, `confidentialite` (tickets 023, 024, 025, 037), avec leurs fiches et quatre questions au porteur ; textes à fixer par le PO.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.

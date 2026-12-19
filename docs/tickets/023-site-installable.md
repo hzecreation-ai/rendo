@@ -7,6 +7,7 @@
 - **Dépendances** : 007, 032-a ; identité du produit validée (icône de l'appli) ; nom du produit choisi (nom affiché sous l'icône) ; maquette de la page « hors ligne » validée
 - **Besoins** : périmètre point 7 (appli mobile) ; décision « iPhone : le professionnel ajoute le site à son écran d'accueil » ; architecture parties 3.1, 5.3 (rien hors ligne), 7.2 ; ADR 001
 - **Recette PO** : requise (nom, icône, texte hors ligne)
+- **Maquette** : `docs/design/maquettes/site-installable.html` et `.md` (designer, 2026-12-19) — à valider par le porteur
 - **Branche** : `feature/023-site-installable`
 
 ## Besoin (porteur)

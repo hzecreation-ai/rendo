@@ -7,6 +7,7 @@
 - **Dépendances** : 006 (conclusions de l'essai), 015, 020, 021-d, 021-e, 023 ; identité visuelle validée ; maquette de l'entrée « Notifications » des Réglages et de la demande d'autorisation validée ; clés de notification (VAPID) générées et saisies par le porteur dans la recette
 - **Besoins** : précision « notification sur le téléphone du professionnel quand un client réserve, confirme ou annule » ; périmètre point 3 (« il le voit aussitôt ») ; architecture parties 5.2 (`PushSubscription`), 7.2 (notifications, P9), 8.3 ; ADR 001
 - **Recette PO** : requise (textes des notifications, moment de la demande d'autorisation)
+- **Maquette** : `docs/design/maquettes/notifications.html` et `.md` (designer, 2026-12-19) — à valider par le porteur
 - **Branche** : `feature/024-notifications`
 
 ## Besoin (porteur)

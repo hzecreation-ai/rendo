@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette - Page « Confidentialité » (ticket 037) - Rendo</title>
+<style>
+/* Identité du produit « Carnet » (identite-du-produit.md) ; aucune ressource externe */
+.prod{--p:#5B2A63;--txt:#2A1830;--txt2:#5E4F63;--bg:#F6F1E9;--surf:#FFFFFF;--soft:#EFE4F0;--border-input:#8E8293;--border:#E4DCE6;--sys:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;--head:Georgia,"Times New Roman",serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-border-input:#9A8478;--color-border:#EADFD6;--radius-control:16px;--radius-button:16px;--radius-card:20px}
+*{box-sizing:border-box}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:100ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+figure.large .legende{max-width:110ch}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:320px}
+.tel>.prod{min-height:640px;display:flex;flex-direction:column}
+.prod{font-family:var(--sys);color:var(--txt);background:var(--bg);font-size:16px;line-height:1.55;text-align:start}
+.prod[lang="ar"]{line-height:1.75}
+.prod.x2{font-size:32px}
+.prod :where(h1,h2,h3,p,ul,ol,dl,dd,dt){margin:0;padding:0}
+.prod :where(ul,ol){list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+.prod :focus-visible,.prod .is-focus{outline:3px solid var(--p);outline-offset:3px}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.75em 1.25em;border-block-end:1px solid var(--border);flex-wrap:wrap}
+.marque{display:flex;align-items:center;gap:.5em;color:var(--txt);text-decoration:none;font-family:var(--head);font-weight:600;font-size:1.25em}
+.prod[lang="ar"] .marque{font-family:"Noto Naskh Arabic","Times New Roman",serif}
+.marque svg{width:1.6em;height:1.6em}
+.lien{color:var(--p);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:3em;display:inline-flex;align-items:center;gap:.35em;padding-inline:.25em}
+.lang{font-family:var(--sys)}
+.retour{display:flex;align-items:center;gap:.35em}
+.page{display:grid;grid-template-columns:15em minmax(0,40em);gap:3em;justify-content:center;padding:2.5em 2em 3em}
+.sommaire{position:sticky;inset-block-start:1em;align-self:start;display:flex;flex-direction:column;gap:.25em;font-size:.9375em}
+.sommaire h2{font-size:.875em;font-weight:600;color:var(--txt2);margin-block-end:.25em}
+.sommaire a{color:var(--txt);text-decoration:none;min-height:2.5em;display:flex;align-items:center;padding-inline:.75em;border-inline-start:2px solid var(--border)}
+.sommaire a[aria-current="true"]{border-color:var(--p);color:var(--p);font-weight:600}
+.corps{display:flex;flex-direction:column;gap:2em;min-width:0}
+.corps-tel{padding:1.5em 1.25em 2em;display:flex;flex-direction:column;gap:1.75em}
+.t1{font-family:var(--head);font-weight:600;font-size:1.75em;line-height:1.25;overflow-wrap:anywhere}
+.ordi .t1{font-size:2.25em}
+.prod[lang="ar"] .t1,.prod[lang="ar"] .t2{font-family:"Noto Naskh Arabic","Times New Roman",var(--sys)}
+.t2{font-family:var(--head);font-weight:600;font-size:1.3em;line-height:1.3;scroll-margin-top:1em}
+.t3{font-weight:600;font-size:1.0625em}
+.muted{color:var(--txt2)}
+.small{font-size:.875em}
+.bloc{display:flex;flex-direction:column;gap:.75em}
+.bref{background:var(--soft);border-radius:18px;padding:1.125em 1.25em;display:flex;flex-direction:column;gap:.6em}
+.bref li,.puces li{display:flex;gap:.6em;align-items:flex-start}
+.bref li .ic,.puces li .ic{color:var(--p);margin-block-start:.2em}
+.puces{display:flex;flex-direction:column;gap:.5em}
+.puces li::before{content:"";width:.4em;height:.4em;border-radius:50%;background:var(--p);flex:none;margin-block-start:.65em}
+.puces.non li::before{background:none;border:2px solid var(--txt2);width:.5em;height:.5em}
+.sous{display:flex;flex-direction:column;gap:.5em}
+.tableau{width:100%;border-collapse:collapse;background:var(--surf);border:1px solid var(--border);border-radius:18px;overflow:hidden;font-size:.9375em}
+.tableau th,.tableau td{padding:.75em .875em;text-align:start;vertical-align:top;border-block-start:1px solid var(--border)}
+.tableau thead th{background:#FBF8F3;font-weight:600;border-block-start:0}
+.cartes{display:flex;flex-direction:column;gap:.75em}
+.carte{background:var(--surf);border:1px solid var(--border);border-radius:18px;padding:1em 1.125em;display:flex;flex-direction:column;gap:.35em}
+.carte dt{font-weight:600}
+.carte dd{color:var(--txt)}
+.carte .lieu{color:var(--txt2);font-size:.9375em}
+.encadre{background:var(--surf);border:1px solid var(--border);border-radius:18px;padding:1em 1.125em;display:flex;flex-direction:column;gap:.5em}
+.pied{border-block-start:1px solid var(--border);padding:1em 1.25em;display:flex;gap:1.5em;flex-wrap:wrap;font-size:.9375em;align-items:center}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.reserve{border:2px dashed #8A6A00;border-radius:12px;background:repeating-linear-gradient(45deg,#FFF9DC,#FFF9DC 8px,#FFF4C2 8px,#FFF4C2 16px);color:#2B2300;font-family:system-ui,sans-serif;font-size:13px;line-height:1.35;padding:.6em .8em}
+.r-in{display:inline;padding:.1em .4em;font-size:.85em;border-width:1.5px;border-radius:6px}
+.reglage{display:inline;background:#E7F0FB;border:1.5px dashed #24508C;color:#132B4D;border-radius:6px;padding:.05em .35em;font-family:ui-monospace,Consolas,monospace;font-size:.85em}
+/* extraits d'autres écrans */
+.ext{width:360px;border-radius:16px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.12);border:1px solid #C4C4CC}
+.ext .ecran{font-family:system-ui,sans-serif;color:var(--color-text);background:var(--color-bg);padding:1em;display:flex;flex-direction:column;gap:.75em;font-size:15px}
+.ext .lien-th{color:var(--color-primary-text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ext .btn-th{display:flex;justify-content:center;align-items:center;min-height:3.25em;border-radius:var(--radius-button);background:var(--color-primary);color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette de la page «&nbsp;Confidentialité&nbsp;» (ticket 037), à valider avant de la construire. Les phrases sont des propositions&nbsp;: le texte définitif sera écrit par le product-owner.</strong>Une page publique, aux couleurs de Rendo (pas d'un thème), en français et en arabe, qui dit qui édite Rendo et comment le joindre, quelles données sont gardées, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer. Google Play l'exige, la CNDP le demande. <strong>En bleu</strong>&nbsp;: les valeurs qui viennent d'un réglage du site, jamais écrites dans le code (ton adresse de contact, le nom du responsable, le numéro de la CNDP). <strong>En jaune</strong>&nbsp;: ce que l'équipe doit encore préciser. Ce que tu valides&nbsp;: l'ordre des parties, et le nom affiché comme responsable (question 4).</p>
+  <header>
+    <h1>Page «&nbsp;Confidentialité&nbsp;» <code>/confidentialite</code> (ticket 037)</h1>
+    <p class="chapeau">Identité du produit «&nbsp;Carnet&nbsp;», titres en Georgia ici (Fraunces et Noto Naskh Arabic dans la vraie page). Fiche&nbsp;: <code>confidentialite.md</code>.</p>
+  </header>
+
+  <h2 class="section">1. Ordinateur, français&nbsp;: la page entière</h2>
+  <p class="section-note">Une colonne de lecture (40 em au plus) et, à côté, un sommaire qui reste visible. D'abord «&nbsp;En bref&nbsp;» (quatre phrases pour qui ne lira pas plus), puis sept parties dans l'ordre demandé par le ticket. Aucune action principale&nbsp;: c'est une page à lire.</p>
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1a. Ordinateur, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/confidentialite</div></div>
+        <div class="prod" lang="fr" dir="ltr">
+          <header class="hdr"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+          <div class="page">
+            <nav class="sommaire" aria-labelledby="som">
+              <h2 id="som">Sur cette page</h2>
+              <a href="#r1" aria-current="true">Qui est responsable</a>
+              <a href="#r2">Les données gardées</a>
+              <a href="#r3">Pourquoi</a>
+              <a href="#r4">Où elles vont</a>
+              <a href="#r5">Combien de temps</a>
+              <a href="#r6">Vos droits</a>
+              <a href="#r7">Cookies</a>
+            </nav>
+            <main class="corps">
+              <div class="bloc"><h1 class="t1">Confidentialité</h1><p class="muted">Mise à jour le 19 décembre 2026.</p><p>Cette page dit quelles données Rendo garde, pourquoi, où elles vont, et comment les faire corriger ou effacer.</p></div>
+              <section class="bref" aria-labelledby="b0"><h2 class="t3" id="b0">En bref</h2>
+                <ul>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Nous gardons le minimum pour vos rendez-vous.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Rien n'est vendu ni utilisé pour de la publicité.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Les visios ne sont jamais enregistrées.</span></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Vous pouvez faire corriger ou effacer vos données.</span></li>
+                </ul>
+              </section>
+
+              <section class="bloc" aria-labelledby="r1"><h2 class="t2" id="r1">Qui est responsable</h2>
+                <p>Rendo est édité par <span class="reglage">PRIVACY_CONTROLLER_NAME</span>.</p>
+                <p>Pour toute question sur vos données, écrivez à <a class="lien ltr" href="#" style="min-height:auto"><span class="reglage">CONTACT_EMAIL</span></a>.</p>
+                <p>Déclaration auprès de la CNDP&nbsp;: récépissé n°&nbsp;<span class="reglage">CNDP_RECEIPT</span>. <span class="small muted">(ligne absente tant que le réglage est vide)</span></p>
+                <div class="reserve">PO&nbsp;: une phrase sur le rôle du professionnel pour les données de ses clients (c'est lui qui décide de garder ou d'effacer une fiche).</div>
+              </section>
+
+              <section class="bloc" aria-labelledby="r2"><h2 class="t2" id="r2">Les données que nous gardons</h2>
+                <div class="sous"><h3 class="t3">Si vous prenez rendez-vous</h3>
+                  <ul class="puces">
+                    <li>Le nom que vous donnez et votre numéro WhatsApp.</li>
+                    <li>Vos rendez-vous&nbsp;: jour, heure, visio ou sur place, et leur état (réservé, confirmé, annulé).</li>
+                    <li>Votre réponse au rappel, et si nos messages WhatsApp ont été envoyés, reçus ou lus. «&nbsp;Lu&nbsp;» dépend de votre réglage de confirmation de lecture dans WhatsApp.</li>
+                    <li>Le fuseau horaire de votre téléphone.</li>
+                  </ul>
+                  <div class="reserve">Étape 9 (027)&nbsp;: «&nbsp;Si vous créez un compte&nbsp;: votre adresse e-mail, si vous l'ajoutez.&nbsp;»</div>
+                </div>
+                <div class="sous"><h3 class="t3">Si vous êtes professionnel</h3>
+                  <ul class="puces">
+                    <li>Votre nom affiché, votre métier, votre adresse e-mail et votre numéro WhatsApp. Ce numéro sert à vous connecter&nbsp;; vos clients ne le voient jamais.</li>
+                    <li>Votre langue, vos créneaux et votre thème.</li>
+                    <li>Le nombre de vos messages WhatsApp et la durée de vos visios.</li>
+                    <li>Les appareils où vous avez activé les notifications.</li>
+                  </ul>
+                </div>
+                <div class="sous"><h3 class="t3">Ce que nous ne gardons jamais</h3>
+                  <ul class="puces non">
+                    <li>Le contenu des visios&nbsp;: ni image ni son.</li>
+                    <li>Le motif des rendez-vous et les notes de séance.</li>
+                    <li>Un mot de passe ou une adresse postale.</li>
+                  </ul>
+                </div>
+              </section>
+
+              <section class="bloc" aria-labelledby="r3"><h2 class="t2" id="r3">Pourquoi nous les gardons</h2>
+                <ul class="puces">
+                  <li>Réserver un créneau et l'afficher dans l'agenda du professionnel.</li>
+                  <li>Envoyer les rappels et les messages d'annulation sur WhatsApp.</li>
+                  <li>Ouvrir la visio du rendez-vous.</li>
+                  <li>Vous connecter avec un code.</li>
+                  <li>Prévenir le professionnel quand un client réserve, confirme ou annule.</li>
+                  <li>Compter l'usage compris dans l'abonnement du professionnel.</li>
+                  <li>Protéger le service contre les abus.</li>
+                </ul>
+              </section>
+
+              <section class="bloc" aria-labelledby="r4"><h2 class="t2" id="r4">Où vont vos données</h2>
+                <table class="tableau">
+                  <thead><tr><th scope="col">Service</th><th scope="col">Ce qu'il reçoit</th><th scope="col">Où</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Render</th><td>Le site et la base de données&nbsp;: tout ce qui est décrit ci-dessus.</td><td>Allemagne (Francfort, Union européenne)</td></tr>
+                    <tr><th scope="row">WhatsApp (Meta)</th><td>Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les codes.</td><td><span class="reserve r-in">pays à préciser (PO)</span></td></tr>
+                    <tr><th scope="row">LiveKit</th><td>L'image et le son de la visio, pendant qu'elle a lieu, et sa durée.</td><td>Société américaine&nbsp;; serveur le plus proche de vous</td></tr>
+                    <tr><th scope="row">Resend</th><td>L'adresse e-mail, pour envoyer un code de connexion.</td><td>États-Unis</td></tr>
+                    <tr><th scope="row">Google</th><td>Seulement si le professionnel choisit «&nbsp;Continuer avec Google&nbsp;»&nbsp;: son nom et son adresse e-mail.</td><td>États-Unis</td></tr>
+                    <tr><th scope="row">Service de notification du téléphone</th><td>Les notifications du professionnel, chiffrées.</td><td><span class="reserve r-in">à préciser (architecte)</span></td></tr>
+                  </tbody>
+                </table>
+                <div class="encadre"><h3 class="t3">La visio</h3><p>Elle n'est jamais enregistrée, ni l'image ni le son. Rendo compte seulement sa durée. Rendo ne peut pas empêcher l'autre personne de filmer son propre écran.</p></div>
+                <p>Le professionnel voit l'état des messages WhatsApp envoyés à son client (envoyé, reçu, lu) et sa réponse au rappel.</p>
+              </section>
+
+              <section class="bloc" aria-labelledby="r5"><h2 class="t2" id="r5">Combien de temps</h2>
+                <ul class="puces">
+                  <li>Les rendez-vous et les fiches des clients&nbsp;: tant que le professionnel garde son compte, ou jusqu'à ce qu'il les efface.</li>
+                  <li>Le compte d'un professionnel&nbsp;: jusqu'à sa suppression. Tout est alors effacé dans l'heure.</li>
+                  <li>Les liens personnels du rappel&nbsp;: ils ne marchent plus après le rendez-vous.</li>
+                  <li>Les codes de connexion&nbsp;: <span class="reserve r-in">{durée} (architecte)</span>.</li>
+                  <li>Les journaux techniques&nbsp;: <span class="reserve r-in">{durée} (architecte)</span>.</li>
+                  <li>Les copies de secours de notre hébergeur&nbsp;: effacées au bout de 7 jours.</li>
+                </ul>
+                <div class="reserve">Étape 9 (027)&nbsp;: «&nbsp;Le compte d'un client&nbsp;: jusqu'à sa suppression.&nbsp;»</div>
+              </section>
+
+              <section class="bloc" aria-labelledby="r6"><h2 class="t2" id="r6">Vos droits</h2>
+                <p>Vous pouvez demander à voir vos données, les faire corriger, vous opposer à leur usage ou les faire effacer.</p>
+                <div class="sous"><h3 class="t3">Vous êtes client</h3><p>Demandez-le au professionnel&nbsp;: il peut corriger ou effacer votre fiche dans Rendo. Vous pouvez aussi nous écrire.</p></div>
+                <div class="sous"><h3 class="t3">Vous êtes professionnel</h3><p>Corrigez votre nom et votre métier dans Réglages, puis «&nbsp;Votre compte&nbsp;». Vous pouvez aussi y supprimer votre compte.</p><p><a class="lien" href="#">Comment supprimer votre compte</a></p></div>
+                <div class="encadre"><p style="display:flex;gap:.6em;align-items:flex-start"><svg class="ic" aria-hidden="true" style="color:var(--p);margin-block-start:.2em"><use href="#i-mail"/></svg><span>Écrivez-nous à <a class="lien ltr" href="#" style="min-height:auto"><span class="reglage">CONTACT_EMAIL</span></a>. Nous répondons dans les 10 jours.</span></p></div>
+                <div class="reserve">PO&nbsp;: dire que l'on peut aussi s'adresser à la CNDP (avec son adresse) ou non.</div>
+              </section>
+
+              <section class="bloc" aria-labelledby="r7"><h2 class="t2" id="r7">Cookies</h2>
+                <p>Rendo n'utilise que les cookies nécessaires à son fonctionnement. Aucun cookie de publicité ni de mesure d'audience.</p>
+                <ul class="puces">
+                  <li>Votre session, pour garder votre connexion ouverte.</li>
+                  <li>La langue choisie.</li>
+                  <li>Votre réservation, gardée une heure au plus pour afficher sa confirmation.</li>
+                  <li>Pour le professionnel&nbsp;: l'affichage de l'agenda choisi sur cet appareil, gardé un an.</li>
+                  <li>Pour le professionnel&nbsp;: le nom du client qu'il vient de supprimer, gardé une minute au plus pour afficher la confirmation, puis effacé.</li>
+                </ul>
+              </section>
+            </main>
+          </div>
+          <footer class="pied"><a class="lien" href="#">Supprimer votre compte</a><a class="lien" href="#">Accueil</a><span class="muted">Rendo</span></footer>
+        </div>
+      </div>
+      <p class="legende">Le sommaire suit la lecture (la partie en cours est marquée). Le tableau des services n'existe que sur ordinateur&nbsp;; sur téléphone, il devient une carte par service (1d). Les noms des services restent en lettres latines dans les deux langues.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">2. Téléphone</h2>
+  <p class="section-note">Une seule colonne. Le sommaire passe sous «&nbsp;En bref&nbsp;», en liste de liens. Ouverte depuis les Réglages de l'appli, la page porte en haut «&nbsp;Retour aux réglages&nbsp;» (dans l'appli, il n'y a pas de bouton «&nbsp;précédent&nbsp;» du navigateur).</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Téléphone, français, ouverte depuis les Réglages</figcaption>
+      <div class="tel"><div class="prod" lang="fr" dir="ltr">
+        <header class="hdr"><a class="lien retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg>Retour aux réglages</a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="corps-tel">
+          <div class="bloc"><h1 class="t1">Confidentialité</h1><p class="muted">Mise à jour le 19 décembre 2026.</p><p>Cette page dit quelles données Rendo garde, pourquoi, où elles vont, et comment les faire corriger ou effacer.</p></div>
+          <section class="bref"><h2 class="t3">En bref</h2><ul>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Nous gardons le minimum pour vos rendez-vous.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Rien n'est vendu ni utilisé pour de la publicité.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Les visios ne sont jamais enregistrées.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Vous pouvez faire corriger ou effacer vos données.</span></li></ul></section>
+          <nav aria-labelledby="som2" class="bloc" style="gap:.1em"><h2 class="t3" id="som2">Sur cette page</h2>
+            <a class="lien" href="#">Qui est responsable</a><a class="lien" href="#">Les données gardées</a><a class="lien" href="#">Pourquoi</a><a class="lien" href="#">…</a></nav>
+        </main>
+      </div></div>
+      <p class="legende">Sans le paramètre «&nbsp;depuis les Réglages&nbsp;» (lien du formulaire C2, de P1, de la page de présentation), l'en-tête montre le logo, qui mène à l'accueil, comme sur ordinateur.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2b. Téléphone, arabe (haut de page)</figcaption>
+      <div class="tel"><div class="prod" lang="ar" dir="rtl">
+        <header class="hdr"><a class="marque" href="#" aria-label="روندو، الصفحة الرئيسية"><svg aria-hidden="true"><use href="#s3"/></svg>روندو</a><a class="lien lang" href="#" lang="fr" hreflang="fr">Français</a></header>
+        <main class="corps-tel">
+          <div class="bloc"><h1 class="t1">الخصوصية</h1><p class="muted">آخر تحديث في 19 دجنبر 2026.</p><p>تبيّن هذه الصفحة البيانات التي يحتفظ بها <bdi>Rendo</bdi>، ولماذا، وإلى أين تذهب، وكيف يمكنكم تصحيحها أو حذفها.</p></div>
+          <section class="bref"><h2 class="t3">باختصار</h2><ul>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>نحتفظ بالحد الأدنى اللازم لمواعيدكم.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>لا نبيع أي شيء ولا نستعمله للإشهار.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>مكالمات الفيديو لا تُسجَّل أبدًا.</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>يمكنكم طلب تصحيح بياناتكم أو حذفها.</span></li></ul></section>
+          <section class="bloc"><h2 class="t2">من المسؤول</h2>
+            <p>يُصدر <bdi>Rendo</bdi> من طرف <span class="reglage">PRIVACY_CONTROLLER_NAME</span>.</p>
+            <p>لأي سؤال عن بياناتكم، راسلونا على <span class="reglage ltr">CONTACT_EMAIL</span>.</p>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Interligne plus grand, adresse e-mail de gauche à droite, isolée. Le nom du responsable s'écrit tel qu'il est saisi dans le réglage (lettres latines ou arabes).</p>
+    </figure>
+
+    <figure>
+      <figcaption>2c. Téléphone, français&nbsp;: «&nbsp;Où vont vos données&nbsp;» en cartes</figcaption>
+      <div class="tel"><div class="prod" lang="fr" dir="ltr">
+        <header class="hdr"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="corps-tel">
+          <section class="bloc"><h2 class="t2">Où vont vos données</h2>
+            <dl class="cartes">
+              <div class="carte"><dt>Render</dt><dd>Le site et la base de données&nbsp;: tout ce qui est décrit plus haut.</dd><dd class="lieu">Allemagne (Francfort, Union européenne)</dd></div>
+              <div class="carte"><dt>WhatsApp (Meta)</dt><dd>Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les codes.</dd><dd class="lieu"><span class="reserve r-in">pays à préciser (PO)</span></dd></div>
+              <div class="carte"><dt>LiveKit</dt><dd>L'image et le son de la visio, pendant qu'elle a lieu, et sa durée.</dd><dd class="lieu">Société américaine&nbsp;; serveur le plus proche de vous</dd></div>
+            </dl>
+            <p class="small muted">… Resend, Google, service de notification (comme sur ordinateur)</p>
+          </section>
+        </main>
+      </div></div>
+      <p class="legende">Pas de tableau sur téléphone (il obligerait à faire défiler de côté)&nbsp;: une carte par service, «&nbsp;Où&nbsp;» en dernier, en gris.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2d. 320 px, police à 200 %</figcaption>
+      <div class="tel w320"><div class="prod x2" lang="fr" dir="ltr" style="font-size:28px">
+        <header class="hdr" style="padding:.4em .6em"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien lang" href="#" lang="ar">العربية</a></header>
+        <main class="corps-tel" style="padding:.6em">
+          <div class="bloc"><h1 class="t1">Confiden&shy;tialité</h1><p class="muted">Mise à jour le 19 décembre 2026.</p></div>
+          <section class="bref" style="padding:.6em"><h2 class="t3">En bref</h2><ul><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Nous gardons le minimum pour vos rendez-vous.</span></li></ul></section>
+        </main>
+      </div></div>
+      <p class="legende">Le lien de langue passe sous le logo. Les longs mots se coupent par un trait d'union&nbsp;; rien ne déborde.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">3. Où se trouve le lien vers cette page</h2>
+  <p class="section-note">Partout où l'on donne ses données, et dans l'appli. Toujours le même mot&nbsp;: «&nbsp;Confidentialité&nbsp;» (<code>common.privacy</code>), un simple lien, jamais un bouton.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>3a. Formulaire du client (C2), Argile&nbsp;: dans la mention, au-dessus de «&nbsp;Réserver&nbsp;»</figcaption>
+      <div class="ext" data-theme="clay"><div class="ecran">
+        <p style="font-size:.875em;color:var(--color-text-muted)">Votre nom et votre numéro sont transmis à Nadia Tazi. Ils servent aussi à vous envoyer les rappels par WhatsApp (Meta). Vous pouvez les consulter, les corriger ou les faire effacer. <a class="lien-th" href="#">Confidentialité</a></p>
+        <span class="btn-th">Réserver</span>
+      </div></div>
+      <p class="legende">Texte de C2 déjà validé&nbsp;; seul le lien s'ajoute. Il s'ouvre dans le même onglet (le client revient par «&nbsp;précédent&nbsp;» et retrouve ce qu'il a tapé&nbsp;: à vérifier par le développeur).</p>
+    </figure>
+    <figure>
+      <figcaption>3b. Les autres endroits</figcaption>
+      <ul style="margin:0;padding-inline-start:1.2em;max-width:380px;font-size:.9375rem;line-height:1.6">
+        <li>Pied de la page de réservation (C1), à côté de «&nbsp;Rendez-vous gérés avec Rendo&nbsp;».</li>
+        <li>Pied de la connexion du professionnel (P1)&nbsp;: «&nbsp;Retour à l'accueil · Confidentialité&nbsp;».</li>
+        <li>Pied de la page de présentation.</li>
+        <li>Pied de la page «&nbsp;Supprimer votre compte&nbsp;».</li>
+        <li>Réglages (P9), groupe «&nbsp;Préférences&nbsp;», dernière ligne&nbsp;: «&nbsp;Confidentialité — Les données que Rendo garde&nbsp;» (planche 1a de <code>notifications.html</code>)&nbsp;; c'est aussi le chemin dans l'appli Android.</li>
+      </ul>
+    </figure>
+  </div>
+</div>
+</body>
+</html>

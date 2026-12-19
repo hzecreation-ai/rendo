@@ -7,6 +7,7 @@
 - **Dépendances** : 032-b (identité du produit sur les pages communes) ; 036 (page `/suppression-compte`, à laquelle elle renvoie) ; textes fixés par le PO d'après la partie 9 de l'architecture ; **nom du responsable et adresse de contact choisis par le porteur** (voir `docs/tickets/LISEZMOI.md`) ; maquette validée
 - **Besoins** : décision 20.2 (« Page "confidentialité" : Oui ») ; Google Play, règle « User Data » (S-015) ; CNDP, information des personnes dans un formulaire (S-014) ; architecture parties 7.0, 9
 - **Recette PO** : requise (tous les textes)
+- **Maquette** : `docs/design/maquettes/confidentialite.html` et `.md` (designer, 2026-12-19 ; structure, places des textes et des réglages, textes proposés à réécrire par le PO) — à valider par le porteur
 - **Branche** : `feature/037-page-confidentialite`
 
 ## Besoin (porteur)

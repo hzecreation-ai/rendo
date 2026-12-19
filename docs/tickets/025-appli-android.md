@@ -7,6 +7,7 @@
 - **Dépendances** : 005, 006 (conclusions de l'essai), 023 ; nom du produit choisi ; clé de signature de l'appli créée et gardée par le porteur, secrets de CI saisis par lui ; dépôt GitHub (pour le workflow `release.yml`)
 - **Besoins** : périmètre point 7 (appli mobile) ; décision « un seul site web qui sert aussi d'appli Android sur le Play Store » ; architecture parties 3.1, 12.2 ; ADR 001
 - **Recette PO** : requise (nom de l'appli, icône, écran de démarrage)
+- **Maquette** : `docs/design/maquettes/site-installable.html` et `.md`, partie 2 (icône, nom, écran de démarrage, barre du haut ; designer, 2026-12-19) — à valider par le porteur
 - **Branche** : `feature/025-appli-android`
 
 ## Besoin (porteur)

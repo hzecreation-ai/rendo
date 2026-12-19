@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette - Page « hors ligne » et appli installée (ticket 023, et 025) - Rendo</title>
+<style>
+/* Identité du produit « Carnet » (identite-du-produit.md) ; aucune ressource externe */
+.prod{--p:#5B2A63;--txt:#2A1830;--txt2:#5E4F63;--bg:#F6F1E9;--surf:#FFFFFF;--soft:#EFE4F0;--border-input:#8E8293;--border:#E4DCE6;--danger:#B0144A;--danger-bg:#FCE8EE;--off:#4F4F5A;--off-bg:#ECECEF;--sys:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;--head:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:100ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+figure.large .legende{max-width:110ch}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.tel{width:360px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff;display:flex;flex-direction:column}
+.tel.w320{width:320px}
+.tel.court{height:auto}
+.sb{height:28px;display:flex;align-items:center;justify-content:space-between;padding-inline:18px;font:600 12px/1 system-ui,sans-serif;color:#1F1F24;direction:ltr;flex:none}
+.sb .ico{display:flex;gap:5px}.sb .ico i{display:block;width:12px;height:9px;border-radius:2px;background:#1F1F24}
+.tel>.prod{min-height:612px;display:flex;flex-direction:column}
+.prod{font-family:var(--sys);color:var(--txt);background:var(--bg);font-size:16px;line-height:1.55;text-align:start}
+.prod.x2{font-size:32px}
+.prod :where(h1,h2,h3,p,ul,ol){margin:0;padding:0}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.prod :focus-visible,.prod .is-focus{outline:3px solid var(--p);outline-offset:3px}
+.hdr{display:flex;align-items:center;gap:1em;padding:.75em 1.25em;border-block-end:1px solid var(--border)}
+.marque{display:flex;align-items:center;gap:.5em;color:var(--txt);font-family:var(--head);font-weight:600;font-size:1.25em;direction:ltr}
+.marque svg{width:1.6em;height:1.6em}
+.corps{flex:1;padding:1.5em 1.25em 2em;display:flex;flex-direction:column;gap:1.5em;width:100%}
+.dessin{width:5.5em;height:5.5em;align-self:center}
+.bloc{display:flex;flex-direction:column;gap:.75em}
+.bloc[lang="ar"]{line-height:1.75}
+.t1{font-family:var(--head);font-weight:600;font-size:1.5em;line-height:1.25;overflow-wrap:anywhere}
+.bloc[lang="ar"] .t1{font-family:"Noto Naskh Arabic","Times New Roman",var(--sys);font-size:1.6em}
+.muted{color:var(--txt2)}
+.sep{border:0;border-block-start:1px solid var(--border);margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:3.25em;padding:.5em 1.75em;border-radius:999px;border:2px solid transparent;font:inherit;font-weight:600;cursor:pointer}
+.btn-p{background:var(--p);color:#fff}
+.btn-block{display:flex;width:100%}
+.btn[aria-disabled="true"]{background:#ECE6EE;color:#6E6072}
+.msg{display:flex;gap:.625em;align-items:flex-start;padding:.75em .875em;border-radius:8px;border-inline-start:4px solid;font-size:.9375em;color:var(--txt)}
+.msg>.ic{margin-block-start:.15em}
+.msg-off{background:var(--off-bg);border-color:var(--off)}.msg-off>.ic{color:var(--off)}
+.deux{display:grid;grid-template-columns:1fr 1px 1fr;gap:3em;max-width:62em;margin-inline:auto;padding:3em 2em;align-items:start}
+.deux .vsep{background:var(--border);align-self:stretch}
+/* Écrans du téléphone dessinés par le système */
+.fond-accueil{background:linear-gradient(160deg,#3E5C76,#1D2D44);min-height:612px;padding:28px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 10px;align-content:start}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;font:12px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);text-align:center}
+.app .ico-app{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.28)}
+.app.nous .ico-app{background:#F6F1E9;display:grid;place-items:center}
+.app.nous .ico-app svg{width:38px;height:38px}
+.app.theme .ico-app{background:#D6E3F2;display:grid;place-items:center}
+.app.theme .ico-app svg{width:38px;height:38px}
+.ios{background:linear-gradient(170deg,#6C4F7A,#24324A);min-height:612px;padding:30px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px 12px;align-content:start}
+.ios .ico-app{border-radius:14px;width:60px;height:60px}
+.ecran-demarrage{background:#F6F1E9;min-height:640px;display:grid;place-items:center}
+.ecran-demarrage .rond{width:160px;height:160px;border-radius:50%;background:#F6F1E9;display:grid;place-items:center}
+.ecran-demarrage svg{width:110px;height:110px}
+.mini{width:300px;border:10px solid #1F1F24;border-radius:28px 28px 0 0;border-block-end:0;overflow:hidden}
+.mini .barre{min-height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;border-block-start:1px solid rgba(0,0,0,.06);font:600 15px/1.2 system-ui,sans-serif}
+.tableau{border-collapse:collapse;background:#fff;font-size:.9375rem;max-width:1180px}
+.tableau th,.tableau td{border:1px solid #C4C4CC;padding:8px 12px;text-align:start;vertical-align:top}
+.tableau th{background:#F2F2F5}
+.pastille{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #888;vertical-align:-2px;margin-inline-end:6px}
+.win{width:760px;border-radius:10px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC}
+.win .titre{height:34px;background:#F6F1E9;display:flex;align-items:center;gap:8px;padding-inline:12px;font:13px system-ui,sans-serif;color:#2A1830;border-block-end:1px solid #E4DCE6}
+.win .titre svg{width:18px;height:18px}
+.win .titre .ctrl{margin-inline-start:auto;letter-spacing:14px;color:#55555D}
+.win .contenu{height:300px;background:#FBF6F1;display:grid;grid-template-columns:200px 1fr}
+.win .contenu .cote{background:#FBF6F1;border-inline-end:1px solid #EADFD6;padding:14px;font:600 15px Georgia,serif;color:#2A1830;display:flex;gap:8px;align-items:flex-start}
+.win .contenu .cote svg{width:22px;height:22px}
+.win .contenu .zone{background:#fff;padding:18px;color:#6B5348;font:14px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="s3-mono" viewBox="0 0 64 64"><path style="fill:none;stroke:#1F3550;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#1F3550" cx="33" cy="31.5" r="5.5"/></symbol>
+  <!-- Dessin « hors ligne » : le trait du logo, interrompu en pointillé, autour d'un point vide -->
+  <symbol id="d-off" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:3;stroke-linecap:round;stroke-dasharray:5 6" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:none;stroke:#5B2A63;stroke-width:3" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.2-2.4M19 13a10 10 0 0 0-2.3-1.6M2 9.5a15 15 0 0 1 4.3-2.8M22 9.5A15 15 0 0 0 11 5.6M12 20h.01"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette de la page «&nbsp;hors ligne&nbsp;» et de ce que montre l'appli installée (ticket 023, et 025 pour l'appli Android), à valider avant de les construire.</strong>Quand le téléphone n'a plus internet et qu'on ouvre une page de Rendo, cette page s'affiche à la place d'un écran d'erreur du navigateur. Elle est aux couleurs de Rendo (crème et prune), en français et en arabe à la fois. Tu vois aussi l'icône sous laquelle «&nbsp;Rendo&nbsp;» s'affiche, l'écran de démarrage de l'appli et la couleur de la barre du haut du téléphone. Les écrans gris ou bleus (fond d'écran, autres applis) sont dessinés par le téléphone, pas par nous. Ce que tu valides&nbsp;: la page hors ligne (question 1) et ce que l'installation montre.</p>
+  <header>
+    <h1>Site installable&nbsp;: page «&nbsp;hors ligne&nbsp;», icône, écran de démarrage, barre du haut (tickets 023 et 025)</h1>
+    <p class="chapeau">Identité du produit «&nbsp;Carnet&nbsp;» (<code>identite-du-produit.md</code>, <code>logo.md</code>), titres en Georgia&nbsp;: la page hors ligne n'utilise <strong>aucune police téléchargée</strong>, puisqu'elle doit s'afficher sans réseau. Fiche&nbsp;: <code>site-installable.md</code>.</p>
+  </header>
+
+  <h2 class="section">1. La page «&nbsp;hors ligne&nbsp;»</h2>
+  <p class="section-note">Une seule page, gardée dans le téléphone, la même pour tout le monde (professionnel et client). Le français puis l'arabe&nbsp;: la page ne sait pas quelle langue la personne utilisait. Une action&nbsp;: «&nbsp;Réessayer&nbsp;», proposée dans chaque langue. Dès que la connexion revient, la page demandée s'ouvre toute seule.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>1a. Téléphone, dans l'appli Android (haut de page)</figcaption>
+      <div class="tel"><div class="sb" style="background:#F6F1E9"><span>14:30</span><span class="ico"><i></i><i></i></span></div>
+        <div class="prod" lang="fr" dir="ltr">
+          <header class="hdr"><span class="marque"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span></header>
+          <main class="corps">
+            <svg class="dessin" aria-hidden="true"><use href="#d-off"/></svg>
+            <section class="bloc" lang="fr" aria-labelledby="o1"><h1 class="t1" id="o1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.</p><p class="muted">Elle s'ouvrira toute seule dès que la connexion revient.</p><button class="btn btn-p btn-block" type="button">Réessayer</button></section>
+            <hr class="sep">
+            <section class="bloc" lang="ar" dir="rtl" aria-labelledby="o2"><h2 class="t1" id="o2">لا يوجد اتصال بالإنترنت</h2><p>تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحققوا من شبكة <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.</p><p class="muted">ستُفتح تلقائيًا بمجرد عودة الاتصال.</p><button class="btn btn-p btn-block" type="button">إعادة المحاولة</button></section>
+          </main>
+        </div></div>
+      <p class="legende">Le logo n'est pas un lien (l'accueil ne s'ouvrirait pas non plus). Le dessin reprend le trait du logo, interrompu en pointillé&nbsp;: «&nbsp;le lien est coupé&nbsp;». Le bloc arabe défile sous le français.</p>
+    </figure>
+
+    <figure>
+      <figcaption>1b. «&nbsp;Réessayer&nbsp;» alors que le réseau manque encore</figcaption>
+      <div class="tel"><div class="sb" style="background:#F6F1E9"><span>14:31</span><span class="ico"><i></i><i></i></span></div>
+        <div class="prod" lang="fr" dir="ltr">
+          <header class="hdr"><span class="marque"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span></header>
+          <main class="corps">
+            <svg class="dessin" aria-hidden="true"><use href="#d-off"/></svg>
+            <section class="bloc" lang="fr"><h1 class="t1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.</p><p class="muted">Elle s'ouvrira toute seule dès que la connexion revient.</p>
+              <button class="btn btn-block" type="button" aria-disabled="true">Nouvel essai…</button>
+            </section>
+            <p class="msg msg-off" role="status"><svg class="ic" aria-hidden="true"><use href="#i-off"/></svg><span>Toujours pas de connexion. Réessayez dans un instant.</span></p>
+          </main>
+        </div></div>
+      <p class="legende">Pendant l'essai (une seconde ou deux), le bouton dit «&nbsp;Nouvel essai…&nbsp;». S'il échoue, un encadré gris (pas framboise&nbsp;: ce n'est pas une faute) le dit, dans la langue du bouton touché, et le bouton revient. La page ne se recharge pas pour rien.</p>
+    </figure>
+
+    <figure>
+      <figcaption>1c. 320 px, police à 200 %</figcaption>
+      <div class="tel w320"><div class="sb" style="background:#F6F1E9"><span>14:30</span><span class="ico"><i></i><i></i></span></div>
+        <div class="prod x2" lang="fr" dir="ltr" style="font-size:28px">
+          <header class="hdr" style="padding:.5em .6em"><span class="marque"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span></header>
+          <main class="corps" style="padding:.75em .6em;gap:.75em">
+            <section class="bloc" lang="fr"><h1 class="t1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher…</p><button class="btn btn-p btn-block" type="button" style="padding-inline:.5em">Réessayer</button></section>
+          </main>
+        </div></div>
+      <p class="legende">Le dessin disparaît sous 20 em de large pour laisser la place au texte. Tout passe à la ligne&nbsp;; la page défile, jamais de côté.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>1d. Ordinateur (site installé ou navigateur)&nbsp;: les deux langues côte à côte</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/pro</div></div>
+        <div class="prod" lang="fr" dir="ltr">
+          <header class="hdr"><span class="marque"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span></header>
+          <svg class="dessin" aria-hidden="true" style="display:block;margin:2.5em auto 0"><use href="#d-off"/></svg>
+          <div class="deux">
+            <section class="bloc" lang="fr"><h1 class="t1">Pas de connexion internet</h1><p>Cette page a besoin d'internet pour s'afficher. Vérifiez votre Wi-Fi ou vos données mobiles.</p><p class="muted">Elle s'ouvrira toute seule dès que la connexion revient.</p><p><button class="btn btn-p" type="button">Réessayer</button></p></section>
+            <div class="vsep" aria-hidden="true"></div>
+            <section class="bloc" lang="ar" dir="rtl"><h2 class="t1">لا يوجد اتصال بالإنترنت</h2><p>تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحققوا من شبكة <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.</p><p class="muted">ستُفتح تلقائيًا بمجرد عودة الاتصال.</p><p><button class="btn btn-p" type="button">إعادة المحاولة</button></p></section>
+          </div>
+        </div>
+      </div>
+      <p class="legende">Même mise en page que la page «&nbsp;introuvable&nbsp;» déjà validée (décision 36)&nbsp;: français à gauche, arabe à droite, séparés par un trait fin&nbsp;; sous 56 em, l'un sous l'autre. L'adresse reste celle de la page demandée&nbsp;: «&nbsp;Réessayer&nbsp;» la recharge.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">2. Ce que l'installation montre</h2>
+  <p class="section-note">Une seule appli pour tous les professionnels&nbsp;: l'icône, le nom, l'écran de démarrage sont ceux de Rendo, jamais un thème. Dedans, l'espace du professionnel garde son thème, et la barre du haut du téléphone prend la couleur de fond de ce thème.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>2a. Écran d'accueil Android&nbsp;: l'icône et son nom</figcaption>
+      <div class="tel">
+        <div class="fond-accueil" aria-hidden="true">
+          <div class="app"><span class="ico-app"></span>Appli</div>
+          <div class="app"><span class="ico-app"></span>Appli</div>
+          <div class="app nous"><span class="ico-app"><svg><use href="#s3"/></svg></span>Rendo</div>
+          <div class="app"><span class="ico-app"></span>Appli</div>
+          <div class="app"><span class="ico-app"></span>Appli</div>
+          <div class="app theme"><span class="ico-app"><svg><use href="#s3-mono"/></svg></span>Rendo</div>
+          <div class="app"><span class="ico-app"></span>Appli</div>
+          <div class="app"><span class="ico-app"></span>Appli</div>
+        </div></div>
+      <p class="legende">Fond crème, trait prune (décision 29). Le nom sous l'icône est <strong>«&nbsp;Rendo&nbsp;»</strong>, en français comme en arabe (décision 29&nbsp;: hors des pages, le nom reste «&nbsp;Rendo&nbsp;»)&nbsp;; cinq lettres, jamais coupé. Deuxième ligne&nbsp;: si le téléphone met toutes ses icônes à ses couleurs (Android 13 et plus), il utilise le symbole seul, d'une couleur, avec les teintes qu'il choisit.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2b. Écran de démarrage de l'appli Android</figcaption>
+      <div class="tel"><div class="ecran-demarrage" aria-hidden="true"><span class="rond"><svg><use href="#s3"/></svg></span></div></div>
+      <p class="legende">Fond crème <code>#F6F1E9</code>, symbole prune au centre (9,5:1). Pas de texte&nbsp;: Android n'en met pas sur cet écran, et il ne dure qu'un instant. Ensuite s'ouvre l'agenda, ou la connexion (P1) si la session a expiré.</p>
+    </figure>
+
+    <figure>
+      <figcaption>2c. iPhone&nbsp;: site ajouté à l'écran d'accueil</figcaption>
+      <div class="tel">
+        <div class="ios" aria-hidden="true">
+          <div class="app"><span class="ico-app"></span>Appli</div>
+          <div class="app nous"><span class="ico-app" style="border-radius:14px;width:60px;height:60px"><svg><use href="#s3"/></svg></span>Rendo</div>
+          <div class="app"><span class="ico-app"></span>Appli</div>
+          <div class="app"><span class="ico-app"></span>Appli</div>
+        </div></div>
+      <p class="legende">Icône carrée de 180 × 180, fond crème plein, sans transparence (l'iPhone arrondit lui-même les coins). Nom «&nbsp;Rendo&nbsp;». Pas d'écran de démarrage dessiné pour l'iPhone (il en faudrait un par taille d'écran)&nbsp;: l'iPhone affiche un instant un fond uni.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>2d. La barre du haut du téléphone, dans l'appli</figcaption>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="mini"><div class="sb" style="background:#F6F1E9"><span>14:30</span><span class="ico"><i></i><i></i></span></div><div class="barre" style="background:#F6F1E9;color:#2A1830">Au démarrage, page de connexion, hors ligne</div></div>
+        <div class="mini"><div class="sb" style="background:#FBF6F1"><span>14:30</span><span class="ico"><i></i><i></i></span></div><div class="barre" style="background:#fff;color:#2B1D17">Espace en «&nbsp;Argile&nbsp;» (sable)</div></div>
+        <div class="mini"><div class="sb" style="background:#F7F7FB"><span>14:30</span><span class="ico"><i></i><i></i></span></div><div class="barre" style="background:#fff;color:#1B1A33">Espace en «&nbsp;Nuit et safran&nbsp;» (brume)</div></div>
+        <div class="mini"><div class="sb" style="background:#FFFFFF"><span>14:30</span><span class="ico"><i></i><i></i></span></div><div class="barre" style="background:#fff;color:#16161D">Espace en «&nbsp;Encre&nbsp;» (blanc)</div></div>
+      </div>
+      <p class="legende">Le manifeste donne le crème&nbsp;; chaque page donne ensuite la couleur de fond de son jeu (déjà fait au ticket 032-b). Toutes ces couleurs sont claires&nbsp;: l'heure et la batterie restent en foncé, lisibles. La barre du téléphone reste visible (on garde l'heure et la batterie)&nbsp;; seule la barre d'adresse du navigateur disparaît.</p>
+    </figure>
+
+    <figure class="large">
+      <figcaption>2e. Ordinateur&nbsp;: site installé depuis Chrome ou Edge</figcaption>
+      <div class="win" aria-hidden="true">
+        <div class="titre"><svg><use href="#s3"/></svg>Rendo<span class="ctrl">–▢✕</span></div>
+        <div class="contenu"><div class="cote"><svg><use href="#s3"/></svg>Rendo</div><div class="zone">Agenda du professionnel, dans son thème (ici Argile)…</div></div>
+      </div>
+      <p class="legende" style="max-width:760px">Possible sans rien faire de plus&nbsp;: une fenêtre à part, sans barre d'adresse, qui s'ouvre sur l'agenda. Aucune invitation à installer n'est affichée par Rendo (hors du périmètre du ticket)&nbsp;: c'est le menu du navigateur qui le propose.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">3. Les valeurs du manifeste (la «&nbsp;carte d'identité&nbsp;» de l'appli)</h2>
+  <table class="tableau">
+    <thead><tr><th scope="col">Réglage</th><th scope="col">Valeur proposée</th><th scope="col">Pourquoi</th></tr></thead>
+    <tbody>
+      <tr><td>Nom, nom court</td><td>Rendo / Rendo</td><td>Le nom du produit (décision 28)&nbsp;; court, jamais coupé sous l'icône.</td></tr>
+      <tr><td>Adresse de départ</td><td><code>/pro</code> (agenda)</td><td>Ticket 023, CA1. Sans session, l'agenda renvoie à la connexion (P1).</td></tr>
+      <tr><td>Affichage</td><td><code>standalone</code></td><td>Sans barre d'adresse, mais avec la barre du téléphone (heure, batterie). Un vrai «&nbsp;plein écran&nbsp;» cacherait l'heure&nbsp;: gênant pour qui gère des rendez-vous.</td></tr>
+      <tr><td>Couleur de la barre (<code>theme_color</code>)</td><td><span class="pastille" style="background:#F6F1E9"></span><code>#F6F1E9</code> crème</td><td>Identité du produit au démarrage&nbsp;; ensuite chaque page donne la sienne.</td></tr>
+      <tr><td>Fond du démarrage (<code>background_color</code>)</td><td><span class="pastille" style="background:#F6F1E9"></span><code>#F6F1E9</code> crème</td><td>Le symbole prune y garde 9,5:1.</td></tr>
+      <tr><td>Icônes</td><td>192 et 512 (normale et «&nbsp;masquable&nbsp;»), monochrome, 180 pour l'iPhone</td><td>Fichiers listés dans <code>logo.md</code>&nbsp;; le dessin tient dans le cercle central de 66&nbsp;%.</td></tr>
+      <tr><td>Langue</td><td><code>fr</code>, sens <code>auto</code></td><td>Le nom «&nbsp;Rendo&nbsp;» est le même dans les deux langues&nbsp;; un seul manifeste suffit.</td></tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

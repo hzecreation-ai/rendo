@@ -108,3 +108,4 @@ Noms des thèmes affichés sur la ligne « Thème » : `theme.clay.name`, `theme
 
 ## Historique
 - 2026-12-18 — création (designer).
+- 2026-12-19 — étape 8 (designer) : les places réservées « Notifications » (024) et « Confidentialité » (037) sont dessinées dans `notifications.html` (planches 1a, 1b) ; détail dans `notifications.md` et `confidentialite.md`. « Connexion par WhatsApp » (040-c) reste réservée.
