@@ -5,6 +5,7 @@ import { runDailyPurge } from "./daily-purge";
 // Ticket 021-b, CA4 et CA5 : la purge efface les liens expirés à l'heure donnée et ne journalise que leur nombre.
 // Ticket 021-c : elle efface aussi les compteurs de limitation de débit dont la fenêtre est finie.
 // Ticket 037 : et les codes de connexion expirés (« empreinte effacée dans les 24 heures »).
+// Ticket 027-f : et l'état d'envoi des codes WhatsApp, gardé 24 heures.
 describe("purge quotidienne", () => {
   it("efface les liens, les compteurs et les codes expirés, et journalise seulement leur nombre", async () => {
     const calls: unknown[] = [];
@@ -27,22 +28,35 @@ describe("purge quotidienne", () => {
           return { count: 2 };
         },
       },
+      authCodeMessage: {
+        deleteMany: async (args: unknown) => {
+          calls.push({ authCodeMessage: args });
+          return { count: 4 };
+        },
+      },
     } as unknown as DbClient;
     const now = new Date("2027-01-12T03:00:00Z");
     const logs: string[] = [];
 
     const result = await runDailyPurge({ db, now, log: (message) => logs.push(message) });
 
-    expect(result).toEqual({ deletedAccessLinks: 3, deletedRateLimitCounters: 5, deletedLoginCodes: 2 });
+    expect(result).toEqual({
+      deletedAccessLinks: 3,
+      deletedRateLimitCounters: 5,
+      deletedLoginCodes: 2,
+      deletedAuthCodeMessages: 4,
+    });
     expect(calls).toEqual([
       { accessLink: { where: { expiresAt: { lte: now } } } },
       { rateLimitCounter: { where: { expiresAt: { lte: now } } } },
       { verification: { where: { expiresAt: { lte: now } } } },
+      { authCodeMessage: { where: { expiresAt: { lte: now } } } },
     ]);
     expect(logs).toEqual([
       "Purge quotidienne : 3 lien(s) personnel(s) expiré(s) effacé(s).",
       "Purge quotidienne : 5 compteur(s) de limitation de débit effacé(s).",
       "Purge quotidienne : 2 code(s) de connexion expiré(s) effacé(s).",
+      "Purge quotidienne : 4 état(s) d'envoi de code WhatsApp effacé(s).",
     ]);
   });
 
@@ -51,13 +65,15 @@ describe("purge quotidienne", () => {
       accessLink: { deleteMany: async () => ({ count: 0 }) },
       rateLimitCounter: { deleteMany: async () => ({ count: 0 }) },
       verification: { deleteMany: async () => ({ count: 0 }) },
+      authCodeMessage: { deleteMany: async () => ({ count: 0 }) },
     } as unknown as DbClient;
     const logs: string[] = [];
     expect(await runDailyPurge({ db, now: new Date(), log: (m) => logs.push(m) })).toEqual({
       deletedAccessLinks: 0,
       deletedRateLimitCounters: 0,
       deletedLoginCodes: 0,
+      deletedAuthCodeMessages: 0,
     });
-    expect(logs).toHaveLength(3);
+    expect(logs).toHaveLength(4);
   });
 });
