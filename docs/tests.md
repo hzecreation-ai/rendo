@@ -1250,6 +1250,20 @@ Fichiers : `packages/integrations/src/push/*.test.ts` (liste blanche, clés de l
 
 Non couvert : vrai service de notification (Google, Apple…) et notification affichée par le système ; téléphone Android du porteur, appli Android (025), iPhone (CA7) ; lecteur d'écran réel ; relecture native de l'arabe.
 
+### 7.46 Coupure du réseau pendant un envoi, page d'erreur traduite (BUG-011) ; repère de prise en main de C2 (BUG-010) ; C5 sans WebRTC (BUG-016) — réseau mobile faible ; accessibilité « courant »
+Fichiers : `apps/web/src/components/send-failure.test.ts`, `apps/web/src/app/(app)/error-page.test.tsx`, `apps/web/src/theme-scope-placement.test.ts` ; e2e « BUG-011 » de `rendez-vous-pro`, `reserver-sans-compte`, `pro-connexion`, `vos-creneaux`, `supprimer-un-client`, `votre-compte` et `reglages` (coupure simulée par `page.route` qui abandonne les POST, navigateur « en ligne ») ; « BUG-010 » et parcours C1 → C2 → C3 de `reserver-sans-compte` ; « … puis l'écran C5 » (`rejoindre-la-visio`) et « … puis C5 dans la fenêtre » (`essai-visio-recette`).
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| ENV-01 | coupure pendant l'envoi | P1 (demande de code), P3, P6, P8, C2, P11, ligne « Langue » : message d'échec existant du formulaire, saisie gardée, rien d'écrit ; nouvel essai réussi au retour du réseau | e2e (P11 et « Langue » ajoutés par la QA le 19/12/2026) |
+| ENV-02 | redirections et « introuvable » | `redirect()` et `notFound()` relancés tels quels, jamais pris pour un échec | unitaire (contre-épreuve QA : sans `unstable_rethrow` → 2 rouges) + e2e (nouvel essai réussi = redirection) |
+| ENV-03 | sans JavaScript | formulaires envoyés en HTML ordinaire (action serveur telle quelle avant la prise en main) | e2e « sans JavaScript » existants (C2, P3, P6, P8, P11) |
+| ENV-04 | page d'erreur imprévue | fr et ar, vouvoiement, titre focalisé, « Réessayer », identité du produit, aucun détail de l'erreur, onglet traduit | unitaire ; essai QA du 19/12/2026 sur une erreur provoquée (statut 500, Chromium et WebKit, axe sans violation, 320 px à 200 %), non gardé en test |
+| ENV-05 | repère `data-hydrated` de C2 | absent avant la prise en main, présent après ; fuseau enregistré | e2e (contre-épreuve QA : repère toujours présent → rouge) |
+| ENV-06 | C5 selon le navigateur | « Votre visio » si WebRTC et caméra, sinon « Ouvrez ce lien dans Chrome ou Safari » | e2e (contre-épreuve QA : visio toujours refusée → 4 rouges dans Chromium) |
+
+Non couvert : P2 et suppression du compte en coupure (même aide, pas d'e2e propre) ; erreur dans la mise en page racine (`global-error`, non ajouté) ; vrai réseau mobile sur le téléphone du porteur ; relecture native de l'arabe.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

@@ -1,6 +1,6 @@
 # BUG-016 — Tests de bout en bout qui finissent sur C5 : rouges dans WebKit sur un poste Windows (pas de WebRTC)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Gravité** : mineure (tests seulement, poste local ; le produit n'est pas en cause)
 - **Trouvé le** : 17/12/2026, par la QA du ticket 044
 - **Tickets liés** : 022-d (`rejoindre-la-visio.spec.ts`), 022-e (contrôle du navigateur sur C5), 044 (`essai-visio-recette.spec.ts`)
@@ -40,4 +40,25 @@ Le produit a raison : sans WebRTC, C5 doit montrer « Ouvrez ce lien dans Chrome
 - Comment tester : depuis `e2e/`, après `pnpm --filter @rdv/web build:e2e` : `E2E_PORT=3721 pnpm exec playwright test rejoindre-la-visio essai-visio-recette -g "puis l'écran C5|puis C5 dans la fenêtre" --project=webkit-phone-views-off --project=webkit-desktop-views-off --repeat-each=10`.
 - Points d'attention pour la revue : sur un poste Windows, WebKit ne vérifie donc que la page « navigateur non permis » après « Rejoindre la visio » ; l'écran C5 lui-même dans WebKit n'est vérifié que par la CI (Linux).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** `canRunVideo` fait le même contrôle que la page. Un vrai échec de la visio dans Chromium fait toujours rougir les tests.
+
+### Suite complète
+- Suite complète (worktree `qa/bugs`, 19/12/2026) : `pnpm check` vert : format, lint, types, unitaires et intégration **2 192/2 192** (domain 537, db 291, web 861, integrations 162, i18n 199, jobs 48, racine 94), build. E2e liés (`E2E_PORT=3731`, 8 projets) : `rendez-vous-pro`, `reserver-sans-compte`, `pro-connexion`, `vos-creneaux`, `supprimer-un-client` : **513 verts, 43 sautés, 0 rouge** ; `votre-profil`, `votre-compte`, `reglages`, `supprimer-son-compte`, `rejoindre-la-visio`, `essai-visio-recette`, `visio-erreurs` : **506 verts, 79 sautés, 0 rouge**.
+
+### Critères
+- Même contrôle que le produit : ✅ `canRunVideo` (`e2e/tests/helpers/media.ts`) lit `RTCPeerConnection` et `getUserMedia`, comme `readBrowserVideoFeatures`/`isVideoSupported` (`apps/web/src/video/video-support.ts`). Le contrôle des navigateurs intégrés (Instagram, Facebook) ne compte pas ici : Playwright n'en simule aucun.
+- Le test garde ses deux sens : s'il trouve WebRTC (Chromium, WebKit de Linux en CI), il exige « Votre visio » ; sinon il exige la page « navigateur non permis ». Une page qui refuse à tort, ou qui accepte à tort, fait donc échouer le test.
+- Stabilité : ✅ les deux tests, 4 projets `views-off`, `--repeat-each=5` : **40/40 verts**.
+
+### Revue de code
+Bloquant : aucun. Important : aucun.
+Mineur :
+- Sous Windows, WebKit ne vérifie que la page « navigateur non permis ». C'est écrit dans la fiche et dans `docs/tests.md` (7.27, 7.46).
+
+### Contre-épreuves
+- `isVideoSupported` forcé à `false`, site reconstruit → **4 rouges** (les deux tests, `chromium-phone-views-off` et `chromium-desktop-views-off`). WebKit reste vert, ce qui est attendu (pas de WebRTC). Annulée, `git diff` vide.
+
+### Non vérifié
+- WebKit de Linux : vérifié seulement par la CI, pas sur ce poste.

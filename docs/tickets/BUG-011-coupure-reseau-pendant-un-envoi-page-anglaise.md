@@ -1,6 +1,6 @@
 # BUG-011 — Une coupure du réseau pendant un envoi de formulaire affiche une page d'erreur en anglais (confirmation d'annulation de P6, sans doute aussi les autres formulaires)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Gravité** : moyenne (relevée par le PO le 17/12/2026 ; à l'origine « mineure » : gêne sur réseau mobile faible ; rien n'est écrit, rien n'est perdu, le professionnel peut recharger)
 - **Trouvé le** : 17/12/2026, par la QA du ticket 018
 - **Tickets liés** : 018 (confirmation d'annulation, état 3d de la maquette P6), 008 (P1), 009 (P2), 010 (P3), 015 (C2)
@@ -83,4 +83,39 @@ L'arabe reprend la tournure déjà validée de `common.offline`. Arabe non relu 
   - Hors périmètre, inchangés : « Se déconnecter » (en cas de coupure, rien ne se passe, on peut réessayer), mémorisation de la vue de l'agenda (sans effet visible). Une erreur dans la mise en page racine elle-même afficherait encore la page de Next.js (`global-error`, non ajouté).
   - Non essayé sur l'appareil de test (téléphone du porteur) ; pas de captures produites.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** Les 9 formulaires gardent la saisie et montrent leur message existant après une coupure. Les redirections et les envois sans JavaScript marchent toujours. La page d'erreur est traduite et ne montre aucun détail. **Avant la fusion, la recette PO des textes `errorPage.*` reste à faire** (point déjà noté par le développeur).
+
+### Suite complète
+- Suite complète (worktree `qa/bugs`, 19/12/2026) : `pnpm check` vert : format, lint, types, unitaires et intégration **2 192/2 192** (domain 537, db 291, web 861, integrations 162, i18n 199, jobs 48, racine 94), build. E2e liés (`E2E_PORT=3731`, 8 projets) : `rendez-vous-pro`, `reserver-sans-compte`, `pro-connexion`, `vos-creneaux`, `supprimer-un-client` : **513 verts, 43 sautés, 0 rouge** ; `votre-profil`, `votre-compte`, `reglages`, `supprimer-son-compte`, `rejoindre-la-visio`, `essai-visio-recette`, `visio-erreurs` : **506 verts, 79 sautés, 0 rouge**.
+- Stabilité : les 5 tests « BUG-011 » du développeur, 4 navigateurs, `--repeat-each=5` : **100/100 verts** ; les 2 tests ajoutés par la QA, 4 navigateurs, `--repeat-each=3` : **24/24 verts**.
+
+### Points vérifiés
+- **Aide `send-failure.ts`** : ✅ Elle sert dans les 9 formulaires à `useActionState` du site (P1, P2, P3, P6, P8, P11, « Langue », suppression du compte, C2). Grâce à `useMemo`, l'enveloppe n'est pas refaite à chaque rendu : chaque `toXxxFailed` est une fonction du module. Thème (P10) et C4 avaient déjà leur propre protection.
+- **Redirections** : ✅ Sur le navigateur, Next 16.5.1 rejette la promesse de l'action avec une erreur de redirection (`server-action-reducer.js`). `unstable_rethrow` (version navigateur : `isNextRouterError`, et aussi `cause`) la relance telle quelle. Les tests « nouvel essai réussi » de P3, P6, P8, P11 et C2 passent justement par cette redirection.
+- **Sans JavaScript** : ✅ Avant la prise en main, `useActionState` reçoit l'action serveur telle quelle, donc la page du serveur garde l'adresse de l'action. Les tests « sans JavaScript » de C2, P3, P6, P8 et P11 sont verts.
+- **Page `error.tsx`** : ✅ Elle reçoit bien `retry` de Next 16.5.1 (`ErrorInfo` : `error`, `reset`, `retry`). Elle est traduite et au vouvoiement, avec l'identité du produit et un titre focalisé. Elle ne lit jamais `error`.
+- **Vraie erreur imprévue** (essai QA, puis annulé) : une erreur levée dans la page publique `/demo-salma`, site reconstruit. Résultat : statut 500 ; page « Cette page n'a pas pu s'afficher » / « تعذّر عرض هذه الصفحة » ; onglet « Page indisponible · Rendo » / « الصفحة غير متاحة · روندو » ; `dir=rtl` en arabe ; titre focalisé ; « Réessayer » relance la page. Le message de l'erreur ne figure pas dans le HTML (seulement dans le journal du serveur). Aucun texte anglais. axe sans violation bloquante. Rien ne déborde à 320 px et police à 200 %. Vérifié dans Chromium (téléphone) et WebKit (ordinateur), en fr et en ar.
+
+### Revue de code
+Bloquant : aucun.
+Important :
+- Textes `errorPage.*` (fr, ar) proposés par le développeur, sans maquette : **recette PO à faire avant la fusion**. L'avis du designer est souhaitable.
+Mineur :
+- `app/(app)/error.tsx` : le titre prend sa taille de valeurs écrites en dur (`text-[1.625rem]`, `min-[56em]:text-[2.125rem]`) au lieu des jetons `text-title` / `text-title-lg` des autres écrans. Au chargement, Chromium entoure ce titre d'un cadre de focus. À harmoniser selon l'avis du designer.
+- Toute exception d'une action serveur, et plus seulement une coupure, affiche maintenant le message « réessayez » du formulaire, et non plus la page d'erreur. C'est voulu et noté par le développeur. L'erreur reste dans le journal du serveur.
+- Cas limite, déduit du code et non reproduit : un envoi fait pendant la prise en main, que React rejoue ensuite, peut encore partir avec l'action brute. Une coupure à ce moment-là montrerait la page d'erreur, mais traduite. C'est très rare : à garder en tête seulement.
+
+### Tests ajoutés par la QA (commit séparé `197f719`)
+- `votre-compte.spec.ts` « BUG-011 : coupure pendant l'envoi (en ligne)… » (P11) : encadré `saveFailed`, saisie gardée, rien d'écrit, puis l'enregistrement réussit.
+- `reglages.spec.ts` « BUG-011 : coupure pendant l'envoi (en ligne)… » (ligne « Langue ») : `proSettings.language.error`, la langue ne change pas, puis elle change.
+
+### Contre-épreuves (chacune annulée ensuite, `git diff` vide)
+- Sans `unstable_rethrow` dans `send-failure.ts` → **2 rouges** unitaires (redirection et « introuvable » pris pour un échec).
+- `useSendFailureSafeAction` qui rend toujours l'action brute, site reconstruit → les tests BUG-011 de C2 et de P6 sont **rouges** (une 1re fois), puis les 2 tests ajoutés par la QA aussi (une 2e fois).
+
+### Non vérifié
+- **Pas d'essai sur l'appareil** (téléphone du porteur, réseau sans Internet) et pas de captures pour le porteur.
+- Pas de test de bout en bout propre à la coupure pour P2 ni pour la suppression du compte : même aide, vérifiés seulement en lisant le code.
+- Erreur dans la mise en page racine (`global-error` absent) ; lecteur d'écran réel ; arabe relu par un locuteur natif.

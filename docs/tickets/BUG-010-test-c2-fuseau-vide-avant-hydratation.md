@@ -1,6 +1,6 @@
 # BUG-010 — Test du parcours C1 → C2 → C3 instable : fuseau du client vide si « Réserver » part avant que la page soit prise en main
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Gravité** : mineure (test instable sous charge ; pas de défaut vu par l'utilisateur)
 - **Trouvé le** : 17/12/2026, par QA du ticket 021-e
 - **Tickets liés** : 015 (C2), 021-e (trouvé pendant sa passe)
@@ -43,4 +43,25 @@ Le comportement du produit est gardé (envoyé avant la prise en main, le formul
 - Comment tester : `E2E_PORT=3721 pnpm exec playwright test reserver-sans-compte -g "parcours C1|BUG-010" --project=chromium-phone --repeat-each=20 --workers=12` depuis `e2e/`, après `pnpm --filter @rdv/web build:e2e`.
 - Points d'attention pour la revue : aucun changement visible ; le repère n'a aucun effet à l'écran. Le formulaire envoie aussi le fuseau seulement après la prise en main, comme avant (sans JavaScript : toujours sans fuseau, test « sans JavaScript (CA3) » inchangé).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert.** Le repère suit vraiment la prise en main et le contrôle du fuseau n'est pas affaibli.
+
+### Suite complète
+- Suite complète (worktree `qa/bugs`, 19/12/2026) : `pnpm check` vert : format, lint, types, unitaires et intégration **2 192/2 192** (domain 537, db 291, web 861, integrations 162, i18n 199, jobs 48, racine 94), build. E2e liés (`E2E_PORT=3731`, 8 projets) : `rendez-vous-pro`, `reserver-sans-compte`, `pro-connexion`, `vos-creneaux`, `supprimer-un-client` : **513 verts, 43 sautés, 0 rouge** ; `votre-profil`, `votre-compte`, `reglages`, `supprimer-son-compte`, `rejoindre-la-visio`, `essai-visio-recette`, `visio-erreurs` : **506 verts, 79 sautés, 0 rouge**.
+
+### Critères
+- Comportement du produit inchangé : ✅ lecture du code. Le fuseau est écrit dans `onSubmit`, qui n'existe qu'une fois React en place. `data-hydrated` vient de `useIsHydrated` (rendu qui suit la prise en main) : le repère ne peut pas apparaître avant le gestionnaire qui écrit le fuseau.
+- Assertion `clientTimeZone` du parcours : ✅ gardée telle quelle (`toBeTruthy`, comme avant). Le test « sans JavaScript (CA3) » est inchangé et vert.
+- Stabilité : ✅ parcours C1 → C2 → C3 et test BUG-010, `chromium-phone` et `chromium-desktop`, `--repeat-each=10 --workers=12` : **140/140 verts**.
+
+### Revue de code
+Bloquant : aucun. Important : aucun.
+Mineur :
+- Comme avant, le parcours vérifie seulement qu'un fuseau est enregistré, pas lequel. C'est suffisant ici (le fuseau du navigateur du test dépend du poste).
+
+### Contre-épreuves
+- Repère toujours posé (`data-hydrated=""` en dur dans `booking-form.tsx`), site reconstruit → le test « BUG-010 : … scripts lents » est **rouge** (`not.toHaveAttribute` : attribut présent). Annulée, `git diff` vide.
+
+### Non vérifié
+- Sans objet sur l'appareil (aucun changement visible).
