@@ -1,6 +1,6 @@
 # Ticket 024 — Notifications au professionnel : réservation, confirmation, annulation
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : M
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
@@ -211,6 +211,9 @@ Vérifié sans remarque : `retour=` (`safeProReturnPath` + `safeReturnPath`, aus
 ### Non vérifié
 - CA7 : téléphone Android du porteur, appli Android (025), iPhone : **non vérifié sur appareil**. Un vrai service de notification n'a jamais été appelé (le navigateur des tests est simulé).
 - Lecteur d'écran réel ; relecture native de l'arabe (déjà demandée par la fiche) ; position de « أولًا » sur un vrai iPhone.
+
+### Contre-vérification (19/12/2026, après `392b855` et la fusion de `develop`)
+**Verdict : vert.** Exemple lisible à 320 px et 200 % : le test QA passe, et les nouvelles captures fr et ar sont lisibles (icône hors de la colonne sous 15 em). Un `PUSH_MODE` inconnu ne fait plus planter de page (`BAD_MODE`, test ajouté). Fusion de `develop` (025, 037) vérifiée : aucune ligne de `develop` perdue dans `render.yaml` ni `playwright.config.ts` ; dans `deploiement.md`, la ligne courte des clés VAPID est remplacée par la ligne détaillée du 024 ; dans `tests.md`, les sections sont renumérotées 7.44 (025) et 7.45 (024). `pnpm check` vert (2 179 tests) ; e2e `notifications`, `reglages`, `site-installable`, `appli-android` (port 3711, site reconstruit) : 212 réussis, 32 sautés, 0 échec. Contre-épreuve : la grande icône remise dans la colonne → le test de lisibilité échoue (10 lignes en fr, 4 en ar) ; annulée, `git diff` vide. Toujours **non vérifié sur appareil** (CA7).
 
 ## Recette PO (JJ/MM/AAAA)
 
