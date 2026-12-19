@@ -101,8 +101,13 @@ export const NO_PHONE_PROOF: PhoneProofSettings = { isPhoneProofRequired: false,
 
 /**
  * Compte **seulement client** (ticket 027-a, CA4) : ouvert par un code WhatsApp, sans adresse prouvée ni espace
- * professionnel. Il n'entre dans aucune page `/pro/…` : la garde le renvoie à P1, qui lui montre le formulaire (une
- * connexion par e-mail y ouvre un autre compte ; les deux usages restent séparés, fiche 027).
+ * professionnel. Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` **éteint**, il n'entre dans aucune page `/pro/…` : la
+ * garde le renvoie à P1, qui lui montre le formulaire (une connexion par e-mail y ouvre un autre compte ; les deux
+ * usages restent séparés, fiche 027). Interrupteur **allumé** (ticket 040-b), il est traité comme un professionnel qui
+ * commence : il ne voit que P2, qui lui demande son adresse (pages : renvoi sur P2 ; `/api/pro/…` : 403), et rien
+ * n'est créé côté professionnel avant le bon code e-mail. La garde lit `isBlockedClientOnlyAccount`
+ * (`server/pro-guard.ts`), qui combine cette fonction et l'interrupteur (décision de l'architecte du 2026-12-19,
+ * fiche 040-b ; ADR 005).
  *
  * Un compte client ouvert **par e-mail** sur C6 (ticket 027-d) n'est pas « seulement client » au sens de cette
  * fonction : son adresse est prouvée. S'il ouvre `/pro/…`, il est traité comme un professionnel qui commence et

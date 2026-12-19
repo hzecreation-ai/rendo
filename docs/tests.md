@@ -1409,6 +1409,23 @@ Commandes : `pnpm --filter @rdv/web test whatsapp-login settings-flow feature-fl
 
 Non couvert : appareil réel, TalkBack et VoiceOver ; relecture native de l'arabe ; garde de l'interrupteur sur l'action seule (sans la page).
 
+### 7.55 P1 : connexion du professionnel par un code WhatsApp ; P2 : adresse prouvée (ticket 040-b) — décisions 33 à 35 ; ADR 005 ; décisions de l'architecte du 2026-12-19 (fiche 040-b) ; maquettes `p1-connexion-whatsapp.md`, `p2-preuve-du-numero.md` (4a à 4d)
+Commandes : `pnpm --filter @rdv/web test pro-whatsapp-login email-proof-flow pro-return-path` (unitaire et intégration) ; e2e `connexion-whatsapp-pro` (troisième serveur `@pro-whatsapp-on`, compte client visible aussi), `pro-connexion compte-client-connexion` (premier et deuxième serveurs).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T040b-01 | P1, choix du moyen (CA1, CA2, CA6) | e-mail par défaut ; un seul formulaire à la fois ; bascule sans recharger (focus, annonce), lien `?moyen=whatsapp` sans JavaScript ; retour vers l'e-mail aux deux temps | e2e fr/ar, 4 projets |
+| T040b-02 | numéro (CA3) | vide, invalide, pas un mobile marocain : message sous le champ, saisie gardée ; « +212 » fixe ; plafond atteint → `codesPausedUseEmail` | unitaire + e2e |
+| T040b-03 | quel compte s'ouvre (CA4) | numéro prouvé → son compte ; compte client → ce compte, puis P2 ; numéro inconnu → compte neuf ; numéro seulement déclaré → compte neuf, déclaration effacée ; `UsageEvent` du bon professionnel | intégration |
+| T040b-04 | P2 adresse (CA5) | adresse demandée, numéro en lecture seule ; adresse prise → `emailTaken`, aucun code ; bon code → adresse prouvée, puis P3 ; ensuite le code e-mail ouvre le même compte ; rien n'est envoyé à une adresse `.invalid` | intégration + e2e fr/ar |
+| T040b-05 | rien avant la preuve (décision 1 a) | « Continuer », code faux ou abandon : aucun `Professional` ; bon code : profil créé ; après abandon, `deleteClientAccount` (C7) supprime le compte | unitaire + intégration (contre-épreuve : enregistrement avant le code → 3 échecs, dont la suppression refusée) |
+| T040b-06 | garde (décision 1 b) | interrupteur allumé : session C6 → `/pro` et `/pro/reglages` mènent à P2, `/api/pro/agenda` → 403 ; éteint : P1 et 401 (027-a, CA4) | e2e (contre-épreuve : garde inversée → 8 échecs) |
+| T040b-07 | textes communs de P1 (décision 3) | `emptyCode` et `tooManyRequests` du jeu `authCode.*`, en fr et en ar | e2e `pro-connexion` |
+| T040b-08 | P1 déjà connecté (CA7) | interrupteur allumé : un compte ouvert par son numéro qui rouvre P1 va sur P2 | e2e fr/ar (contre-épreuve QA : condition retirée de la page → échec, 19/12/2026) |
+| T040b-09 | nom et métier gardés en champs cachés (décision 1 a) | au bon code, revérifiés côté serveur : nom trafiqué → rien d'enregistré, erreur sous le nom | unitaire (contre-épreuve QA : revérification retirée → échec) |
+
+Non couvert : appareil réel (vrai WhatsApp), Google (ticket 013), relecture native de l'arabe des clés `proLogin.phoneHint` et `proProfile.emailHint`.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

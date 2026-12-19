@@ -7,9 +7,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
-import { PRO_AFTER_PROFILE_PATH } from "../../../../../auth/paths";
+import { PRO_AFTER_PROFILE_PATH, PRO_LOGIN_PATH } from "../../../../../auth/paths";
 import { PRO_RETURN_PARAM } from "../../../../../auth/pro-return-path";
-import { getAuth } from "../../../../../auth/server";
+import { getAuth, getEmailSender } from "../../../../../auth/server";
+import { parseEmailProofIntent, runEmailProofStep } from "../../../../../pro-profile/email-proof-flow";
+import { createEmailProofServices } from "../../../../../pro-profile/email-proof-services";
 import { parsePhoneProofIntent, runPhoneProofStep } from "../../../../../pro-profile/phone-proof-flow";
 import { createPhoneProofServices } from "../../../../../pro-profile/phone-proof-services";
 import { profileNextPath } from "../../../../../pro-profile/profile-next-path";
@@ -54,6 +56,7 @@ export async function saveProfileAction(
     displayName: formText(formData, "displayName"),
     profession: formText(formData, "profession"),
     phone: formText(formData, "phone"),
+    email: formText(formData, "email"),
   };
 
   if (!isProWhatsAppLoginVisible()) {
@@ -67,6 +70,38 @@ export async function saveProfileAction(
 
   const requestHeaders = await headers();
   const code = formData.get("code");
+  const nextPath = profileNextPath(account, { isBackFromSlots, returnPath: formData.get(PRO_RETURN_PARAM) });
+  const savedValues = {
+    displayName: account.professional?.displayName ?? values.displayName,
+    profession: account.professional?.profession ?? values.profession,
+  };
+
+  // Ticket 040-b, CA5 : compte entré par WhatsApp (numéro prouvé), sans adresse prouvée : P2 la demande et la prouve
+  // par un code e-mail (`attachProvenEmail`), à la place du numéro.
+  if (!account.hasProvenEmail && account.hasProvenPhone) {
+    const emailOutcome = await runEmailProofStep(
+      previous,
+      {
+        intent: parseEmailProofIntent(formData.get("intent")),
+        values,
+        code: typeof code === "string" ? code.slice(0, 32) : "",
+        clientIp: clientIpFrom(requestHeaders),
+      },
+      { savedValues, nextPath, signedOutPath: PRO_LOGIN_PATH },
+      createEmailProofServices({
+        db: getDb(),
+        userId: user.id,
+        locale,
+        auth: getAuth(),
+        emailSender: getEmailSender(),
+        requestHeaders: new Headers(requestHeaders),
+        rateLimitHashKey: rateLimitHashKey(process.env),
+      }),
+    );
+    if (emailOutcome.kind === "done") redirect(emailOutcome.path);
+    return emailOutcome.state;
+  }
+
   const outcome = await runPhoneProofStep(
     previous,
     {
@@ -78,11 +113,8 @@ export async function saveProfileAction(
     {
       userId: user.id,
       provenPhoneE164: account.provenPhoneE164,
-      savedValues: {
-        displayName: account.professional?.displayName ?? values.displayName,
-        profession: account.professional?.profession ?? values.profession,
-      },
-      nextPath: profileNextPath(account, { isBackFromSlots, returnPath: formData.get(PRO_RETURN_PARAM) }),
+      savedValues,
+      nextPath,
     },
     createPhoneProofServices({
       db: getDb(),

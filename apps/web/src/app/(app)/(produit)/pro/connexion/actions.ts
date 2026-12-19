@@ -1,11 +1,25 @@
 "use server";
 
 import { getDb } from "@rdv/db";
-import { EMAIL_ADDRESS_MAX_LENGTH, LOGIN_CODE_MAX_ATTEMPTS } from "@rdv/domain";
+import {
+  type AuthCodeDelivery,
+  EMAIL_ADDRESS_MAX_LENGTH,
+  LOGIN_CODE_MAX_ATTEMPTS,
+  PRO_MOBILE_INPUT_MAX_LENGTH,
+  isAuthCodeDeliveryId,
+  readWaAuthDailyCap,
+} from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
+import {
+  type WhatsAppCodeFormState,
+  parseWhatsAppCodeIntent,
+  sanitizeWhatsAppCodeState,
+} from "../../../../../auth-code/whatsapp-code-flow";
+import { readWhatsAppCodeDelivery } from "../../../../../auth-code/whatsapp-code-delivery";
+import { createWhatsAppCodeServices } from "../../../../../auth-code/whatsapp-code-services";
 import {
   INITIAL_LOGIN_STATE,
   type LoginFormState,
@@ -13,10 +27,15 @@ import {
   runLoginStep,
 } from "../../../../../auth/login-flow";
 import { createLoginServices } from "../../../../../auth/login-services";
+import { professionalHomePath } from "../../../../../auth/paths";
 import { PRO_RETURN_PARAM, arrivalPathAfterLogin } from "../../../../../auth/pro-return-path";
+import { runProWhatsAppLoginStep } from "../../../../../auth/pro-whatsapp-login";
 import { getAuth, getEmailSender } from "../../../../../auth/server";
 import { clientIpFrom } from "../../../../../server/client-ip";
+import { isProWhatsAppLoginVisible } from "../../../../../server/feature-flags";
+import { readPhoneProofSettings } from "../../../../../server/pro-phone-proof";
 import { rateLimitHashKey } from "../../../../../server/rate-limit";
+import { getAuthCodeWhatsAppClient } from "../../../../../server/whatsapp/auth-code-whatsapp-client";
 
 /** Texte d'un champ du formulaire, borné (rien d'énorme ne part vers la base ou les journaux). */
 function formText(formData: FormData, name: string, maxLength: number): string {
@@ -75,4 +94,60 @@ export async function loginAction(previous: LoginFormState, formData: FormData):
   if (outcome.kind === "redirect")
     redirect(arrivalPathAfterLogin(outcome.path, formData.get(PRO_RETURN_PARAM)));
   return outcome.state;
+}
+
+/**
+ * Action du formulaire WhatsApp de P1 (ticket 040-b) : le parcours du code de C6 (`runWhatsAppCodeStep`, mêmes
+ * règles et mêmes compteurs), avec la règle du numéro du professionnel (`parseProMobile`). L'interrupteur
+ * `PRO_WHATSAPP_LOGIN_VISIBLE` est relu ici : éteint, rien ne part. Une fois connecté : la même arrivée que le code
+ * par e-mail (agenda, ou P2 tant que la mise en route n'est pas finie ; `?retour=` accepté comme au ticket 024).
+ * Elle marche aussi sans JavaScript (formulaire envoyé au serveur, page renvoyée).
+ */
+export async function proWhatsAppLoginAction(
+  previous: WhatsAppCodeFormState,
+  formData: FormData,
+): Promise<WhatsAppCodeFormState> {
+  if (!isProWhatsAppLoginVisible()) notFound();
+  const requestHeaders = await headers();
+  const requestLocale = await getLocale();
+  const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
+  const db = getDb();
+
+  const outcome = await runProWhatsAppLoginStep(
+    sanitizeWhatsAppCodeState(previous, PRO_MOBILE_INPUT_MAX_LENGTH),
+    {
+      intent: parseWhatsAppCodeIntent(formData.get("intent")),
+      phone: formText(formData, "phone", PRO_MOBILE_INPUT_MAX_LENGTH),
+      code: formText(formData, "code", 32),
+      clientIp: clientIpFrom(requestHeaders),
+    },
+    {
+      ...createWhatsAppCodeServices({
+        auth: getAuth(),
+        db,
+        whatsApp: getAuthCodeWhatsAppClient(),
+        locale,
+        requestHeaders: new Headers(requestHeaders),
+        rateLimitHashKey: rateLimitHashKey(process.env),
+        dailyCap: readWaAuthDailyCap(process.env.WA_AUTH_DAILY_CAP),
+      }),
+      homePathFor: (userId) =>
+        professionalHomePath(db, userId, (account) => readPhoneProofSettings(db, account)),
+    },
+  );
+
+  if (outcome.kind === "redirect")
+    redirect(arrivalPathAfterLogin(outcome.path, formData.get(PRO_RETURN_PARAM)));
+  return outcome.state;
+}
+
+/**
+ * État de remise du code WhatsApp envoyé depuis P1 (ticket 027-f, repris par 040-b) : l'écran du code le demande
+ * toutes les 3 s et affiche « numéro sans WhatsApp » ou « envoi impossible » après coup. Même lecture que C6
+ * (`clientLoginDeliveryAction`) ; introuvable quand l'interrupteur est éteint.
+ */
+export async function proLoginDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
+  if (!isProWhatsAppLoginVisible()) notFound();
+  if (!isAuthCodeDeliveryId(deliveryId)) return "UNKNOWN";
+  return readWhatsAppCodeDelivery(getDb(), deliveryId, new Date());
 }

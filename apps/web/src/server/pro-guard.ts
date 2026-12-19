@@ -11,6 +11,7 @@ import {
 } from "../auth/paths";
 import { PRO_RETURN_PARAM } from "../auth/pro-return-path";
 import { type SessionUser, getSessionUser, requireSessionUser } from "../auth/server";
+import { isProWhatsAppLoginVisible } from "./feature-flags";
 import { readPhoneProofSettings } from "./pro-phone-proof";
 import { proRequestPathOf } from "./pro-request-path";
 import { getProAccount } from "./request-professional";
@@ -27,13 +28,24 @@ export interface ProPageContext {
   phoneProof: PhoneProofSettings;
 }
 
+/**
+ * Compte seulement client tenu hors de l'espace (ticket 027-a, CA4) : seulement tant que la connexion du
+ * professionnel par WhatsApp est cachée. Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé (ticket 040-b, CA4 ; décision
+ * 34, « aucune différence » entre l'adresse et le numéro), un compte ouvert par son numéro est traité comme un compte
+ * ouvert par son adresse : il va sur P2 (qui lui demande alors son adresse), et les autres pages l'y renvoient tant
+ * que la mise en route n'est pas finie.
+ */
+function isBlockedClientOnlyAccount(account: ProAccount): boolean {
+  return isClientOnlyAccount(account) && !isProWhatsAppLoginVisible();
+}
+
 async function readContext(): Promise<ProPageContext> {
   const user = await requireSessionUser();
   const account = await getProAccount(user.id);
   // Session d'un compte qui n'existe plus (supprimé entre-temps) : retour à P1.
   if (!account) redirect(PRO_LOGIN_PATH);
   // Ticket 027-a, CA4 : un compte seulement client (code WhatsApp) n'entre dans aucune page du professionnel.
-  if (isClientOnlyAccount(account)) redirect(PRO_LOGIN_PATH);
+  if (isBlockedClientOnlyAccount(account)) redirect(PRO_LOGIN_PATH);
   // Ticket 036, CA3 : suppression du compte en cours. Ses sessions sont supprimées avec la demande ; une session
   // ouverte au même instant est fermée ici, puis retour à P1 (qui ne renvoie plus dans l'espace).
   if (account.professional?.deletionRequestedAt) {
@@ -93,7 +105,7 @@ export async function readReadyProForApi(): Promise<ProApiAccess> {
   const user = await getSessionUser();
   if (!user) return { isAllowed: false, status: 401 };
   const account = await getProAccount(user.id);
-  if (!account || account.professional?.deletionRequestedAt || isClientOnlyAccount(account)) {
+  if (!account || account.professional?.deletionRequestedAt || isBlockedClientOnlyAccount(account)) {
     return { isAllowed: false, status: 401 };
   }
   const { professional } = account;

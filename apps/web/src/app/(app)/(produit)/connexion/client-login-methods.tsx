@@ -2,9 +2,9 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type EmailCodeLabels, EmailCodeForm } from "../../../../auth-code/email-code-form";
+import { MethodSwitch } from "../../../../auth-code/method-switch";
 import { type WhatsAppCodeLabels, WhatsAppCodeForm } from "../../../../auth-code/whatsapp-code-form";
 import type { ClientLoginMethod } from "../../../../auth/client-return-path";
-import { useIsHydrated } from "../../../../components/browser-state";
 import { ChatIcon, MailIcon } from "../../../../components/ui/icons";
 import { clientEmailLoginAction, clientLoginAction, clientLoginDeliveryAction } from "./actions";
 
@@ -16,43 +16,6 @@ export interface ClientLoginSwitchLabels {
   /** Lus seulement : annonce de la bascule au lecteur d'écran. */
   switchedToEmail: string;
   switchedToWhatsApp: string;
-}
-
-const SWITCH_CLASSES =
-  "inline-flex min-h-12 items-center gap-2 self-start px-1 text-start font-semibold text-primary-text underline " +
-  "underline-offset-[3px] cursor-pointer [overflow-wrap:anywhere]";
-
-/**
- * Passage à l'autre moyen : un simple lien vers `/connexion?moyen=…` dans la page rendue par le serveur (sans
- * JavaScript, la page revient avec l'autre formulaire), puis un bouton une fois la page prise en main (maquette C6,
- * partie 6 : la bascule est un `button`, sans rechargement).
- */
-function MethodSwitch({
-  href,
-  onSwitch,
-  icon = null,
-  children,
-}: {
-  href: string;
-  onSwitch: () => void;
-  icon?: ReactNode;
-  children: ReactNode;
-}) {
-  const isHydrated = useIsHydrated();
-  if (!isHydrated) {
-    return (
-      <a href={href} className={SWITCH_CLASSES}>
-        {icon}
-        {children}
-      </a>
-    );
-  }
-  return (
-    <button type="button" onClick={onSwitch} className={SWITCH_CLASSES}>
-      {icon}
-      {children}
-    </button>
-  );
 }
 
 /**

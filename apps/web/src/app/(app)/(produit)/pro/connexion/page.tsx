@@ -3,22 +3,28 @@ import { type AppLocale, DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { PRO_LOGIN_PATH, homePathOf, isClientOnlyAccount } from "../../../../../auth/paths";
+import type { WhatsAppCodeLabels } from "../../../../../auth-code/whatsapp-code-form";
+import { homePathOf, isClientOnlyAccount } from "../../../../../auth/paths";
 import {
+  PRO_LOGIN_METHOD_PARAM,
   PRO_RETURN_PARAM,
   arrivalPathAfterLogin,
-  proLoginPathWithReturn,
+  parseProLoginMethod,
+  proLoginMethodPath,
   safeProReturnPath,
 } from "../../../../../auth/pro-return-path";
 import { getSessionUser } from "../../../../../auth/server";
 import { LanguageSwitcher } from "../../../../../components/ui/language-switcher";
 import { INSTALLABLE_APP_METADATA } from "../../../../../installable/web-manifest";
 import { privacyPathOf } from "../../../../../privacy/privacy-links";
+import { isProWhatsAppLoginVisible } from "../../../../../server/feature-flags";
 import { readPhoneProofSettings } from "../../../../../server/pro-phone-proof";
 import { type LoginLabels, LoginForm } from "./login-form";
+import { ProLoginMethods } from "./pro-login-methods";
 
-/** Repère remplacé par l'adresse dans la phrase « Nous avons envoyé un code à {email}. ». */
+/** Repères remplacés par l'adresse ou le numéro dans les phrases « Nous avons envoyé un code … ». */
 const EMAIL_MARKER = "\u0000email\u0000";
+const PHONE_MARKER = "\u0000phone\u0000";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("proLogin");
@@ -39,63 +45,120 @@ export async function generateMetadata(): Promise<Metadata> {
  * Identité du produit (`brand`, ADR 007 et décision 19.2), avec ou sans session : posée par la mise en page des
  * pages du produit (`(produit)/layout.tsx`, ticket 032-b), jamais un thème de professionnel. Aucun texte sur les
  * thèmes (décision 21).
+ *
+ * Ticket 040-b : textes du code repris du jeu commun `authCode.*` (fiche 027-a). Interrupteur
+ * `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : le code peut aussi arriver sur WhatsApp (`ProLoginMethods`, e-mail par défaut,
+ * `?moyen=whatsapp` pour le numéro) ; un compte ouvert par son numéro va lui aussi dans son espace (P2 tant que la
+ * mise en route n'est pas finie), comme un compte ouvert par son adresse (décision 34).
  */
 export default async function ProLoginPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const returnPath = safeProReturnPath((await searchParams)[PRO_RETURN_PARAM]);
+  const query = await searchParams;
+  const returnPath = safeProReturnPath(query[PRO_RETURN_PARAM]);
+  const isWhatsAppVisible = isProWhatsAppLoginVisible();
   const user = await getSessionUser();
   if (user) {
     const db = getDb();
     const account = await findProAccountByUserId(db, user.id);
     // Ticket 027-a, CA4 : un compte seulement client voit le formulaire ; ailleurs, l'espace du professionnel.
-    if (!account || !isClientOnlyAccount(account)) {
+    // Ticket 040-b, CA7 : interrupteur allumé, un compte ouvert par son numéro entre aussi dans son espace (P2).
+    if (!account || !isClientOnlyAccount(account) || isWhatsAppVisible) {
       redirect(
         arrivalPathAfterLogin(homePathOf(account, await readPhoneProofSettings(db, account)), returnPath),
       );
     }
   }
 
-  const t = await getTranslations("proLogin");
-  const tCommon = await getTranslations("common");
-  const requestLocale = await getLocale();
+  const [t, tCode, tCommon, tAccount, tProfile, requestLocale] = await Promise.all([
+    getTranslations("proLogin"),
+    getTranslations("authCode"),
+    getTranslations("common"),
+    getTranslations("proAccount"),
+    getTranslations("proProfile"),
+    getLocale(),
+  ]);
   const locale: AppLocale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
-  const tAccount = await getTranslations("proAccount");
-  const [sentToBefore = "", sentToAfter = ""] = t("code.sentTo", { email: EMAIL_MARKER }).split(EMAIL_MARKER);
+  const [sentToBefore = "", sentToAfter = ""] = tCode("sentToEmail", { email: EMAIL_MARKER }).split(
+    EMAIL_MARKER,
+  );
+
+  // Erreurs du code communes aux deux moyens (jeu `authCode.*`, fiche 027-a).
+  const codeErrors = {
+    emptyCode: tCode("error.emptyCode"),
+    wrongCode: tCode("error.wrongCode"),
+    expiredCode: tCode("error.expiredCode"),
+    tooManyAttempts: tCode("error.tooManyAttempts"),
+    tooManyRequests: tCode("error.tooManyRequests"),
+    sendFailed: tCode("error.sendFailed"),
+    generic: tCommon("error.generic"),
+    // Ticket 036 : connexion pendant l'heure d'effacement du compte.
+    deletionInProgress: tAccount("deletionInProgress"),
+  };
 
   const labels: LoginLabels = {
     title: t("title"),
     intro: t("intro"),
-    emailLabel: t("emailLabel"),
-    sendCode: t("sendCode"),
-    sending: t("sending"),
-    codeTitle: t("code.title"),
+    emailLabel: tCode("emailLabel"),
+    sendCode: tCode("sendEmail"),
+    sending: tCode("sending"),
+    codeTitle: tCode("title"),
     sentToBefore,
     sentToAfter,
-    codeHint: t("code.hint"),
-    codeLabel: t("codeLabel"),
-    validate: t("validate"),
-    signingIn: t("signingIn"),
-    resend: t("resend"),
-    resent: t("resent"),
-    changeEmail: t("changeEmail"),
+    codeHint: tCode("hintEmail"),
+    codeLabel: tCode("label"),
+    validate: tCode("submit"),
+    signingIn: tCode("signingIn"),
+    resend: tCode("resend"),
+    resent: tCode("resent"),
+    changeEmail: tCode("changeEmail"),
     offline: tCommon("offline"),
     errors: {
-      emptyEmail: t("error.emptyEmail"),
-      invalidEmail: t("error.invalidEmail"),
-      emptyCode: t("error.emptyCode"),
-      wrongCode: t("error.wrongCode"),
-      expiredCode: t("error.expiredCode"),
-      tooManyAttempts: t("error.tooManyAttempts"),
-      tooManyRequests: t("error.tooManyRequests"),
-      sendFailed: t("error.sendFailed"),
-      generic: tCommon("error.generic"),
-      // Ticket 036 : connexion pendant l'heure d'effacement du compte.
-      deletionInProgress: tAccount("deletionInProgress"),
+      ...codeErrors,
+      emptyEmail: tCode("error.emptyEmail"),
+      invalidEmail: tCode("error.invalidEmail"),
     },
   };
+
+  function whatsAppLabels(): WhatsAppCodeLabels {
+    const [phoneBefore = "", phoneAfter = ""] = tCode("sentToPhone", { phone: PHONE_MARKER }).split(
+      PHONE_MARKER,
+    );
+    return {
+      phoneLabel: tCode("phoneLabel"),
+      phoneHint: t("phoneHint"),
+      send: tCode("sendWhatsApp"),
+      sending: tCode("sending"),
+      codeTitle: tCode("title"),
+      sentToBefore: phoneBefore,
+      sentToAfter: phoneAfter,
+      codeHint: tCode("hintWhatsApp"),
+      codeLabel: tCode("label"),
+      submit: tCode("submit"),
+      signingIn: tCode("signingIn"),
+      resend: tCode("resend"),
+      resent: tCode("resent"),
+      changePhone: tCode("changePhone"),
+      offline: tCommon("offline"),
+      errors: {
+        ...codeErrors,
+        emptyPhone: tCode("error.emptyPhone"),
+        // Forme du numéro : les messages de P2 (ticket 009), mêmes règles (`parseProMobile`).
+        invalidPhone: tProfile("error.invalidPhone"),
+        notMoroccanMobile: tProfile("error.notMoroccanMobile"),
+        noWhatsApp: tCode("error.noWhatsApp"),
+        codesPaused: tCode("error.codesPausedUseEmail"),
+        // Jamais à la connexion (ajout du numéro seulement) ; texte commun pour un tableau complet.
+        phoneTaken: tCode("error.phoneTaken"),
+      },
+    };
+  }
+
+  const initialMethod = parseProLoginMethod(query[PRO_LOGIN_METHOD_PARAM], isWhatsAppVisible);
+  const titleClasses =
+    "font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] min-[56em]:text-title-lg";
 
   return (
     <div className="flex flex-1 flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
@@ -105,7 +168,7 @@ export default async function ProLoginPage({
           <p className="font-heading text-subtitle font-semibold min-[56em]:text-[1.25rem]">
             <bdi>Rendo</bdi>
           </p>
-          <LanguageSwitcher returnTo={returnPath ? proLoginPathWithReturn(returnPath) : PRO_LOGIN_PATH} />
+          <LanguageSwitcher returnTo={proLoginMethodPath(initialMethod, returnPath)} />
         </div>
         <div className="hidden flex-1 flex-col justify-end gap-6 min-[56em]:flex">
           <p className="max-w-[16ch] font-heading text-[2.25rem] leading-tight font-semibold">
@@ -115,7 +178,33 @@ export default async function ProLoginPage({
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-8 bg-surface px-5 pt-6 pb-8 min-[56em]:px-14 min-[56em]:pt-12">
-        <LoginForm labels={labels} returnPath={returnPath} />
+        {isWhatsAppVisible ? (
+          <ProLoginMethods
+            initialMethod={initialMethod}
+            heading={
+              <>
+                <h1 className={titleClasses}>{t("title")}</h1>
+                <p className="text-text-muted">{t("intro")}</p>
+              </>
+            }
+            emailLabels={labels}
+            whatsAppLabels={whatsAppLabels()}
+            switchLabels={{
+              useEmail: tCode("useEmail"),
+              useWhatsApp: tCode("useWhatsApp"),
+              notReceivedUseEmail: tCode("notReceivedUseEmail"),
+              switchedToEmail: tCode("switchedToEmail"),
+              switchedToWhatsApp: tCode("switchedToWhatsApp"),
+            }}
+            methodPaths={{
+              email: proLoginMethodPath("email", returnPath),
+              whatsapp: proLoginMethodPath("whatsapp", returnPath),
+            }}
+            returnPath={returnPath}
+          />
+        ) : (
+          <LoginForm labels={labels} returnPath={returnPath} />
+        )}
         {/* Pied de P1 (maquette p1-connexion.md) : lien « Confidentialité » du ticket 037 (CA3). */}
         <div className="mt-auto flex flex-wrap gap-x-4 border-t border-border pt-2">
           <a

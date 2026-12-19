@@ -22,6 +22,8 @@
 - [ ] CA4 : la page « confidentialité » (037) dit que le numéro du professionnel est **obligatoire**, sert à se connecter, est transmis à Meta quand un code part, et n'est jamais montré aux clients (texte du PO, déjà prévu au 037) ; vérifié ici.
 - [ ] CA5 : tests mis à jour pour l'interrupteur vrai par défaut en e2e ; suite complète verte ; captures validées par le porteur.
 - [ ] CA6 (réserve de la recette PO du 040-c, 19/12/2026) : dans le sous-écran « Connexion par WhatsApp », le nouveau numéro est regroupé par paires à la sortie du champ, comme sur P2 (`groupMoroccanMobileInput`). Sur le téléphone, la ligne « Connexion par WhatsApp » de P9 et la carte « Pour vous connecter » de P11 se lisent en entier en faisant défiler, sans rester sous la barre du bas.
+- [ ] CA7 (réserve de la recette PO du 040-b, 19/12/2026) : sur P2, pour un professionnel entré par WhatsApp, l'aide de l'adresse e-mail (`proProfile.emailHint`) porte la même icône « œil barré » décorative (`aria-hidden`) que l'aide du numéro (planche 4a de `p2-preuve-du-numero.html`, `p2-votre-profil.md`).
+- [ ] CA8 (réserve de la recette PO du 040-b, 19/12/2026, documentation seulement) : la maquette `docs/design/maquettes/p1-connexion-whatsapp.md`, partie 6, est alignée sur le choix retenu : « +212 » caché au lecteur d'écran (`aria-hidden`), comme sur P2 et P9 ; l'étiquette et l'aide `proLogin.phoneHint` suffisent. Aucun changement de code.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (thème sombre hors V1)
@@ -40,7 +42,7 @@
 Aucun nouveau texte (tous fixés aux sous-tickets et au 037).
 
 ## Hors périmètre
-- Tout changement de fonction : seulement l'allumage, l'essai réel, le chronométrage et la petite retouche du CA6.
+- Tout changement de fonction : seulement l'allumage, l'essai réel, le chronométrage et les petites retouches des CA6 à CA8.
 
 ## Questions au porteur
 Aucune.
