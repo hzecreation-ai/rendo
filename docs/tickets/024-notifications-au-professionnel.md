@@ -1,6 +1,6 @@
 # Ticket 024 — Notifications au professionnel : réservation, confirmation, annulation
 
-- **Statut** : en revue
+- **Statut** : à corriger (revue + QA rouge du 19/12/2026)
 - **Taille** : M
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
@@ -145,7 +145,64 @@ Notification Web Push au professionnel quand un **client** réserve, confirme ou
 - **Non vérifié sur appareil** (téléphone Android du porteur, appli du ticket 025, iPhone) : CA7 reste à faire en recette, une fois les clés saisies.
 - Arabe à relire par le PO (textes du ticket ; sur iPhone, « أولًا » du titre s'affiche un peu haut dans la capture WebKit, à regarder sur un vrai iPhone).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : rouge** (à corriger). Le fond est solide : déclencheurs, contenu, sécurité de `retour=`, abonnements, service worker sans cache. Il reste un défaut visible : à 320 px avec la police à 200 %, l'exemple de notification de l'écran se coupe lettre par lettre (fr et ar).
+
+### Suite complète
+- `pnpm check` : vert, deux fois (avant et après les ajouts de la QA) : 2 148 tests unitaires et d'intégration (domain 537, db 291, i18n 195, integrations 161, web 837, jobs 48, dépôt 79), fabrication réussie.
+- E2E liés, `E2E_PORT=3711` : `notifications`, `reglages`, `pro-connexion`, `site-installable` : 315 réussis, 28 sautés, 1 échec par lenteur (`site-installable` « reliée au manifeste », webkit-desktop, délai de 30 s dépassé pendant la charge ; rejoué seul 3 fois : 3 réussis en 2 s, même cas que celui noté par le développeur, pas lié au ticket). `votre-rendez-vous`, `reserver-sans-compte`, `rendez-vous-pro` : 221 réussis, 43 sautés, 0 échec.
+- Nouveau test QA « l'exemple de notification reste lisible » : **4 échecs** (chromium-phone et webkit-phone, fr et ar ; 10 lignes pour le titre en fr, 4 en ar). Il passe dès que l'icône ne prend plus la colonne (essai QA, annulé).
+
+### Critères d'acceptation
+- CA1 : ✅ `PushSender`, `WebPushSender` (`web-push` 4.0.0, seul import), `FakePushSender` ; aucun envoi réseau en test (`web-push-sender.test.ts` remplace `sendNotification`).
+- CA2 : ✅ question posée seulement par l'appui sur « Activer » (compteur e2e à 0 au chargement de P9 et de l'écran) ; états activées, bloquées (étapes selon l'appareil), iPhone, non disponibles, erreur, hors ligne.
+- CA3 : ✅ abonnement lié au compte de la session ; plusieurs appareils ; 10 au plus ; 404/410 → retiré (unitaire + intégration) ; retiré à la déconnexion et avec le compte (cascade).
+- CA4 : ✅ réservation, C4 (confirmer, annuler), webhook (`REPLY_APPLIED` seulement) ; P6 n'envoie rien (e2e ajouté par la QA, avec contre-épreuve).
+- CA5 : ✅ nom tapé, date entière, langue et fuseau du pro, jamais le numéro, appui → P1 `?retour=` → P6.
+- CA6 : ✅ envoi dans `after()`, `try/catch` partout, rien ne remonte (unitaire « base injoignable »).
+- CA7 : ⚠️ **non vérifié sur appareil** (téléphone Android du porteur, appli 025, iPhone) : à faire en recette après la saisie des clés.
+- CA8 : ⚠️ tests présents et verts, sauf le nouveau test de lisibilité ; captures à refaire après la correction, puis à valider par le porteur.
+
+### Conditions de vérification
+- Trois thèmes : ✅ axe sans violation bloquante (désactivées puis activées). Fr et ar (RTL) : ✅. Téléphone et ordinateur : ✅ (4 projets).
+- Petit écran et police à 200 % : ❌ pas de défilement de côté, mais **exemple illisible** (captures `desactivees-fr-320px-200pc.png` et `desactivees-ar-320px-200pc.png` du développeur, et nouveau test).
+- Hors ligne : ✅ (message, rien n'est demandé). États refus, navigateur sans notifications, erreur : ✅. Nom très long et 20 réservations : ✅ (unitaires).
+- Clavier : ✅ ordre de P9 mis à jour (`reglages.spec.ts`) ; lecteur d'écran réel : non essayé.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important (à corriger avant le vert) :
+- `apps/web/src/app/(app)/pro/(espace)/reglages/notifications/notifications-panel.tsx`, `ExampleNotification` : la grille `minmax(0,1fr)_2.5rem`, les marges et l'icône (tout en `rem`) ne laissent qu'environ 30 px au texte à 320 px et 200 % ; le titre et la ligne se coupent lettre par lettre (`overflow-wrap:anywhere`). Proposition : sous une largeur donnée (ou en `em`), passer l'icône au-dessus ou la masquer, comme le font les systèmes avec une grande police ; à voir avec le designer si besoin. Critère : le test QA « fr/ar : 320 px et police à 200 %, l'exemple de notification reste lisible » doit passer.
+
+Mineur (pas de reprise exigée) :
+- `packages/db/src/push-subscriptions.ts`, `savePushSubscription` : l'`upsert` par `endpoint` rattache l'appareil au compte qui l'envoie. C'est voulu (navigateur partagé, test « passe à ce compte ») ; un autre pro ne peut le faire que s'il connaît l'adresse secrète de l'appareil. Risque faible, noté pour l'architecte.
+- `PUSH_MODE` d'une valeur inconnue : `readPushMode` lève l'erreur à chaque appel de `getPushSetup()` (rien n'est gardé), donc la page des Réglages répondrait par une erreur. C'est documenté (`docs/deploiement.md`) et ce n'est qu'une faute de réglage, mais « le reste du site marche » ne tient plus dans ce cas.
+- **Actions serveur au lieu de la route** `POST/DELETE /api/pro/notifications/abonnement` : les contrôles sont les mêmes (pro prêt par `readReadyProForApi`, liste blanche HTTPS sans port ni identifiants, clés de 65 et 16 octets, ≤ 1 024 caractères, protection d'origine de Next.js ; lecture et effacement limités au compte de la session). Je n'y vois pas de faiblesse ; **l'architecte doit confirmer** cet écart à son avis.
+- `push-endpoint.test.ts` : un hôte ajouté par erreur à la liste blanche ne fait échouer aucun test unitaire (seul l'e2e « échec de l'enregistrement », avec `push.example.invalid`, le verrait). Acceptable.
+
+Vérifié sans remarque : `retour=` (`safeProReturnPath` + `safeReturnPath`, aussi pour P1 déjà connecté et le lien de langue) ; service worker toujours **sans cache** (T023-03 inchangé), `notificationclick` limité à `/pro/…` ; aucune clé réelle dans le dépôt, `render.yaml` en `sync: false` ; journaux sans adresse d'appareil, nom ni numéro ; textes identiques à la fiche (102 valeurs fr et ar comparées par script, clés renommées comprises) ; pas de `push.when.today` ni `.tomorrow`.
+
+### Petites corrections faites par la QA (commit séparé)
+- `packages/integrations/scripts/cles-vapid.mjs` : le script **acceptait d'écrire les clés dans le dépôt** si le dossier était écrit avec une autre casse (`c:/dev/claude/…` au lieu de `C:/DEV/claude/…`, même dossier sous Windows) : `realpathSync` ne remet pas la casse. Passage à `realpathSync.native` ; et `cles-notifications.txt` ajouté à `.gitignore` par prudence. Essais : dépôt (3 casses) refusé, dossier hors dépôt accepté, paire tirée valide, rien d'affiché. Le fichier écrit pendant l'essai fautif a été supprimé aussitôt.
+
+### Tests ajoutés par la QA
+- `notifications.spec.ts` : « le client réserve par le lien » (« Nouveau rendez-vous », sans le numéro, une seule notification) ; « le client annule depuis C4, professionnel en arabe » (titre, nom isolé, date en arabe) ; « le professionnel annule lui-même (P6) : aucune notification » ; formes encodées de `retour=` (`%2F%2F`, `%2F%5C`, `%5C%5C`, `%2e%2e`…) qui ne quittent jamais le site ; « 320 px et police à 200 %, l'exemple de notification reste lisible » (en échec, voir « Important »).
+- Test « le client confirme » : la date fixe (22/12/2026) est remplacée par une date à J+10. L'ancien test se serait **sauté tout seul** à partir du 22/12, sans prévenir personne.
+- `push-subscriptions.int.test.ts` : valeur 10 vérifiée (le test se servait de la constante elle-même).
+
+### Contre-épreuves (toutes annulées, `git diff` du code vide ensuite)
+- `safeProReturnPath` sans le contrôle `/pro/` → 2 tests unitaires en échec ; garde-fou contourné (toute adresse en `/` acceptée) → l'e2e « appui sur la notification » échoue, la page part sur un autre site.
+- Plafond porté à 11 → test d'intégration en échec (après l'ajout de la QA ; avant, il passait).
+- Envoi ajouté à l'annulation de P6 → l'e2e « le professionnel annule lui-même » échoue (13 lignes reçues).
+- `onBooked` vidé → l'e2e « le client réserve par le lien » échoue (0 notification).
+- Exemple sans l'icône dans la grille → le test de lisibilité passe (preuve qu'il mesure le bon défaut).
+
+### Non vérifié
+- CA7 : téléphone Android du porteur, appli Android (025), iPhone : **non vérifié sur appareil**. Un vrai service de notification n'a jamais été appelé (le navigateur des tests est simulé).
+- Lecteur d'écran réel ; relecture native de l'arabe (déjà demandée par la fiche) ; position de « أولًا » sur un vrai iPhone.
 
 ## Recette PO (JJ/MM/AAAA)
 

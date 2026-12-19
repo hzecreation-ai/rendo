@@ -1216,6 +1216,25 @@ Fichiers : `apps/web/src/server/privacy-settings.test.ts` (réglages et garde de
 
 Non couvert : téléphone Android du porteur, appli Android, iPhone ; lecteur d'écran réel ; relecture native de l'arabe ; cookies posés par Better Auth lui-même (par exemple le témoin de l'aller-retour Google), hors du code du dépôt.
 
+### 7.44 Notifications au professionnel (ticket 024) — décision 17.8 ; ADR 009 ; architecture 5.2, 7.2, 8.3 ; avis de l'architecte du 2026-12-19 (partie 3) ; maquette `notifications.md` ; textes du PO (S-061, S-062)
+Fichiers : `packages/integrations/src/push/*.test.ts` (liste blanche, clés de l'appareil, clés VAPID, vrai envoi sans réseau, faux), `packages/i18n/src/push-messages.test.ts`, `apps/web/src/push/*.test.ts`, `apps/web/src/server/push/pro-push-notifier.test.ts`, `apps/web/src/auth/pro-return-path.test.ts`, `apps/web/src/installable/service-worker.test.ts` (gestionnaires `push` et `notificationclick`), `apps/web/src/booking/booking-flow.test.ts`, `packages/db/src/push-subscriptions.int.test.ts`, `e2e/tests/notifications.spec.ts` (4 projets ; autorisation, service worker et abonnement **simulés** dans la page par `helpers/push.ts`, envoi par le faux du serveur, `PUSH_MODE=fake`, clés tirées à chaque lancement), `e2e/tests/captures-024.spec.ts` (captures, hors CI). Contrôle QA : textes fr et ar comparés clé par clé à la fiche (102 valeurs, 0 écart, clés renommées comprises).
+
+| ID | Cas | Données / conditions | Type |
+|---|---|---|---|
+| T024-01 | interface et faux (CA1) | `web-push` seulement dans `web-push-sender.ts` ; `TTL` 24 h, `urgency: high`, `topic` = rendez-vous sans tirets, 5 s ; 404/410 → `EXPIRED` ; aucune erreur levée | unitaire |
+| T024-02 | demande seulement après un geste (CA2) | aucune question au chargement de P9 ni de l'écran ; une question à l'appui sur « Activer » ; hors ligne : rien n'est demandé | e2e |
+| T024-03 | états de l'écran (CA2) | désactivées, en attente, activées (+ essai), bloquées (étapes ordinateur, Chrome Android, appli, iPhone), iPhone hors écran d'accueil, navigateur sans notifications, échec, hors ligne ; ligne de P9 avec l'état | e2e |
+| T024-04 | abonnement (CA3) | lié au compte connecté ; plusieurs appareils ; **10 au plus** (le plus ancien sort) ; désactiver ou se déconnecter ne retire que pour ce compte ; 404/410 → retiré ; service hors liste blanche refusé | intégration + e2e (QA : contre-épreuve, plafond porté à 11 → échec, après ajout QA de la valeur attendue) |
+| T024-05 | déclencheurs (CA4) | réservation nouvelle (pas un double envoi) → « Nouveau rendez-vous » ; « Je confirme » C4 → « Rendez-vous confirmé » ; « J'annule » C4 → « Rendez-vous annulé par le client » ; webhook WhatsApp (`onClientReply`) ; **annulation par le professionnel (P6) → aucune notification** | unitaire + e2e (QA : réservation, annulation C4 en arabe et P6 ajoutées ; contre-épreuves : `onBooked` vidé → échec ; envoi ajouté à l'annulation de P6 → échec) |
+| T024-06 | contenu (CA5) | nom tapé, date entière (jamais « aujourd'hui »/« demain »), heure du Maroc sans mention, langue du pro, nom latin isolé en arabe, jamais le numéro ; appui → `/pro/connexion?retour=/pro/rendez-vous/{id}` | unitaire + e2e (date calculée à J+10, plus de date figée) |
+| T024-07 | sans frein (CA6) | envoi après la réponse (`after()`), erreurs journalisées sans adresse ni nom ; base injoignable : rien ne remonte | unitaire |
+| T024-08 | `?retour=` | seulement `/pro/…` (jamais P1) ; refusés : `//`, `/\`, `https://`, `/..`, caractères de contrôle ou non ASCII, > 300 ; formes encodées (`%2F%2F`, `%5C`, `%2e%2e`) : on reste sur le site ; mise en route non finie → P2 | unitaire + e2e (QA : contre-épreuve, garde-fou contourné → redirection vers un autre site → échec) |
+| T024-09 | service worker | toujours une notification ; seules les adresses `/pro/…` suivies ; **aucun cache** (T023-03 inchangé) | unitaire |
+| T024-10 | clés VAPID | paire vérifiée, `subject` `https://` ; absentes ou fausses → pas de ligne dans P9, écran introuvable, rien n'est envoyé ; script `vapid:keys` refuse un dossier du dépôt (aussi écrit avec une autre casse sous Windows, correction QA) et n'affiche pas les clés | unitaire + essai QA du script |
+| T024-11 | accessibilité, petit écran | axe sans violation bloquante dans les 3 thèmes (désactivées puis activées) ; 320 px à 200 % sans défilement de côté ; **exemple de notification lisible à 320 px et 200 %** (titre en 3 lignes au plus) | e2e (QA : ajouté le 19/12, en échec tant que l'exemple n'est pas corrigé) |
+
+Non couvert : vrai service de notification (Google, Apple…) et notification affichée par le système ; téléphone Android du porteur, appli Android (025), iPhone (CA7) ; lecteur d'écran réel ; relecture native de l'arabe.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
