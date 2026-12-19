@@ -122,7 +122,6 @@ export async function enterVideoRoom(
     const access = await services.video.createAccessToken({
       roomName,
       identity: role,
-      displayName: role === "client" ? appointment.bookedName : appointment.professionalDisplayName,
       ttlSec: videoTokenTtlSec(now, timing.closesAt),
     });
     return { kind: "granted", role, ...access };

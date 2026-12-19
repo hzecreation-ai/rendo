@@ -39,16 +39,16 @@ describe("rendez-vous de la salle de visio (ticket 022-b)", () => {
     expect(found).toEqual({
       appointmentId: appointmentB.id,
       professionalId: proB.id,
-      professionalDisplayName: "Pro B",
       isProfessionalDeleting: false,
       startsAt: appointmentB.startsAt,
       endsAt: appointmentB.endsAt,
       mode: "VIDEO",
       status: "BOOKED",
       videoRoomName: null,
-      bookedName: "Nom tapé",
     });
+    // Ticket 037 : aucun nom, puisque LiveKit n'en reçoit plus.
     expect(JSON.stringify(found)).not.toContain("+212");
+    expect(JSON.stringify(found)).not.toMatch(/Nom tapé|Pro B/);
   });
 
   it("lien MANAGE, inconnu ou expiré : null", async () => {

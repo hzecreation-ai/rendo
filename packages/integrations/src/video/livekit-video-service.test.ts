@@ -105,7 +105,6 @@ describe("service de visio LiveKit (vrai client, réseau simulé)", () => {
     const access = await service().createAccessToken({
       roomName: "rdv-salle",
       identity: "client",
-      displayName: "Youssef",
       ttlSec: 600,
     });
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -115,7 +114,8 @@ describe("service de visio LiveKit (vrai client, réseau simulé)", () => {
 
     const claims = await new TokenVerifier(CREDENTIALS.apiKey, CREDENTIALS.apiSecret).verify(access.token);
     expect(claims.sub).toBe("client");
-    expect(claims.name).toBe("Youssef");
+    // Ticket 037 : LiveKit ne reçoit aucun nom, seulement l'identité neutre.
+    expect(claims).not.toHaveProperty("name");
     expect(claims.iss).toBe(CREDENTIALS.apiKey);
     expect(claims.exp! - claims.nbf!).toBe(600);
     expect(claims.video).toEqual({
@@ -141,12 +141,11 @@ describe("service de visio LiveKit (vrai client, réseau simulé)", () => {
     const access = await service().createAccessToken({
       roomName: "rdv-salle",
       identity: "professional",
-      displayName: "Salma",
     });
     const claims = await new TokenVerifier(CREDENTIALS.apiKey, CREDENTIALS.apiSecret).verify(access.token);
     expect(claims.exp! - claims.nbf!).toBe(600);
 
-    const base = { roomName: "rdv-salle", identity: "client", displayName: "Y" };
+    const base = { roomName: "rdv-salle", identity: "client" };
     await expect(service().createAccessToken({ ...base, ttlSec: 0 })).rejects.toThrow(/durée/);
     await expect(service().createAccessToken({ ...base, ttlSec: 3601 })).rejects.toThrow(/durée/);
     await expect(service().createAccessToken({ ...base, ttlSec: 1.5 })).rejects.toThrow(/durée/);
@@ -158,7 +157,6 @@ describe("service de visio LiveKit (vrai client, réseau simulé)", () => {
     const access = await service().createAccessToken({
       roomName: "rdv-salle",
       identity: "client",
-      displayName: "Y",
     });
     await expect(
       new TokenVerifier(CREDENTIALS.apiKey, "un-autre-secret-tout-aussi-long").verify(access.token),

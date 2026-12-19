@@ -336,7 +336,8 @@ export function VideoRoomView({
   const [hasSeenOther, setHasSeenOther] = useState(() => room.remoteParticipants.size > 0);
   const [isJoinedNoticeVisible, setIsJoinedNoticeVisible] = useState(false);
   const firstControl = useRef<HTMLButtonElement>(null);
-  const name = other?.name || otherName;
+  // Nom donné par notre serveur, jamais par LiveKit, qui ne reçoit aucun nom (ticket 037).
+  const name = otherName;
   const withName = (text: string) => withElement(text, TEXT_MARKER, <bdi>{name}</bdi>);
 
   // À l'arrivée dans la salle, le focus va sur les commandes (maquette C5, partie 6).
