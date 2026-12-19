@@ -1,16 +1,20 @@
-# Release : build de livraison signé, publié en artefact du run (rétention courte).
-# Déclenchement MANUEL uniquement (Actions > Release > Run workflow). AUCUN envoi vers une boutique ou un serveur :
-# le porteur télécharge l'artefact et le publie lui-même.
-# Procédure et secrets attendus : docs/deploiement.md, section « Publication ».
-# Les actions sont à FIGER PAR SHA de commit (version en commentaire) au premier ticket de livraison : ce workflow
-# manipule les secrets de signature. Les « @vN » ci-dessous sont des repères à remplacer.
+# Release : appli Android de Rendo signée (ticket 025), publiée en artefact du run (rétention courte).
+# Déclenchement MANUEL uniquement (Actions > Release > Run workflow). AUCUN envoi vers le Play Store ni un serveur :
+# le porteur télécharge l'artefact, installe l'appli sur son téléphone ou la publie lui-même (ticket 026).
+# Procédure, secrets et variable attendus : docs/deploiement.md, partie « Appli Android ».
+#
+# Fabrication dans le même atelier Docker que sur le poste (apps/android/Dockerfile : JDK 17, SDK Android,
+# Bubblewrap 1.28.1) par le même script (apps/android/fabriquer.sh).
+# La clé de signature arrive par les secrets du dépôt (créés par le porteur) : décodée dans un dossier temporaire du
+# runner, lue par le seul conteneur de fabrication, effacée à la fin même en cas d'échec ; jamais affichée.
+# Actions figées par SHA de commit (version en commentaire), les mêmes que ci.yml (vérifiées le 2026-12-14).
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version à construire (MAJEUR.MINEUR.CORRECTIF). Vide = version du dépôt"
+        description: "Version de l'appli (MAJEUR.MINEUR.CORRECTIF). Vide = version de apps/android/twa-manifest.json"
         required: false
         default: ""
 
@@ -23,47 +27,73 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  android:
+    name: Appli Android signée
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@v7 # À FIGER PAR SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      # À ADAPTER : installer la chaîne d'outils (même version que la CI et que CLAUDE.md), cache en lecture seule.
-      - name: Installer la chaîne d'outils
-        run: |
-          echo "À ADAPTER : installer la chaîne d'outils (voir CLAUDE.md)"
-
-      # Entrée passée par variable d'environnement (jamais interpolée dans le script) et validée.
-      - name: Vérifier la version demandée
+      # Entrées passées par variables d'environnement (jamais interpolées dans le script) et vérifiées.
+      - name: Vérifier la version et l'adresse du site
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          ANDROID_SITE_HOST: ${{ vars.ANDROID_SITE_HOST }}
         run: |
           set -euo pipefail
           if [ -n "$INPUT_VERSION" ] && ! [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Version invalide : $INPUT_VERSION (attendu MAJEUR.MINEUR.CORRECTIF)" >&2
             exit 1
           fi
+          if [ -z "$ANDROID_SITE_HOST" ]; then
+            echo "Variable ANDROID_SITE_HOST absente (adresse du site, sans https://) : voir docs/deploiement.md" >&2
+            exit 1
+          fi
 
-      # À ADAPTER : la clé de signature arrive par les secrets de CI (créés par le porteur), décodée dans un fichier
-      # temporaire du runner, jamais affichée ni versionnée.
-      - name: Construire et signer
+      - name: Construire l'atelier de fabrication
+        run: docker build --quiet --tag rendo-android:release apps/android
+
+      - name: Construire et signer l'appli
         env:
-          INPUT_VERSION: ${{ inputs.version }}
-          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          APP_VERSION: ${{ inputs.version }}
+          ANDROID_SITE_HOST: ${{ vars.ANDROID_SITE_HOST }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          [ -n "$SIGNING_KEY_BASE64" ] || { echo "Secret SIGNING_KEY_BASE64 absent : voir docs/deploiement.md" >&2; exit 1; }
-          echo "À ADAPTER : commande de build de livraison signé"
-          exit 1
+          [ -n "$ANDROID_KEYSTORE_BASE64" ] || { echo "Secret ANDROID_KEYSTORE_BASE64 absent : voir docs/deploiement.md" >&2; exit 1; }
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || { echo "Secret ANDROID_KEYSTORE_PASSWORD absent : voir docs/deploiement.md" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/cle" "$RUNNER_TEMP/sortie"
+          chmod 700 "$RUNNER_TEMP/cle"
+          # Le fichier de la clé peut contenir des retours à la ligne (copie de « base64 ») : ignorés au décodage.
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/cle/rendo.keystore"
+          unset ANDROID_KEYSTORE_BASE64
+          # Les valeurs passent au conteneur par le nom des variables (-e NOM), jamais sur la ligne de commande.
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/depot:ro" \
+            -v "$RUNNER_TEMP/cle:/cle:ro" \
+            -v "$RUNNER_TEMP/sortie:/sortie" \
+            -e ANDROID_SITE_HOST -e APP_VERSION -e ANDROID_KEYSTORE_PASSWORD \
+            rendo-android:release bash /depot/apps/android/fabriquer.sh
 
-      - name: Publier le build signé
-        uses: actions/upload-artifact@v7 # À FIGER PAR SHA
+      - name: Effacer la clé de signature du runner
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/cle" ]; then
+            find "$RUNNER_TEMP/cle" -type f -exec shred -u {} +
+            rm -rf "$RUNNER_TEMP/cle"
+          fi
+
+      - name: Publier l'appli signée
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: livraison
-          # À ADAPTER : chemin du fichier produit.
-          path: <chemin du build de livraison>
+          name: appli-android
+          path: |
+            ${{ runner.temp }}/sortie/*.apk
+            ${{ runner.temp }}/sortie/*.aab
+            ${{ runner.temp }}/sortie/empreinte-sha256.txt
           if-no-files-found: error
           retention-days: 3
