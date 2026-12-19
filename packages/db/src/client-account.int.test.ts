@@ -339,7 +339,9 @@ describe("écran C7 et C4 ouvert depuis C7 (ticket 027-b)", () => {
       expect(await scope.findAppointment(appointmentId)).toBeNull();
       expect(await scope.applyReply(appointmentId, "CANCEL", now)).toEqual({ kind: "NOT_FOUND" });
       expect(await scope.createJoinVideoLink(appointmentId, hours(24))).toBeNull();
-      expect((await db.appointment.findUniqueOrThrow({ where: { id: appointmentId } })).status).toBe("BOOKED");
+      expect((await db.appointment.findUniqueOrThrow({ where: { id: appointmentId } })).status).toBe(
+        "BOOKED",
+      );
       expect(await db.accessLink.count({ where: { appointmentId } })).toBe(0);
     }
   });
