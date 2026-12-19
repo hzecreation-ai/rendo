@@ -1266,7 +1266,7 @@ Fichiers : `apps/web/src/auth-code/whatsapp-code-flow.test.ts` (parcours sans ba
 | T027a-08 | interrupteur (CA8) | `CLIENT_ACCOUNT_VISIBLE` éteint par défaut → `/connexion` 404 ; l'action le relit | unitaire + e2e |
 | T027a-09 | écran (CA2, CA6) | « +212 » écrit, numéro vide, invalide, double appui (un seul code), hors ligne, clavier seul, arabe et numéro étranger, axe aux deux temps, 320 px à 200 % | e2e (4 projets) |
 
-Non couvert : vrai envoi par Meta (027-z) ; téléphone Android du porteur ; lecteur d'écran réel ; relecture native de l'arabe ; code entièrement visible dans son champ à 320 px et 200 % (vu sur les captures, pas testé : le test « rien de coupé » ne voit pas un texte qui défile dans un champ).
+Non couvert : vrai envoi par Meta (027-z) ; téléphone Android du porteur ; lecteur d'écran réel ; relecture native de l'arabe ; code de P1 à 320 px et 200 % : BUG-020 (test désactivé dans `pro-connexion.spec.ts`). Le champ du code de C6 est désormais testé (défilement mesuré, point collé au numéro).
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

@@ -20,6 +20,8 @@ Les lignes de code liées au compte sont effacées avec lui, y compris celles du
 ## Piste
 Dans `verificationIdentifiersOf`, remplacer `...phoneNumbers` par `phone-number-otp-${numéro}` et `phone-number-reset-${numéro}` (préfixes lus dans `better-auth/dist/plugins/phone-number/routes.mjs`, fonctions `phoneNumberOTPIdentifier` et `phoneNumberResetIdentifier`). Test d'intégration : un code émis par `issuePhoneLoginCode` est effacé avec le compte. À reprendre aussi par 027-c (suppression du compte client).
 
+Complément du 19/12/2026 (QA) : depuis l'ADR 005, complément 3, l'identifiant est rangé sous une **empreinte HMAC** (`apps/web/src/auth/verification-identifier.ts`). La correction devra donc chercher l'empreinte de `phone-number-otp-<numéro>` et de `phone-number-reset-<numéro>`. Elle devra aussi passer par une fonction fournie par `apps/web`, puisque `packages/db` ne connaît pas la clé.
+
 ## Correction
 
 ## Tests

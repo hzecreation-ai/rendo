@@ -1,6 +1,6 @@
 # Ticket 027-a — Connexion du client par code WhatsApp (écran C6)
 
-- **Statut** : à corriger (revue + QA du 19/12/2026)
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -248,6 +248,20 @@ Mineur :
 - Clé des compteurs « par numéro » rendue propre à l'adresse IP (`whatsapp-code-flow.ts`) → 3 échecs : cinq formes, envois en parallèle, test unitaire existant. Annulée, `git diff` vide sur le fichier.
 - Garde `isClientOnlyAccount` retirée de `readContext` et de `readReadyProForApi` (`pro-guard.ts`) → l'e2e CA4 échoue (« Received: …/pro/profil »). Annulée, e2e relancé vert.
 - Contrôle du chemin retiré dans `safeClientReturnPath` → 7 échecs. Annulé.
+
+### Contre-vérification (19/12/2026, après les corrections `cb2705e` et `5a50a2d`) : **verte**
+- Bloquant 1 et point 2 corrigés : à 320 px avec la police à 200 %, les 6 chiffres tiennent dans le champ et le point reste avec le numéro (nouvelles captures fr et ar ; e2e qui mesure le défilement du champ et la ligne du point).
+- Point 3 : le numéro est rangé sous empreinte HMAC (`verification-identifier.ts`, option `verification.storeIdentifier` de Better Auth pour `phone-number-otp-` et `phone-number-reset-`). J'ai lu Better Auth 1.7.30 : l'empreinte est appliquée par toutes les fonctions de la table (création, lecture, retrait atomique, réservation, mise à jour, suppression). Elle vaut donc pour l'envoi, la vérification, la réécriture après un code faux et le nouveau code. La purge (037) trie par date d'expiration et n'est pas touchée. Après un parcours complet (envoi, nouveau code, bon code) et après 30 codes faux, aucune ligne de `Verification` ne contient le numéro. J'ai ajouté une vérification dans le test des codes faux en parallèle.
+- Point 4 : limite IP à 15 par 24 h. L'ordre est IP, numéro, part « étranger », plafond général ; le premier refus arrête la suite, et un refus « étranger » ne consomme plus le plafond général.
+- Contre-épreuves :
+  - empreinte retirée de `auth.ts` → 3 échecs en intégration, dont « aucune ligne ne porte le numéro » ;
+  - plafond général consommé avant un refus « étranger » → le test unitaire échoue.
+
+  Les deux ont été annulées.
+- `pnpm check` vert (domain 563, web 941, autres inchangés).
+- E2E (port 3751) : `compte-client-connexion` 53 réussis et 3 sautés ; `pro-connexion` 116 réussis, 4 sautés (test BUG-020 désactivé).
+- Le champ du code de P1 (`login-form.tsx`) a bien le même défaut : le texte défile de 60 px, constaté sur les 4 projets. Il est ouvert en **BUG-020**, avec un test reproducteur désactivé (`test.fixme`), sans correction.
+- BUG-019 mis à jour : l'effacement devra calculer l'empreinte de l'identifiant.
 
 ### Non vérifié
 - **Non vérifié sur l'appareil** du porteur (téléphone Android) ; aucun vrai envoi WhatsApp (faux jusqu'au 027-z).
