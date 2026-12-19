@@ -1157,6 +1157,8 @@ Fichiers : `packages/domain/src/professional/account-deletion.test.ts` (échéan
 | T036-11 | page publique (CA6) | `/suppression-compte` et `/ar/…` sans session, identité du produit, quatre blocs, contact `CONTACT_EMAIL` (phrase omise sinon), 7 jours, ligne du message seulement si WhatsApp branché | e2e |
 | T036-12 | sans JavaScript | `?supprimer` ouvre l'encadré, « Oui » supprime, « Non » revient | e2e |
 | T036-13 | petit écran | téléphone : barre « Enregistrer » cachée encadré ouvert ; 320 px à 200 % sans défilement de côté ; axe dans les trois thèmes, fr et ar | e2e (QA : contre-épreuve, classe retirée → échec) |
+| T036-14 | plus aucun rappel pendant l'effacement (ticket 054, CA1) | dans la transaction de la demande : tous les `DAY_BEFORE`/`HOUR_BEFORE` encore `PLANNED` du pro passent à `SKIPPED`, y compris d'un rendez-vous commencé (non annulé) ; les `CANCELLED_BY_PROFESSIONAL` restent `PLANNED` ; le rappel d'un autre pro reste `PLANNED` | intégration (QA : contre-épreuve, filtre `professionalId` retiré → échec) |
+| T036-15 | filet de la tâche des rappels (ticket 054, CA2, CA3) | `deletionRequestedAt` posé sans passer par la demande : rappel en retard `SKIPPED`, rien ne part ; après la demande, seul `annulation_par_le_professionnel` part ; domaine : rappels sautés (`ACCOUNT_DELETION_REQUESTED`), message d'annulation envoyé | domaine + intégration (QA : contre-épreuves, filet neutralisé → échec ; filet étendu au message d'annulation → échec) |
 
 Non couvert : téléphone Android du porteur et appli Android ; effacement réel en recette (service `cron` encore en commentaire dans `render.yaml`) ; TalkBack/VoiceOver réels ; relecture native de l'arabe.
 
