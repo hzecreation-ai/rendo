@@ -1,6 +1,6 @@
 # Ticket 037 — Page « confidentialité »
 
-- **Statut** : à corriger (revue + QA rouge du 19/12/2026)
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : aucun
@@ -217,6 +217,10 @@ Réglages (avis de l'architecte, partie 1.1) : `apps/web/src/server/privacy-sett
 Purge des codes : **faite dans ce ticket** (demandée par l'architecte pour tenir « effacée dans les 24 heures ») : `deleteExpiredVerifications` (`@rdv/db`) appelée par la purge quotidienne de `apps/jobs` (03:00), avec un test d'intégration.
 
 Liens (CA3) : C1 (pied), C2 (fin de la mention, avant « Réserver »), P1 (nouveau pied, sous le formulaire), page de présentation (pied), `/suppression-compte` (pied), P9 (dernière ligne de « Préférences », icône bouclier, vers la langue du professionnel avec `?depuis=reglages`). Libellé `common.privacy` partout. Plan du site : les deux adresses avec `hreflang` (production seulement). CA4 : adresses notées dans `docs/deploiement.md` (Play Store et écran d'autorisation de Google), avec les deux nouveaux réglages.
+
+**Correction après la revue + QA rouge (19/12/2026, décision de l'architecte : on réduit les données, les phrases de la page ne changent pas)** :
+- *Bloquant 1, LiveKit ne reçoit plus aucun nom* : `displayName` retiré de `VideoAccessRequest` (`video-service.ts`), du jeton LiveKit (`livekit-video-service.ts` : identité neutre seule, plus de `name`), du faux (`fake-video-service.ts`) et de `video-entry.ts` ; `video-room.tsx` affiche `otherName` (nom donné par notre serveur) ; `packages/db/src/video-room.ts` ne lit plus `bookedName` ni le nom du professionnel. Tests : le jeton décodé n'a pas de champ `name` ; le faux jeton et l'entrée dans la salle ne contiennent aucun nom ; la lecture du rendez-vous de la salle ne rend aucun nom. Effet visible voulu : dans la salle, le professionnel voit le nom de la fiche (comme dans P6 et l'aperçu), plus le nom tapé à la réservation.
+- *Bloquant 2, sessions sans adresse IP ni navigateur* : `auth.ts` pose `advanced.ipAddress.disableIpTracking: true`, et le crochet `session.create.before` (ticket 036) rend `{ data: { ...session, ipAddress: null, userAgent: null } }` après le contrôle de suppression. Migration `20261219090000_session_without_ip_and_browser` : vide les deux champs des sessions existantes (colonnes gardées). Tests d'intégration (`auth.int.test.ts`) : connexion par code avec `x-forwarded-for` et `user-agent` → champs vides ; la migration vide une session remplie. Contre-épreuve faite : sans le `return` du crochet, le test échoue. Pas de test du chemin Google (aucun test de ce chemin dans le projet).
 
 ### Fichiers modifiés
 - Nouveaux : `apps/web/src/privacy/privacy-page.tsx`, `privacy-toc.tsx`, `privacy-links.ts` (+ tests `privacy-links.test.ts`, `privacy-texts.test.ts`) ; `apps/web/src/server/privacy-settings.ts` (+ test) ; `apps/web/src/app/(landing)/confidentialite/page.tsx`, `apps/web/src/app/ar/confidentialite/page.tsx` ; `packages/i18n/src/messages/{fr,ar}/privacy.json` ; `packages/db/src/login-code-purge.ts` (+ test d'intégration) ; `tests/privacy-settings-not-in-repo.test.ts` ; `e2e/tests/confidentialite.spec.ts`, `e2e/tests/captures-037.spec.ts`.
