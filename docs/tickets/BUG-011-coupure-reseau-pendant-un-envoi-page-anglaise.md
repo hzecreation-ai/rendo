@@ -1,6 +1,6 @@
 # BUG-011 — Une coupure du réseau pendant un envoi de formulaire affiche une page d'erreur en anglais (confirmation d'annulation de P6, sans doute aussi les autres formulaires)
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : corrigé — fusionné dans develop (19/12/2026, PR #93)
 - **Gravité** : moyenne (relevée par le PO le 17/12/2026 ; à l'origine « mineure » : gêne sur réseau mobile faible ; rien n'est écrit, rien n'est perdu, le professionnel peut recharger)
 - **Trouvé le** : 17/12/2026, par la QA du ticket 018
 - **Tickets liés** : 018 (confirmation d'annulation, état 3d de la maquette P6), 008 (P1), 009 (P2), 010 (P3), 015 (C2)

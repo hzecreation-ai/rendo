@@ -1,6 +1,6 @@
 # BUG-010 — Test du parcours C1 → C2 → C3 instable : fuseau du client vide si « Réserver » part avant que la page soit prise en main
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : corrigé — fusionné dans develop (19/12/2026, PR #93)
 - **Gravité** : mineure (test instable sous charge ; pas de défaut vu par l'utilisateur)
 - **Trouvé le** : 17/12/2026, par QA du ticket 021-e
 - **Tickets liés** : 015 (C2), 021-e (trouvé pendant sa passe)

@@ -1,6 +1,6 @@
 # BUG-016 — Tests de bout en bout qui finissent sur C5 : rouges dans WebKit sur un poste Windows (pas de WebRTC)
 
-- **Statut** : revue + QA verte (19/12/2026)
+- **Statut** : corrigé — fusionné dans develop (19/12/2026, PR #93)
 - **Gravité** : mineure (tests seulement, poste local ; le produit n'est pas en cause)
 - **Trouvé le** : 17/12/2026, par la QA du ticket 044
 - **Tickets liés** : 022-d (`rejoindre-la-visio.spec.ts`), 022-e (contrôle du navigateur sur C5), 044 (`essai-visio-recette.spec.ts`)
