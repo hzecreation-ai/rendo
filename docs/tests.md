@@ -1297,6 +1297,23 @@ Commandes : `pnpm --filter @rdv/db test client-account.int.test.ts` ; `pnpm --fi
 
 Non couvert : état « erreur de lecture » de C7 en e2e ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
 
+### C6 par e-mail, C7 sans numéro, ajout du numéro, `attachProvenPhone` (ticket 027-d)
+Commandes : `pnpm --filter @rdv/web test attach-proven-phone` (unitaire et intégration) ; `pnpm --filter @rdv/integrations test fake-whatsapp-client` ; e2e `compte-client mes-rendez-vous pro-connexion` (deuxième serveur, `@client-account-on`). Échecs d'envoi simulés de bout en bout par un fichier `<chiffres>.fail` dans `FAKE_WHATSAPP_OUTBOX_DIR` (tests seulement, jamais posé en recette ni en production).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027d-01 | bascule WhatsApp ↔ e-mail (CA1) | un seul formulaire visible, sans rechargement, focus dans le champ, `aria-live`, saisie gardée, `?moyen=email` ; sans JavaScript : lien vers `?moyen=email`, retour gardé | e2e |
+| T027d-02 | code par e-mail (CA2) | majuscules → minuscules, compte créé, adresse existante → même compte, arrivée sur C7 | intégration + e2e |
+| T027d-03 | aucun rattachement par l'adresse (CA3) | fiche du numéro invisible tant que le numéro n'est pas prouvé | intégration + e2e |
+| T027d-04 | « déjà pris » (CA5, CA6) | prouvé par un autre `User` → `PHONE_TAKEN`, aucun code, aucun `WA_AUTH` ; déclaré par un pro → ne bloque pas ; refus `PHONE_NUMBER_EXIST` après le code → `PHONE_TAKEN`, rien modifié ; sans session → refus | unitaire + intégration (contre-épreuves QA : contrôle retiré → 3 échecs ; contrôle avant les limites → 4 ; correspondance `PHONE_NUMBER_EXIST` retirée → 1) |
+| T027d-05 | ordre des limites | IP 15 min, IP 24 h, numéro 15 min, numéro 24 h, part étranger, plafond général, puis « pris », puis envoi | unitaire |
+| T027d-06 | encadrés vers l'e-mail | « pas de WhatsApp », « envoi suspendu », « Le code n'arrive pas ? » → formulaire e-mail, fr et ar | e2e |
+| T027d-07 | compte qui a déjà un numéro prouvé | onglet resté ouvert sur le sous-écran → aucun code envoyé, retour à C7 | e2e `test.fixme` (revue + QA 027-d : **échoue** aujourd'hui) |
+| T027d-08 | disposition | C6 e-mail, C7 sans numéro, sous-écran : 320 px à 200 %, fr et ar, axe | e2e |
+| T027d-09 | faux WhatsApp | `.fail` ne vise que ce numéro ; genre inconnu ou hérité (`constructor`) ignoré | unitaire (contre-épreuve QA : `in` remis → 1 échec) |
+
+Non couvert : appareil réel, navigateur intégré de WhatsApp, TalkBack et VoiceOver ; relecture native de l'arabe.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

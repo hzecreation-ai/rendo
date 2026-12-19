@@ -1,6 +1,6 @@
 # Ticket 027-d — Le client crée son compte par e-mail (C6) et ajoute son numéro depuis C7
 
-- **Statut** : en revue
+- **Statut** : à corriger (revue + QA du 19/12/2026)
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -136,7 +136,69 @@ Branche `feature/027-d-compte-client-email`, partie de `feature/027-b` (PR #97).
 - **Compte client par e-mail qui ouvre `/pro/connexion`** : son adresse étant prouvée, `isClientOnlyAccount` vaut faux, et il est envoyé sur P2 comme un professionnel qui commence. C'est la règle du 027-a, inchangée ; à confirmer avec l'architecte.
 - **Non vérifié** : appareil de test (Android, navigateur intégré de WhatsApp), TalkBack et VoiceOver. L'arabe reste à faire relire.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : rouge** (un bloquant). La sécurité de `attachProvenPhone` et de C6 par e-mail est juste et bien testée ; mais l'action du sous-écran permet à un compte qui a déjà un numéro prouvé d'en changer.
+
+### Suite complète
+- `pnpm check` (worktree `qa/027-d`, `develop` fusionnée) : vert. Racine 94, i18n 215, domain 563, integrations 166, db 310, web 1002, jobs 48 (2 398 tests, 0 échec) ; build compris.
+- `E2E_PORT=3851 pnpm --filter @rdv/e2e test:e2e compte-client mes-rendez-vous pro-connexion` : 281 réussis, 3 sautés (déjà sautés avant le ticket), Chromium et WebKit, téléphone et ordinateur.
+
+### Critères d'acceptation
+- CA1 : ✅ e2e (un seul formulaire, sans rechargement, focus, `aria-live`, saisie gardée dans les deux sens, `?moyen=email` ; sans JavaScript : lien, retour gardé).
+- CA2 : ✅ intégration + e2e (minuscules, compte créé, adresse d'un pro → même compte, arrivée sur C7). Le texte de l'e-mail du code est neutre (« votre espace Rendo »).
+- CA3 : ✅ intégration + e2e. `Client` n'a pas de colonne d'adresse : aucun rattachement possible par l'e-mail ; `forClientAccount` filtre sur le numéro prouvé.
+- CA4 : ✅ e2e + captures. « Supprimer mon compte » arrive avec le 027-c (place réservée).
+- CA5 : ⚠️ parcours juste (e2e, intégration), **sauf le bloquant B1**.
+- CA6 : ✅ (voir « Sécurité »). `CODES_PAUSED` et `NOT_ON_WHATSAPP` sont justifiés : sans eux, les textes `codesPaused` et `noWhatsAppNoAlt` fixés par le PO pour ce sous-écran ne pourraient pas s'afficher (tout tomberait en `SEND_FAILED`) ; à reprendre tels quels par 040-a et 040-c.
+- CA7 : ✅ textes fr et ar comparés clé par clé à la fiche (11 clés nouvelles, 0 écart) ; erreurs du jeu `authCode.*`.
+- CA8 : ✅ interrupteur éteint → 404 (`/mes-rendez-vous/ajouter-numero`, `?moyen=email`) ; axe fr et ar. Captures : à valider par le porteur (voir m3).
+
+### Conditions de vérification
+Identité du produit ✅ ; police à 200 % et 320 px ✅ (e2e et captures) ; fr et ar, adresse, numéro et code de gauche à droite ✅ ; double envoi → un seul code ✅ ; états vide, erreur, chargement ✅ ; adresse avec majuscules, numéro étranger ✅ ; téléphone et ordinateur ✅ ; thème clair/sombre : sans objet (identité du produit).
+
+### Sécurité (points demandés)
+- « Déjà pris » ne compte que `phoneNumberVerified = true` d'un autre `User` ; le numéro déclaré d'un pro est dans `Professional.declaredPhoneE164`, il ne bloque pas. Better Auth (`updatePhoneNumber`) refuse tout `User.phoneNumber` existant, vérifié ou non : c'est équivalent aujourd'hui, car seul Better Auth écrit `User.phoneNumber`, et toujours vérifié. **Pour 040-a et 040-c** : ne jamais y poser un numéro non prouvé.
+- Numéro pris → aucun code, aucun `WA_AUTH` (tests). Refus `PHONE_NUMBER_EXIST` après le code → rien n'est modifié (test d'intégration).
+- Compteurs communs avec C6 (`checkSendLimits`, mêmes règles, empreinte HMAC), ordre et valeurs de l'architecte (IP 10/15 min et 15/24 h, numéro 3/15 min et 10/24 h, part étranger, plafond général) ; le contrôle « pris » passe après.
+- Session exigée : `requireClientAccountUser` dans la page et l'action, et Better Auth refuse sans session (test d'intégration).
+- Identifiant de `Verification` sous empreinte (`phone-number-otp-`, 027-a) ; aucun numéro en clair dans les journaux (le faux masque, les erreurs ne sont pas journalisées).
+- Faux WhatsApp et `.fail` : lus seulement si `FAKE_WHATSAPP_OUTBOX_DIR` est posée ; absente de `render.yaml` et des workflows, posée par `playwright.config.ts` seulement. L'atteindre en production supposerait de poser cette variable **et** d'écrire sur le disque du serveur. Pas de garde dans le code (même modèle que la boîte de dépôt du 027-a).
+
+### Point à juger : client entré par e-mail qui ouvre `/pro/connexion`
+Pas une faille selon la QA : la décision 33 et l'ADR 005 posent « une adresse = un compte » ; la même personne qui tape son adresse sur P1 ouvre ce même compte et arrive aussi sur P2. Passer par `/pro/connexion` ne donne rien de plus, et P2 ne fait que créer un profil pro sur son propre compte. Reste une question d'usage pour l'**architecte** (et le PO) : un client entré par e-mail qui appuie sur « Espace professionnel » arrive sur P2 sans écran intermédiaire. Le commentaire de `isClientOnlyAccount` (`auth/paths.ts`) ne parle que du compte ouvert par WhatsApp ; à compléter.
+
+### Revue de code
+Bloquant :
+- **B1** — `mes-rendez-vous/ajouter-numero/actions.ts` : l'action ne refait pas le contrôle de la page (« compte qui a déjà un numéro prouvé → C7 »). Un onglet resté ouvert sur le sous-écran (ou un appel direct de l'action) envoie un code à un autre numéro puis **remplace le numéro prouvé** du compte ; les fiches de l'ancien numéro sont détachées. C'est le « changer de numéro », hors V1 pour le client (ADR 005). Reproduit par la QA en e2e (numéro bien changé). Correction proposée : dans l'action, lire `forClientAccount(getDb(), user.id).getAccountSummary()` et rediriger vers C7 si `provenPhoneE164` est posé. Le test `test.fixme("revue + QA 027-d : … onglet resté ouvert …")` de `compte-client-email.spec.ts` est prêt : le passer en `test`.
+
+Important :
+- (aucun)
+
+Mineur :
+- m1 — `checkSendLimits` consomme une unité du plafond général (et de la part étranger) même quand le numéro est ensuite refusé comme « pris » : aucun code ne part, mais le plafond baisse. Borné par les limites par IP ; à confirmer par l'architecte (ordre voulu contre l'énumération).
+- m2 — `email-code-form.tsx` (336 lignes) reprend en grande partie `pro/connexion/login-form.tsx` : à fusionner plus tard (fiche 040).
+- m3 — Capture `fr-telephone-02-c6-pas-de-whatsapp.png` prise pendant « Envoi du code… » : l'encadré n'y est pas (il est bien sur les autres formats). À refaire avant de montrer les captures au porteur.
+- m4 — À 320 px et 200 % en arabe, « … إلى الرقم +212 6 15 70 37 07. » coupe le numéro et place le point à gauche de « 07 » (écran du code commun du 027-a, pas propre à ce ticket).
+- m5 — Le test d'intégration « arrivée sur C7 » pose lui-même `homePathFor` : il ne prouve pas ce que fait l'action ; l'e2e CA2 le couvre.
+
+### Petites corrections faites par la QA (commit séparé)
+- `fake-whatsapp-client.ts` : `kind in SIMULATED_ERRORS` acceptait un nom hérité (`constructor`, `toString`) → `Object.hasOwn` ; cas ajouté au test.
+
+### Tests ajoutés par la QA
+- e2e `test.fixme` « revue + QA 027-d : compte qui a déjà un numéro prouvé, onglet resté ouvert → aucun code envoyé » (B1 ; échoue aujourd'hui).
+- unitaire : genre `constructor` dans un `.fail` ignoré.
+
+### Contre-épreuves
+- Contrôle « déjà pris » retiré de `attachProvenPhone` → 3 échecs (2 unitaires, 1 intégration) ; annulé.
+- Contrôle « pris » placé avant les limites → 4 échecs unitaires (ordre, « rien à deviner ») ; annulé.
+- `PHONE_NUMBER_EXIST` retiré de la correspondance → 1 échec d'intégration ; annulé.
+- `Object.hasOwn` remis en `in` → 1 échec ; annulé. `git diff` vide après chaque essai.
+
+### Non vérifié
+- Appareil de test (Android, navigateur intégré de WhatsApp), TalkBack, VoiceOver : **non vérifié sur appareil**.
+- Relecture de l'arabe par une personne de langue maternelle.
+- Reste de `pnpm test:e2e` (hors `compte-client`, `mes-rendez-vous`, `pro-connexion`).
 
 ## Recette PO (JJ/MM/AAAA)
 
