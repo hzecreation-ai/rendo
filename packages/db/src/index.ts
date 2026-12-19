@@ -8,6 +8,14 @@ export { createDbClient, getDb, type DbClient } from "./client";
 export { isDatabaseReachable } from "./health";
 // Ticket 037 : purge quotidienne des codes de connexion expirés (table `Verification` de Better Auth).
 export { deleteExpiredVerifications } from "./login-code-purge";
+// Ticket 027-f : état d'envoi des codes WhatsApp (empreinte du numéro seulement ; aucune lecture de `Client`).
+export {
+  deleteExpiredAuthCodeMessages,
+  findAuthCodeMessageState,
+  findLatestAuthCodeMessageState,
+  recordAuthCodeMessage,
+  type AuthCodeMessageState,
+} from "./auth-code-message";
 export {
   deleteExpiredRateLimitCounters,
   incrementRateLimitCounter,
@@ -141,6 +149,7 @@ export {
 } from "./professional-scope";
 export {
   AccessLinkPurpose,
+  AuthCodeMessageStatus,
   AppointmentMode,
   AppointmentStatus,
   CancelledBy,

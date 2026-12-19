@@ -1,6 +1,7 @@
 import type {
   AppointmentMode as DomainAppointmentMode,
   AppointmentStatus as DomainAppointmentStatus,
+  AuthCodeMessageStatus as DomainAuthCodeMessageStatus,
   CancelledBy as DomainCancelledBy,
   Locale as DomainLocale,
   ReminderKind as DomainReminderKind,
@@ -11,6 +12,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   AppointmentMode,
   AppointmentStatus,
+  AuthCodeMessageStatus,
   CancelledBy,
   Locale,
   ReminderKind,
@@ -71,6 +73,14 @@ const DOMAIN_USAGE_KINDS = {
   VIDEO_PARTICIPANT_MINUTES: true,
 } satisfies Record<DomainUsageKind, true>;
 
+// Ticket 027-f : statut d'un message de code de connexion WhatsApp.
+const DOMAIN_AUTH_CODE_MESSAGE_STATUSES = {
+  SENT: true,
+  DELIVERED: true,
+  READ: true,
+  FAILED: true,
+} satisfies Record<DomainAuthCodeMessageStatus, true>;
+
 function sortedKeys(values: object): string[] {
   return Object.keys(values).sort();
 }
@@ -115,5 +125,10 @@ describe("types du domaine alignés sur les énumérations Prisma", () => {
   it("UsageKind : mêmes valeurs des deux côtés", () => {
     expectTypeOf<DomainUsageKind>().toEqualTypeOf<UsageKind>();
     expect(sortedKeys(DOMAIN_USAGE_KINDS)).toEqual(sortedValues(UsageKind));
+  });
+
+  it("AuthCodeMessageStatus : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainAuthCodeMessageStatus>().toEqualTypeOf<AuthCodeMessageStatus>();
+    expect(sortedKeys(DOMAIN_AUTH_CODE_MESSAGE_STATUSES)).toEqual(sortedValues(AuthCodeMessageStatus));
   });
 });
