@@ -53,6 +53,7 @@ describe("mots réservés (ticket 009, CA4)", () => {
       "visio",
       "api",
       "mes-rendez-vous",
+      "compte-supprime",
       "confidentialite",
       "suppression-compte",
       "langue",

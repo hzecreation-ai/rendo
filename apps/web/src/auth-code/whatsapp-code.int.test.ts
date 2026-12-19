@@ -1,11 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { type DbClient, createDbClient, forProfessional } from "@rdv/db";
+import { type DbClient, createDbClient, forProfessional, verificationIdentifierHasher } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { formatClientPhone, parseClientPhone } from "@rdv/domain";
 import { FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Auth, SESSION_EXPIRES_IN_S, createAuth, issuePhoneLoginCode } from "../auth/auth";
-import { verificationIdentifierHasher } from "../auth/verification-identifier";
+
 import {
   type WhatsAppCodeFormState,
   type WhatsAppCodeOutcome,

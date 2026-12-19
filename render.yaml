@@ -115,6 +115,12 @@ services:
   #       fromDatabase:
   #         name: rendo-recette-db
   #         property: connectionString
+  #     # BUG-019 : même clé que le site, pour retrouver (par leur empreinte) les codes WhatsApp d'un compte effacé.
+  #     - key: BETTER_AUTH_SECRET
+  #       fromService:
+  #         type: web
+  #         name: rendo-recette
+  #         envVarKey: BETTER_AUTH_SECRET
   #     - key: WHATSAPP_MODE
   #       value: fake
   #     - key: WHATSAPP_TOKEN

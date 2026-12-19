@@ -23,6 +23,7 @@ describe("exports de @rdv/db", () => {
       "createDbClient",
       "createJoinVideoLinkFromManageLink",
       "createManageLinkForBookedAppointment",
+      "deleteClientAccount",
       "deleteExpiredAccessLinks",
       "deleteExpiredPushSubscriptionForSender",
       "deleteExpiredRateLimitCounters",
@@ -60,6 +61,7 @@ describe("exports de @rdv/db", () => {
       "savePushSubscription",
       "sendClaimedReminderForJob",
       "syncClientAccountLinks",
+      "verificationIdentifierHasher",
     ]);
   });
 });
