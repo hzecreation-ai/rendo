@@ -1,6 +1,6 @@
 # Ticket 027-e — Le client ajoute son adresse e-mail depuis C7
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (19/12/2026)
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -91,7 +91,57 @@ Sous-écran `/mes-rendez-vous/ajouter-adresse` (barre du haut avec la flèche et
 - Les compteurs de débit sont ceux de P1 (`pro-login-send-*`, `pro-login-verify-ip`), comme le demande CA2 : ils sont partagés avec la connexion par e-mail.
 - Non vérifié : sur l'appareil réel (téléphone Android, police système au maximum, mode sombre), au lecteur d'écran (TalkBack, VoiceOver), et la relecture de l'arabe par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (19/12/2026)
+
+**Verdict : vert**. Statut : revue + QA verte (19/12/2026). Passe faite sur `qa/027-e` après la fusion de `develop` (027-b, 027-c, 027-d, 027-f). Recette PO toujours requise (textes, e-mail du code).
+
+### Suite complète
+- `pnpm check` : vert (format, lint, types, build) ; 2 517 tests unitaires et d'intégration, 0 échec (domain 578, db 333, web 1 083, i18n 215, integrations 166, jobs 48, racine 94).
+- e2e ciblés seulement (consigne : pas de suite complète, base partagée), `E2E_PORT=3911 playwright test ajouter-adresse mes-rendez-vous compte-client` (couvre aussi `compte-client-connexion`, `compte-client-email`, `supprimer-compte-client`) : **225 réussis, 3 sautés, 0 échec**, Chromium et WebKit, téléphone et ordinateur. Tests ajoutés par la QA rejoués : 8/8.
+
+### Critères d'acceptation
+- CA1 : ✅ ligne secondaire dans « Votre compte » (lien, pas de bouton plein), seulement si `provenEmail` est nul ; « Ouvrir un rendez-vous » reste l'action des lignes. Compte entré par e-mail : ni ligne ni sous-écran (test e2e ajouté). Captures relues.
+- CA2 : ✅ ordre vérifié à la lecture et par contre-épreuves : forme (`.invalid` refusée) → session → `ALREADY_PROVEN` → IP → adresse → « déjà prise » (aucun code) → code → envoi. Refus « Email already in use » après le code → `EMAIL_TAKEN`, compte inchangé (intégration). Compteurs `PRO_LOGIN_RATE_LIMITS` identiques à ceux de P1 (`login-flow.ts`), même empreinte. Codes neutres.
+- CA3 : ✅ intégration : minuscules, prouvée, `.invalid` disparue, code e-mail de C6 → même `User` ; aucune fiche `Client` reliée par l'adresse (`syncClientAccountLinks` ne lit que le numéro prouvé).
+- CA4 : ✅ textes fr et ar conformes au tableau (clés relues une à une) ; erreurs reprises de `authCode.*`, au vouvoiement.
+- CA5 : ✅ interrupteur (404 éteint), faux `EmailSender`, Playwright 2 navigateurs fr et ar, axe ; ⚠️ captures à valider par le porteur.
+
+### Conditions de vérification
+- Identité du produit : ✅ ; police à 200 % à 320 et 1280 px : ✅ (e2e et captures) ; arabe, droite à gauche, adresse et code de gauche à droite : ✅ ; hors ligne : ✅ (message, rien ne part ; lecture) ; états erreur et chargement : ✅ ; adresse très longue, majuscules et espaces : ✅ ; clavier (focus titre, champ, message vert) : ✅ e2e ; thème sombre : sans objet (identité du produit).
+
+### Sécurité et vie privée
+- `changeEmail` activé n'ouvre aucune autre voie : aucune route `/api/auth/…` n'est montée (Better Auth appelé seulement par `auth.api.*` dans des actions serveur) ; seul `attach-proven-email-services.ts` appelle `requestEmailChangeEmailOTP` / `changeEmailEmailOTP`. P11 (pro) ne s'en sert pas, et un pro a toujours une adresse prouvée (`ALREADY_PROVEN`). Le code est lié à `userId:nouvelle adresse` (Better Auth 1.7.30) et `sendVerificationOTP` refuse un code `change-email` hors de `issueEmailChangeCode`.
+- Journaux : aucune ligne ajoutée ; le faux service d'e-mail masque l'adresse ; les compteurs ne gardent qu'une empreinte.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- `client-account/add-email-form.tsx` : copie à ~90 % de `auth-code/email-code-form.tsx` (027-d, dont le commentaire dit « Réutilisable par 027-e ») ; la maquette prévoit le même composant. **Acceptable pour la fusion** (comportement identique, testé de bout en bout, tickets développés en parallèle), mais à mettre en commun dans un petit ticket de suite : deux copies de la logique « double appui / hors ligne / focus » divergeront.
+- E-mail du code : texte de la connexion (`email.loginCode` : « Votre code de connexion », « pour entrer dans votre espace Rendo »). Il n'est pas faux, mais il ne parle pas d'ajout d'adresse. **À trancher par le PO** à la recette (garder ou texte propre).
+
+Mineur :
+- `attach-proven-email.ts` : le contrôle « déjà prise » avant le code est en pratique doublé par Better Auth (`issueEmailChangeCode` rend `null`) ; les tests d'intégration passent même sans lui. Défense en profondeur, à garder ; le test unitaire le prouve seul.
+- `attach-proven-email-services.ts` : une erreur imprévue devient `FAILED` sans aucune trace au journal (même choix que P1) ; un journal sans adresse aiderait à diagnostiquer.
+- Ticket 013 (Google) : en ouvrant la route `/api/auth`, garder fermées `/email-otp/request-email-change` et `/email-otp/change-email` (sans danger connu aujourd'hui, mais elles contourneraient nos compteurs).
+
+### Petites corrections faites par la QA (commits séparés)
+- `ajouter-adresse/page.tsx` : la flèche reprend `clientAccount.backLabel` (au lieu de `clientAppointments.backLabel`, même texte), comme le sous-écran du 027-d.
+
+### Tests ajoutés par la QA
+- `attach-proven-email.test.ts` : « sans session ou adresse déjà prouvée : rien n'est compté, aucun contrôle « déjà prise » » ; « trop de demandes depuis cette adresse IP : le compteur de l'adresse n'est pas touché ».
+- `compte-client-email.spec.ts` : « revue + QA 027-e : compte entré par e-mail, ni ligne ni sous-écran ; `?fait=numero` sans message d'adresse ».
+- `ajouter-adresse.spec.ts` : au retour `?fait=adresse`, pas de message « numéro vérifié ».
+
+### Contre-épreuves
+- `.invalid` accepté → 1 échec ; session lue après les compteurs → 1 échec (test QA) ; « déjà prise » avant les compteurs → 1 échec ; contrôle `ALREADY_PROVEN` retiré au second temps → 1 échec ; correspondance « Email already in use » et repli retirés → 1 échec en intégration ; ligne « Ajouter » toujours affichée sur C7 → échec du test e2e QA. Toutes annulées, `git diff` vide.
+
+### Non vérifié
+- Appareil réel (Android, police système au maximum), TalkBack et VoiceOver.
+- Relecture de l'arabe par une personne de langue maternelle (requise avant la fusion par la fiche).
+- Captures : relues par la QA, **validation du porteur à faire** (`docs/captures/027-e/` du worktree du développeur).
+- Suite e2e complète non lancée (consigne).
 
 ## Recette PO (JJ/MM/AAAA)
 
