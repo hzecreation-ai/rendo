@@ -21,12 +21,16 @@ const TEXTS = {
     resend: "Recevoir un nouveau code",
     noWhatsApp: "Ce numéro ne semble pas avoir WhatsApp. Vérifiez-le, ou recevez plutôt un code par e-mail.",
     sendFailed: "Le code n'a pas pu être envoyé. Réessayez dans un instant.",
+    notReceivedUseEmail: "Le code n'arrive pas\u202F? Recevez-le par e-mail",
+    emailLabel: "Votre adresse e-mail",
   },
   ar: {
     send: "تلقي رمز على واتساب",
     resend: "تلقي رمز جديد",
     noWhatsApp: "يبدو أن هذا الرقم لا يستعمل واتساب. تحققوا منه، أو تلقوا رمزًا عبر البريد الإلكتروني.",
     sendFailed: "تعذّر إرسال الرمز. أعيدوا المحاولة بعد قليل.",
+    notReceivedUseEmail: "لم يصلكم الرمز؟ تلقوه عبر البريد الإلكتروني",
+    emailLabel: "بريدكم الإلكتروني",
   },
 } as const;
 
@@ -67,6 +71,11 @@ test.describe("027-f : numéro sans WhatsApp signalé après l'envoi @client-acc
       await expect(box).toBeVisible();
       await expect(page.locator("#c6-code")).toBeVisible();
       expect(whatsAppMessagesTo(phone)).toHaveLength(1);
+
+      // Réserve du PO (027-d) : avec l'encadré 4g affiché après coup, le lien vers l'e-mail reste là et ouvre le
+      // formulaire e-mail.
+      await page.getByRole("button", { name: texts.notReceivedUseEmail }).click();
+      await expect(page.getByLabel(texts.emailLabel)).toBeFocused();
     });
   }
 

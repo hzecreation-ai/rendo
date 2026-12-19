@@ -112,6 +112,10 @@ const TITLE_CLASSES =
   "font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] " +
   "focus-visible:outline-offset-4";
 
+const SUBTITLE_CLASSES =
+  "font-heading text-subtitle leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] " +
+  "focus-visible:outline-offset-4";
+
 /**
  * Écran du code reçu sur WhatsApp (ticket 027-a ; maquette `c6-compte-client.md`, états 1a, 1b, 4a à 4i), commun à
  * C6 et aux écrans qui le reprendront (027-d, fiche 040) : premier temps, le numéro ; second temps, le code. Tout
@@ -119,6 +123,9 @@ const TITLE_CLASSES =
  * ligne » et l'état « envoi en cours » (un second appui n'envoie rien).
  *
  * `phoneStepHeading` : titre et phrase du premier temps, propres à l'écran (le second temps a le titre commun).
+ * Ticket 027-d : `phoneStepFooter` (sous le bouton du premier temps) et `codeStepFooter` (après les liens du second
+ * temps) reçoivent ce qui est propre à l'écran, par exemple le passage à l'e-mail de C6 ; `codeTitleLevel` vaut 2
+ * quand l'écran a déjà son titre (`h1` de la barre d'un sous-écran de C7).
  * `checkDelivery` : action qui rend l'état de l'envoi (ticket 027-f) ; sans elle, l'écran ne le demande pas.
  */
 export function WhatsAppCodeForm({
@@ -128,6 +135,10 @@ export function WhatsAppCodeForm({
   initialPhone,
   idPrefix,
   hiddenFields = {},
+  phoneStepFooter = null,
+  codeStepFooter = null,
+  codeTitleLevel = 1,
+  isHidden = false,
   checkDelivery,
 }: {
   action: WhatsAppCodeAction;
@@ -137,6 +148,11 @@ export function WhatsAppCodeForm({
   initialPhone: string;
   idPrefix: string;
   hiddenFields?: Record<string, string>;
+  phoneStepFooter?: ReactNode;
+  codeStepFooter?: ReactNode;
+  codeTitleLevel?: 1 | 2;
+  /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
+  isHidden?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialWhatsAppCodeState(initialPhone));
   const [pendingIntent, setPendingIntent] = useState<WhatsAppCodeIntent>("send");
@@ -221,7 +237,7 @@ export function WhatsAppCodeForm({
       {state.step === "phone" ? (
         <>
           {phoneStepHeading}
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           <TextField
             key={`phone-${responseCount}`}
@@ -251,12 +267,19 @@ export function WhatsAppCodeForm({
           >
             {labels.send}
           </Button>
+          {phoneStepFooter}
         </>
       ) : (
         <>
-          <h1 ref={titleRef} id={ids.title} tabIndex={-1} className={TITLE_CLASSES}>
-            {labels.codeTitle}
-          </h1>
+          {codeTitleLevel === 1 ? (
+            <h1 ref={titleRef} id={ids.title} tabIndex={-1} className={TITLE_CLASSES}>
+              {labels.codeTitle}
+            </h1>
+          ) : (
+            <h2 ref={titleRef} id={ids.title} tabIndex={-1} className={SUBTITLE_CLASSES}>
+              {labels.codeTitle}
+            </h2>
+          )}
           <p id={ids.sentTo} className="text-text-muted">
             {labels.sentToBefore}
             {/* Numéro et ponctuation finale d'un seul tenant : le point ne part jamais seul à la ligne (QA 027-a). */}
@@ -268,7 +291,7 @@ export function WhatsAppCodeForm({
             </span>
           </p>
           <input type="hidden" name="phone" value={state.phone} />
-          {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
+          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
           {state.notice === "resent" ? <Message variant="success">{labels.resent}</Message> : null}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           {state.isCodeBlocked ? (
@@ -331,6 +354,7 @@ export function WhatsAppCodeForm({
             >
               {labels.changePhone}
             </button>
+            {codeStepFooter}
           </div>
         </>
       )}

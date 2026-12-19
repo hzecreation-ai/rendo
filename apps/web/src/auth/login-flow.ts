@@ -1,4 +1,5 @@
 import {
+  EMAIL_ADDRESS_MAX_LENGTH,
   LOGIN_CODE_MAX_ATTEMPTS,
   PRO_LOGIN_RATE_LIMITS,
   type RateLimitDecision,
@@ -205,4 +206,28 @@ async function verifyCode(
       // Retour à l'étape 1, l'encadré au-dessus du champ (maquette `suppression-compte.md`, partie 2.3).
       return state({ ...INITIAL_LOGIN_STATE, email: rawEmail, error: "deletionInProgress" });
   }
+}
+
+/** Longueur gardée d'une adresse envoyée par le formulaire (un peu plus que la limite, pour dire « invalide »). */
+export const LOGIN_EMAIL_INPUT_MAX_LENGTH = EMAIL_ADDRESS_MAX_LENGTH + 10;
+
+/**
+ * L'état précédent vient du navigateur : on n'en garde que des valeurs de la bonne forme. Il ne sert qu'à
+ * l'affichage ; les vraies limites (essais, expiration, débit) sont tenues par le serveur. Commun à P1 et à C6 par
+ * e-mail (ticket 027-d).
+ */
+export function sanitizeLoginState(value: unknown): LoginFormState {
+  if (typeof value !== "object" || value === null) return INITIAL_LOGIN_STATE;
+  const raw = value as Partial<Record<keyof LoginFormState, unknown>>;
+  const failedAttempts = Number(raw.failedAttempts);
+  return {
+    step: raw.step === "code" ? "code" : "email",
+    email: typeof raw.email === "string" ? raw.email.slice(0, LOGIN_EMAIL_INPUT_MAX_LENGTH) : "",
+    code: "",
+    failedAttempts:
+      Number.isInteger(failedAttempts) && failedAttempts >= 0
+        ? Math.min(failedAttempts, LOGIN_CODE_MAX_ATTEMPTS)
+        : 0,
+    isCodeBlocked: raw.isCodeBlocked === true,
+  };
 }

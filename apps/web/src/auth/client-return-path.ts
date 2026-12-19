@@ -31,3 +31,27 @@ export function clientLoginPathWithReturn(returnPath: unknown): string {
 export function clientArrivalPath(returnPath: unknown): string {
   return safeClientReturnPath(returnPath) ?? CLIENT_HOME_PATH;
 }
+
+/**
+ * Moyen du code sur C6 (ticket 027-d ; avis de l'architecte du 2026-12-19, partie 1) : `?moyen=email` ouvre C6 avec le
+ * formulaire e-mail (sans JavaScript, et lien « Le code n'arrive pas ? ») ; seule valeur lue, toute autre = WhatsApp.
+ */
+export const CLIENT_LOGIN_METHOD_PARAM = "moyen";
+export const CLIENT_LOGIN_EMAIL_METHOD = "email";
+
+export type ClientLoginMethod = "whatsapp" | "email";
+
+/** Moyen demandé par l'adresse de C6. */
+export function parseClientLoginMethod(value: unknown): ClientLoginMethod {
+  return value === CLIENT_LOGIN_EMAIL_METHOD ? "email" : "whatsapp";
+}
+
+/** Adresse de C6 pour ce moyen, avec l'adresse de retour si elle est acceptée. */
+export function clientLoginMethodPath(method: ClientLoginMethod, returnPath: unknown): string {
+  const params = new URLSearchParams();
+  if (method === "email") params.set(CLIENT_LOGIN_METHOD_PARAM, CLIENT_LOGIN_EMAIL_METHOD);
+  const safe = safeClientReturnPath(returnPath);
+  if (safe) params.set(CLIENT_RETURN_PARAM, safe);
+  const query = params.toString();
+  return query ? `${CLIENT_LOGIN_PATH}?${query}` : CLIENT_LOGIN_PATH;
+}

@@ -19,6 +19,11 @@
     "both": "Vous pouvez vous connecter avec l'un ou l'autre."
   },
   "logout": "Se déconnecter",
+  "noPhone": {
+    "title": "Ajoutez votre numéro WhatsApp",
+    "text": "Vos rendez-vous sont liés au numéro donné en réservant. Ajoutez-le pour les voir ici."
+  },
+  "addPhone": "Ajouter mon numéro WhatsApp",
   "deleteAccount": "Supprimer mon compte",
   "deleteConfirm": {
     "question": "Supprimer votre compte ?",

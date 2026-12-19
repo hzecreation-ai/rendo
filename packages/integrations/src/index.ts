@@ -25,6 +25,7 @@ export {
   FakeWhatsAppClient,
   type FakeSentWhatsAppMessage,
   type FakeWhatsAppClientOptions,
+  whatsAppFailureFileName,
   whatsAppOutboxFileName,
 } from "./whatsapp/fake-whatsapp-client";
 export {

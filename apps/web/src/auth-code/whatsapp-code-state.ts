@@ -3,8 +3,11 @@
  * navigateur (`whatsapp-code-form.tsx`) comme par le parcours (`whatsapp-code-flow.ts`).
  */
 
-/** Erreurs affichées sous un champ. */
-export type WhatsAppCodeFieldError = "emptyPhone" | "invalidPhone" | "emptyCode" | "wrongCode";
+/**
+ * Erreurs affichées sous un champ. `phoneTaken` : numéro déjà prouvé par un autre compte, quand on ajoute son numéro
+ * (`attachProvenPhone`, ticket 027-d ; maquette C7, état 2d) ; jamais à la connexion.
+ */
+export type WhatsAppCodeFieldError = "emptyPhone" | "invalidPhone" | "emptyCode" | "wrongCode" | "phoneTaken";
 
 /** Erreurs affichées en encadré. */
 export type WhatsAppCodeBoxError =

@@ -14,11 +14,15 @@ import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import {
+  CLIENT_ADD_PHONE_PATH,
+  CLIENT_ADDED_PARAM,
+  CLIENT_ADDED_PHONE_VALUE,
   CLIENT_APPOINTMENTS_SHOWN_PARAM,
   clientAccountAppointmentPath,
   clientAppointmentsHref,
 } from "../../../../client-account/client-account-paths";
 import { buildClientAppointmentRow } from "../../../../client-account/client-appointments-view";
+import { ArrivalMessage } from "../../../../client-appointment/arrival-message";
 import { DeleteClientAccountSection } from "../../../../client-account-deletion/delete-client-account-section";
 import {
   AppointmentStatusBadge,
@@ -119,8 +123,14 @@ const NARROW_HIDDEN = "@max-[20em]/c7:hidden";
  * fois sous le titre (décision 25). Chaque ligne ouvre C4 dans le thème de son professionnel (`/mes-rendez-vous/{id}`).
  *
  * En bas, « Votre compte » (secondaire) : numéro WhatsApp, adresse e-mail, « Se déconnecter ». Places prévues pour les
- * tickets suivants : « Ajouter mon adresse e-mail » (027-e, dans la liste du compte), « Supprimer mon compte » (027-c,
- * sous la liste) et la carte « Ajoutez votre numéro WhatsApp » du compte sans numéro (027-d, à la place des listes).
+ * tickets suivants : « Ajouter mon adresse e-mail » (027-e, dans la liste du compte) et « Supprimer mon compte » (027-c,
+ * sous la liste).
+ *
+ * Ticket 027-d : un compte sans numéro prouvé (entré par e-mail) ne voit aucune liste, mais la carte « Ajoutez votre
+ * numéro WhatsApp » et une seule action pleine, vers `/mes-rendez-vous/ajouter-numero`. Au retour (`?fait=numero`),
+ * message vert qui reçoit le focus (« Voici vos rendez-vous », ou « Aucun rendez-vous n'est encore lié… »).
+ * « Votre compte » reste sous la carte, avec « Supprimer mon compte » en action secondaire (027-c ; absent pour un
+ * compte qui porte un espace professionnel, CA4 du 027-c).
  */
 export default async function ClientAppointmentsPage({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
@@ -128,17 +138,19 @@ export default async function ClientAppointmentsPage({ searchParams }: { searchP
   const pagePath = clientAppointmentsHref(shown);
   const user = await requireClientAccountUser(pagePath);
   const now = new Date();
-  const [screen, locale, t, tStatus, tMode, tBooking, tAgenda, tCommon, tProduct] = await Promise.all([
-    readScreen(user.id, now, shown),
-    requestLocale(),
-    getTranslations("clientAppointments"),
-    getTranslations("clientAppointment.status"),
-    getTranslations("booking.chooseSlot.mode"),
-    getTranslations("booking.chooseSlot"),
-    getTranslations("proAgenda"),
-    getTranslations("common"),
-    getTranslations("product"),
-  ]);
+  const [screen, locale, t, tStatus, tMode, tBooking, tAgenda, tCommon, tProduct, tAccount] =
+    await Promise.all([
+      readScreen(user.id, now, shown),
+      requestLocale(),
+      getTranslations("clientAppointments"),
+      getTranslations("clientAppointment.status"),
+      getTranslations("booking.chooseSlot.mode"),
+      getTranslations("booking.chooseSlot"),
+      getTranslations("proAgenda"),
+      getTranslations("common"),
+      getTranslations("product"),
+      getTranslations("clientAccount"),
+    ]);
 
   const header = (
     <header className="flex flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-1.5 min-[56em]:px-8">
@@ -248,7 +260,11 @@ export default async function ClientAppointmentsPage({ searchParams }: { searchP
   }
 
   const { upcoming, past, hasMorePast, account } = screen;
-  const isEmpty = upcoming.length === 0 && past.length === 0;
+  // Ticket 027-d : compte sans numéro prouvé (entré par e-mail) → aucune liste, une seule action pleine.
+  const hasProvenPhone = account.provenPhoneE164 !== null;
+  const hasAppointments = upcoming.length > 0 || past.length > 0;
+  const isEmpty = hasProvenPhone && !hasAppointments;
+  const isPhoneJustAdded = hasProvenPhone && query[CLIENT_ADDED_PARAM] === CLIENT_ADDED_PHONE_VALUE;
   const accountRowClasses =
     "grid min-h-16 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 px-4.5 py-3 @max-[20em]/c7:grid-cols-[minmax(0,1fr)]";
   const accountIconClasses = `text-primary-text ${NARROW_HIDDEN}`;
@@ -260,8 +276,39 @@ export default async function ClientAppointmentsPage({ searchParams }: { searchP
         <OfflineNotice text={tCommon("offline")} />
         <div className="flex flex-col gap-0.5">
           {title}
-          {isEmpty ? null : <p className="text-small text-text-muted">{tBooking("timeZoneNote")}</p>}
+          {hasAppointments ? <p className="text-small text-text-muted">{tBooking("timeZoneNote")}</p> : null}
         </div>
+
+        {/* Ticket 027-d : retour du sous-écran « Ajouter votre numéro », message vert qui reçoit le focus. */}
+        {isPhoneJustAdded ? (
+          <ArrivalMessage variant="success">
+            {tAccount(hasAppointments ? "phoneAdded" : "phoneAddedEmpty")}
+          </ArrivalMessage>
+        ) : null}
+
+        {hasProvenPhone ? null : (
+          <section
+            aria-labelledby="c7-no-phone"
+            className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface p-5 shadow-card"
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary-text"
+            >
+              <ChatIcon className="size-6" />
+            </span>
+            <h2 id="c7-no-phone" className="text-subtitle font-semibold hyphens-auto">
+              {t("noPhone.title")}
+            </h2>
+            <p>{t("noPhone.text")}</p>
+            <ProgressLink
+              href={CLIENT_ADD_PHONE_PATH}
+              className={`${buttonClassName({ variant: "primary", isBlock: true })} @min-[40em]/c7:inline-flex @min-[40em]/c7:w-auto`}
+            >
+              {t("addPhone")}
+            </ProgressLink>
+          </section>
+        )}
 
         {isEmpty ? (
           <section className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface p-5 shadow-card">

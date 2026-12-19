@@ -1,4 +1,13 @@
 {
+  "addPhone": {
+    "pageTitle": "Ajouter votre numéro · Rendo",
+    "title": "Ajouter votre numéro WhatsApp",
+    "intro": "Indiquez le numéro donné en réservant. Nous y enverrons un code sur WhatsApp.",
+    "hint": "Numéro étranger\u00A0: remplacez +212 par l'indicatif de votre pays."
+  },
+  "phoneAdded": "Votre numéro est vérifié. Voici vos rendez-vous.",
+  "phoneAddedEmpty": "Votre numéro est vérifié. Aucun rendez-vous n'est encore lié à ce numéro.",
+  "backLabel": "Retour à mes rendez-vous",
   "deleted": {
     "pageTitle": "Compte supprimé · Rendo",
     "title": "Votre compte est supprimé",

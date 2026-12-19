@@ -44,6 +44,7 @@ describe("exports de @rdv/db", () => {
       "findProPushTarget",
       "findProfessionalBySlug",
       "findProfessionalByUserId",
+      "findProvenPhoneOwnerId",
       "forClientAccount",
       "forProfessional",
       "generateAccessToken",
