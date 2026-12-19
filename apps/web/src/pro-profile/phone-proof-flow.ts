@@ -278,11 +278,12 @@ async function runSecondStep(
     case "emptyPhone":
       return { kind: "state", state: { values, errors: { phone: "phoneRequired" }, isSaveFailed: false } };
     case "notMoroccanMobile":
-      // Jamais rendu ici (règle de P2 sans précision) ; type commun depuis le ticket 040-b.
       return {
         kind: "state",
         state: { values, errors: { phone: "notMoroccanMobile" }, isSaveFailed: false },
       };
+    // Erreurs propres au sous-écran « Connexion par WhatsApp » (ticket 040-c) : jamais rendues ici.
+    case "samePhone":
     case "invalidPhone":
     case "emptyCode":
     case "wrongCode":

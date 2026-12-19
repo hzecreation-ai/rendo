@@ -1,6 +1,5 @@
 "use client";
 
-import { PRO_MOBILE_INPUT_MAX_LENGTH } from "@rdv/domain";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { MethodSwitch } from "../../../../../auth-code/method-switch";
 import { type WhatsAppCodeLabels, WhatsAppCodeForm } from "../../../../../auth-code/whatsapp-code-form";
@@ -112,7 +111,6 @@ export function ProLoginMethods({
           phoneStepHeading={heading}
           isHidden={method !== "whatsapp"}
           phonePrefix={MOROCCO_PREFIX}
-          phoneMaxLength={PRO_MOBILE_INPUT_MAX_LENGTH}
           phoneStepFooter={toEmail(switchLabels.useEmail, <MailIcon className="size-[1.2em] flex-none" />)}
           codeStepFooter={toEmail(switchLabels.notReceivedUseEmail)}
         />

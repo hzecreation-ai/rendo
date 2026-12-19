@@ -87,6 +87,21 @@
     },
     "error": "Les notifications n'ont pas pu être activées. Réessayez dans un instant."
   },
+  "whatsAppLogin": {
+    "title": "Connexion par WhatsApp",
+    "pageTitle": "Connexion par WhatsApp · Rendo",
+    "intro": "Vous pouvez vous connecter avec un code reçu sur ce numéro. Vos clients ne le voient pas.",
+    "current": "Numéro actuel",
+    "change": "Changer de numéro",
+    "newLabel": "Votre nouveau numéro WhatsApp",
+    "newHint": "Un mobile marocain, qui commence par 06 ou 07. Nous y enverrons un code.",
+    "keep": "Garder mon numéro",
+    "codeTitle": "Confirmez votre nouveau numéro",
+    "changed": "Votre numéro est changé. Utilisez désormais le nouveau pour vous connecter.",
+    "error": {
+      "samePhone": "C'est déjà votre numéro actuel. Indiquez le nouveau."
+    }
+  },
   "privacy": {
     "label": "Confidentialité",
     "hint": "Les données que Rendo garde"

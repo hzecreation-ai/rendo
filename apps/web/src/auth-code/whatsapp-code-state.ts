@@ -8,13 +8,14 @@
  * (`attachProvenPhone`, ticket 027-d ; maquette C7, état 2d) ; jamais à la connexion.
  */
 export type WhatsAppCodeFieldError =
-  | "emptyPhone"
-  | "invalidPhone"
-  /** Numéro bien formé mais pas un mobile marocain (P1, ticket 040-b : `parseProMobile`) ; jamais sur C6. */
-  | "notMoroccanMobile"
-  | "emptyCode"
-  | "wrongCode"
-  | "phoneTaken";
+  "emptyPhone" | "invalidPhone" | "emptyCode" | "wrongCode" | "phoneTaken" | WhatsAppCodeScreenError;
+
+/**
+ * Erreurs du numéro propres à un écran : `notMoroccanMobile` (règle du professionnel, `parseProMobile` ; P1 du
+ * ticket 040-b et « Changer de numéro » de P9 du ticket 040-c) et `samePhone` (P9 seulement : c'est déjà le numéro du
+ * compte). Jamais rendues sur C6 ; leur texte est facultatif pour les autres écrans (à défaut, celui de `invalidPhone`).
+ */
+export type WhatsAppCodeScreenError = "notMoroccanMobile" | "samePhone";
 
 /** Erreurs affichées en encadré. */
 export type WhatsAppCodeBoxError =

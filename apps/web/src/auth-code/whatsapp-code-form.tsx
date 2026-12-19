@@ -22,6 +22,7 @@ import {
   type WhatsAppCodeError,
   type WhatsAppCodeFormState,
   type WhatsAppCodeIntent,
+  type WhatsAppCodeScreenError,
   initialWhatsAppCodeState,
 } from "./whatsapp-code-state";
 
@@ -46,11 +47,9 @@ export interface WhatsAppCodeLabels {
   resent: string;
   changePhone: string;
   offline: string;
-  /**
-   * `notMoroccanMobile` : seulement les écrans dont la règle du numéro le distingue (P1, ticket 040-b) ; sinon le
-   * texte de `invalidPhone`.
-   */
-  errors: Record<Exclude<WhatsAppCodeError, "notMoroccanMobile">, string> & { notMoroccanMobile?: string };
+  /** Les erreurs propres à un écran (`WhatsAppCodeScreenError`) sont facultatives : à défaut, `invalidPhone`. */
+  errors: Record<Exclude<WhatsAppCodeError, WhatsAppCodeScreenError>, string> &
+    Partial<Record<WhatsAppCodeScreenError, string>>;
 }
 
 export type WhatsAppCodeAction = (
@@ -161,17 +160,15 @@ export interface WhatsAppCodeFormViewProps {
   /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
   isHidden?: boolean;
   /**
-   * Indicatif fixe affiché devant le champ du numéro (« +212 » sur P1, ticket 040-b : le professionnel a un mobile
-   * marocain), toujours de gauche à droite, comme le numéro de P2. Absent : champ simple (C6, numéro étranger permis).
-   */
-  phonePrefix?: string;
-  /** Longueur de saisie du numéro (par défaut, celle du client). */
-  phoneMaxLength?: number;
-  /**
    * Le formulaire apparaît déjà au second temps, en réponse à l'écran qui l'affiche (P2, ticket 040-a) : le titre
    * reçoit le focus à son arrivée, comme au passage du premier temps au second.
    */
   isTitleFocusedOnMount?: boolean;
+  /**
+   * Indicatif affiché devant le champ du numéro, hors du champ, fixe et caché au lecteur d'écran (« +212 » de P2,
+   * repris par « Changer de numéro » de P9, ticket 040-c). Sans lui, le champ simple (C6, C7).
+   */
+  phonePrefix?: string;
 }
 
 /**
@@ -192,9 +189,8 @@ export function WhatsAppCodeFormView({
   codeTitleLevel = 1,
   isHidden = false,
   isTitleFocusedOnMount = false,
-  phonePrefix,
-  phoneMaxLength = CLIENT_PHONE_INPUT_MAX_LENGTH,
   checkDelivery,
+  phonePrefix,
 }: WhatsAppCodeFormViewProps) {
   const [pendingIntent, setPendingIntent] = useState<WhatsAppCodeIntent>("send");
 
@@ -265,9 +261,8 @@ export function WhatsAppCodeFormView({
       : undefined;
   // Un seul encadré : la dernière réponse du serveur l'emporte sur l'état demandé après coup.
   const boxError = stateBoxError ?? deliveryError;
-  const errorTexts: Partial<Record<WhatsAppCodeError, string>> = labels.errors;
   const fieldError =
-    state.error && !stateBoxError ? (errorTexts[state.error] ?? labels.errors.invalidPhone) : undefined;
+    state.error && !stateBoxError ? (labels.errors[state.error] ?? labels.errors.invalidPhone) : undefined;
   const isSending = isPending && (pendingIntent === "send" || pendingIntent === "resend");
   const isSigningIn = isPending && pendingIntent === "verify";
   const ids = {
@@ -289,7 +284,7 @@ export function WhatsAppCodeFormView({
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           {phonePrefix ? (
             <FieldFrame id={ids.phone} label={labels.phoneLabel} hint={labels.phoneHint} error={fieldError}>
-              {/* Toujours de gauche à droite, même en arabe : l'indicatif à gauche, puis le numéro (comme P2). */}
+              {/* Comme P2 : toujours de gauche à droite, même en arabe ; le contour de focus entoure tout le bloc. */}
               <div
                 dir="ltr"
                 className={[
@@ -311,10 +306,10 @@ export function WhatsAppCodeFormView({
                   name="phone"
                   type="tel"
                   inputMode="tel"
-                  autoComplete="tel"
+                  autoComplete="tel-national"
                   enterKeyHint="send"
                   dir="ltr"
-                  maxLength={phoneMaxLength}
+                  maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
                   defaultValue={state.phone}
                   aria-invalid={fieldError ? true : undefined}
                   aria-describedby={describedByFor({
@@ -339,7 +334,7 @@ export function WhatsAppCodeFormView({
               autoComplete="tel"
               enterKeyHint="send"
               textDirection="ltr"
-              maxLength={phoneMaxLength}
+              maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
               defaultValue={state.phone}
               error={fieldError}
               inputClassName="tabular-nums"

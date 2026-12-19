@@ -1380,7 +1380,24 @@ Commandes : `pnpm --filter @rdv/web test attach-proven-email` (unitaire et inté
 
 Non couvert : appareil réel, TalkBack et VoiceOver, relecture native de l'arabe ; texte de l'e-mail du code (celui de la connexion, à trancher par le PO).
 
-### 7.54 P1 : connexion du professionnel par un code WhatsApp ; P2 : adresse prouvée (ticket 040-b) — décisions 33 à 35 ; ADR 005 ; décisions de l'architecte du 2026-12-19 (fiche 040-b) ; maquettes `p1-connexion-whatsapp.md`, `p2-preuve-du-numero.md` (4a à 4d)
+### 7.54 Changer de numéro WhatsApp depuis les Réglages (ticket 040-c) — décision 34 ; ADR 005, compléments 2 et 3 ; maquette `p9-connexion-whatsapp.md`
+Commandes : `pnpm --filter @rdv/web test whatsapp-login settings-flow feature-flags` (unitaire et intégration) ; e2e `reglages-whatsapp reglages votre-compte` (premier serveur : interrupteur éteint ; troisième `@pro-whatsapp-on` ; quatrième `@pro-codes-paused` pour la mention de P11). Captures : `captures-040c` avec `CAPTURES_DIR`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T040c-01 | interrupteur éteint (CA1) | ni ligne dans P9, ni « Changer » ni « Pas encore vérifié » dans P11 ; `/pro/reglages/whatsapp` → 404 ; action → introuvable | e2e (premier serveur) pour P9, P11 et la page ; l'action n'a qu'une lecture (garde relue dans `changeProPhoneAction`) |
+| T040c-02 | sous-écran (CA2) | numéro actuel en entier, `<bdi dir="ltr">` ; « Changer de numéro » → focus dans le champ ; « Garder mon numéro » → focus sur « Changer de numéro » ; code sur le **nouveau** numéro, titre du code focalisé | e2e fr/ar, axe |
+| T040c-03 | effets (CA3) | `User.phoneNumber` remplacé ; ancien numéro valable jusqu'au bon code, puis n'ouvre plus le compte ; nouveau l'ouvre ; fiches de l'ancien détachées, du nouveau reliées ; déclaration identique d'un autre pro effacée ; déclaration du pro lui-même effacée (`clearDeclaredPhone`) ; `WA_AUTH` compté **au nom du professionnel** (`requesterUserId`) | intégration + e2e (QA : déclaration effacée et comptage, contre-épreuves faites) |
+| T040c-04 | refus sans code (CA4) | même numéro → `samePhone` ; fixe ou étranger → `notMoroccanMobile` ; prouvé par un autre → `phoneTaken` ; « nouveau code » sur un numéro venu du navigateur égal à l'actuel → refusé ; aucun message envoyé | unitaire + intégration + e2e |
+| T040c-05 | code faux | second temps, `wrongCode`, numéro inchangé | unitaire + intégration |
+| T040c-06 | retour à P9 | `?enregistre=whatsapp`, message `role="status"` focalisé, ligne mise à jour | e2e fr/ar |
+| T040c-07 | carte de P11 (CA4 bis) | numéro prouvé : « Changer » (lu « Changer de numéro WhatsApp ») vers le sous-écran ; seulement déclaré, interrupteur allumé (codes suspendus) : « Pas encore vérifié », sans lien ; interrupteur éteint : le numéro seul | e2e |
+| T040c-08 | disposition | 320 px à 200 % en arabe, à chaque temps : aucun débordement | e2e |
+| T040c-09 | champ du nouveau numéro | « +212 » fixe devant le champ, hors du champ, caché au lecteur d'écran (comme P2, maquette) ; champ vide au départ | e2e fr/ar (QA) |
+
+Non couvert : appareil réel, TalkBack et VoiceOver ; relecture native de l'arabe ; garde de l'interrupteur sur l'action seule (sans la page).
+
+### 7.55 P1 : connexion du professionnel par un code WhatsApp ; P2 : adresse prouvée (ticket 040-b) — décisions 33 à 35 ; ADR 005 ; décisions de l'architecte du 2026-12-19 (fiche 040-b) ; maquettes `p1-connexion-whatsapp.md`, `p2-preuve-du-numero.md` (4a à 4d)
 Commandes : `pnpm --filter @rdv/web test pro-whatsapp-login email-proof-flow pro-return-path` (unitaire et intégration) ; e2e `connexion-whatsapp-pro` (troisième serveur `@pro-whatsapp-on`, compte client visible aussi), `pro-connexion compte-client-connexion` (premier et deuxième serveurs).
 
 | Id | Cas | Attendu | Test |
