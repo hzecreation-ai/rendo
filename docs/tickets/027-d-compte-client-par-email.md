@@ -217,6 +217,15 @@ Mineur :
 - QA : commentaire du test « onglet resté ouvert » remis au présent (il décrivait encore le défaut).
 - Restent ouverts, non bloquants : m2 (fusion des formulaires e-mail, fiche 040), m4 (numéro coupé en arabe à 320 px, écran du 027-a), question d'usage `/pro/connexion` pour l'architecte et le PO, et les « Non vérifié » ci-dessus.
 
+### Contre-vérification après la fusion de `develop` avec le 027-f (19/12/2026, commit `06a811e`) : **verte**
+- **Ordre des contrôles** : C6 et `attachProvenPhone` suivent le même ordre. D'abord les limites IP et numéro, puis « déjà pris » (ajout du numéro seulement), puis la règle 131026 (nouveau code seulement, moins de 24 h, sans envoi ni plafond), puis `consumeDailyCaps`. Deux contre-épreuves, annulées ensuite :
+  - 131026 placé après les plafonds → 2 échecs ;
+  - 131026 placé avant les limites (C6) et avant « pris » (ajout du numéro) → 3 échecs.
+- **`checkDelivery`** : branché sur le formulaire WhatsApp de C6 (`clientLoginDeliveryAction`, qui rend un état seulement et relit l'interrupteur). Le lien « Le code n'arrive pas ? Recevez-le par e-mail » reste sous l'encadré 4g affiché après coup et ouvre le formulaire e-mail (e2e `numero-sans-whatsapp`, fr et ar). Le sous-écran d'ajout du numéro ne demande pas l'état de l'envoi.
+- **`docs/tests.md`** : rien de perdu. Les sections 027-b, 027-d et 027-f sont numérotées 7.48 à 7.50 ; les contenus du 027-d (T027d-01 à 09, plus T027d-10 pour l'encadré 4g) et du 027-f sont complets.
+- **`pnpm check`** : format, lint, types et build verts. Tests : racine 94, i18n 215, domain 578, integrations 166, db 319, web 1 030, jobs 48. Au premier passage, 4 fichiers d'intégration hors ticket ont dépassé le délai à la création de la base partagée ; rejoués seuls, ils passent.
+- **e2e** `compte-client numero-sans-whatsapp mes-rendez-vous pro-connexion` (`E2E_PORT=3851`) : 313 réussis, 3 sautés (déjà sautés avant).
+
 ## Recette PO (19/12/2026)
 
 **Verdict : accepté avec réserves.** Recette faite **sur dossier** (fiche, textes de `packages/i18n/src/messages/{fr,ar}/`, captures `docs/captures/027-d/` du worktree `qa/027-d`, validées par le porteur le 19/12). **Non vérifié sur l'appareil de test.**
