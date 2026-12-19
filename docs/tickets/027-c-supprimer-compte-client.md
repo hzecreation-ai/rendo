@@ -1,6 +1,6 @@
 # Ticket 027-c — Le client supprime son compte (depuis « Mes rendez-vous », écran C7)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
