@@ -23,6 +23,10 @@
     "switchLabel": "(passer en arabe)",
     "error": "La langue n'a pas pu être changée. Réessayez dans un instant."
   },
+  "privacy": {
+    "label": "Confidentialité",
+    "hint": "Les données que Rendo garde"
+  },
   "logout": {
     "label": "Se déconnecter",
     "hint": "Compte\u00A0: {email}"

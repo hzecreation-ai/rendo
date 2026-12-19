@@ -758,6 +758,11 @@ test.describe("clavier (CA12)", () => {
     await expect(ui.phone(page)).toBeFocused();
     await page.keyboard.press("End");
     await page.keyboard.type(uniquePhone().typed.slice(5));
+    // Lien « Confidentialité » à la fin de la mention, avant « Réserver » (ticket 037).
+    await page.keyboard.press("Tab");
+    await expect(
+      page.locator("main").getByRole("link", { name: "Confidentialité", exact: true }),
+    ).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(ui.submit(page)).toBeFocused();
     const outline = await ui.submit(page).evaluate((element) => getComputedStyle(element).outlineStyle);

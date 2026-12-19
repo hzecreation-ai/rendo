@@ -9,6 +9,7 @@ import arEmail from "./ar/email.json";
 import arLanding from "./ar/landing.json";
 import arNotFound from "./ar/notFound.json";
 import arPreview from "./ar/preview.json";
+import arPrivacy from "./ar/privacy.json";
 import arProAccount from "./ar/proAccount.json";
 import arProAgenda from "./ar/proAgenda.json";
 import arProAppointment from "./ar/proAppointment.json";
@@ -38,6 +39,7 @@ import frEmail from "./fr/email.json";
 import frLanding from "./fr/landing.json";
 import frNotFound from "./fr/notFound.json";
 import frPreview from "./fr/preview.json";
+import frPrivacy from "./fr/privacy.json";
 import frProAccount from "./fr/proAccount.json";
 import frProAgenda from "./fr/proAgenda.json";
 import frProAppointment from "./fr/proAppointment.json";
@@ -77,6 +79,7 @@ const fr = {
   landing: frLanding,
   notFound: frNotFound,
   preview: frPreview,
+  privacy: frPrivacy,
   proAccount: frProAccount,
   proAgenda: frProAgenda,
   proAppointment: frProAppointment,
@@ -111,6 +114,7 @@ const ar: Messages = {
   landing: arLanding,
   notFound: arNotFound,
   preview: arPreview,
+  privacy: arPrivacy,
   proAccount: arProAccount,
   proAgenda: arProAgenda,
   proAppointment: arProAppointment,

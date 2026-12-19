@@ -64,8 +64,11 @@ const serverEnvironment = {
   // Adresse publique du site (ticket 011, CA3 : le lien de l'écran P4 en est tiré) : celle du site des tests.
   // La page de présentation, rendue à l'avance au moment du build, n'en dépend pas.
   SITE_URL: baseURL,
-  // Adresse de contact de la page /suppression-compte (ticket 036) : fictive, jamais une vraie adresse.
+  // Adresse de contact des pages /suppression-compte (ticket 036) et « Confidentialité » (ticket 037) : fictive.
   CONTACT_EMAIL: "contact@example.invalid",
+  // Nom du responsable de la page « Confidentialité » (ticket 037) : fictif, jamais une vraie valeur. Pas de
+  // récépissé CNDP : la ligne doit être absente.
+  PRIVACY_CONTROLLER_NAME: "Exemple SARL",
 };
 
 export default defineConfig({

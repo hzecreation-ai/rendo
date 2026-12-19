@@ -452,6 +452,8 @@ test.describe("clavier", () => {
       // Ligne « Thème » (ticket 032-z).
       page.locator("main").getByRole("link", { name: /^Thème/ }),
       ui.languageSwitch(page),
+      // Ligne « Confidentialité » (ticket 037), dernière du groupe « Préférences ».
+      page.locator("main").getByRole("link", { name: /^Confidentialité/ }),
       ui.logout(page),
     ];
     for (const element of order) {

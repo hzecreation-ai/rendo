@@ -52,6 +52,14 @@ describe("indexation", () => {
     expect(sitemap).toContain("<loc>https://rendo.ma/ar</loc>");
     expect(sitemap).toContain('hreflang="ar" href="https://rendo.ma/ar"');
     expect(sitemap).toContain('hreflang="x-default" href="https://rendo.ma/"');
-    expect(sitemap.match(/<url>/g)).toHaveLength(2);
+    expect(sitemap.match(/<url>/g)).toHaveLength(4);
+  });
+
+  it("en production : le plan du site liste aussi « Confidentialité » dans ses deux langues (ticket 037)", () => {
+    const sitemap = buildSitemapXml(PRODUCTION) ?? "";
+    expect(sitemap).toContain("<loc>https://rendo.ma/confidentialite</loc>");
+    expect(sitemap).toContain("<loc>https://rendo.ma/ar/confidentialite</loc>");
+    expect(sitemap).toContain('hreflang="ar" href="https://rendo.ma/ar/confidentialite"');
+    expect(sitemap).toContain('hreflang="x-default" href="https://rendo.ma/confidentialite"');
   });
 });

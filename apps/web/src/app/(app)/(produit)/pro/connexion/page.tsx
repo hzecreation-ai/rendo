@@ -1,10 +1,12 @@
 import { getDb } from "@rdv/db";
+import { type AppLocale, DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { PRO_LOGIN_PATH, professionalHomePath } from "../../../../../auth/paths";
 import { getSessionUser } from "../../../../../auth/server";
 import { LanguageSwitcher } from "../../../../../components/ui/language-switcher";
+import { privacyPathOf } from "../../../../../privacy/privacy-links";
 import { type LoginLabels, LoginForm } from "./login-form";
 
 /** Repère remplacé par l'adresse dans la phrase « Nous avons envoyé un code à {email}. ». */
@@ -30,6 +32,8 @@ export default async function ProLoginPage() {
 
   const t = await getTranslations("proLogin");
   const tCommon = await getTranslations("common");
+  const requestLocale = await getLocale();
+  const locale: AppLocale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
   const tAccount = await getTranslations("proAccount");
   const [sentToBefore = "", sentToAfter = ""] = t("code.sentTo", { email: EMAIL_MARKER }).split(EMAIL_MARKER);
 
@@ -82,8 +86,17 @@ export default async function ProLoginPage() {
           <p className="max-w-[36ch] text-text-muted">{t("sideText")}</p>
         </div>
       </header>
-      <main className="flex-1 bg-surface px-5 pt-6 pb-8 min-[56em]:px-14 min-[56em]:pt-12">
+      <main className="flex flex-1 flex-col gap-8 bg-surface px-5 pt-6 pb-8 min-[56em]:px-14 min-[56em]:pt-12">
         <LoginForm labels={labels} />
+        {/* Pied de P1 (maquette p1-connexion.md) : lien « Confidentialité » du ticket 037 (CA3). */}
+        <div className="mt-auto flex flex-wrap gap-x-4 border-t border-border pt-2">
+          <a
+            href={privacyPathOf(locale)}
+            className="inline-flex min-h-12 items-center text-text-muted underline underline-offset-3"
+          >
+            {tCommon("privacy")}
+          </a>
+        </div>
       </main>
     </div>
   );

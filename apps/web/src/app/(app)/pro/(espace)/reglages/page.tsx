@@ -7,7 +7,15 @@ import {
   PRO_SETTINGS_SLOTS_PATH,
   PRO_THEME_PATH,
 } from "../../../../../auth/paths";
-import { ClockIcon, LinkIcon, LogoutIcon, PaletteIcon, PersonIcon } from "../../../../../components/ui/icons";
+import {
+  ClockIcon,
+  LinkIcon,
+  LogoutIcon,
+  PaletteIcon,
+  PersonIcon,
+  ShieldIcon,
+} from "../../../../../components/ui/icons";
+import { privacyPathFromSettings } from "../../../../../privacy/privacy-links";
 import { bookingLinkOf, displayedLinkOf } from "../../../../../pro-link/booking-link";
 import { THEME_MESSAGE_KEYS, shownThemeOf } from "../../../../../pro-theme/theme-flow";
 import {
@@ -152,6 +160,15 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
                 offline: tCommon("offline"),
                 error: t("language.error"),
               }}
+            />
+          </li>
+          <li>
+            {/* Ticket 037 (CA3) : la page commune, dans la langue du professionnel, avec « Retour aux réglages ». */}
+            <SettingsRow
+              href={privacyPathFromSettings(locale)}
+              Icon={ShieldIcon}
+              label={t("privacy.label")}
+              value={t("privacy.hint")}
             />
           </li>
         </SettingsGroup>

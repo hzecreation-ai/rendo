@@ -23,6 +23,7 @@ import { ClockIcon } from "../../../components/ui/icons";
 import { LanguageSwitcher } from "../../../components/ui/language-switcher";
 import { Message } from "../../../components/ui/message";
 import { professionalOpenGraph } from "../../../link-preview/preview-metadata";
+import { privacyPathOf } from "../../../privacy/privacy-links";
 import { siteOrigin } from "../../../seo/site";
 import { getVisibleProfessionalOfSlug } from "../../../server/request-professional";
 
@@ -211,9 +212,14 @@ export default async function BookingLinkPage({
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-x-4 border-t border-border px-4 pb-2 text-small text-text-muted min-[56em]:mx-auto min-[56em]:w-full min-[56em]:max-w-[65rem] min-[56em]:px-10 min-[56em]:pb-4">
-        {/* Signature sans lien (décision du PO du 2026-12-15) ; « Confidentialité » deviendra un lien au ticket 037. */}
+        {/* Signature sans lien (décision du PO du 2026-12-15) ; « Confidentialité » : lien du ticket 037 (CA3). */}
         <span className="py-3">{t("footer.poweredBy")}</span>
-        <span className="py-3">{tCommon("privacy")}</span>
+        <a
+          href={privacyPathOf(locale)}
+          className="inline-flex min-h-12 items-center underline underline-offset-3"
+        >
+          {tCommon("privacy")}
+        </a>
       </footer>
     </div>
   );

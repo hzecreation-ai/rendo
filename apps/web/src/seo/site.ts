@@ -55,6 +55,16 @@ export const ACCOUNT_DELETION_PATHS: Record<AppLocale, string> = {
 };
 
 /**
+ * Adresse de la page publique « Confidentialité » dans chaque langue (ticket 037 ; avis de l'architecte du
+ * 2026-12-19, partie 1.5), notée dans `docs/deploiement.md` pour la fiche du Play Store (ticket 026) et l'écran
+ * d'autorisation de Google (ticket 028). Même règle que la page « Supprimer votre compte ».
+ */
+export const PRIVACY_PATHS: Record<AppLocale, string> = {
+  fr: "/confidentialite",
+  ar: "/ar/confidentialite",
+};
+
+/**
  * Adresses jamais proposées aux moteurs (CA6) : espace du professionnel, rendez-vous et visio des clients,
  * « Mes rendez-vous », lien de langue, API, pages d'exemple. `$` = l'adresse exacte (sans cela, `/pro`
  * bloquerait aussi la page d'un professionnel dont le lien commence par « pro »).
@@ -86,22 +96,28 @@ export function buildRobotsTxt(env: SiteEnv): string {
   ].join("\n");
 }
 
+/** Pages du plan du site : chacune a une adresse par langue, liées entre elles (`hreflang`). */
+const SITEMAP_PAGES: readonly Record<AppLocale, string>[] = [LANDING_PATHS, PRIVACY_PATHS];
+
 /**
- * Contenu de `/sitemap.xml` en production : la page de présentation dans ses deux langues, chacune avec ses
- * équivalents (`hreflang`). La page de confidentialité s'y ajoutera avec le ticket 037. `null` hors production.
+ * Contenu de `/sitemap.xml` en production : la page de présentation (ticket 033) et la page « Confidentialité »
+ * (ticket 037), chacune dans ses deux langues avec ses équivalents (`hreflang`, `x-default` = français). `null`
+ * hors production.
  */
 export function buildSitemapXml(env: SiteEnv): string | null {
   if (!isSearchIndexingEnabled(env)) return null;
   const origin = siteOrigin(env);
-  const alternates = [
-    ...Object.entries(LANDING_PATHS).map(
-      ([locale, path]) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${origin}${path}"/>`,
-    ),
-    `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${LANDING_PATHS.fr}"/>`,
-  ];
-  const urls = Object.values(LANDING_PATHS).map((path) =>
-    ["  <url>", `    <loc>${origin}${path}</loc>`, ...alternates, "  </url>"].join("\n"),
-  );
+  const urls = SITEMAP_PAGES.flatMap((paths) => {
+    const alternates = [
+      ...Object.entries(paths).map(
+        ([locale, path]) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${origin}${path}"/>`,
+      ),
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${paths.fr}"/>`,
+    ];
+    return Object.values(paths).map((path) =>
+      ["  <url>", `    <loc>${origin}${path}</loc>`, ...alternates, "  </url>"].join("\n"),
+    );
+  });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
