@@ -58,7 +58,7 @@ describe("page « hors ligne » (ticket 023)", () => {
   });
 
   it("« Wi-Fi » isolé dans la phrase arabe", () => {
-    expect(section("ar")).toContain("تحقّقوا من الـ <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.");
+    expect(section("ar")).toContain("تحقّقوا من شبكة <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.");
     expect(section("fr")).not.toContain("<bdi>");
   });
 
