@@ -1,6 +1,6 @@
 # Ticket 040-b — Le professionnel entre par un code WhatsApp (P1) ; adresse e-mail prouvée sur P2
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -98,7 +98,11 @@ Branche partie du 040-a (PR #102), avec le 027-e (PR #99, `attachProvenEmail`) e
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
 2. Test ciblé : `pnpm --filter @rdv/web test pro-whatsapp-login email-proof-flow` ; `E2E_PORT=3901 pnpm test:e2e connexion-whatsapp-pro pro-connexion preuve-du-numero votre-profil compte-client-connexion compte-client-email`.
-3. Sur l'appareil de test, avec `PRO_WHATSAPP_LOGIN_VISIBLE=true` : sur P1, appuyer sur « Recevoir plutôt un code sur WhatsApp », taper un numéro inconnu, puis le code. P2 demande l'adresse : la saisir, puis taper le code e-mail ; on arrive sur P3. Ensuite, se déconnecter et se reconnecter par l'adresse : c'est le même compte.
+3. Résultats du 19/12/2026 :
+   - `pnpm check` vert : 2 535 tests (web 1 135, db 312, domain 565, integrations 166, i18n 215, jobs 48, racine 94), build compris.
+   - e2e liés (`E2E_PORT=3901`, Chromium et WebKit, téléphone et ordinateur, quatre serveurs) : 424 tests, 405 réussis et 15 sautés (sauts déjà présents). Les 4 échecs venaient du test lui-même : en arabe, le nom du bouton « تلقي رمز على واتساب » est le début du texte du lien de bascule. Corrigé (`exact: true`).
+   - Second passage de `connexion-whatsapp-pro` et `pro-connexion` : 163 réussis et 1 échec isolé (WebKit ordinateur, « adresse déjà prise », code vide), pendant que la base partagée coupait des connexions. Rejoué seul 4 fois sur les 4 projets : 16/16.
+4. Sur l'appareil de test, avec `PRO_WHATSAPP_LOGIN_VISIBLE=true` : sur P1, appuyer sur « Recevoir plutôt un code sur WhatsApp », taper un numéro inconnu, puis le code. P2 demande l'adresse : la saisir, puis taper le code e-mail ; on arrive sur P3. Ensuite, se déconnecter et se reconnecter par l'adresse : c'est le même compte.
 
 ### Points d'attention pour la revue
 - **Garde « seulement client »** : avec l'interrupteur allumé, un client entré par C6 qui ouvre `/pro/…` arrive sur P2, comme un client entré par e-mail depuis 027-d. C'est indispensable au CA4 (« compte client → P2 »), mais cela change la règle de sécurité du 027-a (CA4) : à confirmer par l'architecte.
@@ -107,7 +111,8 @@ Branche partie du 040-a (PR #102), avec le 027-e (PR #99, `attachProvenEmail`) e
 - L'aide de l'adresse sur P2 n'a pas l'icône « œil barré » de la planche 4a : `TextField` commun.
 - `EmailCodeStep` reprend la forme du second temps de C7 (027-e) au lieu de réutiliser `AddEmailForm` : celui-ci a sa propre action et un titre `h2`, alors que P2 a besoin d'un `h1` et de l'action de tout l'écran.
 - Arabe des deux nouvelles clés : à faire relire par une personne de langue maternelle (fiche).
-- Non vérifié sur l'appareil de test (téléphone Android, vrai WhatsApp) ; captures dans `docs/captures/040-b/` (non versionné). Les captures « avant » de P1 sont prises sur le serveur dont l'interrupteur est éteint (même écran qu'avant le ticket, au texte de `tooManyRequests` près). P2 « adresse » n'a pas d'« avant » : un compte entré par WhatsApp n'arrivait pas sur P2.
+- **Non vérifié sur l'appareil de test** (téléphone Android, vrai WhatsApp).
+- **Captures incomplètes** (`docs/captures/040-b/`, non versionné, spec `captures-040b.spec.ts`). Faites : P1 « avant » (fr/ar, téléphone, ordinateur, 320 px à 200 %), et P1 « après » au premier temps (e-mail par défaut, formulaire WhatsApp, numéro vide), dans les mêmes variantes. **Manquent** : le second temps WhatsApp de P1 et les trois états de P2 « adresse ». Le relais Docker du port 5433 refusait alors les nouvelles connexions (`Connection terminated due to connection timeout`, `P1001`) ; ces écrans sont pourtant parcourus et vérifiés (axe, 320 px) par `connexion-whatsapp-pro.spec.ts`. À relancer quand la base répond : `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-040b --project=chromium-phone-pro-whatsapp --project=chromium-desktop-pro-whatsapp`. Les captures « avant » de P1 sont prises sur le serveur dont l'interrupteur est éteint (même écran qu'avant le ticket, au texte de `tooManyRequests` près). P2 « adresse » n'a pas d'« avant » : un compte entré par WhatsApp n'arrivait pas sur P2.
 
 ## Revue + QA (JJ/MM/AAAA)
 
