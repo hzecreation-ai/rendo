@@ -62,3 +62,12 @@ Mineur :
 
 ### Non vérifié
 - WebKit de Linux : vérifié seulement par la CI, pas sur ce poste.
+
+## Recette PO (19/12/2026)
+
+**Verdict : accepté.** Recette faite **sur dossier** (lecture de la fiche, de la correction et de la revue + QA). **Non vérifié sur l'appareil de test** (sans objet : seuls les tests changent).
+
+- Comportement du produit inchangé et juste : sur un navigateur sans visio possible, le client voit « Ouvrez ce lien dans Chrome ou Safari » (ticket 022-e) au lieu d'un écran de visio qui ne marcherait pas.
+- Le test garde ses deux sens (refus à tort ou acceptation à tort font échouer) : la promesse « la visio s'ouvre en un geste, sans rien installer » reste protégée dans Chromium et dans le WebKit de la CI.
+- Aucun texte visible ajouté ou modifié.
+- Rappel, hors de ce bug : la visio côté client dans le vrai Safari d'un iPhone reste à essayer sur un iPhone emprunté (décision du 2026-12-14).

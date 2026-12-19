@@ -119,3 +119,37 @@ Mineur :
 - **Pas d'essai sur l'appareil** (téléphone du porteur, réseau sans Internet) et pas de captures pour le porteur.
 - Pas de test de bout en bout propre à la coupure pour P2 ni pour la suppression du compte : même aide, vérifiés seulement en lisant le code.
 - Erreur dans la mise en page racine (`global-error` absent) ; lecteur d'écran réel ; arabe relu par un locuteur natif.
+
+## Textes exacts (validés par le PO le 19/12/2026, sans changement)
+
+| Clé | fr | ar |
+|---|---|---|
+| `errorPage.title` | Cette page n'a pas pu s'afficher | تعذّر عرض هذه الصفحة |
+| `errorPage.text` | Vérifiez votre connexion, puis réessayez. | تحققوا من الاتصال ثم أعيدوا المحاولة. |
+| `errorPage.metaTitle` | Page indisponible · Rendo | الصفحة غير متاحة · روندو |
+| `common.retry` (existant) | Réessayer | إعادة المحاولة |
+
+Aucune modification à faire dans les fichiers de traduction : les valeurs ci-dessus sont celles déjà présentes dans `errorPage.json`.
+
+## Recette PO (19/12/2026)
+
+**Verdict : accepté.** Recette faite **sur dossier** (fiche, textes de `packages/i18n/src/messages/{fr,ar}/errorPage.json` et `common.json`, essai de la QA décrit plus haut). **Non vérifié sur l'appareil de test.**
+
+Textes :
+- `errorPage.title` : juste et prudent. Il dit ce qui s'est passé sans en donner la cause, qu'on ne connaît pas (coupure ou erreur du serveur). Vouvoiement sans objet (pas de verbe adressé).
+- `errorPage.text` : gardé tel quel. La page sert aussi pour une erreur du serveur, où la connexion n'est pas en cause ; mais la phrase est une consigne et non un diagnostic, la coupure du réseau mobile reste de loin le cas le plus probable chez nos utilisateurs, et c'est mot pour mot la fin de `common.offline` déjà validée. Une phrase de plus alourdirait l'écran sans aider.
+- `errorPage.metaTitle` : même forme que `notFound.metaTitle` (« Page introuvable · Rendo » / « الصفحة غير موجودة · روندو »).
+- **Nom du produit en arabe** : « روندو », écrit comme partout ailleurs dans le produit (`landing`, `notFound`, `booking`, `accountDeletion`, `accountDeleted`, `clientAppointment`). Conforme.
+- Arabe : formule polie au pluriel (« تحققوا… أعيدوا »), comme `common.offline` et `common.error.generic`. Relecture par un locuteur natif toujours à prévoir, comme pour l'ensemble de l'arabe du produit (pas propre à ce bug).
+- Aucun texte anglais, aucun détail technique de l'erreur à l'écran (vérifié par la QA) : conforme à la décision PO du 17/12/2026.
+
+Comportement :
+- **Formulaire qui échoue** : la saisie est gardée et le formulaire affiche son message d'échec habituel (aucun texte nouveau). C'est ce que la décision PO du 17/12/2026 demandait ; c'est le bon choix pour un professionnel sur réseau mobile : il n'a rien à retaper. Accepté pour les 9 formulaires listés.
+- **Réservation C2** : point métier vérifié : le nouvel essai repart avec la même clé, donc **un seul rendez-vous** même si le premier envoi était en fait arrivé. Indispensable pour ne pas créer de doublon dans l'agenda du professionnel.
+- **Exception d'une action serveur** affichée comme un échec d'envoi (« réessayez ») plutôt que par la page d'erreur : accepté. Pour l'utilisateur, le résultat est le même (rien n'est fait, il peut réessayer), et il garde sa saisie.
+- Connexion P1, vérification du code : `common.error.generic` (« Une erreur est survenue. Réessayez dans un instant. ») ; acceptable, le code reste saisi.
+
+Observations (pas de ticket, pas bloquant) :
+- La page d'erreur n'offre que « Réessayer ». Si l'erreur persiste, le seul recours est le bouton « retour » du navigateur. Acceptable pour une page rare ; à revoir avec le designer si le pilote montre qu'elle s'affiche souvent.
+- Taille du titre et cadre de focus (point mineur de la QA) : relève du designer, pas de la recette.
+- Avant la fusion : captures (fr et ar, téléphone) à montrer au porteur, puisque la page d'erreur est un changement visible.

@@ -65,3 +65,11 @@ Mineur :
 
 ### Non vérifié
 - Sans objet sur l'appareil (aucun changement visible).
+
+## Recette PO (19/12/2026)
+
+**Verdict : accepté.** Recette faite **sur dossier** (lecture de la fiche, de la correction et de la revue + QA). **Non vérifié sur l'appareil de test** (sans objet : aucun changement visible).
+
+- Règle métier gardée : le fuseau du client reste une information **facultative** ; une réservation envoyée avant la prise en main de la page (ou sans JavaScript) est enregistrée sans fuseau, comme avant. Cela ne change rien à l'affichage : toutes les heures sont à l'heure du Maroc (décisions 25 et 26).
+- Aucun texte visible ajouté ou modifié ; le repère `data-hydrated` n'a aucun effet à l'écran.
+- Le contrôle du test n'est pas affaibli (un fuseau doit toujours être enregistré dans le parcours normal) : conforme.
