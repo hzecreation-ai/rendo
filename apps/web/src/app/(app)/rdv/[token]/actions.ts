@@ -15,6 +15,7 @@ import {
   noticeAfterReply,
 } from "../../../../client-appointment/client-appointment-view";
 import { isVideoVisible } from "../../../../server/feature-flags";
+import { notifyProfessionalAfterResponse } from "../../../../server/push/pro-push-notifier";
 
 const REPLIES: readonly ReminderReply[] = ["CONFIRM", "CANCEL"];
 
@@ -38,6 +39,14 @@ export async function replyAction(
     try {
       const result = await applyClientReplyByAccessLink(getDb(), tokenHash, reply, new Date());
       notice = noticeAfterReply(reply, result);
+      // Ticket 024 (CA4) : le client a confirmé ou annulé depuis C4 ; le professionnel est prévenu après la réponse.
+      if (result.kind === "APPLIED") {
+        notifyProfessionalAfterResponse({
+          event: result.status === "CONFIRMED" ? "CONFIRMED" : "CANCELLED",
+          professionalId: result.professionalId,
+          appointmentId: result.appointmentId,
+        });
+      }
     } catch (error) {
       console.error("Écran C4 : réponse du client non enregistrée", { name: (error as Error | null)?.name });
       notice = "errorFailed";

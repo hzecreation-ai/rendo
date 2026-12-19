@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import {
   PRO_ACCOUNT_PATH,
   PRO_LINK_FROM_SETTINGS_PATH,
+  PRO_NOTIFICATIONS_PATH,
   PRO_SETTINGS_SLOTS_PATH,
   PRO_THEME_PATH,
 } from "../../../../../auth/paths";
@@ -28,10 +29,12 @@ import {
 } from "../../../../../pro-settings/settings-flow";
 import { siteOrigin } from "../../../../../seo/site";
 import { requireReadyPro } from "../../../../../server/pro-guard";
-import { signOutAction } from "../actions";
+import { readPushPublicKey } from "../../../../../server/push/push-setup";
+import { SignOutForm } from "../sign-out-form";
 import { ProMenuFrame } from "../menu-frame";
 import { SettingsSavedNotice, SettingsTitle } from "./focus-on-arrival";
 import { LanguageSwitch } from "./language-switch";
+import { NotificationsRow } from "./notifications-row";
 import {
   SETTINGS_ROW_CLASSES,
   SETTINGS_ROW_ICON_CLASSES,
@@ -76,8 +79,8 @@ function AccountValue({ name, profession }: { name: string; profession: string }
  * ligne (règle 3).
  * - « Votre activité » : Votre compte (P11, ticket 034), Vos créneaux (P3 sous les Réglages), Votre lien (P4, avec
  *   la barre de retour), Thème (P10, ticket 032-z ; valeur : nom du thème actuel).
- * - « Préférences » : la langue, changée d'un appui (CA4) ; puis Notifications (024), Connexion par WhatsApp
- *   (040-c), Confidentialité (037).
+ * - « Préférences » : la langue, changée d'un appui (CA4) ; puis Notifications (024 ; absente si le serveur n'a
+ *   pas de clés de notification), Connexion par WhatsApp (040-c), Confidentialité (037).
  * - « Se déconnecter » : sans confirmation, retour à P1 (CA5 ; décision du PO du 2026-12-18).
  */
 export default async function ProSettingsPage({ searchParams }: { searchParams: SearchParams }) {
@@ -162,6 +165,21 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
               }}
             />
           </li>
+          {readPushPublicKey() ? (
+            <li>
+              {/* Ticket 024 : état des notifications sur cet appareil, calculé par le navigateur. */}
+              <NotificationsRow
+                href={PRO_NOTIFICATIONS_PATH}
+                label={t("notifications.title")}
+                states={{
+                  on: t("notifications.state.on"),
+                  off: t("notifications.state.off"),
+                  blocked: t("notifications.state.blocked"),
+                  unavailable: t("notifications.state.unavailable"),
+                }}
+              />
+            </li>
+          ) : null}
           <li>
             {/* Ticket 037 (CA3) : la page commune, dans la langue du professionnel, avec « Retour aux réglages ». */}
             <SettingsRow
@@ -175,7 +193,7 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
 
         <SettingsList>
           <li>
-            <form action={signOutAction}>
+            <SignOutForm>
               <button type="submit" className={`${SETTINGS_ROW_CLASSES} cursor-pointer`}>
                 <LogoutIcon className={`rtl:-scale-x-100 ${SETTINGS_ROW_ICON_CLASSES}`} />
                 <SettingsRowText
@@ -185,7 +203,7 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
                   })}
                 />
               </button>
-            </form>
+            </SignOutForm>
           </li>
         </SettingsList>
       </main>

@@ -263,8 +263,9 @@ describe("adresse de C4", () => {
 
 describe("message après un envoi", () => {
   it("réussite, et second envoi sans effet qui redit la réussite", () => {
-    expect(noticeAfterReply("CONFIRM", { kind: "APPLIED", status: "CONFIRMED" })).toBe("confirmed");
-    expect(noticeAfterReply("CANCEL", { kind: "APPLIED", status: "CANCELLED" })).toBe("cancelled");
+    const ids = { appointmentId: "rdv-1", professionalId: "pro-1" };
+    expect(noticeAfterReply("CONFIRM", { kind: "APPLIED", status: "CONFIRMED", ...ids })).toBe("confirmed");
+    expect(noticeAfterReply("CANCEL", { kind: "APPLIED", status: "CANCELLED", ...ids })).toBe("cancelled");
     expect(
       noticeAfterReply("CONFIRM", {
         kind: "IGNORED",

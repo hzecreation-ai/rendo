@@ -56,6 +56,9 @@ export const PRO_SETTINGS_AFTER_ACCOUNT_PATH = `${PRO_SETTINGS_PATH}?${SAVED_PAR
 /** Écran P10 « Thème » (ticket 032-z), ouvert par sa ligne des Réglages. */
 export const PRO_THEME_PATH = `${PRO_SETTINGS_PATH}/theme`;
 
+/** Écran « Notifications » (ticket 024), ouvert par sa ligne des Réglages. */
+export const PRO_NOTIFICATIONS_PATH = `${PRO_SETTINGS_PATH}/notifications`;
+
 /** Réglages après un changement de langue : le titre prend le focus (maquette P9, critère 3). */
 export const PRO_SETTINGS_AFTER_LANGUAGE_PATH = `${PRO_SETTINGS_PATH}?${LANGUAGE_CHANGED_PARAM}=${LANGUAGE_CHANGED_VALUE}`;
 

@@ -94,7 +94,8 @@ export async function findManagedAppointment(
 
 /** Effet d'une réponse du client (« Je confirme » ou « J'annule »), sur C4 ou dans WhatsApp. */
 export type ClientReplyResult =
-  | { kind: "APPLIED"; status: "CONFIRMED" | "CANCELLED" }
+  /** Écrit ; `appointmentId` et `professionalId` servent à prévenir le professionnel (ticket 024). */
+  | { kind: "APPLIED"; status: "CONFIRMED" | "CANCELLED"; appointmentId: string; professionalId: string }
   /** Rien n'a changé ; `status` et `cancelledBy` disent l'état trouvé (pour le message à montrer). */
   | {
       kind: "IGNORED";
@@ -155,6 +156,7 @@ export async function writeClientReply(
       startsAt: true,
       endsAt: true,
       cancelledBy: true,
+      professionalId: true,
       reminders: { select: { kind: true, status: true } },
     },
   });
@@ -192,7 +194,12 @@ export async function writeClientReply(
       data: { status: "SKIPPED" },
     });
   }
-  return { kind: "APPLIED", status: outcome.status };
+  return {
+    kind: "APPLIED",
+    status: outcome.status,
+    appointmentId,
+    professionalId: appointment.professionalId,
+  };
 }
 
 /**

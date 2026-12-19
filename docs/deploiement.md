@@ -206,7 +206,8 @@ Onglet **Environment** du service `rendo-recette`.
 | `CONTACT_EMAIL` | **saisie par le porteur** (pour l'instant son adresse e-mail, plus tard `contact@rendo.ma`) : adresse de contact écrite sur la page publique `/suppression-compte` (et sur « Confidentialité », ticket 037). Jamais dans le dépôt ; absente = la phrase « Écrivez-nous à … » n'est pas affichée. Une adresse fictive (`contact@example.invalid`) en local et dans les tests | ticket 036 |
 | `PRIVACY_CONTROLLER_NAME` | **saisie par le porteur** (sa structure, décision 53) : nom du responsable écrit sur la page « Confidentialité » (2 à 120 caractères). Jamais dans le dépôt ; absente = la ligne « Rendo est édité par … » n'est pas affichée. Un nom fictif (« Exemple SARL ») en local et dans les tests. **En production (`SEARCH_INDEXING=1`), la fabrication et le démarrage échouent sans ce réglage ni `CONTACT_EMAIL` valides** (l'ancienne version reste en ligne) | ticket 037 |
 | `CNDP_RECEIPT` | **saisie par le porteur** quand il aura le récépissé de la CNDP : numéro écrit sur la page « Confidentialité » (lettres latines, chiffres, espace, `/`, `.`, `-` ; 40 caractères au plus). Absente = la ligne n'est pas affichée ; invalide = ligne absente et un avertissement au journal | ticket 037 |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** | ticket 024 |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** (pas-à-pas : « Notifications au professionnel » ci-dessous). Absentes = pas de notifications : la ligne « Notifications » des Réglages n'apparaît pas et son écran répond « introuvable » ; le reste du site marche. Une paire mal collée (clés qui ne vont pas ensemble) : même chose, avec un avertissement au journal | ticket 024 |
+| `PUSH_MODE` | réglage public, sans secret : absente ou `real` = vrai envoi aux services de notification (exige les deux clés) ; `fake` = faux service, rien ne part (tests de bout en bout seulement, jamais en recette ni en production) ; toute autre valeur est refusée : pas de notifications, comme sans clés, et un avertissement `BAD_MODE` au journal (sans la valeur) ; le site marche (code : `createPushSetup`) | absente |
 | `ANDROID_CERT_SHA256` | **saisie par le porteur** : empreinte SHA-256 du certificat de sa clé de signature de l'appli Android (fichier `empreinte-sha256.txt` de l'artefact de `release.yml`), puis, au ticket 026, `,` et celle de la clé du Play Store. Publique (pas un secret), mais propre à sa clé : jamais dans le dépôt. Servie par `/.well-known/assetlinks.json` ; absente ou mal écrite = 404 et un avertissement au journal (l'appli s'ouvre alors avec une barre d'adresse). Lue à chaque appel, sans refabrication du site : « Save and deploy » suffit (le site redémarre avec la nouvelle valeur) | ticket 025 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
 
@@ -224,6 +225,36 @@ Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses var
 - **Avant la production** : poser `PRIVACY_CONTROLLER_NAME` et `CONTACT_EMAIL` (tableau ci-dessus) ; sans eux, la mise en ligne avec `SEARCH_INDEXING=1` échoue avec un message qui nomme le réglage manquant. `CNDP_RECEIPT` s'ajoute quand la formalité auprès de la CNDP est faite.
 - **Durées annoncées** : codes de connexion valables 5 minutes, empreinte effacée dans les 24 heures (purge quotidienne de la tâche planifiée, qui efface aussi les codes expirés) ; journaux techniques effacés au bout de 7 jours (espace Hobby de Render ; **14 jours si l'espace passe en Pro : changer alors la clé `privacy.section.retention.5`**).
 - **Date de mise à jour** : clé `privacy.updatedOn`, changée par le PO à chaque changement du texte (jamais la date de fabrication).
+
+### Notifications au professionnel (ticket 024)
+Une notification arrive sur le téléphone ou l'ordinateur du professionnel quand un client réserve, confirme ou annule. Le site a besoin pour cela d'une **paire de clés** (« clés VAPID » : elles prouvent aux services de notification de Google, Apple, Mozilla et Microsoft que c'est bien notre site qui envoie). Rien à créer chez eux : ni compte ni contrat.
+
+Durée : environ 10 minutes, sur l'ordinateur, puis 5 minutes sur le téléphone. Tu tires toi-même les clés (décision du porteur du 2026-12-19) : une seule commande à coller, rien ne s'affiche.
+
+1. **Tirer les clés** (une seule fois par site ; recette et production ont chacune les leurs).
+   1. Crée un dossier **hors du projet** : `Documents\rendo-cles`.
+   2. Dans l'Explorateur, ouvre le **dossier du projet** Rendo, clic droit dans le dossier > **« Ouvrir dans le terminal »** (PowerShell).
+   3. Copie cette commande (une seule ligne), colle-la par un clic droit, puis Entrée :
+      ```powershell
+      pnpm --filter @rdv/integrations vapid:keys "$env:USERPROFILE\Documents\rendo-cles"
+      ```
+   4. Une seule ligne doit s'afficher : « Clés écrites dans … cles-notifications.txt ». Aucune clé n'apparaît à l'écran. Si un texte rouge apparaît, arrête-toi et préviens le chef de projet (sans copier de clé).
+   5. Le fichier `cles-notifications.txt` est dans `Documents\rendo-cles` : il contient deux lignes.
+2. **Les coller chez Render**, et **nulle part ailleurs** : https://dashboard.render.com > **`rendo-recette`** > **Environment** > **« + Add Environment Variable »**, deux fois. Ouvre `cles-notifications.txt` avec le Bloc-notes et copie seulement ce qui est **après** le signe `=` (sans espace avant ni après) :
+   | Nom (à copier tel quel) | Valeur |
+   |---|---|
+   | `VAPID_PUBLIC_KEY` | la ligne `VAPID_PUBLIC_KEY=…` : ce qui suit le `=` |
+   | `VAPID_PRIVATE_KEY` | la ligne `VAPID_PRIVATE_KEY=…` : ce qui suit le `=` |
+
+   Puis **« Save, rebuild, and deploy »** et attendre **« Live »** (5 à 10 minutes).
+3. **Supprimer `cles-notifications.txt`** puis vider la corbeille. Ces clés sont **secrètes** : ne les colle jamais dans la conversation avec l'équipe, un e-mail, un message WhatsApp, une capture d'écran ou un document. Si tu as un doute, dis seulement « c'est collé » ou « je n'y arrive pas ».
+4. **Vérifier**, sur ton téléphone Android (Chrome, puis l'appli Rendo) : se connecter comme professionnel, ouvrir *Réglages* : la ligne « Notifications » est là. L'ouvrir, toucher « Activer les notifications », accepter : une notification d'essai arrive. Puis faire une réservation de test par ton lien (depuis un autre appareil) : « Nouveau rendez-vous » arrive avec le nom du client et la date. Recommencer une fois **téléphone verrouillé**.
+   - **La ligne « Notifications » n'apparaît pas** : une clé est mal collée (un morceau manquant, un espace, ou les deux clés inversées). Recommence l'étape 2 en remplaçant les deux valeurs ; si le fichier est déjà supprimé, refais l'étape 1 pour en tirer de nouvelles.
+   - **Aucune notification n'arrive** : vérifie que le mode « Ne pas déranger » est coupé, puis préviens l'équipe.
+
+**Changer de clés** (clé privée montrée par erreur, par exemple collée dans un message) : préviens le chef de projet, puis refaire les étapes 1 à 3 en remplaçant les deux valeurs chez Render. Tous les appareils déjà abonnés cessent de recevoir (le service répond « abonnement inconnu », le site les retire) : chaque professionnel doit rouvrir *Réglages > Notifications* et réactiver.
+
+**Ce que le site garde** (conforme à la page « Confidentialité ») : pour chaque appareil activé, l'adresse fournie par le service de notification et ses deux clés de chiffrement ; 10 appareils au plus par compte ; retirés à la désactivation, à la déconnexion depuis cet appareil, quand le service répond que l'abonnement n'existe plus, et avec le compte. Le texte de chaque notification part chiffré ; le service ne peut pas le lire.
 
 ### Passer la recette en payant (juste avant l'étape 5)
 Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le porteur valide la dépense :

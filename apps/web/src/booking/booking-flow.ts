@@ -115,6 +115,11 @@ export interface BookingServices {
   checkSlot(startsAt: Date): Promise<SlotCheck>;
   /** Enregistre ; renvoie l'identifiant du rendez-vous, ou le conflit reconnu. */
   book(booking: ValidBooking): Promise<{ appointmentId: string } | { conflict: BookConflict }>;
+  /**
+   * Réservation **nouvelle** enregistrée (ticket 024, CA4) : prévenir le professionnel, après la réponse. Jamais
+   * appelée pour un double envoi du même formulaire. Ne doit ni attendre ni lever d'erreur.
+   */
+  onBooked(appointmentId: string): void;
   /** Journal du serveur : jamais de numéro en entier, jamais d'adresse IP, jamais le message d'une erreur. */
   log(level: "warn" | "error", message: string, details: Record<string, string>): void;
 }
@@ -248,7 +253,10 @@ export async function runBooking(
       bookingKey,
       reminders: remindersFor(slot.startsAt, slot.mode, request.locale, now),
     });
-    if ("appointmentId" in result) return { kind: "booked", appointmentId: result.appointmentId };
+    if ("appointmentId" in result) {
+      services.onBooked(result.appointmentId);
+      return { kind: "booked", appointmentId: result.appointmentId };
+    }
 
     // Conflit : relu hors de la transaction qui a échoué. La clé a gagné → double envoi ; sinon, pris par un autre.
     const winner = await services.findByBookingKey(bookingKey);

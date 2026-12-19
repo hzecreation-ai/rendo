@@ -2,6 +2,7 @@ import { getDb } from "@rdv/db";
 import { WHATSAPP_SIGNATURE_HEADER, readWhatsAppSubscriptionChallenge } from "@rdv/integrations";
 import { type NextRequest, NextResponse } from "next/server";
 import { WHATSAPP_WEBHOOK_MAX_BODY_BYTES, readLimitedBody } from "../../../../server/read-limited-body";
+import { notifyProfessionalAfterResponse } from "../../../../server/push/pro-push-notifier";
 import { handleWhatsAppWebhook } from "../../../../server/whatsapp/whatsapp-webhook-handler";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -44,7 +45,13 @@ export async function POST(request: NextRequest) {
     appSecret: process.env.WHATSAPP_APP_SECRET ?? "",
     now: () => new Date(),
     log,
-    // Ticket 024 : la notification au professionnel se branchera ici (`onClientReply`).
+    // Ticket 024 : « Je confirme » / « J'annule » du rappel préviennent le professionnel, après la réponse à Meta.
+    onClientReply: ({ appointmentId, professionalId, status }) =>
+      notifyProfessionalAfterResponse({
+        event: status === "CONFIRMED" ? "CONFIRMED" : "CANCELLED",
+        professionalId,
+        appointmentId,
+      }),
   });
   return new NextResponse(null, { status: result.status, headers: NO_STORE });
 }

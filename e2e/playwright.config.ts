@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
@@ -57,6 +58,19 @@ process.env.E2E_OUTBOX_DIR = outboxDirectory;
 // Lue par le test de la session glissante (`tests/session-glissante.spec.ts`), qui vieillit une session en base.
 process.env.E2E_RESOLVED_DATABASE_URL = databaseUrl;
 
+// Notifications au professionnel (ticket 024) : faux service (rien ne part sur le réseau), chaque notification
+// déposée dans ce dossier, où les tests la lisent (`tests/helpers/push.ts`). Clés VAPID tirées au hasard à chaque
+// lancement, jamais écrites nulle part : les vraies clés ne servent qu'en recette et en production.
+const pushOutboxDirectory = path.join(tmpdir(), `rdv-e2e-push-${port}`);
+process.env.E2E_PUSH_OUTBOX_DIR = pushOutboxDirectory;
+const vapidKeys = (() => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  return {
+    publicKey: publicKey.export({ format: "der", type: "spki" }).subarray(-65).toString("base64url"),
+    privateKey: String(privateKey.export({ format: "jwk" }).d),
+  };
+})();
+
 /** Environnement des serveurs des tests. */
 const serverEnvironment = {
   // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
@@ -77,6 +91,10 @@ const serverEnvironment = {
   // Ticket 025 : aucune empreinte d'appli Android sur le premier serveur (même si `.env.local` en a une) :
   // `/.well-known/assetlinks.json` y répond 404.
   ANDROID_CERT_SHA256: "",
+  PUSH_MODE: "fake",
+  VAPID_PUBLIC_KEY: vapidKeys.publicKey,
+  VAPID_PRIVATE_KEY: vapidKeys.privateKey,
+  FAKE_PUSH_OUTBOX_DIR: pushOutboxDirectory,
 };
 
 export default defineConfig({

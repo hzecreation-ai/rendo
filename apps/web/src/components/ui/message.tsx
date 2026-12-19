@@ -47,6 +47,7 @@ export function Message({
   children,
   ref,
   role: roleOverride,
+  Icon: IconOverride,
 }: {
   variant: MessageVariant;
   children: ReactNode;
@@ -54,8 +55,11 @@ export function Message({
   role?: "status" | "alert";
   /** Pour donner le focus au message (ticket 014 : « créneau pris », lu dès l'arrivée) ; le rend focalisable. */
   ref?: Ref<HTMLDivElement>;
+  /** Icône imposée (par ex. la cloche barrée des notifications bloquées, ticket 024) ; sinon celle du genre. */
+  Icon?: typeof InfoIcon;
 }) {
-  const { boxClasses, iconClasses, role, Icon } = VARIANTS[variant];
+  const { boxClasses, iconClasses, role, Icon: variantIcon } = VARIANTS[variant];
+  const Icon = IconOverride ?? variantIcon;
   return (
     <div
       ref={ref}
