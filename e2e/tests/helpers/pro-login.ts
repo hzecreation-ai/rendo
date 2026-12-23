@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 // Aides des tests de l'écran P1 (ticket 008).
@@ -67,14 +66,8 @@ export async function signIn(page: Page, email = uniqueEmail()): Promise<string>
   return email;
 }
 
-export async function blockingAxeViolations(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((violation) => violation.impact === "critical" || violation.impact === "serious")
-    .map(
-      (violation) => `${violation.id} : ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,
-    );
-}
+// Même aide que les autres écrans (BUG-028 : une seule copie, qui attend le titre de la page avant l'analyse).
+export { blockingAxeViolations } from "../support/page-checks";
 
 /** Débordement horizontal de la page (rien ne doit obliger à faire défiler de côté). */
 export async function horizontalOverflow(page: Page): Promise<number> {
