@@ -52,6 +52,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 030 | Relire tout ce qui sera publié avant le premier envoi vers le dépôt public | S | 001 |
 | 031 | Vérifications automatiques sur GitHub (CI) | S | 001, 030 ; dépôt public créé et premier envoi autorisé (toi) |
 | 042 | Vérifications automatiques : un téléchargement lent ne bloque plus les tests de bout en bout (délais et nouvelles tentatives ; technique, rien de visible ; ajouté par le devops le 2026-12-16, ton accord du même jour) | S | 031 |
+| 057 | Vérifications automatiques : tests de bout en bout plus rapides (12 parties équilibrées, site construit une fois ; technique, rien de visible ; ajouté le 2026-12-23 après ta remarque sur la lenteur de la CI) | S | 031, 042 |
 | 005 | Environnement de recette en ligne (Render, Francfort) | S | 001, 002, 030 ; dépôt public (toi) ; compte Render (toi) |
 | 006 | Essai : notifications, caméra et micro dans l'appli Android | M | 001, 005 |
 

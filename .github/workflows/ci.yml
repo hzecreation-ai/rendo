@@ -1,9 +1,10 @@
 # CI : les mêmes vérifications que `pnpm check` puis `pnpm test:e2e` (CLAUDE.md, « Commandes exactes »),
 # réparties en jobs parallèles : `check` (mise en forme, lint, types), `integration` (tests unitaires et d'intégration
-# avec PostgreSQL 18), `build` (site Next.js), `e2e partie N/4` (Playwright, Chromium et WebKit, découpé en quatre
-# parties parallèles) et `e2e` (vert seulement si toutes les parties le sont).
+# avec PostgreSQL 18), `build` (site Next.js), `e2e build du site` (site des tests, construit une fois),
+# `e2e partie N/12` (Playwright, Chromium et WebKit, découpé en douze parties parallèles) et `e2e` (vert seulement si
+# le build des tests et toutes les parties le sont).
 # Détail (déclenchement, caches, vérifications à attendre avant fusion, quotas) : docs/deploiement.md,
-# section « Intégration continue ». Ticket 031.
+# section « Intégration continue ». Tickets 031 et 057.
 #
 # Actions figées par SHA de commit (version en commentaire), vérifiées dans leur dépôt officiel le 2026-12-14.
 # Aucun secret n'est lu : les services externes passent par leurs faux dans les tests. Une PR venue d'une copie
@@ -31,6 +32,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Nombre de parties des tests de bout en bout (ticket 057) : doit être égal au nombre de valeurs de `partie` dans la
+  # matrice de `e2e-partie` (une matrice ne peut pas lire `env`). `build-e2e` vérifie le découpage complet en ce nombre
+  # de parties ; chaque partie vérifie que la matrice compte bien ce nombre de parties.
+  E2E_PARTIES: "12"
+
 # Un nouveau push sur une PR annule le run en cours de cette PR. Sur main/develop, on laisse finir :
 # c'est ce run qui écrit les caches. Surtout, l'annuler serait dangereux : si le push suivant ne touche que des docs,
 # son run saute les tests (filtre de `changes`), et le code du push annulé ne serait jamais vérifié.
@@ -40,7 +47,7 @@ concurrency:
 
 jobs:
   # Filtre de chemins au niveau des jobs, pas du déclenchement (`paths-ignore`). Si seuls docs/, research_notes/,
-  # .claude/ ou des *.md à la racine changent, les quatre autres jobs sont sautés ; GitHub compte un job sauté comme
+  # .claude/ ou des *.md à la racine changent, tous les autres jobs sont sautés ; GitHub compte un job sauté comme
   # réussi, donc une PR « docs seuls » reste fusionnable même si ces jobs sont obligatoires (protection de branche).
   # Avec `paths-ignore`, les vérifications resteraient « en attente ». En cas de doute (erreur d'API, nouvelle
   # branche, plus de 300 fichiers), tout est construit. Si ce job échoue lui-même, les autres tournent quand même
@@ -205,25 +212,78 @@ jobs:
       - name: Construire le site
         run: pnpm build
 
-  # Tests de bout en bout (`pnpm test:e2e` : reconstruit le site, puis Playwright avec Chromium et WebKit,
-  # formats téléphone et ordinateur), découpés en parties lancées EN MÊME TEMPS sur des machines séparées
-  # (option `--shard` de Playwright). Chaque partie lance un quart des tests ; ensemble, elles lancent exactement
-  # la même liste que `pnpm test:e2e` seul. Mesure du 2026-12-15 : 1216 tests, 10 min 30 en un seul job, et la
-  # durée grandit à chaque ticket (docs/deploiement.md, « Durée de la CI »). Pour découper davantage quand les tests
-  # grossissent : ajouter des numéros à `partie` (rien d'autre à changer).
+  # Build des tests de bout en bout (ticket 057) : `build:e2e` (le build de production, plus le LiveKit local dans la
+  # CSP), fait UNE fois et passé aux parties par un artefact, au lieu d'être refait dans chaque partie. Les quatre
+  # serveurs des tests (playwright.config.ts) servent ce même build : ils ne diffèrent que par des variables lues au
+  # démarrage. Les parties n'attendent pas ce job (pas de `needs`) : elles préparent leur machine (≈ 2 min) pendant
+  # qu'il tourne (≈ 1 min), puis prennent l'artefact dès qu'il existe (étape « Attendre le site construit »).
+  # Artefact gardé 3 jours : le temps de relancer une partie (Re-run failed jobs) sans reconstruire. Au-delà, la partie
+  # relancée s'arrête aussitôt et demande « Re-run all jobs » (docs/deploiement.md, « Artefacts »).
+  # Ensuite, vérification du découpage complet (`split-tests.mjs --check`, ≈ 30 s) : après l'envoi de l'artefact, en
+  # parallèle des parties, donc sans allonger l'attente.
+  build-e2e:
+    name: e2e build du site
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Préparer (pnpm, Node, dépendances)
+        uses: ./.github/actions/preparer
+
+      - name: Construire le site des tests
+        run: pnpm --filter @rdv/web build:e2e
+
+      # `.next` est un dossier caché : à inclure explicitement. Le cache de compilation (`.next/cache`) ne sert pas
+      # à `next start`. `overwrite` : un « Re-run all jobs » remplace l'artefact du même commit.
+      - name: Publier le site construit pour les parties
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-e2e
+          path: |
+            apps/web/.next/
+            !apps/web/.next/cache/
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+      # Les `E2E_PARTIES` parties réunies, relues par Playwright, redonnent exactement la liste complète (0 perdu,
+      # 0 en double). Chaque partie ne vérifie que sa propre liste ; ce contrôle-ci couvre tout le découpage.
+      - name: Découpage complet des tests de bout en bout
+        working-directory: e2e
+        run: node scripts/split-tests.mjs --check "$E2E_PARTIES"
+
+  # Tests de bout en bout (`pnpm test:e2e` : Playwright avec Chromium et WebKit, formats téléphone et ordinateur, sur
+  # le site construit par `build-e2e`), découpés en parties lancées EN MÊME TEMPS sur des machines séparées.
+  # Ticket 057 : 12 parties, et les tests sont distribués TOUR À TOUR (`e2e/scripts/split-tests.mjs`, puis option
+  # `--test-list` de Playwright) au lieu de `--shard`, qui coupait en tranches contiguës (Chromium d'abord, WebKit
+  # ensuite : parties de 8 à 19 min sur la PR #110). Ensemble, les parties lancent exactement la liste de
+  # `pnpm test:e2e` seul ; chaque partie vérifie que Playwright retient exactement sa liste. Pour découper davantage
+  # quand les tests grossissent : ajouter des numéros à `partie` (rien d'autre à changer).
   # Navigateurs gardés en cache, clé = version de @playwright/test.
-  # Délai du job : 25 min = parties de 7 à 19 min (la 4/4 la plus longue), plus la marge des nouvelles tentatives.
+  # Délai du job : 15 min = préparation ≈ 2 min 30 + tests ≈ 5 min, plus la marge des étapes réseau lentes
+  # (jusqu'à 5 min vues le 2026-12-23 pour les bibliothèques système).
   e2e-partie:
     name: e2e partie ${{ matrix.partie }}/${{ strategy.job-total }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
+    # Lecture des artefacts du run (site construit par `build-e2e`).
+    permissions:
+      contents: read
+      actions: read
     strategy:
       # Une partie rouge n'arrête pas les autres : on voit tous les échecs en un seul run.
       fail-fast: false
       matrix:
-        partie: [1, 2, 3, 4]
+        partie: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     # Depuis le ticket 008 (connexion), le site a besoin de sa base : même serveur jetable que `integration`,
     # un par partie. playwright.config.ts y crée et migre la base `rdv_e2e_<port>` avant de lancer le site.
     services:
@@ -290,6 +350,9 @@ jobs:
       #    #36), le miroir Ubuntu d'Azure a envoyé ces paquets à ≈ 50-120 Ko/s au lieu de ≈ 8 Mo/s : l'étape a tenu
       #    la partie jusqu'à l'annulation. Au 3e essai, le miroir Azure est retiré de la liste des miroirs de la
       #    machine (jetable) : apt passe aux miroirs officiels d'Ubuntu.
+      #    Ticket 057 : essais de 1 min (au lieu de 2), quatre au plus. D'habitude, tout arrive en 10 à 20 s ; le
+      #    2026-12-23 (PR #113), 4 parties sur 12 ont reçu les paquets à ≈ 0,5 Mo/s au 1er essai puis à ≈ 8 Mo/s au
+      #    2e : un essai lent coûtait 2 min 10, il en coûte au plus 1 min 05.
       - name: Télécharger les bibliothèques système des navigateurs
         working-directory: e2e
         timeout-minutes: 8
@@ -298,28 +361,28 @@ jobs:
           printf '%s\n' 'APT::Get::Download-Only "true";' 'Acquire::http::Timeout "30";' > "$conf"
           node_bin="$(command -v node)"
           mirrors=/etc/apt/apt-mirrors.txt
-          for essai in 1 2 3; do
+          for essai in 1 2 3 4; do
             if [ "$essai" -eq 3 ] && grep -q 'azure\.archive\.ubuntu\.com' "$mirrors" 2>/dev/null \
               && grep -qv 'azure\.archive\.ubuntu\.com' "$mirrors"; then
               echo "Essai 3 : miroir Azure retiré, apt passe aux miroirs officiels d'Ubuntu."
               sudo sed -i '/azure\.archive\.ubuntu\.com/d' "$mirrors"
             fi
-            echo "::group::Téléchargement, essai $essai sur 3"
+            echo "::group::Téléchargement, essai $essai sur 4"
             code=0
             # En administrateur pour que l'option apt (APT_CONFIG) arrive jusqu'à apt-get et que le délai
             # puisse arrêter apt-get lui-même.
-            sudo timeout --kill-after=15s 2m env "APT_CONFIG=$conf" \
+            sudo timeout --kill-after=15s 1m env "APT_CONFIG=$conf" \
               "$node_bin" node_modules/@playwright/test/cli.js install-deps chromium webkit || code=$?
             echo "::endgroup::"
             if [ "$code" -eq 0 ]; then
               exit 0
             fi
-            echo "::warning::Bibliothèques système : essai $essai sur 3 en échec (code $code ; 124 = délai de 2 min dépassé)."
-            if [ "$essai" -lt 3 ]; then
-              sleep 10
+            echo "::warning::Bibliothèques système : essai $essai sur 4 en échec (code $code ; 124 = délai de 1 min dépassé)."
+            if [ "$essai" -lt 4 ]; then
+              sleep 3
             fi
           done
-          echo "::error::Bibliothèques système non téléchargées après 3 essais : relancer la partie (Re-run failed jobs)."
+          echo "::error::Bibliothèques système non téléchargées après 4 essais : relancer la partie (Re-run failed jobs)."
           exit 1
 
       # 2) Installation : la commande de CLAUDE.md, telle quelle. Les paquets sont déjà sur la machine : il ne reste
@@ -363,11 +426,81 @@ jobs:
           docker logs livekit
           exit 1
 
-      # `pnpm test:e2e` transmet l'option à `playwright test` (vérifié avec `--list` le 2026-12-15).
-      - name: Tests de bout en bout (partie ${{ matrix.partie }}/${{ strategy.job-total }})
+      # Site construit une seule fois par `build-e2e`, qui tourne pendant la préparation de la partie : on attend que
+      # son artefact existe (contrôle toutes les 5 s), puis on le télécharge. Si `build-e2e` échoue ou est annulé,
+      # la partie s'arrête aussitôt avec un message clair (le build rouge se lit dans ce job-là). Si `build-e2e` est
+      # vert mais que l'artefact a expiré (partie relancée plus de 3 jours après) ou manque, elle s'arrête aussi
+      # aussitôt (après 15 s de grâce) et demande de tout relancer.
+      - name: Attendre le site construit (job « e2e build du site »)
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          dest=apps/web/.next
+          for attente in $(seq 1 110); do
+            # Artefacts encore disponibles (non expirés) et expirés de ce run.
+            counts="$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=site-e2e" \
+              --jq '"\([.artifacts[] | select(.expired | not)] | length) \([.artifacts[] | select(.expired)] | length)"' \
+              2>/dev/null || echo "0 0")"
+            read -r count expired <<< "$counts"
+            if [ "${count:-0}" -gt 0 ]; then
+              rm -rf "$dest"
+              mkdir -p "$dest"
+              if timeout 3m gh run download "$RUN_ID" --repo "$REPO" --name site-e2e --dir "$dest" && [ -f "$dest/BUILD_ID" ]; then
+                echo "Site reçu après $(( (attente - 1) * 5 )) s d'attente : build $(cat "$dest/BUILD_ID"), $(du -sh "$dest" | cut -f1)."
+                exit 0
+              fi
+              echo "::warning::Téléchargement du site construit en échec ; nouvel essai dans 5 s."
+            else
+              state="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
+                --jq '.jobs[] | select(.name == "e2e build du site") | "\(.status) \(.conclusion // "")"' 2>/dev/null || true)"
+              case "$state" in
+                "completed success")
+                  # Build vert, mais pas (ou plus) d'artefact : 15 s de grâce (liste de l'API en retard), puis arrêt.
+                  absent=$(( ${absent:-0} + 1 ))
+                  if [ "$absent" -ge 4 ]; then
+                    if [ "${expired:-0}" -gt 0 ]; then
+                      echo "::error::Artefact du site expiré (gardé 3 jours) : relancer tous les jobs (Re-run all jobs), pas seulement les jobs en échec."
+                    else
+                      echo "::error::Artefact du site absent alors que « e2e build du site » est vert : relancer tous les jobs (Re-run all jobs)."
+                    fi
+                    exit 1
+                  fi
+                  ;;
+                "" | queued* | in_progress* | waiting* | pending*) ;;
+                *)
+                  echo "::error::Le job « e2e build du site » a fini sans site ($state) : voir ce job."
+                  exit 1
+                  ;;
+              esac
+            fi
+            sleep 5
+          done
+          echo "::error::Site construit non reçu après 9 min d'attente : voir le job « e2e build du site »."
+          exit 1
+
+      # Liste des tests de cette partie (distribués tour à tour), vérifiée avec Playwright avant de lancer quoi que ce soit.
+      - name: Choisir les tests de la partie
+        working-directory: e2e
         env:
           PARTIE: ${{ matrix.partie }}/${{ strategy.job-total }}
-        run: pnpm test:e2e --shard="$PARTIE"
+          TOTAL: ${{ strategy.job-total }}
+        run: |
+          if [ "$TOTAL" != "$E2E_PARTIES" ]; then
+            echo "::error::La matrice compte $TOTAL parties mais E2E_PARTIES vaut $E2E_PARTIES (ci.yml) : mettre les deux d'accord."
+            exit 1
+          fi
+          node scripts/split-tests.mjs --part "$PARTIE" --out "$RUNNER_TEMP/tests-partie.txt"
+
+      # `pnpm test:e2e` transmet l'option à `playwright test` (vérifié avec `--list` le 2026-12-15). `E2E_SKIP_BUILD=1` :
+      # le site vient de `build-e2e`, pas reconstruit ici (e2e/scripts/build-unless-skipped.mjs).
+      - name: Tests de bout en bout (partie ${{ matrix.partie }}/${{ strategy.job-total }})
+        env:
+          E2E_SKIP_BUILD: "1"
+        run: pnpm test:e2e --test-list="$RUNNER_TEMP/tests-partie.txt"
 
       # Une seule partie écrit le cache (les autres ont le même contenu).
       - name: Sauvegarder le cache des navigateurs
@@ -391,20 +524,25 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-  # Vérification `e2e` : verte seulement si TOUTES les parties sont vertes. Garde le nom attendu avant chaque fusion
-  # (et dans une éventuelle protection de branche), quel que soit le nombre de parties. Sautée, comme les parties,
-  # quand seule la documentation change. Une partie rouge, annulée ou sautée à tort la rend rouge.
+  # Vérification `e2e` : verte seulement si le build des tests et TOUTES les parties sont verts. Garde le nom attendu
+  # avant chaque fusion (et dans une éventuelle protection de branche), quel que soit le nombre de parties. Sautée,
+  # comme les parties, quand seule la documentation change. Une partie rouge, annulée ou sautée à tort la rend rouge.
   e2e:
-    needs: [changes, e2e-partie]
+    needs: [changes, build-e2e, e2e-partie]
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Toutes les parties de bout en bout sont vertes ?
+      - name: Le build des tests et toutes les parties de bout en bout sont verts ?
         env:
+          BUILD_RESULT: ${{ needs.build-e2e.result }}
           RESULT: ${{ needs.e2e-partie.result }}
         run: |
-          echo "Résultat des parties e2e : $RESULT"
+          echo "Résultat du build des tests : $BUILD_RESULT ; résultat des parties e2e : $RESULT"
+          if [ "$BUILD_RESULT" != "success" ]; then
+            echo "::error::Le build des tests n'est pas vert ($BUILD_RESULT) : voir le job « e2e build du site »."
+            exit 1
+          fi
           if [ "$RESULT" != "success" ]; then
             echo "::error::Au moins une partie des tests de bout en bout n'est pas verte ($RESULT) : voir les jobs « e2e partie N/… »."
             exit 1
