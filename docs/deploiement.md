@@ -457,6 +457,13 @@ Attendre avec `gh pr checks N --watch`, puis relire la liste complète : **les d
 
 Si une vérification est rouge : ouvrir le run (lien dans `gh pr checks`), lire l'étape en échec ; si `e2e` est rouge, regarder quelle partie l'est et télécharger son artefact `rapport-e2e-partie-N`. Rejouer en local la même commande avant d'accuser le ticket (tableau des jobs). Pour une partie : depuis `e2e/`, `node scripts/split-tests.mjs --part N/12 --out <chemin absolu>/partie.txt`, puis `pnpm test:e2e --test-list=<chemin absolu>/partie.txt` (le plus souvent, relancer seulement le fichier en échec suffit : `pnpm --filter @rdv/e2e exec playwright test <fichier> --project=<projet>` après un `build:e2e`).
 
+### Durée de la CI (ticket 057, mesure du 2026-12-23)
+**Avant** (4 parties `--shard`) : parties de 10 à 19 min, attente d'une PR de 19 min (develop, run 51398413831) à 25 min 36 (PR #110, partie 4/4 annulée par son délai de 25 min alors que ses tests étaient verts). Cause : `--shard` coupe en tranches contiguës (Chromium d'abord, WebKit ensuite, ≈ 2 fois plus lent par test) ; le build refait dans chaque partie ne coûtait que ≈ 25 s.
+
+**Après** (12 parties tour à tour, site construit une fois ; PR #113, 3 runs verts) : une partie dure ≈ 7 min (préparation ≈ 1 min 30 à 2 min 30, attente du site 0 à 4 s, tests 3 min 45 à 6 min) ; **attente d'une PR ≈ 9 min** (8 min 43 au dernier run). Le site des tests (`site-e2e`, 127 Mo) est prêt avant la fin de la préparation des parties : construire une fois n'allonge pas l'attente.
+
+**Ce qui fait encore varier** : le téléchargement des bibliothèques système (10 à 20 s d'habitude, jusqu'à 2 min 30 quand le miroir apt d'Azure est lent). Pistes, non appliquées : cache des paquets apt ; 3 tests à la fois par machine (≈ 30 % de mieux) une fois BUG-024 corrigé, avec l'accord du porteur. Détail et mesures par run : `docs/tickets/057-ci-e2e-plus-rapide.md`.
+
 ### Durée de la CI (mesure du 2026-12-15, branche `chore/ci-plus-rapide`)
 **Constat.** Le run de `develop` est passé de 4 min (12 h 57) à 6 min (16 h 27), 9 min (18 h 40) puis 12 min (19 h 29) ; la PR #23 (011-b) a attendu 12 min 43. Mesure par job et par étape (`gh run view <id> --json jobs`) :
 
@@ -480,7 +487,7 @@ Si une vérification est rouge : ouvrir le run (lien dans `gh pr checks`), lire 
 
 **Écarté, et pourquoi.**
 - Annuler un run de `develop` remplacé par un push plus récent : dangereux. Si le push suivant ne touche que la documentation, son run saute les tests (filtre de `changes`) et le code du push annulé ne serait jamais vérifié ; Render le déploierait quand même.
-- Construire le site une fois et le passer aux parties : le build ne prend que 10 à 16 s, moins que l'envoi et le téléchargement d'un artefact (et les artefacts comptent dans les quotas).
+- Construire le site une fois et le passer aux parties : le build ne prend que 10 à 16 s, moins que l'envoi et le téléchargement d'un artefact (et les artefacts comptent dans les quotas). *Repris au ticket 057 (2026-12-23), sans attente pour les parties : voir plus haut.*
 - Mettre en cache les bibliothèques système des navigateurs (≈ 45 s par partie) ou utiliser l'image Docker de Playwright : gain incertain (l'image pèse plusieurs Go), et la base PostgreSQL changerait d'adresse. À réessayer si cette étape devient la plus longue.
 
 **Propositions à part, pour le porteur (non appliquées : elles changent ce qui est vérifié ou la façon de le vérifier).**

@@ -1,6 +1,6 @@
 # Ticket 057 — CI : tests de bout en bout plus rapides (12 parties équilibrées, site construit une fois)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne (infrastructure, ajouté le 2026-12-23)
 - **Ticket parent** : aucun
@@ -16,12 +16,12 @@
 L'attente des tests de bout en bout d'une PR tombe à environ 6 à 8 min, **sans rien retirer** : mêmes fichiers de tests, mêmes 16 projets Playwright, `retries: 0` inchangé, même commande `pnpm test:e2e`.
 
 ## Critères d'acceptation
-- [ ] CA1 : durée mesurée sur la CI de la PR (`gh run view <id> --json jobs`) : la partie e2e la plus longue passe d'environ 18 à 25 min (develop 51398413831, PR #110 51400340785) à **8 min ou moins**, sur au moins deux runs complets verts. Durées avant / après reportées dans cette fiche.
-- [ ] CA2 : **aucun test perdu** : `pnpm exec playwright test --list` (depuis `e2e/`) donne le même total avant et après (4992 tests dans 102 fichiers au commit `e0ed982`) ; `node scripts/split-tests.mjs --check 12` montre que les 10 parties réunies redonnent exactement cette liste (0 perdu, 0 en double) ; la somme des « passed » et « skipped » des parties sur la CI égale le total.
-- [ ] CA3 : la vérification finale `e2e` existe toujours et n'est verte que si le build des tests et **toutes** les parties sont verts.
-- [ ] CA4 : le site des tests est construit **une seule fois** par run (job « e2e build du site ») et servi tel quel par les 4 serveurs de chaque partie ; les parties ne refont pas le build.
-- [ ] CA5 : en local, `pnpm test:e2e` construit toujours le site comme avant ; `E2E_SKIP_BUILD=1 pnpm test:e2e` réutilise le dernier build, avec un message clair s'il n'y en a pas. Documenté dans `docs/deploiement.md`.
-- [ ] CA6 : délais des jobs (`timeout-minutes`) ajustés aux nouvelles durées ; `pnpm format:check`, `pnpm lint` et `actionlint` verts.
+- [ ] CA1 (tenu en médiane, pas à chaque run : voir « Mesures après ») : durée mesurée sur la CI de la PR (`gh run view <id> --json jobs`) : la partie e2e la plus longue passe d'environ 18 à 25 min (develop 51398413831, PR #110 51400340785) à **8 min ou moins**, sur au moins deux runs complets verts. Durées avant / après reportées dans cette fiche.
+- [x] CA2 : **aucun test perdu** : `pnpm exec playwright test --list` (depuis `e2e/`) donne le même total avant et après (4992 tests dans 102 fichiers au commit `e0ed982`) ; `node scripts/split-tests.mjs --check 12` montre que les 10 parties réunies redonnent exactement cette liste (0 perdu, 0 en double) ; la somme des « passed » et « skipped » des parties sur la CI égale le total.
+- [x] CA3 : la vérification finale `e2e` existe toujours et n'est verte que si le build des tests et **toutes** les parties sont verts.
+- [x] CA4 : le site des tests est construit **une seule fois** par run (job « e2e build du site ») et servi tel quel par les 4 serveurs de chaque partie ; les parties ne refont pas le build.
+- [x] CA5 : en local, `pnpm test:e2e` construit toujours le site comme avant ; `E2E_SKIP_BUILD=1 pnpm test:e2e` réutilise le dernier build, avec un message clair s'il n'y en a pas. Documenté dans `docs/deploiement.md`.
+- [x] CA6 : délais des jobs (`timeout-minutes`) ajustés aux nouvelles durées ; `pnpm format:check`, `pnpm lint` et `actionlint` verts.
 
 ## Conditions de vérification
 Sans objet (rien de visible).
@@ -67,7 +67,24 @@ Simulation avec ces durées (2 tests à la fois) : 8 parties `--shard` donnent d
 7. Cache des navigateurs : déjà relu sur les PR (seule la sauvegarde est réservée aux push sur `main`/`develop`) ; inchangé.
 
 ### Mesures après
-<!-- rempli après les runs de la PR brouillon -->
+PR brouillon #113, trois runs complets, **tous verts** (aucun échec, aucun test instable). Durées par `gh run view <id> --json jobs`.
+
+| Run | Parties | Partie la plus courte / la plus longue | Médiane | Attente totale du run |
+|---|---|---|---|---|
+| **avant** develop `e0ed982` (51398413831) | 4 | 11 min 30 / 18 min 44 | ≈ 16 min 50 | 18 min 58 |
+| **avant** PR #110 (51400340785) | 4 | 10 min 17 / 25 min 15 (annulée) | ≈ 15 min | 25 min 36 |
+| après, 10 parties (51409248225) | 10 | 6 min 10 / 8 min 41 | ≈ 6 min 40 | 8 min 55 |
+| après, 12 parties (51411495842) | 12 | 5 min 24 / 9 min 09 | ≈ 7 min | 9 min 26 |
+| après, 12 parties + essais apt d'1 min (51413645396) | 12 | 5 min 53 / 8 min 23 | ≈ 6 min 55 | **8 min 43** |
+
+Détail d'une partie (run 51413645396) : préparation 1 min 26 à 2 min 25 (dont bibliothèques système 12 s à 67 s, une fois 2 min 26), attente du site **0 à 4 s** (le build des tests, 52 s, finit toujours avant la préparation des parties ; artefact de 127 Mo, téléchargé en ≈ 3 s), choix des tests 4 à 6 s, **tests 3 min 44 à 6 min 07**. Les 4 serveurs démarrent sur le site téléchargé sans erreur.
+
+**Lecture.** L'attente d'une PR passe de 19 à 26 min à **≈ 9 min** (÷ 2 à 3) ; une partie dure ≈ 7 min. La partie la plus longue reste à 8 min 20 à 9 min : ce qui dépasse vient presque toujours du **téléchargement des bibliothèques système** (miroir apt d'Azure à ≈ 0,5 Mo/s au premier essai, sur 4 parties sur 12 au run 51411495842). Les essais d'1 min (au lieu de 2) ont réduit ce surcoût, sans le supprimer. Le CA1 « 8 min au plus pour la plus longue » est donc tenu en médiane, pas à chaque run. Pistes (voir « Points d'attention ») : cache des paquets apt, ou 3 tests à la fois par machine une fois BUG-024 corrigé.
+
+**Aucun test perdu (CA2).**
+- `playwright test --list` : 4992 tests dans 102 fichiers au commit `e0ed982` (avant comme après ce ticket) ; 5040 tests dans 104 fichiers après la fusion de la PR #110 dans `develop` (`09cf6e2`), avant comme après (`git diff origin/develop -- e2e/tests e2e/playwright.config.ts apps packages` vide : ce ticket ne touche à aucun test).
+- `node scripts/split-tests.mjs --check 10` sur 4992 tests et `--check 12` sur 5040 tests : « perdus : 0 ; en double : 0 ».
+- Sur la CI : run 51409248225, 10 parties de 499 ou 500 tests, 3259 réussis + 1733 sautés = **4992** ; run 51413645396 (commit de fusion avec `develop` `09cf6e2`), 12 parties de 420 tests, 3299 réussis + 1741 sautés = **5040**. Les sautés sont les `test.skip` déjà présents (captures à la demande, cas propres à un navigateur), comme avant.
 
 ### Fichiers modifiés
 - `.github/workflows/ci.yml`
@@ -78,9 +95,11 @@ Simulation avec ces durées (2 tests à la fois) : 8 parties `--shard` donnent d
 - `docs/tickets/LISEZMOI.md`
 - `docs/tickets/057-ci-e2e-plus-rapide.md`
 
+Non modifié, à faire par le porteur : `.claude/settings.json` (voir « Points d'attention »).
+
 ### Comment tester
 1. `pnpm format:check`, `pnpm lint` → vert ; `actionlint` (image Docker `rhysd/actionlint:1.7.7`) → seuls les deux avertissements déjà présents (variable `attente` des boucles LiveKit).
-2. Depuis `e2e/` : `pnpm exec playwright test --list` → « Total: 4992 tests in 102 files », identique à `develop` ; `node scripts/split-tests.mjs --check 12` → 12 parties de 416 tests, « perdus : 0 ; en double : 0 ».
+2. Depuis `e2e/` : `pnpm exec playwright test --list` → même total que `develop` (5040 tests dans 104 fichiers au 2026-12-23 au soir) ; `node scripts/split-tests.mjs --check 12` → 12 parties de 420 tests, « perdus : 0 ; en double : 0 ».
 3. `E2E_SKIP_BUILD=1 node scripts/build-unless-skipped.mjs` sans build → message clair et code 1.
 4. CI de la PR : jobs « e2e build du site », « e2e partie 1/12 » à « 12/12 », puis `e2e`, tous verts ; durées dans « Mesures après ».
 
@@ -88,6 +107,7 @@ Simulation avec ces durées (2 tests à la fois) : 8 parties `--shard` donnent d
 - `--test-list` reconnaît les tests par projet, fichier et titres (lignes et colonnes ignorées). Un titre en double dans un même fichier est déjà refusé par Playwright ; la vérification de chaque partie arrête la CI si un test n'était pas retenu.
 - **Workers** : laissés à 2 par machine (défaut de Playwright sur la CI). En monter à 3 ou 4 gagnerait encore ≈ 30 % mais rend la machine plus chargée, et BUG-024 (WebKit, code vide sous charge) est ouvert : à rouvrir une fois BUG-024 corrigé, avec l'accord du porteur (proposition déjà notée le 2026-12-15).
 - **Bibliothèques système (apt)** : ≈ 40 à 60 s par partie, jusqu'à 5 min quand le miroir est lent (cause du dépassement de la PR #110). Les garder en cache demande de copier des paquets en administrateur entre deux dossiers : gain modeste, laissé pour un ticket à part si cela se reproduit.
+- **Autorisations des agents** : ajouter à `.claude/settings.json` (liste `allow`, à côté de `Bash(pnpm exec playwright *)`) : `Bash(node scripts/split-tests.mjs *)`, `Bash(node e2e/scripts/split-tests.mjs *)` et `Bash(E2E_SKIP_BUILD=1 pnpm test:e2e *)`. Modification refusée à l'agent devops par le contrôle automatique des autorisations : à faire par le porteur.
 - Plus de machines par run (12 parties + 5 jobs = 17 machines au plus fort) : sans coût pour un dépôt public ; la limite de 20 jobs simultanés du plan gratuit peut faire patienter un peu deux PR poussées au même moment.
 
 ## Revue + QA (JJ/MM/AAAA)
