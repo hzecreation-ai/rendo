@@ -15,6 +15,7 @@ import {
   uniqueMobile,
 } from "./helpers/database";
 import { readLoginCode, useOwnClientIp } from "./helpers/pro-login";
+import { enlargeFont, messageLayout, narrowProblems } from "./support/message-layout";
 import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
 
 // Ticket 027-d : C6 par e-mail (un seul formulaire visible, bascule sans rechargement, `?moyen=email`), C7 d'un compte
@@ -266,6 +267,27 @@ test.describe("C6 par e-mail @client-account-on", () => {
       expect(await layoutProblems(page)).toEqual([]);
       await page.setViewportSize({ width: 1280, height: 800 });
       expect(await blockingAxeViolations(page)).toEqual([]);
+    });
+  }
+});
+
+// BUG-021 (règle du designer du 19/12/2026) : à 320 px avec la police à 200 %, l'encadré « envoi suspendu » de C6
+// garde chaque mot sur une seule ligne (marges plafonnées en px, icône au-dessus du texte).
+test.describe("BUG-021 : encadré « envoi suspendu » de C6 sur petit écran @client-account-on", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale}, 320 px à 200 % : aucun mot coupé, icône au-dessus`, async ({ page, baseURL }) => {
+      await useOwnClientIp(page);
+      if (locale === "ar") await useArabic(page, baseURL);
+      await page.setViewportSize({ width: 320, height: 640 });
+      const phone = uniqueMobile();
+      failWhatsAppSendsTo(phone, "RATE_LIMITED");
+      await page.goto(CLIENT_LOGIN_PATH);
+      await enlargeFont(page);
+      await requestWhatsAppCode(page, phone, TEXT[locale].sendWhatsApp);
+      const box = page.getByRole("alert").filter({ hasText: TEXT[locale].codesPaused });
+      await expect(box).toBeVisible();
+      expect(narrowProblems(await messageLayout(box))).toEqual([]);
+      expect(await layoutProblems(page)).toEqual([]);
     });
   }
 });

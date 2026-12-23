@@ -8,6 +8,7 @@ import {
 } from "./helpers/client-login";
 import { uniqueMobile } from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
+import { enlargeFont, messageLayout, narrowProblems, normalProblems } from "./support/message-layout";
 import { blockingAxeViolations, layoutProblems } from "./support/page-checks";
 
 // Ticket 027-f : numéro sans WhatsApp signalé après l'envoi du code. Meta accepte l'envoi (faux WhatsApp), puis un
@@ -32,6 +33,12 @@ const TEXTS = {
     notReceivedUseEmail: "لم يصلكم الرمز؟ تلقوه عبر البريد الإلكتروني",
     emailLabel: "بريدكم الإلكتروني",
   },
+} as const;
+
+/** Encadré « hors ligne » (`common.offline`). */
+const OFFLINE = {
+  fr: "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.",
+  ar: "يبدو أنكم غير متصلين بالإنترنت. تحققوا من الاتصال ثم أعيدوا المحاولة.",
 } as const;
 
 /** L'interrogation part toutes les 3 s : l'encadré doit paraître dans les 3 s qui suivent le statut, plus la marge. */
@@ -141,6 +148,63 @@ test.describe("027-f : numéro sans WhatsApp signalé après l'envoi @client-acc
       expect(await layoutProblems(page), locale).toEqual([]);
     }
   });
+});
+
+// BUG-021 (règle du designer du 19/12/2026) : à 320 px avec la police à 200 %, aucun mot de l'encadré n'est coupé
+// (marges plafonnées en px, icône au-dessus du texte) ; avec la police normale, la disposition ne change pas.
+test.describe("BUG-021 : colonne de texte de l'encadré sur petit écran (C6) @client-account-on", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale}, 320 px à 200 % : encadré 4g, aucun mot coupé, icône au-dessus`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      const phone = await openCodeStep(page, locale, baseURL);
+      await enlargeFont(page);
+      await sendWhatsAppStatus(page.request, phone, "failed", 131026);
+      const box = page.locator("main").getByRole("alert").filter({ hasText: TEXTS[locale].noWhatsApp });
+      await expect(box).toBeVisible({ timeout: POLL_WAIT_MS });
+      const layout = await messageLayout(box);
+      expect(narrowProblems(layout)).toEqual([]);
+      // Marges de l'écran plafonnées : 20 px, comme avec la police normale.
+      expect(Math.round(layout.marginStart)).toBe(20);
+      expect(await layoutProblems(page)).toEqual([]);
+    });
+
+    test(`${locale}, 320 px à 200 % : encadré « hors ligne », aucun mot coupé`, async ({
+      page,
+      baseURL,
+      context,
+    }) => {
+      await useOwnClientIp(page);
+      if (locale === "ar") {
+        await context.addCookies([{ name: "NEXT_LOCALE", value: "ar", url: baseURL ?? "" }]);
+      }
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(CLIENT_LOGIN_PATH);
+      await expect(page.getByRole("button", { name: TEXTS[locale].send })).toBeVisible();
+      await enlargeFont(page);
+      await context.setOffline(true);
+      const box = page.locator("main").getByRole("status").filter({ hasText: OFFLINE[locale] });
+      await expect(box).toBeVisible();
+      expect(narrowProblems(await messageLayout(box))).toEqual([]);
+      await context.setOffline(false);
+    });
+
+    for (const width of [320, 360]) {
+      test(`${locale}, ${width} px, police normale : encadré 4g inchangé (icône à côté, 20 / 14 / 10 px)`, async ({
+        page,
+        baseURL,
+      }) => {
+        await page.setViewportSize({ width, height: 740 });
+        const phone = await openCodeStep(page, locale, baseURL);
+        await sendWhatsAppStatus(page.request, phone, "failed", 131026);
+        const box = page.locator("main").getByRole("alert").filter({ hasText: TEXTS[locale].noWhatsApp });
+        await expect(box).toBeVisible({ timeout: POLL_WAIT_MS });
+        expect(normalProblems(await messageLayout(box), 20)).toEqual([]);
+      });
+    }
+  }
 });
 
 test.describe("027-f, sans JavaScript @client-account-on", () => {

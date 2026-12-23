@@ -5,6 +5,7 @@ import { readWhatsAppCode, whatsAppMessagesTo } from "./helpers/client-login";
 import { fillCodesCap } from "./helpers/codes-cap";
 import { createProfessionalProfile, readJson, runSql, uniqueMobile } from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
+import { enlargeFont, messageLayout, narrowProblems, normalProblems } from "./support/message-layout";
 
 // Ticket 040-a : le numéro du professionnel est prouvé par un code WhatsApp sur P2 (interrupteur
 // `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : troisième serveur, tests `@pro-whatsapp-on` ; plafond général atteint :
@@ -204,6 +205,37 @@ test.describe("P2, codes suspendus par le plafond général @pro-codes-paused", 
       await page.getByRole("link", { name: texts.continue }).click();
       await expect(page).toHaveURL(/\/pro\/creneaux$/);
     });
+  }
+});
+
+// BUG-021 (règle du designer du 19/12/2026) : encadré « codes suspendus » de P2. À 320 px avec la police à 200 %,
+// aucun mot coupé (marges plafonnées en px, icône au-dessus) ; avec la police normale, disposition inchangée.
+test.describe("BUG-021 : encadré « codes suspendus » de P2 sur petit écran @pro-codes-paused", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    for (const [width, isLarge] of [
+      [320, true],
+      [360, false],
+    ] as const) {
+      test(`${locale}, ${width} px, police ${isLarge ? "à 200 %" : "normale"}`, async ({ page, baseURL }) => {
+        fillCodesCap();
+        await page.setViewportSize({ width, height: 740 });
+        await signIn(page);
+        await useLocale(page, locale, baseURL);
+        await page.reload();
+        if (isLarge) await enlargeFont(page);
+        await fillFirstStep(page, locale, typed(uniqueMobile()));
+        const notice = page.getByRole("status").filter({ hasText: TEXTS[locale].paused });
+        await expect(notice).toBeFocused();
+        const layout = await messageLayout(notice);
+        if (isLarge) {
+          expect(narrowProblems(layout)).toEqual([]);
+          expect(Math.round(layout.marginStart)).toBe(16);
+          expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+        } else {
+          expect(normalProblems(layout, 16)).toEqual([]);
+        }
+      });
+    }
   }
 });
 

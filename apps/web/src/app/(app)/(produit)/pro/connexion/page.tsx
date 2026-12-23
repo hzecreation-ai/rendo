@@ -177,7 +177,7 @@ export default async function ProLoginPage({
           <p className="max-w-[36ch] text-text-muted">{t("sideText")}</p>
         </div>
       </header>
-      <main className="flex flex-1 flex-col gap-8 bg-surface px-5 pt-6 pb-8 min-[56em]:px-14 min-[56em]:pt-12">
+      <main className="flex flex-1 flex-col gap-8 bg-surface px-[min(1.25rem,20px)] pt-6 pb-8 min-[56em]:px-14 min-[56em]:pt-12">
         {isWhatsAppVisible ? (
           <ProLoginMethods
             initialMethod={initialMethod}
