@@ -1,0 +1,104 @@
+# Ticket 056 — « Numéro sans WhatsApp » signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur le formulaire commun
+
+- **Statut** : à faire
+- **Taille** : S (deux parties indépendantes, A et B ; si le développeur juge l'ensemble au-delà de S, découper en 056-a et 056-b sans rien changer d'autre)
+- **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
+- **Ticket parent** : aucun (suites notées à la fin de l'étape 9 : fiches 027-f, 040-c et 055)
+- **Dépendances** : 027-f, 040-a, 040-b, 040-c et 055, tous fusionnés dans `develop`. Aucune maquette nouvelle : les écrans gardent celles déjà validées (C6, C7, P2 « code » et « adresse », P9 « Connexion par WhatsApp »).
+- **Besoins** : décision 17.7 (ni mot de passe ni SMS) ; trois règles de conception (`CLAUDE.md`) ; fiche 027-f (CA3, CA7) ; fiche 055 (point d'attention « raccord à prévoir après la fusion du 040-b ») ; BUG-020 (taille et espacement des chiffres du code)
+- **Recette PO** : requise, sur dossier (captures) : encadré « numéro sans WhatsApp » après coup sur trois écrans de plus ; espacement des chiffres du code changé sur deux écrans
+- **Branche** : `feature/056-suivi-envoi-code-et-code-email-p2`
+
+## Besoin (porteur)
+« Ni mot de passe ni SMS » (décision 17.7) : un professionnel ou un client qui tape un numéro sans WhatsApp doit le savoir vite, au lieu d'attendre un code qui n'arrivera jamais. Le même geste (saisir un code reçu) doit se comporter et s'afficher de la même façon sur tous les écrans.
+
+## Objectif
+**A.** Sur P2 (preuve du numéro à l'inscription), P9 (« Connexion par WhatsApp », changer de numéro) et C7 (« Ajouter votre numéro »), quand Meta signale après coup que le code n'a pas pu être remis, l'écran du code l'affiche, comme sur C6 et P1 depuis les tickets 027-f et 040-b.
+**B.** Le second temps « code e-mail » de P2 (ticket 040-b) n'est plus une copie : il repose sur le formulaire commun « adresse puis code e-mail » du ticket 055 ; les chiffres du code ont le même espacement partout.
+
+## Constat dans le code (`develop` du 2026-12-23)
+**A. Suivi de l'envoi (`checkDelivery`, ticket 027-f).** Le composant commun `WhatsAppCodeForm` / `WhatsAppCodeFormView` (`apps/web/src/auth-code/whatsapp-code-form.tsx`) ne demande l'état de l'envoi (toutes les 3 s pendant 30 s, `useDeliveryError`) que si l'écran lui passe une action `checkDelivery` **et** si l'état porte un `deliveryId`.
+
+| Écran | Composant | `checkDelivery` passé | `deliveryId` dans l'état | Résultat aujourd'hui |
+|---|---|---|---|---|
+| C6, code WhatsApp (027-a, 027-f) | `WhatsAppCodeForm` (`connexion/client-login-methods.tsx`) | oui, `clientLoginDeliveryAction` (relit `CLIENT_ACCOUNT_VISIBLE`) | oui | encadré 4g après coup ✅ |
+| P1, code WhatsApp (040-b) | `WhatsAppCodeForm` (`pro/connexion/pro-login-methods.tsx`) | oui, `proLoginDeliveryAction` (relit `PRO_WHATSAPP_LOGIN_VISIBLE`) | oui | encadré 4g après coup ✅ |
+| **P2**, preuve du numéro (040-a) | `WhatsAppCodeFormView` (`pro/(espace)/profil/profile-form.tsx`) | **non** | **non au premier envoi** : `saveAndSendCode` (`apps/web/src/pro-profile/phone-proof-flow.ts`) reçoit `sent.deliveryId` d'`attachProvenPhone` mais construit l'état du code sans lui ; seul « Recevoir un nouveau code » (passage par `runCodeStep` et `attachProvenPhoneDriver`) le porte | rien après coup ❌ |
+| **P9**, changer de numéro (040-c) | `WhatsAppCodeForm` (`reglages/whatsapp/whatsapp-login-panel.tsx`) | **non** | oui (`changeProPhoneAction` → `attachProvenPhoneDriver`) | rien après coup ❌ (noté dans la fiche 040-c) |
+| **C7**, ajouter son numéro (027-d) | `WhatsAppCodeForm` (`mes-rendez-vous/ajouter-numero/page.tsx`) | **non** | oui (`attachProvenPhoneDriver`) | rien après coup ❌ (noté dans la fiche 027-d) |
+
+Ce qui marche déjà partout (rien à faire) : le refus immédiat de Meta (027-a) et la règle « Recevoir un nouveau code » après un échec 131026 de moins de 24 h (027-f, CA4), qui passe par `attachProvenPhone` (`isLastCodeNotOnWhatsApp`) pour P2, P9 et C7. Les trois écrans ont déjà leur texte d'encadré sans e-mail : `authCode.error.noWhatsAppNoAlt`.
+
+**B. Code e-mail de P2.** `pro/(espace)/profil/email-code-step.tsx` (040-b, `EmailCodeStep`) est une troisième copie du second temps « code e-mail » (titre, adresse rappelée, champ, « Continuer », « Recevoir un nouveau code », « Changer d'adresse e-mail », double appui, hors ligne, focus). Il reçoit l'état, `formAction` et `isPending` de tout l'écran P2, ce que `EmailCodeForm` (055) ne permet pas : celui-ci appelle lui-même `useActionState`. Le champ du code diffère aussi : P2 (comme P1, C6 WhatsApp, P9 et C7 numéro) utilise `CodeField`, espacement `tracking-[0.3em]` ; `EmailCodeForm` (C6 e-mail, C7 adresse) a son propre `TextField` avec `tracking-[min(0.3em,1.5vw)]`.
+
+## Critères d'acceptation
+
+### A. Numéro sans WhatsApp signalé après coup
+- [ ] CA1 — **P2** : au second temps de la preuve du numéro, avec JavaScript, l'écran demande l'état de l'envoi exactement comme C6 (toutes les 3 s, 30 s au plus, arrêt dès remis, lu, échec ou inconnu ; hors ligne : arrêt sans message). Échec 131026 → encadré `authCode.error.noWhatsAppNoAlt` ; autre échec → `authCode.error.sendFailed`. Vaut **dès le premier envoi** : `saveAndSendCode` garde le `deliveryId` rendu par `attachProvenPhone` dans l'état du code (aujourd'hui perdu).
+- [ ] CA2 — **P9**, sous-écran « Connexion par WhatsApp », second temps (code reçu sur le nouveau numéro) : même comportement, mêmes encadrés (`noWhatsAppNoAlt`, `sendFailed`). Le numéro actuel du professionnel ne change pas tant que le code n'est pas bon (inchangé).
+- [ ] CA3 — **C7**, sous-écran « Ajouter votre numéro » : même comportement, mêmes encadrés (`noWhatsAppNoAlt`, `sendFailed`).
+- [ ] CA4 — **Une action d'état par écran**, sur le modèle de `clientLoginDeliveryAction` et `proLoginDeliveryAction` (même lecture `readWhatsAppCodeDelivery`, identifiant vérifié par `isAuthCodeDeliveryId`, réponse limitée à l'un des cinq états, jamais de numéro ni d'identifiant de Meta). Chacune relit l'interrupteur de son écran : `PRO_WHATSAPP_LOGIN_VISIBLE` pour P2 et P9, `CLIENT_ACCOUNT_VISIBLE` pour C7 (éteint → introuvable) ; et exige la session que demande déjà l'écran (professionnel connecté pour P2 et P9, compte client connecté pour C7). Pas de copie de la logique de lecture : une fonction commune si les trois actions et les deux existantes se ressemblent ligne pour ligne.
+- [ ] CA5 — **Rien d'autre ne change** sur ces écrans : textes, ordre des éléments, focus, sans JavaScript (aucune demande d'état ; la règle 027-f CA4 de « Recevoir un nouveau code » reste la sortie), interrupteurs éteints (écrans comme aujourd'hui). Un seul encadré à la fois : la dernière réponse du serveur l'emporte sur l'état demandé après coup (règle du composant commun).
+
+### B. Code e-mail de P2 sur le formulaire commun
+- [ ] CA6 — **Une seule vue du second temps « code e-mail »** : `EmailCodeForm` (055) est séparé en un formulaire qui garde `useActionState` (C6, C7, comme aujourd'hui) et une vue sans action propre (état, `formAction`, `isPending` reçus en props), sur le modèle de `WhatsAppCodeForm` / `WhatsAppCodeFormView`. P2 affiche cette vue au second temps « adresse e-mail ». `email-code-step.tsx` est supprimé ; plus aucune copie de la logique double appui, hors ligne, focus.
+- [ ] CA7 — **P2 garde son comportement** (040-b) : titre `h1` `authCode.confirmEmailTitle` qui reçoit le focus à l'arrivée ; adresse rappelée de gauche à droite ; « Continuer » avec `authCode.checking` pendant la vérification ; nom et métier gardés en champs cachés jusqu'au bon code (décision de l'architecte du 2026-12-19, point 1 a) ; « Changer d'adresse e-mail » revient au premier temps de P2 ; « Étape 1 sur 2 » reste affiché ; coupure du réseau pendant un envoi (BUG-011) traitée par l'action de tout l'écran, comme aujourd'hui ; marche sans JavaScript. Mêmes clés, aucun texte nouveau.
+- [ ] CA8 — **Liste des erreurs en encadré typée** (point mineur de la revue du 055) : la liste commune n'est plus un `readonly string[]` ; une erreur d'encadré propre à un écran, oubliée dans la liste, est refusée par le compilateur.
+- [ ] CA9 — **Espacement des chiffres du code : une seule forme, celle de `CodeField`** (décision du PO du 2026-12-23 ci-dessous). Le champ du code du formulaire commun utilise `CodeField` (`apps/web/src/auth-code/code-field.tsx`, `CODE_INPUT_CLASS_NAME`) au lieu de son propre `TextField` ; plus aucune autre classe d'espacement des chiffres dans `apps/web`. Effet visible, et seulement celui-là : sur C6 (code e-mail) et C7 (« Ajouter votre adresse e-mail »), à police normale et sur un écran de moins de 480 px de large, l'espacement revient à celui de la maquette (environ 7,2 px au lieu de 4,8 px à 320 px). Rien ne change sur ordinateur, ni sur P1, P2, P9, C6 WhatsApp et C7 numéro.
+
+### Pour les deux parties
+- [ ] CA10 — Tests : unitaires (P2 : `deliveryId` gardé au premier envoi ; actions d'état : interrupteur éteint, identifiant mal formé → `UNKNOWN`) ; Playwright Chromium et WebKit, `fr` et `ar`, avec le faux webhook signé du 027-f (`sendWhatsAppStatus`) : encadré après coup sur P2, P9 et C7 ; P2 « adresse » de bout en bout (code faux, nouveau code, changer d'adresse, bon code → P3, sans JavaScript) ; 6 chiffres entiers à 320 px avec la police à 200 % sur C6 e-mail, C7 adresse et P2 adresse ; axe. Tests existants verts sans changer leurs attentes, sauf celles qui vérifient la classe d'espacement (`code-field.test.tsx` et équivalents). Suite complète verte.
+- [ ] CA11 — Captures avant/après validées par le porteur : P2 « code WhatsApp » avec l'encadré après coup, P9 et C7 idem (fr et ar, téléphone) ; P2 « code e-mail », C6 code e-mail et C7 code d'adresse (fr et ar, téléphone à 320 px police normale, 320 px à 200 %, ordinateur). Toute autre différence visible est signalée au PO avant la PR.
+
+## Conditions de vérification
+- [ ] Thème clair et thème sombre (thème sombre hors V1)
+- [x] Identité du produit pour C6 et C7 ; trois thèmes pour P2 et P9 (captures réparties)
+- [x] Police agrandie (taille de texte maximale du système) : 320 px à 200 %
+- [x] Petit écran (et grand écran)
+- [x] Hors ligne / réseau lent : l'interrogation s'arrête sans message si le réseau coupe ; double appui → un seul code
+- [x] États vide, chargement, erreur
+- [ ] Valeurs extrêmes (sans objet : aucun champ nouveau)
+- [x] Conditions d'usage réelles du `CLAUDE.md` : professionnel sur ordinateur qui lit le code sur son téléphone ; client sur téléphone qui passe à WhatsApp ou à sa messagerie puis revient
+- [x] Français et arabe (droite à gauche ; numéro, adresse et code de gauche à droite)
+- [x] Clavier et lecteur d'écran (accessibilité de niveau courant) : l'encadré après coup est annoncé comme sur C6
+
+## Textes exacts
+Aucun texte nouveau. Clés reprises telles quelles :
+
+| Clé | Écrans | Relu PO |
+|---|---|---|
+| `authCode.error.noWhatsAppNoAlt` *(encadré 4g après coup ; texte existant : « Ce numéro ne semble pas avoir WhatsApp. Vérifiez-le, ou indiquez-en un autre. »)* | P2, P9, C7 (déjà branché pour le refus immédiat) | ☑ 2026-12-23 (juste aussi pour le cas après coup : ces écrans n'offrent pas l'e-mail, l'adresse du professionnel étant déjà prouvée ou le client étant déjà connecté ; « Changer de numéro » est sous l'encadré) |
+| `authCode.error.sendFailed` *(4h, autre échec après coup)* | P2, P9, C7 | ☑ (027-a) |
+| Second temps e-mail de P2 : `authCode.confirmEmailTitle`, `sentToEmail`, `hintEmail`, `label`, `checking`, `resend`, `resent`, `changeEmail`, erreurs du code | P2 | ☑ (040-b), inchangés |
+
+## Hors périmètre
+- Proposer l'e-mail depuis l'encadré sur P2, P9 ou C7 : non (le professionnel a déjà son adresse ; le client de C7 est déjà connecté).
+- SMS (jamais, décision 17.7).
+- Le formulaire e-mail de P1 (`pro/connexion/login-form.tsx`, ticket 008) et sa copie de `subscribeToNetwork` : non touchés (P1 utilise déjà `CodeField`).
+- Le test « double appui » de C6 e-mail (`dblclick`, point mineur de la revue du 055) : à reprendre seulement s'il casse.
+- Ne pas faire en même temps que 027-g ou 027-z (C6 et C7), ni qu'un ticket qui touche P2 ou P9.
+
+## Questions au porteur
+Aucune.
+
+## Décisions
+- 2026-12-23, PO : ticket créé pour deux suites notées à la fin de l'étape 9 (fiches 027-d, 027-f CA7, 040-c, 055). Partie A : le suivi de l'envoi existe déjà sur C6 et P1 ; il manque sur P2, P9 et C7, alors que ce sont justement des écrans où l'on tape un numéro pour la première fois. Partie B : la fiche 055 demandait ce raccord pour qu'un même geste ne se comporte pas différemment selon l'écran.
+- 2026-12-23, PO : **espacement des chiffres du code = celui de `CodeField`** (`tracking-[0.3em]`, avec la taille des chiffres bornée par `text-[min(1.5em,8.5vw)]`), **et non la forme du 055** (`tracking-[min(0.3em,1.5vw)]`). Raison : la revue + QA du BUG-020 (19/12/2026) a mesuré que la borne `1.5vw` réduit l'espacement sur téléphone **même à police normale** (4,8 px à 320 px, 5,4 px à 360 px, 6,2 px à 412 px, au lieu de 7,2 px), contrairement à la maquette (`letter-spacing: .3em`) ; avec `0.3em`, l'espacement suit la taille déjà bornée et les 6 chiffres tiennent à 320 px avec la police à 200 % (8,2 px, aucun débordement, tests « 320 px » de P1 et C6 verts). C'est aussi déjà la forme de cinq écrans sur sept (P1, C6 WhatsApp, C7 numéro, P2, P9). La forme du 055 est une reprise de l'ancien style de C6, corrigé depuis dans `CodeField`. Conséquence : C6 e-mail et C7 adresse changent légèrement sur téléphone (CA9, captures au porteur).
+- 2026-12-23, PO : `authCode.error.noWhatsAppNoAlt` est gardé tel quel pour le cas après coup sur P2, P9 et C7 (voir « Textes exacts »).
+
+## Réalisation (développeur, JJ/MM/AAAA)
+
+### Fichiers modifiés
+
+### Comment tester
+1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
+2. Test ciblé :
+3. Sur l'appareil de test :
+
+### Points d'attention pour la revue
+
+## Revue + QA (JJ/MM/AAAA)
+
+## Recette PO (JJ/MM/AAAA)
+
+## PR
