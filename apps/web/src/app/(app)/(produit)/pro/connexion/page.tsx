@@ -17,6 +17,7 @@ import {
 } from "../../../../../auth/pro-return-path";
 import { getSessionUser } from "../../../../../auth/server";
 import { GoogleContinueForm } from "../../../../../components/google-continue-form";
+import { isolateName } from "../../../../../components/ui/isolated-name";
 import { LanguageSwitcher } from "../../../../../components/ui/language-switcher";
 import { Message } from "../../../../../components/ui/message";
 import { INSTALLABLE_APP_METADATA } from "../../../../../installable/web-manifest";
@@ -182,7 +183,7 @@ export default async function ProLoginPage({
             ? tAccount("deletionInProgress")
             : // Adresse non confirmée par Google : cas rare, même message côté professionnel (décision du PO du
               // 2026-12-23).
-              t("error.googleCancelled")}
+              isolateName(t("error.googleCancelled"))}
         </Message>
       ) : null}
       <GoogleContinueForm

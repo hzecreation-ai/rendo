@@ -1,4 +1,5 @@
 import { safeReturnPath } from "../i18n/return-path";
+import type { GoogleSignInTarget } from "./google";
 import { CLIENT_HOME_PATH, CLIENT_LOGIN_PATH } from "./paths";
 
 /**
@@ -30,6 +31,18 @@ export function clientLoginPathWithReturn(returnPath: unknown): string {
 /** Page d'arrivée du client connecté : l'adresse de retour acceptée, sinon C7. */
 export function clientArrivalPath(returnPath: unknown): string {
   return safeClientReturnPath(returnPath) ?? CLIENT_HOME_PATH;
+}
+
+/**
+ * Adresses de « Continuer avec Google » sur C6 (ticket 027-g, CA4 ; réponse de l'architecte du 2026-12-23, question 1),
+ * calculées côté serveur : arrivée sur C7 (ou l'adresse `retour` si elle est une page du client), jamais dans
+ * l'espace du professionnel, même pour un compte qui en a un ; échec sur C6, formulaire WhatsApp, retour gardé.
+ */
+export function clientGoogleSignInTarget(returnPath: unknown): GoogleSignInTarget {
+  return {
+    callbackURL: clientArrivalPath(returnPath),
+    errorCallbackURL: clientLoginMethodPath("whatsapp", returnPath),
+  };
 }
 
 /**

@@ -20,7 +20,13 @@ import {
 } from "../../../../auth-code/whatsapp-code-flow";
 import { checkWhatsAppCodeDelivery } from "../../../../auth-code/whatsapp-code-delivery-check";
 import { createWhatsAppCodeServices } from "../../../../auth-code/whatsapp-code-services";
-import { CLIENT_RETURN_PARAM, clientArrivalPath } from "../../../../auth/client-return-path";
+import {
+  CLIENT_RETURN_PARAM,
+  clientArrivalPath,
+  clientGoogleSignInTarget,
+} from "../../../../auth/client-return-path";
+import { isClientGoogleLoginVisible } from "../../../../auth/google";
+import { googleSignInDestination } from "../../../../auth/google-sign-in";
 import {
   LOGIN_EMAIL_INPUT_MAX_LENGTH,
   type LoginFormState,
@@ -129,4 +135,17 @@ export async function clientEmailLoginAction(
  */
 export async function clientLoginDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
   return checkWhatsAppCodeDelivery(deliveryId, { isScreenVisible: isClientAccountVisible() });
+}
+
+/**
+ * « Continuer avec Google » sur C6 (ticket 027-g) : même fournisseur et même route de retour que P1 (ticket 013) ;
+ * seules les adresses changent, calculées ici, côté serveur : arrivée sur C7 (ou l'adresse `retour` si elle est une page
+ * du client), échec sur C6. Introuvable sans les clés Google ou avec `CLIENT_ACCOUNT_VISIBLE` éteint (aucun bouton n'y
+ * mène). Marche sans JavaScript (formulaire envoyé au serveur, puis redirection).
+ */
+export async function clientGoogleSignInAction(formData: FormData): Promise<void> {
+  if (!isClientGoogleLoginVisible(process.env)) notFound();
+  redirect(
+    await googleSignInDestination(getAuth(), clientGoogleSignInTarget(formData.get(CLIENT_RETURN_PARAM))),
+  );
 }

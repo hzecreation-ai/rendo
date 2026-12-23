@@ -3,6 +3,7 @@
 import { type FormEvent, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { Spinner } from "./ui/button";
+import { isolateName } from "./ui/isolated-name";
 
 /**
  * Logo « G » de Google, dans ses quatre couleurs officielles (`styles/themes/google.css`), jamais changées ni
@@ -39,13 +40,19 @@ const BUTTON_CLASSES = [
   "[overflow-wrap:anywhere] cursor-pointer aria-busy:cursor-progress",
 ].join(" ");
 
-function GoogleButton({ label }: { label: string }) {
+function GoogleButton({ label, describedBy }: { label: string; describedBy?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" aria-busy={pending || undefined} className={BUTTON_CLASSES}>
+    <button
+      type="submit"
+      aria-busy={pending || undefined}
+      aria-describedby={describedBy}
+      className={BUTTON_CLASSES}
+    >
       {/* En cours : le rond remplace le logo, le libellé reste (le départ vers Google est presque immédiat). */}
       {pending ? <Spinner /> : <GoogleLogo />}
-      <span>{label}</span>
+      {/* « Google » isolé dans le libellé arabe (maquette C6, partie 12.3). */}
+      <span>{isolateName(label)}</span>
     </button>
   );
 }
@@ -57,16 +64,19 @@ function GoogleButton({ label }: { label: string }) {
  *
  * `action` : action serveur de l'écran, qui calcule elle-même l'adresse d'arrivée et celle de l'échec (rien de
  * propre à P1 ici) puis renvoie vers Google ; marche sans JavaScript. `hiddenFields` : ce que l'action relit et
- * contrôle (par ex. `retour`). Hors ligne ou départ déjà en cours : rien ne part (l'écran affiche déjà « hors ligne »).
+ * contrôle (par ex. `retour`). `describedBy` : identifiant de l'aide affichée sous le bouton (C6, ticket 027-g). Hors
+ * ligne ou départ déjà en cours : rien ne part (l'écran affiche déjà « hors ligne »).
  */
 export function GoogleContinueForm({
   action,
   label,
   hiddenFields = {},
+  describedBy,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   label: string;
   hiddenFields?: Record<string, string>;
+  describedBy?: string;
 }) {
   const isSubmittingRef = useRef(false);
 
@@ -87,7 +97,7 @@ export function GoogleContinueForm({
       {Object.entries(hiddenFields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <GoogleButton label={label} />
+      <GoogleButton label={label} describedBy={describedBy} />
     </form>
   );
 }

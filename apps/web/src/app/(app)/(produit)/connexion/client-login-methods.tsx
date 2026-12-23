@@ -39,10 +39,18 @@ export function ClientLoginMethods({
   initialPhone,
   methodPaths,
   hiddenFields,
+  headingNotice = null,
+  googleTrail = null,
 }: {
   initialMethod: ClientLoginMethod;
   /** Titre et phrase de C6, les mêmes pour les deux moyens. */
   heading: ReactNode;
+  /**
+   * Ticket 027-g : encadré d'un retour de Google en erreur, sous la phrase d'intro. Rendu **une seule fois** dans la
+   * page, avec le formulaire affiché à l'arrivée : il n'est pas recopié dans l'autre formulaire caché, pour qu'un
+   * lecteur d'écran ne l'annonce pas une seconde fois à la bascule.
+   */
+  headingNotice?: ReactNode;
   whatsAppLabels: WhatsAppCodeLabels;
   emailLabels: EmailCodeLabels<LoginError>;
   switchLabels: ClientLoginSwitchLabels;
@@ -50,6 +58,11 @@ export function ClientLoginMethods({
   /** Adresse de C6 pour chaque moyen (avec le retour accepté). */
   methodPaths: Record<ClientLoginMethod, string>;
   hiddenFields: Record<string, string>;
+  /**
+   * Ticket 027-g : bloc « Continuer avec Google » de chaque formulaire, sous son lien de bascule, au premier temps
+   * seulement (même place pour les deux ; l'aide n'est que sous celui de WhatsApp). Absent sans les clés Google.
+   */
+  googleTrail?: Record<ClientLoginMethod, ReactNode> | null;
 }) {
   const [method, setMethod] = useState(initialMethod);
   const [switchCount, setSwitchCount] = useState(0);
@@ -79,6 +92,16 @@ export function ClientLoginMethods({
     </MethodSwitch>
   );
 
+  const headingOf = (formMethod: ClientLoginMethod) =>
+    headingNotice && formMethod === initialMethod ? (
+      <>
+        {heading}
+        {headingNotice}
+      </>
+    ) : (
+      heading
+    );
+
   return (
     <>
       <div ref={whatsAppRef} hidden={method !== "whatsapp"}>
@@ -89,10 +112,11 @@ export function ClientLoginMethods({
           idPrefix="c6"
           initialPhone={initialPhone}
           hiddenFields={hiddenFields}
-          phoneStepHeading={heading}
+          phoneStepHeading={headingOf("whatsapp")}
           isHidden={method !== "whatsapp"}
           phoneStepFooter={toEmail(switchLabels.useEmail, <MailIcon className="size-[1.2em] flex-none" />)}
           codeStepFooter={toEmail(switchLabels.notReceivedUseEmail)}
+          phoneStepTrail={googleTrail?.whatsapp ?? null}
         />
       </div>
       <div ref={emailRef} hidden={method !== "email"}>
@@ -101,8 +125,9 @@ export function ClientLoginMethods({
           labels={emailLabels}
           idPrefix="c6"
           hiddenFields={hiddenFields}
-          emailStepHeading={heading}
+          emailStepHeading={headingOf("email")}
           isHidden={method !== "email"}
+          emailStepTrail={googleTrail?.email ?? null}
           emailStepFooter={
             <MethodSwitch
               href={methodPaths.whatsapp}

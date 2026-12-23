@@ -1,3 +1,4 @@
+import { isClientAccountVisible } from "../server/feature-flags";
 import { PRO_HOME_PATH } from "./paths";
 
 /**
@@ -22,6 +23,14 @@ export interface GoogleCredentials {
  */
 export function isGoogleLoginAvailable(env: Environment): boolean {
   return readGoogleCredentials(env) !== null;
+}
+
+/**
+ * Bloc « Continuer avec Google » de C6 (ticket 027-g, CA2) : seulement avec les clés Google **et** le compte client
+ * ouvert (`CLIENT_ACCOUNT_VISIBLE`). Sinon C6 reste comme au ticket 027-d, et son action répond « introuvable ».
+ */
+export function isClientGoogleLoginVisible(env: Environment): boolean {
+  return isGoogleLoginAvailable(env) && isClientAccountVisible(env);
 }
 
 /** Les deux clés de Google, ou `null` si l'une manque (espaces autour retirés : un copier-coller en ajoute). */

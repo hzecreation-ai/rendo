@@ -161,6 +161,11 @@ export interface WhatsAppCodeFormViewProps {
    * d'envoi passe à contour : Google reste le seul bouton mis en avant (maquette `p1-connexion-whatsapp.md`).
    */
   phoneStepLead?: ReactNode;
+  /**
+   * Ticket 027-g : bloc placé au premier temps **après** le formulaire du code, hors de lui (« ou » et « Continuer avec
+   * Google » de C6, qui a son propre formulaire). Absent au second temps : une seule action, entrer le code.
+   */
+  phoneStepTrail?: ReactNode;
   codeStepFooter?: ReactNode;
   codeTitleLevel?: 1 | 2;
   /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
@@ -192,6 +197,7 @@ export function WhatsAppCodeFormView({
   hiddenFields = {},
   phoneStepFooter = null,
   phoneStepLead = null,
+  phoneStepTrail = null,
   codeStepFooter = null,
   codeTitleLevel = 1,
   isHidden = false,
@@ -285,6 +291,9 @@ export function WhatsAppCodeFormView({
   const offlineMessage = isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>;
   // Ticket 013 : avec un bloc avant le champ, le titre et ce bloc sont hors du formulaire du code.
   const hasLead = state.step === "phone" && phoneStepLead !== null;
+  // Ticket 027-g : avec un bloc après le formulaire, ce bloc est hors du formulaire du code ; même enveloppe aux deux
+  // temps (le formulaire n'est pas recréé au passage au code), le bloc au premier seulement.
+  const hasTrail = phoneStepTrail !== null;
 
   const form = (
     <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
@@ -458,13 +467,18 @@ export function WhatsAppCodeFormView({
     </form>
   );
 
-  if (!hasLead) return form;
+  if (!hasLead && !hasTrail) return form;
   return (
     <div className="flex flex-col gap-5">
-      {phoneStepHeading}
-      {offlineMessage}
-      {phoneStepLead}
+      {hasLead ? (
+        <>
+          {phoneStepHeading}
+          {offlineMessage}
+          {phoneStepLead}
+        </>
+      ) : null}
       {form}
+      {state.step === "phone" ? phoneStepTrail : null}
     </div>
   );
 }

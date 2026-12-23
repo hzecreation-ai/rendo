@@ -5,6 +5,7 @@ import {
   GOOGLE_EMAIL_UNVERIFIED_CODE,
   googleLoginErrorOf,
   isGoogleCallbackRequest,
+  isClientGoogleLoginVisible,
   isGoogleLoginAvailable,
   keepsProviderName,
   readGoogleCredentials,
@@ -179,5 +180,25 @@ describe("message après un retour de Google en erreur (jamais le code brut)", (
       expect(googleLoginErrorOf(code, DELETION_IN_PROGRESS_CODE)).toBe("cancelled");
     }
     expect(googleLoginErrorOf(["access_denied", "x"], DELETION_IN_PROGRESS_CODE)).toBe("cancelled");
+  });
+});
+
+describe("bloc Google de C6 (ticket 027-g, CA2)", () => {
+  const keys = { GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" };
+
+  it("seulement avec les clés Google et le compte client ouvert", () => {
+    expect(isClientGoogleLoginVisible({ ...keys, CLIENT_ACCOUNT_VISIBLE: "true" })).toBe(true);
+    expect(isClientGoogleLoginVisible({ ...keys, CLIENT_ACCOUNT_VISIBLE: "false" })).toBe(false);
+    expect(isClientGoogleLoginVisible({ ...keys })).toBe(false);
+    expect(isClientGoogleLoginVisible({ CLIENT_ACCOUNT_VISIBLE: "true" })).toBe(false);
+    expect(isClientGoogleLoginVisible({ GOOGLE_CLIENT_ID: "id", CLIENT_ACCOUNT_VISIBLE: "true" })).toBe(
+      false,
+    );
+  });
+
+  it("le nom donné par Google n'est pas gardé pour une connexion lancée depuis C6", () => {
+    expect(keepsProviderName("/mes-rendez-vous")).toBe(false);
+    expect(keepsProviderName("/mes-rendez-vous/0b8f1c2e-1111-4222-8333-944455556666")).toBe(false);
+    expect(keepsProviderName("/pro")).toBe(true);
   });
 });

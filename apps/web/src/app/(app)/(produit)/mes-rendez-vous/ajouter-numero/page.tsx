@@ -66,7 +66,9 @@ export default async function AddClientPhonePage() {
     errors: {
       emptyPhone: tCode("error.emptyPhone"),
       invalidPhone: tBooking("error.invalidPhone"),
-      phoneTaken: tCode("error.phoneTaken"),
+      // Ticket 027-g, CA9 : sur ce sous-écran seulement, le message qui dit de revenir par WhatsApp (P2 et P9 gardent
+      // `authCode.error.phoneTaken`).
+      phoneTaken: t("error.phoneHasAccount"),
       emptyCode: tCode("error.emptyCode"),
       wrongCode: tCode("error.wrongCode"),
       expiredCode: tCode("error.expiredCode"),
