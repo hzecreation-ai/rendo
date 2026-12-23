@@ -196,6 +196,8 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 55. **Relecture de l’arabe des codes de connexion en une fois** (2026-12-19). Le PO propose que la relecture par une personne de langue maternelle arabe de tous les textes `authCode.*` (et des écrans de l’étape 9) se fasse en une seule fois, avant l’ouverture de l’écran aux clients (ticket 027-z), plutôt qu’avant la fusion du 027-a ; l’écran reste caché d’ici là (`CLIENT_ACCOUNT_VISIBLE` éteint partout où un vrai client peut arriver). Réponse du porteur : « ok ».
 
+56. **Connexion Google aussi pour le client** (2026-12-23). Question du porteur : « la cnx google est que pour les pro ? ». L’équipe recommandait de ne pas l’ajouter avant le pilote. Réponse du porteur : « oui on garde ce qui existe pour le client actuellement et on rajoute google aussi ». Le client garde ses deux façons d’entrer (code e-mail, code WhatsApp) et peut aussi continuer avec Google. Cela complète les décisions 7 et 33 à 35 (Google était réservé au professionnel). Les tickets touchés (013, 027) sont adaptés par le PO ; les cas à trancher (même adresse Google qu’un compte professionnel, rattachement des rendez-vous) passent par le PO et l’architecte.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
