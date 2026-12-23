@@ -1,10 +1,36 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import { errors, type Page } from "@playwright/test";
 
 // Vérifications communes aux tests d'écran (tickets 007 et 032-a).
 
-/** Violations axe critiques ou sérieuses, avec les éléments concernés. */
+/**
+ * Attente maximale du titre de la page avant l'analyse axe (BUG-028). Au-delà, l'analyse se fait quand même :
+ * un titre vraiment absent reste signalé par la règle « document-title ».
+ */
+const TITLE_WAIT_MS = 5_000;
+
+/**
+ * Attend que le document ait un titre non vide (BUG-028). Les métadonnées des pages à `generateMetadata` asynchrone
+ * arrivent en flux après le contenu (Next 16) : après la redirection d'une action serveur (navigation côté client),
+ * la nouvelle page est affichée un court instant sans `<title>`. Sans titre au bout du délai, on n'échoue pas ici.
+ */
+async function waitForDocumentTitle(page: Page): Promise<void> {
+  try {
+    await page.waitForFunction(() => document.title.trim() !== "", undefined, {
+      polling: 50,
+      timeout: TITLE_WAIT_MS,
+    });
+  } catch (error) {
+    if (!(error instanceof errors.TimeoutError)) throw error;
+  }
+}
+
+/**
+ * Violations axe critiques ou sérieuses, avec les éléments concernés. L'analyse attend d'abord le titre de la page
+ * (BUG-028), sans désactiver aucune règle.
+ */
 export async function blockingAxeViolations(page: Page): Promise<string[]> {
+  await waitForDocumentTitle(page);
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations
     .filter((violation) => violation.impact === "critical" || violation.impact === "serious")
