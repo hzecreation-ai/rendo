@@ -13,8 +13,10 @@ import {
 } from "@rdv/domain";
 import { type FormEvent, useActionState, useEffect, useRef, useState } from "react";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
+import { type EmailCodeLabels, EmailCodeFormView } from "../../../../../auth-code/email-code-form";
 import { type WhatsAppCodeLabels, WhatsAppCodeFormView } from "../../../../../auth-code/whatsapp-code-form";
 import type { WhatsAppCodeBoxError } from "../../../../../auth-code/whatsapp-code-state";
+import type { AddEmailError } from "../../../../../client-account/add-email-state";
 import { useIsBarSticky, useIsOnline } from "../../../../../components/browser-state";
 import { sentText, useSendFailureSafeAction } from "../../../../../components/send-failure";
 import { Button, buttonClassName } from "../../../../../components/ui/button";
@@ -30,8 +32,7 @@ import type {
   ProfileFormErrors,
   ProfileFormState,
 } from "../../../../../pro-profile/profile-flow";
-import { saveProfileAction } from "./actions";
-import { type EmailCodeStepLabels, EmailCodeStep } from "./email-code-step";
+import { profilePhoneDeliveryAction, saveProfileAction } from "./actions";
 
 /** Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : l'encadré d'échec, la saisie gardée. */
 function toProfileFailed(previous: ProfileFormState, formData: FormData): ProfileFormState {
@@ -104,7 +105,7 @@ export interface EmailProofLabels {
   /** « Elle sert à vous connecter. Vos clients ne la voient pas. » */
   emailHint: string;
   emailErrors: Record<EmailFieldError, string>;
-  code: EmailCodeStepLabels;
+  code: EmailCodeLabels<AddEmailError>;
 }
 
 /** Textes de la preuve du numéro sur P2 (ticket 040-a ; jeu commun `authCode.*` et clés `proProfile.*`). */
@@ -333,11 +334,15 @@ export function ProfileForm({
       <main className="flex min-w-0 flex-1 flex-col">
         {state.emailProof && labels.emailProof ? (
           <div className="flex flex-1 flex-col px-4 pt-4 pb-6 min-[56em]:px-0 min-[56em]:pt-0">
-            <EmailCodeStep
+            {/* Second temps « adresse » sur la vue commune du code e-mail (ticket 056, CA6), avec l'action de P2. */}
+            <EmailCodeFormView
               state={state.emailProof.code}
               formAction={formAction}
               isPending={isPending}
               labels={labels.emailProof.code}
+              idPrefix="pro-profile"
+              isTitleFocusedOnMount
+              codeTitleClassName="min-[56em]:text-title-lg"
               // Nom et métier ne sont enregistrés qu'au bon code (ticket 040-b, décision du 2026-12-19) : le
               // formulaire les garde jusque-là, avec ou sans JavaScript.
               hiddenFields={{
@@ -353,6 +358,7 @@ export function ProfileForm({
               state={state.phoneProof.code}
               formAction={formAction}
               isPending={isPending}
+              checkDelivery={profilePhoneDeliveryAction}
               labels={labels.phoneProof.code}
               idPrefix="pro-profile"
               phoneStepHeading={null}

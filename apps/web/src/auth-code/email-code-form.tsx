@@ -1,8 +1,7 @@
 "use client";
 
-import { LOGIN_CODE_LENGTH, normalizeLoginCode } from "@rdv/domain";
+import { LOGIN_CODE_LENGTH } from "@rdv/domain";
 import {
-  type ClipboardEvent,
   type FormEvent,
   type FormEventHandler,
   type ReactNode,
@@ -16,15 +15,52 @@ import { type FormStateAction, sentText, useSendFailureSafeAction } from "../com
 import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
 import { TextField } from "../components/ui/text-field";
-
-/** Erreurs que le formulaire produit lui-même quand un envoi n'aboutit pas (`toEmailCodeFailed`), sur tous les écrans. */
-type SendFailureError = "sendFailed" | "generic";
+import { CodeField } from "./code-field";
 
 /**
- * État commun des formulaires « adresse puis code e-mail » (ticket 055) : C6 (`LoginFormState`, connexion du client)
- * et l'ajout de l'adresse de C7 (`AddEmailFormState`) ont la même forme ; seules les erreurs possibles diffèrent.
+ * Erreurs affichées sous un champ (adresse ou code), sur tous les écrans du formulaire « adresse puis code e-mail ».
+ * `emailTaken` n'arrive que sur C7 et P2 (adresse déjà prouvée par un autre compte).
  */
-export interface EmailCodeFormState<Error extends string> {
+export type EmailCodeFieldError = "emptyEmail" | "invalidEmail" | "emailTaken" | "emptyCode" | "wrongCode";
+
+/** Erreurs affichées en encadré. `deletionInProgress` n'arrive que sur C6 (ticket 036). */
+export type EmailCodeBoxError =
+  "expiredCode" | "tooManyAttempts" | "tooManyRequests" | "sendFailed" | "generic" | "deletionInProgress";
+
+/**
+ * Toutes les erreurs que le formulaire commun sait afficher. Les erreurs d'un écran doivent en faire partie (contrainte
+ * des types ci-dessous) : une erreur nouvelle, propre à un écran, est refusée par le compilateur tant qu'elle n'est
+ * pas rangée ici, sous un champ ou en encadré (ticket 056, CA8).
+ */
+export type EmailCodeError = EmailCodeFieldError | EmailCodeBoxError;
+
+/**
+ * Liste des erreurs en encadré, tenue par le compilateur : une clé par erreur de `EmailCodeBoxError`, ni plus ni moins
+ * (une erreur oubliée ici ne compile pas).
+ */
+const BOX_ERRORS: Record<EmailCodeBoxError, true> = {
+  expiredCode: true,
+  tooManyAttempts: true,
+  tooManyRequests: true,
+  sendFailed: true,
+  generic: true,
+  deletionInProgress: true,
+};
+
+/** Vrai pour une erreur à montrer en encadré (sinon, sous le champ). */
+export function isEmailCodeBoxError(error: EmailCodeError): error is EmailCodeBoxError {
+  return Object.hasOwn(BOX_ERRORS, error);
+}
+
+/** Erreurs que le formulaire produit lui-même quand un envoi n'aboutit pas (`toEmailCodeFailed`), sur tous les écrans. */
+type SendFailureError = Extract<EmailCodeBoxError, "sendFailed" | "generic">;
+
+/**
+ * État commun des formulaires « adresse puis code e-mail » (ticket 055) : C6 (`LoginFormState`, connexion du client),
+ * l'ajout de l'adresse de C7 et le second temps « adresse » de P2 (`AddEmailFormState`) ont la même forme ; seules
+ * les erreurs possibles diffèrent.
+ */
+export interface EmailCodeFormState<Error extends EmailCodeError> {
   step: "email" | "code";
   /** Adresse saisie (gardée pour être corrigée, ou rappelée au second temps). */
   email: string;
@@ -54,7 +90,7 @@ type EmailCodeIntent = "send" | "resend" | "verify" | "change-email";
  * Textes du formulaire, déjà traduits par la page (jeu commun `authCode.*`, plus les textes propres à l'écran).
  * Aucun fichier de traduction n'est envoyé au navigateur.
  */
-export interface EmailCodeLabels<Error extends string> {
+export interface EmailCodeLabels<Error extends EmailCodeError> {
   emailLabel: string;
   /** Aide sous le champ de l'adresse (C6 seulement). */
   emailHint?: string;
@@ -67,7 +103,7 @@ export interface EmailCodeLabels<Error extends string> {
   codeHint: string;
   codeLabel: string;
   submit: string;
-  /** Bouton principal pendant la vérification du code (`authCode.signingIn` sur C6, `authCode.checking` sur C7). */
+  /** Bouton principal pendant la vérification du code (`authCode.signingIn` sur C6, `authCode.checking` sur C7 et P2). */
   signingIn: string;
   resend: string;
   resent: string;
@@ -78,23 +114,10 @@ export interface EmailCodeLabels<Error extends string> {
 }
 
 /**
- * Erreurs affichées en encadré, pour tous les écrans (les autres s'affichent sous le champ). `deletionInProgress`
- * n'arrive que sur C6 (ticket 036).
- */
-const BOX_ERRORS: readonly string[] = [
-  "expiredCode",
-  "tooManyAttempts",
-  "tooManyRequests",
-  "sendFailed",
-  "generic",
-  "deletionInProgress",
-];
-
-/**
  * Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : même temps, saisie gardée ; « le code n'a pas pu être
  * envoyé » pour une demande de code, l'erreur générale pour la vérification du code.
  */
-function toEmailCodeFailed<Error extends string>(
+function toEmailCodeFailed<Error extends EmailCodeError>(
   previous: EmailCodeFormState<Error>,
   formData: FormData,
 ): EmailCodeFormState<Error> {
@@ -114,7 +137,7 @@ const LINK_BUTTON_CLASSES =
   "inline-flex min-h-12 items-center px-1 text-start font-semibold text-primary-text underline " +
   "underline-offset-[3px] cursor-pointer [overflow-wrap:anywhere] aria-disabled:cursor-progress";
 
-/** Titre du second temps quand il est le titre de la page (C6). */
+/** Titre du second temps quand il est le titre de la page (C6, P2). */
 const PAGE_TITLE_CLASSES =
   "font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] " +
   "focus-visible:outline-offset-4";
@@ -123,33 +146,11 @@ const PAGE_TITLE_CLASSES =
 const SECTION_TITLE_CLASSES =
   "text-subtitle leading-tight font-semibold [overflow-wrap:anywhere] focus-visible:outline-offset-4";
 
-/**
- * Formulaire « adresse puis code e-mail », commun à C6 (connexion du client par e-mail, ticket 027-d ; maquette
- * `c6-compte-client.md`, états 1c, 1d, 4j, 4k) et au sous-écran « Ajouter votre adresse e-mail » de C7 (ticket 027-e ;
- * maquette `c7-mes-rendez-vous.md`, planches 3a, 3b et 3d), mis en commun au ticket 055. Premier temps, l'adresse ;
- * second temps, le code reçu à cette adresse. Tout passe par l'action serveur reçue ; ce composant ne fait que
- * l'affichage, le focus, l'état « hors ligne » et l'état « envoi en cours » (un second appui n'envoie rien).
- *
- * Ce qui diffère d'un écran à l'autre passe par les props : textes, action (l'adresse d'arrivée est décidée par le
- * serveur), champs cachés (retour accepté de C6), titre et phrase du premier temps (`emailStepHeading`), ce qui suit
- * son bouton (`emailStepFooter`), icône du bouton d'envoi, longueur maximale de l'adresse, niveau du titre du second
- * temps (`h1` sur C6 ; `h2` sur C7, dont le `h1` est dans la barre du haut).
- */
-export function EmailCodeForm<Error extends string>({
-  action,
-  labels,
-  emailStepHeading,
-  idPrefix,
-  hiddenFields = {},
-  emailStepFooter = null,
-  sendIcon = null,
-  emailMaxLength,
-  codeTitleLevel = 1,
-  isHidden = false,
-}: {
-  action: FormStateAction<EmailCodeFormState<Error>>;
+/** Ce qui diffère d'un écran à l'autre, en dehors de l'état et de l'action. */
+export interface EmailCodeScreenProps<Error extends EmailCodeError> {
   labels: EmailCodeLabels<Error>;
-  emailStepHeading: ReactNode;
+  /** Titre et phrase du premier temps (sans objet sur P2, qui n'affiche que le second temps). */
+  emailStepHeading?: ReactNode;
   /** Préfixe des `id` : `{idPrefix}-email`, `{idPrefix}-email-code`, `{idPrefix}-email-sent-to`… */
   idPrefix: string;
   hiddenFields?: Record<string, string>;
@@ -160,13 +161,67 @@ export function EmailCodeForm<Error extends string>({
   emailMaxLength?: number;
   /** 1 : le titre du second temps est celui de la page ; 2 : la page a déjà son `h1`. */
   codeTitleLevel?: 1 | 2;
+  /** Classes ajoutées au titre du second temps (P2 : titre agrandi sur ordinateur, comme son premier temps). */
+  codeTitleClassName?: string;
   /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
   isHidden?: boolean;
-}) {
+}
+
+/**
+ * Formulaire « adresse puis code e-mail », commun à C6 (connexion du client par e-mail, ticket 027-d ; maquette
+ * `c6-compte-client.md`, états 1c, 1d, 4j, 4k) et au sous-écran « Ajouter votre adresse e-mail » de C7 (ticket 027-e ;
+ * maquette `c7-mes-rendez-vous.md`, planches 3a, 3b et 3d), mis en commun au ticket 055. Il branche la vue commune
+ * (`EmailCodeFormView`) sur sa propre action, enveloppée pour qu'un envoi qui n'aboutit pas garde la saisie (BUG-011).
+ *
+ * Ce qui diffère d'un écran à l'autre passe par les props : textes, action (l'adresse d'arrivée est décidée par le
+ * serveur), champs cachés (retour accepté de C6), titre et phrase du premier temps (`emailStepHeading`), ce qui suit
+ * son bouton (`emailStepFooter`), icône du bouton d'envoi, longueur maximale de l'adresse, niveau du titre du second
+ * temps (`h1` sur C6 ; `h2` sur C7, dont le `h1` est dans la barre du haut).
+ */
+export function EmailCodeForm<Error extends EmailCodeError>({
+  action,
+  ...screenProps
+}: { action: FormStateAction<EmailCodeFormState<Error>> } & EmailCodeScreenProps<Error>) {
   const [state, formAction, isPending] = useActionState(
     useSendFailureSafeAction(action, toEmailCodeFailed<Error>),
     INITIAL_EMAIL_CODE_STATE,
   );
+  return <EmailCodeFormView state={state} formAction={formAction} isPending={isPending} {...screenProps} />;
+}
+
+/**
+ * Affichage du formulaire « adresse puis code e-mail », sans action propre (ticket 056, CA6), sur le modèle de
+ * `WhatsAppCodeFormView` : `EmailCodeForm` le branche sur sa propre action (C6, C7) ; P2 l'affiche au second temps
+ * « adresse » (ticket 040-b), avec l'action de tout l'écran (qui traite elle-même un envoi qui n'aboutit pas). Ce
+ * composant ne fait que l'affichage, le focus, l'état « hors ligne » et l'état « envoi en cours » (un second appui
+ * n'envoie rien).
+ */
+export function EmailCodeFormView<Error extends EmailCodeError>({
+  state,
+  formAction,
+  isPending,
+  isTitleFocusedOnMount = false,
+  labels,
+  emailStepHeading = null,
+  idPrefix,
+  hiddenFields = {},
+  emailStepFooter = null,
+  sendIcon = null,
+  emailMaxLength,
+  codeTitleLevel = 1,
+  codeTitleClassName,
+  isHidden = false,
+}: EmailCodeScreenProps<Error> & {
+  /** État rendu par l'action serveur de l'écran. */
+  state: EmailCodeFormState<Error>;
+  formAction: (formData: FormData) => void;
+  isPending: boolean;
+  /**
+   * Le formulaire apparaît déjà au second temps, en réponse à l'écran qui l'affiche (P2, ticket 040-b) : le titre
+   * reçoit le focus à son arrivée, comme au passage du premier temps au second.
+   */
+  isTitleFocusedOnMount?: boolean;
+}) {
   const [pendingIntent, setPendingIntent] = useState<EmailCodeIntent>("send");
 
   // Chaque réponse du serveur est un nouvel état : on compte les réponses pour remettre les champs à neuf et placer
@@ -194,6 +249,11 @@ export function EmailCodeForm<Error extends string>({
     if (!isPending) isSubmittingRef.current = false;
   }, [isPending]);
 
+  useEffect(() => {
+    // À l'arrivée seulement : la valeur ne change pas pendant la vie du formulaire.
+    if (isTitleFocusedOnMount) titleRef.current?.focus();
+  }, [isTitleFocusedOnMount]);
+
   // Après chaque réponse : au second temps, son titre quand on y arrive (maquette C6, critère 4), sinon le champ du
   // code (ou « Recevoir un nouveau code » si le code ne sert plus) ; au premier temps, le champ de l'adresse en cas
   // d'erreur. Rien à l'arrivée sur la page.
@@ -219,19 +279,7 @@ export function EmailCodeForm<Error extends string>({
     setPendingIntent(intent as EmailCodeIntent);
   };
 
-  // Code collé : « 482 915 », « 482-915 » ou en chiffres arabes deviennent 482915.
-  const handleCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault();
-    const input = event.currentTarget;
-    input.value = normalizeLoginCode(event.clipboardData.getData("text")).slice(0, LOGIN_CODE_LENGTH);
-  };
-  const handleCodeInput = (event: FormEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const normalized = normalizeLoginCode(input.value).slice(0, LOGIN_CODE_LENGTH);
-    if (normalized !== input.value) input.value = normalized;
-  };
-
-  const boxError = state.error && BOX_ERRORS.includes(state.error) ? state.error : undefined;
+  const boxError = state.error && isEmailCodeBoxError(state.error) ? state.error : undefined;
   const fieldError = state.error && !boxError ? labels.errors[state.error] : undefined;
   const isSending = isPending && (pendingIntent === "send" || pendingIntent === "resend");
   const isVerifying = isPending && pendingIntent === "verify";
@@ -242,6 +290,7 @@ export function EmailCodeForm<Error extends string>({
     sentTo: `${idPrefix}-email-sent-to`,
   };
   const CodeTitle = codeTitleLevel === 1 ? "h1" : "h2";
+  const codeTitleClasses = codeTitleLevel === 1 ? PAGE_TITLE_CLASSES : SECTION_TITLE_CLASSES;
 
   return (
     <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
@@ -291,7 +340,7 @@ export function EmailCodeForm<Error extends string>({
             ref={titleRef}
             id={ids.title}
             tabIndex={-1}
-            className={codeTitleLevel === 1 ? PAGE_TITLE_CLASSES : SECTION_TITLE_CLASSES}
+            className={codeTitleClassName ? `${codeTitleClasses} ${codeTitleClassName}` : codeTitleClasses}
           >
             {labels.codeTitle}
           </CodeTitle>
@@ -321,26 +370,18 @@ export function EmailCodeForm<Error extends string>({
             </Button>
           ) : (
             <>
-              <TextField
+              {/* Champ du code commun à tous les écrans (ticket 056, CA9) : mêmes chiffres, même espacement. */}
+              <CodeField
                 key={`code-${responseCount}`}
                 ref={codeRef}
                 id={ids.code}
                 name="code"
                 label={labels.codeLabel}
                 hint={labels.codeHint}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoCapitalize="off"
-                spellCheck={false}
                 enterKeyHint="go"
-                textDirection="ltr"
                 maxLength={LOGIN_CODE_LENGTH}
                 defaultValue={state.code}
                 error={fieldError}
-                onPaste={handleCodePaste}
-                onInput={handleCodeInput}
-                // Mêmes bornes que l'écran du code WhatsApp : les 6 chiffres tiennent à 320 px avec la police à 200 %.
-                inputClassName="max-w-[11em] text-[min(1.5em,8.5vw)] tracking-[min(0.3em,1.5vw)] tabular-nums"
               />
               <Button
                 ref={primaryRef}
