@@ -117,7 +117,67 @@ Non modifié, à faire par le porteur : `.claude/settings.json` (voir « Points 
 
 - **Test instable** `etat-des-rappels.spec.ts:322` (WebKit téléphone, police à 200 %) : vu une fois sur cinq runs ; à ouvrir en bug par la QA.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (23/12/2026)
+
+**Verdict : vert** (aucun bloquant). Aucun test perdu, garde de chaque partie et agrégateur `e2e` corrects, artefact sans secret. Deux réserves à trancher par le chef de projet : le CA1 n'est tenu qu'en médiane (point « Important » 1), et la relance d'une partie après un jour n'est ni gérée ni documentée (point « Important » 2).
+
+Worktree `rdv-pro-057-qa`, branche `qa/057` partie de `9b3d5da`.
+
+### Suite complète
+- `pnpm check` : vert. Prettier conforme, lint et types sans erreur, tests : racine 94, i18n 219, domain 580, integrations 166, db 335, web 1241, jobs 56 (2691 tests, 0 échec), build réussi.
+- `pnpm test:e2e` complet : **non relancé en local**, à la demande du chef de projet. Le ticket ne touche à aucun test ni au code du site (`git diff origin/develop...HEAD -- e2e/tests e2e/playwright.config.ts apps packages` vide). Ce sont les six runs CI de la PR #113 qui font foi (voir CA2).
+- actionlint 1.7.7 (image Docker) : seulement les deux SC2034 (`attente`) des boucles LiveKit, déjà présents tels quels sur `develop`. La variable `attente` de la nouvelle boucle sert, elle.
+
+### Critères d'acceptation
+- CA1 : ⚠️ **tenu en médiane, pas à la lettre**. Durées relues par `gh run view <id> --json jobs` : toutes celles de la fiche sont exactes à la seconde (parties la plus courte et la plus longue, attente totale des runs 51398413831, 51400340785 au 1er essai, 51409248225, 51411495842, 51413645396, 51416077634 et 51422284686). Deux médianes sont arrondies un peu haut : 6 min 57 et non 7 min 05 (51416077634), 6 min 50 et non 6 min 55 (51422284686). Le critère demande « 8 min ou moins pour la plus longue, sur au moins deux runs verts » : **un seul run** le tient (51422284686, 7 min 34). Les autres vont de 8 min 23 à 9 min 39. Le gain réel est net : attente d'une PR de 19 à 26 min avant, 7 min 52 à 9 min 44 après.
+- CA2 : ✅ `playwright test --list` donne 5040 tests dans 104 fichiers (merge-base `09cf6e2`). `node scripts/split-tests.mjs --check 12` donne 12 × 420, « perdus : 0 ; en double : 0 ». Contre-vérification **indépendante du script** : les 12 fichiers `--part N/12`, relus par `playwright test --list --test-list=…`, réunis et triés, sont identiques à `--list` (5040 = 5040, aucun doublon). Sur la CI (journaux complets des runs 51413645396 et 51422284686) : 3299 réussis + 1741 sautés = 5040, avec « Vérifié : Playwright retient exactement ces 420 tests » dans les 12 parties.
+- CA3 : ✅ par lecture et par simulation. `e2e` dépend de `changes`, `build-e2e` et `e2e-partie` et n'est vert que si les deux résultats valent `success`. Une partie rouge, annulée ou sautée la fait passer au rouge. Build rouge ou artefact absent : l'étape d'attente de chaque partie échoue (voir les contre-épreuves), donc les parties échouent aussi.
+- CA4 : ✅ un seul `build:e2e` par run. Les 12 parties affichent « Site reçu après 0 s » et aucune ne reconstruit le site (runs 51413645396 et 51422284686). Cohérence avec les 4 serveurs : la seule variable lue au build, `next.config.ts`, prend `LIVEKIT_URL` et `CSP_ALLOWS_LOCAL_VIDEO_SERVER`. `LIVEKIT_URL` n'était posée ni dans l'ancien build fait dans chaque partie, ni dans le nouveau : aucun `env` au niveau du job, aucun `GITHUB_ENV`. Le build est donc le même qu'avant. Dans l'artefact téléchargé, la CSP contient bien `ws://127.0.0.1:*`.
+- CA5 : ✅ en local, `E2E_SKIP_BUILD=1 pnpm test:e2e` sans build donne le message clair et le code 1. Le script lancé sans la variable fait `build:e2e`. Avec `E2E_SKIP_BUILD=1 E2E_PORT=3175` sur `adresse-inconnue.spec.ts` (chromium-phone) : « build sauté », 18 réussis, 1 sauté, `BUILD_ID` inchangé. `--test-list` traverse bien les deux `pnpm` : la partie 1 compte 420 tests. Le cas est documenté dans `deploiement.md`.
+- CA6 : ✅ délais 15 min par partie, 10 min pour l'attente, 15 min pour le build. `format:check`, `lint` et actionlint sont conformes (voir plus haut).
+
+### Conditions de vérification
+Sans objet (rien de visible).
+
+### Revue de code
+Sécurité : ✅ pas de `pull_request_target`. Les permissions restent minimales : `actions: read` en plus sur les seules parties, pour lire les artefacts du run. `upload-artifact` est figé par le même SHA que l'existant. Aucun `${{ }}` dans les `run:` : `REPO`, `RUN_ID` et `GH_TOKEN` passent par `env`. Une partie ne télécharge que l'artefact de **son** run : une PR venue d'une copie ne peut pas en glisser un dans un autre run. Artefact `site-e2e` public, fouillé (run 51422284686, 126 Mo) : aucun `.env`, aucune clé ni aucun jeton (les seules correspondances viennent du base64 du WASM de Prisma), `config.env` vide, seulement des chemins `/home/runner/...`. Aucun secret n'est lu par le workflow, donc aucun ne peut s'y trouver.
+
+Bloquant :
+- (aucun)
+
+Important :
+1. **CA1** : à accepter tel quel (médiane) ou à ajuster par le chef de projet ou le porteur. Le devops l'a signalé lui-même dans la fiche. Ce n'est pas un défaut du code.
+2. `ci.yml`, étape « Attendre le site construit », et `deploiement.md`, « Artefacts » : **relance d'une partie plus d'un jour après le run**. *Re-run failed jobs* ne relance pas `e2e build du site`, qui est vert, et l'artefact (gardé 1 jour) a expiré. Selon que l'API liste encore l'artefact expiré ou non, la partie retente le téléchargement, ou attend un build déjà vert (cas `completed success` accepté par le `case`). Dans les deux cas, elle tourne environ 9 à 10 min puis échoue avec « Site construit non reçu… voir le job « e2e build du site » », alors que ce job est vert. Correction proposée : quand le build est `completed success` sans artefact téléchargeable, échouer tout de suite avec « artefact expiré (plus d'un jour) : relancer tout le run (Re-run all jobs) » ; et écrire cette règle dans `deploiement.md`. Autre solution : passer la rétention à 3 jours, comme les rapports.
+
+Mineur :
+3. `split-tests.mjs --check` ne tourne pas sur la CI. Chaque partie vérifie seulement **sa** liste. L'union complète repose sur le modulo de `pickPart` et sur une liste `--list` identique sur les 12 machines (vrai aujourd'hui : même configuration, aucun test généré selon la machine). Le lancer dans `build-e2e`, en environ 30 s et en parallèle de la préparation des parties, fermerait ce point.
+4. Pas de `needs` sur le build : si les 20 machines simultanées du plan gratuit sont prises par des parties (plusieurs PR en même temps) pendant que `build-e2e` attend une machine, ces parties échouent au bout de 9 min. Le cas est improbable (`build-e2e` est déclaré avant les parties) et l'échec reste clair.
+5. La branche a pris du retard sur `develop` (PR #112 fusionnée : `compte-client-*.spec.ts`, `helpers/client-login.ts`). Il faut faire `git merge develop` avant la fusion. `git merge-tree` ne montre aucun conflit.
+
+### Petites corrections faites par la QA (commit séparé `b90134f`)
+- Fiche, CA2 : « les 10 parties réunies » corrigé en « les 12 parties ».
+- `deploiement.md`, « Durée de la CI (ticket 057) » : « 3 runs verts… 8 min 43 au dernier run » remplacé par « six runs… 7 min 52 à 9 min 44 ».
+
+### Tests ajoutés par la QA
+- Aucun test automatique (CI seulement). Cas CI-P01 à CI-P08 ajoutés dans `docs/tests.md`, partie 6.2, ainsi que la commande « sans reconstruire ».
+
+### Contre-épreuves
+- `split-tests.mjs --part 3/12` avec une ligne altérée dans la liste écrite : Playwright **ignore en silence** une ligne qui ne correspond à rien. La garde affiche alors « non retenu : … » puis « Playwright retient 419 tests au lieu de 420 », code 1. Annulé, `git diff` vide.
+- `pickPart` qui saute l'indice 7 : `--check 12` affiche « perdus : 1 », avec le test cité, code 1. Annulé, `git diff` vide.
+- Boucle « Attendre le site construit » extraite du YAML, faux `gh`, 3 tours au lieu de 110 :
+  - build `completed failure`, `cancelled` ou `skipped` : `::error::` « a fini sans site », code 1, au 1er tour ;
+  - `in_progress` ou `completed success` sans artefact : `::error::` « non reçu », code 1 ;
+  - artefact présent : « Site reçu après 0 s », code 0 ;
+  - téléchargement en échec : code 1.
+
+### Test instable `etat-des-rappels.spec.ts:322` → **BUG-027**
+Vrai défaut de **test**, sans lien avec le découpage. La barre du bas de P6 est collante à 40 em de haut. Juste après la police à 200 %, elle l'est encore, le temps que `ResizeObserver` et React la décollent (20 em). Le test mesure sans attendre. Le mécanisme est reproduit en local par une sonde (mesure dans la même tâche après hydratation : lien y = 452 à 608 sur le `h1` à y = 145 à 505), et la capture du rapport CI le confirme. Le test lui-même ne se reproduit pas en local : 200 répétitions vertes. Fiche : `docs/tickets/BUG-027-e2e-police-200-barre-collante-mesuree-trop-tot.md`. Pas de test reproducteur désactivé : le défaut est une course, et la sonde est décrite dans la fiche.
+
+### Non vérifié
+- `pnpm test:e2e` complet en local (les six runs CI en tiennent lieu).
+- Relance d'une partie après l'expiration de l'artefact, et forme exacte de l'échec (artefact expiré encore listé ou non) : impossible à provoquer à la demande.
+- Comportement réel de la CI quand le build échoue : simulé avec un faux `gh`, pas provoqué sur GitHub (il aurait fallu pousser).
+- Essai sur appareil : sans objet.
 
 ## Recette PO (JJ/MM/AAAA)
 Sans objet.

@@ -40,6 +40,7 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.
 | Un module | `pnpm --filter @rdv/domain test` (avec couverture, seuil 90 % des lignes) ; `pnpm --filter @rdv/db test` ; `pnpm --filter @rdv/web test` |
 | Un seul fichier | `pnpm --filter @rdv/domain test time-zone.test.ts` (sans `--` : avec, pnpm le transmet tel quel et Vitest ignore le filtre) |
 | Bout en bout | `pnpm test:e2e` (reconstruit le site ; Chromium et WebKit, téléphone et ordinateur ; port 3100, ou `E2E_PORT`) ; rapport dans `e2e/playwright-report/` |
+| Bout en bout sans reconstruire | `E2E_SKIP_BUILD=1 pnpm test:e2e <fichier> --project=<projet>` après un `pnpm --filter @rdv/web build:e2e` (refus clair s'il n'y a pas de build ; après un `pnpm build` ordinaire, la visio échoue) ; une partie de la CI : depuis `e2e/`, `node scripts/split-tests.mjs --part N/12 --out <liste>` puis `E2E_SKIP_BUILD=1 pnpm test:e2e --test-list=<liste>` (ticket 057) |
 | Règles d'architecture | comprises dans `pnpm test` (`tests/module-boundaries.test.ts`, lancé en premier) ; un import interdit fait aussi échouer `pnpm lint` |
 
 Conventions de fichiers de test : `*.test.ts` (sans base ni réseau), `*.int.test.ts` (tests d'intégration avec PostgreSQL ; ils échouent si la base n'est pas démarrée, jamais sautés en silence), `e2e/tests/*.spec.ts` (Playwright).
@@ -284,6 +285,22 @@ Pas de test Vitest ni Playwright : la vérification porte sur `.github/workflows
 | CI-R07 | Syntaxe | actionlint 1.7.12 (image Docker déjà présente) sans remarque ; Prettier conforme | commande de « Étapes réseau » |
 
 Non couvert : un vrai miroir lent sur la CI (pas reproductible à la demande) ; l'arrêt d'apt-get par `timeout` sur la vraie machine (comportement documenté de GNU `timeout`, qui signale tout son groupe de processus).
+
+### 6.2 CI : tests de bout en bout en 12 parties, site construit une fois (ticket 057) — `docs/deploiement.md`, « Jobs »
+Pas de test Vitest ni Playwright : la vérification porte sur `.github/workflows/ci.yml` (jobs `build-e2e`, `e2e-partie`, `e2e`) et `e2e/scripts/split-tests.mjs`, `build-unless-skipped.mjs`.
+
+| Id | Cas | Attendu | Comment |
+|---|---|---|---|
+| CI-P01 | Découpage complet | 12 parties de même taille ; « perdus : 0 ; en double : 0 » | `node scripts/split-tests.mjs --check 12` depuis `e2e/` ; contre-vérification indépendante : union des 12 `--list --test-list` triée = `--list` complet (QA 057 : 5040 = 5040) |
+| CI-P02 | Garde d'une partie | une ligne de la liste qui ne correspond à aucun test (Playwright l'ignore en silence) → « Playwright retient 419 tests au lieu de 420 », sortie 1 | contre-épreuve QA 057 (liste altérée dans `--part`) |
+| CI-P03 | Garde du découpage | un test retiré de `pickPart` → « perdus : 1 », sortie 1 | contre-épreuve QA 057 (`--check` ; non lancé par la CI) |
+| CI-P04 | Attente du site | build rouge, annulé ou sauté → `::error::` « a fini sans site », sortie 1 aussitôt ; artefact présent → « Site reçu » ; téléchargement en échec ou build vert sans artefact → `::error::` après 9 min | boucle extraite du YAML, faux `gh` (QA 057) |
+| CI-P05 | Agrégateur `e2e` | rouge si `build-e2e` ou les parties ne sont pas `success` | lecture (deux tests de chaîne) |
+| CI-P06 | Local | `E2E_SKIP_BUILD=1 pnpm test:e2e` sans `apps/web/.next/BUILD_ID` → message clair, sortie 1 ; avec build → « build sauté », `BUILD_ID` inchangé ; sans la variable → `build:e2e` | QA 057 (spec `adresse-inconnue`, `E2E_PORT=3175`) |
+| CI-P07 | Artefact `site-e2e` | aucun secret ni `.env` ; CSP avec LiveKit local (`ws://127.0.0.1:*`) ; `config.env` vide | artefact du run 51422284686 téléchargé et fouillé (QA 057) |
+| CI-P08 | Somme des parties | réussis + sautés de toutes les parties = total de `--list` | journaux des runs 51413645396 et 51422284686 : 3299 + 1741 = 5040 |
+
+Non couvert : relance d'une partie plus d'un jour après le run (artefact expiré, voir la revue du ticket 057) ; saturation des 20 machines simultanées.
 
 ---
 
