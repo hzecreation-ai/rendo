@@ -1,6 +1,6 @@
 # BUG-029 — P1 : l'encadré d'erreur de Google existe dans les deux formulaires (e-mail et WhatsApp)
 
-- **Statut** : revue + QA verte (23/12/2026)
+- **Statut** : corrigé, PR #117
 - **Gravité** : mineure (accessibilité et cohérence avec C6 ; seulement avec `PRO_WHATSAPP_LOGIN_VISIBLE` allumé, les clés Google posées, et après un retour de Google en erreur)
 - **Trouvé le** : 23/12/2026, par revue (signalé au chef de projet) ; confirmé par le PO en lecture de code le 23/12/2026
 - **Tickets liés** : 013 (bloc Google de P1), 040-b (deux formulaires de P1), 027-g (même défaut corrigé sur C6 à sa revue + QA), BUG-026 (corrigé dans la même branche)
@@ -80,3 +80,5 @@ Bloquant : (aucun). Important : (aucun). Mineur : (aucun).
 - **Un seul encadré** : à l'arrivée sur P1 (formulaire e-mail), encadré `proLogin.error.googleCancelled` au-dessus de « Continuer avec Google », identique avant et après (fr et ar). Après la bascule vers WhatsApp : « avant », l'encadré réapparaissait ; « après », plus d'encadré, bouton Google et « ou » toujours là. Même comportement que C6. ✅
 - **Textes** : inchangés, aucun texte nouveau. ✅
 - **Rien d'autre de visible** : seul l'encadré disparaît du formulaire WhatsApp ; mise en page, libellés et ordre des éléments inchangés. ✅
+
+Captures validées par le porteur le 2026-12-23 (« oui je valide »).
