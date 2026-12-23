@@ -1,6 +1,6 @@
 # Ticket 027-g — Le client peut aussi « Continuer avec Google » (C6)
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #114 (essai réel CA12 en attente des clés Google du porteur)
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -281,3 +281,5 @@ Corrigées par le développeur dans un autre worktree, à vérifier sur les capt
 - **CA12** à noter dans cette fiche le jour de l'essai : C6 ouvert depuis un bouton de rappel et depuis un lien de conversation, Android et iPhone ; arrivée sur C7 « compte sans numéro » ; ajout du numéro puis rendez-vous visibles.
 
 ## PR
+
+**Captures validées par le porteur le 2026-12-23** (« Oui, je valide ») : C6 avec Google, fr et ar, téléphone et ordinateur, cas d’erreur, Confidentialité.
