@@ -75,6 +75,24 @@ Aucun texte d'écran nouveau ; aucun changement de Google Cloud (même adresse d
 ### 6. Point pour le PO (page « confidentialité »)
 La fiche 037 pose la règle « tout cookie de plus ajoute une ligne, relue par le PO » (et la QA y a figé la liste). Ce cookie en ajoute donc une, malgré « aucun texte nouveau » côté écrans. **Recommandation** : une ligne courte, du genre « Pendant une connexion avec Google : l'écran d'où vous êtes parti, gardé une heure au plus. » (fr et ar à fixer par le PO), et le cookie ajouté à la liste des cookies de `docs/architecture.md` (même forme que `rdv_login_prefill`, par l'architecte). Si le PO préfère s'en passer, il le note ici et daté.
 
+### Réponse du PO (2026-12-23) : **avec une ligne**
+Raisons : la page dit « Rendo n'utilise que les cookies nécessaires » et liste chacun d'eux ; `rdv_google_origin` est posé par notre code (pas par Better Auth, contrairement à `rendo.state`, couvert par `cookies.1` à la recette du 037), il dure une heure et vaut pour le professionnel comme pour le client. Sans ligne, la page serait incomplète et le test `privacy-cookies-listed` échouerait. Le cookie est nécessaire au service demandé (se connecter) : pas de consentement à demander.
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `privacy.section.cookies.6` | Pendant une connexion avec Google\u00A0: l'écran de départ, gardé une heure au plus pour vous y ramener si elle échoue. | أثناء تسجيل الدخول باستخدام Google: الصفحة التي بدأتم منها، يُحتفظ بها ساعة على الأكثر لإرجاعكم إليها إذا لم ينجح الدخول. | ☑ 2026-12-23 |
+
+Règles d'écriture :
+- `\u00A0` = espace insécable avant « : » (S-038), comme les autres lignes du fichier `fr`. « Google » isolé en arabe par le rendu de la page (`<bdi>`, comme les autres noms de service).
+- **Ligne toujours affichée** (le cookie sert aussi à P1, compte client allumé ou non) : ne pas la mettre sous la condition `isClientAccountVisible()`.
+- **Numéro** : `cookies.6` revient à ce bug, qui sera fusionné avant le 027-z. La ligne `rdv_login_prefill` prévue en `cookies.6` dans les fiches 027-c et 027-z devient **`cookies.7`** (même texte, toujours sous la condition du compte client). Note ajoutée dans la fiche 027-z. Si le 027-z était fusionné le premier, ce bug prendrait `.7` : le dernier fusionné prend le numéro libre suivant, sans trou.
+- **Dates** : la page change dans les deux états de l'interrupteur, donc `privacy.updatedOn` **et** `privacy.updatedOnWithClientAccount` passent à la date de la fusion de ce bug (fr « J mois AAAA », ar avec le mois marocain, ex. « 23 دجنبر 2026 »).
+- Code à suivre (développeur) : `LIST_ITEMS.cookies` de `privacy-page.tsx` à six éléments ; `privacy-texts.test.ts` (`cookies: 6`) ; `tests/privacy-cookies-listed.test.ts`, entrée de l'écriture du nouveau cookie vers « 6 (écran de départ de Google) ».
+- Arabe : compris dans la relecture par une personne de langue maternelle déjà prévue (décision 55) ; ne bloque pas la fusion dans `develop`.
+- Liste des cookies de `docs/architecture.md` : à compléter par l'architecte, comme il le propose.
+
+Recette PO de ce bug : **requise** (une ligne visible sur la page « Confidentialité », fr et ar), sur dossier suffit (texte dans les fichiers de traduction, capture de la partie « Cookies » fr et ar).
+
 ### 7. Risques
 - Réécriture trop large : limitée à l'adresse repère exacte (origine du site + chemin + `origine=inconnue`) ; tests ci-dessous.
 - Une montée de Better Auth qui changerait l'emploi de `onAPIError.errorURL` : le test d'intégration « ligne consommée » le détecte.

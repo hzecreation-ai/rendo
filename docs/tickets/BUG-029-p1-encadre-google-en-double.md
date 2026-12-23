@@ -1,0 +1,42 @@
+# BUG-029 — P1 : l'encadré d'erreur de Google existe dans les deux formulaires (e-mail et WhatsApp)
+
+- **Statut** : à corriger
+- **Gravité** : mineure (accessibilité et cohérence avec C6 ; seulement avec `PRO_WHATSAPP_LOGIN_VISIBLE` allumé, les clés Google posées, et après un retour de Google en erreur)
+- **Trouvé le** : 23/12/2026, par revue (signalé au chef de projet) ; confirmé par le PO en lecture de code le 23/12/2026
+- **Tickets liés** : 013 (bloc Google de P1), 040-b (deux formulaires de P1), 027-g (même défaut corrigé sur C6 à sa revue + QA), BUG-026 (corrigé dans la même branche)
+- **Branche** : `fix/BUG-026-google-etat-perdu` (corrigé avec BUG-026)
+
+## Étapes pour reproduire
+1. Avec les clés Google et `PRO_WHATSAPP_LOGIN_VISIBLE` allumé, ouvrir P1 (`/pro/connexion`), appuyer sur « Continuer avec Google », puis annuler chez Google (ou ouvrir directement `/pro/connexion?error=access_denied`).
+2. Sur P1, regarder le formulaire e-mail affiché : un encadré « La connexion avec Google n'a pas abouti… ».
+3. Appuyer sur « Recevoir plutôt un code sur WhatsApp » (bascule vers le formulaire WhatsApp), avec ou sans lecteur d'écran.
+
+## Attendu
+D'après la maquette `docs/design/maquettes/p1-connexion.md` (état 3f, critère 7 : « retour sur P1 avec le message `proLogin.error.googleCancelled` ») et le ticket 013 (encadré au-dessus du bouton « Continuer avec Google ») :
+- **Un seul encadré** dans la page, au-dessus du bouton « Continuer avec Google » **du formulaire affiché à l'arrivée** (e-mail par défaut, WhatsApp avec `?moyen=whatsapp`).
+- Il n'est **pas recopié** dans le formulaire caché : après une bascule, l'autre formulaire s'affiche sans encadré, et un lecteur d'écran ne l'annonce pas une seconde fois. Même règle que C6 (027-g, `client-login-methods.tsx`, `headingNotice`), pour que les deux écrans de connexion se comportent pareil.
+- Textes inchangés : `proLogin.error.googleCancelled` ou `proAccount.deletionInProgress` selon le cas. Aucun texte nouveau.
+- Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` éteint (un seul formulaire, `LoginForm`) : inchangé, déjà un seul encadré.
+
+## Obtenu
+Lecture de code, non reproduit dans un navigateur. `apps/web/src/app/(app)/(produit)/pro/connexion/page.tsx` construit `googleLead` (encadré d'erreur `Message variant="error"`, donc `role="alert"`, puis bouton Google et « ou ») et le passe à `ProLoginMethods` (`lead`). `pro-login-methods.tsx` le donne aux **deux** formulaires (`emailStepLead={lead}` et `phoneStepLead={lead}`). Le formulaire caché porte `hidden` : visuellement un seul encadré à la fois, mais :
+- l'encadré est deux fois dans le HTML ;
+- à la bascule, le second encadré `role="alert"` devient visible et peut être annoncé une seconde fois par le lecteur d'écran ;
+- l'erreur réapparaît dans l'autre formulaire, alors que C6 ne la montre qu'avec le formulaire d'arrivée.
+
+## Piste
+Faire comme C6 (027-g) : séparer l'encadré du bloc Google. La page passe l'encadré à part (par ex. `leadNotice`), et `ProLoginMethods` ne le rend qu'avec le formulaire de `initialMethod` (au-dessus du bouton Google) ; le bouton Google et « ou » restent dans les deux formulaires. Le chemin sans WhatsApp (`LoginForm` seul) garde l'encadré au-dessus du bouton.
+
+Test qui doit échouer avant la correction : rendu statique de `ProLoginMethods` (comme `client-login-methods.test.tsx`) avec un encadré `role="alert"`, pour `initialMethod` `email` puis `whatsapp` → exactement **un** `role="alert"`, placé dans le formulaire d'arrivée ; sans erreur, aucun. Le bouton « Continuer avec Google » reste présent dans les deux formulaires.
+
+## Correction
+
+## Tests
+
+## Comment tester
+- Test ciblé : `pnpm --filter @rdv/web test pro-login-methods.test.tsx` (nouveau), puis les e2e de P1 (`tests/pro-connexion.spec.ts`).
+- Sur l'appareil de test : avec les clés Google et WhatsApp allumé, ouvrir `/pro/connexion?error=access_denied` → un encadré au-dessus de « Continuer avec Google » ; basculer sur WhatsApp → pas d'encadré ; revenir sur l'e-mail → l'encadré du départ. Même chose en arabe et avec `?moyen=whatsapp`. Sans clés Google : « Non vérifié sur appareil », le test unitaire fait foi.
+
+## Fichiers modifiés
+
+## Revue + QA (JJ/MM/AAAA)
