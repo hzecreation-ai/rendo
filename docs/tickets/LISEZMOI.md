@@ -8,6 +8,7 @@
 *Mis à jour par le PO le 2026-12-17 après ton accord du même jour : ticket 043 (textes arabes des exemples de la page de présentation, taille S) ajouté à l'étape 3.*
 *Mis à jour par le devops le 2026-12-16 après ton accord du même jour : ticket 042 (vérifications automatiques : délais et nouvelles tentatives des téléchargements, taille S) ajouté à l'étape 2.*
 *Mis à jour par l'architecte le 2026-12-15 après tes décisions 34 et 35 (identifiants) : 009, fiche 040 (040-a à 040-z), 027-d, 027-e.*
+*Mis à jour par le PO le 2026-12-23 après ta décision 56 (Google aussi pour le client) : ticket 027-g (taille S) ajouté à l'étape 9.*
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
@@ -146,7 +147,8 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 027-d | Compte client par e-mail (C6) ; ajouter son numéro depuis C7 (ajouté le 2026-12-15, décision 34) | M | 027-a, 027-b, 027-c ; maquettes C6 et C7 complétées |
 | 027-e | Le client ajoute son adresse e-mail depuis C7 (ajouté le 2026-12-15, décision 34) | S | 027-d ; maquette C7 |
 | 027-f | Numéro sans WhatsApp signalé après l'envoi du code (ajouté le 2026-12-19, architecte) | S | 027-a ; maquette C6 |
-| 027-z | Rendre visible le compte client | S | 027-a à 027-f, 021-z ; maquette C3 |
+| 027-g | Le client peut aussi « Continuer avec Google » sur C6 (ajouté le 2026-12-23, décision 56) | S | 013, 027-d ; maquette C6 complétée (bloc Google) |
+| 027-z | Rendre visible le compte client | S | 027-a à 027-f, 021-z ; maquette C3 (027-g n'est pas requis) |
 | 040-a | Le numéro du professionnel est prouvé par un code WhatsApp (P2) (fiche parent 040, ajoutée le 2026-12-15) | M | 009, 027-a, 027-d ; maquette P2 « code » |
 | 040-b | Le professionnel entre par un code WhatsApp (P1) ; adresse prouvée sur P2 | M | 040-a, 013, 027-e ; maquettes P1 complétée et P2 « adresse » |
 | 040-c | Le professionnel change de numéro (Réglages) | S | 040-a, 020 ; maquette « Connexion par WhatsApp » |
@@ -175,7 +177,7 @@ Les comptes, clés et mots de passe sont **gérés par toi seul** : l'équipe pr
 | Créer le dépôt GitHub **public** et autoriser le premier envoi | 031, 005 | Sans lui, ni CI ni recette. Le tech-lead te dit quels réglages de sécurité activer. |
 | Ouvrir le compte Render (hébergeur) avec une carte de paiement | 005 | ≈ 140 DH par mois pour la recette (prévu au budget). |
 | Ouvrir le compte Resend (envoi d'e-mails, gratuit) | 012 | Sans nom de domaine, il n'envoie qu'à ton adresse : suffisant pour tes essais. |
-| Créer le projet Google pour « Continuer avec Google » (gratuit) | 013 | |
+| Créer le projet Google pour « Continuer avec Google » (gratuit) | 013 | Sert aussi au client (027-g, décision 56) : rien de plus à créer. |
 | **Choisir le nom du produit** | **033** (étape 3) | Avancé : il est sur la page de présentation. Il sert aussi pour Meta (021-z), l'icône et l'appli (023, 025). Le choisir tôt permet aussi de lancer tôt les démarches Meta. |
 | Décider au nom de qui ouvrir les comptes (ta structure ou ton nom) | 021-z | Pour Meta, puis Google Play. |
 | Ouvrir les comptes Meta : développeur, portefeuille d'entreprise, WhatsApp Business avec le numéro d'essai fourni par Meta | 021-z | Le numéro d'essai suffit pour la recette. |
@@ -200,11 +202,11 @@ Ces tickets ne touchent pas les mêmes fichiers et peuvent être confiés à plu
 - **Étapes 5 et 6** : 022-b et 022-c pendant 021-c et 021-d ; 022-e dès que 022-c est fait.
 - **Étape 7** (019, 020, 032-z, 034, 035) : prête dès que 016-a (et 010, 011, 014, 015 selon les tickets) est fait. Rangée plus loin parce que moins urgente, mais un agent peut la faire plus tôt pour occuper une attente (par exemple pendant que tes comptes Meta ou LiveKit s'ouvrent). Seul 036 attend les rappels (021-c).
 - **Après 015 et 021-a** : 027-a, en même temps que les étapes 5 à 8.
-- **Étape 9, compte client** : 027-a → 027-b → 027-c → 027-d → 027-e → 027-z, l'un après l'autre (tous touchent C6 ou C7). *Ajouté le 2026-12-19* : 027-f après 027-a, en parallèle de 027-b (il ne touche que l'écran du code et le webhook), avant 027-z.
+- **Étape 9, compte client** : 027-a → 027-b → 027-c → 027-d → 027-e → 027-z, l'un après l'autre (tous touchent C6 ou C7). *Ajouté le 2026-12-19* : 027-f après 027-a, en parallèle de 027-b (il ne touche que l'écran du code et le webhook), avant 027-z. *Ajouté le 2026-12-23* : 027-g dès que 013 est fait et la maquette C6 complétée validée ; avant ou après 027-z (le bloc Google n'apparaît qu'avec les clés Google).
 - **Fiche 040** (mis à jour le 2026-12-15) : 040-a dès que 027-d est fait (sans attendre 027-z : WhatsApp reste « faux » jusqu'à 040-z), en même temps que 027-e ; puis 040-b (après 027-e) et 040-c **ensemble** (P1 et Réglages sont des écrans différents) ; 040-z après 027-z. 040-a et 040-b touchent P2 : pas en même temps que 034 ; 040-b touche P1 : pas en même temps que 013 ou 033 ; 040-c touche P9 : pas en même temps que 020, 024, 032-z, 034 ou 037.
 - **Étape 10** : 028 (devops) et 029 (qa) ensemble ; l'essai en production de 028 vient en dernier.
 
-À éviter en parallèle : deux tickets qui modifient le même écran (par ex. 008, 013, 033 et 040-b autour de P1 ; 009, 040-a et 040-b sur P2 ; 018, 021-f et 022-d sur P6 ; 016-a, 016-b, 016-c, 021-f et 022-d sur P5 (sauf 016-b avec 016-c, prévus ensemble : composants différents, petite fusion à prévoir) ; 020, 024, 032-z, 034, 037 et 040-c sur P9 ; 034 et 036 sur P11 ; 019 et 035 sur P8 ; 027-b, 027-c, 027-d et 027-e sur C7 ; 027-a et 027-d sur C6 ; 022-c et 022-e sur C5). 019 et 020 ajoutent chacun une entrée au menu du professionnel : petite fusion à prévoir.
+À éviter en parallèle : deux tickets qui modifient le même écran (par ex. 008, 013, 033 et 040-b autour de P1 ; 009, 040-a et 040-b sur P2 ; 018, 021-f et 022-d sur P6 ; 016-a, 016-b, 016-c, 021-f et 022-d sur P5 (sauf 016-b avec 016-c, prévus ensemble : composants différents, petite fusion à prévoir) ; 020, 024, 032-z, 034, 037 et 040-c sur P9 ; 034 et 036 sur P11 ; 019 et 035 sur P8 ; 027-b, 027-c, 027-d et 027-e sur C7 ; 027-a, 027-d, 027-g et 027-z sur C6 ; 013 et 027-g ensemble (bouton Google commun) ; 022-c et 022-e sur C5). 019 et 020 ajoutent chacun une entrée au menu du professionnel : petite fusion à prévoir.
 
 ---
 

@@ -19,6 +19,7 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
 | 027-d | Compte par e-mail sur C6 ; C7 sans numéro → « Ajouter mon numéro WhatsApp » ; fonction partagée `attachProvenPhone` (ajouté le 2026-12-15, décision 34) | rien (caché) | M | à faire |
 | 027-e | Ajouter son adresse e-mail depuis C7 ; fonction partagée `attachProvenEmail` (ajouté le 2026-12-15, décision 34) | rien (caché) | S | à faire |
 | 027-f | Numéro sans WhatsApp signalé après l'envoi du code (ajouté le 2026-12-19, architecte) | rien (caché) | S | à faire |
+| 027-g | Le client peut aussi « Continuer avec Google » sur C6 (ajouté le 2026-12-23, décision 56) ; dépend du 013, ne bloque pas 027-z | rien (caché ; bloc Google absent sans clés Google) | S | à faire |
 | 027-z | **Rendre visible** : proposition depuis C3, modèle `code_connexion` chez Meta, page « Confidentialité » complétée, essai réel | le compte client apparaît | S | à faire |
 
 ## Comment la fonction reste cachée
@@ -44,6 +45,8 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
   3. **Lecture des rendez-vous d'un compte** : une seule porte d'entrée `forClientAccount` dans `@rdv/db`, qui filtre par `Client.userId` **et** par le numéro prouvé du compte ; rattachement au moment de la preuve, à la création d'une fiche et à chaque nouvelle session (avis, partie 8).
   4. **Écran du code commun** (composant et textes `authCode.*`), écrit par 027-a et repris par 027-d, 027-e, 027-f et la fiche 040.
   5. **Page « Confidentialité » et `/suppression-compte`** mises à jour dans 027-z (avis, partie 9).
+
+- 2026-12-23, PO (décision 56 du porteur : « on garde ce qui existe pour le client actuellement et on rajoute google aussi ») : **sous-ticket 027-g** ajouté. Le client garde le code WhatsApp (action principale de C6) et le code par e-mail, et peut aussi « Continuer avec Google » (secondaire). Mêmes règles que l'e-mail : une adresse = un compte ; aucun rattachement par l'adresse ; C7 vide avec « Ajouter mon numéro WhatsApp » tant que le numéro n'est pas prouvé ; adresse non confirmée par Google refusée. 027-g dépend du 013 (projet Google du porteur) et de la maquette C6 complétée ; il ne bloque pas 027-z (bloc Google affiché seulement avec les clés Google). Ordre : après 027-d, en parallèle de rien qui touche C6.
 
 ## Points à relire par un professionnel (domaine sensible)
 Sans objet (domaine « courant »). Rappel : la liste des rendez-vous d'un client chez un thérapeute peut révéler un état de santé ; le client ne voit que les siens.

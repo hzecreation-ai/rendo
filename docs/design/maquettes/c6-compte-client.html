@@ -109,6 +109,15 @@ figure.large .legende{max-width:110ch}
 .desk-col{width:100%;max-width:30em;margin:40px auto 48px;display:flex;flex-direction:column;gap:1.25em}
 .desk-col .card{padding:2em 2em 1.5em;display:flex;flex-direction:column;gap:1.25em}
 .x2 .b-main{padding:1em .75em}
+/* ---------- Bloc Google (version 3, décision 56, ticket 027-g) ---------- */
+/* Allure imposée par Google (thème clair) : fond #FFFFFF, bord 1px #747775, texte #1F1F1F, logo « G » officiel en couleurs, jamais recoloré. Forme « pilule » autorisée par Google, comme les boutons de Rendo. */
+.g-bloc{display:flex;flex-direction:column;gap:.75em}
+.g-btn{display:flex;align-items:center;justify-content:center;gap:.75em;width:100%;min-height:3.25em;padding:.5em 1em;border-radius:999px;background:#FFFFFF;border:1px solid #747775;color:#1F1F1F;font:inherit;font-weight:600;cursor:pointer;text-align:center;line-height:1.25}
+.g-btn:focus-visible,.g-btn.is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.g-btn[aria-busy="true"]{color:#1F1F1F}
+.g-logo{width:1.25em;height:1.25em;flex:none}
+.ou{display:flex;align-items:center;gap:12px;color:var(--color-text-muted);font-size:.875em}
+.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--color-border)}
 </style>
 </head>
 <body>
@@ -119,10 +128,13 @@ figure.large .legende{max-width:110ch}
   <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.4M14.5 10.6A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M11 5.6A15 15 0 0 1 22 9.5M12 20v.01"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6.5L20.5 7"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 9 19.1z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <!-- « G » de Google, quatre couleurs, pour la maquette ; le produit utilise le fichier officiel du kit de marque de Google (ticket 013) -->
+  <symbol id="g" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
 </svg>
 
 <div class="planche">
   <p class="bandeau" role="note"><strong>Maquette de l'écran C6 «&nbsp;Votre compte client&nbsp;», à valider avant de le construire. Les noms et les numéros sont des exemples.</strong>C'est la page où un client crée son compte ou revient s'y connecter, pour retrouver tous ses rendez-vous. Aucun mot de passe, jamais de SMS&nbsp;: un code à 6 chiffres reçu sur WhatsApp, ou par e-mail s'il le préfère. Ce que tu valides&nbsp;: WhatsApp proposé d'abord, l'e-mail par un simple lien, et ce que disent les messages. Police de ton ordinateur à la place de celle du produit.</p>
+  <p class="bandeau" role="note"><strong>Nouveau, à valider (décision 56 du 2026-12-23)&nbsp;: «&nbsp;Continuer avec Google&nbsp;» pour le client. Va directement aux parties 6 et 7.</strong>Les parties 1 à 5 (validées le 2026-12-19) restent l'écran tel quel quand Google n'est pas branché. Ce que tu valides&nbsp;: le bloc «&nbsp;ou&nbsp;» + bouton Google + aide, <strong>sous</strong> le formulaire WhatsApp et son lien e-mail&nbsp;; WhatsApp garde le seul bouton plein&nbsp;; le bloc reste là quand on passe à l'e-mail. Le nouveau bloc est entouré de pointillés jaunes (repère de maquette, absent du produit).</p>
   <header>
     <h1>C6 — Compte client&nbsp;: connexion ou création (tickets 027-a et 027-d)</h1>
     <p class="chapeau">Adresse <code>rendo.ma/connexion</code>. <strong>Couleurs de Rendo (identité «&nbsp;Carnet&nbsp;»), pas celles d'un professionnel</strong>&nbsp;: le compte regroupe des rendez-vous chez plusieurs professionnels, aucun thème n'est «&nbsp;le bon&nbsp;» (<code>themes.md</code> partie 5, ADR 007). Après le code, le client arrive sur «&nbsp;Vos rendez-vous&nbsp;» (C7). Fiche&nbsp;: <code>c6-compte-client.md</code>.</p>
@@ -414,6 +426,205 @@ figure.large .legende{max-width:110ch}
           <button class="link" type="button">تلقي رمز عبر البريد الإلكتروني بدلًا من ذلك</button>
         </main>
       </div></div>
+    </figure>
+  </div>
+
+  <!-- ======================================== 6. Bloc Google (version 3) ======================================== -->
+  <h2 class="section">6. Avec «&nbsp;Continuer avec Google&nbsp;» (version 3, décision 56, ticket 027-g) — à valider</h2>
+  <p class="section-note">Le bloc vient <strong>après</strong> le formulaire de code et son lien de bascule&nbsp;: «&nbsp;ou&nbsp;», le bouton à l'allure de Google (fond blanc, bord gris, «&nbsp;G&nbsp;» en couleurs), puis une aide. WhatsApp garde le seul bouton plein&nbsp;: c'est le seul moyen qui montre les rendez-vous tout de suite. Le bloc n'apparaît que si Google est branché <em>et</em> le compte client ouvert&nbsp;; sinon l'écran reste celui des parties 1 à 5.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>6a. Arrivée, WhatsApp + Google</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr" dir="ltr">
+        <header class="b-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lang-link" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="b-main">
+          <h1 class="h1">Retrouvez tous vos rendez-vous</h1>
+          <p class="muted">Ceux réservés avec votre numéro WhatsApp, chez tous vos professionnels. Première visite ou retour&nbsp;: le chemin est le même.</p>
+          <form class="stack" action="#" novalidate>
+            <div class="field"><label for="g1-tel">Votre numéro WhatsApp</label><input class="input" id="g1-tel" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" value="+212 " aria-describedby="g1-tel-h"><span class="hint" id="g1-tel-h">Celui que vous avez donné en réservant. Numéro étranger&nbsp;: remplacez +212 par l'indicatif de votre pays.</span></div>
+            <button class="btn btn-primary btn-block" type="submit">Recevoir un code sur WhatsApp</button>
+          </form>
+          <button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Recevoir plutôt un code par e-mail</button>
+          <div class="g-bloc nouveau">
+            <p class="ou">ou</p>
+            <button class="g-btn" type="button" aria-describedby="g1-gh"><svg class="g-logo" aria-hidden="true"><use href="#g"/></svg>Continuer avec Google</button>
+            <p class="hint" id="g1-gh">Avec Google aussi, vos rendez-vous s'afficheront quand vous aurez ajouté votre numéro WhatsApp.</p>
+          </div>
+          <nav class="b-foot" aria-label="Liens"><a class="link" href="#">Confidentialité</a><a class="link" href="#">Espace professionnel</a></nav>
+        </main>
+      </div></div>
+      <p class="legende">Ordre de lecture&nbsp;: WhatsApp (le chemin conseillé), l'e-mail, puis Google. Le bouton Google est blanc à bord gris&nbsp;: visible, mais il ne concurrence pas le bouton prune. L'aide prévient <strong>avant</strong> l'appui (décision 35.3), comme pour l'e-mail.</p>
+    </figure>
+
+    <figure>
+      <figcaption>6b. Après «&nbsp;Recevoir plutôt un code par e-mail&nbsp;»</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr" dir="ltr">
+        <header class="b-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lang-link" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="b-main">
+          <h1 class="h1">Retrouvez tous vos rendez-vous</h1>
+          <p class="muted">Ceux réservés avec votre numéro WhatsApp, chez tous vos professionnels. Première visite ou retour&nbsp;: le chemin est le même.</p>
+          <form class="stack" action="#" novalidate>
+            <div class="field"><label for="g2-mail">Votre adresse e-mail</label><input class="input is-focus" id="g2-mail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" dir="ltr" aria-describedby="g2-mail-h"><span class="hint" id="g2-mail-h">Vos rendez-vous s'afficheront quand vous aurez ajouté votre numéro WhatsApp.</span></div>
+            <button class="btn btn-primary btn-block" type="submit">Recevoir un code par e-mail</button>
+          </form>
+          <button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Recevoir plutôt un code sur WhatsApp</button>
+          <div class="g-bloc nouveau">
+            <p class="ou">ou</p>
+            <button class="g-btn" type="button"><svg class="g-logo" aria-hidden="true"><use href="#g"/></svg>Continuer avec Google</button>
+          </div>
+          <nav class="b-foot" aria-label="Liens"><a class="link" href="#">Confidentialité</a><a class="link" href="#">Espace professionnel</a></nav>
+        </main>
+      </div></div>
+      <p class="legende">Le bloc Google reste à la même place (ce n'est pas un formulaire de code&nbsp;: toujours un seul formulaire de code visible). <strong>Une seule aide</strong>&nbsp;: celle de l'e-mail, juste au-dessus, dit déjà la même chose&nbsp;; l'aide Google n'est pas répétée.</p>
+    </figure>
+
+    <figure>
+      <figcaption>6c. Arrivée, arabe</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="ar" dir="rtl">
+        <header class="b-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg><bdi>Rendo</bdi></a><a class="lang-link" href="#" lang="fr" hreflang="fr">Français</a></header>
+        <main class="b-main">
+          <h1 class="h1">اطّلعوا على جميع مواعيدكم</h1>
+          <p class="muted">المواعيد المحجوزة برقمكم على واتساب، لدى جميع المهنيين الذين تتعاملون معهم. زيارة أولى أو عودة: الطريق نفسه.</p>
+          <form class="stack" action="#" novalidate>
+            <div class="field"><label for="g3-tel">رقمكم على واتساب</label><input class="input" id="g3-tel" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" value="+212 " aria-describedby="g3-tel-h"><span class="hint" id="g3-tel-h">الرقم الذي قدمتموه عند الحجز. رقم أجنبي: عوّضوا <bdi dir="ltr">+212</bdi> برمز بلدكم.</span></div>
+            <button class="btn btn-primary btn-block" type="submit">تلقي رمز على واتساب</button>
+          </form>
+          <button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>تلقي رمز عبر البريد الإلكتروني بدلًا من ذلك</button>
+          <div class="g-bloc nouveau">
+            <p class="ou">أو</p>
+            <button class="g-btn" type="button" aria-describedby="g3-gh"><svg class="g-logo" aria-hidden="true"><use href="#g"/></svg><span>المتابعة باستخدام <bdi dir="ltr">Google</bdi></span></button>
+            <p class="hint" id="g3-gh">مع <bdi dir="ltr">Google</bdi> أيضًا، ستظهر مواعيدكم بعد أن تضيفوا رقمكم على واتساب.</p>
+          </div>
+          <nav class="b-foot" aria-label="روابط"><a class="link" href="#">الخصوصية</a><a class="link" href="#">الفضاء المهني</a></nav>
+        </main>
+      </div></div>
+      <p class="legende">Le «&nbsp;G&nbsp;» suit le sens de lecture (à droite, au début du libellé), comme sur P1. «&nbsp;Google&nbsp;» reste en lettres latines, isolé de gauche à droite, jamais traduit. Libellé arabe du bouton&nbsp;: celui de Google, à relever au ticket 013.</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure class="large">
+      <figcaption>6d. Ordinateur, français</figcaption>
+      <div class="ordi">
+        <div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/connexion</div></div>
+        <div class="ecran desk-brand" data-theme="brand" lang="fr" dir="ltr">
+          <header class="b-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lang-link" href="#" lang="ar" hreflang="ar">العربية</a></header>
+          <main class="desk-col">
+            <div class="card">
+              <h1 class="h1">Retrouvez tous vos rendez-vous</h1>
+              <p class="muted">Ceux réservés avec votre numéro WhatsApp, chez tous vos professionnels. Première visite ou retour&nbsp;: le chemin est le même.</p>
+              <form class="stack" action="#" novalidate>
+                <div class="field"><label for="g4-tel">Votre numéro WhatsApp</label><input class="input" id="g4-tel" type="tel" dir="ltr" value="+212 " aria-describedby="g4-tel-h"><span class="hint" id="g4-tel-h">Celui que vous avez donné en réservant. Numéro étranger&nbsp;: remplacez +212 par l'indicatif de votre pays.</span></div>
+                <button class="btn btn-primary btn-block" type="submit">Recevoir un code sur WhatsApp</button>
+              </form>
+              <button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Recevoir plutôt un code par e-mail</button>
+              <div class="g-bloc nouveau">
+                <p class="ou">ou</p>
+                <button class="g-btn" type="button" aria-describedby="g4-gh"><svg class="g-logo" aria-hidden="true"><use href="#g"/></svg>Continuer avec Google</button>
+                <p class="hint" id="g4-gh">Avec Google aussi, vos rendez-vous s'afficheront quand vous aurez ajouté votre numéro WhatsApp.</p>
+              </div>
+            </div>
+            <nav class="b-foot" aria-label="Liens" style="border:0"><a class="link" href="#">Confidentialité</a><a class="link" href="#">Espace professionnel</a></nav>
+          </main>
+        </div>
+      </div>
+      <p class="legende">Même carte, même ordre. Sur ordinateur, Google ouvre sa fenêtre de choix du compte dans le même onglet, puis revient sur «&nbsp;Vos rendez-vous&nbsp;» (C7).</p>
+    </figure>
+  </div>
+
+  <div class="rangee">
+    <figure>
+      <figcaption>6e. 320 px, police à 200 %, français</figcaption>
+      <div class="tel w320"><div class="ecran x2" data-theme="brand" lang="fr" dir="ltr">
+        <header class="b-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lang-link" href="#" lang="ar" hreflang="ar">العربية</a></header>
+        <main class="b-main">
+          <button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Recevoir plutôt un code par e-mail</button>
+          <div class="g-bloc nouveau">
+            <p class="ou">ou</p>
+            <button class="g-btn" type="button" aria-describedby="g5-gh"><svg class="g-logo" aria-hidden="true"><use href="#g"/></svg>Continuer avec Google</button>
+            <p class="hint" id="g5-gh">Avec Google aussi, vos rendez-vous s'afficheront quand vous aurez ajouté votre numéro WhatsApp.</p>
+          </div>
+        </main>
+      </div></div>
+      <p class="legende">Bas de la page après défilement (le haut est celui de 5a). Le libellé passe sur deux lignes, le «&nbsp;G&nbsp;» grandit avec le texte sans être déformé (Google autorise la mise à l'échelle, pas l'étirement). Rien de coupé, pas de défilement de côté.</p>
+    </figure>
+    <figure>
+      <figcaption>6f. 320 px, police à 200 %, arabe</figcaption>
+      <div class="tel w320"><div class="ecran x2" data-theme="brand" lang="ar" dir="rtl">
+        <header class="b-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg><bdi>Rendo</bdi></a><a class="lang-link" href="#" lang="fr" hreflang="fr">Français</a></header>
+        <main class="b-main">
+          <button class="link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>تلقي رمز عبر البريد الإلكتروني بدلًا من ذلك</button>
+          <div class="g-bloc nouveau">
+            <p class="ou">أو</p>
+            <button class="g-btn" type="button" aria-describedby="g6-gh"><svg class="g-logo" aria-hidden="true"><use href="#g"/></svg><span>المتابعة باستخدام <bdi dir="ltr">Google</bdi></span></button>
+            <p class="hint" id="g6-gh">مع <bdi dir="ltr">Google</bdi> أيضًا، ستظهر مواعيدكم بعد أن تضيفوا رقمكم على واتساب.</p>
+          </div>
+        </main>
+      </div></div>
+      <p class="legende">Même chose de droite à gauche. «&nbsp;Google&nbsp;» ne se coupe jamais au milieu&nbsp;; s'il ne tient pas sur la ligne, il passe entier à la suivante.</p>
+    </figure>
+  </div>
+
+  <!-- ======================================== 7. États du bloc Google ======================================== -->
+  <h2 class="section">7. États du bloc Google (extraits, téléphone)</h2>
+  <p class="section-note">Mêmes règles que le reste de C6&nbsp;: dire ce qui s'est passé, puis quoi faire&nbsp;; ce qui a été tapé reste. Après un échec, le formulaire WhatsApp est prêt à servir.</p>
+  <div class="rangee">
+    <figure>
+      <figcaption>7a. Appui sur Google, en cours</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="brand" lang="fr" dir="ltr"><div class="b-main">
+        <p class="ou">ou</p>
+        <button class="g-btn" type="button" aria-busy="true"><span class="spin" aria-hidden="true"></span>Connexion…</button>
+      </div></div></div>
+      <p class="legende">Jusqu'au départ vers Google (moins d'une seconde en ville). Second appui sans effet. Texte <code>authCode.signingIn</code>. Le «&nbsp;G&nbsp;» laisse sa place au rond qui tourne, comme sur P1.</p>
+    </figure>
+    <figure>
+      <figcaption>7b. Refus ou annulation chez Google</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="brand" lang="fr" dir="ltr"><div class="b-main">
+        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>La connexion avec Google n'a pas abouti. Réessayez, ou recevez un code sur WhatsApp.</span></p>
+        <div class="field"><label for="s2-tel">Votre numéro WhatsApp</label><input class="input" id="s2-tel" dir="ltr" value="+212 "></div>
+        <button class="btn btn-primary btn-block" type="button">Recevoir un code sur WhatsApp</button>
+        <p class="ou">ou</p>
+        <button class="g-btn" type="button"><svg class="g-logo" aria-hidden="true"><use href="#g"/></svg>Continuer avec Google</button>
+      </div></div></div>
+      <p class="legende">Retour sur C6. L'encadré se place sous la phrase d'intro, au-dessus du formulaire WhatsApp&nbsp;; il disparaît au prochain envoi. Même cas si Google refuse le navigateur intégré de WhatsApp (question 4 de la fiche). Rien n'est créé.</p>
+    </figure>
+    <figure>
+      <figcaption>7c. Adresse Google non confirmée</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="brand" lang="fr" dir="ltr"><div class="b-main">
+        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Cette adresse Google n'est pas confirmée. Recevez plutôt un code sur WhatsApp ou par e-mail.</span></p>
+        <div class="field"><label for="s3-tel">Votre numéro WhatsApp</label><input class="input" id="s3-tel" dir="ltr" value="+212 "></div>
+        <button class="btn btn-primary btn-block" type="button">Recevoir un code sur WhatsApp</button>
+        <button class="link" type="button">Recevoir plutôt un code par e-mail</button>
+      </div></div></div>
+      <p class="legende">Rare (adresse jamais confirmée chez Google). Aucun compte créé ni ouvert. Le bloc Google reste dessous, non dessiné ici.</p>
+    </figure>
+    <figure>
+      <figcaption>7d. Appui sur Google hors ligne</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="brand" lang="fr" dir="ltr"><div class="b-main">
+        <p class="msg msg-offline" role="status"><svg class="ic" aria-hidden="true"><use href="#i-offline"/></svg><span>Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.</span></p>
+        <p class="ou">ou</p>
+        <button class="g-btn" type="button"><svg class="g-logo" aria-hidden="true"><use href="#g"/></svg>Continuer avec Google</button>
+      </div></div></div>
+      <p class="legende">Même encadré que 4i (<code>common.offline</code>), en haut du formulaire. Rien ne part vers Google&nbsp;; l'encadré disparaît au retour du réseau.</p>
+    </figure>
+    <figure>
+      <figcaption>7e. Refus chez Google, arabe</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="brand" lang="ar" dir="rtl"><div class="b-main">
+        <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>لم يكتمل تسجيل الدخول عبر <bdi dir="ltr">Google</bdi>. أعيدوا المحاولة، أو تلقوا رمزًا على واتساب.</span></p>
+        <button class="btn btn-primary btn-block" type="button">تلقي رمز على واتساب</button>
+        <p class="ou">أو</p>
+        <button class="g-btn" type="button"><svg class="g-logo" aria-hidden="true"><use href="#g"/></svg><span>المتابعة باستخدام <bdi dir="ltr">Google</bdi></span></button>
+      </div></div></div>
+    </figure>
+    <figure>
+      <figcaption>7f. Second temps (code à saisir)&nbsp;: pas de bloc Google</figcaption>
+      <div class="extrait"><div class="ecran" data-theme="brand" lang="fr" dir="ltr"><div class="b-main">
+        <h2 class="h1">Saisissez votre code</h2>
+        <div class="field"><label for="s6">Code à 6 chiffres</label><input class="input code" id="s6" dir="ltr"></div>
+        <button class="btn btn-primary btn-block" type="button">Continuer</button>
+        <div class="secondaires"><button class="link" type="button">Recevoir un nouveau code</button><button class="link" type="button">Changer de numéro</button></div>
+      </div></div></div>
+      <p class="legende">Une fois le code envoyé, le client est engagé&nbsp;: l'écran garde une seule action («&nbsp;Continuer&nbsp;»). Google revient s'il touche «&nbsp;Changer de numéro&nbsp;».</p>
     </figure>
   </div>
 </div>
