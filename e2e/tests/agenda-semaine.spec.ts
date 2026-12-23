@@ -109,7 +109,7 @@ async function openAgenda(page: Page, options: AgendaOptions = {}): Promise<stri
   return email;
 }
 
-/** Adresse de la semaine `week` après la semaine en cours + 1 (0 = semaine prochaine), ouverte un mercredi. */
+/** Adresse de la semaine `wk(…, week)` (0 = semaine prochaine, ou la suivante un dimanche), ouverte un mercredi. */
 function weekPath(week: number): string {
   return `${AGENDA_PATH}?view=week&date=${isoOf(wk(2, 0, 0, week))}`;
 }
