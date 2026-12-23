@@ -1,0 +1,123 @@
+import { PRO_HOME_PATH } from "./paths";
+
+/**
+ * Connexion par Google (ticket 013 ; ADR 005 ; décision de l'architecte du 2026-12-23, fiches 013 et 027-g).
+ *
+ * Tout ce qui ne dépend que de règles simples, sans Better Auth ni réseau, pour être testé seul : présence des clés,
+ * seule route ouverte, refus d'une adresse non confirmée par Google, données gardées, erreur affichée à l'écran.
+ * Commun à P1 (ce ticket) et à C6 (ticket 027-g) : rien n'y est propre à un écran, sinon l'adresse d'arrivée.
+ */
+
+type Environment = Readonly<Record<string, string | undefined>>;
+
+/** Identifiants du client Google (projet Google Cloud du porteur), lus sur l'hébergeur. */
+export interface GoogleCredentials {
+  clientId: string;
+  clientSecret: string;
+}
+
+/**
+ * Vrai seulement si `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` sont tous deux non vides (CA4). Décide à la fois du
+ * fournisseur dans `createAuth`, du bouton sur P1 (et sur C6 au 027-g) et de la route de retour (404 sans clés).
+ */
+export function isGoogleLoginAvailable(env: Environment): boolean {
+  return readGoogleCredentials(env) !== null;
+}
+
+/** Les deux clés de Google, ou `null` si l'une manque (espaces autour retirés : un copier-coller en ajoute). */
+export function readGoogleCredentials(env: Environment): GoogleCredentials | null {
+  const clientId = env.GOOGLE_CLIENT_ID?.trim() ?? "";
+  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim() ?? "";
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+
+/**
+ * Adresse de retour de Google, à déclarer dans le projet Google (« Authorized redirect URIs ») : `<site>` suivi de ce
+ * chemin, la même pour P1 et C6. C'est la **seule** route de Better Auth ouverte au navigateur.
+ */
+export const GOOGLE_CALLBACK_PATH = "/api/auth/callback/google";
+
+/**
+ * La requête est-elle le retour de Google (`GET /api/auth/callback/google`) ? Toute autre route de Better Auth reste
+ * fermée (404), en particulier `email-otp/request-email-change` et `email-otp/change-email` : elles contourneraient
+ * nos compteurs (note de reprise du ticket 027-e).
+ */
+export function isGoogleCallbackRequest(method: string, pathname: string): boolean {
+  return method.toUpperCase() === "GET" && pathname.replace(/\/+$/, "") === GOOGLE_CALLBACK_PATH;
+}
+
+/** Adresses calculées côté serveur par l'écran qui lance Google (P1 au ticket 013, C6 au 027-g). */
+export interface GoogleSignInTarget {
+  /** Où arriver une fois connecté (chemin du site, jamais une adresse venue du navigateur sans contrôle). */
+  callbackURL: string;
+  /** L'écran de départ, où Better Auth ajoute `?error=…` après un refus, une annulation ou un échec. */
+  errorCallbackURL: string;
+}
+
+/** Code d'erreur rendu par `validateUserInfo` pour une adresse que Google ne dit pas confirmée. */
+export const GOOGLE_EMAIL_UNVERIFIED_CODE = "google_email_unverified";
+
+/** Ce que Better Auth passe à `user.validateUserInfo` (la partie qu'on lit). */
+export interface UserInfoValidation {
+  user: { emailVerified?: unknown };
+  source: { method: string };
+}
+
+/**
+ * Crochet `user.validateUserInfo` (fiche 013, décision du PO du 2026-12-23 ; ADR 005, complément 2, point 1) : une
+ * adresse que Google ne dit pas confirmée (`email_verified` faux) n'ouvre ni ne crée aucun compte. Seulement pour une
+ * connexion par un fournisseur (`source.method === "oauth"`) : les comptes créés par code e-mail ou par WhatsApp
+ * (adresse provisoire `.invalid`, non confirmée) passent aussi par ce crochet et ne doivent pas être bloqués.
+ */
+export function rejectUnverifiedOAuthEmail({
+  user,
+  source,
+}: UserInfoValidation): { error: string } | undefined {
+  if (source.method !== "oauth") return undefined;
+  return user.emailVerified === true ? undefined : { error: GOOGLE_EMAIL_UNVERIFIED_CODE };
+}
+
+/**
+ * Le nom donné par Google est-il gardé ? Seulement si la connexion a été lancée depuis l'espace du professionnel
+ * (`callbackURL` dans `/pro`, P1) : P2 le préremplit. Depuis C6 (027-g), le compte est créé sans nom, comme un compte
+ * créé par WhatsApp : le nom ne sert à rien côté client (loi 09-08 : on ne garde que ce qui sert). Hors d'un retour
+ * de Google (`callbackURL` absent), rien ne change.
+ */
+export function keepsProviderName(callbackURL: string | null | undefined): boolean {
+  if (callbackURL == null) return true;
+  let pathname: string;
+  try {
+    pathname = new URL(callbackURL, "http://rendo.invalid").pathname;
+  } catch {
+    return false;
+  }
+  return pathname === PRO_HOME_PATH || pathname.startsWith(`${PRO_HOME_PATH}/`);
+}
+
+/**
+ * Jetons Google jamais gardés (décision de l'architecte du 2026-12-23) : Rendo n'appelle aucune API de Google après la
+ * connexion, et l'`idToken` contient le nom, l'adresse et la photo. Appliqué à la création et à chaque mise à jour
+ * d'une ligne `Account`.
+ */
+export function withoutProviderTokens<T extends object>(account: T): T {
+  return { ...account, accessToken: null, refreshToken: null, idToken: null };
+}
+
+/** Message à montrer après un retour de Google en erreur (`?error=` posé par Better Auth sur l'écran de départ). */
+export type GoogleLoginError = "unverified" | "deletionInProgress" | "cancelled";
+
+/**
+ * Traduit le paramètre `error` de l'écran en message (jamais le code brut à l'écran) : adresse non confirmée,
+ * compte en cours de suppression (crochet de session du ticket 036), sinon « la connexion n'a pas abouti » (refus ou
+ * annulation chez Google, état perdu, compte non relié…). Sans paramètre : rien.
+ */
+export function googleLoginErrorOf(value: unknown, deletionInProgressCode: string): GoogleLoginError | null {
+  const code = Array.isArray(value) ? value[0] : value;
+  if (typeof code !== "string" || code === "") return null;
+  if (code === GOOGLE_EMAIL_UNVERIFIED_CODE) return "unverified";
+  if (code === deletionInProgressCode) return "deletionInProgress";
+  return "cancelled";
+}
+
+/** Paramètre de l'adresse posé par Better Auth sur l'écran de départ après un échec (`errorCallbackURL`). */
+export const GOOGLE_ERROR_PARAM = "error";

@@ -83,6 +83,13 @@ function subscribeToNetwork(onChange: () => void): () => void {
   };
 }
 
+/**
+ * Titre de P1 : la ligne passe n'importe où plutôt que de déborder, sans césure automatique (revue + QA du ticket 008 :
+ * « espace » coupé en « es-pace » à 200 % en français dans Chromium).
+ */
+const TITLE_CLASSES =
+  "font-heading text-title leading-tight font-semibold [overflow-wrap:anywhere] min-[56em]:text-title-lg";
+
 const LINK_BUTTON_CLASSES =
   "inline-flex min-h-12 items-center px-1 text-start font-semibold text-primary-text underline " +
   "underline-offset-[3px] cursor-pointer [overflow-wrap:anywhere] aria-disabled:cursor-progress";
@@ -94,16 +101,24 @@ const LINK_BUTTON_CLASSES =
  *
  * Ticket 040-b : `emailStepFooter` reçoit, sous le bouton de l'étape 1, le lien « Recevoir plutôt un code sur
  * WhatsApp » ; `isHidden` dit que le formulaire WhatsApp est montré à sa place (pas de « hors ligne » en double).
+ *
+ * Ticket 013 : `emailStepLead` (le bloc Google et le séparateur « ou ») s'affiche à l'étape 1 entre la phrase
+ * d'accueil et le champ, **hors** du formulaire du code (le bouton Google a son propre formulaire) ; le bouton
+ * « Recevoir un code par e-mail » passe alors à contour (`sendVariant`) : Google reste le seul bouton mis en avant.
  */
 export function LoginForm({
   labels,
   returnPath = null,
   emailStepFooter = null,
+  emailStepLead = null,
+  sendVariant = "primary",
   isHidden = false,
 }: {
   labels: LoginLabels;
   returnPath?: string | null;
   emailStepFooter?: ReactNode;
+  emailStepLead?: ReactNode;
+  sendVariant?: "primary" | "secondary";
   isHidden?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(
@@ -116,7 +131,10 @@ export function LoginForm({
   // (valeurs renvoyées par le serveur) et placer le focus (méthode « état dérivé » de React).
   const [shownState, setShownState] = useState(state);
   const [responseCount, setResponseCount] = useState(0);
+  // Retour de l'étape 2 à l'étape 1 (« Changer d'adresse e-mail ») : le focus revient dans le champ de l'adresse.
+  const [isBackToEmail, setIsBackToEmail] = useState(false);
   if (shownState !== state) {
+    setIsBackToEmail(shownState.step === "code" && state.step === "email");
     setShownState(state);
     setResponseCount((count) => count + 1);
   }
@@ -132,15 +150,16 @@ export function LoginForm({
   const primaryRef = useRef<HTMLButtonElement>(null);
 
   // Après chaque réponse : focus dans le champ du code à l'étape 2 (ou sur « Recevoir un nouveau code » si le
-  // code ne sert plus), dans le champ de l'adresse en cas d'erreur à l'étape 1. Rien à l'arrivée sur la page.
+  // code ne sert plus), dans le champ de l'adresse en cas d'erreur à l'étape 1 ou au retour de l'étape 2 (revue + QA
+  // du ticket 008, reprise au ticket 013). Rien à l'arrivée sur la page.
   useEffect(() => {
     if (responseCount === 0) return;
     if (state.step === "code") {
       (state.isCodeBlocked ? primaryRef : codeRef).current?.focus();
-    } else if (state.error) {
+    } else if (state.error || isBackToEmail) {
       emailRef.current?.focus();
     }
-  }, [responseCount, state]);
+  }, [responseCount, state, isBackToEmail]);
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = (event: FormEvent<HTMLFormElement>) => {
     // Hors ligne ou envoi déjà en cours : rien ne part (le message « hors ligne » est déjà affiché).
@@ -158,17 +177,18 @@ export function LoginForm({
   const isSending = isPending && (pendingIntent === "send" || pendingIntent === "resend");
   const isSigningIn = isPending && pendingIntent === "verify";
 
-  return (
-    <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-      {/* Ticket 024 : adresse où revenir une fois connecté (appui sur une notification), relue par le serveur. */}
-      {returnPath ? <input type="hidden" name="retour" value={returnPath} /> : null}
-      {state.step === "email" ? (
-        <>
-          <h1 className="font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] min-[56em]:text-title-lg">
-            {labels.title}
-          </h1>
-          <p className="text-text-muted">{labels.intro}</p>
-          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
+  // Ticket 024 : adresse où revenir une fois connecté (appui sur une notification), relue par le serveur.
+  const returnField = returnPath ? <input type="hidden" name="retour" value={returnPath} /> : null;
+
+  if (state.step === "email") {
+    return (
+      <div className="flex flex-col gap-5">
+        <h1 className={TITLE_CLASSES}>{labels.title}</h1>
+        <p className="text-text-muted">{labels.intro}</p>
+        {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
+        {emailStepLead}
+        <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+          {returnField}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           <TextField
             key={`email-${responseCount}`}
@@ -190,6 +210,7 @@ export function LoginForm({
             type="submit"
             name="intent"
             value="send"
+            variant={sendVariant}
             isBlock
             isLoading={isSending}
             loadingLabel={labels.sending}
@@ -198,84 +219,90 @@ export function LoginForm({
             {labels.sendCode}
           </Button>
           {emailStepFooter}
-        </>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+      {returnField}
+      <h1 className={TITLE_CLASSES}>{labels.codeTitle}</h1>
+      <p id="pro-login-sent-to" className="text-text-muted">
+        {labels.sentToBefore}
+        <bdi dir="ltr" className="[overflow-wrap:anywhere]">
+          {state.email}
+        </bdi>
+        {labels.sentToAfter}
+      </p>
+      <input type="hidden" name="email" value={state.email} />
+      {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
+      {/* Zone toujours présente à l'étape 2 : « nouveau code envoyé » y est lu par les lecteurs d'écran (revue + QA
+          du ticket 008, reprise au ticket 013). */}
+      <div aria-live="polite" aria-atomic="true" className="empty:-mt-5">
+        {state.notice === "resent" ? <Message variant="success">{labels.resent}</Message> : null}
+      </div>
+      {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
+      {state.isCodeBlocked ? (
+        <Button
+          ref={primaryRef}
+          type="submit"
+          name="intent"
+          value="resend"
+          isBlock
+          isLoading={isSending}
+          loadingLabel={labels.sending}
+        >
+          {labels.resend}
+        </Button>
       ) : (
         <>
-          <h1 className="font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] min-[56em]:text-title-lg">
-            {labels.codeTitle}
-          </h1>
-          <p id="pro-login-sent-to" className="text-text-muted">
-            {labels.sentToBefore}
-            <bdi dir="ltr" className="[overflow-wrap:anywhere]">
-              {state.email}
-            </bdi>
-            {labels.sentToAfter}
-          </p>
-          <input type="hidden" name="email" value={state.email} />
-          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
-          {state.notice === "resent" ? <Message variant="success">{labels.resent}</Message> : null}
-          {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
-          {state.isCodeBlocked ? (
-            <Button
-              ref={primaryRef}
-              type="submit"
-              name="intent"
-              value="resend"
-              isBlock
-              isLoading={isSending}
-              loadingLabel={labels.sending}
-            >
-              {labels.resend}
-            </Button>
-          ) : (
-            <>
-              <CodeField
-                key={`code-${responseCount}`}
-                ref={codeRef}
-                id="pro-login-code"
-                name="code"
-                label={labels.codeLabel}
-                hint={labels.codeHint}
-                defaultValue={state.code}
-                error={fieldError}
-              />
-              <Button
-                ref={primaryRef}
-                type="submit"
-                name="intent"
-                value="verify"
-                isBlock
-                isLoading={isSigningIn}
-                loadingLabel={labels.signingIn}
-              >
-                {labels.validate}
-              </Button>
-            </>
-          )}
-          <div className="flex flex-col items-start">
-            {state.isCodeBlocked ? null : (
-              <button
-                type="submit"
-                name="intent"
-                value="resend"
-                aria-disabled={isPending || undefined}
-                className={LINK_BUTTON_CLASSES}
-              >
-                {labels.resend}
-              </button>
-            )}
-            <button
-              type="submit"
-              name="intent"
-              value="change-email"
-              aria-disabled={isPending || undefined}
-              className={LINK_BUTTON_CLASSES}
-            >
-              {labels.changeEmail}
-            </button>
-          </div>
+          <CodeField
+            key={`code-${responseCount}`}
+            ref={codeRef}
+            id="pro-login-code"
+            name="code"
+            label={labels.codeLabel}
+            hint={labels.codeHint}
+            defaultValue={state.code}
+            error={fieldError}
+          />
+          <Button
+            ref={primaryRef}
+            type="submit"
+            name="intent"
+            value="verify"
+            isBlock
+            isLoading={isSigningIn}
+            loadingLabel={labels.signingIn}
+          >
+            {labels.validate}
+          </Button>
         </>
       )}
+      {/* Liens alignés sur le bord du champ et des boutons (revue + QA du ticket 008 : 4 px de décalage). */}
+      <div className="-mx-1 flex flex-col items-start">
+        {state.isCodeBlocked ? null : (
+          <button
+            type="submit"
+            name="intent"
+            value="resend"
+            aria-disabled={isPending || undefined}
+            className={LINK_BUTTON_CLASSES}
+          >
+            {labels.resend}
+          </button>
+        )}
+        <button
+          type="submit"
+          name="intent"
+          value="change-email"
+          aria-disabled={isPending || undefined}
+          className={LINK_BUTTON_CLASSES}
+        >
+          {labels.changeEmail}
+        </button>
+      </div>
     </form>
   );
 }

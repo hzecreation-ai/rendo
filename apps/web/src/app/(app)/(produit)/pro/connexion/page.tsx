@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { WhatsAppCodeLabels } from "../../../../../auth-code/whatsapp-code-form";
+import { DELETION_IN_PROGRESS_CODE } from "../../../../../auth/auth";
+import { GOOGLE_ERROR_PARAM, googleLoginErrorOf, isGoogleLoginAvailable } from "../../../../../auth/google";
 import { homePathOf, isClientOnlyAccount } from "../../../../../auth/paths";
 import {
   PRO_LOGIN_METHOD_PARAM,
@@ -14,11 +16,14 @@ import {
   safeProReturnPath,
 } from "../../../../../auth/pro-return-path";
 import { getSessionUser } from "../../../../../auth/server";
+import { GoogleContinueForm } from "../../../../../components/google-continue-form";
 import { LanguageSwitcher } from "../../../../../components/ui/language-switcher";
+import { Message } from "../../../../../components/ui/message";
 import { INSTALLABLE_APP_METADATA } from "../../../../../installable/web-manifest";
 import { privacyPathOf } from "../../../../../privacy/privacy-links";
 import { isProWhatsAppLoginVisible } from "../../../../../server/feature-flags";
 import { readPhoneProofSettings } from "../../../../../server/pro-phone-proof";
+import { proGoogleSignInAction } from "./actions";
 import { type LoginLabels, LoginForm } from "./login-form";
 import { ProLoginMethods } from "./pro-login-methods";
 
@@ -50,6 +55,11 @@ export async function generateMetadata(): Promise<Metadata> {
  * `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : le code peut aussi arriver sur WhatsApp (`ProLoginMethods`, e-mail par défaut,
  * `?moyen=whatsapp` pour le numéro) ; un compte ouvert par son numéro va lui aussi dans son espace (P2 tant que la
  * mise en route n'est pas finie), comme un compte ouvert par son adresse (décision 34).
+ *
+ * Ticket 013 : avec les clés Google (`isGoogleLoginAvailable`), « Continuer avec Google » est l'action principale,
+ * avant le séparateur « ou » et le formulaire du code ; sans elles, P1 reste comme au ticket 008 (CA4). Après un
+ * refus, une annulation ou un échec chez Google, Better Auth revient ici avec `?error=…` : encadré d'erreur au-dessus
+ * du bouton (jamais le code brut).
  */
 export default async function ProLoginPage({
   searchParams,
@@ -72,12 +82,13 @@ export default async function ProLoginPage({
     }
   }
 
-  const [t, tCode, tCommon, tAccount, tProfile, requestLocale] = await Promise.all([
+  const [t, tCode, tCommon, tAccount, tProfile, tGoogle, requestLocale] = await Promise.all([
     getTranslations("proLogin"),
     getTranslations("authCode"),
     getTranslations("common"),
     getTranslations("proAccount"),
     getTranslations("proProfile"),
+    getTranslations("authGoogle"),
     getLocale(),
   ]);
   const locale: AppLocale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
@@ -157,8 +168,33 @@ export default async function ProLoginPage({
   }
 
   const initialMethod = parseProLoginMethod(query[PRO_LOGIN_METHOD_PARAM], isWhatsAppVisible);
+  // Sans césure automatique (revue + QA du ticket 008, reprise au ticket 013) : même titre que le formulaire e-mail.
   const titleClasses =
-    "font-heading text-title leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere] min-[56em]:text-title-lg";
+    "font-heading text-title leading-tight font-semibold [overflow-wrap:anywhere] min-[56em]:text-title-lg";
+
+  // Ticket 013 : bloc Google (bouton, puis « ou ») au premier temps des formulaires de code.
+  const googleError = googleLoginErrorOf(query[GOOGLE_ERROR_PARAM], DELETION_IN_PROGRESS_CODE);
+  const googleLead = isGoogleLoginAvailable(process.env) ? (
+    <>
+      {googleError ? (
+        <Message variant="error">
+          {googleError === "deletionInProgress"
+            ? tAccount("deletionInProgress")
+            : // Adresse non confirmée par Google : cas rare, même message côté professionnel (décision du PO du
+              // 2026-12-23).
+              t("error.googleCancelled")}
+        </Message>
+      ) : null}
+      <GoogleContinueForm
+        action={proGoogleSignInAction}
+        label={tGoogle("continue")}
+        hiddenFields={returnPath ? { [PRO_RETURN_PARAM]: returnPath } : {}}
+      />
+      <p className="flex items-center gap-3 text-text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        {t("orEmail")}
+      </p>
+    </>
+  ) : null;
 
   return (
     <div className="flex flex-1 flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
@@ -201,9 +237,15 @@ export default async function ProLoginPage({
               whatsapp: proLoginMethodPath("whatsapp", returnPath),
             }}
             returnPath={returnPath}
+            lead={googleLead}
           />
         ) : (
-          <LoginForm labels={labels} returnPath={returnPath} />
+          <LoginForm
+            labels={labels}
+            returnPath={returnPath}
+            emailStepLead={googleLead}
+            sendVariant={googleLead ? "secondary" : "primary"}
+          />
         )}
         {/* Pied de P1 (maquette p1-connexion.md) : lien « Confidentialité » du ticket 037 (CA3). */}
         <div className="mt-auto flex flex-wrap gap-x-4 border-t border-border pt-2">

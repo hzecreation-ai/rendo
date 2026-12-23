@@ -135,6 +135,11 @@ const serverEnvironment = {
   CLIENT_ACCOUNT_VISIBLE: "false",
   // Preuve du numéro du professionnel éteinte, quoi que dise `.env.local` (valeur par défaut de la fiche 040).
   PRO_WHATSAPP_LOGIN_VISIBLE: "false",
+  // Ticket 013 : clés Google **factices** (aucun projet Google derrière) : le bouton « Continuer avec Google » est
+  // présent sur tous les serveurs ; les tests interceptent la page de Google (`page.route`), rien ne part. Le cas
+  // « sans clés » est couvert par les tests unitaires (`auth/google.test.ts`).
+  GOOGLE_CLIENT_ID: "e2e-not-a-real-client",
+  GOOGLE_CLIENT_SECRET: "e2e-not-a-real-secret",
 };
 
 export default defineConfig({

@@ -3,6 +3,7 @@ import arAccountDeleted from "./ar/accountDeleted.json";
 import arAccountDeletion from "./ar/accountDeletion.json";
 import arAppointment from "./ar/appointment.json";
 import arAuthCode from "./ar/authCode.json";
+import arAuthGoogle from "./ar/authGoogle.json";
 import arBooking from "./ar/booking.json";
 import arClientAccount from "./ar/clientAccount.json";
 import arClientAppointment from "./ar/clientAppointment.json";
@@ -41,6 +42,7 @@ import frAccountDeleted from "./fr/accountDeleted.json";
 import frAccountDeletion from "./fr/accountDeletion.json";
 import frAppointment from "./fr/appointment.json";
 import frAuthCode from "./fr/authCode.json";
+import frAuthGoogle from "./fr/authGoogle.json";
 import frBooking from "./fr/booking.json";
 import frClientAccount from "./fr/clientAccount.json";
 import frClientAppointment from "./fr/clientAppointment.json";
@@ -89,6 +91,7 @@ const fr = {
   accountDeletion: frAccountDeletion,
   appointment: frAppointment,
   authCode: frAuthCode,
+  authGoogle: frAuthGoogle,
   booking: frBooking,
   clientAccount: frClientAccount,
   clientAppointment: frClientAppointment,
@@ -132,6 +135,7 @@ const ar: Messages = {
   accountDeletion: arAccountDeletion,
   appointment: arAppointment,
   authCode: arAuthCode,
+  authGoogle: arAuthGoogle,
   booking: arBooking,
   clientAccount: arClientAccount,
   clientAppointment: arClientAppointment,

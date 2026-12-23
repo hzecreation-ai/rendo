@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   arrivalPathAfterLogin,
   parseProLoginMethod,
+  proGoogleSignInTarget,
   proLoginMethodPath,
   proLoginPathWithReturn,
   safeProReturnPath,
@@ -65,5 +66,32 @@ describe("moyen du code sur P1", () => {
       `/pro/connexion?moyen=whatsapp&retour=${encodeURIComponent(P6)}`,
     );
     expect(proLoginMethodPath("email", "//exemple.com")).toBe("/pro/connexion");
+  });
+});
+
+describe("connexion Google lancée depuis P1 (ticket 013)", () => {
+  it("arrivée sur /pro, échec sur P1", () => {
+    expect(proGoogleSignInTarget(null)).toEqual({ callbackURL: "/pro", errorCallbackURL: "/pro/connexion" });
+  });
+
+  it("adresse de retour acceptée : arrivée sur elle, échec sur P1 qui la garde", () => {
+    expect(proGoogleSignInTarget("/pro/rendez-vous/abc")).toEqual({
+      callbackURL: "/pro/rendez-vous/abc",
+      errorCallbackURL: "/pro/connexion?retour=%2Fpro%2Frendez-vous%2Fabc",
+    });
+  });
+
+  it("adresse de retour refusée (autre site, hors de l'espace) : comme sans retour", () => {
+    for (const value of [
+      "https://evil.example/pro",
+      "//evil.example",
+      "/mes-rendez-vous",
+      "/pro/connexion",
+    ]) {
+      expect(proGoogleSignInTarget(value)).toEqual({
+        callbackURL: "/pro",
+        errorCallbackURL: "/pro/connexion",
+      });
+    }
   });
 });

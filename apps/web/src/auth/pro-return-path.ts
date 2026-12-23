@@ -1,4 +1,5 @@
 import { safeReturnPath } from "../i18n/return-path";
+import type { GoogleSignInTarget } from "./google";
 import { PRO_HOME_PATH, PRO_LOGIN_PATH } from "./paths";
 
 /**
@@ -51,6 +52,18 @@ export type ProLoginMethod = "email" | "whatsapp";
 /** Moyen demandé par l'adresse de P1 ; toujours l'e-mail quand la connexion par WhatsApp est cachée. */
 export function parseProLoginMethod(value: unknown, isWhatsAppVisible: boolean): ProLoginMethod {
   return isWhatsAppVisible && value === PRO_LOGIN_WHATSAPP_METHOD ? "whatsapp" : "email";
+}
+
+/**
+ * Adresses de la connexion Google lancée depuis P1 (ticket 013 ; décision de l'architecte du 2026-12-23) : arrivée
+ * sur l'adresse de retour acceptée, sinon `/pro` (qui mène à P2 tant que la mise en route n'est pas finie) ; échec :
+ * retour sur P1 (avec la même adresse de retour), où Better Auth ajoute `?error=…`.
+ */
+export function proGoogleSignInTarget(returnPath: unknown): GoogleSignInTarget {
+  return {
+    callbackURL: safeProReturnPath(returnPath) ?? PRO_HOME_PATH,
+    errorCallbackURL: proLoginMethodPath("email", returnPath),
+  };
 }
 
 /** Adresse de P1 pour ce moyen, avec l'adresse de retour si elle est acceptée. */

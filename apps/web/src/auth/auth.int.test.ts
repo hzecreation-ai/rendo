@@ -78,11 +78,12 @@ describe("connexion par code e-mail (Better Auth)", () => {
 
   it("crochet du ticket 009 : adresse enregistrée en minuscules sans espaces, à la création et au changement", async () => {
     const context = await auth.$context;
-    const created = await context.internalAdapter.createUser(
-      { email: `  Pro-${randomUUID()}@Example.COM `, name: "", emailVerified: true },
-      { method: "email-otp" },
-    );
-    expect(created.email).toBe(created.email.trim().toLowerCase());
+    // Création par un vrai point d'entrée de Better Auth : depuis le ticket 013 (`user.validateUserInfo`), Better
+    // Auth refuse de créer un compte hors d'un de ses points d'entrée.
+    const typed = `  Pro-${randomUUID()}@Example.COM `;
+    const code = await auth.api.createVerificationOTP({ body: { email: typed, type: "sign-in" } });
+    const { user: created } = await auth.api.signInEmailOTP({ body: { email: typed, otp: code } });
+    expect(created.email).toBe(typed.trim().toLowerCase());
     const newEmail = `Nouvelle-${randomUUID()}@EXAMPLE.com`;
     const updated = await context.internalAdapter.updateUser(created.id, { email: ` ${newEmail}` });
     expect(updated?.email).toBe(newEmail.toLowerCase());

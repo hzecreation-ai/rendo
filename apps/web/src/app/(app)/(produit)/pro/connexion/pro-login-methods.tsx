@@ -32,6 +32,9 @@ const MOROCCO_PREFIX = "+212";
  * Deux chemins vers l'e-mail depuis WhatsApp (CA6, pas de SMS) : le lien sous le bouton du premier temps (il reste sous
  * les encadrés « pas de WhatsApp » et « envoi suspendu ») et « Le code n'arrive pas ? Recevez-le par e-mail » au
  * second temps.
+ *
+ * Ticket 013 : `lead` (le bouton « Continuer avec Google » et le séparateur « ou ») est montré au premier temps des
+ * deux formulaires, entre le titre et le champ ; il disparaît au second temps (le code).
  */
 export function ProLoginMethods({
   initialMethod,
@@ -41,6 +44,7 @@ export function ProLoginMethods({
   switchLabels,
   methodPaths,
   returnPath,
+  lead = null,
 }: {
   initialMethod: ProLoginMethod;
   /** Titre et phrase de P1 pour le formulaire WhatsApp (le formulaire e-mail a les siens, mêmes textes). */
@@ -51,6 +55,7 @@ export function ProLoginMethods({
   /** Adresse de P1 pour chaque moyen (avec le retour accepté). */
   methodPaths: Record<ProLoginMethod, string>;
   returnPath: string | null;
+  lead?: ReactNode;
 }) {
   const [method, setMethod] = useState(initialMethod);
   const [switchCount, setSwitchCount] = useState(0);
@@ -87,6 +92,8 @@ export function ProLoginMethods({
           labels={emailLabels}
           returnPath={returnPath}
           isHidden={method !== "email"}
+          emailStepLead={lead}
+          sendVariant={lead ? "secondary" : "primary"}
           emailStepFooter={
             <MethodSwitch
               href={methodPaths.whatsapp}
@@ -109,6 +116,7 @@ export function ProLoginMethods({
           // Ticket 024 : adresse où revenir une fois connecté (même champ que le formulaire e-mail), relue par le serveur.
           hiddenFields={returnPath ? { retour: returnPath } : {}}
           phoneStepHeading={heading}
+          phoneStepLead={lead}
           isHidden={method !== "whatsapp"}
           phonePrefix={MOROCCO_PREFIX}
           phoneStepFooter={toEmail(switchLabels.useEmail, <MailIcon className="size-[1.2em] flex-none" />)}
