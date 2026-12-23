@@ -2,12 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import { DELETION_IN_PROGRESS_CODE, newUserData } from "./auth";
 import {
   GOOGLE_CALLBACK_PATH,
+  GOOGLE_ORIGIN_COOKIE,
   GOOGLE_EMAIL_UNVERIFIED_CODE,
   googleLoginErrorOf,
+  googleOriginCookieOptions,
+  googleUnknownOriginErrorURL,
   isGoogleCallbackRequest,
   isClientGoogleLoginVisible,
   isGoogleLoginAvailable,
   keepsProviderName,
+  parseGoogleOrigin,
   readGoogleCredentials,
   rejectUnverifiedOAuthEmail,
   withoutProviderTokens,
@@ -15,6 +19,9 @@ import {
 import { routeAuthRequest } from "./google-callback-route";
 
 // Ticket 013 : règles de la connexion Google, sans Better Auth ni réseau. Valeurs factices seulement.
+
+/** Réglages de la route communs aux tests : site en HTTPS, connexion Google du client ouverte. */
+const SITE = { baseURL: "https://rendo.example", isClientGoogleVisible: true };
 
 describe("clés Google présentes ou non (CA4)", () => {
   it("vrai seulement avec les deux clés non vides", () => {
@@ -54,12 +61,15 @@ describe("une seule route de Better Auth ouverte : le retour de Google", () => {
     }
   });
 
-  const handled = new Response("better-auth", { status: 302 });
+  const handled = new Response("better-auth", { status: 302, headers: { location: "/pro" } });
 
   it("avec les clés : le retour de Google passe à Better Auth, le reste répond 404", async () => {
     const handle = vi.fn(async () => handled);
     const callback = new Request("https://rendo.example/api/auth/callback/google?code=x&state=y");
-    expect(await routeAuthRequest(callback, { isGoogleAvailable: true, handle })).toBe(handled);
+    const passed = await routeAuthRequest(callback, { ...SITE, isGoogleAvailable: true, handle });
+    expect(passed.status).toBe(302);
+    expect(passed.headers.get("location")).toBe("/pro");
+    expect(await passed.text()).toBe("better-auth");
     expect(handle).toHaveBeenCalledOnce();
 
     for (const request of [
@@ -69,7 +79,7 @@ describe("une seule route de Better Auth ouverte : le retour de Google", () => {
       new Request("https://rendo.example/api/auth/callback/google", { method: "POST" }),
       new Request("https://rendo.example/api/auth/get-session"),
     ]) {
-      const response = await routeAuthRequest(request, { isGoogleAvailable: true, handle });
+      const response = await routeAuthRequest(request, { ...SITE, isGoogleAvailable: true, handle });
       expect(response.status).toBe(404);
     }
     expect(handle).toHaveBeenCalledOnce();
@@ -78,7 +88,7 @@ describe("une seule route de Better Auth ouverte : le retour de Google", () => {
   it("sans les clés : même le retour de Google répond 404 (CA4)", async () => {
     const handle = vi.fn(async () => handled);
     const callback = new Request("https://rendo.example/api/auth/callback/google?code=x&state=y");
-    const response = await routeAuthRequest(callback, { isGoogleAvailable: false, handle });
+    const response = await routeAuthRequest(callback, { ...SITE, isGoogleAvailable: false, handle });
     expect(response.status).toBe(404);
     expect(handle).not.toHaveBeenCalled();
   });
@@ -200,5 +210,170 @@ describe("bloc Google de C6 (ticket 027-g, CA2)", () => {
     expect(keepsProviderName("/mes-rendez-vous")).toBe(false);
     expect(keepsProviderName("/mes-rendez-vous/0b8f1c2e-1111-4222-8333-944455556666")).toBe(false);
     expect(keepsProviderName("/pro")).toBe(true);
+  });
+});
+
+describe("BUG-026 : cookie d'origine de la connexion Google", () => {
+  it("valeur en liste fermée : `pro` et `client` seuls acceptés", () => {
+    expect(parseGoogleOrigin("pro")).toBe("pro");
+    expect(parseGoogleOrigin("client")).toBe("client");
+    for (const value of [
+      null,
+      undefined,
+      "",
+      "PRO",
+      "CLIENT",
+      "client2",
+      " client",
+      "/connexion",
+      "https://exemple.invalid",
+      "%63lient",
+      '"client"',
+      ["client"],
+      1,
+    ]) {
+      expect(parseGoogleOrigin(value), String(value)).toBeNull();
+    }
+  });
+
+  it("options : envoyé au seul retour de Google, une heure, HttpOnly, SameSite=Lax, Secure selon le site", () => {
+    expect(GOOGLE_ORIGIN_COOKIE).toBe("rdv_google_origin");
+    expect(googleOriginCookieOptions(true)).toEqual({
+      path: "/api/auth/callback/google",
+      maxAge: 3600,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: true,
+    });
+    expect(googleOriginCookieOptions(false).secure).toBe(false);
+  });
+
+  it("adresse repère donnée à Better Auth : P1 avec `origine=inconnue`", () => {
+    expect(googleUnknownOriginErrorURL("https://rendo.example")).toBe(
+      "https://rendo.example/pro/connexion?origine=inconnue",
+    );
+  });
+});
+
+describe("BUG-026 : réécriture du retour de Google par la route", () => {
+  const CALLBACK = "https://rendo.example/api/auth/callback/google?code=x&state=y";
+  const MARKER = "https://rendo.example/pro/connexion?origine=inconnue&error=state_mismatch";
+
+  function redirectTo(location: string, status = 302, extraCookies: string[] = []) {
+    const headers = new Headers({ location });
+    for (const cookie of extraCookies) headers.append("set-cookie", cookie);
+    return vi.fn(async () => new Response(null, { status, headers }));
+  }
+
+  async function routed(
+    handle: () => Promise<Response>,
+    origin: string | null,
+    site: { baseURL?: string; isClientGoogleVisible?: boolean } = {},
+  ) {
+    const headers = origin === null ? undefined : { cookie: `a=b; ${GOOGLE_ORIGIN_COOKIE}=${origin}; c=d` };
+    return routeAuthRequest(new Request(CALLBACK, { headers }), {
+      ...SITE,
+      ...site,
+      isGoogleAvailable: true,
+      handle,
+    });
+  }
+
+  it("adresse repère, origine `client` : C6 avec le code d'erreur, sans `retour` ni repère", async () => {
+    const response = await routed(redirectTo(MARKER), "client");
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/connexion?error=state_mismatch");
+  });
+
+  it("adresse repère, origine `pro`, absente, invalide ou compte client éteint : P1 sans le repère", async () => {
+    for (const origin of ["pro", null, "client2", ""]) {
+      const response = await routed(redirectTo(MARKER), origin);
+      expect(response.headers.get("location"), String(origin)).toBe("/pro/connexion?error=state_mismatch");
+    }
+    const off = await routed(redirectTo(MARKER), "client", { isClientGoogleVisible: false });
+    expect(off.headers.get("location")).toBe("/pro/connexion?error=state_mismatch");
+  });
+
+  it("tous les statuts de redirection sont réécrits ; repère relatif aussi (même origine)", async () => {
+    for (const status of [301, 302, 303, 307, 308]) {
+      const response = await routed(redirectTo(MARKER, status), "client");
+      expect(response.status).toBe(status);
+      expect(response.headers.get("location")).toBe("/connexion?error=state_mismatch");
+    }
+    const relative = await routed(
+      redirectTo("/pro/connexion?origine=inconnue&error=state_not_found"),
+      "client",
+    );
+    expect(relative.headers.get("location")).toBe("/connexion?error=state_not_found");
+  });
+
+  it("code d'erreur hors de `^[a-z0-9_]{1,64}$` : remplacé par `state_mismatch`", async () => {
+    for (const error of ["<script>", "Access_Denied", "a".repeat(65), "", "x y"]) {
+      const location = `https://rendo.example/pro/connexion?origine=inconnue&error=${encodeURIComponent(error)}`;
+      const response = await routed(redirectTo(location), "client");
+      expect(response.headers.get("location"), error).toBe("/connexion?error=state_mismatch");
+    }
+    const noError = await routed(
+      redirectTo("https://rendo.example/pro/connexion?origine=inconnue"),
+      "client",
+    );
+    expect(noError.headers.get("location")).toBe("/connexion?error=state_mismatch");
+  });
+
+  it("seule l'adresse repère exacte est réécrite : l'écran connu par l'état l'emporte", async () => {
+    for (const location of [
+      "/pro/connexion?error=access_denied",
+      "/pro/connexion?retour=%2Fpro%2Frendez-vous%2Fabc&error=access_denied",
+      "/connexion?error=access_denied",
+      "https://exemple.invalid/pro/connexion?origine=inconnue&error=x",
+      "http://rendo.example/pro/connexion?origine=inconnue&error=x",
+      "https://rendo.example/pro/connexion/?origine=inconnue&error=x",
+      "https://rendo.example/connexion?origine=inconnue&error=x",
+      "https://rendo.example/pro/connexion?origine=autre&error=x",
+      "/pro",
+    ]) {
+      const response = await routed(redirectTo(location), "client");
+      expect(response.headers.get("location"), location).toBe(location);
+    }
+  });
+
+  it("réponse qui n'est pas une redirection : inchangée, même si elle porte le repère", async () => {
+    const handle = vi.fn(async () => new Response("ok", { status: 200, headers: { location: MARKER } }));
+    const response = await routed(handle, "client");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBe(MARKER);
+    expect(await response.text()).toBe("ok");
+  });
+
+  it("à chaque retour : cookie d'origine effacé, `Set-Cookie` de Better Auth tous gardés", async () => {
+    const betterAuthCookies = [
+      "rendo.state=; Max-Age=0; Path=/",
+      "rendo.session_token=abc; Path=/; HttpOnly",
+    ];
+    for (const location of [MARKER, "/pro"]) {
+      const response = await routed(redirectTo(location, 302, betterAuthCookies), "client");
+      const setCookies = response.headers.getSetCookie();
+      expect(setCookies.slice(0, 2)).toEqual(betterAuthCookies);
+      expect(setCookies[2]).toBe(
+        "rdv_google_origin=; Path=/api/auth/callback/google; Max-Age=0; HttpOnly; SameSite=Lax; Secure",
+      );
+    }
+    const local = await routed(redirectTo("/pro"), null, { baseURL: "http://localhost:3100" });
+    expect(local.headers.getSetCookie()).toEqual([
+      "rdv_google_origin=; Path=/api/auth/callback/google; Max-Age=0; HttpOnly; SameSite=Lax",
+    ]);
+  });
+
+  it("404 des autres routes : aucun cookie touché", async () => {
+    const handle = redirectTo(MARKER);
+    const response = await routeAuthRequest(
+      new Request("https://rendo.example/api/auth/get-session", {
+        headers: { cookie: "rdv_google_origin=client" },
+      }),
+      { ...SITE, isGoogleAvailable: true, handle },
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(handle).not.toHaveBeenCalled();
   });
 });

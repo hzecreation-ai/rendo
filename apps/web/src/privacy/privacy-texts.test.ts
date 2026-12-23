@@ -20,7 +20,7 @@ describe("textes de la page « Confidentialité »", () => {
       purposes: 7,
       "recipients.video": 3,
       retention: 6,
-      cookies: 5,
+      cookies: 6,
       "controller.proRole": 2,
     };
     const groups: Record<keyof typeof expected, object> = {
@@ -55,10 +55,11 @@ describe("textes de la page « Confidentialité »", () => {
     expect([arDay, arYear]).toEqual([frDay, frYear]);
   });
 
+  // BUG-026 (réponse du PO du 2026-12-23) : la ligne du cookie d'origine de Google change la page dans les deux états
+  // de l'interrupteur ; les deux dates passent à la date de sa fusion, et peuvent donc être égales.
   it("ticket 027-g, CA10 : date de la page avec le compte client, la même dans les deux langues", () => {
     const { fr, ar } = { fr: MESSAGES.fr.privacy, ar: MESSAGES.ar.privacy };
     expect(fr.updatedOnWithClientAccount).toMatch(/^\d{1,2} \S+ \d{4}$/);
-    expect(fr.updatedOnWithClientAccount).not.toBe(fr.updatedOn);
     const [frDay, , frYear] = fr.updatedOnWithClientAccount.split(" ");
     const [arDay, , arYear] = ar.updatedOnWithClientAccount.split(" ");
     expect([arDay, arYear]).toEqual([frDay, frYear]);

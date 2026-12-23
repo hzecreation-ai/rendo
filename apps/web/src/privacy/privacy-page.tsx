@@ -55,7 +55,7 @@ const LIST_ITEMS = {
   purposes: ONE_TO_SEVEN,
   video: ONE_TO_THREE,
   retention: ONE_TO_SIX,
-  cookies: ONE_TO_FIVE,
+  cookies: ONE_TO_SIX,
 } as const;
 
 /**

@@ -2,7 +2,7 @@
   "pageTitle": "Confidentialité · Rendo",
   "title": "Confidentialité",
   "updatedAt": "Mise à jour le {date}.",
-  "updatedOn": "19 décembre 2026",
+  "updatedOn": "23 décembre 2026",
   "updatedOnWithClientAccount": "23 décembre 2026",
   "intro": "Cette page dit quelles données Rendo garde, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer.",
   "backToSettings": "Retour aux réglages",
@@ -146,7 +146,8 @@
       "2": "La langue choisie.",
       "3": "Votre réservation, gardée une heure au plus pour afficher sa confirmation.",
       "4": "Pour le professionnel\u00A0: l'affichage de l'agenda choisi sur cet appareil, gardé un an.",
-      "5": "Pour le professionnel\u00A0: le nom du client qu'il vient de supprimer, gardé une minute au plus, puis effacé."
+      "5": "Pour le professionnel\u00A0: le nom du client qu'il vient de supprimer, gardé une minute au plus, puis effacé.",
+      "6": "Pendant une connexion avec Google\u00A0: l'écran de départ, gardé une heure au plus pour vous y ramener si elle échoue."
     }
   },
   "footer": {

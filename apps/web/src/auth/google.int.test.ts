@@ -7,6 +7,7 @@ import { attachProvenEmail } from "./attach-proven-email";
 import { createAttachProvenEmailServices } from "./attach-proven-email-services";
 import { type Auth, DELETION_IN_PROGRESS_CODE, createAuth, issuePhoneLoginCode } from "./auth";
 import { GOOGLE_EMAIL_UNVERIFIED_CODE } from "./google";
+import { routeAuthRequest } from "./google-callback-route";
 import { startGoogleSignIn } from "./google-sign-in";
 import { clientGoogleSignInTarget } from "./client-return-path";
 import { proGoogleSignInTarget } from "./pro-return-path";
@@ -501,5 +502,211 @@ describe("« Continuer avec Google » sur C6 (ticket 027-g ; base réelle, Googl
     );
     expect(withReturn.location).toBe(`/connexion?retour=${encodeURIComponent(C4)}&error=access_denied`);
     expect(await userCount(email)).toBe(0);
+  });
+});
+
+describe("BUG-026 : retour de Google sans ligne d'état, écran de départ tiré du cookie d'origine", () => {
+  const C6 = clientGoogleSignInTarget(null);
+  const C4 = "/mes-rendez-vous/0b8f1c2e-1111-4222-8333-944455556666";
+  const ORIGIN_COOKIE = "rdv_google_origin";
+
+  /** La route `/api/auth/[...all]` (porte de la correction), avec Better Auth réel derrière. */
+  function callbackRoute(request: Request, options: { isClientGoogleVisible?: boolean } = {}) {
+    return routeAuthRequest(request, {
+      isGoogleAvailable: true,
+      isClientGoogleVisible: options.isClientGoogleVisible ?? true,
+      baseURL: BASE_URL,
+      handle: (accepted) => auth.handler(accepted),
+    });
+  }
+
+  /** Départ depuis l'écran `target` : adresse de retour de Google et cookie d'état posés par Better Auth. */
+  async function startFrom(target: { callbackURL: string; errorCallbackURL: string }) {
+    const started = await auth.api.signInSocial({
+      body: { provider: "google", ...target, disableRedirect: true },
+      asResponse: true,
+    });
+    const { url } = (await started.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state") ?? "";
+    return {
+      state,
+      stateCookie: cookiesOf(started.headers),
+      callbackURL: `${BASE_URL}/api/auth/callback/google?code=x&state=${state}`,
+    };
+  }
+
+  /**
+   * Retour complet réussi depuis `target`, puis **même adresse de retour rejouée** (bouton « précédent », rechargement) :
+   * la ligne d'état a été consommée. Rend la réponse du retour rejoué, avec le cookie d'origine `origin` (brut).
+   */
+  async function replayedCallback(
+    target: { callbackURL: string; errorCallbackURL: string },
+    origin: string | null,
+    options: { isClientGoogleVisible?: boolean } = {},
+  ) {
+    const email = uniqueEmail("client");
+    const { stateCookie, callbackURL } = await startFrom(target);
+    const tokenEndpoint = fakeGoogleTokenEndpoint({
+      sub: `google-${randomUUID()}`,
+      email,
+      email_verified: true,
+    });
+    const first = await auth.handler(new Request(callbackURL, { headers: { cookie: stateCookie } }));
+    tokenEndpoint.mockRestore();
+    expect(first.status).toBe(302);
+    const cookie = [stateCookie, origin === null ? null : `${ORIGIN_COOKIE}=${origin}`]
+      .filter(Boolean)
+      .join("; ");
+    const replayed = await callbackRoute(new Request(callbackURL, { headers: { cookie } }), options);
+    return { replayed, email };
+  }
+
+  function originCleared(response: Response): boolean {
+    return response.headers
+      .getSetCookie()
+      .some((cookie) => cookie.startsWith(`${ORIGIN_COOKIE}=;`) && /Max-Age=0/i.test(cookie));
+  }
+
+  it("échoue avant la correction : départ depuis C6, ligne consommée, cookie `client` → C6 avec l'erreur", async () => {
+    const before = await db.session.count();
+    const { replayed } = await replayedCallback(clientGoogleSignInTarget(C4), "client");
+    expect(replayed.status).toBe(302);
+    const location = replayed.headers.get("location") ?? "";
+    expect(failureOf(location).path).toBe("/connexion");
+    expect(failureOf(location).error).toMatch(/^[a-z0-9_]{1,64}$/);
+    // `retour` n'est pas gardé (origine en liste fermée, aucune adresse conservée).
+    expect(new URL(location, BASE_URL).searchParams.has("retour")).toBe(false);
+    expect(new URL(location, BASE_URL).searchParams.has("origine")).toBe(false);
+    expect(cookiesOf(replayed.headers)).not.toContain("session_token=");
+    // Seule la session du premier retour (réussi) existe : le retour rejoué n'en crée aucune.
+    expect(await db.session.count()).toBe(before + 1);
+    expect(originCleared(replayed)).toBe(true);
+  });
+
+  it("ligne d'état effacée en base, cookie `client` → C6, rien de créé", async () => {
+    const email = uniqueEmail("client");
+    // Ligne d'état de ce départ : la seule créée par `startFrom` (on ne dépend pas de la forme de son identifiant).
+    const existing = (await db.verification.findMany({ select: { id: true } })).map(({ id }) => id);
+    const { stateCookie, callbackURL } = await startFrom(C6);
+    const removed = await db.verification.deleteMany({ where: { id: { notIn: existing } } });
+    expect(removed.count).toBe(1);
+    const tokenEndpoint = fakeGoogleTokenEndpoint({ sub: randomUUID(), email, email_verified: true });
+    const response = await callbackRoute(
+      new Request(callbackURL, { headers: { cookie: `${stateCookie}; ${ORIGIN_COOKIE}=client` } }),
+    );
+    expect(tokenEndpoint).not.toHaveBeenCalled();
+    expect(failureOf(response.headers.get("location") ?? "").path).toBe("/connexion");
+    expect(await userCount(email)).toBe(0);
+    expect(originCleared(response)).toBe(true);
+  });
+
+  it("même cas avec le cookie `pro` → P1, sans le repère `origine`", async () => {
+    const { replayed } = await replayedCallback(proGoogleSignInTarget(null), "pro");
+    const location = new URL(replayed.headers.get("location") ?? "", BASE_URL);
+    expect(location.pathname).toBe("/pro/connexion");
+    expect(location.searchParams.get("error")).toMatch(/^[a-z0-9_]{1,64}$/);
+    expect(location.searchParams.has("origine")).toBe(false);
+    expect(originCleared(replayed)).toBe(true);
+  });
+
+  it("même cas sans cookie d'origine → P1 (comportement d'avant gardé)", async () => {
+    const { replayed } = await replayedCallback(C6, null);
+    const location = new URL(replayed.headers.get("location") ?? "", BASE_URL);
+    expect(location.pathname).toBe("/pro/connexion");
+    expect(location.searchParams.get("error")).toBeTruthy();
+    expect(location.searchParams.has("origine")).toBe(false);
+  });
+
+  it("valeurs forgées du cookie d'origine → P1, jamais autre chose", async () => {
+    for (const forged of [
+      "client2",
+      "CLIENT",
+      "/connexion",
+      "https://exemple.invalid",
+      "",
+      "%63lient",
+      '"client"',
+    ]) {
+      const { replayed } = await replayedCallback(C6, forged);
+      const location = new URL(replayed.headers.get("location") ?? "", BASE_URL);
+      expect(location.origin + location.pathname, forged).toBe(`${BASE_URL}/pro/connexion`);
+      expect(location.searchParams.has("origine"), forged).toBe(false);
+    }
+  });
+
+  it("retour sans paramètre `state`, cookie `client` → C6 (`state_not_found`)", async () => {
+    const response = await callbackRoute(
+      new Request(`${BASE_URL}/api/auth/callback/google?code=x`, {
+        headers: { cookie: `${ORIGIN_COOKIE}=client` },
+      }),
+    );
+    expect(failureOf(response.headers.get("location") ?? "")).toEqual({
+      path: "/connexion",
+      error: "state_not_found",
+    });
+    expect(originCleared(response)).toBe(true);
+  });
+
+  it("compte client éteint au retour, cookie `client` → P1", async () => {
+    const { replayed } = await replayedCallback(C6, "client", { isClientGoogleVisible: false });
+    expect(failureOf(replayed.headers.get("location") ?? "").path).toBe("/pro/connexion");
+    expect(originCleared(replayed)).toBe(true);
+  });
+
+  it("non-régression : départ depuis C6, cookie d'état absent mais ligne en base → C6 avec `retour` gardé", async () => {
+    const email = uniqueEmail("client");
+    const { callbackURL } = await startFrom(clientGoogleSignInTarget(C4));
+    const tokenEndpoint = fakeGoogleTokenEndpoint({ sub: randomUUID(), email, email_verified: true });
+    const response = await callbackRoute(
+      new Request(callbackURL, { headers: { cookie: `${ORIGIN_COOKIE}=pro` } }),
+    );
+    expect(tokenEndpoint).not.toHaveBeenCalled();
+    const location = new URL(response.headers.get("location") ?? "", BASE_URL);
+    expect(location.pathname).toBe("/connexion");
+    expect(location.searchParams.get("retour")).toBe(C4);
+    expect(location.searchParams.get("error")).toBeTruthy();
+    expect(await userCount(email)).toBe(0);
+  });
+
+  it("l'état l'emporte sur le cookie : refus chez Google depuis P1 (avec `retour`) alors que le cookie dit `client`", async () => {
+    const { state, stateCookie } = await startFrom(proGoogleSignInTarget("/pro/rendez-vous/abc"));
+    const response = await callbackRoute(
+      new Request(`${BASE_URL}/api/auth/callback/google?error=access_denied&state=${state}`, {
+        headers: { cookie: `${stateCookie}; ${ORIGIN_COOKIE}=client` },
+      }),
+    );
+    expect(response.headers.get("location")).toBe(
+      "/pro/connexion?retour=%2Fpro%2Frendez-vous%2Fabc&error=access_denied",
+    );
+    expect(originCleared(response)).toBe(true);
+  });
+
+  it("l'état l'emporte sur le cookie : refus chez Google depuis C6 alors que le cookie dit `pro`", async () => {
+    const { state, stateCookie } = await startFrom(clientGoogleSignInTarget(C4));
+    const response = await callbackRoute(
+      new Request(`${BASE_URL}/api/auth/callback/google?error=access_denied&state=${state}`, {
+        headers: { cookie: `${stateCookie}; ${ORIGIN_COOKIE}=pro` },
+      }),
+    );
+    expect(response.headers.get("location")).toBe(
+      `/connexion?retour=${encodeURIComponent(C4)}&error=access_denied`,
+    );
+  });
+
+  it("connexion réussie avec cookie d'origine : arrivée inchangée, session ouverte, cookie d'origine effacé", async () => {
+    const email = uniqueEmail("client");
+    const { stateCookie, callbackURL } = await startFrom(clientGoogleSignInTarget(C4));
+    const tokenEndpoint = fakeGoogleTokenEndpoint({ sub: randomUUID(), email, email_verified: true });
+    const direct = { cookie: `${stateCookie}; ${ORIGIN_COOKIE}=client` };
+    const response = await callbackRoute(new Request(callbackURL, { headers: direct }));
+    tokenEndpoint.mockRestore();
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(C4);
+    const setCookies = response.headers.getSetCookie();
+    expect(setCookies.some((cookie) => cookie.includes("session_token="))).toBe(true);
+    expect(setCookies.some((cookie) => /state=;|state=.*Max-Age=0/i.test(cookie))).toBe(true);
+    expect(originCleared(response)).toBe(true);
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    expect(await db.session.count({ where: { userId: user.id } })).toBe(1);
   });
 });
