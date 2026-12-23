@@ -197,6 +197,8 @@ async function saveAndSendCode(
           ...initialWhatsAppCodeState(values.phone.trim()),
           step: "code",
           sentTo: formatClientPhone(phoneE164),
+          // Ticket 056, CA1 : l'écran demande l'état de l'envoi dès le premier code (encadré « sans WhatsApp »).
+          ...(sent.status === "CODE_SENT" && sent.deliveryId ? { deliveryId: sent.deliveryId } : {}),
         },
         hasResent: false,
       },

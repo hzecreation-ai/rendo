@@ -249,8 +249,11 @@ test.beforeEach(async ({ page }) => {
   await useOwnClientIp(page);
 });
 
-/** Jeu de données du mois prochain, compté à la main. */
-const NEXT_MONTH_DATA: TestAppointment[] = [
+/**
+ * Jeu de données du mois prochain, compté à la main. Calculé à chaque test, comme les adresses du mois : figé au
+ * chargement du fichier, il tombait dans le mauvais mois si minuit du dernier jour du mois passait entre-temps (BUG-023).
+ */
+const nextMonthData = (): TestAppointment[] => [
   { name: "Omar Kettani", startsAt: md(1, 5, 9), status: "CONFIRMED" },
   { name: "Salma Bennani", startsAt: md(1, 5, 11) },
   { name: "Youssef El Idrissi", startsAt: md(1, 5, 16), mode: "IN_PERSON" },
@@ -268,7 +271,7 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
   test("titre, tableau titré par le h2, en-têtes, cases du mois, nombres non annulés, cases hors du mois vides", async ({
     page,
   }) => {
-    await openAgenda(page, { appointments: NEXT_MONTH_DATA });
+    await openAgenda(page, { appointments: nextMonthData() });
     const title = monthTitle(monthStart(1), "fr");
     await expect(ui.period(page)).toHaveText(title);
     await expect(ui.grid(page)).toBeVisible();
@@ -355,7 +358,7 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
     page,
     context,
   }) => {
-    await openAgenda(page, { appointments: NEXT_MONTH_DATA });
+    await openAgenda(page, { appointments: nextMonthData() });
     await waitForHydration(page);
     expect(await agendaViewCookie(context)).toBeUndefined();
     await ui.cell(page, md(1, 5, 0)).click();
@@ -393,7 +396,7 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
   test("mise à jour : le nombre du jour change sans recharger, sans « Nouveau » ; hors du mois, l'encadré", async ({
     page,
   }) => {
-    const email = await openAgenda(page, { appointments: NEXT_MONTH_DATA });
+    const email = await openAgenda(page, { appointments: nextMonthData() });
     await waitForHydration(page);
     await page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true));
     addAppointments(email, [{ name: "Nouvelle cliente", startsAt: md(1, 5, 18) }]);
@@ -415,7 +418,7 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
     page,
     context,
   }) => {
-    await openAgenda(page, { appointments: NEXT_MONTH_DATA });
+    await openAgenda(page, { appointments: nextMonthData() });
     await waitForHydration(page);
     await context.setOffline(true);
     await ui.next(page).click();
@@ -435,7 +438,7 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
   }) => {
     test.skip(browserName === "webkit", "Safari ne donne pas le focus aux liens par Tab sans réglage");
     const t = TEXT.fr;
-    await openAgenda(page, { appointments: NEXT_MONTH_DATA });
+    await openAgenda(page, { appointments: nextMonthData() });
     await waitForHydration(page);
     const order = [
       page.getByRole("link", { name: t.homeLink }),
@@ -514,7 +517,7 @@ test.describe("agenda, affichage Mois : grille (ordinateur)", () => {
         baseURL,
         locale,
         theme: "NIGHT_SAFFRON",
-        appointments: [...NEXT_MONTH_DATA, ...thirty],
+        appointments: [...nextMonthData(), ...thirty],
       });
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
       await expect(ui.grid(page)).toBeVisible();
@@ -564,7 +567,7 @@ test.describe("agenda, affichage Mois : téléphone", () => {
       baseURL,
     }) => {
       await page.setViewportSize({ width: 360, height: 640 });
-      await openAgenda(page, { baseURL, locale, appointments: NEXT_MONTH_DATA });
+      await openAgenda(page, { baseURL, locale, appointments: nextMonthData() });
       const t = TEXT[locale];
       await expect(ui.grid(page)).toBeVisible();
       await expect(ui.list(page)).toBeHidden();
@@ -596,7 +599,7 @@ test.describe("agenda, affichage Mois : téléphone", () => {
       baseURL,
     }) => {
       await page.setViewportSize({ width: 320, height: 640 });
-      await openAgenda(page, { baseURL, locale, theme: "INK", appointments: NEXT_MONTH_DATA });
+      await openAgenda(page, { baseURL, locale, theme: "INK", appointments: nextMonthData() });
       await expect(ui.grid(page)).toBeHidden();
       await expect(ui.listRows(page)).toHaveCount(2);
       const fifthDay = md(1, 5, 0);
@@ -742,7 +745,7 @@ test.describe("agenda : sélecteur sans JavaScript", () => {
     const email = await signIn(scriptPage, uniqueEmail());
     createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
     addWeeklyAvailability(email);
-    addAppointments(email, NEXT_MONTH_DATA);
+    addAppointments(email, nextMonthData());
     await page.context().addCookies(await withScripts.cookies());
     await withScripts.close();
 
@@ -776,7 +779,7 @@ test.describe("agenda : accessibilité des trois affichages", () => {
       path: AGENDA_PATH,
       appointments: [
         { name: "Omar Kettani", startsAt: new Date(todayStart().getTime() + 23 * 3_600_000) },
-        ...NEXT_MONTH_DATA,
+        ...nextMonthData(),
       ],
     });
     const others: { email: string; page: Page; context: BrowserContext; check: Locator }[] = [];

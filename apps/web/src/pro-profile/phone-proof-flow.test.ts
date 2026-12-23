@@ -110,6 +110,35 @@ describe("P2, premier « Continuer » (ticket 040-a, CA2)", () => {
     });
   });
 
+  it("ticket 056, CA1 : l'identifiant de l'envoi est gardé dès le premier code, puis à chaque nouveau code", async () => {
+    let sentCount = 0;
+    const { services } = fakeServices({
+      attach: { sendCode: vi.fn(async () => ({ deliveryId: `delivery-${++sentCount}` })) },
+    });
+    const first = await codeStage(services);
+    expect(first.phoneProof).toMatchObject({ step: "code", code: { deliveryId: "delivery-1" } });
+    // Identifiant gardé à travers le formulaire (le navigateur le renvoie dans l'état précédent) ; nouveau code :
+    // l'identifiant du nouvel envoi remplace l'ancien.
+    const valid = "2f0d6c1e-4a8b-4c3d-9e7f-1a2b3c4d5e6f";
+    const previous: ProfileFormState = {
+      ...first,
+      phoneProof:
+        first.phoneProof?.step === "code"
+          ? { ...first.phoneProof, code: { ...first.phoneProof.code, deliveryId: valid } }
+          : undefined,
+    };
+    const resent = await runPhoneProofStep(previous, request({ intent: "resend" }), CONTEXT, services);
+    expect(resent).toMatchObject({
+      state: { phoneProof: { code: { notice: "resent", deliveryId: "delivery-2" } } },
+    });
+  });
+
+  it("ticket 056, CA1 : envoi accepté sans identifiant noté : second temps sans demande d'état", async () => {
+    const { services } = fakeServices();
+    const first = await codeStage(services);
+    expect(first.phoneProof?.step === "code" && first.phoneProof.code).not.toHaveProperty("deliveryId");
+  });
+
   it("saisie invalide (numéro étranger, nom vide) : rien n'est enregistré, aucun code", async () => {
     const { services, steps } = fakeServices();
     const outcome = await runPhoneProofStep(

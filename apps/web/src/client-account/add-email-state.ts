@@ -13,14 +13,6 @@ export type AddEmailBoxError =
 
 export type AddEmailError = AddEmailFieldError | AddEmailBoxError;
 
-export const ADD_EMAIL_BOX_ERRORS: readonly AddEmailBoxError[] = [
-  "expiredCode",
-  "tooManyAttempts",
-  "tooManyRequests",
-  "sendFailed",
-  "generic",
-];
-
 export interface AddEmailFormState {
   step: "email" | "code";
   /** Adresse telle que tapée (gardée pour être corrigée, ou rappelée au second temps). */

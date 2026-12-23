@@ -10,7 +10,7 @@ import { isProWhatsAppLoginVisible } from "../../../../../../server/feature-flag
 import { requireReadyPro } from "../../../../../../server/pro-guard";
 import { proLoginPhoneOf } from "../../../../../../server/pro-login-phone";
 import { ProMenuFrame } from "../../menu-frame";
-import { changeProPhoneAction } from "./actions";
+import { changeProPhoneAction, changeProPhoneDeliveryAction } from "./actions";
 import { WhatsAppLoginPanel } from "./whatsapp-login-panel";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -122,6 +122,7 @@ export default async function ProWhatsAppLoginPage({ searchParams }: { searchPar
           changeHref={`${PRO_WHATSAPP_LOGIN_PATH}?${CHANGE_PARAM}`}
           keepHref={PRO_WHATSAPP_LOGIN_PATH}
           action={changeProPhoneAction}
+          checkDelivery={changeProPhoneDeliveryAction}
         />
       </main>
     </ProMenuFrame>

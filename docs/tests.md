@@ -28,6 +28,7 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.
 - Les tests ne laissent rien tourner derrière eux (tâches, processus, fichiers temporaires).
 - Identifiants de cas stables (`X-NNN`), repris dans le nom ou le commentaire du test.
 - **axe après une navigation dans la page** (lien `<Link>`, `router.push`/`router.replace`, action serveur qui redirige) : attendre d'abord le titre exact (`await expect(page).toHaveTitle(…)`), puis lancer axe. Next.js 16 retire le `<title>` puis le remet un rendu plus tard à chaque changement de page ; axe lancé dans ce trou signale `document-title` (BUG-012). Ne jamais exclure la règle.
+- **Tests e2e indépendants de l'heure de lancement** (BUG-023) : pas de date figée au chargement du fichier qu'on combine ensuite avec un « aujourd'hui » recalculé (figer un instant absolu, ou tout recalculer à chaque test) ; un rendez-vous « dans n minutes » peut tomber le lendemain (ouvrir l'agenda par `?date=` du rendez-vous) ou ouvrir « la veille » (début avant 00 h 15) ; pour une phrase qui ne doit pas dire « la veille », placer le rendez-vous loin de minuit (après-demain à midi). Vérification : décaler `Date` de Node par un module préchargé (`NODE_OPTIONS=--require …`) pour le lanceur et les serveurs, et `page.clock.install({ time: Date.now() })` dans la page ; l'horloge de PostgreSQL (`now()`, `createdAt`) n'est pas décalée, donc les tests « Nouveau » ne valent rien dans ce mode.
 
 ### 1.3 Commandes
 **Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0**, pnpm **10.22.0**, Docker 28 démarré (base PostgreSQL 18 locale : `docker compose up -d db`), navigateurs de Playwright installés (`pnpm exec playwright install chromium webkit`, depuis `e2e/`). Aucune variable à poser pour les tests : la base de test est `rdv_test` du conteneur local (remplaçable par `TEST_DATABASE_URL`). Commandes vérifiées au ticket 001 (2026-12-14). Depuis le ticket 002, les tests de `@rdv/db` créent à chaque lancement leur propre base jetable `rdv_test_run_…` sur ce serveur, y rejouent toutes les migrations, puis la suppriment (le compte doit avoir le droit `CREATEDB`) ; plusieurs worktrees peuvent donc tester en même temps.
@@ -1472,6 +1473,25 @@ Tout se teste **sans les clés du porteur** : clés factices (`test-client-id` e
 | T013-11 | disposition | Google avant « ou » et le champ, hors du formulaire du code, bouton du code à contour (e-mail et WhatsApp) ; hors ligne : rien ne part ; 320 px à 200 % sans débordement ; axe sans violation | e2e fr/ar ; contour du focus clavier 3 px vérifié par la QA (23/12/2026) |
 
 Non couvert : vrai compte Google (CA7, attend le projet Google du porteur) ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe ; arrivée réussie de bout en bout dans un navigateur (couverte en intégration seulement).
+
+### 7.59 Numéro sans WhatsApp signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur la vue commune (ticket 056)
+
+Commandes : `pnpm --filter @rdv/web test` ; e2e `suivi-envoi-et-code-email` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-056 --project=chromium-phone-pro-whatsapp --project=chromium-desktop-pro-whatsapp --project=chromium-phone-views-off --project=chromium-desktop-views-off`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T056-01 | P2, statut 131026 après le premier code | encadré `noWhatsAppNoAlt` sans nouvel envoi | e2e (contre-épreuve QA : `checkDelivery` retiré → rouge) ; `phone-proof-flow.test.ts` (`deliveryId` gardé) |
+| T056-02 | P9, statut 131026 | encadré ; numéro du compte inchangé en base | e2e |
+| T056-03 | C7 « Ajouter votre numéro », statut 131026 / 131049 | `noWhatsAppNoAlt` / `sendFailed` | e2e |
+| T056-04 | actions d'état P2, P9, C7 | interrupteur éteint → introuvable ; identifiant mal formé → `UNKNOWN` sans base ; sans session → `UNKNOWN` | `actions.test.ts` (contre-épreuve QA : contrôle de session retiré → rouge) |
+| T056-05 | réseau coupé pendant l'interrogation | arrêt sans message | e2e |
+| T056-06 | P2 « adresse » sur `EmailCodeFormView` | focus du titre, code faux, nouveau code, changer d'adresse, bon code → P3 ; sans JavaScript | e2e |
+| T056-07 | espacement des chiffres | 7,2 px à 320 px police normale ; 6 chiffres entiers à 200 % (C6 e-mail, C7 adresse, P2 adresse) | e2e |
+| T056-08 | erreurs typées | erreur d'écran rangée nulle part refusée par `tsc` | `email-code-form.test.tsx` (`@ts-expect-error`) |
+
+Instabilité connue : en WebKit sous charge, un code tapé quelques ms après l'arrivée du second temps part vide (C6, C7) ; présente aussi sur `develop` : BUG-024. Rejouer seul avant d'accuser un ticket.
+
+Non couvert : appareil réel ; captures WebKit ; suite complète sur le poste (CI).
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
