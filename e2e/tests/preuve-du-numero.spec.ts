@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { readWhatsAppCode, whatsAppMessagesTo } from "./helpers/client-login";
+import { readWhatsAppCode, waitForCodeStep, whatsAppMessagesTo } from "./helpers/client-login";
 import { fillCodesCap } from "./helpers/codes-cap";
 import { createProfessionalProfile, readJson, runSql, uniqueMobile } from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
@@ -169,6 +169,7 @@ test.describe("P2, preuve du numéro @pro-whatsapp-on", () => {
     expect(await blockingAxeViolations(page)).toEqual([]);
 
     await page.getByRole("button", { name: TEXTS.fr.continue }).click();
+    await waitForCodeStep(page, TEXTS.fr.codeTitle);
     await page.getByLabel(TEXTS.fr.code).fill(await readWhatsAppCode(phone));
     await page.getByRole("button", { name: TEXTS.fr.continue }).click();
     await expect(page).toHaveURL(/\/pro\/clients$/);
@@ -279,6 +280,7 @@ test.describe("P2, garde-fous de la preuve du numéro (revue + QA) @pro-whatsapp
     await page.goto("/pro/clients");
     await expect(page).toHaveURL(/\/pro\/profil\?retour=%2Fpro%2Fclients$/);
     await page.getByRole("button", { name: TEXTS.fr.continue }).click();
+    await waitForCodeStep(page, TEXTS.fr.codeTitle);
     await page.getByLabel(TEXTS.fr.code).fill(await readWhatsAppCode(phone));
     // Champ caché modifié dans le navigateur avant le bon code : l'action le refuse, retour à l'agenda.
     await page.locator("input[name=retour]").evaluate((input: HTMLInputElement) => {
