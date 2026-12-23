@@ -1,6 +1,6 @@
 # BUG-025 — Tests e2e : saisie du code avant que le titre du second temps ait le focus, hors des specs de BUG-024
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte
 - **Gravité** : mineure (tests instables possibles, sous charge, en WebKit surtout ; aucun effet pour un utilisateur)
 - **Trouvé le** : 23/12/2026, par la QA de BUG-024
 - **Tickets liés** : BUG-024 (même cause, aide `waitForCodeStep`), 013 (PR #110, touche `pro-connexion.spec.ts`, non concerné ici), 027-d, 040, 056
@@ -60,5 +60,33 @@ Passes sur le site normal (port 3181, base partagée) :
 - `e2e/tests/connexion-whatsapp-pro.spec.ts`
 - `e2e/tests/suivi-envoi-et-code-email.spec.ts`
 - `e2e/tests/ajouter-adresse.spec.ts` (import, `TEXT.ar.confirmTitle`, parcours arabe ~l. 280)
+- `e2e/tests/preuve-du-numero.spec.ts` (ajout de la QA : deux attentes sur P2)
+- `docs/tests.md` (ajout de la QA : P2 dans la règle de saisie après focus)
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (23/12/2026)
+
+**Verdict : vert** (après une correction faite dans la passe, commit séparé `d5d7258`).
+
+Revue du diff (`git diff develop...`) : tests e2e seulement, aucun code du produit touché ; aide `waitForCodeStep` réutilisée, pas de `waitForTimeout` ajouté ; textes attendus conformes aux clés (`authCode.confirmEmailTitle` arabe) ; « Continuer » / « متابعة » en `exact: true` aux quatre endroits.
+
+Complétude : toutes les saisies de code des specs e2e après un envoi relues (`readWhatsAppCode` / `readLoginCode`), et tous les écrans qui montent `WhatsAppCodeFormView` / `EmailCodeFormView` (C6, C7 ajouter numéro / adresse, P1 WhatsApp, réglages WhatsApp, **P2** avec `isTitleFocusedOnMount`).
+
+### Remarques
+- **Important (corrigé par la QA, commit `d5d7258`)** : la liste de la fiche oubliait P2. `preuve-du-numero.spec.ts`, tests « compte qui n'avait qu'un numéro déclaré (Encre) » (~l. 172) et « adresse de retour hors de l'espace » (~l. 282) saisissaient le code juste après « Continuer », alors que le second temps de P2 pose le focus sur son titre à son arrivée. Ajout de `waitForCodeStep(page, TEXTS.fr.codeTitle)` aux deux endroits ; règle de `docs/tests.md` complétée.
+- **Mineur (hors périmètre, non corrigé)** : les specs de captures (`captures-027d`, `-027e`, `-040a`, `-040b`, `-056`) saisissent aussi le code sans attendre le focus du titre (et `captures-056` l. 203 clique « Continuer » non exact). Elles ne tournent que sur demande (`CAPTURES_DIR`), jamais en CI : à reprendre seulement si elles échouent lors d'une prochaine série de captures.
+- Non concernés, confirmés : P1 par e-mail (`LoginForm`, focus sur le champ), saisies déjà précédées d'un `toBeFocused()` sur le titre, parcours sans JavaScript, saisie au clavier de `compte-client-connexion` (Tab vers le champ après le focus du titre).
+- « Continuer » non exact restant ailleurs (P2, P1 par e-mail au second temps, `preuve-du-numero`) : aucun bouton Google sur ces écrans ; au pire une violation du mode strict, jamais un mauvais clic.
+
+### Contre-épreuve (QA, worktree séparé, mutation annulée, `git diff -- apps` vide ensuite)
+Mutation dans `whatsapp-code-form.tsx` et `email-code-form.tsx` : à l'arrivée au second temps (et au montage pour P2), le titre vole le focus juste après le premier focus du champ du code, sinon le prend à 2,5 s. Site reconstruit avec la mutation :
+- `preuve-du-numero:154` et `:263` **sans** l'attente : 2 échecs sur 6 (WebKit ordinateur, on reste sur `/pro/profil?retour=…`) ; **avec** l'attente : 6 sur 6 ;
+- specs de `develop` pour `connexion-whatsapp-pro:305` et `suivi-envoi-et-code-email:266` (WebKit ordinateur) : 2 échecs sur 2 (`/pro/connexion?moyen=whatsapp`, `/connexion?moyen=email`) ; specs de la branche : 3 sur 3 (avec `mes-rendez-vous:104`).
+
+### Tests (site normal reconstruit, port 3301, base partagée, `--workers=3`)
+- `mes-rendez-vous`, `connexion-whatsapp-pro`, `suivi-envoi-et-code-email`, `ajouter-adresse`, `preuve-du-numero` sur `webkit-phone-views-off`, `webkit-desktop-views-off`, `chromium-phone-views-off`, `webkit-phone-pro-whatsapp`, `chromium-desktop-pro-whatsapp` : **140 sur 140**.
+- Les huit tests visés (dont les deux de P2), quatre projets WebKit, `--repeat-each=3` : **66 sur 66**.
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (e2e compris) : verts.
+
+### Non vérifié
+- Suite complète (`pnpm check`, `pnpm test:e2e` sur tous les projets) : non lancée (consigne : e2e concernés seulement) ; la CI de la PR le fera.
+- Sur appareil : sans objet (tests seulement).
