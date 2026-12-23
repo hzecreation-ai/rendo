@@ -32,9 +32,25 @@ async function interceptGoogle(page: Page): Promise<() => URL | null> {
   let requested: URL | null = null;
   await page.route(GOOGLE_PAGE, async (route) => {
     requested = new URL(route.request().url());
-    await route.fulfill({ status: 200, contentType: "text/html", body: "<title>Google simulé</title>" });
+    await route.fulfill({
+      status: 200,
+      contentType: "text/html; charset=utf-8",
+      body: "<title>Google simulé</title>",
+    });
   });
   return () => requested;
+}
+
+/**
+ * Attend que la page simulée de Google soit **chargée** (navigation terminée), puis rend l'adresse demandée. Sans
+ * cette attente, un `page.goto` lancé pendant la navigation vers Google la coupe en vol : WebKit échoue alors avec
+ * « Cannot find web frame for the frame id » (CI de la PR #110, 2026-12-23).
+ */
+async function landOnGoogle(page: Page, requestedGoogle: () => URL | null): Promise<URL> {
+  await expect.poll(requestedGoogle).not.toBeNull();
+  await page.waitForURL(GOOGLE_PAGE);
+  await expect(page).toHaveTitle("Google simulé");
+  return requestedGoogle()!;
 }
 
 async function openP1(page: Page, locale: "fr" | "ar", path = LOGIN_PATH) {
@@ -93,9 +109,7 @@ for (const locale of ["fr", "ar"] as const) {
       const requestedGoogle = await interceptGoogle(page);
       await openP1(page, locale);
       await page.getByRole("button", { name: text.google, exact: true }).click();
-      await expect.poll(requestedGoogle).not.toBeNull();
-
-      const google = requestedGoogle()!;
+      const google = await landOnGoogle(page, requestedGoogle);
       expect(google.origin + google.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
       expect(google.searchParams.get("client_id")).toBe("e2e-not-a-real-client");
       expect(google.searchParams.get("redirect_uri")).toBe(`${baseURL}/api/auth/callback/google`);
@@ -123,8 +137,7 @@ test.describe("P1 avec Google : cas particuliers", () => {
     const returnPath = "/pro/rendez-vous/0b8f1c2e-1111-4222-8333-944455556666";
     await openP1(page, "fr", `${LOGIN_PATH}?retour=${encodeURIComponent(returnPath)}`);
     await page.getByRole("button", { name: TEXTS.fr.google, exact: true }).click();
-    await expect.poll(requestedGoogle).not.toBeNull();
-    const state = requestedGoogle()!.searchParams.get("state");
+    const state = (await landOnGoogle(page, requestedGoogle)).searchParams.get("state");
 
     await page.goto(`/api/auth/callback/google?error=access_denied&state=${state}`);
     const url = new URL(page.url());
@@ -180,8 +193,9 @@ test.describe("P1 avec Google, sans JavaScript", () => {
     await useOwnClientIp(page);
     await page.goto(LOGIN_PATH);
     await page.getByRole("button", { name: TEXTS.fr.google, exact: true }).click();
-    await expect.poll(requestedGoogle).not.toBeNull();
-    expect(requestedGoogle()!.searchParams.get("client_id")).toBe("e2e-not-a-real-client");
+    expect((await landOnGoogle(page, requestedGoogle)).searchParams.get("client_id")).toBe(
+      "e2e-not-a-real-client",
+    );
   });
 });
 

@@ -96,6 +96,9 @@ Ce qui est fait, par critère :
 - Deux boutons Google sont dans la page quand `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé (un par formulaire de code, celui du formulaire caché est `hidden`) ; un seul visible et lu.
 - Couleurs du bouton Google dans `styles/themes/google.css` (règle « aucune couleur en dur » du 032-a) ; police du système et non « Google Sans » (pas de police téléchargée).
 
+### CI de la PR #110 (2026-12-23)
+- 2026-12-23 : deux e2e WebKit rouges en CI, défauts **des tests**, pas du produit. (1) `pro-connexion.spec.ts`, 320 px à 200 % (`webkit-phone`) : `getByRole("button", { name: "Continuer" })` sans `exact` trouvait, encore à l'étape 1, « Continuer avec Google », retiré du DOM à l'arrivée de l'étape du code → « Element is not attached to the DOM » ; le test attend désormais l'étape 2 stable (titre visible, champ du code focalisé) et vise le bouton exact. (2) `connexion-google.spec.ts` (`webkit-desktop`) : le `page.goto` du retour de Google partait pendant la navigation vers la page de Google interceptée → « Cannot find web frame » ; nouvelle aide `landOnGoogle` qui attend la fin de cette navigation (adresse et titre de la page simulée, servie en `charset=utf-8` : sans lui WebKit lisait le titre en latin-1). Branche mise à jour avec `develop` (PR #111, ticket 056) : seul conflit dans `docs/tests.md` (7.58 et 7.59 gardées). Vérifié : `pro-connexion` et `connexion-google` sur les 4 projets, `--repeat-each=5`, 880 verts.
+
 ## Revue + QA (23/12/2026)
 
 **Verdict : vert** (revue + QA verte). Connexion Google sûre et conforme à la décision de l'architecte du 2026-12-23 ; seul l'essai réel (CA7) attend les clés du porteur.
