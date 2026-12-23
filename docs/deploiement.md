@@ -26,6 +26,7 @@ docker compose up -d db
 # suite complète (= ce que lancera la CI) : mise en forme, lint, types, tests unitaires et d'intégration, build
 pnpm check
 pnpm test:e2e                                     # reconstruit le site puis lance Playwright (port 3100)
+E2E_SKIP_BUILD=1 pnpm test:e2e                    # relance Playwright sur le dernier build:e2e, sans reconstruire
 # corriger la mise en forme
 pnpm format
 # tests d'un seul module / d'un seul fichier
@@ -43,6 +44,7 @@ Détail des scripts :
 - `pnpm test` lance les tests du dépôt (règles d'architecture, `tests/`) puis ceux de chaque paquet. Les tests `*.int.test.ts` ont besoin de la base locale (`docker compose up -d db`) : sans elle, ils échouent (ils ne sont jamais sautés en silence). Adresse de la base de test : variable `TEST_DATABASE_URL`, par défaut la base `rdv_test` du conteneur.
 - `pnpm --filter @rdv/domain test` mesure aussi la couverture (seuil : 90 % des lignes).
 - `pnpm test:e2e` : Chromium et WebKit, formats téléphone (Pixel 7, iPhone 15) et ordinateur. Port changeable par la variable `E2E_PORT` si deux worktrees lancent leurs tests en même temps.
+  - **Sans reconstruire** (ticket 057) : `pnpm test:e2e` lance d'abord `e2e/scripts/build-unless-skipped.mjs`, qui fait `pnpm --filter @rdv/web build:e2e` ; avec `E2E_SKIP_BUILD=1`, le build est sauté et le dernier site construit (`apps/web/.next`) est servi tel quel (refus clair s'il n'y en a pas). À n'utiliser qu'après un `build:e2e` (ou un `pnpm test:e2e`) : après un `pnpm build` ordinaire, les tests de la visio échouent (CSP, point suivant). C'est ce que fait la CI, où le site est construit une seule fois.
 - `pnpm db:migrate` = `prisma migrate dev` ; `pnpm db:deploy` = `prisma migrate deploy` (mise en ligne) ; `pnpm db:generate` regénère le client Prisma.
 - Le service `db` a un nom de projet fixe (`rdv-pro`) : tous les worktrees partagent le même conteneur et le même volume. Jamais de `docker compose down -v`.
 - Serveur LiveKit local (visio, ticket 022-a) : service `livekit` de `docker-compose.yml`, lancé seulement à la demande par `docker compose --profile livekit up -d livekit` (image `livekit/livekit-server` figée, ports 7880, 7881 et 7882/udp du poste). Clés publiques du mode développement : `devkey` / `secret`. Pour s'en servir : `LIVEKIT_MODE=real`, `LIVEKIT_URL=ws://localhost:7880`, `LIVEKIT_API_KEY=devkey`, `LIVEKIT_API_SECRET=secret`. Sans ces variables, le site utilise le faux service de visio. Les tests unitaires n'en ont pas besoin ; les tests de bout en bout de la visio (tickets 022-c et 022-e) le lanceront, en local comme dans la CI.
@@ -351,7 +353,7 @@ Fichiers : `.github/workflows/ci.yml` et `.github/actions/preparer/action.yml` (
 La CI lance **exactement** les commandes de `CLAUDE.md` (« Suite complète » = `pnpm check` puis `pnpm test:e2e`), réparties en jobs parallèles pour finir plus vite. Versions d'outils lues dans le dépôt, comme en local : Node dans `.nvmrc` (24.24.0), pnpm dans `packageManager` de `package.json` (10.22.0), PostgreSQL 18.7 (même image que `docker-compose.yml`). Machine : `ubuntu-24.04` (figée, pour que les bibliothèques des navigateurs ne changent pas sans prévenir).
 
 ### Jobs
-Tous partent en même temps, après `changes` (sauf `e2e`, qui attend ses quatre parties).
+Tous partent en même temps, après `changes` (sauf `e2e`, qui attend le build des tests et toutes les parties). Les parties n'attendent pas `e2e build du site` pour démarrer : elles préparent leur machine pendant qu'il tourne, puis téléchargent le site construit dès qu'il existe.
 
 | Job (= nom de la vérification) | Ce qu'il fait | Commandes |
 |---|---|---|
@@ -359,15 +361,17 @@ Tous partent en même temps, après `changes` (sauf `e2e`, qui attend ses quatre
 | `check` | Mise en forme, lint, types ; écrit le cache des paquets | `pnpm format:check`, `pnpm lint`, `pnpm typecheck` |
 | `integration` | Tests unitaires et d'intégration sur un PostgreSQL 18.7 neuf ; migrations conformes au schéma | `pnpm test` ; `pnpm db:deploy` puis `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` |
 | `build` | Build de livraison du site | `pnpm build` |
-| `e2e partie 1/4` à `e2e partie 4/4` | Playwright, Chromium et WebKit, téléphone et ordinateur : chaque partie lance un quart des tests, les quatre en même temps sur quatre machines (ensemble : exactement la liste de `pnpm test:e2e`) | `pnpm exec playwright install chromium webkit` et `install-deps` (depuis `e2e/`, avec délais et nouvelles tentatives : voir « Étapes réseau »), `pnpm test:e2e --shard=N/4` |
-| `e2e` | Vert seulement si les quatre parties sont vertes (rouge si l'une est rouge, annulée ou sautée à tort) | aucune (lit le résultat des parties) |
+| `e2e build du site` | Build des tests de bout en bout, une seule fois par run ; artefact `site-e2e` (`apps/web/.next` sans son cache) pour les parties | `pnpm --filter @rdv/web build:e2e` |
+| `e2e partie 1/12` à `e2e partie 12/12` | Playwright, Chromium et WebKit, téléphone et ordinateur : les tests sont distribués tour à tour entre les douze parties, lancées en même temps sur douze machines (ensemble : exactement la liste de `pnpm test:e2e`) ; chaque partie vérifie que Playwright retient exactement sa liste | `pnpm exec playwright install chromium webkit` et `install-deps` (depuis `e2e/`, avec délais et nouvelles tentatives : voir « Étapes réseau »), téléchargement de `site-e2e`, `node scripts/split-tests.mjs --part N/12 --out <liste>` (depuis `e2e/`), `E2E_SKIP_BUILD=1 pnpm test:e2e --test-list=<liste>` |
+| `e2e` | Vert seulement si `e2e build du site` et toutes les parties sont verts (rouge si l'un est rouge, annulé ou sauté à tort) | aucune (lit le résultat des jobs) |
 
 - **Base de test en CI** : un service PostgreSQL 18.7 propre au job `integration`, créé vide à chaque run et détruit à la fin, publié sur le port 5433 comme en local (`TEST_DATABASE_URL=postgresql://rdv:rdv@localhost:5433/rdv_test`). Son utilisateur peut créer des bases (bases jetables du ticket 002). Ces identifiants ne protègent rien : ce ne sont pas des secrets.
 - **Dérive schéma / migrations** (`docs/tests.md`, partie 5) : une modification de `schema.prisma` sans la migration qui va avec fait échouer `integration` (code 2 de Prisma ; vérifié par contre-épreuve le 2026-12-14).
-- **Doublon assumé** : `pnpm test:e2e` reconstruit le site dans chaque partie, comme `build`. Le build ne prend que 10 à 16 s sur la CI (mesuré le 2026-12-15) : le refaire coûte moins cher que transmettre le site construit d'un job à l'autre (artefact de plusieurs centaines de Mo à envoyer puis télécharger), et sépare clairement « le site ne se construit pas » de « un parcours est cassé » (critère du ticket 031).
+- **Site des tests construit une fois** (ticket 057, 2026-12-23 ; remplace le « doublon assumé » du ticket 031) : avec douze parties, refaire le build dans chacune coûtait douze builds par run. Le job `e2e build du site` construit `build:e2e` une fois ; les quatre serveurs de chaque partie servent ce même build (leurs différences sont des variables lues au démarrage, dans `playwright.config.ts` ; la seule variable lue au build, `CSP_ALLOWS_LOCAL_VIDEO_SERVER`, est posée par `build:e2e`). `build` reste à part : il vérifie le build de production, sans le LiveKit local dans la CSP. « Le site ne se construit pas » se lit toujours à part : `build` ou `e2e build du site` rouge.
+- **Découpage tour à tour** (ticket 057) : `--shard` de Playwright coupe la liste en tranches contiguës, dans l'ordre des projets (Chromium, puis WebKit, puis les projets des autres serveurs) : parties de 8 à 19 min sur la PR #110. `e2e/scripts/split-tests.mjs` relit la liste complète (`playwright test --list`) dans chaque partie et en prend un test sur douze ; la partie N reçoit les tests N, N+12, N+24… Chaque partie reçoit ainsi le même mélange de fichiers, de navigateurs et de serveurs. Un test ajouté entre toujours dans une partie : rien à tenir à jour. Vérifier le découpage complet en local : `node scripts/split-tests.mjs --check 12` depuis `e2e/` (0 perdu, 0 en double).
 - **Base des tests de bout en bout** (depuis le ticket 008) : chaque partie a son propre service PostgreSQL 18.7, comme `integration`.
-- **Découper davantage** quand les tests grossissent : ajouter des numéros à `matrix.partie` dans `ci.yml` (`[1, 2, 3, 4, 5, 6]`) ; les noms deviennent `e2e partie N/6`, la vérification `e2e` ne change pas. Mettre à jour la liste ci-dessous (« Vérifications à attendre »).
-- Aucun secret n'est lu (les services externes passent par leurs faux). Jeton GitHub en lecture seule (`contents: read`) ; seul `changes` lit aussi la liste des fichiers d'une PR (`pull-requests: read`). Une PR venue d'une copie du dépôt (fork) reçoit un jeton en lecture seule et aucun secret ; ne jamais remplacer `pull_request` par `pull_request_target`.
+- **Découper davantage** quand les tests grossissent : ajouter des numéros à `matrix.partie` dans `ci.yml` (`[1, …, 14]`) ; le découpage suit seul (`strategy.job-total`), les noms deviennent `e2e partie N/14`, la vérification `e2e` ne change pas. Mettre à jour la liste ci-dessous (« Vérifications à attendre »). Repère : une partie au-delà de 8 min sans incident réseau.
+- Aucun secret n'est lu (les services externes passent par leurs faux). Jeton GitHub en lecture seule (`contents: read`) ; `changes` lit aussi la liste des fichiers d'une PR (`pull-requests: read`), les parties `e2e` lisent les artefacts du run (`actions: read`, pour le site construit). Une PR venue d'une copie du dépôt (fork) reçoit un jeton en lecture seule et aucun secret ; ne jamais remplacer `pull_request` par `pull_request_target`.
 
 ### Déclenchement
 - **Pull request** : à chaque push sur la branche de la PR ; un nouveau push annule le run en cours de la même PR. Un push sur une branche de travail **sans PR** ne lance rien (pas de doublon).
@@ -381,13 +385,16 @@ Restaurés par tous les runs ; **écrits seulement sur push `main`/`develop`** (
 
 | Cache | Contenu | Clé | Écrit par | Lu par |
 |---|---|---|---|---|
-| Paquets pnpm | magasin de pnpm (`pnpm store path`) | OS + version de Node + empreinte de `pnpm-lock.yaml` (repli sur le cache le plus proche) | job `check`, push `main`/`develop`, si la clé a changé (après `pnpm store prune`) | les 4 jobs |
-| Navigateurs Playwright | `~/.cache/ms-playwright` (Chromium, WebKit) | OS + version de `@playwright/test` (`e2e/package.json`) | job `e2e partie 1/4`, push `main`/`develop`, si la version a changé | les quatre parties `e2e` |
+| Paquets pnpm | magasin de pnpm (`pnpm store path`) | OS + version de Node + empreinte de `pnpm-lock.yaml` (repli sur le cache le plus proche) | job `check`, push `main`/`develop`, si la clé a changé (après `pnpm store prune`) | tous les jobs |
+| Navigateurs Playwright | `~/.cache/ms-playwright` (Chromium, WebKit) | OS + version de `@playwright/test` (`e2e/package.json`) | job `e2e partie 1/12`, push `main`/`develop`, si la version a changé | toutes les parties `e2e` (PR comprises) |
 
 Les bibliothèques système des navigateurs (`install-deps`) sont réinstallées à chaque run : elles ne se mettent pas en cache simplement (voir « Étapes réseau », plus bas).
 
 ### Artefacts
-Un seul type : `rapport-e2e-partie-N` (rapport Playwright et traces de la partie N), publié **seulement si cette partie échoue**, gardé **3 jours**. Les autres jobs n'en publient pas : leur journal suffit à lire un échec.
+- `rapport-e2e-partie-N` (rapport Playwright et traces de la partie N), publié **seulement si cette partie échoue**, gardé **3 jours**.
+- `site-e2e` (ticket 057) : le site des tests construit par `e2e build du site`, transmis aux parties, à chaque run qui construit (ce n'est pas un rapport : sans lui, les parties ne peuvent pas tourner). Gardé **1 jour**, le temps de relancer une partie (*Re-run failed jobs*) sans reconstruire. Taille : voir « Durée de la CI (ticket 057) ». Dépôt public : son stockage ne coûte rien.
+
+Les autres jobs n'en publient pas : leur journal suffit à lire un échec.
 
 ### Étapes réseau : délais et nouvelles tentatives (ticket 042, 2026-12-16)
 **Constat.** Le 2026-12-16, deux fois (PR #32 et PR #36), la partie `e2e partie 2/4` est restée bloquée à l'étape `install-deps` jusqu'au délai du job (20 min), puis a été annulée ; une relance à la main a suffi. Les deux journaux montrent que l'étape n'était pas figée : le miroir Ubuntu d'Azure envoyait les ≈ 220 Mo de paquets apt à ≈ 50 à 120 Ko/s au lieu de ≈ 8 Mo/s d'habitude (la liste des paquets, elle, arrivait vite).
@@ -397,7 +404,7 @@ Un seul type : `rapport-e2e-partie-N` (rapport Playwright et traces de la partie
 - un **délai d'étape** (`timeout-minutes`) en dessous de celui du job : un serveur lent fait échouer l'étape vite, au lieu de tenir la partie jusqu'à l'annulation ;
 - aucune action tierce : une boucle de quelques lignes de shell suffit.
 
-| Étape (job `e2e partie N/4`) | Délai par essai | Délai de l'étape | Durée habituelle |
+| Étape (job `e2e partie N/12`) | Délai par essai | Délai de l'étape | Durée habituelle |
 |---|---|---|---|
 | Installer les navigateurs (`pnpm exec playwright install chromium webkit`) | 3 min | 10 min | quelques secondes (cache) ; ≈ 1 min sans cache |
 | Télécharger les bibliothèques système des navigateurs | 2 min | 8 min | ≈ 30 s |
@@ -405,7 +412,7 @@ Un seul type : `rapport-e2e-partie-N` (rapport Playwright et traces de la partie
 
 **Les bibliothèques système en deux temps.** D'abord le **téléchargement seul** : la même commande Playwright, lancée en administrateur avec l'option apt « téléchargement seul » (`APT::Get::Download-Only`, passée par la variable `APT_CONFIG`). L'arrêter en cours de route ne casse rien, puisque rien n'est encore installé, et les paquets déjà reçus restent sur la machine : l'essai suivant reprend où le précédent s'est arrêté. Au **3e essai**, le miroir Azure est retiré de `/etc/apt/apt-mirrors.txt` (machine jetable) et apt passe aux miroirs officiels d'Ubuntu. Ensuite l'**installation**, avec la commande de `CLAUDE.md` telle quelle : les paquets sont déjà là, elle ne fait que relire la liste des paquets et installer.
 
-**Délai du job `e2e partie N/4`** : 25 min (au lieu de 20), pour laisser aux nouvelles tentatives le temps de servir : une partie dure 7 à 19 min d'habitude (mesures du 2026-12-16 sur `develop` et cette PR ; la partie 4/4 est la plus longue, 15 à 19 min). Si une partie approche 20 min sans incident réseau, découper davantage (« Découper davantage », plus haut).
+**Délai du job `e2e partie N/12`** : 15 min depuis le ticket 057 (25 min avant, pour des parties de 10 à 19 min). Une partie dure ≈ 7 min d'habitude (« Durée de la CI (ticket 057) ») ; la marge couvre un miroir apt lent (jusqu'à 5 min vues le 2026-12-23) et les nouvelles tentatives. L'étape « Attendre le site construit » a son propre délai de 10 min. Si une partie dépasse 8 min sans incident réseau, découper davantage (« Découper davantage », plus haut).
 
 **Non protégées, et pourquoi.** `actions/checkout`, `actions/cache` et l'installation des paquets pnpm ont déjà leurs propres nouvelles tentatives ; le téléchargement de l'image PostgreSQL est fait par GitHub avant la première étape. À revoir seulement si l'une d'elles bloque un run.
 
@@ -419,17 +426,15 @@ Noms exacts (workflow `CI`), tels qu'affichés par `gh pr checks N` et dans la p
 - `check`
 - `integration`
 - `build`
-- `e2e partie 1/4`
-- `e2e partie 2/4`
-- `e2e partie 3/4`
-- `e2e partie 4/4`
+- `e2e build du site`
+- `e2e partie 1/12` à `e2e partie 12/12` (douze vérifications)
 - `e2e`
 
-Depuis le 2026-12-15 (branche `chore/ci-plus-rapide`) : **neuf vérifications** au lieu de cinq. Les cinq noms d'avant restent tous ; s'y ajoutent les quatre parties des tests de bout en bout.
+Depuis le 2026-12-23 (ticket 057) : **dix-sept vérifications** (neuf avant). Les cinq noms du ticket 031 restent tous ; s'y ajoutent le build des tests et les douze parties.
 
-Attendre avec `gh pr checks N --watch`, puis relire la liste complète : **les neuf** doivent être présentes et `pass`, ou `skipping` pour toutes sauf `changes` quand la PR ne touche que la documentation (`changes` est alors `pass`). **Jamais de fusion sur « aucune vérification signalée »**, ni s'il en manque une.
+Attendre avec `gh pr checks N --watch`, puis relire la liste complète : **les dix-sept** doivent être présentes et `pass`, ou `skipping` pour toutes sauf `changes` quand la PR ne touche que la documentation (`changes` est alors `pass`). **Jamais de fusion sur « aucune vérification signalée »**, ni s'il en manque une.
 
-Si une vérification est rouge : ouvrir le run (lien dans `gh pr checks`), lire l'étape en échec ; si `e2e` est rouge, regarder quelle partie l'est et télécharger son artefact `rapport-e2e-partie-N`. Rejouer en local la même commande (tableau des jobs ; pour une partie : `pnpm test:e2e --shard=N/4`) avant d'accuser le ticket.
+Si une vérification est rouge : ouvrir le run (lien dans `gh pr checks`), lire l'étape en échec ; si `e2e` est rouge, regarder quelle partie l'est et télécharger son artefact `rapport-e2e-partie-N`. Rejouer en local la même commande avant d'accuser le ticket (tableau des jobs). Pour une partie : depuis `e2e/`, `node scripts/split-tests.mjs --part N/12 --out <chemin absolu>/partie.txt`, puis `pnpm test:e2e --test-list=<chemin absolu>/partie.txt` (le plus souvent, relancer seulement le fichier en échec suffit : `pnpm --filter @rdv/e2e exec playwright test <fichier> --project=<projet>` après un `build:e2e`).
 
 ### Durée de la CI (mesure du 2026-12-15, branche `chore/ci-plus-rapide`)
 **Constat.** Le run de `develop` est passé de 4 min (12 h 57) à 6 min (16 h 27), 9 min (18 h 40) puis 12 min (19 h 29) ; la PR #23 (011-b) a attendu 12 min 43. Mesure par job et par étape (`gh run view <id> --json jobs`) :
@@ -468,7 +473,7 @@ Une « protection de branche » est une règle de GitHub qui **refuse techniquem
 
 Réglages proposés (Settings > Branches > *Add classic branch protection rule*, ou Settings > Rules > *Rulesets* ; une règle pour `develop`, la même pour `main`) :
 - **Exiger une PR avant de fusionner** : oui ; **nombre d'approbations : 0** (le porteur est le seul compte : GitHub n'accepte pas qu'on approuve sa propre PR ; la revue est tracée dans le ticket).
-- **Exiger que les vérifications passent** : oui, avec `changes`, `check`, `integration`, `build`, `e2e` (workflow `CI`, source « GitHub Actions »). Elles n'apparaissent dans la liste qu'après un premier run. Inutile d'y ajouter les `e2e partie N/4` : `e2e` n'est vert que si elles le sont toutes, et la règle n'a pas à changer si l'on découpe en plus de parties.
+- **Exiger que les vérifications passent** : oui, avec `changes`, `check`, `integration`, `build`, `e2e` (workflow `CI`, source « GitHub Actions »). Elles n'apparaissent dans la liste qu'après un premier run. Inutile d'y ajouter les `e2e partie N/12` ni `e2e build du site` : `e2e` n'est vert que s'ils le sont tous, et la règle n'a pas à changer si l'on découpe en plus de parties.
 - **Exiger une branche à jour avant la fusion** : **non** (chaque mise à jour relancerait toute la CI : minutes en plus ; la règle d'équipe impose déjà `git merge develop` avant la PR).
 - **Interdire les push forcés** et **interdire la suppression de la branche** : oui.
 - **Ne pas permettre de contourner ces règles** (« Do not allow bypassing », y compris les administrateurs) : oui.
@@ -540,8 +545,8 @@ Règles de sobriété appliquées par `ci.yml` :
 - **Filtre de chemins** : une PR de documentation seule coûte 1 minute.
 - **Annulation** du run d'une PR dépassé par un nouvel envoi.
 - **Caches** des paquets et des navigateurs (écrits seulement sur `main`/`develop`).
-- **Artefacts seulement en cas d'échec** (`rapport-e2e-partie-N`), **rétention 3 jours** au lieu de 90 par défaut.
-- Sur un dépôt privé, le découpage des tests de bout en bout en 4 parties coûterait environ 6 minutes facturées de plus par run (préparation refaite sur chaque machine) ; sur le dépôt public actuel, rien.
+- **Artefacts seulement en cas d'échec** (`rapport-e2e-partie-N`), **rétention 3 jours** au lieu de 90 par défaut ; seule exception, le site des tests `site-e2e` (ticket 057), indispensable aux parties, gardé 1 jour.
+- Sur un dépôt privé, le découpage des tests de bout en bout en 12 parties coûterait environ 30 minutes facturées de plus par run (préparation refaite sur chaque machine) ; sur le dépôt public actuel, rien.
 - **Délais maximaux** par job (5 à 20 minutes) : un job bloqué ne vide pas le quota.
 
 À surveiller (dépôt privé seulement) : Settings > Billing and plans (ou « Billing and licensing » > Usage) : minutes consommées dans le mois. Si le stockage d'artefacts approche du quota : supprimer les anciens artefacts (onglet Actions, run concerné, « Artifacts », icône corbeille).

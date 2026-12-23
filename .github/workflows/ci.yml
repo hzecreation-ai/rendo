@@ -1,7 +1,7 @@
 # CI : les mêmes vérifications que `pnpm check` puis `pnpm test:e2e` (CLAUDE.md, « Commandes exactes »),
 # réparties en jobs parallèles : `check` (mise en forme, lint, types), `integration` (tests unitaires et d'intégration
 # avec PostgreSQL 18), `build` (site Next.js), `e2e build du site` (site des tests, construit une fois),
-# `e2e partie N/10` (Playwright, Chromium et WebKit, découpé en dix parties parallèles) et `e2e` (vert seulement si
+# `e2e partie N/12` (Playwright, Chromium et WebKit, découpé en douze parties parallèles) et `e2e` (vert seulement si
 # le build des tests et toutes les parties le sont).
 # Détail (déclenchement, caches, vérifications à attendre avant fusion, quotas) : docs/deploiement.md,
 # section « Intégration continue ». Tickets 031 et 057.
@@ -246,7 +246,7 @@ jobs:
 
   # Tests de bout en bout (`pnpm test:e2e` : Playwright avec Chromium et WebKit, formats téléphone et ordinateur, sur
   # le site construit par `build-e2e`), découpés en parties lancées EN MÊME TEMPS sur des machines séparées.
-  # Ticket 057 : 10 parties, et les tests sont distribués TOUR À TOUR (`e2e/scripts/split-tests.mjs`, puis option
+  # Ticket 057 : 12 parties, et les tests sont distribués TOUR À TOUR (`e2e/scripts/split-tests.mjs`, puis option
   # `--test-list` de Playwright) au lieu de `--shard`, qui coupait en tranches contiguës (Chromium d'abord, WebKit
   # ensuite : parties de 8 à 19 min sur la PR #110). Ensemble, les parties lancent exactement la liste de
   # `pnpm test:e2e` seul ; chaque partie vérifie que Playwright retient exactement sa liste. Pour découper davantage
@@ -268,7 +268,7 @@ jobs:
       # Une partie rouge n'arrête pas les autres : on voit tous les échecs en un seul run.
       fail-fast: false
       matrix:
-        partie: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        partie: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     # Depuis le ticket 008 (connexion), le site a besoin de sa base : même serveur jetable que `integration`,
     # un par partie. playwright.config.ts y crée et migre la base `rdv_e2e_<port>` avant de lancer le site.
     services:
