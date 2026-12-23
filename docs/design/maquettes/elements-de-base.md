@@ -42,6 +42,14 @@ Un seul jeu de briques, décrit par des **variables** (`--color-primary`, `--rad
 | Barre de chargement *(2026-12-18, ticket 046)* | Changement d'écran dans l'espace du professionnel | 4 px en haut de la fenêtre, toute la largeur, par-dessus la page ; trait `--color-primary` qui glisse sur un rail `--color-primary-soft` (sens de lecture) ; après 100 ms d'attente ; l'écran d'avant reste affiché ; pleine et immobile si moins d'animations ; cachée au lecteur d'écran, `common.loading` lu une fois après 1 s. Détail : `indicateur-de-chargement.md` |
 | Pastille d'initiales | Représente le professionnel | Deux initiales ; en arabe, deux lettres séparées d'un espace |
 
+**Messages encadrés, police agrandie et petit écran** *(règle du designer du 2026-12-19, BUG-021)*. Raison : à 320 px et police à 200 %, la colonne de texte ne faisait que ~122 px et les mots se coupaient au milieu (« WhatsAp / p. »).
+- **Blancs plafonnés en px, jamais en `vw`** : marges intérieures `px-[min(0.875rem,14px)]`, écart icône-texte `gap-[min(0.625rem,10px)]`. Avec la police normale, mêmes valeurs qu'avant (14 et 10 px) ; avec une police agrandie, les blancs ne grandissent plus, le texte si.
+- **Icône au-dessus du texte quand l'encadré est étroit** : l'encadré est un conteneur (`@container/message`) ; sous **15 rem** de large (16 em du texte du message), l'icône passe au-dessus, au début de la ligne (à droite en arabe, contre le trait), sans décalage vertical. Avec la police normale, ça n'arrive jamais sur un téléphone de 320 px ou plus.
+- **Marges des écrans qui affichent un message, sur téléphone** : `px-5` devient `px-[min(1.25rem,20px)]`, `px-4` devient `px-[min(1rem,16px)]` ; les marges d'ordinateur ne changent pas.
+- **Largeur minimale** : la colonne de texte est toujours au moins aussi large que le mot le plus long du message, en français et en arabe ; aucun mot n'est coupé, la ponctuation reste collée à son mot.
+- `[overflow-wrap:anywhere]` reste sur les conteneurs des pages, comme filet pour les données sans espace (adresses, noms, numéros, liens) ; il n'est pas ajouté au composant.
+- Classes exactes, écrans touchés et test : `docs/tickets/BUG-021-encadre-etroit-320px-200pc.md`, « Règle du designer (19/12/2026) ».
+
 ## 5. En-têtes et menu
 
 **Espace du professionnel, ordinateur** : menu sur le côté (232 px), au début de la ligne (à gauche en français, à droite en arabe). Quatre entrées : **Agenda, Clients, Votre lien, Réglages** (les deux premières n'apparaissent qu'avec leurs tickets 016 et 019). Entrée active : fond doux et texte de marque ; dans « Encre », en plus, un trait de 3 px au début de l'entrée. En bas : initiales et nom du professionnel.
@@ -79,6 +87,7 @@ Normal, survol (sur ordinateur seulement ; rien ne dépend du survol), focus cla
 - **Mode sombre du téléphone** : la page déclare `color-scheme: light` (pas de thème sombre en V1). Si le navigateur assombrit lui-même la page, rien ne doit disparaître : à vérifier sur l'appareil de test (non vérifié ici).
 - **Police à 200 %** : tailles en `em`/`rem`, aucune hauteur fixe sur un bloc de texte ; les pastilles de durée passent sur plus de lignes ; menu du bas remplacé par « Menu ».
 - **320 px** : aucun défilement horizontal ; les boutons d'une rangée passent l'un sous l'autre.
+- **Messages encadrés à 320 px et 200 %** *(2026-12-19, BUG-021)* : blancs plafonnés en px, icône au-dessus du texte sous 15 rem de large (voir partie 4) ; aucun mot coupé.
 
 ## 10. Critères d'acceptation (pour le développeur)
 1. Les éléments n'utilisent que les variables de `themes.md` (et `--radius-button`, `--font-heading`) ; un test refuse tout code couleur écrit en dur hors des fichiers de thème.
@@ -94,6 +103,7 @@ Normal, survol (sur ordinateur seulement ; rien ne dépend du survol), focus cla
 11. Le lien de langue affiche « العربية » sur une page française et « Français » sur une page arabe, avec `lang` et `hreflang` ; la langue choisie est retenue (cookie).
 12. Bouton en cours : `aria-busy="true"`, libellé « … en cours » lu par le lecteur d'écran, double appui sans effet.
 13. axe ne signale aucune violation critique ou sérieuse dans les quatre jeux, en `fr` et `ar`.
+14. *(2026-12-19, BUG-021)* À 320 px et police à 200 %, dans chaque message encadré, en `fr` et `ar` : chaque mot tient sur une seule ligne (rectangles d'un `Range` sur le mot au même `top`) et la colonne de texte est au moins aussi large que le mot le plus long ; l'icône est au-dessus du texte. Avec la police normale, de 320 à 1 280 px : icône à côté, marges et écarts identiques à avant.
 
 ## 11. Textes (pour relecture par le PO ; arabe à faire relire par un locuteur natif)
 
