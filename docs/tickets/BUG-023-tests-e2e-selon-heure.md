@@ -1,6 +1,6 @@
 # BUG-023 — Tests e2e rouges selon l'heure de la CI, autour de minuit (heure du Maroc = GMT)
 
-- **Statut** : revue + QA verte
+- **Statut** : corrigé — PR #108
 - **Gravité** : mineure (tests seulement : l'appli se comporte comme voulu ; la CI échoue au hasard de l'heure de lancement)
 - **Trouvé le** : 22/12/2026, par la CI des PR #99 et #107 (run GitHub 50555730874)
 - **Tickets liés** : étape 6 (visio), 022-d (boutons « Rejoindre la visio », texte « la veille ») ; 016-b (agenda, affichage Semaine)
