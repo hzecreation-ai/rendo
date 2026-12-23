@@ -173,19 +173,23 @@ export default async function ProLoginPage({
   const titleClasses =
     "font-heading text-title leading-tight font-semibold [overflow-wrap:anywhere] min-[56em]:text-title-lg";
 
-  // Ticket 013 : bloc Google (bouton, puis « ou ») au premier temps des formulaires de code.
-  const googleError = googleLoginErrorOf(query[GOOGLE_ERROR_PARAM], DELETION_IN_PROGRESS_CODE);
-  const googleLead = isGoogleLoginAvailable(process.env) ? (
+  // Ticket 013 : bloc Google (bouton, puis « ou ») au premier temps des formulaires de code. BUG-029 : l'encadré
+  // d'erreur est à part, pour n'être rendu qu'une fois (avec le formulaire d'arrivée), comme sur C6.
+  const isGoogleAvailable = isGoogleLoginAvailable(process.env);
+  const googleError = isGoogleAvailable
+    ? googleLoginErrorOf(query[GOOGLE_ERROR_PARAM], DELETION_IN_PROGRESS_CODE)
+    : null;
+  const googleNotice = googleError ? (
+    <Message variant="error">
+      {googleError === "deletionInProgress"
+        ? tAccount("deletionInProgress")
+        : // Adresse non confirmée par Google : cas rare, même message côté professionnel (décision du PO du
+          // 2026-12-23).
+          isolateName(t("error.googleCancelled"))}
+    </Message>
+  ) : null;
+  const googleLead = isGoogleAvailable ? (
     <>
-      {googleError ? (
-        <Message variant="error">
-          {googleError === "deletionInProgress"
-            ? tAccount("deletionInProgress")
-            : // Adresse non confirmée par Google : cas rare, même message côté professionnel (décision du PO du
-              // 2026-12-23).
-              isolateName(t("error.googleCancelled"))}
-        </Message>
-      ) : null}
       <GoogleContinueForm
         action={proGoogleSignInAction}
         label={tGoogle("continue")}
@@ -239,12 +243,20 @@ export default async function ProLoginPage({
             }}
             returnPath={returnPath}
             lead={googleLead}
+            leadNotice={googleNotice}
           />
         ) : (
           <LoginForm
             labels={labels}
             returnPath={returnPath}
-            emailStepLead={googleLead}
+            emailStepLead={
+              googleLead ? (
+                <>
+                  {googleNotice}
+                  {googleLead}
+                </>
+              ) : null
+            }
             sendVariant={googleLead ? "secondary" : "primary"}
           />
         )}
