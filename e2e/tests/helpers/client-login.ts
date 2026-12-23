@@ -45,7 +45,18 @@ export async function requestWhatsAppCode(
   sendLabel = "Recevoir un code sur WhatsApp",
 ) {
   await page.getByLabel(/Votre numéro WhatsApp|رقمكم على واتساب/).fill(phone);
-  await page.getByRole("button", { name: sendLabel }).click();
+  await page.getByRole("button", { name: sendLabel, exact: true }).click();
+}
+
+/**
+ * BUG-024 : attend que le second temps de l'écran du code soit stable, c'est-à-dire que son titre ait reçu le focus.
+ * Le focus est posé par un effet, après l'affichage : sous charge (WebKit surtout), il arrive quelques dizaines de
+ * millisecondes après le titre. Or `fill` de Playwright se fait en deux temps (focus du champ, puis frappe du texte
+ * dans l'élément qui a le focus) : si le titre prend le focus entre les deux, le texte est perdu et « Continuer »
+ * envoie un code vide. À appeler avant de saisir le code juste après l'envoi.
+ */
+export async function waitForCodeStep(page: Page, title: string, level: 1 | 2 = 1) {
+  await expect(page.getByRole("heading", { level, name: title })).toBeFocused();
 }
 
 /** Connexion complète du client sur C6, en français ; rend son numéro. */
@@ -53,8 +64,9 @@ export async function signInAsClient(page: Page, phone: string): Promise<string>
   await page.goto(CLIENT_LOGIN_PATH);
   await requestWhatsAppCode(page, phone);
   await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+  await waitForCodeStep(page, "Saisissez votre code");
   await page.getByLabel("Code à 6 chiffres").fill(await readWhatsAppCode(phone));
-  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(page).toHaveURL(/\/mes-rendez-vous$/);
   return phone;
 }

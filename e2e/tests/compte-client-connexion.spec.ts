@@ -5,6 +5,7 @@ import {
   readWhatsAppCode,
   requestWhatsAppCode,
   signInAsClient,
+  waitForCodeStep,
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import { useOwnClientIp } from "./helpers/pro-login";
@@ -110,12 +111,12 @@ test.describe("écran C6 @client-account-on", () => {
     const code = await readWhatsAppCode(phone);
     const wrong = code === "000000" ? "111111" : "000000";
     await codeField.fill(wrong);
-    await page.getByRole("button", { name: "Continuer" }).click();
+    await page.getByRole("button", { name: "Continuer", exact: true }).click();
     await expect(page.getByText("Ce code ne correspond pas. Vérifiez-le, puis réessayez.")).toBeVisible();
     await expect(page.getByLabel("Code à 6 chiffres")).toHaveValue(wrong);
 
     await page.getByLabel("Code à 6 chiffres").fill(code);
-    await page.getByRole("button", { name: "Continuer" }).click();
+    await page.getByRole("button", { name: "Continuer", exact: true }).click();
     await expect(page).toHaveURL(/\/mes-rendez-vous$/);
 
     // Client déjà connecté : C6 l'envoie sur C7, et la page « retour » acceptée est respectée.
@@ -226,11 +227,12 @@ test.describe("écran C6 @client-account-on", () => {
     await expect(page.getByRole("heading", { level: 1, name: "اطّلعوا على جميع مواعيدكم" })).toBeVisible();
     await requestWhatsAppCode(page, phone, "تلقي رمز على واتساب");
     await expect(page.getByRole("heading", { level: 1, name: "أدخلوا الرمز" })).toBeVisible();
+    await waitForCodeStep(page, "أدخلوا الرمز");
     const sentTo = page.locator("#c6-sent-to bdi");
     await expect(sentTo).toHaveAttribute("dir", "ltr");
     await expect(sentTo).toHaveText(/^\+33 6 /);
     await page.getByLabel("الرمز المكوّن من 6 أرقام").fill(await readWhatsAppCode(phone));
-    await page.getByRole("button", { name: "متابعة" }).click();
+    await page.getByRole("button", { name: "متابعة", exact: true }).click();
     await expect(page).toHaveURL(/\/mes-rendez-vous$/);
   });
 

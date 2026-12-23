@@ -6,6 +6,7 @@ import {
   CLIENT_LOGIN_PATH,
   readWhatsAppCode,
   requestWhatsAppCode,
+  waitForCodeStep,
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import {
@@ -96,8 +97,9 @@ async function signInByEmail(page: Page, email = uniqueEmail()): Promise<string>
   await page.getByLabel(TEXT.fr.emailLabel).fill(email);
   await page.getByRole("button", { name: TEXT.fr.sendEmail, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.codeTitle })).toBeVisible();
+  await waitForCodeStep(page, TEXT.fr.codeTitle);
   await page.getByLabel(TEXT.fr.codeLabel).fill(await readLoginCode(email));
-  await page.getByRole("button", { name: TEXT.fr.submit }).click();
+  await page.getByRole("button", { name: TEXT.fr.submit, exact: true }).click();
   await expect(page).toHaveURL(/\/mes-rendez-vous$/);
   return email;
 }
@@ -168,7 +170,7 @@ test.describe("C6 par e-mail @client-account-on", () => {
     await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.codeTitle })).toBeFocused();
     await expect(page.locator("#c6-email-sent-to bdi")).toHaveAttribute("dir", "ltr");
     await page.getByLabel(TEXT.fr.codeLabel).fill(await readLoginCode(email));
-    await page.getByRole("button", { name: TEXT.fr.submit }).click();
+    await page.getByRole("button", { name: TEXT.fr.submit, exact: true }).click();
     await expect(page).toHaveURL(/\/mes-rendez-vous$/);
     await expect(page.getByRole("heading", { level: 2, name: TEXT.fr.noPhoneTitle })).toBeVisible();
     await expect(page.locator("[data-account-email]")).toHaveText(email);
@@ -188,9 +190,10 @@ test.describe("C6 par e-mail @client-account-on", () => {
     const email = uniqueEmail();
     await page.getByLabel(TEXT.fr.emailLabel).fill(email);
     await send.click();
+    await waitForCodeStep(page, TEXT.fr.codeTitle);
     const code = await readLoginCode(email);
     await page.getByLabel(TEXT.fr.codeLabel).fill(code === "000000" ? "111111" : "000000");
-    await page.getByRole("button", { name: TEXT.fr.submit }).click();
+    await page.getByRole("button", { name: TEXT.fr.submit, exact: true }).click();
     await expect(page.getByText("Ce code ne correspond pas. Vérifiez-le, puis réessayez.")).toBeVisible();
   });
 
@@ -340,7 +343,7 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
     await requestWhatsAppCode(page, phone);
     await expect(page.getByRole("heading", { level: 2, name: TEXT.fr.confirmPhoneTitle })).toBeFocused();
     await page.getByLabel(TEXT.fr.codeLabel).fill(await readWhatsAppCode(phone));
-    await page.getByRole("button", { name: TEXT.fr.submit }).click();
+    await page.getByRole("button", { name: TEXT.fr.submit, exact: true }).click();
 
     await expect(page).toHaveURL(/\/mes-rendez-vous\?fait=numero$/);
     await expect(page.getByRole("status").filter({ hasText: TEXT.fr.phoneAdded })).toBeFocused();
@@ -356,8 +359,9 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
     await signInByEmail(page);
     await page.goto(ADD_PHONE_PATH);
     await requestWhatsAppCode(page, phone);
+    await waitForCodeStep(page, TEXT.fr.confirmPhoneTitle, 2);
     await page.getByLabel(TEXT.fr.codeLabel).fill(await readWhatsAppCode(phone));
-    await page.getByRole("button", { name: TEXT.fr.submit }).click();
+    await page.getByRole("button", { name: TEXT.fr.submit, exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: TEXT.fr.phoneAddedEmpty })).toBeFocused();
     await expect(page.getByText("Aucun rendez-vous pour l'instant.")).toBeVisible();
   });
@@ -374,8 +378,9 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
 
     await page.goto(ADD_PHONE_PATH);
     await requestWhatsAppCode(page, phone);
+    await waitForCodeStep(page, TEXT.fr.confirmPhoneTitle, 2);
     await page.getByLabel(TEXT.fr.codeLabel).fill(await readWhatsAppCode(phone));
-    await page.getByRole("button", { name: TEXT.fr.submit }).click();
+    await page.getByRole("button", { name: TEXT.fr.submit, exact: true }).click();
     await expect(page).toHaveURL(/\/mes-rendez-vous\?fait=numero$/);
     await expect(page.getByRole("status").filter({ hasText: TEXT.fr.phoneAddedEmpty })).toBeFocused();
     // Numéro et adresse prouvés : toujours pas de ligne d'ajout, et pas de message « adresse ajoutée ».
@@ -415,8 +420,9 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
 
     await page.goto(ADD_PHONE_PATH);
     await requestWhatsAppCode(page, first);
+    await waitForCodeStep(page, TEXT.fr.confirmPhoneTitle, 2);
     await page.getByLabel(TEXT.fr.codeLabel).fill(await readWhatsAppCode(first));
-    await page.getByRole("button", { name: TEXT.fr.submit }).click();
+    await page.getByRole("button", { name: TEXT.fr.submit, exact: true }).click();
     await expect(page).toHaveURL(/\/mes-rendez-vous\?fait=numero$/);
 
     await requestWhatsAppCode(staleTab, second);
