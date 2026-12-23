@@ -32,8 +32,9 @@ test.describe("P1 en français", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await expect(page.getByRole("heading", { level: 1, name: "Votre espace professionnel" })).toBeVisible();
     await expect(page.getByText("Première visite ou retour\u00A0: le chemin est le même.")).toBeVisible();
-    // Pas de bouton Google avant le ticket 013 ; aucune mention des thèmes.
-    await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0);
+    // Ticket 013 : clés Google (factices) posées, le bouton Google est là (ses tests : `connexion-google.spec.ts`) ;
+    // aucune mention des thèmes.
+    await expect(page.getByRole("button", { name: "Continuer avec Google" })).toHaveCount(1);
     await expect(page.locator("body")).not.toContainText(/thème|Argile/i);
 
     const email = uniqueEmail();
@@ -274,9 +275,15 @@ test.describe("P1 en français", () => {
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
     await requestCode(page, uniqueEmail());
+    // Ticket 013 : à l'étape 1, « Continuer » (sans `exact`) trouvait aussi « Continuer avec Google », retiré du DOM
+    // à l'arrivée de l'étape 2 (« Element is not attached to the DOM » en WebKit). On attend l'étape 2 stable (champ
+    // du code focalisé) et on vise le bouton exact.
+    await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+    await expect(page.getByLabel("Code à 6 chiffres")).toBeFocused();
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-    await page.getByRole("button", { name: "Continuer" }).scrollIntoViewIfNeeded();
-    await expect(page.getByRole("button", { name: "Continuer" })).toBeInViewport();
+    const submit = page.getByRole("button", { name: "Continuer", exact: true });
+    await submit.scrollIntoViewIfNeeded();
+    await expect(submit).toBeInViewport();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
   });
 

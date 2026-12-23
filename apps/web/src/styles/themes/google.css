@@ -1,0 +1,19 @@
+/*
+ * Bouton « Continuer avec Google » (ticket 013 ; maquette p1-connexion.md, partie 2 : « l'allure imposée par
+ * Google, pas la couleur du produit »). Valeurs relevées le 2026-12-23 dans les règles de marque de Google
+ * (https://developers.google.com/identity/branding-guidelines, bouton clair) : fond blanc, bord gris de 1 px, texte
+ * presque noir, logo « G » dans ses quatre couleurs officielles, jamais changées. Définies une seule fois, ici, hors
+ * des jeux de valeurs : le bouton garde la même allure sur P1 (identité du produit) et sur C6 (ticket 027-g).
+ * Contrastes : texte 16:1 au moins, bord 4,5:1 au moins (non-texte : 3:1 demandé).
+ */
+:root {
+  --google-button-bg: #ffffff;
+  --google-button-border: #747775;
+  --google-button-text: #1f1f1f;
+  /* Survol : voile gris léger de Google (8 % de #303030 sur blanc). */
+  --google-button-hover-bg: #f2f2f2;
+  --google-logo-blue: #4285f4;
+  --google-logo-green: #34a853;
+  --google-logo-yellow: #fbbc05;
+  --google-logo-red: #ea4335;
+}

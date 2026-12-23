@@ -31,6 +31,12 @@ describe("en-têtes de sécurité", () => {
     expect(csp).toContain("base-uri 'self'");
   });
 
+  it("ticket 013 : formulaires vers notre site, et la redirection vers la page de connexion de Google", () => {
+    expect(buildContentSecurityPolicy({ isDev: false })).toContain(
+      "form-action 'self' https://accounts.google.com;",
+    );
+  });
+
   it("impose le HTTPS pendant deux ans (HSTS), sauf en développement", () => {
     expect(STRICT_TRANSPORT_SECURITY).toBe("max-age=63072000");
     expect(headersAsMap(false).get("Strict-Transport-Security")).toBe(STRICT_TRANSPORT_SECURITY);
