@@ -1,6 +1,6 @@
 # BUG-024 — Tests e2e WebKit : le code saisi juste après l'arrivée du second temps part vide (C6, C7), sous charge
 
-- **Statut** : à corriger
+- **Statut** : en cours
 - **Gravité** : mineure (tests instables ; aucun effet constaté pour un utilisateur)
 - **Trouvé le** : 23/12/2026, par la QA du ticket 056
 - **Tickets liés** : 027-a (aide `signInAsClient`), 027-d (`compte-client-email.spec.ts`, C7 « Ajouter votre numéro »), 055, 056
