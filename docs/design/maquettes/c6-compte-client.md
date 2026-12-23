@@ -1,6 +1,6 @@
 # Maquette — C6 Compte client : connexion ou création (tickets 027-a et 027-d)
 
-*Version 3 du 2026-12-23, rédigée par le designer. Statut : parties 1 à 11 **validées par le porteur le 2026-12-19 (décision 54)** ; **partie 12 (bloc « Continuer avec Google », décision 56, ticket 027-g) à valider par le porteur**, planche parties 6 et 7. Textes exacts : **fiches 027-a, 027-d et 027-g** (elles font foi) ; l'arabe est à faire relire par un locuteur natif (décision 55).*
+*Version 3 du 2026-12-23, rédigée par le designer. Statut : parties 1 à 11 **validées par le porteur le 2026-12-19 (décision 54)** ; **partie 12 (bloc « Continuer avec Google », décision 56, ticket 027-g) validée par le porteur le 2026-12-23**, planche parties 6 et 7. Textes exacts : **fiches 027-a, 027-d et 027-g** (elles font foi) ; l'arabe est à faire relire par un locuteur natif (décision 55).*
 *Planche : `c6-compte-client.html`. Sources : tickets 027 (fiche parent), 027-a (CA1 à CA8, décisions de l'architecte), 027-d (CA1, CA2, CA7) ; décisions 17.7, 25, 26, 33, 34, 35 ; avis du PO `docs/revues/2026-12-15-decision-34-identifiants-po.md` (R0, R9, R11, R12) ; `architecture.md` 7.1 (C6) ; ADR 005, 007 ; `themes.md` partie 5 ; `principes.md` 1, 3, 4, 5, 7 ; maquettes P1 (même mécanique de code) et C2 (règle du numéro du client).*
 
 ---
@@ -129,7 +129,7 @@ Pas de point d'exclamation ; vouvoiement ; espaces insécables selon `principes.
 - Texte exact imposé par Meta pour le modèle d'authentification, en français et en arabe.
 - Textes arabes non relus par un locuteur natif.
 
-## 12. Bloc « Continuer avec Google » (version 3, décision 56, ticket 027-g) — à valider
+## 12. Bloc « Continuer avec Google » (version 3, décision 56, ticket 027-g) — validée le 2026-12-23
 Planche : parties 6 (écrans entiers) et 7 (états). Les parties 1 à 5 restent l'écran **sans** Google (clés absentes ou `CLIENT_ACCOUNT_VISIBLE` éteint, CA2 du 027-g).
 
 ### 12.1 Problème
@@ -196,3 +196,4 @@ Ceux de la fiche 027-g (qui fait foi) : `authGoogle.continue`, `clientLogin.or`,
 - 2026-12-19 — création (designer), étape 9.
 - 2026-12-19 — version 2 (designer) : textes de la partie 9 alignés sur les fiches 027-a et 027-d (jeu commun `authCode.*`, titre d'onglet, phrase d'intro, aide du numéro) ; sur la planche, boutons « Recevoir un code… » et « Trop de codes demandés. Réessayez un peu plus tard. » (plus de délai promis).
 - 2026-12-23 — version 3 (designer) : bloc « Continuer avec Google » (décision 56, ticket 027-g), partie 12 ; planche parties 6 et 7. À valider par le porteur.
+- 2026-12-23 — partie 12 validée par le porteur (« oui à tous ») : bloc sous WhatsApp, WhatsApp seul bouton plein ; aide Google masquée avec le formulaire e-mail ; pas de bloc Google sur la saisie du code ; message « Ce numéro a déjà son compte ».
