@@ -76,6 +76,9 @@ function configuredVideoSources(videoServerUrl: string | undefined): string[] | 
   return null;
 }
 
+/** Page de connexion de Google (ticket 013), seule destination de formulaire hors de notre site. */
+export const GOOGLE_SIGN_IN_ORIGIN = "https://accounts.google.com";
+
 export function buildContentSecurityPolicy(options: SecurityHeadersOptions): string {
   const { isDev } = options;
   const directives: Record<string, string[]> = {
@@ -87,7 +90,9 @@ export function buildContentSecurityPolicy(options: SecurityHeadersOptions): str
     "connect-src": ["'self'", ...videoConnectSources(options)],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
-    "form-action": ["'self'"],
+    // Ticket 013 : « Continuer avec Google » envoie un formulaire à notre site, qui répond par une redirection vers la
+    // page de Google ; sans JavaScript, le navigateur applique `form-action` à cette redirection.
+    "form-action": ["'self'", GOOGLE_SIGN_IN_ORIGIN],
     // Le site ne peut pas être affiché dans un cadre d'un autre site (protection contre le « clickjacking »).
     "frame-ancestors": ["'none'"],
   };

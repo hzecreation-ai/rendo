@@ -232,6 +232,27 @@ Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses var
 - **Durées annoncées** : codes de connexion valables 5 minutes, empreinte effacée dans les 24 heures (purge quotidienne de la tâche planifiée, qui efface aussi les codes expirés) ; journaux techniques effacés au bout de 7 jours (espace Hobby de Render ; **14 jours si l'espace passe en Pro : changer alors la clé `privacy.section.retention.5`**).
 - **Date de mise à jour** : clé `privacy.updatedOn`, changée par le PO à chaque changement du texte (jamais la date de fabrication).
 
+### Connexion avec Google (ticket 013, pas-à-pas du porteur)
+Sans les deux variables `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`, le site marche comme avant : pas de bouton « Continuer avec Google » sur P1, et l'adresse de retour de Google répond « introuvable ». Le même client Google sert pour P1 et, plus tard, pour l'écran C6 du client (ticket 027-g) : rien de plus à créer alors.
+
+Vérifié le 2026-12-23 dans l'aide de Google Cloud (« Manage OAuth Clients », https://support.google.com/cloud/answer/15549257 ; « Manage App Audience », https://support.google.com/cloud/answer/15549945) et dans les règles de marque de Google (https://developers.google.com/identity/branding-guidelines). Les libellés de la console changent souvent : suivre le sens si un nom diffère.
+
+1. **Projet** (ordinateur, 2 minutes) : https://console.cloud.google.com/ avec ton compte Google (celui de ta structure si elle existe), menu du haut « sélecteur de projet » > **New project**, nom `rendo-recette` (un second projet `rendo` servira à la production, au ticket 028).
+2. **Écran d'autorisation** : menu **Google Auth Platform** (« APIs & Services » > « OAuth consent screen » sur les anciennes consoles) > **Get started** :
+   - **Branding** : nom de l'appli `Rendo`, adresse e-mail d'assistance (la tienne), adresse de contact du développeur (la tienne). Pas de logo pour l'instant (un logo demande une vérification par Google) ;
+   - **Audience** : type **External**, statut **Testing** (« en test »). En test, seules les adresses ajoutées dans **Test users** (100 au plus) peuvent se connecter : ajoute la tienne et celles des personnes qui essaient la recette. Google dispense les applis qui ne demandent que le nom et l'adresse (`openid`, `email`, `profile`, notre cas) de la plupart des limites du mode test ;
+   - **Data access** : rien à ajouter. Rendo ne demande que `openid`, `email` et `profile` (les trois « non sensibles », demandés d'office) : jamais le numéro ni d'autre donnée.
+3. **Client** : **Clients** > **Create client** > type **Web application**, nom `Rendo recette` :
+   - **Authorized JavaScript origins** : rien (le site ne parle pas à Google depuis le navigateur) ;
+   - **Authorized redirect URIs** : `https://<adresse de la recette>/api/auth/callback/google` (exactement, en HTTPS, sans `/` à la fin ; l'adresse de la recette est dans « Retrouver l'adresse de la recette » ci-dessus). Pour essayer sur ton ordinateur avec `pnpm dev`, ajoute aussi `http://localhost:3000/api/auth/callback/google` ;
+   - **Create**. Google affiche l'**identifiant du client** (Client ID) et le **secret du client** (Client secret). **Le secret n'est montré en entier qu'une fois** : copie-le tout de suite dans Render (étape 4), jamais ailleurs (ni dépôt, ni ticket, ni message). Perdu : bouton **Add secret** sur la page du client, puis supprime l'ancien.
+4. **Render** : service `rendo-recette` > **Environment** > ajoute `GOOGLE_CLIENT_ID` (l'identifiant) et `GOOGLE_CLIENT_SECRET` (le secret), puis **Save, rebuild, and deploy**.
+5. **Essai** (CA7 du ticket 013) : sur l'ordinateur puis sur le téléphone, ouvre `https://<adresse de la recette>/pro/connexion`, touche « Continuer avec Google », choisis ton compte. Première fois : P2 « Votre profil » avec ton nom déjà rempli ; fois suivantes : ton espace. Un changement d'adresse de retour chez Google peut mettre de 5 minutes à quelques heures à prendre effet (`redirect_uri_mismatch` en attendant).
+
+Ce que Rendo garde d'un compte Google : le nom (prérempli sur P2) et l'adresse e-mail. Ni la photo du profil ni les jetons de Google ne sont gardés. Une adresse que Google ne dit pas confirmée est refusée.
+
+**Publication pour tout le monde** (sortir du mode test) : ticket 028, avec le nom de domaine, la page d'accueil et la page « Confidentialité ».
+
 ### Notifications au professionnel (ticket 024)
 Une notification arrive sur le téléphone ou l'ordinateur du professionnel quand un client réserve, confirme ou annule. Le site a besoin pour cela d'une **paire de clés** (« clés VAPID » : elles prouvent aux services de notification de Google, Apple, Mozilla et Microsoft que c'est bien notre site qui envoie). Rien à créer chez eux : ni compte ni contrat.
 
@@ -278,7 +299,7 @@ Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le por
 ### À lire avant : ce qui marche et ce qui ne marche pas en recette gratuite
 | Sujet | En recette gratuite aujourd'hui |
 |---|---|
-| Créer ton compte professionnel | **Oui**, mais le code n'arrive **pas** dans ta boîte e-mail : l'envoi réel d'e-mails n'est pas branché (faux service d'e-mail). Le code s'écrit dans le **journal du site chez Render** (« Logs »). Pas de connexion Google en recette (non branchée). |
+| Créer ton compte professionnel | **Oui**, mais le code n'arrive **pas** dans ta boîte e-mail : l'envoi réel d'e-mails n'est pas branché (faux service d'e-mail). Le code s'écrit dans le **journal du site chez Render** (« Logs »). Pas de connexion Google en recette tant que `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` ne sont pas posées (pas-à-pas : « Connexion avec Google » plus haut). |
 | Créneaux en visio, lien de réservation, réservation depuis ton téléphone | **Oui.** |
 | Côté professionnel (ordinateur) : entrer dans la visio | **Oui**, depuis la fiche du rendez-vous, de 15 minutes avant le début à 30 minutes après la fin. |
 | **Côté client (téléphone) : entrer dans la visio** | **Oui, avec `STAGING_MANAGE_LINK_VISIBLE=true`** (ticket 044). Dans l'appli publiée, le client entre par son **rappel WhatsApp**, et en recette gratuite **aucun rappel ne part** (voir ci-dessous). Avec cet interrupteur, la page « Votre rendez-vous est réservé » montre un lien **« Ouvrir la page de votre rendez-vous »** : c'est la page d'où part « Rejoindre la visio ». Le lien n'est jamais écrit dans un journal (il est secret : seule son empreinte est gardée en base). Pose de la variable : *Environment* du service `rendo-recette` > **« Add Environment Variable »** > `STAGING_MANAGE_LINK_VISIBLE` = `true` > **« Save, rebuild, and deploy »**. |
