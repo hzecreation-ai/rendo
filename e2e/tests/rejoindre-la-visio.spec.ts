@@ -21,6 +21,9 @@ import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/
 // les autres : premier serveur, visio cachée. Aucun test n'entre dans la salle (ticket 022-c).
 
 const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
+/** La visio ouvre 15 minutes avant le début. */
+const VIDEO_OPENS_BEFORE_MS = 15 * MINUTE_MS;
 const PRO_NAME = "Nadia Tazi";
 
 /** Textes exacts du ticket (clés `clientAppointment`, `proAppointment`, `appointment`, `proAgenda`). */
@@ -30,7 +33,6 @@ const TEXT = {
     confirm: "Je confirme",
     cancel: "Annuler le rendez-vous",
     question: "Confirmez ce rendez-vous, ou annulez-le si vous n'êtes plus disponible.",
-    opensAtClient: /^La visio ouvrira à .+ \(heure du Maroc, GMT\), sur cette page\. Rien à installer\.$/,
     opensAtPro: /^La visio ouvrira à [^()]+, sur cette page\.$/,
     openNowClient: "La visio est ouverte. Rien à installer.",
     openNow: "La visio est ouverte.",
@@ -51,16 +53,50 @@ const TEXT = {
   },
 } as const;
 
-/** Rendez-vous en visio d'une heure commençant dans `startsInMin` minutes, ouvert par son lien `MANAGE` (C4). */
+/**
+ * Vrai si la visio d'un rendez-vous commençant à `startsAt` ouvre la veille (heure du Maroc = GMT) : début avant
+ * 00 h 15. BUG-023 : un rendez-vous placé à « maintenant + n minutes » peut tomber là selon l'heure du lancement.
+ */
+function opensDayBefore(startsAt: Date): boolean {
+  return (
+    Math.floor(startsAt.getTime() / DAY_MS) !==
+    Math.floor((startsAt.getTime() - VIDEO_OPENS_BEFORE_MS) / DAY_MS)
+  );
+}
+
+/** Phrase de C4 avant l'ouverture, « la veille » ou non selon le début (clés `videoOpensAt…`, ticket 022-d). */
+function opensAtClient(startsAt: Date): RegExp {
+  const day = opensDayBefore(startsAt) ? "la veille " : "";
+  return new RegExp(
+    `^La visio ouvrira ${day}à .+ \\(heure du Maroc, GMT\\), sur cette page\\. Rien à installer\\.$`,
+  );
+}
+
+/** Après-demain à `hour` h (heure du Maroc = GMT) : loin de minuit, quelle que soit l'heure du lancement (BUG-023). */
+function dayAfterTomorrowAt(hour: number): Date {
+  return new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS + 2 * DAY_MS + hour * 60 * MINUTE_MS);
+}
+
+/**
+ * Agenda ouvert sur le jour du rendez-vous (`?date=`), et non sur aujourd'hui : un rendez-vous « dans 5 minutes »
+ * tombe le lendemain entre 23 h 55 et minuit (BUG-023).
+ */
+const agendaPathOf = (startsAt: Date) => `/pro?date=${startsAt.toISOString().slice(0, 10)}`;
+
+/** Début dans `startsIn` minutes (nombre) ou à l'instant donné. */
+const startOf = (startsIn: number | Date): Date =>
+  typeof startsIn === "number" ? new Date(Date.now() + startsIn * MINUTE_MS) : startsIn;
+
+/** Rendez-vous en visio d'une heure commençant dans `startsIn` minutes (ou à l'instant donné), lien `MANAGE` (C4). */
 function prepareC4(
-  startsInMin: number,
+  startsIn: number | Date,
   options: Partial<Omit<TestManagedAppointment, "slug" | "startsAt">> & { theme?: ProfessionalTheme } = {},
 ): string {
   const slug = `c4v-${randomUUID().slice(0, 8)}`;
   createBookableProfessional({ slug, displayName: PRO_NAME, theme: options.theme ?? "CLAY", ranges: [] });
   return createManagedAppointment({
     slug,
-    startsAt: new Date(Date.now() + startsInMin * MINUTE_MS),
+    startsAt: startOf(startsIn),
     mode: "VIDEO",
     ...options,
   });
@@ -68,18 +104,18 @@ function prepareC4(
 
 const videoLine = (page: Page) => page.locator("[data-video-line]");
 
-/** Professionnel connecté avec un rendez-vous en visio commençant dans `startsInMin` minutes ; renvoie son identifiant. */
 /** Descend tout en bas de la page (la barre collée du bas de P6 reprend sa place). */
 async function scrollToEnd(page: Page): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 }
 
-async function prepareP6(page: Page, startsInMin: number, name = "Salma Bennani"): Promise<string> {
+/** Professionnel connecté, rendez-vous en visio dans `startsIn` minutes (ou à l'instant donné) ; rend son identifiant. */
+async function prepareP6(page: Page, startsIn: number | Date, name = "Salma Bennani"): Promise<string> {
   await useOwnClientIp(page);
   const email = await signIn(page);
   createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
   addWeeklyAvailability(email);
-  addAppointments(email, [{ name, startsAt: new Date(Date.now() + startsInMin * MINUTE_MS), mode: "VIDEO" }]);
+  addAppointments(email, [{ name, startsAt: startOf(startsIn), mode: "VIDEO" }]);
   return appointmentIdOf(email, name);
 }
 
@@ -94,13 +130,14 @@ test.describe("visio cachée (interrupteur VIDEO_VISIBLE éteint, défaut)", () 
   });
 
   test("P6 et agenda dans la fenêtre : ni bouton, ni phrase, ni étiquette", async ({ page }) => {
-    const id = await prepareP6(page, 5);
+    const startsAt = startOf(5);
+    const id = await prepareP6(page, startsAt);
     await page.goto(`/pro/rendez-vous/${id}`);
     await expect(page.getByRole("link", { name: TEXT.fr.cancel })).toBeVisible();
     await expect(page.getByRole("link", { name: TEXT.fr.join })).toHaveCount(0);
     await expect(videoLine(page)).toHaveCount(0);
     await expect(page.getByText(TEXT.fr.videoOpenTag, { exact: true })).toHaveCount(0);
-    await page.goto("/pro");
+    await page.goto(agendaPathOf(startsAt));
     // Ordinateur : affichage Semaine par défaut (la liste du jour est alors dans la page, cachée).
     await expect(
       page.locator(`[data-appointment-id="${id}"], [data-week-block="${id}"]`).first(),
@@ -111,9 +148,11 @@ test.describe("visio cachée (interrupteur VIDEO_VISIBLE éteint, défaut)", () 
 
 test.describe("C4 : « Rejoindre la visio » (ticket 022-d) @video-on", () => {
   test("avant l'ouverture : heure d'ouverture du Maroc, barre inchangée", async ({ page }) => {
-    const token = prepareC4(60 * 24);
+    // Midi, loin de minuit : la phrase ne dit jamais « la veille », quelle que soit l'heure du lancement (BUG-023).
+    const startsAt = dayAfterTomorrowAt(12);
+    const token = prepareC4(startsAt);
     await page.goto(`/rdv/${token}`);
-    await expect(videoLine(page)).toHaveText(TEXT.fr.opensAtClient);
+    await expect(videoLine(page)).toHaveText(opensAtClient(startsAt));
     await expect(videoLine(page)).toHaveAttribute("role", "status");
     await expect(page.getByRole("button", { name: TEXT.fr.confirm })).toBeVisible();
     await expect(page.getByRole("link", { name: TEXT.fr.cancel })).toBeVisible();
@@ -178,9 +217,11 @@ test.describe("C4 : « Rejoindre la visio » (ticket 022-d) @video-on", () => {
   test("page restée ouverte : le bouton apparaît seul à l'heure d'ouverture, annoncé", async ({ page }) => {
     test.setTimeout(120_000);
     // Ouverture dans 15 secondes (début dans 15 min 15 s) : de la marge pour charger la page sur un poste chargé.
-    const token = prepareC4(15 + 0.25);
+    // Entre 23 h 45 et minuit, le début tombe le lendemain : la phrase dit alors « la veille » (BUG-023).
+    const startsAt = startOf(15 + 0.25);
+    const token = prepareC4(startsAt);
     await page.goto(`/rdv/${token}`);
-    await expect(videoLine(page)).toHaveText(TEXT.fr.opensAtClient);
+    await expect(videoLine(page)).toHaveText(opensAtClient(startsAt));
     await expect(page.getByRole("button", { name: TEXT.fr.confirm })).toBeVisible();
     // Sans rechargement : la même zone `role="status"` change de texte.
     const line = await videoLine(page).elementHandle();
@@ -196,9 +237,10 @@ test.describe("C4 : « Rejoindre la visio » (ticket 022-d) @video-on", () => {
     context,
   }) => {
     test.setTimeout(120_000);
-    const token = prepareC4(15 + 0.25);
+    const startsAt = startOf(15 + 0.25);
+    const token = prepareC4(startsAt);
     await page.goto(`/rdv/${token}`);
-    await expect(videoLine(page)).toHaveText(TEXT.fr.opensAtClient);
+    await expect(videoLine(page)).toHaveText(opensAtClient(startsAt));
     // Repère posé dans la page : un rechargement complet l'effacerait.
     await page.evaluate(() => Object.assign(window, { __sameDocument022d: true }));
     await context.setOffline(true);
@@ -207,7 +249,7 @@ test.describe("C4 : « Rejoindre la visio » (ticket 022-d) @video-on", () => {
     expect(await page.evaluate(() => (window as { __sameDocument022d?: boolean }).__sameDocument022d)).toBe(
       true,
     );
-    await expect(videoLine(page)).toHaveText(TEXT.fr.opensAtClient);
+    await expect(videoLine(page)).toHaveText(opensAtClient(startsAt));
     await context.setOffline(false);
     await expect(page.getByRole("button", { name: TEXT.fr.join })).toBeVisible({ timeout: 45_000 });
     await expect(videoLine(page)).toHaveText(TEXT.fr.openNowClient);
@@ -258,7 +300,8 @@ test.describe("C4 sans JavaScript @video-on", () => {
 
 test.describe("P6 et agenda : « Rejoindre la visio » (ticket 022-d) @video-on", () => {
   test("avant l'ouverture : heure d'ouverture sans mention de fuseau, « Annuler » seul", async ({ page }) => {
-    const id = await prepareP6(page, 60 * 3);
+    // Midi, loin de minuit : la phrase ne dit jamais « la veille » (BUG-023).
+    const id = await prepareP6(page, dayAfterTomorrowAt(12));
     await page.goto(`/pro/rendez-vous/${id}`);
     await expect(videoLine(page)).toHaveText(TEXT.fr.opensAtPro);
     await expect(page.getByRole("link", { name: TEXT.fr.join })).toHaveCount(0);
@@ -318,8 +361,9 @@ test.describe("P6 et agenda : « Rejoindre la visio » (ticket 022-d) @video-on"
   });
 
   test("agenda (P5) : « Visio ouverte » sur la ligne, un appui ouvre P6", async ({ page }) => {
-    const id = await prepareP6(page, 5);
-    await page.goto("/pro");
+    const startsAt = startOf(5);
+    const id = await prepareP6(page, startsAt);
+    await page.goto(agendaPathOf(startsAt));
     const row = page.locator(`[data-appointment-id="${id}"]`);
     await expect(row.locator("[data-video-open]")).toHaveText(TEXT.fr.videoOpenTag);
     await expect(row).toHaveAccessibleName(/visio ouverte$/);
