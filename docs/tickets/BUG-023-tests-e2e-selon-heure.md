@@ -1,6 +1,6 @@
 # BUG-023 — Tests e2e rouges selon l'heure de la CI, autour de minuit (heure du Maroc = GMT)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte
 - **Gravité** : mineure (tests seulement : l'appli se comporte comme voulu ; la CI échoue au hasard de l'heure de lancement)
 - **Trouvé le** : 22/12/2026, par la CI des PR #99 et #107 (run GitHub 50555730874)
 - **Tickets liés** : étape 6 (visio), 022-d (boutons « Rejoindre la visio », texte « la veille ») ; 016-b (agenda, affichage Semaine)
@@ -72,4 +72,43 @@ Rouges dus à la simulation, pas au bug : les tests « Nouveau » (agenda-semain
 - `wk(…, 0)` d'agenda-semaine peut maintenant être la semaine d'après la prochaine (si le lundi suivant est demain) : vérifié vert un mercredi (heure réelle) et un dimanche soir (simulé), mais c'est un changement de sens du jeu de données.
 - Le passage de minuit pendant les quelques secondes d'un test reste possible pour les specs « aujourd'hui » (voir la liste) : non traité, faible.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (23/12/2026)
+
+**Verdict : vert.** Chaque correction supprime la dépendance à l'heure sans retirer ni relâcher d'assertion ; le témoin d'origine rougit à l'heure simulée, la version corrigée reste verte.
+
+### Ce qui a été lancé
+- `pnpm lint`, `pnpm typecheck`, `pnpm format:check` : verts.
+- `pnpm --filter @rdv/web build:e2e` puis, depuis `e2e/`, `E2E_PORT=3260 pnpm exec playwright test rejoindre-la-visio.spec.ts agenda-semaine.spec.ts agenda-mois.spec.ts` à l'heure réelle (23/12, 14 h 10 GMT, un mercredi), tous les projets : **175 verts, 69 sautés, 0 rouge** (3,8 min). Suite complète non lancée (elle sature la base partagée 5433 quand plusieurs agents tournent) : les specs touchées seules suffisent pour un changement limité à ces trois fichiers.
+- **Horloge simulée** (module préchargé par `NODE_OPTIONS` qui décale `Date` du lanceur et des serveurs, `page.clock.install` ajouté temporairement dans la page ; port 3390), projets `chromium-desktop` et `chromium-desktop-views-off`, avec un **témoin** = la spec d'origine (`origin/develop`) copiée à côté :
+  - 23 h 50 GMT, tests « avant l'ouverture » (C4 et P6), « page restée ouverte », « hors ligne à l'heure d'ouverture », « agenda (P5) », « P6 et agenda dans la fenêtre » : témoin **2 rouges** (« La visio ouvrira la veille à 23 h 50… », l'échec décrit) ; corrigé **6 verts**, dont la branche « la veille » de `opensAtClient`, qui n'est jamais jouée à l'heure réelle de l'après-midi.
+  - 23 h 57 GMT, « agenda (P5) » et « P6 et agenda dans la fenêtre » : témoin **1 rouge** (agenda P5, « element(s) not found ») ; corrigé verts.
+  - Fichiers temporaires retirés ensuite (`git status` propre), serveurs du port 3390 arrêtés par Playwright.
+
+### Point ouvert : `wk(…, 0)` d'agenda-semaine, pour chaque jour de la semaine
+Calcul rejoué à part (script hors dépôt) pour un chargement du fichier à 00 h 01, 12 h et 23 h 59 de chaque jour du 21 au 27/12/2026, test joué deux minutes plus tard :
+- `FIRST_MONDAY_MS` est **toujours un lundi** et **toujours au moins un jour après** le jour du test, y compris si minuit passe entre-temps.
+- Du lundi au samedi : c'est le lundi de la semaine prochaine (décalage 7 à 2 jours), comme avant.
+- Le dimanche seulement : décalage 1 → 8, donc la semaine d'après la prochaine. Aucun test d'agenda-semaine ne suppose « semaine prochaine » au sens strict : toutes les pages sont ouvertes par `weekPath()` / `?date=` calculés avec `wk`, les textes attendus (`dayLabel`, « Prochain rendez-vous ») sont tirés des mêmes dates, et les semaines passées sont calculées à part depuis `dayStart(0)`. Les rendez-vous sont posés en base, sans horizon de réservation. **Correct pour les sept jours.**
+- Contre-épreuve logique : chargement le 23/12 à 23 h 59 min 30 s, test une minute plus tard : l'ancienne formule donne `wk(0)` = mardi 29/12 (le décalage d'un jour de la CI), la nouvelle lundi 28/12.
+- `opensDayBefore` comparé à `isVideoOpeningDayBefore` du domaine (jours civils de l'ouverture et du début) : mêmes résultats aux bornes 00 h 00, 00 h 14 (veille), 00 h 15, 00 h 16, 12 h, 23 h 59 (pas veille). Valable parce que l'heure du Maroc = GMT (décision 25).
+
+### Revue de code
+Bloquant : aucun.
+Important : aucun.
+Mineur :
+- `e2e/tests/agenda-semaine.spec.ts` : le commentaire de `weekPath` disait encore « 0 = semaine prochaine » ; faux le dimanche depuis la correction. Corrigé par la QA (voir plus bas).
+- C4 et P6 « avant l'ouverture » : rendez-vous passé de « + 24 h » / « + 3 h » à « après-demain midi ». Ce que ces tests vérifiaient (phrase sans « la veille », fuseau dit côté client et pas côté professionnel, barre inchangée, axe) est intact ; la phrase « la veille » reste couverte par le test dédié « rendez-vous à 00 h 05 ». Pas d'assertion retirée : l'ancienne constante `opensAtClient` est remplacée par une fonction qui donne la même expression hors de la fenêtre 00 h 00 – 00 h 15.
+- `agendaPathOf` (`/pro?date=…`) : même affichage par défaut que `/pro` (Semaine sur ordinateur, Jour sur téléphone), seul le jour change ; le test reste aussi exigeant.
+- Risque résiduel accepté par le développeur (specs « aujourd'hui » si minuit passe pendant les quelques secondes d'un test) : d'accord, faible et documenté.
+
+### Petites corrections faites par la QA (commit séparé)
+- `test(BUG-023) : commentaire de weekPath conforme au lundi de départ (dimanche : semaine d'après)`.
+
+### Tests ajoutés par la QA
+- Aucun (le défaut est dans les tests ; la preuve est la simulation ci-dessus). Règle ajoutée à `docs/tests.md` (1.2) : tests e2e indépendants de l'heure de lancement, et méthode de vérification.
+
+### Non vérifié
+- Suite complète `pnpm check` + `pnpm test:e2e` (base partagée saturée par les agents en parallèle) : la CI de la PR la jouera.
+- Projets WebKit sous horloge simulée (vérifiés par le développeur ; à l'heure réelle, verts ici).
+- agenda-semaine et agenda-mois sous horloge simulée : non rejoués par la QA (rejoués par le développeur, voir le tableau) ; vérifiés ici par le calcul ci-dessus et à l'heure réelle.
+- Appareil de test : sans objet (tests seulement).
