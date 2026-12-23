@@ -12,7 +12,14 @@
 3. Revenir sur `/api/auth/callback/google?code=…&state=…`.
 
 ## Attendu
-Un écran neutre ou C6 : un client n'a rien à faire sur l'écran de connexion du professionnel.
+Précisé par le PO le 2026-12-23 (recette du 027-g) :
+- Départ depuis C6 → retour sur **C6** (formulaire WhatsApp, `retour` gardé si possible) avec l'encadré `clientLogin.error.googleCancelled` (« La connexion avec Google n'a pas abouti. Réessayez, ou recevez un code sur WhatsApp. »). Aucun texte nouveau.
+- Départ depuis P1 → retour sur **P1** avec `proLogin.error.googleCancelled`, comme aujourd'hui.
+- Origine inconnue (aucune trace du départ) → P1 comme aujourd'hui, ou la page neutre si l'architecte la retient ; une page neutre demanderait une maquette et des textes (PO), ce qui plaide pour la première piste.
+Raison : un client n'a rien à faire sur l'écran de connexion du professionnel ; le message de P1 lui propose un code par e-mail qui le mène hors de son parcours, alors que C6 lui propose WhatsApp (action principale du client).
+
+## Avis PO (23/12/2026)
+Gravité **mineure** confirmée : cas rare (cookie d'état perdu ou expiré, autre navigateur au retour), rien n'est créé ni exposé, le client voit un message d'échec et peut revenir sur C6 par le lien de réservation ou « Mes rendez-vous ». Ne bloque ni le 027-g ni le 027-z ; à corriger avant l'ouverture du compte client au pilote si le coût est faible (piste du petit cookie d'origine, sans donnée personnelle). Textes de la fiche : corrects, aucun texte visible nouveau.
 
 ## Obtenu
 Lecture de code, non reproduit dans un navigateur : `apps/web/src/auth/auth.ts`, `onAPIError: { errorURL: \`${baseURL}${PRO_LOGIN_PATH}\` }`. Sans état, Better Auth ne sait plus quel écran a lancé Google et renvoie sur P1 avec le message « la connexion n'a pas abouti ». Comportement voulu au 013 (seul écran Google à l'époque), devenu inexact depuis que C6 lance aussi Google.

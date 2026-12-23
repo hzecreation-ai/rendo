@@ -24,7 +24,8 @@ Sur C6, le client garde le code WhatsApp (action principale) et le code par e-ma
 - [ ] CA3 — **Même fournisseur que le 013** : même client Google, même portée (nom et adresse e-mail seulement ; jamais le numéro). Rien de propre au client dans la configuration, seule l'adresse d'arrivée change.
 - [ ] CA4 — **Arrivée** : après Google, le client arrive sur C7 (ou sur la page `?retour=` si c'est une page du client, règle du 027-d : `/pro/…` ou un autre site → C7). Jamais dans l'espace professionnel. Un client déjà connecté qui ouvre `/connexion` va sur C7 (inchangé).
 - [ ] CA5 — **Une adresse = un compte** : une adresse Google déjà prouvée dans un `User` (par code e-mail, par l'ajout de 027-e, ou par Google sur P1) ouvre **ce** `User`, sans second compte ; adresse renvoyée par Google avec des majuscules → même compte (crochet de minuscules du 009). Tests d'intégration : compte client créé par code e-mail ; compte client créé par WhatsApp puis adresse ajoutée (027-e) ; compte professionnel ouvert par Google sur P1.
-- [ ] CA6 — **Adresse non confirmée par Google** (`email_verified` faux) : **refusée**, aucun `User` créé ni relié, retour sur C6 avec `clientLogin.error.googleUnverified`. Raison : une adresse non prouvée ne doit jamais ouvrir ni créer un compte (ADR 005, complément 2, point 1). Test d'intégration. Même règle pour P1 (reportée dans la fiche 013).
+- [ ] CA6 — **Adresse non confirmée par Google** (`email_verified` faux) : **refusée**, aucun `User` créé ni relié, retour sur C6 avec un encadré d'erreur. Raison : une adresse non prouvée ne doit jamais ouvrir ni créer un compte (ADR 005, complément 2, point 1). Test d'intégration. Même règle pour P1 (reportée dans la fiche 013).
+  - *Précisé par le PO à la recette du 2026-12-23* : le texte dépend de **qui refuse**. Aucun compte de cette adresse, ou compte Google déjà relié : Rendo refuse (`google_email_unverified`) → `clientLogin.error.googleUnverified`. Un compte de cette adresse existe déjà sans Google relié : Better Auth refuse la liaison avant Rendo (`account_not_linked`, même code que pour une adresse locale non prouvée) → `clientLogin.error.googleCancelled`. Dans les deux cas, rien n'est créé, relié ni ouvert ; c'est la règle de sécurité qui compte, pas le texte.
 - [ ] CA7 — **Aucun rattachement par l'adresse** : une connexion Google ne relie aucune fiche `Client` (test d'intégration, comme le CA3 du 027-d). Un compte sans numéro prouvé voit C7 dans l'état « compte sans numéro » du 027-d (carte `clientAppointments.noPhone.*`, seul bouton plein « Ajouter mon numéro WhatsApp ») ; après le code WhatsApp, ses rendez-vous apparaissent.
 - [ ] CA8 — **Refus ou annulation chez Google** (le client refuse ou ferme l'écran de Google : retour `?error=access_denied`), ou erreur au retour : retour sur C6, encadré `role="alert"` `clientLogin.error.googleCancelled`, le formulaire WhatsApp prêt à servir ; rien n'est créé. **Cas à part, navigateur intégré refusé par Google** (`disallowed_useragent`, réponse de l'architecte du 2026-12-23 à la question 4) : Google affiche **sa propre page d'erreur** et ne revient **pas** sur C6 ; `googleCancelled` n'apparaît donc pas, et ce n'est pas un défaut du ticket. Le client revient en arrière sur C6, inchangé (formulaire WhatsApp en action principale). Rien à coder pour ce cas (ni détection du navigateur ni bloc masqué) ; il est seulement **constaté à l'essai réel (CA12)**.
 - [ ] CA9 — **Numéro déjà à un autre compte, sur le sous-écran « Ajouter votre numéro »** (cas rendu plus probable par Google : un client qui avait un compte par WhatsApp et entre par Google avec une adresse nouvelle se retrouve dans un second compte, vide) : le message `clientAccount.error.phoneHasAccount` remplace `authCode.error.phoneTaken` **sur ce sous-écran seulement** (C7 → `/mes-rendez-vous/ajouter-numero`) ; aucun code envoyé (inchangé). P2 et P9 gardent `phoneTaken`. Voir la question 3.
@@ -232,6 +233,37 @@ Toutes annulées ensuite (`git diff` vide après chacune).
 - Suite e2e complète (la CI la passera).
 - Validation des captures par le porteur.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (23/12/2026)
+
+**Verdict : acceptée avec réserves.** Recette faite **sur dossier** : lecture de la fiche, des fichiers de textes `packages/i18n/src/messages/{fr,ar}/` (`authGoogle`, `clientLogin`, `clientAccount`, `privacy`) et d'un échantillon des 36 captures (téléphone, ordinateur et 320 px à 200 %, fr et ar ; états 1 à 7) comparé à la maquette C6, partie 12. **Non vérifié sur appareil.** **Essai réel CA12 en attente des clés Google du porteur.** La validation des captures par le porteur reste à obtenir (condition 3 de fusion).
+
+### 1. Règles métier
+- **WhatsApp action principale** (décision 35.3) : tenu. Seul bouton plein ; Google en secondaire sous le lien e-mail ; l'aide `googleHint` prévient avant le départ que les rendez-vous n'apparaissent qu'avec le numéro WhatsApp. Pas de bloc Google au second temps (capture 3).
+- **Une adresse = un compte, aucun rattachement par l'adresse** (décision 34, CA5, CA7) : tenu (intégration, d'après la QA).
+- **Adresse non confirmée refusée** (CA6) : tenu ; voir la décision 1 ci-dessous pour le texte.
+- **Nom Google non gardé pour un compte client** : tenu (013, vérifié par les tests du C6) ; la page Confidentialité dit vrai.
+- **CA9** `phoneHasAccount` sur « Ajouter votre numéro » seulement : conforme (capture 6).
+- **CA10** : la page Confidentialité, interrupteur allumé, porte les textes de la fiche et la date du 23 décembre 2026 (capture 7). Écart de nommage accepté : au lieu de remplacer `privacy.section.recipients.google.data` et `privacy.updatedOn`, le développeur a ajouté `…google.dataWithClientAccount` et `privacy.updatedOnWithClientAccount`, choisis selon `CLIENT_ACCOUNT_VISIBLE` ; même effet visible, et la page reste celle du 037 interrupteur éteint (S-076).
+
+### 2. Textes exacts
+Comparés mot pour mot aux fichiers de traduction : `authGoogle.continue`, `clientLogin.or`, `.googleHint`, `.error.googleCancelled`, `.error.googleUnverified`, `clientAccount.error.phoneHasAccount`, `privacy.section.data.client.account`, `…recipients.google.dataWithClientAccount`, `privacy.updatedOnWithClientAccount` : **conformes en fr et en ar**, espaces insécables en place avant « : » et dans les guillemets. Vouvoiement, pas de point d'exclamation, pas de promesse. L'arabe reste compris dans la relecture native de la décision 55 (avant d'allumer `CLIENT_ACCOUNT_VISIBLE`).
+
+### 3. Captures et maquette
+Conformes aux planches 6 et 7 (parties 12.2 à 12.4) : ordre, allure Google (fond blanc, bord gris, « G » officiel), aide masquée avec le formulaire e-mail, encadré sous la phrase d'intro, formulaire WhatsApp prêt, 320 px à 200 % sans coupure ni défilement horizontal, ordinateur avec la carte centrée. Seul écart : le libellé pendant l'appui (décision 2 ci-dessous).
+
+### 4. Décisions du PO
+1. **CA6 : `account_not_linked` affiché `googleCancelled`, gardé.** Raisons : (a) Better Auth rend le même code quand c'est l'adresse **locale** qui n'est pas prouvée ; afficher « Cette adresse Google n'est pas confirmée » serait alors faux, alors que « n'a pas abouti » reste vrai dans les deux cas ; (b) le texte propose la sortie utile (code WhatsApp) ; (c) la règle de sécurité tient : rien de créé, relié ni ouvert ; (d) cas quasi impossible en usage réel (une adresse Gmail est toujours confirmée par Google). CA6 précisé ci-dessus ; S-077 complété dans `docs/sources.md`. Pas de ticket.
+2. **Libellé pendant l'appui : option (a), la maquette suit P1.** Le bouton garde « Continuer avec Google » avec le rond qui tourne à la place du « G », `aria-busy="true"` et un seul départ sur double appui, comme P1 (013). Raisons : un même bouton doit se comporter pareil sur P1 et C6 ; le départ vers Google est quasi immédiat, le rond suffit à dire que l'appui est pris ; aucun effet sur l'usage ni sur la règle « un écran, une action ». Maquette `c6-compte-client.md` corrigée (12.4, 12.6 point 5, 12.7, historique). Ce n'est pas un changement à revalider par le porteur : l'écran affiché est celui de P1, déjà validé ; il est seulement signalé dans le rapport.
+
+### 5. Réserves (déjà en cours, ne bloquent pas l'acceptation)
+Corrigées par le développeur dans un autre worktree, à vérifier sur les captures refaites :
+- encadré d'erreur Google rendu deux fois (formulaire e-mail caché) ;
+- « Google » isolé par `<bdi>` en arabe (bouton, aide, encadrés) : vérifier sur la capture `ar-320px-200pc-4` la place du point final après « Google » dans `googleCancelled` ;
+- ligne Google de la page Confidentialité conditionnée aussi aux clés Google.
+
+### 6. Autres suites
+- **027-z** : fiche mise à jour (texte du 027-g pour `privacy.section.data.client.account`, `privacy.updatedOnWithClientAccount`, ligne Google).
+- **BUG-026** : relu ; gravité **mineure** confirmée (cas rare, rien de créé ni d'exposé, le client a un message et un chemin pour revenir) ; texte « Attendu » précisé (voir la fiche).
+- **CA12** à noter dans cette fiche le jour de l'essai : C6 ouvert depuis un bouton de rappel et depuis un lien de conversation, Android et iPhone ; arrivée sur C7 « compte sans numéro » ; ajout du numéro puis rendez-vous visibles.
 
 ## PR
