@@ -67,7 +67,7 @@ Simulation avec ces durées (2 tests à la fois) : 8 parties `--shard` donnent d
 7. Cache des navigateurs : déjà relu sur les PR (seule la sauvegarde est réservée aux push sur `main`/`develop`) ; inchangé.
 
 ### Mesures après
-PR brouillon #113, trois runs complets, **tous verts** (aucun échec, aucun test instable). Durées par `gh run view <id> --json jobs`.
+PR brouillon #113, quatre runs complets, **tous verts** (aucun échec, aucun test instable). Durées par `gh run view <id> --json jobs`.
 
 | Run | Parties | Partie la plus courte / la plus longue | Médiane | Attente totale du run |
 |---|---|---|---|---|
@@ -76,10 +76,11 @@ PR brouillon #113, trois runs complets, **tous verts** (aucun échec, aucun test
 | après, 10 parties (51409248225) | 10 | 6 min 10 / 8 min 41 | ≈ 6 min 40 | 8 min 55 |
 | après, 12 parties (51411495842) | 12 | 5 min 24 / 9 min 09 | ≈ 7 min | 9 min 26 |
 | après, 12 parties + essais apt d'1 min (51413645396) | 12 | 5 min 53 / 8 min 23 | ≈ 6 min 55 | **8 min 43** |
+| après, idem, commit de la fiche (51416077634) | 12 | 5 min 37 / 9 min 23 (bibliothèques système : 2 min 32) | ≈ 7 min 05 | 9 min 44 |
 
 Détail d'une partie (run 51413645396) : préparation 1 min 26 à 2 min 25 (dont bibliothèques système 12 s à 67 s, une fois 2 min 26), attente du site **0 à 4 s** (le build des tests, 52 s, finit toujours avant la préparation des parties ; artefact de 127 Mo, téléchargé en ≈ 3 s), choix des tests 4 à 6 s, **tests 3 min 44 à 6 min 07**. Les 4 serveurs démarrent sur le site téléchargé sans erreur.
 
-**Lecture.** L'attente d'une PR passe de 19 à 26 min à **≈ 9 min** (÷ 2 à 3) ; une partie dure ≈ 7 min. La partie la plus longue reste à 8 min 20 à 9 min : ce qui dépasse vient presque toujours du **téléchargement des bibliothèques système** (miroir apt d'Azure à ≈ 0,5 Mo/s au premier essai, sur 4 parties sur 12 au run 51411495842). Les essais d'1 min (au lieu de 2) ont réduit ce surcoût, sans le supprimer. Le CA1 « 8 min au plus pour la plus longue » est donc tenu en médiane, pas à chaque run. Pistes (voir « Points d'attention ») : cache des paquets apt, ou 3 tests à la fois par machine une fois BUG-024 corrigé.
+**Lecture.** L'attente d'une PR passe de 19 à 26 min à **≈ 9 min** (8 min 43 à 9 min 44) (÷ 2 à 3) ; une partie dure ≈ 7 min. La partie la plus longue reste à 8 min 20 à 9 min 25 : ce qui dépasse vient presque toujours du **téléchargement des bibliothèques système** (miroir apt d'Azure à ≈ 0,5 Mo/s au premier essai, sur 4 parties sur 12 au run 51411495842). Les essais d'1 min (au lieu de 2) ont réduit ce surcoût, sans le supprimer. Le CA1 « 8 min au plus pour la plus longue » est donc tenu en médiane, pas à chaque run. Pistes (voir « Points d'attention ») : cache des paquets apt, ou 3 tests à la fois par machine une fois BUG-024 corrigé.
 
 **Aucun test perdu (CA2).**
 - `playwright test --list` : 4992 tests dans 102 fichiers au commit `e0ed982` (avant comme après ce ticket) ; 5040 tests dans 104 fichiers après la fusion de la PR #110 dans `develop` (`09cf6e2`), avant comme après (`git diff origin/develop -- e2e/tests e2e/playwright.config.ts apps packages` vide : ce ticket ne touche à aucun test).
