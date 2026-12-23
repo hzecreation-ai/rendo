@@ -2,6 +2,7 @@
 
 import { forClientAccount, getDb } from "@rdv/db";
 import {
+  type AuthCodeDelivery,
   CLIENT_PHONE_INPUT_MAX_LENGTH,
   formatClientPhone,
   parseClientPhone,
@@ -20,7 +21,9 @@ import {
   sanitizeWhatsAppCodeState,
 } from "../../../../../auth-code/whatsapp-code-flow";
 import { CLIENT_HOME_PATH } from "../../../../../auth/paths";
-import { getAuth } from "../../../../../auth/server";
+import { getAuth, getSessionUser } from "../../../../../auth/server";
+import { checkWhatsAppCodeDelivery } from "../../../../../auth-code/whatsapp-code-delivery-check";
+import { isClientAccountVisible } from "../../../../../server/feature-flags";
 import {
   CLIENT_ADD_PHONE_PATH,
   CLIENT_APPOINTMENTS_AFTER_PHONE_ADDED_PATH,
@@ -79,4 +82,16 @@ export async function addClientPhoneAction(
 
   if (outcome.kind === "done") redirect(CLIENT_APPOINTMENTS_AFTER_PHONE_ADDED_PATH);
   return outcome.state;
+}
+
+/**
+ * État de l'envoi du code du sous-écran « Ajouter votre numéro » de C7 (ticket 056, CA3 et CA4), demandé toutes les
+ * 3 s pendant 30 s au plus. Même lecture que C6 et P1 (`checkWhatsAppCodeDelivery`) ; interrupteur
+ * `CLIENT_ACCOUNT_VISIBLE` éteint : introuvable ; sans session : `UNKNOWN`.
+ */
+export async function addClientPhoneDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
+  return checkWhatsAppCodeDelivery(deliveryId, {
+    isScreenVisible: isClientAccountVisible(),
+    hasSession: async () => (await getSessionUser()) !== null,
+  });
 }

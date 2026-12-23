@@ -6,7 +6,6 @@ import {
   EMAIL_ADDRESS_MAX_LENGTH,
   LOGIN_CODE_MAX_ATTEMPTS,
   PRO_MOBILE_INPUT_MAX_LENGTH,
-  isAuthCodeDeliveryId,
   readWaAuthDailyCap,
 } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
@@ -18,7 +17,7 @@ import {
   parseWhatsAppCodeIntent,
   sanitizeWhatsAppCodeState,
 } from "../../../../../auth-code/whatsapp-code-flow";
-import { readWhatsAppCodeDelivery } from "../../../../../auth-code/whatsapp-code-delivery";
+import { checkWhatsAppCodeDelivery } from "../../../../../auth-code/whatsapp-code-delivery-check";
 import { createWhatsAppCodeServices } from "../../../../../auth-code/whatsapp-code-services";
 import {
   INITIAL_LOGIN_STATE,
@@ -147,7 +146,5 @@ export async function proWhatsAppLoginAction(
  * (`clientLoginDeliveryAction`) ; introuvable quand l'interrupteur est éteint.
  */
 export async function proLoginDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
-  if (!isProWhatsAppLoginVisible()) notFound();
-  if (!isAuthCodeDeliveryId(deliveryId)) return "UNKNOWN";
-  return readWhatsAppCodeDelivery(getDb(), deliveryId, new Date());
+  return checkWhatsAppCodeDelivery(deliveryId, { isScreenVisible: isProWhatsAppLoginVisible() });
 }

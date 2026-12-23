@@ -10,7 +10,7 @@ import { BackIcon } from "../../../../../components/ui/icons";
 import { ProgressLink } from "../../../../../navigation/progress-link";
 import { requireClientAccountUser } from "../../../../../server/client-account-guard";
 import { isClientAccountVisible } from "../../../../../server/feature-flags";
-import { addClientPhoneAction } from "./actions";
+import { addClientPhoneAction, addClientPhoneDeliveryAction } from "./actions";
 
 /** Repère remplacé par le numéro dans la phrase « Nous avons envoyé un code … au {phone}. ». */
 const PHONE_MARKER = "\u0000phone\u0000";
@@ -98,6 +98,7 @@ export default async function AddClientPhonePage() {
         <div className="flex w-full flex-col gap-5 px-[min(1.25rem,20px)] pt-6 pb-8 [overflow-wrap:anywhere] min-[36em]:max-w-[30rem] min-[36em]:rounded-card min-[36em]:border min-[36em]:border-border min-[36em]:bg-surface min-[36em]:px-8 min-[36em]:pt-8 min-[36em]:shadow-card">
           <WhatsAppCodeForm
             action={addClientPhoneAction}
+            checkDelivery={addClientPhoneDeliveryAction}
             labels={labels}
             idPrefix="c7-add-phone"
             initialPhone={CLIENT_PHONE_INITIAL_VALUE}

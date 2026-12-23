@@ -5,7 +5,6 @@ import {
   type AuthCodeDelivery,
   CLIENT_PHONE_INPUT_MAX_LENGTH,
   formatClientPhone,
-  isAuthCodeDeliveryId,
   parseClientPhone,
   readWaAuthDailyCap,
 } from "@rdv/domain";
@@ -19,7 +18,7 @@ import {
   runWhatsAppCodeStep,
   sanitizeWhatsAppCodeState,
 } from "../../../../auth-code/whatsapp-code-flow";
-import { readWhatsAppCodeDelivery } from "../../../../auth-code/whatsapp-code-delivery";
+import { checkWhatsAppCodeDelivery } from "../../../../auth-code/whatsapp-code-delivery-check";
 import { createWhatsAppCodeServices } from "../../../../auth-code/whatsapp-code-services";
 import { CLIENT_RETURN_PARAM, clientArrivalPath } from "../../../../auth/client-return-path";
 import {
@@ -129,7 +128,5 @@ export async function clientEmailLoginAction(
  * « introuvable », comme l'écran.
  */
 export async function clientLoginDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
-  if (!isClientAccountVisible()) notFound();
-  if (!isAuthCodeDeliveryId(deliveryId)) return "UNKNOWN";
-  return readWhatsAppCodeDelivery(getDb(), deliveryId, new Date());
+  return checkWhatsAppCodeDelivery(deliveryId, { isScreenVisible: isClientAccountVisible() });
 }

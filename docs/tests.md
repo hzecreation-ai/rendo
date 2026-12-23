@@ -1455,6 +1455,25 @@ Contre-épreuve (QA BUG-021) : ancien `message.tsx` remis, marges des écrans ga
 
 Non couvert : appareil réel (police du téléphone au maximum) ; WebKit pour la comparaison à `develop` ; écrans hors e2e à 200 % (P6, P7/P8, C1 à C4, P11) : relus seulement.
 
+### 7.59 Numéro sans WhatsApp signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur la vue commune (ticket 056)
+
+Commandes : `pnpm --filter @rdv/web test` ; e2e `suivi-envoi-et-code-email` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-056 --project=chromium-phone-pro-whatsapp --project=chromium-desktop-pro-whatsapp --project=chromium-phone-views-off --project=chromium-desktop-views-off`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T056-01 | P2, statut 131026 après le premier code | encadré `noWhatsAppNoAlt` sans nouvel envoi | e2e (contre-épreuve QA : `checkDelivery` retiré → rouge) ; `phone-proof-flow.test.ts` (`deliveryId` gardé) |
+| T056-02 | P9, statut 131026 | encadré ; numéro du compte inchangé en base | e2e |
+| T056-03 | C7 « Ajouter votre numéro », statut 131026 / 131049 | `noWhatsAppNoAlt` / `sendFailed` | e2e |
+| T056-04 | actions d'état P2, P9, C7 | interrupteur éteint → introuvable ; identifiant mal formé → `UNKNOWN` sans base ; sans session → `UNKNOWN` | `actions.test.ts` (contre-épreuve QA : contrôle de session retiré → rouge) |
+| T056-05 | réseau coupé pendant l'interrogation | arrêt sans message | e2e |
+| T056-06 | P2 « adresse » sur `EmailCodeFormView` | focus du titre, code faux, nouveau code, changer d'adresse, bon code → P3 ; sans JavaScript | e2e |
+| T056-07 | espacement des chiffres | 7,2 px à 320 px police normale ; 6 chiffres entiers à 200 % (C6 e-mail, C7 adresse, P2 adresse) | e2e |
+| T056-08 | erreurs typées | erreur d'écran rangée nulle part refusée par `tsc` | `email-code-form.test.tsx` (`@ts-expect-error`) |
+
+Instabilité connue : en WebKit sous charge, un code tapé quelques ms après l'arrivée du second temps part vide (C6, C7) ; présente aussi sur `develop` : BUG-024. Rejouer seul avant d'accuser un ticket.
+
+Non couvert : appareil réel ; captures WebKit ; suite complète sur le poste (CI).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
