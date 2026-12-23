@@ -126,7 +126,52 @@ Les deux parties tiennent dans un seul ticket (pas de découpage en 056-a / 056-
 - La branche s'appelle `feature/056-suivi-envoi-code-email-p2` (la fiche disait `…-et-code-email-p2`).
 - Aucune autre différence visible relevée sur les captures (P2 « adresse » identique à avant).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (23/12/2026)
+
+**Verdict : revue + QA verte.** Suivi de l'envoi branché sur P2, P9 et C7 par une lecture commune sûre ; code e-mail de P2 sur la vue commune, sans changement visible ; un seul espacement des chiffres. Les échecs WebKit sous charge sont une instabilité des tests, déjà présente sur `develop` et sans lien avec le suivi de l'envoi (BUG-024).
+
+### Ce qui a été lancé (worktree QA, branche `qa/056`)
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` : verts.
+- `pnpm --filter @rdv/web test` (unitaires **et** intégration, base 5433) : 128 fichiers, **1212 tests verts**.
+- E2e ciblé `suivi-envoi-et-code-email` (Chromium et WebKit, téléphone et ordinateur, fr et ar, 4 travailleurs) : 79 verts, 1 échec WebKit (voir plus bas) ; rejoué seul : vert.
+- Specs voisines `suivi-envoi-et-code-email preuve-du-numero connexion-whatsapp-pro reglages-whatsapp compte-client-email ajouter-adresse numero-sans-whatsapp compte-client-connexion votre-profil mes-rendez-vous pro-connexion` (3 travailleurs, tous les projets) : **649 verts**, 15 sautés, 4 échecs WebKit (`toHaveURL` après le bon code) ; les 4 rejoués seuls, 3 fois chacun : **30/30 verts**.
+- Suite complète `pnpm check` + `pnpm test:e2e` : **non lancée** (base partagée 5433 saturée, consigne du chef de projet) ; à passer par la CI.
+
+### Échecs WebKit sous charge : instabilité des tests, pas du ticket (BUG-024)
+Les traces montrent toujours le même tableau : le test tape le code quelques millisecondes après l'arrivée du second temps (2 ms après le titre dans `signInAsClient`, ~150 ms après le clic d'envoi sur C7 sans attendre le second temps), le formulaire part avec un **code vide** (champ vide et en erreur `emptyCode`), et la **première demande d'état ne part que 3 s plus tard**. Le suivi de l'envoi n'y est donc pour rien, et l'explication « actions serveur sérialisées » de la réalisation ne colle pas à la trace. Rejoué sur `develop` (worktree temporaire, `compte-client-connexion compte-client-email`, WebKit, `--repeat-each=4 --workers=6`) : 0 puis **2 échecs identiques** (C7 « Ajouter votre numéro », code vide), contre 4 sur la branche au même réglage : même défaut, déjà présent. Risque pour l'utilisateur : aucun constaté (personne ne saisit 6 chiffres en 150 ms). Retard réel dû à la sérialisation des actions : au plus la durée d'une demande d'état (5 à 15 ms mesurés), comme sur C6 et P1 depuis le 027-f. Ouvert : **BUG-024** (aide des tests à rendre robuste).
+
+### Critères d'acceptation
+- CA1 (P2) : ✅ `phone-proof-flow.test.ts` (« deliveryId gardé dès le premier code ») et e2e « P2, échec 131026 après coup … dès le premier code » (fr, ar), « autre échec (131049) », « réseau coupé : arrêt sans message », 320 px à 200 % ; capture P2 Argile fr et ar.
+- CA2 (P9) : ✅ e2e P9 131026 (numéro du compte inchangé, vérifié en base) et 131049 ; captures Encre (fr), Nuit et safran (ar).
+- CA3 (C7) : ✅ e2e C7 131026 (fr, ar) et 131049 ; captures fr et ar.
+- CA4 : ✅ lecture de code et `actions.test.ts` des trois écrans (interrupteur éteint → introuvable sans lire la base ; identifiant mal formé ou d'un autre type → `UNKNOWN` sans lire la base ; sans session → `UNKNOWN` ; sinon l'état seul). C6 et P1 passent sur `checkWhatsAppCodeDelivery` avec un comportement identique (même ordre : interrupteur, forme de l'identifiant, lecture). Aucune fuite : l'identifiant est un UUID aléatoire, la réponse n'est qu'un des cinq états, comme sur C6 et P1 qui ne demandent aucune session ; exiger la session sur P2, P9 et C7 n'ouvre rien de plus.
+- CA5 : ✅ textes et ordre inchangés (captures « avant/après » : seul l'encadré apparaît) ; sans JavaScript aucune demande (effet client) ; un seul encadré (règle du composant commun, inchangée).
+- CA6 : ✅ `email-code-step.tsx` supprimé, `EmailCodeForm` → `EmailCodeFormView` ; `grep` : plus de copie.
+- CA7 : ✅ e2e « P2 adresse » de bout en bout fr et ar (titre focalisé, adresse `ltr`, « Étape 1 sur 2 », code faux, nouveau code, changer d'adresse, bon code → `/pro/creneaux`, nom enregistré, axe) et sans JavaScript ; mêmes `id` qu'avant (`pro-profile-email-code-title`, `-sent-to`, `-code`) ; capture ordinateur identique à l'aspect du 040-b.
+- CA8 : ✅ `Record<EmailCodeBoxError, true>` et contrainte `Error extends EmailCodeError` ; `@ts-expect-error` du test (un `@ts-expect-error` inutile casserait `tsc`).
+- CA9 : ✅ `grep "1.5vw\|tracking-\["` dans `apps/web/src` : seule `CODE_INPUT_CLASS_NAME` (et des classes sans rapport : numéro de P2, page de présentation) ; e2e 320 px (7,2 px) et 200 % sur C6 e-mail, C7 adresse, P2 adresse.
+- CA10 : ✅ sauf la suite complète, à passer par la CI.
+- CA11 : ⏳ captures relues par la QA (42 images ; encadré lisible à 320 px et 200 %, 6 chiffres entiers en arabe à 200 %, P2 ordinateur conforme) ; validation du porteur à obtenir.
+
+### Revue de code
+Bloquant : aucun.
+Important : aucun.
+Mineur :
+- `checkWhatsAppCodeDelivery`, `hasSession` des trois actions : `getSessionUser() !== null` accepte toute session (un client connecté peut interroger l'action de P2). Sans conséquence (C6 et P1 n'exigent aucune session, l'identifiant est un UUID aléatoire et la réponse n'est qu'un état), mais un peu plus large que « la session que demande l'écran » de CA4. À garder tel quel ou à resserrer plus tard ; pas de retour au développeur.
+- Réalisation, « Points d'attention » : la cause des échecs WebKit n'est pas la sérialisation des actions (voir plus haut, BUG-024).
+
+### Contre-épreuves (annulées, `git diff` vide ensuite)
+- `phone-proof-flow.ts` : `deliveryId` du premier envoi retiré → « ticket 056, CA1 : l'identifiant de l'envoi est gardé dès le premier code… » échoue.
+- `whatsapp-code-delivery-check.ts` : contrôle de session retiré → les 3 tests « sans session : UNKNOWN » (P2, P9, C7) échouent.
+- `profile-form.tsx` : `checkDelivery` de P2 retiré, site reconstruit → les e2e « P2, échec 131026 après coup » et « P2, autre échec » échouent (encadré introuvable) ; site reconstruit ensuite avec le code d'origine.
+
+### Petites corrections faites par la QA
+- Aucune.
+
+### Non vérifié
+- **Non vérifié sur appareil** (téléphone Android, Chrome).
+- Suite complète `pnpm check` + `pnpm test:e2e` sur le poste (CI).
+- Captures WebKit ; thème sombre (hors V1).
 
 ## Recette PO (JJ/MM/AAAA)
 
