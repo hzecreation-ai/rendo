@@ -9,6 +9,7 @@
 *Mis à jour par le devops le 2026-12-16 après ton accord du même jour : ticket 042 (vérifications automatiques : délais et nouvelles tentatives des téléchargements, taille S) ajouté à l'étape 2.*
 *Mis à jour par l'architecte le 2026-12-15 après tes décisions 34 et 35 (identifiants) : 009, fiche 040 (040-a à 040-z), 027-d, 027-e.*
 *Mis à jour par le PO le 2026-12-23 après ta décision 56 (Google aussi pour le client) : ticket 027-g (taille S) ajouté à l'étape 9.*
+*Mis à jour par le PO le 2026-12-23 : ticket 056 (taille S, suites notées à la fin de l'étape 9 : « numéro sans WhatsApp » signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur le formulaire commun) ajouté à l'étape 9.*
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
@@ -153,6 +154,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 040-b | Le professionnel entre par un code WhatsApp (P1) ; adresse prouvée sur P2 | M | 040-a, 013, 027-e ; maquettes P1 complétée et P2 « adresse » |
 | 040-c | Le professionnel change de numéro (Réglages) | S | 040-a, 020 ; maquette « Connexion par WhatsApp » |
 | 040-z | Rendre visible la connexion du professionnel par WhatsApp | S | 040-a, 040-b, 040-c, 027-z, 037 |
+| 056 | « Numéro sans WhatsApp » signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur le formulaire commun, même espacement des chiffres partout (ajouté le 2026-12-23, PO) | S | 027-f, 040-a, 040-b, 040-c, 055 ; pas en même temps que 027-g ni 027-z |
 
 ## Étape 10 — Prêt pour le pilote
 **Ce que tu pourras faire après cette étape** : ouvrir le produit à tes premiers professionnels, sur ton nom de domaine et avec tes comptes de production, une fois les sept points vérifiés de bout en bout, dans les trois thèmes. La page de présentation devient trouvable sur les moteurs de recherche. Ce qui peut retarder : la vérification de ton entreprise par Meta. La formalité auprès de la CNDP est une obligation de la loi avant de traiter les données de vrais clients.
