@@ -39,6 +39,8 @@ Aucune.
 
 ## Décisions
 - 23/12/2026, porteur : « oui lance le ticket devops ». Le chef de projet autorise l'envoi de la branche et une PR brouillon vers `develop` pour mesurer la vraie CI.
+- 23/12/2026, chef de projet, après la revue + QA (réserve 1) : **CA1 accepté tel quel, tenu en médiane** (partie médiane ≈ 6 min 50 à 7 min ; la plus longue dépasse 8 min seulement quand le miroir apt est lent).
+- 23/12/2026, chef de projet, après la revue + QA (réserves 2 et 3) : partie relancée après l'expiration de l'artefact → arrêt immédiat avec « relancer tous les jobs », rétention portée à 3 jours ; `split-tests.mjs --check` dans `build-e2e`.
 
 ## Réalisation (devops, 23/12/2026)
 
@@ -59,7 +61,7 @@ Simulation avec ces durées (2 tests à la fois) : 8 parties `--shard` donnent d
 ### Ce qui change
 1. **Découpage tour à tour** (`e2e/scripts/split-tests.mjs`) : chaque partie relit la liste complète (`playwright test --list`, sur le commit testé) et prend un test sur douze (le 1er, le 13e… pour la partie 1). Chaque partie reçoit ainsi le même mélange de fichiers, de navigateurs et de serveurs. La liste est passée à Playwright par son option `--test-list`. Avant de lancer quoi que ce soit, la partie vérifie que Playwright retient **exactement** ses tests, sinon elle s'arrête en erreur. Un test ajouté entre toujours dans une partie : aucun fichier à tenir à jour.
 2. **12 parties** au lieu de 4 (matrice `partie`) : 10 au premier essai (run 51409248225), 12 ensuite pour tenir la partie la plus longue sous 8 min (voir « Mesures après »).
-3. **Site construit une fois** : nouveau job « e2e build du site » (`pnpm --filter @rdv/web build:e2e`), artefact `site-e2e` (`apps/web/.next` sans son cache, gardé 1 jour). Les parties n'attendent pas ce job pour démarrer : elles préparent leur machine pendant qu'il tourne, puis téléchargent l'artefact dès qu'il existe (contrôle toutes les 5 s, arrêt immédiat si le build échoue). Elles lancent ensuite `pnpm test:e2e` avec `E2E_SKIP_BUILD=1`.
+3. **Site construit une fois** : nouveau job « e2e build du site » (`pnpm --filter @rdv/web build:e2e`), artefact `site-e2e` (`apps/web/.next` sans son cache, gardé 3 jours depuis la correction de la revue, 1 jour avant). Les parties n'attendent pas ce job pour démarrer : elles préparent leur machine pendant qu'il tourne, puis téléchargent l'artefact dès qu'il existe (contrôle toutes les 5 s, arrêt immédiat si le build échoue). Elles lancent ensuite `pnpm test:e2e` avec `E2E_SKIP_BUILD=1`.
    - **Un seul build sert bien les 4 serveurs** : c'était déjà le cas avant (un build, puis 4 `next start` sur le même `.next`). Les variables propres à chaque serveur (`AGENDA_VIEWS_VISIBLE`, `VIDEO_VISIBLE`, `PRO_WHATSAPP_LOGIN_VISIBLE`, `WA_AUTH_DAILY_CAP`, adresses…) sont lues au démarrage, dans `playwright.config.ts`. La seule variable lue au build, `CSP_ALLOWS_LOCAL_VIDEO_SERVER=1` (CSP de la visio), est posée par `build:e2e` lui-même.
 4. **`pnpm test:e2e`** (e2e/package.json) passe par `e2e/scripts/build-unless-skipped.mjs` : build comme avant par défaut ; build sauté avec `E2E_SKIP_BUILD=1` (refus clair si `apps/web/.next/BUILD_ID` manque).
 5. **Vérification `e2e`** : dépend aussi du build des tests ; rouge si lui ou une partie n'est pas vert.
@@ -76,9 +78,9 @@ PR brouillon #113, six runs complets : cinq verts du premier coup, le cinquième
 | après, 10 parties (51409248225) | 10 | 6 min 10 / 8 min 41 | ≈ 6 min 40 | 8 min 55 |
 | après, 12 parties (51411495842) | 12 | 5 min 24 / 9 min 09 | ≈ 7 min | 9 min 26 |
 | après, 12 parties + essais apt d'1 min (51413645396) | 12 | 5 min 53 / 8 min 23 | ≈ 6 min 55 | **8 min 43** |
-| après, idem, commit de la fiche (51416077634) | 12 | 5 min 37 / 9 min 23 (bibliothèques système : 2 min 32) | ≈ 7 min 05 | 9 min 44 |
+| après, idem, commit de la fiche (51416077634) | 12 | 5 min 37 / 9 min 23 (bibliothèques système : 2 min 32) | ≈ 6 min 57 | 9 min 44 |
 | après, idem (51418203202) | 12 | jusqu'à 9 min 39 ; **partie 6/12 rouge** (test instable, ci-dessous), verte à la relance (5 min 07 de tests) | — | — |
-| après, idem (51422284686) | 12 | 5 min 13 / **7 min 34** | ≈ 6 min 55 | **7 min 52** |
+| après, idem (51422284686) | 12 | 5 min 13 / **7 min 34** | ≈ 6 min 50 | **7 min 52** |
 
 Détail d'une partie (run 51413645396) : préparation 1 min 26 à 2 min 25 (dont bibliothèques système 12 s à 67 s, une fois 2 min 26), attente du site **0 à 4 s** (le build des tests, 52 s, finit toujours avant la préparation des parties ; artefact de 127 Mo, téléchargé en ≈ 3 s), choix des tests 4 à 6 s, **tests 3 min 44 à 6 min 07**. Les 4 serveurs démarrent sur le site téléchargé sans erreur.
 
@@ -116,6 +118,14 @@ Non modifié, à faire par le porteur : `.claude/settings.json` (voir « Points 
 - Plus de machines par run (12 parties + 5 jobs = 17 machines au plus fort) : sans coût pour un dépôt public ; la limite de 20 jobs simultanés du plan gratuit peut faire patienter un peu deux PR poussées au même moment.
 
 - **Test instable** `etat-des-rappels.spec.ts:322` (WebKit téléphone, police à 200 %) : vu une fois sur cinq runs ; à ouvrir en bug par la QA.
+
+### Corrections après la revue + QA (devops, 23/12/2026)
+1. **Artefact expiré** (réserve 2) : l'étape « Attendre le site construit » ne compte que les artefacts `site-e2e` non expirés. Si `e2e build du site` est vert mais qu'aucun artefact n'est disponible après 15 s de grâce, la partie s'arrête aussitôt : « Artefact du site expiré (gardé 3 jours) : relancer tous les jobs (Re-run all jobs), pas seulement les jobs en échec. » (ou « absent » s'il n'y en a jamais eu). Rétention passée de 1 à 3 jours. Règle de relance écrite dans `docs/deploiement.md`, « Artefacts ». Expression `jq` essayée sur l'API : `1 0` pour le run 51422284686 (artefact disponible), `0 0` pour un run sans artefact.
+2. **Découpage complet vérifié sur la CI** (réserve 3) : étape « Découpage complet des tests de bout en bout » dans `build-e2e`, après l'envoi de l'artefact (`split-tests.mjs --check "$E2E_PARTIES"`). Nouvelle variable de workflow `E2E_PARTIES: "12"` ; chaque partie s'arrête si la matrice n'a pas ce nombre de parties.
+3. Médianes corrigées : 6 min 57 (51416077634) et 6 min 50 (51422284686).
+4. `actionlint` : seuls les deux avertissements SC2034 déjà présents.
+
+<!-- run de vérification : rempli après la CI -->
 
 ## Revue + QA (23/12/2026)
 

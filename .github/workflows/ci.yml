@@ -32,6 +32,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Nombre de parties des tests de bout en bout (ticket 057) : doit être égal au nombre de valeurs de `partie` dans la
+  # matrice de `e2e-partie` (une matrice ne peut pas lire `env`). `build-e2e` vérifie le découpage complet en ce nombre
+  # de parties ; chaque partie vérifie que la matrice compte bien ce nombre de parties.
+  E2E_PARTIES: "12"
+
 # Un nouveau push sur une PR annule le run en cours de cette PR. Sur main/develop, on laisse finir :
 # c'est ce run qui écrit les caches. Surtout, l'annuler serait dangereux : si le push suivant ne touche que des docs,
 # son run saute les tests (filtre de `changes`), et le code du push annulé ne serait jamais vérifié.
@@ -211,7 +217,10 @@ jobs:
   # serveurs des tests (playwright.config.ts) servent ce même build : ils ne diffèrent que par des variables lues au
   # démarrage. Les parties n'attendent pas ce job (pas de `needs`) : elles préparent leur machine (≈ 2 min) pendant
   # qu'il tourne (≈ 1 min), puis prennent l'artefact dès qu'il existe (étape « Attendre le site construit »).
-  # Artefact gardé 1 jour : le temps de relancer une partie (Re-run failed jobs) sans reconstruire.
+  # Artefact gardé 3 jours : le temps de relancer une partie (Re-run failed jobs) sans reconstruire. Au-delà, la partie
+  # relancée s'arrête aussitôt et demande « Re-run all jobs » (docs/deploiement.md, « Artefacts »).
+  # Ensuite, vérification du découpage complet (`split-tests.mjs --check`, ≈ 30 s) : après l'envoi de l'artefact, en
+  # parallèle des parties, donc sans allonger l'attente.
   build-e2e:
     name: e2e build du site
     needs: changes
@@ -242,7 +251,13 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           overwrite: true
-          retention-days: 1
+          retention-days: 3
+
+      # Les `E2E_PARTIES` parties réunies, relues par Playwright, redonnent exactement la liste complète (0 perdu,
+      # 0 en double). Chaque partie ne vérifie que sa propre liste ; ce contrôle-ci couvre tout le découpage.
+      - name: Découpage complet des tests de bout en bout
+        working-directory: e2e
+        run: node scripts/split-tests.mjs --check "$E2E_PARTIES"
 
   # Tests de bout en bout (`pnpm test:e2e` : Playwright avec Chromium et WebKit, formats téléphone et ordinateur, sur
   # le site construit par `build-e2e`), découpés en parties lancées EN MÊME TEMPS sur des machines séparées.
@@ -413,7 +428,9 @@ jobs:
 
       # Site construit une seule fois par `build-e2e`, qui tourne pendant la préparation de la partie : on attend que
       # son artefact existe (contrôle toutes les 5 s), puis on le télécharge. Si `build-e2e` échoue ou est annulé,
-      # la partie s'arrête aussitôt avec un message clair (le build rouge se lit dans ce job-là).
+      # la partie s'arrête aussitôt avec un message clair (le build rouge se lit dans ce job-là). Si `build-e2e` est
+      # vert mais que l'artefact a expiré (partie relancée plus de 3 jours après) ou manque, elle s'arrête aussi
+      # aussitôt (après 15 s de grâce) et demande de tout relancer.
       - name: Attendre le site construit (job « e2e build du site »)
         timeout-minutes: 10
         env:
@@ -424,7 +441,11 @@ jobs:
           set -uo pipefail
           dest=apps/web/.next
           for attente in $(seq 1 110); do
-            count="$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=site-e2e" --jq '.total_count' 2>/dev/null || echo 0)"
+            # Artefacts encore disponibles (non expirés) et expirés de ce run.
+            counts="$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=site-e2e" \
+              --jq '"\([.artifacts[] | select(.expired | not)] | length) \([.artifacts[] | select(.expired)] | length)"' \
+              2>/dev/null || echo "0 0")"
+            read -r count expired <<< "$counts"
             if [ "${count:-0}" -gt 0 ]; then
               rm -rf "$dest"
               mkdir -p "$dest"
@@ -437,7 +458,19 @@ jobs:
               state="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
                 --jq '.jobs[] | select(.name == "e2e build du site") | "\(.status) \(.conclusion // "")"' 2>/dev/null || true)"
               case "$state" in
-                "completed success" | "" | queued* | in_progress* | waiting* | pending*) ;;
+                "completed success")
+                  # Build vert, mais pas (ou plus) d'artefact : 15 s de grâce (liste de l'API en retard), puis arrêt.
+                  absent=$(( ${absent:-0} + 1 ))
+                  if [ "$absent" -ge 4 ]; then
+                    if [ "${expired:-0}" -gt 0 ]; then
+                      echo "::error::Artefact du site expiré (gardé 3 jours) : relancer tous les jobs (Re-run all jobs), pas seulement les jobs en échec."
+                    else
+                      echo "::error::Artefact du site absent alors que « e2e build du site » est vert : relancer tous les jobs (Re-run all jobs)."
+                    fi
+                    exit 1
+                  fi
+                  ;;
+                "" | queued* | in_progress* | waiting* | pending*) ;;
                 *)
                   echo "::error::Le job « e2e build du site » a fini sans site ($state) : voir ce job."
                   exit 1
@@ -454,7 +487,13 @@ jobs:
         working-directory: e2e
         env:
           PARTIE: ${{ matrix.partie }}/${{ strategy.job-total }}
-        run: node scripts/split-tests.mjs --part "$PARTIE" --out "$RUNNER_TEMP/tests-partie.txt"
+          TOTAL: ${{ strategy.job-total }}
+        run: |
+          if [ "$TOTAL" != "$E2E_PARTIES" ]; then
+            echo "::error::La matrice compte $TOTAL parties mais E2E_PARTIES vaut $E2E_PARTIES (ci.yml) : mettre les deux d'accord."
+            exit 1
+          fi
+          node scripts/split-tests.mjs --part "$PARTIE" --out "$RUNNER_TEMP/tests-partie.txt"
 
       # `pnpm test:e2e` transmet l'option à `playwright test` (vérifié avec `--list` le 2026-12-15). `E2E_SKIP_BUILD=1` :
       # le site vient de `build-e2e`, pas reconstruit ici (e2e/scripts/build-unless-skipped.mjs).
