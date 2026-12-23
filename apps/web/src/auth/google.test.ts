@@ -331,6 +331,12 @@ describe("BUG-026 : réécriture du retour de Google par la route", () => {
       "https://rendo.example/connexion?origine=inconnue&error=x",
       "https://rendo.example/pro/connexion?origine=autre&error=x",
       "/pro",
+      // Revue + QA : adresses piégées qui portent le repère sur un autre site.
+      "//exemple.invalid/pro/connexion?origine=inconnue&error=x",
+      "/\\exemple.invalid/pro/connexion?origine=inconnue&error=x",
+      "https://rendo.example@exemple.invalid/pro/connexion?origine=inconnue&error=x",
+      "https://rendo.example.exemple.invalid/pro/connexion?origine=inconnue&error=x",
+      "https://rendo.example:8443/pro/connexion?origine=inconnue&error=x",
     ]) {
       const response = await routed(redirectTo(location), "client");
       expect(response.headers.get("location"), location).toBe(location);
