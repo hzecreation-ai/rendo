@@ -1,6 +1,6 @@
 # Ticket 057 — CI : tests de bout en bout plus rapides (12 parties équilibrées, site construit une fois)
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé, PR #113
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne (infrastructure, ajouté le 2026-12-23)
 - **Ticket parent** : aucun
