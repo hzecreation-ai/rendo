@@ -1,6 +1,6 @@
 # Maquette — C6 Compte client : connexion ou création (tickets 027-a et 027-d)
 
-*Version 2 du 2026-12-19, rédigée par le designer. Statut : **validée par le porteur le 2026-12-19 (décision 54)** ; version 2 : clés et textes du code repris du jeu commun `authCode.*` (avis du PO). Textes exacts : **fiches 027-a et 027-d** (elles font foi) ; l'arabe est à faire relire par un locuteur natif.*
+*Version 3 du 2026-12-23, rédigée par le designer. Statut : parties 1 à 11 **validées par le porteur le 2026-12-19 (décision 54)** ; **partie 12 (bloc « Continuer avec Google », décision 56, ticket 027-g) à valider par le porteur**, planche parties 6 et 7. Textes exacts : **fiches 027-a, 027-d et 027-g** (elles font foi) ; l'arabe est à faire relire par un locuteur natif (décision 55).*
 *Planche : `c6-compte-client.html`. Sources : tickets 027 (fiche parent), 027-a (CA1 à CA8, décisions de l'architecte), 027-d (CA1, CA2, CA7) ; décisions 17.7, 25, 26, 33, 34, 35 ; avis du PO `docs/revues/2026-12-15-decision-34-identifiants-po.md` (R0, R9, R11, R12) ; `architecture.md` 7.1 (C6) ; ADR 005, 007 ; `themes.md` partie 5 ; `principes.md` 1, 3, 4, 5, 7 ; maquettes P1 (même mécanique de code) et C2 (règle du numéro du client).*
 
 ---
@@ -129,6 +129,70 @@ Pas de point d'exclamation ; vouvoiement ; espaces insécables selon `principes.
 - Texte exact imposé par Meta pour le modèle d'authentification, en français et en arabe.
 - Textes arabes non relus par un locuteur natif.
 
+## 12. Bloc « Continuer avec Google » (version 3, décision 56, ticket 027-g) — à valider
+Planche : parties 6 (écrans entiers) et 7 (états). Les parties 1 à 5 restent l'écran **sans** Google (clés absentes ou `CLIENT_ACCOUNT_VISIBLE` éteint, CA2 du 027-g).
+
+### 12.1 Problème
+Le porteur veut que le client puisse aussi entrer avec Google (décision 56). Mais un compte ouvert par Google, comme par e-mail, ne montre aucun rendez-vous tant que le numéro WhatsApp n'est pas prouvé (décision 35.3). Si Google est mis en avant comme sur P1, la plupart des clients arrivent sur une page vide.
+
+### 12.2 Proposition (celle du PO, reprise telle quelle)
+- **Place** : après le formulaire de code et son lien de bascule (« Recevoir plutôt un code par… »), avant le pied de page. Ordre : séparateur `clientLogin.or` (« ou », trait de part et d'autre, non focusable), bouton `authGoogle.continue`, aide `clientLogin.googleHint`.
+- **WhatsApp garde le seul bouton plein** (prune). Le bouton Google a l'allure de Google, jamais celle de Rendo.
+- **Le bloc reste affiché** quand le formulaire e-mail remplace le formulaire WhatsApp (6b) ; il ne bouge pas de place.
+- **Une seule aide (choix du designer)** : avec le formulaire WhatsApp, l'aide `googleHint` est sous le bouton Google (6a) ; avec le formulaire e-mail, elle est **masquée**, car `clientLogin.emailHint`, juste au-dessus, dit déjà la même chose (6b). Raison : deux phrases presque identiques à quelques lignes d'écart, c'est du bruit, surtout à 200 %.
+- **Second temps (code à saisir)** : pas de bloc Google (7f). Le client est engagé, l'écran garde une seule action (« Continuer »). Le bloc revient avec « Changer de numéro » ou « Changer d'adresse e-mail ».
+
+### 12.3 Allure imposée par Google (règles de marque consultées le 2026-12-23, developers.google.com/identity/branding-guidelines)
+- Thème clair : fond `#FFFFFF`, bord 1 px `#747775` (intérieur), texte `#1F1F1F`. Forme « pilule » autorisée, comme les boutons de Rendo ; même hauteur que le bouton plein (3,25 em, ≥ 48 px).
+- Logo : le « G » **officiel en quatre couleurs**, fichier du kit de Google (celui du 013), jamais recoloré, déformé ni redessiné ; il peut grandir avec la police si ses proportions sont gardées. `aria-hidden="true"` : le bouton se lit « Continuer avec Google ».
+- Police : Google demande Google Sans Medium ; à défaut, la police du produit en graisse 600 (comme P1). À trancher au 013 pour P1 et C6 ensemble, pas de règle propre à C6.
+- Libellé : « Continuer avec Google » fait partie des libellés recommandés ; la traduction est permise. Libellé arabe à relever au 013.
+- « Au moins aussi visible que les **autres fournisseurs tiers** » : C6 n'en a pas d'autre (WhatsApp et e-mail sont des codes de Rendo), le bouton secondaire est donc conforme.
+- **Arabe** : Google ne dit rien du sens de droite à gauche. Proposition : le « G » au début du libellé, donc à droite (comme P1, 2c) ; « Google » isolé (`<bdi dir="ltr">`).
+- Contraste : texte `#1F1F1F` sur blanc 16,5:1 ; bord `#747775` sur blanc 4,5:1 ; anneau de focus prune de Rendo (`--color-focus`), 3 px.
+
+### 12.4 États
+| État | Ce qu'on voit | Planche |
+|---|---|---|
+| Arrivée, WhatsApp + Google | Formulaire WhatsApp, lien e-mail, « ou », bouton Google, aide | 6a, 6c (ar), 6d (ordinateur) |
+| Formulaire e-mail affiché | Bloc Google à la même place, sans son aide | 6b |
+| Second temps (code) | Pas de bloc Google | 7f |
+| Appui sur Google | « Connexion… » (`authCode.signingIn`), rond qui tourne à la place du « G », `aria-busy`, second appui sans effet | 7a |
+| Refus, annulation, erreur au retour, navigateur intégré refusé | Retour sur C6, encadré `role="alert"` `clientLogin.error.googleCancelled` sous la phrase d'intro, formulaire WhatsApp prêt | 7b, 7e (ar) |
+| Adresse Google non confirmée | Encadré `clientLogin.error.googleUnverified`, même place ; rien de créé | 7c |
+| Hors ligne | Encadré `common.offline` (comme 4i) ; rien ne part | 7d |
+| Google non branché / interrupteur éteint | Écran des parties 1 à 5, sans « ou » ni bouton | 1a à 5b |
+| Réussite | Arrivée sur C7 (ou `?retour=` page du client), état « compte sans numéro » si aucun numéro prouvé | `c7-mes-rendez-vous.md` |
+| 320 px, police 200 %, fr et ar | Libellé sur deux lignes, « G » mis à l'échelle, rien de coupé | 6e, 6f |
+| Ordinateur | Même carte centrée, même ordre | 6d |
+| Valeurs longues | Aucune valeur saisie dans le bloc ; adresse et nom Google ne s'affichent pas sur C6 | — |
+| Mode sombre | `color-scheme: light` comme le reste de C6 ; le bouton Google reste blanc (thème clair de Google) | — |
+
+### 12.5 Clavier et lecteur d'écran
+- Ordre : … champ → bouton plein → lien de bascule → **bouton Google** → pied de page. « ou » est un simple paragraphe (lu, pas focusable).
+- Bouton Google : `<button type="button">`, nom accessible = libellé visible ; aide reliée par `aria-describedby` quand elle est affichée.
+- Encadrés d'erreur au retour de Google : `role="alert"`, annoncés au chargement ; le focus reste au début de la page (pas déplacé de force).
+
+### 12.6 Critères d'acceptation (en plus de ceux du 027-g)
+1. Avec Google branché et l'interrupteur allumé, `fr` et `ar` : ordre DOM et visuel = formulaire de code → lien de bascule → « ou » → bouton Google → (aide) → pied de page ; un seul bouton à fond plein sur la page (test).
+2. Bascule vers l'e-mail : le bloc Google reste, à la même place ; `clientLogin.googleHint` n'est plus affiché et `aria-describedby` ne pointe plus vers lui ; retour vers WhatsApp : l'aide revient.
+3. Second temps (code) : aucun bouton Google dans la page.
+4. Bouton Google : fond `#FFFFFF`, bord 1 px `#747775`, texte `#1F1F1F`, logo officiel du kit Google en `aria-hidden`, hauteur ≥ 48 px, même largeur que le bouton plein ; aucune variable de couleur de Rendo sur le fond, le bord ou le texte.
+5. Pendant l'appui : `authCode.signingIn`, `aria-busy="true"`, un seul départ vers Google sur double appui (test).
+6. Hors ligne : `common.offline` affiché, aucune navigation vers Google.
+7. Retour avec erreur : encadré `role="alert"` au-dessus du formulaire WhatsApp, avec le texte de la fiche 027-g selon le cas ; saisie du numéro gardée si elle existait.
+8. À 320 px et police 200 %, `fr` et `ar` : aucun défilement horizontal, libellé entier (sur deux lignes au besoin), « Google » jamais coupé, logo non déformé.
+9. axe : aucune violation critique ou sérieuse avec le bloc, `fr` et `ar`, téléphone et ordinateur.
+
+### 12.7 Textes
+Ceux de la fiche 027-g (qui fait foi) : `authGoogle.continue`, `clientLogin.or`, `clientLogin.googleHint`, `clientLogin.error.googleCancelled`, `clientLogin.error.googleUnverified` ; repris : `authCode.signingIn`, `common.offline`. Aucun texte nouveau.
+
+### 12.8 Points pour l'équipe
+- **PO** : `googleHint` masqué quand le formulaire e-mail est affiché (choix du designer, accepté d'avance par le PO dans la fiche 027-g, question 2) ; à reporter dans le CA1 du 027-g.
+- **PO** : pas de bloc Google au second temps (7f) : la fiche 027-g ne le dit pas ; à ajouter au CA1 si le porteur valide.
+- **Architecte / 013** : police du bouton (Google Sans ou police du produit), sens du « G » en arabe, libellé arabe officiel : à fixer une fois pour P1 et C6.
+
 ## Historique
 - 2026-12-19 — création (designer), étape 9.
 - 2026-12-19 — version 2 (designer) : textes de la partie 9 alignés sur les fiches 027-a et 027-d (jeu commun `authCode.*`, titre d'onglet, phrase d'intro, aide du numéro) ; sur la planche, boutons « Recevoir un code… » et « Trop de codes demandés. Réessayez un peu plus tard. » (plus de délai promis).
+- 2026-12-23 — version 3 (designer) : bloc « Continuer avec Google » (décision 56, ticket 027-g), partie 12 ; planche parties 6 et 7. À valider par le porteur.
