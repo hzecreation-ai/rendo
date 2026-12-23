@@ -5,6 +5,7 @@ import {
   readWhatsAppCode,
   sendWhatsAppStatus,
   signInAsClient,
+  waitForCodeStep,
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import { createProfessionalProfile, readJson, runSql, uniqueMobile } from "./helpers/database";
@@ -233,9 +234,9 @@ async function openC7AddPhoneCode(page: Page, locale: Locale, baseURL: string | 
   await page.goto(`${CLIENT_LOGIN_PATH}?moyen=email`);
   await page.getByLabel(TEXTS.fr.email).fill(email);
   await page.getByRole("button", { name: TEXTS.fr.sendEmail, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: TEXTS.fr.clientCodeTitle })).toBeVisible();
+  await waitForCodeStep(page, TEXTS.fr.clientCodeTitle);
   await page.getByLabel(TEXTS.fr.code).fill(await readLoginCode(email));
-  await page.getByRole("button", { name: TEXTS.fr.continue }).click();
+  await page.getByRole("button", { name: TEXTS.fr.continue, exact: true }).click();
   await expect(page).toHaveURL(/\/mes-rendez-vous$/);
   await useLocale(page, locale, baseURL);
   await page.goto("/mes-rendez-vous/ajouter-numero");

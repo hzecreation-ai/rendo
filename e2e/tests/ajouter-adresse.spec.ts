@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { CLIENT_LOGIN_PATH, signInAsClient } from "./helpers/client-login";
+import { CLIENT_LOGIN_PATH, signInAsClient, waitForCodeStep } from "./helpers/client-login";
 import { runSql, uniqueMobile } from "./helpers/database";
 import { readLoginCode, useOwnClientIp } from "./helpers/pro-login";
 import { blockingAxeViolations, layoutProblems } from "./support/page-checks";
@@ -45,6 +45,7 @@ const TEXT = {
     title: "إضافة بريدكم الإلكتروني",
     emailAdded: "تمت إضافة بريدكم الإلكتروني. يمكنكم الآن الدخول به.",
     backLabel: "العودة إلى مواعيدي",
+    confirmTitle: "أكّدوا بريدكم الإلكتروني",
   },
 } as const;
 
@@ -275,8 +276,9 @@ test.describe("ajouter son adresse e-mail @client-account-on", () => {
       expect(await layoutProblems(page)).toEqual([]);
       expect(await blockingAxeViolations(page)).toEqual([]);
 
+      await waitForCodeStep(page, TEXT.ar.confirmTitle, 2);
       await page.getByRole("textbox").fill(await readLoginCode(email));
-      await page.getByRole("button", { name: "متابعة" }).click();
+      await page.getByRole("button", { name: "متابعة", exact: true }).click();
       await expect(page).toHaveURL(`${C7_PATH}?fait=adresse`);
       await expect(page.getByRole("status").filter({ hasText: TEXT.ar.emailAdded })).toBeFocused();
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
