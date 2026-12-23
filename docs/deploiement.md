@@ -400,14 +400,14 @@ Les autres jobs n'en publient pas : leur journal suffit à lire un échec.
 **Constat.** Le 2026-12-16, deux fois (PR #32 et PR #36), la partie `e2e partie 2/4` est restée bloquée à l'étape `install-deps` jusqu'au délai du job (20 min), puis a été annulée ; une relance à la main a suffi. Les deux journaux montrent que l'étape n'était pas figée : le miroir Ubuntu d'Azure envoyait les ≈ 220 Mo de paquets apt à ≈ 50 à 120 Ko/s au lieu de ≈ 8 Mo/s d'habitude (la liste des paquets, elle, arrivait vite).
 
 **Règle.** Dans `ci.yml`, toute étape qui télécharge depuis un serveur extérieur sans délai propre a :
-- un **délai par essai** (commande `timeout`) et **trois essais au plus**, avec un message `::warning::` à chaque essai raté et un message `::error::` clair à la fin (« relancer la partie ») ;
+- un **délai par essai** (commande `timeout`) et **trois essais au plus** (quatre essais d'1 min pour le téléchargement des bibliothèques système depuis le ticket 057), avec un message `::warning::` à chaque essai raté et un message `::error::` clair à la fin (« relancer la partie ») ;
 - un **délai d'étape** (`timeout-minutes`) en dessous de celui du job : un serveur lent fait échouer l'étape vite, au lieu de tenir la partie jusqu'à l'annulation ;
 - aucune action tierce : une boucle de quelques lignes de shell suffit.
 
 | Étape (job `e2e partie N/12`) | Délai par essai | Délai de l'étape | Durée habituelle |
 |---|---|---|---|
 | Installer les navigateurs (`pnpm exec playwright install chromium webkit`) | 3 min | 10 min | quelques secondes (cache) ; ≈ 1 min sans cache |
-| Télécharger les bibliothèques système des navigateurs | 2 min | 8 min | ≈ 30 s |
+| Télécharger les bibliothèques système des navigateurs | 1 min, quatre essais (ticket 057 ; 2 min et trois essais avant) | 8 min | 10 à 20 s |
 | Installer les bibliothèques système des navigateurs (`pnpm exec playwright install-deps chromium webkit`, inchangée) | — | 4 min | ≈ 1 min |
 
 **Les bibliothèques système en deux temps.** D'abord le **téléchargement seul** : la même commande Playwright, lancée en administrateur avec l'option apt « téléchargement seul » (`APT::Get::Download-Only`, passée par la variable `APT_CONFIG`). L'arrêter en cours de route ne casse rien, puisque rien n'est encore installé, et les paquets déjà reçus restent sur la machine : l'essai suivant reprend où le précédent s'est arrêté. Au **3e essai**, le miroir Azure est retiré de `/etc/apt/apt-mirrors.txt` (machine jetable) et apt passe aux miroirs officiels d'Ubuntu. Ensuite l'**installation**, avec la commande de `CLAUDE.md` telle quelle : les paquets sont déjà là, elle ne fait que relire la liste des paquets et installer.

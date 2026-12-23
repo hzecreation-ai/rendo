@@ -335,6 +335,9 @@ jobs:
       #    #36), le miroir Ubuntu d'Azure a envoyé ces paquets à ≈ 50-120 Ko/s au lieu de ≈ 8 Mo/s : l'étape a tenu
       #    la partie jusqu'à l'annulation. Au 3e essai, le miroir Azure est retiré de la liste des miroirs de la
       #    machine (jetable) : apt passe aux miroirs officiels d'Ubuntu.
+      #    Ticket 057 : essais de 1 min (au lieu de 2), quatre au plus. D'habitude, tout arrive en 10 à 20 s ; le
+      #    2026-12-23 (PR #113), 4 parties sur 12 ont reçu les paquets à ≈ 0,5 Mo/s au 1er essai puis à ≈ 8 Mo/s au
+      #    2e : un essai lent coûtait 2 min 10, il en coûte au plus 1 min 05.
       - name: Télécharger les bibliothèques système des navigateurs
         working-directory: e2e
         timeout-minutes: 8
@@ -343,28 +346,28 @@ jobs:
           printf '%s\n' 'APT::Get::Download-Only "true";' 'Acquire::http::Timeout "30";' > "$conf"
           node_bin="$(command -v node)"
           mirrors=/etc/apt/apt-mirrors.txt
-          for essai in 1 2 3; do
+          for essai in 1 2 3 4; do
             if [ "$essai" -eq 3 ] && grep -q 'azure\.archive\.ubuntu\.com' "$mirrors" 2>/dev/null \
               && grep -qv 'azure\.archive\.ubuntu\.com' "$mirrors"; then
               echo "Essai 3 : miroir Azure retiré, apt passe aux miroirs officiels d'Ubuntu."
               sudo sed -i '/azure\.archive\.ubuntu\.com/d' "$mirrors"
             fi
-            echo "::group::Téléchargement, essai $essai sur 3"
+            echo "::group::Téléchargement, essai $essai sur 4"
             code=0
             # En administrateur pour que l'option apt (APT_CONFIG) arrive jusqu'à apt-get et que le délai
             # puisse arrêter apt-get lui-même.
-            sudo timeout --kill-after=15s 2m env "APT_CONFIG=$conf" \
+            sudo timeout --kill-after=15s 1m env "APT_CONFIG=$conf" \
               "$node_bin" node_modules/@playwright/test/cli.js install-deps chromium webkit || code=$?
             echo "::endgroup::"
             if [ "$code" -eq 0 ]; then
               exit 0
             fi
-            echo "::warning::Bibliothèques système : essai $essai sur 3 en échec (code $code ; 124 = délai de 2 min dépassé)."
-            if [ "$essai" -lt 3 ]; then
-              sleep 10
+            echo "::warning::Bibliothèques système : essai $essai sur 4 en échec (code $code ; 124 = délai de 1 min dépassé)."
+            if [ "$essai" -lt 4 ]; then
+              sleep 3
             fi
           done
-          echo "::error::Bibliothèques système non téléchargées après 3 essais : relancer la partie (Re-run failed jobs)."
+          echo "::error::Bibliothèques système non téléchargées après 4 essais : relancer la partie (Re-run failed jobs)."
           exit 1
 
       # 2) Installation : la commande de CLAUDE.md, telle quelle. Les paquets sont déjà sur la machine : il ne reste
