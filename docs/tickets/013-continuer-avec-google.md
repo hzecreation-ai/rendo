@@ -162,6 +162,8 @@ Mineur :
 
 **Verdict : acceptée** (sur dossier : fiche, revue + QA, maquette `p1-connexion.md` et `p1-connexion-whatsapp.md`, fichiers `authGoogle.json` et `proLogin.json` fr et ar, 8 captures `013-p1-*` : fr et ar, téléphone et ordinateur, arrivée et refus chez Google). Pas faite sur appareil.
 
+**Captures validées par le porteur le 2026-12-23** (« oui à tous ») : P1 fr et ar, téléphone et ordinateur, refus chez Google.
+
 ### Critères métier
 - **Action principale** : « Continuer avec Google » en premier, seul bouton mis en avant (allure Google, logo officiel) ; « ou » ; adresse e-mail puis « Recevoir un code par e-mail » à contour. Conforme aux maquettes 1a, 2a, 2c et à la règle « un écran, une action principale ». ✅
 - **Portée** : nom et adresse seulement, jamais le numéro (décision 34) ; le numéro reste demandé sur P2. ✅ (QA, CA1)
@@ -181,7 +183,6 @@ Mineur :
 ### Non vérifié
 - **Essai réel avec un vrai compte Google** (CA7) : écran d'autorisation de Google (nom de l'appli affiché, données demandées : nom et adresse seulement), première inscription, retour, refus réel. Attend le projet Google du porteur ; à noter ici après l'essai.
 - **Non vérifié sur appareil** (ordinateur et téléphone Android du porteur), notamment le choix du compte Google déjà présent sur le téléphone, qui fait la promesse « inscription en un clic ».
-- Captures de P1 (fr et ar, téléphone et ordinateur, refus chez Google) **validées par le porteur le 2026-12-23** (« oui à tous »).
 - Relecture native de l'arabe (décision 55).
 
 ### Réserves
