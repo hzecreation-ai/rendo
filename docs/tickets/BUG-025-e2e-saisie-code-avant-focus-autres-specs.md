@@ -1,6 +1,6 @@
 # BUG-025 — Tests e2e : saisie du code avant que le titre du second temps ait le focus, hors des specs de BUG-024
 
-- **Statut** : à corriger
+- **Statut** : en cours
 - **Gravité** : mineure (tests instables possibles, sous charge, en WebKit surtout ; aucun effet pour un utilisateur)
 - **Trouvé le** : 23/12/2026, par la QA de BUG-024
 - **Tickets liés** : BUG-024 (même cause, aide `waitForCodeStep`), 013 (PR #110, touche `pro-connexion.spec.ts`, non concerné ici), 027-d, 040, 056
