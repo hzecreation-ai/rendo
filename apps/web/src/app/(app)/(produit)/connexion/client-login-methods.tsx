@@ -39,6 +39,7 @@ export function ClientLoginMethods({
   initialPhone,
   methodPaths,
   hiddenFields,
+  googleTrail = null,
 }: {
   initialMethod: ClientLoginMethod;
   /** Titre et phrase de C6, les mêmes pour les deux moyens. */
@@ -50,6 +51,11 @@ export function ClientLoginMethods({
   /** Adresse de C6 pour chaque moyen (avec le retour accepté). */
   methodPaths: Record<ClientLoginMethod, string>;
   hiddenFields: Record<string, string>;
+  /**
+   * Ticket 027-g : bloc « Continuer avec Google » de chaque formulaire, sous son lien de bascule, au premier temps
+   * seulement (même place pour les deux ; l'aide n'est que sous celui de WhatsApp). Absent sans les clés Google.
+   */
+  googleTrail?: Record<ClientLoginMethod, ReactNode> | null;
 }) {
   const [method, setMethod] = useState(initialMethod);
   const [switchCount, setSwitchCount] = useState(0);
@@ -93,6 +99,7 @@ export function ClientLoginMethods({
           isHidden={method !== "whatsapp"}
           phoneStepFooter={toEmail(switchLabels.useEmail, <MailIcon className="size-[1.2em] flex-none" />)}
           codeStepFooter={toEmail(switchLabels.notReceivedUseEmail)}
+          phoneStepTrail={googleTrail?.whatsapp ?? null}
         />
       </div>
       <div ref={emailRef} hidden={method !== "email"}>
@@ -103,6 +110,7 @@ export function ClientLoginMethods({
           hiddenFields={hiddenFields}
           emailStepHeading={heading}
           isHidden={method !== "email"}
+          emailStepTrail={googleTrail?.email ?? null}
           emailStepFooter={
             <MethodSwitch
               href={methodPaths.whatsapp}

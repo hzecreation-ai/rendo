@@ -55,6 +55,25 @@ describe("textes de la page « Confidentialité »", () => {
     expect([arDay, arYear]).toEqual([frDay, frYear]);
   });
 
+  it("ticket 027-g, CA10 : date de la page avec le compte client, la même dans les deux langues", () => {
+    const { fr, ar } = { fr: MESSAGES.fr.privacy, ar: MESSAGES.ar.privacy };
+    expect(fr.updatedOnWithClientAccount).toMatch(/^\d{1,2} \S+ \d{4}$/);
+    expect(fr.updatedOnWithClientAccount).not.toBe(fr.updatedOn);
+    const [frDay, , frYear] = fr.updatedOnWithClientAccount.split(" ");
+    const [arDay, , arYear] = ar.updatedOnWithClientAccount.split(" ");
+    expect([arDay, arYear]).toEqual([frDay, frYear]);
+  });
+
+  it.each(["fr", "ar"] as const)(
+    "%s : ticket 027-g, CA10 : Google pour le client, et son nom jamais gardé",
+    (locale) => {
+      const { section } = MESSAGES[locale].privacy;
+      expect(section.recipients.google.dataWithClientAccount).not.toBe(section.recipients.google.data);
+      expect(section.recipients.google.dataWithClientAccount).toContain("Google");
+      expect(section.data.client.account).toContain("Google");
+    },
+  );
+
   it.each(["fr", "ar"] as const)("%s : le lien « cndp.ma » est dans la phrase de la CNDP", (locale) => {
     expect(MESSAGES[locale].privacy.section.rights.cndp).toContain("cndp.ma");
   });

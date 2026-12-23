@@ -20,5 +20,8 @@
     "title": "Ajouter votre adresse e-mail",
     "intro": "Vous pourrez ensuite vous connecter par e-mail ou par WhatsApp. Elle ne sert qu'à cela."
   },
-  "emailAdded": "Votre adresse e-mail est ajoutée. Vous pouvez maintenant vous connecter avec elle."
+  "emailAdded": "Votre adresse e-mail est ajoutée. Vous pouvez maintenant vous connecter avec elle.",
+  "error": {
+    "phoneHasAccount": "Ce numéro a déjà son compte. Déconnectez-vous, puis entrez avec un code sur WhatsApp\u00A0: vos rendez-vous y sont."
+  }
 }

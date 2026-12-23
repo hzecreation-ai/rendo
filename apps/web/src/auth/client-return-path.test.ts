@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   clientArrivalPath,
+  clientGoogleSignInTarget,
   clientLoginMethodPath,
   clientLoginPathWithReturn,
   parseClientLoginMethod,
@@ -69,4 +70,30 @@ describe("adresse de retour après la connexion du client", () => {
     );
     expect(clientLoginMethodPath("email", "https://exemple.com")).toBe("/connexion?moyen=email");
   });
+});
+
+describe("« Continuer avec Google » sur C6 (ticket 027-g, CA4)", () => {
+  it("arrivée sur C7, échec sur C6 (formulaire WhatsApp)", () => {
+    expect(clientGoogleSignInTarget(null)).toEqual({
+      callbackURL: "/mes-rendez-vous",
+      errorCallbackURL: "/connexion",
+    });
+  });
+
+  it("page du client demandée : arrivée sur elle, l'échec revient sur C6 qui la garde", () => {
+    expect(clientGoogleSignInTarget(C4_FROM_C7)).toEqual({
+      callbackURL: C4_FROM_C7,
+      errorCallbackURL: `/connexion?retour=${encodeURIComponent(C4_FROM_C7)}`,
+    });
+  });
+
+  it.each(["/pro", "/pro/agenda", "https://exemple.com/mes-rendez-vous", "//exemple.com"])(
+    "jamais ailleurs, même demandé (%s) : C7",
+    (returnPath) => {
+      expect(clientGoogleSignInTarget(returnPath)).toEqual({
+        callbackURL: "/mes-rendez-vous",
+        errorCallbackURL: "/connexion",
+      });
+    },
+  );
 });

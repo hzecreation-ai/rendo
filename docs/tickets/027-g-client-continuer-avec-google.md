@@ -1,13 +1,13 @@
 # Ticket 027-g — Le client peut aussi « Continuer avec Google » (C6)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
 - **Dépendances** : **013** (fournisseur Google de Better Auth configuré, bouton Google, pas-à-pas du projet Google, clés saisies par le porteur) ; 027-d (C6 par e-mail, C7 « compte sans numéro », `attachProvenPhone`) ; **maquette C6 complétée par le designer (bloc Google) et validée par le porteur** ; textes fixés par le PO (ci-dessous). Ne dépend **pas** de 027-z et ne le bloque pas (voir « Décisions »).
 - **Besoins** : décision 56 du porteur (2026-12-23) ; décisions 33 à 35, 54 (point 3) ; ADR 005 (complément 2, point 1 : « adresse prouvée = code e-mail ou Google ») ; architecture 7.1 (C6, C7)
 - **Recette PO** : requise (textes visibles, règle « rendez-vous visibles seulement après le numéro prouvé », adresse non confirmée par Google refusée)
-- **Branche** : `feature/027-g-client-continuer-avec-google`
+- **Branche** : `feature/027-g-client-google` (nom réellement créé ; `feature/027-g-client-continuer-avec-google` était prévu)
 
 ## Besoin (porteur)
 « la cnx google est que pour les pro ? » puis « oui on garde ce qui existe pour le client actuellement et on rajoute google aussi » (décision 56, 2026-12-23).
@@ -111,16 +111,41 @@ Oui : le 013 et le 027-g se codent, se testent et se fusionnent **avant** que le
 4. **Tests d'intégration (`*.int.test.ts`, base réelle, aucun appel à Google)** : `createAuth` avec des clés factices (`test-client-id`). Dans le parcours par redirection, Better Auth 1.7.30 **décode** l'`id_token` reçu de `https://oauth2.googleapis.com/token` sans vérifier sa signature (`getUserInfo` → `decodeJwt`) : il suffit de remplacer `fetch` pour cette seule adresse (les autres passent) et d'y rendre `{ access_token, id_token, expires_in, token_type }`, l'`id_token` étant un JWT fabriqué par le test (`sub`, `email`, `email_verified`, `name`, `picture`). Parcours : `auth.api.signInSocial({ body, asResponse: true })` → lire `state` dans l'URL rendue et le cookie d'état ; puis `auth.handler(new Request(".../api/auth/callback/google?code=x&state=…", { headers: { cookie } }))` → vérifier l'adresse `Location` (C7, C6 avec `error=…`, `/pro`) et la base (`User`, `Account`, nom, jetons). Couvre : adresse confirmée, non confirmée, majuscules, les trois comptes existants du CA5, aucune fiche `Client` reliée (CA7), compte en cours de suppression. Si un jour Better Auth vérifie la signature dans ce parcours, ce test échouera franchement : on passera alors par l'option `getUserInfo` du fournisseur.
 5. **Playwright** : la suite e2e tourne avec des clés factices (`GOOGLE_CLIENT_ID=e2e-not-a-real-client`, `GOOGLE_CLIENT_SECRET=e2e-not-a-real-secret`) : bouton présent ; au clic, `page.route("https://accounts.google.com/**")` intercepte la navigation vers Google (rien ne part), le test vérifie `client_id`, `redirect_uri` et la présence de `state`, puis ouvre `/api/auth/callback/google?error=access_denied&state=<state intercepté>` : Better Auth renvoie sur C6 (ou P1) avec l'erreur, l'encadré `role="alert"` s'affiche (CA8). Le cas « sans clés » est couvert par les tests unitaires du point 1 (pas de second serveur e2e). L'arrivée réussie sur C7 est couverte par le point 4 et par l'essai réel.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 23/12/2026)
+
+Ce qui a été fait, en reprenant le 013 sans toucher sa configuration (`trustedProviders`, `accountLinking`, `overrideUserInfoOnSignIn` inchangés ; refus de `email_verified=false`, `User.image` et jetons Google à null déjà en place) :
+- **C6 (CA1, CA2, CA4)** : `isClientGoogleLoginVisible(env)` = clés Google **et** `CLIENT_ACCOUNT_VISIBLE`. Sous le formulaire visible et son lien de bascule : « ou », `GoogleContinueForm` (`authGoogle.continue`), puis l'aide `clientLogin.googleHint` reliée par `aria-describedby`, **seulement sous le formulaire WhatsApp** (absente sous le formulaire e-mail). Rien au second temps (code) ; « Changer de numéro » le ramène. WhatsApp reste le seul bouton plein. Le bloc est passé aux formulaires par deux nouvelles props, `phoneStepTrail` (`WhatsAppCodeFormView`) et `emailStepTrail` (`EmailCodeFormView`), rendues **hors** du formulaire du code, au premier temps seulement (enveloppe stable aux deux temps : le formulaire n'est pas recréé au passage au code).
+- **Action `clientGoogleSignInAction`** : 404 sans clés ou interrupteur éteint ; adresses calculées côté serveur par `clientGoogleSignInTarget(retour)` : arrivée `clientArrivalPath(retour)` (C7 ou une page du client ; `/pro/…` ou un autre site → C7), échec sur C6 (formulaire WhatsApp, `retour` gardé). Départ commun avec P1 : `googleSignInDestination` (ex-code de l'action de P1, déplacé dans `google-sign-in.ts`), qui renvoie sur l'écran avec `?error=start_failed` si le départ ne peut pas être préparé. Pas de `newUserCallbackURL`.
+- **Retour en erreur (CA6, CA8)** : `googleLoginErrorOf` (013) traduit `?error=` : `google_email_unverified` → `clientLogin.error.googleUnverified` ; `ACCOUNT_DELETION_IN_PROGRESS` → `proAccount.deletionInProgress` ; tout le reste → `clientLogin.error.googleCancelled`. Encadré `role="alert"` sous la phrase d'intro, au-dessus du formulaire WhatsApp ; jamais le code brut.
+- **Nom non gardé (question 5)** : déjà fait au 013 (`keepsProviderName` : `callbackURL` hors `/pro` → `name: ""`) ; vérifié par les tests d'intégration du C6.
+- **CA9** : sous-écran « Ajouter votre numéro » (`/mes-rendez-vous/ajouter-numero`) : `clientAccount.error.phoneHasAccount` à la place de `authCode.error.phoneTaken` ; P2 et P9 inchangés.
+- **CA10** : page « Confidentialité » : avec `CLIENT_ACCOUNT_VISIBLE` allumé, `recipients.google.dataWithClientAccount` remplace `recipients.google.data`, la ligne `data.client.account` (texte du 027-g) s'ajoute après `data.client.5`, et la date devient `updatedOnWithClientAccount` (23 décembre 2026) ; interrupteur éteint : page du ticket 037 inchangée.
+- **Textes** : `clientLogin.or`, `.googleHint`, `.error.googleCancelled`, `.error.googleUnverified`, `clientAccount.error.phoneHasAccount`, `privacy.updatedOnWithClientAccount`, `privacy.section.data.client.account`, `privacy.section.recipients.google.dataWithClientAccount` (fr et ar, textes exacts de la fiche).
 
 ### Fichiers modifiés
+- `apps/web/src/auth/google.ts` (`isClientGoogleLoginVisible`), `google-sign-in.ts` (`googleSignInDestination`, `GOOGLE_START_FAILED`), `client-return-path.ts` (`clientGoogleSignInTarget`).
+- `apps/web/src/app/(app)/(produit)/connexion/page.tsx`, `actions.ts` (`clientGoogleSignInAction`), `client-login-methods.tsx` (`googleTrail`).
+- `apps/web/src/app/(app)/(produit)/pro/connexion/actions.ts` (P1 passe par `googleSignInDestination`, même comportement).
+- `apps/web/src/auth-code/whatsapp-code-form.tsx` (`phoneStepTrail`), `email-code-form.tsx` (`emailStepTrail`).
+- `apps/web/src/components/google-continue-form.tsx` (prop `describedBy`).
+- `apps/web/src/app/(app)/(produit)/mes-rendez-vous/ajouter-numero/page.tsx` (CA9).
+- `apps/web/src/privacy/privacy-page.tsx` (CA10).
+- `packages/i18n/src/messages/{fr,ar}/clientLogin.json`, `clientAccount.json`, `privacy.json`.
+- Tests : `auth/google.test.ts`, `auth/client-return-path.test.ts`, `app/(app)/(produit)/connexion/actions.test.ts`, `auth-code/step-trail.test.tsx` (nouveau), `privacy/privacy-texts.test.ts`, `auth/google.int.test.ts` (bloc C6 ; aide `accountWithPhoneThenEmail` extraite du test du 040-b) ; e2e `compte-client-google.spec.ts` et `captures-027g.spec.ts` (nouveaux), `helpers/google.ts` (nouveau : `interceptGoogle`, `interceptGoogleCounting`, `landOnGoogle`, sortis de `connexion-google.spec.ts`), `compte-client-email.spec.ts` (CA9 ; `emailHint` cherché en `exact`, l'aide Google le contient).
 
 ### Comment tester
 1. Suite complète : `pnpm check` puis `pnpm test:e2e` → vert.
-2. Test ciblé :
-3. Sur l'appareil de test :
+2. Test ciblé : `pnpm --filter @rdv/web test google.int.test.ts google.test.ts client-return-path.test.ts actions.test.ts step-trail.test.tsx privacy-texts.test.ts` ; e2e (après `pnpm --filter @rdv/web build:e2e`, depuis `e2e/`) : `E2E_PORT=3172 pnpm exec playwright test compte-client-google connexion-google compte-client-connexion compte-client-email confidentialite`.
+3. Captures : `CAPTURES_DIR=<dossier> pnpm exec playwright test captures-027g --project=chromium-phone-views-off --project=chromium-desktop-views-off` (« avant » = C6 du 027-d, `captures-027d`, inchangé sans les clés).
+4. Sur l'appareil de test : **non vérifié sur appareil** ; l'essai réel avec un vrai compte Google (CA12, y compris depuis le navigateur intégré de WhatsApp) attend les clés Google du porteur.
 
 ### Points d'attention pour la revue
+- **CA6, compte existant de la même adresse** : quand Google dit l'adresse non confirmée et qu'un `User` de cette adresse existe déjà (sans compte Google relié), Better Auth refuse la liaison **avant** notre crochet `validateUserInfo` (qui ne sert qu'à la création) : retour `?error=account_not_linked`, donc message `googleCancelled` (« n'a pas abouti… ») et non `googleUnverified`. Rien n'est relié ni ouvert (test d'intégration). Les autres cas (aucun compte, compte Google déjà relié) donnent bien `googleUnverified`. À confirmer par le PO à la recette.
+- **État OAuth perdu** (retour de Google sans le cookie d'état) depuis C6 : `onAPIError.errorURL` du 013 renvoie sur **P1** avec le message d'échec, pas sur C6 (Better Auth ne peut plus savoir quel écran a lancé Google). Cas rare (autre navigateur, cookie effacé) ; inchangé ici.
+- **Libellé pendant l'appui** : le bouton garde « Continuer avec Google » avec le rond qui tourne (composant commun du 013, comme P1) ; la planche 7a de la maquette montre « Connexion… ». Choix laissé à l'identique de P1.
+- **027-z** : les clés `privacy.section.data.client.account` (avec le texte du 027-g) et `privacy.updatedOnWithClientAccount` existent désormais et ne s'affichent qu'avec `CLIENT_ACCOUNT_VISIBLE` ; le 027-z ajoute ses autres lignes à côté et peut reprendre la même condition (`isClientAccountVisible()` dans `privacy-page.tsx`) et changer cette date.
+- Le séparateur « ou » et le bouton existent dans les deux formulaires (l'un caché par `hidden`) : les tests e2e filtrent sur le visible.
+- `docs/tests.md`, partie 1.2 : boutons visés en `exact: true`, focus du titre du second temps attendu avant la saisie du code (`toBeFocused`, l'aide `waitForCodeStep` n'existe pas sur develop), `landOnGoogle` avant tout `goto`, aucun `waitForTimeout` (le test « hors ligne » vérifie qu'aucune action serveur n'est partie, puis qu'un appui en ligne part une seule fois).
 
 ## Revue + QA (JJ/MM/AAAA)
 

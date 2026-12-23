@@ -155,6 +155,11 @@ export interface EmailCodeScreenProps<Error extends EmailCodeError> {
   idPrefix: string;
   hiddenFields?: Record<string, string>;
   emailStepFooter?: ReactNode;
+  /**
+   * Ticket 027-g : bloc placé au premier temps **après** le formulaire, hors de lui (« ou » et « Continuer avec Google »
+   * de C6, qui a son propre formulaire). Absent au second temps : une seule action, entrer le code.
+   */
+  emailStepTrail?: ReactNode;
   /** Icône devant « Recevoir un code par e-mail » (C7). */
   sendIcon?: ReactNode;
   /** Longueur maximale du champ de l'adresse (aucune sur C6). */
@@ -206,6 +211,7 @@ export function EmailCodeFormView<Error extends EmailCodeError>({
   idPrefix,
   hiddenFields = {},
   emailStepFooter = null,
+  emailStepTrail = null,
   sendIcon = null,
   emailMaxLength,
   codeTitleLevel = 1,
@@ -292,7 +298,7 @@ export function EmailCodeFormView<Error extends EmailCodeError>({
   const CodeTitle = codeTitleLevel === 1 ? "h1" : "h2";
   const codeTitleClasses = codeTitleLevel === 1 ? PAGE_TITLE_CLASSES : SECTION_TITLE_CLASSES;
 
-  return (
+  const form = (
     <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       {Object.entries(hiddenFields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
@@ -421,5 +427,14 @@ export function EmailCodeFormView<Error extends EmailCodeError>({
         </>
       )}
     </form>
+  );
+
+  // Même enveloppe aux deux temps (le formulaire n'est pas recréé au passage au code) ; le bloc, au premier seulement.
+  if (emailStepTrail === null) return form;
+  return (
+    <div className="flex flex-col gap-5">
+      {form}
+      {state.step === "email" ? emailStepTrail : null}
+    </div>
   );
 }

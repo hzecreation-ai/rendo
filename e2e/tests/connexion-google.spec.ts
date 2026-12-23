@@ -1,12 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
+import { interceptGoogle, landOnGoogle } from "./helpers/google";
 import { LOGIN_PATH, blockingAxeViolations, horizontalOverflow, useOwnClientIp } from "./helpers/pro-login";
 
 // Ticket 013 : « Continuer avec Google » sur P1, avec des clés Google **factices** (playwright.config.ts). La page de
 // Google est interceptée (`page.route`) : rien ne part chez Google. Le retour de Google est simulé en ouvrant
 // `/api/auth/callback/google?error=…&state=…` avec l'état intercepté (refus ou annulation, CA5). L'arrivée réussie
 // est couverte par les tests d'intégration (`apps/web/src/auth/google.int.test.ts`) et par l'essai réel (CA7).
-
-const GOOGLE_PAGE = "https://accounts.google.com/**";
 
 const TEXTS = {
   fr: {
@@ -26,32 +25,6 @@ const TEXTS = {
     offline: "يبدو أنكم غير متصلين بالإنترنت",
   },
 } as const;
-
-/** Intercepte la page de Google : rend une page vide et garde l'adresse demandée (rien ne part). */
-async function interceptGoogle(page: Page): Promise<() => URL | null> {
-  let requested: URL | null = null;
-  await page.route(GOOGLE_PAGE, async (route) => {
-    requested = new URL(route.request().url());
-    await route.fulfill({
-      status: 200,
-      contentType: "text/html; charset=utf-8",
-      body: "<title>Google simulé</title>",
-    });
-  });
-  return () => requested;
-}
-
-/**
- * Attend que la page simulée de Google soit **chargée** (navigation terminée), puis rend l'adresse demandée. Sans
- * cette attente, un `page.goto` lancé pendant la navigation vers Google la coupe en vol : WebKit échoue alors avec
- * « Cannot find web frame for the frame id » (CI de la PR #110, 2026-12-23).
- */
-async function landOnGoogle(page: Page, requestedGoogle: () => URL | null): Promise<URL> {
-  await expect.poll(requestedGoogle).not.toBeNull();
-  await page.waitForURL(GOOGLE_PAGE);
-  await expect(page).toHaveTitle("Google simulé");
-  return requestedGoogle()!;
-}
 
 async function openP1(page: Page, locale: "fr" | "ar", path = LOGIN_PATH) {
   await useOwnClientIp(page);

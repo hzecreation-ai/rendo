@@ -13,19 +13,27 @@ import {
   parseClientLoginMethod,
   safeClientReturnPath,
 } from "../../../../auth/client-return-path";
+import { DELETION_IN_PROGRESS_CODE } from "../../../../auth/auth";
+import { GOOGLE_ERROR_PARAM, googleLoginErrorOf, isClientGoogleLoginVisible } from "../../../../auth/google";
 import type { LoginError } from "../../../../auth/login-flow";
 import { PRO_LOGIN_PATH } from "../../../../auth/paths";
 import { getSessionUser } from "../../../../auth/server";
+import { GoogleContinueForm } from "../../../../components/google-continue-form";
 import { ProductLogo } from "../../../../components/product-logo";
 import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
+import { Message } from "../../../../components/ui/message";
 import { privacyPathOf } from "../../../../privacy/privacy-links";
 import { LANDING_PATHS } from "../../../../seo/site";
 import { isClientAccountVisible } from "../../../../server/feature-flags";
+import { clientGoogleSignInAction } from "./actions";
 import { ClientLoginMethods } from "./client-login-methods";
 
 /** Repères remplacés par le numéro ou l'adresse dans les phrases « Nous avons envoyé un code … ». */
 const PHONE_MARKER = "\u0000phone\u0000";
 const EMAIL_MARKER = "\u0000email\u0000";
+
+/** Aide sous le bouton Google, reliée à lui par `aria-describedby` (maquette C6, partie 12.5). */
+const GOOGLE_HINT_ID = "c6-google-hint";
 
 export async function generateMetadata(): Promise<Metadata> {
   if (!isClientAccountVisible()) return {};
@@ -45,6 +53,12 @@ export async function generateMetadata(): Promise<Metadata> {
  * Identité du produit (`brand`, ADR 007), avec ou sans session, posée par la mise en page `(produit)` : jamais un
  * thème de professionnel, même si le client arrive depuis la page d'un professionnel.
  *
+ * Ticket 027-g (maquette C6, partie 12) : avec les clés Google (`isClientGoogleLoginVisible`), « ou » puis « Continuer
+ * avec Google » sous le formulaire visible et son lien de bascule, au premier temps seulement ; WhatsApp garde le seul
+ * bouton plein. L'aide `googleHint` n'est que sous le formulaire WhatsApp (`emailHint` dit la même chose). Après un
+ * refus, une annulation ou un échec chez Google, Better Auth revient ici avec `?error=…` : encadré sous la phrase
+ * d'intro (jamais le code brut). Sans les clés, C6 reste comme au ticket 027-d (CA2).
+ *
  * Le numéro de la réservation prérempli depuis C3 arrive au ticket 027-z (le champ accepte déjà une valeur donnée par
  * le serveur).
  */
@@ -59,13 +73,14 @@ export default async function ClientLoginPage({
   if (await getSessionUser()) redirect(clientArrivalPath(returnPath));
   const initialMethod = parseClientLoginMethod(query[CLIENT_LOGIN_METHOD_PARAM]);
 
-  const [t, tCode, tCommon, tBooking, tAccount, tProduct] = await Promise.all([
+  const [t, tCode, tCommon, tBooking, tAccount, tProduct, tGoogle] = await Promise.all([
     getTranslations("clientLogin"),
     getTranslations("authCode"),
     getTranslations("common"),
     getTranslations("booking"),
     getTranslations("proAccount"),
     getTranslations("product"),
+    getTranslations("authGoogle"),
   ]);
   const requestLocale = await getLocale();
   const locale: AppLocale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
@@ -138,6 +153,38 @@ export default async function ClientLoginPage({
     },
   };
 
+  // Ticket 027-g : bloc Google et message d'un retour de Google en erreur.
+  const isGoogleVisible = isClientGoogleLoginVisible(process.env);
+  const googleError = isGoogleVisible
+    ? googleLoginErrorOf(query[GOOGLE_ERROR_PARAM], DELETION_IN_PROGRESS_CODE)
+    : null;
+  const googleErrorText =
+    googleError === "unverified"
+      ? t("error.googleUnverified")
+      : googleError === "deletionInProgress"
+        ? tAccount("deletionInProgress")
+        : googleError === "cancelled"
+          ? t("error.googleCancelled")
+          : null;
+  const googleBlock = (hasHint: boolean) => (
+    <div className="flex flex-col gap-3">
+      <p className="flex items-center gap-3 text-text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        {t("or")}
+      </p>
+      <GoogleContinueForm
+        action={clientGoogleSignInAction}
+        label={tGoogle("continue")}
+        hiddenFields={returnPath ? { [CLIENT_RETURN_PARAM]: returnPath } : {}}
+        describedBy={hasHint ? GOOGLE_HINT_ID : undefined}
+      />
+      {hasHint ? (
+        <p id={GOOGLE_HINT_ID} className="text-text-muted">
+          {t("googleHint")}
+        </p>
+      ) : null}
+    </div>
+  );
+
   const linkClasses =
     "inline-flex min-h-12 items-center px-1 text-text-muted underline underline-offset-3 [overflow-wrap:anywhere]";
 
@@ -163,6 +210,7 @@ export default async function ClientLoginPage({
                   {t("title")}
                 </h1>
                 <p className="text-text-muted">{t("intro")}</p>
+                {googleErrorText ? <Message variant="error">{googleErrorText}</Message> : null}
               </>
             }
             whatsAppLabels={whatsAppLabels}
@@ -180,6 +228,7 @@ export default async function ClientLoginPage({
               email: clientLoginMethodPath("email", returnPath),
             }}
             hiddenFields={returnPath ? { [CLIENT_RETURN_PARAM]: returnPath } : {}}
+            googleTrail={isGoogleVisible ? { whatsapp: googleBlock(true), email: googleBlock(false) } : null}
           />
         </div>
         {/* Pied de page (maquette C6) : comme P1, un simple groupe de liens, sans nom ajouté. */}
