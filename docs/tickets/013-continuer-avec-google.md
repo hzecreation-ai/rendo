@@ -96,7 +96,67 @@ Ce qui est fait, par critère :
 - Deux boutons Google sont dans la page quand `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé (un par formulaire de code, celui du formulaire caché est `hidden`) ; un seul visible et lu.
 - Couleurs du bouton Google dans `styles/themes/google.css` (règle « aucune couleur en dur » du 032-a) ; police du système et non « Google Sans » (pas de police téléchargée).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (23/12/2026)
+
+**Verdict : vert** (revue + QA verte). Connexion Google sûre et conforme à la décision de l'architecte du 2026-12-23 ; seul l'essai réel (CA7) attend les clés du porteur.
+
+### Tests lancés (worktree de la QA, branche `qa/013`)
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` : verts.
+- `pnpm --filter @rdv/web test` : 126 fichiers, **1 222 tests verts** (unitaires et intégration, base 5433) ; `pnpm --filter @rdv/i18n test` : 219 verts.
+- `pnpm --filter @rdv/web build:e2e` puis e2e `connexion-google pro-connexion notifications` (`E2E_PORT=3170`, tous les projets) : **249 verts, 15 sautés** (captures et projets hors périmètre), 0 échec.
+- e2e `votre-lien` en WebKit (téléphone et ordinateur), pour les 3 échecs vus par le développeur : **59 verts** ; échecs **non reproduits**.
+- Suite complète `pnpm check` + `pnpm test:e2e` non lancée (base partagée 5433 saturée par la suite entière ; consigne du chef de projet).
+
+### Critères d'acceptation
+- CA1 : ✅ fournisseur seulement avec les deux clés non vides, portée `openid email profile` (intégration et e2e), réglages de liaison par défaut (lecture du code de Better Auth 1.7.30 : `requireLocalEmailVerified` vrai, Google hors `trustedProviders`, pas de `overrideUserInfo`).
+- CA2 : ✅ e2e fr/ar, 4 projets : Google d'abord, « ou », bouton du code à contour, Google hors du formulaire du code ; même chose avec le formulaire WhatsApp.
+- CA3 : ✅ intégration : majuscules → même compte ; compte WhatsApp + adresse prouvée → même compte ; adresse locale non prouvée → `account_not_linked`, aucune liaison ni second `User` ; nom de P2 jamais remplacé.
+- CA4 : ✅ unitaire (sans clés : ni fournisseur, ni bouton, ni route) ; avec clés factices, e2e.
+- CA5 : ✅ refus, état perdu, compte en cours de suppression : retour sur P1 (avec `?retour=`), encadré `role="alert"`, jamais le code brut.
+- CA6 : ✅ par lecture de `docs/deploiement.md` ; aucune clé dans le dépôt (valeurs factices seulement dans les tests).
+- CA7 : ⚠️ tests automatiques verts ; **essai réel non fait** (pas de projet Google).
+
+### Points de sécurité demandés
+- Route `/api/auth/[...all]` : seul `GET /api/auth/callback/google`, et seulement avec les clés ; tout le reste en 404, dont `email-otp/request-email-change`, `email-otp/change-email`, `sign-in/social` (unitaire + e2e). ✅
+- Adresse non confirmée : refusée seulement pour `source.method === "oauth"` (création, liaison et connexion d'un compte déjà relié : les trois chemins de Better Auth passent par `assertValidUserInfo`) ; code e-mail (`email-otp`) et WhatsApp (`phone-number`) jamais bloqués. ✅
+- Jetons Google et `User.image` à null : vérifiés à la création, à la mise à jour et (ajout QA) à la liaison d'un compte existant (`linkAccount` passe par le crochet `account.create`). Nom vide hors `/pro` : l'état OAuth est rangé côté serveur, `callbackURL` vient de l'action serveur (route `sign-in/social` fermée), donc non falsifiable par le navigateur. ✅
+- `?retour=` : `safeProReturnPath` (préfixe `/pro/`, ni `//`, ni `\`, ni `/..`, ni P1) ; Better Auth contrôle en plus l'origine de `callbackURL`. Pas de redirection ouverte. ✅
+- CSP : `form-action 'self' https://accounts.google.com` seulement. ✅
+- Journal du départ échoué : seulement le nom de l'erreur, aucune donnée personnelle. ✅
+- Plus aucun appel à `internalAdapter.createUser` hors d'un point d'entrée dans le code de production (Better Auth l'exige désormais avec `validateUserInfo`). ✅
+
+### Conditions de vérification
+- Identité du produit sur P1 : ✅ (e2e `pro-connexion`) ; thème clair/sombre : sans objet (P1 ne prend aucun thème).
+- 320 px et police 200 % : ✅ (e2e existant de P1, bouton Google présent ; capture QA en arabe : libellé sur 3 lignes, rien ne déborde).
+- Clavier : ✅ contour de focus de 3 px visible sur le bouton Google (vérifié par la QA dans Chromium) ; e2e « au clavier seul » vert.
+- Hors ligne : ✅ rien ne part ; sans JavaScript : ✅ ; axe : ✅ sans violation (fr/ar, avant et après refus).
+- Français et arabe : ✅ textes par clés, vouvoiement (« أعيدوا المحاولة، أو تلقوا »).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `pro/connexion/actions.ts`, `proGoogleSignInAction` : aucune limitation de débit ; chaque appel écrit une ligne `Verification` (état OAuth). Risque faible (lignes à durée courte) ; à garder en tête si une purge des vérifications expirées n'existe pas.
+- `proLogin.orEmail` et `proLogin.error.googleCancelled` : « Relu PO » pas encore coché (recette PO requise) ; le message dit « recevez un code par e-mail » même quand le code WhatsApp est proposé (acceptable).
+- Le paramètre `?error=` de P1 peut être posé à la main et afficher l'encadré « n'a pas abouti » : sans conséquence.
+
+### Tests ajoutés par la QA (commit séparé)
+- `google.int.test.ts`, cas CA3 : jetons Google et `image` à null aussi quand Google est **relié** à un compte né par code e-mail.
+
+### Contre-épreuves (toutes annulées, `git diff` vide ensuite)
+- `isGoogleCallbackRequest` élargi à tout `/api/auth` → 2 tests unitaires rouges.
+- `validateUserInfo` neutralisé et crochet `account.update` retiré → 3 tests d'intégration rouges (connexion suivante, adresse non confirmée, compte déjà relié).
+- Crochet `account.create` retiré → 3 tests d'intégration rouges (première connexion, CA3 avec l'ajout QA, préparation 027-g).
+
+### Non vérifié
+- **Essai réel avec un vrai compte Google** (CA7) : attend le projet Google du porteur.
+- **Non vérifié sur appareil** (téléphone Android du porteur) ; lecteur d'écran réel ; relecture native de l'arabe.
+- Arrivée réussie de bout en bout dans un navigateur : couverte en intégration seulement (pas de faux Google en e2e).
+- Suite e2e complète (voir plus haut).
 
 ## Recette PO (JJ/MM/AAAA)
 
