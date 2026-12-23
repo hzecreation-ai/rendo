@@ -1,6 +1,6 @@
 # BUG-028 — Test e2e instable : analyse axe lancée avant que le titre de la page ne soit posé (« document-title », WebKit, CI)
 
-- **Statut** : revue + QA verte
+- **Statut** : corrigé, PR #115
 - **Gravité** : mineure (test instable ; rien de faux dans le produit à ce stade de l'analyse)
 - **Trouvé le** : 23/12/2026, par le chef de projet (CI de la PR #114, ticket 027-g)
 - **Tickets liés** : 027-g (vu sur sa PR #114), 027-e (`ajouter-adresse.spec.ts`), 007 et 032-a (aide `blockingAxeViolations`), BUG-025 (autre correction dans le même fichier, vers la ligne 278 : non touchée ici)
