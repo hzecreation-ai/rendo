@@ -67,7 +67,7 @@ Simulation avec ces durées (2 tests à la fois) : 8 parties `--shard` donnent d
 7. Cache des navigateurs : déjà relu sur les PR (seule la sauvegarde est réservée aux push sur `main`/`develop`) ; inchangé.
 
 ### Mesures après
-PR brouillon #113, quatre runs complets, **tous verts** (aucun échec, aucun test instable). Durées par `gh run view <id> --json jobs`.
+PR brouillon #113, cinq runs complets : quatre verts du premier coup, le cinquième vert après relance d'une partie (test instable déjà présent, voir ci-dessous). Durées par `gh run view <id> --json jobs`.
 
 | Run | Parties | Partie la plus courte / la plus longue | Médiane | Attente totale du run |
 |---|---|---|---|---|
@@ -77,10 +77,13 @@ PR brouillon #113, quatre runs complets, **tous verts** (aucun échec, aucun tes
 | après, 12 parties (51411495842) | 12 | 5 min 24 / 9 min 09 | ≈ 7 min | 9 min 26 |
 | après, 12 parties + essais apt d'1 min (51413645396) | 12 | 5 min 53 / 8 min 23 | ≈ 6 min 55 | **8 min 43** |
 | après, idem, commit de la fiche (51416077634) | 12 | 5 min 37 / 9 min 23 (bibliothèques système : 2 min 32) | ≈ 7 min 05 | 9 min 44 |
+| après, idem (51418203202) | 12 | jusqu'à 9 min 39 ; **partie 6/12 rouge** (test instable, ci-dessous), verte à la relance (5 min 07 de tests) | — | — |
 
 Détail d'une partie (run 51413645396) : préparation 1 min 26 à 2 min 25 (dont bibliothèques système 12 s à 67 s, une fois 2 min 26), attente du site **0 à 4 s** (le build des tests, 52 s, finit toujours avant la préparation des parties ; artefact de 127 Mo, téléchargé en ≈ 3 s), choix des tests 4 à 6 s, **tests 3 min 44 à 6 min 07**. Les 4 serveurs démarrent sur le site téléchargé sans erreur.
 
 **Lecture.** L'attente d'une PR passe de 19 à 26 min à **≈ 9 min** (8 min 43 à 9 min 44) (÷ 2 à 3) ; une partie dure ≈ 7 min. La partie la plus longue reste à 8 min 20 à 9 min 25 : ce qui dépasse vient presque toujours du **téléchargement des bibliothèques système** (miroir apt d'Azure à ≈ 0,5 Mo/s au premier essai, sur 4 parties sur 12 au run 51411495842). Les essais d'1 min (au lieu de 2) ont réduit ce surcoût, sans le supprimer. Le CA1 « 8 min au plus pour la plus longue » est donc tenu en médiane, pas à chaque run. Pistes (voir « Points d'attention ») : cache des paquets apt, ou 3 tests à la fois par machine une fois BUG-024 corrigé.
+
+**Test instable vu au 5e run** (run 51418203202, 1er essai) : `etat-des-rappels.spec.ts:322` « fr : 320 px et police à 200 % : rien de coupé @reminders-on », projet `webkit-phone-views-off` : `layoutProblems` trouve le titre et la ligne d'état superposés au lien « Annuler le rendez-vous », juste après l'ajout de la police à 200 %. Vert aux quatre runs précédents et à la relance (*Re-run failed jobs*). Ce ticket ne touche ni ce test ni le code de l'écran : il ne change que la répartition des tests entre machines (toujours 2 tests à la fois par machine). À confier à la QA comme bug de test (mesure faite avant la fin de la mise en page ?). La relance a aussi vérifié le cas « relancer une partie » : la partie a repris le site construit au 1er essai (« Site reçu après 0 s »), sans reconstruire.
 
 **Aucun test perdu (CA2).**
 - `playwright test --list` : 4992 tests dans 102 fichiers au commit `e0ed982` (avant comme après ce ticket) ; 5040 tests dans 104 fichiers après la fusion de la PR #110 dans `develop` (`09cf6e2`), avant comme après (`git diff origin/develop -- e2e/tests e2e/playwright.config.ts apps packages` vide : ce ticket ne touche à aucun test).
@@ -110,6 +113,8 @@ Non modifié, à faire par le porteur : `.claude/settings.json` (voir « Points 
 - **Bibliothèques système (apt)** : ≈ 40 à 60 s par partie, jusqu'à 5 min quand le miroir est lent (cause du dépassement de la PR #110). Les garder en cache demande de copier des paquets en administrateur entre deux dossiers : gain modeste, laissé pour un ticket à part si cela se reproduit.
 - **Autorisations des agents** : ajouter à `.claude/settings.json` (liste `allow`, à côté de `Bash(pnpm exec playwright *)`) : `Bash(node scripts/split-tests.mjs *)`, `Bash(node e2e/scripts/split-tests.mjs *)` et `Bash(E2E_SKIP_BUILD=1 pnpm test:e2e *)`. Modification refusée à l'agent devops par le contrôle automatique des autorisations : à faire par le porteur.
 - Plus de machines par run (12 parties + 5 jobs = 17 machines au plus fort) : sans coût pour un dépôt public ; la limite de 20 jobs simultanés du plan gratuit peut faire patienter un peu deux PR poussées au même moment.
+
+- **Test instable** `etat-des-rappels.spec.ts:322` (WebKit téléphone, police à 200 %) : vu une fois sur cinq runs ; à ouvrir en bug par la QA.
 
 ## Revue + QA (JJ/MM/AAAA)
 
