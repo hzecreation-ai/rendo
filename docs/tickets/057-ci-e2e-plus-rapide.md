@@ -17,7 +17,7 @@ L'attente des tests de bout en bout d'une PR tombe à environ 6 à 8 min, **sans
 
 ## Critères d'acceptation
 - [ ] CA1 (tenu en médiane, pas à chaque run : voir « Mesures après ») : durée mesurée sur la CI de la PR (`gh run view <id> --json jobs`) : la partie e2e la plus longue passe d'environ 18 à 25 min (develop 51398413831, PR #110 51400340785) à **8 min ou moins**, sur au moins deux runs complets verts. Durées avant / après reportées dans cette fiche.
-- [x] CA2 : **aucun test perdu** : `pnpm exec playwright test --list` (depuis `e2e/`) donne le même total avant et après (4992 tests dans 102 fichiers au commit `e0ed982`) ; `node scripts/split-tests.mjs --check 12` montre que les 10 parties réunies redonnent exactement cette liste (0 perdu, 0 en double) ; la somme des « passed » et « skipped » des parties sur la CI égale le total.
+- [x] CA2 : **aucun test perdu** : `pnpm exec playwright test --list` (depuis `e2e/`) donne le même total avant et après (4992 tests dans 102 fichiers au commit `e0ed982`) ; `node scripts/split-tests.mjs --check 12` montre que les 12 parties réunies redonnent exactement cette liste (0 perdu, 0 en double) ; la somme des « passed » et « skipped » des parties sur la CI égale le total.
 - [x] CA3 : la vérification finale `e2e` existe toujours et n'est verte que si le build des tests et **toutes** les parties sont verts.
 - [x] CA4 : le site des tests est construit **une seule fois** par run (job « e2e build du site ») et servi tel quel par les 4 serveurs de chaque partie ; les parties ne refont pas le build.
 - [x] CA5 : en local, `pnpm test:e2e` construit toujours le site comme avant ; `E2E_SKIP_BUILD=1 pnpm test:e2e` réutilise le dernier build, avec un message clair s'il n'y en a pas. Documenté dans `docs/deploiement.md`.

@@ -460,7 +460,7 @@ Si une vérification est rouge : ouvrir le run (lien dans `gh pr checks`), lire 
 ### Durée de la CI (ticket 057, mesure du 2026-12-23)
 **Avant** (4 parties `--shard`) : parties de 10 à 19 min, attente d'une PR de 19 min (develop, run 51398413831) à 25 min 36 (PR #110, partie 4/4 annulée par son délai de 25 min alors que ses tests étaient verts). Cause : `--shard` coupe en tranches contiguës (Chromium d'abord, WebKit ensuite, ≈ 2 fois plus lent par test) ; le build refait dans chaque partie ne coûtait que ≈ 25 s.
 
-**Après** (12 parties tour à tour, site construit une fois ; PR #113, 3 runs verts) : une partie dure ≈ 7 min (préparation ≈ 1 min 30 à 2 min 30, attente du site 0 à 4 s, tests 3 min 45 à 6 min) ; **attente d'une PR ≈ 9 min** (8 min 43 au dernier run). Le site des tests (`site-e2e`, 127 Mo) est prêt avant la fin de la préparation des parties : construire une fois n'allonge pas l'attente.
+**Après** (12 parties tour à tour, site construit une fois ; PR #113, six runs) : une partie dure ≈ 7 min (préparation ≈ 1 min 30 à 2 min 30, attente du site 0 à 4 s, tests 3 min 45 à 6 min) ; **attente d'une PR ≈ 9 min** (7 min 52 à 9 min 44). Le site des tests (`site-e2e`, 127 Mo) est prêt avant la fin de la préparation des parties : construire une fois n'allonge pas l'attente.
 
 **Ce qui fait encore varier** : le téléchargement des bibliothèques système (10 à 20 s d'habitude, jusqu'à 2 min 30 quand le miroir apt d'Azure est lent). Pistes, non appliquées : cache des paquets apt ; 3 tests à la fois par machine (≈ 30 % de mieux) une fois BUG-024 corrigé, avec l'accord du porteur. Détail et mesures par run : `docs/tickets/057-ci-e2e-plus-rapide.md`.
 
