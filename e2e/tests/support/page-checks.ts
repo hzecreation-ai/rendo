@@ -80,3 +80,30 @@ export async function singleThemeOf(page: Page): Promise<string> {
 export async function pageBackground(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 }
+
+/** Police du navigateur à 200 % (1 rem = 32 px). */
+export const LARGE_TEXT_CSS = "html { font-size: 200% !important; }";
+
+/**
+ * Police du navigateur à 200 %, puis attente que la page ait réagi (BUG-027). La barre du bas des écrans qui
+ * utilisent `useIsBarSticky` (P2, P3, P4, P6, C2, C4…) n'est fixée que si l'écran fait au moins 30 em de haut ; à
+ * 200 %, elle cesse de l'être, mais seulement après la notification de son `ResizeObserver` et le rendu React qui
+ * suit. Mesurer la page aussitôt après l'ajout du style, c'est parfois mesurer la barre encore fixée, posée sur le
+ * contenu. Ici, un second `ResizeObserver` créé après celui de la page est notifié dans le même tour, après lui
+ * (ordre de création), donc après le rendu React, que `useSyncExternalStore` fait aussitôt (microtâche). Sa première
+ * notification arrive toujours, même si la taille de la page ne change pas : pas d'attente sans fin.
+ */
+export async function enlargeText(page: Page): Promise<void> {
+  await page.evaluate(async (css) => {
+    const style = document.createElement("style");
+    style.textContent = css;
+    document.head.append(style);
+    await new Promise<void>((resolve) => {
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(document.documentElement);
+    });
+  }, LARGE_TEXT_CSS);
+}

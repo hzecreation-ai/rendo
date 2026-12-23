@@ -16,6 +16,7 @@ import {
   uniqueEmail,
   useOwnClientIp,
 } from "./helpers/pro-login";
+import { enlargeText } from "./support/page-checks";
 
 // Ticket 011 : écran P4 « Votre lien » (lien de réservation, partage sur WhatsApp, copie), fr et ar, trois thèmes.
 // Ticket 011-b (décision 38) : P4 n'a plus qu'une version, ouverte depuis le bouton de l'agenda ; le parcours
@@ -583,7 +584,7 @@ test.describe("P4, petit écran et police agrandie", () => {
       // Lien de 80 caractères ou plus une fois écrit (maquette P4, critère 8).
       const slug = `e2e-centre-de-soutien-scolaire-les-jardins-de-la-reussite-${randomUUID().slice(0, 8)}`;
       const { link } = await openLink(page, { baseURL, theme: "NIGHT_SAFFRON", locale, slug });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(link.replace(/^https?:\/\//, "").length).toBeGreaterThanOrEqual(80);
       await expect(ui.linkText(page)).toHaveText(link.replace(/^https?:\/\//, ""));
       expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);
@@ -695,7 +696,7 @@ test.describe("agenda : bouton « Votre lien de réservation » (ticket 011-b)",
     }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await openLink(page, { baseURL, theme: "NIGHT_SAFFRON", locale, path: AGENDA_PATH });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       const button = ui.openLink(page, locale);
       await expect(button).toBeVisible();
       expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);

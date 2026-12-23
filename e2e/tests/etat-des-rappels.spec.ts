@@ -10,7 +10,7 @@ import {
   type TestAppointment,
 } from "./helpers/database";
 import { blockingAxeViolations, signIn, useOwnClientIp } from "./helpers/pro-login";
-import { layoutProblems } from "./support/page-checks";
+import { enlargeText, layoutProblems } from "./support/page-checks";
 
 // Ticket 021-f : réponse du client et état des messages WhatsApp, sur P6 (carte « Messages WhatsApp ») et dans
 // l'agenda P5 (étiquette « Message en échec ») ; maquette `p6-rendez-vous.md`, parties 2.4 à 2.6. Premier serveur :
@@ -328,11 +328,11 @@ test.describe("interrupteur REMINDERS_VISIBLE allumé", { tag: "@reminders-on" }
         { locale, baseURL },
       );
       await openAppointment(page, email, "عبد الرحمان بن عبد الله الإدريسي الحسني (Abderrahmane)");
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await layoutProblems(page)).toEqual([]);
       await page.goto(`/pro?date=${dayStart(2).toISOString().slice(0, 10)}`);
       await expect(ui.failedTag(page)).toHaveCount(1);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await layoutProblems(page)).toEqual([]);
     });
   }

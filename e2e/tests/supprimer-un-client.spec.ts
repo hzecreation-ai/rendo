@@ -10,7 +10,7 @@ import {
   runSql,
 } from "./helpers/database";
 import { blockingAxeViolations, signIn, useOwnClientIp } from "./helpers/pro-login";
-import { layoutProblems } from "./support/page-checks";
+import { enlargeText, layoutProblems } from "./support/page-checks";
 
 // Ticket 035 : « Supprimer ce client » sur la fiche P8 (maquette p8-fiche-client, partie 2.2, validée le 2026-12-18,
 // décision 50). Les rendez-vous à venir sont supprimés sans message ; l'encadré le dit.
@@ -405,7 +405,7 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
       const email = await prepare(page, { theme: "NIGHT_SAFFRON", locale, baseURL });
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       // Lignes des rendez-vous comprises : elles étaient écartées tant que la plage horaire débordait (BUG-018).
       expect(await layoutProblems(page)).toEqual([]);
       await openConfirm(page, TEXT[locale].action);
@@ -447,7 +447,7 @@ test.describe("supprimer un client : 320 px et police à 200 %, aucun mot coupé
       const email = await prepare(page, { theme: "CLAY", locale, baseURL });
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await brokenWords(page, "[data-delete-zone]")).toEqual([]);
       await openConfirm(page, TEXT[locale].action);
       expect(await brokenWords(page, "[data-delete-confirm]")).toEqual([]);
@@ -463,7 +463,7 @@ test.describe("fiche d'un client : lignes de rendez-vous à 320 px et police à 
       const email = await prepare(page, { theme: "CLAY", locale, baseURL });
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(`/pro/clients/${clientIdOf(email, YOUSSEF)}`);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       await expect(page.locator("[data-list-row]")).toHaveCount(YOUSSEF_APPOINTMENTS.length);
       // Captures avant/après pour la revue, seulement sur demande (dossier hors du dépôt Git, par ex.
       // `docs/captures/BUG-018`) : `CAPTURES_DIR=… pnpm exec playwright test supprimer-un-client -g BUG-018`.
@@ -664,7 +664,7 @@ test.describe("supprimer un client : ligne du refus à 320 px et police à 200 %
       // Sans JavaScript côté page : l'adresse du refus, telle que la redirection la donne.
       bookMeanwhile(id, at(12, 10));
       await page.goto(`/pro/clients/${id}?supprimer&verifier=1`);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       await expect(ui.confirm(page).locator("[data-delete-changed]")).toHaveText(CHANGED[locale]);
       await page.addStyleTag({
         content:
