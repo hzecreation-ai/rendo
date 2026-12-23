@@ -96,7 +96,7 @@ export default async function ProWhatsAppLoginPage({ searchParams }: { searchPar
       current="settings"
       secondary={{ backHref: PRO_SETTINGS_PATH, backLabel: tSettings("backLabel"), title: t("title") }}
     >
-      <main className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col gap-6 px-4 pt-4 pb-8 [overflow-wrap:anywhere] @min-[56em]/frame:mx-0 @min-[56em]/frame:max-w-[36rem] @min-[56em]/frame:px-10 @min-[56em]/frame:pt-8 @min-[56em]/frame:pb-10">
+      <main className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col gap-6 px-[min(1rem,16px)] pt-4 pb-8 [overflow-wrap:anywhere] @min-[56em]/frame:mx-0 @min-[56em]/frame:max-w-[36rem] @min-[56em]/frame:px-10 @min-[56em]/frame:pt-8 @min-[56em]/frame:pb-10">
         <div className="flex flex-col gap-2">
           <ProgressLink
             href={PRO_SETTINGS_PATH}

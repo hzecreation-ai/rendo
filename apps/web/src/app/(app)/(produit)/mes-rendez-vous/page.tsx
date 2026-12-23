@@ -96,7 +96,7 @@ const DOT_SEPARATOR = " · ";
 const PAST_LIST_ID = "c7-past";
 
 const COLUMN_CLASSES =
-  "mx-auto flex w-full max-w-[46em] min-w-0 flex-1 flex-col gap-5 px-4 pt-5 pb-8 [overflow-wrap:anywhere] " +
+  "mx-auto flex w-full max-w-[46em] min-w-0 flex-1 flex-col gap-5 px-[min(1rem,16px)] pt-5 pb-8 [overflow-wrap:anywhere] " +
   "min-[56em]:px-6 min-[56em]:pt-8 min-[56em]:pb-12";
 const GROUP_TITLE_CLASSES = "px-1 text-[0.9375rem] font-semibold text-text-muted";
 const CARD_CLASSES = "overflow-hidden rounded-card border border-border bg-surface shadow-card";

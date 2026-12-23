@@ -65,10 +65,14 @@ export function Message({
       ref={ref}
       tabIndex={ref ? -1 : undefined}
       role={roleOverride ?? role}
-      className={`flex items-start gap-2.5 rounded-lg border-s-4 px-3.5 py-3 text-message text-text ${boxClasses}`}
+      className={`@container/message rounded-lg border-s-4 px-[min(0.875rem,14px)] py-3 text-message text-text ${boxClasses}`}
     >
-      <Icon className={`mt-[0.15em] ${iconClasses}`} />
-      <div className="min-w-0">{children}</div>
+      {/* BUG-021 : blancs plafonnés en px (identiques avec la police normale, ils ne grandissent plus avec
+          une police agrandie) ; sous 15rem de large, l'icône passe au-dessus du texte, au début de la ligne. */}
+      <div className="flex items-start gap-[min(0.625rem,10px)] @max-[15rem]/message:flex-col @max-[15rem]/message:gap-1">
+        <Icon className={`mt-[0.15em] @max-[15rem]/message:mt-0 ${iconClasses}`} />
+        <div className="min-w-0">{children}</div>
+      </div>
     </div>
   );
 }

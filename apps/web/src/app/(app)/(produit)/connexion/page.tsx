@@ -154,7 +154,7 @@ export default async function ClientLoginPage({
       </header>
       {/* Téléphone : la page entière (fond blanc). Au-delà de 36 em : une carte centrée sur le fond crème. */}
       <main className="flex flex-1 flex-col bg-surface min-[36em]:items-center min-[36em]:bg-transparent min-[36em]:px-5 min-[36em]:pt-10 min-[36em]:pb-12">
-        <div className="flex w-full flex-col gap-5 px-5 pt-6 pb-6 [overflow-wrap:anywhere] min-[36em]:max-w-[30rem] min-[36em]:rounded-card min-[36em]:border min-[36em]:border-border min-[36em]:bg-surface min-[36em]:px-8 min-[36em]:pt-8 min-[36em]:shadow-card">
+        <div className="flex w-full flex-col gap-5 px-[min(1.25rem,20px)] pt-6 pb-6 [overflow-wrap:anywhere] min-[36em]:max-w-[30rem] min-[36em]:rounded-card min-[36em]:border min-[36em]:border-border min-[36em]:bg-surface min-[36em]:px-8 min-[36em]:pt-8 min-[36em]:shadow-card">
           <ClientLoginMethods
             initialMethod={initialMethod}
             heading={
@@ -183,7 +183,7 @@ export default async function ClientLoginPage({
           />
         </div>
         {/* Pied de page (maquette C6) : comme P1, un simple groupe de liens, sans nom ajouté. */}
-        <div className="mt-auto flex w-full flex-wrap justify-between gap-x-4 border-t border-border px-5 pt-2 pb-4 min-[36em]:mt-4 min-[36em]:max-w-[30rem] min-[36em]:border-t-0 min-[36em]:px-1">
+        <div className="mt-auto flex w-full flex-wrap justify-between gap-x-4 border-t border-border px-[min(1.25rem,20px)] pt-2 pb-4 min-[36em]:mt-4 min-[36em]:max-w-[30rem] min-[36em]:border-t-0 min-[36em]:px-1">
           <a href={privacyPathOf(locale)} className={linkClasses}>
             {tCommon("privacy")}
           </a>
