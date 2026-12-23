@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { cache } from "react";
 import { type Auth, createAuth, resolveBaseURL } from "./auth";
+import { readGoogleCredentials } from "./google";
 import { buildLoginCodeEmail } from "./login-code-email";
 import { PRO_LOGIN_PATH } from "./paths";
 
@@ -33,6 +34,8 @@ export function getAuth(): Auth {
     db: getDb(),
     baseURL: resolveBaseURL(process.env),
     secret: process.env.BETTER_AUTH_SECRET,
+    // Ticket 013 : fournisseur Google seulement avec les deux clés (sinon absent, CA4).
+    google: readGoogleCredentials(process.env),
     async sendLoginCode(email, code) {
       const requestLocale = await getLocale().catch(() => DEFAULT_LOCALE);
       const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;

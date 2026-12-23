@@ -25,9 +25,15 @@ import {
   parseLoginIntent,
   runLoginStep,
 } from "../../../../../auth/login-flow";
+import { GOOGLE_ERROR_PARAM, isGoogleLoginAvailable } from "../../../../../auth/google";
+import { startGoogleSignIn } from "../../../../../auth/google-sign-in";
 import { createLoginServices } from "../../../../../auth/login-services";
 import { professionalHomePath } from "../../../../../auth/paths";
-import { PRO_RETURN_PARAM, arrivalPathAfterLogin } from "../../../../../auth/pro-return-path";
+import {
+  PRO_RETURN_PARAM,
+  arrivalPathAfterLogin,
+  proGoogleSignInTarget,
+} from "../../../../../auth/pro-return-path";
 import { runProWhatsAppLoginStep } from "../../../../../auth/pro-whatsapp-login";
 import { getAuth, getEmailSender } from "../../../../../auth/server";
 import { clientIpFrom } from "../../../../../server/client-ip";
@@ -147,4 +153,28 @@ export async function proWhatsAppLoginAction(
  */
 export async function proLoginDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
   return checkWhatsAppCodeDelivery(deliveryId, { isScreenVisible: isProWhatsAppLoginVisible() });
+}
+
+/** Code ajouté à l'adresse de P1 quand le départ vers Google n'a pas pu être préparé (base injoignable…). */
+const GOOGLE_START_FAILED = "start_failed";
+
+/**
+ * « Continuer avec Google » sur P1 (ticket 013) : l'adresse d'arrivée (`/pro`, ou `?retour=` accepté) et celle de
+ * l'échec (P1) sont calculées ici, côté serveur ; puis départ vers la page de Google. Sans les clés Google :
+ * introuvable (aucun bouton n'y mène). Marche sans JavaScript (formulaire envoyé au serveur, puis redirection).
+ */
+export async function proGoogleSignInAction(formData: FormData): Promise<void> {
+  if (!isGoogleLoginAvailable(process.env)) notFound();
+  const target = proGoogleSignInTarget(formData.get(PRO_RETURN_PARAM));
+  let destination: string;
+  try {
+    destination = await startGoogleSignIn(getAuth(), target);
+  } catch (error) {
+    console.error("Départ vers Google impossible.", {
+      error: error instanceof Error ? error.name : "inconnue",
+    });
+    const separator = target.errorCallbackURL.includes("?") ? "&" : "?";
+    destination = `${target.errorCallbackURL}${separator}${GOOGLE_ERROR_PARAM}=${GOOGLE_START_FAILED}`;
+  }
+  redirect(destination);
 }

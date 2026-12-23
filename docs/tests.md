@@ -1456,6 +1456,25 @@ Contre-épreuve (QA BUG-021) : ancien `message.tsx` remis, marges des écrans ga
 
 Non couvert : appareil réel (police du téléphone au maximum) ; WebKit pour la comparaison à `develop` ; écrans hors e2e à 200 % (P6, P7/P8, C1 à C4, P11) : relus seulement.
 
+### 7.58 « Continuer avec Google » sur P1 (ticket 013) — décisions 17.7, 34, 56 ; ADR 005, complément 2 ; décision de l'architecte du 2026-12-23 (fiches 013 et 027-g) ; maquette `p1-connexion.md`
+Tout se teste **sans les clés du porteur** : clés factices (`test-client-id` en intégration, `e2e-not-a-real-client` sur tous les serveurs e2e), point d'échange des jetons de Google remplacé en intégration, page de Google interceptée (`page.route`) en e2e. Commandes : `pnpm --filter @rdv/web test google pro-return-path security-headers` ; e2e `connexion-google pro-connexion notifications` (après `pnpm --filter @rdv/web build:e2e`).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T013-01 | clés absentes ou vides (CA4) | pas de fournisseur, pas de bouton (P1 du ticket 008), action et `GET /api/auth/callback/google` en 404 | unitaire `google.test.ts` |
+| T013-02 | une seule route ouverte | avec les clés : seul `GET /api/auth/callback/google` passe à Better Auth ; `get-session`, `error`, `callback/github`, `sign-in/*`, `email-otp/request-email-change`, `email-otp/change-email` → 404 | unitaire + e2e (contre-épreuve QA : garde élargie à `/api/auth` → 2 échecs) |
+| T013-03 | départ vers Google | `client_id`, `redirect_uri` = `<site>/api/auth/callback/google`, portée `openid email profile`, `state`, PKCE ; sans JavaScript aussi ; `form-action 'self' https://accounts.google.com` | intégration + e2e fr/ar, 4 projets + unitaire CSP |
+| T013-04 | première connexion | `User` créé, adresse prouvée, nom gardé (arrivée `/pro`), `image` null, jetons `Account` null | intégration (contre-épreuve QA : crochet `account.create` retiré → 3 échecs) |
+| T013-05 | connexion suivante | même `User`, nom inchangé, jetons toujours null | intégration (contre-épreuve QA : crochet `account.update` retiré → échec) |
+| T013-06 | adresse non confirmée par Google | refus `google_email_unverified`, aucun `User`, aucune session, même compte déjà relié ; aucun effet sur code e-mail et WhatsApp | unitaire + intégration (contre-épreuve QA : refus neutralisé → 2 échecs) |
+| T013-07 | même adresse (CA3) | majuscules chez Google → même compte né par code e-mail (jetons null aussi à la liaison, ajout QA) ; compte né par WhatsApp puis adresse prouvée (recette 040-b) ; compte pro complet ; adresse locale non prouvée → `account_not_linked`, aucune liaison | intégration |
+| T013-08 | refus, annulation, état perdu (CA5) | retour sur P1 (avec `?retour=` gardé), encadré `role="alert"` `proLogin.error.googleCancelled`, jamais le code brut ; compte en cours de suppression → `proAccount.deletionInProgress` | intégration + e2e fr/ar |
+| T013-09 | `?retour=` | seulement `/pro/…` accepté ; autre site, `//…`, hors de l'espace, P1 → `/pro` | unitaire `pro-return-path.test.ts` |
+| T013-10 | connexion lancée hors de `/pro` (préparation 027-g) | compte créé sans nom | unitaire + intégration |
+| T013-11 | disposition | Google avant « ou » et le champ, hors du formulaire du code, bouton du code à contour (e-mail et WhatsApp) ; hors ligne : rien ne part ; 320 px à 200 % sans débordement ; axe sans violation | e2e fr/ar ; contour du focus clavier 3 px vérifié par la QA (23/12/2026) |
+
+Non couvert : vrai compte Google (CA7, attend le projet Google du porteur) ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe ; arrivée réussie de bout en bout dans un navigateur (couverte en intégration seulement).
+
 ### 7.59 Numéro sans WhatsApp signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur la vue commune (ticket 056)
 
 Commandes : `pnpm --filter @rdv/web test` ; e2e `suivi-envoi-et-code-email` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-056 --project=chromium-phone-pro-whatsapp --project=chromium-desktop-pro-whatsapp --project=chromium-phone-views-off --project=chromium-desktop-views-off`.
