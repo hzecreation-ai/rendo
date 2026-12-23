@@ -1,6 +1,6 @@
 # Ticket 056 — « Numéro sans WhatsApp » signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur le formulaire commun
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S (deux parties indépendantes, A et B ; si le développeur juge l'ensemble au-delà de S, découper en 056-a et 056-b sans rien changer d'autre)
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : aucun (suites notées à la fin de l'étape 9 : fiches 027-f, 040-c et 055)
