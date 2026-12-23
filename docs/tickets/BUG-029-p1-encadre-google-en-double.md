@@ -72,3 +72,11 @@ Bloquant : (aucun). Important : (aucun). Mineur : (aucun).
 
 ### Non vérifié
 - **Non vérifié sur appareil** (pas de clés Google réelles) ; lecteur d'écran réel non essayé (annonce unique déduite du DOM : un seul `role="alert"`).
+
+## Recette PO (23/12/2026)
+
+**Verdict : accepté.** Recette **sur dossier** (fiche, captures avant/après fr et ar, 360 px et ordinateur) ; non faite sur appareil.
+
+- **Un seul encadré** : à l'arrivée sur P1 (formulaire e-mail), encadré `proLogin.error.googleCancelled` au-dessus de « Continuer avec Google », identique avant et après (fr et ar). Après la bascule vers WhatsApp : « avant », l'encadré réapparaissait ; « après », plus d'encadré, bouton Google et « ou » toujours là. Même comportement que C6. ✅
+- **Textes** : inchangés, aucun texte nouveau. ✅
+- **Rien d'autre de visible** : seul l'encadré disparaît du formulaire WhatsApp ; mise en page, libellés et ordre des éléments inchangés. ✅

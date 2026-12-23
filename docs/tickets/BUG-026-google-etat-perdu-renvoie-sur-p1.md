@@ -236,3 +236,17 @@ Mineur :
 - **Non vérifié sur appareil** (pas de clés Google réelles) : « précédent » puis rechargement de l'adresse de retour sur le téléphone. Les tests d'intégration (boîte à cookies) et e2e (vrai navigateur, retour sans état revisité) font foi.
 - Vrai compte Google ; lecteur d'écran réel ; relecture native de l'arabe (prévue, décision 55).
 - Recette PO (ligne visible de la page « Confidentialité ») : **requise**, à faire.
+
+## Recette PO (23/12/2026)
+
+**Verdict : accepté.** Recette **sur dossier** (fiche, fichiers de traduction de la branche, captures avant/après fr et ar, 360 px et ordinateur) ; non faite sur appareil (pas de clés Google réelles).
+
+- **Texte exact** : `privacy.section.cookies.6` fr et ar identiques au tableau de la réponse PO (espace insécable avant « : » en fr compris). Ligne affichée hors condition du compte client. ✅
+- **Ton** : vouvoiement (« vous y ramener », « بدأتم », « لإرجاعكم »), une phrase courte, même forme que les lignes 3 à 5 (« gardé… au plus »). ✅
+- **Exactitude après la partie 8** (cookie jamais effacé par la route de retour) : « gardé une heure au plus » reste vrai (`Max-Age` 3600 s, remplacé à chaque départ) ; « pour vous y ramener si elle échoue » décrit bien le seul usage. Rien à changer au texte. ✅
+- **Dates** : `privacy.updatedOn` et `privacy.updatedOnWithClientAccount` à « 23 décembre 2026 » / « 23 دجنبر 2026 » (mois marocain). **À ajuster si la fusion se fait un autre jour** (condition de la réponse PO, pas une réserve).
+- **Comportement** : captures « après » : un client parti de C6 et revenu sans état arrive sur **C6**, formulaire WhatsApp, avec `clientLogin.error.googleCancelled` (« … ou recevez un code sur WhatsApp. ») ; « avant » : P1 avec le message du professionnel (code par e-mail). Conforme à l'attendu du 23/12. Arabe : même écran, encadré et formulaire WhatsApp corrects en droite à gauche. ✅
+- **Rien d'autre de visible** : partie « Cookies » passe de cinq à six lignes, les cinq premières inchangées ; aucun texte d'écran nouveau. ✅
+- Écart accepté : `retour` non gardé dans ce cas rare (client mené à C7 après connexion) ; sans gêne pour l'utilisateur.
+
+Arabe : relecture par une personne de langue maternelle déjà prévue (décision 55), ne bloque pas la fusion dans `develop`.
