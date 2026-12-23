@@ -1493,6 +1493,26 @@ Instabilité connue : en WebKit sous charge, un code tapé quelques ms après l'
 
 Non couvert : appareil réel ; captures WebKit ; suite complète sur le poste (CI).
 
+### 7.60 « Continuer avec Google » sur C6 pour le client (ticket 027-g) — décision 56 ; ADR 005, complément 2 ; réponses de l'architecte du 2026-12-23 (fiche 027-g) ; maquette `c6-compte-client.md`, partie 12
+Même dispositif que le 013 (clés factices, Google simulé en intégration, page de Google interceptée en e2e). Commandes : `pnpm --filter @rdv/web test google client-return-path actions step-trail privacy-texts` ; e2e (après `pnpm --filter @rdv/web build:e2e`, depuis `e2e/`) `compte-client-google connexion-google compte-client-connexion compte-client-email confidentialite`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027g-01 | sans clés Google ou `CLIENT_ACCOUNT_VISIBLE` éteint (CA2) | pas de bloc ; action en 404, rien ne part | unitaires `google.test.ts`, `connexion/actions.test.ts` (contre-épreuve QA : interrupteur retiré de `isClientGoogleLoginVisible` → 2 échecs) ; e2e C6 en 404 sur le premier serveur |
+| T027g-02 | place du bloc (CA1) | après le formulaire et son lien, hors du formulaire du code ; WhatsApp seul bouton plein ; aide reliée par `aria-describedby`, masquée avec le formulaire e-mail ; aucun bloc au second temps, retour par « Changer de numéro » | `step-trail.test.tsx` (contre-épreuve QA : condition du premier temps retirée → échec) + e2e fr/ar, 4 projets, axe |
+| T027g-03 | adresses calculées par le serveur (CA4) | C7 ou page du client ; `/pro…`, autre site, `//`, `/\`, `javascript:`, `..`, `%2e%2e`, retour à la ligne → C7 ; échec sur C6 avec `retour` gardé | `client-return-path.test.ts`, `connexion/actions.test.ts` (contre-épreuve QA : `retour` brut → 5 échecs) |
+| T027g-04 | P1 inchangé après la mise en commun de `googleSignInDestination` | 404 sans clés ; `/pro` et P1 quel que soit l'interrupteur client ; `start_failed` sur P1, rien de personnel au journal | `pro/connexion/actions.test.ts` (ajout QA ; contre-épreuve : garde retirée et `retour` brut → 2 échecs) |
+| T027g-05 | nouveau compte depuis C6 | arrivée C7, nom vide, `image` et jetons null, aucun `Professional` | intégration |
+| T027g-06 | une adresse = un compte (CA5) | compte par code e-mail (majuscules), WhatsApp puis adresse (027-e), pro par Google sur P1, pro par code : un seul `User`, une ligne `Account`, nom inchangé, arrivée selon l'écran | intégration |
+| T027g-07 | adresse non confirmée (CA6) | sans compte : `google_email_unverified`, rien de créé ; avec un compte de même adresse : `account_not_linked` (affiché `googleCancelled`), ni liaison ni session | intégration + e2e (encadré) |
+| T027g-08 | aucune fiche `Client` reliée (CA7) | compte sans numéro, aucune fiche reliée | intégration |
+| T027g-09 | refus chez Google (CA8) | retour C6 (`retour` gardé), encadré `role="alert"` sous l'intro, jamais le code brut, formulaire WhatsApp prêt | intégration + e2e fr/ar |
+| T027g-10 | numéro déjà à un autre compte sur « Ajouter votre numéro » (CA9) | `clientAccount.error.phoneHasAccount`, aucun code | e2e `compte-client-email` |
+| T027g-11 | Confidentialité (CA10) | interrupteur allumé : ligne Google client, ligne du compte, date du 23/12 ; éteint : page du 037 | unitaire + e2e fr/ar |
+| T027g-12 | hors ligne, double appui, sans JavaScript, 320 px à 200 % | rien ne part / un seul départ / départ par le serveur / libellé entier, logo carré, sans défilement | e2e |
+
+Non couvert : vrai compte Google (CA12) ; navigateur intégré de WhatsApp ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe ; arrivée réussie de bout en bout dans un navigateur (intégration seulement) ; état OAuth perdu depuis C6 (BUG-026).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
