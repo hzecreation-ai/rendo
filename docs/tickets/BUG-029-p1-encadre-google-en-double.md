@@ -1,6 +1,6 @@
 # BUG-029 — P1 : l'encadré d'erreur de Google existe dans les deux formulaires (e-mail et WhatsApp)
 
-- **Statut** : à corriger
+- **Statut** : en cours
 - **Gravité** : mineure (accessibilité et cohérence avec C6 ; seulement avec `PRO_WHATSAPP_LOGIN_VISIBLE` allumé, les clés Google posées, et après un retour de Google en erreur)
 - **Trouvé le** : 23/12/2026, par revue (signalé au chef de projet) ; confirmé par le PO en lecture de code le 23/12/2026
 - **Tickets liés** : 013 (bloc Google de P1), 040-b (deux formulaires de P1), 027-g (même défaut corrigé sur C6 à sa revue + QA), BUG-026 (corrigé dans la même branche)

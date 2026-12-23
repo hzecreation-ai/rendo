@@ -1,6 +1,6 @@
 # BUG-026 — Retour de Google sans état lancé depuis C6 : le client arrive sur P1 (connexion du professionnel)
 
-- **Statut** : à corriger
+- **Statut** : en cours
 - **Gravité** : mineure (cas rare : cookie d'état perdu ou expiré, autre navigateur au retour)
 - **Trouvé le** : 23/12/2026, par QA du ticket 027-g (point signalé par le développeur)
 - **Tickets liés** : 013 (réglage `onAPIError.errorURL`), 027-g
