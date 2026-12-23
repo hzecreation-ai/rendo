@@ -1529,7 +1529,25 @@ Même dispositif que le 013 (clés factices, Google simulé en intégration, pag
 | T027g-11 | Confidentialité (CA10) | interrupteur allumé : ligne Google client, ligne du compte, date du 23/12 ; éteint : page du 037 | unitaire + e2e fr/ar |
 | T027g-12 | hors ligne, double appui, sans JavaScript, 320 px à 200 % | rien ne part / un seul départ / départ par le serveur / libellé entier, logo carré, sans défilement | e2e |
 
-Non couvert : vrai compte Google (CA12) ; navigateur intégré de WhatsApp ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe ; arrivée réussie de bout en bout dans un navigateur (intégration seulement) ; état OAuth perdu depuis C6 (BUG-026).
+Non couvert : vrai compte Google (CA12) ; navigateur intégré de WhatsApp ; appareil réel ; lecteur d'écran réel ; relecture native de l'arabe ; arrivée réussie de bout en bout dans un navigateur (intégration seulement) ; état OAuth perdu depuis C6 (BUG-026, corrigé : voir 7.61).
+
+### 7.61 Retour de Google sans état : écran de départ tiré du cookie d'origine (BUG-026) ; un seul encadré Google sur P1 (BUG-029) — décision de l'architecte du 2026-12-23 (fiche BUG-026, parties 0 à 8)
+Correction dans la route de retour (`routeAuthRequest`) : seule l'adresse repère exacte `<site>/pro/connexion?origine=inconnue` (`onAPIError.errorURL`) est réécrite, d'après le cookie `rdv_google_origin` (`pro`/`client`, liste fermée), jamais posé ni effacé par la route. Les retours rejoués se testent avec une **boîte à cookies** (`CookieJar` de `google.int.test.ts`) : aucun en-tête `cookie` de retour rejoué fabriqué à la main. Commandes : `pnpm --filter @rdv/web test google pro-login-methods actions privacy` ; `pnpm test` (racine, pour `tests/privacy-cookies-listed.test.ts`) ; e2e (après `pnpm --filter @rdv/web build:e2e`, depuis `e2e/`) `connexion-google-origine connexion-google compte-client-google pro-connexion confidentialite`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TB026-01 | départ C6 ou P1 | cookie `rdv_google_origin` = `client` / `pro`, `Path=/api/auth/callback/google`, 1 h, `HttpOnly`, `Lax`, `Secure` si le site est en https ; rien si l'action répond « introuvable » | `actions.test.ts` (P1, C6) + e2e `connexion-google-origine` |
+| TB026-02 | retour réussi puis rejoué (ligne consommée), départ C6 | C6 `?error=…`, sans `retour` ni `origine`, aucune session de plus, cookie gardé | intégration, scénario 1 (contre-épreuve QA : effacement remis dans la route → `'/pro/connexion' to be '/connexion'`) + e2e (même adresse revisitée) |
+| TB026-03 | refus chez Google puis rejoué ; départ P1 réussi puis rejoué | C6 ; P1 sans `origine` | intégration, scénarios 2 et 3 + e2e |
+| TB026-04 | deux onglets (C6 puis P1) | retour de C6 avec sa ligne → C6 avec `retour` (l'état l'emporte) ; sans ligne → P1 (dernier départ) | intégration, scénario 4 (Better Auth 1.7.30 ne consomme pas la ligne d'un retour refusé : ligne effacée en base pour simuler 10 min) |
+| TB026-05 | aucune réponse de la route ne vise le cookie d'origine ; `Set-Cookie` de Better Auth gardés | jamais de `Set-Cookie` `rdv_google_origin=` (réécrite, non réécrite, succès, 404) | unitaire + garde dans chaque visite de l'intégration |
+| TB026-06 | réécriture limitée à l'adresse repère exacte | autre site, `http`, autre port, `//`, `/\`, `site@autre`, `site.autre`, `/pro/connexion/`, `origine=autre`, réponse 200 : inchangés ; état connu jamais touché | unitaire (adresses piégées ajoutées par la QA ; contre-épreuve : contrôle d'origine retiré → échec) |
+| TB026-07 | cookie forgé (`client2`, `CLIENT`, adresse, vide, `%63lient`, `"client"`) ; absent ; compte client éteint au retour | P1 | unitaire + intégration (contre-épreuve QA : toute valeur non vide = `client` → 3 échecs) |
+| TB026-08 | code `error` hors `^[a-z0-9_]{1,64}$` | `state_mismatch` | unitaire |
+| TB026-09 | Confidentialité | ligne `cookies.6` fr/ar (textes du PO), toujours affichée ; dates au 23/12/2026 | `privacy-texts.test.ts`, `tests/privacy-cookies-listed.test.ts`, e2e `confidentialite` |
+| TB029-01 | P1 avec WhatsApp allumé, retour Google en erreur, arrivée e-mail ou `?moyen=whatsapp` | un seul `role="alert"`, dans le formulaire d'arrivée, au-dessus du bouton Google ; aucun après bascule ; bouton Google dans les deux | `pro-login-methods.test.tsx` (contre-épreuve QA : encadré dans les deux formulaires → `2 to be 1`) + e2e `@pro-whatsapp-on` |
+
+Non couvert : vrai compte Google ; « précédent » puis rechargement sur un appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

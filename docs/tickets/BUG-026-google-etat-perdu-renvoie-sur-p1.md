@@ -1,6 +1,6 @@
 # BUG-026 — Retour de Google sans état lancé depuis C6 : le client arrive sur P1 (connexion du professionnel)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (23/12/2026) ; recette PO requise
 - **Gravité** : mineure (cas rare : cookie d'état perdu ou expiré, autre navigateur au retour)
 - **Trouvé le** : 23/12/2026, par QA du ticket 027-g (point signalé par le développeur)
 - **Tickets liés** : 013 (réglage `onAPIError.errorURL`), 027-g
@@ -192,4 +192,47 @@ Sur l'appareil de test (avec les clés Google, recette) : sur le téléphone, ou
 - ~~**Retour rejoué dans un vrai navigateur** : le cookie d'origine est effacé à chaque réponse du retour (décision, partie 3). Après un premier retour, un « précédent » puis rechargement de l'adresse de retour arrive donc **sans** cookie d'origine → P1, pas C6. Le test d'intégration « ligne consommée » envoie le cookie explicitement (comme demandé), mais l'essai sur appareil décrit dans « Comment tester » (« précédent » puis recharger → C6) donnera **P1**. La correction sert surtout les retours uniques sans ligne (plus de 10 min chez Google, `state` absent, adresse illisible). À trancher par l'architecte : garder l'effacement à chaque réponse, ou ne l'effacer qu'après une connexion réussie.~~ **Tranché le 2026-12-23 (décision, partie 8) : ne jamais l'effacer dans la route de retour ; tests avec boîte à cookies. Appliqué au second passage : e2e `connexion-google-origine`, `connexion-google`, `compte-client-google` : 136 réussis, 0 échec (3 workers). Écrans inchangés par ce second passage : captures « après » non refaites.**
 - Non vérifié sur appareil (pas de clés Google réelles) : les tests d'intégration et e2e font foi.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (23/12/2026)
+
+**Verdict : vert.** Correction conforme à la décision de l'architecte (parties 3 et 8) : réécriture limitée à l'adresse repère exacte, cookie en liste fermée jamais touché par la route, état de Better Auth toujours prioritaire. Passe faite avec BUG-029 (même branche), sur `e34b0ac`, worktree séparé en tête détachée.
+
+### Suite complète
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` : verts.
+- `pnpm test` (racine + tous les paquets, base partagée 5433) : 2 771 réussis, 0 échec (racine 94, i18n 219, domain 580, integrations 166, db 335, web 1 321, jobs 56). Dont `google.int.test.ts` 38/38, `google.test.ts` 24/24.
+- `pnpm --filter @rdv/web build:e2e` puis `E2E_SKIP_BUILD=1 E2E_PORT=3410 pnpm test:e2e connexion-google-origine connexion-google compte-client-google compte-client-connexion pro-connexion connexion-whatsapp-pro confidentialite --workers=3` : 420 réussis, 3 sautés, 1 échec hors périmètre (voir « Instabilité »).
+- `pnpm build` complet non relancé (le build e2e est le même `next build`) ; la CI le fera.
+
+### Points vérifiés (demandés en priorité)
+- **Aucune redirection ouverte** : ✅ `rewriteUnknownOriginLocation` n'agit que si `Location` a la même origine que `baseURL`, le chemin exact `/pro/connexion` et `origine=inconnue` ; l'adresse rendue est relative, construite sur une constante (`/connexion` ou `/pro/connexion`) et un code filtré `^[a-z0-9_]{1,64}$` (sinon `state_mismatch`). Adresses piégées ajoutées par la QA (`//autre`, `/\autre`, `site@autre`, `site.autre`, autre port) : inchangées.
+- **Liste fermée** : ✅ `parseGoogleOrigin` n'accepte que `pro` et `client`, valeur brute jamais décodée.
+- **L'état l'emporte** : ✅ Better Auth 1.7.30 (`state.mjs`, `callback.mjs`) n'utilise `onAPIError.errorURL` que sans ligne d'état (ou sans `errorCallbackURL`, que nos deux actions donnent toujours) ; tests « l'état l'emporte » (P1 et C6) et non-régression « cookie d'état absent, ligne en base » verts. `appendQueryParams` de Better Auth ajoute bien `&error=` à l'adresse repère (vérifié dans le code et par l'intégration).
+- **Aucun `Set-Cookie` du cookie d'origine par la route ; ceux de Better Auth gardés** : ✅ nouvelle `Response` sur une copie des en-têtes ; unitaire + garde systématique dans chaque visite de l'intégration ; scénario 5 (session et expiration de `state` présents).
+- **Cinq scénarios de la partie 8 avec la boîte à cookies** : ✅ `CookieJar` applique chaque `Set-Cookie` (dont `Max-Age=0`, `Expires` passé), respecte `Path` ; aucun retour rejoué ne fabrique l'en-tête `cookie` à la main (seuls les cas « valeur forgée » posent la valeur dans la boîte, comme prévu). Scénarios 1 à 5 présents et verts.
+- **Écart du scénario 4** : ✅ noté dans la fiche et dans le test (Better Auth ne consomme pas la ligne d'un retour refusé pour cookie d'état différent ; « dernier départ → P1 » montré après effacement de la ligne). Justifié, comportement accepté par l'architecte.
+- **Textes du PO** : ✅ `privacy.section.cookies.6` fr et ar identiques caractère pour caractère au tableau de la fiche (comparaison par script, `\u00A0` compris) ; ligne hors condition du compte client ; dates fr/ar au 23/12/2026 (à ajuster si la fusion se fait un autre jour, comme noté par le développeur).
+- **Google ou WhatsApp éteints** : ✅ par lecture et tests : sans clés Google, route en 404 avant `handle` (unitaire), `googleNotice` et `googleLead` nuls (P1 identique à avant ; lecture seule, les serveurs e2e ont tous des clés Google factices) ; WhatsApp éteint : `LoginForm` reçoit encadré + bloc Google comme avant ; compte client éteint au retour → P1 (intégration + e2e).
+
+### Revue de code
+Bloquant :
+- (aucun)
+Important :
+- (aucun)
+Mineur :
+- `apps/web/src/auth/google-callback-route.ts` : toute réponse de la route est reconstruite (même un succès) ; sans effet observé (en-têtes et corps gardés, tests de succès verts), noté pour mémoire si Better Auth renvoyait un jour un flux à corps particulier.
+- `pro/connexion/actions.ts` et `connexion/actions.ts` : `resolveBaseURL(...).startsWith("https://")` recopié dans les deux actions (même règle que `agendaViewCookieOptions`) ; une petite fonction commune serait plus nette, sans urgence.
+
+### Tests ajoutés par la QA (commit séparé `e34b0ac`)
+- `google.test.ts`, « seule l'adresse repère exacte est réécrite » : cinq adresses piégées portant le repère sur un autre site (`//exemple.invalid/…`, `/\exemple.invalid/…`, `https://rendo.example@exemple.invalid/…`, `https://rendo.example.exemple.invalid/…`, `https://rendo.example:8443/…`), jamais réécrites.
+
+### Contre-épreuves (mutations jamais committées, `git diff` vide après chacune)
+- Effacement du cookie remis dans `routeAuthRequest` (`Set-Cookie: rdv_google_origin=; …; Max-Age=0`) → 14 échecs (13 intégration, 1 unitaire). Garde de `visit` neutralisée en plus, pour isoler le comportement : le scénario 1 tombe sur `expected '/pro/connexion' to be '/connexion'`.
+- Contrôle `url.origin !== site.origin` retiré (réécriture élargie) → « seule l'adresse repère exacte » échoue (`https://exemple.invalid/…` réécrit en `/connexion?error=x`).
+- Liste fermée élargie (toute valeur non vide = `client`) → 3 échecs (unitaires et « valeurs forgées » en intégration).
+
+### Instabilité (hors périmètre)
+- `connexion-whatsapp-pro.spec.ts:257` (ar, numéro inconnu → P2), projet `webkit-phone-pro-whatsapp` : 1 échec sur la série, puis 1 sur 8 rejoué seul (`--repeat-each=4`). La page reste sur P1 après la saisie du code : c'est le défaut connu **BUG-025** (`signInByWhatsApp`, code tapé avant la prise de focus, l. 88, fiche « à corriger »). La branche ne touche ni ce parcours ni ce test ; pas rejoué sur `develop` (même cause déjà établie par BUG-025).
+
+### Non vérifié
+- **Non vérifié sur appareil** (pas de clés Google réelles) : « précédent » puis rechargement de l'adresse de retour sur le téléphone. Les tests d'intégration (boîte à cookies) et e2e (vrai navigateur, retour sans état revisité) font foi.
+- Vrai compte Google ; lecteur d'écran réel ; relecture native de l'arabe (prévue, décision 55).
+- Recette PO (ligne visible de la page « Confidentialité ») : **requise**, à faire.

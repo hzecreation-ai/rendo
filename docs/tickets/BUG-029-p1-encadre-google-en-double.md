@@ -1,6 +1,6 @@
 # BUG-029 — P1 : l'encadré d'erreur de Google existe dans les deux formulaires (e-mail et WhatsApp)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte (23/12/2026)
 - **Gravité** : mineure (accessibilité et cohérence avec C6 ; seulement avec `PRO_WHATSAPP_LOGIN_VISIBLE` allumé, les clés Google posées, et après un retour de Google en erreur)
 - **Trouvé le** : 23/12/2026, par revue (signalé au chef de projet) ; confirmé par le PO en lecture de code le 23/12/2026
 - **Tickets liés** : 013 (bloc Google de P1), 040-b (deux formulaires de P1), 027-g (même défaut corrigé sur C6 à sa revue + QA), BUG-026 (corrigé dans la même branche)
@@ -51,4 +51,24 @@ Faite le 2026-12-23 avec BUG-026 (même branche), comme C6 (027-g, `headingNotic
 
 Non vérifié sur appareil (pas de clés Google réelles) : le test unitaire et l'e2e font foi.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (23/12/2026)
+
+**Verdict : vert.** Un seul encadré d'erreur de Google sur P1, avec le formulaire d'arrivée, comme C6. Passe commune avec BUG-026 (suite complète et détails dans sa fiche).
+
+### Suite complète
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` verts ; `pnpm test` : 2 771 réussis, 0 échec ; e2e ciblés (dont `connexion-google-origine` `@pro-whatsapp-on` et `pro-connexion`) : 420 réussis, 1 échec hors périmètre (BUG-025, voir fiche BUG-026).
+
+### Critères (partie « Attendu »)
+- Un seul encadré, au-dessus du bouton Google du formulaire d'arrivée (e-mail, ou WhatsApp avec `?moyen=whatsapp`) : ✅ `pro-login-methods.test.tsx` (3/3) + e2e (un seul `role="alert"` dans `main`, placé avant le bouton Google).
+- Pas recopié dans le formulaire caché ; rien après la bascule ; de retour sur l'e-mail, l'encadré du départ : ✅ e2e.
+- Textes inchangés (`proLogin.error.googleCancelled`, `proAccount.deletionInProgress`) : ✅ lecture du diff (même `Message`, mêmes clés).
+- WhatsApp éteint (`LoginForm` seul) : ✅ encadré puis bloc Google dans `emailStepLead`, comme avant ; Google éteint : aucun encadré ni bloc (lecture seule : `googleError` n'est calculé que si Google est disponible ; les serveurs e2e ont tous des clés Google factices).
+
+### Revue de code
+Bloquant : (aucun). Important : (aucun). Mineur : (aucun).
+
+### Contre-épreuve (jamais committée, `git diff` vide après)
+- `leadOf` modifié pour rendre l'encadré dans les deux formulaires → `pro-login-methods.test.tsx` : 2 échecs, `expected 2 to be 1` (arrivée e-mail et WhatsApp).
+
+### Non vérifié
+- **Non vérifié sur appareil** (pas de clés Google réelles) ; lecteur d'écran réel non essayé (annonce unique déduite du DOM : un seul `role="alert"`).
