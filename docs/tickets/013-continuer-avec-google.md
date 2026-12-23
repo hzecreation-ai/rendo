@@ -1,6 +1,6 @@
 # Ticket 013 — « Continuer avec Google » pour le professionnel
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #110 (essai réel CA7 en attente des clés Google du porteur)
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
@@ -181,6 +181,7 @@ Mineur :
 ### Non vérifié
 - **Essai réel avec un vrai compte Google** (CA7) : écran d'autorisation de Google (nom de l'appli affiché, données demandées : nom et adresse seulement), première inscription, retour, refus réel. Attend le projet Google du porteur ; à noter ici après l'essai.
 - **Non vérifié sur appareil** (ordinateur et téléphone Android du porteur), notamment le choix du compte Google déjà présent sur le téléphone, qui fait la promesse « inscription en un clic ».
+- Captures de P1 (fr et ar, téléphone et ordinateur, refus chez Google) **validées par le porteur le 2026-12-23** (« oui à tous »).
 - Relecture native de l'arabe (décision 55).
 
 ### Réserves
