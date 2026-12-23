@@ -15,19 +15,26 @@ import {
   parseClientPhone,
 } from "@rdv/domain";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, getOAuthState } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { phoneNumber } from "better-auth/plugins/phone-number";
+import {
+  type GoogleCredentials,
+  keepsProviderName,
+  rejectUnverifiedOAuthEmail,
+  withoutProviderTokens,
+} from "./google";
+import { PRO_LOGIN_PATH } from "./paths";
 
 /**
  * Connexion (ADR 005 ; ticket 008, CA1) : Better Auth, tables dans notre base (adaptateur Prisma),
  * code à 6 chiffres reçu par e-mail, valable 5 minutes, 3 essais.
  *
- * Aucune route `/api/auth/…` n'est ouverte : l'écran P1 appelle Better Auth depuis ses actions serveur
- * (`auth.api.…`), qui passent par notre limitation de débit. Le ticket 013 (Google) ouvrira la route du retour
- * de Google, en gardant fermées les autres.
+ * Une seule route `/api/auth/…` est ouverte : le retour de Google (ticket 013, `app/api/auth/[...all]/route.ts`),
+ * et seulement quand les clés Google sont posées. Ailleurs, les écrans appellent Better Auth depuis leurs actions
+ * serveur (`auth.api.…`), qui passent par notre limitation de débit.
  */
 
 const DAY_S = 24 * 60 * 60;
@@ -51,6 +58,8 @@ export interface AuthSettings {
   secret: string | undefined;
   /** Envoi du code quand Better Auth le demande lui-même (voir `sendVerificationOTP` ci-dessous). */
   sendLoginCode: (email: string, code: string) => Promise<void>;
+  /** Client Google (ticket 013) : sans lui, aucun fournisseur Google (`isGoogleLoginAvailable`). */
+  google?: GoogleCredentials | null;
 }
 
 /**
@@ -134,6 +143,29 @@ async function syncLinksQuietly(db: DbClient, userId: string): Promise<void> {
   }
 }
 
+/**
+ * Adresse d'arrivée choisie par l'écran qui a lancé la connexion Google (`callbackURL` de l'état signé), pendant le
+ * retour de Google ; `null` hors de ce retour (code e-mail, WhatsApp…). Ne lève jamais d'erreur.
+ */
+async function currentOAuthCallbackURL(): Promise<string | null> {
+  try {
+    return (await getOAuthState())?.callbackURL ?? null;
+  } catch {
+    // Hors d'une requête de Better Auth (aucun état de requête) : pas un retour de Google.
+    return null;
+  }
+}
+
+/**
+ * Données d'un compte à sa création (ticket 013) : adresse remise en forme (ticket 009) ; jamais la photo du profil
+ * Google (le produit ne l'affiche nulle part) ; nom vide si la connexion Google part d'ailleurs que de l'espace du
+ * professionnel (préparation du 027-g : C6 ne garde pas le nom). Hors d'un retour de Google, le nom reste.
+ */
+export function newUserData<T extends object>(user: T, oauthCallbackURL: string | null): T {
+  const data = { ...withNormalizedEmail(user), image: null };
+  return keepsProviderName(oauthCallbackURL) ? data : { ...data, name: "" };
+}
+
 /** Les données d'un compte, avec l'adresse remise en forme (`normalizeEmailAddress`) si elle est donnée. */
 export function withNormalizedEmail<T extends object>(user: T): T {
   const email = (user as { email?: unknown }).email;
@@ -151,6 +183,19 @@ export function createAuth(settings: AuthSettings) {
     secret: settings.secret,
     database: prismaAdapter(settings.db, { provider: "postgresql" }),
     emailAndPassword: { enabled: false },
+    // Ticket 013 (CA1) : Google, portée par défaut de Better Auth (`email profile openid` : nom et adresse, jamais le
+    // numéro). Absent sans les deux clés : bouton caché, route de retour introuvable (CA4). Réglages de liaison par
+    // défaut, à garder (décision de l'architecte du 2026-12-23) : Google hors de `trustedProviders`,
+    // `requireLocalEmailVerified` vrai, `overrideUserInfoOnSignIn` et `updateUserInfoOnLink` faux : la même adresse
+    // prouvée ouvre le même compte, et le nom saisi sur P2 n'est jamais remplacé.
+    socialProviders: settings.google
+      ? { google: { clientId: settings.google.clientId, clientSecret: settings.google.clientSecret } }
+      : {},
+    // Adresse non confirmée par Google : refusée, aucun compte créé ni relié (fiche 013, décision du PO du 2026-12-23).
+    user: { validateUserInfo: (data) => rejectUnverifiedOAuthEmail(data) },
+    // Retour de Google qu'on ne sait rattacher à aucun écran (état perdu ou expiré) : P1 avec le message d'échec,
+    // plutôt que la page d'erreur de Better Auth, fermée (route unique du ticket 013).
+    onAPIError: { errorURL: `${settings.baseURL}${PRO_LOGIN_PATH}` },
     session: { expiresIn: SESSION_EXPIRES_IN_S, updateAge: SESSION_UPDATE_AGE_S },
     // Limitation de débit de Better Auth coupée : la nôtre (base de données, par adresse e-mail et par adresse
     // IP) est appliquée par les actions de P1 (ticket 008, CA6).
@@ -172,7 +217,7 @@ export function createAuth(settings: AuthSettings) {
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => ({ data: withNormalizedEmail(user) }),
+          before: async (user) => ({ data: newUserData(user, await currentOAuthCallbackURL()) }),
           // Ticket 027-a, CA3 : compte créé par un code WhatsApp → ses fiches `Client` lui sont reliées.
           after: async (user) => syncLinksQuietly(settings.db, user.id),
         },
@@ -181,6 +226,11 @@ export function createAuth(settings: AuthSettings) {
           // Numéro prouvé, changé ou retiré : liens remis en accord (fiches de l'ancien numéro détachées).
           after: async (user) => syncLinksQuietly(settings.db, user.id),
         },
+      },
+      // Ticket 013 : jetons de Google jamais gardés, ni à la création ni à la connexion suivante.
+      account: {
+        create: { before: async (account) => ({ data: withoutProviderTokens(account) }) },
+        update: { before: async (account) => ({ data: withoutProviderTokens(account) }) },
       },
       // Ticket 036, CA3 : aucune session pour un compte en cours de suppression, quel que soit le chemin (code
       // e-mail, Google, plus tard WhatsApp). Le crochet passe après la vérification du code : un inconnu qui tape

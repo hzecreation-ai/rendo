@@ -3,5 +3,9 @@
   "sideText": "Créez votre lien, partagez-le, et vos clients réservent.",
   "title": "Votre espace professionnel",
   "intro": "Première visite ou retour\u00A0: le chemin est le même.",
-  "phoneHint": "Un mobile marocain, qui commence par 06 ou 07."
+  "phoneHint": "Un mobile marocain, qui commence par 06 ou 07.",
+  "orEmail": "ou",
+  "error": {
+    "googleCancelled": "La connexion avec Google n'a pas abouti. Réessayez, ou recevez un code par e-mail."
+  }
 }

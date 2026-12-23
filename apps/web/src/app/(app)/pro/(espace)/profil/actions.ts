@@ -1,7 +1,7 @@
 "use server";
 
 import { getDb } from "@rdv/db";
-import { readWaAuthDailyCap } from "@rdv/domain";
+import { type AuthCodeDelivery, readWaAuthDailyCap } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -9,7 +9,8 @@ import { getLocale } from "next-intl/server";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
 import { PRO_AFTER_PROFILE_PATH, PRO_LOGIN_PATH } from "../../../../../auth/paths";
 import { PRO_RETURN_PARAM } from "../../../../../auth/pro-return-path";
-import { getAuth, getEmailSender } from "../../../../../auth/server";
+import { getAuth, getEmailSender, getSessionUser } from "../../../../../auth/server";
+import { checkWhatsAppCodeDelivery } from "../../../../../auth-code/whatsapp-code-delivery-check";
 import { parseEmailProofIntent, runEmailProofStep } from "../../../../../pro-profile/email-proof-flow";
 import { createEmailProofServices } from "../../../../../pro-profile/email-proof-services";
 import { parsePhoneProofIntent, runPhoneProofStep } from "../../../../../pro-profile/phone-proof-flow";
@@ -129,4 +130,17 @@ export async function saveProfileAction(
   );
   if (outcome.kind === "done") redirect(outcome.path);
   return outcome.state;
+}
+
+/**
+ * État de l'envoi du code WhatsApp de P2 (ticket 056, CA1 et CA4), demandé par le second temps de la preuve du numéro
+ * toutes les 3 s pendant 30 s au plus : « numéro sans WhatsApp » ou « envoi impossible » après coup. Même lecture que
+ * C6 et P1 (`checkWhatsAppCodeDelivery`) ; interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` éteint : introuvable ; sans
+ * session : `UNKNOWN`.
+ */
+export async function profilePhoneDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
+  return checkWhatsAppCodeDelivery(deliveryId, {
+    isScreenVisible: isProWhatsAppLoginVisible(),
+    hasSession: async () => (await getSessionUser()) !== null,
+  });
 }

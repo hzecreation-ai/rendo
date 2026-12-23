@@ -155,6 +155,12 @@ export interface WhatsAppCodeFormViewProps {
   idPrefix: string;
   hiddenFields?: Record<string, string>;
   phoneStepFooter?: ReactNode;
+  /**
+   * Ticket 013 : bloc placé au premier temps entre le titre et le champ, **hors** du formulaire du code (le bouton
+   * « Continuer avec Google » de P1 et son séparateur « ou », qui ont leur propre formulaire). Avec lui, le bouton
+   * d'envoi passe à contour : Google reste le seul bouton mis en avant (maquette `p1-connexion-whatsapp.md`).
+   */
+  phoneStepLead?: ReactNode;
   codeStepFooter?: ReactNode;
   codeTitleLevel?: 1 | 2;
   /** Formulaire caché par l'écran (l'autre moyen de C6 est montré) : pas d'annonce « hors ligne » en double. */
@@ -185,6 +191,7 @@ export function WhatsAppCodeFormView({
   idPrefix,
   hiddenFields = {},
   phoneStepFooter = null,
+  phoneStepLead = null,
   codeStepFooter = null,
   codeTitleLevel = 1,
   isHidden = false,
@@ -272,15 +279,20 @@ export function WhatsAppCodeFormView({
     sentTo: `${idPrefix}-sent-to`,
   };
 
-  return (
+  const hiddenInputs = Object.entries(hiddenFields).map(([name, value]) => (
+    <input key={name} type="hidden" name={name} value={value} />
+  ));
+  const offlineMessage = isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>;
+  // Ticket 013 : avec un bloc avant le champ, le titre et ce bloc sont hors du formulaire du code.
+  const hasLead = state.step === "phone" && phoneStepLead !== null;
+
+  const form = (
     <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-      {Object.entries(hiddenFields).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
+      {hiddenInputs}
       {state.step === "phone" ? (
         <>
-          {phoneStepHeading}
-          {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
+          {hasLead ? null : phoneStepHeading}
+          {hasLead ? null : offlineMessage}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
           {phonePrefix ? (
             <FieldFrame id={ids.phone} label={labels.phoneLabel} hint={labels.phoneHint} error={fieldError}>
@@ -345,6 +357,7 @@ export function WhatsAppCodeFormView({
             type="submit"
             name="intent"
             value="send"
+            variant={hasLead ? "secondary" : "primary"}
             isBlock
             isLoading={isSending}
             loadingLabel={labels.sending}
@@ -443,5 +456,15 @@ export function WhatsAppCodeFormView({
         </>
       )}
     </form>
+  );
+
+  if (!hasLead) return form;
+  return (
+    <div className="flex flex-col gap-5">
+      {phoneStepHeading}
+      {offlineMessage}
+      {phoneStepLead}
+      {form}
+    </div>
   );
 }

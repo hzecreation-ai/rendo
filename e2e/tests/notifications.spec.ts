@@ -490,7 +490,16 @@ test("appui sur la notification : P1 mène au rendez-vous, déjà connecté ou a
 
 test("adresse sans compte : P1 garde le retour jusqu'après la connexion", async ({ page }) => {
   await page.goto(`/pro/connexion?retour=${encodeURIComponent(SETTINGS_PATH)}`);
-  await expect(page.locator('input[type="hidden"][name="retour"]')).toHaveValue(SETTINGS_PATH);
+  await expect(page.locator('form:has(#pro-login-email) input[type="hidden"][name="retour"]')).toHaveValue(
+    SETTINGS_PATH,
+  );
+  // Ticket 013 : le bouton « Continuer avec Google » (son propre formulaire) garde aussi le retour.
+  await expect(
+    page
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name: "Continuer avec Google" }) })
+      .locator('input[type="hidden"][name="retour"]'),
+  ).toHaveValue(SETTINGS_PATH);
 });
 
 for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {

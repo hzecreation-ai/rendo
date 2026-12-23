@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   type WhatsAppCodeAction,
+  type WhatsAppCodeDeliveryAction,
   type WhatsAppCodeLabels,
   WhatsAppCodeForm,
 } from "../../../../../../auth-code/whatsapp-code-form";
@@ -44,6 +45,7 @@ export function WhatsAppLoginPanel({
   changeHref,
   keepHref,
   action,
+  checkDelivery,
 }: {
   labels: WhatsAppLoginLabels;
   formLabels: WhatsAppCodeLabels;
@@ -54,6 +56,8 @@ export function WhatsAppLoginPanel({
   changeHref: string;
   keepHref: string;
   action: WhatsAppCodeAction;
+  /** Action qui rend l'état de l'envoi du code (ticket 056, CA2) : « numéro sans WhatsApp » après coup. */
+  checkDelivery?: WhatsAppCodeDeliveryAction;
 }) {
   const [isChanging, setIsChanging] = useState(initialChanging);
   const [toggleCount, setToggleCount] = useState(0);
@@ -106,6 +110,7 @@ export function WhatsAppLoginPanel({
   return (
     <WhatsAppCodeForm
       action={action}
+      checkDelivery={checkDelivery}
       labels={formLabels}
       idPrefix={ID_PREFIX}
       initialPhone=""

@@ -1,7 +1,7 @@
 "use server";
 
 import { clearDeclaredPhone, getDb } from "@rdv/db";
-import { CLIENT_PHONE_INPUT_MAX_LENGTH, readWaAuthDailyCap } from "@rdv/domain";
+import { type AuthCodeDelivery, CLIENT_PHONE_INPUT_MAX_LENGTH, readWaAuthDailyCap } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -14,7 +14,8 @@ import {
   sanitizeWhatsAppCodeState,
 } from "../../../../../../auth-code/whatsapp-code-flow";
 import { PRO_SETTINGS_AFTER_WHATSAPP_PATH } from "../../../../../../auth/paths";
-import { getAuth } from "../../../../../../auth/server";
+import { getAuth, getSessionUser } from "../../../../../../auth/server";
+import { checkWhatsAppCodeDelivery } from "../../../../../../auth-code/whatsapp-code-delivery-check";
 import { runWhatsAppLoginStep } from "../../../../../../pro-settings/whatsapp-login-flow";
 import { clientIpFrom } from "../../../../../../server/client-ip";
 import { isProWhatsAppLoginVisible } from "../../../../../../server/feature-flags";
@@ -79,4 +80,17 @@ export async function changeProPhoneAction(
     redirect(PRO_SETTINGS_AFTER_WHATSAPP_PATH);
   }
   return outcome.state;
+}
+
+/**
+ * État de l'envoi du code reçu sur le nouveau numéro (ticket 056, CA2 et CA4), demandé par le second temps du
+ * sous-écran « Connexion par WhatsApp » toutes les 3 s pendant 30 s au plus. Même lecture que C6 et P1
+ * (`checkWhatsAppCodeDelivery`) ; interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` éteint : introuvable ; sans session :
+ * `UNKNOWN`. Ne change rien au numéro du compte.
+ */
+export async function changeProPhoneDeliveryAction(deliveryId: string): Promise<AuthCodeDelivery> {
+  return checkWhatsAppCodeDelivery(deliveryId, {
+    isScreenVisible: isProWhatsAppLoginVisible(),
+    hasSession: async () => (await getSessionUser()) !== null,
+  });
 }
