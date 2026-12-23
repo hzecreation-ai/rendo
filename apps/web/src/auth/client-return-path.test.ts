@@ -87,13 +87,23 @@ describe("« Continuer avec Google » sur C6 (ticket 027-g, CA4)", () => {
     });
   });
 
-  it.each(["/pro", "/pro/agenda", "https://exemple.com/mes-rendez-vous", "//exemple.com"])(
-    "jamais ailleurs, même demandé (%s) : C7",
-    (returnPath) => {
-      expect(clientGoogleSignInTarget(returnPath)).toEqual({
-        callbackURL: "/mes-rendez-vous",
-        errorCallbackURL: "/connexion",
-      });
-    },
-  );
+  it.each([
+    "/pro",
+    "/pro/agenda",
+    "https://exemple.com/mes-rendez-vous",
+    "//exemple.com",
+    // Revue + QA du 027-g : autres formes de redirection ouverte.
+    "/\\exemple.com/mes-rendez-vous",
+    "javascript:alert(1)",
+    "/mes-rendez-vous/../pro",
+    "/mes-rendez-vous/%2e%2e/pro",
+    "/mes-rendez-vousX",
+    "/mes-rendez-vous\n/pro",
+    "",
+  ])("jamais ailleurs, même demandé (%s) : C7", (returnPath) => {
+    expect(clientGoogleSignInTarget(returnPath)).toEqual({
+      callbackURL: "/mes-rendez-vous",
+      errorCallbackURL: "/connexion",
+    });
+  });
 });
