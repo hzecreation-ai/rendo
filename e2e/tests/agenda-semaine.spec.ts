@@ -51,12 +51,21 @@ function dayStart(offset: number): Date {
   return new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS + offset * DAY_MS);
 }
 
-/** Décalage (en jours, depuis aujourd'hui) du lundi de la semaine prochaine. */
-const NEXT_MONDAY = 7 - ((dayStart(0).getUTCDay() + 6) % 7);
+/**
+ * Minuit du lundi de la semaine prochaine, figé au chargement du fichier, et au moins deux jours plus tard (sinon la
+ * semaine d'après). BUG-023 : l'ancien décalage en jours, figé au chargement mais ajouté à un « aujourd'hui »
+ * recalculé à chaque appel, glissait d'un jour quand minuit passait entre le chargement du fichier et un test (lundi
+ * devenait mardi) ; et un dimanche soir, le lundi « suivant » devenait aujourd'hui. La semaine `wk(…, 0)` reste ainsi
+ * une semaine à venir, jamais celle d'aujourd'hui.
+ */
+const FIRST_MONDAY_MS = (() => {
+  const offset = 7 - ((dayStart(0).getUTCDay() + 6) % 7);
+  return dayStart(offset < 2 ? offset + 7 : offset).getTime();
+})();
 
-/** Instant du jour `weekday` (0 = lundi) de la semaine qui commence `NEXT_MONDAY + 7 × week` jours plus tard. */
+/** Instant du jour `weekday` (0 = lundi) de la semaine qui commence `7 × week` jours après `FIRST_MONDAY_MS`. */
 function wk(weekday: number, hour: number, minute = 0, week = 0): Date {
-  return new Date(dayStart(NEXT_MONDAY + 7 * week + weekday).getTime() + (hour * 60 + minute) * 60_000);
+  return new Date(FIRST_MONDAY_MS + (7 * week + weekday) * DAY_MS + (hour * 60 + minute) * 60_000);
 }
 
 const isoOf = (date: Date) => date.toISOString().slice(0, 10);
