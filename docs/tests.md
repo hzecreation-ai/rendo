@@ -1440,7 +1440,21 @@ Refonte sans changement visible : `auth-code/email-code-form.tsx` sert à C6 (en
 
 Non couvert : appareil réel ; captures WebKit ; double appui de C6 testé par `dblclick` seulement (ne prouve pas la garde, voir fiche 055).
 
-### 7.57 « Continuer avec Google » sur P1 (ticket 013) — décisions 17.7, 34, 56 ; ADR 005, complément 2 ; décision de l'architecte du 2026-12-23 (fiches 013 et 027-g) ; maquette `p1-connexion.md`
+### 7.57 Encadré `Message` lisible à 320 px et police à 200 % (BUG-021)
+Règle du designer du 2026-12-19 (`elements-de-base.md`, partie 4) : blancs plafonnés en px, icône au-dessus du texte sous 15 rem (`@container/message`). Aide de mesure : `e2e/tests/support/message-layout.ts` (mots coupés par `Range`, colonne ≥ mot le plus long, place de l'icône, marges). Commande : `E2E_PORT=… pnpm --filter @rdv/e2e test:e2e numero-sans-whatsapp compte-client-email preuve-du-numero reglages-whatsapp pro-connexion --grep BUG-021`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TB021-01 | 320 px, 200 %, fr et ar | aucun mot coupé, colonne ≥ mot le plus long, icône au-dessus au début de la ligne (à droite en arabe), marges de l'écran 20 px (C6, P1) / 16 px (P2, P9), aucun défilement de côté : C6 4g, C6 hors ligne, C6 envoi suspendu, P1 hors ligne, P2 et P9 codes suspendus | e2e 4 projets |
+| TB021-02 | police normale, 320 et 360 px | icône à côté, marges 20/16 px, marges intérieures 14 px, écart 10 px | e2e 4 projets |
+| TB021-03 | police normale, 360, 412 et 1 280 px, comparaison à `develop` | géométrie de chaque élément de l'encadré et capture de l'encadré identiques sur C6, P2, P9 et P5 « hors ligne » (hors heure affichée) ; seul écart : P5 « période non chargée » prend toute la largeur (`w-full` voulu par la règle) au lieu de la largeur de son texte | comparaison outillée (QA, spec jetable, Chromium téléphone et ordinateur, 72 cas) |
+| TB021-04 | usages de `Message` | aucun dans un parent qui le rétrécit (`items-start`, `w-fit`, ligne `flex`) hormis l'agenda, enveloppé en `w-full` ; aucune requête de conteneur sans nom dans le contenu d'un encadré | relecture (QA) |
+
+Contre-épreuve (QA BUG-021) : ancien `message.tsx` remis, marges des écrans gardées → 12 tests à 200 % rouges (« icône beside », « colonne de 170,5 px < demanderons »), 8 en police normale verts ; annulé.
+
+Non couvert : appareil réel (police du téléphone au maximum) ; WebKit pour la comparaison à `develop` ; écrans hors e2e à 200 % (P6, P7/P8, C1 à C4, P11) : relus seulement.
+
+### 7.58 « Continuer avec Google » sur P1 (ticket 013) — décisions 17.7, 34, 56 ; ADR 005, complément 2 ; décision de l'architecte du 2026-12-23 (fiches 013 et 027-g) ; maquette `p1-connexion.md`
 Tout se teste **sans les clés du porteur** : clés factices (`test-client-id` en intégration, `e2e-not-a-real-client` sur tous les serveurs e2e), point d'échange des jetons de Google remplacé en intégration, page de Google interceptée (`page.route`) en e2e. Commandes : `pnpm --filter @rdv/web test google pro-return-path security-headers` ; e2e `connexion-google pro-connexion notifications` (après `pnpm --filter @rdv/web build:e2e`).
 
 | Id | Cas | Attendu | Test |

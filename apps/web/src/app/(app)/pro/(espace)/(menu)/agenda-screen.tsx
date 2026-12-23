@@ -509,7 +509,11 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
 
       {contentKind === "failed" ? (
         <div className="flex flex-col items-start gap-3">
-          <Message variant="error">{t("periodLoadFailed")}</Message>
+          {/* BUG-021 : `Message` est un conteneur de requête (inline-size) ; dans cette colonne `items-start`
+              il serait réduit à ses marges sans cette pleine largeur. */}
+          <div className="w-full">
+            <Message variant="error">{t("periodLoadFailed")}</Message>
+          </div>
           <Button variant="secondary" onClick={() => navigate(shownRef.current, null)}>
             {tCommon("retry")}
           </Button>

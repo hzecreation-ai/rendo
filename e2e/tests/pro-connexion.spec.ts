@@ -11,6 +11,7 @@ import {
   uniqueEmail,
   useOwnClientIp,
 } from "./helpers/pro-login";
+import { enlargeFont, messageLayout, narrowProblems } from "./support/message-layout";
 
 // Ticket 008 : écran P1, connexion et inscription du professionnel par code e-mail (fr et ar).
 // Le code est lu dans le dépôt du faux service d'e-mail (aucun e-mail ne part).
@@ -524,3 +525,32 @@ async function brokenWordsInHeading(page: Page): Promise<string[]> {
     return broken;
   });
 }
+
+// BUG-021 (règle du designer du 19/12/2026) : P1 affiche ses encadrés dans un bloc aux marges plafonnées en px ; à 320
+// px avec la police à 200 %, l'encadré « hors ligne » garde chaque mot sur une seule ligne, icône au-dessus.
+test.describe("BUG-021 : encadré « hors ligne » de P1 sur petit écran", () => {
+  const OFFLINE = {
+    fr: "Vous semblez hors ligne. Vérifiez votre connexion, puis réessayez.",
+    ar: "يبدو أنكم غير متصلين بالإنترنت. تحققوا من الاتصال ثم أعيدوا المحاولة.",
+  } as const;
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale}, 320 px à 200 % : aucun mot coupé, marges de 20 px`, async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      if (locale === "ar") await context.addCookies([{ name: "NEXT_LOCALE", value: "ar", url: baseURL! }]);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(LOGIN_PATH);
+      await enlargeFont(page);
+      const box = page.locator("main").getByRole("status").filter({ hasText: OFFLINE[locale] });
+      await context.setOffline(true);
+      await expect(box).toBeVisible();
+      const layout = await messageLayout(box);
+      expect(narrowProblems(layout)).toEqual([]);
+      expect(Math.round(layout.marginStart)).toBe(20);
+      await context.setOffline(false);
+    });
+  }
+});

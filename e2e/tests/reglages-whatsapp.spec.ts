@@ -8,7 +8,9 @@ import {
   runSql,
   uniqueMobile,
 } from "./helpers/database";
+import { fillCodesCap } from "./helpers/codes-cap";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
+import { enlargeFont, messageLayout, narrowProblems, normalProblems } from "./support/message-layout";
 
 // Ticket 040-c : sous-écran « Connexion par WhatsApp » des Réglages (maquette p9-connexion-whatsapp.md, décision 54) :
 // numéro actuel en entier, « Changer de numéro » avec un code reçu sur le nouveau numéro, retour à P9 avec le message
@@ -276,4 +278,40 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
     await expect(page.getByRole("heading", { level: 2, name: TEXT.ar.codeTitle })).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
+});
+
+// BUG-021 (règle du designer du 19/12/2026) : encadré « codes suspendus » de P9 (plafond général atteint, quatrième
+// serveur). À 320 px avec la police à 200 %, aucun mot coupé ; avec la police normale, disposition inchangée.
+test.describe("BUG-021 : encadré « codes suspendus » de P9 sur petit écran @pro-codes-paused", () => {
+  const CODES_PAUSED = {
+    fr: "L'envoi des codes WhatsApp est suspendu pour le moment. Réessayez un peu plus tard.",
+    ar: "إرسال رموز واتساب متوقف حاليًا. أعيدوا المحاولة لاحقًا.",
+  } as const;
+
+  for (const locale of ["fr", "ar"] as const) {
+    for (const [width, isLarge] of [
+      [320, true],
+      [360, false],
+    ] as const) {
+      test(`${locale}, ${width} px, police ${isLarge ? "à 200 %" : "normale"}`, async ({ page, baseURL }) => {
+        fillCodesCap();
+        await page.setViewportSize({ width, height: 740 });
+        await openAs(page, { locale, baseURL, path: WHATSAPP_PATH });
+        if (isLarge) await enlargeFont(page);
+        await openChange(page, locale);
+        await ui.newPhone(page, locale).fill(typed(uniqueMobile()));
+        await ui.send(page, locale).click();
+        const box = page.locator("main").getByRole("alert").filter({ hasText: CODES_PAUSED[locale] });
+        await expect(box).toBeVisible();
+        const layout = await messageLayout(box);
+        if (isLarge) {
+          expect(narrowProblems(layout)).toEqual([]);
+          expect(Math.round(layout.marginStart)).toBe(16);
+          expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+        } else {
+          expect(normalProblems(layout, 16)).toEqual([]);
+        }
+      });
+    }
+  }
 });
