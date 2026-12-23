@@ -8,6 +8,7 @@ import { createAttachProvenEmailServices } from "./attach-proven-email-services"
 import { type Auth, DELETION_IN_PROGRESS_CODE, createAuth, issuePhoneLoginCode } from "./auth";
 import { GOOGLE_EMAIL_UNVERIFIED_CODE } from "./google";
 import { startGoogleSignIn } from "./google-sign-in";
+import { clientGoogleSignInTarget } from "./client-return-path";
 import { proGoogleSignInTarget } from "./pro-return-path";
 
 // Ticket 013 : connexion Google avec Better Auth 1.7.30, sur une base jetable, **sans aucun appel à Google**
@@ -144,6 +145,39 @@ async function userCount(email: string): Promise<number> {
   return db.user.count({ where: { email: email.toLowerCase() } });
 }
 
+/**
+ * Compte né par un code WhatsApp, puis adresse ajoutée et prouvée par un code e-mail (`attachProvenEmail`, ticket
+ * 027-e ; P2 du 040-b). Rend l'identifiant du compte, son numéro et son adresse.
+ */
+async function accountWithPhoneThenEmail(): Promise<{ userId: string; phone: string; email: string }> {
+  const phone = uniquePhone();
+  const phoneCode = await issuePhoneLoginCode(auth, phone);
+  const { headers, response } = await auth.api.verifyPhoneNumber({
+    body: { phoneNumber: phone, code: phoneCode },
+    headers: new Headers(),
+    returnHeaders: true,
+  });
+  const userId = response.user?.id ?? "";
+  const requestHeaders = new Headers({ cookie: cookiesOf(headers) });
+  const email = uniqueEmail();
+  const emailSender = new FakeEmailSender({ log: () => {} });
+  const services = createAttachProvenEmailServices({
+    auth,
+    db,
+    emailSender,
+    locale: "fr",
+    requestHeaders,
+    rateLimitHashKey: "test-rate-limit-key",
+  });
+  const clientIp = randomUUID();
+  await attachProvenEmail({ step: "send", email, clientIp }, services);
+  const emailCode = emailSender.lastMessageTo(email)?.subject.match(/\d{6}/)?.[0] ?? "";
+  expect((await attachProvenEmail({ step: "verify", email, code: emailCode, clientIp }, services)).ok).toBe(
+    true,
+  );
+  return { userId, phone, email };
+}
+
 describe("« Continuer avec Google » (Better Auth, base réelle, Google simulé)", () => {
   it("le clic mène à Google : client factice, adresse de retour unique, portée nom et adresse, état", async () => {
     const url = new URL(await startGoogleSignIn(auth, proGoogleSignInTarget(null)));
@@ -233,31 +267,7 @@ describe("« Continuer avec Google » (Better Auth, base réelle, Google simulé
   });
 
   it("recette du 040-b : compte né par WhatsApp, adresse prouvée sur P2 : Google ouvre ce compte", async () => {
-    const phone = uniquePhone();
-    const phoneCode = await issuePhoneLoginCode(auth, phone);
-    const { headers, response } = await auth.api.verifyPhoneNumber({
-      body: { phoneNumber: phone, code: phoneCode },
-      headers: new Headers(),
-      returnHeaders: true,
-    });
-    const userId = response.user?.id ?? "";
-    const requestHeaders = new Headers({ cookie: cookiesOf(headers) });
-    const email = uniqueEmail();
-    const emailSender = new FakeEmailSender({ log: () => {} });
-    const services = createAttachProvenEmailServices({
-      auth,
-      db,
-      emailSender,
-      locale: "fr",
-      requestHeaders,
-      rateLimitHashKey: "test-rate-limit-key",
-    });
-    const clientIp = randomUUID();
-    await attachProvenEmail({ step: "send", email, clientIp }, services);
-    const emailCode = emailSender.lastMessageTo(email)?.subject.match(/\d{6}/)?.[0] ?? "";
-    expect((await attachProvenEmail({ step: "verify", email, code: emailCode, clientIp }, services)).ok).toBe(
-      true,
-    );
+    const { userId, phone, email } = await accountWithPhoneThenEmail();
 
     const result = await continueWithGoogle({ email });
     expect(result.location).toBe("/pro");
@@ -345,5 +355,151 @@ describe("« Continuer avec Google » (Better Auth, base réelle, Google simulé
     const result = await continueWithGoogle({ email });
     expect(failureOf(result.location)).toEqual({ path: "/pro/connexion", error: DELETION_IN_PROGRESS_CODE });
     expect(await db.session.count({ where: { userId: pro.userId } })).toBe(0);
+  });
+});
+
+describe("« Continuer avec Google » sur C6 (ticket 027-g ; base réelle, Google simulé)", () => {
+  const C6 = clientGoogleSignInTarget(null);
+  const C4 = "/mes-rendez-vous/0b8f1c2e-1111-4222-8333-944455556666";
+
+  async function googleAccountsOf(userId: string) {
+    return db.account.findMany({ where: { userId, providerId: "google" } });
+  }
+
+  it("CA4, question 5 : nouveau compte, arrivée sur C7, ni nom, ni photo, ni jetons ; session ouverte", async () => {
+    const email = uniqueEmail("client");
+    const result = await continueWithGoogle(
+      { email, name: "Nom chez Google", picture: "https://lh3.googleusercontent.example/p" },
+      { target: C6 },
+    );
+    expect(result.status).toBe(302);
+    expect(result.location).toBe("/mes-rendez-vous");
+    expect(result.sessionCookie).toContain("session_token=");
+    const user = await db.user.findUniqueOrThrow({ where: { email }, include: { accounts: true } });
+    expect(user).toMatchObject({ name: "", image: null, emailVerified: true, phoneNumber: null });
+    expect(user.accounts).toHaveLength(1);
+    expect(user.accounts[0]).toMatchObject({
+      providerId: "google",
+      accessToken: null,
+      refreshToken: null,
+      idToken: null,
+    });
+    expect(await db.professional.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  it("CA4 : page du client demandée (`?retour=`) : arrivée sur elle", async () => {
+    const result = await continueWithGoogle(
+      { email: uniqueEmail("client") },
+      { target: clientGoogleSignInTarget(C4) },
+    );
+    expect(result.location).toBe(C4);
+  });
+
+  it("CA5 : compte client créé par code e-mail, adresse renvoyée en majuscules : ce compte, une ligne Account", async () => {
+    const email = uniqueEmail("client");
+    const code = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    const signedIn = await auth.api.signInEmailOTP({ body: { email, otp: code } });
+
+    const result = await continueWithGoogle(
+      { email: email.toUpperCase(), name: "Nom chez Google" },
+      { target: C6 },
+    );
+    expect(result.location).toBe("/mes-rendez-vous");
+    expect(await userCount(email)).toBe(1);
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    expect(user.id).toBe(signedIn.user.id);
+    // Liaison à un compte existant : le nom n'est pas remplacé (`updateUserInfoOnLink` faux).
+    expect(user.name).toBe(signedIn.user.name);
+    expect(user.name).not.toBe("Nom chez Google");
+    const google = await googleAccountsOf(user.id);
+    expect(google).toHaveLength(1);
+    expect(google[0]).toMatchObject({ accessToken: null, refreshToken: null, idToken: null });
+  });
+
+  it("CA5 : compte client créé par WhatsApp puis adresse ajoutée (027-e) : ce compte, son numéro gardé", async () => {
+    const { userId, phone, email } = await accountWithPhoneThenEmail();
+    const result = await continueWithGoogle({ email }, { target: C6 });
+    expect(result.location).toBe("/mes-rendez-vous");
+    expect(await db.user.count({ where: { OR: [{ email }, { phoneNumber: phone }] } })).toBe(1);
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    expect(user.id).toBe(userId);
+    expect(user.phoneNumber).toBe(phone);
+    expect(await googleAccountsOf(userId)).toHaveLength(1);
+  });
+
+  it("CA5, question 1 : compte professionnel ouvert par Google sur P1 : même compte ; l'arrivée suit l'écran", async () => {
+    const email = uniqueEmail();
+    const sub = `google-${randomUUID()}`;
+    const fromP1 = await continueWithGoogle({ email, sub, name: "Nadia Tazi" });
+    expect(fromP1.location).toBe("/pro");
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    await db.professional.create({
+      data: { userId: user.id, displayName: "Nadia Tazi", profession: "Coach", slug: `test-${randomUUID()}` },
+    });
+
+    const fromC6 = await continueWithGoogle({ email, sub }, { target: C6 });
+    expect(fromC6.location).toBe("/mes-rendez-vous");
+    const again = await continueWithGoogle({ email, sub });
+    expect(again.location).toBe("/pro");
+    expect(await userCount(email)).toBe(1);
+    expect(await googleAccountsOf(user.id)).toHaveLength(1);
+    expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).name).toBe("Nadia Tazi");
+  });
+
+  it("CA5 : compte professionnel existant (adresse prouvée par code), entré depuis C6 : même compte, sur C7", async () => {
+    const pro = await createTestProfessional(db);
+    await db.user.update({ where: { id: pro.userId }, data: { emailVerified: true } });
+    const { email, name } = await db.user.findUniqueOrThrow({ where: { id: pro.userId } });
+    const result = await continueWithGoogle({ email, name: "Nom chez Google" }, { target: C6 });
+    expect(result.location).toBe("/mes-rendez-vous");
+    expect(await userCount(email)).toBe(1);
+    expect((await db.user.findUniqueOrThrow({ where: { id: pro.userId } })).name).toBe(name);
+  });
+
+  it("CA6 : adresse non confirmée par Google : refusée, retour sur C6 avec l'erreur, aucun compte", async () => {
+    const email = uniqueEmail("client");
+    const result = await continueWithGoogle({ email, email_verified: false }, { target: C6 });
+    expect(failureOf(result.location)).toEqual({ path: "/connexion", error: GOOGLE_EMAIL_UNVERIFIED_CODE });
+    expect(result.sessionCookie).not.toContain("session_token=");
+    expect(await userCount(email)).toBe(0);
+  });
+
+  it("CA6 : adresse non confirmée, compte client existant de cette adresse : ni liaison ni session", async () => {
+    const email = uniqueEmail("client");
+    const code = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    const signedIn = await auth.api.signInEmailOTP({ body: { email, otp: code } });
+    await db.session.deleteMany({ where: { userId: signedIn.user.id } });
+
+    const result = await continueWithGoogle({ email, email_verified: false }, { target: C6 });
+    // Better Auth refuse la liaison avant notre crochet (qui ne sert qu'à la création) : `account_not_linked`, que
+    // l'écran montre comme « la connexion avec Google n'a pas abouti » (jamais le code brut). Rien n'est relié.
+    expect(failureOf(result.location)).toEqual({ path: "/connexion", error: "account_not_linked" });
+    expect(await googleAccountsOf(signedIn.user.id)).toHaveLength(0);
+    expect(await db.session.count({ where: { userId: signedIn.user.id } })).toBe(0);
+  });
+
+  it("CA7 : aucune fiche Client reliée par l'adresse ; le compte reste sans numéro", async () => {
+    const pro = await createTestProfessional(db);
+    const fiche = await db.client.create({
+      data: { professionalId: pro.id, displayName: "Salma", phoneE164: uniquePhone() },
+    });
+    const email = uniqueEmail("client");
+    await continueWithGoogle({ email }, { target: C6 });
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    expect(user.phoneNumber).toBeNull();
+    expect(await db.client.count({ where: { userId: user.id } })).toBe(0);
+    expect((await db.client.findUniqueOrThrow({ where: { id: fiche.id } })).userId).toBeNull();
+  });
+
+  it("CA8 : refus ou annulation chez Google : retour sur C6 avec l'erreur, retour gardé, rien de créé", async () => {
+    const email = uniqueEmail("client");
+    const refused = await continueWithGoogle({ email }, { target: C6, googleError: "access_denied" });
+    expect(refused.location).toBe("/connexion?error=access_denied");
+    const withReturn = await continueWithGoogle(
+      { email },
+      { target: clientGoogleSignInTarget(C4), googleError: "access_denied" },
+    );
+    expect(withReturn.location).toBe(`/connexion?retour=${encodeURIComponent(C4)}&error=access_denied`);
+    expect(await userCount(email)).toBe(0);
   });
 });

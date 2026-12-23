@@ -1,6 +1,6 @@
 # Maquette — C6 Compte client : connexion ou création (tickets 027-a et 027-d)
 
-*Version 3 du 2026-12-23, rédigée par le designer. Statut : parties 1 à 11 **validées par le porteur le 2026-12-19 (décision 54)** ; **partie 12 (bloc « Continuer avec Google », décision 56, ticket 027-g) à valider par le porteur**, planche parties 6 et 7. Textes exacts : **fiches 027-a, 027-d et 027-g** (elles font foi) ; l'arabe est à faire relire par un locuteur natif (décision 55).*
+*Version 3 du 2026-12-23, rédigée par le designer. Statut : parties 1 à 11 **validées par le porteur le 2026-12-19 (décision 54)** ; **partie 12 (bloc « Continuer avec Google », décision 56, ticket 027-g) validée par le porteur le 2026-12-23**, planche parties 6 et 7. Textes exacts : **fiches 027-a, 027-d et 027-g** (elles font foi) ; l'arabe est à faire relire par un locuteur natif (décision 55).*
 *Planche : `c6-compte-client.html`. Sources : tickets 027 (fiche parent), 027-a (CA1 à CA8, décisions de l'architecte), 027-d (CA1, CA2, CA7) ; décisions 17.7, 25, 26, 33, 34, 35 ; avis du PO `docs/revues/2026-12-15-decision-34-identifiants-po.md` (R0, R9, R11, R12) ; `architecture.md` 7.1 (C6) ; ADR 005, 007 ; `themes.md` partie 5 ; `principes.md` 1, 3, 4, 5, 7 ; maquettes P1 (même mécanique de code) et C2 (règle du numéro du client).*
 
 ---
@@ -129,7 +129,7 @@ Pas de point d'exclamation ; vouvoiement ; espaces insécables selon `principes.
 - Texte exact imposé par Meta pour le modèle d'authentification, en français et en arabe.
 - Textes arabes non relus par un locuteur natif.
 
-## 12. Bloc « Continuer avec Google » (version 3, décision 56, ticket 027-g) — à valider
+## 12. Bloc « Continuer avec Google » (version 3, décision 56, ticket 027-g) — validée le 2026-12-23
 Planche : parties 6 (écrans entiers) et 7 (états). Les parties 1 à 5 restent l'écran **sans** Google (clés absentes ou `CLIENT_ACCOUNT_VISIBLE` éteint, CA2 du 027-g).
 
 ### 12.1 Problème
@@ -157,7 +157,7 @@ Le porteur veut que le client puisse aussi entrer avec Google (décision 56). Ma
 | Arrivée, WhatsApp + Google | Formulaire WhatsApp, lien e-mail, « ou », bouton Google, aide | 6a, 6c (ar), 6d (ordinateur) |
 | Formulaire e-mail affiché | Bloc Google à la même place, sans son aide | 6b |
 | Second temps (code) | Pas de bloc Google | 7f |
-| Appui sur Google | « Connexion… » (`authCode.signingIn`), rond qui tourne à la place du « G », `aria-busy`, second appui sans effet | 7a |
+| Appui sur Google | Libellé inchangé « Continuer avec Google » (`authGoogle.continue`), rond qui tourne à la place du « G », `aria-busy`, second appui sans effet : même comportement que P1 (013) ; la planche 7a, qui montre « Connexion… », n'est plus suivie sur ce point (PO, 2026-12-23) | 7a |
 | Refus, annulation, erreur au retour, navigateur intégré refusé | Retour sur C6, encadré `role="alert"` `clientLogin.error.googleCancelled` sous la phrase d'intro, formulaire WhatsApp prêt | 7b, 7e (ar) |
 | Adresse Google non confirmée | Encadré `clientLogin.error.googleUnverified`, même place ; rien de créé | 7c |
 | Hors ligne | Encadré `common.offline` (comme 4i) ; rien ne part | 7d |
@@ -178,14 +178,14 @@ Le porteur veut que le client puisse aussi entrer avec Google (décision 56). Ma
 2. Bascule vers l'e-mail : le bloc Google reste, à la même place ; `clientLogin.googleHint` n'est plus affiché et `aria-describedby` ne pointe plus vers lui ; retour vers WhatsApp : l'aide revient.
 3. Second temps (code) : aucun bouton Google dans la page.
 4. Bouton Google : fond `#FFFFFF`, bord 1 px `#747775`, texte `#1F1F1F`, logo officiel du kit Google en `aria-hidden`, hauteur ≥ 48 px, même largeur que le bouton plein ; aucune variable de couleur de Rendo sur le fond, le bord ou le texte.
-5. Pendant l'appui : `authCode.signingIn`, `aria-busy="true"`, un seul départ vers Google sur double appui (test).
+5. Pendant l'appui : libellé `authGoogle.continue` gardé, rond qui tourne à la place du « G », `aria-busy="true"`, un seul départ vers Google sur double appui (test) ; comme P1.
 6. Hors ligne : `common.offline` affiché, aucune navigation vers Google.
 7. Retour avec erreur : encadré `role="alert"` au-dessus du formulaire WhatsApp, avec le texte de la fiche 027-g selon le cas ; saisie du numéro gardée si elle existait.
 8. À 320 px et police 200 %, `fr` et `ar` : aucun défilement horizontal, libellé entier (sur deux lignes au besoin), « Google » jamais coupé, logo non déformé.
 9. axe : aucune violation critique ou sérieuse avec le bloc, `fr` et `ar`, téléphone et ordinateur.
 
 ### 12.7 Textes
-Ceux de la fiche 027-g (qui fait foi) : `authGoogle.continue`, `clientLogin.or`, `clientLogin.googleHint`, `clientLogin.error.googleCancelled`, `clientLogin.error.googleUnverified` ; repris : `authCode.signingIn`, `common.offline`. Aucun texte nouveau.
+Ceux de la fiche 027-g (qui fait foi) : `authGoogle.continue`, `clientLogin.or`, `clientLogin.googleHint`, `clientLogin.error.googleCancelled`, `clientLogin.error.googleUnverified` ; repris : `common.offline`. Aucun texte nouveau.
 
 ### 12.8 Points pour l'équipe
 - **PO** : `googleHint` masqué quand le formulaire e-mail est affiché (choix du designer, accepté d'avance par le PO dans la fiche 027-g, question 2) ; à reporter dans le CA1 du 027-g.
@@ -196,3 +196,5 @@ Ceux de la fiche 027-g (qui fait foi) : `authGoogle.continue`, `clientLogin.or`,
 - 2026-12-19 — création (designer), étape 9.
 - 2026-12-19 — version 2 (designer) : textes de la partie 9 alignés sur les fiches 027-a et 027-d (jeu commun `authCode.*`, titre d'onglet, phrase d'intro, aide du numéro) ; sur la planche, boutons « Recevoir un code… » et « Trop de codes demandés. Réessayez un peu plus tard. » (plus de délai promis).
 - 2026-12-23 — version 3 (designer) : bloc « Continuer avec Google » (décision 56, ticket 027-g), partie 12 ; planche parties 6 et 7. À valider par le porteur.
+- 2026-12-23 — partie 12 validée par le porteur (« oui à tous ») : bloc sous WhatsApp, WhatsApp seul bouton plein ; aide Google masquée avec le formulaire e-mail ; pas de bloc Google sur la saisie du code ; message « Ce numéro a déjà son compte ».
+- 2026-12-23 — recette PO du 027-g : pendant l'appui, le bouton Google garde « Continuer avec Google » avec le rond qui tourne (composant commun avec P1, ticket 013) au lieu de « Connexion… » (`authCode.signingIn`) ; parties 12.4, 12.6 (point 5) et 12.7 corrigées. La planche 7a n'est pas redessinée. Pas de nouvelle validation du porteur : l'écran affiché est celui de P1, déjà validé.

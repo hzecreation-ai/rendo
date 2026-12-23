@@ -3,6 +3,7 @@
   "title": "Confidentialité",
   "updatedAt": "Mise à jour le {date}.",
   "updatedOn": "19 décembre 2026",
+  "updatedOnWithClientAccount": "23 décembre 2026",
   "intro": "Cette page dit quelles données Rendo garde, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer.",
   "backToSettings": "Retour aux réglages",
   "toc": {
@@ -35,6 +36,7 @@
         "3": "Votre réponse au rappel, et si nos messages WhatsApp ont été envoyés, reçus ou lus. «\u00A0Lu\u00A0» dépend de votre réglage de confirmation de lecture dans WhatsApp.",
         "4": "Le fuseau horaire de votre téléphone. Il n'est jamais affiché.",
         "5": "Si vous écrivez au numéro WhatsApp de Rendo\u00A0: l'heure de votre message, jamais son texte.",
+        "account": "Si vous créez un compte\u00A0: votre numéro WhatsApp ou votre adresse e-mail, ou les deux, pour vous connecter. Avec Google, nous ne gardons pas le nom de votre compte Google.",
         "required": "Le nom et le numéro sont nécessaires\u00A0: sans eux, pas de rendez-vous ni de rappel."
       },
       "pro": {
@@ -97,6 +99,7 @@
       "google": {
         "name": "Google",
         "data": "Seulement si le professionnel choisit «\u00A0Continuer avec Google\u00A0»\u00A0: son nom et son adresse e-mail.",
+        "dataWithClientAccount": "Seulement pour qui choisit «\u00A0Continuer avec Google\u00A0», professionnel ou client\u00A0: son nom et son adresse e-mail.",
         "where": "États-Unis"
       },
       "push": {

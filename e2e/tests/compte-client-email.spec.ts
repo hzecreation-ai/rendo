@@ -55,7 +55,9 @@ const TEXT = {
     backLabel: "Retour à mes rendez-vous",
     phoneAdded: "Votre numéro est vérifié. Voici vos rendez-vous.",
     phoneAddedEmpty: "Votre numéro est vérifié. Aucun rendez-vous n'est encore lié à ce numéro.",
-    phoneTaken: "Ce numéro est déjà utilisé par un autre compte. Vérifiez-le, ou indiquez-en un autre.",
+    // Ticket 027-g, CA9 : sur le sous-écran « Ajouter votre numéro », le message qui renvoie vers WhatsApp.
+    phoneHasAccount:
+      "Ce numéro a déjà son compte. Déconnectez-vous, puis entrez avec un code sur WhatsApp\u00a0: vos rendez-vous y sont.",
     timeZoneNote: "Heures du Maroc (GMT)",
   },
   ar: {
@@ -140,7 +142,8 @@ test.describe("C6 par e-mail @client-account-on", () => {
     await expect(email).toBeFocused();
     await expect(page).toHaveURL(`${CLIENT_LOGIN_PATH}?moyen=email`);
     await expect(page.getByLabel(TEXT.fr.phoneLabel)).toBeHidden();
-    await expect(page.getByText(TEXT.fr.emailHint)).toBeVisible();
+    // Exact : l'aide du bloc Google (ticket 027-g, cachée avec le formulaire WhatsApp) dit presque la même chose.
+    await expect(page.getByText(TEXT.fr.emailHint, { exact: true })).toBeVisible();
     await expect(page.locator("[aria-live=polite]").filter({ hasText: TEXT.fr.switchedToEmail })).toHaveCount(
       1,
     );
@@ -248,7 +251,7 @@ test.describe("C6 par e-mail @client-account-on", () => {
       await expect(page.getByRole("heading", { level: 1, name: text.codeTitle })).toBeVisible();
       await page.getByRole("button", { name: text.notReceivedUseEmail }).click();
       await expect(page.getByLabel(text.emailLabel)).toBeFocused();
-      await expect(page.getByText(text.emailHint)).toBeVisible();
+      await expect(page.getByText(text.emailHint, { exact: true })).toBeVisible();
     });
 
     test(`${locale} : axe et 320 px à 200 % sur le formulaire e-mail, aux deux temps`, async ({
@@ -388,7 +391,7 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
     await expect(page.locator("[data-add-email]")).toHaveCount(0);
   });
 
-  test("CA5 : numéro prouvé par un autre compte → message sous le champ, aucun code envoyé", async ({
+  test("CA5, 027-g CA9 : numéro prouvé par un autre compte → « ce numéro a déjà son compte », aucun code envoyé", async ({
     page,
   }) => {
     const phone = uniqueMobile();
@@ -400,7 +403,10 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
     await page.goto(ADD_PHONE_PATH);
     await requestWhatsAppCode(page, phone);
     const field = page.getByLabel(TEXT.fr.phoneLabel);
-    await expect(page.getByText(TEXT.fr.phoneTaken)).toBeVisible();
+    await expect(page.getByText(TEXT.fr.phoneHasAccount, { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Ce numéro est déjà utilisé par un autre compte", { exact: false }),
+    ).toHaveCount(0);
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(field).toBeFocused();
     expect(whatsAppMessagesTo(phone)).toEqual([]);
