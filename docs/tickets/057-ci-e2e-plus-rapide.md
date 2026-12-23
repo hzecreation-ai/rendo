@@ -1,6 +1,6 @@
 # Ticket 057 — CI : tests de bout en bout plus rapides (12 parties équilibrées, site construit une fois)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : S
 - **Étape** : 2 — Le code en ligne (infrastructure, ajouté le 2026-12-23)
 - **Ticket parent** : aucun
@@ -125,7 +125,7 @@ Non modifié, à faire par le porteur : `.claude/settings.json` (voir « Points 
 3. Médianes corrigées : 6 min 57 (51416077634) et 6 min 50 (51422284686).
 4. `actionlint` : seuls les deux avertissements SC2034 déjà présents.
 
-<!-- run de vérification : rempli après la CI -->
+**Run de vérification** (51428252403, commit `5240e64`) : **vert du premier coup**, 18 vérifications `pass` et `captures-022c` sautée. Parties de 5 min 41 à 8 min 57, médiane ≈ 6 min 32, **attente totale 9 min 10**. Le job `e2e build du site` dure 1 min 15 (52 s avant), à cause de l'étape « Découpage complet » qui donne « Liste complète : 5040 tests ; perdus : 0 ; en double : 0 ». Cette étape passe après l'envoi de l'artefact : les parties reçoivent toujours le site sans attente.
 
 ## Revue + QA (23/12/2026)
 
