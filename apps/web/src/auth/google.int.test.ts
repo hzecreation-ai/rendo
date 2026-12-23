@@ -225,7 +225,11 @@ describe("« Continuer avec Google » (Better Auth, base réelle, Google simulé
     const user = await db.user.findUniqueOrThrow({ where: { email }, include: { accounts: true } });
     expect(user.id).toBe(signedIn.user.id);
     expect(user.name).toBe("Nom saisi sur P2");
-    expect(user.accounts.filter((account) => account.providerId === "google")).toHaveLength(1);
+    const googleAccounts = user.accounts.filter((account) => account.providerId === "google");
+    expect(googleAccounts).toHaveLength(1);
+    // Liaison à un compte existant (`linkAccount`) : jetons de Google jamais gardés non plus (revue + QA du 013).
+    expect(googleAccounts[0]).toMatchObject({ accessToken: null, refreshToken: null, idToken: null });
+    expect(user.image).toBeNull();
   });
 
   it("recette du 040-b : compte né par WhatsApp, adresse prouvée sur P2 : Google ouvre ce compte", async () => {
