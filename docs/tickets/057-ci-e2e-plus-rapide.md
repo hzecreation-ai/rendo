@@ -67,7 +67,7 @@ Simulation avec ces durées (2 tests à la fois) : 8 parties `--shard` donnent d
 7. Cache des navigateurs : déjà relu sur les PR (seule la sauvegarde est réservée aux push sur `main`/`develop`) ; inchangé.
 
 ### Mesures après
-PR brouillon #113, cinq runs complets : quatre verts du premier coup, le cinquième vert après relance d'une partie (test instable déjà présent, voir ci-dessous). Durées par `gh run view <id> --json jobs`.
+PR brouillon #113, six runs complets : cinq verts du premier coup, le cinquième vert après relance d'une partie (test instable déjà présent, voir ci-dessous). Durées par `gh run view <id> --json jobs`.
 
 | Run | Parties | Partie la plus courte / la plus longue | Médiane | Attente totale du run |
 |---|---|---|---|---|
@@ -78,10 +78,11 @@ PR brouillon #113, cinq runs complets : quatre verts du premier coup, le cinqui�
 | après, 12 parties + essais apt d'1 min (51413645396) | 12 | 5 min 53 / 8 min 23 | ≈ 6 min 55 | **8 min 43** |
 | après, idem, commit de la fiche (51416077634) | 12 | 5 min 37 / 9 min 23 (bibliothèques système : 2 min 32) | ≈ 7 min 05 | 9 min 44 |
 | après, idem (51418203202) | 12 | jusqu'à 9 min 39 ; **partie 6/12 rouge** (test instable, ci-dessous), verte à la relance (5 min 07 de tests) | — | — |
+| après, idem (51422284686) | 12 | 5 min 13 / **7 min 34** | ≈ 6 min 55 | **7 min 52** |
 
 Détail d'une partie (run 51413645396) : préparation 1 min 26 à 2 min 25 (dont bibliothèques système 12 s à 67 s, une fois 2 min 26), attente du site **0 à 4 s** (le build des tests, 52 s, finit toujours avant la préparation des parties ; artefact de 127 Mo, téléchargé en ≈ 3 s), choix des tests 4 à 6 s, **tests 3 min 44 à 6 min 07**. Les 4 serveurs démarrent sur le site téléchargé sans erreur.
 
-**Lecture.** L'attente d'une PR passe de 19 à 26 min à **≈ 9 min** (8 min 43 à 9 min 44) (÷ 2 à 3) ; une partie dure ≈ 7 min. La partie la plus longue reste à 8 min 20 à 9 min 25 : ce qui dépasse vient presque toujours du **téléchargement des bibliothèques système** (miroir apt d'Azure à ≈ 0,5 Mo/s au premier essai, sur 4 parties sur 12 au run 51411495842). Les essais d'1 min (au lieu de 2) ont réduit ce surcoût, sans le supprimer. Le CA1 « 8 min au plus pour la plus longue » est donc tenu en médiane, pas à chaque run. Pistes (voir « Points d'attention ») : cache des paquets apt, ou 3 tests à la fois par machine une fois BUG-024 corrigé.
+**Lecture.** L'attente d'une PR passe de 19 à 26 min à **≈ 9 min** (7 min 52 à 9 min 44) (÷ 2 à 3) ; une partie dure ≈ 7 min. La partie la plus longue reste à 8 min 20 à 9 min 25 : ce qui dépasse vient presque toujours du **téléchargement des bibliothèques système** (miroir apt d'Azure à ≈ 0,5 Mo/s au premier essai, sur 4 parties sur 12 au run 51411495842). Les essais d'1 min (au lieu de 2) ont réduit ce surcoût, sans le supprimer. Le CA1 « 8 min au plus pour la plus longue » est donc tenu en médiane, pas à chaque run. Pistes (voir « Points d'attention ») : cache des paquets apt, ou 3 tests à la fois par machine une fois BUG-024 corrigé.
 
 **Test instable vu au 5e run** (run 51418203202, 1er essai) : `etat-des-rappels.spec.ts:322` « fr : 320 px et police à 200 % : rien de coupé @reminders-on », projet `webkit-phone-views-off` : `layoutProblems` trouve le titre et la ligne d'état superposés au lien « Annuler le rendez-vous », juste après l'ajout de la police à 200 %. Vert aux quatre runs précédents et à la relance (*Re-run failed jobs*). Ce ticket ne touche ni ce test ni le code de l'écran : il ne change que la répartition des tests entre machines (toujours 2 tests à la fois par machine). À confier à la QA comme bug de test (mesure faite avant la fin de la mise en page ?). La relance a aussi vérifié le cas « relancer une partie » : la partie a repris le site construit au 1er essai (« Site reçu après 0 s »), sans reconstruire.
 
