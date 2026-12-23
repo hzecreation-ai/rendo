@@ -173,6 +173,22 @@ Mineur :
 - Suite complète `pnpm check` + `pnpm test:e2e` sur le poste (CI).
 - Captures WebKit ; thème sombre (hors V1).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (23/12/2026)
+
+**Verdict : acceptée.** Recette **sur dossier** (fiche, réalisation, revue + QA, 42 captures relues dans le dossier de captures du ticket). **Non vérifié sur appareil** (téléphone Android, Chrome) ; la validation des captures par le porteur (CA11) reste à obtenir avant la fusion.
+
+**Partie A, numéro sans WhatsApp signalé après coup (CA1 à CA5)** : conforme.
+- P2 (Argile, fr et ar), P9 (Encre fr, Nuit et safran ar), C7 (fr et ar) : entre « avant » et « après », **seul l'encadré apparaît**, sous la phrase d'envoi et au-dessus du champ, comme sur C6 et P1. Titre, phrase d'envoi, champ, aide, « Continuer », « Recevoir un nouveau code », « Changer de numéro » : mêmes textes, même ordre. En arabe, encadré à droite, numéro de gauche à droite.
+- Texte `authCode.error.noWhatsAppNoAlt` juste dans le cas après coup (relu le 23/12) : il dit quoi faire (« Vérifiez-le, ou indiquez-en un autre ») et « Changer de numéro » est juste dessous. Sur C7, la phrase d'aide déjà présente (« Le code n'arrive pas ? … ») reste sous les liens : légère redite avec l'encadré quand il s'affiche, mais elle existait avant et reste juste ; pas de retour.
+- Valeur métier : le professionnel à l'inscription (P2) ou au changement de numéro (P9) et le client qui ajoute son numéro (C7) sont prévenus en quelques secondes au lieu d'attendre un code qui n'arrivera pas. Le numéro du compte ne change pas tant que le code n'est pas bon (P9, vérifié en base par la QA).
+- Point mineur de la QA (une session client peut interroger l'action d'état de P2) : sans risque pour l'utilisateur (réponse limitée à un état, identifiant aléatoire) ; pas de retour, pas de ticket.
+
+**Partie B, code e-mail de P2 et espacement (CA6 à CA9)** : conforme.
+- P2 « adresse » (téléphone 320 px, 200 %, ordinateur, fr et ar) : aspect de 040-b gardé (titre, adresse rappelée, aide, « Continuer », deux liens, « Étape 1 sur 2 », aperçu à droite sur ordinateur). Aucun changement visible, comme prévu.
+- C6 code e-mail et C7 code d'adresse, téléphone 320 px police normale : chiffres plus aérés, conformes à la maquette et à ma décision du 23/12 ; rien d'autre ne bouge. À 320 px avec police à 200 % (fr et ar) : les 6 chiffres tiennent entiers dans le champ. Ordinateur : « avant » et « après » identiques.
+
+**Aucune autre différence visible** relevée hors de ce qui était prévu (encadré après coup sur P2, P9, C7 ; espacement des chiffres sur C6 e-mail et C7 adresse au téléphone).
+
+**BUG-024** : instabilité des tests WebKit sous charge, présente aussi sur `develop`, sans effet pour un utilisateur (personne ne saisit 6 chiffres en 150 ms). Ne bloque pas ce ticket ; à traiter à part.
 
 ## PR
