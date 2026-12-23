@@ -54,6 +54,8 @@ export async function requestWhatsAppCode(
  * millisecondes après le titre. Or `fill` de Playwright se fait en deux temps (focus du champ, puis frappe du texte
  * dans l'élément qui a le focus) : si le titre prend le focus entre les deux, le texte est perdu et « Continuer »
  * envoie un code vide. À appeler avant de saisir le code juste après l'envoi.
+ * BUG-025 : vaut pour tout écran du code qui pose le focus sur son titre à l'arrivée au second temps, par WhatsApp
+ * ou par e-mail (`WhatsAppCodeFormView`, `EmailCodeFormView`) ; `level` 2 pour les sous-écrans de C7.
  */
 export async function waitForCodeStep(page: Page, title: string, level: 1 | 2 = 1) {
   await expect(page.getByRole("heading", { level, name: title })).toBeFocused();
