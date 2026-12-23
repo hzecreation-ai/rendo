@@ -1,6 +1,6 @@
 # Ticket 013 — « Continuer avec Google » pour le professionnel
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
