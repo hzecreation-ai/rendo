@@ -1,6 +1,6 @@
 # BUG-027 — Test e2e instable : P6 à 320 px et police à 200 %, mise en page mesurée avant que la barre du bas ne se décolle (WebKit, CI)
 
-- **Statut** : revue + QA verte
+- **Statut** : corrigé, PR #118
 - **Gravité** : mineure (test instable ; rien de faux dans le produit)
 - **Trouvé le** : 23/12/2026, par QA du ticket 057
 - **Tickets liés** : 057 (vu sur sa PR #113), 034 (P6, messages WhatsApp), 009 (`useIsBarSticky`)
