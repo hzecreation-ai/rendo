@@ -41,9 +41,9 @@ Sur P1, le bouton « Continuer avec Google » devient l'action principale (le co
 ## Textes exacts
 | Clé | Texte | Relu PO |
 |---|---|---|
-| `authGoogle.continue` *(commune à P1 et C6, décision du 2026-12-23 ; remplace `proLogin.continueWithGoogle`)* | Continuer avec Google ; ar : المتابعة باستخدام Google (libellé imposé par Google, à vérifier) | ☑ 2026-12-23 |
-| `proLogin.orEmail` | à fixer par le PO | ☐ |
-| `proLogin.error.googleCancelled` | à fixer par le PO | ☐ |
+| `authGoogle.continue` *(commune à P1 et C6, décision du 2026-12-23 ; remplace `proLogin.continueWithGoogle`)* | Continuer avec Google ; ar : المتابعة باستخدام Google (libellé **non imposé** par Google, traduction libre de « Continue with Google », relevé du 2026-12-23 ; arabe dans la relecture de la décision 55) | ☑ 2026-12-23 |
+| `proLogin.orEmail` *(séparateur, lu « ou »)* | ou ; ar : أو | ☑ 2026-12-23 |
+| `proLogin.error.googleCancelled` *(encadré `role="alert"`, refus, annulation, état perdu, adresse non confirmée)* | La connexion avec Google n'a pas abouti. Réessayez, ou recevez un code par e-mail. ; ar : لم يكتمل تسجيل الدخول عبر Google. أعيدوا المحاولة، أو تلقوا رمزًا عبر البريد الإلكتروني. (arabe dans la relecture de la décision 55) | ☑ 2026-12-23 |
 
 ## Hors périmètre
 - Autres fournisseurs (Apple, Facebook) : non prévus.
@@ -158,6 +158,32 @@ Mineur :
 - Arrivée réussie de bout en bout dans un navigateur : couverte en intégration seulement (pas de faux Google en e2e).
 - Suite e2e complète (voir plus haut).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (23/12/2026)
+
+**Verdict : acceptée** (sur dossier : fiche, revue + QA, maquette `p1-connexion.md` et `p1-connexion-whatsapp.md`, fichiers `authGoogle.json` et `proLogin.json` fr et ar, 8 captures `013-p1-*` : fr et ar, téléphone et ordinateur, arrivée et refus chez Google). Pas faite sur appareil.
+
+### Critères métier
+- **Action principale** : « Continuer avec Google » en premier, seul bouton mis en avant (allure Google, logo officiel) ; « ou » ; adresse e-mail puis « Recevoir un code par e-mail » à contour. Conforme aux maquettes 1a, 2a, 2c et à la règle « un écran, une action principale ». ✅
+- **Portée** : nom et adresse seulement, jamais le numéro (décision 34) ; le numéro reste demandé sur P2. ✅ (QA, CA1)
+- **Pas de doublon** : même adresse prouvée → même compte, y compris pour un compte né par WhatsApp dont l'adresse a été prouvée (réserve de la recette du 040-b, levée) ; nom saisi sur P2 jamais remplacé par celui de Google. ✅ (QA, CA3)
+- **Adresse non confirmée par Google** : refusée, aucun compte créé ni relié, message `proLogin.error.googleCancelled` (décision PO du 2026-12-23). ✅
+- **Données gardées au minimum** : photo et jetons Google non gardés. ✅ (cohérent avec la page Confidentialité : `privacy.section.recipients.google.data` = nom et adresse e-mail seulement ; texte élargi au client par le 027-g, CA10)
+- **Sans clés** : P1 identique au ticket 008 (2d). ✅
+- **Refus ou annulation** : retour sur P1, encadré clair qui propose l'autre chemin, sans code d'erreur brut. Conforme à la maquette 3f. ✅
+- **Identité du produit** : aucun thème, aucune mention des thèmes sur P1 (décision 21). ✅
+
+### Textes
+- Les trois clés sont conformes à la maquette validée, en fr et en ar, au vouvoiement (« Réessayez », « recevez » ; « أعيدوا »، « تلقوا »). « Relu PO » coché. Aucun texte modifié.
+- `googleCancelled` dit « recevez un code par e-mail » même quand le code WhatsApp est proposé (remarque mineure de la QA) : **gardé tel quel**. L'e-mail est le chemin toujours présent sur P1 ; le message reste juste, et le formulaire WhatsApp reste visible juste en dessous. Pas de texte de plus.
+- **Arabe du bouton** : Google n'impose pas de libellé arabe (relevé du développeur, 2026-12-23, règles de marque de Google) ; « المتابعة باستخدام Google » est une traduction fidèle et neutre (pas de forme verbale à accorder, donc pas de souci de vouvoiement). Gardé. Avec `proLogin.orEmail` (ar) et `proLogin.error.googleCancelled` (ar), il entre dans la **relecture unique de l'arabe de la décision 55** (ajouté à la fiche 027-z, qui reprend `authGoogle.continue` sur C6 au 027-g). Cette relecture ne bloque pas ce ticket.
+- Mise en page vue sur les captures : rien ne déborde, le libellé arabe et le message tiennent sur deux lignes au téléphone, ordre de droite à gauche correct (logo à droite du libellé en arabe).
+
+### Non vérifié
+- **Essai réel avec un vrai compte Google** (CA7) : écran d'autorisation de Google (nom de l'appli affiché, données demandées : nom et adresse seulement), première inscription, retour, refus réel. Attend le projet Google du porteur ; à noter ici après l'essai.
+- **Non vérifié sur appareil** (ordinateur et téléphone Android du porteur), notamment le choix du compte Google déjà présent sur le téléphone, qui fait la promesse « inscription en un clic ».
+- Relecture native de l'arabe (décision 55).
+
+### Réserves
+Aucune réserve nouvelle : pas de ticket créé. La remarque de la QA sur l'absence de limitation de débit de `proGoogleSignInAction` relève de l'architecte, pas du métier.
 
 ## PR
