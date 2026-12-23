@@ -39,11 +39,18 @@ export function ClientLoginMethods({
   initialPhone,
   methodPaths,
   hiddenFields,
+  headingNotice = null,
   googleTrail = null,
 }: {
   initialMethod: ClientLoginMethod;
   /** Titre et phrase de C6, les mêmes pour les deux moyens. */
   heading: ReactNode;
+  /**
+   * Ticket 027-g : encadré d'un retour de Google en erreur, sous la phrase d'intro. Rendu **une seule fois** dans la
+   * page, avec le formulaire affiché à l'arrivée : il n'est pas recopié dans l'autre formulaire caché, pour qu'un
+   * lecteur d'écran ne l'annonce pas une seconde fois à la bascule.
+   */
+  headingNotice?: ReactNode;
   whatsAppLabels: WhatsAppCodeLabels;
   emailLabels: EmailCodeLabels<LoginError>;
   switchLabels: ClientLoginSwitchLabels;
@@ -85,6 +92,16 @@ export function ClientLoginMethods({
     </MethodSwitch>
   );
 
+  const headingOf = (formMethod: ClientLoginMethod) =>
+    headingNotice && formMethod === initialMethod ? (
+      <>
+        {heading}
+        {headingNotice}
+      </>
+    ) : (
+      heading
+    );
+
   return (
     <>
       <div ref={whatsAppRef} hidden={method !== "whatsapp"}>
@@ -95,7 +112,7 @@ export function ClientLoginMethods({
           idPrefix="c6"
           initialPhone={initialPhone}
           hiddenFields={hiddenFields}
-          phoneStepHeading={heading}
+          phoneStepHeading={headingOf("whatsapp")}
           isHidden={method !== "whatsapp"}
           phoneStepFooter={toEmail(switchLabels.useEmail, <MailIcon className="size-[1.2em] flex-none" />)}
           codeStepFooter={toEmail(switchLabels.notReceivedUseEmail)}
@@ -108,7 +125,7 @@ export function ClientLoginMethods({
           labels={emailLabels}
           idPrefix="c6"
           hiddenFields={hiddenFields}
-          emailStepHeading={heading}
+          emailStepHeading={headingOf("email")}
           isHidden={method !== "email"}
           emailStepTrail={googleTrail?.email ?? null}
           emailStepFooter={

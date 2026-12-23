@@ -213,6 +213,21 @@ for (const locale of ["fr", "ar"] as const) {
       expect(await isBefore(page.getByRole("heading", { level: 1 }), alert)).toBe(true);
       expect(await isBefore(alert, phone)).toBe(true);
       await expect(page.getByRole("button", { name: text.google, exact: true })).toBeVisible();
+      // Un seul encadré dans la page, même caché : pas de copie dans le formulaire e-mail (revue + QA du 23/12).
+      await expect(page.locator('main [role="alert"]')).toHaveCount(1);
+      await page.getByRole("button", { name: text.useEmail, exact: true }).click();
+      await expect(page.getByLabel(text.emailLabel)).toBeVisible();
+      await expect(page.locator('main [role="alert"]')).toHaveCount(1);
+      await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+      await page.goto(`${CLIENT_LOGIN_PATH}?error=access_denied`);
+      // « Google » isolé (`<bdi dir="ltr">`) dans le bouton, l'aide et l'encadré (maquette C6, partie 12.3).
+      for (const zone of [
+        page.getByRole("button", { name: text.google, exact: true }),
+        page.locator("main").getByRole("alert"),
+        page.locator("#c6-google-hint"),
+      ]) {
+        await expect(zone.locator('bdi[dir="ltr"]')).toHaveText("Google");
+      }
       expect(await blockingAxeViolations(page)).toEqual([]);
     });
 

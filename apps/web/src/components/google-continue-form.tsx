@@ -3,6 +3,7 @@
 import { type FormEvent, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { Spinner } from "./ui/button";
+import { isolateName } from "./ui/isolated-name";
 
 /**
  * Logo « G » de Google, dans ses quatre couleurs officielles (`styles/themes/google.css`), jamais changées ni
@@ -50,7 +51,8 @@ function GoogleButton({ label, describedBy }: { label: string; describedBy?: str
     >
       {/* En cours : le rond remplace le logo, le libellé reste (le départ vers Google est presque immédiat). */}
       {pending ? <Spinner /> : <GoogleLogo />}
-      <span>{label}</span>
+      {/* « Google » isolé dans le libellé arabe (maquette C6, partie 12.3). */}
+      <span>{isolateName(label)}</span>
     </button>
   );
 }

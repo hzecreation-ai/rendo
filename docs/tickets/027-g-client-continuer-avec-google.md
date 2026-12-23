@@ -147,6 +147,20 @@ Ce qui a été fait, en reprenant le 013 sans toucher sa configuration (`trusted
 - Le séparateur « ou » et le bouton existent dans les deux formulaires (l'un caché par `hidden`) : les tests e2e filtrent sur le visible.
 - `docs/tests.md`, partie 1.2 : boutons visés en `exact: true`, focus du titre du second temps attendu avant la saisie du code (`toBeFocused`, l'aide `waitForCodeStep` n'existe pas sur develop), `landOnGoogle` avant tout `goto`, aucun `waitForTimeout` (le test « hors ligne » vérifie qu'aucune action serveur n'est partie, puis qu'un appui en ligne part une seule fois).
 
+### Corrections après la revue + QA (2026-12-23)
+Les trois remarques mineures de la revue + QA sont corrigées ; le libellé pendant l'appui n'est pas touché (le PO le tranche).
+1. **Encadré d'erreur Google rendu une seule fois.** Il n'est plus dans le titre commun : `ClientLoginMethods` reçoit `headingNotice` et ne le place que sous la phrase d'intro du formulaire affiché à l'arrivée (WhatsApp, ou e-mail avec `?moyen=email`). Le formulaire caché n'en a pas de copie : rien n'est annoncé une seconde fois à la bascule. Tests : `client-login-methods.test.tsx` (nouveau, un seul `role="alert"` dans les deux cas d'arrivée, aucun sans erreur) ; e2e CA8 de `compte-client-google` : un seul encadré dans `main`, aucun visible après la bascule vers l'e-mail.
+2. **« Google » isolé en arabe** (maquette C6, 12.3). Nouvel utilitaire `isolateName` (`components/ui/isolated-name.tsx`) qui entoure chaque « Google » d'un `<bdi dir="ltr">` sans changer le texte. Appliqué au libellé du bouton commun (`GoogleContinueForm`, donc P1 et C6), à `clientLogin.googleHint` et aux encadrés `googleCancelled` / `googleUnverified` de C6, et à l'encadré `proLogin.error.googleCancelled` de P1 (même cas, hors C6 : signalé ici). En français, l'isolement est sans effet visible. Tests : `isolated-name.test.tsx` (nouveau) ; e2e CA8 fr/ar : `bdi[dir="ltr"]` « Google » dans le bouton, l'encadré et l'aide.
+3. **Ligne Google de la page Confidentialité.** « professionnel ou client » seulement si `isClientGoogleLoginVisible` (clés Google **et** compte client ouvert), par `googleRecipientDataKey` (`privacy/privacy-recipients.ts`, nouveau) ; la date et la ligne du compte client restent sur `CLIENT_ACCOUNT_VISIBLE` seul. Tests : `privacy-recipients.test.ts` (nouveau : avec et sans clés, interrupteur allumé ou éteint) ; l'e2e CA10 reste valable (serveur avec clés factices).
+
+Fichiers : `apps/web/src/components/ui/isolated-name.tsx` (+ test), `apps/web/src/components/google-continue-form.tsx`, `apps/web/src/app/(app)/(produit)/connexion/client-login-methods.tsx` (+ test), `apps/web/src/app/(app)/(produit)/connexion/page.tsx`, `apps/web/src/app/(app)/(produit)/pro/connexion/page.tsx`, `apps/web/src/privacy/privacy-recipients.ts` (+ test), `apps/web/src/privacy/privacy-page.tsx`, `e2e/tests/compte-client-google.spec.ts`.
+
+Vérifications : `pnpm check` vert (domain 580, db 335, integrations 166, i18n 219, web 1 291, jobs 56, configuration 94 : 2 741 tests, 0 échec) ; `build:e2e` puis `compte-client-google`, `connexion-google` et `confidentialite` sur Chromium et WebKit, téléphone et ordinateur (avec leurs projets `views-off` pour `@client-account-on`) : 156 réussis, 0 échec. Captures de la partie 027-g refaites (36, rendu arabe inchangé à l'œil, « Google » bien placé).
+
+Points d'attention :
+- P1 a le même doublon d'encadré que C6 avait (`googleLead` passé aux deux formulaires de P1) : non corrigé ici, hors périmètre ; à reprendre dans un petit ticket si on le veut.
+- `privacy.section.data.client.account` (« Avec Google, nous ne gardons pas… ») reste affichée avec `CLIENT_ACCOUNT_VISIBLE` seul, même sans les clés : même remarque que la ligne Google, à trancher avec le 027-z (il reprend ce texte).
+
 ## Revue + QA (23/12/2026)
 
 **Verdict : vert.** Tous les CA vérifiables sans les clés du porteur sont tenus ; aucune remarque bloquante ; règles de sécurité du 013 intactes. Restent l'essai réel (CA12) et la recette PO.

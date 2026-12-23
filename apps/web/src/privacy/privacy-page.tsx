@@ -9,6 +9,7 @@ import { ACCOUNT_DELETION_PATHS, LANDING_PATHS, isSearchIndexingEnabled, siteOri
 import { isClientAccountVisible } from "../server/feature-flags";
 import { readPrivacySettings } from "../server/privacy-settings";
 import { privacyPathFromSettings, privacyPathOf } from "./privacy-links";
+import { googleRecipientDataKey } from "./privacy-recipients";
 import { PrivacyToc, type PrivacyTocItem } from "./privacy-toc";
 
 type PrivacyTranslator = Awaited<ReturnType<typeof getTranslations<"privacy">>>;
@@ -105,7 +106,8 @@ export async function PrivacyPage({
   const isArabic = locale === "ar";
   const otherLocale: AppLocale = isArabic ? "fr" : "ar";
   const settings = readPrivacySettings();
-  // Ticket 027-g, CA10 : avec le compte client ouvert, Google sert aussi au client (sinon, les textes du ticket 037).
+  // Ticket 027-g, CA10 : avec le compte client ouvert, la date et la ligne du compte client (sinon, les textes du
+  // ticket 037) ; la ligne Google du tableau dépend en plus des clés Google (`googleRecipientDataKey`).
   const hasClientAccount = isClientAccountVisible();
   const text = (value: string) => isolateLatin(value, isArabic);
 
@@ -255,7 +257,7 @@ export async function PrivacyPage({
           </Section>
 
           <Section id={SECTION_IDS.recipients} title={t("section.recipients.title")}>
-            <Recipients t={t} text={text} hasClientAccount={hasClientAccount} />
+            <Recipients t={t} text={text} googleDataKey={googleRecipientDataKey(process.env)} />
             <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-4.5 py-4">
               <h3 className="text-[1.0625rem] font-semibold">{t("section.recipients.video.title")}</h3>
               <p>
@@ -346,16 +348,16 @@ export async function PrivacyPage({
 function Recipients({
   t,
   text,
-  hasClientAccount,
+  googleDataKey,
 }: {
   t: PrivacyTranslator;
   text: (value: string) => ReactNode;
-  hasClientAccount: boolean;
+  /** Ticket 027-g, CA10 : « professionnel ou client » seulement si le client peut continuer avec Google. */
+  googleDataKey: "data" | "dataWithClientAccount";
 }) {
-  // Ticket 027-g, CA10 : ce que Google reçoit, professionnel ou client quand le compte client est ouvert.
   const dataOf = (recipient: (typeof RECIPIENTS)[number]) =>
-    recipient === "google" && hasClientAccount
-      ? t("section.recipients.google.dataWithClientAccount")
+    recipient === "google"
+      ? t(`section.recipients.google.${googleDataKey}`)
       : t(`section.recipients.${recipient}.data`);
   return (
     <>

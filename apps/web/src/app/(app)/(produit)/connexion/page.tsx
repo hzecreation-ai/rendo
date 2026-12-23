@@ -20,6 +20,7 @@ import { PRO_LOGIN_PATH } from "../../../../auth/paths";
 import { getSessionUser } from "../../../../auth/server";
 import { GoogleContinueForm } from "../../../../components/google-continue-form";
 import { ProductLogo } from "../../../../components/product-logo";
+import { isolateName } from "../../../../components/ui/isolated-name";
 import { LanguageSwitcher } from "../../../../components/ui/language-switcher";
 import { Message } from "../../../../components/ui/message";
 import { privacyPathOf } from "../../../../privacy/privacy-links";
@@ -179,7 +180,7 @@ export default async function ClientLoginPage({
       />
       {hasHint ? (
         <p id={GOOGLE_HINT_ID} className="text-text-muted">
-          {t("googleHint")}
+          {isolateName(t("googleHint"))}
         </p>
       ) : null}
     </div>
@@ -210,8 +211,10 @@ export default async function ClientLoginPage({
                   {t("title")}
                 </h1>
                 <p className="text-text-muted">{t("intro")}</p>
-                {googleErrorText ? <Message variant="error">{googleErrorText}</Message> : null}
               </>
+            }
+            headingNotice={
+              googleErrorText ? <Message variant="error">{isolateName(googleErrorText)}</Message> : null
             }
             whatsAppLabels={whatsAppLabels}
             emailLabels={emailLabels}
