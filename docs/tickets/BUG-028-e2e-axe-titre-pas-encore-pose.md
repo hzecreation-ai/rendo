@@ -1,6 +1,6 @@
 # BUG-028 — Test e2e instable : analyse axe lancée avant que le titre de la page ne soit posé (« document-title », WebKit, CI)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte
 - **Gravité** : mineure (test instable ; rien de faux dans le produit à ce stade de l'analyse)
 - **Trouvé le** : 23/12/2026, par le chef de projet (CI de la PR #114, ticket 027-g)
 - **Tickets liés** : 027-g (vu sur sa PR #114), 027-e (`ajouter-adresse.spec.ts`), 007 et 032-a (aide `blockingAxeViolations`), BUG-025 (autre correction dans le même fichier, vers la ligne 278 : non touchée ici)
@@ -51,4 +51,42 @@ Test seulement, aucun changement du produit, aucune règle axe désactivée.
 - `e2e/tests/helpers/pro-login.ts`
 - `docs/tickets/BUG-028-e2e-axe-titre-pas-encore-pose.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (23/12/2026)
+
+**Verdict : vert.** Cause confirmée (état transitoire, le titre arrive toujours), aide unique qui attend le titre sans désactiver de règle, titre vraiment absent toujours signalé ; contre-épreuve faite.
+
+### Suite complète
+- Non lancée en entier (consigne : e2e concernés seulement, d'autres agents testent sur le poste) ; laissée à la CI de la PR.
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` : verts.
+- `pnpm --filter @rdv/web build:e2e` puis, port 3391, 3 workers :
+  - `ajouter-adresse.spec.ts:84`, `webkit-phone-views-off`, `--repeat-each=10` : 10/10.
+  - Non-régression, 10 specs (`pro-connexion`, `menu-theme`, `vos-creneaux`, `votre-profil`, `supprimer-un-client`, `mes-rendez-vous`, `compte-client-email`, `ajouter-adresse`, `confidentialite`, `presentation` ; les deux chemins d'import de l'aide) × 4 projets (`chromium-desktop`, `webkit-phone` et leurs `-views-off`) : 435 réussis, 33 sautés (prévus), 0 échec.
+
+### Points vérifiés
+- **Cause** : sonde QA temporaire (journal de `document.title`, chemin et `h1` à chaque mutation, `@client-account-on`) sur la connexion client. Chromium téléphone : `"" | /mes-rendez-vous | Vos rendez-vous` puis `"Mes rendez-vous · Rendo"` : contenu de C7 affiché sans titre, puis titre posé. WebKit téléphone : pas de trou à cet essai (course). Le titre arrive à chaque fois : pas de défaut produit, comme le dit la piste (`generateMetadata` asynchrone de C7, métadonnées en flux).
+- **Titre vraiment absent** : `<title>` retiré pour de bon sur C7 → l'aide renvoie toujours `["document-title : html"]`, après ~5,7 s (Chromium) et ~7,5 s (WebKit). Garde-fou intact.
+- **Aucune règle désactivée** : aucun `disableRules`, `withRules` ni `exclude` dans `e2e/tests`.
+- **Aucune copie oubliée** : `new AxeBuilder` n'apparaît plus qu'une fois (`support/page-checks.ts`) ; une seule définition de `blockingAxeViolations`, réexportée par `helpers/pro-login.ts`.
+- **Titre retiré puis remis 2 s après** : analyse immédiate (ancienne aide) → `document-title` ; nouvelle aide par `support/page-checks` et par `helpers/pro-login` → `[]` (Chromium et WebKit téléphone).
+
+### Contre-épreuves
+- Mutation temporaire de `e2e/tests/support/page-checks.ts` (appel `await waitForDocumentTitle(page)` mis en commentaire) → la sonde « titre retiré puis remis » échoue sur les deux projets avec `+ "document-title : html"` ; mutation annulée, `git diff` vide. Sonde `e2e/tests/sonde-qa-028.spec.ts` dans le worktree QA seulement, jamais committée, supprimée avec lui.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- L'aide attend un titre **non vide**, pas le titre de la nouvelle page : si axe tourne avant que l'ancien titre ne parte, il passe (sans faux rouge). Sans effet sur ce que vérifie axe (présence d'un titre) ; les specs qui doivent prouver le titre exact gardent `toHaveTitle(…)` (rappelé dans `docs/tests.md`, 1.2).
+- Une page sans titre ferait attendre 5 s chaque analyse axe avant l'échec : acceptable, l'échec reste net.
+- Seule l'erreur de délai (`errors.TimeoutError`) est avalée ; page fermée ou autre erreur remontent : correct.
+
+### Petites corrections faites par la QA
+- Aucune dans le code. `docs/tests.md`, 1.2 : la règle « axe après une navigation » (BUG-012) complétée par le comportement de l'aide depuis BUG-028.
+
+### Non vérifié
+- Suite complète (`pnpm check`, `pnpm test:e2e` entier) : laissée à la CI de la PR.
+- Appareil de test : sans objet (test seulement).
