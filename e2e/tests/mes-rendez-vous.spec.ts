@@ -5,6 +5,7 @@ import {
   readWhatsAppCode,
   requestWhatsAppCode,
   signInAsClient,
+  waitForCodeStep,
 } from "./helpers/client-login";
 import {
   createBookableProfessional,
@@ -107,8 +108,9 @@ test.describe("écran C7 @client-account-on", () => {
     await page.goto(C7_PATH);
     await expect(page).toHaveURL(`${CLIENT_LOGIN_PATH}?retour=${encodeURIComponent(C7_PATH)}`);
     await requestWhatsAppCode(page, phone);
+    await waitForCodeStep(page, "Saisissez votre code");
     await page.getByLabel("Code à 6 chiffres").fill(await readWhatsAppCode(phone));
-    await page.getByRole("button", { name: "Continuer" }).click();
+    await page.getByRole("button", { name: "Continuer", exact: true }).click();
     await expect(page).toHaveURL(/\/mes-rendez-vous$/);
     await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title })).toBeVisible();
 
