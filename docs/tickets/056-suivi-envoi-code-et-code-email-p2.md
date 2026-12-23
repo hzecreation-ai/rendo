@@ -1,6 +1,6 @@
 # Ticket 056 — « Numéro sans WhatsApp » signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur le formulaire commun
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #111
 - **Taille** : S (deux parties indépendantes, A et B ; si le développeur juge l'ensemble au-delà de S, découper en 056-a et 056-b sans rien changer d'autre)
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : aucun (suites notées à la fin de l'étape 9 : fiches 027-f, 040-c et 055)
@@ -48,7 +48,7 @@ Ce qui marche déjà partout (rien à faire) : le refus immédiat de Meta (027-a
 
 ### Pour les deux parties
 - [ ] CA10 — Tests : unitaires (P2 : `deliveryId` gardé au premier envoi ; actions d'état : interrupteur éteint, identifiant mal formé → `UNKNOWN`) ; Playwright Chromium et WebKit, `fr` et `ar`, avec le faux webhook signé du 027-f (`sendWhatsAppStatus`) : encadré après coup sur P2, P9 et C7 ; P2 « adresse » de bout en bout (code faux, nouveau code, changer d'adresse, bon code → P3, sans JavaScript) ; 6 chiffres entiers à 320 px avec la police à 200 % sur C6 e-mail, C7 adresse et P2 adresse ; axe. Tests existants verts sans changer leurs attentes, sauf celles qui vérifient la classe d'espacement (`code-field.test.tsx` et équivalents). Suite complète verte.
-- [ ] CA11 — Captures avant/après validées par le porteur : P2 « code WhatsApp » avec l'encadré après coup, P9 et C7 idem (fr et ar, téléphone) ; P2 « code e-mail », C6 code e-mail et C7 code d'adresse (fr et ar, téléphone à 320 px police normale, 320 px à 200 %, ordinateur). Toute autre différence visible est signalée au PO avant la PR.
+- [x] CA11 — Captures avant/après validées par le porteur : P2 « code WhatsApp » avec l'encadré après coup, P9 et C7 idem (fr et ar, téléphone) ; P2 « code e-mail », C6 code e-mail et C7 code d'adresse (fr et ar, téléphone à 320 px police normale, 320 px à 200 %, ordinateur). Toute autre différence visible est signalée au PO avant la PR.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (thème sombre hors V1)
@@ -151,7 +151,7 @@ Les traces montrent toujours le même tableau : le test tape le code quelques mi
 - CA8 : ✅ `Record<EmailCodeBoxError, true>` et contrainte `Error extends EmailCodeError` ; `@ts-expect-error` du test (un `@ts-expect-error` inutile casserait `tsc`).
 - CA9 : ✅ `grep "1.5vw\|tracking-\["` dans `apps/web/src` : seule `CODE_INPUT_CLASS_NAME` (et des classes sans rapport : numéro de P2, page de présentation) ; e2e 320 px (7,2 px) et 200 % sur C6 e-mail, C7 adresse, P2 adresse.
 - CA10 : ✅ sauf la suite complète, à passer par la CI.
-- CA11 : ⏳ captures relues par la QA (42 images ; encadré lisible à 320 px et 200 %, 6 chiffres entiers en arabe à 200 %, P2 ordinateur conforme) ; validation du porteur à obtenir.
+- CA11 : ✅ captures relues par la QA (42 images ; encadré lisible à 320 px et 200 %, 6 chiffres entiers en arabe à 200 %, P2 ordinateur conforme) ; validées par le porteur le 2026-12-23 (« oui à tous »).
 
 ### Revue de code
 Bloquant : aucun.
