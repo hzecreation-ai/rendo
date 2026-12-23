@@ -3,6 +3,7 @@ import {
   readWhatsAppCode,
   sendWhatsAppStatus,
   signInAsClient,
+  waitForCodeStep,
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import { readJson, runSql, uniqueMobile } from "./helpers/database";
@@ -84,9 +85,9 @@ async function signInByWhatsApp(page: Page, locale: Locale, phone: string) {
   await page.getByRole("button", { name: texts.useWhatsApp }).click();
   await page.getByLabel(texts.phone).fill(typed(phone));
   await page.getByRole("button", { name: texts.sendWhatsApp }).click();
-  await expect(page.getByRole("heading", { level: 1, name: texts.codeTitle })).toBeVisible();
+  await waitForCodeStep(page, texts.codeTitle);
   await page.getByLabel(texts.code).fill(await readWhatsAppCode(phone));
-  await page.getByRole("button", { name: texts.continue }).click();
+  await page.getByRole("button", { name: texts.continue, exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => {
