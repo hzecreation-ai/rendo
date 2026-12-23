@@ -136,7 +136,8 @@ export const GOOGLE_ERROR_PARAM = "error";
  * `pro` (P1) ou `client` (C6), posé par l'action « Continuer avec Google » et relu par la route de retour **seulement**
  * quand Better Auth n'a plus l'état (ligne consommée ou effacée, `state` absent). Aucune donnée personnelle, jamais une
  * adresse. Nom `rdv_…` comme les autres cookies du produit (`rendo.*` est réservé à Better Auth). Cité dans la page
- * « confidentialité » (`privacy.section.cookies.6`).
+ * « confidentialité » (`privacy.section.cookies.6`). Jamais effacé par la route de retour (partie 8 de la fiche) : il
+ * expire seul après une heure et il est remplacé à chaque départ.
  */
 export const GOOGLE_ORIGIN_COOKIE = "rdv_google_origin";
 
@@ -147,7 +148,7 @@ export type GoogleOrigin = "pro" | "client";
 export const GOOGLE_ORIGIN_COOKIE_MAX_AGE_S = 60 * 60;
 
 /**
- * Options du cookie d'origine (une seule fonction pour la pose et l'effacement). Envoyé seulement au retour de Google
+ * Options du cookie d'origine (une seule fonction, utilisée par les deux actions de départ). Envoyé seulement au retour de Google
  * (`Path`), `SameSite=Lax` (le retour de Google est une navigation venue d'un autre site : `Strict` ne l'enverrait
  * pas), `Secure` quand l'adresse publique est en HTTPS (même règle que `agendaViewCookieOptions`, pas `NODE_ENV`).
  */
@@ -164,14 +165,6 @@ export function googleOriginCookieOptions(isSecure: boolean) {
 /** Valeur brute du cookie d'origine → `pro`, `client`, ou `null` (absente, vide, encodée, autre : origine inconnue). */
 export function parseGoogleOrigin(value: unknown): GoogleOrigin | null {
   return value === "pro" || value === "client" ? value : null;
-}
-
-/** En-tête `Set-Cookie` qui efface le cookie d'origine (même nom, même `Path`), posé à chaque retour de Google. */
-export function clearGoogleOriginCookieHeader(isSecure: boolean): string {
-  const { path } = googleOriginCookieOptions(isSecure);
-  const attributes = [`${GOOGLE_ORIGIN_COOKIE}=`, `Path=${path}`, "Max-Age=0", "HttpOnly", "SameSite=Lax"];
-  if (isSecure) attributes.push("Secure");
-  return attributes.join("; ");
 }
 
 /** Valeur brute du cookie d'origine dans l'en-tête `Cookie` d'une requête (la première), sans la décoder. */

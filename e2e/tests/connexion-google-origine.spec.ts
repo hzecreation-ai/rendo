@@ -4,7 +4,8 @@ import { LOGIN_PATH, useOwnClientIp } from "./helpers/pro-login";
 
 // BUG-026 : écran de départ d'une connexion Google perdu par Better Auth (ligne d'état absente : ici un état qu'il ne
 // connaît pas). Le cookie d'origine `rdv_google_origin`, posé au départ, ramène sur l'écran d'où l'on est parti (C6
-// ou P1) ; il est effacé au retour. BUG-029 : un seul encadré d'erreur de Google sur P1, avec le formulaire d'arrivée.
+// ou P1) ; la route de retour n'y touche jamais (il expire seul après une heure) : un retour rejoué revient encore sur
+// le même écran. BUG-029 : un seul encadré d'erreur de Google sur P1, avec le formulaire d'arrivée.
 // Clés Google factices (playwright.config.ts) : la page de Google est interceptée, rien ne part chez Google.
 
 const ORIGIN_COOKIE = "rdv_google_origin";
@@ -29,7 +30,7 @@ async function startGoogle(page: Page) {
 }
 
 test.describe("BUG-026 : retour de Google sans état, départ depuis C6 @client-account-on", () => {
-  test("C6 pose le cookie d'origine `client` ; le retour sans état ramène sur C6, cookie effacé", async ({
+  test("C6 pose le cookie d'origine `client` ; le retour sans état ramène sur C6, et encore après une nouvelle visite", async ({
     page,
     context,
   }) => {
@@ -49,10 +50,16 @@ test.describe("BUG-026 : retour de Google sans état, départ depuis C6 @client-
     await page.goto(LOST_STATE_CALLBACK);
     await expect(page).toHaveURL(/\/connexion\?error=[a-z0-9_]+$/);
     await expect(page.locator("main").getByRole("alert")).toHaveText(TEXT.clientCancelled);
-    expect(await originCookie(context)).toBeUndefined();
+    expect((await originCookie(context))?.value).toBe("client");
+
+    // Retour rejoué (« précédent » puis rechargement) : même adresse de retour visitée à nouveau → encore C6.
+    await page.goto(LOST_STATE_CALLBACK);
+    await expect(page).toHaveURL(/\/connexion\?error=[a-z0-9_]+$/);
+    await expect(page.locator("main").getByRole("alert")).toHaveText(TEXT.clientCancelled);
+    expect((await originCookie(context))?.value).toBe("client");
   });
 
-  test("départ depuis P1 (cookie `pro`), même compte client ouvert : retour sans état sur P1", async ({
+  test("départ depuis P1 (cookie `pro`), même compte client ouvert : retour sans état sur P1, et encore après une nouvelle visite", async ({
     page,
     context,
   }) => {
@@ -64,7 +71,12 @@ test.describe("BUG-026 : retour de Google sans état, départ depuis C6 @client-
     await page.goto(LOST_STATE_CALLBACK);
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}\\?error=[a-z0-9_]+$`));
     await expect(page.locator("main").getByRole("alert")).toHaveText(TEXT.proCancelled);
-    expect(await originCookie(context)).toBeUndefined();
+    expect((await originCookie(context))?.value).toBe("pro");
+
+    await page.goto(LOST_STATE_CALLBACK);
+    await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}\\?error=[a-z0-9_]+$`));
+    await expect(page.locator("main").getByRole("alert")).toHaveText(TEXT.proCancelled);
+    expect((await originCookie(context))?.value).toBe("pro");
   });
 });
 

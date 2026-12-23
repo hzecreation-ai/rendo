@@ -345,26 +345,27 @@ describe("BUG-026 : réécriture du retour de Google par la route", () => {
     expect(await response.text()).toBe("ok");
   });
 
-  it("à chaque retour : cookie d'origine effacé, `Set-Cookie` de Better Auth tous gardés", async () => {
+  it("jamais de `Set-Cookie` pour le cookie d'origine (partie 8) ; ceux de Better Auth tous gardés", async () => {
     const betterAuthCookies = [
       "rendo.state=; Max-Age=0; Path=/",
       "rendo.session_token=abc; Path=/; HttpOnly",
     ];
-    for (const location of [MARKER, "/pro"]) {
-      const response = await routed(redirectTo(location, 302, betterAuthCookies), "client");
-      const setCookies = response.headers.getSetCookie();
-      expect(setCookies.slice(0, 2)).toEqual(betterAuthCookies);
-      expect(setCookies[2]).toBe(
-        "rdv_google_origin=; Path=/api/auth/callback/google; Max-Age=0; HttpOnly; SameSite=Lax; Secure",
-      );
+    // Réponse réécrite (adresse repère), non réécrite (échec sur un écran connu), succès ; site HTTPS ou local.
+    for (const location of [MARKER, "/connexion?error=access_denied", "/pro"]) {
+      for (const origin of ["client", "pro", null]) {
+        for (const baseURL of ["https://rendo.example", "http://localhost:3100"]) {
+          const response = await routed(redirectTo(location, 302, betterAuthCookies), origin, { baseURL });
+          expect(response.headers.getSetCookie(), `${location} ${origin} ${baseURL}`).toEqual(
+            betterAuthCookies,
+          );
+        }
+      }
     }
-    const local = await routed(redirectTo("/pro"), null, { baseURL: "http://localhost:3100" });
-    expect(local.headers.getSetCookie()).toEqual([
-      "rdv_google_origin=; Path=/api/auth/callback/google; Max-Age=0; HttpOnly; SameSite=Lax",
-    ]);
+    const withoutCookies = await routed(redirectTo(MARKER), "client");
+    expect(withoutCookies.headers.getSetCookie()).toEqual([]);
   });
 
-  it("404 des autres routes : aucun cookie touché", async () => {
+  it("404 des autres routes : aucun `Set-Cookie`", async () => {
     const handle = redirectTo(MARKER);
     const response = await routeAuthRequest(
       new Request("https://rendo.example/api/auth/get-session", {

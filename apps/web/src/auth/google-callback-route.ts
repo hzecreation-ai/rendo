@@ -1,5 +1,4 @@
 import {
-  clearGoogleOriginCookieHeader,
   googleOriginCookieValue,
   isGoogleCallbackRequest,
   parseGoogleOrigin,
@@ -17,8 +16,10 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
  * BUG-026 : quand Better Auth ne connaît plus l'écran de départ (ligne d'état consommée ou effacée, `state` absent),
  * il renvoie vers l'adresse repère (`googleUnknownOriginErrorURL`) ; elle est alors réécrite d'après le cookie
  * d'origine (P1 ou C6). Une réponse où l'écran de départ est connu n'est jamais touchée : l'état de Better Auth
- * l'emporte sur le cookie. À chaque retour, le cookie d'origine est effacé ; les `Set-Cookie` de Better Auth sont tous
- * gardés (nouvelle réponse construite sur une copie des en-têtes).
+ * l'emporte sur le cookie. La route ne touche **jamais** au cookie d'origine (décision de l'architecte, partie 8 de la
+ * fiche) : il expire seul après une heure et il est remplacé à chaque départ, pour qu'un retour rejoué (« précédent »,
+ * rechargement) revienne encore sur le bon écran. Les `Set-Cookie` de Better Auth sont tous gardés (nouvelle réponse
+ * construite sur une copie des en-têtes).
  */
 export async function routeAuthRequest(
   request: Request,
@@ -31,7 +32,7 @@ export async function routeAuthRequest(
     isGoogleAvailable: boolean;
     /** Connexion Google du client ouverte au moment du retour (`isClientGoogleLoginVisible`). */
     isClientGoogleVisible: boolean;
-    /** Adresse publique du site (`resolveBaseURL`), la même que celle donnée à Better Auth ; décide aussi de `Secure`. */
+    /** Adresse publique du site (`resolveBaseURL`), la même que celle donnée à Better Auth. */
     baseURL: string;
     handle: (request: Request) => Promise<Response>;
   },
@@ -50,6 +51,5 @@ export async function routeAuthRequest(
     });
     if (rewritten !== null) headers.set("location", rewritten);
   }
-  headers.append("set-cookie", clearGoogleOriginCookieHeader(baseURL.startsWith("https://")));
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
