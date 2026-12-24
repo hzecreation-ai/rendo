@@ -1,9 +1,10 @@
 "use client";
 
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIsBarSticky, useIsOnline } from "../../../../../../components/browser-state";
 import { Button } from "../../../../../../components/ui/button";
 import { BackIcon, BellOffIcon, CheckIcon } from "../../../../../../components/ui/icons";
+import { isolateLatin } from "../../../../../../components/ui/isolated-latin";
 import { Message } from "../../../../../../components/ui/message";
 import { LogoSymbol } from "../../../../../../landing/logo-symbol";
 import { ProgressLink } from "../../../../../../navigation/progress-link";
@@ -74,24 +75,6 @@ const TITLE_CLASSES =
   "focus:outline-none focus-visible:outline-2 @min-[56em]/frame:text-title-lg";
 const CARD_CLASSES = "flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card";
 const SMALL_MUTED = "text-small text-text-muted";
-
-/** Mots en lettres latines d'une phrase arabe (« Rendo », « iPhone », « Safari ») isolés dans `<bdi>`. */
-const LATIN_RUN = /([A-Za-z][A-Za-z0-9.]*(?: [A-Za-z0-9][A-Za-z0-9.]*)*)/;
-
-function Isolated({ text, isArabic }: { text: string; isArabic: boolean }): ReactNode {
-  if (!isArabic) return text;
-  const parts = text.split(LATIN_RUN);
-  if (parts.length === 1) return text;
-  return parts.map((part, index) =>
-    index % 2 === 1 ? (
-      <bdi key={index} dir="ltr">
-        {part}
-      </bdi>
-    ) : (
-      <Fragment key={index}>{part}</Fragment>
-    ),
-  );
-}
 
 /**
  * Écran « Notifications » (ticket 024 ; maquette `notifications.md`, validée le 2026-12-19, décision 52).
@@ -232,9 +215,7 @@ export function NotificationsPanel({
   } else if (state === "on") {
     body = isJustEnabled ? (
       <>
-        <p>
-          <Isolated text={labels.enabledText} isArabic={isArabic} />
-        </p>
+        <p>{isolateLatin(labels.enabledText, isArabic)}</p>
         <p className={SMALL_MUTED}>{labels.testSent}</p>
         <p className={SMALL_MUTED}>{labels.testMissing}</p>
       </>
@@ -245,9 +226,7 @@ export function NotificationsPanel({
             <CheckIcon className="text-success" />
             {labels.enabled}
           </p>
-          <p>
-            <Isolated text={labels.enabledText} isArabic={isArabic} />
-          </p>
+          <p>{isolateLatin(labels.enabledText, isArabic)}</p>
         </section>
         {example}
       </>
@@ -267,7 +246,7 @@ export function NotificationsPanel({
     body = (
       <>
         <Message variant="offline" Icon={BellOffIcon}>
-          <Isolated text={labels.denied} isArabic={isArabic} />
+          {isolateLatin(labels.denied, isArabic)}
         </Message>
         <section aria-labelledby={DENIED_STEPS_ID} className={CARD_CLASSES}>
           <h2 id={DENIED_STEPS_ID} className="text-subtitle leading-snug font-semibold">
@@ -284,30 +263,26 @@ export function NotificationsPanel({
         <p>{labels.intro}</p>
         <section aria-labelledby={IPHONE_STEPS_ID} className={CARD_CLASSES}>
           <h2 id={IPHONE_STEPS_ID} className="text-subtitle leading-snug font-semibold">
-            <Isolated text={labels.iphoneTitle} isArabic={isArabic} />
+            {isolateLatin(labels.iphoneTitle, isArabic)}
           </h2>
           <Steps steps={labels.iphoneSteps} isArabic={isArabic} />
-          <p className={SMALL_MUTED}>
-            <Isolated text={labels.iphoneUpdate} isArabic={isArabic} />
-          </p>
+          <p className={SMALL_MUTED}>{isolateLatin(labels.iphoneUpdate, isArabic)}</p>
         </section>
       </>
     );
   } else if (state === "iphoneUpdate") {
     body = (
       <Message variant="offline" Icon={BellOffIcon}>
-        <Isolated text={labels.iphoneUpdate} isArabic={isArabic} />
+        {isolateLatin(labels.iphoneUpdate, isArabic)}
       </Message>
     );
   } else if (state === "unsupported") {
     body = (
       <>
         <Message variant="offline" Icon={BellOffIcon}>
-          <Isolated text={labels.unsupported} isArabic={isArabic} />
+          {isolateLatin(labels.unsupported, isArabic)}
         </Message>
-        <p>
-          <Isolated text={labels.unsupportedHow} isArabic={isArabic} />
-        </p>
+        <p>{isolateLatin(labels.unsupportedHow, isArabic)}</p>
       </>
     );
   } else {
@@ -411,9 +386,7 @@ function Steps({ steps, isArabic }: { steps: readonly string[]; isArabic: boolea
           >
             {index + 1}
           </span>
-          <span>
-            <Isolated text={step} isArabic={isArabic} />
-          </span>
+          <span>{isolateLatin(step, isArabic)}</span>
         </li>
       ))}
     </ol>
