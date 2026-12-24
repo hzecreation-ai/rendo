@@ -91,7 +91,7 @@ Commandes dans `docs/play-store/visuels/LISEZMOI.md`, partie 0 ; cas dans `docs/
 
 ### Points d'attention pour la revue
 - **Adresse `rendo.ma`** (écran 3) : le serveur des tests affiche une adresse locale et refuse `SITE_URL=https://rendo.ma` (garde de production). La spec remplace l'adresse dans la réponse reçue par le navigateur, sur cet écran seulement. Les liens montrés sont `salma-idrissi` et `yasmine-tazi`, et non `demo-…`.
-- **Noms** : personnes du jeu de démonstration. En arabe, leurs noms sont transcrits, et la cliente « سلمى » reçoit un nom de famille. « Fatima-Zahra Bennani » est raccourci. « Yasmine Tazi », professionnelle du jeu, est ici une cliente. « Omar Benjelloun » est laissé de côté : c'est aussi le nom d'une personnalité marocaine.
+- **Noms** : personnes du jeu de démonstration, sauf « Mehdi Sebti » (recette PO, R1). En arabe, leurs noms sont transcrits, et la cliente « سلمى » reçoit un nom de famille. « Fatima-Zahra Bennani » est raccourci. « Yasmine Tazi », professionnelle du jeu, est ici une cliente. « Omar Benjelloun » est laissé de côté : c'est aussi le nom d'une personnalité marocaine.
 - **Écrans 4 et 5 défilés** : la semaine du professionnel (visio et sur place) et la liste des clients sont plus bas que le haut de l'écran. Le titre et les totaux de « Vos clients » ne sont donc pas sur l'image.
 - **Marques de tiers sur l'écran 3** : le bouton « Partager sur WhatsApp » et la phrase sur Instagram font partie de l'écran choisi. Au PO de confirmer, puisque le rappel WhatsApp a été écarté pour cette raison.
 - **« Mars 2027 »** est lisible sur l'écran 2 ; la date se change en un seul endroit.
@@ -118,6 +118,8 @@ Commandes dans `docs/play-store/visuels/LISEZMOI.md`, partie 0 ; cas dans `docs/
    - le compte client est ouvert : l'écran 2 montre « Mes rendez-vous », qui dépend de `CLIENT_ACCOUNT_VISIBLE`.
 
 **R1 (développeur)** : dans `CLIENTS` de `e2e/tests/captures-play-store.spec.ts`, remplacer « Mehdi Lahlou » par « **Mehdi Sebti** » et « مهدي لحلو » par « **مهدي السبتي** » ; refaire les captures. Ce nom fictif n'est pas dans le jeu de démonstration : le PO l'admet pour le CA3, et le jeu de démonstration ne change pas. Dans la partie 5 du mode d'emploi, passer les textes de « proposés » à « fixés par le PO le 2026-12-24 ».
+
+**R1 levée (développeur, 24/12/2026)** : nom changé dans la spec, captures refaites après la fusion de `develop` (seul l'écran 5 change, dans les deux langues), partie 5 du mode d'emploi mise à jour. Écrans 1 et 5 regardés en `fr` et `ar`.
 
 Le CA7 reste ouvert : les captures refaites sont à valider par le porteur.
 
