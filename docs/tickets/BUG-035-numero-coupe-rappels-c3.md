@@ -1,12 +1,12 @@
 # BUG-035 — Sur C3, le numéro de la phrase des rappels se coupe sur deux lignes
 
-- **Statut** : à corriger
+- **Statut** : en revue
 - **Gravité** : mineure (le numéro est juste et complet, mais difficile à relire, surtout en arabe)
 - **Taille** : S
 - **Étape** : 4 — Le client réserve
 - **Trouvé le** : 24/12/2026, par l'avis du designer et la recette PO du ticket 027-x
 - **Tickets liés** : 015 (écran C3), 027-x (constat ; défaut antérieur à ce ticket), 027-a (même besoin déjà réglé sur l'écran du code), BUG-033 (numéro dans les **champs** à 200 % : autre défaut, autres fichiers)
-- **Branche** : `fix/BUG-035-numero-coupe-rappels-c3`
+- **Branche** : `fix/BUG-034-ponctuation-arabe-et-numero-c3` (avec le BUG-034, un commit par bug)
 
 À faire après la fusion du 027-x, qui modifie le même fichier. Ne bloque ni cette fusion ni l'allumage de `CLIENT_ACCOUNT_VISIBLE`.
 
@@ -43,13 +43,30 @@ Aucun texte à changer.
 Test à écrire d'abord et à voir échouer : CA1 en arabe à 1280 px et en français à 320 px, avec un numéro fixe, en comptant les lignes occupées par le numéro (`getClientRects` sur son texte), après `document.fonts.ready`.
 
 ## Correction
+Cause : le numéro était un texte ordinaire dans un `<bdi>`, coupé à ses espaces.
+
+Dans `merci/page.tsx`, le numéro et la ponctuation collée derrière lui sont dans un bloc `inline-block max-w-full`, comme sur l'écran du code. Le numéro passe entier à la ligne suivante ; il ne se coupe que s'il est plus large que la ligne. La ponctuation est tirée de la phrase traduite : aucun texte changé, `formatClientPhone` non plus.
+
+Point d'attention : à 320 px et 200 %, le numéro est plus large que la ligne et se coupe encore (CA4). En français, il commence alors sur sa propre ligne et laisse « au » seul au-dessus.
+
+**Autres écrans** : C3 et l'écran du code sont les seuls à montrer un numéro au milieu d'une phrase. Ailleurs (P2, P6, P8, P9, P11, C7), il est seul sur sa ligne ou en tête de ligne.
 
 ## Tests
+Plan : `docs/tests.md`, partie 7.80. Écrits d'abord et vus échouer : 8 sur 8 (fr et ar, 4 projets), y compris à 1280 px dans les deux langues.
+
+- Après correction : 8 sur 8. `reserver-sans-compte` et `proposition-compte-client` en entier : aucun échec (chiffres dans la fiche du BUG-034, même passage).
+- Lint et types : verts. `@rdv/web` : 1456 sur 1456.
+
+CA1 à CA5 : faits. CA6 : suite complète en CI ; captures à valider par le porteur. À 1280 px, la coupure dépend du thème et de la phrase : les captures d'ordinateur montrent « Encre » et « Nuit et safran » en arabe, « Argile » et « Encre » en français. **Non vérifié sur appareil.**
 
 ## Comment tester
-- Test ciblé :
+- Test ciblé : `pnpm --filter @rdv/web build:e2e`, puis, depuis `e2e/`, `pnpm exec playwright test reserver-sans-compte -g "BUG-035"`.
 - Sur l'appareil de test : réserver depuis le téléphone, en français puis en arabe, et relire la phrase des rappels.
 
 ## Fichiers modifiés
+- `apps/web/src/app/(app)/[slug]/merci/page.tsx`
+- `e2e/tests/reserver-sans-compte.spec.ts`, `e2e/tests/support/text-direction.ts`
+- `e2e/tests/captures-bug035.spec.ts` (nouveau)
+- `docs/tests.md`
 
 ## Revue + QA (JJ/MM/AAAA)

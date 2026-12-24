@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-// Mesures du sens d'écriture à l'écran (BUG-034) : la position réelle des caractères, pas le balisage.
+// Mesures du sens d'écriture à l'écran (BUG-034, BUG-035) : la position réelle des caractères, pas le balisage.
 
 /** Un signe de ponctuation qui suit un mot latin ou un nombre, et sa place par rapport à lui. */
 export interface PunctuationMark {
@@ -69,4 +69,21 @@ export async function misplacedPunctuation(page: Page): Promise<string[]> {
 export async function orphanPunctuation(page: Page): Promise<string[]> {
   const marks = await punctuationAfterLatin(page.locator("body"));
   return marks.filter((mark) => !mark.isOnSameLine).map(({ text }) => text);
+}
+
+/** Nombre de lignes occupées à l'écran par le texte d'un élément. */
+export async function lineCountOf(element: Locator): Promise<number> {
+  await element.page().evaluate(() => document.fonts.ready);
+  return element.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const middles: number[] = [];
+    for (const rect of range.getClientRects()) {
+      const middle = (rect.top + rect.bottom) / 2;
+      if (rect.width > 0 && !middles.some((other) => Math.abs(other - middle) < rect.height / 2)) {
+        middles.push(middle);
+      }
+    }
+    return middles.length;
+  });
 }
