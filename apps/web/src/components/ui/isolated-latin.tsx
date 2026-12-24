@@ -2,10 +2,10 @@ import { Fragment, type ReactNode } from "react";
 
 /**
  * Suite de mots en lettres latines (« Rendo », « iPhone 16 », « Exemple SARL »). Un mot peut commencer par un chiffre
- * après une espace. Un point n'en fait partie qu'entre deux caractères (« cndp.ma », « 16.4 ») : à la fin, il termine
- * la phrase arabe et doit rester dehors (BUG-034).
+ * après une espace. Un point ou un trait d'union n'en fait partie qu'entre deux caractères (« cndp.ma », « 16.4 »,
+ * « Wi-Fi ») : à la fin, le point termine la phrase arabe et doit rester dehors (BUG-034).
  */
-const LATIN_RUN = /([A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*(?: [A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*)*)/;
+const LATIN_RUN = /([A-Za-z][A-Za-z0-9]*(?:[.-][A-Za-z0-9]+)*(?: [A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)*)/;
 
 /**
  * Isole les mots en lettres latines d'un texte arabe (`<bdi dir="ltr">`, `principes.md` partie 5), pour qu'ils gardent

@@ -34,6 +34,20 @@ describe("isolateLatin", () => {
     expect(htmlOf("على iPhone 16.")).toBe('على <bdi dir="ltr">iPhone 16</bdi>.');
   });
 
+  it("garde un trait d'union intérieur dans le mot (revue + QA)", () => {
+    expect(htmlOf("عبر Wi-Fi.")).toBe('عبر <bdi dir="ltr">Wi-Fi</bdi>.');
+  });
+
+  it("laisse dehors les autres signes, avec un mot au début ou au milieu de la phrase (revue + QA)", () => {
+    expect(htmlOf("Rendo: هل فتحتم Safari؟")).toBe(
+      '<bdi dir="ltr">Rendo</bdi>: هل فتحتم <bdi dir="ltr">Safari</bdi>؟',
+    );
+    expect(htmlOf("اختاروا «Rendo».")).toBe('اختاروا «<bdi dir="ltr">Rendo</bdi>».');
+    expect(htmlOf("(Google أو Apple)!؟")).toBe(
+      '(<bdi dir="ltr">Google</bdi> أو <bdi dir="ltr">Apple</bdi>)!؟',
+    );
+  });
+
   it("rend tels quels un texte français et un texte sans mot latin (CA3)", () => {
     expect(isolateLatin("Ouvrez Rendo dans Safari.", false)).toBe("Ouvrez Rendo dans Safari.");
     expect(isolateLatin("تُحذف بعد 7 أيام.", true)).toBe("تُحذف بعد 7 أيام.");
