@@ -4,6 +4,7 @@ import {
   createDbClient,
   deleteClientAccount,
   forProfessional,
+  hashWhatsAppMessageId,
   verificationIdentifierHasher,
 } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
@@ -108,7 +109,9 @@ describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléph
     expect(validityS).toBeGreaterThan(290);
     expect(validityS).toBeLessThanOrEqual(300);
 
-    const usage = await db.usageEvent.findMany({ where: { refId: message?.messageId } });
+    const usage = await db.usageEvent.findMany({
+      where: { refId: hashWhatsAppMessageId("test-rate-limit-key", message?.messageId ?? "") },
+    });
     expect(usage).toMatchObject([{ kind: "WA_AUTH", quantity: 1, professionalId: null }]);
   });
 
@@ -274,7 +277,14 @@ describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléph
     expect(stateOf(await run(initialWhatsAppCodeState(), { phone })).step).toBe("code");
     expect(stateOf(await run(initialWhatsAppCodeState(), { phone })).error).toBe("tooManyRequests");
     const usage = await db.usageEvent.count({
-      where: { kind: "WA_AUTH", refId: { in: whatsApp.sentMessages.map((message) => message.messageId) } },
+      where: {
+        kind: "WA_AUTH",
+        refId: {
+          in: whatsApp.sentMessages.map((message) =>
+            hashWhatsAppMessageId("test-rate-limit-key", message.messageId),
+          ),
+        },
+      },
     });
     expect(usage).toBe(2);
   });
@@ -434,6 +444,7 @@ describe("027-f : état d'envoi du code (faux WhatsApp, faux webhook)", () => {
     const result = await handleWhatsAppWebhook(body, signWhatsAppWebhookBody(body, APP_SECRET), {
       db,
       appSecret: APP_SECRET,
+      hashKey: "test-rate-limit-key",
       now: () => new Date(),
       log: () => {},
     });
@@ -455,12 +466,32 @@ describe("027-f : état d'envoi du code (faux WhatsApp, faux webhook)", () => {
     const { state, messageId } = await sendAccepted(phone);
     expect(state.deliveryId).toMatch(/^[0-9a-f-]{36}$/);
     const row = await db.authCodeMessage.findUniqueOrThrow({ where: { id: state.deliveryId } });
-    expect(row).toMatchObject({ waMessageId: messageId, status: "SENT", errorCode: null });
+    expect(row).toMatchObject({
+      waMessageId: hashWhatsAppMessageId("test-rate-limit-key", messageId),
+      status: "SENT",
+      errorCode: null,
+    });
     expect(row.phoneKey).toBe(authCodePhoneKey("test-rate-limit-key", phone));
     for (const fragment of [phone, phone.slice(1), phone.slice(4)]) {
       expect(JSON.stringify(row), fragment).not.toContain(fragment);
     }
     expect(await deliveryOf(state)).toBe("PENDING");
+  });
+
+  it("BUG-031 : ni AuthCodeMessage ni UsageEvent ne contient l'identifiant de Meta ; le statut arrive quand même", async () => {
+    const { state, messageId } = await sendAccepted(uniquePhone());
+    expect(messageId).toMatch(/^wamid\./);
+    const refId = hashWhatsAppMessageId("test-rate-limit-key", messageId);
+    expect(await db.usageEvent.count({ where: { refId, kind: "WA_AUTH" } })).toBe(1);
+    await deliverStatus(messageId, "delivered");
+    expect(await deliveryOf(state)).toBe("DELIVERED");
+    const written = JSON.stringify([
+      await db.authCodeMessage.findMany(),
+      await db.usageEvent.findMany(),
+      await db.processedWebhook.findMany(),
+    ]);
+    expect(written).toContain(refId);
+    expect(written).not.toContain(messageId.replace("wamid.", ""));
   });
 
   it("échec immédiat (Meta refuse l'envoi) : aucune ligne, pas d'identifiant (déjà traité par 027-a)", async () => {

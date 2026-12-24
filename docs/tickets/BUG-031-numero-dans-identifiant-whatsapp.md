@@ -1,6 +1,6 @@
 # BUG-031 — L'identifiant d'un message WhatsApp contient le numéro, et il est gardé sans limite
 
-- **Statut** : à corriger
+- **Statut** : corrigé, PR #130
 - **Gravité** : majeure (vie privée ; à corriger avant le branchement réel de WhatsApp, 021-z)
 - **Trouvé le** : 24/12/2026, par la QA du ticket 026-a
 - **Tickets liés** : 021-d, 027-f, 036, 037, 026-a
@@ -62,12 +62,12 @@ Les deux : **empreinte à clé** partout où l'identifiant survit au client ou s
 - Changement ultérieur de `BETTER_AUTH_SECRET` : mêmes effets passagers, rien de perdu dans les rappels.
 
 ### Critères d'acceptation
-- [ ] CA1 : après un webhook signé fait d'un exemple de Meta (statut, bouton, message libre), aucune colonne de `ProcessedWebhook` ne contient l'identifiant d'origine ni sa partie en base64.
-- [ ] CA2 : après l'envoi d'un code, ni `AuthCodeMessage` ni `UsageEvent` ne contient l'identifiant rendu par WhatsApp.
-- [ ] CA3 : un événement reçu deux fois, même en même temps, n'a d'effet qu'une fois ; deux statuts différents du même message restent deux événements.
-- [ ] CA4 : le statut d'un code de connexion arrive toujours à l'écran du code ; les réponses et statuts des rappels marchent comme avant.
-- [ ] CA5 : la purge efface une ligne de 14 jours, garde une ligne de 13 jours, pour les deux fournisseurs ; le journal ne donne que le nombre.
-- [ ] CA6 : aucune migration ; `pnpm check` vert.
+- [x] CA1 : après un webhook signé fait d'un exemple de Meta (statut, bouton, message libre), aucune colonne de `ProcessedWebhook` ne contient l'identifiant d'origine ni sa partie en base64.
+- [x] CA2 : après l'envoi d'un code, ni `AuthCodeMessage` ni `UsageEvent` ne contient l'identifiant rendu par WhatsApp.
+- [x] CA3 : un événement reçu deux fois, même en même temps, n'a d'effet qu'une fois ; deux statuts différents du même message restent deux événements.
+- [x] CA4 : le statut d'un code de connexion arrive toujours à l'écran du code ; les réponses et statuts des rappels marchent comme avant.
+- [x] CA5 : la purge efface une ligne de 14 jours, garde une ligne de 13 jours, pour les deux fournisseurs ; le journal ne donne que le nombre.
+- [x] CA6 : aucune migration ; `pnpm check` vert.
 
 ### Tests attendus
 - `whatsapp-message-id.test.ts` : même entrée et même clé, même empreinte ; autre clé, autre empreinte ; différente d'un HMAC fait avec la clé nue.
@@ -78,13 +78,86 @@ Les deux : **empreinte à clé** partout où l'identifiant survit au client ou s
 - Attention : un contrôle « compte 0 » fait avec l'identifiant en clair passerait toujours ; le faire avec l'empreinte.
 
 ## Correction
+Solution de l'architecte suivie telle quelle ; aucune migration, seuls les commentaires de `schema.prisma` changent.
+- `hashWhatsAppMessageId(hashKey, id)` : empreinte calculée dans `@rdv/db`. `hashKey` est le deuxième paramètre, obligatoire, de `recordWhatsAppEventForWebhook`, `recordAuthCodeMessage` et `recordWhatsAppAuthCodeSent`.
+- La route du webhook lit la clé après la signature seulement, comme la base : une requête non signée reçoit toujours 401.
+- `deleteOldProcessedWebhooks`, appelée par `runDailyPurge` ; durée `PROCESSED_WEBHOOK_RETENTION_MS` (14 jours) dans `@rdv/domain`.
+- `hashWhatsAppMessageId` est exportée par `@rdv/db` : les tests d'`apps/web` cherchent les lignes par l'empreinte.
 
 ## Tests
+Résultats du 24/12/2026 (détail des cas : `docs/tests.md`, 7.67).
+- Test reproducteur (CA1) écrit d'abord : 3 échecs avant la correction, vert après. Contre-épreuves : `refId` en clair → 3 échecs ; `waMessageId` en clair → 5 ; purge à 13 jours → 2.
+- Mise en forme, lint, types : verts. Racine 94, `domain` 580, `i18n` 219, `integrations` 166, `db` 341, `web` 1325, `jobs` 56 : tous passés. Build vert.
+- **CA6 (passe du développeur ; réglé ensuite, voir « Revue + QA ») : `pnpm check` n'a jamais été vert d'une traite sur ce poste.** Deux passes, deux échecs, sur les six mêmes fichiers d'`apps/web` (`free-slots-loader`, `account-services`, `profile-services`, `theme-services`, `request-professional`, `livekit-webhook-handler`) : leurs tests passent, mais leur `afterAll` (suppression de la base jetable) dépasse 10 s. Rejoués seuls puis avec tout le paquet `web`, ils sont verts. `apps/web` n'a pas le `hookTimeout` de 60 s de `packages/db` et `apps/jobs` ; non corrigé ici (hors périmètre). `jobs` et le build, que `pnpm check` n'a pas atteints, ont été lancés à part.
+- E2e liés (sept fichiers, port 3131), trois passes de la sélection entière : 381 passés et **4 échecs** ; 385 passés, 0 échec ; 379 passés et **6 échecs** (11 sautés à chaque fois). `compte-client-connexion` seul, deux fois : 53 passés, 0 échec. Les tests en échec changent d'une passe à l'autre et sont groupés. Dans les traces de la dernière passe, des clics restent bloqués 30 s dans le navigateur avant tout envoi, ou le bouton reste sur « Envoi du code… » : cela fait penser à un poste saturé, **sans que ce soit prouvé**. Traces de la première passe perdues ; non rejoué sur `develop`.
 
 ## Comment tester
-- Test ciblé :
-- Sur l'appareil de test :
+- Test ciblé : `pnpm --filter @rdv/web test whatsapp` ; `pnpm --filter @rdv/db test whatsapp auth-code-message processed-webhook client-account` ; `pnpm --filter @rdv/jobs test daily-purge`.
+- Sur l'appareil de test : rien de visible. Vrai message de Meta : non vérifié (021-z).
+
+## Points d'attention pour la revue
+- La CI doit trancher sur les e2e ; si `compte-client-connexion` ou `numero-sans-whatsapp` y échoue, rejouer sur `develop`.
+- `docs/architecture.md` (5.2) ne parle pas encore de l'empreinte ni des 14 jours : à compléter par l'architecte.
 
 ## Fichiers modifiés
+- `packages/db` : `src/whatsapp-message-id.ts` et `src/processed-webhook.ts` (nouveaux), `src/whatsapp-webhook.ts`, `src/auth-code-message.ts`, `src/client-account.ts`, `src/index.ts`, `prisma/schema.prisma` (commentaires), et leurs tests.
+- `packages/domain` : `src/webhooks/processed-webhook.ts` (nouveau), `src/index.ts`.
+- `apps/web` : `api/webhooks/whatsapp/route.ts`, `whatsapp-webhook-handler.ts`, `whatsapp-code-services.ts`, et six fichiers de tests d'intégration.
+- `apps/jobs` : `daily-purge.ts`, et deux fichiers de tests.
+- `docs/tests.md` (7.67).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : verte.** Aucun numéro ni identifiant de Meta en clair dans les trois tables visées ; idempotence, statuts et purge corrects. Rien à renvoyer au développeur.
+
+### Suite complète
+- `pnpm check` : vert **d'une traite** (2 min), après l'alignement du délai des hooks. Racine 94, `domain` 580, `i18n` 219, `integrations` 166, `db` 341, `web` 1327, `jobs` 56 ; build vert.
+- E2e, port 3114 : `compte-client-connexion` et `numero-sans-whatsapp` seuls, trois passes : 113 passés, 0 échec, 3 sautés à chaque fois. `suivi-envoi-et-code-email`, `etat-des-rappels`, `preuve-du-numero`, `connexion-whatsapp-pro`, `reglages-whatsapp` : 272 passés, 0 échec, 8 sautés.
+- Les échecs variables du développeur **ne sont pas reproduits** ; `develop` n'a donc pas été rejoué. La cause (poste chargé) reste probable, pas prouvée.
+
+### Critères d'acceptation
+- CA1 : ✅ trois exemples de Meta passés par le vrai traitement, lignes relues en base.
+- CA2 : ✅ `whatsapp-code.int.test.ts` relit les trois tables entières.
+- CA3 : ✅ l'empreinte garde l'unicité de `externalId` ; même événement deux fois et en même temps testés ; le statut fait partie de l'empreinte (contre-épreuve).
+- CA4 : ✅ intégration et e2e ; la route lit la même clé que l'envoi (test ajouté).
+- CA5 : ✅ limites à 14 jours pile et à 1 ms près, deux fournisseurs ; seule `ProcessedWebhook` est visée, au double de la durée de renvoi de Meta.
+- CA6 : ✅ aucune migration ; `pnpm check` vert.
+
+### Points vérifiés à la lecture
+- **Clé** : jamais écrite au journal. Absente en production : 500, rien d'écrit, Meta renverra ; le journal ne donne que le type d'événement et le nom de l'erreur. Requête non signée : toujours 401, la clé n'est pas lue.
+- **Journaux et erreurs** : le site et la tâche n'écrivent aucun identifiant de Meta (seul le faux client écrit le sien, sans numéro).
+- **Lignes d'avant la correction** : `ProcessedWebhook` part en 14 jours, `AuthCodeMessage` en 24 heures. `UsageEvent` n'est pas purgé : sans risque tant qu'aucun vrai code n'est parti.
+- **Avec `origin/develop`** (027-y, 012-a…) : le code se fusionne sans conflit et l'appel fusionné passe bien la clé (lecture seule, tests non rejoués sur le résultat).
+
+### Conditions de vérification
+Sans objet : rien de visible ne change.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- Depuis le 027-y (PR #122), `WHATSAPP_MODE` choisit aussi le client des codes : un vrai code peut partir dès que ce réglage est posé, sans attendre 021-z. **Fusionner ce correctif avant de le poser**, sinon `UsageEvent` serait à nettoyer.
+
+Mineur :
+- Conflit avec `develop` dans `docs/tests.md` seulement : garder les parties 7.62, 7.63 et 7.67.
+- `docs/architecture.md` 5.2 : empreinte et 14 jours à ajouter par l'architecte.
+- Antérieur au ticket : un statut de Meta reçu avant l'écriture de la ligne `AuthCodeMessage` est noté `UNKNOWN_MESSAGE` et perdu ; l'écran ne signale alors pas le numéro sans WhatsApp. Fenêtre très courte, à surveiller avec de vrais messages (027-z).
+
+### Petites corrections faites par la QA (commits séparés)
+- `apps/web/vitest.config.ts` : `hookTimeout` à 60 s, comme `packages/db` et `apps/jobs` (demande du chef de projet). Les tests eux-mêmes gardent 15 s.
+
+### Tests ajoutés par la QA
+- `route.test.ts` : la route note l'empreinte faite avec `rateLimitHashKey` ; clé absente en production → 500, rien d'écrit, rien de sensible au journal.
+
+### Contre-épreuves
+- Route lisant une autre clé → les 2 tests ajoutés échouent ; annulée.
+- Empreinte sans le statut (`eventId` coupé au « : ») → 3 échecs dans `whatsapp-webhook.int.test.ts` ; annulée, `git diff` vide.
+
+### Non vérifié
+- Vrai message de Meta (021-z, 027-z).
+- CI ; e2e autres que les sept fichiers ci-dessus ; tests sur le résultat de la fusion avec `develop`.
+
+## PR
+
+PR #130. À fusionner avant de passer `WHATSAPP_MODE` en réel.

@@ -1,0 +1,241 @@
+{
+  "lighthouseVersion": "13.9.1",
+  "url": "http://localhost:3190/demo-karim",
+  "lcpMs": 603.63,
+  "devtoolsLog": [
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "1",
+        "type": "Document",
+        "response": {
+          "url": "http://localhost:3190/demo-karim",
+          "encodedDataLength": 942
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "1",
+        "encodedDataLength": 12765
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "2",
+        "type": "Stylesheet",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/3o5o9vizid2uu.css",
+          "encodedDataLength": 827
+        }
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/2idurdxg0myl8.js",
+          "encodedDataLength": 840
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3",
+        "encodedDataLength": 4559
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "2",
+        "encodedDataLength": 19658
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "4",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/08w2ju17x640c.js",
+          "encodedDataLength": 840
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "4",
+        "encodedDataLength": 8073
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "5",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/0ge6vifjzly0f.js",
+          "encodedDataLength": 840
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "5",
+        "encodedDataLength": 10593
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "6",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/turbopack-27u243h3tbor7.js",
+          "encodedDataLength": 840
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "6",
+        "encodedDataLength": 5469
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "7",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/399be2nyh9e_3.js",
+          "encodedDataLength": 841
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "7",
+        "encodedDataLength": 37671
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "8",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/0fdu37i8kp8zj.js",
+          "encodedDataLength": 840
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "8",
+        "encodedDataLength": 4370
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "9",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/2m748rc9-r34h.js",
+          "encodedDataLength": 839
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "9",
+        "encodedDataLength": 2412
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "10",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/38w6aml5foym2.js",
+          "encodedDataLength": 840
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "10",
+        "encodedDataLength": 13676
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "11",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/12hef4g04ecbw.js",
+          "encodedDataLength": 840
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "11",
+        "encodedDataLength": 5354
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "12",
+        "type": "Script",
+        "response": {
+          "url": "http://localhost:3190/_next/static/chunks/2j0j-1ian7t-c.js",
+          "encodedDataLength": 841
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "12",
+        "encodedDataLength": 73164
+      }
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "13",
+        "type": "Font",
+        "response": {
+          "url": "http://localhost:3190/_next/static/media/3972092ebe867b96-s.3pc31ksexexjr.woff2",
+          "encodedDataLength": 761
+        }
+      }
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "13",
+        "encodedDataLength": 32153
+      }
+    }
+  ]
+}

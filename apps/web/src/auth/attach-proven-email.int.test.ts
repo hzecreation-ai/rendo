@@ -6,6 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type AttachProvenEmailRequest, attachProvenEmail } from "./attach-proven-email";
 import { createAttachProvenEmailServices } from "./attach-proven-email-services";
 import { type Auth, createAuth, issueEmailChangeCode, issuePhoneLoginCode } from "./auth";
+import { INITIAL_ADD_EMAIL_STATE, runAddEmailStep } from "../client-account/add-email-flow";
+import { buildAddEmailCodeEmail } from "./login-code-email";
 
 // Ticket 027-e (CA2, CA3) : `attachProvenEmail` avec Better Auth 1.7.30 (plugin « code par e-mail », `changeEmail`)
 // sur une base jetable, le faux service d'e-mail à la place de l'envoi réel. Aucun réseau. Valeurs de test seulement.
@@ -225,6 +227,28 @@ describe("attachProvenEmail (Better Auth, base réelle)", () => {
     expect(await run({ step: "send", email: uniqueEmail() })).toEqual({ ok: false, error: "ALREADY_PROVEN" });
     expect((await db.user.findUniqueOrThrow({ where: { id: userId } })).email).toBe(email);
   });
+
+  it.each(["fr", "ar"] as const)(
+    "012-b, CA4 : « Mes rendez-vous » du client, en %s : e-mail d'ajout d'adresse, pas celui de la connexion",
+    async (locale) => {
+      const { requestHeaders } = await signInByWhatsApp();
+      const email = uniqueEmail();
+      const emailSender = new FakeEmailSender({ log: () => {} });
+      const services = createAttachProvenEmailServices({
+        auth,
+        db,
+        emailSender,
+        locale,
+        requestHeaders,
+        rateLimitHashKey: "test-rate-limit-key",
+      });
+      const request = { intent: "send" as const, email, code: "", clientIp: randomUUID() };
+      const outcome = await runAddEmailStep(INITIAL_ADD_EMAIL_STATE, request, services);
+      expect(outcome).toMatchObject({ kind: "state", state: { step: "code" } });
+      const code = lastCode(emailSender, email);
+      expect(emailSender.sentMessages).toEqual([buildAddEmailCodeEmail(locale, email, code)]);
+    },
+  );
 
   it("envoi refusé par le service d'e-mail : SEND_FAILED", async () => {
     const { requestHeaders } = await signInByWhatsApp();

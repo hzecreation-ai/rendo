@@ -2,5 +2,9 @@
   "loginCode": {
     "subject": "Votre code de connexion\u00A0: {code}",
     "body": "Bonjour,\nVoici votre code pour entrer dans votre espace {product}\u00A0: {code}\nIl est valable 5 minutes.\nNe communiquez ce code à personne.\nSi vous n'avez rien demandé, ignorez ce message."
+  },
+  "addEmailCode": {
+    "subject": "Votre code pour ajouter cette adresse\u00A0: {code}",
+    "body": "Bonjour,\nVoici votre code pour ajouter cette adresse e-mail à votre compte {product}\u00A0: {code}\nIl est valable 5 minutes.\nNe communiquez ce code à personne.\nSi vous n'avez rien demandé, ignorez ce message\u00A0: cette adresse ne sera pas ajoutée."
   }
 }

@@ -1,5 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { type DbClient, createDbClient, deleteClientAccount, verificationIdentifierHasher } from "@rdv/db";
+import {
+  type DbClient,
+  createDbClient,
+  deleteClientAccount,
+  hashWhatsAppMessageId,
+  verificationIdentifierHasher,
+} from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender, FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -8,6 +14,7 @@ import { createWhatsAppCodeServices } from "../auth-code/whatsapp-code-services"
 import { attachProvenEmail } from "./attach-proven-email";
 import { createAttachProvenEmailServices } from "./attach-proven-email-services";
 import { type Auth, createAuth, issuePhoneLoginCode } from "./auth";
+import { buildAddEmailCodeEmail } from "./login-code-email";
 import { PRO_HOME_PATH, PRO_PROFILE_PATH, type PhoneProofSettings, professionalHomePath } from "./paths";
 import { runProWhatsAppLoginStep } from "./pro-whatsapp-login";
 import { type EmailProofRequest, runEmailProofStep } from "../pro-profile/email-proof-flow";
@@ -38,7 +45,8 @@ beforeAll(async () => {
     db,
     baseURL: "https://rendo.example",
     secret: TEST_SECRET,
-    sendLoginCode: (email, code) => loginEmailSender.send({ to: email, subject: `Code ${code}`, text: code }),
+    sendLoginCode: (email, code) =>
+      loginEmailSender.send({ to: email, locale: "fr", subject: `Code ${code}`, text: code }),
   });
 }, 60_000);
 
@@ -125,9 +133,11 @@ describe("P1 par WhatsApp : quel compte s'ouvre (CA4)", () => {
     expect(path).toBe(PRO_HOME_PATH);
     expect(await db.user.count({ where: { phoneNumber: phone } })).toBe(1);
     // CA3 : `UsageEvent` `WA_AUTH` avec `professionalId` quand le compte a un espace professionnel.
-    expect(await db.usageEvent.findMany({ where: { refId: messageId } })).toMatchObject([
-      { kind: "WA_AUTH", professionalId: pro.id },
-    ]);
+    expect(
+      await db.usageEvent.findMany({
+        where: { refId: hashWhatsAppMessageId("test-rate-limit-key", messageId ?? "") },
+      }),
+    ).toMatchObject([{ kind: "WA_AUTH", professionalId: pro.id }]);
   });
 
   it("numéro prouvé d'un professionnel sans adresse prouvée : son compte, puis P2", async () => {
@@ -144,9 +154,11 @@ describe("P1 par WhatsApp : quel compte s'ouvre (CA4)", () => {
     const { path, userId, messageId } = await signInOnP1(phone);
     expect(userId).toBe(client.userId);
     expect(path).toBe(PRO_PROFILE_PATH);
-    expect(await db.usageEvent.findMany({ where: { refId: messageId } })).toMatchObject([
-      { kind: "WA_AUTH", professionalId: null },
-    ]);
+    expect(
+      await db.usageEvent.findMany({
+        where: { refId: hashWhatsAppMessageId("test-rate-limit-key", messageId ?? "") },
+      }),
+    ).toMatchObject([{ kind: "WA_AUTH", professionalId: null }]);
   });
 
   it("numéro inconnu : compte neuf (adresse provisoire, nom vide, numéro prouvé), puis P2", async () => {
@@ -252,7 +264,7 @@ describe("P2 après une entrée par WhatsApp : l'adresse prouvée (CA5)", () => 
     const provisional = await db.user.findFirstOrThrow({ where: { email: { endsWith: "@rendo.invalid" } } });
     expect(loginEmailSender.sentMessages.filter((message) => message.to.endsWith(".invalid"))).toEqual([]);
     await expect(
-      loginEmailSender.send({ to: provisional.email, subject: "test", text: "test" }),
+      loginEmailSender.send({ to: provisional.email, locale: "fr", subject: "test", text: "test" }),
     ).rejects.toThrow();
   });
 });
@@ -270,11 +282,16 @@ describe("P2 d'un compte seulement client : rien côté professionnel avant le b
   const VALUES = { displayName: "Omar Kettani", profession: "Coach", phone: "" };
   const FIRST: ProfileFormState = { values: { ...VALUES, email: "" }, errors: {}, isSaveFailed: false };
 
-  function proofServices(userId: string, requestHeaders: Headers, emailSender: FakeEmailSender) {
+  function proofServices(
+    userId: string,
+    requestHeaders: Headers,
+    emailSender: FakeEmailSender,
+    locale: "fr" | "ar" = "fr",
+  ) {
     return createEmailProofServices({
       db,
       userId,
-      locale: "fr",
+      locale,
       auth,
       emailSender,
       requestHeaders,
@@ -282,6 +299,25 @@ describe("P2 d'un compte seulement client : rien côté professionnel avant le b
       log: () => {},
     });
   }
+
+  it.each(["fr", "ar"] as const)(
+    "012-b, CA4 : « Votre profil » en %s : e-mail d'ajout d'adresse, pas celui de la connexion",
+    async (locale) => {
+      const { userId, requestHeaders } = await sessionByWhatsApp(uniquePhone());
+      const emailSender = new FakeEmailSender({ log: () => {} });
+      const services = proofServices(userId, requestHeaders, emailSender, locale);
+      const email = uniqueEmail();
+      const values = { ...VALUES, email };
+      await runEmailProofStep(
+        FIRST,
+        { intent: "save", values, code: "", clientIp: randomUUID() },
+        CONTEXT,
+        services,
+      );
+      const code = emailSender.lastMessageTo(email)?.subject.match(/\d{6}/)?.[0] ?? "";
+      expect(emailSender.sentMessages).toEqual([buildAddEmailCodeEmail(locale, email, code)]);
+    },
+  );
 
   it("« Continuer » puis abandon : code envoyé, aucun Professional ; au bon code, le profil est créé", async () => {
     const phone = uniquePhone();

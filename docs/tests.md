@@ -262,7 +262,7 @@ Fichier : `tests/render-blueprint.test.ts` (lancé par `pnpm test`, lecture du t
 
 | Id | Vérifié | Attendu | Test |
 |---|---|---|---|
-| R-01 | valeurs écrites en clair | seulement `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED` ; aucune autre ligne `value:` (forme sur une ligne comprise, ajout QA 005) | `n'écrit en clair que des réglages publics` |
+| R-01 | valeurs écrites en clair | seulement `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED`, `DEMO_DATA` (`allowed`, ticket 028-a) ; aucune autre ligne `value:` (forme sur une ligne comprise, ajout QA 005) | `n'écrit en clair que des réglages publics` |
 | R-02 | offre et région | `plan: free` et `region: frankfurt`, exactement deux fois (site et base) ; une base sans `plan` serait payante (`0.1c-256mb`) | `reste sur l'offre gratuite…` |
 | R-03 | branche, santé | `branch: develop`, `healthCheckPath: /api/health` | `publie la branche develop…` |
 | R-04 | commande de build | installer, migrer, démonstration, construire, dans cet ordre | `applique les migrations avant de construire…` |
@@ -1583,6 +1583,34 @@ Fichiers : `packages/integrations/src/email/{resend-email-sender,create-email-se
 
 Non couvert : envoi réel, réponses réelles de Resend (dont le texte du 403), arrivée de l'e-mail (ticket 012).
 
+### 7.64 Modèles WhatsApp déposés chez Meta (ticket 021-y)
+Sans base ni réseau, `fetch` toujours simulé. Commande : `pnpm --filter @rdv/jobs test whatsapp-templates`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T021y-01 | modèle rempli avec ses exemples, fr et ar | identique au message construit par l'appli, étoiles du gras à part ; règles de Meta respectées | `packages/i18n/src/whatsapp-templates.test.ts` |
+| T021y-02 | rappels et annulation réellement envoyés | mêmes variables et même position du bouton que le modèle | `apps/jobs/src/whatsapp-templates-sent-variables.test.ts` |
+| T021y-03 | code de connexion réellement envoyé | code en première position, bouton d'index 0, nom et langue du modèle | `apps/web/src/auth-code/whatsapp-code-template.test.ts` |
+| T021y-04 | `submit` sans « oui », modèle déjà présent, contenu différent | rien n'est déposé ; jamais redéposé ; signalé | `apps/jobs/src/whatsapp-templates-command.test.ts` |
+| T021y-05 | jeton, identifiants, numéro dans les sorties et les erreurs | absents ou masqués | idem, et `packages/integrations/src/whatsapp/message-templates-api.test.ts` |
+
+Non couvert : tout ce qui dépend de Meta (acceptation, aperçu, forme exacte des réponses) : 021-z et 027-z.
+
+### 7.65 Gardes de configuration de production et du jeu de démonstration (ticket 028-a) — architecture 5.4, 9, 12.2
+Commandes sans base : `pnpm --filter @rdv/web test production-config` ; `pnpm --filter @rdv/jobs test job-environment`. Avec la base (préparation commune du paquet) : `pnpm --filter @rdv/db test seed.test.ts`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T028a-01 | marqueur posé, chaque réglage du tableau absent, vide ou mal réglé (CA1) | refus qui nomme ce réglage ; sans aucun réglage, tout est listé d'un coup | `production-config.test.ts` |
+| T028a-02 | valeurs repérables « VALEUR- » (CA2) | aucune dans l'erreur ni dans les avertissements | `production-config.test.ts`, `job-environment.test.ts` (contre-épreuve QA) |
+| T028a-03 | `SITE_URL` en `www`, même identique à `BETTER_AUTH_URL` | refus : seule `https://rendo.ma` est admise | `production-config.test.ts` (QA) |
+| T028a-04 | `BETTER_AUTH_SECRET`, `DATABASE_URL` (CA3) | exigés au démarrage, pas à la construction | `production-config.test.ts` + `next build` / `next start` à la main |
+| T028a-05 | tâche planifiée (CA4) | refus avant tout travail, code 1 ; `daily-purge` seule non concernée | `job-environment.test.ts` + `run-job.mjs` à la main |
+| T028a-06 | sans marqueur ; réglages de la recette (CA5) | ni refus ni avertissement | `production-config.test.ts` + `pnpm build` à la main |
+| T028a-07 | `db:seed` avec `RENDER=true` (CA6) | refus sans `DEMO_DATA=allowed`, avant la création du client de base | `seed.test.ts` (contre-épreuve QA) |
+
+Non couvert : comportement réel chez Render (ordre entre synchronisation et déploiement).
+
 ### 7.70 Connexion WhatsApp du professionnel : retouches (ticket 040-y)
 Commandes : e2e `reglages-whatsapp connexion-whatsapp-pro preuve-du-numero` (troisième serveur `@pro-whatsapp-on`, après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-040y` avec `CAPTURES_DIR`.
 
@@ -1598,6 +1626,70 @@ Commandes : e2e `reglages-whatsapp connexion-whatsapp-pro preuve-du-numero` (tro
 Contre-épreuve (revue + QA) : regroupement pendant la frappe et dans la branche sans préfixe → T040y-02, 05 et 06 échouent (12 sur 12).
 
 Non couvert : appareil réel, TalkBack et VoiceOver.
+
+### 7.69 E-mails lisibles en arabe, texte propre à l'ajout d'adresse (ticket 012-b) — périmètre points 1 et 7 ; décision 34 ; architecture 8.3
+Commandes : `pnpm --filter @rdv/integrations test src/email/` ; `pnpm --filter @rdv/web test src/auth/`. `fetch` simulé ou faux service d'e-mail : aucun envoi réel.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T012b-01 | version HTML (CA1) | `dir="ltr" lang="fr"` ou `dir="rtl" lang="ar"`, retours à la ligne en `<br>`, rien d'autre que le texte | `email-html.test.ts` (contre-épreuve) |
+| T012b-02 | échappement (CA2) | `&`, `<`, `>`, guillemets et apostrophe, une seule fois | même fichier (contre-épreuve) |
+| T012b-03 | demande à Resend (CA1) | `text` inchangé et `html`, en fr et en ar | `resend-email-sender.test.ts` (contre-épreuve) |
+| T012b-04 | textes des deux e-mails (CA3) | objet et corps exacts du PO, langue portée par le message | `login-code-email.test.ts` |
+| T012b-05 | connexion, fr et ar (CA3) | `email.loginCode.*` | `auth.int.test.ts` |
+| T012b-06 | ajout depuis « Mes rendez-vous », fr et ar (CA4) | `email.addEmailCode.*` | `attach-proven-email.int.test.ts` (contre-épreuve) |
+| T012b-07 | ajout depuis « Votre profil », fr et ar (CA4) | `email.addEmailCode.*` | `pro-whatsapp-login.int.test.ts` (contre-épreuve) |
+| T012b-08 | code lu dans le dossier du faux (CA5) | les parcours par code e-mail aboutissent | e2e `ajouter-adresse`, `compte-client-email`, `pro-connexion`, `connexion-whatsapp-pro`, `suivi-envoi-et-code-email` |
+
+Non couvert : affichage dans de vraies messageries (ticket 012).
+
+### 7.66 Mesure de performance locale `pnpm perf` (ticket 029-c) — architecture, partie 11 ; ADR 007, complément 2
+**Usage** : base PostgreSQL démarrée et Chromium de Playwright installé, comme pour `pnpm test:e2e`, puis `pnpm perf` (environ 3 minutes). La commande construit le site, crée une base jetable avec le jeu de démonstration, démarre le site sur le port 3190, fait trois passages de Lighthouse par page (médiane gardée), affiche le tableau, puis arrête et supprime ce qu'elle a lancé ou créé. Code de sortie : 0 budget tenu, 1 budget dépassé, 2 mesure impossible. Réglages : `PERF_PORT` (autre port), `PERF_SKIP_BUILD=1` (reprend le dernier `pnpm build`). Jamais en CI.
+
+**Méthode** : Lighthouse 13.9.1, réglages « mobile » écrits dans `scripts/perf.mjs` (écran 412 × 823, 150 ms d'aller-retour, 1,6 Mbit/s, processeur ÷ 4), méthode `simulate` : la page est chargée sans frein, puis Lighthouse calcule ses temps sur ce réseau. JavaScript et polices : corps transférés, compressés, sans en-têtes. Navigateur neuf à chaque passage, en français.
+
+**Premier relevé, 2026-12-24 à 13 h 13** (poste Windows, d'autres agents compilaient en même temps : indice de puissance de Lighthouse de 1239 à 2615, contre 4090 au plus haut dans la journée) :
+
+| Page | JavaScript (budget) | Polices (100 Ko) | LCP médian (2 500 ms) | Passages (ms) | Budget |
+|---|---|---|---|---|---|
+| `/` | 134,8 Ko (150) | 17,7 Ko | 930 ms | 952, 930, 908 | tenu |
+| `/ar` | 134,8 Ko (150) | 67,1 Ko | 914 ms | 918, 914, 914 | tenu |
+| `/demo-salma` (thème A) | 153,3 Ko (180) | 32,9 Ko | 686 ms | 686, 607, 732 | tenu |
+| `/demo-karim` (thème B) | 153,3 Ko (180) | 30,7 Ko | 716 ms | 608, 732, 716 | tenu |
+| `/demo-yasmine` (thème C) | 153,3 Ko (180) | 39,3 Ko | 621 ms | 621, 611, 755 | tenu |
+
+Ordre de grandeur du ticket 033 retrouvé : 134,4 Ko de JavaScript, polices 17,7 et 67,1 Ko, LCP de 924 et 972 ms. Un passage de `/demo-karim` a affiché l'avertissement « Clearing the browser cache timed out » (sans effet : le profil du navigateur est neuf).
+
+**Recoupement avec un frein réellement appliqué** (méthode `devtools` de Lighthouse, 562 ms par requête, bien plus sévère ; essai du même jour, hors de la commande) : `/` 2 393 ms, `/ar` 2 620 ms, `/demo-salma` 2 045 ms, `/demo-karim` 2 112 ms, `/demo-yasmine` 1 867 ms. `/ar` relancée seule : 2 130 ms (2 059, 2 240, 2 130). Avec cette méthode, la marge de la page de présentation est donc mince et le résultat dépend de la charge du poste ; le budget se juge avec `simulate`, la méthode par défaut de Lighthouse (décision de l'architecte du 2026-12-24 ; `devtools` reste indicative, juge final : le vrai téléphone, au 029).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TP029c-01 | relevé réel enregistré (`tests/fixtures/perf-demo-karim.json`) | scripts et polices comptés sans en-têtes ; budget de C1 tenu | `tests/perf-budget.test.ts` |
+| TP029c-02 | relevé sans LCP ou sans JavaScript | erreur, jamais compté pour zéro | idem |
+| TP029c-03 | médiane | valeur du milieu, chaque grandeur à part ; un seul mauvais passage ne fait pas échouer | idem |
+| TP029c-04 | budget | valeurs de l'architecture ; égal = tenu ; chaque dépassement nommé | idem |
+| TP029c-05 | budget JavaScript abaissé exprès à 100 Ko | « DÉPASSÉ : JavaScript », code de sortie 1 | à la main, 2026-12-24 |
+| TP029c-06 | port 3190 déjà pris ; navigateur qui ne démarre pas | message clair, code 2 ; base jetable supprimée, port libéré | à la main, 2026-12-24 |
+| TP029c-07 | nettoyage : ordre, retrait ou ajout d'une étape pendant le nettoyage, étape en échec | tout est défait, une seule fois | `tests/perf-cleanup.test.ts` |
+| TP029c-08 | migrations en échec à la création de la base jetable | base supprimée, erreur d'origine rendue | `packages/db/src/testing.int.test.ts` |
+| TP029c-09 | signal d'arrêt pendant la préparation ou pendant un passage | code 2, base supprimée, port libéré | à la main (signal simulé dans le processus), 2026-12-24 |
+
+Non couvert : vrai téléphone et vrai réseau (ticket 029) ; HTTPS (le site local est en `http` : la négociation TLS n'est pas comptée, un vrai chargement est donc plus lent) ; C1 en arabe ; Ctrl+C au clavier (signal simulé seulement) ; arrêt forcé du processus, qui laisse la base `rdv_test_run_…` ; Linux et macOS.
+
+### 7.67 Identifiant WhatsApp gardé par son empreinte, purge des événements de webhook (BUG-031) — vie privée ; tickets 021-d, 027-f, 037 ; solution de l'architecte du 2026-12-24 (fiche BUG-031)
+L'identifiant d'un message de Meta (`wamid.…`) contient un numéro en base64. Un contrôle « rien trouvé » fait avec l'identifiant en clair passe toujours : chercher par `hashWhatsAppMessageId`. Commandes : `pnpm --filter @rdv/db test whatsapp auth-code-message processed-webhook client-account` ; `pnpm --filter @rdv/web test whatsapp` ; `pnpm --filter @rdv/jobs test daily-purge` ; e2e `numero-sans-whatsapp suivi-envoi-et-code-email etat-des-rappels`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TB031-01 | empreinte | même entrée et même clé → même empreinte ; autre clé, autre identifiant ou autre statut → autre empreinte ; différente d'un HMAC fait avec la clé nue | `whatsapp-message-id.test.ts` |
+| TB031-02 | exemples de Meta livrés tels quels : statut, bouton, message libre (CA1) | aucune colonne de `ProcessedWebhook` ne contient l'identifiant ni sa partie en base64 ; renvoi → `DUPLICATE` | `whatsapp-webhook-handler.int.test.ts` (rouge avant la correction : 3 échecs) |
+| TB031-03 | code envoyé (CA2) | ni `AuthCodeMessage` ni `UsageEvent` ne contient l'identifiant ; un `UsageEvent` sous l'empreinte | `whatsapp-code.int.test.ts` (contre-épreuves : `refId` en clair → 3 échecs ; `waMessageId` en clair → 5 échecs) |
+| TB031-04 | idempotence (CA3) | même événement deux fois, même en même temps → un seul effet ; deux statuts du même message → deux événements | `whatsapp-webhook.int.test.ts`, `auth-code-message.int.test.ts` |
+| TB031-05 | statut d'un code, réponses et statuts des rappels (CA4) | inchangés ; clé différente entre l'envoi et le webhook → `UNKNOWN_MESSAGE` | intégration + e2e |
+| TB031-07 | clé lue par la route | empreinte faite avec `rateLimitHashKey`, comme à l'envoi des codes ; clé absente en production → 500, rien d'écrit, ni identifiant ni détail au journal | `api/webhooks/whatsapp/route.test.ts` (contre-épreuve : autre clé → 2 échecs) |
+| TB031-06 | purge (CA5) | 14 jours pile effacé, 14 jours moins 1 ms et 13 jours gardés, WhatsApp et LiveKit ; journal du nombre seulement | `processed-webhook.int.test.ts` (contre-épreuve : 13 jours → 2 échecs), `daily-purge.test.ts` |
+
+Non couvert : vrai message de Meta (021-z).
 
 ### 7.71 Numéro de téléphone lisible en entier dans son champ, police à 200 % (BUG-033)
 Commandes : e2e `connexion-whatsapp-pro preuve-du-numero reglages-whatsapp reserver-sans-compte compte-client-connexion compte-client-email -g "BUG-033"` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-bug033` avec `CAPTURES_DIR`.

@@ -36,6 +36,11 @@ export interface WhatsAppWebhookDependencies {
   db: DbClient;
   /** Clé secrète de l'appli Meta (`WHATSAPP_APP_SECRET`) ; vide → tout est refusé. */
   appSecret: string;
+  /**
+   * Clé des empreintes des identifiants de Meta (BUG-031) : `rateLimitHashKey(process.env)`, la même que pour l'envoi
+   * des codes de connexion. Comme `db`, lue seulement après la signature.
+   */
+  hashKey: string;
   now(): Date;
   log(level: "warn" | "error", message: string, details?: Record<string, unknown>): void;
   /**
@@ -83,7 +88,7 @@ export async function handleWhatsAppWebhook(
     const record = toRecord(event);
     let outcome: WhatsAppEventRecordOutcome;
     try {
-      outcome = await recordWhatsAppEventForWebhook(deps.db, record, deps.now());
+      outcome = await recordWhatsAppEventForWebhook(deps.db, deps.hashKey, record, deps.now());
     } catch (error) {
       deps.log("error", "Webhook WhatsApp : enregistrement impossible", {
         kind: event.kind,

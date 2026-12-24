@@ -1,12 +1,14 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hashWhatsAppMessageId } from "@rdv/db";
 import { WHATSAPP_SIGNATURE_HEADER, signWhatsAppWebhookBody } from "@rdv/integrations";
+import { rateLimitHashKey } from "../../../../server/rate-limit";
 import { GET, POST } from "./route";
 
 // La base n'est jamais ouverte par ces tests : `getDb` échoue s'il est appelé, et on vérifie qu'il ne l'est pas
 // avant la signature (BUG-017, point mineur de la QA du 021-d : 401 et non 500 sans base configurée).
 const { getDbMock } = vi.hoisted(() => ({
-  getDbMock: vi.fn(() => {
+  getDbMock: vi.fn((): unknown => {
     throw new Error("DATABASE_URL n'est pas définie (test).");
   }),
 }));
@@ -258,5 +260,66 @@ describe("route du webhook WhatsApp : taille et lecture du corps (BUG-017)", () 
     });
     expect(response.status).toBe(401);
     expect(getDbMock).not.toHaveBeenCalled();
+  });
+});
+
+// Passe revue + QA du BUG-031 (24/12/2026) : clé des empreintes des identifiants de Meta, lue par la route.
+describe("route du webhook WhatsApp : clé des empreintes (BUG-031)", () => {
+  const SECRET = "cle-secrete-de-test-route";
+  const MESSAGE_ID = "wamid.TEST-CLE-DES-EMPREINTES";
+  const message = {
+    from: "212600000981",
+    id: MESSAGE_ID,
+    timestamp: "1750091045",
+    type: "text",
+    text: { body: "Bonjour" },
+  };
+  const BODY = JSON.stringify({
+    object: "whatsapp_business_account",
+    entry: [{ changes: [{ field: "messages", value: { messages: [message] } }] }],
+  });
+
+  /** Base factice : garde ce que la route veut écrire dans `ProcessedWebhook`. */
+  function useFakeDatabase() {
+    const create = vi.fn(async (args: unknown) => args);
+    getDbMock.mockReturnValueOnce({
+      $transaction: (run: (tx: unknown) => unknown) => run({ processedWebhook: { create } }),
+    });
+    return create;
+  }
+
+  function receive() {
+    vi.stubEnv("WHATSAPP_APP_SECRET", SECRET);
+    return POST(
+      new NextRequest("http://localhost/api/webhooks/whatsapp", {
+        method: "POST",
+        body: BODY,
+        headers: { [WHATSAPP_SIGNATURE_HEADER]: signWhatsAppWebhookBody(BODY, SECRET) },
+      }),
+    );
+  }
+
+  it("même clé que l'envoi des codes (`rateLimitHashKey`) : seule l'empreinte est écrite", async () => {
+    const authSecret = "cle-de-connexion-de-test";
+    vi.stubEnv("BETTER_AUTH_SECRET", authSecret);
+    const create = useFakeDatabase();
+    expect((await receive()).status).toBe(200);
+    const hashKey = rateLimitHashKey({ BETTER_AUTH_SECRET: authSecret });
+    const externalId = hashWhatsAppMessageId(hashKey, MESSAGE_ID);
+    expect(create.mock.calls).toEqual([
+      [{ data: { provider: "WHATSAPP", externalId, kind: "INBOUND_TEXT" } }],
+    ]);
+  });
+
+  it("clé absente en production : 500 (Meta renverra), rien d'écrit, ni identifiant ni détail au journal", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("BETTER_AUTH_SECRET", "");
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const create = useFakeDatabase();
+    expect((await receive()).status).toBe(500);
+    expect(create).not.toHaveBeenCalled();
+    expect(error.mock.calls).toEqual([
+      ["Webhook WhatsApp : enregistrement impossible", { kind: "INBOUND_TEXT", name: "Error" }],
+    ]);
   });
 });

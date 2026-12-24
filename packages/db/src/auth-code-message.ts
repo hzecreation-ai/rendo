@@ -1,7 +1,8 @@
 // État d'envoi des codes de connexion WhatsApp (ticket 027-f ; avis de l'architecte du 2026-12-19, partie 2).
 //
 // Aucune donnée de `Client` ni d'`Appointment` n'est lue ici. Le numéro n'entre jamais dans cette table : l'appelant
-// fournit son empreinte HMAC (`phoneKey`), calculée avec une clé du serveur. L'identifiant de ligne (UUID tiré au
+// fournit son empreinte HMAC (`phoneKey`), calculée avec une clé du serveur. L'identifiant du message chez Meta, qui
+// contient un numéro en base64, n'y entre que par son empreinte, calculée ici (BUG-031). L'identifiant de ligne (UUID tiré au
 // hasard par la base) est le seul repère rendu au navigateur ; il ne donne accès qu'à l'état de l'envoi.
 import {
   AUTH_CODE_MESSAGE_RETENTION_MS,
@@ -9,6 +10,7 @@ import {
   isAuthCodeDeliveryId,
 } from "@rdv/domain";
 import type { DbClient } from "./client";
+import { hashWhatsAppMessageId } from "./whatsapp-message-id";
 
 /** État d'un envoi tel que l'écran du code peut le connaître : ni numéro, ni code, ni identifiant de Meta. */
 export interface AuthCodeMessageState {
@@ -21,15 +23,17 @@ const STATE_SELECT = { status: true, errorCode: true, createdAt: true } as const
 
 /**
  * Code accepté par Meta (ticket 027-f, CA1) : une ligne par message, gardée 24 heures. Renvoie son identifiant
- * opaque, que l'écran du code utilise pour demander l'état.
+ * opaque, que l'écran du code utilise pour demander l'état. `hashKey` : la même que pour le webhook, qui retrouve la
+ * ligne par l'empreinte de l'identifiant de Meta (BUG-031).
  */
 export async function recordAuthCodeMessage(
   db: DbClient,
+  hashKey: string,
   sent: { waMessageId: string; phoneKey: string; sentAt: Date },
 ): Promise<string> {
   const row = await db.authCodeMessage.create({
     data: {
-      waMessageId: sent.waMessageId,
+      waMessageId: hashWhatsAppMessageId(hashKey, sent.waMessageId),
       phoneKey: sent.phoneKey,
       createdAt: sent.sentAt,
       expiresAt: new Date(sent.sentAt.getTime() + AUTH_CODE_MESSAGE_RETENTION_MS),
