@@ -1642,6 +1642,39 @@ Commandes : `pnpm --filter @rdv/integrations test src/email/` ; `pnpm --filter @
 
 Non couvert : affichage dans de vraies messageries (ticket 012).
 
+### 7.66 Mesure de performance locale `pnpm perf` (ticket 029-c) — architecture, partie 11 ; ADR 007, complément 2
+**Usage** : base PostgreSQL démarrée et Chromium de Playwright installé, comme pour `pnpm test:e2e`, puis `pnpm perf` (environ 3 minutes). La commande construit le site, crée une base jetable avec le jeu de démonstration, démarre le site sur le port 3190, fait trois passages de Lighthouse par page (médiane gardée), affiche le tableau, puis arrête et supprime ce qu'elle a lancé ou créé. Code de sortie : 0 budget tenu, 1 budget dépassé, 2 mesure impossible. Réglages : `PERF_PORT` (autre port), `PERF_SKIP_BUILD=1` (reprend le dernier `pnpm build`). Jamais en CI.
+
+**Méthode** : Lighthouse 13.9.1, réglages « mobile » écrits dans `scripts/perf.mjs` (écran 412 × 823, 150 ms d'aller-retour, 1,6 Mbit/s, processeur ÷ 4), méthode `simulate` : la page est chargée sans frein, puis Lighthouse calcule ses temps sur ce réseau. JavaScript et polices : corps transférés, compressés, sans en-têtes. Navigateur neuf à chaque passage, en français.
+
+**Premier relevé, 2026-12-24 à 13 h 13** (poste Windows, d'autres agents compilaient en même temps : indice de puissance de Lighthouse de 1239 à 2615, contre 4090 au plus haut dans la journée) :
+
+| Page | JavaScript (budget) | Polices (100 Ko) | LCP médian (2 500 ms) | Passages (ms) | Budget |
+|---|---|---|---|---|---|
+| `/` | 134,8 Ko (150) | 17,7 Ko | 930 ms | 952, 930, 908 | tenu |
+| `/ar` | 134,8 Ko (150) | 67,1 Ko | 914 ms | 918, 914, 914 | tenu |
+| `/demo-salma` (thème A) | 153,3 Ko (180) | 32,9 Ko | 686 ms | 686, 607, 732 | tenu |
+| `/demo-karim` (thème B) | 153,3 Ko (180) | 30,7 Ko | 716 ms | 608, 732, 716 | tenu |
+| `/demo-yasmine` (thème C) | 153,3 Ko (180) | 39,3 Ko | 621 ms | 621, 611, 755 | tenu |
+
+Ordre de grandeur du ticket 033 retrouvé : 134,4 Ko de JavaScript, polices 17,7 et 67,1 Ko, LCP de 924 et 972 ms. Un passage de `/demo-karim` a affiché l'avertissement « Clearing the browser cache timed out » (sans effet : le profil du navigateur est neuf).
+
+**Recoupement avec un frein réellement appliqué** (méthode `devtools` de Lighthouse, 562 ms par requête, bien plus sévère ; essai du même jour, hors de la commande) : `/` 2 393 ms, `/ar` 2 620 ms, `/demo-salma` 2 045 ms, `/demo-karim` 2 112 ms, `/demo-yasmine` 1 867 ms. `/ar` relancée seule : 2 130 ms (2 059, 2 240, 2 130). Avec cette méthode, la marge de la page de présentation est donc mince et le résultat dépend de la charge du poste ; le budget se juge avec `simulate`, la méthode par défaut de Lighthouse (décision de l'architecte du 2026-12-24 ; `devtools` reste indicative, juge final : le vrai téléphone, au 029).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TP029c-01 | relevé réel enregistré (`tests/fixtures/perf-demo-karim.json`) | scripts et polices comptés sans en-têtes ; budget de C1 tenu | `tests/perf-budget.test.ts` |
+| TP029c-02 | relevé sans LCP ou sans JavaScript | erreur, jamais compté pour zéro | idem |
+| TP029c-03 | médiane | valeur du milieu, chaque grandeur à part ; un seul mauvais passage ne fait pas échouer | idem |
+| TP029c-04 | budget | valeurs de l'architecture ; égal = tenu ; chaque dépassement nommé | idem |
+| TP029c-05 | budget JavaScript abaissé exprès à 100 Ko | « DÉPASSÉ : JavaScript », code de sortie 1 | à la main, 2026-12-24 |
+| TP029c-06 | port 3190 déjà pris ; navigateur qui ne démarre pas | message clair, code 2 ; base jetable supprimée, port libéré | à la main, 2026-12-24 |
+| TP029c-07 | nettoyage : ordre, retrait ou ajout d'une étape pendant le nettoyage, étape en échec | tout est défait, une seule fois | `tests/perf-cleanup.test.ts` |
+| TP029c-08 | migrations en échec à la création de la base jetable | base supprimée, erreur d'origine rendue | `packages/db/src/testing.int.test.ts` |
+| TP029c-09 | signal d'arrêt pendant la préparation ou pendant un passage | code 2, base supprimée, port libéré | à la main (signal simulé dans le processus), 2026-12-24 |
+
+Non couvert : vrai téléphone et vrai réseau (ticket 029) ; HTTPS (le site local est en `http` : la négociation TLS n'est pas comptée, un vrai chargement est donc plus lent) ; C1 en arabe ; Ctrl+C au clavier (signal simulé seulement) ; arrêt forcé du processus, qui laisse la base `rdv_test_run_…` ; Linux et macOS.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
