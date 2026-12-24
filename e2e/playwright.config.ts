@@ -109,6 +109,8 @@ const serverEnvironment = {
   // Valeur de test seulement, sans rien de secret (connexion du ticket 008).
   BETTER_AUTH_SECRET: "e2e-only-secret-value-not-used-anywhere-else-0123456789",
   BETTER_AUTH_URL: baseURL,
+  // Ticket 012-a : le site choisit son service d'e-mail par ce réglage ; toujours le faux ici, quoi que dise `.env.local`.
+  EMAIL_MODE: "fake",
   FAKE_EMAIL_OUTBOX_DIR: outboxDirectory,
   // Adresse publique du site (ticket 011, CA3 : le lien de l'écran P4 en est tiré) : celle du site des tests.
   // La page de présentation, rendue à l'avance au moment du build, n'en dépend pas.
