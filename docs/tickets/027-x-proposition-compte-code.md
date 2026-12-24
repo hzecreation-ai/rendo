@@ -1,6 +1,6 @@
 # Ticket 027-x — Proposer le compte client après la réservation (code, caché)
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -36,18 +36,18 @@ Tout le code qui rend le compte client accessible est écrit derrière `CLIENT_A
 - Tests : `tests/privacy-cookies-listed.test.ts`, `e2e/tests/`
 
 ## Critères d'acceptation
-- [ ] CA1 : interrupteur éteint → C1, C3, C4, « Confidentialité » et `/suppression-compte` identiques à aujourd'hui ; `/connexion` introuvable (tests). *Exception du 2026-12-24 : sur « Confidentialité », les textes du CA12, affichés dans tous les cas.*
-- [ ] CA2 : C3 sans session : encadré avec titre, phrase et bouton **à contour** ; « Terminé » reste le seul bouton plein. Téléphone : encadré au-dessus de « Terminé » ; ordinateur : en dessous ; police à 200 % : après « Terminé », barre non fixée (maquette, parties 2 et 5).
-- [ ] CA3 : « Créer mon compte » est un formulaire POST sans champ. `startClientAccountFromBookingAction(slug)` revérifie l'interrupteur, lit `rdv_booking`, pose `rdv_login_prefill`, puis redirige vers `/connexion?retour=/mes-rendez-vous`. Aucun numéro dans l'adresse. Témoin de réservation absent, faux ou expiré → `/connexion` sans préremplissage.
-- [ ] CA4 : `rdv_login_prefill` = `{appointmentId}.{expiresAtMs}.{signature}`, `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS, `Path=/connexion`, 10 minutes. `booking-receipt-cookie.ts` devient générique (préfixe de clé et durée en paramètres ; préfixe `login-prefill:`) ; un témoin ne vaut jamais pour l'autre.
-- [ ] CA5 : `/connexion` lit le numéro par `findBookingReceiptPhone(db, appointmentId)` (`@rdv/db`), qui ne rend que le numéro, et rien si le rendez-vous est annulé ou inconnu. Le numéro est dans le champ ; **aucun code ne part sans appui**. Témoin effacé après une connexion réussie.
-- [ ] CA6 : `getSessionUser()` rend aussi le numéro prouvé. Sur C3, pour un client connecté, jamais d'encadré : même numéro que la réservation → `booking.done.inAccount` et lien vers `/mes-rendez-vous` ; autre numéro → `booking.done.otherNumber`, sans lien ; compte **sans numéro prouvé** → rien (voir Décisions).
-- [ ] CA7 : liens vers `/mes-rendez-vous` au pied de C1 (à côté de « Confidentialité ») et au bas de C4.
-- [ ] CA8 : lignes « compte client » ajoutées sous `isClientAccountVisible()` : `data.client.accountLinks`, `retention.clientAccount`, `rights.client.account`, `cookies.7`, `accountDeletion.clients.account` et `.accountEffect` ; textes de `recipients.meta.data`, `recipients.resend.data` remplacés par une variante (nommée comme `google.dataWithClientAccount`). Les clés du 027-g (`data.client.account`, `google.dataWithClientAccount`) ne changent pas. *Pour `recipients.meta.data`, condition et texte : voir CA12.*
-- [ ] CA9 : le nouveau texte de `privacy.section.retention.4` s'affiche **sous la même condition** (décision du PO du 2026-12-23), donc dans une variante nommée comme les autres ; interrupteur éteint, le texte actuel reste. `privacy.updatedOnWithClientAccount` prend la date de fusion, `fr` et `ar`. *Condition élargie par le CA12.*
-- [ ] CA10 : C3 dans les trois thèmes, `fr` et `ar`, 320 px et police à 200 % : rien de coupé ; axe sans violation critique ou sérieuse.
+- [x] CA1 : interrupteur éteint → C1, C3, C4, « Confidentialité » et `/suppression-compte` identiques à aujourd'hui ; `/connexion` introuvable (tests). *Exception du 2026-12-24 : sur « Confidentialité », les textes du CA12, affichés dans tous les cas.*
+- [x] CA2 : C3 sans session : encadré avec titre, phrase et bouton **à contour** ; « Terminé » reste le seul bouton plein. Téléphone : encadré au-dessus de « Terminé » ; ordinateur : en dessous ; police à 200 % : après « Terminé », barre non fixée (maquette, parties 2 et 5).
+- [x] CA3 : « Créer mon compte » est un formulaire POST sans champ. `startClientAccountFromBookingAction(slug)` revérifie l'interrupteur, lit `rdv_booking`, pose `rdv_login_prefill`, puis redirige vers `/connexion?retour=/mes-rendez-vous`. Aucun numéro dans l'adresse. Témoin de réservation absent, faux ou expiré → `/connexion` sans préremplissage.
+- [x] CA4 : `rdv_login_prefill` = `{appointmentId}.{expiresAtMs}.{signature}`, `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS, `Path=/connexion`, 10 minutes. `booking-receipt-cookie.ts` devient générique (préfixe de clé et durée en paramètres ; préfixe `login-prefill:`) ; un témoin ne vaut jamais pour l'autre.
+- [x] CA5 : `/connexion` lit le numéro par `findBookingReceiptPhone(db, appointmentId)` (`@rdv/db`), qui ne rend que le numéro, et rien si le rendez-vous est annulé ou inconnu. Le numéro est dans le champ ; **aucun code ne part sans appui**. Témoin effacé après une connexion réussie.
+- [x] CA6 : `getSessionUser()` rend aussi le numéro prouvé. Sur C3, pour un client connecté, jamais d'encadré : même numéro que la réservation → `booking.done.inAccount` et lien vers `/mes-rendez-vous` ; autre numéro → `booking.done.otherNumber`, sans lien ; compte **sans numéro prouvé** → rien (voir Décisions).
+- [x] CA7 : liens vers `/mes-rendez-vous` au pied de C1 (à côté de « Confidentialité ») et au bas de C4.
+- [x] CA8 : lignes « compte client » ajoutées sous `isClientAccountVisible()` : `data.client.accountLinks`, `retention.clientAccount`, `rights.client.account`, `cookies.7`, `accountDeletion.clients.account` et `.accountEffect` ; textes de `recipients.meta.data`, `recipients.resend.data` remplacés par une variante (nommée comme `google.dataWithClientAccount`). Les clés du 027-g (`data.client.account`, `google.dataWithClientAccount`) ne changent pas. *Pour `recipients.meta.data`, condition et texte : voir CA12.*
+- [x] CA9 : le nouveau texte de `privacy.section.retention.4` s'affiche **sous la même condition** (décision du PO du 2026-12-23), donc dans une variante nommée comme les autres ; interrupteur éteint, le texte actuel reste. `privacy.updatedOnWithClientAccount` prend la date de fusion, `fr` et `ar`. *Condition élargie par le CA12.*
+- [x] CA10 : C3 dans les trois thèmes, `fr` et `ar`, 320 px et police à 200 % : rien de coupé ; axe sans violation critique ou sérieuse.
 - [ ] CA11 : `pnpm check` et `pnpm test:e2e` verts ; captures validées par le porteur.
-- [ ] CA12 (ajouté le 2026-12-24 ; écarts E1, E2 et E6 du 026-a) : page « Confidentialité », `fr` et `ar`, d'après le second tableau de « Textes exacts » :
+- [x] CA12 (ajouté le 2026-12-24 ; écarts E1, E2 et E6 du 026-a) : page « Confidentialité », `fr` et `ar`, d'après le second tableau de « Textes exacts » :
   - **toujours affichés, interrupteurs éteints compris** : `recipients.livekit.data`, `data.client.1`, `data.pro.3`, `data.pro.required` (sous la liste « Si vous êtes professionnel », comme `data.client.required`) et `recipients.meta.data` sans les codes ;
   - **variantes « codes » de `recipients.meta.data` et de `retention.4`** : dès que `CLIENT_ACCOUNT_VISIBLE` **ou** `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé. Leur nom de clé ne parle donc pas du compte client. Les autres lignes des CA8 et CA9 gardent la seule condition `CLIENT_ACCOUNT_VISIBLE` ;
   - `privacy.updatedOn` **et** `privacy.updatedOnWithClientAccount` prennent la date de fusion ;
@@ -125,13 +125,35 @@ Aucune.
 - 2026-12-24, chef de projet : le code des trois mises à jour de la page « Confidentialité » trouvées au 026-a (E1, prévu au 022-z ; E2 et `data.pro.required`, prévus au 040-z ; E6) passe **dans ce ticket** (CA12), pour ne toucher `privacy.json` et `privacy-page.tsx` qu'une fois.
 - 2026-12-24, PO (E6) : la langue du client entre dans `data.client.1`, sans clé numérotée de plus, pour ne pas gêner le 058, qui retire `data.client.4`. Le texte de Meta cite aussi le lien du rendez-vous, envoyé avec les rappels et absent de la page jusqu'ici. La durée des rendez-vous réglée par le professionnel est ajoutée à `data.pro.3`.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 24/12/2026)
+
+CA1 à CA10 et CA12 faits. CA11 : vérifications locales vertes (chiffres ci-dessous) ; suite de bout en bout complète en CI ; captures à valider par le porteur.
 
 ### Fichiers modifiés
+- **C3** : `[slug]/merci/page.tsx`, `actions.ts` (`startClientAccountFromBookingAction`) et son test ; nouveaux `booking/client-account-offer.tsx` (encadré, ligne du client connecté) et `booking/client-account-state.ts` (règle du CA6) avec son test.
+- **Témoins** : `booking/booking-receipt-cookie.ts` générique (`createSignedReceipt`, `readSignedReceipt`, sortes `BOOKING_RECEIPT` et `LOGIN_PREFILL`), son test, `booking/booking-receipt.ts`, `[slug]/reserver/actions.ts` (appel renommé seulement).
+- **C6** : `connexion/page.tsx`, `actions.ts`, nouveau `auth/login-prefill.ts` ; `auth/server.ts` (`provenPhoneE164`).
+- **Retour de Google** : `auth/google-callback-route.ts` et ses tests (`google.test.ts`, `google.int.test.ts`).
+- **C1, C4** : `[slug]/page.tsx`, `rdv/[token]/page.tsx`, `client-appointment-screen.tsx`.
+- **Pages publiques** : `privacy-page.tsx`, `privacy-recipients.ts` (`privacyVariants`) et tests, `account-deletion-page.tsx`.
+- **Base** : `findBookingReceiptPhone` (`packages/db`), tests et liste des exports. Aucune migration.
+- **Textes** `fr` et `ar` : `booking`, `clientAppointment`, `privacy`, `accountDeletion`.
+- **Tests** : `e2e/tests/proposition-compte-client.spec.ts`, `captures-027x.spec.ts`, dates dans `confidentialite.spec.ts` et `compte-client-google.spec.ts`, `tests/privacy-cookies-listed.test.ts` ; `docs/tests.md`, partie 7.68.
 
 ### Comment tester
+Commandes : `docs/tests.md`, partie 7.68. À la main : `CLIENT_ACCOUNT_VISIBLE=true` en local, réserver par `/demo-salma`, « Créer mon compte » ; le code est dans le journal du serveur (faux WhatsApp).
+
+Résultats du 24/12/2026 : mise en forme, lint, types et `pnpm build` sans erreur ; tests unitaires et d'intégration 2 877 réussis (racine 98, `domain` 580, `i18n` 219, `integrations` 218, `db` 337, `jobs` 56, `web` 1 369). Bout en bout, parcours liés au ticket seulement (Chromium et WebKit, quatre serveurs) : 884 réussis, 92 sautés (captures sur demande et cas réservés à un appareil), aucun échec. Suite complète : en CI.
 
 ### Points d'attention pour la revue
+1. **L'encadré est écrit deux fois dans la page, une seule place est affichée** (`display: none` pour l'autre), comme le tableau et les cartes de « Confidentialité ». Ainsi l'ordre du clavier et du lecteur d'écran suit toujours ce qu'on voit. La partie 6 de la maquette donne un seul ordre (encadré puis « Terminé ») : il vaut pour le téléphone ; sur ordinateur et à 200 %, c'est « Terminé » puis l'encadré.
+2. « Police à 200 % » est détectée par la largeur de la colonne (moins de 16 em). La barre de C3 n'est fixée dans aucun cas, avant comme après ce ticket.
+3. **Hors de la liste des fichiers** : `google-callback-route.ts`. Le CA5 demande d'effacer le témoin après toute connexion réussie, et celle de Google aboutit là. Le cookie d'origine (BUG-026) n'est pas touché. L'effacement part aussi pour un professionnel qui entre par Google : sans effet pour lui.
+4. L'action relit le rendez-vous chez le professionnel du lien (même règle que C3), et efface un ancien témoin de préremplissage quand elle n'en pose pas : le numéro d'une réservation précédente ne peut pas réapparaître.
+5. Clés des variantes « codes » : `recipients.meta.dataWithLoginCodes` et `retention.4WithLoginCodes`.
+6. **Date de « Confidentialité »** : 25 décembre 2026 dans les deux clés et les deux langues, à ajuster à la fusion ; elle est aussi dans trois tests e2e (`confidentialite`, `compte-client-google`, `proposition-compte-client`).
+7. Sur C3 du deuxième serveur des e2e, le lien d'essai de la recette (044) est affiché aussi ; les captures viennent du troisième, sans ce lien.
+8. Non vérifié sur un vrai téléphone ni avec un vrai message WhatsApp (027-z). Arabe à faire relire.
 
 ## Revue + QA (JJ/MM/AAAA)
 

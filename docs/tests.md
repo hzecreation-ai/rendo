@@ -1582,6 +1582,25 @@ Fichiers : `packages/integrations/src/email/{resend-email-sender,create-email-se
 
 Non couvert : envoi réel, réponses réelles de Resend (dont le texte du 403), arrivée de l'e-mail (ticket 012).
 
+### 7.68 Proposition de compte client après la réservation (ticket 027-x) — précision « compte client facultatif » ; ADR 005, 007 ; architecture 7.1, 9.3 ; maquette `c3-proposition-compte.md`
+Commandes : `pnpm --filter @rdv/web test booking privacy merci google` ; `pnpm --filter @rdv/db test booking` ; `pnpm test:e2e proposition-compte-client` (quatre serveurs : les quatre combinaisons des deux interrupteurs).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027x-01 | interrupteur éteint (CA1) | rien du compte client dans C1, C3, C4 ni `/suppression-compte`, même caché ; `/connexion` introuvable | e2e |
+| T027x-02 | C3 sans session (CA2, CA10) | encadré titré, bouton à contour ; au-dessus de « Terminé » sur téléphone, en dessous sur ordinateur et à 200 %, même ordre au clavier ; trois thèmes, fr et ar, 320 px, axe | e2e |
+| T027x-03 | « Créer mon compte » (CA3) | `/connexion?retour=…`, sans numéro dans l'adresse ; interrupteur éteint → introuvable ; témoin absent, faux, expiré, rendez-vous annulé ou base injoignable → sans préremplissage, ancien témoin effacé ; marche sans JavaScript | `merci/actions.test.ts` + e2e |
+| T027x-04 | témoins signés (CA4) | 60 et 10 minutes, `Path=/connexion`, falsifications refusées, préfixes non interchangeables | `booking-receipt-cookie.test.ts` |
+| T027x-05 | `findBookingReceiptPhone` (CA5) | le numéro seul ; rien si annulé, inconnu ou mal formé | `booking.int.test.ts` |
+| T027x-06 | C3 → C6 → C7 (CA5) | numéro prérempli, aucun message avant l'appui (rechargement compris), un seul après, rendez-vous dans C7 | e2e |
+| T027x-07 | témoin effacé après connexion (CA5) | code WhatsApp, code e-mail ; Google : session ouverte seulement, pas après un refus | e2e ; `google.test.ts`, `google.int.test.ts` |
+| T027x-08 | client connecté (CA6) | même numéro → ligne et lien ; autre → ligne seule, sans numéro ; aucun numéro prouvé → rien | `client-account-state.test.ts` + e2e |
+| T027x-09 | liens de C1 et C4 (CA7) | à côté de « Confidentialité » ; bas de C4 ouvert par le rappel, absent depuis C7 | e2e |
+| T027x-10 | « Confidentialité » (CA8, CA9, CA12) | textes exacts selon les quatre combinaisons des deux interrupteurs | `privacy-recipients.test.ts` + e2e |
+| T027x-11 | cookies de la page | `rdv_login_prefill` a sa ligne 7 | `tests/privacy-cookies-listed.test.ts` |
+
+Non couvert : vrai téléphone, vrai message WhatsApp (027-z) ; relecture de l'arabe.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
