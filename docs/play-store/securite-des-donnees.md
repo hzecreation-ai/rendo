@@ -79,7 +79,7 @@ Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouvert
 | Donnée ou destinataire | Page (`privacy.json`) | Accord ? |
 |---|---|---|
 | Nom, numéro, rendez-vous, réponse, état des messages (client) | `data.client.1` à `.3` | Oui |
-| Langue du client ; durée des rendez-vous du professionnel | absentes | **Non : E6** |
+| Langue du client ; durée des rendez-vous du professionnel | `data.client.1`, `data.pro.3` | Oui (E6 réglé) |
 | Heure d'un message libre, jamais son texte | `data.client.4` | Oui |
 | Compte client | `data.client.account`, affichée avec l'interrupteur | Oui |
 | Nom, métier, e-mail, numéro, langue, créneaux, thème (professionnel) | `data.pro.1` à `.3` | Oui |
@@ -87,17 +87,17 @@ Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouvert
 | Appareils avec notifications | `data.pro.5`, `recipients.push` | Oui |
 | Visio jamais enregistrée | `data.never.1`, `recipients.video` | Oui |
 | Render, Google, le professionnel | `recipients.*` | Oui |
-| LiveKit | `recipients.livekit.data` | **Non : E1** |
-| Meta | `recipients.meta.data` | **Incomplet : E2, E6** |
-| Resend | `recipients.resend.data` | **Incomplet : E3** |
+| LiveKit | `recipients.livekit.data` | Oui (E1 réglé) |
+| Meta | `recipients.meta.data` ; `dataWithLoginCodes` dès qu'une connexion par WhatsApp est allumée | Oui (E2, E6 réglés) |
+| Resend | `recipients.resend.data` ; `dataWithClientAccount` avec le compte client | Oui (E3 réglé) |
 | Empreintes contre les abus (IP, e-mail, numéro) | `purposes.7` donne le but, pas la donnée | Oui, jugé suffisant par le PO (recette du 037) |
 
 ### Écarts à régler avant l'envoi à Google
-- **E1, LiveKit.** La page dit que LiveKit reçoit « l'image et le son […] et sa durée ». Il reçoit aussi des mesures techniques de la visio (qualité de la connexion, durée), les utilise pour améliorer et protéger son propre service, et les garde 60 jours au plus par défaut ; jamais l'image ni le son. **Décidé le 2026-12-24 (architecte)** : réponse « partagée » confirmée ; le nouveau texte de `privacy.section.recipients.livekit.data` (`fr` et `ar`) est fixé par le PO et livré par le **027-x (CA12)**.
-- **E2, Meta.** La page ne cite pas les **codes de connexion** envoyés par WhatsApp. Le numéro du professionnel part aussi chez Meta dès que `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé. Textes fixés par le PO, livrés par le **027-x (CA12)** pour le client et le professionnel.
-- **E3, Resend.** La page ne parle que de l'adresse du professionnel ; celle du client part aussi quand le compte client est ouvert. Prévu au 027-x.
+- **E1, LiveKit : réglé par le 027-x.** La page disait que LiveKit reçoit « l'image et le son […] et sa durée ». Il reçoit aussi des mesures techniques de la visio (qualité de la connexion, durée), les utilise pour améliorer et protéger son propre service, et les garde 60 jours au plus par défaut ; jamais l'image ni le son. **Décidé le 2026-12-24 (architecte)** : réponse « partagée » confirmée ; le nouveau texte de `privacy.section.recipients.livekit.data` (`fr` et `ar`) est fixé par le PO et livré par le **027-x (CA12)**.
+- **E2, Meta : réglé par le 027-x.** La page ne citait pas les **codes de connexion** envoyés par WhatsApp. Le numéro du professionnel part aussi chez Meta dès que `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé. Textes fixés par le PO, livrés par le **027-x (CA12)** pour le client et le professionnel.
+- **E3, Resend : réglé par le 027-x.** La page ne parlait que de l'adresse du professionnel ; celle du client part aussi quand le compte client est ouvert ; la page le dit alors.
 - **E4, fuseau du client : réglé le 2026-12-26 (ticket 058, première PR).** Il était enregistré à chaque réservation sans qu'aucun écran ni message ne s'en serve (décision 25). Le site ne le demande plus et ne l'enregistre plus ; il est retiré de la page « Confidentialité » et de la réponse *Other info*. La première PR doit être en ligne avant la publication de la fiche ; les valeurs déjà gardées sont effacées avec la colonne par la seconde PR.
-- **E5, page `/suppression-compte`.** Elle dit au client de s'adresser au professionnel. Avec le compte client ouvert, elle doit aussi expliquer la suppression de ce compte. Prévu au 027-x.
-- **E6, langue du client** (trouvé à la revue + QA). La langue choisie à la réservation est gardée avec chaque message (`Reminder.locale`) et transmise à Meta ; la page ne le dit pas. Elle ne cite pas non plus la durée des rendez-vous réglée par le professionnel. Déclarées ci-dessus dans *Other info*. Le lien du rendez-vous, envoyé à Meta avec les rappels, manquait aussi. **Textes fixés par le PO le 2026-12-24**, livrés par le **027-x (CA12)**.
+- **E5, page `/suppression-compte` : réglé par le 027-x.** Elle disait seulement au client de s'adresser au professionnel. Avec le compte client ouvert, elle explique aussi la suppression de ce compte.
+- **E6, langue du client : réglé par le 027-x** (trouvé à la revue + QA). La langue choisie à la réservation est gardée avec chaque message (`Reminder.locale`) et transmise à Meta ; la page ne le disait pas. Elle ne citait pas non plus la durée des rendez-vous réglée par le professionnel. Déclarées ci-dessus dans *Other info*. Le lien du rendez-vous, envoyé à Meta avec les rappels, manquait aussi. **Textes fixés par le PO le 2026-12-24**, livrés par le **027-x (CA12)**.
 
 Si la version envoyée à Google n'a pas encore toutes les fonctions, garder ces réponses : elles déclarent plus, jamais moins.

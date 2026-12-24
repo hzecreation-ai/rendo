@@ -151,6 +151,23 @@ Mutations annulées, `git diff` vide ensuite, site reconstruit.
 ### Non vérifié
 - Suite complète et contrôle du schéma en CI ; appareil de test ; réservation d'essai en recette, à faire avant la PR 2.
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (24/12/2026) — PR 1
+**Verdict : accepté avec une réserve** (R1, document interne, ne bloque pas la fusion). Recette **sur dossier** : textes, code, documents et trois captures « après » (fr et ar sur téléphone, ar sur ordinateur). Aucun test relancé par le PO. **Non vérifié sur l'appareil.**
+
+- **Page « Confidentialité »** : ligne du fuseau retirée en fr et en ar, quatre lignes sans trou. Les phrases voisines restent justes, y compris « Le nom et le numéro sont nécessaires ».
+- **Autres textes visibles** : plus aucune mention du fuseau du client. « Heures du Maroc (GMT) » et « heure du Maroc, GMT » restent, comme prévu (décisions 25 et 26).
+- **`securite-des-donnees.md`** : les réponses à donner à Google (*Other info*, *Location*, E4) sont d'accord avec la page.
+- **`docs/sources.md`** : S-026 disait que le fuseau « reste enregistré » ; corrigé par le PO.
+
+### Anciennes valeurs gardées jusqu'à la PR 2
+**La page n'a pas à le nuancer : l'ordre des deux PR suffit**, car la production n'est pas ouverte. Entre les deux PR, la page n'est en avance sur la base qu'en recette, qui ne sert qu'aux essais. Deux conditions :
+1. **La PR 1 est en ligne avant l'ouverture de la production (028)**, dont la base est neuve et n'est pas une copie de celle de la recette : elle n'aura alors jamais gardé de fuseau, même si la PR 2 vient après.
+2. **La PR 2 suit** dès que la réservation d'essai en recette est faite. Si de vrais clients réservaient sur la recette avant la PR 2, la page serait inexacte pour les rendez-vous déjà pris : passer alors la PR 2 d'abord.
+
+### Réserve
+- **R1, `securite-des-donnees.md`, partie 5** : le tableau dit encore « absentes » ou « Incomplet » pour la langue du client, la durée des rendez-vous, LiveKit, Meta et Resend (E1, E2, E3, E6). Le 027-x, contenu dans cette branche, a réglé ces écarts. À mettre à jour ici avec la date de fusion, ou au plus tard avant l'envoi du questionnaire à Google. Sans effet sur les réponses.
+  **Levée le 2026-12-24** (chef de projet) : textes du site comparés un à un, E1, E2, E3, E5 et E6 marqués réglés dans la partie 5.
+
+La date « 26 décembre 2026 » reste à ajuster au jour de la fusion, après celle du 027-x (déjà noté par la QA).
 
 ## PR
