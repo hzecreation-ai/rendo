@@ -1,6 +1,6 @@
 # Ticket 027-y — Codes de connexion WhatsApp envoyés par le client choisi par WHATSAPP_MODE
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -26,10 +26,10 @@ Les codes de connexion partent par le même réglage que les rappels : `WHATSAPP
 
 ## Critères d'acceptation
 - [ ] CA1 : `WHATSAPP_MODE` absent ou `fake` → faux, même dossier de dépôt ; les tests de bout en bout ne changent pas.
-- [ ] CA2 : `real` avec les deux clés → vrai client.
-- [ ] CA3 : `real` sans clé → erreur au premier usage qui nomme le réglage manquant, jamais une valeur ; une page qui n'envoie pas de code s'affiche normalement. Valeur inconnue → erreur claire.
-- [ ] CA4 : corps envoyé pour `code_connexion` : code en paramètre du corps, puis bouton `sub_type: "url"`, `index: "0"`, même code.
-- [ ] CA5 : ni code, ni numéro complet, ni jeton dans le journal, y compris quand Meta répond une erreur.
+- [x] CA2 : `real` avec les deux clés → vrai client.
+- [x] CA3 : `real` sans clé → erreur au premier usage qui nomme le réglage manquant, jamais une valeur ; une page qui n'envoie pas de code s'affiche normalement. Valeur inconnue → erreur claire.
+- [x] CA4 : corps envoyé pour `code_connexion` : code en paramètre du corps, puis bouton `sub_type: "url"`, `index: "0"`, même code.
+- [x] CA5 : ni code, ni numéro complet, ni jeton dans le journal, y compris quand Meta répond une erreur.
 - [ ] CA6 : `pnpm check` et `pnpm test:e2e` verts.
 
 ## Tests attendus
@@ -65,13 +65,27 @@ Aucune.
 ## Décisions
 - 2026-12-24, architecte : sous-ticket créé au tri `docs/revues/2026-12-24-tri-code-sans-comptes-architecte.md`. La forme de l'envoi suit la documentation Meta des modèles « Copier le code », lue ce jour ; à confirmer par l'aperçu de Meta au 027-z.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 24/12/2026)
+`getAuthCodeWhatsAppClient()` passe par `createWhatsAppClient`, avec les mêmes trois réglages que la tâche des rappels et les options du faux inchangées (dossier de dépôt, préfixe d'identifiant propre au processus). Le client est toujours créé au premier usage et partagé par le processus ; une erreur de réglage n'est pas gardée.
 
 ### Fichiers modifiés
+- `apps/web/src/server/whatsapp/auth-code-whatsapp-client.ts` : choix du client.
+- `apps/web/src/server/whatsapp/auth-code-whatsapp-client.test.ts` (nouveau) : CA1 à CA5, limites avant l'envoi.
+- `apps/web/src/server/whatsapp/auth-code-senders-hidden.test.ts` (nouveau, en plus de la liste de la fiche) : interrupteurs éteints et `WHATSAPP_MODE=real`, aucun des cinq appelants ne crée le client ni n'appelle le réseau.
+- `apps/web/src/auth-code/whatsapp-code-services.ts` : commentaire seulement.
+- `packages/integrations/src/whatsapp/cloud-api-whatsapp-client.test.ts` : corps exact de `code_connexion`, fr et ar.
 
 ### Comment tester
+- `pnpm --filter @rdv/web test server/whatsapp/auth-code` (27 tests) ; `pnpm --filter @rdv/integrations test cloud-api`.
+- **Passé le 24/12/2026** : `format:check`, `lint`, `typecheck`, `build` ; tests sans base : racine 94, domain 580, integrations 168, i18n 219, web 1160, jobs 25, tous verts.
+- **NON LANCÉ, Docker éteint sur le poste** : les 45 fichiers `*.int.test.ts` (dont tout `@rdv/db`, et `whatsapp-code.int.test.ts`, `pro-whatsapp-login.int.test.ts`, `phone-proof.int.test.ts`) et **tous les tests de bout en bout**, y compris la connexion par code WhatsApp. CA6 reste donc ouvert, et la partie « bout en bout » de CA1 n'est vérifiée que par les tests unitaires du faux et de son dossier de dépôt.
+- Contre-épreuves : garde d'interrupteur retirée pour chacun des cinq appelants → 2 tests rouges à chaque fois ; erreur d'envoi écrite entière au journal → test CA5 rouge. Mutations annulées.
 
 ### Points d'attention pour la revue
+- CA3 : l'erreur de réglage sort à l'appel de `getAuthCodeWhatsAppClient()`, donc dans l'action du formulaire (page d'erreur, cause au journal), avant tout code créé ou compteur consommé. Elle touche toutes les étapes de cette action (« Changer de numéro », vérification du code), pas seulement l'envoi. Aucune page n'appelle cette fonction à l'affichage (recherche dans le code : cinq actions seulement).
+- Le message existant de `createWhatsAppClient` cite les deux clés même s'il n'en manque qu'une, et recopie la valeur de `WHATSAPP_MODE` si elle est inconnue (déjà noté au 021-a). Non modifié : hors des fichiers de la fiche.
+- Un refus de Meta (jeton expiré, modèle non validé) donne « envoi impossible » à l'écran mais **n'écrit rien au journal** : comportement d'avant, sûr pour CA5, mais peu pratique pour l'essai réel. À trancher avant le 027-z (écrire `kind` et `metaCode` seulement).
+- Dès que `WHATSAPP_MODE=real` est posé sur le **site**, les codes partent vraiment si un interrupteur est allumé. `docs/deploiement.md` ne le dit pas encore (non touché, hors périmètre).
 
 ## Revue + QA (JJ/MM/AAAA)
 
