@@ -1,6 +1,6 @@
 # Ticket 028-c — Pas-à-pas des comptes, dans l'ordre
 
-- **Statut** : en revue
+- **Statut** : à corriger
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 028
@@ -112,7 +112,47 @@ RESEND_API_KEY=
 4. **Liens des messages en recette** : ils ouvrent `rendo.ma`. Proposition dans « Points à trancher », non essayée.
 5. **Double saisie des clés WhatsApp** : la tâche pourrait les reprendre du site par `fromService`, comme `BETTER_AUTH_SECRET`. Hors des fichiers autorisés ici.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : à corriger.** Un point important, à trancher par l'architecte ; le reste du pas-à-pas est tenable et conforme au dépôt.
+
+### Suite complète
+Sans objet : documentation seule, aucun test ni build lancé.
+
+### Critères d'acceptation
+- CA1, CA2 : ✅ par lecture suivie, après les corrections ci-dessous.
+- CA3 : ✅ sources et dates présentes, points incertains marqués. Pages de Render relues par la QA (variables, déploiements, base, Blueprint, domaines) ; les autres ne l'ont pas été.
+- CA4 : ✅ domaine avant les modèles ; dépenses signalées avant l'action (recette et production).
+- CA5 : ✅ variables, commandes `wa:*`, services et adresses de webhook retrouvés dans le code, `render.yaml` et `render.production.yaml` ; codes 401 et 403, motifs d'échec des e-mails et version `v27.0` de l'API aussi.
+- CA5 bis : ✅ quatre empreintes partout, renvoi à la partie 3 de `docs/play-store/pas-a-pas.md`.
+- CA6 : ✅ ni secret, ni chemin du poste, ni donnée personnelle.
+
+### Remarques
+Bloquant :
+- (aucun)
+
+Important :
+- **Jeu de démonstration en `preDeployCommand`** (021-z, « Préparer la recette » ; repris dans « Passer la recette en payant »). `packages/db/src/seed.ts` refuse `NODE_ENV=production`, même avec `DEMO_DATA=allowed`. Render pose cette valeur hors construction (« runtime only », https://render.com/docs/environment-variables, lu le 2026-12-24) et ne dit rien du cas précis de `preDeployCommand`. La commande échouerait donc probablement, et chaque déploiement de la recette avec elle. Au choix de l'architecte : laisser le jeu dans `buildCommand` (mais avant les migrations), vider `NODE_ENV` pour cette seule commande (`DEMO_DATA` reste exigé), ou ne plus le recharger. Avertissement ajouté dans la fiche 021-z.
+- **Second contrôle du marqueur de production** (« Décisions », point 6) : aucune fiche `BUG` trouvée dans ce worktree. À créer, car elle doit être fusionnée avant le 028.
+
+Mineur :
+- **Réglages laissés vides à la création du Blueprint** (4.6 : `CNDP_RECEIPT`, `ANDROID_CERT_SHA256`) : la documentation lue ne dit pas si Render l'accepte.
+- « Points à trancher » demande encore s'il faut passer la base gratuite en payant ou la recréer, alors que le 021-z change l'offre de la base existante. À clore.
+- Commentaire de `message-templates-api.ts` : `hello_world` y est dit fourni « avec chaque compte », à vérifier au 021-z.
+
+### Petites corrections faites par la QA (commit séparé)
+Dans `docs/deploiement.md` :
+- 4.3 : relever le *Phone number ID* et le compte du numéro **dédié**, pas ceux du numéro de test, et attribuer ce compte à l'utilisateur système ; relever l'*App secret* de la seconde appli (demandé au 4.6 sans être cité) ; `wa:hello` peut être refusé en production.
+- 4.1 : ne contredit plus le 2.0 (domaine relié d'abord à la recette). Renvois ajoutés dans la vue d'ensemble.
+- Coût de la recette : disque de 15 Go par défaut si la base est recréée.
+
+### Contre-épreuves
+Sans objet.
+
+### Non vérifié
+- Aucune étape faite sur un vrai compte ; pages de Meta, Google, LiveKit et Resend non relues par la QA.
+- `hello_world` réservé aux numéros de test : pas trouvé dans les pages de Meta consultées.
+- Valeur de `NODE_ENV` pendant `preDeployCommand` : non documentée, non essayée.
 
 ## Recette PO (JJ/MM/AAAA)
 
