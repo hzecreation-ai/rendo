@@ -5,6 +5,7 @@ import {
   sendWhatsAppStatus,
   signInAsClient,
   waitForCodeStep,
+  waitForHydratedField,
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import { readJson, runSql, uniqueMobile } from "./helpers/database";
@@ -179,6 +180,7 @@ test.describe("P1, code sur WhatsApp @pro-whatsapp-on", () => {
   }) => {
     await page.goto(CLIENT_LOGIN_PATH);
     const phone = page.getByLabel(TEXTS.fr.phone);
+    await waitForHydratedField(phone);
     for (const value of ["+33612345678", "+212612345678", "0612345678"]) {
       await phone.fill(value);
       await phone.blur();

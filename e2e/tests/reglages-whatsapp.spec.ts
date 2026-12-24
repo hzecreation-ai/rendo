@@ -328,6 +328,39 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
     }
   });
 
+  test("040-y, revue + QA : coller au clavier, corriger au milieu (le curseur ne saute pas), envoyer par Entrée", async ({
+    page,
+  }) => {
+    await openAs(page, { path: WHATSAPP_PATH });
+    await openChange(page, "fr");
+    const field = ui.newPhone(page, "fr");
+
+    // Vrai collage : rien ne bouge tant que le champ a le focus, le numéro se regroupe à la sortie.
+    await field.fill("+212 0612-345678");
+    await field.press("ControlOrMeta+a");
+    await field.press("ControlOrMeta+x");
+    await expect(field).toHaveValue("");
+    await field.press("ControlOrMeta+v");
+    await expect(field).toHaveValue("+212 0612-345678");
+    await field.press("Tab");
+    await expect(field).toHaveValue("6 12 34 56 78");
+
+    // Un chiffre ajouté au milieu : ni la valeur ni le curseur ne sont repris en cours de frappe.
+    const newPhone = uniqueMobile();
+    const national = groupedNational(newPhone);
+    await field.fill(national.slice(0, 3) + national.slice(4));
+    await field.evaluate((input: HTMLInputElement) => input.setSelectionRange(3, 3));
+    await page.keyboard.type(national.charAt(3));
+    await expect(field).toHaveValue(national);
+    expect(await field.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(4);
+
+    // Entrée sans quitter le champ, numéro tapé d'un trait : le code part au bon numéro.
+    await field.fill(typed(newPhone));
+    await field.press("Enter");
+    await expect(page.getByRole("heading", { level: 2, name: TEXT.fr.codeTitle })).toBeFocused();
+    await readWhatsAppCode(newPhone);
+  });
+
   // Ticket 040-y, CA2 : la ligne de P9 et la carte de P11 se lisent en entier en faisant défiler, sans rester sous la
   // barre du bas (onglets de P9, « Enregistrer » de P11) ; 360 px : la barre d'onglets est affichée et fixée.
   for (const locale of ["fr", "ar"] as const) {
