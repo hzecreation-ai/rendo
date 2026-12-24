@@ -22,6 +22,8 @@
   },
   "clients": {
     "title": "Vous êtes client d'un professionnel\u202F?",
-    "body": "Demandez au professionnel d'effacer votre fiche depuis Rendo."
+    "body": "Demandez au professionnel d'effacer votre fiche depuis Rendo.",
+    "account": "Vous avez un compte client\u202F? Connectez-vous, ouvrez «\u00A0{myAppointments}\u00A0», puis choisissez «\u00A0{delete}\u00A0» en bas de la page.",
+    "accountEffect": "Votre compte et vos moyens de connexion sont effacés aussitôt. Vos rendez-vous restent chez chaque professionnel, qui peut les effacer à votre demande."
   }
 }

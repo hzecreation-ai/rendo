@@ -654,6 +654,23 @@ describe("BUG-026 : retour de Google sans ligne d'état, écran de départ tiré
     return { jar, replayed };
   }
 
+  it("ticket 027-x, CA5 : le témoin de préremplissage de C6 est effacé par un retour réussi, pas par un refus", async () => {
+    const clears = (response: Response) =>
+      response.headers
+        .getSetCookie()
+        .filter((cookie) => cookie.startsWith("rdv_login_prefill="))
+        .map((cookie) => cookie.replace("; Secure", ""));
+    const jar = new CookieJar();
+    const { refused } = await startFrom(jar, C6, "client");
+    expect(clears((await visit(jar, refused)).response)).toEqual([]);
+    const { success } = await startFrom(jar, C6, "client");
+    const signedIn = await visit(jar, success);
+    expect(signedIn.location).toBe("/mes-rendez-vous");
+    expect(clears(signedIn.response)).toEqual([
+      "rdv_login_prefill=; Path=/connexion; Max-Age=0; HttpOnly; SameSite=Lax",
+    ]);
+  });
+
   describe("retours rejoués, cookies tenus par la boîte (partie 8)", () => {
     it("1. échoue avec l'effacement à chaque réponse : départ C6, retour réussi, rejoué → C6, aucune session", async () => {
       const jar = new CookieJar();

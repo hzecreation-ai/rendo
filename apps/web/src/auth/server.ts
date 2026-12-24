@@ -51,6 +51,8 @@ export function getAuth(): Auth {
 export interface SessionUser {
   id: string;
   email: string;
+  /** Numéro WhatsApp **prouvé** par un code (E.164), ou `null` ; jamais un numéro seulement déclaré (ticket 027-x). */
+  provenPhoneE164: string | null;
 }
 
 /**
@@ -59,7 +61,9 @@ export interface SessionUser {
  */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await getAuth().api.getSession({ headers: await headers() });
-  return session ? { id: session.user.id, email: session.user.email } : null;
+  if (!session) return null;
+  const { id, email, phoneNumber, phoneNumberVerified } = session.user;
+  return { id, email, provenPhoneE164: phoneNumberVerified && phoneNumber ? phoneNumber : null };
 });
 
 /** Pour les pages du professionnel : sans session, retour à P1 (ticket 008, CA7). */

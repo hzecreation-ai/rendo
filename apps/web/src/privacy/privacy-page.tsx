@@ -6,10 +6,9 @@ import { PRO_SETTINGS_PATH } from "../auth/paths";
 import { ProductLogo } from "../components/product-logo";
 import { BackIcon, CheckIcon, MailIcon } from "../components/ui/icons";
 import { ACCOUNT_DELETION_PATHS, LANDING_PATHS, isSearchIndexingEnabled, siteOrigin } from "../seo/site";
-import { isClientAccountVisible } from "../server/feature-flags";
 import { readPrivacySettings } from "../server/privacy-settings";
 import { privacyPathFromSettings, privacyPathOf } from "./privacy-links";
-import { googleRecipientDataKey } from "./privacy-recipients";
+import { type PrivacyVariants, privacyVariants } from "./privacy-recipients";
 import { PrivacyToc, type PrivacyTocItem } from "./privacy-toc";
 
 type PrivacyTranslator = Awaited<ReturnType<typeof getTranslations<"privacy">>>;
@@ -106,9 +105,9 @@ export async function PrivacyPage({
   const isArabic = locale === "ar";
   const otherLocale: AppLocale = isArabic ? "fr" : "ar";
   const settings = readPrivacySettings();
-  // Ticket 027-g, CA10 : avec le compte client ouvert, la date et la ligne du compte client (sinon, les textes du
-  // ticket 037) ; la ligne Google du tableau dépend en plus des clés Google (`googleRecipientDataKey`).
-  const hasClientAccount = isClientAccountVisible();
+  // Tickets 027-g (CA10) et 027-x (CA8, CA9, CA12) : lignes du compte client et variantes, selon les interrupteurs.
+  const variants = privacyVariants(process.env);
+  const { hasClientAccount } = variants;
   const text = (value: string) => isolateLatin(value, isArabic);
 
   const tocItems: PrivacyTocItem[] = (Object.keys(SECTION_IDS) as SectionKey[]).map((key) => ({
@@ -178,9 +177,7 @@ export async function PrivacyPage({
             >
               {t("title")}
             </h1>
-            <p className="text-text-muted">
-              {t("updatedAt", { date: t(hasClientAccount ? "updatedOnWithClientAccount" : "updatedOn") })}
-            </p>
+            <p className="text-text-muted">{t("updatedAt", { date: t(variants.updatedOnKey) })}</p>
             <p className="md:text-[1.125rem]">{text(t("intro"))}</p>
           </div>
 
@@ -239,13 +236,16 @@ export async function PrivacyPage({
               <Bullets
                 items={[
                   ...LIST_ITEMS.clientData.map((n) => text(t(`section.data.client.${n}`))),
-                  ...(hasClientAccount ? [text(t("section.data.client.account"))] : []),
+                  ...(hasClientAccount
+                    ? [text(t("section.data.client.account")), text(t("section.data.client.accountLinks"))]
+                    : []),
                 ]}
               />
               <p className="text-text-muted">{t("section.data.client.required")}</p>
             </SubPart>
             <SubPart title={t("section.data.pro.title")}>
               <Bullets items={LIST_ITEMS.proData.map((n) => text(t(`section.data.pro.${n}`)))} />
+              <p className="text-text-muted">{t("section.data.pro.required")}</p>
             </SubPart>
             <SubPart title={t("section.data.never.title")}>
               <Bullets isHollow items={LIST_ITEMS.neverKept.map((n) => text(t(`section.data.never.${n}`)))} />
@@ -257,7 +257,7 @@ export async function PrivacyPage({
           </Section>
 
           <Section id={SECTION_IDS.recipients} title={t("section.recipients.title")}>
-            <Recipients t={t} text={text} googleDataKey={googleRecipientDataKey(process.env)} />
+            <Recipients t={t} text={text} variants={variants} />
             <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-4.5 py-4">
               <h3 className="text-[1.0625rem] font-semibold">{t("section.recipients.video.title")}</h3>
               <p>
@@ -276,9 +276,14 @@ export async function PrivacyPage({
 
           <Section id={SECTION_IDS.retention} title={t("section.retention.title")}>
             <Bullets
-              items={LIST_ITEMS.retention.map((n) =>
-                text(t(`section.retention.${n}`, { duration: tCommon("hostBackupDuration") })),
-              )}
+              items={LIST_ITEMS.retention.flatMap((n) => {
+                const key = n === "4" ? variants.loginCodesRetentionKey : n;
+                const line = text(t(`section.retention.${key}`, { duration: tCommon("hostBackupDuration") }));
+                // Le compte du client vient juste après celui du professionnel (fiche 027-c, recette PO, section 4).
+                return n === "2" && hasClientAccount
+                  ? [line, text(t("section.retention.clientAccount"))]
+                  : [line];
+              })}
             />
           </Section>
 
@@ -286,6 +291,7 @@ export async function PrivacyPage({
             <p>{text(t("section.rights.intro"))}</p>
             <SubPart title={t("section.rights.client.title")}>
               <p>{text(t("section.rights.client.text"))}</p>
+              {hasClientAccount ? <p>{text(t("section.rights.client.account"))}</p> : null}
             </SubPart>
             <SubPart title={t("section.rights.pro.title")}>
               <p>{text(t("section.rights.pro.text"))}</p>
@@ -321,7 +327,13 @@ export async function PrivacyPage({
 
           <Section id={SECTION_IDS.cookies} title={t("section.cookies.title")}>
             <p>{text(t("section.cookies.intro"))}</p>
-            <Bullets items={LIST_ITEMS.cookies.map((n) => text(t(`section.cookies.${n}`)))} />
+            <Bullets
+              items={[
+                ...LIST_ITEMS.cookies.map((n) => text(t(`section.cookies.${n}`))),
+                // Témoin `rdv_login_prefill`, posé seulement avec le compte client.
+                ...(hasClientAccount ? [text(t("section.cookies.7"))] : []),
+              ]}
+            />
           </Section>
         </div>
       </main>
@@ -348,17 +360,25 @@ export async function PrivacyPage({
 function Recipients({
   t,
   text,
-  googleDataKey,
+  variants,
 }: {
   t: PrivacyTranslator;
   text: (value: string) => ReactNode;
-  /** Ticket 027-g, CA10 : « professionnel ou client » seulement si le client peut continuer avec Google. */
-  googleDataKey: "data" | "dataWithClientAccount";
+  /** Textes de Meta, Resend et Google selon les interrupteurs (tickets 027-g et 027-x). */
+  variants: PrivacyVariants;
 }) {
-  const dataOf = (recipient: (typeof RECIPIENTS)[number]) =>
-    recipient === "google"
-      ? t(`section.recipients.google.${googleDataKey}`)
-      : t(`section.recipients.${recipient}.data`);
+  const dataOf = (recipient: (typeof RECIPIENTS)[number]) => {
+    switch (recipient) {
+      case "meta":
+        return t(`section.recipients.meta.${variants.metaDataKey}`);
+      case "resend":
+        return t(`section.recipients.resend.${variants.resendDataKey}`);
+      case "google":
+        return t(`section.recipients.google.${variants.googleDataKey}`);
+      default:
+        return t(`section.recipients.${recipient}.data`);
+    }
+  };
   return (
     <>
       <table className="hidden w-full border-separate border-spacing-0 overflow-hidden rounded-card border border-border bg-surface text-[0.9375rem] min-[56em]:table">

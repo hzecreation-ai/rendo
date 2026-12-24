@@ -2,12 +2,14 @@ import { type AppLocale, findBrowserLocale, isLocale, LOCALE_COOKIE } from "@rdv
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { CLIENT_HOME_PATH } from "../../../../auth/paths";
 import { ClientAppointmentScreen } from "../../../../client-appointment/client-appointment-screen";
 import {
   cancelConfirmPath,
   clientAppointmentPath,
 } from "../../../../client-appointment/client-appointment-view";
 import { LinkExpiredView } from "../../../../client-appointment/link-expired-view";
+import { isClientAccountVisible } from "../../../../server/feature-flags";
 import { getManagedAppointment } from "../../../../server/managed-appointment";
 import { joinVideoAction, replyAction } from "./actions";
 
@@ -67,6 +69,7 @@ export default async function ClientAppointmentPage({
         cancel: replyAction.bind(null, token, "CANCEL"),
         joinVideo: joinVideoAction.bind(null, token),
       }}
+      myAppointmentsHref={isClientAccountVisible() ? CLIENT_HOME_PATH : null}
     />
   );
 }

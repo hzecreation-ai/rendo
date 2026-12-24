@@ -20,7 +20,8 @@ describe("textes de la page « Confidentialité »", () => {
       purposes: 7,
       "recipients.video": 3,
       retention: 6,
-      cookies: 6,
+      // Dont la ligne 7, affichée seulement avec le compte client (ticket 027-x).
+      cookies: 7,
       "controller.proRole": 2,
     };
     const groups: Record<keyof typeof expected, object> = {

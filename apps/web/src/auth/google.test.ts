@@ -361,12 +361,23 @@ describe("BUG-026 : réécriture du retour de Google par la route", () => {
       for (const origin of ["client", "pro", null]) {
         for (const baseURL of ["https://rendo.example", "http://localhost:3100"]) {
           const response = await routed(redirectTo(location, 302, betterAuthCookies), origin, { baseURL });
-          expect(response.headers.getSetCookie(), `${location} ${origin} ${baseURL}`).toEqual(
-            betterAuthCookies,
-          );
+          // Ticket 027-x, CA5 : session ouverte → le témoin de préremplissage de C6 est effacé, en plus.
+          const secure = baseURL.startsWith("https") ? "; Secure" : "";
+          expect(response.headers.getSetCookie(), `${location} ${origin} ${baseURL}`).toEqual([
+            ...betterAuthCookies,
+            `rdv_login_prefill=; Path=/connexion; Max-Age=0; HttpOnly; SameSite=Lax${secure}`,
+          ]);
         }
       }
     }
+    // Google du client fermé, ou aucune session ouverte : aucun cookie de plus.
+    const clientHidden = await routed(redirectTo("/pro", 302, betterAuthCookies), "pro", {
+      isClientGoogleVisible: false,
+    });
+    expect(clientHidden.headers.getSetCookie()).toEqual(betterAuthCookies);
+    const signedOut = ["rendo.session_token=; Max-Age=0; Path=/"];
+    const noSession = await routed(redirectTo("/connexion?error=x", 302, signedOut), "client");
+    expect(noSession.headers.getSetCookie()).toEqual(signedOut);
     const withoutCookies = await routed(redirectTo(MARKER), "client");
     expect(withoutCookies.headers.getSetCookie()).toEqual([]);
   });

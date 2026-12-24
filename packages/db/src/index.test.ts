@@ -39,6 +39,7 @@ describe("exports de @rdv/db", () => {
       "findAccessLinkVideoAppointment",
       "findAuthCodeMessageState",
       "findBookingReceipt",
+      "findBookingReceiptPhone",
       "findLatestAuthCodeMessageState",
       "findManagedAppointment",
       "findProAccountByUserId",

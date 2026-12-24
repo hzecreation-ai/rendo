@@ -4,6 +4,8 @@ import { type AppLocale, DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { getSessionUser } from "../../../../auth/server";
+import { CLIENT_HOME_PATH } from "../../../../auth/paths";
 import {
   AppointmentSummaryLines,
   buildAppointmentSummaryTexts,
@@ -16,11 +18,13 @@ import {
   withElement,
 } from "../../../../booking/booking-header";
 import { readCurrentBookingReceipt } from "../../../../booking/booking-receipt";
+import { ClientAccountOffer, ClientAccountStatus } from "../../../../booking/client-account-offer";
+import { clientAccountStateOf } from "../../../../booking/client-account-state";
 import { buttonClassName } from "../../../../components/ui/button";
 import { ChatIcon, CheckIcon } from "../../../../components/ui/icons";
-import { isStagingManageLinkEnabled } from "../../../../server/feature-flags";
+import { isClientAccountVisible, isStagingManageLinkEnabled } from "../../../../server/feature-flags";
 import { getVisibleProfessionalOfSlug } from "../../../../server/request-professional";
-import { openStagingManagePageAction } from "./actions";
+import { openStagingManagePageAction, startClientAccountFromBookingAction } from "./actions";
 
 type PageParams = Promise<{ slug: string }>;
 
@@ -44,6 +48,10 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
  * (réponse de l'architecte, question 2). Témoin absent, faux, expiré, d'un autre professionnel, ou rendez-vous
  * annulé → C1 sans message. Recharger la page relit la même chose et n'écrit rien. Rendue à chaque requête, avec
  * `Cache-Control: private, no-store` (rendu dynamique de Next.js) : le numéro n'est gardé dans aucun cache.
+ *
+ * Compte client (ticket 027-x ; maquette `c3-proposition-compte.md`), seulement avec `CLIENT_ACCOUNT_VISIBLE` : sans
+ * session, un encadré facultatif « Créer mon compte » à contour ; client connecté, une ligne qui dit si ce rendez-vous
+ * est dans son compte. « Terminé » reste le seul bouton plein. Interrupteur éteint : la session n'est même pas lue.
  */
 export default async function BookingDonePage({ params }: { params: PageParams }) {
   const professional = await professionalOf(params);
@@ -70,13 +78,27 @@ export default async function BookingDonePage({ params }: { params: PageParams }
   // Annonce tirée de l'état réel du rappel « la veille » enregistré (CA7 bis) : `SKIPPED` → une heure avant seulement.
   const remindersKey =
     receipt.dayBeforeReminderStatus === "PLANNED" ? "remindersInfo" : "remindersInfoHourOnly";
+  const accountState = isClientAccountVisible()
+    ? clientAccountStateOf(await getSessionUser(), receipt.phoneE164)
+    : "NONE";
+  const isOfferShown = accountState === "OFFER";
+  const offerProps = {
+    action: startClientAccountFromBookingAction.bind(null, slug),
+    labels: {
+      title: t("done.createAccountTitle"),
+      hint: t("done.createAccountHint"),
+      submit: t("done.createAccount"),
+    },
+  };
   const phone = <bdi dir="ltr">{formatClientPhone(receipt.phoneE164)}</bdi>;
 
   return (
     <div className="flex flex-1 flex-col">
       <BookingHeader displayName={displayName} profession={profession} />
-      <main className={BOOKING_COLUMN_CLASSES}>
-        <div className="@container flex flex-1 flex-col gap-5 px-4 pt-6 pb-6 min-[56em]:px-6 min-[56em]:pt-10">
+      <main className={isOfferShown ? `@container ${BOOKING_COLUMN_CLASSES}` : BOOKING_COLUMN_CLASSES}>
+        <div
+          className={`@container flex ${isOfferShown ? "" : "flex-1 "}flex-col gap-5 px-4 pt-6 pb-6 min-[56em]:px-6 min-[56em]:pt-10`}
+        >
           <span
             aria-hidden="true"
             className="grid size-12 place-items-center rounded-full bg-success-bg text-success @max-[20em]:hidden"
@@ -94,6 +116,13 @@ export default async function BookingDonePage({ params }: { params: PageParams }
             <ChatIcon className="mt-[0.15em] text-primary-text @max-[20em]:hidden" />
             <span>{withElement(t(`done.${remindersKey}`, { phone: TEXT_MARKER }), TEXT_MARKER, phone)}</span>
           </p>
+          {accountState === "IN_ACCOUNT" ? (
+            <ClientAccountStatus
+              text={t("done.inAccount")}
+              link={{ href: CLIENT_HOME_PATH, label: t("done.myAppointments") }}
+            />
+          ) : null}
+          {accountState === "OTHER_NUMBER" ? <ClientAccountStatus text={t("done.otherNumber")} /> : null}
           {/* Recette seulement (ticket 044, décision 49) : lien secondaire vers C4, pour essayer la visio sans
               rappel WhatsApp. Un formulaire POST sans champ (marche sans JavaScript) : la page elle-même ne crée
               rien ; le lien `MANAGE` n'est créé qu'à l'appui, par l'action serveur. */}
@@ -112,9 +141,12 @@ export default async function BookingDonePage({ params }: { params: PageParams }
             </form>
           )}
         </div>
+        {isOfferShown ? <ClientAccountOffer place="BEFORE_FINISH" {...offerProps} /> : null}
         {/* Une seule action : « Terminé » ramène à C1 du même professionnel (décision 40.4). Un simple lien : rien
             n'est envoyé. Barre du bas sur téléphone (à la suite du contenu), début de la ligne sur ordinateur. */}
-        <div className="border-t border-border bg-surface px-4 pt-3 pb-4 min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:px-6 min-[56em]:pt-0 min-[56em]:pb-12">
+        <div
+          className={`border-t border-border bg-surface px-4 pt-3 pb-4 min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:px-6 min-[56em]:pt-0 ${isOfferShown ? "min-[56em]:pb-6" : "min-[56em]:pb-12"}`}
+        >
           <a
             href={`/${slug}`}
             className={`${buttonClassName({ isBlock: true })} min-[56em]:inline-flex min-[56em]:w-auto min-[56em]:min-w-[12em]`}
@@ -122,6 +154,7 @@ export default async function BookingDonePage({ params }: { params: PageParams }
             {t("done.finish")}
           </a>
         </div>
+        {isOfferShown ? <ClientAccountOffer place="AFTER_FINISH" {...offerProps} /> : null}
       </main>
     </div>
   );

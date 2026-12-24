@@ -44,12 +44,18 @@ export async function ClientAppointmentScreen({
   paths,
   actions,
   top,
+  myAppointmentsHref = null,
 }: {
   managed: ManagedAppointment;
   query: Record<string, SearchParamValue>;
   paths: { self: string; cancelConfirm: string };
   actions: { confirm: ClientReplyAction; cancel: ClientReplyAction; joinVideo: ClientReplyAction };
   top?: ReactNode;
+  /**
+   * Ticket 027-x, CA7 : lien discret « Voir tous mes rendez-vous » au bas du contenu, pour le client arrivé par le lien
+   * du rappel ; `null` depuis C7, qui a déjà son lien de retour en haut, et quand le compte client est caché.
+   */
+  myAppointmentsHref?: string | null;
 }) {
   const now = new Date();
   const video = isVideoVisible() ? getVideoJoinState(managed, now) : null;
@@ -156,6 +162,16 @@ export async function ClientAppointmentScreen({
           {/* Masquée quand la confirmation d'annulation est ouverte (maquette, planche 1d). */}
           {view.hasQuestion ? (
             <p className="[main:has(#c4-cancel-question)_&]:hidden">{t("question")}</p>
+          ) : null}
+          {myAppointmentsHref ? (
+            <p className="mt-auto">
+              <a
+                href={myAppointmentsHref}
+                className="-ms-1 inline-flex min-h-12 items-center px-1 font-semibold text-primary-text underline underline-offset-[3px] [overflow-wrap:anywhere]"
+              >
+                {t("myAppointments")}
+              </a>
+            </p>
           ) : null}
         </div>
         <ClientAppointmentActions
