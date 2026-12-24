@@ -1,8 +1,10 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import createNextIntlPlugin from "next-intl/plugin";
 import { loadRootEnv } from "./src/load-root-env";
 import { buildSecurityHeaders } from "./src/security-headers";
+import { assertProductionConfig } from "./src/server/production-config";
 import { assertProductionPrivacySettings } from "./src/server/privacy-settings";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
@@ -44,4 +46,11 @@ const nextConfig: NextConfig = {
 // Traductions (next-intl, ticket 007) : langue de chaque requête et messages dans `src/i18n/request.ts`.
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-export default withNextIntl(nextConfig);
+/**
+ * Garde de configuration de production (ticket 028-a), à côté de celle du ticket 037. Next.js donne la phase :
+ * à la construction, les réglages dont seul le serveur a besoin ne sont pas exigés ; ils le sont au démarrage.
+ */
+export default function config(phase: string): NextConfig {
+  assertProductionConfig(process.env, phase === PHASE_PRODUCTION_BUILD ? "build" : "start");
+  return withNextIntl(nextConfig);
+}

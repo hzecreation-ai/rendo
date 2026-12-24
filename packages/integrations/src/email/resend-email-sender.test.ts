@@ -7,6 +7,7 @@ import { ResendEmailSender } from "./resend-email-sender";
 const API_KEY = "cle-factice-de-test";
 const FROM = "Rendo <codes@example.com>";
 const message = {
+  locale: "fr" as const,
   to: "nadia.tazi@example.com",
   subject: "Votre code de connexion\u00A0: 482915",
   text: "Bonjour,\nVoici votre code : 482915",
@@ -92,9 +93,25 @@ describe("vrai service d'e-mail (Resend), sans réseau", () => {
       "Content-Type": "application/json",
       "Idempotency-Key": expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),
     });
-    expect(JSON.parse(init?.body as string)).toEqual({ from: FROM, ...message });
+    expect(JSON.parse(init?.body as string)).toEqual({
+      from: FROM,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: '<div dir="ltr" lang="fr">Bonjour,<br>Voici votre code : 482915</div>',
+    });
     expect(lines).toEqual([]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("012-b, CA1 : e-mail arabe, texte simple gardé et HTML de droite à gauche", async () => {
+    const fetchFn = fetchPlaying(accepted);
+    const sender = new ResendEmailSender({ apiKey: API_KEY, from: FROM, fetch: fetchFn });
+    await sender.send({ to: message.to, locale: "ar", subject: "الرمز", text: "مرحبًا،\nالرمز: 482915" });
+    expect(JSON.parse(fetchFn.mock.calls[0]![1]!.body as string)).toMatchObject({
+      text: "مرحبًا،\nالرمز: 482915",
+      html: '<div dir="rtl" lang="ar">مرحبًا،<br>الرمز: 482915</div>',
+    });
   });
 
   it("CA3 : 3 tentatives au plus, après 0,5 s puis 1,5 s", async () => {

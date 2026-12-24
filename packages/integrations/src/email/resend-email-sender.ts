@@ -3,12 +3,13 @@
  * Jamais appelée en test (les tests lui passent une fausse fonction `fetch`).
  *
  * Documentation officielle de Resend, lue le 2026-12-24 :
- * - envoi (`POST /emails`, corps `from`, `to`, `subject`, `text`, en-tête `Idempotency-Key` de 256 caractères au
- *   plus, gardé 24 heures) : https://resend.com/docs/api-reference/emails/send-email
+ * - envoi (`POST /emails`, corps `from`, `to`, `subject`, `text`, `html`, en-tête `Idempotency-Key` de
+ *   256 caractères au plus, gardé 24 heures) : https://resend.com/docs/api-reference/emails/send-email
  * - erreurs (statut HTTP, `name`, `message`) : https://resend.com/docs/api-reference/errors
  * - débit et quotas (`retry-after` en secondes) : https://resend.com/docs/api-reference/rate-limit
  */
 import { randomUUID } from "node:crypto";
+import { buildEmailHtml } from "./email-html";
 import {
   type EmailMessage,
   type EmailSender,
@@ -107,6 +108,7 @@ export class ResendEmailSender implements EmailSender {
           to: message.to,
           subject: message.subject,
           text: message.text,
+          html: buildEmailHtml(message),
         }),
         signal: controller.signal,
       });

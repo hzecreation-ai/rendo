@@ -9,8 +9,8 @@ export interface FieldFrameProps {
    * précision plus discrète, par ex. « (facultatif) », qui fait partie de l'étiquette.
    */
   label: ReactNode;
-  /** Aide sous le champ. */
-  hint?: string;
+  /** Aide sous le champ, reliée à lui ; peut commencer par une icône décorative (« œil barré » de P2). */
+  hint?: ReactNode;
   /** Message d'erreur sous le champ ; le champ passe en erreur (bord framboise, `aria-invalid`). */
   error?: string;
   /** Compteur de caractères sous l'aide (« 52 caractères sur 60 »), déjà traduit ; absent s'il est vide. */

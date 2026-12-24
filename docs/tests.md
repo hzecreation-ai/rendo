@@ -261,7 +261,7 @@ Fichier : `tests/render-blueprint.test.ts` (lancé par `pnpm test`, lecture du t
 
 | Id | Vérifié | Attendu | Test |
 |---|---|---|---|
-| R-01 | valeurs écrites en clair | seulement `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED` ; aucune autre ligne `value:` (forme sur une ligne comprise, ajout QA 005) | `n'écrit en clair que des réglages publics` |
+| R-01 | valeurs écrites en clair | seulement `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED`, `DEMO_DATA` (`allowed`, ticket 028-a) ; aucune autre ligne `value:` (forme sur une ligne comprise, ajout QA 005) | `n'écrit en clair que des réglages publics` |
 | R-02 | offre et région | `plan: free` et `region: frankfurt`, exactement deux fois (site et base) ; une base sans `plan` serait payante (`0.1c-256mb`) | `reste sur l'offre gratuite…` |
 | R-03 | branche, santé | `branch: develop`, `healthCheckPath: /api/health` | `publie la branche develop…` |
 | R-04 | commande de build | installer, migrer, démonstration, construire, dans cet ordre | `applique les migrations avant de construire…` |
@@ -1581,6 +1581,66 @@ Fichiers : `packages/integrations/src/email/{resend-email-sender,create-email-se
 | T012a-08 | serveurs des e2e, quoi que dise `.env.local` | `EMAIL_MODE: "fake"` dans l'environnement commun, repris par chaque serveur | garde `tests/e2e-fake-email.test.ts` (contre-épreuve) |
 
 Non couvert : envoi réel, réponses réelles de Resend (dont le texte du 403), arrivée de l'e-mail (ticket 012).
+
+### 7.64 Modèles WhatsApp déposés chez Meta (ticket 021-y)
+Sans base ni réseau, `fetch` toujours simulé. Commande : `pnpm --filter @rdv/jobs test whatsapp-templates`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T021y-01 | modèle rempli avec ses exemples, fr et ar | identique au message construit par l'appli, étoiles du gras à part ; règles de Meta respectées | `packages/i18n/src/whatsapp-templates.test.ts` |
+| T021y-02 | rappels et annulation réellement envoyés | mêmes variables et même position du bouton que le modèle | `apps/jobs/src/whatsapp-templates-sent-variables.test.ts` |
+| T021y-03 | code de connexion réellement envoyé | code en première position, bouton d'index 0, nom et langue du modèle | `apps/web/src/auth-code/whatsapp-code-template.test.ts` |
+| T021y-04 | `submit` sans « oui », modèle déjà présent, contenu différent | rien n'est déposé ; jamais redéposé ; signalé | `apps/jobs/src/whatsapp-templates-command.test.ts` |
+| T021y-05 | jeton, identifiants, numéro dans les sorties et les erreurs | absents ou masqués | idem, et `packages/integrations/src/whatsapp/message-templates-api.test.ts` |
+
+Non couvert : tout ce qui dépend de Meta (acceptation, aperçu, forme exacte des réponses) : 021-z et 027-z.
+
+### 7.65 Gardes de configuration de production et du jeu de démonstration (ticket 028-a) — architecture 5.4, 9, 12.2
+Commandes sans base : `pnpm --filter @rdv/web test production-config` ; `pnpm --filter @rdv/jobs test job-environment`. Avec la base (préparation commune du paquet) : `pnpm --filter @rdv/db test seed.test.ts`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T028a-01 | marqueur posé, chaque réglage du tableau absent, vide ou mal réglé (CA1) | refus qui nomme ce réglage ; sans aucun réglage, tout est listé d'un coup | `production-config.test.ts` |
+| T028a-02 | valeurs repérables « VALEUR- » (CA2) | aucune dans l'erreur ni dans les avertissements | `production-config.test.ts`, `job-environment.test.ts` (contre-épreuve QA) |
+| T028a-03 | `SITE_URL` en `www`, même identique à `BETTER_AUTH_URL` | refus : seule `https://rendo.ma` est admise | `production-config.test.ts` (QA) |
+| T028a-04 | `BETTER_AUTH_SECRET`, `DATABASE_URL` (CA3) | exigés au démarrage, pas à la construction | `production-config.test.ts` + `next build` / `next start` à la main |
+| T028a-05 | tâche planifiée (CA4) | refus avant tout travail, code 1 ; `daily-purge` seule non concernée | `job-environment.test.ts` + `run-job.mjs` à la main |
+| T028a-06 | sans marqueur ; réglages de la recette (CA5) | ni refus ni avertissement | `production-config.test.ts` + `pnpm build` à la main |
+| T028a-07 | `db:seed` avec `RENDER=true` (CA6) | refus sans `DEMO_DATA=allowed`, avant la création du client de base | `seed.test.ts` (contre-épreuve QA) |
+
+Non couvert : comportement réel chez Render (ordre entre synchronisation et déploiement).
+
+### 7.70 Connexion WhatsApp du professionnel : retouches (ticket 040-y)
+Commandes : e2e `reglages-whatsapp connexion-whatsapp-pro preuve-du-numero` (troisième serveur `@pro-whatsapp-on`, après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-040y` avec `CAPTURES_DIR`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T040y-01 | sortie du champ, « +212 » fixe (CA1) | P1, P2 et « Connexion par WhatsApp » : « 0612345678 » ou « +212 0612-345678 » → « 6 12 34 56 78 », et le code part bien à ce numéro ; incomplet, fixe ou étranger : inchangé | e2e fr/ar, 4 projets (rouge avant le code sur P1 et P9) |
+| T040y-02 | C6, sans « +212 » fixe (CA1) | « +33612345678 », « +212612345678 », « 0612345678 » : inchangés | e2e |
+| T040y-03 | P9 et P11 au-dessus de la barre du bas (CA2) | 320 et 360 px, police normale et 200 %, fr et ar : chaque ligne de texte de la ligne « Connexion par WhatsApp » et de la carte « Pour vous connecter » se voit en entier en défilant ; dernier texte de la page découvert à la fin | e2e, `hiddenTextLines` (contre-épreuve : barres forcées en `position: fixed` → 8 échecs sur 8) |
+| T040y-04 | P2, aide de l'adresse (CA3) | icône `aria-hidden`, description accessible du champ = `proProfile.emailHint` seul ; axe | e2e fr/ar |
+| T040y-05 | C7, « Ajouter votre numéro » (CA1, revue + QA) | mêmes valeurs qu'en T040y-02 : inchangées ; scripts attendus par `waitForHydratedField`, sinon rien n'est prouvé | e2e `compte-client-email` |
+| T040y-06 | collage au clavier, chiffre ajouté au milieu, Entrée (revue + QA) | rien ne bouge pendant la frappe, curseur en place, regroupé à la sortie ; par Entrée, le code part au bon numéro | e2e `reglages-whatsapp` |
+
+Contre-épreuve (revue + QA) : regroupement pendant la frappe et dans la branche sans préfixe → T040y-02, 05 et 06 échouent (12 sur 12).
+
+Non couvert : appareil réel, TalkBack et VoiceOver.
+
+### 7.69 E-mails lisibles en arabe, texte propre à l'ajout d'adresse (ticket 012-b) — périmètre points 1 et 7 ; décision 34 ; architecture 8.3
+Commandes : `pnpm --filter @rdv/integrations test src/email/` ; `pnpm --filter @rdv/web test src/auth/`. `fetch` simulé ou faux service d'e-mail : aucun envoi réel.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T012b-01 | version HTML (CA1) | `dir="ltr" lang="fr"` ou `dir="rtl" lang="ar"`, retours à la ligne en `<br>`, rien d'autre que le texte | `email-html.test.ts` (contre-épreuve) |
+| T012b-02 | échappement (CA2) | `&`, `<`, `>`, guillemets et apostrophe, une seule fois | même fichier (contre-épreuve) |
+| T012b-03 | demande à Resend (CA1) | `text` inchangé et `html`, en fr et en ar | `resend-email-sender.test.ts` (contre-épreuve) |
+| T012b-04 | textes des deux e-mails (CA3) | objet et corps exacts du PO, langue portée par le message | `login-code-email.test.ts` |
+| T012b-05 | connexion, fr et ar (CA3) | `email.loginCode.*` | `auth.int.test.ts` |
+| T012b-06 | ajout depuis « Mes rendez-vous », fr et ar (CA4) | `email.addEmailCode.*` | `attach-proven-email.int.test.ts` (contre-épreuve) |
+| T012b-07 | ajout depuis « Votre profil », fr et ar (CA4) | `email.addEmailCode.*` | `pro-whatsapp-login.int.test.ts` (contre-épreuve) |
+| T012b-08 | code lu dans le dossier du faux (CA5) | les parcours par code e-mail aboutissent | e2e `ajouter-adresse`, `compte-client-email`, `pro-connexion`, `connexion-whatsapp-pro`, `suivi-envoi-et-code-email` |
+
+Non couvert : affichage dans de vraies messageries (ticket 012).
 
 ### 7.66 Mesure de performance locale `pnpm perf` (ticket 029-c) — architecture, partie 11 ; ADR 007, complément 2
 **Usage** : base PostgreSQL démarrée et Chromium de Playwright installé, comme pour `pnpm test:e2e`, puis `pnpm perf` (environ 3 minutes). La commande construit le site, crée une base jetable avec le jeu de démonstration, démarre le site sur le port 3190, fait trois passages de Lighthouse par page (médiane gardée), affiche le tableau, puis arrête et supprime ce qu'elle a lancé ou créé. Code de sortie : 0 budget tenu, 1 budget dépassé, 2 mesure impossible. Réglages : `PERF_PORT` (autre port), `PERF_SKIP_BUILD=1` (reprend le dernier `pnpm build`). Jamais en CI.

@@ -30,7 +30,7 @@ describe("service d'e-mail du site (EMAIL_MODE)", () => {
       const sender = getEmailSender();
       expect(sender).toBeInstanceOf(FakeEmailSender);
       expect(getEmailSender()).toBe(sender);
-      await sender.send({ to: "nadia@example.com", subject: "Objet", text: "Corps" });
+      await sender.send({ to: "nadia@example.com", locale: "fr", subject: "Objet", text: "Corps" });
       expect(readdirSync(directory)).toHaveLength(1);
     } finally {
       rmSync(directory, { recursive: true, force: true });
