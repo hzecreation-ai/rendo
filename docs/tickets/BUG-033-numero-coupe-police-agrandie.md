@@ -1,6 +1,6 @@
 # BUG-033 — Le numéro de téléphone ne se lit pas en entier dans son champ quand la police est à 200 %
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #131
 - **Gravité** : mineure (le numéro reste entier dans le champ et part en entier, mais on ne peut pas le relire)
 - **Taille** : S
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
@@ -83,7 +83,7 @@ Conseillé : un seul composant de champ de numéro dans `components/ui/`, avec o
 - [x] CA4 : à police normale, à 320 px, 360 px et sur ordinateur, les six écrans sont identiques à avant : « +212 » sur la même ligne, mêmes marges, même hauteur, texte à 16 px.
 - [x] CA5 : ni chevauchement ni défilement horizontal de la page à 200 % ; le contour de focus et le bord d'erreur entourent tout le cadre ; la ligne de saisie fait au moins 48 px de haut.
 - [x] CA6 : le nom accessible et la description du champ ne changent pas ; axe sans violation grave ; aucune mesure en JavaScript.
-- [ ] CA7 : `pnpm check` et `pnpm test:e2e` verts ; captures validées par le porteur.
+- [x] CA7 : `pnpm check` et `pnpm test:e2e` verts ; captures validées par le porteur.
 
 ### Tests attendus
 - **À écrire d'abord et à voir échouer** : CA1 à 360 px sur P1.
@@ -167,3 +167,7 @@ Conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe
 ### Non vérifié
 - Appareil réel, zoom du texte de Chrome Android, TalkBack et VoiceOver.
 - Suite complète (`pnpm check`, `pnpm test:e2e`) : en CI.
+
+## PR
+
+PR #131. Captures validées par le porteur le 2026-12-24 (« oui je valide les deux »). La suite e2e complète est celle de la CI de la PR.
