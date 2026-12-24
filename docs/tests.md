@@ -2090,7 +2090,7 @@ Contre-épreuves de la revue (chaque interrupteur éteint seul, heure et langue 
 
 ### 7.76 Contrôle axe de tous les écrans (ticket 029-b) — accessibilité « courant » ; architecture, partie 11 ; ADR 007
 
-**Méthode.** L'inventaire est relevé à l'exécution, pas à la lecture : l'aide `blockingAxeViolations` a été modifiée le temps d'un lancement pour noter chaque analyse (spec, adresse, thème, langue, largeur, titre, messages, champs en erreur). Résultat sous Chromium, téléphone et ordinateur : 996 analyses dans 43 specs, puis 100 dans `axe-tous-les-ecrans.spec.ts`. Les mêmes specs tournent aussi sous WebKit en CI, sauf la nouvelle et la visio.
+**Méthode.** L'inventaire est relevé à l'exécution, pas à la lecture : l'aide `blockingAxeViolations` a été modifiée le temps d'un lancement pour noter chaque analyse (spec, adresse, thème, langue, largeur, titre, messages, champs en erreur). Résultat sous Chromium, téléphone et ordinateur : 996 analyses dans 43 specs, puis 100 dans `axe-tous-les-ecrans.spec.ts`. Les mêmes specs tournent aussi sous WebKit en CI, sauf la nouvelle, la visio et l'essai axe de `reserver-sans-compte` (C2 n'est donc analysé que sous Chromium).
 
 **Lecture du tableau.** A « Argile », B « Nuit et safran », C « Encre », P identité du produit. « 3 × fr/ar » : les trois thèmes, chacun en `fr` et en `ar`. Téléphone et ordinateur partout, sauf mention. **En gras** : ajouté par ce ticket.
 
@@ -2151,6 +2151,7 @@ Contre-épreuves de la revue (chaque interrupteur éteint seul, heure et langue 
 
 **Cases laissées volontairement**
 - C1 à C7, P1 à P11 : tout état n'est pas croisé avec chaque thème, langue et format (la fiche ne le demande pas). Les composants communs (boutons, champs, encadrés d'erreur, de réussite et d'information) le sont, sur la page d'exemple : `themes`, trois thèmes et identité du produit, `fr` et `ar`.
+- Message « n'a pas pu s'afficher » de C7 et de P4 à P8 : il demande une panne de la base. C'est l'encadré d'erreur commun, contrôlé sur la page d'exemple et, dans C1, par la nouvelle spec.
 - C5 en salle, thème B : les couleurs de la salle ne dépendent pas du thème.
 - WebKit pour la nouvelle spec : axe lit le même HTML et les mêmes couleurs ; les specs existantes y tournent déjà.
 
@@ -2182,6 +2183,23 @@ Couleur du texte remplacée par celle des bordures (1,2:1) à six endroits : C1 
 | code restauré (`git diff` vide), site reconstruit | 8 sur 8 passent |
 
 **Non couvert** : clavier, police à 200 %, TalkBack et VoiceOver à la main (029).
+### 7.81 Tests intermittents et journal d'un refus de Google (BUG-045, BUG-046, BUG-047)
+Commandes : `pnpm test:e2e reseau-ferme google pro-connexion` ; `pnpm --filter @rdv/web test auth-journal google.int`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B045-01 | adresse extérieure demandée par la page, par un contexte ouvert à la main et par son client HTTP | échec ; le site, lui, répond | `reseau-ferme.spec.ts` (rouge sans le mandataire) |
+| B045-02 | Google sans JavaScript, sur P1 et sur C6 | réponse 303 vers Google avec la clé factice, lue sans être suivie | `connexion-google.spec.ts`, `compte-client-google.spec.ts` |
+| B046-01 | sixième code demandé, en français et en arabe, même si un quart d'heure passe pendant le test | cinq envois comptés, le sixième refusé | `pro-connexion.spec.ts` |
+| B047-01 | Google refuse l'échange, parcours complet | statut et motif au journal ; ni texte libre, ni code, ni clé ; retour sur P1 | `google.int.test.ts` (rouge avant correction) |
+| B047-02 | motif ou statut inconnu | « non répertorié » ; statut absent | `auth-journal.test.ts` |
+| B047-03 | codes connus de PostgreSQL, Prisma, Node.js et Rendo ; mots et nombres inconnus | gardés ; « non répertorié » | même fichier |
+
+**Règle pour les nouveaux tests** : aucun test ne sort de la machine (`e2e/tests/support/closed-network.ts`). Un test qui attend un refus de débit ne doit pas dépendre de l'heure : les limites se comptent par quart d'heure d'horloge (`holdEmailCodeCount`).
+
+Mesures avant et après, sous WebKit : dans les fiches BUG-045 et BUG-046.
+
+Contre-épreuves de la revue + QA (24/12/2026), toutes annulées : plafond des codes retiré, porté à 6 ou baissé à 4 (B046-01 rouge) ; mandataire retiré (B045-01 rouge) ; codes ou motif écrits sans contrôle (B047-02 et B047-03 rouges). Numéros de test sans doublon : BUG-050. Tests d'intégration encore liés à l'heure : BUG-051. Test axe de `agenda-mois`, lent : BUG-049.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

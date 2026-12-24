@@ -21,3 +21,6 @@ Lecture du test, cause non prouvée : `page.clock.install()` laisse l'horloge av
 
 ## Tests
 Pas de test reproducteur séparé : c'est le test lui-même. Après correction, le rejouer 10 fois avec un délai réel ajouté avant les 29 s.
+
+## À voir en même temps : test axe de `agenda-mois`, lent
+Ajouté le 24/12/2026 (revue du lot BUG-045). « axe sans violation critique ou sérieuse : trois thèmes… » enchaîne 60 pages dans un seul test. Durées en CI (PR #144) : 53 à 56 s sous WebKit, 38 s sous Chromium ordinateur, pour un délai de 300 s. En local, 48 s sous Chromium ; WebKit non mesuré (essai coupé avant la fin). Piste : un test par thème, pour répartir la durée.

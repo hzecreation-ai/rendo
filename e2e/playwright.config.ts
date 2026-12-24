@@ -2,6 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { CLOSED_PROXY, OWN_ADDRESSES, closedNetworkEnvironment } from "./tests/support/closed-network";
 
 // Port propre aux tests de bout en bout (3000 reste libre pour `pnpm dev`).
 // Changer E2E_PORT si plusieurs worktrees lancent leurs tests en même temps.
@@ -125,6 +126,7 @@ process.env.E2E_AUTH_SECRET = authSecret;
 
 /** Environnement des serveurs des tests. */
 const serverEnvironment = {
+  ...closedNetworkEnvironment,
   // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
   ENABLE_SAMPLE_PAGES: "1",
   DATABASE_URL: databaseUrl,
@@ -176,6 +178,8 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
+    // Vaut aussi pour les contextes ouverts par les tests (`browser.newContext`) : `tests/reseau-ferme.spec.ts`.
+    proxy: { server: CLOSED_PROXY, bypass: OWN_ADDRESSES },
     trace: "retain-on-failure",
     // Service worker du site (ticket 023, ADR 009) : bloqué par défaut. Playwright ne voit pas les requêtes qu'un
     // service worker relaie (`page.route` et `setOffline` des autres tests ne s'appliqueraient plus aux navigations).
