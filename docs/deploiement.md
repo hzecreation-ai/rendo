@@ -345,7 +345,7 @@ Fait au ticket 021-z, première PR (« Préparer la recette » dans sa fiche) ; 
 - **la migration `lastAttemptAt`** (ticket 021-c) est appliquée par `db:deploy` comme les autres ;
 - **la base gratuite ne devient pas payante d'elle-même** : soit on la passe en payant depuis son écran avant son expiration (bouton *Upgrade*), soit on en recrée une payante. À trancher dans ce ticket.
 
-**Coût** (prix du 2026-12-24) : 7 $ + 6 $ + 1 $ = **14 $ par mois**, plus le disque de la base à 0,30 $ le Go. La production s'y ajoute (15,50 $).
+**Coût** (prix du 2026-12-24) : 7 $ + 6 $ + 1 $ = **14 $ par mois**, plus le disque de la base à 0,30 $ le Go : la base existante garde le sien (1 Go en gratuit) ; **recréée sans `diskSizeGB`, elle en prendrait 15 (4,50 $)**, et un disque ne se réduit jamais. La production s'y ajoute (15,50 $).
 
 **Ordre**
 1. Couper *Auto Sync*, puis remettre le Blueprint de la recette sur `develop` (constat plus haut), sinon le bloc de la tâche n'arrive jamais chez Render.
@@ -396,8 +396,8 @@ Partout : une clé va de la console du fournisseur à Render (*Environment*) ou 
 | Ordre | Compte ou action | Débloque | Coût | Délai annoncé |
 |---|---|---|---|---|
 | 1 | Resend, recette | 012 | 0 $ : 100 e-mails par jour, 3 000 par mois [R1] | aucun |
-| 2 | **Domaine `rendo.ma`** : point de non-retour, à acheter **avant** le dépôt des modèles | 021-z, 028 | 34,99 $ la première année, puis 39,99 $ par an (relevé chez Hostinger le 2026-12-14, décision 27) | **[non vérifié]** |
-| 3 | Recette en payant : **dépense** | 021-z, 022-z | 14 $ par mois, plus le disque de la base (0,30 $ le Go) | aucun |
+| 2 | **Domaine `rendo.ma`** : point de non-retour, à acheter **avant** le dépôt des modèles (4.1) | 021-z, 028 | 34,99 $ la première année, puis 39,99 $ par an (relevé chez Hostinger le 2026-12-14, décision 27) | **[non vérifié]** |
+| 3 | Recette en payant : **dépense** (« Passer la recette en payant », plus haut) | 021-z, 022-z | 14 $ par mois, plus le disque de la base (0,30 $ le Go) | aucun |
 | 4 | Meta, recette | 021-z, 027-z, 040-z | numéro de test : gratuité des messages **[non vérifié]** | modèles : jusqu'à 24 h [M9] |
 | 5 | LiveKit, recette (projet déjà ouvert) | 022-z | 0 $ : 5 000 minutes-participant et 50 Go par mois [L3] | aucun |
 | 6 | Google Play (console) | 026 | 25 $ une fois | voir `docs/play-store/pas-a-pas.md` |
@@ -539,7 +539,7 @@ Sources : [L1] https://docs.livekit.io/intro/basics/rooms-participants-tracks/we
 **Pourquoi les clés passent avant le Blueprint** : Render ne demande les réglages `sync: false` qu'une fois, à la création, et le site refuse de se construire s'il en manque un. Prépare donc toutes les valeurs, puis crée le Blueprint, puis branche ce qui exige un site en ligne.
 
 #### 4.1 Domaine
-Achète `rendo.ma` chez un prestataire agréé par l'ANRT, qui gère le `.ma` (liste depuis https://www.anrt.ma/missions/domaine-ma), avec le renouvellement automatique et la main sur les enregistrements DNS. Pièces demandées et délai : **[non vérifié]**, à demander au prestataire. Ne change pas encore l'adresse du site (4.7).
+Achète `rendo.ma` chez un prestataire agréé par l'ANRT, qui gère le `.ma` (liste depuis https://www.anrt.ma/missions/domaine-ma), avec le renouvellement automatique et la main sur les enregistrements DNS. Pièces demandées et délai : **[non vérifié]**, à demander au prestataire. Le domaine se relie d'abord à la recette (2.0), puis au site de production (4.7).
 
 #### 4.2 Resend : domaine vérifié [R4]
 1. **Domains > Add Domain** : `rendo.ma`, région **Ireland (`eu-west-1`)**. La région ne concerne que l'envoi : les données du compte restent aux États-Unis [R5]. En changer oblige à recréer le domaine.
@@ -553,8 +553,8 @@ Achète `rendo.ma` chez un prestataire agréé par l'ANRT, qui gère le `.ma` (l
 
 #### 4.3 Meta : entreprise, numéro, modèles [M11]
 1. **Vérification de l'entreprise** : **Security Center > Start verification**, par un administrateur du portefeuille [M12]. Sans elle : 250 destinataires par 24 h et 2 numéros au plus. Avec elle : 2 000 destinataires, sous réserve de l'analyse de qualité de Meta.
-2. **Seconde appli** `Rendo`, dans le même portefeuille : une appli n'a qu'une *Callback URL* par défaut et qu'un *App secret*. Refais 2.1 et 2.2 avec un utilisateur système `rendo-production`.
-3. **Numéro dédié** : à toi, capable de recevoir un SMS ou un appel, et **absent de WhatsApp**. S'il y est déjà, supprime d'abord ce compte WhatsApp. Ajoute-le depuis **API Setup** ou WhatsApp Manager.
+2. **Seconde appli** `Rendo`, dans le même portefeuille : une appli n'a qu'une *Callback URL* par défaut et qu'un *App secret*. Refais 2.1 et 2.2 avec un utilisateur système `rendo-production`, et relève l'*App secret* de cette appli (2.4, point 1).
+3. **Numéro dédié** : à toi, capable de recevoir un SMS ou un appel, et **absent de WhatsApp**. S'il y est déjà, supprime d'abord ce compte WhatsApp. Ajoute-le depuis **API Setup** ou WhatsApp Manager. Relève **son** *Phone number ID* et l'identifiant du compte WhatsApp qui le contient, **pas ceux du numéro de test** : ce sont `WHATSAPP_PHONE_NUMBER_ID` et `WHATSAPP_WABA_ID` de production. Si ce compte n'est pas encore attribué à `rendo-production`, fais-le (2.2, point 2).
 4. **Enregistre le numéro**, seulement par l'API. Pose d'abord les variables de production (« Modèles WhatsApp »). Le PIN à 6 chiffres, que tu choisis, va dans ton gestionnaire de mots de passe :
    ```powershell
    $pin = Read-Host "PIN a 6 chiffres"
@@ -564,7 +564,7 @@ Achète `rendo.ma` chez un prestataire agréé par l'ANRT, qui gère le `.ma` (l
    Le numéro passe à **Connected**. 10 essais au plus par 72 h.
 5. **Nom affiché** « Rendo » : WhatsApp Manager > **Account tools > Phone numbers** > le numéro > **Profile > Display name**. Aucun délai annoncé. Après une modification acceptée, refais le point 4 sous 14 jours.
 6. **Moyen de paiement** : https://business.facebook.com/latest/billing_hub/. Les messages sont facturés à la livraison.
-7. **Modèles** : refais tout le 2.3 avec les variables de production. Les accords de la recette ne se reportent pas sur un autre compte.
+7. **Modèles** : refais le 2.3 avec les variables de production. `hello_world` peut être réservé aux numéros de test de Meta **[non vérifié]** : un refus de `wa:hello` ici ne prouve pas que le jeton est faux ; continue avec `print`, `submit` et `status`. Les accords de la recette ne se reportent pas sur un autre compte.
 
 #### 4.4 LiveKit : projet de production [L2]
 1. **Nouveau projet** `rendo`, région de données **European Union (Frankfurt)**. **Non modifiable ensuite**.

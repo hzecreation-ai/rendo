@@ -32,7 +32,7 @@ Ordre : *Auto Sync* du Blueprint sur *No* → branche `develop` → comparer (`d
 
 **`render.yaml`**
 - Site `plan: 0.5c-512mb`, base `plan: 0.1c-256mb`, tâche décommentée en `plan: 0.5c-512mb` (au lieu de `starter`).
-- `buildCommand` du site : installer et construire seulement. `preDeployCommand: cd packages/db && node_modules/.bin/prisma migrate deploy && node scripts/seed.mjs`. Pas `pnpm db:deploy`, écrit aujourd'hui dans l'en-tête : le pnpm de Render y est refusé (voir `render.production.yaml`). Le jeu de démonstration **reste rechargé en recette** : il ne crée aucun rappel, donc aucun envoi réel.
+- `buildCommand` du site : installer et construire seulement. `preDeployCommand: cd packages/db && node_modules/.bin/prisma migrate deploy && node scripts/seed.mjs`. Pas `pnpm db:deploy`, écrit aujourd'hui dans l'en-tête : le pnpm de Render y est refusé (voir `render.production.yaml`). Le jeu de démonstration **reste rechargé en recette** : il ne crée aucun rappel, donc aucun envoi réel. **À trancher avant la PR (QA du 028-c)** : `runSeed` refuse `NODE_ENV=production`, que Render pose hors construction ; cette commande risque donc d'échouer et de bloquer chaque déploiement.
 - Tâche : ajouter `autoDeployTrigger: commit` et le même `buildFilter` que le site ; `VIDEO_VISIBLE` à `"false"`, passé à `"true"` au 022-z ; `WHATSAPP_MODE` à `fake`, passé à `real` par la seconde PR de ce ticket.
 - Commentaires périmés à reprendre : en-tête (offre gratuite, étape 4, `preDeployCommand`) et bloc de la tâche (« EN ATTENTE »).
 
