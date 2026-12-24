@@ -95,8 +95,13 @@ const PRIVACY_SETTINGS = ["PRIVACY_CONTROLLER_NAME", "CONTACT_EMAIL"];
 /** Absents : un avertissement ou une ligne en moins, jamais un refus. */
 const OPTIONAL_SETTINGS = ["CNDP_RECEIPT", "ANDROID_CERT_SHA256"];
 
-/** Valeurs factices de ce que Render ou le porteur fournit ; un texte quelconque pour les autres réglages. */
+/**
+ * Valeurs factices de ce que Render ou le porteur fournit, avec la forme que les gardes exigent (BUG-041 : longueur
+ * de la clé de connexion, adresse de visio en `wss://`) ; un texte quelconque pour les autres réglages.
+ */
 const SAMPLE_VALUES: Record<string, string> = {
+  BETTER_AUTH_SECRET: "valeur-factice-de-plus-de-32-caracteres",
+  LIVEKIT_URL: "wss://visio.example.invalid",
   EMAIL_FROM: "Exemple <exemple@rendo.ma>",
   CONTACT_EMAIL: "contact@example.invalid",
   PRIVACY_CONTROLLER_NAME: "Exemple SARL",

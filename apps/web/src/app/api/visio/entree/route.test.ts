@@ -103,6 +103,12 @@ describe("POST /api/visio/entree : taille du corps (BUG-040)", () => {
     expect(counter.pulled).toBe(5);
   });
 
+  it("longueur annoncée plus petite que l'envoi réel : 413, lecture arrêtée au même endroit", async () => {
+    const { stream, counter } = countedStream(256);
+    await expectTooLarge(await post(stream, { "content-length": "60" }));
+    expect(counter.pulled).toBe(5);
+  });
+
   it("un octet de plus que la borne : 413 ; exactement la borne : lu normalement", async () => {
     await expectTooLarge(await post(clientBodyOfSize(MAX_BYTES + 1)));
     const response = await post(clientBodyOfSize(MAX_BYTES));

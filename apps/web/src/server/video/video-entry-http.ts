@@ -12,7 +12,8 @@ import type { VideoEntryOutcome } from "./video-entry";
  * - 200 `{ ok: true, role, token, serverUrl, expiresAt }` ;
  * - refus `{ ok: false, reason, … }` : 400 `BAD_REQUEST`, 401 `UNAUTHENTICATED`, 403 `PRO_NOT_READY`,
  *   404 `LINK_INVALID` / `NOT_FOUND`, 409 `NOT_VIDEO` / `CANCELLED` / `TOO_EARLY` (avec `opensAt`, `opensOnDate`,
- *   `opensAtTime`) / `ENDED` / `ROOM_FULL`, 413 `BODY_TOO_LARGE`, 429 `RATE_LIMITED` (en-tête `Retry-After`), 503 `VIDEO_UNAVAILABLE`.
+ *   `opensAtTime`) / `ENDED` / `ROOM_FULL`, 413 `BODY_TOO_LARGE`, 429 `RATE_LIMITED` (en-tête `Retry-After`),
+ *   503 `VIDEO_UNAVAILABLE`.
  * Aucun texte affichable : l'écran C5 (ticket 022-c) traduit la raison.
  */
 

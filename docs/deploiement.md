@@ -569,7 +569,7 @@ Achète `rendo.ma` chez un prestataire agréé par l'ANRT, qui gère le `.ma` (l
 
 #### 4.4 LiveKit : projet de production [L2]
 1. **Nouveau projet** `rendo`, région de données **European Union (Frankfurt)**. **Non modifiable ensuite**.
-2. Crée une clé d'API et relève `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+2. Crée une clé d'API et relève `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`. `LIVEKIT_URL` commence par `wss://`, sans espace autour : la garde refuse toute autre forme.
 
 Cette région couvre les données du projet, pas le trajet de l'image et du son, qui peut passer hors d'Europe sans y être stocké. Le bloquer demande l'offre Scale (500 $ par mois, prix du 2026-12-14).
 
@@ -589,7 +589,7 @@ Render > **New > Blueprint** > le dépôt > *Branch* `main`, *Blueprint Path* `r
 | `RESEND_API_KEY`, `EMAIL_FROM` | 4.2 |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` (**site et tâche `rendo-jobs`**) | 4.3 |
 | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (nouvelle valeur, commande du 2.4) | 4.3 |
-| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | 4.4 |
+| `LIVEKIT_URL` (en `wss://`), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | 4.4 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (les deux ou aucune) | 4.5 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (les deux ou aucune) | clés de production, pas celles de la recette |
 | `PRIVACY_CONTROLLER_NAME`, `CONTACT_EMAIL` | tes informations publiques |
@@ -597,6 +597,8 @@ Render > **New > Blueprint** > le dépôt > *Branch* `main`, *Blueprint Path* `r
 | `ANDROID_CERT_SHA256` | 4.9 |
 
 **`CNDP_RECEIPT` et `ANDROID_CERT_SHA256` peuvent manquer ce jour-là** : laisse-les vides, le site l'accepte. Que l'écran de Render l'accepte aussi n'est pas documenté **[non vérifié]**. S'il refuse, saisis un tiret (`-`) dans ces deux champs seulement : le site l'écarte (ligne du récépissé masquée, appli Android pas encore reconnue, avertissement au journal). Après la création, supprime ces deux réglages dans *Environment*, ou remplace-les par la vraie valeur. Jamais de tiret dans les autres champs.
+
+`BETTER_AUTH_SECRET` n'est pas demandée : Render la tire au hasard. Si tu la remplaces un jour à la main, 32 caractères au moins, sinon le site refuse de démarrer.
 
 Contrôle les trois lignes et les prix, puis **Deploy Blueprint** : **la dépense commence ici**, même si la construction du site échoue ensuite. Dans ce cas, le journal nomme les réglages à corriger dans *Environment*.
 

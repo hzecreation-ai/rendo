@@ -1,6 +1,6 @@
 /**
- * Lecture bornée du corps d'une requête (BUG-017, BUG-040), pour toute route qui en lit un : un corps plus grand que `maxBytes` est
- * refusé **sans être lu en entier**, avant toute vérification de signature et toute base.
+ * Lecture bornée du corps d'une requête (BUG-017, BUG-040), pour toute route qui en lit un : un corps plus grand que
+ * `maxBytes` est refusé **sans être lu en entier**, avant toute vérification de signature et toute base.
  *
  * - `Content-Length` annoncé au-delà de la borne : refus immédiat, sans rien lire.
  * - Sinon (envoi « chunked » sans `Content-Length`, ou longueur annoncée fausse) : le flux est lu en comptant les
