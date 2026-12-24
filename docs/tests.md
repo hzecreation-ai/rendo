@@ -1560,6 +1560,7 @@ L'identifiant d'un message de Meta (`wamid.…`) contient un numéro en base64. 
 | TB031-03 | code envoyé (CA2) | ni `AuthCodeMessage` ni `UsageEvent` ne contient l'identifiant ; un `UsageEvent` sous l'empreinte | `whatsapp-code.int.test.ts` (contre-épreuves : `refId` en clair → 3 échecs ; `waMessageId` en clair → 5 échecs) |
 | TB031-04 | idempotence (CA3) | même événement deux fois, même en même temps → un seul effet ; deux statuts du même message → deux événements | `whatsapp-webhook.int.test.ts`, `auth-code-message.int.test.ts` |
 | TB031-05 | statut d'un code, réponses et statuts des rappels (CA4) | inchangés ; clé différente entre l'envoi et le webhook → `UNKNOWN_MESSAGE` | intégration + e2e |
+| TB031-07 | clé lue par la route | empreinte faite avec `rateLimitHashKey`, comme à l'envoi des codes ; clé absente en production → 500, rien d'écrit, ni identifiant ni détail au journal | `api/webhooks/whatsapp/route.test.ts` (contre-épreuve : autre clé → 2 échecs) |
 | TB031-06 | purge (CA5) | 14 jours pile effacé, 14 jours moins 1 ms et 13 jours gardés, WhatsApp et LiveKit ; journal du nombre seulement | `processed-webhook.int.test.ts` (contre-épreuve : 13 jours → 2 échecs), `daily-purge.test.ts` |
 
 Non couvert : vrai message de Meta (021-z).
