@@ -181,6 +181,51 @@ Mutations annulées, `git diff` vide ensuite, site reconstruit.
 ### Non vérifié
 - Suite complète et contrôle du schéma en CI ; appareil de test ; réservation d'essai en recette, à faire avant la PR 2.
 
+## Revue + QA, PR 2 (24/12/2026)
+
+**Verdict : vert.** La migration n'efface que la colonne, tout de suite et sans réécrire la table ; la version en ligne marche sans elle. Relu : les commits de la PR 2 seulement ; le 029-a, fusionné dans la branche, est relu à part.
+
+### Tests lancés sur le poste
+- Mise en forme, lint, types : verts.
+- Unitaires et intégration : racine 155, db 350, web 1 496, jobs 104, soit **2 105/2 105**. `domain`, `integrations` et `i18n`, non touchés par la PR 2, non relancés.
+- « Schéma = migrations » sur une base neuve (8 migrations) : « No difference detected », code 0.
+- E2e liés, les sept fichiers de la réalisation : **668 verts, 92 sautés**, après rejeu de deux échecs isolés (ci-dessous). `captures-048` : 5 verts, 1 sauté.
+
+### Critères d'acceptation
+- CA5 : ✅ champ retiré du schéma, une seule migration ajoutée, anciennes migrations identiques à `develop`. Plus aucun usage de la colonne dans `apps/`, `packages/`, `e2e/` et `scripts/` ; le nom ne reste que dans les anciennes migrations, l'envoi de l'ancien champ caché (e2e) et un paramètre de `packages/domain`, hors périmètre.
+- CA6 : ✅ refait sur une base jetable de 99 013 rendez-vous, dont 74 250 avec un fuseau : nombres de lignes, empreintes MD5 (hors la colonne), contraintes et index identiques avant et après pour toutes les tables. Le jeu de démonstration se recharge ensuite.
+- CA7 : ✅ *Other info*, partie 3, E4, architecture (5.2) et ADR 006 justes une fois la colonne partie.
+- CA8 : ⚠️ suite complète laissée à la CI.
+
+### Déploiement
+- **Verrou** : `DROP COLUMN` prend un verrou exclusif, mais ne touche que le catalogue : le fichier de la table n'est pas réécrit (même identifiant avant et après) ; un `DROP COLUMN` équivalent sur cette table prend moins d'une milliseconde. Il attend seulement la fin des transactions en cours, courtes ici.
+- **PR 1 en ligne, colonne partie** : client Prisma généré avec le schéma de `develop`, sur des bases sans la colonne : db 350/351 (seul échec, le test qui lisait la colonne exprès), jobs 104/104, intégration de web 201/201.
+
+### Revue de code
+Bloquant, important :
+- (aucun)
+
+Mineur :
+- Le commentaire de la migration disait que les valeurs sont effacées « pour de bon ». PostgreSQL les rend illisibles en SQL, mais leurs octets restent dans les fichiers de la table jusqu'à la réécriture des lignes (vérifié : encore présents dans 1 733 pages de la base d'essai). Commentaire corrigé. Sans effet pratique si la production est créée après cette PR ; sinon, un `VACUUM FULL "Appointment"` les ferait partir, au choix de l'architecte.
+
+Nettoyage SQL des tests : aucune vérification perdue autre que la lecture de la colonne, qui n'existe plus. L'envoi de l'ancien champ caché vérifie toujours qu'une seule réservation est enregistrée.
+
+### Échecs isolés, sans lien avec cette PR
+- `mes-rendez-vous` CA3, WebKit téléphone (délai de 30 s vu par le développeur) : **8/8 verts** en répétition, puis fichier entier 36/36. Le clic en cause est un simple lien ; rien de cette PR n'y touche. Non reproduit : lenteur du poste probable, non prouvée.
+- `reserver-sans-compte`, « numéro étranger », Chromium téléphone : C3 pas affichée en 5 s, une fois ; seul : 8/8.
+- `agenda-jour`, « mise à jour toutes les 30 s », WebKit ordinateur : une fois ; seul : 10/10. Fragilité du test : BUG-049.
+- Des lots WebKit ont été coupés par ma limite de temps, ou sont restés bloqués à la fin (« Page crashed », processus qui ne se ferme pas) ; tous rejoués jusqu'au bout.
+
+### Corrections faites par la QA
+- Commentaire de la migration, avant toute application sur une base partagée (l'empreinte gardée par Prisma change avec le fichier).
+
+### Contre-épreuve
+- Schéma de la PR 1 comparé à une base migrée : « Added column `clientTimeZone` », échec. Le contrôle de la CI voit donc bien un oubli. Schéma, test et client Prisma remis en place après les essais, bases jetables supprimées.
+
+### Non vérifié
+- Suite complète en CI ; migration sur la base de la recette ; appareil de test (aucun changement visible).
+- La base partagée `rdv` n'a pas été migrée : la colonne y est toujours.
+
 ## Recette PO (24/12/2026) — PR 1
 **Verdict : accepté avec une réserve** (R1, document interne, ne bloque pas la fusion). Recette **sur dossier** : textes, code, documents et trois captures « après » (fr et ar sur téléphone, ar sur ordinateur). Aucun test relancé par le PO. **Non vérifié sur l'appareil.**
 
