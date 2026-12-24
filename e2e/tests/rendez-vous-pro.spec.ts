@@ -520,7 +520,7 @@ test.describe("écran P6 : axe dans les trois thèmes", () => {
       await expect(page).toHaveURL(/\?issue=done$/);
       // BUG-012 : après l'envoi, Next.js remplace la page (adresse `?issue=done`) et remet son titre un rendu
       // plus tard (métadonnées en flux, Next 16). Attendre le titre exact avant axe.
-      await expect(page).toHaveTitle(`موعد · ${CLIENT} · Rendo`);
+      await expect(page).toHaveTitle(`موعد · ${CLIENT} · روندو`);
       expect(await blockingAxeViolations(page)).toEqual([]);
     });
   }

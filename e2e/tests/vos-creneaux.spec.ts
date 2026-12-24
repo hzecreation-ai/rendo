@@ -531,7 +531,7 @@ test.describe("P3 en arabe", () => {
   }) => {
     await openSlots(page, { locale: "ar", baseURL });
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page).toHaveTitle("أوقاتكم المتاحة · Rendo");
+    await expect(page).toHaveTitle("أوقاتكم المتاحة · روندو");
     await expect(page.getByRole("heading", { level: 1, name: "أوقاتكم المتاحة" })).toBeVisible();
     await expect(page.getByText("الخطوة 2 من 2: أوقاتكم المتاحة")).toBeVisible();
     // Barre de progression : 2 segments, tous deux remplis (ticket 011-b, ajout QA).

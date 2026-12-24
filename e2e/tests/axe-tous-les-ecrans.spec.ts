@@ -281,11 +281,11 @@ for (const { theme, locale, project } of [
         .filter({ hasText: t("proNav", "menu") })
         .click();
       await expect(page.locator("details[open]").getByRole("link").first()).toBeVisible();
-      await audit("menu ouvert, 320 px à 200 %", `${t("proLink", "title")} · Rendo`);
+      await audit("menu ouvert, 320 px à 200 %", `${t("proLink", "title")} · ${t("product", "name")}`);
       await page.setViewportSize(viewport);
 
       // P2 : numéro encore à prouver, code, code faux (compte d'avant la preuve du numéro).
-      const profileTitle = `${t("proProfile", "title")} · Rendo`;
+      const profileTitle = `${t("proProfile", "title")} · ${t("product", "name")}`;
       runSql(
         `UPDATE "User" SET "phoneNumber" = NULL, "phoneNumberVerified" = false WHERE "email" = '${pro.email}';`,
       );
@@ -325,7 +325,7 @@ for (const { locale, project } of [
 
       // P1 par WhatsApp (l'entrée par e-mail : `pro-connexion.spec.ts`), puis C6 : refus, code, code faux.
       for (const [screen, path, title] of [
-        ["P1", `${LOGIN_PATH}?moyen=whatsapp`, `${t("proLogin", "title")} · Rendo`],
+        ["P1", `${LOGIN_PATH}?moyen=whatsapp`, `${t("proLogin", "title")} · ${t("product", "name")}`],
         ["C6", CLIENT_LOGIN_PATH, t("clientLogin", "pageTitle")],
       ] as const) {
         await page.goto(path);

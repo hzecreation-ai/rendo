@@ -34,6 +34,7 @@ test.describe("langue de la page", () => {
     await expect(page).toHaveURL(new RegExp(`${PAGE_PATH}$`));
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page).toHaveTitle("العناصر الأساسية · روندو");
     await expect(page.getByRole("heading", { level: 1, name: "العناصر الأساسية" })).toBeVisible();
 
     const toFrench = page.getByRole("link", { name: "Français" });

@@ -20,8 +20,8 @@ import { requireReadyPro } from "../../../../../server/pro-guard";
 import { AgendaScreen } from "./agenda-screen";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("proAgenda");
-  return { title: `${t("title")} · Rendo` };
+  const [t, tProduct] = await Promise.all([getTranslations("proAgenda"), getTranslations("product")]);
+  return { title: `${t("title")} · ${tProduct("name")}` };
 }
 
 const TITLE_CLASSES = "font-heading text-title leading-tight font-semibold @min-[48em]/frame:text-title-lg";

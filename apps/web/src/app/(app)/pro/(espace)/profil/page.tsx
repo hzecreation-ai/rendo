@@ -30,8 +30,8 @@ const PHONE_MARKER = "\u0000phone\u0000";
 const EMAIL_MARKER = "\u0000email\u0000";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("proProfile");
-  return { title: `${t("title")} · Rendo` };
+  const [t, tProduct] = await Promise.all([getTranslations("proProfile"), getTranslations("product")]);
+  return { title: `${t("title")} · ${tProduct("name")}` };
 }
 
 /**

@@ -7,8 +7,8 @@ import { loadSlotsScreen } from "../../creneaux/slots-screen";
 import { ProMenuFrame } from "../../menu-frame";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("proSlots");
-  return { title: `${t("title")} · Rendo` };
+  const [t, tProduct] = await Promise.all([getTranslations("proSlots"), getTranslations("product")]);
+  return { title: `${t("title")} · ${tProduct("name")}` };
 }
 
 /**

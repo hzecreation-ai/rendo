@@ -33,10 +33,10 @@ const EMAIL_MARKER = "\u0000email\u0000";
 const PHONE_MARKER = "\u0000phone\u0000";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("proLogin");
+  const [t, tProduct] = await Promise.all([getTranslations("proLogin"), getTranslations("product")]);
   // Site installable (ticket 023) : P1 fait partie des pages d'où l'on peut installer Rendo.
   return {
-    title: `${t("title")} · Rendo`,
+    title: `${t("title")} · ${tProduct("name")}`,
     robots: { index: false, follow: false },
     ...INSTALLABLE_APP_METADATA,
   };
