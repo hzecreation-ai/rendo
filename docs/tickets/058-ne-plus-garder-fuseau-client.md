@@ -1,6 +1,6 @@
 # Ticket 058 — Ne plus garder le fuseau horaire du client
 
-- **Statut** : en revue (PR 1 : #135, fusionnée et en ligne en recette ; PR 2 en revue)
+- **Statut** : terminé, PR #135 et PR #138
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : aucun
