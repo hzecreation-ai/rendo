@@ -1550,7 +1550,7 @@ Correction dans la route de retour (`routeAuthRequest`) : seule l'adresse repèr
 
 Non couvert : vrai compte Google ; « précédent » puis rechargement sur un appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
 
-### 7.62 Modèles WhatsApp déposés chez Meta (ticket 021-y)
+### 7.64 Modèles WhatsApp déposés chez Meta (ticket 021-y)
 Sans base ni réseau, `fetch` toujours simulé. Commande : `pnpm --filter @rdv/jobs test whatsapp-templates`.
 
 | Id | Cas | Attendu | Test |
