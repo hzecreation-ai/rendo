@@ -128,7 +128,7 @@ Règle ajoutée le 2026-12-14, après que le porteur a pris une planche pour la 
 ## 7 ter. Accès discret à « Mes rendez-vous » pour un client qui revient
 
 Point laissé par le product-owner (`docs/revues/2026-12-14-ordre-des-etapes-po.md`, ticket 027-z). Proposition, sans fonction nouvelle : un **simple lien « Mes rendez-vous »**, en texte, jamais en bouton principal, à trois endroits :
-1. sur **« Votre rendez-vous » (C4)**, en bas de page, sous les actions : « Voir tous mes rendez-vous » ;
+1. sur **« Votre rendez-vous » (C4)**, en bas du contenu, juste au-dessus de la barre d'actions (planche 6c de `c7-mes-rendez-vous.html`, validée ; précisé le 2026-12-24) : « Voir tous mes rendez-vous » ;
 2. sur **la page de réservation (C1)**, en bas, à côté de la signature « Rendez-vous gérés avec Rendo » : « Mes rendez-vous » ;
 3. dans **l'en-tête de la page de présentation**, à côté de « Se connecter » (visible sur les planches de `identite-du-produit.md`).
 

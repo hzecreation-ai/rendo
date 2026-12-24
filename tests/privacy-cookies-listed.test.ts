@@ -19,6 +19,8 @@ const LISTED_COOKIE_WRITES: Record<string, string> = {
   AGENDA_VIEW_COOKIE: "4 (affichage de l'agenda)",
   DELETED_CLIENT_COOKIE: "5 (client supprimé)",
   GOOGLE_ORIGIN_COOKIE: "6 (écran de départ de Google, BUG-026)",
+  LOGIN_PREFILL_COOKIE:
+    "7 (numéro écrit d'avance sur C6, ticket 027-x ; ligne affichée avec le compte client)",
 };
 
 /** Écritures de cookie : `cookies().set(…)`, `cookieStore.set(…)`, `response.cookies.set(…)`, `store.set(…)`. */

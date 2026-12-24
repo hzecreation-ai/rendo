@@ -671,7 +671,11 @@ test.describe("page C3 (CA7 ter)", () => {
     expect(response.headers()["cache-control"]).toMatch(/private/);
     expect(response.headers()["cache-control"]).toMatch(/no-store/);
     const cookie = (await context.cookies()).find((candidate) => candidate.name === "rdv_booking");
-    expect(cookie).toMatchObject({ httpOnly: true, path: `/${slug}`, sameSite: "Lax", expires: -1 });
+    expect(cookie).toMatchObject({ httpOnly: true, path: `/${slug}`, sameSite: "Lax" });
+    // Une heure au plus, comme le dit « Confidentialité » (ticket 027-x, recette PO, R3).
+    const minutesLeft = (cookie!.expires * 1000 - Date.now()) / 60_000;
+    expect(minutesLeft).toBeGreaterThan(50);
+    expect(minutesLeft).toBeLessThanOrEqual(60.1);
     // BUG-009 : la valeur est `{identifiant du rendez-vous}.{fin de validité en ms}.{signature}` ; on vérifie cette
     // forme, puis l'absence du numéro entier (pas d'un morceau, que l'identifiant aléatoire contient souvent).
     expect(cookie?.value).toMatch(

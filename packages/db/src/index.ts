@@ -113,7 +113,7 @@ export {
   type VerificationIdentifierHasher,
 } from "./verification-identifier";
 // Ticket 015 : page « Rendez-vous réservé » (C3), lue par un identifiant signé et le professionnel du lien.
-export { findBookingReceipt, type BookingReceipt } from "./booking-receipt";
+export { findBookingReceipt, findBookingReceiptPhone, type BookingReceipt } from "./booking-receipt";
 // Ticket 009 : compte du professionnel connecté et écran P2 (aucune lecture de `Client` ni d'`Appointment`).
 export {
   // Ticket 036 : connexion refusée pendant la suppression du compte (sans lecture de `Client` ni d'`Appointment`).

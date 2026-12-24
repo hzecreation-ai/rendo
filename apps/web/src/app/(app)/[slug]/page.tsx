@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { CLIENT_HOME_PATH } from "../../../auth/paths";
 import { bookingDayPath } from "../../../booking/booking-paths";
 import { DaySlots } from "../../../booking/day-slots";
 import { loadFreeSlots } from "../../../booking/free-slots-loader";
@@ -25,6 +26,7 @@ import { Message } from "../../../components/ui/message";
 import { professionalOpenGraph } from "../../../link-preview/preview-metadata";
 import { privacyPathOf } from "../../../privacy/privacy-links";
 import { siteOrigin } from "../../../seo/site";
+import { isClientAccountVisible } from "../../../server/feature-flags";
 import { getVisibleProfessionalOfSlug } from "../../../server/request-professional";
 
 type PageParams = Promise<{ slug: string }>;
@@ -163,6 +165,13 @@ export default async function BookingLinkPage({
     );
   }
 
+  const footerLinkClasses = "inline-flex min-h-12 items-center underline underline-offset-3";
+  const privacyLink = (
+    <a href={privacyPathOf(locale)} className={footerLinkClasses}>
+      {tCommon("privacy")}
+    </a>
+  );
+
   return (
     <div className="relative flex flex-1 flex-col min-[56em]:before:absolute min-[56em]:before:inset-x-0 min-[56em]:before:top-0 min-[56em]:before:h-14 min-[56em]:before:border-b min-[56em]:before:border-border min-[56em]:before:bg-surface">
       <div className="flex flex-1 flex-col min-[56em]:mx-auto min-[56em]:grid min-[56em]:w-full min-[56em]:max-w-[65rem] min-[56em]:grid-cols-[18.75rem_minmax(0,1fr)] min-[56em]:items-start min-[56em]:gap-10 min-[56em]:px-10 min-[56em]:pt-24 min-[56em]:pb-12">
@@ -214,12 +223,17 @@ export default async function BookingLinkPage({
       <footer className="flex flex-wrap items-center justify-between gap-x-4 border-t border-border px-4 pb-2 text-small text-text-muted min-[56em]:mx-auto min-[56em]:w-full min-[56em]:max-w-[65rem] min-[56em]:px-10 min-[56em]:pb-4">
         {/* Signature sans lien (décision du PO du 2026-12-15) ; « Confidentialité » : lien du ticket 037 (CA3). */}
         <span className="py-3">{t("footer.poweredBy")}</span>
-        <a
-          href={privacyPathOf(locale)}
-          className="inline-flex min-h-12 items-center underline underline-offset-3"
-        >
-          {tCommon("privacy")}
-        </a>
+        {/* « Mes rendez-vous », à côté (ticket 027-x, CA7) : seulement avec le compte client visible. */}
+        {isClientAccountVisible() ? (
+          <span className="flex flex-wrap gap-x-4">
+            <a href={CLIENT_HOME_PATH} className={footerLinkClasses}>
+              {t("footer.myAppointments")}
+            </a>
+            {privacyLink}
+          </span>
+        ) : (
+          privacyLink
+        )}
       </footer>
     </div>
   );

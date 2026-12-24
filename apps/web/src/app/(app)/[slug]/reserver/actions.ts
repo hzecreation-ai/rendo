@@ -15,9 +15,10 @@ import {
 } from "../../../../booking/booking-flow";
 import { bookingDonePath, bookingReturnPath } from "../../../../booking/booking-paths";
 import {
+  BOOKING_RECEIPT,
   BOOKING_RECEIPT_COOKIE,
   bookingReceiptCookieOptions,
-  createBookingReceipt,
+  createSignedReceipt,
 } from "../../../../booking/booking-receipt-cookie";
 import { createBookingServices } from "../../../../booking/booking-services";
 import { clientIpFrom } from "../../../../server/client-ip";
@@ -76,7 +77,7 @@ export async function bookAction(
   const cookieStore = await cookies();
   cookieStore.set(
     BOOKING_RECEIPT_COOKIE,
-    createBookingReceipt(outcome.appointmentId, new Date(), secret),
+    createSignedReceipt(BOOKING_RECEIPT, outcome.appointmentId, new Date(), secret),
     bookingReceiptCookieOptions(slug, resolveBaseURL(process.env).startsWith("https://")),
   );
   redirect(bookingDonePath(slug));

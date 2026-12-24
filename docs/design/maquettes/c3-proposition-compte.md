@@ -45,7 +45,11 @@ Liens « Mes rendez-vous » ailleurs (même lot, 027-z) : pied de C1 (« Mes ren
 
 ## 6. Clavier et lecteur d'écran
 - L'encadré est une `section` titrée (`h2` « Retrouvez tous vos rendez-vous ») ; le bouton est un lien vers `/connexion?retour=…` (pas de numéro dans l'adresse : il est passé par la session ou un cookie de courte durée, à confirmer par l'architecte).
-- Ordre : … rappel → encadré (titre, phrase, « Créer mon compte ») → « Terminé ».
+- **L'ordre du clavier et du lecteur d'écran suit l'ordre visible** (confirmé le 2026-12-24, ticket 027-x) :
+  - téléphone : … rappel → encadré (titre, phrase, « Créer mon compte ») → « Terminé » ;
+  - ordinateur, et police à 200 % : … rappel → « Terminé » → encadré (titre, phrase, « Créer mon compte »).
+- Un seul encadré est présent pour le clavier et le lecteur d'écran, quelle que soit la largeur (un seul `h2`, un seul bouton).
+- Client connecté (planches 1c et 1d) : la ligne, et son lien s'il y en a un, restent avant « Terminé » sur tous les écrans.
 
 ## 7. Thème, mode sombre, police, petit écran
 - L'encadré est dans le **thème du professionnel** (C3 l'est) ; seul C6, où il mène, est aux couleurs de Rendo.
@@ -83,3 +87,4 @@ Rendu sur un vrai téléphone ; arabe non relu.
 ## Historique
 - 2026-12-19 — création (designer), étape 9.
 - 2026-12-19 — version 2 (designer), après la validation du porteur (décision 54) et l'avis du PO : planche 1d « réservé avec un autre numéro » (une ligne, sans bouton) ; clés `client.myAppointments.*` remplacées par `booking.done.myAppointments`, `clientAppointment.myAppointments` et `booking.footer.myAppointments`.
+- 2026-12-24 — ticket 027-x (designer) : partie 6, ordre du clavier par type d'écran ; planche 3a corrigée (elle montrait l'encadré avant « Terminé » à 200 %, à l'inverse des parties 5 et 7 et du CA2).

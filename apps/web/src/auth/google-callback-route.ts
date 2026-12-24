@@ -1,3 +1,5 @@
+import { LOGIN_PREFILL_COOKIE_TO_DELETE } from "../booking/booking-receipt-cookie";
+import { AUTH_COOKIE_PREFIX } from "./auth";
 import {
   googleOriginCookieValue,
   isGoogleCallbackRequest,
@@ -7,6 +9,12 @@ import {
 
 /** Statuts de redirection dont l'adresse `Location` peut être réécrite. */
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+/** Réponse de Better Auth qui ouvre une session : elle pose le cookie de session, avec une valeur. */
+function opensSession(response: Response): boolean {
+  const pattern = new RegExp(`^(?:__Secure-)?${AUTH_COOKIE_PREFIX}\\.session_token=[^;]`);
+  return response.headers.getSetCookie().some((cookie) => pattern.test(cookie));
+}
 
 /**
  * Règle de la route `/api/auth/[...all]` (ticket 013 ; décision de l'architecte du 2026-12-23) : Better Auth ne sert
@@ -20,6 +28,9 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
  * fiche) : il expire seul après une heure et il est remplacé à chaque départ, pour qu'un retour rejoué (« précédent »,
  * rechargement) revienne encore sur le bon écran. Les `Set-Cookie` de Better Auth sont tous gardés (nouvelle réponse
  * construite sur une copie des en-têtes).
+ *
+ * Ticket 027-x, CA5 : une connexion réussie efface le témoin de préremplissage de C6, comme les deux codes (leurs
+ * actions). Le témoin est limité à `/connexion` : il n'arrive pas ici, son effacement est donc demandé sans le lire.
  */
 export async function routeAuthRequest(
   request: Request,
@@ -50,6 +61,11 @@ export async function routeAuthRequest(
       isClientGoogleVisible,
     });
     if (rewritten !== null) headers.set("location", rewritten);
+  }
+  if (isClientGoogleVisible && opensSession(response)) {
+    const { name, path } = LOGIN_PREFILL_COOKIE_TO_DELETE;
+    const secure = baseURL.startsWith("https://") ? "; Secure" : "";
+    headers.append("set-cookie", `${name}=; Path=${path}; Max-Age=0; HttpOnly; SameSite=Lax${secure}`);
   }
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }

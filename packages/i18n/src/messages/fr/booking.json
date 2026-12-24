@@ -44,6 +44,12 @@
     "remindersInfo": "Vous recevrez un rappel sur WhatsApp la veille, puis une heure avant, au {phone}. Vous pourrez y confirmer ou annuler.",
     "remindersInfoHourOnly": "Vous recevrez un rappel sur WhatsApp une heure avant, au {phone}. Vous pourrez y confirmer ou annuler.",
     "finish": "Terminé",
+    "createAccountTitle": "Retrouvez tous vos rendez-vous",
+    "createAccountHint": "Facultatif\u00A0: créez votre compte avec un code reçu sur WhatsApp, sans mot de passe.",
+    "createAccount": "Créer mon compte",
+    "inAccount": "Ce rendez-vous est aussi dans votre compte.",
+    "myAppointments": "Voir tous mes rendez-vous",
+    "otherNumber": "Ce rendez-vous n'apparaîtra pas dans votre compte\u00A0: il a été pris avec un autre numéro.",
     "stagingManageLink": "Ouvrir la page de votre rendez-vous",
     "stagingNotice": "Version d'essai\u00A0: ce lien n'existe qu'ici. Dans l'appli publiée, il arrive dans le rappel WhatsApp. Pour une visio, gardez la page ouverte ou en favori\u00A0: elle ne s'ouvre que 15 minutes avant l'heure."
   },
@@ -57,6 +63,7 @@
     "tooManyAttempts": "La réservation n'a pas abouti. Réessayez dans quelques minutes."
   },
   "footer": {
-    "poweredBy": "Rendez-vous gérés avec Rendo"
+    "poweredBy": "Rendez-vous gérés avec Rendo",
+    "myAppointments": "Mes rendez-vous"
   }
 }

@@ -23,6 +23,7 @@
   "cancelledByPro": "Ce rendez-vous a été annulé par {name}.",
   "started": "Votre rendez-vous a commencé. Il ne peut plus être annulé ici : prévenez directement {name}.",
   "rebook": "Choisir un autre créneau",
+  "myAppointments": "Voir tous mes rendez-vous",
   "sending": "Envoi…",
   "error": {
     "actionFailed": "Votre demande n'a pas pu être envoyée. Vérifiez votre connexion, puis réessayez.",

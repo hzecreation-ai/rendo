@@ -1,4 +1,4 @@
-import { CLIENT_PHONE_INITIAL_VALUE } from "@rdv/domain";
+import { CLIENT_PHONE_INITIAL_VALUE, formatClientPhone } from "@rdv/domain";
 import { type AppLocale, DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -16,6 +16,7 @@ import {
 import { DELETION_IN_PROGRESS_CODE } from "../../../../auth/auth";
 import { GOOGLE_ERROR_PARAM, googleLoginErrorOf, isClientGoogleLoginVisible } from "../../../../auth/google";
 import type { LoginError } from "../../../../auth/login-flow";
+import { readLoginPrefillPhone } from "../../../../auth/login-prefill";
 import { PRO_LOGIN_PATH } from "../../../../auth/paths";
 import { getSessionUser } from "../../../../auth/server";
 import { GoogleContinueForm } from "../../../../components/google-continue-form";
@@ -60,8 +61,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * refus, une annulation ou un échec chez Google, Better Auth revient ici avec `?error=…` : encadré sous la phrase
  * d'intro (jamais le code brut). Sans les clés, C6 reste comme au ticket 027-d (CA2).
  *
- * Le numéro de la réservation prérempli depuis C3 arrive au ticket 027-z (le champ accepte déjà une valeur donnée par
- * le serveur).
+ * Ticket 027-x : ouvert par « Créer mon compte » de C3, le champ porte déjà le numéro de la réservation
+ * (`readLoginPrefillPhone`). Le client peut le changer, et aucun code ne part sans son appui.
  */
 export default async function ClientLoginPage({
   searchParams,
@@ -83,6 +84,7 @@ export default async function ClientLoginPage({
     getTranslations("product"),
     getTranslations("authGoogle"),
   ]);
+  const prefillPhone = await readLoginPrefillPhone();
   const requestLocale = await getLocale();
   const locale: AppLocale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
   const [sentToPhoneBefore = "", sentToPhoneAfter = ""] = tCode("sentToPhone", { phone: PHONE_MARKER }).split(
@@ -225,7 +227,7 @@ export default async function ClientLoginPage({
               switchedToEmail: tCode("switchedToEmail"),
               switchedToWhatsApp: tCode("switchedToWhatsApp"),
             }}
-            initialPhone={CLIENT_PHONE_INITIAL_VALUE}
+            initialPhone={prefillPhone ? formatClientPhone(prefillPhone) : CLIENT_PHONE_INITIAL_VALUE}
             methodPaths={{
               whatsapp: clientLoginMethodPath("whatsapp", returnPath),
               email: clientLoginMethodPath("email", returnPath),

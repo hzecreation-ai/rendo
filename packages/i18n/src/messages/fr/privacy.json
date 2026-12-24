@@ -2,8 +2,8 @@
   "pageTitle": "Confidentialité · Rendo",
   "title": "Confidentialité",
   "updatedAt": "Mise à jour le {date}.",
-  "updatedOn": "24 décembre 2026",
-  "updatedOnWithClientAccount": "24 décembre 2026",
+  "updatedOn": "25 décembre 2026",
+  "updatedOnWithClientAccount": "25 décembre 2026",
   "intro": "Cette page dit quelles données Rendo garde, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer.",
   "backToSettings": "Retour aux réglages",
   "toc": {
@@ -31,21 +31,23 @@
       "title": "Les données que nous gardons",
       "client": {
         "title": "Si vous prenez rendez-vous",
-        "1": "Le nom que vous donnez et votre numéro WhatsApp.",
+        "1": "Le nom que vous donnez, votre numéro WhatsApp et la langue dans laquelle vous réservez.",
         "2": "Vos rendez-vous\u00A0: jour, heure, visio ou sur place, et leur état (réservé, confirmé, annulé).",
         "3": "Votre réponse au rappel, et si nos messages WhatsApp ont été envoyés, reçus ou lus. «\u00A0Lu\u00A0» dépend de votre réglage de confirmation de lecture dans WhatsApp.",
         "4": "Le fuseau horaire de votre téléphone. Il n'est jamais affiché.",
-        "5": "Si vous écrivez au numéro WhatsApp de Rendo\u00A0: l'heure de votre message, jamais son texte.",
+        "5": "Si vous écrivez au numéro WhatsApp de Rendo\u00A0: l'heure de votre message, jamais son texte. Elle est effacée dans les 15 jours.",
         "account": "Si vous créez un compte\u00A0: votre numéro WhatsApp ou votre adresse e-mail, ou les deux, pour vous connecter. Avec Google, nous ne gardons pas le nom de votre compte Google.",
+        "accountLinks": "Votre compte regroupe les rendez-vous pris avec votre numéro chez tous vos professionnels. Chaque professionnel ne voit que les siens.",
         "required": "Le nom et le numéro sont nécessaires\u00A0: sans eux, pas de rendez-vous ni de rappel."
       },
       "pro": {
         "title": "Si vous êtes professionnel",
         "1": "Votre nom affiché, votre métier, votre adresse e-mail et votre numéro WhatsApp.",
         "2": "Ce numéro sert seulement à vous connecter\u202F; vos clients ne le voient jamais.",
-        "3": "Votre langue, vos créneaux et votre thème.",
+        "3": "Votre langue, vos créneaux, la durée de vos rendez-vous et votre thème.",
         "4": "Le nombre de vos messages WhatsApp et les minutes de vos visios.",
-        "5": "Les appareils où vous avez activé les notifications."
+        "5": "Les appareils où vous avez activé les notifications.",
+        "required": "Le nom affiché, l'adresse e-mail et le numéro sont nécessaires\u00A0: sans eux, pas de compte professionnel."
       },
       "never": {
         "title": "Ce que nous ne gardons pas",
@@ -83,17 +85,19 @@
       },
       "meta": {
         "name": "Meta (WhatsApp)",
-        "data": "Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les messages d'annulation. Meta les garde 30 jours au plus.",
+        "data": "Le numéro, la langue, le nom du professionnel, le jour, l'heure et le lien du rendez-vous, pour les rappels et les messages d'annulation. Meta les garde 30 jours au plus.",
+        "dataWithLoginCodes": "Le numéro, la langue, le nom du professionnel, le jour, l'heure et le lien du rendez-vous, pour les rappels et les messages d'annulation\u202F; le numéro, la langue et le code, pour les codes de connexion. Meta les garde 30 jours au plus.",
         "where": "Société américaine\u202F; serveurs aux États-Unis et dans d'autres pays"
       },
       "livekit": {
         "name": "LiveKit (visio)",
-        "data": "L'image et le son de la visio, seulement pendant qu'elle a lieu, et sa durée.",
+        "data": "L'image et le son de la visio, seulement pendant qu'elle a lieu, et sa durée. LiveKit garde aussi des données techniques sur la connexion et sa qualité, sans image ni son. Il les garde en principe 60 jours au plus, et s'en sert aussi pour améliorer et protéger son propre service.",
         "where": "Société américaine\u202F; la visio passe par le serveur le plus proche"
       },
       "resend": {
         "name": "Resend (e-mails)",
         "data": "L'adresse e-mail du professionnel, pour lui envoyer un code de connexion.",
+        "dataWithClientAccount": "L'adresse e-mail du professionnel, ou du client qui en a donné une, pour lui envoyer un code de connexion.",
         "where": "États-Unis"
       },
       "google": {
@@ -121,15 +125,18 @@
       "2": "Le compte d'un professionnel\u00A0: jusqu'à sa suppression. Tout est alors effacé dans l'heure qui suit.",
       "3": "Les liens personnels des rappels\u00A0: ils ne marchent plus après le rendez-vous.",
       "4": "Les codes de connexion\u00A0: valables 5 minutes, puis effacés dans les 24 heures.",
+      "4WithLoginCodes": "Les codes de connexion\u00A0: valables 5 minutes, puis effacés dans les 24 heures. La trace de leur envoi, sans votre numéro\u00A0: effacée dans les 15 jours. Ensuite, nous gardons seulement le compte des codes envoyés et leur date, sans votre numéro.",
       "5": "Les journaux techniques, sans numéro complet\u00A0: effacés au bout de 7 jours.",
-      "6": "Les copies de secours de notre hébergeur\u00A0: effacées au bout de {duration}."
+      "6": "Les copies de secours de notre hébergeur\u00A0: effacées au bout de {duration}.",
+      "clientAccount": "Le compte d'un client\u00A0: jusqu'à ce qu'il le supprime, depuis «\u00A0Mes rendez-vous\u00A0». Il est alors effacé aussitôt\u202F; les rendez-vous restent chez chaque professionnel."
     },
     "rights": {
       "title": "Vos droits",
       "intro": "Vous pouvez demander à voir vos données, à les faire corriger ou effacer, et vous opposer à leur usage. C'est gratuit.",
       "client": {
         "title": "Vous êtes client",
-        "text": "Le professionnel peut effacer votre fiche dans Rendo\u00A0: demandez-le-lui. Pour voir ou corriger vos données, écrivez-nous."
+        "text": "Le professionnel peut effacer votre fiche dans Rendo\u00A0: demandez-le-lui. Pour voir ou corriger vos données, écrivez-nous.",
+        "account": "Si vous avez un compte, vous pouvez le supprimer vous-même dans «\u00A0Mes rendez-vous\u00A0»."
       },
       "pro": {
         "title": "Vous êtes professionnel",
@@ -147,7 +154,8 @@
       "3": "Votre réservation, gardée une heure au plus pour afficher sa confirmation.",
       "4": "Pour le professionnel\u00A0: l'affichage de l'agenda choisi sur cet appareil, gardé un an.",
       "5": "Pour le professionnel\u00A0: le nom du client qu'il vient de supprimer, gardé une minute au plus, puis effacé.",
-      "6": "Pendant une connexion avec Google\u00A0: l'écran de départ, gardé une heure au plus pour vous y ramener si elle échoue."
+      "6": "Pendant une connexion avec Google\u00A0: l'écran de départ, gardé une heure au plus pour vous y ramener si elle échoue.",
+      "7": "Votre réservation, gardée 10 minutes au plus pour remplir votre numéro quand vous créez votre compte."
     }
   },
   "footer": {

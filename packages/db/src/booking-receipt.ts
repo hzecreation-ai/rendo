@@ -46,3 +46,18 @@ export async function findBookingReceipt(
     dayBeforeReminderStatus: appointment.reminders[0]?.status ?? null,
   };
 }
+
+/**
+ * Numéro de la réservation, pour l'écrire d'avance dans le champ de C6 (ticket 027-x, CA5), ou `null` : identifiant
+ * inconnu ou mal formé, rendez-vous annulé ou supprimé. Même exception au cloisonnement que `findBookingReceipt`,
+ * sans professionnel (C6 est commun à tous) : l'appelant a vérifié la **signature** du témoin qui porte l'identifiant.
+ * Ne rend **que** le numéro : ni nom, ni professionnel, ni heure.
+ */
+export async function findBookingReceiptPhone(db: DbClient, appointmentId: string): Promise<string | null> {
+  if (!UUID_PATTERN.test(appointmentId)) return null;
+  const appointment = await db.appointment.findFirst({
+    where: { id: appointmentId, status: { not: "CANCELLED" } },
+    select: { client: { select: { phoneE164: true } } },
+  });
+  return appointment?.client.phoneE164 ?? null;
+}

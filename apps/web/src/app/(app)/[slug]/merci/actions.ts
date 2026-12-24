@@ -1,12 +1,22 @@
 "use server";
 
-import { createManageLinkForBookedAppointment, getDb } from "@rdv/db";
+import { createManageLinkForBookedAppointment, findBookingReceipt, getDb } from "@rdv/db";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { resolveBaseURL } from "../../../../auth/auth";
+import { clientLoginPathWithReturn } from "../../../../auth/client-return-path";
+import { CLIENT_HOME_PATH } from "../../../../auth/paths";
 import { bookingDonePath } from "../../../../booking/booking-paths";
-import { BOOKING_RECEIPT_COOKIE, readBookingReceipt } from "../../../../booking/booking-receipt-cookie";
+import { readCurrentBookingAppointmentId } from "../../../../booking/booking-receipt";
+import {
+  createSignedReceipt,
+  LOGIN_PREFILL,
+  LOGIN_PREFILL_COOKIE,
+  LOGIN_PREFILL_COOKIE_TO_DELETE,
+  loginPrefillCookieOptions,
+} from "../../../../booking/booking-receipt-cookie";
 import { clientAppointmentPath } from "../../../../client-appointment/client-appointment-view";
-import { isStagingManageLinkEnabled } from "../../../../server/feature-flags";
+import { isClientAccountVisible, isStagingManageLinkEnabled } from "../../../../server/feature-flags";
 import { rateLimitHashKey } from "../../../../server/rate-limit";
 import { getVisibleProfessionalOfSlug } from "../../../../server/request-professional";
 
@@ -30,12 +40,7 @@ export async function openStagingManagePageAction(slug: string): Promise<never> 
   if (!professional) redirect(`/${encodeURIComponent(slug)}`);
   const professionalPath = `/${professional.slug}`;
 
-  const cookieStore = await cookies();
-  const appointmentId = readBookingReceipt(
-    cookieStore.get(BOOKING_RECEIPT_COOKIE)?.value,
-    new Date(),
-    rateLimitHashKey(process.env),
-  );
+  const appointmentId = await readCurrentBookingAppointmentId();
   if (!appointmentId) redirect(professionalPath);
 
   let token: string | null = null;
@@ -50,4 +55,50 @@ export async function openStagingManagePageAction(slug: string): Promise<never> 
   }
   if (!token) redirect(professionalPath);
   redirect(clientAppointmentPath(token));
+}
+
+/**
+ * Rendez-vous dont le numéro sera écrit d'avance sur C6 : celui du témoin de réservation, s'il est bien chez ce
+ * professionnel et non annulé (même règle que C3) ; sinon `null`. Base injoignable : `null` aussi (le client saisit
+ * son numéro lui-même), seul le nom de l'erreur est journalisé.
+ */
+async function appointmentIdToPrefill(slug: string): Promise<string | null> {
+  const appointmentId = await readCurrentBookingAppointmentId();
+  if (!appointmentId) return null;
+  try {
+    const professional = await getVisibleProfessionalOfSlug(slug);
+    if (!professional) return null;
+    return (await findBookingReceipt(getDb(), professional.id, appointmentId)) ? appointmentId : null;
+  } catch (error) {
+    console.error("Écran C3 : numéro non transmis à la connexion du client", {
+      name: (error as Error | null)?.name,
+    });
+    return null;
+  }
+}
+
+/**
+ * « Créer mon compte » de C3 (ticket 027-x, CA3) : pose le témoin `rdv_login_prefill` (10 minutes, limité à
+ * `/connexion`), puis ouvre C6, avec « Mes rendez-vous » pour retour. Formulaire sans champ : marche sans JavaScript.
+ *
+ * - Interrupteur `CLIENT_ACCOUNT_VISIBLE` éteint (relu ici, pas seulement dans la page) : « introuvable ».
+ * - Témoin de réservation absent, faux ou expiré, rendez-vous annulé : C6 sans préremplissage ; un témoin de
+ *   préremplissage resté d'une réservation précédente est effacé, pour ne pas montrer un autre numéro.
+ *
+ * Le numéro n'est ni dans l'adresse ni dans le témoin, et aucun code ne part d'ici.
+ */
+export async function startClientAccountFromBookingAction(slug: string): Promise<never> {
+  if (!isClientAccountVisible() || typeof slug !== "string") notFound();
+  const appointmentId = await appointmentIdToPrefill(slug);
+  const cookieStore = await cookies();
+  if (appointmentId) {
+    cookieStore.set(
+      LOGIN_PREFILL_COOKIE,
+      createSignedReceipt(LOGIN_PREFILL, appointmentId, new Date(), rateLimitHashKey(process.env)),
+      loginPrefillCookieOptions(resolveBaseURL(process.env).startsWith("https://")),
+    );
+  } else {
+    cookieStore.delete(LOGIN_PREFILL_COOKIE_TO_DELETE);
+  }
+  redirect(clientLoginPathWithReturn(CLIENT_HOME_PATH));
 }

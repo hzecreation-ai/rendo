@@ -42,6 +42,7 @@ import {
 import { createClientEmailLoginServices } from "../../../../auth/login-services";
 import { getAuth, getEmailSender } from "../../../../auth/server";
 import { clientIpFrom } from "../../../../server/client-ip";
+import { LOGIN_PREFILL_COOKIE_TO_DELETE } from "../../../../booking/booking-receipt-cookie";
 import { isClientAccountVisible } from "../../../../server/feature-flags";
 import { rateLimitHashKey } from "../../../../server/rate-limit";
 import { getAuthCodeWhatsAppClient } from "../../../../server/whatsapp/auth-code-whatsapp-client";
@@ -50,6 +51,11 @@ import { getAuthCodeWhatsAppClient } from "../../../../server/whatsapp/auth-code
 function formText(formData: FormData, name: string, maxLength: number): string {
   const value = formData.get(name);
   return typeof value === "string" ? value.slice(0, maxLength) : "";
+}
+
+/** Client connecté : le numéro de sa réservation n'a plus à être écrit d'avance (ticket 027-x, CA5). */
+async function clearLoginPrefill(): Promise<void> {
+  (await cookies()).delete(LOGIN_PREFILL_COOKIE_TO_DELETE);
 }
 
 /**
@@ -87,7 +93,10 @@ export async function clientLoginAction(
     { parsePhone: parseClientPhone, formatPhone: formatClientPhone },
   );
 
-  if (outcome.kind === "signed-in") redirect(clientArrivalPath(formData.get(CLIENT_RETURN_PARAM)));
+  if (outcome.kind === "signed-in") {
+    await clearLoginPrefill();
+    redirect(clientArrivalPath(formData.get(CLIENT_RETURN_PARAM)));
+  }
   return outcome.state;
 }
 
@@ -128,7 +137,10 @@ export async function clientEmailLoginAction(
     ),
   );
 
-  if (outcome.kind === "redirect") redirect(outcome.path);
+  if (outcome.kind === "redirect") {
+    await clearLoginPrefill();
+    redirect(outcome.path);
+  }
   return outcome.state;
 }
 

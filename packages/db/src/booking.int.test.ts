@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, inject, it } from "vitest";
-import { findBookingReceipt } from "./booking-receipt";
+import { findBookingReceipt, findBookingReceiptPhone } from "./booking-receipt";
 import { createDbClient } from "./client";
 import { BookingKeyTakenError, SlotTakenError } from "./errors";
 import { type NewBooking, forProfessional } from "./professional-scope";
@@ -299,6 +299,30 @@ describe("findBookingReceipt (C3, ticket 015, CA7)", () => {
       cancelledBy: "CLIENT",
     });
     expect(await findBookingReceipt(db, professional.id, id)).toBeNull();
+  });
+});
+
+describe("findBookingReceiptPhone (C6 prérempli, ticket 027-x, CA5)", () => {
+  it("rend le numéro seul ; rien pour un identifiant inconnu ou mal formé", async () => {
+    const professional = await createTestProfessional(db);
+    const id = await forProfessional(db, professional.id).bookAppointment(
+      booking({ phoneE164: "+33645129870" }),
+    );
+    expect(await findBookingReceiptPhone(db, id)).toBe("+33645129870");
+    expect(await findBookingReceiptPhone(db, randomUUID())).toBeNull();
+    expect(await findBookingReceiptPhone(db, "pas-un-uuid")).toBeNull();
+  });
+
+  it("rendez-vous annulé : rien", async () => {
+    const professional = await createTestProfessional(db);
+    const scope = forProfessional(db, professional.id);
+    const id = await scope.bookAppointment(booking());
+    await scope.updateAppointmentStatus(id, {
+      status: "CANCELLED",
+      cancelledAt: new Date(),
+      cancelledBy: "CLIENT",
+    });
+    expect(await findBookingReceiptPhone(db, id)).toBeNull();
   });
 });
 

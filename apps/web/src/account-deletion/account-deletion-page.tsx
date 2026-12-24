@@ -7,7 +7,7 @@ import { ProductLogo } from "../components/product-logo";
 import { linkInLocale } from "../landing/site-links";
 import { privacyPathOf } from "../privacy/privacy-links";
 import { readContactEmail } from "../server/contact-email";
-import { areRemindersVisible } from "../server/feature-flags";
+import { areRemindersVisible, isClientAccountVisible } from "../server/feature-flags";
 import { ACCOUNT_DELETION_PATHS, LANDING_PATHS, isSearchIndexingEnabled, siteOrigin } from "../seo/site";
 
 /** Repère remplacé par l'adresse de contact dans `accountDeletion.noAccess.body` (rendue en lien). */
@@ -53,7 +53,7 @@ export async function accountDeletionMetadata(locale: AppLocale): Promise<Metada
  * d'annulation, S-046) sont des réglages du site, lus au moment de la requête.
  */
 export async function AccountDeletionPage({ locale }: { locale: AppLocale }) {
-  const [t, tCommon, tNav, tSettings, tAccount, tLanding, tProduct] = await Promise.all([
+  const [t, tCommon, tNav, tSettings, tAccount, tLanding, tProduct, tBooking, tClient] = await Promise.all([
     getTranslations({ locale, namespace: "accountDeletion" }),
     getTranslations({ locale, namespace: "common" }),
     getTranslations({ locale, namespace: "proNav" }),
@@ -61,6 +61,8 @@ export async function AccountDeletionPage({ locale }: { locale: AppLocale }) {
     getTranslations({ locale, namespace: "proAccount" }),
     getTranslations({ locale, namespace: "landing" }),
     getTranslations({ locale, namespace: "product" }),
+    getTranslations({ locale, namespace: "booking" }),
+    getTranslations({ locale, namespace: "clientAppointments" }),
   ]);
   const otherLocale: AppLocale = locale === "fr" ? "ar" : "fr";
   const contactEmail = readContactEmail();
@@ -143,6 +145,18 @@ export async function AccountDeletionPage({ locale }: { locale: AppLocale }) {
 
         <Block id="clients" title={t("clients.title")}>
           <p>{t("clients.body")}</p>
+          {/* Compte client (ticket 027-x, CA8), seulement quand il existe ; libellés exacts des écrans C1 et C7. */}
+          {isClientAccountVisible() ? (
+            <>
+              <p>
+                {t("clients.account", {
+                  myAppointments: tBooking("footer.myAppointments"),
+                  delete: tClient("deleteAccount"),
+                })}
+              </p>
+              <p>{t("clients.accountEffect")}</p>
+            </>
+          ) : null}
         </Block>
       </main>
 
