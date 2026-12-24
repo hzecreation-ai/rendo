@@ -1,6 +1,6 @@
 # BUG-048 — Dans l'e-mail du code en arabe, les deux-points passent du mauvais côté de « Rendo »
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #141
 - **Gravité** : cosmétique (le code reste entier et lisible)
 - **Trouvé le** : 24/12/2026, par la revue + QA du BUG-034
 - **Tickets liés** : BUG-034 (même famille, autre cause), 012-b (version HTML des e-mails), 027-e (second e-mail), 027-z (relecture de l'arabe)
