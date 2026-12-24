@@ -1,6 +1,6 @@
 # Ticket 028-c — Pas-à-pas des comptes, dans l'ordre
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #134
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 028
@@ -172,3 +172,5 @@ Sans objet.
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+
+PR #134. Aucune capture (documentation seule).
