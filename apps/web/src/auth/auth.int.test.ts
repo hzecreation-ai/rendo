@@ -9,6 +9,7 @@ import { type Auth, SESSION_EXPIRES_IN_S, createAuth } from "./auth";
 import { INITIAL_LOGIN_STATE, type LoginFormState, runLoginStep } from "./login-flow";
 import { buildLoginCodeEmail } from "./login-code-email";
 import { createLoginServices } from "./login-services";
+import { consumeRateLimit } from "../server/rate-limit";
 import { PRO_HOME_PATH, PRO_PROFILE_PATH } from "./paths";
 
 // Ticket 008 (CA1, CA4, CA6) : Better Auth branché sur une base jetable migrée, sans réseau.
@@ -269,6 +270,31 @@ describe("connexion par code e-mail (Better Auth)", () => {
       "tooManyRequests",
     ]);
     expect(sender.sentMessages).toHaveLength(5);
+  });
+
+  it("plafond quotidien : 10 envois par adresse et par jour, étalés sur la journée ; refus au 11ᵉ (BUG-041)", async () => {
+    const email = uniqueEmail();
+    const sender = new FakeEmailSender({ log: () => {} });
+    const dayStart = new Date("2030-01-15T00:00:00Z").getTime();
+    const errors = [];
+    for (let i = 0; i < 12; i += 1) {
+      // Un envoi par heure (la règle du quart d'heure ne joue pas), une adresse IP différente à chaque fois ; le
+      // 12ᵉ envoi est du lendemain.
+      const now = new Date(dayStart + (i === 11 ? 24 : i) * 60 * 60 * 1000);
+      const { services: real, clientIp } = services(sender);
+      const outcome = await runLoginStep(
+        INITIAL_LOGIN_STATE,
+        { intent: "send", email, code: "", clientIp },
+        {
+          ...real,
+          consumeRateLimit: (rule, subject) =>
+            consumeRateLimit(db, "test-rate-limit-key", rule, subject, now),
+        },
+      );
+      errors.push((outcome as { state: LoginFormState }).state.error);
+    }
+    expect(errors).toEqual([...Array(10).fill(undefined), "tooManyRequests", undefined]);
+    expect(sender.sentMessages).toHaveLength(11);
   });
 
   it("limitation de débit : au 21ᵉ envoi depuis la même adresse IP, refus", async () => {

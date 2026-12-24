@@ -1,6 +1,6 @@
 /**
- * Lecture bornée du corps d'une requête (BUG-017), pour les webhooks : un corps plus grand que `maxBytes` est
- * refusé **sans être lu en entier**, avant toute vérification de signature et toute base.
+ * Lecture bornée du corps d'une requête (BUG-017, BUG-040), pour toute route qui en lit un : un corps plus grand que
+ * `maxBytes` est refusé **sans être lu en entier**, avant toute vérification de signature et toute base.
  *
  * - `Content-Length` annoncé au-delà de la borne : refus immédiat, sans rien lire.
  * - Sinon (envoi « chunked » sans `Content-Length`, ou longueur annoncée fausse) : le flux est lu en comptant les
@@ -12,6 +12,8 @@
 export const WHATSAPP_WEBHOOK_MAX_BODY_BYTES = 1024 * 1024;
 /** Borne du webhook LiveKit : 64 Kio ; un événement (salle, participant) pèse environ 1 Ko. */
 export const LIVEKIT_WEBHOOK_MAX_BODY_BYTES = 64 * 1024;
+/** Borne de l'entrée en visio : 1 Kio ; un jeton ou un identifiant de rendez-vous pèse moins de 100 octets. */
+export const VIDEO_ENTRY_MAX_BODY_BYTES = 1024;
 
 export type LimitedBodyResult = { ok: true; bytes: Uint8Array } | { ok: false; reason: "TOO_LARGE" };
 

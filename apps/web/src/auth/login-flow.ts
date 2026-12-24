@@ -9,6 +9,7 @@ import {
   normalizeEmailAddress,
   normalizeLoginCode,
 } from "@rdv/domain";
+import { isEmailCodeSendAllowed } from "./email-code-limits";
 
 /**
  * Parcours de l'écran P1 (ticket 008) : saisie de l'adresse, envoi du code, saisie du code.
@@ -135,9 +136,10 @@ async function sendCode(
   }
   const email = normalizeEmailAddress(rawEmail);
 
-  const perIp = await services.consumeRateLimit(PRO_LOGIN_RATE_LIMITS.sendCodePerIp, request.clientIp);
-  const perEmail = await services.consumeRateLimit(PRO_LOGIN_RATE_LIMITS.sendCodePerEmail, email);
-  if (!perIp.isAllowed || !perEmail.isAllowed) return failure("tooManyRequests");
+  const isSendAllowed = await isEmailCodeSendAllowed(email, request.clientIp, (rule, subject) =>
+    services.consumeRateLimit(rule, subject),
+  );
+  if (!isSendAllowed) return failure("tooManyRequests");
 
   try {
     const code = await services.issueLoginCode(email);

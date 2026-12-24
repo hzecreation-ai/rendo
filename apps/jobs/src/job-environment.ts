@@ -8,7 +8,8 @@
 //
 // En production (`SEARCH_INDEXING=1`, le même marqueur que le site, à poser aussi sur la tâche), les tâches qui
 // envoient des messages exigent en plus le vrai WhatsApp et la visio visible (ticket 028-a) : sinon des rappels
-// seraient marqués « envoyés » sans partir. Garde du site : `apps/web/src/server/production-config.ts`.
+// seraient marqués « envoyés » sans partir. Garde du site : `apps/web/src/server/production-config.ts`. Sans ce
+// marqueur, les mêmes tâches refusent de tourner si Render sert la branche `main` (BUG-042).
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -45,6 +46,27 @@ export class ProductionJobConfigError extends Error {
   }
 }
 
+/** Marqueur de production absent alors que Render sert la branche `main` (BUG-042) : lui seul est nommé. */
+export class MissingProductionMarkerError extends Error {
+  constructor() {
+    super(
+      "configuration de production refusée, la tâche ne démarre pas (BUG-042). Marqueur de production absent : " +
+        "SEARCH_INDEXING doit valoir « 1 ».",
+    );
+    this.name = "MissingProductionMarkerError";
+  }
+}
+
+/** Production reconnue sans le marqueur, pour une tâche d'envoi : même règle que le site. */
+function isProductionMarkerMissing(jobName: string, environment: Environment): boolean {
+  return (
+    environment.SEARCH_INDEXING !== "1" &&
+    MESSAGE_SENDING_JOBS.includes(jobName) &&
+    environment.RENDER === "true" &&
+    environment.RENDER_GIT_BRANCH === "main"
+  );
+}
+
 /** Réglages qui empêchent une tâche d'envoi de tourner en production ; vide hors production. */
 function findProductionJobProblems(jobName: string, environment: Environment): string[] {
   if (environment.SEARCH_INDEXING !== "1" || !MESSAGE_SENDING_JOBS.includes(jobName)) return [];
@@ -58,9 +80,11 @@ function findProductionJobProblems(jobName: string, environment: Environment): s
 
 /**
  * Lève `MissingEnvironmentVariableError` si une variable obligatoire de la tâche manque ou est vide ; en production,
- * `ProductionJobConfigError`, qui cite aussi les variables obligatoires manquantes.
+ * `ProductionJobConfigError`, qui cite aussi les variables obligatoires manquantes, ou `MissingProductionMarkerError`
+ * si le marqueur lui-même manque.
  */
 export function assertJobEnvironment(jobName: string, environment: Environment = process.env): void {
+  if (isProductionMarkerMissing(jobName, environment)) throw new MissingProductionMarkerError();
   const required = REQUIRED_ENV_BY_JOB[jobName] ?? [];
   const missing = required.filter((name) => !environment[name]?.trim());
   const productionProblems = findProductionJobProblems(jobName, environment);

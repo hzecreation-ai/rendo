@@ -51,9 +51,15 @@ describe("limitation de débit", () => {
   it("règles de la connexion du professionnel (ticket 008) : valeurs notées dans le ticket", () => {
     expect(PRO_LOGIN_RATE_LIMITS).toEqual({
       sendCodePerEmail: { name: "pro-login-send-email", limit: 5, windowMs: 900_000 },
+      sendCodePerEmailDay: { name: "pro-login-send-email-day", limit: 10, windowMs: 86_400_000 },
       sendCodePerIp: { name: "pro-login-send-ip", limit: 20, windowMs: 900_000 },
       verifyCodePerIp: { name: "pro-login-verify-ip", limit: 60, windowMs: 900_000 },
     });
+  });
+
+  it("plafond quotidien par adresse e-mail : la même valeur que par numéro WhatsApp (BUG-041)", () => {
+    const { limit, windowMs } = WHATSAPP_CODE_RATE_LIMITS.sendCodePerPhoneDay;
+    expect(PRO_LOGIN_RATE_LIMITS.sendCodePerEmailDay).toMatchObject({ limit, windowMs });
   });
 
   it("règles de la réservation : valeurs de l'architecte du 2026-12-15 (ticket 015, CA8)", () => {
@@ -88,6 +94,9 @@ describe("codes de connexion WhatsApp (ticket 027-a, CA5)", () => {
 
   it("les noms des règles sont tous différents (un compteur par règle)", () => {
     const names = [
+      PRO_LOGIN_RATE_LIMITS.sendCodePerEmail.name,
+      PRO_LOGIN_RATE_LIMITS.sendCodePerEmailDay.name,
+      PRO_LOGIN_RATE_LIMITS.sendCodePerIp.name,
       ...Object.values(WHATSAPP_CODE_RATE_LIMITS).map((item) => item.name),
       waAuthDailyCapRule(50).name,
       WA_AUTH_FOREIGN_DAILY_CAP_RULE.name,
