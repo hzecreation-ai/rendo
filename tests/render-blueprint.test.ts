@@ -9,7 +9,12 @@ const blueprint = readFileSync(path.join(repositoryRoot, "render.yaml"), "utf8")
 const lines = blueprint.split(/\r?\n/).filter((line) => !line.trimStart().startsWith("#"));
 
 /** Variables dont la valeur est écrite en clair dans le fichier : seulement des réglages publics. */
-const PUBLIC_VALUES = new Set(["PORT", "COREPACK_ENABLE_DOWNLOAD_PROMPT", "NEXT_TELEMETRY_DISABLED"]);
+const PUBLIC_VALUES = new Set([
+  "PORT",
+  "COREPACK_ENABLE_DOWNLOAD_PROMPT",
+  "NEXT_TELEMETRY_DISABLED",
+  "DEMO_DATA",
+]);
 
 describe("render.yaml (recette)", () => {
   it("n'écrit en clair que des réglages publics", () => {
@@ -22,6 +27,12 @@ describe("render.yaml (recette)", () => {
     // Toute autre écriture d'une valeur (par ex. `- { key: X, value: Y }` sur une ligne) est refusée :
     // il y a exactement une valeur en clair par réglage public.
     expect(lines.filter((line) => /\bvalue:/.test(line))).toHaveLength(PUBLIC_VALUES.size);
+  });
+
+  it("autorise le jeu de démonstration sur la recette (DEMO_DATA=allowed, ticket 028-a)", () => {
+    const index = lines.findIndex((line) => /^\s*- key: DEMO_DATA$/.test(line));
+    expect(index).toBeGreaterThan(-1);
+    expect(lines[index + 1]?.trim()).toBe("value: allowed");
   });
 
   it("ferme la base à Internet et déploie dès la fusion (décision 39)", () => {
