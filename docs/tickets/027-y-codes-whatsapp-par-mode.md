@@ -1,6 +1,6 @@
 # Ticket 027-y — Codes de connexion WhatsApp envoyés par le client choisi par WHATSAPP_MODE
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
