@@ -52,14 +52,95 @@ Aucun fichier commun, sauf un lien dans `docs/deploiement.md` (028-c). Compatibl
 - Autres : sans objet (documentation)
 
 ## Textes exacts
-### Textes à fixer par le PO
-| Texte | fr | ar | Relu PO |
-|---|---|---|---|
-| Titre | à fixer | à fixer | ☐ |
-| Description courte | à fixer | à fixer | ☐ |
-| Description longue | à fixer | à fixer | ☐ |
+Fixés par le PO le 2026-12-24, d'après l'accroche au « vous » du 2026-12-14 et `landing.json`. **Ces textes seront montrés au porteur avant toute publication** : rien n'est saisi dans la console sans son accord. Arabe à faire relire par une personne de langue maternelle avant la publication ; cela ne bloque pas la fusion.
 
-Matière déjà validée, à reprendre d'abord : l'accroche au « vous » du 2026-12-14 (`CLAUDE.md`) et les textes de la page de présentation (`landing.json`).
+| Texte | Maximum | fr | ar | Relu PO |
+|---|---|---|---|---|
+| Titre | 30 | 27 | 21 | ☑ 2026-12-24 |
+| Description courte | 80 | 75 | 60 | ☑ 2026-12-24 |
+| Description longue | 4 000 | 1 628 | 1 172 | ☑ 2026-12-24 |
+
+Nombre de caractères, espaces et retours à la ligne compris. Dans `fiche.md`, le français prend ses espaces insécables (S-038), à la place des espaces ordinaires écrites ici : le compte ne change pas.
+
+### Titre
+```text
+Rendo : rendez-vous clients
+```
+```text
+Rendo: مواعيد زبائنكم
+```
+
+### Description courte
+```text
+Vos rendez-vous clients en un seul endroit : réservation, rappels et visio.
+```
+```text
+مواعيد زبائنكم في مكان واحد: الحجز والتذكير ومكالمة الفيديو.
+```
+
+### Description longue, français
+```text
+Que vous soyez prof, coach ou autre, gérez tous vos rendez-vous clients en un seul endroit.
+
+Rendo est fait pour les professionnels au Maroc qui reçoivent sur rendez-vous. Vous partagez votre lien, vos clients choisissent leur créneau, et le rendez-vous arrive dans votre agenda.
+
+Comment ça marche
+1. Créez votre compte. Aucun mot de passe à retenir.
+2. Indiquez vos créneaux. Pour chaque plage : visio ou sur place.
+3. Partagez votre lien, par exemple sur WhatsApp.
+
+Pour vous
+- Votre agenda par jour, par semaine ou par mois, sur téléphone et sur ordinateur.
+- Si vous activez les notifications, une alerte signale chaque réservation, confirmation ou annulation d'un client.
+- L'historique de chaque client et le nombre de vos rendez-vous.
+- Quand vous annulez un rendez-vous, un message WhatsApp est envoyé à votre client.
+
+Pour vos clients
+- Rien à installer : votre page de réservation s'ouvre dans leur navigateur.
+- Pas de compte à créer pour réserver la première fois : un nom et un numéro WhatsApp suffisent.
+- Un rappel sur WhatsApp la veille et une heure avant, pour confirmer ou annuler.
+- La visio s'ouvre depuis le rappel, en un geste. Elle n'est jamais enregistrée.
+
+En français et en arabe
+L'appli, la page de réservation et les rappels existent dans les deux langues. Les heures affichées sont celles du Maroc.
+
+Vos données
+Rendo garde seulement ce qu'il faut pour vos rendez-vous. Vos données ne sont ni vendues ni utilisées pour de la publicité. Vous pouvez supprimer votre compte depuis l'appli.
+
+Rendo a besoin d'une connexion internet. WhatsApp est une marque de Meta ; Rendo n'est pas un produit de Meta.
+```
+
+### Description longue, arabe
+```text
+سواء كنتم أساتذة أو مدربين أو غير ذلك، أديروا جميع مواعيد زبائنكم في مكان واحد.
+
+تطبيق Rendo (روندو) موجّه للمهنيين في المغرب الذين يعملون بالمواعيد. تشاركون رابطكم، فيختار زبائنكم الموعد الذي يناسبهم، ويظهر الموعد في جدول مواعيدكم.
+
+كيف يعمل؟
+1. أنشئوا حسابكم. لا كلمة مرور لتتذكروها.
+2. حدّدوا أوقاتكم. لكل فترة: فيديو أو حضوريًا.
+3. شاركوا رابطكم، عبر واتساب مثلًا.
+
+لكم
+- جدول مواعيدكم حسب اليوم أو الأسبوع أو الشهر، على الهاتف وعلى الحاسوب.
+- إذا فعّلتم الإشعارات، يصدر تنبيه عند كل حجز أو تأكيد أو إلغاء من زبون.
+- سجل كل زبون وعدد مواعيدكم.
+- عندما تلغون موعدًا، تُرسَل رسالة عبر واتساب إلى زبونكم.
+
+لزبائنكم
+- لا شيء للتثبيت: تُفتح صفحة الحجز في المتصفح.
+- لا حاجة لإنشاء حساب للحجز أول مرة: يكفي الاسم ورقم واتساب.
+- تذكير عبر واتساب في اليوم السابق وقبل ساعة، للتأكيد أو الإلغاء.
+- تُفتح مكالمة الفيديو من التذكير بلمسة واحدة، ولا تُسجَّل أبدًا.
+
+بالعربية وبالفرنسية
+التطبيق وصفحة الحجز والتذكيرات متوفرة باللغتين. الساعات المعروضة هي بتوقيت المغرب.
+
+بياناتكم
+لا يحتفظ Rendo إلا بما يلزم لمواعيدكم. بياناتكم لا تُباع ولا تُستعمل للإعلانات. يمكنكم حذف حسابكم من التطبيق.
+
+يحتاج Rendo إلى اتصال بالإنترنت. واتساب علامة تجارية لشركة Meta، وRendo ليس من منتجات Meta.
+```
 
 ## Hors périmètre
 - Captures, icône et image (026-b) ; compte, envoi de l'appli, test fermé (026).
@@ -69,6 +150,12 @@ Aucune nouvelle.
 
 ## Décisions
 - 2026-12-24, architecte : reprend le CA3, la partie « textes » du CA2 et la partie écrite du CA1 du 026.
+- 2026-12-24, PO : textes de la fiche fixés ci-dessus.
+  1. **Longueurs** [F] : 30, 80 et 4 000 caractères (aide de Google Play, « Create and set up your app », `https://support.google.com/googleplay/android-developer/answer/9859152?hl=en`, lue le 2026-12-24). Le CA1 garde le relevé dans `fiche.md`.
+  2. **Nom** : « Rendo » en lettres latines dans les deux titres (décision 29 : sur le Play Store, le nom reste « Rendo ») ; « روندو » écrit une fois dans la description arabe.
+  3. **WhatsApp** : absent du titre et de la description courte ; dans la description longue, il décrit seulement les messages, avec une phrase qui écarte tout lien avec Meta [P].
+  4. **Volontairement absents** : prix et abonnement, thèmes (décision 21), « en deux minutes » (pas de promesse chiffrée), compte client, connexion avec Google, iPhone.
+  5. **Vrai au moment de publier** : les rappels, les messages d'annulation et la visio doivent être ouverts dans la version à laquelle l'appli mène (021-z, 022-z). Sinon, la fiche attend.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
