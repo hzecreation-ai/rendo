@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
+import { holdEmailCodeCount } from "./helpers/codes-cap";
 import { addAppointments, appointmentIdOf, createProfessionalProfile, readJson } from "./helpers/database";
 import {
   LOGIN_PATH,
@@ -204,6 +205,8 @@ test.describe("P1 en français", () => {
       await page.getByRole("button", { name: "Recevoir un nouveau code" }).click();
       previous = await readLoginCode(email, previous);
     }
+    // BUG-046 : même résultat si un quart d'heure d'horloge a passé pendant ces envois.
+    expect(holdEmailCodeCount(email)).toBe(5);
     await page.getByRole("button", { name: "Recevoir un nouveau code" }).click();
     await expect(page.locator("main").getByRole("alert")).toHaveText(
       "Trop de codes demandés. Réessayez un peu plus tard.",
@@ -388,6 +391,7 @@ test.describe("P1 en arabe (de droite à gauche)", () => {
       await page.getByRole("button", { name: "تلقي رمز جديد" }).click();
       previous = await readLoginCode(email, previous);
     }
+    expect(holdEmailCodeCount(email)).toBe(5);
     await page.getByRole("button", { name: "تلقي رمز جديد" }).click();
     await expect(page.locator("main").getByRole("alert")).toHaveText(
       "طلبتم رموزًا كثيرة. أعيدوا المحاولة لاحقًا.",
