@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { enlargeText } from "./page-checks";
 
 // BUG-021 (règle du designer du 19/12/2026, maquette « Éléments de base », partie 4) : mesures de la disposition
 // d'un encadré `Message` (racine : fond, trait et rôle ; enfant unique en `flex` : icône, puis colonne de texte).
@@ -109,9 +110,9 @@ export async function messageLayout(box: Locator): Promise<MessageLayout> {
   });
 }
 
-/** Police du navigateur à 200 % (1 rem = 32 px), comme les autres tests de police agrandie. */
+/** Police du navigateur à 200 % (1 rem = 32 px), comme les autres tests de police agrandie (`enlargeText`). */
 export async function enlargeFont(page: Page): Promise<void> {
-  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  await enlargeText(page);
 }
 
 /**

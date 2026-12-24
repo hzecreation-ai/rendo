@@ -8,6 +8,7 @@ import {
 } from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
+import { enlargeText } from "./support/page-checks";
 
 // Ticket 009 : écran P2 « Votre profil » (nom, métier, numéro WhatsApp déclaré), fr et ar, trois thèmes.
 // Le jeu de démonstration (chargé avant les tests) déclare +212600000001 à +212600000003.
@@ -405,7 +406,7 @@ test.describe("P2 : nom et métier se lisent en entier (ticket 049)", () => {
         await page.goto(PROFILE_PATH);
       }
       await page.waitForLoadState("networkidle");
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       const texts = LONGEST_PROFILE_TEXTS[locale];
       const name = page.locator("#pro-profile-name");
       const profession = page.locator("#pro-profile-profession");
@@ -485,7 +486,7 @@ test.describe("P2 dans les trois thèmes (axe, petit écran)", () => {
     await useArabic(page, baseURL);
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(PROFILE_PATH);
-    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await enlargeText(page);
     await page.getByLabel("رقمكم على واتساب").fill("06 00 00 00 02");
     await page.getByRole("button", { name: "متابعة" }).click();
     await expect(

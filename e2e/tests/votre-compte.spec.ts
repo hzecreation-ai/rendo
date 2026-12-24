@@ -15,6 +15,7 @@ import {
 } from "./helpers/pro-login";
 import { fillCodesCap } from "./helpers/codes-cap";
 import { LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
+import { enlargeText } from "./support/page-checks";
 
 // Ticket 034 : écran P11 « Votre compte » (maquette p11-votre-compte.md, décision 50) : corriger son nom affiché et
 // son métier ; le lien ne change pas. Ouvert par la ligne « Votre compte » des Réglages et par le nom en bas du menu
@@ -387,7 +388,7 @@ test.describe("P11 : nom et métier se lisent en entier (ticket 049)", () => {
       await page.setViewportSize({ width: 320, height: 640 });
       await openAccount(page, { locale, baseURL, theme: "NIGHT_SAFFRON" });
       await waitForHydration(page);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       const texts = LONGEST_PROFILE_TEXTS[locale];
       await ui.name(page, locale).fill(texts.name);
       await ui.profession(page, locale).fill(texts.profession);
@@ -498,7 +499,7 @@ test.describe("P11 dans les trois thèmes", () => {
       test.skip(!isMobile, "petit écran : sur téléphone");
       await page.setViewportSize({ width: 320, height: 640 });
       await openAccount(page, { locale, baseURL, theme: "NIGHT_SAFFRON" });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);
       await expect(ui.save(page, locale)).toBeVisible();
     });
@@ -509,7 +510,7 @@ test.describe("P11 dans les trois thèmes", () => {
     for (const locale of ["fr", "ar"] as const) {
       await page.context().clearCookies();
       await openAccount(page, { locale, baseURL, theme: "NIGHT_SAFFRON" });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);
     }
   });

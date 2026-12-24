@@ -16,7 +16,7 @@ import {
   uniqueMobile,
 } from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
-import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
+import { blockingAxeViolations, enlargeText, layoutProblems, singleThemeOf } from "./support/page-checks";
 
 // Ticket 027-b : écran C7 « Mes rendez-vous » (maquette `c7-mes-rendez-vous.md`, version 2) et C4 ouvert depuis C7
 // (`/mes-rendez-vous/{id}`). Le compte client est caché par défaut (`CLIENT_ACCOUNT_VISIBLE`) : les parcours tournent
@@ -338,14 +338,14 @@ test.describe("écran C7 @client-account-on", () => {
       await expect(rowsOf(page, TEXT.ar.upcoming)).toHaveCount(2);
       expect(await blockingAxeViolations(page)).toEqual([]);
       expect(await layoutProblems(page)).toEqual([]);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await layoutProblems(page)).toEqual([]);
 
       await page.goto(`${C7_PATH}/${ids[0]}`);
       expect(await singleThemeOf(page)).toBe("night-saffron");
       await expect(page.getByRole("link", { name: TEXT.ar.backLabel })).toHaveText(TEXT.ar.back);
       expect(await blockingAxeViolations(page)).toEqual([]);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await layoutProblems(page)).toEqual([]);
     });
   }

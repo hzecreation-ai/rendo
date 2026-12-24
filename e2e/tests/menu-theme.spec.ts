@@ -8,7 +8,7 @@ import {
   runSql,
 } from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
-import { pageBackground, singleThemeOf } from "./support/page-checks";
+import { enlargeText, pageBackground, singleThemeOf } from "./support/page-checks";
 
 // Ticket 032-z : écran P10 « Thème » (maquette p10-theme.md, décision 50) et sa ligne des Réglages. Le
 // professionnel choisit parmi trois thèmes ; tout son espace change sans rechargement, la page de ses clients à
@@ -495,7 +495,7 @@ test.describe("P10 dans les trois thèmes", () => {
       test.skip(!isMobile, "petit écran : sur téléphone");
       await page.setViewportSize({ width: 320, height: 640 });
       await openTheme(page, { locale, baseURL, theme: "NIGHT_SAFFRON" });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       await waitForHydration(page);
       await ui.card(page, "INK", locale).click();
       expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);
@@ -519,7 +519,7 @@ test.describe("P10 dans les trois thèmes", () => {
       await page.context().clearCookies();
       await page.setViewportSize({ width: 1280, height: 720 });
       await openTheme(page, { locale, baseURL, theme: "NIGHT_SAFFRON" });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       // 1280 px à 200 % : 40 em de large, la mise en page du téléphone (sans grand aperçu) ; rien ne déborde.
       expect(await horizontalOverflow(page), locale).toBeLessThanOrEqual(0);
       await expect(ui.preview(page)).toBeHidden();
