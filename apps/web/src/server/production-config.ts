@@ -59,10 +59,11 @@ export const KEY_PAIRS = [
   ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"],
 ] as const;
 
-const PRODUCTION_SITE_URLS: readonly string[] = [
-  `https://${PRODUCT_DOMAIN}`,
-  `https://www.${PRODUCT_DOMAIN}`,
-];
+/**
+ * Seule adresse admise (décision du 2026-12-15, ticket 028). Pas de `www` : les messages WhatsApp portent
+ * `https://rendo.ma/…` en toutes lettres et les cookies de session ne valent que pour un hôte.
+ */
+const PRODUCTION_SITE_URL = `https://${PRODUCT_DOMAIN}`;
 
 /** Valeur sans espaces autour ; absente, vide ou faite d'espaces : chaîne vide. */
 function read(environment: Environment, name: string): string {
@@ -98,8 +99,8 @@ export function findProductionConfigProblems(
   const refuse = (setting: string, reason: string) => problems.push({ setting, reason });
 
   const siteUrl = withoutTrailingSlash(environment.SITE_URL);
-  if (!PRODUCTION_SITE_URLS.includes(siteUrl)) {
-    refuse("SITE_URL", "absent, ou pas une adresse https:// du domaine du produit");
+  if (siteUrl !== PRODUCTION_SITE_URL) {
+    refuse("SITE_URL", "absent, ou pas l'adresse https:// du domaine du produit (sans www)");
   }
   const authUrl = withoutTrailingSlash(environment.BETTER_AUTH_URL);
   if (authUrl === "" || authUrl !== siteUrl) refuse("BETTER_AUTH_URL", "différent de SITE_URL");

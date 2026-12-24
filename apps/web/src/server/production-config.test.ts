@@ -80,12 +80,15 @@ describe("garde de production du site (ticket 028-a)", () => {
     expect(refusedSettings({ SITE_URL: url })).toContain("SITE_URL");
   });
 
-  it("SITE_URL : www et barre finale acceptés", () => {
+  it("SITE_URL en www, même avec BETTER_AUTH_URL identique : refus (une seule adresse, ticket 028)", () => {
+    const www = "https://www.rendo.ma";
+    expect(refusedSettings({ SITE_URL: www, BETTER_AUTH_URL: www })).toEqual(["SITE_URL"]);
+    expect(refusedSettings({ SITE_URL: www })).toEqual(["SITE_URL", "BETTER_AUTH_URL"]);
+  });
+
+  it("SITE_URL et BETTER_AUTH_URL : barre finale acceptée", () => {
     expect(refusedSettings({ SITE_URL: "https://rendo.ma/" })).toEqual([]);
     expect(refusedSettings({ BETTER_AUTH_URL: "https://rendo.ma/" })).toEqual([]);
-    expect(
-      refusedSettings({ SITE_URL: "https://www.rendo.ma", BETTER_AUTH_URL: "https://www.rendo.ma" }),
-    ).toEqual([]);
   });
 
   it.each([
