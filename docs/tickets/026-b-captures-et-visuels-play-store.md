@@ -26,7 +26,7 @@ Les captures `fr` et `ar`, l'icône et l'image de présentation sont prêtes, au
 
 ## Critères d'acceptation
 - [ ] CA1 : dimensions, nombre, format et poids relevés dans l'aide officielle de Google Play, date et adresse notées ; un contrôle vérifie la taille de chaque image.
-- [ ] CA2 : écrans proposés, au PO de confirmer : agenda, créneaux, lien de réservation, page vue par le client, clients, visio. Même liste en `fr` et `ar`.
+- [ ] CA2 : six écrans, confirmés par le PO le 2026-12-24, dans l'ordre et l'état fixés dans « Décisions ». Même liste en `fr` et `ar`.
 - [ ] CA3 : seulement des personnes fictives du jeu de démonstration ; aucun vrai numéro, aucune vraie adresse, aucun visage réel ; rien des outils de développement.
 - [ ] CA4 : heure et date maîtrisées : deux lancements donnent les mêmes écrans.
 - [ ] CA5 : la spec ne tourne ni dans `pnpm test:e2e` ni en CI sans `CAPTURES_DIR`.
@@ -51,8 +51,10 @@ Après 027-x et 040-y, sinon les captures sont à refaire. Compatible avec 026-a
 - Autres : sans objet
 
 ## Textes exacts
-### Textes à fixer par le PO
-- Texte éventuel de l'image de présentation et légendes éventuelles des captures (`fr`, `ar`). Par défaut : **aucun texte ajouté**, seulement le nom du produit.
+Fixés par le PO le 2026-12-24 :
+- **Image de présentation** : le nom « Rendo » seul, en lettres latines, la même image pour `fr` et `ar` (décision 29). Ni accroche, ni autre texte.
+- **Captures** : aucune légende, aucun texte ajouté, aucun cadre de téléphone.
+- **Icône** : aucun texte.
 
 ## Hors périmètre
 - Textes de la fiche (026-a) ; mise en ligne (026) ; captures pour tablette, sauf si Google les exige.
@@ -62,6 +64,15 @@ Aucune, hormis la validation des images.
 
 ## Décisions
 - 2026-12-24, architecte : reprend la partie « captures, icône, image de présentation » du CA2 du 026.
+- 2026-12-24, PO : **liste des écrans confirmée**, dans cet ordre (les premiers sont les plus vus) :
+  1. **Agenda**, affichage Jour, avec plusieurs rendez-vous, visio et sur place.
+  2. **Page de réservation vue par le client** (C1), avec des créneaux libres et leur mode.
+  3. **Lien de réservation** à partager.
+  4. **Créneaux** du professionnel, avec une plage en visio et une plage sur place.
+  5. **Clients** : la liste, avec les nombres de rendez-vous ; pas la fiche, qui montre un numéro.
+  6. **Visio** : l'écran d'entrée du professionnel, caméra coupée, donc sans visage ni image de test. Il porte la phrase « La visio n'est jamais enregistrée. ».
+- 2026-12-24, PO : thème « Argile » (celui par défaut) dans les deux langues, et noms en arabe pour les captures arabes. Le professionnel arabe du jeu de démonstration est en « Encre » : la spec change son thème et ajoute les rendez-vous utiles dans sa base de test, sans modifier le jeu de démonstration. Le rappel WhatsApp n'est pas capturé : ce n'est pas un écran de l'appli, et il montrerait la marque d'un tiers.
+- 2026-12-24, PO : pas de texte sur l'image de présentation, parce que Google conseille de limiter les accroches et de ne pas y répéter l'icône [F] (aide de Google Play, « Add preview assets », `https://support.google.com/googleplay/android-developer/answer/9866151?hl=en`, lue le 2026-12-24). Le designer évite donc de reprendre l'icône telle quelle à côté du nom. La même page demande au moins quatre captures de 1 080 × 1 920 px pour que l'appli puisse être mise en avant : à viser au CA1.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
