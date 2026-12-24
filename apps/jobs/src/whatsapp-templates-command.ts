@@ -92,8 +92,14 @@ async function submitTemplates(deps: WhatsAppTemplatesCommandDeps): Promise<bool
   const toSubmit: WhatsAppTemplate[] = [];
   for (const template of getProductTemplates()) {
     const state = findState(existing, template);
-    if (state) print(`Déjà chez Meta, pas redéposé : ${describeState(state)}`);
-    else toSubmit.push(template);
+    if (!state) {
+      toSubmit.push(template);
+      continue;
+    }
+    print(`Déjà chez Meta, pas redéposé : ${describeState(state)}`);
+    if (hasOtherContent(state, template)) {
+      print("  Attention : son texte ou ses boutons diffèrent de ceux du dépôt ; à corriger chez Meta.");
+    }
   }
   if (toSubmit.length === 0) {
     print("Rien à déposer.");
@@ -191,6 +197,26 @@ function findState(
   template: WhatsAppTemplate,
 ): MessageTemplateState | undefined {
   return states.find((state) => isSameTemplate(state, template));
+}
+
+/**
+ * Vrai si le modèle gardé par Meta n'a pas les mêmes textes et boutons que le dépôt. Les exemples ne sont pas comparés
+ * (jamais montrés au client), ni le code de connexion, dont le texte est écrit par Meta.
+ */
+function hasOtherContent(state: MessageTemplateState, template: WhatsAppTemplate): boolean {
+  if (template.category === "AUTHENTICATION" || !state.components) return false;
+  return readVisibleContent(state.components) !== readVisibleContent(template.components);
+}
+
+function readVisibleContent(components: readonly unknown[]): string {
+  type Item = { type?: unknown; text?: unknown; url?: unknown; buttons?: unknown } | null;
+  const read = (item: Item) => [item?.type, item?.text, item?.url];
+  return JSON.stringify(
+    (components as Item[]).map((component) => [
+      ...read(component),
+      Array.isArray(component?.buttons) ? (component.buttons as Item[]).map(read) : [],
+    ]),
+  );
 }
 
 function describeStatus(status: string): string {

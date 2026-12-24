@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { LOGIN_CODE_VALIDITY_MIN, WHATSAPP_LOGIN_CODE_TEMPLATE, readReminderReplyButton } from "@rdv/domain";
 import { type AppLocale, MESSAGES } from "@rdv/i18n";
@@ -19,7 +19,13 @@ function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
-type State = { name: string; language: string; status: string; rejected_reason?: string };
+type State = {
+  name: string;
+  language: string;
+  status: string;
+  rejected_reason?: string;
+  components?: unknown[];
+};
 
 /** Faux Meta : la liste donnée en lecture, `reply` à chaque dépôt ou envoi. */
 function fakeMeta(
@@ -151,6 +157,48 @@ describe("wa:templates:submit", () => {
     expect(output).toContain("Rien à déposer.");
   });
 
+  it("déjà présent : contenu identique sans remarque, contenu différent signalé, jamais redéposé", async () => {
+    const present = (change: (text: string) => string) =>
+      getProductTemplates().map(({ name, language, components }) => ({
+        name,
+        language,
+        status: "APPROVED",
+        // Meta ne rend pas forcément les exemples.
+        components: components.map((component) =>
+          "text" in component
+            ? { type: component.type, text: change(component.text) }
+            : component.type === "BODY"
+              ? { type: "BODY", text: "Texte écrit par Meta : {{1}}" }
+              : component,
+        ),
+      }));
+    const same = await run("submit", { fetch: fakeMeta(present((text) => text)), answer: "oui" });
+    expect(same.output).not.toContain("Attention");
+
+    // Une espace insécable perdue suffit : c'est ce que le ticket 021-z doit vérifier (S-043).
+    const other = await run("submit", {
+      fetch: fakeMeta(present((text) => text.replaceAll("\u00A0", " "))),
+      answer: "oui",
+    });
+    expect(other.posts).toEqual([]);
+    const lines = other.output.split("\n");
+    const flagged = lines.filter((_line, index) => lines[index + 1]?.includes("diffèrent de ceux du dépôt"));
+    expect(flagged).toEqual([
+      "Déjà chez Meta, pas redéposé : rappel_sur_place (fr) : accepté (APPROVED)",
+      "Déjà chez Meta, pas redéposé : rappel_visio (fr) : accepté (APPROVED)",
+    ]);
+  });
+
+  it("déjà présent : un bouton différent est signalé", async () => {
+    const template = getProductTemplates().find((item) => item.name === "rappel_visio")!;
+    const components = JSON.parse(
+      JSON.stringify(template.components).replace("rendo.ma/visio", "autre.ma/visio"),
+    );
+    const existing = [{ name: template.name, language: template.language, status: "APPROVED", components }];
+    const { output } = await run("submit", { fetch: fakeMeta(existing) });
+    expect(output).toContain("diffèrent de ceux du dépôt");
+  });
+
   it("un refus n'arrête pas les autres ; la commande finit en échec", async () => {
     let count = 0;
     const meta = fakeMeta([], () => {
@@ -268,7 +316,10 @@ describe("variables et arguments", () => {
 it("CA9 : le module des commandes n'importe pas la base, et la CI ne lance aucune commande wa:", () => {
   const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, file), "utf8");
   expect(read("whatsapp-templates-command.ts")).not.toMatch(/from "(@rdv\/db|\.)/);
-  expect(read("../../../.github/workflows/ci.yml")).not.toMatch(
-    /wa:(templates|hello)|whatsapp-templates\.mjs/,
-  );
+  const workflows = "../../../.github/workflows";
+  const files = readdirSync(path.resolve(import.meta.dirname, workflows));
+  expect(files).toContain("ci.yml");
+  for (const file of files) {
+    expect(read(`${workflows}/${file}`)).not.toMatch(/wa:(templates|hello)|whatsapp-templates\.mjs/);
+  }
 });

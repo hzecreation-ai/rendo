@@ -70,7 +70,16 @@ describe("lecture de l'état", () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
         jsonResponse(200, {
-          data: [{ id: "1", name: "a", language: "fr", status: "APPROVED", rejected_reason: "NONE" }],
+          data: [
+            {
+              id: "1",
+              name: "a",
+              language: "fr",
+              status: "APPROVED",
+              rejected_reason: "NONE",
+              components: [{ type: "BODY", text: "Bonjour" }],
+            },
+          ],
           paging: { cursors: { after: "suite=" }, next: `https://exemple.test/?access_token=${TOKEN}` },
         }),
       )
@@ -83,10 +92,16 @@ describe("lecture de l'état", () => {
         }),
       );
     expect(await apiWith(fetchFn).listTemplates()).toEqual([
-      { name: "a", language: "fr", status: "APPROVED", rejectedReason: undefined },
+      {
+        name: "a",
+        language: "fr",
+        status: "APPROVED",
+        rejectedReason: undefined,
+        components: [{ type: "BODY", text: "Bonjour" }],
+      },
       { name: "a", language: "ar", status: "REJECTED", rejectedReason: "INVALID_FORMAT" },
     ]);
-    const fields = "fields=name%2Clanguage%2Cstatus%2Crejected_reason&limit=100";
+    const fields = "fields=name%2Clanguage%2Cstatus%2Crejected_reason%2Ccomponents&limit=100";
     expect(fetchFn.mock.calls.map(([url]) => url)).toEqual([
       `${TEMPLATES_URL}?${fields}`,
       `${TEMPLATES_URL}?${fields}&after=suite%3D`,

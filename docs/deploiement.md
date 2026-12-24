@@ -307,6 +307,7 @@ Elles disparaissent à la fermeture du terminal. Les commandes ne lisent pas `.e
 
 **En cas de problème**
 - **Échec au milieu d'un dépôt** : relancer `submit`, qui ne redépose pas ce qui est déjà chez Meta.
+- **« Son texte ou ses boutons diffèrent de ceux du dépôt »** : `submit` le signale sans rien changer. Corriger le modèle chez Meta, à l'identique de `print`.
 - **Modèle refusé** : `submit` ne le redépose pas non plus. Lire le motif avec `status`, puis le corriger ou le supprimer chez Meta. Un texte corrigé l'est aussi dans les clés `whatsapp.*`. Le nom d'un modèle **accepté** puis supprimé est bloqué 30 jours.
 - **`wa:hello` : destinataire hors de la liste autorisée** : avec le numéro de test, ajouter d'abord le téléphone aux destinataires chez Meta.
 

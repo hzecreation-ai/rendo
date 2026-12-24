@@ -40,6 +40,8 @@ export interface MessageTemplateState {
   status: string;
   /** Motif de refus, s'il y en a un (`NONE` de Meta n'est pas un motif). */
   rejectedReason: string | undefined;
+  /** Contenu gardé par Meta, tel quel ; absent si Meta ne le donne pas. */
+  components: readonly unknown[] | undefined;
 }
 
 /**
@@ -101,7 +103,7 @@ export class MessageTemplatesApi {
     let after: string | undefined;
     for (let page = 0; page < MAX_TEMPLATE_PAGES; page += 1) {
       const query = new URLSearchParams({
-        fields: "name,language,status,rejected_reason",
+        fields: "name,language,status,rejected_reason,components",
         limit: String(TEMPLATES_PAGE_SIZE),
         ...(after === undefined ? {} : { after }),
       });
@@ -262,6 +264,7 @@ function readTemplateState(item: unknown): MessageTemplateState {
     language: item.language,
     status: item.status,
     rejectedReason: typeof reason === "string" && reason !== "" && reason !== "NONE" ? reason : undefined,
+    components: Array.isArray(item.components) ? item.components : undefined,
   };
 }
 
