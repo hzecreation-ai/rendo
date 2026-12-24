@@ -1,6 +1,6 @@
 # Ticket 012-a — Client Resend réel, choisi par EMAIL_MODE
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : 012
