@@ -36,7 +36,6 @@ const KNOWN_EVENTS: ReadonlySet<string> = new Set([
   "Unable to derive provider account identity",
   "Unable to get user info",
   "Unable to link account",
-  "Unable to get user info",
   "Unable to link account - untrusted provider",
   "Unable to run validateUserInfo: missing endpoint context",
   "account_not_linked",
