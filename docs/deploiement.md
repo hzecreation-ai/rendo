@@ -35,6 +35,8 @@ pnpm --filter @rdv/domain test time-zone.test.ts   # sans « -- » : pnpm le tra
 # lancer le produit en local (DATABASE_URL lue dans .env.local à la racine)
 pnpm db:migrate
 pnpm dev                                          # http://localhost:3000
+# mesure de performance (locale, jamais en CI ; port 3190, base jetable ; docs/tests.md, 7.66)
+pnpm perf
 # build de livraison (web)
 pnpm build
 ```
