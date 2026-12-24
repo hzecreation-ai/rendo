@@ -1,6 +1,6 @@
 # Ticket 027-y — Codes de connexion WhatsApp envoyés par le client choisi par WHATSAPP_MODE
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #122
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -140,3 +140,5 @@ Toutes annulées, `git diff` vide ensuite.
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+
+PR #122 vers `develop`, ouverte le 2026-12-24. Fusion quand la CI est verte (décision 48).
