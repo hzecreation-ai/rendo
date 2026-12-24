@@ -1550,6 +1550,22 @@ Correction dans la route de retour (`routeAuthRequest`) : seule l'adresse repèr
 
 Non couvert : vrai compte Google ; « précédent » puis rechargement sur un appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
 
+### 7.62 Codes de connexion WhatsApp envoyés selon `WHATSAPP_MODE` (ticket 027-y) — décision 17.7 ; ADR 004, 005 ; architecture 8.1, 9
+Commandes : `pnpm --filter @rdv/web test server/whatsapp/auth-code` ; `pnpm --filter @rdv/integrations test whatsapp-client` ; `pnpm exec vitest run tests/e2e-fake`. `fetch` est simulé, aucun réseau.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T027y-01 | mode absent, vide, `fake` | faux client, dossier de dépôt gardé, aucun appel réseau | `auth-code-whatsapp-client.test.ts` |
+| T027y-02 | `real` avec les deux clés | vrai client, un seul par processus | même fichier |
+| T027y-03 | `real` sans clé, mode inconnu | erreur qui nomme le réglage, sans aucune valeur, non gardée | même fichier + `create-whatsapp-client.test.ts` |
+| T027y-04 | corps de `code_connexion`, fr et ar | code dans le corps, puis bouton `url` n° `"0"`, même code | `cloud-api-whatsapp-client.test.ts` + même fichier que 01 |
+| T027y-05 | refus de Meta (131026, 131048, 190), réseau coupé | une ligne au journal, `kind` et `metaCode` seulement ; message existant | même fichier que 01 |
+| T027y-06 | limite par adresse IP ou plafond atteint | aucun code créé, aucun appel à Meta | même fichier que 01 |
+| T027y-07 | interrupteurs éteints, `WHATSAPP_MODE=real` | aucun des cinq appelants ne crée le client | `auth-code-senders-hidden.test.ts` |
+| T027y-08 | serveurs des tests de bout en bout | `WHATSAPP_MODE` fixé à `fake`, quoi que dise `.env.local` | `tests/e2e-fake-whatsapp.test.ts` |
+
+Non couvert : envoi réel et aperçu du modèle par Meta (027-z).
+
 ### 7.66 Mesure de performance locale `pnpm perf` (ticket 029-c) — architecture, partie 11 ; ADR 007, complément 2
 **Usage** : base PostgreSQL démarrée et Chromium de Playwright installé, comme pour `pnpm test:e2e`, puis `pnpm perf` (environ 3 minutes). La commande construit le site, crée une base jetable avec le jeu de démonstration, démarre le site sur le port 3190, fait trois passages de Lighthouse par page (médiane gardée), affiche le tableau, puis arrête et supprime ce qu'elle a lancé ou créé. Code de sortie : 0 budget tenu, 1 budget dépassé, 2 mesure impossible. Réglages : `PERF_PORT` (autre port), `PERF_SKIP_BUILD=1` (reprend le dernier `pnpm build`). Jamais en CI.
 
