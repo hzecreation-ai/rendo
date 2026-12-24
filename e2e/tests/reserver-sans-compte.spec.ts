@@ -8,8 +8,14 @@ import {
   runSql,
   type TestRange,
 } from "./helpers/database";
+import { waitForHydratedField } from "./helpers/client-login";
 import { useOwnClientIp } from "./helpers/pro-login";
-import { blockingAxeViolations, enlargeText, layoutProblems } from "./support/page-checks";
+import {
+  blockingAxeViolations,
+  enlargeText,
+  layoutProblems,
+  phoneFieldProblemsAtAllSizes,
+} from "./support/page-checks";
 
 // Ticket 015 : le client réserve sans compte (écrans C2 « Vos coordonnées » et C3 « Rendez-vous réservé »),
 // maquettes `c2-vos-coordonnees.md` et `c3-rendez-vous-reserve.md`. Professionnels créés par les tests.
@@ -749,6 +755,24 @@ test.describe("trois thèmes, police agrandie, petit écran (CA10, CA12)", () =>
         await finish.scrollIntoViewIfNeeded();
         await expect(finish).toBeInViewport({ ratio: 1 });
         expect(await blockingAxeViolations(page)).toEqual([]);
+      });
+    }
+  }
+
+  // BUG-033 : « Nuit et safran » paraît avoir les chiffres les plus larges.
+  for (const { theme, dataTheme } of THEMES.slice(0, 2)) {
+    for (const locale of LOCALES) {
+      test(`BUG-033 : ${dataTheme}, ${locale}, le numéro se lit en entier, police normale et à 200 %`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        await useLocale(context, baseURL, locale);
+        await page.goto(setup({ theme }).path);
+        const field = ui.phone(page, locale);
+        await waitForHydratedField(field);
+        expect(await phoneFieldProblemsAtAllSizes(page, field, { hasPrefix: false })).toEqual([]);
+        await expect(field).toHaveAccessibleDescription(TEXT[locale].phoneHelp);
       });
     }
   }

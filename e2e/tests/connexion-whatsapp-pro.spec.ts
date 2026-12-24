@@ -17,6 +17,7 @@ import {
   uniqueEmail,
   useOwnClientIp,
 } from "./helpers/pro-login";
+import { enlargeText, layoutProblems, phoneFieldProblemsAtAllSizes } from "./support/page-checks";
 
 // Ticket 040-b : le professionnel entre par un code WhatsApp sur P1 (interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé :
 // troisième serveur, tests `@pro-whatsapp-on`), puis P2 lui demande son adresse e-mail, prouvée par un code e-mail.
@@ -234,6 +235,39 @@ test.describe("P1, code sur WhatsApp @pro-whatsapp-on", () => {
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     await expect(page.getByLabel(TEXTS.ar.phone)).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+  });
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`BUG-033 : ${locale}, le numéro se lit en entier, police normale et à 200 %`, async ({ page }) => {
+      await openP1(page, locale, "?moyen=whatsapp");
+      const field = page.getByLabel(TEXTS[locale].phone);
+      await waitForHydratedField(field);
+      expect(await phoneFieldProblemsAtAllSizes(page, field, { hasPrefix: true })).toEqual([]);
+    });
+  }
+
+  test("BUG-033 : police à 200 %, bord d'erreur et contour de focus autour de « +212 » et du numéro", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await openP1(page, "fr", "?moyen=whatsapp");
+    const field = page.getByLabel(TEXTS.fr.phone);
+    await page.getByRole("button", { name: TEXTS.fr.sendWhatsApp }).click();
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toBeFocused();
+    await enlargeText(page);
+    // Le cadre entoure les deux lignes : bord d'erreur, contour de focus ; le champ n'a ni l'un ni l'autre.
+    const frame = field.locator("xpath=..");
+    await expect(frame).toContainText("+212");
+    await expect(frame).toHaveCSS("border-top-width", "2px");
+    await expect(frame).toHaveCSS("outline-width", "3px");
+    await expect(frame).toHaveCSS("outline-style", "solid");
+    await expect(field).toHaveCSS("outline-style", "none");
+    await expect(field).toHaveCSS("border-top-width", "0px");
+    // Champ vide : la ligne de saisie garde une zone à toucher suffisante.
+    expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await expect(field).toHaveAccessibleDescription(`Indiquez votre numéro WhatsApp. ${TEXTS.fr.phoneHint}`);
+    expect(await layoutProblems(page)).toEqual([]);
   });
 });
 

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { errors, type Page } from "@playwright/test";
+import { errors, type Locator, type Page } from "@playwright/test";
 
 // Vérifications communes aux tests d'écran (tickets 007 et 032-a).
 
@@ -132,4 +132,152 @@ export async function enlargeText(page: Page): Promise<void> {
       observer.observe(document.documentElement);
     });
   }, LARGE_TEXT_CSS);
+}
+
+/** Numéros des vérifications du champ de numéro (BUG-033) : avec « +212 » fixe, puis dans un champ simple. */
+const PREFIXED_NUMBER = { typed: "06 12 34 56 78", grouped: "6 12 34 56 78" } as const;
+const PLAIN_NUMBERS = ["+212 6 12 34 56 78", "+33 6 12 34 56 78"] as const;
+
+/**
+ * Mise en page d'un champ de numéro (BUG-033). La largeur du texte est mesurée dans un `span` temporaire qui reprend
+ * l'écriture du champ : `scrollWidth` d'un `input` varie selon le navigateur. `prefix` : l'indicatif fixe placé avant
+ * le champ dans le même cadre (P1, P2, P9), ou `null`.
+ */
+async function phoneFieldLayout(field: Locator) {
+  return field.evaluate(async (element) => {
+    await document.fonts.ready;
+    const input = element as HTMLInputElement;
+    const style = getComputedStyle(input);
+    const sample = document.createElement("span");
+    sample.textContent = input.value;
+    sample.dir = "ltr";
+    Object.assign(sample.style, {
+      position: "fixed",
+      top: "0",
+      left: "0",
+      visibility: "hidden",
+      whiteSpace: "pre",
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      fontWeight: style.fontWeight,
+      fontStyle: style.fontStyle,
+      fontVariantNumeric: style.fontVariantNumeric,
+      fontFeatureSettings: style.fontFeatureSettings,
+      letterSpacing: style.letterSpacing,
+    });
+    document.body.append(sample);
+    const textWidth = sample.getBoundingClientRect().width;
+    sample.remove();
+
+    const box = input.getBoundingClientRect();
+    const paddingLeft = parseFloat(style.paddingLeft);
+    const paddingRight = parseFloat(style.paddingRight);
+    const frame = input.parentElement!;
+    const prefixElement = frame.querySelector<HTMLElement>(":scope > span[aria-hidden=true]");
+    const prefixStyle = prefixElement && getComputedStyle(prefixElement);
+    const prefixBox = prefixElement?.getBoundingClientRect();
+    const frameBox = frame.getBoundingClientRect();
+    return {
+      value: input.value,
+      textWidth,
+      availableWidth: input.clientWidth - paddingLeft - paddingRight,
+      fontSize: parseFloat(style.fontSize),
+      paddingLeft,
+      paddingRight,
+      box: { top: box.top, bottom: box.bottom, left: box.left, height: box.height },
+      /** Où commence le premier chiffre, dans un champ aligné à gauche. */
+      textLeft: box.left + parseFloat(style.borderLeftWidth) + paddingLeft,
+      prefix:
+        prefixElement && prefixStyle && prefixBox
+          ? {
+              text: prefixElement.textContent,
+              top: prefixBox.top,
+              bottom: prefixBox.bottom,
+              right: prefixBox.right,
+              textLeft: prefixBox.left + parseFloat(prefixStyle.paddingLeft),
+              dividerWidth: parseFloat(prefixStyle.borderRightWidth),
+              frame: { top: frameBox.top, bottom: frameBox.bottom, height: frameBox.height },
+            }
+          : null,
+    };
+  });
+}
+
+/** Écarts à la règle du BUG-033 pour la valeur affichée ; `isLarge` : police à 200 % (1 rem = 32 px). */
+async function phoneFieldProblems(field: Locator, isLarge: boolean): Promise<string[]> {
+  const layout = await phoneFieldLayout(field);
+  const { prefix, box } = layout;
+  const problems: string[] = [];
+  const check = (isOk: boolean, problem: string) => {
+    if (!isOk) problems.push(`« ${layout.value} » : ${problem}`);
+  };
+  const isNear = (a: number, b: number) => Math.abs(a - b) <= 1;
+  check(
+    layout.textWidth <= layout.availableWidth + 0.5,
+    `coupé, ${layout.textWidth.toFixed(1)} px de texte pour ${layout.availableWidth.toFixed(1)} px`,
+  );
+  check(layout.paddingLeft === 14 && layout.paddingRight === 14, `marges ${layout.paddingLeft} px, pas 14`);
+  check(box.height >= 48, `ligne de saisie de ${box.height} px de haut`);
+  if (!isLarge) {
+    check(layout.fontSize === 16, `texte de ${layout.fontSize} px, pas 16`);
+    check(isNear(prefix ? prefix.frame.height : box.height, 52), "le champ ne fait plus 52 px de haut");
+  } else if (prefix) check(layout.fontSize === 32, `texte de ${layout.fontSize} px, pas 32`);
+  else {
+    check(layout.fontSize >= 22 && layout.fontSize <= 32, `texte de ${layout.fontSize} px, pas de 22 à 32`);
+  }
+  if (!prefix) return problems;
+  check(prefix.text === "+212", `indicatif « ${prefix.text} »`);
+  check(
+    prefix.top >= prefix.frame.top && box.bottom <= prefix.frame.bottom + 0.5,
+    "« +212 » ou le numéro sort du cadre",
+  );
+  if (isLarge) {
+    check(prefix.bottom <= box.top + 0.5, "« +212 » n'est pas au-dessus du numéro");
+    check(prefix.dividerWidth === 0, "trait à côté de « +212 »");
+    check(isNear(prefix.textLeft, layout.textLeft), "« +212 » et le premier chiffre ne sont pas alignés");
+  } else {
+    check(prefix.right <= box.left + 0.5 && isNear(prefix.top, box.top), "« +212 » n'est pas sur la ligne");
+    check(prefix.dividerWidth > 0, "trait à droite de « +212 » absent");
+  }
+  return problems;
+}
+
+/**
+ * BUG-033, CA1 à CA6 : le numéro se lit en entier dans son champ, à 320 et 360 px, police normale puis à 200 %, et la
+ * disposition d'ordinateur ne change pas. Avec « +212 » fixe : pendant la saisie (« 06… ») puis regroupé à la sortie
+ * du champ. Sans lui : numéros marocain et étranger, jamais modifiés. Rend les écarts, avec ceux de la page
+ * (`layoutProblems`, axe) à 200 %. La page doit être hydratée ; elle reste à 320 px, police à 200 %.
+ */
+export async function phoneFieldProblemsAtAllSizes(
+  page: Page,
+  field: Locator,
+  { hasPrefix }: { hasPrefix: boolean },
+): Promise<string[]> {
+  const problems: string[] = [];
+  const numbers = hasPrefix
+    ? [{ typed: PREFIXED_NUMBER.typed, left: PREFIXED_NUMBER.grouped }]
+    : PLAIN_NUMBERS.map((number) => ({ typed: number, left: number }));
+  for (const [width, isLarge] of [
+    [1280, false],
+    [360, false],
+    [320, false],
+    [360, true],
+    [320, true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 740 });
+    if (isLarge && width === 360) await enlargeText(page);
+    const found: string[] = [];
+    for (const { typed, left } of numbers) {
+      await field.fill(typed);
+      found.push(...(await phoneFieldProblems(field, isLarge)));
+      await field.blur();
+      const value = await field.inputValue();
+      if (value !== left) found.push(`« ${value} » au lieu de « ${left} » à la sortie du champ`);
+      found.push(...(await phoneFieldProblems(field, isLarge)));
+    }
+    if (isLarge) found.push(...(await layoutProblems(page)));
+    problems.push(...found.map((problem) => `${width} px${isLarge ? ", police à 200 %" : ""}, ${problem}`));
+  }
+  problems.push(...(await blockingAxeViolations(page)));
+  return problems;
 }

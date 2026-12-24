@@ -11,7 +11,7 @@ import {
 import { fillCodesCap } from "./helpers/codes-cap";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeFont, messageLayout, narrowProblems, normalProblems } from "./support/message-layout";
-import { enlargeText } from "./support/page-checks";
+import { enlargeText, phoneFieldProblemsAtAllSizes } from "./support/page-checks";
 
 // Ticket 040-c : sous-écran « Connexion par WhatsApp » des Réglages (maquette p9-connexion-whatsapp.md, décision 54) :
 // numéro actuel en entier, « Changer de numéro » avec un code reçu sur le nouveau numéro, retour à P9 avec le message
@@ -393,6 +393,18 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
         expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
       });
     }
+  }
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`BUG-033 : ${locale}, le nouveau numéro se lit en entier, police normale et à 200 %`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAs(page, { locale, baseURL, theme: "INK", path: WHATSAPP_PATH });
+      await openChange(page, locale);
+      const field = ui.newPhone(page, locale);
+      expect(await phoneFieldProblemsAtAllSizes(page, field, { hasPrefix: true })).toEqual([]);
+    });
   }
 
   test("P11 : « Changer » mène au sous-écran, sans « Pas encore vérifié »", async ({ page }) => {
