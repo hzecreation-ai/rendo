@@ -7,7 +7,7 @@
 |---|---|
 | Textes validés par toi, arabe relu | [`fiche.md`](fiche.md) |
 | Visuels validés | ticket 026-b |
-| Écarts E1 à E5 réglés | [`securite-des-donnees.md`](securite-des-donnees.md), partie 5 |
+| Écarts E1 à E6 réglés | [`securite-des-donnees.md`](securite-des-donnees.md), partie 5 |
 | Compte de démonstration prêt et essayé | partie 5, « Accès pour l'examen » |
 | `PRIVACY_CONTROLLER_NAME` et `CONTACT_EMAIL` posés sur le site | `docs/deploiement.md` |
 | Rappels, annulation et visio réels | 021-z, 022-z |
@@ -58,7 +58,7 @@ L'appli du Play Store et celle de `release.yml` ne se remplacent pas l'une l'aut
 | *Sign-in details* | accès limité par une connexion : voir « Accès pour l'examen » |
 | *Target audience and content* | **18 and over** seulement : l'appli est l'outil d'un professionnel. Ne coche pas la restriction d'accès aux mineurs (*Restrict Minor Access*) : elle est facultative ici |
 | *Content ratings* | voir « Classification du contenu » |
-| *Data safety* | [`securite-des-donnees.md`](securite-des-donnees.md). **N'envoie pas le questionnaire** avant que les nouveaux textes de la page « Confidentialité » soient en ligne : E1 (LiveKit, 022-z CA8) et E2 (codes WhatsApp, 040-z CA9) |
+| *Data safety* | [`securite-des-donnees.md`](securite-des-donnees.md). **N'envoie pas le questionnaire** avant que les nouveaux textes de la page « Confidentialité » soient en ligne : E1 (LiveKit, 022-z CA8), E2 (codes WhatsApp, 040-z CA9), E3 et E5 (compte client, 027-x) et E6 (langue du client) |
 | *Financial features* | *My app doesn't provide any financial features* [A9] |
 | *Health apps* | *My app doesn't provide any health features* [A10] (confirmé par le PO le 2026-12-24), voir la remarque |
 | *Advertising ID* | **No** |
