@@ -139,6 +139,20 @@ const PREFIXED_NUMBER = { typed: "06 12 34 56 78", grouped: "6 12 34 56 78" } as
 const PLAIN_NUMBERS = ["+212 6 12 34 56 78", "+33 6 12 34 56 78"] as const;
 
 /**
+ * Police large présente sur chaque système (Verdana : Windows et macOS ; DejaVu Sans : Linux, dont la CI) : chiffres de
+ * 0,636 em, contre 0,54 à 0,62 em pour les polices des thèmes et des téléphones. Elle remplace celle de la page.
+ */
+const WIDE_FONT_CSS = '* { font-family: Verdana, "DejaVu Sans" !important; }';
+
+/**
+ * Largeur de référence d'un numéro, en em, dans cette police large : elle ne dépend pas des polices du poste. Avec elle,
+ * la réserve est vérifiée partout, même là où aucune des deux polices n'est installée.
+ */
+function wideTextEm(value: string): number {
+  return [...value].reduce((sum, char) => sum + (char === "+" ? 0.838 : char === " " ? 0.352 : 0.636), 0);
+}
+
+/**
  * Mise en page d'un champ de numéro (BUG-033). La largeur du texte est mesurée dans un `span` temporaire qui reprend
  * l'écriture du champ : `scrollWidth` d'un `input` varie selon le navigateur. `prefix` : l'indicatif fixe placé avant
  * le champ dans le même cadre (P1, P2, P9), ou `null`.
@@ -172,6 +186,11 @@ async function phoneFieldLayout(field: Locator) {
     const box = input.getBoundingClientRect();
     const paddingLeft = parseFloat(style.paddingLeft);
     const paddingRight = parseFloat(style.paddingRight);
+    // Défilement possible du champ : le navigateur dit lui-même s'il coupe le numéro.
+    const scrollBefore = input.scrollLeft;
+    input.scrollLeft = 10_000;
+    const hiddenWidth = input.scrollLeft;
+    input.scrollLeft = scrollBefore;
     const frame = input.parentElement!;
     const prefixElement = frame.querySelector<HTMLElement>(":scope > span[aria-hidden=true]");
     const prefixStyle = prefixElement && getComputedStyle(prefixElement);
@@ -180,7 +199,16 @@ async function phoneFieldLayout(field: Locator) {
     return {
       value: input.value,
       textWidth,
-      availableWidth: input.clientWidth - paddingLeft - paddingRight,
+      // Jamais `clientWidth` : sur un `input`, Chromium en retire déjà les marges intérieures, WebKit non.
+      availableWidth:
+        box.width -
+        parseFloat(style.borderLeftWidth) -
+        parseFloat(style.borderRightWidth) -
+        paddingLeft -
+        paddingRight,
+      hiddenWidth,
+      letterSpacing: parseFloat(style.letterSpacing) || 0,
+      isAlignedRight: style.textAlign === "right" || style.textAlign === "end",
       fontSize: parseFloat(style.fontSize),
       paddingLeft,
       paddingRight,
@@ -216,7 +244,19 @@ async function phoneFieldProblems(field: Locator, isLarge: boolean): Promise<str
     layout.textWidth <= layout.availableWidth + 0.5,
     `coupé, ${layout.textWidth.toFixed(1)} px de texte pour ${layout.availableWidth.toFixed(1)} px`,
   );
-  check(layout.paddingLeft === 14 && layout.paddingRight === 14, `marges ${layout.paddingLeft} px, pas 14`);
+  check(layout.hiddenWidth <= 1, `le champ défile de ${layout.hiddenWidth} px`);
+  // Réserve : le numéro tient aussi dans une police large (police de secours, police choisie sur le téléphone).
+  const wideWidth = wideTextEm(layout.value) * layout.fontSize + layout.value.length * layout.letterSpacing;
+  check(
+    wideWidth <= layout.availableWidth,
+    `sans réserve, ${wideWidth.toFixed(1)} px en police large pour ${layout.availableWidth.toFixed(1)} px`,
+  );
+  // Marge du côté où commence le numéro ; l'autre, vide, est réduite à 200 % pour la réserve.
+  const [startPadding, freePadding] = layout.isAlignedRight
+    ? [layout.paddingRight, layout.paddingLeft]
+    : [layout.paddingLeft, layout.paddingRight];
+  check(startPadding === 14, `marge de ${startPadding} px du côté du numéro, pas 14`);
+  check(freePadding === (isLarge ? 4 : 14), `marge de ${freePadding} px du côté libre`);
   check(box.height >= 48, `ligne de saisie de ${box.height} px de haut`);
   if (!isLarge) {
     check(layout.fontSize === 16, `texte de ${layout.fontSize} px, pas 16`);
@@ -246,7 +286,7 @@ async function phoneFieldProblems(field: Locator, isLarge: boolean): Promise<str
  * BUG-033, CA1 à CA6 : le numéro se lit en entier dans son champ, à 320 et 360 px, police normale puis à 200 %, et la
  * disposition d'ordinateur ne change pas. Avec « +212 » fixe : pendant la saisie (« 06… ») puis regroupé à la sortie
  * du champ. Sans lui : numéros marocain et étranger, jamais modifiés. Rend les écarts, avec ceux de la page
- * (`layoutProblems`, axe) à 200 %. La page doit être hydratée ; elle reste à 320 px, police à 200 %.
+ * (`layoutProblems`, axe) à 200 %. La page doit être hydratée ; elle garde à la fin la police à 200 % et large.
  */
 export async function phoneFieldProblemsAtAllSizes(
   page: Page,
@@ -279,5 +319,20 @@ export async function phoneFieldProblemsAtAllSizes(
     problems.push(...found.map((problem) => `${width} px${isLarge ? ", police à 200 %" : ""}, ${problem}`));
   }
   problems.push(...(await blockingAxeViolations(page)));
+
+  // Police large réellement affichée, à 200 % : le numéro tient encore, à 320 comme à 360 px.
+  await page.evaluate((css) => {
+    const style = document.createElement("style");
+    style.textContent = css;
+    document.head.append(style);
+  }, WIDE_FONT_CSS);
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const { typed } of numbers) {
+      await field.fill(typed);
+      const found = await phoneFieldProblems(field, true);
+      problems.push(...found.map((problem) => `${width} px, police à 200 % et large, ${problem}`));
+    }
+  }
   return problems;
 }
