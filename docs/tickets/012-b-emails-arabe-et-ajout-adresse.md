@@ -1,6 +1,6 @@
 # Ticket 012-b — E-mails lisibles en arabe et texte propre à l'ajout d'adresse
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #129
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : 012
@@ -174,3 +174,5 @@ Chacune annulée ensuite (`git diff` du code vide) :
 Suites, sans nouveau ticket : affichage dans de vraies messageries, fr et ar, au ticket 012 ; arabe compris dans la relecture par une personne de langue maternelle (décision 55, suivie au 027-z). Le CA6 reste à cocher après la CI.
 
 ## PR
+
+PR #129. Captures validées par le porteur le 2026-12-24.
