@@ -82,15 +82,6 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
     expect(history[1]?.id).toBe(secondId);
   });
 
-  // Lecture en SQL : la colonne n'est plus dans le client Prisma. Test à retirer avec elle (seconde PR du ticket).
-  it("ticket 058 : le fuseau du client n'est plus enregistré (colonne vide)", async () => {
-    const professional = await createTestProfessional(db);
-    const id = await forProfessional(db, professional.id).bookAppointment(booking());
-    const rows = await db.$queryRaw<{ clientTimeZone: string | null }[]>`
-      SELECT "clientTimeZone" FROM "Appointment" WHERE "id" = ${id}::uuid`;
-    expect(rows).toEqual([{ clientTimeZone: null }]);
-  });
-
   it("deux clients en même temps sur le même créneau : un seul passe, l'autre reçoit « créneau pris », rien de lui n'est écrit", async () => {
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);

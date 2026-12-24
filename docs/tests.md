@@ -1900,20 +1900,22 @@ Contre-épreuves (revue + QA, 24/12/2026) : 12 modifications du code ou des vale
 
 Non couvert : gros envoi et variables réelles chez l'hébergeur ; même clé d'empreinte pour tous les écrans (lecture seulement).
 
-### 7.73 Fuseau horaire du client plus demandé ni gardé (ticket 058, première PR) — décision 25 ; ADR 006 ; loi 09-08
+### 7.73 Fuseau horaire du client plus demandé ni gardé, colonne effacée (ticket 058, deux PR) — décision 25 ; ADR 006 ; loi 09-08
 Commandes : `pnpm --filter @rdv/web test booking privacy` ; `pnpm --filter @rdv/db test booking` ; `pnpm --filter @rdv/jobs test send-due-reminders` ; e2e `reserver-sans-compte confidentialite compte-client-google proposition-compte-client supprimer-un-client` ; captures : `captures-058` avec `CAPTURES_DIR`.
 
 | Id | Cas | Attendu | Test |
 |---|---|---|---|
-| T058-01 | ancien champ caché encore envoyé (CA1) | C2 n'a plus le champ ; ajouté à la main avec « Europe/Paris » et envoyé : réservation acceptée, colonne vide | `reserver-sans-compte.spec.ts` |
-| T058-02 | navigateur réglé sur Paris (CA1) | C2 et C3 : même jour et 9 h, heure du Maroc ; instant enregistré 09:00 UTC ; colonne vide | `reserver-sans-compte.spec.ts` |
-| T058-03 | réservation enregistrée (CA2) | colonne vide, lue en SQL (à retirer avec la colonne, seconde PR) | `booking.int.test.ts` |
-| T058-04 | schéma et migrations (CA3) | champ `@ignore` : « No difference detected », code 0 | étape de la CI « Migrations conformes au schéma Prisma » (contre-épreuve : champ retiré du schéma → colonne signalée, échec) |
+| T058-01 | ancien champ caché encore envoyé (CA1) | C2 n'a plus le champ ; ajouté à la main avec « Europe/Paris » et envoyé : réservation acceptée, champ ignoré | `reserver-sans-compte.spec.ts` |
+| T058-02 | navigateur réglé sur Paris (CA1) | C2 et C3 : même jour et 9 h, heure du Maroc ; instant enregistré 09:00 UTC | `reserver-sans-compte.spec.ts` |
+| T058-03 | réservation enregistrée (CA2) | colonne vide, lue en SQL | test retiré avec la colonne (seconde PR) |
+| T058-04 | schéma et migrations (CA3) | champ `@ignore` (première PR), puis champ retiré et migration `20261224160000_drop_client_time_zone` (seconde PR, CA5) : « No difference detected », code 0 | étape de la CI « Migrations conformes au schéma Prisma » (contre-épreuve : champ retiré du schéma → colonne signalée, échec) |
 | T058-05 | heure d'un rappel | heure du Maroc, « (heure du Maroc, GMT) » | `send-due-reminders.int.test.ts` |
 | T058-06 | « Confidentialité », fr et ar (CA4) | quatre données du client, numérotées sans trou ; aucun mot sur le fuseau ; nouvelle date avec et sans compte client | `privacy-texts.test.ts`, `confidentialite.spec.ts`, `compte-client-google.spec.ts`, `proposition-compte-client.spec.ts` |
 | T058-07 | scripts lents (BUG-010) | `data-hydrated` absent puis présent ; réservation enregistrée | `reserver-sans-compte.spec.ts` |
+| T058-08 | effacement de la colonne sur une base remplie (CA6) | base jetable, 7 premières migrations, démonstration et 1 200 rendez-vous de plus (900 avec un fuseau) ; après la migration, mêmes nombres de lignes et mêmes empreintes MD5 pour les 15 tables, hors `clientTimeZone` ; schéma : seule cette colonne disparaît | essai à la main, seconde PR |
+| T058-09 | version en ligne pendant le déploiement | client Prisma de la première PR sur une base sans la colonne : tous les tests d'intégration de `packages/db` passent, sauf T058-03 qui la lisait exprès | essai à la main, seconde PR |
 
-Non couvert : réservation d'essai en recette, avant la seconde PR ; effacement de la colonne (seconde PR).
+Non couvert : migration sur la base de la recette (à constater au déploiement).
 
 ### 7.72 Plan Render de production (ticket 028-b) — architecture 5.4, 12.2 ; ADR 002
 Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.test.ts`. Contre-épreuve : 20 modifications du plan ou des gardes, une par une, font chacune échouer le test (2026-12-24).
