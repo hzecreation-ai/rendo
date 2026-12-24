@@ -8,13 +8,13 @@
 | Textes validés par toi, arabe relu | [`fiche.md`](fiche.md) |
 | Visuels validés | ticket 026-b |
 | Écarts E1 à E5 réglés | [`securite-des-donnees.md`](securite-des-donnees.md), partie 5 |
-| Solution d'accès pour l'examen choisie par l'architecte | partie 5 ci-dessous |
+| Compte de démonstration prêt et essayé | partie 5, « Accès pour l'examen » |
 | `PRIVACY_CONTROLLER_NAME` et `CONTACT_EMAIL` posés sur le site | `docs/deploiement.md` |
 | Rappels, annulation et visio réels | 021-z, 022-z |
 
 **Quel site l'appli ouvre-t-elle ?** Son adresse est mise dans l'appli à la fabrication (`ANDROID_SITE_HOST`).
 - **Test interne** (étape 3) : la recette suffit. Pas de fiche ni de questionnaire « sécurité des données » exigés [A5].
-- **Test fermé** (étape 6) : **recommandé sur la production** (028). La recette gratuite s'endort et sa base expire au bout de 30 jours : l'examinateur et les 12 testeurs tomberaient sur un site lent ou vide.
+- **Test fermé** (étape 6) : **sur la production, après le ticket 028** (décision de l'architecte du 2026-12-24). La recette gratuite s'endort et sa base expire au bout de 30 jours : l'examinateur et les 12 testeurs tomberaient sur un site lent ou vide.
 
 ## 1. Vérifier le compte (10 minutes)
 1. https://play.google.com/console, page **Home** : termine les vérifications en attente (identité, e-mail, téléphone) [A1].
@@ -79,42 +79,58 @@ E-mail pour l'organisme de classification (IARC) : à saisir par le porteur. Cat
 
 En cas de doute sur une question, arrête-toi et demande au chef de projet : *Save draft* garde tes réponses.
 
-### Accès pour l'examen : proposition, à trancher par l'architecte
+### Accès pour l'examen (décision de l'architecte du 2026-12-24)
 **Ce que Google exige** [A12] : des identifiants valables en permanence, **réutilisables**, sans limite de lieu, expliqués en anglais. Si l'appli demande un code à usage unique, il faut un accès réutilisable qui s'en passe.
 
-**Ce qu'on refuse** : un code fixe, un compte qui saute la vérification, un lien de connexion permanent. Ce serait une porte dérobée en production.
+**La solution** : un compte professionnel **fictif**, ouvert par « Continuer avec Google », avec le code par e-mail en secours. Aucun changement de code. **Jamais** de code fixe, de compte qui saute la vérification ni de lien de connexion permanent : ce serait une porte dérobée.
 
-**Proposition A (recommandée) : un compte de démonstration ouvert par « Continuer avec Google ».** Aucun changement de code.
-1. Tu crées un **compte Google réservé à l'examen**, sans rien de personnel, avec un mot de passe long et unique.
-2. Avec lui, tu crées dans Rendo un compte professionnel fictif et tu finis la mise en route : nom et métier fictifs, créneaux, quelques rendez-vous fictifs, dont un en visio.
-3. Tu saisis l'adresse et le mot de passe de ce compte Google dans *Sign-in details*, et nulle part ailleurs.
+**Il faut d'abord, sur le site de production** :
+- Google ouvert (013, clés posées), avec un écran d'autorisation **publié** : en mode essai, seuls les comptes déclarés dans le projet Google peuvent entrer ;
+- l'envoi réel d'e-mails à toute adresse (012, domaine vérifié au 028), pour le secours ;
+- un **second mobile marocain, à toi** : le compte doit avoir un numéro prouvé par un code WhatsApp, et un numéro ne sert qu'à un compte. N'invente jamais un numéro : il peut appartenir à quelqu'un.
 
-Google prévoit ce cas : pour « sign-in with Google », fournir toutes les informations du compte avec des instructions [A12]. L'examinateur passe par la même connexion que tout le monde et ne voit que des données fictives.
+**Préparer le compte**
+1. Ouvre une **boîte e-mail neuve, ailleurs que chez Gmail**, réservée à l'examen, sans rien de personnel. Si la boîte était chez Gmail, un blocage de Google fermerait les deux chemins à la fois.
+2. Crée un **compte Google avec cette adresse** (choix « utiliser mon adresse e-mail actuelle », libellé à vérifier).
+3. Un mot de passe long et différent pour chacun ; **pas de validation en deux étapes**, ni sur la boîte ni sur le compte Google. Ne donne **ni ton téléphone ni ton adresse personnelle** comme moyen de confirmation. Si Google exige un téléphone, arrête-toi et demande au chef de projet.
+4. Dans Rendo, entre avec « Continuer avec Google » et finis la mise en route : nom et métier fictifs, second numéro, créneaux.
+5. Prends quelques rendez-vous fictifs à venir, dont un en visio, avec un numéro à toi : les rappels partent vraiment.
 
-Points à régler :
-- **Google doit être ouvert** sur le site visé (013, clés posées), avec un écran d'autorisation **publié** : en mode essai, seuls les comptes déclarés dans le projet Google peuvent entrer.
-- **Numéro** : avec `PRO_WHATSAPP_LOGIN_VISIBLE` allumé, le compte doit avoir un mobile marocain prouvé par un code. Un numéro ne sert qu'à un compte : il t'en faut **un second**, à toi. Prouvé une fois, il n'est plus demandé. N'invente jamais un numéro : il peut appartenir à quelqu'un.
-- **Rendez-vous fictifs** : réserve avec un numéro à toi, car les rappels partent vraiment.
-- **Contrôle de Google** : Google peut demander une confirmation à une connexion venue d'un nouvel appareil ou d'un autre pays. Avant l'envoi, essaie depuis un navigateur neuf. Risque réduit, pas supprimé.
-- **Entretien** : l'examinateur peut annuler un rendez-vous ou supprimer le compte. Vérifie le compte avant chaque envoi, et remets des rendez-vous à venir.
+**Essayer avant l'envoi**, depuis un navigateur neuf **et un autre réseau** (par exemple le partage de connexion du téléphone) :
+- chemin 1 : « Continuer avec Google » mène à l'agenda ;
+- chemin 2 : la même adresse, puis le code lu dans la boîte, mène au **même** compte.
 
-**Proposition B (secours) : le code par e-mail, avec une boîte réservée à l'examen.** L'examinateur reçoit l'accès à la boîte et y lit le code. Aucun changement de code non plus, mais il reste un code à usage unique : Google peut refuser. Le compte de la proposition A le permet déjà si son adresse est une boîte Gmail ; l'indiquer en plus dans les instructions.
-
-**Texte à coller** dans *Any other instructions* (après accord de l'architecte) :
+**Saisir dans la console** (*Sign-in details*), et nulle part ailleurs : l'adresse et le mot de passe du compte Google, puis l'accès à la boîte (adresse de sa page de connexion, identifiant, mot de passe). Dans *Any other instructions*, colle ce texte :
 ```text
-Rendo is an appointment tool for professionals. There is no password: users sign in with Google or with a one-time code.
+Rendo is an appointment tool for professionals. There is no password: users sign in with Google or with a one-time code sent by email. The demo account contains fictional data only.
 
+Option 1 - Google (recommended)
 1. Open the app. On the sign-in screen, tap "Continuer avec Google".
-2. Sign in with the Google account provided above. It is a demo account with fictional data only.
+2. Sign in with the Google account provided.
 3. You land on the calendar ("Agenda"). All features are available from the menu.
-4. To switch to Arabic, open "Réglages" (Settings) and choose the language.
+If Google sends a confirmation message, you can read it in the mailbox provided.
 
-If Google sign-in is unavailable: enter the same email address on the sign-in screen, then read the 6-digit code in the Gmail inbox of the same account. The code is valid for 5 minutes.
+Option 2 - Code by email
+1. On the sign-in screen, enter the same email address.
+2. Open the mailbox provided (this is not a Gmail mailbox; its sign-in page, login and password are given with the credentials).
+3. Enter the 6-digit code. It is valid for 5 minutes. You can request a new one at any time.
+Both options open the same Rendo account.
 
+To switch to Arabic, open "Réglages" (Settings) and choose the language.
 To delete an account: "Réglages" > "Votre compte". Please do not delete the demo account.
 ```
 
+**Avant chaque envoi à Google** : l'examinateur peut annuler un rendez-vous ou supprimer le compte. Refais les deux essais et remets des rendez-vous à venir.
+
+**Si l'examen échoue à cause de l'accès**
+1. Lis le motif du refus et vérifie les deux chemins.
+2. Renvoie en mettant le code par e-mail **en premier** dans les instructions.
+3. Si Google refuse encore : **arrête-toi** et préviens le chef de projet, qui revient à l'architecte. Un accès permanent dans le code demanderait un ADR et ton accord.
+
+Risque restant : le chemin Google répond à la règle ; le code par e-mail, seul, peut être refusé, car il reste à usage unique.
+
 ## 6. Test fermé (30 minutes, puis attente) [A5]
+Seulement une fois la production en ligne (028).
 1. **Test and release > Testing > Closed testing > Manage track**. Pays : **Maroc**, et ceux de tes testeurs.
 2. Onglet *Testers* : **Create email list**, une adresse **Google** par testeur (un fichier CSV doit être sans BOM). Indique une adresse de retour, puis **Save changes**.
 3. **Create new release** : envoie un `.aab` fabriqué avec l'adresse du **site définitif**, version plus haute que celle du test interne. Notes de version en `fr-FR` et `ar` (500 caractères au plus par langue).

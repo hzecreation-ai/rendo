@@ -42,7 +42,7 @@ Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud
 | *Device or other IDs* | adresse d'abonnement aux notifications, propre au navigateur ou à l'appli, et ses clés | Oui | Non | Non | **Non** : seulement si le professionnel active les notifications | F | `PushSubscription` |
 | *Photos and videos > Videos* | image de la caméra pendant la visio, jamais enregistrée | Oui | Non | **Oui** | **Non** : visio facultative, caméra coupable | F | `livekit-video-service.ts` (`roomRecord: false`) |
 | *Audio files > Voice or sound recordings* | son du micro pendant la visio, jamais enregistré | Oui | Non | **Oui** | **Non** : visio facultative | F | idem |
-| *App info and performance > Diagnostics* | mesures techniques de la visio (qualité de connexion, débit, participants, durée) gardées par LiveKit | Oui | **Oui** (prudence, écart E1) | Non | **Non** : seulement en visio | F | `livekit-client` ; contrat LiveKit [L1], [L2] |
+| *App info and performance > Diagnostics* | mesures techniques de la visio (qualité de connexion, débit, participants, durée) gardées par LiveKit | Oui | **Oui** (décision de l'architecte du 2026-12-24) | Non | **Non** : seulement en visio | F, A, S (collecte et partage) | `livekit-client` ; contrat LiveKit [L1], [L2] |
 
 ## 3. Données à ne pas déclarer, et pourquoi
 | Type (console) | Raison |
@@ -63,7 +63,7 @@ Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud
 | Le professionnel | nom, numéro et rendez-vous de ses clients ; état des messages | Non : le client réserve chez lui et s'y attend |
 | Render, Francfort | toute la base et le site | Non : prestataire [C1] |
 | Meta (WhatsApp) | **rappels** : numéro, langue, nom du professionnel, jour, heure, liens personnels ; **annulation** : les mêmes, sans lien ; **connexion** : numéro et code. Jamais le nom du client | Non : prestataire [C2] |
-| LiveKit | son et image en direct ; identité neutre (`client`, `professional`), aucun nom ; adresse IP et données de connexion | Son et image : non, prestataire, non conservés [L1]. **Mesures techniques : oui par prudence** [L2] |
+| LiveKit | son et image en direct ; identité neutre (`client`, `professional`), aucun nom ; adresse IP et données de connexion | Son et image : non, prestataire, non conservés [L1]. **Mesures techniques : oui**, LiveKit les traite aussi pour ses propres besoins, l'exception « prestataire » ne s'applique pas [L2] |
 | Resend | adresse e-mail et code de connexion | Non : prestataire [C3] |
 | Google (connexion) | la connexion est lancée par la personne ; Google nous rend nom et adresse, ses jetons ne sont pas gardés | Non : action de la personne |
 | Services de notification (Google, Apple, Microsoft, Mozilla) | notification chiffrée (nom du client, jour, heure), illisible pour eux | Non : transport chiffré, activé par le professionnel |
@@ -73,7 +73,7 @@ Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouvert
 - [C2] WhatsApp : https://www.whatsapp.com/legal/business-data-processing-terms
 - [C3] Resend : https://resend.com/legal/dpa
 - [L1] LiveKit, résidence des données (« doesn't retain » le son et l'image ; mesures de session gardées dans la région du projet) : https://docs.livekit.io/deploy/admin/regions/data-residency
-- [L2] LiveKit, contrat de traitement, 2.3 (LiveKit traite les *Telemetry Data* pour ses propres besoins) : https://livekit.com/legal/data-processing-addendum
+- [L2] LiveKit, contrat de traitement, 2.3 (LiveKit est responsable du traitement des *Telemetry Data*, pour ses propres besoins) et annexe 1 (durées) : https://livekit.com/legal/data-processing-addendum
 
 ## 5. Comparaison avec la page « Confidentialité »
 | Donnée ou destinataire | Page (`privacy.json`) | Accord ? |
@@ -93,10 +93,10 @@ Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouvert
 | Empreintes contre les abus (IP, e-mail, numéro) | `purposes.7` donne le but, pas la donnée | Oui, jugé suffisant par le PO (recette du 037) |
 
 ### Écarts à régler avant l'envoi à Google
-- **E1, LiveKit (nouveau).** La page dit que LiveKit reçoit « l'image et le son […] et sa durée ». LiveKit garde aussi des mesures de connexion, dont une partie pour ses propres besoins [L2]. Proposition : le PO complète `recipients.livekit.data` ; l'architecte confirme la réponse « partagée ».
+- **E1, LiveKit.** La page dit que LiveKit reçoit « l'image et le son […] et sa durée ». Il reçoit aussi des mesures techniques de la visio (qualité de la connexion, durée), les utilise pour améliorer et protéger son propre service, et les garde 60 jours au plus par défaut ; jamais l'image ni le son. **Décidé le 2026-12-24 (architecte)** : réponse « partagée » confirmée ; le PO complète `privacy.section.recipients.livekit.data` (`fr` et `ar`), à livrer au plus tard avec le 022-z.
 - **E2, Meta.** La page ne cite pas les **codes de connexion** envoyés par WhatsApp. Prévu avec le compte client (027-x). **À vérifier pour le professionnel** : son numéro part chez Meta dès que `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé (040-z, CA4), même si le compte client est fermé.
 - **E3, Resend.** La page ne parle que de l'adresse du professionnel ; celle du client part aussi quand le compte client est ouvert. Prévu au 027-x.
-- **E4, fuseau du client.** Enregistré à chaque réservation, mais aucun écran ni message ne s'en sert (décision 25). Google et la fiche (« seulement ce qu'il faut ») demandent de ne garder que l'utile. Question à l'architecte : cesser de l'enregistrer ?
+- **E4, fuseau du client.** Enregistré à chaque réservation, mais aucun écran ni message ne s'en sert (décision 25). **Décidé le 2026-12-24 (architecte)** : il est retiré par le ticket 058. Jusqu'à sa mise en ligne, la réponse *Other info* ci-dessus reste juste.
 - **E5, page `/suppression-compte`.** Elle dit au client de s'adresser au professionnel. Avec le compte client ouvert, elle doit aussi expliquer la suppression de ce compte. Prévu au 027-x.
 
 Si la version envoyée à Google n'a pas encore toutes les fonctions, garder ces réponses : elles déclarent plus, jamais moins.
