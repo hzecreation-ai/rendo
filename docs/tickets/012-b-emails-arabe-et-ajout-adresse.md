@@ -1,6 +1,6 @@
 # Ticket 012-b — E-mails lisibles en arabe et texte propre à l'ajout d'adresse
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : 012
