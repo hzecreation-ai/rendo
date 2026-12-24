@@ -127,6 +127,35 @@ describe("vrai client WhatsApp (Cloud API de Meta), sans réseau", () => {
     });
   });
 
+  // Ticket 027-y, CA4 : modèle « authentification », bouton « Copier le code » ; Meta attend le même code deux fois.
+  it.each(["fr", "ar"] as const)(
+    "corps de code_connexion (%s) : code dans le corps, puis bouton",
+    (language) => {
+      expect(
+        buildTemplateRequestBody({
+          to: "+212612345678",
+          templateName: "code_connexion",
+          language,
+          bodyVariables: ["048213"],
+          urlButton: { index: 0, value: "048213" },
+        }),
+      ).toEqual({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: "+212612345678",
+        type: "template",
+        template: {
+          name: "code_connexion",
+          language: { code: language },
+          components: [
+            { type: "body", parameters: [{ type: "text", text: "048213" }] },
+            { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: "048213" }] },
+          ],
+        },
+      });
+    },
+  );
+
   it("corps : modèle sans variable ni bouton, pas de composants", () => {
     const body = buildTemplateRequestBody({ ...reminder, bodyVariables: [], urlButton: undefined });
     expect(body.template).toEqual({ name: "rappel_visio", language: { code: "fr" } });

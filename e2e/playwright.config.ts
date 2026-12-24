@@ -127,6 +127,8 @@ const serverEnvironment = {
   VAPID_PUBLIC_KEY: vapidKeys.publicKey,
   VAPID_PRIVATE_KEY: vapidKeys.privateKey,
   FAKE_PUSH_OUTBOX_DIR: pushOutboxDirectory,
+  // Ticket 027-y : le site choisit son client WhatsApp par ce réglage ; toujours le faux ici, quoi que dise `.env.local`.
+  WHATSAPP_MODE: "fake",
   FAKE_WHATSAPP_OUTBOX_DIR: whatsAppOutboxDirectory,
   WHATSAPP_APP_SECRET: whatsAppAppSecret,
   // Plafond général des codes WhatsApp (ticket 027-a) : compteur commun à toute la base des tests, qui garde ses
