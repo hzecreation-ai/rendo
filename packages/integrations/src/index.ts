@@ -54,6 +54,17 @@ export {
   type WhatsAppClientConfig,
   type WhatsAppMode,
 } from "./whatsapp/create-whatsapp-client";
+// Ticket 021-y : dépôt et état des modèles chez Meta (commandes `wa:*` de `apps/jobs`, lancées à la main).
+export {
+  MessageTemplatesApi,
+  WhatsAppAdminError,
+  sendHelloWorld,
+  type CreatedMessageTemplate,
+  type MessageTemplateDefinition,
+  type MessageTemplateState,
+  type WhatsAppAdminConnection,
+  type WhatsAppAdminErrorKind,
+} from "./whatsapp/message-templates-api";
 export {
   WHATSAPP_SIGNATURE_HEADER,
   isValidWhatsAppSignature,
