@@ -1900,20 +1900,22 @@ Contre-épreuves (revue + QA, 24/12/2026) : 12 modifications du code ou des vale
 
 Non couvert : gros envoi et variables réelles chez l'hébergeur ; même clé d'empreinte pour tous les écrans (lecture seulement).
 
-### 7.73 Fuseau horaire du client plus demandé ni gardé (ticket 058, première PR) — décision 25 ; ADR 006 ; loi 09-08
+### 7.73 Fuseau horaire du client plus demandé ni gardé, colonne effacée (ticket 058, deux PR) — décision 25 ; ADR 006 ; loi 09-08
 Commandes : `pnpm --filter @rdv/web test booking privacy` ; `pnpm --filter @rdv/db test booking` ; `pnpm --filter @rdv/jobs test send-due-reminders` ; e2e `reserver-sans-compte confidentialite compte-client-google proposition-compte-client supprimer-un-client` ; captures : `captures-058` avec `CAPTURES_DIR`.
 
 | Id | Cas | Attendu | Test |
 |---|---|---|---|
-| T058-01 | ancien champ caché encore envoyé (CA1) | C2 n'a plus le champ ; ajouté à la main avec « Europe/Paris » et envoyé : réservation acceptée, colonne vide | `reserver-sans-compte.spec.ts` |
-| T058-02 | navigateur réglé sur Paris (CA1) | C2 et C3 : même jour et 9 h, heure du Maroc ; instant enregistré 09:00 UTC ; colonne vide | `reserver-sans-compte.spec.ts` |
-| T058-03 | réservation enregistrée (CA2) | colonne vide, lue en SQL (à retirer avec la colonne, seconde PR) | `booking.int.test.ts` |
-| T058-04 | schéma et migrations (CA3) | champ `@ignore` : « No difference detected », code 0 | étape de la CI « Migrations conformes au schéma Prisma » (contre-épreuve : champ retiré du schéma → colonne signalée, échec) |
+| T058-01 | ancien champ caché encore envoyé (CA1) | C2 n'a plus le champ ; ajouté à la main avec « Europe/Paris » et envoyé : réservation acceptée, champ ignoré | `reserver-sans-compte.spec.ts` |
+| T058-02 | navigateur réglé sur Paris (CA1) | C2 et C3 : même jour et 9 h, heure du Maroc ; instant enregistré 09:00 UTC | `reserver-sans-compte.spec.ts` |
+| T058-03 | réservation enregistrée (CA2) | colonne vide, lue en SQL | test retiré avec la colonne (seconde PR) |
+| T058-04 | schéma et migrations (CA3) | champ `@ignore` (première PR), puis champ retiré et migration `20261224160000_drop_client_time_zone` (seconde PR, CA5) : « No difference detected », code 0 | étape de la CI « Migrations conformes au schéma Prisma » (contre-épreuve : champ retiré du schéma → colonne signalée, échec) |
 | T058-05 | heure d'un rappel | heure du Maroc, « (heure du Maroc, GMT) » | `send-due-reminders.int.test.ts` |
 | T058-06 | « Confidentialité », fr et ar (CA4) | quatre données du client, numérotées sans trou ; aucun mot sur le fuseau ; nouvelle date avec et sans compte client | `privacy-texts.test.ts`, `confidentialite.spec.ts`, `compte-client-google.spec.ts`, `proposition-compte-client.spec.ts` |
 | T058-07 | scripts lents (BUG-010) | `data-hydrated` absent puis présent ; réservation enregistrée | `reserver-sans-compte.spec.ts` |
+| T058-08 | effacement de la colonne sur une base remplie (CA6) | base jetable, 7 premières migrations, démonstration et 1 200 rendez-vous de plus (900 avec un fuseau) ; après la migration, mêmes nombres de lignes et mêmes empreintes MD5 pour les 15 tables, hors `clientTimeZone` ; schéma : seule cette colonne disparaît | essai à la main, seconde PR |
+| T058-09 | version en ligne pendant le déploiement | client Prisma de la première PR sur une base sans la colonne : tous les tests d'intégration de `packages/db` passent, sauf T058-03 qui la lisait exprès | essai à la main, seconde PR |
 
-Non couvert : réservation d'essai en recette, avant la seconde PR ; effacement de la colonne (seconde PR).
+Non couvert : migration sur la base de la recette (à constater au déploiement).
 
 ### 7.72 Plan Render de production (ticket 028-b) — architecture 5.4, 12.2 ; ADR 002
 Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.test.ts`. Contre-épreuve : 20 modifications du plan ou des gardes, une par une, font chacune échouer le test (2026-12-24).
@@ -1948,6 +1950,25 @@ Commandes : `docs/play-store/visuels/LISEZMOI.md`, partie 0. Hors suite : la spe
 Contre-épreuve : l'icône copiée à la place d'une capture fait échouer T026b-01 sur ce fichier.
 
 Non couvert : ce que montrent les images (regardées une à une avant d'être versionnées).
+
+### 7.80 Ponctuation après un mot latin en arabe (BUG-034), numéro d'un seul tenant sur C3 (BUG-035) — `principes.md` partie 5 ; tickets 015, 024, 037
+Commandes : `pnpm --filter @rdv/web test isolated-latin` ; e2e `ponctuation-arabe` et `reserver-sans-compte -g "BUG-035"` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-bug034` et `captures-bug035` avec `CAPTURES_DIR`.
+
+Mesure commune : `support/text-direction.ts`. La position de chaque signe est lue à l'écran, caractère par caractère (`Range`), et comparée à celle du caractère latin ou du chiffre qui le précède, même si le signe est dans un autre élément. Le sens attendu est celui du `lang` le plus proche. Chaque écran est mesuré à 320 px, police normale puis à 200 %.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B034-01 | règle d'isolation (CA1 à CA4) | point final hors du `<bdi>` ; « cndp.ma », « iOS 16.4 », « iPhone 16 » et « Exemple SARL » d'un seul tenant ; texte lu inchangé ; français tel quel | `isolated-latin.test.tsx` (rouge avant correction) |
+| B034-02 | « Confidentialité », fr et ar (CA5) | « … Rendo. » (deux fois) et « … cndp.ma. » : point à gauche du mot en arabe, à droite en français ; avec le compte client, « … Google. » | e2e, 4 projets de chacun des deux serveurs (rouge en arabe avant correction) |
+| B034-03 | « Notifications », fr et ar | navigateur sans notifications : « … Rendo. », « … Safari. » ; iPhone bloqué : « … iPhone. » | e2e, 4 projets (rouge en arabe avant correction) |
+| B034-04 | autres écrans en arabe | présentation, suppression du compte, P1, C1, C2, C4, agenda, rendez-vous, clients, lien, créneaux, réglages, compte, thème : aucun signe du mauvais côté | e2e, 4 projets (déjà vrai avant correction) |
+| B035-01 | C3, numéro marocain puis étranger, deux rappels puis un seul, fr et ar (CA1, CA2) | une seule ligne à 1280, 360 et 320 px (`lineCountOf`) ; arabe en « Encre », où le numéro se coupait à 1280 px | `reserver-sans-compte.spec.ts`, 4 projets (rouge avant correction) |
+| B035-02 | mêmes cas, point qui suit (CA3, CA5) | sur la ligne du numéro et du bon côté ; phrase lue inchangée | mêmes tests |
+| B035-03 | 320 px à 200 % (CA4) | ni débordement ni défilement ; numéro coupé seulement s'il est plus large que la ligne | mêmes tests, `layoutProblems` |
+
+Contre-épreuve (revue + QA) : ancienne règle d'isolation remise → B034-01 à 03 échouent en arabe ; bloc `inline-block` retiré → B035-01 échoue.
+
+Mesurés une fois par la revue + QA, sans test permanent : C6, C7 vide, visio et page hors ligne en arabe (rien du mauvais côté) ; C3 dans les trois thèmes, à 320, 375 et 1280 px. Non couvert : appareil réel ; e-mails en arabe (BUG-048).
 
 ### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
 
