@@ -41,6 +41,7 @@ describe("attachProvenEmail, premier temps : envoyer le code", () => {
     expect(rateLimitCalls).toEqual([
       { rule: "pro-login-send-ip", subject: IP },
       { rule: "pro-login-send-email", subject: "amine.chraibi@example.com" },
+      { rule: "pro-login-send-email-day", subject: "amine.chraibi@example.com" },
     ]);
   });
 
@@ -81,19 +82,25 @@ describe("attachProvenEmail, premier temps : envoyer le code", () => {
     expect(services.isEmailTakenByAnother).not.toHaveBeenCalled();
   });
 
-  it("trop de demandes pour cette adresse : RATE_LIMITED, aucun code", async () => {
-    const { services } = fakeServices({
-      consumeRateLimit: vi.fn(async (rule: RateLimitRule) => ({
-        isAllowed: rule.name !== "pro-login-send-email",
-        retryAfterMs: 0,
-      })),
-    });
-    expect(await attachProvenEmail(send("a@example.com"), services)).toEqual({
-      ok: false,
-      error: "RATE_LIMITED",
-    });
-    expect(services.issueCode).not.toHaveBeenCalled();
-  });
+  it.each([
+    ["quart d'heure", "pro-login-send-email"],
+    ["jour (BUG-041)", "pro-login-send-email-day"],
+  ])(
+    "trop de demandes pour cette adresse, par %s : RATE_LIMITED, aucun code",
+    async (_label, blockedRule) => {
+      const { services } = fakeServices({
+        consumeRateLimit: vi.fn(async (rule: RateLimitRule) => ({
+          isAllowed: rule.name !== blockedRule,
+          retryAfterMs: 0,
+        })),
+      });
+      expect(await attachProvenEmail(send("a@example.com"), services)).toEqual({
+        ok: false,
+        error: "RATE_LIMITED",
+      });
+      expect(services.issueCode).not.toHaveBeenCalled();
+    },
+  );
 
   it("adresse prise entre le contrôle et la création du code (Better Auth n'en crée pas) : EMAIL_TAKEN", async () => {
     const { services } = fakeServices({ issueCode: vi.fn(async () => null) });

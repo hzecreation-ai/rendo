@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { JOBS, runJob } from "./index";
 import {
   MissingEnvironmentVariableError,
+  MissingProductionMarkerError,
   ProductionJobConfigError,
   assertJobEnvironment,
 } from "./job-environment";
@@ -134,6 +135,43 @@ describe("garde de production de la tâche planifiée (SEARCH_INDEXING=1)", () =
   it("sans le marqueur, WhatsApp en faux ne bloque rien", () => {
     const staging = { ...production, SEARCH_INDEXING: undefined, WHATSAPP_MODE: "fake" };
     expect(catchError("scheduled", staging)).toBeNull();
+  });
+
+  // BUG-042 : même second contrôle que le site, pour la branche servie par Render.
+  it("Render sert la branche main sans le marqueur : refus qui ne nomme que lui", () => {
+    for (const marker of [undefined, "", "0", "true"]) {
+      const environment = {
+        ...production,
+        SEARCH_INDEXING: marker,
+        RENDER: "true",
+        RENDER_GIT_BRANCH: "main",
+      };
+      for (const jobName of ["scheduled", "send-reminders"]) {
+        const error = catchError(jobName, environment);
+        expect(error).toBeInstanceOf(MissingProductionMarkerError);
+        const { message } = error as Error;
+        expect(message).toContain("SEARCH_INDEXING");
+        expect(message).not.toMatch(/VALEUR-|WHATSAPP|VIDEO_VISIBLE|BETTER_AUTH/);
+      }
+    }
+    expect(catchError("scheduled", { RENDER: "true", RENDER_GIT_BRANCH: "main" })).toBeInstanceOf(
+      MissingProductionMarkerError,
+    );
+  });
+
+  it.each([
+    [
+      "production complète sur Render, branche main",
+      { ...production, RENDER: "true", RENDER_GIT_BRANCH: "main" },
+    ],
+    [
+      "recette sur Render, branche develop",
+      { BETTER_AUTH_SECRET: "VALEUR-auth", RENDER: "true", RENDER_GIT_BRANCH: "develop" },
+    ],
+    ["poste local", { BETTER_AUTH_SECRET: "VALEUR-auth" }],
+    ["CI lancée sur main", { BETTER_AUTH_SECRET: "VALEUR-auth", CI: "true", GITHUB_REF_NAME: "main" }],
+  ])("%s : la tâche démarre", (_label, environment) => {
+    expect(catchError("scheduled", environment)).toBeNull();
   });
 
   it("runJob('scheduled') en production mal réglée : refus avant tout travail", async () => {

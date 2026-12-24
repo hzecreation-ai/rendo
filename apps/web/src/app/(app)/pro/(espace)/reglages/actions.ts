@@ -4,8 +4,9 @@ import { forProfessional, getDb } from "@rdv/db";
 import { LOCALE_COOKIE } from "@rdv/i18n";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { resolveBaseURL } from "../../../../../auth/auth";
 import { PRO_SETTINGS_AFTER_LANGUAGE_PATH } from "../../../../../auth/paths";
-import { LOCALE_COOKIE_OPTIONS } from "../../../../../i18n/locale-cookie";
+import { localeCookieOptions } from "../../../../../i18n/locale-cookie";
 import { readLanguageChoice, runLanguageSwitch } from "../../../../../pro-settings/settings-flow";
 import { requireReadyPro } from "../../../../../server/pro-guard";
 
@@ -29,7 +30,8 @@ export async function switchLanguageAction(
       await forProfessional(getDb(), professional.id).updateProfile({ locale });
     },
     async rememberLocale(locale) {
-      (await cookies()).set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS);
+      const isSecure = resolveBaseURL(process.env).startsWith("https://");
+      (await cookies()).set(LOCALE_COOKIE, locale, localeCookieOptions(isSecure));
     },
     logFailure(error) {
       console.error("Réglages : langue non enregistrée", { name: (error as Error | null)?.name });

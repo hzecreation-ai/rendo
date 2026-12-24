@@ -58,6 +58,15 @@ describe("render.yaml (recette)", () => {
     expect(blueprint).toMatch(/^\s*healthCheckPath: \/api\/health$/m);
   });
 
+  // BUG-042 : avec l'une de ces deux adresses, ou une autre branche, la garde de production pourrait refuser la recette.
+  it("ne règle ni SITE_URL, ni BETTER_AUTH_URL, ni le marqueur de production : la garde laisse la recette démarrer", () => {
+    const keys = lines.flatMap((line) => /^\s*- key: (\S+)/.exec(line)?.[1] ?? []);
+    for (const name of ["SITE_URL", "BETTER_AUTH_URL", "SEARCH_INDEXING"]) expect(keys).not.toContain(name);
+    expect(lines.filter((line) => /^\s*branch:/.test(line)).map((line) => line.trim())).toEqual([
+      "branch: develop",
+    ]);
+  });
+
   it("applique les migrations avant de construire le site (pas de pre-deploy en gratuit)", () => {
     const buildCommand = /^\s*buildCommand: (.+)$/m.exec(blueprint)?.[1] ?? "";
     expect(buildCommand.split(" && ")).toEqual([
