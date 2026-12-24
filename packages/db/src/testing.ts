@@ -94,7 +94,6 @@ export function testAppointmentData(
     endsAt: new Date(startsAt.getTime() + durationMin * 60 * 1000),
     mode: "VIDEO",
     bookedName: "Client test",
-    clientTimeZone: "Africa/Casablanca",
   };
 }
 

@@ -14,7 +14,7 @@ describe("textes de la page « Confidentialité »", () => {
   it.each(["fr", "ar"] as const)("%s : listes numérotées sans trou, de la taille affichée", (locale) => {
     const { section } = MESSAGES[locale].privacy;
     const expected = {
-      "data.client": 5,
+      "data.client": 4,
       "data.pro": 5,
       "data.never": 3,
       purposes: 7,
@@ -75,6 +75,10 @@ describe("textes de la page « Confidentialité »", () => {
       expect(section.data.client.account).toContain("Google");
     },
   );
+
+  it.each(["fr", "ar"] as const)("%s : ticket 058, le fuseau horaire n'est plus cité", (locale) => {
+    expect(JSON.stringify(MESSAGES[locale].privacy)).not.toMatch(/fuseau|المنطقة الزمنية/i);
+  });
 
   it.each(["fr", "ar"] as const)("%s : le lien « cndp.ma » est dans la phrase de la CNDP", (locale) => {
     expect(MESSAGES[locale].privacy.section.rights.cndp).toContain("cndp.ma");

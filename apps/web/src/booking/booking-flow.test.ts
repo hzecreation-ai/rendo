@@ -21,7 +21,6 @@ function request(overrides: Partial<BookingRequest> = {}): BookingRequest {
     startsAt: STARTS_AT,
     mode: "VIDEO",
     bookingKey: KEY,
-    clientTimeZone: "Europe/Paris",
     locale: "ar",
     professionalId: "pro-1",
     ip: "203.0.113.7",
@@ -110,7 +109,7 @@ describe("envoi de C2 (ticket 015)", () => {
     expect(refused.calls.notified).toEqual([]);
   });
 
-  it("réservation enregistrée : nom tapé, E.164, mode et heures de la plage, fuseau, rappels dans la langue du client", async () => {
+  it("réservation enregistrée : nom tapé, E.164, mode et heures de la plage, rappels dans la langue du client", async () => {
     const { services, calls } = fakeServices();
     expect(await runBooking(request(), services)).toEqual({ kind: "booked", appointmentId: "rdv-1" });
     expect(calls.booked).toEqual([
@@ -120,7 +119,6 @@ describe("envoi de C2 (ticket 015)", () => {
         startsAt: STARTS_AT,
         endsAt: new Date("2026-12-16T10:00:00Z"),
         mode: "VIDEO",
-        clientTimeZone: "Europe/Paris",
         bookingKey: KEY,
         reminders: [
           {
@@ -154,14 +152,6 @@ describe("envoi de C2 (ticket 015)", () => {
     const { services, calls } = fakeServices();
     await runBooking(request(), { ...services, now: () => new Date("2026-12-15T20:00:00Z") });
     expect(calls.booked[0]?.reminders.map((reminder) => reminder.status)).toEqual(["SKIPPED", "PLANNED"]);
-  });
-
-  it("fuseau inconnu ou absent (sans JavaScript) : enregistré vide (CA5)", async () => {
-    for (const clientTimeZone of ["", "Pas/UnFuseau", "+01:00", "x".repeat(70)]) {
-      const { services, calls } = fakeServices();
-      await runBooking(request({ clientTimeZone }), services);
-      expect(calls.booked[0]?.clientTimeZone, clientTimeZone).toBeNull();
-    }
   });
 
   it("champs en erreur : saisie renvoyée, rien d'enregistré, seules les limites par IP comptées", async () => {

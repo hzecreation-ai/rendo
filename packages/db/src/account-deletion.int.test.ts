@@ -253,7 +253,6 @@ describe("requestAccountDeletion (ticket 036, CA2, CA3, CA7)", () => {
         startsAt: minutesFromNow(60 * 48),
         endsAt: minutesFromNow(60 * 49),
         mode: "VIDEO",
-        clientTimeZone: null,
         bookingKey: randomUUID(),
         reminders: [],
       }),

@@ -108,7 +108,6 @@ describe("deleteClient (ticket 035)", () => {
       endsAt: at(3),
       mode: "VIDEO",
       bookedName: "Autre",
-      clientTimeZone: null,
     });
     expect(retaken.startsAt).toEqual(at(2));
   });
@@ -181,7 +180,6 @@ describe("deleteClient (ticket 035)", () => {
       startsAt: at(2),
       endsAt: at(3),
       mode: "VIDEO",
-      clientTimeZone: null,
       bookingKey: randomUUID(),
       reminders: [],
     });

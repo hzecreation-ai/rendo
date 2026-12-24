@@ -11,7 +11,6 @@ import {
   checkClientName,
   maskPhoneNumber,
   normalizeClientName,
-  normalizeTimeZone,
   parseClientPhone,
   planReminders,
   selectReminderTemplate,
@@ -56,7 +55,6 @@ export const BOOKING_FIELD_LIMITS = {
   startsAt: 32,
   mode: 16,
   bookingKey: 64,
-  clientTimeZone: 128,
 } as const;
 
 /** Un envoi du formulaire de C2. */
@@ -68,8 +66,6 @@ export interface BookingRequest {
   mode: string;
   /** Clé de réservation tirée au rendu de C2 (champ caché). */
   bookingKey: string;
-  /** Fuseau donné par le navigateur s'il a JavaScript ; gardé seulement s'il est un nom IANA connu. */
-  clientTimeZone: string;
   /** Langue de l'interface du client : celle de ses rappels. */
   locale: Locale;
   /** Professionnel du lien (limite par professionnel). */
@@ -98,7 +94,6 @@ export interface ValidBooking {
   startsAt: Date;
   endsAt: Date;
   mode: AppointmentMode;
-  clientTimeZone: string | null;
   bookingKey: string;
   reminders: NewBookingReminder[];
 }
@@ -249,7 +244,6 @@ export async function runBooking(
       startsAt: slot.startsAt,
       endsAt: slot.endsAt,
       mode: slot.mode,
-      clientTimeZone: normalizeTimeZone(request.clientTimeZone),
       bookingKey,
       reminders: remindersFor(slot.startsAt, slot.mode, request.locale, now),
     });
