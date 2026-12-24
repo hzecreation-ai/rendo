@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectSecurityHeaders } from "./support/page-checks";
 
 // En-têtes de sécurité et console propre (ticket 001, CA7 et CA9). Depuis le ticket 033, `/` est la page de
 // présentation du produit (elle remplace le renvoi vers P1 du ticket 008).
@@ -13,13 +14,7 @@ test.describe("socle du site", () => {
   for (const path of ["/", "/pro/connexion"]) {
     test(`reçoit les en-têtes de sécurité (${path})`, async ({ page }) => {
       const response = await page.goto(path);
-      const headers = response?.headers() ?? {};
-      expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
-      expect(headers["content-security-policy"]).toContain("default-src 'self'");
-      expect(headers["x-content-type-options"]).toBe("nosniff");
-      expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
-      expect(headers["strict-transport-security"]).toBe("max-age=63072000");
-      expect(headers["x-powered-by"]).toBeUndefined();
+      expectSecurityHeaders(response?.headers() ?? {});
     });
   }
 

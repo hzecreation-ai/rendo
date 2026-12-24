@@ -1,7 +1,9 @@
 import { randomInt, randomUUID } from "node:crypto";
+import { inspect } from "node:util";
 import { type DbClient, createDbClient } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender } from "@rdv/integrations";
+import { betterAuth } from "better-auth";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { attachProvenEmail } from "./attach-proven-email";
 import { createAttachProvenEmailServices } from "./attach-proven-email-services";
@@ -843,5 +845,192 @@ describe("BUG-026 : retour de Google sans ligne d'état, écran de départ tiré
       new Headers([["set-cookie", "rdv_google_origin=; Path=/api/auth/callback/google; Max-Age=0"]]),
     );
     expect(jar.valueOf(GOOGLE_ORIGIN_COOKIE)).toBeUndefined();
+  });
+});
+
+/** Tout ce qui part dans la console pendant `run`, objets d'erreur dépliés. */
+async function journalDuring(run: () => Promise<void>): Promise<string> {
+  const lines: string[] = [];
+  for (const method of ["log", "info", "warn", "error", "debug"] as const) {
+    vi.spyOn(console, method).mockImplementation((...values: unknown[]) => {
+      lines.push(
+        values.map((value) => (typeof value === "string" ? value : inspect(value, { depth: 10 }))).join(" "),
+      );
+    });
+  }
+  await run();
+  return lines.join("\n");
+}
+
+// Ticket 029-d, CA4 : Better Auth écrit lui-même l'erreur de la base au journal. Panne simulée au moment où l'adresse,
+// le nom et les jetons de Google sont en main : la base refuse l'écriture (disque plein, code PostgreSQL 53100).
+describe("journal pendant une panne de la base au retour de Google (ticket 029-d)", () => {
+  /** `journalDuring` pendant que la base refuse d'écrire dans `table` (disque plein). */
+  async function journalWhileRefusing(table: "User" | "Account", run: () => Promise<void>): Promise<string> {
+    await db.$executeRawUnsafe(
+      "CREATE OR REPLACE FUNCTION test_disk_full() RETURNS trigger LANGUAGE plpgsql AS " +
+        "$$ BEGIN RAISE EXCEPTION 'could not extend file' USING ERRCODE = '53100'; END $$",
+    );
+    await db.$executeRawUnsafe(
+      `CREATE TRIGGER test_disk_full BEFORE INSERT ON "${table}" FOR EACH ROW EXECUTE FUNCTION test_disk_full()`,
+    );
+    try {
+      return await journalDuring(run);
+    } finally {
+      await db.$executeRawUnsafe(`DROP TRIGGER test_disk_full ON "${table}"`);
+    }
+  }
+
+  it("compte à créer : échec au journal, sans adresse, nom ni jeton ; aucun compte", async () => {
+    const email = uniqueEmail();
+    const journal = await journalWhileRefusing("User", async () => {
+      const result = await continueWithGoogle({ email, name: "Nom Secret" });
+      expect(failureOf(result.location).path).toBe("/pro/connexion");
+      expect(result.sessionCookie).not.toContain("session_token=");
+    });
+    expect(journal).toContain("53100");
+    for (const secret of [email, "Nom Secret", "fake-access-token", "fake-refresh-token", "eyJ"]) {
+      expect(journal).not.toContain(secret);
+    }
+    expect(await userCount(email)).toBe(0);
+  });
+
+  it("compte à relier : échec au journal, sans adresse ni numéro ; rien de relié", async () => {
+    const { userId, phone, email } = await accountWithPhoneThenEmail();
+    const journal = await journalWhileRefusing("Account", async () => {
+      const result = await continueWithGoogle({ email });
+      expect(failureOf(result.location).path).toBe("/pro/connexion");
+    });
+    expect(journal).toContain("53100");
+    for (const secret of [email, phone, phone.slice(4), "fake-access-token", "eyJ"]) {
+      expect(journal).not.toContain(secret);
+    }
+    expect(await db.account.count({ where: { userId, providerId: "google" } })).toBe(0);
+  });
+});
+
+// BUG-043 : même exigence quand c'est une contrainte de la base qui refuse la ligne. Contrainte de test posée sur la
+// base jetable, que toute nouvelle ligne enfreint.
+describe("journal quand une contrainte de la base refuse la ligne au retour de Google (BUG-043)", () => {
+  async function journalWhileConstraintFails(
+    table: "User" | "Account" | "Session",
+    run: () => Promise<void>,
+  ): Promise<string> {
+    await db.$executeRawUnsafe(
+      `ALTER TABLE "${table}" ADD CONSTRAINT "test_refused_row" CHECK (false) NOT VALID`,
+    );
+    try {
+      return await journalDuring(run);
+    } finally {
+      await db.$executeRawUnsafe(`ALTER TABLE "${table}" DROP CONSTRAINT "test_refused_row"`);
+    }
+  }
+
+  function expectSafeJournal(journal: string, event: string, secrets: string[]) {
+    // Diagnostic : l'étape, le type d'erreur et le code PostgreSQL (contrainte de contrôle refusée).
+    expect(journal).toContain(event);
+    expect(journal).toMatch(/name: '\w*Error'/);
+    expect(journal).toContain("23514");
+    for (const secret of [...secrets, "Failing row", "fake-access-token", "fake-refresh-token", "eyJ"]) {
+      expect(journal).not.toContain(secret);
+    }
+  }
+
+  it("compte à créer : étape et codes au journal, ni adresse ni nom", async () => {
+    const email = uniqueEmail();
+    const journal = await journalWhileConstraintFails("User", async () => {
+      const result = await continueWithGoogle({ email, name: "Nom Secret" });
+      expect(failureOf(result.location).path).toBe("/pro/connexion");
+    });
+    expectSafeJournal(journal, "Unable to create OAuth user", [email, "Nom Secret"]);
+    expect(await userCount(email)).toBe(0);
+  });
+
+  it("compte à relier : étape et codes au journal, ni adresse, ni numéro, ni identifiant Google", async () => {
+    const { userId, phone, email } = await accountWithPhoneThenEmail();
+    const sub = `google-${randomUUID()}`;
+    const journal = await journalWhileConstraintFails("Account", async () => {
+      const result = await continueWithGoogle({ email, sub });
+      expect(failureOf(result.location).path).toBe("/pro/connexion");
+    });
+    expectSafeJournal(journal, "Unable to link account", [email, phone, phone.slice(4), sub, userId]);
+  });
+
+  it("session à ouvrir : erreur que Better Auth ne rattrape pas ; codes au journal, rien de la ligne ; réponse 500", async () => {
+    const email = uniqueEmail();
+    const profile = { email, sub: `google-${randomUUID()}`, name: "Nom Secret" };
+    await continueWithGoogle(profile);
+    const { id: userId } = await db.user.findUniqueOrThrow({ where: { email } });
+    const journal = await journalWhileConstraintFails("Session", async () => {
+      const result = await continueWithGoogle(profile);
+      expect(result.status).toBe(500);
+      expect(result.sessionCookie).not.toContain("session_token=");
+    });
+    expectSafeJournal(journal, "erreur non rattrapée", [email, "Nom Secret", userId]);
+  });
+});
+
+// BUG-043 : `onAPIError.throw` et l'enveloppe du `handler` ne changent que le journal. Chaque réponse est comparée à
+// celle d'un Better Auth réglé pareil, sans l'un ni l'autre.
+describe("réponses inchangées par le journal sûr (BUG-043)", () => {
+  const post = (path: string, body: unknown) =>
+    new Request(`${BASE_URL}/api/auth${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: BASE_URL },
+      body: JSON.stringify(body),
+    });
+  const callback = (query: string) => new Request(`${BASE_URL}/api/auth/callback/google?${query}`);
+
+  it.each<[string, number, () => Request]>([
+    ["route inconnue", 404, () => new Request(`${BASE_URL}/api/auth/inconnue`)],
+    ["corps invalide", 400, () => post("/sign-in/email-otp", {})],
+    ["code faux", 400, () => post("/sign-in/email-otp", { email: "x@example.com", otp: "000000" })],
+    ["sans session", 401, () => post("/update-user", { name: "x" })],
+    ["refus de Google sans état", 302, () => callback("error=access_denied")],
+    ["état inconnu", 302, () => callback("code=x&state=inconnu")],
+  ])("%s : %i, même corps et même adresse", async (_, status, request) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { throw: throws, ...plainOnAPIError } = auth.options.onAPIError;
+    expect(throws).toBe(true);
+    const plain = betterAuth({ ...auth.options, onAPIError: plainOnAPIError });
+    const [ours, theirs] = [await auth.handler(request()), await plain.handler(request())];
+    expect(ours.status).toBe(status);
+    expect(theirs.status).toBe(status);
+    expect(ours.headers.get("location")).toBe(theirs.headers.get("location"));
+    expect(ours.headers.get("content-type")).toBe(theirs.headers.get("content-type"));
+    expect(await ours.text()).toBe(await theirs.text());
+  });
+
+  it("compte en cours de suppression : même refus 403, sans session", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const professional = await createTestProfessional(db);
+    await db.professional.update({
+      where: { id: professional.id },
+      data: { deletionRequestedAt: new Date() },
+    });
+    const { email } = await db.user.update({
+      where: { id: professional.userId },
+      data: { emailVerified: true },
+    });
+    const plainOnAPIError = { errorURL: auth.options.onAPIError.errorURL };
+    const plain = betterAuth({ ...auth.options, onAPIError: plainOnAPIError });
+    const bodies: string[] = [];
+    for (const handler of [auth.handler, plain.handler]) {
+      const otp = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+      const response = await handler(post("/sign-in/email-otp", { email, otp }));
+      expect(response.status).toBe(403);
+      expect(cookiesOf(response.headers)).not.toContain("session_token=");
+      bodies.push(await response.text());
+    }
+    expect(bodies[0]).toContain(DELETION_IN_PROGRESS_CODE);
+    expect(bodies[0]).toBe(bodies[1]);
+  });
+
+  it("l'objet rendu garde tout ce que Better Auth expose", () => {
+    const plain = betterAuth(auth.options);
+    expect(Object.keys(auth).sort()).toEqual(Object.keys(plain).sort());
+    expect(Object.keys(auth.api).sort()).toEqual(Object.keys(plain.api).sort());
+    expect(auth.fetch).toBe(auth.handler);
   });
 });

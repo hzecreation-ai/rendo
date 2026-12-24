@@ -8,6 +8,7 @@ import {
   readJson,
   runSql,
 } from "./helpers/database";
+import { captureAction } from "./helpers/action-replay";
 import {
   LOGIN_PATH,
   blockingAxeViolations,
@@ -299,6 +300,23 @@ test.describe("règles de la suppression", () => {
     await expect(page).toHaveURL(/\/pro\/compte-supprime$/);
     expect(professionalState(slug).deletionRequestedAt).not.toBeNull();
     await noJs.close();
+  });
+
+  test("envoi rejoué sans session : aucune demande enregistrée ; le vrai envoi passe (ticket 029-d)", async ({
+    page,
+  }) => {
+    const { slug } = await openAccount(page, { withAppointments: true });
+    await openConfirm(page);
+    const action = await captureAction(page, ACCOUNT_PATH, () =>
+      page.getByRole("button", { name: TEXT.fr.yes, exact: true }).click(),
+    );
+
+    expect(await action.replayAs(null)).toContain("/pro/connexion");
+    expect(professionalState(slug)).toEqual({ deletionRequestedAt: null, active: 3, cancelled: 0 });
+
+    await action.replayAs(page.context());
+    expect(professionalState(slug)).toMatchObject({ active: 1, cancelled: 2 });
+    expect(professionalState(slug).deletionRequestedAt).not.toBeNull();
   });
 
   test("hors ligne : rien ne part, erreur affichée ; de retour en ligne, un seul effet", async ({
