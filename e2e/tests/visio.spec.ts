@@ -152,11 +152,7 @@ test.describe("écran C5 : entrée et salle @video-on", () => {
   }) => {
     const token = prepareClientLink();
     const { context, page } = await newClientContext(browser, baseURL, "granted");
-    const response = await page.goto(`/visio/${token}`);
-    // Page à jeton (ticket 029-d) : jamais gardée par un cache, jamais indexée, en-têtes de sécurité.
-    expect(response?.headers()["cache-control"]).toContain("no-store");
-    expectSecurityHeaders(response?.headers() ?? {});
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await page.goto(`/visio/${token}`);
     await expect(page).toHaveTitle(TEXT.fr.pageTitle(PRO_NAME));
     await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title })).toBeVisible();
     await expect(page.getByText(TEXT.fr.oneZone)).toBeVisible();
@@ -316,6 +312,16 @@ test.describe("écran C5 : entrée et salle @video-on", () => {
     const entry = await page.request.post("/api/visio/entree", { data: { appointmentId: theirs } });
     expect(entry.status()).toBe(404);
     expect(await entry.json()).toEqual({ ok: false, reason: "NOT_FOUND" });
+  });
+
+  test("page à jeton : hors de tout cache, non indexée, en-têtes de sécurité (ticket 029-d)", async ({
+    page,
+  }) => {
+    const response = await page.goto(`/visio/${prepareClientLink()}`);
+    await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title })).toBeVisible();
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+    expectSecurityHeaders(response?.headers() ?? {});
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 
   test("sans session : la visio d'un rendez-vous renvoie à P1, rien n'est montré (ticket 029-d)", async ({
