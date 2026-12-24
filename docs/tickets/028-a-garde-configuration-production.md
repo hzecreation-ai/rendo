@@ -186,7 +186,7 @@ Mineur :
 
 ### Petites corrections faites par la QA (commit séparé)
 - `SITE_URL` limitée à `https://rendo.ma` (barre finale tolérée), raison du refus précisée. `docs/deploiement.md` le dit.
-- `docs/tests.md` : R-01 complété, partie 7.62 ajoutée.
+- `docs/tests.md` : R-01 complété, partie 7.65 ajoutée.
 
 ### Tests ajoutés par la QA
 - « SITE_URL en www, même avec BETTER_AUTH_URL identique : refus » ; remplace le cas qui l'acceptait.

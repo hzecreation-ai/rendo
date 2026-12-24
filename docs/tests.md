@@ -1550,7 +1550,7 @@ Correction dans la route de retour (`routeAuthRequest`) : seule l'adresse repèr
 
 Non couvert : vrai compte Google ; « précédent » puis rechargement sur un appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
 
-### 7.62 Gardes de configuration de production et du jeu de démonstration (ticket 028-a) — architecture 5.4, 9, 12.2
+### 7.65 Gardes de configuration de production et du jeu de démonstration (ticket 028-a) — architecture 5.4, 9, 12.2
 Commandes sans base : `pnpm --filter @rdv/web test production-config` ; `pnpm --filter @rdv/jobs test job-environment`. Avec la base (préparation commune du paquet) : `pnpm --filter @rdv/db test seed.test.ts`.
 
 | Id | Cas | Attendu | Test |
