@@ -7,7 +7,13 @@ import {
   readManagedAppointment,
   type TestManagedAppointment,
 } from "./helpers/database";
-import { blockingAxeViolations, enlargeText, layoutProblems, singleThemeOf } from "./support/page-checks";
+import {
+  blockingAxeViolations,
+  enlargeText,
+  expectSecurityHeaders,
+  layoutProblems,
+  singleThemeOf,
+} from "./support/page-checks";
 
 // Ticket 021-e : écran C4 « Votre rendez-vous », ouvert par le lien personnel du rappel (`/rdv/{jeton}`), sans
 // compte (maquette `c4-votre-rendez-vous.md`). Professionnels et rendez-vous créés par les tests.
@@ -101,6 +107,7 @@ test.describe("écran C4 : rendez-vous réservé", () => {
     const response = await page.goto(`/rdv/${token}`);
     expect(response?.status()).toBe(200);
     expect(response?.headers()["cache-control"]).toContain("no-store");
+    expectSecurityHeaders(response?.headers() ?? {});
     await expect(page).toHaveTitle(TEXT.fr.pageTitle(name));
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     expect(await singleThemeOf(page)).toBe("ink");

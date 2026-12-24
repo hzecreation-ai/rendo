@@ -314,11 +314,15 @@ export async function tapReminderButton(
   });
 }
 
-/** Vérifie que le message dit le jour et l'heure du rendez-vous, tels qu'ils sont en base (heure du Maroc = UTC). */
-export function expectMessageMoment(message: ReceivedMessage, appointmentId: string) {
-  const startsAt = new Date(
-    readJson<string>(`SELECT "startsAt" FROM "Appointment" WHERE "id" = '${appointmentId}'`),
-  );
+/**
+ * Vérifie que le message dit le jour et l'heure du rendez-vous (heure du Maroc = UTC) : tels qu'ils sont en base, ou
+ * le début donné quand le rendez-vous n'y est plus.
+ */
+export function expectMessageMoment(message: ReceivedMessage, appointment: string | Date) {
+  const startsAt =
+    appointment instanceof Date
+      ? appointment
+      : new Date(readJson<string>(`SELECT "startsAt" FROM "Appointment" WHERE "id" = '${appointment}'`));
   const language = message.language === "ar" ? "ar-MA-u-nu-latn" : "fr";
   const month = new Intl.DateTimeFormat(language, { month: "long", timeZone: "UTC" }).format(startsAt);
   expect(message.bodyVariables.date).toMatch(

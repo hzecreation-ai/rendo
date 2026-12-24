@@ -323,6 +323,9 @@ export default defineConfig({
         VIDEO_VISIBLE: "true",
         CLIENT_ACCOUNT_VISIBLE: "true",
         PRO_WHATSAPP_LOGIN_VISIBLE: "true",
+        // Réglages interdits en production (`FORBIDDEN_SETTINGS`) : éteints ici aussi, quoi que dise `.env.local`.
+        STAGING_MANAGE_LINK_VISIBLE: "",
+        ENABLE_SAMPLE_PAGES: "",
         ANDROID_CERT_SHA256: ANDROID_TEST_FINGERPRINT,
         // Garde de production jamais activée, quoi que dise `.env.local` : les services sont faux.
         SEARCH_INDEXING: "",

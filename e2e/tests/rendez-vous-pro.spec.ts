@@ -13,6 +13,7 @@ import {
   runSql,
   type TestAppointment,
 } from "./helpers/database";
+import { captureAction } from "./helpers/action-replay";
 import { blockingAxeViolations, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeText, layoutProblems } from "./support/page-checks";
 
@@ -269,6 +270,31 @@ test.describe("écran P6, messages pas encore branchés (REMINDERS_VISIBLE étei
     expect(readAppointment(id).reminders.filter((r) => r.kind === "CANCELLED_BY_PROFESSIONAL")).toHaveLength(
       1,
     );
+  });
+
+  test("envoi rejoué sans session, puis par un autre professionnel : rien n'est annulé ; le vrai envoi passe (ticket 029-d)", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const { id } = await openAppointment(page);
+    await openConfirm(page);
+    const action = await captureAction(page, `/pro/rendez-vous/${id}`, () => ui.yes(page).click());
+
+    expect(await action.replayAs(null)).toContain("/pro/connexion");
+    expect(readAppointment(id).status).toBe("BOOKED");
+
+    const other = await browser.newContext({ baseURL });
+    const otherPage = await other.newPage();
+    await useOwnClientIp(otherPage);
+    const { id: otherId } = await openAppointment(otherPage, { isOpened: false });
+    await action.replayAs(other);
+    expect(readAppointment(id).status).toBe("BOOKED");
+    expect(readAppointment(otherId).status).toBe("BOOKED");
+    await other.close();
+
+    await action.replayAs(page.context());
+    expect(readAppointment(id)).toMatchObject({ status: "CANCELLED", cancelledBy: "PROFESSIONAL" });
   });
 
   test("sans JavaScript : ?annuler ouvre la confirmation, « Oui » annule, « Non » revient", async ({

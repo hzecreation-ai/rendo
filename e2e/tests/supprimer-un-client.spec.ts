@@ -9,6 +9,7 @@ import {
   readJson,
   runSql,
 } from "./helpers/database";
+import { captureAction } from "./helpers/action-replay";
 import { blockingAxeViolations, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeText, layoutProblems } from "./support/page-checks";
 
@@ -350,6 +351,33 @@ test.describe("supprimer un client depuis sa fiche (P8)", () => {
     await expect(page).toHaveURL(/\/pro\/clients(\?supprime=1)?$/);
     await page.goto(`/pro/clients?q=${encodeURIComponent("Youssef")}`);
     await expect(page.locator("#p7-list [data-list-row]")).toHaveCount(0);
+  });
+
+  test("envoi rejoué sans session, puis par un autre professionnel : rien n'est supprimé ; le vrai envoi passe (ticket 029-d)", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const email = await prepare(page);
+    const path = `/pro/clients/${clientIdOf(email, YOUSSEF)}`;
+    await page.goto(path);
+    await openConfirm(page);
+    const action = await captureAction(page, path, () => ui.yes(page).click());
+
+    expect(await action.replayAs(null)).toContain("/pro/connexion");
+    expect(storedCounts(email)).toEqual({ clients: 2, appointments: 6 });
+
+    const other = await browser.newContext({ baseURL });
+    const otherPage = await other.newPage();
+    await useOwnClientIp(otherPage);
+    const otherEmail = await prepare(otherPage);
+    await action.replayAs(other);
+    expect(storedCounts(email)).toEqual({ clients: 2, appointments: 6 });
+    expect(storedCounts(otherEmail)).toEqual({ clients: 2, appointments: 6 });
+    await other.close();
+
+    await action.replayAs(page.context());
+    expect(storedCounts(email)).toEqual({ clients: 1, appointments: 2 });
   });
 
   test("ar : textes arabes, de droite à gauche, axe ; message sur P7", async ({ page, baseURL }) => {

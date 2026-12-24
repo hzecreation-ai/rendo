@@ -4,6 +4,7 @@ import {
   appointmentRow,
   book,
   dayIn,
+  expectMessageMoment,
   letTimePass,
   newClientPhone,
   nextMessage,
@@ -141,15 +142,14 @@ for (const [locale, project] of [
       await zone.getByRole("link", { name: t("proAccount", "delete.action"), exact: true }).click();
       const confirm = pro.locator("[data-delete-confirm]");
       await expect(confirm).toContainText(t("proAccount", "deleteConfirm.message"));
-      // Date et heure lues avant l'effacement, pour vérifier le message ensuite.
-      const startsAt = `${day}T09:00`;
       await confirm.getByRole("button", { name: t("proAccount", "deleteConfirm.yes"), exact: true }).click();
       await expect(pro).toHaveURL(/\/pro\/compte-supprime\?messages=1$/);
 
       // La tâche envoie le message d'annulation, puis efface tout.
       const message = await nextMessage(phone, 1);
       expect(message).toMatchObject({ templateName: "annulation_par_le_professionnel", language: locale });
-      expect(message.bodyVariables.date).toContain(String(Number(startsAt.slice(8, 10))));
+      // Le rendez-vous n'est plus en base : le message est comparé à l'heure réservée.
+      expectMessageMoment(message, new Date(`${day}T09:00Z`));
       expect(message.bodyVariables.pro_name).toBe("Nadia Tazi");
       expect(
         readJson<Record<string, number>>(
