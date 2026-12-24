@@ -20,6 +20,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { phoneNumber } from "better-auth/plugins/phone-number";
+import { safeAuthHandler, writeAuthJournal } from "./auth-journal";
 import {
   type GoogleCredentials,
   googleUnknownOriginErrorURL,
@@ -177,7 +178,7 @@ export function createAuth(settings: AuthSettings) {
     BETTER_AUTH_SECRET: settings.secret,
     NODE_ENV: process.env.NODE_ENV,
   });
-  return betterAuth({
+  const auth = betterAuth({
     appName: "Rendo",
     baseURL: settings.baseURL,
     secret: settings.secret,
@@ -196,7 +197,10 @@ export function createAuth(settings: AuthSettings) {
     // Retour de Google qu'on ne sait rattacher à aucun écran (ligne d'état consommée ou effacée) : adresse repère de P1,
     // réécrite par la route de retour en P1 ou C6 d'après le cookie d'origine (BUG-026) ; P1 avec le message d'échec,
     // à défaut, plutôt que la page d'erreur de Better Auth, fermée (route unique du ticket 013).
-    onAPIError: { errorURL: googleUnknownOriginErrorURL(settings.baseURL) },
+    // `throw` : une erreur non rattrapée ressort dans `safeAuthHandler`, au lieu d'être écrite en entier (BUG-043).
+    onAPIError: { errorURL: googleUnknownOriginErrorURL(settings.baseURL), throw: true },
+    // Jamais l'objet d'erreur ni un message libre au journal : type et codes seulement (BUG-043).
+    logger: { log: writeAuthJournal },
     session: { expiresIn: SESSION_EXPIRES_IN_S, updateAge: SESSION_UPDATE_AGE_S },
     // Limitation de débit de Better Auth coupée : la nôtre (base de données, par adresse e-mail et par adresse
     // IP) est appliquée par les actions de P1 (ticket 008, CA6).
@@ -313,6 +317,8 @@ export function createAuth(settings: AuthSettings) {
       nextCookies(),
     ],
   });
+  const handler = safeAuthHandler(auth.handler);
+  return { ...auth, handler, fetch: handler };
 }
 
 export type Auth = ReturnType<typeof createAuth>;

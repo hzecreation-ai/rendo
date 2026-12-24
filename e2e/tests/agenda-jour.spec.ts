@@ -14,6 +14,7 @@ import {
   uniqueEmail,
   useOwnClientIp,
 } from "./helpers/pro-login";
+import { expectSecurityHeaders } from "./support/page-checks";
 
 // Ticket 016-a : agenda du professionnel, affichage Jour (écran P5 ; maquette p5-agenda, version 2 ; ADR 008).
 // Depuis le 016-c, l'interrupteur `AGENDA_VIEWS_VISIBLE` est allumé par défaut : ces tests gardent le comportement
@@ -312,12 +313,14 @@ test.describe("agenda, affichage Jour", { tag: "@views-off" }, () => {
     const response = await page.request.get(`/api/pro/agenda?date=${isoDay(1)}`);
     expect(response.status()).toBe(200);
     expect(response.headers()["cache-control"]).toContain("no-store");
+    expectSecurityHeaders(response.headers());
     const body = await response.text();
     expect(body).not.toContain("Client secret de B");
     expect(body).not.toContain("+212");
     // Sans session : refus, jamais de renvoi ni de données.
     const anonymous = await request.get(`/api/pro/agenda?date=${isoDay(1)}`, { maxRedirects: 0 });
     expect(anonymous.status()).toBe(401);
+    expectSecurityHeaders(anonymous.headers());
   });
 
   test("flèches et « Aujourd'hui » sans recharger : adresse, focus, retour du navigateur, rechargement", async ({
