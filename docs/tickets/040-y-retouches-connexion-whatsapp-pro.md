@@ -1,6 +1,6 @@
 # Ticket 040-y — Connexion WhatsApp du professionnel : retouches et tests, interrupteur allumé
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #126
 - **Taille** : S
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
@@ -31,7 +31,7 @@ Anciens CA6, CA7 et CA8 du 040-z, et la partie « tests » de son CA5. La valeur
 - [x] CA3 : sur P2, pour un professionnel entré par WhatsApp, l'aide de l'adresse (`proProfile.emailHint`) porte la même icône « œil barré » (`EyeOffIcon`, `aria-hidden`) que l'aide du numéro. L'aide reste reliée au champ.
 - [x] CA4 : la partie 6 de la maquette `p1-connexion-whatsapp.md` dit que « +212 » est caché au lecteur d'écran, l'étiquette et l'aide `proLogin.phoneHint` suffisant. Documentation seulement.
 - [x] CA5 : tests `@pro-whatsapp-on` pour les trois parcours : P2 (preuve du numéro), P1 (entrée par WhatsApp puis adresse), P9 (changement de numéro) ; compléter les specs existantes, sans les recopier.
-- [ ] CA6 : `pnpm check` et `pnpm test:e2e` verts ; captures validées par le porteur.
+- [x] CA6 : `pnpm check` et `pnpm test:e2e` verts ; captures validées par le porteur.
 
 ## Tests attendus
 Bout en bout de la saisie groupée, y compris l'envoi du numéro groupé au serveur ; contrôle géométrique du dernier élément au-dessus de la barre du bas (`enlargeText`) ; axe sur P2 et le sous-écran ; règles de `docs/tests.md`, partie 1.2.
@@ -109,7 +109,7 @@ Aucune.
 - CA3 : ✅ icône `aria-hidden`, description accessible du champ = l'aide seule ; planches `fr` et `ar`.
 - CA4 : ✅ relu, conforme au code.
 - CA5 : ✅ les trois parcours, dans les specs existantes.
-- CA6 : ⚠️ en attente de la CI et du porteur.
+- CA6 : captures validées par le porteur le 2026-12-24 ; la CI complète est celle de la PR #126.
 
 ### Conditions de vérification
 Trois thèmes, 200 %, 320 et 360 px, ordinateur, `fr` et `ar` : ✅ (tests et planches). Hors ligne, vide, chargement : non touchés par le ticket.
@@ -154,3 +154,5 @@ Aucun texte ne change.
 Captures à valider par le porteur (CA6).
 
 ## PR
+
+PR #126. Captures validées par le porteur le 2026-12-24 (« oui je valide »). Le BUG-033 reste à corriger avant le 040-z.
