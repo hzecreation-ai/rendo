@@ -1,7 +1,8 @@
 import { inspect } from "node:util";
 import { APIError } from "better-auth/api";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { safeAuthHandler, writeAuthJournal } from "./auth-journal";
+import { DELETION_IN_PROGRESS_CODE } from "./auth";
+import { describeAuthError, safeAuthHandler, writeAuthJournal } from "./auth-journal";
 
 // BUG-043 : journal de Better Auth. Les formes d'arguments sont celles de Better Auth 1.7.30.
 
@@ -65,9 +66,27 @@ describe("writeAuthJournal", () => {
       "erreur de Better Auth",
       [
         "INTERNAL_SERVER_ERROR",
-        new APIError("INTERNAL_SERVER_ERROR", { message: SECRET, code: "SOME_CODE" }),
+        new APIError("INTERNAL_SERVER_ERROR", { message: SECRET, code: "FAILED_TO_CREATE_USER" }),
       ],
-      ["APIError", "SOME_CODE"],
+      ["APIError", "FAILED_TO_CREATE_USER", "httpStatus: 500"],
+    ],
+    [
+      "Google refuse l'échange",
+      [
+        "Failed to validate authorization code",
+        { error: "invalid_client", error_description: SECRET, status: 401, statusText: SECRET },
+      ],
+      ["Failed to validate authorization code", "httpStatus: 401", "oauthError: 'invalid_client'"],
+    ],
+    [
+      "refus rangé dans `error`",
+      ["x", Object.assign(new Error(SECRET), { status: 400, error: { error: "invalid_grant" } })],
+      ["httpStatus: 400", "oauthError: 'invalid_grant'"],
+    ],
+    [
+      "motif et statut inconnus",
+      ["x", { error: SECRET, status: 123456 }],
+      ["codes: []", "oauthError: 'non répertorié'"],
     ],
     ["rien", [undefined, null], ["message non répertorié"]],
   ])("%s : aucune donnée au journal, diagnostic gardé", (_, args, expected) => {
@@ -76,6 +95,26 @@ describe("writeAuthJournal", () => {
     expect(journal()).not.toContain(SECRET);
     expect(journal()).not.toContain("123456");
     for (const text of expected) expect(journal()).toContain(text);
+  });
+
+  it.each(["23514", "40P01", "22P02", "P0001", "XX000", "P2002", "ECONNREFUSED", "ERR_JWT_EXPIRED"])(
+    "code reconnu : %s",
+    (code) => {
+      expect(describeAuthError([{ code }]).codes).toEqual([code]);
+    },
+  );
+
+  it.each(["LIBRE", "MOT", "MOT_LIBRE", "ABCDE", "12345", "123456", "P20023", "ERR LIBRE"])(
+    "mot ou nombre inconnu : %s n'est pas écrit",
+    (code) => {
+      expect(describeAuthError([{ code }]).codes).toEqual(["non répertorié"]);
+    },
+  );
+
+  it("le code de Rendo pour une suppression en cours est dans la liste", () => {
+    expect(describeAuthError([{ code: DELETION_IN_PROGRESS_CODE }]).codes).toEqual([
+      DELETION_IN_PROGRESS_CODE,
+    ]);
   });
 
   it("erreur qui se contient elle-même : pas de boucle sans fin", () => {
