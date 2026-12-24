@@ -33,12 +33,12 @@ Autres écrans arabes, lecture de code : pas le même défaut. `offline-page.ts`
 Correction proposée : n'accepter le point qu'**entre** deux caractères latins (« cndp.ma »), jamais à la fin, et garder une seule fonction partagée au lieu de deux copies (par exemple dans `components/ui/`). La copie de « Notifications » accepte aussi un mot qui commence par un chiffre après une espace (« iPhone 16 ») : garder ce cas. Aucun texte à changer.
 
 ## Critères d'acceptation
-- [ ] CA1 : en arabe, « … Rendo. », « … Google. », « … iPhone. » et « … Safari. » : le point est hors du `<bdi>`, juste après lui.
-- [ ] CA2 : un point intérieur reste dans le mot (« cndp.ma ») ; une suite de mots latins, avec ou sans chiffre, reste d'un seul tenant (« iPhone 16 »).
-- [ ] CA3 : le texte lu (`textContent`) est identique à celui des fichiers de traduction ; rien ne change en français.
-- [ ] CA4 : une seule définition de cette règle, employée par les deux écrans.
-- [ ] CA5 : dans le navigateur, sur `/ar/confidentialite`, le point de `section.data.never.2` est affiché à gauche de « Rendo ».
-- [ ] CA6 : `pnpm check` et `pnpm test:e2e` verts ; captures arabes avant/après des deux écrans validées par le porteur.
+- [x] CA1 : en arabe, « … Rendo. », « … Google. », « … iPhone. » et « … Safari. » : le point est hors du `<bdi>`, juste après lui.
+- [x] CA2 : un point intérieur reste dans le mot (« cndp.ma ») ; une suite de mots latins, avec ou sans chiffre, reste d'un seul tenant (« iPhone 16 »).
+- [x] CA3 : le texte lu (`textContent`) est identique à celui des fichiers de traduction ; rien ne change en français.
+- [x] CA4 : une seule définition de cette règle, employée par les deux écrans.
+- [x] CA5 : dans le navigateur, sur `/ar/confidentialite`, le point de `section.data.never.2` est affiché à gauche de « Rendo ».
+- [ ] CA6 : `pnpm check` et `pnpm test:e2e` verts ; captures arabes avant/après des deux écrans validées par le porteur. Captures validées par le porteur le 24/12/2026 (« Oui, je valide »). Suite complète : CI de la PR #139.
 
 Test à écrire d'abord et à voir échouer : test unitaire du CA1 sur une phrase qui finit par « Rendo. ».
 

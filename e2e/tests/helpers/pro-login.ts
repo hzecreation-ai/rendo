@@ -49,6 +49,11 @@ export async function readLoginCode(email: string, previousCode?: string): Promi
   return code;
 }
 
+/** Dernier e-mail envoyé à cette adresse (appeler après `readLoginCode`, qui attend son arrivée). */
+export function readLastEmail(email: string): { subject: string; text: string } {
+  return JSON.parse(readFileSync(outboxFile(email), "utf8")) as { subject: string; text: string };
+}
+
 /** Étape 1 : saisir l'adresse et demander le code. */
 export async function requestCode(page: Page, email: string, sendLabel = "Recevoir un code par e-mail") {
   await page.getByLabel(/Votre adresse e-mail|بريدكم الإلكتروني/).fill(email);
