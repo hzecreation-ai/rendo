@@ -1,6 +1,6 @@
 # Ticket 028-a — Garde de configuration de production et garde du jeu de démonstration
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 028
@@ -50,13 +50,13 @@ Marqueur de production : `SEARCH_INDEXING=1`, le seul du projet (ticket 037). De
 - `.env.example` ; `docs/deploiement.md` (tableau des variables)
 
 ## Critères d'acceptation
-- [ ] CA1 : avec le marqueur, chaque ligne du tableau provoque un refus ; tous les problèmes sont listés d'un coup.
-- [ ] CA2 : les messages ne contiennent que des noms de réglages et une raison courte ; **jamais une valeur** (test avec des valeurs repérables).
-- [ ] CA3 : la garde du site s'applique à la construction et au démarrage. Un réglage que Render ne fournirait qu'au démarrage n'est contrôlé qu'à ce moment ; vérifier dans la documentation Render lesquels, date notée.
-- [ ] CA4 : la tâche planifiée refuse de démarrer (journal et code de sortie 1), comme au BUG-022.
-- [ ] CA5 : sans le marqueur, aucun refus : poste, tests, CI et **réglages actuels de la recette** (`VIDEO_VISIBLE=true`, `LIVEKIT_MODE=real`, lien d'essai du 044, WhatsApp et e-mail en faux) ; un test porte ce cas.
-- [ ] CA6 : `db:seed` : refus avec `RENDER=true` sans `DEMO_DATA=allowed`, avant toute écriture ; accepté avec ; inchangé hors de Render ; `NODE_ENV=production` toujours refusé.
-- [ ] CA7 : `render.yaml` : seul ajout `DEMO_DATA=allowed`. Les deux `plan: free`, la région, `buildCommand` et le bloc `cron` en commentaire ne changent pas ; les tests qui le garantissent restent tels quels.
+- [x] CA1 : avec le marqueur, chaque ligne du tableau provoque un refus ; tous les problèmes sont listés d'un coup.
+- [x] CA2 : les messages ne contiennent que des noms de réglages et une raison courte ; **jamais une valeur** (test avec des valeurs repérables).
+- [x] CA3 : la garde du site s'applique à la construction et au démarrage. Un réglage que Render ne fournirait qu'au démarrage n'est contrôlé qu'à ce moment ; vérifier dans la documentation Render lesquels, date notée.
+- [x] CA4 : la tâche planifiée refuse de démarrer (journal et code de sortie 1), comme au BUG-022.
+- [x] CA5 : sans le marqueur, aucun refus : poste, tests, CI et **réglages actuels de la recette** (`VIDEO_VISIBLE=true`, `LIVEKIT_MODE=real`, lien d'essai du 044, WhatsApp et e-mail en faux) ; un test porte ce cas.
+- [x] CA6 : `db:seed` : refus avec `RENDER=true` sans `DEMO_DATA=allowed`, avant toute écriture ; accepté avec ; inchangé hors de Render ; `NODE_ENV=production` toujours refusé.
+- [x] CA7 : `render.yaml` : seul ajout `DEMO_DATA=allowed`. Les deux `plan: free`, la région, `buildCommand` et le bloc `cron` en commentaire ne changent pas ; les tests qui le garantissent restent tels quels.
 - [ ] CA8 : `pnpm check` et `pnpm test:e2e` verts.
 
 ## Effet de la fusion sur la recette
@@ -105,13 +105,43 @@ Aucune.
 ## Décisions
 - 2026-12-24, architecte : deux gardes et deux PR, pour les raisons ci-dessus. Reprend le garde-fou du CA7 et la décision du 2026-12-15 (`SITE_URL`) du 028.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 24/12/2026)
+Deux branches, deux PR, dans cet ordre :
+1. `feature/028-a-garde-configuration-production` : `DEMO_DATA=allowed` et le test du Blueprint, rien d'autre.
+2. `feature/028-a-2-gardes` (partie de la première) : les gardes, leurs tests, la documentation et cette fiche. **À fusionner seulement après avoir vérifié dans Render que `DEMO_DATA` est présente et la recette en ligne.**
 
 ### Fichiers modifiés
+- Branche 1 : `render.yaml`, `tests/render-blueprint.test.ts`.
+- Branche 2, site : `apps/web/src/server/production-config.ts` et son test (nouveaux) ; `apps/web/next.config.ts` exporte maintenant une fonction, à qui Next.js donne la phase (construction ou démarrage).
+- Branche 2, tâche : `apps/jobs/src/job-environment.ts` et son test, `apps/jobs/src/index.ts` (export de `ProductionJobConfigError`).
+- Branche 2, démonstration : `packages/db/src/seed.ts` (`assertDemoDataAllowed`) et `seed.test.ts` (nouveau).
+- Branche 2, documentation : `docs/deploiement.md`.
+
+**CA3, documentation Render lue le 2026-12-24** (https://render.com/docs/environment-variables) : sauf mention contraire, les variables existent à la construction et au démarrage ; pour Node, seule `NODE_ENV` est notée « runtime only » (ainsi que `WEB_CONCURRENCY` et `RENDER_WEB_CONCURRENCY`, que le projet n'utilise pas). La page ne parle pas explicitement des variables saisies à la main ; la recette lit déjà `DATABASE_URL` pendant sa construction (`db:deploy`). Aucun réglage de la garde n'est donc connu comme absent à la construction ; `BETTER_AUTH_SECRET` et `DATABASE_URL` ne sont contrôlés qu'au démarrage parce que le tableau le demande.
 
 ### Comment tester
+- `pnpm --filter @rdv/web test production-config` ; `pnpm --filter @rdv/jobs test job-environment` ; `pnpm --filter @rdv/db test seed.test.ts` (Docker requis, à cause de la préparation commune du paquet).
+- À la main, dans `apps/web` : `SEARCH_INDEXING=1 PRIVACY_CONTROLLER_NAME=Exemple CONTACT_EMAIL=contact@example.invalid node_modules/.bin/next build` (puis `next start` sur un site construit sans le marqueur) → refus, code 1.
+- À la main, dans `apps/jobs` : `SEARCH_INDEXING=1 WHATSAPP_MODE=fake node scripts/run-job.mjs scheduled` → refus, code 1.
+
+**Vérifié le 24/12/2026** (branche 2) : `format:check`, `lint`, `typecheck`, `build` verts ; tests sans base verts : racine 95, web 1192, tâche 35, domaine 580, i18n 219, intégrations 166, base 45. Refus constatés pour de vrai, code 1 : `next build`, `next start`, tâche planifiée, `seed.mjs` avec `RENDER=true`. Contre-épreuve : 35 règles ou noms retirés un par un, chaque retrait fait échouer un test.
+
+**Non vérifié : Docker était éteint sur le poste.** N'ont pas tourné : les tests d'intégration (`*.int.test.ts`), donc `pnpm check` en entier, et `pnpm test:e2e`. Les tests sans base de `@rdv/db` ont tourné avec une configuration temporaire, hors dépôt, sans la préparation de la base. CA8 reste ouvert. Rien n'a été vérifié chez Render.
 
 ### Points d'attention pour la revue
+- **`.env.example` non modifié** (fichier interdit à l'agent). Lignes à y ajouter :
+  ```
+  # Recette Render seulement (ticket 028-a) : "allowed" autorise db:seed quand RENDER=true. Inutile en local, jamais en production.
+  # DEMO_DATA=allowed
+  # Marqueur de production (tickets 033, 037, 028-a) : "1" active les gardes du site et de la tâche planifiée. Jamais en local ni en recette.
+  # SEARCH_INDEXING=1
+  ```
+  Vérifier d'abord que `SEARCH_INDEXING` n'y est pas déjà. `EMAIL_MODE` et `EMAIL_FROM` : au 012-a.
+- **La garde contrôle les réglages, pas le code qui les lit.** Aujourd'hui `EMAIL_MODE` n'est lu nulle part (012-a) et les codes WhatsApp de connexion passent toujours par le faux (`auth-code-whatsapp-client.ts`, jusqu'au 027-z) : une production « complète » pour la garde enverrait encore ces messages en faux tant que ces tickets ne sont pas faits. Ils sont dans les dépendances du 028.
+- **Pour le 028-b** : `SEARCH_INDEXING=1` doit être posé aussi sur la tâche planifiée, sinon sa garde ne s'active pas. Les listes de réglages sont exportées pour relier les deux.
+- **Choix à confirmer** : `www.rendo.ma` accepté pour `SITE_URL` ; sous-domaine accepté pour `EMAIL_FROM` ; barre finale tolérée, espaces autour d'une adresse refusés (un espace devant `BETTER_AUTH_URL` retirerait « Secure » aux cookies) ; `send-reminders` lancé à la main est contrôlé comme `scheduled`, au-delà de la lettre de la fiche ; pas d'avertissement hors production dans la tâche.
+- La garde du 037 (nom du responsable, contact) lève sa propre erreur avant celle-ci : si les deux échouent, on les voit en deux fois.
+- `next build` peut écrire deux fois un même avertissement (Next.js charge la configuration dans deux processus).
 
 ## Revue + QA (JJ/MM/AAAA)
 

@@ -196,6 +196,8 @@ Onglet **Environment** du service `rendo-recette`.
 | `DATABASE_URL` | fournie par Render (adresse interne de `rendo-recette-db`) | dès la création |
 | `BETTER_AUTH_SECRET` | tirée au hasard par Render à la création (`generateValue`) ; personne n'a à la taper | dès la création |
 | `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED` | réglages publics écrits dans `render.yaml` | dès la création |
+| `DEMO_DATA` | réglage public écrit dans `render.yaml`, **recette seulement** : `allowed` (valeur exacte) = `db:seed` accepte de charger le jeu de démonstration chez Render ; sans elle, il refuse et la construction échoue. **Jamais en production** (le site refuse de démarrer) | ticket 028-a |
+| `SEARCH_INDEXING` | marqueur de **production**, public : `1` (valeur exacte) = référencement permis **et** gardes de production actives (paragraphe ci-dessous). À poser sur le site **et** sur la tâche planifiée. **Jamais en recette** | ticket 028 ; absente en recette |
 | `RESEND_API_KEY` | **saisie par le porteur** | ticket 012 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **saisies par le porteur** | ticket 013 |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | **saisies par le porteur** (numéro de test de Meta en recette) | ticket 021-z |
@@ -218,6 +220,12 @@ Onglet **Environment** du service `rendo-recette`.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
 
 Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses variables n'existe et le site utilise le « faux » de ce service. Pour en ajouter une le moment venu : *Environment* > **« + Add Environment Variable »**, coller le nom exact du tableau, coller la valeur, **« Save, rebuild, and deploy »**. Les valeurs ne s'écrivent jamais dans le dépôt, un ticket, un message ou un journal. (Render ne demande les variables marquées `sync: false` dans `render.yaml` qu'à la création du Blueprint ; celles ajoutées plus tard se saisissent donc toujours dans cet onglet.)
+
+### Garde de configuration de production (ticket 028-a)
+Avec `SEARCH_INDEXING=1`, le site refuse de se construire ou de démarrer, et la tâche planifiée de tourner (code de sortie 1), tant qu'un réglage obligatoire manque ou reste en faux. Le journal liste d'un coup les **noms** des réglages à corriger, jamais leurs valeurs ; chez Render, l'ancienne version reste en ligne.
+- **Site** : liste complète dans `apps/web/src/server/production-config.ts` (tableau de la fiche 028-a). `BETTER_AUTH_SECRET` et `DATABASE_URL` ne sont exigées qu'au démarrage.
+- **Tâche planifiée** : `BETTER_AUTH_SECRET`, `WHATSAPP_MODE=real`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `VIDEO_VISIBLE=true` (`apps/jobs/src/job-environment.ts`).
+- **Ailleurs** (poste, CI, recette) : aucun refus ; un avertissement au journal quand un interrupteur est allumé alors que son service est en faux.
 
 ### Suppression de compte : page publique et engagements du porteur (ticket 036)
 - **Adresse à donner à Google Play** (fiche du Play Store, ticket 026, rubrique « Suppression des données ») : `https://<adresse du site>/suppression-compte` (en arabe : `/ar/suppression-compte`). Elle s'ouvre sans compte et explique comment supprimer son compte.
