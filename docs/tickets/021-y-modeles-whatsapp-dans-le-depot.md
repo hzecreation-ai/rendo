@@ -1,6 +1,6 @@
 # Ticket 021-y — Modèles WhatsApp décrits dans le dépôt, commandes de dépôt et d'état
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
