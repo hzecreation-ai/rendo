@@ -137,7 +137,7 @@ describe("getAuthCodeWhatsAppClient (ticket 027-y)", () => {
   ])("CA3 : mode real sans %s → erreur qui le nomme, sans aucune valeur", (missing, keys) => {
     setSettings({ mode: "real", ...keys });
     const { message: text } = creationError();
-    expect(text).toContain(missing);
+    expect(text).toBe(`WHATSAPP_MODE=real : réglage manquant ou vide : ${missing}.`);
     expect(text).not.toContain(TOKEN);
     expect(text).not.toContain(PHONE_NUMBER_ID);
   });
@@ -154,7 +154,7 @@ describe("getAuthCodeWhatsAppClient (ticket 027-y)", () => {
     (mode) => {
       setSettings({ mode, token: TOKEN, phoneNumberId: PHONE_NUMBER_ID });
       const { message: text } = creationError();
-      expect(text).toMatch(/WHATSAPP_MODE inconnu.*fake, real/);
+      expect(text).toBe("WHATSAPP_MODE inconnu (valeurs possibles : fake, real).");
       expect(text).not.toContain(TOKEN);
     },
   );
@@ -196,6 +196,12 @@ describe("envoi d'un code en mode real (ticket 027-y)", () => {
       expect(text).not.toContain(secret);
   }
 
+  /** Une seule ligne au journal, avec exactement ces détails : tout champ ajouté fait échouer le test. */
+  function expectOnlySendFailureInJournal(details: { kind: string; metaCode: number | undefined }): void {
+    const lines = [...consoleSpies.values()].flatMap((spy) => spy.mock.calls);
+    expect(lines).toStrictEqual([["Code WhatsApp non envoyé.", details]]);
+  }
+
   it("CA4 : le code part dans le corps puis dans le bouton n° 0 ; rien de secret au journal", async () => {
     fetchMock.mockResolvedValue(Response.json({ messages: [{ id: "wamid.ABC" }] }));
     // Comptage en panne après l'envoi : le seul cas où un envoi réussi écrit au journal.
@@ -216,23 +222,28 @@ describe("envoi d'un code en mode real (ticket 027-y)", () => {
   });
 
   it.each([
-    [131026, "noWhatsApp"],
-    [131048, "codesPaused"],
-    [190, "sendFailed"],
-  ])("CA5 : erreur %i de Meta → message existant « %s », rien de secret au journal", async (code, error) => {
-    fetchMock.mockResolvedValue(
-      Response.json(
-        { error: { code, message: `Échec vers ${PHONE}, code ${CODE}, jeton ${TOKEN}` } },
-        { status: 400 },
-      ),
-    );
-    expect(await requestCode()).toMatchObject({ kind: "state", state: { error } });
-    expectNoSecretInJournal();
-  });
+    [131026, "NOT_ON_WHATSAPP", "noWhatsApp"],
+    [131048, "RATE_LIMITED", "codesPaused"],
+    [190, "REJECTED", "sendFailed"],
+  ])(
+    "CA5 : erreur %i de Meta → journal %s et ce code seulement, message existant « %s »",
+    async (code, kind, error) => {
+      fetchMock.mockResolvedValue(
+        Response.json(
+          { error: { code, message: `Échec vers ${PHONE}, code ${CODE}, jeton ${TOKEN}` } },
+          { status: 400 },
+        ),
+      );
+      expect(await requestCode()).toMatchObject({ kind: "state", state: { error } });
+      expectOnlySendFailureInJournal({ kind, metaCode: code });
+      expectNoSecretInJournal();
+    },
+  );
 
   it("CA5 : réseau coupé → « envoi impossible », rien de secret au journal", async () => {
     fetchMock.mockRejectedValue(new TypeError(`fetch failed ${TOKEN} ${PHONE}`));
     expect(await requestCode()).toMatchObject({ kind: "state", state: { error: "sendFailed" } });
+    expectOnlySendFailureInJournal({ kind: "UNAVAILABLE", metaCode: undefined });
     expectNoSecretInJournal();
   });
 

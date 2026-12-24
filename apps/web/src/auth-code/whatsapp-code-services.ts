@@ -1,7 +1,7 @@
 import { type DbClient, recordAuthCodeMessage, recordWhatsAppAuthCodeSent } from "@rdv/db";
 import { WHATSAPP_LOGIN_CODE_TEMPLATE } from "@rdv/domain";
 import type { AppLocale } from "@rdv/i18n";
-import type { WhatsAppClient } from "@rdv/integrations";
+import { type WhatsAppClient, WhatsAppSendError } from "@rdv/integrations";
 import { isAPIError } from "better-auth/api";
 import { type Auth, DELETION_IN_PROGRESS_CODE, issuePhoneLoginCode } from "../auth/auth";
 import { consumeRateLimit } from "../server/rate-limit";
@@ -65,13 +65,23 @@ export function createWhatsAppCodeServices(deps: WhatsAppCodeServiceDependencies
       // Modèle « authentification » de Meta : le code dans le corps et dans le bouton « Copier le code » (S-067),
       // envoyé par le client que choisit `WHATSAPP_MODE` (ticket 027-y). Corps exact testé dans
       // `cloud-api-whatsapp-client.test.ts` ; à confirmer avec l'aperçu de Meta au ticket 027-z.
-      const { messageId } = await deps.whatsApp.sendTemplate({
-        to: phoneE164,
-        templateName: WHATSAPP_LOGIN_CODE_TEMPLATE,
-        language: deps.locale,
-        bodyVariables: [code],
-        urlButton: { index: 0, value: code },
-      });
+      let messageId: string;
+      try {
+        ({ messageId } = await deps.whatsApp.sendTemplate({
+          to: phoneE164,
+          templateName: WHATSAPP_LOGIN_CODE_TEMPLATE,
+          language: deps.locale,
+          bodyVariables: [code],
+          urlButton: { index: 0, value: code },
+        }));
+      } catch (error) {
+        // Ticket 027-y : la cause et le code de Meta seulement ; jamais le code, le numéro, le jeton ni le texte de
+        // l'erreur. L'écran affiche ensuite son message habituel.
+        if (error instanceof WhatsAppSendError) {
+          log("Code WhatsApp non envoyé.", { kind: error.kind, metaCode: error.metaCode });
+        }
+        throw error;
+      }
       const sentAt = now();
       try {
         await recordWhatsAppAuthCodeSent(deps.db, {

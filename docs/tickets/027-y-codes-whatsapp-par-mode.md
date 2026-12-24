@@ -64,6 +64,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-24, architecte : sous-ticket créé au tri `docs/revues/2026-12-24-tri-code-sans-comptes-architecte.md`. La forme de l'envoi suit la documentation Meta des modèles « Copier le code », lue ce jour ; à confirmer par l'aperçu de Meta au 027-z.
+- 2026-12-24, chef de projet, après le rapport du développeur, trois compléments avant la PR : (1) `createWhatsAppClient` nomme seulement la ou les clés réellement manquantes, et signale un `WHATSAPP_MODE` inconnu sans recopier sa valeur (CA3, « jamais une valeur ») ; (2) un envoi de code refusé par Meta écrit au journal `kind` et `metaCode` uniquement ; (3) `docs/deploiement.md` dit l'effet de `WHATSAPP_MODE=real` sur les codes de connexion.
 
 ## Réalisation (développeur, 24/12/2026)
 `getAuthCodeWhatsAppClient()` passe par `createWhatsAppClient`, avec les mêmes trois réglages que la tâche des rappels et les options du faux inchangées (dossier de dépôt, préfixe d'identifiant propre au processus). Le client est toujours créé au premier usage et partagé par le processus ; une erreur de réglage n'est pas gardée.

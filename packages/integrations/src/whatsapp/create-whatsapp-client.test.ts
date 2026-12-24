@@ -34,15 +34,25 @@ describe("choix du client WhatsApp (WHATSAPP_MODE)", () => {
     expect(createWhatsAppClient({ mode: "real", accessToken: "jeton", phoneNumberId: "123" })).toBeInstanceOf(
       CloudApiWhatsAppClient,
     );
-    expect(() => createWhatsAppClient({ mode: "real" })).toThrow(/WHATSAPP_TOKEN/);
-    expect(() => createWhatsAppClient({ mode: "real", accessToken: "jeton" })).toThrow(
-      /WHATSAPP_PHONE_NUMBER_ID/,
+  });
+
+  // Ticket 027-y : l'erreur nomme seulement ce qui manque, et ne recopie aucune valeur.
+  it.each([
+    [{}, "WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID"],
+    [{ accessToken: "", phoneNumberId: "123" }, "WHATSAPP_TOKEN"],
+    [{ accessToken: "jeton" }, "WHATSAPP_PHONE_NUMBER_ID"],
+  ])("en mode real avec %j, l'erreur nomme seulement %s", (keys, missing) => {
+    expect(() => createWhatsAppClient({ mode: "real", ...keys })).toThrow(
+      new Error(`WHATSAPP_MODE=real : réglage manquant ou vide : ${missing}.`),
     );
   });
 
   it("refuse une valeur inconnue plutôt que de deviner", () => {
     expect(readWhatsAppMode(" real ")).toBe("real");
-    expect(() => readWhatsAppMode("REAL")).toThrow(/WHATSAPP_MODE/);
-    expect(() => readWhatsAppMode("vrai")).toThrow(/WHATSAPP_MODE/);
+    for (const value of ["REAL", "vrai", "jeton-colle-par-erreur"]) {
+      expect(() => readWhatsAppMode(value)).toThrow(
+        new Error("WHATSAPP_MODE inconnu (valeurs possibles : fake, real)."),
+      );
+    }
   });
 });
