@@ -90,7 +90,52 @@ Aucune.
 - Complément 2 : la ligne sort pour toute `WhatsAppSendError`, donc aussi pour une panne réseau (`UNAVAILABLE`, sans `metaCode`). Elle est écrite dans le service commun aux cinq appelants. Un numéro sans WhatsApp (131026) y figure aussi, sans le numéro.
 - Complément 3 : `docs/deploiement.md` dit que `real` sur le site envoie vraiment les codes dès qu'un des deux interrupteurs est allumé.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : verte**, sous réserve de la CI de la PR (intégration et bout en bout, CA6), surveillée par le chef de projet. Aucun bloquant ; un défaut important, corrigé dans la passe.
+
+### Suite
+- Passé sur le poste : `format:check`, `lint`, `typecheck`, `build` ; tests sans base : racine 96, domain 580, integrations 171, i18n 219, web 1160, jobs 25, 0 échec.
+- **Non lancé, Docker éteint** : les `*.int.test.ts`, les tests de `@rdv/db` et tous les tests de bout en bout. Ils tournent dans la CI de la PR ; la fusion attend leur résultat.
+
+### Critères d'acceptation
+- CA1 : ⚠️ faux, dossier de dépôt et préfixe vérifiés par les tests unitaires (mode absent, vide, `fake`) ; bout en bout par la CI.
+- CA2 : ✅ test unitaire (vrai client, avec les deux clés posées, un seul par processus).
+- CA3 : ✅ tests unitaires (message exact, aucune valeur) ; lecture : `getAuthCodeWhatsAppClient` n'est appelé que par cinq actions, par aucune page.
+- CA4 : ✅ corps exact testé, fr et ar, et de l'action jusqu'à `fetch`. Conforme à la forme décrite par la fiche ; aperçu réel de Meta au 027-z.
+- CA5 : ✅ une seule ligne, `kind` et `metaCode` ; la cause gardée par une panne réseau n'est écrite nulle part. Le faux masque le numéro et n'écrit pas le code.
+- CA6 : ⚠️ partiel, voir « Suite ».
+
+### Sécurité
+- Interrupteurs éteints : les cinq actions relisent le leur avant de créer le client ; vérifié par lecture et par test, avec `WHATSAPP_MODE=real`.
+- Limites par adresse IP et par numéro, puis plafonds, avant la création du code et l'envoi, dans les deux moteurs (`runWhatsAppCodeStep`, `attachProvenPhone`).
+
+### Conditions de vérification
+- Échec d'envoi : ✅ messages existants. Thème, police, petit écran : sans objet (aucun changement visible).
+
+### Revue de code
+Bloquant : (aucun)
+Important :
+- `e2e/playwright.config.ts` — les serveurs des tests ne fixaient pas `WHATSAPP_MODE`. Sans effet tant que le faux était codé en dur ; avec ce ticket, un `.env.local` réglé sur `real` aurait fait partir de vrais messages pendant les tests de bout en bout. **Corrigé.**
+Mineur :
+- `whatsapp-code-services.ts` : une erreur d'envoi qui n'est pas une `WhatsAppSendError` donne « envoi impossible » sans ligne au journal. Comportement d'avant le ticket, laissé tel quel.
+
+### Petites corrections faites par la QA (commit séparé)
+- `WHATSAPP_MODE: "fake"` dans l'environnement commun des serveurs de test.
+
+### Tests ajoutés par la QA
+- `tests/e2e-fake-whatsapp.test.ts` : le mode est fixé à `fake`, aucun serveur ne le change, tous reprennent l'environnement commun.
+
+### Contre-épreuves
+Toutes annulées, `git diff` vide ensuite.
+- Message de l'erreur ajouté au journal → 4 tests rouges.
+- Refus du plafond ignoré → 1 rouge.
+- Garde `CLIENT_ACCOUNT_VISIBLE` retirée de la connexion du client → 2 rouges (les quatre autres appelants : contre-épreuves du développeur, non refaites).
+- `sub_type` changé en `copy_code` → 1 rouge (web), 3 (integrations).
+- Mode des serveurs de test absent, puis `real` → 1 rouge chaque fois.
+
+### Non vérifié
+- Intégration et bout en bout sur le poste ; envoi réel et acceptation du modèle par Meta (027-z).
 
 ## Recette PO (JJ/MM/AAAA)
 
