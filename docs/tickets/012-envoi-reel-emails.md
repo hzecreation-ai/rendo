@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : aucun
-- **Dépendances** : 005, 008 ; compte Resend ouvert par le porteur et clé saisie par lui dans la recette
+- **Dépendances** : 005, 008, 012-a, 012-b ; compte Resend ouvert par le porteur et clé saisie par lui dans la recette
 - **Besoins** : périmètre point 1 ; architecture parties 8.3 (Resend), 9.2 ; ADR 005
 - **Recette PO** : requise (e-mail reçu : objet, texte, expéditeur)
 - **Branche** : `feature/012-envoi-reel-emails`
@@ -15,12 +15,15 @@
 ## Objectif
 En recette, le code de connexion du professionnel arrive vraiment dans sa boîte e-mail. Le faux reste utilisé en local et en test.
 
+*Depuis le 2026-12-24, le code est dans les sous-tickets 012-a et 012-b, et le pas-à-pas dans le 028-c. Il ne reste ici que ce qui attend le compte Resend.*
+
 ## Critères d'acceptation
-- [ ] CA1 : implémentation Resend de l'interface `EmailSender` (`packages/integrations`), choisie par variable d'environnement ; aucun appel réel en test.
-- [ ] CA2 : e-mail en `fr` ou `ar` selon la langue de l'interface, texte simple lisible sans images, au vouvoiement.
-- [ ] CA3 : délai d'attente et 3 tentatives espacées ; échec → message clair à l'écran (« réessayez »), erreur journalisée sans l'adresse complète.
-- [ ] CA4 : pas-à-pas pour le porteur dans `docs/deploiement.md` (ouvrir le compte, créer la clé, la saisir dans Render) ; aucune clé dans le dépôt.
-- [ ] CA5 : limite notée : sans nom de domaine vérifié, Resend n'envoie qu'à l'adresse du titulaire du compte (à vérifier dans la documentation Resend le jour du ticket, avec la date) ; l'envoi à tous les professionnels vient avec le nom de domaine (ticket 028).
+- CA1 (implémentation Resend, choisie par variable d'environnement) : **déplacé au 012-a**.
+- CA2 (e-mail en `fr` ou `ar`, lisible sans images) : **déplacé au 012-b** ; l'affichage de droite à gauche dans une vraie messagerie se vérifie au CA6.
+- CA3 (délai, 3 tentatives, journal sans adresse complète) : **déplacé au 012-a**.
+- CA4 (pas-à-pas pour le porteur) : **déplacé au 028-c**.
+- [ ] CA5 : limite confirmée à l'essai : sans nom de domaine vérifié, Resend n'envoie qu'à l'adresse du titulaire du compte ; l'envoi à tous les professionnels vient avec le nom de domaine (ticket 028).
+- [ ] CA5 bis : `EMAIL_MODE=real`, `EMAIL_FROM` et `RESEND_API_KEY` (droits « envoi seulement ») saisis par le porteur dans Render.
 - [ ] CA6 : essai réel : le porteur reçoit le code sur sa boîte e-mail et se connecte à la recette, sur ordinateur et téléphone.
 
 ## Conditions de vérification
@@ -43,6 +46,7 @@ Repris du ticket 008 (`email.loginCode.subject`, `email.loginCode.body`) ; nom d
 Aucune (compte gratuit jusqu'à 3 000 e-mails par mois).
 
 ## Décisions
+- 2026-12-24, architecte (tri `docs/revues/2026-12-24-tri-code-sans-comptes-architecte.md`) : code sorti vers 012-a (client Resend, `EMAIL_MODE`) et 012-b (HTML minimal, texte de l'ajout d'adresse). Ce ticket devient le branchement : réglages, essai réel, recette PO de l'e-mail reçu.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

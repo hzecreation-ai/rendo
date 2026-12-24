@@ -18,7 +18,8 @@ Comme professionnel : en créant ton compte, tu reçois un code sur WhatsApp qui
 | 040-a | Le numéro est prouvé par un code WhatsApp sur P2 (second temps de l'écran) ; comptes qui n'ont qu'un numéro déclaré renvoyés sur P2 pour le prouver ; « la preuve l'emporte » ; plafond global de codes | rien (caché) | M | à faire |
 | 040-b | P1 : « Recevoir plutôt un code sur WhatsApp » ; un numéro prouvé ouvre son compte ; numéro inconnu → compte neuf → P2 demande et prouve l'adresse e-mail | rien (caché) | M | à faire |
 | 040-c | Réglages : « Connexion par WhatsApp », changer de numéro avec un code sur le nouveau | rien (caché) | S | à faire |
-| 040-z | **Rendre visible** : interrupteur allumé en recette, essai réel sur le téléphone du porteur, chronométrage, captures | la preuve du numéro et la connexion par WhatsApp apparaissent | S | à faire |
+| 040-y | Retouches demandées par le PO (numéro par paires, icône « œil barré », barre du bas) et tests avec l'interrupteur allumé (ajouté le 2026-12-24, architecte ; tiré du 040-z, sans compte) | rien (caché) | S | à faire |
+| 040-z | **Rendre visible** : interrupteur allumé en recette, essai réel sur le téléphone du porteur, chronométrage | la preuve du numéro et la connexion par WhatsApp apparaissent | S | à faire |
 
 ## Comment la fonction reste cachée
 - Interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` (variable d'environnement, faux par défaut, comme `CLIENT_ACCOUNT_VISIBLE`). Faux : P2 se comporte comme au ticket 009 (numéro déclaré sans code) ; P1 n'affiche pas le lien WhatsApp ; l'entrée « Connexion par WhatsApp » des Réglages est absente ; les routes serveur correspondantes refusent. Vrai : tout ce que décrivent 040-a à 040-c. Tests des deux positions dans chaque sous-ticket.

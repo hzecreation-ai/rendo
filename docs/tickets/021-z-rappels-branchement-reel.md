@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
-- **Dépendances** : 021-a à 021-f ; 005 ; nom du produit choisi par le porteur ; comptes Meta ouverts par le porteur (compte développeur, portefeuille d'entreprise, compte WhatsApp Business avec le numéro de test fourni par Meta) et clés saisies par lui dans la recette ; textes des modèles fixés par le PO
+- **Dépendances** : 021-a à 021-f ; 021-y ; 005 ; nom du produit choisi par le porteur ; comptes Meta ouverts par le porteur (compte développeur, portefeuille d'entreprise, compte WhatsApp Business avec le numéro de test fourni par Meta) et clés saisies par lui dans la recette ; textes des modèles fixés par le PO
 - **Besoins** : périmètre point 4 ; architecture parties 8.1, 12.2 (recette avec le numéro de test de Meta) ; ADR 004
 - **Recette PO** : requise (messages reçus sur un vrai téléphone, en `fr` et `ar`)
 - **Branche** : `feature/021-z-rappels-reels`
@@ -16,8 +16,8 @@
 En recette, les rappels et le message d'annulation partent vraiment sur WhatsApp, depuis le numéro de test de Meta, vers le téléphone du porteur ; ses appuis sur les boutons reviennent dans l'agenda. L'état des rappels devient visible dans l'agenda.
 
 ## Critères d'acceptation
-- [ ] CA1 : pas-à-pas pour le porteur dans `docs/deploiement.md`, vérifié dans la documentation officielle de Meta le jour du ticket (date notée) : comptes à ouvrir, numéro de test, numéros destinataires autorisés, jeton d'accès, clé secrète de l'appli, adresse du webhook de la recette ; aucune clé dans le dépôt.
-- [ ] CA2 : modèles `rappel_sur_place` et `annulation_par_le_professionnel` soumis à Meta en `fr` et `ar` (catégorie utilitaire) et acceptés ; `rappel_visio` soumis aussi, utilisé seulement après le ticket 022-z.
+- [ ] CA1 : pas-à-pas du 028-c suivi par le porteur ; écarts avec la réalité de Meta corrigés dans `docs/deploiement.md` (date notée). *Rédaction **déplacée au 028-c** le 2026-12-24.*
+- [ ] CA2 : modèles `rappel_sur_place` et `annulation_par_le_professionnel` déposés en `fr` et `ar` par les commandes du 021-y (catégorie utilitaire) et acceptés ; `rappel_visio` déposé aussi, utilisé seulement après le ticket 022-z. *Écriture des modèles et commandes **déplacées au 021-y** le 2026-12-24.*
 - [ ] CA3 : `WHATSAPP_MODE=real` et `REMINDERS_VISIBLE=vrai` en recette ; le faux reste en local et en test.
 - [ ] CA4 : essai réel noté dans le ticket, **avec le délai minimal de production (4 heures), sans réglage spécial** : le matin, le porteur réserve d'un coup quatre rendez-vous à 4 heures ou plus, avec son numéro (deux en `fr`, deux en `ar`) ; environ 3 heures plus tard arrive le rappel « une heure avant » de chacun ; sur l'un, « Je confirme » → confirmé dans l'agenda ; sur un autre, « J'annule » → annulé et créneau libre ; le professionnel annule un troisième → message d'annulation reçu (il part dans les 5 minutes, sans attendre). Heures de réservation et de réception notées.
 - [ ] CA5 : le rappel de la veille est vérifié sur au moins un rendez-vous réservé plus de 24 h à l'avance.
@@ -45,6 +45,7 @@ Ceux des modèles du ticket 021-c, relus par le PO avant la soumission à Meta.
 Aucune nouvelle (le nom du produit doit être choisi avant ce ticket : décision 17.9).
 
 ## Décisions
+- 2026-12-24, architecte (tri `docs/revues/2026-12-24-tri-code-sans-comptes-architecte.md`) : les modèles et leurs commandes de dépôt passent au 021-y, le pas-à-pas au 028-c. Reste ici ce qui attend les comptes, dans cet ordre : domaine acheté ; recette passée en payant (tâche planifiée) ; comptes et clés Meta ; `wa:hello` ; relecture arabe native ; dépôt et acceptation ; réglages ; essais.
 - 2026-12-16, PO (`docs/revues/2026-12-16-maquettes-etape-5-po.md`) : avant le dépôt chez Meta, (a) le domaine `rendo.ma` est acheté par le porteur et pointe vers le site (l'adresse est écrite dans les modèles ; la changer oblige à redéposer les six versions) — question posée au porteur ; (b) relire en entier la page Meta « Template review » (R14 : pas de variable en début ni en fin de corps) et noter la date ; (c) les modèles français sont déposés avec les espaces insécables U+00A0 (S-038, S-043) : vérifier sur le téléphone du porteur qu'elles sont gardées (aucune ligne ne commence par « : » ou « ») ; si Meta les retire ou refuse le modèle, changer le texte : « Voir votre rendez-vous : » → « Pour voir votre rendez-vous, ouvrez ce lien. », « « Rejoindre la visio » » → « *Rejoindre la visio* », avec les clés `whatsapp.*` du 021-c ; (d) arabe relu par un locuteur natif, dont le bouton « أُلغي الموعد ».
 - 2026-12-14, PO : CA4 à reprendre — avec un délai minimal de réservation de 4 heures (ticket 003), on ne peut pas réserver « pour dans un peu plus d'une heure ». Soit l'essai se fait sur un rendez-vous pris au moins 4 h à l'avance (on attend le rappel d'une heure avant), soit le délai minimal est réduit **en recette seulement** par une variable d'environnement. Choix laissé à l'architecte ; la valeur de production reste 4 heures.
 - 2026-12-14, architecte : contradiction levée en choisissant la première voie : l'essai se fait avec des rendez-vous pris au moins 4 heures à l'avance, réservés ensemble pour n'attendre qu'une fois (CA4 réécrit). **Aucune variable pour réduire le délai en recette** : la recette reste identique à la production, et aucun réglage d'essai ne risque de passer en production.

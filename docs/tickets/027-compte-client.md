@@ -20,7 +20,9 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
 | 027-e | Ajouter son adresse e-mail depuis C7 ; fonction partagée `attachProvenEmail` (ajouté le 2026-12-15, décision 34) | rien (caché) | S | à faire |
 | 027-f | Numéro sans WhatsApp signalé après l'envoi du code (ajouté le 2026-12-19, architecte) | rien (caché) | S | à faire |
 | 027-g | Le client peut aussi « Continuer avec Google » sur C6 (ajouté le 2026-12-23, décision 56) ; dépend du 013, ne bloque pas 027-z | rien (caché ; bloc Google absent sans clés Google) | S | à faire |
-| 027-z | **Rendre visible** : proposition depuis C3, modèle `code_connexion` chez Meta, page « Confidentialité » complétée, essai réel | le compte client apparaît | S | à faire |
+| 027-x | Code de la proposition sur C3, numéro prérempli sur C6, liens « Mes rendez-vous », pages « Confidentialité » et `/suppression-compte` (ajouté le 2026-12-24, architecte ; tiré du 027-z, sans compte) | rien (caché) | M | à faire |
+| 027-y | Codes de connexion envoyés par le client choisi par `WHATSAPP_MODE` (ajouté le 2026-12-24, architecte ; sans compte) | rien (caché) | S | à faire |
+| 027-z | **Rendre visible** : modèle `code_connexion` chez Meta, relecture arabe, interrupteur allumé en recette, essai réel (code sorti vers 027-x et 027-y le 2026-12-24) | le compte client apparaît | S | à faire |
 
 ## Comment la fonction reste cachée
 - Interrupteur `CLIENT_ACCOUNT_VISIBLE` = faux : `/connexion` et `/mes-rendez-vous` répondent « introuvable » ; C3 ne propose pas de créer un compte. Tests des deux positions.

@@ -10,10 +10,12 @@
 *Mis à jour par l'architecte le 2026-12-15 après tes décisions 34 et 35 (identifiants) : 009, fiche 040 (040-a à 040-z), 027-d, 027-e.*
 *Mis à jour par le PO le 2026-12-23 après ta décision 56 (Google aussi pour le client) : ticket 027-g (taille S) ajouté à l'étape 9.*
 *Mis à jour par le PO le 2026-12-23 : ticket 056 (taille S, suites notées à la fin de l'étape 9 : « numéro sans WhatsApp » signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur le formulaire commun) ajouté à l'étape 9.*
+*Mis à jour par l'architecte le 2026-12-24 après ta consigne « tout le code faisable sans comptes avant le 31/12 » : 15 sous-tickets ajoutés (étapes 3, 5, 8, 9 et 10), voir « Ce qui se fait sans tes comptes ». Tri : `docs/revues/2026-12-24-tri-code-sans-comptes-architecte.md`.*
 *Mis à jour par l'architecte le 2026-12-14 après tes décisions 19 (les thèmes, la page de présentation) et 20 (tes cinq réponses), et après l'avis du PO. Détail technique des thèmes : `docs/decisions/007-themes-et-page-de-presentation.md`.*
 
 ## En bref
 - **10 étapes**, **67 tickets** (31 de taille M, 36 de taille S ; le 043, de taille S, ajouté le 2026-12-17 ; le 041 et le 042, de taille S, ajoutés le 2026-12-16 ; le 032-b et le 009 sont passés de S à M le 2026-12-15 ; le 011-b, de taille S, ajouté le 2026-12-15 après ta décision 38 ; le 016, de taille M, remplacé le 2026-12-15 par trois tickets M, 016-a, 016-b et 016-c, après tes décisions 40 et 42) et **6 fiches parent** (thèmes, agenda, rappels, visio, compte client, connexion du professionnel par WhatsApp).
+- *Le 2026-12-24* : **15 sous-tickets de plus** (4 M, 11 S), tirés de tickets existants : aucun travail nouveau pour le périmètre, seulement le code séparé de ce qui attend tes comptes. Le compte ci-dessus est celui d'avant cet ajout ; avec eux, **82 tickets** (35 M, 47 S).
 - *Mis à jour le 2026-12-15 après tes décisions 34 et 35* (e-mail et numéro obligatoires pour le professionnel, au choix pour le client, uniques) : le 009 grossit (le numéro WhatsApp sur « Votre profil ») ; le 040 devient une fiche parent de quatre petits tickets (040-a à 040-z) ; deux tickets client de plus (027-d, 027-e). Soit **5 tickets de plus**. Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi) ; puis le **040** le 2026-12-15 (ta décision 33 : le professionnel peut aussi entrer avec un code reçu sur WhatsApp, à l'étape 9).
 - Un **ticket** = un petit morceau de travail fait par un agent, vérifié, puis ajouté au produit. Taille **S** = une demi-journée d'agent ; **M** = une journée.
 - Une **fiche parent** regroupe un gros morceau découpé en petits tickets ; la fonction reste **cachée** jusqu'au dernier ticket (« rendre visible »), pour que le produit reste toujours en état de marche.
@@ -70,7 +72,9 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 010 | Vos créneaux : jours, heures, durée, visio ou sur place par plage (P3) | M | 003, 009 ; maquette P3 |
 | 011 | Votre lien de réservation à partager (P4) | S | 010 ; maquette P4 |
 | 011-b | Le lien sort de l'inscription : deux étapes, arrivée sur l'agenda avec un bouton vers ton lien (ajouté le 2026-12-15, décision 38) | S | 011 |
-| 012 | Branchement réel de l'envoi des e-mails (Resend) | S | 005, 008 ; compte Resend (toi) |
+| 012-a | Client Resend réel, choisi par `EMAIL_MODE` (ajouté le 2026-12-24, sans compte) | S | aucune |
+| 012-b | E-mails lisibles en arabe, texte propre à l'ajout d'adresse (ajouté le 2026-12-24, sans compte) | S | 012-a |
+| 012 | Branchement réel de l'envoi des e-mails (Resend) : réglages et essai réel | S | 005, 008, 012-a, 012-b ; compte Resend (toi) |
 | 013 | « Continuer avec Google » pour le professionnel | S | 005, 008 ; maquette P1 ; projet Google (toi) |
 | 033 | Page de présentation du produit | M | 008, 032-a, 039 ; maquette ; nom du produit (toi) |
 | 043 | Page de présentation en arabe : les boutons des exemples de rappel reprennent ceux du vrai rappel (« أؤكد الموعد », « أُلغي الموعد » ; ajouté par le PO le 2026-12-17, ton accord du même jour) | S | 033 ; pas en même temps que 022-d (même fichier de textes) |
@@ -100,7 +104,8 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 021-d | Réception des réponses au rappel et des statuts | M | 021-a, 021-c |
 | 021-e | Le client ouvre son rendez-vous depuis le rappel (C4) | S | 004, 007, 021-b ; maquette C4 |
 | 021-f | Réponse du client et état des rappels dans l'agenda | S | 016-c, 018, 021-d ; maquettes P5, P6 |
-| 021-z | Rendre visible : branchement réel de WhatsApp | S | 021-a à 021-f, 005 ; nom du produit et comptes Meta (toi) |
+| 021-y | Modèles WhatsApp décrits dans le dépôt, commandes de dépôt et d'état (ajouté le 2026-12-24, sans compte) | M | aucune |
+| 021-z | Rendre visible : branchement réel de WhatsApp | S | 021-a à 021-f, 021-y, 005 ; nom du produit et comptes Meta (toi) |
 
 ## Étape 6 — La visio (fiche parent 022)
 **Ce que tu pourras faire après cette étape** : faire une vraie visio entre ton ordinateur et ton téléphone Android : tu appuies sur « Rejoindre la visio » dans le rappel WhatsApp, tu autorises une fois la caméra et le micro (le navigateur l'impose), et tu te retrouves face à l'ordinateur, sans rien installer. Le même essai se fait sur un iPhone emprunté. La visio s'ouvre de 15 minutes avant à 30 minutes après le rendez-vous ; on peut couper la caméra si le réseau faiblit, et un bouton « Réessayer » apparaît si la connexion tombe. Rien n'est enregistré. Il te faut d'abord ton compte LiveKit.
@@ -136,7 +141,9 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 024 | Notifications au professionnel | M | 006, 015, 020, 021-d, 021-e, 023 ; maquette ; clés de notification (toi) |
 | 025 | Appli Android : projet, lien vérifié, fabrication signée | M | 005, 006, 023 ; clé de signature (toi) |
 | 037 | Page « confidentialité » | S | 032-b, 036 ; nom du responsable et contact (toi) |
-| 026 | Appli sur le Play Store, en test fermé | S | 024, 025, 036, 037 ; compte Google Play (toi) |
+| 026-a | Dossier de la fiche Play Store : textes, questionnaires, pas-à-pas (ajouté le 2026-12-24, sans compte) | S | aucune |
+| 026-b | Captures et visuels de la fiche Play Store (ajouté le 2026-12-24, sans compte) | S | 027-x, 040-y |
+| 026 | Appli sur le Play Store, en test fermé | S | 024, 025, 026-a, 026-b, 036, 037 ; compte Google Play (toi) |
 
 ## Étape 9 — Le compte client (fiche parent 027) et la connexion du professionnel par WhatsApp
 **Ce que tu pourras faire après cette étape** : comme client, après une réservation, créer un compte avec un code reçu sur WhatsApp **ou par e-mail**, et retrouver en un seul endroit tous ses rendez-vous chez les professionnels où il a réservé avec son numéro (en recette : les professionnels de démonstration) ; chaque rendez-vous s'ouvre dans le thème de son professionnel. Un client entré par e-mail voit d'abord une liste vide et un seul bouton, « Ajouter mon numéro WhatsApp » : ses rendez-vous apparaissent dès que ce numéro est vérifié par un code. Il peut aussi ajouter l'autre moyen de connexion, puis entrer par l'un ou l'autre. Le client peut supprimer son compte ; ses rendez-vous restent chez chaque professionnel. **Comme professionnel** (tes décisions 33 à 35 du 2026-12-15) : en créant ton compte, recevoir sur WhatsApp un code qui confirme ton numéro ; puis, sur la page de connexion, entrer avec Google, un code par e-mail ou un code reçu sur WhatsApp, toujours dans le même compte ; changer de numéro dans les Réglages. Jamais de SMS. Chaque code coûte environ 0,23 DH (quelques dirhams par mois pendant le pilote).
@@ -150,11 +157,14 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 027-e | Le client ajoute son adresse e-mail depuis C7 (ajouté le 2026-12-15, décision 34) | S | 027-d ; maquette C7 |
 | 027-f | Numéro sans WhatsApp signalé après l'envoi du code (ajouté le 2026-12-19, architecte) | S | 027-a ; maquette C6 |
 | 027-g | Le client peut aussi « Continuer avec Google » sur C6 (ajouté le 2026-12-23, décision 56) | S | 013, 027-d ; maquette C6 complétée (bloc Google) |
-| 027-z | Rendre visible le compte client | S | 027-a à 027-f, 021-z ; maquette C3 (027-g n'est pas requis) |
+| 027-x | Proposer le compte client après la réservation : le code, caché (ajouté le 2026-12-24, sans compte) | M | aucune |
+| 027-y | Codes de connexion WhatsApp envoyés selon `WHATSAPP_MODE` (ajouté le 2026-12-24, sans compte) | S | aucune |
+| 027-z | Rendre visible le compte client : modèle Meta, allumage, essai réel | S | 027-a à 027-f, 027-x, 027-y, 012-b, 021-y, 021-z ; maquette C3 (027-g n'est pas requis) |
 | 040-a | Le numéro du professionnel est prouvé par un code WhatsApp (P2) (fiche parent 040, ajoutée le 2026-12-15) | M | 009, 027-a, 027-d ; maquette P2 « code » |
 | 040-b | Le professionnel entre par un code WhatsApp (P1) ; adresse prouvée sur P2 | M | 040-a, 013, 027-e ; maquettes P1 complétée et P2 « adresse » |
 | 040-c | Le professionnel change de numéro (Réglages) | S | 040-a, 020 ; maquette « Connexion par WhatsApp » |
-| 040-z | Rendre visible la connexion du professionnel par WhatsApp | S | 040-a, 040-b, 040-c, 027-z, 037 |
+| 040-y | Connexion WhatsApp du professionnel : retouches et tests, interrupteur allumé (ajouté le 2026-12-24, sans compte) | S | aucune |
+| 040-z | Rendre visible la connexion du professionnel par WhatsApp | S | 040-a, 040-b, 040-c, 040-y, 027-z, 037 |
 | 056 | « Numéro sans WhatsApp » signalé après coup sur P2, P9 et C7 ; code e-mail de P2 sur le formulaire commun, même espacement des chiffres partout (ajouté le 2026-12-23, PO) | S | 027-f, 040-a, 040-b, 040-c, 055 ; pas en même temps que 027-g ni 027-z |
 
 ## Étape 10 — Prêt pour le pilote
@@ -162,8 +172,41 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 
 | Ticket | Titre | Taille | Dépend de |
 |---|---|---|---|
-| 028 | Mise en production : nom de domaine, production, vrais comptes | S | 012, 013, 021-z, 022-z, 025, 027-z, 033, 036, 037, 040-z ; tes comptes de production |
-| 029 | Vérification finale des sept points | M | 020, 021-z, 022-z, 024, 026, 027-z, 032-z, 033 à 037, 040-z ; iPhone emprunté |
+| 028-a | Garde de configuration de production et garde du jeu de démonstration (ajouté le 2026-12-24, sans compte) | M | aucune |
+| 028-b | Plan Render de production dans un fichier à part, sans effet ni dépense à la fusion (ajouté le 2026-12-24, sans compte) | S | 028-a |
+| 028-c | Pas-à-pas des comptes, dans l'ordre (ajouté le 2026-12-24, sans compte) | S | 012-a, 021-y, 028-b |
+| 029-a | Parcours de bout en bout des sept points, tous interrupteurs allumés (ajouté le 2026-12-24, sans compte) | M | 027-x, 040-y |
+| 029-b | Contrôle d'accessibilité automatique de tous les écrans, trois thèmes (ajouté le 2026-12-24, sans compte) | S | 027-x, 040-y |
+| 029-c | Mesure de performance reproductible (ajouté le 2026-12-24, sans compte) | S | aucune |
+| 029-d | Relecture de sécurité (ajouté le 2026-12-24, sans compte) | S | 027-x, 028-a |
+| 028 | Mise en production : nom de domaine, production, vrais comptes | S | 028-a, 028-b, 028-c, 012, 013, 021-z, 022-z, 025, 027-z, 033, 036, 037, 040-z ; tes comptes de production |
+| 029 | Vérification finale des sept points : essais réels et verdict | M | 029-a à 029-d, 020, 021-z, 022-z, 024, 026, 027-z, 032-z, 033 à 037, 040-z ; iPhone emprunté |
+
+---
+
+## Ce qui se fait sans tes comptes (ajouté le 2026-12-24)
+**Ce que tu pourras faire après ce lot** : ouvrir tes comptes d'une traite avec un pas-à-pas dans l'ordre, saisir les clés, et passer directement aux essais réels. Rien de nouveau n'apparaît en recette : tout reste derrière les interrupteurs, éteints.
+
+| Vague | En parallèle | Condition |
+|---|---|---|
+| 1 | 012-a, 021-y, 027-y, 027-x, 040-y, 028-a, 026-a, 029-c | aucune |
+| 2 | 012-b (après 012-a) ; 028-b (après 028-a) ; 026-b (après 027-x et 040-y) ; 028-c (après 012-a, 021-y, 028-b) | la vague 1 fusionnée, ticket par ticket |
+| 3 | 029-a, 029-b, 029-d | 027-x, 040-y et 028-a fusionnés |
+
+**Fichiers touchés par deux tickets parallèles, et ordre de fusion conseillé** :
+
+| Fichier | Tickets | Ordre |
+|---|---|---|
+| `apps/web/src/auth/server.ts` | 012-a, 027-x (012-b peut-être) | 012-a, puis 027-x ; fonctions différentes |
+| `packages/integrations/src/index.ts` | 012-a, 021-y | libre ; lignes d'export |
+| `.env.example` | 012-a, 028-a | libre |
+| `docs/deploiement.md` | 012-a, 021-y, 028-a, 026-a (un lien), 028-c | parties séparées ; **028-c en dernier** |
+| `tests/render-blueprint.test.ts` | 028-a, 028-b | 028-a d'abord (dépendance) |
+| `apps/web/src/auth-code/whatsapp-code-form.tsx` | 040-y ; 027-x ne doit pas y toucher | — |
+| `docs/tests.md` | 029-a, 029-b, 029-c, 029-d | une partie par ticket |
+| `e2e/playwright.config.ts` | 029-a seul | 029-b et 026-b n'y touchent pas |
+
+**028-a se fusionne en deux PR**, à cause de la recette Render : la variable `DEMO_DATA` d'abord, la garde ensuite. Aucune dépense, aucun changement d'offre (détail dans la fiche).
 
 ---
 
