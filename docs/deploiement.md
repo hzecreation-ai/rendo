@@ -223,7 +223,7 @@ Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses var
 
 ### Garde de configuration de production (ticket 028-a)
 Avec `SEARCH_INDEXING=1`, le site refuse de se construire ou de démarrer, et la tâche planifiée de tourner (code de sortie 1), tant qu'un réglage obligatoire manque ou reste en faux. Le journal liste d'un coup les **noms** des réglages à corriger, jamais leurs valeurs ; chez Render, l'ancienne version reste en ligne.
-- **Site** : liste complète dans `apps/web/src/server/production-config.ts` (tableau de la fiche 028-a). `BETTER_AUTH_SECRET` et `DATABASE_URL` ne sont exigées qu'au démarrage.
+- **Site** : liste complète dans `apps/web/src/server/production-config.ts` (tableau de la fiche 028-a). `SITE_URL` et `BETTER_AUTH_URL` : `https://rendo.ma`, sans `www`. `BETTER_AUTH_SECRET` et `DATABASE_URL` ne sont exigées qu'au démarrage.
 - **Tâche planifiée** : `BETTER_AUTH_SECRET`, `WHATSAPP_MODE=real`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `VIDEO_VISIBLE=true` (`apps/jobs/src/job-environment.ts`).
 - **Ailleurs** (poste, CI, recette) : aucun refus ; un avertissement au journal quand un interrupteur est allumé alors que son service est en faux.
 
