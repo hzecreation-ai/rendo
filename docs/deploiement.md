@@ -196,7 +196,9 @@ Onglet **Environment** du service `rendo-recette`.
 | `DATABASE_URL` | fournie par Render (adresse interne de `rendo-recette-db`) | dès la création |
 | `BETTER_AUTH_SECRET` | tirée au hasard par Render à la création (`generateValue`) ; personne n'a à la taper | dès la création |
 | `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED` | réglages publics écrits dans `render.yaml` | dès la création |
-| `RESEND_API_KEY` | **saisie par le porteur** | ticket 012 |
+| `RESEND_API_KEY` | **saisie par le porteur** (clé à droits « envoi seulement ») ; lue seulement avec `EMAIL_MODE=real` | ticket 012 |
+| `EMAIL_MODE` | réglage public, sans secret : `fake` (ou absente) = faux service d'e-mail, rien ne part ; `real` = vrai envoi par Resend, qui exige `RESEND_API_KEY` et `EMAIL_FROM` ; toute autre valeur est refusée (erreur à la création du service ; code au ticket 012-a, `createEmailSender`) | `real` en recette au ticket 012 ; absente avant |
+| `EMAIL_FROM` | expéditeur des e-mails, sans secret : `Nom <adresse@domaine>` ; exigée avec `EMAIL_MODE=real`. Sans domaine vérifié chez Resend, les e-mails ne partent que vers l'adresse du titulaire du compte | ticket 012 ; absente avant |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **saisies par le porteur** | ticket 013 |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | **saisies par le porteur** (numéro de test de Meta en recette) | ticket 021-z |
 | `WHATSAPP_MODE` | réglage public, sans secret : `fake` (ou absente) = faux service WhatsApp, rien ne part ; `real` = vrai envoi par Meta, qui exige `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` ; toute autre valeur est refusée (erreur à la création du client ; code au ticket 021-a, `createWhatsAppClient`). Sur le **site**, `real` envoie aussi vraiment les **codes de connexion** WhatsApp (ticket 027-y), dès que `CLIENT_ACCOUNT_VISIBLE` ou `PRO_WHATSAPP_LOGIN_VISIBLE` vaut `true` ; les deux éteints, aucun code ne part | `real` en recette au ticket 021-z ; absente avant |

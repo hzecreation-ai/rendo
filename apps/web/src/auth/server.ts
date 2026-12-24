@@ -1,6 +1,6 @@
 import { getDb } from "@rdv/db";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
-import { type EmailSender, FakeEmailSender } from "@rdv/integrations";
+import { type EmailSender, createEmailSender } from "@rdv/integrations";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -18,13 +18,16 @@ import { PRO_LOGIN_PATH } from "./paths";
 const globalForAuth = globalThis as typeof globalThis & { rdvAuth?: Auth; rdvEmailSender?: EmailSender };
 
 /**
- * Service d'e-mail : le faux tant que l'envoi réel n'existe pas (ticket 012). Il écrit l'objet de chaque
- * e-mail, donc le code, dans le journal du serveur. `FAKE_EMAIL_OUTBOX_DIR` n'est posée que par les tests
- * de bout en bout, qui y lisent le code.
+ * Service d'e-mail choisi par `EMAIL_MODE` (ticket 012-a). Absent ou `fake` : le faux, qui écrit l'objet de chaque
+ * e-mail, donc le code, dans le journal du serveur ; `FAKE_EMAIL_OUTBOX_DIR` n'est posée que par les tests de bout
+ * en bout, qui y lisent le code. `real` : envoi par Resend, avec `RESEND_API_KEY` et `EMAIL_FROM`.
  */
 export function getEmailSender(): EmailSender {
-  globalForAuth.rdvEmailSender ??= new FakeEmailSender({
-    outboxDirectory: process.env.FAKE_EMAIL_OUTBOX_DIR || undefined,
+  globalForAuth.rdvEmailSender ??= createEmailSender({
+    mode: process.env.EMAIL_MODE,
+    apiKey: process.env.RESEND_API_KEY,
+    from: process.env.EMAIL_FROM,
+    fake: { outboxDirectory: process.env.FAKE_EMAIL_OUTBOX_DIR || undefined },
   });
   return globalForAuth.rdvEmailSender;
 }
