@@ -1822,7 +1822,7 @@ Mesure commune : `support/text-direction.ts`. La position de chaque signe est lu
 
 Contre-épreuve (revue + QA) : ancienne règle d'isolation remise → B034-01 à 03 échouent en arabe ; bloc `inline-block` retiré → B035-01 échoue.
 
-Mesurés une fois par la revue + QA, sans test permanent : C6, C7 vide, visio et page hors ligne en arabe (rien du mauvais côté) ; C3 dans les trois thèmes, à 320, 375 et 1280 px. Non couvert : appareil réel ; e-mails en arabe (BUG-046).
+Mesurés une fois par la revue + QA, sans test permanent : C6, C7 vide, visio et page hors ligne en arabe (rien du mauvais côté) ; C3 dans les trois thèmes, à 320, 375 et 1280 px. Non couvert : appareil réel ; e-mails en arabe (BUG-048).
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

@@ -1,6 +1,6 @@
 # BUG-035 — Sur C3, le numéro de la phrase des rappels se coupe sur deux lignes
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #139
 - **Gravité** : mineure (le numéro est juste et complet, mais difficile à relire, surtout en arabe)
 - **Taille** : S
 - **Étape** : 4 — Le client réserve

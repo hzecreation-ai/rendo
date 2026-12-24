@@ -1,6 +1,6 @@
 # BUG-034 — En arabe, le point final passe du mauvais côté après un mot latin (« Confidentialité », « Notifications »)
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #139
 - **Gravité** : cosmétique (le texte reste compréhensible)
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
@@ -89,7 +89,7 @@ CA1 à CA5 : faits. CA6 : suite complète en CI ; captures à valider par le por
 - Signes essayés : « . », « ... », « ? », « ؟ », « : », « ! », « ، », guillemets, parenthèses, mot au début, au milieu ou à la fin, version, adresse de site : le signe reste hors du mot. Français : texte rendu tel quel. Aucun mot n'est découpé, le texte lu est inchangé.
 - Limites, sans effet sur les textes actuels : une adresse complète (« https://… ») ou une adresse e-mail est isolée par morceaux ; un sigle à points perd son dernier point (« S.A.R.L. »). Les deux écrans passent l'adresse et le nom du responsable par leur propre élément, pas par cette fonction.
 - Mesurés dans le navigateur, à 320 px, police normale et à 200 %, Chromium et WebKit : C6 (numéro, code, e-mail), C7 vide, visio (entrée, trop tôt, navigateur refusé), page hors ligne. Aucun signe du mauvais côté.
-- **E-mails en arabe : un défaut voisin**, que la lecture du code n'avait pas vu. Dans « Rendo: 482915 », les deux-points sont du mauvais côté. Autre cause, antérieur à ce ticket : fiche BUG-046.
+- **E-mails en arabe : un défaut voisin**, que la lecture du code n'avait pas vu. Dans « Rendo: 482915 », les deux-points sont du mauvais côté. Autre cause, antérieur à ce ticket : fiche BUG-048.
 
 ### Revue de code
 Bloquant, important : aucun. Mineur, corrigé : voir ci-dessous.
