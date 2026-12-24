@@ -170,4 +170,6 @@ Mutations annulées, `git diff` vide ensuite, site reconstruit.
 
 La date « 26 décembre 2026 » reste à ajuster au jour de la fusion, après celle du 027-x (déjà noté par la QA).
 
+**Date fixée le 2026-12-24** (chef de projet) : « 25 décembre 2026 », la même que le 027-x, fusionné juste avant ; page fr et ar, trois tests e2e et documents alignés.
+
 ## PR

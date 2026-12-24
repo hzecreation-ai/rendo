@@ -26,7 +26,7 @@ const TEXT = {
     other: "/ar/confidentialite",
     title: "Confidentialité · Rendo",
     h1: "Confidentialité",
-    updatedAt: "Mise à jour le 26 décembre 2026.",
+    updatedAt: "Mise à jour le 25 décembre 2026.",
     clientData: "Si vous prenez rendez-vous",
     h2: [
       "En bref",
@@ -58,7 +58,7 @@ const TEXT = {
     other: "/confidentialite",
     title: "الخصوصية · روندو",
     h1: "الخصوصية",
-    updatedAt: "آخر تحديث: 26 دجنبر 2026.",
+    updatedAt: "آخر تحديث: 25 دجنبر 2026.",
     clientData: "إذا كنتم تحجزون موعدًا",
     h2: [
       "باختصار",
