@@ -2078,6 +2078,8 @@ Commandes : `pnpm test:e2e reseau-ferme google pro-connexion` ; `pnpm --filter @
 
 Mesures avant et après, sous WebKit : dans les fiches BUG-045 et BUG-046.
 
+Contre-épreuves de la revue + QA (24/12/2026), toutes annulées : plafond des codes retiré, porté à 6 ou baissé à 4 (B046-01 rouge) ; mandataire retiré (B045-01 rouge) ; codes ou motif écrits sans contrôle (B047-02 et B047-03 rouges). Numéros de test sans doublon : BUG-050. Tests d'intégration encore liés à l'heure : BUG-051. Test axe de `agenda-mois`, lent : BUG-049.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

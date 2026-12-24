@@ -1,6 +1,6 @@
 # BUG-047 — Quand Google refuse l'échange, le journal ne dit ni le statut HTTP ni le motif
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : mineure (diagnostic)
 - **Trouvé le** : 24/12/2026, par la revue + QA du BUG-043
 - **Tickets liés** : 027-g, BUG-043
@@ -40,4 +40,23 @@ Ne change pas : la réponse au navigateur, le retour sur l'écran de connexion e
 ## Fichiers modifiés
 `apps/web/src/auth/auth-journal.ts`, `apps/web/src/auth/auth-journal.test.ts`, `apps/web/src/auth/google.int.test.ts`.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.**
+
+### Vérifié
+- `pnpm --filter @rdv/web test auth-journal google.int` : 87 verts.
+- **Motif de Google** : liste fermée ; un motif inconnu devient « non répertorié ». Le texte libre et le libellé du statut ne sont jamais écrits.
+- **Statut** : nombre entier de 100 à 599, sinon absent.
+- **Codes** : liste, ou forme de PostgreSQL, Prisma et Node.js. Seul `ERR_…` reste une forme ouverte ; ces codes viennent des bibliothèques, pas d'une saisie. Accepté.
+- **Diagnostic** : étape, type, codes, statut et motif suffisent à distinguer une mauvaise clé, un code déjà utilisé et une panne.
+
+### Contre-épreuves
+- Codes écrits sans contrôle : 9 tests rouges. Annulé.
+- Motif écrit sans contrôle : 1 test rouge. Annulé.
+
+### Petite correction faite par la QA (commit séparé)
+- `auth-journal.ts` : « Unable to get user info » figurait deux fois dans la liste.
+
+### Non vérifié
+- Refus d'un vrai Google.

@@ -1,6 +1,6 @@
 # BUG-046 — Test instable : « trop de codes demandés » échoue quand un quart d'heure d'horloge passe pendant le test
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : mineure (test seulement, le site fonctionne)
 - **Trouvé le** : 24/12/2026, par la CI : PR #139 (partie 11/12, P1 en arabe, WebKit téléphone), puis PR #143 (partie 4/12, P1 en français, Chromium ordinateur)
 - **Tickets liés** : 008, BUG-045
@@ -47,4 +47,27 @@ Appliquée aux deux seuls tests de bout en bout qui attendent ce refus (P1 en fr
 ## Fichiers modifiés
 `e2e/tests/helpers/codes-cap.ts`, `e2e/tests/pro-connexion.spec.ts`.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** La cause tient, et le test garde sa valeur.
+
+### Vérifié
+- **Cause** : la limite se compte par quart d'heure d'horloge (`rate-limit.ts`). Les horaires des deux échecs de CI cités plus haut encadrent un quart d'heure.
+- **Report du total** : l'aide additionne ce que le site a compté. Le test exige 5, puis le refus du sixième par le site.
+
+### Contre-épreuves
+Chromium ordinateur et WebKit téléphone, français et arabe, soit 4 tests par essai ; chaque changement a été annulé.
+
+| Changement dans le produit | Résultat |
+|---|---|
+| Plafond par adresse retiré | 4 échecs : pas de message de refus |
+| Limite de 6 au lieu de 5 | 4 échecs : pas de message de refus |
+| Limite de 4 au lieu de 5 | 4 échecs : le cinquième code n'arrive pas |
+| Aucun (témoin) | 4 verts |
+
+### Autres tests liés à l'horloge
+- Bout en bout : pas d'autre test de refus de débit exposé. Le plafond quotidien des codes WhatsApp couvre déjà minuit.
+- Intégration : plusieurs tests comptent à l'heure réelle. Fiche BUG-051.
+
+### Non vérifié
+- Le passage réel d'un quart d'heure n'a pas été rejoué par la QA (mesures de l'auteur plus haut).

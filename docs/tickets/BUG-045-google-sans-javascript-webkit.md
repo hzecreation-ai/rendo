@@ -1,6 +1,6 @@
 # BUG-045 — Test instable : « C6 avec Google, sans JavaScript » atteint parfois la vraie page de Google sous WebKit
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : mineure (test seulement, le site fonctionne)
 - **Trouvé le** : 24/12/2026, par la revue + QA du BUG-043
 - **Tickets liés** : 027-g, BUG-043
@@ -54,4 +54,24 @@ Garde `reseau-ferme.spec.ts` : verte ; rouge sur les quatre projets quand le man
 ## Fichiers modifiés
 `e2e/playwright.config.ts`, `e2e/tests/support/closed-network.ts`, `e2e/tests/reseau-ferme.spec.ts`, `e2e/tests/helpers/google.ts`, `e2e/tests/helpers/all-on.ts`, `e2e/tests/compte-client-google.spec.ts`, `e2e/tests/connexion-google.spec.ts`.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Aucun test ne sort de la machine, et la visio de la CI fonctionne avec ce réglage.
+
+### Vérifié
+- Format, lint et types : verts. CI de la PR #144 (avant les commits de la QA) : verte, 12 parties sur 12.
+- Google sans JavaScript, WebKit, 4 projets, 20 répétitions : 80 verts sur 80.
+- `reseau-ferme`, Google, `pro-connexion` et `preuve-du-numero`, tous projets : 367 verts, 1 échec (30 s dépassées sur « Continuer », P2, BUG-021, WebKit ordinateur), puis 40 verts sur 40 en rejouant ces tests seuls.
+- **Visio en CI** : LiveKit y annonce l'adresse IPv4 de la machine, permise par `OWN_ADDRESSES`. Les tests « à deux : chacun voit l'autre » et « coupure puis retour du réseau » y sont verts avec le réseau fermé.
+- **Site livré** : le réglage n'existe que dans `e2e/`. Rien dans `apps/`, `packages/`, `render*.yaml` ni `ci.yml`.
+- **Échecs masqués** : non. Une demande vers l'extérieur échoue, elle ne reçoit pas de fausse réponse.
+
+### Contre-épreuves
+- Mandataire retiré de `playwright.config.ts` : `reseau-ferme` rouge (2 sur 2). Annulé.
+- Côté Node.js, mêmes variables : adresse extérieure refusée, LiveKit local joint. Sans elles : adresse extérieure jointe.
+
+### Revue de code
+Mineur : la garde ne couvre que le navigateur. Le réglage du site et de la tâche planifiée a été vérifié à la main seulement.
+
+### Non vérifié
+- Visio en local : essai arrêté après 40 verts et 9 échecs. La redirection de ports de Docker était figée (LiveKit muet) et un autre agent lançait les mêmes tests. La cause de chaque échec n'a pas été cherchée ; ces tests sont verts en CI.
