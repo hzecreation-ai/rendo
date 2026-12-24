@@ -483,7 +483,13 @@ export function ProfileForm({
                     id={FIELD_IDS.email}
                     name="email"
                     label={labels.emailProof.emailLabel}
-                    hint={labels.emailProof.emailHint}
+                    // Même icône que l'aide du numéro (ticket 040-y, CA3) : les clients ne voient pas l'adresse.
+                    hint={
+                      <span className="flex items-start gap-1.5">
+                        <EyeOffIcon className="mt-[0.1em] size-[1.15em]" />
+                        <span>{labels.emailProof.emailHint}</span>
+                      </span>
+                    }
                     type="email"
                     autoComplete="email"
                     inputMode="email"

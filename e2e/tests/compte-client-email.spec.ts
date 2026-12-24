@@ -7,6 +7,7 @@ import {
   readWhatsAppCode,
   requestWhatsAppCode,
   waitForCodeStep,
+  waitForHydratedField,
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import {
@@ -355,6 +356,20 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
     // Le sous-écran n'a plus rien à faire : retour à C7.
     await page.goto(ADD_PHONE_PATH);
     await expect(page).toHaveURL(/\/mes-rendez-vous$/);
+  });
+
+  test("040-y, revue + QA : sur « Ajouter votre numéro » (C7), aucun numéro n'est modifié à la sortie du champ", async ({
+    page,
+  }) => {
+    await signInByEmail(page);
+    await page.goto(ADD_PHONE_PATH);
+    const phone = page.getByLabel(TEXT.fr.phoneLabel);
+    await waitForHydratedField(phone);
+    for (const value of ["+33612345678", "+212612345678", "0612345678"]) {
+      await phone.fill(value);
+      await phone.blur();
+      await expect(phone).toHaveValue(value);
+    }
   });
 
   test("numéro sans rendez-vous : message « aucun rendez-vous n'est encore lié »", async ({ page }) => {
