@@ -86,7 +86,7 @@ describe("messages fr / ar", () => {
     const bilingual = ["notFound.metaTitleBilingual", "offline.pageTitle"];
     const textAt = (key: string) =>
       key.split(".").reduce<unknown>((node, part) => (node as MessageTree)[part], MESSAGES.ar);
-    const titles = flattenKeys(MESSAGES.ar as MessageTree).filter((key) => /(page|meta)Title/.test(key));
+    const titles = flattenKeys(MESSAGES.ar as MessageTree).filter((key) => /(page|meta)\.?title/i.test(key));
     expect(titles).toEqual(expect.arrayContaining(bilingual));
     const latin = titles.filter((key) => String(textAt(key)).includes("Rendo"));
     expect(latin.sort()).toEqual(bilingual);
