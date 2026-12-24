@@ -62,8 +62,9 @@ export function createWhatsAppCodeServices(deps: WhatsAppCodeServiceDependencies
 
     async sendCode(phoneE164) {
       const code = await issuePhoneLoginCode(deps.auth, phoneE164);
-      // Modèle « authentification » de Meta : le code dans le corps et dans le bouton « Copier le code » (S-067 ;
-      // forme exacte vérifiée avec l'aperçu de Meta au ticket 027-z).
+      // Modèle « authentification » de Meta : le code dans le corps et dans le bouton « Copier le code » (S-067),
+      // envoyé par le client que choisit `WHATSAPP_MODE` (ticket 027-y). Corps exact testé dans
+      // `cloud-api-whatsapp-client.test.ts` ; à confirmer avec l'aperçu de Meta au ticket 027-z.
       const { messageId } = await deps.whatsApp.sendTemplate({
         to: phoneE164,
         templateName: WHATSAPP_LOGIN_CODE_TEMPLATE,
