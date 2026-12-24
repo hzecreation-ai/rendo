@@ -1,14 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GOOGLE_ORIGIN_COOKIE, googleOriginCookieOptions } from "../../../../../auth/google";
 import { proGoogleSignInAction } from "./actions";
 
 // Revue + QA du ticket 027-g : le départ vers Google de P1 passe désormais par `googleSignInDestination`, mis en commun
 // avec C6. Ce test fixe le comportement de P1 du ticket 013 (404 sans clés, adresses calculées par le serveur, échec du
 // départ ramené sur P1), sans base ni appel à Google : Better Auth est simulé.
-const mocks = vi.hoisted(() => ({ signInSocial: vi.fn() }));
+const mocks = vi.hoisted(() => ({ signInSocial: vi.fn(), setCookie: vi.fn() }));
 
 vi.mock("../../../../../auth/server", () => ({
   getAuth: () => ({ api: { signInSocial: mocks.signInSocial } }),
   getEmailSender: () => ({}),
+}));
+// BUG-026 : cookie d'origine posé par l'action (le magasin de cookies de Next.js est simulé).
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ set: mocks.setCookie }),
+  headers: async () => new Headers(),
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -43,6 +49,30 @@ describe("proGoogleSignInAction (ticket 013, inchangé après la mise en commun 
     vi.stubEnv("GOOGLE_CLIENT_ID", "");
     await expect(proGoogleSignInAction(formWith())).rejects.toThrow("NOT_FOUND");
     expect(mocks.signInSocial).not.toHaveBeenCalled();
+    expect(mocks.setCookie).not.toHaveBeenCalled();
+  });
+
+  it("BUG-026 : pose le cookie d'origine `pro`, avec les options communes (Secure selon le site)", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://rendo.example");
+    await expect(proGoogleSignInAction(formWith())).rejects.toThrow(`REDIRECT ${GOOGLE_URL}`);
+    expect(mocks.setCookie).toHaveBeenCalledExactlyOnceWith(
+      GOOGLE_ORIGIN_COOKIE,
+      "pro",
+      googleOriginCookieOptions(true),
+    );
+    mocks.setCookie.mockClear();
+    vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3100");
+    mocks.signInSocial.mockRejectedValue(new TypeError("base injoignable"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(proGoogleSignInAction(formWith())).rejects.toThrow(
+      "REDIRECT /pro/connexion?error=start_failed",
+    );
+    log.mockRestore();
+    expect(mocks.setCookie).toHaveBeenCalledExactlyOnceWith(
+      GOOGLE_ORIGIN_COOKIE,
+      "pro",
+      googleOriginCookieOptions(false),
+    );
   });
 
   it("départ vers Google : arrivée sur /pro, échec sur P1, quel que soit l'interrupteur du compte client", async () => {

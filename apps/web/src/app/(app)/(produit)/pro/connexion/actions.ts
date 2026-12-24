@@ -9,7 +9,7 @@ import {
   readWaAuthDailyCap,
 } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import {
@@ -25,7 +25,12 @@ import {
   parseLoginIntent,
   runLoginStep,
 } from "../../../../../auth/login-flow";
-import { isGoogleLoginAvailable } from "../../../../../auth/google";
+import { resolveBaseURL } from "../../../../../auth/auth";
+import {
+  GOOGLE_ORIGIN_COOKIE,
+  googleOriginCookieOptions,
+  isGoogleLoginAvailable,
+} from "../../../../../auth/google";
 import { googleSignInDestination } from "../../../../../auth/google-sign-in";
 import { createLoginServices } from "../../../../../auth/login-services";
 import { professionalHomePath } from "../../../../../auth/paths";
@@ -159,9 +164,16 @@ export async function proLoginDeliveryAction(deliveryId: string): Promise<AuthCo
  * « Continuer avec Google » sur P1 (ticket 013) : l'adresse d'arrivée (`/pro`, ou `?retour=` accepté) et celle de
  * l'échec (P1) sont calculées ici, côté serveur ; puis départ vers la page de Google. Sans les clés Google :
  * introuvable (aucun bouton n'y mène). Marche sans JavaScript (formulaire envoyé au serveur, puis redirection).
+ * BUG-026 : pose le cookie d'origine `pro`, relu au retour seulement si Better Auth a perdu l'écran de départ.
  */
 export async function proGoogleSignInAction(formData: FormData): Promise<void> {
   if (!isGoogleLoginAvailable(process.env)) notFound();
   // Ticket 027-g : départ (ou échec) commun avec C6.
-  redirect(await googleSignInDestination(getAuth(), proGoogleSignInTarget(formData.get(PRO_RETURN_PARAM))));
+  const destination = await googleSignInDestination(
+    getAuth(),
+    proGoogleSignInTarget(formData.get(PRO_RETURN_PARAM)),
+  );
+  const isSecure = resolveBaseURL(process.env).startsWith("https://");
+  (await cookies()).set(GOOGLE_ORIGIN_COOKIE, "pro", googleOriginCookieOptions(isSecure));
+  redirect(destination);
 }

@@ -18,6 +18,7 @@ const LISTED_COOKIE_WRITES: Record<string, string> = {
   BOOKING_RECEIPT_COOKIE: "3 (réservation)",
   AGENDA_VIEW_COOKIE: "4 (affichage de l'agenda)",
   DELETED_CLIENT_COOKIE: "5 (client supprimé)",
+  GOOGLE_ORIGIN_COOKIE: "6 (écran de départ de Google, BUG-026)",
 };
 
 /** Écritures de cookie : `cookies().set(…)`, `cookieStore.set(…)`, `response.cookies.set(…)`, `store.set(…)`. */

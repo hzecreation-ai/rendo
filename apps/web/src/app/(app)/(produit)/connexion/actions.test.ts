@@ -1,11 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GOOGLE_ORIGIN_COOKIE, googleOriginCookieOptions } from "../../../../auth/google";
 import { clientGoogleSignInAction, clientLoginDeliveryAction } from "./actions";
 
 // Revue + QA du ticket 027-f : l'action d'état de l'envoi du code (C6) relit l'interrupteur `CLIENT_ACCOUNT_VISIBLE`,
 // refuse tout identifiant qui n'a pas la forme d'un UUID avant de toucher la base, et ne rend qu'un état. Sans base :
 // la lecture est simulée, son filtrage est testé dans `whatsapp-code.int.test.ts` et `auth-code-message.int.test.ts`.
-const mocks = vi.hoisted(() => ({ readWhatsAppCodeDelivery: vi.fn(), signInSocial: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  readWhatsAppCodeDelivery: vi.fn(),
+  signInSocial: vi.fn(),
+  setCookie: vi.fn(),
+}));
 
 vi.mock("@rdv/db", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -17,6 +22,11 @@ vi.mock("../../../../auth-code/whatsapp-code-delivery", () => ({
 // Ticket 027-g : Better Auth simulé (aucun appel à Google).
 vi.mock("../../../../auth/server", () => ({
   getAuth: () => ({ api: { signInSocial: mocks.signInSocial } }),
+}));
+// BUG-026 : cookie d'origine posé par l'action (le magasin de cookies de Next.js est simulé).
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ set: mocks.setCookie }),
+  headers: async () => new Headers(),
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -81,6 +91,19 @@ describe("clientGoogleSignInAction (ticket 027-g)", () => {
     vi.stubEnv("CLIENT_ACCOUNT_VISIBLE", "false");
     await expect(clientGoogleSignInAction(formWith())).rejects.toThrow("NOT_FOUND");
     expect(mocks.signInSocial).not.toHaveBeenCalled();
+    expect(mocks.setCookie).not.toHaveBeenCalled();
+  });
+
+  it("BUG-026 : pose le cookie d'origine `client`, avec les options communes", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://rendo.example");
+    await expect(clientGoogleSignInAction(formWith({ retour: C4 }))).rejects.toThrow(
+      `REDIRECT ${GOOGLE_URL}`,
+    );
+    expect(mocks.setCookie).toHaveBeenCalledExactlyOnceWith(
+      GOOGLE_ORIGIN_COOKIE,
+      "client",
+      googleOriginCookieOptions(true),
+    );
   });
 
   it("CA4 : départ vers Google, arrivée sur C7 et échec sur C6, calculés par le serveur", async () => {
