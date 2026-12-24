@@ -23,6 +23,7 @@ En recette, la visio fonctionne avec LiveKit Cloud ; le rappel WhatsApp porte le
 - [ ] CA5 : essai sur réseau mobile (4G), et en coupant le réseau quelques secondes : reconnexion ou message « Réessayer ».
 - [ ] CA6 : minutes comptées pour le bon professionnel (vérifié en base) ; consommation de données d'une séance notée (entrée de l'hypothèse « 0,7 Go par séance », partie 8.4).
 - [ ] CA7 : aucun enregistrement côté LiveKit (vérifié dans la console LiveKit).
+- [ ] CA8 (ajouté le 2026-12-24, PO, écart E1 du 026-a) : la page « Confidentialité » porte le nouveau texte de `privacy.section.recipients.livekit.data`, en `fr` et `ar`, sans condition d'interrupteur ; `privacy.updatedOn` et `privacy.updatedOnWithClientAccount` prennent la date de fusion. Captures à valider par le porteur.
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre
@@ -40,6 +41,12 @@ En recette, la visio fonctionne avec LiveKit Cloud ; le rappel WhatsApp porte le
 ## Textes exacts
 Ceux des tickets 022-c et 022-d ; modèle `rappel_visio` du ticket 021-c.
 
+Page « Confidentialité », fixé par le PO le 2026-12-24 (CA8). Arabe à faire relire par une personne de langue maternelle avant la publication ; cela ne bloque pas la fusion.
+
+| Clé | Français | Arabe | Relu PO |
+|---|---|---|---|
+| `privacy.section.recipients.livekit.data` *(remplace le texte du 037)* | L'image et le son de la visio, seulement pendant qu'elle a lieu, et sa durée. LiveKit garde aussi des données techniques sur la connexion et sa qualité, sans image ni son. Il les garde en principe 60 jours au plus, et s'en sert aussi pour améliorer et protéger son propre service. | صورة مكالمة الفيديو وصوتها، أثناء إجرائها فقط، ومدتها. يحتفظ LiveKit أيضًا ببيانات تقنية عن الاتصال وجودته، دون صورة ولا صوت. يحتفظ بها مبدئيًا 60 يومًا على الأكثر، ويستعملها أيضًا لتحسين خدمته الخاصة وحمايتها. | ☑ 2026-12-24 (S-078) |
+
 ## Hors périmètre
 - Projet LiveKit de production (ticket 028).
 
@@ -50,6 +57,8 @@ Aucune.
 - 2026-12-14, PO (avis) : taille S gardée pour le code, mais le plan prévoit le temps des essais avec le porteur (Android, iPhone emprunté, 4G).
 
 - 2026-12-18 : **premier essai réel réussi en recette** (gratuite). Le porteur a créé un projet LiveKit Cloud gratuit, posé lui-même `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_MODE=real`, `VIDEO_VISIBLE=true` et `STAGING_MANAGE_LINK_VISIBLE=true` (ticket 044) sur `rendo-recette`, puis fait une visio à deux. Ses mots : « j'ai testé la videconference, c'est ok ». Ne remplace pas les vérifications de ce ticket (production, tâche planifiée, webhook LiveKit, iPhone).
+
+- 2026-12-24, PO (écart E1 du 026-a) : texte LiveKit de la page « Confidentialité » fixé, d'après les faits de l'architecte et le contrat de LiveKit relu ce jour (2.3 et annexe 1). « En principe » : 60 jours est la durée par défaut du contrat. Ce texte est déjà vrai en recette, où LiveKit est branché : il peut partir plus tôt dans un autre ticket qui touche `privacy.json`, et doit être en ligne avant la réponse « sécurité des données » (026). Le titre de la visio (« jamais enregistrée ») ne change pas.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 

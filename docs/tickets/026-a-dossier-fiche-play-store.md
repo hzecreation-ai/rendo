@@ -197,6 +197,28 @@ Documentation seule, aucun test ajouté. Tests du dépôt (`vitest run`, sans ba
 
 ## Revue + QA (JJ/MM/AAAA)
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (24/12/2026)
+
+**Verdict : accepté avec réserves.** Recette **sur dossier** : cette fiche et les trois fichiers de `docs/play-store/`, comparés à la page « Confidentialité ». Console non ouverte. Faite avant que la revue + QA soit écrite : si elle change une réponse ou un texte, le PO relit ce point.
+
+### Textes de `fiche.md`
+Conformes en `fr` et `ar`. Longueurs revérifiées : 27, 75 et 1 628 en français ; 1 172 pour la description longue arabe. Les six espaces insécables du français sont en place.
+
+### Les trois réponses à confirmer
+1. **Catégorie : *Business*, confirmée** [P]. Google illustre *Productivity* par « calendar » et *Business* par des outils de travail ; les deux sont admises. Rendo s'adresse à un professionnel qui gère ses clients, pas à quelqu'un qui cherche un agenda personnel. La catégorie peut changer plus tard.
+2. **Public : 18 ans et plus, confirmé** [P]. L'appli est l'outil du professionnel. Un client mineur (l'élève d'un prof) réserve dans son navigateur, sans l'appli. Ne pas cocher *Restrict Minor Access*. Les visuels du 026-b ne doivent rien montrer qui s'adresse à des enfants.
+3. **Santé : « My app doesn't provide any health features », confirmé** [P], sous condition. Google classe dans la santé la prise de rendez-vous **médicaux** et la téléconsultation [F]. Rendo est un outil général : aucune fonction propre à un métier, aucune donnée de santé demandée, aucun soignant visé par la fiche. Un médecin peut toutefois s'en servir : Google pourrait juger autrement. Dans ce cas, déclarer *Healthcare Services and Management*, sans contester. **La réponse est à revoir avant de démarcher psychologues et thérapeutes**, ou si un texte ou un visuel parle de santé.
+
+Règle S-079 du registre.
+
+### Réserves
+1. **E1, LiveKit** : texte fixé, écrit dans la fiche 022-z, qui le livre.
+2. **E2, codes WhatsApp du professionnel** : textes fixés, écrits dans la fiche 040-z, qui les livre.
+3. **E4, fuseau du client** : la description dit « seulement ce qu'il faut ». La première PR du 058 doit être en ligne avant la publication de la fiche.
+4. **`docs/play-store/`** : reporter ces trois confirmations et les décisions de l'architecte (corrections transmises au chef de projet).
+5. **Arabe** : relecture par une personne de langue maternelle avant la publication.
+6. **Porteur** : il valide les textes avant toute saisie dans la console.
+
+Aucun ticket nouveau.
 
 ## PR
