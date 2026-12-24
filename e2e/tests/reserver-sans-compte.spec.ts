@@ -16,6 +16,7 @@ import {
   layoutProblems,
   phoneFieldProblemsAtAllSizes,
 } from "./support/page-checks";
+import { lineCountOf, misplacedPunctuation, orphanPunctuation } from "./support/text-direction";
 
 // Ticket 015 : le client réserve sans compte (écrans C2 « Vos coordonnées » et C3 « Rendez-vous réservé »),
 // maquettes `c2-vos-coordonnees.md` et `c3-rendez-vous-reserve.md`. Professionnels créés par les tests.
@@ -398,6 +399,70 @@ test.describe("parcours C1 → C2 → C3 (CA1, CA4 à CA7)", () => {
       await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
       await expect(page.getByText(TEXT[locale].remindersInfo(number.spoken))).toBeVisible();
       expect(readAppointments(slug)[0]?.phoneE164).toBe(number.e164);
+    });
+  }
+});
+
+test.describe("BUG-035 : numéro de la phrase des rappels d'un seul tenant sur C3", () => {
+  /** Change la réservation déjà affichée : numéros fixes (les retours à la ligne en dépendent) et phrase du rappel. */
+  function setReceipt(slug: string, phoneE164: string, isDayBeforePlanned: boolean) {
+    const professional = `(SELECT "id" FROM "Professional" WHERE "slug" = '${slug}')`;
+    runSql(
+      `UPDATE "Client" SET "phoneE164" = '${phoneE164}' WHERE "professionalId" = ${professional}; ` +
+        `UPDATE "Reminder" SET "status" = '${isDayBeforePlanned ? "PLANNED" : "SKIPPED"}' ` +
+        `WHERE "kind" = 'DAY_BEFORE' AND "appointmentId" IN ` +
+        `(SELECT "id" FROM "Appointment" WHERE "professionalId" = ${professional});`,
+    );
+  }
+
+  for (const locale of LOCALES) {
+    test(`${locale} : une seule ligne à 320, 360 et 1280 px, le point avec le numéro ; 200 % sans débordement`, async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.slow();
+      // « Encre » en arabe : c'est dans ce thème que le numéro se coupait à 1280 px.
+      const { slug, path } = setup({ theme: locale === "ar" ? "INK" : "CLAY" });
+      await useLocale(context, baseURL, locale);
+      await page.goto(path);
+      await fillAndSubmit(page, "Salma", uniquePhone().typed, locale);
+      await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
+
+      for (const spoken of ["+212 6 12 34 56 78", "+33 6 45 12 98 70"]) {
+        for (const isDayBeforePlanned of [true, false]) {
+          setReceipt(slug, spoken.replaceAll(" ", ""), isDayBeforePlanned);
+          await page.setViewportSize({ width: 1280, height: 800 });
+          await page.reload();
+          const text = TEXT[locale];
+          const sentence = (isDayBeforePlanned ? text.remindersInfo : text.remindersInfoHourOnly)(spoken);
+          // Contenu lu inchangé (CA5).
+          await expect(page.getByText(sentence, { exact: true })).toBeVisible();
+          const phone = page.locator("main bdi[dir=ltr]");
+          await expect(phone).toHaveText(spoken);
+          const label = `${spoken}, ${isDayBeforePlanned ? "deux rappels" : "un seul rappel"}`;
+          for (const width of [1280, 360, 320]) {
+            await page.setViewportSize({ width, height: 800 });
+            expect.soft(await lineCountOf(phone), `${label}, ${width} px`).toBe(1);
+            expect.soft(await misplacedPunctuation(page), `${label}, ${width} px`).toEqual([]);
+            expect.soft(await orphanPunctuation(page), `${label}, ${width} px`).toEqual([]);
+          }
+          // Police à 200 % (CA4) : coupé seulement s'il est plus large que la ligne ; le point reste avec lui.
+          await enlargeText(page);
+          expect.soft(await layoutProblems(page), `${label}, 320 px à 200 %`).toEqual([]);
+          expect.soft(await misplacedPunctuation(page), `${label}, 320 px à 200 %`).toEqual([]);
+          expect.soft(await orphanPunctuation(page), `${label}, 320 px à 200 %`).toEqual([]);
+          const { phoneWidth, lineWidth } = await phone.evaluate((element) => {
+            const measured = element.cloneNode(true) as HTMLElement;
+            measured.style.cssText = "position: absolute; white-space: nowrap;";
+            element.after(measured);
+            const phoneWidth = measured.getBoundingClientRect().width;
+            measured.remove();
+            return { phoneWidth, lineWidth: element.closest("p > span")!.getBoundingClientRect().width };
+          });
+          if (phoneWidth < lineWidth) expect.soft(await lineCountOf(phone), `${label}, 200 %`).toBe(1);
+        }
+      }
     });
   }
 });

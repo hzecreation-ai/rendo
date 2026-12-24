@@ -5,6 +5,7 @@ import { Fragment, type ReactNode } from "react";
 import { PRO_SETTINGS_PATH } from "../auth/paths";
 import { ProductLogo } from "../components/product-logo";
 import { BackIcon, CheckIcon, MailIcon } from "../components/ui/icons";
+import { isolateLatin } from "../components/ui/isolated-latin";
 import { ACCOUNT_DELETION_PATHS, LANDING_PATHS, isSearchIndexingEnabled, siteOrigin } from "../seo/site";
 import { readPrivacySettings } from "../server/privacy-settings";
 import { privacyPathFromSettings, privacyPathOf } from "./privacy-links";
@@ -19,9 +20,6 @@ const CNDP_TEXT = "cndp.ma";
 
 /** Repère remplacé par un élément (nom, adresse, numéro) dans une phrase traduite ; jamais affiché. */
 const MARKER = "\u0000value\u0000";
-
-/** Mots en lettres latines d'une phrase arabe (« Rendo », noms des services) : isolés pour garder leur sens. */
-const LATIN_RUN = /([A-Za-z][A-Za-z0-9.]*(?: [A-Za-z][A-Za-z0-9.]*)*)/;
 
 const LINK_CLASSES =
   "font-semibold text-primary-text underline underline-offset-[3px] [overflow-wrap:anywhere]";
@@ -459,25 +457,6 @@ function Bullets({ items, isHollow = false }: { items: ReactNode[]; isHollow?: b
         <li key={index}>{item}</li>
       ))}
     </ul>
-  );
-}
-
-/**
- * Isole les mots en lettres latines d'une phrase arabe (`<bdi>`, fiche 037 : « Rendo », les noms des services) ;
- * en français, la phrase est rendue telle quelle.
- */
-function isolateLatin(value: string, isArabic: boolean): ReactNode {
-  if (!isArabic) return value;
-  const parts = value.split(LATIN_RUN);
-  if (parts.length === 1) return value;
-  return parts.map((part, index) =>
-    index % 2 === 1 ? (
-      <bdi key={index} dir="ltr">
-        {part}
-      </bdi>
-    ) : (
-      <Fragment key={index}>{part}</Fragment>
-    ),
   );
 }
 

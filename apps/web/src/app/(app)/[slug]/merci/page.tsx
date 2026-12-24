@@ -28,6 +28,9 @@ import { openStagingManagePageAction, startClientAccountFromBookingAction } from
 
 type PageParams = Promise<{ slug: string }>;
 
+/** Repère du numéro et signes collés derrière lui, dans la phrase des rappels. */
+const PHONE_WITH_PUNCTUATION = new RegExp(`${TEXT_MARKER}\\S*`);
+
 async function professionalOf(params: PageParams): Promise<PublicProfessional> {
   const professional = await getVisibleProfessionalOfSlug((await params).slug);
   if (!professional) notFound();
@@ -90,7 +93,19 @@ export default async function BookingDonePage({ params }: { params: PageParams }
       submit: t("done.createAccount"),
     },
   };
-  const phone = <bdi dir="ltr">{formatClientPhone(receipt.phoneE164)}</bdi>;
+  // Numéro et ponctuation qui le suit d'un seul tenant (BUG-035, même règle que l'écran du code) : le numéro passe entier
+  // à la ligne suivante et ne se coupe que s'il est plus large que la ligne ; le point ne part jamais seul.
+  const remindersText = t(`done.${remindersKey}`, { phone: TEXT_MARKER });
+  const phoneWithPunctuation = remindersText.match(PHONE_WITH_PUNCTUATION)?.[0] ?? TEXT_MARKER;
+  const phone = (
+    <span className="inline-block max-w-full">
+      {withElement(
+        phoneWithPunctuation,
+        TEXT_MARKER,
+        <bdi dir="ltr">{formatClientPhone(receipt.phoneE164)}</bdi>,
+      )}
+    </span>
+  );
 
   return (
     <div className="flex flex-1 flex-col">
@@ -114,7 +129,7 @@ export default async function BookingDonePage({ params }: { params: PageParams }
           </section>
           <p className="flex items-start gap-2.5 rounded-xl bg-primary-soft px-4 py-3.5 text-message">
             <ChatIcon className="mt-[0.15em] text-primary-text @max-[20em]:hidden" />
-            <span>{withElement(t(`done.${remindersKey}`, { phone: TEXT_MARKER }), TEXT_MARKER, phone)}</span>
+            <span>{withElement(remindersText, phoneWithPunctuation, phone)}</span>
           </p>
           {accountState === "IN_ACCOUNT" ? (
             <ClientAccountStatus
