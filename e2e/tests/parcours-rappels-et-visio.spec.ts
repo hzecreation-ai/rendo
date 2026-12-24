@@ -178,7 +178,9 @@ for (const [locale, project] of [
       // Le client touche « Rejoindre la visio » dans le message : un geste, puis « Entrer ».
       const signal = await controlVideoSignal(client);
       await client.goto(`/visio/${reminder.urlButton!.value}`);
-      await client.getByRole("button", { name: t("video", "prejoin.enter"), exact: true }).click();
+      const enter = client.getByRole("button", { name: t("video", "prejoin.enter"), exact: true });
+      await expect(enter).toBeVisible();
+      await enter.click();
       const clientControls = client.getByRole("group", { name: t("video", "room.controls") });
       await expect(clientControls).toBeVisible({ timeout: 20_000 });
 
