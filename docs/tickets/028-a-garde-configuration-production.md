@@ -200,3 +200,7 @@ Mineur :
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+
+- **1/2** : PR #123, fusionnée le 2026-12-24 avec l'accord du porteur.
+- **Constat du 2026-12-24 (lecture dans Render)** : la recette est en ligne sur cette fusion, mais `DEMO_DATA` n'y est pas arrivée. Le Blueprint `rendo-recette` suit encore la branche `feature/006-essai-android`, pas `develop` : les changements de `render.yaml` ne sont plus synchronisés.
+- **2/2** : ne pas fusionner tant que `DEMO_DATA` n'est pas présente sur le service `rendo-recette`.
