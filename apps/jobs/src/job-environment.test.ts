@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JOBS, runJob } from "./index";
-import { MissingEnvironmentVariableError, assertJobEnvironment } from "./job-environment";
+import {
+  MissingEnvironmentVariableError,
+  ProductionJobConfigError,
+  assertJobEnvironment,
+} from "./job-environment";
 
 // BUG-022 : la tâche planifiée vérifie `BETTER_AUTH_SECRET` au démarrage ; sans elle, rien ne tourne et le journal
 // nomme la variable (jamais sa valeur).
@@ -53,5 +57,91 @@ describe("variables vérifiées au démarrage d'une tâche", () => {
   // QA : l'espion du test précédent est retiré par `afterEach` ; il ne fuit pas vers les tests suivants.
   it("après le test de runJob, JOBS.scheduled est de nouveau la vraie tâche", () => {
     expect(vi.isMockFunction(JOBS.scheduled)).toBe(false);
+  });
+});
+
+// Ticket 028-a : valeurs factices et repérables.
+describe("garde de production de la tâche planifiée (SEARCH_INDEXING=1)", () => {
+  const production: Record<string, string | undefined> = {
+    SEARCH_INDEXING: "1",
+    BETTER_AUTH_SECRET: "VALEUR-auth",
+    WHATSAPP_MODE: "real",
+    WHATSAPP_TOKEN: "VALEUR-jeton",
+    WHATSAPP_PHONE_NUMBER_ID: "VALEUR-numero",
+    VIDEO_VISIBLE: "true",
+  };
+
+  function catchError(jobName: string, environment: Record<string, string | undefined>): unknown {
+    try {
+      assertJobEnvironment(jobName, environment);
+      return null;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("production complète : la tâche démarre", () => {
+    expect(catchError("scheduled", production)).toBeNull();
+    expect(catchError("scheduled", { ...production, WHATSAPP_MODE: " real " })).toBeNull();
+  });
+
+  it.each([
+    ["WHATSAPP_MODE", [undefined, "", "fake"]],
+    ["WHATSAPP_TOKEN", [undefined, "", "   "]],
+    ["WHATSAPP_PHONE_NUMBER_ID", [undefined, "", "   "]],
+    ["VIDEO_VISIBLE", [undefined, "false", " true "]],
+  ])("%s absent, vide ou mal réglé : refus qui nomme le réglage", (name, values) => {
+    for (const value of values) {
+      const error = catchError("scheduled", { ...production, [name]: value });
+      expect(error).toBeInstanceOf(ProductionJobConfigError);
+      expect((error as ProductionJobConfigError).variableNames).toEqual([name]);
+    }
+  });
+
+  it("BETTER_AUTH_SECRET seule absente : le refus du BUG-022, inchangé", () => {
+    expect(catchError("scheduled", { ...production, BETTER_AUTH_SECRET: "" })).toBeInstanceOf(
+      MissingEnvironmentVariableError,
+    );
+  });
+
+  it("tous les réglages refusés sont cités d'un coup, sans aucune valeur", () => {
+    const error = catchError("scheduled", {
+      SEARCH_INDEXING: "1",
+      WHATSAPP_MODE: "VALEUR-mode",
+      VIDEO_VISIBLE: "VALEUR-visio",
+    }) as ProductionJobConfigError;
+    expect(error.variableNames).toEqual([
+      "BETTER_AUTH_SECRET",
+      "WHATSAPP_MODE",
+      "WHATSAPP_TOKEN",
+      "WHATSAPP_PHONE_NUMBER_ID",
+      "VIDEO_VISIBLE",
+    ]);
+    for (const name of error.variableNames) expect(error.message).toContain(name);
+    expect(error.message).not.toContain("VALEUR-");
+  });
+
+  it("l'envoi lancé à la main est contrôlé aussi ; la purge seule, non", () => {
+    expect(catchError("send-reminders", { SEARCH_INDEXING: "1" })).toBeInstanceOf(ProductionJobConfigError);
+    expect(catchError("daily-purge", { SEARCH_INDEXING: "1" })).toBeNull();
+  });
+
+  it("sans le marqueur, WhatsApp en faux ne bloque rien", () => {
+    const staging = { ...production, SEARCH_INDEXING: undefined, WHATSAPP_MODE: "fake" };
+    expect(catchError("scheduled", staging)).toBeNull();
+  });
+
+  it("runJob('scheduled') en production mal réglée : refus avant tout travail", async () => {
+    for (const [name, value] of Object.entries({ ...production, WHATSAPP_MODE: "fake" })) {
+      vi.stubEnv(name, value);
+    }
+    const scheduled = vi.spyOn(JOBS, "scheduled").mockResolvedValue(undefined);
+    await expect(runJob("scheduled")).rejects.toThrow(ProductionJobConfigError);
+    expect(scheduled).not.toHaveBeenCalled();
   });
 });

@@ -13,7 +13,11 @@ import { runScheduledPass } from "./scheduled-pass";
 import { type SendDueRemindersDeps, sendDueReminders } from "./send-due-reminders";
 
 export { runDailyPurge, type DailyPurgeDeps, type DailyPurgeResult } from "./daily-purge";
-export { MissingEnvironmentVariableError, assertJobEnvironment } from "./job-environment";
+export {
+  MissingEnvironmentVariableError,
+  ProductionJobConfigError,
+  assertJobEnvironment,
+} from "./job-environment";
 export { runScheduledPass, type ScheduledPassResult, type ScheduledPassTasks } from "./scheduled-pass";
 export {
   describeError,

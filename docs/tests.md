@@ -261,7 +261,7 @@ Fichier : `tests/render-blueprint.test.ts` (lancé par `pnpm test`, lecture du t
 
 | Id | Vérifié | Attendu | Test |
 |---|---|---|---|
-| R-01 | valeurs écrites en clair | seulement `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED` ; aucune autre ligne `value:` (forme sur une ligne comprise, ajout QA 005) | `n'écrit en clair que des réglages publics` |
+| R-01 | valeurs écrites en clair | seulement `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED`, `DEMO_DATA` (`allowed`, ticket 028-a) ; aucune autre ligne `value:` (forme sur une ligne comprise, ajout QA 005) | `n'écrit en clair que des réglages publics` |
 | R-02 | offre et région | `plan: free` et `region: frankfurt`, exactement deux fois (site et base) ; une base sans `plan` serait payante (`0.1c-256mb`) | `reste sur l'offre gratuite…` |
 | R-03 | branche, santé | `branch: develop`, `healthCheckPath: /api/health` | `publie la branche develop…` |
 | R-04 | commande de build | installer, migrer, démonstration, construire, dans cet ordre | `applique les migrations avant de construire…` |
@@ -1581,6 +1581,34 @@ Fichiers : `packages/integrations/src/email/{resend-email-sender,create-email-se
 | T012a-08 | serveurs des e2e, quoi que dise `.env.local` | `EMAIL_MODE: "fake"` dans l'environnement commun, repris par chaque serveur | garde `tests/e2e-fake-email.test.ts` (contre-épreuve) |
 
 Non couvert : envoi réel, réponses réelles de Resend (dont le texte du 403), arrivée de l'e-mail (ticket 012).
+
+### 7.64 Modèles WhatsApp déposés chez Meta (ticket 021-y)
+Sans base ni réseau, `fetch` toujours simulé. Commande : `pnpm --filter @rdv/jobs test whatsapp-templates`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T021y-01 | modèle rempli avec ses exemples, fr et ar | identique au message construit par l'appli, étoiles du gras à part ; règles de Meta respectées | `packages/i18n/src/whatsapp-templates.test.ts` |
+| T021y-02 | rappels et annulation réellement envoyés | mêmes variables et même position du bouton que le modèle | `apps/jobs/src/whatsapp-templates-sent-variables.test.ts` |
+| T021y-03 | code de connexion réellement envoyé | code en première position, bouton d'index 0, nom et langue du modèle | `apps/web/src/auth-code/whatsapp-code-template.test.ts` |
+| T021y-04 | `submit` sans « oui », modèle déjà présent, contenu différent | rien n'est déposé ; jamais redéposé ; signalé | `apps/jobs/src/whatsapp-templates-command.test.ts` |
+| T021y-05 | jeton, identifiants, numéro dans les sorties et les erreurs | absents ou masqués | idem, et `packages/integrations/src/whatsapp/message-templates-api.test.ts` |
+
+Non couvert : tout ce qui dépend de Meta (acceptation, aperçu, forme exacte des réponses) : 021-z et 027-z.
+
+### 7.65 Gardes de configuration de production et du jeu de démonstration (ticket 028-a) — architecture 5.4, 9, 12.2
+Commandes sans base : `pnpm --filter @rdv/web test production-config` ; `pnpm --filter @rdv/jobs test job-environment`. Avec la base (préparation commune du paquet) : `pnpm --filter @rdv/db test seed.test.ts`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T028a-01 | marqueur posé, chaque réglage du tableau absent, vide ou mal réglé (CA1) | refus qui nomme ce réglage ; sans aucun réglage, tout est listé d'un coup | `production-config.test.ts` |
+| T028a-02 | valeurs repérables « VALEUR- » (CA2) | aucune dans l'erreur ni dans les avertissements | `production-config.test.ts`, `job-environment.test.ts` (contre-épreuve QA) |
+| T028a-03 | `SITE_URL` en `www`, même identique à `BETTER_AUTH_URL` | refus : seule `https://rendo.ma` est admise | `production-config.test.ts` (QA) |
+| T028a-04 | `BETTER_AUTH_SECRET`, `DATABASE_URL` (CA3) | exigés au démarrage, pas à la construction | `production-config.test.ts` + `next build` / `next start` à la main |
+| T028a-05 | tâche planifiée (CA4) | refus avant tout travail, code 1 ; `daily-purge` seule non concernée | `job-environment.test.ts` + `run-job.mjs` à la main |
+| T028a-06 | sans marqueur ; réglages de la recette (CA5) | ni refus ni avertissement | `production-config.test.ts` + `pnpm build` à la main |
+| T028a-07 | `db:seed` avec `RENDER=true` (CA6) | refus sans `DEMO_DATA=allowed`, avant la création du client de base | `seed.test.ts` (contre-épreuve QA) |
+
+Non couvert : comportement réel chez Render (ordre entre synchronisation et déploiement).
 
 ### 7.70 Connexion WhatsApp du professionnel : retouches (ticket 040-y)
 Commandes : e2e `reglages-whatsapp connexion-whatsapp-pro preuve-du-numero` (troisième serveur `@pro-whatsapp-on`, après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-040y` avec `CAPTURES_DIR`.
