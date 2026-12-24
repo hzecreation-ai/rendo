@@ -1,6 +1,6 @@
 # Ticket 028-a — Garde de configuration de production et garde du jeu de démonstration
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #123 et #128
 - **Taille** : M
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 028
