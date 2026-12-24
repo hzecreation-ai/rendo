@@ -6,6 +6,7 @@ import { EmailSendError, isUndeliverableEmailAddress, maskEmailAddress } from ".
 import { FakeEmailSender, outboxFileName } from "./fake-email-sender";
 
 const message = {
+  locale: "fr" as const,
   to: "nadia.tazi@example.com",
   subject: "Votre code de connexion\u00A0: 482915",
   text: "Bonjour,\nVoici votre code : 482915",
