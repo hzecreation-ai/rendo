@@ -20,6 +20,7 @@ const PURGED: DailyPurgeResult = {
   deletedRateLimitCounters: 0,
   deletedLoginCodes: 0,
   deletedAuthCodeMessages: 0,
+  deletedProcessedWebhooks: 0,
 };
 
 function pass(iso: string, overrides: (calls: string[]) => Partial<ScheduledPassTasks> = () => ({})) {

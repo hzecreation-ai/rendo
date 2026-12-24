@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { type DbClient, createDbClient, forProfessional } from "@rdv/db";
+import { type DbClient, createDbClient, forProfessional, hashWhatsAppMessageId } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -152,7 +152,14 @@ describe("Changer de numéro (ticket 040-c)", () => {
     const message = ui.whatsApp.lastMessageTo(newPhone);
     expect(message).toMatchObject({ templateName: "code_connexion" });
     expect(ui.whatsApp.lastMessageTo(oldPhone)).toBeUndefined();
-    expect(await db.usageEvent.count({ where: { refId: message?.messageId, kind: "WA_AUTH" } })).toBe(1);
+    expect(
+      await db.usageEvent.count({
+        where: {
+          refId: hashWhatsAppMessageId("test-rate-limit-key", message?.messageId ?? ""),
+          kind: "WA_AUTH",
+        },
+      }),
+    ).toBe(1);
 
     // Tant que le code n'est pas bon, l'ancien numéro ouvre toujours le compte.
     expect(await accountOpenedBy(oldPhone)).toBe(userId);

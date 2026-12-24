@@ -2,6 +2,7 @@ import { getDb } from "@rdv/db";
 import { WHATSAPP_SIGNATURE_HEADER, readWhatsAppSubscriptionChallenge } from "@rdv/integrations";
 import { type NextRequest, NextResponse } from "next/server";
 import { WHATSAPP_WEBHOOK_MAX_BODY_BYTES, readLimitedBody } from "../../../../server/read-limited-body";
+import { rateLimitHashKey } from "../../../../server/rate-limit";
 import { notifyProfessionalAfterResponse } from "../../../../server/push/pro-push-notifier";
 import { handleWhatsAppWebhook } from "../../../../server/whatsapp/whatsapp-webhook-handler";
 
@@ -43,6 +44,10 @@ export async function POST(request: NextRequest) {
       return getDb();
     },
     appSecret: process.env.WHATSAPP_APP_SECRET ?? "",
+    // BUG-031 : la même clé que l'envoi des codes de connexion ; lue elle aussi seulement après la signature.
+    get hashKey() {
+      return rateLimitHashKey(process.env);
+    },
     now: () => new Date(),
     log,
     // Ticket 024 : « Je confirme » / « J'annule » du rappel préviennent le professionnel, après la réponse à Meta.

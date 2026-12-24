@@ -20,6 +20,7 @@ import {
   createJoinVideoLinkForVerifiedAppointment,
 } from "./client-appointment";
 import type { AppointmentMode, AppointmentStatus, CancelledBy, Prisma } from "./generated/prisma/client";
+import { hashWhatsAppMessageId } from "./whatsapp-message-id";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -257,11 +258,12 @@ export function forClientAccount(db: DbClient, userId: string): ClientAccountSco
 /**
  * Code de connexion accepté par WhatsApp : compté en `UsageEvent` `WA_AUTH` (ticket 027-a, CA1), avec le
  * professionnel du compte dont ce numéro est prouvé s'il en a un, sinon celui du compte qui demande le code pour
- * prouver son numéro (`requesterUserId`, P2 du ticket 040-a, CA8), vide sinon. `refId` : l'identifiant du message
- * chez Meta (aucun numéro n'est gardé).
+ * prouver son numéro (`requesterUserId`, P2 du ticket 040-a, CA8), vide sinon. `refId` : l'empreinte de
+ * l'identifiant du message chez Meta, qui contient un numéro en base64 (BUG-031) ; aucun numéro n'est gardé.
  */
 export async function recordWhatsAppAuthCodeSent(
   db: DbClient,
+  hashKey: string,
   sent: { phoneE164: string; messageId: string; occurredAt: Date; requesterUserId?: string },
 ): Promise<void> {
   const owner = await db.user.findFirst({
@@ -277,7 +279,7 @@ export async function recordWhatsAppAuthCodeSent(
       kind: "WA_AUTH",
       quantity: 1,
       occurredAt: sent.occurredAt,
-      refId: sent.messageId,
+      refId: hashWhatsAppMessageId(hashKey, sent.messageId),
       professionalId: owner?.professional?.id ?? requester?.id ?? null,
     },
   });

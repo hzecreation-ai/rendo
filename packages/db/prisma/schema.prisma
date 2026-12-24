@@ -313,6 +313,7 @@ model UsageEvent {
   occurredAt     DateTime      @default(now()) @db.Timestamptz(3)
   /// Identifiant de l'objet compté (par exemple l'id du `Reminder`) ; pas de clé étrangère :
   /// le compteur reste quand un client est supprimé (partie 5.5).
+  /// Pour WA_AUTH : empreinte de l'identifiant du message chez Meta, qui contient un numéro (BUG-031).
   refId          String
 
   @@index([professionalId, occurredAt])
@@ -332,9 +333,12 @@ model PushSubscription {
 }
 
 /// Événement de webhook déjà traité : un même événement reçu deux fois n'est traité qu'une fois.
+/// Effacé par la purge quotidienne 14 jours après sa réception (BUG-031).
 model ProcessedWebhook {
   id         String           @id @default(uuid()) @db.Uuid
   provider   WebhookProvider
+  /// LiveKit : identifiant de l'événement. WhatsApp : son empreinte HMAC-SHA-256, avec une clé du serveur, car
+  /// l'identifiant de Meta contient un numéro en base64 (BUG-031).
   externalId String
   kind       WebhookEventKind
   receivedAt DateTime         @default(now()) @db.Timestamptz(3)
@@ -370,6 +374,7 @@ enum AuthCodeMessageStatus {
 /// Code de connexion WhatsApp accepté par Meta (ticket 027-f ; avis de l'architecte du 2026-12-19, partie 2) :
 /// le webhook y range son statut, l'écran du code le demande pour signaler un numéro sans WhatsApp (131026).
 /// `phoneKey` = empreinte HMAC-SHA-256 du numéro, avec une clé du serveur : jamais le numéro en clair, ni le code.
+/// `waMessageId` = empreinte de l'identifiant de Meta, qui contient un numéro en base64 (BUG-031).
 /// Gardé 24 heures (`expiresAt`), puis effacé par la purge quotidienne.
 model AuthCodeMessage {
   id          String                @id @default(uuid()) @db.Uuid

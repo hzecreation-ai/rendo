@@ -1,5 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { type DbClient, createDbClient, deleteClientAccount, verificationIdentifierHasher } from "@rdv/db";
+import {
+  type DbClient,
+  createDbClient,
+  deleteClientAccount,
+  hashWhatsAppMessageId,
+  verificationIdentifierHasher,
+} from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender, FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -127,9 +133,11 @@ describe("P1 par WhatsApp : quel compte s'ouvre (CA4)", () => {
     expect(path).toBe(PRO_HOME_PATH);
     expect(await db.user.count({ where: { phoneNumber: phone } })).toBe(1);
     // CA3 : `UsageEvent` `WA_AUTH` avec `professionalId` quand le compte a un espace professionnel.
-    expect(await db.usageEvent.findMany({ where: { refId: messageId } })).toMatchObject([
-      { kind: "WA_AUTH", professionalId: pro.id },
-    ]);
+    expect(
+      await db.usageEvent.findMany({
+        where: { refId: hashWhatsAppMessageId("test-rate-limit-key", messageId ?? "") },
+      }),
+    ).toMatchObject([{ kind: "WA_AUTH", professionalId: pro.id }]);
   });
 
   it("numéro prouvé d'un professionnel sans adresse prouvée : son compte, puis P2", async () => {
@@ -146,9 +154,11 @@ describe("P1 par WhatsApp : quel compte s'ouvre (CA4)", () => {
     const { path, userId, messageId } = await signInOnP1(phone);
     expect(userId).toBe(client.userId);
     expect(path).toBe(PRO_PROFILE_PATH);
-    expect(await db.usageEvent.findMany({ where: { refId: messageId } })).toMatchObject([
-      { kind: "WA_AUTH", professionalId: null },
-    ]);
+    expect(
+      await db.usageEvent.findMany({
+        where: { refId: hashWhatsAppMessageId("test-rate-limit-key", messageId ?? "") },
+      }),
+    ).toMatchObject([{ kind: "WA_AUTH", professionalId: null }]);
   });
 
   it("numéro inconnu : compte neuf (adresse provisoire, nom vide, numéro prouvé), puis P2", async () => {

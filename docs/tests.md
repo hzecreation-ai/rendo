@@ -1675,6 +1675,21 @@ Ordre de grandeur du ticket 033 retrouvé : 134,4 Ko de JavaScript, polices 17,7
 
 Non couvert : vrai téléphone et vrai réseau (ticket 029) ; HTTPS (le site local est en `http` : la négociation TLS n'est pas comptée, un vrai chargement est donc plus lent) ; C1 en arabe ; Ctrl+C au clavier (signal simulé seulement) ; arrêt forcé du processus, qui laisse la base `rdv_test_run_…` ; Linux et macOS.
 
+### 7.67 Identifiant WhatsApp gardé par son empreinte, purge des événements de webhook (BUG-031) — vie privée ; tickets 021-d, 027-f, 037 ; solution de l'architecte du 2026-12-24 (fiche BUG-031)
+L'identifiant d'un message de Meta (`wamid.…`) contient un numéro en base64. Un contrôle « rien trouvé » fait avec l'identifiant en clair passe toujours : chercher par `hashWhatsAppMessageId`. Commandes : `pnpm --filter @rdv/db test whatsapp auth-code-message processed-webhook client-account` ; `pnpm --filter @rdv/web test whatsapp` ; `pnpm --filter @rdv/jobs test daily-purge` ; e2e `numero-sans-whatsapp suivi-envoi-et-code-email etat-des-rappels`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TB031-01 | empreinte | même entrée et même clé → même empreinte ; autre clé, autre identifiant ou autre statut → autre empreinte ; différente d'un HMAC fait avec la clé nue | `whatsapp-message-id.test.ts` |
+| TB031-02 | exemples de Meta livrés tels quels : statut, bouton, message libre (CA1) | aucune colonne de `ProcessedWebhook` ne contient l'identifiant ni sa partie en base64 ; renvoi → `DUPLICATE` | `whatsapp-webhook-handler.int.test.ts` (rouge avant la correction : 3 échecs) |
+| TB031-03 | code envoyé (CA2) | ni `AuthCodeMessage` ni `UsageEvent` ne contient l'identifiant ; un `UsageEvent` sous l'empreinte | `whatsapp-code.int.test.ts` (contre-épreuves : `refId` en clair → 3 échecs ; `waMessageId` en clair → 5 échecs) |
+| TB031-04 | idempotence (CA3) | même événement deux fois, même en même temps → un seul effet ; deux statuts du même message → deux événements | `whatsapp-webhook.int.test.ts`, `auth-code-message.int.test.ts` |
+| TB031-05 | statut d'un code, réponses et statuts des rappels (CA4) | inchangés ; clé différente entre l'envoi et le webhook → `UNKNOWN_MESSAGE` | intégration + e2e |
+| TB031-07 | clé lue par la route | empreinte faite avec `rateLimitHashKey`, comme à l'envoi des codes ; clé absente en production → 500, rien d'écrit, ni identifiant ni détail au journal | `api/webhooks/whatsapp/route.test.ts` (contre-épreuve : autre clé → 2 échecs) |
+| TB031-06 | purge (CA5) | 14 jours pile effacé, 14 jours moins 1 ms et 13 jours gardés, WhatsApp et LiveKit ; journal du nombre seulement | `processed-webhook.int.test.ts` (contre-épreuve : 13 jours → 2 échecs), `daily-purge.test.ts` |
+
+Non couvert : vrai message de Meta (021-z).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

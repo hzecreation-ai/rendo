@@ -4,6 +4,7 @@ import { createDbClient } from "./client";
 import { forClientAccount, recordWhatsAppAuthCodeSent, syncClientAccountLinks } from "./client-account";
 import { type NewBooking, forProfessional } from "./professional-scope";
 import { createTestProfessional, testAppointmentData } from "./testing";
+import { hashWhatsAppMessageId } from "./whatsapp-message-id";
 
 // Ticket 027-a (CA3, CA4) : rattachement des fiches `Client` par un numéro **prouvé** seulement, et lecture par une
 // seule porte filtrée par le compte et son numéro prouvé (avis de l'architecte du 2026-12-19, partie 8).
@@ -228,21 +229,32 @@ describe("lecture par le compte client (CA4)", () => {
 
 describe("code de connexion compté (CA1)", () => {
   it("un `UsageEvent` WA_AUTH par code accepté, avec le professionnel du compte s'il en a un", async () => {
+    const HASH_KEY = "cle-de-test-des-empreintes";
     const occurredAt = new Date("2031-06-01T08:00:00Z");
     const clientPhone = uniquePhone();
-    await recordWhatsAppAuthCodeSent(db, { phoneE164: clientPhone, messageId: "wamid.T-1", occurredAt });
+    await recordWhatsAppAuthCodeSent(db, HASH_KEY, {
+      phoneE164: clientPhone,
+      messageId: "wamid.T-1",
+      occurredAt,
+    });
     const pro = await createTestProfessional(db);
     const proPhone = uniquePhone();
     await db.user.update({
       where: { id: pro.userId },
       data: { phoneNumber: proPhone, phoneNumberVerified: true },
     });
-    await recordWhatsAppAuthCodeSent(db, { phoneE164: proPhone, messageId: "wamid.T-2", occurredAt });
+    await recordWhatsAppAuthCodeSent(db, HASH_KEY, {
+      phoneE164: proPhone,
+      messageId: "wamid.T-2",
+      occurredAt,
+    });
 
     const events = await db.usageEvent.findMany({
-      where: { refId: { in: ["wamid.T-1", "wamid.T-2"] } },
-      orderBy: { refId: "asc" },
+      where: { refId: { in: ["wamid.T-1", "wamid.T-2"].map((id) => hashWhatsAppMessageId(HASH_KEY, id)) } },
     });
+    // L'identifiant de Meta contient un numéro : rangé par son empreinte seulement (BUG-031).
+    expect(await db.usageEvent.count({ where: { refId: { in: ["wamid.T-1", "wamid.T-2"] } } })).toBe(0);
+    events.sort((a, b) => Number(a.professionalId !== null) - Number(b.professionalId !== null));
     expect(events.map(({ kind, quantity, professionalId }) => ({ kind, quantity, professionalId }))).toEqual([
       { kind: "WA_AUTH", quantity: 1, professionalId: null },
       { kind: "WA_AUTH", quantity: 1, professionalId: pro.id },
