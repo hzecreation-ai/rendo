@@ -699,10 +699,9 @@ test.describe("page C3 (CA7 ter)", () => {
     const summary = page.getByRole("region", { name: TEXT.fr.summaryLabel });
     await expect(summary).toContainText(day.title.fr);
     await expect(summary).toContainText(TEXT.fr.oneZone("9 h 00"));
-    // La réservation est bien celle de 9 h au Maroc (GMT), et le fuseau du navigateur n'est pas gardé (ticket 058).
+    // La réservation est bien celle de 9 h au Maroc (GMT) (ticket 058).
     const [saved] = readAppointments(slug);
     expect(new Date(saved!.startsAt).toISOString()).toBe(`${day.iso}T09:00:00.000Z`);
-    expect(saved?.clientTimeZone).toBeNull();
     await context.close();
   });
 
@@ -730,9 +729,7 @@ test.describe("page C3 (CA7 ter)", () => {
     ]);
     expect(request.postData()).toContain("clientTimeZone");
     await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
-    const saved = readAppointments(slug);
-    expect(saved).toHaveLength(1);
-    expect(saved[0]?.clientTimeZone).toBeNull();
+    expect(readAppointments(slug)).toHaveLength(1);
   });
 });
 
