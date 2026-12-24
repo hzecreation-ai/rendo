@@ -21,6 +21,7 @@ import {
   uniqueMobile,
 } from "./database";
 import { signIn, useOwnClientIp } from "./pro-login";
+import { closedNetworkEnvironment } from "../support/closed-network";
 
 // Ticket 029-a : aides des parcours complets (`parcours-*.spec.ts`), sur le cinquième serveur des tests, réglé comme la
 // future production (tous les interrupteurs allumés, `playwright.config.ts`). Répartition : `docs/tests.md`, 7.75.
@@ -261,6 +262,7 @@ export async function runScheduledPass(): Promise<void> {
   await promisify(execFile)(process.execPath, [path.join(import.meta.dirname, "scheduled-pass.mjs")], {
     env: {
       ...process.env,
+      ...closedNetworkEnvironment,
       DATABASE_URL: requiredEnv("E2E_ALL_ON_DATABASE_URL"),
       BETTER_AUTH_SECRET: requiredEnv("E2E_AUTH_SECRET"),
       FAKE_WHATSAPP_OUTBOX_DIR: requiredEnv("E2E_WHATSAPP_OUTBOX_DIR"),

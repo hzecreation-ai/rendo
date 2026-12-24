@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /** Exécuteur SQL par connexion directe (BUG-002) : voir `sql-runner.mjs`. */
@@ -34,9 +35,23 @@ export type ProfessionalTheme = "CLAY" | "NIGHT_SAFFRON" | "INK";
 
 /**
  * Mobile marocain fictif (préfixe 061), différent à chaque appel (les tests lancés en parallèle partagent la base).
+ * Le hasard seul finit par redonner un numéro (BUG-050) : chaque numéro est réservé par un fichier vide à son nom, à côté
+ * des faux messages WhatsApp ; un numéro déjà réservé, même par un autre processus, est tiré de nouveau.
  */
 export function uniqueMobile(): string {
-  return `+21261${String(randomInt(1_000_000, 9_999_999))}`;
+  const outbox = process.env.E2E_WHATSAPP_OUTBOX_DIR;
+  if (!outbox) throw new Error("E2E_WHATSAPP_OUTBOX_DIR n'est pas posée (voir playwright.config.ts).");
+  const reserved = `${outbox}-numeros`;
+  mkdirSync(reserved, { recursive: true });
+  for (;;) {
+    const phone = `+21261${String(randomInt(1_000_000, 9_999_999))}`;
+    try {
+      writeFileSync(path.join(reserved, phone.slice(1)), "", { flag: "wx" });
+      return phone;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+  }
 }
 
 /**
