@@ -1,6 +1,6 @@
 # BUG-037 — En arabe, le titre d'onglet de P1 à P6 finit par « Rendo » au lieu de « روندو »
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #145
 - **Gravité** : cosmétique
 - **Trouvé le** : 24/12/2026, pendant le ticket 029-b
 - **Tickets liés** : 029-b, 008, 009, 010, 011, 016, 018, 020

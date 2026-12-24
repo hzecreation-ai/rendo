@@ -1,6 +1,6 @@
 # BUG-036 — Le contrôle axe ne lit pas certains contrastes, sans le dire (arabe en « Encre » et identité du produit, C1 sur ordinateur)
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #145
 - **Gravité** : mineure (tests seulement : aucun contraste insuffisant trouvé sur le site)
 - **Trouvé le** : 24/12/2026, par la contre-épreuve du ticket 029-b
 - **Tickets liés** : 029-b, BUG-028
