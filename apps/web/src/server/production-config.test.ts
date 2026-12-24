@@ -257,6 +257,87 @@ describe("garde de production du site (ticket 028-a)", () => {
   });
 });
 
+describe("second contrôle : production reconnue sans le marqueur (BUG-042)", () => {
+  /** Réglages refusés, à la construction et au démarrage (les mêmes dans les deux cas). */
+  function refusedWithoutMarker(environment: Env): string[] {
+    const names = findProductionConfigProblems(environment, "start").map(({ setting }) => setting);
+    expect(findProductionConfigProblems(environment, "build").map(({ setting }) => setting)).toEqual(names);
+    return names;
+  }
+
+  it.each([
+    "https://rendo.ma",
+    "https://rendo.ma/",
+    "https://www.rendo.ma",
+    "http://rendo.ma",
+    "https://RENDO.ma:443/pro",
+    " https://rendo.ma ",
+    "rendo.ma",
+    "https://rendo.ma.",
+  ])("SITE_URL ou BETTER_AUTH_URL sur le domaine du produit (%s) : refus", (url) => {
+    expect(refusedWithoutMarker({ SITE_URL: url })).toEqual(["SEARCH_INDEXING"]);
+    expect(refusedWithoutMarker({ BETTER_AUTH_URL: url })).toEqual(["SEARCH_INDEXING"]);
+  });
+
+  it("Render sert la branche main : refus, même sans aucune adresse réglée", () => {
+    expect(refusedWithoutMarker({ RENDER: "true", RENDER_GIT_BRANCH: "main" })).toEqual(["SEARCH_INDEXING"]);
+  });
+
+  it("marqueur écrit autrement que « 1 » : refus, comme absent", () => {
+    for (const marker of [undefined, "", "0", "true", " 1 "]) {
+      expect(refusedWithoutMarker({ ...PRODUCTION, SEARCH_INDEXING: marker })).toEqual(["SEARCH_INDEXING"]);
+    }
+  });
+
+  it("l'erreur ne nomme que le marqueur, sans aucune valeur", () => {
+    const environment = {
+      ...PRODUCTION,
+      SEARCH_INDEXING: undefined,
+      RENDER: "true",
+      RENDER_GIT_BRANCH: "main",
+    };
+    let message = "";
+    try {
+      assertProductionConfig(environment, "start", () => {});
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message.match(/^- .*$/gm)).toHaveLength(1);
+    expect(message).toContain("- SEARCH_INDEXING : ");
+    expect(message).not.toMatch(/VALEUR-|rendo\.ma/);
+  });
+
+  it("avec le marqueur, sur Render et la branche main : production complète acceptée", () => {
+    expect(refusedSettings({ RENDER: "true", RENDER_GIT_BRANCH: "main" })).toEqual([]);
+  });
+
+  it.each<[string, Env]>([
+    ["recette (Render, branche develop, sans adresse réglée)", STAGING],
+    [
+      "recette, avec l'adresse donnée par Render",
+      { ...STAGING, RENDER_EXTERNAL_URL: "https://exemple.onrender.com" },
+    ],
+    ["poste local, sans réglage", {}],
+    [
+      "poste local, adresses locales",
+      { SITE_URL: "http://localhost:3000", BETTER_AUTH_URL: "http://localhost:3000" },
+    ],
+    ["CI sur develop", { CI: "true", GITHUB_ACTIONS: "true", GITHUB_REF_NAME: "develop" }],
+    [
+      "CI sur main",
+      { CI: "true", GITHUB_ACTIONS: "true", GITHUB_REF_NAME: "main", GITHUB_REF: "refs/heads/main" },
+    ],
+    ["branche main hors de Render", { RENDER_GIT_BRANCH: "main" }],
+    ["autre domaine qui contient celui du produit", { SITE_URL: "https://rendo.ma.exemple.invalid" }],
+    ["autre domaine qui finit comme celui du produit", { SITE_URL: "https://faux-rendo.ma" }],
+    ["domaine du produit ailleurs que dans l'hôte", { SITE_URL: "https://exemple.invalid/rendo.ma" }],
+  ])("%s : ni refus à la construction, ni refus au démarrage", (_label, environment) => {
+    expect(refusedWithoutMarker(environment)).toEqual([]);
+    expect(() => assertProductionConfig(environment, "build", () => {})).not.toThrow();
+    expect(() => assertProductionConfig(environment, "start", () => {})).not.toThrow();
+  });
+});
+
 describe("avertissements, sans refus (ticket 028-a)", () => {
   it("en production : clés VAPID et empreinte Android absentes", () => {
     const warn = vi.fn();

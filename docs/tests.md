@@ -1754,6 +1754,19 @@ Rien de visible, aucun texte nouveau.
 | TB041-06 | cookie de langue | `Secure` si le site est servi en HTTPS, absent en HTTP local ; `HttpOnly`, `SameSite=Lax` | `langue/route.test.ts` |
 | TB041-07 | adresse de retour du professionnel | « .. » encodé refusé, comme côté client | `pro-return-path.test.ts` |
 
+**Second contrôle de la garde de production (BUG-042).** Sans base : `pnpm --filter @rdv/web test production-config` ; `pnpm --filter @rdv/jobs test job-environment` ; `pnpm exec vitest run tests/render-blueprint.test.ts`.
+
+| Id | Sans `SEARCH_INDEXING=1` | Attendu | Test |
+|---|---|---|---|
+| TB042-01 | `SITE_URL` ou `BETTER_AUTH_URL` sur le domaine du produit (avec ou sans `www`, protocole, port, casse) | site refusé, à la construction et au démarrage | `production-config.test.ts` |
+| TB042-02 | Render sert la branche `main` | site refusé ; tâches d'envoi refusées | `production-config.test.ts`, `job-environment.test.ts` |
+| TB042-03 | message | ne nomme que `SEARCH_INDEXING`, aucune valeur | `production-config.test.ts`, `job-environment.test.ts` |
+| TB042-04 | recette, poste local, CI sur `develop` et sur `main`, autre domaine | aucun refus | `production-config.test.ts`, `job-environment.test.ts` |
+| TB042-05 | `render.yaml` | branche `develop`, aucun des trois réglages déclaré | `tests/render-blueprint.test.ts` |
+| TB042-06 | site réel | construction et démarrage refusés avec les variables de Render sur `main`, acceptés sur `develop` et sans elles | essai manuel du développeur (24/12/2026) |
+
+Non couvert : gros envoi et variables réelles chez l'hébergeur.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
