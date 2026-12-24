@@ -283,6 +283,33 @@ Durée : environ 10 minutes, sur l'ordinateur, puis 5 minutes sur le téléphone
 
 **Ce que le site garde** (conforme à la page « Confidentialité ») : pour chaque appareil activé, l'adresse fournie par le service de notification et ses deux clés de chiffrement ; 10 appareils au plus par compte ; retirés à la désactivation, à la déconnexion depuis cet appareil, quand le service répond que l'abonnement n'existe plus, et avec le compte. Le texte de chaque notification part chiffré ; le service ne peut pas le lire.
 
+### Modèles WhatsApp (ticket 021-y)
+Meta doit accepter chaque modèle avant qu'un message parte. Le dépôt en décrit quatre, en `fr` et `ar`, soit huit versions : `rappel_sur_place`, `rappel_visio`, `annulation_par_le_professionnel`, `code_connexion`. Source unique : `packages/i18n/src/whatsapp-templates.ts`, construit sur les clés `whatsapp.*`. À déposer en recette, puis de nouveau sur le compte de production.
+
+| Commande | Effet | Variables du terminal |
+|---|---|---|
+| `pnpm --filter @rdv/jobs wa:templates:print` | affiche le JSON des huit versions ; aucun réseau | aucune |
+| `pnpm --filter @rdv/jobs wa:hello` | demande un numéro, puis lui envoie `hello_world`, le modèle d'essai de Meta : vérifie le jeton et le numéro d'envoi | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` |
+| `pnpm --filter @rdv/jobs wa:templates:submit` | montre ce qui manque chez Meta, attend « oui », puis dépose | `WHATSAPP_TOKEN`, `WHATSAPP_WABA_ID` |
+| `pnpm --filter @rdv/jobs wa:templates:status` | nom, langue, état et motif de refus de chaque version | `WHATSAPP_TOKEN`, `WHATSAPP_WABA_ID` |
+
+Ces commandes se lancent à la main, jamais en CI, et n'ouvrent pas la base.
+
+**Avant `submit`** : le domaine `rendo.ma` est acheté (son adresse est écrite dans les modèles, la changer oblige à les redéposer) et l'arabe est relu par un locuteur natif (ticket 021-z).
+
+**Poser les variables** (PowerShell, à la racine du dépôt). Le jeton se colle à la demande : il ne s'affiche pas et ne reste pas dans l'historique. Ne jamais l'écrire dans la commande elle-même ni dans un fichier.
+```powershell
+$env:WHATSAPP_TOKEN = (New-Object PSCredential "x", (Read-Host "Jeton" -AsSecureString)).GetNetworkCredential().Password
+$env:WHATSAPP_WABA_ID = Read-Host "Identifiant du compte WhatsApp Business"
+$env:WHATSAPP_PHONE_NUMBER_ID = Read-Host "Identifiant du numéro d'envoi"
+```
+Elles disparaissent à la fermeture du terminal. Les commandes ne lisent pas `.env.local`.
+
+**En cas de problème**
+- **Échec au milieu d'un dépôt** : relancer `submit`, qui ne redépose pas ce qui est déjà chez Meta.
+- **Modèle refusé** : `submit` ne le redépose pas non plus. Lire le motif avec `status`, puis le corriger ou le supprimer chez Meta. Un texte corrigé l'est aussi dans les clés `whatsapp.*`. Le nom d'un modèle **accepté** puis supprimé est bloqué 30 jours.
+- **`wa:hello` : destinataire hors de la liste autorisée** : avec le numéro de test, ajouter d'abord le téléphone aux destinataires chez Meta.
+
 ### Passer la recette en payant (juste avant l'étape 5)
 Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le porteur valide la dépense :
 - **tâche planifiée et `BETTER_AUTH_SECRET`** : BUG-022 corrigé (`docs/tickets/BUG-022-tache-planifiee-sans-cle-empreinte.md`) ; le bloc `rendo-recette-jobs` doit garder `BETTER_AUTH_SECRET` (reprise du site par `fromService`) : absente ou vide, la tâche refuse de démarrer, nomme la variable dans son journal et sort en erreur (code 1), sans rien envoyer ni effacer ;

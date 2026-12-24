@@ -1,6 +1,6 @@
 # Ticket 021-y — Modèles WhatsApp décrits dans le dépôt, commandes de dépôt et d'état
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
@@ -81,13 +81,35 @@ Aucune nouvelle.
 ## Décisions
 - 2026-12-24, architecte : définitions dans `packages/i18n`, réseau dans `packages/integrations`, assemblage dans `apps/jobs`. Documentation lue ce jour : https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-account/template-api et https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/authentication-templates/copy-code-button-authentication-templates/
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 24/12/2026)
+Les huit versions sont construites sur les clés `whatsapp.*` ; les quatre commandes les impriment, les déposent, lisent leur état et envoient `hello_world`. Aucun appel réel à Meta n'a été fait.
 
 ### Fichiers modifiés
+- `packages/i18n/src/whatsapp-templates.ts` (+ test), `index.ts` : définitions, au format JSON de Meta.
+- `packages/integrations/src/whatsapp/message-templates-api.ts` (+ test), `index.ts` : dépôt, lecture par pages, `hello_world`, erreurs affichables.
+- `apps/jobs/src/whatsapp-templates-command.ts` (+ test), `apps/jobs/scripts/whatsapp-templates.mjs`, `apps/jobs/package.json` : commandes.
+- `apps/jobs/src/whatsapp-templates-sent-variables.test.ts` : CA2, lance le vrai `sendDueReminders` avec une fausse base et compare ce qui part au modèle.
+- `docs/deploiement.md`, « Modèles WhatsApp ».
 
 ### Comment tester
+- `pnpm --filter @rdv/jobs test whatsapp-templates`, puis les suites de `@rdv/i18n` et `@rdv/integrations`.
+- Recette PO : `pnpm --silent --filter @rdv/jobs wa:templates:print`, sans aucune variable, à comparer à `messages-whatsapp.md`, partie 3.
+- Sans variable, `submit`, `status` et `wa:hello` nomment ce qui manque et sortent en code 1. **Ne pas les lancer avec de vraies clés avant le 021-z.**
+
+### Vérifications
+- Verts : `format:check`, `lint`, `typecheck`, `build` ; 2 287 tests sans base (racine 94, domain 580, i18n 237, integrations 187, jobs 56, web 1 133).
+- **Pas lancés, Docker étant éteint** : les tests d'intégration (45 fichiers `*.int.test.ts`), tous les tests de `@rdv/db` (sa préparation ouvre la base, même pour les tests unitaires) et `pnpm test:e2e`. `pnpm check` n'a donc pas tourné d'un bloc : **CA9 reste à confirmer** par la QA ou la CI.
+- Contre-épreuves (annulées ensuite) : dans `send-due-reminders.ts`, renommer `manage_token` fait échouer 4 tests, déplacer le bouton de la visio en fait échouer 2.
+- Essayé dans un terminal : `print` sans variable ; `submit`, `status` et `wa:hello` sans variable, puis avec un argument (`status`) ou sans clavier (`wa:hello`), tous arrêtés avant tout appel réseau.
 
 ### Points d'attention pour la revue
+- **Documentation Meta relue le 2026-12-24** (liens en tête des fichiers) : `parameter_format` et `body_text_named_params` ; exemple d'un bouton « lien » = la fin de l'adresse seule ; modèle d'authentification. La page des composants donne 40 caractères par bouton ; le test garde les 25 de la fiche, plus stricts. Le champ `rejected_reason` est documenté, pas la liste de ses valeurs : le motif est affiché tel quel.
+- **Bouton « Copier le code »** : libellé non envoyé, Meta met le sien dans la langue du modèle (CA6 : aucun texte écrit ici). À voir dans l'aperçu au 027-z.
+- **CA6, côté envoi** : le code dans le corps et le bouton d'index 0 sont vérifiés par `whatsapp-code.int.test.ts`, déjà existant ; `apps/jobs` ne peut pas importer `apps/web`, donc aucun test ne compare directement les deux.
+- **`wa:hello` demande le numéro à l'écran** au lieu de le prendre en argument : pnpm recopie les arguments au lancement, le numéro serait apparu en clair. Tout argument est refusé, sans être recopié.
+- **`.env.local` n'est pas lu**, contrairement à `run-job.mjs` (CA8). Rien à ajouter dans `.env.example`.
+- **`submit` compare le nom et la langue, pas le contenu** : un modèle déjà déposé avec un ancien texte n'est pas signalé.
+- **Texte des refus de Meta** affiché avec jeton et identifiant du compte masqués ; jamais recopié pour un problème d'accès ni pour `wa:hello`, car Meta peut y citer le jeton ou le destinataire.
 
 ## Revue + QA (JJ/MM/AAAA)
 
