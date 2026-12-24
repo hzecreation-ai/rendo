@@ -411,7 +411,8 @@ for (const { name, locale, project, path } of [
       await useLocale(context, baseURL, locale);
       await page.goto(path());
       await page.addStyleTag({ content: "main p { color: #ddd !important; }" });
-      expect((await blockingAxeViolations(page)).join()).toContain("color-contrast");
+      // Une vraie violation : la ligne « aucun contraste lu » dirait au contraire que rien n'a été examiné.
+      expect((await blockingAxeViolations(page)).join()).toMatch(/color-contrast : (?!aucun contraste lu)/);
     },
   );
 }
