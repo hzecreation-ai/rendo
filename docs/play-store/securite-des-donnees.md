@@ -1,0 +1,102 @@
+# Questionnaire « Sécurité des données » (*Data safety*)
+
+Réponses à recopier dans la console (page *App content*), tirées du code le 2026-12-24. À relire par le PO, et à revoir **à chaque changement de données ou d'interrupteur** : une réponse fausse peut faire retirer l'appli.
+
+Règles lues le **2026-12-24** :
+- [G1] « Provide information for Google Play's Data safety section » : https://support.google.com/googleplay/android-developer/answer/10787469?hl=en
+- [G2] « Understanding Google Play's app account deletion requirements » : https://support.google.com/googleplay/android-developer/answer/13327111?hl=en
+
+Ce que ces règles imposent ici :
+- L'appli affiche notre site : ce que le site envoie au serveur compte comme **collecté** par l'appli.
+- Une seule déclaration vaut pour toutes les versions distribuées et tous les utilisateurs. Une donnée obligatoire pour un seul groupe (ici, le professionnel) est déclarée **obligatoire**.
+- Un **prestataire** qui traite les données pour nous, ou un transfert que la personne déclenche et attend, n'est pas un « partage ».
+- Une donnée traitée **seulement en mémoire**, le temps du service, se déclare quand même ; Google ne l'affiche pas sur la fiche.
+
+Hypothèse : réponses pour la version à laquelle mène la fiche, avec **toutes les fonctions ouvertes** (rappels, visio, notifications, Google, compte client, connexion WhatsApp).
+
+## 1. Questions générales
+| Question | Réponse | Source |
+|---|---|---|
+| L'appli collecte-t-elle ou partage-t-elle des données demandées ? | **Oui** | partie 2 |
+| Toutes les données sont-elles chiffrées pendant le transport ? | **Oui** | HTTPS partout, HSTS (`security-headers.ts`) ; visio en WebRTC, toujours chiffré ; appels à Meta, Resend et LiveKit en HTTPS |
+| Les personnes peuvent-elles demander la suppression ? | **Oui** | P11, `/suppression-compte`, `/confidentialite` |
+| Création de compte (libellés à vérifier dans la console, absents de l'aide) | **identifiant et autre authentification** (e-mail ou numéro, puis code à usage unique) **et OAuth** (Google) ; jamais de mot de passe | `auth.ts` |
+| Adresse pour supprimer son compte | `https://<adresse du site>/suppression-compte` | ticket 036 |
+| Supprimer des données sans supprimer le compte (libellé à vérifier dans la console) | **Oui** : `https://<adresse du site>/confidentialite#droits` | le professionnel supprime un client (ticket 035) ; demande à l'adresse de contact |
+| Revue de sécurité indépendante, badge UPI, règles « Familles » | **Non** | sans objet |
+
+`/suppression-compte` ne remplit la règle de Google [G2] que si `CONTACT_EMAIL` est posé : c'est le chemin de qui n'a plus accès à son compte.
+
+## 2. Données à déclarer
+Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud prevention, security, and compliance* (S), *Analytics* (A).
+
+| Type (console) | Ce que c'est chez nous | Collectée | Partagée | Éphémère | Obligatoire | Buts | Source dans le code |
+|---|---|---|---|---|---|---|---|
+| *Personal info > Name* | nom affiché du professionnel ; nom tapé par le client ; nom du compte Google du professionnel | Oui | Non | Non | Oui | F, C | `User.name`, `Professional.displayName`, `Client.displayName`, `Appointment.bookedName` |
+| *Personal info > Email address* | adresse du professionnel ; adresse du client qui a un compte par e-mail ou Google | Oui | Non | Non | Oui | F, C, S | `User.email` ; empreinte dans `RateLimitCounter` |
+| *Personal info > Phone number* | numéro WhatsApp du professionnel et du client | Oui | Non | Non | Oui | F, C, S | `declaredPhoneE164`, `User.phoneNumber`, `Client.phoneE164` ; empreintes dans `RateLimitCounter`, `AuthCodeMessage` |
+| *Personal info > User IDs* | identifiant du compte Rendo, identifiant du compte Google relié, lien `/nom-du-professionnel` | Oui | Non | Non | Oui | F, C | `User.id`, `Account.accountId`, `Professional.slug` |
+| *Personal info > Other info* | métier ; langue, thème, durée des rendez-vous ; fuseau horaire du client | Oui | Non | Non | Oui | F, C | `Professional`, `Appointment.clientTimeZone` |
+| *Calendar > Calendar events* | créneaux et rendez-vous : jour, heure, visio ou sur place, état, client. **L'agenda du téléphone n'est jamais lu** | Oui | Non | Non | Oui | F | `WeeklyAvailability`, `Appointment` |
+| *App activity > Other actions* | réponse au rappel ; état des messages WhatsApp ; nombre de messages et minutes de visio par professionnel | Oui | Non | Non | Oui | F, A | `Reminder`, `UsageEvent` |
+| *Device or other IDs* | adresse d'abonnement aux notifications, propre au navigateur ou à l'appli, et ses clés | Oui | Non | Non | **Non** : seulement si le professionnel active les notifications | F | `PushSubscription` |
+| *Photos and videos > Videos* | image de la caméra pendant la visio, jamais enregistrée | Oui | Non | **Oui** | **Non** : visio facultative, caméra coupable | F | `livekit-video-service.ts` (`roomRecord: false`) |
+| *Audio files > Voice or sound recordings* | son du micro pendant la visio, jamais enregistré | Oui | Non | **Oui** | **Non** : visio facultative | F | idem |
+| *App info and performance > Diagnostics* | mesures techniques de la visio (qualité de connexion, débit, participants, durée) gardées par LiveKit | Oui | **Oui** (prudence, écart E1) | Non | **Non** : seulement en visio | F | `livekit-client` ; contrat LiveKit [L1], [L2] |
+
+## 3. Données à ne pas déclarer, et pourquoi
+| Type (console) | Raison |
+|---|---|
+| *Location* | jamais demandée ni déduite. L'adresse IP sert seulement à limiter les abus : empreinte à clé secrète, effacée par la purge quotidienne après la fin de sa fenêtre (24 h au plus). Google demande de juger l'adresse IP selon son usage [G1]. Le fuseau (« Africa/Casablanca ») n'est pas une position ; il est déclaré dans *Other info* |
+| *Address*, *Financial info* | jamais demandées ; aucun paiement dans l'appli |
+| *Health info* | ni motif de rendez-vous ni note. Le métier est un texte libre ; pour un soignant, la liste des rendez-vous peut laisser deviner un état de santé (architecture 9.4), mais Rendo ne demande aucune donnée de santé |
+| *Messages* | Rendo n'a pas de messagerie. Un message écrit au numéro WhatsApp de Rendo n'est pas envoyé par l'appli ; seule son heure est gardée, jamais son texte |
+| *Contacts* | le carnet d'adresses du téléphone n'est jamais lu. Les noms et numéros des clients sont dans *Name* et *Phone number* |
+| *In-app search history* | la recherche de P7 sert à répondre, rien n'est gardé |
+| *Crash logs* | aucun outil de suivi d'erreurs dans l'appli ni dans le site. Les journaux du serveur ne portent ni nom, ni numéro, ni adresse |
+| *Photos*, *Files and docs*, *Web browsing*, *Installed apps* | jamais lus. La photo du compte Google est jetée à la création du compte |
+| Identifiant publicitaire | aucune publicité, aucun outil de mesure |
+
+## 4. Destinataires
+| Destinataire | Ce qu'il reçoit, d'après le code | « Partage » au sens de Google ? |
+|---|---|---|
+| Le professionnel | nom, numéro et rendez-vous de ses clients ; état des messages | Non : le client réserve chez lui et s'y attend |
+| Render, Francfort | toute la base et le site | Non : prestataire [C1] |
+| Meta (WhatsApp) | **rappels** : numéro, langue, nom du professionnel, jour, heure, liens personnels ; **annulation** : les mêmes, sans lien ; **connexion** : numéro et code. Jamais le nom du client | Non : prestataire [C2] |
+| LiveKit | son et image en direct ; identité neutre (`client`, `professional`), aucun nom ; adresse IP et données de connexion | Son et image : non, prestataire, non conservés [L1]. **Mesures techniques : oui par prudence** [L2] |
+| Resend | adresse e-mail et code de connexion | Non : prestataire [C3] |
+| Google (connexion) | la connexion est lancée par la personne ; Google nous rend nom et adresse, ses jetons ne sont pas gardés | Non : action de la personne |
+| Services de notification (Google, Apple, Microsoft, Mozilla) | notification chiffrée (nom du client, jour, heure), illisible pour eux | Non : transport chiffré, activé par le professionnel |
+
+Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouverts) :
+- [C1] Render : https://render.com/dpa
+- [C2] WhatsApp : https://www.whatsapp.com/legal/business-data-processing-terms
+- [C3] Resend : https://resend.com/legal/dpa
+- [L1] LiveKit, résidence des données (« doesn't retain » le son et l'image ; mesures de session gardées dans la région du projet) : https://docs.livekit.io/deploy/admin/regions/data-residency
+- [L2] LiveKit, contrat de traitement, 2.3 (LiveKit traite les *Telemetry Data* pour ses propres besoins) : https://livekit.com/legal/data-processing-addendum
+
+## 5. Comparaison avec la page « Confidentialité »
+| Donnée ou destinataire | Page (`privacy.json`) | Accord ? |
+|---|---|---|
+| Nom, numéro, rendez-vous, réponse, état des messages (client) | `data.client.1` à `.3` | Oui |
+| Fuseau horaire du client | `data.client.4` | Oui, mais voir E4 |
+| Heure d'un message libre, jamais son texte | `data.client.5` | Oui |
+| Compte client | `data.client.account`, affichée avec l'interrupteur | Oui |
+| Nom, métier, e-mail, numéro, langue, créneaux, thème (professionnel) | `data.pro.1` à `.3` | Oui |
+| Compteurs de messages et de visio | `data.pro.4` | Oui |
+| Appareils avec notifications | `data.pro.5`, `recipients.push` | Oui |
+| Visio jamais enregistrée | `data.never.1`, `recipients.video` | Oui |
+| Render, Google, le professionnel | `recipients.*` | Oui |
+| LiveKit | `recipients.livekit.data` | **Non : E1** |
+| Meta | `recipients.meta.data` | **Incomplet : E2** |
+| Resend | `recipients.resend.data` | **Incomplet : E3** |
+| Empreintes contre les abus (IP, e-mail, numéro) | `purposes.7` donne le but, pas la donnée | Oui, jugé suffisant par le PO (recette du 037) |
+
+### Écarts à régler avant l'envoi à Google
+- **E1, LiveKit (nouveau).** La page dit que LiveKit reçoit « l'image et le son […] et sa durée ». LiveKit garde aussi des mesures de connexion, dont une partie pour ses propres besoins [L2]. Proposition : le PO complète `recipients.livekit.data` ; l'architecte confirme la réponse « partagée ».
+- **E2, Meta.** La page ne cite pas les **codes de connexion** envoyés par WhatsApp. Prévu avec le compte client (027-x). **À vérifier pour le professionnel** : son numéro part chez Meta dès que `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé (040-z, CA4), même si le compte client est fermé.
+- **E3, Resend.** La page ne parle que de l'adresse du professionnel ; celle du client part aussi quand le compte client est ouvert. Prévu au 027-x.
+- **E4, fuseau du client.** Enregistré à chaque réservation, mais aucun écran ni message ne s'en sert (décision 25). Google et la fiche (« seulement ce qu'il faut ») demandent de ne garder que l'utile. Question à l'architecte : cesser de l'enregistrer ?
+- **E5, page `/suppression-compte`.** Elle dit au client de s'adresser au professionnel. Avec le compte client ouvert, elle doit aussi expliquer la suppression de ce compte. Prévu au 027-x.
+
+Si la version envoyée à Google n'a pas encore toutes les fonctions, garder ces réponses : elles déclarent plus, jamais moins.

@@ -681,7 +681,7 @@ Le **service worker** est un petit programme que le site installe dans le naviga
 4. **Recette Render** : la créer depuis le Blueprint (une fois, après la fusion du ticket 005), recréer la base gratuite tous les 30 jours, saisir les clés des services au fil des tickets de branchement, valider le passage en payant avant l'étape 5. Pas-à-pas : « Recette en ligne (Render) » ci-dessus.
 5. **Essai 006** : saisir les trois réglages d'essai chez Render, montrer la branche d'essai, installer l'appli d'essai sur le téléphone, faire les essais, puis tout remettre en ordre. Pas-à-pas : « Essai 006 » ci-dessus.
 6. **Appli Android** (ticket 025) : créer et garder la clé de signature ; saisir `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` (secrets) et `ANDROID_SITE_HOST` (variable) dans GitHub, puis `ANDROID_CERT_SHA256` chez Render ; lancer `release.yml` ; installer l'appli sur le téléphone et l'essayer. Pas-à-pas : « Procédure pas à pas : appli Android » ci-dessus.
-7. Publier sur le Play Store (ticket 026).
+7. Publier sur le Play Store (ticket 026) : textes, questionnaires et pas-à-pas dans [`docs/play-store/`](play-store/pas-a-pas.md).
 
 ## Points à trancher
 - Passage de la recette en payant (avant l'étape 5) : passer la base gratuite en payant avant son expiration, ou en recréer une payante (voir « Passer la recette en payant »).

@@ -1,6 +1,6 @@
 # Ticket 026-a — Dossier de la fiche Play Store
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : 026
@@ -157,13 +157,31 @@ Aucune nouvelle.
   4. **Volontairement absents** : prix et abonnement, thèmes (décision 21), « en deux minutes » (pas de promesse chiffrée), compte client, connexion avec Google, iPhone.
   5. **Vrai au moment de publier** : les rappels, les messages d'annulation et la visio doivent être ouverts dans la version à laquelle l'appli mène (021-z, 022-z). Sinon, la fiche attend.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (devops, 24/12/2026)
+
+- **CA1** : limites 30, 80 et 4 000 relevées dans l'aide de Google Play le 2026-12-24 ; compte écrit à côté de chaque texte (27, 75, 1 628 en français ; 21, 60, 1 172 en arabe).
+- **CA2** : textes recopiés du ticket par un script, puis relus depuis le fichier écrit : identiques. En français, seules 6 espaces ordinaires deviennent insécables (S-038).
+- **CA3** : questionnaire tiré du schéma de la base, de la connexion, des envois (Meta, LiveKit, notifications) et des tâches planifiées, puis comparé à la page « Confidentialité ». Cinq écarts signalés (E1 à E5), aucun corrigé ici.
+- **CA4** : proposition écrite, sans code fixe ni changement de code (compte de démonstration ouvert par « Continuer avec Google »). **Décision de l'architecte attendue.**
+- **CA5** : pas-à-pas d'après l'aide lue le 2026-12-24 ; la console elle-même n'a pas été ouverte.
+- **CA6** : aucune donnée personnelle ; contacts remplacés par « à saisir par le porteur ».
 
 ### Fichiers modifiés
+- Nouveaux : `docs/play-store/fiche.md`, `docs/play-store/securite-des-donnees.md`, `docs/play-store/pas-a-pas.md`
+- `docs/deploiement.md` : un lien
 
 ### Comment tester
+Documentation seule, aucun test ajouté. Tests du dépôt (`vitest run`, sans base) verts. `pnpm format:check` vert (il ne lit pas `docs/`).
 
 ### Points d'attention pour la revue
+1. **Trois empreintes de Google, pas une** : une nouvelle appli est signée avec trois clés (Android 17). `ANDROID_CERT_SHA256` les accepte déjà. `docs/deploiement.md` parle encore de « celle de la clé du Play Store » : à corriger au 028-c ou au 026.
+2. **Question à l'architecte, accès de l'examinateur** (CA4) : Google exige un accès réutilisable qui se passe du code à usage unique. Valider la proposition A, le secours B, et le second numéro marocain qu'elle demande quand `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé.
+3. **Question à l'architecte et au PO, LiveKit** (E1) : son contrat dit qu'il traite des mesures techniques pour ses propres besoins ; la page « Confidentialité » ne le dit pas. Déclaré « partagé » par prudence.
+4. **Question au PO, page « Confidentialité »** (E2) : les codes WhatsApp du professionnel ne sont cités que sous la condition du compte client (027-x) ; à couvrir aussi au 040-z.
+5. **Question à l'architecte, fuseau du client** (E4) : enregistré mais lu par aucun écran. Le garder ?
+6. **À confirmer par le PO** : catégorie *Business*, public 18 ans et plus, « aucune fonction de santé ».
+7. **Ordre des tickets** : test fermé recommandé sur la production, or 026 ne dépend pas de 028. Le test interne, lui, peut se faire sur la recette.
+8. **Non vérifié** : libellés des questions sur la création de compte et la suppression partielle, questions de l'IARC (absents de l'aide).
 
 ## Revue + QA (JJ/MM/AAAA)
 
