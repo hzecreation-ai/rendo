@@ -1,0 +1,201 @@
+# Environnement de PRODUCTION sur Render (ticket 028-b) : la branche `main`, servie à https://rendo.ma.
+#
+# CE FICHIER NE FAIT RIEN TOUT SEUL. Render ne lit que le fichier désigné par un Blueprint existant ; celui de la
+# recette lit `render.yaml`. Tant que le porteur n'a pas créé lui-même un Blueprint avec « Blueprint Path » =
+# `render.production.yaml` et la branche `main`, aucun service n'existe et rien n'est facturé. Le créer vaut accord
+# de dépense (ticket 028). https://render.com/docs/infrastructure-as-code (lu le 2026-12-24)
+#
+# COÛT MENSUEL TOTAL : 15,50 $ (hors taxes, prix du 2026-12-24)
+# - site `0.5c-512mb` : 7 $ ;
+# - base `0.1c-256mb` : 6 $, plus 5 Go de disque à 0,30 $ le Go : 1,50 $ ;
+# - tâche planifiée `0.5c-512mb` : 1 $, le minimum par mois. À 0,00016 $ la minute, ce dollar couvre environ
+#   40 secondes par passage, toutes les 5 minutes.
+# En plus, seulement en cas de dépassement : trafic sortant au-delà de 5 Go par mois (0,15 $ le Go) et minutes de
+# construction au-delà de 500 par mois (5 $ les 1 000 ; migrations comprises). Ces quotas sont ceux de l'espace
+# Render : la recette y puise aussi. Un plafond de dépense se règle dans les réglages de l'espace.
+# Sources lues le 2026-12-24 : https://render.com/pricing, https://render.com/docs/cronjobs (minimum de 1 $),
+# https://render.com/docs/build-pipeline.
+#
+# ESPACE RENDER À GARDER EN HOBBY (0 $) : en Pro, l'URL de chaque requête est journalisée, donc les jetons des liens
+# personnels (ticket 028, décision du 2026-12-24 ; https://render.com/docs/logging). L'offre de l'espace est distincte
+# de celle des services : le site, la tâche et la base payants existent en Hobby.
+#
+# Dépôt public : ce fichier ne contient AUCUNE valeur secrète, ni nom ni adresse du porteur. Les réglages en
+# `sync: false` sont demandés au porteur UNE SEULE FOIS, à la création du Blueprint ; un réglage `sync: false` ajouté
+# plus tard ici est ignoré par Render et se saisit dans l'onglet Environment du service.
+# Les réglages obligatoires sont ceux des gardes du ticket 028-a (`apps/web/src/server/production-config.ts`,
+# `apps/jobs/src/job-environment.ts`) ; `tests/render-production-blueprint.test.ts` tient les deux listes ensemble.
+# Syntaxe et noms d'offres : https://render.com/docs/blueprint-spec (lu le 2026-12-24).
+
+services:
+  - type: web
+    name: rendo
+    runtime: node
+    plan: 0.5c-512mb
+    region: frankfurt
+    branch: main
+    # `main` ne reçoit que des versions livrées, après l'accord du porteur (docs/git-workflow.md) : la fusion publie.
+    autoDeployTrigger: commit
+    # Pas de nouveau déploiement quand seuls la documentation, les tests ou la CI changent.
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - research_notes/**
+        - .claude/**
+        - .github/**
+        - e2e/**
+        - tests/**
+        - "**/*.md"
+    # Installation de pnpm : mêmes contraintes que la recette, expliquées dans `render.yaml` (échecs du 2026-12-14).
+    # Ni migration ni jeu de démonstration ici : seulement installer et construire.
+    buildCommand: mkdir -p .bin && corepack enable --install-directory .bin && export PATH="$PWD/.bin:$PATH" && pnpm install --frozen-lockfile && pnpm --filter @rdv/web build
+    # Migrations, après une construction réussie et avant la bascule ; si elles échouent, l'ancienne version reste en
+    # ligne (https://render.com/docs/deploys, lu le 2026-12-24). C'est le `db:deploy` de `packages/db`, lancé sans
+    # passer par pnpm : le raccourci `.bin/` n'est pas dans le PATH de cette commande, et le pnpm de Render est refusé.
+    preDeployCommand: cd packages/db && node_modules/.bin/prisma migrate deploy
+    startCommand: cd apps/web && node_modules/.bin/next start --hostname 0.0.0.0
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Marqueur de production : référencement permis et gardes actives. Tant qu'un réglage obligatoire manque, le
+      # site refuse de se construire et le journal liste les noms à corriger.
+      - key: SEARCH_INDEXING
+        value: "1"
+      - key: SITE_URL
+        value: https://rendo.ma
+      - key: BETTER_AUTH_URL
+        value: https://rendo.ma
+      - key: EMAIL_MODE
+        value: real
+      - key: WHATSAPP_MODE
+        value: real
+      - key: LIVEKIT_MODE
+        value: real
+      - key: REMINDERS_VISIBLE
+        value: "true"
+      - key: VIDEO_VISIBLE
+        value: "true"
+      - key: CLIENT_ACCOUNT_VISIBLE
+        value: "true"
+      - key: PRO_WHATSAPP_LOGIN_VISIBLE
+        value: "true"
+      # Adresse interne de la base (réseau privé de Render), fournie par Render.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rendo-db
+          property: connectionString
+      # Tirée au hasard par Render à la création, propre à la production, jamais écrite ici.
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      # E-mails (Resend). EMAIL_FROM : `Nom <adresse@rendo.ma>`, domaine vérifié chez Resend.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # WhatsApp (Meta). Les deux premières se saisissent aussi sur la tâche `rendo-jobs`, avec les mêmes valeurs.
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      # Visio (LiveKit Cloud, projet de production en région UE).
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      # « Continuer avec Google » : les deux ou aucune.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # Notifications au professionnel : les deux ou aucune (absentes = pas de notifications).
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      # Pages « Confidentialité » et « Supprimer votre compte ». Les deux premières sont obligatoires.
+      - key: PRIVACY_CONTROLLER_NAME
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: CNDP_RECEIPT
+        sync: false
+      # Appli Android : empreinte(s) du certificat de signature (absente = appli non reconnue par le site).
+      - key: ANDROID_CERT_SHA256
+        sync: false
+
+  # Tâche planifiée unique (rappels, message d'annulation, purge de 03:00 GMT), toutes les 5 minutes, en UTC ; jamais
+  # deux passages en même temps (https://render.com/docs/cronjobs, lu le 2026-12-24).
+  # Pas de `preDeployCommand` : il n'existe pas pour une tâche planifiée. Les migrations sont faites par le site, dont
+  # le déploiement est indépendant : une migration doit donc rester compatible avec l'ancien et le nouveau code.
+  - type: cron
+    name: rendo-jobs
+    runtime: node
+    plan: 0.5c-512mb
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: commit
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - research_notes/**
+        - .claude/**
+        - .github/**
+        - e2e/**
+        - tests/**
+        - "**/*.md"
+    schedule: "*/5 * * * *"
+    buildCommand: mkdir -p .bin && corepack enable --install-directory .bin && export PATH="$PWD/.bin:$PATH" && pnpm install --frozen-lockfile
+    startCommand: cd apps/jobs && node scripts/run-job.mjs scheduled
+    envVars:
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
+      # Même marqueur que le site : sans lui, la garde de la tâche ne s'active pas.
+      - key: SEARCH_INDEXING
+        value: "1"
+      - key: WHATSAPP_MODE
+        value: real
+      - key: VIDEO_VISIBLE
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rendo-db
+          property: connectionString
+      # Même clé que le site, obligatoire (BUG-019, BUG-022).
+      - key: BETTER_AUTH_SECRET
+        fromService:
+          type: web
+          name: rendo
+          envVarKey: BETTER_AUTH_SECRET
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+
+databases:
+  # Offre payante : sauvegarde continue, retour possible à tout instant des 3 derniers jours en espace Hobby (7 jours
+  # en Pro) ; une sauvegarde lancée à la main est gardée 7 jours. https://render.com/docs/postgresql-backups
+  # (lu le 2026-12-24).
+  - name: rendo-db
+    plan: 0.1c-256mb
+    region: frankfurt
+    postgresMajorVersion: "18"
+    databaseName: rdv
+    user: rdv
+    # Sans cette ligne, Render en réserve 15 Go (4,50 $). Le disque s'agrandit, il ne se réduit jamais. Une base pleine
+    # est suspendue : 5 Go plutôt que 1 Go, pour 1,20 $ de plus, et pas d'agrandissement automatique, donc pas de
+    # dépense sans décision (https://render.com/docs/postgresql-creating-connecting, lu le 2026-12-24).
+    diskSizeGB: 5
+    storageAutoscalingEnabled: false
+    # Aucune connexion depuis Internet : seuls le site et la tâche (réseau privé de Render) parlent à la base.
+    ipAllowList: []

@@ -30,6 +30,7 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.
 - **axe après une navigation dans la page** (lien `<Link>`, `router.push`/`router.replace`, action serveur qui redirige) : attendre d'abord le titre exact (`await expect(page).toHaveTitle(…)`), puis lancer axe. Next.js 16 retire le `<title>` puis le remet un rendu plus tard à chaque changement de page ; axe lancé dans ce trou signale `document-title` (BUG-012). Ne jamais exclure la règle. Depuis BUG-028, l'aide commune `blockingAxeViolations` (`support/page-checks.ts`, seule copie, réexportée par `helpers/pro-login.ts`) attend elle-même un `document.title` non vide (5 s au plus, puis analyse quand même : un titre vraiment absent reste signalé) : les pages à `generateMetadata` asynchrone reçoivent leur `<title>` en flux après le contenu, et après une redirection d'action serveur (connexion, retour à C7) la page est affichée un instant sans titre. Ne pas écrire d'autre `new AxeBuilder` dans les specs ; garder `toHaveTitle(…)` quand le titre exact fait partie du critère.
 - **Tests e2e indépendants de l'heure de lancement** (BUG-023, BUG-030) : pas de date figée au chargement du fichier qu'on combine ensuite avec un « aujourd'hui » recalculé (figer un instant absolu, ou tout recalculer à chaque test) ; un rendez-vous « dans n minutes » peut tomber le lendemain (ouvrir l'agenda par `?date=` du rendez-vous) ou ouvrir « la veille » (début avant 00 h 15) ; pour une phrase qui ne doit pas dire « la veille », placer le rendez-vous loin de minuit (après-demain à midi). Vérification : décaler `Date` de Node par un module préchargé (`NODE_OPTIONS=--require …`) pour le lanceur et les serveurs (remplacer `Date` par une fonction qui recopie `now`, `UTC`, `parse` et le prototype : une sous-classe fait échouer le chargement de `next.config.ts`), et `page.clock.install({ time: Date.now() })` dans la page ; l'horloge de PostgreSQL (`now()`, `createdAt`) n'est pas décalée, donc les tests « Nouveau » ne valent rien dans ce mode.
 - **Saisie juste après un changement d'écran qui déplace le focus** (BUG-024) : `fill` de Playwright donne le focus au champ, puis frappe le texte dans l'élément qui a le focus **à ce moment-là**. Si un effet de l'écran (`useEffect`) déplace le focus entre les deux (titre du second temps des formulaires de code `WhatsAppCodeFormView` / `EmailCodeFormView`), le texte est perdu sans erreur. Avant de saisir, attendre que le focus soit posé (`waitForCodeStep` de `helpers/client-login.ts`, ou `await expect(titre).toBeFocused()`), jamais un `waitForTimeout`. Vaut aussi pour P2, dont le second temps pose le focus sur son titre à son arrivée (`isTitleFocusedOnMount`, BUG-025). Les écrans qui posent le focus sur le champ lui-même (P1 par e-mail, `LoginForm`) ne sont pas concernés. Boutons « Continuer » / « متابعة » cherchés avec `exact: true` (« Continuer avec Google »).
+- **Largeur utile d'un champ** (BUG-033) : `getBoundingClientRect().width` moins les bords et les marges intérieures, jamais `clientWidth` : sur un `input`, Chromium en retire déjà les marges intérieures, WebKit non. Une largeur de texte dépend des polices du système (P1, C6 et C7 n'ont pas de police téléchargée pour le texte courant) : prévoir une police large, celle de la CI (DejaVu Sans) l'est plus que Segoe UI.
 - **Police à 200 % puis mesure** (BUG-027) : passer par `enlargeText(page)` de `e2e/tests/support/page-checks.ts`, jamais par un `addStyleTag` suivi aussitôt d'une mesure. La barre du bas des écrans qui utilisent `useIsBarSticky` cesse d'être fixée un rendu après le changement de taille du texte (notification de son `ResizeObserver`) ; mesurer avant, c'est parfois mesurer la barre encore fixée, posée sur le contenu. `enlargeText` attend ce tour de notification.
 - **Copier-coller** (BUG-033) : WebKit sur Windows se sert du presse-papiers du poste, commun à tous les tests en cours (vérifié : un texte coupé dans un navigateur se colle dans un autre) ; chaque Chromium des tests a le sien. Pas de vrai Ctrl+C / Ctrl+V dans WebKit : événement `paste` puis `page.keyboard.insertText` (voir « coller au clavier », `reglages-whatsapp.spec.ts`).
 
@@ -1694,7 +1695,7 @@ Non couvert : vrai message de Meta (021-z).
 ### 7.71 Numéro de téléphone lisible en entier dans son champ, police à 200 % (BUG-033)
 Commandes : e2e `connexion-whatsapp-pro preuve-du-numero reglages-whatsapp reserver-sans-compte compte-client-connexion compte-client-email -g "BUG-033"` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-bug033` avec `CAPTURES_DIR`.
 
-Mesure commune : `phoneFieldProblemsAtAllSizes` (`support/page-checks.ts`). La largeur du texte est mesurée dans un `span` temporaire et comparée à la largeur utile du champ, jamais par `scrollWidth`. Chaque test passe par 1280, 360 et 320 px avec la police normale, puis 360 et 320 px à 200 %, pendant la saisie et après la sortie du champ.
+Mesure commune : `phoneFieldProblemsAtAllSizes` (`support/page-checks.ts`). La largeur du texte est mesurée dans un `span` temporaire et comparée à la largeur utile du champ, jamais par `scrollWidth` ni `clientWidth` ; le champ ne doit pas non plus pouvoir défiler (`scrollLeft`). Chaque test passe par 1280, 360 et 320 px avec la police normale, puis 360 et 320 px à 200 %, pendant la saisie et après la sortie du champ.
 
 | Id | Cas | Attendu | Test |
 |---|---|---|---|
@@ -1702,6 +1703,7 @@ Mesure commune : `phoneFieldProblemsAtAllSizes` (`support/page-checks.ts`). La l
 | B033-02 | C2, C6, C7 à 200 % (CA3) | « +212 6 12 34 56 78 » et « +33 6 12 34 56 78 » en entier, texte de 22 à 32 px, valeur inchangée | e2e fr/ar, 4 projets ; C2 en « Argile » et « Nuit et safran » (rouge avant correction) |
 | B033-03 | les six écrans, police normale (CA4) | « +212 » sur la ligne avec son trait, marges de 14 px, champ de 52 px, texte de 16 px | mêmes tests (déjà vrai avant correction) |
 | B033-04 | mise en page à 200 % (CA5, CA6) | ni chevauchement ni défilement horizontal, ligne de saisie d'au moins 48 px, axe | mêmes tests, `layoutProblems`, `blockingAxeViolations` |
+| B033-06 | les six écrans à 200 %, police plus large que celle de la page (échec de la CI, PR #131) | Verdana ou DejaVu Sans imposée : numéro en entier à 320 et 360 px ; même réserve calculée en em (chiffres de 0,636 em), sans dépendre des polices installées ; marge de 14 px du côté du numéro, 4 px du côté vide | mêmes tests (rouge avant la réserve : C2, C6 et C7 défilaient de 2 à 5 px à 320 px ; P2 dépassait de moins de 1 px) |
 | B033-05 | P1, champ vide en erreur, 320 px à 200 % (CA5, CA6) | bord d'erreur et contour de focus sur le cadre entier, aucun sur le champ ; description : l'erreur puis l'aide | e2e |
 
 Contre-épreuve (revue + QA) : conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe → 13 échecs sur 13 (B033-01, 02 et T040y-06, Chromium et WebKit).
@@ -1729,6 +1731,23 @@ Commandes : `pnpm --filter @rdv/web test booking privacy merci google` ; `pnpm -
 | T027x-14 | témoin de réservation d'une heure (recette PO, R3) | cookie effacé après une heure ; plus vieux : refusé par le serveur, base non lue | `booking-receipt-cookie.test.ts`, `booking-receipt.test.ts`, `reserver-sans-compte.spec.ts` |
 
 Non couvert : vrai téléphone, vrai message WhatsApp (027-z) ; relecture de l'arabe.
+
+### 7.72 Plan Render de production (ticket 028-b) — architecture 5.4, 12.2 ; ADR 002
+Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.test.ts`. Contre-épreuve : 20 modifications du plan ou des gardes, une par une, font chacune échouer le test (2026-12-24).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T028b-01 | services | site, tâche planifiée et base seulement ; branche `main` et Francfort partout ; offres et disque chiffrés en tête du fichier | `render-production-blueprint.test.ts` |
+| T028b-02 | commandes | migrations dans `preDeployCommand`, identiques au script `db:deploy` ; jamais `db:seed` ; pas de `preDeployCommand` sur la tâche | idem |
+| T028b-03 | secrets | en clair, seulement des réglages publics à leur valeur exacte ; tout le reste en `sync: false` ou fourni par Render ; aucune adresse de base ni e-mail | idem |
+| T028b-04 | réglages de recette | ni `DEMO_DATA`, ni `FAKE_*`, ni `STAGING_*`, ni `PUSH_MODE` | idem |
+| T028b-05 | lien avec les gardes du 028-a | liste identique des deux côtés ; un réglage ajouté ou retiré d'un seul côté fait échouer | idem |
+| T028b-06 | les vraies gardes, avec des valeurs factices | plan complet : aucun refus ; chaque réglage obligatoire retiré : refus qui le nomme | idem |
+| T028b-07 | base fermée à Internet, PostgreSQL 18 | `ipAllowList: []` | idem |
+| T028b-08 | schéma officiel de Render (https://render.com/schema/render.yaml.json) | fichier valide ; une offre inconnue est refusée | à la main, 2026-12-24 |
+| T028b-09 | `preDeployCommand` sur une base vide, puis une seconde fois | migrations appliquées, puis rien à faire | à la main (base jetable locale), 2026-12-24 |
+
+Non couvert : comportement réel chez Render (création du Blueprint, installation de pnpm, premier passage de la tâche) ; ticket 028.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

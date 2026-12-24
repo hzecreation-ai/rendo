@@ -111,6 +111,15 @@ Points d'attention pour la revue :
 - sur P2, l'étiquette, l'erreur et l'aide passent maintenant par `FieldFrame`, comme les autres champs ; l'icône « œil barré » est dans l'aide, comme pour l'adresse (040-y) ;
 - la marge commune `px-3.5` des champs est remplacée par une classe importante (`!`), dans le champ de numéro seulement.
 
+### Reprise après la CI de la PR #131 (24/12/2026)
+Douze échecs, sur P1, C6 et C7, Chromium seulement. Deux causes :
+- **Erreur de mesure du test** : sur un `input`, `clientWidth` exclut déjà les marges intérieures dans Chromium (pas dans WebKit), et le test les retirait une seconde fois. À 320 px, la place était de 250 px, pas de 222 : pour 244,3 et 246,5 px de texte, le numéro n'était pas coupé en CI. La même erreur existait sur le poste, cachée par une police plus étroite.
+- **Réserve trop faible** : ces trois écrans écrivent le texte courant dans la police du système (`system-ui`). Celle de la CI a les largeurs de DejaVu Sans (0,636 em par chiffre, contre 0,54 pour Segoe UI) ; il ne restait que 1,4 à 2,3 %. Dans une police un peu plus large (Verdana), C2, C6 et C7 étaient vraiment coupés de quelques pixels à 320 px.
+
+Un vrai téléphone pouvait donc être touché, mais seulement avec une police système aussi large (police choisie par la personne) ; avec Roboto (environ 0,56 em par chiffre), il restait plus de 10 %. Calcul, non vérifié sur appareil.
+
+Correction : sous 16 em de large, la marge du côté **vide** du champ (à droite ; à gauche sans préfixe en arabe) passe de 14 à 4 px. Le numéro ne bouge pas et garde sa taille ; il gagne 10 px. Écart à la règle 1 du designer (14 px des deux côtés), sans effet visible tant que le numéro tient. Une police encore plus large que Verdana peut toujours dépasser.
+
 ## Tests
 Plan : `docs/tests.md`, partie 7.71. Tests écrits d'abord et vus échouer sur les six écrans à 320 et 360 px, police à 200 % (P1 compris) ; aucun écart à police normale.
 
@@ -118,6 +127,13 @@ Plan : `docs/tests.md`, partie 7.71. Tests écrits d'abord et vus échouer sur l
 - e2e BUG-033 : 68 sur 68 sur les 4 projets (Chromium et WebKit, téléphone et ordinateur), plus les 8 séries de captures.
 - Les six specs liées et `votre-profil`, en entier : 587 réussis, 52 sautés, **1 échec**, dans `reglages-whatsapp`, « coller au clavier » (040-y), WebKit téléphone : le collage n'a rien mis dans le champ. Rejoué seul : 10 sur 10. Cause supposée, non prouvée : le presse-papiers du poste, partagé avec les autres tests et agents en cours. À surveiller en CI.
 - Police normale, avant et après comparés au pixel : 20 captures sur 28 identiques ; sur les 8 autres, quelques points isolés diffèrent de 4 niveaux sur 255 au plus (rendu des bords), aucun déplacement.
+
+Reprise après la CI :
+- les largeurs de la CI sont reproduites dans un navigateur Linux avec DejaVu Sans comme police du système : 244,3 et 246,5 px ;
+- e2e BUG-033, 4 projets, avec une police large en plus (B033-06) : 68 sur 68 sous Windows ; 68 sur 68 sous Linux ; 68 sur 68 sous Linux avec DejaVu Sans. 64 échecs sur 68 avec le nouveau contrôle avant la correction ;
+- après fusion de `develop`, les six specs liées et `votre-profil`, en entier : 567 réussis, 52 sautés, 21 échecs, tous WebKit ; les 21 rejoués seuls : 21 sur 21. Pendant ces passages, les connexions à la base par les ports publiés de Docker se bloquaient par moments (journal du serveur : « connection timeout » ; un premier passage entier a été perdu ainsi) ;
+- types et lint verts, tests unitaires de `apps/web` : 1228 sur 1228 ;
+- captures refaites et comparées au pixel à la version validée : les 30 à 200 % sont identiques ; police normale, 22 sur 28 identiques, les 6 autres à 4 niveaux sur 255 au plus.
 
 CA7 : la suite complète passe en CI ; captures à valider par le porteur. **Non vérifié sur appareil.**
 
