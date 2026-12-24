@@ -27,6 +27,10 @@ describe("adresse de retour après la connexion", () => {
     "//exemple.com/pro/x",
     "/pro/\\exemple.com",
     "/pro/../rdv/abc",
+    // BUG-041 : même règle que côté client, « .. » encodé compris.
+    "/pro/%2e%2e/rdv/abc",
+    "/pro/%2E%2E/rdv/abc",
+    "/pro/.%2e/rdv/abc",
     "/pro/connexion",
     "/pro/connexion?retour=/pro/x",
     "/pro/rendez-vous/\nabc",

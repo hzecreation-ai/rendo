@@ -78,10 +78,11 @@ describe("P1, étape 1 : recevoir un code", () => {
     expect(rateLimitCalls).toEqual([
       { rule: "pro-login-send-ip", subject: "203.0.113.7" },
       { rule: "pro-login-send-email", subject: "nadia.tazi@example.com" },
+      { rule: "pro-login-send-email-day", subject: "nadia.tazi@example.com" },
     ]);
   });
 
-  it.each(["pro-login-send-ip", "pro-login-send-email"])(
+  it.each(["pro-login-send-ip", "pro-login-send-email", "pro-login-send-email-day"])(
     "trop de demandes (%s) : encadré, adresse gardée, aucun code envoyé",
     async (blockedRule) => {
       const { services } = fakeServices({
@@ -101,6 +102,20 @@ describe("P1, étape 1 : recevoir un code", () => {
       expect(services.issueLoginCode).not.toHaveBeenCalled();
     },
   );
+
+  it("nouveau code au-delà du plafond quotidien : encadré, on reste sur la saisie du code (BUG-041)", async () => {
+    const { services } = fakeServices({
+      consumeRateLimit: vi.fn(async (rule: RateLimitRule) => ({
+        isAllowed: rule.name !== "pro-login-send-email-day",
+        retryAfterMs: 0,
+      })),
+    });
+    const outcome = await runLoginStep(codeStep, request({ intent: "resend" }), services);
+    expect(outcome).toMatchObject({
+      state: { step: "code", email: codeStep.email, error: "tooManyRequests" },
+    });
+    expect(services.issueLoginCode).not.toHaveBeenCalled();
+  });
 
   it("envoi impossible : encadré, adresse gardée", async () => {
     const { services } = fakeServices({

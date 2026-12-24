@@ -18,20 +18,22 @@ export interface RateLimitRule {
 }
 
 const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
 
 /**
  * Règles de la connexion du professionnel (valeurs du ticket 008, partie « Décisions »).
- * - envoi d'un code : 5 par adresse e-mail et 20 par adresse IP, par quart d'heure ;
+ * - envoi d'un code : 5 par adresse e-mail et 20 par adresse IP, par quart d'heure ; 10 par adresse e-mail et par
+ *   jour, comme par numéro WhatsApp (BUG-041) ;
  * - saisie d'un code : 60 essais par adresse IP par quart d'heure (chaque code n'en permet que 3).
  * L'adresse IP est large : au Maroc, beaucoup de téléphones partagent la même adresse de l'opérateur.
  */
 export const PRO_LOGIN_RATE_LIMITS = {
   sendCodePerEmail: { name: "pro-login-send-email", limit: 5, windowMs: 15 * MINUTE_MS },
+  sendCodePerEmailDay: { name: "pro-login-send-email-day", limit: 10, windowMs: DAY_MS },
   sendCodePerIp: { name: "pro-login-send-ip", limit: 20, windowMs: 15 * MINUTE_MS },
   verifyCodePerIp: { name: "pro-login-verify-ip", limit: 60, windowMs: 15 * MINUTE_MS },
 } as const satisfies Record<string, RateLimitRule>;
-
-const HOUR_MS = 60 * MINUTE_MS;
 
 /**
  * Règles de la réservation par un client (ticket 015, CA8 ; valeurs de l'architecte du 2026-12-15) :
@@ -61,8 +63,6 @@ export const VIDEO_ENTRY_RATE_LIMITS = {
   perIp: { name: "video-entry-ip", limit: 60, windowMs: 15 * MINUTE_MS },
   perSubject: { name: "video-entry-subject", limit: 30, windowMs: 15 * MINUTE_MS },
 } as const satisfies Record<string, RateLimitRule>;
-
-const DAY_MS = 24 * HOUR_MS;
 
 /**
  * Règles des codes de connexion envoyés sur WhatsApp (ticket 027-a, CA5 ; avis de l'architecte du 2026-12-19,

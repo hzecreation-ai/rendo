@@ -6,6 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type AttachProvenEmailRequest, attachProvenEmail } from "./attach-proven-email";
 import { createAttachProvenEmailServices } from "./attach-proven-email-services";
 import { type Auth, createAuth, issueEmailChangeCode, issuePhoneLoginCode } from "./auth";
+import { INITIAL_LOGIN_STATE, runLoginStep } from "./login-flow";
+import { createClientEmailLoginServices, createLoginServices } from "./login-services";
+import { consumeRateLimit } from "../server/rate-limit";
 import { INITIAL_ADD_EMAIL_STATE, runAddEmailStep } from "../client-account/add-email-flow";
 import { buildAddEmailCodeEmail } from "./login-code-email";
 
@@ -254,6 +257,47 @@ describe("attachProvenEmail (Better Auth, base réelle)", () => {
     const { requestHeaders } = await signInByWhatsApp();
     const { run } = setup(requestHeaders, new FakeEmailSender({ log: () => {}, shouldFail: true }));
     expect(await run({ step: "send", email: uniqueEmail() })).toEqual({ ok: false, error: "SEND_FAILED" });
+  });
+
+  it("plafond quotidien commun à P1, à C6 et à l'ajout d'une adresse : 5 + 5 envois, puis refus partout (BUG-041)", async () => {
+    const email = uniqueEmail();
+    const { requestHeaders } = await signInByWhatsApp();
+    const emailSender = new FakeEmailSender({ log: () => {} });
+    const deps = {
+      auth,
+      db,
+      emailSender,
+      locale: "fr" as const,
+      requestHeaders,
+      rateLimitHashKey: "test-rate-limit-key",
+    };
+    // Un envoi par heure : la règle du quart d'heure ne joue pas.
+    const dayStart = new Date("2030-02-15T00:00:00Z").getTime();
+    let hour = 0;
+    const counting: Pick<ReturnType<typeof createLoginServices>, "consumeRateLimit"> = {
+      consumeRateLimit: (rule, subject) =>
+        consumeRateLimit(db, deps.rateLimitHashKey, rule, subject, new Date(dayStart + hour * 3_600_000)),
+    };
+    const pro = { ...createLoginServices(deps), ...counting };
+    const client = { ...createClientEmailLoginServices(deps, null), ...counting };
+    const attach = { ...createAttachProvenEmailServices(deps), ...counting };
+    const login = async (services: typeof pro) => {
+      const request = { intent: "send" as const, email, code: "", clientIp: randomUUID() };
+      const outcome = await runLoginStep(INITIAL_LOGIN_STATE, request, services);
+      return outcome.kind === "state" ? outcome.state.error : outcome;
+    };
+
+    for (hour = 0; hour < 10; hour += 1) expect(await login(hour % 2 === 0 ? pro : client)).toBeUndefined();
+    expect(await login(pro)).toBe("tooManyRequests");
+    expect(await login(client)).toBe("tooManyRequests");
+    expect(await attachProvenEmail({ step: "send", email, clientIp: randomUUID() }, attach)).toEqual({
+      ok: false,
+      error: "RATE_LIMITED",
+    });
+    expect(emailSender.sentMessages).toHaveLength(10);
+    // Le lendemain à minuit (UTC, heure du Maroc) : de nouveau permis.
+    hour = 24;
+    expect(await login(client)).toBeUndefined();
   });
 
   it("limitation de débit : 5 demandes par adresse et par quart d'heure (compteurs du ticket 008)", async () => {

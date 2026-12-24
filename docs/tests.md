@@ -794,7 +794,7 @@ Rien de visible (l'écran C5 traduira les codes de refus : 022-c). Fichiers : `p
 
 Contre-épreuves (revue + QA, 17/12/2026) : filtre du professionnel retiré de `findVideoRoomAppointment` → 2 rouges (A chez B) ; usage `JOIN_VIDEO` non contrôlé → 1 rouge (`MANAGE`) ; durée du jeton non bornée → 2 rouges ; salle à 3 → 2 rouges ; fenêtre et statut ignorés → 3 rouges ; empreinte du corps non comparée → 2 rouges ; garde-fou « sans clés » retiré → seul le test ajouté par la QA rougit (le test d'origine signait avec de vraies clés) ; `ProcessedWebhook` contourné → 2 rouges ; nom de salle écrasé → 2 rouges. Toutes annulées, `git diff` vide.
 
-Non couvert : vrai serveur LiveKit (participants toujours connectés à fin + 31 min, refus réel d'une 3ᵉ connexion, reconnexion après expiration du jeton) ; vraies charges de webhook de LiveKit Cloud (022-z) ; route HTTP elle-même (session, `Content-Type`), vérifiée par lecture seulement.
+Non couvert : vrai serveur LiveKit (participants toujours connectés à fin + 31 min, refus réel d'une 3ᵉ connexion, reconnexion après expiration du jeton) ; vraies charges de webhook de LiveKit Cloud (022-z) ; `Content-Type` de la route HTTP, vérifié par lecture seulement (taille du corps et session : 7.78).
 
 ### 7.21 Écran P6 « Rendez-vous » et annulation par le professionnel (ticket 018) — besoin 17.12, règle de conception 3, décisions 25, 26 ; architecture 5.2, 6.1, 7.2 ; S-023, S-046
 Fichiers : `packages/domain/src/appointments/pro-cancellation.test.ts`, `packages/db/src/pro-appointment.int.test.ts`, `packages/db/src/appointment-locale.int.test.ts`, `apps/web/src/pro-appointment/pro-appointment-flow.test.ts`, `apps/web/src/server/feature-flags.test.ts`, `packages/i18n/src/whatsapp-messages.test.ts`, `e2e/tests/rendez-vous-pro.spec.ts` (interrupteur éteint sur le premier serveur, allumé sur le second par l'étiquette `@reminders-on`), `e2e/tests/captures-018.spec.ts`.
@@ -1857,6 +1857,47 @@ Commandes : `pnpm --filter @rdv/web test auth-journal google.int` ; `pnpm --filt
 | B044-03 | `options`, `application_name` et `PGOPTIONS` déjà réglés | gardés ; UTC l'emporte sur un autre fuseau | même fichier (rouge avant correction) |
 
 Le fuseau d'essai n'est pas `Africa/Casablanca` : selon la date et la version des fuseaux de PostgreSQL, il vaut UTC ou UTC+1, et le test pourrait passer sans rien prouver.
+
+### 7.78 Durcissement des entrées du serveur et des réglages (BUG-040, BUG-041, BUG-042) — architecture 9.3, 12.2 ; tickets 022-b, 028-a
+Rien de visible, aucun texte nouveau.
+
+**Borne de lecture de l'entrée en visio (BUG-040).** Sans base : `pnpm --filter @rdv/web test visio/entree video-entry-http read-limited`. Borne : 1 Kio. La garde du professionnel est la vraie ; session, compte et parcours d'entrée sont remplacés.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB040-01 | longueur annoncée au-delà de la borne | 413 `BODY_TOO_LARGE`, `private, no-store`, aucun morceau lu ; ni session, ni base, ni parcours d'entrée | `visio/entree/route.test.ts` |
+| TB040-02 | longueur non annoncée | 413, lecture arrêtée au premier morceau qui dépasse (5ᵉ de 256 octets) | `visio/entree/route.test.ts` |
+| TB040-05 | longueur annoncée plus petite que l'envoi réel | 413, lecture arrêtée au même endroit | `visio/entree/route.test.ts` |
+| TB040-03 | borne exacte | 1 024 octets : lu normalement ; 1 025 : 413 | `visio/entree/route.test.ts` |
+| TB040-04 | accès du professionnel | sans session 401 ; mise en route pas finie 403 ; prêt : identifiant tiré de la session | `visio/entree/route.test.ts` |
+
+**Réglages, plafond des codes par e-mail, cookie de langue, adresse de retour (BUG-041).** Sans base : `pnpm --filter @rdv/domain test rate-limit.test` ; `pnpm --filter @rdv/web test production-config login-flow attach-proven-email.test pro-return-path langue/route`. Avec la base : `pnpm --filter @rdv/web test auth.int`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB041-01 | réglages réservés aux tests, en production | `FAKE_PUSH_OUTBOX_DIR`, `ENABLE_SAMPLE_PAGES`, `CSP_ALLOWS_LOCAL_VIDEO_SERVER` refusés, quelle que soit la valeur | `production-config.test.ts` |
+| TB041-02 | longueur de `BETTER_AUTH_SECRET` | 32 caractères acceptés, 31 refusés (espaces autour non comptés), au démarrage seulement, jamais la valeur dans l'erreur | `production-config.test.ts` |
+| TB041-03 | `LIVEKIT_URL` | `wss://` exigé ; `ws://`, `https://`, sans protocole, avec un espace ou sans hôte : refus | `production-config.test.ts` |
+| TB041-04 | codes par e-mail | 10 par adresse et par jour, même valeur que par numéro WhatsApp ; 11ᵉ refusé avec `authCode.error.tooManyRequests`, sans e-mail ; permis de nouveau le lendemain | `rate-limit.test.ts`, `login-flow.test.ts`, `attach-proven-email.test.ts`, `auth.int.test.ts` |
+| TB041-08 | plafond quotidien commun | un seul compteur pour P1, C6 et l'ajout d'une adresse ; de nouveau permis à 00:00 UTC | `attach-proven-email.int.test.ts` |
+| TB041-05 | ordre des compteurs | adresse IP, adresse e-mail (quart d'heure), adresse e-mail (jour), les mêmes pour la connexion et pour l'ajout d'une adresse | `login-flow.test.ts`, `attach-proven-email.test.ts` |
+| TB041-06 | cookie de langue | `Secure` si le site est servi en HTTPS, absent en HTTP local ; `HttpOnly`, `SameSite=Lax` | `langue/route.test.ts` |
+| TB041-07 | adresse de retour du professionnel | « .. » encodé refusé, comme côté client | `pro-return-path.test.ts` |
+
+**Second contrôle de la garde de production (BUG-042).** Sans base : `pnpm --filter @rdv/web test production-config` ; `pnpm --filter @rdv/jobs test job-environment` ; `pnpm exec vitest run tests/render-blueprint.test.ts`.
+
+| Id | Sans `SEARCH_INDEXING=1` | Attendu | Test |
+|---|---|---|---|
+| TB042-01 | `SITE_URL` ou `BETTER_AUTH_URL` sur le domaine du produit (avec ou sans `www`, protocole, port, casse) | site refusé, à la construction et au démarrage | `production-config.test.ts` |
+| TB042-02 | Render sert la branche `main` | site refusé ; tâches d'envoi refusées | `production-config.test.ts`, `job-environment.test.ts` |
+| TB042-03 | message | ne nomme que `SEARCH_INDEXING`, aucune valeur | `production-config.test.ts`, `job-environment.test.ts` |
+| TB042-04 | recette, poste local, CI sur `develop` et sur `main`, autre domaine | aucun refus | `production-config.test.ts`, `job-environment.test.ts` |
+| TB042-05 | `render.yaml` | branche `develop`, aucun des trois réglages déclaré | `tests/render-blueprint.test.ts` |
+| TB042-06 | site réel | construction et démarrage refusés avec les variables de Render sur `main`, acceptés sur `develop` et sans elles | essai manuel du développeur (24/12/2026) |
+
+Contre-épreuves (revue + QA, 24/12/2026) : 12 modifications du code ou des valeurs factices, une par une, font échouer un test ; détail dans les trois fiches.
+
+Non couvert : gros envoi et variables réelles chez l'hébergeur ; même clé d'empreinte pour tous les écrans (lecture seulement).
 
 ### 7.73 Fuseau horaire du client plus demandé ni gardé (ticket 058, première PR) — décision 25 ; ADR 006 ; loi 09-08
 Commandes : `pnpm --filter @rdv/web test booking privacy` ; `pnpm --filter @rdv/db test booking` ; `pnpm --filter @rdv/jobs test send-due-reminders` ; e2e `reserver-sans-compte confidentialite compte-client-google proposition-compte-client supprimer-un-client` ; captures : `captures-058` avec `CAPTURES_DIR`.
