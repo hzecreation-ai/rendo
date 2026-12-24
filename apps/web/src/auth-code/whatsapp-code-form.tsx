@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  type AuthCodeDelivery,
-  CLIENT_PHONE_INPUT_MAX_LENGTH,
-  LOGIN_CODE_LENGTH,
-  groupMoroccanMobileInput,
-} from "@rdv/domain";
+import { type AuthCodeDelivery, CLIENT_PHONE_INPUT_MAX_LENGTH, LOGIN_CODE_LENGTH } from "@rdv/domain";
 import {
   type FormEvent,
   type FormEventHandler,
@@ -18,7 +13,7 @@ import {
 } from "react";
 import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
-import { FieldFrame, TextField, describedByFor } from "../components/ui/text-field";
+import { PhoneField } from "../components/ui/phone-field";
 import { CodeField } from "./code-field";
 import { startDeliveryPolling } from "./delivery-polling";
 import {
@@ -310,70 +305,20 @@ export function WhatsAppCodeFormView({
           {hasLead ? null : phoneStepHeading}
           {hasLead ? null : offlineMessage}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
-          {phonePrefix ? (
-            <FieldFrame id={ids.phone} label={labels.phoneLabel} hint={labels.phoneHint} error={fieldError}>
-              {/* Comme P2 : toujours de gauche à droite, même en arabe ; le contour de focus entoure tout le bloc. */}
-              <div
-                dir="ltr"
-                className={[
-                  "flex min-h-13 items-stretch rounded-control bg-surface",
-                  "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
-                  fieldError ? "border-2 border-danger" : "border-[1.5px] border-border-input",
-                ].join(" ")}
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex shrink-0 items-center border-e border-border ps-3.5 pe-2.5 font-semibold text-text-muted tabular-nums"
-                >
-                  {phonePrefix}
-                </span>
-                <input
-                  key={`phone-${responseCount}`}
-                  ref={phoneRef}
-                  id={ids.phone}
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  enterKeyHint="send"
-                  dir="ltr"
-                  maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
-                  defaultValue={state.phone}
-                  onBlur={(event) => {
-                    // Ticket 040-y, comme P2 : écrit directement dans le champ (non piloté).
-                    const input = event.currentTarget;
-                    const grouped = groupMoroccanMobileInput(input.value);
-                    if (grouped !== input.value) input.value = grouped;
-                  }}
-                  aria-invalid={fieldError ? true : undefined}
-                  aria-describedby={describedByFor({
-                    id: ids.phone,
-                    hint: labels.phoneHint,
-                    error: fieldError,
-                  })}
-                  className="min-w-0 flex-1 rounded-e-control bg-transparent px-3.5 py-2 text-start text-text tabular-nums focus-visible:outline-none"
-                />
-              </div>
-            </FieldFrame>
-          ) : (
-            <TextField
-              key={`phone-${responseCount}`}
-              ref={phoneRef}
-              id={ids.phone}
-              name="phone"
-              label={labels.phoneLabel}
-              hint={labels.phoneHint}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              enterKeyHint="send"
-              textDirection="ltr"
-              maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
-              defaultValue={state.phone}
-              error={fieldError}
-              inputClassName="tabular-nums"
-            />
-          )}
+          <PhoneField
+            key={`phone-${responseCount}`}
+            ref={phoneRef}
+            id={ids.phone}
+            name="phone"
+            label={labels.phoneLabel}
+            hint={labels.phoneHint}
+            error={fieldError}
+            prefix={phonePrefix}
+            autoComplete={phonePrefix ? "tel-national" : "tel"}
+            enterKeyHint="send"
+            maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
+            defaultValue={state.phone}
+          />
           <Button
             ref={primaryRef}
             type="submit"
