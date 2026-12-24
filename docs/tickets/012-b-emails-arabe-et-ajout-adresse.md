@@ -123,8 +123,54 @@ Captures faites dans Chromium à 360 px et 1280 px (connexion et ajout, fr et ar
 - **Fiche 027-z** : sa décision du 19/12 demande encore ce changement ; à mettre à jour par le PO.
 - **Non vérifié** : affichage dans de vraies messageries (ticket 012).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
 
-## Recette PO (JJ/MM/AAAA)
+**Verdict : vert.** Aucun défaut bloquant ni important. Le CA6 se coche après la CI.
+
+### Tests lancés
+- `pnpm lint`, `pnpm typecheck`, `pnpm format:check` : verts. `tests/module-boundaries.test.ts` : 30 verts.
+- `@rdv/integrations` 223 et `@rdv/i18n` 219 verts.
+- `@rdv/web` complet, lancé en même temps que lint et types : 1358 tests verts, mais 9 fichiers `*.int.test.ts` signalés en échec, car leur `afterAll` (suppression de la base jetable) a dépassé 10 s. Même échec (10 fichiers) au passage suivant. Puis 18 fichiers sur 18 et 194 tests verts, une fois avec `--maxWorkers=2` et une fois sans ce réglage. Aucune assertion en échec ; 8 des 9 fichiers ne sont pas touchés par ce ticket. Cause probable : la charge du poste (non mesurée).
+- E2e `ajouter-adresse` et `compte-client-email`, site reconstruit, port 3113 : 124 verts.
+- Non lancés ici : `pnpm check` d'un seul tenant, `domain`, `db`, `jobs`, reste des e2e (CI).
+
+### Critères d'acceptation
+- CA1 : ✅ `locale` obligatoire dans `EmailMessage` (contrôlé par les types) ; `dir`, `lang`, `text` et `html` vérifiés dans le corps remis à `fetch`.
+- CA2 : ✅ tout le texte est échappé, une seule fois, avant l'ajout des `<br>`. Le code et le nom du produit passent par ce texte ; aucun nom de personne n'entre dans ces e-mails. L'objet n'est pas mis dans le HTML.
+- CA3 : ✅ textes exacts et insécables comparés ; `loginCode` absent du diff des traductions ; connexion et ajout testés en fr et ar avec le faux.
+- CA4 : ✅ un test par appelant, en fr et ar.
+- CA5 : ✅ sur les deux specs relancées ; les trois autres vertes chez le développeur.
+- CA6 : ⚠️ à confirmer par la CI.
+- **Aucun e-mail réel en test** : ✅ faux par défaut, `EMAIL_MODE: "fake"` imposé dans `playwright.config.ts`, `fetch` simulé pour `ResendEmailSender` ; le mode `real` exige une clé et un expéditeur.
+
+### Conditions de vérification
+- Petit et grand écran, fr et ar : ✅ sur les 8 captures (rien ne déborde, arabe à droite). Valeurs extrêmes : ✅ caractères spéciaux, retours Windows, lignes vides.
+- Thème, police agrandie, hors ligne, états : sans objet (e-mail sans style, aucun écran modifié).
+
+### Revue de code
+Bloquant : aucun. Important : aucun. Mineur : commentaire trop long, corrigé ci-dessous.
+
+### Petite correction faite par la QA (commit séparé)
+- `resend-email-sender.ts` : ligne de commentaire de plus de 110 colonnes recoupée. Aucun test nécessaire.
+
+### Contre-épreuves
+Chacune annulée ensuite (`git diff` du code vide) :
+- guillemets et apostrophe non échappés → 1 échec (`email-html.test.ts`) ;
+- arabe en `ltr` → 2 échecs ; champ `html` retiré → 2 échecs ;
+- ajout d'adresse avec le texte de connexion → 4 échecs (deux appelants, fr et ar) ;
+- connexion avec le texte d'ajout → 2 échecs (`auth.int.test.ts`).
+
+### Non vérifié
+- Affichage dans de vraies messageries, envoi réel (ticket 012).
+
+## Recette PO (24/12/2026)
+**Verdict : accepté.** Recette **sur dossier** : fiche, fichiers `email.json`, rendu HTML et captures Chromium (ajout d'adresse fr et ar à 360 et 1280 px, connexion fr et ar à 360 px). Aucun test relancé par le PO. **Non vérifié dans une vraie messagerie** (ticket 012).
+
+- **Textes de l'ajout d'adresse** : sujet et corps identiques aux textes fixés, en fr et en ar. L'e-mail dit bien ce que fait le code (ajouter une adresse) et ce qui se passe si on l'ignore. `email.loginCode.*` garde ses textes.
+- **Espaces insécables** : confirmées. `\u00A0` avant les trois « : » du français suit la règle de `docs/design/principes.md`, partie 3.5 ; l'arabe n'en prend pas. Les tableaux des fiches restent en espaces ordinaires, le fichier JSON fait foi.
+- **Arabe à 360 px, code seul à la ligne** : accepté, texte inchangé. Le code reste entier et se repère facilement ; la coupure dépend de la largeur et de la police de la messagerie.
+- **Sens de lecture** : arabe aligné à droite. Quand la ligne ne se coupe pas, « Rendo: 482915 » se lit de gauche à droite, comme dans l'e-mail de connexion : accepté, le code reste exact.
+
+Suites, sans nouveau ticket : affichage dans de vraies messageries, fr et ar, au ticket 012 ; arabe compris dans la relecture par une personne de langue maternelle (décision 55, suivie au 027-z). Le CA6 reste à cocher après la CI.
 
 ## PR
