@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test:e2e": "node scripts/build-unless-skipped.mjs && playwright test"
+    "test:e2e": "node scripts/build-unless-skipped.mjs && playwright test",
+    "play-store:captures": "node scripts/play-store-captures.mjs",
+    "play-store:graphics": "node scripts/play-store-graphics.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
