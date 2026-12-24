@@ -36,7 +36,7 @@ Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud
 | *Personal info > Email address* | adresse du professionnel ; adresse du client qui a un compte par e-mail ou Google | Oui | Non | Non | Oui | F, C, S | `User.email` ; empreinte dans `RateLimitCounter` |
 | *Personal info > Phone number* | numéro WhatsApp du professionnel et du client | Oui | Non | Non | Oui | F, C, S | `declaredPhoneE164`, `User.phoneNumber`, `Client.phoneE164` ; empreintes dans `RateLimitCounter`, `AuthCodeMessage` |
 | *Personal info > User IDs* | identifiant du compte Rendo, identifiant du compte Google relié, lien `/nom-du-professionnel` | Oui | Non | Non | Oui | F, C | `User.id`, `Account.accountId`, `Professional.slug` |
-| *Personal info > Other info* | métier ; langue, thème, durée des rendez-vous du professionnel ; langue et fuseau horaire du client | Oui | Non | Non | Oui | F, C | `Professional`, `Appointment.clientTimeZone`, `Reminder.locale` |
+| *Personal info > Other info* | métier ; langue, thème, durée des rendez-vous du professionnel ; langue du client | Oui | Non | Non | Oui | F, C | `Professional`, `Reminder.locale` |
 | *Calendar > Calendar events* | créneaux et rendez-vous : jour, heure, visio ou sur place, état, client. **L'agenda du téléphone n'est jamais lu** | Oui | Non | Non | Oui | F | `WeeklyAvailability`, `Appointment` |
 | *App activity > Other actions* | réponse au rappel ; état des messages WhatsApp ; nombre de messages et minutes de visio par professionnel | Oui | Non | Non | Oui | F, A | `Reminder`, `UsageEvent` |
 | *Device or other IDs* | adresse d'abonnement aux notifications, propre au navigateur ou à l'appli, et ses clés | Oui | Non | Non | **Non** : seulement si le professionnel active les notifications | F | `PushSubscription` |
@@ -47,7 +47,7 @@ Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud
 ## 3. Données à ne pas déclarer, et pourquoi
 | Type (console) | Raison |
 |---|---|
-| *Location* | jamais demandée ni déduite. Dans notre code, l'adresse IP sert seulement à limiter les abus : empreinte à clé secrète, effacée par la purge quotidienne après la fin de sa fenêtre (24 h au plus). Google demande de juger l'adresse IP selon son usage [G1]. Le fuseau (« Africa/Casablanca ») n'est pas une position ; il est déclaré dans *Other info* |
+| *Location* | jamais demandée ni déduite. Dans notre code, l'adresse IP sert seulement à limiter les abus : empreinte à clé secrète, effacée par la purge quotidienne après la fin de sa fenêtre (24 h au plus). Google demande de juger l'adresse IP selon son usage [G1]. Le fuseau du client n'est plus demandé ni gardé (E4) |
 | *Address*, *Financial info* | jamais demandées ; aucun paiement dans l'appli |
 | *Health info* | ni motif de rendez-vous ni note. Le métier est un texte libre ; pour un soignant, la liste des rendez-vous peut laisser deviner un état de santé (architecture 9.4), mais Rendo ne demande aucune donnée de santé |
 | *Messages* | Rendo n'a pas de messagerie. Un message écrit au numéro WhatsApp de Rendo n'est pas envoyé par l'appli ; son heure et son identifiant chez Meta sont gardés, jamais son texte. Cet identifiant semble contenir un numéro de téléphone : BUG-031 |
@@ -79,9 +79,8 @@ Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouvert
 | Donnée ou destinataire | Page (`privacy.json`) | Accord ? |
 |---|---|---|
 | Nom, numéro, rendez-vous, réponse, état des messages (client) | `data.client.1` à `.3` | Oui |
-| Fuseau horaire du client | `data.client.4` | Oui, mais voir E4 |
 | Langue du client ; durée des rendez-vous du professionnel | absentes | **Non : E6** |
-| Heure d'un message libre, jamais son texte | `data.client.5` | Oui |
+| Heure d'un message libre, jamais son texte | `data.client.4` | Oui |
 | Compte client | `data.client.account`, affichée avec l'interrupteur | Oui |
 | Nom, métier, e-mail, numéro, langue, créneaux, thème (professionnel) | `data.pro.1` à `.3` | Oui |
 | Compteurs de messages et de visio | `data.pro.4` | Oui |
@@ -97,7 +96,7 @@ Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouvert
 - **E1, LiveKit.** La page dit que LiveKit reçoit « l'image et le son […] et sa durée ». Il reçoit aussi des mesures techniques de la visio (qualité de la connexion, durée), les utilise pour améliorer et protéger son propre service, et les garde 60 jours au plus par défaut ; jamais l'image ni le son. **Décidé le 2026-12-24 (architecte)** : réponse « partagée » confirmée ; le nouveau texte de `privacy.section.recipients.livekit.data` (`fr` et `ar`) est fixé par le PO et livré par le **027-x (CA12)**.
 - **E2, Meta.** La page ne cite pas les **codes de connexion** envoyés par WhatsApp. Le numéro du professionnel part aussi chez Meta dès que `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé. Textes fixés par le PO, livrés par le **027-x (CA12)** pour le client et le professionnel.
 - **E3, Resend.** La page ne parle que de l'adresse du professionnel ; celle du client part aussi quand le compte client est ouvert. Prévu au 027-x.
-- **E4, fuseau du client.** Enregistré à chaque réservation, mais aucun écran ni message ne s'en sert (décision 25). **Décidé le 2026-12-24 (architecte)** : il est retiré par le **ticket 058**, dont la première PR doit être en ligne avant la publication de la fiche. Jusqu'à sa mise en ligne, la réponse *Other info* ci-dessus reste juste.
+- **E4, fuseau du client : réglé le 2026-12-26 (ticket 058, première PR).** Il était enregistré à chaque réservation sans qu'aucun écran ni message ne s'en serve (décision 25). Le site ne le demande plus et ne l'enregistre plus ; il est retiré de la page « Confidentialité » et de la réponse *Other info*. La première PR doit être en ligne avant la publication de la fiche ; les valeurs déjà gardées sont effacées avec la colonne par la seconde PR.
 - **E5, page `/suppression-compte`.** Elle dit au client de s'adresser au professionnel. Avec le compte client ouvert, elle doit aussi expliquer la suppression de ce compte. Prévu au 027-x.
 - **E6, langue du client** (trouvé à la revue + QA). La langue choisie à la réservation est gardée avec chaque message (`Reminder.locale`) et transmise à Meta ; la page ne le dit pas. Elle ne cite pas non plus la durée des rendez-vous réglée par le professionnel. Déclarées ci-dessus dans *Other info*. Le lien du rendez-vous, envoyé à Meta avec les rappels, manquait aussi. **Textes fixés par le PO le 2026-12-24**, livrés par le **027-x (CA12)**.
 

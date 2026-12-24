@@ -562,7 +562,7 @@ Fichiers : `packages/domain/src/booking/client-details.test.ts`, `rate-limit/rat
 | T15-05 | double envoi (CA3) | même `bookingKey` deux fois en même temps puis une troisième : un seul rendez-vous ; double appui (bouton `aria-busy`), « Retour » depuis C3 puis C2 rouverte : C3, un seul rendez-vous ; même clé avec un autre numéro : `failed` | unitaire + intégration + e2e |
 | T15-06 | limites de débit (CA8) | IP 20/15 min et 200/jour (chaque envoi) ; numéro 5/h et 10/jour, professionnel 40/h (envoi valable) ; dépassement → `tooManyAttempts`, rien d'écrit, journal sans numéro ni IP ; 6ᵉ réservation du même numéro dans l'heure refusée | unitaire + intégration |
 | T15-07 | témoin de C3 (CA7 ter) | `HttpOnly`, `SameSite=Lax`, `Path=/{slug}`, sans durée, rien du client ; signature fausse, expirée, autre clé → refusé ; rejoué chez un autre professionnel, rendez-vous annulé, autre navigateur → C1 sans message (ajout QA) ; `Cache-Control: private, no-store` ; recharger C3 n'écrit rien | unitaire + intégration + e2e |
-| T15-08 | fiche et rappels (CA4 à CA6) | fiche retrouvée par (professionnel, numéro), son nom inchangé, nom tapé sur le rendez-vous ; fuseau du navigateur gardé s'il est IANA, sinon vide ; langue des rappels = langue de l'interface ; `DAY_BEFORE` `SKIPPED` à moins de 24 h et annonce « une heure avant » seulement | unitaire + intégration + e2e |
+| T15-08 | fiche et rappels (CA4 à CA6) | fiche retrouvée par (professionnel, numéro), son nom inchangé, nom tapé sur le rendez-vous ; fuseau du navigateur plus demandé ni gardé (ticket 058, partie 7.73) ; langue des rappels = langue de l'interface ; `DAY_BEFORE` `SKIPPED` à moins de 24 h et annonce « une heure avant » seulement | unitaire + intégration + e2e |
 | T15-09 | C3 (CA7, CA7 bis, CA7 quater) | jour du Maroc en entier, `time.oneZone`, mode et phrase du mode ; numéro groupé dans `<bdi dir="ltr">` ; navigateur à Paris : même jour, même heure ; focus sur le titre ; « Terminé » → `/{slug}` | e2e |
 | T15-10 | sans JavaScript, hors ligne, saisie gardée (CA1 bis, CA3) | parcours complet sans JavaScript, erreurs du serveur ; hors ligne : `common.offline`, rien ne part, puis envoi au retour ; « Changer » puis retour : saisie remise ; effacée sur C3 | e2e |
 | T15-11 | mise en page et accessibilité (CA1 quinquies, CA10, CA12) | erreurs reliées (`aria-describedby`, `aria-invalid`), focus sur le premier champ en erreur ; zones ≥ 48 px ; 320 px à 200 % trois thèmes fr/ar sans débordement, « Réserver » et « Terminé » atteignables ; numéro le plus long visible en entier à 320 px ; clavier seul C1 → C2 → C3 ; axe sans violation critique ni sérieuse, champs en erreur compris | e2e |
@@ -1281,7 +1281,7 @@ Fichiers : `apps/web/src/components/send-failure.test.ts`, `apps/web/src/app/(ap
 | ENV-02 | redirections et « introuvable » | `redirect()` et `notFound()` relancés tels quels, jamais pris pour un échec | unitaire (contre-épreuve QA : sans `unstable_rethrow` → 2 rouges) + e2e (nouvel essai réussi = redirection) |
 | ENV-03 | sans JavaScript | formulaires envoyés en HTML ordinaire (action serveur telle quelle avant la prise en main) | e2e « sans JavaScript » existants (C2, P3, P6, P8, P11) |
 | ENV-04 | page d'erreur imprévue | fr et ar, vouvoiement, titre focalisé, « Réessayer », identité du produit, aucun détail de l'erreur, onglet traduit | unitaire ; essai QA du 19/12/2026 sur une erreur provoquée (statut 500, Chromium et WebKit, axe sans violation, 320 px à 200 %), non gardé en test |
-| ENV-05 | repère `data-hydrated` de C2 | absent avant la prise en main, présent après ; fuseau enregistré | e2e (contre-épreuve QA : repère toujours présent → rouge) |
+| ENV-05 | repère `data-hydrated` de C2 | absent avant la prise en main, présent après ; réservation enregistrée (le fuseau ne l'est plus, ticket 058) | e2e (contre-épreuve QA : repère toujours présent → rouge) |
 | ENV-06 | C5 selon le navigateur | « Votre visio » si WebRTC et caméra, sinon « Ouvrez ce lien dans Chrome ou Safari » | e2e (contre-épreuve QA : visio toujours refusée → 4 rouges dans Chromium) |
 
 Non couvert : P2 et suppression du compte en coupure (même aide, pas d'e2e propre) ; erreur dans la mise en page racine (`global-error`, non ajouté) ; vrai réseau mobile sur le téléphone du porteur ; relecture native de l'arabe.
@@ -1729,6 +1729,21 @@ Commandes : `pnpm --filter @rdv/web test booking privacy merci google` ; `pnpm -
 | T027x-14 | témoin de réservation d'une heure (recette PO, R3) | cookie effacé après une heure ; plus vieux : refusé par le serveur, base non lue | `booking-receipt-cookie.test.ts`, `booking-receipt.test.ts`, `reserver-sans-compte.spec.ts` |
 
 Non couvert : vrai téléphone, vrai message WhatsApp (027-z) ; relecture de l'arabe.
+
+### 7.73 Fuseau horaire du client plus demandé ni gardé (ticket 058, première PR) — décision 25 ; ADR 006 ; loi 09-08
+Commandes : `pnpm --filter @rdv/web test booking privacy` ; `pnpm --filter @rdv/db test booking` ; `pnpm --filter @rdv/jobs test send-due-reminders` ; e2e `reserver-sans-compte confidentialite compte-client-google proposition-compte-client supprimer-un-client` ; captures : `captures-058` avec `CAPTURES_DIR`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T058-01 | ancien champ caché encore envoyé (CA1) | C2 n'a plus le champ ; ajouté à la main avec « Europe/Paris » et envoyé : réservation acceptée, colonne vide | `reserver-sans-compte.spec.ts` |
+| T058-02 | navigateur réglé sur Paris (CA1) | C2 et C3 : même jour et 9 h, heure du Maroc ; instant enregistré 09:00 UTC ; colonne vide | `reserver-sans-compte.spec.ts` |
+| T058-03 | réservation enregistrée (CA2) | colonne vide, lue en SQL (à retirer avec la colonne, seconde PR) | `booking.int.test.ts` |
+| T058-04 | schéma et migrations (CA3) | champ `@ignore` : « No difference detected », code 0 | étape de la CI « Migrations conformes au schéma Prisma » (contre-épreuve : champ retiré du schéma → colonne signalée, échec) |
+| T058-05 | heure d'un rappel | heure du Maroc, « (heure du Maroc, GMT) » | `send-due-reminders.int.test.ts` |
+| T058-06 | « Confidentialité », fr et ar (CA4) | quatre données du client, numérotées sans trou ; aucun mot sur le fuseau ; nouvelle date avec et sans compte client | `privacy-texts.test.ts`, `confidentialite.spec.ts`, `compte-client-google.spec.ts`, `proposition-compte-client.spec.ts` |
+| T058-07 | scripts lents (BUG-010) | `data-hydrated` absent puis présent ; réservation enregistrée | `reserver-sans-compte.spec.ts` |
+
+Non couvert : réservation d'essai en recette, avant la seconde PR ; effacement de la colonne (seconde PR).
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

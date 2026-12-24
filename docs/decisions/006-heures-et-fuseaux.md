@@ -19,7 +19,7 @@ Documentation vérifiée le 2026-12-14 :
 ## Décision
 - **Instants** (`startsAt`, `endsAt`, `dueAt`…) en `timestamptz` UTC.
 - **Disponibilités** en heure locale `HH:MM` + **fuseau IANA du professionnel** (défaut `Africa/Casablanca`), jamais un décalage fixe : un futur changement d'heure sera suivi par simple mise à jour de la base de fuseaux.
-- **Fuseau du client** : lu dans son navigateur à la réservation (`Intl.DateTimeFormat().resolvedOptions().timeZone`), gardé sur le rendez-vous.
+- **Fuseau du client** : lu dans son navigateur à la réservation (`Intl.DateTimeFormat().resolvedOptions().timeZone`), gardé sur le rendez-vous. *Remplacé pour la première version le 2026-12-26 (ticket 058, décision de l'architecte du 2026-12-24)* : le fuseau du client n'est plus demandé ni gardé. Tout s'affiche à l'heure du Maroc (décision 25) ; si la diaspora est servie un jour, il pourra être redemandé à ce moment-là.
 - **Toutes les conversions** se font sur le serveur (Node.js et sa base de fuseaux) ; le serveur envoie au navigateur des textes d'heure déjà formatés. Le navigateur ne recalcule jamais l'heure du Maroc.
 - **Affichage** : l'heure du client dans son fuseau ; si elle diffère de celle du professionnel, les deux (« 18 h 00 à Paris — 17 h 00 au Maroc »). Le rappel WhatsApp écrit toujours le lieu du fuseau.
 - **Rappels** : « la veille » = 24 h avant l'instant du rendez-vous ; « une heure avant » = 60 min avant.
