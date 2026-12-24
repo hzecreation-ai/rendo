@@ -1,6 +1,6 @@
 # Ticket 012-a — Client Resend réel, choisi par EMAIL_MODE
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #121
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : 012
@@ -182,3 +182,7 @@ Sept mutations temporaires de `resend-email-sender.ts`, chacune fait échouer au
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+
+PR #121 vers `develop`, ouverte le 2026-12-24.
+
+Changements faits après la passe de la QA (nouvelles tentatives sur 409 « en cours », 502 et 504 ; `EMAIL_MODE` fixé à `fake` dans les tests de bout en bout) : relus par le chef de projet le 2026-12-24, conformes au CA3 modifié par l'architecte. Fusion quand la CI est verte (décision 48).
