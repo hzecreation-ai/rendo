@@ -55,6 +55,7 @@ describe("writeAuthJournal", () => {
     ["erreur rangée dans `cause`", ["x", new Error(SECRET, { cause: databaseError() })], ["P2039", "23514"]],
     ["objet de détails", ["OAuth provider not found", { name: SECRET, code: "123456" }], ["OAuth provider"]],
     ["texte à la place de l'erreur", ["State not found", SECRET], ["State not found"]],
+    ["message seul, connu", ["Unable to get user info"], ["Unable to get user info"]],
     [
       "plusieurs échecs de connexion au serveur",
       ["x", new AggregateError([Object.assign(new Error(SECRET), { code: "ECONNREFUSED" })], SECRET)],

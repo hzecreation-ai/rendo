@@ -31,6 +31,7 @@ const KNOWN_EVENTS: ReadonlySet<string> = new Set([
   "State not found",
   "Unable to create OAuth user",
   "Unable to derive provider account identity",
+  "Unable to get user info",
   "Unable to link account",
   "Unable to link account - untrusted provider",
   "Unable to run validateUserInfo: missing endpoint context",
