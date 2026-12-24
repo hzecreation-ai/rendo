@@ -1,6 +1,6 @@
 # Ticket 058 — Ne plus garder le fuseau horaire du client
 
-- **Statut** : en revue (PR 1 ; la PR 2 attend la mise en ligne de la PR 1 en recette)
+- **Statut** : en cours (PR 1 : #135, terminée ; reste la PR 2, après la mise en ligne de la première)
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : aucun
@@ -173,3 +173,5 @@ La date « 26 décembre 2026 » reste à ajuster au jour de la fusion, après ce
 **Date fixée le 2026-12-24** (chef de projet) : « 25 décembre 2026 », la même que le 027-x, fusionné juste avant ; page fr et ar, trois tests e2e et documents alignés.
 
 ## PR
+
+PR 1 : #135. Captures validées par le porteur le 2026-12-24.
