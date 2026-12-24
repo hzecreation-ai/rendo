@@ -600,7 +600,6 @@ Fichiers : `packages/domain/src/agenda/agenda-request.test.ts` (adresse, date, a
 
 Non couvert : CA3 (nom tapé pour le rendez-vous, `bookedName`) en attente du ticket 015 (`it.todo` et `test.fixme`) ; mise à jour à 30 s en temps réel (vérifiée avec une horloge simulée, T16a-11) ; erreur au premier affichage (4i, `loadFailed`) : demande une panne de la base, non testée automatiquement ; téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
 
-
 ### 7.11 Agenda P5, affichage Semaine (ticket 016-b) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.4, 5 à 8
 Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts` (interrupteur `AGENDA_VIEWS_VISIBLE` allumé : deuxième serveur au 016-b, premier serveur depuis le 016-c, où l'allumé devient la valeur par défaut) ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
 
@@ -1932,6 +1931,84 @@ Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.t
 | T028b-09 | `preDeployCommand` sur une base vide, puis une seconde fois | migrations appliquées, puis rien à faire | à la main (base jetable locale), 2026-12-24 |
 
 Non couvert : comportement réel chez Render (création du Blueprint, installation de pnpm, premier passage de la tâche) ; ticket 028.
+
+### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
+
+**Stratégie.** Un cinquième serveur (port +4, projets « …-all-on ») est réglé comme la future production : `AGENDA_VIEWS_VISIBLE`, `REMINDERS_VISIBLE`, `VIDEO_VISIBLE`, `CLIENT_ACCOUNT_VISIBLE` et `PRO_WHATSAPP_LOGIN_VISIBLE` allumés, services faux, LiveKit local, garde de production éteinte (`SEARCH_INDEXING` vide). Il a **sa propre base** (`…_all_on`) : la tâche planifiée lancée par un parcours traite toute la base, elle ne doit pas envoyer les messages des autres tests.
+
+Les parcours ne vérifient pas ce que les specs d'écran prouvent déjà (textes exacts, refus, mise en page) : ils suivent une personne jusqu'à ce que **l'autre** voie le résultat.
+
+**Commandes** : `pnpm test:e2e parcours-` ; visio : `docker compose --profile livekit up -d livekit` avant.
+
+**Aides** (`e2e/tests/helpers/`) :
+- `all-on.ts` : `test` (base du cinquième serveur), `allOn("<projet>", …)` (marque `@all-on:<projet>`), les deux personnes, la réservation, les messages reçus. Les textes sont lus dans les fichiers de traduction : le même parcours tourne en français et en arabe.
+- `letTimePass` : « le temps passe » pour **un** rendez-vous. Toutes ses dates reculent d'autant ; l'horloge n'est pas touchée, donc aucune dépendance à l'heure ni aux autres parcours. Deux rendez-vous d'un même professionnel ne peuvent pas arriver à la même heure (contrainte de la base).
+- `scheduled-pass.mjs` : un passage du **vrai** `runScheduledPass` (`apps/jobs`), un seul à la fois. Seul écart avec l'hébergeur : le faux WhatsApp dépose ses messages dans un dossier, pour que le test suive les liens et les boutons du message.
+
+#### Parcours et répartition
+Chaque parcours tourne deux fois, une fois par langue, avec un autre moteur ou un autre format. L'autre personne est toujours au format opposé (téléphone ↔ ordinateur). Raison : les quatre projets × deux langues sont déjà couverts écran par écran ; ici, chaque valeur (moteur, format, langue) est couverte plusieurs fois et chaque point l'est en `fr` et en `ar`, pour 24 tests au lieu de 96.
+
+| Id | Parcours | `fr` | `ar` | Spec |
+|---|---|---|---|---|
+| T029a-01 | présentation → compte → profil et numéro prouvé → créneaux → lien → réservation sans compte (réseau lent, coupure à l'envoi) → agenda sans recharger, notification, « Semaine » | chromium-desktop | webkit-phone | `parcours-reservation` |
+| T029a-02 | modes inversés dans les créneaux → C1 → C3 → agenda → rappel sur place sans bouton de visio, rappel visio avec | webkit-phone | chromium-desktop | `parcours-reservation` |
+| T029a-03 | rien avant l'heure → rappel de la veille → « Je confirme » dans WhatsApp → professionnel (notification, agenda, « Lu ») → rappel d'une heure avant, un seul → lien du message → annulation → professionnel | chromium-phone | webkit-desktop | `parcours-rappels-et-visio` |
+| T029a-04 | rappel → « J'annule » dans WhatsApp → agenda du professionnel, plus aucun rappel | webkit-phone | chromium-desktop | `parcours-rappels-et-visio` |
+| T029a-05 | rappel → visio ouverte par le lien du message ; professionnel depuis l'agenda ; images dans les deux sens ; coupure puis reprise ; fin | chromium-phone | chromium-desktop | `parcours-rappels-et-visio` |
+| T029a-06 | le professionnel annule → message WhatsApp → heure de nouveau libre, aucun rappel, pas de notification de son propre geste | webkit-desktop | chromium-phone | `parcours-rappels-et-visio` |
+| T029a-07 | trois réservations d'un même numéro → nombre de rendez-vous, une seule fiche, à venir et historique | chromium-desktop | webkit-phone | `parcours-historique-et-compte` |
+| T029a-08 | deux professionnels → compte client depuis C3 → « Mes rendez-vous » → confirmation vue par la professionnelle → compte supprimé, rendez-vous gardés, rappel envoyé | webkit-phone | chromium-desktop | `parcours-historique-et-compte` |
+| T029a-09 | thème choisi → C1, C2, C3 et lien du rappel ; « Confidentialité » et connexions à l'identité du produit | chromium-phone | webkit-desktop | `parcours-historique-et-compte` |
+| T029a-10 | ancien nom dans le premier rappel → nom corrigé → nouveau nom dans le suivant et sur la page | webkit-desktop | chromium-phone | `parcours-corriger-supprimer` |
+| T029a-11 | client supprimé → heure libre, lien du rappel mort, aucun message, plus rien en base | chromium-desktop | webkit-phone | `parcours-corriger-supprimer` |
+| T029a-12 | compte de professionnel supprimé → client prévenu, tout effacé par la tâche, page 404, même adresse = compte neuf | webkit-phone | chromium-desktop | `parcours-corriger-supprimer` |
+
+T029a-05 reste sur Chromium : le WebKit de Playwright n'a pas WebRTC sous Windows (BUG-016). Safari est à vérifier sur un iPhone (029).
+
+#### Point du périmètre → specs
+| Point ou précision | Parcours complet | Specs d'écran (non réécrites) |
+|---|---|---|
+| 1. Compte et créneaux | T029a-01 | `presentation`, `pro-connexion`, `connexion-google`, `votre-profil`, `preuve-du-numero`, `vos-creneaux` |
+| 2. Lien de réservation | T029a-01 | `votre-lien`, `apercu-du-lien` |
+| 3. Réservation sans compte, vue dans l'agenda | T029a-01 | `choisir-un-creneau`, `reserver-sans-compte`, `agenda-jour`, `agenda-semaine`, `agenda-mois` |
+| 4. Rappel WhatsApp, « je confirme / j'annule » | T029a-03, 04 | `etat-des-rappels`, `votre-rendez-vous`, `suivi-envoi-et-code-email`, `numero-sans-whatsapp` |
+| 5. Visio depuis le rappel | T029a-05 | `rejoindre-la-visio`, `visio`, `visio-erreurs` |
+| 6. Historique et nombre de rendez-vous | T029a-07 | `vos-clients`, `rendez-vous-pro` |
+| 7. Français et arabe, web et appli | tous, `fr` et `ar` | `lien-de-langue`, `reglages`, `site-installable`, `appli-android` (appli installée : essai réel, 029) |
+| Deux rappels | T029a-03 | `etat-des-rappels` ; `send-due-reminders.int.test.ts` |
+| Notification du professionnel | T029a-01, 03 | `notifications` |
+| Annulation par le professionnel | T029a-06 | `rendez-vous-pro` |
+| Compte client | T029a-08 | `compte-client-connexion`, `compte-client-email`, `compte-client-google`, `mes-rendez-vous`, `ajouter-adresse`, `proposition-compte-client` |
+| Thèmes | T029a-09 | `menu-theme`, `theme-du-professionnel`, `themes` |
+| Confidentialité | T029a-09 | `confidentialite` |
+| Visio et sur place par plage | T029a-02 | `vos-creneaux`, `choisir-un-creneau` |
+| Corriger son nom | T029a-10 | `votre-compte` |
+| Supprimer un client | T029a-11 | `supprimer-un-client` |
+| Supprimer son compte (professionnel) | T029a-12 | `supprimer-son-compte` |
+| Supprimer son compte (client) | T029a-08 | `supprimer-compte-client` |
+
+#### Contre-épreuves (2026-12-24)
+Douze défauts posés ensemble dans le code, un par parcours, puis annulés (`git diff` vide ensuite). Les 24 tests ont échoué, chacun sur la vérification visée.
+
+| Id | Défaut posé | Échec obtenu |
+|---|---|---|
+| T029a-01 | l'agenda ne se met plus à jour au retour sur l'onglet | rendez-vous absent de l'agenda |
+| T029a-02 | la tâche ignore le mode du rendez-vous | `rappel_visio` au lieu de `rappel_sur_place` |
+| T029a-03, 04 | boutons du message WhatsApp non reconnus | pas de notification de confirmation ; statut resté « Réservé » |
+| T029a-05 | le bouton « Rejoindre la visio » porte le mauvais jeton | bouton « Entrer dans la visio » absent |
+| T029a-06 | message d'annulation jamais créé | aucun message reçu |
+| T029a-07 | rendez-vous annulés comptés | 3 au lieu de 2 |
+| T029a-08 | supprimer le compte client efface ses rendez-vous | rendez-vous introuvable |
+| T029a-09 | page du lien du rappel au thème par défaut | « Argile » au lieu de « Encre » |
+| T029a-10 | nom corrigé non enregistré | ancien nom dans le second rappel |
+| T029a-11 | client non effacé | heure toujours prise |
+| T029a-12 | la tâche n'efface plus les comptes | compte encore en base |
+
+Contre-épreuves de la revue (chaque interrupteur éteint seul, heure et langue des messages, notifications, ordre de la tâche) : fiche 029-a, « Revue + QA ».
+
+**Garde-fou** : `tests/e2e-all-on-server.test.ts` compare le cinquième serveur aux interrupteurs de la production (`VISIBLE_SETTINGS`) ; un interrupteur ajouté d'un seul côté le fait échouer.
+
+**Non couvert** : vrais services (WhatsApp, e-mail, notification sur un téléphone), Safari et iPhone, appli Android installée : essais réels du 029.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
