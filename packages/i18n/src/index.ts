@@ -31,3 +31,11 @@ export { calendarDateWords } from "./calendar";
 export type { CalendarDateWords } from "./calendar";
 export { buildProPushText, buildTestPushText, formatPushWhen } from "./push-messages";
 export type { ProPushEvent, ProPushText, ProPushVariables } from "./push-messages";
+// Ticket 021-y : modèles WhatsApp tels que déposés chez Meta.
+export { buildWhatsAppTemplates } from "./whatsapp-templates";
+export type {
+  WhatsAppTemplate,
+  WhatsAppTemplateButton,
+  WhatsAppTemplateComponent,
+  WhatsAppTemplateSettings,
+} from "./whatsapp-templates";
