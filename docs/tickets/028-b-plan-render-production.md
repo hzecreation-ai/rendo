@@ -34,7 +34,7 @@ Valeurs publiques écrites (`SITE_URL`, `BETTER_AUTH_URL`, `SEARCH_INDEXING=1`, 
 - [ ] CA2 : aucun secret, aucun nom ni aucune adresse du porteur (dépôt public).
 - [ ] CA3 : toutes les variables exigées par 028-a sont déclarées sur le bon service ; un test relie les deux listes et échoue si l'une change seule.
 - [ ] CA4 : `render.yaml` n'est pas modifié.
-- [ ] CA5 : coût mensuel total écrit en tête du fichier, avec la date.
+- [ ] CA5 : coût mensuel total écrit en tête du fichier, avec la date ; à côté, l'avertissement « espace Render à garder en Hobby : en Pro, l'URL de chaque requête est journalisée, donc les jetons des liens personnels » (ticket 028, décision du 2026-12-24).
 - [ ] CA6 : `pnpm check` vert.
 
 ## Tests attendus
