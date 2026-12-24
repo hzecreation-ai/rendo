@@ -3,6 +3,7 @@ import { inspect } from "node:util";
 import { type DbClient, createDbClient } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender } from "@rdv/integrations";
+import { betterAuth } from "better-auth";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { attachProvenEmail } from "./attach-proven-email";
 import { createAttachProvenEmailServices } from "./attach-proven-email-services";
@@ -966,5 +967,70 @@ describe("journal quand une contrainte de la base refuse la ligne au retour de G
       expect(result.sessionCookie).not.toContain("session_token=");
     });
     expectSafeJournal(journal, "erreur non rattrapée", [email, "Nom Secret", userId]);
+  });
+});
+
+// BUG-043 : `onAPIError.throw` et l'enveloppe du `handler` ne changent que le journal. Chaque réponse est comparée à
+// celle d'un Better Auth réglé pareil, sans l'un ni l'autre.
+describe("réponses inchangées par le journal sûr (BUG-043)", () => {
+  const post = (path: string, body: unknown) =>
+    new Request(`${BASE_URL}/api/auth${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: BASE_URL },
+      body: JSON.stringify(body),
+    });
+  const callback = (query: string) => new Request(`${BASE_URL}/api/auth/callback/google?${query}`);
+
+  it.each<[string, number, () => Request]>([
+    ["route inconnue", 404, () => new Request(`${BASE_URL}/api/auth/inconnue`)],
+    ["corps invalide", 400, () => post("/sign-in/email-otp", {})],
+    ["code faux", 400, () => post("/sign-in/email-otp", { email: "x@example.com", otp: "000000" })],
+    ["sans session", 401, () => post("/update-user", { name: "x" })],
+    ["refus de Google sans état", 302, () => callback("error=access_denied")],
+    ["état inconnu", 302, () => callback("code=x&state=inconnu")],
+  ])("%s : %i, même corps et même adresse", async (_, status, request) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { throw: throws, ...plainOnAPIError } = auth.options.onAPIError;
+    expect(throws).toBe(true);
+    const plain = betterAuth({ ...auth.options, onAPIError: plainOnAPIError });
+    const [ours, theirs] = [await auth.handler(request()), await plain.handler(request())];
+    expect(ours.status).toBe(status);
+    expect(theirs.status).toBe(status);
+    expect(ours.headers.get("location")).toBe(theirs.headers.get("location"));
+    expect(ours.headers.get("content-type")).toBe(theirs.headers.get("content-type"));
+    expect(await ours.text()).toBe(await theirs.text());
+  });
+
+  it("compte en cours de suppression : même refus 403, sans session", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const professional = await createTestProfessional(db);
+    await db.professional.update({
+      where: { id: professional.id },
+      data: { deletionRequestedAt: new Date() },
+    });
+    const { email } = await db.user.update({
+      where: { id: professional.userId },
+      data: { emailVerified: true },
+    });
+    const plainOnAPIError = { errorURL: auth.options.onAPIError.errorURL };
+    const plain = betterAuth({ ...auth.options, onAPIError: plainOnAPIError });
+    const bodies: string[] = [];
+    for (const handler of [auth.handler, plain.handler]) {
+      const otp = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+      const response = await handler(post("/sign-in/email-otp", { email, otp }));
+      expect(response.status).toBe(403);
+      expect(cookiesOf(response.headers)).not.toContain("session_token=");
+      bodies.push(await response.text());
+    }
+    expect(bodies[0]).toContain(DELETION_IN_PROGRESS_CODE);
+    expect(bodies[0]).toBe(bodies[1]);
+  });
+
+  it("l'objet rendu garde tout ce que Better Auth expose", () => {
+    const plain = betterAuth(auth.options);
+    expect(Object.keys(auth).sort()).toEqual(Object.keys(plain).sort());
+    expect(Object.keys(auth.api).sort()).toEqual(Object.keys(plain.api).sort());
+    expect(auth.fetch).toBe(auth.handler);
   });
 });

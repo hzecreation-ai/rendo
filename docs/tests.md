@@ -1851,6 +1851,7 @@ Commandes : `pnpm --filter @rdv/web test auth-journal google.int` ; `pnpm --filt
 | B043-03 | même refus, session à ouvrir : erreur que Better Auth ne rattrape pas | réponse 500, pas de session ; de même au journal | même fichier (rouge avant correction) |
 | B043-04 | formes d'arguments reçues : message seul, erreur seule, erreur imbriquée (`cause`, `meta`, `errors`), objet de détails, erreur qui se contient elle-même | rien d'autre que l'étape connue, le type et les codes | `auth-journal.test.ts` |
 | B043-05 | autour du `handler` : erreur levée, réponse 500, redirection | 500 vide et une ligne sûre ; signalée ; rendue telle quelle | `auth-journal.test.ts` |
+| B043-06 | mêmes demandes à un Better Auth réglé pareil, avec et sans `onAPIError.throw` : 404, 400 (corps invalide, code faux), 401, 403 (compte en suppression), retours de Google refusés (302) | statut, corps et adresse identiques ; l'objet rendu garde toutes les clés et toutes les fonctions `api` | `google.int.test.ts` |
 | B044-01 | base jetable réglée par défaut sur un fuseau à neuf heures d'UTC (`ALTER DATABASE`) | la connexion est en UTC | `packages/db/src/client.int.test.ts` (rouge avant correction) |
 | B044-02 | même base : écriture par Prisma ; lecture, par Prisma et en SQL, d'une heure écrite par un autre programme ; `now()` comparé à une date donnée | mêmes instants, sans décalage | même fichier (rouge avant correction) |
 | B044-03 | `options`, `application_name` et `PGOPTIONS` déjà réglés | gardés ; UTC l'emporte sur un autre fuseau | même fichier (rouge avant correction) |

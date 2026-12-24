@@ -25,6 +25,8 @@ Better Auth n'avait pas de `logger` réglé (`apps/web/src/auth/auth.ts`).
 
 Ne change pas : réponses et redirections du retour de Google, niveau du journal (avertissements et erreurs).
 
+Vérifié (B043-06) : `onAPIError.throw` ne change aucune réponse. Un refus normal est une `APIError`, que le routeur transforme en réponse de la même façon dans les deux cas ; une redirection sort avant cette option. L'objet rendu par `createAuth` garde les mêmes clés (`api`, `options`, `$context`, `$ERROR_CODES`) et les mêmes types ; seuls `handler` et `fetch` sont remplacés.
+
 Exemple de ligne : `Connexion : erreur signalée par Better Auth { event: 'Unable to create OAuth user', name: 'PrismaClientKnownRequestError', codes: [ 'P2039', '23514' ] }`
 
 ## Tests
@@ -42,5 +44,11 @@ Exemple de ligne : `Connexion : erreur signalée par Better Auth { event: 'Unabl
 - Formes d'arguments relevées dans la version installée (1.7.30) : à relire lors d'une montée de version de Better Auth.
 - Les avertissements de configuration de la bibliothèque au démarrage sont aussi réduits à « message non répertorié ».
 - Hors périmètre : erreurs de page ou d'action non rattrapées, écrites par Next.js (déjà « non couvert » en 7.74) ; journaux de PostgreSQL chez l'hébergeur.
+
+## Résultats sur le poste (24/12/2026, `develop` fusionné)
+- Format, lint, types : verts. Tests : web 1480, db 357, jobs 102, tous verts.
+- Bout en bout liés à Google (`connexion-google`, `connexion-google-origine`, `compte-client-google`) : 136 sur 136.
+- **À surveiller** : « C6 avec Google, sans JavaScript » a échoué sous WebKit lors des passages précédents (poste chargé, avant la fusion de `develop`), sans cause établie. Rejoué ensuite, 10 fois sur chacun des quatre projets, en parallèle puis un par un : 80 sur 80.
+- Suite complète : laissée à la CI.
 
 ## Revue + QA (JJ/MM/AAAA)

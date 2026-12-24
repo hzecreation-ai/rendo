@@ -46,4 +46,7 @@ Ne change pas : le schéma, les migrations, les heures affichées avec une base 
 - **Données existantes** : une base restée sur un autre fuseau a des heures rangées avec un décalage, qui se verrait après cette correction. Avant la mise en ligne, vérifier `SHOW TimeZone` sur la recette et la production : si la réponse est UTC, rien à faire.
 - Un relais de connexions comme PgBouncer refuse `options` par défaut (`ignore_startup_parameters`). Le projet n'en utilise pas ; à revoir s'il en arrive un.
 
+## Résultats sur le poste (24/12/2026, `develop` fusionné)
+Format, lint, types : verts. Tests : db 357 (dont les 6 de cette fiche), jobs 102, web 1480, tous verts. Suite complète : laissée à la CI.
+
 ## Revue + QA (JJ/MM/AAAA)
