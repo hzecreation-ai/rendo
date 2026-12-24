@@ -2062,6 +2062,101 @@ Contre-épreuves de la revue (chaque interrupteur éteint seul, heure et langue 
 
 **Non couvert** : vrais services (WhatsApp, e-mail, notification sur un téléphone), Safari et iPhone, appli Android installée : essais réels du 029.
 
+### 7.76 Contrôle axe de tous les écrans (ticket 029-b) — accessibilité « courant » ; architecture, partie 11 ; ADR 007
+
+**Méthode.** L'inventaire est relevé à l'exécution, pas à la lecture : l'aide `blockingAxeViolations` a été modifiée le temps d'un lancement pour noter chaque analyse (spec, adresse, thème, langue, largeur, titre, messages, champs en erreur). Résultat sous Chromium, téléphone et ordinateur : 996 analyses dans 43 specs, puis 100 dans `axe-tous-les-ecrans.spec.ts`. Les mêmes specs tournent aussi sous WebKit en CI, sauf la nouvelle, la visio et l'essai axe de `reserver-sans-compte` (C2 n'est donc analysé que sous Chromium).
+
+**Lecture du tableau.** A « Argile », B « Nuit et safran », C « Encre », P identité du produit. « 3 × fr/ar » : les trois thèmes, chacun en `fr` et en `ar`. Téléphone et ordinateur partout, sauf mention. **En gras** : ajouté par ce ticket.
+
+#### Écran × thème × langue → spec
+| Écran | Thèmes et langues | États | Spec |
+|---|---|---|---|
+| C1 Choisir un créneau | 3 × fr/ar | avec des heures | `choisir-un-creneau` |
+| | **A ar, B fr (téléphone), C ar (ordinateur)** | **heure prise entre-temps, aucun créneau, créneaux illisibles** | **`axe-tous-les-ecrans`** |
+| C2 Vos coordonnées | 3 × fr/ar | vide, en erreur | `reserver-sans-compte` |
+| C3 Rendez-vous réservé | 3 × fr/ar | avec la proposition de compte ; sans elle (320 px à 200 %) | `proposition-compte-client`, `reserver-sans-compte` |
+| | C fr/ar | client connecté : même numéro, autre numéro | `proposition-compte-client` |
+| C4 Votre rendez-vous | 3 × fr/ar | réservé (320 px, normal et à 200 %) ; réservé, A et C aux deux formats | `proposition-compte-client`, `votre-rendez-vous` |
+| | A, B, C fr ; C ar | visio ouverte | `rejoindre-la-visio` |
+| | A fr | confirmé, encadré d'annulation, annulé | `votre-rendez-vous` |
+| | **A ar, B fr (téléphone), C ar (ordinateur)** | **confirmé, encadré d'annulation ouvert, annulé par chacun, commencé, passé** | **`axe-tous-les-ecrans`** |
+| C4 depuis C7 | B ar, C fr, **A fr/ar** | réservé | `mes-rendez-vous`, **`axe-tous-les-ecrans`** |
+| C5 entrée | A, B, C fr ; C ar | caméra et micro prêts ; refusés (B, C) | `visio` |
+| | A fr, **B fr, A et C ar** | caméra coupée | `visio`, **`axe-tous-les-ecrans`** |
+| C5 pages d'état | A, B, C fr et A ar : annulé ; A fr, B ar : trop tôt ; A fr, C ar : terminé, autre navigateur | | `visio-erreurs` |
+| C5 salle | A fr, C ar (couleurs communes aux trois thèmes, `common.css`) | attente, à deux, reconnexion, coupée, autre appareil | `visio`, `visio-erreurs` |
+| C6 Connexion du client | P fr/ar | numéro, e-mail, code, Google refusé, numéro sans WhatsApp | `compte-client-connexion`, `compte-client-email`, `compte-client-google`, `numero-sans-whatsapp` |
+| | **P fr (téléphone), ar (ordinateur)** | **numéro refusé, code faux** | **`axe-tous-les-ecrans`** |
+| C7 Mes rendez-vous | P fr/ar | liste, encadré de suppression ; vide en fr | `mes-rendez-vous`, `supprimer-compte-client` |
+| | **P fr (téléphone), ar (ordinateur)** | **vide** | **`axe-tous-les-ecrans`** |
+| C7, ajouter un numéro, une adresse | P fr/ar | saisie, code, erreur | `compte-client-email`, `ajouter-adresse`, `suivi-envoi-et-code-email` |
+| P1 Connexion | P fr/ar | e-mail, WhatsApp, code par e-mail, Google refusé ; erreur en fr | `pro-connexion`, `connexion-whatsapp-pro`, `connexion-google` |
+| | **P fr (téléphone), ar (ordinateur)** | **WhatsApp : numéro refusé, code, code faux** | **`axe-tous-les-ecrans`** |
+| P2 Votre profil | 3 × fr/ar | vide, en erreur | `votre-profil`, `logo-espace-pro` |
+| | A fr/ar | code du numéro, code de l'adresse, codes suspendus | `preuve-du-numero`, `connexion-whatsapp-pro`, `suivi-envoi-et-code-email` |
+| | **A fr, C ar (ordinateur), B ar (téléphone)** | **code du numéro, code faux** | **`axe-tous-les-ecrans`** |
+| P3 Vos créneaux (et depuis P9) | 3 × fr/ar ; depuis P9, A fr/ar | rempli, en erreur | `vos-creneaux`, `reglages` |
+| P4 Votre lien | 3 × fr/ar | copie refusée | `votre-lien` |
+| P5 Votre agenda | 3 × fr/ar | jour, semaine, mois ; agenda vide, sans créneaux ; chargement | `agenda-jour`, `agenda-semaine`, `agenda-mois`, `indicateur-de-chargement` |
+| P6 Rendez-vous | 3 × fr/ar | à venir, encadré d'annulation, annulé, état des messages | `rendez-vous-pro`, `etat-des-rappels` |
+| P7 Vos clients | A, B, C fr ; A ar | liste ; vide, sans résultat (A fr) | `vos-clients` |
+| | **A fr, C ar (ordinateur), B ar (téléphone)** | **vide, liste, sans résultat** | **`axe-tous-les-ecrans`** |
+| P8 Fiche d'un client | A, B, C fr ; C ar | fiche, encadré de suppression | `vos-clients`, `supprimer-un-client` |
+| | **A fr, C ar (ordinateur), B ar (téléphone)** | **rien à venir** | **`axe-tous-les-ecrans`** |
+| P6 et P8 introuvables | **A fr, C ar (ordinateur), B ar (téléphone)** | | **`axe-tous-les-ecrans`** |
+| P9 Réglages | 3 × fr/ar | | `reglages` |
+| P9 Notifications | A, B, C fr | à activer, activées | `notifications` |
+| | **A fr, C ar (ordinateur), B ar (téléphone)** | **à activer, puis activées (A, C) ou bloquées (B)** | **`axe-tous-les-ecrans`** |
+| P9 Connexion par WhatsApp | A fr/ar ; C fr/ar | chaque temps ; numéro sans WhatsApp (C) | `reglages-whatsapp`, `suivi-envoi-et-code-email` |
+| | **A fr, C ar (ordinateur), B ar (téléphone)** | **numéro actuel, refus, code faux** | **`axe-tous-les-ecrans`** |
+| P10 Thème | 3 × fr/ar | thème actuel, autre thème choisi | `menu-theme` |
+| P11 Votre compte | 3 × fr/ar | compte, encadré de suppression | `votre-compte`, `supprimer-son-compte` |
+| | **A fr, C ar (ordinateur), B ar (téléphone)** | **nom vide, enregistré** | **`axe-tous-les-ecrans`** |
+| Menu de l'espace, 320 px à 200 % | 3 × fr/ar fermé ; **A fr, B ar, C ar ouvert** | | `indicateur-de-chargement`, **`axe-tous-les-ecrans`** |
+| Page de présentation | P fr/ar | | `presentation` |
+| « Confidentialité » | P fr/ar | selon les interrupteurs | `confidentialite`, `proposition-compte-client` |
+| `/suppression-compte` | P fr/ar | | `supprimer-son-compte`, `proposition-compte-client` |
+| Compte supprimé, client | P fr/ar | | `supprimer-compte-client` |
+| Compte supprimé, professionnel | **P fr (téléphone), ar (ordinateur)** | | **`axe-tous-les-ecrans`** |
+| « Introuvable » | P fr, ar, bilingue | | `adresse-inconnue` |
+| « Lien expiré » | P fr, bilingue ; **P fr (téléphone), ar (ordinateur)** | | `votre-rendez-vous`, **`axe-tous-les-ecrans`** |
+| Page d'erreur imprévue | **P fr (téléphone), ar (ordinateur)** | | **`axe-tous-les-ecrans`** |
+| Page hors ligne | P, bilingue | | `site-installable` |
+
+**Cases laissées volontairement**
+- C1 à C7, P1 à P11 : tout état n'est pas croisé avec chaque thème, langue et format (la fiche ne le demande pas). Les composants communs (boutons, champs, encadrés d'erreur, de réussite et d'information) le sont, sur la page d'exemple : `themes`, trois thèmes et identité du produit, `fr` et `ar`.
+- Message « n'a pas pu s'afficher » de C7 et de P4 à P8 : il demande une panne de la base. C'est l'encadré d'erreur commun, contrôlé sur la page d'exemple et, dans C1, par la nouvelle spec.
+- C5 en salle, thème B : les couleurs de la salle ne dépendent pas du thème.
+- WebKit pour la nouvelle spec : axe lit le même HTML et les mêmes couleurs ; les specs existantes y tournent déjà.
+
+#### Tests ajoutés
+| Id | Test | Analyses |
+|---|---|---|
+| T029b-01 | client, un test par thème : états de C1, C4, C5 | 30 |
+| T029b-02 | professionnel, un test par thème : états de P2, P6 à P9, P11, menu ouvert | 48 |
+| T029b-03 | identité du produit, un test par langue : P1, C6, C7, lien expiré, compte supprimé, page d'erreur | 22 |
+| T029b-04 | BUG-036, trois tests **désactivés** | — |
+
+Cinquième serveur (`@all-on:…`), un seul projet par test. Avant chaque analyse : titre exact, thème, langue, sens, polices chargées, transitions finies. `expect.soft` : une violation n'empêche pas de contrôler les états suivants, et le rapport nomme l'état.
+
+#### Contrastes qu'axe n'examinait pas (BUG-036)
+Une analyse sans violation ne prouve pas que les contrastes ont été lus. Deux cas silencieux, trouvés par la contre-épreuve :
+- **texte arabe en « Encre » et dans l'identité du produit** : axe prend ces polices à lettres liées pour des polices d'icônes et saute le texte ;
+- **C1 sur ordinateur, trois thèmes** : la bande décorative du haut (`::before`) rend toute la page « à vérifier à la main ».
+
+`judgeAllContrasts` contourne les deux dans la nouvelle spec, sans couper de règle. L'aide commune reste à corriger : fiche BUG-036. En attendant, contournement appliqué une fois à toutes les specs (24/12/2026) : aucune violation critique ou sérieuse.
+
+**Reste « à vérifier à la main » pour axe** (ni réussite ni violation) : texte en partie sous une barre fixe (menu du bas, barre d'action) et miniatures de P10. Les couleurs des thèmes sont vérifiées par le calcul dans les tests des jetons (ADR 007).
+
+#### Contre-épreuve (2026-12-24)
+Couleur du texte remplacée par celle des bordures (1,2:1) à six endroits : C1 sans créneau, P6 et P8 introuvables, lien expiré, compte de professionnel supprimé, page d'erreur.
+| Essai | Résultat |
+|---|---|
+| première version de la spec | 5 tests sur 8 échouent ; les 3 autres, en arabe sur ordinateur, passent à tort : c'est ce qui a révélé BUG-036 |
+| avec `judgeAllContrasts` | 8 sur 8 échouent, et les 15 états abîmés sont tous nommés |
+| code restauré (`git diff` vide), site reconstruit | 8 sur 8 passent |
+
+**Non couvert** : clavier, police à 200 %, TalkBack et VoiceOver à la main (029).
 ### 7.81 Tests intermittents et journal d'un refus de Google (BUG-045, BUG-046, BUG-047)
 Commandes : `pnpm test:e2e reseau-ferme google pro-connexion` ; `pnpm --filter @rdv/web test auth-journal google.int`.
 
