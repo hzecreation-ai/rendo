@@ -191,7 +191,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | Vague | En parallèle | Condition |
 |---|---|---|
 | 1 | 012-a, 021-y, 027-y, 027-x, 040-y, 028-a, 026-a, 029-c | aucune |
-| 2 | 012-b (après 012-a) ; 028-b (après 028-a) ; 026-b (après 027-x et 040-y) ; 028-c (après 012-a, 021-y, 028-b) | la vague 1 fusionnée, ticket par ticket |
+| 2 | 012-b (après 012-a) ; 028-b (après 028-a) ; 026-b (après 027-x et 040-y) ; 028-c (après 012-a, 021-y, 028-b) ; 058 (après 027-x) | la vague 1 fusionnée, ticket par ticket |
 | 3 | 029-a, 029-b, 029-d | 027-x, 040-y et 028-a fusionnés |
 
 **Fichiers touchés par deux tickets parallèles, et ordre de fusion conseillé** :
@@ -251,7 +251,7 @@ Ces tickets ne touchent pas les mêmes fichiers et peuvent être confiés à plu
 - **Après 015 et 021-a** : 027-a, en même temps que les étapes 5 à 8.
 - **Étape 9, compte client** : 027-a → 027-b → 027-c → 027-d → 027-e → 027-z, l'un après l'autre (tous touchent C6 ou C7). *Ajouté le 2026-12-19* : 027-f après 027-a, en parallèle de 027-b (il ne touche que l'écran du code et le webhook), avant 027-z. *Ajouté le 2026-12-23* : 027-g dès que 013 est fait et la maquette C6 complétée validée ; avant ou après 027-z (le bloc Google n'apparaît qu'avec les clés Google).
 - **Fiche 040** (mis à jour le 2026-12-15) : 040-a dès que 027-d est fait (sans attendre 027-z : WhatsApp reste « faux » jusqu'à 040-z), en même temps que 027-e ; puis 040-b (après 027-e) et 040-c **ensemble** (P1 et Réglages sont des écrans différents) ; 040-z après 027-z. 040-a et 040-b touchent P2 : pas en même temps que 034 ; 040-b touche P1 : pas en même temps que 013 ou 033 ; 040-c touche P9 : pas en même temps que 020, 024, 032-z, 034 ou 037.
-- **Étape 10** : 028 (devops) et 029 (qa) ensemble ; l'essai en production de 028 vient en dernier.
+- **Étape 10** : 028 (devops), puis le test fermé de 026, puis 029 (qa), qui dépend des deux (ordre revu le 2026-12-24).
 
 À éviter en parallèle : deux tickets qui modifient le même écran (par ex. 008, 013, 033 et 040-b autour de P1 ; 009, 040-a et 040-b sur P2 ; 018, 021-f et 022-d sur P6 ; 016-a, 016-b, 016-c, 021-f et 022-d sur P5 (sauf 016-b avec 016-c, prévus ensemble : composants différents, petite fusion à prévoir) ; 020, 024, 032-z, 034, 037 et 040-c sur P9 ; 034 et 036 sur P11 ; 019 et 035 sur P8 ; 027-b, 027-c, 027-d et 027-e sur C7 ; 027-a, 027-d, 027-g et 027-z sur C6 ; 013 et 027-g ensemble (bouton Google commun) ; 022-c et 022-e sur C5). 019 et 020 ajoutent chacun une entrée au menu du professionnel : petite fusion à prévoir.
 
