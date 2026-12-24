@@ -119,6 +119,50 @@ async function isOfferAboveFinish(page: Page, locale: Locale): Promise<boolean> 
   return isAbove;
 }
 
+/**
+ * L'encadré est écrit deux fois dans la page : une seule version doit exister pour le lecteur d'écran et le clavier,
+ * et aucun identifiant ne doit être en double.
+ */
+async function expectSingleOffer(page: Page, locale: Locale) {
+  const text = TEXT[locale];
+  await expect(page.getByRole("heading", { name: text.offerTitle, exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: text.offerButton, exact: true })).toHaveCount(1);
+  const { focusable, duplicateIds } = await page.evaluate((label) => {
+    const ids = [...document.querySelectorAll("[id]")].map(({ id }) => id);
+    const buttons = [...document.querySelectorAll("button")].filter(
+      (button) => button.textContent?.trim() === label,
+    );
+    return {
+      // Un élément sous `display: none` refuse le focus.
+      focusable: buttons.filter((button) => {
+        button.focus();
+        const hasFocus = document.activeElement === button;
+        button.blur();
+        return hasFocus;
+      }).length,
+      duplicateIds: ids.filter((id, index) => ids.indexOf(id) !== index),
+    };
+  }, text.offerButton);
+  expect(focusable).toBe(1);
+  expect(duplicateIds).toEqual([]);
+}
+
+/** C4 : le lien reste visible et cliquable en bas de page, au-dessus de la barre d'actions. */
+async function expectLinkClearOfBar(page: Page, locale: Locale) {
+  const link = page.getByRole("link", { name: TEXT[locale].allAppointments, exact: true });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const result = await link.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const bar = document.querySelector("[data-hydrated]")!.getBoundingClientRect();
+    const isAboveBar = box.bottom <= bar.top + 1;
+    element.scrollIntoView({ block: "center" });
+    const center = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(center.x + center.width / 2, center.y + center.height / 2);
+    return { isAboveBar, isReachable: element.contains(hit) };
+  });
+  expect(result).toEqual({ isAboveBar: true, isReachable: true });
+}
+
 test.describe("interrupteur éteint (CA1)", () => {
   test("C3, C1 et C4 sans rien du compte client ; /connexion introuvable", async ({ page }) => {
     const slug = newProfessional();
@@ -187,17 +231,20 @@ test.describe("C3 sans session : proposition de compte (CA2, CA10) @client-accou
           await finish.elementHandle(),
         );
         expect(isButtonFirst).toBe(isPhone);
+        await expectSingleOffer(page, locale);
         expect(await layoutProblems(page)).toEqual([]);
         await expect(page).toHaveTitle(TEXT[locale].pageTitle(PRO_NAME));
         expect(await blockingAxeViolations(page)).toEqual([]);
 
         await page.setViewportSize({ width: 320, height: 640 });
         expect(await isOfferAboveFinish(page, locale)).toBe(true);
+        await expectSingleOffer(page, locale);
         expect(await layoutProblems(page)).toEqual([]);
 
         // Police à 200 % : après « Terminé », barre non fixée.
         await enlargeText(page);
         expect(await isOfferAboveFinish(page, locale)).toBe(false);
+        await expectSingleOffer(page, locale);
         expect(await layoutProblems(page)).toEqual([]);
         expect(await blockingAxeViolations(page)).toEqual([]);
       });
@@ -410,6 +457,30 @@ test.describe("liens « Mes rendez-vous » de C1 et C4 (CA7) @client-account-on"
       await bottomLink.click();
       await expect(page).toHaveURL(/\/connexion\?retour=%2Fmes-rendez-vous$/, AFTER_SUBMIT);
     });
+  }
+
+  for (const locale of LOCALES) {
+    for (const theme of ["CLAY", "NIGHT_SAFFRON", "INK"] as const) {
+      test(`C4 ${locale}, ${theme} : lien dégagé de la barre à 320 px puis à 200 %, axe`, async ({
+        page,
+      }) => {
+        const token = createManagedAppointment({
+          slug: newProfessional(theme),
+          startsAt: new Date(Date.now() + 2 * DAY_MS),
+          locale,
+        });
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.goto(`/rdv/${token}`);
+        await expect(page.locator("[data-hydrated]")).toBeAttached();
+        await expectLinkClearOfBar(page, locale);
+        expect(await layoutProblems(page)).toEqual([]);
+        expect(await blockingAxeViolations(page)).toEqual([]);
+        await enlargeText(page);
+        await expectLinkClearOfBar(page, locale);
+        expect(await layoutProblems(page)).toEqual([]);
+        expect(await blockingAxeViolations(page)).toEqual([]);
+      });
+    }
   }
 
   test("C4 ouvert depuis C7 : le lien de retour en haut, pas de second lien en bas", async ({ page }) => {

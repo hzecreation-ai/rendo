@@ -15,7 +15,8 @@ import { enlargeText } from "./support/page-checks";
 // ticket. Interrupteurs allumés : troisième serveur (`@pro-whatsapp-on`, les deux allumés), où le lien d'essai de la
 // recette (ticket 044) n'est pas affiché sur C3 :
 // `CAPTURES_DIR=… pnpm --filter @rdv/e2e exec playwright test captures-027x --project=chromium-phone
-// --project=chromium-desktop --project=chromium-phone-pro-whatsapp --project=chromium-desktop-pro-whatsapp`.
+// --project=chromium-desktop --project=chromium-phone-pro-whatsapp --project=chromium-desktop-pro-whatsapp
+// --project=chromium-phone-codes-paused --project=chromium-desktop-codes-paused`.
 const capturesDir = process.env.CAPTURES_DIR;
 const phase = process.env.CAPTURES_PHASE === "avant" ? "avant" : "apres";
 
@@ -97,6 +98,16 @@ test.describe("captures du ticket 027-x, interrupteurs éteints", () => {
   }
 });
 
+test.describe("captures du ticket 027-x, codes du professionnel seuls @pro-codes-paused", () => {
+  for (const locale of ["fr", "ar"] as const) {
+    test(`${locale} : « Confidentialité »`, async ({ page }, testInfo) => {
+      await page.goto(PRIVACY_PATHS[locale]);
+      await expect(page.locator("h2#cookies")).toBeVisible();
+      await shoot(page, `confidentialite-${locale}-${deviceOf(testInfo.project.name)}-pro-seul`);
+    });
+  }
+});
+
 test.describe("captures du ticket 027-x, interrupteurs allumés @pro-whatsapp-on", () => {
   for (const locale of ["fr", "ar"] as const) {
     test(`${locale} : « Confidentialité » et suppression de compte`, async ({ page }, testInfo) => {
@@ -141,6 +152,26 @@ test.describe("captures du ticket 027-x, interrupteurs allumés @pro-whatsapp-on
       await enlargeText(page);
       await shoot(page, `c3-argile-${locale}-320px-200pc`);
     });
+  }
+
+  for (const { theme, name } of [
+    { theme: "CLAY", name: "argile" },
+    { theme: "NIGHT_SAFFRON", name: "nuit-safran" },
+    { theme: "INK", name: "encre" },
+  ] as const) {
+    for (const locale of ["fr", "ar"] as const) {
+      test(`C4 ${name}, ${locale}, 320 px, puis police à 200 %`, async ({ page }, testInfo) => {
+        test.skip(deviceOf(testInfo.project.name) !== "telephone", "téléphone seulement");
+        await page.setViewportSize({ width: 320, height: 640 });
+        const slug = newProfessional(theme, locale);
+        const startsAt = new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS + 2 * DAY_MS + DAY_MS / 2);
+        await page.goto(`/rdv/${createManagedAppointment({ slug, startsAt, locale })}`);
+        await expect(page.locator("[data-hydrated]")).toBeAttached();
+        await shoot(page, `c4-${name}-${locale}-320px`);
+        await enlargeText(page);
+        await shoot(page, `c4-${name}-${locale}-320px-200pc`);
+      });
+    }
   }
 
   test("C3, client connecté : même numéro, autre numéro", async ({ page, baseURL }, testInfo) => {

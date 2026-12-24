@@ -1598,6 +1598,9 @@ Commandes : `pnpm --filter @rdv/web test booking privacy merci google` ; `pnpm -
 | T027x-09 | liens de C1 et C4 (CA7) | à côté de « Confidentialité » ; bas de C4 ouvert par le rappel, absent depuis C7 | e2e |
 | T027x-10 | « Confidentialité » (CA8, CA9, CA12) | textes exacts selon les quatre combinaisons des deux interrupteurs | `privacy-recipients.test.ts` + e2e |
 | T027x-11 | cookies de la page | `rdv_login_prefill` a sa ligne 7 | `tests/privacy-cookies-listed.test.ts` |
+| T027x-12 | encadré écrit deux fois (revue + QA) | à chaque taille : un seul titre et un seul bouton accessibles, un seul focalisable, aucun `id` en double | e2e |
+| T027x-13 | C4 avec le lien : trois thèmes, fr et ar, 320 px puis 200 % | rien de coupé, lien au-dessus de la barre et cliquable, axe | e2e |
+| T027x-14 | témoin de réservation d'une heure (recette PO, R3) | cookie effacé après une heure ; plus vieux : refusé par le serveur, base non lue | `booking-receipt-cookie.test.ts`, `booking-receipt.test.ts`, `reserver-sans-compte.spec.ts` |
 
 Non couvert : vrai téléphone, vrai message WhatsApp (027-z) ; relecture de l'arabe.
 
