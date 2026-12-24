@@ -1,6 +1,6 @@
 # BUG-030 — Test e2e « P5 → P6 par une ligne de l'agenda » rouge près de minuit (heure du Maroc = GMT)
 
-- **Statut** : revue + QA verte
+- **Statut** : corrigé, PR #119
 - **Gravité** : mineure (test seulement : l'appli se comporte comme voulu ; la CI échoue selon l'heure de lancement)
 - **Trouvé le** : 23/12/2026, par la CI (runs GitHub 51466748274 et 51466755689, lancés vers 23 h 47 GMT)
 - **Tickets liés** : 046 (indicateur de chargement) ; BUG-023 (même famille : tests e2e selon l'heure)
