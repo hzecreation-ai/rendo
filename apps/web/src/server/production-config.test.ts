@@ -13,11 +13,13 @@ import {
 type Env = Record<string, string | undefined>;
 
 // Ticket 028-a : valeurs factices et repérables (« VALEUR- »), jamais une vraie valeur dans le dépôt.
+/** Secret factice d'exactement 32 caractères, le minimum admis (BUG-041). */
+const SECRET = "VALEUR-auth".padEnd(32, "-");
 const PRODUCTION: Env = {
   SEARCH_INDEXING: "1",
   SITE_URL: "https://rendo.ma",
   BETTER_AUTH_URL: "https://rendo.ma",
-  BETTER_AUTH_SECRET: "VALEUR-auth",
+  BETTER_AUTH_SECRET: SECRET,
   DATABASE_URL: "VALEUR-base",
   EMAIL_MODE: "real",
   WHATSAPP_MODE: "real",
@@ -46,7 +48,7 @@ const PRODUCTION: Env = {
 const STAGING: Env = {
   RENDER: "true",
   RENDER_GIT_BRANCH: "develop",
-  BETTER_AUTH_SECRET: "VALEUR-auth",
+  BETTER_AUTH_SECRET: SECRET,
   DATABASE_URL: "VALEUR-base",
   DEMO_DATA: "allowed",
   LIVEKIT_MODE: "real",
@@ -112,6 +114,27 @@ describe("garde de production du site (ticket 028-a)", () => {
     expect(refusedSettings(changes, "start")).toEqual(["BETTER_AUTH_SECRET", "DATABASE_URL"]);
     expect(refusedSettings(changes, "build")).toEqual([]);
     expect(refusedSettings({ RESEND_API_KEY: undefined }, "build")).toEqual(["RESEND_API_KEY"]);
+  });
+
+  it("BETTER_AUTH_SECRET trop court : refus au démarrage, sans la valeur (BUG-041)", () => {
+    expect(refusedSettings({ BETTER_AUTH_SECRET: SECRET })).toEqual([]);
+    expect(refusedSettings({ BETTER_AUTH_SECRET: SECRET.slice(1) })).toEqual(["BETTER_AUTH_SECRET"]);
+    expect(refusedSettings({ BETTER_AUTH_SECRET: ` ${SECRET.slice(1)} ` })).toEqual(["BETTER_AUTH_SECRET"]);
+    expect(refusedSettings({ BETTER_AUTH_SECRET: SECRET.slice(1) }, "build")).toEqual([]);
+    expect(() => assertProductionConfig({ ...PRODUCTION, BETTER_AUTH_SECRET: SECRET.slice(1) })).toThrow(
+      /BETTER_AUTH_SECRET : (?!.*VALEUR-)/,
+    );
+  });
+
+  it.each([
+    "ws://VALEUR-visio.example.invalid",
+    "https://VALEUR-visio.example.invalid",
+    "VALEUR-visio.example.invalid",
+    " wss://VALEUR-visio.example.invalid",
+    "wss://",
+  ])("LIVEKIT_URL qui n'est pas une adresse wss:// (%s) : refus (BUG-041)", (url) => {
+    expect(refusedSettings({ LIVEKIT_URL: url })).toEqual(["LIVEKIT_URL"]);
+    expect(refusedSettings({ LIVEKIT_URL: url }, "build")).toEqual(["LIVEKIT_URL"]);
   });
 
   it.each([...REAL_MODE_SETTINGS])("%s différent de real : refus", (name) => {
@@ -195,8 +218,11 @@ describe("garde de production du site (ticket 028-a)", () => {
       ].sort(),
     );
     expect([...FORBIDDEN_SETTINGS].sort()).toEqual([
+      "CSP_ALLOWS_LOCAL_VIDEO_SERVER",
       "DEMO_DATA",
+      "ENABLE_SAMPLE_PAGES",
       "FAKE_EMAIL_OUTBOX_DIR",
+      "FAKE_PUSH_OUTBOX_DIR",
       "FAKE_WHATSAPP_OUTBOX_DIR",
       "STAGING_MANAGE_LINK_VISIBLE",
     ]);
@@ -228,6 +254,87 @@ describe("garde de production du site (ticket 028-a)", () => {
     }
     expect(message).not.toContain("VALEUR-");
     expect(JSON.stringify(warn.mock.calls)).not.toContain("VALEUR-");
+  });
+});
+
+describe("second contrôle : production reconnue sans le marqueur (BUG-042)", () => {
+  /** Réglages refusés, à la construction et au démarrage (les mêmes dans les deux cas). */
+  function refusedWithoutMarker(environment: Env): string[] {
+    const names = findProductionConfigProblems(environment, "start").map(({ setting }) => setting);
+    expect(findProductionConfigProblems(environment, "build").map(({ setting }) => setting)).toEqual(names);
+    return names;
+  }
+
+  it.each([
+    "https://rendo.ma",
+    "https://rendo.ma/",
+    "https://www.rendo.ma",
+    "http://rendo.ma",
+    "https://RENDO.ma:443/pro",
+    " https://rendo.ma ",
+    "rendo.ma",
+    "https://rendo.ma.",
+  ])("SITE_URL ou BETTER_AUTH_URL sur le domaine du produit (%s) : refus", (url) => {
+    expect(refusedWithoutMarker({ SITE_URL: url })).toEqual(["SEARCH_INDEXING"]);
+    expect(refusedWithoutMarker({ BETTER_AUTH_URL: url })).toEqual(["SEARCH_INDEXING"]);
+  });
+
+  it("Render sert la branche main : refus, même sans aucune adresse réglée", () => {
+    expect(refusedWithoutMarker({ RENDER: "true", RENDER_GIT_BRANCH: "main" })).toEqual(["SEARCH_INDEXING"]);
+  });
+
+  it("marqueur écrit autrement que « 1 » : refus, comme absent", () => {
+    for (const marker of [undefined, "", "0", "true", " 1 "]) {
+      expect(refusedWithoutMarker({ ...PRODUCTION, SEARCH_INDEXING: marker })).toEqual(["SEARCH_INDEXING"]);
+    }
+  });
+
+  it("l'erreur ne nomme que le marqueur, sans aucune valeur", () => {
+    const environment = {
+      ...PRODUCTION,
+      SEARCH_INDEXING: undefined,
+      RENDER: "true",
+      RENDER_GIT_BRANCH: "main",
+    };
+    let message = "";
+    try {
+      assertProductionConfig(environment, "start", () => {});
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message.match(/^- .*$/gm)).toHaveLength(1);
+    expect(message).toContain("- SEARCH_INDEXING : ");
+    expect(message).not.toMatch(/VALEUR-|rendo\.ma/);
+  });
+
+  it("avec le marqueur, sur Render et la branche main : production complète acceptée", () => {
+    expect(refusedSettings({ RENDER: "true", RENDER_GIT_BRANCH: "main" })).toEqual([]);
+  });
+
+  it.each<[string, Env]>([
+    ["recette (Render, branche develop, sans adresse réglée)", STAGING],
+    [
+      "recette, avec l'adresse donnée par Render",
+      { ...STAGING, RENDER_EXTERNAL_URL: "https://exemple.onrender.com" },
+    ],
+    ["poste local, sans réglage", {}],
+    [
+      "poste local, adresses locales",
+      { SITE_URL: "http://localhost:3000", BETTER_AUTH_URL: "http://localhost:3000" },
+    ],
+    ["CI sur develop", { CI: "true", GITHUB_ACTIONS: "true", GITHUB_REF_NAME: "develop" }],
+    [
+      "CI sur main",
+      { CI: "true", GITHUB_ACTIONS: "true", GITHUB_REF_NAME: "main", GITHUB_REF: "refs/heads/main" },
+    ],
+    ["branche main hors de Render", { RENDER_GIT_BRANCH: "main" }],
+    ["autre domaine qui contient celui du produit", { SITE_URL: "https://rendo.ma.exemple.invalid" }],
+    ["autre domaine qui finit comme celui du produit", { SITE_URL: "https://faux-rendo.ma" }],
+    ["domaine du produit ailleurs que dans l'hôte", { SITE_URL: "https://exemple.invalid/rendo.ma" }],
+  ])("%s : ni refus à la construction, ni refus au démarrage", (_label, environment) => {
+    expect(refusedWithoutMarker(environment)).toEqual([]);
+    expect(() => assertProductionConfig(environment, "build", () => {})).not.toThrow();
+    expect(() => assertProductionConfig(environment, "start", () => {})).not.toThrow();
   });
 });
 

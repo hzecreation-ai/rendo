@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAX_VIDEO_ENTRY_BODY_LENGTH,
   httpRefusal,
   isJsonContentType,
   readVideoEntryBody,
@@ -17,7 +16,7 @@ describe("corps de POST /api/visio/entree (ticket 022-b)", () => {
     });
   });
 
-  it("refuse l'illisible, le vide, les deux à la fois, les mauvais types et le démesuré", () => {
+  it("refuse l'illisible, le vide, les deux à la fois et les mauvais types", () => {
     for (const raw of [
       "",
       "pas du json",
@@ -27,7 +26,6 @@ describe("corps de POST /api/visio/entree (ticket 022-b)", () => {
       '{"token":""}',
       '{"token":12}',
       '{"token":"a","appointmentId":"b"}',
-      JSON.stringify({ token: "a".repeat(MAX_VIDEO_ENTRY_BODY_LENGTH) }),
     ]) {
       expect(readVideoEntryBody(raw)).toBeNull();
     }
@@ -78,6 +76,7 @@ describe("réponse de POST /api/visio/entree (ticket 022-b)", () => {
     });
     expect(httpRefusal("PRO_NOT_READY").status).toBe(403);
     expect(httpRefusal("BAD_REQUEST").status).toBe(400);
+    expect(httpRefusal("BODY_TOO_LARGE").status).toBe(413);
   });
 
   it("trop tôt : l'heure d'ouverture est rendue", () => {

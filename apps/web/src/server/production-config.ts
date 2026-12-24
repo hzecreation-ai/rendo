@@ -6,6 +6,9 @@ import { PRODUCT_DOMAIN } from "../seo/site";
  * seul marqueur du projet), un réglage obligatoire absent ou resté en mode faux bloque la mise en ligne : chez
  * Render, l'ancienne version reste en ligne. Ailleurs (poste, tests, recette) : des avertissements, jamais de refus.
  *
+ * Second contrôle (BUG-042 ; décision de l'architecte du 2026-12-24) : sans le marqueur, une configuration qui est
+ * pourtant celle de la production (adresse du produit, ou branche `main` servie par Render) est refusée elle aussi.
+ *
  * Les messages citent le nom du réglage et une raison écrite ici, **jamais une valeur** : le journal de construction
  * est lisible chez l'hébergeur. Imports relatifs seulement : `next.config.ts` ne charge pas les paquets `@rdv/*`
  * (donc pas `feature-flags.ts`). La tâche planifiée a sa propre garde (`apps/jobs/src/job-environment.ts`).
@@ -50,8 +53,17 @@ export const FORBIDDEN_SETTINGS = [
   "STAGING_MANAGE_LINK_VISIBLE",
   "FAKE_EMAIL_OUTBOX_DIR",
   "FAKE_WHATSAPP_OUTBOX_DIR",
+  "FAKE_PUSH_OUTBOX_DIR",
+  "ENABLE_SAMPLE_PAGES",
+  "CSP_ALLOWS_LOCAL_VIDEO_SERVER",
   "DEMO_DATA",
 ] as const;
+
+/** Longueur minimale de `BETTER_AUTH_SECRET`, celle que Better Auth recommande (BUG-041). Render en tire 44. */
+const AUTH_SECRET_MIN_LENGTH = 32;
+
+/** Adresse du serveur de visio, chiffrée. Sans espace autour : le service de visio lit la valeur telle quelle. */
+const SECURE_VIDEO_SERVER_URL = /^wss:\/\/[^\s/]+\S*$/;
 
 /** Paires de clés : les deux ou aucune. */
 export const KEY_PAIRS = [
@@ -89,12 +101,40 @@ function isProductSender(sender: string): boolean {
   return domain === PRODUCT_DOMAIN || (domain?.endsWith(`.${PRODUCT_DOMAIN}`) ?? false);
 }
 
-/** Tous les réglages qui empêchent la production de se construire ou de démarrer ; vide hors production. */
+/** L'adresse désigne-t-elle le domaine du produit, avec ou sans `www` ? Lue largement : protocole, port, chemin. */
+function isProductAddress(url: string | undefined): boolean {
+  const [host = ""] = (url ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .split(/[:/?#]/);
+  return host.replace(/\.$/, "").replace(/^www\./, "") === PRODUCT_DOMAIN;
+}
+
+/**
+ * Production reconnue autrement que par le marqueur (BUG-042). La recette (branche `develop`, aucune des deux
+ * adresses), un poste et la CI, même lancée sur `main`, ne sont pas concernés : `RENDER` n'est posé que par Render.
+ */
+function looksLikeProduction(environment: Environment): boolean {
+  return (
+    isProductAddress(environment.SITE_URL) ||
+    isProductAddress(environment.BETTER_AUTH_URL) ||
+    (environment.RENDER === "true" && environment.RENDER_GIT_BRANCH === "main")
+  );
+}
+
+/**
+ * Tous les réglages qui empêchent la production de se construire ou de démarrer ; vide hors production. Marqueur
+ * oublié : lui seul est nommé, les autres réglages sont contrôlés une fois qu'il est posé.
+ */
 export function findProductionConfigProblems(
   environment: Environment = process.env,
   phase: ConfigPhase = "start",
 ): ConfigProblem[] {
-  if (!isProduction(environment)) return [];
+  if (!isProduction(environment)) {
+    if (!looksLikeProduction(environment)) return [];
+    return [{ setting: "SEARCH_INDEXING", reason: "marqueur de production absent, doit valoir « 1 »" }];
+  }
   const problems: ConfigProblem[] = [];
   const refuse = (setting: string, reason: string) => problems.push({ setting, reason });
 
@@ -109,6 +149,16 @@ export function findProductionConfigProblems(
     phase === "start" ? [...REQUIRED_AT_START_SETTINGS, ...REQUIRED_SETTINGS] : REQUIRED_SETTINGS;
   for (const name of required) {
     if (read(environment, name) === "") refuse(name, "absent ou vide");
+  }
+  const authSecret = read(environment, "BETTER_AUTH_SECRET");
+  if (phase === "start" && authSecret !== "" && authSecret.length < AUTH_SECRET_MIN_LENGTH) {
+    refuse("BETTER_AUTH_SECRET", `trop court : ${AUTH_SECRET_MIN_LENGTH} caractères au moins`);
+  }
+  if (
+    read(environment, "LIVEKIT_URL") !== "" &&
+    !SECURE_VIDEO_SERVER_URL.test(environment.LIVEKIT_URL ?? "")
+  ) {
+    refuse("LIVEKIT_URL", "doit être une adresse wss://, sans espace");
   }
   // Même lecture que les fabriques de services (`readWhatsAppMode`, `readVideoServiceMode`) : espaces autour admis.
   for (const name of REAL_MODE_SETTINGS) {
