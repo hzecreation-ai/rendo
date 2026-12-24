@@ -81,7 +81,17 @@ test.describe("P2, preuve du numéro @pro-whatsapp-on", () => {
 
       const phone = uniqueMobile();
       // Valeur extrême : collé avec « +212 » et le 0, espaces et tirets.
-      await fillFirstStep(page, locale, `+212 0${phone.slice(4, 6)}-${phone.slice(6)}`);
+      const phoneField = page.getByLabel(texts.phone);
+      await expect(async () => {
+        await phoneField.fill(`+212 0${phone.slice(4, 6)}-${phone.slice(6)}`);
+        await phoneField.blur();
+        // Par paires à la sortie du champ ; repris tant que les scripts de la page rechargée ne sont pas prêts.
+        await expect(phoneField).toHaveValue(typed(phone).slice(1), { timeout: 500 });
+      }).toPass({ timeout: 15_000 });
+      expect(await blockingAxeViolations(page)).toEqual([]);
+      // Ticket 040-y : c'est ce numéro groupé qui part au serveur.
+      await page.getByLabel(texts.name, { exact: true }).fill("Nadia Tazi");
+      await page.getByRole("button", { name: texts.continue }).click();
 
       const title = page.getByRole("heading", { level: 1, name: texts.codeTitle });
       await expect(title).toBeFocused();
