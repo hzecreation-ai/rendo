@@ -1,6 +1,6 @@
 # BUG-043 — Le journal de la connexion peut écrire une erreur de la base en entier
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #140
 - **Gravité** : majeure (données personnelles dans un journal ; seulement si la base refuse une écriture)
 - **Trouvé le** : 24/12/2026, par la relecture de sécurité (ticket 029-d, CA4)
 - **Tickets liés** : 029-d, 013

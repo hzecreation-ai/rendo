@@ -1,6 +1,6 @@
 # BUG-044 — Heures décalées quand la base PostgreSQL n'est pas réglée sur UTC
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #140
 - **Gravité** : majeure (heures fausses), mais seulement avec une base réglée sur un autre fuseau ; la recette n'a pas été contrôlée ici
 - **Trouvé le** : 24/12/2026, pendant les essais du ticket 029-d
 - **Tickets liés** : 029-d, 003 (heures calculées par le serveur, ADR 006)

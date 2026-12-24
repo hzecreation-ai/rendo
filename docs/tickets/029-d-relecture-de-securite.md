@@ -1,6 +1,6 @@
 # Ticket 029-d — Relecture de sécurité
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé, PR #140
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 029
