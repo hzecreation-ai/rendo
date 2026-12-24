@@ -1,6 +1,6 @@
 # Ticket 058 — Ne plus garder le fuseau horaire du client
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : aucun
