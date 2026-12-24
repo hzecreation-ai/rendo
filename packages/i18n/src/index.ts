@@ -31,6 +31,8 @@ export { calendarDateWords } from "./calendar";
 export type { CalendarDateWords } from "./calendar";
 export { buildProPushText, buildTestPushText, formatPushWhen } from "./push-messages";
 export type { ProPushEvent, ProPushText, ProPushVariables } from "./push-messages";
+// BUG-048 : nom isolé dans un texte arabe envoyé (notification, e-mail).
+export { isolateNameInText } from "./text-isolation";
 // Ticket 021-y : modèles WhatsApp tels que déposés chez Meta.
 export { buildWhatsAppTemplates } from "./whatsapp-templates";
 export type {

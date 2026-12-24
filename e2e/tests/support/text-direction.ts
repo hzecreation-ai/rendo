@@ -16,7 +16,7 @@ export interface PunctuationMark {
  * Signes de ponctuation visibles qui suivent une lettre latine, un chiffre ou une parenthèse fermante, dans tous les
  * textes de `scope`. Le sens attendu est celui de la langue du texte (`lang` le plus proche) : un message français
  * montré dans une page arabe se lit de gauche à droite. Le signe est cherché dans le bloc entier, même s'il est dans un
- * autre élément que le mot (`<bdi>`).
+ * autre élément que le mot (`<bdi>`) ou après un caractère invisible d'isolement (U+2066 à U+2069).
  */
 export async function punctuationAfterLatin(scope: Locator): Promise<PunctuationMark[]> {
   await scope.page().evaluate(() => document.fonts.ready);
@@ -42,14 +42,15 @@ export async function punctuationAfterLatin(scope: Locator): Promise<Punctuation
     };
     const marks: { text: string; isAfterWord: boolean; isOnSameLine: boolean }[] = [];
     for (const { text, chars } of blocks.values()) {
-      for (const match of text.matchAll(/[A-Za-z0-9)][.,:;،؛…](?![A-Za-z0-9/@])/g)) {
+      for (const match of text.matchAll(/[A-Za-z0-9)][\u2066-\u2069]*[.,:;،؛…](?![A-Za-z0-9/@])/g)) {
         const word = rectOf(chars[match.index]!);
-        const mark = rectOf(chars[match.index + 1]!);
+        const markIndex = match.index + match[0].length - 1;
+        const mark = rectOf(chars[markIndex]!);
         const lang = chars[match.index]!.node.parentElement!.closest("[lang]")?.getAttribute("lang");
         if (!word || !mark || !word.width || !mark.width) continue; // texte caché
         const overlap = Math.min(word.bottom, mark.bottom) - Math.max(word.top, mark.top);
         marks.push({
-          text: text.slice(Math.max(0, match.index - 30), match.index + 2),
+          text: text.slice(Math.max(0, match.index - 30), markIndex + 1),
           isAfterWord: lang === "ar" ? mark.right <= word.left + 1 : mark.left >= word.right - 1,
           isOnSameLine: overlap > Math.min(word.height, mark.height) / 2,
         });

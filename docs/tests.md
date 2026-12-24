@@ -1968,7 +1968,21 @@ Mesure commune : `support/text-direction.ts`. La position de chaque signe est lu
 
 Contre-épreuve (revue + QA) : ancienne règle d'isolation remise → B034-01 à 03 échouent en arabe ; bloc `inline-block` retiré → B035-01 échoue.
 
-Mesurés une fois par la revue + QA, sans test permanent : C6, C7 vide, visio et page hors ligne en arabe (rien du mauvais côté) ; C3 dans les trois thèmes, à 320, 375 et 1280 px. Non couvert : appareil réel ; e-mails en arabe (BUG-048).
+Mesurés une fois par la revue + QA, sans test permanent : C6, C7 vide, visio et page hors ligne en arabe (rien du mauvais côté) ; C3 dans les trois thèmes, à 320, 375 et 1280 px. Non couvert : appareil réel ; e-mails en arabe : 7.82.
+
+### 7.82 « Rendo » isolé dans les e-mails en arabe (BUG-048) — `principes.md` partie 5 ; tickets 012-b, 027-e
+Commandes : `pnpm --filter @rdv/i18n test text-isolation push-messages` ; `pnpm --filter @rdv/web test login-code-email` ; e2e `pro-connexion -g "BUG-048"` (après `pnpm --filter @rdv/web build:e2e`).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B048-01 | les deux e-mails en arabe | « Rendo » entre U+2068 et U+2069, une seule fois ; objet sans caractère invisible ; code entre une espace et la fin de la ligne | `login-code-email.test.ts` (rouge avant correction) |
+| B048-02 | les deux e-mails en français | textes exacts inchangés, aucun caractère invisible | même fichier |
+| B048-03 | e-mail de connexion reçu, mis en HTML | deux-points à gauche de « Rendo », sur sa ligne ; code à gauche du nom | `pro-connexion.spec.ts`, 4 projets (rouge avant correction) |
+| B048-04 | fonction commune aux notifications et aux e-mails | arabe isolé, français tel quel ; texte des notifications inchangé | `text-isolation.test.ts`, `push-messages.test.ts` |
+
+Contre-épreuve (revue + QA) : isolation retirée → B048-01 et B048-03 échouent, Chromium et WebKit.
+
+Non couvert : vraies messageries (ticket 012).
 
 ### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
 
