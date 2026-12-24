@@ -1,13 +1,13 @@
 # Ticket 058 — Ne plus garder le fuseau horaire du client
 
-- **Statut** : en cours (PR 1 : #135, terminée ; reste la PR 2, après la mise en ligne de la première)
+- **Statut** : en revue (PR 1 : #135, fusionnée et en ligne en recette ; PR 2 en revue)
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : aucun
 - **Dépendances** : 027-x
 - **Besoins** : décision 25 (heures du Maroc seulement) ; architecture parties 5.2, 9 ; ADR 006 ; loi 09-08 (ne garder que l'utile)
 - **Recette PO** : requise (page « Confidentialité »)
-- **Branche** : `feature/058-ne-plus-garder-fuseau-client` (deux PR, voir « Base de recette »)
+- **Branche** : `feature/058-ne-plus-garder-fuseau-client` (PR 1), `feature/058-effacer-fuseau-client` (PR 2) ; voir « Base de recette »
 
 ## Besoin (porteur)
 « On va d'abord faire que pour le Maroc ! […] s'il y en a un [client à l'étranger], qu'il s'adapte à l'horaire pour l'instant ! » (décision 25). La fiche du Play Store dit que Rendo garde « seulement ce qu'il faut ».
@@ -23,11 +23,11 @@ Le site ne demande plus et ne garde plus le fuseau horaire du client, enregistr�
 - [x] CA4 : page « Confidentialité », `fr` et `ar` : ligne du fuseau (`privacy.section.data.client.4`) retirée, la suivante renumérotée sans trou, `LIST_ITEMS.clientData` ajusté, dates de mise à jour changées.
 
 **PR 2 — effacer la colonne**
-- [ ] CA5 : champ retiré de `schema.prisma` ; **nouvelle** migration `ALTER TABLE "Appointment" DROP COLUMN "clientTimeZone"`. Les anciennes migrations ne sont pas modifiées.
-- [ ] CA6 : migration essayée sur une base qui contient des rendez-vous : aucun n'est perdu, les autres colonnes sont inchangées.
+- [x] CA5 : champ retiré de `schema.prisma` ; **nouvelle** migration `ALTER TABLE "Appointment" DROP COLUMN "clientTimeZone"`. Les anciennes migrations ne sont pas modifiées.
+- [x] CA6 : migration essayée sur une base qui contient des rendez-vous : aucun n'est perdu, les autres colonnes sont inchangées.
 
 **Les deux**
-- [ ] CA7 : `docs/play-store/securite-des-donnees.md` : fuseau retiré de *Other info* et de la partie 3, écart E4 marqué réglé. `docs/architecture.md` (5.2) et ADR 006 annotés, à la date de la fusion.
+- [x] CA7 : `docs/play-store/securite-des-donnees.md` : fuseau retiré de *Other info* et de la partie 3, écart E4 marqué réglé. `docs/architecture.md` (5.2) et ADR 006 annotés, à la date de la fusion.
 - [ ] CA8 : `pnpm check` et `pnpm test:e2e` verts, à chaque PR.
 
 ## Base de recette
@@ -101,6 +101,36 @@ Commandes de `docs/tests.md`, partie 7.73. Résultats du 24/12/2026 sur le poste
 - CA7 est fait pour la PR 1 ; CA7 et CA8 restent décochés : ils portent sur les deux PR, et la suite complète passe en CI.
 - La branche n'a pas la PR #128 (028-a), déjà dans `develop` : `git merge develop` à faire avant la PR.
 - Non vérifié sur l'appareil de test.
+
+## Réalisation (développeur, 24/12/2026) — PR 2
+
+**Essai en recette avant cette PR** (fait par le chef de projet le 2026-12-24) : PR 1 en ligne ; réservation réussie chez un professionnel de démonstration, champ caché absent de C2, C3 affichée, créneau retiré de la page.
+
+`clientTimeZone` est retiré de `schema.prisma` et la migration `20261224160000_drop_client_time_zone` efface la colonne. Les anciennes migrations sont intactes. Les tests n'écrivent et ne lisent plus la colonne. Aucun changement visible.
+
+### Fichiers modifiés
+- `packages/db/prisma/schema.prisma`, nouvelle migration, `booking.int.test.ts` (test de la colonne vide retiré)
+- e2e : `helpers/database.ts`, `captures-048`, `supprimer-un-client`, `reserver-sans-compte` (le nom `clientTimeZone` n'y reste que pour l'envoi de l'ancien champ caché)
+- Documents : `architecture.md` (5.2), ADR 006, `securite-des-donnees.md` (E4), `tests.md` (7.73)
+
+### CA6 : migration sur une base remplie
+Base jetable créée pour l'essai puis supprimée : 7 premières migrations, démonstration, puis 1 200 rendez-vous de plus avec leurs rappels ; 1 213 rendez-vous, dont 900 avec un fuseau. Relevé avant et après, hors `clientTimeZone` :
+- mêmes nombres de lignes et mêmes empreintes MD5 pour les 15 tables (`Appointment` 1 213, `Reminder` 1 200, `Client` 9) ;
+- schéma : une seule différence, la colonne `clientTimeZone` ; index et contraintes inchangés.
+
+Version en ligne pendant le déploiement : avec le client Prisma de la PR 1 et la colonne déjà partie, 350 tests d'intégration sur 351 passent ; le seul échec est le test qui lisait la colonne exprès.
+
+### Résultats du 24/12/2026 sur le poste
+- Mise en forme, lint, types : verts ; unitaires et intégration : **3 112/3 112** (racine 154, i18n 237, domain 580, integrations 244, db 350, web 1 448, jobs 99).
+- « Schéma = migrations » sur une base neuve (8 migrations) : « No difference detected », code 0.
+- E2e liés (`reserver-sans-compte`, `supprimer-un-client`, `vos-clients`, `votre-rendez-vous`, `mes-rendez-vous`, `agenda-jour`, `choisir-un-creneau`, qui passent par les aides SQL modifiées) : **667 verts, 92 sautés, 1 rouge**, `mes-rendez-vous` CA3 dans WebKit téléphone (délai de 30 s dépassé sur le clic « Retour à mes rendez-vous », poste chargé) ; rejoué seul : **10/10 verts** ; `captures-048` : 3/3.
+
+### Points d'attention pour la revue
+- **Après la fusion, chacun fait `pnpm db:migrate`** sur sa base de développement. La base partagée `rdv` n'a pas été migrée par ce ticket, pour ne pas gêner les branches dont le code ou les tests écrivent encore la colonne.
+- Une branche plus ancienne doit fusionner `develop` avant de rejouer ses e2e : ses aides SQL écrivent encore la colonne.
+- L'effacement est définitif : revenir en arrière recréerait la colonne, vide.
+- Les documents gardent la date du 2026-12-25, comme pour la PR 1 : à ajuster si la fusion a lieu un autre jour.
+- CA8 reste décoché : suite complète laissée à la CI.
 
 ## Revue + QA (24/12/2026) — PR 1
 
