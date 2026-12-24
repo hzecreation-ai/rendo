@@ -1,6 +1,6 @@
 # Ticket 026-a — Dossier de la fiche Play Store
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : 026
@@ -28,12 +28,12 @@ Tous les textes et toutes les réponses demandés par la console Google Play son
 - `docs/deploiement.md` : un seul lien vers ce dossier
 
 ## Critères d'acceptation
-- [ ] CA1 : longueurs maximales de chaque champ relevées dans l'aide officielle de Google Play, date et adresse notées ; chaque texte tient dedans (compte écrit à côté).
-- [ ] CA2 : textes au vouvoiement, sans prix, chiffre inventé, promesse non tenue ni comparaison ; ils ne citent que les sept points du périmètre.
-- [ ] CA3 : « sécurité des données » couvre chaque donnée de l'architecture, partie 9 (nom, numéro, adresse e-mail, rendez-vous, notifications, visio non enregistrée) et chaque destinataire ; **aucune contradiction** avec la page « Confidentialité ». Tout écart est signalé, pas masqué.
-- [ ] CA4 : le cas de l'examen par Google est traité : l'appli demande une connexion par code. Proposer une solution sans affaiblir la connexion ni écrire d'identifiant dans le dépôt.
-- [ ] CA5 : pas-à-pas vérifié dans l'aide officielle, dates notées : compte, fiche, test fermé, testeurs, règle des 12 testeurs pendant 14 jours, empreinte à **ajouter** à `ANDROID_CERT_SHA256`, désinstallation de l'appli installée à la main.
-- [ ] CA6 : aucune donnée personnelle : nom du responsable et contact remplacés par « à saisir par le porteur ».
+- [x] CA1 : longueurs maximales de chaque champ relevées dans l'aide officielle de Google Play, date et adresse notées ; chaque texte tient dedans (compte écrit à côté).
+- [x] CA2 : textes au vouvoiement, sans prix, chiffre inventé, promesse non tenue ni comparaison ; ils ne citent que les sept points du périmètre.
+- [x] CA3 : « sécurité des données » couvre chaque donnée de l'architecture, partie 9 (nom, numéro, adresse e-mail, rendez-vous, notifications, visio non enregistrée) et chaque destinataire ; **aucune contradiction** avec la page « Confidentialité ». Tout écart est signalé, pas masqué.
+- [x] CA4 : le cas de l'examen par Google est traité : l'appli demande une connexion par code. Proposer une solution sans affaiblir la connexion ni écrire d'identifiant dans le dépôt.
+- [x] CA5 : pas-à-pas vérifié dans l'aide officielle, dates notées : compte, fiche, test fermé, testeurs, règle des 12 testeurs pendant 14 jours, empreinte à **ajouter** à `ANDROID_CERT_SHA256`, désinstallation de l'appli installée à la main.
+- [x] CA6 : aucune donnée personnelle : nom du responsable et contact remplacés par « à saisir par le porteur ».
 
 ## Tests attendus
 Aucun test automatique. La revue recoupe CA3 ligne à ligne avec la page « Confidentialité ».
@@ -195,7 +195,46 @@ Documentation seule, aucun test ajouté. Tests du dépôt (`vitest run`, sans ba
 7. **Ordre des tickets** : test fermé recommandé sur la production, or 026 ne dépend pas de 028. Le test interne, lui, peut se faire sur la recette.
 8. **Non vérifié** : libellés des questions sur la création de compte et la suppression partielle, questions de l'IARC (absents de l'aide).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : verte.** Le questionnaire correspond au code ; un écart manquait avec la page « Confidentialité » (E6), ajouté ici. Il reste à régler **avant l'envoi à Google**, pas avant la fusion.
+
+### Suite complète
+Non lancée : documentation seule, base locale éteinte. `pnpm format:check` : vert (il ne lit pas `docs/`).
+
+### Critères d'acceptation
+- CA1 : ✅ limites relues dans l'aide de Google ; longueurs recomptées depuis `fiche.md` : 27, 75, 1 628 et 21, 60, 1 172.
+- CA2 : ✅ les six textes de `fiche.md` sont identiques à cette fiche, aux 6 espaces insécables près ; ni prix, ni promesse chiffrée, ni comparaison.
+- CA3 : ✅ après correction (E6). Comparé au schéma, à la connexion, aux envois (Meta, LiveKit, notifications), aux tâches, aux journaux, aux cookies et à `privacy.json`.
+- CA4 : ✅ ni code fixe, ni accès permanent, ni identifiant écrit. Libellés et durée du code (6 chiffres, 5 minutes) conformes à l'appli.
+- CA5 : ✅ relus dans l'aide : trois clés de signature, 12 testeurs pendant 14 jours, accès réutilisable. Le reste du pas-à-pas : lecture seule.
+- CA6 : ✅ ni donnée personnelle, ni secret, ni chemin du poste, ni mention d'IA dans le diff et les commits.
+
+### Revue
+Bloquant :
+- (aucun)
+
+Important :
+- **E6** — la langue du client est gardée (`Reminder.locale`) et envoyée à Meta, sans que la page « Confidentialité » le dise. **Au PO** : fixer le texte et désigner le ticket (le 058 modifie déjà cette liste).
+- **BUG-031** (hors périmètre) — l'identifiant d'un message WhatsApp contient un numéro ; `ProcessedWebhook` le garde sans limite, même après suppression du compte. À corriger avant le 021-z.
+- **Journaux de Render** — avec un espace Pro, Render journalise l'adresse IP et l'adresse de chaque requête, donc le nom cherché sur P7 (`?q=`) et les jetons des liens personnels. À trancher par l'architecte avant le 028 ; la page « Confidentialité » (`retention.5`) serait à revoir.
+
+Mineur :
+- Resend n'est pas encore dans le code : sa ligne est à revérifier au 012-b.
+
+### Petites corrections faites par la QA (commit séparé)
+- `securite-des-donnees.md` : langue du client, écart E6, réserves sur les journaux, Resend et l'identifiant WhatsApp.
+- `pas-a-pas.md` : E3, E5 et E6 ajoutés aux conditions avant l'envoi du questionnaire.
+- Les réponses à cocher dans la console ne changent pas.
+
+### Contre-épreuves
+Sans objet : aucun test.
+
+### Non vérifié
+- La console Google Play (libellés, questions de l'IARC).
+- L'arabe par une personne de langue maternelle.
+- Les contrats de Render, Meta et Resend, non relus ; celui de LiveKit l'a été (2.3 et annexe 1).
+- BUG-031 sur un vrai message ; l'espace Render de production.
 
 ## Recette PO (24/12/2026)
 
