@@ -1,6 +1,6 @@
 # BUG-049 — Le test « mise à jour toutes les 30 s » de l'agenda échoue quand la page est lente
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : cosmétique (test seulement, l'appli n'est pas en cause)
 - **Trouvé le** : 24/12/2026, par la QA du ticket 058 (PR 2)
 - **Tickets liés** : aucun
@@ -50,4 +50,25 @@ La cause est donc confirmée : une page lente suffit à faire échouer l'ancienn
 ## Fichiers modifiés
 `e2e/tests/agenda-jour.spec.ts`, `e2e/tests/agenda-mois.spec.ts`.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** L'horloge arrêtée ne vide pas le test de son sens, et les 60 écrans restent contrôlés.
+
+### Vérifié
+- Format, lint et types : verts. CI de la PR #146 sur `8ce4f1e` : verte, 12 parties sur 12.
+- `agenda-jour`, `agenda-mois` et `reserver-sans-compte`, tous projets : 303 verts, 73 sautés, 0 échec.
+- **Contrôle axe** : 2 langues × 10 écrans par thème, soit 20, comptés par le test lui-même ; 3 thèmes, soit 60. Mêmes écrans et mêmes attentes qu'avant. Durée par thème en CI : 13 à 17 s sous Chromium, 22 à 31 s sous WebKit.
+
+### Contre-épreuves (mise à jour de l'agenda, 4 projets, toutes annulées)
+| Changement dans l'appli | Résultat |
+|---|---|
+| Mise à jour périodique retirée | 4 échecs : aucune requête à 30 s |
+| Toutes les 10 s | 4 échecs : une requête avant 30 s |
+| Toutes les 35 s | 4 échecs : aucune requête à 30 s |
+| Aucun (témoin, 5 répétitions) | 20 verts |
+
+### Revue de code
+Rien à signaler.
+
+### Non vérifié
+- L'épreuve des 3 secondes ajoutées n'a pas été refaite (mesures de l'auteur plus haut).

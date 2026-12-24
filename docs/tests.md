@@ -2190,6 +2190,8 @@ Commandes : `pnpm --filter @rdv/web test auth.int whatsapp-code.int phone-proof.
 
 Épreuves avant et après : dans les fiches BUG-049 et BUG-051.
 
+Contre-épreuves de la revue + QA (24/12/2026), toutes annulées : plafonds baissés de 1 ou portés très haut (B051-01 et B051-02 rouges) ; créneau à 30 h (B051-03 rouge) ; mise à jour de l'agenda retirée, à 10 s ou à 35 s (B049-01 rouge).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

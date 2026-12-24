@@ -1,6 +1,6 @@
 # BUG-051 — Des tests d'intégration des limites de débit dépendent de l'heure réelle
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : cosmétique (test seulement, l'appli n'est pas en cause)
 - **Trouvé le** : 24/12/2026, par la revue + QA du BUG-046
 - **Tickets liés** : BUG-046
@@ -57,4 +57,35 @@ Sans modification : 62 verts sur 62. Détail : `docs/tests.md`, partie 7.84.
 ## Fichiers modifiés
 `auth.int.test.ts`, `whatsapp-code.int.test.ts`, `phone-proof.int.test.ts`, `booking-services.int.test.ts`, `pro-phone-proof.ts` (`apps/web/src`) ; `e2e/tests/reserver-sans-compte.spec.ts`.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** La fiche a été ouverte par la QA ; la correction vient d'un autre agent.
+
+### Vérifié
+- Format, lint et types : verts. Tests touchés et `pro-phone-proof` : 65 verts. CI de la PR #146 sur `8ce4f1e` : verte, 12 parties sur 12.
+- **Ligne de produit** : aucun appel du site ne passe d'heure à `readPhoneProofSettings`. La valeur par défaut est l'heure courante, relue à chaque appel, comme avant.
+- **Base des tests** : créée pour chaque fichier, puis jetée. L'heure fixe n'accumule donc rien d'un lancement à l'autre.
+
+### Contre-épreuves (toutes annulées)
+| Changement dans le produit | Résultat |
+|---|---|
+| Cinq plafonds (adresse, numéro, adresse IP, réservation) baissés de 1 | les 8 tests concernés échouent, plus « échec 131026 », qui envoie lui aussi plusieurs codes au même numéro |
+| Ces plafonds et le plafond général portés très haut | 11 échecs : les 8 tests, et les 3 du plafond général |
+
+### « Moins de 24 h » joué à d'autres heures
+Date du site et du test décalée, Chromium ordinateur (outil d'essai non gardé). Le navigateur et PostgreSQL restaient à l'heure réelle.
+
+| Heure simulée (UTC) | Créneau pris | Résultat |
+|---|---|---|
+| lundi 07:30 | 13 h | vert |
+| samedi 17:10 | minuit, le dimanche | vert |
+| samedi 18:59 | minuit, le dimanche | vert |
+| samedi 23:50 | 5 h, le dimanche | vert |
+| dimanche 00:02 | 6 h | vert |
+| lundi 07:30, créneau pris 30 h après | le mardi | rouge, comme attendu |
+
+### Revue de code
+Rien à signaler.
+
+### Non vérifié
+- Le calcul sur 10 080 instants et le saut d'un jour à chaque appel n'ont pas été refaits (mesures de l'auteur plus haut).
