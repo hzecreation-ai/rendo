@@ -1,6 +1,6 @@
 # Ticket 029-a — Parcours de bout en bout des sept points, tous interrupteurs allumés
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 029
