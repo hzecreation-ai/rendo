@@ -132,4 +132,38 @@ CA7 : la suite complète passe en CI ; captures à valider par le porteur. **Non
 - `e2e/tests/captures-bug033.spec.ts` (nouveau)
 - `docs/tests.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Le numéro se lit en entier sur les six écrans à 200 %, rien ne bouge à police normale. Restent la suite complète en CI et la validation des captures par le porteur (CA7).
+
+### Tests
+- Lint et types : verts. `@rdv/web`, unitaires et intégration : 1350 sur 1350.
+- e2e, les six specs liées et `votre-profil`, 4 projets : 587 réussis, 52 sautés, 1 échec, dans `votre-profil` (P2, 320 px, 200 %, arabe, WebKit téléphone) : délai de 30 s dépassé en attendant que « Continuer » soit stable, 12 tests simultanés et un autre worktree en e2e sur le poste. Rejoué seul : 15 sur 15, puis sans échec dans deux séries chargées. Attribué à la charge, non prouvé (trace non gardée) ; à regarder si la CI le reproduit.
+- Lancés sur le port 3126 : 3116 était pris par un autre worktree.
+
+### Critères d'acceptation
+- CA1 à CA3 : ✅ tests BUG-033, `fr` et `ar`, 4 projets, et planches 1 et 2 relues.
+- CA4 : ✅ mêmes tests, et 28 captures comparées au pixel (voir plus bas).
+- CA5 : ✅ `layoutProblems`, test du bord d'erreur et du contour de focus, planche « P1 en erreur ».
+- CA6 : ✅ description vérifiée sur P1, P2 et C2 ; ailleurs, identifiants et ordre (erreur puis aide) inchangés, relus dans le code ; axe ; aucune mesure en JavaScript.
+- CA7 : ⚠️ suite complète en CI ; captures à valider par le porteur.
+
+### Points examinés
+- **Conteneur** : `@container/phone` est sur la `div` de `FieldFrame`, ancêtre du cadre, de « +212 » et du champ : la requête répond au bon élément. Écart à la fiche (pas d'enveloppe neuve) accepté : même largeur, une `div` de moins, conteneur nommé.
+- **Comportement** : `autoComplete`, `enterKeyHint`, `maxLength`, `readOnly`, `name` et valeur de départ identiques sur les six écrans ; regroupement avec préfixe seulement (P1, P2, P9) ; espacement des chiffres sur P2 seulement. La clé de remontage couvre maintenant aussi l'étiquette et l'aide : sans effet visible.
+- **Huit captures différentes** : 8 à 61 points par image, 4 niveaux sur 255 au plus, tous sur des arrondis, y compris d'éléments que le ticket ne touche pas (champ du nom de P2, boutons de C6). C'est le lissage des coins, qui varie d'un rendu à l'autre, pas un effet du ticket.
+- **« Coller au clavier »** : cause confirmée. Un texte coupé dans un WebKit se colle dans un autre WebKit lancé à part ; pas entre deux Chromium.
+
+### Revue de code
+Bloquant, important, mineur : aucun.
+
+### Petites corrections faites par la QA (commit séparé)
+- `reglages-whatsapp`, « coller au clavier » : vrai collage gardé sur Chromium ; sur WebKit, événement `paste` puis saisie du texte d'un coup, sans presse-papiers du poste. 40 sur 40 (4 projets, 10 fois). Ce qui n'est plus prouvé sur WebKit : le raccourci clavier du navigateur lui-même.
+- `docs/tests.md` : règle sur le copier-coller (1.2), contre-épreuve (7.71).
+
+### Contre-épreuve
+Conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe : 13 échecs sur 13, sur P1, P2, P9, C2, C6, C7 et « coller au clavier » (Chromium et WebKit). Annulée, `git diff` vide, site reconstruit.
+
+### Non vérifié
+- Appareil réel, zoom du texte de Chrome Android, TalkBack et VoiceOver.
+- Suite complète (`pnpm check`, `pnpm test:e2e`) : en CI.
