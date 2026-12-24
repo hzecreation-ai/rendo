@@ -359,11 +359,11 @@ test.describe("indicateur de chargement (ticket 046)", () => {
     page,
   }) => {
     const email = await prepare(page);
-    // Un rendez-vous dans quelques minutes : visible dans l'affichage du jour (téléphone) comme de la semaine.
-    addClientWithAppointments(email, { name: "Karim Tahiri" }, [
-      { startsAt: new Date(Date.now() + 10 * 60_000) },
-    ]);
-    await page.goto("/pro");
+    // Un rendez-vous dans quelques minutes, agenda ouvert sur son jour (`?date=`) et non sur aujourd'hui : après
+    // 23 h 50, il tombe le lendemain et manquerait à l'affichage du jour (téléphone) (BUG-030, comme BUG-023).
+    const startsAt = new Date(Date.now() + 10 * 60_000);
+    addClientWithAppointments(email, { name: "Karim Tahiri" }, [{ startsAt }]);
+    await page.goto(`/pro?date=${startsAt.toISOString().slice(0, 10)}`);
     await waitForReady(page);
     await page.route(
       (url) => url.pathname.startsWith("/pro/rendez-vous/"),
