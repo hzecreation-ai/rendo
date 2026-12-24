@@ -1,6 +1,6 @@
 # Ticket 029-a — Parcours de bout en bout des sept points, tous interrupteurs allumés
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #137
 - **Taille** : M
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 029
