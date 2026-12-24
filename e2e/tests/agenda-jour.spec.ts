@@ -744,8 +744,11 @@ test.describe("agenda : menu, route et mise à jour (revue + QA)", { tag: "@view
     const email = await signIn(page);
     createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
     addWeeklyAvailability(email);
-    // Horloge de la page maîtrisée par le test (la connexion est faite avant, avec l'horloge réelle).
-    await page.clock.install();
+    // Horloge de la page arrêtée avant le chargement (la connexion est faite avant, avec l'horloge réelle) : elle
+    // n'avance que par `runFor`, même si la page est lente à démarrer (BUG-049).
+    const now = Date.now();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 1_000);
     await page.goto(AGENDA_PATH);
     await expect(ui.period(page)).toContainText("Aujourd'hui");
     await waitForHydration(page);

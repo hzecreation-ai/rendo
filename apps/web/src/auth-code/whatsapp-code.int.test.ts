@@ -55,7 +55,13 @@ afterAll(async () => {
 /** Mobile marocain fictif, différent à chaque appel. */
 const uniquePhone = () => `+21267${String(randomInt(1_000_000, 9_999_999))}`;
 
-function setup({ dailyCap = 50, logs = [] as string[] } = {}) {
+/**
+ * Heure des tests qui attendent un refus de débit : fixe, pour qu'un quart d'heure ou un jour réel qui passe pendant le
+ * test ne remette pas le compteur à zéro (BUG-051).
+ */
+const FIXED_NOW = () => new Date("2030-03-15T10:05:00Z");
+
+function setup({ dailyCap = 50, logs = [] as string[], now = undefined as (() => Date) | undefined } = {}) {
   const whatsApp = new FakeWhatsAppClient({ log: () => {}, messageIdPrefix: `wamid.T-${randomUUID()}-` });
   const services = createWhatsAppCodeServices({
     auth,
@@ -66,6 +72,7 @@ function setup({ dailyCap = 50, logs = [] as string[] } = {}) {
     rateLimitHashKey: "test-rate-limit-key",
     dailyCap,
     log: (message) => logs.push(message),
+    now,
   });
   const clientIp = randomUUID();
   const run = (previous: WhatsAppCodeFormState, request: Partial<WhatsAppCodeRequest>) =>
@@ -267,7 +274,7 @@ describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléph
 
   it("numéro sans WhatsApp (refus immédiat de Meta) : encadré, aucun code compté, la demande compte pour la limite", async () => {
     const phone = uniquePhone();
-    const { whatsApp, run } = setup();
+    const { whatsApp, run } = setup({ now: FIXED_NOW });
     whatsApp.failNextSendWith("NOT_ON_WHATSAPP");
     const state = stateOf(await run(initialWhatsAppCodeState(), { phone }));
     expect(state).toMatchObject({ step: "phone", error: "noWhatsApp" });
@@ -292,12 +299,12 @@ describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléph
   it("plafond général réglé bas : alerte puis « envoi suspendu », sans numéro dans le journal", async () => {
     // Compteur commun à tout le site : plafond égal au total déjà compté + 1 dans ce fichier de tests.
     const logs: string[] = [];
-    const probe = setup({ dailyCap: 100_000, logs });
+    const probe = setup({ dailyCap: 100_000, logs, now: FIXED_NOW });
     const before = await probe.services.consumeRateLimit(
       { name: "wa-code-daily-cap", limit: 100_000, windowMs: 24 * 60 * 60 * 1000 },
       "all",
     );
-    const { run } = setup({ dailyCap: before.count + 1, logs });
+    const { run } = setup({ dailyCap: before.count + 1, logs, now: FIXED_NOW });
     const phone = uniquePhone();
     expect(stateOf(await run(initialWhatsAppCodeState(), { phone })).step).toBe("code");
     expect(stateOf(await run(initialWhatsAppCodeState(), { phone: uniquePhone() })).error).toBe(
@@ -328,7 +335,7 @@ describe("contournements (revue + QA)", () => {
       `+212 (0)${national}`,
       `0${national.slice(0, 1)}.${national.slice(1, 3)}.${national.slice(3, 5)}.${national.slice(5)}`,
     ];
-    const { whatsApp, run } = setup();
+    const { whatsApp, run } = setup({ now: FIXED_NOW });
     const results = [];
     for (const phone of forms) {
       // Une adresse IP différente à chaque forme : seule la limite par numéro peut refuser.
@@ -342,7 +349,7 @@ describe("contournements (revue + QA)", () => {
 
   it("20 demandes en parallèle pour un numéro : 3 codes partent, pas un de plus", async () => {
     const phone = uniquePhone();
-    const { whatsApp, run } = setup();
+    const { whatsApp, run } = setup({ now: FIXED_NOW });
     const results = await Promise.all(
       Array.from({ length: 20 }, () =>
         run(initialWhatsAppCodeState(), { phone, clientIp: randomUUID() }).then(stateOf),
@@ -353,7 +360,7 @@ describe("contournements (revue + QA)", () => {
   });
 
   it("une adresse IP, 15 numéros différents en parallèle : 10 codes au plus par quart d'heure", async () => {
-    const { whatsApp, run } = setup();
+    const { whatsApp, run } = setup({ now: FIXED_NOW });
     const results = await Promise.all(
       Array.from({ length: 15 }, () =>
         run(initialWhatsAppCodeState(), { phone: uniquePhone() }).then(stateOf),
