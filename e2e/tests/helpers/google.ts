@@ -1,7 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 
 // Aides des tests de « Continuer avec Google » (P1 au ticket 013, C6 au ticket 027-g), avec les clés Google factices
-// de `playwright.config.ts` : la page de Google est interceptée (`page.route`), rien ne part chez Google.
+// de `playwright.config.ts` : la page de Google est interceptée (`page.route`), rien ne part chez Google. Si une demande
+// échappe à l'interception, le réseau fermé des tests l'arrête (`playwright.config.ts`, BUG-045).
 
 export const GOOGLE_PAGE = "https://accounts.google.com/**";
 
@@ -23,6 +24,38 @@ export async function interceptGoogleCounting(page: Page): Promise<() => URL[]> 
     });
   });
   return () => [...requested];
+}
+
+/**
+ * Sans JavaScript, Google est atteint par la **redirection** de l'envoi du formulaire, que `page.route` ne voit pas
+ * toujours sous WebKit (BUG-045). Ici, c'est l'envoi lui-même qui est intercepté : le site répond vraiment, sa
+ * redirection est lue sans être suivie, et le navigateur reçoit la page simulée. Rend l'adresse demandée chez Google.
+ */
+export async function submitGoogleFormWithoutScripts(
+  page: Page,
+  formPath: string,
+  buttonName: string,
+): Promise<URL> {
+  let answer: { status: number; location: string | undefined } | undefined;
+  await page.route(
+    (url) => url.pathname === formPath,
+    async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      const response = await route.fetch({ maxRedirects: 0 });
+      answer = { status: response.status(), location: response.headers().location };
+      await route.fulfill({
+        status: 200,
+        contentType: "text/html; charset=utf-8",
+        body: "<title>Google simulé</title>",
+      });
+    },
+  );
+  await page.getByRole("button", { name: buttonName, exact: true }).click();
+  await expect(page).toHaveTitle("Google simulé");
+  expect(answer?.status).toBe(303);
+  const google = new URL(answer?.location ?? "");
+  expect(google.origin).toBe("https://accounts.google.com");
+  return google;
 }
 
 /**

@@ -6,7 +6,12 @@ import {
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import { uniqueMobile } from "./helpers/database";
-import { interceptGoogle, interceptGoogleCounting, landOnGoogle } from "./helpers/google";
+import {
+  interceptGoogle,
+  interceptGoogleCounting,
+  landOnGoogle,
+  submitGoogleFormWithoutScripts,
+} from "./helpers/google";
 import { useOwnClientIp } from "./helpers/pro-login";
 import { enlargeFont } from "./support/message-layout";
 import { blockingAxeViolations, layoutProblems } from "./support/page-checks";
@@ -333,13 +338,10 @@ test.describe("C6 avec Google, sans JavaScript @client-account-on", () => {
   test.use({ javaScriptEnabled: false });
 
   test("le formulaire part au serveur, qui renvoie vers la page de Google", async ({ page }) => {
-    const requestedGoogle = await interceptGoogle(page);
     await useOwnClientIp(page);
     await page.goto(CLIENT_LOGIN_PATH);
-    await page.getByRole("button", { name: TEXT.fr.google, exact: true }).click();
-    expect((await landOnGoogle(page, requestedGoogle)).searchParams.get("client_id")).toBe(
-      "e2e-not-a-real-client",
-    );
+    const google = await submitGoogleFormWithoutScripts(page, CLIENT_LOGIN_PATH, TEXT.fr.google);
+    expect(google.searchParams.get("client_id")).toBe("e2e-not-a-real-client");
   });
 });
 
