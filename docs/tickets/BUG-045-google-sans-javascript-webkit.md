@@ -1,6 +1,6 @@
 # BUG-045 — Test instable : « C6 avec Google, sans JavaScript » atteint parfois la vraie page de Google sous WebKit
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #144
 - **Gravité** : mineure (test seulement, le site fonctionne)
 - **Trouvé le** : 24/12/2026, par la revue + QA du BUG-043
 - **Tickets liés** : 027-g, BUG-043

@@ -1,6 +1,6 @@
 # BUG-047 — Quand Google refuse l'échange, le journal ne dit ni le statut HTTP ni le motif
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #144
 - **Gravité** : mineure (diagnostic)
 - **Trouvé le** : 24/12/2026, par la revue + QA du BUG-043
 - **Tickets liés** : 027-g, BUG-043

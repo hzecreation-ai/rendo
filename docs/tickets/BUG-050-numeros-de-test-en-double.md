@@ -1,6 +1,6 @@
 # BUG-050 — Test instable : `uniqueMobile()` peut donner deux fois le même numéro
 
-- **Statut** : revue + QA verte, à fusionner (corrigé par la QA, sans relecture par un autre agent)
+- **Statut** : corrigé, PR #144
 - **Gravité** : cosmétique (test seulement, l'appli n'est pas en cause)
 - **Trouvé le** : 24/12/2026, pendant le lot BUG-045
 - **Tickets liés** : BUG-045

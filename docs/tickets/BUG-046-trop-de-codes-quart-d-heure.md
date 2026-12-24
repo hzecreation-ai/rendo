@@ -1,6 +1,6 @@
 # BUG-046 — Test instable : « trop de codes demandés » échoue quand un quart d'heure d'horloge passe pendant le test
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #144
 - **Gravité** : mineure (test seulement, le site fonctionne)
 - **Trouvé le** : 24/12/2026, par la CI : PR #139 (partie 11/12, P1 en arabe, WebKit téléphone), puis PR #143 (partie 4/12, P1 en français, Chromium ordinateur)
 - **Tickets liés** : 008, BUG-045
