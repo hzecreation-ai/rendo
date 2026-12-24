@@ -75,7 +75,7 @@ Depuis `e2e/`, après `pnpm --filter @rdv/web build:e2e` : `pnpm exec playwright
 ### Vérifié
 - **Remise en place** : dans un `finally`, y compris quand axe lève une erreur. Sur C1, trois thèmes, deux langues, deux moteurs : HTML et capture d'écran identiques avant et après.
 - **Bande de C1** : couleurs, bordure, place et taille calculées identiques à l'original dans les trois thèmes ; aucun pixel de différence pendant l'analyse.
-- **« Aucun contraste lu »** : relevé sur 914 analyses de vrais écrans et de pages d'essai, plus de 0 contraste lu sur chaque vrai écran. Seules les pages d'essai de `controle-axe` n'en ont aucun. Une raison vide ne désactive pas le contrôle, et aucun appel n'utilise l'exception.
+- **« Aucun contraste lu »** : relevé sur plus de 900 analyses en local (hors visio) : au moins un contraste lu sur chaque vrai écran. Seules les pages d'essai de `controle-axe` n'en ont aucun. Une raison vide ne désactive pas le contrôle, et aucun appel n'utilise l'exception.
 - Plus aucun ancien contournement ; l'aide est la seule à lancer axe.
 
 ### Revue de code
