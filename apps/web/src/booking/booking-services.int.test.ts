@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type BookingRequest, runBooking } from "./booking-flow";
 import { createBookingServices } from "./booking-services";
 import { checkSlotAt } from "./free-slots-loader";
+import { consumeRateLimit } from "../server/rate-limit";
 
 // Ticket 015 : envoi de C2 de bout en bout côté serveur (parcours, base, limitation de débit), sans navigateur.
 let databaseUrl: string;
@@ -195,10 +196,12 @@ describe("réservation par C2 (ticket 015)", () => {
     for (let index = 0; index < 6; index += 1) {
       const other = await bookableProfessional();
       outcomes.push(
-        await runBooking(
-          request(other.professional, other.startsAt, { values: { name: "Salma", phone } }),
-          services(other.professional),
-        ),
+        await runBooking(request(other.professional, other.startsAt, { values: { name: "Salma", phone } }), {
+          ...services(other.professional),
+          // Heure fixe : une heure réelle qui passe pendant le test ne remet pas le compteur à zéro (BUG-051).
+          consumeRateLimit: (rule, subject) =>
+            consumeRateLimit(db, "cle-de-test", rule, subject, new Date("2030-03-15T10:05:00Z")),
+        }),
       );
     }
     expect(outcomes.slice(0, 5).every((outcome) => outcome.kind === "booked")).toBe(true);

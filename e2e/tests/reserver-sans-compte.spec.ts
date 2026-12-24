@@ -94,7 +94,8 @@ const TEXT = {
   },
 } as const;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 /** Attente après « Réserver » : l'action serveur écrit en base ; plus longue quand la machine est chargée. */
 const AFTER_SUBMIT = { timeout: 15_000 };
@@ -332,10 +333,21 @@ test.describe("parcours C1 → C2 → C3 (CA1, CA4 à CA7)", () => {
     browserName,
   }) => {
     test.skip(browserName !== "chromium", "une fois suffit");
-    // Demain 9 h : à moins de 24 h dès 10 h (heure du Maroc), et toujours à plus de 4 h.
-    test.skip(new Date().getUTCHours() < 10, "il faut que demain 9 h soit à moins de 24 h");
-    const { slug, path } = setup({ offset: 1 });
-    await page.goto(path);
+    // Dans 5 à 7 heures, à l'heure pile, quel que soit le moment du test (BUG-051) : plus de 4 h, moins de 24 h.
+    const start = new Date((Math.floor(Date.now() / HOUR_MS) + 6) * HOUR_MS);
+    // Les plages s'arrêtent à 23 h : à la place d'un créneau de 23 h, celui de minuit.
+    if (start.getUTCHours() === 23) start.setTime(start.getTime() + HOUR_MS);
+    const slug = newSlug();
+    createBookableProfessional({
+      slug,
+      ranges: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+        weekday,
+        start: "00:00",
+        end: "23:00",
+        mode: "VIDEO",
+      })),
+    });
+    await page.goto(`/${slug}/reserver?creneau=${start.toISOString().slice(0, 16)}Z`);
     const number = uniquePhone();
     await fillAndSubmit(page, "Mehdi", number.typed);
     await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);

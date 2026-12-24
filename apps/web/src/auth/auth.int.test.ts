@@ -53,6 +53,12 @@ function services(emailSender = new FakeEmailSender({ log: () => {} }), clientIp
   };
 }
 
+/** Limites de débit comptées à une heure fixe : un quart d'heure réel qui passe pendant le test ne change rien (BUG-051). */
+const atFixedTime: Pick<ReturnType<typeof createLoginServices>, "consumeRateLimit"> = {
+  consumeRateLimit: (rule, subject) =>
+    consumeRateLimit(db, "test-rate-limit-key", rule, subject, new Date("2030-03-15T10:05:00Z")),
+};
+
 /** Code reçu dans le dernier e-mail du faux service (il est dans l'objet). */
 function codeFrom(sender: FakeEmailSender, email: string): string {
   const subject = sender.lastMessageTo(email)?.subject ?? "";
@@ -258,7 +264,11 @@ describe("connexion par code e-mail (Better Auth)", () => {
       // Une adresse IP différente à chaque fois : seule la règle « par adresse e-mail » joue.
       const { services: real, clientIp } = services(sender);
       outcomes.push(
-        await runLoginStep(INITIAL_LOGIN_STATE, { intent: "send", email, code: "", clientIp }, real),
+        await runLoginStep(
+          INITIAL_LOGIN_STATE,
+          { intent: "send", email, code: "", clientIp },
+          { ...real, ...atFixedTime },
+        ),
       );
     }
     expect(outcomes.map((outcome) => (outcome as { state: LoginFormState }).state.error)).toEqual([
@@ -306,7 +316,7 @@ describe("connexion par code e-mail (Better Auth)", () => {
       const outcome = await runLoginStep(
         INITIAL_LOGIN_STATE,
         { intent: "send", email: uniqueEmail(), code: "", clientIp },
-        real,
+        { ...real, ...atFixedTime },
       );
       errors.push((outcome as { state: LoginFormState }).state.error);
     }

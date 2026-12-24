@@ -769,35 +769,41 @@ test.describe("agenda : sélecteur sans JavaScript", () => {
 test.describe("agenda : accessibilité des trois affichages", () => {
   test.describe.configure({ timeout: 300_000 });
 
-  test("axe sans violation critique ou sérieuse : trois thèmes, fr et ar, trois affichages et deux états vides", async ({
-    page,
-    browser,
-    baseURL,
-  }) => {
-    // Trois professionnels, chacun dans son navigateur : avec rendez-vous, agenda vide, sans créneaux.
-    const withAppointments = await openAgenda(page, {
-      path: AGENDA_PATH,
-      appointments: [
-        { name: "Omar Kettani", startsAt: new Date(todayStart().getTime() + 23 * 3_600_000) },
-        ...nextMonthData(),
-      ],
-    });
-    const others: { email: string; page: Page; context: BrowserContext; check: Locator }[] = [];
-    for (const hasSlots of [true, false]) {
-      const context = await browser.newContext({ baseURL });
-      const otherPage = await context.newPage();
-      await useOwnClientIp(otherPage);
-      const email = await openAgenda(otherPage, { hasSlots, path: AGENDA_PATH });
-      others.push({
-        email,
-        page: otherPage,
-        context,
-        // Carte de l'agenda vide ou « sans créneaux » (titre h3), dans les trois affichages.
-        check: otherPage.locator("main h3"),
+  // Un test par thème : 20 écrans chacun, 60 en tout (BUG-049).
+  for (const theme of THEMES) {
+    test(`${theme} : axe sans violation critique ou sérieuse, fr et ar, trois affichages et deux états vides`, async ({
+      page,
+      browser,
+      baseURL,
+    }) => {
+      // Trois professionnels, chacun dans son navigateur : avec rendez-vous, agenda vide, sans créneaux.
+      const withAppointments = await openAgenda(page, {
+        path: AGENDA_PATH,
+        appointments: [
+          { name: "Omar Kettani", startsAt: new Date(todayStart().getTime() + 23 * 3_600_000) },
+          ...nextMonthData(),
+        ],
       });
-    }
-    const failures: string[] = [];
-    for (const theme of THEMES) {
+      const others: { email: string; page: Page; context: BrowserContext; check: Locator }[] = [];
+      for (const hasSlots of [true, false]) {
+        const context = await browser.newContext({ baseURL });
+        const otherPage = await context.newPage();
+        await useOwnClientIp(otherPage);
+        const email = await openAgenda(otherPage, { hasSlots, path: AGENDA_PATH });
+        others.push({
+          email,
+          page: otherPage,
+          context,
+          // Carte de l'agenda vide ou « sans créneaux » (titre h3), dans les trois affichages.
+          check: otherPage.locator("main h3"),
+        });
+      }
+      const failures: string[] = [];
+      let screenCount = 0;
+      const checkScreen = async (target: Page, name: string) => {
+        screenCount += 1;
+        for (const violation of await blockingAxeViolations(target)) failures.push(`${name} : ${violation}`);
+      };
       setProfessionalTheme(withAppointments, theme);
       for (const other of others) setProfessionalTheme(other.email, theme);
       for (const locale of LOCALES) {
@@ -805,31 +811,27 @@ test.describe("agenda : accessibilité des trois affichages", () => {
         for (const view of ["day", "week", "month"] as const) {
           await page.goto(`${AGENDA_PATH}?view=${view}`);
           await expect(ui.view(page, view, locale)).toHaveAttribute("aria-current", "true");
-          for (const violation of await blockingAxeViolations(page)) {
-            failures.push(`${theme} ${locale} ${view} : ${violation}`);
-          }
+          await checkScreen(page, `${locale} ${view}`);
         }
         // Le mois prochain, avec ses nombres.
         await page.goto(monthPath(1));
         await expect(ui.cell(page, md(1, 5, 0))).toBeVisible();
-        for (const violation of await blockingAxeViolations(page)) {
-          failures.push(`${theme} ${locale} mois avec nombres : ${violation}`);
-        }
+        await checkScreen(page, `${locale} mois avec nombres`);
         for (const [index, other] of others.entries()) {
           await useLocale(other.context, baseURL, locale);
           for (const view of ["day", "week", "month"] as const) {
             await other.page.goto(`${AGENDA_PATH}?view=${view}`);
             await expect(other.check).toBeVisible();
-            for (const violation of await blockingAxeViolations(other.page)) {
-              failures.push(
-                `${theme} ${locale} ${view} ${index === 0 ? "agenda vide" : "sans créneaux"} : ${violation}`,
-              );
-            }
+            await checkScreen(
+              other.page,
+              `${locale} ${view} ${index === 0 ? "agenda vide" : "sans créneaux"}`,
+            );
           }
         }
       }
-    }
-    for (const other of others) await other.context.close();
-    expect(failures).toEqual([]);
-  });
+      for (const other of others) await other.context.close();
+      expect(failures).toEqual([]);
+      expect(screenCount).toBe(20);
+    });
+  }
 });

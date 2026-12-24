@@ -36,12 +36,13 @@ export async function readPhoneProofSettings(
   db: DbClient,
   account: ProAccount | null,
   environment: Environment = process.env,
+  now: Date = new Date(),
 ): Promise<PhoneProofSettings> {
   if (!isProWhatsAppLoginVisible(environment)) return NO_PHONE_PROOF;
   const hasOnlyDeclaredPhone =
     account !== null && !account.hasProvenPhone && account.professional?.declaredPhoneE164 != null;
   return {
     isPhoneProofRequired: true,
-    isPhoneProofPaused: hasOnlyDeclaredPhone ? await isWaAuthDailyCapReached(db, environment) : false,
+    isPhoneProofPaused: hasOnlyDeclaredPhone ? await isWaAuthDailyCapReached(db, environment, now) : false,
   };
 }

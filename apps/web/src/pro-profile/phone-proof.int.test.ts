@@ -8,6 +8,7 @@ import { INITIAL_LOGIN_STATE, runLoginStep } from "../auth/login-flow";
 import { createLoginServices } from "../auth/login-services";
 import { onboardingStepOf } from "../auth/paths";
 import { readPhoneProofSettings } from "../server/pro-phone-proof";
+import { consumeRateLimit } from "../server/rate-limit";
 import { type PhoneProofRequest, runPhoneProofStep } from "./phone-proof-flow";
 import { createPhoneProofServices } from "./phone-proof-services";
 import type { ProfileFormState } from "./profile-flow";
@@ -16,6 +17,8 @@ import type { ProfileFormState } from "./profile-flow";
 // faux WhatsApp et faux service d'e-mail. Aucun réseau. Valeurs de test seulement : aucune n'est une vraie clé.
 const TEST_SECRET = "test-only-secret-not-used-anywhere-else-0123456789";
 const NEXT = "/pro/creneaux";
+/** Heure des limites de débit : fixe, un quart d'heure ou un jour réel qui passe ne change rien (BUG-051). */
+const RATE_LIMIT_AT = new Date("2030-03-15T10:05:00Z");
 
 let databaseUrl: string;
 let db: DbClient;
@@ -85,6 +88,8 @@ function setup(
     dailyCap,
     log: () => {},
   });
+  services.attach.consumeRateLimit = (rule, subject) =>
+    consumeRateLimit(db, hashKey, rule, subject, RATE_LIMIT_AT);
   const clientIp = randomUUID();
   const context = {
     userId: session.userId,
@@ -307,14 +312,14 @@ describe("P2 : limites et plafond général (ticket 040-a, CA7, CA7 bis)", () =>
     expect(await db.usageEvent.count({ where: { professionalId: professional.id } })).toBe(0);
 
     const account = await findProAccountByUserId(db, session.userId);
-    expect(onboardingStepOf(account, await readPhoneProofSettings(db, account, env))).toEqual({
+    expect(onboardingStepOf(account, await readPhoneProofSettings(db, account, env, RATE_LIMIT_AT))).toEqual({
       step: "READY",
     });
     // Plafond libéré (relevé) : la page suivante mène à P2 pour la preuve.
     expect(
       onboardingStepOf(
         account,
-        await readPhoneProofSettings(db, account, { ...env, WA_AUTH_DAILY_CAP: "100" }),
+        await readPhoneProofSettings(db, account, { ...env, WA_AUTH_DAILY_CAP: "100" }, RATE_LIMIT_AT),
       ),
     ).toEqual({ step: "PROFILE", missing: ["PHONE_PROOF"] });
   });

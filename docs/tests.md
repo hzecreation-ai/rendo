@@ -2175,6 +2175,23 @@ Mesures avant et après, sous WebKit : dans les fiches BUG-045 et BUG-046.
 
 Contre-épreuves de la revue + QA (24/12/2026), toutes annulées : plafond des codes retiré, porté à 6 ou baissé à 4 (B046-01 rouge) ; mandataire retiré (B045-01 rouge) ; codes ou motif écrits sans contrôle (B047-02 et B047-03 rouges). Numéros de test sans doublon : BUG-050. Tests d'intégration encore liés à l'heure : BUG-051. Test axe de `agenda-mois`, lent : BUG-049.
 
+### 7.84 Tests qui dépendaient de l'heure ou de la vitesse du poste (BUG-049, BUG-051)
+Commandes : `pnpm --filter @rdv/web test auth.int whatsapp-code.int phone-proof.int booking-services.int` ; `pnpm test:e2e agenda-jour agenda-mois reserver-sans-compte`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B051-01 | limites par adresse e-mail, numéro et adresse IP, comptées à une heure fixe | refus au premier envoi de trop, à toute heure ; rouge si le plafond change | `auth.int`, `whatsapp-code.int`, `phone-proof.int`, `booking-services.int` |
+| B051-02 | plafond général des codes WhatsApp, à une heure fixe | envoi suspendu ; rouge si le plafond change | `whatsapp-code.int`, `phone-proof.int` |
+| B051-03 | réservation à moins de 24 h, quelle que soit l'heure du test | rappel de la veille sauté, un seul rappel annoncé | `reserver-sans-compte.spec.ts` |
+| B049-01 | agenda ouvert, page lente à démarrer | aucune mise à jour avant 30 s d'horloge de la page, une à 30 s | `agenda-jour.spec.ts` |
+| B049-02 | contrôle axe de l'agenda, un test par thème | 20 écrans par thème, 60 en tout, aucune violation bloquante | `agenda-mois.spec.ts` |
+
+**Règle pour les nouveaux tests** : un test d'intégration qui attend un refus de débit donne une heure fixe à `consumeRateLimit`. Un test qui avance l'horloge de la page l'arrête avant de charger la page.
+
+Épreuves avant et après : dans les fiches BUG-049 et BUG-051.
+
+Contre-épreuves de la revue + QA (24/12/2026), toutes annulées : plafonds baissés de 1 ou portés très haut (B051-01 et B051-02 rouges) ; créneau à 30 h (B051-03 rouge) ; mise à jour de l'agenda retirée, à 10 s ou à 35 s (B049-01 rouge).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
