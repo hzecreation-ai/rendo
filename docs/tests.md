@@ -600,7 +600,6 @@ Fichiers : `packages/domain/src/agenda/agenda-request.test.ts` (adresse, date, a
 
 Non couvert : CA3 (nom tapé pour le rendez-vous, `bookedName`) en attente du ticket 015 (`it.todo` et `test.fixme`) ; mise à jour à 30 s en temps réel (vérifiée avec une horloge simulée, T16a-11) ; erreur au premier affichage (4i, `loadFailed`) : demande une panne de la base, non testée automatiquement ; téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
 
-
 ### 7.11 Agenda P5, affichage Semaine (ticket 016-b) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.4, 5 à 8
 Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts` (interrupteur `AGENDA_VIEWS_VISIBLE` allumé : deuxième serveur au 016-b, premier serveur depuis le 016-c, où l'allumé devient la valeur par défaut) ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
 
@@ -1732,6 +1731,134 @@ Commandes : `pnpm --filter @rdv/web test booking privacy merci google` ; `pnpm -
 
 Non couvert : vrai téléphone, vrai message WhatsApp (027-z) ; relecture de l'arabe.
 
+### 7.74 Relecture de sécurité : portes d'entrée du serveur (ticket 029-d) — architecture 9 ; ADR 002, 005 ; points d'attention « données personnelles »
+Chaque porte d'entrée, qui a le droit de l'ouvrir, où c'est contrôlé, et le test qui le prouve. Des correctifs font l'objet des fiches BUG-040 et BUG-041 (tests : partie 7.78).
+
+**Méthode d'inventaire** (à refaire quand une route, une page ou une action s'ajoute)
+- `git ls-files apps/web | grep -E 'route.ts|page.tsx|layout.tsx|proxy|next.config'` pour les routes et les pages.
+- `grep -rln '"use server"' apps packages` : 21 fichiers d'actions.
+- Relevé des gardes (`requireReadyPro`, `forProfessional`, `forClientAccount`, etc.) dans toutes les pages et actions, puis des appels `console.*` et `log(...)` dans `apps/` et `packages/`.
+- Tests : intitulés relevés, puis tous retrouvés dans le dépôt par recherche ; onze lus en entier par sondage. Les numéros de ligne sont ceux du 24/12/2026.
+
+Chemins relatifs à `apps/web/src`, sauf mention contraire. `db/` = `packages/db/src/`, `e2e/` = `e2e/tests/`.
+
+**Gardes communes**
+- `requireReadyPro` : `server/pro-guard.ts:59-78`.
+- `requireProfileStep` : même fichier, 84-92.
+- `readReadyProForApi` (401 ou 403) : même fichier, 104-117.
+- `requireClientAccountUser` : `server/client-account-guard.ts:12-17`.
+- Professionnel visible : `server/request-professional.ts:72-75`.
+- Liens personnels : `server/managed-appointment.ts:9-21`.
+
+#### Espace du professionnel
+
+| Porte d'entrée | Droit | Contrôle | Test |
+|---|---|---|---|
+| Toutes les pages `/pro/…` (sauf connexion) | session | `pro/(espace)/layout.tsx:28`, puis garde de chaque page | e2e `compte-client-connexion` « CA4 : un client connecté n'entre dans aucune page du professionnel » ; `pro-connexion` « déconnexion : retour à P1, et l'espace n'est plus accessible » |
+| `/pro` (agenda) | pro prêt, ses données | `(menu)/page.tsx:34,39` | e2e `agenda-jour` « cloisonnement : A ne voit rien de B, ni par ?date= ni par la route de l'agenda » ; `db/agenda-scope.int` « B ne voit rien de A sur le même jour », « … sur le même mois » |
+| GET `/api/pro/agenda` | pro prêt | `app/api/pro/agenda/route.ts:22-23,38` | même test e2e (données de B, 401 sans session) ; « route de l'agenda : 403 tant que la mise en route n'est pas finie, sans données » |
+| GET `/api/pro/agenda/affichage` | public, cookie de préférence | `route.ts:13-28` | sans objet (aucune donnée) ; `route.test.ts` |
+| `/pro/clients` | pro prêt | `clients/page.tsx:75,78` | sans session, fiche et rendez-vous compris : T029d-04 ; `db/client-list.int` « liste de P7 : seulement les clients de A, avec leurs nombres à lui », « nombres de P7 : seulement les rendez-vous de A » |
+| `/pro/clients/[id]` | pro prêt, sa fiche | `clients/[id]/page.tsx:66,69,165` | e2e `vos-clients` « introuvable : identifiant inconnu, mal formé, ou fiche d'un autre professionnel (CA4) » ; `db/client-list.int` « fiche P8 : la fiche de B lue par A ne donne rien » |
+| Action : supprimer un client | pro prêt, sa fiche | `clients/[id]/actions.ts:37-39` | `db/client-deletion.int` « A ne supprime rien chez B : même réponse qu'une fiche inconnue » ; envoi rejoué : T029d-01 |
+| `/pro/rendez-vous/[id]` | pro prêt, son rendez-vous | `rendez-vous/[id]/page.tsx:85,87,201` | e2e `rendez-vous-pro` « introuvable : identifiant inconnu, mal formé, ou rendez-vous d'un autre professionnel (CA4) » ; `db/pro-appointment.int` « A ne voit rien de B : même réponse qu'un identifiant inconnu (CA4) » |
+| Action : annuler un rendez-vous | pro prêt, son rendez-vous | `rendez-vous/[id]/actions.ts:20-23` | `db/pro-appointment.int` « A ne peut pas annuler chez B : « introuvable », rien n'est écrit (CA4) » ; envoi rejoué : T029d-02 |
+| `/pro/rendez-vous/[id]/visio` | pro prêt, son rendez-vous en visio | `visio/page.tsx:25-28,58,61` | e2e `visio` « cloisonnement : A n'ouvre ni la visio d'un rendez-vous de B, ni celle d'un rendez-vous sur place » ; sans session : T029d-05 |
+| `/pro/creneaux`, `/pro/reglages/creneaux` et leur action | pro prêt | pages `:22` ; `creneaux/actions.ts:22` | `db/professional-scope.int` « replaceWeeklySchedule : remplace toute la semaine et la durée de A, sans toucher B ni les rendez-vous » ; e2e `reglages` « sans session, P9 et P3 sous les Réglages renvoient à P1 » |
+| `/pro/lien` | pro prêt | `lien/page.tsx:50-51` | e2e `votre-lien` « garde : sans session, P1 ; profil incomplet, P2 » |
+| `/pro/profil` et ses actions | session (mise en route) | `profil/page.tsx:52` ; `profil/actions.ts:52,141` | e2e `votre-profil` « numéro déjà utilisé par un autre compte : phoneTaken, rien sur l'autre compte » ; `db/professional-scope.int` « updateProfile de A ne touche pas un autre professionnel même avec un id glissé » |
+| `/pro/reglages` et action langue | pro prêt | `reglages/page.tsx:92` ; `reglages/actions.ts:27` | e2e `reglages` (ci-dessus) |
+| `/pro/reglages/theme` et action | pro prêt | `theme/page.tsx:48` ; `theme/actions.ts:27` | e2e `menu-theme` « envoi rejoué depuis un autre site ou sans session : refusé, rien n'est écrit ; le vrai envoi passe » |
+| `/pro/reglages/compte` et actions (corriger, supprimer) | pro prêt | `compte/page.tsx:66,69` ; `compte/actions.ts:34,57` | e2e `votre-compte` « sans session, P11 renvoie à P1 », « envoi venu d'un autre site (en-tête Origin) : refusé, rien n'est écrit ; le même envoi du site passe » ; `db/account-deletion.int` « compte les rendez-vous à venir, le plus proche et les fiches clients ; rien d'un autre professionnel » ; suppression rejouée : T029d-03 |
+| `/pro/reglages/whatsapp` et actions | interrupteur, pro prêt | `whatsapp/page.tsx:43-44` ; `whatsapp/actions.ts:47-48,91` | e2e `reglages-whatsapp` « numéro prouvé par un autre compte : refusé, aucun code ; fixe : refusé » |
+| `/pro/reglages/notifications` et 3 actions | pro prêt, ses appareils | `notifications/page.tsx:37` ; `push/push-subscription-actions.ts:25,39,56` | `db/push-subscriptions.int` « désactiver retire l'appareil de ce compte seulement ; un appareil expiré est retiré », « nom tapé pour ce rendez-vous, heure, fuseau, langue et appareils ; rien chez un autre professionnel » ; actions : T029d-06 ; page sans session : T029d-04 |
+
+#### Client avec compte
+
+| Porte d'entrée | Droit | Contrôle | Test |
+|---|---|---|---|
+| `/mes-rendez-vous` | session, numéro prouvé | `(produit)/mes-rendez-vous/page.tsx:74,140` ; filtre dans `db/client-account.ts` | `db/client-account.int` « A ne voit que les rendez-vous de son numéro prouvé, jamais ceux de B », « un compte sans numéro prouvé ne voit rien, même relié » ; e2e `mes-rendez-vous` « sans session : C6, puis retour sur C7 après la connexion » |
+| `/mes-rendez-vous/[id]` | session, son rendez-vous | `mes-rendez-vous/[id]/page.tsx:50-52` | e2e `mes-rendez-vous` « CA3 : … ; un autre client : introuvable » ; `db/client-account.int` « A ne voit rien de B, ni dans la liste, ni par l'identifiant (introuvable), ni pour agir » |
+| Actions : répondre, rejoindre la visio | session, son rendez-vous | `mes-rendez-vous/[id]/actions.ts:26-35,62-70` | `actions.test.ts` « sans session (expirée) : C6 avec retour sur ce rendez-vous, sans rien lire », « réponse : par la porte du compte de la session, avec l'identifiant lié ; introuvable : rien de notifié » |
+| Ajouter une adresse | session | page `:33-34` ; `ajouter-adresse/actions.ts:42` | `auth/attach-proven-email.int` « adresse déjà prise (majuscules comprises) : EMAIL_TAKEN… », « le code d'une adresse ne prouve pas une autre adresse », « sans session : NOT_SIGNED_IN, rien n'est envoyé » |
+| Ajouter un numéro | session | page `:35-36` ; `ajouter-numero/actions.ts:52-56,92` | e2e `compte-client-email` « CA5, 027-g CA9 : numéro prouvé par un autre compte → … aucun code envoyé », « sans session : le sous-écran renvoie à C6, puis y revient » |
+| Supprimer son compte | session, pas d'espace pro | `client-account-deletion/delete-client-account-action.ts:26-28` | `db/client-account-deletion.int` « CA4 : un compte qui porte un espace professionnel est refusé, rien n'est modifié » ; e2e `supprimer-compte-client` « CA4 : … » |
+
+#### Liens personnels et réservation sans compte
+
+| Porte d'entrée | Droit | Contrôle | Test |
+|---|---|---|---|
+| `/rdv/[token]` et actions | jeton `MANAGE` non expiré | `rdv/[token]/page.tsx:23,59` ; `actions.ts:31-40,69-74` | `db/client-appointment.int` « refuse un lien d'un autre usage, expiré ou inconnu », « lien de visio ou lien MANAGE expiré : NOT_FOUND, le rendez-vous à venir n'est pas annulé » ; e2e `votre-rendez-vous` « lien expiré, inconnu, mal formé ou de visio : même page… » ; `db/access-links.int` « donne accès à son rendez-vous seulement, et pour son usage seulement (CA2) » |
+| `/visio/[token]` | jeton `JOIN_VIDEO` non expiré | `visio/[token]/page.tsx:52-55` | `db/client-appointment.int` « usage JOIN_VIDEO … : lit le rendez-vous de son lien, jamais celui d'un lien MANAGE » |
+| POST `/api/visio/entree` | jeton `JOIN_VIDEO`, ou pro prêt et son rendez-vous | `app/api/visio/entree/route.ts:42,53-55` ; `server/video/video-entry.ts` | `video-entry.int` « CA5 : le professionnel A ne peut pas entrer dans la salle d'un rendez-vous de B », « CA1 : lien inconnu, mal formé ou d'un autre usage (MANAGE) : LINK_INVALID » ; `db/video-room.int` « A ne lit pas le rendez-vous de B et ne peut pas poser son nom de salle » ; route sans session, mise en route pas finie, corps trop grand : TB040-01 à 05 (partie 7.78) |
+| `/[slug]`, `/[slug]/reserver`, réservation | public, professionnel visible | `[slug]/layout.tsx:24-25` ; `page.tsx:36-39` ; `reserver/page.tsx:37-38` ; `reserver/actions.ts:42-58` | e2e `adresse-inconnue` « professionnel en cours de suppression : la même page, sans son nom ni son thème » |
+| `/[slug]/merci` et actions | témoin signé et professionnel du lien | `merci/page.tsx:59-60` ; `merci/actions.ts:37-48,90-103` | `db/booking.int` « ne renvoie que ce que C3 affiche, pour le professionnel du lien seulement » ; e2e `reserver-sans-compte` « témoin d'un professionnel rejoué chez un autre, signature changée, rendez-vous annulé : C1, sans message » |
+
+#### Connexion, webhooks, tâche planifiée, pages publiques
+
+| Porte d'entrée | Droit | Contrôle | Test |
+|---|---|---|---|
+| Connexion pro (4 actions) et client (4 actions) | public, limites de débit | `(produit)/pro/connexion/actions.ts:80,116,159,169` ; `(produit)/connexion/actions.ts:66,110,153,164` | `auth/auth.int` « code faux trois fois… », « code expiré… », « limitation de débit… » (envois) |
+| `/api/auth/[...all]` | seul le retour de Google | `auth/google-callback-route.ts:51-53` | e2e `connexion-google` « seul le retour de Google est ouvert : les autres routes de Better Auth répondent 404 » |
+| GET `/api/webhooks/whatsapp` | jeton de vérification | `route.ts:19-23` | `route.test.ts` « jeton faux : 403, rien de renvoyé » |
+| POST `/api/webhooks/whatsapp` | signature Meta avant lecture | `server/whatsapp/whatsapp-webhook-handler.ts` (~72) | `route.test.ts` « sans base configurée, signature fausse : 401 (et non 500), la base n'est jamais ouverte » ; rejeu : `db/whatsapp-webhook.int` « un même événement reçu deux fois n'est traité qu'une fois » |
+| POST `/api/webhooks/livekit` | signature LiveKit | `server/video/livekit-webhook-handler.ts:39` | `route.test.ts` « signature fausse : 401, la base n'est jamais ouverte » ; rejeu : `livekit-webhook-handler.int` « webhook reçu deux fois (même à la fois) : compté une seule fois » |
+| Tâche planifiée | aucune entrée réseau | `apps/jobs/src/index.ts` | `scheduled-pass.test`, `send-due-reminders.int`, `erase-deleted-accounts.int` ; `db/account-deletion.int` « n'efface que les comptes demandés… » |
+| GET `/api/apercu/[slug]/[version]` | public, professionnel visible | `server/request-professional.ts:72-75` | `preview-image-store.test` « lien inconnu ou compte en suppression : 404 » |
+| Santé, langue, manifeste, sitemap, robots, aperçu Rendo, effacement du message « client supprimé » | public, aucune donnée de compte | sans objet | sans objet |
+
+#### Cookies
+
+| Cookie | HttpOnly | SameSite | Secure | Portée, durée |
+|---|---|---|---|---|
+| session `rendo.*` | oui | Lax | oui, hors localhost HTTP | site, 60 j glissants |
+| `rdv_booking` (signé) | oui | Lax | si HTTPS | `/{slug}`, 1 h |
+| `rdv_login_prefill` (signé) | oui | Lax | si HTTPS | `/connexion`, 10 min |
+| `rdv_client_deleted` (nom du client) | oui | Lax | si HTTPS | `/pro/clients`, 60 s |
+| `rdv_google_origin` | oui | Lax | si HTTPS | retour Google, 1 h |
+| `agendaView` | oui | Lax | si HTTPS | `/pro`, 1 an |
+| langue | oui | Lax | si HTTPS | site, 1 an |
+
+**En-têtes** (`security-headers.ts:112-120`, posés sur `/:path*` par `next.config.ts:41-43`, donc aussi sur les réponses de données)
+- CSP, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS 2 ans.
+- Tests : `security-headers.test.ts`, e2e `home` et `adresse-inconnue` ; réponses de données et pages à jeton : T029d-09.
+
+#### Tests ajoutés par le ticket
+Commandes : `pnpm --filter @rdv/web test push-subscription-actions google.int` ; `pnpm --filter @rdv/jobs test run-job-log` ; e2e `-g "029-d|cloisonnement"`. Rejouer l'envoi d'une action serveur : `captureAction` de `e2e/tests/helpers/action-replay.ts` (sans cookie, ou avec la session d'un autre compte) ; toujours finir par le vrai envoi, qui prouve que l'envoi rejoué était bien formé.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T029d-01 | suppression d'un client rejouée sans session, puis par un autre professionnel | rien n'est supprimé, ni chez l'un ni chez l'autre ; le vrai envoi supprime | `supprimer-un-client.spec.ts` |
+| T029d-02 | annulation d'un rendez-vous rejouée de même | statut inchangé ; le vrai envoi annule | `rendez-vous-pro.spec.ts` |
+| T029d-03 | suppression du compte rejouée sans session | aucune demande, rendez-vous gardés ; le vrai envoi l'enregistre | `supprimer-son-compte.spec.ts` |
+| T029d-04 | `/pro`, clients, fiche, rendez-vous, notifications ouverts sans session, par leur adresse exacte | P1 ; la réponse ne contient pas le nom du client | `pro-connexion.spec.ts` |
+| T029d-05 | visio du professionnel ouverte sans session | P1, sans le nom du client | `visio.spec.ts` |
+| T029d-06 | trois actions des notifications : sans session, compte client, mise en route pas finie, compte en suppression, appareil d'un autre compte | refus, rien d'écrit ni retiré | `push-subscription-actions.int.test.ts` |
+| T029d-07 | base qui refuse l'écriture au retour de Google (compte à créer, compte à relier) | erreur au journal, sans adresse, nom, numéro ni jeton ; rien de créé | `google.int.test.ts` |
+| T029d-08 | base qui refuse l'écriture pendant `scheduled`, `send-reminders`, `daily-purge` (vraie commande) | code de sortie 1, sans adresse, nom ni numéro | `run-job-log.int.test.ts` |
+| T029d-09 | en-têtes de sécurité sur `/api/pro/agenda` (200 et 401), `/rdv/{jeton}`, `/visio/{jeton}` ; pages à jeton | en-têtes présents ; `no-store` et `noindex` | `agenda-jour`, `votre-rendez-vous`, `visio` (`expectSecurityHeaders`) |
+
+Non couvert : journaux des vrais services (Meta, Resend, Google, Render) ; erreurs de page non rattrapées écrites par Next.js ; adresse IP derrière Render (028) ; essai d'intrusion par un tiers.
+
+### 7.79 Journal de la connexion et fuseau de la base (BUG-043, BUG-044)
+Commandes : `pnpm --filter @rdv/web test auth-journal google.int` ; `pnpm --filter @rdv/db test client.int`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B043-01 | contrainte de la base refusée au retour de Google, compte à créer | étape, type et codes au journal ; aucune valeur de la ligne ; aucun compte | `google.int.test.ts` (rouge avant correction) |
+| B043-02 | même refus, compte à relier | de même | même fichier (rouge avant correction) |
+| B043-03 | même refus, session à ouvrir : erreur que Better Auth ne rattrape pas | réponse 500, pas de session ; de même au journal | même fichier (rouge avant correction) |
+| B043-04 | formes d'arguments reçues : message seul, erreur seule, erreur imbriquée (`cause`, `meta`, `errors`), objet de détails, erreur qui se contient elle-même | rien d'autre que l'étape connue, le type et les codes | `auth-journal.test.ts` |
+| B043-05 | autour du `handler` : erreur levée, réponse 500, redirection | 500 vide et une ligne sûre ; signalée ; rendue telle quelle | `auth-journal.test.ts` |
+| B043-06 | mêmes demandes à un Better Auth réglé pareil, avec et sans `onAPIError.throw` : 404, 400 (corps invalide, code faux), 401, 403 (compte en suppression), retours de Google refusés (302) | statut, corps et adresse identiques ; l'objet rendu garde toutes les clés et toutes les fonctions `api` | `google.int.test.ts` |
+| B044-01 | base jetable réglée par défaut sur un fuseau à neuf heures d'UTC (`ALTER DATABASE`) | la connexion est en UTC | `packages/db/src/client.int.test.ts` (rouge avant correction) |
+| B044-02 | même base : écriture par Prisma ; lecture, par Prisma et en SQL, d'une heure écrite par un autre programme ; `now()` comparé à une date donnée | mêmes instants, sans décalage | même fichier (rouge avant correction) |
+| B044-03 | `options`, `application_name` et `PGOPTIONS` déjà réglés | gardés ; UTC l'emporte sur un autre fuseau | même fichier (rouge avant correction) |
+
+Le fuseau d'essai n'est pas `Africa/Casablanca` : selon la date et la version des fuseaux de PostgreSQL, il vaut UTC ou UTC+1, et le test pourrait passer sans rien prouver.
+
+Contre-épreuves (revue + QA, 24/12/2026) : 5 modifications pour le journal et 3 pour le fuseau, une par une, font échouer au moins un test ; détail dans les deux fiches.
+
 ### 7.78 Durcissement des entrées du serveur et des réglages (BUG-040, BUG-041, BUG-042) — architecture 9.3, 12.2 ; tickets 022-b, 028-a
 Rien de visible, aucun texte nouveau.
 
@@ -1823,6 +1950,84 @@ Mesure commune : `support/text-direction.ts`. La position de chaque signe est lu
 Contre-épreuve (revue + QA) : ancienne règle d'isolation remise → B034-01 à 03 échouent en arabe ; bloc `inline-block` retiré → B035-01 échoue.
 
 Mesurés une fois par la revue + QA, sans test permanent : C6, C7 vide, visio et page hors ligne en arabe (rien du mauvais côté) ; C3 dans les trois thèmes, à 320, 375 et 1280 px. Non couvert : appareil réel ; e-mails en arabe (BUG-048).
+
+### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
+
+**Stratégie.** Un cinquième serveur (port +4, projets « …-all-on ») est réglé comme la future production : `AGENDA_VIEWS_VISIBLE`, `REMINDERS_VISIBLE`, `VIDEO_VISIBLE`, `CLIENT_ACCOUNT_VISIBLE` et `PRO_WHATSAPP_LOGIN_VISIBLE` allumés, services faux, LiveKit local, garde de production éteinte (`SEARCH_INDEXING` vide). Il a **sa propre base** (`…_all_on`) : la tâche planifiée lancée par un parcours traite toute la base, elle ne doit pas envoyer les messages des autres tests.
+
+Les parcours ne vérifient pas ce que les specs d'écran prouvent déjà (textes exacts, refus, mise en page) : ils suivent une personne jusqu'à ce que **l'autre** voie le résultat.
+
+**Commandes** : `pnpm test:e2e parcours-` ; visio : `docker compose --profile livekit up -d livekit` avant.
+
+**Aides** (`e2e/tests/helpers/`) :
+- `all-on.ts` : `test` (base du cinquième serveur), `allOn("<projet>", …)` (marque `@all-on:<projet>`), les deux personnes, la réservation, les messages reçus. Les textes sont lus dans les fichiers de traduction : le même parcours tourne en français et en arabe.
+- `letTimePass` : « le temps passe » pour **un** rendez-vous. Toutes ses dates reculent d'autant ; l'horloge n'est pas touchée, donc aucune dépendance à l'heure ni aux autres parcours. Deux rendez-vous d'un même professionnel ne peuvent pas arriver à la même heure (contrainte de la base).
+- `scheduled-pass.mjs` : un passage du **vrai** `runScheduledPass` (`apps/jobs`), un seul à la fois. Seul écart avec l'hébergeur : le faux WhatsApp dépose ses messages dans un dossier, pour que le test suive les liens et les boutons du message.
+
+#### Parcours et répartition
+Chaque parcours tourne deux fois, une fois par langue, avec un autre moteur ou un autre format. L'autre personne est toujours au format opposé (téléphone ↔ ordinateur). Raison : les quatre projets × deux langues sont déjà couverts écran par écran ; ici, chaque valeur (moteur, format, langue) est couverte plusieurs fois et chaque point l'est en `fr` et en `ar`, pour 24 tests au lieu de 96.
+
+| Id | Parcours | `fr` | `ar` | Spec |
+|---|---|---|---|---|
+| T029a-01 | présentation → compte → profil et numéro prouvé → créneaux → lien → réservation sans compte (réseau lent, coupure à l'envoi) → agenda sans recharger, notification, « Semaine » | chromium-desktop | webkit-phone | `parcours-reservation` |
+| T029a-02 | modes inversés dans les créneaux → C1 → C3 → agenda → rappel sur place sans bouton de visio, rappel visio avec | webkit-phone | chromium-desktop | `parcours-reservation` |
+| T029a-03 | rien avant l'heure → rappel de la veille → « Je confirme » dans WhatsApp → professionnel (notification, agenda, « Lu ») → rappel d'une heure avant, un seul → lien du message → annulation → professionnel | chromium-phone | webkit-desktop | `parcours-rappels-et-visio` |
+| T029a-04 | rappel → « J'annule » dans WhatsApp → agenda du professionnel, plus aucun rappel | webkit-phone | chromium-desktop | `parcours-rappels-et-visio` |
+| T029a-05 | rappel → visio ouverte par le lien du message ; professionnel depuis l'agenda ; images dans les deux sens ; coupure puis reprise ; fin | chromium-phone | chromium-desktop | `parcours-rappels-et-visio` |
+| T029a-06 | le professionnel annule → message WhatsApp → heure de nouveau libre, aucun rappel, pas de notification de son propre geste | webkit-desktop | chromium-phone | `parcours-rappels-et-visio` |
+| T029a-07 | trois réservations d'un même numéro → nombre de rendez-vous, une seule fiche, à venir et historique | chromium-desktop | webkit-phone | `parcours-historique-et-compte` |
+| T029a-08 | deux professionnels → compte client depuis C3 → « Mes rendez-vous » → confirmation vue par la professionnelle → compte supprimé, rendez-vous gardés, rappel envoyé | webkit-phone | chromium-desktop | `parcours-historique-et-compte` |
+| T029a-09 | thème choisi → C1, C2, C3 et lien du rappel ; « Confidentialité » et connexions à l'identité du produit | chromium-phone | webkit-desktop | `parcours-historique-et-compte` |
+| T029a-10 | ancien nom dans le premier rappel → nom corrigé → nouveau nom dans le suivant et sur la page | webkit-desktop | chromium-phone | `parcours-corriger-supprimer` |
+| T029a-11 | client supprimé → heure libre, lien du rappel mort, aucun message, plus rien en base | chromium-desktop | webkit-phone | `parcours-corriger-supprimer` |
+| T029a-12 | compte de professionnel supprimé → client prévenu, tout effacé par la tâche, page 404, même adresse = compte neuf | webkit-phone | chromium-desktop | `parcours-corriger-supprimer` |
+
+T029a-05 reste sur Chromium : le WebKit de Playwright n'a pas WebRTC sous Windows (BUG-016). Safari est à vérifier sur un iPhone (029).
+
+#### Point du périmètre → specs
+| Point ou précision | Parcours complet | Specs d'écran (non réécrites) |
+|---|---|---|
+| 1. Compte et créneaux | T029a-01 | `presentation`, `pro-connexion`, `connexion-google`, `votre-profil`, `preuve-du-numero`, `vos-creneaux` |
+| 2. Lien de réservation | T029a-01 | `votre-lien`, `apercu-du-lien` |
+| 3. Réservation sans compte, vue dans l'agenda | T029a-01 | `choisir-un-creneau`, `reserver-sans-compte`, `agenda-jour`, `agenda-semaine`, `agenda-mois` |
+| 4. Rappel WhatsApp, « je confirme / j'annule » | T029a-03, 04 | `etat-des-rappels`, `votre-rendez-vous`, `suivi-envoi-et-code-email`, `numero-sans-whatsapp` |
+| 5. Visio depuis le rappel | T029a-05 | `rejoindre-la-visio`, `visio`, `visio-erreurs` |
+| 6. Historique et nombre de rendez-vous | T029a-07 | `vos-clients`, `rendez-vous-pro` |
+| 7. Français et arabe, web et appli | tous, `fr` et `ar` | `lien-de-langue`, `reglages`, `site-installable`, `appli-android` (appli installée : essai réel, 029) |
+| Deux rappels | T029a-03 | `etat-des-rappels` ; `send-due-reminders.int.test.ts` |
+| Notification du professionnel | T029a-01, 03 | `notifications` |
+| Annulation par le professionnel | T029a-06 | `rendez-vous-pro` |
+| Compte client | T029a-08 | `compte-client-connexion`, `compte-client-email`, `compte-client-google`, `mes-rendez-vous`, `ajouter-adresse`, `proposition-compte-client` |
+| Thèmes | T029a-09 | `menu-theme`, `theme-du-professionnel`, `themes` |
+| Confidentialité | T029a-09 | `confidentialite` |
+| Visio et sur place par plage | T029a-02 | `vos-creneaux`, `choisir-un-creneau` |
+| Corriger son nom | T029a-10 | `votre-compte` |
+| Supprimer un client | T029a-11 | `supprimer-un-client` |
+| Supprimer son compte (professionnel) | T029a-12 | `supprimer-son-compte` |
+| Supprimer son compte (client) | T029a-08 | `supprimer-compte-client` |
+
+#### Contre-épreuves (2026-12-24)
+Douze défauts posés ensemble dans le code, un par parcours, puis annulés (`git diff` vide ensuite). Les 24 tests ont échoué, chacun sur la vérification visée.
+
+| Id | Défaut posé | Échec obtenu |
+|---|---|---|
+| T029a-01 | l'agenda ne se met plus à jour au retour sur l'onglet | rendez-vous absent de l'agenda |
+| T029a-02 | la tâche ignore le mode du rendez-vous | `rappel_visio` au lieu de `rappel_sur_place` |
+| T029a-03, 04 | boutons du message WhatsApp non reconnus | pas de notification de confirmation ; statut resté « Réservé » |
+| T029a-05 | le bouton « Rejoindre la visio » porte le mauvais jeton | bouton « Entrer dans la visio » absent |
+| T029a-06 | message d'annulation jamais créé | aucun message reçu |
+| T029a-07 | rendez-vous annulés comptés | 3 au lieu de 2 |
+| T029a-08 | supprimer le compte client efface ses rendez-vous | rendez-vous introuvable |
+| T029a-09 | page du lien du rappel au thème par défaut | « Argile » au lieu de « Encre » |
+| T029a-10 | nom corrigé non enregistré | ancien nom dans le second rappel |
+| T029a-11 | client non effacé | heure toujours prise |
+| T029a-12 | la tâche n'efface plus les comptes | compte encore en base |
+
+Contre-épreuves de la revue (chaque interrupteur éteint seul, heure et langue des messages, notifications, ordre de la tâche) : fiche 029-a, « Revue + QA ».
+
+**Garde-fou** : `tests/e2e-all-on-server.test.ts` compare le cinquième serveur aux interrupteurs de la production (`VISIBLE_SETTINGS`) ; un interrupteur ajouté d'un seul côté le fait échouer.
+
+**Non couvert** : vrais services (WhatsApp, e-mail, notification sur un téléphone), Safari et iPhone, appli Android installée : essais réels du 029.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

@@ -34,9 +34,18 @@ const VIEWS_OFF_TAG = /@views-off|@reminders-on|@video-on|@android-linked|@clien
 // remplit ce compteur lui-même (`tests/helpers/codes-cap.ts`).
 const PRO_WHATSAPP_TAG = /@pro-whatsapp-on/;
 const CODES_PAUSED_TAG = /@pro-codes-paused/;
+// Ticket 029-a : cinquième serveur, réglé **comme la future production** : tous les interrupteurs allumés ensemble
+// (services faux, LiveKit local, garde de production jamais activée). Il a sa propre base : ses parcours lancent la
+// vraie tâche planifiée, qui traite **tous** les messages dus et tous les comptes à effacer de la base ; sur la base
+// commune, elle enverrait les rappels préparés par les autres tests. Chaque parcours porte la marque du ou des projets
+// où il tourne (`@all-on:chromium-phone`…), posée par `allOn(…)` de `tests/helpers/all-on.ts` : la répartition des
+// navigateurs, des formats et des langues est écrite dans `docs/tests.md`, partie 7.75, sans tests sautés.
+const ALL_ON_TAG = /@all-on:/;
 const OTHER_SERVER_TAGS = new RegExp(
-  [VIEWS_OFF_TAG.source, PRO_WHATSAPP_TAG.source, CODES_PAUSED_TAG.source].join("|"),
+  [VIEWS_OFF_TAG.source, PRO_WHATSAPP_TAG.source, CODES_PAUSED_TAG.source, ALL_ON_TAG.source].join("|"),
 );
+const allOnPort = port + 4;
+const allOnBaseURL = `http://localhost:${allOnPort}`;
 const proWhatsAppPort = port + 2;
 const proWhatsAppBaseURL = `http://localhost:${proWhatsAppPort}`;
 const codesPausedPort = port + 3;
@@ -71,6 +80,14 @@ const FAKE_MEDIA_ARGS = [
 // Identifiants locaux du conteneur de développement : pas un secret.
 const databaseUrl = process.env.E2E_DATABASE_URL || `postgresql://rdv:rdv@localhost:5433/rdv_e2e_${port}`;
 
+// Base du cinquième serveur (ticket 029-a) : même serveur PostgreSQL, nom suivi de `_all_on`.
+const allOnDatabaseUrl = (() => {
+  const url = new URL(databaseUrl);
+  url.pathname += "_all_on";
+  return url.toString();
+})();
+process.env.E2E_ALL_ON_DATABASE_URL = allOnDatabaseUrl;
+
 // Dossier où le faux service d'e-mail dépose le dernier e-mail de chaque adresse : les tests y lisent le code
 // de connexion (`tests/helpers/pro-login.ts`). Hors du dépôt.
 const outboxDirectory = path.join(tmpdir(), `rdv-e2e-outbox-${port}`);
@@ -101,13 +118,18 @@ process.env.E2E_WHATSAPP_OUTBOX_DIR = whatsAppOutboxDirectory;
 const whatsAppAppSecret = "e2e-only-whatsapp-app-secret-not-used-anywhere-else";
 process.env.E2E_WHATSAPP_APP_SECRET = whatsAppAppSecret;
 
+// Clé des sessions et des empreintes (valeur de test, sans rien de secret). Lue aussi par la tâche planifiée des
+// parcours (`tests/helpers/scheduled-pass.mjs`), qui a besoin de la même clé que le site (BUG-019).
+const authSecret = "e2e-only-secret-value-not-used-anywhere-else-0123456789";
+process.env.E2E_AUTH_SECRET = authSecret;
+
 /** Environnement des serveurs des tests. */
 const serverEnvironment = {
   // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
   ENABLE_SAMPLE_PAGES: "1",
   DATABASE_URL: databaseUrl,
-  // Valeur de test seulement, sans rien de secret (connexion du ticket 008).
-  BETTER_AUTH_SECRET: "e2e-only-secret-value-not-used-anywhere-else-0123456789",
+  // Connexion du ticket 008.
+  BETTER_AUTH_SECRET: authSecret,
   BETTER_AUTH_URL: baseURL,
   // Ticket 012-a : le site choisit son service d'e-mail par ce réglage ; toujours le faux ici, quoi que dise `.env.local`.
   EMAIL_MODE: "fake",
@@ -202,6 +224,16 @@ export default defineConfig({
         use: { ...devices[device], baseURL: codesPausedBaseURL },
         grep: CODES_PAUSED_TAG,
       },
+      // Ticket 029-a : tous les interrupteurs allumés (cinquième serveur), caméra et micro simulés dans Chromium.
+      {
+        name: `${name}-all-on`,
+        use: {
+          ...devices[device],
+          baseURL: allOnBaseURL,
+          ...(name.startsWith("chromium") ? { launchOptions: { args: FAKE_MEDIA_ARGS } } : {}),
+        },
+        grep: new RegExp(`${ALL_ON_TAG.source}${name}(?![\\w-])`),
+      },
     ]),
   ],
   // Le site construit (`next build`, fait par `pnpm test:e2e`) est servi en mode production, après avoir
@@ -271,6 +303,33 @@ export default defineConfig({
         BETTER_AUTH_SECRET: CODES_PAUSED_SECRET,
         PRO_WHATSAPP_LOGIN_VISIBLE: "true",
         WA_AUTH_DAILY_CAP: "1",
+      },
+      reuseExistingServer: false,
+      timeout: 180_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+    {
+      // Ticket 029-a, CA1 : tous les interrupteurs allumés, comme la future production ; sa propre base, migrée ici.
+      command: `pnpm --filter @rdv/db db:deploy && pnpm --filter @rdv/web start --port ${allOnPort}`,
+      url: allOnBaseURL,
+      env: {
+        ...serverEnvironment,
+        DATABASE_URL: allOnDatabaseUrl,
+        BETTER_AUTH_URL: allOnBaseURL,
+        SITE_URL: allOnBaseURL,
+        AGENDA_VIEWS_VISIBLE: "true",
+        REMINDERS_VISIBLE: "true",
+        VIDEO_VISIBLE: "true",
+        CLIENT_ACCOUNT_VISIBLE: "true",
+        PRO_WHATSAPP_LOGIN_VISIBLE: "true",
+        // Réglages interdits en production (`FORBIDDEN_SETTINGS`) : éteints ici aussi, quoi que dise `.env.local`.
+        STAGING_MANAGE_LINK_VISIBLE: "",
+        ENABLE_SAMPLE_PAGES: "",
+        ANDROID_CERT_SHA256: ANDROID_TEST_FINGERPRINT,
+        // Garde de production jamais activée, quoi que dise `.env.local` : les services sont faux.
+        SEARCH_INDEXING: "",
+        ...liveKitEnvironment,
       },
       reuseExistingServer: false,
       timeout: 180_000,
