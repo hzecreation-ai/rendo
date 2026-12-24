@@ -355,6 +355,7 @@ Fait au ticket 021-z, première PR (« Préparer la recette » dans sa fiche) ; 
 3. Après la fusion, **Manual sync** : relire les changements et les prix, puis valider. **C'est l'accord de dépense.** Si *Auto Sync* était resté actif, la fusion seule l'aurait valu. Le remettre sur *Yes* ensuite.
 4. `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` ne sont **pas demandés** pour une tâche ajoutée à un Blueprint existant : saisis-les dans son onglet *Environment*, puis déploie-la (rien à saisir tant que `WHATSAPP_MODE` vaut `fake`).
 5. **Vérifier** : page **Runs** de `rendo-recette-jobs`, un passage réussi toutes les 5 minutes (**Trigger Run** pour en lancer un). La base est coupée quelques minutes pendant le changement d'offre.
+6. **Fuseau de la base (BUG-044)** : même contrôle `SHOW TimeZone` qu'en production (chapitre 4.6). Cette base a servi avant la correction : si la réponse n'est pas UTC, ses heures sont décalées.
 
 **Retour en arrière**
 - **Tâche** : la retirer de `render.yaml` ne la supprime pas. Retirer le bloc, synchroniser, **puis supprimer le service** dans son écran *Settings*. Les rappels et les effacements de comptes s'arrêtent.
@@ -604,6 +605,10 @@ Render > **New > Blueprint** > le dépôt > *Branch* `main`, *Blueprint Path* `r
 Contrôle les trois lignes et les prix, puis **Deploy Blueprint** : **la dépense commence ici**, même si la construction du site échoue ensuite. Dans ce cas, le journal nomme les réglages à corriger dans *Environment*.
 
 **Vérifier** : `https://<adresse Render du site>/api/health` répond `{"status":"ok"}`, et un passage de `rendo-jobs` est réussi dans **Runs**.
+
+**Fuseau de la base (BUG-044), avant d'ouvrir le site** : `SHOW TimeZone;` doit répondre `UTC` ou `Etc/UTC`. À lancer avec `psql` et l'adresse de la base, **pas depuis le code du site**, qui impose UTC à ses propres connexions et répondrait toujours `UTC`. La base `rendo-db` est fermée à Internet : passer par le **Shell** du service `rendo` (`psql "$DATABASE_URL" -c "SHOW TimeZone"`) ; la présence de `psql` à cet endroit est **[non vérifiée]**.
+- Autre réponse sur une base neuve : le site reste juste, mais corriger le réglage (`ALTER DATABASE … SET TimeZone TO 'UTC'`) avant qu'un autre outil n'y écrive.
+- Autre réponse sur une base qui a servi **avant** la correction du BUG-044 : les heures déjà rangées sont décalées. S'arrêter et prévenir le chef de projet.
 
 #### 4.7 DNS du site [N2]
 **Si le domaine est encore relié à la recette (2.0)** : une fois la vérification du 4.6 réussie, retire `rendo.ma` et `www.rendo.ma` des *Custom Domains* de `rendo-recette`, **avant** le point 1. Un domaine encore attaché à un service est refusé sur un autre ; ne supprime jamais un service sans en avoir retiré le domaine (forum de Render : https://community.render.com/t/domains-blocked-by-deleted-service/2751). Prévois une coupure, le temps du nouveau certificat. Les liens déjà envoyés par la recette ne marchent plus ensuite. Sur ton téléphone et ton ordinateur, efface les données du site `rendo.ma` gardées par le navigateur.
