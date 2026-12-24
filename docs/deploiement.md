@@ -190,12 +190,12 @@ Si l'étape 2 ne recrée pas la base (libellés changés par Render) : *+ New > 
 
 Ce rendez-vous disparaît au passage en payant (base payante, sauvegardée, sans expiration).
 
-### Blueprint de la recette à remettre sur `develop` (constat du 2026-12-24, à faire au ticket 028)
+### Blueprint de la recette à remettre sur `develop` (constat du 2026-12-24, à faire au ticket 021-z)
 Le Blueprint `rendo-recette` suit encore la branche `feature/006-essai-android`. Conséquences :
 - les changements de `render.yaml` fusionnés dans `develop` **n'arrivent plus** à la recette. Le code, lui, continue de se déployer depuis `develop` ;
 - `DEMO_DATA=allowed` (ticket 028-a) a donc été **ajoutée à la main** sur le service, le 2026-12-24.
 
-À remettre sur `develop` au ticket 028, par le porteur. **Avant de valider**, relire ce que la synchronisation changerait, en comparant `render.yaml` de `develop` au service (règles de Render lues le 2026-12-24, https://render.com/docs/infrastructure-as-code et https://render.com/docs/blueprint-spec) :
+À remettre sur `develop` au début du ticket 021-z, avant le passage en payant, par le porteur : Render > **Blueprints** > `rendo-recette` > **Settings**, *Auto Sync* sur **No** d'abord, puis la branche. Render ne documente pas le changement de branche d'un Blueprint existant **[non vérifié]** : si le réglage n'existe pas, s'arrêter et prévenir le chef de projet, sans rien supprimer. **Avant de valider**, relire ce que la synchronisation changerait, en comparant `render.yaml` de `develop` au service (règles de Render lues le 2026-12-24, https://render.com/docs/infrastructure-as-code et https://render.com/docs/blueprint-spec) :
 - une variable écrite avec une valeur dans `render.yaml` **écrase** celle posée à la main ;
 - une variable posée à la main et absente de `render.yaml` est **conservée** (`VIDEO_VISIBLE`, `LIVEKIT_MODE`, `STAGING_MANAGE_LINK_VISIBLE`, etc.) ; une variable en `sync: false` est ignorée, donc à saisir à la main si elle manque ;
 - l'offre, la branche, les commandes et le filtre de chemins reprennent ce que dit le fichier : si le site ou la base a été passé en payant à la main, le fichier demanderait `free`. Dans ce cas, corriger d'abord `render.yaml`.
@@ -336,10 +336,10 @@ Elles disparaissent à la fermeture du terminal. Les commandes ne lisent pas `.e
 - **`wa:hello` : destinataire hors de la liste autorisée** : avec le numéro de test, ajouter d'abord le téléphone aux destinataires chez Meta.
 
 ### Passer la recette en payant (juste avant l'étape 5)
-Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le porteur valide la dépense :
+Fait au ticket 021-z, première PR (« Préparer la recette » dans sa fiche) ; le devops modifie `render.yaml`, le porteur valide la dépense :
 - **tâche planifiée et `BETTER_AUTH_SECRET`** : BUG-022 corrigé (`docs/tickets/BUG-022-tache-planifiee-sans-cle-empreinte.md`) ; le bloc `rendo-recette-jobs` doit garder `BETTER_AUTH_SECRET` (reprise du site par `fromService`) : absente ou vide, la tâche refuse de démarrer, nomme la variable dans son journal et sort en erreur (code 1), sans rien envoyer ni effacer ;
 - site : `plan: 0.5c-512mb` (7 $/mois, ne s'endort plus) ; base : `plan: 0.1c-256mb` (6 $/mois, sauvegardée, sans expiration) ;
-- migrations déplacées dans `preDeployCommand: pnpm db:deploy` ;
+- migrations et jeu de démonstration déplacés dans `preDeployCommand`, lancés **sans pnpm** (celui de Render y est refusé ; commande exacte dans la fiche 021-z) ;
 - ajout de la tâche planifiée des rappels (`apps/jobs`, toutes les 5 minutes, ≈ 0,00016 $ la minute de calcul, 1 $/mois minimum) : bloc en commentaire `rendo-recette-jobs` de `render.yaml`, écrit au ticket 021-c, à activer (retirer les « # ») ; il lance `node scripts/run-job.mjs scheduled` avec `DATABASE_URL`, `BETTER_AUTH_SECRET` (celle du site), `WHATSAPP_MODE=fake` (messages écrits dans le journal de la tâche, numéro masqué : « [WhatsApp factice] modèle … ») et les deux clés de Meta à saisir au ticket 021-z ;
 - **purge quotidienne** des liens personnels expirés (ticket 021-b) et des compteurs de limitation de débit (ticket 008) : pas de tâche planifiée à part (décision de l'architecte du 2026-12-16) ; la tâche unique (ticket 021-c, bloc `rendo-recette-jobs`) lance aussi `daily-purge` à chaque passage de l'heure de 03:00 GMT, sans dépense de plus. En local : `pnpm --filter @rdv/jobs job:scheduled` (un passage), `job:reminders` (envoi seul), `job:purge` (purge seule) ;
 - **la migration `lastAttemptAt`** (ticket 021-c) est appliquée par `db:deploy` comme les autres ;
@@ -348,9 +348,9 @@ Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le por
 **Coût** (prix du 2026-12-24) : 7 $ + 6 $ + 1 $ = **14 $ par mois**, plus le disque de la base à 0,30 $ le Go. La production s'y ajoute (15,50 $).
 
 **Ordre**
-1. Le Blueprint de la recette doit suivre `develop`, sinon le bloc de la tâche n'arrive jamais chez Render. Le constat plus haut le prévoit au ticket 028 : **il faut le faire ici**, avant le 021-z.
-2. PR du devops sur `render.yaml` : offres, `preDeployCommand`, bloc de la tâche. Le bloc en commentaire porte encore `plan: starter` ; le plan de production utilise `0.5c-512mb` pour la même tâche : reprendre ce nom.
-3. **La fusion vaut accord de dépense** si *Auto Sync* est actif : Render applique le fichier aussitôt.
+1. Couper *Auto Sync*, puis remettre le Blueprint de la recette sur `develop` (constat plus haut), sinon le bloc de la tâche n'arrive jamais chez Render.
+2. PR du devops sur `render.yaml` : offres, `preDeployCommand`, bloc de la tâche (`plan: 0.5c-512mb`, comme en production).
+3. Après la fusion, **Manual sync** : relire les changements et les prix, puis valider. **C'est l'accord de dépense.** Si *Auto Sync* était resté actif, la fusion seule l'aurait valu. Le remettre sur *Yes* ensuite.
 4. `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` ne sont **pas demandés** pour une tâche ajoutée à un Blueprint existant : saisis-les dans son onglet *Environment*, puis déploie-la (rien à saisir tant que `WHATSAPP_MODE` vaut `fake`).
 5. **Vérifier** : page **Runs** de `rendo-recette-jobs`, un passage réussi toutes les 5 minutes (**Trigger Run** pour en lancer un). La base est coupée quelques minutes pendant le changement d'offre.
 
@@ -440,6 +440,15 @@ Sources : [R1] https://resend.com/pricing et https://resend.com/docs/knowledge-b
 - L'arabe des modèles est relu par un locuteur natif (021-z).
 - **Le BUG-031 est en ligne sur la recette** avant de passer `WHATSAPP_MODE` à `real`.
 
+#### 2.0 Relier `rendo.ma` à la recette, le temps des essais
+Les liens des messages ouvrent `https://rendo.ma`. Le domaine mène donc à la recette, du 021-z jusqu'à la bascule vers la production (4.7). Non essayé.
+1. **Retire d'abord `STAGING_MANAGE_LINK_VISIBLE`** de `rendo-recette` : cet interrupteur n'a pas sa place derrière le vrai domaine.
+2. `rendo-recette` > **Settings > Custom Domains** : ajoute `rendo.ma`, puis les DNS du 4.7, points 2 et 3, avec l'adresse `.onrender.com` de la **recette**.
+3. **Ne pose ni `SITE_URL` ni `BETTER_AUTH_URL`** sur la recette.
+4. **Vérifier** : `https://rendo.ma/api/health` répond `{"status":"ok"}`.
+
+Pour tout le reste (connexion, agenda, réservation, webhooks), garde l'adresse `.onrender.com` : une connexion ne vaut que pour une adresse. La recette reste cachée aux moteurs de recherche, mais toute personne qui tape `rendo.ma` la voit : ne donne pas l'adresse avant la production.
+
 #### 2.1 Appli, portefeuille, numéro de test [M1]
 1. https://developers.facebook.com/apps > **Create App**. Nom sans « WhatsApp » ni « FB », par exemple `Rendo recette` ; ton e-mail.
 2. Cas d'usage **Connect with customers through WhatsApp**, puis choisis ou crée ton portefeuille d'entreprise > **Create app**.
@@ -501,15 +510,15 @@ pnpm --filter @rdv/jobs wa:templates:status
    Invoke-RestMethod -Uri $u -Headers $h | ConvertTo-Json -Depth 5
    ```
    La seconde réponse doit nommer ton appli.
-4. **Mode Live** : en mode Dev, Meta prévient que certains webhooks ne partent pas [M7]. Si le bouton « Je confirme » ne remonte pas alors que le test du point 2 passe, l'appli doit passer en Live [M10]. Meta exige alors une **Terms of Service URL**, et **Rendo n'a pas de page de conditions d'utilisation** (voir « Points à trancher »).
+4. **Mode Live** : en mode Dev, Meta prévient que certains webhooks ne partent pas [M7]. Si le bouton « Je confirme » ne remonte pas alors que le test du point 2 passe, l'appli doit passer en Live [M10]. À préparer dans **App settings > Basic** [M6] : icône (512 à 1 024 px, 5 Mo au plus), catégorie, confidentialité (`/confidentialite`) et suppression des données (`/suppression-compte`). Une **Terms of Service URL** y est dite obligatoire, alors que la page du cas d'usage WhatsApp ne la cite pas [M4] : l'écran de publication tranchera. **Rendo n'a pas cette page** (voir « Points à trancher »).
 
 #### 2.6 Passer en réel
-1. **Tâche** : `WHATSAPP_MODE` est écrit dans `render.yaml` ; une valeur changée à la main serait écrasée à la synchronisation. Le passage à `real` se fait donc par PR, avec l'ajout de `VIDEO_VISIBLE=true` (022-z), absent du bloc aujourd'hui.
+1. **Tâche** : `WHATSAPP_MODE` est écrit dans `render.yaml` ; une valeur changée à la main serait écrasée à la synchronisation. Le passage à `real` se fait donc par PR (la seconde du 021-z) ; `VIDEO_VISIBLE` passe à `true` de la même façon au 022-z.
 2. **Site** : `WHATSAPP_MODE=real` et `REMINDERS_VISIBLE=true`, ensemble. `CLIENT_ACCOUNT_VISIBLE` (027-z) et `PRO_WHATSAPP_LOGIN_VISIBLE` (040-z) viennent après : ils envoient de vrais codes.
 3. **La tâche ne prend une variable changée qu'à son prochain déploiement réussi** [N4] : déploie-la après chaque saisie.
 4. **Vérifier** : réservation avec un numéro déclaré, rappel reçu, « Je confirme » visible dans l'agenda. Les passages sont dans la page **Runs** de la tâche.
 
-Les liens des messages ouvrent `https://rendo.ma`, pas l'adresse de la recette : voir « Points à trancher ».
+Les liens des messages ouvrent `https://rendo.ma`, relié à la recette au 2.0.
 
 Sources, préfixe `https://developers.facebook.com/documentation/business-messaging/whatsapp/` : [M1] `get-started` ; [M2] `whatsapp-business-accounts` ; [M3] `access-tokens` ; [M7] `webhooks/create-webhook-endpoint` et `webhooks/overview` ; [M8] `solution-providers/manage-webhooks` ; [M9] `templates/template-review` (par recherche) ; [M11] `business-phone-numbers/phone-numbers`, `business-phone-numbers/registration`, `messaging-limits`, `display-names`, `pricing`. Autres : [M4] https://developers.facebook.com/documentation/development/create-an-app/whatsapp-use-case ; [M5] https://developers.facebook.com/docs/business-management-apis/system-users/install-apps-and-generate-tokens ; [M6] https://developers.facebook.com/documentation/development/create-an-app/app-dashboard/basic-settings ; [M10] https://developers.facebook.com/documentation/development/build-and-test/app-modes ; [M12] https://www.facebook.com/business/help/2058515294227817 (page illisible sans navigateur, délai lu par recherche seulement).
 
@@ -565,7 +574,7 @@ Cette région couvre les données du projet, pas le trajet de l'image et du son,
 
 #### 4.5 Google : client de production
 1. Refais les étapes 1 à 3 de « Connexion avec Google » dans un second projet `rendo`, avec l'URI `https://rendo.ma/api/auth/callback/google`.
-2. **Branding** [G2] : domaine autorisé `rendo.ma`, page d'accueil `https://rendo.ma`, confidentialité `https://rendo.ma/confidentialite`.
+2. **Branding** [G2] : domaine autorisé `rendo.ma`, page d'accueil `https://rendo.ma`, confidentialité `https://rendo.ma/confidentialite`. Cette aide exige aussi un lien vers des conditions d'utilisation pour une appli publiée ; la page de vérification de la marque le dit facultatif [G3] (voir « Points à trancher »).
 
 La publication attend le site en ligne (4.8).
 
@@ -591,6 +600,8 @@ Contrôle les trois lignes et les prix, puis **Deploy Blueprint** : **la dépens
 **Vérifier** : `https://<adresse Render du site>/api/health` répond `{"status":"ok"}`, et un passage de `rendo-jobs` est réussi dans **Runs**.
 
 #### 4.7 DNS du site [N2]
+**Si le domaine est encore relié à la recette (2.0)** : une fois la vérification du 4.6 réussie, retire `rendo.ma` et `www.rendo.ma` des *Custom Domains* de `rendo-recette`, **avant** le point 1. Un domaine encore attaché à un service est refusé sur un autre ; ne supprime jamais un service sans en avoir retiré le domaine (forum de Render : https://community.render.com/t/domains-blocked-by-deleted-service/2751). Prévois une coupure, le temps du nouveau certificat. Les liens déjà envoyés par la recette ne marchent plus ensuite. Sur ton téléphone et ton ordinateur, efface les données du site `rendo.ma` gardées par le navigateur.
+
 1. Service `rendo` > **Settings > Custom Domains > Add Custom Domain** : `rendo.ma`. Render ajoute `www.rendo.ma` et le redirige.
 2. Chez le prestataire DNS :
    - racine : `ALIAS` ou `ANAME` vers l'adresse `.onrender.com` du service, sinon `A` vers `216.24.57.1` ;
@@ -1022,6 +1033,5 @@ Le **service worker** est un petit programme que le site installe dans le naviga
 
 ## Points à trancher
 - Passage de la recette en payant (avant l'étape 5) : passer la base gratuite en payant avant son expiration, ou en recréer une payante (voir « Passer la recette en payant »).
-- **Conditions d'utilisation** : Meta demande une *Terms of Service URL* pour passer une appli en mode Live, et le site n'a pas cette page. Au plus tard avant la production. Proposition : une page courte, par un ticket (texte du PO).
-- **Liens des messages en recette** : ils ouvrent `https://rendo.ma`. Pour les essayer au 021-z, il faut que le domaine mène à la recette. Proposition : le relier à `rendo-recette` pendant les essais, puis le retirer avant de le donner à `rendo`. Non essayé.
+- **Conditions d'utilisation** (décision du porteur) : le site n'a pas cette page. Les documentations de Meta et de Google se contredisent sur son caractère obligatoire (sources dans la fiche 028-c, « Décisions ») ; Google Play ne la demande pas dans la page lue. Proposition : une page courte, par un ticket (texte du PO), avant le 021-z si possible, au plus tard avant la production.
 - **Boîte `contact@rendo.ma`** : à ouvrir avant de poser cette adresse dans `CONTACT_EMAIL`.
