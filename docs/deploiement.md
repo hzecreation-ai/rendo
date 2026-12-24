@@ -190,6 +190,18 @@ Si l'étape 2 ne recrée pas la base (libellés changés par Render) : *+ New > 
 
 Ce rendez-vous disparaît au passage en payant (base payante, sauvegardée, sans expiration).
 
+### Blueprint de la recette à remettre sur `develop` (constat du 2026-12-24, à faire au ticket 028)
+Le Blueprint `rendo-recette` suit encore la branche `feature/006-essai-android`. Conséquences :
+- les changements de `render.yaml` fusionnés dans `develop` **n'arrivent plus** à la recette. Le code, lui, continue de se déployer depuis `develop` ;
+- `DEMO_DATA=allowed` (ticket 028-a) a donc été **ajoutée à la main** sur le service, le 2026-12-24.
+
+À remettre sur `develop` au ticket 028, par le porteur. **Avant de valider**, relire ce que la synchronisation changerait, en comparant `render.yaml` de `develop` au service (règles de Render lues le 2026-12-24, https://render.com/docs/infrastructure-as-code et https://render.com/docs/blueprint-spec) :
+- une variable écrite avec une valeur dans `render.yaml` **écrase** celle posée à la main ;
+- une variable posée à la main et absente de `render.yaml` est **conservée** (`VIDEO_VISIBLE`, `LIVEKIT_MODE`, `STAGING_MANAGE_LINK_VISIBLE`, etc.) ; une variable en `sync: false` est ignorée, donc à saisir à la main si elle manque ;
+- l'offre, la branche, les commandes et le filtre de chemins reprennent ce que dit le fichier : si le site ou la base a été passé en payant à la main, le fichier demanderait `free`. Dans ce cas, corriger d'abord `render.yaml`.
+
+Noter avant de commencer la liste des **noms** de variables du service (jamais les valeurs) et la comparer après.
+
 ### Variables d'environnement de la recette (noms seulement)
 Onglet **Environment** du service `rendo-recette`.
 
@@ -332,6 +344,31 @@ Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le por
 - **purge quotidienne** des liens personnels expirés (ticket 021-b) et des compteurs de limitation de débit (ticket 008) : pas de tâche planifiée à part (décision de l'architecte du 2026-12-16) ; la tâche unique (ticket 021-c, bloc `rendo-recette-jobs`) lance aussi `daily-purge` à chaque passage de l'heure de 03:00 GMT, sans dépense de plus. En local : `pnpm --filter @rdv/jobs job:scheduled` (un passage), `job:reminders` (envoi seul), `job:purge` (purge seule) ;
 - **la migration `lastAttemptAt`** (ticket 021-c) est appliquée par `db:deploy` comme les autres ;
 - **la base gratuite ne devient pas payante d'elle-même** : soit on la passe en payant depuis son écran avant son expiration (bouton *Upgrade*), soit on en recrée une payante. À trancher dans ce ticket.
+
+## Production (Render) : plan prêt, rien n'est créé
+Fichier : `render.production.yaml` (ticket 028-b). Il décrit le site `rendo`, la tâche planifiée `rendo-jobs` et la base `rendo-db`, à Francfort, déployés depuis `main` seulement. **Il ne crée rien et ne coûte rien** tant que le porteur n'a pas créé le Blueprint qui le désigne (ticket 028).
+
+| Élément | Offre | Prix par mois (2026-12-24) |
+|---|---|---|
+| Site `rendo` | `0.5c-512mb` | 7 $ |
+| Base `rendo-db` | `0.1c-256mb` + 5 Go de disque | 6 $ + 1,50 $ |
+| Tâche planifiée `rendo-jobs` | `0.5c-512mb` | 1 $ (minimum) |
+| **Total** | | **15,50 $** |
+
+Sources, dépassements possibles et raisons : en tête du fichier. L'espace Render reste en offre **Hobby** (en Pro, l'URL de chaque requête est journalisée, donc les jetons des liens personnels).
+
+**À savoir pour le jour de la création (action du porteur, ticket 028)**
+- `render.production.yaml` doit d'abord être sur `main`, donc après une première version livrée. Dans l'écran du Blueprint : *Branch* = `main`, *Blueprint Path* = `render.production.yaml`. Vérifier les trois lignes et les prix : **« Deploy Blueprint » vaut accord de dépense**.
+- Render demande les réglages `sync: false` **une seule fois**, à ce moment-là. Un réglage oublié, ou ajouté plus tard au fichier, se saisit dans l'onglet *Environment* du service.
+- `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` se saisissent **deux fois** (site et tâche), avec les mêmes valeurs ; pareil quand le jeton change.
+- S'il manque un réglage obligatoire, le site ne se construit pas et le journal donne les noms à corriger (garde du ticket 028-a).
+- Le nom de domaine n'est pas dans le fichier : il se relie au ticket 028.
+
+**À chaque version** : la fusion dans `main` déploie. Les migrations passent après la construction du site et avant la bascule (`preDeployCommand`) ; si elles échouent, l'ancienne version du site reste en ligne. **La tâche planifiée se déploie à part, sans attendre les migrations** : elle peut tourner un moment avec le nouveau code sur l'ancien schéma, ou y rester si la migration échoue. Une migration doit donc rester compatible avec l'ancien et le nouveau code. Si le déploiement du site échoue, regarder aussi les passages de `rendo-jobs`.
+
+**Sauvegardes** : la base payante est sauvegardée en continu ; en espace Hobby, on peut revenir à n'importe quel moment des **3 derniers jours** (https://render.com/docs/postgresql-backups, lu le 2026-12-24). Pas d'agrandissement automatique du disque : une base pleine est **suspendue** par Render, donc surveiller l'espace utilisé.
+
+Test qui protège le fichier : `pnpm exec vitest run tests/render-production-blueprint.test.ts`. Un réglage ajouté à une garde du 028-a doit l'être aussi au plan, et inversement.
 
 ## Essayer la visio en recette
 Écrit le 2026-12-17, d'après le code de `develop` (commit 83a67d8) et la configuration de la recette gratuite. Mis à jour par le ticket 044 (lien du client depuis la page « réservé »). Le porteur a posé le même jour sur `rendo-recette` : `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (projet LiveKit Cloud gratuit), `LIVEKIT_MODE=real` et `VIDEO_VISIBLE=true`.
