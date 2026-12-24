@@ -1598,6 +1598,21 @@ Contre-épreuve (revue + QA) : regroupement pendant la frappe et dans la branche
 
 Non couvert : appareil réel, TalkBack et VoiceOver.
 
+### 7.71 Numéro de téléphone lisible en entier dans son champ, police à 200 % (BUG-033)
+Commandes : e2e `connexion-whatsapp-pro preuve-du-numero reglages-whatsapp reserver-sans-compte compte-client-connexion compte-client-email -g "BUG-033"` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-bug033` avec `CAPTURES_DIR`.
+
+Mesure commune : `phoneFieldProblemsAtAllSizes` (`support/page-checks.ts`). La largeur du texte est mesurée dans un `span` temporaire et comparée à la largeur utile du champ, jamais par `scrollWidth`. Chaque test passe par 1280, 360 et 320 px avec la police normale, puis 360 et 320 px à 200 %, pendant la saisie et après la sortie du champ.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B033-01 | P1, P2, P9 à 200 % (CA1, CA2) | « 06 12 34 56 78 » puis « 6 12 34 56 78 » en entier, texte de 32 px ; « +212 » au-dessus, même cadre, sans trait, aligné avec le premier chiffre | e2e fr/ar, 4 projets ; P2 en « Argile » et « Nuit et safran » (rouge avant correction) |
+| B033-02 | C2, C6, C7 à 200 % (CA3) | « +212 6 12 34 56 78 » et « +33 6 12 34 56 78 » en entier, texte de 22 à 32 px, valeur inchangée | e2e fr/ar, 4 projets ; C2 en « Argile » et « Nuit et safran » (rouge avant correction) |
+| B033-03 | les six écrans, police normale (CA4) | « +212 » sur la ligne avec son trait, marges de 14 px, champ de 52 px, texte de 16 px | mêmes tests (déjà vrai avant correction) |
+| B033-04 | mise en page à 200 % (CA5, CA6) | ni chevauchement ni défilement horizontal, ligne de saisie d'au moins 48 px, axe | mêmes tests, `layoutProblems`, `blockingAxeViolations` |
+| B033-05 | P1, champ vide en erreur, 320 px à 200 % (CA5, CA6) | bord d'erreur et contour de focus sur le cadre entier, aucun sur le champ ; description : l'erreur puis l'aide | e2e |
+
+Non couvert : appareil réel, zoom du texte de Chrome Android, TalkBack et VoiceOver ; numéro de plus de 12 chiffres avec l'indicatif (peut encore défiler, limite acceptée par le designer).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
