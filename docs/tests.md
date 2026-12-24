@@ -1932,6 +1932,23 @@ Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.t
 
 Non couvert : comportement réel chez Render (création du Blueprint, installation de pnpm, premier passage de la tâche) ; ticket 028.
 
+### 7.77 Captures et visuels de la fiche Play Store (ticket 026-b) — périmètre point 7 ; ADR 001, 007
+Commandes : `docs/play-store/visuels/LISEZMOI.md`, partie 0. Hors suite : la spec ne tourne qu'avec `CAPTURES_DIR`, et seulement lancée par sa commande, qui arrête l'horloge du site (`e2e/scripts/fixed-clock.cjs`). Le contrôle des images tourne dans `pnpm test`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T026b-01 | chaque image versionnée (CA1) | dimensions, PNG 8 bits par couleur, sans alpha (icône : 32 bits), poids admis, aucune métadonnée | `tests/play-store-visuals.test.ts` |
+| T026b-02 | image en trop ou manquante dans le dossier | échec | idem |
+| T026b-03 | icône | identique à celle de l'appli installée (023) | idem |
+| T026b-04 | six écrans, fr et ar (CA2, CA3) | thème « Argile », aucune adresse locale dans le texte affiché, caméra coupée | `captures-play-store.spec.ts` |
+| T026b-05 | deux lancements (CA4) | fichiers identiques | à la main, 24/12/2026 : 12 sur 12 |
+| T026b-06 | sans `CAPTURES_DIR` (CA5) | 2 tests sautés | à la main, 24/12/2026 |
+| T026b-07 | avec `CAPTURES_DIR`, sans la commande | refus « Horloge non arrêtée », aucune image écrite | à la main, 24/12/2026 |
+
+Contre-épreuve : l'icône copiée à la place d'une capture fait échouer T026b-01 sur ce fichier.
+
+Non couvert : ce que montrent les images (regardées une à une avant d'être versionnées).
+
 ### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
 
 **Stratégie.** Un cinquième serveur (port +4, projets « …-all-on ») est réglé comme la future production : `AGENDA_VIEWS_VISIBLE`, `REMINDERS_VISIBLE`, `VIDEO_VISIBLE`, `CLIENT_ACCOUNT_VISIBLE` et `PRO_WHATSAPP_LOGIN_VISIBLE` allumés, services faux, LiveKit local, garde de production éteinte (`SEARCH_INDEXING` vide). Il a **sa propre base** (`…_all_on`) : la tâche planifiée lancée par un parcours traite toute la base, elle ne doit pas envoyer les messages des autres tests.
