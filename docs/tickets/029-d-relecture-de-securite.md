@@ -1,6 +1,6 @@
 # Ticket 029-d — Relecture de sécurité
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 029
@@ -31,7 +31,7 @@ Chaque porte d'entrée du serveur est inventoriée, avec la preuve qu'elle est c
 - [x] CA1 : l'inventaire est complet ; la méthode de recherche est écrite, pour pouvoir le refaire.
 - [x] CA2 : chaque porte qui touche des données a un test de cloisonnement cité, ou un test ajouté, ou une fiche BUG.
 - [x] CA3 : couverts explicitement : professionnel A contre B ; client contre professionnel ; client A contre client B ; sans session ; lien personnel expiré ou d'un autre usage ; identifiant deviné dans l'adresse.
-- [ ] CA4 : aucun code, jeton, clé, numéro ou adresse complète dans les journaux, y compris dans les erreurs renvoyées par un service extérieur.
+- [x] CA4 : aucun code, jeton, clé, numéro ou adresse complète dans les journaux, y compris dans les erreurs renvoyées par un service extérieur.
 - [x] CA5 : webhooks : signature vérifiée avant toute lecture, message rejoué sans effet.
 - [x] CA6 : en-têtes présents sur les pages et les réponses de données ; écarts avec l'architecture, partie 9, listés.
 - [x] CA7 : chaque défaut classé par gravité. Un défaut grave est signalé **aussitôt** au chef de projet.
@@ -107,7 +107,38 @@ Lecture par le `relecteur`, sans modification. Inventaire vérifié par sondage 
 - La panne simulée des tâches cite exprès une adresse, un nom et un numéro dans le détail de l'erreur, comme PostgreSQL le fait pour une ligne refusée.
 - Non vérifié : journaux réels de l'hébergeur et des services extérieurs ; erreurs de page non rattrapées, écrites par Next.js.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert**, sous réserve de la CI (CA8). Les tests ajoutés prouvent ce qu'ils annoncent. Résultats des suites : fiche BUG-043.
+
+### Critères d'acceptation
+- CA1, CA2, CA3 : ✅ tableau de la partie 7.74 relu et mis d'accord avec le code réuni ; l'entrée en visio sans session a maintenant son test (TB040-04).
+- CA4 : ✅ avec le BUG-043. Reste les erreurs de page non rattrapées, écrites par Next.js, voir ci-dessous.
+- CA5, CA6, CA7 : ✅ lecture et tests cités.
+- CA8 : ⚠️ suite complète en CI.
+
+### Erreurs non rattrapées écrites par Next.js
+Essayé sur une base jetable, avec l'affichage par défaut de la console :
+- ligne refusée par une contrainte, doublon : aucune valeur de la ligne affichée ;
+- identifiant mal formé : seul l'identifiant est cité ;
+- valeur du mauvais type passée à Prisma : le message cite les valeurs. Il faut pour cela une erreur de programmation ; aucun cas trouvé dans le code, et les enregistrements de profil et de réservation rattrapent leurs erreurs.
+
+Aucun cas concret : pas de fiche. À relire si une écriture est ajoutée sans rattraper ses erreurs.
+
+### Relecture des tests ajoutés
+- `captureAction` : l'envoi est bien arrêté avant le serveur, et chaque test finit par le vrai envoi.
+- T029d-06 : garde et base réelles, seule la session est simulée.
+- T029d-07 : la panne simulée n'a pas de détail ; c'est B043-01 à 03 qui prouvent le cas de la ligne citée.
+
+### Revue de code
+Bloquant, important, mineur : (aucun).
+
+### Contre-épreuves (refaites par cette passe)
+En-têtes posés sur l'accueil seulement → `home`, agenda et visio rouges ; annulation qui croit l'identifiant reçu → T029d-02 rouge. Annulées, `git diff` vide.
+
+### Non vérifié
+- Tests de visio qui demandent un serveur LiveKit (arrêté sur le poste) : CI. Les deux tests de visio du ticket sont verts sous Chromium, sautés sous WebKit.
+- Journaux réels de l'hébergeur et des services extérieurs.
 
 ## Recette PO (JJ/MM/AAAA)
 

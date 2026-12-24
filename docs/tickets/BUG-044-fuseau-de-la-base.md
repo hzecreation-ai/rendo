@@ -1,6 +1,6 @@
 # BUG-044 — Heures décalées quand la base PostgreSQL n'est pas réglée sur UTC
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : majeure (heures fausses), mais seulement avec une base réglée sur un autre fuseau ; la recette n'a pas été contrôlée ici
 - **Trouvé le** : 24/12/2026, pendant les essais du ticket 029-d
 - **Tickets liés** : 029-d, 003 (heures calculées par le serveur, ADR 006)
@@ -49,4 +49,26 @@ Ne change pas : le schéma, les migrations, les heures affichées avec une base 
 ## Résultats sur le poste (24/12/2026, `develop` fusionné)
 Format, lint, types : verts. Tests : db 357 (dont les 6 de cette fiche), jobs 102, web 1480, tous verts. Suite complète : laissée à la CI.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Toutes les connexions du produit sont en UTC. Résultats des suites : fiche BUG-043.
+
+### Vérifié
+- **Tous les accès** : ✅ site, tâche planifiée, jeu de démonstration, mesure de performance et bases de test passent par `createDbClient`, seul endroit qui crée un client Prisma. Deux exceptions sans effet : les migrations (aucune heure écrite) et l'exécuteur SQL des tests de bout en bout.
+- **Formes d'adresse** : ✅ huit adresses comparées à ce que le pilote seul en lit (essai non gardé) : avec et sans `options`, `options` vide, `sslmode`, `uselibpqcompat`, nom d'application, adresse par socket, mot de passe avec `@ / ? # % + & = :`, espace et accent. Compte, mot de passe, serveur, base et SSL identiques ; UTC toujours en dernier.
+- **Base locale** : ✅ réglée sur `Etc/UTC`.
+
+### Données écrites avant la correction
+Rien à faire si la base était en UTC. Sinon :
+- les heures écrites **par le site** sont rangées décalées de l'écart du fuseau : avec une base à UTC+1, un rendez-vous s'afficherait une heure trop tôt, et son rappel partirait une heure trop tôt ;
+- les heures posées par la base elle-même (`now()`) ou par un autre programme sont justes : un décalage général de toutes les colonnes serait donc faux.
+
+### Revue de code
+Bloquant, important : (aucun).
+Mineur (non corrigé) : le contrôle `SHOW TimeZone` avant la mise en ligne n'est écrit que dans cette fiche ; à reporter dans `docs/deploiement.md`.
+
+### Contre-épreuves
+UTC retiré → 6 rouges ; `options` laissées dans l'adresse → 2 rouges ; `PGOPTIONS` ignorée → 1 rouge. Annulées, `git diff` vide.
+
+### Non vérifié
+- Fuseau réel de la base de recette et de production.

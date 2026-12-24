@@ -1768,7 +1768,7 @@ Chemins relatifs à `apps/web/src`, sauf mention contraire. `db/` = `packages/db
 | `/pro/creneaux`, `/pro/reglages/creneaux` et leur action | pro prêt | pages `:22` ; `creneaux/actions.ts:22` | `db/professional-scope.int` « replaceWeeklySchedule : remplace toute la semaine et la durée de A, sans toucher B ni les rendez-vous » ; e2e `reglages` « sans session, P9 et P3 sous les Réglages renvoient à P1 » |
 | `/pro/lien` | pro prêt | `lien/page.tsx:50-51` | e2e `votre-lien` « garde : sans session, P1 ; profil incomplet, P2 » |
 | `/pro/profil` et ses actions | session (mise en route) | `profil/page.tsx:52` ; `profil/actions.ts:52,141` | e2e `votre-profil` « numéro déjà utilisé par un autre compte : phoneTaken, rien sur l'autre compte » ; `db/professional-scope.int` « updateProfile de A ne touche pas un autre professionnel même avec un id glissé » |
-| `/pro/reglages` et action langue | pro prêt | `reglages/page.tsx:92` ; `reglages/actions.ts:26` | e2e `reglages` (ci-dessus) |
+| `/pro/reglages` et action langue | pro prêt | `reglages/page.tsx:92` ; `reglages/actions.ts:27` | e2e `reglages` (ci-dessus) |
 | `/pro/reglages/theme` et action | pro prêt | `theme/page.tsx:48` ; `theme/actions.ts:27` | e2e `menu-theme` « envoi rejoué depuis un autre site ou sans session : refusé, rien n'est écrit ; le vrai envoi passe » |
 | `/pro/reglages/compte` et actions (corriger, supprimer) | pro prêt | `compte/page.tsx:66,69` ; `compte/actions.ts:34,57` | e2e `votre-compte` « sans session, P11 renvoie à P1 », « envoi venu d'un autre site (en-tête Origin) : refusé, rien n'est écrit ; le même envoi du site passe » ; `db/account-deletion.int` « compte les rendez-vous à venir, le plus proche et les fiches clients ; rien d'un autre professionnel » ; suppression rejouée : T029d-03 |
 | `/pro/reglages/whatsapp` et actions | interrupteur, pro prêt | `whatsapp/page.tsx:43-44` ; `whatsapp/actions.ts:47-48,91` | e2e `reglages-whatsapp` « numéro prouvé par un autre compte : refusé, aucun code ; fixe : refusé » |
@@ -1791,7 +1791,7 @@ Chemins relatifs à `apps/web/src`, sauf mention contraire. `db/` = `packages/db
 |---|---|---|---|
 | `/rdv/[token]` et actions | jeton `MANAGE` non expiré | `rdv/[token]/page.tsx:23,59` ; `actions.ts:31-40,69-74` | `db/client-appointment.int` « refuse un lien d'un autre usage, expiré ou inconnu », « lien de visio ou lien MANAGE expiré : NOT_FOUND, le rendez-vous à venir n'est pas annulé » ; e2e `votre-rendez-vous` « lien expiré, inconnu, mal formé ou de visio : même page… » ; `db/access-links.int` « donne accès à son rendez-vous seulement, et pour son usage seulement (CA2) » |
 | `/visio/[token]` | jeton `JOIN_VIDEO` non expiré | `visio/[token]/page.tsx:52-55` | `db/client-appointment.int` « usage JOIN_VIDEO … : lit le rendez-vous de son lien, jamais celui d'un lien MANAGE » |
-| POST `/api/visio/entree` | jeton `JOIN_VIDEO`, ou pro prêt et son rendez-vous | `app/api/visio/entree/route.ts:37,49-52` ; `server/video/video-entry.ts` | `video-entry.int` « CA5 : le professionnel A ne peut pas entrer dans la salle d'un rendez-vous de B », « CA1 : lien inconnu, mal formé ou d'un autre usage (MANAGE) : LINK_INVALID » ; `db/video-room.int` « A ne lit pas le rendez-vous de B et ne peut pas poser son nom de salle » ; route sans session : BUG-040 |
+| POST `/api/visio/entree` | jeton `JOIN_VIDEO`, ou pro prêt et son rendez-vous | `app/api/visio/entree/route.ts:42,53-55` ; `server/video/video-entry.ts` | `video-entry.int` « CA5 : le professionnel A ne peut pas entrer dans la salle d'un rendez-vous de B », « CA1 : lien inconnu, mal formé ou d'un autre usage (MANAGE) : LINK_INVALID » ; `db/video-room.int` « A ne lit pas le rendez-vous de B et ne peut pas poser son nom de salle » ; route sans session, mise en route pas finie, corps trop grand : TB040-01 à 05 (partie 7.78) |
 | `/[slug]`, `/[slug]/reserver`, réservation | public, professionnel visible | `[slug]/layout.tsx:24-25` ; `page.tsx:36-39` ; `reserver/page.tsx:37-38` ; `reserver/actions.ts:42-58` | e2e `adresse-inconnue` « professionnel en cours de suppression : la même page, sans son nom ni son thème » |
 | `/[slug]/merci` et actions | témoin signé et professionnel du lien | `merci/page.tsx:59-60` ; `merci/actions.ts:37-48,90-103` | `db/booking.int` « ne renvoie que ce que C3 affiche, pour le professionnel du lien seulement » ; e2e `reserver-sans-compte` « témoin d'un professionnel rejoué chez un autre, signature changée, rendez-vous annulé : C1, sans message » |
 
@@ -1818,7 +1818,7 @@ Chemins relatifs à `apps/web/src`, sauf mention contraire. `db/` = `packages/db
 | `rdv_client_deleted` (nom du client) | oui | Lax | si HTTPS | `/pro/clients`, 60 s |
 | `rdv_google_origin` | oui | Lax | si HTTPS | retour Google, 1 h |
 | `agendaView` | oui | Lax | si HTTPS | `/pro`, 1 an |
-| langue | oui | Lax | BUG-041 | site, 1 an |
+| langue | oui | Lax | si HTTPS | site, 1 an |
 
 **En-têtes** (`security-headers.ts:112-120`, posés sur `/:path*` par `next.config.ts:41-43`, donc aussi sur les réponses de données)
 - CSP, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS 2 ans.
@@ -1857,6 +1857,8 @@ Commandes : `pnpm --filter @rdv/web test auth-journal google.int` ; `pnpm --filt
 | B044-03 | `options`, `application_name` et `PGOPTIONS` déjà réglés | gardés ; UTC l'emporte sur un autre fuseau | même fichier (rouge avant correction) |
 
 Le fuseau d'essai n'est pas `Africa/Casablanca` : selon la date et la version des fuseaux de PostgreSQL, il vaut UTC ou UTC+1, et le test pourrait passer sans rien prouver.
+
+Contre-épreuves (revue + QA, 24/12/2026) : 5 modifications pour le journal et 3 pour le fuseau, une par une, font échouer au moins un test ; détail dans les deux fiches.
 
 ### 7.78 Durcissement des entrées du serveur et des réglages (BUG-040, BUG-041, BUG-042) — architecture 9.3, 12.2 ; tickets 022-b, 028-a
 Rien de visible, aucun texte nouveau.
