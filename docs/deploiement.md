@@ -339,11 +339,11 @@ Elles disparaissent à la fermeture du terminal. Les commandes ne lisent pas `.e
 Fait au ticket 021-z, première PR (« Préparer la recette » dans sa fiche) ; le devops modifie `render.yaml`, le porteur valide la dépense :
 - **tâche planifiée et `BETTER_AUTH_SECRET`** : BUG-022 corrigé (`docs/tickets/BUG-022-tache-planifiee-sans-cle-empreinte.md`) ; le bloc `rendo-recette-jobs` doit garder `BETTER_AUTH_SECRET` (reprise du site par `fromService`) : absente ou vide, la tâche refuse de démarrer, nomme la variable dans son journal et sort en erreur (code 1), sans rien envoyer ni effacer ;
 - site : `plan: 0.5c-512mb` (7 $/mois, ne s'endort plus) ; base : `plan: 0.1c-256mb` (6 $/mois, sauvegardée, sans expiration) ;
-- migrations et jeu de démonstration déplacés dans `preDeployCommand`, lancés **sans pnpm** (celui de Render y est refusé ; commande exacte dans la fiche 021-z) ;
+- migrations et jeu de démonstration déplacés dans `preDeployCommand`, lancés **sans pnpm** (celui de Render y est refusé ; commande exacte dans la fiche 021-z, avec `NODE_ENV` vidée pour le seul jeu de démonstration, qui refuse sinon de se charger ; **à ne jamais reprendre en production**) ;
 - ajout de la tâche planifiée des rappels (`apps/jobs`, toutes les 5 minutes, ≈ 0,00016 $ la minute de calcul, 1 $/mois minimum) : bloc en commentaire `rendo-recette-jobs` de `render.yaml`, écrit au ticket 021-c, à activer (retirer les « # ») ; il lance `node scripts/run-job.mjs scheduled` avec `DATABASE_URL`, `BETTER_AUTH_SECRET` (celle du site), `WHATSAPP_MODE=fake` (messages écrits dans le journal de la tâche, numéro masqué : « [WhatsApp factice] modèle … ») et les deux clés de Meta à saisir au ticket 021-z ;
 - **purge quotidienne** des liens personnels expirés (ticket 021-b) et des compteurs de limitation de débit (ticket 008) : pas de tâche planifiée à part (décision de l'architecte du 2026-12-16) ; la tâche unique (ticket 021-c, bloc `rendo-recette-jobs`) lance aussi `daily-purge` à chaque passage de l'heure de 03:00 GMT, sans dépense de plus. En local : `pnpm --filter @rdv/jobs job:scheduled` (un passage), `job:reminders` (envoi seul), `job:purge` (purge seule) ;
 - **la migration `lastAttemptAt`** (ticket 021-c) est appliquée par `db:deploy` comme les autres ;
-- **la base gratuite ne devient pas payante d'elle-même** : soit on la passe en payant depuis son écran avant son expiration (bouton *Upgrade*), soit on en recrée une payante. À trancher dans ce ticket.
+- **la base existante change d'offre, on ne la recrée pas** (tranché le 2026-12-24) : `plan: 0.1c-256mb` sur `rendo-recette-db`, appliqué par le *Manual sync*. Render permet ce passage avant l'expiration (30 jours après la création) et pendant les 14 jours de grâce (https://render.com/docs/free, lu le 2026-12-24). La page ne dit pas noir sur blanc que les données sont gardées, ni que le passage marche par le Blueprint **[non vérifié]** : s'il est refusé, le faire depuis l'écran de la base (*Upgrade*), puis resynchroniser. **Base déjà supprimée** : en recréer une payante, avec `diskSizeGB` écrit dans le fichier ; les données d'essai sont perdues.
 
 **Coût** (prix du 2026-12-24) : 7 $ + 6 $ + 1 $ = **14 $ par mois**, plus le disque de la base à 0,30 $ le Go : la base existante garde le sien (1 Go en gratuit) ; **recréée sans `diskSizeGB`, elle en prendrait 15 (4,50 $)**, et un disque ne se réduit jamais. La production s'y ajoute (15,50 $).
 
@@ -594,6 +594,8 @@ Render > **New > Blueprint** > le dépôt > *Branch* `main`, *Blueprint Path* `r
 | `PRIVACY_CONTROLLER_NAME`, `CONTACT_EMAIL` | tes informations publiques |
 | `CNDP_RECEIPT` | quand tu l'as |
 | `ANDROID_CERT_SHA256` | 4.9 |
+
+**`CNDP_RECEIPT` et `ANDROID_CERT_SHA256` peuvent manquer ce jour-là** : laisse-les vides, le site l'accepte. Que l'écran de Render l'accepte aussi n'est pas documenté **[non vérifié]**. S'il refuse, saisis un tiret (`-`) dans ces deux champs seulement : le site l'écarte (ligne du récépissé masquée, appli Android pas encore reconnue, avertissement au journal). Après la création, supprime ces deux réglages dans *Environment*, ou remplace-les par la vraie valeur. Jamais de tiret dans les autres champs.
 
 Contrôle les trois lignes et les prix, puis **Deploy Blueprint** : **la dépense commence ici**, même si la construction du site échoue ensuite. Dans ce cas, le journal nomme les réglages à corriger dans *Environment*.
 
@@ -1032,6 +1034,5 @@ Le **service worker** est un petit programme que le site installe dans le naviga
 8. Publier sur le Play Store (ticket 026) : textes, questionnaires et pas-à-pas dans [`docs/play-store/`](play-store/pas-a-pas.md).
 
 ## Points à trancher
-- Passage de la recette en payant (avant l'étape 5) : passer la base gratuite en payant avant son expiration, ou en recréer une payante (voir « Passer la recette en payant »).
 - **Conditions d'utilisation** (décision du porteur) : le site n'a pas cette page. Les documentations de Meta et de Google se contredisent sur son caractère obligatoire (sources dans la fiche 028-c, « Décisions ») ; Google Play ne la demande pas dans la page lue. Proposition : une page courte, par un ticket (texte du PO), avant le 021-z si possible, au plus tard avant la production.
 - **Boîte `contact@rendo.ma`** : à ouvrir avant de poser cette adresse dans `CONTACT_EMAIL`.

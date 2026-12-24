@@ -1,6 +1,6 @@
 # Ticket 028-c — Pas-à-pas des comptes, dans l'ordre
 
-- **Statut** : à corriger
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 028
@@ -69,7 +69,14 @@ Aucune nouvelle. Déjà posées au tri du 2026-12-24, avec « oui » par défaut
      - Seul l'écran de chaque console tranchera. Recommandation : une page courte, prête avant le 021-z, car le mode Live peut être nécessaire pour recevoir « Je confirme ». **Décision du porteur** ; pas de fiche créée.
   4. **Liens des messages en recette : relier `rendo.ma` à `rendo-recette`**, du 021-z jusqu'à la bascule du 028. L'adresse est écrite dans les modèles : l'autre voie serait de déposer des modèles propres à la recette, donc de ne pas essayer les vrais. `SITE_URL` et `BETTER_AUTH_URL` restent absents en recette : la garde n'est pas concernée, et seuls les liens des messages passent par le domaine. À la bascule, retirer le domaine de la recette **avant** de l'ajouter au site `rendo`. Non essayé ; Render ne documente pas ce déplacement.
   5. **Bloc `rendo-recette-jobs`, commentaires de `render.yaml` et message de `job-environment.ts` : au 021-z**, dont la fiche est complétée (« Préparer la recette »). La double saisie des clés WhatsApp est gardée : rien n'est changé avant un essai.
-  6. **Marqueur de production : un second contrôle, oui.** Sans `SEARCH_INDEXING=1`, le site refuse de se construire et de démarrer si `SITE_URL` ou `BETTER_AUTH_URL` désigne le domaine du produit (avec ou sans `www`), ou si Render sert la branche `main` (`RENDER=true` et `RENDER_GIT_BRANCH=main`). La tâche planifiée applique la seconde règle. L'erreur nomme seulement le réglage manquant. **Compatible avec le point 4** : la recette suit `develop` et n'a aucun des deux réglages d'adresse ; le domaine qui lui est relié n'entre pas dans le contrôle. Poste, CI et tests ne changent pas. Code dans une fiche `BUG` à part, à fusionner avant le 028.
+  6. **Marqueur de production : un second contrôle, oui.** Sans `SEARCH_INDEXING=1`, le site refuse de se construire et de démarrer si `SITE_URL` ou `BETTER_AUTH_URL` désigne le domaine du produit (avec ou sans `www`), ou si Render sert la branche `main` (`RENDER=true` et `RENDER_GIT_BRANCH=main`). La tâche planifiée applique la seconde règle. L'erreur nomme seulement le réglage manquant. **Compatible avec le point 4** : la recette suit `develop` et n'a aucun des deux réglages d'adresse ; le domaine qui lui est relié n'entre pas dans le contrôle. Poste, CI et tests ne changent pas. Code dans la fiche **BUG-042** (branche `fix/BUG-040-durcissement-entrees-serveur`), à fusionner avant le 028.
+- 2026-12-24, architecte, réponses à la passe « revue + QA » :
+  1. **Jeu de démonstration de la recette : `NODE_ENV` vidée pour cette seule commande** (021-z corrigé). La QA a raison : la commande écrite avant aurait été refusée si `NODE_ENV` vaut `production`, valeur que Render pose hors construction.
+     - *Comparaison avec aujourd'hui* : le jeu tourne dans `buildCommand`, où `NODE_ENV` n'existe pas ; seul `DEMO_DATA=allowed` l'autorise. La nouvelle commande garde exactement cette protection, ni plus ni moins.
+     - *Production* : `render.production.yaml` ne lance pas le jeu et ne pose pas `DEMO_DATA` (un test l'impose) ; la garde du 028-a refuse `DEMO_DATA` en production. Restait un cas : lancer cette commande à la main sur le service de production après y avoir posé `DEMO_DATA`. Le 021-z ajoute donc deux refus dans `seed.ts` : `SEARCH_INDEXING=1` et branche `main`. **Limite** : depuis un poste, avec l'adresse de la base de production dans `DATABASE_URL`, rien ne l'empêche, comme aujourd'hui.
+     - *Écarté* : le laisser dans `buildCommand`, car il passerait avant les migrations et échouerait dès qu'il utilise une nouvelle colonne ; ne plus le recharger, car ses évolutions n'arriveraient plus en recette.
+  2. **Base de la recette : on change l'offre de la base existante**, sans la recréer. Recréation seulement si elle a été supprimée (30 jours, puis 14 jours de grâce). `docs/deploiement.md` accordé.
+  3. **Réglages laissés vides à la création du Blueprint : non vérifié.** Ni la [référence du Blueprint](https://render.com/docs/blueprint-spec) (lue le 2026-12-24) ni une recherche ne le disent. Marche à suivre en cas de refus : `docs/deploiement.md`, 4.6.
 - 2026-12-24, architecte (retouche validée par le chef de projet) : CA5 bis ajouté, Google signant une nouvelle appli avec trois clés (relevé du 026-a, à revérifier le jour du ticket). Dans l'ordre de production, `ANDROID_CERT_SHA256` se pose avec l'empreinte du porteur et celles de Google déjà obtenues au test interne ; le test fermé (026) vient après la mise en production.
 - 2026-12-24, architecte : reprend le CA4 du 028, le CA4 du 012 et le CA1 du 021-z (partie écrite). La vérification faite « le jour du ticket » est à relire si les comptes s'ouvrent plusieurs semaines plus tard.
 
@@ -114,7 +121,15 @@ RESEND_API_KEY=
 
 ## Revue + QA (24/12/2026)
 
-**Verdict : à corriger.** Un point important, à trancher par l'architecte ; le reste du pas-à-pas est tenable et conforme au dépôt.
+**Verdict : vert**, au second passage du 24/12/2026. Le premier demandait des corrections ; l'architecte a répondu à chaque point (« Décisions »).
+
+### Second passage
+- **Jeu de démonstration** : ✅ `NODE_ENV= node scripts/seed.mjs` essayée sur le poste avec `RENDER=true` et une base injoignable, le terminal ayant `NODE_ENV=production`. Avec `DEMO_DATA=allowed`, la garde laisse passer (l'échec vient ensuite de la connexion à la base) ; sans, refus. Sans vider `NODE_ENV` : refus, donc la remarque du premier passage était juste.
+- **Production** : ✅ `render.production.yaml` ne lance pas le jeu et ne pose pas `DEMO_DATA` ; `tests/render-production-blueprint.test.ts` l'impose, et la garde du 028-a refuse `DEMO_DATA`. Le code actuel laisse encore passer la commande avec `DEMO_DATA=allowed`, `SEARCH_INDEXING=1` et la branche `main` (essayé) : les deux refus demandés au 021-z sont donc **nécessaires**, dans la même PR que la commande.
+- **Base de la recette** : ✅ « Points à trancher », « Passer la recette en payant » et 021-z disent la même chose.
+- **Tiret provisoire** : ✅ par lecture. `CNDP_RECEIPT` doit commencer par une lettre ou un chiffre : `-` est écarté, ligne masquée. `ANDROID_CERT_SHA256` : `-` n'est pas une empreinte, `assetlinks.json` répond 404. Aucun des deux ne bloque la construction ni le démarrage ; un avertissement au journal.
+- **Marqueur de production** : suivi par le BUG-042, hors de ce ticket.
+- Correction de la QA : dans la fiche 021-z, le paragraphe `seed.ts` coupait la liste de `render.yaml` ; déplacé après.
 
 ### Suite complète
 Sans objet : documentation seule, aucun test ni build lancé.
@@ -127,7 +142,7 @@ Sans objet : documentation seule, aucun test ni build lancé.
 - CA5 bis : ✅ quatre empreintes partout, renvoi à la partie 3 de `docs/play-store/pas-a-pas.md`.
 - CA6 : ✅ ni secret, ni chemin du poste, ni donnée personnelle.
 
-### Remarques
+### Remarques du premier passage (toutes traitées, sauf la dernière, laissée au 021-z)
 Bloquant :
 - (aucun)
 
@@ -152,7 +167,7 @@ Sans objet.
 ### Non vérifié
 - Aucune étape faite sur un vrai compte ; pages de Meta, Google, LiveKit et Resend non relues par la QA.
 - `hello_world` réservé aux numéros de test : pas trouvé dans les pages de Meta consultées.
-- Valeur de `NODE_ENV` pendant `preDeployCommand` : non documentée, non essayée.
+- Valeur de `NODE_ENV` pendant `preDeployCommand` : non documentée. La commande retenue convient dans les deux cas ; non essayée chez Render.
 
 ## Recette PO (JJ/MM/AAAA)
 

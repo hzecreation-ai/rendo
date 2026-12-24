@@ -32,14 +32,18 @@ Ordre : *Auto Sync* du Blueprint sur *No* → branche `develop` → comparer (`d
 
 **`render.yaml`**
 - Site `plan: 0.5c-512mb`, base `plan: 0.1c-256mb`, tâche décommentée en `plan: 0.5c-512mb` (au lieu de `starter`).
-- `buildCommand` du site : installer et construire seulement. `preDeployCommand: cd packages/db && node_modules/.bin/prisma migrate deploy && node scripts/seed.mjs`. Pas `pnpm db:deploy`, écrit aujourd'hui dans l'en-tête : le pnpm de Render y est refusé (voir `render.production.yaml`). Le jeu de démonstration **reste rechargé en recette** : il ne crée aucun rappel, donc aucun envoi réel. **À trancher avant la PR (QA du 028-c)** : `runSeed` refuse `NODE_ENV=production`, que Render pose hors construction ; cette commande risque donc d'échouer et de bloquer chaque déploiement.
+- `buildCommand` du site : installer et construire seulement. `preDeployCommand: cd packages/db && node_modules/.bin/prisma migrate deploy && NODE_ENV= node scripts/seed.mjs`. Pas `pnpm db:deploy`, écrit aujourd'hui dans l'en-tête : le pnpm de Render y est refusé (voir `render.production.yaml`). Le jeu de démonstration **reste rechargé en recette** : il ne crée aucun rappel, donc aucun envoi réel.
+- **`NODE_ENV=` (vide), pour la seule commande du jeu** (architecte, 2026-12-24) : `runSeed` refuse `NODE_ENV=production`, que Render pose hors construction. La vider remet le jeu dans les conditions d'aujourd'hui, où il tourne pendant la construction, sans `NODE_ENV`. Ne jamais la vider pour tout le service. Raisons et protections : fiche 028-c, « Décisions ». Non essayé chez Render : si la commande échoue, le déploiement s'arrête et l'ancienne version reste en ligne.
 - Tâche : ajouter `autoDeployTrigger: commit` et le même `buildFilter` que le site ; `VIDEO_VISIBLE` à `"false"`, passé à `"true"` au 022-z ; `WHATSAPP_MODE` à `fake`, passé à `real` par la seconde PR de ce ticket.
 - Commentaires périmés à reprendre : en-tête (offre gratuite, étape 4, `preDeployCommand`) et bloc de la tâche (« EN ATTENTE »).
+
+**`packages/db/src/seed.ts`**, dans la même PR, car la commande ci-dessus passe outre le premier refus : `assertDemoDataAllowed` refuse aussi, même avec `DEMO_DATA=allowed`, si `SEARCH_INDEXING` vaut `1` ou si `RENDER_GIT_BRANCH` vaut `main`. Le refus de `NODE_ENV=production` reste. Commentaire de la fonction à reprendre.
 
 **`apps/jobs`** : l'erreur `MissingEnvironmentVariableError` (`job-environment.ts`) cite `render.yaml` et `rendo-recette-jobs`, même en production. Texte neutre à la place : « … manque ou est vide : la tâche ne démarre pas (BUG-022 ; à régler sur la tâche planifiée, voir docs/deploiement.md). » Même correction dans les commentaires d'`erase-deleted-accounts.ts` et de `scheduled-pass.ts`.
 
 **Tests**
 - `tests/render-blueprint.test.ts` : offres payantes, trois services à Francfort, `preDeployCommand` exacte, plus de migration dans `buildCommand`, `BETTER_AUTH_SECRET` de la tâche repris du site, `WHATSAPP_MODE` et `VIDEO_VISIBLE` admis en clair. Le test actuel compte une valeur par nom de réglage : l'adapter, car `COREPACK_ENABLE_DOWNLOAD_PROMPT` figure sur les deux services.
+- `seed.test.ts` : `NODE_ENV` vide, chez Render, avec `DEMO_DATA=allowed` : chargé sur `develop`, refusé avec `SEARCH_INDEXING=1`, refusé sur `main` ; `DEMO_DATA` absent : refusé.
 - `job-environment.test.ts` : le message ne nomme plus un service de la recette.
 
 **Domaine** : `rendo.ma` et `www` reliés à `rendo-recette` avant le dépôt des modèles, sans poser `SITE_URL` ni `BETTER_AUTH_URL` (`docs/deploiement.md`, chapitre 2.0).
