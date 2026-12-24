@@ -1,6 +1,6 @@
 # Ticket 029-c — Mesure de performance reproductible
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #127
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 029
@@ -146,3 +146,5 @@ Rapports d'erreurs de Lighthouse : ✅ vérifié dans son code, l'envoi n'est br
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+
+PR #127. Aucun changement visible : pas de captures à valider.
