@@ -1,6 +1,6 @@
 # Ticket 028-b — Plan Render de production dans un fichier à part
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #133
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 028
@@ -133,3 +133,5 @@ Six modifications temporaires, une par une ; chacune fait échouer `render-produ
 ## Recette PO (JJ/MM/AAAA)
 
 ## PR
+
+PR #133. Aucune capture (aucun écran).
