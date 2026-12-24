@@ -1,6 +1,6 @@
 # Ticket 027-x — Proposer le compte client après la réservation (code, caché)
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #132
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
@@ -46,7 +46,7 @@ Tout le code qui rend le compte client accessible est écrit derrière `CLIENT_A
 - [x] CA8 : lignes « compte client » ajoutées sous `isClientAccountVisible()` : `data.client.accountLinks`, `retention.clientAccount`, `rights.client.account`, `cookies.7`, `accountDeletion.clients.account` et `.accountEffect` ; textes de `recipients.meta.data`, `recipients.resend.data` remplacés par une variante (nommée comme `google.dataWithClientAccount`). Les clés du 027-g (`data.client.account`, `google.dataWithClientAccount`) ne changent pas. *Pour `recipients.meta.data`, condition et texte : voir CA12.*
 - [x] CA9 : le nouveau texte de `privacy.section.retention.4` s'affiche **sous la même condition** (décision du PO du 2026-12-23), donc dans une variante nommée comme les autres ; interrupteur éteint, le texte actuel reste. `privacy.updatedOnWithClientAccount` prend la date de fusion, `fr` et `ar`. *Condition élargie par le CA12.*
 - [x] CA10 : C3 dans les trois thèmes, `fr` et `ar`, 320 px et police à 200 % : rien de coupé ; axe sans violation critique ou sérieuse.
-- [ ] CA11 : `pnpm check` et `pnpm test:e2e` verts ; captures validées par le porteur.
+- [x] CA11 : `pnpm check` et `pnpm test:e2e` verts ; captures validées par le porteur.
 - [x] CA12 (ajouté le 2026-12-24 ; écarts E1, E2 et E6 du 026-a) : page « Confidentialité », `fr` et `ar`, d'après le second tableau de « Textes exacts » :
   - **toujours affichés, interrupteurs éteints compris** : `recipients.livekit.data`, `data.client.1`, `data.client.5`, `data.pro.3`, `data.pro.required` (sous la liste « Si vous êtes professionnel », comme `data.client.required`) et `recipients.meta.data` sans les codes ;
   - **variantes « codes » de `recipients.meta.data` et de `retention.4`** : dès que `CLIENT_ACCOUNT_VISIBLE` **ou** `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé. Leur nom de clé ne parle donc pas du compte client. Les autres lignes des CA8 et CA9 gardent la seule condition `CLIENT_ACCOUNT_VISIBLE` ;
@@ -259,3 +259,5 @@ Non vu : C4 avec le lien à 320 px et à 200 %, ni dans les thèmes B et C (aucu
 Hors ticket, sans blocage : à 320 px, le numéro de la phrase des rappels de C3 se coupe en deux lignes ; cette phrase n'est pas dans le périmètre du ticket.
 
 ## PR
+
+PR #132. Le 2026-12-24, le porteur a validé la planche des écrans (« oui je valide les deux »), puis la page « Confidentialité » corrigée (« oui je valide la page Confidentialité »). La suite e2e complète est celle de la CI de la PR.
