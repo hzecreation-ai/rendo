@@ -33,12 +33,12 @@ Reprendre la règle de l'écran du code (`apps/web/src/auth-code/whatsapp-code-f
 Aucun texte à changer.
 
 ## Critères d'acceptation
-- [ ] CA1 : à police normale, `fr` et `ar`, à 320 px, 360 px et 1280 px, le numéro tient sur une seule ligne, pour `remindersInfo` et `remindersInfoHourOnly`.
-- [ ] CA2 : même résultat avec un numéro étranger (« +33 6 45 12 98 70 »).
-- [ ] CA3 : le point final n'est jamais seul au début d'une ligne.
-- [ ] CA4 : à 200 %, à 320 px, aucun débordement ni défilement horizontal. Le numéro peut se couper seulement s'il est plus large que la ligne.
-- [ ] CA5 : le numéro se lit de gauche à droite en arabe ; textes et contenu lu par un lecteur d'écran inchangés.
-- [ ] CA6 : `pnpm check` et `pnpm test:e2e` verts ; captures avant/après (`fr` à 320 px, `ar` à 320 px et sur ordinateur) validées par le porteur.
+- [x] CA1 : à police normale, `fr` et `ar`, à 320 px, 360 px et 1280 px, le numéro tient sur une seule ligne, pour `remindersInfo` et `remindersInfoHourOnly`.
+- [x] CA2 : même résultat avec un numéro étranger (« +33 6 45 12 98 70 »).
+- [x] CA3 : le point final n'est jamais seul au début d'une ligne.
+- [x] CA4 : à 200 %, à 320 px, aucun débordement ni défilement horizontal. Le numéro peut se couper seulement s'il est plus large que la ligne.
+- [x] CA5 : le numéro se lit de gauche à droite en arabe ; textes et contenu lu par un lecteur d'écran inchangés.
+- [ ] CA6 : `pnpm check` et `pnpm test:e2e` verts ; captures avant/après (`fr` à 320 px, `ar` à 320 px et sur ordinateur) validées par le porteur. Captures validées par le porteur le 24/12/2026 (« Oui, je valide »). Suite complète : CI de la PR #139.
 
 Test à écrire d'abord et à voir échouer : CA1 en arabe à 1280 px et en français à 320 px, avec un numéro fixe, en comptant les lignes occupées par le numéro (`getClientRects` sur son texte), après `document.fonts.ready`.
 
