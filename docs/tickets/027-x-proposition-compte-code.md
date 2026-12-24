@@ -1,6 +1,6 @@
 # Ticket 027-x — Proposer le compte client après la réservation (code, caché)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
