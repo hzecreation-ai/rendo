@@ -2064,7 +2064,7 @@ Contre-épreuves de la revue (chaque interrupteur éteint seul, heure et langue 
 
 ### 7.76 Contrôle axe de tous les écrans (ticket 029-b) — accessibilité « courant » ; architecture, partie 11 ; ADR 007
 
-**Méthode.** L'inventaire est relevé à l'exécution, pas à la lecture : l'aide `blockingAxeViolations` a été modifiée le temps d'un lancement pour noter chaque analyse (spec, adresse, thème, langue, largeur, titre, messages, champs en erreur). Résultat sous Chromium, téléphone et ordinateur : 996 analyses dans 43 specs, puis 100 dans `axe-tous-les-ecrans.spec.ts`. Les mêmes specs tournent aussi sous WebKit en CI, sauf la nouvelle et la visio.
+**Méthode.** L'inventaire est relevé à l'exécution, pas à la lecture : l'aide `blockingAxeViolations` a été modifiée le temps d'un lancement pour noter chaque analyse (spec, adresse, thème, langue, largeur, titre, messages, champs en erreur). Résultat sous Chromium, téléphone et ordinateur : 996 analyses dans 43 specs, puis 100 dans `axe-tous-les-ecrans.spec.ts`. Les mêmes specs tournent aussi sous WebKit en CI, sauf la nouvelle, la visio et l'essai axe de `reserver-sans-compte` (C2 n'est donc analysé que sous Chromium).
 
 **Lecture du tableau.** A « Argile », B « Nuit et safran », C « Encre », P identité du produit. « 3 × fr/ar » : les trois thèmes, chacun en `fr` et en `ar`. Téléphone et ordinateur partout, sauf mention. **En gras** : ajouté par ce ticket.
 
@@ -2125,6 +2125,7 @@ Contre-épreuves de la revue (chaque interrupteur éteint seul, heure et langue 
 
 **Cases laissées volontairement**
 - C1 à C7, P1 à P11 : tout état n'est pas croisé avec chaque thème, langue et format (la fiche ne le demande pas). Les composants communs (boutons, champs, encadrés d'erreur, de réussite et d'information) le sont, sur la page d'exemple : `themes`, trois thèmes et identité du produit, `fr` et `ar`.
+- Message « n'a pas pu s'afficher » de C7 et de P4 à P8 : il demande une panne de la base. C'est l'encadré d'erreur commun, contrôlé sur la page d'exemple et, dans C1, par la nouvelle spec.
 - C5 en salle, thème B : les couleurs de la salle ne dépendent pas du thème.
 - WebKit pour la nouvelle spec : axe lit le même HTML et les mêmes couleurs ; les specs existantes y tournent déjà.
 
