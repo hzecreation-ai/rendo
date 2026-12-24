@@ -86,7 +86,7 @@ Tous fixés par le PO ; les copier depuis la fiche qui fait foi, espaces inséca
 - **« Confidentialité » et `/suppression-compte`** : tableau de la fiche 027-c, « Recette PO (19/12/2026) », section 4, avec deux changements plus récents : ne pas reprendre `data.client.account` (texte du 027-g déjà en place) ; la ligne du cookie est `cookies.7`, pas `cookies.6`.
 - **`privacy.section.retention.4`** : fiche 027-z, décision du PO du 2026-12-19 (recette du 027-f).
 
-Aucun texte à fixer par le PO.
+Aucun texte à fixer par le PO (vérifié par lui le 2026-12-24).
 
 ## Hors périmètre
 - Allumer l'interrupteur, modèle Meta, essai réel, relecture arabe native (027-z).
@@ -97,7 +97,12 @@ Aucune.
 
 ## Décisions
 - 2026-12-24, architecte : ticket tiré du 027-z (ses décisions du 2026-12-19 et du 2026-12-23 sont reprises ci-dessus).
-- 2026-12-24, architecte : cas non prévu par la maquette, client connecté dont le compte **n'a pas de numéro prouvé** (entré par e-mail ou Google) : `otherNumber` serait faux, puisque ajouter ce numéro ferait apparaître le rendez-vous. On n'affiche ni encadré ni ligne. À confirmer par le PO à la recette sur dossier.
+- 2026-12-24, architecte : cas non prévu par la maquette, client connecté dont le compte **n'a pas de numéro prouvé** (entré par e-mail ou Google) : `otherNumber` serait faux, puisque ajouter ce numéro ferait apparaître le rendez-vous. On n'affiche ni encadré ni ligne.
+- 2026-12-24, PO : **confirmé, rien d'affiché sur C3** pour un client connecté sans numéro prouvé. « Mes rendez-vous » (C7) lui explique déjà la situation et lui donne l'action : « Vos rendez-vous sont liés au numéro donné en réservant. Ajoutez-le pour les voir ici. » (`clientAppointments.noPhone.*`). Il y arrive par les liens de C1 et de C4 (CA7). La même règle vaut pour un professionnel connecté sans numéro prouvé, par exemple quand il essaie son propre lien. Aucun texte nouveau.
+- 2026-12-24, PO : textes vérifiés dans les fiches citées, tous présents en `fr` et `ar` (027-z : huit clés et `retention.4` ; 027-c, section 4). Trois précisions de lecture :
+  1. la fiche 027-z écrit `privacy.retention.4` : la clé réelle est `privacy.section.retention.4` ;
+  2. client connecté avec un autre numéro : la ligne `booking.done.otherNumber` s'affiche (tableau du 027-z, S-070, maquette validée) ; le « autre numéro → rien » de la décision de l'architecte du 2026-12-19 est dépassé ;
+  3. `privacy.section.data.client.account` et `recipients.google.dataWithClientAccount` existent déjà dans `privacy.json` : ne pas les réécrire.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
