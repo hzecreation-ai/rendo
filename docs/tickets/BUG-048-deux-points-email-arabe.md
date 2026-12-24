@@ -35,7 +35,7 @@ Plan : `docs/tests.md`, partie 7.82. Vus échouer avant la correction : 4 tests 
 - Mise en forme, lint, types : verts. `@rdv/i18n` 239, `@rdv/integrations` 244, `@rdv/web` 1541 : tous réussis.
 - e2e `pro-connexion`, `ajouter-adresse`, `compte-client-email`, `connexion-whatsapp-pro`, `suivi-envoi-et-code-email`, `notifications` : 501 réussis, 15 sautés, 4 échecs, tous le nouveau test. L'aide de mesure ne reconnaissait pas un signe placé après un caractère invisible ; aide corrigée (`support/text-direction.ts`), puis ce test et ceux du BUG-034 : 32 sur 32.
 
-Suite complète en CI ; capture à valider par le porteur. **Non vérifié dans une vraie messagerie.**
+Suite complète en CI ; capture validée par le porteur le 2026-12-24. **Non vérifié dans une vraie messagerie.**
 
 ## Comment tester
 - Test ciblé : `pnpm --filter @rdv/web test login-code-email` ; `pnpm --filter @rdv/web build:e2e`, puis, depuis `e2e/`, `pnpm exec playwright test pro-connexion -g "BUG-048"`.
@@ -47,4 +47,28 @@ Suite complète en CI ; capture à valider par le porteur. **Non vérifié dans 
 - `e2e/tests/pro-connexion.spec.ts`, `e2e/tests/helpers/pro-login.ts`, `e2e/tests/support/text-direction.ts`
 - `docs/tests.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Dans les deux e-mails en arabe, les deux-points suivent « Rendo » et le code finit la ligne. Reste la suite complète en CI.
+
+**Planche validée par le porteur le 2026-12-24** (« Oui, je valide tout »). La revue n'a rien corrigé dans le code : les e-mails sont ceux qu'il a vus.
+
+### Tests
+- Mise en forme, lint, types : verts. `@rdv/i18n` 239, `@rdv/integrations` 244, `@rdv/web` 1541 : tous réussis.
+- e2e, toute la série liée après la dernière correction (`pro-connexion`, `ponctuation-arabe`, `ajouter-adresse`, `compte-client-email`, `connexion-whatsapp-pro`, `suivi-envoi-et-code-email`, `notifications`, `reserver-sans-compte`) : 654 réussis, 54 sautés, aucun échec. Un premier passage, coupé par une limite de temps de la revue, ne compte pas.
+
+### Vérifications
+- **Les deux e-mails, texte et HTML** : U+2068 et U+2069 présents une fois chacun, autour de « Rendo ». Affichés en arabe dans Chromium et WebKit, à 16 et 32 px : deux-points à gauche du nom, code à leur gauche. Isolants retirés : le défaut revient partout.
+- **Objet et code** : aucun caractère invisible dans l'objet ; code entre une espace ordinaire et la fin de la ligne.
+- **Français** : corps des deux e-mails identique au caractère près au fichier de traduction, noms remplacés. En arabe, identique une fois les deux isolants retirés.
+- **Notifications** : `isolateNameInText` rend la même chose que le code retiré ; leurs tests passent sans avoir été modifiés.
+
+### Revue de code
+Bloquant, important, mineur : aucun.
+
+### Contre-épreuve
+Isolation retirée des e-mails et ancienne règle du BUG-034 remise : 4 tests unitaires échouent, et 16 tests e2e sur 16 (BUG-048 et BUG-034 en arabe, Chromium et WebKit). L'aide `text-direction.ts` modifiée détecte donc toujours les deux défauts. Annulée, site reconstruit.
+
+### Non vérifié
+- Vraie messagerie : certaines peuvent ignorer ces caractères ou les afficher autrement ; à regarder au ticket 012.
+- Appareil réel, lecteur d'écran.

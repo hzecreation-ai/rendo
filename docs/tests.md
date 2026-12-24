@@ -1963,6 +1963,8 @@ Commandes : `pnpm --filter @rdv/i18n test text-isolation push-messages` ; `pnpm 
 | B048-03 | e-mail de connexion reçu, mis en HTML | deux-points à gauche de « Rendo », sur sa ligne ; code à gauche du nom | `pro-connexion.spec.ts`, 4 projets (rouge avant correction) |
 | B048-04 | fonction commune aux notifications et aux e-mails | arabe isolé, français tel quel ; texte des notifications inchangé | `text-isolation.test.ts`, `push-messages.test.ts` |
 
+Contre-épreuve (revue + QA) : isolation retirée → B048-01 et B048-03 échouent, Chromium et WebKit.
+
 Non couvert : vraies messageries (ticket 012).
 
 ### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
