@@ -1,6 +1,6 @@
 # BUG-051 — Des tests d'intégration des limites de débit dépendent de l'heure réelle
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #146
 - **Gravité** : cosmétique (test seulement, l'appli n'est pas en cause)
 - **Trouvé le** : 24/12/2026, par la revue + QA du BUG-046
 - **Tickets liés** : BUG-046

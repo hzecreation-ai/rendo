@@ -1,6 +1,6 @@
 # BUG-049 — Le test « mise à jour toutes les 30 s » de l'agenda échoue quand la page est lente
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #146
 - **Gravité** : cosmétique (test seulement, l'appli n'est pas en cause)
 - **Trouvé le** : 24/12/2026, par la QA du ticket 058 (PR 2)
 - **Tickets liés** : aucun
