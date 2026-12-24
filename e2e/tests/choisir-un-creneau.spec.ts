@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { bookAppointment, createBookableProfessional, type TestRange } from "./helpers/database";
-import { blockingAxeViolations, layoutProblems } from "./support/page-checks";
+import { blockingAxeViolations, enlargeText, layoutProblems } from "./support/page-checks";
 
 // Ticket 014 : écran C1 « Choisir un créneau » (page du lien `/{slug}`), maquette `c1-choisir-un-creneau.md`.
 // Les professionnels sont créés par les tests (plages connues) ; les trois de démonstration servent aux thèmes.
@@ -690,7 +690,7 @@ test.describe("trois thèmes (CA6, CA9, CA12)", () => {
         await useLocale(context, baseURL, locale);
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto(`/${demo.slug}`);
-        await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        await enlargeText(page);
         await page.evaluate(() => document.fonts.ready);
         expect(await layoutProblems(page, "#c1-days")).toEqual([]);
         // La bande défile de côté ; la page, non.

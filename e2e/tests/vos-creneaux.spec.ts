@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { createProfessionalProfile, type ProfessionalTheme, runSql } from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
+import { enlargeText } from "./support/page-checks";
 
 // Ticket 010 : écran P3 « Vos créneaux » (durée, propositions, semaine, visio ou sur place), fr et ar, trois thèmes.
 
@@ -659,7 +660,7 @@ test.describe("P3 dans les trois thèmes (axe, petit écran)", () => {
       await page.context().clearCookies();
       await page.setViewportSize({ width: 320, height: 640 });
       await openSlots(page, { theme: "NIGHT_SAFFRON", locale, baseURL });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       await page.getByRole("checkbox").first().check();
       await page
         .getByRole("button", { name: locale === "fr" ? "Ajouter une plage" : "إضافة فترة" })
@@ -692,7 +693,7 @@ test.describe("P3 dans les trois thèmes (axe, petit écran)", () => {
         await page.context().clearCookies();
         await page.setViewportSize({ width: 320, height: 640 });
         await openSlots(page, { theme: stored, locale, baseURL });
-        await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        await enlargeText(page);
         // Mercredi : deux plages qui se chevauchent ; dimanche : une fin avant le début.
         const add = (weekday: string) =>
           page

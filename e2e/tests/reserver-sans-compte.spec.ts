@@ -9,7 +9,7 @@ import {
   type TestRange,
 } from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
-import { blockingAxeViolations, layoutProblems } from "./support/page-checks";
+import { blockingAxeViolations, enlargeText, layoutProblems } from "./support/page-checks";
 
 // Ticket 015 : le client réserve sans compte (écrans C2 « Vos coordonnées » et C3 « Rendez-vous réservé »),
 // maquettes `c2-vos-coordonnees.md` et `c3-rendez-vous-reserve.md`. Professionnels créés par les tests.
@@ -731,7 +731,7 @@ test.describe("trois thèmes, police agrandie, petit écran (CA10, CA12)", () =>
           ).toBe(true);
         }
         // Police à 200 % : rien de coupé ni de superposé ; le champ défile si le numéro ne tient plus.
-        await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        await enlargeText(page);
         await page.evaluate(() => document.fonts.ready);
         // L'écran ne fait plus 30 em de haut : la barre de « Réserver » cesse d'être fixée en bas, mais seulement
         // après le rendu qui suit le changement de taille. Mesurer avant, c'est mesurer la barre encore fixée.
@@ -741,7 +741,7 @@ test.describe("trois thèmes, police agrandie, petit écran (CA10, CA12)", () =>
         await ui.name(page, locale).fill("Salma Bennani سلمى بناني");
         await ui.submit(page, locale).click();
         await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
-        await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        await enlargeText(page);
         await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", dataTheme);
         expect(await layoutProblems(page)).toEqual([]);
         // « Terminé » atteignable : en faisant défiler, il apparaît en entier.
