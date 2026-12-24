@@ -1703,10 +1703,10 @@ Mesure commune : `phoneFieldProblemsAtAllSizes` (`support/page-checks.ts`). La l
 | B033-02 | C2, C6, C7 à 200 % (CA3) | « +212 6 12 34 56 78 » et « +33 6 12 34 56 78 » en entier, texte de 22 à 32 px, valeur inchangée | e2e fr/ar, 4 projets ; C2 en « Argile » et « Nuit et safran » (rouge avant correction) |
 | B033-03 | les six écrans, police normale (CA4) | « +212 » sur la ligne avec son trait, marges de 14 px, champ de 52 px, texte de 16 px | mêmes tests (déjà vrai avant correction) |
 | B033-04 | mise en page à 200 % (CA5, CA6) | ni chevauchement ni défilement horizontal, ligne de saisie d'au moins 48 px, axe | mêmes tests, `layoutProblems`, `blockingAxeViolations` |
-| B033-06 | les six écrans à 200 %, police plus large que celle de la page (échec de la CI, PR #131) | Verdana ou DejaVu Sans imposée : numéro en entier à 320 et 360 px ; même réserve calculée en em (chiffres de 0,636 em), sans dépendre des polices installées ; marge de 14 px du côté du numéro, 4 px du côté vide | mêmes tests (rouge avant la réserve : C2, C6 et C7 défilaient de 2 à 5 px à 320 px ; P2 dépassait de moins de 1 px) |
 | B033-05 | P1, champ vide en erreur, 320 px à 200 % (CA5, CA6) | bord d'erreur et contour de focus sur le cadre entier, aucun sur le champ ; description : l'erreur puis l'aide | e2e |
+| B033-06 | les six écrans à 200 %, police plus large que celle de la page (échec de la CI, PR #131) | Verdana ou DejaVu Sans imposée : numéro en entier à 320 et 360 px ; même réserve calculée en em (chiffres de 0,636 em), sans dépendre des polices installées ; marge de 14 px du côté du numéro, 4 px du côté vide | mêmes tests (rouge avant la réserve : C2, C6 et C7 défilaient de 2 à 5 px à 320 px ; P2 dépassait de moins de 1 px) |
 
-Contre-épreuve (revue + QA) : conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe → 13 échecs sur 13 (B033-01, 02 et T040y-06, Chromium et WebKit).
+Contre-épreuve (revue + QA) : conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe → 13 échecs sur 13 (B033-01, 02 et T040y-06, Chromium et WebKit). Marge du champ portée à 80 px (numéro vraiment coupé), puis remise à 14 px → signalées sur P1 et C6, fr et ar, Chromium et WebKit (B033-06).
 
 Non couvert : appareil réel, zoom du texte de Chrome Android, TalkBack et VoiceOver ; numéro de plus de 12 chiffres avec l'indicatif (peut encore défiler, limite acceptée par le designer).
 
