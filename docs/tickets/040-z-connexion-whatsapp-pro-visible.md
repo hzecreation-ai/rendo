@@ -19,8 +19,14 @@
 - [ ] CA1 : `PRO_WHATSAPP_LOGIN_VISIBLE=vrai` en recette ; variable notée dans `.env.example` (sans valeur secrète) et dans `docs/deploiement.md` comme **vraie en production** dès le ticket 028.
 - [ ] CA2 : essai réel en recette avec le numéro d'essai Meta, sur le téléphone du porteur (numéro déclaré chez Meta), noté dans « Réalisation » : inscription par e-mail → P2 → code WhatsApp reçu → numéro prouvé ; déconnexion puis connexion par WhatsApp depuis l'ordinateur, puis depuis l'appli Android ; même compte par e-mail ; compte de recette qui n'avait qu'un numéro déclaré → renvoyé sur P2, preuve.
 - [ ] CA3 : chronométrage du parcours « prêt en deux minutes » sur les deux chemins (Google + code WhatsApp ; code e-mail + code WhatsApp), noté dans « Réalisation ». Au-delà de deux minutes : le chef de projet en parle au porteur, sans retirer la preuve (avis du PO, R7).
-- [ ] CA4 : la page « confidentialité » (037) dit que le numéro du professionnel est **obligatoire**, sert à se connecter, est transmis à Meta quand un code part, et n'est jamais montré aux clients (texte du PO, déjà prévu au 037) ; vérifié ici.
+- [ ] CA4 : la page « confidentialité » (037) dit que le numéro du professionnel est **obligatoire**, sert à se connecter, est transmis à Meta quand un code part, et n'est jamais montré aux clients (texte du PO, déjà prévu au 037) ; vérifié ici. *Précisé le 2026-12-24 (PO) : deux de ces points manquent dans la page ; ils sont livrés par le 027-x, voir CA9.*
 - [ ] CA5 : suite complète verte ; essai validé par le porteur. *Tests avec l'interrupteur allumé et captures : **déplacés au 040-y** le 2026-12-24.*
+- [ ] CA9 (ajouté le 2026-12-24, PO, écart E2 du 026-a) : page « Confidentialité », en `fr` et `ar`, d'après « Textes exacts » :
+  - `recipients.meta.data` et `retention.4` prennent leur variante « codes » dès que `CLIENT_ACCOUNT_VISIBLE` **ou** `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé ; les deux éteints : textes du 037. Les autres lignes du compte client gardent leur seule condition actuelle ;
+  - `data.pro.required` s'affiche toujours, sous la liste « Si vous êtes professionnel », comme `data.client.required` ;
+  - les deux dates de mise à jour changent ;
+  - test des quatre combinaisons d'interrupteurs ; captures à valider par le porteur.
+  - ***Code déplacé au 027-x (CA12)** le 2026-12-24, décision du chef de projet, condition « `CLIENT_ACCOUNT_VISIBLE` ou `PRO_WHATSAPP_LOGIN_VISIBLE` » comprise. Il reste ici à vérifier, interrupteur allumé en recette, que la page affiche bien les variantes « codes ».*
 
 *Les CA6 à CA8 ci-dessous sont **déplacés au 040-y** le 2026-12-24 (leur texte est gardé pour l'historique). Il reste ici un contrôle sur le téléphone du porteur.*
 - CA6 (réserve de la recette PO du 040-c, 19/12/2026) : dans le sous-écran « Connexion par WhatsApp », le nouveau numéro est regroupé par paires à la sortie du champ, comme sur P2 (`groupMoroccanMobileInput`). Sur le téléphone, la ligne « Connexion par WhatsApp » de P9 et la carte « Pour vous connecter » de P11 se lisent en entier en faisant défiler, sans rester sous la barre du bas.
@@ -41,7 +47,9 @@
 - [ ] Clavier et lecteur d'écran sur le parcours (fait aux sous-tickets)
 
 ## Textes exacts
-Aucun nouveau texte (tous fixés aux sous-tickets et au 037).
+Écrans : aucun nouveau texte (tous fixés aux sous-tickets et au 037).
+
+Page « Confidentialité » (CA9) : `recipients.meta.data` et `retention.4` (variantes « codes »), `data.pro.required`. Fixés par le PO le 2026-12-24, **dans la fiche 027-x**, « Textes exacts » (CA12), qui les code et fait foi.
 
 ## Hors périmètre
 - Tout changement de fonction : seulement l'allumage, l'essai réel, et le chronométrage (retouches des CA6 à CA8 : 040-y).
@@ -50,6 +58,7 @@ Aucun nouveau texte (tous fixés aux sous-tickets et au 037).
 Aucune.
 
 ## Décisions
+- 2026-12-24, PO (écart E2 du 026-a) : un seul texte sur les codes WhatsApp, valable pour le professionnel comme pour le client ; seule sa condition d'affichage s'élargit (S-080). En relisant le CA4, un manque trouvé : la page ne dit nulle part que le numéro du professionnel est obligatoire, d'où `data.pro.required`. La mention « jamais montré aux clients » existe déjà (`data.pro.2`). Dépendance de fait : 027-x, qui crée les variantes (déjà couvert par 027-z).
 - 2026-12-24, architecte (tri `docs/revues/2026-12-24-tri-code-sans-comptes-architecte.md`) : retouches et tests sortis vers 040-y. Restent ici l'allumage en recette, les essais réels (dont le plafond abaissé et le client devenu professionnel), le chronométrage et la vérification de la page « Confidentialité ».
 - 2026-12-15, architecte : sous-ticket créé au découpage de la fiche 040. Reprend l'ancien CA13 du ticket 040 (essai réel, chronométrage, captures) et la vérification du CA10 (page « confidentialité »). Les tickets 028 et 029 dépendent de celui-ci.
 
