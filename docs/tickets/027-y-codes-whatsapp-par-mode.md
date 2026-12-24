@@ -78,7 +78,7 @@ Aucune.
 ### Comment tester
 - `pnpm --filter @rdv/web test server/whatsapp/auth-code` (27 tests) ; `pnpm --filter @rdv/integrations test cloud-api`.
 - **Passé le 24/12/2026** : `format:check`, `lint`, `typecheck`, `build` ; tests sans base : racine 94, domain 580, integrations 168, i18n 219, web 1160, jobs 25, tous verts.
-- **NON LANCÉ, Docker éteint sur le poste** : les 45 fichiers `*.int.test.ts` (dont tout `@rdv/db`, et `whatsapp-code.int.test.ts`, `pro-whatsapp-login.int.test.ts`, `phone-proof.int.test.ts`) et **tous les tests de bout en bout**, y compris la connexion par code WhatsApp. CA6 reste donc ouvert, et la partie « bout en bout » de CA1 n'est vérifiée que par les tests unitaires du faux et de son dossier de dépôt.
+- **NON LANCÉ, Docker éteint sur le poste** : les 45 fichiers `*.int.test.ts` et les 8 fichiers de tests unitaires de `@rdv/db` (sa préparation commune ouvre la base) ; en particulier `whatsapp-code.int.test.ts`, `pro-whatsapp-login.int.test.ts`, `phone-proof.int.test.ts` ; et **tous les tests de bout en bout**, y compris la connexion par code WhatsApp. CA6 reste donc ouvert, et la partie « bout en bout » de CA1 n'est vérifiée que par les tests unitaires du faux et de son dossier de dépôt.
 - Contre-épreuves : garde d'interrupteur retirée pour chacun des cinq appelants → 2 tests rouges à chaque fois ; erreur d'envoi écrite entière au journal → test CA5 rouge. Mutations annulées.
 
 ### Points d'attention pour la revue
