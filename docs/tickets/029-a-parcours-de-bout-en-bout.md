@@ -114,7 +114,7 @@ Après la fusion de `develop` (027-x, 028-b/c, BUG-033, 058 PR 1) :
 
 ### Critères d'acceptation
 - CA1 : ✅ liste comparée à `VISIBLE_SETTINGS` du code et à `render.production.yaml` ; `AGENDA_VIEWS_VISIBLE` n'y figure pas, il est allumé par défaut. `SEARCH_INDEXING` vide et adresse locale : garde jamais active. Base à part ; aucun autre serveur modifié.
-- CA2 : ✅ chaque interrupteur éteint seul fait échouer au moins un parcours (contre-épreuves). Les écritures en base se limitent au profil de départ, à l'abonnement aux notifications et au temps qui passe. Tableau : les 38 specs citées existent, cinq ouvertes, contenu conforme.
+- CA2 : ✅ chaque interrupteur éteint seul fait échouer au moins un parcours (contre-épreuves). Les écritures en base se limitent au profil de départ, à l'abonnement aux notifications et au temps qui passe. Tableau : les 41 specs citées existent ; intitulés des tests relus dans cinq d'entre elles, conformes au tableau.
 - CA3 : ✅ relevé sur la liste de Playwright : 24 tests, 12 en `fr` et 12 en `ar`, les huit couples langue × projet couverts. Seul trou, annoncé : visio sur Chromium seulement (BUG-016).
 - CA4 : ✅ `scheduled-pass.mjs` charge le `runScheduledPass` d'`apps/jobs`, avec la même vérification des variables.
 - CA5 : ✅ moyenne par partie 7 min 02, contre 6 min 45 sur la PR #136 (la base de cette branche) : **+4 %**. Partie la plus longue : 8 min 44 contre 8 min 12 (+6,5 %). Détail ci-dessous.
