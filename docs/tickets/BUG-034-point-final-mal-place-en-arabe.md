@@ -72,4 +72,34 @@ CA1 à CA5 : faits. CA6 : suite complète en CI ; captures à valider par le por
 - `e2e/tests/ponctuation-arabe.spec.ts`, `e2e/tests/captures-bug034.spec.ts`, `e2e/tests/support/text-direction.ts` (nouveaux)
 - `docs/tests.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Le point est du bon côté sur les deux écrans. Restent la CI complète et la validation des captures par le porteur (CA6).
+
+### Tests
+- Mise en forme, lint, types : verts. `@rdv/web` : 1506 sur 1506.
+- e2e, 4 projets de chaque serveur : `ponctuation-arabe` 28 sur 28 ; `confidentialite` et `notifications` 121 réussis, 15 sautés ; `reserver-sans-compte` 121 réussis, 39 sautés. Aucun échec, aucun rejeu.
+
+### Critères d'acceptation
+- CA1 à CA3, CA5 : ✅ tests unitaires et e2e, planches 1 et 2 relues.
+- CA4 : ✅ une seule définition, employée partout sur les deux écrans. `offline-page.ts` garde sa propre règle : elle produit du HTML en texte, hors de React, et n'isole jamais le point.
+- CA6 : ⚠️ suite complète en CI ; captures à valider par le porteur.
+
+### Vérifications de plus
+- Signes essayés : « . », « ... », « ? », « ؟ », « : », « ! », « ، », guillemets, parenthèses, mot au début, au milieu ou à la fin, version, adresse de site : le signe reste hors du mot. Français : texte rendu tel quel. Aucun mot n'est découpé, le texte lu est inchangé.
+- Limites, sans effet sur les textes actuels : une adresse complète (« https://… ») ou une adresse e-mail est isolée par morceaux ; un sigle à points perd son dernier point (« S.A.R.L. »). Les deux écrans passent l'adresse et le nom du responsable par leur propre élément, pas par cette fonction.
+- Mesurés dans le navigateur, à 320 px, police normale et à 200 %, Chromium et WebKit : C6 (numéro, code, e-mail), C7 vide, visio (entrée, trop tôt, navigateur refusé), page hors ligne. Aucun signe du mauvais côté.
+- **E-mails en arabe : un défaut voisin**, que la lecture du code n'avait pas vu. Dans « Rendo: 482915 », les deux-points sont du mauvais côté. Autre cause, antérieur à ce ticket : fiche BUG-046.
+
+### Revue de code
+Bloquant, important : aucun. Mineur, corrigé : voir ci-dessous.
+
+### Petites corrections faites par la QA (commit séparé)
+- `isolateLatin` coupait un mot à trait d'union (« Wi-Fi » en deux morceaux, affichés à l'envers). Le trait d'union intérieur reste maintenant dans le mot. Aucun texte des deux écrans n'en contient : **rien ne change à l'écran**, les captures restent valables.
+- Deux tests ajoutés : trait d'union ; autres signes, mot au début et au milieu.
+
+### Contre-épreuve
+Ancienne règle remise : 7 tests unitaires sur 8 échouent, et les 5 tests e2e en arabe des deux écrans aussi ; les tests en français passent. Annulée, site reconstruit.
+
+### Non vérifié
+- Appareil réel, TalkBack et VoiceOver, vraie messagerie ; C7 avec des rendez-vous, message d'erreur Google de C6.

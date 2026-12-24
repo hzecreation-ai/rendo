@@ -69,4 +69,30 @@ CA1 à CA5 : faits. CA6 : suite complète en CI ; captures à valider par le por
 - `e2e/tests/captures-bug035.spec.ts` (nouveau)
 - `docs/tests.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Le numéro tient sur une ligne à police normale, partout. Restent la CI complète et la validation des captures par le porteur (CA6).
+
+### Tests
+Chiffres dans la fiche du BUG-034 (même passage). `reserver-sans-compte` en entier : 121 réussis, 39 sautés, aucun échec.
+
+### Critères d'acceptation
+- CA1 à CA3, CA5 : ✅ tests BUG-035, et mesure de plus décrite ci-dessous.
+- CA4 : ✅ à 320 px et 200 %, le numéro prend deux lignes, sans débordement ni défilement. Point admis par le critère.
+- CA6 : ⚠️ suite complète en CI ; captures à valider par le porteur.
+
+### Mesure de plus
+Trois thèmes, `fr` et `ar`, 320, 375 et 1280 px, police normale et à 200 %, numéro marocain et étranger, un ou deux rappels, Chromium et WebKit :
+- police normale : une seule ligne dans tous les cas ;
+- aucun débordement, défilement horizontal, point seul ou du mauvais côté ; chiffres de gauche à droite ;
+- arbre d'accessibilité : phrase d'un seul tenant, numéro présent une seule fois ;
+- à 200 % : une ligne à 1280 px, deux à 320 px, une ou deux à 375 px selon le numéro et le thème.
+
+### Revue de code
+Aucune remarque. La ponctuation est prise dans la phrase traduite, aucun texte n'est recopié.
+
+### Contre-épreuve
+Bloc `inline-block` retiré : les 4 tests BUG-035 lancés échouent (`fr` et `ar`, Chromium et WebKit téléphone). Annulée, site reconstruit.
+
+### Non vérifié
+- Appareil réel, TalkBack et VoiceOver.
