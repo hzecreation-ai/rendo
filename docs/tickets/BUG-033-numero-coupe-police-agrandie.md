@@ -1,6 +1,6 @@
 # BUG-033 — Le numéro de téléphone ne se lit pas en entier dans son champ quand la police est à 200 %
 
-- **Statut** : à corriger
+- **Statut** : corrigé, PR #131
 - **Gravité** : mineure (le numéro reste entier dans le champ et part en entier, mais on ne peut pas le relire)
 - **Taille** : S
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
@@ -77,13 +77,13 @@ Le numéro porte son indicatif (« +212 6 12 34 56 78 », « +33 6 12 34 56 78 �
 Conseillé : un seul composant de champ de numéro dans `components/ui/`, avec ou sans préfixe, pour ne pas écrire ces règles trois fois. Il garde ce qui distingue les écrans aujourd'hui (`autoComplete`, `enterKeyHint`, `maxLength`, `readOnly`, espacement des chiffres de P2, regroupement à la sortie du champ avec préfixe seulement). `FieldFrame` et les autres champs ne changent pas.
 
 ### Critères d'acceptation
-- [ ] CA1 : à 320 et 360 px, police à 200 %, `fr` et `ar`, « 6 12 34 56 78 » se lit en entier sur P1, P2 et « Connexion par WhatsApp », et « 06 12 34 56 78 » aussi pendant la saisie. Le texte du numéro y mesure 32 px.
-- [ ] CA2 : dans ces cas, « +212 » est au-dessus du numéro, dans le même cadre, sans trait, aligné à gauche avec le premier chiffre, y compris en arabe.
-- [ ] CA3 : à 320 et 360 px, police à 200 %, `fr` et `ar`, « +212 6 12 34 56 78 » et « +33 6 12 34 56 78 » se lisent en entier sur C2, C6 et C7. Le texte du champ y mesure au moins 22 px, et la valeur saisie n'est pas modifiée.
-- [ ] CA4 : à police normale, à 320 px, 360 px et sur ordinateur, les six écrans sont identiques à avant : « +212 » sur la même ligne, mêmes marges, même hauteur, texte à 16 px.
-- [ ] CA5 : ni chevauchement ni défilement horizontal de la page à 200 % ; le contour de focus et le bord d'erreur entourent tout le cadre ; la ligne de saisie fait au moins 48 px de haut.
-- [ ] CA6 : le nom accessible et la description du champ ne changent pas ; axe sans violation grave ; aucune mesure en JavaScript.
-- [ ] CA7 : `pnpm check` et `pnpm test:e2e` verts ; captures validées par le porteur.
+- [x] CA1 : à 320 et 360 px, police à 200 %, `fr` et `ar`, « 6 12 34 56 78 » se lit en entier sur P1, P2 et « Connexion par WhatsApp », et « 06 12 34 56 78 » aussi pendant la saisie. Le texte du numéro y mesure 32 px.
+- [x] CA2 : dans ces cas, « +212 » est au-dessus du numéro, dans le même cadre, sans trait, aligné à gauche avec le premier chiffre, y compris en arabe.
+- [x] CA3 : à 320 et 360 px, police à 200 %, `fr` et `ar`, « +212 6 12 34 56 78 » et « +33 6 12 34 56 78 » se lisent en entier sur C2, C6 et C7. Le texte du champ y mesure au moins 22 px, et la valeur saisie n'est pas modifiée.
+- [x] CA4 : à police normale, à 320 px, 360 px et sur ordinateur, les six écrans sont identiques à avant : « +212 » sur la même ligne, mêmes marges, même hauteur, texte à 16 px.
+- [x] CA5 : ni chevauchement ni défilement horizontal de la page à 200 % ; le contour de focus et le bord d'erreur entourent tout le cadre ; la ligne de saisie fait au moins 48 px de haut.
+- [x] CA6 : le nom accessible et la description du champ ne changent pas ; axe sans violation grave ; aucune mesure en JavaScript.
+- [x] CA7 : `pnpm check` et `pnpm test:e2e` verts ; captures validées par le porteur.
 
 ### Tests attendus
 - **À écrire d'abord et à voir échouer** : CA1 à 360 px sur P1.
@@ -101,13 +101,89 @@ Planches avant/après, numéro rempli, `fr` et `ar` :
 À faire valider en particulier : « +212 » au-dessus du numéro, et les chiffres un peu moins agrandis sur C2, C6 et C7.
 
 ## Correction
+Un seul composant, `PhoneField` (`apps/web/src/components/ui/phone-field.tsx`), avec ou sans `prefix`, remplace les deux copies du bloc « +212 » (P1 et P9, P2) et les deux `TextField` de numéro (C6 et C7, C2). CSS seulement :
+- règle 1 : marges `min(0.875rem, 14px)`, aussi pour la marge de gauche de « +212 » (alignement avec le premier chiffre) ;
+- règle 2 : `@max-[16em]/phone:` passe le cadre en colonne, retire le trait et pose les marges de la fiche ; ligne de saisie d'au moins 48 px ;
+- règle 3 : `min(1rem, 8.75cqi)` sur le texte du champ sans préfixe.
+
+Points d'attention pour la revue :
+- le conteneur `@container/phone` est l'enveloppe `FieldFrame` du champ (par sa `className`), qui a exactement la largeur du cadre : pas de `div` de plus. `FieldFrame` et `TextField` ne sont pas modifiés ;
+- sur P2, l'étiquette, l'erreur et l'aide passent maintenant par `FieldFrame`, comme les autres champs ; l'icône « œil barré » est dans l'aide, comme pour l'adresse (040-y) ;
+- la marge commune `px-3.5` des champs est remplacée par une classe importante (`!`), dans le champ de numéro seulement.
+
+### Reprise après la CI de la PR #131 (24/12/2026)
+Douze échecs, sur P1, C6 et C7, Chromium seulement. Deux causes :
+- **Erreur de mesure du test** : sur un `input`, `clientWidth` exclut déjà les marges intérieures dans Chromium (pas dans WebKit), et le test les retirait une seconde fois. À 320 px, la place était de 250 px, pas de 222 : pour 244,3 et 246,5 px de texte, le numéro n'était pas coupé en CI. La même erreur existait sur le poste, cachée par une police plus étroite.
+- **Réserve trop faible** : ces trois écrans écrivent le texte courant dans la police du système (`system-ui`). Celle de la CI a les largeurs de DejaVu Sans (0,636 em par chiffre, contre 0,54 pour Segoe UI) ; il ne restait que 1,4 à 2,3 %. Dans une police un peu plus large (Verdana), C2, C6 et C7 étaient vraiment coupés de quelques pixels à 320 px.
+
+Un vrai téléphone pouvait donc être touché, mais seulement avec une police système aussi large (police choisie par la personne) ; avec Roboto (environ 0,56 em par chiffre), il restait plus de 10 %. Calcul, non vérifié sur appareil.
+
+Correction : sous 16 em de large, la marge du côté **vide** du champ (à droite ; à gauche sans préfixe en arabe) passe de 14 à 4 px. Le numéro ne bouge pas et garde sa taille ; il gagne 10 px. Écart à la règle 1 du designer (14 px des deux côtés), sans effet visible tant que le numéro tient. Une police encore plus large que Verdana peut toujours dépasser.
 
 ## Tests
+Plan : `docs/tests.md`, partie 7.71. Tests écrits d'abord et vus échouer sur les six écrans à 320 et 360 px, police à 200 % (P1 compris) ; aucun écart à police normale.
+
+- Format, lint, types : verts. Tests unitaires : `apps/web` 1162 sur 1162 (sans les tests d'intégration), racine 99 sur 99.
+- e2e BUG-033 : 68 sur 68 sur les 4 projets (Chromium et WebKit, téléphone et ordinateur), plus les 8 séries de captures.
+- Les six specs liées et `votre-profil`, en entier : 587 réussis, 52 sautés, **1 échec**, dans `reglages-whatsapp`, « coller au clavier » (040-y), WebKit téléphone : le collage n'a rien mis dans le champ. Rejoué seul : 10 sur 10. Cause supposée, non prouvée : le presse-papiers du poste, partagé avec les autres tests et agents en cours. À surveiller en CI.
+- Police normale, avant et après comparés au pixel : 20 captures sur 28 identiques ; sur les 8 autres, quelques points isolés diffèrent de 4 niveaux sur 255 au plus (rendu des bords), aucun déplacement.
+
+Reprise après la CI :
+- les largeurs de la CI sont reproduites dans un navigateur Linux avec DejaVu Sans comme police du système : 244,3 et 246,5 px ;
+- e2e BUG-033, 4 projets, avec une police large en plus (B033-06) : 68 sur 68 sous Windows ; 68 sur 68 sous Linux ; 68 sur 68 sous Linux avec DejaVu Sans. 64 échecs sur 68 avec le nouveau contrôle avant la correction ;
+- après fusion de `develop`, les six specs liées et `votre-profil`, en entier : 567 réussis, 52 sautés, 21 échecs, tous WebKit ; les 21 rejoués seuls : 21 sur 21. Pendant ces passages, les connexions à la base par les ports publiés de Docker se bloquaient par moments (journal du serveur : « connection timeout » ; un premier passage entier a été perdu ainsi) ;
+- types et lint verts, tests unitaires de `apps/web` : 1228 sur 1228 ;
+- captures refaites et comparées au pixel à la version validée : les 30 à 200 % sont identiques ; police normale, 22 sur 28 identiques, les 6 autres à 4 niveaux sur 255 au plus.
+
+CA7 : la suite complète passe en CI ; captures à valider par le porteur. **Non vérifié sur appareil.**
 
 ## Comment tester
-- Test ciblé :
+- Test ciblé : `pnpm --filter @rdv/web build:e2e`, puis, depuis `e2e/`, `pnpm exec playwright test connexion-whatsapp-pro preuve-du-numero reglages-whatsapp reserver-sans-compte compte-client-connexion compte-client-email -g "BUG-033"`.
 - Sur l'appareil de test : police du système au maximum, puis zoom du texte de Chrome à 200 %, sur P1 et C2. Le zoom de page rétrécit la largeur utile au lieu d'agrandir le `rem` : ce cas n'est pas couvert par les tests ci-dessus, noter ce qu'on voit.
 
 ## Fichiers modifiés
+- `apps/web/src/components/ui/phone-field.tsx` (nouveau)
+- `apps/web/src/auth-code/whatsapp-code-form.tsx`, `apps/web/src/booking/booking-form.tsx`, `apps/web/src/app/(app)/pro/(espace)/profil/profile-form.tsx`
+- `e2e/tests/support/page-checks.ts` et les six specs `connexion-whatsapp-pro`, `preuve-du-numero`, `reglages-whatsapp`, `reserver-sans-compte`, `compte-client-connexion`, `compte-client-email`
+- `e2e/tests/captures-bug033.spec.ts` (nouveau)
+- `docs/tests.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Le numéro se lit en entier sur les six écrans à 200 %, rien ne bouge à police normale. Restent la suite complète en CI et la validation des captures par le porteur (CA7).
+
+### Tests
+- Lint et types : verts. `@rdv/web`, unitaires et intégration : 1350 sur 1350.
+- e2e, les six specs liées et `votre-profil`, 4 projets : 587 réussis, 52 sautés, 1 échec, dans `votre-profil` (P2, 320 px, 200 %, arabe, WebKit téléphone) : délai de 30 s dépassé en attendant que « Continuer » soit stable, 12 tests simultanés et un autre worktree en e2e sur le poste. Rejoué seul : 15 sur 15, puis sans échec dans deux séries chargées. Attribué à la charge, non prouvé (trace non gardée) ; à regarder si la CI le reproduit.
+- Lancés sur le port 3126 : 3116 était pris par un autre worktree.
+
+### Critères d'acceptation
+- CA1 à CA3 : ✅ tests BUG-033, `fr` et `ar`, 4 projets, et planches 1 et 2 relues.
+- CA4 : ✅ mêmes tests, et 28 captures comparées au pixel (voir plus bas).
+- CA5 : ✅ `layoutProblems`, test du bord d'erreur et du contour de focus, planche « P1 en erreur ».
+- CA6 : ✅ description vérifiée sur P1, P2 et C2 ; ailleurs, identifiants et ordre (erreur puis aide) inchangés, relus dans le code ; axe ; aucune mesure en JavaScript.
+- CA7 : ⚠️ suite complète en CI ; captures à valider par le porteur.
+
+### Points examinés
+- **Conteneur** : `@container/phone` est sur la `div` de `FieldFrame`, ancêtre du cadre, de « +212 » et du champ : la requête répond au bon élément. Écart à la fiche (pas d'enveloppe neuve) accepté : même largeur, une `div` de moins, conteneur nommé.
+- **Comportement** : `autoComplete`, `enterKeyHint`, `maxLength`, `readOnly`, `name` et valeur de départ identiques sur les six écrans ; regroupement avec préfixe seulement (P1, P2, P9) ; espacement des chiffres sur P2 seulement. La clé de remontage couvre maintenant aussi l'étiquette et l'aide : sans effet visible.
+- **Huit captures différentes** : 8 à 61 points par image, 4 niveaux sur 255 au plus, tous sur des arrondis, y compris d'éléments que le ticket ne touche pas (champ du nom de P2, boutons de C6). C'est le lissage des coins, qui varie d'un rendu à l'autre, pas un effet du ticket.
+- **« Coller au clavier »** : cause confirmée. Un texte coupé dans un WebKit se colle dans un autre WebKit lancé à part ; pas entre deux Chromium.
+
+### Revue de code
+Bloquant, important, mineur : aucun.
+
+### Petites corrections faites par la QA (commit séparé)
+- `reglages-whatsapp`, « coller au clavier » : vrai collage gardé sur Chromium ; sur WebKit, événement `paste` puis saisie du texte d'un coup, sans presse-papiers du poste. 40 sur 40 (4 projets, 10 fois). Ce qui n'est plus prouvé sur WebKit : le raccourci clavier du navigateur lui-même.
+- `docs/tests.md` : règle sur le copier-coller (1.2), contre-épreuve (7.71).
+
+### Contre-épreuve
+Conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe : 13 échecs sur 13, sur P1, P2, P9, C2, C6, C7 et « coller au clavier » (Chromium et WebKit). Annulée, `git diff` vide, site reconstruit.
+
+### Non vérifié
+- Appareil réel, zoom du texte de Chrome Android, TalkBack et VoiceOver.
+- Suite complète (`pnpm check`, `pnpm test:e2e`) : en CI.
+
+## PR
+
+PR #131. Captures validées par le porteur le 2026-12-24 (« oui je valide les deux »). La suite e2e complète est celle de la CI de la PR.

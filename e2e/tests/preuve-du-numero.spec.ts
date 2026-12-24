@@ -1,11 +1,18 @@
+import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { readWhatsAppCode, waitForCodeStep, whatsAppMessagesTo } from "./helpers/client-login";
+import {
+  readWhatsAppCode,
+  waitForCodeStep,
+  waitForHydratedField,
+  whatsAppMessagesTo,
+} from "./helpers/client-login";
 import { fillCodesCap } from "./helpers/codes-cap";
 import { createProfessionalProfile, readJson, runSql, uniqueMobile } from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeFont, messageLayout, narrowProblems, normalProblems } from "./support/message-layout";
+import { phoneFieldProblemsAtAllSizes } from "./support/page-checks";
 
 // Ticket 040-a : le numéro du professionnel est prouvé par un code WhatsApp sur P2 (interrupteur
 // `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : troisième serveur, tests `@pro-whatsapp-on` ; plafond général atteint :
@@ -123,6 +130,25 @@ test.describe("P2, preuve du numéro @pro-whatsapp-on", () => {
       ).toBe(phone);
       expect(errors).toEqual([]);
     });
+  }
+
+  // BUG-033 : « Nuit et safran » paraît avoir les chiffres les plus larges.
+  for (const locale of ["fr", "ar"] as const) {
+    for (const theme of ["CLAY", "NIGHT_SAFFRON"] as const) {
+      test(`BUG-033 : ${locale}, ${theme}, le numéro se lit en entier, police normale et à 200 %`, async ({
+        page,
+        baseURL,
+      }) => {
+        const email = await signIn(page);
+        createProfessionalProfile(email, theme, `e2e-${randomUUID()}`, null);
+        await useLocale(page, locale, baseURL);
+        await page.goto("/pro/profil");
+        const field = page.getByLabel(TEXTS[locale].phone);
+        await waitForHydratedField(field);
+        expect(await phoneFieldProblemsAtAllSizes(page, field, { hasPrefix: true })).toEqual([]);
+        await expect(field).toHaveAccessibleDescription(TEXTS[locale].hint);
+      });
+    }
   }
 
   test("numéro prouvé par un autre compte : message sous le champ, aucun code envoyé", async ({ page }) => {

@@ -18,7 +18,12 @@ import {
 } from "./helpers/database";
 import { readLoginCode, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeFont, messageLayout, narrowProblems } from "./support/message-layout";
-import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
+import {
+  blockingAxeViolations,
+  layoutProblems,
+  phoneFieldProblemsAtAllSizes,
+  singleThemeOf,
+} from "./support/page-checks";
 
 // Ticket 027-d : C6 par e-mail (un seul formulaire visible, bascule sans rechargement, `?moyen=email`), C7 d'un compte
 // sans numéro prouvé (une seule action), sous-écran « Ajouter votre numéro WhatsApp » (`attachProvenPhone`). Faux
@@ -457,6 +462,18 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
   });
 
   for (const locale of ["fr", "ar"] as const) {
+    test(`BUG-033 : ${locale}, « Ajouter votre numéro » (C7), le numéro se lit en entier, police normale et à 200 %`, async ({
+      page,
+      baseURL,
+    }) => {
+      await signInByEmail(page);
+      if (locale === "ar") await useArabic(page, baseURL);
+      await page.goto(ADD_PHONE_PATH);
+      const field = page.locator("input[name=phone]");
+      await waitForHydratedField(field);
+      expect(await phoneFieldProblemsAtAllSizes(page, field, { hasPrefix: false })).toEqual([]);
+    });
+
     test(`${locale} : C7 sans numéro et sous-écran, 320 px à 200 % et axe`, async ({ page, baseURL }) => {
       await signInByEmail(page);
       if (locale === "ar") await useArabic(page, baseURL);
