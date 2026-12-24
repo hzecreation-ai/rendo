@@ -1610,6 +1610,22 @@ Commandes sans base : `pnpm --filter @rdv/web test production-config` ; `pnpm --
 
 Non couvert : comportement réel chez Render (ordre entre synchronisation et déploiement).
 
+### 7.70 Connexion WhatsApp du professionnel : retouches (ticket 040-y)
+Commandes : e2e `reglages-whatsapp connexion-whatsapp-pro preuve-du-numero` (troisième serveur `@pro-whatsapp-on`, après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-040y` avec `CAPTURES_DIR`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T040y-01 | sortie du champ, « +212 » fixe (CA1) | P1, P2 et « Connexion par WhatsApp » : « 0612345678 » ou « +212 0612-345678 » → « 6 12 34 56 78 », et le code part bien à ce numéro ; incomplet, fixe ou étranger : inchangé | e2e fr/ar, 4 projets (rouge avant le code sur P1 et P9) |
+| T040y-02 | C6, sans « +212 » fixe (CA1) | « +33612345678 », « +212612345678 », « 0612345678 » : inchangés | e2e |
+| T040y-03 | P9 et P11 au-dessus de la barre du bas (CA2) | 320 et 360 px, police normale et 200 %, fr et ar : chaque ligne de texte de la ligne « Connexion par WhatsApp » et de la carte « Pour vous connecter » se voit en entier en défilant ; dernier texte de la page découvert à la fin | e2e, `hiddenTextLines` (contre-épreuve : barres forcées en `position: fixed` → 8 échecs sur 8) |
+| T040y-04 | P2, aide de l'adresse (CA3) | icône `aria-hidden`, description accessible du champ = `proProfile.emailHint` seul ; axe | e2e fr/ar |
+| T040y-05 | C7, « Ajouter votre numéro » (CA1, revue + QA) | mêmes valeurs qu'en T040y-02 : inchangées ; scripts attendus par `waitForHydratedField`, sinon rien n'est prouvé | e2e `compte-client-email` |
+| T040y-06 | collage au clavier, chiffre ajouté au milieu, Entrée (revue + QA) | rien ne bouge pendant la frappe, curseur en place, regroupé à la sortie ; par Entrée, le code part au bon numéro | e2e `reglages-whatsapp` |
+
+Contre-épreuve (revue + QA) : regroupement pendant la frappe et dans la branche sans préfixe → T040y-02, 05 et 06 échouent (12 sur 12).
+
+Non couvert : appareil réel, TalkBack et VoiceOver.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

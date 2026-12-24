@@ -39,7 +39,7 @@ Inchangée : **Continuer avec Google** ; dans le second temps, **Continuer**.
 
 ## 6. Clavier et lecteur d'écran
 - Bascule par un `button` ; focus dans le nouveau champ ; annonce `aria-live` « Code sur WhatsApp ».
-- Champ : `type="tel"`, `inputmode="tel"`, `autocomplete="tel-national"`, `dir="ltr"` ; « +212 » lu avec le libellé (« Votre numéro WhatsApp, indicatif plus 212 »).
+- Champ : `type="tel"`, `inputmode="tel"`, `autocomplete="tel-national"`, `dir="ltr"` ; « +212 », affiché devant le champ, est **caché au lecteur d'écran** (`aria-hidden`) : l'étiquette (« Votre numéro WhatsApp ») et l'aide `proLogin.phoneHint` (« Un mobile marocain, qui commence par 06 ou 07. »), reliée au champ, suffisent.
 - Le reste comme `p1-connexion.md` partie 6.
 
 ## 7. Identité, mode sombre, police, petit écran
@@ -83,3 +83,4 @@ Rendu sur un vrai téléphone ; arabe non relu ; texte imposé par Meta.
 ## Historique
 - 2026-12-19 — création (designer), étape 9.
 - 2026-12-19 — version 2 (designer) : clés du code remplacées par le jeu commun `authCode.*` (planche inchangée).
+- 2026-12-24 — partie 6 (ticket 040-y, recette PO du 040-b) : « +212 » caché au lecteur d'écran, l'étiquette et l'aide suffisent (planche inchangée).

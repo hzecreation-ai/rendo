@@ -1,9 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
+  CLIENT_LOGIN_PATH,
   readWhatsAppCode,
   sendWhatsAppStatus,
   signInAsClient,
   waitForCodeStep,
+  waitForHydratedField,
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import { readJson, runSql, uniqueMobile } from "./helpers/database";
@@ -73,6 +75,9 @@ function typed(e164: string): string {
   return `0${e164.slice(4)}`.replace(/^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1 $2 $3 $4 $5");
 }
 
+/** Numéro par paires à la sortie du champ, sans le « +212 » (« 6 12 34 56 78 », ticket 040-y). */
+const groupedNational = (e164: string) => typed(e164).slice(1);
+
 async function openP1(page: Page, locale: Locale, query = "") {
   await page.goto(`/langue?vers=${locale}&retour=${encodeURIComponent(`${LOGIN_PATH}${query}`)}`);
   await expect(page.locator("html")).toHaveAttribute("lang", locale);
@@ -83,7 +88,11 @@ async function signInByWhatsApp(page: Page, locale: Locale, phone: string) {
   const texts = TEXTS[locale];
   await openP1(page, locale);
   await page.getByRole("button", { name: texts.useWhatsApp }).click();
-  await page.getByLabel(texts.phone).fill(typed(phone));
+  // Ticket 040-y, CA1 : tapé d'un trait, par paires à la sortie du champ ; c'est ce numéro groupé qui part.
+  const field = page.getByLabel(texts.phone);
+  await field.fill(`0${phone.slice(4)}`);
+  await field.blur();
+  await expect(field).toHaveValue(groupedNational(phone));
   await page.getByRole("button", { name: texts.sendWhatsApp }).click();
   await waitForCodeStep(page, texts.codeTitle);
   await page.getByLabel(texts.code).fill(await readWhatsAppCode(phone));
@@ -164,6 +173,19 @@ test.describe("P1, code sur WhatsApp @pro-whatsapp-on", () => {
     }
     expect(whatsAppMessagesTo("+212522123456")).toEqual([]);
     expect(whatsAppMessagesTo("+33612345678")).toEqual([]);
+  });
+
+  test("040-y : sur C6 (client, sans « +212 » fixe), aucun numéro n'est modifié à la sortie du champ", async ({
+    page,
+  }) => {
+    await page.goto(CLIENT_LOGIN_PATH);
+    const phone = page.getByLabel(TEXTS.fr.phone);
+    await waitForHydratedField(phone);
+    for (const value of ["+33612345678", "+212612345678", "0612345678"]) {
+      await phone.fill(value);
+      await phone.blur();
+      await expect(phone).toHaveValue(value);
+    }
   });
 
   test("le code n'arrive pas : « Recevez-le par e-mail » montre le formulaire de l'adresse", async ({
@@ -269,6 +291,10 @@ test.describe("P1 par WhatsApp, puis l'adresse sur P2 @pro-whatsapp-on", () => {
       const emailField = page.getByLabel(texts.email);
       await expect(emailField).toHaveAttribute("dir", "ltr");
       await expect(page.getByText(texts.emailHint)).toBeVisible();
+      // Ticket 040-y, CA3 : icône « œil barré » muette devant l'aide, qui reste reliée au champ.
+      await expect(emailField).toHaveAccessibleDescription(texts.emailHint);
+      await expect(page.locator("#pro-profile-email-hint svg")).toBeVisible();
+      await expect(page.locator("#pro-profile-email-hint svg")).toHaveAttribute("aria-hidden", "true");
       await expect(page.getByText(texts.verified, { exact: true })).toBeVisible();
       await expect(page.getByLabel(texts.phone)).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText("rendo.invalid");
