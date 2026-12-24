@@ -793,7 +793,7 @@ Rien de visible (l'écran C5 traduira les codes de refus : 022-c). Fichiers : `p
 
 Contre-épreuves (revue + QA, 17/12/2026) : filtre du professionnel retiré de `findVideoRoomAppointment` → 2 rouges (A chez B) ; usage `JOIN_VIDEO` non contrôlé → 1 rouge (`MANAGE`) ; durée du jeton non bornée → 2 rouges ; salle à 3 → 2 rouges ; fenêtre et statut ignorés → 3 rouges ; empreinte du corps non comparée → 2 rouges ; garde-fou « sans clés » retiré → seul le test ajouté par la QA rougit (le test d'origine signait avec de vraies clés) ; `ProcessedWebhook` contourné → 2 rouges ; nom de salle écrasé → 2 rouges. Toutes annulées, `git diff` vide.
 
-Non couvert : vrai serveur LiveKit (participants toujours connectés à fin + 31 min, refus réel d'une 3ᵉ connexion, reconnexion après expiration du jeton) ; vraies charges de webhook de LiveKit Cloud (022-z) ; route HTTP elle-même (session, `Content-Type`), vérifiée par lecture seulement.
+Non couvert : vrai serveur LiveKit (participants toujours connectés à fin + 31 min, refus réel d'une 3ᵉ connexion, reconnexion après expiration du jeton) ; vraies charges de webhook de LiveKit Cloud (022-z) ; `Content-Type` de la route HTTP, vérifié par lecture seulement (taille du corps et session : 7.78).
 
 ### 7.21 Écran P6 « Rendez-vous » et annulation par le professionnel (ticket 018) — besoin 17.12, règle de conception 3, décisions 25, 26 ; architecture 5.2, 6.1, 7.2 ; S-023, S-046
 Fichiers : `packages/domain/src/appointments/pro-cancellation.test.ts`, `packages/db/src/pro-appointment.int.test.ts`, `packages/db/src/appointment-locale.int.test.ts`, `apps/web/src/pro-appointment/pro-appointment-flow.test.ts`, `apps/web/src/server/feature-flags.test.ts`, `packages/i18n/src/whatsapp-messages.test.ts`, `e2e/tests/rendez-vous-pro.spec.ts` (interrupteur éteint sur le premier serveur, allumé sur le second par l'étiquette `@reminders-on`), `e2e/tests/captures-018.spec.ts`.
@@ -1729,6 +1729,18 @@ Commandes : `pnpm --filter @rdv/web test booking privacy merci google` ; `pnpm -
 | T027x-14 | témoin de réservation d'une heure (recette PO, R3) | cookie effacé après une heure ; plus vieux : refusé par le serveur, base non lue | `booking-receipt-cookie.test.ts`, `booking-receipt.test.ts`, `reserver-sans-compte.spec.ts` |
 
 Non couvert : vrai téléphone, vrai message WhatsApp (027-z) ; relecture de l'arabe.
+
+### 7.78 Durcissement des entrées du serveur et des réglages (BUG-040, BUG-041, BUG-042) — architecture 9.3, 12.2 ; tickets 022-b, 028-a
+Rien de visible, aucun texte nouveau.
+
+**Borne de lecture de l'entrée en visio (BUG-040).** Sans base : `pnpm --filter @rdv/web test visio/entree video-entry-http read-limited`. Borne : 1 Kio. La garde du professionnel est la vraie ; session, compte et parcours d'entrée sont remplacés.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB040-01 | longueur annoncée au-delà de la borne | 413 `BODY_TOO_LARGE`, `private, no-store`, aucun morceau lu ; ni session, ni base, ni parcours d'entrée | `visio/entree/route.test.ts` |
+| TB040-02 | longueur non annoncée | 413, lecture arrêtée au premier morceau qui dépasse (5ᵉ de 256 octets) | `visio/entree/route.test.ts` |
+| TB040-03 | borne exacte | 1 024 octets : lu normalement ; 1 025 : 413 | `visio/entree/route.test.ts` |
+| TB040-04 | accès du professionnel | sans session 401 ; mise en route pas finie 403 ; prêt : identifiant tiré de la session | `visio/entree/route.test.ts` |
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

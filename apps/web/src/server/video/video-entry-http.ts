@@ -12,19 +12,18 @@ import type { VideoEntryOutcome } from "./video-entry";
  * - 200 `{ ok: true, role, token, serverUrl, expiresAt }` ;
  * - refus `{ ok: false, reason, … }` : 400 `BAD_REQUEST`, 401 `UNAUTHENTICATED`, 403 `PRO_NOT_READY`,
  *   404 `LINK_INVALID` / `NOT_FOUND`, 409 `NOT_VIDEO` / `CANCELLED` / `TOO_EARLY` (avec `opensAt`, `opensOnDate`,
- *   `opensAtTime`) / `ENDED` / `ROOM_FULL`, 429 `RATE_LIMITED` (en-tête `Retry-After`), 503 `VIDEO_UNAVAILABLE`.
+ *   `opensAtTime`) / `ENDED` / `ROOM_FULL`, 413 `BODY_TOO_LARGE`, 429 `RATE_LIMITED` (en-tête `Retry-After`), 503 `VIDEO_UNAVAILABLE`.
  * Aucun texte affichable : l'écran C5 (ticket 022-c) traduit la raison.
  */
-
-/** Taille maximale du corps lu : un jeton et un identifiant tiennent largement. */
-export const MAX_VIDEO_ENTRY_BODY_LENGTH = 1024;
 
 export type VideoEntryBody =
   { kind: "client"; token: string } | { kind: "professional"; appointmentId: string };
 
-/** Lit le corps reçu ; `null` s'il est illisible, trop long, ou ne porte ni l'un ni l'autre (ou les deux). */
+/**
+ * Lit le corps reçu ; `null` s'il est illisible, ou ne porte ni l'un ni l'autre (ou les deux). Sa taille est bornée
+ * avant, à la lecture de la requête (`readLimitedBody`, BUG-040).
+ */
 export function readVideoEntryBody(rawBody: string): VideoEntryBody | null {
-  if (rawBody.length > MAX_VIDEO_ENTRY_BODY_LENGTH) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawBody);
@@ -46,7 +45,7 @@ export function isJsonContentType(contentType: string | null): boolean {
   return (contentType ?? "").split(";")[0]!.trim().toLowerCase() === "application/json";
 }
 
-export type VideoEntryHttpRefusal = "BAD_REQUEST" | "UNAUTHENTICATED" | "PRO_NOT_READY";
+export type VideoEntryHttpRefusal = "BAD_REQUEST" | "BODY_TOO_LARGE" | "UNAUTHENTICATED" | "PRO_NOT_READY";
 
 export interface VideoEntryHttpResponse {
   status: number;
@@ -57,6 +56,7 @@ export interface VideoEntryHttpResponse {
 
 const REFUSAL_STATUS: Record<string, number> = {
   BAD_REQUEST: 400,
+  BODY_TOO_LARGE: 413,
   UNAUTHENTICATED: 401,
   PRO_NOT_READY: 403,
   LINK_INVALID: 404,
