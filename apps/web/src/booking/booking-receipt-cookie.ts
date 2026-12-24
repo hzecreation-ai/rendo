@@ -71,11 +71,17 @@ export function readSignedReceipt(
 
 /**
  * Réglages du témoin de réservation : `HttpOnly`, `SameSite=Lax`, limité aux pages de ce professionnel
- * (`Path=/{slug}`), sans durée (effacé à la fermeture du navigateur ; la signature borne de toute façon sa durée).
- * `Secure` quand le site est servi en HTTPS (pas sur un poste local en HTTP).
+ * (`Path=/{slug}`), effacé après une heure, comme le dit la page « Confidentialité » ; la signature refuse de toute
+ * façon un témoin plus vieux. `Secure` quand le site est servi en HTTPS (pas sur un poste local en HTTP).
  */
 export function bookingReceiptCookieOptions(slug: string, isSecure: boolean) {
-  return { httpOnly: true, sameSite: "lax" as const, path: `/${slug}`, secure: isSecure };
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    path: `/${slug}`,
+    secure: isSecure,
+    maxAge: BOOKING_RECEIPT.ttlMs / 1000,
+  };
 }
 
 /** Réglages du témoin de préremplissage : les mêmes, limité à C6 (`Path=/connexion`) et effacé après 10 minutes. */

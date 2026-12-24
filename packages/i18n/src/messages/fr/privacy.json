@@ -35,7 +35,7 @@
         "2": "Vos rendez-vous\u00A0: jour, heure, visio ou sur place, et leur état (réservé, confirmé, annulé).",
         "3": "Votre réponse au rappel, et si nos messages WhatsApp ont été envoyés, reçus ou lus. «\u00A0Lu\u00A0» dépend de votre réglage de confirmation de lecture dans WhatsApp.",
         "4": "Le fuseau horaire de votre téléphone. Il n'est jamais affiché.",
-        "5": "Si vous écrivez au numéro WhatsApp de Rendo\u00A0: l'heure de votre message, jamais son texte.",
+        "5": "Si vous écrivez au numéro WhatsApp de Rendo\u00A0: l'heure de votre message, jamais son texte. Elle est effacée dans les 15 jours.",
         "account": "Si vous créez un compte\u00A0: votre numéro WhatsApp ou votre adresse e-mail, ou les deux, pour vous connecter. Avec Google, nous ne gardons pas le nom de votre compte Google.",
         "accountLinks": "Votre compte regroupe les rendez-vous pris avec votre numéro chez tous vos professionnels. Chaque professionnel ne voit que les siens.",
         "required": "Le nom et le numéro sont nécessaires\u00A0: sans eux, pas de rendez-vous ni de rappel."
@@ -125,7 +125,7 @@
       "2": "Le compte d'un professionnel\u00A0: jusqu'à sa suppression. Tout est alors effacé dans l'heure qui suit.",
       "3": "Les liens personnels des rappels\u00A0: ils ne marchent plus après le rendez-vous.",
       "4": "Les codes de connexion\u00A0: valables 5 minutes, puis effacés dans les 24 heures.",
-      "4WithLoginCodes": "Les codes de connexion et la trace de leur envoi, sans votre numéro\u00A0: les codes sont valables 5 minutes, puis tout est effacé dans les 24 heures.",
+      "4WithLoginCodes": "Les codes de connexion\u00A0: valables 5 minutes, puis effacés dans les 24 heures. La trace de leur envoi, sans votre numéro\u00A0: effacée dans les 15 jours. Ensuite, nous gardons seulement le compte des codes envoyés et leur date, sans votre numéro.",
       "5": "Les journaux techniques, sans numéro complet\u00A0: effacés au bout de 7 jours.",
       "6": "Les copies de secours de notre hébergeur\u00A0: effacées au bout de {duration}.",
       "clientAccount": "Le compte d'un client\u00A0: jusqu'à ce qu'il le supprime, depuis «\u00A0Mes rendez-vous\u00A0». Il est alors effacé aussitôt\u202F; les rendez-vous restent chez chaque professionnel."

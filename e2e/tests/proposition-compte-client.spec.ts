@@ -478,6 +478,11 @@ for (const { tag, name, hasClient, hasCodes } of COMBINATIONS) {
       true,
     );
 
+    await expectShown(
+      "Si vous écrivez au numéro WhatsApp de Rendo\u00a0: l'heure de votre message, jamais son texte. Elle est effacée dans les 15 jours.",
+      true,
+    );
+
     // Codes WhatsApp : l'un des deux interrupteurs.
     const meta =
       "Le numéro, la langue, le nom du professionnel, le jour, l'heure et le lien du rendez-vous, pour les rappels et les messages d'annulation";
@@ -491,7 +496,7 @@ for (const { tag, name, hasClient, hasCodes } of COMBINATIONS) {
       !hasCodes,
     );
     await expectShown(
-      "Les codes de connexion et la trace de leur envoi, sans votre numéro\u00a0: les codes sont valables 5 minutes, puis tout est effacé dans les 24 heures.",
+      "Les codes de connexion\u00a0: valables 5 minutes, puis effacés dans les 24 heures. La trace de leur envoi, sans votre numéro\u00a0: effacée dans les 15 jours. Ensuite, nous gardons seulement le compte des codes envoyés et leur date, sans votre numéro.",
       hasCodes,
     );
 

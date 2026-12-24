@@ -69,12 +69,13 @@ describe("témoins non interchangeables (ticket 027-x, CA4)", () => {
 });
 
 describe("réglages des témoins", () => {
-  it("réservation : HttpOnly, SameSite=Lax, limité aux pages du professionnel, sans durée, Secure en HTTPS", () => {
+  it("réservation : HttpOnly, SameSite=Lax, limité aux pages du professionnel, une heure, Secure en HTTPS", () => {
     expect(bookingReceiptCookieOptions("nadia-tazi", true)).toEqual({
       httpOnly: true,
       sameSite: "lax",
       path: "/nadia-tazi",
       secure: true,
+      maxAge: 3600,
     });
     expect(bookingReceiptCookieOptions("nadia-tazi", false).secure).toBe(false);
   });
