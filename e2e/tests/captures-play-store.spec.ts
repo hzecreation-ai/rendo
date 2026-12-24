@@ -21,7 +21,8 @@ import { LOGIN_PATH, readLoginCode, requestCode, useOwnClientIp } from "./helper
 // par `scripts/fixed-clock.cjs` : la commande la pose, un lancement direct de cette spec est refusé.
 //
 // Données : le jeu de démonstration, rechargé dans la base des tests, puis complété ici (semaine, clients et
-// rendez-vous). Personnes du jeu de démonstration seulement ; leur nom est écrit en arabe sur les captures arabes.
+// rendez-vous). Personnes du jeu de démonstration, plus « Mehdi Sebti », nom fictif choisi par le PO (recette, R1) ; leur
+// nom est écrit en arabe sur les captures arabes.
 const capturesDir = process.env.CAPTURES_DIR;
 const clock = process.env.PLAY_STORE_CLOCK;
 
@@ -39,7 +40,7 @@ const CLIENTS = {
     hind: "Hind Berrada",
     ilyas: "Ilyas Chraibi",
     lea: "Léa Martin",
-    mehdi: "Mehdi Lahlou",
+    mehdi: "Mehdi Sebti",
     fatima: "Fatima-Zahra Bennani",
     nour: "Nour Haddad",
     yasmine: "Yasmine Tazi",
@@ -48,7 +49,7 @@ const CLIENTS = {
     hind: "هند برادة",
     ilyas: "إلياس الشرايبي",
     lea: "عبد الرحمن الصقلي",
-    mehdi: "مهدي لحلو",
+    mehdi: "مهدي السبتي",
     fatima: "فاطمة الزهراء بناني",
     nour: "نور حداد",
     yasmine: "سلمى الإدريسي",

@@ -85,7 +85,7 @@ Sources, lues le 2026-12-24 :
 
 **1 080 × 1 920 px** en portrait (écran de 432 × 768 px à l'échelle 2,5), PNG 24 bits sans alpha, sans légende ni cadre de téléphone.
 
-## 5. Textes de remplacement (proposés, à relire par le PO ; arabe à relire par un locuteur natif)
+## 5. Textes de remplacement (fixés par le PO le 2026-12-24 ; arabe à relire par un locuteur natif)
 
 | Clé | Français | Arabe |
 |---|---|---|

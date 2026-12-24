@@ -99,6 +99,28 @@ Commandes dans `docs/play-store/visuels/LISEZMOI.md`, partie 0 ; cas dans `docs/
 
 ## Revue + QA (JJ/MM/AAAA)
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (24/12/2026)
+**Verdict : accepté avec une réserve (R1), à lever avant de montrer les captures au porteur.** Recette sur dossier : les douze captures, l'image de présentation, l'icône, le mode d'emploi et la spec. Aucune commande lancée. Non vérifié sur l'appareil.
+
+1. **Écran 3 (WhatsApp, Instagram) : admis tel quel [P].** C'est l'écran réel de l'appli ; les marques y sont de simples mots qui décrivent l'usage, avec une icône de bulle générique et aucun logo. Le rappel WhatsApp reste écarté : il aurait montré l'interface d'un tiers. La description porte déjà « WhatsApp est une marque de Meta ; Rendo n'est pas un produit de Meta. »
+   - Google Play vise les « personnages ou logos » de tiers sans autorisation, et l'usage d'une marque qui prête à confusion sur l'origine de l'appli [F]. Meta demande de ne pas laisser croire à un partenariat et de ne pas faire de sa marque l'élément le plus visible [F].
+   - Risque restant, faible : aucune de ces pages ne traite d'une capture d'une autre appli qui écrit ces noms. Meta demande aussi de ne pas traduire ses noms, alors que nos textes arabes les écrivent en lettres arabes, comme dans tout le produit. Google tranche à l'examen.
+   - Repli si Google refuse : retirer l'écran 3 dans les deux langues. Il en reste cinq, au-dessus des quatre visées.
+2. **Écrans 4 et 5 défilés : acceptés, ne pas recadrer.** On voit ce qui était demandé : visio et sur place sur l'un, nombres de rendez-vous par client sur l'autre. « 7 clients » et l'onglet actif situent l'écran 5.
+3. **Noms : un à changer (R1).** « Mehdi Lahlou » est aussi le nom d'un universitaire marocain connu : même règle que pour « Omar Benjelloun ». Les autres sont plausibles et courants ; une recherche rapide n'a pas montré de personnalité connue du même nom, ce qui ne prouve pas qu'il n'y en a aucune. Les différences entre langues (Léa Martin et عبد الرحمن الصقلي ; Yasmine Tazi cliente ou professionnelle) ne gênent pas : chaque fiche ne montre que sa langue.
+4. **« Mars 2027 » : non gênant.** Un calendrier a une date. Refaire les captures si la fiche est publiée après le 16 mars 2027, ou quand la date paraît ancienne.
+5. **Texte de remplacement fixé** (`playStore.featureGraphic.alt`, 140 caractères au plus), sans changement par rapport à la proposition :
+   - `fr` : « Le nom Rendo entouré d'un trait de stylo, comme un jour dans un carnet, sur fond prune. »
+   - `ar` : « اسم Rendo محاط بخط قلم، كما نحيط يومًا في مفكرة، على خلفية بنفسجية داكنة. » (à joindre à la relecture par une personne de langue maternelle, décision 55)
+6. **Fidélité : conforme**, si la version publiée correspond aux captures. À vérifier avant la mise en ligne (026), sinon refaire ou retirer l'écran concerné :
+   - `rendo.ma` est l'adresse réellement en service (écran 3) ;
+   - la visio est ouverte (écrans 1, 2, 4 et 6 ; ticket 022-z) ;
+   - le compte client est ouvert : l'écran 2 montre « Mes rendez-vous », qui dépend de `CLIENT_ACCOUNT_VISIBLE`.
+
+**R1 (développeur)** : dans `CLIENTS` de `e2e/tests/captures-play-store.spec.ts`, remplacer « Mehdi Lahlou » par « **Mehdi Sebti** » et « مهدي لحلو » par « **مهدي السبتي** » ; refaire les captures. Ce nom fictif n'est pas dans le jeu de démonstration : le PO l'admet pour le CA3, et le jeu de démonstration ne change pas. Dans la partie 5 du mode d'emploi, passer les textes de « proposés » à « fixés par le PO le 2026-12-24 ».
+
+Le CA7 reste ouvert : les captures refaites sont à valider par le porteur.
+
+Sources lues le 2026-12-24 : Google Play, « Add preview assets » (`https://support.google.com/googleplay/android-developer/answer/9866151?hl=en`) et propriété intellectuelle (`https://support.google.com/googleplay/android-developer/answer/9888072?hl=en`) ; Meta, marques WhatsApp (`https://www.meta.com/brand/resources/whatsapp/whatsapp-brand/`) et Instagram (`https://www.meta.com/brand/resources/instagram/instagram-brand/`).
 
 ## PR
