@@ -22,11 +22,11 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import { phoneNumber } from "better-auth/plugins/phone-number";
 import {
   type GoogleCredentials,
+  googleUnknownOriginErrorURL,
   keepsProviderName,
   rejectUnverifiedOAuthEmail,
   withoutProviderTokens,
 } from "./google";
-import { PRO_LOGIN_PATH } from "./paths";
 
 /**
  * Connexion (ADR 005 ; ticket 008, CA1) : Better Auth, tables dans notre base (adaptateur Prisma),
@@ -193,9 +193,10 @@ export function createAuth(settings: AuthSettings) {
       : {},
     // Adresse non confirmée par Google : refusée, aucun compte créé ni relié (fiche 013, décision du PO du 2026-12-23).
     user: { validateUserInfo: (data) => rejectUnverifiedOAuthEmail(data) },
-    // Retour de Google qu'on ne sait rattacher à aucun écran (état perdu ou expiré) : P1 avec le message d'échec,
-    // plutôt que la page d'erreur de Better Auth, fermée (route unique du ticket 013).
-    onAPIError: { errorURL: `${settings.baseURL}${PRO_LOGIN_PATH}` },
+    // Retour de Google qu'on ne sait rattacher à aucun écran (ligne d'état consommée ou effacée) : adresse repère de P1,
+    // réécrite par la route de retour en P1 ou C6 d'après le cookie d'origine (BUG-026) ; P1 avec le message d'échec,
+    // à défaut, plutôt que la page d'erreur de Better Auth, fermée (route unique du ticket 013).
+    onAPIError: { errorURL: googleUnknownOriginErrorURL(settings.baseURL) },
     session: { expiresIn: SESSION_EXPIRES_IN_S, updateAge: SESSION_UPDATE_AGE_S },
     // Limitation de débit de Better Auth coupée : la nôtre (base de données, par adresse e-mail et par adresse
     // IP) est appliquée par les actions de P1 (ticket 008, CA6).

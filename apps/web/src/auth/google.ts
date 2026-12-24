@@ -1,5 +1,5 @@
 import { isClientAccountVisible } from "../server/feature-flags";
-import { PRO_HOME_PATH } from "./paths";
+import { CLIENT_LOGIN_PATH, PRO_HOME_PATH, PRO_LOGIN_PATH } from "./paths";
 
 /**
  * Connexion par Google (ticket 013 ; ADR 005 ; décision de l'architecte du 2026-12-23, fiches 013 et 027-g).
@@ -130,3 +130,102 @@ export function googleLoginErrorOf(value: unknown, deletionInProgressCode: strin
 
 /** Paramètre de l'adresse posé par Better Auth sur l'écran de départ après un échec (`errorCallbackURL`). */
 export const GOOGLE_ERROR_PARAM = "error";
+
+/**
+ * Cookie d'origine de la connexion Google (BUG-026 ; décision de l'architecte du 2026-12-23) : l'écran de départ,
+ * `pro` (P1) ou `client` (C6), posé par l'action « Continuer avec Google » et relu par la route de retour **seulement**
+ * quand Better Auth n'a plus l'état (ligne consommée ou effacée, `state` absent). Aucune donnée personnelle, jamais une
+ * adresse. Nom `rdv_…` comme les autres cookies du produit (`rendo.*` est réservé à Better Auth). Cité dans la page
+ * « confidentialité » (`privacy.section.cookies.6`). Jamais effacé par la route de retour (partie 8 de la fiche) : il
+ * expire seul après une heure et il est remplacé à chaque départ.
+ */
+export const GOOGLE_ORIGIN_COOKIE = "rdv_google_origin";
+
+/** Écran de départ d'une connexion Google : liste fermée. */
+export type GoogleOrigin = "pro" | "client";
+
+/** Une heure : plus que la ligne d'état de Better Auth (10 min), sinon il disparaîtrait justement dans le cas à corriger. */
+export const GOOGLE_ORIGIN_COOKIE_MAX_AGE_S = 60 * 60;
+
+/**
+ * Options du cookie d'origine (une seule fonction, utilisée par les deux actions de départ). Envoyé seulement au retour de Google
+ * (`Path`), `SameSite=Lax` (le retour de Google est une navigation venue d'un autre site : `Strict` ne l'enverrait
+ * pas), `Secure` quand l'adresse publique est en HTTPS (même règle que `agendaViewCookieOptions`, pas `NODE_ENV`).
+ */
+export function googleOriginCookieOptions(isSecure: boolean) {
+  return {
+    path: GOOGLE_CALLBACK_PATH,
+    maxAge: GOOGLE_ORIGIN_COOKIE_MAX_AGE_S,
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: isSecure,
+  };
+}
+
+/** Valeur brute du cookie d'origine → `pro`, `client`, ou `null` (absente, vide, encodée, autre : origine inconnue). */
+export function parseGoogleOrigin(value: unknown): GoogleOrigin | null {
+  return value === "pro" || value === "client" ? value : null;
+}
+
+/** Valeur brute du cookie d'origine dans l'en-tête `Cookie` d'une requête (la première), sans la décoder. */
+export function googleOriginCookieValue(cookieHeader: string | null): string | null {
+  for (const part of (cookieHeader ?? "").split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    if (part.slice(0, separator).trim() === GOOGLE_ORIGIN_COOKIE) return part.slice(separator + 1).trim();
+  }
+  return null;
+}
+
+/** Paramètre repère de l'adresse `onAPIError.errorURL` : la route de retour sait alors que l'écran de départ est perdu. */
+export const GOOGLE_UNKNOWN_ORIGIN_PARAM = "origine";
+export const GOOGLE_UNKNOWN_ORIGIN_VALUE = "inconnue";
+
+/**
+ * Adresse repère donnée à Better Auth (`onAPIError.errorURL`) : P1 avec `?origine=inconnue`. Better Auth n'y renvoie
+ * que quand il ne connaît plus l'écran de départ ; la route de retour la réécrit (P1 ou C6 selon le cookie d'origine).
+ * Si la réécriture ne s'appliquait pas, le navigateur arriverait sur P1 avec le message d'échec, comme avant BUG-026
+ * (P1 ignore `origine`) : le repli est sûr.
+ */
+export function googleUnknownOriginErrorURL(baseURL: string): string {
+  return `${baseURL}${PRO_LOGIN_PATH}?${GOOGLE_UNKNOWN_ORIGIN_PARAM}=${GOOGLE_UNKNOWN_ORIGIN_VALUE}`;
+}
+
+/** Code d'erreur gardé tel quel s'il a cette forme ; sinon remplacé (l'écran le montre de toute façon comme un échec). */
+const GOOGLE_ERROR_CODE_PATTERN = /^[a-z0-9_]{1,64}$/;
+const GOOGLE_FALLBACK_ERROR_CODE = "state_mismatch";
+
+/**
+ * Écran où renvoyer un retour de Google tombé sur l'adresse repère (`location`, telle que rendue par Better Auth) :
+ * `null` si ce n'est pas l'adresse repère exacte (même origine que le site, chemin de P1, `origine=inconnue`), et
+ * alors rien ne change. Sinon C6 pour l'origine `client` quand la connexion Google du client est encore ouverte, P1
+ * dans tous les autres cas ; le repère est retiré, `retour` n'est jamais rendu (aucune adresse gardée).
+ */
+export function rewriteUnknownOriginLocation(
+  location: string,
+  {
+    baseURL,
+    origin,
+    isClientGoogleVisible,
+  }: { baseURL: string; origin: GoogleOrigin | null; isClientGoogleVisible: boolean },
+): string | null {
+  let url: URL;
+  let site: URL;
+  try {
+    site = new URL(baseURL);
+    url = new URL(location, site);
+  } catch {
+    return null;
+  }
+  if (
+    url.origin !== site.origin ||
+    url.pathname !== PRO_LOGIN_PATH ||
+    url.searchParams.get(GOOGLE_UNKNOWN_ORIGIN_PARAM) !== GOOGLE_UNKNOWN_ORIGIN_VALUE
+  ) {
+    return null;
+  }
+  const error = url.searchParams.get(GOOGLE_ERROR_PARAM) ?? "";
+  const code = GOOGLE_ERROR_CODE_PATTERN.test(error) ? error : GOOGLE_FALLBACK_ERROR_CODE;
+  const screen = origin === "client" && isClientGoogleVisible ? CLIENT_LOGIN_PATH : PRO_LOGIN_PATH;
+  return `${screen}?${GOOGLE_ERROR_PARAM}=${code}`;
+}

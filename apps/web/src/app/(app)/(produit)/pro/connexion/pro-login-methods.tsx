@@ -35,6 +35,10 @@ const MOROCCO_PREFIX = "+212";
  *
  * Ticket 013 : `lead` (le bouton « Continuer avec Google » et le séparateur « ou ») est montré au premier temps des
  * deux formulaires, entre le titre et le champ ; il disparaît au second temps (le code).
+ *
+ * BUG-029 : `leadNotice` (l'encadré d'un retour de Google en erreur) n'est rendu qu'une fois, avec le formulaire
+ * affiché à l'arrivée (`initialMethod`), au-dessus du bouton Google ; jamais recopié dans le formulaire caché, pour
+ * qu'un lecteur d'écran ne l'annonce pas une seconde fois après une bascule. Même règle que C6 (`headingNotice`).
  */
 export function ProLoginMethods({
   initialMethod,
@@ -45,6 +49,7 @@ export function ProLoginMethods({
   methodPaths,
   returnPath,
   lead = null,
+  leadNotice = null,
 }: {
   initialMethod: ProLoginMethod;
   /** Titre et phrase de P1 pour le formulaire WhatsApp (le formulaire e-mail a les siens, mêmes textes). */
@@ -56,6 +61,8 @@ export function ProLoginMethods({
   methodPaths: Record<ProLoginMethod, string>;
   returnPath: string | null;
   lead?: ReactNode;
+  /** Encadré d'erreur de Google, montré une seule fois (formulaire d'arrivée), au-dessus de `lead`. */
+  leadNotice?: ReactNode;
 }) {
   const [method, setMethod] = useState(initialMethod);
   const [switchCount, setSwitchCount] = useState(0);
@@ -85,6 +92,16 @@ export function ProLoginMethods({
     </MethodSwitch>
   );
 
+  const leadOf = (formMethod: ProLoginMethod) =>
+    leadNotice && formMethod === initialMethod ? (
+      <>
+        {leadNotice}
+        {lead}
+      </>
+    ) : (
+      lead
+    );
+
   return (
     <>
       <div ref={emailRef} hidden={method !== "email"}>
@@ -92,7 +109,7 @@ export function ProLoginMethods({
           labels={emailLabels}
           returnPath={returnPath}
           isHidden={method !== "email"}
-          emailStepLead={lead}
+          emailStepLead={leadOf("email")}
           sendVariant={lead ? "secondary" : "primary"}
           emailStepFooter={
             <MethodSwitch
@@ -116,7 +133,7 @@ export function ProLoginMethods({
           // Ticket 024 : adresse où revenir une fois connecté (même champ que le formulaire e-mail), relue par le serveur.
           hiddenFields={returnPath ? { retour: returnPath } : {}}
           phoneStepHeading={heading}
-          phoneStepLead={lead}
+          phoneStepLead={leadOf("whatsapp")}
           isHidden={method !== "whatsapp"}
           phonePrefix={MOROCCO_PREFIX}
           phoneStepFooter={toEmail(switchLabels.useEmail, <MailIcon className="size-[1.2em] flex-none" />)}

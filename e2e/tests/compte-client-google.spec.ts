@@ -351,7 +351,7 @@ test.describe("page « Confidentialité » avec le compte client (CA10) @client-
         "Si vous créez un compte\u00a0: votre numéro WhatsApp ou votre adresse e-mail, ou les deux, pour vous connecter. Avec Google, nous ne gardons pas le nom de votre compte Google.",
       google:
         "Seulement pour qui choisit «\u00a0Continuer avec Google\u00a0», professionnel ou client\u00a0: son nom et son adresse e-mail.",
-      updated: "Mise à jour le 23 décembre 2026.",
+      updated: "Mise à jour le 24 décembre 2026.",
     },
     ar: {
       path: "/ar/confidentialite",

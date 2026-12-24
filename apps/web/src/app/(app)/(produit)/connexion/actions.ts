@@ -9,7 +9,7 @@ import {
   readWaAuthDailyCap,
 } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import {
@@ -25,7 +25,12 @@ import {
   clientArrivalPath,
   clientGoogleSignInTarget,
 } from "../../../../auth/client-return-path";
-import { isClientGoogleLoginVisible } from "../../../../auth/google";
+import { resolveBaseURL } from "../../../../auth/auth";
+import {
+  GOOGLE_ORIGIN_COOKIE,
+  googleOriginCookieOptions,
+  isClientGoogleLoginVisible,
+} from "../../../../auth/google";
 import { googleSignInDestination } from "../../../../auth/google-sign-in";
 import {
   LOGIN_EMAIL_INPUT_MAX_LENGTH,
@@ -141,11 +146,16 @@ export async function clientLoginDeliveryAction(deliveryId: string): Promise<Aut
  * « Continuer avec Google » sur C6 (ticket 027-g) : même fournisseur et même route de retour que P1 (ticket 013) ;
  * seules les adresses changent, calculées ici, côté serveur : arrivée sur C7 (ou l'adresse `retour` si elle est une page
  * du client), échec sur C6. Introuvable sans les clés Google ou avec `CLIENT_ACCOUNT_VISIBLE` éteint (aucun bouton n'y
- * mène). Marche sans JavaScript (formulaire envoyé au serveur, puis redirection).
+ * mène). Marche sans JavaScript (formulaire envoyé au serveur, puis redirection). BUG-026 : pose le cookie d'origine
+ * `client`, relu au retour seulement si Better Auth a perdu l'écran de départ.
  */
 export async function clientGoogleSignInAction(formData: FormData): Promise<void> {
   if (!isClientGoogleLoginVisible(process.env)) notFound();
-  redirect(
-    await googleSignInDestination(getAuth(), clientGoogleSignInTarget(formData.get(CLIENT_RETURN_PARAM))),
+  const destination = await googleSignInDestination(
+    getAuth(),
+    clientGoogleSignInTarget(formData.get(CLIENT_RETURN_PARAM)),
   );
+  const isSecure = resolveBaseURL(process.env).startsWith("https://");
+  (await cookies()).set(GOOGLE_ORIGIN_COOKIE, "client", googleOriginCookieOptions(isSecure));
+  redirect(destination);
 }
