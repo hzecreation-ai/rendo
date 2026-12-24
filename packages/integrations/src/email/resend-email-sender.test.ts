@@ -136,6 +136,9 @@ describe("vrai service d'e-mail (Resend), sans réseau", () => {
     ["500", () => refused(500, "application_error")],
     ["503", () => refused(503, "service_unavailable")],
     ["503 sans corps lisible", () => new Response("<html>", { status: 503 })],
+    ["502", () => new Response("<html>", { status: 502 })],
+    ["504", () => new Response("<html>", { status: 504 })],
+    ["409 concurrent_idempotent_requests", () => refused(409, "concurrent_idempotent_requests")],
   ])("CA3, CA5 : %s, puis accepté, avec la même clé d'idempotence", async (_label, failure) => {
     const fetchFn = fetchPlaying(failure, accepted);
     expect(await run(fetchFn)).toEqual({ isSent: true });
@@ -153,6 +156,12 @@ describe("vrai service d'e-mail (Resend), sans réseau", () => {
     expect(await run(fetchFn)).toEqual({ isSent: true });
     expect(fetchFn).toHaveBeenCalledTimes(2);
     expect(headersOf(fetchFn, 1)["Idempotency-Key"]).toBe(headersOf(fetchFn, 0)["Idempotency-Key"]);
+  });
+
+  it("CA3, CA6 : 409 « en cours » jusqu'au bout → UNAVAILABLE après 3 tentatives", async () => {
+    const fetchFn = fetchPlaying(() => refused(409, "concurrent_idempotent_requests"));
+    expect((await runToError(fetchFn)).kind).toBe("UNAVAILABLE");
+    expect(fetchFn).toHaveBeenCalledTimes(3);
   });
 
   it("CA5 : deux messages ont deux clés d'idempotence", async () => {
@@ -191,8 +200,8 @@ describe("vrai service d'e-mail (Resend), sans réseau", () => {
     [429, "monthly_quota_exceeded", "QUOTA"],
     [429, undefined, "UNAVAILABLE"],
     [409, "invalid_idempotent_request", "REJECTED"],
-    [409, "concurrent_idempotent_requests", "UNAVAILABLE"],
-    [502, undefined, "UNAVAILABLE"],
+    [409, undefined, "REJECTED"],
+    [501, undefined, "UNAVAILABLE"],
   ])("CA4, CA6 : %i %s → %s, sans nouvelle tentative", async (status, name, kind) => {
     const fetchFn = fetchPlaying(() => refused(status, name));
     expect((await runToError(fetchFn)).kind).toBe(kind);

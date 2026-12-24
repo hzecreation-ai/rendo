@@ -124,6 +124,9 @@ export class ResendEmailSender implements EmailSender {
   }
 }
 
+/** Pannes passagères : 500 et 503 documentés par Resend ; 502 et 504 viennent d'un relais. */
+const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
+
 const QUOTA_ERROR_NAMES = new Set(["daily_quota_exceeded", "monthly_quota_exceeded"]);
 
 /** Début du message du 403 « sans domaine vérifié » ; Resend lui donne le même `name` qu'aux autres refus. */
@@ -137,12 +140,14 @@ function failureFromResponse(response: Response, body: unknown): FailedAttempt {
   const { status } = response;
   const name = readText(body, "name");
   const isRateLimited = status === 429 && name === "rate_limit_exceeded";
+  // Une tentative précédente est encore en cours chez Resend : la même clé rendra son résultat, sans second e-mail.
+  const isStillInProgress = status === 409 && name === "concurrent_idempotent_requests";
   return {
     error: new EmailSendError(
       classifyFailure(status, name, readText(body, "message")),
       `Resend : envoi refusé (HTTP ${status}).`,
     ),
-    canRetry: isRateLimited || status === 500 || status === 503,
+    canRetry: isRateLimited || isStillInProgress || TRANSIENT_STATUSES.has(status),
     retryAfterMs: readRetryAfterMs(response.headers.get("retry-after")),
   };
 }
@@ -150,7 +155,7 @@ function failureFromResponse(response: Response, body: unknown): FailedAttempt {
 function classifyFailure(status: number, name: string, message: string): EmailSendErrorKind {
   if (QUOTA_ERROR_NAMES.has(name)) return "QUOTA";
   if (status === 403 && SANDBOX_RECIPIENT_MESSAGE.test(message)) return "SANDBOX_RECIPIENT";
-  // 409 `concurrent_idempotent_requests` : une tentative précédente est encore en cours chez Resend.
+  // « En cours » jusqu'à la dernière tentative : envoi déclaré raté, même si l'e-mail peut encore arriver.
   if (status === 429 || status >= 500 || name === "concurrent_idempotent_requests") return "UNAVAILABLE";
   return "REJECTED";
 }
