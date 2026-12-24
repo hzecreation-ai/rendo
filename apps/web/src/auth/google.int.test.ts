@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
+import { inspect } from "node:util";
 import { type DbClient, createDbClient } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender } from "@rdv/integrations";
@@ -843,5 +844,63 @@ describe("BUG-026 : retour de Google sans ligne d'état, écran de départ tiré
       new Headers([["set-cookie", "rdv_google_origin=; Path=/api/auth/callback/google; Max-Age=0"]]),
     );
     expect(jar.valueOf(GOOGLE_ORIGIN_COOKIE)).toBeUndefined();
+  });
+});
+
+// Ticket 029-d, CA4 : Better Auth écrit lui-même l'erreur de la base au journal. Panne simulée au moment où l'adresse,
+// le nom et les jetons de Google sont en main : la base refuse l'écriture (disque plein, code PostgreSQL 53100).
+describe("journal pendant une panne de la base au retour de Google (ticket 029-d)", () => {
+  /** Tout ce qui part dans la console pendant `run`, objets d'erreur dépliés, avec la base qui refuse `table`. */
+  async function journalWhileRefusing(table: "User" | "Account", run: () => Promise<void>): Promise<string> {
+    const lines: string[] = [];
+    for (const method of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, method).mockImplementation((...values: unknown[]) => {
+        lines.push(
+          values
+            .map((value) => (typeof value === "string" ? value : inspect(value, { depth: 10 })))
+            .join(" "),
+        );
+      });
+    }
+    await db.$executeRawUnsafe(
+      "CREATE OR REPLACE FUNCTION test_disk_full() RETURNS trigger LANGUAGE plpgsql AS " +
+        "$$ BEGIN RAISE EXCEPTION 'could not extend file' USING ERRCODE = '53100'; END $$",
+    );
+    await db.$executeRawUnsafe(
+      `CREATE TRIGGER test_disk_full BEFORE INSERT ON "${table}" FOR EACH ROW EXECUTE FUNCTION test_disk_full()`,
+    );
+    try {
+      await run();
+    } finally {
+      await db.$executeRawUnsafe(`DROP TRIGGER test_disk_full ON "${table}"`);
+    }
+    return lines.join("\n");
+  }
+
+  it("compte à créer : échec au journal, sans adresse, nom ni jeton ; aucun compte", async () => {
+    const email = uniqueEmail();
+    const journal = await journalWhileRefusing("User", async () => {
+      const result = await continueWithGoogle({ email, name: "Nom Secret" });
+      expect(failureOf(result.location).path).toBe("/pro/connexion");
+      expect(result.sessionCookie).not.toContain("session_token=");
+    });
+    expect(journal).toContain("53100");
+    for (const secret of [email, "Nom Secret", "fake-access-token", "fake-refresh-token", "eyJ"]) {
+      expect(journal).not.toContain(secret);
+    }
+    expect(await userCount(email)).toBe(0);
+  });
+
+  it("compte à relier : échec au journal, sans adresse ni numéro ; rien de relié", async () => {
+    const { userId, phone, email } = await accountWithPhoneThenEmail();
+    const journal = await journalWhileRefusing("Account", async () => {
+      const result = await continueWithGoogle({ email });
+      expect(failureOf(result.location).path).toBe("/pro/connexion");
+    });
+    expect(journal).toContain("53100");
+    for (const secret of [email, phone, phone.slice(4), "fake-access-token", "eyJ"]) {
+      expect(journal).not.toContain(secret);
+    }
+    expect(await db.account.count({ where: { userId, providerId: "google" } })).toBe(0);
   });
 });

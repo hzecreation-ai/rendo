@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { errors, type Locator, type Page } from "@playwright/test";
+import { errors, expect, type Locator, type Page } from "@playwright/test";
 
 // Vérifications communes aux tests d'écran (tickets 007 et 032-a).
 
@@ -280,4 +280,17 @@ export async function phoneFieldProblemsAtAllSizes(
   }
   problems.push(...(await blockingAxeViolations(page)));
   return problems;
+}
+
+/**
+ * En-têtes de sécurité attendus sur **toute** réponse du site, page ou données (architecture, partie 9.3 ; ticket
+ * 029-d, CA6). `headers` : ceux d'une réponse de Playwright (noms en minuscules).
+ */
+export function expectSecurityHeaders(headers: Record<string, string>): void {
+  expect(headers["content-security-policy"]).toContain("default-src 'self'");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["strict-transport-security"]).toBe("max-age=63072000");
+  expect(headers["x-powered-by"]).toBeUndefined();
 }

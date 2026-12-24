@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { createProfessionalProfile } from "./helpers/database";
+import { addAppointments, appointmentIdOf, createProfessionalProfile, readJson } from "./helpers/database";
 import {
   LOGIN_PATH,
   blockingAxeViolations,
@@ -80,6 +80,35 @@ test.describe("P1 en français", () => {
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
     await page.goto("/pro/profil");
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
+  });
+
+  test("sans session, avec l'adresse exacte d'une fiche ou d'un rendez-vous : P1, sans aucune donnée (ticket 029-d)", async ({
+    page,
+    context,
+  }) => {
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
+    addAppointments(email, [{ name: "Client secret", startsAt: new Date(Date.now() + 26 * 3_600_000) }]);
+    const appointmentId = appointmentIdOf(email, "Client secret");
+    const clientId = readJson<string>(`SELECT "clientId" FROM "Appointment" WHERE "id" = '${appointmentId}'`);
+    // Avec la session, la fiche s'ouvre : l'adresse est la bonne.
+    await page.goto(`/pro/clients/${clientId}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Client secret" })).toBeVisible();
+
+    await context.clearCookies();
+    for (const path of [
+      "/pro",
+      "/pro/clients",
+      `/pro/clients/${clientId}`,
+      `/pro/rendez-vous/${appointmentId}`,
+      "/pro/reglages/notifications",
+    ]) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(new RegExp(LOGIN_PATH));
+      // Sans suivre la redirection : la réponse elle-même ne contient rien non plus.
+      const raw = await page.request.get(path, { maxRedirects: 0 });
+      expect(await raw.text(), path).not.toContain("Client secret");
+    }
   });
 
   test("au clavier seul, de l'arrivée sur P1 jusqu'à P2", async ({ page }) => {

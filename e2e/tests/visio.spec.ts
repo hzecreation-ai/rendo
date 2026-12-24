@@ -13,7 +13,12 @@ import {
 } from "./helpers/database";
 import { type MediaAnswer, mediaRequests, simulateMediaAnswer } from "./helpers/media";
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
-import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
+import {
+  blockingAxeViolations,
+  expectSecurityHeaders,
+  layoutProblems,
+  singleThemeOf,
+} from "./support/page-checks";
 
 // Ticket 022-c : écran C5 « Visio » (maquette `c5-visio.md`, validée le 2026-12-17, décision 46) : entrée, salle à
 // deux, caméra refusée. Tests `@video-on` : deuxième serveur (interrupteur `VIDEO_VISIBLE` allumé, serveur LiveKit
@@ -147,7 +152,11 @@ test.describe("écran C5 : entrée et salle @video-on", () => {
   }) => {
     const token = prepareClientLink();
     const { context, page } = await newClientContext(browser, baseURL, "granted");
-    await page.goto(`/visio/${token}`);
+    const response = await page.goto(`/visio/${token}`);
+    // Page à jeton (ticket 029-d) : jamais gardée par un cache, jamais indexée, en-têtes de sécurité.
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+    expectSecurityHeaders(response?.headers() ?? {});
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page).toHaveTitle(TEXT.fr.pageTitle(PRO_NAME));
     await expect(page.getByRole("heading", { level: 1, name: TEXT.fr.title })).toBeVisible();
     await expect(page.getByText(TEXT.fr.oneZone)).toBeVisible();
@@ -307,6 +316,21 @@ test.describe("écran C5 : entrée et salle @video-on", () => {
     const entry = await page.request.post("/api/visio/entree", { data: { appointmentId: theirs } });
     expect(entry.status()).toBe(404);
     expect(await entry.json()).toEqual({ ok: false, reason: "NOT_FOUND" });
+  });
+
+  test("sans session : la visio d'un rendez-vous renvoie à P1, rien n'est montré (ticket 029-d)", async ({
+    page,
+  }) => {
+    const slug = `c5-${randomUUID().slice(0, 8)}`;
+    createBookableProfessional({ slug, displayName: PRO_NAME, ranges: [] });
+    createManagedAppointment({ slug, startsAt: new Date(Date.now() - 5 * MINUTE_MS), mode: "VIDEO" });
+    const appointmentId = readJson<string>(
+      `SELECT a."id" FROM "Appointment" a JOIN "Professional" p ON p."id" = a."professionalId" ` +
+        `WHERE p."slug" = '${slug}' LIMIT 1`,
+    );
+    const response = await page.goto(`/pro/rendez-vous/${appointmentId}/visio`);
+    await expect(page).toHaveURL(/\/pro\/connexion/);
+    expect(await response?.text()).not.toContain("Client e2e");
   });
 
   // BUG-013 : le relais de la langue du rendez-vous (`proxy.ts`) couvre aussi `/visio/` (lien `JOIN_VIDEO`).
