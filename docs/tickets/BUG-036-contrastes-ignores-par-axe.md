@@ -61,4 +61,35 @@ Depuis `e2e/`, après `pnpm --filter @rdv/web build:e2e` : `pnpm exec playwright
 - `e2e/tests/controle-axe.spec.ts` (nouveau)
 - `docs/tests.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** La décision de l'architecte est appliquée à la lettre. Aucun bloquant, aucun important.
+
+### Suite complète
+- CI de la PR #145, commit `5a3c385` : toutes les vérifications vertes ; e2e : 3 777 réussis, 1 929 sautés, 0 échec.
+- **Salle de visio, non confirmée en local par l'auteur : verte en CI.** Les 115 tests des trois specs de la visio et du parcours visio sous Chromium sont réussis, contrôles axe de la salle compris.
+- En local : mise en forme, lint, types verts ; `controle-axe` vert sur les 4 projets ; échantillon axe sous WebKit, 148 sur 148.
+- Specs modifiées et `axe-tous-les-ecrans` : 858 réussis, 3 délais de 30 s dépassés (`votre-lien`, WebKit ordinateur, poste chargé à 8 tests de front). Rejoués à 2 de front : 18 sur 18, 4 à 8 s chacun.
+- **La CI doit repasser sur mes commits avant la fusion.**
+
+### Vérifié
+- **Remise en place** : dans un `finally`, y compris quand axe lève une erreur. Sur C1, trois thèmes, deux langues, deux moteurs : HTML et capture d'écran identiques avant et après.
+- **Bande de C1** : couleurs, bordure, place et taille calculées identiques à l'original dans les trois thèmes ; aucun pixel de différence pendant l'analyse.
+- **« Aucun contraste lu »** : relevé sur 914 analyses de vrais écrans et de pages d'essai, plus de 0 contraste lu sur chaque vrai écran. Seules les pages d'essai de `controle-axe` n'en ont aucun. Une raison vide ne désactive pas le contrôle, et aucun appel n'utilise l'exception.
+- Plus aucun ancien contournement ; l'aide est la seule à lancer axe.
+
+### Revue de code
+Mineur, laissé : si la page se ferme pendant l'analyse, l'erreur de la remise en place cache celle d'axe.
+
+### Correction faite par la QA (commit séparé)
+- Les trois reproducteurs cherchaient « color-contrast », texte que contient aussi la nouvelle ligne « aucun contraste lu ». L'un d'eux (arabe, identité du produit) passait donc même sans le contournement. Ils exigent maintenant une vraie violation.
+
+### Contre-épreuves (annulées, `git diff` vide)
+| Défaut posé dans l'aide | Résultat |
+|---|---|
+| dessin de comparaison non neutralisé | les écrans arabes de l'identité du produit échouent avec « aucun contraste lu (0 à vérifier à la main) » ; reproducteurs arabes : 1 sur 2 échoue avant ma correction, 2 sur 2 après |
+| remise en place hors du `finally` | « même si l'analyse échoue » échoue, Chromium et WebKit |
+| bande de remplacement sans couleur de fond | les 3 tests de la bande échouent |
+
+### Non vérifié
+- La visio en local (LiveKit non lancé, sur consigne).

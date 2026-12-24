@@ -44,4 +44,21 @@ Plan : `docs/tests.md`, partie 7.83. Vus échouer avant la correction : 28 tests
 - e2e : `votre-profil`, `vos-creneaux`, `votre-lien`, `rendez-vous-pro`, `reglages`, `axe-tous-les-ecrans` (attentes alignées) ; `pro-connexion`, `agenda-jour`, `elements-de-base` (titre arabe ajouté)
 - `docs/tests.md`
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Aucun bloquant, aucun important. CI de la PR #145 et essais locaux : voir la fiche BUG-036.
+
+### Vérifié
+- **Tous les titres d'onglet arabes**, relevés dans chaque page de `apps/web/src/app` et chaque fichier de textes : aucun « Rendo » en lettres latines, sauf les deux titres bilingues. Rien d'oublié par la liste du PO.
+- **Français identique** : aucun fichier français modifié ; `product.name` vaut « Rendo ».
+- **Inchangés** : titres bilingues, manifeste, aperçus de lien.
+- `@rdv/i18n` 240 et `@rdv/web` 1562 tests réussis.
+
+### Correction faite par la QA (commit séparé)
+- Le test unitaire ne lisait pas le titre de la page de présentation (`landing.meta.title`), déjà juste. Il le lit maintenant.
+
+### Contre-épreuve (annulée)
+- « Rendo » remis dans ce titre : le test échoue et nomme la clé. Avant ma correction, elle n'était pas dans la liste contrôlée.
+
+### Non vérifié
+- Sur appareil. Relecture par un locuteur natif.
