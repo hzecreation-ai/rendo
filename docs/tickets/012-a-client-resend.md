@@ -32,7 +32,7 @@ Le site sait envoyer un vrai e-mail par Resend quand `EMAIL_MODE=real` ; sans ce
 ## Critères d'acceptation
 - [x] CA1 : `POST https://api.resend.com/emails` avec `Authorization: Bearer <clé>`, corps `from`, `to`, `subject`, `text`, et l'en-tête `Idempotency-Key`. Forme exacte revérifiée dans la documentation Resend, date notée dans « Réalisation ».
 - [x] CA2 : `EMAIL_MODE` absent ou `fake` → faux, comme aujourd'hui (dossier `FAKE_EMAIL_OUTBOX_DIR` compris) ; valeur inconnue → erreur claire ; `real` sans `RESEND_API_KEY` ou sans `EMAIL_FROM` → erreur qui nomme le réglage manquant, jamais une valeur.
-- [x] CA3 : délai de 10 s par tentative ; 3 tentatives au plus, espacées de 0,5 s puis 1,5 s (ou de `retry-after` s'il est inférieur à 3 s), seulement sur réseau coupé, délai dépassé, 429 `rate_limit_exceeded`, 500 et 503.
+- [x] CA3 *(modifié le 2026-12-24, voir « Décisions »)* : délai de 10 s par tentative ; 3 tentatives au plus, espacées de 0,5 s puis 1,5 s (ou de `retry-after` s'il est inférieur à 3 s), seulement sur réseau coupé, délai dépassé, 409 `concurrent_idempotent_requests`, 429 `rate_limit_exceeded`, 500, 502, 503 et 504. Aucune nouvelle tentative sur un autre 409 (dont `invalid_idempotent_request`), un 409 ou un 429 de nom absent ou inconnu, ni un autre statut.
 - [x] CA4 : aucune nouvelle tentative sur 400, 401, 403, 422, `daily_quota_exceeded` ni `monthly_quota_exceeded`.
 - [x] CA5 : les tentatives d'un même message portent **la même** `Idempotency-Key` (UUID tiré une fois par message) : jamais deux codes envoyés.
 - [x] CA6 : `EmailSendError` porte une cause : `REJECTED`, `QUOTA`, `UNAVAILABLE`, ou `SANDBOX_RECIPIENT` (403 « seulement votre propre adresse », sans domaine vérifié). À l'écran, le message « réessayez » existant ne change pas.
@@ -77,6 +77,11 @@ Aucune.
 
 ## Décisions
 - 2026-12-24, architecte : sous-ticket créé au tri `docs/revues/2026-12-24-tri-code-sans-comptes-architecte.md`. Documentation Resend lue ce jour : https://resend.com/docs/api-reference/emails/send-email, https://resend.com/docs/api-reference/errors, https://resend.com/docs/api-reference/rate-limit
+- 2026-12-24, architecte (question de la revue + QA) : **oui**, 409 `concurrent_idempotent_requests`, 502 et 504 sont retentés ; CA3 réécrit, à coder et tester avant la fusion (un test par cas ajouté, un pour `invalid_idempotent_request` et un pour un 409 sans nom, sans nouvelle tentative).
+  - **409 « en cours »** : Resend écrit que la demande peut être refaite plus tard sans risque, et que la même clé avec le même contenu rend la première réponse sans renvoyer l'e-mail (clé gardée 24 h). Lu ce jour : https://resend.com/docs/dashboard/emails/idempotency-keys et https://resend.com/docs/api-reference/errors
+  - **502 et 504** : absents de la documentation Resend, qui ne cite que 500 et 503. Traités comme des pannes passagères de relais ; la même clé d'idempotence écarte le double envoi.
+  - **429 de nom inconnu** : pas de nouvelle tentative, car ce peut être un quota.
+  - **Limite acceptée** : si le 409 dure jusqu'à la troisième tentative, l'envoi reste déclaré raté (`UNAVAILABLE`) alors que l'e-mail peut arriver. Le nombre de tentatives et la durée au pire (environ 32 s) ne changent pas.
 
 ## Réalisation (développeur, 24/12/2026)
 `EMAIL_MODE=real` envoie par Resend ; sans ce réglage, le faux reste utilisé, dossier de dépôt compris. Aucune bibliothèque ajoutée, aucun appel réel fait.
@@ -109,11 +114,19 @@ Contre-épreuves (chacune fait échouer au moins un test, puis annulée) : clé 
 - **Journal** : une ligne par envoi raté, écrite par le client lui-même, car les écrans avalent l'erreur : `[e-mail] envoi impossible à n••••@example.com : QUOTA`. Rien en cas de succès ni entre deux tentatives.
 - **Erreur d'origine de `fetch` non jointe** : son message peut citer un en-tête, donc la clé. L'erreur ne dit que « délai dépassé », « injoignable » ou le statut HTTP.
 - **`SANDBOX_RECIPIENT`** se reconnaît au texte anglais du 403 : Resend donne le même `name` (`validation_error`) à d'autres refus. Si ce texte change, la cause devient `REJECTED`.
-- **Cas non précisés par la fiche**, tous sans nouvelle tentative (lecture stricte du CA3) : 502 et 504, 429 sans nom connu et 409 `concurrent_idempotent_requests` → `UNAVAILABLE` ; autres 4xx → `REJECTED`. Le 409 « en cours » peut suivre un délai dépassé : l'écran dit alors « réessayez » alors que le premier e-mail peut encore arriver.
+- **Sans nouvelle tentative** : 429 sans nom connu et autres 5xx → `UNAVAILABLE` ; autres 409 et autres 4xx → `REJECTED`. (Les 409 « en cours », 502 et 504, d'abord dans ce cas, sont retentés depuis le CA3 modifié, ci-dessous.)
 - **`retry-after` de 3 s ou plus, ou illisible** : attente normale (0,5 s ou 1,5 s).
 - **Durée au pire** : environ 32 s (3 × 10 s + 2 s) avant « réessayez », si Resend ne répond pas du tout.
 - **Réglage manquant en mode `real`** : l'erreur arrive à la première action qui demande le service d'e-mail, pas au démarrage du site (contrôle de démarrage : 028-a).
 - **Valeur inconnue d'`EMAIL_MODE`** non recopiée dans l'erreur, à la différence de `WHATSAPP_MODE` : une clé collée dans le mauvais champ ne finit pas dans le journal.
+
+### Après la revue : CA3 modifié (24/12/2026)
+- `resend-email-sender.ts` : 409 `concurrent_idempotent_requests`, 502 et 504 sont retentés, avec la même clé d'idempotence. Un 409 « en cours » jusqu'à la troisième tentative donne `UNAVAILABLE`.
+- Tests : ces trois cas retentés ; `invalid_idempotent_request` (déjà présent), 409 sans nom et 501 non retentés ; 409 « en cours » jusqu'au bout.
+- Contre-épreuves, toutes annulées : ancienne liste de statuts (4 échecs), tout 409 retenté (2), tout 5xx retenté (1), `EMAIL_MODE` absent des serveurs e2e (1).
+- **e2e, jamais de vrai e-mail** : `EMAIL_MODE: "fake"` dans `serverEnvironment` de `e2e/playwright.config.ts` (le site lit `.env.local`, un poste réglé sur `real` aurait envoyé de vrais e-mails) ; garde `tests/e2e-fake-email.test.ts`.
+- **Tests d'intégration** : aucun ne peut appeler Resend. Imports suivis de proche en proche depuis les 45 fichiers `*.int.test.ts` : aucun n'atteint `apps/web/src/auth/server.ts`, seul endroit qui lit `EMAIL_MODE` ; ils créent eux-mêmes un `FakeEmailSender`.
+- Relancé : format, lint et types verts ; tests unitaires verts : racine 96, `domain` 580, `i18n` 219, `integrations` 213, `web` 1135, `jobs` 25. Docker éteint : intégration, `packages/db` et e2e non lancés (CA9, par la CI).
 
 ## Revue + QA (24/12/2026)
 
