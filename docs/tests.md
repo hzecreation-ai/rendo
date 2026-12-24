@@ -1583,7 +1583,7 @@ Non couvert : envoi réel et aperçu du modèle par Meta (027-z).
 
 Ordre de grandeur du ticket 033 retrouvé : 134,4 Ko de JavaScript, polices 17,7 et 67,1 Ko, LCP de 924 et 972 ms. Un passage de `/demo-karim` a affiché l'avertissement « Clearing the browser cache timed out » (sans effet : le profil du navigateur est neuf).
 
-**Recoupement avec un frein réellement appliqué** (méthode `devtools` de Lighthouse, 562 ms par requête, bien plus sévère ; essai du même jour, hors de la commande) : `/` 2 393 ms, `/ar` 2 620 ms, `/demo-salma` 2 045 ms, `/demo-karim` 2 112 ms, `/demo-yasmine` 1 867 ms. `/ar` relancée seule : 2 130 ms (2 059, 2 240, 2 130). Avec cette méthode, la marge de la page de présentation est donc mince et le résultat dépend de la charge du poste ; le budget se juge avec `simulate`, la méthode par défaut de Lighthouse.
+**Recoupement avec un frein réellement appliqué** (méthode `devtools` de Lighthouse, 562 ms par requête, bien plus sévère ; essai du même jour, hors de la commande) : `/` 2 393 ms, `/ar` 2 620 ms, `/demo-salma` 2 045 ms, `/demo-karim` 2 112 ms, `/demo-yasmine` 1 867 ms. `/ar` relancée seule : 2 130 ms (2 059, 2 240, 2 130). Avec cette méthode, la marge de la page de présentation est donc mince et le résultat dépend de la charge du poste ; le budget se juge avec `simulate`, la méthode par défaut de Lighthouse (décision de l'architecte du 2026-12-24 ; `devtools` reste indicative, juge final : le vrai téléphone, au 029).
 
 | Id | Cas | Attendu | Test |
 |---|---|---|---|
@@ -1593,8 +1593,11 @@ Ordre de grandeur du ticket 033 retrouvé : 134,4 Ko de JavaScript, polices 17,7
 | TP029c-04 | budget | valeurs de l'architecture ; égal = tenu ; chaque dépassement nommé | idem |
 | TP029c-05 | budget JavaScript abaissé exprès à 100 Ko | « DÉPASSÉ : JavaScript », code de sortie 1 | à la main, 2026-12-24 |
 | TP029c-06 | port 3190 déjà pris ; navigateur qui ne démarre pas | message clair, code 2 ; base jetable supprimée, port libéré | à la main, 2026-12-24 |
+| TP029c-07 | nettoyage : ordre, retrait ou ajout d'une étape pendant le nettoyage, étape en échec | tout est défait, une seule fois | `tests/perf-cleanup.test.ts` |
+| TP029c-08 | migrations en échec à la création de la base jetable | base supprimée, erreur d'origine rendue | `packages/db/src/testing.int.test.ts` |
+| TP029c-09 | signal d'arrêt pendant la préparation ou pendant un passage | code 2, base supprimée, port libéré | à la main (signal simulé dans le processus), 2026-12-24 |
 
-Non couvert : vrai téléphone et vrai réseau (ticket 029) ; HTTPS (le site local est en `http` : la négociation TLS n'est pas comptée, un vrai chargement est donc plus lent) ; C1 en arabe ; interruption par Ctrl+C (prévue dans le script, non essayée) ; Linux et macOS.
+Non couvert : vrai téléphone et vrai réseau (ticket 029) ; HTTPS (le site local est en `http` : la négociation TLS n'est pas comptée, un vrai chargement est donc plus lent) ; C1 en arabe ; Ctrl+C au clavier (signal simulé seulement) ; arrêt forcé du processus, qui laisse la base `rdv_test_run_…` ; Linux et macOS.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

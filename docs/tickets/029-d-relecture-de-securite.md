@@ -63,6 +63,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-24, architecte : reprend le CA6 du 029.
+- 2026-12-24, architecte : `pnpm audit`, deux alertes « high » antérieures au 029-c, rien à faire maintenant. `effect` 3.20.0 (GHSA-7589-6fvf-x4pw) : chargé seulement par la ligne de commande Prisma, pour notre propre configuration. `mysql2` 3.24.4 (GHSA-f763-mv98-7rv9) : dépendance de `prisma`, jamais utilisée avec PostgreSQL. Ni `overrides` ni montée de version. À rouvrir si une 7.x corrigée sort, si une alerte touche un chemin utilisé, ou au passage à Prisma 8.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
