@@ -31,6 +31,7 @@
 - [ ] CA3 : chaque chapitre est vérifié dans la documentation officielle ; adresse et date notées. Ce qui n'a pas pu être vérifié est marqué comme tel.
 - [ ] CA4 : points de non-retour signalés : domaine à acheter **avant** le dépôt des modèles (l'adresse y est écrite) ; Blueprint et passage en payant = dépense.
 - [ ] CA5 : noms de variables, commandes et services identiques au code (012-a, 021-y, 028-a, 028-b).
+- [ ] CA5 bis : `ANDROID_CERT_SHA256` corrigée partout dans `docs/deploiement.md`, d'abord dans le tableau des variables, qui parle encore de « celle de la clé du Play Store » : c'est l'empreinte de la clé du porteur **plus les trois de Google**, séparées par des virgules, soit quatre dans `assetlinks.json`. Renvoyer à `docs/play-store/pas-a-pas.md`, partie 3, sans recopier.
 - [ ] CA6 : aucun secret, aucune donnée personnelle, aucune capture d'un compte réel.
 
 ## Tests attendus
@@ -58,6 +59,7 @@ Aucun.
 Aucune nouvelle. Déjà posées au tri du 2026-12-24, avec « oui » par défaut : passer la recette en payant quand les comptes Meta sont ouverts ; acheter le domaine en même temps.
 
 ## Décisions
+- 2026-12-24, architecte (retouche validée par le chef de projet) : CA5 bis ajouté, Google signant une nouvelle appli avec trois clés (relevé du 026-a, à revérifier le jour du ticket). Dans l'ordre de production, `ANDROID_CERT_SHA256` se pose avec l'empreinte du porteur et celles de Google déjà obtenues au test interne ; le test fermé (026) vient après la mise en production.
 - 2026-12-24, architecte : reprend le CA4 du 028, le CA4 du 012 et le CA1 du 021-z (partie écrite). La vérification faite « le jour du ticket » est à relire si les comptes s'ouvrent plusieurs semaines plus tard.
 
 ## Réalisation (développeur, JJ/MM/AAAA)

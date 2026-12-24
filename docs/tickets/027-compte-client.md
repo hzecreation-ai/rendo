@@ -21,7 +21,7 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
 | 027-f | Numéro sans WhatsApp signalé après l'envoi du code (ajouté le 2026-12-19, architecte) | rien (caché) | S | à faire |
 | 027-g | Le client peut aussi « Continuer avec Google » sur C6 (ajouté le 2026-12-23, décision 56) ; dépend du 013, ne bloque pas 027-z | rien (caché ; bloc Google absent sans clés Google) | S | à faire |
 | 027-x | Code de la proposition sur C3, numéro prérempli sur C6, liens « Mes rendez-vous », pages « Confidentialité » et `/suppression-compte` (ajouté le 2026-12-24, architecte ; tiré du 027-z, sans compte) | rien (caché) | M | à faire |
-| 027-y | Codes de connexion envoyés par le client choisi par `WHATSAPP_MODE` (ajouté le 2026-12-24, architecte ; sans compte) | rien (caché) | S | à faire |
+| 027-y | Codes de connexion envoyés par le client choisi par `WHATSAPP_MODE` (ajouté le 2026-12-24, architecte ; sans compte) | rien (caché) | S | terminé, PR #122 |
 | 027-z | **Rendre visible** : modèle `code_connexion` chez Meta, relecture arabe, interrupteur allumé en recette, essai réel (code sorti vers 027-x et 027-y le 2026-12-24) | le compte client apparaît | S | à faire |
 
 ## Comment la fonction reste cachée
