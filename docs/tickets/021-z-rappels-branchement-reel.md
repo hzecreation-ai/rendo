@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
-- **Dépendances** : 021-a à 021-f ; 021-y ; 005 ; nom du produit choisi par le porteur ; comptes Meta ouverts par le porteur (compte développeur, portefeuille d'entreprise, compte WhatsApp Business avec le numéro de test fourni par Meta) et clés saisies par lui dans la recette ; textes des modèles fixés par le PO
+- **Dépendances** : 021-a à 021-f ; 021-y ; BUG-031 ; 005 ; nom du produit choisi par le porteur ; comptes Meta ouverts par le porteur (compte développeur, portefeuille d'entreprise, compte WhatsApp Business avec le numéro de test fourni par Meta) et clés saisies par lui dans la recette ; textes des modèles fixés par le PO
 - **Besoins** : périmètre point 4 ; architecture parties 8.1, 12.2 (recette avec le numéro de test de Meta) ; ADR 004
 - **Recette PO** : requise (messages reçus sur un vrai téléphone, en `fr` et `ar`)
 - **Branche** : `feature/021-z-rappels-reels`

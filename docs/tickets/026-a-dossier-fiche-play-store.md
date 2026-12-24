@@ -1,6 +1,6 @@
 # Ticket 026-a — Dossier de la fiche Play Store
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé, PR #125
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : 026
@@ -268,3 +268,5 @@ Aucun ticket nouveau.
 - Deux retouches du PO : réserve sur *In-app search history* dans `securite-des-donnees.md` ; dans `pas-a-pas.md`, l'aide de Google ne dit pas que les organisations échappent à la règle des 12 testeurs.
 
 ## PR
+
+PR #125 vers `develop`, ouverte le 2026-12-24 (documentation seulement). Fusion quand la CI est verte (décision 48). Les textes de la fiche Play Store restent à valider par le porteur avant toute publication.
