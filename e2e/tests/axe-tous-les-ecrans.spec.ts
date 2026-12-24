@@ -52,31 +52,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 /**
- * Fait examiner par axe des contrastes qu'il laisse de côté sans rien signaler (BUG-036), sans toucher à ses règles :
- * - textes arabes en Plex Sans Arabic (« Encre ») et dans les polices de l'identité du produit : leurs lettres liées
- *   les font prendre pour des polices d'icônes (`isIconLigature`). Le dessin de comparaison est rendu toujours
- *   identique, donc aucun texte n'est écarté ; aucun de ces écrans ne se sert d'un canevas ;
- * - C1 sur ordinateur : la bande décorative du haut (`::before`) empêche axe de conclure pour toute la page.
- */
-async function judgeAllContrasts(page: Page) {
-  await page.evaluate(() => {
-    CanvasRenderingContext2D.prototype.getImageData = (
-      _x: number,
-      _y: number,
-      width: number,
-      height: number,
-    ) => {
-      const image = new ImageData(Math.max(1, Math.floor(width)), Math.max(1, Math.floor(height)));
-      image.data.fill(255);
-      return image;
-    };
-    const style = document.createElement("style");
-    style.textContent = '[class*="before:h-14"]::before { content: none !important; }';
-    document.head.append(style);
-  });
-}
-
-/**
  * Contrôle axe d'un état. Avant l'analyse : bon écran (titre exact de l'onglet), bon thème, bonne langue, polices
  * chargées et changements de couleur finis (un bouton pris au milieu de sa transition n'a pas son vrai contraste).
  * `expect.soft` : une violation n'empêche pas de contrôler les états suivants, chacun nommé dans le rapport.
@@ -92,7 +67,6 @@ function auditor(page: Page, locale: Locale, theme: DataTheme) {
       const transitions = document.getAnimations().filter((animation) => animation instanceof CSSTransition);
       await Promise.allSettled(transitions.map((transition) => transition.finished));
     });
-    await judgeAllContrasts(page);
     expect.soft(await blockingAxeViolations(page), `${state} (${theme}, ${locale})`).toEqual([]);
   };
 }
@@ -417,8 +391,9 @@ for (const { locale, project } of [
   );
 }
 
-// BUG-036 : un contraste illisible (gris clair sur fond clair) doit être signalé par l'aide commune. Désactivés : elle ne
-// le voit pas aujourd'hui. À réactiver avec la correction, qui rendra `judgeAllContrasts` inutile ici.
+// BUG-036 : un contraste illisible (gris clair sur fond clair) doit être signalé par l'aide commune. À chaque
+// montée d'axe-core, ces tests disent si le contournement de `judgeAllContrasts` (`page-checks.ts`) tient encore ; ils
+// gardent aussi la lecture partielle, que l'aide ne signale pas.
 for (const { name, locale, project, path } of [
   {
     name: "texte arabe, identité du produit",
@@ -429,7 +404,7 @@ for (const { name, locale, project, path } of [
   { name: "texte arabe, « Encre »", locale: "ar", project: "chromium-phone", path: () => emptyPage("INK") },
   { name: "C1 sur ordinateur", locale: "fr", project: "chromium-desktop", path: () => emptyPage("CLAY") },
 ] as const) {
-  test.fixme(
+  test(
     `BUG-036 : contraste abîmé vu par le contrôle commun, ${name}`,
     allOn(project),
     async ({ page, context, baseURL }) => {
@@ -440,6 +415,18 @@ for (const { name, locale, project, path } of [
     },
   );
 }
+
+test(
+  "BUG-036 : lien de langue de C1 sur ordinateur, comparé à sa bande assombrie",
+  allOn("chromium-desktop"),
+  async ({ page, context, baseURL }) => {
+    await useLocale(context, baseURL, "fr");
+    await page.goto(emptyPage("CLAY"));
+    expect(await blockingAxeViolations(page)).toEqual([]);
+    await page.addStyleTag({ content: '[class*="before:h-14"]::before { background: #444 !important; }' });
+    expect(await blockingAxeViolations(page)).toEqual([expect.stringMatching(/^color-contrast : \S+$/)]);
+  },
+);
 
 /** Page publique sans créneau (C1), dans ce thème ; nom en lettres arabes, pour un texte sans aucune lettre latine. */
 function emptyPage(theme: ProfessionalTheme): string {
