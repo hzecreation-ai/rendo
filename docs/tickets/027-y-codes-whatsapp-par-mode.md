@@ -73,20 +73,22 @@ Aucune.
 - `apps/web/src/server/whatsapp/auth-code-whatsapp-client.ts` : choix du client.
 - `apps/web/src/server/whatsapp/auth-code-whatsapp-client.test.ts` (nouveau) : CA1 à CA5, limites avant l'envoi.
 - `apps/web/src/server/whatsapp/auth-code-senders-hidden.test.ts` (nouveau, en plus de la liste de la fiche) : interrupteurs éteints et `WHATSAPP_MODE=real`, aucun des cinq appelants ne crée le client ni n'appelle le réseau.
-- `apps/web/src/auth-code/whatsapp-code-services.ts` : commentaire seulement.
+- `apps/web/src/auth-code/whatsapp-code-services.ts` : envoi refusé → une ligne au journal, « Code WhatsApp non envoyé. », avec `kind` et `metaCode` seulement (complément 2).
+- `packages/integrations/src/whatsapp/create-whatsapp-client.ts` et son test : erreurs de réglage sans valeur (complément 1). `apps/jobs` utilise la même fonction ; aucun de ses tests ne lisait ces messages.
+- `docs/deploiement.md` : ligne `WHATSAPP_MODE` (complément 3).
 - `packages/integrations/src/whatsapp/cloud-api-whatsapp-client.test.ts` : corps exact de `code_connexion`, fr et ar.
 
 ### Comment tester
 - `pnpm --filter @rdv/web test server/whatsapp/auth-code` (27 tests) ; `pnpm --filter @rdv/integrations test cloud-api`.
-- **Passé le 24/12/2026** : `format:check`, `lint`, `typecheck`, `build` ; tests sans base : racine 94, domain 580, integrations 168, i18n 219, web 1160, jobs 25, tous verts.
+- **Passé le 24/12/2026** : `format:check`, `lint`, `typecheck`, `build` ; tests sans base : racine 94, domain 580, integrations 171, i18n 219, web 1160, jobs 25, tous verts (chiffres après les compléments et la fusion de `develop`).
 - **NON LANCÉ, Docker éteint sur le poste** : les 45 fichiers `*.int.test.ts` et les 8 fichiers de tests unitaires de `@rdv/db` (sa préparation commune ouvre la base) ; en particulier `whatsapp-code.int.test.ts`, `pro-whatsapp-login.int.test.ts`, `phone-proof.int.test.ts` ; et **tous les tests de bout en bout**, y compris la connexion par code WhatsApp. CA6 reste donc ouvert, et la partie « bout en bout » de CA1 n'est vérifiée que par les tests unitaires du faux et de son dossier de dépôt.
-- Contre-épreuves : garde d'interrupteur retirée pour chacun des cinq appelants → 2 tests rouges à chaque fois ; erreur d'envoi écrite entière au journal → test CA5 rouge. Mutations annulées.
+- Contre-épreuves : garde d'interrupteur retirée pour chacun des cinq appelants → 2 tests rouges à chaque fois ; erreur d'envoi écrite entière au journal → test CA5 rouge. Compléments : message ou numéro ajouté à la ligne du journal, ligne supprimée → 4 tests rouges à chaque fois ; deux clés toujours citées, valeur du mode recopiée → 1 test rouge chacune. Mutations annulées.
 
 ### Points d'attention pour la revue
 - CA3 : l'erreur de réglage sort à l'appel de `getAuthCodeWhatsAppClient()`, donc dans l'action du formulaire (page d'erreur, cause au journal), avant tout code créé ou compteur consommé. Elle touche toutes les étapes de cette action (« Changer de numéro », vérification du code), pas seulement l'envoi. Aucune page n'appelle cette fonction à l'affichage (recherche dans le code : cinq actions seulement).
-- Le message existant de `createWhatsAppClient` cite les deux clés même s'il n'en manque qu'une, et recopie la valeur de `WHATSAPP_MODE` si elle est inconnue (déjà noté au 021-a). Non modifié : hors des fichiers de la fiche.
-- Un refus de Meta (jeton expiré, modèle non validé) donne « envoi impossible » à l'écran mais **n'écrit rien au journal** : comportement d'avant, sûr pour CA5, mais peu pratique pour l'essai réel. À trancher avant le 027-z (écrire `kind` et `metaCode` seulement).
-- Dès que `WHATSAPP_MODE=real` est posé sur le **site**, les codes partent vraiment si un interrupteur est allumé. `docs/deploiement.md` ne le dit pas encore (non touché, hors périmètre).
+- Complément 1 : le message nomme la ou les clés qui manquent, et elles seules ; un mode inconnu est signalé sans sa valeur. Vaut aussi pour la tâche des rappels.
+- Complément 2 : la ligne sort pour toute `WhatsAppSendError`, donc aussi pour une panne réseau (`UNAVAILABLE`, sans `metaCode`). Elle est écrite dans le service commun aux cinq appelants. Un numéro sans WhatsApp (131026) y figure aussi, sans le numéro.
+- Complément 3 : `docs/deploiement.md` dit que `real` sur le site envoie vraiment les codes dès qu'un des deux interrupteurs est allumé.
 
 ## Revue + QA (JJ/MM/AAAA)
 
