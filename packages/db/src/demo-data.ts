@@ -38,7 +38,7 @@ type DemoProfessional = {
   theme: Theme;
   locale: Locale;
   availabilities: DemoAvailability[];
-  clients: { displayName: string; phoneE164: string; timeZone: string }[];
+  clients: { displayName: string; phoneE164: string }[];
   appointments: DemoAppointment[];
 };
 
@@ -59,9 +59,9 @@ export const DEMO_PROFESSIONALS: readonly DemoProfessional[] = [
       { weekday: 6, startLocal: "10:00", endLocal: "13:00", mode: "IN_PERSON" },
     ],
     clients: [
-      { displayName: "Omar Benjelloun", phoneE164: "+212600000101", timeZone: "Africa/Casablanca" },
-      { displayName: "Ilyas Chraibi", phoneE164: "+212600000102", timeZone: "Africa/Casablanca" },
-      { displayName: "Léa Martin", phoneE164: "+33639980101", timeZone: "Europe/Paris" },
+      { displayName: "Omar Benjelloun", phoneE164: "+212600000101" },
+      { displayName: "Ilyas Chraibi", phoneE164: "+212600000102" },
+      { displayName: "Léa Martin", phoneE164: "+33639980101" },
     ],
     appointments: [
       { client: 0, weekday: 1, timeLocal: "09:00", weekOffset: -2, mode: "VIDEO", status: "CONFIRMED" },
@@ -92,13 +92,12 @@ export const DEMO_PROFESSIONALS: readonly DemoProfessional[] = [
       { weekday: 4, startLocal: "18:00", endLocal: "21:00", mode: "VIDEO" },
     ],
     clients: [
-      { displayName: "Hind Berrada", phoneE164: "+212600000201", timeZone: "Africa/Casablanca" },
-      { displayName: "Mehdi Lahlou", phoneE164: "+212600000202", timeZone: "Africa/Casablanca" },
+      { displayName: "Hind Berrada", phoneE164: "+212600000201" },
+      { displayName: "Mehdi Lahlou", phoneE164: "+212600000202" },
       {
         // Nom très long, pour les mises en page.
         displayName: "Fatima-Zahra Bennani El Idrissi Alaoui Mernissi Benkirane",
         phoneE164: "+212600000203",
-        timeZone: "Africa/Casablanca",
       },
     ],
     appointments: [
@@ -129,9 +128,9 @@ export const DEMO_PROFESSIONALS: readonly DemoProfessional[] = [
       { weekday: 3, startLocal: "15:00", endLocal: "19:00", mode: "IN_PERSON" },
     ],
     clients: [
-      { displayName: "عبد الرحمن الصقلي", phoneE164: "+212600000301", timeZone: "Africa/Casablanca" },
-      { displayName: "سلمى", phoneE164: "+212600000302", timeZone: "Africa/Casablanca" },
-      { displayName: "Nour Haddad", phoneE164: "+15145550101", timeZone: "America/Toronto" },
+      { displayName: "عبد الرحمن الصقلي", phoneE164: "+212600000301" },
+      { displayName: "سلمى", phoneE164: "+212600000302" },
+      { displayName: "Nour Haddad", phoneE164: "+15145550101" },
     ],
     appointments: [
       { client: 0, weekday: 0, timeLocal: "10:00", weekOffset: -2, mode: "VIDEO", status: "CONFIRMED" },
@@ -210,8 +209,7 @@ export async function seedDemoData(db: DbClient, now: Date = new Date()): Promis
 
       for (const appointment of demo.appointments) {
         const client = clients[appointment.client];
-        const clientDemo = demo.clients[appointment.client];
-        if (!client || !clientDemo) {
+        if (!client) {
           throw new Error(`Jeu de démonstration incohérent : client ${appointment.client} absent.`);
         }
         const startsAt = demoInstant(now, appointment.weekday, appointment.timeLocal, appointment.weekOffset);
@@ -225,7 +223,6 @@ export async function seedDemoData(db: DbClient, now: Date = new Date()): Promis
             mode: appointment.mode,
             status: appointment.status,
             bookedName: client.displayName,
-            clientTimeZone: clientDemo.timeZone,
             confirmedAt: appointment.status === "CONFIRMED" ? new Date(startsAt.getTime() - DAY_MS) : null,
             cancelledAt: isCancelled ? now : null,
             cancelledBy: isCancelled ? (appointment.cancelledBy ?? "CLIENT") : null,

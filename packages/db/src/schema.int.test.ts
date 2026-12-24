@@ -147,7 +147,6 @@ describe("valeurs par défaut et champs obligatoires (CA1, CA1 bis)", () => {
       endsAt: at("2031-03-03T10:00:00Z"),
       mode: availability.mode,
       bookedName: "Client test",
-      clientTimeZone: "Africa/Casablanca",
     });
     await db.weeklyAvailability.update({ where: { id: availability.id }, data: { mode: "VIDEO" } });
     expect((await scope.getAppointment(appointment.id))?.mode).toBe("IN_PERSON");
@@ -164,7 +163,6 @@ describe("contrainte anti-chevauchement (CA2)", () => {
       endsAt: at("2030-01-07T11:00:00Z"),
       mode: "VIDEO" as const,
       bookedName: "Client test",
-      clientTimeZone: "Europe/Paris",
     };
     await scope.createAppointment(first);
     await expect(
@@ -202,7 +200,6 @@ describe("contrainte anti-chevauchement (CA2)", () => {
           endsAt: at("2030-01-14T11:00:00Z"),
           mode: "VIDEO",
           bookedName: "Client test",
-          clientTimeZone: "Africa/Casablanca",
         }),
       ),
     );
@@ -249,7 +246,6 @@ describe("contrainte anti-chevauchement (CA2)", () => {
       endsAt: at("2030-01-10T11:00:00Z"),
       mode: "VIDEO" as const,
       bookedName: "Client test",
-      clientTimeZone: "Africa/Casablanca",
     };
     const first = await scope.createAppointment(booking);
     await scope.updateAppointmentStatus(first.id, {

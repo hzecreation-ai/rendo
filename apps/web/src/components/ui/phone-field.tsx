@@ -25,6 +25,8 @@ export interface PhoneFieldProps
  * - avec `prefix`, sous 16 em de large, l'indicatif passe au-dessus du numéro, dans le même cadre et sans trait. `em` :
  *   la largeur se compte en taille de texte, donc la police agrandie compte (une requête `@media` l'ignorerait) ;
  * - sans `prefix`, le numéro ne peut pas être coupé en deux lignes : les chiffres du champ seul s'ajustent à sa largeur.
+ * - sous 16 em aussi, la marge du côté où le numéro finit (à droite ; à gauche sans `prefix` en arabe) passe à 4 px :
+ *   rien ne bouge à l'écran, et le numéro tient encore dans une police plus large (police de secours ou du téléphone).
  *
  * Le conteneur `phone` de ces deux règles est l'enveloppe du champ (étiquette et aide comprises, même largeur) : un
  * élément ne répond pas à sa propre requête.
@@ -55,7 +57,11 @@ export function PhoneField({
         textDirection="ltr"
         className="@container/phone"
         // `!` : l'emporte sur la marge commune des champs (`px-3.5`).
-        inputClassName={`px-[min(0.875rem,14px)]! text-[length:min(1rem,8.75cqi)] tabular-nums ${inputClassName}`}
+        inputClassName={[
+          "px-[min(0.875rem,14px)]! text-[length:min(1rem,8.75cqi)] tabular-nums",
+          "@max-[16em]/phone:pe-[4px]! rtl:@max-[16em]/phone:ps-[4px]! rtl:@max-[16em]/phone:pe-[14px]!",
+          inputClassName,
+        ].join(" ")}
       />
     );
   }
@@ -99,7 +105,7 @@ export function PhoneField({
           className={[
             "min-w-0 flex-1 rounded-e-control bg-transparent px-[min(0.875rem,14px)] py-2 text-start text-text",
             "tabular-nums focus-visible:outline-none",
-            "@max-[16em]/phone:min-h-[48px] @max-[16em]/phone:flex-none @max-[16em]/phone:pt-1",
+            "@max-[16em]/phone:min-h-[48px] @max-[16em]/phone:flex-none @max-[16em]/phone:pt-1 @max-[16em]/phone:pe-[4px]",
             inputClassName,
           ].join(" ")}
         />

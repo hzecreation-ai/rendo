@@ -1,6 +1,6 @@
 # Ticket 058 — Ne plus garder le fuseau horaire du client
 
-- **Statut** : à faire
+- **Statut** : en cours (PR 1 : #135, terminée ; reste la PR 2, après la mise en ligne de la première)
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : aucun
@@ -17,10 +17,10 @@ Le site ne demande plus et ne garde plus le fuseau horaire du client, enregistr�
 
 ## Critères d'acceptation
 **PR 1 — ne plus enregistrer**
-- [ ] CA1 : le champ caché `clientTimeZone` disparaît de C2 ; une réservation envoyée avec ce champ (page restée ouverte) est acceptée et la valeur ignorée.
-- [ ] CA2 : plus aucun code du site, de la tâche planifiée ni du jeu de démonstration ne lit ou n'écrit ce champ.
-- [ ] CA3 : dans `schema.prisma`, `clientTimeZone` reste, avec **`@ignore`** : absent du client Prisma, colonne inchangée. Le contrôle « schéma = migrations » de la CI (`prisma migrate diff`) reste vert ; pas de migration dans cette PR.
-- [ ] CA4 : page « Confidentialité », `fr` et `ar` : ligne du fuseau (`privacy.section.data.client.4`) retirée, la suivante renumérotée sans trou, `LIST_ITEMS.clientData` ajusté, dates de mise à jour changées.
+- [x] CA1 : le champ caché `clientTimeZone` disparaît de C2 ; une réservation envoyée avec ce champ (page restée ouverte) est acceptée et la valeur ignorée.
+- [x] CA2 : plus aucun code du site, de la tâche planifiée ni du jeu de démonstration ne lit ou n'écrit ce champ.
+- [x] CA3 : dans `schema.prisma`, `clientTimeZone` reste, avec **`@ignore`** : absent du client Prisma, colonne inchangée. Le contrôle « schéma = migrations » de la CI (`prisma migrate diff`) reste vert ; pas de migration dans cette PR.
+- [x] CA4 : page « Confidentialité », `fr` et `ar` : ligne du fuseau (`privacy.section.data.client.4`) retirée, la suivante renumérotée sans trou, `LIST_ITEMS.clientData` ajusté, dates de mise à jour changées.
 
 **PR 2 — effacer la colonne**
 - [ ] CA5 : champ retiré de `schema.prisma` ; **nouvelle** migration `ALTER TABLE "Appointment" DROP COLUMN "clientTimeZone"`. Les anciennes migrations ne sont pas modifiées.
@@ -53,6 +53,8 @@ Une donnée personnelle de moins. Rien à journaliser.
 ## Changement visible
 Une ligne de la page « Confidentialité » disparaît : une capture à valider par le porteur. L'écran C2 ne change pas.
 
+Le 2026-12-24, le porteur a validé le retrait de la ligne sur le fuseau horaire de la page « Confidentialité », captures avant/après fr et ar (« Oui, je valide »).
+
 ## Travail en parallèle
 Après 027-x (mêmes fichiers : `privacy.json`, `privacy-page.tsx`). Pas en même temps qu'un ticket qui touche C2 ou `schema.prisma`.
 
@@ -75,16 +77,101 @@ Aucune.
 - 2026-12-24, architecte (question E4 du 026-a) : **retirer**. Aucun usage aujourd'hui ; si la diaspora est un jour servie, le fuseau pourra être redemandé à ce moment-là, et les anciens rendez-vous n'en auraient pas besoin. Remplace, pour la première version, le point « Fuseau du client » de l'ADR 006.
 - 2026-12-24, architecte : deux PR et `@ignore`, pour les raisons de « Base de recette ». Comportement de `@ignore` avec `migrate diff` à confirmer par la CI de la PR 1.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 24/12/2026) — PR 1 seulement
+
+C2 n'envoie plus le fuseau, l'action serveur ne le lit plus, la couche d'accès et le jeu de démonstration ne l'écrivent plus. Dans `schema.prisma`, `clientTimeZone` porte `@ignore` : absent du client Prisma, colonne inchangée, aucune migration. La ligne du fuseau a disparu de « Confidentialité » (fr et ar), l'ancienne ligne 5 devient la 4.
 
 ### Fichiers modifiés
+- Site : `booking-form.tsx`, `booking-flow.ts`, `reserver/actions.ts`, `privacy-page.tsx`, `privacy.json` (fr et ar)
+- Base : `schema.prisma`, `professional-scope.ts`, `demo-data.ts` (fuseau retiré des clients fictifs), `testing.ts`
+- Tests : unitaires et intégration de `apps/web`, `packages/db` et `apps/jobs` qui posaient le champ ; e2e `reserver-sans-compte`, `confidentialite`, `compte-client-google`, `proposition-compte-client` ; nouveau `captures-058`
+- Documents : `securite-des-donnees.md` (E4 réglé), `architecture.md` (5.2, 6.2, 9.1), ADR 006, `tests.md` (7.73)
 
 ### Comment tester
+Commandes de `docs/tests.md`, partie 7.73. Résultats du 24/12/2026 sur le poste :
+- mise en forme, lint, types : verts ; unitaires et intégration : **3 073/3 073** (racine 114, i18n 237, domain 580, integrations 244, db 351, web 1 448, jobs 99) ;
+- « schéma = migrations » sur une base neuve : « No difference detected », code 0. Contre-épreuve, champ retiré du schéma : colonne signalée, échec. Le comportement de `@ignore` attendu par l'architecte est donc confirmé sur le poste ; la CI reste à voir ;
+- e2e liés : **453 verts, 39 sautés, 0 rouge** ;
+- captures avant/après, fr et ar, téléphone et ordinateur : faites et relues.
 
 ### Points d'attention pour la revue
+- **Date de « Confidentialité »** : « 26 décembre 2026 » dans les deux clés et les deux langues, parce que le 027-x, fusionné avant, prévoit le 25. **À ajuster au jour de la fusion**, avec trois tests e2e (`confidentialite`, `compte-client-google`, `proposition-compte-client`) et les annotations datées du 2026-12-26 (architecture, ADR 006, `securite-des-donnees.md`).
+- Les tests lisent encore la colonne en SQL pour prouver qu'elle reste vide (`booking.int.test.ts`, `reserver-sans-compte.spec.ts`) : à retirer dans la PR 2, avec les requêtes SQL des aides e2e, laissées telles quelles comme prévu.
+- Les valeurs déjà enregistrées restent en base jusqu'à la PR 2.
+- CA7 est fait pour la PR 1 ; CA7 et CA8 restent décochés : ils portent sur les deux PR, et la suite complète passe en CI.
+- La branche n'a pas la PR #128 (028-a), déjà dans `develop` : `git merge develop` à faire avant la PR.
+- Non vérifié sur l'appareil de test.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026) — PR 1
 
-## Recette PO (JJ/MM/AAAA)
+**Verdict : vert.** Le site ne demande, ne lit et n'écrit plus le fuseau du client ; aucune migration ; aucun défaut de code trouvé. `origin/develop` a été fusionné dans la branche avant la passe, sans conflit.
+
+### Tests lancés sur le poste
+- Mise en forme, lint, types : verts.
+- Unitaires et intégration : racine 114, i18n 237, db 351, web 1 448, jobs 99, soit **2 249/2 249**. `domain` et `integrations`, non touchés, non relancés.
+- « Schéma = migrations » sur une base neuve (7 migrations) : « No difference detected », code 0.
+- E2e liés (`reserver-sans-compte`, `confidentialite`, `compte-client-google`, `proposition-compte-client`, `supprimer-un-client`) : **453 verts, 39 sautés, 0 rouge**. Captures : 4/4.
+- Incident du poste : base locale injoignable par moments (`P1001`, délai de connexion). Au premier lancement, db, jobs et web en parallèle ont échoué pour cette raison ; rejoués un par un, ils sont verts.
+
+### Critères d'acceptation (PR 1)
+- CA1 : ✅ champ absent de C2 ; ajouté à la main avec « Europe/Paris » et envoyé, la réservation passe et la colonne reste vide (e2e, lecture en SQL). L'action serveur ne lit que des champs nommés.
+- CA2 : ✅ recherche dans `apps/` et `packages/` : il ne reste que le schéma (`@ignore`), les anciennes migrations, le test SQL de `booking.int.test.ts` et le paramètre du même nom des fonctions de `packages/domain/src/slots/` (hors périmètre).
+- CA3 : ✅ `@ignore`, aucun fichier de migration ajouté, contrôle vert.
+- CA4 : ✅ fr et ar : quatre lignes numérotées 1 à 4, `LIST_ITEMS.clientData` à quatre, dates changées ; captures fr et ar relues sur téléphone.
+- CA7, part de la PR 1 : ✅ *Other info*, partie 3 et E4 de `securite-des-donnees.md`, architecture (5.2, 6.2, 9.1) et ADR 006 à jour. Reste décoché : il porte sur les deux PR.
+- CA8 : ⚠️ suite complète laissée à la CI.
+
+### Déploiement
+Ancienne version du site pendant la construction : ✅ **par déduction**, l'ancien code n'a pas été lancé. La PR n'ajoute aucune migration, donc la colonne facultative qu'il lit et écrit est inchangée ; les aides SQL des e2e y écrivent encore sans erreur.
+
+### Conditions de vérification
+- Français et arabe : ✅ ; envoi avant la prise en main de la page (sans JavaScript, scripts lents) et hors ligne : ✅.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important, à faire à la fusion :
+- La branche contient le 027-x, qui n'est pas encore dans `develop` : fusionner le 027-x d'abord.
+- « 26 décembre 2026 » est une date prévue : l'ajuster au jour réel de la fusion (page fr et ar, trois tests e2e, annotations des documents). C'est la seule retouche visible restante.
+
+Mineur :
+- (aucun)
+
+La lecture SQL de la colonne (`booking.int.test.ts`, `reserver-sans-compte.spec.ts`, aides e2e) est restée en place, comme prévu jusqu'à la PR 2.
+
+### Corrections et tests ajoutés par la QA
+Aucun. La page n'a pas changé depuis les captures validées.
+
+### Contre-épreuves
+Mutations annulées, `git diff` vide ensuite, site reconstruit.
+- Écriture de « Europe/Paris » remise dans `bookAppointment` : échouent le test « fuseau plus enregistré » de `booking.int.test.ts` et, sur un site reconstruit, les e2e « ancien champ caché » et « navigateur réglé sur Paris » (reçu « Europe/Paris »).
+- Ligne du fuseau remise dans `privacy.json` (fr) : deux tests de `privacy-texts.test.ts` échouent, et le build aussi (types fr et ar différents).
+
+### Non vérifié
+- Suite complète et contrôle du schéma en CI ; appareil de test ; réservation d'essai en recette, à faire avant la PR 2.
+
+## Recette PO (24/12/2026) — PR 1
+**Verdict : accepté avec une réserve** (R1, document interne, ne bloque pas la fusion). Recette **sur dossier** : textes, code, documents et trois captures « après » (fr et ar sur téléphone, ar sur ordinateur). Aucun test relancé par le PO. **Non vérifié sur l'appareil.**
+
+- **Page « Confidentialité »** : ligne du fuseau retirée en fr et en ar, quatre lignes sans trou. Les phrases voisines restent justes, y compris « Le nom et le numéro sont nécessaires ».
+- **Autres textes visibles** : plus aucune mention du fuseau du client. « Heures du Maroc (GMT) » et « heure du Maroc, GMT » restent, comme prévu (décisions 25 et 26).
+- **`securite-des-donnees.md`** : les réponses à donner à Google (*Other info*, *Location*, E4) sont d'accord avec la page.
+- **`docs/sources.md`** : S-026 disait que le fuseau « reste enregistré » ; corrigé par le PO.
+
+### Anciennes valeurs gardées jusqu'à la PR 2
+**La page n'a pas à le nuancer : l'ordre des deux PR suffit**, car la production n'est pas ouverte. Entre les deux PR, la page n'est en avance sur la base qu'en recette, qui ne sert qu'aux essais. Deux conditions :
+1. **La PR 1 est en ligne avant l'ouverture de la production (028)**, dont la base est neuve et n'est pas une copie de celle de la recette : elle n'aura alors jamais gardé de fuseau, même si la PR 2 vient après.
+2. **La PR 2 suit** dès que la réservation d'essai en recette est faite. Si de vrais clients réservaient sur la recette avant la PR 2, la page serait inexacte pour les rendez-vous déjà pris : passer alors la PR 2 d'abord.
+
+### Réserve
+- **R1, `securite-des-donnees.md`, partie 5** : le tableau dit encore « absentes » ou « Incomplet » pour la langue du client, la durée des rendez-vous, LiveKit, Meta et Resend (E1, E2, E3, E6). Le 027-x, contenu dans cette branche, a réglé ces écarts. À mettre à jour ici avec la date de fusion, ou au plus tard avant l'envoi du questionnaire à Google. Sans effet sur les réponses.
+  **Levée le 2026-12-24** (chef de projet) : textes du site comparés un à un, E1, E2, E3, E5 et E6 marqués réglés dans la partie 5.
+
+La date « 26 décembre 2026 » reste à ajuster au jour de la fusion, après celle du 027-x (déjà noté par la QA).
+
+**Date fixée le 2026-12-24** (chef de projet) : « 25 décembre 2026 », la même que le 027-x, fusionné juste avant ; page fr et ar, trois tests e2e et documents alignés.
 
 ## PR
+
+PR 1 : #135. Captures validées par le porteur le 2026-12-24.
