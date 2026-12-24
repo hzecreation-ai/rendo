@@ -82,7 +82,7 @@ Aucune.
 ### Fichiers modifiés
 - `apps/web/src/auth-code/whatsapp-code-form.tsx`, `apps/web/src/components/ui/text-field.tsx`, `apps/web/src/app/(app)/pro/(espace)/profil/profile-form.tsx`
 - `e2e/tests/reglages-whatsapp.spec.ts`, `connexion-whatsapp-pro.spec.ts`, `preuve-du-numero.spec.ts`, `captures-040y.spec.ts` (nouveau)
-- `docs/design/maquettes/p1-connexion-whatsapp.md`, `docs/tests.md` (7.62)
+- `docs/design/maquettes/p1-connexion-whatsapp.md`, `docs/tests.md` (7.70)
 
 ### Comment tester
 `pnpm --filter @rdv/web build:e2e`, puis `E2E_SKIP_BUILD=1 pnpm --filter @rdv/e2e exec playwright test reglages-whatsapp connexion-whatsapp-pro preuve-du-numero`. À la main : `PRO_WHATSAPP_LOGIN_VISIBLE=true`, taper « 0612345678 » puis quitter le champ.

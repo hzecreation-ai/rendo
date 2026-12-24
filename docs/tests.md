@@ -1550,7 +1550,7 @@ Correction dans la route de retour (`routeAuthRequest`) : seule l'adresse repèr
 
 Non couvert : vrai compte Google ; « précédent » puis rechargement sur un appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
 
-### 7.62 Connexion WhatsApp du professionnel : retouches (ticket 040-y)
+### 7.70 Connexion WhatsApp du professionnel : retouches (ticket 040-y)
 Commandes : e2e `reglages-whatsapp connexion-whatsapp-pro preuve-du-numero` (troisième serveur `@pro-whatsapp-on`, après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-040y` avec `CAPTURES_DIR`.
 
 | Id | Cas | Attendu | Test |
