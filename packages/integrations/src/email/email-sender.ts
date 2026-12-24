@@ -1,12 +1,16 @@
 /**
  * Envoi d'e-mails (architecture, partie 8.3 ; ticket 008, CA3). Le reste du code ne connaît que cette
- * interface : le vrai service (Resend) la mettra en œuvre au ticket 012 ; en local et en test, c'est le faux
- * (`fake-email-sender.ts`) qui s'en charge, sans aucun appel réseau.
+ * interface : `ResendEmailSender` (ticket 012-a) envoie vraiment ; en local et en test, c'est le faux
+ * (`fake-email-sender.ts`) qui s'en charge, sans aucun appel réseau. Choix : `createEmailSender`.
  */
+
+import type { Locale } from "@rdv/domain";
 
 export interface EmailMessage {
   /** Adresse du destinataire. */
   to: string;
+  /** Langue de l'objet et du corps : elle fixe le sens de lecture de la version HTML (ticket 012-b). */
+  locale: Locale;
   /** Objet, déjà traduit. */
   subject: string;
   /** Corps en texte simple, déjà traduit (lignes séparées par `\n`). */
@@ -21,10 +25,23 @@ export interface EmailSender {
   send(message: EmailMessage): Promise<void>;
 }
 
-/** L'e-mail n'a pas pu partir (service injoignable, refus…) ; jamais montré tel quel à l'écran. */
+/**
+ * Cause d'un envoi raté :
+ * - `REJECTED` : demande refusée (adresse, clé, expéditeur…), inutile de réessayer telle quelle ;
+ * - `QUOTA` : quota d'envoi du jour ou du mois épuisé ;
+ * - `UNAVAILABLE` : service injoignable, trop lent, surchargé ou en panne ;
+ * - `SANDBOX_RECIPIENT` : sans domaine vérifié, le service n'écrit qu'à l'adresse du titulaire du compte.
+ */
+export const EMAIL_SEND_ERROR_KINDS = ["REJECTED", "QUOTA", "UNAVAILABLE", "SANDBOX_RECIPIENT"] as const;
+export type EmailSendErrorKind = (typeof EMAIL_SEND_ERROR_KINDS)[number];
+
+/** L'e-mail n'a pas pu partir ; jamais montré tel quel à l'écran. */
 export class EmailSendError extends Error {
-  constructor(message: string, options?: { cause?: unknown }) {
-    super(message, options);
+  constructor(
+    readonly kind: EmailSendErrorKind,
+    message: string,
+  ) {
+    super(message);
     this.name = "EmailSendError";
   }
 }

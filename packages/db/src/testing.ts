@@ -47,11 +47,17 @@ export async function createMigratedTestDatabase(serverUrl: string = testDatabas
 
   const databaseUrl = withDatabaseName(serverUrl, databaseName);
   const prismaCli = createRequire(import.meta.url).resolve("prisma/build/index.js");
-  execFileSync(process.execPath, [prismaCli, "migrate", "deploy"], {
-    cwd: packageRoot,
-    env: { ...process.env, DATABASE_URL: databaseUrl },
-    stdio: "pipe",
-  });
+  try {
+    execFileSync(process.execPath, [prismaCli, "migrate", "deploy"], {
+      cwd: packageRoot,
+      env: { ...process.env, DATABASE_URL: databaseUrl },
+      stdio: "pipe",
+    });
+  } catch (error) {
+    // L'appelant ne connaît pas encore le nom de cette base : elle resterait sur le serveur partagé.
+    await dropTestDatabase(databaseUrl, serverUrl);
+    throw error;
+  }
   return databaseUrl;
 }
 

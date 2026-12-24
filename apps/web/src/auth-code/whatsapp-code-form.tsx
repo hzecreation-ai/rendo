@@ -1,6 +1,11 @@
 "use client";
 
-import { type AuthCodeDelivery, CLIENT_PHONE_INPUT_MAX_LENGTH, LOGIN_CODE_LENGTH } from "@rdv/domain";
+import {
+  type AuthCodeDelivery,
+  CLIENT_PHONE_INPUT_MAX_LENGTH,
+  LOGIN_CODE_LENGTH,
+  groupMoroccanMobileInput,
+} from "@rdv/domain";
 import {
   type FormEvent,
   type FormEventHandler,
@@ -177,7 +182,9 @@ export interface WhatsAppCodeFormViewProps {
   isTitleFocusedOnMount?: boolean;
   /**
    * Indicatif affiché devant le champ du numéro, hors du champ, fixe et caché au lecteur d'écran (« +212 » de P2,
-   * repris par « Changer de numéro » de P9, ticket 040-c). Sans lui, le champ simple (C6, C7).
+   * repris par « Changer de numéro » de P9, ticket 040-c, et par P1). Avec lui, un mobile marocain complet se regroupe
+   * par paires à la sortie du champ (ticket 040-y). Sans lui, le champ simple (C6, C7), jamais modifié : le numéro
+   * peut être étranger.
    */
   phonePrefix?: string;
 }
@@ -332,6 +339,12 @@ export function WhatsAppCodeFormView({
                   dir="ltr"
                   maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
                   defaultValue={state.phone}
+                  onBlur={(event) => {
+                    // Ticket 040-y, comme P2 : écrit directement dans le champ (non piloté).
+                    const input = event.currentTarget;
+                    const grouped = groupMoroccanMobileInput(input.value);
+                    if (grouped !== input.value) input.value = grouped;
+                  }}
                   aria-invalid={fieldError ? true : undefined}
                   aria-describedby={describedByFor({
                     id: ids.phone,

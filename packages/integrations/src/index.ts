@@ -1,15 +1,29 @@
 // Clients des services externes (WhatsApp, LiveKit, e-mail, notifications) derrière des interfaces,
-// et leurs « faux » pour les tests : e-mail au ticket 008 (interface et faux ; envoi réel au 012),
+// et leurs « faux » pour les tests : e-mail au ticket 008 (interface et faux ; client réel au 012-a),
 // puis tickets 021-a, 022-a, 024.
 // Dépend de `@rdv/domain` (types) seulement, jamais de `@rdv/db` (architecture, partie 4).
 export {
+  EMAIL_SEND_ERROR_KINDS,
   EmailSendError,
   isUndeliverableEmailAddress,
   maskEmailAddress,
   type EmailMessage,
   type EmailSender,
+  type EmailSendErrorKind,
 } from "./email/email-sender";
 export { FakeEmailSender, outboxFileName, type FakeEmailSenderOptions } from "./email/fake-email-sender";
+// Ticket 012-a : vrai envoi par Resend, choisi par `EMAIL_MODE`.
+export {
+  DEFAULT_EMAIL_TIMEOUT_MS,
+  ResendEmailSender,
+  type ResendEmailSenderOptions,
+} from "./email/resend-email-sender";
+export {
+  createEmailSender,
+  readEmailMode,
+  type EmailMode,
+  type EmailSenderConfig,
+} from "./email/create-email-sender";
 
 // Ticket 021-a : WhatsApp (interface, faux, vrai client non branché avant le 021-z, webhooks).
 export {
@@ -40,6 +54,17 @@ export {
   type WhatsAppClientConfig,
   type WhatsAppMode,
 } from "./whatsapp/create-whatsapp-client";
+// Ticket 021-y : dépôt et état des modèles chez Meta (commandes `wa:*` de `apps/jobs`, lancées à la main).
+export {
+  MessageTemplatesApi,
+  WhatsAppAdminError,
+  sendHelloWorld,
+  type CreatedMessageTemplate,
+  type MessageTemplateDefinition,
+  type MessageTemplateState,
+  type WhatsAppAdminConnection,
+  type WhatsAppAdminErrorKind,
+} from "./whatsapp/message-templates-api";
 export {
   WHATSAPP_SIGNATURE_HEADER,
   isValidWhatsAppSignature,

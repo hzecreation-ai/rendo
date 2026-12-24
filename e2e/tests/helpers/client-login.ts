@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { type APIRequestContext, expect, type Page } from "@playwright/test";
+import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
 
 // Aides des tests de l'écran C6, connexion du client par un code WhatsApp (ticket 027-a).
 
@@ -59,6 +59,16 @@ export async function requestWhatsAppCode(
  */
 export async function waitForCodeStep(page: Page, title: string, level: 1 | 2 = 1) {
   await expect(page.getByRole("heading", { level, name: title })).toBeFocused();
+}
+
+/**
+ * Attend que React ait pris la main sur ce champ (ticket 040-y). Nécessaire avant de vérifier qu'une sortie de champ
+ * ne change **rien** : sans scripts prêts, le test passerait sans rien prouver.
+ */
+export async function waitForHydratedField(field: Locator) {
+  await expect
+    .poll(() => field.evaluate((input) => Object.keys(input).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
 }
 
 /** Connexion complète du client sur C6, en français ; rend son numéro. */

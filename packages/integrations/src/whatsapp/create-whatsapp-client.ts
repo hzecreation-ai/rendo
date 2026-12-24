@@ -22,18 +22,27 @@ export interface WhatsAppClientConfig {
   fake?: FakeWhatsAppClientOptions;
 }
 
-/** Mode lu dans la configuration ; toute valeur inconnue est refusée plutôt que devinée. */
+/**
+ * Mode lu dans la configuration ; toute valeur inconnue est refusée plutôt que devinée. L'erreur ne recopie pas la
+ * valeur (ticket 027-y) : une clé collée par erreur dans `WHATSAPP_MODE` finirait au journal.
+ */
 export function readWhatsAppMode(value: string | undefined): WhatsAppMode {
   const mode = (value ?? "").trim();
   if (mode === "" || mode === "fake") return "fake";
   if (mode === "real") return "real";
-  throw new Error(`WHATSAPP_MODE inconnu : « ${mode} » (valeurs possibles : fake, real).`);
+  throw new Error("WHATSAPP_MODE inconnu (valeurs possibles : fake, real).");
 }
 
 export function createWhatsAppClient(config: WhatsAppClientConfig = {}): WhatsAppClient {
   if (readWhatsAppMode(config.mode) === "fake") return new FakeWhatsAppClient(config.fake);
-  if (!config.accessToken || !config.phoneNumberId) {
-    throw new Error("WHATSAPP_MODE=real exige WHATSAPP_TOKEN et WHATSAPP_PHONE_NUMBER_ID.");
+  const { accessToken, phoneNumberId } = config;
+  if (!accessToken || !phoneNumberId) {
+    // Seulement les réglages qui manquent, par leur nom, jamais une valeur (ticket 027-y).
+    const missing = [
+      ...(accessToken ? [] : ["WHATSAPP_TOKEN"]),
+      ...(phoneNumberId ? [] : ["WHATSAPP_PHONE_NUMBER_ID"]),
+    ];
+    throw new Error(`WHATSAPP_MODE=real : réglage manquant ou vide : ${missing.join(", ")}.`);
   }
-  return new CloudApiWhatsAppClient({ accessToken: config.accessToken, phoneNumberId: config.phoneNumberId });
+  return new CloudApiWhatsAppClient({ accessToken, phoneNumberId });
 }

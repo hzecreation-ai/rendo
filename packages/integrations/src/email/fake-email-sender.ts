@@ -34,10 +34,10 @@ export class FakeEmailSender implements EmailSender {
 
   async send(message: EmailMessage): Promise<void> {
     if (isUndeliverableEmailAddress(message.to)) {
-      throw new EmailSendError("Adresse sans boîte aux lettres (.invalid) : rien n'est envoyé.");
+      throw new EmailSendError("REJECTED", "Adresse sans boîte aux lettres (.invalid) : rien n'est envoyé.");
     }
     if (this.options.shouldFail) {
-      throw new EmailSendError("Envoi refusé par le faux service d'e-mail (simulation).");
+      throw new EmailSendError("UNAVAILABLE", "Envoi refusé par le faux service d'e-mail (simulation).");
     }
     this.sentMessages.push(message);
     const log = this.options.log ?? ((line: string) => console.info(line));

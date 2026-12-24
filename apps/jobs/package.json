@@ -8,7 +8,11 @@
     "test": "vitest run --passWithNoTests",
     "job:scheduled": "node scripts/run-job.mjs scheduled",
     "job:reminders": "node scripts/run-job.mjs send-reminders",
-    "job:purge": "node scripts/run-job.mjs daily-purge"
+    "job:purge": "node scripts/run-job.mjs daily-purge",
+    "wa:templates:print": "node scripts/whatsapp-templates.mjs print",
+    "wa:templates:submit": "node scripts/whatsapp-templates.mjs submit",
+    "wa:templates:status": "node scripts/whatsapp-templates.mjs status",
+    "wa:hello": "node scripts/whatsapp-templates.mjs hello"
   },
   "dependencies": {
     "@rdv/db": "workspace:*",
