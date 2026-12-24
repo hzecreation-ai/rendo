@@ -1575,6 +1575,10 @@ Commandes : e2e `reglages-whatsapp connexion-whatsapp-pro preuve-du-numero` (tro
 | T040y-02 | C6, sans « +212 » fixe (CA1) | « +33612345678 », « +212612345678 », « 0612345678 » : inchangés | e2e |
 | T040y-03 | P9 et P11 au-dessus de la barre du bas (CA2) | 320 et 360 px, police normale et 200 %, fr et ar : chaque ligne de texte de la ligne « Connexion par WhatsApp » et de la carte « Pour vous connecter » se voit en entier en défilant ; dernier texte de la page découvert à la fin | e2e, `hiddenTextLines` (contre-épreuve : barres forcées en `position: fixed` → 8 échecs sur 8) |
 | T040y-04 | P2, aide de l'adresse (CA3) | icône `aria-hidden`, description accessible du champ = `proProfile.emailHint` seul ; axe | e2e fr/ar |
+| T040y-05 | C7, « Ajouter votre numéro » (CA1, revue + QA) | mêmes valeurs qu'en T040y-02 : inchangées ; scripts attendus par `waitForHydratedField`, sinon rien n'est prouvé | e2e `compte-client-email` |
+| T040y-06 | collage au clavier, chiffre ajouté au milieu, Entrée (revue + QA) | rien ne bouge pendant la frappe, curseur en place, regroupé à la sortie ; par Entrée, le code part au bon numéro | e2e `reglages-whatsapp` |
+
+Contre-épreuve (revue + QA) : regroupement pendant la frappe et dans la branche sans préfixe → T040y-02, 05 et 06 échouent (12 sur 12).
 
 Non couvert : appareil réel, TalkBack et VoiceOver.
 

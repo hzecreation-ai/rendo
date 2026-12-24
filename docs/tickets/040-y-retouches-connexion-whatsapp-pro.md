@@ -93,8 +93,64 @@ Aucune.
 - Envoi par la touche Entrée : le champ n'est pas quitté, le numéro part tel que tapé et le serveur le normalise (comme P2).
 - Non vérifié sur appareil réel, ni avec un lecteur d'écran réel.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
 
-## Recette PO (JJ/MM/AAAA)
+**Verdict : vert.** Aucun défaut dans le code du ticket. Restent pour CA6 : la CI complète et la validation des captures par le porteur.
+
+### Suite
+- `pnpm lint`, `pnpm typecheck`, `pnpm format:check` : verts.
+- `@rdv/web` : 1 348 tests réussis, mais 8 fichiers d'intégration arrêtés à la préparation de leur base (délai de 10 s, lancés en même temps que lint et types). Tous les tests d'intégration rejoués avec 2 processus : 18 fichiers, 188 tests, verts. `pro-mobile` (domaine) : 13 verts.
+- E2e `reglages-whatsapp`, `connexion-whatsapp-pro`, `preuve-du-numero` et `compte-client-email`, 4 navigateurs : 276 réussis, 8 échecs sur 284. Les 8 sont sur WebKit téléphone, presque tous sur un délai dépassé en attendant la page suivante, le poste étant chargé. Rejoués seuls, 3 fois chacun : 24 réussis sur 24. Non rejoués sur `develop` ; à surveiller en CI.
+- **Non lancés ici** : le reste de `pnpm test` et la suite e2e complète (CI de la PR).
+
+### Critères d'acceptation
+- CA1 : ✅ le regroupement est dans la seule branche `phonePrefix`, employée par P1 et P9 ; C6 et C7 n'en ont pas et restent inchangés (e2e). Le numéro groupé part au serveur et le code arrive au bon numéro ; de même par Entrée, sans quitter le champ. Collage et correction au milieu : rien ne bouge pendant la frappe.
+- CA2 : ✅ tests à 320 et 360 px, police normale et 200 %, `fr` et `ar` ; aucun code changé.
+- CA3 : ✅ icône `aria-hidden`, description accessible du champ = l'aide seule ; planches `fr` et `ar`.
+- CA4 : ✅ relu, conforme au code.
+- CA5 : ✅ les trois parcours, dans les specs existantes.
+- CA6 : ⚠️ en attente de la CI et du porteur.
+
+### Conditions de vérification
+Trois thèmes, 200 %, 320 et 360 px, ordinateur, `fr` et `ar` : ✅ (tests et planches). Hors ligne, vide, chargement : non touchés par le ticket.
+
+### Revue de code
+Bloquant, important : aucun.
+Mineur :
+- Le test « C6 inchangé » pouvait passer avant que les scripts de la page soient prêts, donc sans rien prouver. **Corrigé** (`waitForHydratedField`).
+- C7 n'était couvert par aucun test. **Corrigé.**
+- Numéro coupé dans le champ à 360 px et 200 % : antérieur au ticket, BUG-033.
+
+### Tests ajoutés par la QA (commit séparé)
+- `reglages-whatsapp` : vrai collage au clavier, chiffre ajouté au milieu (position du curseur), envoi par Entrée.
+- `compte-client-email` : C7, aucun numéro modifié à la sortie du champ.
+
+### Contre-épreuve
+Mutation temporaire de `whatsapp-code-form.tsx` (regroupement pendant la frappe, et aussi dans la branche sans préfixe) : les 3 tests (C6, C7, collage) échouent sur les 4 navigateurs, 12 sur 12. Annulée, `git diff` du code vide, site reconstruit, 12 sur 12 verts.
+
+### Non vérifié
+Appareil réel, TalkBack et VoiceOver ; remplissage automatique du navigateur.
+
+## Recette PO (24/12/2026)
+
+**Verdict : accepté avec une réserve**, non bloquante. Recette **sur dossier** : cette fiche, la maquette P1, les tests de `reglages-whatsapp.spec.ts` (lus, non lancés) et les six planches avant/après (`fr` et `ar` ; téléphone 360 px, 360 px à 200 %, ordinateur). **Non vérifié sur l'appareil de test.** Faite avant que la revue + QA soit écrite : si elle change le rendu, le PO relit ce point.
+
+### Réserves des recettes 040-b et 040-c
+- **Numéro regroupé par paires** (040-c, défaut c) : **levée**. « 6 17 69 38 48 » au lieu de « 0614648229 » dans « Connexion par WhatsApp », et aussi sur P1. De gauche à droite en arabe.
+- **Icône « œil barré » sous l'adresse, P2** (040-b, réserve 1) : **levée**. Même icône et même place que sous le numéro, du bon côté en arabe.
+- **Maquette P1, partie 6** (040-b, réserve 2) : **levée**. « +212 » y est dit caché au lecteur d'écran.
+- **P9 et P11 lisibles au-dessus de la barre du bas** (040-c, défaut b) : **levée sur dossier**, d'après le test (320 et 360 px, police normale et 200 %, `fr` et `ar`) ; les planches ne montrent pas ces deux écrans. Le contrôle sur le téléphone reste au 040-z.
+- La réserve 3 du 040-b (Google) relève du 013, pas de ce ticket.
+
+Aucun texte ne change.
+
+### Les deux points à juger
+1. **« pas. » seul sur la deuxième ligne** (360 px, français) : **accepté**. La phrase se lit en entier et garde son sens ; d'autres aides passent déjà à la ligne ainsi (« traductrice. »). Le texte n'est pas raccourci pour une seule largeur d'écran.
+2. **Numéro coupé dans le champ à 360 px et 200 %** : **accepté pour ce ticket, à corriger ensuite**. Le défaut existait avant, sur P1, P2 et « Connexion par WhatsApp ». Mais les espaces prennent de la place : sur P1, on voit environ 6 chiffres au lieu de 8, alors que le regroupement sert à relire son numéro. C'est aussi contraire à la règle « utilisable à 200 % sans texte coupé » (`principes.md`, partie 4). Pas bloquant : le numéro s'affiche en entier à l'étape du code, et un numéro faux ne peut pas être prouvé.
+
+### Réserve
+- **Bug à créer** (taille S, designer puis développeur) : à 360 px et 200 %, le numéro complet doit être visible dans le champ sur P1, P2 et « Connexion par WhatsApp », par exemple avec « +212 » au-dessus du champ quand la place manque. Vérifier aussi 320 px, ainsi que C2, C6 et C7. À corriger **avant d'allumer `PRO_WHATSAPP_LOGIN_VISIBLE`** (040-z).
+
+Captures à valider par le porteur (CA6).
 
 ## PR
