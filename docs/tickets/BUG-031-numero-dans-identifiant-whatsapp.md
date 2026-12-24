@@ -1,6 +1,6 @@
 # BUG-031 — L'identifiant d'un message WhatsApp contient le numéro, et il est gardé sans limite
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #130
 - **Gravité** : majeure (vie privée ; à corriger avant le branchement réel de WhatsApp, 021-z)
 - **Trouvé le** : 24/12/2026, par la QA du ticket 026-a
 - **Tickets liés** : 021-d, 027-f, 036, 037, 026-a
@@ -157,3 +157,7 @@ Mineur :
 ### Non vérifié
 - Vrai message de Meta (021-z, 027-z).
 - CI ; e2e autres que les sept fichiers ci-dessus ; tests sur le résultat de la fusion avec `develop`.
+
+## PR
+
+PR #130. À fusionner avant de passer `WHATSAPP_MODE` en réel.
