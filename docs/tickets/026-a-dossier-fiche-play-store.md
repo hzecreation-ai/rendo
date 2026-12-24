@@ -1,6 +1,6 @@
 # Ticket 026-a — Dossier de la fiche Play Store
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : 026
