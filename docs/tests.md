@@ -1550,6 +1550,21 @@ Correction dans la route de retour (`routeAuthRequest`) : seule l'adresse repèr
 
 Non couvert : vrai compte Google ; « précédent » puis rechargement sur un appareil réel ; lecteur d'écran réel ; relecture native de l'arabe.
 
+### 7.62 Client Resend, choisi par `EMAIL_MODE` (ticket 012-a) — périmètre point 1 ; architecture 8.3 et 9.2 ; ADR 005
+Fichiers : `packages/integrations/src/email/{resend-email-sender,create-email-sender}.test.ts`, `apps/web/src/auth/server.test.ts`. `fetch` remplacé et minuteries simulées : aucun appel réel.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T012a-01 | demande envoyée (CA1) | adresse, `Authorization`, `Idempotency-Key` (UUID), corps `from`, `to`, `subject`, `text` | unitaire |
+| T012a-02 | `EMAIL_MODE` (CA2) | absent ou `fake` → faux ; `real` sans réglage → erreur qui le nomme ; inconnu → erreur sans recopier la valeur | unitaire |
+| T012a-03 | nouvelles tentatives (CA3) | 3 au plus, après 0,5 s puis 1,5 s, ou `retry-after` sous 3 s ; 10 s par tentative ; réseau coupé, délai dépassé, 429 de débit, 500, 503 | unitaire (contre-épreuves) |
+| T012a-04 | pas de nouvelle tentative (CA4, CA6) | 400, 401, 403, 422 → `REJECTED` ; quotas → `QUOTA` ; 403 « propre adresse » → `SANDBOX_RECIPIENT` ; 409 en cours, 429 inconnu, 502 → `UNAVAILABLE` | unitaire (contre-épreuve) |
+| T012a-05 | clé d'idempotence (CA5) | la même à chaque tentative, délai dépassé compris ; une autre pour un autre message | unitaire (contre-épreuves) |
+| T012a-06 | journal et erreurs (CA7) | adresse masquée et cause seulement ; ni clé, ni objet, ni code, même cités par `fetch` ou Resend | unitaire (contre-épreuves) |
+| T012a-07 | adresse en `.invalid` (CA8) | `REJECTED`, aucun appel | unitaire (contre-épreuve) |
+
+Non couvert : envoi réel, réponses réelles de Resend (dont le texte du 403), arrivée de l'e-mail (ticket 012).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

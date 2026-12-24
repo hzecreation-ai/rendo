@@ -115,7 +115,56 @@ Contre-épreuves (chacune fait échouer au moins un test, puis annulée) : clé 
 - **Réglage manquant en mode `real`** : l'erreur arrive à la première action qui demande le service d'e-mail, pas au démarrage du site (contrôle de démarrage : 028-a).
 - **Valeur inconnue d'`EMAIL_MODE`** non recopiée dans l'erreur, à la différence de `WHATSAPP_MODE` : une clé collée dans le mauvais champ ne finit pas dans le journal.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : verte**, sous réserve de la CI de la PR (CA9). Le code suit CA1 à CA8 à la lettre ; aucun bloquant. Un point important à trancher sur la liste des nouvelles tentatives du CA3.
+
+### Suite complète
+- `format:check`, `lint`, `typecheck`, `build` : verts.
+- Tests unitaires verts, 0 échec : racine 94, `domain` 580, `i18n` 219, `integrations` 209 (207 + 2 ajoutés), `web` 1135, `jobs` 25.
+- **Non lancés, Docker éteint** : tests d'intégration (`*.int.test.ts`), `packages/db` en entier, tous les e2e. Ils tournent dans la CI de la PR, surveillée par le chef de projet.
+
+### Critères d'acceptation
+- CA1 : ✅ test « adresse, en-têtes et corps » ; documentation Resend non relue par la QA (aucun appel réseau dans cette passe) : la date et les adresses notées par le développeur font foi.
+- CA2 : ✅ `create-email-sender.test.ts` et `server.test.ts` (dossier de dépôt compris) ; aucune valeur dans les erreurs.
+- CA3 : ✅ 10 s, 0,5 s puis 1,5 s, 3 tentatives, `retry-after` de 0 à moins de 3 s ; contre-épreuves.
+- CA4 : ✅ un cas par statut et par quota ; contre-épreuve.
+- CA5 : ✅ même clé après refus, coupure et délai dépassé (dernier cas ajouté par la QA) ; clé différente d'un message à l'autre.
+- CA6 : ✅ quatre causes ; les écrans attrapent toute erreur et gardent `sendFailed` / `SEND_FAILED` (lecture de `login-flow.ts` et `attach-proven-email.ts`).
+- CA7 : ✅ journal et erreurs sans clé, adresse, objet ni code, même si l'erreur de `fetch` ou la réponse de Resend les cite ; journal par défaut vérifié (ajout QA).
+- CA8 : ✅ aucun appel de `fetch`.
+- CA9 : ⚠️ à confirmer par la CI (intégration et e2e).
+
+### Conditions de vérification
+- Service indisponible, délai dépassé, erreur : ✅ en unitaire. Thèmes, police, petit écran : sans objet (aucun écran touché).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important (ne bloque pas la fusion, `EMAIL_MODE` n'étant posé nulle part ; **à trancher avant le ticket 012**) :
+- `resend-email-sender.ts`, `canRetry` — **502, 504 et 409 `concurrent_idempotent_requests` devraient être retentés.** La clé d'idempotence écarte le double envoi, et 502/504 sont des pannes passagères au même titre que 500 et 503. Le 409 est le cas le plus gênant : après un délai dépassé, si Resend traite encore la première demande, la 2e tentative reçoit ce 409 et l'envoi est déclaré raté tout de suite, alors que l'e-mail peut arriver. La personne redemande un code, et celui du premier e-mail ne marche plus. Non corrigé par la QA : le CA3 dit « seulement » et donne une liste fermée. Proposition à l'architecte : ajouter ces trois cas au CA3 (une condition et trois lignes de test). Le 429 sans nom connu peut rester sans nouvelle tentative : rien ne dit s'il s'agit du débit ou d'un quota.
+
+Mineur :
+- **Attente de 32 s au pire** : acceptable. Elle découle du CA3 (3 × 10 s + 2 s) et suppose que Resend ne réponde à aucune des trois tentatives. L'écran montre « Envoi du code… » et bloque le second appui ; aucune transaction de base n'est ouverte pendant l'attente ; un code parti à la dernière tentative reste valable plus de 4 minutes sur 5. C'est long sans autre message : à juger à l'essai réel (012), en baissant au besoin le délai par tentative (`timeoutMs` existe déjà).
+- Une clé contenant un caractère interdit dans un en-tête fait échouer `fetch` avant tout envoi : le journal dit `UNAVAILABLE`, pas `REJECTED`. À savoir en cas de mauvais copier-coller au 012.
+- `SANDBOX_RECIPIENT` dépend du texte anglais de Resend (déjà signalé par le développeur) : à confirmer sur un vrai 403 au 012.
+
+### Petites corrections faites par la QA (commit séparé)
+- Aucune dans le code.
+
+### Tests ajoutés par la QA
+- « CA3, CA5 : délai dépassé, puis accepté, avec la même clé d'idempotence ».
+- « CA7 : sans journal fourni, seule la ligne masquée part dans le journal d'erreurs du serveur ».
+- `docs/tests.md` : cas de test du ticket.
+
+### Contre-épreuves
+Sept mutations temporaires de `resend-email-sender.ts`, chacune fait échouer au moins un test, toutes annulées (`git diff` vide) : clé tirée à chaque tentative (5 échecs) ; adresse non masquée (1) ; délai jamais déclenché (1) ; nouvelle tentative sur tout refus (11) ; adresse `.invalid` envoyée (1) ; délai dépassé sans nouvelle tentative (2) ; réglages joints au journal par défaut (1).
+
+### Non vérifié
+- Intégration, `packages/db` et e2e (voir plus haut).
+- `.env.example` : non ouvert ; `EMAIL_MODE=` et `EMAIL_FROM=` restent à y ajouter (chef de projet).
+- Envoi réel et réponses réelles de Resend (ticket 012).
 
 ## Recette PO (JJ/MM/AAAA)
 
