@@ -1,6 +1,6 @@
 # Ticket 040-y — Connexion WhatsApp du professionnel : retouches et tests, interrupteur allumé
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
 - **Ticket parent** : 040
