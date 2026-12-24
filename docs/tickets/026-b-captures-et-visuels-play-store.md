@@ -1,6 +1,6 @@
 # Ticket 026-b — Captures et visuels de la fiche Play Store
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #142
 - **Taille** : S
 - **Étape** : 8 — Notifications, appli Android et confidentialité
 - **Ticket parent** : 026
