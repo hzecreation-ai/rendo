@@ -18,6 +18,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import lighthouse from "lighthouse";
 import { createServer, createServerModuleRunner } from "vite";
 import { buildReport, PAGE_TARGETS, readMeasure } from "./perf-budget.ts";
+import { createCleanupStack } from "./perf-cleanup.ts";
 
 const RUNS_PER_PAGE = 3;
 
@@ -53,20 +54,12 @@ const port = Number(process.env.PERF_PORT || 3190);
 const siteUrl = `http://localhost:${port}`;
 
 /** À défaire en fin de mesure, dans l'ordre inverse : seulement ce que cette commande a lancé ou créé. */
-const cleanups = [];
-let cleaning;
+const cleanups = createCleanupStack();
 function cleanUp() {
-  cleaning ??= (async () => {
-    for (const { label, run } of cleanups.reverse()) {
-      try {
-        await run();
-      } catch (error) {
-        console.error(`Nettoyage incomplet (${label}) :`, error);
-        process.exitCode = 2;
-      }
-    }
-  })();
-  return cleaning;
+  return cleanups.runAll((label, error) => {
+    console.error(`Nettoyage incomplet (${label}) :`, error);
+    process.exitCode = 2;
+  });
 }
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.once(signal, () => void cleanUp().finally(() => process.exit(2)));
@@ -102,6 +95,12 @@ function isPortOpen() {
   });
 }
 
+async function assertPortIsFree() {
+  if (await isPortOpen()) {
+    throw new Error(`Le port ${port} est déjà pris : choisir un autre port avec PERF_PORT.`);
+  }
+}
+
 /** Base jetable des tests (`@rdv/db/testing`), chargée comme dans `packages/db/scripts/seed.mjs`. */
 async function createDatabase() {
   const server = await createServer({
@@ -112,16 +111,18 @@ async function createDatabase() {
     server: { middlewareMode: true, hmr: false, ws: false },
   });
   const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
-  cleanups.push({
-    label: "chargeur de modules",
-    run: async () => {
-      await runner.close();
-      await server.close();
-    },
+  cleanups.add("chargeur de modules", async () => {
+    await runner.close();
+    await server.close();
   });
   const testing = await runner.import(path.join(dbRoot, "src/testing.ts"));
-  const databaseUrl = await testing.createMigratedTestDatabase();
-  cleanups.push({ label: "base jetable", run: () => testing.dropTestDatabase(databaseUrl) });
+  const creation = testing.createMigratedTestDatabase();
+  // Enregistré avant la fin de la création : un arrêt pendant les migrations supprime aussi la base.
+  cleanups.add("base jetable", async () => {
+    const createdUrl = await creation.catch(() => null); // Création en échec : base déjà supprimée par l'aide.
+    if (createdUrl) await testing.dropTestDatabase(createdUrl);
+  });
+  const databaseUrl = await creation;
   await run(process.execPath, [path.join(dbRoot, "scripts/seed.mjs")], {
     env: { ...process.env, DATABASE_URL: databaseUrl },
   });
@@ -129,6 +130,8 @@ async function createDatabase() {
 }
 
 async function startSite(databaseUrl) {
+  // Le build a pris du temps : un autre worktree a pu démarrer son site entre-temps.
+  await assertPortIsFree();
   const nextCli = createRequire(path.join(webRoot, "package.json")).resolve("next/dist/bin/next");
   const child = spawn(process.execPath, [nextCli, "start", "--port", String(port)], {
     cwd: webRoot,
@@ -147,11 +150,11 @@ async function startSite(databaseUrl) {
       SEARCH_INDEXING: "",
     },
   });
-  cleanups.push({ label: "site", run: () => stopProcess(child) });
+  cleanups.add("site", () => stopProcess(child));
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error(`Le site s'est arrêté au démarrage (${child.exitCode}).`);
-    if (await isPortOpen()) return;
+    if (await isPortOpen()) return child;
     await sleep(250);
   }
   throw new Error("Le site ne répond pas après 60 s.");
@@ -177,9 +180,14 @@ function findFreePort() {
 /** Un navigateur neuf (profil vide) par passage : ni cache, ni service worker, ni cookie du passage précédent. */
 async function measureOnce(url) {
   const debugPort = await findFreePort();
-  const browser = await chromium.launch({ args: [`--remote-debugging-port=${debugPort}`, "--lang=fr"] });
-  const cleanup = { label: "navigateur", run: () => browser.close() };
-  cleanups.push(cleanup);
+  const browser = await chromium.launch({
+    args: [`--remote-debugging-port=${debugPort}`, "--lang=fr"],
+    // Sinon Playwright termine lui-même la commande au Ctrl+C, avant la suppression de la base jetable.
+    handleSIGINT: false,
+    handleSIGTERM: false,
+    handleSIGHUP: false,
+  });
+  const forgetBrowser = cleanups.add("navigateur", () => browser.close());
   try {
     const result = await lighthouse(url, {
       ...LIGHTHOUSE_FLAGS,
@@ -195,21 +203,19 @@ async function measureOnce(url) {
       benchmarkIndex: lhr.environment.benchmarkIndex,
     };
   } finally {
-    cleanups.splice(cleanups.indexOf(cleanup), 1);
+    forgetBrowser();
     await browser.close();
   }
 }
 
 async function main() {
-  if (await isPortOpen()) {
-    throw new Error(`Le port ${port} est déjà pris : choisir un autre port avec PERF_PORT.`);
-  }
+  await assertPortIsFree();
   if (process.env.PERF_SKIP_BUILD !== "1") {
     await run("pnpm", ["build"], { cwd: repositoryRoot, shell: true });
   } else if (!existsSync(path.join(webRoot, ".next/BUILD_ID"))) {
     throw new Error("PERF_SKIP_BUILD=1, mais aucun site construit : lancer `pnpm build`.");
   }
-  await startSite(await createDatabase());
+  const site = await startSite(await createDatabase());
 
   const results = [];
   const benchmarks = [];
@@ -217,6 +223,8 @@ async function main() {
     const runs = [];
     for (let index = 1; index <= RUNS_PER_PAGE; index++) {
       const { measure, benchmarkIndex } = await measureOnce(`${siteUrl}${target.path}`);
+      // Site arrêté (port pris au même instant par un autre, panne) : la page mesurée n'est peut-être pas la nôtre.
+      if (site.exitCode !== null) throw new Error("Le site s'est arrêté pendant la mesure.");
       runs.push(measure);
       benchmarks.push(benchmarkIndex);
       console.log(`${target.path}, passage ${index}/${RUNS_PER_PAGE} : LCP ${Math.round(measure.lcpMs)} ms`);
