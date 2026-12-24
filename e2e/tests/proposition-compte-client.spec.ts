@@ -534,7 +534,7 @@ for (const { tag, name, hasClient, hasCodes } of COMBINATIONS) {
       );
 
     // Toujours affichés.
-    await expectShown("Mise à jour le 25 décembre 2026.", true);
+    await expectShown("Mise à jour le 26 décembre 2026.", true);
     await expectShown(
       "L'image et le son de la visio, seulement pendant qu'elle a lieu, et sa durée. LiveKit garde aussi des données techniques sur la connexion et sa qualité, sans image ni son. Il les garde en principe 60 jours au plus, et s'en sert aussi pour améliorer et protéger son propre service.",
       true,

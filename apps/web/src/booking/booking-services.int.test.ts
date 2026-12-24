@@ -44,7 +44,6 @@ function request(professional: Professional, startsAt: Date, overrides: Partial<
     startsAt,
     mode: "VIDEO",
     bookingKey: randomUUID(),
-    clientTimeZone: "Africa/Casablanca",
     locale: "fr" as const,
     professionalId: professional.id,
     ip: `198.51.100.${Math.floor(Math.random() * 250)}`,

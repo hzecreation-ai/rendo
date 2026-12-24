@@ -2,8 +2,8 @@
   "pageTitle": "Confidentialité · Rendo",
   "title": "Confidentialité",
   "updatedAt": "Mise à jour le {date}.",
-  "updatedOn": "25 décembre 2026",
-  "updatedOnWithClientAccount": "25 décembre 2026",
+  "updatedOn": "26 décembre 2026",
+  "updatedOnWithClientAccount": "26 décembre 2026",
   "intro": "Cette page dit quelles données Rendo garde, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer.",
   "backToSettings": "Retour aux réglages",
   "toc": {
@@ -34,8 +34,7 @@
         "1": "Le nom que vous donnez, votre numéro WhatsApp et la langue dans laquelle vous réservez.",
         "2": "Vos rendez-vous\u00A0: jour, heure, visio ou sur place, et leur état (réservé, confirmé, annulé).",
         "3": "Votre réponse au rappel, et si nos messages WhatsApp ont été envoyés, reçus ou lus. «\u00A0Lu\u00A0» dépend de votre réglage de confirmation de lecture dans WhatsApp.",
-        "4": "Le fuseau horaire de votre téléphone. Il n'est jamais affiché.",
-        "5": "Si vous écrivez au numéro WhatsApp de Rendo\u00A0: l'heure de votre message, jamais son texte. Elle est effacée dans les 15 jours.",
+        "4": "Si vous écrivez au numéro WhatsApp de Rendo\u00A0: l'heure de votre message, jamais son texte. Elle est effacée dans les 15 jours.",
         "account": "Si vous créez un compte\u00A0: votre numéro WhatsApp ou votre adresse e-mail, ou les deux, pour vous connecter. Avec Google, nous ne gardons pas le nom de votre compte Google.",
         "accountLinks": "Votre compte regroupe les rendez-vous pris avec votre numéro chez tous vos professionnels. Chaque professionnel ne voit que les siens.",
         "required": "Le nom et le numéro sont nécessaires\u00A0: sans eux, pas de rendez-vous ni de rappel."

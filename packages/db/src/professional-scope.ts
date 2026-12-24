@@ -87,8 +87,6 @@ export type NewAppointment = {
   startsAt: Date;
   endsAt: Date;
   mode: AppointmentMode;
-  /** Fuseau du navigateur du client ; `null` s'il est inconnu. */
-  clientTimeZone: string | null;
 };
 
 /** Rappel planifié à la réservation (calculé par `@rdv/domain`). */
@@ -108,7 +106,6 @@ export type NewBooking = {
   startsAt: Date;
   endsAt: Date;
   mode: AppointmentMode;
-  clientTimeZone: string | null;
   /** Clé de réservation tirée au rendu de C2 (UUID). */
   bookingKey: string;
   reminders: readonly NewBookingReminder[];
@@ -966,10 +963,10 @@ export function forProfessional(db: DbClient, professionalId: string) {
       if (!client) {
         throw new RecordNotFoundError("Client");
       }
-      const { clientId, bookedName, startsAt, endsAt, mode, clientTimeZone } = appointment;
+      const { clientId, bookedName, startsAt, endsAt, mode } = appointment;
       try {
         return await db.appointment.create({
-          data: { clientId, bookedName, startsAt, endsAt, mode, clientTimeZone, professionalId },
+          data: { clientId, bookedName, startsAt, endsAt, mode, professionalId },
         });
       } catch (error) {
         throw translateSlotOverlap(error);
@@ -979,7 +976,7 @@ export function forProfessional(db: DbClient, professionalId: string) {
     /**
      * Réservation d'un client sur C2 (ticket 015, CA2 à CA6), en une seule transaction : fiche du client retrouvée
      * par son numéro, sinon créée avec le nom tapé (une fiche existante garde son nom, CA4) ; rendez-vous avec le
-     * nom tapé, sa clé de réservation et son fuseau ; ses rappels. Rien n'est écrit si une étape échoue.
+     * nom tapé et sa clé de réservation ; ses rappels. Rien n'est écrit si une étape échoue.
      *
      * La fiche passe par une insertion qui ignore le doublon (`ON CONFLICT DO NOTHING`), puis une lecture : une
      * erreur d'unicité interromprait la transaction (leçon du BUG-001, code `25P02`).
@@ -992,8 +989,7 @@ export function forProfessional(db: DbClient, professionalId: string) {
      * (la clé a déjà servi : double envoi). Dans les deux cas, l'appelant relit par la clé, hors de la transaction.
      */
     async bookAppointment(booking: NewBooking): Promise<string> {
-      const { bookedName, phoneE164, startsAt, endsAt, mode, clientTimeZone, bookingKey, reminders } =
-        booking;
+      const { bookedName, phoneE164, startsAt, endsAt, mode, bookingKey, reminders } = booking;
       if (!isUuid(bookingKey)) throw new Error("Clé de réservation invalide.");
       try {
         return await retryOnTransactionConflict(() =>
@@ -1030,7 +1026,6 @@ export function forProfessional(db: DbClient, professionalId: string) {
                 startsAt,
                 endsAt,
                 mode,
-                clientTimeZone,
                 bookingKey,
               },
               select: { id: true },

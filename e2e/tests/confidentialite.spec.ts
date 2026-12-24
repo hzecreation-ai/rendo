@@ -26,7 +26,8 @@ const TEXT = {
     other: "/ar/confidentialite",
     title: "Confidentialité · Rendo",
     h1: "Confidentialité",
-    updatedAt: "Mise à jour le 25 décembre 2026.",
+    updatedAt: "Mise à jour le 26 décembre 2026.",
+    clientData: "Si vous prenez rendez-vous",
     h2: [
       "En bref",
       "Sur cette page",
@@ -57,7 +58,8 @@ const TEXT = {
     other: "/confidentialite",
     title: "الخصوصية · روندو",
     h1: "الخصوصية",
-    updatedAt: "آخر تحديث: 25 دجنبر 2026.",
+    updatedAt: "آخر تحديث: 26 دجنبر 2026.",
+    clientData: "إذا كنتم تحجزون موعدًا",
     h2: [
       "باختصار",
       "في هذه الصفحة",
@@ -124,6 +126,11 @@ for (const locale of LOCALES) {
     for (const id of ["responsable", "donnees", "pourquoi", "destinataires", "duree", "droits", "cookies"]) {
       await expect(page.locator(`h2#${id}`)).toHaveCount(1);
     }
+
+    // Ticket 058 : quatre données du client, sans le fuseau horaire.
+    const clientData = page.getByRole("heading", { name: text.clientData }).locator("xpath=..");
+    await expect(clientData.getByRole("listitem")).toHaveCount(4);
+    await expect(page.locator("main")).not.toContainText(/fuseau|المنطقة الزمنية/i);
 
     // Réglages du site : nom et contact fictifs ; aucun récépissé, donc aucune ligne CNDP.
     await expect(page.locator("[data-privacy-controller]")).toHaveText(text.editor);

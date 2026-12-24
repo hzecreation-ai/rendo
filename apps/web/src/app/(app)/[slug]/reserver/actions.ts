@@ -61,7 +61,6 @@ export async function bookAction(
       startsAt,
       mode: formText(formData, "mode"),
       bookingKey: formText(formData, "bookingKey"),
-      clientTimeZone: formText(formData, "clientTimeZone"),
       locale: isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE,
       professionalId: professional.id,
       ip: clientIpFrom(requestHeaders),
