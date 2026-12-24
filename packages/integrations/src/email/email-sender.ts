@@ -4,9 +4,13 @@
  * (`fake-email-sender.ts`) qui s'en charge, sans aucun appel réseau. Choix : `createEmailSender`.
  */
 
+import type { Locale } from "@rdv/domain";
+
 export interface EmailMessage {
   /** Adresse du destinataire. */
   to: string;
+  /** Langue de l'objet et du corps : elle fixe le sens de lecture de la version HTML (ticket 012-b). */
+  locale: Locale;
   /** Objet, déjà traduit. */
   subject: string;
   /** Corps en texte simple, déjà traduit (lignes séparées par `\n`). */

@@ -1626,6 +1626,22 @@ Contre-épreuve (revue + QA) : regroupement pendant la frappe et dans la branche
 
 Non couvert : appareil réel, TalkBack et VoiceOver.
 
+### 7.69 E-mails lisibles en arabe, texte propre à l'ajout d'adresse (ticket 012-b) — périmètre points 1 et 7 ; décision 34 ; architecture 8.3
+Commandes : `pnpm --filter @rdv/integrations test src/email/` ; `pnpm --filter @rdv/web test src/auth/`. `fetch` simulé ou faux service d'e-mail : aucun envoi réel.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T012b-01 | version HTML (CA1) | `dir="ltr" lang="fr"` ou `dir="rtl" lang="ar"`, retours à la ligne en `<br>`, rien d'autre que le texte | `email-html.test.ts` (contre-épreuve) |
+| T012b-02 | échappement (CA2) | `&`, `<`, `>`, guillemets et apostrophe, une seule fois | même fichier (contre-épreuve) |
+| T012b-03 | demande à Resend (CA1) | `text` inchangé et `html`, en fr et en ar | `resend-email-sender.test.ts` (contre-épreuve) |
+| T012b-04 | textes des deux e-mails (CA3) | objet et corps exacts du PO, langue portée par le message | `login-code-email.test.ts` |
+| T012b-05 | connexion, fr et ar (CA3) | `email.loginCode.*` | `auth.int.test.ts` |
+| T012b-06 | ajout depuis « Mes rendez-vous », fr et ar (CA4) | `email.addEmailCode.*` | `attach-proven-email.int.test.ts` (contre-épreuve) |
+| T012b-07 | ajout depuis « Votre profil », fr et ar (CA4) | `email.addEmailCode.*` | `pro-whatsapp-login.int.test.ts` (contre-épreuve) |
+| T012b-08 | code lu dans le dossier du faux (CA5) | les parcours par code e-mail aboutissent | e2e `ajouter-adresse`, `compte-client-email`, `pro-connexion`, `connexion-whatsapp-pro`, `suivi-envoi-et-code-email` |
+
+Non couvert : affichage dans de vraies messageries (ticket 012).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
