@@ -1,6 +1,6 @@
 # Ticket 029-b — Contrôle axe de tous les écrans, dans les trois thèmes
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #143
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 029
@@ -101,7 +101,7 @@ Inventaire relevé à l'exécution, puis une spec pour les seuls trous : 8 tests
 
 ## Revue + QA (24/12/2026)
 
-**Verdict : vert pour le ticket ; ne pas fusionner avant une CI verte.** Aucun bloquant, aucun important. La CI de la PR #143 est rouge à cause d'un test sans rapport avec ce ticket (BUG-050). Relecture indépendante de l'auteur ; 026-b non relu ici.
+**Verdict : vert pour le ticket ; ne pas fusionner avant une CI verte.** Aucun bloquant, aucun important. La CI de la PR #143 est rouge à cause d'un test sans rapport avec ce ticket (BUG-046). Relecture indépendante de l'auteur ; 026-b non relu ici.
 
 ### Suite complète
 - CI, commit `b6312ad` : `check`, `integration`, `build` et 11 parties e2e vertes. Partie 4 rouge : 1 échec, « trop de codes demandés » (`pro-connexion`), à cheval sur 17 h 45. La nouvelle spec y est verte : 8 réussis, 3 désactivés.
@@ -138,7 +138,7 @@ Mineur, laissé :
 | titre `h4` juste après le `h1`, P6 introuvable | aucun échec : gravité « modérée », attendu |
 
 ### Bug hors périmètre
-- **BUG-050** : ce test échoue quand il passe un quart d'heure. Cause reproduite en local ; il n'a rien à voir avec axe.
+- **BUG-046** : ce test échoue quand il passe un quart d'heure. Cause reproduite en local ; il n'a rien à voir avec axe.
 
 ### Non vérifié
 - Clavier, lecteur d'écran, police à 200 % à la main (029).
