@@ -1839,6 +1839,17 @@ Commandes : `pnpm --filter @rdv/web test push-subscription-actions google.int` ;
 
 Non couvert : journaux des vrais services (Meta, Resend, Google, Render) ; erreurs de page non rattrapées écrites par Next.js ; adresse IP derrière Render (028) ; essai d'intrusion par un tiers.
 
+### 7.79 Journal de la connexion et fuseau de la base (BUG-043, BUG-044)
+Commandes : `pnpm --filter @rdv/web test auth-journal google.int` ; `pnpm --filter @rdv/db test client.int`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B043-01 | contrainte de la base refusée au retour de Google, compte à créer | étape, type et codes au journal ; aucune valeur de la ligne ; aucun compte | `google.int.test.ts` (rouge avant correction) |
+| B043-02 | même refus, compte à relier | de même | même fichier (rouge avant correction) |
+| B043-03 | même refus, session à ouvrir : erreur que Better Auth ne rattrape pas | réponse 500, pas de session ; de même au journal | même fichier (rouge avant correction) |
+| B043-04 | formes d'arguments reçues : message seul, erreur seule, erreur imbriquée (`cause`, `meta`, `errors`), objet de détails, erreur qui se contient elle-même | rien d'autre que l'étape connue, le type et les codes | `auth-journal.test.ts` |
+| B043-05 | autour du `handler` : erreur levée, réponse 500, redirection | 500 vide et une ligne sûre ; signalée ; rendue telle quelle | `auth-journal.test.ts` |
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

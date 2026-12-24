@@ -847,21 +847,25 @@ describe("BUG-026 : retour de Google sans ligne d'état, écran de départ tiré
   });
 });
 
+/** Tout ce qui part dans la console pendant `run`, objets d'erreur dépliés. */
+async function journalDuring(run: () => Promise<void>): Promise<string> {
+  const lines: string[] = [];
+  for (const method of ["log", "info", "warn", "error", "debug"] as const) {
+    vi.spyOn(console, method).mockImplementation((...values: unknown[]) => {
+      lines.push(
+        values.map((value) => (typeof value === "string" ? value : inspect(value, { depth: 10 }))).join(" "),
+      );
+    });
+  }
+  await run();
+  return lines.join("\n");
+}
+
 // Ticket 029-d, CA4 : Better Auth écrit lui-même l'erreur de la base au journal. Panne simulée au moment où l'adresse,
 // le nom et les jetons de Google sont en main : la base refuse l'écriture (disque plein, code PostgreSQL 53100).
 describe("journal pendant une panne de la base au retour de Google (ticket 029-d)", () => {
-  /** Tout ce qui part dans la console pendant `run`, objets d'erreur dépliés, avec la base qui refuse `table`. */
+  /** `journalDuring` pendant que la base refuse d'écrire dans `table` (disque plein). */
   async function journalWhileRefusing(table: "User" | "Account", run: () => Promise<void>): Promise<string> {
-    const lines: string[] = [];
-    for (const method of ["log", "info", "warn", "error", "debug"] as const) {
-      vi.spyOn(console, method).mockImplementation((...values: unknown[]) => {
-        lines.push(
-          values
-            .map((value) => (typeof value === "string" ? value : inspect(value, { depth: 10 })))
-            .join(" "),
-        );
-      });
-    }
     await db.$executeRawUnsafe(
       "CREATE OR REPLACE FUNCTION test_disk_full() RETURNS trigger LANGUAGE plpgsql AS " +
         "$$ BEGIN RAISE EXCEPTION 'could not extend file' USING ERRCODE = '53100'; END $$",
@@ -870,11 +874,10 @@ describe("journal pendant une panne de la base au retour de Google (ticket 029-d
       `CREATE TRIGGER test_disk_full BEFORE INSERT ON "${table}" FOR EACH ROW EXECUTE FUNCTION test_disk_full()`,
     );
     try {
-      await run();
+      return await journalDuring(run);
     } finally {
       await db.$executeRawUnsafe(`DROP TRIGGER test_disk_full ON "${table}"`);
     }
-    return lines.join("\n");
   }
 
   it("compte à créer : échec au journal, sans adresse, nom ni jeton ; aucun compte", async () => {
@@ -902,5 +905,66 @@ describe("journal pendant une panne de la base au retour de Google (ticket 029-d
       expect(journal).not.toContain(secret);
     }
     expect(await db.account.count({ where: { userId, providerId: "google" } })).toBe(0);
+  });
+});
+
+// BUG-043 : même exigence quand c'est une contrainte de la base qui refuse la ligne. Contrainte de test posée sur la
+// base jetable, que toute nouvelle ligne enfreint.
+describe("journal quand une contrainte de la base refuse la ligne au retour de Google (BUG-043)", () => {
+  async function journalWhileConstraintFails(
+    table: "User" | "Account" | "Session",
+    run: () => Promise<void>,
+  ): Promise<string> {
+    await db.$executeRawUnsafe(
+      `ALTER TABLE "${table}" ADD CONSTRAINT "test_refused_row" CHECK (false) NOT VALID`,
+    );
+    try {
+      return await journalDuring(run);
+    } finally {
+      await db.$executeRawUnsafe(`ALTER TABLE "${table}" DROP CONSTRAINT "test_refused_row"`);
+    }
+  }
+
+  function expectSafeJournal(journal: string, event: string, secrets: string[]) {
+    // Diagnostic : l'étape, le type d'erreur et le code PostgreSQL (contrainte de contrôle refusée).
+    expect(journal).toContain(event);
+    expect(journal).toMatch(/name: '\w*Error'/);
+    expect(journal).toContain("23514");
+    for (const secret of [...secrets, "Failing row", "fake-access-token", "fake-refresh-token", "eyJ"]) {
+      expect(journal).not.toContain(secret);
+    }
+  }
+
+  it("compte à créer : étape et codes au journal, ni adresse ni nom", async () => {
+    const email = uniqueEmail();
+    const journal = await journalWhileConstraintFails("User", async () => {
+      const result = await continueWithGoogle({ email, name: "Nom Secret" });
+      expect(failureOf(result.location).path).toBe("/pro/connexion");
+    });
+    expectSafeJournal(journal, "Unable to create OAuth user", [email, "Nom Secret"]);
+    expect(await userCount(email)).toBe(0);
+  });
+
+  it("compte à relier : étape et codes au journal, ni adresse, ni numéro, ni identifiant Google", async () => {
+    const { userId, phone, email } = await accountWithPhoneThenEmail();
+    const sub = `google-${randomUUID()}`;
+    const journal = await journalWhileConstraintFails("Account", async () => {
+      const result = await continueWithGoogle({ email, sub });
+      expect(failureOf(result.location).path).toBe("/pro/connexion");
+    });
+    expectSafeJournal(journal, "Unable to link account", [email, phone, phone.slice(4), sub, userId]);
+  });
+
+  it("session à ouvrir : erreur que Better Auth ne rattrape pas ; codes au journal, rien de la ligne ; réponse 500", async () => {
+    const email = uniqueEmail();
+    const profile = { email, sub: `google-${randomUUID()}`, name: "Nom Secret" };
+    await continueWithGoogle(profile);
+    const { id: userId } = await db.user.findUniqueOrThrow({ where: { email } });
+    const journal = await journalWhileConstraintFails("Session", async () => {
+      const result = await continueWithGoogle(profile);
+      expect(result.status).toBe(500);
+      expect(result.sessionCookie).not.toContain("session_token=");
+    });
+    expectSafeJournal(journal, "erreur non rattrapée", [email, "Nom Secret", userId]);
   });
 });
