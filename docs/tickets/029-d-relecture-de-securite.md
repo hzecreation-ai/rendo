@@ -1,6 +1,6 @@
 # Ticket 029-d — Relecture de sécurité
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 029
@@ -28,13 +28,13 @@ Chaque porte d'entrée du serveur est inventoriée, avec la preuve qu'elle est c
 - Tests manquants, à côté du code testé
 
 ## Critères d'acceptation
-- [ ] CA1 : l'inventaire est complet ; la méthode de recherche est écrite, pour pouvoir le refaire.
-- [ ] CA2 : chaque porte qui touche des données a un test de cloisonnement cité, ou un test ajouté, ou une fiche BUG.
-- [ ] CA3 : couverts explicitement : professionnel A contre B ; client contre professionnel ; client A contre client B ; sans session ; lien personnel expiré ou d'un autre usage ; identifiant deviné dans l'adresse.
+- [x] CA1 : l'inventaire est complet ; la méthode de recherche est écrite, pour pouvoir le refaire.
+- [x] CA2 : chaque porte qui touche des données a un test de cloisonnement cité, ou un test ajouté, ou une fiche BUG.
+- [x] CA3 : couverts explicitement : professionnel A contre B ; client contre professionnel ; client A contre client B ; sans session ; lien personnel expiré ou d'un autre usage ; identifiant deviné dans l'adresse.
 - [ ] CA4 : aucun code, jeton, clé, numéro ou adresse complète dans les journaux, y compris dans les erreurs renvoyées par un service extérieur.
-- [ ] CA5 : webhooks : signature vérifiée avant toute lecture, message rejoué sans effet.
-- [ ] CA6 : en-têtes présents sur les pages et les réponses de données ; écarts avec l'architecture, partie 9, listés.
-- [ ] CA7 : chaque défaut classé par gravité. Un défaut grave est signalé **aussitôt** au chef de projet.
+- [x] CA5 : webhooks : signature vérifiée avant toute lecture, message rejoué sans effet.
+- [x] CA6 : en-têtes présents sur les pages et les réponses de données ; écarts avec l'architecture, partie 9, listés.
+- [x] CA7 : chaque défaut classé par gravité. Un défaut grave est signalé **aussitôt** au chef de projet.
 - [ ] CA8 : `pnpm check` et `pnpm test:e2e` verts.
 
 ## Tests attendus
@@ -65,13 +65,47 @@ Aucune.
 - 2026-12-24, architecte : reprend le CA6 du 029.
 - 2026-12-24, architecte : `pnpm audit`, deux alertes « high » antérieures au 029-c, rien à faire maintenant. `effect` 3.20.0 (GHSA-7589-6fvf-x4pw) : chargé seulement par la ligne de commande Prisma, pour notre propre configuration. `mysql2` 3.24.4 (GHSA-f763-mv98-7rv9) : dépendance de `prisma`, jamais utilisée avec PostgreSQL. Ni `overrides` ni montée de version. À rouvrir si une 7.x corrigée sort, si une alerte touche un chemin utilisé, ou au passage à Prisma 8.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (relecteur et agent `qa`, 24/12/2026)
+Lecture par le `relecteur`, sans modification. Inventaire vérifié par sondage et tests manquants écrits par l'agent `qa`. **Aucun trou de cloisonnement trouvé** : un compte n'atteint jamais les données d'un autre. Aucun code du produit modifié ici ; des correctifs font l'objet des fiches BUG-040 et BUG-041.
+
+### Résultat par critère
+- **CA1, CA2** : inventaire, méthode et tests cités dans `docs/tests.md`, partie 7.74. Les 61 intitulés cités ont été retrouvés dans le dépôt ; onze tests lus en entier. Reste sans test ici : l'entrée en visio sans session, traitée par BUG-040.
+- **CA3** : professionnel A contre B, client contre professionnel, client A contre client B, sans session, lien expiré ou d'un autre usage, identifiant deviné : une ligne au moins pour chacun dans le tableau.
+- **CA4** : aucun code, jeton, clé, numéro ni adresse complète dans ce que le code de Rendo écrit au journal. Pannes de base simulées au retour de Google et dans les trois tâches : rien non plus (T029d-07 et 08). Écart voulu : en recette, tant que `EMAIL_MODE` est au faux, le code de connexion s'écrit au journal. **Case laissée ouverte** : un point sur le journal d'une bibliothèque est transmis au chef de projet.
+- **CA5** : signature vérifiée avant l'analyse et avant la base, message rejoué sans effet, pour WhatsApp et LiveKit.
+- **CA6** : en-têtes présents sur les pages, les réponses de données (200 et 401) et les pages à jeton. Écarts avec l'architecture 9.3 : cookie de langue et durée écrite du cookie de réservation (BUG-041).
+- **CA7** : défauts classés, transmis au chef de projet le 24/12/2026.
+- **CA8** : suite complète laissée à la CI.
 
 ### Fichiers modifiés
+- `docs/tests.md` : partie 7.74
+- Tests d'intégration : `apps/web/src/push/push-subscription-actions.int.test.ts` (nouveau), `apps/web/src/auth/google.int.test.ts`, `apps/jobs/src/run-job-log.int.test.ts` (nouveau)
+- Tests de bout en bout : `e2e/tests/helpers/action-replay.ts` (nouveau), `support/page-checks.ts`, et les specs `pro-connexion`, `supprimer-un-client`, `rendez-vous-pro`, `supprimer-son-compte`, `visio`, `home`, `agenda-jour`, `votre-rendez-vous`
 
 ### Comment tester
+- Commandes de la partie 7.74.
+- Sur l'appareil de test : sans objet (rien de visible).
+
+### Résultats sur le poste
+- `pnpm lint`, `pnpm typecheck`, `pnpm format:check` : verts.
+- Tests d'intégration ajoutés : 11 verts (6 notifications, 2 retour de Google, 3 tâches).
+- Huit specs touchées, en entier (688 tests, quatre moteurs) : 639 verts, 37 sautés, 12 en échec faute de serveur LiveKit, arrêté pendant le passage. Rejoués avec LiveKit : les 12 sont verts (deux au second essai).
+- Base des tests de bout en bout : instance PostgreSQL locale jetable, car l'accès à la base partagée se figeait sous la charge du poste.
+
+**Contre-épreuves** (code cassé, puis rétabli ; `git status` vide ensuite) :
+
+| Code cassé | Tests rouges |
+|---|---|
+| garde des pages et actions qui n'exige plus de session | T029d-01 à 05 |
+| les deux actions croient l'identifiant reçu au lieu de la session | T029d-01 et 02, à l'étape « autre professionnel » |
+| en-têtes posés sur l'accueil seulement | T029d-09 (trois tests) et `home` |
+| garde des actions de notification et filtre par compte retirés | T029d-06 (5 tests sur 6 ; le sixième est le cas normal) |
+| compte et jetons écrits au journal ; objet d'erreur entier dans `run-job.mjs` | T029d-07 (2 sur 2), T029d-08 (2 sur 3 : `scheduled` n'y affiche jamais l'erreur de la base) |
 
 ### Points d'attention pour la revue
+- `captureAction` arrête l'envoi dans le navigateur, puis le rejoue avec d'autres cookies. Chaque test finit par le vrai envoi : sans lui, un envoi mal formé passerait pour un refus.
+- La panne simulée des tâches cite exprès une adresse, un nom et un numéro dans le détail de l'erreur, comme PostgreSQL le fait pour une ligne refusée.
+- Non vérifié : journaux réels de l'hébergeur et des services extérieurs ; erreurs de page non rattrapées, écrites par Next.js.
 
 ## Revue + QA (JJ/MM/AAAA)
 
