@@ -4,7 +4,7 @@
 - **Taille** : S
 - **Étape** : 9 — Le compte client
 - **Ticket parent** : 027
-- **Dépendances** : 027-a, 027-b, 027-c, 027-d, 027-e (ajoutés le 2026-12-15, décision 34), 027-f (ajouté le 2026-12-19), BUG-021 (ajouté le 2026-12-19, recette PO du 027-f), 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
+- **Dépendances** : 027-x, 027-y, 012-b, 021-y (ajoutés le 2026-12-24), 027-a, 027-b, 027-c, 027-d, 027-e (ajoutés le 2026-12-15, décision 34), 027-f (ajouté le 2026-12-19), BUG-021 (ajouté le 2026-12-19, recette PO du 027-f), 021-z (WhatsApp réel) ; maquette de l'écran C3 (proposition de compte) validée ; modèle `code_connexion` accepté par Meta
 - **Besoins** : précision « compte client facultatif, par un code reçu sur WhatsApp » ; architecture partie 7.1 (C3 : « proposition secondaire : créer un compte ») ; ADR 004, 005
 - **Recette PO** : requise (texte de la proposition, essai réel)
 - **Branche** : `feature/027-z-compte-client-visible`
@@ -16,11 +16,12 @@
 Sur C3 « Rendez-vous réservé », une proposition secondaire invite le client à créer son compte ; le code arrive vraiment sur WhatsApp en recette ; le compte client devient visible.
 
 ## Critères d'acceptation
-- [ ] CA1 : C3 : proposition secondaire « créer un compte » conforme à la maquette, qui ne remplace pas l'action principale « Terminé » ; numéro déjà prérempli avec celui de la réservation.
-- [ ] CA2 : modèle `code_connexion` soumis à Meta en `fr` et `ar` (catégorie authentification) et accepté ; envoi réel en recette.
+*Depuis le 2026-12-24, le code est dans les sous-tickets 027-x (C3, numéro prérempli, liens, pages légales), 027-y (envoi par `WHATSAPP_MODE`) et 012-b (e-mail d'ajout d'adresse). Il ne reste ici que ce qui attend les comptes Meta.*
+- CA1 (proposition sur C3, numéro prérempli) : **déplacé au 027-x** ; vérifié en vrai au CA4.
+- [ ] CA2 : modèle `code_connexion` déposé en `fr` et `ar` par les commandes du 021-y (catégorie authentification) et accepté ; texte imposé relevé plus bas ; envoi réel en recette.
 - [ ] CA3 : `CLIENT_ACCOUNT_VISIBLE=vrai` en recette.
 - [ ] CA4 : essai réel noté : réservation chez deux professionnels de démonstration avec le numéro du porteur → création du compte depuis C3 → code reçu sur WhatsApp → C7 montre les deux rendez-vous ; en `fr` et `ar`.
-- [ ] CA5 : tests mis à jour ; suite complète verte ; captures validées par le porteur.
+- [ ] CA5 : suite complète verte ; essai validé par le porteur ; `privacy.updatedOnWithClientAccount` portée à la date de l'allumage. *Tests et captures de C3 : **déplacés au 027-x**.*
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre (selon l'identité visuelle validée)
@@ -70,6 +71,7 @@ Aucune.
 
 ## Décisions
 
+- 2026-12-24, architecte (tri `docs/revues/2026-12-24-tri-code-sans-comptes-architecte.md`) : code sorti vers **027-x** (appelé « 027-z-a » dans le tri ; renommé parce que le tableau des tickets ne lit qu'une lettre), **027-y** et **012-b**. Les décisions ci-dessous qui décrivent du code (C3 vers C6, session sur C3, pages « Confidentialité » et `/suppression-compte`, `cookies.7`, `retention.4`, e-mail d'ajout d'adresse) s'appliquent dans ces sous-tickets ; les tableaux de textes de cette fiche continuent de faire foi. Restent ici : modèle accepté, relecture arabe native (décision 55), `CLIENT_ACCOUNT_VISIBLE=true` en recette, essais réels (CA4, passage par l'e-mail, lien de l'encadré 4g).
 - 2026-12-19, porteur (décision 55) : **avant d’allumer `CLIENT_ACCOUNT_VISIBLE`**, relecture par une personne de langue maternelle arabe de tous les textes `authCode.*` et des écrans de l’étape 9 (C6, C7, C3), en une seule fois.
 - 2026-12-14, PO : à préciser par le designer avant ce ticket — un client qui revient doit pouvoir retrouver « Mes rendez-vous » (accès discret, par exemple depuis C4) ; aujourd'hui seule la page C3 y mène. Aucune fonction nouvelle : un simple lien.
 

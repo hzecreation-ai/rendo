@@ -19,6 +19,7 @@ Quand un client réserve, il reçoit tout seul un rappel WhatsApp la veille et u
 | 021-d | Réception des réponses (boutons) et des statuts de livraison | rien (caché) | M | en revue |
 | 021-e | Écran C4 « Votre rendez-vous » (lien du rappel) | rien (caché : lien seulement dans les rappels) | S | à faire |
 | 021-f | Réponse du client et état des rappels visibles dans l'agenda | rien (caché derrière l'interrupteur) | S | à faire |
+| 021-y | Modèles WhatsApp décrits dans le dépôt, commandes de dépôt et d'état (ajouté le 2026-12-24, architecte ; sans compte) | rien | M | à faire |
 | 021-z | **Rendre visible** : branchement réel Meta, modèles validés, essai sur ton téléphone | les rappels partent vraiment | S | à faire |
 
 ## Comment la fonction reste cachée
