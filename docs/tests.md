@@ -1876,6 +1876,10 @@ Douze défauts posés ensemble dans le code, un par parcours, puis annulés (`gi
 | T029a-11 | client non effacé | heure toujours prise |
 | T029a-12 | la tâche n'efface plus les comptes | compte encore en base |
 
+Contre-épreuves de la revue (chaque interrupteur éteint seul, heure et langue des messages, notifications, ordre de la tâche) : fiche 029-a, « Revue + QA ».
+
+**Garde-fou** : `tests/e2e-all-on-server.test.ts` compare le cinquième serveur aux interrupteurs de la production (`VISIBLE_SETTINGS`) ; un interrupteur ajouté d'un seul côté le fait échouer.
+
 **Non couvert** : vrais services (WhatsApp, e-mail, notification sur un téléphone), Safari et iPhone, appli Android installée : essais réels du 029.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
