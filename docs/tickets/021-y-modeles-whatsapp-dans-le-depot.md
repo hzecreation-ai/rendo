@@ -32,14 +32,14 @@ Les quatre modèles sont décrits une seule fois, à partir des textes de l'appl
 - À lire, sans le changer : `apps/jobs/src/send-due-reminders.ts` (variables réellement envoyées, `JOIN_VIDEO_BUTTON_INDEX = 2`), `packages/domain/src/reminders/reminder-delivery.ts` (`readReminderReplyButton`), `apps/web/src/auth-code/whatsapp-code-services.ts`, `docs/design/maquettes/messages-whatsapp.md`
 
 ## Critères d'acceptation
-- [ ] CA1 : pour chaque modèle de rappel et d'annulation, le texte assemblé avec les exemples est **identique** à `buildReminderMessage` ou `buildCancelledByProMessage`, en `fr` et `ar`. Seule différence permise : les étoiles de gras autour de la date et de l'heure, retirées par le test.
-- [ ] CA2 : variables nommées, mêmes noms que ceux envoyés par `send-due-reminders.ts` (`pro_name`, `date`, `time`, `manage_token`) ; un test échoue si l'un des deux change seul.
-- [ ] CA3 : règles de Meta vérifiées par test : aucune variable en début ni en fin de corps, ni deux qui se touchent ; corps de 1 024 caractères au plus, pied de 60 sans variable, bouton de 25.
-- [ ] CA4 : boutons dans l'ordre « Je confirme », « J'annule », puis « Rejoindre la visio » en position 2, base d'adresse fixe `https://rendo.ma/visio/` ; libellés reconnus par `readReminderReplyButton`.
-- [ ] CA5 : espaces insécables du français gardées dans la sortie.
-- [ ] CA6 : `code_connexion` correspond à l'envoi existant : code en première position du corps, bouton d'index 0 ; nom pris dans `WHATSAPP_LOGIN_CODE_TEMPLATE` de `@rdv/domain`. Son texte est imposé par Meta : aucun texte écrit ici.
-- [ ] CA7 : `submit` montre ce qui sera déposé et demande une confirmation explicite ; un modèle déjà présent n'est pas redéposé ; `status` donne nom, langue, état et motif de refus.
-- [ ] CA8 : `WHATSAPP_WABA_ID` et `WHATSAPP_TOKEN` lus dans l'environnement du terminal, jamais écrits dans un fichier ni affichés ; variable absente → son nom, sans valeur. `print` marche sans aucune variable.
+- [x] CA1 : pour chaque modèle de rappel et d'annulation, le texte assemblé avec les exemples est **identique** à `buildReminderMessage` ou `buildCancelledByProMessage`, en `fr` et `ar`. Seule différence permise : les étoiles de gras autour de la date et de l'heure, retirées par le test.
+- [x] CA2 : variables nommées, mêmes noms que ceux envoyés par `send-due-reminders.ts` (`pro_name`, `date`, `time`, `manage_token`) ; un test échoue si l'un des deux change seul.
+- [x] CA3 : règles de Meta vérifiées par test : aucune variable en début ni en fin de corps, ni deux qui se touchent ; corps de 1 024 caractères au plus, pied de 60 sans variable, bouton de 25.
+- [x] CA4 : boutons dans l'ordre « Je confirme », « J'annule », puis « Rejoindre la visio » en position 2, base d'adresse fixe `https://rendo.ma/visio/` ; libellés reconnus par `readReminderReplyButton`.
+- [x] CA5 : espaces insécables du français gardées dans la sortie.
+- [x] CA6 : `code_connexion` correspond à l'envoi existant : code en première position du corps, bouton d'index 0 ; nom pris dans `WHATSAPP_LOGIN_CODE_TEMPLATE` de `@rdv/domain`. Son texte est imposé par Meta : aucun texte écrit ici.
+- [x] CA7 : `submit` montre ce qui sera déposé et demande une confirmation explicite ; un modèle déjà présent n'est pas redéposé ; `status` donne nom, langue, état et motif de refus.
+- [x] CA8 : `WHATSAPP_WABA_ID` et `WHATSAPP_TOKEN` lus dans l'environnement du terminal, jamais écrits dans un fichier ni affichés ; variable absente → son nom, sans valeur. `print` marche sans aucune variable.
 - [ ] CA9 : aucune commande n'ouvre la base ni ne tourne en CI ; `pnpm check` et `pnpm test:e2e` verts.
 
 ## Tests attendus
@@ -111,7 +111,50 @@ Les huit versions sont construites sur les clés `whatsapp.*` ; les quatre comma
 - **`submit` compare le nom et la langue, pas le contenu** : un modèle déjà déposé avec un ancien texte n'est pas signalé.
 - **Texte des refus de Meta** affiché avec jeton et identifiant du compte masqués ; jamais recopié pour un problème d'accès ni pour `wa:hello`, car Meta peut y citer le jeton ou le destinataire.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert**, sous réserve de la CI de la PR pour l'intégration et l'e2e (CA9). Aucun défaut bloquant ni important.
+
+### Suite
+- Verts : `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build` ; 2 291 tests sans base (racine 94, domain 580, i18n 237, integrations 187, jobs 58, web 1 135), 0 échec.
+- **Pas lancés, Docker étant éteint** : `*.int.test.ts`, tests de `@rdv/db`, `pnpm test:e2e`. Ils tournent dans la CI de la PR, suivie par le chef de projet.
+
+### Critères d'acceptation
+- CA1 : ✅ `whatsapp-templates.test.ts`, fr et ar ; sortie de `print` relue face à `messages-whatsapp.md`, partie 3.
+- CA2 : ✅ `whatsapp-templates-sent-variables.test.ts` lance le vrai `sendDueReminders` : noms, date, heure, position du bouton.
+- CA3 : ✅ testé sur les six modèles à texte.
+- CA4 : ✅ ordre, position 2, adresse, libellés reconnus par `readReminderReplyButton`.
+- CA5 : ✅ testé dans la définition, la sortie de `print` et la requête.
+- CA6 : ✅ l'envoi est désormais comparé au modèle (test ajouté).
+- CA7 : ✅ rien ne part sans les deux variables **et** « oui » ; entrée fermée ou autre réponse : annulé.
+- CA8 : ✅ jeton et identifiants cherchés dans la sortie de chaque test des commandes ; essayé dans un terminal : `print` sans variable, les trois autres nomment ce qui manque et sortent en code 1.
+- CA9 : ⚠️ module sans import de la base et aucun workflow ne lance `wa:*` (testé) ; `pnpm check` d'un bloc et `pnpm test:e2e` à confirmer par la CI.
+
+### Conditions de vérification
+- Hors ligne, réseau lent, modèle absent, en attente ou refusé, longueurs maximales, fr et ar : ✅ par test. Thème, police, petit écran : sans objet (aucun écran).
+
+### Revue de code
+Bloquant : aucun. Important : aucun. Mineur, corrigés ci-dessous :
+- `submit` disait « déjà chez Meta » sans voir qu'un ancien texte y était resté ; après une correction de l'arabe, l'écart serait passé inaperçu.
+- Le test du CA9 ne lisait que `ci.yml`, pas `release.yml`.
+
+### Corrections et tests ajoutés par la QA (commits séparés)
+- `apps/web/src/auth-code/whatsapp-code-template.test.ts` : lance le vrai `sendCode` avec une fausse base et le compare au modèle (nom, langue, code en première position, bouton d'index 0). `apps/web` a le droit d'importer les trois paquets : aucune règle d'import touchée.
+- `submit` signale un modèle déjà déposé dont les textes ou les boutons diffèrent, sans le redéposer ni changer son code de sortie. Le code de connexion n'est pas comparé (texte de Meta). Deux tests ; ligne ajoutée dans `docs/deploiement.md`.
+- Le test du CA9 lit tous les workflows.
+
+### Contre-épreuves
+Neuf mutations, toutes détectées puis annulées (`git status` vide) :
+- envoi du code : bouton d'index 1 ; variable nommée ;
+- modèles : composant du code modifié ; corps finissant par une variable ; bouton « Je confirme » retiré ;
+- commandes : confirmation ignorée ; comparaison du contenu neutralisée ; numéro non masqué ;
+- client Graph : jeton et identifiant non masqués.
+
+### Non vérifié
+- Tout ce qui dépend de Meta (aucun appel réel) : acceptation des modèles, aperçu du bouton « Copier le code », espaces insécables gardées (021-z, 027-z).
+- **Forme des `components` rendus par Meta** : la comparaison suppose les textes rendus tels que déposés. Si Meta les réécrit, `submit` affichera un avertissement à tort, sans autre effet. À regarder au premier `submit` relancé (021-z).
+- Documentation de Meta non relue par la QA : les champs reposent sur la lecture du développeur du 2026-12-24.
+- Arabe non relu par un locuteur natif (021-z).
 
 ## Recette PO (JJ/MM/AAAA)
 
