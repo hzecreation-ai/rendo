@@ -63,10 +63,11 @@ Fixés par le PO le 19/12/2026 dans la fiche 027-e, « Recette PO », partie 2, 
 | Clé | Français | Arabe | Relu PO |
 |---|---|---|---|
 | `email.addEmailCode.subject` | Votre code pour ajouter cette adresse : {code} | رمز إضافة هذا البريد الإلكتروني: {code} | ☑ |
-| `email.addEmailCode.body` | Copier la fiche 027-e | Copier la fiche 027-e | ☑ |
+| `email.addEmailCode.body` | Bonjour,⏎Voici votre code pour ajouter cette adresse e-mail à votre compte {product} : {code}⏎Il est valable 5 minutes.⏎Ne communiquez ce code à personne.⏎Si vous n'avez rien demandé, ignorez ce message : cette adresse ne sera pas ajoutée. | مرحبًا،⏎هذا هو رمز إضافة هذا البريد الإلكتروني إلى حسابكم في {product}: {code}⏎الرمز صالح لمدة 5 دقائق.⏎لا تشاركوا هذا الرمز مع أي شخص.⏎إذا لم تطلبوا أي شيء، تجاهلوا هذه الرسالة: لن يُضاف هذا البريد الإلكتروني. | ☑ |
 
-### Textes à fixer par le PO
-- **Nom d'expéditeur** affiché (dans `EMAIL_FROM`) : attendu depuis le ticket 012. Proposition : le nom du produit seul, « Rendo ». C'est un réglage : il ne bloque pas le développement.
+`⏎` = retour à la ligne ; `{product}` rempli comme pour `email.loginCode.body`. Aucun autre texte à écrire : le HTML porte seulement ce texte.
+
+**Nom d'expéditeur** (fixé par le PO le 2026-12-24) : **`Rendo`**, le même en `fr` et en `ar`. Il se saisit dans le réglage `EMAIL_FROM` (`Rendo <adresse>`), jamais dans les fichiers de traduction.
 
 ## Hors périmètre
 - Compte, clé et essai réel (012). Mise en forme graphique de l'e-mail. Tout autre e-mail.
@@ -76,6 +77,7 @@ Aucune.
 
 ## Décisions
 - 2026-12-24, architecte : ce ticket reprend la réserve de la recette PO du 027-e, jusque-là reportée au 027-z. L'arabe reste dans la relecture par une personne de langue maternelle (décision 55, faite au 027-z) ; elle ne bloque pas cette fusion.
+- 2026-12-24, PO : nom d'expéditeur « Rendo », sans ajout (« équipe », « ne pas répondre »), dans les deux langues : un seul réglage, et le nom reste en lettres latines hors des pages arabes (décision 29). Les textes `email.addEmailCode.*` du 19/12/2026 sont complets et conviennent aux deux usages du CA4 : « votre compte » vaut pour le client comme pour le professionnel. Rien à ajouter.
 
 ## Réalisation (développeur, JJ/MM/AAAA)
 
