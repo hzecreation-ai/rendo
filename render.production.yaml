@@ -89,7 +89,8 @@ services:
         fromDatabase:
           name: rendo-db
           property: connectionString
-      # Tirée au hasard par Render à la création, propre à la production, jamais écrite ici.
+      # Tirée au hasard par Render à la création, propre à la production, jamais écrite ici. La garde exige au moins
+      # 32 caractères : à respecter si elle est un jour remplacée à la main.
       - key: BETTER_AUTH_SECRET
         generateValue: true
       # E-mails (Resend). EMAIL_FROM : `Nom <adresse@rendo.ma>`, domaine vérifié chez Resend.
@@ -106,7 +107,7 @@ services:
         sync: false
       - key: WHATSAPP_VERIFY_TOKEN
         sync: false
-      # Visio (LiveKit Cloud, projet de production en région UE).
+      # Visio (LiveKit Cloud, projet de production en région UE). LIVEKIT_URL commence par `wss://`, sans espace.
       - key: LIVEKIT_URL
         sync: false
       - key: LIVEKIT_API_KEY
@@ -160,7 +161,7 @@ services:
     envVars:
       - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
         value: "0"
-      # Même marqueur que le site : sans lui, la garde de la tâche ne s'active pas.
+      # Même marqueur que le site : sans lui, la tâche refuse de tourner sur la branche `main` (BUG-042).
       - key: SEARCH_INDEXING
         value: "1"
       - key: WHATSAPP_MODE

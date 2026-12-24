@@ -239,9 +239,10 @@ Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses var
 
 ### Garde de configuration de production (ticket 028-a)
 Avec `SEARCH_INDEXING=1`, le site refuse de se construire ou de démarrer, et la tâche planifiée de tourner (code de sortie 1), tant qu'un réglage obligatoire manque ou reste en faux. Le journal liste d'un coup les **noms** des réglages à corriger, jamais leurs valeurs ; chez Render, l'ancienne version reste en ligne.
-- **Site** : liste complète dans `apps/web/src/server/production-config.ts` (tableau de la fiche 028-a). `SITE_URL` et `BETTER_AUTH_URL` : `https://rendo.ma`, sans `www`. `BETTER_AUTH_SECRET` et `DATABASE_URL` ne sont exigées qu'au démarrage.
+- **Site** : liste complète dans `apps/web/src/server/production-config.ts` (tableau de la fiche 028-a). `SITE_URL` et `BETTER_AUTH_URL` : `https://rendo.ma`, sans `www`. `BETTER_AUTH_SECRET` (32 caractères au moins) et `DATABASE_URL` ne sont exigées qu'au démarrage. `LIVEKIT_URL` commence par `wss://`. Les réglages de recette ou de test (`FORBIDDEN_SETTINGS`) sont refusés (BUG-041).
 - **Tâche planifiée** : `BETTER_AUTH_SECRET`, `WHATSAPP_MODE=real`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `VIDEO_VISIBLE=true` (`apps/jobs/src/job-environment.ts`).
-- **Ailleurs** (poste, CI, recette) : aucun refus ; un avertissement au journal quand un interrupteur est allumé alors que son service est en faux.
+- **Marqueur oublié** (BUG-042) : sans `SEARCH_INDEXING=1`, le site refuse aussi de se construire et de démarrer si `SITE_URL` ou `BETTER_AUTH_URL` désigne le domaine du produit (avec ou sans `www`), ou si Render sert la branche `main` ; la tâche planifiée refuse dans ce second cas. L'erreur ne nomme que `SEARCH_INDEXING`. **Ne jamais poser ces deux adresses sur la recette.**
+- **Ailleurs** (poste, CI même lancée sur `main`, recette) : aucun refus ; un avertissement au journal quand un interrupteur est allumé alors que son service est en faux.
 
 ### Suppression de compte : page publique et engagements du porteur (ticket 036)
 - **Adresse à donner à Google Play** (fiche du Play Store, ticket 026, rubrique « Suppression des données ») : `https://<adresse du site>/suppression-compte` (en arabe : `/ar/suppression-compte`). Elle s'ouvre sans compte et explique comment supprimer son compte.
@@ -568,7 +569,7 @@ Achète `rendo.ma` chez un prestataire agréé par l'ANRT, qui gère le `.ma` (l
 
 #### 4.4 LiveKit : projet de production [L2]
 1. **Nouveau projet** `rendo`, région de données **European Union (Frankfurt)**. **Non modifiable ensuite**.
-2. Crée une clé d'API et relève `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+2. Crée une clé d'API et relève `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`. `LIVEKIT_URL` commence par `wss://`, sans espace autour : la garde refuse toute autre forme.
 
 Cette région couvre les données du projet, pas le trajet de l'image et du son, qui peut passer hors d'Europe sans y être stocké. Le bloquer demande l'offre Scale (500 $ par mois, prix du 2026-12-14).
 
@@ -588,7 +589,7 @@ Render > **New > Blueprint** > le dépôt > *Branch* `main`, *Blueprint Path* `r
 | `RESEND_API_KEY`, `EMAIL_FROM` | 4.2 |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` (**site et tâche `rendo-jobs`**) | 4.3 |
 | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (nouvelle valeur, commande du 2.4) | 4.3 |
-| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | 4.4 |
+| `LIVEKIT_URL` (en `wss://`), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | 4.4 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (les deux ou aucune) | 4.5 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (les deux ou aucune) | clés de production, pas celles de la recette |
 | `PRIVACY_CONTROLLER_NAME`, `CONTACT_EMAIL` | tes informations publiques |
@@ -596,6 +597,8 @@ Render > **New > Blueprint** > le dépôt > *Branch* `main`, *Blueprint Path* `r
 | `ANDROID_CERT_SHA256` | 4.9 |
 
 **`CNDP_RECEIPT` et `ANDROID_CERT_SHA256` peuvent manquer ce jour-là** : laisse-les vides, le site l'accepte. Que l'écran de Render l'accepte aussi n'est pas documenté **[non vérifié]**. S'il refuse, saisis un tiret (`-`) dans ces deux champs seulement : le site l'écarte (ligne du récépissé masquée, appli Android pas encore reconnue, avertissement au journal). Après la création, supprime ces deux réglages dans *Environment*, ou remplace-les par la vraie valeur. Jamais de tiret dans les autres champs.
+
+`BETTER_AUTH_SECRET` n'est pas demandée : Render la tire au hasard. Si tu la remplaces un jour à la main, 32 caractères au moins, sinon le site refuse de démarrer.
 
 Contrôle les trois lignes et les prix, puis **Deploy Blueprint** : **la dépense commence ici**, même si la construction du site échoue ensuite. Dans ce cas, le journal nomme les réglages à corriger dans *Environment*.
 
@@ -735,7 +738,7 @@ Tous partent en même temps, après `changes` (sauf `e2e`, qui attend le build d
 
 - **Base de test en CI** : un service PostgreSQL 18.7 propre au job `integration`, créé vide à chaque run et détruit à la fin, publié sur le port 5433 comme en local (`TEST_DATABASE_URL=postgresql://rdv:rdv@localhost:5433/rdv_test`). Son utilisateur peut créer des bases (bases jetables du ticket 002). Ces identifiants ne protègent rien : ce ne sont pas des secrets.
 - **Dérive schéma / migrations** (`docs/tests.md`, partie 5) : une modification de `schema.prisma` sans la migration qui va avec fait échouer `integration` (code 2 de Prisma ; vérifié par contre-épreuve le 2026-12-14).
-- **Site des tests construit une fois** (ticket 057, 2026-12-23 ; remplace le « doublon assumé » du ticket 031) : avec douze parties, refaire le build dans chacune coûtait douze builds par run. Le job `e2e build du site` construit `build:e2e` une fois ; les quatre serveurs de chaque partie servent ce même build (leurs différences sont des variables lues au démarrage, dans `playwright.config.ts` ; la seule variable lue au build, `CSP_ALLOWS_LOCAL_VIDEO_SERVER`, est posée par `build:e2e`). `build` reste à part : il vérifie le build de production, sans le LiveKit local dans la CSP. « Le site ne se construit pas » se lit toujours à part : `build` ou `e2e build du site` rouge.
+- **Site des tests construit une fois** (ticket 057, 2026-12-23 ; remplace le « doublon assumé » du ticket 031) : avec douze parties, refaire le build dans chacune coûtait douze builds par run. Le job `e2e build du site` construit `build:e2e` une fois ; les cinq serveurs de chaque partie servent ce même build (leurs différences sont des variables lues au démarrage, dans `playwright.config.ts` ; la seule variable lue au build, `CSP_ALLOWS_LOCAL_VIDEO_SERVER`, est posée par `build:e2e`). `build` reste à part : il vérifie le build de production, sans le LiveKit local dans la CSP. « Le site ne se construit pas » se lit toujours à part : `build` ou `e2e build du site` rouge.
 - **Découpage tour à tour** (ticket 057) : `--shard` de Playwright coupe la liste en tranches contiguës, dans l'ordre des projets (Chromium, puis WebKit, puis les projets des autres serveurs) : parties de 8 à 19 min sur la PR #110. `e2e/scripts/split-tests.mjs` relit la liste complète (`playwright test --list`) dans chaque partie et en prend un test sur douze ; la partie N reçoit les tests N, N+12, N+24… Chaque partie reçoit ainsi le même mélange de fichiers, de navigateurs et de serveurs. Un test ajouté entre toujours dans une partie : rien à tenir à jour. Le job `e2e build du site` vérifie aussi, à chaque run et en parallèle des parties, que les parties réunies redonnent exactement la liste complète (`split-tests.mjs --check "$E2E_PARTIES"`, ≈ 30 s). Le nombre de parties est écrit deux fois dans `ci.yml` : `E2E_PARTIES` (en haut) et la matrice `partie` ; chaque partie s'arrête si les deux ne sont pas d'accord. Vérifier le découpage complet en local : `node scripts/split-tests.mjs --check 12` depuis `e2e/` (0 perdu, 0 en double).
 - **Base des tests de bout en bout** (depuis le ticket 008) : chaque partie a son propre service PostgreSQL 18.7, comme `integration`.
 - **Découper davantage** quand les tests grossissent : ajouter des numéros à `matrix.partie` dans `ci.yml` (`[1, …, 14]`) et mettre `E2E_PARTIES` au même nombre ; le découpage suit seul (`strategy.job-total`), les noms deviennent `e2e partie N/14`, la vérification `e2e` ne change pas. Mettre à jour la liste ci-dessous (« Vérifications à attendre »). Repère : une partie au-delà de 8 min sans incident réseau.

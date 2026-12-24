@@ -600,7 +600,6 @@ Fichiers : `packages/domain/src/agenda/agenda-request.test.ts` (adresse, date, a
 
 Non couvert : CA3 (nom tapé pour le rendez-vous, `bookedName`) en attente du ticket 015 (`it.todo` et `test.fixme`) ; mise à jour à 30 s en temps réel (vérifiée avec une horloge simulée, T16a-11) ; erreur au premier affichage (4i, `loadFailed`) : demande une panne de la base, non testée automatiquement ; téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
 
-
 ### 7.11 Agenda P5, affichage Semaine (ticket 016-b) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.4, 5 à 8
 Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts` (interrupteur `AGENDA_VIEWS_VISIBLE` allumé : deuxième serveur au 016-b, premier serveur depuis le 016-c, où l'allumé devient la valeur par défaut) ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
 
@@ -794,7 +793,7 @@ Rien de visible (l'écran C5 traduira les codes de refus : 022-c). Fichiers : `p
 
 Contre-épreuves (revue + QA, 17/12/2026) : filtre du professionnel retiré de `findVideoRoomAppointment` → 2 rouges (A chez B) ; usage `JOIN_VIDEO` non contrôlé → 1 rouge (`MANAGE`) ; durée du jeton non bornée → 2 rouges ; salle à 3 → 2 rouges ; fenêtre et statut ignorés → 3 rouges ; empreinte du corps non comparée → 2 rouges ; garde-fou « sans clés » retiré → seul le test ajouté par la QA rougit (le test d'origine signait avec de vraies clés) ; `ProcessedWebhook` contourné → 2 rouges ; nom de salle écrasé → 2 rouges. Toutes annulées, `git diff` vide.
 
-Non couvert : vrai serveur LiveKit (participants toujours connectés à fin + 31 min, refus réel d'une 3ᵉ connexion, reconnexion après expiration du jeton) ; vraies charges de webhook de LiveKit Cloud (022-z) ; route HTTP elle-même (session, `Content-Type`), vérifiée par lecture seulement.
+Non couvert : vrai serveur LiveKit (participants toujours connectés à fin + 31 min, refus réel d'une 3ᵉ connexion, reconnexion après expiration du jeton) ; vraies charges de webhook de LiveKit Cloud (022-z) ; `Content-Type` de la route HTTP, vérifié par lecture seulement (taille du corps et session : 7.78).
 
 ### 7.21 Écran P6 « Rendez-vous » et annulation par le professionnel (ticket 018) — besoin 17.12, règle de conception 3, décisions 25, 26 ; architecture 5.2, 6.1, 7.2 ; S-023, S-046
 Fichiers : `packages/domain/src/appointments/pro-cancellation.test.ts`, `packages/db/src/pro-appointment.int.test.ts`, `packages/db/src/appointment-locale.int.test.ts`, `apps/web/src/pro-appointment/pro-appointment-flow.test.ts`, `apps/web/src/server/feature-flags.test.ts`, `packages/i18n/src/whatsapp-messages.test.ts`, `e2e/tests/rendez-vous-pro.spec.ts` (interrupteur éteint sur le premier serveur, allumé sur le second par l'étiquette `@reminders-on`), `e2e/tests/captures-018.spec.ts`.
@@ -1732,6 +1731,47 @@ Commandes : `pnpm --filter @rdv/web test booking privacy merci google` ; `pnpm -
 
 Non couvert : vrai téléphone, vrai message WhatsApp (027-z) ; relecture de l'arabe.
 
+### 7.78 Durcissement des entrées du serveur et des réglages (BUG-040, BUG-041, BUG-042) — architecture 9.3, 12.2 ; tickets 022-b, 028-a
+Rien de visible, aucun texte nouveau.
+
+**Borne de lecture de l'entrée en visio (BUG-040).** Sans base : `pnpm --filter @rdv/web test visio/entree video-entry-http read-limited`. Borne : 1 Kio. La garde du professionnel est la vraie ; session, compte et parcours d'entrée sont remplacés.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB040-01 | longueur annoncée au-delà de la borne | 413 `BODY_TOO_LARGE`, `private, no-store`, aucun morceau lu ; ni session, ni base, ni parcours d'entrée | `visio/entree/route.test.ts` |
+| TB040-02 | longueur non annoncée | 413, lecture arrêtée au premier morceau qui dépasse (5ᵉ de 256 octets) | `visio/entree/route.test.ts` |
+| TB040-05 | longueur annoncée plus petite que l'envoi réel | 413, lecture arrêtée au même endroit | `visio/entree/route.test.ts` |
+| TB040-03 | borne exacte | 1 024 octets : lu normalement ; 1 025 : 413 | `visio/entree/route.test.ts` |
+| TB040-04 | accès du professionnel | sans session 401 ; mise en route pas finie 403 ; prêt : identifiant tiré de la session | `visio/entree/route.test.ts` |
+
+**Réglages, plafond des codes par e-mail, cookie de langue, adresse de retour (BUG-041).** Sans base : `pnpm --filter @rdv/domain test rate-limit.test` ; `pnpm --filter @rdv/web test production-config login-flow attach-proven-email.test pro-return-path langue/route`. Avec la base : `pnpm --filter @rdv/web test auth.int`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB041-01 | réglages réservés aux tests, en production | `FAKE_PUSH_OUTBOX_DIR`, `ENABLE_SAMPLE_PAGES`, `CSP_ALLOWS_LOCAL_VIDEO_SERVER` refusés, quelle que soit la valeur | `production-config.test.ts` |
+| TB041-02 | longueur de `BETTER_AUTH_SECRET` | 32 caractères acceptés, 31 refusés (espaces autour non comptés), au démarrage seulement, jamais la valeur dans l'erreur | `production-config.test.ts` |
+| TB041-03 | `LIVEKIT_URL` | `wss://` exigé ; `ws://`, `https://`, sans protocole, avec un espace ou sans hôte : refus | `production-config.test.ts` |
+| TB041-04 | codes par e-mail | 10 par adresse et par jour, même valeur que par numéro WhatsApp ; 11ᵉ refusé avec `authCode.error.tooManyRequests`, sans e-mail ; permis de nouveau le lendemain | `rate-limit.test.ts`, `login-flow.test.ts`, `attach-proven-email.test.ts`, `auth.int.test.ts` |
+| TB041-08 | plafond quotidien commun | un seul compteur pour P1, C6 et l'ajout d'une adresse ; de nouveau permis à 00:00 UTC | `attach-proven-email.int.test.ts` |
+| TB041-05 | ordre des compteurs | adresse IP, adresse e-mail (quart d'heure), adresse e-mail (jour), les mêmes pour la connexion et pour l'ajout d'une adresse | `login-flow.test.ts`, `attach-proven-email.test.ts` |
+| TB041-06 | cookie de langue | `Secure` si le site est servi en HTTPS, absent en HTTP local ; `HttpOnly`, `SameSite=Lax` | `langue/route.test.ts` |
+| TB041-07 | adresse de retour du professionnel | « .. » encodé refusé, comme côté client | `pro-return-path.test.ts` |
+
+**Second contrôle de la garde de production (BUG-042).** Sans base : `pnpm --filter @rdv/web test production-config` ; `pnpm --filter @rdv/jobs test job-environment` ; `pnpm exec vitest run tests/render-blueprint.test.ts`.
+
+| Id | Sans `SEARCH_INDEXING=1` | Attendu | Test |
+|---|---|---|---|
+| TB042-01 | `SITE_URL` ou `BETTER_AUTH_URL` sur le domaine du produit (avec ou sans `www`, protocole, port, casse) | site refusé, à la construction et au démarrage | `production-config.test.ts` |
+| TB042-02 | Render sert la branche `main` | site refusé ; tâches d'envoi refusées | `production-config.test.ts`, `job-environment.test.ts` |
+| TB042-03 | message | ne nomme que `SEARCH_INDEXING`, aucune valeur | `production-config.test.ts`, `job-environment.test.ts` |
+| TB042-04 | recette, poste local, CI sur `develop` et sur `main`, autre domaine | aucun refus | `production-config.test.ts`, `job-environment.test.ts` |
+| TB042-05 | `render.yaml` | branche `develop`, aucun des trois réglages déclaré | `tests/render-blueprint.test.ts` |
+| TB042-06 | site réel | construction et démarrage refusés avec les variables de Render sur `main`, acceptés sur `develop` et sans elles | essai manuel du développeur (24/12/2026) |
+
+Contre-épreuves (revue + QA, 24/12/2026) : 12 modifications du code ou des valeurs factices, une par une, font échouer un test ; détail dans les trois fiches.
+
+Non couvert : gros envoi et variables réelles chez l'hébergeur ; même clé d'empreinte pour tous les écrans (lecture seulement).
+
 ### 7.73 Fuseau horaire du client plus demandé ni gardé, colonne effacée (ticket 058, deux PR) — décision 25 ; ADR 006 ; loi 09-08
 Commandes : `pnpm --filter @rdv/web test booking privacy` ; `pnpm --filter @rdv/db test booking` ; `pnpm --filter @rdv/jobs test send-due-reminders` ; e2e `reserver-sans-compte confidentialite compte-client-google proposition-compte-client supprimer-un-client` ; captures : `captures-058` avec `CAPTURES_DIR`.
 
@@ -1765,6 +1805,80 @@ Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.t
 | T028b-09 | `preDeployCommand` sur une base vide, puis une seconde fois | migrations appliquées, puis rien à faire | à la main (base jetable locale), 2026-12-24 |
 
 Non couvert : comportement réel chez Render (création du Blueprint, installation de pnpm, premier passage de la tâche) ; ticket 028.
+
+### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
+
+**Stratégie.** Un cinquième serveur (port +4, projets « …-all-on ») est réglé comme la future production : `AGENDA_VIEWS_VISIBLE`, `REMINDERS_VISIBLE`, `VIDEO_VISIBLE`, `CLIENT_ACCOUNT_VISIBLE` et `PRO_WHATSAPP_LOGIN_VISIBLE` allumés, services faux, LiveKit local, garde de production éteinte (`SEARCH_INDEXING` vide). Il a **sa propre base** (`…_all_on`) : la tâche planifiée lancée par un parcours traite toute la base, elle ne doit pas envoyer les messages des autres tests.
+
+Les parcours ne vérifient pas ce que les specs d'écran prouvent déjà (textes exacts, refus, mise en page) : ils suivent une personne jusqu'à ce que **l'autre** voie le résultat.
+
+**Commandes** : `pnpm test:e2e parcours-` ; visio : `docker compose --profile livekit up -d livekit` avant.
+
+**Aides** (`e2e/tests/helpers/`) :
+- `all-on.ts` : `test` (base du cinquième serveur), `allOn("<projet>", …)` (marque `@all-on:<projet>`), les deux personnes, la réservation, les messages reçus. Les textes sont lus dans les fichiers de traduction : le même parcours tourne en français et en arabe.
+- `letTimePass` : « le temps passe » pour **un** rendez-vous. Toutes ses dates reculent d'autant ; l'horloge n'est pas touchée, donc aucune dépendance à l'heure ni aux autres parcours. Deux rendez-vous d'un même professionnel ne peuvent pas arriver à la même heure (contrainte de la base).
+- `scheduled-pass.mjs` : un passage du **vrai** `runScheduledPass` (`apps/jobs`), un seul à la fois. Seul écart avec l'hébergeur : le faux WhatsApp dépose ses messages dans un dossier, pour que le test suive les liens et les boutons du message.
+
+#### Parcours et répartition
+Chaque parcours tourne deux fois, une fois par langue, avec un autre moteur ou un autre format. L'autre personne est toujours au format opposé (téléphone ↔ ordinateur). Raison : les quatre projets × deux langues sont déjà couverts écran par écran ; ici, chaque valeur (moteur, format, langue) est couverte plusieurs fois et chaque point l'est en `fr` et en `ar`, pour 24 tests au lieu de 96.
+
+| Id | Parcours | `fr` | `ar` | Spec |
+|---|---|---|---|---|
+| T029a-01 | présentation → compte → profil et numéro prouvé → créneaux → lien → réservation sans compte (réseau lent, coupure à l'envoi) → agenda sans recharger, notification, « Semaine » | chromium-desktop | webkit-phone | `parcours-reservation` |
+| T029a-02 | modes inversés dans les créneaux → C1 → C3 → agenda → rappel sur place sans bouton de visio, rappel visio avec | webkit-phone | chromium-desktop | `parcours-reservation` |
+| T029a-03 | rien avant l'heure → rappel de la veille → « Je confirme » dans WhatsApp → professionnel (notification, agenda, « Lu ») → rappel d'une heure avant, un seul → lien du message → annulation → professionnel | chromium-phone | webkit-desktop | `parcours-rappels-et-visio` |
+| T029a-04 | rappel → « J'annule » dans WhatsApp → agenda du professionnel, plus aucun rappel | webkit-phone | chromium-desktop | `parcours-rappels-et-visio` |
+| T029a-05 | rappel → visio ouverte par le lien du message ; professionnel depuis l'agenda ; images dans les deux sens ; coupure puis reprise ; fin | chromium-phone | chromium-desktop | `parcours-rappels-et-visio` |
+| T029a-06 | le professionnel annule → message WhatsApp → heure de nouveau libre, aucun rappel, pas de notification de son propre geste | webkit-desktop | chromium-phone | `parcours-rappels-et-visio` |
+| T029a-07 | trois réservations d'un même numéro → nombre de rendez-vous, une seule fiche, à venir et historique | chromium-desktop | webkit-phone | `parcours-historique-et-compte` |
+| T029a-08 | deux professionnels → compte client depuis C3 → « Mes rendez-vous » → confirmation vue par la professionnelle → compte supprimé, rendez-vous gardés, rappel envoyé | webkit-phone | chromium-desktop | `parcours-historique-et-compte` |
+| T029a-09 | thème choisi → C1, C2, C3 et lien du rappel ; « Confidentialité » et connexions à l'identité du produit | chromium-phone | webkit-desktop | `parcours-historique-et-compte` |
+| T029a-10 | ancien nom dans le premier rappel → nom corrigé → nouveau nom dans le suivant et sur la page | webkit-desktop | chromium-phone | `parcours-corriger-supprimer` |
+| T029a-11 | client supprimé → heure libre, lien du rappel mort, aucun message, plus rien en base | chromium-desktop | webkit-phone | `parcours-corriger-supprimer` |
+| T029a-12 | compte de professionnel supprimé → client prévenu, tout effacé par la tâche, page 404, même adresse = compte neuf | webkit-phone | chromium-desktop | `parcours-corriger-supprimer` |
+
+T029a-05 reste sur Chromium : le WebKit de Playwright n'a pas WebRTC sous Windows (BUG-016). Safari est à vérifier sur un iPhone (029).
+
+#### Point du périmètre → specs
+| Point ou précision | Parcours complet | Specs d'écran (non réécrites) |
+|---|---|---|
+| 1. Compte et créneaux | T029a-01 | `presentation`, `pro-connexion`, `connexion-google`, `votre-profil`, `preuve-du-numero`, `vos-creneaux` |
+| 2. Lien de réservation | T029a-01 | `votre-lien`, `apercu-du-lien` |
+| 3. Réservation sans compte, vue dans l'agenda | T029a-01 | `choisir-un-creneau`, `reserver-sans-compte`, `agenda-jour`, `agenda-semaine`, `agenda-mois` |
+| 4. Rappel WhatsApp, « je confirme / j'annule » | T029a-03, 04 | `etat-des-rappels`, `votre-rendez-vous`, `suivi-envoi-et-code-email`, `numero-sans-whatsapp` |
+| 5. Visio depuis le rappel | T029a-05 | `rejoindre-la-visio`, `visio`, `visio-erreurs` |
+| 6. Historique et nombre de rendez-vous | T029a-07 | `vos-clients`, `rendez-vous-pro` |
+| 7. Français et arabe, web et appli | tous, `fr` et `ar` | `lien-de-langue`, `reglages`, `site-installable`, `appli-android` (appli installée : essai réel, 029) |
+| Deux rappels | T029a-03 | `etat-des-rappels` ; `send-due-reminders.int.test.ts` |
+| Notification du professionnel | T029a-01, 03 | `notifications` |
+| Annulation par le professionnel | T029a-06 | `rendez-vous-pro` |
+| Compte client | T029a-08 | `compte-client-connexion`, `compte-client-email`, `compte-client-google`, `mes-rendez-vous`, `ajouter-adresse`, `proposition-compte-client` |
+| Thèmes | T029a-09 | `menu-theme`, `theme-du-professionnel`, `themes` |
+| Confidentialité | T029a-09 | `confidentialite` |
+| Visio et sur place par plage | T029a-02 | `vos-creneaux`, `choisir-un-creneau` |
+| Corriger son nom | T029a-10 | `votre-compte` |
+| Supprimer un client | T029a-11 | `supprimer-un-client` |
+| Supprimer son compte (professionnel) | T029a-12 | `supprimer-son-compte` |
+| Supprimer son compte (client) | T029a-08 | `supprimer-compte-client` |
+
+#### Contre-épreuves (2026-12-24)
+Douze défauts posés ensemble dans le code, un par parcours, puis annulés (`git diff` vide ensuite). Les 24 tests ont échoué, chacun sur la vérification visée.
+
+| Id | Défaut posé | Échec obtenu |
+|---|---|---|
+| T029a-01 | l'agenda ne se met plus à jour au retour sur l'onglet | rendez-vous absent de l'agenda |
+| T029a-02 | la tâche ignore le mode du rendez-vous | `rappel_visio` au lieu de `rappel_sur_place` |
+| T029a-03, 04 | boutons du message WhatsApp non reconnus | pas de notification de confirmation ; statut resté « Réservé » |
+| T029a-05 | le bouton « Rejoindre la visio » porte le mauvais jeton | bouton « Entrer dans la visio » absent |
+| T029a-06 | message d'annulation jamais créé | aucun message reçu |
+| T029a-07 | rendez-vous annulés comptés | 3 au lieu de 2 |
+| T029a-08 | supprimer le compte client efface ses rendez-vous | rendez-vous introuvable |
+| T029a-09 | page du lien du rappel au thème par défaut | « Argile » au lieu de « Encre » |
+| T029a-10 | nom corrigé non enregistré | ancien nom dans le second rappel |
+| T029a-11 | client non effacé | heure toujours prise |
+| T029a-12 | la tâche n'efface plus les comptes | compte encore en base |
+
+**Non couvert** : vrais services (WhatsApp, e-mail, notification sur un téléphone), Safari et iPhone, appli Android installée : essais réels du 029.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

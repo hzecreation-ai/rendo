@@ -7,6 +7,7 @@ import {
   normalizeEmailAddress,
   normalizeLoginCode,
 } from "@rdv/domain";
+import { isEmailCodeSendAllowed } from "./email-code-limits";
 import { isUndeliverableEmailAddress } from "@rdv/integrations";
 
 /**
@@ -120,10 +121,10 @@ async function sendCode(
 
   // Compteurs du ticket 008 (communs avec P1), avant le contrôle « déjà prise » : il ne sert pas à deviner les
   // adresses des autres (ADR 005, complément 2, point 4).
-  const perIp = await services.consumeRateLimit(PRO_LOGIN_RATE_LIMITS.sendCodePerIp, request.clientIp);
-  if (!perIp.isAllowed) return failure("RATE_LIMITED");
-  const perEmail = await services.consumeRateLimit(PRO_LOGIN_RATE_LIMITS.sendCodePerEmail, email);
-  if (!perEmail.isAllowed) return failure("RATE_LIMITED");
+  const isSendAllowed = await isEmailCodeSendAllowed(email, request.clientIp, (rule, subject) =>
+    services.consumeRateLimit(rule, subject),
+  );
+  if (!isSendAllowed) return failure("RATE_LIMITED");
 
   // Better Auth répondrait « succès » sans envoyer de code : on le dit tout de suite, et aucun code ne part.
   if (await services.isEmailTakenByAnother(email, account.userId)) return failure("EMAIL_TAKEN");
