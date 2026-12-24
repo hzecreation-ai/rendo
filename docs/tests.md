@@ -1710,6 +1710,23 @@ Contre-épreuve (revue + QA) : conteneur `phone` retiré, taille `cqi` retirée,
 
 Non couvert : appareil réel, zoom du texte de Chrome Android, TalkBack et VoiceOver ; numéro de plus de 12 chiffres avec l'indicatif (peut encore défiler, limite acceptée par le designer).
 
+### 7.72 Plan Render de production (ticket 028-b) — architecture 5.4, 12.2 ; ADR 002
+Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.test.ts`. Contre-épreuve : 20 modifications du plan ou des gardes, une par une, font chacune échouer le test (2026-12-24).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T028b-01 | services | site, tâche planifiée et base seulement ; branche `main` et Francfort partout ; offres et disque chiffrés en tête du fichier | `render-production-blueprint.test.ts` |
+| T028b-02 | commandes | migrations dans `preDeployCommand`, identiques au script `db:deploy` ; jamais `db:seed` ; pas de `preDeployCommand` sur la tâche | idem |
+| T028b-03 | secrets | en clair, seulement des réglages publics à leur valeur exacte ; tout le reste en `sync: false` ou fourni par Render ; aucune adresse de base ni e-mail | idem |
+| T028b-04 | réglages de recette | ni `DEMO_DATA`, ni `FAKE_*`, ni `STAGING_*`, ni `PUSH_MODE` | idem |
+| T028b-05 | lien avec les gardes du 028-a | liste identique des deux côtés ; un réglage ajouté ou retiré d'un seul côté fait échouer | idem |
+| T028b-06 | les vraies gardes, avec des valeurs factices | plan complet : aucun refus ; chaque réglage obligatoire retiré : refus qui le nomme | idem |
+| T028b-07 | base fermée à Internet, PostgreSQL 18 | `ipAllowList: []` | idem |
+| T028b-08 | schéma officiel de Render (https://render.com/schema/render.yaml.json) | fichier valide ; une offre inconnue est refusée | à la main, 2026-12-24 |
+| T028b-09 | `preDeployCommand` sur une base vide, puis une seconde fois | migrations appliquées, puis rien à faire | à la main (base jetable locale), 2026-12-24 |
+
+Non couvert : comportement réel chez Render (création du Blueprint, installation de pnpm, premier passage de la tâche) ; ticket 028.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
