@@ -1,6 +1,6 @@
 # BUG-042 — Second contrôle de la garde de production
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #136
 - **Gravité** : mineure (sécurité ; à fusionner avant le 028)
 - **Trouvé le** : 24/12/2026, par la relecture de sécurité (029-d)
 - **Tickets liés** : 028-a, 028-b, 028-c, 028, BUG-041

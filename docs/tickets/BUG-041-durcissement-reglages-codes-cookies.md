@@ -1,6 +1,6 @@
 # BUG-041 — Garde de production, codes par e-mail, cookie de langue et adresse de retour : contrôles à compléter
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #136
 - **Gravité** : mineure (sécurité)
 - **Trouvé le** : 24/12/2026, par la relecture de sécurité (029-d)
 - **Tickets liés** : 028-a, 008, 027-e, 007, 024, 015, 029-d

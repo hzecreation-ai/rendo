@@ -1,6 +1,6 @@
 # BUG-040 — L'entrée en visio lit le corps de la requête sans borne de lecture
 
-- **Statut** : en revue
+- **Statut** : corrigé, PR #136
 - **Gravité** : majeure (sécurité ; à corriger avant la production)
 - **Trouvé le** : 24/12/2026, par la relecture de sécurité (029-d)
 - **Tickets liés** : 022-b, BUG-017 (même correction sur les webhooks), 029-d, 028
