@@ -44,4 +44,24 @@ Réutiliser `readLimitedBody` (BUG-017).
 ## Points d'attention pour la revue
 - Non vérifié : gros envoi réel sur l'hébergeur.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Un corps trop grand est refusé avant la session et la base ; un corps normal passe. Résultats des suites : fiche BUG-042.
+
+### Critères
+- Longueur annoncée, non annoncée ou plus petite que l'envoi réel : ✅ tests de route ; 413, lecture arrêtée au premier morceau de trop.
+- Site construit et démarré : ✅ 5 Mo annoncés ou par morceaux : 413 ; envoi plus long que la longueur annoncée : 400, rendu par le serveur HTTP lui-même ; ensuite le site répond toujours.
+- Corps normal : ✅ jeton inconnu 404 `LINK_INVALID`, professionnel sans session 401 (site et base réels) ; entrée réelle en visio : tests de bout en bout.
+
+### Revue de code
+Bloquant, important, mineur : (aucun). Les autres routes qui lisent un corps ont été recherchées de nouveau : les deux webhooks, déjà bornés.
+
+### Petites corrections et tests ajoutés par la QA
+- Deux commentaires trop longs remis à la ligne.
+- `visio/entree/route.test.ts` : longueur annoncée plus petite que l'envoi réel.
+
+### Contre-épreuves
+- Borne retirée → 4 rouges ; longueur annoncée crue sur parole → 1 rouge. Annulées, `git diff` vide.
+
+### Non vérifié
+- Envoi réel chez l'hébergeur.

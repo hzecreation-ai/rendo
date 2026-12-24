@@ -55,4 +55,27 @@ Compléter les deux gardes existantes (`production-config.ts`, `job-environment.
 - `render.production.yaml` (028-b, lu seulement) pose le marqueur sur le site et sur la tâche : accepté.
 - Non vérifié : valeurs réelles de `RENDER` et `RENDER_GIT_BRANCH` pendant une construction chez Render (documentées, déjà utilisées par le 044).
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert**, sous réserve de la suite complète en CI.
+
+### Suites (en local)
+- Mise en forme, lint, types : verts ; construction du site de test : verte.
+- Tests unitaires et d'intégration, 0 échec : racine 155, domain 581, jobs 104, i18n 237, web 1 495. `db` et `integrations` : non touchés, laissés à la CI.
+- Bout en bout liés (`lien-de-langue`, `pro-connexion`, `compte-client-email`, `ajouter-adresse`, `reglages`, `visio`, `visio-erreurs`), quatre navigateurs : 459 verts, 0 échec, 81 sautés par construction (surtout la visio hors Chromium).
+
+### Critères
+- Règle du 028-c, point 6 : ✅ site et tâche.
+- `next start` réel : ✅ démarrent : poste local, recette (Render, `develop`, sans adresse ni marqueur, même avec un secret court), CI sur `main`, production correcte. ✅ Refusent (code 1) en ne nommant que `SEARCH_INDEXING` : Render sur `main` et adresse du produit, sans marqueur. Aucune valeur au journal.
+- `render.yaml` : ✅ reste sur `develop`, sans ces réglages (test).
+
+### Revue de code
+Bloquant, important : (aucun).
+Mineur :
+- `daily-purge` lancée seule n'a pas ce contrôle : même portée que le 028-a, la production ne lance que `scheduled`.
+
+### Contre-épreuves
+- Branche `main` ignorée → 1 rouge (site), 1 rouge (tâche) ; contrôle étendu à la CI sur `main` → 2 rouges. Annulées, `git diff` vide.
+
+### Non vérifié
+- Valeurs réelles de `RENDER` et `RENDER_GIT_BRANCH` chez l'hébergeur ; `next build` avec ces variables (essai du développeur, non refait).

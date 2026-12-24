@@ -1741,6 +1741,7 @@ Rien de visible, aucun texte nouveau.
 |---|---|---|---|
 | TB040-01 | longueur annoncée au-delà de la borne | 413 `BODY_TOO_LARGE`, `private, no-store`, aucun morceau lu ; ni session, ni base, ni parcours d'entrée | `visio/entree/route.test.ts` |
 | TB040-02 | longueur non annoncée | 413, lecture arrêtée au premier morceau qui dépasse (5ᵉ de 256 octets) | `visio/entree/route.test.ts` |
+| TB040-05 | longueur annoncée plus petite que l'envoi réel | 413, lecture arrêtée au même endroit | `visio/entree/route.test.ts` |
 | TB040-03 | borne exacte | 1 024 octets : lu normalement ; 1 025 : 413 | `visio/entree/route.test.ts` |
 | TB040-04 | accès du professionnel | sans session 401 ; mise en route pas finie 403 ; prêt : identifiant tiré de la session | `visio/entree/route.test.ts` |
 
@@ -1752,6 +1753,7 @@ Rien de visible, aucun texte nouveau.
 | TB041-02 | longueur de `BETTER_AUTH_SECRET` | 32 caractères acceptés, 31 refusés (espaces autour non comptés), au démarrage seulement, jamais la valeur dans l'erreur | `production-config.test.ts` |
 | TB041-03 | `LIVEKIT_URL` | `wss://` exigé ; `ws://`, `https://`, sans protocole, avec un espace ou sans hôte : refus | `production-config.test.ts` |
 | TB041-04 | codes par e-mail | 10 par adresse et par jour, même valeur que par numéro WhatsApp ; 11ᵉ refusé avec `authCode.error.tooManyRequests`, sans e-mail ; permis de nouveau le lendemain | `rate-limit.test.ts`, `login-flow.test.ts`, `attach-proven-email.test.ts`, `auth.int.test.ts` |
+| TB041-08 | plafond quotidien commun | un seul compteur pour P1, C6 et l'ajout d'une adresse ; de nouveau permis à 00:00 UTC | `attach-proven-email.int.test.ts` |
 | TB041-05 | ordre des compteurs | adresse IP, adresse e-mail (quart d'heure), adresse e-mail (jour), les mêmes pour la connexion et pour l'ajout d'une adresse | `login-flow.test.ts`, `attach-proven-email.test.ts` |
 | TB041-06 | cookie de langue | `Secure` si le site est servi en HTTPS, absent en HTTP local ; `HttpOnly`, `SameSite=Lax` | `langue/route.test.ts` |
 | TB041-07 | adresse de retour du professionnel | « .. » encodé refusé, comme côté client | `pro-return-path.test.ts` |
@@ -1767,7 +1769,9 @@ Rien de visible, aucun texte nouveau.
 | TB042-05 | `render.yaml` | branche `develop`, aucun des trois réglages déclaré | `tests/render-blueprint.test.ts` |
 | TB042-06 | site réel | construction et démarrage refusés avec les variables de Render sur `main`, acceptés sur `develop` et sans elles | essai manuel du développeur (24/12/2026) |
 
-Non couvert : gros envoi et variables réelles chez l'hébergeur.
+Contre-épreuves (revue + QA, 24/12/2026) : 12 modifications du code ou des valeurs factices, une par une, font échouer un test ; détail dans les trois fiches.
+
+Non couvert : gros envoi et variables réelles chez l'hébergeur ; même clé d'empreinte pour tous les écrans (lecture seulement).
 
 ### 7.72 Plan Render de production (ticket 028-b) — architecture 5.4, 12.2 ; ADR 002
 Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.test.ts`. Contre-épreuve : 20 modifications du plan ou des gardes, une par une, font chacune échouer le test (2026-12-24).
