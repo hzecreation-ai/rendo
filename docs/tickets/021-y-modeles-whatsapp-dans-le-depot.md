@@ -1,6 +1,6 @@
 # Ticket 021-y — Modèles WhatsApp décrits dans le dépôt, commandes de dépôt et d'état
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #124
 - **Taille** : M
 - **Étape** : 5 — Les rappels WhatsApp et l'annulation
 - **Ticket parent** : 021
@@ -156,6 +156,26 @@ Neuf mutations, toutes détectées puis annulées (`git status` vide) :
 - Documentation de Meta non relue par la QA : les champs reposent sur la lecture du développeur du 2026-12-24.
 - Arabe non relu par un locuteur natif (021-z).
 
-## Recette PO (JJ/MM/AAAA)
+## Recette PO (24/12/2026)
+
+**Verdict : acceptée**, sur dossier : sortie de `wa:templates:print` comparée à la fiche 021-c (« Textes exacts »), à `messages-whatsapp.md` (parties 2, 3 et 5), aux clés `whatsapp.*` et, pour le code, à S-067 (fiches 027-a et 027-z). Rien n'a été vu chez Meta ni sur un téléphone.
+
+| Modèle (`fr` et `ar`) | Catégorie | Constat |
+|---|---|---|
+| `rappel_sur_place` | `UTILITY` | Corps, pied et deux boutons identiques aux textes fixés ; date et heure en gras ; rien sur le lieu. |
+| `rappel_visio` | `UTILITY` | Même corps, plus la phrase sur la visio à sa place ; troisième bouton vers `https://rendo.ma/visio/{{1}}`. |
+| `annulation_par_le_professionnel` | `UTILITY` | Corps et pied identiques ; ni bouton ni lien, comme décidé. |
+| `code_connexion` | `AUTHENTICATION` | Options de S-067 : recommandation de sécurité, 5 minutes (validité réelle du code), « Copier le code ». Aucun texte de notre part. |
+
+- **Détails de langue** : espaces insécables U+00A0 présentes en français avant « : », dans les guillemets et dans « 16 h 00 » (S-043) ; damma gardée sur « أُلغي الموعد » (S-042).
+- **Exemples** : conviennent. Nom fictif (Nadia Tazi / نادية التازي), le 16 décembre 2026 est bien un mercredi, heure avec « heure du Maroc, GMT » dans les deux langues, jetons inventés de 22 caractères comme les vrais. Aucun nom de client (S-041).
+
+**Reste à faire dans les tickets existants, sans bloquer celui-ci** (aucun nouveau ticket) :
+- 021-z, avant le dépôt : relecture de l'arabe par un locuteur natif, achat de `rendo.ma` ; après : insécables vérifiées sur le téléphone, catégorie « utilitaire » gardée par Meta.
+- 027-z : relever le texte imposé par Meta pour `code_connexion` en `fr` et `ar`.
+
+Aucune question au porteur.
 
 ## PR
+
+PR #124 vers `develop`, ouverte le 2026-12-24. Fusion quand la CI est verte (décision 48).
