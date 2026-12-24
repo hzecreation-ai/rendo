@@ -53,6 +53,8 @@ Une donnée personnelle de moins. Rien à journaliser.
 ## Changement visible
 Une ligne de la page « Confidentialité » disparaît : une capture à valider par le porteur. L'écran C2 ne change pas.
 
+Le 2026-12-24, le porteur a validé le retrait de la ligne sur le fuseau horaire de la page « Confidentialité », captures avant/après fr et ar (« Oui, je valide »).
+
 ## Travail en parallèle
 Après 027-x (mêmes fichiers : `privacy.json`, `privacy-page.tsx`). Pas en même temps qu'un ticket qui touche C2 ou `schema.prisma`.
 
@@ -100,7 +102,54 @@ Commandes de `docs/tests.md`, partie 7.73. Résultats du 24/12/2026 sur le poste
 - La branche n'a pas la PR #128 (028-a), déjà dans `develop` : `git merge develop` à faire avant la PR.
 - Non vérifié sur l'appareil de test.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026) — PR 1
+
+**Verdict : vert.** Le site ne demande, ne lit et n'écrit plus le fuseau du client ; aucune migration ; aucun défaut de code trouvé. `origin/develop` a été fusionné dans la branche avant la passe, sans conflit.
+
+### Tests lancés sur le poste
+- Mise en forme, lint, types : verts.
+- Unitaires et intégration : racine 114, i18n 237, db 351, web 1 448, jobs 99, soit **2 249/2 249**. `domain` et `integrations`, non touchés, non relancés.
+- « Schéma = migrations » sur une base neuve (7 migrations) : « No difference detected », code 0.
+- E2e liés (`reserver-sans-compte`, `confidentialite`, `compte-client-google`, `proposition-compte-client`, `supprimer-un-client`) : **453 verts, 39 sautés, 0 rouge**. Captures : 4/4.
+- Incident du poste : base locale injoignable par moments (`P1001`, délai de connexion). Au premier lancement, db, jobs et web en parallèle ont échoué pour cette raison ; rejoués un par un, ils sont verts.
+
+### Critères d'acceptation (PR 1)
+- CA1 : ✅ champ absent de C2 ; ajouté à la main avec « Europe/Paris » et envoyé, la réservation passe et la colonne reste vide (e2e, lecture en SQL). L'action serveur ne lit que des champs nommés.
+- CA2 : ✅ recherche dans `apps/` et `packages/` : il ne reste que le schéma (`@ignore`), les anciennes migrations, le test SQL de `booking.int.test.ts` et le paramètre du même nom des fonctions de `packages/domain/src/slots/` (hors périmètre).
+- CA3 : ✅ `@ignore`, aucun fichier de migration ajouté, contrôle vert.
+- CA4 : ✅ fr et ar : quatre lignes numérotées 1 à 4, `LIST_ITEMS.clientData` à quatre, dates changées ; captures fr et ar relues sur téléphone.
+- CA7, part de la PR 1 : ✅ *Other info*, partie 3 et E4 de `securite-des-donnees.md`, architecture (5.2, 6.2, 9.1) et ADR 006 à jour. Reste décoché : il porte sur les deux PR.
+- CA8 : ⚠️ suite complète laissée à la CI.
+
+### Déploiement
+Ancienne version du site pendant la construction : ✅ **par déduction**, l'ancien code n'a pas été lancé. La PR n'ajoute aucune migration, donc la colonne facultative qu'il lit et écrit est inchangée ; les aides SQL des e2e y écrivent encore sans erreur.
+
+### Conditions de vérification
+- Français et arabe : ✅ ; envoi avant la prise en main de la page (sans JavaScript, scripts lents) et hors ligne : ✅.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important, à faire à la fusion :
+- La branche contient le 027-x, qui n'est pas encore dans `develop` : fusionner le 027-x d'abord.
+- « 26 décembre 2026 » est une date prévue : l'ajuster au jour réel de la fusion (page fr et ar, trois tests e2e, annotations des documents). C'est la seule retouche visible restante.
+
+Mineur :
+- (aucun)
+
+La lecture SQL de la colonne (`booking.int.test.ts`, `reserver-sans-compte.spec.ts`, aides e2e) est restée en place, comme prévu jusqu'à la PR 2.
+
+### Corrections et tests ajoutés par la QA
+Aucun. La page n'a pas changé depuis les captures validées.
+
+### Contre-épreuves
+Mutations annulées, `git diff` vide ensuite, site reconstruit.
+- Écriture de « Europe/Paris » remise dans `bookAppointment` : échouent le test « fuseau plus enregistré » de `booking.int.test.ts` et, sur un site reconstruit, les e2e « ancien champ caché » et « navigateur réglé sur Paris » (reçu « Europe/Paris »).
+- Ligne du fuseau remise dans `privacy.json` (fr) : deux tests de `privacy-texts.test.ts` échouent, et le build aussi (types fr et ar différents).
+
+### Non vérifié
+- Suite complète et contrôle du schéma en CI ; appareil de test ; réservation d'essai en recette, à faire avant la PR 2.
 
 ## Recette PO (JJ/MM/AAAA)
 
