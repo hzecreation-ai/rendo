@@ -1984,7 +1984,7 @@ Contre-épreuve (revue + QA) : isolation retirée → B048-01 et B048-03 échoue
 
 Non couvert : vraies messageries (ticket 012).
 
-### 7.83 Contrastes réellement lus par le contrôle axe (BUG-036), titres d'onglet arabes (BUG-037) — accessibilité « courant » ; ADR 007 ; décision de l'architecte du 2026-12-24 (fiche BUG-036)
+### 7.83 Contrastes réellement lus par le contrôle axe (BUG-036) — accessibilité « courant » ; ADR 007 ; décision de l'architecte du 2026-12-24 (fiche BUG-036)
 Commandes : e2e `controle-axe` et `axe-tous-les-ecrans -g "BUG-036"` (après `pnpm --filter @rdv/web build:e2e`).
 
 `blockingAxeViolations` (`support/page-checks.ts`) fait lire à axe les textes arabes et C1 sur ordinateur (la bande du haut est remplacée par un vrai élément identique), remet tout en place, et échoue si la page montre du texte sans qu'aucun contraste ait été mesuré. Exception : option `noReadableContrastReason` de l'appel, avec sa raison. Aucun écran n'en a besoin.
@@ -2001,14 +2001,6 @@ Commandes : e2e `controle-axe` et `axe-tous-les-ecrans -g "BUG-036"` (après `pn
 **Toutes les specs qui appellent l'aide, Chromium et WebKit (24/12/2026)** : aucune violation, aucun écran sans contraste lu. Exception : la salle de visio, non vérifiée en local (détail dans la fiche) ; à lire dans la CI.
 
 Limite : une lecture **partielle** (un nom en lettres latines lu, tout l'arabe sauté) n'est pas signalée ; B036-05 garde ce cas. À relancer à chaque montée d'axe-core.
-
-**Titres d'onglet arabes (BUG-037, décision 29)** : `pnpm --filter @rdv/i18n test messages.test.ts` et les specs ci-dessous.
-
-| Id | Cas | Attendu | Test |
-|---|---|---|---|
-| B037-01 | P1 à P6 et page d'exemple, en arabe | « … · روندو » | `pro-connexion`, `votre-profil`, `vos-creneaux`, `votre-lien`, `agenda-jour`, `rendez-vous-pro`, `elements-de-base`, 4 projets (rouge avant correction) |
-| B037-02 | P3 ouvert depuis les Réglages, fr et ar | nom du produit dans la langue de la page | `reglages`, 4 projets |
-| B037-03 | tous les titres d'onglet du fichier arabe | aucun « Rendo », sauf les deux titres bilingues | `messages.test.ts` (rouge avant correction) |
 
 ### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
 

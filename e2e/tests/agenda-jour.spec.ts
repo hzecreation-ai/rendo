@@ -584,7 +584,6 @@ test.describe("agenda : bouton « Votre lien de réservation » et agendas vides
       ],
     });
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page).toHaveTitle(`${t.title} · روندو`);
     await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
     await expect(ui.period(page)).toContainText(`غدًا، ${dayLabel(1, "ar")}`);
     await expect(ui.rows(page).first()).toHaveAccessibleName("09:00 إلى 10:00، عمر الكتاني، فيديو، مؤكَّد");

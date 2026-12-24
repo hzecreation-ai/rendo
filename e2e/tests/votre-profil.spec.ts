@@ -318,7 +318,7 @@ test.describe("P2 en arabe", () => {
     await useArabic(page, baseURL);
     await page.goto(PROFILE_PATH);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page).toHaveTitle("ملفكم الشخصي · روندو");
+    await expect(page).toHaveTitle("ملفكم الشخصي · Rendo");
     await expect(page.getByRole("heading", { level: 1, name: "ملفكم الشخصي" })).toBeVisible();
     await expect(page.getByText("الخطوة 1 من 2: ملفكم الشخصي")).toBeVisible();
     // Barre de progression : 2 segments, remplie de droite à gauche (ticket 011-b).

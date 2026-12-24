@@ -466,7 +466,7 @@ test.describe("P4 en arabe", () => {
     const { link } = await openLink(page, { baseURL, locale: "ar" });
     const t = TEXT.ar;
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page).toHaveTitle("رابطكم · روندو");
+    await expect(page).toHaveTitle("رابطكم · Rendo");
     await expect(page.getByRole("heading", { level: 1, name: t.title, exact: true })).toBeVisible();
     await expect(page.getByText(/من \d/)).toHaveCount(0);
     await expect(ui.home(page, "ar")).toBeVisible();

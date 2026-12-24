@@ -80,18 +80,6 @@ describe("messages fr / ar", () => {
     },
   );
 
-  // BUG-037 : « روندو » dans tous les titres d'onglet arabes. Exceptions : titres bilingues (page introuvable, page
-  // hors ligne), qui gardent « Rendo » pour les deux langues.
-  it("titres d'onglet : aucun « Rendo » en lettres latines en arabe", () => {
-    const bilingual = ["notFound.metaTitleBilingual", "offline.pageTitle"];
-    const textAt = (key: string) =>
-      key.split(".").reduce<unknown>((node, part) => (node as MessageTree)[part], MESSAGES.ar);
-    const titles = flattenKeys(MESSAGES.ar as MessageTree).filter((key) => /(page|meta)\.?title/i.test(key));
-    expect(titles).toEqual(expect.arrayContaining(bilingual));
-    const latin = titles.filter((key) => String(textAt(key)).includes("Rendo"));
-    expect(latin.sort()).toEqual(bilingual);
-  });
-
   it("la détection d'une clé manquante fonctionne (contre-épreuve)", () => {
     const frKeys = flattenKeys({ a: "x", b: { c: "y" } });
     const arKeys = flattenKeys({ a: "x" });

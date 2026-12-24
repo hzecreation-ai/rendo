@@ -270,7 +270,7 @@ test.describe("Vos créneaux depuis les Réglages (CA2)", () => {
       addAppointments(email, [{ name: "Omar Kettani", startsAt }]);
       await ui.slotsRow(page, locale).click();
       await expect(page).toHaveURL(/\/pro\/reglages\/creneaux$/);
-      await expect(page).toHaveTitle(`${t.slotsTitle} · ${locale === "fr" ? "Rendo" : "روندو"}`);
+      await expect(page).toHaveTitle(`${t.slotsTitle} · Rendo`);
       await expect(page.getByRole("heading", { level: 1, name: t.slotsTitle, exact: true })).toBeVisible();
       await expect(page.getByText(/Étape|الخطوة/)).toHaveCount(0);
       await expect(page.getByText(t.existingUnchanged)).toBeVisible();

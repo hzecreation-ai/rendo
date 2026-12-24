@@ -4,7 +4,7 @@
 - **Gravité** : mineure (tests seulement : aucun contraste insuffisant trouvé sur le site)
 - **Trouvé le** : 24/12/2026, par la contre-épreuve du ticket 029-b
 - **Tickets liés** : 029-b, BUG-028
-- **Branche** : `fix/BUG-036-contrastes-et-titres-arabes` (avec le BUG-037, un commit par sujet)
+- **Branche** : `fix/BUG-036-contrastes-et-titres-arabes`
 
 ## Étapes pour reproduire
 Retirer `.fixme` des trois tests « BUG-036 » de `e2e/tests/axe-tous-les-ecrans.spec.ts`, puis `pnpm test:e2e axe-tous-les-ecrans -g BUG-036`. Chacun met un texte en gris clair sur fond clair, puis appelle `blockingAxeViolations`.

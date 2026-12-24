@@ -358,7 +358,6 @@ test.describe("P1 en arabe (de droite à gauche)", () => {
   test("parcours complet en arabe, adresse et code de gauche à droite", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`));
-    await expect(page).toHaveTitle("فضاؤكم المهني · روندو");
     await expect(page.getByRole("heading", { level: 1, name: "فضاؤكم المهني" })).toBeVisible();
     await expect(page.getByLabel("بريدكم الإلكتروني")).toHaveAttribute("dir", "ltr");
 

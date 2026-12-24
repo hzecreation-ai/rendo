@@ -21,8 +21,8 @@ import { ProMenuFrame } from "../menu-frame";
 import { LinkShare } from "./link-share";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, tProduct] = await Promise.all([getTranslations("proLink"), getTranslations("product")]);
-  return { title: `${t("title")} · ${tProduct("name")}` };
+  const t = await getTranslations("proLink");
+  return { title: `${t("title")} · Rendo` };
 }
 
 const TITLE_CLASSES =
