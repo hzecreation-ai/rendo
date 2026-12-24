@@ -212,7 +212,7 @@ Chaque mutation fait échouer au moins un test :
 - Bugs hors ticket trouvés par le PO et le designer : fiches BUG-034 et BUG-035.
 
 ## Recette PO (24/12/2026)
-**Verdict : accepté avec réserves.** R1, R2 et R3 sont à corriger **dans ce ticket, avant la fusion** ; le PO relit ensuite les textes. Recette **sur dossier** : fiche, fichiers de textes, code (pages, témoins, base, purge du BUG-031) et une partie des captures (15 sur 40). Aucun test relancé par le PO. **Non vérifié sur l'appareil.**
+**Verdict : accepté, réserves R1, R2 et R3 levées** (relecture du 24/12/2026, commit 932e51f), **à condition que le BUG-031 soit fusionné avant**. Textes R1 et R2 conformes en `fr` et `ar`, dans les fichiers et sur les captures d'ordinateur refaites, interrupteurs éteints et allumés ; cookie `rdv_booking` limité à une heure. Les « 15 jours » sont exacts d'après le code du BUG-031 : lignes effacées à partir de 14 jours, par une purge quotidienne. Les réserves restent décrites ci-dessous pour mémoire. Première recette **sur dossier** : fiche, fichiers de textes, code (pages, témoins, base, purge du BUG-031) et une partie des captures (15 sur 40). Aucun test relancé par le PO. **Non vérifié sur l'appareil.**
 
 ### Conforme
 - **C3** : encadré, client connecté avec le même numéro (phrase et lien) et avec un autre numéro (phrase seule, sans répéter le numéro), textes `fr` et `ar` identiques aux textes fixés. « Terminé » reste le seul bouton plein.
