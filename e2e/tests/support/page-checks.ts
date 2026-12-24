@@ -25,18 +25,172 @@ async function waitForDocumentTitle(page: Page): Promise<void> {
   }
 }
 
+/** Fonction de remise en place, gardée dans la page le temps de l'analyse (`judgeAllContrasts`). */
+type ContrastWindow = Window & { restoreContrastSetup?: () => void };
+
+/**
+ * Fait examiner par axe des contrastes qu'il laisse de côté sans rien signaler (BUG-036), sans toucher à ses règles :
+ * - textes arabes en Plex Sans Arabic (« Encre ») et dans les polices de l'identité du produit : leurs lettres liées
+ *   les font prendre pour des polices d'icônes (`isIconLigature`). Le dessin de comparaison est rendu toujours
+ *   identique, donc aucun texte n'est écarté ; aucun écran ne se sert d'un canevas ;
+ * - C1 sur ordinateur : la bande décorative du haut (`::before`) empêche axe de conclure pour toute la page. Un vrai
+ *   élément, de même place et de mêmes couleurs, la remplace : le lien de langue reste comparé à sa bande.
+ * À défaire après l'analyse par `restoreContrastSetup` : des specs continuent leur parcours ou prennent des captures.
+ */
+async function judgeAllContrasts(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const originalGetImageData = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = (
+      _x: number,
+      _y: number,
+      width: number,
+      height: number,
+    ) => {
+      const image = new ImageData(Math.max(1, Math.floor(width)), Math.max(1, Math.floor(height)));
+      image.data.fill(255);
+      return image;
+    };
+    const style = document.createElement("style");
+    const bandSelector = '[class*="before:h-14"]';
+    style.textContent = `${bandSelector}::before { content: none !important; }`;
+    const bands = [...document.querySelectorAll(bandSelector)].flatMap((owner) => {
+      const pseudo = getComputedStyle(owner, "::before");
+      if (pseudo.content === "none") return []; // Téléphone : pas de bande.
+      const band = document.createElement("div");
+      for (const property of [
+        "position",
+        "top",
+        "left",
+        "width",
+        "height",
+        "box-sizing",
+        "background-color",
+        "border-bottom-color",
+        "border-bottom-style",
+        "border-bottom-width",
+      ]) {
+        band.style.setProperty(property, pseudo.getPropertyValue(property));
+      }
+      owner.prepend(band);
+      return [band];
+    });
+    document.head.append(style);
+    (window as ContrastWindow).restoreContrastSetup = () => {
+      CanvasRenderingContext2D.prototype.getImageData = originalGetImageData;
+      style.remove();
+      bands.forEach((band) => band.remove());
+      delete (window as ContrastWindow).restoreContrastSetup;
+    };
+  });
+}
+
+/** Défait `judgeAllContrasts`. Sans effet si la page a été remplacée entre-temps : la nouvelle n'a rien à défaire. */
+async function restoreContrastSetup(page: Page): Promise<void> {
+  await page.evaluate(() => (window as ContrastWindow).restoreContrastSetup?.());
+}
+
+/**
+ * La page montre-t-elle au moins un texte dont axe devrait lire le contraste (BUG-036) ? Lu dans la page, sans passer
+ * par axe. Ne comptent pas les textes qu'axe ignore à bon droit : cachés, réservés aux lecteurs d'écran, sans lettre
+ * ni chiffre, contrôles désactivés et leurs libellés.
+ */
+async function hasTextToExamine(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const disabledSelector = ':disabled, [aria-disabled="true"], [inert]';
+    const isIgnored = (element: Element) => {
+      if (element.closest(`${disabledSelector}, option, script, style, noscript`)) return true;
+      if (element.closest("label")?.control?.matches(disabledSelector)) return true;
+      const labelId = element.closest("[id]")?.id;
+      const labelled = labelId
+        ? document.querySelectorAll(`[aria-labelledby~="${CSS.escape(labelId)}"]`)
+        : [];
+      return labelled.length > 0 && [...labelled].every((control) => control.matches(disabledSelector));
+    };
+    /** Une partie du texte dépasse un pixel de côté, une fois coupée par ses conteneurs (`sr-only` : 1 × 1 px). */
+    const isPainted = (text: Text, parent: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return [...range.getClientRects()].some((rect) => {
+        let left = Math.max(rect.left, -window.scrollX);
+        let top = Math.max(rect.top, -window.scrollY);
+        let { right, bottom } = rect;
+        for (let box: Element | null = parent; box && box !== document.body; box = box.parentElement) {
+          if (getComputedStyle(box).overflow === "visible") continue;
+          const clip = box.getBoundingClientRect();
+          left = Math.max(left, clip.left);
+          top = Math.max(top, clip.top);
+          right = Math.min(right, clip.right);
+          bottom = Math.min(bottom, clip.bottom);
+        }
+        return right - left > 1 && bottom - top > 1;
+      });
+    };
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode as Text;
+      const parent = text.parentElement;
+      if (!parent || !/[\p{L}\p{N}]/u.test(text.data) || isIgnored(parent)) continue;
+      if (!parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      if (isPainted(text, parent)) return true;
+    }
+    return false;
+  });
+}
+
+type AxeResults = Awaited<ReturnType<AxeBuilder["analyze"]>>;
+
+/** Éléments rangés par axe dans cette liste pour la règle des contrastes. */
+const contrastNodesOf = (rules: AxeResults["passes"]) =>
+  rules.filter((rule) => rule.id === "color-contrast").flatMap((rule) => rule.nodes);
+
+/**
+ * Axe a-t-il lu au moins un contraste ? Une réussite ne compte qu'avec un contraste mesuré : axe range aussi parmi les
+ * réussites des éléments cachés, sans rien mesurer. « À vérifier à la main » (`incomplete`) ne compte pas.
+ */
+function hasReadContrast(results: AxeResults): boolean {
+  return (
+    contrastNodesOf(results.violations).length > 0 ||
+    contrastNodesOf(results.passes).some((node) =>
+      node.any.some((check) => typeof check.data?.contrastRatio === "number"),
+    )
+  );
+}
+
+export type AxeCheckOptions = {
+  /**
+   * Raison pour laquelle aucun contraste de cet écran ne peut être lu (texte posé sur une vidéo, par exemple). À
+   * n'écrire que dans l'appel concerné : jamais de liste d'écrans ici.
+   */
+  noReadableContrastReason?: string;
+};
+
 /**
  * Violations axe critiques ou sérieuses, avec les éléments concernés. L'analyse attend d'abord le titre de la page
- * (BUG-028), sans désactiver aucune règle.
+ * (BUG-028), sans désactiver aucune règle. Une ligne de plus si la page montre du texte et qu'axe n'a lu aucun
+ * contraste (BUG-036) : une analyse muette ne passe plus pour une réussite. Limite : une lecture partielle (un nom en
+ * lettres latines lu, tout l'arabe sauté) n'est pas vue ici, mais par les tests « BUG-036 » de
+ * `axe-tous-les-ecrans.spec.ts`.
  */
-export async function blockingAxeViolations(page: Page): Promise<string[]> {
+export async function blockingAxeViolations(page: Page, options: AxeCheckOptions = {}): Promise<string[]> {
   await waitForDocumentTitle(page);
-  const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
+  const isContrastExpected = !options.noReadableContrastReason && (await hasTextToExamine(page));
+  let results: AxeResults;
+  try {
+    await judgeAllContrasts(page);
+    results = await new AxeBuilder({ page }).analyze();
+  } finally {
+    await restoreContrastSetup(page);
+  }
+  const problems = results.violations
     .filter((violation) => violation.impact === "critical" || violation.impact === "serious")
     .map(
       (violation) => `${violation.id} : ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,
     );
+  if (isContrastExpected && !hasReadContrast(results)) {
+    const toCheckByHand = contrastNodesOf(results.incomplete).length;
+    problems.push(`color-contrast : aucun contraste lu (${toCheckByHand} à vérifier à la main)`);
+  }
+  return problems;
 }
 
 /**

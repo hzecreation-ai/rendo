@@ -31,7 +31,7 @@ Les captures `fr` et `ar`, l'icône et l'image de présentation sont prêtes, au
 - [x] CA4 : heure et date maîtrisées : deux lancements donnent les mêmes écrans.
 - [x] CA5 : la spec ne tourne ni dans `pnpm test:e2e` ni en CI sans `CAPTURES_DIR`.
 - [x] CA6 : icône et image de présentation lisibles en petit, sans mention des thèmes ; elles ne citent aucune marque d'un tiers.
-- [ ] CA7 : images validées par le porteur ; `pnpm check` vert.
+- [x] CA7 : images validées par le porteur ; `pnpm check` vert. Les douze captures : validées par le porteur le 2026-12-24 (« Oui, je valide ») ; CI de la PR #142 verte.
 
 ## Tests attendus
 La spec elle-même, lancée en `chromium-phone`, et le contrôle des dimensions.

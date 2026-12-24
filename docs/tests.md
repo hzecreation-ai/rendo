@@ -1984,6 +1984,24 @@ Contre-épreuve (revue + QA) : isolation retirée → B048-01 et B048-03 échoue
 
 Non couvert : vraies messageries (ticket 012).
 
+### 7.83 Contrastes réellement lus par le contrôle axe (BUG-036) — accessibilité « courant » ; ADR 007 ; décision de l'architecte du 2026-12-24 (fiche BUG-036)
+Commandes : e2e `controle-axe` et `axe-tous-les-ecrans -g "BUG-036"` (après `pnpm --filter @rdv/web build:e2e`).
+
+`blockingAxeViolations` (`support/page-checks.ts`) fait lire à axe les textes arabes et C1 sur ordinateur (la bande du haut est remplacée par un vrai élément identique), remet tout en place, et échoue si la page montre du texte sans qu'aucun contraste ait été mesuré. Exception : option `noReadableContrastReason` de l'appel, avec sa raison. Aucun écran n'en a besoin.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B036-01 | texte sur un dégradé, seul puis avec un texte réservé aux lecteurs d'écran | « color-contrast : aucun contraste lu (1 à vérifier à la main) » | `controle-axe`, 4 projets (rouge avant correction) |
+| B036-02 | même page avec l'exception, puis avec un texte trop clair en plus | aucun échec, puis la violation signalée | `controle-axe`, 4 projets |
+| B036-03 | page sans texte ; textes cachés, réservés aux lecteurs d'écran ou sans lettre ni chiffre ; contrôles désactivés et leurs libellés | aucun échec | `controle-axe`, 4 projets |
+| B036-04 | après l'analyse, réussie ou interrompue | `getImageData` d'origine, bande de C1, aucun style ni trace en plus | `controle-axe`, 4 projets (analyse interrompue : rouge avant correction, faute de mise en place) |
+| B036-05 | contraste abîmé : arabe dans l'identité du produit et en « Encre », C1 sur ordinateur | violation `color-contrast` | `axe-tous-les-ecrans`, Chromium (rouge avant correction) |
+| B036-06 | texte posé sur la bande du haut assombrie : page d'essai, puis lien de langue de C1 | comparé à la bande, pas au fond de la page : violation | `controle-axe`, 4 projets ; `axe-tous-les-ecrans`, Chromium (rouge sans la bande de remplacement) |
+
+**Toutes les specs qui appellent l'aide, Chromium et WebKit (24/12/2026)** : aucune violation, aucun écran sans contraste lu. Exception : la salle de visio, non vérifiée en local (détail dans la fiche) ; à lire dans la CI.
+
+Limite : une lecture **partielle** (un nom en lettres latines lu, tout l'arabe sauté) n'est pas signalée ; B036-05 garde ce cas. À relancer à chaque montée d'axe-core.
+
 ### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
 
 **Stratégie.** Un cinquième serveur (port +4, projets « …-all-on ») est réglé comme la future production : `AGENDA_VIEWS_VISIBLE`, `REMINDERS_VISIBLE`, `VIDEO_VISIBLE`, `CLIENT_ACCOUNT_VISIBLE` et `PRO_WHATSAPP_LOGIN_VISIBLE` allumés, services faux, LiveKit local, garde de production éteinte (`SEARCH_INDEXING` vide). Il a **sa propre base** (`…_all_on`) : la tâche planifiée lancée par un parcours traite toute la base, elle ne doit pas envoyer les messages des autres tests.
@@ -2135,7 +2153,7 @@ Contre-épreuves de la revue (chaque interrupteur éteint seul, heure et langue 
 | T029b-01 | client, un test par thème : états de C1, C4, C5 | 30 |
 | T029b-02 | professionnel, un test par thème : états de P2, P6 à P9, P11, menu ouvert | 48 |
 | T029b-03 | identité du produit, un test par langue : P1, C6, C7, lien expiré, compte supprimé, page d'erreur | 22 |
-| T029b-04 | BUG-036, trois tests **désactivés** | — |
+| T029b-04 | BUG-036, trois tests réactivés avec la correction (7.83) | 3 |
 
 Cinquième serveur (`@all-on:…`), un seul projet par test. Avant chaque analyse : titre exact, thème, langue, sens, polices chargées, transitions finies. `expect.soft` : une violation n'empêche pas de contrôler les états suivants, et le rapport nomme l'état.
 
@@ -2144,7 +2162,7 @@ Une analyse sans violation ne prouve pas que les contrastes ont été lus. Deux 
 - **texte arabe en « Encre » et dans l'identité du produit** : axe prend ces polices à lettres liées pour des polices d'icônes et saute le texte ;
 - **C1 sur ordinateur, trois thèmes** : la bande décorative du haut (`::before`) rend toute la page « à vérifier à la main ».
 
-`judgeAllContrasts` contourne les deux dans la nouvelle spec, sans couper de règle. L'aide commune reste à corriger : fiche BUG-036. En attendant, contournement appliqué une fois à toutes les specs (24/12/2026) : aucune violation critique ou sérieuse.
+`judgeAllContrasts` contourne les deux, sans couper de règle, depuis le BUG-036 dans l'aide commune, donc pour toutes les specs (7.83).
 
 **Reste « à vérifier à la main » pour axe** (ni réussite ni violation) : texte en partie sous une barre fixe (menu du bas, barre d'action) et miniatures de P10. Les couleurs des thèmes sont vérifiées par le calcul dans les tests des jetons (ADR 007).
 
