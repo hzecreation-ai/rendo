@@ -8,6 +8,9 @@ export { createDbClient, getDb, type DbClient } from "./client";
 export { isDatabaseReachable } from "./health";
 // Ticket 037 : purge quotidienne des codes de connexion expirés (table `Verification` de Better Auth).
 export { deleteExpiredVerifications } from "./login-code-purge";
+// BUG-031 : purge quotidienne des événements de webhook déjà traités, et empreinte des identifiants de Meta.
+export { deleteOldProcessedWebhooks } from "./processed-webhook";
+export { hashWhatsAppMessageId } from "./whatsapp-message-id";
 // Ticket 027-f : état d'envoi des codes WhatsApp (empreinte du numéro seulement ; aucune lecture de `Client`).
 export {
   deleteExpiredAuthCodeMessages,

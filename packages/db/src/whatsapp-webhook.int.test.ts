@@ -3,10 +3,14 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import type { Professional } from "./generated/prisma/client";
 import { createTestProfessional, testAppointmentData } from "./testing";
+import { hashWhatsAppMessageId } from "./whatsapp-message-id";
 import { type WhatsAppEventRecord, recordWhatsAppEventForWebhook } from "./whatsapp-webhook";
 
 // Ticket 021-d : événements du webhook WhatsApp dans une vraie base (jetable, migrée).
 const db = createDbClient(inject("migratedDatabaseUrl"));
+
+/** Clé fictive des empreintes, sans valeur secrète. */
+const HASH_KEY = "cle-de-test-des-empreintes";
 
 const NOW = new Date("2027-03-01T10:00:00Z");
 
@@ -88,9 +92,11 @@ async function readAppointment(id: string) {
   });
 }
 
-async function traces(externalId: string) {
+/** Trace d'un événement, cherchée par son empreinte ; jamais rangé sous son identifiant (BUG-031). */
+async function traces(eventId: string) {
+  expect(await db.processedWebhook.count({ where: { externalId: { contains: eventId } } })).toBe(0);
   return db.processedWebhook.findMany({
-    where: { provider: "WHATSAPP", externalId },
+    where: { provider: "WHATSAPP", externalId: hashWhatsAppMessageId(HASH_KEY, eventId) },
     select: { kind: true },
   });
 }
@@ -99,7 +105,7 @@ describe("réponse au rappel (CA3)", () => {
   it("« Je confirme » → CONFIRMED avec confirmedAt ; aucun rappel changé", async () => {
     const { appointment, waMessageId, reminderId } = await createAppointment();
     const event = button(waMessageId, "CONFIRM");
-    expect(await recordWhatsAppEventForWebhook(db, event, NOW)).toEqual({
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, event, NOW)).toEqual({
       kind: "REPLY_APPLIED",
       reminderId,
       appointmentId: appointment.id,
@@ -121,7 +127,9 @@ describe("réponse au rappel (CA3)", () => {
 
   it("« J'annule » → CANCELLED par le client, rappel restant SKIPPED, créneau de nouveau libre", async () => {
     const { appointment, waMessageId } = await createAppointment();
-    expect(await recordWhatsAppEventForWebhook(db, button(waMessageId, "CANCEL"), NOW)).toMatchObject({
+    expect(
+      await recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CANCEL"), NOW),
+    ).toMatchObject({
       kind: "REPLY_APPLIED",
       status: "CANCELLED",
     });
@@ -144,7 +152,9 @@ describe("réponse limitée au rendez-vous du rappel visé (passe revue + QA, 18
   it("« J'annule » sur le rappel d'un rendez-vous : l'autre rendez-vous du même client ne bouge pas", async () => {
     const target = await createAppointment();
     const other = await createAppointment();
-    expect(await recordWhatsAppEventForWebhook(db, button(target.waMessageId, "CANCEL"), NOW)).toMatchObject({
+    expect(
+      await recordWhatsAppEventForWebhook(db, HASH_KEY, button(target.waMessageId, "CANCEL"), NOW),
+    ).toMatchObject({
       kind: "REPLY_APPLIED",
       appointmentId: target.appointment.id,
     });
@@ -164,9 +174,11 @@ describe("idempotence (CA2)", () => {
   it("un même événement reçu deux fois n'est traité qu'une fois", async () => {
     const { appointment, waMessageId } = await createAppointment();
     const event = button(waMessageId, "CONFIRM");
-    expect(await recordWhatsAppEventForWebhook(db, event, NOW)).toMatchObject({ kind: "REPLY_APPLIED" });
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, event, NOW)).toMatchObject({
+      kind: "REPLY_APPLIED",
+    });
     // Renvoyé par Meta : reconnu comme déjà traité (ni journal « ignorée », ni seconde notification au pro).
-    expect(await recordWhatsAppEventForWebhook(db, event, NOW)).toEqual({ kind: "DUPLICATE" });
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, event, NOW)).toEqual({ kind: "DUPLICATE" });
     expect(await traces(event.eventId)).toHaveLength(1);
     expect((await readAppointment(appointment.id)).status).toBe("CONFIRMED");
   });
@@ -175,8 +187,8 @@ describe("idempotence (CA2)", () => {
     const { waMessageId } = await createAppointment();
     const event = button(waMessageId, "CANCEL");
     const outcomes = await Promise.all([
-      recordWhatsAppEventForWebhook(db, event, NOW),
-      recordWhatsAppEventForWebhook(db, event, NOW),
+      recordWhatsAppEventForWebhook(db, HASH_KEY, event, NOW),
+      recordWhatsAppEventForWebhook(db, HASH_KEY, event, NOW),
     ]);
     expect(outcomes.map((outcome) => outcome.kind).sort()).toEqual(["DUPLICATE", "REPLY_APPLIED"]);
     expect(await traces(event.eventId)).toHaveLength(1);
@@ -185,8 +197,8 @@ describe("idempotence (CA2)", () => {
   it("« Je confirme » et « J'annule » en même temps : toujours annulé à la fin", async () => {
     const { appointment, waMessageId } = await createAppointment();
     await Promise.all([
-      recordWhatsAppEventForWebhook(db, button(waMessageId, "CONFIRM"), NOW),
-      recordWhatsAppEventForWebhook(db, button(waMessageId, "CANCEL"), NOW),
+      recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CONFIRM"), NOW),
+      recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CANCEL"), NOW),
     ]);
     expect((await readAppointment(appointment.id)).status).toBe("CANCELLED");
   });
@@ -197,7 +209,7 @@ describe("réponses ignorées (CA4)", () => {
     const startsAt = new Date(NOW.getTime() - 2 * 3_600_000);
     const { appointment, waMessageId } = await createAppointment({ startsAt });
     const event = button(waMessageId, "CANCEL");
-    expect(await recordWhatsAppEventForWebhook(db, event, NOW)).toMatchObject({
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, event, NOW)).toMatchObject({
       kind: "REPLY_IGNORED",
       reply: "CANCEL",
       reason: "APPOINTMENT_PAST",
@@ -208,15 +220,19 @@ describe("réponses ignorées (CA4)", () => {
 
   it("à l'heure exacte du début : déjà « passé »", async () => {
     const { waMessageId } = await createAppointment({ startsAt: NOW });
-    expect(await recordWhatsAppEventForWebhook(db, button(waMessageId, "CONFIRM"), NOW)).toMatchObject({
+    expect(
+      await recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CONFIRM"), NOW),
+    ).toMatchObject({
       reason: "APPOINTMENT_PAST",
     });
   });
 
   it("« Je confirme » après « J'annule » : ignoré (APPOINTMENT_CANCELLED)", async () => {
     const { appointment, waMessageId } = await createAppointment();
-    await recordWhatsAppEventForWebhook(db, button(waMessageId, "CANCEL"), NOW);
-    expect(await recordWhatsAppEventForWebhook(db, button(waMessageId, "CONFIRM"), NOW)).toMatchObject({
+    await recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CANCEL"), NOW);
+    expect(
+      await recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CONFIRM"), NOW),
+    ).toMatchObject({
       kind: "REPLY_IGNORED",
       reply: "CONFIRM",
       reason: "APPOINTMENT_CANCELLED",
@@ -226,15 +242,19 @@ describe("réponses ignorées (CA4)", () => {
 
   it("« Je confirme » deux fois (deux appuis) : le second est ignoré (ALREADY_CONFIRMED)", async () => {
     const { waMessageId } = await createAppointment();
-    await recordWhatsAppEventForWebhook(db, button(waMessageId, "CONFIRM"), NOW);
-    expect(await recordWhatsAppEventForWebhook(db, button(waMessageId, "CONFIRM"), NOW)).toMatchObject({
+    await recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CONFIRM"), NOW);
+    expect(
+      await recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CONFIRM"), NOW),
+    ).toMatchObject({
       reason: "ALREADY_CONFIRMED",
     });
   });
 
   it("autre bouton : ignoré (UNKNOWN_BUTTON)", async () => {
     const { appointment, waMessageId } = await createAppointment();
-    expect(await recordWhatsAppEventForWebhook(db, button(waMessageId, undefined), NOW)).toMatchObject({
+    expect(
+      await recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, undefined), NOW),
+    ).toMatchObject({
       kind: "REPLY_IGNORED",
       reply: undefined,
       reason: "UNKNOWN_BUTTON",
@@ -256,7 +276,9 @@ describe("réponses ignorées (CA4)", () => {
         dueAt: NOW,
       },
     });
-    expect(await recordWhatsAppEventForWebhook(db, button(waMessageId, "CONFIRM"), NOW)).toMatchObject({
+    expect(
+      await recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CONFIRM"), NOW),
+    ).toMatchObject({
       reason: "NOT_A_REMINDER",
     });
   });
@@ -271,7 +293,9 @@ describe("réponses ignorées (CA4)", () => {
       clientId: leavingClient.id,
     });
     await db.professional.update({ where: { id: leaving.id }, data: { deletionRequestedAt: NOW } });
-    expect(await recordWhatsAppEventForWebhook(db, button(waMessageId, "CANCEL"), NOW)).toMatchObject({
+    expect(
+      await recordWhatsAppEventForWebhook(db, HASH_KEY, button(waMessageId, "CANCEL"), NOW),
+    ).toMatchObject({
       reason: "PROFESSIONAL_DELETING",
     });
     expect((await readAppointment(appointment.id)).status).toBe("BOOKED");
@@ -279,7 +303,9 @@ describe("réponses ignorées (CA4)", () => {
 
   it("rappel inconnu : noté seulement (UNKNOWN_MESSAGE)", async () => {
     const event = button(`wamid.INCONNU-${randomUUID()}`, "CANCEL");
-    expect(await recordWhatsAppEventForWebhook(db, event, NOW)).toEqual({ kind: "UNKNOWN_MESSAGE" });
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, event, NOW)).toEqual({
+      kind: "UNKNOWN_MESSAGE",
+    });
     expect(await traces(event.eventId)).toEqual([{ kind: "BUTTON_REPLY" }]);
   });
 });
@@ -294,24 +320,26 @@ describe("statuts de livraison (CA5)", () => {
 
   it("SENT → DELIVERED → READ", async () => {
     const { waMessageId, reminderId } = await createAppointment();
-    expect(await recordWhatsAppEventForWebhook(db, status(waMessageId, "SENT"), NOW)).toEqual({
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "SENT"), NOW)).toEqual({
       kind: "STATUS_UNCHANGED",
       reminderId,
       status: "SENT",
     });
-    expect(await recordWhatsAppEventForWebhook(db, status(waMessageId, "DELIVERED"), NOW)).toEqual({
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "DELIVERED"), NOW)).toEqual({
       kind: "STATUS_UPDATED",
       reminderId,
       status: "DELIVERED",
     });
-    await recordWhatsAppEventForWebhook(db, status(waMessageId, "READ"), NOW);
+    await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "READ"), NOW);
     expect(await reminderOf(reminderId)).toEqual({ status: "READ", errorCode: null });
   });
 
   it("dans le désordre : READ puis DELIVERED reste READ", async () => {
     const { waMessageId, reminderId } = await createAppointment();
-    await recordWhatsAppEventForWebhook(db, status(waMessageId, "READ"), NOW);
-    expect(await recordWhatsAppEventForWebhook(db, status(waMessageId, "DELIVERED"), NOW)).toMatchObject({
+    await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "READ"), NOW);
+    expect(
+      await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "DELIVERED"), NOW),
+    ).toMatchObject({
       kind: "STATUS_UNCHANGED",
       status: "READ",
     });
@@ -321,37 +349,39 @@ describe("statuts de livraison (CA5)", () => {
   it("deux statuts du même message en même temps : le plus avancé l'emporte", async () => {
     const { waMessageId, reminderId } = await createAppointment();
     await Promise.all([
-      recordWhatsAppEventForWebhook(db, status(waMessageId, "READ"), NOW),
-      recordWhatsAppEventForWebhook(db, status(waMessageId, "DELIVERED"), NOW),
+      recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "READ"), NOW),
+      recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "DELIVERED"), NOW),
     ]);
     expect((await reminderOf(reminderId)).status).toBe("READ");
   });
 
   it("failed → FAILED avec le code de Meta", async () => {
     const { waMessageId, reminderId } = await createAppointment();
-    await recordWhatsAppEventForWebhook(db, status(waMessageId, "FAILED", [131049]), NOW);
+    await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "FAILED", [131049]), NOW);
     expect(await reminderOf(reminderId)).toEqual({ status: "FAILED", errorCode: "131049" });
     // Un statut en retard ne le fait pas revenir.
-    await recordWhatsAppEventForWebhook(db, status(waMessageId, "DELIVERED"), NOW);
+    await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "DELIVERED"), NOW);
     expect(await reminderOf(reminderId)).toEqual({ status: "FAILED", errorCode: "131049" });
   });
 
   it("failed sans code : errorCode UNKNOWN", async () => {
     const { waMessageId, reminderId } = await createAppointment();
-    await recordWhatsAppEventForWebhook(db, status(waMessageId, "FAILED"), NOW);
+    await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "FAILED"), NOW);
     expect(await reminderOf(reminderId)).toEqual({ status: "FAILED", errorCode: "UNKNOWN" });
   });
 
   it("statut d'un message qui n'est pas un rappel (code de connexion…) : noté seulement", async () => {
     const event = status(`wamid.AUTRE-${randomUUID()}`, "DELIVERED");
-    expect(await recordWhatsAppEventForWebhook(db, event, NOW)).toEqual({ kind: "UNKNOWN_MESSAGE" });
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, event, NOW)).toEqual({
+      kind: "UNKNOWN_MESSAGE",
+    });
     expect(await traces(event.eventId)).toEqual([{ kind: "STATUS" }]);
   });
 
   it("statut répété par Meta : DUPLICATE", async () => {
     const { waMessageId } = await createAppointment();
-    await recordWhatsAppEventForWebhook(db, status(waMessageId, "DELIVERED"), NOW);
-    expect(await recordWhatsAppEventForWebhook(db, status(waMessageId, "DELIVERED"), NOW)).toEqual({
+    await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "DELIVERED"), NOW);
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, status(waMessageId, "DELIVERED"), NOW)).toEqual({
       kind: "DUPLICATE",
     });
   });
@@ -360,12 +390,16 @@ describe("statuts de livraison (CA5)", () => {
 describe("message libre (CA6)", () => {
   it("seule la trace INBOUND_TEXT est gardée", async () => {
     const eventId = `wamid.LIBRE-${randomUUID()}`;
-    expect(await recordWhatsAppEventForWebhook(db, { kind: "INBOUND_TEXT", eventId }, NOW)).toEqual({
-      kind: "INBOUND_TEXT_RECORDED",
-    });
-    expect(await recordWhatsAppEventForWebhook(db, { kind: "INBOUND_TEXT", eventId }, NOW)).toEqual({
-      kind: "DUPLICATE",
-    });
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, { kind: "INBOUND_TEXT", eventId }, NOW)).toEqual(
+      {
+        kind: "INBOUND_TEXT_RECORDED",
+      },
+    );
+    expect(await recordWhatsAppEventForWebhook(db, HASH_KEY, { kind: "INBOUND_TEXT", eventId }, NOW)).toEqual(
+      {
+        kind: "DUPLICATE",
+      },
+    );
     expect(await traces(eventId)).toEqual([{ kind: "INBOUND_TEXT" }]);
   });
 });

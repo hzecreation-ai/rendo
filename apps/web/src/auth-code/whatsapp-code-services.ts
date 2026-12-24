@@ -73,7 +73,7 @@ export function createWhatsAppCodeServices(deps: WhatsAppCodeServiceDependencies
       });
       const sentAt = now();
       try {
-        await recordWhatsAppAuthCodeSent(deps.db, {
+        await recordWhatsAppAuthCodeSent(deps.db, deps.rateLimitHashKey, {
           phoneE164,
           messageId,
           occurredAt: sentAt,
@@ -85,9 +85,10 @@ export function createWhatsAppCodeServices(deps: WhatsAppCodeServiceDependencies
           error: error instanceof Error ? error.name : "inconnue",
         });
       }
-      // Ticket 027-f, CA1 : l'état de l'envoi, pour le webhook et l'écran (empreinte du numéro seulement).
+      // Ticket 027-f, CA1 : l'état de l'envoi, pour le webhook et l'écran (empreintes du numéro et de
+      // l'identifiant de Meta seulement, BUG-031).
       try {
-        const deliveryId = await recordAuthCodeMessage(deps.db, {
+        const deliveryId = await recordAuthCodeMessage(deps.db, deps.rateLimitHashKey, {
           waMessageId: messageId,
           phoneKey: authCodePhoneKey(deps.rateLimitHashKey, phoneE164),
           sentAt,

@@ -1,5 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { type DbClient, createDbClient, forClientAccount, forProfessional } from "@rdv/db";
+import {
+  type DbClient,
+  createDbClient,
+  forClientAccount,
+  forProfessional,
+  hashWhatsAppMessageId,
+} from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender, FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -191,7 +197,14 @@ describe("attachProvenPhone avec Better Auth (ticket 027-d, CA5 et CA6)", () => 
     });
     const message = whatsApp.lastMessageTo(phone);
     expect(message).toMatchObject({ templateName: "code_connexion", language: "fr" });
-    expect(await db.usageEvent.count({ where: { refId: message?.messageId, kind: "WA_AUTH" } })).toBe(1);
+    expect(
+      await db.usageEvent.count({
+        where: {
+          refId: hashWhatsAppMessageId("test-rate-limit-key", message?.messageId ?? ""),
+          kind: "WA_AUTH",
+        },
+      }),
+    ).toBe(1);
 
     const code = whatsAppCodeFrom(whatsApp, phone);
     expect(await attachProvenPhone({ step: "verify", phoneE164: phone, code, clientIp }, services)).toEqual({

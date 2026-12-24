@@ -3,7 +3,8 @@
 // Exception au cloisonnement (ticket 002, CA4), du même type que le webhook LiveKit : aucune session ici. La
 // signature de Meta (vérifiée par l'appelant avant toute lecture) vaut autorisation ; une réponse est reliée à
 // **son** rendez-vous par l'identifiant du message de rappel (`Reminder.waMessageId` = `context.id`). Rien du
-// client n'est lu ni gardé (ni numéro, ni texte d'un message libre).
+// client n'est lu ni gardé (ni numéro, ni texte d'un message libre) ; l'identifiant de Meta, qui contient un numéro en
+// base64, n'est noté que par son empreinte (BUG-031).
 import {
   type AuthCodeMessageStatus,
   nextAuthCodeMessageStatus,
@@ -17,12 +18,13 @@ import { MAX_REPLY_ATTEMPTS, writeClientReply } from "./client-appointment";
 import type { DbClient } from "./client";
 import type { Prisma } from "./generated/prisma/client";
 import { isUniqueViolationError } from "./errors";
+import { hashWhatsAppMessageId } from "./whatsapp-message-id";
 
 /** Événement WhatsApp déjà lu et dont la signature est vérifiée. */
 export type WhatsAppEventRecord =
   | {
       kind: "BUTTON_REPLY";
-      /** Identifiant de l'événement chez Meta (idempotence, `ProcessedWebhook`). */
+      /** Identifiant de l'événement chez Meta ; seule son empreinte est gardée (idempotence, `ProcessedWebhook`). */
       eventId: string;
       /** Identifiant du message de rappel auquel le client répond (`context.id`). */
       contextMessageId: string;
@@ -96,11 +98,12 @@ type StatusRecord = Extract<WhatsAppEventRecord, { kind: "STATUS" }>;
 /** Statut d'un code de connexion (ticket 027-f, CA2) ; `UNKNOWN_MESSAGE` s'il n'en est pas un non plus. */
 async function recordAuthCodeStatus(
   tx: Prisma.TransactionClient,
+  hashKey: string,
   record: StatusRecord,
 ): Promise<WhatsAppEventRecordOutcome> {
   const rows = await tx.$queryRaw<{ id: string; status: AuthCodeMessageStatus }[]>`
     SELECT "id", "status"::text AS "status" FROM "AuthCodeMessage"
-    WHERE "waMessageId" = ${record.messageId} FOR UPDATE`;
+    WHERE "waMessageId" = ${hashWhatsAppMessageId(hashKey, record.messageId)} FOR UPDATE`;
   const message = rows[0];
   if (!message) return { kind: "UNKNOWN_MESSAGE" };
   const next = nextAuthCodeMessageStatus(message.status, record.status);
@@ -127,9 +130,13 @@ async function recordAuthCodeStatus(
  * - Message libre (CA6) : la trace seule (`INBOUND_TEXT`).
  * - Statut d'un message qui n'est pas un rappel (ticket 027-f, CA2) : cherché parmi les codes de connexion
  *   (`AuthCodeMessage`), même règle (`nextAuthCodeMessageStatus`), ligne verrouillée de la même façon.
+ *
+ * `hashKey` (BUG-031) : clé des empreintes des identifiants de Meta, la même qu'à l'envoi des codes. L'événement et le
+ * code de connexion sont cherchés et notés par leur empreinte ; le rappel (`Reminder`), par l'identifiant reçu.
  */
 export async function recordWhatsAppEventForWebhook(
   db: DbClient,
+  hashKey: string,
   record: WhatsAppEventRecord,
   now: Date,
 ): Promise<WhatsAppEventRecordOutcome> {
@@ -137,7 +144,11 @@ export async function recordWhatsAppEventForWebhook(
     try {
       return await db.$transaction(async (tx): Promise<WhatsAppEventRecordOutcome> => {
         await tx.processedWebhook.create({
-          data: { provider: "WHATSAPP", externalId: record.eventId, kind: record.kind },
+          data: {
+            provider: "WHATSAPP",
+            externalId: hashWhatsAppMessageId(hashKey, record.eventId),
+            kind: record.kind,
+          },
         });
         if (record.kind === "INBOUND_TEXT") return { kind: "INBOUND_TEXT_RECORDED" };
 
@@ -146,7 +157,7 @@ export async function recordWhatsAppEventForWebhook(
             SELECT "id", "status"::text AS "status" FROM "Reminder"
             WHERE "waMessageId" = ${record.messageId} FOR UPDATE`;
           const reminder = rows[0];
-          if (!reminder) return recordAuthCodeStatus(tx, record);
+          if (!reminder) return recordAuthCodeStatus(tx, hashKey, record);
           const next = nextReminderStatusOnDelivery(reminder.status, record.status);
           if (!next) return { kind: "STATUS_UNCHANGED", reminderId: reminder.id, status: reminder.status };
           await tx.reminder.update({

@@ -70,3 +70,6 @@ export * from "./appointments/access-link-expiry";
 
 // Ticket 019 : écrans P7 « Vos clients » et P8 « Fiche d'un client » (nombres, ordre, recherche, pages, dates).
 export * from "./clients/client-list";
+
+// BUG-031 : durée de conservation des événements de webhook déjà traités.
+export * from "./webhooks/processed-webhook";
