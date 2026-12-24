@@ -58,13 +58,13 @@ L'appli du Play Store et celle de `release.yml` ne se remplacent pas l'une l'aut
 | *Sign-in details* | accès limité par une connexion : voir « Accès pour l'examen » |
 | *Target audience and content* | **18 and over** seulement : l'appli est l'outil d'un professionnel. Ne coche pas la restriction d'accès aux mineurs (*Restrict Minor Access*) : elle est facultative ici |
 | *Content ratings* | voir « Classification du contenu » |
-| *Data safety* | [`securite-des-donnees.md`](securite-des-donnees.md) |
+| *Data safety* | [`securite-des-donnees.md`](securite-des-donnees.md). **N'envoie pas le questionnaire** avant que les nouveaux textes de la page « Confidentialité » soient en ligne : E1 (LiveKit, 022-z CA8) et E2 (codes WhatsApp, 040-z CA9) |
 | *Financial features* | *My app doesn't provide any financial features* [A9] |
-| *Health apps* | proposition : *My app doesn't provide any health features* [A10], voir la remarque |
+| *Health apps* | *My app doesn't provide any health features* [A10] (confirmé par le PO le 2026-12-24), voir la remarque |
 | *Advertising ID* | **No** |
 | Actualités, administration publique (si demandé) | **No** |
 
-**Remarque sur la santé.** Google range la prise de rendez-vous **médicaux** et la téléconsultation dans les fonctions de santé [A10]. Rendo n'a aucune fonction propre à la santé, mais aucun métier n'est exclu. La réponse proposée est juste tant que la fiche et l'appli ne visent pas les soignants. À confirmer par le PO.
+**Remarque sur la santé.** Google range la prise de rendez-vous **médicaux** et la téléconsultation dans les fonctions de santé [A10]. Rendo n'a aucune fonction propre à la santé, mais aucun métier n'est exclu. La réponse est **confirmée par le PO le 2026-12-24**, tant que la fiche et l'appli ne visent pas les soignants. Elle est **à revoir avant de démarcher psychologues et thérapeutes**, ou si un texte ou un visuel parle de santé. Si Google juge autrement, déclare *Healthcare Services and Management*, sans contester.
 
 ### Classification du contenu [A11]
 E-mail pour l'organisme de classification (IARC) : à saisir par le porteur. Catégorie : la plus proche d'un outil professionnel (ni jeu, ni réseau social). L'aide ne publie pas les questions ; réponses à donner selon le sujet :

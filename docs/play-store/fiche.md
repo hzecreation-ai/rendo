@@ -15,7 +15,7 @@ Nombre de caractères, espaces et retours à la ligne compris.
 
 **Copier** : bouton de copie du cadre sur GitHub. En français, les espaces avant « : » et « ; » sont insécables (S-038) : elles ne se voient pas, et un éditeur de texte peut les remplacer. Coller directement du cadre à la console.
 
-**Avant de publier** (décision 5 du PO) : les rappels, les messages d'annulation et la visio doivent être ouverts dans la version à laquelle l'appli mène (021-z, 022-z). Sinon, la fiche attend.
+**Avant de publier** (décision 5 du PO) : les rappels, les messages d'annulation et la visio doivent être ouverts dans la version à laquelle l'appli mène (021-z, 022-z). La première PR du ticket 058 (ne plus garder le fuseau du client) doit aussi être en ligne, car la description dit « seulement ce qu'il faut ». Sinon, la fiche attend.
 
 ## Français (langue par défaut, `fr-FR`)
 ### Titre
@@ -107,7 +107,7 @@ Rendo: مواعيد زبائنكم
 | Champ | Valeur |
 |---|---|
 | Type | Application (*App*), gratuite (*Free*) |
-| Catégorie | *Business* (proposition du devops, à confirmer par le PO ; l'autre possibilité est *Productivity*, que Google illustre par « calendar ») |
+| Catégorie | *Business* (confirmée par le PO le 2026-12-24 ; elle peut changer plus tard) |
 | Étiquettes (*tags*, 5 au plus) | à choisir dans la liste de la console : seulement celles qui décrivent la prise de rendez-vous ou l'agenda |
 | Adresse e-mail de contact (obligatoire, **publique**) | à saisir par le porteur |
 | Téléphone de contact (facultatif, **public**) | laisser vide, ou à saisir par le porteur |

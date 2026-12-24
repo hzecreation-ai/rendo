@@ -42,7 +42,7 @@ Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud
 | *Device or other IDs* | adresse d'abonnement aux notifications, propre au navigateur ou à l'appli, et ses clés | Oui | Non | Non | **Non** : seulement si le professionnel active les notifications | F | `PushSubscription` |
 | *Photos and videos > Videos* | image de la caméra pendant la visio, jamais enregistrée | Oui | Non | **Oui** | **Non** : visio facultative, caméra coupable | F | `livekit-video-service.ts` (`roomRecord: false`) |
 | *Audio files > Voice or sound recordings* | son du micro pendant la visio, jamais enregistré | Oui | Non | **Oui** | **Non** : visio facultative | F | idem |
-| *App info and performance > Diagnostics* | mesures techniques de la visio (qualité de connexion, débit, participants, durée) gardées par LiveKit | Oui | **Oui** (décision de l'architecte du 2026-12-24) | Non | **Non** : seulement en visio | F, A, S (collecte et partage) | `livekit-client` ; contrat LiveKit [L1], [L2] |
+| *App info and performance > Diagnostics* | mesures techniques de la visio (qualité de connexion, débit, participants, durée) gardées par LiveKit | Oui | **Oui** (confirmé par l'architecte le 2026-12-24) | Non | **Non** : seulement en visio | F, A, S (collecte et partage) | `livekit-client` ; contrat LiveKit [L1], [L2] |
 
 ## 3. Données à ne pas déclarer, et pourquoi
 | Type (console) | Raison |
@@ -93,10 +93,10 @@ Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouvert
 | Empreintes contre les abus (IP, e-mail, numéro) | `purposes.7` donne le but, pas la donnée | Oui, jugé suffisant par le PO (recette du 037) |
 
 ### Écarts à régler avant l'envoi à Google
-- **E1, LiveKit.** La page dit que LiveKit reçoit « l'image et le son […] et sa durée ». Il reçoit aussi des mesures techniques de la visio (qualité de la connexion, durée), les utilise pour améliorer et protéger son propre service, et les garde 60 jours au plus par défaut ; jamais l'image ni le son. **Décidé le 2026-12-24 (architecte)** : réponse « partagée » confirmée ; le PO complète `privacy.section.recipients.livekit.data` (`fr` et `ar`), à livrer au plus tard avec le 022-z.
-- **E2, Meta.** La page ne cite pas les **codes de connexion** envoyés par WhatsApp. Prévu avec le compte client (027-x). **À vérifier pour le professionnel** : son numéro part chez Meta dès que `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé (040-z, CA4), même si le compte client est fermé.
+- **E1, LiveKit.** La page dit que LiveKit reçoit « l'image et le son […] et sa durée ». Il reçoit aussi des mesures techniques de la visio (qualité de la connexion, durée), les utilise pour améliorer et protéger son propre service, et les garde 60 jours au plus par défaut ; jamais l'image ni le son. **Décidé le 2026-12-24 (architecte)** : réponse « partagée » confirmée ; le nouveau texte de `privacy.section.recipients.livekit.data` (`fr` et `ar`) est fixé par le PO et livré par le **022-z (CA8)**.
+- **E2, Meta.** La page ne cite pas les **codes de connexion** envoyés par WhatsApp. Pour le client, prévu au 027-x. Pour le professionnel, dont le numéro part chez Meta dès que `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé, les textes sont fixés par le PO et livrés par le **040-z (CA9)**.
 - **E3, Resend.** La page ne parle que de l'adresse du professionnel ; celle du client part aussi quand le compte client est ouvert. Prévu au 027-x.
-- **E4, fuseau du client.** Enregistré à chaque réservation, mais aucun écran ni message ne s'en sert (décision 25). **Décidé le 2026-12-24 (architecte)** : il est retiré par le ticket 058. Jusqu'à sa mise en ligne, la réponse *Other info* ci-dessus reste juste.
+- **E4, fuseau du client.** Enregistré à chaque réservation, mais aucun écran ni message ne s'en sert (décision 25). **Décidé le 2026-12-24 (architecte)** : il est retiré par le **ticket 058**, dont la première PR doit être en ligne avant la publication de la fiche. Jusqu'à sa mise en ligne, la réponse *Other info* ci-dessus reste juste.
 - **E5, page `/suppression-compte`.** Elle dit au client de s'adresser au professionnel. Avec le compte client ouvert, elle doit aussi expliquer la suppression de ce compte. Prévu au 027-x.
 
 Si la version envoyée à Google n'a pas encore toutes les fonctions, garder ces réponses : elles déclarent plus, jamais moins.
