@@ -1934,6 +1934,23 @@ Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.t
 
 Non couvert : comportement réel chez Render (création du Blueprint, installation de pnpm, premier passage de la tâche) ; ticket 028.
 
+### 7.77 Captures et visuels de la fiche Play Store (ticket 026-b) — périmètre point 7 ; ADR 001, 007
+Commandes : `docs/play-store/visuels/LISEZMOI.md`, partie 0. Hors suite : la spec ne tourne qu'avec `CAPTURES_DIR`, et seulement lancée par sa commande, qui arrête l'horloge du site (`e2e/scripts/fixed-clock.cjs`). Le contrôle des images tourne dans `pnpm test`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T026b-01 | chaque image versionnée (CA1) | dimensions, PNG 8 bits par couleur, sans alpha (icône : 32 bits), poids admis, aucune métadonnée | `tests/play-store-visuals.test.ts` |
+| T026b-02 | image en trop ou manquante dans le dossier | échec | idem |
+| T026b-03 | icône | identique à celle de l'appli installée (023) | idem |
+| T026b-04 | six écrans, fr et ar (CA2, CA3) | thème « Argile », aucune adresse locale dans le texte affiché, caméra coupée | `captures-play-store.spec.ts` |
+| T026b-05 | deux lancements (CA4) | fichiers identiques | à la main, 24/12/2026 : 12 sur 12 |
+| T026b-06 | sans `CAPTURES_DIR` (CA5) | 2 tests sautés | à la main, 24/12/2026 |
+| T026b-07 | avec `CAPTURES_DIR`, sans la commande | refus « Horloge non arrêtée », aucune image écrite | à la main, 24/12/2026 |
+
+Contre-épreuve : l'icône copiée à la place d'une capture fait échouer T026b-01 sur ce fichier.
+
+Non couvert : ce que montrent les images (regardées une à une avant d'être versionnées).
+
 ### 7.80 Ponctuation après un mot latin en arabe (BUG-034), numéro d'un seul tenant sur C3 (BUG-035) — `principes.md` partie 5 ; tickets 015, 024, 037
 Commandes : `pnpm --filter @rdv/web test isolated-latin` ; e2e `ponctuation-arabe` et `reserver-sans-compte -g "BUG-035"` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-bug034` et `captures-bug035` avec `CAPTURES_DIR`.
 
