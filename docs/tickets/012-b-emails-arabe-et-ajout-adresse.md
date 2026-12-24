@@ -1,6 +1,6 @@
 # Ticket 012-b — E-mails lisibles en arabe et texte propre à l'ajout d'adresse
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 3 — Ta page de présentation et le professionnel prêt en deux minutes
 - **Ticket parent** : 012
@@ -27,11 +27,11 @@ Le vrai envoi porte une version HTML minimale, de droite à gauche en arabe ; le
 - `packages/i18n/src/messages/fr/email.json` et `ar/email.json`
 
 ## Critères d'acceptation
-- [ ] CA1 : tout e-mail envoyé porte sa langue ; HTML avec le bon `dir` et le bon `lang` ; texte simple toujours présent.
-- [ ] CA2 : le texte est échappé (`<`, `>`, `&`, guillemets) avant d'entrer dans le HTML.
-- [ ] CA3 : ajout d'adresse → sujet et corps `email.addEmailCode.*` ; connexion → `email.loginCode.*`, inchangé. Vérifié par le faux `EmailSender`, en `fr` et `ar`.
-- [ ] CA4 : le service d'ajout sert à la fois « Mes rendez-vous » du client (027-e) et « Votre profil » du professionnel entré par WhatsApp (040-b) : le nouveau texte vaut pour les deux, un test par appelant.
-- [ ] CA5 : les tests de bout en bout qui lisent le code dans le dossier du faux continuent de le trouver.
+- [x] CA1 : tout e-mail envoyé porte sa langue ; HTML avec le bon `dir` et le bon `lang` ; texte simple toujours présent.
+- [x] CA2 : le texte est échappé (`<`, `>`, `&`, guillemets) avant d'entrer dans le HTML.
+- [x] CA3 : ajout d'adresse → sujet et corps `email.addEmailCode.*` ; connexion → `email.loginCode.*`, inchangé. Vérifié par le faux `EmailSender`, en `fr` et `ar`.
+- [x] CA4 : le service d'ajout sert à la fois « Mes rendez-vous » du client (027-e) et « Votre profil » du professionnel entré par WhatsApp (040-b) : le nouveau texte vaut pour les deux, un test par appelant.
+- [x] CA5 : les tests de bout en bout qui lisent le code dans le dossier du faux continuent de le trouver.
 - [ ] CA6 : `pnpm check` et `pnpm test:e2e` verts.
 
 ## Tests attendus
@@ -50,7 +50,7 @@ Pas à l'écran. L'e-mail réel se verra au ticket 012, après l'ouverture du co
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre
 - [ ] Police agrandie (taille de texte maximale du système)
-- [ ] Petit écran (et grand écran / paysage si pertinent)
+- [x] Petit écran (et grand écran / paysage si pertinent)
 - [ ] Hors ligne / réseau lent
 - [ ] États vide, chargement, erreur
 - [x] Valeurs extrêmes (textes très longs, nombres très grands, zéro) : caractères spéciaux
@@ -79,13 +79,49 @@ Aucune.
 - 2026-12-24, architecte : ce ticket reprend la réserve de la recette PO du 027-e, jusque-là reportée au 027-z. L'arabe reste dans la relecture par une personne de langue maternelle (décision 55, faite au 027-z) ; elle ne bloque pas cette fusion.
 - 2026-12-24, PO : nom d'expéditeur « Rendo », sans ajout (« équipe », « ne pas répondre »), dans les deux langues : un seul réglage, et le nom reste en lettres latines hors des pages arabes (décision 29). Les textes `email.addEmailCode.*` du 19/12/2026 sont complets et conviennent aux deux usages du CA4 : « votre compte » vaut pour le client comme pour le professionnel. Rien à ajouter.
 
-## Réalisation (développeur, JJ/MM/AAAA)
+## Réalisation (développeur, 24/12/2026)
+Le vrai envoi porte `text` et `html` dans le sens de la langue ; l'ajout d'une adresse a son propre e-mail. Aucun envoi réel fait.
 
 ### Fichiers modifiés
+- `packages/integrations/src/email/email-html.ts` et `.test.ts` (nouveaux) : `buildEmailHtml`, échappement, `dir`, `lang`, `<br>`.
+- `packages/integrations/src/email/email-sender.ts` : `EmailMessage.locale`, obligatoire (type `Locale` de `@rdv/domain`).
+- `packages/integrations/src/email/resend-email-sender.ts` : champ `html` ajouté à la demande.
+- `apps/web/src/auth/login-code-email.ts` : `buildAddEmailCodeEmail`, à côté de `buildLoginCodeEmail` (signature inchangée).
+- `apps/web/src/auth/attach-proven-email-services.ts` : prend `buildAddEmailCodeEmail`.
+- `packages/i18n/src/messages/{fr,ar}/email.json` : `addEmailCode.subject` et `.body`.
+- Tests de ces modules, `server.test.ts`, trois fichiers `*.int.test.ts` de `apps/web/src/auth/` ; `docs/tests.md`, partie 7.69.
+
+`apps/web/src/auth/server.ts` et `login-services.ts` : vérifiés, aucun changement nécessaire.
 
 ### Comment tester
+- `pnpm --filter @rdv/integrations test src/email/` ; `pnpm --filter @rdv/web test src/auth/`
+
+Résultats du 24/12/2026 :
+- format, lint, types et build verts ;
+- `pnpm test` vert (unitaires et intégration) : racine 98, `domain` 580, `i18n` 219, `integrations` 223, `db` 335, `web` 1356, `jobs` 56. Deux tests d'intégration ajoutés ensuite (connexion, fr et ar) : `apps/web/src/auth/` relancé seul, 248 verts ;
+- e2e liés, 392 verts : `ajouter-adresse`, `compte-client-email`, `pro-connexion`, `connexion-whatsapp-pro`, `suivi-envoi-et-code-email`. **Suite e2e complète non lancée** : par la CI (CA6).
+
+Contre-épreuves (chacune fait échouer au moins un test, puis annulée) : arabe en `ltr` ; `<` non échappé ; champ `html` retiré ; texte de connexion remis à l'ajout d'adresse.
+
+### Rendu HTML pour la recette PO
+Code fictif 482915. Contenu réellement remis à `fetch` par `ResendEmailSender`.
+
+Ajout d'adresse, français, objet « Votre code pour ajouter cette adresse : 482915 » :
+```html
+<div dir="ltr" lang="fr">Bonjour,<br>Voici votre code pour ajouter cette adresse e-mail à votre compte Rendo : 482915<br>Il est valable 5 minutes.<br>Ne communiquez ce code à personne.<br>Si vous n&#39;avez rien demandé, ignorez ce message : cette adresse ne sera pas ajoutée.</div>
+```
+Ajout d'adresse, arabe, objet « رمز إضافة هذا البريد الإلكتروني: 482915 » :
+```html
+<div dir="rtl" lang="ar">مرحبًا،<br>هذا هو رمز إضافة هذا البريد الإلكتروني إلى حسابكم في Rendo: 482915<br>الرمز صالح لمدة 5 دقائق.<br>لا تشاركوا هذا الرمز مع أي شخص.<br>إذا لم تطلبوا أي شيء، تجاهلوا هذه الرسالة: لن يُضاف هذا البريد الإلكتروني.</div>
+```
+Captures faites dans Chromium à 360 px et 1280 px (connexion et ajout, fr et ar) et relues : rien ne déborde, arabe aligné à droite.
 
 ### Points d'attention pour la revue
+- **Espaces insécables** : le tableau de la fiche (comme celui du 027-e) porte des espaces ordinaires avant « : ». Suivi de la règle écrite du PO : `\u00A0` avant les trois « : » du français.
+- **Arabe à 360 px, ajout d'adresse** : la ligne se coupe entre « Rendo: » et le code, qui passe seul à la ligne suivante. Code entier et lisible ; texte non modifié.
+- **Apostrophe** échappée en `&#39;`, en plus des caractères du CA2.
+- **Fiche 027-z** : sa décision du 19/12 demande encore ce changement ; à mettre à jour par le PO.
+- **Non vérifié** : affichage dans de vraies messageries (ticket 012).
 
 ## Revue + QA (JJ/MM/AAAA)
 
