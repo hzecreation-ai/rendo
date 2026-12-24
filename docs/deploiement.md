@@ -35,6 +35,8 @@ pnpm --filter @rdv/domain test time-zone.test.ts   # sans « -- » : pnpm le tra
 # lancer le produit en local (DATABASE_URL lue dans .env.local à la racine)
 pnpm db:migrate
 pnpm dev                                          # http://localhost:3000
+# mesure de performance (locale, jamais en CI ; port 3190, base jetable ; docs/tests.md, 7.66)
+pnpm perf
 # build de livraison (web)
 pnpm build
 ```
@@ -199,6 +201,8 @@ Onglet **Environment** du service `rendo-recette`.
 | `RESEND_API_KEY` | **saisie par le porteur** (clé à droits « envoi seulement ») ; lue seulement avec `EMAIL_MODE=real` | ticket 012 |
 | `EMAIL_MODE` | réglage public, sans secret : `fake` (ou absente) = faux service d'e-mail, rien ne part ; `real` = vrai envoi par Resend, qui exige `RESEND_API_KEY` et `EMAIL_FROM` ; toute autre valeur est refusée (erreur à la création du service ; code au ticket 012-a, `createEmailSender`) | `real` en recette au ticket 012 ; absente avant |
 | `EMAIL_FROM` | expéditeur des e-mails, sans secret : `Nom <adresse@domaine>` ; exigée avec `EMAIL_MODE=real`. Sans domaine vérifié chez Resend, les e-mails ne partent que vers l'adresse du titulaire du compte | ticket 012 ; absente avant |
+| `DEMO_DATA` | réglage public écrit dans `render.yaml`, **recette seulement** : `allowed` (valeur exacte) = `db:seed` accepte de charger le jeu de démonstration chez Render ; sans elle, il refuse et la construction échoue. **Jamais en production** (le site refuse de démarrer) | ticket 028-a |
+| `SEARCH_INDEXING` | marqueur de **production**, public : `1` (valeur exacte) = référencement permis **et** gardes de production actives (paragraphe ci-dessous). À poser sur le site **et** sur la tâche planifiée. **Jamais en recette** | ticket 028 ; absente en recette |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **saisies par le porteur** | ticket 013 |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | **saisies par le porteur** (numéro de test de Meta en recette) | ticket 021-z |
 | `WHATSAPP_MODE` | réglage public, sans secret : `fake` (ou absente) = faux service WhatsApp, rien ne part ; `real` = vrai envoi par Meta, qui exige `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` ; toute autre valeur est refusée (erreur à la création du client ; code au ticket 021-a, `createWhatsAppClient`). Sur le **site**, `real` envoie aussi vraiment les **codes de connexion** WhatsApp (ticket 027-y), dès que `CLIENT_ACCOUNT_VISIBLE` ou `PRO_WHATSAPP_LOGIN_VISIBLE` vaut `true` ; les deux éteints, aucun code ne part | `real` en recette au ticket 021-z ; absente avant |
@@ -220,6 +224,12 @@ Onglet **Environment** du service `rendo-recette`.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
 
 Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses variables n'existe et le site utilise le « faux » de ce service. Pour en ajouter une le moment venu : *Environment* > **« + Add Environment Variable »**, coller le nom exact du tableau, coller la valeur, **« Save, rebuild, and deploy »**. Les valeurs ne s'écrivent jamais dans le dépôt, un ticket, un message ou un journal. (Render ne demande les variables marquées `sync: false` dans `render.yaml` qu'à la création du Blueprint ; celles ajoutées plus tard se saisissent donc toujours dans cet onglet.)
+
+### Garde de configuration de production (ticket 028-a)
+Avec `SEARCH_INDEXING=1`, le site refuse de se construire ou de démarrer, et la tâche planifiée de tourner (code de sortie 1), tant qu'un réglage obligatoire manque ou reste en faux. Le journal liste d'un coup les **noms** des réglages à corriger, jamais leurs valeurs ; chez Render, l'ancienne version reste en ligne.
+- **Site** : liste complète dans `apps/web/src/server/production-config.ts` (tableau de la fiche 028-a). `SITE_URL` et `BETTER_AUTH_URL` : `https://rendo.ma`, sans `www`. `BETTER_AUTH_SECRET` et `DATABASE_URL` ne sont exigées qu'au démarrage.
+- **Tâche planifiée** : `BETTER_AUTH_SECRET`, `WHATSAPP_MODE=real`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `VIDEO_VISIBLE=true` (`apps/jobs/src/job-environment.ts`).
+- **Ailleurs** (poste, CI, recette) : aucun refus ; un avertissement au journal quand un interrupteur est allumé alors que son service est en faux.
 
 ### Suppression de compte : page publique et engagements du porteur (ticket 036)
 - **Adresse à donner à Google Play** (fiche du Play Store, ticket 026, rubrique « Suppression des données ») : `https://<adresse du site>/suppression-compte` (en arabe : `/ar/suppression-compte`). Elle s'ouvre sans compte et explique comment supprimer son compte.
@@ -284,6 +294,34 @@ Durée : environ 10 minutes, sur l'ordinateur, puis 5 minutes sur le téléphone
 **Changer de clés** (clé privée montrée par erreur, par exemple collée dans un message) : préviens le chef de projet, puis refaire les étapes 1 à 3 en remplaçant les deux valeurs chez Render. Tous les appareils déjà abonnés cessent de recevoir (le service répond « abonnement inconnu », le site les retire) : chaque professionnel doit rouvrir *Réglages > Notifications* et réactiver.
 
 **Ce que le site garde** (conforme à la page « Confidentialité ») : pour chaque appareil activé, l'adresse fournie par le service de notification et ses deux clés de chiffrement ; 10 appareils au plus par compte ; retirés à la désactivation, à la déconnexion depuis cet appareil, quand le service répond que l'abonnement n'existe plus, et avec le compte. Le texte de chaque notification part chiffré ; le service ne peut pas le lire.
+
+### Modèles WhatsApp (ticket 021-y)
+Meta doit accepter chaque modèle avant qu'un message parte. Le dépôt en décrit quatre, en `fr` et `ar`, soit huit versions : `rappel_sur_place`, `rappel_visio`, `annulation_par_le_professionnel`, `code_connexion`. Source unique : `packages/i18n/src/whatsapp-templates.ts`, construit sur les clés `whatsapp.*`. À déposer en recette, puis de nouveau sur le compte de production.
+
+| Commande | Effet | Variables du terminal |
+|---|---|---|
+| `pnpm --filter @rdv/jobs wa:templates:print` | affiche le JSON des huit versions ; aucun réseau | aucune |
+| `pnpm --filter @rdv/jobs wa:hello` | demande un numéro, puis lui envoie `hello_world`, le modèle d'essai de Meta : vérifie le jeton et le numéro d'envoi | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` |
+| `pnpm --filter @rdv/jobs wa:templates:submit` | montre ce qui manque chez Meta, attend « oui », puis dépose | `WHATSAPP_TOKEN`, `WHATSAPP_WABA_ID` |
+| `pnpm --filter @rdv/jobs wa:templates:status` | nom, langue, état et motif de refus de chaque version | `WHATSAPP_TOKEN`, `WHATSAPP_WABA_ID` |
+
+Ces commandes se lancent à la main, jamais en CI, et n'ouvrent pas la base.
+
+**Avant `submit`** : le domaine `rendo.ma` est acheté (son adresse est écrite dans les modèles, la changer oblige à les redéposer) et l'arabe est relu par un locuteur natif (ticket 021-z).
+
+**Poser les variables** (PowerShell, à la racine du dépôt). Le jeton se colle à la demande : il ne s'affiche pas et ne reste pas dans l'historique. Ne jamais l'écrire dans la commande elle-même ni dans un fichier.
+```powershell
+$env:WHATSAPP_TOKEN = (New-Object PSCredential "x", (Read-Host "Jeton" -AsSecureString)).GetNetworkCredential().Password
+$env:WHATSAPP_WABA_ID = Read-Host "Identifiant du compte WhatsApp Business"
+$env:WHATSAPP_PHONE_NUMBER_ID = Read-Host "Identifiant du numéro d'envoi"
+```
+Elles disparaissent à la fermeture du terminal. Les commandes ne lisent pas `.env.local`.
+
+**En cas de problème**
+- **Échec au milieu d'un dépôt** : relancer `submit`, qui ne redépose pas ce qui est déjà chez Meta.
+- **« Son texte ou ses boutons diffèrent de ceux du dépôt »** : `submit` le signale sans rien changer. Corriger le modèle chez Meta, à l'identique de `print`.
+- **Modèle refusé** : `submit` ne le redépose pas non plus. Lire le motif avec `status`, puis le corriger ou le supprimer chez Meta. Un texte corrigé l'est aussi dans les clés `whatsapp.*`. Le nom d'un modèle **accepté** puis supprimé est bloqué 30 jours.
+- **`wa:hello` : destinataire hors de la liste autorisée** : avec le numéro de test, ajouter d'abord le téléphone aux destinataires chez Meta.
 
 ### Passer la recette en payant (juste avant l'étape 5)
 Ticket à ouvrir par le chef de projet ; le devops modifie `render.yaml`, le porteur valide la dépense :

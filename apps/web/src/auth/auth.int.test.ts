@@ -7,6 +7,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Auth, SESSION_EXPIRES_IN_S, createAuth } from "./auth";
 import { INITIAL_LOGIN_STATE, type LoginFormState, runLoginStep } from "./login-flow";
+import { buildLoginCodeEmail } from "./login-code-email";
 import { createLoginServices } from "./login-services";
 import { PRO_HOME_PATH, PRO_PROFILE_PATH } from "./paths";
 
@@ -62,6 +63,26 @@ async function signInWithCode(email: string, code: string) {
 }
 
 describe("connexion par code e-mail (Better Auth)", () => {
+  it.each(["fr", "ar"] as const)(
+    "012-b, CA3 : l'e-mail de connexion garde son texte, en %s",
+    async (locale) => {
+      const emailSender = new FakeEmailSender({ log: () => {} });
+      const loginServices = createLoginServices({
+        auth,
+        db,
+        emailSender,
+        locale,
+        requestHeaders: new Headers(),
+        rateLimitHashKey: "test-rate-limit-key",
+      });
+      const email = uniqueEmail();
+      const request = { intent: "send" as const, email, code: "", clientIp: randomUUID() };
+      await runLoginStep(INITIAL_LOGIN_STATE, request, loginServices);
+      const code = codeFrom(emailSender, email);
+      expect(emailSender.sentMessages).toEqual([buildLoginCodeEmail(locale, email, code)]);
+    },
+  );
+
   it("le code a 6 chiffres et n'est gardé en base que sous forme d'empreinte", async () => {
     const email = uniqueEmail();
     const code = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });

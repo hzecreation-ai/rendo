@@ -7,6 +7,7 @@ import {
   readWhatsAppCode,
   requestWhatsAppCode,
   waitForCodeStep,
+  waitForHydratedField,
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import {
@@ -17,7 +18,12 @@ import {
 } from "./helpers/database";
 import { readLoginCode, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeFont, messageLayout, narrowProblems } from "./support/message-layout";
-import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
+import {
+  blockingAxeViolations,
+  layoutProblems,
+  phoneFieldProblemsAtAllSizes,
+  singleThemeOf,
+} from "./support/page-checks";
 
 // Ticket 027-d : C6 par e-mail (un seul formulaire visible, bascule sans rechargement, `?moyen=email`), C7 d'un compte
 // sans numéro prouvé (une seule action), sous-écran « Ajouter votre numéro WhatsApp » (`attachProvenPhone`). Faux
@@ -357,6 +363,20 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
     await expect(page).toHaveURL(/\/mes-rendez-vous$/);
   });
 
+  test("040-y, revue + QA : sur « Ajouter votre numéro » (C7), aucun numéro n'est modifié à la sortie du champ", async ({
+    page,
+  }) => {
+    await signInByEmail(page);
+    await page.goto(ADD_PHONE_PATH);
+    const phone = page.getByLabel(TEXT.fr.phoneLabel);
+    await waitForHydratedField(phone);
+    for (const value of ["+33612345678", "+212612345678", "0612345678"]) {
+      await phone.fill(value);
+      await phone.blur();
+      await expect(phone).toHaveValue(value);
+    }
+  });
+
   test("numéro sans rendez-vous : message « aucun rendez-vous n'est encore lié »", async ({ page }) => {
     const phone = uniqueMobile();
     await signInByEmail(page);
@@ -442,6 +462,18 @@ test.describe("C7 sans numéro et ajout du numéro @client-account-on", () => {
   });
 
   for (const locale of ["fr", "ar"] as const) {
+    test(`BUG-033 : ${locale}, « Ajouter votre numéro » (C7), le numéro se lit en entier, police normale et à 200 %`, async ({
+      page,
+      baseURL,
+    }) => {
+      await signInByEmail(page);
+      if (locale === "ar") await useArabic(page, baseURL);
+      await page.goto(ADD_PHONE_PATH);
+      const field = page.locator("input[name=phone]");
+      await waitForHydratedField(field);
+      expect(await phoneFieldProblemsAtAllSizes(page, field, { hasPrefix: false })).toEqual([]);
+    });
+
     test(`${locale} : C7 sans numéro et sous-écran, 320 px à 200 % et axe`, async ({ page, baseURL }) => {
       await signInByEmail(page);
       if (locale === "ar") await useArabic(page, baseURL);

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { type DbClient, type Professional, createDbClient } from "@rdv/db";
+import { readFile } from "node:fs/promises";
+import { type DbClient, type Professional, createDbClient, hashWhatsAppMessageId } from "@rdv/db";
 import {
   createMigratedTestDatabase,
   createTestProfessional,
@@ -40,6 +41,8 @@ afterAll(async () => {
 
 // Clé fictive, sans valeur secrète.
 const APP_SECRET = "cle-secrete-de-test";
+/** Clé fictive des empreintes des identifiants de Meta (BUG-031). */
+const HASH_KEY = "cle-de-test-des-empreintes";
 const NOW = new Date("2027-03-01T10:00:00Z");
 /** Numéro fictif du client, tel que Meta l'écrit (sans « + ») : il ne doit jamais apparaître au journal. */
 const CLIENT_DIGITS = "212600000981";
@@ -108,6 +111,7 @@ function deps(overrides: Partial<WhatsAppWebhookDependencies> = {}): WhatsAppWeb
   return {
     db,
     appSecret: APP_SECRET,
+    hashKey: HASH_KEY,
     now: () => NOW,
     log: (...args) => void logs.push(args),
     onClientReply: (notice) => void notices.push(notice),
@@ -175,7 +179,9 @@ describe("webhook WhatsApp (ticket 021-d)", () => {
     // Corps modifié après signature.
     expect(await deliver(`${body} `, {}, signWhatsAppWebhookBody(body, APP_SECRET))).toEqual({ status: 401 });
     expect(await statusOf(appointment.id)).toBe("BOOKED");
-    expect(await db.processedWebhook.count({ where: { externalId: message.id } })).toBe(0);
+    expect(
+      await db.processedWebhook.count({ where: { externalId: hashWhatsAppMessageId(HASH_KEY, message.id) } }),
+    ).toBe(0);
     expect(logs.map(([, , details]) => details)).toEqual([
       { reason: "BAD_SIGNATURE" },
       { reason: "BAD_SIGNATURE" },
@@ -249,11 +255,42 @@ describe("webhook WhatsApp (ticket 021-d)", () => {
       ],
     });
     expect(await deliver(body)).toEqual({ status: 200, outcomes: [{ kind: "INBOUND_TEXT_RECORDED" }] });
-    const rows = await db.processedWebhook.findMany({ where: { externalId: id } });
+    const rows = await db.processedWebhook.findMany({
+      where: { externalId: hashWhatsAppMessageId(HASH_KEY, id) },
+    });
     expect(rows).toHaveLength(1);
     expect(JSON.stringify(rows)).not.toContain("retard");
     expect(JSON.stringify(rows)).not.toContain(CLIENT_DIGITS);
   });
+
+  // BUG-031, CA1 : l'identifiant d'un message de Meta contient un numéro en base64 (« wamid.HBgLMTY1… » donne
+  // « 16503879439 »). Exemples officiels de Meta, livrés tels quels.
+  it.each(["status-sent", "button-reply", "text-message"])(
+    "BUG-031 : exemple de Meta « %s » noté sans l'identifiant d'origine ni sa partie en base64",
+    async (name) => {
+      const body = await readFile(
+        new URL(`../../../../../packages/integrations/src/whatsapp/fixtures/${name}.json`, import.meta.url),
+        "utf8",
+      );
+      const { value } = JSON.parse(body).entry[0].changes[0];
+      const messageId: string = (value.statuses ?? value.messages)[0].id;
+      const base64Part = messageId.replace(/^wamid\./, "");
+      expect(Buffer.from(base64Part, "base64").toString("latin1")).toContain("16503879439");
+
+      const before = new Set((await db.processedWebhook.findMany()).map((row) => row.id));
+      const first = await deliver(body);
+      expect(first.status).toBe(200);
+      expect("outcomes" in first ? first.outcomes : []).toHaveLength(1);
+
+      const added = (await db.processedWebhook.findMany()).filter((row) => !before.has(row.id));
+      expect(added).toHaveLength(1);
+      const written = JSON.stringify(added);
+      expect(written).not.toContain(messageId);
+      expect(written).not.toContain(base64Part);
+      // Meta renvoie le même événement : toujours reconnu (CA3).
+      expect(await deliver(body)).toEqual({ status: 200, outcomes: [{ kind: "DUPLICATE" }] });
+    },
+  );
 
   it("statuts dans le désordre dans une même requête : READ reste READ ; failed → FAILED avec le code (CA5)", async () => {
     resetObservers();

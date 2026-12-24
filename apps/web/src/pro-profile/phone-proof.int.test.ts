@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { type DbClient, createDbClient, findProAccountByUserId } from "@rdv/db";
+import { type DbClient, createDbClient, findProAccountByUserId, hashWhatsAppMessageId } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender, FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -142,7 +142,7 @@ describe("P2 : preuve du numéro (ticket 040-a, CA2, CA3, CA8)", () => {
     expect(message).toMatchObject({ templateName: "code_connexion", language: "fr" });
     expect(
       await db.usageEvent.findMany({
-        where: { refId: message?.messageId },
+        where: { refId: hashWhatsAppMessageId("test-rate-limit-key", message?.messageId ?? "") },
         select: { kind: true, professionalId: true },
       }),
     ).toEqual([{ kind: "WA_AUTH", professionalId: professional.id }]);

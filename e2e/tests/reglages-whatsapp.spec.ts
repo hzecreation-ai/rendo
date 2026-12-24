@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { readWhatsAppCode, whatsAppMessagesTo } from "./helpers/client-login";
 import {
   type ProfessionalTheme,
@@ -11,6 +11,7 @@ import {
 import { fillCodesCap } from "./helpers/codes-cap";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeFont, messageLayout, narrowProblems, normalProblems } from "./support/message-layout";
+import { enlargeText, phoneFieldProblemsAtAllSizes } from "./support/page-checks";
 
 // Ticket 040-c : sous-écran « Connexion par WhatsApp » des Réglages (maquette p9-connexion-whatsapp.md, décision 54) :
 // numéro actuel en entier, « Changer de numéro » avec un code reçu sur le nouveau numéro, retour à P9 avec le message
@@ -76,6 +77,9 @@ function grouped(e164: string): string {
   const n = e164.slice(4);
   return `+212 ${n.slice(0, 1)} ${n.slice(1, 3)} ${n.slice(3, 5)} ${n.slice(5, 7)} ${n.slice(7)}`;
 }
+
+/** Numéro par paires sans le « +212 », affiché devant le champ (ticket 040-y). */
+const groupedNational = (e164: string) => grouped(e164).slice("+212 ".length);
 
 /** Saisie à la marocaine (« 06… »). */
 const typed = (e164: string) => `0${e164.slice(4)}`;
@@ -145,6 +149,54 @@ async function openChange(page: Page, locale: Locale) {
   await expect(ui.newPhone(page, locale)).toBeFocused();
 }
 
+/**
+ * Lignes de texte de cet élément qu'on ne peut pas lire en faisant défiler la page (ticket 040-y) : sorties de
+ * l'écran ou recouvertes, par exemple par la barre du bas. `center` : chaque ligne est amenée au milieu de l'écran ;
+ * `end` : la page est à sa fin, et seule la dernière ligne compte (on ne peut pas défiler plus loin).
+ */
+async function hiddenTextLines(target: Locator, position: "center" | "end" = "center"): Promise<string[]> {
+  return target.evaluate((root, position) => {
+    const lines: { node: Text; index: number }[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+      if (!node.data.trim() || !node.parentElement?.checkVisibility()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rects = [...range.getClientRects()];
+      rects.forEach((rect, index) => {
+        if (rect.width > 1 && rect.height > 1) lines.push({ node: node!, index });
+      });
+    }
+    if (lines.length === 0) return ["aucun texte"];
+    const rectOf = ({ node, index }: { node: Text; index: number }) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getClientRects()[index]!;
+    };
+    const hidden: string[] = [];
+    for (const line of position === "end" ? lines.slice(-1) : lines) {
+      const before = rectOf(line);
+      window.scrollTo({
+        top:
+          position === "end"
+            ? document.documentElement.scrollHeight
+            : window.scrollY + before.top + before.height / 2 - window.innerHeight / 2,
+        behavior: "instant",
+      });
+      const rect = rectOf(line);
+      const isInside = rect.top >= 0 && rect.bottom <= window.innerHeight;
+      const isUncovered = [rect.left + 1, rect.left + rect.width / 2, rect.right - 1].every((x) =>
+        [rect.top + 1, rect.bottom - 1].every((y) => {
+          const hit = document.elementFromPoint(x, y);
+          return hit !== null && (root.contains(hit) || hit.contains(root));
+        }),
+      );
+      if (!isInside || !isUncovered) hidden.push(line.node.data.trim());
+    }
+    return hidden;
+  }, position);
+}
+
 test.describe("interrupteur éteint (ticket 040-c, CA1)", () => {
   test("ni ligne dans P9, ni « Changer » dans P11 ; l'adresse du sous-écran est introuvable", async ({
     page,
@@ -209,6 +261,10 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
       // Nouveau numéro : code reçu sur **lui**, puis « Continuer ».
       const newPhone = uniqueMobile();
       await ui.newPhone(page, locale).fill(typed(newPhone));
+      // Ticket 040-y, CA1 : par paires à la sortie du champ ; c'est ce numéro groupé qui part au serveur.
+      await ui.newPhone(page, locale).blur();
+      await expect(ui.newPhone(page, locale)).toHaveValue(groupedNational(newPhone));
+      expect(await blockingAxeViolations(page)).toEqual([]);
       await ui.send(page, locale).click();
       await expect(page.getByRole("heading", { level: 2, name: t.codeTitle })).toBeFocused();
       await expect(page.locator("main")).toContainText(grouped(newPhone));
@@ -251,6 +307,120 @@ test.describe("Connexion par WhatsApp @pro-whatsapp-on", () => {
     await expect(page.getByText(TEXT.fr.notMoroccanMobile)).toBeVisible();
     expect(storedPhone(email)).toBe(phone);
   });
+
+  test("040-y : numéro collé regroupé, saisie incomplète ou refusée laissée telle quelle", async ({
+    page,
+  }) => {
+    await openAs(page, { path: WHATSAPP_PATH });
+    await openChange(page, "fr");
+    const field = ui.newPhone(page, "fr");
+    for (const [value, shown] of [
+      ["+212 0612-345678", "6 12 34 56 78"],
+      ["  06 12 34 56 78 ", "6 12 34 56 78"],
+      ["6 12 34 56 78", "6 12 34 56 78"],
+      ["06 12 34", "06 12 34"],
+      ["05 22 12 34 56", "05 22 12 34 56"],
+      ["+33 612345678", "+33 612345678"],
+    ] as const) {
+      await field.fill(value);
+      await field.blur();
+      await expect(field, value).toHaveValue(shown);
+    }
+  });
+
+  test("040-y, revue + QA : coller au clavier, corriger au milieu (le curseur ne saute pas), envoyer par Entrée", async ({
+    page,
+    browserName,
+  }) => {
+    await openAs(page, { path: WHATSAPP_PATH });
+    await openChange(page, "fr");
+    const field = ui.newPhone(page, "fr");
+
+    // Collage : rien ne bouge tant que le champ a le focus, le numéro se regroupe à la sortie.
+    if (browserName === "chromium") {
+      // Vrai collage : chaque Chromium des tests a son propre presse-papiers.
+      await field.fill("+212 0612-345678");
+      await field.press("ControlOrMeta+a");
+      await field.press("ControlOrMeta+x");
+      await expect(field).toHaveValue("");
+      await field.press("ControlOrMeta+v");
+    } else {
+      // WebKit se sert du presse-papiers du poste, commun à tous les tests en cours (BUG-033) : même suite
+      // d'événements sans lui, « coller » puis, si la page ne l'a pas annulé, la saisie du texte d'un coup.
+      const isAccepted = await field.evaluate((input, text) => {
+        const data = new DataTransfer();
+        data.setData("text/plain", text);
+        return input.dispatchEvent(
+          new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+        );
+      }, "+212 0612-345678");
+      if (isAccepted) await page.keyboard.insertText("+212 0612-345678");
+    }
+    await expect(field).toHaveValue("+212 0612-345678");
+    await field.press("Tab");
+    await expect(field).toHaveValue("6 12 34 56 78");
+
+    // Un chiffre ajouté au milieu : ni la valeur ni le curseur ne sont repris en cours de frappe.
+    const newPhone = uniqueMobile();
+    const national = groupedNational(newPhone);
+    await field.fill(national.slice(0, 3) + national.slice(4));
+    await field.evaluate((input: HTMLInputElement) => input.setSelectionRange(3, 3));
+    await page.keyboard.type(national.charAt(3));
+    await expect(field).toHaveValue(national);
+    expect(await field.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(4);
+
+    // Entrée sans quitter le champ, numéro tapé d'un trait : le code part au bon numéro.
+    await field.fill(typed(newPhone));
+    await field.press("Enter");
+    await expect(page.getByRole("heading", { level: 2, name: TEXT.fr.codeTitle })).toBeFocused();
+    await readWhatsAppCode(newPhone);
+  });
+
+  // Ticket 040-y, CA2 : la ligne de P9 et la carte de P11 se lisent en entier en faisant défiler, sans rester sous la
+  // barre du bas (onglets de P9, « Enregistrer » de P11) ; 360 px : la barre d'onglets est affichée et fixée.
+  for (const locale of ["fr", "ar"] as const) {
+    for (const [width, isLarge] of [
+      [320, true],
+      [320, false],
+      [360, true],
+      [360, false],
+    ] as const) {
+      test(`040-y : ${locale}, ${width} px, police ${isLarge ? "à 200 %" : "normale"} : ligne de P9 et carte de P11 lisibles en entier`, async ({
+        page,
+        baseURL,
+      }) => {
+        await page.setViewportSize({ width, height: 640 });
+        const { phone } = await openAs(page, { locale, baseURL });
+        if (isLarge) await enlargeText(page);
+        const row = ui.row(page, locale);
+        await expect(row).toContainText(grouped(phone));
+        expect(await hiddenTextLines(row)).toEqual([]);
+        expect(await hiddenTextLines(page.locator("main li").last(), "end")).toEqual([]);
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+
+        await page.goto(ACCOUNT_PATH);
+        const card = page.locator("section[aria-labelledby=pro-account-login-title]");
+        await expect(card).toContainText(grouped(phone));
+        if (isLarge) await enlargeText(page);
+        expect(await hiddenTextLines(card)).toEqual([]);
+        // Bas de la page : le dernier texte de l'écran n'est pas recouvert non plus.
+        expect(await hiddenTextLines(page.locator("main > div").last(), "end")).toEqual([]);
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+
+  for (const locale of ["fr", "ar"] as const) {
+    test(`BUG-033 : ${locale}, le nouveau numéro se lit en entier, police normale et à 200 %`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAs(page, { locale, baseURL, theme: "INK", path: WHATSAPP_PATH });
+      await openChange(page, locale);
+      const field = ui.newPhone(page, locale);
+      expect(await phoneFieldProblemsAtAllSizes(page, field, { hasPrefix: true })).toEqual([]);
+    });
+  }
 
   test("P11 : « Changer » mène au sous-écran, sans « Pas encore vérifié »", async ({ page }) => {
     await openAs(page, { path: ACCOUNT_PATH });

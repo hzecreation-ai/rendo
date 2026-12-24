@@ -6,7 +6,6 @@ import {
   PROFESSION_MAX_LENGTH,
   checkDisplayName,
   checkProfession,
-  groupMoroccanMobileInput,
   initialsOf,
   isProfileCounterShown,
   normalizeProfileText,
@@ -20,8 +19,9 @@ import type { AddEmailError } from "../../../../../client-account/add-email-stat
 import { useIsBarSticky, useIsOnline } from "../../../../../components/browser-state";
 import { sentText, useSendFailureSafeAction } from "../../../../../components/send-failure";
 import { Button, buttonClassName } from "../../../../../components/ui/button";
-import { AlertIcon, EyeOffIcon, SuccessIcon } from "../../../../../components/ui/icons";
+import { EyeOffIcon, SuccessIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
+import { PhoneField } from "../../../../../components/ui/phone-field";
 import { TextField } from "../../../../../components/ui/text-field";
 import { WrappingTextField } from "../../../../../components/ui/wrapping-text-field";
 import { fillCounter } from "../../../../../pro-profile/counter-template";
@@ -322,8 +322,6 @@ export function ProfileForm({
     ...(returnField ? { [returnField.name]: returnField.value } : {}),
   };
 
-  const phoneErrorId = errors.phone ? `${FIELD_IDS.phone}-error` : undefined;
-  const phoneHintId = `${FIELD_IDS.phone}-hint`;
   const previewName = normalizeProfileText(displayName);
   const previewProfession = normalizeProfileText(profession);
   // Même règle que la page du client et l'aperçu du lien (S-039, BUG-006).
@@ -483,7 +481,13 @@ export function ProfileForm({
                     id={FIELD_IDS.email}
                     name="email"
                     label={labels.emailProof.emailLabel}
-                    hint={labels.emailProof.emailHint}
+                    // Même icône que l'aide du numéro (ticket 040-y, CA3) : les clients ne voient pas l'adresse.
+                    hint={
+                      <span className="flex items-start gap-1.5">
+                        <EyeOffIcon className="mt-[0.1em] size-[1.15em]" />
+                        <span>{labels.emailProof.emailHint}</span>
+                      </span>
+                    }
                     type="email"
                     autoComplete="email"
                     inputMode="email"
@@ -527,61 +531,27 @@ export function ProfileForm({
                   <p className="text-small text-text-muted">{labels.phoneProof.proven}</p>
                 </div>
               ) : (
-                <div className="flex flex-col gap-1.5 border-t border-border pt-5">
-                  <label htmlFor={FIELD_IDS.phone} className="font-semibold">
-                    {labels.phoneLabel}
-                  </label>
-                  {/* Toujours de gauche à droite, même en arabe : « +212 » à gauche, puis le numéro. */}
-                  <div
-                    dir="ltr"
-                    className={[
-                      "flex min-h-13 items-stretch rounded-control bg-surface",
-                      "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
-                      errors.phone ? "border-2 border-danger" : "border-[1.5px] border-border-input",
-                    ].join(" ")}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="flex shrink-0 items-center border-e border-border ps-3.5 pe-2.5 font-semibold text-text-muted tabular-nums"
-                    >
-                      +212
-                    </span>
-                    <input
-                      key={`phone-${responseCount}`}
-                      ref={phoneRef}
-                      id={FIELD_IDS.phone}
-                      name="phone"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel-national"
-                      dir="ltr"
-                      maxLength={PHONE_INPUT_MAX_LENGTH}
-                      defaultValue={state.values.phone}
-                      onBlur={(event) => {
-                        // Écrit directement dans le champ (non piloté).
-                        const input = event.currentTarget;
-                        const grouped = groupMoroccanMobileInput(input.value);
-                        if (grouped !== input.value) input.value = grouped;
-                      }}
-                      readOnly={isPending}
-                      aria-invalid={errors.phone ? true : undefined}
-                      aria-describedby={[phoneErrorId, phoneHintId].filter(Boolean).join(" ")}
-                      className="min-w-0 flex-1 rounded-e-control bg-transparent px-3.5 py-2 text-start tracking-[0.02em] text-text tabular-nums focus-visible:outline-none"
-                    />
-                  </div>
-                  {errors.phone ? (
-                    <p
-                      id={phoneErrorId}
-                      className="flex items-start gap-1.5 text-message font-semibold text-danger"
-                    >
-                      <AlertIcon className="mt-[0.15em]" />
-                      <span>{labels.errors[errors.phone]}</span>
-                    </p>
-                  ) : null}
-                  <p id={phoneHintId} className="flex items-start gap-1.5 text-small text-text-muted">
-                    <EyeOffIcon className="mt-[0.1em] size-[1.15em]" />
-                    <span>{labels.phoneHint}</span>
-                  </p>
+                <div className="border-t border-border pt-5">
+                  <PhoneField
+                    key={`phone-${responseCount}`}
+                    ref={phoneRef}
+                    id={FIELD_IDS.phone}
+                    name="phone"
+                    label={labels.phoneLabel}
+                    hint={
+                      <span className="flex items-start gap-1.5">
+                        <EyeOffIcon className="mt-[0.1em] size-[1.15em]" />
+                        <span>{labels.phoneHint}</span>
+                      </span>
+                    }
+                    error={errors.phone ? labels.errors[errors.phone] : undefined}
+                    prefix="+212"
+                    autoComplete="tel-national"
+                    maxLength={PHONE_INPUT_MAX_LENGTH}
+                    defaultValue={state.values.phone}
+                    readOnly={isPending}
+                    inputClassName="tracking-[0.02em]"
+                  />
                 </div>
               )}
             </div>

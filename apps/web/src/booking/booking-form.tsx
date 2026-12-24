@@ -11,6 +11,7 @@ import { useIsBarSticky, useIsHydrated, useIsOnline } from "../components/browse
 import { sentText, useSendFailureSafeAction } from "../components/send-failure";
 import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
+import { PhoneField } from "../components/ui/phone-field";
 import { TextField } from "../components/ui/text-field";
 import { bookingDraftKey } from "./booking-paths";
 // Types seulement : `booking-flow.ts` est la logique du serveur.
@@ -242,7 +243,7 @@ export function BookingForm({
           enterKeyHint="next"
           readOnly={isPending}
         />
-        <TextField
+        <PhoneField
           id={FIELD_IDS.phone}
           name="phone"
           label={labels.phoneLabel}
@@ -251,14 +252,10 @@ export function BookingForm({
           key={`phone-${responseCount}`}
           ref={phoneRef}
           defaultValue={state.values.phone}
-          type="tel"
-          inputMode="tel"
           autoComplete="tel"
           enterKeyHint="send"
-          textDirection="ltr"
           maxLength={PHONE_INPUT_MAX_LENGTH}
           readOnly={isPending}
-          inputClassName="tabular-nums"
         />
         <div className="text-small text-text-muted">{notice}</div>
       </div>

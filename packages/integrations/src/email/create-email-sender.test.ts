@@ -27,7 +27,7 @@ describe("choix du service d'e-mail (EMAIL_MODE)", () => {
       from: FROM,
       fake: { log: (line) => lines.push(line) },
     });
-    await sender.send({ to: "nadia@example.com", subject: "Objet", text: "Corps" });
+    await sender.send({ to: "nadia@example.com", locale: "fr", subject: "Objet", text: "Corps" });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(lines).toHaveLength(1);
   });

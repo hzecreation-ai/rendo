@@ -31,6 +31,7 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.
 - **Tests e2e indépendants de l'heure de lancement** (BUG-023, BUG-030) : pas de date figée au chargement du fichier qu'on combine ensuite avec un « aujourd'hui » recalculé (figer un instant absolu, ou tout recalculer à chaque test) ; un rendez-vous « dans n minutes » peut tomber le lendemain (ouvrir l'agenda par `?date=` du rendez-vous) ou ouvrir « la veille » (début avant 00 h 15) ; pour une phrase qui ne doit pas dire « la veille », placer le rendez-vous loin de minuit (après-demain à midi). Vérification : décaler `Date` de Node par un module préchargé (`NODE_OPTIONS=--require …`) pour le lanceur et les serveurs (remplacer `Date` par une fonction qui recopie `now`, `UTC`, `parse` et le prototype : une sous-classe fait échouer le chargement de `next.config.ts`), et `page.clock.install({ time: Date.now() })` dans la page ; l'horloge de PostgreSQL (`now()`, `createdAt`) n'est pas décalée, donc les tests « Nouveau » ne valent rien dans ce mode.
 - **Saisie juste après un changement d'écran qui déplace le focus** (BUG-024) : `fill` de Playwright donne le focus au champ, puis frappe le texte dans l'élément qui a le focus **à ce moment-là**. Si un effet de l'écran (`useEffect`) déplace le focus entre les deux (titre du second temps des formulaires de code `WhatsAppCodeFormView` / `EmailCodeFormView`), le texte est perdu sans erreur. Avant de saisir, attendre que le focus soit posé (`waitForCodeStep` de `helpers/client-login.ts`, ou `await expect(titre).toBeFocused()`), jamais un `waitForTimeout`. Vaut aussi pour P2, dont le second temps pose le focus sur son titre à son arrivée (`isTitleFocusedOnMount`, BUG-025). Les écrans qui posent le focus sur le champ lui-même (P1 par e-mail, `LoginForm`) ne sont pas concernés. Boutons « Continuer » / « متابعة » cherchés avec `exact: true` (« Continuer avec Google »).
 - **Police à 200 % puis mesure** (BUG-027) : passer par `enlargeText(page)` de `e2e/tests/support/page-checks.ts`, jamais par un `addStyleTag` suivi aussitôt d'une mesure. La barre du bas des écrans qui utilisent `useIsBarSticky` cesse d'être fixée un rendu après le changement de taille du texte (notification de son `ResizeObserver`) ; mesurer avant, c'est parfois mesurer la barre encore fixée, posée sur le contenu. `enlargeText` attend ce tour de notification.
+- **Copier-coller** (BUG-033) : WebKit sur Windows se sert du presse-papiers du poste, commun à tous les tests en cours (vérifié : un texte coupé dans un navigateur se colle dans un autre) ; chaque Chromium des tests a le sien. Pas de vrai Ctrl+C / Ctrl+V dans WebKit : événement `paste` puis `page.keyboard.insertText` (voir « coller au clavier », `reglages-whatsapp.spec.ts`).
 
 ### 1.3 Commandes
 **Prérequis d'environnement (OBLIGATOIRE)** : Node **24.24.0**, pnpm **10.22.0**, Docker 28 démarré (base PostgreSQL 18 locale : `docker compose up -d db`), navigateurs de Playwright installés (`pnpm exec playwright install chromium webkit`, depuis `e2e/`). Aucune variable à poser pour les tests : la base de test est `rdv_test` du conteneur local (remplaçable par `TEST_DATABASE_URL`). Commandes vérifiées au ticket 001 (2026-12-14). Depuis le ticket 002, les tests de `@rdv/db` créent à chaque lancement leur propre base jetable `rdv_test_run_…` sur ce serveur, y rejouent toutes les migrations, puis la suppriment (le compte doit avoir le droit `CREATEDB`) ; plusieurs worktrees peuvent donc tester en même temps.
@@ -261,7 +262,7 @@ Fichier : `tests/render-blueprint.test.ts` (lancé par `pnpm test`, lecture du t
 
 | Id | Vérifié | Attendu | Test |
 |---|---|---|---|
-| R-01 | valeurs écrites en clair | seulement `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED` ; aucune autre ligne `value:` (forme sur une ligne comprise, ajout QA 005) | `n'écrit en clair que des réglages publics` |
+| R-01 | valeurs écrites en clair | seulement `PORT`, `COREPACK_ENABLE_DOWNLOAD_PROMPT`, `NEXT_TELEMETRY_DISABLED`, `DEMO_DATA` (`allowed`, ticket 028-a) ; aucune autre ligne `value:` (forme sur une ligne comprise, ajout QA 005) | `n'écrit en clair que des réglages publics` |
 | R-02 | offre et région | `plan: free` et `region: frankfurt`, exactement deux fois (site et base) ; une base sans `plan` serait payante (`0.1c-256mb`) | `reste sur l'offre gratuite…` |
 | R-03 | branche, santé | `branch: develop`, `healthCheckPath: /api/health` | `publie la branche develop…` |
 | R-04 | commande de build | installer, migrer, démonstration, construire, dans cet ordre | `applique les migrations avant de construire…` |
@@ -1581,6 +1582,131 @@ Fichiers : `packages/integrations/src/email/{resend-email-sender,create-email-se
 | T012a-08 | serveurs des e2e, quoi que dise `.env.local` | `EMAIL_MODE: "fake"` dans l'environnement commun, repris par chaque serveur | garde `tests/e2e-fake-email.test.ts` (contre-épreuve) |
 
 Non couvert : envoi réel, réponses réelles de Resend (dont le texte du 403), arrivée de l'e-mail (ticket 012).
+
+### 7.64 Modèles WhatsApp déposés chez Meta (ticket 021-y)
+Sans base ni réseau, `fetch` toujours simulé. Commande : `pnpm --filter @rdv/jobs test whatsapp-templates`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T021y-01 | modèle rempli avec ses exemples, fr et ar | identique au message construit par l'appli, étoiles du gras à part ; règles de Meta respectées | `packages/i18n/src/whatsapp-templates.test.ts` |
+| T021y-02 | rappels et annulation réellement envoyés | mêmes variables et même position du bouton que le modèle | `apps/jobs/src/whatsapp-templates-sent-variables.test.ts` |
+| T021y-03 | code de connexion réellement envoyé | code en première position, bouton d'index 0, nom et langue du modèle | `apps/web/src/auth-code/whatsapp-code-template.test.ts` |
+| T021y-04 | `submit` sans « oui », modèle déjà présent, contenu différent | rien n'est déposé ; jamais redéposé ; signalé | `apps/jobs/src/whatsapp-templates-command.test.ts` |
+| T021y-05 | jeton, identifiants, numéro dans les sorties et les erreurs | absents ou masqués | idem, et `packages/integrations/src/whatsapp/message-templates-api.test.ts` |
+
+Non couvert : tout ce qui dépend de Meta (acceptation, aperçu, forme exacte des réponses) : 021-z et 027-z.
+
+### 7.65 Gardes de configuration de production et du jeu de démonstration (ticket 028-a) — architecture 5.4, 9, 12.2
+Commandes sans base : `pnpm --filter @rdv/web test production-config` ; `pnpm --filter @rdv/jobs test job-environment`. Avec la base (préparation commune du paquet) : `pnpm --filter @rdv/db test seed.test.ts`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T028a-01 | marqueur posé, chaque réglage du tableau absent, vide ou mal réglé (CA1) | refus qui nomme ce réglage ; sans aucun réglage, tout est listé d'un coup | `production-config.test.ts` |
+| T028a-02 | valeurs repérables « VALEUR- » (CA2) | aucune dans l'erreur ni dans les avertissements | `production-config.test.ts`, `job-environment.test.ts` (contre-épreuve QA) |
+| T028a-03 | `SITE_URL` en `www`, même identique à `BETTER_AUTH_URL` | refus : seule `https://rendo.ma` est admise | `production-config.test.ts` (QA) |
+| T028a-04 | `BETTER_AUTH_SECRET`, `DATABASE_URL` (CA3) | exigés au démarrage, pas à la construction | `production-config.test.ts` + `next build` / `next start` à la main |
+| T028a-05 | tâche planifiée (CA4) | refus avant tout travail, code 1 ; `daily-purge` seule non concernée | `job-environment.test.ts` + `run-job.mjs` à la main |
+| T028a-06 | sans marqueur ; réglages de la recette (CA5) | ni refus ni avertissement | `production-config.test.ts` + `pnpm build` à la main |
+| T028a-07 | `db:seed` avec `RENDER=true` (CA6) | refus sans `DEMO_DATA=allowed`, avant la création du client de base | `seed.test.ts` (contre-épreuve QA) |
+
+Non couvert : comportement réel chez Render (ordre entre synchronisation et déploiement).
+
+### 7.70 Connexion WhatsApp du professionnel : retouches (ticket 040-y)
+Commandes : e2e `reglages-whatsapp connexion-whatsapp-pro preuve-du-numero` (troisième serveur `@pro-whatsapp-on`, après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-040y` avec `CAPTURES_DIR`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T040y-01 | sortie du champ, « +212 » fixe (CA1) | P1, P2 et « Connexion par WhatsApp » : « 0612345678 » ou « +212 0612-345678 » → « 6 12 34 56 78 », et le code part bien à ce numéro ; incomplet, fixe ou étranger : inchangé | e2e fr/ar, 4 projets (rouge avant le code sur P1 et P9) |
+| T040y-02 | C6, sans « +212 » fixe (CA1) | « +33612345678 », « +212612345678 », « 0612345678 » : inchangés | e2e |
+| T040y-03 | P9 et P11 au-dessus de la barre du bas (CA2) | 320 et 360 px, police normale et 200 %, fr et ar : chaque ligne de texte de la ligne « Connexion par WhatsApp » et de la carte « Pour vous connecter » se voit en entier en défilant ; dernier texte de la page découvert à la fin | e2e, `hiddenTextLines` (contre-épreuve : barres forcées en `position: fixed` → 8 échecs sur 8) |
+| T040y-04 | P2, aide de l'adresse (CA3) | icône `aria-hidden`, description accessible du champ = `proProfile.emailHint` seul ; axe | e2e fr/ar |
+| T040y-05 | C7, « Ajouter votre numéro » (CA1, revue + QA) | mêmes valeurs qu'en T040y-02 : inchangées ; scripts attendus par `waitForHydratedField`, sinon rien n'est prouvé | e2e `compte-client-email` |
+| T040y-06 | collage au clavier, chiffre ajouté au milieu, Entrée (revue + QA) | rien ne bouge pendant la frappe, curseur en place, regroupé à la sortie ; par Entrée, le code part au bon numéro | e2e `reglages-whatsapp` |
+
+Contre-épreuve (revue + QA) : regroupement pendant la frappe et dans la branche sans préfixe → T040y-02, 05 et 06 échouent (12 sur 12).
+
+Non couvert : appareil réel, TalkBack et VoiceOver.
+
+### 7.69 E-mails lisibles en arabe, texte propre à l'ajout d'adresse (ticket 012-b) — périmètre points 1 et 7 ; décision 34 ; architecture 8.3
+Commandes : `pnpm --filter @rdv/integrations test src/email/` ; `pnpm --filter @rdv/web test src/auth/`. `fetch` simulé ou faux service d'e-mail : aucun envoi réel.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| T012b-01 | version HTML (CA1) | `dir="ltr" lang="fr"` ou `dir="rtl" lang="ar"`, retours à la ligne en `<br>`, rien d'autre que le texte | `email-html.test.ts` (contre-épreuve) |
+| T012b-02 | échappement (CA2) | `&`, `<`, `>`, guillemets et apostrophe, une seule fois | même fichier (contre-épreuve) |
+| T012b-03 | demande à Resend (CA1) | `text` inchangé et `html`, en fr et en ar | `resend-email-sender.test.ts` (contre-épreuve) |
+| T012b-04 | textes des deux e-mails (CA3) | objet et corps exacts du PO, langue portée par le message | `login-code-email.test.ts` |
+| T012b-05 | connexion, fr et ar (CA3) | `email.loginCode.*` | `auth.int.test.ts` |
+| T012b-06 | ajout depuis « Mes rendez-vous », fr et ar (CA4) | `email.addEmailCode.*` | `attach-proven-email.int.test.ts` (contre-épreuve) |
+| T012b-07 | ajout depuis « Votre profil », fr et ar (CA4) | `email.addEmailCode.*` | `pro-whatsapp-login.int.test.ts` (contre-épreuve) |
+| T012b-08 | code lu dans le dossier du faux (CA5) | les parcours par code e-mail aboutissent | e2e `ajouter-adresse`, `compte-client-email`, `pro-connexion`, `connexion-whatsapp-pro`, `suivi-envoi-et-code-email` |
+
+Non couvert : affichage dans de vraies messageries (ticket 012).
+
+### 7.66 Mesure de performance locale `pnpm perf` (ticket 029-c) — architecture, partie 11 ; ADR 007, complément 2
+**Usage** : base PostgreSQL démarrée et Chromium de Playwright installé, comme pour `pnpm test:e2e`, puis `pnpm perf` (environ 3 minutes). La commande construit le site, crée une base jetable avec le jeu de démonstration, démarre le site sur le port 3190, fait trois passages de Lighthouse par page (médiane gardée), affiche le tableau, puis arrête et supprime ce qu'elle a lancé ou créé. Code de sortie : 0 budget tenu, 1 budget dépassé, 2 mesure impossible. Réglages : `PERF_PORT` (autre port), `PERF_SKIP_BUILD=1` (reprend le dernier `pnpm build`). Jamais en CI.
+
+**Méthode** : Lighthouse 13.9.1, réglages « mobile » écrits dans `scripts/perf.mjs` (écran 412 × 823, 150 ms d'aller-retour, 1,6 Mbit/s, processeur ÷ 4), méthode `simulate` : la page est chargée sans frein, puis Lighthouse calcule ses temps sur ce réseau. JavaScript et polices : corps transférés, compressés, sans en-têtes. Navigateur neuf à chaque passage, en français.
+
+**Premier relevé, 2026-12-24 à 13 h 13** (poste Windows, d'autres agents compilaient en même temps : indice de puissance de Lighthouse de 1239 à 2615, contre 4090 au plus haut dans la journée) :
+
+| Page | JavaScript (budget) | Polices (100 Ko) | LCP médian (2 500 ms) | Passages (ms) | Budget |
+|---|---|---|---|---|---|
+| `/` | 134,8 Ko (150) | 17,7 Ko | 930 ms | 952, 930, 908 | tenu |
+| `/ar` | 134,8 Ko (150) | 67,1 Ko | 914 ms | 918, 914, 914 | tenu |
+| `/demo-salma` (thème A) | 153,3 Ko (180) | 32,9 Ko | 686 ms | 686, 607, 732 | tenu |
+| `/demo-karim` (thème B) | 153,3 Ko (180) | 30,7 Ko | 716 ms | 608, 732, 716 | tenu |
+| `/demo-yasmine` (thème C) | 153,3 Ko (180) | 39,3 Ko | 621 ms | 621, 611, 755 | tenu |
+
+Ordre de grandeur du ticket 033 retrouvé : 134,4 Ko de JavaScript, polices 17,7 et 67,1 Ko, LCP de 924 et 972 ms. Un passage de `/demo-karim` a affiché l'avertissement « Clearing the browser cache timed out » (sans effet : le profil du navigateur est neuf).
+
+**Recoupement avec un frein réellement appliqué** (méthode `devtools` de Lighthouse, 562 ms par requête, bien plus sévère ; essai du même jour, hors de la commande) : `/` 2 393 ms, `/ar` 2 620 ms, `/demo-salma` 2 045 ms, `/demo-karim` 2 112 ms, `/demo-yasmine` 1 867 ms. `/ar` relancée seule : 2 130 ms (2 059, 2 240, 2 130). Avec cette méthode, la marge de la page de présentation est donc mince et le résultat dépend de la charge du poste ; le budget se juge avec `simulate`, la méthode par défaut de Lighthouse (décision de l'architecte du 2026-12-24 ; `devtools` reste indicative, juge final : le vrai téléphone, au 029).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TP029c-01 | relevé réel enregistré (`tests/fixtures/perf-demo-karim.json`) | scripts et polices comptés sans en-têtes ; budget de C1 tenu | `tests/perf-budget.test.ts` |
+| TP029c-02 | relevé sans LCP ou sans JavaScript | erreur, jamais compté pour zéro | idem |
+| TP029c-03 | médiane | valeur du milieu, chaque grandeur à part ; un seul mauvais passage ne fait pas échouer | idem |
+| TP029c-04 | budget | valeurs de l'architecture ; égal = tenu ; chaque dépassement nommé | idem |
+| TP029c-05 | budget JavaScript abaissé exprès à 100 Ko | « DÉPASSÉ : JavaScript », code de sortie 1 | à la main, 2026-12-24 |
+| TP029c-06 | port 3190 déjà pris ; navigateur qui ne démarre pas | message clair, code 2 ; base jetable supprimée, port libéré | à la main, 2026-12-24 |
+| TP029c-07 | nettoyage : ordre, retrait ou ajout d'une étape pendant le nettoyage, étape en échec | tout est défait, une seule fois | `tests/perf-cleanup.test.ts` |
+| TP029c-08 | migrations en échec à la création de la base jetable | base supprimée, erreur d'origine rendue | `packages/db/src/testing.int.test.ts` |
+| TP029c-09 | signal d'arrêt pendant la préparation ou pendant un passage | code 2, base supprimée, port libéré | à la main (signal simulé dans le processus), 2026-12-24 |
+
+Non couvert : vrai téléphone et vrai réseau (ticket 029) ; HTTPS (le site local est en `http` : la négociation TLS n'est pas comptée, un vrai chargement est donc plus lent) ; C1 en arabe ; Ctrl+C au clavier (signal simulé seulement) ; arrêt forcé du processus, qui laisse la base `rdv_test_run_…` ; Linux et macOS.
+
+### 7.67 Identifiant WhatsApp gardé par son empreinte, purge des événements de webhook (BUG-031) — vie privée ; tickets 021-d, 027-f, 037 ; solution de l'architecte du 2026-12-24 (fiche BUG-031)
+L'identifiant d'un message de Meta (`wamid.…`) contient un numéro en base64. Un contrôle « rien trouvé » fait avec l'identifiant en clair passe toujours : chercher par `hashWhatsAppMessageId`. Commandes : `pnpm --filter @rdv/db test whatsapp auth-code-message processed-webhook client-account` ; `pnpm --filter @rdv/web test whatsapp` ; `pnpm --filter @rdv/jobs test daily-purge` ; e2e `numero-sans-whatsapp suivi-envoi-et-code-email etat-des-rappels`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| TB031-01 | empreinte | même entrée et même clé → même empreinte ; autre clé, autre identifiant ou autre statut → autre empreinte ; différente d'un HMAC fait avec la clé nue | `whatsapp-message-id.test.ts` |
+| TB031-02 | exemples de Meta livrés tels quels : statut, bouton, message libre (CA1) | aucune colonne de `ProcessedWebhook` ne contient l'identifiant ni sa partie en base64 ; renvoi → `DUPLICATE` | `whatsapp-webhook-handler.int.test.ts` (rouge avant la correction : 3 échecs) |
+| TB031-03 | code envoyé (CA2) | ni `AuthCodeMessage` ni `UsageEvent` ne contient l'identifiant ; un `UsageEvent` sous l'empreinte | `whatsapp-code.int.test.ts` (contre-épreuves : `refId` en clair → 3 échecs ; `waMessageId` en clair → 5 échecs) |
+| TB031-04 | idempotence (CA3) | même événement deux fois, même en même temps → un seul effet ; deux statuts du même message → deux événements | `whatsapp-webhook.int.test.ts`, `auth-code-message.int.test.ts` |
+| TB031-05 | statut d'un code, réponses et statuts des rappels (CA4) | inchangés ; clé différente entre l'envoi et le webhook → `UNKNOWN_MESSAGE` | intégration + e2e |
+| TB031-07 | clé lue par la route | empreinte faite avec `rateLimitHashKey`, comme à l'envoi des codes ; clé absente en production → 500, rien d'écrit, ni identifiant ni détail au journal | `api/webhooks/whatsapp/route.test.ts` (contre-épreuve : autre clé → 2 échecs) |
+| TB031-06 | purge (CA5) | 14 jours pile effacé, 14 jours moins 1 ms et 13 jours gardés, WhatsApp et LiveKit ; journal du nombre seulement | `processed-webhook.int.test.ts` (contre-épreuve : 13 jours → 2 échecs), `daily-purge.test.ts` |
+
+Non couvert : vrai message de Meta (021-z).
+
+### 7.71 Numéro de téléphone lisible en entier dans son champ, police à 200 % (BUG-033)
+Commandes : e2e `connexion-whatsapp-pro preuve-du-numero reglages-whatsapp reserver-sans-compte compte-client-connexion compte-client-email -g "BUG-033"` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-bug033` avec `CAPTURES_DIR`.
+
+Mesure commune : `phoneFieldProblemsAtAllSizes` (`support/page-checks.ts`). La largeur du texte est mesurée dans un `span` temporaire et comparée à la largeur utile du champ, jamais par `scrollWidth`. Chaque test passe par 1280, 360 et 320 px avec la police normale, puis 360 et 320 px à 200 %, pendant la saisie et après la sortie du champ.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B033-01 | P1, P2, P9 à 200 % (CA1, CA2) | « 06 12 34 56 78 » puis « 6 12 34 56 78 » en entier, texte de 32 px ; « +212 » au-dessus, même cadre, sans trait, aligné avec le premier chiffre | e2e fr/ar, 4 projets ; P2 en « Argile » et « Nuit et safran » (rouge avant correction) |
+| B033-02 | C2, C6, C7 à 200 % (CA3) | « +212 6 12 34 56 78 » et « +33 6 12 34 56 78 » en entier, texte de 22 à 32 px, valeur inchangée | e2e fr/ar, 4 projets ; C2 en « Argile » et « Nuit et safran » (rouge avant correction) |
+| B033-03 | les six écrans, police normale (CA4) | « +212 » sur la ligne avec son trait, marges de 14 px, champ de 52 px, texte de 16 px | mêmes tests (déjà vrai avant correction) |
+| B033-04 | mise en page à 200 % (CA5, CA6) | ni chevauchement ni défilement horizontal, ligne de saisie d'au moins 48 px, axe | mêmes tests, `layoutProblems`, `blockingAxeViolations` |
+| B033-05 | P1, champ vide en erreur, 320 px à 200 % (CA5, CA6) | bord d'erreur et contour de focus sur le cadre entier, aucun sur le champ ; description : l'erreur puis l'aide | e2e |
+
+Contre-épreuve (revue + QA) : conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe → 13 échecs sur 13 (B033-01, 02 et T040y-06, Chromium et WebKit).
+
+Non couvert : appareil réel, zoom du texte de Chrome Android, TalkBack et VoiceOver ; numéro de plus de 12 chiffres avec l'indicatif (peut encore défiler, limite acceptée par le designer).
 
 ### 7.68 Proposition de compte client après la réservation (ticket 027-x) — précision « compte client facultatif » ; ADR 005, 007 ; architecture 7.1, 9.3 ; maquette `c3-proposition-compte.md`
 Commandes : `pnpm --filter @rdv/web test booking privacy merci google` ; `pnpm --filter @rdv/db test booking` ; `pnpm test:e2e proposition-compte-client` (quatre serveurs : les quatre combinaisons des deux interrupteurs).

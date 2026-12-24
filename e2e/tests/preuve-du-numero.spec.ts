@@ -1,11 +1,18 @@
+import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { readWhatsAppCode, waitForCodeStep, whatsAppMessagesTo } from "./helpers/client-login";
+import {
+  readWhatsAppCode,
+  waitForCodeStep,
+  waitForHydratedField,
+  whatsAppMessagesTo,
+} from "./helpers/client-login";
 import { fillCodesCap } from "./helpers/codes-cap";
 import { createProfessionalProfile, readJson, runSql, uniqueMobile } from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeFont, messageLayout, narrowProblems, normalProblems } from "./support/message-layout";
+import { phoneFieldProblemsAtAllSizes } from "./support/page-checks";
 
 // Ticket 040-a : le numéro du professionnel est prouvé par un code WhatsApp sur P2 (interrupteur
 // `PRO_WHATSAPP_LOGIN_VISIBLE` allumé : troisième serveur, tests `@pro-whatsapp-on` ; plafond général atteint :
@@ -81,7 +88,17 @@ test.describe("P2, preuve du numéro @pro-whatsapp-on", () => {
 
       const phone = uniqueMobile();
       // Valeur extrême : collé avec « +212 » et le 0, espaces et tirets.
-      await fillFirstStep(page, locale, `+212 0${phone.slice(4, 6)}-${phone.slice(6)}`);
+      const phoneField = page.getByLabel(texts.phone);
+      await expect(async () => {
+        await phoneField.fill(`+212 0${phone.slice(4, 6)}-${phone.slice(6)}`);
+        await phoneField.blur();
+        // Par paires à la sortie du champ ; repris tant que les scripts de la page rechargée ne sont pas prêts.
+        await expect(phoneField).toHaveValue(typed(phone).slice(1), { timeout: 500 });
+      }).toPass({ timeout: 15_000 });
+      expect(await blockingAxeViolations(page)).toEqual([]);
+      // Ticket 040-y : c'est ce numéro groupé qui part au serveur.
+      await page.getByLabel(texts.name, { exact: true }).fill("Nadia Tazi");
+      await page.getByRole("button", { name: texts.continue }).click();
 
       const title = page.getByRole("heading", { level: 1, name: texts.codeTitle });
       await expect(title).toBeFocused();
@@ -113,6 +130,25 @@ test.describe("P2, preuve du numéro @pro-whatsapp-on", () => {
       ).toBe(phone);
       expect(errors).toEqual([]);
     });
+  }
+
+  // BUG-033 : « Nuit et safran » paraît avoir les chiffres les plus larges.
+  for (const locale of ["fr", "ar"] as const) {
+    for (const theme of ["CLAY", "NIGHT_SAFFRON"] as const) {
+      test(`BUG-033 : ${locale}, ${theme}, le numéro se lit en entier, police normale et à 200 %`, async ({
+        page,
+        baseURL,
+      }) => {
+        const email = await signIn(page);
+        createProfessionalProfile(email, theme, `e2e-${randomUUID()}`, null);
+        await useLocale(page, locale, baseURL);
+        await page.goto("/pro/profil");
+        const field = page.getByLabel(TEXTS[locale].phone);
+        await waitForHydratedField(field);
+        expect(await phoneFieldProblemsAtAllSizes(page, field, { hasPrefix: true })).toEqual([]);
+        await expect(field).toHaveAccessibleDescription(TEXTS[locale].hint);
+      });
+    }
   }
 
   test("numéro prouvé par un autre compte : message sous le champ, aucun code envoyé", async ({ page }) => {

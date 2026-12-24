@@ -13,7 +13,7 @@ import {
 } from "react";
 import { Button } from "../components/ui/button";
 import { Message } from "../components/ui/message";
-import { FieldFrame, TextField, describedByFor } from "../components/ui/text-field";
+import { PhoneField } from "../components/ui/phone-field";
 import { CodeField } from "./code-field";
 import { startDeliveryPolling } from "./delivery-polling";
 import {
@@ -177,7 +177,9 @@ export interface WhatsAppCodeFormViewProps {
   isTitleFocusedOnMount?: boolean;
   /**
    * Indicatif affiché devant le champ du numéro, hors du champ, fixe et caché au lecteur d'écran (« +212 » de P2,
-   * repris par « Changer de numéro » de P9, ticket 040-c). Sans lui, le champ simple (C6, C7).
+   * repris par « Changer de numéro » de P9, ticket 040-c, et par P1). Avec lui, un mobile marocain complet se regroupe
+   * par paires à la sortie du champ (ticket 040-y). Sans lui, le champ simple (C6, C7), jamais modifié : le numéro
+   * peut être étranger.
    */
   phonePrefix?: string;
 }
@@ -303,64 +305,20 @@ export function WhatsAppCodeFormView({
           {hasLead ? null : phoneStepHeading}
           {hasLead ? null : offlineMessage}
           {boxError ? <Message variant="error">{labels.errors[boxError]}</Message> : null}
-          {phonePrefix ? (
-            <FieldFrame id={ids.phone} label={labels.phoneLabel} hint={labels.phoneHint} error={fieldError}>
-              {/* Comme P2 : toujours de gauche à droite, même en arabe ; le contour de focus entoure tout le bloc. */}
-              <div
-                dir="ltr"
-                className={[
-                  "flex min-h-13 items-stretch rounded-control bg-surface",
-                  "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
-                  fieldError ? "border-2 border-danger" : "border-[1.5px] border-border-input",
-                ].join(" ")}
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex shrink-0 items-center border-e border-border ps-3.5 pe-2.5 font-semibold text-text-muted tabular-nums"
-                >
-                  {phonePrefix}
-                </span>
-                <input
-                  key={`phone-${responseCount}`}
-                  ref={phoneRef}
-                  id={ids.phone}
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  enterKeyHint="send"
-                  dir="ltr"
-                  maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
-                  defaultValue={state.phone}
-                  aria-invalid={fieldError ? true : undefined}
-                  aria-describedby={describedByFor({
-                    id: ids.phone,
-                    hint: labels.phoneHint,
-                    error: fieldError,
-                  })}
-                  className="min-w-0 flex-1 rounded-e-control bg-transparent px-3.5 py-2 text-start text-text tabular-nums focus-visible:outline-none"
-                />
-              </div>
-            </FieldFrame>
-          ) : (
-            <TextField
-              key={`phone-${responseCount}`}
-              ref={phoneRef}
-              id={ids.phone}
-              name="phone"
-              label={labels.phoneLabel}
-              hint={labels.phoneHint}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              enterKeyHint="send"
-              textDirection="ltr"
-              maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
-              defaultValue={state.phone}
-              error={fieldError}
-              inputClassName="tabular-nums"
-            />
-          )}
+          <PhoneField
+            key={`phone-${responseCount}`}
+            ref={phoneRef}
+            id={ids.phone}
+            name="phone"
+            label={labels.phoneLabel}
+            hint={labels.phoneHint}
+            error={fieldError}
+            prefix={phonePrefix}
+            autoComplete={phonePrefix ? "tel-national" : "tel"}
+            enterKeyHint="send"
+            maxLength={CLIENT_PHONE_INPUT_MAX_LENGTH}
+            defaultValue={state.phone}
+          />
           <Button
             ref={primaryRef}
             type="submit"

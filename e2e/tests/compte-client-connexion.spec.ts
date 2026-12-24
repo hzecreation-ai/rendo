@@ -6,10 +6,16 @@ import {
   requestWhatsAppCode,
   signInAsClient,
   waitForCodeStep,
+  waitForHydratedField,
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import { useOwnClientIp } from "./helpers/pro-login";
-import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
+import {
+  blockingAxeViolations,
+  layoutProblems,
+  phoneFieldProblemsAtAllSizes,
+  singleThemeOf,
+} from "./support/page-checks";
 
 // Ticket 027-a : écran C6, connexion et création du compte client par un code reçu sur WhatsApp (faux WhatsApp,
 // aucun envoi réel). Le compte client est caché par défaut (`CLIENT_ACCOUNT_VISIBLE`) : les parcours tournent sur le
@@ -249,6 +255,17 @@ test.describe("écran C6 @client-account-on", () => {
       );
       await expect(page.locator("#c6-code")).toBeVisible();
       expect(await blockingAxeViolations(page)).toEqual([]);
+    });
+
+    test(`BUG-033 : ${locale}, le numéro se lit en entier, police normale et à 200 %`, async ({
+      page,
+      baseURL,
+    }) => {
+      if (locale === "ar") await useArabic(page, baseURL);
+      await page.goto(CLIENT_LOGIN_PATH);
+      const field = page.locator("#c6-phone");
+      await waitForHydratedField(field);
+      expect(await phoneFieldProblemsAtAllSizes(page, field, { hasPrefix: false })).toEqual([]);
     });
 
     test(`${locale} : 320 px et police à 200 %, rien de coupé, aux deux temps`, async ({ page, baseURL }) => {

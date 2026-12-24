@@ -60,6 +60,10 @@ services:
       # Pas d'envoi de statistiques d'usage de Next.js à Vercel.
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
+      # Autorise le chargement du jeu de démonstration (`db:seed` de `buildCommand`) sur ce service de recette
+      # (ticket 028-a). Jamais en production.
+      - key: DEMO_DATA
+        value: allowed
       # Adresse interne de la base (réseau privé de Render, région Francfort), fournie par Render.
       - key: DATABASE_URL
         fromDatabase:

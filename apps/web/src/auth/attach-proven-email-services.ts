@@ -4,7 +4,7 @@ import type { EmailSender } from "@rdv/integrations";
 import { isAPIError } from "better-auth/api";
 import type { AttachProvenEmailServices, ChangeEmailResult } from "./attach-proven-email";
 import { type Auth, issueEmailChangeCode } from "./auth";
-import { buildLoginCodeEmail } from "./login-code-email";
+import { buildAddEmailCodeEmail } from "./login-code-email";
 import { consumeRateLimit } from "../server/rate-limit";
 
 export interface AttachProvenEmailServiceDependencies {
@@ -56,7 +56,7 @@ export function createAttachProvenEmailServices(
 
     issueCode: (email) => issueEmailChangeCode(deps.auth, email, deps.requestHeaders),
 
-    sendCodeEmail: (email, code) => deps.emailSender.send(buildLoginCodeEmail(deps.locale, email, code)),
+    sendCodeEmail: (email, code) => deps.emailSender.send(buildAddEmailCodeEmail(deps.locale, email, code)),
 
     async changeEmail(email, code) {
       try {
