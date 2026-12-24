@@ -1,6 +1,6 @@
 # Ticket 029-c — Mesure de performance reproductible
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote
 - **Ticket parent** : 029
