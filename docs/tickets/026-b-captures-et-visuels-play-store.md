@@ -97,7 +97,40 @@ Commandes dans `docs/play-store/visuels/LISEZMOI.md`, partie 0 ; cas dans `docs/
 - **« Mars 2027 »** est lisible sur l'écran 2 ; la date se change en un seul endroit.
 - Non vérifié : `pnpm check` complet et suite e2e (CI) ; relecture de l'arabe par un locuteur natif.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert.** Images conformes, reproductibles et contrôlées ; aucun effet sur le produit ni sur les autres tests. Le CA7 reste ouvert (validation des captures par le porteur). Aucune image modifiée par la QA.
+
+### Tests
+- En local : `format:check`, `lint`, `typecheck` verts ; tests racine 180 sur 180, dont 16 pour les visuels ; spec des captures 2 sur 2 (`E2E_PORT=3211`).
+- Suite complète : en CI (PR #142). À la rédaction, `check`, `integration`, `build` et `e2e build du site` verts, parties e2e en attente : **à relire avant la fusion**.
+
+### Critères d'acceptation
+- CA1 : ✅ tailles, format et poids conformes au tableau du mode d'emploi. Les pages de Google n'ont pas été relues par la QA.
+- CA2, CA3 : ✅ quatorze images regardées une à une : noms fictifs, ni numéro ni adresse e-mail, aucune trace locale, caméra coupée. Coupes normales d'un écran qui défile.
+- CA4 : ✅ un nouveau lancement donne douze fichiers identiques à l'octet près à ceux versionnés ; image de présentation et icône aussi.
+- CA5 : ✅ sans `CAPTURES_DIR`, 2 tests sautés ; avec, mais sans la commande, refus « Horloge non arrêtée » et aucune image. En CI, le seul job qui pose `CAPTURES_DIR` ne lance que `captures-022`.
+- CA6 : ✅ nom lisible à 256 px de large ; entier avec les deux rognages (trait entier avec le premier, coupé sur les côtés avec le carré, comme annoncé). Icône opaque, coins crème.
+- CA7 : ouvert.
+
+### Revue de code
+- `fixed-clock.cjs` n'est chargé que par `play-store-captures.mjs` et n'agit que sur `next` et `seed.mjs` ; rien dans `apps/`, `packages/` ni `playwright.config.ts` ne change.
+- L'adresse `rendo.ma` n'est remplacée que dans la réponse de `/pro/lien` (écran 3).
+
+Bloquant, important : (aucun)
+
+Mineur :
+- **Écran 4, dernière ligne de pixels** : sous la barre « Enregistrer », on devine le contenu qui défile (quatre points gris en arabe, deux coins clairs en français), sur 1 pixel de 1 920. Invisible à taille normale ; probablement un arrondi de la barre collante à l'échelle 2,5. Rien à refaire pour la fiche.
+
+### Petites corrections faites par la QA
+- Mode d'emploi, partie 6 : rognages et petite taille désormais regardés.
+
+### Contre-épreuves
+Sur `fr/6-visio.png`, puis annulées (`git status` vide) : hauteur de 1 919 px, canal alpha ajouté, métadonnées Exif, image retirée ; et une septième image ajoutée au dossier. Le contrôle échoue à chaque fois, sur le bon fichier.
+
+### Non vérifié
+- Rendu dans la Play Console et sur un téléphone ; relecture de l'arabe par un locuteur natif.
+- Reproductibilité sur un autre poste (police du système dans la visio).
 
 ## Recette PO (24/12/2026)
 **Verdict : accepté avec une réserve (R1), à lever avant de montrer les captures au porteur.** Recette sur dossier : les douze captures, l'image de présentation, l'icône, le mode d'emploi et la spec. Aucune commande lancée. Non vérifié sur l'appareil.

@@ -95,4 +95,4 @@ Sources, lues le 2026-12-24 :
 
 ## 6. Non vérifié
 
-Le designer n'a pas vu le rendu de `image-de-presentation.svg` : places et marges sont calculées. Le développeur l'a regardé à 1 024 px (2026-12-24) ; les deux rognages et la largeur de 256 px n'ont pas été regardés.
+Le designer n'a pas vu le rendu de `image-de-presentation.svg` : places et marges sont calculées. Le développeur l'a regardé à 1 024 px, la QA à 256 px de large et avec les deux rognages (2026-12-24) : le nom reste entier et lisible. Le rendu dans la Play Console n'a pas été vu.
