@@ -6,6 +6,7 @@ import {
   LOGIN_PATH,
   blockingAxeViolations,
   horizontalOverflow,
+  readLastEmail,
   readLoginCode,
   requestCode,
   signIn,
@@ -13,6 +14,7 @@ import {
   useOwnClientIp,
 } from "./helpers/pro-login";
 import { enlargeFont, messageLayout, narrowProblems } from "./support/message-layout";
+import { punctuationAfterLatin } from "./support/text-direction";
 
 // Ticket 008 : écran P1, connexion et inscription du professionnel par code e-mail (fr et ar).
 // Le code est lu dans le dépôt du faux service d'e-mail (aucun e-mail ne part).
@@ -371,6 +373,34 @@ test.describe("P1 en arabe (de droite à gauche)", () => {
     await page.getByRole("button", { name: "متابعة" }).click();
     await expect(page).toHaveURL(/\/pro\/profil$/);
     await expect(page.getByRole("heading", { level: 1, name: "ملفكم الشخصي" })).toBeVisible();
+  });
+
+  test("e-mail du code : les deux-points suivent « Rendo », le code finit la ligne (BUG-048)", async ({
+    page,
+  }) => {
+    const email = uniqueEmail();
+    await requestCode(page, email, "تلقي رمز عبر البريد الإلكتروني");
+    const code = await readLoginCode(email);
+    const { text } = readLastEmail(email);
+    // Même balisage que `buildEmailHtml` (`@rdv/integrations`) ; ce texte n'a rien à échapper.
+    await page.setContent(`<div dir="rtl" lang="ar">${text.replaceAll("\n", "<br>")}</div>`);
+    const marks = await punctuationAfterLatin(page.locator("div"));
+    const colon = marks.filter((mark) => mark.text.includes("Rendo"));
+    expect(colon).toHaveLength(1);
+    expect(colon[0]).toMatchObject({ isAfterWord: true, isOnSameLine: true });
+    // De droite à gauche : le nom, puis le code.
+    const positions = await page.locator("div").evaluate((element, searched) => {
+      const leftOf = (word: string) => {
+        const node = [...element.childNodes].find((child) => child.textContent!.includes(word))!;
+        const range = document.createRange();
+        const start = node.textContent!.indexOf(word);
+        range.setStart(node, start);
+        range.setEnd(node, start + word.length);
+        return range.getBoundingClientRect().left;
+      };
+      return { name: leftOf("Rendo"), code: leftOf(searched) };
+    }, code);
+    expect(positions.code).toBeLessThan(positions.name);
   });
 
   test("message d'erreur en arabe, au vouvoiement", async ({ page }) => {

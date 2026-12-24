@@ -1,6 +1,7 @@
 import { type CalendarDateParts, calendarDateWords } from "./calendar";
 import type { AppLocale } from "./locales";
 import { MESSAGES } from "./messages";
+import { isolateNameInText } from "./text-isolation";
 
 /**
  * Texte des notifications envoyées au professionnel (ticket 024 ; maquette `notifications.md`, partie 2.3 ; textes
@@ -30,10 +31,6 @@ export interface ProPushVariables {
   time: string;
 }
 
-/** Début et fin d'isolement (FSI … PDI) : un nom latin garde son sens d'écriture dans une ligne arabe. */
-const FIRST_STRONG_ISOLATE = "\u2068";
-const POP_DIRECTIONAL_ISOLATE = "\u2069";
-
 const TITLE_KEYS: Record<ProPushEvent, "booked" | "confirmed" | "cancelled"> = {
   BOOKED: "booked",
   CONFIRMED: "confirmed",
@@ -58,10 +55,7 @@ export function buildProPushText(
 ): ProPushText {
   const { push } = MESSAGES[locale];
   // En arabe, le nom (souvent en lettres latines) est isolé ; en français, il est recopié tel quel.
-  const client =
-    locale === "ar"
-      ? `${FIRST_STRONG_ISOLATE}${variables.clientName}${POP_DIRECTIONAL_ISOLATE}`
-      : variables.clientName;
+  const client = isolateNameInText(locale, variables.clientName);
   return {
     title: push[TITLE_KEYS[event]].title,
     body: fill(push.body, { client, when: formatPushWhen(locale, variables.date, variables.time) }),

@@ -59,9 +59,9 @@ test.describe("captures du ticket 048", () => {
     const endsAt = new Date(startsAt.getTime() + 3_600_000);
     runSql(
       `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
-        `"clientTimeZone", "bookedName") SELECT gen_random_uuid(), c."professionalId", c."id", ` +
+        `"bookedName") SELECT gen_random_uuid(), c."professionalId", c."id", ` +
         `'${startsAt.toISOString()}'::timestamptz, '${endsAt.toISOString()}'::timestamptz, 'VIDEO', 'BOOKED', ` +
-        `'Africa/Casablanca', c."displayName" FROM "Client" c WHERE c."id" = '${clientId}';`,
+        `c."displayName" FROM "Client" c WHERE c."id" = '${clientId}';`,
     );
   }
 

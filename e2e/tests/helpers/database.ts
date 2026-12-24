@@ -144,9 +144,9 @@ export function addAppointments(email: string, appointments: readonly TestAppoin
     const reminders = appointment.reminders ?? [];
     const insertAppointment =
       `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
-      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt", "confirmedAt") ` +
+      `"bookedName", "cancelledBy", "cancelledAt", "confirmedAt") ` +
       `SELECT gen_random_uuid(), c."professionalId", c."id", '${appointment.startsAt.toISOString()}', ` +
-      `'${endsAt.toISOString()}', '${appointment.mode ?? "VIDEO"}', '${status}', 'Africa/Casablanca', ` +
+      `'${endsAt.toISOString()}', '${appointment.mode ?? "VIDEO"}', '${status}', ` +
       `${sqlText(appointment.name)}, ` +
       `${isCancelled ? `'${appointment.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"}, ` +
       `${appointment.confirmedAt ? `'${appointment.confirmedAt.toISOString()}'` : "NULL"} FROM c`;
@@ -233,9 +233,9 @@ export function bookAppointment(slug: string, startsAtIso: string, durationMin =
     `WITH p AS (SELECT "id" FROM "Professional" WHERE "slug" = '${slug}'), ` +
       `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164", "createdAt") ` +
       `SELECT gen_random_uuid(), "id", 'Client e2e', '${uniqueMobile()}', now() FROM p RETURNING "id", "professionalId") ` +
-      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", "clientTimeZone", "bookedName", "createdAt") ` +
+      `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", "bookedName", "createdAt") ` +
       `SELECT gen_random_uuid(), "professionalId", "id", '${startsAtIso}'::timestamptz, ` +
-      `'${startsAtIso}'::timestamptz + interval '${durationMin} minutes', 'VIDEO', 'BOOKED', 'Africa/Casablanca', 'Client e2e', now() FROM c;`,
+      `'${startsAtIso}'::timestamptz + interval '${durationMin} minutes', 'VIDEO', 'BOOKED', 'Client e2e', now() FROM c;`,
   );
 }
 
@@ -256,7 +256,6 @@ export interface BookedAppointment {
   startsAt: string;
   mode: string;
   bookedName: string;
-  clientTimeZone: string | null;
   clientName: string;
   phoneE164: string;
   reminders: { kind: string; status: string; locale: string }[];
@@ -266,7 +265,7 @@ export function readAppointments(slug: string): BookedAppointment[] {
   return (
     readJson<BookedAppointment[] | null>(
       `SELECT json_agg(json_build_object('startsAt', a."startsAt", 'mode', a."mode", 'bookedName', a."bookedName", ` +
-        `'clientTimeZone', a."clientTimeZone", 'clientName', c."displayName", 'phoneE164', c."phoneE164", ` +
+        `'clientName', c."displayName", 'phoneE164', c."phoneE164", ` +
         `'reminders', (SELECT json_agg(json_build_object('kind', r."kind", 'status', r."status", 'locale', r."locale") ` +
         `ORDER BY r."dueAt") FROM "Reminder" r WHERE r."appointmentId" = a."id")) ORDER BY a."startsAt") ` +
         `FROM "Appointment" a JOIN "Client" c ON c."id" = a."clientId" ` +
@@ -310,9 +309,9 @@ export function createManagedAppointment(options: TestManagedAppointment): strin
       `c AS (INSERT INTO "Client" ("id", "professionalId", "displayName", "phoneE164") ` +
       `SELECT gen_random_uuid(), "id", 'Client e2e', '${uniqueMobile()}' FROM p RETURNING "id", "professionalId"), ` +
       `a AS (INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
-      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
+      `"bookedName", "cancelledBy", "cancelledAt") ` +
       `SELECT gen_random_uuid(), "professionalId", "id", '${options.startsAt.toISOString()}', '${endsAt.toISOString()}', ` +
-      `'${options.mode ?? "IN_PERSON"}', '${status}', 'Africa/Casablanca', 'Client e2e', ` +
+      `'${options.mode ?? "IN_PERSON"}', '${status}', 'Client e2e', ` +
       `${isCancelled ? `'${options.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} FROM c ` +
       `RETURNING "id", "startsAt"), ` +
       `r AS (INSERT INTO "Reminder" ("id", "appointmentId", "kind", "templateName", "locale", "dueAt", "status") ` +
@@ -424,8 +423,8 @@ export function addClientWithAppointments(
   }
   runSql(
     `${insertClient} INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", ` +
-      `"status", "clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
-      `SELECT v.id, c."professionalId", c."id", v.s, v.e, v.m, v.st, 'Africa/Casablanca', v.n, v.cb, v.ca ` +
+      `"status", "bookedName", "cancelledBy", "cancelledAt") ` +
+      `SELECT v.id, c."professionalId", c."id", v.s, v.e, v.m, v.st, v.n, v.cb, v.ca ` +
       `FROM c, (VALUES ${rows}) AS v(id, s, e, m, st, n, cb, ca);`,
   );
 }
@@ -442,11 +441,11 @@ export function addManyClients(email: string, count: number, latest: Date): void
       `SELECT gen_random_uuid(), p."id", 'Client ' || lpad(g::text, 4, '0'), '+2126' || lpad((70000000 + g)::text, 8, '0') ` +
       `FROM p, generate_series(1, ${count}) AS g RETURNING "id", "professionalId", "displayName") ` +
       `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
-      `"clientTimeZone", "bookedName") ` +
+      `"bookedName") ` +
       `SELECT gen_random_uuid(), c."professionalId", c."id", ` +
       `'${latest.toISOString()}'::timestamptz - (substring(c."displayName" from 8)::int * interval '1 hour'), ` +
       `'${latest.toISOString()}'::timestamptz - (substring(c."displayName" from 8)::int * interval '1 hour') + interval '1 hour', ` +
-      `'VIDEO', 'CONFIRMED', 'Africa/Casablanca', c."displayName" FROM c;`,
+      `'VIDEO', 'CONFIRMED', c."displayName" FROM c;`,
   );
 }
 
@@ -483,9 +482,9 @@ export function createClientAppointments(appointments: TestClientAppointment[]):
     const isCancelled = status === "CANCELLED";
     return (
       `INSERT INTO "Appointment" ("id", "professionalId", "clientId", "startsAt", "endsAt", "mode", "status", ` +
-      `"clientTimeZone", "bookedName", "cancelledBy", "cancelledAt") ` +
+      `"bookedName", "cancelledBy", "cancelledAt") ` +
       `SELECT '${ids[index]}', p."id", c."id", '${a.startsAt.toISOString()}', '${endsAt.toISOString()}', ` +
-      `'${a.mode ?? "VIDEO"}', '${status}', 'Africa/Casablanca', 'Client e2e', ` +
+      `'${a.mode ?? "VIDEO"}', '${status}', 'Client e2e', ` +
       `${isCancelled ? `'${a.cancelledBy ?? "CLIENT"}'` : "NULL"}, ${isCancelled ? "now()" : "NULL"} ` +
       `FROM "Professional" p JOIN "Client" c ON c."professionalId" = p."id" AND c."phoneE164" = ${sqlText(a.phoneE164)} ` +
       `WHERE p."slug" = ${sqlText(a.slug)};`

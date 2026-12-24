@@ -1,4 +1,4 @@
-import { type AppLocale, MESSAGES } from "@rdv/i18n";
+import { type AppLocale, MESSAGES, isolateNameInText } from "@rdv/i18n";
 import type { EmailMessage } from "@rdv/integrations";
 import { createTranslator } from "next-intl";
 
@@ -32,6 +32,7 @@ function buildCodeEmail(
     to,
     locale,
     subject: t("subject", { code }),
-    text: t("body", { code, product: PRODUCT_NAME }),
+    // En arabe, sans isolement, les deux-points et le code qui suivent « Rendo » se lisent dans son sens (BUG-048).
+    text: t("body", { code, product: isolateNameInText(locale, PRODUCT_NAME) }),
   };
 }
