@@ -17,7 +17,9 @@ const PRO_RETURN_MAX_LENGTH = 300;
 /** Adresse de retour acceptée, ou `null`. */
 export function safeProReturnPath(value: unknown): string | null {
   if (typeof value !== "string" || value.length > PRO_RETURN_MAX_LENGTH) return null;
-  if (!value.startsWith("/pro/") || value.includes("\\") || value.includes("/..")) return null;
+  if (!value.startsWith("/pro/")) return null;
+  // `%2e%2e` vaut « .. » pour le navigateur : refusé comme « /.. », même règle que `safeClientReturnPath` (BUG-041).
+  if (value.includes("\\") || value.includes("/..") || /%2e/i.test(value)) return null;
   if (safeReturnPath(value) !== value) return null;
   const pathname = value.split(/[?#]/)[0] ?? "";
   if (pathname === PRO_LOGIN_PATH || pathname.startsWith(`${PRO_LOGIN_PATH}/`)) return null;

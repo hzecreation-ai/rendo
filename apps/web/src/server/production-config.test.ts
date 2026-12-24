@@ -13,11 +13,13 @@ import {
 type Env = Record<string, string | undefined>;
 
 // Ticket 028-a : valeurs factices et repérables (« VALEUR- »), jamais une vraie valeur dans le dépôt.
+/** Secret factice d'exactement 32 caractères, le minimum admis (BUG-041). */
+const SECRET = "VALEUR-auth".padEnd(32, "-");
 const PRODUCTION: Env = {
   SEARCH_INDEXING: "1",
   SITE_URL: "https://rendo.ma",
   BETTER_AUTH_URL: "https://rendo.ma",
-  BETTER_AUTH_SECRET: "VALEUR-auth",
+  BETTER_AUTH_SECRET: SECRET,
   DATABASE_URL: "VALEUR-base",
   EMAIL_MODE: "real",
   WHATSAPP_MODE: "real",
@@ -46,7 +48,7 @@ const PRODUCTION: Env = {
 const STAGING: Env = {
   RENDER: "true",
   RENDER_GIT_BRANCH: "develop",
-  BETTER_AUTH_SECRET: "VALEUR-auth",
+  BETTER_AUTH_SECRET: SECRET,
   DATABASE_URL: "VALEUR-base",
   DEMO_DATA: "allowed",
   LIVEKIT_MODE: "real",
@@ -112,6 +114,27 @@ describe("garde de production du site (ticket 028-a)", () => {
     expect(refusedSettings(changes, "start")).toEqual(["BETTER_AUTH_SECRET", "DATABASE_URL"]);
     expect(refusedSettings(changes, "build")).toEqual([]);
     expect(refusedSettings({ RESEND_API_KEY: undefined }, "build")).toEqual(["RESEND_API_KEY"]);
+  });
+
+  it("BETTER_AUTH_SECRET trop court : refus au démarrage, sans la valeur (BUG-041)", () => {
+    expect(refusedSettings({ BETTER_AUTH_SECRET: SECRET })).toEqual([]);
+    expect(refusedSettings({ BETTER_AUTH_SECRET: SECRET.slice(1) })).toEqual(["BETTER_AUTH_SECRET"]);
+    expect(refusedSettings({ BETTER_AUTH_SECRET: ` ${SECRET.slice(1)} ` })).toEqual(["BETTER_AUTH_SECRET"]);
+    expect(refusedSettings({ BETTER_AUTH_SECRET: SECRET.slice(1) }, "build")).toEqual([]);
+    expect(() => assertProductionConfig({ ...PRODUCTION, BETTER_AUTH_SECRET: SECRET.slice(1) })).toThrow(
+      /BETTER_AUTH_SECRET : (?!.*VALEUR-)/,
+    );
+  });
+
+  it.each([
+    "ws://VALEUR-visio.example.invalid",
+    "https://VALEUR-visio.example.invalid",
+    "VALEUR-visio.example.invalid",
+    " wss://VALEUR-visio.example.invalid",
+    "wss://",
+  ])("LIVEKIT_URL qui n'est pas une adresse wss:// (%s) : refus (BUG-041)", (url) => {
+    expect(refusedSettings({ LIVEKIT_URL: url })).toEqual(["LIVEKIT_URL"]);
+    expect(refusedSettings({ LIVEKIT_URL: url }, "build")).toEqual(["LIVEKIT_URL"]);
   });
 
   it.each([...REAL_MODE_SETTINGS])("%s différent de real : refus", (name) => {
@@ -195,8 +218,11 @@ describe("garde de production du site (ticket 028-a)", () => {
       ].sort(),
     );
     expect([...FORBIDDEN_SETTINGS].sort()).toEqual([
+      "CSP_ALLOWS_LOCAL_VIDEO_SERVER",
       "DEMO_DATA",
+      "ENABLE_SAMPLE_PAGES",
       "FAKE_EMAIL_OUTBOX_DIR",
+      "FAKE_PUSH_OUTBOX_DIR",
       "FAKE_WHATSAPP_OUTBOX_DIR",
       "STAGING_MANAGE_LINK_VISIBLE",
     ]);

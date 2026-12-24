@@ -1742,6 +1742,18 @@ Rien de visible, aucun texte nouveau.
 | TB040-03 | borne exacte | 1 024 octets : lu normalement ; 1 025 : 413 | `visio/entree/route.test.ts` |
 | TB040-04 | accès du professionnel | sans session 401 ; mise en route pas finie 403 ; prêt : identifiant tiré de la session | `visio/entree/route.test.ts` |
 
+**Réglages, plafond des codes par e-mail, cookie de langue, adresse de retour (BUG-041).** Sans base : `pnpm --filter @rdv/domain test rate-limit.test` ; `pnpm --filter @rdv/web test production-config login-flow attach-proven-email.test pro-return-path langue/route`. Avec la base : `pnpm --filter @rdv/web test auth.int`.
+
+| Id | Vérifié | Attendu | Test |
+|---|---|---|---|
+| TB041-01 | réglages réservés aux tests, en production | `FAKE_PUSH_OUTBOX_DIR`, `ENABLE_SAMPLE_PAGES`, `CSP_ALLOWS_LOCAL_VIDEO_SERVER` refusés, quelle que soit la valeur | `production-config.test.ts` |
+| TB041-02 | longueur de `BETTER_AUTH_SECRET` | 32 caractères acceptés, 31 refusés (espaces autour non comptés), au démarrage seulement, jamais la valeur dans l'erreur | `production-config.test.ts` |
+| TB041-03 | `LIVEKIT_URL` | `wss://` exigé ; `ws://`, `https://`, sans protocole, avec un espace ou sans hôte : refus | `production-config.test.ts` |
+| TB041-04 | codes par e-mail | 10 par adresse et par jour, même valeur que par numéro WhatsApp ; 11ᵉ refusé avec `authCode.error.tooManyRequests`, sans e-mail ; permis de nouveau le lendemain | `rate-limit.test.ts`, `login-flow.test.ts`, `attach-proven-email.test.ts`, `auth.int.test.ts` |
+| TB041-05 | ordre des compteurs | adresse IP, adresse e-mail (quart d'heure), adresse e-mail (jour), les mêmes pour la connexion et pour l'ajout d'une adresse | `login-flow.test.ts`, `attach-proven-email.test.ts` |
+| TB041-06 | cookie de langue | `Secure` si le site est servi en HTTPS, absent en HTTP local ; `HttpOnly`, `SameSite=Lax` | `langue/route.test.ts` |
+| TB041-07 | adresse de retour du professionnel | « .. » encodé refusé, comme côté client | `pro-return-path.test.ts` |
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

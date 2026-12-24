@@ -1,6 +1,7 @@
 import { isLocale, LOCALE_COOKIE } from "@rdv/i18n";
 import { type NextRequest, NextResponse } from "next/server";
-import { LOCALE_COOKIE_OPTIONS } from "../../i18n/locale-cookie";
+import { resolveBaseURL } from "../../auth/auth";
+import { localeCookieOptions } from "../../i18n/locale-cookie";
 import { safeReturnPath } from "../../i18n/return-path";
 
 /**
@@ -16,7 +17,8 @@ export function GET(request: NextRequest) {
     headers: { Location: safeReturnPath(searchParams.get("retour")), "Cache-Control": "no-store" },
   });
   if (isLocale(targetLocale)) {
-    response.cookies.set(LOCALE_COOKIE, targetLocale, LOCALE_COOKIE_OPTIONS);
+    const isSecure = resolveBaseURL(process.env).startsWith("https://");
+    response.cookies.set(LOCALE_COOKIE, targetLocale, localeCookieOptions(isSecure));
   }
   return response;
 }

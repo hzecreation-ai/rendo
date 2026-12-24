@@ -50,8 +50,17 @@ export const FORBIDDEN_SETTINGS = [
   "STAGING_MANAGE_LINK_VISIBLE",
   "FAKE_EMAIL_OUTBOX_DIR",
   "FAKE_WHATSAPP_OUTBOX_DIR",
+  "FAKE_PUSH_OUTBOX_DIR",
+  "ENABLE_SAMPLE_PAGES",
+  "CSP_ALLOWS_LOCAL_VIDEO_SERVER",
   "DEMO_DATA",
 ] as const;
+
+/** Longueur minimale de `BETTER_AUTH_SECRET`, celle que Better Auth recommande (BUG-041). Render en tire 44. */
+const AUTH_SECRET_MIN_LENGTH = 32;
+
+/** Adresse du serveur de visio, chiffrée. Sans espace autour : le service de visio lit la valeur telle quelle. */
+const SECURE_VIDEO_SERVER_URL = /^wss:\/\/[^\s/]+\S*$/;
 
 /** Paires de clés : les deux ou aucune. */
 export const KEY_PAIRS = [
@@ -109,6 +118,16 @@ export function findProductionConfigProblems(
     phase === "start" ? [...REQUIRED_AT_START_SETTINGS, ...REQUIRED_SETTINGS] : REQUIRED_SETTINGS;
   for (const name of required) {
     if (read(environment, name) === "") refuse(name, "absent ou vide");
+  }
+  const authSecret = read(environment, "BETTER_AUTH_SECRET");
+  if (phase === "start" && authSecret !== "" && authSecret.length < AUTH_SECRET_MIN_LENGTH) {
+    refuse("BETTER_AUTH_SECRET", `trop court : ${AUTH_SECRET_MIN_LENGTH} caractères au moins`);
+  }
+  if (
+    read(environment, "LIVEKIT_URL") !== "" &&
+    !SECURE_VIDEO_SERVER_URL.test(environment.LIVEKIT_URL ?? "")
+  ) {
+    refuse("LIVEKIT_URL", "doit être une adresse wss://, sans espace");
   }
   // Même lecture que les fabriques de services (`readWhatsAppMode`, `readVideoServiceMode`) : espaces autour admis.
   for (const name of REAL_MODE_SETTINGS) {
