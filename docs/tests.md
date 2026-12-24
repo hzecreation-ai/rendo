@@ -1764,6 +1764,20 @@ Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.t
 
 Non couvert : comportement réel chez Render (création du Blueprint, installation de pnpm, premier passage de la tâche) ; ticket 028.
 
+### 7.80 Ponctuation après un mot latin en arabe (BUG-034), numéro d'un seul tenant sur C3 (BUG-035) — `principes.md` partie 5 ; tickets 015, 024, 037
+Commandes : `pnpm --filter @rdv/web test isolated-latin` ; e2e `ponctuation-arabe` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-bug034` avec `CAPTURES_DIR`.
+
+Mesure commune : `support/text-direction.ts`. La position de chaque signe est lue à l'écran, caractère par caractère (`Range`), et comparée à celle du caractère latin ou du chiffre qui le précède, même si le signe est dans un autre élément. Le sens attendu est celui du `lang` le plus proche. Chaque écran est mesuré à 320 px, police normale puis à 200 %.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B034-01 | règle d'isolation (CA1 à CA4) | point final hors du `<bdi>` ; « cndp.ma », « iOS 16.4 », « iPhone 16 » et « Exemple SARL » d'un seul tenant ; texte lu inchangé ; français tel quel | `isolated-latin.test.tsx` (rouge avant correction) |
+| B034-02 | « Confidentialité », fr et ar (CA5) | « … Rendo. » (deux fois) et « … cndp.ma. » : point à gauche du mot en arabe, à droite en français ; avec le compte client, « … Google. » | e2e, 4 projets de chacun des deux serveurs (rouge en arabe avant correction) |
+| B034-03 | « Notifications », fr et ar | navigateur sans notifications : « … Rendo. », « … Safari. » ; iPhone bloqué : « … iPhone. » | e2e, 4 projets (rouge en arabe avant correction) |
+| B034-04 | autres écrans en arabe | présentation, suppression du compte, P1, C1, C2, C4, agenda, rendez-vous, clients, lien, créneaux, réglages, compte, thème : aucun signe du mauvais côté | e2e, 4 projets (déjà vrai avant correction) |
+
+Non couvert : appareil réel ; C6, C7, visio et e-mails en arabe, relus dans le code seulement (le point n'y est jamais isolé avec le mot).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
