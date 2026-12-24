@@ -93,10 +93,28 @@ export async function sendWhatsAppStatus(
   status: "delivered" | "read" | "failed",
   errorCode?: number,
 ): Promise<void> {
-  const secret = process.env.E2E_WHATSAPP_APP_SECRET;
-  if (!secret) throw new Error("E2E_WHATSAPP_APP_SECRET n'est pas posée (voir playwright.config.ts).");
   const messageId = whatsAppMessagesTo(e164).at(-1)?.messageId;
   if (!messageId) throw new Error("Aucun message envoyé à ce numéro.");
+  await postWhatsAppWebhook(request, {
+    statuses: [
+      {
+        id: messageId,
+        status,
+        timestamp: String(Math.floor(Date.now() / 1000)),
+        recipient_id: e164.replace(/[^0-9]/g, ""),
+        ...(errorCode ? { errors: [{ code: errorCode, title: "Message undeliverable." }] } : {}),
+      },
+    ],
+  });
+}
+
+/** Événement de Meta (statuts ou messages) livré au webhook, signé avec la clé des tests (forme des exemples officiels). */
+export async function postWhatsAppWebhook(
+  request: APIRequestContext,
+  events: Record<string, unknown>,
+): Promise<void> {
+  const secret = process.env.E2E_WHATSAPP_APP_SECRET;
+  if (!secret) throw new Error("E2E_WHATSAPP_APP_SECRET n'est pas posée (voir playwright.config.ts).");
   const body = JSON.stringify({
     object: "whatsapp_business_account",
     entry: [
@@ -108,15 +126,7 @@ export async function sendWhatsAppStatus(
             value: {
               messaging_product: "whatsapp",
               metadata: { display_phone_number: "15550783881", phone_number_id: "106540352242922" },
-              statuses: [
-                {
-                  id: messageId,
-                  status,
-                  timestamp: String(Math.floor(Date.now() / 1000)),
-                  recipient_id: e164.replace(/[^0-9]/g, ""),
-                  ...(errorCode ? { errors: [{ code: errorCode, title: "Message undeliverable." }] } : {}),
-                },
-              ],
+              ...events,
             },
           },
         ],
