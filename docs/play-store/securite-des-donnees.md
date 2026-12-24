@@ -1,6 +1,6 @@
 # Questionnaire « Sécurité des données » (*Data safety*)
 
-Réponses à recopier dans la console (page *App content*), tirées du code le 2026-12-24. À relire par le PO, et à revoir **à chaque changement de données ou d'interrupteur** : une réponse fausse peut faire retirer l'appli.
+Réponses à recopier dans la console (page *App content*), tirées du code le 2026-12-24, relues par le PO le même jour. À revoir **à chaque changement de données ou d'interrupteur** : une réponse fausse peut faire retirer l'appli.
 
 Règles lues le **2026-12-24** :
 - [G1] « Provide information for Google Play's Data safety section » : https://support.google.com/googleplay/android-developer/answer/10787469?hl=en
@@ -52,7 +52,7 @@ Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud
 | *Health info* | ni motif de rendez-vous ni note. Le métier est un texte libre ; pour un soignant, la liste des rendez-vous peut laisser deviner un état de santé (architecture 9.4), mais Rendo ne demande aucune donnée de santé |
 | *Messages* | Rendo n'a pas de messagerie. Un message écrit au numéro WhatsApp de Rendo n'est pas envoyé par l'appli ; son heure et son identifiant chez Meta sont gardés, jamais son texte. Cet identifiant semble contenir un numéro de téléphone : BUG-031 |
 | *Contacts* | le carnet d'adresses du téléphone n'est jamais lu. Les noms et numéros des clients sont dans *Name* et *Phone number* |
-| *In-app search history* | la recherche de P7 sert à répondre, rien n'est gardé |
+| *In-app search history* | la recherche de P7 sert à répondre, notre code n'en garde rien. **Réponse à revoir au 028** si les journaux de Render gardent l'adresse des requêtes (ligne suivante) |
 | *Crash logs* | aucun outil de suivi d'erreurs dans l'appli ni dans le site. Les journaux écrits par notre code ne portent ni nom, ni numéro, ni adresse. **À vérifier au 028** : avec un espace Render Pro, Render journalise aussi chaque requête, avec l'adresse IP et l'adresse demandée (donc, d'après cette page, le nom cherché sur P7, `?q=`) : https://render.com/docs/logging, lu le 2026-12-24 |
 | *Photos*, *Files and docs*, *Web browsing*, *Installed apps* | jamais lus. La photo du compte Google est jetée à la création du compte |
 | Identifiant publicitaire | aucune publicité, aucun outil de mesure |
@@ -89,16 +89,16 @@ Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouvert
 | Visio jamais enregistrée | `data.never.1`, `recipients.video` | Oui |
 | Render, Google, le professionnel | `recipients.*` | Oui |
 | LiveKit | `recipients.livekit.data` | **Non : E1** |
-| Meta | `recipients.meta.data` | **Incomplet : E2** |
+| Meta | `recipients.meta.data` | **Incomplet : E2, E6** |
 | Resend | `recipients.resend.data` | **Incomplet : E3** |
 | Empreintes contre les abus (IP, e-mail, numéro) | `purposes.7` donne le but, pas la donnée | Oui, jugé suffisant par le PO (recette du 037) |
 
 ### Écarts à régler avant l'envoi à Google
-- **E1, LiveKit.** La page dit que LiveKit reçoit « l'image et le son […] et sa durée ». Il reçoit aussi des mesures techniques de la visio (qualité de la connexion, durée), les utilise pour améliorer et protéger son propre service, et les garde 60 jours au plus par défaut ; jamais l'image ni le son. **Décidé le 2026-12-24 (architecte)** : réponse « partagée » confirmée ; le nouveau texte de `privacy.section.recipients.livekit.data` (`fr` et `ar`) est fixé par le PO et livré par le **022-z (CA8)**.
-- **E2, Meta.** La page ne cite pas les **codes de connexion** envoyés par WhatsApp. Pour le client, prévu au 027-x. Pour le professionnel, dont le numéro part chez Meta dès que `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé, les textes sont fixés par le PO et livrés par le **040-z (CA9)**.
+- **E1, LiveKit.** La page dit que LiveKit reçoit « l'image et le son […] et sa durée ». Il reçoit aussi des mesures techniques de la visio (qualité de la connexion, durée), les utilise pour améliorer et protéger son propre service, et les garde 60 jours au plus par défaut ; jamais l'image ni le son. **Décidé le 2026-12-24 (architecte)** : réponse « partagée » confirmée ; le nouveau texte de `privacy.section.recipients.livekit.data` (`fr` et `ar`) est fixé par le PO et livré par le **027-x (CA12)**.
+- **E2, Meta.** La page ne cite pas les **codes de connexion** envoyés par WhatsApp. Le numéro du professionnel part aussi chez Meta dès que `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé. Textes fixés par le PO, livrés par le **027-x (CA12)** pour le client et le professionnel.
 - **E3, Resend.** La page ne parle que de l'adresse du professionnel ; celle du client part aussi quand le compte client est ouvert. Prévu au 027-x.
 - **E4, fuseau du client.** Enregistré à chaque réservation, mais aucun écran ni message ne s'en sert (décision 25). **Décidé le 2026-12-24 (architecte)** : il est retiré par le **ticket 058**, dont la première PR doit être en ligne avant la publication de la fiche. Jusqu'à sa mise en ligne, la réponse *Other info* ci-dessus reste juste.
 - **E5, page `/suppression-compte`.** Elle dit au client de s'adresser au professionnel. Avec le compte client ouvert, elle doit aussi expliquer la suppression de ce compte. Prévu au 027-x.
-- **E6, langue du client** (trouvé à la revue + QA). La langue choisie à la réservation est gardée avec chaque message (`Reminder.locale`) et transmise à Meta ; la page ne le dit pas. Elle ne cite pas non plus la durée des rendez-vous réglée par le professionnel. Déclarées ci-dessus dans *Other info*. **Texte à fixer par le PO**, ticket à désigner.
+- **E6, langue du client** (trouvé à la revue + QA). La langue choisie à la réservation est gardée avec chaque message (`Reminder.locale`) et transmise à Meta ; la page ne le dit pas. Elle ne cite pas non plus la durée des rendez-vous réglée par le professionnel. Déclarées ci-dessus dans *Other info*. Le lien du rendez-vous, envoyé à Meta avec les rappels, manquait aussi. **Textes fixés par le PO le 2026-12-24**, livrés par le **027-x (CA12)**.
 
 Si la version envoyée à Google n'a pas encore toutes les fonctions, garder ces réponses : elles déclarent plus, jamais moins.

@@ -58,7 +58,7 @@ L'appli du Play Store et celle de `release.yml` ne se remplacent pas l'une l'aut
 | *Sign-in details* | accès limité par une connexion : voir « Accès pour l'examen » |
 | *Target audience and content* | **18 and over** seulement : l'appli est l'outil d'un professionnel. Ne coche pas la restriction d'accès aux mineurs (*Restrict Minor Access*) : elle est facultative ici |
 | *Content ratings* | voir « Classification du contenu » |
-| *Data safety* | [`securite-des-donnees.md`](securite-des-donnees.md). **N'envoie pas le questionnaire** avant que les nouveaux textes de la page « Confidentialité » soient en ligne : E1 (LiveKit, 022-z CA8), E2 (codes WhatsApp, 040-z CA9), E3 et E5 (compte client, 027-x) et E6 (langue du client) |
+| *Data safety* | [`securite-des-donnees.md`](securite-des-donnees.md). **N'envoie pas le questionnaire** avant que les nouveaux textes de la page « Confidentialité » soient en ligne : E1 (LiveKit), E2 (codes WhatsApp), E3 et E5 (compte client) et E6 (langue du client), tous livrés par le 027-x. Les lignes des codes et du compte client n'apparaissent qu'une fois leurs interrupteurs allumés (027-z, 040-z) |
 | *Financial features* | *My app doesn't provide any financial features* [A9] |
 | *Health apps* | *My app doesn't provide any health features* [A10] (confirmé par le PO le 2026-12-24), voir la remarque |
 | *Advertising ID* | **No** |
@@ -139,7 +139,7 @@ Seulement une fois la production en ligne (028).
 6. Un testeur inscrit au test **interne** ne reçoit pas le test fermé : il doit d'abord quitter le premier. Pense à toi.
 
 ### Compte personnel : 12 testeurs pendant 14 jours [A14]
-- Pour les comptes **personnels** créés après le 13 novembre 2023. Une organisation n'est pas concernée.
+- Pour les comptes **personnels** créés après le 13 novembre 2023. L'aide ne cite pas les comptes d'organisation : vérifie ce que la console te demande.
 - Il faut au moins **12 testeurs inscrits sans interruption pendant les 14 jours** qui précèdent la demande. Qui sort et revient repart de zéro. Vise 15 à 20 personnes.
 - **Note la date où le 12ᵉ testeur accepte** : la demande est possible 14 jours pleins après. Compte ensuite environ 7 jours d'examen.
 - Garde les retours des testeurs par écrit : Google demande un résumé, ce que tu as changé, et pourquoi l'appli est prête (**Dashboard > Apply for production**).

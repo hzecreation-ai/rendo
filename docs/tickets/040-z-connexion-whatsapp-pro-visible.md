@@ -19,13 +19,14 @@
 - [ ] CA1 : `PRO_WHATSAPP_LOGIN_VISIBLE=vrai` en recette ; variable notée dans `.env.example` (sans valeur secrète) et dans `docs/deploiement.md` comme **vraie en production** dès le ticket 028.
 - [ ] CA2 : essai réel en recette avec le numéro d'essai Meta, sur le téléphone du porteur (numéro déclaré chez Meta), noté dans « Réalisation » : inscription par e-mail → P2 → code WhatsApp reçu → numéro prouvé ; déconnexion puis connexion par WhatsApp depuis l'ordinateur, puis depuis l'appli Android ; même compte par e-mail ; compte de recette qui n'avait qu'un numéro déclaré → renvoyé sur P2, preuve.
 - [ ] CA3 : chronométrage du parcours « prêt en deux minutes » sur les deux chemins (Google + code WhatsApp ; code e-mail + code WhatsApp), noté dans « Réalisation ». Au-delà de deux minutes : le chef de projet en parle au porteur, sans retirer la preuve (avis du PO, R7).
-- [ ] CA4 : la page « confidentialité » (037) dit que le numéro du professionnel est **obligatoire**, sert à se connecter, est transmis à Meta quand un code part, et n'est jamais montré aux clients (texte du PO, déjà prévu au 037) ; vérifié ici. *Précisé le 2026-12-24 (PO) : deux de ces points manquent dans la page ; ils sont livrés ici, voir CA9.*
+- [ ] CA4 : la page « confidentialité » (037) dit que le numéro du professionnel est **obligatoire**, sert à se connecter, est transmis à Meta quand un code part, et n'est jamais montré aux clients (texte du PO, déjà prévu au 037) ; vérifié ici. *Précisé le 2026-12-24 (PO) : deux de ces points manquent dans la page ; ils sont livrés par le 027-x, voir CA9.*
 - [ ] CA5 : suite complète verte ; essai validé par le porteur. *Tests avec l'interrupteur allumé et captures : **déplacés au 040-y** le 2026-12-24.*
 - [ ] CA9 (ajouté le 2026-12-24, PO, écart E2 du 026-a) : page « Confidentialité », en `fr` et `ar`, d'après « Textes exacts » :
   - `recipients.meta.data` et `retention.4` prennent leur variante « codes » dès que `CLIENT_ACCOUNT_VISIBLE` **ou** `PRO_WHATSAPP_LOGIN_VISIBLE` est allumé ; les deux éteints : textes du 037. Les autres lignes du compte client gardent leur seule condition actuelle ;
   - `data.pro.required` s'affiche toujours, sous la liste « Si vous êtes professionnel », comme `data.client.required` ;
   - les deux dates de mise à jour changent ;
   - test des quatre combinaisons d'interrupteurs ; captures à valider par le porteur.
+  - ***Code déplacé au 027-x (CA12)** le 2026-12-24, décision du chef de projet, condition « `CLIENT_ACCOUNT_VISIBLE` ou `PRO_WHATSAPP_LOGIN_VISIBLE` » comprise. Il reste ici à vérifier, interrupteur allumé en recette, que la page affiche bien les variantes « codes ».*
 
 *Les CA6 à CA8 ci-dessous sont **déplacés au 040-y** le 2026-12-24 (leur texte est gardé pour l'historique). Il reste ici un contrôle sur le téléphone du porteur.*
 - CA6 (réserve de la recette PO du 040-c, 19/12/2026) : dans le sous-écran « Connexion par WhatsApp », le nouveau numéro est regroupé par paires à la sortie du champ, comme sur P2 (`groupMoroccanMobileInput`). Sur le téléphone, la ligne « Connexion par WhatsApp » de P9 et la carte « Pour vous connecter » de P11 se lisent en entier en faisant défiler, sans rester sous la barre du bas.
@@ -48,15 +49,7 @@
 ## Textes exacts
 Écrans : aucun nouveau texte (tous fixés aux sous-tickets et au 037).
 
-Page « Confidentialité », fixés par le PO le 2026-12-24 (CA9). Arabe à faire relire par une personne de langue maternelle avant la publication ; cela ne bloque pas la fusion.
-
-| Clé | Français | Arabe | Relu PO |
-|---|---|---|---|
-| `privacy.section.recipients.meta.data` *(variante « codes », même texte que la fiche 027-c)* | Le numéro, le nom du professionnel, le jour et l'heure, pour les rappels et les messages d'annulation ; le numéro et le code, pour les codes de connexion. Meta les garde 30 jours au plus. | الرقم واسم المهني واليوم والساعة، من أجل التذكيرات ورسائل الإلغاء؛ والرقم والرمز، من أجل رموز الدخول. تحتفظ بها Meta مدة أقصاها 30 يومًا. | ☑ 2026-12-24 |
-| `privacy.section.retention.4` *(variante « codes », même texte que la fiche 027-z)* | Les codes de connexion et la trace de leur envoi, sans votre numéro : les codes sont valables 5 minutes, puis tout est effacé dans les 24 heures. | رموز الدخول وأثر إرسالها، دون رقمكم: الرموز صالحة لمدة 5 دقائق، ثم يُحذف كل شيء خلال 24 ساعة. | ☑ 2026-12-24 |
-| `privacy.section.data.pro.required` *(nouvelle)* | Le nom affiché, l'adresse e-mail et le numéro sont nécessaires : sans eux, pas de compte professionnel. | الاسم المعروض والبريد الإلكتروني والرقم ضرورية: بدونها لا يمكن فتح حساب مهني. | ☑ 2026-12-24 (loi 09-08, art. 5 ; le métier reste facultatif, S-009) |
-
-Les deux variantes sont créées par le 027-x : **reprendre ses clés**, sans en ajouter d'autres pour le même texte. Si leur nom ne parle que du compte client, le développeur peut les renommer ici.
+Page « Confidentialité » (CA9) : `recipients.meta.data` et `retention.4` (variantes « codes »), `data.pro.required`. Fixés par le PO le 2026-12-24, **dans la fiche 027-x**, « Textes exacts » (CA12), qui les code et fait foi.
 
 ## Hors périmètre
 - Tout changement de fonction : seulement l'allumage, l'essai réel, et le chronométrage (retouches des CA6 à CA8 : 040-y).

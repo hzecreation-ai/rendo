@@ -23,7 +23,7 @@ En recette, la visio fonctionne avec LiveKit Cloud ; le rappel WhatsApp porte le
 - [ ] CA5 : essai sur réseau mobile (4G), et en coupant le réseau quelques secondes : reconnexion ou message « Réessayer ».
 - [ ] CA6 : minutes comptées pour le bon professionnel (vérifié en base) ; consommation de données d'une séance notée (entrée de l'hypothèse « 0,7 Go par séance », partie 8.4).
 - [ ] CA7 : aucun enregistrement côté LiveKit (vérifié dans la console LiveKit).
-- [ ] CA8 (ajouté le 2026-12-24, PO, écart E1 du 026-a) : la page « Confidentialité » porte le nouveau texte de `privacy.section.recipients.livekit.data`, en `fr` et `ar`, sans condition d'interrupteur ; `privacy.updatedOn` et `privacy.updatedOnWithClientAccount` prennent la date de fusion. Captures à valider par le porteur.
+- [ ] CA8 (ajouté le 2026-12-24, PO, écart E1 du 026-a) : la page « Confidentialité » porte le nouveau texte de `privacy.section.recipients.livekit.data`, en `fr` et `ar`, sans condition d'interrupteur ; `privacy.updatedOn` et `privacy.updatedOnWithClientAccount` prennent la date de fusion. Captures à valider par le porteur. ***Code déplacé au 027-x (CA12)** le 2026-12-24, décision du chef de projet. Il reste ici à vérifier que le texte est en ligne.*
 
 ## Conditions de vérification
 - [ ] Thème clair et thème sombre
@@ -41,7 +41,7 @@ En recette, la visio fonctionne avec LiveKit Cloud ; le rappel WhatsApp porte le
 ## Textes exacts
 Ceux des tickets 022-c et 022-d ; modèle `rappel_visio` du ticket 021-c.
 
-Page « Confidentialité », fixé par le PO le 2026-12-24 (CA8). Arabe à faire relire par une personne de langue maternelle avant la publication ; cela ne bloque pas la fusion.
+Page « Confidentialité », fixé par le PO le 2026-12-24 (CA8) ; recopié dans la fiche 027-x, qui le code et fait foi. Arabe à faire relire par une personne de langue maternelle avant la publication ; cela ne bloque pas la fusion.
 
 | Clé | Français | Arabe | Relu PO |
 |---|---|---|---|

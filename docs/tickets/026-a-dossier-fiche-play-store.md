@@ -251,13 +251,20 @@ Conformes en `fr` et `ar`. Longueurs revérifiées : 27, 75 et 1 628 en françai
 Règle S-079 du registre.
 
 ### Réserves
-1. **E1, LiveKit** : texte fixé, écrit dans la fiche 022-z, qui le livre.
-2. **E2, codes WhatsApp du professionnel** : textes fixés, écrits dans la fiche 040-z, qui les livre.
+1. **E1, LiveKit** : texte fixé ; livré par le 027-x (CA12).
+2. **E2, codes WhatsApp du professionnel** : textes fixés ; livrés par le 027-x (CA12).
 3. **E4, fuseau du client** : la description dit « seulement ce qu'il faut ». La première PR du 058 doit être en ligne avant la publication de la fiche.
-4. **`docs/play-store/`** : reporter ces trois confirmations et les décisions de l'architecte (corrections transmises au chef de projet).
+4. **`docs/play-store/`** : trois confirmations et décisions de l'architecte reportées. Fait, relu le 24/12/2026.
 5. **Arabe** : relecture par une personne de langue maternelle avant la publication.
 6. **Porteur** : il valide les textes avant toute saisie dans la console.
 
 Aucun ticket nouveau.
+
+### Relecture après la revue + QA (24/12/2026)
+**Verdict inchangé.** Ajouts de la QA relus et confirmés ; les réponses à cocher dans la console ne changent pas.
+- **E6** : textes fixés (langue du client, langue et lien du rendez-vous transmis à Meta, durée des rendez-vous du professionnel) ; livrés par le 027-x (CA12), avec E1 et E2.
+- **Journaux de Render** : si l'adresse des requêtes y est gardée, un nom de client cherché sur P7 l'est aussi. La réponse *In-app search history* et le texte `retention.5` seraient alors à revoir : le PO attend la décision de l'architecte (028).
+- **BUG-031** : à corriger avant le 021-z, comme le demande la QA. La page « Confidentialité » promet « l'heure de votre message, jamais son texte », et l'effacement des données.
+- Deux retouches du PO : réserve sur *In-app search history* dans `securite-des-donnees.md` ; dans `pas-a-pas.md`, l'aide de Google ne dit pas que les organisations échappent à la règle des 12 testeurs.
 
 ## PR
