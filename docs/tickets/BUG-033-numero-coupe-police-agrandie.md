@@ -1,6 +1,6 @@
 # BUG-033 — Le numéro de téléphone ne se lit pas en entier dans son champ quand la police est à 200 %
 
-- **Statut** : à corriger
+- **Statut** : en cours
 - **Gravité** : mineure (le numéro reste entier dans le champ et part en entier, mais on ne peut pas le relire)
 - **Taille** : S
 - **Étape** : 9 — Le compte client et la connexion du professionnel par WhatsApp
