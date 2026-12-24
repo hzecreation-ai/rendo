@@ -46,7 +46,6 @@ function booking(phoneE164: string, startsAt = new Date("2031-04-04T10:00:00Z"))
     startsAt,
     endsAt: new Date(startsAt.getTime() + 60 * 60 * 1000),
     mode: "IN_PERSON",
-    clientTimeZone: "Africa/Casablanca",
     bookingKey: randomUUID(),
     reminders: [],
   };

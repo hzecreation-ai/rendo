@@ -21,7 +21,6 @@ function booking(overrides: Partial<NewBooking> = {}): NewBooking {
     startsAt,
     endsAt: new Date(startsAt.getTime() + 60 * 60 * 1000),
     mode: "IN_PERSON",
-    clientTimeZone: "Africa/Casablanca",
     bookingKey: randomUUID(),
     reminders: [
       {
@@ -44,7 +43,7 @@ function booking(overrides: Partial<NewBooking> = {}): NewBooking {
 }
 
 describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
-  it("crée la fiche, le rendez-vous (nom tapé, clé, fuseau) et ses deux rappels", async () => {
+  it("crée la fiche, le rendez-vous (nom tapé, clé) et ses deux rappels", async () => {
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);
     const input = booking();
@@ -58,7 +57,6 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
       professionalId: professional.id,
       bookedName: "Salma Bennani",
       bookingKey: input.bookingKey,
-      clientTimeZone: "Africa/Casablanca",
       mode: "IN_PERSON",
       status: "BOOKED",
     });
@@ -84,10 +82,13 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
     expect(history[1]?.id).toBe(secondId);
   });
 
-  it("fuseau inconnu : enregistré vide", async () => {
+  // Lecture en SQL : la colonne n'est plus dans le client Prisma. Test à retirer avec elle (seconde PR du ticket).
+  it("ticket 058 : le fuseau du client n'est plus enregistré (colonne vide)", async () => {
     const professional = await createTestProfessional(db);
-    const id = await forProfessional(db, professional.id).bookAppointment(booking({ clientTimeZone: null }));
-    expect((await db.appointment.findUniqueOrThrow({ where: { id } })).clientTimeZone).toBeNull();
+    const id = await forProfessional(db, professional.id).bookAppointment(booking());
+    const rows = await db.$queryRaw<{ clientTimeZone: string | null }[]>`
+      SELECT "clientTimeZone" FROM "Appointment" WHERE "id" = ${id}::uuid`;
+    expect(rows).toEqual([{ clientTimeZone: null }]);
   });
 
   it("deux clients en même temps sur le même créneau : un seul passe, l'autre reçoit « créneau pris », rien de lui n'est écrit", async () => {

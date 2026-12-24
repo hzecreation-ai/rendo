@@ -67,15 +67,6 @@ function writeDraft(slug: string, draft: BookingDraft): void {
   }
 }
 
-/** Fuseau IANA du navigateur, ou rien (le serveur ne garde qu'un nom de fuseau connu). */
-function browserTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
-  } catch {
-    return "";
-  }
-}
-
 /**
  * Envoi qui n'aboutit pas (coupure du réseau, BUG-011) : l'encadré `booking.error.failed`, la saisie gardée. La même
  * clé de réservation repartira au prochain appui : un seul rendez-vous si le premier envoi était arrivé.
@@ -132,7 +123,6 @@ export function BookingForm({
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const formErrorRef = useRef<HTMLDivElement>(null);
-  const timeZoneRef = useRef<HTMLInputElement>(null);
 
   // Chaque réponse du serveur est un nouvel état : les champs (non pilotés) sont remis à neuf avec les valeurs
   // renvoyées, et le focus est placé (méthode « état dérivé » de React, comme P2).
@@ -199,8 +189,6 @@ export function BookingForm({
       return;
     }
     setClientErrors(null);
-    // Fuseau du navigateur, gardé pour plus tard et jamais affiché (CA5) ; écrit juste avant l'envoi.
-    if (timeZoneRef.current) timeZoneRef.current.value = browserTimeZone();
   };
 
   const errorText = (field: "name" | "phone") => {
@@ -215,13 +203,12 @@ export function BookingForm({
       onInput={saveDraft}
       noValidate
       className="flex flex-1 flex-col"
-      // Repère « page prise en main » (BUG-010) : avant, le formulaire part en HTML ordinaire, sans le fuseau.
+      // Repère « page prise en main » (BUG-010) : avant, le formulaire part en HTML ordinaire.
       data-hydrated={isHydrated ? "" : undefined}
     >
       <input type="hidden" name="startsAt" value={hidden.startsAt} />
       <input type="hidden" name="mode" value={hidden.mode} />
       <input type="hidden" name="bookingKey" value={hidden.bookingKey} />
-      <input ref={timeZoneRef} type="hidden" name="clientTimeZone" defaultValue="" />
       <div className="flex flex-1 flex-col gap-5 px-4 pb-6 min-[56em]:px-6">
         {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
         {formError ? (

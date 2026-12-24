@@ -49,7 +49,6 @@ beforeEach(async () => {
     endsAt,
     mode: "VIDEO" as const,
     bookedName: "Client test",
-    clientTimeZone: "Africa/Casablanca",
   };
   const appointmentA = await a.createAppointment({ ...booking, clientId: clientA.id });
   const appointmentB = await b.createAppointment({ ...booking, clientId: clientB.id });
@@ -274,7 +273,6 @@ describe("rendez-vous", () => {
       endsAt: new Date("2030-05-07T11:00:00Z"),
       mode: "VIDEO" as const,
       bookedName: "Client test",
-      clientTimeZone: "Africa/Casablanca",
     };
     await expect(
       world.a.createAppointment({ ...booking, clientId: world.clientB.id }),
@@ -323,7 +321,6 @@ describe("champs en trop (QA)", () => {
       endsAt: new Date("2030-05-08T11:00:00Z"),
       mode: "VIDEO",
       bookedName: "Client test",
-      clientTimeZone: "Africa/Casablanca",
       professionalId: world.proB.id,
       status: "CONFIRMED",
     } as never);

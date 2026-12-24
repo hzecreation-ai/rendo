@@ -30,6 +30,7 @@ Historique : 14/12/2026 — § 2 ajouté (QA ticket 001) ; § 3 ajouté et § 1.
 - **axe après une navigation dans la page** (lien `<Link>`, `router.push`/`router.replace`, action serveur qui redirige) : attendre d'abord le titre exact (`await expect(page).toHaveTitle(…)`), puis lancer axe. Next.js 16 retire le `<title>` puis le remet un rendu plus tard à chaque changement de page ; axe lancé dans ce trou signale `document-title` (BUG-012). Ne jamais exclure la règle. Depuis BUG-028, l'aide commune `blockingAxeViolations` (`support/page-checks.ts`, seule copie, réexportée par `helpers/pro-login.ts`) attend elle-même un `document.title` non vide (5 s au plus, puis analyse quand même : un titre vraiment absent reste signalé) : les pages à `generateMetadata` asynchrone reçoivent leur `<title>` en flux après le contenu, et après une redirection d'action serveur (connexion, retour à C7) la page est affichée un instant sans titre. Ne pas écrire d'autre `new AxeBuilder` dans les specs ; garder `toHaveTitle(…)` quand le titre exact fait partie du critère.
 - **Tests e2e indépendants de l'heure de lancement** (BUG-023, BUG-030) : pas de date figée au chargement du fichier qu'on combine ensuite avec un « aujourd'hui » recalculé (figer un instant absolu, ou tout recalculer à chaque test) ; un rendez-vous « dans n minutes » peut tomber le lendemain (ouvrir l'agenda par `?date=` du rendez-vous) ou ouvrir « la veille » (début avant 00 h 15) ; pour une phrase qui ne doit pas dire « la veille », placer le rendez-vous loin de minuit (après-demain à midi). Vérification : décaler `Date` de Node par un module préchargé (`NODE_OPTIONS=--require …`) pour le lanceur et les serveurs (remplacer `Date` par une fonction qui recopie `now`, `UTC`, `parse` et le prototype : une sous-classe fait échouer le chargement de `next.config.ts`), et `page.clock.install({ time: Date.now() })` dans la page ; l'horloge de PostgreSQL (`now()`, `createdAt`) n'est pas décalée, donc les tests « Nouveau » ne valent rien dans ce mode.
 - **Saisie juste après un changement d'écran qui déplace le focus** (BUG-024) : `fill` de Playwright donne le focus au champ, puis frappe le texte dans l'élément qui a le focus **à ce moment-là**. Si un effet de l'écran (`useEffect`) déplace le focus entre les deux (titre du second temps des formulaires de code `WhatsAppCodeFormView` / `EmailCodeFormView`), le texte est perdu sans erreur. Avant de saisir, attendre que le focus soit posé (`waitForCodeStep` de `helpers/client-login.ts`, ou `await expect(titre).toBeFocused()`), jamais un `waitForTimeout`. Vaut aussi pour P2, dont le second temps pose le focus sur son titre à son arrivée (`isTitleFocusedOnMount`, BUG-025). Les écrans qui posent le focus sur le champ lui-même (P1 par e-mail, `LoginForm`) ne sont pas concernés. Boutons « Continuer » / « متابعة » cherchés avec `exact: true` (« Continuer avec Google »).
+- **Largeur utile d'un champ** (BUG-033) : `getBoundingClientRect().width` moins les bords et les marges intérieures, jamais `clientWidth` : sur un `input`, Chromium en retire déjà les marges intérieures, WebKit non. Une largeur de texte dépend des polices du système (P1, C6 et C7 n'ont pas de police téléchargée pour le texte courant) : prévoir une police large, celle de la CI (DejaVu Sans) l'est plus que Segoe UI.
 - **Police à 200 % puis mesure** (BUG-027) : passer par `enlargeText(page)` de `e2e/tests/support/page-checks.ts`, jamais par un `addStyleTag` suivi aussitôt d'une mesure. La barre du bas des écrans qui utilisent `useIsBarSticky` cesse d'être fixée un rendu après le changement de taille du texte (notification de son `ResizeObserver`) ; mesurer avant, c'est parfois mesurer la barre encore fixée, posée sur le contenu. `enlargeText` attend ce tour de notification.
 - **Copier-coller** (BUG-033) : WebKit sur Windows se sert du presse-papiers du poste, commun à tous les tests en cours (vérifié : un texte coupé dans un navigateur se colle dans un autre) ; chaque Chromium des tests a le sien. Pas de vrai Ctrl+C / Ctrl+V dans WebKit : événement `paste` puis `page.keyboard.insertText` (voir « coller au clavier », `reglages-whatsapp.spec.ts`).
 
@@ -562,7 +563,7 @@ Fichiers : `packages/domain/src/booking/client-details.test.ts`, `rate-limit/rat
 | T15-05 | double envoi (CA3) | même `bookingKey` deux fois en même temps puis une troisième : un seul rendez-vous ; double appui (bouton `aria-busy`), « Retour » depuis C3 puis C2 rouverte : C3, un seul rendez-vous ; même clé avec un autre numéro : `failed` | unitaire + intégration + e2e |
 | T15-06 | limites de débit (CA8) | IP 20/15 min et 200/jour (chaque envoi) ; numéro 5/h et 10/jour, professionnel 40/h (envoi valable) ; dépassement → `tooManyAttempts`, rien d'écrit, journal sans numéro ni IP ; 6ᵉ réservation du même numéro dans l'heure refusée | unitaire + intégration |
 | T15-07 | témoin de C3 (CA7 ter) | `HttpOnly`, `SameSite=Lax`, `Path=/{slug}`, sans durée, rien du client ; signature fausse, expirée, autre clé → refusé ; rejoué chez un autre professionnel, rendez-vous annulé, autre navigateur → C1 sans message (ajout QA) ; `Cache-Control: private, no-store` ; recharger C3 n'écrit rien | unitaire + intégration + e2e |
-| T15-08 | fiche et rappels (CA4 à CA6) | fiche retrouvée par (professionnel, numéro), son nom inchangé, nom tapé sur le rendez-vous ; fuseau du navigateur gardé s'il est IANA, sinon vide ; langue des rappels = langue de l'interface ; `DAY_BEFORE` `SKIPPED` à moins de 24 h et annonce « une heure avant » seulement | unitaire + intégration + e2e |
+| T15-08 | fiche et rappels (CA4 à CA6) | fiche retrouvée par (professionnel, numéro), son nom inchangé, nom tapé sur le rendez-vous ; fuseau du navigateur plus demandé ni gardé (ticket 058, partie 7.73) ; langue des rappels = langue de l'interface ; `DAY_BEFORE` `SKIPPED` à moins de 24 h et annonce « une heure avant » seulement | unitaire + intégration + e2e |
 | T15-09 | C3 (CA7, CA7 bis, CA7 quater) | jour du Maroc en entier, `time.oneZone`, mode et phrase du mode ; numéro groupé dans `<bdi dir="ltr">` ; navigateur à Paris : même jour, même heure ; focus sur le titre ; « Terminé » → `/{slug}` | e2e |
 | T15-10 | sans JavaScript, hors ligne, saisie gardée (CA1 bis, CA3) | parcours complet sans JavaScript, erreurs du serveur ; hors ligne : `common.offline`, rien ne part, puis envoi au retour ; « Changer » puis retour : saisie remise ; effacée sur C3 | e2e |
 | T15-11 | mise en page et accessibilité (CA1 quinquies, CA10, CA12) | erreurs reliées (`aria-describedby`, `aria-invalid`), focus sur le premier champ en erreur ; zones ≥ 48 px ; 320 px à 200 % trois thèmes fr/ar sans débordement, « Réserver » et « Terminé » atteignables ; numéro le plus long visible en entier à 320 px ; clavier seul C1 → C2 → C3 ; axe sans violation critique ni sérieuse, champs en erreur compris | e2e |
@@ -598,7 +599,6 @@ Fichiers : `packages/domain/src/agenda/agenda-request.test.ts` (adresse, date, a
 | T16a-10 | écran | trois thèmes × axe × fr/ar (liste, jour passé, 4a, 4b) ; 320 px à 200 % fr/ar sans débordement ; 30 rendez-vous de 15 min et un de 120 min ; clavier (ordinateur) ; aucune mention de fuseau | e2e |
 
 Non couvert : CA3 (nom tapé pour le rendez-vous, `bookedName`) en attente du ticket 015 (`it.todo` et `test.fixme`) ; mise à jour à 30 s en temps réel (vérifiée avec une horloge simulée, T16a-11) ; erreur au premier affichage (4i, `loadFailed`) : demande une panne de la base, non testée automatiquement ; téléphone Android du porteur ; lecteur d'écran réel ; arabe relu par un locuteur natif.
-
 
 ### 7.11 Agenda P5, affichage Semaine (ticket 016-b) — périmètre point 3, règle de conception 3, décisions 40, 42 ; ADR 008 ; maquette P5 parties 2.4, 5 à 8
 Fichiers : `packages/domain/src/agenda/agenda-week.test.ts` (jours de la semaine, titre, bornes de la grille, chevauchements) ; `apps/web/src/server/agenda/load-agenda.test.ts` (semaine : bornes de lecture, grille, colonnes) ; e2e `agenda-semaine.spec.ts` (interrupteur `AGENDA_VIEWS_VISIBLE` allumé : deuxième serveur au 016-b, premier serveur depuis le 016-c, où l'allumé devient la valeur par défaut) ; interrupteur éteint : T16a-05 ; captures à la demande : `captures-016b.spec.ts`.
@@ -1281,7 +1281,7 @@ Fichiers : `apps/web/src/components/send-failure.test.ts`, `apps/web/src/app/(ap
 | ENV-02 | redirections et « introuvable » | `redirect()` et `notFound()` relancés tels quels, jamais pris pour un échec | unitaire (contre-épreuve QA : sans `unstable_rethrow` → 2 rouges) + e2e (nouvel essai réussi = redirection) |
 | ENV-03 | sans JavaScript | formulaires envoyés en HTML ordinaire (action serveur telle quelle avant la prise en main) | e2e « sans JavaScript » existants (C2, P3, P6, P8, P11) |
 | ENV-04 | page d'erreur imprévue | fr et ar, vouvoiement, titre focalisé, « Réessayer », identité du produit, aucun détail de l'erreur, onglet traduit | unitaire ; essai QA du 19/12/2026 sur une erreur provoquée (statut 500, Chromium et WebKit, axe sans violation, 320 px à 200 %), non gardé en test |
-| ENV-05 | repère `data-hydrated` de C2 | absent avant la prise en main, présent après ; fuseau enregistré | e2e (contre-épreuve QA : repère toujours présent → rouge) |
+| ENV-05 | repère `data-hydrated` de C2 | absent avant la prise en main, présent après ; réservation enregistrée (le fuseau ne l'est plus, ticket 058) | e2e (contre-épreuve QA : repère toujours présent → rouge) |
 | ENV-06 | C5 selon le navigateur | « Votre visio » si WebRTC et caméra, sinon « Ouvrez ce lien dans Chrome ou Safari » | e2e (contre-épreuve QA : visio toujours refusée → 4 rouges dans Chromium) |
 
 Non couvert : P2 et suppression du compte en coupure (même aide, pas d'e2e propre) ; erreur dans la mise en page racine (`global-error`, non ajouté) ; vrai réseau mobile sur le téléphone du porteur ; relecture native de l'arabe.
@@ -1694,7 +1694,7 @@ Non couvert : vrai message de Meta (021-z).
 ### 7.71 Numéro de téléphone lisible en entier dans son champ, police à 200 % (BUG-033)
 Commandes : e2e `connexion-whatsapp-pro preuve-du-numero reglages-whatsapp reserver-sans-compte compte-client-connexion compte-client-email -g "BUG-033"` (après `pnpm --filter @rdv/web build:e2e`) ; captures : `captures-bug033` avec `CAPTURES_DIR`.
 
-Mesure commune : `phoneFieldProblemsAtAllSizes` (`support/page-checks.ts`). La largeur du texte est mesurée dans un `span` temporaire et comparée à la largeur utile du champ, jamais par `scrollWidth`. Chaque test passe par 1280, 360 et 320 px avec la police normale, puis 360 et 320 px à 200 %, pendant la saisie et après la sortie du champ.
+Mesure commune : `phoneFieldProblemsAtAllSizes` (`support/page-checks.ts`). La largeur du texte est mesurée dans un `span` temporaire et comparée à la largeur utile du champ, jamais par `scrollWidth` ni `clientWidth` ; le champ ne doit pas non plus pouvoir défiler (`scrollLeft`). Chaque test passe par 1280, 360 et 320 px avec la police normale, puis 360 et 320 px à 200 %, pendant la saisie et après la sortie du champ.
 
 | Id | Cas | Attendu | Test |
 |---|---|---|---|
@@ -1703,8 +1703,9 @@ Mesure commune : `phoneFieldProblemsAtAllSizes` (`support/page-checks.ts`). La l
 | B033-03 | les six écrans, police normale (CA4) | « +212 » sur la ligne avec son trait, marges de 14 px, champ de 52 px, texte de 16 px | mêmes tests (déjà vrai avant correction) |
 | B033-04 | mise en page à 200 % (CA5, CA6) | ni chevauchement ni défilement horizontal, ligne de saisie d'au moins 48 px, axe | mêmes tests, `layoutProblems`, `blockingAxeViolations` |
 | B033-05 | P1, champ vide en erreur, 320 px à 200 % (CA5, CA6) | bord d'erreur et contour de focus sur le cadre entier, aucun sur le champ ; description : l'erreur puis l'aide | e2e |
+| B033-06 | les six écrans à 200 %, police plus large que celle de la page (échec de la CI, PR #131) | Verdana ou DejaVu Sans imposée : numéro en entier à 320 et 360 px ; même réserve calculée en em (chiffres de 0,636 em), sans dépendre des polices installées ; marge de 14 px du côté du numéro, 4 px du côté vide | mêmes tests (rouge avant la réserve : C2, C6 et C7 défilaient de 2 à 5 px à 320 px ; P2 dépassait de moins de 1 px) |
 
-Contre-épreuve (revue + QA) : conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe → 13 échecs sur 13 (B033-01, 02 et T040y-06, Chromium et WebKit).
+Contre-épreuve (revue + QA) : conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe → 13 échecs sur 13 (B033-01, 02 et T040y-06, Chromium et WebKit). Marge du champ portée à 80 px (numéro vraiment coupé), puis remise à 14 px → signalées sur P1 et C6, fr et ar, Chromium et WebKit (B033-06).
 
 Non couvert : appareil réel, zoom du texte de Chrome Android, TalkBack et VoiceOver ; numéro de plus de 12 chiffres avec l'indicatif (peut encore défiler, limite acceptée par le designer).
 
@@ -1729,6 +1730,38 @@ Commandes : `pnpm --filter @rdv/web test booking privacy merci google` ; `pnpm -
 | T027x-14 | témoin de réservation d'une heure (recette PO, R3) | cookie effacé après une heure ; plus vieux : refusé par le serveur, base non lue | `booking-receipt-cookie.test.ts`, `booking-receipt.test.ts`, `reserver-sans-compte.spec.ts` |
 
 Non couvert : vrai téléphone, vrai message WhatsApp (027-z) ; relecture de l'arabe.
+
+### 7.73 Fuseau horaire du client plus demandé ni gardé (ticket 058, première PR) — décision 25 ; ADR 006 ; loi 09-08
+Commandes : `pnpm --filter @rdv/web test booking privacy` ; `pnpm --filter @rdv/db test booking` ; `pnpm --filter @rdv/jobs test send-due-reminders` ; e2e `reserver-sans-compte confidentialite compte-client-google proposition-compte-client supprimer-un-client` ; captures : `captures-058` avec `CAPTURES_DIR`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T058-01 | ancien champ caché encore envoyé (CA1) | C2 n'a plus le champ ; ajouté à la main avec « Europe/Paris » et envoyé : réservation acceptée, colonne vide | `reserver-sans-compte.spec.ts` |
+| T058-02 | navigateur réglé sur Paris (CA1) | C2 et C3 : même jour et 9 h, heure du Maroc ; instant enregistré 09:00 UTC ; colonne vide | `reserver-sans-compte.spec.ts` |
+| T058-03 | réservation enregistrée (CA2) | colonne vide, lue en SQL (à retirer avec la colonne, seconde PR) | `booking.int.test.ts` |
+| T058-04 | schéma et migrations (CA3) | champ `@ignore` : « No difference detected », code 0 | étape de la CI « Migrations conformes au schéma Prisma » (contre-épreuve : champ retiré du schéma → colonne signalée, échec) |
+| T058-05 | heure d'un rappel | heure du Maroc, « (heure du Maroc, GMT) » | `send-due-reminders.int.test.ts` |
+| T058-06 | « Confidentialité », fr et ar (CA4) | quatre données du client, numérotées sans trou ; aucun mot sur le fuseau ; nouvelle date avec et sans compte client | `privacy-texts.test.ts`, `confidentialite.spec.ts`, `compte-client-google.spec.ts`, `proposition-compte-client.spec.ts` |
+| T058-07 | scripts lents (BUG-010) | `data-hydrated` absent puis présent ; réservation enregistrée | `reserver-sans-compte.spec.ts` |
+
+Non couvert : réservation d'essai en recette, avant la seconde PR ; effacement de la colonne (seconde PR).
+
+### 7.72 Plan Render de production (ticket 028-b) — architecture 5.4, 12.2 ; ADR 002
+Sans base ni réseau : `pnpm exec vitest run tests/render-production-blueprint.test.ts`. Contre-épreuve : 20 modifications du plan ou des gardes, une par une, font chacune échouer le test (2026-12-24).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T028b-01 | services | site, tâche planifiée et base seulement ; branche `main` et Francfort partout ; offres et disque chiffrés en tête du fichier | `render-production-blueprint.test.ts` |
+| T028b-02 | commandes | migrations dans `preDeployCommand`, identiques au script `db:deploy` ; jamais `db:seed` ; pas de `preDeployCommand` sur la tâche | idem |
+| T028b-03 | secrets | en clair, seulement des réglages publics à leur valeur exacte ; tout le reste en `sync: false` ou fourni par Render ; aucune adresse de base ni e-mail | idem |
+| T028b-04 | réglages de recette | ni `DEMO_DATA`, ni `FAKE_*`, ni `STAGING_*`, ni `PUSH_MODE` | idem |
+| T028b-05 | lien avec les gardes du 028-a | liste identique des deux côtés ; un réglage ajouté ou retiré d'un seul côté fait échouer | idem |
+| T028b-06 | les vraies gardes, avec des valeurs factices | plan complet : aucun refus ; chaque réglage obligatoire retiré : refus qui le nomme | idem |
+| T028b-07 | base fermée à Internet, PostgreSQL 18 | `ipAllowList: []` | idem |
+| T028b-08 | schéma officiel de Render (https://render.com/schema/render.yaml.json) | fichier valide ; une offre inconnue est refusée | à la main, 2026-12-24 |
+| T028b-09 | `preDeployCommand` sur une base vide, puis une seconde fois | migrations appliquées, puis rien à faire | à la main (base jetable locale), 2026-12-24 |
+
+Non couvert : comportement réel chez Render (création du Blueprint, installation de pnpm, premier passage de la tâche) ; ticket 028.
 
 ### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
 
