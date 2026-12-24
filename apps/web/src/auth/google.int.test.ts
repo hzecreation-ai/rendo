@@ -970,6 +970,38 @@ describe("journal quand une contrainte de la base refuse la ligne au retour de G
   });
 });
 
+// BUG-047 : Google refuse d'échanger le code contre les jetons (clé fausse, code déjà utilisé).
+describe("journal quand Google refuse l'échange (BUG-047)", () => {
+  it("statut HTTP et motif au journal, jamais le texte libre ; retour sur P1 avec l'erreur", async () => {
+    const started = await auth.api.signInSocial({
+      body: { provider: "google", ...proGoogleSignInTarget(null), disableRedirect: true },
+      asResponse: true,
+    });
+    const { url } = (await started.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state") ?? "";
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({ error: "invalid_client", error_description: "texte libre de Google" }, { status: 401 }),
+    );
+    const journal = await journalDuring(async () => {
+      const response = await auth.handler(
+        new Request(`${BASE_URL}/api/auth/callback/google?code=code-secret&state=${state}`, {
+          headers: { cookie: cookiesOf(started.headers) },
+        }),
+      );
+      expect(failureOf(response.headers.get("location") ?? "")).toEqual({
+        path: "/pro/connexion",
+        error: "invalid_code",
+      });
+    });
+    expect(journal).toContain("Failed to validate authorization code");
+    expect(journal).toContain("httpStatus: 401");
+    expect(journal).toContain("oauthError: 'invalid_client'");
+    for (const secret of ["texte libre", "code-secret", "test-client-secret", state]) {
+      expect(journal).not.toContain(secret);
+    }
+  });
+});
+
 // BUG-043 : `onAPIError.throw` et l'enveloppe du `handler` ne changent que le journal. Chaque réponse est comparée à
 // celle d'un Better Auth réglé pareil, sans l'un ni l'autre.
 describe("réponses inchangées par le journal sûr (BUG-043)", () => {

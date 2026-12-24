@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { interceptGoogle, landOnGoogle } from "./helpers/google";
+import { interceptGoogle, landOnGoogle, submitGoogleFormWithoutScripts } from "./helpers/google";
 import { LOGIN_PATH, blockingAxeViolations, horizontalOverflow, useOwnClientIp } from "./helpers/pro-login";
 
 // Ticket 013 : « Continuer avec Google » sur P1, avec des clés Google **factices** (playwright.config.ts). La page de
@@ -162,13 +162,10 @@ test.describe("P1 avec Google, sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   test("le formulaire part au serveur, qui renvoie vers la page de Google", async ({ page }) => {
-    const requestedGoogle = await interceptGoogle(page);
     await useOwnClientIp(page);
     await page.goto(LOGIN_PATH);
-    await page.getByRole("button", { name: TEXTS.fr.google, exact: true }).click();
-    expect((await landOnGoogle(page, requestedGoogle)).searchParams.get("client_id")).toBe(
-      "e2e-not-a-real-client",
-    );
+    const google = await submitGoogleFormWithoutScripts(page, LOGIN_PATH, TEXTS.fr.google);
+    expect(google.searchParams.get("client_id")).toBe("e2e-not-a-real-client");
   });
 });
 

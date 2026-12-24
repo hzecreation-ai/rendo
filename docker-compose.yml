@@ -40,13 +40,14 @@ services:
     profiles: ["livekit"]
     restart: "no"
     # `--bind 0.0.0.0` : écouter hors du conteneur ; `--node-ip 127.0.0.1` : adresse annoncée aux navigateurs du
-    # poste ; `--udp-port 7882` : un seul port UDP pour le son et l'image (au lieu d'une plage de ports).
+    # poste ; `--udp-port 7882` : un seul port UDP dans le conteneur (au lieu d'une plage de ports).
     command: ["--dev", "--bind", "0.0.0.0", "--node-ip", "127.0.0.1", "--udp-port", "7882"]
     ports:
-      # 7880 : connexion des navigateurs et API serveur ; 7881 : son et image par TCP (repli) ; 7882 : par UDP.
+      # 7880 : connexion des navigateurs et API serveur ; 7881 : son et image par TCP.
+      # Le port UDP 7882 n'est **pas** publié : quand il l'était, Docker Desktop (Windows) a cessé plusieurs fois de
+      # répondre sur tous ses ports, base comprise (lien probable, pas prouvé ; ticket 029-a). La visio s'en passe.
       - "127.0.0.1:7880:7880"
       - "127.0.0.1:7881:7881"
-      - "127.0.0.1:7882:7882/udp"
 
 volumes:
   rdv-pro-db:
