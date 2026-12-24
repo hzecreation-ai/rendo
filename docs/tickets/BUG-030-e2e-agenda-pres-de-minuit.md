@@ -1,6 +1,6 @@
 # BUG-030 — Test e2e « P5 → P6 par une ligne de l'agenda » rouge près de minuit (heure du Maroc = GMT)
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte
 - **Gravité** : mineure (test seulement : l'appli se comporte comme voulu ; la CI échoue selon l'heure de lancement)
 - **Trouvé le** : 23/12/2026, par la CI (runs GitHub 51466748274 et 51466755689, lancés vers 23 h 47 GMT)
 - **Tickets liés** : 046 (indicateur de chargement) ; BUG-023 (même famille : tests e2e selon l'heure)
@@ -56,4 +56,45 @@ Pas de test unitaire (le défaut est dans un test e2e). Preuve par **horloge sim
 - Le module de décalage doit remplacer `Date` par une fonction qui recopie `UTC`, `parse` et le prototype : une sous-classe (`class extends Date`) fait échouer le chargement de `next.config.ts` (« Date.UTC is not a function »). Utile à qui rejouera la simulation.
 - Risque résiduel inchangé (déjà accepté par BUG-023) : minuit qui passe entre la création du rendez-vous et l'affichage, quelques secondes.
 
-## Revue + QA (JJ/MM/AAAA)
+## Revue + QA (24/12/2026)
+
+**Verdict : vert**. L'agenda s'ouvre sur le jour du rendez-vous ; le test prouve toujours la barre sur l'agenda (P5 → P6) et ne dépend plus de l'heure de lancement.
+
+### Suite complète
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` : verts (worktree QA séparé, tête détachée sur 1a2ed3e).
+- `pnpm --filter @rdv/web build:e2e` puis `E2E_SKIP_BUILD=1 E2E_PORT=3430 pnpm exec playwright test indicateur-de-chargement.spec.ts --workers=3` : **60 verts**, 0 rouge (tous les projets, heure réelle).
+- `pnpm check` et `pnpm test:e2e` complets : non lancés (base partagée 5433, autres agents ; consigne du lancement) ; la CI de la PR les jouera.
+
+### Critères d'acceptation
+- Test vert quelle que soit l'heure de lancement : ✅ par horloge simulée à 23 h 55 GMT (voir contre-épreuve) et à l'heure réelle.
+- Aucun changement du code de l'appli : ✅ (`git diff develop...` : la spec et la fiche seulement).
+
+### Conditions de vérification
+- Téléphone (affichage Jour) et ordinateur (Semaine) : ✅ (chromium-phone, webkit-phone, chromium-desktop à 23 h 55 ; tous les projets à l'heure réelle). Thème, police agrandie, hors ligne : sans objet (test seulement).
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- (aucun)
+
+Mineur :
+- `e2e/tests/indicateur-de-chargement.spec.ts:366` : l'adresse est écrite en ligne et non par `agendaPathOf`, qui n'est pas une aide partagée mais une constante locale de `rejoindre-la-visio.spec.ts` (rien dans `e2e/tests/helpers/`). L'expression est identique et le motif `?date=${….toISOString().slice(0, 10)}` est déjà répandu dans les specs : acceptable. À mettre en commun dans `helpers/` si un troisième cas apparaît.
+- Le test n'est pas affaibli : même rendez-vous (`Date.now() + 10 min`), même ligne cherchée, mêmes assertions (barre, annonce, arrivée sur P6, barre partie) ; seul le jour affiché change (`/pro?date=` du jour courant équivaut à `/pro` hors de la fenêtre de minuit).
+
+Recherche refaite par la QA (specs hors `captures-*`, croisant `Date.now()`, `new Date()` ou `inMinutes` avec une ouverture de `/pro` ou `/pro?view=` sans `date=`) : mêmes conclusions que la fiche. Les autres `goto("/pro")` de `indicateur-de-chargement.spec.ts` (l. 176, 323, 402, 428, 451) ne cherchent aucun rendez-vous du jour. `vos-clients.spec.ts:176`, `site-installable.spec.ts:251` et `supprimer-son-compte.spec.ts:248` : `/pro` sert de point d'entrée, d'écran hors ligne ou de renvoi, sans ligne d'agenda attendue. `mes-rendez-vous.spec.ts:254` (`Date.now() − 10 min`) : fenêtre de visio du client, pas d'affichage par jour. Aucun autre cas.
+
+### Petites corrections faites par la QA (commit séparé)
+- `docs/tests.md`, 1.2 : règle citée avec BUG-030, et piège du module de décalage (une fonction, pas une sous-classe de `Date`) noté pour qui rejouera la simulation.
+
+### Tests ajoutés par la QA
+- Aucun (la spec corrigée est le test).
+
+### Contre-épreuves
+- Horloge simulée à 23 h 55 GMT (module hors dépôt préchargé par `NODE_OPTIONS=--require`, `Date` remplacée par une fonction ; lanceur et serveurs Next décalés), avec la version `develop` de la spec copiée à côté comme témoin : témoin **rouge** sur chromium-phone et webkit-phone (`expect(row).toBeVisible()`, « element(s) not found », l'échec de la CI), vert sur chromium-desktop ; version corrigée **verte** sur les trois. Joué deux fois, même résultat. Témoin supprimé, `git status` vide ensuite.
+
+### Non vérifié
+- Suite complète `pnpm check` + `pnpm test:e2e` (laissée à la CI).
+- Minuit qui passe entre la création du rendez-vous et l'affichage (quelques secondes) : risque résiduel déjà accepté par BUG-023.
+- Appareil de test : sans objet (test seulement).
