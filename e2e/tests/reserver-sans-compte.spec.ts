@@ -238,7 +238,7 @@ test.describe("parcours C1 → C2 → C3 (CA1, CA4 à CA7)", () => {
 
       // C2.
       await expect(page).toHaveURL(`/${slug}/reserver?creneau=${day.iso}T14:00Z`);
-      // BUG-010 : le fuseau n'est écrit que par la page prise en main ; envoyé avant, le formulaire part sans lui.
+      // BUG-010 : attendre la prise en main ; envoyé avant, le formulaire part en HTML ordinaire.
       await expect(page.locator("main form[data-hydrated]")).toBeAttached();
       await expect(page).toHaveTitle(text.detailsPageTitle("Nadia Tazi"));
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(text.detailsTitle);
@@ -317,7 +317,6 @@ test.describe("parcours C1 → C2 → C3 (CA1, CA4 à CA7)", () => {
           { kind: "HOUR_BEFORE", status: "PLANNED", locale },
         ],
       });
-      expect(saved?.clientTimeZone).toBeTruthy();
 
       // « Terminé » ramène à C1 du même professionnel ; l'heure réservée n'y est plus proposée.
       await page.getByRole("link", { name: text.finish }).click();
@@ -461,8 +460,8 @@ test.describe("erreurs des champs (CA1 ter, CA1 quater, CA1 quinquies)", () => {
   });
 });
 
-test.describe("BUG-010 : fuseau du client", () => {
-  test("scripts lents : la page signale sa prise en main, puis le fuseau est enregistré", async ({
+test.describe("BUG-010 : prise en main de la page", () => {
+  test("scripts lents : la page signale sa prise en main, puis la réservation est enregistrée", async ({
     page,
     browserName,
   }) => {
@@ -481,8 +480,7 @@ test.describe("BUG-010 : fuseau du client", () => {
     const number = uniquePhone();
     await fillAndSubmit(page, "Salma", number.typed);
     await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
-    const [saved] = readAppointments(slug);
-    expect(saved?.clientTimeZone).toBeTruthy();
+    expect(readAppointments(slug)).toMatchObject([{ bookedName: "Salma", phoneE164: number.e164 }]);
   });
 });
 
@@ -506,7 +504,6 @@ test.describe("sans JavaScript (CA3)", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(TEXT.fr.doneTitle);
     await expect(page.getByText(TEXT.fr.modeVideo)).toBeVisible();
     const [saved] = readAppointments(slug);
-    expect(saved?.clientTimeZone).toBeNull();
     expect(saved?.phoneE164).toBe(number.e164);
   });
 });
@@ -702,8 +699,40 @@ test.describe("page C3 (CA7 ter)", () => {
     const summary = page.getByRole("region", { name: TEXT.fr.summaryLabel });
     await expect(summary).toContainText(day.title.fr);
     await expect(summary).toContainText(TEXT.fr.oneZone("9 h 00"));
-    expect(readAppointments(slug)[0]?.clientTimeZone).toBe("Europe/Paris");
+    // La réservation est bien celle de 9 h au Maroc (GMT), et le fuseau du navigateur n'est pas gardé (ticket 058).
+    const [saved] = readAppointments(slug);
+    expect(new Date(saved!.startsAt).toISOString()).toBe(`${day.iso}T09:00:00.000Z`);
+    expect(saved?.clientTimeZone).toBeNull();
     await context.close();
+  });
+
+  // Ticket 058, CA1 : page ouverte avant la mise en ligne, qui envoie encore le champ caché retiré.
+  test("ancien champ caché « clientTimeZone » encore envoyé : réservation acceptée, valeur ignorée", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "une fois suffit");
+    const { slug, path } = setup();
+    await page.goto(path);
+    const form = page.locator("main form[data-hydrated]");
+    await expect(form).toBeAttached();
+    await expect(form.locator("[name=clientTimeZone]")).toHaveCount(0);
+    await form.evaluate((element) => {
+      const input = document.createElement("input");
+      Object.assign(input, { type: "hidden", name: "clientTimeZone", value: "Europe/Paris" });
+      element.append(input);
+    });
+    const [request] = await Promise.all([
+      page.waitForRequest(
+        (candidate) => candidate.method() === "POST" && candidate.url().includes("/reserver"),
+      ),
+      fillAndSubmit(page, "Salma", uniquePhone().typed),
+    ]);
+    expect(request.postData()).toContain("clientTimeZone");
+    await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
+    const saved = readAppointments(slug);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.clientTimeZone).toBeNull();
   });
 });
 

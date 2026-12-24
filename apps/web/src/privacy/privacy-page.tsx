@@ -44,11 +44,12 @@ const RECIPIENTS = ["pro", "render", "meta", "livekit", "resend", "google", "pus
 
 /** Éléments de chaque liste, dans l'ordre (une clé par élément : `.1`, `.2`…, fiche 037). */
 const ONE_TO_THREE = ["1", "2", "3"] as const;
+const ONE_TO_FOUR = ["1", "2", "3", "4"] as const;
 const ONE_TO_FIVE = ["1", "2", "3", "4", "5"] as const;
 const ONE_TO_SIX = ["1", "2", "3", "4", "5", "6"] as const;
 const ONE_TO_SEVEN = ["1", "2", "3", "4", "5", "6", "7"] as const;
 const LIST_ITEMS = {
-  clientData: ONE_TO_FIVE,
+  clientData: ONE_TO_FOUR,
   proData: ONE_TO_FIVE,
   neverKept: ONE_TO_THREE,
   purposes: ONE_TO_SEVEN,

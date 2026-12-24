@@ -58,13 +58,12 @@ afterAll(async () => {
 /** Rendez-vous d'une heure avec ses deux rappels, comme à la réservation (ticket 015). */
 async function bookAppointment(
   startsAt: Date,
-  options: { locale?: "fr" | "ar"; mode?: "VIDEO" | "IN_PERSON"; clientTimeZone?: string } = {},
+  options: { locale?: "fr" | "ar"; mode?: "VIDEO" | "IN_PERSON" } = {},
 ) {
   const appointment = await db.appointment.create({
     data: {
       ...testAppointmentData(pro.id, clientId, startsAt),
       mode: options.mode ?? "IN_PERSON",
-      clientTimeZone: options.clientTimeZone ?? "Africa/Casablanca",
     },
   });
   await db.reminder.createMany({
@@ -195,8 +194,8 @@ describe("rappels de la veille et d'une heure avant", () => {
     expect(logs).toEqual(["Rappels : aucun message dû."]);
   });
 
-  it("client à Paris : l'heure du message reste celle du Maroc (décision 25)", async () => {
-    await bookAppointment(new Date("2027-01-13T09:30:00Z"), { clientTimeZone: "Europe/Paris" });
+  it("l'heure du message est celle du Maroc (décision 25)", async () => {
+    await bookAppointment(new Date("2027-01-13T09:30:00Z"));
     const { run, whatsApp } = setup("2027-01-12T09:30:00Z");
     await run();
     expect(variablesOf(whatsApp.sentMessages[0])).toMatchObject({

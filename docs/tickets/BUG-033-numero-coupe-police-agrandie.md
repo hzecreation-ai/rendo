@@ -184,6 +184,20 @@ Conteneur `phone` retiré, taille `cqi` retirée, regroupement pendant la frappe
 - Appareil réel, zoom du texte de Chrome Android, TalkBack et VoiceOver.
 - Suite complète (`pnpm check`, `pnpm test:e2e`) : en CI.
 
+## Revue + QA, complément (24/12/2026)
+
+**Verdict : vert** sur la reprise après la CI (`383f39c`, `19b970d`). La CI de la PR #131 n'était pas finie à la fin de cette passe (e2e en cours).
+
+- **Mesure** : confirmée hors du site, sur un `input` de 280 px avec 14 px de marges et 1,5 px de bord. `clientWidth` vaut 250 dans Chromium et 278 dans WebKit. La nouvelle mesure (largeur moins bords et marges) et le défilement par `scrollLeft` s'accordent sur les deux moteurs. L'ancien test comptait bien les marges deux fois dans Chromium.
+- **Contre-épreuve**, P1 et C6, `fr` et `ar`, Chromium et WebKit : champ réellement coupé (marge de 80 px) → « coupé » et « le champ défile » signalés dans les 8 cas. Marge remise à 14 px → signalée dans les 8 cas ; sur C6, la réserve manque aussi, et le numéro en Verdana est vraiment coupé dans WebKit (250 px pour 249,3).
+- **Marge de 4 px** : du bon côté (à droite ; à gauche sur C6 en arabe). Numéro trop long, à 320 px et 200 %, avec et sans le focus : il s'arrête à 4 px du bord, bord et contour de focus entiers. Seul `phone-field.tsx` change : les autres champs gardent leurs marges.
+- **Polices du poste** : la réserve est calculée en em avec des largeurs fixes, vérifiées sur Verdana (0,636 par chiffre, 0,352 par espace). Avec « Arial Narrow » imposée, elle signale toujours la marge de 14 px sur C6 ; sur P1, où la place suffit, c'est le contrôle de la marge qui la signale. Avec Verdana dès le départ, aucun écart. Le contrôle « coupé » dépend encore de la police affichée, ce qui est voulu : il échouerait avec une police système plus large que Verdana, où le numéro serait vraiment coupé.
+- **e2e** BUG-033 et « coller au clavier », 4 projets, port 3185 : 72 sur 72, sans rejeu.
+
+Remarques : aucune bloquante, importante ni mineure sur le code. L'écart à la règle 1 du designer est sans effet visible tant que le numéro tient.
+
+Non vérifié : appareil réel ; navigateur Linux avec DejaVu Sans (non rejoué ici, couvert par la CI).
+
 ## PR
 
 PR #131. Captures validées par le porteur le 2026-12-24 (« oui je valide les deux »). La suite e2e complète est celle de la CI de la PR.
