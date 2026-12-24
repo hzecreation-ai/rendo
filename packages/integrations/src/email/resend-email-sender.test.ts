@@ -144,6 +144,17 @@ describe("vrai service d'e-mail (Resend), sans réseau", () => {
     expect(lines).toEqual([]);
   });
 
+  it("CA3, CA5 : délai dépassé, puis accepté, avec la même clé d'idempotence", async () => {
+    const silent = neverAnswering();
+    let call = 0;
+    const fetchFn = vi.fn<typeof fetch>((url, init) =>
+      call++ === 0 ? silent(url, init) : Promise.resolve(accepted()),
+    );
+    expect(await run(fetchFn)).toEqual({ isSent: true });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(headersOf(fetchFn, 1)["Idempotency-Key"]).toBe(headersOf(fetchFn, 0)["Idempotency-Key"]);
+  });
+
   it("CA5 : deux messages ont deux clés d'idempotence", async () => {
     const fetchFn = fetchPlaying(accepted);
     await run(fetchFn);
@@ -211,6 +222,21 @@ describe("vrai service d'e-mail (Resend), sans réseau", () => {
       "[e-mail] envoi impossible à n••••@example.com : UNAVAILABLE",
       "[e-mail] envoi impossible à n••••@example.com : REJECTED",
     ]);
+  });
+
+  it("CA7 : sans journal fourni, seule la ligne masquée part dans le journal d'erreurs du serveur", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const sender = new ResendEmailSender({
+        apiKey: API_KEY,
+        from: FROM,
+        fetch: fetchPlaying(() => refused(401, "missing_api_key")),
+      });
+      await expect(sender.send(message)).rejects.toBeInstanceOf(EmailSendError);
+      expect(consoleError.mock.calls).toEqual([["[e-mail] envoi impossible à n••••@example.com : REJECTED"]]);
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 
   it("CA8 : une adresse en .invalid est refusée sans appel réseau", async () => {
