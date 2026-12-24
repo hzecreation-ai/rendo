@@ -20,7 +20,7 @@ import {
   storedEndpoints,
   waitForPush,
 } from "./helpers/push";
-import { blockingAxeViolations } from "./support/page-checks";
+import { blockingAxeViolations, enlargeText } from "./support/page-checks";
 
 // Ticket 024 : notifications au professionnel (maquette `notifications.md`, décision 52). Ligne « Notifications »
 // des Réglages, écran `/pro/reglages/notifications` (activer, bloquées, iPhone, navigateur sans notifications,
@@ -529,7 +529,7 @@ for (const locale of ["fr", "ar"] as const) {
     await signInReady(page, { baseURL, locale });
     await page.goto(NOTIFICATIONS_PATH);
     await expect(ui.enable(page, locale)).toBeVisible();
-    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await enlargeText(page);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     await ui.enable(page, locale).click();
     await expect(page.locator("main ol li")).toHaveCount(3);
@@ -552,7 +552,7 @@ for (const locale of ["fr", "ar"] as const) {
     await signInReady(page, { baseURL, locale });
     await page.goto(NOTIFICATIONS_PATH);
     await expect(ui.enable(page, locale)).toBeVisible();
-    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await enlargeText(page);
     const lines = await page
       .getByRole("img", { name: TEXT[locale].exampleAlt })
       .locator("span.font-semibold")

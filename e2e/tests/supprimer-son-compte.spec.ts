@@ -17,6 +17,7 @@ import {
   signIn,
   useOwnClientIp,
 } from "./helpers/pro-login";
+import { enlargeText } from "./support/page-checks";
 
 // Ticket 036 : le professionnel supprime son compte depuis P11 (maquette p11-votre-compte.md, parties 8 et 9 ;
 // suppression-compte.md). Deux temps sur le même écran ; rendez-vous à venir annulés avec le message d'annulation ;
@@ -388,7 +389,7 @@ test.describe("accessibilité et petit écran de P11 (suppression)", () => {
     }) => {
       await openAccount(page, { locale, baseURL, withAppointments: true });
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       await openConfirm(page, locale);
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     });
@@ -477,7 +478,7 @@ test.describe("page publique « Supprimer votre compte » (CA6)", () => {
       expect(await blockingAxeViolations(page)).toEqual([]);
 
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     });
   }

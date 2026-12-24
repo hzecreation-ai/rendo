@@ -14,7 +14,7 @@ import {
   type TestAppointment,
 } from "./helpers/database";
 import { blockingAxeViolations, signIn, useOwnClientIp } from "./helpers/pro-login";
-import { layoutProblems } from "./support/page-checks";
+import { enlargeText, layoutProblems } from "./support/page-checks";
 
 // Ticket 018 : écran P6 « Rendez-vous » du professionnel et annulation (maquette p6-rendez-vous, validée le
 // 2026-12-16). Premier serveur : interrupteur `REMINDERS_VISIBLE` éteint (défaut) → « Pensez à prévenir {client}
@@ -468,7 +468,7 @@ test.describe("écran P6, messages pas encore branchés (REMINDERS_VISIBLE étei
           phone: "+33645129870",
         },
       });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await layoutProblems(page)).toEqual([]);
       await ui.cancel(page, locale).scrollIntoViewIfNeeded();
       await expect(ui.cancel(page, locale)).toBeInViewport();

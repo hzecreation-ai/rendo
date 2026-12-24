@@ -9,7 +9,7 @@ import {
 import { uniqueMobile } from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
 import { enlargeFont, messageLayout, narrowProblems, normalProblems } from "./support/message-layout";
-import { blockingAxeViolations, layoutProblems } from "./support/page-checks";
+import { blockingAxeViolations, enlargeText, layoutProblems } from "./support/page-checks";
 
 // Ticket 027-f : numéro sans WhatsApp signalé après l'envoi du code. Meta accepte l'envoi (faux WhatsApp), puis un
 // faux webhook signé apporte le statut « failed » 131026 : l'écran du code, qui demande l'état toutes les 3 s,
@@ -138,7 +138,7 @@ test.describe("027-f : numéro sans WhatsApp signalé après l'envoi @client-acc
       await page.context().clearCookies();
       await page.setViewportSize({ width: 320, height: 640 });
       const phone = await openCodeStep(page, locale, baseURL);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       await sendWhatsAppStatus(page.request, phone, "failed", 131026);
       await expect(
         page.locator("main").getByRole("alert").filter({ hasText: TEXTS[locale].noWhatsApp }),

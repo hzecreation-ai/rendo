@@ -9,7 +9,7 @@ import {
   uniqueMobile,
 } from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
-import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
+import { blockingAxeViolations, enlargeText, layoutProblems, singleThemeOf } from "./support/page-checks";
 
 // Ticket 027-c : le client supprime son compte depuis « Mes rendez-vous » (C7). Ses rendez-vous restent chez chaque
 // professionnel, ne sont pas annulés et leurs rappels restent prévus (décision 54) ; aucun message n'est envoyé. Le
@@ -107,7 +107,7 @@ test.describe("page « Votre compte est supprimé » @client-account-on", () => 
       expect(await blockingAxeViolations(page)).toEqual([]);
 
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await layoutProblems(page)).toEqual([]);
     });
   }
@@ -245,7 +245,7 @@ test.describe("supprimer son compte depuis C7 @client-account-on", () => {
       expect(await blockingAxeViolations(page)).toEqual([]);
 
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       expect(await layoutProblems(page)).toEqual([]);
     });
   }

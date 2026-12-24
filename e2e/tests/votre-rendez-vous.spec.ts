@@ -7,7 +7,7 @@ import {
   readManagedAppointment,
   type TestManagedAppointment,
 } from "./helpers/database";
-import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
+import { blockingAxeViolations, enlargeText, layoutProblems, singleThemeOf } from "./support/page-checks";
 
 // Ticket 021-e : écran C4 « Votre rendez-vous », ouvert par le lien personnel du rappel (`/rdv/{jeton}`), sans
 // compte (maquette `c4-votre-rendez-vous.md`). Professionnels et rendez-vous créés par les tests.
@@ -357,7 +357,7 @@ test.describe("écran C4 : petit écran et police agrandie", () => {
             : "Centre de soutien scolaire Les Jardins du Savoir",
       });
       await openInteractive(page, token);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await enlargeText(page);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       // Sous 30 em de haut, la barre du bas n'est plus fixée : attendre qu'elle ait suivi la nouvelle taille du texte.
       await expect(page.locator("[data-hydrated]")).not.toHaveClass(/\bsticky\b/);
