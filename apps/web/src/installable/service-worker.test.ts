@@ -108,8 +108,8 @@ describe("service worker /sw.js (ticket 023)", () => {
     expect(response?.status).toBe(503);
   });
 
-  it("erreur du serveur (404, 500) : la réponse passe telle quelle", async () => {
-    for (const status of [404, 500]) {
+  it("erreur du serveur ou de l'hébergeur (404, 500, 502, 503) : la réponse passe telle quelle", async () => {
+    for (const status of [404, 500, 502, 503]) {
       const { listeners } = runServiceWorker(() => Promise.resolve(new Response("erreur", { status })));
       const response = await dispatchFetch(listeners, NAVIGATION);
       expect(response?.status).toBe(status);

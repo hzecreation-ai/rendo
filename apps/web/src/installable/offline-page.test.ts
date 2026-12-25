@@ -1,4 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { InfoIcon } from "../components/ui/icons";
 import { buildOfflinePageHtml, escapeHtml, loadOfflinePageTexts } from "./offline-page";
 
 // Ticket 023 : page « hors ligne » (maquette `site-installable.md`, critères 2, 4 et 5 ; textes du PO).
@@ -23,6 +26,17 @@ describe("page « hors ligne » (ticket 023)", () => {
       retry: "Réessayer",
       retrying: "Nouvel essai…",
       stillOffline: "Toujours pas de connexion. Réessayez dans un instant.",
+      unreachableTitle: "Rendo ne répond pas pour le moment",
+      unreachableBody:
+        "Cette page n'a pas pu s'afficher. Réessayez dans un instant. Si d'autres sites ne s'ouvrent pas non plus, vérifiez votre connexion.",
+      stillUnreachable: "Toujours pas de réponse. Réessayez dans un instant.",
+    });
+    expect(texts.unreachablePageTitle).toBe("Page indisponible · الصفحة غير متاحة — Rendo");
+    expect(texts.blocks.ar).toMatchObject({
+      unreachableTitle: "لا يستجيب Rendo حاليًا",
+      unreachableBody:
+        "تعذّر عرض هذه الصفحة. أعيدوا المحاولة بعد قليل. إذا كانت مواقع أخرى لا تُفتح أيضًا، فتحقّقوا من الاتصال بالإنترنت.",
+      stillUnreachable: "لا توجد استجابة بعد. أعيدوا المحاولة بعد قليل.",
     });
     expect(texts.blocks.ar.title).toBe("لا يوجد اتصال بالإنترنت");
     expect(texts.blocks.ar.retry).toBe("إعادة المحاولة");
@@ -42,10 +56,14 @@ describe("page « hors ligne » (ticket 023)", () => {
     const fr = section("fr");
     const ar = section("ar");
     expect(html.indexOf(fr)).toBeLessThan(html.indexOf(ar));
-    expect(fr).toMatch(/<h1 class="title" id="offline-title-fr">Pas de connexion internet<\/h1>/);
+    expect(fr).toMatch(
+      /<h1 class="title" id="offline-title-fr"><span data-when="offline">Pas de connexion internet<\/span><span data-when="unreachable">Rendo ne répond pas pour le moment<\/span><\/h1>/,
+    );
     expect(fr).toContain('aria-labelledby="offline-title-fr"');
     expect(ar).toContain('dir="rtl"');
-    expect(ar).toMatch(/<h2 class="title" id="offline-title-ar">لا يوجد اتصال بالإنترنت<\/h2>/);
+    expect(ar).toMatch(
+      /<h2 class="title" id="offline-title-ar"><span data-when="offline">لا يوجد اتصال بالإنترنت<\/span>/,
+    );
     for (const [block, locale] of [
       [fr, "fr"],
       [ar, "ar"],
@@ -57,7 +75,8 @@ describe("page « hors ligne » (ticket 023)", () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
   });
 
-  it("« Wi-Fi » isolé dans la phrase arabe", () => {
+  it("« Wi-Fi » et « Rendo » isolés dans les phrases arabes", () => {
+    expect(section("ar")).toContain('<span data-when="unreachable">لا يستجيب <bdi>Rendo</bdi> حاليًا</span>');
     expect(section("ar")).toContain("تحقّقوا من شبكة <bdi>Wi-Fi</bdi> أو من بيانات الهاتف.");
     expect(section("fr")).not.toContain("<bdi>");
   });
@@ -76,7 +95,7 @@ describe("page « hors ligne » (ticket 023)", () => {
   it("logo non cliquable et dessin cachés au lecteur d'écran ; le nom reste lisible par la machine", () => {
     expect(html).not.toMatch(/<a[\s>]/);
     expect(html).toContain('<span class="sr-only">Rendo</span>');
-    const markup = html.slice(0, html.indexOf("<script>"));
+    const markup = html.slice(html.indexOf("<body"), html.lastIndexOf("<script>"));
     const svgs = markup.match(/<svg[^>]*>/g) ?? [];
     expect(svgs.length).toBeGreaterThanOrEqual(3);
     for (const svg of svgs) expect(svg).toContain('aria-hidden="true"');
@@ -94,5 +113,38 @@ describe("page « hors ligne » (ticket 023)", () => {
     expect(html).toContain('window.addEventListener("online", reload)');
     expect(html).toContain("location.reload()");
     expect(html).not.toMatch(/\bcaches\b|localStorage|sessionStorage|indexedDB/);
+  });
+
+  it("BUG-052 : le cas est choisi avant le corps de la page (aucun clignotement)", () => {
+    const script = html.indexOf("function showCurrentState");
+    expect(script).toBeGreaterThan(html.indexOf("<title>"));
+    expect(script).toBeLessThan(html.indexOf("</head>"));
+  });
+
+  /** Fait tourner le script de l'en-tête dans un faux navigateur. */
+  function stateAtOpening(onLine: boolean) {
+    const head = html.slice(0, html.indexOf("</head>"));
+    const script = head.slice(head.indexOf("<script>") + "<script>".length, head.lastIndexOf("</script>"));
+    const attributes = new Map<string, string>();
+    const document = {
+      title: texts.pageTitle,
+      documentElement: { setAttribute: (name: string, value: string) => attributes.set(name, value) },
+    };
+    new Function("navigator", "document", script)({ onLine }, document);
+    return { state: attributes.get("data-state"), title: document.title };
+  }
+
+  it("BUG-052 : connecté mais page non chargée → « injoignable » ; hors connexion → textes actuels", () => {
+    expect(stateAtOpening(true)).toEqual({ state: "unreachable", title: texts.unreachablePageTitle });
+    expect(stateAtOpening(false)).toEqual({ state: "offline", title: texts.pageTitle });
+  });
+
+  it("BUG-052 : l'encadré du cas « injoignable » reprend le dessin d'`InfoIcon`", () => {
+    const shapes = (svg: string) =>
+      (svg.match(/<(circle|path)[^>]*/g) ?? []).map((tag) => tag.replace(/\/$/, ""));
+    const infoIcon = shapes(renderToStaticMarkup(createElement(InfoIcon)));
+    expect(infoIcon).toHaveLength(2);
+    const script = html.slice(html.lastIndexOf("<script>")).replaceAll('\\"', '"');
+    for (const shape of infoIcon) expect(script).toContain(shape);
   });
 });

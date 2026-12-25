@@ -1207,13 +1207,13 @@ Fichiers : `apps/web/src/installable/*.test.ts(x)` (manifeste, service worker ex
 | T023-01 | manifeste (CA1, CA4) | `/manifest.webmanifest` `application/manifest+json` : `id`/`start_url` `/pro`, `scope` `/`, `standalone`, nom, description, couleurs `#f6f1e9`, icônes 192/512 `any`, 512 `maskable` et `monochrome` servies à la bonne taille, pas de `prefer_related_applications` | unitaire + e2e |
 | T023-02 | pages reliées (CA1) | un seul `rel="manifest"` et `apple-mobile-web-app-title` « Rendo » sur `/`, `/ar`, P1, `/pro`, `/pro/clients`, `/pro/lien`, `/pro/reglages` ; aucun sur C1, C4, `/confidentialite`, `/suppression-compte` (fr, ar), `/hors-ligne`, « introuvable » ; `/pro/compte-supprime` non relié (page commune) | e2e (QA : contre-épreuve, manifeste ajouté à la mise en page `(app)` → échec) |
 | T023-03 | aucun cache (CA2) | le code de `/sw.js` ne cite ni `caches`, ni `indexedDB`, ni `localStorage` ; `caches.keys()` vide après navigations et coupure | unitaire + e2e (QA : contre-épreuve, `caches.open` ajouté → échec) |
-| T023-04 | erreurs du serveur transmises (CA2) | 404 et 500 passent telles quelles (pas la page hors ligne) ; vraie 404 sous service worker : « introuvable », statut 404 | unitaire + e2e (QA : contre-épreuve, `!response.ok` → page hors ligne → échec) |
+| T023-04 | erreurs du serveur transmises (CA2) | 404, 500, 502 et 503 passent telles quelles (pas la page hors ligne) ; vraie 404 sous service worker : « introuvable », statut 404 | unitaire + e2e (QA : contre-épreuve, `!response.ok` → page hors ligne → échec) |
 | T023-05 | seulement les navigations `GET` | requêtes `cors`, `no-cors`, navigation `POST` : non touchées ; préchargement utilisé sans seconde requête | unitaire |
 | T023-06 | mise à jour sans blocage (CA2) | `skipWaiting`, préchargement, `clients.claim` ; aucun `clients.matchAll` ni `navigate()` | unitaire |
 | T023-07 | parcours principaux sous service worker (ajout QA) | connexion par code, espace `/pro`, session glissante (cookie prolongé à 60 jours, lu dans le navigateur) ; réservation C1 → C2 → C3 enregistrée | e2e Chromium (QA : contre-épreuve, `fetch(url, { credentials: "omit" })` → connexion en échec) |
-| T023-08 | coupure réseau (CA2, CA5) | `/pro` hors ligne : page hors ligne (503) à la même adresse, `brand`, h1 fr, h2 ar ; « Réessayer » : « Nouvel essai… », encadré gris dans le `status` du bloc, focus gardé, pas de rechargement ; retour du réseau : la page s'ouvre seule | e2e Chromium |
+| T023-08 | coupure réseau (CA2, CA5) | `/pro` hors ligne (`navigator.onLine` faux ; site injoignable : partie 7.85) : page hors ligne (503) à la même adresse, `brand`, h1 fr, h2 ar ; « Réessayer » : « Nouvel essai… », encadré gris dans le `status` du bloc, focus gardé, pas de rechargement ; retour du réseau : la page s'ouvre seule | e2e Chromium |
 | T023-09 | « Réessayer » avec réseau | rechargement à la même adresse, encadré vide | e2e |
-| T023-10 | page `/hors-ligne` | 200, `noindex` (balise et en-tête), titre bilingue, textes exacts, 2 boutons, 0 lien, 2 `status`, axe, ordre du clavier fr → ar | e2e |
+| T023-10 | page `/hors-ligne`, `navigator.onLine` simulé faux (sinon textes « injoignable », partie 7.85) | 200, `noindex` (balise et en-tête), titre bilingue, textes exacts, 2 boutons, 0 lien, 2 `status`, axe, ordre du clavier fr → ar | e2e |
 | T023-11 | 320 px à 200 %, ordinateur | rien de coupé, dessin masqué, boutons ≥ 48 px ; côte à côte au-delà de 56 em | e2e |
 | T023-12 | budget de C1 (CA3) | JavaScript et affichage principal de C1 et de la présentation dans leurs budgets avec l'inscription | e2e (`choisir-un-creneau`, `presentation`) |
 | T023-13 | icônes reproductibles | `node scripts/build-icons.mjs` redonne des fichiers identiques (QA 19/12 : `git status` vide) | contrôle QA |
@@ -2209,6 +2209,26 @@ Commandes : `pnpm --filter @rdv/web test auth.int whatsapp-code.int phone-proof.
 Épreuves avant et après : dans les fiches BUG-049 et BUG-051.
 
 Contre-épreuves de la revue + QA (24/12/2026), toutes annulées : plafonds baissés de 1 ou portés très haut (B051-01 et B051-02 rouges) ; créneau à 30 h (B051-03 rouge) ; mise à jour de l'agenda retirée, à 10 s ou à 35 s (B049-01 rouge).
+
+### 7.85 Page « hors ligne » quand c'est Rendo qui ne répond pas (BUG-052) — complète la partie 7.42
+Commandes : `pnpm --filter @rdv/web test offline-page service-worker` ; `pnpm test:e2e site-installable`. Captures des deux cas : `captures-bug052.spec.ts` (hors CI, `CAPTURES_DIR`).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B052-01 | site arrêté, navigateur connecté, service worker réel | textes « injoignable » fr et ar, titre d'onglet compris ; 503 de la page hors ligne ; aucun cache | `site-installable.spec.ts` (Chromium) |
+| B052-02 | `navigator.onLine` faux | textes du ticket 023 inchangés, Wi-Fi barré | `offline-page.test.ts`, `site-installable.spec.ts` |
+| B052-03 | l'état change, puis « Réessayer » raté | tout passe au cas lu **après** l'échec, dans les deux sens et les deux langues ; encadré dans le bloc touché, focus gardé | `site-installable.spec.ts` |
+| B052-04 | cas « injoignable », page laissée ouverte dix minutes | aucune requête ; phrase « Elle s'ouvrira toute seule… » absente, aussi pour le lecteur d'écran | `site-installable.spec.ts` |
+| B052-05 | deux événements `online` | un seul rechargement | `site-installable.spec.ts` |
+| B052-06 | ouverture | cas choisi dans l'en-tête, avant le corps : pas de clignotement | `offline-page.test.ts` |
+| B052-07 | 320 px à 200 %, et ordinateur, dans les deux cas | rien de coupé, encadré compris ; axe à 320 px | `site-installable.spec.ts` |
+| B052-08 | sans JavaScript | cas « hors connexion » seul | `site-installable.spec.ts` |
+
+**Règle pour les nouveaux tests** : un test qui attend les textes hors connexion sur `/hors-ligne` simule `navigator.onLine` faux (`fakeOnLine`, `e2e/tests/support/offline-page.ts`).
+
+Contre-épreuves de la revue + QA (25/12/2026), toutes annulées : dans la fiche BUG-052.
+
+Non couvert : service worker sous WebKit (iPhone à la main), appareil réel.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

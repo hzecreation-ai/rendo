@@ -23,6 +23,7 @@
 - **Aucune police téléchargée** : titres en police à empattements du système (Georgia, Times), texte en police du système ; logo et dessin dessinés dans la page. Elle s'affiche donc entière sans réseau.
 - **Ne pas confondre** avec l'encadré `common.offline` (« Vous semblez hors ligne… ») des écrans déjà ouverts : lui reste affiché quand un bouton échoue sur un écran chargé. La page « hors ligne » ne sert que quand **une page entière** ne peut pas s'ouvrir.
 - Une adresse visible, `/hors-ligne` (`noindex`), montre la même page, pour les captures et les tests.
+- **Second cas, ajouté le 25/12/2026 (BUG-052)** : si le téléphone se dit connecté mais que Rendo ne répond pas, la même page montre d'autres textes (« Rendo ne répond pas pour le moment »), sans la phrase « elle s'ouvrira toute seule » ; l'encadré gris a l'icône d'information au lieu du Wi-Fi barré. Disposition et dessin inchangés. Textes exacts et comportement : `docs/tickets/BUG-052-serveur-injoignable-annonce-pas-d-internet.md`. Captures à valider par le porteur.
 
 ### 2.2 Ce que l'installation montre
 - **Nom sous l'icône : « Rendo »**, en français comme en arabe (décision 29 : hors des pages, le nom reste « Rendo » ; fixé par le PO, ticket 025). Cinq lettres : jamais coupé.
