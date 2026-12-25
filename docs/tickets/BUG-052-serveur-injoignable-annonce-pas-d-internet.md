@@ -1,6 +1,6 @@
 # BUG-052 — La page hors connexion annonce « Pas de connexion internet » quand c'est Rendo qui ne répond pas
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #147
 - **Gravité** : mineure (cas rare, message trompeur)
 - **Trouvé le** : 25/12/2026, par le porteur sur son téléphone Android (appli installée, essai local)
 - **Tickets liés** : 023 (page hors connexion)
@@ -63,7 +63,7 @@ Ajustés par le PO le 25/12/2026.
 - [x] CA2 : téléphone hors connexion → textes actuels, inchangés, titre d'onglet et icône compris.
 - [x] CA3 : dans le cas « injoignable », la phrase « Elle s'ouvrira toute seule… » est absente à l'écran et pour le lecteur d'écran ; aucun nouvel essai automatique.
 - [x] CA4 : toujours aucun cache, et les erreurs du serveur passent telles quelles.
-- [ ] CA5 : captures des deux cas validées par le porteur.
+- [x] CA5 : captures des deux cas validées par le porteur (le 2026-12-25).
 - [x] CA6 : si l'état a changé, un « Réessayer » raté met à jour tous les textes des deux langues, dans les deux sens ; l'événement `online` recharge toujours la page une seule fois.
 - [x] CA7 : dans le cas « injoignable », l'encadré n'affiche pas le Wi-Fi barré ; rien n'est coupé à 320 px avec la police à 200 %, dans les deux langues.
 
@@ -108,7 +108,7 @@ Captures : `docs/captures/BUG-052/` (hors du dépôt).
 
 ## Revue + QA (25/12/2026)
 
-**Verdict : vert.** Aucun défaut bloquant ni important. Restent la validation des captures par le porteur (CA5) et l'essai sur l'appareil.
+**Verdict : vert.** Aucun défaut bloquant ni important. Reste l'essai sur l'appareil.
 
 ### Tests lancés
 - Format, lint, types, build : verts. `@rdv/web` : 1565 tests verts ; `@rdv/i18n` : 239.
@@ -120,7 +120,7 @@ Captures : `docs/captures/BUG-052/` (hors du dépôt).
 - CA2 : ✅ textes actuels non modifiés dans le diff ; coupure réelle, titre d'onglet et icône.
 - CA3 : ✅ phrase absente à l'écran et de l'arbre d'accessibilité ; aucune requête en dix minutes simulées.
 - CA4 : ✅ `caches.keys()` vide ; 500, 502 et 503 vus tels quels dans le navigateur, à travers le service worker (sonde QA).
-- CA5 : ⚠️ captures refaites et regardées par la QA (4 sur 18), à valider par le porteur.
+- CA5 : ✅ captures refaites et regardées par la QA (4 sur 18), validées par le porteur le 2026-12-25.
 - CA6 : ✅ deux sens, deux langues ; un seul rechargement, même si `online` arrive pendant un « Réessayer » réussi (sonde QA).
 - CA7 : ✅ icône d'information ; 320 px à 200 %, deux langues, deux cas, encadré compris.
 
