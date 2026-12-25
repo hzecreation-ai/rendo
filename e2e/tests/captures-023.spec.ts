@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { fakeOnLine } from "./support/offline-page";
 
 // Ticket 023 : captures de la page « hors ligne » (téléphone, ordinateur, 320 px à 200 %, essai raté, vraie coupure
 // du réseau) et des icônes du site installable (192, 512, masquable découpée en rond, carré arrondi et goutte,
@@ -21,6 +22,7 @@ test.describe("captures du ticket 023", () => {
 
   test("page hors ligne : téléphone ou ordinateur, page entière", async ({ page }, testInfo) => {
     const device = testInfo.project.name.includes("phone") ? "telephone" : "ordinateur";
+    await fakeOnLine(page, false);
     await page.goto("/hors-ligne");
     await page.screenshot({ path: shot(`hors-ligne-${device}.png`), fullPage: true });
   });
@@ -52,6 +54,7 @@ test.describe("captures du ticket 023", () => {
 
   test("page hors ligne : 320 px, police à 200 %", async ({ page }, testInfo) => {
     test.skip(!testInfo.project.name.includes("phone"), "une seule fois, sur le téléphone");
+    await fakeOnLine(page, false);
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/hors-ligne");
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });

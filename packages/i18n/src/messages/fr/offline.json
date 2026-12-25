@@ -5,5 +5,9 @@
   "auto": "Elle s'ouvrira toute seule quand la connexion reviendra.",
   "retry": "Réessayer",
   "retrying": "Nouvel essai…",
-  "stillOffline": "Toujours pas de connexion. Réessayez dans un instant."
+  "stillOffline": "Toujours pas de connexion. Réessayez dans un instant.",
+  "unreachablePageTitle": "Page indisponible · الصفحة غير متاحة — Rendo",
+  "unreachableTitle": "Rendo ne répond pas pour le moment",
+  "unreachableBody": "Cette page n'a pas pu s'afficher. Réessayez dans un instant. Si d'autres sites ne s'ouvrent pas non plus, vérifiez votre connexion.",
+  "stillUnreachable": "Toujours pas de réponse. Réessayez dans un instant."
 }

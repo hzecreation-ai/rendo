@@ -9,6 +9,7 @@ import {
   runSql,
 } from "./helpers/database";
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
+import { changeOnLine, fakeOnLine, startStoppableSite } from "./support/offline-page";
 import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
 
 // Ticket 023 : site installable (manifeste, icônes) et page « hors ligne » (ADR 009 ; maquette validée
@@ -29,10 +30,82 @@ const OFFLINE = {
   ar: {
     title: "لا يوجد اتصال بالإنترنت",
     body: "تحتاج هذه الصفحة إلى الإنترنت لتظهر. تحقّقوا من شبكة Wi-Fi أو من بيانات الهاتف.",
+    auto: "ستُفتح تلقائيًا عند عودة الاتصال.",
     retry: "إعادة المحاولة",
+    retrying: "محاولة جديدة…",
     stillOffline: "لا يزال الاتصال مقطوعًا. أعيدوا المحاولة بعد قليل.",
   },
 } as const;
+
+/** BUG-052 : textes quand le navigateur se dit connecté alors que Rendo n'a pas répondu. */
+const UNREACHABLE = {
+  pageTitle: "Page indisponible · الصفحة غير متاحة — Rendo",
+  fr: {
+    title: "Rendo ne répond pas pour le moment",
+    body: "Cette page n'a pas pu s'afficher. Réessayez dans un instant. Si d'autres sites ne s'ouvrent pas non plus, vérifiez votre connexion.",
+    still: "Toujours pas de réponse. Réessayez dans un instant.",
+  },
+  ar: {
+    title: "لا يستجيب Rendo حاليًا",
+    body: "تعذّر عرض هذه الصفحة. أعيدوا المحاولة بعد قليل. إذا كانت مواقع أخرى لا تُفتح أيضًا، فتحقّقوا من الاتصال بالإنترنت.",
+    still: "لا توجد استجابة بعد. أعيدوا المحاولة بعد قليل.",
+  },
+} as const;
+
+/** Tracé du Wi-Fi barré et cercle de l'icône d'information (`InfoIcon`), pour reconnaître l'icône de l'encadré. */
+const CROSSED_WIFI = 'path[d^="M3 3l18 18"]';
+const INFO_CIRCLE = 'circle[r="9"]';
+
+/**
+ * Vérifie que la page entière est dans un seul des deux cas : titre d'onglet, titres (visibles et lus par le lecteur
+ * d'écran, comme nom du bloc), corps et phrase « Elle s'ouvrira toute seule… », dans les deux langues.
+ */
+async function expectPageState(page: Page, state: "offline" | "unreachable") {
+  const expected = state === "offline" ? OFFLINE : UNREACHABLE;
+  await expect(page).toHaveTitle(expected.pageTitle);
+  for (const [locale, level] of [
+    ["fr", 1],
+    ["ar", 2],
+  ] as const) {
+    const block = page.getByRole("region", { name: expected[locale].title, exact: true });
+    await expect(block).toHaveAttribute("lang", locale);
+    const heading = block.getByRole("heading");
+    await expect(heading).toHaveCount(1);
+    await expect(
+      block.getByRole("heading", { level, name: expected[locale].title, exact: true }),
+    ).toBeVisible();
+    await expect(heading).toHaveText(expected[locale].title, { useInnerText: true });
+    // Paragraphes affichés, hors encadré gris : le corps, et la phrase seulement hors connexion.
+    expect(await block.locator("> p").filter({ visible: true }).allInnerTexts()).toEqual(
+      state === "offline" ? [OFFLINE[locale].body, OFFLINE[locale].auto] : [UNREACHABLE[locale].body],
+    );
+    if (state === "unreachable") {
+      expect(await block.ariaSnapshot()).not.toContain(OFFLINE[locale].auto);
+    }
+  }
+}
+
+/** « Réessayer » raté dans un bloc : l'encadré gris du bon cas, dans ce bloc seulement ; le focus reste. */
+async function expectFailedRetry(page: Page, locale: "fr" | "ar", state: "offline" | "unreachable") {
+  const button = page.getByRole("button", { name: OFFLINE[locale].retry, exact: true });
+  if (page.context().browser()?.browserType().name() === "webkit") {
+    // Safari ne donne pas le focus à un bouton cliqué : appui au clavier, pour vérifier que le focus reste.
+    await button.focus();
+    await page.keyboard.press("Enter");
+  } else {
+    await button.click();
+  }
+  await expect(page.locator(`section[lang="${locale}"] button`)).toHaveText(OFFLINE[locale].retrying);
+  const status = page.locator(`#offline-status-${locale}`);
+  await expect(status).toHaveText(
+    state === "offline" ? OFFLINE[locale].stillOffline : UNREACHABLE[locale].still,
+  );
+  await expect(status.locator(CROSSED_WIFI)).toHaveCount(state === "offline" ? 1 : 0);
+  await expect(status.locator(INFO_CIRCLE)).toHaveCount(state === "offline" ? 0 : 1);
+  await expect(page.locator(`#offline-status-${locale === "fr" ? "ar" : "fr"}`)).toBeEmpty();
+  await expect(button).toBeFocused();
+  await expectPageState(page, state);
+}
 
 async function useLocale(context: BrowserContext, baseURL: string | undefined, locale: "fr" | "ar") {
   await context.addCookies([{ name: "NEXT_LOCALE", value: locale, url: baseURL! }]);
@@ -150,6 +223,7 @@ test.describe("service worker sans cache (CA2)", () => {
     expect(source).not.toMatch(/\bcaches\b/);
     expect(source).toContain(OFFLINE.fr.title);
     expect(source).toContain(OFFLINE.ar.title);
+    expect(source).toContain(UNREACHABLE.fr.title);
   });
 
   test("inscrit aussi sur la page d'un client, sans rien garder ; les pages s'ouvrent normalement", async ({
@@ -251,30 +325,24 @@ test.describe("page « hors ligne » (CA2, CA5)", () => {
     const response = await page.goto("/pro");
     expect(response?.status()).toBe(503);
     expect(new URL(page.url()).pathname).toBe("/pro");
-    await expect(page).toHaveTitle(OFFLINE.pageTitle);
+    await expectPageState(page, "offline");
     expect(await singleThemeOf(page)).toBe("brand");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(OFFLINE.fr.title);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(OFFLINE.ar.title);
     expect(await page.evaluate(() => caches.keys())).toEqual([]);
 
     // « Réessayer » sans réseau : « Nouvel essai… », puis l'encadré gris ; pas de rechargement, le focus reste.
-    const retry = page.getByRole("button", { name: OFFLINE.fr.retry, exact: true });
-    await retry.click();
-    await expect(page.locator('section[lang="fr"] button')).toHaveText(OFFLINE.fr.retrying);
-    await expect(page.locator("#offline-status-fr")).toHaveText(OFFLINE.fr.stillOffline);
-    await expect(retry).toHaveText(OFFLINE.fr.retry);
-    await expect(retry).toBeFocused();
-    await expect(page.locator("#offline-status-ar")).toBeEmpty();
+    await expectFailedRetry(page, "fr", "offline");
     expect(new URL(page.url()).pathname).toBe("/pro");
 
     // Retour du réseau : la page demandée s'ouvre seule (sans session : P1).
     await context.setOffline(false);
     await page.waitForURL("**/pro/connexion");
-    await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(OFFLINE.fr.title);
+    await expect(page.locator("#offline-title-fr")).toHaveCount(0);
   });
 
   test("« Réessayer » quand le réseau répond : la page se recharge, à la même adresse", async ({ page }) => {
-    // Sur `/hors-ligne`, le réseau est là : le bouton arabe vérifie, puis recharge la page (même adresse).
+    // Sur `/hors-ligne`, le réseau est là : le bouton arabe vérifie, puis recharge la page (même adresse), même si
+    // `navigator.onLine` dit le contraire (BUG-052).
+    await fakeOnLine(page, false);
     await page.goto("/hors-ligne");
     await page.evaluate(() => Object.assign(window, { avantRechargement: true }));
     const retry = page.getByRole("button", { name: OFFLINE.ar.retry });
@@ -287,19 +355,15 @@ test.describe("page « hors ligne » (CA2, CA5)", () => {
   });
 
   test("/hors-ligne : même page, visible, jamais indexée ; axe ; deux langues", async ({ page }) => {
+    await fakeOnLine(page, false);
     const response = await page.goto("/hors-ligne");
     expect(response?.status()).toBe(200);
     expect(response?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
-    await expect(page).toHaveTitle(OFFLINE.pageTitle);
+    await expectPageState(page, "offline");
     expect(await singleThemeOf(page)).toBe("brand");
     const fr = page.locator('section[lang="fr"]');
     const ar = page.locator('section[lang="ar"][dir="rtl"]');
-    await expect(fr.getByRole("heading", { level: 1 })).toHaveText(OFFLINE.fr.title);
-    await expect(fr.getByText(OFFLINE.fr.body)).toBeVisible();
-    await expect(fr.getByText(OFFLINE.fr.auto)).toBeVisible();
-    await expect(ar.getByRole("heading", { level: 2 })).toHaveText(OFFLINE.ar.title);
-    await expect(ar.locator("p").first()).toHaveText(OFFLINE.ar.body);
     await expect(page.getByRole("button")).toHaveCount(2);
     await expect(page.getByRole("link")).toHaveCount(0);
     await expect(page.getByRole("status")).toHaveCount(2);
@@ -311,27 +375,157 @@ test.describe("page « hors ligne » (CA2, CA5)", () => {
     await expect(ar.getByRole("button")).toBeFocused();
   });
 
-  test("/hors-ligne à 320 px et police à 200 % : rien de coupé, dessin masqué, boutons d'au moins 48 px", async ({
+  for (const [state, isOnline] of [
+    ["offline", false],
+    ["unreachable", true],
+  ] as const) {
+    test(`/hors-ligne à 320 px et police à 200 % : rien de coupé, dessin masqué, boutons d'au moins 48 px (${state})`, async ({
+      page,
+    }) => {
+      await fakeOnLine(page, isOnline);
+      await page.route("**/hors-ligne", (route) =>
+        route.request().method() === "HEAD" ? route.abort() : route.continue(),
+      );
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto("/hors-ligne");
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await expect(page.locator("svg.drawing")).toBeHidden();
+      await expectPageState(page, state);
+      expect(await layoutProblems(page)).toEqual([]);
+      // Encadré gris compris, dans chaque langue.
+      for (const locale of ["fr", "ar"] as const) {
+        await expectFailedRetry(page, locale, state);
+        expect(await layoutProblems(page)).toEqual([]);
+        expect(await blockingAxeViolations(page)).toEqual([]);
+      }
+      for (const button of await page.getByRole("button").all()) {
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      }
+    });
+
+    test(`/hors-ligne sur ordinateur : les deux langues côte à côte (${state})`, async ({ page }) => {
+      await fakeOnLine(page, isOnline);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto("/hors-ligne");
+      await expectPageState(page, state);
+      const frBox = (await page.locator('section[lang="fr"]').boundingBox())!;
+      const arBox = (await page.locator('section[lang="ar"]').boundingBox())!;
+      expect(Math.abs(frBox.y - arBox.y)).toBeLessThan(2);
+      expect(arBox.x).toBeGreaterThan(frBox.x + frBox.width - 2);
+      expect(await layoutProblems(page)).toEqual([]);
+    });
+  }
+});
+
+test.describe("BUG-052 : Rendo ne répond pas alors que le téléphone se dit connecté", () => {
+  test("serveur injoignable, service worker réel : textes « injoignable », puis « connexion coupée », puis retour", async ({
     page,
+    context,
+    baseURL,
+    browserName,
   }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/hors-ligne");
-    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-    await expect(page.locator("svg.drawing")).toBeHidden();
-    expect(await layoutProblems(page)).toEqual([]);
-    expect(await blockingAxeViolations(page)).toEqual([]);
-    for (const button of await page.getByRole("button").all()) {
-      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    test.skip(browserName !== "chromium", "service worker vérifié sous Chromium");
+    const site = await startStoppableSite(baseURL!);
+    let isStopped = false;
+    try {
+      await page.goto(`${site.baseURL}/`);
+      await waitForServiceWorker(page);
+      await site.stop();
+      isStopped = true;
+
+      const response = await page.goto(`${site.baseURL}/confidentialite`);
+      expect(response?.status()).toBe(503);
+      expect(await page.evaluate(() => navigator.onLine)).toBe(true);
+      await expectPageState(page, "unreachable");
+      expect(await blockingAxeViolations(page)).toEqual([]);
+      await expectFailedRetry(page, "fr", "unreachable");
+      await expectFailedRetry(page, "ar", "unreachable");
+
+      // La connexion se coupe : rien ne bouge avant le « Réessayer » suivant.
+      await context.setOffline(true);
+      expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+      await expectPageState(page, "unreachable");
+      await expectFailedRetry(page, "fr", "offline");
+
+      // La connexion revient, Rendo toujours pas : la page se recharge et revient avec les textes « injoignable ».
+      const reloaded = page.waitForEvent("load");
+      await context.setOffline(false);
+      await reloaded;
+      await expectPageState(page, "unreachable");
+      await expect(page.locator("#offline-status-fr")).toBeEmpty();
+      expect(await page.evaluate(() => caches.keys())).toEqual([]);
+
+      // Rendo répond de nouveau : « Réessayer » ouvre la page demandée.
+      await site.restart();
+      isStopped = false;
+      await page.getByRole("button", { name: OFFLINE.fr.retry, exact: true }).click();
+      await expect(page.locator("#offline-title-fr")).toHaveCount(0);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe("/confidentialite");
+      expect(site.navigations.filter((path) => path === "/confidentialite")).toHaveLength(1);
+    } finally {
+      if (!isStopped) await site.stop();
     }
   });
 
-  test("/hors-ligne sur ordinateur : les deux langues côte à côte", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+  test("l'état change sans événement : un « Réessayer » raté met tout à jour, dans les deux sens et les deux langues", async ({
+    page,
+  }) => {
+    await fakeOnLine(page, true);
+    await page.route("**/hors-ligne", (route) =>
+      route.request().method() === "HEAD" ? route.abort() : route.continue(),
+    );
     await page.goto("/hors-ligne");
-    const frBox = (await page.locator('section[lang="fr"]').boundingBox())!;
-    const arBox = (await page.locator('section[lang="ar"]').boundingBox())!;
-    expect(Math.abs(frBox.y - arBox.y)).toBeLessThan(2);
-    expect(arBox.x).toBeGreaterThan(frBox.x + frBox.width - 2);
-    expect(await layoutProblems(page)).toEqual([]);
+    await expectPageState(page, "unreachable");
+    await changeOnLine(page, false);
+    await expectPageState(page, "unreachable");
+    await expectFailedRetry(page, "ar", "offline");
+    await changeOnLine(page, true);
+    await expectPageState(page, "offline");
+    await expectFailedRetry(page, "fr", "unreachable");
+    // « Rendo » et « Wi-Fi » restent isolés dans les textes arabes après le changement.
+    await expect(page.locator("#offline-title-ar bdi:visible")).toHaveText("Rendo");
+  });
+
+  test("`navigator.onLine` est lu après l'échec, pas à l'appui", async ({ page }) => {
+    await fakeOnLine(page, true);
+    await page.route("**/hors-ligne", async (route) => {
+      if (route.request().method() !== "HEAD") return route.continue();
+      await changeOnLine(page, false);
+      await route.abort();
+    });
+    await page.goto("/hors-ligne");
+    await expectFailedRetry(page, "fr", "offline");
+  });
+
+  test("aucun nouvel essai automatique ; l'événement `online` recharge une seule fois", async ({ page }) => {
+    await fakeOnLine(page, true);
+    await page.clock.install();
+    const requests: string[] = [];
+    page.on("request", (request) => requests.push(`${request.method()} ${new URL(request.url()).pathname}`));
+    await page.goto("/hors-ligne");
+    await expectPageState(page, "unreachable");
+    expect(requests).toEqual(["GET /hors-ligne"]);
+    await page.clock.runFor(10 * 60_000);
+    expect(requests).toEqual(["GET /hors-ligne"]);
+
+    const reloaded = page.waitForEvent("load");
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("online"));
+      window.dispatchEvent(new Event("online"));
+    });
+    await reloaded;
+    await page.clock.runFor(10 * 60_000);
+    await expectPageState(page, "unreachable");
+    expect(requests).toEqual(["GET /hors-ligne", "GET /hors-ligne"]);
+  });
+});
+
+test.describe("BUG-052 : sans JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("/hors-ligne reste lisible : un seul cas affiché, dans les deux langues", async ({ page }) => {
+    await page.goto("/hors-ligne");
+    await expectPageState(page, "offline");
   });
 });

@@ -16,6 +16,10 @@ import { OFFLINE_PAGE_COLORS as C } from "../styles/themes/offline-page-colors";
  * Français puis arabe sur la même page (il ne lit pas la langue choisie). Aucune ressource externe : styles et script
  * en ligne, logo et dessin en SVG dans la page, polices du téléphone (Georgia, Times ; Noto Naskh Arabic seulement
  * si elle est déjà installée). Le script ne garde rien : il vérifie le réseau et recharge la page demandée.
+ *
+ * Deux cas (BUG-052), selon `navigator.onLine` : le téléphone est hors connexion, ou il se dit connecté et c'est Rendo
+ * qui n'a pas répondu (« injoignable »). Les textes des deux cas sont dans la page (`data-when`) ; l'attribut
+ * `data-state` de `<html>` dit lequel afficher. Sans JavaScript, il est absent : cas « hors connexion ».
  */
 
 /** Langues de la page, dans l'ordre d'affichage (le français est le `h1`). */
@@ -32,11 +36,17 @@ export interface OfflineTexts {
   retry: string;
   retrying: string;
   stillOffline: string;
+  /** BUG-052 : textes du cas « injoignable » (`retry` et `retrying` servent dans les deux cas). */
+  unreachableTitle: string;
+  unreachableBody: string;
+  stillUnreachable: string;
 }
 
 export interface OfflinePageTexts {
   /** `offline.pageTitle` : titre de l'onglet, le même dans les deux langues. */
   pageTitle: string;
+  /** `offline.unreachablePageTitle` : titre de l'onglet dans le cas « injoignable » (BUG-052). */
+  unreachablePageTitle: string;
   /** `product.name` en français (« Rendo ») : nom lisible par la machine du logo. */
   productName: string;
   blocks: Record<(typeof OFFLINE_PAGE_LOCALES)[number], OfflineTexts>;
@@ -55,11 +65,15 @@ export function loadOfflinePageTexts(): OfflinePageTexts {
       retry: t("retry"),
       retrying: t("retrying"),
       stillOffline: t("stillOffline"),
+      unreachableTitle: t("unreachableTitle"),
+      unreachableBody: t("unreachableBody"),
+      stillUnreachable: t("stillUnreachable"),
     };
   };
   const tProduct = createTranslator({ locale: "fr", messages: MESSAGES.fr, namespace: "product" });
   return {
     pageTitle: translatorOf("fr")("pageTitle"),
+    unreachablePageTitle: translatorOf("fr")("unreachablePageTitle"),
     productName: tProduct("name"),
     blocks: { fr: textsOf("fr"), ar: textsOf("ar") },
   };
@@ -76,8 +90,8 @@ export function escapeHtml(text: string): string {
 }
 
 /**
- * Texte d'un bloc arabe, échappé, avec chaque mot en lettres latines (« Wi-Fi ») isolé dans `<bdi>` : il garde son
- * sens d'écriture sans déranger la phrase (ticket 023, « Wi-Fi » isolé).
+ * Texte d'un bloc arabe, échappé, avec chaque mot en lettres latines (« Wi-Fi », « Rendo ») isolé dans `<bdi>` : il garde
+ * son sens d'écriture sans déranger la phrase (ticket 023, BUG-052).
  */
 function isolateLatinWords(escapedText: string): string {
   return escapedText.replace(/[A-Za-z][A-Za-z0-9-]*/g, (word) => `<bdi>${word}</bdi>`);
@@ -94,9 +108,16 @@ const DRAWING_SVG =
   `<path d="${LOGO_LOOP_PATH}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 6"/>` +
   `<circle cx="${LOGO_DOT.cx}" cy="${LOGO_DOT.cy}" r="${LOGO_DOT.r}" fill="none" stroke-width="1.5" stroke-dasharray="2.5 3" class="drawing-dot"/></svg>`;
 
-/** Pictogramme « pas de réseau » de l'encadré gris (planche 1b), décoratif. */
-const NOTICE_ICON_SVG =
-  '<svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.2-2.4M19 13a10 10 0 0 0-2.3-1.6M2 9.5a15 15 0 0 1 4.3-2.8M22 9.5A15 15 0 0 0 11 5.6M12 20h.01"/></svg>';
+const noticeIconSvg = (shapes: string) =>
+  `<svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${shapes}</svg>`;
+
+/** Pictogrammes de l'encadré gris, décoratifs : « pas de réseau » (planche 1b), ou celui d'`InfoIcon` (BUG-052). */
+const NOTICE_ICONS = {
+  offline: noticeIconSvg(
+    '<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.2-2.4M19 13a10 10 0 0 0-2.3-1.6M2 9.5a15 15 0 0 1 4.3-2.8M22 9.5A15 15 0 0 0 11 5.6M12 20h.01"/>',
+  ),
+  unreachable: noticeIconSvg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/>'),
+};
 
 const wordmark = WORDMARKS.fr;
 const WORDMARK_SVG =
@@ -109,6 +130,7 @@ html{color-scheme:light;background:${C.background}}
 body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:${C.background};color:${C.text};font-family:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;font-size:1rem;line-height:1.55;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
 h1,h2,p{margin:0}
 bdi{white-space:nowrap}
+html:not([data-state="unreachable"]) [data-when="unreachable"],html[data-state="unreachable"] [data-when="offline"]{display:none}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 header{display:flex;align-items:center;min-height:3.5rem;padding:.5rem 1rem;border-bottom:1px solid ${C.border}}
 .logo{display:inline-flex;align-items:center;gap:.55em;font-size:1.25rem;color:${C.logoText};direction:ltr}
@@ -146,12 +168,29 @@ main{justify-content:center;padding:4.5rem 2.5rem 6.5rem}
 }`;
 
 /**
+ * Script de l'en-tête (BUG-052) : choisit le cas affiché et le titre de l'onglet selon `navigator.onLine`. Il tourne
+ * avant que le corps de la page existe : pas de clignotement d'un texte vers l'autre. Rappelé après un essai raté.
+ */
+const stateScript = (texts: OfflinePageTexts) => `var pageTitles = ${JSON.stringify({
+  offline: texts.pageTitle,
+  unreachable: texts.unreachablePageTitle,
+})};
+function showCurrentState() {
+  var state = navigator.onLine ? "unreachable" : "offline";
+  document.documentElement.setAttribute("data-state", state);
+  document.title = pageTitles[state];
+  return state;
+}
+showCurrentState();`;
+
+/**
  * Script de la page (aucune donnée gardée) :
  * - retour du réseau (événement `online`) : la page demandée se recharge seule, une seule fois ;
  * - « Réessayer » : le bouton passe à « Nouvel essai… » (au moins une seconde), le réseau est vérifié par
  *   `HEAD /hors-ligne` sans cache ; s'il répond, la page demandée se recharge ; sinon, aucun rechargement,
- *   l'encadré gris s'affiche dans la zone `role="status"` du bloc touché et le focus reste sur le bouton.
- *   `navigator.onLine` seul n'est pas fiable : on ne s'y fie pas.
+ *   les textes passent au cas constaté après l'échec (`showCurrentState`), l'encadré gris s'affiche dans la zone
+ *   `role="status"` du bloc touché et le focus reste sur le bouton.
+ *   `navigator.onLine` seul n'est pas fiable : il choisit les textes, il ne décide jamais de recharger.
  */
 const SCRIPT = `(function () {
   var isReloading = false;
@@ -161,7 +200,7 @@ const SCRIPT = `(function () {
     location.reload();
   }
   window.addEventListener("online", reload);
-  var NOTICE_ICON = ${JSON.stringify(NOTICE_ICON_SVG)};
+  var NOTICE_ICONS = ${JSON.stringify(NOTICE_ICONS)};
   var statuses = document.querySelectorAll("[data-retry-status]");
   var buttons = document.querySelectorAll("button[data-retry]");
   Array.prototype.forEach.call(buttons, function (button) {
@@ -181,11 +220,12 @@ const SCRIPT = `(function () {
         if (results[0]) return reload();
         button.removeAttribute("aria-disabled");
         button.textContent = label;
+        var state = showCurrentState();
         var notice = document.createElement("p");
         notice.className = "notice";
-        notice.innerHTML = NOTICE_ICON;
+        notice.innerHTML = NOTICE_ICONS[state];
         var text = document.createElement("span");
-        text.textContent = button.getAttribute("data-still-offline");
+        text.textContent = button.getAttribute("data-still-" + state);
         notice.appendChild(text);
         status.appendChild(notice);
       });
@@ -205,11 +245,15 @@ function blockHtml(
     locale === "ar" ? isolateLatinWords(escapeHtml(value)) : escapeHtml(value);
   return (
     `<section class="block" lang="${locale}" dir="${textDirection(locale)}" aria-labelledby="${headingId}">` +
-    `<${heading} class="title" id="${headingId}">${text(texts.title)}</${heading}>` +
-    `<p>${text(texts.body)}</p>` +
-    `<p class="muted">${text(texts.auto)}</p>` +
+    `<${heading} class="title" id="${headingId}">` +
+    `<span data-when="offline">${text(texts.title)}</span>` +
+    `<span data-when="unreachable">${text(texts.unreachableTitle)}</span></${heading}>` +
+    `<p data-when="offline">${text(texts.body)}</p>` +
+    `<p data-when="unreachable">${text(texts.unreachableBody)}</p>` +
+    `<p class="muted" data-when="offline">${text(texts.auto)}</p>` +
     `<button type="button" class="retry" data-retry="" data-status-id="${statusId}" ` +
-    `data-retrying="${escapeHtml(texts.retrying)}" data-still-offline="${escapeHtml(texts.stillOffline)}">` +
+    `data-retrying="${escapeHtml(texts.retrying)}" data-still-offline="${escapeHtml(texts.stillOffline)}" ` +
+    `data-still-unreachable="${escapeHtml(texts.stillUnreachable)}">` +
     `${escapeHtml(texts.retry)}</button>` +
     `<div class="status" id="${statusId}" role="status" data-retry-status=""></div>` +
     `</section>`
@@ -230,6 +274,7 @@ export function buildOfflinePageHtml(texts: OfflinePageTexts): string {
     `<meta name="theme-color" content="${C.background}">`,
     `<title>${escapeHtml(texts.pageTitle)}</title>`,
     `<style>${STYLES}</style>`,
+    `<script>${stateScript(texts)}</script>`,
     "</head>",
     '<body data-theme="brand">',
     `<header><span class="logo">${symbolSvg("logo-mark", 5)}${WORDMARK_SVG}<span class="sr-only">${escapeHtml(texts.productName)}</span></span></header>`,
