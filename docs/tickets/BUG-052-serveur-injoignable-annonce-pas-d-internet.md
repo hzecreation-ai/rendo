@@ -1,6 +1,6 @@
 # BUG-052 — La page hors connexion annonce « Pas de connexion internet » quand c'est Rendo qui ne répond pas
 
-- **Statut** : en cours
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : mineure (cas rare, message trompeur)
 - **Trouvé le** : 25/12/2026, par le porteur sur son téléphone Android (appli installée, essai local)
 - **Tickets liés** : 023 (page hors connexion)
@@ -106,4 +106,47 @@ Test à écrire d'abord (rouge avant) : `navigator.onLine` vrai et navigation en
 
 Captures : `docs/captures/BUG-052/` (hors du dépôt).
 
-## Revue + QA
+## Revue + QA (25/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant ni important. Restent la validation des captures par le porteur (CA5) et l'essai sur l'appareil.
+
+### Tests lancés
+- Format, lint, types, build : verts. `@rdv/web` : 1565 tests verts ; `@rdv/i18n` : 239.
+- `site-installable`, `captures-bug052` et sonde QA, 4 projets : 84 verts, 16 sautés (service worker ou captures hors Chromium), 0 échec. `captures-023` (Chromium téléphone et ordinateur) : 6 verts, 2 sautés.
+- Suite e2e complète non lancée : la CI s'en charge.
+
+### Critères d'acceptation
+- CA1 : ✅ site réellement arrêté sous service worker réel ; les 4 textes, dans les deux langues, comparés au tableau par script : identiques.
+- CA2 : ✅ textes actuels non modifiés dans le diff ; coupure réelle, titre d'onglet et icône.
+- CA3 : ✅ phrase absente à l'écran et de l'arbre d'accessibilité ; aucune requête en dix minutes simulées.
+- CA4 : ✅ `caches.keys()` vide ; 500, 502 et 503 vus tels quels dans le navigateur, à travers le service worker (sonde QA).
+- CA5 : ⚠️ captures refaites et regardées par la QA (4 sur 18), à valider par le porteur.
+- CA6 : ✅ deux sens, deux langues ; un seul rechargement, même si `online` arrive pendant un « Réessayer » réussi (sonde QA).
+- CA7 : ✅ icône d'information ; 320 px à 200 %, deux langues, deux cas, encadré compris.
+
+### Conditions de vérification
+- Petit écran, police à 200 %, ordinateur, sans JavaScript, hors ligne : ✅. Thèmes : sans objet (identité du produit).
+- Clignotement : ✅ le cas affiché est relevé à chaque ajout dans la page et à chaque image ; un seul cas vu, aucune erreur de console ni de CSP (sonde QA, Chromium et WebKit).
+
+### Revue de code
+- Bloquant, important, mineur : (aucun).
+- Sécurité : `innerHTML` ne reçoit que deux dessins constants ; le message passe par `textContent`. Les textes écrits dans les scripts viennent des fichiers de traduction, jamais d'une saisie. CSP inchangée.
+- Accessibilité : un `h1` et un `h2`, `aria-labelledby` donne le titre du cas affiché, message dans `role="status"`, focus gardé.
+- Rien en plus de la fiche.
+
+### Ajouté par la QA (commit séparé)
+- `service-worker.test.ts` : 502 et 503 ajoutés au test des erreurs transmises (il n'avait que 404 et 500).
+- `docs/tests.md` (parties 7.42 et 7.85), note dans `docs/design/maquettes/site-installable.md`.
+
+### Contre-épreuves
+Six modifications temporaires d'`offline-page.ts`, site reconstruit à chaque fois, toutes annulées :
+- état lu à l'appui et non après l'échec → « lu après l'échec » rouge ;
+- garde `isReloading` retirée → « recharge une seule fois » rouge ;
+- rechargement seulement si `navigator.onLine` est vrai → « Réessayer quand le réseau répond » rouge ;
+- phrase « Elle s'ouvrira toute seule… » toujours affichée → 5 tests rouges ;
+- script déplacé en bas de page → 2 tests unitaires et la sonde de clignotement rouges ;
+- textes empêchés de passer à la ligne → tests à 320 px et sur ordinateur rouges.
+
+### Non vérifié
+- Appareil réel (Android, iPhone) et lecteur d'écran réel ; service worker sous WebKit.
+- Arabe : relecture native avant la publication publique.
