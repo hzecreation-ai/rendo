@@ -111,4 +111,13 @@ test.describe("captures du ticket 059-o", () => {
       clients: ["Salma Bennani", "Karim Alaoui"],
     }),
   );
+  test("suppression, ar, ordinateur", allOn("chromium-desktop"), ({ page, baseURL }) =>
+    captureDeletion(page, baseURL, {
+      locale: "ar",
+      device: "ordinateur",
+      theme: "CLAY",
+      name: "كريم العلوي",
+      clients: ["سلمى بناني", "يوسف الإدريسي"],
+    }),
+  );
 });

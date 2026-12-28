@@ -21,6 +21,8 @@ const TEXT = {
     subscriptionEnds: (date: string) => `Votre abonnement, valable jusqu'au ${date}, prendra fin.`,
     updatedAt: "Mise à jour le 28 décembre 2026.",
     proTitle: "Si vous êtes professionnel",
+    phone:
+      "Ce numéro sert à vous connecter et à suivre votre abonnement\u202F; vos clients ne le voient jamais.",
     purposesTitle: "Pourquoi nous les gardons",
     retentionTitle: "Combien de temps",
     data: `Votre abonnement${NBSP}: ses dates, votre formule, vos paiements (date, montant, virement ou espèces). Rendo ne garde pas vos coordonnées bancaires.`,
@@ -41,6 +43,7 @@ const TEXT = {
     subscriptionEnds: (date: string) => `سينتهي اشتراككم الصالح إلى غاية ${date}.`,
     updatedAt: "آخر تحديث: 28 دجنبر 2026.",
     proTitle: "إذا كنتم مهنيين",
+    phone: "يُستعمل هذا الرقم لتسجيل دخولكم ولتتبع اشتراككم، ولا يراه زبائنكم أبدًا.",
     purposesTitle: "لماذا نحتفظ بها",
     retentionTitle: "إلى متى",
     data: "اشتراككم: تواريخه، وصيغته، وأداءاتكم (التاريخ والمبلغ، بتحويل بنكي أو نقدًا). لا يحتفظ Rendo ببياناتكم البنكية.",
@@ -149,7 +152,7 @@ test.describe("suppression du compte (P11), abonnement ouvert", () => {
   }
 
   test(
-    "essai, impayé, suspendu à la main : aucune ligne",
+    "essai, impayé, suspendu à la main sans paiement : aucune ligne ; suspendu avec du temps payé : l'échéance",
     allOn("chromium-desktop"),
     async ({ page, baseURL }) => {
       const { slug } = await signInReadyProfessional(page, { baseURL, locale: "fr", name: "Nadia Tazi" });
@@ -161,9 +164,12 @@ test.describe("suppression du compte (P11), abonnement ouvert", () => {
       await expectNoLine();
       letTrialExpire(slug);
       await expectNoLine();
-      payWithoutVideo(slug);
       suspendProfessional(slug);
       await expectNoLine();
+      payWithoutVideo(slug);
+      await page.goto("/pro/reglages/compte?supprimer");
+      await expect(lines(page).last()).toHaveText(TEXT.fr.subscriptionEnds(paidUntil("fr")));
+      await expect(subscriptionLine(page)).toHaveCount(1);
     },
   );
 });
@@ -177,6 +183,8 @@ async function expectSubscriptionPrivacy(page: Page, locale: Locale, hasClientAc
     page.getByRole("heading", { name: heading, exact: true }).locator("xpath=..").getByRole("listitem");
 
   await expect(itemsUnder(text.proTitle)).toHaveCount(7);
+  // Espaces comparées telles quelles : l'espace fine avant « ; » compte (`toHaveText` les confondrait).
+  expect(await itemsUnder(text.proTitle).nth(1).textContent()).toBe(text.phone);
   await expect(itemsUnder(text.proTitle).nth(5)).toHaveText(text.data);
   await expect(itemsUnder(text.proTitle).nth(6)).toHaveText(text.admin);
   await expect(itemsUnder(text.purposesTitle)).toHaveCount(8);

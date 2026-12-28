@@ -29,6 +29,7 @@ const TEXT = {
     updatedAt: "Mise à jour le 25 décembre 2026.",
     clientData: "Si vous prenez rendez-vous",
     proData: "Si vous êtes professionnel",
+    phone: "Ce numéro sert seulement à vous connecter\u202F; vos clients ne le voient jamais.",
     h2: [
       "En bref",
       "Sur cette page",
@@ -62,6 +63,7 @@ const TEXT = {
     updatedAt: "آخر تحديث: 25 دجنبر 2026.",
     clientData: "إذا كنتم تحجزون موعدًا",
     proData: "إذا كنتم مهنيين",
+    phone: "يُستعمل هذا الرقم فقط لتسجيل دخولكم، ولا يراه زبائنكم أبدًا.",
     h2: [
       "باختصار",
       "في هذه الصفحة",
@@ -138,6 +140,7 @@ for (const locale of LOCALES) {
     const itemsUnder = (heading: string) =>
       page.getByRole("heading", { name: heading, exact: true }).locator("xpath=..").getByRole("listitem");
     await expect(itemsUnder(text.proData)).toHaveCount(5);
+    expect(await itemsUnder(text.proData).nth(1).textContent()).toBe(text.phone);
     await expect(itemsUnder(text.h2[4])).toHaveCount(7);
     await expect(itemsUnder(text.h2[6])).toHaveCount(6);
     await expect(page.locator("main")).not.toContainText(/abonnement|اشتراك/i);
