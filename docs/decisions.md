@@ -222,6 +222,14 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     9. « Votre lien » garde ses boutons de partage pendant une suspension, sous un avertissement.
     10. Suspension pendant qu’un client réserve : retour sur la page fermée, qui dit que la réservation n’a pas été enregistrée.
 
+59. **Deux formules d’abonnement : sans visio et avec visio** (2026-12-28). Le porteur : « J'ai une petite idee aussi pour les pro qui n'ont pas besoin de visio. Seulement prise de rdv ! Est ce que l'option visio peut etre optionnel et du coup le prix de l'abonnement va dépendre de cette option si elle est choisi ou pas ! ? ». Le chef de projet montre l’estimation de coût par professionnel (environ 21 DH par mois sans visio, 42 à 47 DH avec, `docs/architecture.md`, 8.7) et propose six règles. Réponse du porteur : « Oui, ajoute-les ». Remplace la décision 57, point 1 (une seule offre).
+    1. Deux formules, « Sans visio » et « Avec visio », chacune au mois ou à l’année : quatre prix, fixés après les entretiens.
+    2. Pendant l’essai, tout est ouvert, visio comprise.
+    3. La formule se choisit au paiement : le professionnel la dit au porteur, qui la coche en notant le paiement.
+    4. Sans visio, le professionnel ne propose que des rendez-vous sur place : le choix « visio » disparaît de ses créneaux, ses plages en visio se ferment aux nouvelles réservations, et il est prévenu avant.
+    5. Les visios déjà réservées ont toujours lieu, même après un passage à « Sans visio ».
+    6. Changer de formule se fait au paiement suivant. Pour ajouter la visio en cours de période, le porteur l’active depuis l’administration ; le complément se règle hors de l’appli.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

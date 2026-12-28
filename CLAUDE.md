@@ -55,7 +55,7 @@ Précisions du porteur du 2026-12-14 sur le découpage (décision 20) :
 - **Corriger et supprimer** : le professionnel corrige son nom et son métier, supprime un client, supprime son compte ; le client supprime le sien.
 - **Visio et sur place par plage horaire** : un professionnel peut recevoir en visio sur certaines plages et sur place sur d'autres ; le client voit le mode à côté de chaque heure.
 
-**Administration et abonnement** (décisions 57 et 58 du 2026-12-28, ajoutés au périmètre) : le porteur suit les professionnels abonnés et note leurs paiements dans une administration réservée à lui ; essai de 30 jours, 7 jours de grâce, puis arrêt des nouvelles réservations ; prix et consignes par e-mail seulement. Détail : `docs/besoins.md`, partie 10 ; ADR 010 ; tickets 059.
+**Administration et abonnement** (décisions 57 à 59 du 2026-12-28, ajoutés au périmètre) : deux formules, sans visio et avec visio ; le porteur suit les professionnels abonnés et note leurs paiements dans une administration réservée à lui ; essai de 30 jours, 7 jours de grâce, puis arrêt des nouvelles réservations ; prix et consignes par e-mail seulement. Détail : `docs/besoins.md`, partie 10 ; ADR 010 ; tickets 059.
 
 Ce périmètre pourra bouger après les entretiens avec de vrais professionnels. Les idées écartées pour l'instant sont listées dans `docs/architecture.md`, partie 13.4.
 
