@@ -98,7 +98,7 @@ Et `e2e/tests/retour-apres-enregistrement.spec.ts` (nouveau), `docs/tests.md` (p
 **Verdict : vert.** Les écrans corrigés montrent la valeur enregistrée au retour, et un nouvel envoi ne remet plus l'ancienne. Aucun défaut bloquant ni important ; quatre remarques mineures. La perte de saisie sur P2 a sa fiche : BUG-058.
 
 ### Suite complète
-- `pnpm check` : @@CHECK@@
+- `pnpm check` : vert, 3 992 tests, avec les tests de la QA.
 - `retour-apres-enregistrement` : 28 réussis sur la correction seule, puis 44 réussis avec les tests de la QA (quatre navigateurs).
 - Écrans touchés, avec la correction : `votre-compte` 156 réussis, 16 sautés ; `votre-profil` 92 et 12 ; `vos-creneaux` 126 et 2 ; `reglages` 91 et 9 ; `reglages-whatsapp` et `preuve-du-numero` 168. Aucun échec, aucun délai dépassé.
 

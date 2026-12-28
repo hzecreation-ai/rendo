@@ -29,7 +29,7 @@ Reproduit sur un site construit, pas sur un appareil réel.
 |---|---|---|---|
 | Première saisie, preuve du numéro éteinte | nom, métier et numéro vides | agenda, sans message ; en base : « Nadia Tasi », l'ancien métier, l'ancien numéro, aucun créneau | Chromium (téléphone, ordinateur), WebKit téléphone |
 | Première saisie, preuve du numéro allumée | nom, métier et numéro vides | idem, aucun code envoyé pour le nouveau numéro | Chromium ordinateur, WebKit téléphone |
-| Numéro déclaré à prouver une fois (`?retour=`), nom changé avant la preuve | **ancien nom**, avant le changement | agenda, sans message ; le nouveau métier est perdu, le nom enregistré reste | les quatre |
+| Numéro déclaré à prouver une fois (`?retour=`), nom changé avant la preuve | **ancien nom**, avant le changement | agenda, sans message ; le nouveau métier est perdu, le nom enregistré reste | Chromium ordinateur, WebKit téléphone ; les deux autres sans la correction du BUG-057 |
 | Première saisie, codes suspendus | agenda tout de suite, P3 sautée | sans objet | Chromium et WebKit téléphone |
 
 Le développeur a mesuré le premier cas dans les quatre navigateurs.
