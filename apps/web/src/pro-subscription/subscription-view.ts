@@ -1,4 +1,13 @@
-import { type CalendarDay, type SubscriptionStatus, getPlanSummary, isDueSoon } from "@rdv/domain";
+import {
+  type AppointmentMode,
+  type CalendarDay,
+  type SubscriptionStatus,
+  getPlanSummary,
+  getVideoEndsOn,
+  isDueSoon,
+  isMissingInPersonSlots,
+  isVideoEndingSoon,
+} from "@rdv/domain";
 
 /**
  * Textes de « Votre abonnement » et du bandeau de l'agenda, choisis d'après l'état calculé par `@rdv/domain`
@@ -130,14 +139,17 @@ export function getSubscriptionView(
   return { status: statusKey, situation: situations[statusKey], howToPay };
 }
 
-/** Bandeau de l'agenda. Information jusqu'à l'échéance comprise, avertissement ensuite (maquette P12). */
+/**
+ * Bandeau de l'agenda. Information jusqu'à l'échéance comprise, avertissement ensuite (maquette P12). `videoEnds` et
+ * `noInPerson` (ticket 059-r) mènent à « Vos créneaux », les autres à « Votre abonnement ».
+ */
 export interface SubscriptionBannerView {
   variant: "info" | "warning";
-  key: SubscriptionStatusKey;
-  day?: { name: "date" | "graceEnd"; value: CalendarDay };
+  key: SubscriptionStatusKey | "videoEnds" | "noInPerson";
+  day?: { name: "date" | "graceEnd" | "videoEnd"; value: CalendarDay };
 }
 
-/** Bandeau à montrer : de l'échéance − 7 jours à l'échéance, en grâce et pendant toute suspension (CA4). */
+/** Bandeau de l'abonnement : de l'échéance − 7 jours à l'échéance, en grâce et pendant toute suspension (CA4). */
 export function getSubscriptionBanner(status: SubscriptionStatus, now: Date): SubscriptionBannerView | null {
   const key = getSubscriptionStatusKey(status);
   if (key === null) return null;
@@ -149,5 +161,25 @@ export function getSubscriptionBanner(status: SubscriptionStatus, now: Date): Su
   }
   return status.dueOn !== null && isDueSoon(status, now)
     ? { variant: "info", key, day: { name: "date", value: status.dueOn } }
+    : null;
+}
+
+/**
+ * Le seul bandeau de l'agenda (ticket 059-r, CA5 et CA5 bis) : suspension, grâce ou échéance d'abord ; sinon, aucune
+ * plage sur place alors que la visio est fermée, ou fin prochaine de la visio s'il existe une plage en visio.
+ */
+export function getAgendaBanner(
+  status: SubscriptionStatus,
+  availabilities: readonly { mode: AppointmentMode }[],
+  now: Date,
+): SubscriptionBannerView | null {
+  const subscriptionBanner = getSubscriptionBanner(status, now);
+  if (subscriptionBanner) return subscriptionBanner;
+  if (isMissingInPersonSlots(status, availabilities)) return { variant: "warning", key: "noInPerson" };
+  const videoEndsOn = getVideoEndsOn(status);
+  return videoEndsOn !== null &&
+    isVideoEndingSoon(status, now) &&
+    availabilities.some(({ mode }) => mode === "VIDEO")
+    ? { variant: "info", key: "videoEnds", day: { name: "videoEnd", value: videoEndsOn } }
     : null;
 }
