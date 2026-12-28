@@ -2,12 +2,14 @@ import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { type DbClient, createDbClient } from "@rdv/db";
 import { createMigratedTestDatabase, dropTestDatabase } from "@rdv/db/testing";
+import { ADMIN_CODE_RATE_LIMITS } from "@rdv/domain";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Auth, createAuth, issuePhoneLoginCode, secondFactorPaths } from "../auth/auth";
 import { routeAuthRequest } from "../auth/google-callback-route";
 import { proGoogleSignInTarget } from "../auth/pro-return-path";
 import { professionalHomePath, PRO_HOME_PATH } from "../auth/paths";
+import { rateLimitKey } from "../server/rate-limit";
 import { findAdminAccount, isSecondFactorFresh } from "./admin-account";
 import {
   type SecondFactorDependencies,
@@ -236,6 +238,22 @@ describe("mise en place (CA5)", () => {
     expect(await actionsOf(userId)).toEqual(["CODE_REFUSED", "SECOND_FACTOR_SET_UP"]);
   });
 
+  it("deux envois simultanés du premier code : un seul accès au plus, le second facteur reste utilisable", async () => {
+    const email = uniqueEmail();
+    const { cookie } = await signIn(email);
+    const deps = depsFor(cookie, email);
+    const setup = started(await startSecondFactorSetup(deps));
+    const code = appCode(setup.key);
+    const results = await Promise.all([
+      confirmSecondFactorSetup(deps, code),
+      confirmSecondFactorSetup(deps, code),
+    ]);
+    expect(results.filter((result) => result === "VERIFIED").length).toBeLessThanOrEqual(1);
+    advance(60);
+    const again = depsFor((await signIn(email)).cookie, email);
+    expect(await verifySecondFactor(again, { method: "APP", code: appCode(setup.key) })).toBe("VERIFIED");
+  });
+
   it("commencée mais pas confirmée : ni un code ni un code de secours n'ouvrent l'accès", async () => {
     const email = uniqueEmail();
     const { cookie } = await signIn(email);
@@ -390,6 +408,38 @@ describe("limites d'essais (CA7)", () => {
       );
     }
     expect(results).toEqual([...Array(10).fill("WRONG_CODE"), "TOO_MANY_ATTEMPTS"]);
+  });
+
+  it("par adresse IP : remise à zéro au quart d'heure suivant", async () => {
+    const { deps, setup } = await adminWithSecondFactor();
+    const ip = rateLimitKey(deps.rateLimitHashKey, ADMIN_CODE_RATE_LIMITS.perIp, deps.clientIp);
+    const verify = () => verifySecondFactor(deps, { method: "APP", code: appCode(setup.key) });
+    await db.rateLimitCounter.create({
+      data: {
+        key: ip,
+        windowStart: new Date(Math.floor(Date.now() / 900_000) * 900_000),
+        count: 10,
+        expiresAt: new Date(Date.now() + 900_000),
+      },
+    });
+    expect(await verify()).toBe("TOO_MANY_ATTEMPTS");
+    advance(15 * 60);
+    expect(await verify()).toBe("VERIFIED");
+  });
+
+  it("par jour : au 51ᵉ essai du compte, refus même dans un nouveau quart d'heure ; permis le lendemain", async () => {
+    const { deps, setup } = await adminWithSecondFactor();
+    vi.setSystemTime(new Date("2030-04-02T00:00:10Z"));
+    const attempt = (code: string) =>
+      verifySecondFactor({ ...deps, clientIp: randomUUID() }, { method: "APP", code });
+    for (let i = 0; i < 50; i += 1) {
+      if (i > 0 && i % 5 === 0) advance(15 * 60);
+      expect(await attempt(wrongCode(setup.key))).toBe("WRONG_CODE");
+    }
+    advance(15 * 60);
+    expect(await attempt(appCode(setup.key))).toBe("TOO_MANY_ATTEMPTS");
+    vi.setSystemTime(new Date("2030-04-03T00:00:10Z"));
+    expect(await attempt(appCode(setup.key))).toBe("VERIFIED");
   });
 
   it("les essais de la mise en place comptent aussi", async () => {
