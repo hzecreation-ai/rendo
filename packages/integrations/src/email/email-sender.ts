@@ -15,6 +15,12 @@ export interface EmailMessage {
   subject: string;
   /** Corps en texte simple, déjà traduit (lignes séparées par `\n`). */
   text: string;
+  /**
+   * Clé d'idempotence facultative (ticket 059-d), 256 caractères au plus : deux envois du **même** message avec la même
+   * clé, à moins de 24 heures, ne font partir qu'un e-mail. Même clé et message différent : envoi refusé. Sans clé,
+   * chaque appel à `send` est un envoi à part (codes de connexion).
+   */
+  idempotencyKey?: string;
 }
 
 export interface EmailSender {
