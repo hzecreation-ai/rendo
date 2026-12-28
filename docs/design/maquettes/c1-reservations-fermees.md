@@ -31,6 +31,17 @@ Aucune.
 | Fermé pendant la réservation | Encadré d'erreur | `c1-ferme-erreur-tel`, `c1-ferme-erreur-ar-tel` |
 | Chargement, hors ligne, erreur de lecture | Ceux de C1, inchangés | `c1-choisir-un-creneau.html` |
 
+### Nouveau (décision 59) : professionnel sans visio — aucun écran nouveau
+La planche ne change pas ; rien de plus à valider ici.
+
+| Situation (US-C3) | Ce que voit le client |
+|---|---|
+| Des plages sur place existent | C1 habituel, « Sur place » à côté de chaque heure (`c1-choisir-un-creneau.html`) |
+| Aucune plage sur place | Cette page, mêmes textes (`c1-ferme-tel` et les autres vues) |
+| La visio ferme pendant la réservation | C1 avec `booking.error.slotUnavailable` ; cette page avec son erreur s'il n'y a aucune plage sur place (`c1-ferme-erreur-tel`) |
+
+Critère : la page est identique que l'arrêt vienne d'une suspension ou de l'absence de plage sur place. Rien n'y parle de visio ni de formule.
+
 ## 6. Clavier et lecteur d'écran
 - Ordre : langue, titre (`h1`), phrases, bas de page. Icône et initiales cachées au lecteur d'écran.
 - Erreur : `role="alert"`, focus dessus à l'arrivée.
@@ -55,3 +66,4 @@ Argile, Nuit et safran, Encre : mêmes places. `color-scheme: light`. Aucun déf
 
 ## Historique
 - 2026-12-28 — création (designer).
+- 2026-12-28 — la page sert aussi au professionnel sans visio et sans plage sur place (décision 59) ; planche inchangée (designer).
