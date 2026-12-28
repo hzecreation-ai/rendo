@@ -30,6 +30,7 @@ L'administration s'ouvre d'abord, l'abonnement ensuite, chacun par des réglages
 - [ ] CA4 ter : formules essayées sur un compte d'essai : paiement « sans visio », plages en visio fermées au jour annoncé, visio déjà réservée tenue, puis visio activée depuis l'administration.
 - [ ] CA5 : **le jour de l'ouverture, avant toute autre chose** : aucune alerte de comptes suspendus en tête de l'administration (059-k, CA11), aucun compte en grâce ; chaque compte existant a 30 jours.
 - [ ] CA6 : e-mail « abonnement ouvert » reçu à 9 h sur un compte d'essai, en français et en arabe, avec les bons prix.
+- [ ] CA6 bis (QA du 059-d) : dans les consignes en **arabe**, le numéro de compte est saisi sans espace ; des groupes de chiffres séparés s'affichent dans l'ordre inverse. Le porteur compare le numéro reçu dans l'e-mail arabe à l'original, sur téléphone et sur ordinateur.
 - [ ] CA7 : paiement noté sur un compte d'essai, e-mail reçu, puis ligne annulée.
 - [ ] CA8 : « Votre abonnement » relu dans l'appli Android : ni prix, ni consignes, ni lien de paiement. Règle de Google relue ce jour-là, date notée.
 - [ ] CA9 : pages « Confidentialité » et « Conditions » à jour. Fiche « Sécurité des données » mise à jour par le porteur.

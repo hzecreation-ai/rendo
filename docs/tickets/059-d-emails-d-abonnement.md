@@ -1,6 +1,6 @@
 # Ticket 059-d — E-mails d'abonnement : contenus, envoi une seule fois, suivi
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-b
@@ -22,9 +22,9 @@ Le site et la tâche disposent des sept e-mails, en français et en arabe, et d'
 - [x] CA8 : `pnpm check` vert (dont clés égales en français et en arabe, espaces insécables).
 
 **Complément « formules » (décision 59)**
-- [ ] CA9 : les e-mails qui citent les prix reçoivent les **quatre** prix en paramètre, rangés par formule et par durée (059-c, CA10).
-- [ ] CA10 : « paiement reçu » reçoit en paramètre l'une des quatre phrases de formule (`planVideo`, `planVideoLater`, `planBasicLater`, `planBasicNow`) et sa date. Le choix de la phrase se fait au 059-m.
-- [ ] CA11 : toujours sept e-mails : aucun pour l'activation de la visio.
+- [x] CA9 : les e-mails qui citent les prix reçoivent les **quatre** prix en paramètre, rangés par formule et par durée (059-c, CA10).
+- [x] CA10 : « paiement reçu » reçoit en paramètre l'une des quatre phrases de formule (`planVideo`, `planVideoLater`, `planBasicLater`, `planBasicNow`) et sa date. Le choix de la phrase se fait au 059-m.
+- [x] CA11 : toujours sept e-mails : aucun pour l'activation de la visio.
 
 ## Fichiers concernés
 - `packages/i18n/src/messages/fr/email.json`, `ar/email.json` ; nouveau `packages/i18n/src/subscription-emails.ts` et son test (modèle : `push-messages.ts`) ; `packages/i18n/src/index.ts`
@@ -109,3 +109,59 @@ Onze heures : deux reprises tiennent en 22 heures, donc dans les 24 heures de la
 - **059-h** : un échec se reprend dès le passage suivant. Les trois essais peuvent donc s'épuiser en quelques minutes, par exemple sur un quota épuisé ou une adresse non prouvée. Espacer les essais, ou ne pas réserver dans ces cas.
 - **059-h** : la reprise d'une panne vise le même genre et la même `eventKey`. Si l'e-mail du jour a changé entre-temps, la ligne interrompue n'est pas reprise.
 - **059-m, 059-n** : passer `maxAttempts: 1`.
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Aucun e-mail doublé ni perdu sans trace dans les pannes essayées ; textes identiques aux deux avis du PO.
+
+### Suite complète
+- `pnpm check` : vert. Dépôt 180, i18n 263, domain 581, integrations 256, db 417, web 1 568, jobs 114 ; 0 échec. Pas d'e2e : rien n'est visible, personne n'appelle encore ce code.
+- Passe faite sur la migration du 059-b **avant** l'ajout de la formule. À rejouer après la fusion du 059-b.
+
+### Critères d'acceptation
+- CA1, CA3, CA9 à CA11 : ✅ les 26 clés `email.subscription*` comparées par script aux tableaux des deux avis, en français et en arabe : aucun écart, hors espaces insécables et lignes vides. Contenu entier vérifié par `subscription-emails.test.ts`, donc aucune variable oubliée.
+- CA2 : ✅ lecture et tests ; une valeur reçue n'est jamais relue (`$&`, `{date}`).
+- CA4 : ✅ sans clé, une clé au hasard par appel, comme avant ; les tests des codes de connexion n'ont pas changé.
+- CA5 : ✅ dix appels simultanés sur deux connexions, e-mail nouveau puis en échec.
+- CA6 : ✅ panne simulée à chaque étape : réservation, envoi, marque.
+- CA7 : ✅ aucun client ni rendez-vous en entrée ; ni adresse complète, ni prix, ni consigne, ni erreur d'origine au journal.
+- CA8 : ✅
+
+### Revue de code
+Bloquant : aucun.
+
+Important, à traiter dans les fiches suivantes (rien ne part avant elles) :
+- **Trois essais en dix minutes.** Un échec se reprend au passage suivant, toutes les 5 minutes : une panne de Resend d'un quart d'heure ferait perdre l'e-mail, avec une ligne « échec » visible. Reporté au 059-h (CA11).
+- **Coordonnées bancaires dans l'e-mail arabe.** Des groupes de chiffres séparés par des espaces s'affichent dans l'ordre inverse (« 111 222 333 » se lit « 333 222 111 »), vu dans Chromium avec des chiffres fictifs. Le code recopie les consignes telles quelles, comme demandé, et des signes d'isolement invisibles gêneraient la copie. Parade : saisir le numéro sans espace. Reporté au 059-z (CA6 bis).
+
+Mineur :
+- `now` est donné par l'appelant : l'heure du **début** d'un long passage ferait passer un envoi en cours pour interrompu. La clé de Resend évite encore le doublon. Reporté au 059-h (CA12).
+- Reprise avec un contenu changé : la ligne dit « échec » alors que l'e-mail est peut-être parti. Rare, visible, sans doublon.
+
+### Avis sur les limites et sur la règle des reprises
+- **Limites acceptables.** Le doublon demande deux ratés et plus de 24 heures ; l'e-mail reste juste, seulement répété. Une perte laisse toujours une ligne « échec » ou « réservée » datée. Seule perte sans trace : l'arrêt du site entre l'enregistrement et la réservation (059-m, 059-n) ; le paiement reste noté.
+- **Règle gardée.** Chaque seuil a sa raison : 10 minutes pour un envoi vivant, 11 heures pour rester dans les 24 heures de la clé. Un seul délai compté depuis le premier essai serait plus simple à dire, mais demanderait une colonne de plus et empêcherait de reprendre le lendemain un e-mail refusé par le quota.
+
+### Corrections faites par la QA (commit séparé)
+- Demande du PO : une ligne vide avant et après `{instructions}` (relance, grâce, suspension pour impayé), en français et en arabe, avec les tests. Aucun mot changé.
+
+### Tests ajoutés par la QA
+Dans `apps/jobs/src/subscription-email.int.test.ts` :
+- contenu changé entre la panne et la reprise : un seul e-mail, ligne en « échec » ;
+- professionnel effacé pendant l'envoi, puis à la réservation : rien n'est levé, aucune ligne recréée.
+
+### Contre-épreuves
+Neuf mutations, toutes rouges, puis annulées (arbre propre ensuite) :
+- verrou `FOR UPDATE` retiré ; reprise sans limite d'âge ; échec tardif qui écrase la reprise ;
+- clé au hasard au lieu de l'identifiant réservé ; clé non transmise à Resend ; clé fixe pour un code de connexion ;
+- adresse complète au journal ; « Rendo » non isolé ; ligne vide retirée après les consignes.
+
+### Non vérifié
+- Aucun e-mail réel envoyé : comportement de Resend connu par sa documentation seulement (durée de la clé, demande refusée).
+- Affichage dans de vraies messageries (Gmail, Outlook, téléphone), surtout en arabe. L'ordre de lecture des dates, du montant, de « Rendo » et de l'adresse a été vu dans Chromium.
+- Arabe non relu par une personne de langue maternelle.
+
+## Recette PO
+2026-12-28, PO : **accepté**, sur dossier (e-mails produits par le code, en français et en arabe). Textes conformes aux deux avis, prix des deux formules lisibles, dates avec l'année, aucune donnée de client, mention « ne remplace pas une facture » présente. Correction demandée et faite : une ligne vide avant et après les consignes de paiement (relance, grâce, suspension pour impayé). Reste, avant l'ouverture de l'abonnement : relecture de l'arabe par une personne de langue maternelle.
+
+À signaler pour cette relecture : « في Rendo في 4 فبراير » répète « في » ; « يوم 4 فبراير » serait peut-être plus naturel.
