@@ -18,13 +18,17 @@ import {
   SUBSCRIPTION_NOT_OPEN,
   SUBSCRIPTION_OPEN,
   createTestProfessional,
+  forAdminUpToDate,
+  readShownPaymentEffect,
+  readShownVoidEffect,
   testAppointmentData,
   testPaymentData,
 } from "./testing";
 
 // Ticket 059-f : lecture et écritures de l'administration, sans aucune donnée de client.
 const db = createDbClient(inject("migratedDatabaseUrl"));
-const admin = forAdmin(db);
+// Chaque écriture part d'un écran à jour ; la situation changée entre-temps a ses propres tests (059-m, CA9).
+const admin = forAdminUpToDate(db);
 const actorUserId = randomUUID();
 
 afterAll(async () => {
@@ -46,7 +50,8 @@ async function createPro(createdOn = "2027-01-05", displayName = "Professionnel 
   return id;
 }
 
-function payment(overrides: Partial<NewPayment> = {}): NewPayment {
+type TestPayment = Omit<NewPayment, "shownEffect">;
+function payment(overrides: Partial<TestPayment> = {}): TestPayment {
   return {
     submissionKey: randomUUID(),
     plan: "WITH_VIDEO",
@@ -638,41 +643,52 @@ describe("double envoi et actions simultanées (CA5)", () => {
     });
   });
 
-  it("paiement et suspension simultanés : l'un part toujours de l'état laissé par l'autre", async () => {
+  it("paiement et suspension simultanés : le paiement part de l'état montré, ou rien n'est noté", async () => {
     for (let round = 0; round < 8; round += 1) {
       const id = await createPro();
       const now = on("2027-01-20");
-      const [paid, suspended] = await Promise.all([
-        admin.recordPayment(now, id, payment()),
+      const input = payment();
+      const shownEffect = await readShownPaymentEffect(db, now, id, input);
+      const [paid, suspended] = await Promise.allSettled([
+        forAdmin(db).recordPayment(now, id, { ...input, shownEffect }),
         admin.suspend(now, id, { reason: "Litige" }),
       ]);
-      const isPaidFirst = paid.before.state === "TRIAL";
-      expect(isPaidFirst ? suspended.before : paid.before).toEqual(
-        isPaidFirst ? paid.after : suspended.after,
-      );
-      expect(isPaidFirst ? suspended.after : paid.after).toMatchObject({
-        state: "SUSPENDED_MANUALLY",
-        dueOn: day("2027-03-04"),
+      const isPaid = paid.status === "fulfilled";
+      if (isPaid) expect(paid.value.before).toMatchObject({ state: "TRIAL", dueOn: day("2027-02-04") });
+      else expect(paid.reason).toMatchObject({ refusal: "SITUATION_CHANGED" });
+      expect(suspended).toMatchObject({
+        status: "fulfilled",
+        value: {
+          before: { state: isPaid ? "ACTIVE" : "TRIAL" },
+          after: { state: "SUSPENDED_MANUALLY", dueOn: day(isPaid ? "2027-03-04" : "2027-02-04") },
+        },
       });
+      expect(await countWritten(id)).toMatchObject({ entries: isPaid ? 1 : 0, actions: isPaid ? 2 : 1 });
     }
   });
 
-  it("annulation et paiement simultanés : jamais une autre ligne que la dernière", async () => {
+  it("annulation et paiement simultanés : la première arrivée passe, l'autre est refusée", async () => {
     for (let round = 0; round < 8; round += 1) {
       const id = await createPro();
       const now = on("2027-01-20");
       const { targetId: entryId } = await admin.recordPayment(now, id, payment());
+      const input = payment();
+      const [paymentEffect, voidEffect] = [
+        await readShownPaymentEffect(db, now, id, input),
+        await readShownVoidEffect(db, now, id),
+      ];
       const [voided, paid] = await Promise.allSettled([
-        admin.voidLastEntry(now, id, { entryId, reason: "Erreur" }),
-        admin.recordPayment(now, id, payment()),
+        forAdmin(db).voidLastEntry(now, id, { entryId, reason: "Erreur", shownEffect: voidEffect }),
+        forAdmin(db).recordPayment(now, id, { ...input, shownEffect: paymentEffect }),
       ]);
-      expect(paid.status).toBe("fulfilled");
-      const isVoided = voided.status === "fulfilled";
-      if (!isVoided) expect(voided.reason).toMatchObject({ refusal: "NOT_LAST_ENTRY" });
-      expect(paid).toMatchObject({
-        value: { after: { dueOn: day(isVoided ? "2027-03-04" : "2027-04-04") } },
-      });
-      expect(await countWritten(id)).toMatchObject({ entries: 2, voided: isVoided ? 1 : 0 });
+      if (voided.status === "fulfilled") {
+        expect(paid).toMatchObject({ status: "rejected", reason: { refusal: "SITUATION_CHANGED" } });
+        expect(await countWritten(id)).toMatchObject({ entries: 1, voided: 1, actions: 2 });
+      } else {
+        expect(voided.reason).toMatchObject({ refusal: "NOT_LAST_ENTRY" });
+        expect(paid).toMatchObject({ value: { after: { dueOn: day("2027-04-04") } } });
+        expect(await countWritten(id)).toMatchObject({ entries: 2, voided: 0, actions: 2 });
+      }
     }
   });
 
@@ -714,6 +730,121 @@ describe("double envoi et actions simultanées (CA5)", () => {
     await expect(admin.recordPayment(context, id, payment())).rejects.toThrow();
     await expect(admin.suspend(context, id, { reason: "Litige" })).rejects.toThrow();
     expect(await countWritten(id)).toMatchObject({ entries: 0, suspensions: 0, actions: 0 });
+  });
+});
+
+describe("situation changée depuis l'aperçu (059-m, CA9)", () => {
+  const scope = forAdmin(db);
+
+  it("deux paiements différents, préparés sur le même écran : un seul est noté", async () => {
+    const id = await createPro();
+    const now = on("2027-01-20");
+    const inputs = [payment(), payment({ amountCentimes: 99 })];
+    const shownEffect = await readShownPaymentEffect(db, now, id, inputs[0]!);
+    const answers = await Promise.allSettled(
+      inputs.map((input) => scope.recordPayment(now, id, { ...input, shownEffect })),
+    );
+    expect(answers.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(answers.find(({ status }) => status === "rejected")).toMatchObject({
+      reason: { refusal: "SITUATION_CHANGED", field: null },
+    });
+    expect(await countWritten(id)).toMatchObject({ entries: 1, actions: 1 });
+  });
+
+  it("impayé, aperçu avant minuit et envoi après : même état avant, autre échéance après", async () => {
+    const id = await createPro();
+    const input = payment({ receivedOn: day("2027-02-20") });
+    const shownEffect = await readShownPaymentEffect(db, on("2027-02-20T23:59:59Z"), id, input);
+    await expectRefused(
+      id,
+      () => scope.recordPayment(on("2027-02-21T00:00:01Z"), id, { ...input, shownEffect }),
+      "SITUATION_CHANGED",
+    );
+    const sent = await scope.recordPayment(on("2027-02-20T23:59:59.999Z"), id, { ...input, shownEffect });
+    expect(sent.before.state).toBe("SUSPENDED_UNPAID");
+  });
+
+  it("aperçu pendant l'essai, envoi le premier jour de grâce : l'état d'avant a changé", async () => {
+    const id = await createPro();
+    const input = payment();
+    const shownEffect = await readShownPaymentEffect(db, on("2027-02-04T23:59:00Z"), id, input);
+    await expectRefused(
+      id,
+      () => scope.recordPayment(on("2027-02-05T00:00:01Z"), id, { ...input, shownEffect }),
+      "SITUATION_CHANGED",
+    );
+  });
+
+  it("formule changée depuis l'aperçu, même échéance : refusé", async () => {
+    const id = await createPro();
+    const now = on("2027-01-20");
+    const shownEffect = await readShownPaymentEffect(db, now, id, payment());
+    await expectRefused(
+      id,
+      () => scope.recordPayment(now, id, { ...payment({ plan: "WITHOUT_VIDEO" }), shownEffect }),
+      "SITUATION_CHANGED",
+    );
+  });
+
+  it("suspendu à la main depuis l'aperçu : annulation refusée, même échéance", async () => {
+    const id = await createPro();
+    const now = on("2027-01-20");
+    const { targetId: entryId } = await admin.recordPayment(now, id, payment());
+    const shownEffect = await readShownVoidEffect(db, now, id);
+    await suspend(id, "2027-01-20");
+    await expectRefused(
+      id,
+      () => scope.voidLastEntry(now, id, { entryId, reason: "Erreur", shownEffect }),
+      "SITUATION_CHANGED",
+    );
+  });
+
+  it("paiement renvoyé après un changement, avec l'ancien aperçu : première réponse, un seul paiement", async () => {
+    const id = await createPro();
+    const now = on("2027-01-20");
+    const input = payment();
+    const shown = { ...input, shownEffect: await readShownPaymentEffect(db, now, id, input) };
+    const first = await scope.recordPayment(now, id, shown);
+    await suspend(id, "2027-01-21");
+    expect(await scope.recordPayment(on("2027-01-22"), id, shown)).toEqual(first);
+    expect(await countWritten(id)).toMatchObject({ entries: 1 });
+  });
+
+  it("annulation renvoyée, avec l'ancien aperçu : « déjà annulée », pas « changée »", async () => {
+    const id = await createPro();
+    const now = on("2027-01-20");
+    const { targetId: entryId } = await admin.recordPayment(now, id, payment());
+    const voiding = { entryId, reason: "Erreur", shownEffect: await readShownVoidEffect(db, now, id) };
+    await scope.voidLastEntry(now, id, voiding);
+    await expectRefused(id, () => scope.voidLastEntry(now, id, voiding), "ALREADY_VOIDED");
+  });
+});
+
+describe("textes libres : 500 caractères au plus (059-m, CA19)", () => {
+  it("500 acceptés une fois nettoyés, 501 refusés, pour chaque action", async () => {
+    const id = await createPro();
+    const now = on("2027-01-20");
+    const [longest, tooLong] = ["é".repeat(500), "é".repeat(501)];
+    await expectRefused(
+      id,
+      () => admin.recordPayment(now, id, payment({ note: tooLong })),
+      "TEXT_TOO_LONG",
+      "note",
+    );
+    const paid = await admin.recordPayment(now, id, payment({ note: `  ${longest}\u00a0 ` }));
+    expect((await db.subscriptionEntry.findUniqueOrThrow({ where: { id: paid.targetId } })).note).toBe(
+      longest,
+    );
+    for (const run of [
+      () => admin.grantExtension(now, id, { ...extension(), reason: tooLong }),
+      () => admin.activateVideo(now, id, { ...activation(), reason: tooLong }),
+      () => admin.voidLastEntry(now, id, { entryId: paid.targetId, reason: tooLong }),
+      () => admin.suspend(now, id, { reason: tooLong }),
+    ]) {
+      await expectRefused(id, run, "TEXT_TOO_LONG", "reason");
+    }
+    await admin.voidLastEntry(now, id, { entryId: paid.targetId, reason: longest });
+    expect(await countWritten(id)).toMatchObject({ voided: 1 });
   });
 });
 
@@ -990,7 +1121,7 @@ describe("aucune donnée de client (CA7)", () => {
   });
 
   it("toutes les fonctions : ni valeur, ni identifiant, ni table de client ; journal jamais modifié", async () => {
-    const watched = forAdmin(watchedDb);
+    const watched = forAdminUpToDate(watchedDb);
     const now = on("2027-02-15");
     queries.length = 0;
     const calls: Record<keyof typeof watched, () => Promise<unknown>> = {

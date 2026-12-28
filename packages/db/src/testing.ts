@@ -3,6 +3,25 @@ import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import path from "node:path";
+import {
+  type SubscriptionMonths,
+  type SubscriptionStatus,
+  getShownEffectKey,
+  previewExtension,
+  previewPayment,
+  previewVideoActivation,
+  previewVoidLastEntry,
+} from "@rdv/domain";
+import {
+  type AdminActionContext,
+  type AdminProfessionalRecord,
+  type AdminScope,
+  type EntryToVoid,
+  type NewExtension,
+  type NewPayment,
+  type NewVideoActivation,
+  forAdmin,
+} from "./admin-scope";
 import { createDbClient, type DbClient } from "./client";
 import type { Prisma, Professional } from "./generated/prisma/client";
 import type { SubscriptionOpening } from "./subscription-facts";
@@ -175,6 +194,79 @@ export async function withoutSubscriptionTables<T>(db: DbClient, run: () => Prom
       'ALTER TABLE "HiddenSubscriptionSuspension" RENAME TO "SubscriptionSuspension"',
     );
   }
+}
+
+type Unshown<T> = Omit<T, "shownEffect">;
+
+/** Effet qu'un écran ouvert maintenant montrerait pour ce paiement (ticket 059-m, CA9). */
+export async function readShownPaymentEffect(
+  db: DbClient,
+  context: AdminActionContext,
+  professionalId: string,
+  payment: Unshown<NewPayment>,
+): Promise<string> {
+  // Une durée refusée (test des saisies) ne se montre pas, mais le refus vient avant la comparaison.
+  const months = payment.months as SubscriptionMonths;
+  return readShownEffect(forAdmin(db), context, professionalId, ({ facts }) =>
+    previewPayment(facts, { ...payment, months }, context.now),
+  );
+}
+
+/** Même chose pour l'annulation de la dernière ligne. */
+export async function readShownVoidEffect(
+  db: DbClient,
+  context: AdminActionContext,
+  professionalId: string,
+): Promise<string> {
+  return readShownEffect(forAdmin(db), context, professionalId, ({ facts }) =>
+    previewVoidLastEntry(facts, context.now),
+  );
+}
+
+async function readShownEffect(
+  scope: AdminScope,
+  context: AdminActionContext,
+  professionalId: string,
+  preview: (record: AdminProfessionalRecord) => SubscriptionStatus | null,
+): Promise<string> {
+  const record = await scope.findProfessional(professionalId, context);
+  const after = record && preview(record);
+  return record && after ? getShownEffectKey(record.status, after) : "rien à montrer";
+}
+
+/**
+ * `forAdmin` pour les tests qui ne portent pas sur l'aperçu : chaque écriture montre d'abord son effet, juste avant
+ * l'envoi, comme un écran à jour.
+ */
+export function forAdminUpToDate(db: DbClient) {
+  const scope = forAdmin(db);
+  return {
+    ...scope,
+    recordPayment: async (context: AdminActionContext, id: string, payment: Unshown<NewPayment>) =>
+      scope.recordPayment(context, id, {
+        ...payment,
+        shownEffect: await readShownPaymentEffect(db, context, id, payment),
+      }),
+    grantExtension: async (context: AdminActionContext, id: string, extension: Unshown<NewExtension>) =>
+      scope.grantExtension(context, id, {
+        ...extension,
+        shownEffect: await readShownEffect(scope, context, id, ({ facts }) =>
+          previewExtension(facts, extension.days, context.now),
+        ),
+      }),
+    activateVideo: async (context: AdminActionContext, id: string, activation: Unshown<NewVideoActivation>) =>
+      scope.activateVideo(context, id, {
+        ...activation,
+        shownEffect: await readShownEffect(scope, context, id, ({ facts }) =>
+          previewVideoActivation(facts, context.now),
+        ),
+      }),
+    voidLastEntry: async (context: AdminActionContext, id: string, entry: Unshown<EntryToVoid>) =>
+      scope.voidLastEntry(context, id, {
+        ...entry,
+        shownEffect: await readShownVoidEffect(db, context, id),
+      }),
+  };
 }
 
 /** Supprime une base créée par `createMigratedTestDatabase` (refuse toute autre base). */

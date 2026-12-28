@@ -1,9 +1,19 @@
-import { type AdminProfessionalRecord, forAdmin, getDb } from "@rdv/db";
+import { forAdmin, getDb } from "@rdv/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { ADMIN_HOME_PATH, adminRecordPath } from "../../../../../../admin/admin-address";
-import { ADMIN_TITLE_CLASSES, LoadError, Quote } from "../../../../../../admin/admin-parts";
+import { readRecordForAction } from "../../../../../../admin/action-flow";
+import { ActionResultNotice } from "../../../../../../admin/action-result-notice";
+import { ActionBar } from "../../../../../../admin/action-bar";
+import {
+  ACTION_RESULT_PARAM,
+  ADMIN_HOME_PATH,
+  adminPaymentPath,
+  adminRecordPath,
+  adminVoidEntryPath,
+  parseActionResult,
+} from "../../../../../../admin/admin-address";
+import { ADMIN_TITLE_CLASSES, BackLink, LoadError, Quote } from "../../../../../../admin/admin-parts";
 import { ADMIN_TEXTS } from "../../../../../../admin/admin-texts";
 import {
   type CounterRow,
@@ -11,8 +21,8 @@ import {
   toProfessionalRecordView,
 } from "../../../../../../admin/professional-record-view";
 import { CARD_CLASSES, StatusTag, Tag } from "../../../../../../admin/status-tag";
-import { describeAuthError } from "../../../../../../auth/auth-journal";
-import { BackIcon, CrossIcon } from "../../../../../../components/ui/icons";
+import { buttonClassName } from "../../../../../../components/ui/button";
+import { CrossIcon } from "../../../../../../components/ui/icons";
 import { Message } from "../../../../../../components/ui/message";
 import { OfflineNotice } from "../../../../../../pro-clients/list-helpers";
 import { requireAdmin } from "../../../../../../server/admin-guard";
@@ -27,15 +37,10 @@ const SECTION_TITLE_CLASSES = "font-heading text-subtitle font-semibold";
  * Lecture de la fiche, une fois par requête (titre de l'onglet et page). `null` : identifiant inconnu ou mal formé, ou
  * compte effacé depuis. `"FAILED"` : lecture impossible.
  */
-const readRecord = cache(async (id: string): Promise<AdminProfessionalRecord | null | "FAILED"> => {
+const readRecord = cache((id: string) => {
   const now = new Date();
-  try {
-    const opening = readSubscriptionConfig(process.env, now);
-    return await forAdmin(getDb()).findProfessional(id, { opening, now });
-  } catch (error) {
-    console.error("Administration : fiche illisible.", describeAuthError([error]));
-    return "FAILED";
-  }
+  const opening = readSubscriptionConfig(process.env, now);
+  return readRecordForAction({ admin: forAdmin(getDb()), opening, now }, id);
 });
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -51,25 +56,26 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * Écran A3 « Fiche d'un professionnel » (ticket 059-l ; maquette validée le 2026-12-28, décision 58) : la situation,
- * les e-mails non partis ou non confirmés, l'historique, les coordonnées et les compteurs. Lecture seule ici : les actions arrivent aux
- * 059-m et 059-n. Aucun lien vers l'espace du professionnel (CA8).
+ * les e-mails non partis ou non confirmés, l'historique, les coordonnées et les compteurs. Les actions s'ouvrent chacune
+ * dans son écran (059-m, 059-n). Aucun lien vers l'espace du professionnel (CA8).
  */
-export default async function AdminRecordPage({ params }: { params: Params }) {
+export default async function AdminRecordPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requireAdmin("READ");
   const { id } = await params;
   const record = await readRecord(id);
   if (record === null) notFound();
-  const { shared, list, history } = ADMIN_TEXTS;
+  const { shared, list, history, payment, error } = ADMIN_TEXTS;
+  const result = parseActionResult((await searchParams)[ACTION_RESULT_PARAM]);
   const view = record === "FAILED" ? null : toProfessionalRecordView(record);
   return (
     <AdminFrame current="list">
-      <a
-        href={ADMIN_HOME_PATH}
-        className="inline-flex min-h-12 items-center gap-1.5 self-start px-1 font-semibold text-primary-text underline underline-offset-[3px]"
-      >
-        <BackIcon />
-        {list.title}
-      </a>
+      <BackLink href={ADMIN_HOME_PATH}>{list.title}</BackLink>
       {view === null ? (
         <LoadError href={adminRecordPath(id)} />
       ) : (
@@ -77,16 +83,39 @@ export default async function AdminRecordPage({ params }: { params: Params }) {
           <h1 className={ADMIN_TITLE_CLASSES}>
             <bdi dir="auto">{view.situation.name}</bdi>
           </h1>
+          {result === null ? null : (
+            <ActionResultNotice
+              variant={result === "SAVED" ? "success" : "warning"}
+              pathAfterReload={adminRecordPath(id)}
+            >
+              {result === "SAVED" ? shared.saved : error.changed}
+            </ActionResultNotice>
+          )}
           <OfflineNotice text={shared.offline} />
-          <div className={`${CARD_CLASSES} flex flex-col gap-2 p-5`}>
-            <p>
-              <StatusTag state={view.situation.state} text={view.situation.statusText} />
-            </p>
-            {view.situation.dueText === null ? null : (
-              <p className="text-[1.125rem] leading-snug font-semibold">{view.situation.dueText}</p>
-            )}
-            {view.situation.planText === null ? null : <p>{view.situation.planText}</p>}
-            {view.situation.suspensionText === null ? null : <p>{view.situation.suspensionText}</p>}
+          {/* Au téléphone, la carte s'efface de la mise en page : la barre du bas se place à la fin de l'écran. */}
+          <div className="contents @min-[48em]/admin:flex @min-[48em]/admin:flex-wrap @min-[48em]/admin:items-center @min-[48em]/admin:justify-between @min-[48em]/admin:gap-5 @min-[48em]/admin:rounded-card @min-[48em]/admin:border @min-[48em]/admin:border-border @min-[48em]/admin:bg-surface @min-[48em]/admin:p-5 @min-[48em]/admin:shadow-card">
+            <div
+              className={`${CARD_CLASSES} flex flex-col gap-2 p-5 @min-[48em]/admin:border-0 @min-[48em]/admin:p-0 @min-[48em]/admin:shadow-none`}
+            >
+              <p>
+                <StatusTag state={view.situation.state} text={view.situation.statusText} />
+              </p>
+              {view.situation.dueText === null ? null : (
+                <p className="text-[1.125rem] leading-snug font-semibold">{view.situation.dueText}</p>
+              )}
+              {view.situation.planText === null ? null : <p>{view.situation.planText}</p>}
+              {view.situation.suspensionText === null ? null : <p>{view.situation.suspensionText}</p>}
+            </div>
+            {view.canRecordPayment ? (
+              <ActionBar>
+                <a
+                  href={adminPaymentPath(id)}
+                  className={`${buttonClassName()} w-full @min-[48em]/admin:w-auto`}
+                >
+                  {payment.action}
+                </a>
+              </ActionBar>
+            ) : null}
           </div>
           {view.notice === null ? null : <Message variant="info">{view.notice}</Message>}
           {view.failedEmails.length === 0 ? null : (
@@ -113,7 +142,11 @@ export default async function AdminRecordPage({ params }: { params: Params }) {
               ) : (
                 <ol aria-labelledby="admin-history" className={`${CARD_CLASSES} divide-y divide-border`}>
                   {view.history.map((item) => (
-                    <HistoryRow key={item.key} item={item} />
+                    <HistoryRow
+                      key={item.key}
+                      item={item}
+                      voidPath={item.isVoidable ? adminVoidEntryPath(id, item.key) : null}
+                    />
                   ))}
                 </ol>
               )}
@@ -145,7 +178,7 @@ export default async function AdminRecordPage({ params }: { params: Params }) {
  * Ligne annulée : « Noté le… » et « Annulé le… » sont lus avant elle, car le trait seul ne se lit pas ; ce que
  * l'annulation a changé vient après.
  */
-function HistoryRow({ item }: { item: HistoryItem }) {
+function HistoryRow({ item, voidPath }: { item: HistoryItem; voidPath: string | null }) {
   const { voided } = item;
   const struck = voided ? "text-text-muted line-through" : undefined;
   const date = <span className="text-small text-text-muted">{item.dateText}</span>;
@@ -171,6 +204,16 @@ function HistoryRow({ item }: { item: HistoryItem }) {
       ))}
       {voided?.dueText ? <p>{voided.dueText}</p> : null}
       {voided?.quote ? <Quote text={voided.quote} /> : null}
+      {voidPath === null ? null : (
+        <p>
+          <a
+            href={voidPath}
+            className="inline-flex min-h-12 items-center font-semibold text-primary-text underline underline-offset-[3px]"
+          >
+            {ADMIN_TEXTS.cancelEntry.action}
+          </a>
+        </p>
+      )}
     </li>
   );
 }

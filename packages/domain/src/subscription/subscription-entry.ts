@@ -1,4 +1,6 @@
+import { normalizeProfileText } from "../professional/profile";
 import { type CalendarDay, DAY_MS, getCalendarDay } from "../slots/zoned-time";
+import { toWesternDigits } from "../text/western-digits";
 import { MAX_SUBSCRIPTION_AMOUNT_CENTIMES, type SubscriptionPlan } from "./subscription-settings";
 import {
   SUBSCRIPTION_MONTHS_CHOICES,
@@ -8,6 +10,8 @@ import {
   type SubscriptionMonths,
   type SubscriptionStatus,
   getSubscriptionStatus,
+  isBookingOpen,
+  isVideoBookingOpen,
 } from "./subscription-status";
 
 /**
@@ -86,6 +90,37 @@ export function canActivateVideo(
   return status.state === "ACTIVE" && (!status.isVideoIncluded || status.nextVideoChange !== null);
 }
 
+// --- Ce que l'écran a montré, et ce qu'il doit dire avant d'enregistrer (ticket 059-m). ---
+
+/** Tout ce qu'un aperçu dit d'un état : deux états de même clé se lisent pareil. */
+const toSituationKey = ({
+  state,
+  dueOn,
+  hasValidPayment,
+  isVideoIncluded,
+  nextVideoChange,
+}: SubscriptionStatus): string =>
+  JSON.stringify([state, dueOn, hasValidPayment, isVideoIncluded, nextVideoChange?.startsOn ?? null]);
+
+/**
+ * Empreinte de l'effet d'une action, avant **et** après. L'écran la renvoie avec l'action : si celle calculée sous le
+ * verrou diffère, la situation a changé et rien n'est enregistré. L'avant seul ne suffit pas : passé minuit, un compte
+ * impayé garde le même état, mais son paiement donne une autre échéance.
+ */
+export function getShownEffectKey(before: SubscriptionStatus, after: SubscriptionStatus): string {
+  return `${toSituationKey(before)}${toSituationKey(after)}`;
+}
+
+/** L'action ferme les nouvelles réservations, ouvertes jusque-là. */
+export function doesCloseBookings(before: SubscriptionStatus, after: SubscriptionStatus): boolean {
+  return isBookingOpen(before.state) && !isBookingOpen(after.state);
+}
+
+/** L'action ferme la visio aux nouvelles réservations, qui restent ouvertes sur place. */
+export function doesCloseVideoOnly(before: SubscriptionStatus, after: SubscriptionStatus): boolean {
+  return isVideoBookingOpen(before) && isBookingOpen(after.state) && !isVideoBookingOpen(after);
+}
+
 // --- Contrôles des saisies. Le serveur les refait toujours. ---
 
 export const EXTENSION_MIN_DAYS = 1;
@@ -105,6 +140,33 @@ export function isPaymentAmountValid(amountCentimes: number): boolean {
   );
 }
 
+/**
+ * Montant tapé en dirhams, rendu en centimes : « 150 », « 1 234,5 », « 150.50 ». `null` s'il est vide ou illisible, plus
+ * de deux décimales comprises. Un nombre énorme est rendu tel quel : `isPaymentAmountValid` le refuse.
+ */
+export function parseAmountCentimes(typed: string): number | null {
+  const text = toWesternDigits(typed)
+    .replace(/\s/gu, "")
+    .replace(/[,\u066B]/u, ".");
+  const parts = /^(\d+)(?:\.(\d{0,2}))?$/.exec(text);
+  if (!parts) return null;
+  return Number(parts[1]) * 100 + Number((parts[2] ?? "").padEnd(2, "0"));
+}
+
+/** `amountInvalid` : vide ou nul ; `amountUnreadable` : tapé, mais pas en chiffres avec deux décimales au plus. */
+export type PaymentAmountError = "amountInvalid" | "amountUnreadable" | "amountTooHigh";
+
+/** Erreur d'un montant tapé en dirhams. */
+export function checkPaymentAmount(typed: string): PaymentAmountError | null {
+  // `\p{Cf}` : caractères sans largeur ; un champ qui n'a qu'eux paraît vide.
+  if (/^[\s\p{Cf}]*$/u.test(typed)) return "amountInvalid";
+  const amountCentimes = parseAmountCentimes(typed);
+  if (amountCentimes === null) return "amountUnreadable";
+  if (amountCentimes === 0) return "amountInvalid";
+  if (amountCentimes > MAX_SUBSCRIPTION_AMOUNT_CENTIMES) return "amountTooHigh";
+  return null;
+}
+
 /** Vrai pour un nombre entier de jours offerts, de 1 à 365. */
 export function isExtensionDaysValid(days: number): boolean {
   return Number.isInteger(days) && days >= EXTENSION_MIN_DAYS && days <= EXTENSION_MAX_DAYS;
@@ -113,6 +175,16 @@ export function isExtensionDaysValid(days: number): boolean {
 /** Vrai si le motif contient autre chose que des espaces. */
 export function isReasonFilled(reason: string): boolean {
   return reason.trim().length > 0;
+}
+
+/** Longueur maximale d'une note ou d'un motif, une fois nettoyé (ticket 059-m, CA19). */
+export const SUBSCRIPTION_TEXT_MAX_LENGTH = 500;
+
+/** Note ou motif nettoyé (espaces insécables compris), ou `null` s'il ne reste rien de visible. */
+export function cleanSubscriptionText(raw: string): string | null {
+  const text = normalizeProfileText(raw);
+  // `\p{Cf}` : caractères sans largeur, que ni `trim` ni la base ne tiennent pour vides.
+  return isReasonFilled(text.replace(/\p{Cf}/gu, "")) ? text : null;
 }
 
 export type ReceivedOnError = "dateInvalid" | "dateInFuture" | "dateBeforeAccount";
