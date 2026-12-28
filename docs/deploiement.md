@@ -255,7 +255,7 @@ Avec `SEARCH_INDEXING=1`, le site refuse de se construire ou de démarrer, et la
 |---|---|---|---|
 | `SUBSCRIPTION_STARTS_ON` | `AAAA-MM-JJ`, une vraie date, au calendrier marocain | oui | oui |
 | `SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES` | prix en **centimes**, donc le prix en dirhams multiplié par 100 ; chiffres seulement, sans espace ni virgule ; 10 000 000 au plus (100 000 DH) | oui | oui |
-| `SUBSCRIPTION_INSTRUCTIONS_FR`, `SUBSCRIPTION_INSTRUCTIONS_AR` | texte non vide, sur plusieurs lignes si besoin | oui | oui |
+| `SUBSCRIPTION_INSTRUCTIONS_FR`, `SUBSCRIPTION_INSTRUCTIONS_AR` | texte non vide, sur plusieurs lignes si besoin ; numéro de compte **sans espaces** (en arabe, ses groupes s’afficheraient dans l’ordre inverse) | oui | oui |
 | `ADMIN_EMAIL` | adresse e-mail de ton compte | oui | non |
 | `ADMIN_SETUP_ALLOWED` | `true`, le temps de l'opération | oui | non |
 | `EMAIL_MODE`, `EMAIL_FROM`, `RESEND_API_KEY`, `CONTACT_EMAIL`, `SITE_URL` | comme sur le site ; servent aux e-mails d'abonnement envoyés par la tâche | déjà là | oui |

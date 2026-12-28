@@ -2230,6 +2230,24 @@ Contre-épreuves de la revue + QA (25/12/2026), toutes annulées : dans la fiche
 
 Non couvert : service worker sous WebKit (iPhone à la main), appareil réel.
 
+### 7.86 Règle de l'abonnement : échéance, état, réservations ouvertes (ticket 059-a) — besoins 10.2, 10.3, US-A5 ; ADR 010, parties 2 et 2 bis
+Commande : `pnpm --filter @rdv/domain test src/subscription`. Fonctions pures, sans base ni horloge : l'instant présent est donné par le test.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T059a-01 | les 13 exemples du besoin 10.3 et celui de US-A5 | dates recopiées du besoin | `reference-cases.test.ts` |
+| T059a-02 | veille, jour et lendemain de E et de E + 7, à 0 h et 23 h 59 | essai ou actif, grâce, suspendu | `subscription-status.test.ts` |
+| T059a-03 | paiement reçu le 7e ou le 8e jour ; reçu à temps et noté tard ; reçu un mois et noté le suivant | la réception départage, le jour noté sert de départ après la grâce | même fichier |
+| T059a-04 | jour de référence : 31 janvier, prolongation, prolongation annulée | 28 février puis 31 mars ; remplacé ; rendu | même fichier, `reference-cases.test.ts` |
+| T059a-05 | ordre de priorité | suppression, suspension à la main, pas ouvert, dates | `subscription-status.test.ts` |
+| T059a-06 | date d'ouverture absente, à venir ou illisible | pas ouvert, réservations ouvertes | même fichier |
+| T059a-07 | aperçus « après » et ligne annulable | même résultat que la ligne une fois notée ; dernière ligne non annulée | `subscription-entry.test.ts` |
+| T059a-08 | saisies : durée, montant, jours, motif, date de réception | bornes acceptées, le reste refusé | même fichier |
+
+**Règle pour les nouveaux tests** : une date attendue se recopie du besoin ou se compte à la main ; elle ne se calcule pas avec les fonctions testées.
+
+Sonde jour par jour et contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-a.
+
 ### 7.88 Réglages d'ouverture de l'abonnement et de l'administration (ticket 059-c) — besoins 10.4, US-A9 ; ADR 010, parties 4 et 7
 Commandes : `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/web test subscription-config admin-config` ; `pnpm --filter @rdv/jobs test subscription-config` ; `pnpm exec vitest run render` (plans Render).
 
