@@ -9,6 +9,7 @@ import {
 } from "@rdv/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { toJournalView } from "./journal-view";
+import { toProfessionalListItem } from "./professional-list-view";
 import { toProfessionalRecordView } from "./professional-record-view";
 
 // Ticket 059-l (revue + QA) : trois comptes suivis par les vraies actions, puis relus par la fiche et le journal. Chaque
@@ -67,7 +68,7 @@ const activate = (id: string, date: string) =>
 
 /**
  * Situation d'un jour, à sa première et à sa dernière milliseconde (le Maroc est à l'heure GMT) : état, échéance,
- * formule. La liste, qui lit `shownPlan`, doit donner la même formule du jour.
+ * formule. La liste doit donner la même formule du jour, sans le changement à venir (059-k, CA13).
  */
 async function readSituation(id: string, date: string, opening = SUBSCRIPTION_OPEN) {
   const [first, last] = await Promise.all(
@@ -76,12 +77,8 @@ async function readSituation(id: string, date: string, opening = SUBSCRIPTION_OP
       const record = (await forAdmin(db).findProfessional(id, context))!;
       const { statusText, dueText, planText } = toProfessionalRecordView(record).situation;
       const row = (await forAdmin(db).listProfessionals(context)).find((line) => line.id === id)!;
-      const shown = { WITH_VIDEO: "Avec visio", WITHOUT_VIDEO: "Sans visio" };
-      if (planText?.startsWith("Formule")) {
-        expect(plain(planText)).toContain(`Formule : ${shown[row.shownPlan!]}`);
-      } else if (record.status.state !== "DELETING") {
-        expect(row.shownPlan).toBeNull();
-      }
+      const planOfDay = /^Formule : (Avec visio|Sans visio)/.exec(plain(planText) ?? "")?.[1] ?? null;
+      expect(toProfessionalListItem(row).planText, `${date}, liste`).toBe(planOfDay);
       return [statusText, plain(dueText), plain(planText)];
     }),
   );

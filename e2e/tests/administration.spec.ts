@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
-import { formatDay, recordPathOf } from "./helpers/admin-history";
+import { addEntries, formatDay, recordPathOf } from "./helpers/admin-history";
 import {
   ADMIN_CODE_PATH,
   ADMIN_PATH,
@@ -302,7 +302,7 @@ test(
       [`Grâce ${mark}`, "En grâce", due(-3), `Suspension le ${formatDay(5)} à 0${NO_BREAK}h`],
       [`Essai ${mark}`, "Essai", due(10)],
     ]);
-    expect(texts[2]!.slice(0, 2)).toEqual([`Actif ${mark}`, "Actif"]);
+    expect(texts[2]).toEqual([`Actif ${mark}`, "Actif", expect.stringMatching(/^Échéance/), "Avec visio"]);
     // Suspendus : par échéance, tous genres mêlés.
     expect(texts.slice(3)).toEqual([
       [`Impayé ${mark}`, "Suspendu (impayé)", due(-10)],
@@ -329,6 +329,66 @@ test(
       `Avec visio${NO_BREAK}: 2,00${NO_BREAK}DH par mois, 20,00${NO_BREAK}DH par an`,
     );
     expect(await page.content()).not.toMatch(/Consignes fictives|تعليمات وهمية/);
+  },
+);
+
+/** Un compte par situation de la formule (CA13) ; le nom dit la situation. */
+function createOnePerPlan(mark: string) {
+  const create = (
+    name: string,
+    createdDaysAgo: number,
+    paid: { plan: "WITHOUT_VIDEO" | "WITH_VIDEO"; daysAgo: number; isVoided?: boolean } | null,
+    flags: { isSuspendedManually?: boolean; isDeleting?: boolean } = {},
+  ) => {
+    const email = uniqueEmail();
+    createListedProfessional({ name: `${name} ${mark}`, email, createdDaysAgo, ...flags });
+    if (paid === null) return;
+    const effect = { status: ["TRIAL", "ACTIVE"] } satisfies { status: [string, string] };
+    addEntries(email, [
+      {
+        recordedDaysAgo: paid.daysAgo,
+        effect,
+        payment: { plan: paid.plan, months: 1, amountCentimes: 100, method: "CASH" },
+        ...(paid.isVoided ? { voided: { daysAgo: paid.daysAgo, reason: "Erreur", effect } } : {}),
+      },
+    ]);
+  };
+  create("Essai", 20, null);
+  create("Essai payé", 20, { plan: "WITHOUT_VIDEO", daysAgo: 2 });
+  create("Avec", 40, { plan: "WITH_VIDEO", daysAgo: 10 });
+  create("Sans", 40, { plan: "WITHOUT_VIDEO", daysAgo: 10 });
+  create("Annulé", 20, { plan: "WITH_VIDEO", daysAgo: 2, isVoided: true });
+  create("Grâce", 64, { plan: "WITHOUT_VIDEO", daysAgo: 34 });
+  create("Impayé", 90, { plan: "WITH_VIDEO", daysAgo: 60 });
+  create("Main", 40, { plan: "WITHOUT_VIDEO", daysAgo: 10 }, { isSuspendedManually: true });
+  create("Suppression", 40, { plan: "WITH_VIDEO", daysAgo: 10 }, { isDeleting: true });
+}
+
+test(
+  "liste : la formule du jour sous l'échéance, seulement avec un paiement valable (CA13)",
+  { tag: "@pro-codes-paused" },
+  async ({ page, context, baseURL }) => {
+    const mark = randomUUID().slice(0, 8);
+    createOnePerPlan(mark);
+    await signInAsAdmin(context, baseURL, listServer());
+    await openList(page);
+    await searchField(page).fill(mark);
+
+    const due = expect.stringMatching(/^Échéance/);
+    for (const [name, ...lines] of [
+      ["Essai", "Essai", due],
+      ["Essai payé", "Actif", due, "Avec visio"],
+      ["Avec", "Actif", due, "Avec visio"],
+      ["Sans", "Actif", due, "Sans visio"],
+      ["Annulé", "Essai", due],
+      ["Grâce", "En grâce", due, "Sans visio", expect.stringMatching(/^Suspension le/)],
+      ["Impayé", "Suspendu (impayé)", due, "Avec visio"],
+      ["Main", "Suspendu à la main", due, "Sans visio"],
+      ["Suppression", "En suppression"],
+    ]) {
+      const text = await rowOf(page, `${String(name)} ${mark}`).innerText();
+      expect(text.split(/\n+/).filter(Boolean), String(name)).toEqual([`${String(name)} ${mark}`, ...lines]);
+    }
   },
 );
 
@@ -463,6 +523,7 @@ test(
     test.slow(); // 120 comptes et beaucoup de largeurs : près de 30 s sur un poste chargé.
     const mark = randomUUID().slice(0, 8);
     createOnePerState(mark);
+    createOnePerPlan(mark);
     createListedProfessional({ name: `${LONG_NAME} ${mark}`, email: uniqueEmail(), createdDaysAgo: 33 });
     // La foule des lancements précédents : sans ce ménage, la liste grossirait jusqu'à dépasser le temps du test.
     runSql(
