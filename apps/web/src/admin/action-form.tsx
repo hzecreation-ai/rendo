@@ -46,7 +46,6 @@ export interface ActionFormControl<State> {
   formRef: RefObject<HTMLFormElement | null>;
   preview: ActionPreview | null;
   setPreview: (preview: ActionPreview | null) => void;
-  isFirstState: boolean;
 }
 
 /** `toSendFailed` : fonction du module, pour les envois qui n'aboutissent pas. */
@@ -56,7 +55,7 @@ export function useActionForm<State extends ActionState<string>>(
   toSendFailed: (previous: State, formData: FormData) => State,
 ): ActionFormControl<State> {
   const [firstState] = useState(initialState);
-  const [currentState, formAction, isPending] = useActionState(
+  const [currentState, sendForm, isPending] = useActionState(
     useSendFailureSafeAction(action, toSendFailed),
     firstState as Awaited<State>,
   );
@@ -71,15 +70,29 @@ export function useActionForm<State extends ActionState<string>>(
     // Panne ou code demandé : la réponse n'apprend rien de l'effet, celui de l'écran reste.
     if (state.status !== "FAILED" && state.status !== "CODE_REQUIRED") setPreview(state.preview);
   }
+
+  const isHydrated = useIsHydrated();
+  const ownKeyRef = useRef<string | null>(null);
+  // Clé propre à cet affichage. Celle de la page peut avoir déjà servi : revenir en arrière après un paiement remontre la
+  // même page, et un second paiement identique passerait pour une répétition du premier. Posée dans l'envoi, jamais dans
+  // le champ caché : le réécrire ou le remonter laissait deux clés dans le formulaire, dont une périmée.
+  function sendWithOwnKey(formData: FormData) {
+    if (state === firstState) {
+      ownKeyRef.current ??= crypto.randomUUID();
+      formData.set(SUBMISSION_KEY_FIELD, ownKeyRef.current);
+    }
+    sendForm(formData);
+  }
+
   return {
     state,
-    formAction,
+    // Sans JavaScript, le formulaire garde l'adresse de l'action serveur.
+    formAction: isHydrated ? sendWithOwnKey : sendForm,
     isPending,
     responseCount,
     formRef,
     preview,
     setPreview,
-    isFirstState: state === firstState,
   };
 }
 
@@ -97,7 +110,7 @@ export function ActionForm<State extends ActionState<string>>({
   isDanger?: boolean;
   children: ReactNode;
 }) {
-  const { state, formAction, isPending, responseCount, formRef, preview, isFirstState } = control;
+  const { state, formAction, isPending, formRef, preview } = control;
   const { shared, code } = texts;
   const isHydrated = useIsHydrated();
   const isOnline = useIsOnline();
@@ -106,8 +119,6 @@ export function ActionForm<State extends ActionState<string>>({
   const messageRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
-  const keyInputRef = useRef<HTMLInputElement>(null);
-  const ownKeyRef = useRef<string | null>(null);
   // Bloque un double appui avant même que `isPending` ne soit vrai.
   const isSubmittingRef = useRef(false);
 
@@ -143,12 +154,6 @@ export function ActionForm<State extends ActionState<string>>({
       return;
     }
     isSubmittingRef.current = true;
-    // Clé propre à cet affichage. Celle de la page peut avoir déjà servi : revenir en arrière après un paiement remontre
-    // la même page, et un second paiement identique passerait pour une répétition du premier.
-    if (isFirstState && keyInputRef.current) {
-      ownKeyRef.current ??= crypto.randomUUID();
-      keyInputRef.current.value = ownKeyRef.current;
-    }
   }
 
   return (
@@ -174,13 +179,7 @@ export function ActionForm<State extends ActionState<string>>({
         data-hydrated={isHydrated ? "" : undefined}
         className="flex flex-1 flex-col gap-5 @min-[48em]/admin:flex-none @min-[48em]/admin:rounded-card @min-[48em]/admin:border @min-[48em]/admin:border-border @min-[48em]/admin:bg-surface @min-[48em]/admin:p-6 @min-[48em]/admin:shadow-card"
       >
-        <input
-          key={responseCount}
-          ref={keyInputRef}
-          type="hidden"
-          name={SUBMISSION_KEY_FIELD}
-          defaultValue={state.submissionKey}
-        />
+        <input type="hidden" name={SUBMISSION_KEY_FIELD} value={state.submissionKey} readOnly />
         <input type="hidden" name={SHOWN_EFFECT_FIELD} value={preview?.shownEffect ?? ""} />
         {children}
         {isOnline ? null : <Message variant="offline">{shared.offline}</Message>}
