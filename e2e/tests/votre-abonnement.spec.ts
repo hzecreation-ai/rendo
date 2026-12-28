@@ -411,7 +411,10 @@ for (const { theme, locale, project } of [
 
 /** Ce que le serveur ne doit jamais envoyer (CA2) : réglages fictifs du serveur, montants, motif, champs internes. */
 const FORBIDDEN =
-  /Consignes fictives|تعليمات وهمية|MAD|dirham|درهم|SUBSCRIPTION_|PRICE|amountCentimes|priceCentimes|SubscriptionEntry|submissionKey|adminNote/i;
+  /Consignes fictives|تعليمات وهمية|(?<![\w-])MAD(?![\w-])|dirham|درهم|SUBSCRIPTION_|PRICE|amountCentimes|priceCentimes|SubscriptionEntry|submissionKey|adminNote/i;
+
+/** Un montant en toutes lettres. Bornes : un identifiant aléatoire de Next.js (« 34dHk3AM… ») n'est pas un prix. */
+const WRITTEN_PRICE = /(?<![\w-])\d[\d\s.,]*(DH|MAD|€)(?![\w-])/i;
 
 test(
   "ni prix, ni consignes, ni motif dans les réponses du serveur, page, agenda et Réglages (CA2)",
@@ -433,7 +436,8 @@ test(
           const body = await response.text();
           expect(body.match(FORBIDDEN)?.[0], path).toBeUndefined();
           expect(body, path).not.toContain(reason);
-          if (path === PATH) expect(body).not.toMatch(/\d[\d\s.,]*(DH|MAD|€)|lien de paiement/i);
+          expect(body.match(WRITTEN_PRICE)?.[0], path).toBeUndefined();
+          if (path === PATH) expect(body).not.toMatch(/lien de paiement/i);
         }
       }
     }

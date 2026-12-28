@@ -184,3 +184,6 @@ Sur dossier : captures en français et en arabe, téléphone et ordinateur, text
 - Captures refaites : regardées par échantillon, huit sur vingt-quatre ; aucun défaut visuel.
 - Tests, site reconstruit : e2e `votre-abonnement` et `votre-lien` : 157 réussis, 11 sautés, 0 échec ; tests unitaires et d'intégration touchés : 243 réussis. `pnpm check` non relancé.
 - Contre-épreuves : six, toutes rouges, toutes annulées : invitation toujours là ; invitation retirée en grâce ; bouton resté plein ; « aucune plage » avant l'arrêt ; plages en visio seulement non signalées ; ligne vide remise sous le bandeau.
+
+### CI de la PR #170 (28/12/2026)
+Un test rouge (« ni prix, ni consignes… », CA2) : son motif de prix, sans borne ni casse, reconnaissait un identifiant aléatoire de Next.js (« 34dHk3AM… »). Défaut du test, pas du produit. Motif borné ici et dans `abonnement-pages-existantes.spec.ts` ; « 149 DH », « 1 490,00 MAD » et « 99 € » sont toujours refusés, et la recherche d'un montant porte maintenant sur les quatre pages.
