@@ -2586,6 +2586,24 @@ Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter
 
 Non couvert : essai sur appareil ; écrans « fiche illisible » et « journal illisible » ; compte effacé pendant la lecture, vérifié en base seulement (partie 7.93).
 
+### 7.104 Administration : formule dans la liste (ticket 059-k, CA13) — besoins US-A1 (CA1) ; décisions 59 et 60
+Commandes : `pnpm --filter @rdv/web test src/admin/professional` ; `pnpm test:e2e administration.spec`. Serveurs : ceux de la partie 7.97.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059K-17 | aucun paiement (essai, grâce, suspendu à la main) ; seul paiement annulé | aucune formule | `professional-list-view.test.ts`, `administration.spec.ts` |
+| 059K-18 | essai déjà suivi d'un paiement sans visio, `plan` vide | « Avec visio », sans le changement à venir | idem |
+| 059K-19 | payé avec ou sans visio : actif, en grâce, suspendu pour impayé ou à la main | la formule, sous l'échéance et avant la date de suspension | idem |
+| 059K-20 | payé, en suppression | ni échéance ni formule | idem |
+| 059K-21 | comptes suivis par les vraies actions, au début et à la fin de chaque jour | même formule du jour que la fiche | `professional-history.int.test.ts` |
+| 059K-22 | 320 px, police à 200 %, police large, avec toutes ces lignes | rien de coupé, aucun défaut bloquant d'axe | `administration.spec.ts` |
+| 059K-23 | visio activée en cours de période | « Avec visio » | `administration.spec.ts`, `professional-history.int.test.ts` |
+| 059K-24 | dix comptes, un par situation : la liste, puis la fiche de chacun | même formule du jour, ou aucune des deux côtés | `administration.spec.ts` |
+| 059K-25 | nom du lien de chaque ligne pour un lecteur d'écran | nom, état, échéance, formule, suspension, séparés | idem |
+| 059K-26 | requêtes de la liste | quatre, quel que soit le nombre de professionnels | `admin-scope.int.test.ts` |
+
+Non couvert : essai sur appareil.
+
 ### 7.102 Administration : noter un paiement, annuler une ligne (ticket 059-m) — besoins US-A4, US-A5, US-P4
 Commandes : `pnpm --filter @rdv/domain test src/subscription` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le cas du code ne tourne que dans un projet (un code ne sert qu'une fois).
 

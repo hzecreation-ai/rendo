@@ -26,11 +26,13 @@ export interface ProfessionalListItem {
   dueText: string | null;
   /** Pendant la grâce seulement : premier jour sans réservations. */
   suspensionText: string | null;
+  /** Formule du jour (CA13) ; absente sans paiement valable et, comme sur la fiche, pour un compte en suppression. */
+  planText: string | null;
 }
 
 export function toProfessionalListItem(row: AdminProfessionalRow): ProfessionalListItem {
   const { state, dueOn, graceEndsOn } = row.status;
-  const { record, status } = ADMIN_TEXTS;
+  const { plan, record, status } = ADMIN_TEXTS;
   return {
     id: row.id,
     name: row.displayName,
@@ -46,6 +48,7 @@ export function toProfessionalListItem(row: AdminProfessionalRow): ProfessionalL
       state === "GRACE" && graceEndsOn !== null
         ? record.suspendsOn(formatAdminDate(graceEndsOn + DAY_MS))
         : null,
+    planText: row.shownPlan === null || state === "DELETING" ? null : plan[row.shownPlan],
   };
 }
 
