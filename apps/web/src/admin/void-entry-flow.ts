@@ -8,13 +8,12 @@ import {
 import {
   type ActionOutcome,
   type AdminActionDependencies,
-  closingOutcomeOf,
+  type SentAction,
   freeTextError,
-  readRecordForAction,
-  refusalOf,
+  submitAction,
   toActionPreview,
 } from "./action-flow";
-import type { ActionPreview, ActionStatus, VoidState } from "./action-state";
+import type { ActionPreview, ReasonField, ReasonState } from "./action-state";
 import { formatAdminDate } from "./admin-format";
 import { ADMIN_TEXTS } from "./admin-texts";
 
@@ -48,39 +47,18 @@ export async function submitVoidEntry(
   dependencies: AdminActionDependencies,
   professionalId: string,
   entryId: string,
-  sent: { values: VoidState["values"]; shownEffect: string; submissionKey: string },
-): Promise<ActionOutcome<VoidState>> {
-  const { admin, now } = dependencies;
-  const { values, shownEffect, submissionKey } = sent;
-
-  const showForm = async (
-    status: ActionStatus,
-    errors: VoidState["errors"] = {},
-  ): Promise<ActionOutcome<VoidState>> => {
-    const record = await readRecordForAction(dependencies, professionalId);
-    if (record === null) return { kind: "NOT_FOUND" };
-    const preview = record === "FAILED" ? null : toVoidPreview(record, entryId, now);
+  sent: SentAction<ReasonField>,
+): Promise<ActionOutcome<ReasonState>> {
+  const { reason } = sent.values;
+  return submitAction(dependencies, professionalId, sent, {
+    errors: { reason: freeTextError(reason, { isRequired: true }) },
     // Une autre ligne a été notée, ou celle-ci annulée : il n'y a plus rien à montrer ici.
-    if (record !== "FAILED" && preview === null) return { kind: "SITUATION_CHANGED" };
-    return {
-      kind: "FORM",
-      state: { status: preview === null ? "FAILED" : status, values, errors, preview, submissionKey },
-    };
-  };
-
-  const reasonError = freeTextError(values.reason, { isRequired: true });
-  if (reasonError) return showForm("INVALID", { reason: reasonError });
-  try {
-    const { targetId } = await admin.voidLastEntry(dependencies, professionalId, {
-      entryId,
-      reason: values.reason,
-      shownEffect,
-    });
-    return { kind: "SAVED", targetId };
-  } catch (error) {
-    const refused = refusalOf(error);
-    const closing = refused && closingOutcomeOf(refused.refusal);
-    if (closing) return closing;
-    return showForm(refused?.refusal === "SITUATION_CHANGED" ? "CHANGED" : "FAILED");
-  }
+    toPreview: (record) => toVoidPreview(record, entryId, dependencies.now) ?? "IMPOSSIBLE",
+    save: () =>
+      dependencies.admin.voidLastEntry(dependencies, professionalId, {
+        entryId,
+        reason,
+        shownEffect: sent.shownEffect,
+      }),
+  });
 }

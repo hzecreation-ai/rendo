@@ -1,6 +1,6 @@
 # BUG-057 — Après « Enregistrer », le retour du navigateur montre les anciennes valeurs, et un nouvel envoi les remet
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé, PR #171
 - **Gravité** : majeure (des valeurs enregistrées sont remplacées par les anciennes, avec le message de réussite ; il faut faire « retour » puis « Enregistrer »)
 - **Trouvé le** : 28/12/2026, par le développeur puis la QA du BUG-056
 - **Tickets liés** : 034 (P11), 020 (« Vos créneaux » depuis les Réglages), BUG-056 (indépendant : même résultat sans sa correction, mesuré par le développeur)

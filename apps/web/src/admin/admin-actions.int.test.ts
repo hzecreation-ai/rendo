@@ -12,7 +12,7 @@ import { type EmailMessage, type EmailSender, EmailSendError } from "@rdv/integr
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ActionOutcome, AdminActionDependencies } from "./action-flow";
 import { planText } from "./action-labels";
-import type { PaymentState, VoidState } from "./action-state";
+import type { PaymentState, ReasonState } from "./action-state";
 import { formatAdminDate } from "./admin-format";
 import { ADMIN_TEXTS } from "./admin-texts";
 import { previewPaymentEffect, submitPayment, toInitialPaymentState } from "./payment-flow";
@@ -102,7 +102,7 @@ async function voidPreview(id: string, entryId: string, date: string) {
 }
 
 const voidSent = (shownEffect: string, reason = "Erreur de durée") => ({
-  values: { reason } satisfies VoidState["values"],
+  values: { reason } satisfies ReasonState["values"],
   shownEffect,
   submissionKey: randomUUID(),
 });
@@ -304,7 +304,7 @@ describe("noter un paiement", () => {
   it("suspendu à la main entre-temps : refusé, l'écran prévient que rien ne rouvrira (CA3, CA9)", async () => {
     const id = await createPro();
     const { sent } = await fillPayment(id, "2027-01-20");
-    await forAdmin(db).suspend(on("2027-01-20"), id, { reason: "Litige" });
+    await forAdminUpToDate(db).suspend(on("2027-01-20"), id, { reason: "Litige" });
     const state = formOf(await submitPayment(on("2027-01-20"), id, sent));
     expect(state).toMatchObject({ status: "CHANGED", isManuallySuspended: true });
     expect(plain(state.preview!.sentence)).toContain("État : Suspendu à la main.");
@@ -424,7 +424,7 @@ describe("échéances d'un bout à l'autre, calculées à la main (besoins 10.3)
 
   it("suspendu à la main : l'échéance avance, l'état reste, l'annulation la rend", async () => {
     const id = await createPro();
-    await forAdmin(db).suspend(on("2027-01-20"), id, { reason: "Litige" });
+    await forAdminUpToDate(db).suspend(on("2027-01-20"), id, { reason: "Litige" });
     const entryId = await payAndCheck(id, "2027-01-20", { plan: "WITHOUT_VIDEO" });
     expect(await situation(id, "2027-01-20")).toEqual(["2027-03-04", "SUSPENDED_MANUALLY"]);
     const preview = (await voidPreview(id, entryId, "2027-01-20"))!;
@@ -551,7 +551,7 @@ describe("annuler une ligne", () => {
     const id = await createPro();
     const entryId = await pay(id, "2027-01-20");
     const sent = voidSent((await voidPreview(id, entryId, "2027-01-20"))!.shownEffect);
-    await forAdmin(db).suspend(on("2027-01-20"), id, { reason: "Litige" });
+    await forAdminUpToDate(db).suspend(on("2027-01-20"), id, { reason: "Litige" });
     const state = formOf(await submitVoidEntry(on("2027-01-20"), id, entryId, sent));
     expect(state).toMatchObject({ status: "CHANGED", values: sent.values });
     expect(plain(state.preview!.sentence)).toContain("État : Suspendu à la main.");

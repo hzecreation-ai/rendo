@@ -30,6 +30,13 @@ export const VOID_ENTRY_PARAM = "ligne";
 export const adminVoidEntryPath = (professionalId: string, entryId: string) =>
   `${adminRecordPath(professionalId)}/annuler?${VOID_ENTRY_PARAM}=${entryId}`;
 
+/** « Prolonger », « Suspendre », « Réactiver » et « Activer la visio » (ticket 059-n). */
+export const adminExtendPath = (professionalId: string) => `${adminRecordPath(professionalId)}/prolonger`;
+export const adminSuspendPath = (professionalId: string) => `${adminRecordPath(professionalId)}/suspendre`;
+export const adminReactivatePath = (professionalId: string) => `${adminRecordPath(professionalId)}/reactiver`;
+export const adminVideoPath = (professionalId: string) =>
+  `${adminRecordPath(professionalId)}/activer-la-visio`;
+
 /** Fiche après une action : enregistrée, ou refusée parce que la situation a changé. Dit une fois, puis retiré. */
 export const ACTION_RESULT_PARAM = "resultat";
 const ACTION_RESULTS = { SAVED: "enregistre", CHANGED: "change" } as const;

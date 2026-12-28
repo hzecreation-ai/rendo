@@ -1,6 +1,7 @@
 import { normalizeProfileText } from "../professional/profile";
 import { type CalendarDay, DAY_MS, getCalendarDay } from "../slots/zoned-time";
 import { toWesternDigits } from "../text/western-digits";
+import { mayDatedNoticeFollow } from "./subscription-notice";
 import { MAX_SUBSCRIPTION_AMOUNT_CENTIMES, type SubscriptionPlan } from "./subscription-settings";
 import {
   SUBSCRIPTION_MONTHS_CHOICES,
@@ -74,6 +75,11 @@ export function previewVoidLastEntry(facts: SubscriptionFacts, now: Date): Subsc
   );
 }
 
+/** État après une suspension à la main : l'échéance ne change pas. */
+export function previewSuspension(facts: SubscriptionFacts, now: Date): SubscriptionStatus {
+  return getSubscriptionStatus({ ...facts, isManuallySuspended: true }, now);
+}
+
 /** État après la levée de la suspension à la main : celui des dates, sans aucun jour rendu. */
 export function previewReactivation(facts: SubscriptionFacts, now: Date): SubscriptionStatus {
   return getSubscriptionStatus({ ...facts, isManuallySuspended: false }, now);
@@ -109,6 +115,18 @@ const toSituationKey = ({
  */
 export function getShownEffectKey(before: SubscriptionStatus, after: SubscriptionStatus): string {
   return `${toSituationKey(before)}${toSituationKey(after)}`;
+}
+
+/**
+ * Empreinte de l'effet d'une réactivation. L'écran dit aussi si un e-mail sur l'échéance peut partir (059-n) : à minuit,
+ * cette réponse change parfois sans que la situation change.
+ */
+export function getReactivationEffectKey(
+  before: SubscriptionStatus,
+  after: SubscriptionStatus,
+  now: Date,
+): string {
+  return `${getShownEffectKey(before, after)}${String(mayDatedNoticeFollow(after, now))}`;
 }
 
 /** L'action ferme les nouvelles réservations, ouvertes jusque-là. */
@@ -170,6 +188,13 @@ export function checkPaymentAmount(typed: string): PaymentAmountError | null {
 /** Vrai pour un nombre entier de jours offerts, de 1 à 365. */
 export function isExtensionDaysValid(days: number): boolean {
   return Number.isInteger(days) && days >= EXTENSION_MIN_DAYS && days <= EXTENSION_MAX_DAYS;
+}
+
+/** Nombre de jours tapé, de 1 à 365, ou `null` : vide, illisible, à virgule ou hors des bornes. */
+export function parseExtensionDays(typed: string): number | null {
+  const text = toWesternDigits(typed).trim();
+  const days = /^\d+$/.test(text) ? Number(text) : 0;
+  return isExtensionDaysValid(days) ? days : null;
 }
 
 /** Vrai si le motif contient autre chose que des espaces. */

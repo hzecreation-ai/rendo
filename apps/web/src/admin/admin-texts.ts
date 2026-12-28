@@ -144,7 +144,7 @@ export const ADMIN_TEXTS = {
     codeRefused: "Code refusé",
     secondFactorSet: "Second facteur mis en place",
   },
-  /** Motif d'une action (annuler ici ; prolonger, suspendre et activer la visio au 059-n). */
+  /** Motif d'une action (annuler, prolonger, suspendre, activer la visio). */
   reason: { label: "Motif (visible ici seulement)", required: "Indiquez un motif." },
   error: {
     changed: "La situation de ce compte a changé. Rien n'a été enregistré. Vérifiez-la, puis recommencez.",
@@ -193,6 +193,44 @@ export const ADMIN_TEXTS = {
       "Un e-mail sur cette situation peut partir au professionnel dans les minutes qui suivent. Pour corriger une " +
       "erreur, notez tout de suite la bonne ligne.",
     submit: "Oui, annuler la ligne",
+  },
+  extend: {
+    action: "Prolonger",
+    days: "Nombre de jours (1 à 365)",
+    submit: (date: string) => `Prolonger jusqu'au ${date}`,
+    error: { days: "Indiquez un nombre de jours entre 1 et 365." },
+  },
+  suspend: {
+    action: "Suspendre",
+    effect:
+      "Plus de nouvelles réservations. Les rendez-vous déjà pris et leurs rappels sont maintenus. Le professionnel est " +
+      "prévenu par e-mail, sans le motif.",
+    submit: "Oui, suspendre",
+  },
+  /** Le bouton de l'écran reprend le nom de l'action. */
+  reactivate: {
+    action: "Réactiver",
+    effect: "Les réservations rouvriront aussitôt.",
+    noEmail: "Aucun e-mail ne part au professionnel.",
+    /** À la place de `noEmail`, si la tâche planifiée peut écrire à propos de l'échéance. */
+    emailMayFollow:
+      "Rendo n'annonce pas la réactivation au professionnel. Un e-mail sur son échéance peut partir dans les minutes " +
+      "qui suivent.",
+    stillUnpaid: "Ce compte restera suspendu pour impayé. Notez un paiement ou prolongez-le.",
+  },
+  video: {
+    action: "Activer la visio",
+    effect: (date: string) =>
+      `La visio s'ouvre dès aujourd'hui, jusqu'au ${date}. L'échéance ne change pas. Aucun e-mail ne part au ` +
+      "professionnel.",
+    /** Essai, ou période avec visio, suivi d'une période « Sans visio » déjà payée. */
+    effectAlreadyOpen: (date: string) =>
+      `La visio est déjà ouverte\u00A0: elle le restera jusqu'au ${date}. L'échéance ne change pas. Aucun e-mail ne ` +
+      "part au professionnel.",
+    reasonHelp:
+      "Par exemple\u00A0: complément réglé en espèces, avec le montant et la date. N'écrivez pas de coordonnées " +
+      "bancaires ici.",
+    submit: (date: string) => `Activer la visio jusqu'au ${date}`,
   },
   history: {
     title: "Historique",

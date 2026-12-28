@@ -7,12 +7,17 @@
 export interface ActionPreview {
   /** Empreinte de cet effet (`getShownEffectKey`), renvoyée avec l'action. */
   shownEffect: string;
-  sentence: string;
+  /** Effet dit avant les champs, sans encadré (suspendre, réactiver, activer la visio). */
+  intro: string | null;
+  /** Encadré, après les champs. */
+  sentence: string | null;
   planText: string | null;
   /** Ce que l'action ferme aussitôt. */
   warnings: string[];
   /** Ce qui peut suivre. */
   infos: string[];
+  /** Bouton qui porte une date ; `null` : le même quel que soit l'effet. */
+  submitText: string | null;
 }
 
 export type ActionStatus =
@@ -47,9 +52,16 @@ export type PaymentField = (typeof PAYMENT_FIELDS)[number];
 /** `isManuallySuspended` : le paiement ne rouvrira pas les réservations. */
 export type PaymentState = ActionState<PaymentField> & { isManuallySuspended: boolean };
 
-export const VOID_FIELDS = ["reason"] as const;
-export type VoidField = (typeof VOID_FIELDS)[number];
-export type VoidState = ActionState<VoidField>;
+export const REASON_FIELDS = ["reason"] as const;
+export type ReasonField = (typeof REASON_FIELDS)[number];
+export type ReasonState = ActionState<ReasonField>;
+
+export const EXTENSION_FIELDS = ["days", "reason"] as const;
+export type ExtensionField = (typeof EXTENSION_FIELDS)[number];
+export type ExtensionState = ActionState<ExtensionField>;
+
+/** Aucun champ. */
+export type ReactivateState = ActionState<never>;
 
 /** Saisie d'un formulaire envoyé. */
 export function readValues<Field extends string>(

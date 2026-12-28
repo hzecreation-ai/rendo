@@ -94,7 +94,9 @@ export {
   type EntryToVoid,
   type NewExtension,
   type NewPayment,
+  type NewSuspension,
   type NewVideoActivation,
+  type SuspensionToLift,
 } from "./admin-scope";
 // Ticket 059-d : e-mails d'abonnement réservés avant l'envoi, puis marqués (aucune lecture de `Client` ni
 // d'`Appointment`).

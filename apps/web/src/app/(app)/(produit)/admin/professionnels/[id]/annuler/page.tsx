@@ -14,9 +14,10 @@ import {
 import { ADMIN_TITLE_CLASSES, BackLink, LoadError } from "../../../../../../../admin/admin-parts";
 import { ADMIN_TEXTS } from "../../../../../../../admin/admin-texts";
 import { toVoidableItem } from "../../../../../../../admin/professional-record-view";
+import { ReasonForm } from "../../../../../../../admin/reason-form";
 import { CARD_CLASSES } from "../../../../../../../admin/status-tag";
-import { VoidEntryForm } from "../../../../../../../admin/void-entry-form";
 import { toVoidPreview } from "../../../../../../../admin/void-entry-flow";
+import { CrossIcon } from "../../../../../../../components/ui/icons";
 import { requireAdmin } from "../../../../../../../server/admin-guard";
 import { readSubscriptionConfig } from "../../../../../../../server/subscription-config";
 import { AdminFrame } from "../../../admin-frame";
@@ -85,7 +86,7 @@ export default async function AdminVoidEntryPage({
         ))}
         {item.dueText === null ? null : <p>{item.dueText}</p>}
       </div>
-      <VoidEntryForm
+      <ReasonForm
         initialState={{
           status: "IDLE",
           values: { reason: "" },
@@ -96,6 +97,8 @@ export default async function AdminVoidEntryPage({
         texts={{ ...toActionTexts(cancelEntry.submit), reason: reason.label }}
         action={voidEntryAction.bind(null, id, entryId)}
         codeAction={renewCodeAction}
+        isDanger
+        icon={<CrossIcon />}
       />
     </AdminFrame>
   );

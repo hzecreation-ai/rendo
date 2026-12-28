@@ -1,6 +1,6 @@
 # Ticket 059-j — « Votre abonnement », bandeau de l'agenda et « Votre lien »
 
-- **Statut** : en revue (QA verte et recette PO acceptée le 28/12/2026, corrections faites et vérifiées ; restent les captures corrigées à montrer et la CI)
+- **Statut** : terminé, PR #170
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-d, 059-e ; maquettes validées- **Besoins** : US-P2, US-P3, US-P5
@@ -19,7 +19,7 @@ Le professionnel sait où en est son abonnement, et il est prévenu à temps, sa
 - [x] CA6 : abonnement pas ouvert et compte non suspendu : ni entrée dans les Réglages, ni bandeau, et P12 répond « introuvable ». Suspendu à la main avant l'ouverture : page et bandeau présents, sans date.
 - [x] CA7 : compte suspendu : agenda, clients, annulation, visio, réglages et suppression du compte s'ouvrent et fonctionnent.
 - [x] CA8 : lecture impossible : `proSubscription.error.loadFailed` sur P12 ; l'agenda s'affiche sans bandeau.
-- [ ] CA9 : tests automatiques, axe, suite complète verte ; captures validées par le porteur.
+- [x] CA9 : tests automatiques, axe, suite complète verte ; captures validées par le porteur.
 
 - [x] CA10 (décision 59) : P12 montre la formule selon l'assemblage de `docs/revues/2026-12-28-deux-formules-po.md`, partie 3 : visio comprise pendant l'essai, formule du jour, prochain changement déjà payé, deux formules dans « Comment payer ». Toujours sans prix, lien ni bouton. Les bandeaux propres à la visio sont au 059-r.
 

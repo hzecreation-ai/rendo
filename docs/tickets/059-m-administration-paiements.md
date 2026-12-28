@@ -119,6 +119,7 @@ Limites connues, acceptées par le PO pour la première version :
 - Défaut mineur 1 (écart à US-P4, CA7) : si le site ou la base tombe entre l'enregistrement du paiement et la réservation de l'e-mail, l'e-mail « paiement reçu » ne part pas et la fiche ne le montre pas. Le paiement et l'échéance restent justes. Ne pas noter le paiement une seconde fois : prévenir le professionnel directement.
 - Défaut mineur 2 : avec plusieurs périodes payées d'avance de formules différentes, l'aperçu et l'e-mail ne disent que le prochain changement. Les périodes enregistrées sont justes et l'historique les montre toutes. À revoir si le cas se présente.
 - Défaut mineur 3 : à 320 px et police à 200 %, le « : » de l'aperçu peut passer seul à la ligne. Rien n'est coupé.
+- Écran d'annulation, minuit entre l'affichage et l'envoi (vu au 059-n) : l'avertissement « un e-mail peut partir » peut manquer. Accepté : aucun e-mail d'échéance ne part avant 9 h.
 
 ## Validation du porteur
 2026-12-28 : captures validées (« Valider 059-m »), avec le bouton sous l'aperçu au téléphone, au lieu de la barre fixée de la maquette.
