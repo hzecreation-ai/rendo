@@ -1,6 +1,6 @@
 # ADR 010 — Administration et abonnement : état calculé depuis les dates, administration dans le même site
 
-- **Statut** : proposé (2026-12-28, architecte ; aligné le même jour sur le besoin du PO ; à accepter par le porteur avec le besoin et les maquettes)
+- **Statut** : accepté par le porteur le 2026-12-28 (décision 58)
 - **Besoins** : décision 57 du 2026-12-28 (`docs/decisions.md`) ; `docs/besoins.md`, partie 10 ; textes dans `docs/revues/2026-12-28-admin-abonnement-po.md`. ADR liées : 002, 005, 006, 009.
 - **Ticket** : 059 (fiche parent, sous-tickets 059-a à 059-z)
 
@@ -176,7 +176,7 @@ Montants en centimes avec leur monnaie, clé d'envoi unique, moyen de paiement e
 4. **« Le journal ne se modifie pas »** : une exception, l'effacement d'un compte, qui retire le lien avec la personne.
 
 ## Choix du porteur
-En attente. Les cinq questions sont dans l'avis du PO (partie 9). S'y ajoute celle-ci : **second facteur** par une application d'authentification sur ton téléphone, avec codes de secours. *Recommandé : oui.*
+Le 2026-12-28 (décision 58) : oui aux cinq questions de l'avis du PO (partie 9) et au second facteur par application d'authentification, avec codes de secours.
 
 ## Conséquences
 - \+ L'état est juste sans tâche planifiée, et une correction le recalcule d'elle-même.

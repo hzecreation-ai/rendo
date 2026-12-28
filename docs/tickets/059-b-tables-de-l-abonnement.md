@@ -46,7 +46,7 @@ Aucun.
 Noter, annuler, suspendre (059-f) ; suivi des e-mails (059-d) ; brancher le greffon (059-g).
 
 ## Questions au porteur
-Aucune ici. L'hypothèse « paiements gardés sans le nom » attend sa réponse (question 5 du PO). S'il choisit autre chose, CA5 change, pas les tables existantes.
+Tranché le 2026-12-28 (décision 58) : paiements gardés sans le nom.
 
 ## Décisions
 - 2026-12-28, architecte : un seul registre pour les paiements et les prolongations, car « la dernière ligne » porte sur les deux.

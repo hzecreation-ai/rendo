@@ -55,6 +55,8 @@ Précisions du porteur du 2026-12-14 sur le découpage (décision 20) :
 - **Corriger et supprimer** : le professionnel corrige son nom et son métier, supprime un client, supprime son compte ; le client supprime le sien.
 - **Visio et sur place par plage horaire** : un professionnel peut recevoir en visio sur certaines plages et sur place sur d'autres ; le client voit le mode à côté de chaque heure.
 
+**Administration et abonnement** (décisions 57 et 58 du 2026-12-28, ajoutés au périmètre) : le porteur suit les professionnels abonnés et note leurs paiements dans une administration réservée à lui ; essai de 30 jours, 7 jours de grâce, puis arrêt des nouvelles réservations ; prix et consignes par e-mail seulement. Détail : `docs/besoins.md`, partie 10 ; ADR 010 ; tickets 059.
+
 Ce périmètre pourra bouger après les entretiens avec de vrais professionnels. Les idées écartées pour l'instant sont listées dans `docs/architecture.md`, partie 13.4.
 
 ## Décisions d'architecture (validées par le porteur le 2026-12-14 : « Je valide tout »)
@@ -102,7 +104,7 @@ Les agents démarrent sans mémoire : **tout ce qui compte est écrit dans `docs
 - [x] Architecture validée le 2026-12-14 (« Je valide tout » ; `docs/architecture.md`, ADR 001 à 006)
 - [x] Découpage en étapes validé le 2026-12-14 (« Je valide tout » ; 10 étapes, 53 tickets, `docs/tickets/LISEZMOI.md`)
 - [x] Identité visuelle validée le 2026-12-14 : trois thèmes (`docs/design/themes.md`, « Argile » par défaut) et identité du produit, piste « Carnet » (`docs/design/identite-du-produit.md`)
-- [ ] Maquettes des écrans validées au fil des étapes : étape 3 validée le 2026-12-14, étape 4 le 2026-12-15, étape 5 le 2026-12-16, étape 6 le 2026-12-17, étape 7 le 2026-12-18, étapes 8 et 9 le 2026-12-19 (`docs/design/maquettes/`)
+- [ ] Maquettes des écrans validées au fil des étapes : étape 3 validée le 2026-12-14, étape 4 le 2026-12-15, étape 5 le 2026-12-16, étape 6 le 2026-12-17, étape 7 le 2026-12-18, étapes 8 et 9 le 2026-12-19, étape 11 (administration et abonnement) le 2026-12-28 (`docs/design/maquettes/`)
 - [ ] Entretiens avec 15 à 20 vrais professionnels faits le <!-- date --> (avant de figer le prix et la liste des fonctionnalités ; ne bloquent pas l'architecture — décision du 2026-12-14)
 - Relecture professionnelle des valeurs [P] : **sans objet** (domaine classé « courant » par le porteur le 2026-12-14 ; voir « Domaine métier et niveau de risque »)
 - [ ] Première version livrée le <!-- date -->

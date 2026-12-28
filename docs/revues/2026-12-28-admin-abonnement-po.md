@@ -1,6 +1,6 @@
 # Administration et abonnement : textes exacts et avis du PO
 
-*2026-12-28, product-owner. **Statut : à valider par le porteur.** Cadre : décision 57. Besoin et règles : `docs/besoins.md`, partie 10. Sources : `docs/sources.md`, S-083 à S-091.*
+*2026-12-28, product-owner. **Statut : validé par le porteur le 2026-12-28 (décision 58).** Cadre : décision 57. Besoin et règles : `docs/besoins.md`, partie 10. Sources : `docs/sources.md`, S-083 à S-091.*
 
 ## 1. À savoir pour le designer et le développeur
 
@@ -81,7 +81,7 @@ Assemblage :
 | `booking.error.closed` | {name} ne prend plus de nouveau rendez-vous en ligne pour le moment. Votre réservation n'a pas été enregistrée. | لم يعد من الممكن حاليًا حجز موعد جديد مع {name} عبر الإنترنت. لم يُسجَّل حجزكم. |
 
 - Pas de « Revenez plus tard » : on ne sait pas si les réservations rouvriront.
-- `booking.error.closed` s'affiche en haut de la page fermée, **à la place** de `booking.closed.text`, quand l'arrêt tombe pendant une réservation (retenu par le chef de projet le 2026-12-28, sous réserve de l'accord du porteur).
+- `booking.error.closed` s'affiche en haut de la page fermée, **à la place** de `booking.closed.text`, quand l'arrêt tombe pendant une réservation (retenu par le chef de projet le 2026-12-28, validé par le porteur (décision 58)).
 - Pas de bouton principal. Le lien discret « Mes rendez-vous » du bas de page reste, comme sur C1.
 - L'aperçu du lien partagé ne change pas : il ne doit rien révéler.
 

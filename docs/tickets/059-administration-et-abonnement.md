@@ -1,8 +1,8 @@
 # Ticket 059 — Administration et abonnement (fiche parent)
 
 - **Statut** : à faire
-- **Besoins** : décision 57 du porteur (2026-12-28) ; `docs/besoins.md`, partie 10 (à valider par le porteur)
-- **ADR** : 010 (proposée) ; textes : `docs/revues/2026-12-28-admin-abonnement-po.md`
+- **Besoins** : décision 57 du porteur (2026-12-28) ; `docs/besoins.md`, partie 10 (validée le 2026-12-28, décision 58)
+- **ADR** : 010 (acceptée) ; textes : `docs/revues/2026-12-28-admin-abonnement-po.md`
 
 ## Besoin (porteur)
 « mnt vu que ca sera un saas ! on doit penser à la facturation ! une page admin ou truc comme ça qui permet de gerer les clients ! » Ici, « clients » = les professionnels abonnés (décision 57). « on va essayer d'avancer le maximum avant le 30/12 ! »

@@ -2,7 +2,7 @@
 
 ## Administration et abonnement — trois maquettes à valider
 
-*Préparé par le designer le 2026-12-28 (décision 57). Statut : **à valider par le porteur**. Textes fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`). Aucun prix : « [prix] ».*
+*Préparé par le designer le 2026-12-28 (décision 57). Statut : **validé par le porteur le 2026-12-28** (décision 58). Textes fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`). Aucun prix : « [prix] ».*
 
 ### En bref
 - **Ton administration (A1 à A4)** : code de vérification, liste des professionnels (ceux à relancer en haut), fiche, journal. « Noter un paiement » est l'action principale ; l'écran montre l'échéance **avant → après** avant d'enregistrer. Aucun client ni rendez-vous n'y apparaît.

@@ -210,6 +210,18 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
     « Pas de paiement dans l’appli » (décision du 2026-12-13) reste vrai entre le client et le professionnel : rien n’est facturé au client.
 
+58. **Administration et abonnement : besoin, architecture et maquettes validés** (2026-12-28). Le chef de projet présente la partie 10 de `docs/besoins.md`, l’ADR 010, les maquettes (administration, « Votre abonnement », page du client quand les réservations sont fermées), le découpage 059 et dix points avec sa recommandation. Réponse du porteur : « Oui je valide tous ». Donc :
+    1. Page « Votre abonnement » identique partout, sans prix ni consignes de paiement : ils partent par e-mail (règles de Google Play).
+    2. Factures hors de l’appli au début, avec le comptable du porteur ; l’appli confirme seulement le paiement reçu.
+    3. Comptes existants : 30 jours d’essai à partir du jour d’ouverture de l’abonnement.
+    4. Une page courte « Conditions de l’abonnement », avant l’ouverture (ticket 059-p) : ajout à la décision 57.
+    5. Paiements d’un compte supprimé : gardés sans le nom. Durée de conservation à demander au comptable.
+    6. Accès à l’administration : code d’une application d’authentification, avec codes de secours.
+    7. Chaque action de l’administration a son écran, avec l’échéance avant et après, juste au-dessus du bouton.
+    8. Le bandeau de l’agenda ne se ferme pas.
+    9. « Votre lien » garde ses boutons de partage pendant une suspension, sous un avertissement.
+    10. Suspension pendant qu’un client réserve : retour sur la page fermée, qui dit que la réservation n’a pas été enregistrée.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

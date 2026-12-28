@@ -52,4 +52,4 @@ Prévenir le professionnel (059-j).
 CA3 : retour sur la page fermée (question 5 des maquettes). *Proposition : oui.*
 
 ## Décisions
-- 2026-12-28, chef de projet : proposition du designer retenue pour CA3, **sous réserve de l'accord du porteur**. Raison : sur C2, « Réserver » échouerait à chaque appui.
+- 2026-12-28, chef de projet : proposition du designer retenue pour CA3, validée par le porteur (décision 58). Raison : sur C2, « Réserver » échouerait à chaque appui.

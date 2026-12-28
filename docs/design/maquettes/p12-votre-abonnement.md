@@ -1,6 +1,6 @@
 # Maquette — P12 Votre abonnement et ses rappels (tickets 059-j et 059-o)
 
-*Version 1 du 2026-12-28, rédigée par le designer. Statut : **à valider par le porteur**. Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, parties 2 et 3) ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
+*Version 1 du 2026-12-28, rédigée par le designer. Statut : **validé par le porteur le 2026-12-28** (décision 58). Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, parties 2 et 3) ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
 *Planche : `p12-votre-abonnement.html`. Sources : décision 57 ; `docs/besoins.md` partie 10 (US-P1 à US-P5) ; ADR 010 ; `p9-reglages.md`, `p5-agenda.md`, `p4-votre-lien.md`, `p1-connexion.md`, `p11-votre-compte.md`.*
 
 ---

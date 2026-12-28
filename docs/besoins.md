@@ -115,7 +115,7 @@ La personne qui prend rendez-vous : élève ou parent, client d'un coach, patien
 
 ## 10. Administration et abonnement
 
-*Rédigée le 2026-12-28 (PO). **Statut : à valider par le porteur.** Cadre : décision 57 (`docs/decisions.md`). Textes exacts : `docs/revues/2026-12-28-admin-abonnement-po.md`. Sources : `docs/sources.md`, S-083 à S-091. Les règles sont des choix du projet [P], sauf mention [F].*
+*Rédigée le 2026-12-28 (PO). **Statut : validé par le porteur le 2026-12-28 (décision 58).** Cadre : décision 57 (`docs/decisions.md`). Textes exacts : `docs/revues/2026-12-28-admin-abonnement-po.md`. Sources : `docs/sources.md`, S-083 à S-091. Les règles sont des choix du projet [P], sauf mention [F].*
 
 ### 10.1 But et périmètre
 
@@ -307,7 +307,7 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA1. La page garde le nom et le thème du professionnel. Elle dit qu'il ne prend pas de nouveau rendez-vous en ligne pour le moment, et que les rendez-vous déjà pris ne changent pas.
 - CA2. Elle ne parle **jamais** d'abonnement, d'impayé ni de suspension. Aucun créneau n'est affiché.
 - CA3. Le texte est le même pour les deux suspensions.
-- CA4. Un client en train de réserver au moment de la suspension revient sur cette page à l'appui sur « Réserver » ; l'erreur, en haut, dit que sa réservation n'a pas été enregistrée. Aucun rendez-vous n'est créé. Le serveur refuse aussi une demande directe. *(Retour sur la page fermée plutôt que sur le formulaire : retenu par le chef de projet le 2026-12-28, sous réserve de l'accord du porteur.)*
+- CA4. Un client en train de réserver au moment de la suspension revient sur cette page à l'appui sur « Réserver » ; l'erreur, en haut, dit que sa réservation n'a pas été enregistrée. Aucun rendez-vous n'est créé. Le serveur refuse aussi une demande directe. *(Retour sur la page fermée plutôt que sur le formulaire : retenu par le chef de projet le 2026-12-28.)*
 
 **US-C2 — Garder ses rendez-vous déjà pris.**
 - CA1. Rappels, « Je confirme », « J'annule », page « Votre rendez-vous », « Mes rendez-vous » et visio marchent comme avant.

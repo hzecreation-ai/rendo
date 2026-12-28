@@ -1,15 +1,15 @@
 # Ticket 059-p — Page « Conditions de l'abonnement »
 
-- **Statut** : à faire — **bloqué : attend l'accord du porteur** (question 4 de l'avis PO)
+- **Statut** : à faire
 - **Taille** : S
 - **Ticket parent** : 059
-- **Dépendances** : accord du porteur ; textes écrits par le PO ; maquette validée. Aucune dépendance de code.
+- **Dépendances** : textes écrits par le PO ; maquette validée. Aucune dépendance de code.
 - **Besoins** : 10.9 (point 4)
 - **Recette PO** : requise
 - **Branche** : `feature/059-p-conditions-abonnement`
 
 ## Besoin
-Cette page n'est **pas** dans la décision 57 : c'est une proposition du PO. Sans texte écrit, rien ne règle un désaccord sur un remboursement ou un arrêt en cours d'année.
+Accord du porteur le 2026-12-28 (décision 58). Sans texte écrit, rien ne règle un désaccord sur un remboursement ou un arrêt en cours d'année.
 
 ## Objectif
 Une page courte et publique, en français et en arabe, dit les règles de l'abonnement.

@@ -1,6 +1,6 @@
 # Maquette — C1 Réservations fermées (ticket 059-i)
 
-*Version 1 du 2026-12-28, rédigée par le designer. Statut : **à valider par le porteur**. Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, partie 4) ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
+*Version 1 du 2026-12-28, rédigée par le designer. Statut : **validé par le porteur le 2026-12-28** (décision 58). Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, partie 4) ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
 *Planche : `c1-reservations-fermees.html`. Sources : décision 57 ; `docs/besoins.md` partie 10 (US-C1, US-C2) ; ADR 010 ; `c1-choisir-un-creneau.md`, `c2-vos-coordonnees.md`.*
 
 ---
@@ -16,7 +16,7 @@ Un client ouvre le lien reçu sur WhatsApp. Il ne peut pas réserver. Il doit le
 ## 3. Justification
 - **Calendrier neutre** : une croix, un cadenas ou du rouge feraient chercher un fautif.
 - **Pas de bouton** : rien d'utile à proposer ici. « Mes rendez-vous » reste en bas de page.
-- **Retour sur la page fermée plutôt que sur le formulaire** : le formulaire garderait un bouton « Réserver » qui échoue à chaque appui. C'est déjà ce que fait un créneau pris entre-temps. Le ticket 059-i (CA3) est aligné, sous réserve de l'accord du porteur : question 5 du `LISEZMOI.md`.
+- **Retour sur la page fermée plutôt que sur le formulaire** : le formulaire garderait un bouton « Réserver » qui échoue à chaque appui. C'est déjà ce que fait un créneau pris entre-temps. Le ticket 059-i (CA3) est aligné ; validé par le porteur le 2026-12-28 (décision 58).
 
 ## 4. Action principale
 Aucune.
