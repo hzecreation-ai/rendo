@@ -78,6 +78,8 @@ Faite le 2026-12-28. **CA6 reste à cocher** : le journal se lit, l'écriture de
 
 **Contre-épreuves** : onze mutations, toutes vues par un test, puis annulées (verrou retiré, identifiant en majuscules, double envoi ignoré, lecture de `Client`, contrôle de la date retiré…).
 
+**Corrigé avant la fusion (2026-12-28)** : un compte effacé pendant la lecture faisait planter la liste et la fiche, ou les montrait sans registre ; elles lisent maintenant une seule vue de la base (transaction en lecture répétable). Le journal n'était pas touché.
+
 **Reste à faire après la fusion du 059-g (CA6)**
 - `appendAccessAction` n'est pas créée ici : `grantAdminAccess` et `recordAdminCodeRefused` (`admin-access.ts`) écrivent déjà ces lignes. `listActions` les rend ; c'est testé avec des lignes de même forme, pas avec ces fonctions.
 - Ajouter un test qui passe par elles, puis cocher CA6. Conflit simple à prévoir dans `index.ts` et `index.test.ts`.
