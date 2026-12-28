@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  OPEN_VIDEO,
   SLOTS_FIELDS,
   type SlotsDraft,
   type SlotsServices,
+  type SlotsVideo,
+  type SlotsVideoAccess,
   draftFromSaved,
+  newRangeMode,
   readSlotsForm,
   runSlotsStep,
 } from "./slots-flow";
@@ -49,6 +53,7 @@ function fakeServices(save: SlotsServices["saveSchedule"] = async () => {}) {
   const saved: Parameters<SlotsServices["saveSchedule"]>[0][] = [];
   const logs: { message: string; details: Record<string, string> }[] = [];
   const services: SlotsServices = {
+    readVideoAccess: async () => null,
     async saveSchedule(schedule) {
       saved.push(schedule);
       return save(schedule);
@@ -57,6 +62,10 @@ function fakeServices(save: SlotsServices["saveSchedule"] = async () => {}) {
   };
   return { services, saved, logs };
 }
+
+/** Formule avec visio, essai ou abonnement pas ouvert. */
+const open = { access: { video: OPEN_VIDEO, saved: [] }, shownVideo: OPEN_VIDEO };
+const untouched = { refusedKeys: [], video: OPEN_VIDEO };
 
 describe("P3 : lecture du formulaire", () => {
   it("lit la durée, les plages dans l'ordre de l'écran et le contexte", () => {
@@ -210,7 +219,7 @@ describe("P3 : enregistrement", () => {
 
   it("semaine correcte : enregistrée (minuit en fin de journée « 24:00 »)", async () => {
     const { services, saved } = fakeServices();
-    expect(await runSlotsStep(valid, services)).toEqual({ kind: "saved" });
+    expect(await runSlotsStep(valid, services, open)).toEqual({ kind: "saved" });
     expect(saved).toEqual([
       {
         durationMin: 30,
@@ -224,10 +233,16 @@ describe("P3 : enregistrement", () => {
 
   it("aucune plage : noRange, rien n'est enregistré", async () => {
     const { services, saved } = fakeServices();
-    const outcome = await runSlotsStep({ ...valid, ranges: [] }, services);
+    const outcome = await runSlotsStep({ ...valid, ranges: [] }, services, open);
     expect(outcome).toEqual({
       kind: "state",
-      state: { draft: { ...valid, ranges: [] }, issues: [], isEmpty: true, isSaveFailed: false },
+      state: {
+        draft: { ...valid, ranges: [] },
+        issues: [],
+        isEmpty: true,
+        isSaveFailed: false,
+        ...untouched,
+      },
     });
     expect(saved).toEqual([]);
   });
@@ -238,7 +253,7 @@ describe("P3 : enregistrement", () => {
       ...valid,
       ranges: [{ key: "x", weekday: 3, start: "14:00", end: "12:00", mode: "VIDEO", presetId: null }],
     };
-    const outcome = await runSlotsStep(draft, services);
+    const outcome = await runSlotsStep(draft, services, open);
     expect(outcome.kind === "state" ? outcome.state.issues : null).toEqual([
       { key: "x", weekday: 3, code: "endBeforeStart" },
     ]);
@@ -254,7 +269,7 @@ describe("P3 : enregistrement", () => {
         { key: "z", weekday: 2, start: "22:00", end: "00:00", mode: "VIDEO", presetId: null },
       ],
     };
-    const outcome = await runSlotsStep(draft, services);
+    const outcome = await runSlotsStep(draft, services, open);
     expect(outcome.kind === "state" ? outcome.state.issues.map((issue) => issue.code) : null).toEqual([
       "quarterHour",
       "endBeforeStart",
@@ -273,7 +288,7 @@ describe("P3 : enregistrement", () => {
     const { draft } = readSlotsForm(form({ ranges }), newKey);
     expect(draft.ranges).toHaveLength(201);
     const { services, saved, logs } = fakeServices();
-    const outcome = await runSlotsStep(draft, services);
+    const outcome = await runSlotsStep(draft, services, open);
     expect(outcome.kind === "state" ? outcome.state.isSaveFailed : null).toBe(true);
     expect(saved).toEqual([]);
     expect(logs).toEqual([{ message: "P3 : trop de plages reçues", details: { ranges: "201" } }]);
@@ -289,13 +304,95 @@ describe("P3 : enregistrement", () => {
     const { services, logs } = fakeServices(async () => {
       throw new TypeError("contrainte violée : ligne (…) refusée");
     });
-    const outcome = await runSlotsStep(valid, services);
+    const outcome = await runSlotsStep(valid, services, open);
     expect(outcome).toEqual({
       kind: "state",
-      state: { draft: valid, issues: [], isEmpty: false, isSaveFailed: true },
+      state: { draft: valid, issues: [], isEmpty: false, isSaveFailed: true, ...untouched },
     });
     expect(logs).toEqual([
       { message: "P3 : créneaux non enregistrés", details: { error: "TypeError", ranges: "2" } },
     ]);
+  });
+});
+
+// Ticket 059-r, CA1 à CA3 : formule relue à l'enregistrement.
+describe("P3 sans visio", () => {
+  const video: SlotsVideo = { isClosed: true, hasClosedRanges: true, isMissingInPerson: false };
+  const saved: SlotsVideoAccess["saved"] = [
+    { weekday: 1, startLocal: "14:00", endLocal: "18:00", mode: "VIDEO" },
+    { weekday: 0, startLocal: "20:00", endLocal: "24:00", mode: "VIDEO" },
+    { weekday: 2, startLocal: "09:00", endLocal: "12:00", mode: "IN_PERSON" },
+  ];
+  const closed = { access: { video, saved }, shownVideo: OPEN_VIDEO };
+  const range = (
+    key: string,
+    weekday: number,
+    start: string,
+    end: string,
+    mode: "VIDEO" | "IN_PERSON",
+  ): SlotsDraft["ranges"][number] => ({ key, weekday, start, end, mode, presetId: null });
+  const kept = [range("s0", 1, "14:00", "18:00", "VIDEO"), range("s1", 0, "20:00", "24:00", "VIDEO")];
+  const draftOf = (...ranges: SlotsDraft["ranges"]): SlotsDraft => ({
+    durationMin: 60,
+    checkedPresets: [],
+    ranges,
+  });
+
+  it("plages en visio enregistrées, inchangées : gardées, avec les plages sur place", async () => {
+    const { services, saved: written } = fakeServices();
+    const draft = draftOf(range("n", 1, "09:00", "12:00", "IN_PERSON"), ...kept);
+    expect(await runSlotsStep(draft, services, closed)).toEqual({ kind: "saved" });
+    expect(written[0]?.ranges).toEqual([
+      { weekday: 1, startLocal: "09:00", endLocal: "12:00", mode: "IN_PERSON" },
+      { weekday: 1, startLocal: "14:00", endLocal: "18:00", mode: "VIDEO" },
+      { weekday: 0, startLocal: "20:00", endLocal: "24:00", mode: "VIDEO" },
+    ]);
+  });
+
+  it("seulement des plages en visio enregistrées : l'enregistrement reste possible", async () => {
+    const { services } = fakeServices();
+    expect(await runSlotsStep(draftOf(...kept), services, closed)).toEqual({ kind: "saved" });
+  });
+
+  it.each([
+    ["nouvelle", range("n", 3, "09:00", "12:00", "VIDEO")],
+    ["début changé", range("n", 1, "13:00", "18:00", "VIDEO")],
+    ["fin changée", range("n", 1, "14:00", "17:00", "VIDEO")],
+    ["autre jour", range("n", 3, "14:00", "18:00", "VIDEO")],
+    ["sur place passée en visio", range("n", 2, "09:00", "12:00", "VIDEO")],
+  ])("plage en visio refusée, rien n'est enregistré, saisie gardée : %s", async (_name, refused) => {
+    const { services, saved: written } = fakeServices();
+    const draft = draftOf(range("p", 5, "09:00", "12:00", "IN_PERSON"), refused);
+    expect(await runSlotsStep(draft, services, closed)).toEqual({
+      kind: "state",
+      state: { draft, issues: [], isEmpty: false, isSaveFailed: false, refusedKeys: ["n"], video },
+    });
+    expect(written).toEqual([]);
+  });
+
+  it("chevauchement : signalé sur la plage sur place, même placée avant la plage fermée", async () => {
+    const { services } = fakeServices();
+    const draft = draftOf(range("p", 1, "12:00", "15:00", "IN_PERSON"), kept[0]!);
+    const outcome = await runSlotsStep(draft, services, closed);
+    expect(outcome.kind === "state" ? outcome.state.issues : null).toEqual([
+      { key: "p", weekday: 1, code: "overlap", overlappedKey: "s0" },
+    ]);
+  });
+
+  it("formule illisible : rien n'est enregistré, l'écran garde son affichage", async () => {
+    const { services, saved: written } = fakeServices();
+    const outcome = await runSlotsStep(draftOf(...kept), services, { access: null, shownVideo: video });
+    expect(outcome).toMatchObject({ kind: "state", state: { isSaveFailed: true, refusedKeys: [], video } });
+    expect(written).toEqual([]);
+  });
+
+  it("sans JavaScript, une proposition cochée ajoute des plages sur place", () => {
+    const { draft } = readSlotsForm(
+      form({ isEnhanced: false, presets: ["saturdayMorning"] }),
+      newKey,
+      newRangeMode(video),
+    );
+    expect(draft.ranges.map(({ weekday, mode }) => [weekday, mode])).toEqual([[6, "IN_PERSON"]]);
+    expect(newRangeMode(OPEN_VIDEO)).toBe("VIDEO");
   });
 });

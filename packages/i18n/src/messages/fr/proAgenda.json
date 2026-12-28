@@ -35,7 +35,10 @@
     "active": "Votre abonnement est valable jusqu'au {date}.",
     "grace": "Paiement attendu\u00A0: vos clients peuvent réserver jusqu'au {graceEnd}.",
     "suspended": "Vos clients ne peuvent plus prendre de nouveau rendez-vous.",
-    "link": "Voir votre abonnement"
+    "videoEnds": "Vos clients peuvent réserver en visio jusqu'au {videoEnd}.",
+    "noInPerson": "Vos clients ne peuvent pas réserver\u00A0: vous n'avez aucune plage sur place.",
+    "link": "Voir votre abonnement",
+    "slotsLink": "Voir vos créneaux"
   },
   "empty": "Aucun rendez-vous pour le moment.",
   "noSlots": {

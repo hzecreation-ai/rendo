@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { createProfessionalProfile, type ProfessionalTheme, runSql } from "./helpers/database";
+import {
+  addWeeklyAvailability,
+  createProfessionalProfile,
+  type ProfessionalTheme,
+  runSql,
+} from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeText } from "./support/page-checks";
 
@@ -345,7 +350,7 @@ test.describe("P3 en français", () => {
   });
 
   test("« Retour » : P2 avec le profil rempli, puis « Continuer » revient sur P3", async ({ page }) => {
-    await openSlots(page);
+    const email = await openSlots(page);
     await page.getByRole("link", { name: "Retour" }).click();
     await expect(page).toHaveURL(/\/pro\/profil\?depuis=creneaux$/);
     await expect(page.getByLabel("Votre nom", { exact: true })).toHaveValue("Professionnel e2e");
@@ -353,7 +358,8 @@ test.describe("P3 en français", () => {
     await page.getByLabel("Votre nom", { exact: true }).fill("Professionnel corrigé");
     await page.getByRole("button", { name: "Continuer" }).click();
     await expect(page).toHaveURL(/\/pro\/creneaux$/);
-    // Sans passer par « Retour », un profil complet ne rouvre pas P2.
+    // Une fois des créneaux enregistrés, un profil complet ne rouvre pas P2 (avant : BUG-058, `retour-mise-en-route`).
+    addWeeklyAvailability(email);
     await page.goto("/pro/profil");
     await expect(page).toHaveURL(/\/pro$/);
   });

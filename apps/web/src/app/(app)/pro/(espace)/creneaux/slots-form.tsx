@@ -11,6 +11,7 @@ import {
   type SlotPresetId,
   WEEKDAYS_FROM_MONDAY,
   applyPreset,
+  capitalizeFirst,
   checkWeeklySchedule,
   formatTimeRange,
   isRangeShorterThan,
@@ -50,6 +51,7 @@ import {
   type SlotsContext,
   type SlotsDraft,
   type SlotsFormState,
+  newRangeMode,
   readSlotsForm,
 } from "../../../../../pro-slots/slots-flow";
 import { saveSlotsAction } from "./actions";
@@ -60,6 +62,7 @@ const toSlotsFailed = (previous: SlotsFormState): SlotsFormState => ({
   issues: [],
   isEmpty: false,
   isSaveFailed: true,
+  refusedKeys: [],
 });
 
 /** Textes de l'écran, déjà traduits par la page (repères `TEMPLATE_MARKERS` à la place des paramètres). */
@@ -73,6 +76,20 @@ export interface SlotsLabels {
   presetKept: string;
   weekTitle: string;
   weekHelp: string;
+  /** Sans visio (ticket 059-r) : à la place de `weekHelp`. */
+  weekHelpInPerson: string;
+  /** Visio encore ouverte, fin connue : la phrase avec sa date ; `null` sinon. */
+  videoEnds: string | null;
+  videoClosed: string;
+  noInPerson: string;
+  closedTag: string;
+  toInPerson: string;
+  toInPersonLabel: string;
+  /** Plages en visio refusées à l'enregistrement. */
+  videoRefused: string;
+  /** Sous chaque plage refusée, puis son lien dans l'encadré. */
+  videoRefusedRange: string;
+  videoRefusedLink: string;
   /** Noms des jours, rangés comme `WeeklyAvailability.weekday` (0 = dimanche). */
   days: string[];
   rangeTo: string;
@@ -103,12 +120,18 @@ export interface SlotsLabels {
   saveFailed: string;
 }
 
+/** Très grande police : des heures ne se coupent qu'après le tiret, jamais au milieu d'une heure. */
+function breakableRange(text: string): string {
+  return text.replace(/\u2060\s/, " ");
+}
+
 /** Repère d'une plage ajoutée dans le navigateur. */
 function newRangeKey(): string {
   return `n-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 const ids = {
+  /** Premier élément à atteindre d'une plage : son heure de début, ou « Passer sur place » si elle est fermée. */
   start: (key: string) => `slot-${key}-start`,
   end: (key: string) => `slot-${key}-end`,
   error: (key: string) => `slot-${key}-error`,
@@ -196,9 +219,17 @@ export function SlotsForm({
   const check: CheckShown = clientCheck ?? { issues: state.issues, isEmpty: state.isEmpty };
   // Une plage retirée emporte son erreur.
   const presentKeys = new Set(draft.ranges.map((range) => range.key));
+  const { video } = state;
+  const newMode = newRangeMode(video);
   const issues = check.issues.filter((issue) => presentKeys.has(issue.key));
   const issueByKey = new Map(issues.map((issue) => [issue.key, issue]));
   const hasSummary = check.isEmpty || issues.length > 0;
+  // Le message reste jusqu'au prochain envoi : rien n'est encore enregistré.
+  const isVideoRefused = state.refusedKeys.length > 0 && !clientCheck;
+  const refusedRanges = draft.ranges.filter(
+    (range) => range.mode === "VIDEO" && state.refusedKeys.includes(range.key),
+  );
+  const hasClosedRow = video.isClosed && draft.ranges.some((range) => range.mode === "VIDEO");
 
   const announce = (text: string) => setStatus((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
   const focusLater = (id: string) =>
@@ -221,7 +252,8 @@ export function SlotsForm({
           next = isChecked
             ? {
                 ...next,
-                ranges: applyPreset(next.ranges, presetId, newRangeKey).ranges,
+                ranges: applyPreset(next.ranges, presetId, newRangeKey, newRangeMode(initialState.video))
+                  .ranges,
                 checkedPresets: [...next.checkedPresets, presetId],
               }
             : {
@@ -235,6 +267,8 @@ export function SlotsForm({
     }
     const active = document.activeElement;
     if (!(active instanceof HTMLInputElement)) titleRef.current?.focus();
+    // Une seule fois, avec la formule du premier affichage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -270,7 +304,7 @@ export function SlotsForm({
 
   const togglePreset = (presetId: SlotPresetId, isChecked: boolean) => {
     if (isChecked) {
-      const applied = applyPreset(draft.ranges, presetId, newRangeKey);
+      const applied = applyPreset(draft.ranges, presetId, newRangeKey, newMode);
       setDraft({
         ...draft,
         ranges: applied.ranges,
@@ -292,7 +326,7 @@ export function SlotsForm({
     const times = nextRangeTimes(draft.ranges, weekday);
     setDraft({
       ...draft,
-      ranges: [...draft.ranges, { key, weekday, ...times, mode: "VIDEO", presetId: null }],
+      ranges: [...draft.ranges, { key, weekday, ...times, mode: newMode, presetId: null }],
     });
     focusLater(ids.start(key));
   };
@@ -312,7 +346,16 @@ export function SlotsForm({
     announce(labels.rangeRemoved);
   };
 
+  /** Sans visio, une plage fermée devient ordinaire : ses heures se changent (maquette « sans visio », partie 6). */
+  const moveInPerson = (key: string) => {
+    updateRange(key, { mode: "IN_PERSON" });
+    focusLater(ids.start(key));
+  };
+
   const setEveryMode = (mode: AppointmentMode) => {
+    // Sans visio, le bouton disparaît avec la dernière plage fermée : le focus va à la première plage changée.
+    const firstClosed = video.isClosed ? draft.ranges.find((range) => range.mode === "VIDEO") : undefined;
+    if (firstClosed) focusLater(ids.start(firstClosed.key));
     setDraft({ ...draft, ranges: setAllModes(draft.ranges, mode) });
     setModeRevision((count) => count + 1);
     announce(mode === "VIDEO" ? labels.allModesDoneVideo : labels.allModesDoneInPerson);
@@ -324,7 +367,7 @@ export function SlotsForm({
     if (isPending || !navigator.onLine) return;
     const formData = new FormData(event.currentTarget);
     const read = readSlotsForm(formData, newRangeKey);
-    const found = checkWeeklySchedule(read.draft.ranges);
+    const found = checkWeeklySchedule(read.draft.ranges, { isVideoClosed: video.isClosed });
     if (!found.ok) {
       setClientCheck({ issues: found.issues, isEmpty: found.isEmpty });
       setErrorRevision((count) => count + 1);
@@ -387,30 +430,42 @@ export function SlotsForm({
             <p className="text-text-muted">{labels.intro}</p>
           </div>
 
+          {video.hasClosedRanges ? <Message variant="info">{labels.videoClosed}</Message> : null}
+          {video.isMissingInPerson ? <Message variant="warning">{labels.noInPerson}</Message> : null}
+          {labels.videoEnds !== null && !video.isClosed ? (
+            <Message variant="info">{labels.videoEnds}</Message>
+          ) : null}
           {context === "settings" ? <Message variant="info">{labels.existingUnchanged}</Message> : null}
           {isOnline ? null : <Message variant="offline">{labels.offline}</Message>}
           {state.isSaveFailed && !clientCheck ? <Message variant="error">{labels.saveFailed}</Message> : null}
-          {hasSummary ? (
+          {hasSummary || isVideoRefused ? (
             <ErrorSummary ref={summaryRef}>
-              {check.isEmpty ? (
+              {isVideoRefused ? (
+                <>
+                  <p>{labels.videoRefused}</p>
+                  {refusedRanges.length > 0 ? (
+                    <ul className="flex flex-col">
+                      {refusedRanges.map((range) => (
+                        <SummaryLink key={range.key} targetId={ids.start(range.key)}>
+                          {fillTemplate(labels.videoRefusedLink, {
+                            day: capitalizeFirst(dayName(range.weekday)),
+                            hours: breakableRange(rangeText(range)),
+                          })}
+                        </SummaryLink>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
+              ) : check.isEmpty ? (
                 <p>{labels.noRange}</p>
               ) : (
                 <>
                   <p className="font-semibold">{labels.summaryTitle}</p>
                   <ul className="flex flex-col">
                     {issues.map((issue) => (
-                      <li key={issue.key}>
-                        <a
-                          href={`#${ids.start(issue.key)}`}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            document.getElementById(ids.start(issue.key))?.focus();
-                          }}
-                          className="inline-flex min-h-10 items-center font-semibold text-primary-text underline underline-offset-[3px]"
-                        >
-                          {fillTemplate(labels.summaryErrors[issue.code], { day: dayName(issue.weekday) })}
-                        </a>
-                      </li>
+                      <SummaryLink key={issue.key} targetId={ids.start(issue.key)}>
+                        {fillTemplate(labels.summaryErrors[issue.code], { day: dayName(issue.weekday) })}
+                      </SummaryLink>
                     ))}
                   </ul>
                 </>
@@ -487,31 +542,37 @@ export function SlotsForm({
               <h2 id="slots-week-title" className="text-subtitle leading-snug font-semibold">
                 {labels.weekTitle}
               </h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <span id="slots-all-modes" className="text-message text-text-muted">
-                  {labels.allModesLabel}
-                </span>
-                <Button
-                  variant="secondary"
-                  aria-describedby="slots-all-modes"
-                  onClick={() => setEveryMode("VIDEO")}
-                  className="min-h-12! px-4! text-message"
-                >
-                  <VideoIcon />
-                  {labels.allModesVideo}
-                </Button>
-                <Button
-                  variant="secondary"
-                  aria-describedby="slots-all-modes"
-                  onClick={() => setEveryMode("IN_PERSON")}
-                  className="min-h-12! px-4! text-message"
-                >
-                  <PinIcon />
-                  {labels.allModesInPerson}
-                </Button>
-              </div>
+              {video.isClosed && !hasClosedRow ? null : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span id="slots-all-modes" className="text-message text-text-muted">
+                    {labels.allModesLabel}
+                  </span>
+                  {video.isClosed ? null : (
+                    <Button
+                      variant="secondary"
+                      aria-describedby="slots-all-modes"
+                      onClick={() => setEveryMode("VIDEO")}
+                      className="min-h-12! px-4! text-message"
+                    >
+                      <VideoIcon />
+                      {labels.allModesVideo}
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    aria-describedby="slots-all-modes"
+                    onClick={() => setEveryMode("IN_PERSON")}
+                    className="min-h-12! px-4! text-message"
+                  >
+                    <PinIcon />
+                    {labels.allModesInPerson}
+                  </Button>
+                </div>
+              )}
             </div>
-            <p className="text-small text-text-muted">{labels.weekHelp}</p>
+            <p className="text-small text-text-muted">
+              {video.isClosed ? labels.weekHelpInPerson : labels.weekHelp}
+            </p>
             <ul className="flex flex-col">
               {WEEKDAYS_FROM_MONDAY.map((weekday) => {
                 const dayRanges = rangesOf(weekday);
@@ -546,7 +607,10 @@ export function SlotsForm({
                               isTooShort={isRangeShorterThan(range, draft.durationMin)}
                               tooShortText={fillTemplate(labels.tooShort, { n: draft.durationMin })}
                               modeRevision={modeRevision}
+                              isVideoClosed={video.isClosed}
+                              isRefused={refusedRanges.includes(range)}
                               locale={locale}
+                              onMoveInPerson={() => moveInPerson(range.key)}
                               onTimeChange={(change) => updateRange(range.key, change)}
                               onModeChange={(mode) => updateRange(range.key, { mode })}
                               onRemove={() => removeRange(range)}
@@ -601,6 +665,24 @@ export function SlotsForm({
   );
 }
 
+/** Lien de l'encadré des erreurs : il place le focus sur l'élément à corriger. */
+function SummaryLink({ targetId, children }: { targetId: string; children: ReactNode }) {
+  return (
+    <li>
+      <a
+        href={`#${targetId}`}
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById(targetId)?.focus();
+        }}
+        className="inline-flex min-h-10 items-center font-semibold text-primary-text underline underline-offset-[3px]"
+      >
+        {children}
+      </a>
+    </li>
+  );
+}
+
 /** Encadré des erreurs (maquette, états 3b et 3c) : lu tout de suite, reçoit le focus. */
 function ErrorSummary({ children, ref }: { children: ReactNode; ref: Ref<HTMLDivElement> }) {
   return (
@@ -632,7 +714,12 @@ interface RangeRowProps {
   isTooShort: boolean;
   tooShortText: string;
   modeRevision: number;
+  /** Formule sans visio (ticket 059-r) : pas de choix du mode, et une plage en visio est montrée fermée. */
+  isVideoClosed: boolean;
+  /** Plage en visio refusée au dernier enregistrement. */
+  isRefused: boolean;
   locale: Locale;
+  onMoveInPerson: () => void;
   onTimeChange: (change: Pick<DraftRange, "start"> | Pick<DraftRange, "end">) => void;
   onModeChange: (mode: AppointmentMode) => void;
   onRemove: () => void;
@@ -642,7 +729,7 @@ interface RangeRowProps {
  * Une plage : début, fin, « Visio | Sur place » et la corbeille. Sur téléphone, une petite carte (heures et
  * corbeille, puis le choix du mode) ; sur ordinateur, une ligne (le mode avant la corbeille). La corbeille existe
  * en deux exemplaires, un par disposition, pour que l'ordre du clavier suive toujours l'ordre de l'écran : un seul
- * est affiché (et lu) à la fois.
+ * est affiché (et lu) à la fois. Sans visio, une plage en visio est fermée : heures en texte, « Passer sur place ».
  */
 function RangeRow({
   range,
@@ -655,7 +742,10 @@ function RangeRow({
   isTooShort,
   tooShortText,
   modeRevision,
+  isVideoClosed,
+  isRefused,
   locale,
+  onMoveInPerson,
   onTimeChange,
   onModeChange,
   onRemove,
@@ -681,14 +771,80 @@ function RangeRow({
     </button>
   );
 
+  const hiddenFields = (
+    <>
+      <input type="hidden" name={SLOTS_FIELDS.range} value={key} />
+      <input type="hidden" name={SLOTS_FIELDS.weekday(key)} value={range.weekday} />
+      <input type="hidden" name={SLOTS_FIELDS.origin(key)} value={range.presetId ?? ""} />
+    </>
+  );
+  // Un seul texte à la fois : l'erreur de la saisie, sinon le refus de la plage en visio.
+  const errorText = issue ? issueText : isRefused ? labels.videoRefusedRange : null;
+  const errorLine = (className = "") =>
+    errorText ? (
+      <p
+        id={ids.error(key)}
+        className={`col-span-2 flex basis-full items-start gap-1.5 text-message font-semibold text-danger wrap-anywhere ${className}`}
+      >
+        <AlertIcon className="mt-[0.15em]" />
+        <span>{errorText}</span>
+      </p>
+    ) : null;
+
+  if (isVideoClosed && range.mode === "VIDEO") {
+    // Plage fermée (ticket 059-r ; maquette « sans visio ») : heures en texte. Au téléphone, la corbeille est à côté des
+    // heures (dessous en très grande police), mais se lit après « Passer sur place ».
+    return (
+      <li
+        id={`slot-${key}`}
+        data-closed-range=""
+        className={[
+          "@container/range rounded-card p-2.5",
+          isRefused
+            ? "border-2 border-danger bg-danger-bg"
+            : "border-[1.5px] border-dashed border-border-input bg-bg min-[56em]:rounded-none min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:p-0",
+        ].join(" ")}
+      >
+        {hiddenFields}
+        <input type="hidden" name={SLOTS_FIELDS.start(key)} value={range.start} />
+        <input type="hidden" name={SLOTS_FIELDS.end(key)} value={range.end} />
+        <input type="hidden" name={SLOTS_FIELDS.mode(key)} value={range.mode} />
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 min-[56em]:flex min-[56em]:flex-wrap min-[56em]:gap-x-3">
+          <p className="col-start-1 row-start-1 @max-[13em]/range:col-span-2 flex min-h-12 min-w-0 items-center gap-1.5 font-semibold text-text-muted tabular-nums wrap-anywhere min-[56em]:min-w-[10.5em] min-[56em]:ps-2.5">
+            <bdi dir="ltr" className="min-w-0">
+              {breakableRange(rangeText)}
+            </bdi>
+          </p>
+          {errorLine("min-[56em]:order-last")}
+          <span className="col-span-2 inline-flex max-w-full items-center gap-1 justify-self-start rounded-tag bg-cancelled-bg px-2.5 py-0.5 text-small font-semibold text-cancelled @max-[13em]/range:rounded-control">
+            <VideoIcon className="size-[1.1em] stroke-2 @max-[13em]/range:hidden" />
+            {labels.closedTag}
+          </span>
+          <Button
+            id={ids.start(key)}
+            variant="secondary"
+            onClick={onMoveInPerson}
+            aria-label={fillTemplate(labels.toInPersonLabel, { day: dayName, hours: rangeText })}
+            aria-describedby={errorText ? ids.error(key) : undefined}
+            className="col-span-2 min-h-12! px-4! text-message"
+          >
+            <PinIcon className="@max-[13em]/range:hidden" />
+            {labels.toInPerson}
+          </Button>
+          {trash(
+            "col-start-2 row-start-1 grid min-[56em]:ms-auto @max-[13em]/range:[grid-area:auto/1/auto/3] @max-[13em]/range:justify-self-end",
+          )}
+        </div>
+      </li>
+    );
+  }
+
   return (
     <li
       id={`slot-${key}`}
       className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-card border border-border bg-surface p-2.5 min-[56em]:flex min-[56em]:flex-wrap min-[56em]:gap-x-3 min-[56em]:rounded-none min-[56em]:border-0 min-[56em]:bg-transparent min-[56em]:p-0"
     >
-      <input type="hidden" name={SLOTS_FIELDS.range} value={key} />
-      <input type="hidden" name={SLOTS_FIELDS.weekday(key)} value={range.weekday} />
-      <input type="hidden" name={SLOTS_FIELDS.origin(key)} value={range.presetId ?? ""} />
+      {hiddenFields}
       {/* Les heures restent de gauche à droite, aussi en arabe (début à gauche). */}
       <span dir="ltr" className="flex flex-wrap items-center gap-2 rtl:justify-end">
         <label htmlFor={ids.start(key)} className="sr-only">
@@ -722,46 +878,42 @@ function RangeRow({
         />
       </span>
       {trash("grid min-[56em]:hidden")}
-      <fieldset
-        key={`${key}-${modeRevision}`}
-        className="col-span-2 flex min-w-0 flex-wrap gap-0.5 rounded-slot border-[1.5px] border-border-input bg-surface p-0.5 min-[56em]:min-w-[15em]"
-      >
-        <legend className="sr-only">
-          {fillTemplate(labels.modeLegend, { day: dayName, hours: rangeText })}
-        </legend>
-        {(
-          [
-            ["VIDEO", labels.modeVideo, <VideoIcon key="icon" />],
-            ["IN_PERSON", labels.modeInPerson, <PinIcon key="icon" />],
-          ] as const
-        ).map(([mode, label, icon]) => (
-          <label
-            key={mode}
-            className="relative inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-slot px-3.5 py-1 text-center leading-tight font-semibold has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
-          >
-            <input
-              type="radio"
-              name={SLOTS_FIELDS.mode(key)}
-              value={mode}
-              defaultChecked={range.mode === mode}
-              onChange={() => onModeChange(mode)}
-              className="absolute inset-0 m-0 cursor-pointer opacity-0"
-            />
-            {icon}
-            {label}
-          </label>
-        ))}
-      </fieldset>
-      {trash("hidden min-[56em]:grid")}
-      {issue ? (
-        <p
-          id={ids.error(key)}
-          className="col-span-2 flex basis-full items-start gap-1.5 text-message font-semibold text-danger wrap-anywhere"
+      {isVideoClosed ? (
+        <input type="hidden" name={SLOTS_FIELDS.mode(key)} value={range.mode} />
+      ) : (
+        <fieldset
+          key={`${key}-${modeRevision}`}
+          className="col-span-2 flex min-w-0 flex-wrap gap-0.5 rounded-slot border-[1.5px] border-border-input bg-surface p-0.5 min-[56em]:min-w-[15em]"
         >
-          <AlertIcon className="mt-[0.15em]" />
-          <span>{issueText}</span>
-        </p>
-      ) : null}
+          <legend className="sr-only">
+            {fillTemplate(labels.modeLegend, { day: dayName, hours: rangeText })}
+          </legend>
+          {(
+            [
+              ["VIDEO", labels.modeVideo, <VideoIcon key="icon" />],
+              ["IN_PERSON", labels.modeInPerson, <PinIcon key="icon" />],
+            ] as const
+          ).map(([mode, label, icon]) => (
+            <label
+              key={mode}
+              className="relative inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-slot px-3.5 py-1 text-center leading-tight font-semibold has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+            >
+              <input
+                type="radio"
+                name={SLOTS_FIELDS.mode(key)}
+                value={mode}
+                defaultChecked={range.mode === mode}
+                onChange={() => onModeChange(mode)}
+                className="absolute inset-0 m-0 cursor-pointer opacity-0"
+              />
+              {icon}
+              {label}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {trash(`hidden min-[56em]:grid ${isVideoClosed ? "min-[56em]:ms-auto" : ""}`)}
+      {errorLine()}
       {isTooShort ? (
         <div id={ids.tooShort(key)} className="col-span-2 basis-full">
           <Message variant="info">{tooShortText}</Message>

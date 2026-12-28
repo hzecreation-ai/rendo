@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import {
+  addWeeklyAvailability,
   createProfessionalProfile,
   type ProfessionalTheme,
   readJson,
@@ -49,7 +50,7 @@ test.describe("P2 en français", () => {
   }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await signIn(page);
+    const email = await signIn(page);
 
     await expect(page).toHaveTitle("Votre profil · Rendo");
     await expect(page.locator("[data-theme]")).toHaveAttribute("data-theme", "clay");
@@ -85,7 +86,8 @@ test.describe("P2 en français", () => {
     await expect(page).toHaveURL(/\/pro\/creneaux$/);
     await expect(page.getByRole("heading", { level: 1, name: "Vos créneaux" })).toBeVisible();
 
-    // Profil complet : P2 renvoie à l'agenda (CA6).
+    // Profil complet et créneaux enregistrés : P2 renvoie à l'agenda (CA6 ; avant tout créneau : BUG-058).
+    addWeeklyAvailability(email);
     await page.goto(PROFILE_PATH);
     await expect(page).toHaveURL(/\/pro$/);
 

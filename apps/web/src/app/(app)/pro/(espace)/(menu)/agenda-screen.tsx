@@ -69,6 +69,8 @@ export interface AgendaScreenProps {
   isLinkInvited: boolean;
   /** Bandeau d'abonnement, rendu par le serveur (ticket 059-j) ; le même dans les trois affichages. */
   subscriptionBanner?: ReactNode;
+  /** Le bandeau dit qu'il n'y a aucune plage sur place : la carte « sans créneaux » le dit déjà (ticket 059-r). */
+  isBannerAboutMissingSlots?: boolean;
 }
 
 /** Clic ordinaire (pas d'ouverture dans un nouvel onglet) : la navigation peut être faite sans recharger. */
@@ -107,6 +109,7 @@ export function AgendaScreen({
   slotsPath,
   isLinkInvited,
   subscriptionBanner,
+  isBannerAboutMissingSlots = false,
 }: AgendaScreenProps) {
   const t = useTranslations("proAgenda");
   const tCommon = useTranslations("common");
@@ -352,6 +355,7 @@ export function AgendaScreen({
             ? "emptyPeriod"
             : "list";
   const isCardWithLink = contentKind === "agendaEmpty" || contentKind === "noSlots";
+  const shownBanner = isBannerAboutMissingSlots && contentKind === "noSlots" ? null : subscriptionBanner;
   const isNavigationShown = contentKind !== "noSlots";
 
   const hrefOf = (view: AgendaView, day: number | null) => buildAgendaHref({ view, day, viewsVisible });
@@ -420,7 +424,7 @@ export function AgendaScreen({
         className={TOP_GRID_CLASSES}
         style={topGridAreas({
           viewsVisible,
-          hasBanner: Boolean(subscriptionBanner),
+          hasBanner: Boolean(shownBanner),
           hasLink: !isCardWithLink,
         })}
       >
@@ -431,7 +435,7 @@ export function AgendaScreen({
         >
           {t("title")}
         </h1>
-        {subscriptionBanner ? <div className="min-w-0 [grid-area:banner]">{subscriptionBanner}</div> : null}
+        {shownBanner ? <div className="min-w-0 [grid-area:banner]">{shownBanner}</div> : null}
         {isCardWithLink
           ? null
           : linkButton(

@@ -11,7 +11,7 @@ import { Message } from "../../../../../components/ui/message";
 import { SubscriptionBanner } from "../../../../../pro-subscription/subscription-banner";
 import {
   type SubscriptionBannerView,
-  getSubscriptionBanner,
+  getAgendaBanner,
 } from "../../../../../pro-subscription/subscription-view";
 import {
   type AgendaSearchParams,
@@ -64,16 +64,15 @@ async function readFirstAgenda(params: AgendaSearchParams): Promise<FirstAgenda>
         isRemindersVisible: areRemindersVisible(),
       }),
     ]);
+    const slots = subscription.kind === "SHOWN" ? await scope.listWeeklyAvailabilities() : [];
     // Agenda vide : pas d'invitation à envoyer un lien par lequel aucun client ne peut réserver (ticket 059-j, PO).
-    const isLinkInvited =
-      subscription.kind !== "SHOWN" ||
-      !isBookingPageClosed(subscription.status, await scope.listWeeklyAvailabilities());
+    const isLinkInvited = subscription.kind !== "SHOWN" || !isBookingPageClosed(subscription.status, slots);
     return {
       payload,
       isLinkInvited,
       viewsVisible: request.viewsVisible,
       // Lecture impossible : l'agenda s'affiche sans bandeau (ticket 059-j, CA8).
-      banner: subscription.kind === "SHOWN" ? getSubscriptionBanner(subscription.status, now) : null,
+      banner: subscription.kind === "SHOWN" ? getAgendaBanner(subscription.status, slots, now) : null,
     };
   } catch (error) {
     unstable_rethrow(error);
@@ -142,6 +141,7 @@ export default async function ProAgendaPage({ searchParams }: { searchParams: Pr
         linkPath={PRO_LINK_PATH}
         slotsPath={PRO_SLOTS_PATH}
         isLinkInvited={first.isLinkInvited}
+        isBannerAboutMissingSlots={first.banner?.key === "noInPerson"}
         subscriptionBanner={
           first.banner ? <SubscriptionBanner banner={first.banner} locale={locale} /> : null
         }

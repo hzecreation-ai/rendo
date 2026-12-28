@@ -4,6 +4,7 @@ import {
   MINUTES_PER_DAY,
   applyPreset,
   checkWeeklySchedule,
+  findChangedVideoRanges,
   END_OF_DAY,
   formatTimeChoice,
   timeChoices,
@@ -370,5 +371,65 @@ describe("rangement et modes", () => {
     const ranges = [range("09:00", "10:00"), range("10:00", "11:00", { mode: "IN_PERSON" })];
     expect(setAllModes(ranges, "IN_PERSON").map((item) => item.mode)).toEqual(["IN_PERSON", "IN_PERSON"]);
     expect(setAllModes(ranges, "VIDEO").map((item) => item.mode)).toEqual(["VIDEO", "VIDEO"]);
+  });
+});
+
+// Ticket 059-r : formule sans visio.
+describe("plages en visio fermées", () => {
+  const range = (key: string, start: string, end: string, mode: "VIDEO" | "IN_PERSON", weekday = 1) => ({
+    key,
+    weekday,
+    start,
+    end,
+    mode,
+    presetId: null,
+  });
+
+  it("chevauchement signalé sur la plage sur place, dans l'ordre de l'écran pour le reste", () => {
+    const ranges = [range("p", "10:00", "15:00", "IN_PERSON"), range("v", "14:00", "18:00", "VIDEO")];
+    const issuesOf = (isVideoClosed: boolean) => {
+      const found = checkWeeklySchedule(ranges, { isVideoClosed });
+      return found.ok ? [] : found.issues.map(({ key, overlappedKey }) => [key, overlappedKey]);
+    };
+    expect(issuesOf(true)).toEqual([["p", "v"]]);
+    expect(issuesOf(false)).toEqual([["v", "p"]]);
+    // Deux plages sur place : la seconde, comme toujours.
+    const inPerson = checkWeeklySchedule(
+      [range("a", "09:00", "11:00", "IN_PERSON"), range("b", "10:00", "12:00", "IN_PERSON")],
+      { isVideoClosed: true },
+    );
+    expect(inPerson.ok ? [] : inPerson.issues.map(({ key }) => key)).toEqual(["b"]);
+  });
+
+  it("proposition cochée : plages sur place, sans celles qui chevauchent une plage fermée", () => {
+    let count = 0;
+    const applied = applyPreset(
+      [range("v", "09:00", "12:00", "VIDEO")],
+      "weekdayDaytime",
+      () => `k${(count += 1)}`,
+      "IN_PERSON",
+    );
+    expect(applied.isPartlySkipped).toBe(true);
+    expect(applied.ranges).toHaveLength(10);
+    expect(applied.ranges.filter(({ mode }) => mode === "VIDEO").map(({ key }) => key)).toEqual(["v"]);
+  });
+
+  it("plage en visio nouvelle ou modifiée : repérée ; identique ou sur place : non", () => {
+    const saved = [
+      { weekday: 1, startLocal: "14:00", endLocal: "24:00", mode: "VIDEO" as const },
+      { weekday: 2, startLocal: "09:00", endLocal: "12:00", mode: "IN_PERSON" as const },
+    ];
+    expect(
+      findChangedVideoRanges(
+        [
+          range("same", "14:00", "24:00", "VIDEO"),
+          range("moved", "15:00", "24:00", "VIDEO"),
+          range("otherDay", "14:00", "24:00", "VIDEO", 3),
+          range("wasInPerson", "09:00", "12:00", "VIDEO", 2),
+          range("inPerson", "09:00", "12:00", "IN_PERSON", 4),
+        ],
+        saved,
+      ),
+    ).toEqual(["moved", "otherDay", "wasInPerson"]);
   });
 });

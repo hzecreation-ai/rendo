@@ -1,9 +1,11 @@
 import type { AppointmentMode } from "../appointments/appointment-status";
-import { DAY_MS, getCalendarDay } from "../slots/zoned-time";
+import { type CalendarDay, DAY_MS, getCalendarDay } from "../slots/zoned-time";
 import {
   SUBSCRIPTION_TIME_ZONE,
+  type SubscriptionPlanFacts,
   type SubscriptionState,
   type SubscriptionStatus,
+  getPlanSummary,
   isBookingOpen,
   isVideoBookingOpen,
 } from "./subscription-status";
@@ -15,6 +17,9 @@ import {
 
 /** Jours avant l'échéance où l'on prévient : premier e-mail des consignes, début du bandeau de l'agenda. */
 export const DUE_SOON_DAYS = 7;
+
+/** Derniers jours de visio où l'agenda prévient, dernier jour compris (ticket 059-r, CA5 bis). */
+export const VIDEO_LAST_DAYS = 7;
 
 /**
  * Vrai si aucun client ne peut réserver par le lien : réservations fermées, ou visio fermée sans aucune plage sur
@@ -37,4 +42,31 @@ export function isSubscriptionShown(state: SubscriptionState): boolean {
 export function isDueSoon({ state, dueOn }: Pick<SubscriptionStatus, "state" | "dueOn">, now: Date): boolean {
   if (dueOn === null || (state !== "TRIAL" && state !== "ACTIVE")) return false;
   return getCalendarDay(now, SUBSCRIPTION_TIME_ZONE) >= dueOn - DUE_SOON_DAYS * DAY_MS;
+}
+
+/**
+ * Vrai si la seule cause est l'absence de plage sur place, sans visio dans la formule (ticket 059-r, CA5) : les clients
+ * pourraient réserver, et le professionnel peut y remédier. Faux pour un compte suspendu, dont les textes l'emportent.
+ */
+export function isMissingInPersonSlots(
+  status: Pick<SubscriptionStatus, "state" | "isVideoIncluded">,
+  availabilities: readonly { mode: AppointmentMode }[],
+): boolean {
+  return isBookingOpen(status.state) && isBookingPageClosed(status, availabilities);
+}
+
+/**
+ * Dernier jour, compris, où un client peut réserver en visio, si une période sans visio déjà payée suit (ticket 059-r,
+ * CA4). `null` sinon : une échéance sans paiement derrière ne dit pas la formule suivante.
+ */
+export function getVideoEndsOn(status: SubscriptionPlanFacts): CalendarDay | null {
+  if (!isVideoBookingOpen(status)) return null;
+  const summary = getPlanSummary(status);
+  return summary?.kind === "PLAN" && summary.next ? summary.next.planEndsOn : null;
+}
+
+/** Vrai les derniers jours de visio, si sa fin est connue. */
+export function isVideoEndingSoon(status: SubscriptionPlanFacts, now: Date): boolean {
+  const endsOn = getVideoEndsOn(status);
+  return endsOn !== null && getCalendarDay(now, SUBSCRIPTION_TIME_ZONE) > endsOn - VIDEO_LAST_DAYS * DAY_MS;
 }
