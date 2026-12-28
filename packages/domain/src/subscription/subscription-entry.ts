@@ -1,6 +1,7 @@
 import { normalizeProfileText } from "../professional/profile";
 import { type CalendarDay, DAY_MS, getCalendarDay } from "../slots/zoned-time";
 import { toWesternDigits } from "../text/western-digits";
+import { mayDatedNoticeFollow } from "./subscription-notice";
 import { MAX_SUBSCRIPTION_AMOUNT_CENTIMES, type SubscriptionPlan } from "./subscription-settings";
 import {
   SUBSCRIPTION_MONTHS_CHOICES,
@@ -114,6 +115,18 @@ const toSituationKey = ({
  */
 export function getShownEffectKey(before: SubscriptionStatus, after: SubscriptionStatus): string {
   return `${toSituationKey(before)}${toSituationKey(after)}`;
+}
+
+/**
+ * Empreinte de l'effet d'une réactivation. L'écran dit aussi si un e-mail sur l'échéance peut partir (059-n) : à minuit,
+ * cette réponse change parfois sans que la situation change.
+ */
+export function getReactivationEffectKey(
+  before: SubscriptionStatus,
+  after: SubscriptionStatus,
+  now: Date,
+): string {
+  return `${getShownEffectKey(before, after)}${String(mayDatedNoticeFollow(after, now))}`;
 }
 
 /** L'action ferme les nouvelles réservations, ouvertes jusque-là. */

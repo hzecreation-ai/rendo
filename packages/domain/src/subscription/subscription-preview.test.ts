@@ -4,10 +4,12 @@ import {
   cleanSubscriptionText,
   doesCloseBookings,
   doesCloseVideoOnly,
+  getReactivationEffectKey,
   getShownEffectKey,
   parseAmountCentimes,
   parseExtensionDays,
   previewPayment,
+  previewReactivation,
   previewSuspension,
   previewVoidLastEntry,
 } from "./subscription-entry";
@@ -237,5 +239,18 @@ describe("suspension à la main (059-n, CA2 et CA3)", () => {
       state: "SUSPENDED_MANUALLY",
       dueOn: null,
     });
+  });
+});
+
+describe("empreinte d'une réactivation (059-n, recette du PO)", () => {
+  const input = facts({ isManuallySuspended: true });
+  const keyAt = (now: Date) =>
+    getReactivationEffectKey(getSubscriptionStatus(input, now), previewReactivation(input, now), now);
+
+  it("change quand l'échéance passe de 8 à 7 jours, et pas dans la journée", () => {
+    // Essai jusqu'au 4 février 2027.
+    expect(keyAt(at("2027-01-27", "00:00"))).toBe(keyAt(at("2027-01-27", "23:59")));
+    expect(keyAt(at("2027-01-28", "00:00"))).not.toBe(keyAt(at("2027-01-27", "23:59")));
+    expect(keyAt(at("2027-01-28", "00:00"))).toBe(keyAt(at("2027-02-04", "23:59")));
   });
 });

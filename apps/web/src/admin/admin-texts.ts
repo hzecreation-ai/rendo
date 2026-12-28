@@ -210,7 +210,12 @@ export const ADMIN_TEXTS = {
   /** Le bouton de l'écran reprend le nom de l'action. */
   reactivate: {
     action: "Réactiver",
-    effect: "Les réservations rouvriront aussitôt. Aucun e-mail ne part au professionnel.",
+    effect: "Les réservations rouvriront aussitôt.",
+    noEmail: "Aucun e-mail ne part au professionnel.",
+    /** À la place de `noEmail`, si la tâche planifiée peut écrire à propos de l'échéance. */
+    emailMayFollow:
+      "Rendo n'annonce pas la réactivation au professionnel. Un e-mail sur son échéance peut partir dans les minutes " +
+      "qui suivent.",
     stillUnpaid: "Ce compte restera suspendu pour impayé. Notez un paiement ou prolongez-le.",
   },
   video: {

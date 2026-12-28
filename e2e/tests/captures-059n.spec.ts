@@ -39,6 +39,8 @@ function createPeople() {
   create("karim", "Karim Exemple", 45);
   create("studio", "Studio Exemple", 25);
   addSuspension(emailOf("studio"), { daysAgo: 1, reason: "Page trompeuse", due: 5, state: "TRIAL" });
+  create("lina", "Lina Exemple", 10);
+  addSuspension(emailOf("lina"), { daysAgo: 1, reason: "Page trompeuse", due: 20, state: "TRIAL" });
   create("atelier", "Atelier Exemple", 45);
   addSuspension(emailOf("atelier"), { daysAgo: 1, reason: "Litige", due: -15, state: "SUSPENDED_UNPAID" });
   create("omar", "Omar Exemple", 45);
@@ -131,8 +133,10 @@ test.describe("captures du ticket 059-n", () => {
       await expect(reason(page)).toBeFocused();
       await expect(reason(page)).toHaveAccessibleDescription("Indiquez un motif.");
       await capture(page, "08-suspendre-motif-oublie", isMobile);
-      await open(page, "studio", "reactiver");
+      await open(page, "lina", "reactiver");
       await capture(page, "09-reactiver", isMobile);
+      await open(page, "studio", "reactiver");
+      await capture(page, "09b-reactiver-email-possible", isMobile);
       await open(page, "atelier", "reactiver");
       await capture(page, "10-reactiver-reste-impaye", isMobile);
       await open(page, "omar", "activer-la-visio");

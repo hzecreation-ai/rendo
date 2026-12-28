@@ -49,7 +49,7 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 | A3 actif, ligne annulée | Ligne barrée, « Annulé », date, motif | `a3-fiche-tel` |
 | A3 suspendu à la main | « Réactiver » à la place de « Suspendre » ; « Prolonger » absent | `a3-suspendu-main-tel` |
 | A3 en suppression | Aucun bouton | `a3-suppression-tel` |
-| A3 pas encore ouvert | « Suspendre » seulement | `a3-pas-ouvert-tel` |
+| A3 pas encore ouvert | « Suspendre » seulement ; au téléphone, la notice vient après le bouton, comme sur ordinateur (PO, recette du 059-n) | `a3-pas-ouvert-tel` |
 | Paiement | Aperçu ; cas noté tard ; erreurs ; compte suspendu à la main | `a3-paiement-ordi`, `a3-paiement-tel`, `a3-paiement-erreurs-tel`, `a3-paiement-suspendu-main-tel` |
 | Annuler, prolonger, suspendre, réactiver | Effet, motif, bouton | `a3-annuler-ligne-tel`, `a3-prolonger-tel`, `a3-suspendre-tel`, `a3-reactiver-tel` |
 | A4 | Liste | `a4-journal-ordi`, `a4-journal-tel` |

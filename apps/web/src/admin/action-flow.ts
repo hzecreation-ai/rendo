@@ -48,7 +48,7 @@ export type ActionOutcome<State> =
 export function toActionPreview(
   before: SubscriptionStatus,
   after: SubscriptionStatus,
-  texts: Partial<Omit<ActionPreview, "shownEffect" | "planText">>,
+  texts: Partial<Omit<ActionPreview, "planText">>,
 ): ActionPreview {
   return {
     shownEffect: getShownEffectKey(before, after),

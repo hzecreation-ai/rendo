@@ -6,6 +6,7 @@ import path from "node:path";
 import {
   type SubscriptionMonths,
   type SubscriptionStatus,
+  getReactivationEffectKey,
   getShownEffectKey,
   previewExtension,
   previewPayment,
@@ -243,8 +244,12 @@ export async function readShownReactivationEffect(
   context: AdminActionContext,
   professionalId: string,
 ): Promise<string> {
-  return readShownEffect(forAdmin(db), context, professionalId, ({ facts }) =>
-    previewReactivation(facts, context.now),
+  return readShownEffect(
+    forAdmin(db),
+    context,
+    professionalId,
+    ({ facts }) => previewReactivation(facts, context.now),
+    getReactivationEffectKey,
   );
 }
 
@@ -253,10 +258,11 @@ async function readShownEffect(
   context: AdminActionContext,
   professionalId: string,
   preview: (record: AdminProfessionalRecord) => SubscriptionStatus | null,
+  toEffectKey: typeof getReactivationEffectKey = getShownEffectKey,
 ): Promise<string> {
   const record = await scope.findProfessional(professionalId, context);
   const after = record && preview(record);
-  return record && after ? getShownEffectKey(record.status, after) : "rien à montrer";
+  return record && after ? toEffectKey(record.status, after, context.now) : "rien à montrer";
 }
 
 /**

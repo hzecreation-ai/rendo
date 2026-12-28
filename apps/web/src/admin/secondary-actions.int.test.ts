@@ -365,6 +365,9 @@ describe("activer la visio (CA9)", () => {
 });
 
 describe("suspendre et réactiver (CA2 à CA5)", () => {
+  const { effect, noEmail, emailMayFollow, stillUnpaid } = ADMIN_TEXTS.reactivate;
+  const REOPENS_QUIETLY = [`${effect} ${noEmail}`];
+
   it("suspendre : effet dit, échéance inchangée ; réactiver : aucun jour rendu, aucun e-mail", async () => {
     const id = await createPro();
     const { preview } = await fillSuspension(id, "2027-01-20");
@@ -373,12 +376,12 @@ describe("suspendre et réactiver (CA2 à CA5)", () => {
     expect(await situation(id, "2027-01-20")).toEqual(["2027-02-04", "SUSPENDED_MANUALLY"]);
     expect((await fillSuspension(id, "2027-01-20")).preview).toBeNull();
 
-    const lifting = await fillReactivation(id, "2027-01-30");
+    const lifting = await fillReactivation(id, "2027-01-27");
     expect(plain(lifting.preview!.intro)).toBe("Échéance : 4 février 2027");
-    expect(lifting.preview).toMatchObject({ warnings: [], infos: [ADMIN_TEXTS.reactivate.effect] });
-    expect(await submitReactivation(on("2027-01-30"), id, lifting.sent)).toMatchObject({ kind: "SAVED" });
-    expect(await situation(id, "2027-01-30")).toEqual(["2027-02-04", "TRIAL"]);
-    expect((await fillReactivation(id, "2027-01-30")).preview).toBeNull();
+    expect(lifting.preview).toMatchObject({ warnings: [], infos: REOPENS_QUIETLY });
+    expect(await submitReactivation(on("2027-01-27"), id, lifting.sent)).toMatchObject({ kind: "SAVED" });
+    expect(await situation(id, "2027-01-27")).toEqual(["2027-02-04", "TRIAL"]);
+    expect((await fillReactivation(id, "2027-01-27")).preview).toBeNull();
     expect(await db.subscriptionNotice.count({ where: { professionalId: id } })).toBe(0);
   });
 
@@ -386,15 +389,40 @@ describe("suspendre et réactiver (CA2 à CA5)", () => {
     const id = await createPro();
     await suspend(id, "2027-02-01");
     const last = await fillReactivation(id, "2027-02-11T23:59:59.999Z");
-    expect(last.preview).toMatchObject({ warnings: [], infos: [ADMIN_TEXTS.reactivate.effect] });
+    expect(last.preview).toMatchObject({ warnings: [], infos: [effect, emailMayFollow] });
     const state = formOf(await submitReactivation(on("2027-02-12T00:00:00Z"), id, last.sent));
     expect(state).toMatchObject({
       status: "CHANGED",
-      preview: { warnings: [ADMIN_TEXTS.reactivate.stillUnpaid], infos: [] },
+      preview: { warnings: [stillUnpaid], infos: [emailMayFollow] },
     });
     const again = { ...last.sent, shownEffect: state.preview!.shownEffect };
     expect(await submitReactivation(on("2027-02-12T00:00:01Z"), id, again)).toMatchObject({ kind: "SAVED" });
     expect(await situation(id, "2027-02-12")).toEqual(["2027-02-04", "SUSPENDED_UNPAID"]);
+  });
+
+  it.each([
+    ["échéance dans 8 jours, dernier instant", "2027-01-27T23:59:59.999Z", [], REOPENS_QUIETLY],
+    ["échéance dans 7 jours", "2027-01-28T00:00:00Z", [], [effect, emailMayFollow]],
+    ["jour de l'échéance", "2027-02-04T23:59:59.999Z", [], [effect, emailMayFollow]],
+    ["grâce", "2027-02-05T00:00:00Z", [], [effect, emailMayFollow]],
+    ["impayé", "2027-02-12T00:00:00Z", [stillUnpaid], [emailMayFollow]],
+  ])("réactiver, e-mail annoncé ou non : %s", async (_, date, warnings, infos) => {
+    const id = await createPro();
+    await suspend(id, "2027-01-20");
+    const { preview, sent } = await fillReactivation(id, date);
+    expect(preview).toMatchObject({ warnings, infos });
+    expect(await submitReactivation(on(date), id, sent)).toMatchObject({ kind: "SAVED" });
+  });
+
+  it("« aucun e-mail » promis avant minuit, faux après : rien d'enregistré, l'écran le redit", async () => {
+    const id = await createPro();
+    await suspend(id, "2027-01-20");
+    const { sent } = await fillReactivation(id, "2027-01-27T23:59:59.999Z");
+    const state = formOf(await submitReactivation(on("2027-01-28T00:00:00Z"), id, sent));
+    expect(state).toMatchObject({ status: "CHANGED", preview: { infos: [effect, emailMayFollow] } });
+    expect(await count(id)).toMatchObject({ actions: 1 });
+    const again = { ...sent, shownEffect: state.preview!.shownEffect };
+    expect(await submitReactivation(on("2027-01-28T00:00:01Z"), id, again)).toMatchObject({ kind: "SAVED" });
   });
 
   it("avant l'ouverture : les deux sont possibles, sans échéance ; prolonger et activer, non (CA3)", async () => {
@@ -406,7 +434,7 @@ describe("suspendre et réactiver (CA2 à CA5)", () => {
     const suspending = await fillSuspension(id, "2027-01-20", SUBSCRIPTION_NOT_OPEN);
     expect(await submitSuspension(context, id, suspending.sent)).toMatchObject({ kind: "SAVED" });
     const lifting = await fillReactivation(id, "2027-01-20", SUBSCRIPTION_NOT_OPEN);
-    expect(lifting.preview).toMatchObject({ intro: null, infos: [ADMIN_TEXTS.reactivate.effect] });
+    expect(lifting.preview).toMatchObject({ intro: null, infos: REOPENS_QUIETLY });
     expect(await submitReactivation(context, id, lifting.sent)).toMatchObject({ kind: "SAVED" });
   });
 

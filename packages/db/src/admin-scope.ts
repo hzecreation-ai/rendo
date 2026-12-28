@@ -18,6 +18,7 @@ import {
   cleanSubscriptionText,
   findVoidableEntry,
   getPlanSummary,
+  getReactivationEffectKey,
   getShownEffectKey,
   getSubscriptionStatus,
   getUsageMonth,
@@ -466,6 +467,8 @@ export function forAdmin(db: DbClient) {
       /** Refuse selon l'état, sinon écrit. Rend l'identifiant de la ligne visée. */
       write: (tx: Tx, stored: StoredSubscriptionFacts, before: SubscriptionStatus) => Promise<string>;
       journalKind: AdminActionKind;
+      /** Empreinte de ce que montre l'écran ; par défaut, la situation avant et après. */
+      toEffectKey?: typeof getReactivationEffectKey;
     } & ShownEffect,
   ): Promise<AdminActionResult> {
     // Le verrou porte sur le texte de l'identifiant : en majuscules, ce ne serait pas celui des réservations.
@@ -485,7 +488,8 @@ export function forAdmin(db: DbClient) {
         if (!after) throw new AdminActionRefusedError("NOT_FOUND");
         // Comparé après l'écriture, que ce refus annule : l'effet est celui qui serait enregistré, et un refus plus
         // précis (ligne déjà annulée…) passe avant.
-        if (action.shownEffect !== getShownEffectKey(before, after)) {
+        const { toEffectKey = getShownEffectKey } = action;
+        if (action.shownEffect !== toEffectKey(before, after, now)) {
           throw new AdminActionRefusedError("SITUATION_CHANGED");
         }
         await tx.adminAction.create({
@@ -810,6 +814,7 @@ export function forAdmin(db: DbClient) {
     ): Promise<AdminActionResult> {
       return act(context, professionalId, {
         journalKind: "REACTIVATED",
+        toEffectKey: getReactivationEffectKey,
         shownEffect,
         async write(tx, { openSuspension }) {
           if (!openSuspension) throw new AdminActionRefusedError("NOT_SUSPENDED");

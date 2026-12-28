@@ -93,3 +93,32 @@ Aucune.
 **Résultats** : `pnpm check` vert (4 164 tests, avant l'ajout de 4 tests, verts à part) ; e2e : `suspension` et `actions-directes` 53 réussis, 3 sautés ; `paiements` et `fiche` 107 réussis, 5 sautés ; `administration` et `code` 65 réussis. Aucun échec, aucun délai dépassé.
 
 **Non vérifié** : appareil réel, lecteur d'écran, vrai envoi d'e-mail, écrans sans JavaScript ; « Votre abonnement » d'un compte suspendu (059-j, pas encore fait) ; suite e2e complète, laissée à la CI.
+
+## Recette PO (2026-12-28) : à corriger, un point
+Faite sur les captures 01 à 17 et le code. Textes conformes aux avis du 28/12, rien de coupé.
+
+**À corriger : textes de « Réactiver »** (administration, français seulement)
+
+| Clé | Texte | Quand |
+|---|---|---|
+| `admin.reactivate.effect` | Les réservations rouvriront aussitôt. | les réservations rouvrent |
+| `admin.reactivate.noEmail` (nouvelle) | Aucun e-mail ne part au professionnel. | `mayDatedNoticeFollow(après, maintenant)` est faux |
+| `admin.reactivate.emailMayFollow` (nouvelle) | Rendo n'annonce pas la réactivation au professionnel. Un e-mail sur son échéance peut partir dans les minutes qui suivent. | `mayDatedNoticeFollow(après, maintenant)` est vrai : grâce, impayé, ou échéance dans 7 jours au plus |
+
+- `emailMayFollow` s'affiche en encadré d'information, aussi sous `stillUnpaid`.
+- Ne pas reprendre `cancelEntry.emailMayFollow` : il parle de noter la bonne ligne.
+- Tests : échéance lointaine, échéance dans 7 jours au plus, grâce, impayé.
+
+**Accepté**
+- « Aucun e-mail ne part au professionnel » sur « Activer la visio ».
+- Bouton « Prolonger » sans date tant que le nombre de jours n'est pas valable.
+- Avant l'ouverture, notice placée après « Suspendre » : même ordre que sur ordinateur. À noter dans la maquette.
+- Situation changée à la suspension : retour à la fiche, motif à retaper. **Exception à la règle du 059-m**, limitée à cet écran : le cas est rare, il n'y a qu'un champ court, et la fiche dit que la situation a changé et montre la nouvelle. À la prolongation, la saisie reste gardée.
+- « Réactiver » ne montre pas la formule : non demandé par US-A8.
+- E-mail de suspension perdu si le site tombe juste après l'enregistrement : même limite que celle acceptée au 059-m.
+
+### Correction (2026-12-28)
+- Textes posés comme demandé ; `effect` et `noEmail` dans un seul encadré, comme avant. Maquette mise à jour.
+- **Avant l'ouverture** : `noEmail`, aucun e-mail lié aux dates ne part.
+- **Minuit** : la réponse sur l'e-mail entre dans l'effet montré, pour « Réactiver » seulement (`getReactivationEffectKey`). De 8 à 7 jours de l'échéance, rien d'autre ne change : sans cela, l'écran promettrait « aucun e-mail » à tort. L'écran affiche alors le nouveau texte et rien n'est enregistré.
+- **Reste, pour le PO** : `mayDatedNoticeFollow` ne compte pas l'e-mail « Abonnement ouvert ». Un compte suspendu avant l'ouverture, puis réactivé pendant l'essai à plus de 7 jours de l'échéance, peut le recevoir ensuite, malgré « Aucun e-mail ne part au professionnel ».

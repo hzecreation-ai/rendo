@@ -39,6 +39,9 @@ const CHANGED = "La situation de ce compte a changé. Rien n'a été enregistré
 const SUSPEND_EFFECT =
   "Plus de nouvelles réservations. Les rendez-vous déjà pris et leurs rappels sont maintenus. Le professionnel est prévenu par e-mail, sans le motif.";
 const REACTIVATE_EFFECT = "Les réservations rouvriront aussitôt. Aucun e-mail ne part au professionnel.";
+const REOPENS = "Les réservations rouvriront aussitôt.";
+const EMAIL_MAY_FOLLOW =
+  "Rendo n'annonce pas la réactivation au professionnel. Un e-mail sur son échéance peut partir dans les minutes qui suivent.";
 const STILL_UNPAID = "Ce compte restera suspendu pour impayé. Notez un paiement ou prolongez-le.";
 
 const main = (page: Page) => page.locator("main");
@@ -336,12 +339,35 @@ test(
     await signInAsAdmin(context, baseURL, listServer());
     await follow(page, email, "Réactiver");
     await expect(main(page).getByText(STILL_UNPAID, { exact: true })).toBeVisible();
-    await expect(main(page).getByText(REACTIVATE_EFFECT)).toHaveCount(0);
+    await expect(main(page).getByText(EMAIL_MAY_FOLLOW, { exact: true })).toBeVisible();
+    await expect(main(page).getByText(REOPENS)).toHaveCount(0);
     await expectAccessible(page, "réactiver, impayé");
     await button(page, "Réactiver").click();
     await expect(saved(page)).toBeVisible();
     await expect(main(page).getByText("Suspendu (impayé)", { exact: true })).toBeVisible();
     expect(await actionLinks(page)).toEqual(["Noter un paiement", "Prolonger", "Suspendre"]);
+  },
+);
+
+test(
+  "réactiver à 7 jours ou moins de l'échéance, ou en grâce : un e-mail sur l'échéance peut partir",
+  TAG,
+  async ({ page, context, baseURL }) => {
+    await signInAsAdmin(context, baseURL, listServer());
+    for (const [createdDaysAgo, due, state] of [
+      [25, 5, "TRIAL"],
+      [33, -3, "GRACE"],
+    ] as const) {
+      const email = newPro(createdDaysAgo);
+      addSuspension(email, { daysAgo: 0, reason: "Litige", due, state });
+      await open(page, email, "reactiver");
+      await expect(main(page).getByText(REOPENS, { exact: true })).toBeVisible();
+      await expect(main(page).getByText(EMAIL_MAY_FOLLOW, { exact: true })).toBeVisible();
+      await expect(main(page).getByText("Aucun e-mail ne part au professionnel.")).toHaveCount(0);
+      await expectAccessible(page, `réactiver, ${state}`);
+    }
+    await button(page, "Réactiver").click();
+    await expect(saved(page)).toBeVisible();
   },
 );
 

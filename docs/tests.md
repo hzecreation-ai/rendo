@@ -2690,7 +2690,7 @@ Commandes : celles de la partie 7.102. Le cas du code ne tourne que dans un proj
 | 059N-04 | prolonger un compte impayé, puis annuler la ligne : page du client | créneaux rouverts, puis refermés | `administration-suspension.spec.ts` |
 | 059N-05 | suspendre pendant qu'une cliente réserve | réservation refusée ; rendez-vous et rappels gardés ; e-mail sans le motif | `administration-suspension.spec.ts` |
 | 059N-06 | rappel déjà prévu d'un compte suspendu | il part | `send-due-reminders.int.test.ts` |
-| 059N-07 | réactiver : pendant l'essai ; au dernier instant de grâce ; à minuit ; après | « rouvriront aussitôt », ou « restera suspendu pour impayé » ; aucun jour rendu, aucun e-mail | `secondary-actions.int.test.ts`, `administration-suspension.spec.ts` |
+| 059N-07 | réactiver : échéance à 8 jours ou plus, à 7 jours ou moins, grâce, impayé, avant l'ouverture ; minuit entre l'aperçu et l'envoi | « rouvriront aussitôt », ou « restera suspendu pour impayé » ; « aucun e-mail » à plus de 7 jours et avant l'ouverture, sinon « un e-mail peut partir » ; à minuit, rien d'enregistré si le texte n'est plus vrai ; aucun jour rendu | `secondary-actions.int.test.ts`, `administration-suspension.spec.ts` |
 | 059N-08 | avant l'ouverture | « Suspendre » puis « Réactiver » seulement ; e-mail de suspension envoyé | idem |
 | 059N-09 | activer la visio : fermée ; encore ouverte (essai déjà suivi d'un paiement) ; un mois d'avance | texte et date justes, échéance inchangée, aucun e-mail | idem |
 | 059N-10 | annuler une activation | « la visio ferme » seulement si elle ferme vraiment | `secondary-actions.int.test.ts` |

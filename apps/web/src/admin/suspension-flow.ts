@@ -1,5 +1,11 @@
 import type { AdminProfessionalRecord } from "@rdv/db";
-import { isBookingOpen, previewReactivation, previewSuspension } from "@rdv/domain";
+import {
+  getReactivationEffectKey,
+  isBookingOpen,
+  mayDatedNoticeFollow,
+  previewReactivation,
+  previewSuspension,
+} from "@rdv/domain";
 import {
   type ActionOutcome,
   type AdminActionDependencies,
@@ -48,11 +54,15 @@ export function toReactivationPreview(record: AdminProfessionalRecord, now: Date
   const after = previewReactivation(record.facts, now);
   const { reactivate, record: texts } = ADMIN_TEXTS;
   const willReopen = isBookingOpen(after.state);
+  const mayEmailFollow = mayDatedNoticeFollow(after, now);
   return toActionPreview(record.status, after, {
+    shownEffect: getReactivationEffectKey(record.status, after, now),
     // Avant l'ouverture, aucune échéance.
     intro: after.dueOn === null ? null : texts.dueDate(formatAdminDate(after.dueOn)),
     warnings: willReopen ? [] : [reactivate.stillUnpaid],
-    infos: willReopen ? [reactivate.effect] : [],
+    infos: mayEmailFollow
+      ? [...(willReopen ? [reactivate.effect] : []), reactivate.emailMayFollow]
+      : [`${reactivate.effect} ${reactivate.noEmail}`],
   });
 }
 
