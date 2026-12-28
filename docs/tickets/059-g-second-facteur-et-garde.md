@@ -1,6 +1,6 @@
 # Ticket 059-g — Second facteur et garde de l'administration, sans écran
 
-- **Statut** : en cours (corrections de revue)
+- **Statut** : en revue
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-b, 059-c (059-f pour écrire au journal : sinon, la fonction d'ajout est créée ici)
