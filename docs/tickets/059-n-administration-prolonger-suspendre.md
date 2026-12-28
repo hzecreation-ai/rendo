@@ -133,3 +133,10 @@ Faite sur les captures 01 à 17 et le code. Textes conformes aux avis du 28/12, 
 **Deux limites mineures, non bloquantes** (reproduites par un essai non gardé)
 1. « Abonnement ouvert » après une réactivation : réel. Il faut un compte créé avant l'ouverture, en essai, à plus de 7 jours de l'échéance, qui n'a pas encore reçu cet e-mail : en pratique, suspendu avant l'ouverture et réactivé dans les trois semaines environ qui la suivent. L'e-mail est juste et utile ; seule la phrase de l'écran est fausse. À couvrir simplement : ne plus dire « Aucun e-mail » si la suspension date d'avant le jour d'ouverture ; la fiche a déjà ces dates. `emailMayFollow` parle de l'échéance, le PO doit dire s'il convient. Avis : acceptable pour la première version.
 2. Annulation d'une ligne (059-m) à minuit : réel. De 8 à 7 jours de l'échéance, l'annulation s'enregistre sans que `cancelEntry.emailMayFollow` ait été montré. Moins grave : l'écran ne promet pas l'absence d'e-mail, il omet un avertissement. Correction simple : la même empreinte que « Réactiver » pour l'annulation. Avis : à faire dans un petit correctif à part, pas ici.
+
+### Recette PO, suite (2026-12-28) : accepté
+Captures 08 (motif oublié), 09, 09b et 10 vues au téléphone et sur ordinateur : textes exacts, bon texte dans chaque cas, rien de coupé. « Indiquez un motif. » s'affiche sous le champ.
+
+**Limites acceptées, sans changement de code ni de texte**
+1. **E-mail « Abonnement ouvert » après une réactivation** : accepté. Il faut un compte suspendu avant l'ouverture, puis réactivé pendant l'essai à plus de 7 jours de l'échéance. Le cas est rare et lié à la période d'ouverture. L'e-mail est juste et utile au professionnel : il lui annonce son essai.
+2. **Écran d'annulation du 059-m, minuit entre l'affichage et l'envoi** : accepté. Aucun e-mail d'échéance ne part avant 9 h, il reste donc la nuit pour noter la bonne ligne.
