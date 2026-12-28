@@ -87,3 +87,44 @@ Aucune.
 - Langue arabe écrite « العربية », texte déjà employé sur le site : à confirmer par le PO.
 - Un numéro déclaré mais pas encore prouvé ne se distingue pas : aucun texte n'est fixé.
 - **Non vérifié sur appareil.**
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant ni important dans le code. Restent la recette PO, les captures à valider (CA9) et la suite e2e complète à la CI.
+
+### Tests lancés
+- `pnpm check` : vert, 3 943 réussis.
+- e2e de l'administration (`E2E_PORT=3510`) : 113 réussis. Au passage suivant, poste chargé, 7 tests ont dépassé 30 s ; relancés seuls, ils passent.
+
+### Critères d'acceptation
+- CA1 à CA3 : ✅ e2e, tests unitaires, captures relues.
+- CA4 : ✅ trois comptes suivis par les vraies actions, comparés à un calcul à la main : ligne annulée, prolongations en grâce et après suspension, suspensions répétées, échéances avant et après.
+- CA5, CA6 : ✅ nom court seulement ; identifiant inconnu, mal formé ou compte effacé : même page, 404.
+- CA7 : ✅ 10 000 actions, 73 par date, parcourues dans les deux sens : ni trou ni doublon en descendant, malgré une action ajoutée et un compte effacé en route. En remontant, la première page reste pleine et peut répéter des lignes : choix voulu. Quatre requêtes par page, 7 ms en moyenne, 14 ms au plus, en base sur le poste. Repère inventé : première page.
+- CA8 : ✅ réponse entière relue.
+- CA9 : ⚠️ ouvert : captures au porteur, suite e2e complète à la CI.
+- CA10 : pas codé, attend le porteur. Une « Visio activée » présente dans les données s'affiche, libellé seul.
+
+### Accès
+✅ Sans le bon compte, chaque page et ses données de navigation répondent comme une adresse inconnue, que la fiche existe ou non. Code de plus de 2 heures : écran du code, sans donnée. Rien d'exploitable trouvé dans le diff ni dans les messages de commit.
+
+### Conditions de vérification
+Téléphone et ordinateur, Chromium et WebKit, 320 px, 200 %, police large, clavier, axe, hors ligne, textes de 500 caractères : ✅.
+
+### Revue de code
+Fusion du 059-k (`admin-frame.tsx`) : ✅ les deux entrées du menu ont la correction de largeur.
+
+Mineur :
+- Un e-mail au résultat inconnu est annoncé « non envoyé » alors qu'il est peut-être parti : à trancher en recette PO.
+- Écrans « illisible » (fiche et journal) relus, sans test.
+
+### Corrections et tests ajoutés par la QA
+- `administration.spec.ts` (059-k), test instable corrigé : 5 échecs sur 16 en répétition. Next.js envoie les mêmes lignes de données dans un ordre variable ; elles sont triées avant la comparaison, puis 16 réussites sur 16. L'ordre n'est donc plus comparé. À reprendre sur la branche du 059-k si elle part seule.
+- Temps permis triplé pour trois tests proches de 30 s.
+- Tests 059L-13 à 059L-16, et police large sur les deux écrans.
+
+### Contre-épreuves
+Cinq, annulées, `git diff` vide : page du journal qui reprend le repère (2 tests échouent) ; effet de l'annulation faux (2) ; garde du journal retirée (1 unitaire, 2 e2e) ; motif rendu en HTML (1) ; retour à la ligne retiré (1).
+
+### Non vérifié
+Essai sur appareil ; lecteur d'écran ; polices de la CI, approchées par la police large.

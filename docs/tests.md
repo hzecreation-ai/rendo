@@ -2537,7 +2537,11 @@ Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter
 | 059L-09 | actions ajoutées entre deux pages ; repère inconnu ou illisible | rien de sauté ni de répété ; première page | idem, `admin-scope.int.test.ts` |
 | 059L-10 | client, rendez-vous, message compté | absents de la réponse de la fiche et du journal | `administration-fiche.spec.ts` |
 | 059L-11 | fiche et journal pour toute autre personne ; accès expiré | réponse d'une adresse inconnue ; écran du code | `administration.spec.ts`, `administration-fiche.spec.ts` |
-| 059L-12 | 320 px, police à 200 %, motif et note de 500 caractères sans espace, nom long, hors ligne, clavier | rien de coupé, aucun défaut bloquant d'axe | `administration-fiche.spec.ts` |
+| 059L-12 | 320 px, police à 200 %, motif et note de 500 caractères sans espace, nom long, hors ligne, clavier | rien de coupé, police large comprise (`wideFontProblems`) ; aucun défaut bloquant d'axe | `administration-fiche.spec.ts` |
+| 059L-13 | trois comptes suivis par les vraies actions : durée fausse annulée, prolongations, suspensions répétées, payé après la suspension, visio activée | dates calculées à la main d'après `docs/besoins.md`, 10.3 ; le journal dit la même chose | `professional-history.int.test.ts` |
+| 059L-14 | données de navigation (RSC) et préchargement : visiteur, professionnel, code de plus de 2 heures ; fiche existante, inconnue, mal formée, journal | comme une adresse inconnue, ou renvoi vers l'écran du code ; aucun nom ni motif | `administration-fiche.spec.ts` |
+| 059L-15 | nom, note et motifs écrits comme du HTML ou un lien | montrés tels quels, aucun élément créé | idem |
+| 059L-16 | requêtes d'une page du journal | quatre, quel que soit le nombre d'actions | `admin-scope.int.test.ts` |
 
 Non couvert : essai sur appareil ; écrans « fiche illisible » et « journal illisible » ; compte effacé pendant la lecture, vérifié en base seulement (partie 7.93).
 

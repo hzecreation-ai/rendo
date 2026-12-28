@@ -106,6 +106,7 @@ for (const { title, tag, secretName } of [
     `cachée, ${title} : réponse identique à celle d'une adresse inconnue, pour chaque personne et chaque langue`,
     { tag: [...tag] },
     async ({ request }) => {
+      test.slow(); // Plusieurs centaines de demandes : près de 30 s sur un poste chargé.
       const secret = process.env[secretName]!;
       const cookieOf = (email: string) => {
         const { name, value } = openSession(email, secret);
@@ -459,6 +460,7 @@ test(
   "320 px, police à 200 %, nom de 60 caractères, longue liste : rien de coupé ; axe ; clavier",
   { tag: "@pro-codes-paused" },
   async ({ page, context, baseURL, browserName }) => {
+    test.slow(); // 120 comptes et beaucoup de largeurs : près de 30 s sur un poste chargé.
     const mark = randomUUID().slice(0, 8);
     createOnePerState(mark);
     createListedProfessional({ name: `${LONG_NAME} ${mark}`, email: uniqueEmail(), createdDaysAgo: 33 });
