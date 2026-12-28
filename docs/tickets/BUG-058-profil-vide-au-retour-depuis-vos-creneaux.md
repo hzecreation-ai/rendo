@@ -1,6 +1,6 @@
 # BUG-058 — Mise en route : au retour du navigateur depuis « Vos créneaux », « Votre profil » est vide, et ce qui est retapé est perdu sans message
 
-- **Statut** : corrigé, à passer en revue + QA
+- **Statut** : revue + QA rouge, un point à corriger (page périmée sans JavaScript)
 - **Gravité** : majeure (une correction faite pendant la mise en route est perdue en silence, et l'étape « Vos créneaux » est sautée ; ce qui est déjà en base reste intact)
 - **Trouvé le** : 28/12/2026, par le développeur du BUG-057 ; reproduit par sa QA
 - **Tickets liés** : 009 (P2, CA6), 010 (P3), 040-a (preuve du numéro, CA5), BUG-057
@@ -110,4 +110,62 @@ Dans `apps/web/src/` :
 
 Dans `e2e/tests/` : `retour-mise-en-route.spec.ts` (nouveau), `votre-profil.spec.ts`, `vos-creneaux.spec.ts`, `preuve-du-numero.spec.ts`. Et `docs/tests.md` (partie 7.109), ticket 009 (CA6).
 
-## Revue + QA
+## Revue + QA (28/12/2026)
+
+**Verdict : rouge**, un seul point à corriger : sans JavaScript, l'envoi d'une page périmée finit sur une page brute en anglais. Tout le reste est vert, sécurité comprise.
+
+### Suite complète
+- `pnpm check` : vert, 4 228 tests, 0 échec. Lancé seul, avant l'ajout des essais de la QA (seuls des fichiers e2e et de documentation ont changé depuis ; format, lint et types repassés ensuite).
+- e2e, site reconstruit, quatre navigateurs, aucun délai dépassé :
+
+| Specs | Réussis | Sautés | Échecs |
+|---|---|---|---|
+| `retour-mise-en-route` (56 essais du développeur, 24 de la QA) | 72 | 0 | **8** (les deux essais du défaut) |
+| `retour-apres-enregistrement`, `votre-profil` | 136 | 12 | 0 |
+| `preuve-du-numero` | 80 | 0 | 0 |
+| `vos-creneaux` | 126 | 2 | 0 |
+
+### Points vérifiés
+- Avis du PO, option A : ✅ avec JavaScript ; ⚠️ « une saisie n'est jamais perdue sans le dire » n'est pas tenu sans JavaScript (défaut ci-dessous).
+- 009, CA6 : ✅ créneaux enregistrés, P2 mène à l'agenda et n'écrit plus rien, sauf par « Retour » de P3, comme avant.
+- 040-a, CA6 : ✅ numéro prouvé en lecture seule, aucun nouveau code.
+- Numéro ou adresse prouvés, page périmée ou envoi direct : ✅ jamais remplacés, au premier comme au second temps (une course déjà présente, voir « Mineur »).
+- Identifiant d'un autre compte : ✅ refusé, prouvé ou déclaré, même avec deux envois simultanés.
+- Garde assouplie : ✅ seul P2 change ; `requireReadyPro` et la garde des routes sont intactes.
+- `?retour=`, `?depuis=creneaux`, codes actifs, éteints et suspendus : ✅ avec JavaScript.
+- Première mise en route : ✅ inchangée.
+- Créneaux tous retirés ensuite : le compte redevient « mise en route pas finie ». Sans danger : l'agenda et les clients restent ouverts, et P2 redevient seulement modifiable. Le cas ne se produit pas aujourd'hui : P3 refuse d'enregistrer zéro plage et aucun écran ne supprime la dernière.
+- Trois e2e existants modifiés : ✅ un créneau est ajouté avant la vérification, aucune assertion n'est retirée ni affaiblie.
+
+### Revue de code
+Bloquant :
+- (aucun)
+
+Important :
+- **Sans JavaScript, page périmée : page blanche « Server Action unavailable. »** `server/pro-guard.ts` (`requireProfileStep`) et `profil/actions.ts`. L'action refuse bien la saisie et rend le message, mais l'affichage qui suit repasse par la garde de la page, qui redirige. La redirection garde la méthode d'envoi (307), et l'écran suivant répond 409. Cas touchés : mise en route finie ailleurs ; `?retour=` avec un numéro prouvé ailleurs, sauf si seul le nom change et qu'aucun créneau n'existe (enregistré, puis P3). Rien n'est écrit en base, mais ni message ni saisie. **Régression** : sur `develop`, les mêmes envois menaient à l'agenda (saisie perdue en silence, mais écran normal). Rare : il faut à la fois pas de JavaScript et une page périmée. Correction proposée : que la page affichée en réponse à un envoi refusé ne redirige pas. Deux essais rouges l'attendent.
+
+Mineur :
+- **Déjà présent sur `develop`** : le même professionnel valide au même instant, dans deux onglets, les codes de deux numéros à lui. Les deux onglets réussissent et le dernier numéro reste. Les deux sont prouvés par un code et aucun autre compte n'est touché. À traiter à part si on veut une règle stricte.
+- Le message « Réessayez dans un instant » ne convient pas à une page périmée : déjà dans « Points à confirmer », 2.
+
+### Tests ajoutés par la QA
+Six essais dans `retour-mise-en-route.spec.ts` (B058-13 à B058-17) :
+- verts : deux onglets au code, deux numéros ; compte ouvert par WhatsApp, autre adresse prouvée pendant la saisie du code ; `?retour=` et numéro prouvé ailleurs ; sans JavaScript, autre numéro prouvé ailleurs ;
+- **rouges, à garder** : sans JavaScript, mise en route finie ailleurs ; sans JavaScript, `?retour=` et numéro prouvé ailleurs.
+
+### Contre-épreuves
+Huit mutations, chacune annulée. Tests ciblés (85) et `retour-mise-en-route` sur téléphone Chromium (les 14 essais du développeur) :
+
+| Mutation | Tests ciblés rouges | e2e rouges |
+|---|---|---|
+| garde fermée sans créneau | 7 | 8 |
+| page jamais déclarée périmée | 1 | 6 |
+| autre identifiant accepté en silence | 1 | 1 |
+| envoi sur P2 fermé jeté en silence | 1 | 1 |
+| agenda au lieu de P3 après la preuve | 1 | 1 |
+| `?retour=` ignoré par la page | 1 | 2 |
+| P2 jamais fermé | 4 | 2 |
+| numéro prouvé traité comme non prouvé | 3 | 3 |
+
+### Non vérifié
+- Appareil réel, page gardée par Safari au retour, suite e2e complète (CI).

@@ -2718,6 +2718,11 @@ Commandes : `pnpm test:e2e retour-mise-en-route` ; `pnpm --filter @rdv/web test 
 | B058-10 | page restée ouverte, autre numéro ou autre adresse déjà prouvés | message, aucun code, identifiant prouvé inchangé ; puis « Continuer » enregistre le nom | idem |
 | B058-11 | deux envois simultanés ; deux comptes vers le même numéro | un envoi en entier ; un seul compte l'obtient | `actions.int.test.ts` |
 | B058-12 | second temps envoyé deux fois | P3, sans erreur | idem |
+| B058-13 | deux onglets à la saisie du code, deux numéros, l'un après l'autre | le second est refusé avec un message, le numéro prouvé reste | `retour-mise-en-route.spec.ts` (QA) |
+| B058-14 | compte ouvert par WhatsApp, autre adresse prouvée pendant la saisie du code | message, saisie gardée, adresse prouvée inchangée | idem (QA) |
+| B058-15 | `?retour=`, numéro prouvé dans un autre onglet, nom changé | message, saisie gardée, rien d'écrit, aucun code | idem (QA) |
+| B058-16 | sans JavaScript, autre numéro prouvé ailleurs | message, saisie gardée, rien d'écrit | idem (QA) |
+| B058-17 | sans JavaScript, page périmée : mise en route finie ailleurs ; `?retour=` et numéro prouvé ailleurs | message, saisie gardée, rien d'écrit (**rouge le 28/12/2026**, voir la fiche) | idem (QA) |
 
 Non couvert : essai sur appareil ; page gardée telle quelle par Safari au retour.
 
