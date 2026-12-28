@@ -4,6 +4,7 @@ import { createMigratedTestDatabase, dropTestDatabase } from "@rdv/db/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProfileFormState } from "../../../../../pro-profile/profile-flow";
 import { requireProfileStep } from "../../../../../server/pro-guard";
+import { PRO_REQUEST_METHOD_HEADER, withProRequestPath } from "../../../../../server/pro-request-path";
 import { saveProfileAction } from "./actions";
 
 // BUG-058 : garde et action de P2 sur une vraie base, session et navigation simulées. Aucun réseau : le client WhatsApp
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   user: { id: "", email: "", provenPhoneE164: null as string | null },
   sendWhatsApp: vi.fn(),
   revalidatePath: vi.fn(),
+  headers: new Headers(),
 }));
 
 vi.mock("@rdv/db", async (importOriginal) => ({
@@ -32,7 +34,7 @@ vi.mock("next-intl/server", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getLocale: async () => "fr",
 }));
-vi.mock("next/headers", () => ({ cookies: async () => ({}), headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ cookies: async () => ({}), headers: async () => mocks.headers }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -59,6 +61,7 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
+  mocks.headers = new Headers();
   vi.clearAllMocks();
   vi.stubEnv("BETTER_AUTH_SECRET", "test-only-secret-not-used-anywhere-else-0123456789");
   vi.stubEnv("PRO_WHATSAPP_LOGIN_VISIBLE", "false");
@@ -149,6 +152,28 @@ describe("garde de P2, profil complet (BUG-058)", () => {
     }
     await signedInPro({ hasSlots: true });
     await expect(openP2({ returnPath: "//evil.example/x" })).rejects.toThrow(/^REDIRECT \/pro$/);
+  });
+});
+
+describe("page de P2 affichée en réponse à un envoi (BUG-058)", () => {
+  const requestOf = (method: string) =>
+    withProRequestPath(
+      new Headers({ [PRO_REQUEST_METHOD_HEADER]: "POST" }),
+      { pathname: "/pro/profil", search: "" },
+      method,
+    );
+
+  it("aucune redirection : le message et la saisie restent à l'écran", async () => {
+    await signedInPro({ hasSlots: true });
+    mocks.headers = requestOf("POST");
+    await expect(openP2()).resolves.toMatchObject({ isClosed: true });
+    await expect(openP2({ returnPath: "/pro/clients" })).resolves.toMatchObject({ isClosed: true });
+  });
+
+  it("simple ouverture : redirigée, même si le navigateur envoie lui-même l'en-tête interne", async () => {
+    await signedInPro({ hasSlots: true });
+    mocks.headers = requestOf("GET");
+    await expect(openP2()).rejects.toThrow(/^REDIRECT \/pro$/);
   });
 });
 

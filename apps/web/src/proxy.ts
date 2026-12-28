@@ -26,7 +26,8 @@ import { areTermsPublished } from "./terms/terms-links";
  *    (`i18n/appointment-locale-header.ts`). La mise en page racine lit la langue (`lang`, `dir`) avant que la page
  *    ne connaisse le rendez-vous : c'est donc ici qu'elle est trouvée.
  * 3. Espace du professionnel (`/pro…`, ticket 040-a, CA5) : l'adresse demandée est passée à la page dans un en-tête
- *    interne (`server/pro-request-path.ts`), pour revenir à cette page après la preuve du numéro sur P2.
+ *    interne (`server/pro-request-path.ts`), pour revenir à cette page après la preuve du numéro sur P2 ; la méthode
+ *    aussi (BUG-058).
  * 4. Administration (`/admin…`, ticket 059-k, CA6) : pour toute autre personne que l'administrateur, la réponse est
  *    celle d'une adresse inconnue (`admin/admin-address.ts`), sans prolonger la session ni écrire de cookie : rien ne
  *    distingue ces adresses. L'accès lui-même reste décidé par `requireAdmin`, dans chaque page et chaque action.
@@ -104,7 +105,7 @@ function next(request: NextRequest, headers?: Headers) {
   const { pathname, search } = request.nextUrl;
   if (pathname !== "/pro" && !pathname.startsWith("/pro/")) return NextResponse.next();
   return NextResponse.next({
-    request: { headers: withProRequestPath(request.headers, { pathname, search }) },
+    request: { headers: withProRequestPath(request.headers, { pathname, search }, request.method) },
   });
 }
 

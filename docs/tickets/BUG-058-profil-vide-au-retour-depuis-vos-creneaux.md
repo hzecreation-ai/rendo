@@ -1,6 +1,6 @@
 # BUG-058 — Mise en route : au retour du navigateur depuis « Vos créneaux », « Votre profil » est vide, et ce qui est retapé est perdu sans message
 
-- **Statut** : revue + QA rouge, un point à corriger (page périmée sans JavaScript)
+- **Statut** : point rouge de la QA corrigé, à repasser en revue + QA
 - **Gravité** : majeure (une correction faite pendant la mise en route est perdue en silence, et l'étape « Vos créneaux » est sautée ; ce qui est déjà en base reste intact)
 - **Trouvé le** : 28/12/2026, par le développeur du BUG-057 ; reproduit par sa QA
 - **Tickets liés** : 009 (P2, CA6), 010 (P3), 040-a (preuve du numéro, CA5), BUG-057
@@ -77,6 +77,12 @@ Inchangé : lien `?depuis=creneaux` (il ouvre P2 même avec des créneaux), refu
 1. **PO, point 2 de l'avis** : un numéro **déjà prouvé** reste en lecture seule sur P2 (040-a, CA6 : le changer passe par les Réglages), comme par le lien « Retour ». L'avis peut se lire autrement ; la règle écrite est gardée. Un numéro seulement déclaré, ou dont le code n'a pas été saisi, se change sur P2 avec le parcours normal.
 2. **PO, point 6** : le message réemployé dit « Réessayez dans un instant ». Mise en route finie dans un autre onglet, réessayer ne suffit pas : il faut passer par les Réglages. Aucun message existant ne le dit mieux.
 3. **PO, lien de réservation** : corriger « Nadia Tasi » en « Nadia Tazi » ne change pas l'adresse publique, qui garde la faute (architecture, partie 5.5).
+
+### Avis PO sur les points à confirmer (2026-12-28) : acceptés
+1. **Numéro déjà prouvé** : d'accord, il reste en lecture seule sur P2 et se change dans les Réglages (040-a, CA6). Le point 2 de l'avis ne vise que le numéro déclaré, ou dont le code n'a pas été saisi.
+2. **Mise en route finie dans un autre onglet** : `proProfile.error.saveFailed` est accepté, sans texte nouveau. Limite connue : « Réessayez dans un instant » ne suffit pas, la correction se fait dans les Réglages.
+3. **Adresse publique inchangée après une correction du nom** : accepté, c'est la règle écrite (architecture, partie 5.5). Hors de ce bug.
+4. **Numéro déclaré pendant la suspension des codes, puis prouvé avant tout créneau** : d'accord, P3 et non l'agenda.
 
 ## Tests
 - **Avant** : `retour-mise-en-route`, téléphone Chromium, 14 essais : 12 rouges ; 2 verts (agenda une fois les créneaux enregistrés ; page rouverte avant la saisie du code), qui gardent un comportement déjà bon.
@@ -169,3 +175,12 @@ Huit mutations, chacune annulée. Tests ciblés (85) et `retour-mise-en-route` s
 
 ### Non vérifié
 - Appareil réel, page gardée par Safari au retour, suite e2e complète (CI).
+
+## Correction après la QA (28/12/2026)
+Sans JavaScript, l'envoi refusé d'une page périmée montre maintenant P2 avec le message et la saisie, au lieu d'une page blanche.
+
+- Le relais (`proxy.ts`) passe la méthode de la requête à la page, dans un en-tête interne qu'il écrase toujours (`server/pro-request-path.ts`). Affichée en réponse à un envoi (POST), P2 ne redirige plus (`requireProfileStep`). Une simple ouverture redirige comme avant.
+- La garde n'est pas affaiblie : session, compte supprimé et compte seulement client sont contrôlés avant, sur toutes les requêtes. Un numéro prouvé s'affiche en lecture seule, et tout nouvel envoi repasse par l'action, dont les refus sont inchangés.
+- Avec `?retour=` et un autre numéro prouvé ailleurs, la page se rafraîchit aussi et montre le numéro prouvé (avant, l'ancien champ restait).
+
+Tests : les deux essais rouges de la QA sont verts ; un essai e2e (B058-18) et deux essais d'intégration (B058-19) ajoutés. Site reconstruit, quatre navigateurs : `retour-mise-en-route` 84 réussis ; `votre-profil` et `preuve-du-numero` 172 réussis, 12 sautés. `pnpm check` : vert, 4 230 tests. Non rejoués : les autres écrans (CI).

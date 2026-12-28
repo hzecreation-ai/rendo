@@ -476,6 +476,27 @@ test("?retour=, numéro prouvé dans un autre onglet : message, saisie gardée, 
   expect(whatsAppMessagesTo(phone)).toEqual([]);
 });
 
+test("?retour=, autre numéro prouvé ailleurs, aucun créneau : message, puis numéro en lecture seule @pro-whatsapp-on", async ({
+  page,
+}) => {
+  const email = await signIn(page);
+  createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
+  await page.goto("/pro/clients");
+  await expect(page).toHaveURL(/\/pro\/profil\?retour=/);
+  const [proven, other] = [uniqueMobile(), uniqueMobile()];
+  await waitForHydratedField(nameField(page));
+  proveElsewhere(email, proven);
+  await fillProfile(page, { name: "Nadia Tazi", profession: "Coach", phone: other });
+  await pressContinue(page);
+  await expect(page.locator("main [role=alert]")).toHaveText(SAVE_FAILED);
+  await expect(nameField(page)).toHaveValue("Nadia Tazi");
+  await expect(phoneField(page)).toHaveCount(0);
+  await pressContinue(page);
+  await expect(page).toHaveURL(P3);
+  expect(stored(email)).toMatchObject({ name: "Nadia Tazi", proven });
+  expect(whatsAppMessagesTo(other)).toEqual([]);
+});
+
 test.describe("page périmée sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 

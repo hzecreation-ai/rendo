@@ -142,10 +142,10 @@ export async function saveProfileAction(
   }
 
   // Numéro et adresse déjà prouvés : P2 ne les change jamais (040-a, CA6). Page périmée qui en propose un autre :
-  // refusée, et rafraîchie pour montrer le numéro prouvé, sauf si `?retour=` l'emmènerait ailleurs sans le message.
+  // refusée, et rafraîchie pour montrer le numéro prouvé.
   if (account.hasProvenPhone) {
     if (hasUnsavedIdentifier(sent, account, user.email)) {
-      if (!returnPath) revalidatePath(PRO_PROFILE_PATH);
+      revalidatePath(PRO_PROFILE_PATH);
       return refusedProfileState(sent, account);
     }
     // Second temps envoyé deux fois : le nom et le métier sont déjà enregistrés, il n'y a rien d'autre à faire.

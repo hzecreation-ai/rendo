@@ -2722,7 +2722,9 @@ Commandes : `pnpm test:e2e retour-mise-en-route` ; `pnpm --filter @rdv/web test 
 | B058-14 | compte ouvert par WhatsApp, autre adresse prouvée pendant la saisie du code | message, saisie gardée, adresse prouvée inchangée | idem (QA) |
 | B058-15 | `?retour=`, numéro prouvé dans un autre onglet, nom changé | message, saisie gardée, rien d'écrit, aucun code | idem (QA) |
 | B058-16 | sans JavaScript, autre numéro prouvé ailleurs | message, saisie gardée, rien d'écrit | idem (QA) |
-| B058-17 | sans JavaScript, page périmée : mise en route finie ailleurs ; `?retour=` et numéro prouvé ailleurs | message, saisie gardée, rien d'écrit (**rouge le 28/12/2026**, voir la fiche) | idem (QA) |
+| B058-17 | sans JavaScript, page périmée : mise en route finie ailleurs ; `?retour=` et numéro prouvé ailleurs | message, saisie gardée, rien d'écrit | idem (QA) |
+| B058-18 | `?retour=`, autre numéro prouvé ailleurs, aucun créneau | message, puis numéro en lecture seule ; « Continuer » enregistre le nom, P3 | idem |
+| B058-19 | page de P2 en réponse à un envoi ; simple ouverture, en-tête interne envoyé par le navigateur | aucune redirection ; redirigée comme avant | `actions.int.test.ts` |
 
 Non couvert : essai sur appareil ; page gardée telle quelle par Safari au retour.
 

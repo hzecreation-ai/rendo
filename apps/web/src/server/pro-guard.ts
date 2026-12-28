@@ -13,7 +13,7 @@ import { PRO_RETURN_PARAM, safeProReturnPath } from "../auth/pro-return-path";
 import { type SessionUser, getSessionUser, requireSessionUser } from "../auth/server";
 import { isProWhatsAppLoginVisible } from "./feature-flags";
 import { readPhoneProofSettings } from "./pro-phone-proof";
-import { proRequestPathOf } from "./pro-request-path";
+import { isFormResponse, proRequestPathOf } from "./pro-request-path";
 import { getProAccount } from "./request-professional";
 
 /**
@@ -113,12 +113,17 @@ export async function readProfileStep(isFromSlotsLink: boolean): Promise<Profile
 /**
  * Page de P2 (ticket 009, CA6 ; BUG-058). Profil complet : la page demandée au départ (`?retour=`), sinon l'agenda
  * si la mise en route est finie. Tant qu'elle ne l'est pas, P2 s'ouvre avec le profil enregistré, à corriger.
+ *
+ * Page affichée en réponse à un envoi : jamais ces redirections. L'action a déjà décidé, et sa réponse (message, saisie
+ * gardée) serait perdue ; sans JavaScript, le navigateur rejouerait même l'envoi sur l'écran suivant. La page ne fait
+ * qu'afficher : tout nouvel envoi repasse par l'action.
  */
 export async function requireProfileStep(query: {
   isFromSlotsLink: boolean;
   returnPath: unknown;
 }): Promise<ProfileStepContext> {
   const step = await readProfileStep(query.isFromSlotsLink);
+  if (isFormResponse(await headers())) return step;
   const returnPath = safeProReturnPath(query.returnPath);
   if (step.isProfileComplete && !query.isFromSlotsLink && returnPath) redirect(returnPath);
   if (step.isClosed) redirect(PRO_HOME_PATH);
