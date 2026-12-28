@@ -109,6 +109,13 @@ describe("adresses où passe le relais (`config.matcher`)", () => {
     ["/admin", true],
     ["/admin/verification", true],
     ["/administration", false],
+    // Ticket 059-p : page de présentation et sa variante ; pas la page des conditions.
+    ["/", true],
+    ["/ar", true],
+    ["/conditions/presentation", true],
+    ["/ar/conditions/presentation", true],
+    ["/conditions", false],
+    ["/ar/conditions", false],
     ["/connexion-faux", false],
     ["/demo-salma", false],
     ["/api/visio/entree", false],
@@ -198,5 +205,55 @@ describe("relais : administration cachée (ticket 059-k, CA6)", () => {
     expect(journal).toHaveBeenCalledOnce();
     expect(JSON.stringify(journal.mock.calls)).not.toContain("chef@");
     journal.mockRestore();
+  });
+});
+
+describe("relais : lien vers les conditions au pied de la page de présentation (ticket 059-p, CA4)", () => {
+  const SETTINGS = {
+    SUBSCRIPTION_STARTS_ON: "2099-01-01",
+    SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES: "100",
+    SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES: "200",
+    SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES: "300",
+    SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES: "400",
+    SUBSCRIPTION_INSTRUCTIONS_FR: "[consignes]",
+    SUBSCRIPTION_INSTRUCTIONS_AR: "[consignes]",
+  };
+  const servedPath = (response: Response) => {
+    const url = response.headers.get("x-middleware-rewrite");
+    return url === null ? null : new URL(url).pathname;
+  };
+  const PAGES = [
+    ["/", "/conditions/presentation"],
+    ["/ar", "/ar/conditions/presentation"],
+  ] as const;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const [name, value] of Object.entries(SETTINGS)) vi.stubEnv(name, value);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each(PAGES)(
+    "%s, réglages complets et date à venir : la variante avec le lien, sans base",
+    async (path, variant) => {
+      expect(servedPath(await proxy(request(path, { cookie: "rdv.session_token=abc" })))).toBe(variant);
+      expect(db.getSession).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(PAGES)("%s, un seul réglage absent : la page d'origine", async (path) => {
+    vi.stubEnv("SUBSCRIPTION_INSTRUCTIONS_AR", "");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(servedPath(await proxy(request(path)))).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it.each(PAGES)("%s : la variante demandée directement renvoie à la page", async (path, variant) => {
+    const response = await proxy(request(variant));
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe(path);
   });
 });

@@ -5,6 +5,7 @@ import {
   getCalendarDay,
   zonedWallTimeToInstant,
 } from "../slots/zoned-time";
+import { DUE_SOON_DAYS } from "./subscription-display";
 import { SUBSCRIPTION_TIME_ZONE, type SubscriptionStatus } from "./subscription-status";
 
 /**
@@ -22,8 +23,13 @@ export const DATED_SUBSCRIPTION_NOTICE_KINDS = [
 ] as const;
 export type DatedSubscriptionNoticeKind = (typeof DATED_SUBSCRIPTION_NOTICE_KINDS)[number];
 
-/** Première relance : à tant de jours de l'échéance, ou moins. */
-const FIRST_REMINDER_DAYS = 7;
+/** E-mails d'abonnement qui portent les consignes de paiement ; leur `eventKey` est l'échéance. */
+export const PAYMENT_INSTRUCTIONS_NOTICE_KINDS = [
+  "REMINDER_7",
+  "REMINDER_1",
+  "GRACE",
+  "SUSPENDED_UNPAID",
+] as const satisfies readonly DatedSubscriptionNoticeKind[];
 
 /** Heure du premier envoi de la journée, au Maroc (besoin US-P4, CA1). */
 export const SUBSCRIPTION_NOTICE_START_HOUR = 9;
@@ -71,7 +77,9 @@ export interface DueSubscriptionNotice {
 }
 
 const today = (now: Date): CalendarDay => getCalendarDay(now, SUBSCRIPTION_TIME_ZONE);
-const toEventKey = (day: CalendarDay): string => new Date(day).toISOString().slice(0, 10);
+
+/** Clé d'un e-mail lié à un jour, « AAAA-MM-JJ ». */
+export const toSubscriptionEventKey = (day: CalendarDay): string => new Date(day).toISOString().slice(0, 10);
 
 /** Vrai à partir de 9 h, heure du Maroc, jusqu'à la fin de la journée. */
 export function isSubscriptionNoticeTime(now: Date): boolean {
@@ -97,7 +105,7 @@ export function mayDatedNoticeFollow(
   return (
     (state === "TRIAL" || state === "ACTIVE") &&
     dueOn !== null &&
-    dueOn - today(now) <= FIRST_REMINDER_DAYS * DAY_MS
+    dueOn - today(now) <= DUE_SOON_DAYS * DAY_MS
   );
 }
 
@@ -107,16 +115,18 @@ function getNoticeOfTheDay(
   now: Date,
 ): DueSubscriptionNotice | null {
   if (dueOn === null) return null;
-  const eventKey = toEventKey(dueOn);
+  const eventKey = toSubscriptionEventKey(dueOn);
   if (state === "GRACE" || state === "SUSPENDED_UNPAID") return { kind: state, eventKey };
   if (state !== "TRIAL" && state !== "ACTIVE") return null;
 
   const daysLeft = (dueOn - today(now)) / DAY_MS;
   if (daysLeft <= 1) return { kind: "REMINDER_1", eventKey };
-  if (daysLeft <= FIRST_REMINDER_DAYS) return { kind: "REMINDER_7", eventKey };
+  if (daysLeft <= DUE_SOON_DAYS) return { kind: "REMINDER_7", eventKey };
   // « Vous avez 30 jours gratuits » : vrai pendant l'essai seulement, et pour un compte plus ancien que l'ouverture.
   const isOlderThanOpening = getCalendarDay(profileCreatedAt, SUBSCRIPTION_TIME_ZONE) < startsOn;
-  return state === "TRIAL" && isOlderThanOpening ? { kind: "OPENED", eventKey: toEventKey(startsOn) } : null;
+  return state === "TRIAL" && isOlderThanOpening
+    ? { kind: "OPENED", eventKey: toSubscriptionEventKey(startsOn) }
+    : null;
 }
 
 /**

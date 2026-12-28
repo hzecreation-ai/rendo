@@ -76,8 +76,8 @@ function paidUntil(locale: Locale): string {
   return `${locale === "fr" && day === 1 ? "1er" : day} ${MONTHS[locale][month]} ${year}`;
 }
 
-/** Aucun prix nulle part (décision 58) : ni montant des réglages des tests, ni devise. */
-const PRICE = /\d\s*(DH|MAD|درهم)|dirham/i;
+/** Aucun prix nulle part (décision 58) : ni montant des réglages des tests, ni devise. Bornes : un identifiant de Next.js n'est pas un prix. */
+const PRICE = /(?<![\w-])\d[\d\s.,]*(DH|MAD|درهم)(?![\w-])|dirham/i;
 
 async function expectNoProblem(page: Page) {
   expect(await blockingAxeViolations(page)).toEqual([]);
@@ -217,10 +217,19 @@ test.describe("« Confidentialité », abonnement réglé", () => {
     );
   }
 
-  test("page de présentation : rien sur l'abonnement (CA6)", allOn("chromium-desktop"), async ({ page }) => {
-    for (const path of ["/", "/ar"]) {
-      await page.goto(path);
-      await expect(page.locator("body")).not.toContainText(/abonnement|اشتراك/i);
-    }
-  });
+  // Depuis le ticket 059-p (CA4), son pied porte le lien vers les conditions : `conditions-abonnement.spec.ts`.
+  test(
+    "page de présentation : rien sur l'abonnement hors de son pied (CA6)",
+    allOn("chromium-desktop"),
+    async ({ page }) => {
+      for (const path of ["/", "/ar"]) {
+        await page.goto(path);
+        await expect(page.locator("header, main")).toHaveCount(2);
+        for (const part of await page.locator("header, main").all()) {
+          await expect(part).not.toContainText(/abonnement|اشتراك/i);
+        }
+        await expect(page.locator("footer").getByText(/abonnement|اشتراك/i)).toHaveCount(1);
+      }
+    },
+  );
 });

@@ -7,6 +7,7 @@ import {
   type SubscriptionNoticeKey,
   countSubscriptionNoticesSince,
   findSubscriptionNoticeRecipientForJob,
+  hasSentPaymentInstructions,
   listSubscriptionFactsForJob,
   listSubscriptionNoticesForJob,
   markSubscriptionNotice,
@@ -188,6 +189,37 @@ describe("résultat", () => {
     expect(await read(slow.noticeId)).toMatchObject({ status: "PLANNED", attempts: 2 });
     await markSubscriptionNotice(db, slow, "SENT", after(22));
     expect(await read(slow.noticeId)).toMatchObject({ status: "SENT", sentAt: after(22) });
+  });
+});
+
+describe("consignes de paiement parties (ticket 059-j, CA3)", () => {
+  const DUE_ON = Date.UTC(2027, 1, 4);
+
+  async function send(kind: SubscriptionNoticeKey["kind"], eventKey: string, status?: "SENT" | "FAILED") {
+    const { id } = await createTestProfessional(db);
+    const reservation = await reserve({ professionalId: id, kind, eventKey });
+    if (status) await markSubscriptionNotice(db, reservation, status, NOW);
+    return id;
+  }
+
+  it.each(["REMINDER_7", "REMINDER_1", "GRACE", "SUSPENDED_UNPAID"] as const)(
+    "%s parti pour cette échéance : oui, pour lui seul",
+    async (kind) => {
+      const id = await send(kind, "2027-02-04", "SENT");
+      expect(await hasSentPaymentInstructions(db, id, DUE_ON)).toBe(true);
+      expect(await hasSentPaymentInstructions(db, professionalId, DUE_ON)).toBe(false);
+    },
+  );
+
+  it.each([
+    ["raté", "REMINDER_7", "2027-02-04", "FAILED"],
+    ["réservé, pas encore marqué", "REMINDER_7", "2027-02-04", undefined],
+    ["parti pour une autre échéance", "REMINDER_7", "2027-03-04", "SENT"],
+    ["ouverture, sans consignes", "OPENED", "2027-02-04", "SENT"],
+    ["suspension à la main", "SUSPENDED_MANUALLY", "2027-02-04", "SENT"],
+    ["paiement reçu", "PAYMENT_RECEIVED", "2027-02-04", "SENT"],
+  ] as const)("%s : non", async (_label, kind, eventKey, status) => {
+    expect(await hasSentPaymentInstructions(db, await send(kind, eventKey, status), DUE_ON)).toBe(false);
   });
 });
 

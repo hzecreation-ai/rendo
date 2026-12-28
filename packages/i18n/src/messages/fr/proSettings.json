@@ -18,6 +18,9 @@
   "theme": {
     "label": "Thème"
   },
+  "subscription": {
+    "label": "Votre abonnement"
+  },
   "language": {
     "hint": "Elle sert aussi au message proposé quand vous partagez votre lien.",
     "switchLabel": "(passer en arabe)",

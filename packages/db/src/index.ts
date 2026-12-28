@@ -104,6 +104,7 @@ export {
   // Ticket 059-h : lectures de la tâche planifiée.
   countSubscriptionNoticesSince,
   findSubscriptionNoticeRecipientForJob,
+  hasSentPaymentInstructions,
   listSubscriptionFactsForJob,
   listSubscriptionNoticesForJob,
   markSubscriptionNotice,

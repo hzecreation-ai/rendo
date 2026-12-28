@@ -14,6 +14,7 @@ import {
 } from "../components/ui/icons";
 import { ProductLogo } from "../components/product-logo";
 import { LANDING_PATHS, PRIVACY_PATHS } from "../seo/site";
+import { termsPathOf } from "../terms/terms-links";
 import { linkInLocale } from "./site-links";
 
 type LandingTranslator = Awaited<ReturnType<typeof getTranslations<"landing">>>;
@@ -37,8 +38,16 @@ const TEXT_LINK_CLASSES =
  * Une seule action principale, « Créer votre compte » (en haut et en bas : la même action) → P1, qui envoie un
  * professionnel déjà connecté dans son espace. Les liens vers le reste du site passent par `/langue` avec la
  * langue de la page ; le lien de langue mène directement à l'autre adresse (`/` ↔ `/ar`).
+ *
+ * `hasTermsLink` : variante avec le lien « Conditions de l'abonnement » au pied (ticket 059-p, `landing-variant.ts`).
  */
-export async function LandingPage({ locale }: { locale: AppLocale }) {
+export async function LandingPage({
+  locale,
+  hasTermsLink = false,
+}: {
+  locale: AppLocale;
+  hasTermsLink?: boolean;
+}) {
   const t = await getTranslations({ locale, namespace: "landing" });
   const tCommon = await getTranslations({ locale, namespace: "common" });
   const productName = (await getTranslations({ locale, namespace: "product" }))("name");
@@ -226,6 +235,14 @@ export async function LandingPage({ locale }: { locale: AppLocale }) {
           >
             {tCommon("privacy")}
           </a>
+          {hasTermsLink ? (
+            <a
+              href={termsPathOf(locale)}
+              className="inline-flex min-h-12 items-center px-1 text-text-muted underline underline-offset-[3px]"
+            >
+              {tCommon("terms")}
+            </a>
+          ) : null}
           <a
             href={loginHref}
             className="inline-flex min-h-12 items-center px-1 text-text-muted underline underline-offset-[3px]"

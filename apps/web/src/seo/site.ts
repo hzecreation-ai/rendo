@@ -96,18 +96,21 @@ export function buildRobotsTxt(env: SiteEnv): string {
   ].join("\n");
 }
 
-/** Pages du plan du site : chacune a une adresse par langue, liées entre elles (`hreflang`). */
+/** Pages du plan du site, toujours en ligne : chacune a une adresse par langue, liées entre elles (`hreflang`). */
 const SITEMAP_PAGES: readonly Record<AppLocale, string>[] = [LANDING_PATHS, PRIVACY_PATHS];
 
 /**
  * Contenu de `/sitemap.xml` en production : la page de présentation (ticket 033) et la page « Confidentialité »
  * (ticket 037), chacune dans ses deux langues avec ses équivalents (`hreflang`, `x-default` = français). `null`
- * hors production.
+ * hors production. `extraPages` : pages en ligne seulement selon un réglage (conditions de l'abonnement, ticket 059-p).
  */
-export function buildSitemapXml(env: SiteEnv): string | null {
+export function buildSitemapXml(
+  env: SiteEnv,
+  extraPages: readonly Readonly<Record<AppLocale, string>>[] = [],
+): string | null {
   if (!isSearchIndexingEnabled(env)) return null;
   const origin = siteOrigin(env);
-  const urls = SITEMAP_PAGES.flatMap((paths) => {
+  const urls = [...SITEMAP_PAGES, ...extraPages].flatMap((paths) => {
     const alternates = [
       ...Object.entries(paths).map(
         ([locale, path]) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${origin}${path}"/>`,

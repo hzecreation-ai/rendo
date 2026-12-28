@@ -77,8 +77,12 @@ export * from "./webhooks/processed-webhook";
 // Ticket 059-a : règle de l'abonnement (échéance, état, réservations ouvertes, aperçus, contrôles des saisies) ; ticket 059-q :
 // formules sans et avec visio.
 export * from "./subscription/subscription-status";
+// Ce que les écrans montrent de l'abonnement (ticket 059-j).
+export * from "./subscription/subscription-display";
 export * from "./subscription/subscription-entry";
 // Ticket 059-c : réglages d'ouverture de l'abonnement, lus par le site et par la tâche planifiée.
 export * from "./subscription/subscription-settings";
 // Ticket 059-h : e-mail d'abonnement du jour, heure d'envoi, plafond et délai entre deux essais.
 export * from "./subscription/subscription-notice";
+// Ticket 059-p : adresse de la page « Conditions de l'abonnement ».
+export * from "./subscription/subscription-terms";

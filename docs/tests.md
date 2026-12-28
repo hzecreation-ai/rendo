@@ -2537,7 +2537,7 @@ Commandes : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-conne
 | 059O-06 | sept réglages complets, date d'ouverture à venir | mêmes lignes que le jour de l'ouverture | `privacy-recipients.test.ts`, `subscription-settings.test.ts` |
 | 059O-07 | un réglage absent ou illisible | page inchangée | idem |
 | 059O-08 | réglages absents, même avec un paiement noté | P1, P11 et « Confidentialité » inchangées | `pro-connexion`, `supprimer-son-compte`, `confidentialite` |
-| 059O-09 | page de présentation, abonnement ouvert | rien sur l'abonnement | `abonnement-pages-existantes.spec.ts` |
+| 059O-09 | page de présentation, abonnement ouvert | rien sur l'abonnement, sauf le lien du pied (059-p) | `abonnement-pages-existantes.spec.ts` |
 | 059O-10 | 320 px, police à 200 %, axe | rien de coupé, aucun défaut bloquant | idem |
 
 Vérifié à la main (28/12/2026) : HTML des pages comparé avant et après le ticket, et deux constructions du site (fiche 059-o) ; par la QA, le même jour : comparaison avec `develop`, étape du code WhatsApp sans mention, onze cas du temps payé sur P11, barre de côté au défilement. Non couvert : essai sur appareil, lecteur d'écran.
@@ -2653,6 +2653,53 @@ Commandes : `pnpm --filter @rdv/domain test src/subscription` ; `pnpm --filter @
 | 059M-24 | aperçu, paiement et annulation envoyés directement : sans session, autre compte, code absent ou trop ancien | réponse d'une adresse inconnue, ou nouveau code demandé ; rien d'écrit | `administration-actions-directes.spec.ts` |
 
 Non couvert : essai sur appareil et lecteur d'écran ; vraie application d'authentification et vrai envoi d'e-mail ; écrans sans JavaScript.
+
+### 7.101 « Votre abonnement », bandeau de l'agenda et « Votre lien » (ticket 059-j) — besoins US-P2, US-P3, US-P5 ; maquette `p12-votre-abonnement.md`
+Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/db test subscription-notices`, `pnpm --filter @rdv/web test pro-subscription subscription-view subscription-cards`, `pnpm test:e2e votre-abonnement`. Abonnement ouvert sur le cinquième serveur, fermé sur le premier. La visio (059J-10) demande le serveur LiveKit local.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059J-01 | cinq états, avec ou sans paiement annulé, avant ou après l'ouverture | phrases et ordre de l'avis du PO ; suspendu à la main : ni date, ni « Comment payer » | `subscription-view.test.ts`, `votre-abonnement.spec.ts` |
+| 059J-02 | formule : essai, payé pendant l'essai, sans visio, retour de la visio payé, grâce | prochain changement seulement ; « Pour ajouter la visio » seulement sans visio et sans retour payé | idem |
+| 059J-03 | échéance − 8, − 7, échéance, lendemain, fin de la grâce, lendemain, à la minute près | consignes annoncées avant − 7 ; bandeau de − 7 à l'échéance, puis grâce, puis arrêt | `subscription-display.test.ts`, `subscription-view.test.ts` |
+| 059J-04 | e-mail des consignes parti, raté, en cours, pour une autre échéance, d'une autre sorte, d'un autre compte | « Les consignes sont dans l'e-mail… » dans le premier cas seulement | `subscription-notices.int.test.ts`, `pro-subscription.int.test.ts` |
+| 059J-05 | bandeau en Jour, Semaine et Mois | même texte, lien de 48 px, ni alerte ni fermeture, rien de caché | `votre-abonnement.spec.ts` |
+| 059J-06 | HTML et données de navigation de P12, de l'agenda, des Réglages et de « Votre lien », scripts de P12 | ni prix, ni consignes, ni motif | idem |
+| 059J-07 | un compte suspendu, un autre en essai, un visiteur | chacun ne voit que le sien ; le visiteur va à la connexion | idem |
+| 059J-08 | « Votre lien » : ouvert, impayé, sans visio avec puis sans plage sur place, suspendu à la main | message seulement quand aucun client ne peut réserver | idem, `subscription-display.test.ts` |
+| 059J-09 | abonnement pas ouvert, puis suspendu à la main, puis réactivé | rien et 404 ; page, ligne et bandeau sans date ; de nouveau rien | `votre-abonnement.spec.ts` |
+| 059J-10 | compte suspendu : agenda, visio, annulation, clients, « Votre compte », suppression du compte | tout fonctionne | idem |
+| 059J-11 | abonnement illisible, puis rétabli ; hors ligne | erreur et « Réessayer » sur P12 ; agenda, « Votre lien » et Réglages s'affichent | idem, `pro-subscription.int.test.ts` |
+| 059J-12 | trois thèmes, fr et ar, 320 px, 200 %, adresse e-mail très longue, clavier, axe | rien de coupé ni superposé, point du bon côté | `votre-abonnement.spec.ts` |
+| 059J-13 | adresse de contact absente, ou très longue | seules les phrases qui la citent disparaissent ; adresse entière, en texte, de gauche à droite | `subscription-cards.test.tsx` |
+| 059J-14 | avec visio ; sans visio puis avec ; grâce après un mois payé, avec et sans visio ; consignes parties en grâce et suspendu | phrases et dates exactes ; captures avec `CAPTURES_DIR` | `votre-abonnement.spec.ts` |
+| 059J-15 | « Votre lien » sans plage : impayé, suspendu à la main, essai, grâce, sans visio, avec visio | un seul avertissement : arrêt d'abord, sinon « Vous n'avez pas encore indiqué vos créneaux » et son lien | idem |
+| 059J-16 | agenda vide en Jour, Semaine et Mois : essai, échéance proche, grâce, les deux suspensions, visio seule sans visio dans la formule, sans plage | invitation et bouton plein, sauf si aucun client ne peut réserver : phrase seule, bouton secondaire ; carte sans créneaux inchangée | idem |
+| 059J-17 | agenda vide sur téléphone, avec un bandeau | un seul espace sous le bandeau | idem |
+
+Non couvert : bandeau d'un agenda resté ouvert au passage de minuit (il change au prochain chargement) ; lecteur d'écran et appareil réel.
+
+### 7.106 Page « Conditions de l'abonnement » (ticket 059-p) — besoins 10.9 ; décisions 58, 60, 61 ; maquette `conditions-abonnement.md`
+Commandes : `pnpm --filter @rdv/i18n test subscription-emails`, `pnpm --filter @rdv/web test terms proxy site.test`, `pnpm --filter @rdv/jobs test subscription`, `pnpm test:e2e conditions-abonnement`. Abonnement réglé sur les quatrième et cinquième serveurs, pas réglé sur le premier.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059P-01 | textes fr et ar | mot pour mot l'avis du PO, aucun de plus que la date ; ni prix ni adresse | `terms-texts.test.ts` |
+| 059P-02 | réglages complets (date passée ou à venir) ; un des sept absent ; date illisible | publiée ; pas publiée | `terms-links.test.ts` |
+| 059P-03 | page réglée, fr et ar, quatre navigateurs | langue, sens, parties, vendeur et contact des réglages, contact sans lien, aucun bouton, axe | `conditions-abonnement.spec.ts` |
+| 059P-04 | 320 px à 200 %, police large, lien d'évitement au clavier | rien de coupé | idem |
+| 059P-05 | `?depuis=abonnement`, autre valeur, adresse étrangère | retour fixe, gardé par la langue ; sinon le logo | idem, `terms-links.test.ts` |
+| 059P-06 | abonnement pas réglé | 404 dans la langue de l'adresse, titre « introuvable », aucun lien nulle part | `conditions-abonnement.spec.ts` |
+| 059P-07 | pied de la page de présentation, réglé ou non ; variante demandée directement | lien après « Confidentialité », page servie d'avance ; renvoi à la page | idem, `proxy.test.ts` |
+| 059P-08 | bas de « Votre abonnement » : essai, impayé, illisible ; suspendu à la main avant l'ouverture | lien sous les cartes, aller et retour ; aucun lien dans le dernier cas | `conditions-abonnement.spec.ts`, `votre-abonnement.spec.ts` |
+| 059P-09 | e-mails : ouvert, relances, grâce, impayé ; suspendu à la main, paiement reçu | lien de la langue avant la dernière ligne ; aucun | `subscription-emails.test.ts`, `send-subscription-notices.int.test.ts` |
+| 059P-10 | `SITE_URL` absente, illisible, autre protocole | échec visible, réglage nommé sans sa valeur, rien de noté | `send-subscription-notices.int.test.ts` |
+| 059P-11 | `/suppression-compte`, réglé ou non (CA6) | ligne des paiements entre l'effacement et les copies ; sinon absente | `conditions-abonnement.spec.ts` |
+| 059P-12 | lien réservé « conditions » ; plan du site | refusé à un professionnel ; pages listées en production si réglé, jamais la variante | `slug.test.ts`, `reserved-slugs.test.ts`, `site.test.ts`, `sitemap.xml/route.test.ts` (QA) |
+| 059P-13 | nom du vendeur ou contact absent ou illisible, puis les deux, fr et ar | sa ligne omise ; partie entière omise, titre compris | `terms-page.test.tsx` (QA) |
+| 059P-14 | page de présentation, abonnement réglé : balises de l'aperçu du lien | image d'aperçu gardée, comme sans l'abonnement | `conditions-abonnement.spec.ts` (QA) |
+
+Non couvert : vraie messagerie ; lecteur d'écran et appareil réel ; règle de Google Play (059-z) ; bases de recette et de production.
 
 ### 7.109 Retour vers « Votre profil » pendant la mise en route (BUG-058) — ticket 009 (CA6)
 Commandes : `pnpm test:e2e retour-mise-en-route` ; `pnpm --filter @rdv/web test pro-profile profil/actions`. Quatre navigateurs ; preuve du numéro éteinte, allumée, codes suspendus.

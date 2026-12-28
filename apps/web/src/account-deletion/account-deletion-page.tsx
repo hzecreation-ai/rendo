@@ -8,6 +8,7 @@ import { linkInLocale } from "../landing/site-links";
 import { privacyPathOf } from "../privacy/privacy-links";
 import { readContactEmail } from "../server/contact-email";
 import { areRemindersVisible, isClientAccountVisible } from "../server/feature-flags";
+import { areTermsPublished } from "../terms/terms-links";
 import { ACCOUNT_DELETION_PATHS, LANDING_PATHS, isSearchIndexingEnabled, siteOrigin } from "../seo/site";
 
 /** Repère remplacé par l'adresse de contact dans `accountDeletion.noAccess.body` (rendue en lien). */
@@ -122,6 +123,8 @@ export async function AccountDeletionPage({ locale }: { locale: AppLocale }) {
             <li>{t("after.cancel")}</li>
             {areRemindersVisible() ? <li data-after-message="">{t("after.message")}</li> : null}
             <li>{t("after.erase")}</li>
+            {/* Paiements gardés sans le nom (ticket 059-p, CA6), dès que l'abonnement est réglé. */}
+            {areTermsPublished() ? <li data-after-payments="">{t("after.payments")}</li> : null}
             <li>{t("after.backups", { duration: tCommon("hostBackupDuration") })}</li>
           </ul>
         </Block>
