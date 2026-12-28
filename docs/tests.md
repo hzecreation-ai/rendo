@@ -2521,6 +2521,29 @@ Commande : `pnpm --filter @rdv/web test whatsapp-code.int attach-proven-email.in
 
 Vérifié à la main sur un serveur construit et neuf (28/12/2026), avec et sans le correctif. Non couvert : ce démarrage en e2e, car l'ordre des demandes n'y est pas fixé.
 
+### 7.99 Connexion, suppression du compte et « Confidentialité » avec l'abonnement (ticket 059-o) — besoins US-P1, 10.8, 10.9 ; maquette `p12-votre-abonnement.md`
+Commandes : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-connexion supprimer-son-compte` ; `pnpm --filter @rdv/web test privacy delete-account-flow subscription-date`.
+
+**Serveurs** : premier sans réglages ; quatrième avec l'abonnement ouvert et sans compte client ; cinquième avec les deux.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059O-01 | P1, abonnement ouvert, e-mail et WhatsApp, `fr` et `ar` | mention sous l'introduction ; ni prix, ni lien ; un seul champ | `abonnement-pages-existantes.spec.ts` |
+| 059O-02 | première inscription, abonnement ouvert | mêmes étapes ; pas de mention à l'étape du code | idem |
+| 059O-03 | P11, abonnement actif, `fr` et `ar` | échéance en toutes lettres, dernière ligne avant « définitive » | idem |
+| 059O-04 | P11 : essai, impayé, en grâce ; suspendu à la main sans paiement, paiement annulé, lendemain de l'échéance ou abonnement pas ouvert | aucune ligne | idem ; `delete-account-flow.test.ts` |
+| 059O-11 | P11 : suspendu à la main avec du temps payé, jour de l'échéance compris ; essai déjà payé | échéance annoncée | idem |
+| 059O-05 | « Confidentialité », compte client allumé ou éteint | textes exacts, à leur place ; date changée ; Resend ; usage du numéro | `abonnement-pages-existantes.spec.ts` |
+| 059O-06 | sept réglages complets, date d'ouverture à venir | mêmes lignes que le jour de l'ouverture | `privacy-recipients.test.ts`, `subscription-settings.test.ts` |
+| 059O-07 | un réglage absent ou illisible | page inchangée | idem |
+| 059O-08 | réglages absents, même avec un paiement noté | P1, P11 et « Confidentialité » inchangées | `pro-connexion`, `supprimer-son-compte`, `confidentialite` |
+| 059O-09 | page de présentation, abonnement ouvert | rien sur l'abonnement | `abonnement-pages-existantes.spec.ts` |
+| 059O-10 | 320 px, police à 200 %, axe | rien de coupé, aucun défaut bloquant | idem |
+
+Vérifié à la main (28/12/2026) : HTML des pages comparé avant et après le ticket, et deux constructions du site (fiche 059-o) ; par la QA, le même jour : comparaison avec `develop`, étape du code WhatsApp sans mention, onze cas du temps payé sur P11, barre de côté au défilement. Non couvert : essai sur appareil, lecteur d'écran.
+
+**BUG-056** (ouvert, antérieur au ticket) : dans « Votre compte », un texte tapé avant la fin du chargement des scripts est remplacé par l'ancien. Test « BUG-056 » de `votre-compte.spec.ts` en `test.fixme` ; T9-13 ne couvre qu'un nom vide au départ.
+
 ### 7.100 Administration : fiche d'un professionnel et journal (ticket 059-l) — besoins US-A3, US-A10, US-P4 (CA7)
 Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes (`helpers/admin-history.ts`).
 
