@@ -22,6 +22,9 @@ export const DATED_SUBSCRIPTION_NOTICE_KINDS = [
 ] as const;
 export type DatedSubscriptionNoticeKind = (typeof DATED_SUBSCRIPTION_NOTICE_KINDS)[number];
 
+/** Première relance : à tant de jours de l'échéance, ou moins. */
+const FIRST_REMINDER_DAYS = 7;
+
 /** Heure du premier envoi de la journée, au Maroc (besoin US-P4, CA1). */
 export const SUBSCRIPTION_NOTICE_START_HOUR = 9;
 
@@ -82,6 +85,22 @@ export function getSubscriptionDayStart(now: Date): Date {
   return zonedWallTimeToInstant(today(now), 0, SUBSCRIPTION_TIME_ZONE);
 }
 
+/**
+ * Un e-mail sur la situation peut partir bientôt (ticket 059-m, CA18) : grâce, suspendu pour impayé, ou à 7 jours ou
+ * moins de l'échéance. Ne regarde pas ceux déjà partis. Jamais pour un compte suspendu à la main ou en suppression.
+ */
+export function mayDatedNoticeFollow(
+  { state, dueOn }: Pick<SubscriptionStatus, "state" | "dueOn">,
+  now: Date,
+): boolean {
+  if (state === "GRACE" || state === "SUSPENDED_UNPAID") return true;
+  return (
+    (state === "TRIAL" || state === "ACTIVE") &&
+    dueOn !== null &&
+    dueOn - today(now) <= FIRST_REMINDER_DAYS * DAY_MS
+  );
+}
+
 /** E-mail de la situation du jour, déjà parti ou non. */
 function getNoticeOfTheDay(
   { status: { state, dueOn }, startsOn, profileCreatedAt }: SubscriptionNoticeFacts,
@@ -94,7 +113,7 @@ function getNoticeOfTheDay(
 
   const daysLeft = (dueOn - today(now)) / DAY_MS;
   if (daysLeft <= 1) return { kind: "REMINDER_1", eventKey };
-  if (daysLeft <= 7) return { kind: "REMINDER_7", eventKey };
+  if (daysLeft <= FIRST_REMINDER_DAYS) return { kind: "REMINDER_7", eventKey };
   // « Vous avez 30 jours gratuits » : vrai pendant l'essai seulement, et pour un compte plus ancien que l'ouverture.
   const isOlderThanOpening = getCalendarDay(profileCreatedAt, SUBSCRIPTION_TIME_ZONE) < startsOn;
   return state === "TRIAL" && isOlderThanOpening ? { kind: "OPENED", eventKey: toEventKey(startsOn) } : null;

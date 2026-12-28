@@ -56,6 +56,7 @@ function record(overrides: Partial<AdminProfessionalRecord> = {}): AdminProfessi
     id: "id-1",
     displayName: "Nadia Tazi",
     email: "nadia@example.com",
+    isEmailProven: true,
     phone: { e164: "+212612345678", isProven: true },
     status: {
       state: "ACTIVE",

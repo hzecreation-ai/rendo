@@ -287,6 +287,39 @@ export function getPlanSummary(status: SubscriptionPlanFacts): SubscriptionPlanS
   };
 }
 
+/** Ce que l'e-mail « paiement reçu » dit de la formule payée (textes : `buildSubscriptionPaidEmail` de `@rdv/i18n`). */
+export type PaidPlanLine =
+  | { kind: "VIDEO" }
+  | { kind: "VIDEO_LATER"; /** Premier jour où la visio est ouverte. */ videoStartsOn: CalendarDay }
+  | { kind: "BASIC_LATER"; /** Dernier jour, compris, où elle l'est. */ videoEndsOn: CalendarDay }
+  | { kind: "BASIC_NOW" };
+
+/**
+ * Phrase de formule d'un paiement déjà noté (ticket 059-m, CA14), d'après le registre jusqu'à lui : une ligne notée
+ * depuis n'y change rien. `null` si ce n'est pas un paiement valable, ou si l'abonnement n'est pas ouvert.
+ */
+export function getPaidPlanLine(facts: SubscriptionFacts, entryId: string, now: Date): PaidPlanLine | null {
+  const payment = facts.entries.find(({ id }) => id === entryId);
+  if (payment?.kind !== "PAYMENT" || payment.voidedAt !== null || facts.startsOn === null) return null;
+  const entries = facts.entries.filter(
+    ({ number, voidedAt }) => voidedAt === null && number <= payment.number,
+  );
+  const { planPeriods } = computeTerm(facts.profileCreatedAt, facts.startsOn, entries);
+  const today = getCalendarDay(now, SUBSCRIPTION_TIME_ZONE);
+  if (payment.plan === "WITHOUT_VIDEO") {
+    const { isVideoIncluded, nextVideoChange } = getPlanStatus(planPeriods, today);
+    return isVideoIncluded && nextVideoChange
+      ? { kind: "BASIC_LATER", videoEndsOn: addDays(nextVideoChange.startsOn, -1) }
+      : { kind: "BASIC_NOW" };
+  }
+  // La dernière période sans visio, si elle n'est pas finie : la visio ouvre avec la période qui la suit.
+  const lastBasic = planPeriods.findLastIndex(({ plan }) => plan === "WITHOUT_VIDEO");
+  const videoStartsOn = lastBasic === -1 ? undefined : planPeriods[lastBasic + 1]?.startsOn;
+  return videoStartsOn !== undefined && videoStartsOn > today
+    ? { kind: "VIDEO_LATER", videoStartsOn }
+    : { kind: "VIDEO" };
+}
+
 /** Vrai si un client peut prendre un nouveau rendez-vous. Seul point de décision (ADR 010, partie 3). */
 export function isBookingOpen(state: SubscriptionState): boolean {
   return state !== "SUSPENDED_UNPAID" && state !== "SUSPENDED_MANUALLY" && state !== "DELETING";
