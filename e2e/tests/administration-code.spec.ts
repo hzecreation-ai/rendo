@@ -12,7 +12,7 @@ import {
 import { allOn, test } from "./helpers/all-on";
 import { readJson } from "./helpers/database";
 import { forgetLastEmail, readLoginCode, requestCode, LOGIN_PATH, useOwnClientIp } from "./helpers/pro-login";
-import { blockingAxeViolations, enlargeText, layoutProblems } from "./support/page-checks";
+import { blockingAxeViolations, enlargeText, layoutProblems, wideFontProblems } from "./support/page-checks";
 
 // Ticket 059-k, écran A1 : mise en place du second facteur et saisie des codes, de bout en bout. Cinquième serveur, où la
 // mise en place est permise. Un seul administrateur, et cinq essais par quart d'heure : tout tient dans un seul parcours,
@@ -64,6 +64,7 @@ test(
     await expect(page.getByText("Un second facteur est déjà en place.")).toHaveCount(0);
     await expect(page.locator("[data-setup-key]")).toHaveCount(0);
     await hydrated(page);
+    expect(await wideFontProblems(page)).toEqual([]);
     let posts = 0;
     page.on("request", (request) => {
       if (request.method() === "POST") posts += 1;
@@ -84,6 +85,8 @@ test(
     expect(new URL(uri!).searchParams.get("secret")).toBe(key);
     expect(await blockingAxeViolations(page)).toEqual([]);
 
+    expect(await wideFontProblems(page)).toEqual([]);
+
     // Champ vide : pas un essai. Puis premier code juste.
     await submit(page).click();
     await expect(page.getByText("Saisissez les 6 chiffres affichés par l'application.")).toBeVisible();
@@ -96,6 +99,7 @@ test(
     expect(new Set(backupCodes).size).toBe(backupCodes.length);
     expect(await blockingAxeViolations(page)).toEqual([]);
     expect(await layoutProblems(page)).toEqual([]);
+    expect(await wideFontProblems(page)).toEqual([]);
     expect(countActions("SECOND_FACTOR_SET_UP")).toBe(setUpBefore + 1);
 
     // La liste.
@@ -122,6 +126,7 @@ test(
     await expect(page.getByText("Ce code ne correspond pas. Vérifiez-le, puis réessayez.")).toBeVisible();
     await expect(codeField(page)).toBeFocused();
     await expect(codeField(page)).toHaveValue(wrong);
+    expect(await wideFontProblems(page)).toEqual([]);
     expect(await blockingAxeViolations(page)).toEqual([]);
 
     const backupField = page.getByLabel("Code de secours", { exact: true });
@@ -132,6 +137,7 @@ test(
     await openBackup();
     await submit(page).click();
     await expect(page.getByText("Saisissez un code de secours.")).toBeVisible();
+    expect(await wideFontProblems(page)).toEqual([]);
     await backupField.fill(backupCodes[0]!);
     await submit(page).click();
     await expect(page).toHaveURL(new RegExp(`${ADMIN_PATH}$`));
@@ -164,6 +170,7 @@ test(
       ),
     ).toBeVisible();
     await expect(page.getByText("avec une application d'authentification installée")).toHaveCount(0);
+    expect(await wideFontProblems(page)).toEqual([]);
     expect(await blockingAxeViolations(page)).toEqual([]);
     await expect(page.locator("[data-setup-key]")).toHaveCount(0);
     await page.reload();

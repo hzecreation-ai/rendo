@@ -19,7 +19,13 @@ import {
   uniqueMobile,
 } from "./helpers/database";
 import { uniqueEmail } from "./helpers/pro-login";
-import { blockingAxeViolations, enlargeText, layoutProblems, singleThemeOf } from "./support/page-checks";
+import {
+  blockingAxeViolations,
+  enlargeText,
+  layoutProblems,
+  singleThemeOf,
+  wideFontProblems,
+} from "./support/page-checks";
 
 // Ticket 059-k : administration, garde vue du navigateur et liste des professionnels (A2). Mise en place du second
 // facteur et saisie des codes (A1) : `administration-code.spec.ts`. Serveurs : `playwright.config.ts`.
@@ -192,6 +198,7 @@ test(
     ).toBeVisible();
     await expect(page.locator("main").getByRole("textbox")).toHaveCount(0);
     await expect(page.locator("main").getByRole("button")).toHaveCount(0);
+    expect(await wideFontProblems(page)).toEqual([]);
     expect(await blockingAxeViolations(page)).toEqual([]);
   },
 );
@@ -476,6 +483,7 @@ test(
       await page.setViewportSize({ width, height: 740 });
       expect(await layoutProblems(page), `${width} px`).toEqual([]);
     }
+    expect(await wideFontProblems(page), "police large").toEqual([]);
     await enlargeText(page);
     for (const width of [375, 320]) {
       await page.setViewportSize({ width, height: 740 });
