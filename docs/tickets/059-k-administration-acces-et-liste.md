@@ -1,6 +1,6 @@
 # Ticket 059-k — Administration : code de vérification et liste des professionnels
 
-- **Statut** : CA1 à CA12 terminés, PR #162 ; CA13 : revue + QA verte, attend la recette PO et la validation des captures
+- **Statut** : terminé, PR #162 ; CA13 : revue + QA verte, recette PO acceptée, captures validées, CI à passer
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-f, 059-g ; maquettes validées
@@ -179,3 +179,9 @@ Branche `feature/059-k-formule-dans-la-liste`.
 - **Contre-épreuves**, annulées : lire `status.plan` (10 tests échouent) ; formule montrée en suppression (2) ; formule déduite de la visio ouverte (3) ; formule masquée au lecteur d'écran (1 e2e).
 - **Reste** : recette PO, captures à valider par le porteur, suite e2e complète à la CI.
 - **Non vérifié** : appareil réel, vrai lecteur d'écran.
+
+## Recette PO, CA13 (28/12/2026)
+**Accepté**, sur dossier (captures téléphone, ordinateur, 320 px police à 200 % ; code). Formule en texte sous l'échéance, conforme à US-A1 (CA1) et à la maquette, partie 5 bis. Confirmé : ordre échéance, formule, suspension ; rien pour un compte en suppression ; un compte payé « Sans visio » pendant son essai montre « Avec visio » jusqu'à la fin de l'essai, le changement à venir se lisant sur la fiche. Ce dernier cas est jugé sur le code, sans capture. Aucun texte nouveau.
+
+## Validation du porteur, CA13
+2026-12-28 : captures validées (« Valider 059-k »).
