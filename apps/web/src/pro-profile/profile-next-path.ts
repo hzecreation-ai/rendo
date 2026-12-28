@@ -13,12 +13,17 @@ export function hasOnlyDeclaredPhone(account: ProAccount): boolean {
 /**
  * Écran ouvert après P2, interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé (ticket 040-a, CA3 et CA5) : P3 pour la
  * mise en route (et pour « Retour » depuis P3) ; pour un compte qui n'avait qu'à prouver son numéro déclaré, la page
- * demandée au départ (`?retour=`, acceptée par `safeProReturnPath`), sinon l'agenda.
+ * demandée au départ (`?retour=`, acceptée par `safeProReturnPath`), sinon l'agenda, ou P3 si aucun créneau n'est
+ * enregistré (numéro déclaré pendant la suspension des codes, mise en route pas finie : BUG-058).
  */
 export function profileNextPath(
   account: ProAccount,
-  { isBackFromSlots, returnPath }: { isBackFromSlots: boolean; returnPath?: unknown },
+  {
+    isBackFromSlots,
+    hasSlots,
+    returnPath,
+  }: { isBackFromSlots: boolean; hasSlots: boolean; returnPath?: unknown },
 ): string {
   if (isBackFromSlots || !hasOnlyDeclaredPhone(account)) return PRO_AFTER_PROFILE_PATH;
-  return safeProReturnPath(returnPath) ?? PRO_HOME_PATH;
+  return safeProReturnPath(returnPath) ?? (hasSlots ? PRO_HOME_PATH : PRO_AFTER_PROFILE_PATH);
 }

@@ -38,8 +38,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * Écran P2 « Votre profil » (ticket 009 ; maquette `p2-votre-profil.md`, version 2) : nom affiché, métier (texte
  * libre, facultatif) et numéro WhatsApp (obligatoire, déclaré sans code, jamais montré aux clients). Première
  * étape de la mise en route, dans le thème du professionnel (Argile pour un nouveau compte, posé par la mise en
- * page). Un profil complet (nom et numéro) va directement à l'agenda (CA6) ; un compte sans numéro arrive ici avec
- * son nom et son métier déjà remplis.
+ * page). Une fois des créneaux enregistrés, un profil complet va directement à l'agenda (CA6) ; avant, il se corrige
+ * ici (BUG-058). Un compte sans numéro arrive ici avec son nom et son métier déjà remplis.
  */
 export default async function ProProfilePage({
   searchParams,
@@ -47,9 +47,11 @@ export default async function ProProfilePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const query = await searchParams;
-  // Retour depuis P3 (ticket 010) : le profil complet s'ouvre ici au lieu de renvoyer à l'agenda.
-  const isBackFromSlots = query[BACK_FROM_SLOTS_PARAM] === BACK_FROM_SLOTS_VALUE;
-  const { account } = await requireProfileStep({ isBackFromSlots });
+  // Retour depuis P3, par son lien (ticket 010) ou par le navigateur (BUG-058) : le profil complet s'ouvre ici.
+  const { account, isBackFromSlots } = await requireProfileStep({
+    isFromSlotsLink: query[BACK_FROM_SLOTS_PARAM] === BACK_FROM_SLOTS_VALUE,
+    returnPath: query[PRO_RETURN_PARAM],
+  });
   const [t, tSetup, tCommon, tSettings, tProduct, tCode, tAccount, requestLocale] = await Promise.all([
     getTranslations("proProfile"),
     getTranslations("proSetup"),

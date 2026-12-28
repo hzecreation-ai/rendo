@@ -27,7 +27,7 @@ vi.mock("../../auth/server", async (importOriginal) => ({
   getSessionUser: async () => ({ id: "user-1" }),
 }));
 vi.mock("../pro-guard", () => ({
-  requireProfileStep: async () => ({ user: { id: "user-1" }, account: { professional: null } }),
+  readProfileStep: async () => ({ user: { id: "user-1" }, account: { professional: null } }),
   requireReadyPro: async () => ({ user: { id: "user-1" }, account: { professional: null } }),
 }));
 vi.mock("../../pro-profile/profile-services", () => ({
@@ -38,6 +38,7 @@ vi.mock("next-intl/server", async (importOriginal) => ({
   getLocale: async () => "fr",
 }));
 vi.mock("next/headers", () => ({ cookies: async () => ({}), headers: async () => new Headers() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");

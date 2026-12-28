@@ -1,4 +1,4 @@
-import { type ProAccount, endSessionsOfDeletingAccount, getDb } from "@rdv/db";
+import { type ProAccount, endSessionsOfDeletingAccount, forProfessional, getDb } from "@rdv/db";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -9,7 +9,7 @@ import {
   isClientOnlyAccount,
   onboardingStepOf,
 } from "../auth/paths";
-import { PRO_RETURN_PARAM } from "../auth/pro-return-path";
+import { PRO_RETURN_PARAM, safeProReturnPath } from "../auth/pro-return-path";
 import { type SessionUser, getSessionUser, requireSessionUser } from "../auth/server";
 import { isProWhatsAppLoginVisible } from "./feature-flags";
 import { readPhoneProofSettings } from "./pro-phone-proof";
@@ -77,18 +77,52 @@ export async function requireReadyPro(): Promise<
   return { ...context, professional };
 }
 
-/**
- * Écran P2 : un professionnel dont le profil est complet (nom et numéro) va directement à l'agenda, sauf s'il
- * revient de P3 par « Retour » (`isBackFromSlots`, ticket 010) pour corriger son profil pendant la mise en route.
- */
-export async function requireProfileStep(
-  { isBackFromSlots }: { isBackFromSlots: boolean } = { isBackFromSlots: false },
-): Promise<ProPageContext> {
+/** Ce que la garde de P2 sait en plus du compte (BUG-058). */
+export interface ProfileStepContext extends ProPageContext {
+  /** Nom, numéro et preuves : plus rien ne manque sur P2. */
+  isProfileComplete: boolean;
+  /** Des créneaux sont enregistrés : la mise en route est finie. */
+  hasSlots: boolean;
+  /**
+   * Profil complet rouvert pour le corriger pendant la mise en route : par « Retour » de P3 (`?depuis=creneaux`,
+   * ticket 010), ou par le retour du navigateur tant qu'aucun créneau n'est enregistré (BUG-058).
+   */
+  isBackFromSlots: boolean;
+  /** Profil complet et mise en route finie : P2 n'enregistre plus rien (ticket 009, CA6). */
+  isClosed: boolean;
+}
+
+/** Où en est P2 pour ce compte, sans redirection : l'action décide de ce qu'elle fait d'une page périmée. */
+export async function readProfileStep(isFromSlotsLink: boolean): Promise<ProfileStepContext> {
   const context = await readContext();
-  if (onboardingStepOf(context.account, context.phoneProof).step === "READY" && !isBackFromSlots) {
-    redirect(PRO_HOME_PATH);
-  }
-  return context;
+  const { professional } = context.account;
+  const isProfileComplete = onboardingStepOf(context.account, context.phoneProof).step === "READY";
+  const hasSlots =
+    professional !== null &&
+    (await forProfessional(getDb(), professional.id).listWeeklyAvailabilities()).length > 0;
+  const isBackFromSlots = isFromSlotsLink || (isProfileComplete && !hasSlots);
+  return {
+    ...context,
+    isProfileComplete,
+    hasSlots,
+    isBackFromSlots,
+    isClosed: isProfileComplete && !isBackFromSlots,
+  };
+}
+
+/**
+ * Page de P2 (ticket 009, CA6 ; BUG-058). Profil complet : la page demandée au départ (`?retour=`), sinon l'agenda
+ * si la mise en route est finie. Tant qu'elle ne l'est pas, P2 s'ouvre avec le profil enregistré, à corriger.
+ */
+export async function requireProfileStep(query: {
+  isFromSlotsLink: boolean;
+  returnPath: unknown;
+}): Promise<ProfileStepContext> {
+  const step = await readProfileStep(query.isFromSlotsLink);
+  const returnPath = safeProReturnPath(query.returnPath);
+  if (step.isProfileComplete && !query.isFromSlotsLink && returnPath) redirect(returnPath);
+  if (step.isClosed) redirect(PRO_HOME_PATH);
+  return step;
 }
 
 /** Résultat de la garde des routes de l'espace : le professionnel prêt, ou le code de refus. */
