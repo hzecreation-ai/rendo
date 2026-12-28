@@ -3,6 +3,7 @@ import {
   createMigratedTestDatabase,
   createTestProfessional,
   dropTestDatabase,
+  testAppointmentData,
   testExtensionData,
   testPaymentData,
 } from "@rdv/db/testing";
@@ -16,6 +17,7 @@ import {
 } from "@rdv/integrations";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { runScheduledPass } from "./scheduled-pass";
+import { sendDueReminders } from "./send-due-reminders";
 import { MAX_SUBSCRIPTION_NOTICES_DURATION_MS, sendSubscriptionNotices } from "./send-subscription-notices";
 
 // Ticket 059-h : e-mails d'abonnement liés aux dates, de la base au faux service d'e-mail. Base jetable et migrée,
@@ -240,6 +242,165 @@ describe("e-mails selon la date", () => {
       ["REMINDER_7", "2027-02-14"],
     ]);
   });
+
+  it("neuf comptes suivis chaque jour pendant deux mois : exactement les jours du besoin", async () => {
+    // Ouverture le 1er janvier 2027 : l'essai d'un ancien compte finit le 31 janvier. Jours attendus écrits à la main.
+    const environment = { ...ENVIRONMENT, SUBSCRIPTION_STARTS_ON: "2027-01-01" };
+    const old = { createdAt: at("2026-11-10") };
+    const pay =
+      (receivedOn: string, months: 1 | 12 = 1) =>
+      (professionalId: string, now: Date) =>
+        db.subscriptionEntry.create({
+          data: testPaymentData(professionalId, {
+            months,
+            receivedOn: at(receivedOn, "00:00"),
+            recordedAt: now,
+          }),
+        });
+    type Action = (professionalId: string, now: Date) => Promise<unknown>;
+    const cases: {
+      name: string;
+      account: { createdAt: Date };
+      actions: Record<string, Action>;
+      expected: string[];
+    }[] = [
+      {
+        name: "ancien compte, jamais payé",
+        account: old,
+        actions: {},
+        expected: [
+          "01-01 09:00 OPENED",
+          "01-24 09:00 REMINDER_7",
+          "01-30 09:00 REMINDER_1",
+          "02-01 09:00 GRACE",
+          "02-08 09:00 SUSPENDED_UNPAID",
+        ],
+      },
+      {
+        name: "nouveau compte, jamais payé",
+        account: { createdAt: at("2027-01-05", "23:59") },
+        actions: {},
+        expected: [
+          "01-28 09:00 REMINDER_7",
+          "02-03 09:00 REMINDER_1",
+          "02-05 09:00 GRACE",
+          "02-12 09:00 SUSPENDED_UNPAID",
+        ],
+      },
+      {
+        name: "payé pendant l'essai, échéance le dernier jour de février",
+        account: old,
+        actions: { "2027-01-20T14:00": pay("2027-01-20") },
+        expected: [
+          "01-01 09:00 OPENED",
+          "02-21 09:00 REMINDER_7",
+          "02-27 09:00 REMINDER_1",
+          "03-01 09:00 GRACE",
+        ],
+      },
+      {
+        name: "paiement noté le matin de la relance",
+        account: old,
+        actions: { "2027-01-30T08:58": pay("2027-01-29") },
+        expected: [
+          "01-01 09:00 OPENED",
+          "01-24 09:00 REMINDER_7",
+          "02-21 09:00 REMINDER_7",
+          "02-27 09:00 REMINDER_1",
+          "03-01 09:00 GRACE",
+        ],
+      },
+      {
+        name: "payé après la suspension : la période repart de ce jour",
+        account: old,
+        actions: { "2027-02-10T14:00": pay("2027-02-10") },
+        expected: [
+          "01-01 09:00 OPENED",
+          "01-24 09:00 REMINDER_7",
+          "01-30 09:00 REMINDER_1",
+          "02-01 09:00 GRACE",
+          "02-08 09:00 SUSPENDED_UNPAID",
+          "03-03 09:00 REMINDER_7",
+        ],
+      },
+      {
+        name: "payé pour un an",
+        account: old,
+        actions: { "2027-01-10T10:00": pay("2027-01-10", 12) },
+        expected: ["01-01 09:00 OPENED"],
+      },
+      {
+        name: "prolongé de cinq jours après la relance",
+        account: old,
+        actions: {
+          "2027-01-26T10:00": (professionalId, now) =>
+            db.subscriptionEntry.create({
+              data: testExtensionData(professionalId, { days: 5, recordedAt: now }),
+            }),
+        },
+        expected: [
+          "01-01 09:00 OPENED",
+          "01-24 09:00 REMINDER_7",
+          "01-29 09:00 REMINDER_7",
+          "02-04 09:00 REMINDER_1",
+          "02-06 09:00 GRACE",
+          "02-13 09:00 SUSPENDED_UNPAID",
+        ],
+      },
+      {
+        name: "suspendu à la main, puis réactivé pendant la grâce",
+        account: old,
+        actions: {
+          "2027-01-20T10:00": (professionalId, now) =>
+            db.subscriptionSuspension.create({ data: { professionalId, suspendedAt: now, reason: "Motif" } }),
+          "2027-02-03T14:00": (professionalId, now) =>
+            db.subscriptionSuspension.updateMany({ where: { professionalId }, data: { liftedAt: now } }),
+        },
+        expected: ["01-01 09:00 OPENED", "02-03 15:00 GRACE", "02-08 09:00 SUSPENDED_UNPAID"],
+      },
+      {
+        name: "suppression demandée",
+        account: old,
+        actions: {
+          "2027-01-25T10:00": (id, now) =>
+            db.professional.update({ where: { id }, data: { deletionRequestedAt: now } }),
+        },
+        expected: ["01-01 09:00 OPENED", "01-24 09:00 REMINDER_7"],
+      },
+    ];
+    const accounts: { id: string; pending: [Date, Action][] }[] = [];
+    for (const { account, actions } of cases) {
+      const pending = Object.entries(actions).map(([time, act]): [Date, Action] => [
+        new Date(`${time}:00Z`),
+        act,
+      ]);
+      accounts.push({ id: (await createPro(account)).id, pending });
+    }
+
+    const sender = quiet();
+    for (let day = at("2027-01-01", "00:00"); day <= at("2027-03-05"); day = plusMinutes(day, 24 * 60)) {
+      for (const minutes of [0, 8 * 60 + 55, 9 * 60, 9 * 60 + 5, 15 * 60, 23 * 60 + 55]) {
+        const now = plusMinutes(day, minutes);
+        for (const { id, pending } of accounts) {
+          while (pending[0] && pending[0][0] <= now) {
+            const [actedAt, act] = pending.shift()!;
+            await act(id, actedAt);
+          }
+        }
+        await pass(now, sender, { environment }).run;
+      }
+    }
+
+    const followed: Record<string, string[]> = {};
+    for (const [index, { name }] of cases.entries()) {
+      const notices = await readNotices(accounts[index]!.id);
+      followed[name] = notices.map(
+        ({ kind, lastAttemptAt }) => `${lastAttemptAt!.toISOString().slice(5, 16).replace("T", " ")} ${kind}`,
+      );
+    }
+    expect(followed).toEqual(Object.fromEntries(cases.map(({ name, expected }) => [name, expected])));
+    expect(sender.sentMessages).toHaveLength(cases.flatMap(({ expected }) => expected).length);
+  }, 60_000);
 });
 
 describe("une seule fois, état relu", () => {
@@ -514,5 +675,52 @@ describe("réglages et journal", () => {
     await expect(run).rejects.toThrow("Passage incomplet : e-mails d'abonnement.");
     expect(order).toEqual(["rappels", "e-mails"]);
     expect(logs.at(-1)).toBe("Échec des e-mails d'abonnement : Error.");
+  });
+
+  it("un vrai rappel dû part à chaque passage, que le service d'e-mail soit en panne ou lève n'importe quoi", async () => {
+    const pro = await createPro();
+    await createPro();
+    const client = await db.client.create({
+      data: { professionalId: pro.id, displayName: "Client", phoneE164: "+212612345678" },
+    });
+    let now = at("2027-01-28");
+    const whatsApp = new FakeWhatsAppClient({ log: () => {} });
+    const brokenSenders: EmailSender[] = [
+      new FailingEmailSender(),
+      new HookedEmailSender(() => {
+        throw new TypeError("défaut inattendu");
+      }),
+    ];
+    for (const [index, sender] of brokenSenders.entries()) {
+      const startsAt = plusMinutes(now, 60);
+      const appointment = await db.appointment.create({
+        data: { ...testAppointmentData(pro.id, client.id, startsAt), mode: "IN_PERSON" },
+      });
+      await db.reminder.create({
+        data: {
+          appointmentId: appointment.id,
+          kind: "HOUR_BEFORE",
+          dueAt: now,
+          locale: "fr",
+          templateName: "rappel_sur_place",
+        },
+      });
+      const run = runScheduledPass(
+        { db, whatsApp, clock: () => now, log: () => {} },
+        {
+          sendReminders: sendDueReminders,
+          eraseAccounts: async () => 0,
+          purge: () => Promise.reject(new Error("hors de l'heure")),
+          sendSubscriptionNotices: (deps) =>
+            sendSubscriptionNotices({ ...deps, environment: ENVIRONMENT, sender }),
+        },
+      );
+      await expect(run).rejects.toThrow("Passage incomplet : e-mails d'abonnement.");
+      expect(whatsApp.sentMessages).toHaveLength(index + 1);
+      expect(await db.reminder.findFirst({ where: { appointmentId: appointment.id } })).toMatchObject({
+        status: "SENT",
+      });
+      now = plusMinutes(now, 120);
+    }
   });
 });
