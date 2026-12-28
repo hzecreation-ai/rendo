@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isBookingPageClosed, isDueSoon, isSubscriptionShown } from "./subscription-display";
+import {
+  getVideoEndsOn,
+  isBookingPageClosed,
+  isDueSoon,
+  isMissingInPersonSlots,
+  isSubscriptionShown,
+  isVideoEndingSoon,
+} from "./subscription-display";
 import { getDueSubscriptionNotice } from "./subscription-notice";
 import { type SubscriptionFacts, type SubscriptionState, getSubscriptionStatus } from "./subscription-status";
-import { at, facts, payment, paymentWithoutVideo } from "./test-facts";
+import { at, facts, iso, payment, paymentWithoutVideo, videoActivated } from "./test-facts";
 
 // Ticket 059-j : compte d'exemple, échéance de l'essai le 4 février 2027.
 
@@ -90,5 +97,61 @@ describe("lien fermé aux clients (CA5)", () => {
       expect(isBookingPageClosed(status, [])).toBe(false);
       expect(isBookingPageClosed(status, [video])).toBe(false);
     }
+  });
+});
+
+describe("aucune plage sur place, sans visio (059-r, CA5)", () => {
+  const video = { mode: "VIDEO" } as const;
+  const withoutVideo = { entries: [paymentWithoutVideo(1, 1, "2027-01-20")] };
+
+  it("sans visio, plages en visio seulement ou aucune plage", () => {
+    expect(isMissingInPersonSlots(statusOn("2027-02-05", withoutVideo), [video])).toBe(true);
+    expect(isMissingInPersonSlots(statusOn("2027-02-05", withoutVideo), [])).toBe(true);
+    expect(isMissingInPersonSlots(statusOn("2027-02-05", withoutVideo), [video, { mode: "IN_PERSON" }])).toBe(
+      false,
+    );
+  });
+
+  it("jamais pendant l'essai, ni pour un compte suspendu : ses textes l'emportent", () => {
+    expect(isMissingInPersonSlots(statusOn("2027-02-04", withoutVideo), [video])).toBe(false);
+    expect(isMissingInPersonSlots(statusOn("2027-03-12", withoutVideo), [video])).toBe(false);
+    expect(
+      isMissingInPersonSlots(statusOn("2027-02-05", { ...withoutVideo, isManuallySuspended: true }), [video]),
+    ).toBe(false);
+  });
+});
+
+describe("fin de la visio déjà connue (059-r, CA4 et CA5 bis)", () => {
+  const entries = [paymentWithoutVideo(1, 1, "2027-01-20")];
+
+  it("payé sans visio pendant l'essai : dernier jour de l'essai, puis plus rien à annoncer", () => {
+    expect(iso(getVideoEndsOn(statusOn("2027-01-20", { entries })))).toBe("2027-02-04");
+    expect(iso(getVideoEndsOn(statusOn("2027-02-04", { entries }, "23:59")))).toBe("2027-02-04");
+    expect(getVideoEndsOn(statusOn("2027-02-05", { entries }, "00:00"))).toBeNull();
+  });
+
+  it("échéance sans paiement derrière, visio payée ensuite, activée ou à venir : rien", () => {
+    expect(getVideoEndsOn(statusOn("2027-02-04"))).toBeNull();
+    expect(getVideoEndsOn(statusOn("2027-03-04", { entries: [payment(1, 1, "2027-01-20")] }))).toBeNull();
+    expect(
+      getVideoEndsOn(statusOn("2027-02-01", { entries: [...entries, videoActivated(2, "2027-01-25")] })),
+    ).toBeNull();
+    // Sans visio aujourd'hui, avec visio ensuite.
+    const later = [...entries, payment(2, 1, "2027-02-10")];
+    expect(getVideoEndsOn(statusOn("2027-02-10", { entries: later }))).toBeNull();
+  });
+
+  it("jamais suspendu à la main, ni avant l'ouverture", () => {
+    expect(getVideoEndsOn(statusOn("2027-02-01", { entries, isManuallySuspended: true }))).toBeNull();
+    expect(getVideoEndsOn(statusOn("2027-02-01", { entries, startsOn: null }))).toBeNull();
+  });
+
+  it.each([
+    ["2027-01-28", "23:59", false],
+    ["2027-01-29", "00:00", true],
+    ["2027-02-04", "23:59", true],
+    ["2027-02-05", "00:00", false],
+  ])("les 7 derniers jours, dernier compris : le %s à %s : %s", (isoDay, time, expected) => {
+    expect(isVideoEndingSoon(statusOn(isoDay, { entries }, time), at(isoDay, time))).toBe(expected);
   });
 });

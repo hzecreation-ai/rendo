@@ -2,6 +2,7 @@ import { type SubscriptionEntry, type SubscriptionFacts, getSubscriptionStatus }
 import { describe, expect, it } from "vitest";
 import {
   type SubscriptionLine,
+  getAgendaBanner,
   getSubscriptionBanner,
   getSubscriptionStatusKey,
   getSubscriptionView,
@@ -228,5 +229,52 @@ describe("bandeau de l'agenda (CA4)", () => {
   it("suspendu à la main, même avant l'ouverture : toujours, sans date", () => {
     expect(bannerOn("2027-01-10", { isManuallySuspended: true })).toBe("warning suspended");
     expect(bannerOn("2027-01-10", { isManuallySuspended: true, startsOn: null })).toBe("warning suspended");
+  });
+});
+
+describe("un seul bandeau dans l'agenda (059-r, CA5 et CA5 bis)", () => {
+  const VIDEO = { mode: "VIDEO" } as const;
+  const IN_PERSON = { mode: "IN_PERSON" } as const;
+  const keyOn = (
+    isoDay: string,
+    slots: { mode: "VIDEO" | "IN_PERSON" }[],
+    overrides: Partial<SubscriptionFacts> = withoutVideo,
+  ) => getAgendaBanner(statusOn(at(isoDay), overrides), slots, at(isoDay))?.key ?? null;
+
+  it("fin de la visio : les 7 derniers jours, s'il existe une plage en visio", () => {
+    expect(keyOn("2027-01-28", [VIDEO])).toBeNull();
+    expect(
+      getAgendaBanner(statusOn(at("2027-01-29"), withoutVideo), [VIDEO, IN_PERSON], at("2027-01-29")),
+    ).toEqual({
+      variant: "info",
+      key: "videoEnds",
+      day: { name: "videoEnd", value: day("2027-02-04") },
+    });
+    expect(keyOn("2027-02-04", [VIDEO])).toBe("videoEnds");
+    expect(keyOn("2027-02-04", [IN_PERSON])).toBeNull();
+    expect(keyOn("2027-02-04", [])).toBeNull();
+  });
+
+  it("aucune plage sur place : tant que la visio est fermée", () => {
+    expect(getAgendaBanner(statusOn(at("2027-02-05"), withoutVideo), [VIDEO], at("2027-02-05"))).toEqual({
+      variant: "warning",
+      key: "noInPerson",
+    });
+    expect(keyOn("2027-02-05", [])).toBe("noInPerson");
+    expect(keyOn("2027-02-05", [VIDEO, IN_PERSON])).toBeNull();
+  });
+
+  it("échéance, grâce et suspension d'abord", () => {
+    expect(keyOn("2027-02-25", [VIDEO])).toBe("active");
+    expect(keyOn("2027-03-05", [VIDEO])).toBe("grace");
+    expect(keyOn("2027-03-12", [VIDEO])).toBe("suspended");
+    expect(keyOn("2027-02-05", [VIDEO], { ...withoutVideo, isManuallySuspended: true })).toBe("suspended");
+    expect(keyOn("2027-02-01", [VIDEO], { ...withoutVideo, isManuallySuspended: true })).toBe("suspended");
+  });
+
+  it("essai, formule avec visio, pas ouvert : rien de propre à la visio", () => {
+    expect(keyOn("2027-01-20", [VIDEO], {})).toBeNull();
+    expect(keyOn("2027-02-05", [VIDEO], withVideo)).toBeNull();
+    expect(keyOn("2027-02-05", [], { startsOn: null })).toBeNull();
   });
 });

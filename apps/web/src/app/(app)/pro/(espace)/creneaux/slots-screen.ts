@@ -4,12 +4,16 @@ import {
   SLOT_PRESET_IDS,
   WEEKDAY_KEYS,
   formatTimeRange,
+  getVideoEndsOn,
   presetTimes,
 } from "@rdv/domain";
 import { DEFAULT_LOCALE, type AppLocale, isLocale } from "@rdv/i18n";
 import { getLocale, getTranslations } from "next-intl/server";
 import { TEMPLATE_MARKERS } from "../../../../../pro-slots/label-template";
 import { type SlotsFormState, draftFromSaved } from "../../../../../pro-slots/slots-flow";
+import { slotsVideoOf } from "../../../../../pro-slots/slots-services";
+import { readShownSubscription } from "../../../../../server/pro-subscription";
+import { formatSubscriptionDate } from "../../../../../subscription/subscription-date";
 import type { SlotsLabels } from "./slots-form";
 
 /** Ce que l'écran P3 lit avant de s'afficher : ses textes, la langue et la semaine déjà enregistrée. */
@@ -27,14 +31,18 @@ export async function loadSlotsScreen(professional: {
   id: string;
   appointmentDurationMin: number;
 }): Promise<SlotsScreen> {
-  const [t, tCommon, requestLocale, saved] = await Promise.all([
+  const [t, tCommon, requestLocale, saved, subscription] = await Promise.all([
     getTranslations("proSlots"),
     getTranslations("common"),
     getLocale(),
     forProfessional(getDb(), professional.id).listWeeklyAvailabilities(),
+    readShownSubscription(professional.id, new Date()),
   ]);
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
   const { day, n, hours } = TEMPLATE_MARKERS;
+
+  // Fin de la visio déjà connue (ticket 059-r, CA4).
+  const videoEndsOn = subscription.kind === "SHOWN" ? getVideoEndsOn(subscription.status) : null;
 
   const presetDetail = (presetId: (typeof SLOT_PRESET_IDS)[number]) => {
     const [first, second] = presetTimes(presetId).map((time) => formatTimeRange(time, locale));
@@ -60,6 +68,17 @@ export async function loadSlotsScreen(professional: {
     presetKept: t("preset.kept"),
     weekTitle: t("week.title"),
     weekHelp: t("week.help"),
+    weekHelpInPerson: t("week.helpInPerson"),
+    videoEnds:
+      videoEndsOn === null
+        ? null
+        : t("video.endsOn", { videoEnd: formatSubscriptionDate(videoEndsOn, locale) }),
+    videoClosed: t("video.closed"),
+    noInPerson: t("video.noInPerson"),
+    closedTag: t("video.closedTag"),
+    toInPerson: t("video.toInPerson"),
+    toInPersonLabel: t("video.toInPersonLabel", { day, hours }),
+    videoRefused: t("error.videoClosed"),
     days: WEEKDAY_KEYS.map((key) => tCommon(`day.${key}`)),
     rangeTo: t("range.to"),
     rangeStart: t("range.start", { day, n }),
@@ -104,6 +123,8 @@ export async function loadSlotsScreen(professional: {
     issues: [],
     isEmpty: false,
     isSaveFailed: false,
+    refusedKeys: [],
+    video: slotsVideoOf(subscription, saved),
   };
 
   return { labels, initialState, locale };

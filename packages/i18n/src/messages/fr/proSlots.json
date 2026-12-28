@@ -23,7 +23,16 @@
   },
   "week": {
     "title": "Votre semaine",
-    "help": "Changez les heures jour par jour. Pour chaque plage, choisissez visio ou sur place."
+    "help": "Changez les heures jour par jour. Pour chaque plage, choisissez visio ou sur place.",
+    "helpInPerson": "Changez les heures jour par jour."
+  },
+  "video": {
+    "endsOn": "Vos clients peuvent réserver en visio jusqu'au {videoEnd}. Ensuite, vos plages en visio seront fermées, pas effacées.",
+    "closed": "Votre formule est sans visio\u00A0: vos plages en visio sont fermées. Elles sont gardées et rouvriront si la visio revient.",
+    "noInPerson": "Vous n'avez aucune plage sur place\u00A0: vos clients ne peuvent pas réserver pour le moment.",
+    "closedTag": "Visio · fermée",
+    "toInPerson": "Passer sur place",
+    "toInPersonLabel": "Passer sur place la plage du {day}, {hours}"
   },
   "range": {
     "to": "à",
@@ -65,6 +74,7 @@
       "endBeforeStart": "Le {day}\u00A0: une heure de fin est à corriger.",
       "overlap": "Le {day}\u00A0: deux plages se chevauchent."
     },
+    "videoClosed": "Votre formule est maintenant sans visio. Vos créneaux n'ont pas été enregistrés. Passez sur place, ou retirez, les plages en visio ajoutées ou modifiées, puis enregistrez.",
     "saveFailed": "Vos créneaux n'ont pas pu être enregistrés. Réessayez dans un instant."
   },
   "warning": {
