@@ -1,6 +1,6 @@
 # BUG-057 — Après « Enregistrer », le retour du navigateur montre les anciennes valeurs, et un nouvel envoi les remet
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : majeure (des valeurs enregistrées sont remplacées par les anciennes, avec le message de réussite ; il faut faire « retour » puis « Enregistrer »)
 - **Trouvé le** : 28/12/2026, par le développeur puis la QA du BUG-056
 - **Tickets liés** : 034 (P11), 020 (« Vos créneaux » depuis les Réglages), BUG-056 (indépendant : même résultat sans sa correction, mesuré par le développeur)
@@ -93,4 +93,63 @@ Dans `apps/web/src/app/(app)/pro/(espace)/` :
 
 Et `e2e/tests/retour-apres-enregistrement.spec.ts` (nouveau), `docs/tests.md` (partie 7.105).
 
-## Revue + QA
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Les écrans corrigés montrent la valeur enregistrée au retour, et un nouvel envoi ne remet plus l'ancienne. Aucun défaut bloquant ni important ; quatre remarques mineures. La perte de saisie sur P2 a sa fiche : BUG-058.
+
+### Suite complète
+- `pnpm check` : @@CHECK@@
+- `retour-apres-enregistrement` : 28 réussis sur la correction seule, puis 44 réussis avec les tests de la QA (quatre navigateurs).
+- Écrans touchés, avec la correction : `votre-compte` 156 réussis, 16 sautés ; `votre-profil` 92 et 12 ; `vos-creneaux` 126 et 2 ; `reglages` 91 et 9 ; `reglages-whatsapp` et `preuve-du-numero` 168. Aucun échec, aucun délai dépassé.
+
+### Contre-épreuves
+Chaque `revalidatePath` retiré seul, site reconstruit, 28 essais, puis fichier remis (`git diff` vide) :
+
+| Retiré de | Rouges | Verts |
+|---|---|---|
+| `reglages/compte/actions.ts` | 4 (P11) | 24 |
+| `creneaux/actions.ts` | 8 (Réglages et mise en route) | 20 |
+| `reglages/whatsapp/actions.ts` | 4 | 24 |
+| `profil/actions.ts` | 8 (numéro déclaré et prouvé) | 20 |
+
+Tous échouent sur l'ancienne valeur au retour, dans les quatre navigateurs.
+
+### Inventaire
+Toutes les actions serveur relues. Mesuré sur Chromium (téléphone ou ordinateur) et WebKit téléphone :
+
+| Écran | Au retour | Ancienne valeur remise en base ? |
+|---|---|---|
+| P2 rouvert depuis P3, codes suspendus (**absent de l'inventaire** : enregistre sans rediriger) | nouveau nom ; l'écran mène à P3 par un lien ordinaire, la page est rechargée | non ; test ajouté |
+| P2, numéro déclaré à prouver une fois (`?retour=`) | **ancien nom** | non, mais la nouvelle saisie est perdue sans message : « rien à faire » était inexact, voir BUG-058 |
+| Client : ajout du numéro (C7) | champ vide | non, renvoi à C7, numéro inchangé ; test ajouté |
+| Client : ajout de l'adresse (C7) | C7 | non |
+| Réponse du client (C4) | page d'avant C4 | non, le rendez-vous reste annulé |
+| Suppression d'un client | « Vos clients », sans lui | non |
+| Suppression du compte | page de connexion | non |
+| Annulation d'un rendez-vous (P6) | agenda, « Annulé par vous » | non |
+| Thème | nouveau thème coché | non |
+
+**Administration** : sur cette branche, seul le code de vérification redirige ; il n'enregistre aucune valeur à remontrer. Les paiements (059-m) sont entrés dans `develop` pendant cette revue et ne sont donc pas mesurés ici. Par lecture : un envoi porte l'effet montré, recontrôlé par le serveur, et le retour après un paiement a déjà son test (`administration-paiements`).
+
+### Effets de bord
+- Message de réussite : affiché, avec le focus, haut de page. Il est encore là en revenant en avant.
+- Double appui sur « Enregistrer » : un seul envoi.
+- Mise en route P2, P3, agenda : le retour rouvre P3 avec les créneaux enregistrés ; un second retour mène à l'agenda.
+- Enregistrement coupé après un retour : encadré d'échec, saisie gardée, base inchangée ; le nouvel envoi passe.
+
+### Revue de code
+Bloquant : aucun. Important : aucun.
+
+Mineur, conséquences de la page redemandée au serveur ; rien à corriger avant la fusion :
+1. **Réseau lent** : au retour, l'adresse change mais l'écran d'avant reste affiché jusqu'à la réponse, sans barre de chargement (mesuré avec 3 s d'attente). Avant, l'affichage était immédiat, avec l'ancienne valeur. La barre ne suit que les liens (`navigation-progress.tsx`).
+2. **Défilement** : au retour sur « Vos créneaux », la page repart du haut ; avant, elle gardait sa position (500 px, quatre navigateurs).
+3. **Hors ligne** : au retour, « Pas de connexion internet », puis l'écran s'ouvre seul avec la bonne valeur quand le réseau revient (Chromium, service worker actif). Avant, l'écran s'affichait avec l'ancienne valeur. Service worker bloqué, WebKit reste sur les Réglages ; WebKit avec service worker non mesuré.
+4. **Prochaines versions de Next.js** : le jour où `revalidatePath` n'oubliera que l'adresse nommée, enregistrer le nom sur P11 ne rafraîchira plus P2, ni les créneaux d'une adresse l'autre. À revoir à la montée de version ; aucun test ne le verrait.
+
+### Tests ajoutés par la QA
+Dans `retour-apres-enregistrement.spec.ts`, quatre navigateurs : enregistrement coupé après un retour ; mise en route complète ; P2 avec codes suspendus ; numéro du client.
+
+### Non vérifié
+- Appareil réel, suite e2e complète (CI).
+- Fusion avec le `develop` du moment : la branche n'est plus à jour depuis l'arrivée du 059-m. Aucun conflit d'après `git merge-tree`.
+- P2 avec preuve par e-mail (compte ouvert par WhatsApp) : lecture du code seulement.

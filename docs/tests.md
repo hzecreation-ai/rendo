@@ -2569,8 +2569,12 @@ Commande : `pnpm test:e2e retour-apres-enregistrement`. Quatre navigateurs. Au r
 | B057-04 | P2 rouvert depuis P3, numéro déclaré ou prouvé : nom changé, retour, puis métier | nouveau nom au retour, gardé en base | idem |
 | B057-05 | « Connexion par WhatsApp » : numéro changé, retour | nouveau numéro affiché | idem |
 | B057-06 | langue changée, retour | nouvelle langue | idem |
+| B057-07 | P11 : retour, puis second enregistrement coupé, puis repris | échec affiché, saisie gardée, base inchangée ; puis enregistré | idem |
+| B057-08 | mise en route P2, P3, agenda, retour, puis durée | P3 avec les créneaux enregistrés, gardés en base | idem |
+| B057-09 | P2 rouvert depuis P3, codes suspendus : nom changé, retour | nouveau nom | idem |
+| B057-10 | client : numéro ajouté, retour, envoi d'un autre numéro | renvoi à « Mes rendez-vous », numéro inchangé | idem |
 
-Non couvert : essai sur appareil ; deux onglets ou deux appareils ouverts en même temps.
+Non couvert : essai sur appareil ; deux onglets ou deux appareils ouverts en même temps ; P2 en première saisie (BUG-058).
 
 ### 7.100 Administration : fiche d'un professionnel et journal (ticket 059-l) — besoins US-A3, US-A10, US-P4 (CA7)
 Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes (`helpers/admin-history.ts`).
