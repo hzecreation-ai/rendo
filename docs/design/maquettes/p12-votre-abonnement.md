@@ -1,6 +1,7 @@
 # Maquette — P12 Votre abonnement et ses rappels (tickets 059-j et 059-o)
 
 *Version 1 du 2026-12-28, rédigée par le designer. Statut : **validé par le porteur le 2026-12-28** (décision 58). Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, parties 2 et 3) ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
+*Version 2 du 2026-12-28 : la formule (décision 59), partie 5 bis. Statut de cette partie : **validé par le porteur le 2026-12-28** (décision 60).*
 *Planche : `p12-votre-abonnement.html`. Sources : décision 57 ; `docs/besoins.md` partie 10 (US-P1 à US-P5) ; ADR 010 ; `p9-reglages.md`, `p5-agenda.md`, `p4-votre-lien.md`, `p1-connexion.md`, `p11-votre-compte.md`.*
 
 ---
@@ -48,6 +49,32 @@ Aucune : page à lire (US-P2, CA5). Les écrans qui reçoivent un bandeau garden
 | Suppression du compte, abonnement actif | Ligne en plus | `p12-suppression-tel`, `p12-suppression-ar-tel` |
 | Abonnement pas ouvert, compte non suspendu | Rien de tout cela n'existe | sans objet |
 
+## 5 bis. Nouveau (décision 59) : la formule — validé (décision 60)
+**Problème.** Le professionnel doit savoir si ses clients peuvent réserver en visio, et quand cela change.
+
+**Proposition.** Une phrase sous la date, sans étiquette de plus : l'étiquette reste réservée à l'état. Seul le prochain changement est annoncé. « Comment payer » gagne une phrase. Toujours ni prix, ni lien, ni bouton.
+
+| État | Ce qui s'ajoute | Planche (`id`) |
+|---|---|---|
+| Essai | `plan.trial` | `p12-essai-ordi`, `p12-essai-tel` *(modifiés)* |
+| Actif, avec visio | `plan.video` | `p12-actif-tel`, `p12-actif-ar-tel` *(modifiés)* |
+| Actif, sans visio | `plan.basic`, puis `plan.addVideo` | `p12-actif-sans-visio-ordi`, `p12-actif-sans-visio-ar-tel` *(nouveaux)* |
+| Avec visio, puis sans | `plan.videoThenBasic` | `p12-actif-puis-sans-visio-tel` *(nouveau)* |
+| Sans visio, puis avec | `plan.basicThenVideo`, sans `plan.addVideo` | `p12-actif-puis-visio-ar-tel` *(nouveau)* |
+| Grâce après un abonnement | `plan.video` ou `plan.basic` | `p12-grace-nuit-ar-tel`, `p12-grace-encre-tel` *(modifiés)* |
+| Grâce après l'essai, suspendu | Aucune ligne de formule | inchangé |
+| « Comment payer », partout | `howToPay.plans` après `howToPay.text` | `p12-grace-argile-tel`, `p12-suspendu-impaye-ar-ordi`, `p12-suspendu-impaye-tel`, `p12-320-ar-tel` et les vues ci-dessus *(modifiés)* |
+
+Réglages (« Jours et heures »), bandeaux de l'agenda liés à la visio et « Votre lien » : `p3-sans-visio.md`.
+
+**Critères d'acceptation**
+1. Une seule phrase de formule au plus dans la première carte, juste après la date.
+2. `plan.addVideo` n'apparaît qu'avec `plan.basic`, dans l'état Actif.
+3. Aucun mot « formule » dans l'état suspendu, hors « Comment payer ».
+4. L'adresse de contact reste du texte, y compris dans `plan.addVideo`.
+
+Textes : `docs/revues/2026-12-28-deux-formules-po.md`, partie 3. Aucun ne manque.
+
 ## 6. Clavier et lecteur d'écran
 - Ordre de P12 : retour, titre, situation, « Comment payer » (`h2`). L'étiquette d'état est lue avant la date.
 - Le bandeau n'est pas une alerte (`role="alert"` interdit) : il serait relu à chaque ouverture de l'agenda. Son lien se comprend seul.
@@ -84,3 +111,4 @@ Toutes les clés nouvelles sont dans l'avis du PO : `proSettings.subscription.la
 
 ## Historique
 - 2026-12-28 — création (designer).
+- 2026-12-28 — version 2 : lignes de formule (décision 59), partie 5 bis, à valider par le porteur (designer).

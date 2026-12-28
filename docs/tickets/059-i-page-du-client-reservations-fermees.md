@@ -1,6 +1,6 @@
 # Ticket 059-i — La page du client quand les réservations sont fermées
 
-- **Statut** : revue + QA verte, recette PO acceptée ; captures (CA8) à valider par le porteur
+- **Statut** : terminé, PR #160
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-e ; maquette validée (`docs/design/maquettes/`)
@@ -18,8 +18,8 @@ Le client comprend qu'il ne peut pas réserver en ligne pour le moment, sans jam
 - [x] CA4 : C2 ouverte directement par son adresse : même page que CA1.
 - [x] CA5 : « Choisir un autre créneau », depuis « Votre rendez-vous », mène à cette page.
 - [x] CA6 : réouverture : la page redevient normale au chargement suivant.
-- [ ] CA7 : tests automatiques, axe dans les trois thèmes, suite complète verte.
-- [ ] CA8 : 6 captures (matrice habituelle) validées par le porteur.
+- [x] CA7 : tests automatiques, axe dans les trois thèmes, suite complète verte.
+- [x] CA8 : 6 captures (matrice habituelle) validées par le porteur.
 
 - [x] CA9 (décision 59, US-C3) : même page quand le professionnel est sans visio et n'a aucune plage sur place. Si cela arrive pendant une réservation : retour sur cette page avec `booking.error.closed`. S'il reste des plages sur place sans créneau libre : texte existant `booking.chooseSlot.noSlot`.
 

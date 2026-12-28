@@ -39,7 +39,7 @@ Oui, une fois l'abonnement ouvert. Captures obligatoires.
 Avec tout, sauf un ticket qui modifie les mêmes liens.
 
 ## Textes exacts
-À écrire par le PO après l'accord.
+`docs/revues/2026-12-28-conditions-abonnement-po.md` (règles validées : décision 60). Maquette à faire avant le code.
 
 ## Hors périmètre
 Relecture juridique (choix du porteur du 2026-12-14 : aucune).
@@ -49,3 +49,4 @@ Aucune (page acceptée : décision 58.4).
 
 ## Décisions
 - 2026-12-28, architecte (décision 59) : les textes du PO couvrent les deux formules (choix au paiement, changement au paiement suivant, visios déjà réservées maintenues). Le code ne change pas.
+- 2026-12-28, PO : liens vers la page au pied de la page de présentation, en bas de « Votre abonnement », et dans les e-mails « abonnement ouvert », relances, grâce et suspension pour impayé. Ajouter ces e-mails aux fichiers et aux tests du ticket.
