@@ -84,7 +84,7 @@ Aucune. Factures hors de l'appli : décision 58.2.
 Défaut trouvé par les tests de bout en bout et corrigé : après un envoi sans réponse, le formulaire portait deux clés ; le renvoi n'était pas reconnu et l'écran disait à tort que la situation avait changé.
 
 À regarder en QA et en recette :
-- au téléphone, l'aperçu est sous la barre fixée : il faut faire défiler pour le voir avant d'enregistrer (comme la maquette) ;
+- **à trancher** : au téléphone, barre fixée, on peut enregistrer sans avoir fait défiler jusqu'à l'aperçu. La maquette veut les deux : barre fixée, et aperçu juste au-dessus du bouton « là où une erreur se voit ». Proposition : barre non fixée sur les écrans d'action, à la fin du formulaire ;
 - `admin.cancelEntry.emailMayFollow` est dans un encadré d'information, absent de la maquette ;
 - montant à plus de deux décimales ou illisible : « Indiquez un montant supérieur à 0. », faute de texte propre ;
 - sans JavaScript, le nouveau code fait perdre la saisie.
