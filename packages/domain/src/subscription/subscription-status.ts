@@ -251,6 +251,42 @@ export function getSubscriptionStatus(facts: SubscriptionFacts, now: Date): Subs
   };
 }
 
+/** Ce qu'il faut d'un état calculé pour dire la formule. */
+export type SubscriptionPlanFacts = Pick<
+  SubscriptionStatus,
+  "state" | "dueOn" | "hasValidPayment" | "isVideoIncluded" | "nextVideoChange"
+>;
+
+/** Formule à montrer aujourd'hui. `next` : formule suivante déjà payée ; `planEndsOn` : dernier jour, compris, d'avant. */
+export type SubscriptionPlanSummary =
+  | { kind: "TRIAL" }
+  | {
+      kind: "PLAN";
+      plan: SubscriptionPlan;
+      next: { plan: SubscriptionPlan; planEndsOn: CalendarDay } | null;
+    };
+
+const toPlan = (isVideoIncluded: boolean): SubscriptionPlan =>
+  isVideoIncluded ? "WITH_VIDEO" : "WITHOUT_VIDEO";
+
+/**
+ * Formule à montrer (ticket 059-l, CA10). Ne lit pas `plan`, vide pendant un essai déjà suivi d'un paiement alors que
+ * la visio y est comprise. `null` avant l'ouverture et sans paiement valable, sauf pendant l'essai (`TRIAL`).
+ */
+export function getPlanSummary(status: SubscriptionPlanFacts): SubscriptionPlanSummary | null {
+  const { state, dueOn, hasValidPayment, isVideoIncluded, nextVideoChange } = status;
+  if (dueOn === null) return null;
+  if (!hasValidPayment) return state === "TRIAL" ? { kind: "TRIAL" } : null;
+  return {
+    kind: "PLAN",
+    plan: toPlan(isVideoIncluded),
+    next: nextVideoChange && {
+      plan: toPlan(nextVideoChange.isVideoIncluded),
+      planEndsOn: addDays(nextVideoChange.startsOn, -1),
+    },
+  };
+}
+
 /** Vrai si un client peut prendre un nouveau rendez-vous. Seul point de décision (ADR 010, partie 3). */
 export function isBookingOpen(state: SubscriptionState): boolean {
   return state !== "SUSPENDED_UNPAID" && state !== "SUSPENDED_MANUALLY" && state !== "DELETING";

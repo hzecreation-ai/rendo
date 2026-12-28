@@ -150,6 +150,8 @@ describe("gardes de l'administration (059-k, CA8)", () => {
     expect(names).toEqual(
       expect.arrayContaining([
         "AdminListPage",
+        "AdminRecordPage",
+        "AdminJournalPage",
         "AdminVerificationPage",
         "verifyCodeAction",
         "startSetupAction",

@@ -55,3 +55,4 @@ Aucune.
 ## Décisions
 - 2026-12-28, QA du 059-d : passer `maxAttempts: 1` à `reserveSubscriptionNotice` (un seul essai depuis le site ; la valeur par défaut est 3). Réserver **après** l'enregistrement de l'action, hors de sa transaction. Un résultat `FAILED`, ou `isRecorded` faux, n'annule rien.
 - 2026-12-28, QA du 059-f : CA6, le second envoi est refusé par `ALREADY_SUSPENDED` ou `NOT_SUSPENDED` : montrer la fiche à jour, pas une erreur. Motifs : même longueur maximale qu'au 059-m.
+- 2026-12-28, PO (recette du 059-l) : si la visio est déjà ouverte (essai, ou période avec visio, suivi d'une période « Sans visio » déjà payée), remplacer `admin.video.effect` par `admin.video.effectAlreadyOpen` : « La visio est déjà ouverte : elle le restera jusqu'au {date}. L'échéance ne change pas. Aucun e-mail ne part au professionnel. »

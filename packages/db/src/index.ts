@@ -83,6 +83,7 @@ export {
   type AdminActionEffect,
   type AdminActionResult,
   type AdminJournalAction,
+  type AdminJournalCursor,
   type AdminJournalPage,
   type AdminPhone,
   type AdminProfessionalRecord,
