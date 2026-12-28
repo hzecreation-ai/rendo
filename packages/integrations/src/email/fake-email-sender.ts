@@ -29,6 +29,8 @@ export interface FakeEmailSenderOptions {
  */
 export class FakeEmailSender implements EmailSender {
   readonly sentMessages: EmailMessage[] = [];
+  /** Contenu envoyé sous chaque clé d'idempotence, comme chez Resend (sans l'expiration au bout de 24 heures). */
+  private readonly contentByKey = new Map<string, string>();
 
   constructor(private readonly options: FakeEmailSenderOptions = {}) {}
 
@@ -38,6 +40,15 @@ export class FakeEmailSender implements EmailSender {
     }
     if (this.options.shouldFail) {
       throw new EmailSendError("UNAVAILABLE", "Envoi refusé par le faux service d'e-mail (simulation).");
+    }
+    if (message.idempotencyKey !== undefined) {
+      const content = JSON.stringify([message.to, message.locale, message.subject, message.text]);
+      const alreadySent = this.contentByKey.get(message.idempotencyKey);
+      if (alreadySent === content) return;
+      if (alreadySent !== undefined) {
+        throw new EmailSendError("REJECTED", "Clé d'idempotence déjà employée pour un autre message.");
+      }
+      this.contentByKey.set(message.idempotencyKey, content);
     }
     this.sentMessages.push(message);
     const log = this.options.log ?? ((line: string) => console.info(line));
