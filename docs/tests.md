@@ -2521,6 +2521,57 @@ Commande : `pnpm --filter @rdv/web test whatsapp-code.int attach-proven-email.in
 
 Vérifié à la main sur un serveur construit et neuf (28/12/2026), avec et sans le correctif. Non couvert : ce démarrage en e2e, car l'ordre des demandes n'y est pas fixé.
 
+### 7.99 Connexion, suppression du compte et « Confidentialité » avec l'abonnement (ticket 059-o) — besoins US-P1, 10.8, 10.9 ; maquette `p12-votre-abonnement.md`
+Commandes : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-connexion supprimer-son-compte` ; `pnpm --filter @rdv/web test privacy delete-account-flow subscription-date`.
+
+**Serveurs** : premier sans réglages ; quatrième avec l'abonnement ouvert et sans compte client ; cinquième avec les deux.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059O-01 | P1, abonnement ouvert, e-mail et WhatsApp, `fr` et `ar` | mention sous l'introduction ; ni prix, ni lien ; un seul champ | `abonnement-pages-existantes.spec.ts` |
+| 059O-02 | première inscription, abonnement ouvert | mêmes étapes ; pas de mention à l'étape du code | idem |
+| 059O-03 | P11, abonnement actif, `fr` et `ar` | échéance en toutes lettres, dernière ligne avant « définitive » | idem |
+| 059O-04 | P11 : essai, impayé, en grâce ; suspendu à la main sans paiement, paiement annulé, lendemain de l'échéance ou abonnement pas ouvert | aucune ligne | idem ; `delete-account-flow.test.ts` |
+| 059O-11 | P11 : suspendu à la main avec du temps payé, jour de l'échéance compris ; essai déjà payé | échéance annoncée | idem |
+| 059O-05 | « Confidentialité », compte client allumé ou éteint | textes exacts, à leur place ; date changée ; Resend ; usage du numéro | `abonnement-pages-existantes.spec.ts` |
+| 059O-06 | sept réglages complets, date d'ouverture à venir | mêmes lignes que le jour de l'ouverture | `privacy-recipients.test.ts`, `subscription-settings.test.ts` |
+| 059O-07 | un réglage absent ou illisible | page inchangée | idem |
+| 059O-08 | réglages absents, même avec un paiement noté | P1, P11 et « Confidentialité » inchangées | `pro-connexion`, `supprimer-son-compte`, `confidentialite` |
+| 059O-09 | page de présentation, abonnement ouvert | rien sur l'abonnement | `abonnement-pages-existantes.spec.ts` |
+| 059O-10 | 320 px, police à 200 %, axe | rien de coupé, aucun défaut bloquant | idem |
+
+Vérifié à la main (28/12/2026) : HTML des pages comparé avant et après le ticket, et deux constructions du site (fiche 059-o) ; par la QA, le même jour : comparaison avec `develop`, étape du code WhatsApp sans mention, onze cas du temps payé sur P11, barre de côté au défilement. Non couvert : essai sur appareil, lecteur d'écran.
+
+**BUG-056** (ouvert, antérieur au ticket) : dans « Votre compte », un texte tapé avant la fin du chargement des scripts est remplacé par l'ancien. Test « BUG-056 » de `votre-compte.spec.ts` en `test.fixme` ; T9-13 ne couvre qu'un nom vide au départ.
+
+### 7.100 Administration : fiche d'un professionnel et journal (ticket 059-l) — besoins US-A3, US-A10, US-P4 (CA7)
+Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes (`helpers/admin-history.ts`).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059L-01 | de la liste à la fiche, puis retour | un seul lien par ligne ; coordonnées, compteurs (ce mois-ci, depuis le début) ; ni bouton ni lien d'action | `administration-fiche.spec.ts` |
+| 059L-02 | chaque état ; abonnement pas ouvert, même suspendu à la main | mot, échéance, date de suspension en grâce seulement ; phrase « pas encore ouvert » ou « en suppression » | idem, `professional-record-view.test.ts` |
+| 059L-03 | e-mail en échec, ou réservé sans résultat | deux phrases et deux encadrés distincts ; nom court et jour du dernier essai ; ni objet ni adresse | idem |
+| 059L-04 | historique : vide, long, tous les genres, ligne annulée, réactivation à la même heure que la suspension | le plus récent d'abord ; montants à deux décimales ; ligne barrée, « Noté le… » puis « Annulé le… », effet et motif de l'annulation non barrés | idem |
+| 059L-05 | visio activée, puis annulée (CA10) | formule avant et après, motif ; formule de chaque paiement | idem, `journal-view.test.ts` |
+| 059L-06 | identifiant inconnu, mal formé ; compte effacé après l'ouverture de la liste | même page « introuvable », 404 | `administration-fiche.spec.ts` |
+| 059L-07 | journal : chaque action, accès compris | date et heure du Maroc, valeurs changées seulement, motif, lien vers la fiche | idem, `journal-view.test.ts` |
+| 059L-08 | journal : compte effacé | « Compte effacé », sans lien, nom ni motif | idem |
+| 059L-09 | actions ajoutées entre deux pages ; repère inconnu ou illisible | rien de sauté ni de répété ; première page | idem, `admin-scope.int.test.ts` |
+| 059L-10 | client, rendez-vous, message compté | absents de la réponse de la fiche et du journal | `administration-fiche.spec.ts` |
+| 059L-11 | fiche et journal pour toute autre personne ; accès expiré | réponse d'une adresse inconnue ; écran du code | `administration.spec.ts`, `administration-fiche.spec.ts` |
+| 059L-12 | 320 px, police à 200 %, motif et note de 500 caractères sans espace, nom long, hors ligne, clavier | rien de coupé, police large comprise (`wideFontProblems`) ; aucun défaut bloquant d'axe | `administration-fiche.spec.ts` |
+| 059L-13 | trois comptes suivis par les vraies actions : durée fausse annulée, prolongations, suspensions répétées, payé après la suspension, visio activée | dates calculées à la main d'après `docs/besoins.md`, 10.3 ; le journal dit la même chose | `professional-history.int.test.ts` |
+| 059L-14 | données de navigation (RSC) et préchargement : visiteur, professionnel, code de plus de 2 heures ; fiche existante, inconnue, mal formée, journal | comme une adresse inconnue, ou renvoi vers l'écran du code ; aucun nom ni motif | `administration-fiche.spec.ts` |
+| 059L-15 | nom, note et motifs écrits comme du HTML ou un lien | montrés tels quels, aucun élément créé | idem |
+| 059L-16 | requêtes d'une page du journal | quatre, quel que soit le nombre d'actions | `admin-scope.int.test.ts` |
+| 059L-17 | formule de la situation (CA10) : essai, essai déjà payé, sans visio, retour de la visio payé, visio activée, activation annulée, grâce, suspendu, en suppression, pas ouvert | formule du jour et dernier jour avant le changement ; « Visio comprise pendant l'essai » ; rien sans paiement hors de l'essai | `subscription-status.test.ts`, `professional-record-view.test.ts`, `administration-fiche.spec.ts` |
+| 059L-18 | numéro déclaré ou prouvé ; compte en arabe | « Pas encore vérifié » à côté du premier seulement ; « Arabe » | `professional-record-view.test.ts`, `administration-fiche.spec.ts` |
+| 059L-19 | formule de huit comptes suivis par les vraies actions, au début et à la fin de chaque jour ; la même dans `shownPlan` | calcul à la main d'après `docs/besoins.md`, 10.3 bis | `professional-history.int.test.ts` |
+| 059L-20 | compte effacé : paiements, activation et annulations au journal | formule des paiements gardée ; ni nom, ni lien, ni motif | idem |
+
+Non couvert : essai sur appareil ; écrans « fiche illisible » et « journal illisible » ; compte effacé pendant la lecture, vérifié en base seulement (partie 7.93).
+
 ### 7.101 « Votre abonnement », bandeau de l'agenda et « Votre lien » (ticket 059-j) — besoins US-P2, US-P3, US-P5 ; maquette `p12-votre-abonnement.md`
 Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/db test subscription-notices`, `pnpm --filter @rdv/web test pro-subscription subscription-view`, `pnpm test:e2e votre-abonnement`. Abonnement ouvert sur le cinquième serveur, fermé sur le premier. La visio (059J-10) demande le serveur LiveKit local.
 

@@ -2,7 +2,13 @@ import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { grantAdminAccess, recordAdminCodeRefused } from "./admin-access";
-import { type AdminActionContext, type AdminJournalAction, type NewPayment, forAdmin } from "./admin-scope";
+import {
+  type AdminActionContext,
+  type AdminJournalAction,
+  type AdminJournalPage,
+  type NewPayment,
+  forAdmin,
+} from "./admin-scope";
 import { createDbClient } from "./client";
 import { AdminActionRefusedError, BookingClosedError } from "./errors";
 import { PrismaClient } from "./generated/prisma/client";
@@ -768,10 +774,11 @@ describe("listActions (CA6)", () => {
     const ids = new Set(written.map(({ id }) => id));
     // Écrites à l'heure réelle, donc derrière les actions des autres tests, datées plus tard : on suit les pages.
     const foundById = new Map<string, AdminJournalAction>();
-    for (let page = 1, hasOlder = true; hasOlder; page += 1) {
-      const journal = await admin.listActions(page);
+    let journal = await admin.listActions();
+    for (;;) {
       for (const action of journal.actions) if (ids.has(action.id)) foundById.set(action.id, action);
-      hasOlder = journal.hasOlder;
+      if (!journal.hasOlder) break;
+      journal = await admin.listActions({ olderThan: journal.actions.at(-1)!.id });
     }
     const found = [...foundById.values()];
     expect(found.map(({ kind }) => kind).sort()).toEqual([
@@ -791,26 +798,45 @@ describe("listActions (CA6)", () => {
     }
   });
 
-  it("par pages, sans trou ni doublon ; page illisible : la première", async () => {
-    await db.adminAction.createMany({
-      data: Array.from({ length: 101 }, () => ({
-        kind: "CODE_REFUSED" as const,
-        actorUserId,
-        occurredAt: at("2095-01-01"),
-      })),
-    });
-    const [first, second, third] = [
-      await admin.listActions(1),
-      await admin.listActions(2),
-      await admin.listActions(3),
-    ];
+  it("par pages, sans trou ni doublon, même si des actions s'ajoutent entre deux pages", async () => {
+    const refusals = (count: number, date: string) =>
+      db.adminAction.createMany({
+        data: Array.from({ length: count }, () => ({
+          kind: "CODE_REFUSED" as const,
+          actorUserId,
+          occurredAt: at(date),
+        })),
+      });
+    const idsOf = (page: AdminJournalPage) => page.actions.map(({ id }) => id);
+    // Même instant pour toutes : l'ordre tient quand même.
+    await refusals(101, "2095-01-01");
+    const first = await admin.listActions();
+    expect(first).toMatchObject({ hasNewer: false, hasOlder: true });
+    await refusals(3, "2095-01-02");
+    const second = await admin.listActions({ olderThan: idsOf(first).at(-1)! });
+    expect(second).toMatchObject({ hasNewer: true, hasOlder: true });
+    const third = await admin.listActions({ olderThan: idsOf(second).at(-1)! });
     expect([first.actions.length, second.actions.length]).toEqual([50, 50]);
-    expect([first.hasOlder, second.hasOlder]).toEqual([true, true]);
-    expect(new Set([...first.actions, ...second.actions, third.actions[0]!].map(({ id }) => id)).size).toBe(
-      101,
-    );
-    for (const page of [0, -1, 1.5, Number.NaN, 1e300]) expect(await admin.listActions(page)).toEqual(first);
-    expect(await admin.listActions(1_000_000)).toEqual({ page: 1_000_000, actions: [], hasOlder: false });
+    expect(new Set([...idsOf(first), ...idsOf(second), idsOf(third)[0]!]).size).toBe(101);
+
+    // Retour : la même page, puis la première dès qu'il reste moins d'une page plus récente.
+    const back = await admin.listActions({ newerThan: idsOf(third)[0]! });
+    expect(idsOf(back)).toEqual(idsOf(second));
+    expect(back).toMatchObject({ hasNewer: true, hasOlder: true });
+    const latest = await admin.listActions();
+    expect(await admin.listActions({ newerThan: idsOf(first)[10]! })).toEqual(latest);
+    expect(latest).toMatchObject({ hasNewer: false, hasOlder: true });
+    expect(latest.actions).toHaveLength(50);
+  });
+
+  it("repère inconnu ou illisible, ou rien après lui : la première page", async () => {
+    const first = await admin.listActions();
+    for (const id of ["", "2", "pas-un-identifiant", randomUUID()]) {
+      expect(await admin.listActions({ olderThan: id })).toEqual(first);
+      expect(await admin.listActions({ newerThan: id })).toEqual(first);
+    }
+    const oldest = await db.adminAction.findFirstOrThrow({ orderBy: [{ occurredAt: "asc" }, { id: "asc" }] });
+    expect(await admin.listActions({ olderThan: oldest.id })).toEqual(first);
   });
 });
 
@@ -1008,6 +1034,14 @@ describe("aucune donnée de client (CA7)", () => {
     queries.length = 0;
     const rows = await forAdmin(watchedDb).listProfessionals(on("2027-02-15"));
     expect(rows.length).toBeGreaterThan(4);
+    expect(queries.filter((query) => query.startsWith("SELECT"))).toHaveLength(4);
+  });
+
+  it("le journal : quatre requêtes par page, quel que soit le nombre d'actions", async () => {
+    const first = await forAdmin(watchedDb).listActions();
+    expect(first.hasOlder).toBe(true);
+    queries.length = 0;
+    await forAdmin(watchedDb).listActions({ olderThan: first.actions.at(-1)!.id });
     expect(queries.filter((query) => query.startsWith("SELECT"))).toHaveLength(4);
   });
 });

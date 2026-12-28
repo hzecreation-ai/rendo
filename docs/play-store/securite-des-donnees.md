@@ -12,6 +12,8 @@ Ce que ces règles imposent ici :
 - Un **prestataire** qui traite les données pour nous, ou un transfert que la personne déclenche et attend, n'est pas un « partage ».
 - Une donnée traitée **seulement en mémoire**, le temps du service, se déclare quand même ; Google ne l'affiche pas sur la fiche.
 
+Relues le 2026-12-28 pour l'abonnement (ticket 059-o) : **aucune réponse de la console ne change** ; détail dans « Abonnement du professionnel », partie 3.
+
 Hypothèse : réponses pour la version à laquelle mène la fiche, avec **toutes les fonctions ouvertes** (rappels, visio, notifications, Google, compte client, connexion WhatsApp).
 
 ## 1. Questions générales
@@ -48,7 +50,8 @@ Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud
 | Type (console) | Raison |
 |---|---|
 | *Location* | jamais demandée ni déduite. Dans notre code, l'adresse IP sert seulement à limiter les abus : empreinte à clé secrète, effacée par la purge quotidienne après la fin de sa fenêtre (24 h au plus). Google demande de juger l'adresse IP selon son usage [G1]. Le fuseau du client n'est plus demandé ni gardé (E4) |
-| *Address*, *Financial info* | jamais demandées ; aucun paiement dans l'appli |
+| *Address* | jamais demandée |
+| *Financial info* | l'appli n'en demande aucune et ne contient aucun paiement. Les paiements de l'abonnement sont notés à la main, hors de l'appli : voir « Abonnement du professionnel » ci-dessous |
 | *Health info* | ni motif de rendez-vous ni note. Le métier est un texte libre ; pour un soignant, la liste des rendez-vous peut laisser deviner un état de santé (architecture 9.4), mais Rendo ne demande aucune donnée de santé |
 | *Messages* | Rendo n'a pas de messagerie. Un message écrit au numéro WhatsApp de Rendo n'est pas envoyé par l'appli ; son heure et son identifiant chez Meta sont gardés, jamais son texte. Cet identifiant semble contenir un numéro de téléphone : BUG-031 |
 | *Contacts* | le carnet d'adresses du téléphone n'est jamais lu. Les noms et numéros des clients sont dans *Name* et *Phone number* |
@@ -57,6 +60,13 @@ Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud
 | *Photos*, *Files and docs*, *Web browsing*, *Installed apps* | jamais lus. La photo du compte Google est jetée à la création du compte |
 | Identifiant publicitaire | aucune publicité, aucun outil de mesure |
 
+### Abonnement du professionnel (ticket 059-o)
+- **Ce que l'appli demande** : rien de plus. Ni carte, ni coordonnées bancaires, ni prix, ni bouton ou lien de paiement. Le professionnel paie par virement ou en espèces, en dehors de l'appli.
+- **Ce que Rendo garde** : pour chaque paiement, la date, le montant, la durée, la formule et le moyen (virement ou espèces), avec une note facultative. C'est le porteur qui les note dans l'administration, réservée à lui ; ils ne viennent pas de l'appareil du professionnel.
+- **Après la suppression du compte** : la date, le montant, la durée, la formule et le moyen restent, sans le nom ni aucun lien avec la personne (décision 58.5).
+- **Réponse** : *Financial info > Purchase history* **non déclaré**, parce que Google appelle « collecte » ce qui est transmis depuis l'appli [G1]. **À confirmer par le porteur dans la console** avant l'envoi : le déclarer quand même (collecté, non partagé, but *Account management*) reste possible, ces réponses pouvant déclarer plus, jamais moins.
+- **À revoir** si l'appli affiche un jour les paiements au professionnel ou permet de payer.
+
 ## 4. Destinataires
 | Destinataire | Ce qu'il reçoit, d'après le code | « Partage » au sens de Google ? |
 |---|---|---|
@@ -64,7 +74,7 @@ Buts, noms de Google : *App functionality* (F), *Account management* (C), *Fraud
 | Render, Francfort | toute la base et le site | Non : prestataire [C1] |
 | Meta (WhatsApp) | **rappels** : numéro, langue, nom du professionnel, jour, heure, liens personnels ; **annulation** : les mêmes, sans lien ; **connexion** : numéro et code. Jamais le nom du client | Non : prestataire [C2] |
 | LiveKit | son et image en direct ; identité neutre (`client`, `professional`), aucun nom ; adresse IP et données de connexion | Son et image : non, prestataire, non conservés [L1]. **Mesures techniques : oui**, LiveKit les traite aussi pour ses propres besoins, l'exception « prestataire » ne s'applique pas [L2] |
-| Resend (pas encore dans le code : à revérifier au 012-b) | adresse e-mail et code de connexion | Non : prestataire [C3] |
+| Resend (pas encore dans le code : à revérifier au 012-b) | adresse e-mail et code de connexion ; une fois l'abonnement ouvert, les e-mails d'abonnement du professionnel (dates, prix, consignes, paiement reçu) | Non : prestataire [C3] |
 | Google (connexion) | la connexion est lancée par la personne ; Google nous rend nom et adresse, ses jetons ne sont pas gardés | Non : action de la personne |
 | Services de notification (Google, Apple, Microsoft, Mozilla) | notification chiffrée (nom du client, jour, heure), illisible pour eux | Non : transport chiffré, activé par le professionnel |
 
@@ -85,11 +95,12 @@ Contrats lus le 2026-12-24 (vérifier au 028 que ce sont ceux des comptes ouvert
 | Nom, métier, e-mail, numéro, langue, créneaux, thème (professionnel) | `data.pro.1` à `.3` | Oui |
 | Compteurs de messages et de visio | `data.pro.4` | Oui |
 | Appareils avec notifications | `data.pro.5`, `recipients.push` | Oui |
+| Abonnement : dates, formule, paiements ; écran d'administration | `data.pro.subscription`, `data.pro.admin`, `purposes.subscription`, `retention.subscription`, affichées dès que les sept réglages sont complets | Oui |
 | Visio jamais enregistrée | `data.never.1`, `recipients.video` | Oui |
 | Render, Google, le professionnel | `recipients.*` | Oui |
 | LiveKit | `recipients.livekit.data` | Oui (E1 réglé) |
 | Meta | `recipients.meta.data` ; `dataWithLoginCodes` dès qu'une connexion par WhatsApp est allumée | Oui (E2, E6 réglés) |
-| Resend | `recipients.resend.data` ; `dataWithClientAccount` avec le compte client | Oui (E3 réglé) |
+| Resend | `recipients.resend.data` ; `dataWithClientAccount` avec le compte client ; `dataWithSubscription` avec l'abonnement réglé | Oui (E3 réglé) |
 | Empreintes contre les abus (IP, e-mail, numéro) | `purposes.7` donne le but, pas la donnée | Oui, jugé suffisant par le PO (recette du 037) |
 
 ### Écarts à régler avant l'envoi à Google

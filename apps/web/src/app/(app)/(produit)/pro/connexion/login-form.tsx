@@ -105,9 +105,12 @@ const LINK_BUTTON_CLASSES =
  * Ticket 013 : `emailStepLead` (le bloc Google et le séparateur « ou ») s'affiche à l'étape 1 entre la phrase
  * d'accueil et le champ, **hors** du formulaire du code (le bouton Google a son propre formulaire) ; le bouton
  * « Recevoir un code par e-mail » passe alors à contour (`sendVariant`) : Google reste le seul bouton mis en avant.
+ *
+ * Ticket 059-o : `emailStepNotice` (la mention de l'essai gratuit) s'affiche à l'étape 1 sous la phrase d'accueil.
  */
 export function LoginForm({
   labels,
+  emailStepNotice = null,
   returnPath = null,
   emailStepFooter = null,
   emailStepLead = null,
@@ -115,6 +118,7 @@ export function LoginForm({
   isHidden = false,
 }: {
   labels: LoginLabels;
+  emailStepNotice?: ReactNode;
   returnPath?: string | null;
   emailStepFooter?: ReactNode;
   emailStepLead?: ReactNode;
@@ -185,6 +189,7 @@ export function LoginForm({
       <div className="flex flex-col gap-5">
         <h1 className={TITLE_CLASSES}>{labels.title}</h1>
         <p className="text-text-muted">{labels.intro}</p>
+        {emailStepNotice}
         {isOnline || isHidden ? null : <Message variant="offline">{labels.offline}</Message>}
         {emailStepLead}
         <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">

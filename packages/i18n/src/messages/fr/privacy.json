@@ -4,6 +4,7 @@
   "updatedAt": "Mise à jour le {date}.",
   "updatedOn": "25 décembre 2026",
   "updatedOnWithClientAccount": "25 décembre 2026",
+  "updatedOnWithSubscription": "28 décembre 2026",
   "intro": "Cette page dit quelles données Rendo garde, pourquoi, où elles vont, combien de temps, et comment les faire corriger ou effacer.",
   "backToSettings": "Retour aux réglages",
   "toc": {
@@ -43,9 +44,12 @@
         "title": "Si vous êtes professionnel",
         "1": "Votre nom affiché, votre métier, votre adresse e-mail et votre numéro WhatsApp.",
         "2": "Ce numéro sert seulement à vous connecter\u202F; vos clients ne le voient jamais.",
+        "2WithSubscription": "Ce numéro sert à vous connecter et à suivre votre abonnement\u202F; vos clients ne le voient jamais.",
         "3": "Votre langue, vos créneaux, la durée de vos rendez-vous et votre thème.",
         "4": "Le nombre de vos messages WhatsApp et les minutes de vos visios.",
         "5": "Les appareils où vous avez activé les notifications.",
+        "subscription": "Votre abonnement\u00A0: ses dates, votre formule, vos paiements (date, montant, virement ou espèces). Rendo ne garde pas vos coordonnées bancaires.",
+        "admin": "Pour suivre votre abonnement, nous utilisons un écran qui montre vos coordonnées, le nombre de vos messages et vos minutes de visio. Il ne montre ni vos clients ni vos rendez-vous.",
         "required": "Le nom affiché, l'adresse e-mail et le numéro sont nécessaires\u00A0: sans eux, pas de compte professionnel."
       },
       "never": {
@@ -63,7 +67,8 @@
       "4": "Vous connecter avec un code.",
       "5": "Prévenir le professionnel quand un client réserve, confirme ou annule.",
       "6": "Compter les messages et les minutes de visio de chaque professionnel.",
-      "7": "Protéger le service contre les abus."
+      "7": "Protéger le service contre les abus.",
+      "subscription": "Suivre l'abonnement du professionnel et lui écrire à ce sujet."
     },
     "recipients": {
       "title": "Où vont vos données",
@@ -97,6 +102,7 @@
         "name": "Resend (e-mails)",
         "data": "L'adresse e-mail du professionnel, pour lui envoyer un code de connexion.",
         "dataWithClientAccount": "L'adresse e-mail du professionnel, ou du client qui en a donné une, pour lui envoyer un code de connexion.",
+        "dataWithSubscription": "L'adresse e-mail, pour envoyer un code de connexion et, au professionnel, les messages sur son abonnement.",
         "where": "États-Unis"
       },
       "google": {
@@ -127,6 +133,7 @@
       "4WithLoginCodes": "Les codes de connexion\u00A0: valables 5 minutes, puis effacés dans les 24 heures. La trace de leur envoi, sans votre numéro\u00A0: effacée dans les 15 jours. Ensuite, nous gardons seulement le compte des codes envoyés et leur date, sans votre numéro.",
       "5": "Les journaux techniques, sans numéro complet\u00A0: effacés au bout de 7 jours.",
       "6": "Les copies de secours de notre hébergeur\u00A0: effacées au bout de {duration}.",
+      "subscription": "Les paiements d'abonnement\u00A0: après la suppression du compte, nous gardons seulement leur date, leur montant, leur durée, leur formule et leur moyen, sans votre nom.",
       "clientAccount": "Le compte d'un client\u00A0: jusqu'à ce qu'il le supprime, depuis «\u00A0Mes rendez-vous\u00A0». Il est alors effacé aussitôt\u202F; les rendez-vous restent chez chaque professionnel."
     },
     "rights": {
