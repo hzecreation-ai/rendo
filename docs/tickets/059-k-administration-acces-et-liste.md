@@ -17,7 +17,7 @@ Le porteur entre dans son administration avec un code et voit tous les professio
 - [x] CA3 : recherche dans un seul champ, sur la liste chargée : nom, e-mail, numéro ; sans majuscules ni accents ; « 06… » et « +212 6… », avec ou sans espaces. Rien dans l'adresse de la page.
 - [x] CA4 : en tête : abonnement ouvert depuis telle date, ou pas ouvert et ce qui manque (noms en français, sans aucune valeur). Tout est réglé et la date est à venir : `admin.opening.scheduled`.
 - [x] CA5 : liste vide et recherche sans résultat ont leur texte.
-- [ ] CA6 : visiteur, client, autre professionnel, ou `ADMIN_EMAIL` absent : « introuvable », même page et même code que toute adresse inconnue, pour toutes les adresses sous `/admin`.
+- [x] CA6 : visiteur, client, autre professionnel, ou `ADMIN_EMAIL` absent : « introuvable », même page et même code que toute adresse inconnue, pour toutes les adresses sous `/admin`.
   - Précision de la revue du 059-g : `/admin` et `/admin/verification` répondent **à l'identique** d'une adresse inconnue de même forme (un segment, deux segments) : statut, titre, contenu et en-têtes. À comparer en e2e, en français et en arabe, pour un visiteur, un client et un professionnel. L'application a aujourd'hui **deux** pages « introuvable » (`global-not-found.tsx` et `(app)/not-found.tsx`) : choisir la bonne pour chaque adresse, ou les réunir.
 - [x] CA7 : pages `noindex` et `private, no-store`, absentes du plan du site ; aucun lien vers elles ailleurs dans le site.
 - [x] CA8 : un test parcourt `app/**/admin` et échoue si une page ou une action n'appelle pas `requireAdmin`, ou si `forAdmin` est utilisé ailleurs.
@@ -84,7 +84,7 @@ Aucune.
 
 **Points d'attention pour la revue**
 - CA6 : une limite mineure, sans accès ni contenu montré, est décrite au chef de projet dans le rapport.
-- Le nombre de résultats n'est pas annoncé au lecteur d'écran : aucun texte n'est fixé. « Aucun professionnel ne correspond. » l'est.
+- Nombre de résultats annoncé au lecteur d'écran depuis la recette PO (voir « Corrections »).
 - **Non vérifié sur appareil.**
 
 ## Revue + QA (28/12/2026)
@@ -128,3 +128,12 @@ Sept, chacune fait échouer son test : garde retirée d'une page ; en-tête forg
 
 ### Non vérifié
 Essai sur appareil ; vraie application d'authentification et lien `otpauth://` ; écran « liste illisible » (relu, pas affiché) ; comportement derrière le relais de l'hébergeur.
+
+## Corrections après la revue et la recette (28/12/2026)
+- **CA6** : `/admin/reserver` et `/admin/merci` répondent comme une adresse inconnue de même forme (`PROFESSIONAL_SUBPAGES`, `admin-address.ts`) ; quatre adresses de plus dans `HIDDEN_ADDRESSES`. `admin-address.test.ts` échoue si une page apparaît sous `[slug]` sans être traitée. L'adresse est décodée avant d'être reconnue ; mal encodée, elle ne casse rien.
+- **Textes du PO** : `admin.setup.startNew`, `admin.setup.startReplace` (encadré d'avertissement), `admin.list.resultCount` (annoncé, pas affiché), `admin.opening.prices.missing`.
+- **Serveurs des tests** : le cinquième a maintenant l'abonnement ouvert (059-i) ; le cas « pas ouvert » se vérifie sur le deuxième.
+- **Défaut antérieur au ticket, trouvé par les e2e et corrigé ici** (`src/auth/auth.ts`, commit à part) : si, après un démarrage, la première demande venait d'une personne déjà connectée, plus aucun code WhatsApp ne partait jusqu'au redémarrage (« Le code n'a pas pu être envoyé »). Le relais et les pages partagent l'instance de Better Auth, mais pas la variable qui reçoit le code ; elle est maintenant commune. Test : `whatsapp-code.int.test.ts`, rouge avant, vert après.
+
+## Recette PO
+2026-12-28, PO : **accepté**, sur dossier (captures téléphone et ordinateur, textes). Textes conformes aux avis. Corrections demandées et faites : consigne au début de la mise en place, avec avertissement si un second facteur existe déjà ; nombre de résultats annoncé ; "[absent ou illisible]" pour un prix manquant. CA13 (formule dans la liste) reste à recetter après l'accord du porteur.
