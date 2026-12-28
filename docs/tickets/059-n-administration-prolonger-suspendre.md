@@ -1,6 +1,6 @@
 # Ticket 059-n — Administration : prolonger, suspendre, réactiver, activer la visio
 
-- **Statut** : revue + QA verte ; texte de « Réactiver » demandé par le PO, captures (CA8) et CI à passer
+- **Statut** : revue + QA verte, corrections du PO vérifiées ; accord du PO, captures (CA8) et CI à passer
 - **Taille** : M (S avant la décision 59)
 - **Ticket parent** : 059
 - **Dépendances** : 059-m ; maquettes validées
@@ -122,3 +122,14 @@ Faite sur les captures 01 à 17 et le code. Textes conformes aux avis du 28/12, 
 - **Avant l'ouverture** : `noEmail`, aucun e-mail lié aux dates ne part.
 - **Minuit** : la réponse sur l'e-mail entre dans l'effet montré, pour « Réactiver » seulement (`getReactivationEffectKey`). De 8 à 7 jours de l'échéance, rien d'autre ne change : sans cela, l'écran promettrait « aucun e-mail » à tort. L'écran affiche alors le nouveau texte et rien n'est enregistré.
 - **Reste, pour le PO** : `mayDatedNoticeFollow` ne compte pas l'e-mail « Abonnement ouvert ». Un compte suspendu avant l'ouverture, puis réactivé pendant l'essai à plus de 7 jours de l'échéance, peut le recevoir ensuite, malgré « Aucun e-mail ne part au professionnel ».
+
+## Vérification des corrections (QA, 28/12/2026) : vert
+- **Textes** : les trois clés sont au mot près. « Aucun e-mail » à 8 jours de l'échéance et avant l'ouverture ; « Un e-mail sur son échéance peut partir… » à 7 jours, le jour de l'échéance, en grâce et en impayé, sous `stillUnpaid`.
+- **Minuit** : la réponse sur l'e-mail est comparée sous le verrou. De 8 à 7 jours, rien n'est enregistré et l'écran montre le nouveau texte.
+- **Captures** `09`, `09b`, `10` : conformes, au téléphone et à l'ordinateur.
+- **Contre-épreuves** : 4, toutes rouges, remises. Seuil à 6 jours, réponse hors de l'effet comparé, « aucun e-mail » toujours affiché, encadré absent en impayé.
+- **Résultats** : tests touchés 622 réussis (domaine 263, base 89, administration 270) ; e2e `administration-suspension`, site reconstruit, 49 réussis, 3 sautés. `pnpm check` non relancé.
+
+**Deux limites mineures, non bloquantes** (reproduites par un essai non gardé)
+1. « Abonnement ouvert » après une réactivation : réel. Il faut un compte créé avant l'ouverture, en essai, à plus de 7 jours de l'échéance, qui n'a pas encore reçu cet e-mail : en pratique, suspendu avant l'ouverture et réactivé dans les trois semaines environ qui la suivent. L'e-mail est juste et utile ; seule la phrase de l'écran est fausse. À couvrir simplement : ne plus dire « Aucun e-mail » si la suspension date d'avant le jour d'ouverture ; la fiche a déjà ces dates. `emailMayFollow` parle de l'échéance, le PO doit dire s'il convient. Avis : acceptable pour la première version.
+2. Annulation d'une ligne (059-m) à minuit : réel. De 8 à 7 jours de l'échéance, l'annulation s'enregistre sans que `cancelEntry.emailMayFollow` ait été montré. Moins grave : l'écran ne promet pas l'absence d'e-mail, il omet un avertissement. Correction simple : la même empreinte que « Réactiver » pour l'annulation. Avis : à faire dans un petit correctif à part, pas ici.
