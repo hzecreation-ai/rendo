@@ -6,9 +6,13 @@ import type {
   Locale as DomainLocale,
   ReminderKind as DomainReminderKind,
   ReminderStatus as DomainReminderStatus,
+  SubscriptionEntry as DomainSubscriptionEntry,
+  SubscriptionFacts as DomainSubscriptionFacts,
+  SubscriptionPlan as DomainSubscriptionPlan,
   SubscriptionState as DomainSubscriptionState,
   UsageKind as DomainUsageKind,
 } from "@rdv/domain";
+import { SUBSCRIPTION_PLANS, getSubscriptionStatus } from "@rdv/domain";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   AdminActionKind,
@@ -21,6 +25,7 @@ import {
   PaymentMethod,
   ReminderKind,
   ReminderStatus,
+  type StoredSubscriptionFacts,
   SubscriptionEntryKind,
   SubscriptionNoticeKind,
   SubscriptionNoticeStatus,
@@ -108,6 +113,18 @@ const DOMAIN_SUBSCRIPTION_STATES = {
   DELETING: true,
 } satisfies Record<DomainSubscriptionState, true>;
 
+// Ticket 059-q : formules et genres du registre.
+const DOMAIN_SUBSCRIPTION_PLANS = { WITHOUT_VIDEO: true, WITH_VIDEO: true } satisfies Record<
+  DomainSubscriptionPlan,
+  true
+>;
+
+const DOMAIN_SUBSCRIPTION_ENTRY_KINDS = {
+  PAYMENT: true,
+  EXTENSION: true,
+  VIDEO_ACTIVATED: true,
+} satisfies Record<DomainSubscriptionEntry["kind"], true>;
+
 describe("types du domaine alignés sur les énumérations Prisma", () => {
   it("AppointmentMode : mêmes valeurs des deux côtés", () => {
     expectTypeOf<DomainAppointmentMode>().toEqualTypeOf<AppointmentMode>();
@@ -155,10 +172,65 @@ describe("types du domaine alignés sur les énumérations Prisma", () => {
     expectTypeOf<DomainSubscriptionState>().toEqualTypeOf<SubscriptionState>();
     expect(sortedKeys(DOMAIN_SUBSCRIPTION_STATES)).toEqual(sortedValues(SubscriptionState));
   });
+
+  it("SubscriptionPlan : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainSubscriptionPlan>().toEqualTypeOf<SubscriptionPlan>();
+    expect(sortedKeys(DOMAIN_SUBSCRIPTION_PLANS)).toEqual(sortedValues(SubscriptionPlan));
+    expect([...SUBSCRIPTION_PLANS].sort()).toEqual(sortedValues(SubscriptionPlan));
+  });
+
+  it("SubscriptionEntryKind : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainSubscriptionEntry["kind"]>().toEqualTypeOf<SubscriptionEntryKind>();
+    expect(sortedKeys(DOMAIN_SUBSCRIPTION_ENTRY_KINDS)).toEqual(sortedValues(SubscriptionEntryKind));
+  });
+
+  it("les lignes lues par `loadSubscriptionFacts` entrent telles quelles dans le calcul (059-q, CA8)", () => {
+    expectTypeOf<StoredSubscriptionFacts["entries"]>().toExtend<DomainSubscriptionFacts["entries"]>();
+    const stored: StoredSubscriptionFacts = {
+      createdAt: new Date("2027-01-05T12:00:00Z"),
+      deletionRequestedAt: null,
+      entries: [
+        {
+          id: "payment",
+          number: 1,
+          kind: "PAYMENT",
+          plan: "WITHOUT_VIDEO",
+          months: 1,
+          receivedOn: Date.UTC(2027, 0, 20),
+          recordedAt: new Date("2027-01-20T12:00:00Z"),
+          voidedAt: null,
+        },
+        {
+          id: "activation",
+          number: 2,
+          kind: "VIDEO_ACTIVATED",
+          recordedAt: new Date("2027-02-15T12:00:00Z"),
+          voidedAt: null,
+        },
+      ],
+      openSuspension: null,
+    };
+    const status = getSubscriptionStatus(
+      {
+        profileCreatedAt: stored.createdAt,
+        startsOn: Date.UTC(2026, 11, 1),
+        entries: stored.entries,
+        isManuallySuspended: stored.openSuspension !== null,
+        isDeletionRequested: stored.deletionRequestedAt !== null,
+      },
+      new Date("2027-02-15T12:00:00Z"),
+    );
+    expect(status).toMatchObject({
+      state: "ACTIVE",
+      dueOn: Date.UTC(2027, 2, 4),
+      plan: "WITH_VIDEO",
+      isVideoIncluded: true,
+    });
+  });
 });
 
-// Ticket 059-b : listes fixées par l'ADR 010 (parties 1, 2 et 6). `SubscriptionState` se compare au type du
-// domaine, ci-dessus ; les formules et les genres du registre suivront avec le ticket 059-q.
+// Ticket 059-b : listes fixées par l'ADR 010 (parties 1, 2 et 6). L'état, les formules
+// et les genres du registre se comparent aussi aux types du domaine, ci-dessus.
 describe("énumérations de l'abonnement (ADR 010)", () => {
   it.each<[string, Record<string, string>, string[]]>([
     ["SubscriptionEntryKind", SubscriptionEntryKind, ["PAYMENT", "EXTENSION", "VIDEO_ACTIVATED"]],

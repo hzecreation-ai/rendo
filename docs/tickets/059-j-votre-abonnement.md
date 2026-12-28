@@ -57,3 +57,4 @@ Liste des paiements, bouton « J'ai payé » (écartés par le PO).
 Aucune (page unique sans prix ni consignes : décision 58.1).
 
 ## Décisions
+- 2026-12-28, QA et PO du 059-q : pendant un essai déjà suivi d'un paiement, `plan` vaut `null` ; lire `isVideoIncluded` et `nextVideoChange` pour afficher la formule.
