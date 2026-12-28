@@ -292,6 +292,31 @@ test.describe("règles de P11", () => {
     expect(metrics.hiddenHeight).toBeLessThanOrEqual(1);
   });
 
+  test("BUG-056 : texte collé sur deux lignes avant les scripts, puis envoi en échec : la saisie reste", async ({
+    page,
+  }) => {
+    const { slug } = await openAccount(page);
+    const releaseScripts = await holdScripts(page);
+    await page.goto(ACCOUNT_PATH, { waitUntil: "commit" });
+    await ui.profession(page).fill("مدربة صوت");
+    await ui.name(page).fill("");
+    await page.keyboard.insertText("Nadia\nTazi");
+    releaseScripts();
+    await waitForHydration(page);
+    // La remise à neuf après la réponse reprend la saisie envoyée, pas la valeur de départ.
+    await page.route(`**${ACCOUNT_PATH}`, (route) =>
+      route.request().method() === "POST" ? route.abort() : route.continue(),
+    );
+    await ui.save(page).click();
+    await expect(page.getByText(TEXT.fr.saveFailed)).toBeVisible();
+    await expect(ui.name(page)).toHaveValue(/^Nadia\sTazi$/);
+    await expect(ui.profession(page)).toHaveValue("مدربة صوت");
+    await page.unroute(`**${ACCOUNT_PATH}`);
+    await ui.save(page).click();
+    await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
+    expect(storedProfile(slug)).toEqual({ displayName: "Nadia Tazi", profession: "مدربة صوت", slug });
+  });
+
   test("BUG-056 : retour en arrière du navigateur : la valeur enregistrée, pas l'ancien brouillon", async ({
     page,
   }) => {

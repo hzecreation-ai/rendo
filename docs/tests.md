@@ -2554,6 +2554,7 @@ Commande : `pnpm test:e2e votre-compte votre-profil`. Scripts retenus par `holdS
 | B056-03 | 320 px, nom de 60 caractères | champ agrandi, rien de caché, compteur juste | idem |
 | B056-04 | brouillon non enregistré, sortie de la page, retour en arrière | valeur enregistrée, comme avant | idem |
 | B056-05 | P2, nom donné par Google, frappe continue | nom corrigé gardé | `votre-profil.spec.ts` |
+| B056-06 | texte collé sur deux lignes et métier en arabe avant les scripts, envoi en échec, puis réussi | saisie gardée ; nom enregistré sur une ligne | `votre-compte.spec.ts` |
 
 Vérifié à la main (28/12/2026) : aucun avertissement de React sur le serveur de développement. Non couvert : essai sur appareil ; frappe avant les scripts après un retour en arrière.
 
