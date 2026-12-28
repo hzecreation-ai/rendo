@@ -34,7 +34,7 @@ L'administration s'ouvre d'abord, l'abonnement ensuite, chacun par des réglages
 - [ ] CA6 bis (QA du 059-d) : dans les consignes en **arabe**, le numéro de compte est saisi sans espace ; des groupes de chiffres séparés s'affichent dans l'ordre inverse. Le porteur compare le numéro reçu dans l'e-mail arabe à l'original, sur téléphone et sur ordinateur.
 - [ ] CA7 : paiement noté sur un compte d'essai, e-mail reçu, puis ligne annulée.
 - [ ] CA8 : « Votre abonnement » relu dans l'appli Android : ni prix, ni consignes, ni lien de paiement. Règle de Google relue ce jour-là, date notée.
-- [ ] CA9 : pages « Confidentialité » et « Conditions » à jour. Fiche « Sécurité des données » mise à jour par le porteur.
+- [ ] CA9 : pages « Confidentialité » et « Conditions » à jour. Fiche « Sécurité des données » mise à jour par le porteur. Vérifier en production que `/suppression-compte` et `/ar/suppression-compte` affichent la ligne sur les paiements gardés : c'est l'adresse donnée à Google Play.
 - [ ] CA10 : `docs/deploiement.md` décrit l'ouverture et le retour en arrière : retirer la date referme tout et rouvre les réservations, sans perdre les lignes notées.
 - [ ] « Conditions de l'abonnement » : remplacer la date de mise à jour (fr et ar) par le jour de publication.
 - [ ] Relire à la source la règle de Google Play sur l'abonnement réglé hors de l'appli.
@@ -65,4 +65,4 @@ Accord explicite pour ouvrir l'abonnement en production.
 
 ## Décisions
 - 2026-12-28, architecte : deux temps, pour que le porteur se serve de son administration sans attendre le prix.
-- 2026-12-28, QA du 059-o, **à trancher par le PO avant ce ticket** : la page publique `/suppression-compte` dit « Dans l'heure, tout est effacé » sans citer les paiements gardés sans le nom, que « Confidentialité » annonce.
+- 2026-12-28, PO : point de la QA du 059-o **réglé par le 059-p (CA6)**. `/suppression-compte` cite les paiements gardés sans le nom, en fr et en ar, dès que les sept réglages sont complets, comme « Confidentialité ». Les textes de suppression dans les Réglages et sur la page « Compte en cours de suppression » restent tels quels : ce qui est gardé n'est plus relié au professionnel.
