@@ -2004,7 +2004,7 @@ Limite : une lecture **partielle** (un nom en lettres latines lu, tout l'arabe s
 
 ### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
 
-**Stratégie.** Un cinquième serveur (port +4, projets « …-all-on ») est réglé comme la future production : `AGENDA_VIEWS_VISIBLE`, `REMINDERS_VISIBLE`, `VIDEO_VISIBLE`, `CLIENT_ACCOUNT_VISIBLE` et `PRO_WHATSAPP_LOGIN_VISIBLE` allumés, services faux, LiveKit local, garde de production éteinte (`SEARCH_INDEXING` vide). Il a **sa propre base** (`…_all_on`) : la tâche planifiée lancée par un parcours traite toute la base, elle ne doit pas envoyer les messages des autres tests.
+**Stratégie.** Un cinquième serveur (port +4, projets « …-all-on ») est réglé comme la future production : `AGENDA_VIEWS_VISIBLE`, `REMINDERS_VISIBLE`, `VIDEO_VISIBLE`, `CLIENT_ACCOUNT_VISIBLE` et `PRO_WHATSAPP_LOGIN_VISIBLE` allumés, services faux, LiveKit local, abonnement ouvert avec des valeurs fictives (ticket 059-i), garde de production éteinte (`SEARCH_INDEXING` vide). Il a **sa propre base** (`…_all_on`) : la tâche planifiée lancée par un parcours traite toute la base, elle ne doit pas envoyer les messages des autres tests.
 
 Les parcours ne vérifient pas ce que les specs d'écran prouvent déjà (textes exacts, refus, mise en page) : ils suivent une personne jusqu'à ce que **l'autre** voie le résultat.
 
@@ -2393,12 +2393,13 @@ Commandes : `pnpm --filter @rdv/db test closed` ; `pnpm --filter @rdv/web test b
 | 059E-09 | fermeture juste après la vérification du créneau | « plus disponible », ni rendez-vous, ni rappel, ni notification | `booking-services.int.test.ts` |
 | 059E-10 | double envoi après la suspension | sa confirmation | `booking-services.int.test.ts`, `booking-flow.test.ts` |
 | 059E-11 | action serveur appelée directement : réglages absents, un illisible, ouverts et impayé, suspendu à la main | acceptée, acceptée, refusée, refusée avec la même adresse de retour | `reserver/actions.int.test.ts` |
+| BUG-053 | second envoi du même formulaire, premier enregistré avant la vérification du créneau | même confirmation, un seul rendez-vous, une seule notification ; avec un autre numéro : « créneau pris » | `booking-services.int.test.ts` (ordre imposé, 25 tours), `booking-flow.test.ts` |
 
 **Règle pour les nouveaux tests** : `withoutSubscriptionTables` renomme des tables ; seulement dans une base jetable, sans autre test en même temps.
 
 Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-e.
 
-Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i) ; double envoi pendant la vérification du créneau (BUG-053, test désactivé).
+Lecture des réglages par C1 et C2, site construit avec l'abonnement ouvert : partie 7.96.
 
 ### 7.93 Lecture et écritures de l'administration (ticket 059-f) — besoins US-A1 à US-A8, US-A10 ; décision 59 ; ADR 010, parties 2 bis et 5
 Commande : `pnpm --filter @rdv/db test admin-scope` (base locale nécessaire).
@@ -2423,6 +2424,63 @@ Commande : `pnpm --filter @rdv/db test admin-scope` (base locale nécessaire).
 Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-f.
 
 Non couvert : longueur des textes libres (059-m) ; durée de la liste (BUG-054).
+Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i).
+
+### 7.94 E-mails d'abonnement liés aux dates (ticket 059-h) — besoins US-P4, 10.8 ; ADR 010, parties 6 et 7
+Commandes : `pnpm --filter @rdv/jobs test send-subscription scheduled-pass` ; `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/db test subscription` (base locale nécessaire).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059H-01 | échéance le 4 février 2027 | 28 janvier, 3, 5 et 12 février, à 9 h | `subscription-notice.test.ts`, « de l'inscription à la suspension… » |
+| 059H-02 | neuf comptes suivis deux mois : payé, prolongé, suspendu, supprimé… | exactement les jours du besoin | `send-subscription-notices.int.test.ts`, « neuf comptes suivis… » |
+| 059H-03 | jour d'ouverture | « Abonnement ouvert » aux anciens comptes en essai, une fois | « jour de l'ouverture… » |
+| 059H-04 | avant 9 h, ou abonnement pas ouvert | rien, base non lue | « rien, et aucune lecture de la base… » |
+| 059H-05 | tâche arrêtée 10 jours | un seul e-mail, celui du jour | « tâche arrêtée 10 jours » |
+| 059H-06 | deux passages simultanés | un seul e-mail par compte | « deux passages en même temps » |
+| 059H-07 | paiement, suspension ou suppression pendant le passage | e-mail annulé | « … entre la liste et l'envoi » |
+| 059H-08 | service en panne une heure, puis toute la journée | un essai perdu ; troisième essai le lendemain | « pannes et limites » |
+| 059H-09 | quota épuisé, plafond atteint | reprise le lendemain, le plus pressé d'abord | « pannes et limites » |
+| 059H-10 | e-mails en panne, rappel WhatsApp dû | rappel envoyé, passage en erreur | « un vrai rappel dû part… », `scheduled-pass.test.ts` |
+| 059H-11 | production sans envoi réel, réglage illisible | échec visible, réglage nommé, rien de noté | « réglages et journal » |
+| 059H-12 | journal | ni nom, ni adresse entière, ni prix, ni consigne | « ni nom, ni adresse entière… » |
+
+**Règle pour les nouveaux tests** : écrire les jours attendus à la main d'après US-P4, jamais avec le calcul du code. Passer `environment` et `sender` : aucun test ne lit les réglages du poste ni n'envoie d'e-mail.
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-h.
+
+Non couvert : vrai envoi, débit et quota réels de Resend (059-z) ; plus de 50 comptes à la même échéance (mesuré dans la fiche, sans test permanent).
+
+### 7.95 Calculateurs gardés par fuseau (BUG-054) — ADR 006
+Commande : `pnpm --filter @rdv/domain test time-zone`.
+
+| Id | Cas | Attendu | Test (`time-zone.test.ts`) |
+|---|---|---|---|
+| B054-01 | plusieurs appels, un puis deux fuseaux | une création de `Intl.DateTimeFormat` par fuseau | « une seule création… » |
+| B054-02 | fuseau inconnu, deux fois | `RangeError` à chaque appel | « un fuseau inconnu… » |
+| B054-03 | plus de 50 fuseaux | le plus ancien sort ; juste s'il revient | « le nombre de fuseaux gardés est borné… » |
+| B054-04 | cinq changements d'heure, à la milliseconde | décalage d'avant, d'après, puis d'avant | « change d'heure exactement… » |
+
+Durée de la liste de l'administration : mesurée à la main (fiche BUG-054), pas de test de durée, qui serait instable.
+
+### 7.96 Page du client quand les réservations sont fermées (ticket 059-i) — besoins US-C1 à US-C3 ; maquette `c1-reservations-fermees.md`
+Commande : `pnpm test:e2e reservations-fermees`. Cinquième serveur (partie 7.75) : l'abonnement y est ouvert depuis le 1er janvier 2026, avec des prix fictifs. Un professionnel créé par un test est en essai ; `helpers/subscription.ts` crée les autres cas.
+
+| Id | Cas | Attendu |
+|---|---|---|
+| 059I-01 | page fermée, trois thèmes, `fr` et `ar`, nom très long, 320 px, 200 % | textes exacts, ni jour, ni heure, ni bouton ; liens du bas ; axe |
+| 059I-02 | essai fini, sans suspension à la main ; compte en essai | C1 et C2 fermées ; C1 et C2 ouvertes |
+| 059I-03 | réponse du serveur, données de navigation, aperçu du lien, scripts | même page pour les deux suspensions, aucun mot sur la raison, aperçu inchangé |
+| 059I-04 | fermeture pendant la réservation, avec et sans JavaScript | retour ici, erreur avec le focus, aucun rendez-vous ; avec JavaScript, l'erreur part au rechargement |
+| 059I-05 | réouverture | créneaux affichés au chargement suivant |
+| 059I-06 | « Choisir un autre créneau » depuis « Votre rendez-vous » | page fermée ; clavier : langue, puis bas de page |
+| 059I-07 | sans visio, aucune plage sur place | page fermée, et erreur si cela arrive pendant une réservation |
+| 059I-08 | sans visio, plages sur place | elles seules ; « plus disponible » au retour ; « aucun créneau libre » si tout est pris |
+| 059I-09 | rendez-vous pris avant la fermeture | C3, « Votre rendez-vous » (« Je confirme ») et « Mes rendez-vous » inchangés ; C2 rouverte sur la même heure : C3 |
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-i.
+
+**Échecs groupés et sans rapport entre eux** (page d'erreur, « n'ont pas pu s'afficher ») : chercher « too many clients already » dans `docker logs rdv-pro-db-1`. La base locale accepte 100 connexions, partagées par les tests de tous les worktrees.
+Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i) ; double envoi pendant la vérification du créneau (BUG-053, test désactivé).
 
 ### 7.97 Administration : code et liste (ticket 059-k) — besoins US-A1, US-A2, US-A9 ; ADR 010, partie 4
 Commandes : `pnpm --filter @rdv/web test src/admin admin-guard proxy` ; `pnpm test:e2e administration`.

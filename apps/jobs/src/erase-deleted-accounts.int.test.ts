@@ -122,6 +122,7 @@ describe("suppression du compte par la tâche planifiée (ticket 036)", () => {
       purge: async () => {
         throw new Error("hors de l'heure de la purge");
       },
+      sendSubscriptionNotices: async () => null,
     };
     const pass = (minute: number) =>
       runScheduledPass(

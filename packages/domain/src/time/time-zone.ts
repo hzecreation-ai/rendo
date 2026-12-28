@@ -1,3 +1,33 @@
+/** Nombre de fuseaux gardés en mémoire, au plus : un fuseau peut venir du navigateur d'un client. */
+export const MAX_CACHED_TIME_ZONES = 50;
+
+const wallClockFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Lecture de l'heure murale d'un fuseau, gardée d'un appel à l'autre : la créer coûte bien plus cher que s'en servir
+ * (BUG-054). Au-delà de la limite, le fuseau gardé depuis le plus longtemps sort. Un fuseau inconnu lève une
+ * `RangeError` à la création, donc n'est jamais gardé.
+ */
+function getWallClockFormat(timeZone: string): Intl.DateTimeFormat {
+  const cached = wallClockFormats.get(timeZone);
+  if (cached) return cached;
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  });
+  if (wallClockFormats.size >= MAX_CACHED_TIME_ZONES) {
+    const [oldest] = wallClockFormats.keys();
+    if (oldest !== undefined) wallClockFormats.delete(oldest);
+  }
+  wallClockFormats.set(timeZone, format);
+  return format;
+}
+
 /**
  * Décalage d'un fuseau IANA par rapport à UTC, en minutes, à un instant donné
  * (positif à l'est de Greenwich : Paris en hiver = +60).
@@ -7,15 +37,7 @@
  * Lève une `RangeError` si le fuseau est inconnu.
  */
 export function getUtcOffsetMinutes(timeZone: string, instant: Date): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-  }).formatToParts(instant);
+  const parts = getWallClockFormat(timeZone).formatToParts(instant);
   const field = (type: Intl.DateTimeFormatPartTypes): number =>
     Number(parts.find((part) => part.type === type)?.value);
   const wallClockAsUtc = Date.UTC(

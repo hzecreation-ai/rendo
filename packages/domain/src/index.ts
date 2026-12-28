@@ -80,3 +80,5 @@ export * from "./subscription/subscription-status";
 export * from "./subscription/subscription-entry";
 // Ticket 059-c : réglages d'ouverture de l'abonnement, lus par le site et par la tâche planifiée.
 export * from "./subscription/subscription-settings";
+// Ticket 059-h : e-mail d'abonnement du jour, heure d'envoi, plafond et délai entre deux essais.
+export * from "./subscription/subscription-notice";

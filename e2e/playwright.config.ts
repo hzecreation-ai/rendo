@@ -124,21 +124,25 @@ process.env.E2E_WHATSAPP_APP_SECRET = whatsAppAppSecret;
 const authSecret = "e2e-only-secret-value-not-used-anywhere-else-0123456789";
 process.env.E2E_AUTH_SECRET = authSecret;
 
-// Administration (ticket 059-k) : un administrateur par serveur, compte fictif. Premier et deuxième serveurs : aucun
-// (`ADMIN_EMAIL` vide), l'administration n'existe pas. Troisième : second facteur absent et mise en place non permise.
-// Quatrième : second facteur en place et abonnement ouvert, avec des montants qui ne ressemblent à aucun prix ; les
-// professionnels des autres tests, créés le jour même, y sont en essai. Cinquième : mise en place permise.
+// Administration (ticket 059-k) : un administrateur par serveur, compte fictif. Premier serveur : aucun
+// (`ADMIN_EMAIL` vide), l'administration n'existe pas. Deuxième : second facteur en place, abonnement pas ouvert.
+// Troisième : second facteur absent et mise en place non permise. Quatrième : second facteur en place et abonnement
+// ouvert ; les professionnels des autres tests, créés le jour même, y sont en essai. Cinquième : mise en place permise.
 const adminEmails = {
+  notOpen: "admin-avant-ouverture@example.com",
   closed: "admin-sans-mise-en-place@example.com",
   list: "admin-liste@example.com",
   setup: "admin-mise-en-place@example.com",
 };
+process.env.E2E_ADMIN_NOT_OPEN_EMAIL = adminEmails.notOpen;
 process.env.E2E_ADMIN_CLOSED_EMAIL = adminEmails.closed;
 process.env.E2E_ADMIN_LIST_EMAIL = adminEmails.list;
 process.env.E2E_ADMIN_SETUP_EMAIL = adminEmails.setup;
 
-/** Abonnement fermé, quoi que dise `.env.local`. */
-const closedSubscription = {
+// Ticket 059-i : réglages de l'abonnement. Absents partout, quoi que dise `.env.local`, sauf sur le quatrième (059-k) et le cinquième :
+// ouvert, date et prix fictifs (centimes), pour prouver que les pages lisent bien ces réglages. Un compte créé par un
+// test est en essai : rien ne change pour lui (`tests/helpers/subscription.ts` crée les autres cas).
+const subscriptionNotOpen = {
   SUBSCRIPTION_STARTS_ON: "",
   SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES: "",
   SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES: "",
@@ -147,20 +151,20 @@ const closedSubscription = {
   SUBSCRIPTION_INSTRUCTIONS_FR: "",
   SUBSCRIPTION_INSTRUCTIONS_AR: "",
 };
-const openSubscription = {
+const subscriptionOpen: typeof subscriptionNotOpen = {
   SUBSCRIPTION_STARTS_ON: "2026-01-01",
-  SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES: "1",
-  SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES: "2",
-  SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES: "3",
-  SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES: "123456",
-  SUBSCRIPTION_INSTRUCTIONS_FR: "[consignes e2e, jamais affichées]",
-  SUBSCRIPTION_INSTRUCTIONS_AR: "[consignes e2e en arabe, jamais affichées]",
+  SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES: "100",
+  SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES: "1000",
+  SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES: "200",
+  SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES: "2000",
+  SUBSCRIPTION_INSTRUCTIONS_FR: "Consignes fictives des tests",
+  SUBSCRIPTION_INSTRUCTIONS_AR: "تعليمات وهمية للاختبارات",
 };
 
 /** Environnement des serveurs des tests. */
 const serverEnvironment = {
   ...closedNetworkEnvironment,
-  ...closedSubscription,
+  ...subscriptionNotOpen,
   ADMIN_EMAIL: "",
   ADMIN_SETUP_ALLOWED: "",
   // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
@@ -298,6 +302,7 @@ export default defineConfig({
         ...serverEnvironment,
         BETTER_AUTH_URL: viewsBaseURL,
         SITE_URL: viewsBaseURL,
+        ADMIN_EMAIL: adminEmails.notOpen,
         AGENDA_VIEWS_VISIBLE: "false",
         REMINDERS_VISIBLE: "true",
         VIDEO_VISIBLE: "true",
@@ -341,7 +346,7 @@ export default defineConfig({
         ...serverEnvironment,
         BETTER_AUTH_URL: codesPausedBaseURL,
         SITE_URL: codesPausedBaseURL,
-        ...openSubscription,
+        ...subscriptionOpen,
         ADMIN_EMAIL: adminEmails.list,
         BETTER_AUTH_SECRET: CODES_PAUSED_SECRET,
         PRO_WHATSAPP_LOGIN_VISIBLE: "true",
@@ -368,6 +373,7 @@ export default defineConfig({
         VIDEO_VISIBLE: "true",
         CLIENT_ACCOUNT_VISIBLE: "true",
         PRO_WHATSAPP_LOGIN_VISIBLE: "true",
+        ...subscriptionOpen,
         // Réglages interdits en production (`FORBIDDEN_SETTINGS`) : éteints ici aussi, quoi que dise `.env.local`.
         STAGING_MANAGE_LINK_VISIBLE: "",
         ENABLE_SAMPLE_PAGES: "",
