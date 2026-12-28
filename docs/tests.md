@@ -2549,6 +2549,20 @@ Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter
 
 Non couvert : essai sur appareil ; écrans « fiche illisible » et « journal illisible » ; compte effacé pendant la lecture, vérifié en base seulement (partie 7.93).
 
+### 7.104 Administration : formule dans la liste (ticket 059-k, CA13) — besoins US-A1 (CA1) ; décisions 59 et 60
+Commandes : `pnpm --filter @rdv/web test src/admin/professional` ; `pnpm test:e2e administration.spec`. Serveurs : ceux de la partie 7.97.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059K-17 | aucun paiement (essai, grâce, suspendu à la main) ; seul paiement annulé | aucune formule | `professional-list-view.test.ts`, `administration.spec.ts` |
+| 059K-18 | essai déjà suivi d'un paiement sans visio, `plan` vide | « Avec visio », sans le changement à venir | idem |
+| 059K-19 | payé avec ou sans visio : actif, en grâce, suspendu pour impayé ou à la main | la formule, sous l'échéance et avant la date de suspension | idem |
+| 059K-20 | payé, en suppression | ni échéance ni formule | idem |
+| 059K-21 | comptes suivis par les vraies actions, au début et à la fin de chaque jour | même formule du jour que la fiche | `professional-history.int.test.ts` |
+| 059K-22 | 320 px, police à 200 %, police large, avec toutes ces lignes | rien de coupé, aucun défaut bloquant d'axe | `administration.spec.ts` |
+
+Non couvert : essai sur appareil.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
