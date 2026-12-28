@@ -1,5 +1,40 @@
 # Maquettes
 
+## Administration et abonnement — trois maquettes à valider
+
+*Préparé par le designer le 2026-12-28 (décision 57). Statut : **validé par le porteur le 2026-12-28** (décision 58). Textes fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`). Aucun prix : « [prix] ».*
+
+### En bref
+- **Ton administration (A1 à A4)** : code de vérification, liste des professionnels (ceux à relancer en haut), fiche, journal. « Noter un paiement » est l'action principale ; l'écran montre l'échéance **avant → après** avant d'enregistrer. Aucun client ni rendez-vous n'y apparaît.
+- **« Votre abonnement » (P12)** : l'état, la date, la suite, comment payer. Ni prix, ni coordonnées bancaires, ni bouton. Une ligne dans les Réglages, un bandeau dans l'agenda à l'approche de la date puis tant que ce n'est pas réglé.
+- **La page du client pendant un arrêt (C1)** : « Pas de nouveau rendez-vous en ligne », sans jamais dire pourquoi.
+
+| # | Fichier | Ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `a1-a4-administration.html` | Code et second facteur, liste, fiche, paiement, annulation d'une ligne, prolonger, suspendre, réactiver, journal | 059-k à 059-n |
+| 2 | `p12-votre-abonnement.html` | La page dans ses cinq états ; Réglages, agenda, « Votre lien », connexion, suppression du compte | 059-j, 059-o |
+| 3 | `c1-reservations-fermees.html` | La page du client chez un professionnel suspendu, et l'erreur à l'envoi | 059-i |
+
+### Cinq questions (une proposition par défaut pour chacune ; tu peux toutes les accepter d'un coup)
+
+1. **« Votre abonnement » est la même page partout, sans prix ni coordonnées bancaires ?** Elle s'ouvre aussi dans l'appli Android, où Google interdit de mener vers un autre paiement. Prix et consignes partent par e-mail.
+   **Par défaut : oui.**
+2. **Chaque action de l'administration a son propre écran**, avec l'aperçu avant → après, plutôt qu'une fenêtre par-dessus la fiche ?
+   **Par défaut : oui.**
+3. **Le bandeau de l'agenda ne se ferme pas** (de 7 jours avant l'échéance au paiement, puis pendant tout arrêt) ?
+   **Par défaut : oui.** Fermé par mégarde, il ne préviendrait plus.
+4. **Pendant un arrêt, « Votre lien » garde ses boutons de partage**, sous un avertissement ? Le lien ne change pas et remarchera.
+   **Par défaut : oui.**
+5. **Si l'arrêt tombe pendant qu'un client réserve, il revient sur la page « Pas de nouveau rendez-vous en ligne » avec l'erreur ?** Sur le formulaire, « Réserver » échouerait à chaque appui.
+   **Par défaut : oui, retour sur la page** (le besoin et le ticket 059-i sont écrits ainsi, sous réserve de ton accord).
+
+### Ce que l'équipe vérifiera sans toi
+- La relecture de l'arabe. Les quinze textes de l'administration qui manquaient sont fixés (avis du product-owner, partie 7.1).
+- L'architecte : « Continuer » au lieu de « Valider » sur A1.
+- Le rendu dans un navigateur et sur ton téléphone : ces maquettes n'y ont pas été ouvertes.
+
+---
+
 ## Étape 9 « Compte client et connexion par WhatsApp » — six maquettes validées
 
 *Statut : **validées par le porteur le 2026-12-19 (décision 54, « oui pour tout »)**, avec les six réponses par défaut. Versions 2 du même jour, d'après les avis du PO et de l'architecte : numéro du professionnel **en entier** sur P9 et P11 ; sur C3, une ligne « réservé avec un autre numéro » sans bouton ; texte retouché de la suppression du compte client (« …leurs rappels WhatsApp partiront comme prévu ») ; planche 7a de C7 retirée (chargement selon le ticket 046) ; P2 : plus de `phoneTakenMeanwhile`, et l'état « codes suspendus » laisse continuer (numéro déclaré, prouvé plus tard) ; clés renommées et jeu commun `authCode.*`. Les textes exacts sont dans les fiches 027-a à 027-e, 027-z, 040-a à 040-c. Le texte ci-dessous est celui présenté avant la validation.*
@@ -437,4 +472,5 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-19 — étape 9 à valider (designer) : `c6-compte-client`, `c7-mes-rendez-vous`, `c3-proposition-compte`, `p1-connexion-whatsapp`, `p2-preuve-du-numero`, `p9-connexion-whatsapp` (tickets 027-a à 027-e, 027-z, 040-a à 040-c), avec leurs fiches et six questions au porteur ; textes à fixer par le PO.
 - 2026-12-19 — étape 9 **validée par le porteur (décision 54)**. Versions 2 (designer), d'après les avis du PO et de l'architecte (`docs/revues/2026-12-19-maquettes-etape-9-po.md`, `…-architecte.md`) : numéro du professionnel en entier sur P9 et P11 (`p9-connexion-whatsapp`) ; planche 1d de C3, une ligne `booking.done.otherNumber` sans bouton ; texte retouché de `deleteConfirm.kept` (C7, 4a) ; planche 7a de C7 retirée, chargement C7 → C4 par `ProgressLink` (ticket 046) ; P2 : 2b sans `phoneTakenMeanwhile`, 2c « codes suspendus, vous pouvez continuer » (040-a CA7 bis) ; clés renommées (`clientAccount.addEmail.action`, `.addEmail.hint`, `.deleted.text`, `clientAppointments.noPhone.text`, `clientAppointment.myAppointments`, `booking.done.myAppointments`, `booking.footer.myAppointments`) et jeu commun `authCode.*` dans les six fiches, `c4-votre-rendez-vous.md`, `page-de-presentation.md` et `principes.md` 7 ter ; boutons « Recevoir un code… » et erreurs sans délai promis sur les planches C6 et C7.
 - 2026-12-23 — C6 version 3 à valider (designer) : bloc « ou » + « Continuer avec Google » + aide pour le client (décision 56, ticket 027-g), planche `c6-compte-client.html` parties 6 et 7, fiche partie 12. WhatsApp garde le seul bouton plein ; bloc gardé avec le formulaire e-mail (aide Google masquée alors) ; pas de bloc au second temps.
+- 2026-12-28 — administration et abonnement à valider (designer) : `a1-a4-administration`, `p12-votre-abonnement`, `c1-reservations-fermees` (décision 57, tickets 059-i à 059-o), avec leurs fiches et cinq questions au porteur ; quinze textes de l'administration à fixer par le PO.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.

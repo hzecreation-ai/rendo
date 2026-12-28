@@ -1,0 +1,59 @@
+# Ticket 059-z — Rendre visible l'administration et l'abonnement
+
+- **Statut** : à faire — **bloqué : attend le prix et les comptes du porteur**
+- **Taille** : S
+- **Ticket parent** : 059
+- **Dépendances** : 059-a à 059-o ; 059-p si le porteur la demande ; 012 (vrais e-mails) ; 028 (production, avec la tâche planifiée)
+- **Besoins** : 10.4, 10.9, US-A9
+- **Recette PO** : requise, sur appareil
+- **Branche** : `feature/059-z-rendre-visible-abonnement`
+
+## Objectif
+L'administration s'ouvre d'abord, l'abonnement ensuite, chacun par des réglages que le porteur saisit.
+
+## Avant de commencer (porteur)
+1. Prix au mois et à l'année, fixés après les entretiens.
+2. Consignes de paiement en français et en arabe.
+3. Statut fiscal connu, façon de faire les factures décidée (question 2 du PO).
+4. Arabe relu par une personne de langue maternelle.
+5. Application d'authentification installée sur le téléphone.
+
+## Critères d'acceptation
+**Temps 1 : l'administration, sans ouvrir l'abonnement** (possible en recette dès que 059-k à 059-n sont fusionnés)
+- [ ] CA1 : le porteur pose `ADMIN_EMAIL` et `ADMIN_SETUP_ALLOWED`, met en place son second facteur, range ses codes de secours, puis retire `ADMIN_SETUP_ALLOWED`.
+- [ ] CA2 : il voit la liste, « Pas encore ouvert » et ce qui manque.
+- [ ] CA3 : il suspend puis réactive un compte de démonstration, et le voit sur le lien du professionnel.
+
+**Temps 2 : l'abonnement, en production**
+- [ ] CA4 : les cinq réglages `SUBSCRIPTION_…` saisis sur le site **et** sur la tâche, avec la même valeur. Date d'ouverture future. Nouvelle construction du site après la saisie, pour que « Confidentialité » soit à jour avant l'ouverture.
+- [ ] CA5 : **le jour de l'ouverture, avant toute autre chose** : aucun compte n'est en grâce ni suspendu ; chaque compte existant a 30 jours.
+- [ ] CA6 : e-mail « abonnement ouvert » reçu à 9 h sur un compte d'essai, en français et en arabe, avec les bons prix.
+- [ ] CA7 : paiement noté sur un compte d'essai, e-mail reçu, puis ligne annulée.
+- [ ] CA8 : « Votre abonnement » relu dans l'appli Android : ni prix, ni consignes, ni lien de paiement. Règle de Google relue ce jour-là, date notée.
+- [ ] CA9 : pages « Confidentialité » et, si demandée, « Conditions » à jour. Fiche « Sécurité des données » mise à jour par le porteur.
+- [ ] CA10 : `docs/deploiement.md` décrit l'ouverture et le retour en arrière : retirer la date referme tout et rouvre les réservations, sans perdre les lignes notées.
+
+## Fichiers concernés
+- `docs/deploiement.md`, `docs/tests.md`, `docs/tickets/`
+- `render.production.yaml` seulement si un réglage manque ; aucun code attendu
+
+## Sécurité
+Le porteur saisit seul les valeurs. Ni prix, ni consignes, ni adresse, ni capture d'une vraie fiche dans le dépôt.
+
+## Changement visible
+Oui. Essai par le porteur, sur ordinateur et sur téléphone.
+
+## Travail en parallèle
+Sans objet : dernier ticket.
+
+## Textes exacts
+Aucun nouveau.
+
+## Hors périmètre
+Paiement en ligne, factures.
+
+## Questions au porteur
+Accord explicite pour ouvrir l'abonnement en production.
+
+## Décisions
+- 2026-12-28, architecte : deux temps, pour que le porteur se serve de son administration sans attendre le prix.

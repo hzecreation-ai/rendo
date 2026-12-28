@@ -198,6 +198,30 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
 
 56. **Connexion Google aussi pour le client** (2026-12-23). Question du porteur : « la cnx google est que pour les pro ? ». L’équipe recommandait de ne pas l’ajouter avant le pilote. Réponse du porteur : « oui on garde ce qui existe pour le client actuellement et on rajoute google aussi ». Le client garde ses deux façons d’entrer (code e-mail, code WhatsApp) et peut aussi continuer avec Google. Cela complète les décisions 7 et 33 à 35 (Google était réservé au professionnel). Les tickets touchés (013, 027) sont adaptés par le PO ; les cas à trancher (même adresse Google qu’un compte professionnel, rattachement des rendez-vous) passent par le PO et l’architecte.
 
+57. **Administration et abonnement des professionnels : cadrage lancé** (2026-12-28). Le porteur : « mnt vu que ca sera un saas ! on doit penser à la facturation ! une page admin ou truc comme ça qui permet de gerer les clients ! ». Le chef de projet propose deux temps (d’abord une page d’administration et l’encaissement noté à la main, le paiement en ligne par carte ensuite) avec des choix par défaut. Réponse du porteur : « oui on lance le cadrage! on va essayer d'avancer le maximum avant le 30/12 ! ». Cela élargit le périmètre de la première version (l’encaissement était prévu après le pilote). Les « clients » sont ici les **professionnels abonnés**. Choix par défaut, qui cadrent les documents ; besoin, architecture et maquettes restent à valider par le porteur avant le code :
+    1. **Offre** : une seule, au mois ou à l’année.
+    2. **Prix** : un réglage, fixé après les entretiens ; aucun chiffre inventé dans les écrans.
+    3. **Essai** : 30 jours gratuits, sans carte.
+    4. **Paiement au début** : virement ou espèces, noté par le porteur dans l’administration. Pas de paiement en ligne à ce stade.
+    5. **Impayé** : 7 jours de grâce, puis plus de nouvelles réservations ; les rendez-vous déjà pris et leurs rappels sont maintenus.
+    6. **Vie privée** : l’administration ne montre jamais les clients d’un professionnel ni ses rendez-vous, seulement des compteurs.
+    7. **Accès** : le compte du porteur seul, avec double vérification et journal des actions.
+    8. **Côté professionnel** : une page « Mon abonnement » (état, échéance, comment payer) et des relances automatiques par e-mail avant l’échéance.
+
+    « Pas de paiement dans l’appli » (décision du 2026-12-13) reste vrai entre le client et le professionnel : rien n’est facturé au client.
+
+58. **Administration et abonnement : besoin, architecture et maquettes validés** (2026-12-28). Le chef de projet présente la partie 10 de `docs/besoins.md`, l’ADR 010, les maquettes (administration, « Votre abonnement », page du client quand les réservations sont fermées), le découpage 059 et dix points avec sa recommandation. Réponse du porteur : « Oui je valide tous ». Donc :
+    1. Page « Votre abonnement » identique partout, sans prix ni consignes de paiement : ils partent par e-mail (règles de Google Play).
+    2. Factures hors de l’appli au début, avec le comptable du porteur ; l’appli confirme seulement le paiement reçu.
+    3. Comptes existants : 30 jours d’essai à partir du jour d’ouverture de l’abonnement.
+    4. Une page courte « Conditions de l’abonnement », avant l’ouverture (ticket 059-p) : ajout à la décision 57.
+    5. Paiements d’un compte supprimé : gardés sans le nom. Durée de conservation à demander au comptable.
+    6. Accès à l’administration : code d’une application d’authentification, avec codes de secours.
+    7. Chaque action de l’administration a son écran, avec l’échéance avant et après, juste au-dessus du bouton.
+    8. Le bandeau de l’agenda ne se ferme pas.
+    9. « Votre lien » garde ses boutons de partage pendant une suspension, sous un avertissement.
+    10. Suspension pendant qu’un client réserve : retour sur la page fermée, qui dit que la réservation n’a pas été enregistrée.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
