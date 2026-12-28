@@ -128,3 +128,11 @@ Cinq, annulées, `git diff` vide : page du journal qui reprend le repère (2 tes
 
 ### Non vérifié
 Essai sur appareil ; lecteur d'écran ; polices de la CI, approchées par la police large.
+
+## Recette PO (28/12/2026) : acceptée avec quatre corrections de texte, **à faire**
+1. admin.record.languages.fr / .ar : « Français » / « Arabe » (hors des textes comparés aux traductions).
+2. admin.record.phoneUnverified : « Pas encore vérifié », à côté du numéro ; rien si vérifié.
+3. admin.record.emailUnconfirmed (OUTCOME_UNKNOWN) : « Envoi d'e-mail non confirmé le {date} : {email}. Il est peut-être parti. » Sans date, retirer « le {date} ». emailFailed réservé à FAILED.
+4. Ligne annulée seulement : date de saisie = admin.history.recordedOn « Noté le {date} », avant « Annulé le {date} ».
+
+Phrase à écrire ici une fois les corrections faites : « 2026-12-28, PO : **accepté**, sur dossier (captures téléphone et ordinateur, textes). Corrections demandées et faites : langue "Arabe", numéro "Pas encore vérifié", envoi d'e-mail non confirmé distinct d'un échec, "Noté le" sur une ligne annulée. Prolongation sans durée pour un compte effacé et "Annulé le {date}" confirmés. CA10 (formules) reste à recetter après l'accord du porteur. »
