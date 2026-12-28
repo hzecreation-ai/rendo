@@ -1,6 +1,6 @@
 # BUG-054 — Le calcul d'un jour du calendrier est lent : la liste de l'administration bloque le serveur quand les comptes sont nombreux
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : mineure (aucun effet à l'échelle du pilote ; à corriger avant plusieurs centaines d'abonnés)
 - **Trouvé le** : 28/12/2026, par la QA du ticket 059-f
 - **Tickets liés** : 059-f, 059-k, 059-h, 003
@@ -41,3 +41,15 @@ Pas de test de durée (instable). Compter les créations de `Intl.DateTimeFormat
 ## Fichiers modifiés
 - `packages/domain/src/time/time-zone.ts`
 - `packages/domain/src/time/time-zone.test.ts`
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Aucun défaut trouvé.
+
+- **Mêmes résultats** : sonde temporaire, ancienne et nouvelle version, 424 fuseaux (dont décalage fixe, casse différente, vide et inconnus) sur 39 dates, de l'an 1 à l'an 9999, avec changements d'heure à la milliseconde, bornes de `Date` et date illisible : 16 536 comparaisons, 0 écart, messages d'erreur compris. Les fuseaux défilaient à chaque date : les sorties de la mémoire sont donc couvertes.
+- **Fuseau inconnu** : `RangeError` à chaque appel, jamais gardé.
+- **Borne** : 50 au plus. Avec 400 fuseaux qui défilent, 4 000 appels prennent 155 ms, contre 157 ms avant : au pire, le coût d'avant, sans blocage.
+- **Liste entière**, base comprise, 1 000 professionnels et 20 000 lignes, huit passages : **136 à 193 ms**, contre 2 à 3 s.
+- **Tests** : `pnpm --filter @rdv/domain test` vert (734). `pnpm check` : vert chez le développeur, non relancé. e2e : laissés à la CI.
+- **Contre-épreuves**, annulées ensuite : borne retirée (1 échec), fuseau ignoré dans la mémoire (10), rien de gardé (2).
+- **Non vérifié** : durée sur l'hébergeur. Le `row.user` vide est traité sur la branche du 059-f.
