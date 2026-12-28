@@ -69,8 +69,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * « Retour aux réglages » et sans menu du bas ; sur ordinateur, le lien « Réglages » au-dessus du titre.
  *
  * En bas : « Supprimer votre compte » (ticket 036). L'encadré de confirmation dit l'effet, avec les nombres lus à
- * son ouverture (`getAccountDeletionSummary`) ; `?supprimer` l'ouvre sans JavaScript. Abonnement
- * actif : il dit aussi que l'abonnement prendra fin, avec son échéance (ticket 059-o).
+ * son ouverture (`getAccountDeletionSummary`) ; `?supprimer` l'ouvre sans JavaScript. S'il
+ * reste du temps payé, il dit aussi que l'abonnement prendra fin, avec son échéance (ticket 059-o).
  */
 export default async function ProAccountPage({ searchParams }: { searchParams: SearchParams }) {
   const { user, account, professional } = await requireReadyPro();
