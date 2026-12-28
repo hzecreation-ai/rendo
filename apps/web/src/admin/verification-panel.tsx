@@ -29,7 +29,7 @@ import {
   toCodeSendFailed,
 } from "./verification-state";
 
-type VerificationTexts = Pick<typeof ADMIN_TEXTS, "shared" | "code" | "setup" | "backupCodes">;
+export type VerificationTexts = Pick<typeof ADMIN_TEXTS, "shared" | "code" | "setup" | "backupCodes">;
 type StartedSetup = Extract<SecondFactorSetup, { status: "STARTED" }>;
 
 /** La clé, le lien et les codes de secours ne vivent que dans la mémoire de ce composant : quitter la page les perd. */
@@ -156,14 +156,19 @@ function StartStep({
   );
 }
 
-function CodeStep({
+/** `onVerified` : code redemandé au milieu d'une action (ticket 059-m) ; l'écran a déjà son titre, `intro` dit pourquoi. */
+export function CodeStep({
   texts,
   action,
   onRestart,
+  onVerified,
+  intro,
 }: {
-  texts: VerificationTexts;
+  texts: Pick<VerificationTexts, "shared" | "code" | "setup">;
   action: FormStateAction<AdminCodeState>;
-  onRestart: (() => void) | undefined;
+  onRestart?: (() => void) | undefined;
+  onVerified?: () => void;
+  intro?: ReactNode;
 }) {
   const [method, setMethod] = useState<SecondFactorMethod>("APP");
   const { shared, code, setup } = texts;
@@ -176,10 +181,16 @@ function CodeStep({
         method={method}
         texts={texts}
         action={action}
-        isFocusedOnMount={isBackup}
+        isFocusedOnMount={isBackup || onVerified !== undefined}
+        onVerified={onVerified}
         heading={
           <>
-            <h1 className={TITLE_CLASSES}>{shared.codeTitle}</h1>
+            {onVerified ? (
+              <h2 className="font-heading text-subtitle font-semibold">{shared.codeTitle}</h2>
+            ) : (
+              <h1 className={TITLE_CLASSES}>{shared.codeTitle}</h1>
+            )}
+            {intro}
             {isBackup ? null : <p>{code.help}</p>}
           </>
         }
@@ -277,11 +288,11 @@ function CodeForm({
   isFocusedOnMount = false,
 }: {
   method: SecondFactorMethod;
-  texts: VerificationTexts;
+  texts: Pick<VerificationTexts, "shared" | "code">;
   action: FormStateAction<AdminCodeState>;
   heading: ReactNode;
   /** Sans lui, l'action renvoie elle-même vers la liste. */
-  onVerified?: () => void;
+  onVerified?: (() => void) | undefined;
   isFocusedOnMount?: boolean;
 }) {
   const { shared, code } = texts;
@@ -384,7 +395,7 @@ function CodeForm({
 function fieldErrorOf(
   status: AdminCodeState["status"],
   isBackup: boolean,
-  { shared, code }: VerificationTexts,
+  { shared, code }: Pick<VerificationTexts, "shared" | "code">,
 ): string | undefined {
   if (status === "EMPTY") return isBackup ? code.error.backupEmpty : code.error.empty;
   if (status === "WRONG_CODE") return isBackup ? code.error.backupWrong : shared.wrongCode;

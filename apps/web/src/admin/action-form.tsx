@@ -1,0 +1,238 @@
+"use client";
+
+import {
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useIsHydrated, useIsOnline } from "../components/browser-state";
+import { type FormStateAction, useSendFailureSafeAction } from "../components/send-failure";
+import { Button } from "../components/ui/button";
+import { CrossIcon } from "../components/ui/icons";
+import { Message } from "../components/ui/message";
+import { ActionBar } from "./action-bar";
+import {
+  type ActionPreview,
+  type ActionState,
+  SHOWN_EFFECT_FIELD,
+  SUBMISSION_KEY_FIELD,
+} from "./action-state";
+import type { ADMIN_TEXTS } from "./admin-texts";
+import { CodeStep } from "./verification-panel";
+import type { AdminCodeState } from "./verification-state";
+
+/**
+ * Écran d'une action de la fiche (ticket 059-m ; repris par le 059-n) : champs, effet calculé par le serveur,
+ * avertissements, bouton. L'effet montré repart avec l'action : le serveur n'enregistre que celui-là.
+ *
+ * Code de plus de 15 minutes : l'écran du code prend la place du formulaire, qui reste derrière avec sa saisie.
+ */
+
+export type ActionFormTexts = Pick<typeof ADMIN_TEXTS, "shared" | "code" | "setup"> & {
+  changed: string;
+  submit: string;
+};
+
+export interface ActionFormControl<State> {
+  state: State;
+  formAction: (formData: FormData) => void;
+  isPending: boolean;
+  /** Augmente à chaque réponse : les champs sont remis à neuf avec la saisie rendue (React vide le formulaire). */
+  responseCount: number;
+  formRef: RefObject<HTMLFormElement | null>;
+  preview: ActionPreview | null;
+  setPreview: (preview: ActionPreview | null) => void;
+  isFirstState: boolean;
+}
+
+/** `toSendFailed` : fonction du module, pour les envois qui n'aboutissent pas. */
+export function useActionForm<State extends ActionState<string>>(
+  action: FormStateAction<State>,
+  initialState: State,
+  toSendFailed: (previous: State, formData: FormData) => State,
+): ActionFormControl<State> {
+  const [firstState] = useState(initialState);
+  const [currentState, formAction, isPending] = useActionState(
+    useSendFailureSafeAction(action, toSendFailed),
+    firstState as Awaited<State>,
+  );
+  const state: State = currentState;
+  const formRef = useRef<HTMLFormElement>(null);
+  const [shownState, setShownState] = useState<State>(state);
+  const [responseCount, setResponseCount] = useState(0);
+  const [preview, setPreview] = useState(state.preview);
+  if (shownState !== state) {
+    setShownState(state);
+    setResponseCount((count) => count + 1);
+    // Panne ou code demandé : la réponse n'apprend rien de l'effet, celui de l'écran reste.
+    if (state.status !== "FAILED" && state.status !== "CODE_REQUIRED") setPreview(state.preview);
+  }
+  return {
+    state,
+    formAction,
+    isPending,
+    responseCount,
+    formRef,
+    preview,
+    setPreview,
+    isFirstState: state === firstState,
+  };
+}
+
+export function ActionForm<State extends ActionState<string>>({
+  control,
+  texts,
+  codeAction,
+  isDanger = false,
+  children,
+}: {
+  control: ActionFormControl<State>;
+  texts: ActionFormTexts;
+  codeAction: FormStateAction<AdminCodeState>;
+  /** Action qui défait : bouton framboise, avec une croix. */
+  isDanger?: boolean;
+  children: ReactNode;
+}) {
+  const { state, formAction, isPending, responseCount, formRef, preview, isFirstState } = control;
+  const { shared, code } = texts;
+  const isHydrated = useIsHydrated();
+  const isOnline = useIsOnline();
+  const [verifiedState, setVerifiedState] = useState<State | null>(null);
+  const isCodeShown = state.status === "CODE_REQUIRED" && verifiedState !== state;
+  const messageRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const keyInputRef = useRef<HTMLInputElement>(null);
+  const ownKeyRef = useRef<string | null>(null);
+  // Bloque un double appui avant même que `isPending` ne soit vrai.
+  const isSubmittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!isPending) isSubmittingRef.current = false;
+  }, [isPending]);
+
+  useEffect(() => {
+    switch (state.status) {
+      case "INVALID": {
+        // Un groupe de choix refusé : son premier choix.
+        const refused = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        (refused?.querySelector<HTMLElement>("input") ?? refused)?.focus();
+        break;
+      }
+      case "PREVIEWED":
+        previewRef.current?.focus();
+        break;
+      case "CHANGED":
+      case "FAILED":
+        messageRef.current?.focus();
+        break;
+    }
+  }, [state, formRef]);
+
+  useEffect(() => {
+    if (verifiedState !== null) submitRef.current?.focus();
+  }, [verifiedState]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (isPending || isSubmittingRef.current || !navigator.onLine) {
+      event.preventDefault();
+      return;
+    }
+    isSubmittingRef.current = true;
+    // Clé propre à cet affichage. Celle de la page peut avoir déjà servi : revenir en arrière après un paiement remontre
+    // la même page, et un second paiement identique passerait pour une répétition du premier.
+    if (isFirstState && keyInputRef.current) {
+      ownKeyRef.current ??= crypto.randomUUID();
+      keyInputRef.current.value = ownKeyRef.current;
+    }
+  }
+
+  return (
+    <>
+      {isCodeShown ? (
+        <CodeStep
+          texts={texts}
+          action={codeAction}
+          onVerified={() => setVerifiedState(state)}
+          intro={
+            <Message variant="warning" role="alert">
+              {code.again}
+            </Message>
+          }
+        />
+      ) : null}
+      <form
+        ref={formRef}
+        action={formAction}
+        onSubmit={handleSubmit}
+        noValidate
+        hidden={isCodeShown}
+        data-hydrated={isHydrated ? "" : undefined}
+        className="flex flex-1 flex-col gap-5 @min-[48em]/admin:flex-none @min-[48em]/admin:rounded-card @min-[48em]/admin:border @min-[48em]/admin:border-border @min-[48em]/admin:bg-surface @min-[48em]/admin:p-6 @min-[48em]/admin:shadow-card"
+      >
+        <input
+          key={responseCount}
+          ref={keyInputRef}
+          type="hidden"
+          name={SUBMISSION_KEY_FIELD}
+          defaultValue={state.submissionKey}
+        />
+        <input type="hidden" name={SHOWN_EFFECT_FIELD} value={preview?.shownEffect ?? ""} />
+        {children}
+        {isOnline ? null : <Message variant="offline">{shared.offline}</Message>}
+        {isPending || (state.status !== "CHANGED" && state.status !== "FAILED") ? null : (
+          <Message variant="error" ref={messageRef}>
+            {state.status === "CHANGED" ? texts.changed : shared.saveFailed}
+          </Message>
+        )}
+        <div
+          ref={previewRef}
+          tabIndex={-1}
+          aria-live="polite"
+          data-preview=""
+          className="flex flex-col gap-5 focus-visible:outline-offset-4 empty:hidden"
+        >
+          {preview === null ? null : <PreviewBox preview={preview} />}
+        </div>
+        <ActionBar>
+          <Button
+            ref={submitRef}
+            type="submit"
+            variant={isDanger ? "danger" : "primary"}
+            isLoading={isPending}
+            loadingLabel={shared.saving}
+            className="w-full @min-[48em]/admin:w-auto"
+          >
+            {isDanger ? <CrossIcon /> : null}
+            {texts.submit}
+          </Button>
+        </ActionBar>
+      </form>
+    </>
+  );
+}
+
+function PreviewBox({ preview: { sentence, planText, warnings, infos } }: { preview: ActionPreview }) {
+  return (
+    <>
+      <div className="flex flex-col gap-1 rounded-card border-2 border-primary bg-surface px-4 py-3.5">
+        <p className="text-[1.125rem] leading-snug font-semibold">{sentence}</p>
+        {planText === null ? null : <p>{planText}</p>}
+      </div>
+      {warnings.map((text) => (
+        <Message key={text} variant="warning">
+          {text}
+        </Message>
+      ))}
+      {infos.map((text) => (
+        <Message key={text} variant="info">
+          {text}
+        </Message>
+      ))}
+    </>
+  );
+}

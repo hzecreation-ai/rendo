@@ -180,7 +180,7 @@ describe("historique et journal comparés à un calcul à la main", () => {
         ["20 février 2027", "Paiement · 1 mois · sans visio", "Échéance : 4 février 2027 → 20 mars 2027"],
       ],
     });
-    const journal = toJournalView(await admin.listActions());
+    const journal = toJournalView(await forAdmin(db).listActions());
     expect(
       journal.items
         .filter(({ professional }) => professional?.name === "Compte C")

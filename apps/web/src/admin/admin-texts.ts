@@ -29,18 +29,23 @@ export const ADMIN_TEXTS = {
     language: "Langue",
     thisMonth: "Ce mois-ci",
     allTime: "Depuis le début",
+    saving: "Enregistrement…",
+    saved: "Vos changements sont enregistrés.",
+    saveFailed: "Vos changements n'ont pas pu être enregistrés. Réessayez dans un instant.",
   },
   pageTitle: {
     verification: "Code de vérification · Rendo",
     list: "Professionnels · Rendo",
     record: (name: string) => `${name} · Rendo`,
     journal: "Journal · Rendo",
+    action: (action: string, name: string) => `${action} · ${name}`,
   },
   code: {
     help: "Ouvrez votre application d'authentification\u00A0: le code de Rendo s'y affiche.",
     useBackup: "Utiliser un code de secours",
     backupLabel: "Code de secours",
     useApp: "Utiliser le code de l'application",
+    again: "Pour enregistrer, saisissez un nouveau code. Votre saisie est gardée.",
     error: {
       empty: "Saisissez les 6 chiffres affichés par l'application.",
       backupEmpty: "Saisissez un code de secours.",
@@ -139,9 +144,54 @@ export const ADMIN_TEXTS = {
     codeRefused: "Code refusé",
     secondFactorSet: "Second facteur mis en place",
   },
+  /** Motif d'une action (annuler ici ; prolonger, suspendre et activer la visio au 059-n). */
+  reason: { label: "Motif (visible ici seulement)", required: "Indiquez un motif." },
+  error: {
+    changed: "La situation de ce compte a changé. Rien n'a été enregistré. Vérifiez-la, puis recommencez.",
+    textTooLong: (max: number) => `Raccourcissez ce texte\u00A0: ${max} caractères au plus.`,
+  },
   payment: {
+    action: "Noter un paiement",
+    plan: "Formule",
+    duration: "Durée",
+    months: { 1: "1\u00A0mois", 12: "1\u00A0an" },
+    amount: "Montant reçu (DH)",
+    methodLabel: "Moyen",
     method: { BANK_TRANSFER: "Virement", CASH: "Espèces" },
+    /** Étiquette du champ ; `receivedOn` est la ligne de l'historique. */
+    receivedOnLabel: "Reçu le",
     receivedOn: (date: string) => `Reçu le ${date}`,
+    note: "Note (facultatif)",
+    noteHelp: "N'écrivez pas de coordonnées bancaires ici.",
+    preview: (before: string, after: string, status: string) =>
+      `Échéance\u00A0: ${before} → ${after}. État\u00A0: ${status}.`,
+    manualWarning: "Ce compte est suspendu à la main. Le paiement ne rouvrira pas les réservations.",
+    videoCloses:
+      "Dès l'enregistrement, ses clients ne pourront plus réserver en visio. Les visios déjà réservées auront lieu.",
+    submit: "Enregistrer le paiement",
+    error: {
+      plan: "Choisissez la formule.",
+      duration: "Choisissez la durée.",
+      method: "Choisissez le moyen de paiement.",
+      amount: "Indiquez un montant supérieur à 0.",
+      amountTooHigh: "Indiquez un montant de 100\u202F000\u00A0DH au plus.",
+      future: "La date de réception ne peut pas être dans le futur.",
+      tooEarly: "La date de réception est antérieure à la création du compte.",
+      date: "Indiquez la date de réception.",
+    },
+  },
+  cancelEntry: {
+    action: "Annuler cette ligne",
+    preview: (date: string, status: string) => `L'échéance reviendra au ${date}. État\u00A0: ${status}.`,
+    /** Annulation d'une activation de la visio. */
+    dueUnchanged: (status: string) => `L'échéance ne change pas. État\u00A0: ${status}.`,
+    suspends: "Ce compte sera suspendu aussitôt.",
+    videoCloses:
+      "Dès l'annulation, ses clients ne pourront plus réserver en visio. Les visios déjà réservées auront lieu.",
+    emailMayFollow:
+      "Un e-mail sur cette situation peut partir au professionnel dans les minutes qui suivent. Pour corriger une " +
+      "erreur, notez tout de suite la bonne ligne.",
+    submit: "Oui, annuler la ligne",
   },
   history: {
     title: "Historique",

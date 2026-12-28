@@ -1,4 +1,5 @@
 import type { AdminActionEffect, AdminProfessionalRecord } from "@rdv/db";
+import type { SubscriptionStatus } from "@rdv/domain";
 import { describe, expect, it } from "vitest";
 import { toProfessionalRecordView } from "./professional-record-view";
 
@@ -205,6 +206,29 @@ describe("formule de la situation (CA10)", () => {
   });
 });
 
+describe("actions possibles (059-m, CA8 et CA11)", () => {
+  it("« Noter un paiement » : jamais avant l'ouverture ni en suppression ; suspendu à la main, oui", () => {
+    const canRecord = (state: SubscriptionStatus["state"], dueOn: number | null) =>
+      toProfessionalRecordView(record({ status: { ...record().status, state, dueOn } })).canRecordPayment;
+    expect(canRecord("NOT_OPEN", null)).toBe(false);
+    expect(canRecord("SUSPENDED_MANUALLY", null)).toBe(false);
+    expect(canRecord("DELETING", day("2027-02-04"))).toBe(false);
+    for (const state of ["TRIAL", "ACTIVE", "GRACE", "SUSPENDED_UNPAID", "SUSPENDED_MANUALLY"] as const) {
+      expect(canRecord(state, day("2027-02-04"))).toBe(true);
+    }
+  });
+
+  it("« Annuler cette ligne » sur la seule ligne désignée par la base", () => {
+    const entries = [EXTENSION, PAYMENT];
+    const voidable = (voidableEntryId: string | null) =>
+      toProfessionalRecordView(record({ entries, voidableEntryId }))
+        .history.filter(({ isVoidable }) => isVoidable)
+        .map(({ key }) => key);
+    expect(voidable(EXTENSION.id)).toEqual([EXTENSION.id]);
+    expect(voidable(null)).toEqual([]);
+  });
+});
+
 describe("historique (CA4)", () => {
   it("le plus récent d'abord, suspensions et réactivations à leur date", () => {
     const { history } = toProfessionalRecordView(
@@ -252,6 +276,7 @@ describe("historique (CA4)", () => {
         dueText: "Échéance\u00A0: 4 février 2027 → 4 mars 2027",
         quote: "Reçu en main propre",
         voided: null,
+        isVoidable: false,
       },
     ]);
   });

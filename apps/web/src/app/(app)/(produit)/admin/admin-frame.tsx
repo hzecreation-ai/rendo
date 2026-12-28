@@ -16,9 +16,17 @@ const LOGO_CLASSES = "inline-flex min-h-12 items-center text-[1.125rem] no-under
 
 /**
  * En-tête et cadre de l'administration (maquette `a1-a4-administration.html`) : ni langue ni thème. Sans `current` (écran
- * A1) : pas de menu tant que le code n'est pas vérifié.
+ * A1) : pas de menu tant que le code n'est pas vérifié. `isNarrow` : écran d'une action de la fiche (ticket 059-m).
  */
-export function AdminFrame({ current, children }: { current?: AdminSection; children: ReactNode }) {
+export function AdminFrame({
+  current,
+  isNarrow = false,
+  children,
+}: {
+  current?: AdminSection;
+  isNarrow?: boolean;
+  children: ReactNode;
+}) {
   const { shared } = ADMIN_TEXTS;
   const logo = <ProductLogo name={shared.productName} locale="fr" />;
   return (
@@ -55,7 +63,7 @@ export function AdminFrame({ current, children }: { current?: AdminSection; chil
         <SignOutButton label={shared.signOut} />
       </header>
       <main
-        className={`mx-auto flex w-full flex-1 flex-col gap-5 px-4 pt-4 pb-6 [overflow-wrap:anywhere] @min-[48em]/admin:px-10 @min-[48em]/admin:pt-7 @min-[48em]/admin:pb-12 ${current ? "max-w-[68.75rem]" : "max-w-[40rem]"}`}
+        className={`mx-auto flex w-full flex-1 flex-col gap-5 px-4 pt-4 pb-6 [overflow-wrap:anywhere] @min-[48em]/admin:px-10 @min-[48em]/admin:pt-7 @min-[48em]/admin:pb-12 ${current && !isNarrow ? "max-w-[68.75rem]" : "max-w-[40rem]"}`}
       >
         {children}
       </main>
