@@ -10,13 +10,20 @@ import type {
 } from "@rdv/domain";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
+  AdminActionKind,
   AppointmentMode,
   AppointmentStatus,
   AuthCodeMessageStatus,
   CancelledBy,
+  Currency,
   Locale,
+  PaymentMethod,
   ReminderKind,
   ReminderStatus,
+  SubscriptionEntryKind,
+  SubscriptionNoticeKind,
+  SubscriptionNoticeStatus,
+  SubscriptionState,
   UsageKind,
 } from "./index";
 
@@ -130,5 +137,50 @@ describe("types du domaine alignés sur les énumérations Prisma", () => {
   it("AuthCodeMessageStatus : mêmes valeurs des deux côtés", () => {
     expectTypeOf<DomainAuthCodeMessageStatus>().toEqualTypeOf<AuthCodeMessageStatus>();
     expect(sortedKeys(DOMAIN_AUTH_CODE_MESSAGE_STATUSES)).toEqual(sortedValues(AuthCodeMessageStatus));
+  });
+});
+
+// Ticket 059-b : listes fixées par l'ADR 010 (parties 1, 2 et 6). Les types du domaine arrivent avec le ticket 059-a,
+// mené en parallèle : une fois les deux fusionnés, `SubscriptionState` se compare au type du domaine comme ci-dessus.
+describe("énumérations de l'abonnement (ADR 010)", () => {
+  it.each<[string, Record<string, string>, string[]]>([
+    [
+      "SubscriptionState",
+      SubscriptionState,
+      ["NOT_OPEN", "TRIAL", "ACTIVE", "GRACE", "SUSPENDED_UNPAID", "SUSPENDED_MANUALLY", "DELETING"],
+    ],
+    ["SubscriptionEntryKind", SubscriptionEntryKind, ["PAYMENT", "EXTENSION"]],
+    ["PaymentMethod", PaymentMethod, ["CASH", "BANK_TRANSFER"]],
+    ["Currency", Currency, ["MAD"]],
+    [
+      "AdminActionKind",
+      AdminActionKind,
+      [
+        "ACCESS_GRANTED",
+        "CODE_REFUSED",
+        "SECOND_FACTOR_SET_UP",
+        "PAYMENT_RECORDED",
+        "EXTENSION_GRANTED",
+        "ENTRY_VOIDED",
+        "SUSPENDED",
+        "REACTIVATED",
+      ],
+    ],
+    [
+      "SubscriptionNoticeKind",
+      SubscriptionNoticeKind,
+      [
+        "OPENED",
+        "REMINDER_7",
+        "REMINDER_1",
+        "GRACE",
+        "SUSPENDED_UNPAID",
+        "SUSPENDED_MANUALLY",
+        "PAYMENT_RECEIVED",
+      ],
+    ],
+    ["SubscriptionNoticeStatus", SubscriptionNoticeStatus, ["PLANNED", "SENT", "FAILED"]],
+  ])("%s : les valeurs de l'ADR, ni plus ni moins", (_name, prismaEnum, expected) => {
+    expect(sortedValues(prismaEnum)).toEqual([...expected].sort());
   });
 });

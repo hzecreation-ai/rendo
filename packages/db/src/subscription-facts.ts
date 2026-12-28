@@ -1,0 +1,99 @@
+// Faits d'abonnement d'un professionnel (ticket 059-b, CA4 ; ADR 010, partie 2) : tout ce que lit le calcul de l'état et
+// de l'échéance (`@rdv/domain`), et rien d'autre. Ni montant, ni note, ni motif : ils ne servent qu'à l'administration.
+//
+// Ne lit ni `Client` ni `Appointment`. L'appelant a déjà vérifié de quel professionnel il s'agit.
+import type { DbClient } from "./client";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Ce qu'il faut pour lire les faits : le client de la base, ou une transaction en cours. */
+export type SubscriptionFactsReader = Pick<DbClient, "professional">;
+
+/** Ligne du registre, sans montant ni texte libre. */
+export type SubscriptionEntryFacts = {
+  id: string;
+  /** Ordre dans lequel les lignes ont été notées. */
+  number: number;
+  recordedAt: Date;
+  /** `null` si la ligne est valable. */
+  voidedAt: Date | null;
+} & (
+  | {
+      kind: "PAYMENT";
+      months: 1 | 12;
+      /** Jour civil de réception : minuit UTC de ce jour, en millisecondes (`CalendarDay` de `@rdv/domain`). */
+      receivedOn: number;
+    }
+  | { kind: "EXTENSION"; days: number }
+);
+
+export type StoredSubscriptionFacts = {
+  /** Enregistrement du profil : départ de l'essai. */
+  createdAt: Date;
+  /** Suppression du compte demandée ; `null` sinon. */
+  deletionRequestedAt: Date | null;
+  /** Toutes les lignes, annulées comprises, par numéro croissant. */
+  entries: SubscriptionEntryFacts[];
+  /** Suspension à la main en cours ; `null` sinon. */
+  openSuspension: { id: string; suspendedAt: Date } | null;
+};
+
+type EntryRow = {
+  id: string;
+  number: number;
+  kind: "PAYMENT" | "EXTENSION";
+  recordedAt: Date;
+  voidedAt: Date | null;
+  months: number | null;
+  receivedOn: Date | null;
+  days: number | null;
+};
+
+/** Les contraintes de la base garantissent les champs de chaque genre ; une ligne incohérente arrête la lecture. */
+function toEntryFacts(row: EntryRow): SubscriptionEntryFacts {
+  const { id, number, recordedAt, voidedAt, months, receivedOn, days } = row;
+  if (row.kind === "PAYMENT" && (months === 1 || months === 12) && receivedOn !== null) {
+    return { id, number, recordedAt, voidedAt, kind: "PAYMENT", months, receivedOn: receivedOn.getTime() };
+  }
+  if (row.kind === "EXTENSION" && days !== null) {
+    return { id, number, recordedAt, voidedAt, kind: "EXTENSION", days };
+  }
+  throw new Error("Ligne du registre d'abonnement incohérente.");
+}
+
+/** Faits d'abonnement de `professionalId`, ou `null` s'il n'existe pas (ou plus). */
+export async function loadSubscriptionFacts(
+  db: SubscriptionFactsReader,
+  professionalId: string,
+): Promise<StoredSubscriptionFacts | null> {
+  if (!UUID_PATTERN.test(professionalId)) return null;
+  const professional = await db.professional.findUnique({
+    where: { id: professionalId },
+    select: {
+      createdAt: true,
+      deletionRequestedAt: true,
+      subscriptionEntries: {
+        orderBy: { number: "asc" },
+        select: {
+          id: true,
+          number: true,
+          kind: true,
+          recordedAt: true,
+          voidedAt: true,
+          months: true,
+          receivedOn: true,
+          days: true,
+        },
+      },
+      // Une seule ouverte au plus (index unique partiel de la base).
+      subscriptionSuspensions: { where: { liftedAt: null }, select: { id: true, suspendedAt: true } },
+    },
+  });
+  if (!professional) return null;
+  return {
+    createdAt: professional.createdAt,
+    deletionRequestedAt: professional.deletionRequestedAt,
+    entries: professional.subscriptionEntries.map(toEntryFacts),
+    openSuspension: professional.subscriptionSuspensions[0] ?? null,
+  };
+}

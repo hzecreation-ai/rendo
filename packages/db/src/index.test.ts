@@ -61,6 +61,7 @@ describe("exports de @rdv/db", () => {
       "isDatabaseReachable",
       "isPhoneTakenByAnotherAccount",
       "isSlotOverlapError",
+      "loadSubscriptionFacts",
       "readRateLimitCounter",
       "recordAuthCodeMessage",
       "recordLiveKitEventForWebhook",
