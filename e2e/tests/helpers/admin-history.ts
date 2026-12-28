@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readJson, runSql } from "./database";
 
-// Historique, journal, e-mails et compteurs d'un professionnel (ticket 059-l), écrits en base : aucun écran ne note encore
-// d'action (059-m et 059-n). Tous les moments sont donnés en jours avant aujourd'hui.
+// Historique, journal, e-mails et compteurs d'un professionnel (ticket 059-l), écrits en base : les tests de
+// ces écrans choisissent ainsi leurs dates et leurs états. Tous les moments sont donnés en jours avant aujourd'hui.
 
 const RECORD_PATH = "/admin/professionnels";
 
@@ -15,6 +15,16 @@ export function formatDay(offsetDays: number): string {
     timeZone: "UTC",
   });
   return text.format(new Date(Date.now() + offsetDays * 86_400_000)).replace(/^1 /, "1er ");
+}
+
+/** Même jour du mois, `months` mois plus tard, ou le dernier du mois : la règle de l'échéance. Écrit comme `formatDay`. */
+export function formatDayPlusMonths(offsetDays: number, months: number): string {
+  const day = new Date(Date.now() + offsetDays * 86_400_000);
+  const target = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(day.getUTCDate(), lastDay));
+  const today = Math.floor(Date.now() / 86_400_000);
+  return formatDay(target.getTime() / 86_400_000 - today);
 }
 
 const sqlText = (value: string | null | undefined) =>

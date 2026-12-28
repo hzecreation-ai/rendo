@@ -87,7 +87,9 @@ async function answerOf(
     ...(method === "POST" ? { form: { code: "123456" } } : {}),
   });
   const withoutAddress = (text: string) =>
-    text.replace(/admin|zdmqn/g, "[1]").replace(/verificatio[nx]|journa[lx]|professionnel[sx]/g, "[2]");
+    text
+      .replace(/admin|zdmqn/g, "[1]")
+      .replace(/verificatio[nx]|journa[lx]|professionnel[sx]|paiemen[tx]|annule[rx]/g, "[2]");
   return {
     status: response.status(),
     headers: response
@@ -132,7 +134,17 @@ for (const { title, tag, secretName } of [
       const record = recordPathOf(professional);
       const addresses = [
         ...HIDDEN_ADDRESSES,
-        [record, record.replace("/admin/professionnels", "/zdmqn/professionnelx")] as const,
+        // Et ses actions (ticket 059-m).
+        ...[record, `${record}/paiement`, `${record}/annuler?ligne=1`].map(
+          (path) =>
+            [
+              path,
+              path
+                .replace("/admin/professionnels", "/zdmqn/professionnelx")
+                .replace("/paiement", "/paiemenx")
+                .replace("/annuler", "/annulex"),
+            ] as const,
+        ),
       ];
       for (const [person, session] of Object.entries(people)) {
         for (const locale of ["fr", "ar"]) {
