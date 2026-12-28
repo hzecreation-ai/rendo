@@ -1,6 +1,6 @@
 # Ticket 059-b — Tables de l'abonnement, du journal et du second facteur
 
-- **Statut** : en revue (complément « formules », CA8 à CA11 ; le reste est déjà revu)
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
@@ -159,3 +159,27 @@ Toutes annulées, `git diff` vide ensuite.
 ### Non vérifié
 - Migration sur la base de recette et de production (Render).
 - Suite e2e complète : seuls les fichiers cités ont été lancés.
+
+## Revue + QA du complément « formules » (28/12/2026)
+
+**Verdict : vert.** CA8 à CA11 conformes à l'ADR 010, partie 1 ; aucun défaut trouvé.
+
+- **Fusion de `develop`** (059-a compris) : `docs/tests.md` garde 7.86 et 7.87, la fiche 059-a garde les deux côtés.
+- **Suite complète** : `pnpm check` vert après la fusion. Racine 180 tests, `domain` 653, `i18n` 239, `integrations` 244, `db` 427, `web` 1 568, `jobs` 107.
+- **CA8** : ✅ relu contre le tableau « Formules » ; énumérations, colonne sans valeur par défaut, trois contraintes.
+- **CA9** : ✅ les douze refus obtenus en SQL direct, chacun par la contrainte attendue (dont le motif blanc et la monnaie). Une modification directe ne les contourne pas non plus : formule retirée, genre changé, activation détachée de son compte, formule inconnue.
+- **CA10** : ✅ `subscription-facts.int.test.ts` (égalité stricte : aucun motif).
+- **CA11** : ✅ `account-deletion.int.test.ts` et `cascade.int.test.ts`.
+- **Migration** : base neuve, supprimée ensuite. Démonstration chargée par le code de `develop`, puis migration : professionnels, clients et rendez-vous identiques, aucun écart avec `schema.prisma`. La démonstration se recharge avec des lignes de formule présentes, sans en laisser.
+
+**Fait par la QA (commit séparé)** : `SubscriptionState` comparé au type du domaine dans `domain-enums.test.ts` (mineur 3 de la première passe, réglé) ; un commentaire trop long recoupé.
+
+**Contre-épreuves**, toutes annulées :
+- activation laissée à l'effacement : 11 tests échouent ;
+- motif d'une activation rendu par la lecture : 1 échec ;
+- formule facultative et jours permis sur une activation : 2 échecs ;
+- état retiré du type du domaine : `pnpm typecheck` échoue.
+
+**Pour le 059-q** : ajouter à `domain-enums.test.ts` la comparaison des formules et des genres du registre avec les types du domaine.
+
+**Non vérifié** : e2e non relancés pour ce complément (aucun écran ne lit ces tables) ; migration sur la base de Render.

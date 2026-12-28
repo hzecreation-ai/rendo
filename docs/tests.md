@@ -2248,8 +2248,8 @@ Commande : `pnpm --filter @rdv/domain test src/subscription`. Fonctions pures, s
 
 Sonde jour par jour et contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-a.
 
-### 7.87 Tables de l'abonnement et effacement d'un compte abonné (ticket 059-b) — besoins 10.8, US-A10 ; ADR 010, parties 1 et 8
-Commandes : `pnpm --filter @rdv/db test schema.int cascade.int account-deletion subscription-facts demo-data.int` ; `pnpm --filter @rdv/web test auth-tables`.
+### 7.87 Tables de l'abonnement et effacement d'un compte abonné (ticket 059-b) — besoins 10.8, US-A10 ; décision 59 ; ADR 010, parties 1 et 8
+Commandes : `pnpm --filter @rdv/db test domain-enums schema.int cascade.int account-deletion subscription-facts demo-data.int` ; `pnpm --filter @rdv/web test auth-tables`.
 
 | Id | Cas | Attendu | Test |
 |---|---|---|---|
@@ -2266,8 +2266,13 @@ Commandes : `pnpm --filter @rdv/db test schema.int cascade.int account-deletion 
 | T059b-11 | suppression directe d'un compte avec prolongation, note ou motif | refusée par la base | `cascade.int.test.ts` |
 | T059b-12 | démonstration rechargée | aucune ligne orpheline ; celles des autres restent | `demo-data.int.test.ts` |
 | T059b-13 | tables de connexion | champs du second facteur identiques à ceux du greffon installé | `auth-tables.test.ts` |
+| T059b-14 | paiement sans formule ; prolongation avec une formule | refusés ; la base n'a pas de formule par défaut | `schema.int.test.ts` |
+| T059b-15 | activation de la visio sans motif, ou avec formule, durée, montant, monnaie, moyen, date de réception, note ou jours | refusée ; acceptée avec son seul motif | `schema.int.test.ts` |
+| T059b-16 | faits d'un professionnel qui a une activation | formule rendue sur le paiement ; activation rendue à sa place, sans motif | `subscription-facts.int.test.ts` |
+| T059b-17 | effacement d'un compte avec une activation | activation supprimée, formule gardée sur les paiements ; suppression directe refusée | `account-deletion.int.test.ts`, `cascade.int.test.ts` |
+| T059b-18 | états de l'abonnement | mêmes valeurs en base et dans `domain` (type et exécution) | `domain-enums.test.ts` |
 
-**Règle pour les nouveaux tests** : un compte qui a une prolongation, une note ou un motif ne se supprime pas par un simple `DELETE` ; passer par `eraseDueAccountsForJob`, ou supprimer d'abord ses lignes. Une nouvelle table qui cite un professionnel doit recevoir une ligne dans T059b-08 pour y être couverte.
+**Règle pour les nouveaux tests** : un compte qui a une prolongation, une activation de la visio, une note ou un motif ne se supprime pas par un simple `DELETE` ; passer par `eraseDueAccountsForJob`, ou supprimer d'abord ses lignes. Une nouvelle table qui cite un professionnel doit recevoir une ligne dans T059b-08 pour y être couverte.
 
 Migration essayée à la main sur une base remplie (100 000 comptes), avec l'ancien et le nouveau code : résultats et contre-épreuves dans la fiche.
 
