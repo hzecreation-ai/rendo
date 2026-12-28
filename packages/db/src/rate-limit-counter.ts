@@ -49,3 +49,24 @@ export async function deleteExpiredRateLimitCounters(db: DbClient, now: Date): P
   const { count } = await db.rateLimitCounter.deleteMany({ where: { expiresAt: { lte: now } } });
   return count;
 }
+
+/** Une clé à usage unique n'a pas de fenêtre : seule sa date de fin compte. */
+const SINGLE_USE_WINDOW_START = new Date(0);
+
+/**
+ * Réserve une clé à usage unique (déjà une empreinte) jusqu'à `expiresAt` : vrai la première fois, faux ensuite, sans
+ * coupure à la limite de deux fenêtres (ticket 059-g). Une seule requête : de deux demandes simultanées, une seule
+ * l'obtient. Une clé expirée, pas encore purgée, redevient libre.
+ */
+export async function claimSingleUseKey(
+  db: DbClient,
+  claim: { key: string; now: Date; expiresAt: Date },
+): Promise<boolean> {
+  const rows = await db.$queryRaw<{ count: number }[]>`
+    INSERT INTO "RateLimitCounter" ("key", "windowStart", "count", "expiresAt")
+    VALUES (${claim.key}, ${SINGLE_USE_WINDOW_START}, 1, ${claim.expiresAt})
+    ON CONFLICT ("key", "windowStart") DO UPDATE SET "expiresAt" = EXCLUDED."expiresAt"
+    WHERE "RateLimitCounter"."expiresAt" <= ${claim.now}
+    RETURNING "count"`;
+  return rows.length === 1;
+}
