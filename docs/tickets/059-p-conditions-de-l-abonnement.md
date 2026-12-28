@@ -1,6 +1,6 @@
 # Ticket 059-p — Page « Conditions de l'abonnement »
 
-- **Statut** : revue + QA verte, recette PO acceptée, captures validées ; CI à passer
+- **Statut** : terminé, PR #172
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : textes écrits par le PO ; maquette validée ; 059-o (`areSubscriptionSettingsComplete`), 059-j (« Votre abonnement »).
@@ -19,7 +19,7 @@ Une page courte et publique, en français et en arabe, dit les règles de l'abon
 - [x] CA2 : textes exacts du PO, avec la date de mise à jour. Aucun prix en dur.
 - [x] CA3 : tant que les réglages de l'abonnement ne sont pas complets : « introuvable », et aucun lien vers la page. Réglages complets et date à venir : page déjà en ligne (même règle que « Confidentialité », 059-o).
 - [x] CA4 : liens vers la page aux endroits fixés par le PO. Si « Votre abonnement » en fait partie, la règle de Google Play est relue avant : la page ne doit pas mener à un paiement. *(Liens posés, aucun ne mène à un paiement ; la règle n'a **pas** été relue à la source : à faire au 059-z.)*
-- [ ] CA5 : suite complète verte ; captures validées par le porteur.
+- [x] CA5 : suite complète verte ; captures validées par le porteur.
 - [x] CA6 : `/suppression-compte` et `/ar/suppression-compte` : `accountDeletion.after.payments` entre `after.erase` et `after.backups`, dès que les sept réglages sont complets ; sinon, page identique à aujourd'hui.
 
 ## Fichiers concernés
