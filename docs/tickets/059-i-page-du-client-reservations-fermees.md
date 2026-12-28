@@ -14,7 +14,7 @@ Le client comprend qu'il ne peut pas réserver en ligne pour le moment, sans jam
 ## Critères d'acceptation
 - [ ] CA1 : réservations fermées : `/{slug}` garde le nom et le thème, montre les textes `booking.closed.*`, aucun créneau, aucun bouton principal. Le lien discret « Mes rendez-vous » reste.
 - [ ] CA2 : même page pour les deux suspensions. Ni la page, ni le code envoyé au navigateur, ni l'aperçu du lien ne parlent d'abonnement, de paiement ou de suspension.
-- [ ] CA3 : envoi de C2 après la suspension : `booking.error.closed` sur C2, la saisie reste à l'écran.
+- [ ] CA3 : envoi de C2 après la suspension : retour sur la page de CA1, avec `booking.error.closed` en haut, à la place de `booking.closed.text`. Aucun rendez-vous créé. Focus et annonce sur l'erreur ; elle disparaît au rechargement.
 - [ ] CA4 : C2 ouverte directement par son adresse : même page que CA1.
 - [ ] CA5 : « Choisir un autre créneau », depuis « Votre rendez-vous », mène à cette page.
 - [ ] CA6 : réouverture : la page redevient normale au chargement suivant.
@@ -49,6 +49,7 @@ Avis PO, partie 4.
 Prévenir le professionnel (059-j).
 
 ## Questions au porteur
-Aucune.
+CA3 : retour sur la page fermée (question 5 des maquettes). *Proposition : oui.*
 
 ## Décisions
+- 2026-12-28, chef de projet : proposition du designer retenue pour CA3, **sous réserve de l'accord du porteur**. Raison : sur C2, « Réserver » échouerait à chaque appui.

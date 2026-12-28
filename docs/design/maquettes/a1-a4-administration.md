@@ -1,6 +1,6 @@
 # Maquette — A1 à A4 Administration (tickets 059-k à 059-n)
 
-*Version 1 du 2026-12-28, rédigée par le designer. Statut : **à valider par le porteur**. Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, partie 7), sauf les textes manquants de la partie 9.*
+*Version 1 du 2026-12-28, rédigée par le designer. Statut : **à valider par le porteur**. Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, partie 7).*
 *Planche : `a1-a4-administration.html`. Sources : décision 57 ; `docs/besoins.md` partie 10 (US-A1 à US-A10) ; ADR 010 ; `docs/architecture.md` 7.3 ; `docs/design/identite-du-produit.md`.*
 
 ---
@@ -54,7 +54,7 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 | Chargement | L'écran d'avant reste, fine barre en haut (`indicateur-de-chargement.md`) | non dessiné |
 | Pendant l'enregistrement | « Enregistrement… », bouton occupé | non dessiné |
 | Code de plus de 15 minutes | A1, puis retour au formulaire, saisie gardée | comme `a1-code-ordi` |
-| Situation changée depuis l'affichage | Nouvelle situation et encadré, rien d'enregistré (texte T15) | non dessiné |
+| Situation changée depuis l'affichage | Nouvelle situation et encadré, rien d'enregistré (`admin.error.changed`) | non dessiné |
 
 ## 6. Clavier et lecteur d'écran
 - Ordre : en-tête, retour, titre, situation, actions, historique, coordonnées, compteurs. Au téléphone, le bouton principal est affiché en bas ; dans le code, il suit la situation.
@@ -79,33 +79,15 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 7. À 375 et 320 px, et à 200 % : aucun texte coupé, aucun défilement horizontal, avec un nom de 60 caractères et un motif très long.
 8. axe sans violation critique ou sérieuse sur chaque écran.
 
-## 9. Textes manquants, à fixer par le product-owner
-Ils sont marqués en jaune sur la planche.
+## 9. Textes
+Les textes T1 à T15 ont été fixés par le product-owner le 2026-12-28 : avis `docs/revues/2026-12-28-admin-abonnement-po.md`, partie 7, avec leurs clés. La planche les reprend ; plus rien n'est marqué en jaune.
 
-| N° | Où | Ce qu'il faut |
-|---|---|---|
-| T1 | Onglets | Titre d'onglet de A1, A2, A3, A4 |
-| T2 | En-tête, A4 | Nom du journal (lien et titre) |
-| T3 | A1 | Où trouver le code |
-| T4 | A1 | Lien vers le code de secours, étiquette de son champ, erreur |
-| T5 | A1 | Champ vide ; trop d'essais (les textes communs parlent d'un code « reçu ») |
-| T6 | A1 | Mise en place : titre, consigne, lien vers l'application |
-| T7 | A1 | Codes de secours : titre, « montrés une seule fois » |
-| T8 | A1 | Second facteur absent et mise en place non permise |
-| T9 | A3 | Étiquettes « métier » et « date de création » |
-| T10 | A3 | Titre de l'historique ; historique vide ; mots pour une suspension et une réactivation passées |
-| T11 | Prolonger | Erreur : nombre de jours hors de 1 à 365 |
-| T12 | A2 | Mots de `{fields}` : date d'ouverture, prix au mois, prix à l'année, consignes en français, en arabe |
-| T13 | Réactiver | Effet quand les réservations rouvrent |
-| T14 | A4 | Un mot par genre d'action (accès ouvert, code refusé, second facteur posé, paiement noté…) ; journal vide ; passage à la page suivante |
-| T15 | Actions | Situation changée depuis l'affichage (059-m, CA9) ; code redemandé après 15 minutes |
+Textes existants réemployés : confirmés par le product-owner (même partie). `{email}`, dans `admin.record.emailFailed`, est le nom court de l'e-mail (« début de la grâce »), ni son objet ni l'adresse.
 
-Proposés en réemploi, à confirmer : « Saisissez votre code », « Code à 6 chiffres », « Continuer », « Vérification… », « Ce code ne correspond pas… » (`authCode`) ; « Vos changements sont enregistrés. » et son échec (`proAccount`) ; « Adresse e-mail », « Numéro WhatsApp » ; « Ce mois-ci », « Depuis le début » (`proClients`) ; « Menu principal », « Se déconnecter », « Langue ».
-
-À préciser : `admin.record.emailFailed` contient `{email}`. J'y ai mis l'objet de l'e-mail, pas l'adresse.
+L'historique (A3) et le journal (A4) disent ce qui a été fait (« Paiement · 1 mois », « Prolongation · 7 jours », « Suspension »), pas le nom du bouton.
 
 ## 10. Points pour l'équipe
-- **Architecte** : l'architecture 7.3 nomme l'action de A1 « Valider » ; nos principes écartent ce mot, la planche dit « Continuer ».
+- **Architecte** : l'architecture 7.3 nomme l'action de A1 « Valider » ; nos principes écartent ce mot, la planche dit « Continuer » (confirmé par le product-owner).
 - **Architecte** : le titre de groupe « Autres actions » (7.3) n'est pas repris : les actions secondaires se distinguent déjà par leur contour.
 
 ## 11. Ce qui n'a pas pu être vérifié
@@ -114,3 +96,4 @@ Proposés en réemploi, à confirmer : « Saisissez votre code », « Code à 6 
 
 ## Historique
 - 2026-12-28 — création (designer).
+- 2026-12-28 — textes T1 à T15 fixés et reportés sur la planche ; libellés de l'historique et du journal ; ligne de l'e-mail non envoyé (product-owner).

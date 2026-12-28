@@ -165,7 +165,7 @@ Toutes les dates sont des **jours du calendrier marocain** (`Africa/Casablanca`,
    - Reçu **après** : nouvelle échéance = **jour où le paiement est noté** + durée. Le professionnel ne paie pas les jours où ses réservations étaient fermées.
    - C'est la **date de réception** qui départage les deux cas : un virement reçu pendant la grâce et noté trop tard compte comme reçu à temps.
 3. **Mois de longueurs différentes** : l'échéance tombe toujours le même jour du mois, le **jour de référence** ; si ce jour n'existe pas, c'est le dernier jour du mois, et le jour de référence ne change pas.
-4. **Jour de référence** : fixé par la première échéance ; refixé par une prolongation ou par un paiement reçu après la grâce.
+4. **Jour de référence** : fixé par la première échéance. Une prolongation le remplace par le jour de la nouvelle échéance. Un paiement reçu après la grâce le remplace par le **jour où il est noté** : noté le 31 janvier, l'échéance va au 28 février, la suivante au 31 mars.
 5. **Prolongation** : de 1 à 365 jours, ajoutés à l'échéance, ou à aujourd'hui si le compte est suspendu pour impayé.
 6. **Grâce** : 7 jours, de l'échéance + 1 à l'échéance + 7 compris, après un essai comme après un abonnement.
 
@@ -214,7 +214,7 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA1. Coordonnées : nom affiché, métier, e-mail, numéro, langue, date de création.
 - CA2. Abonnement : état, échéance, et la date de suspension prévue pendant la grâce.
 - CA3. Compteurs seulement, ce mois-ci et depuis le début : messages WhatsApp et minutes de visio (par participant). Ils suffisent à voir si le compte sert et ce qu'il coûte, sans lire les clients ni les rendez-vous.
-- CA4. Historique : paiements, annulations, prolongations, suspensions, réactivations, avec date, motif et échéance avant et après.
+- CA4. Historique, le plus récent en premier : paiements (durée, montant, moyen, date de réception, note), annulations, prolongations, suspensions, réactivations, avec date, motif et échéance avant et après. Chaque ligne dit ce qui a été fait (« Paiement · 1 mois »), pas le nom du bouton.
 - CA5. Une action principale : « Noter un paiement ». Prolonger et suspendre (ou réactiver) sont secondaires.
 
 **US-A4 — Noter un paiement.**
@@ -253,7 +253,7 @@ L'administration est **en français seulement** : le porteur en est le seul util
 
 **US-A9 — Régler et ouvrir l'abonnement.** Date d'ouverture, prix et consignes sont des réglages saisis chez l'hébergeur (ADR 010), pas un écran : ils changent rarement.
 - CA1. L'administration montre, en lecture seule, si l'abonnement est ouvert, depuis quand, et ce qui manque pour l'ouvrir. Les consignes de paiement ne sont pas affichées en entier.
-- CA2. L'administration fonctionne avant l'ouverture : l'état affiché est « Pas encore ouvert ».
+- CA2. L'administration fonctionne avant l'ouverture : l'état affiché est « Pas encore ouvert ». Seules actions possibles alors : suspendre à la main et réactiver. Un professionnel suspendu ainsi voit « Votre abonnement » et le bandeau, sans date.
 - CA3. Une fois passée, la date d'ouverture ne se change plus : elle déplacerait la fin des essais en cours.
 
 **US-A10 — Journal.** Toute action de US-A4 à US-A8 est inscrite : date et heure, action, professionnel, valeurs avant et après, motif. Le journal ne se modifie pas et ne contient aucune donnée de client.
@@ -307,7 +307,7 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA1. La page garde le nom et le thème du professionnel. Elle dit qu'il ne prend pas de nouveau rendez-vous en ligne pour le moment, et que les rendez-vous déjà pris ne changent pas.
 - CA2. Elle ne parle **jamais** d'abonnement, d'impayé ni de suspension. Aucun créneau n'est affiché.
 - CA3. Le texte est le même pour les deux suspensions.
-- CA4. Un client en train de réserver au moment de la suspension voit le même message à l'appui sur « Réserver » ; aucun rendez-vous n'est créé. Le serveur refuse aussi une demande directe.
+- CA4. Un client en train de réserver au moment de la suspension revient sur cette page à l'appui sur « Réserver » ; l'erreur, en haut, dit que sa réservation n'a pas été enregistrée. Aucun rendez-vous n'est créé. Le serveur refuse aussi une demande directe. *(Retour sur la page fermée plutôt que sur le formulaire : retenu par le chef de projet le 2026-12-28, sous réserve de l'accord du porteur.)*
 
 **US-C2 — Garder ses rendez-vous déjà pris.**
 - CA1. Rappels, « Je confirme », « J'annule », page « Votre rendez-vous », « Mes rendez-vous » et visio marchent comme avant.

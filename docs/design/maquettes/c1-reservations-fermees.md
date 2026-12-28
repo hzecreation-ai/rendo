@@ -16,7 +16,7 @@ Un client ouvre le lien reçu sur WhatsApp. Il ne peut pas réserver. Il doit le
 ## 3. Justification
 - **Calendrier neutre** : une croix, un cadenas ou du rouge feraient chercher un fautif.
 - **Pas de bouton** : rien d'utile à proposer ici. « Mes rendez-vous » reste en bas de page.
-- **Retour sur la page fermée plutôt que sur le formulaire** : le formulaire garderait un bouton « Réserver » qui échoue à chaque appui. C'est déjà ce que fait un créneau pris entre-temps. **Le ticket 059-i (CA3) prévoit l'inverse** : question 5 du `LISEZMOI.md`.
+- **Retour sur la page fermée plutôt que sur le formulaire** : le formulaire garderait un bouton « Réserver » qui échoue à chaque appui. C'est déjà ce que fait un créneau pris entre-temps. Le ticket 059-i (CA3) est aligné, sous réserve de l'accord du porteur : question 5 du `LISEZMOI.md`.
 
 ## 4. Action principale
 Aucune.

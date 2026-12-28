@@ -47,7 +47,7 @@ Oui, au porteur seul. Captures obligatoires.
 Avec 059-o. Pas avec 059-l ni 059-n.
 
 ## Textes exacts
-Avis PO, parties 5 et 7. Texte du CA9 : **à fixer par le PO**.
+Avis PO, parties 5, 7 et 7.1 (CA9 : `admin.error.changed` ; CA10 : `admin.code.again`).
 
 ## Hors périmètre
 Facture, remboursement, paiement en ligne.

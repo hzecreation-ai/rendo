@@ -12,10 +12,10 @@
 Trois actions secondaires de la fiche, chacune avec une confirmation qui montre l'effet.
 
 ## Critères d'acceptation
-- [ ] CA1 : prolonger : 1 à 365 jours, motif obligatoire, bouton « Prolonger jusqu'au {date} ». Aucun e-mail. Absent et refusé pendant une suspension à la main et avant l'ouverture.
+- [ ] CA1 : prolonger : 1 à 365 jours, motif obligatoire, échéance avant et après et état montrés avant de confirmer, bouton « Prolonger jusqu'au {date} ». Aucun e-mail. Absent et refusé pendant une suspension à la main et avant l'ouverture.
 - [ ] CA2 : suspendre : motif obligatoire, `admin.suspend.effect` avant de confirmer. Effet immédiat sur le lien du professionnel. L'échéance ne change pas. E-mail « suspendu à la main », sans le motif.
 - [ ] CA3 : suspendre est possible avant l'ouverture de l'abonnement.
-- [ ] CA4 : réactiver : proposé seulement pour une suspension à la main. Grâce finie : `admin.reactivate.stillUnpaid` avant de confirmer.
+- [ ] CA4 : réactiver : proposé seulement pour une suspension à la main. Grâce finie : `admin.reactivate.stillUnpaid` avant de confirmer ; sinon `admin.reactivate.effect`. Aucun jour rendu, aucun e-mail.
 - [ ] CA5 : « Suspendre » ou « Réactiver », jamais les deux.
 - [ ] CA6 : double appui : un seul effet, une seule ligne au journal, un seul e-mail.
 - [ ] CA7 : la prolongation apparaît dans l'historique et peut être annulée comme une ligne (059-m).
@@ -42,7 +42,7 @@ Oui, au porteur seul. Captures obligatoires.
 Avec 059-o.
 
 ## Textes exacts
-Avis PO, parties 5 et 7.
+Avis PO, parties 5, 7 et 7.1.
 
 ## Hors périmètre
 Rendre automatiquement les jours de suspension.

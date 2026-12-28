@@ -15,10 +15,10 @@ Un seul écran donne la situation d'un professionnel, en lecture seule. Le journ
 - [ ] CA1 : A3 `/admin/professionnels/{id}` : nom affiché, métier, e-mail, numéro, langue, date de création.
 - [ ] CA2 : état, échéance et, pendant la grâce, `admin.record.suspendsOn`. Pas encore ouvert : `admin.opening.notOpen`.
 - [ ] CA3 : messages WhatsApp et minutes de visio (par participant), ce mois-ci et depuis le début.
-- [ ] CA4 : historique : paiements, annulations, prolongations, suspensions, réactivations, avec date, motif, échéance avant et après. Ligne annulée barrée, avec « Annulé », la date et le motif.
-- [ ] CA5 : e-mail non parti : `admin.record.emailFailed`.
+- [ ] CA4 : historique, le plus récent en premier : paiements (durée, montant, moyen, date de réception, note), annulations, prolongations, suspensions, réactivations, avec date, motif, échéance avant et après. Libellés `admin.entry.*`, jamais le nom du bouton. Ligne annulée barrée, avec « Annulé », la date et le motif.
+- [ ] CA5 : e-mail non parti : `admin.record.emailFailed`, avec le nom court de l'e-mail (`admin.emailName.*`), ni son objet ni l'adresse.
 - [ ] CA6 : compte en suppression : `admin.record.deleting`. Identifiant inconnu : « introuvable ».
-- [ ] CA7 : A4 `/admin/journal` : toutes les actions, accès compris, les plus récentes d'abord, par pages.
+- [ ] CA7 : A4 `/admin/journal` : toutes les actions, accès compris, les plus récentes d'abord, par pages. Chaque ligne : date et heure, action, professionnel, valeurs avant et après, motif lu sur la ligne visée (US-A10). Compte effacé : `admin.journal.erasedAccount`, sans lien ni motif.
 - [ ] CA8 : aucune donnée de client ni de rendez-vous ; aucun lien vers l'espace du professionnel.
 - [ ] CA9 : suite complète verte ; captures validées par le porteur.
 
@@ -44,7 +44,7 @@ Oui, au porteur seul. Captures obligatoires.
 Avec 059-j ou 059-o. Pas avec 059-m ni 059-n (même écran).
 
 ## Textes exacts
-Avis PO, partie 7. Titres de l'historique et du journal : **à fixer par le PO** avec la maquette.
+Avis PO, parties 7 et 7.1.
 
 ## Hors périmètre
 Toute action (059-m, 059-n).

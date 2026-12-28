@@ -12,10 +12,10 @@
 Le porteur entre dans son administration avec un code et voit tous les professionnels et leur état.
 
 ## Critères d'acceptation
-- [ ] CA1 : A1 `/admin/verification` : saisir un code ou un code de secours. Si la mise en place est permise : clé à recopier, lien `otpauth://`, codes de secours montrés une fois.
-- [ ] CA2 : A2 `/admin` : nom, état en un mot, échéance ; ordre de US-A1 ; textes `admin.list.*` et `admin.status.*`. État jamais indiqué par la couleur seule.
+- [ ] CA1 : A1 `/admin/verification` : saisir un code ou un code de secours. Si la mise en place est permise : clé à recopier, lien `otpauth://`, codes de secours montrés une fois. Second facteur absent et mise en place non permise : `admin.setup.notAllowed`, sans champ. Bouton « Continuer ».
+- [ ] CA2 : A2 `/admin` : nom, état en un mot, échéance (absente avant l'ouverture et pour un compte en suppression), date de suspension pendant la grâce ; ordre de US-A1, par nom avant l'ouverture ; un compte sans profil enregistré n'apparaît pas ; textes `admin.list.*` et `admin.status.*`. État jamais indiqué par la couleur seule.
 - [ ] CA3 : recherche dans un seul champ, sur la liste chargée : nom, e-mail, numéro ; sans majuscules ni accents ; « 06… » et « +212 6… », avec ou sans espaces. Rien dans l'adresse de la page.
-- [ ] CA4 : en tête : abonnement ouvert depuis telle date, ou pas ouvert et ce qui manque (noms en français, sans aucune valeur).
+- [ ] CA4 : en tête : abonnement ouvert depuis telle date, ou pas ouvert et ce qui manque (noms en français, sans aucune valeur). Tout est réglé et la date est à venir : `admin.opening.scheduled`.
 - [ ] CA5 : liste vide et recherche sans résultat ont leur texte.
 - [ ] CA6 : visiteur, client, autre professionnel, ou `ADMIN_EMAIL` absent : « introuvable », même page et même code que toute adresse inconnue, pour toutes les adresses sous `/admin`.
 - [ ] CA7 : pages `noindex` et `private, no-store`, absentes du plan du site ; aucun lien vers elles ailleurs dans le site.
@@ -47,7 +47,7 @@ Oui, au porteur seul, une fois `ADMIN_EMAIL` posé. Captures obligatoires.
 Avec 059-i et 059-j. Aucun fichier commun.
 
 ## Textes exacts
-Avis PO, partie 7. Textes de A1 : **à fixer par le PO** avec la maquette (l'avis ne les donne pas).
+Avis PO, parties 7 et 7.1 (A1 : T1 à T8).
 
 ## Hors périmètre
 Fiche (059-l), filtres, export, statistiques de revenus.

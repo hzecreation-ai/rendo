@@ -175,7 +175,7 @@ figure.large .legende{max-width:110ch}
 </svg>
 
 <div class="planche">
-  <p class="bandeau" role="note"><strong>Maquette de l'administration (écrans A1 à A4), à valider avant de la construire. Les personnes, adresses, numéros et dates sont inventés.</strong>C'est ton espace à toi, pas celui des professionnels&nbsp;: retrouver un professionnel, voir où en est son abonnement, noter un paiement reçu. Aucun client et aucun rendez-vous n'y apparaît, seulement des compteurs. Ce que tu valides&nbsp;: l'ordre des écrans, «&nbsp;Noter un paiement&nbsp;» en action principale, et l'aperçu «&nbsp;avant → après&nbsp;» avant d'enregistrer. Les étiquettes jaunes en pointillés <span class="manque">T…</span> marquent un texte que le product-owner doit encore fixer. «&nbsp;[prix]&nbsp;» et «&nbsp;[montant]&nbsp;»&nbsp;: aucun chiffre n'est décidé.</p>
+  <p class="bandeau" role="note"><strong>Maquette de l'administration (écrans A1 à A4), à valider avant de la construire. Les personnes, adresses, numéros et dates sont inventés.</strong>C'est ton espace à toi, pas celui des professionnels&nbsp;: retrouver un professionnel, voir où en est son abonnement, noter un paiement reçu. Aucun client et aucun rendez-vous n'y apparaît, seulement des compteurs. Ce que tu valides&nbsp;: l'ordre des écrans, «&nbsp;Noter un paiement&nbsp;» en action principale, et l'aperçu «&nbsp;avant → après&nbsp;» avant d'enregistrer. «&nbsp;[prix]&nbsp;» et «&nbsp;[montant]&nbsp;»&nbsp;: aucun chiffre n'est décidé.</p>
   <header>
     <h1>A1 à A4 — Administration (décision 57, ADR 010)</h1>
     <p class="chapeau">Identité du produit, aucun thème de professionnel, français seulement. Exemple&nbsp;: nous sommes le <strong>mardi 16 février 2027</strong>, l'abonnement est ouvert depuis le 5 janvier. Usage surtout sur ordinateur, vérifié aussi à 375 et 320&nbsp;px. Fiche&nbsp;: <code>a1-a4-administration.md</code>.</p>
@@ -192,13 +192,13 @@ figure.large .legende{max-width:110ch}
           <header class="adm-head"><span class="p-logo"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span><button class="link" type="button" style="margin-inline-start:auto">Se déconnecter</button></header>
           <main class="adm-main etroit"><form class="card stack" action="#" novalidate style="padding:2em">
             <h1 class="h1">Saisissez votre code</h1>
-            <p><span class="manque">T3 · où trouver ce code</span></p>
+            <p>Ouvrez votre application d'authentification&nbsp;: le code de Rendo s'y affiche.</p>
             <div class="field"><label for="a1o">Code à 6 chiffres</label><input class="input code is-focus" id="a1o" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
             <div><button class="btn btn-primary" type="submit" style="min-width:12em">Continuer</button></div>
-            <p><a class="link" href="#"><span class="manque">T4 · utiliser un code de secours</span></a></p>
+            <p><a class="link" href="#">Utiliser un code de secours</a></p>
           </form></main>
         </div></div>
-      <p class="legende">Pas de menu tant que le code n'est pas vérifié. L'architecture dit «&nbsp;Valider&nbsp;»&nbsp;; je reprends «&nbsp;Continuer&nbsp;», déjà utilisé pour les codes (nos principes écartent «&nbsp;Valider&nbsp;»).</p>
+      <p class="legende">Pas de menu tant que le code n'est pas vérifié. Le bouton dit «&nbsp;Continuer&nbsp;», comme pour les autres codes.</p>
     </figure>
     <figure id="a1-code-erreur-tel">
       <figcaption>A1-b. Code faux, téléphone</figcaption>
@@ -206,13 +206,13 @@ figure.large .legende{max-width:110ch}
         <header class="adm-head"><span class="p-logo"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span><button class="link" type="button">Se déconnecter</button></header>
         <main class="adm-main"><form class="stack" action="#" novalidate>
           <h1 class="h1">Saisissez votre code</h1>
-          <p><span class="manque">T3 · où trouver ce code</span></p>
+          <p>Ouvrez votre application d'authentification&nbsp;: le code de Rendo s'y affiche.</p>
           <div class="field is-error"><label for="a1t">Code à 6 chiffres</label><input class="input code" id="a1t" inputmode="numeric" maxlength="6" value="204816" aria-invalid="true" aria-describedby="a1te"><p class="field-error" id="a1te"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Ce code ne correspond pas. Vérifiez-le, puis réessayez.</p></div>
           <button class="btn btn-primary btn-block" type="submit">Continuer</button>
-          <p><a class="link" href="#"><span class="manque">T4 · utiliser un code de secours</span></a></p>
+          <p><a class="link" href="#">Utiliser un code de secours</a></p>
         </form></main>
       </div></div>
-      <p class="legende">Pendant l'envoi, le bouton dit «&nbsp;Vérification…&nbsp;». Trop d'essais&nbsp;: encadré d'erreur, texte T5.</p>
+      <p class="legende">Pendant l'envoi, le bouton dit «&nbsp;Vérification…&nbsp;». Trop d'essais&nbsp;: encadré d'erreur «&nbsp;Trop d'essais. Réessayez un peu plus tard.&nbsp;»</p>
     </figure>
   </div>
   <div class="rangee">
@@ -222,9 +222,9 @@ figure.large .legende{max-width:110ch}
         <div class="ecran" data-theme="brand" lang="fr">
           <header class="adm-head"><span class="p-logo"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span><button class="link" type="button" style="margin-inline-start:auto">Se déconnecter</button></header>
           <main class="adm-main etroit"><form class="card stack" action="#" novalidate style="padding:2em">
-            <h1 class="h1"><span class="manque">T6 · titre de la mise en place</span></h1>
-            <p><span class="manque">T6 · consigne&nbsp;: ajouter Rendo à l'application, par le lien ou en recopiant la clé</span></p>
-            <p><a class="link" href="#"><span class="manque">T6 · lien «&nbsp;otpauth&nbsp;» qui ouvre l'application</span></a></p>
+            <h1 class="h1">Reliez votre application</h1>
+            <p>Ajoutez Rendo à votre application d'authentification&nbsp;: ouvrez le lien sur votre téléphone, ou recopiez la clé. Saisissez ensuite le code affiché.</p>
+            <p><a class="link" href="#">Ouvrir l'application d'authentification</a></p>
             <p class="cle" aria-label="Clé à recopier">XXXX XXXX XXXX XXXX XXXX XXXX</p>
             <div class="field"><label for="a1m">Code à 6 chiffres</label><input class="input code" id="a1m" inputmode="numeric" maxlength="6"></div>
             <div><button class="btn btn-primary" type="submit" style="min-width:12em">Continuer</button></div>
@@ -237,13 +237,13 @@ figure.large .legende{max-width:110ch}
       <div class="tel"><div class="ecran" data-theme="brand" lang="fr">
         <header class="adm-head"><span class="p-logo"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</span><button class="link" type="button">Se déconnecter</button></header>
         <main class="adm-main">
-          <h1 class="h1"><span class="manque">T7 · titre des codes de secours</span></h1>
-          <p class="msg msg-warning"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span class="manque">T7 · à noter maintenant, montrés une seule fois</span></p>
+          <h1 class="h1">Vos codes de secours</h1>
+          <p class="msg msg-warning"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Notez-les maintenant, ailleurs que sur ce téléphone&nbsp;: ils ne seront plus affichés. Chacun sert une seule fois, si vous n'avez plus votre application.</span></p>
           <ul class="card secours"><li>xxxxx-xxxxx</li><li>xxxxx-xxxxx</li><li>xxxxx-xxxxx</li><li>xxxxx-xxxxx</li><li>xxxxx-xxxxx</li><li>xxxxx-xxxxx</li><li>xxxxx-xxxxx</li><li>xxxxx-xxxxx</li></ul>
           <a class="btn btn-primary btn-block" href="#">Continuer</a>
         </main>
       </div></div>
-      <p class="legende">«&nbsp;Continuer&nbsp;» ouvre la liste. Si la mise en place n'est pas autorisée chez l'hébergeur&nbsp;: page sans champ, texte T8.</p>
+      <p class="legende">«&nbsp;Continuer&nbsp;» ouvre la liste. Si la mise en place n'est pas autorisée chez l'hébergeur&nbsp;: page sans champ, «&nbsp;Le second facteur n'est pas en place. Autorisez sa mise en place dans les réglages de l'hébergeur, puis rechargez cette page.&nbsp;»</p>
     </figure>
   </div>
 
@@ -255,7 +255,7 @@ figure.large .legende{max-width:110ch}
       <figcaption>A2-a. Liste, ordinateur</figcaption>
       <div class="ordi"><div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/admin</div></div>
         <div class="ecran" data-theme="brand" lang="fr">
-          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
+          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
           <main class="adm-main">
             <div><h1 class="h1">Professionnels</h1><p class="muted">Abonnement ouvert depuis le 5 janvier 2027.</p></div>
             <div class="field"><label for="q1">Nom, e-mail ou numéro</label><div class="recherche"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="q1" type="search" autocomplete="off"></div></div>
@@ -276,7 +276,7 @@ figure.large .legende{max-width:110ch}
     <figure id="a2-liste-tel">
       <figcaption>A2-b. Liste, téléphone</figcaption>
       <div class="tel"><div class="ecran" data-theme="brand" lang="fr">
-        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav></header>
+        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav></header>
         <main class="adm-main">
           <div><h1 class="h1">Professionnels</h1><p class="muted small">Abonnement ouvert depuis le 5 janvier 2027.</p></div>
           <div class="field"><label for="q2">Nom, e-mail ou numéro</label><div class="recherche"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="q2" type="search"></div></div>
@@ -295,10 +295,10 @@ figure.large .legende{max-width:110ch}
       <figcaption>A2-c. L'abonnement n'est pas encore ouvert, ordinateur</figcaption>
       <div class="ordi"><div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/admin</div></div>
         <div class="ecran" data-theme="brand" lang="fr" style="min-height:0">
-          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
+          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
           <main class="adm-main">
             <h1 class="h1">Professionnels</h1>
-            <div class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><div><p>L'abonnement n'est pas encore ouvert&nbsp;: aucun essai ne court.</p><p>Pour l'ouvrir, il manque&nbsp;: <span class="manque">T12 · noms des réglages manquants</span>.</p></div></div>
+            <div class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><div><p>L'abonnement n'est pas encore ouvert&nbsp;: aucun essai ne court.</p><p>Pour l'ouvrir, il manque&nbsp;: la date d'ouverture, le prix au mois, le prix à l'année.</p></div></div>
             <div class="field"><label for="q3">Nom, e-mail ou numéro</label><div class="recherche"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="q3" type="search"></div></div>
             <ul class="lst">
               <li><a class="pro" href="#"><span class="nom">Karim Alaoui</span><span><span class="tag tag-none"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Pas encore ouvert</span></span><span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
@@ -311,7 +311,7 @@ figure.large .legende{max-width:110ch}
     <figure id="a2-vide-tel">
       <figcaption>A2-d. Aucun professionnel</figcaption>
       <div class="tel"><div class="ecran" data-theme="brand" lang="fr" style="min-height:360px">
-        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav></header>
+        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav></header>
         <main class="adm-main"><h1 class="h1">Professionnels</h1><p class="card">Aucun professionnel pour le moment.</p></main>
       </div></div>
       <p class="legende">Le champ de recherche n'est pas affiché&nbsp;: rien à chercher.</p>
@@ -321,7 +321,7 @@ figure.large .legende{max-width:110ch}
     <figure id="a2-sans-resultat-tel">
       <figcaption>A2-e. Recherche sans résultat</figcaption>
       <div class="tel"><div class="ecran" data-theme="brand" lang="fr" style="min-height:420px">
-        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav></header>
+        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav></header>
         <main class="adm-main"><h1 class="h1">Professionnels</h1>
           <div class="field"><label for="q4">Nom, e-mail ou numéro</label><div class="recherche"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="q4" type="search" value="06 00 00 00 99"></div></div>
           <p class="card" role="status">Aucun professionnel ne correspond.</p></main>
@@ -331,7 +331,7 @@ figure.large .legende{max-width:110ch}
     <figure id="a2-erreur-tel">
       <figcaption>A2-f. Erreur de chargement, puis hors ligne</figcaption>
       <div class="tel"><div class="ecran" data-theme="brand" lang="fr" style="min-height:420px">
-        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav></header>
+        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav></header>
         <main class="adm-main"><h1 class="h1">Professionnels</h1>
           <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Une erreur est survenue. Réessayez dans un instant.</span></p>
           <div><button class="btn btn-secondary" type="button">Réessayer</button></div>
@@ -342,7 +342,7 @@ figure.large .legende{max-width:110ch}
     <figure id="a2-320-tel">
       <figcaption>A2-g. 320&nbsp;px, nom très long</figcaption>
       <div class="tel w320"><div class="ecran" data-theme="brand" lang="fr" style="min-height:420px">
-        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav></header>
+        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav></header>
         <main class="adm-main"><h1 class="h1">Professionnels</h1>
           <ul class="lst"><li><a class="pro" href="#"><span class="nom">Cabinet Exemple de traduction juridique et assermentée</span><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>En grâce</span><span class="ech"><span>Échéance&nbsp;: 14 février 2027</span><span class="susp">Suspension le 22 février 2027 à 0&nbsp;h</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li></ul></main>
       </div></div>
@@ -350,7 +350,7 @@ figure.large .legende{max-width:110ch}
     <figure id="a2-200-tel">
       <figcaption>A2-h. Police à 200&nbsp;%, 375&nbsp;px</figcaption>
       <div class="tel"><div class="ecran x2" data-theme="brand" lang="fr">
-        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav></header>
+        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav></header>
         <main class="adm-main"><ul class="lst"><li><a class="pro" href="#"><span class="nom">Nadia Tazi</span><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>En grâce</span><span class="ech"><span>Échéance&nbsp;: 11 février 2027</span><span class="susp">Suspension le 19 février 2027 à 0&nbsp;h</span></span></a></li></ul></main>
       </div></div>
       <p class="legende">Le chevron disparaît, les textes passent à la ligne, rien n'est coupé.</p>
@@ -365,7 +365,7 @@ figure.large .legende{max-width:110ch}
       <figcaption>A3-a. Fiche en grâce, ordinateur</figcaption>
       <div class="ordi"><div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/admin/professionnels/…</div></div>
         <div class="ecran" data-theme="brand" lang="fr">
-          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
+          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
           <main class="adm-main">
             <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Professionnels</a>
             <h1 class="h1">Nadia Tazi</h1>
@@ -373,21 +373,21 @@ figure.large .legende{max-width:110ch}
               <div class="situation"><p><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>En grâce</span></p><p class="dates">Échéance&nbsp;: 11 février 2027</p><p>Suspension le 19 février 2027 à 0&nbsp;h</p></div>
               <div class="actions"><a class="btn btn-primary" href="#">Noter un paiement</a><a class="btn btn-secondary" href="#">Prolonger</a><a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Suspendre</a></div>
             </section>
-            <p class="msg msg-error"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>E-mail non envoyé&nbsp;: Vos clients peuvent réserver jusqu'au 18 février 2027, le 12 février 2027</span></p>
+            <p class="msg msg-error"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>E-mail non envoyé le 12 février 2027&nbsp;: début de la grâce.</span></p>
             <div class="cols">
               <section class="stack">
-                <h2 class="h2"><span class="manque">T10 · titre de l'historique</span></h2>
+                <h2 class="h2">Historique</h2>
                 <ol class="lst histo">
-                  <li><p class="small muted">3 février 2027</p><p class="t">Prolonger · 7 jours</p><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p><p class="muted">«&nbsp;Virement annoncé&nbsp;»</p><p><a class="link" href="#">Annuler cette ligne</a></p></li>
+                  <li><p class="small muted">3 février 2027</p><p class="t">Prolongation · 7 jours</p><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p><p class="muted">«&nbsp;Virement annoncé&nbsp;»</p><p><a class="link" href="#">Annuler cette ligne</a></p></li>
                 </ol>
               </section>
               <div class="stack">
                 <section class="card"><dl class="infos">
-                  <div><dt><span class="manque">T9 · métier</span></dt><dd>Coach en prise de parole</dd></div>
+                  <div><dt>Métier</dt><dd>Coach en prise de parole</dd></div>
                   <div><dt>Adresse e-mail</dt><dd>nadia.tazi@exemple.ma</dd></div>
                   <div><dt>Numéro WhatsApp</dt><dd>+212 6 00 00 00 01</dd></div>
                   <div><dt>Langue</dt><dd>Français</dd></div>
-                  <div><dt><span class="manque">T9 · compte créé le</span></dt><dd>12 novembre 2026</dd></div>
+                  <div><dt>Compte créé le</dt><dd>12 novembre 2026</dd></div>
                 </dl></section>
                 <section class="card"><table class="cpt"><caption class="sr">Messages WhatsApp, minutes de visio (par participant)</caption><thead><tr><td></td><th scope="col">Ce mois-ci</th><th scope="col">Depuis le début</th></tr></thead><tbody><tr><th scope="row">Messages WhatsApp</th><td>34</td><td>212</td></tr><tr><th scope="row">Minutes de visio (par participant)</th><td>480</td><td>2&nbsp;760</td></tr></tbody></table></section>
               </div>
@@ -399,17 +399,17 @@ figure.large .legende{max-width:110ch}
     <figure id="a3-fiche-tel">
       <figcaption>A3-b. Fiche active, avec une ligne annulée, téléphone</figcaption>
       <div class="tel"><div class="ecran" data-theme="brand" lang="fr">
-        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav></header>
+        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav></header>
         <main class="adm-main">
           <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Professionnels</a>
           <h1 class="h1">Yasmine Berrada</h1>
           <p class="msg msg-success" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Vos changements sont enregistrés.</span></p>
           <section class="card situation"><p><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span></p><p class="dates">Échéance&nbsp;: 4 mars 2027</p></section>
           <div class="actions"><a class="btn btn-secondary" href="#">Prolonger</a><a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Suspendre</a></div>
-          <h2 class="h2"><span class="manque">T10 · titre de l'historique</span></h2>
+          <h2 class="h2">Historique</h2>
           <ol class="lst histo">
-            <li><p class="small muted">2 février 2027</p><p class="t">Noter un paiement · 1 mois</p><p>[montant] DH · Virement</p><p>Reçu le 2 février 2027</p><p>Échéance&nbsp;: 4 février 2027 → 4 mars 2027</p><p><a class="link" href="#">Annuler cette ligne</a></p></li>
-            <li><p><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé</span> <span class="small muted">2 février 2027</span></p><p class="t barre">Noter un paiement · 1 an</p><p class="barre">[montant] DH · Virement</p><p class="barre">Échéance&nbsp;: 4 février 2027 → 4 février 2028</p><p class="muted">«&nbsp;Durée fausse&nbsp;»</p></li>
+            <li><p class="small muted">2 février 2027</p><p class="t">Paiement · 1 mois</p><p>[montant] DH · Virement</p><p>Reçu le 2 février 2027</p><p>Échéance&nbsp;: 4 février 2027 → 4 mars 2027</p><p><a class="link" href="#">Annuler cette ligne</a></p></li>
+            <li><p><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé</span> <span class="small muted">2 février 2027</span></p><p class="t barre">Paiement · 1 an</p><p class="barre">[montant] DH · Virement</p><p class="barre">Échéance&nbsp;: 4 février 2027 → 4 février 2028</p><p class="muted">«&nbsp;Durée fausse&nbsp;»</p></li>
           </ol>
           <section class="card"><dl class="infos"><div><dt>Adresse e-mail</dt><dd>yasmine.berrada@exemple.ma</dd></div><div><dt>Numéro WhatsApp</dt><dd>+212 6 00 00 00 02</dd></div></dl><p class="small muted">… puis métier, langue, date de création et compteurs</p></section>
         </main>
@@ -426,7 +426,7 @@ figure.large .legende{max-width:110ch}
       <figcaption>A3-c. Noter un paiement, ordinateur</figcaption>
       <div class="ordi"><div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/admin/professionnels/…/paiement</div></div>
         <div class="ecran" data-theme="brand" lang="fr">
-          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#"><span class="manque">T2 · journal</span></a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
+          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
           <main class="adm-main etroit">
             <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Nadia Tazi</a>
             <h1 class="h1">Noter un paiement</h1>
@@ -513,7 +513,7 @@ figure.large .legende{max-width:110ch}
         <main class="adm-main">
           <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Nadia Tazi</a>
           <h1 class="h1">Annuler cette ligne</h1>
-          <section class="card"><p class="small muted">3 février 2027</p><p style="font-weight:600">Prolonger · 7 jours</p><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p></section>
+          <section class="card"><p class="small muted">3 février 2027</p><p style="font-weight:600">Prolongation · 7 jours</p><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p></section>
           <div class="field"><label for="f1">Motif (visible ici seulement)</label><input class="input" id="f1"></div>
           <div class="apercu"><p class="av">L'échéance reviendra au 4 février 2027. État&nbsp;: Suspendu (impayé).</p></div>
           <p class="msg msg-warning"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Ce compte sera suspendu aussitôt.</span></p>
@@ -533,7 +533,7 @@ figure.large .legende{max-width:110ch}
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="submit">Prolonger jusqu'au 1er mars 2027</button></div>
       </div></div>
-      <p class="legende">Le bouton porte la nouvelle date. L'aperçu reprend la phrase du paiement, car l'état peut rester «&nbsp;En grâce&nbsp;» si l'on donne peu de jours. Nombre hors de 1 à 365&nbsp;: texte T11.</p>
+      <p class="legende">Le bouton porte la nouvelle date. L'aperçu reprend la phrase du paiement, car l'état peut rester «&nbsp;En grâce&nbsp;» si l'on donne peu de jours. Nombre hors de 1 à 365&nbsp;: «&nbsp;Indiquez un nombre de jours entre 1 et 365.&nbsp;»</p>
     </figure>
     <figure id="a3-suspendre-tel">
       <figcaption>A3-j. Suspendre</figcaption>
@@ -559,7 +559,7 @@ figure.large .legende{max-width:110ch}
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="submit">Réactiver</button></div>
       </div></div>
-      <p class="legende">Échéance encore valable&nbsp;: à la place de l'avertissement, une phrase qui dit que les réservations rouvrent (texte T13).</p>
+      <p class="legende">Échéance encore valable&nbsp;: à la place de l'avertissement, «&nbsp;Les réservations rouvriront aussitôt. Aucun e-mail ne part au professionnel.&nbsp;»</p>
     </figure>
   </div>
   <div class="rangee">
@@ -614,33 +614,33 @@ figure.large .legende{max-width:110ch}
       <figcaption>A4-a. Journal, ordinateur</figcaption>
       <div class="ordi"><div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/admin/journal</div></div>
         <div class="ecran" data-theme="brand" lang="fr">
-          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#">Professionnels</a></li><li><a href="#" aria-current="page"><span class="manque">T2 · journal</span></a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
+          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#">Professionnels</a></li><li><a href="#" aria-current="page">Journal</a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
           <main class="adm-main">
-            <h1 class="h1"><span class="manque">T2 · journal</span></h1>
+            <h1 class="h1">Journal</h1>
             <ol class="lst">
-              <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;12</p><p class="a">Suspendre</p><div><a class="link" href="#">Studio Exemple</a><p>Actif → Suspendu à la main</p><p class="muted">«&nbsp;Page trompeuse&nbsp;»</p></div></li>
-              <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;05</p><p class="a"><span class="manque">T14 · accès ouvert</span></p><div></div></li>
-              <li class="jrn"><p class="q">3 février 2027, 11&nbsp;h&nbsp;20</p><p class="a">Prolonger</p><div><a class="link" href="#">Nadia Tazi</a><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p><p class="muted">«&nbsp;Virement annoncé&nbsp;»</p></div></li>
-              <li class="jrn"><p class="q">2 février 2027, 16&nbsp;h&nbsp;44</p><p class="a">Noter un paiement</p><div><a class="link" href="#">Yasmine Berrada</a><p>Échéance&nbsp;: 4 février 2027 → 4 mars 2027</p></div></li>
-              <li class="jrn"><p class="q">2 février 2027, 16&nbsp;h&nbsp;42</p><p class="a">Annuler cette ligne</p><div><a class="link" href="#">Yasmine Berrada</a><p>Échéance&nbsp;: 4 février 2028 → 4 février 2027</p><p class="muted">«&nbsp;Durée fausse&nbsp;»</p></div></li>
+              <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;12</p><p class="a">Suspension</p><div><a class="link" href="#">Studio Exemple</a><p>Actif → Suspendu à la main</p><p class="muted">«&nbsp;Page trompeuse&nbsp;»</p></div></li>
+              <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;05</p><p class="a">Accès ouvert</p><div></div></li>
+              <li class="jrn"><p class="q">3 février 2027, 11&nbsp;h&nbsp;20</p><p class="a">Prolongation · 7 jours</p><div><a class="link" href="#">Nadia Tazi</a><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p><p class="muted">«&nbsp;Virement annoncé&nbsp;»</p></div></li>
+              <li class="jrn"><p class="q">2 février 2027, 16&nbsp;h&nbsp;44</p><p class="a">Paiement · 1 mois</p><div><a class="link" href="#">Yasmine Berrada</a><p>Échéance&nbsp;: 4 février 2027 → 4 mars 2027</p></div></li>
+              <li class="jrn"><p class="q">2 février 2027, 16&nbsp;h&nbsp;42</p><p class="a">Ligne annulée</p><div><a class="link" href="#">Yasmine Berrada</a><p>Échéance&nbsp;: 4 février 2028 → 4 février 2027</p><p class="muted">«&nbsp;Durée fausse&nbsp;»</p></div></li>
             </ol>
           </main>
         </div></div>
-      <p class="legende">Le motif (US-A10) est lu sur la ligne visée, le journal ne le recopie pas (ADR 010). Les actions reprennent ici le nom des boutons, en attendant les mots du product-owner (T14). Journal long&nbsp;: par pages.</p>
+      <p class="legende">Le motif (US-A10) est lu sur la ligne visée, le journal ne le recopie pas (ADR 010). Chaque ligne dit ce qui a été fait, avec les mêmes mots que l'historique de la fiche. Journal long&nbsp;: par pages, «&nbsp;Plus anciennes&nbsp;» et «&nbsp;Plus récentes&nbsp;».</p>
     </figure>
     <figure id="a4-journal-tel">
       <figcaption>A4-b. Journal, téléphone</figcaption>
       <div class="tel"><div class="ecran" data-theme="brand" lang="fr">
-        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#">Professionnels</a></li><li><a href="#" aria-current="page"><span class="manque">T2 · journal</span></a></li></ul></nav></header>
+        <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#">Professionnels</a></li><li><a href="#" aria-current="page">Journal</a></li></ul></nav></header>
         <main class="adm-main">
-          <h1 class="h1"><span class="manque">T2 · journal</span></h1>
+          <h1 class="h1">Journal</h1>
           <ol class="lst">
-            <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;12</p><p class="a">Suspendre</p><div><a class="link" href="#">Studio Exemple</a><p>Actif → Suspendu à la main</p><p class="muted">«&nbsp;Page trompeuse&nbsp;»</p></div></li>
-            <li class="jrn"><p class="q">3 février 2027, 11&nbsp;h&nbsp;20</p><p class="a">Prolonger</p><div><a class="link" href="#">Nadia Tazi</a><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p><p class="muted">«&nbsp;Virement annoncé&nbsp;»</p></div></li>
+            <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;12</p><p class="a">Suspension</p><div><a class="link" href="#">Studio Exemple</a><p>Actif → Suspendu à la main</p><p class="muted">«&nbsp;Page trompeuse&nbsp;»</p></div></li>
+            <li class="jrn"><p class="q">3 février 2027, 11&nbsp;h&nbsp;20</p><p class="a">Prolongation · 7 jours</p><div><a class="link" href="#">Nadia Tazi</a><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p><p class="muted">«&nbsp;Virement annoncé&nbsp;»</p></div></li>
           </ol>
         </main>
       </div></div>
-      <p class="legende">Journal vide&nbsp;: une carte avec le texte T14, à la place de la liste.</p>
+      <p class="legende">Journal vide&nbsp;: une carte «&nbsp;Aucune action pour le moment.&nbsp;», à la place de la liste.</p>
     </figure>
   </div>
 </div>

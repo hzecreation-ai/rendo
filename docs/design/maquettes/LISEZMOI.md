@@ -2,7 +2,7 @@
 
 ## Administration et abonnement — trois maquettes à valider
 
-*Préparé par le designer le 2026-12-28 (décision 57). Statut : **à valider par le porteur**. Textes fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`) ; ceux qui manquent sont marqués en jaune, aucun n'est inventé. Aucun prix : « [prix] ».*
+*Préparé par le designer le 2026-12-28 (décision 57). Statut : **à valider par le porteur**. Textes fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`). Aucun prix : « [prix] ».*
 
 ### En bref
 - **Ton administration (A1 à A4)** : code de vérification, liste des professionnels (ceux à relancer en haut), fiche, journal. « Noter un paiement » est l'action principale ; l'écran montre l'échéance **avant → après** avant d'enregistrer. Aucun client ni rendez-vous n'y apparaît.
@@ -25,11 +25,11 @@
    **Par défaut : oui.** Fermé par mégarde, il ne préviendrait plus.
 4. **Pendant un arrêt, « Votre lien » garde ses boutons de partage**, sous un avertissement ? Le lien ne change pas et remarchera.
    **Par défaut : oui.**
-5. **Si l'arrêt tombe pendant qu'un client réserve, il revient sur la page « Pas de nouveau rendez-vous en ligne » avec l'erreur ?** Le ticket 059-i prévoit de le laisser sur le formulaire, où « Réserver » échouerait à chaque appui.
-   **Par défaut : oui, retour sur la page** (le ticket serait à ajuster).
+5. **Si l'arrêt tombe pendant qu'un client réserve, il revient sur la page « Pas de nouveau rendez-vous en ligne » avec l'erreur ?** Sur le formulaire, « Réserver » échouerait à chaque appui.
+   **Par défaut : oui, retour sur la page** (le besoin et le ticket 059-i sont écrits ainsi, sous réserve de ton accord).
 
 ### Ce que l'équipe vérifiera sans toi
-- Le product-owner : quinze textes manquants, tous dans l'administration (`a1-a4-administration.md`, partie 9) ; la relecture de l'arabe.
+- La relecture de l'arabe. Les quinze textes de l'administration qui manquaient sont fixés (avis du product-owner, partie 7.1).
 - L'architecte : « Continuer » au lieu de « Valider » sur A1.
 - Le rendu dans un navigateur et sur ton téléphone : ces maquettes n'y ont pas été ouvertes.
 

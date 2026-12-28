@@ -81,6 +81,7 @@ Assemblage :
 | `booking.error.closed` | {name} ne prend plus de nouveau rendez-vous en ligne pour le moment. Votre réservation n'a pas été enregistrée. | لم يعد من الممكن حاليًا حجز موعد جديد مع {name} عبر الإنترنت. لم يُسجَّل حجزكم. |
 
 - Pas de « Revenez plus tard » : on ne sait pas si les réservations rouvriront.
+- `booking.error.closed` s'affiche en haut de la page fermée, **à la place** de `booking.closed.text`, quand l'arrêt tombe pendant une réservation (retenu par le chef de projet le 2026-12-28, sous réserve de l'accord du porteur).
 - Pas de bouton principal. Le lien discret « Mes rendez-vous » du bas de page reste, comme sur C1.
 - L'aperçu du lien partagé ne change pas : il ne doit rien révéler.
 
@@ -157,7 +158,7 @@ Si le compte est suspendu à la main au moment du paiement, la ligne « Votre ab
 | `admin.record.dueDate` | Échéance : {date} |
 | `admin.record.suspendsOn` | Suspension le {date} à 0 h |
 | `admin.record.counters` | Messages WhatsApp, minutes de visio (par participant) |
-| `admin.record.emailFailed` | E-mail non envoyé : {email}, le {date} |
+| `admin.record.emailFailed` | E-mail non envoyé le {date} : {email}. |
 | `admin.payment.action` | Noter un paiement |
 | `admin.payment.duration` | Durée : 1 mois / 1 an |
 | `admin.payment.amount` | Montant reçu (DH) |
@@ -187,9 +188,68 @@ Si le compte est suspendu à la main au moment du paiement, la ligne « Votre ab
 | `admin.opening.openSince` | Abonnement ouvert depuis le {date}. |
 | `admin.record.deleting` | Compte en cours de suppression : aucune action possible. |
 
+### 7.1 Textes ajoutés après la maquette (T1 à T15)
+
+| N° | Clé | Texte |
+|---|---|---|
+| T1 | `admin.pageTitle.verification` / `.list` / `.record` / `.journal` | Code de vérification · Rendo / Professionnels · Rendo / {name} · Rendo / Journal · Rendo |
+| T1 | `admin.pageTitle.action` | {action} · {name} *(écrans d'action : « Noter un paiement · Nadia Tazi »)* |
+| T2 | `admin.journal.title` *(lien et titre)* | Journal |
+| T3 | `admin.code.help` | Ouvrez votre application d'authentification : le code de Rendo s'y affiche. |
+| T4 | `admin.code.useBackup` | Utiliser un code de secours |
+| T4 | `admin.code.backupLabel` | Code de secours |
+| T4 | `admin.code.useApp` *(retour)* | Utiliser le code de l'application |
+| T4 | `admin.code.error.backupWrong` | Ce code de secours ne correspond pas, ou il a déjà servi. |
+| T5 | `admin.code.error.empty` / `.backupEmpty` | Saisissez les 6 chiffres affichés par l'application. / Saisissez un code de secours. |
+| T5 | `admin.code.error.tooMany` | Trop d'essais. Réessayez un peu plus tard. |
+| T6 | `admin.setup.title` | Reliez votre application |
+| T6 | `admin.setup.help` | Ajoutez Rendo à votre application d'authentification : ouvrez le lien sur votre téléphone, ou recopiez la clé. Saisissez ensuite le code affiché. |
+| T6 | `admin.setup.openApp` / `.keyLabel` | Ouvrir l'application d'authentification / Clé à recopier |
+| T7 | `admin.backupCodes.title` | Vos codes de secours |
+| T7 | `admin.backupCodes.help` | Notez-les maintenant, ailleurs que sur ce téléphone : ils ne seront plus affichés. Chacun sert une seule fois, si vous n'avez plus votre application. |
+| T8 | `admin.setup.notAllowed` | Le second facteur n'est pas en place. Autorisez sa mise en place dans les réglages de l'hébergeur, puis rechargez cette page. |
+| T9 | `admin.record.job` / `.createdOn` | Métier / Compte créé le |
+| T10 | `admin.history.title` / `.empty` | Historique / Aucune action pour le moment. |
+| T10 | `admin.history.voidedOn` | Annulé le {date} |
+| T11 | `admin.extend.error.days` | Indiquez un nombre de jours entre 1 et 365. |
+| T12 | `admin.opening.field.*` | la date d'ouverture / le prix au mois / le prix à l'année / les consignes en français / les consignes en arabe *(dans cet ordre, séparés par des virgules)* |
+| T12 | `admin.opening.scheduled` *(tout est réglé, date à venir ; à la place de `.missing`)* | Ouverture prévue le {date}. |
+| T13 | `admin.reactivate.effect` | Les réservations rouvriront aussitôt. Aucun e-mail ne part au professionnel. |
+| T14 | `admin.journal.empty` | Aucune action pour le moment. |
+| T14 | `admin.journal.older` / `.newer` | Plus anciennes / Plus récentes |
+| T14 | `admin.journal.erasedAccount` *(à la place du nom, sans lien)* | Compte effacé |
+| T15 | `admin.error.changed` | La situation de ce compte a changé. Rien n'a été enregistré. Vérifiez-la, puis recommencez. |
+| T15 | `admin.code.again` *(sur A1, avant une action)* | Pour enregistrer, saisissez un nouveau code. Votre saisie est gardée. |
+| — | `admin.payment.error.date` *(date vide ou illisible)* | Indiquez la date de réception. |
+
+**Ce qui a été fait** : mêmes mots dans l'historique (A3), le journal (A4) et l'écran d'annulation. Jamais le nom du bouton.
+
+| Clé | Texte |
+|---|---|
+| `admin.entry.payment` | Paiement · 1 mois / Paiement · 1 an |
+| `admin.entry.extension` | Prolongation · {n} jours *(« 1 jour » au singulier)* |
+| `admin.entry.voided` *(journal seulement)* | Ligne annulée |
+| `admin.entry.suspension` / `.reactivation` | Suspension / Réactivation |
+| `admin.entry.accessOpened` / `.codeRefused` / `.secondFactorSet` *(journal seulement)* | Accès ouvert / Code refusé / Second facteur mis en place |
+
+**`{email}` dans `admin.record.emailFailed`** : le nom court de l'e-mail, ni son objet (il contient déjà une date), ni l'adresse. `{date}` : jour de l'essai manqué. Exemple : « E-mail non envoyé le 12 février 2027 : début de la grâce. »
+
+| Clé | E-mail | Nom court |
+|---|---|---|
+| `admin.emailName.opened` | `email.subscriptionOpened` | abonnement ouvert |
+| `admin.emailName.reminder7` / `.reminder1` | `email.subscriptionReminder` | relance 7 jours avant l'échéance / relance la veille de l'échéance |
+| `admin.emailName.grace` | `email.subscriptionGrace` | début de la grâce |
+| `admin.emailName.suspended` | `email.subscriptionSuspended` | suspension pour impayé |
+| `admin.emailName.suspendedManually` | `email.subscriptionSuspendedManually` | suspension à la main |
+| `admin.emailName.paid` | `email.subscriptionPaid` | paiement reçu |
+
+**Réemplois confirmés**, mot pour mot : « Saisissez votre code », « Code à 6 chiffres », « Continuer » (jamais « Valider »), « Vérification… », « Ce code ne correspond pas. Vérifiez-le, puis réessayez. » ; « Vos changements sont enregistrés. » et son échec ; « Enregistrement… » ; « Adresse e-mail », « Numéro WhatsApp », « Langue » ; « Ce mois-ci », « Depuis le début » ; « Menu principal », « Se déconnecter » ; textes communs d'erreur et de hors connexion. **Pas** réemployés : « Saisissez les 6 chiffres reçus. » et « Trop d'essais avec ce code. Demandez-en un nouveau. », car ici rien n'est envoyé.
+
 ## 8. Points à accorder avec l'ADR 010
 
-Lue le 2026-12-28 dans sa version proposée. Le besoin suit déjà l'ADR sur les compteurs et sur les réglages chez l'hébergeur. Restent, côté architecte :
+**Mise à jour du 2026-12-28** : l'architecte a repris les points 1 à 5 et 7 ; le point 6 attend la réponse à la question 1. Sa précision est **confirmée** : après une suspension, le jour de référence est celui du jour où le paiement est noté (noté le 31 janvier : 28 février, puis 31 mars). Le professionnel ne perd pas de jours à cause d'un mois court.
+
+Lue le 2026-12-28 dans sa première version. Le besoin suit déjà l'ADR sur les compteurs et sur les réglages chez l'hébergeur. Restent, côté architecte :
 
 1. **Prolonger, suspendre à la main et réactiver** ne sont pas dans le modèle de données.
 2. **Paiement reçu pendant la grâce mais noté après** : la période suit l'ancienne échéance (`receivedOn` départage), et non le jour de la saisie.

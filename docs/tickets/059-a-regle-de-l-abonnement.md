@@ -50,4 +50,5 @@ Choix de l'e-mail du jour (059-h), lecture en base (059-b), lecture des réglage
 Aucune.
 
 ## Décisions
-- 2026-12-28, architecte : après une suspension, le jour de référence est celui du jour où le paiement est noté (ADR 010, précision). Le PO confirme à la recette.
+- 2026-12-28, architecte : après une suspension, le jour de référence est celui du jour où le paiement est noté (ADR 010, précision).
+- 2026-12-28, PO : confirmé (besoin 10.3, règle 4).
