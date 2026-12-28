@@ -310,7 +310,7 @@ test(
     ]) {
       const email = uniqueEmail();
       createListedProfessional({
-        name: "Formule",
+        name: "Leïla Exemple",
         email,
         phoneE164: uniqueMobile(),
         isPhoneProven: true,
@@ -318,7 +318,7 @@ test(
       });
       if (entries.length > 0) addEntries(email, entries);
       await page.goto(recordPathOf(email));
-      await expect(page.getByRole("heading", { level: 1, name: "Formule" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Leïla Exemple" })).toBeVisible();
       expect(await situation.allInnerTexts(), label).toEqual(expected === null ? [] : [expected]);
       await expect(page.getByText("Numéro WhatsApp", { exact: true })).toBeVisible();
       await expect(page.getByText("Pas encore vérifié"), label).toHaveCount(0);

@@ -174,6 +174,7 @@ function createPeople() {
     createdDaysAgo: 20,
     isDeleting: true,
   });
+  runSql(`UPDATE "Professional" SET "locale" = 'ar' WHERE "displayName" = 'سلمى مثال';`);
 
   const erased = emailOf("parti");
   createListedProfessional({ name: "Parti Exemple", email: erased, createdDaysAgo: 60 });
