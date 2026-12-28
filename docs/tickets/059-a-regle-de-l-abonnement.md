@@ -1,6 +1,6 @@
 # Ticket 059-a — Règle de l'abonnement : échéance, état, réservations ouvertes
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
