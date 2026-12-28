@@ -1,7 +1,6 @@
 import { getDb, type PublicProfessional } from "@rdv/db";
 import {
   buildSlotPicker,
-  type FreeSlot,
   initialsOf,
   isMoroccoTimeZone,
   parseBookingErrorParam,
@@ -11,11 +10,12 @@ import { type AppLocale, DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import { CLIENT_HOME_PATH } from "../../../auth/paths";
+import { BookingClosed } from "../../../booking/booking-closed";
 import { bookingDayPath } from "../../../booking/booking-paths";
 import { DaySlots } from "../../../booking/day-slots";
-import { loadFreeSlots } from "../../../booking/free-slots-loader";
+import { type FreeSlots, loadFreeSlots } from "../../../booking/free-slots-loader";
 import { ReturnAlert } from "../../../booking/return-alert";
 import { SlotPicker } from "../../../booking/slot-picker";
 import { buildSlotPickerView, SPOKEN_SEPARATOR } from "../../../booking/slot-picker-view";
@@ -48,23 +48,31 @@ async function professionalOf(params: PageParams): Promise<PublicProfessional> {
  */
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
   const professional = await professionalOf(params);
-  const t = await getTranslations("booking.chooseSlot");
+  const [t, { freeSlots }] = await Promise.all([getTranslations("booking"), readFreeSlots(professional)]);
   return {
-    title: t("pageTitle", { name: professional.displayName }),
+    title: t(freeSlots?.isBookingClosed ? "closed.pageTitle" : "chooseSlot.pageTitle", {
+      name: professional.displayName,
+    }),
     openGraph: professionalOpenGraph(professional, siteOrigin(process.env)),
   };
 }
 
-/** Créneaux libres, ou `null` s'ils n'ont pas pu être lus (état « n'ont pas pu s'afficher », CA5). */
-async function readFreeSlots(professional: PublicProfessional, now: Date): Promise<FreeSlot[] | null> {
-  try {
-    // `isBookingClosed` servira à la page « réservations fermées » (ticket 059-i).
-    return (await loadFreeSlots(getDb(), professional, readSubscriptionConfig(process.env, now), now)).slots;
-  } catch (error) {
-    console.error("Écran C1 : créneaux illisibles", { name: (error as Error | null)?.name });
-    return null;
-  }
-}
+/**
+ * Créneaux libres à l'heure `now`, ou `null` s'ils n'ont pas pu être lus (état « n'ont pas pu s'afficher », CA5). Une
+ * seule lecture par requête, partagée par le titre de l'onglet et la page : le professionnel est le même objet.
+ */
+const readFreeSlots = cache(
+  async (professional: PublicProfessional): Promise<{ now: Date; freeSlots: FreeSlots | null }> => {
+    const now = new Date();
+    try {
+      const opening = readSubscriptionConfig(process.env, now);
+      return { now, freeSlots: await loadFreeSlots(getDb(), professional, opening, now) };
+    } catch (error) {
+      console.error("Écran C1 : créneaux illisibles", { name: (error as Error | null)?.name });
+      return { now, freeSlots: null };
+    }
+  },
+);
 
 /**
  * Écran C1 « Choisir un créneau » (ticket 014 ; maquette `c1-choisir-un-creneau.md`, validée le 2026-12-15,
@@ -76,6 +84,9 @@ async function readFreeSlots(professional: PublicProfessional, now: Date): Promi
  *
  * Adresse : `/{slug}`, `?jour=AAAA-MM-JJ` pour un autre jour, `&erreur=creneau-pris|creneau-indisponible` au
  * retour de C2 (CA5 bis). Sur ordinateur, deux colonnes : le professionnel dans une carte, les jours et les heures.
+ *
+ * Réservations fermées (ticket 059-i) : `BookingClosed` à la place du titre, des jours et des heures. L'aperçu du lien
+ * ne change pas.
  */
 export default async function BookingLinkPage({
   params,
@@ -90,18 +101,18 @@ export default async function BookingLinkPage({
   const returnError = parseBookingErrorParam(query.erreur);
   const requestLocale = await getLocale();
   const locale: AppLocale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
-  const now = new Date();
-  const [t, tCommon, freeSlots] = await Promise.all([
+  const [t, tCommon, { now, freeSlots }] = await Promise.all([
     getTranslations("booking"),
     getTranslations("common"),
-    readFreeSlots(professional, now),
+    readFreeSlots(professional),
   ]);
   const { slug, displayName, profession, timeZone } = professional;
   const timeZoneNote = isMoroccoTimeZone(timeZone) ? t("chooseSlot.timeZoneNote") : null;
 
+  const isBookingClosed = freeSlots?.isBookingClosed ?? false;
   const view = freeSlots
     ? buildSlotPickerView({
-        picker: buildSlotPicker({ freeSlots, timeZone, now, requestedDate }),
+        picker: buildSlotPicker({ freeSlots: freeSlots.slots, timeZone, now, requestedDate }),
         slug,
         timeZone,
         locale,
@@ -121,7 +132,9 @@ export default async function BookingLinkPage({
   const returnPath = view && requestedDate ? bookingDayPath(slug, view.selectedDay.isoDate) : `/${slug}`;
 
   let content: ReactNode;
-  if (!freeSlots) {
+  if (isBookingClosed) {
+    content = <BookingClosed displayName={displayName} isReturn={returnError !== null} path={returnPath} />;
+  } else if (!freeSlots) {
     // Créneaux illisibles : « Réessayer » (bouton plein) devient la seule action ; un formulaire qui recharge la page.
     content = (
       <>
@@ -211,13 +224,15 @@ export default async function BookingLinkPage({
               {t(returnError === "SLOT_TAKEN" ? "error.slotTaken" : "error.slotUnavailable")}
             </ReturnAlert>
           ) : null}
-          <div className="flex flex-col gap-1">
-            <h1 className="font-heading text-title leading-tight font-semibold">{t("chooseSlot.title")}</h1>
-            <p className="inline-flex items-center gap-1.5 text-message text-text-muted">
-              <ClockIcon />
-              {t("chooseSlot.duration", { minutes: professional.appointmentDurationMin })}
-            </p>
-          </div>
+          {isBookingClosed ? null : (
+            <div className="flex flex-col gap-1">
+              <h1 className="font-heading text-title leading-tight font-semibold">{t("chooseSlot.title")}</h1>
+              <p className="inline-flex items-center gap-1.5 text-message text-text-muted">
+                <ClockIcon />
+                {t("chooseSlot.duration", { minutes: professional.appointmentDurationMin })}
+              </p>
+            </div>
+          )}
           {content}
         </main>
       </div>

@@ -21,6 +21,12 @@
     "noSlot": "{name} n'a aucun créneau libre pour le moment. Revenez un peu plus tard.",
     "loadFailed": "Les créneaux n'ont pas pu s'afficher. Réessayez dans un instant."
   },
+  "closed": {
+    "pageTitle": "{name} · Prendre rendez-vous",
+    "title": "Pas de nouveau rendez-vous en ligne",
+    "text": "{name} ne prend pas de nouveau rendez-vous en ligne pour le moment.",
+    "existing": "Vous avez déjà un rendez-vous\u202F? Il ne change pas."
+  },
   "details": {
     "pageTitle": "Vos coordonnées · {name}",
     "title": "Vos coordonnées",
@@ -59,6 +65,7 @@
     "invalidPhone": "Vérifiez ce numéro\u00A0: il faut un numéro de mobile, avec l'indicatif du pays.",
     "slotTaken": "Ce créneau vient d'être pris. Choisissez-en un autre.",
     "slotUnavailable": "Ce créneau n'est plus disponible. Choisissez-en un autre.",
+    "closed": "{name} ne prend plus de nouveau rendez-vous en ligne pour le moment. Votre réservation n'a pas été enregistrée.",
     "failed": "La réservation n'a pas abouti. Réessayez dans un instant.",
     "tooManyAttempts": "La réservation n'a pas abouti. Réessayez dans quelques minutes."
   },
