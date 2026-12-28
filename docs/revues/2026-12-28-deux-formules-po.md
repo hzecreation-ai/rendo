@@ -92,6 +92,7 @@ Toujours ni prix, ni lien, ni bouton. `plan.addVideo` et `howToPay.plans` inform
 | `proSlots.video.closedTag` *(sur la plage)* | Visio · fermée | فيديو · مغلقة |
 | `proSlots.video.toInPerson` *(bouton de la plage)* | Passer sur place | تحويل إلى حضوري |
 | `proSlots.video.toInPersonLabel` *(nom lu)* | Passer sur place la plage du {day}, {hours} | تحويل فترة {day}، {hours} إلى حضورية |
+| `proSlots.error.videoClosed` *(059-r, CA3 : page ouverte avant le changement de formule)* | Votre formule est maintenant sans visio. Vos créneaux n'ont pas été enregistrés. Passez sur place, ou retirez, les plages en visio ajoutées ou modifiées, puis enregistrez. | صيغتكم الآن بدون فيديو. لم تُحفظ أوقاتكم. حوّلوا فترات الفيديو التي أضفتموها أو غيّرتموها إلى حضورية، أو احذفوها، ثم احفظوا. |
 | `proSettings.slots.hintInPerson` *(remplace `.hint` sans visio)* | Jours et heures | الأيام والساعات |
 | `proAgenda.subscriptionBanner.videoEnds` | Vos clients peuvent réserver en visio jusqu'au {videoEnd}. | يمكن لزبائنكم الحجز عبر الفيديو إلى غاية {videoEnd}. |
 | `proAgenda.subscriptionBanner.noInPerson` | Vos clients ne peuvent pas réserver : vous n'avez aucune plage sur place. | لا يمكن لزبائنكم الحجز: ليست لديكم أي فترة حضورية. |
@@ -99,6 +100,7 @@ Toujours ni prix, ni lien, ni bouton. `plan.addVideo` et `howToPay.plans` inform
 
 - **P3 sans visio** : pas de choix de mode sur une plage sur place ; « Ajouter une plage » et les propositions rapides créent des plages sur place. « Tout en visio » disparaît ; « Tout sur place » (existant) reste tant qu'il y a une plage en visio fermée. « Retirer » reste.
 - `.noInPerson` prend la place de `.closed` ou s'y ajoute si des plages en visio existent : `.closed` d'abord, `.noInPerson` ensuite. Enregistrer reste possible.
+- `proSlots.error.videoClosed` s'affiche en haut, saisie gardée ; la page passe alors en « sans visio », et chaque plage en cause est signalée, avec « Passer sur place » et « Retirer ».
 - Aucune plage du tout : l'erreur existante `proSlots.error.noRange`.
 - **Fin connue** : la visio est ouverte aujourd'hui et une période sans visio déjà payée la suit. Une échéance sans paiement derrière n'annonce rien ici : on ne connaît pas encore son choix.
 - « Votre lien », sans visio ni plage sur place : `proLink.bookingsClosed`, existant.
@@ -142,6 +144,19 @@ Textes de l'avis précédent **remplacés** :
 | `admin.entry.payment` | Paiement · 1 mois · sans visio *(ou « 1 an », « avec visio »)* |
 | `admin.entry.videoActivated` *(nouvelle, historique et journal)* | Visio activée |
 | `admin.opening.field.*` | la date d'ouverture / le prix au mois sans visio / le prix à l'année sans visio / le prix au mois avec visio / le prix à l'année avec visio / les consignes en français / les consignes en arabe |
+
+Textes ajoutés après le découpage (059-k, CA11 et CA12 ; 059-m, CA15) :
+
+| Clé | Texte |
+|---|---|
+| `admin.opening.suspendedByDate` *(059-k, CA11 ; sous `admin.opening.openSince`)* | {count} comptes sont suspendus pour impayé. Si ce nombre vous surprend, vérifiez la date d'ouverture dans les réglages de l'hébergeur. *(au singulier : « 1 compte est suspendu pour impayé. », même suite)* |
+| `admin.opening.prices.title` *(059-k, CA12)* | Prix lus dans les réglages |
+| `admin.opening.prices.basic` / `.video` | Sans visio : {monthly} par mois, {yearly} par an / Avec visio : {monthly} par mois, {yearly} par an |
+| `admin.opening.prices.missing` *(à la place d'un prix absent ou illisible)* | [à corriger] |
+| `admin.payment.error.amountTooHigh` *(059-m, CA15)* | Indiquez un montant de 100 000 DH au plus. |
+
+- `admin.opening.suspendedByDate` reste affiché tant qu'un compte est suspendu pour impayé, même longtemps après l'ouverture : c'est une information, pas une erreur (ni rouge, ni `role="alert"`).
+- Prix toujours avec deux décimales et « DH » : un prix saisi en dirhams au lieu de centimes se voit alors cent fois trop petit. Avec un prix « [à corriger] », `admin.opening.missing` le nomme aussi.
 
 - Aperçu d'un paiement, d'une prolongation ou d'une annulation : sous la ligne de l'échéance, `admin.record.plan` ou `.planThen`, calculé **après** l'action.
 - L'écran « Noter un paiement » demande la formule en premier ; rien n'est coché ; le montant reste vide tant que formule et durée ne sont pas choisies.

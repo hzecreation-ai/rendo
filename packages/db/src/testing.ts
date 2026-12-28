@@ -97,6 +97,54 @@ export function testAppointmentData(
   };
 }
 
+/** Paiement fictif d'un mois avec visio, à noter tel quel ou à modifier (ticket 059-b). */
+export function testPaymentData(
+  professionalId: string,
+  overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
+): Prisma.SubscriptionEntryUncheckedCreateInput {
+  return {
+    professionalId,
+    kind: "PAYMENT",
+    submissionKey: randomUUID(),
+    plan: "WITH_VIDEO",
+    months: 1,
+    amountCentimes: 12_345,
+    currency: "MAD",
+    method: "CASH",
+    receivedOn: new Date("2030-05-02T00:00:00Z"),
+    ...overrides,
+  };
+}
+
+/** Prolongation fictive de dix jours (ticket 059-b). */
+export function testExtensionData(
+  professionalId: string,
+  overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
+): Prisma.SubscriptionEntryUncheckedCreateInput {
+  return {
+    professionalId,
+    kind: "EXTENSION",
+    submissionKey: randomUUID(),
+    days: 10,
+    reason: "Geste commercial",
+    ...overrides,
+  };
+}
+
+/** Activation fictive de la visio en cours de période (ticket 059-b). */
+export function testVideoActivationData(
+  professionalId: string,
+  overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
+): Prisma.SubscriptionEntryUncheckedCreateInput {
+  return {
+    professionalId,
+    kind: "VIDEO_ACTIVATED",
+    submissionKey: randomUUID(),
+    reason: "Complément réglé",
+    ...overrides,
+  };
+}
+
 /** Supprime une base créée par `createMigratedTestDatabase` (refuse toute autre base). */
 export async function dropTestDatabase(
   databaseUrl: string,

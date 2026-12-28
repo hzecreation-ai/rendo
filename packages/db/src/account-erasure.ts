@@ -9,6 +9,10 @@
 // (`Verification`) de l'adresse et du numéro sont effacés à la main : ils n'ont pas de clé étrangère ; ceux du
 // numéro sont retrouvés par leur empreinte (BUG-019 ; `loginCodeIdentifiersOf`).
 //
+// Abonnement (ticket 059-b ; besoin 10.8 ; ADR 010, partie 8) : les paiements restent, sans lien avec la personne ni
+// texte libre ; jours offerts et activations de la visio sont supprimés ; suspensions, e-mails d'abonnement et second
+// facteur partent en cascade ; le journal de l'administration perd son lien avec le professionnel.
+//
 // Aucune fonction de ce fichier n'écrit dans un journal (ni adresse, ni numéro, ni identifiant).
 import { isAccountErasureDue } from "@rdv/domain";
 import type { DbClient } from "./client";
@@ -121,7 +125,14 @@ async function eraseAccountForJob(
         },
       });
     }
-    // Le `User` emporte tout le reste en cascade (schéma de la base, `onDelete: Cascade`).
+    await tx.subscriptionEntry.deleteMany({ where: { professionalId, kind: { not: "PAYMENT" } } });
+    // En une seule écriture : la base refuse une ligne annulée sans motif tant qu'elle est reliée à un compte.
+    await tx.subscriptionEntry.updateMany({
+      where: { professionalId },
+      data: { professionalId: null, note: null, voidReason: null },
+    });
+    // Le `User` emporte tout le reste en cascade (schéma de la base, `onDelete: Cascade`) ; le lien du journal
+    // (`AdminAction`) est remis à vide par la base (`onDelete: SetNull`).
     await tx.user.deleteMany({ where: { id: professional.userId } });
     return true;
   });

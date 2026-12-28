@@ -1,9 +1,15 @@
+import { randomUUID } from "node:crypto";
 import { getMonthPeriods, sortClientActivities } from "@rdv/domain";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { DEMO_PROFESSIONALS, seedDemoData } from "./demo-data";
 import { forProfessional, type ProfessionalScope } from "./professional-scope";
-import { createTestProfessional } from "./testing";
+import {
+  createTestProfessional,
+  testExtensionData,
+  testPaymentData,
+  testVideoActivationData,
+} from "./testing";
 
 // Jeu de démonstration (ticket 002, CA8).
 const db = createDbClient(inject("migratedDatabaseUrl"));
@@ -75,6 +81,43 @@ describe("seedDemoData", () => {
     await seedDemoData(db);
     expect(await db.professional.count({ where: { slug: { in: demoSlugs } } })).toBe(3);
     expect(await db.professional.findUnique({ where: { id: other.id } })).not.toBeNull();
+  });
+
+  it("ticket 059-b, CA6 : ne laisse aucune ligne d'abonnement ni de journal orpheline ; celles des autres restent", async () => {
+    await seedDemoData(db);
+    const demo = await db.professional.findUniqueOrThrow({ where: { slug: "demo-salma" } });
+    const other = await createTestProfessional(db);
+    const actorUserId = randomUUID();
+    for (const professionalId of [demo.id, other.id]) {
+      await db.subscriptionEntry.createMany({
+        data: [
+          testPaymentData(professionalId, { note: "Note" }),
+          testPaymentData(professionalId, { voidedAt: new Date(), voidReason: "Erreur" }),
+          testExtensionData(professionalId),
+          testVideoActivationData(professionalId),
+        ],
+      });
+      await db.subscriptionSuspension.create({ data: { professionalId, reason: "Motif" } });
+      await db.subscriptionNotice.create({
+        data: { professionalId, kind: "OPENED", eventKey: "2030-01-01" },
+      });
+      await db.adminAction.create({ data: { kind: "SUSPENDED", actorUserId, professionalId } });
+    }
+
+    await seedDemoData(db);
+
+    // D'autres fichiers de tests écrivent dans la même base : on compte les lignes de ce test par professionnel.
+    expect(await db.adminAction.findMany({ where: { actorUserId } })).toMatchObject([
+      { professionalId: other.id },
+    ]);
+    for (const [professionalId, expected] of [
+      [demo.id, 0],
+      [other.id, 1],
+    ] as const) {
+      expect(await db.subscriptionEntry.count({ where: { professionalId } })).toBe(4 * expected);
+      expect(await db.subscriptionSuspension.count({ where: { professionalId } })).toBe(expected);
+      expect(await db.subscriptionNotice.count({ where: { professionalId } })).toBe(expected);
+    }
   });
 });
 

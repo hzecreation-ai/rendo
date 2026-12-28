@@ -1,10 +1,17 @@
+import { randomUUID } from "node:crypto";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { SlotTakenError, isSlotOverlapError } from "./errors";
 import { forProfessional } from "./professional-scope";
-import { createTestProfessional, testAppointmentData } from "./testing";
+import {
+  createTestProfessional,
+  testAppointmentData,
+  testExtensionData,
+  testPaymentData,
+  testVideoActivationData,
+} from "./testing";
 
 // Tests d'intégration du schéma (ticket 002, CA1 à CA3 et CA7), sur la base jetable migrée par
 // `vitest-global-setup.ts`.
@@ -51,8 +58,8 @@ describe("migrations (CA7)", () => {
     expect(timestamps.length).toBeGreaterThan(10);
     expect(timestamps.filter((column) => column.data_type !== "timestamp with time zone")).toEqual([]);
     const ids = columns.filter((column) => column.column_name === "id");
-    // 14 tables avec un `id` depuis le ticket 027-f (`AuthCodeMessage`).
-    expect(ids).toHaveLength(14);
+    // 19 tables avec un `id` depuis le ticket 059-b (abonnement, journal, second facteur).
+    expect(ids).toHaveLength(19);
     expect(ids.filter((column) => column.data_type !== "uuid")).toEqual([]);
   });
 });
@@ -371,6 +378,214 @@ describe("contraintes d'unicité (CA3)", () => {
         },
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe("registre de l'abonnement (ticket 059-b, CA3)", () => {
+  type EntryOverrides = Parameters<typeof testPaymentData>[1];
+
+  it("un paiement complet est accepté, au mois comme à l'année, sans ou avec visio, avec ou sans note", async () => {
+    const { id } = await createTestProfessional(db);
+    const first = await db.subscriptionEntry.create({ data: testPaymentData(id) });
+    const second = await db.subscriptionEntry.create({
+      data: testPaymentData(id, {
+        plan: "WITHOUT_VIDEO",
+        months: 12,
+        method: "BANK_TRANSFER",
+        note: "Reçu au bureau",
+      }),
+    });
+    expect(second.number).toBeGreaterThan(first.number);
+    expect(first).toMatchObject({ voidedAt: null, voidReason: null, note: null });
+  });
+
+  it.each<[string, EntryOverrides]>([
+    ["sans formule", { plan: null }],
+    ["sans montant", { amountCentimes: null }],
+    ["montant à zéro", { amountCentimes: 0 }],
+    ["montant négatif", { amountCentimes: -1 }],
+    ["sans monnaie", { currency: null }],
+    ["sans moyen", { method: null }],
+    ["sans durée", { months: null }],
+    ["durée de 3 mois", { months: 3 }],
+    ["durée de 0 mois", { months: 0 }],
+    ["sans date de réception", { receivedOn: null }],
+    ["avec des jours offerts", { days: 10 }],
+    ["avec un motif de prolongation", { reason: "Geste commercial" }],
+  ])("un paiement est refusé : %s", async (_label, overrides) => {
+    const { id } = await createTestProfessional(db);
+    await expect(db.subscriptionEntry.create({ data: testPaymentData(id, overrides) })).rejects.toThrow(
+      "SubscriptionEntry_payment_fields_check",
+    );
+  });
+
+  it.each([1, 365])("une prolongation de %i jour(s) est acceptée", async (days) => {
+    const { id } = await createTestProfessional(db);
+    await expect(
+      db.subscriptionEntry.create({ data: testExtensionData(id, { days }) }),
+    ).resolves.toMatchObject({ days });
+  });
+
+  it.each<[string, EntryOverrides]>([
+    ["0 jour", { days: 0 }],
+    ["366 jours", { days: 366 }],
+    ["sans nombre de jours", { days: null }],
+    ["sans motif", { reason: null }],
+    ["motif vide", { reason: "" }],
+    ["motif fait d'espaces", { reason: " \n\t " }],
+    ["avec une formule", { plan: "WITH_VIDEO" }],
+    ["avec une durée", { months: 1 }],
+    ["avec un montant", { amountCentimes: 100 }],
+    ["avec une monnaie", { currency: "MAD" }],
+    ["avec un moyen", { method: "CASH" }],
+    ["avec une date de réception", { receivedOn: at("2030-05-02T00:00:00Z") }],
+    ["avec une note", { note: "Note" }],
+  ])("une prolongation est refusée : %s", async (_label, overrides) => {
+    const { id } = await createTestProfessional(db);
+    await expect(db.subscriptionEntry.create({ data: testExtensionData(id, overrides) })).rejects.toThrow(
+      "SubscriptionEntry_extension_fields_check",
+    );
+  });
+
+  it("la base ne choisit jamais la formule d'un paiement, même écrit hors de Prisma", async () => {
+    const defaults = await db.$queryRaw<{ column_default: string | null }[]>`
+      SELECT column_default FROM information_schema.columns
+      WHERE table_name = 'SubscriptionEntry' AND column_name = 'plan'`;
+    expect(defaults).toEqual([{ column_default: null }]);
+  });
+
+  it("une activation de la visio est acceptée avec son seul motif", async () => {
+    const { id } = await createTestProfessional(db);
+    await expect(db.subscriptionEntry.create({ data: testVideoActivationData(id) })).resolves.toMatchObject({
+      kind: "VIDEO_ACTIVATED",
+      plan: null,
+      amountCentimes: null,
+    });
+  });
+
+  it.each<[string, EntryOverrides]>([
+    ["sans motif", { reason: null }],
+    ["motif vide", { reason: "" }],
+    ["motif fait d'espaces", { reason: " \n\t " }],
+    ["avec une formule", { plan: "WITH_VIDEO" }],
+    ["avec une durée", { months: 1 }],
+    ["avec un montant", { amountCentimes: 100 }],
+    ["avec une monnaie", { currency: "MAD" }],
+    ["avec un moyen", { method: "CASH" }],
+    ["avec une date de réception", { receivedOn: at("2030-05-02T00:00:00Z") }],
+    ["avec une note", { note: "Note" }],
+    ["avec des jours offerts", { days: 10 }],
+  ])("une activation de la visio est refusée : %s", async (_label, overrides) => {
+    const { id } = await createTestProfessional(db);
+    await expect(
+      db.subscriptionEntry.create({ data: testVideoActivationData(id, overrides) }),
+    ).rejects.toThrow("SubscriptionEntry_video_activated_fields_check");
+  });
+
+  it("une même clé d'envoi ne note qu'une ligne, même en deux envois simultanés", async () => {
+    const { id } = await createTestProfessional(db);
+    const submissionKey = randomUUID();
+    const results = await Promise.allSettled([
+      db.subscriptionEntry.create({ data: testPaymentData(id, { submissionKey }) }),
+      db.subscriptionEntry.create({ data: testExtensionData(id, { submissionKey }) }),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(await db.subscriptionEntry.count({ where: { submissionKey } })).toBe(1);
+  });
+
+  it("une annulation demande une date et un motif", async () => {
+    const { id } = await createTestProfessional(db);
+    const { id: entryId } = await db.subscriptionEntry.create({ data: testPaymentData(id) });
+    const update = (data: { voidedAt?: Date; voidReason?: string }) =>
+      db.subscriptionEntry.update({ where: { id: entryId }, data });
+    const voidedAt = at("2030-05-03T10:00:00Z");
+    await expect(update({ voidedAt })).rejects.toThrow("SubscriptionEntry_void_check");
+    await expect(update({ voidedAt, voidReason: "  " })).rejects.toThrow("SubscriptionEntry_void_check");
+    await expect(update({ voidReason: "Erreur" })).rejects.toThrow("SubscriptionEntry_void_check");
+    await expect(update({ voidedAt, voidReason: "Erreur de durée" })).resolves.toMatchObject({ voidedAt });
+  });
+
+  it("sans compte, seul un paiement sans texte libre est accepté", async () => {
+    const orphan = { professionalId: null };
+    await expect(
+      db.subscriptionEntry.create({ data: { ...testPaymentData(""), ...orphan } }),
+    ).resolves.toMatchObject(orphan);
+    for (const data of [
+      { ...testPaymentData(""), ...orphan, note: "Note" },
+      { ...testPaymentData(""), ...orphan, voidedAt: new Date(), voidReason: "Erreur" },
+      { ...testExtensionData(""), ...orphan },
+      { ...testVideoActivationData(""), ...orphan },
+    ]) {
+      await expect(db.subscriptionEntry.create({ data })).rejects.toThrow(
+        "SubscriptionEntry_erased_account_check",
+      );
+    }
+  });
+});
+
+describe("suspensions, e-mails et second facteur (ticket 059-b, CA1 et CA3)", () => {
+  it("une seule suspension ouverte par professionnel ; une nouvelle est possible une fois la première levée", async () => {
+    const [a, b] = [await createTestProfessional(db), await createTestProfessional(db)];
+    const suspend = (professionalId: string) =>
+      db.subscriptionSuspension.create({ data: { professionalId, reason: "Demande du porteur" } });
+    const results = await Promise.allSettled([suspend(a.id), suspend(a.id)]);
+    expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    await expect(suspend(b.id)).resolves.toBeDefined();
+
+    await db.subscriptionSuspension.updateMany({
+      where: { professionalId: a.id },
+      data: { liftedAt: new Date(Date.now() + 1000) },
+    });
+    await expect(suspend(a.id)).resolves.toMatchObject({ liftedAt: null });
+    expect(await db.subscriptionSuspension.count({ where: { professionalId: a.id } })).toBe(2);
+  });
+
+  it("une suspension sans motif, ou levée avant d'avoir commencé, est refusée", async () => {
+    const { id: professionalId } = await createTestProfessional(db);
+    await expect(
+      db.subscriptionSuspension.create({ data: { professionalId, reason: "  " } }),
+    ).rejects.toThrow("SubscriptionSuspension_reason_check");
+    await expect(
+      db.subscriptionSuspension.create({
+        data: {
+          professionalId,
+          reason: "Motif",
+          suspendedAt: at("2030-05-02T10:00:00Z"),
+          liftedAt: at("2030-05-02T09:00:00Z"),
+        },
+      }),
+    ).rejects.toThrow("SubscriptionSuspension_dates_check");
+  });
+
+  it("un e-mail d'abonnement n'est réservé qu'une fois par professionnel, genre et événement ; trois essais au plus", async () => {
+    const [a, b] = [await createTestProfessional(db), await createTestProfessional(db)];
+    const notice = { professionalId: a.id, kind: "REMINDER_7" as const, eventKey: "2030-06-01" };
+    const saved = await db.subscriptionNotice.create({ data: notice });
+    expect(saved).toMatchObject({ status: "PLANNED", attempts: 0, lastAttemptAt: null, sentAt: null });
+    await expect(db.subscriptionNotice.create({ data: notice })).rejects.toThrow();
+    for (const other of [
+      { ...notice, professionalId: b.id },
+      { ...notice, kind: "REMINDER_1" as const },
+      { ...notice, eventKey: "2030-07-01" },
+    ]) {
+      await expect(db.subscriptionNotice.create({ data: other })).resolves.toBeDefined();
+    }
+    const setAttempts = (attempts: number) =>
+      db.subscriptionNotice.update({ where: { id: saved.id }, data: { attempts } });
+    await expect(setAttempts(3)).resolves.toBeDefined();
+    await expect(setAttempts(4)).rejects.toThrow("SubscriptionNotice_attempts_check");
+  });
+
+  it("une personne a au plus un second facteur ; il n'est pas activé par défaut", async () => {
+    const { userId } = await createTestProfessional(db);
+    expect((await db.user.findUniqueOrThrow({ where: { id: userId } })).twoFactorEnabled).toBe(false);
+    const data = { userId, secret: "chiffre", backupCodes: "chiffre" };
+    expect(await db.twoFactor.create({ data })).toMatchObject({
+      verified: true,
+      failedVerificationCount: 0,
+      lockedUntil: null,
+    });
+    await expect(db.twoFactor.create({ data })).rejects.toThrow();
   });
 });
 

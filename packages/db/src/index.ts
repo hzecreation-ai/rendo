@@ -51,6 +51,13 @@ export {
 } from "./reminder-dispatch";
 // Ticket 036 : effacement des comptes dont la suppression est due, réservé à la tâche planifiée.
 export { type AccountErasureOutcome, eraseDueAccountsForJob } from "./account-erasure";
+// Ticket 059-b : faits d'abonnement d'un professionnel (aucune lecture de `Client` ni d'`Appointment`).
+export {
+  loadSubscriptionFacts,
+  type StoredSubscriptionFacts,
+  type SubscriptionEntryFacts,
+  type SubscriptionFactsReader,
+} from "./subscription-facts";
 // Ticket 021-e : écran C4 « Votre rendez-vous » (lu et géré par le lien `MANAGE`, réponse du client partagée avec
 // 021-d).
 export {
@@ -165,14 +172,22 @@ export {
 } from "./professional-scope";
 export {
   AccessLinkPurpose,
+  AdminActionKind,
   AuthCodeMessageStatus,
   AppointmentMode,
   AppointmentStatus,
   CancelledBy,
+  Currency,
   Locale,
+  PaymentMethod,
   Prisma,
   ReminderKind,
   ReminderStatus,
+  SubscriptionEntryKind,
+  SubscriptionNoticeKind,
+  SubscriptionNoticeStatus,
+  SubscriptionPlan,
+  SubscriptionState,
   Theme,
   UsageKind,
   WebhookEventKind,

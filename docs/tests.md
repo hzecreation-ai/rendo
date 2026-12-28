@@ -2248,6 +2248,36 @@ Commande : `pnpm --filter @rdv/domain test src/subscription`. Fonctions pures, s
 
 Sonde jour par jour et contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-a.
 
+### 7.87 Tables de l'abonnement et effacement d'un compte abonné (ticket 059-b) — besoins 10.8, US-A10 ; décision 59 ; ADR 010, parties 1 et 8
+Commandes : `pnpm --filter @rdv/db test domain-enums schema.int cascade.int account-deletion subscription-facts demo-data.int` ; `pnpm --filter @rdv/web test auth-tables`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T059b-01 | paiement ou prolongation incomplet, hors limites, ou avec un champ de l'autre genre | refusé par la contrainte du genre | `schema.int.test.ts` |
+| T059b-02 | même clé d'envoi, deux envois simultanés | une seule ligne | `schema.int.test.ts` |
+| T059b-03 | annulation sans date ou sans motif | refusée | `schema.int.test.ts` |
+| T059b-04 | deux suspensions ouvertes ; suspension sans motif ou levée avant son début | refusées ; nouvelle suspension possible après la levée | `schema.int.test.ts` |
+| T059b-05 | même e-mail d'abonnement réservé deux fois ; quatrième essai | refusés | `schema.int.test.ts` |
+| T059b-06 | faits d'un professionnel | lignes dans l'ordre noté, annulées comprises ; ni montant, ni moyen, ni texte libre | `subscription-facts.int.test.ts` |
+| T059b-07 | effacement d'un compte abonné | paiements gardés sans lien ni texte, journal sans lien, le reste supprimé ; autre professionnel intact | `account-deletion.int.test.ts` |
+| T059b-08 | recherche dans **toutes** les tables après l'effacement | ni identifiant, ni adresse, ni nom, ni texte de la personne | `account-deletion.int.test.ts` (QA) |
+| T059b-09 | erreur au milieu de l'effacement | registre intact ; compte effacé au passage suivant | `account-deletion.int.test.ts` |
+| T059b-10 | ligne notée pendant que l'effacement attend | nettoyée aussi | `account-deletion.int.test.ts` (QA) |
+| T059b-11 | suppression directe d'un compte avec prolongation, note ou motif | refusée par la base | `cascade.int.test.ts` |
+| T059b-12 | démonstration rechargée | aucune ligne orpheline ; celles des autres restent | `demo-data.int.test.ts` |
+| T059b-13 | tables de connexion | champs du second facteur identiques à ceux du greffon installé | `auth-tables.test.ts` |
+| T059b-14 | paiement sans formule ; prolongation avec une formule | refusés ; la base n'a pas de formule par défaut | `schema.int.test.ts` |
+| T059b-15 | activation de la visio sans motif, ou avec formule, durée, montant, monnaie, moyen, date de réception, note ou jours | refusée ; acceptée avec son seul motif | `schema.int.test.ts` |
+| T059b-16 | faits d'un professionnel qui a une activation | formule rendue sur le paiement ; activation rendue à sa place, sans motif | `subscription-facts.int.test.ts` |
+| T059b-17 | effacement d'un compte avec une activation | activation supprimée, formule gardée sur les paiements ; suppression directe refusée | `account-deletion.int.test.ts`, `cascade.int.test.ts` |
+| T059b-18 | états de l'abonnement | mêmes valeurs en base et dans `domain` (type et exécution) | `domain-enums.test.ts` |
+
+**Règle pour les nouveaux tests** : un compte qui a une prolongation, une activation de la visio, une note ou un motif ne se supprime pas par un simple `DELETE` ; passer par `eraseDueAccountsForJob`, ou supprimer d'abord ses lignes. Une nouvelle table qui cite un professionnel doit recevoir une ligne dans T059b-08 pour y être couverte.
+
+Migration essayée à la main sur une base remplie (100 000 comptes), avec l'ancien et le nouveau code : résultats et contre-épreuves dans la fiche.
+
+Non couvert : migration sur la base de Render.
+
 ### 7.88 Réglages d'ouverture de l'abonnement et de l'administration (ticket 059-c) — besoins 10.4, US-A9 ; ADR 010, parties 4 et 7
 Commandes : `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/web test subscription-config admin-config` ; `pnpm --filter @rdv/jobs test subscription-config` ; `pnpm exec vitest run render` (plans Render).
 
