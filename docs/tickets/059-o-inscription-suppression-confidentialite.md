@@ -165,3 +165,6 @@ Mineur :
 
 ## Validation du porteur
 2026-12-28 : captures validées. Reste, pour CA7, la suite complète verte à la CI.
+
+## CI, PR #165 (28/12/2026)
+Premier passage : un seul test en échec, dans les quatre navigateurs. `proposition-compte-client.spec.ts` (027-x) lit « Confidentialité » sur le quatrième serveur des tests, où l'abonnement est réglé, et attendait encore l'ancienne date. Attente adaptée à ce serveur (date et ligne de Resend) ; les autres serveurs gardent la leur. Rejoué : 170 réussis. Les huit échecs locaux de `ponctuation-arabe` n'existent pas à la CI.
