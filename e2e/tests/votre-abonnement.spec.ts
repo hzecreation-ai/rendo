@@ -36,6 +36,10 @@ import { misplacedPunctuation } from "./support/text-direction";
 const PATH = "/pro/reglages/abonnement";
 const CONTACT = "contact@example.invalid";
 const NAME = "Nadia Tazi";
+const TERMS = {
+  fr: { path: "/conditions?depuis=abonnement", label: "Conditions de l'abonnement" },
+  ar: { path: "/ar/conditions?depuis=abonnement", label: "شروط الاشتراك" },
+};
 const DATA_THEME = { CLAY: "clay", NIGHT_SAFFRON: "night-saffron", INK: "ink" } as const;
 
 /** Textes exacts des avis du PO du 2026-12-28 (administration, parties 2 et 3 ; deux formules, partie 3). */
@@ -134,6 +138,8 @@ async function expectPage(
   status: "trial" | "active" | "grace" | "suspended",
   situation: (string | RegExp)[],
   howToPay: string[] | null,
+  /** Réglages de l'abonnement complets : lien « Conditions de l'abonnement » sous les cartes (ticket 059-p). */
+  hasTermsLink = true,
 ) {
   const text = TEXT[locale];
   await expect(page).toHaveTitle(text.pageTitle);
@@ -141,8 +147,12 @@ async function expectPage(
   await expect(page.locator("[data-subscription-status]")).toHaveText(text[status]);
   await expect(page.locator("main p")).toHaveText([...situation, ...(howToPay ?? [])]);
   await expect(page.locator("main h2")).toHaveText(howToPay ? [text.howToPay] : []);
-  // Le seul lien possible est le retour aux Réglages, sur ordinateur.
-  await expect(page.locator('main a:not([href="/pro/reglages"]), main button, main form')).toHaveCount(0);
+  // Seuls liens possibles : le retour aux Réglages, sur ordinateur, et les conditions de l'abonnement.
+  const { path: termsPath, label: termsLabel } = TERMS[locale];
+  await expect(
+    page.locator(`main a:not([href="/pro/reglages"], [href="${termsPath}"]), main button, main form`),
+  ).toHaveCount(0);
+  await expect(page.locator(`main a[href="${termsPath}"]`)).toHaveText(hasTermsLink ? [termsLabel] : []);
 }
 
 /** Agenda en Jour, Semaine et Mois : le même bandeau, sans rien cacher (CA4). */
@@ -529,7 +539,7 @@ for (const locale of ["fr", "ar"] as const) {
 
       suspendProfessional(slug);
       expect((await page.goto(PATH))?.status()).toBe(200);
-      await expectPage(page, locale, "suspended", [text.stopped, text.kept, text.manual], null);
+      await expectPage(page, locale, "suspended", [text.stopped, text.kept, text.manual], null, false);
       await expect(page.locator("main")).not.toContainText(/20\d\d/);
       await page.goto("/pro/reglages");
       await expect(settingsRow(page)).toContainText(text.suspended);
