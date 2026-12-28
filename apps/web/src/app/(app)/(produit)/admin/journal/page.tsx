@@ -81,7 +81,7 @@ export default async function AdminJournalPage({
 function JournalRow({ item }: { item: JournalItem }) {
   const { professional } = item;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-1 px-4 py-3.5 @min-[48em]/admin:grid-cols-[12em_13em_minmax(0,1fr)] @min-[48em]/admin:px-5">
+    <li className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-1 px-4 py-3.5 @min-[48em]/admin:grid-cols-[12em_15em_minmax(0,1fr)] @min-[48em]/admin:px-5">
       <p className="text-message text-text-muted">{item.momentText}</p>
       <p className="font-semibold">{item.title}</p>
       <div className="flex flex-col gap-1 empty:hidden">
