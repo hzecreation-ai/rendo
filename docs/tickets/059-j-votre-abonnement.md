@@ -1,6 +1,6 @@
 # Ticket 059-j — « Votre abonnement », bandeau de l'agenda et « Votre lien »
 
-- **Statut** : en revue (revue + QA verte le 28/12/2026 ; restent la correction demandée par le PO, les captures à valider et la CI)
+- **Statut** : en revue (QA verte et recette PO acceptée le 28/12/2026, corrections faites ; restent leur vérification, les captures corrigées à montrer et la CI)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-d, 059-e ; maquettes validées- **Besoins** : US-P2, US-P3, US-P5
