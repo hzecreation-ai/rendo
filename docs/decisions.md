@@ -246,6 +246,11 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     3. Lien vers la page en bas de « Votre abonnement », dans l'appli Android aussi. La règle de Google Play est à relire à la source avant la publication.
     4. Adresse de contact en texte simple, non cliquable.
 
+62. **Plus de validation des écrans par le porteur** (2026-12-28). Après la validation des captures du 059-r, le porteur : « ecoute, continu jusqu'a la fin ! ne me demande plus de valider les ecran je te fais confiance! », puis « oui faut tous finir avant le 30 ». Donc :
+    1. Les captures et maquettes sont contrôlées par l'équipe, sans attendre le porteur. Complète la décision 48 pour les fusions dans `develop`.
+    2. Le reste ne change pas : revue + QA verte, recette PO si requise, CI réellement verte, branche à jour ; accord du porteur pour `main`, les tags et les publications.
+    3. Le code faisable sans les comptes du porteur est à finir avant le 30 décembre 2026.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
