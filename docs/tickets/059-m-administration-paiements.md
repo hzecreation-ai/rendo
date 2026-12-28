@@ -1,0 +1,58 @@
+# Ticket 059-m — Administration : noter un paiement, annuler une ligne
+
+- **Statut** : à faire
+- **Taille** : M
+- **Ticket parent** : 059
+- **Dépendances** : 059-d, 059-l ; maquettes validées
+- **Besoins** : US-A4, US-A5, US-P4 (« paiement reçu »)
+- **Recette PO** : requise
+- **Branche** : `feature/059-m-admin-paiements`
+
+## Objectif
+Le porteur note un paiement ou corrige une erreur, en voyant l'effet **avant** d'enregistrer.
+
+## Critères d'acceptation
+- [ ] CA1 : formulaire : durée (1 mois ou 1 an), montant en DH, moyen, date de réception (aujourd'hui par défaut), note facultative avec son aide.
+- [ ] CA2 : montant prérempli avec le prix de la durée choisie, modifiable. Montant modifié à la main : changer la durée ne l'écrase pas.
+- [ ] CA3 : aperçu calculé par le serveur : échéance avant et après, état. Suspendu à la main : `admin.payment.manualWarning`. Échéance encore dépassée après le paiement : l'état affiché le montre.
+- [ ] CA4 : erreurs `admin.payment.error.*` à côté du champ ; la saisie reste.
+- [ ] CA5 : double appui : un paiement, un e-mail.
+- [ ] CA6 : réservations rouvertes aussitôt si l'état le permet : le lien du professionnel montre à nouveau ses créneaux.
+- [ ] CA7 : e-mail « paiement reçu » envoyé après l'enregistrement. Échec : le paiement reste noté, l'échec se voit dans la fiche.
+- [ ] CA8 : « Annuler cette ligne » seulement sur la dernière ligne non annulée. Motif obligatoire, résultat montré avant, avec `admin.cancelEntry.suspends` si le compte se ferme. Aucun e-mail.
+- [ ] CA9 : la situation a changé depuis l'affichage : rien n'est enregistré, l'écran montre la nouvelle situation.
+- [ ] CA10 : code de plus de 15 minutes : nouvelle vérification, puis retour au formulaire.
+- [ ] CA11 : actions absentes avant l'ouverture et pour un compte en suppression, et refusées par le serveur.
+- [ ] CA12 : suite complète verte ; captures validées par le porteur.
+
+## Fichiers concernés
+- `apps/web/src/app/(app)/(produit)/admin/professionnels/[id]/` : `paiement/`, `annuler/`, `actions.ts`
+- `apps/web/src/admin/payment-flow.ts`, `void-entry-flow.ts`, `subscription-email-sender.ts`, avec leurs tests
+- `e2e/tests/administration-paiements.spec.ts`, `captures-059m.spec.ts`
+
+## Tests attendus
+L'exemple de US-A5 de bout en bout ; paiement pendant l'essai, la grâce, après la suspension, et pendant une suspension à la main.
+
+## Sécurité
+Chaque action appelle `requireAdmin` avec le contrôle des 15 minutes. Captures : montant remplacé par « [prix] », jamais de coordonnées bancaires.
+
+## Conditions de vérification
+- [ ] Téléphone et ordinateur, police à 200 %, clavier
+- [ ] Montant avec virgule, très grand, vide
+
+## Changement visible
+Oui, au porteur seul. Captures obligatoires.
+
+## Travail en parallèle
+Avec 059-o. Pas avec 059-l ni 059-n.
+
+## Textes exacts
+Avis PO, parties 5 et 7. Texte du CA9 : **à fixer par le PO**.
+
+## Hors périmètre
+Facture, remboursement, paiement en ligne.
+
+## Questions au porteur
+Aucune ici. Factures : question 2 du PO.
+
+## Décisions
