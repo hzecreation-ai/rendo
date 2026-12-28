@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
+  type TestEffect,
+  type TestEntry,
   addAccessActions,
   addEntries,
   addSuspension,
@@ -21,13 +23,16 @@ import { enlargeText } from "./support/page-checks";
 // Ticket 059-l : captures pour la validation du porteur (administration, A3 et A4). Ne tournent que si `CAPTURES_DIR` est
 // donné (dossier hors du dépôt Git), avec une base à part pour que le journal n'ait que les comptes fictifs, et un seul
 // test à la fois : `CAPTURES_DIR=… E2E_DATABASE_URL=…/rdv_e2e_captures_059l pnpm test:e2e captures-059l --workers=1`.
-// Avant chaque image, les montants deviennent « [montant] ».
+// Avant chaque image, les montants deviennent « [prix] ».
 const capturesDir = process.env.CAPTURES_DIR;
 const DOMAIN = "captures-059l.example";
 const LONG_REASON =
   "Le professionnel a appelé pour dire que son virement est parti de la banque lundi, mais que la banque demande encore deux jours. ".repeat(
     4,
   );
+
+/** Une activation de la visio ne change ni l'échéance ni l'état. */
+const ACTIVE_UNCHANGED: TestEffect = { due: [350, 350], status: ["ACTIVE", "ACTIVE"] };
 
 const emailOf = (name: string) => `${name}@${DOMAIN}`;
 
@@ -58,6 +63,7 @@ function createPeople() {
     },
   ]);
   addUnsentNotice(nadia, { kind: "GRACE", status: "FAILED", daysAgo: 2 });
+  addUnsentNotice(nadia, { kind: "REMINDER_1", status: "PLANNED", daysAgo: 4 });
   addUsage(nadia, [
     { kind: "WA_UTILITY", quantity: 34, daysAgo: 0 },
     { kind: "WA_UTILITY", quantity: 178, daysAgo: 32 },
@@ -70,13 +76,14 @@ function createPeople() {
     name: "Yasmine Exemple",
     email: yasmine,
     phoneE164: "+212600000022",
+    isPhoneProven: true,
     createdDaysAgo: 25,
   });
   addEntries(yasmine, [
     {
       recordedDaysAgo: 3,
       effect: { due: [5, 370], status: ["TRIAL", "ACTIVE"] },
-      payment: { months: 12, amountCentimes: 100, method: "BANK_TRANSFER" },
+      payment: { plan: "WITHOUT_VIDEO", months: 12, amountCentimes: 100, method: "BANK_TRANSFER" },
       voided: {
         daysAgo: 2.9,
         reason: "Durée fausse",
@@ -86,9 +93,54 @@ function createPeople() {
     {
       recordedDaysAgo: 2,
       effect: { due: [5, 36], status: ["TRIAL", "ACTIVE"] },
-      payment: { months: 1, amountCentimes: 100, method: "CASH", note: "Remis en main propre" },
+      payment: {
+        plan: "WITHOUT_VIDEO",
+        months: 1,
+        amountCentimes: 100,
+        method: "CASH",
+        note: "Remis en main propre",
+      },
     },
   ]);
+
+  // Sans visio depuis la fin de l'essai ; chez Omar, visio activée par erreur puis annulée, et activée pour de bon.
+  for (const [name, displayName, phoneE164, activations] of [
+    ["samir", "Samir Exemple", "+212600000024", []],
+    [
+      "omar",
+      "Omar Exemple",
+      "+212600000025",
+      [
+        {
+          recordedDaysAgo: 4,
+          effect: ACTIVE_UNCHANGED,
+          videoReason: "Demande par téléphone",
+          voided: { daysAgo: 3.9, reason: "Complément pas encore réglé", effect: ACTIVE_UNCHANGED },
+        },
+        {
+          recordedDaysAgo: 1,
+          effect: ACTIVE_UNCHANGED,
+          videoReason: "Complément réglé en espèces, remis en main propre",
+        },
+      ],
+    ],
+  ] satisfies [string, string, string, TestEntry[]][]) {
+    createListedProfessional({
+      name: displayName,
+      email: emailOf(name),
+      phoneE164,
+      isPhoneProven: true,
+      createdDaysAgo: 45,
+    });
+    addEntries(emailOf(name), [
+      {
+        recordedDaysAgo: 16,
+        effect: { due: [-15, 350], status: ["TRIAL", "ACTIVE"] },
+        payment: { plan: "WITHOUT_VIDEO", months: 12, amountCentimes: 100, method: "BANK_TRANSFER" },
+      },
+      ...activations,
+    ]);
+  }
 
   const studio = emailOf("studio");
   createListedProfessional({ name: "Studio Exemple", email: studio, createdDaysAgo: 8 });
@@ -143,10 +195,7 @@ async function capture(page: Page, name: string, isMobile: boolean) {
     const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const { currentNode } = walker;
-      currentNode.textContent = currentNode.textContent!.replace(
-        /\d[\d\u202F]*,\d\d\u00A0DH/g,
-        "[montant]\u00A0DH",
-      );
+      currentNode.textContent = currentNode.textContent!.replace(/\d[\d\u202F]*,\d\d\u00A0DH/g, "[prix]");
     }
   });
   await page.screenshot({
@@ -166,10 +215,12 @@ test.describe("captures du ticket 059-l", () => {
     await expect(page.getByRole("searchbox")).toHaveAttribute("data-hydrated", "");
     await capture(page, "a2-liste-avec-liens", isMobile);
     for (const [name, file] of [
-      ["nadia", "a3-en-grace-email-non-parti"],
-      ["yasmine", "a3-actif-ligne-annulee"],
+      ["nadia", "a3-en-grace-emails-numero-non-verifie"],
+      ["yasmine", "a3-changement-de-formule-ligne-annulee"],
+      ["samir", "a3-actif-sans-visio"],
+      ["omar", "a3-visio-activee"],
       ["studio", "a3-suspendu-a-la-main"],
-      ["cabinet", "a3-nom-et-motif-longs"],
+      ["cabinet", "a3-essai-nom-et-motif-longs"],
       ["salma", "a3-en-suppression"],
     ] as const) {
       await page.goto(recordPathOf(emailOf(name)));

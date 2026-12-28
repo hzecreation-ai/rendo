@@ -130,6 +130,8 @@ export interface ListedProfessional {
   name: string;
   email: string;
   phoneE164?: string;
+  /** Numéro prouvé par un code WhatsApp ; sinon seulement déclaré. */
+  isPhoneProven?: boolean;
   /** Jours depuis l'enregistrement du profil : l'échéance de l'essai est à 30 jours de là. */
   createdDaysAgo: number;
   /** Un paiement d'un mois, reçu et noté à la fin de l'essai. */
@@ -154,6 +156,11 @@ export function createListedProfessional(options: ListedProfessional): void {
     statements.push(
       `INSERT INTO "SubscriptionEntry" ("id", "professionalId", "kind", "submissionKey", "recordedAt", "plan", "months", "amountCentimes", "currency", "method", "receivedOn") ` +
         `VALUES (gen_random_uuid(), ${professional}, 'PAYMENT', gen_random_uuid(), ${paidAt}, 'WITH_VIDEO', 1, 1, 'MAD', 'CASH', (${paidAt})::date)`,
+    );
+  }
+  if (phoneE164 && options.isPhoneProven) {
+    statements.push(
+      `UPDATE "User" SET "phoneNumber" = '${phoneE164}', "phoneNumberVerified" = true WHERE "email" = '${email}'`,
     );
   }
   if (isSuspendedManually) {

@@ -62,7 +62,14 @@ function insertAction({
 export interface TestEntry {
   recordedDaysAgo: number;
   effect: TestEffect;
-  payment?: { months: 1 | 12; amountCentimes: number; method: "CASH" | "BANK_TRANSFER"; note?: string };
+  payment?: {
+    /** « Avec visio » par défaut. */
+    plan?: "WITHOUT_VIDEO" | "WITH_VIDEO";
+    months: 1 | 12;
+    amountCentimes: number;
+    method: "CASH" | "BANK_TRANSFER";
+    note?: string;
+  };
   extension?: { days: number; reason: string };
   /** Visio activée : aucun écran ne la note encore. */
   videoReason?: string;
@@ -81,7 +88,7 @@ export function addEntries(email: string, entries: readonly TestEntry[]): void {
         `INSERT INTO "SubscriptionEntry" ("id", "professionalId", "kind", "submissionKey", "recordedAt", "plan", "months", "amountCentimes", "currency", "method", "receivedOn", "note", "days", "reason", "voidedAt", "voidReason") ` +
           `VALUES ('${id}', ${professionalOf(email)}, '${kind}', gen_random_uuid(), ${recordedAt}, ` +
           (payment
-            ? `'WITH_VIDEO', ${String(payment.months)}, ${String(payment.amountCentimes)}, 'MAD', '${payment.method}', (${recordedAt})::date, ${sqlText(payment.note)}, NULL, NULL, `
+            ? `'${payment.plan ?? "WITH_VIDEO"}', ${String(payment.months)}, ${String(payment.amountCentimes)}, 'MAD', '${payment.method}', (${recordedAt})::date, ${sqlText(payment.note)}, NULL, NULL, `
             : `NULL, NULL, NULL, NULL, NULL, NULL, NULL, ${extension ? String(extension.days) : "NULL"}, ${sqlText(extension?.reason ?? videoReason)}, `) +
           `${voided ? daysAgo(voided.daysAgo) : "NULL"}, ${sqlText(voided?.reason)})`,
         insertAction({ kind: journalKind, email, targetId: id, occurredAt: recordedAt, ...effect }),

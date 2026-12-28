@@ -1,6 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import {
+  type TestEffect,
+  type TestEntry,
   addAccessActions,
   addEntries,
   addOldActions,
@@ -80,7 +82,7 @@ test(
       due(-3),
       `Suspension le ${formatDay(5)} à 0${NO_BREAK}h`,
       `E-mail non envoyé le ${formatDay(-2)}${NO_BREAK}: début de la grâce.`,
-      `E-mail non envoyé le ${formatDay(-4)}${NO_BREAK}: relance la veille de l'échéance.`,
+      `Envoi d'e-mail non confirmé le ${formatDay(-4)}${NO_BREAK}: relance la veille de l'échéance. Il est peut-être parti.`,
       "Aucune action pour le moment.",
     ]) {
       await expect(main.getByText(text, { exact: true }), text).toBeVisible();
@@ -92,7 +94,7 @@ test(
       "Adresse e-mail",
       email,
       "Numéro WhatsApp",
-      `+212 ${phoneE164[4]!} ${national}`,
+      `+212 ${phoneE164[4]!} ${national} Pas encore vérifié`,
       "Langue",
       "Français",
       "Compte créé le",
@@ -127,7 +129,7 @@ test(
       {
         recordedDaysAgo: 25,
         effect: { due: [-23, 342], status: ["TRIAL", "ACTIVE"] },
-        payment: { months: 12, amountCentimes: 123_400, method: "BANK_TRANSFER" },
+        payment: { plan: "WITHOUT_VIDEO", months: 12, amountCentimes: 123_400, method: "BANK_TRANSFER" },
         voided: {
           daysAgo: 24,
           reason: "Durée fausse",
@@ -137,7 +139,13 @@ test(
       {
         recordedDaysAgo: 20,
         effect: { due: [-23, 8], status: ["GRACE", "ACTIVE"] },
-        payment: { months: 1, amountCentimes: 5_050, method: "CASH", note: "Remis en main propre" },
+        payment: {
+          plan: "WITHOUT_VIDEO",
+          months: 1,
+          amountCentimes: 5_050,
+          method: "CASH",
+          note: "Remis en main propre",
+        },
       },
       {
         recordedDaysAgo: 3,
@@ -157,21 +165,27 @@ test(
 
     const rows = (await historyRows(page).allInnerTexts()).map(linesOf);
     expect(rows).toEqual([
-      [formatDay(-3), "Visio activée", due(8)],
+      [
+        formatDay(-3),
+        "Visio activée",
+        "Sans visio → Avec visio",
+        due(8),
+        `«${NO_BREAK}Complément${NO_BREAK}»`,
+      ],
       [formatDay(-9), "Réactivation", due(8)],
       [formatDay(-10), "Suspension", due(8), `«${NO_BREAK}Page trompeuse${NO_BREAK}»`],
       [
         formatDay(-20),
-        `Paiement · 1${NO_BREAK}mois`,
+        `Paiement · 1${NO_BREAK}mois · sans visio`,
         `50,50${NO_BREAK}DH · Espèces`,
         `Reçu le ${formatDay(-20)}`,
         due(-23, 8),
         `«${NO_BREAK}Remis en main propre${NO_BREAK}»`,
       ],
       [
+        `Noté le ${formatDay(-25)}`,
         `Annulé le ${formatDay(-24)}`,
-        formatDay(-25),
-        `Paiement · 1${NO_BREAK}an`,
+        `Paiement · 1${NO_BREAK}an · sans visio`,
         `1\u202F234,00${NO_BREAK}DH · Virement`,
         `Reçu le ${formatDay(-25)}`,
         due(-23, 342),
@@ -226,6 +240,104 @@ test(
 );
 
 test(
+  "formule du jour et changement à venir, dans chaque cas ; numéro prouvé sans mention (CA10)",
+  { tag: "@pro-codes-paused" },
+  async ({ page, context, baseURL }) => {
+    await signInAsAdmin(context, baseURL, listServer());
+    const situation = page.locator("main").getByText(/^(Formule|Visio comprise)/);
+    const effect = { status: ["TRIAL", "ACTIVE"] } satisfies TestEffect;
+    const pay = (recordedDaysAgo: number, plan: "WITHOUT_VIDEO" | "WITH_VIDEO"): TestEntry => ({
+      recordedDaysAgo,
+      effect,
+      payment: { plan, months: 12, amountCentimes: 100, method: "CASH" },
+    });
+    const activate = (recordedDaysAgo: number): TestEntry => ({
+      recordedDaysAgo,
+      effect,
+      videoReason: "Complément",
+    });
+    const formula = (text: string) => `Formule${NO_BREAK}: ${text}`;
+    for (const { label, entries, expected, ...options } of [
+      { label: "essai", createdDaysAgo: 20, entries: [], expected: "Visio comprise pendant l'essai" },
+      { label: "grâce après l'essai", createdDaysAgo: 33, entries: [], expected: null },
+      {
+        label: "essai déjà payé sans visio",
+        createdDaysAgo: 20,
+        entries: [pay(1, "WITHOUT_VIDEO")],
+        expected: formula(`Avec visio jusqu'au ${formatDay(10)}, puis Sans visio`),
+      },
+      {
+        label: "essai déjà payé avec visio",
+        createdDaysAgo: 20,
+        entries: [pay(1, "WITH_VIDEO")],
+        expected: formula("Avec visio"),
+      },
+      {
+        label: "sans visio",
+        createdDaysAgo: 40,
+        entries: [pay(15, "WITHOUT_VIDEO")],
+        expected: formula("Sans visio"),
+      },
+      {
+        label: "visio activée",
+        createdDaysAgo: 40,
+        entries: [pay(15, "WITHOUT_VIDEO"), activate(2)],
+        expected: formula("Avec visio"),
+      },
+      {
+        label: "activation annulée",
+        createdDaysAgo: 40,
+        entries: [
+          pay(15, "WITHOUT_VIDEO"),
+          { ...activate(2), voided: { daysAgo: 1, reason: "Erreur", effect } },
+        ],
+        expected: formula("Sans visio"),
+      },
+      {
+        label: "suspendu à la main, payé",
+        createdDaysAgo: 40,
+        entries: [pay(15, "WITH_VIDEO")],
+        isSuspendedManually: true,
+        expected: formula("Avec visio"),
+      },
+      {
+        label: "en suppression, payé",
+        createdDaysAgo: 40,
+        entries: [pay(15, "WITH_VIDEO")],
+        isDeleting: true,
+        expected: null,
+      },
+    ]) {
+      const email = uniqueEmail();
+      createListedProfessional({
+        name: "Formule",
+        email,
+        phoneE164: uniqueMobile(),
+        isPhoneProven: true,
+        ...options,
+      });
+      if (entries.length > 0) addEntries(email, entries);
+      await page.goto(recordPathOf(email));
+      await expect(page.getByRole("heading", { level: 1, name: "Formule" })).toBeVisible();
+      expect(await situation.allInnerTexts(), label).toEqual(expected === null ? [] : [expected]);
+      await expect(page.getByText("Numéro WhatsApp", { exact: true })).toBeVisible();
+      await expect(page.getByText("Pas encore vérifié"), label).toHaveCount(0);
+      if (label === "activation annulée") {
+        expect(linesOf(await historyRows(page).first().innerText())).toEqual([
+          `Noté le ${formatDay(-2)}`,
+          `Annulé le ${formatDay(-1)}`,
+          "Visio activée",
+          "Sans visio → Avec visio",
+          `«${NO_BREAK}Complément${NO_BREAK}»`,
+          "Avec visio → Sans visio",
+          `«${NO_BREAK}Erreur${NO_BREAK}»`,
+        ]);
+      }
+    }
+  },
+);
+
+test(
   "abonnement pas ouvert : la phrase, sans échéance",
   { tag: "@views-off" },
   async ({ page, context, baseURL }) => {
@@ -239,6 +351,7 @@ test(
       main.getByText(`L'abonnement n'est pas encore ouvert${NO_BREAK}: aucun essai ne court.`),
     ).toBeVisible();
     await expect(main.getByText("Échéance")).toHaveCount(0);
+    await expect(main.getByText(/Formule|Visio comprise/)).toHaveCount(0);
   },
 );
 
@@ -326,7 +439,7 @@ test(
     );
     const name = `Journal ${mark}`;
     expect(Object.fromEntries(byTitle)).toEqual({
-      [`Paiement · 1${NO_BREAK}an`]: [name, due(-30, 335), "Suspendu (impayé) → Actif"],
+      [`Paiement · 1${NO_BREAK}an · avec visio`]: [name, due(-30, 335), "Suspendu (impayé) → Actif"],
       "Ligne annulée": [
         name,
         due(335, -30),
@@ -339,7 +452,7 @@ test(
         "Suspendu (impayé) → Actif",
         `«${NO_BREAK}Geste ${mark}${NO_BREAK}»`,
       ],
-      "Visio activée": [name],
+      "Visio activée": [name, "Sans visio → Avec visio", `«${NO_BREAK}Complément${NO_BREAK}»`],
       Suspension: [name, "Actif → Suspendu à la main", `«${NO_BREAK}Litige ${mark}${NO_BREAK}»`],
       Réactivation: [name, "Suspendu à la main → Actif"],
     });
