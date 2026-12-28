@@ -51,7 +51,7 @@ Pages `/admin` ; clé d'accès ; deuxième administrateur.
 Second facteur par application d'authentification, avec codes de secours. *Proposition : oui* (ADR 010).
 
 ## Décisions
-- 2026-12-28 (développeur) : limites d'essais : **5 par quart d'heure et 50 par jour par compte, 10 par quart d'heure par adresse IP**. Chaque essai compte, juste ou faux, mise en place comprise. Seul l'administrateur connecté peut essayer : personne d'autre ne peut le bloquer.
+- 2026-12-28 (développeur) : limites d'essais : **5 par quart d'heure et 50 par jour par compte, 10 par quart d'heure par adresse IP**. Chaque essai compte, juste ou faux, mise en place comprise. Un essai refusé au quart d'heure n'use pas la limite du jour. Les limites valent pour toutes les sessions du compte ; déblocage par l'administrateur : `docs/deploiement.md`.
 - 2026-12-28 (développeur) : la mise en place refaite retire l'ancien second facteur **dès son début**, et non au premier code juste : la table n'admet qu'une ligne par personne. Commencée puis abandonnée, elle laisse l'administration fermée jusqu'à une nouvelle mise en place.
 - 2026-12-28 (développeur) : les fonctions du journal dont ce ticket a besoin sont créées ici (`packages/db/src/admin-access.ts`), le 059-f n'étant pas fait.
 
@@ -62,7 +62,7 @@ Second facteur par application d'authentification, avec codes de secours. *Propo
 - Il n'agit que sur les connexions par mot de passe : celles de Rendo ne changent pas, même pour l'administrateur.
 - Pour une personne déjà connectée, il ne limite pas les essais et ne retient pas les codes utilisés. Notre code fait les deux.
 - Il retire lui-même un code de secours utilisé, en une seule requête.
-- Au premier code juste, il remplace la session : l'accès est posé sur la nouvelle, lue par le cookie qu'il vient d'écrire.
+- Au premier code juste, il remplacerait la session d'un compte pas encore marqué `twoFactorEnabled`. Le compte est donc marqué dès le début de la mise en place : la session et son cookie sont gardés. L'état reste « en attente » tant que `TwoFactor.verified` est faux, et les connexions ne changent pas.
 
 ### Fichiers
 - `packages/db/src/admin-access.ts` : session et état du second facteur, remise à zéro, accès **et** ligne de journal dans la même transaction, code refusé au journal.
@@ -83,7 +83,7 @@ Résultats du 2026-12-28 : `pnpm check` vert (3 504 tests). E2e liés à la conn
 - Code faux, mal formé ou déjà utilisé : même réponse.
 - Au-delà d'une limite, une seule ligne au journal par fenêtre, pour ne pas le remplir.
 - Le début d'une mise en place est écrit au journal du serveur (sans donnée) ; celui de l'administration n'a de genre que pour la mise en place réussie.
-- **Non vérifié** : le remplacement du cookie dans un vrai navigateur, faute d'écran (059-k). Aucun essai sur appareil.
+- **Non vérifié** : le parcours dans un vrai navigateur, faute d'écran (059-k). Aucun essai sur appareil.
 
 ### Pour le 059-k
 - Chaque page et chaque action appelle une garde en premier ; un test du 059-k le vérifie en parcourant le dossier.
@@ -91,6 +91,15 @@ Résultats du 2026-12-28 : `pnpm check` vert (3 504 tests). E2e liés à la conn
 - Pas de `loading.tsx` sous `/admin` : la réponse partirait avant la garde, avec un statut 200. Vérifier en e2e que la réponse est celle d'une adresse inconnue.
 - `private, no-store` et `noindex` restent à poser sur les pages, mais sans rendre la page « introuvable » différente pour les autres.
 - La clé, le lien et les codes de secours ne viennent que de la réponse de l'action : ni adresse de page, ni cookie, ni journal.
+
+### Corrections après la première passe de revue + QA (2026-12-28)
+1. Limite du jour comptée seulement quand celles du quart d'heure acceptent.
+2. Session gardée au premier code juste (voir plus haut) ; le code qui cherchait la nouvelle session est retiré.
+3. Code de l'application réservé **avant** son contrôle : de deux envois simultanés, un seul aboutit, avec son accès et sa ligne au journal. Test répété 25 fois à chaque lancement.
+4. Accès ouvert seulement si le second facteur est toujours actif et toujours le même, relu sous verrou dans la transaction. Il est verrouillé **avant** la mise à jour de la session, et la remise à zéro suit le même ordre : pas d'interblocage, et aucun accès ne survit à une remise à zéro simultanée.
+5. Accès impossible à ouvrir pendant une mise en place : le second facteur est remis en attente. Limite : si la base ne répond plus du tout à cet instant, cette remise en attente échoue aussi.
+
+Résultats après corrections, `develop` fusionné : `pnpm check` vert (3 569 tests) ; e2e de connexion : 755 réussis, aucun échec. Suite e2e complète non lancée : CA9 reste ouvert, elle revient à la CI.
 
 ## Revue + QA (28/12/2026)
 

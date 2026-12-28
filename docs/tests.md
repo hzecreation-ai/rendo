@@ -2331,7 +2331,7 @@ Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter
 | 059G-01 | `ADMIN_EMAIL` absent, personne connecté, faux cookie, autre compte, adresse non prouvée | introuvable, même réponse ; rien d'écrit, aucun essai compté | `second-factor-flow.int.test.ts`, `admin-guard.test.ts` |
 | 059G-02 | code de 15 min et de 2 h, puis une milliseconde de plus | écriture et lecture permises, puis renvoi vers la vérification | `admin-account.test.ts`, `admin-guard.test.ts` |
 | 059G-03 | mise en place sans `ADMIN_SETUP_ALLOWED`, au début et à la confirmation | refusée, rien ne change | `second-factor-flow.int.test.ts` |
-| 059G-04 | premier code juste | session remplacée, accès sur la nouvelle seulement, une ligne au journal | idem |
+| 059G-04 | premier code juste | même session gardée, accès sur elle seulement, une ligne au journal | idem |
 | 059G-05 | mise en place commencée, pas confirmée | aucun code n'ouvre l'accès | idem |
 | 059G-06 | mise en place refaite | ancienne clé et anciens codes de secours refusés, accès ouverts fermés | idem |
 | 059G-07 | code déjà utilisé : autre session, fenêtre suivante, deux envois simultanés | un seul passe | idem, `rate-limit-counter.int.test.ts` |
@@ -2343,9 +2343,13 @@ Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter
 | 059G-13 | administrateur avec second facteur : e-mail, WhatsApp, Google ; aussi professionnel | connexion sans étape de plus, sans accès à l'administration ; son espace s'ouvre | idem |
 | 059G-14 | gardes entières sur la vraie base : réglage, session, adresse prouvée, 15 min et 2 h | introuvable, renvoi ou accès, comme décidé | `admin-guard.int.test.ts` |
 | 059G-15 | limite par adresse IP et limite du jour, puis fenêtre suivante | refus, puis code juste accepté | `second-factor-flow.int.test.ts` |
-| 059G-16 | premier code envoyé deux fois en même temps | un accès au plus ; second facteur utilisable ensuite | idem |
+| 059G-16 | premier code envoyé deux fois en même temps, 25 fois de suite | exactement une réussite, avec son accès et sa ligne au journal ; second facteur utilisable ensuite | idem |
+| 059G-17 | 60 envois dans le même quart d'heure | code juste accepté au quart d'heure suivant | idem |
+| 059G-18 | accès impossible à ouvrir pendant la mise en place (session disparue, journal en panne) | second facteur remis en attente, rien au journal ; la confirmation suivante passe | idem |
+| 059G-19 | mise en place refaite pendant le contrôle d'un code | ce code n'ouvre aucun accès | idem |
+| 059G-20 | mise en place commencée : connexion par e-mail et par WhatsApp | sans étape de plus, second facteur toujours en attente | idem |
 
-Contre-épreuves (28/12/2026), toutes annulées : usage unique, limites, adresses désactivées, choix de la nouvelle session et refus d'une mise en place non confirmée, retirés un par un ; des tests échouent à chaque fois.
+Contre-épreuves (28/12/2026), toutes annulées : usage unique, limites, adresses désactivées, choix de la nouvelle session et refus d'une mise en place non confirmée, retirés un par un ; des tests échouent à chaque fois. Même essai après les corrections : limite du jour, marquage du compte, remise en attente, relecture du second facteur et réservation du code avant contrôle.
 
 Non couvert : parcours dans un navigateur (écran au 059-k).
 
