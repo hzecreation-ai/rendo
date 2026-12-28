@@ -243,6 +243,7 @@ test(
   "formule du jour et changement à venir, dans chaque cas ; numéro prouvé sans mention (CA10)",
   { tag: "@pro-codes-paused" },
   async ({ page, context, baseURL }) => {
+    test.slow(); // Neuf comptes et deux passages d'axe.
     await signInAsAdmin(context, baseURL, listServer());
     const situation = page.locator("main").getByText(/^(Formule|Visio comprise)/);
     const effect = { status: ["TRIAL", "ACTIVE"] } satisfies TestEffect;
@@ -322,6 +323,17 @@ test(
       expect(await situation.allInnerTexts(), label).toEqual(expected === null ? [] : [expected]);
       await expect(page.getByText("Numéro WhatsApp", { exact: true })).toBeVisible();
       await expect(page.getByText("Pas encore vérifié"), label).toHaveCount(0);
+      if (label === "essai déjà payé sans visio" || label === "activation annulée") {
+        // La phrase la plus longue, puis l'effet et le motif d'une activation, sur le plus petit écran.
+        const size = page.viewportSize()!;
+        await page.setViewportSize({ width: 320, height: 740 });
+        expect(await layoutProblems(page), `${label}, 320 px`).toEqual([]);
+        expect(await wideFontProblems(page), `${label}, police large`).toEqual([]);
+        await enlargeText(page);
+        expect(await layoutProblems(page), `${label}, 320 px, police à 200 %`).toEqual([]);
+        expect(await blockingAxeViolations(page), label).toEqual([]);
+        await page.setViewportSize(size);
+      }
       if (label === "activation annulée") {
         expect(linesOf(await historyRows(page).first().innerText())).toEqual([
           `Noté le ${formatDay(-2)}`,
@@ -684,6 +696,7 @@ test(
       createdDaysAgo: 33,
     });
     addUnsentNotice(email, { kind: "REMINDER_7", status: "FAILED", daysAgo: 10 });
+    addUnsentNotice(email, { kind: "REMINDER_1", status: "PLANNED", daysAgo: 4 });
     addUsage(email, [{ kind: "VIDEO_PARTICIPANT_MINUTES", quantity: 1_234_567, daysAgo: 0 }]);
     const effect = { due: [-3, 28], status: ["GRACE", "ACTIVE"] } satisfies Parameters<
       typeof addEntries
