@@ -30,6 +30,13 @@
   "newAppointmentsAnnounce": "{n, plural, two {موعدان جديدان.} few {{n} مواعيد جديدة.} many {{n} موعدًا جديدًا.} other {{n} موعد جديد.}}",
   "newAppointmentBanner": "موعد جديد: {client}، {day} على الساعة {time}.",
   "newAppointmentsBanner": "{n, plural, two {موعدان جديدان.} few {{n} مواعيد جديدة.} many {{n} موعدًا جديدًا.} other {{n} موعد جديد.}} أقربها: {day} على الساعة {time}.",
+  "subscriptionBanner": {
+    "trial": "تستمر تجربتكم المجانية إلى غاية {date}.",
+    "active": "اشتراككم صالح إلى غاية {date}.",
+    "grace": "في انتظار الأداء: يمكن لزبائنكم الحجز إلى غاية {graceEnd}.",
+    "suspended": "لم يعد بإمكان زبائنكم حجز مواعيد جديدة.",
+    "link": "عرض اشتراككم"
+  },
   "empty": "لا توجد مواعيد حاليًا.",
   "noSlots": {
     "title": "لم تحدّدوا أوقاتكم بعد.",

@@ -1,0 +1,48 @@
+{
+  "pageTitle": "Votre abonnement · Rendo",
+  "title": "Votre abonnement",
+  "status": {
+    "trial": "Essai gratuit",
+    "active": "Actif",
+    "grace": "Paiement attendu",
+    "suspended": "Réservations arrêtées"
+  },
+  "trial": {
+    "until": "Votre essai gratuit dure jusqu'au {date}.",
+    "next": "Pour continuer ensuite, il faudra régler votre abonnement."
+  },
+  "active": {
+    "until": "Votre abonnement est valable jusqu'au {date}.",
+    "next": "Il ne se renouvelle pas tout seul."
+  },
+  "grace": {
+    "trialEnded": "Votre essai gratuit a pris fin le {date}.",
+    "ended": "Votre abonnement a pris fin le {date}.",
+    "next": "Vos clients peuvent encore réserver jusqu'au {graceEnd}. Sans paiement d'ici là, les nouvelles réservations s'arrêteront."
+  },
+  "suspended": {
+    "text": "Vos clients ne peuvent plus prendre de nouveau rendez-vous.",
+    "kept": "Vos rendez-vous déjà pris et leurs rappels sont maintenus. Vous gardez votre agenda et vos clients.",
+    "reopen": "Les réservations reprendront dès que nous aurons noté votre paiement.",
+    "manual": "Pour en parler avec nous, écrivez à {contact}."
+  },
+  "plan": {
+    "trial": "La visio est comprise pendant l'essai.",
+    "video": "Formule\u00A0: avec visio.",
+    "basic": "Formule\u00A0: sans visio. Vos clients réservent seulement sur place.",
+    "videoThenBasic": "Formule\u00A0: avec visio jusqu'au {videoEnd}, puis sans visio.",
+    "basicThenVideo": "Formule\u00A0: sans visio jusqu'au {basicEnd}, puis avec visio.",
+    "addVideo": "Pour ajouter la visio, écrivez-nous à {contact}."
+  },
+  "howToPay": {
+    "title": "Comment payer",
+    "text": "L'abonnement se règle par virement ou en espèces, en dehors de l'appli.",
+    "plans": "Il existe deux formules\u00A0: sans visio et avec visio. Dites-nous votre choix en payant.",
+    "before": "Vous recevrez les consignes par e-mail, à {email}, 7 jours avant cette date.",
+    "sent": "Les consignes sont dans l'e-mail envoyé à {email}.",
+    "contact": "Une question\u202F? Écrivez-nous à {contact}."
+  },
+  "error": {
+    "loadFailed": "Votre abonnement n'a pas pu s'afficher. Réessayez dans un instant."
+  }
+}
