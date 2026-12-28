@@ -1,6 +1,6 @@
 # Ticket 059-l — Administration : fiche d'un professionnel, historique et journal
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-k ; maquettes validées
