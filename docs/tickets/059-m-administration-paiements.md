@@ -1,6 +1,6 @@
 # Ticket 059-m — Administration : noter un paiement, annuler une ligne
 
-- **Statut** : revue + QA verte, les deux points de la recette PO revérifiés ; captures (CA12) à valider par le porteur
+- **Statut** : revue + QA verte, recette PO acceptée, captures validées ; CI à passer
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-d, 059-l ; maquettes validées
@@ -111,3 +111,17 @@ Accepté : `admin.cancelEntry.emailMayFollow` en encadré d'information ; retour
 **Résultats** : `pnpm check` vert (4 083 tests) ; e2e `administration` en entier : 168 réussis, 5 sautés (tests prévus pour un seul projet ou pour le téléphone), aucun échec ni relance ; nouveau test direct : 4 sur 4.
 
 **Non vérifié** : appareil réel, lecteur d'écran, vrai envoi d'e-mail, vraie application d'authentification, écrans sans JavaScript.
+
+## Recette PO, verdict final (28/12/2026) : accepté
+Sur les captures refaites et le code. Les deux corrections sont conformes ; « Sans visio » payé pendant l'essai est vu à l'écran, formule en deux temps et sans avertissement.
+
+Limites connues, acceptées par le PO pour la première version :
+- Défaut mineur 1 (écart à US-P4, CA7) : si le site ou la base tombe entre l'enregistrement du paiement et la réservation de l'e-mail, l'e-mail « paiement reçu » ne part pas et la fiche ne le montre pas. Le paiement et l'échéance restent justes. Ne pas noter le paiement une seconde fois : prévenir le professionnel directement.
+- Défaut mineur 2 : avec plusieurs périodes payées d'avance de formules différentes, l'aperçu et l'e-mail ne disent que le prochain changement. Les périodes enregistrées sont justes et l'historique les montre toutes. À revoir si le cas se présente.
+- Défaut mineur 3 : à 320 px et police à 200 %, le « : » de l'aperçu peut passer seul à la ligne. Rien n'est coupé.
+
+## Validation du porteur
+2026-12-28 : captures validées (« Valider 059-m »), avec le bouton sous l'aperçu au téléphone, au lieu de la barre fixée de la maquette.
+
+## Complément de la QA
+Contre-épreuve « code récent » du paiement, jouée dans le navigateur (Chromium téléphone) : contrôle retiré, 2 tests en échec (059M-15 et les actions appelées directement), 12 réussis ; code remis.
