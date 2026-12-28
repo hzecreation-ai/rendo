@@ -2605,6 +2605,9 @@ Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/d
 | 059J-12 | trois thèmes, fr et ar, 320 px, 200 %, adresse e-mail très longue, clavier, axe | rien de coupé ni superposé, point du bon côté | `votre-abonnement.spec.ts` |
 | 059J-13 | adresse de contact absente, ou très longue | seules les phrases qui la citent disparaissent ; adresse entière, en texte, de gauche à droite | `subscription-cards.test.tsx` |
 | 059J-14 | avec visio ; sans visio puis avec ; grâce après un mois payé, avec et sans visio ; consignes parties en grâce et suspendu | phrases et dates exactes ; captures avec `CAPTURES_DIR` | `votre-abonnement.spec.ts` |
+| 059J-15 | « Votre lien » sans plage : impayé, suspendu à la main, essai, grâce, sans visio, avec visio | un seul avertissement : arrêt d'abord, sinon « Vous n'avez pas encore indiqué vos créneaux » et son lien | idem |
+| 059J-16 | agenda vide en Jour, Semaine et Mois : essai, échéance proche, grâce, les deux suspensions, visio seule sans visio dans la formule, sans plage | invitation et bouton plein, sauf si aucun client ne peut réserver : phrase seule, bouton secondaire ; carte sans créneaux inchangée | idem |
+| 059J-17 | agenda vide sur téléphone, avec un bandeau | un seul espace sous le bandeau | idem |
 
 Non couvert : bandeau d'un agenda resté ouvert au passage de minuit (il change au prochain chargement) ; lecteur d'écran et appareil réel.
 

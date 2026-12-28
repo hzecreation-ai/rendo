@@ -152,3 +152,25 @@ Seize mutations, toutes rouges, toutes annulées.
 
 ### Non vérifié
 Appareil réel, appli Android, lecteur d'écran ; bandeau d'un agenda resté ouvert à minuit ; arabe non relu par une personne de langue maternelle.
+
+## Recette PO (28/12/2026) : acceptée
+Sur dossier : captures en français et en arabe, téléphone et ordinateur, textes lus dans le code. Textes identiques aux avis du PO ; maquette respectée.
+- Correction demandée : agenda vide et page de réservation fermée : plus d'invitation à envoyer le lien, bouton en secondaire.
+- Confirmé : « Votre lien » garde sa phrase et le partage sous l'avertissement (décision 58.9) ; la ligne des Réglages montre `proSubscription.status.*` ; dès l'échéance − 7, sans e-mail parti, « Comment payer » ne montre que le contact (S-046) ; titre répété sur téléphone.
+- QA, défaut mineur 2 : « Votre lien » ne montre qu'un avertissement, le premier qui s'applique :
+  1. réservations fermées par l'état (impayé ou suspendu à la main), avec ou sans plage : `proLink.bookingsClosed` seul ;
+  2. réservations ouvertes, aucune plage, quelle que soit la formule : `proLink.noSlots` et son lien `proLink.addSlots`, seuls ;
+  3. réservations ouvertes, formule sans visio, uniquement des plages en visio : `proLink.bookingsClosed` seul ;
+  4. sinon, aucun.
+
+## Validation du porteur
+2026-12-28 : captures validées (« Votre abonnement », bandeau de l'agenda, « Votre lien », page en arabe). Reste à montrer : agenda vide, réservations arrêtées.
+
+## Corrections faites (28/12/2026)
+- Agenda vide et réservations fermées (`isBookingPageClosed`) : la phrase « Aucun rendez-vous pour le moment. » reste, l'invitation disparaît, le bouton devient secondaire. Rien ne change avant l'échéance, en grâce, ni pour la carte sans créneaux.
+- « Votre lien » : la règle ci-dessus, dans `lien/page.tsx`. `isBookingPageClosed` n'a pas changé.
+- Agenda vide sur téléphone : un seul espace sous le bandeau. Sans bandeau, la grille est la même.
+- `reglages/page.tsx` : commentaire remis à la largeur.
+- Date coupée en fin de ligne : laissée telle quelle, hors ticket.
+- Tests : 059J-15 à 059J-17.
+- Résultat, site reconstruit : `votre-abonnement`, `votre-lien`, `reservations-fermees`, `agenda-*` : 408 réussis, 83 sautés, 0 échec. `pnpm check` vert, 4 055 tests, au second passage : au premier, un test sans lien (`client-account.int.test.ts`) avait tiré au hasard un numéro déjà pris ; seul, il passe trois fois sur trois.
