@@ -63,6 +63,9 @@ export const PRO_SETTINGS_AFTER_ACCOUNT_PATH = `${PRO_SETTINGS_PATH}?${SAVED_PAR
 /** Écran P10 « Thème » (ticket 032-z), ouvert par sa ligne des Réglages. */
 export const PRO_THEME_PATH = `${PRO_SETTINGS_PATH}/theme`;
 
+/** Écran P12 « Votre abonnement » (ticket 059-j), ouvert par sa ligne des Réglages et par le bandeau de l'agenda. */
+export const PRO_SUBSCRIPTION_PATH = `${PRO_SETTINGS_PATH}/abonnement`;
+
 /** Écran « Notifications » (ticket 024), ouvert par sa ligne des Réglages. */
 export const PRO_NOTIFICATIONS_PATH = `${PRO_SETTINGS_PATH}/notifications`;
 

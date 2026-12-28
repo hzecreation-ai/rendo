@@ -11,6 +11,7 @@ import {
   type FreeSlot,
   type FreeSlotsInput,
   isBookingOpen,
+  isBookingPageClosed,
   isVideoBookingOpen,
 } from "@rdv/domain";
 
@@ -67,7 +68,7 @@ async function loadSlotsInput(
       appointments: appointments.map(({ startsAt, endsAt, status }) => ({ startsAt, endsAt, status })),
       now,
     },
-    isBookingClosed: !isOpen || (!isVideoOpen && openAvailabilities.length === 0),
+    isBookingClosed: subscription === null || isBookingPageClosed(subscription, availabilities),
   };
 }
 

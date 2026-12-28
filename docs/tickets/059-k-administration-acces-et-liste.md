@@ -1,6 +1,6 @@
 # Ticket 059-k — Administration : code de vérification et liste des professionnels
 
-- **Statut** : terminé, PR #162 ; CA13 : revue + QA verte, recette PO acceptée, captures validées, CI à passer
+- **Statut** : terminé, PR #162 et PR #168 (CA13)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-f, 059-g ; maquettes validées

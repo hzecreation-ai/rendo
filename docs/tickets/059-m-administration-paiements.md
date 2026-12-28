@@ -1,6 +1,6 @@
 # Ticket 059-m — Administration : noter un paiement, annuler une ligne
 
-- **Statut** : revue + QA verte, recette PO acceptée, captures validées ; CI à passer
+- **Statut** : terminé, PR #169
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-d, 059-l ; maquettes validées
@@ -23,7 +23,7 @@ Le porteur note un paiement ou corrige une erreur, en voyant l'effet **avant** d
 - [x] CA9 : la situation a changé depuis l'affichage : rien n'est enregistré, l'écran montre la nouvelle situation.
 - [x] CA10 : code de plus de 15 minutes : nouvelle vérification, puis retour au formulaire.
 - [x] CA11 : actions absentes avant l'ouverture et pour un compte en suppression, et refusées par le serveur.
-- [ ] CA12 : suite complète verte ; captures validées par le porteur.
+- [x] CA12 : suite complète verte ; captures validées par le porteur.
 
 - [x] CA13 (décision 59 ; textes : avis du PO sur les deux formules, parties 2.3 et 6) : choix de la formule en premier, « Sans visio » ou « Avec visio », obligatoire et **sans présélection**. Le montant se préremplit une fois formule et durée choisies ; la règle de CA2 vaut pour les deux.
 - [x] CA14 : l'aperçu montre la formule après l'action et son prochain changement ; `admin.payment.videoCloses` si la visio ferme dès l'enregistrement. L'e-mail « paiement reçu » reçoit la phrase de formule qui correspond, choisie après l'enregistrement.
