@@ -1,6 +1,6 @@
 # Ticket 059-f — `forAdmin` : lire et noter, sans aucune donnée de client
 
-- **Statut** : terminé, PR #155 (CA6 se termine avec le 059-g)
+- **Statut** : terminé, PR #155
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-a, 059-b, 059-q
@@ -17,7 +17,7 @@ Une seule porte d'entrée en base sert toute l'administration. Aucun écran ne l
 - [x] CA3 : `recordPayment`, `grantExtension`, `voidLastEntry`, `suspend`, `reactivate` : sous le verrou des réservations, état relu, contrôles du 059-a, écriture de la ligne **et** du journal dans la même transaction. Chacune rend l'état avant et après.
 - [x] CA4 : refus nommés : compte introuvable, en suppression, abonnement pas ouvert (paiement, prolongation), suspendu à la main (prolongation), déjà suspendu ou déjà réactivé, ligne qui n'est plus la dernière, saisie invalide. Un refus n'écrit rien.
 - [x] CA5 : même `submissionKey` envoyée deux fois, même en même temps : une ligne, une entrée au journal, même réponse.
-- [ ] CA6 : `listActions` (journal, les plus récentes d'abord, par pages) et `appendAccessAction` pour le 059-g. Aucune fonction ne modifie ni n'efface une entrée.
+- [x] CA6 : `listActions` (journal, les plus récentes d'abord, par pages) et `appendAccessAction` pour le 059-g. Aucune fonction ne modifie ni n'efface une entrée.
 - [x] CA7 : avec des clients et des rendez-vous témoins, aucun nom, numéro ni identifiant de client, de rendez-vous ou de message ne sort. Les requêtes émises ne citent jamais `Client`, `Appointment`, `Reminder` ni `AccessLink`, et `UsageEvent.refId` n'est jamais lu.
 - [x] CA8 : `pnpm check` vert.
 
@@ -54,7 +54,7 @@ Aucune.
 ## Décisions
 
 ## Réalisation
-Faite le 2026-12-28. **CA6 reste à cocher** : le journal se lit, l'écriture des accès vient du 059-g (voir plus bas).
+Faite le 2026-12-28. CA6 terminé le même jour, après la fusion du 059-g.
 
 **Fichiers**
 - `packages/db/src/admin-scope.ts` : `forAdmin(db)`, avec `listProfessionals`, `findProfessional`, `listActions`, `recordPayment`, `grantExtension`, `activateVideo`, `voidLastEntry`, `suspend`, `reactivate`.
@@ -78,9 +78,9 @@ Faite le 2026-12-28. **CA6 reste à cocher** : le journal se lit, l'écriture de
 
 **Contre-épreuves** : onze mutations, toutes vues par un test, puis annulées (verrou retiré, identifiant en majuscules, double envoi ignoré, lecture de `Client`, contrôle de la date retiré…).
 
-**Reste à faire après la fusion du 059-g (CA6)**
-- `appendAccessAction` n'est pas créée ici : `grantAdminAccess` et `recordAdminCodeRefused` (`admin-access.ts`) écrivent déjà ces lignes. `listActions` les rend ; c'est testé avec des lignes de même forme, pas avec ces fonctions.
-- Ajouter un test qui passe par elles, puis cocher CA6. Conflit simple à prévoir dans `index.ts` et `index.test.ts`.
+**Corrigé avant la fusion (2026-12-28)** : un compte effacé pendant la lecture faisait planter la liste et la fiche, ou les montrait sans registre ; elles lisent maintenant une seule vue de la base (transaction en lecture répétable). Le journal n'était pas touché.
+
+**CA6, après la fusion du 059-g** : pas de fonction `appendAccessAction`. `grantAdminAccess` et `recordAdminCodeRefused` (`admin-access.ts`) écrivent les accès au journal ; un test passe par elles et relit les lignes par `listActions`.
 
 **Règles en attente du porteur, isolées**
 - Visio selon le jour où le client réserve : rien ici n'en dépend.

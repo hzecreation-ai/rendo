@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { type AdminActionContext, type NewPayment, forAdmin } from "./admin-scope";
+import { grantAdminAccess, recordAdminCodeRefused } from "./admin-access";
+import { type AdminActionContext, type AdminJournalAction, type NewPayment, forAdmin } from "./admin-scope";
 import { createDbClient } from "./client";
 import { AdminActionRefusedError, BookingClosedError } from "./errors";
 import { PrismaClient } from "./generated/prisma/client";
@@ -748,6 +749,48 @@ describe("listActions (CA6)", () => {
     ]);
   });
 
+  it("accès écrits par le 059-g : relus dans le journal, sans professionnel ni motif", async () => {
+    const { id: userId } = await db.user.create({
+      data: { name: "Administrateur", email: `admin-${randomUUID()}@example.com`, twoFactorEnabled: true },
+    });
+    const { id: secondFactorId } = await db.twoFactor.create({
+      data: { userId, secret: "clé de test", backupCodes: "codes de test" },
+    });
+    const { id: sessionId } = await db.session.create({
+      data: { userId, token: randomUUID(), expiresAt: at("2099-01-01") },
+    });
+    const grant = { sessionId, userId, secondFactorId, verifiedAt: new Date() };
+    expect(await grantAdminAccess(db, { ...grant, kind: "SECOND_FACTOR_SET_UP" })).toBe("GRANTED");
+    await recordAdminCodeRefused(db, userId);
+    expect(await grantAdminAccess(db, { ...grant, kind: "ACCESS_GRANTED" })).toBe("GRANTED");
+
+    const written = await db.adminAction.findMany({ where: { actorUserId: userId }, select: { id: true } });
+    const ids = new Set(written.map(({ id }) => id));
+    // Écrites à l'heure réelle, donc derrière les actions des autres tests, datées plus tard : on suit les pages.
+    const foundById = new Map<string, AdminJournalAction>();
+    for (let page = 1, hasOlder = true; hasOlder; page += 1) {
+      const journal = await admin.listActions(page);
+      for (const action of journal.actions) if (ids.has(action.id)) foundById.set(action.id, action);
+      hasOlder = journal.hasOlder;
+    }
+    const found = [...foundById.values()];
+    expect(found.map(({ kind }) => kind).sort()).toEqual([
+      "ACCESS_GRANTED",
+      "CODE_REFUSED",
+      "SECOND_FACTOR_SET_UP",
+    ]);
+    for (const action of found) {
+      expect(action).toMatchObject({
+        professional: null,
+        isAccountErased: false,
+        entry: null,
+        reason: null,
+        statusBefore: null,
+        dueBefore: null,
+      });
+    }
+  });
+
   it("par pages, sans trou ni doublon ; page illisible : la première", async () => {
     await db.adminAction.createMany({
       data: Array.from({ length: 101 }, () => ({
@@ -768,6 +811,82 @@ describe("listActions (CA6)", () => {
     );
     for (const page of [0, -1, 1.5, Number.NaN, 1e300]) expect(await admin.listActions(page)).toEqual(first);
     expect(await admin.listActions(1_000_000)).toEqual({ page: 1_000_000, actions: [], hasOlder: false });
+  });
+});
+
+describe("compte effacé pendant une lecture", () => {
+  /** Appelé avant chaque requête : permet d'effacer un compte entre deux lectures de la même fonction. */
+  let beforeQuery: (sql: string) => Promise<void> = async () => {};
+  const adapter = new PrismaPg({
+    connectionString: inject("migratedDatabaseUrl"),
+    options: "-c TimeZone=UTC",
+  });
+  type Connection = Awaited<ReturnType<typeof adapter.connect>>;
+  const intercept = (target: Pick<Connection, "queryRaw">) => {
+    const queryRaw = target.queryRaw.bind(target);
+    target.queryRaw = async (query) => {
+      await beforeQuery(query.sql);
+      return queryRaw(query);
+    };
+  };
+  const connect = adapter.connect.bind(adapter);
+  adapter.connect = async () => {
+    const connection = await connect();
+    intercept(connection);
+    const startTransaction = connection.startTransaction.bind(connection);
+    connection.startTransaction = async (...args) => {
+      const transaction = await startTransaction(...args);
+      intercept(transaction);
+      return transaction;
+    };
+    return connection;
+  };
+  const interceptedDb = new PrismaClient({ adapter });
+  afterAll(() => interceptedDb.$disconnect());
+
+  /** Compte payé, effacé juste avant la première lecture de `table`. */
+  async function createProErasedBeforeReading(table: string) {
+    const id = await createPro();
+    await admin.recordPayment(on("2027-01-20"), id, payment());
+    const { userId } = await db.professional.findUniqueOrThrow({ where: { id } });
+    let isErased = false;
+    beforeQuery = async (sql) => {
+      if (isErased || !sql.includes(`FROM "public"."${table}"`)) return;
+      isErased = true;
+      await db.user.delete({ where: { id: userId } });
+    };
+    return { id, wasErased: () => isErased };
+  }
+
+  // Une seule vue de la base : le compte tel qu'il était au début, jamais à moitié effacé.
+  it.each(["User", "SubscriptionEntry"])("liste et fiche, effacé avant de lire %s", async (table) => {
+    const scope = forAdmin(interceptedDb);
+    const now = on("2027-01-25");
+    const expected = { status: { state: "ACTIVE", dueOn: day("2027-03-04") }, shownPlan: "WITH_VIDEO" };
+
+    const listed = await createProErasedBeforeReading(table);
+    const rows = await scope.listProfessionals(now);
+    expect(listed.wasErased()).toBe(true);
+    expect(rows.find(({ id }) => id === listed.id)).toMatchObject(expected);
+    expect((await scope.listProfessionals(now)).some(({ id }) => id === listed.id)).toBe(false);
+
+    const opened = await createProErasedBeforeReading(table);
+    expect(await scope.findProfessional(opened.id, now)).toMatchObject(expected);
+    expect(opened.wasErased()).toBe(true);
+    expect(await scope.findProfessional(opened.id, now)).toBeNull();
+  });
+
+  it("journal : l'action reste, avec « compte effacé »", async () => {
+    const { id, wasErased } = await createProErasedBeforeReading("Professional");
+    const action = await db.adminAction.findFirstOrThrow({ where: { professionalId: id } });
+    // Loin dans le futur : première page du journal.
+    await db.adminAction.update({ where: { id: action.id }, data: { occurredAt: at("2099-01-01") } });
+    const { actions } = await forAdmin(interceptedDb).listActions();
+    expect(wasErased()).toBe(true);
+    expect(actions.find((line) => line.id === action.id)).toMatchObject({
+      professional: null,
+      isAccountErased: true,
+    });
   });
 });
 

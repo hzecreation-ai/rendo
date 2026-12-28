@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ADMIN_CODE_RATE_LIMITS,
   BOOKING_RATE_LIMITS,
   WA_AUTH_DAILY_CAP_DEFAULT,
   WA_AUTH_FOREIGN_DAILY_CAP_RULE,
@@ -54,6 +55,14 @@ describe("limitation de débit", () => {
       sendCodePerEmailDay: { name: "pro-login-send-email-day", limit: 10, windowMs: 86_400_000 },
       sendCodePerIp: { name: "pro-login-send-ip", limit: 20, windowMs: 900_000 },
       verifyCodePerIp: { name: "pro-login-verify-ip", limit: 60, windowMs: 900_000 },
+    });
+  });
+
+  it("règles du second facteur de l'administration (ticket 059-g) : valeurs notées dans le ticket", () => {
+    expect(ADMIN_CODE_RATE_LIMITS).toEqual({
+      perAccount: { name: "admin-code-account", limit: 5, windowMs: 900_000 },
+      perAccountDay: { name: "admin-code-account-day", limit: 50, windowMs: 86_400_000 },
+      perIp: { name: "admin-code-ip", limit: 10, windowMs: 900_000 },
     });
   });
 
