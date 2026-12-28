@@ -99,9 +99,15 @@ export {
 export {
   INTERRUPTED_NOTICE_AFTER_MIN,
   MAX_SUBSCRIPTION_NOTICE_ATTEMPTS,
+  // Ticket 059-h : lectures de la tâche planifiée.
+  countSubscriptionNoticesSince,
+  findSubscriptionNoticeRecipientForJob,
+  listSubscriptionFactsForJob,
+  listSubscriptionNoticesForJob,
   markSubscriptionNotice,
   reserveSubscriptionNotice,
   type SubscriptionNoticeKey,
+  type SubscriptionNoticeRecipient,
   type SubscriptionNoticeRefusal,
   type SubscriptionNoticeReservation,
 } from "./subscription-notices";

@@ -2393,6 +2393,7 @@ Commandes : `pnpm --filter @rdv/db test closed` ; `pnpm --filter @rdv/web test b
 | 059E-09 | fermeture juste après la vérification du créneau | « plus disponible », ni rendez-vous, ni rappel, ni notification | `booking-services.int.test.ts` |
 | 059E-10 | double envoi après la suspension | sa confirmation | `booking-services.int.test.ts`, `booking-flow.test.ts` |
 | 059E-11 | action serveur appelée directement : réglages absents, un illisible, ouverts et impayé, suspendu à la main | acceptée, acceptée, refusée, refusée avec la même adresse de retour | `reserver/actions.int.test.ts` |
+| BUG-053 | second envoi du même formulaire, premier enregistré avant la vérification du créneau | même confirmation, un seul rendez-vous, une seule notification ; avec un autre numéro : « créneau pris » | `booking-services.int.test.ts` (ordre imposé, 25 tours), `booking-flow.test.ts` |
 
 **Règle pour les nouveaux tests** : `withoutSubscriptionTables` renomme des tables ; seulement dans une base jetable, sans autre test en même temps.
 
@@ -2423,6 +2424,31 @@ Commande : `pnpm --filter @rdv/db test admin-scope` (base locale nécessaire).
 Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-f.
 
 Non couvert : longueur des textes libres (059-m) ; durée de la liste (BUG-054).
+Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i).
+
+### 7.94 E-mails d'abonnement liés aux dates (ticket 059-h) — besoins US-P4, 10.8 ; ADR 010, parties 6 et 7
+Commandes : `pnpm --filter @rdv/jobs test send-subscription scheduled-pass` ; `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/db test subscription` (base locale nécessaire).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059H-01 | échéance le 4 février 2027 | 28 janvier, 3, 5 et 12 février, à 9 h | `subscription-notice.test.ts`, « de l'inscription à la suspension… » |
+| 059H-02 | neuf comptes suivis deux mois : payé, prolongé, suspendu, supprimé… | exactement les jours du besoin | `send-subscription-notices.int.test.ts`, « neuf comptes suivis… » |
+| 059H-03 | jour d'ouverture | « Abonnement ouvert » aux anciens comptes en essai, une fois | « jour de l'ouverture… » |
+| 059H-04 | avant 9 h, ou abonnement pas ouvert | rien, base non lue | « rien, et aucune lecture de la base… » |
+| 059H-05 | tâche arrêtée 10 jours | un seul e-mail, celui du jour | « tâche arrêtée 10 jours » |
+| 059H-06 | deux passages simultanés | un seul e-mail par compte | « deux passages en même temps » |
+| 059H-07 | paiement, suspension ou suppression pendant le passage | e-mail annulé | « … entre la liste et l'envoi » |
+| 059H-08 | service en panne une heure, puis toute la journée | un essai perdu ; troisième essai le lendemain | « pannes et limites » |
+| 059H-09 | quota épuisé, plafond atteint | reprise le lendemain, le plus pressé d'abord | « pannes et limites » |
+| 059H-10 | e-mails en panne, rappel WhatsApp dû | rappel envoyé, passage en erreur | « un vrai rappel dû part… », `scheduled-pass.test.ts` |
+| 059H-11 | production sans envoi réel, réglage illisible | échec visible, réglage nommé, rien de noté | « réglages et journal » |
+| 059H-12 | journal | ni nom, ni adresse entière, ni prix, ni consigne | « ni nom, ni adresse entière… » |
+
+**Règle pour les nouveaux tests** : écrire les jours attendus à la main d'après US-P4, jamais avec le calcul du code. Passer `environment` et `sender` : aucun test ne lit les réglages du poste ni n'envoie d'e-mail.
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-h.
+
+Non couvert : vrai envoi, débit et quota réels de Resend (059-z) ; plus de 50 comptes à la même échéance (mesuré dans la fiche, sans test permanent).
 
 ### 7.95 Calculateurs gardés par fuseau (BUG-054) — ADR 006
 Commande : `pnpm --filter @rdv/domain test time-zone`.

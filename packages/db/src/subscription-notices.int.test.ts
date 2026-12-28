@@ -1,14 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { createDbClient } from "./client";
+import { type DbClient, createDbClient } from "./client";
 import {
   INTERRUPTED_NOTICE_AFTER_MIN,
   INTERRUPTED_NOTICE_RETRY_WITHIN_MIN,
   type SubscriptionNoticeKey,
+  countSubscriptionNoticesSince,
+  findSubscriptionNoticeRecipientForJob,
+  listSubscriptionFactsForJob,
+  listSubscriptionNoticesForJob,
   markSubscriptionNotice,
   reserveSubscriptionNotice,
 } from "./subscription-notices";
-import { createTestProfessional } from "./testing";
+import { createTestProfessional, suspendTestProfessional, testPaymentData } from "./testing";
 
 // Ticket 059-d, CA5 : réservation d'un e-mail d'abonnement, une seule fois, dans une vraie base (jetable, migrée).
 const db = createDbClient(inject("migratedDatabaseUrl"));
@@ -184,5 +188,83 @@ describe("résultat", () => {
     expect(await read(slow.noticeId)).toMatchObject({ status: "PLANNED", attempts: 2 });
     await markSubscriptionNotice(db, slow, "SENT", after(22));
     expect(await read(slow.noticeId)).toMatchObject({ status: "SENT", sentAt: after(22) });
+  });
+});
+
+describe("lectures de la tâche planifiée (ticket 059-h)", () => {
+  it("comptes à examiner : ni en suppression, ni suspendus à la main ; une suspension levée ne compte plus", async () => {
+    const [open, deleting, suspended, reactivated] = await Promise.all(
+      Array.from({ length: 4 }, () => createTestProfessional(db)),
+    );
+    await db.subscriptionEntry.create({ data: testPaymentData(open!.id) });
+    await db.professional.update({ where: { id: deleting!.id }, data: { deletionRequestedAt: NOW } });
+    await suspendTestProfessional(db, suspended!.id);
+    await db.subscriptionSuspension.create({
+      data: { professionalId: reactivated!.id, suspendedAt: NOW, liftedAt: after(1), reason: "Motif" },
+    });
+    const { accounts, unreadableCount } = await listSubscriptionFactsForJob(db);
+    const byId = new Map(accounts.map((account) => [account.professionalId, account.facts]));
+    expect(byId.get(open!.id)).toMatchObject({ createdAt: open!.createdAt, entries: [{ kind: "PAYMENT" }] });
+    expect(byId.get(reactivated!.id)?.openSuspension).toBeNull();
+    expect(byId.has(deleting!.id)).toBe(false);
+    expect(byId.has(suspended!.id)).toBe(false);
+    expect(unreadableCount).toBe(0);
+  });
+
+  it("registre incohérent : son compte est écarté et compté, pas les autres", async () => {
+    const row = (id: string, subscriptionEntries: object[]) => ({
+      id,
+      createdAt: NOW,
+      deletionRequestedAt: null,
+      subscriptionEntries,
+      subscriptionSuspensions: [],
+    });
+    // Les contraintes de la base interdisent une telle ligne : elle ne peut venir que d'une fausse lecture.
+    const broken = { kind: "PAYMENT", plan: null, months: null, receivedOn: null, days: null };
+    const fakeDb = {
+      professional: { findMany: async () => [row("a", [broken]), row("b", [])] },
+    } as unknown as DbClient;
+    const { accounts, unreadableCount } = await listSubscriptionFactsForJob(fakeDb);
+    expect(accounts.map((account) => account.professionalId)).toEqual(["b"]);
+    expect(unreadableCount).toBe(1);
+  });
+
+  it("e-mails déjà notés : ceux des dates, des seuls comptes demandés", async () => {
+    const [first, second] = [await createTestProfessional(db), await createTestProfessional(db)];
+    await reserve({ professionalId: first.id, kind: "GRACE", eventKey: "2027-02-04" });
+    await reserve({ professionalId: first.id, kind: "PAYMENT_RECEIVED", eventKey: "id" });
+    await reserve({ professionalId: second.id, kind: "GRACE", eventKey: "2027-02-04" });
+    expect(await listSubscriptionNoticesForJob(db, [first.id])).toEqual(
+      new Map([
+        [
+          first.id,
+          [{ kind: "GRACE", eventKey: "2027-02-04", status: "PLANNED", attempts: 1, lastAttemptAt: NOW }],
+        ],
+      ]),
+    );
+    expect((await listSubscriptionNoticesForJob(db, [])).size).toBe(0);
+  });
+
+  it("destinataire : adresse du compte, preuve, langue ; compte disparu : null", async () => {
+    const pro = await createTestProfessional(db);
+    const { email } = await db.user.update({ where: { id: pro.userId }, data: { emailVerified: true } });
+    expect(await findSubscriptionNoticeRecipientForJob(db, pro.id)).toEqual({
+      email,
+      isEmailVerified: true,
+      locale: "fr",
+      profileCreatedAt: pro.createdAt,
+      notices: [],
+    });
+    expect(await findSubscriptionNoticeRecipientForJob(db, randomUUID())).toBeNull();
+  });
+
+  it("e-mails partis depuis minuit : envoyés et en cours, jamais les échecs ni la veille", async () => {
+    const since = new Date("2040-01-02T00:00:00Z");
+    const beforeMidnight = await reserve(newKey(), new Date(since.getTime() - 1));
+    await markSubscriptionNotice(db, beforeMidnight, "SENT", since);
+    await markSubscriptionNotice(db, await reserve(newKey(), since), "SENT", since);
+    await markSubscriptionNotice(db, await reserve(newKey(), since), "FAILED", since);
+    await reserve(newKey(), since);
+    expect(await countSubscriptionNoticesSince(db, since)).toBe(2);
   });
 });
