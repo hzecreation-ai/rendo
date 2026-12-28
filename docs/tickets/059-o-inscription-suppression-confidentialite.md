@@ -1,6 +1,6 @@
 # Ticket 059-o — Inscription, suppression du compte et « Confidentialité »
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-e ; maquettes validées
