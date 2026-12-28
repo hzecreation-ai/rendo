@@ -1,6 +1,6 @@
 # Ticket 059-o — Inscription, suppression du compte et « Confidentialité »
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-e ; maquettes validées
@@ -12,12 +12,12 @@
 Les pages existantes disent la vérité sur l'abonnement, et n'en parlent pas tant qu'il n'est pas réglé.
 
 ## Critères d'acceptation
-- [ ] CA1 : abonnement ouvert : `proLogin.trialNotice` sur la page de connexion du professionnel, sans prix ni lien. Aucune étape ni champ de plus à l'inscription.
-- [ ] CA2 : suppression du compte (P11) : `proAccount.deleteConfirm.subscription` seulement si l'état est actif.
-- [ ] CA3 : page « Confidentialité », en français et en arabe : les lignes de l'avis PO, partie 6, **dès que les sept réglages sont complets, même si la date d'ouverture est à venir** ; date de mise à jour changée avec elles. Cette page lit les réglages à la construction du site : sans cela, elle ne changerait pas le jour de l'ouverture.
-- [ ] CA4 : réglages absents : les trois pages sont identiques à aujourd'hui.
-- [ ] CA5 : `docs/play-store/securite-des-donnees.md` relu : ce que l'appli demande et ce qu'elle garde sur les paiements. Le porteur saisit lui-même dans la Play Console.
-- [ ] CA6 : page de présentation inchangée.
+- [x] CA1 : abonnement ouvert : `proLogin.trialNotice` sur la page de connexion du professionnel, sans prix ni lien. Aucune étape ni champ de plus à l'inscription.
+- [x] CA2 : suppression du compte (P11) : `proAccount.deleteConfirm.subscription` seulement si l'état est actif.
+- [x] CA3 : page « Confidentialité », en français et en arabe : les lignes de l'avis PO, partie 6, **dès que les sept réglages sont complets, même si la date d'ouverture est à venir** ; date de mise à jour changée avec elles. Cette page lit les réglages à la construction du site : sans cela, elle ne changerait pas le jour de l'ouverture.
+- [x] CA4 : réglages absents : les trois pages sont identiques à aujourd'hui.
+- [x] CA5 : `docs/play-store/securite-des-donnees.md` relu : ce que l'appli demande et ce qu'elle garde sur les paiements. Le porteur saisit lui-même dans la Play Console.
+- [x] CA6 : page de présentation inchangée.
 - [ ] CA7 : suite complète verte ; captures validées par le porteur.
 
 ## Fichiers concernés
@@ -34,7 +34,7 @@ Les deux positions de l'interrupteur sur chaque page ; combinaison avec le compt
 Vérifier que la page « Confidentialité » change bien après une nouvelle construction avec les réglages posés, et l'écrire dans la fiche.
 
 ## Conditions de vérification
-- [ ] Français et arabe, téléphone et ordinateur, police à 200 %
+- [x] Français et arabe, téléphone et ordinateur, police à 200 %
 
 ## Changement visible
 Oui, une fois l'abonnement ouvert. Captures obligatoires.
@@ -53,3 +53,39 @@ Aucune (paiements gardés sans le nom : décision 58.5).
 
 ## Décisions
 - 2026-12-28, architecte (décision 59) : deux textes de « Confidentialité » citent la formule (`docs/revues/2026-12-28-deux-formules-po.md`, partie 7, qui remplace ceux de l'avis précédent). Aucun autre changement.
+
+## Réalisation (2026-12-28)
+
+**Fait**
+- **Connexion** : la mention est sous l'introduction des deux formulaires (e-mail et WhatsApp), seulement si l'abonnement est ouvert. Rien à l'étape du code.
+- **Suppression du compte** : la ligne est la dernière avant « Cette suppression est définitive. », avec l'échéance en toutes lettres et l'icône de la maquette. L'abonnement n'est lu en base que s'il est ouvert.
+- **« Confidentialité »** : quatre lignes ajoutées, texte de Resend et date changés dès que les sept réglages sont complets (`areSubscriptionSettingsComplete`, dans `@rdv/domain`). Le texte de Resend est le même avec ou sans compte client.
+- **`securite-des-donnees.md`** : relu et complété. Aucune réponse de la console ne change.
+- **Page de présentation** : aucun fichier touché.
+
+**La page « Confidentialité » suit les réglages au démarrage, pas à la construction**
+Le CA3 suppose une page construite à l'avance. Ce n'est pas le cas : `/confidentialite` et `/ar/confidentialite` sont rendues à chaque requête depuis le 037 (`ƒ` dans le résultat de `next build`). Vérifié avec deux constructions, l'une sans réglages, l'autre avec :
+
+| Construction | Démarrage | Page |
+|---|---|---|
+| sans réglages | sans | identique à celle d'avant le ticket |
+| sans réglages | avec, date en 2099 | lignes de l'abonnement |
+| avec, date en 2099 | avec, date en 2099 | lignes de l'abonnement, même HTML |
+| avec, date en 2099 | sans | identique à celle d'avant le ticket |
+
+Un redémarrage avec les réglages suffit donc. La nouvelle construction demandée au 059-z (CA4) ne gêne pas.
+
+**CA4, preuve** : HTML de P1, « Confidentialité » et présentation (`fr` et `ar`) relevé avant puis après le ticket, sans réglages, compte client éteint puis allumé : aucune différence, hors scripts et liens de fichiers. Même résultat avec un seul prix illisible. Des tests gardent ce comportement, P11 comprise.
+
+**Fichiers** : `pro/connexion/` (`page`, `login-form`, `pro-login-methods`), `reglages/compte/page.tsx`, `delete-account-flow.ts`, `privacy-page.tsx`, `privacy-recipients.ts`, `subscription/subscription-date.ts` (nouveau), `icons.tsx`, `subscription-settings.ts`, six fichiers de textes, tests, `docs/tests.md` (7.99).
+
+**Comment tester** : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-connexion supprimer-son-compte`. Captures : `CAPTURES_DIR=<dossier hors du dépôt> pnpm test:e2e captures-059o`.
+
+**Résultat** : `pnpm check` vert, 3 935 tests. e2e du ticket : 309 réussis, 2 sautés. e2e voisins (`parcours-*` de l'historique et de la suppression, `axe-tous-les-ecrans`, `votre-compte`, connexions WhatsApp et Google, `ponctuation-arabe`, `reservations-fermees`) : 327 réussis, 14 sautés, 6 échecs dans `votre-compte` (WebKit ordinateur seulement). `votre-compte` rejoué seul, sans rien changer : 138 réussis, 14 sautés, aucun échec. Cause non établie ; aucun refus de connexion dans le journal de la base. À surveiller en CI. **CA7 reste à cocher** : suite e2e complète en CI, captures à valider par le porteur.
+
+**Points d'attention pour la revue et la recette PO**
+- **Place de la ligne sur les paiements gardés** : juste après « Le compte d'un professionnel […] Tout est alors effacé », qu'elle précise. La ligne du compte client passe donc après elle, alors que la recette du 027-c la voulait juste après le compte du professionnel. À confirmer par le PO.
+- **Date de mise à jour** : « 28 décembre 2026 », jour de l'écriture des textes ; l'avis du PO n'en donne pas. À remplacer au 059-z par le jour où les réglages sont posés.
+- **Google Play** : *Purchase history* n'est pas déclaré, car les paiements ne partent pas de l'appli. Le porteur confirme dans la console.
+
+**Non vérifié** : appareil réel, lecteur d'écran ; arabe non relu par une personne de langue maternelle.
