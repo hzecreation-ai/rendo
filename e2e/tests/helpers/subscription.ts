@@ -12,11 +12,65 @@ export function letTrialExpire(slug: string): void {
   );
 }
 
-/** Suspension à la main, en cours. */
-export function suspendProfessional(slug: string): void {
+/**
+ * Compte créé il y a `days` jours (ticket 059-j) : l'essai finit le 30e jour, la grâce le 37e. Rend l'échéance de
+ * l'essai (`AAAA-MM-JJ`, heure du Maroc = UTC).
+ */
+export function setAccountAge(slug: string, days: number): string {
+  runSql(
+    `UPDATE "Professional" SET "createdAt" = now() - interval '${days} days' WHERE "id" = ${professionalOf(slug)};`,
+  );
+  return new Date(Date.now() + (30 - days) * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Paiement fictif reçu et noté il y a `daysAgo` jours (ticket 059-j). */
+export function addPayment(
+  slug: string,
+  { plan, months, daysAgo }: { plan: "WITH_VIDEO" | "WITHOUT_VIDEO"; months: 1 | 12; daysAgo: number },
+): void {
+  const moment = `now() - interval '${daysAgo} days'`;
+  runSql(
+    `INSERT INTO "SubscriptionEntry" ("id", "professionalId", "kind", "submissionKey", "recordedAt", "plan", "months", ` +
+      `"amountCentimes", "currency", "method", "receivedOn") ` +
+      `VALUES (gen_random_uuid(), ${professionalOf(slug)}, 'PAYMENT', gen_random_uuid(), ${moment}, ` +
+      `'${plan}', ${months}, 1000, 'MAD', 'CASH', (${moment})::date);`,
+  );
+}
+
+/** Un e-mail avec les consignes de paiement est parti pour cette échéance (ticket 059-j). */
+export function markInstructionsSent(slug: string, dueOn: string): void {
+  runSql(
+    `INSERT INTO "SubscriptionNotice" ("id", "professionalId", "kind", "eventKey", "status", "attempts") ` +
+      `VALUES (gen_random_uuid(), ${professionalOf(slug)}, 'REMINDER_7', '${dueOn}', 'SENT', 1);`,
+  );
+}
+
+/**
+ * Abonnement de ce professionnel **illisible**, et de lui seul (ticket 059-j) : une ligne d'une sorte que l'application
+ * ne connaît pas. Les autres tests, en même temps sur la même base, ne sont pas touchés. La sorte est ajoutée à la base
+ * jetable des tests ; `makeSubscriptionReadable` retire la ligne.
+ */
+export function makeSubscriptionUnreadable(slug: string): void {
+  // Deux requêtes : une valeur neuve ne sert pas dans la transaction qui l'ajoute.
+  runSql(`ALTER TYPE "SubscriptionEntryKind" ADD VALUE IF NOT EXISTS 'UNKNOWN_FOR_TESTS';`);
+  runSql(
+    `INSERT INTO "SubscriptionEntry" ("id", "professionalId", "kind", "submissionKey") ` +
+      `VALUES (gen_random_uuid(), ${professionalOf(slug)}, 'UNKNOWN_FOR_TESTS', gen_random_uuid());`,
+  );
+}
+
+/** L'abonnement de ce professionnel se lit de nouveau. */
+export function makeSubscriptionReadable(slug: string): void {
+  runSql(
+    `DELETE FROM "SubscriptionEntry" WHERE "kind" = 'UNKNOWN_FOR_TESTS' AND "professionalId" = ${professionalOf(slug)};`,
+  );
+}
+
+/** Suspension à la main, en cours. `reason` : motif, que personne d'autre que l'administrateur ne doit lire. */
+export function suspendProfessional(slug: string, reason = "Test"): void {
   runSql(
     `INSERT INTO "SubscriptionSuspension" ("id", "professionalId", "reason") ` +
-      `VALUES (gen_random_uuid(), ${professionalOf(slug)}, 'Test');`,
+      `VALUES (gen_random_uuid(), ${professionalOf(slug)}, '${reason}');`,
   );
 }
 
