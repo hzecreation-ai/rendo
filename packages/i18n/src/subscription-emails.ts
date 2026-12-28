@@ -9,7 +9,8 @@ import { isolateNameInText } from "./text-isolation";
  * `2026-12-28-admin-abonnement-po.md`, partie 5, modifié par `2026-12-28-deux-formules-po.md`, partie 2 : deux formules,
  * sans et avec visio, décision 59 ; clés `email.subscription*`).
  *
- * - Texte simple, sans lien : aucun lien de paiement.
+ * - Texte simple, aucun lien de paiement. Le seul lien est celui des conditions de l'abonnement, dans les e-mails qui
+ *   parlent de payer (ticket 059-p) : c'est là que le professionnel décide.
  * - Prix, consignes de paiement et adresse de contact sont **reçus**, déjà écrits dans la langue de l'e-mail ; rien
  *   n'est lu ici, et rien n'en est interprété (un `{date}` ou un `$&` dans une consigne reste tel quel).
  * - Dates entières avec l'année, jamais « demain » : un e-mail se lit parfois tard.
@@ -62,7 +63,12 @@ interface ContactVariable {
   contact: string;
 }
 
-interface PaymentVariables extends SubscriptionPrices, ContactVariable {
+interface TermsVariable {
+  /** Adresse complète de la page « Conditions de l'abonnement », dans la langue de l'e-mail. */
+  termsUrl: string;
+}
+
+interface PaymentVariables extends SubscriptionPrices, ContactVariable, TermsVariable {
   /** Consignes de paiement dans la langue de l'e-mail ; elles peuvent tenir sur plusieurs lignes. */
   instructions: string;
 }
@@ -97,12 +103,17 @@ function plansText(
   });
 }
 
-/** Ce que disent la relance, la grâce et la suspension pour impayé : formules, consignes et contact. */
+function termsLineText(locale: AppLocale, { termsUrl }: TermsVariable): string {
+  return fill(MESSAGES[locale].email.subscriptionTerms.line, { termsUrl });
+}
+
+/** Ce que disent la relance, la grâce et la suspension pour impayé : formules, consignes, conditions et contact. */
 function paymentValues(locale: AppLocale, variables: PaymentVariables) {
   return {
     plans: plansText(locale, variables),
     plansNote: MESSAGES[locale].email.subscriptionPlans.note,
     instructions: variables.instructions,
+    termsLine: termsLineText(locale, variables),
     contact: variables.contact,
   };
 }
@@ -110,11 +121,12 @@ function paymentValues(locale: AppLocale, variables: PaymentVariables) {
 /** Ouverture de l'abonnement, aux comptes qui existaient avant. `date` : dernier jour de l'essai. */
 export function buildSubscriptionOpenedEmail(
   locale: AppLocale,
-  variables: SubscriptionPrices & ContactVariable & { date: SubscriptionEmailDate },
+  variables: SubscriptionPrices & ContactVariable & TermsVariable & { date: SubscriptionEmailDate },
 ): SubscriptionEmailText {
   return build(locale, MESSAGES[locale].email.subscriptionOpened, {
     date: formatFullDate(variables.date, locale),
     plans: plansText(locale, variables),
+    termsLine: termsLineText(locale, variables),
     contact: variables.contact,
   });
 }

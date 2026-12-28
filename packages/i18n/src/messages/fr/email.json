@@ -9,24 +9,24 @@
   },
   "subscriptionOpened": {
     "subject": "{product}\u00A0: votre essai gratuit jusqu'au {date}",
-    "body": "Bonjour,\n{product} passe à l'abonnement.\nVous avez 30 jours gratuits, visio comprise, jusqu'au {date}. Rien ne change d'ici là.\nEnsuite, vous choisirez l'une des deux formules\u00A0:\n\n{plans}\n\nNous vous enverrons les consignes de paiement 7 jours avant cette date.\nUne question\u202F? Écrivez-nous à {contact}."
+    "body": "Bonjour,\n{product} passe à l'abonnement.\nVous avez 30 jours gratuits, visio comprise, jusqu'au {date}. Rien ne change d'ici là.\nEnsuite, vous choisirez l'une des deux formules\u00A0:\n\n{plans}\n\nNous vous enverrons les consignes de paiement 7 jours avant cette date.\n{termsLine}\nUne question\u202F? Écrivez-nous à {contact}."
   },
   "subscriptionReminder": {
     "subjectTrial": "Votre essai gratuit prend fin le {date}",
     "subjectActive": "Votre abonnement prend fin le {date}",
     "introTrial": "Votre essai gratuit de {product} prend fin le {date}.",
     "introActive": "Votre abonnement à {product} prend fin le {date}.",
-    "body": "Bonjour,\n{intro}\nPour continuer, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n\n{instructions}\n\nPayer en avance ne vous fait perdre aucun jour.\nSi vous avez déjà payé, ignorez ce message\u00A0: nous noterons votre paiement.\nUne question\u202F? Écrivez-nous à {contact}."
+    "body": "Bonjour,\n{intro}\nPour continuer, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n\n{instructions}\n\nPayer en avance ne vous fait perdre aucun jour.\nSi vous avez déjà payé, ignorez ce message\u00A0: nous noterons votre paiement.\n{termsLine}\nUne question\u202F? Écrivez-nous à {contact}."
   },
   "subscriptionGrace": {
     "subject": "Vos clients peuvent réserver jusqu'au {graceEnd}",
     "introTrial": "Votre essai gratuit de {product} a pris fin le {date}.",
     "introActive": "Votre abonnement à {product} a pris fin le {date}.",
-    "body": "Bonjour,\n{intro}\nNous n'avons pas encore noté de paiement. Vos clients peuvent réserver jusqu'au {graceEnd}.\nEnsuite, les nouvelles réservations s'arrêteront. Vos rendez-vous déjà pris et leurs rappels seront maintenus.\nPour continuer, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n\n{instructions}\n\nSi vous avez déjà payé, écrivez-nous à {contact}."
+    "body": "Bonjour,\n{intro}\nNous n'avons pas encore noté de paiement. Vos clients peuvent réserver jusqu'au {graceEnd}.\nEnsuite, les nouvelles réservations s'arrêteront. Vos rendez-vous déjà pris et leurs rappels seront maintenus.\nPour continuer, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n\n{instructions}\n\n{termsLine}\nSi vous avez déjà payé, écrivez-nous à {contact}."
   },
   "subscriptionSuspended": {
     "subject": "Les nouvelles réservations sont arrêtées",
-    "body": "Bonjour,\nNous n'avons pas noté de paiement pour votre abonnement à {product}.\nVos clients ne peuvent plus prendre de nouveau rendez-vous. Votre page ne leur dit pas pourquoi.\nVos rendez-vous déjà pris et leurs rappels sont maintenus.\nPour rouvrir les réservations, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n\n{instructions}\n\nSi vous avez déjà payé, écrivez-nous à {contact}."
+    "body": "Bonjour,\nNous n'avons pas noté de paiement pour votre abonnement à {product}.\nVos clients ne peuvent plus prendre de nouveau rendez-vous. Votre page ne leur dit pas pourquoi.\nVos rendez-vous déjà pris et leurs rappels sont maintenus.\nPour rouvrir les réservations, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n\n{instructions}\n\n{termsLine}\nSi vous avez déjà payé, écrivez-nous à {contact}."
   },
   "subscriptionSuspendedManually": {
     "subject": "Les nouvelles réservations sont arrêtées",
@@ -46,5 +46,8 @@
   "subscriptionPlans": {
     "prices": "Sans visio (rendez-vous sur place seulement)\u00A0: {basicMonthlyPrice} pour un mois, ou {basicYearlyPrice} pour un an.\nAvec visio (sur place et en visio)\u00A0: {videoMonthlyPrice} pour un mois, ou {videoYearlyPrice} pour un an.",
     "note": "Dites-nous la formule choisie en payant.\nSans visio, vos plages en visio seront fermées aux nouvelles réservations. Vos visios déjà réservées auront lieu."
+  },
+  "subscriptionTerms": {
+    "line": "Avant de payer, lisez les conditions de l'abonnement\u00A0: {termsUrl}"
   }
 }

@@ -1,0 +1,76 @@
+{
+  "pageTitle": "Conditions de l'abonnement · Rendo",
+  "title": "Conditions de l'abonnement",
+  "updatedAt": "Mise à jour le {date}.",
+  "updatedOn": "28 décembre 2026",
+  "intro": "Cette page s'adresse aux professionnels abonnés à Rendo. Leurs clients ne paient rien à Rendo.",
+  "backToSubscription": "Retour à votre abonnement",
+  "summary": {
+    "title": "En bref",
+    "trial": "30\u00A0jours gratuits, sans carte bancaire.",
+    "noRenewal": "L'abonnement ne se renouvelle pas tout seul.",
+    "kept": "Sans paiement, seules les nouvelles réservations s'arrêtent."
+  },
+  "section": {
+    "seller": {
+      "title": "Qui vend l'abonnement",
+      "name": "L'abonnement à Rendo est vendu par {sellerName}.",
+      "contact": "Pour toute question, écrivez à {contact}."
+    },
+    "trial": {
+      "title": "L'essai gratuit",
+      "duration": "L'essai dure 30\u00A0jours. Tout est ouvert, visio comprise.",
+      "start": "Il commence quand vous créez votre compte. Si votre compte existait avant l'ouverture de l'abonnement, il commence le jour de cette ouverture.",
+      "payEarly": "Si vous payez pendant l'essai, vous gardez vos jours gratuits. La visio reste ouverte jusqu'au dernier jour de l'essai."
+    },
+    "plans": {
+      "title": "Les formules et le paiement",
+      "basic": "Sans visio\u00A0: vos clients réservent des rendez-vous sur place.",
+      "video": "Avec visio\u00A0: vos clients réservent sur place et en visio.",
+      "duration": "Chaque formule se paie pour un mois ou pour un an. Vous dites votre choix en payant.",
+      "method": "L'abonnement se règle par virement ou en espèces, en dehors de l'appli.",
+      "prices": "Les prix et les consignes de paiement vous sont envoyés par e-mail avant la fin de l'essai, puis avant chaque échéance.",
+      "receipt": "Un e-mail confirme chaque paiement noté. Il ne remplace pas une facture.",
+      "acceptance": "En payant, vous acceptez ces conditions."
+    },
+    "end": {
+      "title": "À la fin de votre période",
+      "grace": "Après la fin de l'essai ou de la période payée, vous avez 7\u00A0jours pour payer. Pendant ces 7\u00A0jours, rien ne change.",
+      "stopped": "Sans paiement après ces 7\u00A0jours, vos clients ne peuvent plus prendre de nouveau rendez-vous.",
+      "kept": "Vos rendez-vous déjà pris, leurs rappels et leurs visios sont maintenus. Vous gardez votre agenda, vos clients et vos réglages.",
+      "paidInTime": "Si vous payez en avance ou pendant ces 7\u00A0jours, la nouvelle période commence à la suite de l'ancienne.",
+      "paidLate": "Si vous payez plus tard, elle commence le jour où nous notons votre paiement. Les réservations rouvrent ce jour-là."
+    },
+    "change": {
+      "title": "Changer de formule",
+      "next": "Vous changez de formule au paiement suivant. La période déjà payée garde la sienne.",
+      "late": "Si vous passez à «\u00A0Sans visio\u00A0» une fois votre période finie, la visio ferme dès que nous notons votre paiement.",
+      "addVideo": "Pour ajouter la visio plus tôt, écrivez-nous. Elle ouvre le jour où nous l'activons, jusqu'à la fin de la période payée.",
+      "addVideoPrice": "Un complément est à régler. Nous vous disons son montant avant d'activer la visio.",
+      "ranges": "Sans visio, vos plages en visio sont fermées, pas effacées.",
+      "booked": "Les visios déjà réservées sont maintenues.",
+      "bookingDay": "C'est le jour où votre client réserve qui compte, pas le jour du rendez-vous."
+    },
+    "stop": {
+      "title": "Arrêter, et remboursement",
+      "byYou": "Pour arrêter, il suffit de ne plus payer. Vous n'avez rien à résilier.",
+      "noRefund": "Si vous arrêtez ou supprimez votre compte avant la fin de la période payée, le temps restant n'est pas remboursé.",
+      "mistake": "Si vous avez payé deux fois ou par erreur, écrivez-nous\u00A0: nous vous remboursons.",
+      "ourStop": "Si nous arrêtons Rendo, nous vous remboursons les jours payés qui restent.",
+      "byUs": "Nous pouvons arrêter les nouvelles réservations d'un compte en cas d'usage abusif ou illégal. Nous prévenons alors le professionnel par e-mail. Ses rendez-vous déjà pris sont maintenus."
+    },
+    "delete": {
+      "title": "Supprimer votre compte",
+      "effect": "Vous pouvez supprimer votre compte à tout moment. Votre abonnement prend alors fin et vos rendez-vous à venir sont annulés.",
+      "payments": "Nous gardons vos paiements sans votre nom\u00A0: date, montant, durée, formule et moyen.",
+      "link": "Comment supprimer votre compte"
+    },
+    "updates": {
+      "title": "Si les prix ou ces conditions changent",
+      "price": "Un nouveau prix s'applique seulement aux paiements suivants. Une période déjà payée ne change pas de prix.",
+      "notice": "Nous vous prévenons par e-mail au moins 30\u00A0jours avant un changement de prix ou de conditions.",
+      "terms": "Les nouvelles conditions s'appliquent à partir de votre paiement suivant.",
+      "videoAddOn": "Régler le complément pour la visio ne change pas les conditions de votre période en cours."
+    }
+  }
+}

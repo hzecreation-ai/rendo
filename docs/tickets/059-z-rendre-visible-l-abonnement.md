@@ -36,6 +36,10 @@ L'administration s'ouvre d'abord, l'abonnement ensuite, chacun par des réglages
 - [ ] CA8 : « Votre abonnement » relu dans l'appli Android : ni prix, ni consignes, ni lien de paiement. Règle de Google relue ce jour-là, date notée.
 - [ ] CA9 : pages « Confidentialité » et « Conditions » à jour. Fiche « Sécurité des données » mise à jour par le porteur.
 - [ ] CA10 : `docs/deploiement.md` décrit l'ouverture et le retour en arrière : retirer la date referme tout et rouvre les réservations, sans perdre les lignes notées.
+- [ ] « Conditions de l'abonnement » : remplacer la date de mise à jour (fr et ar) par le jour de publication.
+- [ ] Relire à la source la règle de Google Play sur l'abonnement réglé hors de l'appli.
+- [ ] Vérifier en recette puis en production qu'aucun professionnel ne porte déjà l'adresse « conditions » (les nouveaux ne peuvent plus la prendre).
+- [ ] Faire relire l'arabe de la page.
 
 ## Fichiers concernés
 - `docs/deploiement.md`, `docs/tests.md`, `docs/tickets/`

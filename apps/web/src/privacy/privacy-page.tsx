@@ -3,8 +3,17 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Fragment, type ReactNode } from "react";
 import { PRO_SETTINGS_PATH } from "../auth/paths";
-import { ProductLogo } from "../components/product-logo";
-import { BackIcon, CheckIcon, MailIcon } from "../components/ui/icons";
+import {
+  Bullets,
+  MARKER,
+  READING_LINK_CLASSES,
+  ReadingPageHeader,
+  ReadingPageTitle,
+  Section,
+  Summary,
+  withValue,
+} from "../components/reading-page";
+import { MailIcon } from "../components/ui/icons";
 import { isolateLatin } from "../components/ui/isolated-latin";
 import { ACCOUNT_DELETION_PATHS, LANDING_PATHS, isSearchIndexingEnabled, siteOrigin } from "../seo/site";
 import { readPrivacySettings } from "../server/privacy-settings";
@@ -18,12 +27,6 @@ type PrivacyTranslator = Awaited<ReturnType<typeof getTranslations<"privacy">>>;
 /** Adresse du site de la CNDP, en lien sur le texte « cndp.ma » de `privacy.section.rights.cndp`. */
 const CNDP_URL = "https://www.cndp.ma";
 const CNDP_TEXT = "cndp.ma";
-
-/** Repère remplacé par un élément (nom, adresse, numéro) dans une phrase traduite ; jamais affiché. */
-const MARKER = "\u0000value\u0000";
-
-const LINK_CLASSES =
-  "font-semibold text-primary-text underline underline-offset-[3px] [overflow-wrap:anywhere]";
 
 /** Parties de la page, dans l'ordre du CA2 ; l'identifiant est l'ancre du titre (`#responsable`…). */
 const SECTION_IDS = {
@@ -98,10 +101,9 @@ export async function PrivacyPage({
   locale: AppLocale;
   isFromSettings: boolean;
 }) {
-  const [t, tCommon, tLanding, tProduct] = await Promise.all([
+  const [t, tCommon, tProduct] = await Promise.all([
     getTranslations({ locale, namespace: "privacy" }),
     getTranslations({ locale, namespace: "common" }),
-    getTranslations({ locale, namespace: "landing" }),
     getTranslations({ locale, namespace: "product" }),
   ]);
   const isArabic = locale === "ar";
@@ -119,7 +121,7 @@ export async function PrivacyPage({
 
   const contactLink = settings.contactEmail ? (
     <bdi dir="ltr">
-      <a href={`mailto:${settings.contactEmail}`} className={LINK_CLASSES}>
+      <a href={`mailto:${settings.contactEmail}`} className={READING_LINK_CLASSES}>
         {settings.contactEmail}
       </a>
     </bdi>
@@ -127,42 +129,11 @@ export async function PrivacyPage({
 
   return (
     <>
-      <a
-        href="#contenu"
-        className="sr-only z-10 rounded-control bg-surface px-4 py-3 font-semibold text-primary-text focus:not-sr-only focus:absolute focus:start-2 focus:top-2"
-      >
-        {tLanding("skipLink")}
-      </a>
-
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-[64rem] flex-wrap items-center gap-x-2 px-4 py-1.5 md:px-10 md:py-2.5">
-          {isFromSettings ? (
-            <a
-              href={PRO_SETTINGS_PATH}
-              className="me-auto inline-flex min-h-12 items-center gap-1.5 px-1 font-semibold text-primary-text underline underline-offset-[3px]"
-            >
-              <BackIcon className="rtl:-scale-x-100" />
-              {t("backToSettings")}
-            </a>
-          ) : (
-            <a
-              href={LANDING_PATHS[locale]}
-              aria-label={tLanding("logo.homeLabel")}
-              className="me-auto inline-flex min-h-12 items-center text-[1.125rem] no-underline md:text-[1.25rem]"
-            >
-              <ProductLogo name={tProduct("name")} locale={locale} />
-            </a>
-          )}
-          <a
-            href={isFromSettings ? privacyPathFromSettings(otherLocale) : privacyPathOf(otherLocale)}
-            lang={otherLocale}
-            hrefLang={otherLocale}
-            className="inline-flex min-h-12 items-center px-3 text-[0.9375rem] font-semibold text-text underline underline-offset-[3px]"
-          >
-            {tCommon(`language.${otherLocale}`)}
-          </a>
-        </div>
-      </header>
+      <ReadingPageHeader
+        locale={locale}
+        otherLanguageHref={isFromSettings ? privacyPathFromSettings(otherLocale) : privacyPathOf(otherLocale)}
+        back={isFromSettings ? { href: PRO_SETTINGS_PATH, label: t("backToSettings") } : null}
+      />
 
       <main
         id="contenu"
@@ -170,35 +141,17 @@ export async function PrivacyPage({
       >
         <div className="flex flex-col gap-8 min-[56em]:col-start-2 min-[56em]:row-start-1">
           <div className="flex flex-col gap-3">
-            <h1
-              className={`font-heading font-semibold hyphens-auto ${
-                isArabic
-                  ? "text-[1.75rem] leading-[1.55] md:text-[2.25rem]"
-                  : "text-[1.875rem] leading-[1.18] md:text-[2.375rem]"
-              }`}
-            >
-              {t("title")}
-            </h1>
+            <ReadingPageTitle locale={locale}>{t("title")}</ReadingPageTitle>
             <p className="text-text-muted">{t("updatedAt", { date: t(variants.updatedOnKey) })}</p>
             <p className="md:text-[1.125rem]">{text(t("intro"))}</p>
           </div>
 
-          <section
-            aria-labelledby="en-bref"
-            className="flex flex-col gap-3 rounded-card bg-primary-soft px-5 py-4.5"
-          >
-            <h2 id="en-bref" className="text-[1.0625rem] font-semibold">
-              {t("summary.title")}
-            </h2>
-            <ul className="flex flex-col gap-2.5">
-              {(["minimum", "noSale", "noRecording", "rights"] as const).map((key) => (
-                <li key={key} className="flex items-start gap-2.5">
-                  <CheckIcon className="mt-[0.2em] text-primary-text" />
-                  <span>{t(`summary.${key}`)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Summary
+            title={t("summary.title")}
+            items={(["minimum", "noSale", "noRecording", "rights"] as const).map((key) =>
+              t(`summary.${key}`),
+            )}
+          />
         </div>
 
         <div className="min-[56em]:col-start-1 min-[56em]:row-span-2 min-[56em]:row-start-1 min-[56em]:self-stretch">
@@ -318,7 +271,7 @@ export async function PrivacyPage({
               <p>
                 <a
                   href={ACCOUNT_DELETION_PATHS[locale]}
-                  className={`inline-flex min-h-12 items-center ${LINK_CLASSES}`}
+                  className={`inline-flex min-h-12 items-center ${READING_LINK_CLASSES}`}
                 >
                   {t("section.rights.deletionLink")}
                 </a>
@@ -336,7 +289,7 @@ export async function PrivacyPage({
               {withValue(
                 t("section.rights.cndp").replace(CNDP_TEXT, MARKER),
                 <bdi dir="ltr">
-                  <a href={CNDP_URL} className={LINK_CLASSES}>
+                  <a href={CNDP_URL} className={READING_LINK_CLASSES}>
                     {CNDP_TEXT}
                   </a>
                 </bdi>,
@@ -362,11 +315,14 @@ export async function PrivacyPage({
         <div className="mx-auto flex max-w-[64rem] flex-wrap items-center gap-x-5 px-5 pt-4 pb-6 text-[0.9375rem] md:px-10">
           <a
             href={ACCOUNT_DELETION_PATHS[locale]}
-            className={`inline-flex min-h-12 items-center ${LINK_CLASSES}`}
+            className={`inline-flex min-h-12 items-center ${READING_LINK_CLASSES}`}
           >
             {t("footer.deleteAccount")}
           </a>
-          <a href={LANDING_PATHS[locale]} className={`inline-flex min-h-12 items-center ${LINK_CLASSES}`}>
+          <a
+            href={LANDING_PATHS[locale]}
+            className={`inline-flex min-h-12 items-center ${READING_LINK_CLASSES}`}
+          >
             {t("footer.home")}
           </a>
           <span className="py-3 text-text-muted">{tProduct("name")}</span>
@@ -445,50 +401,11 @@ function Recipients({
   );
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-4">
-      <h2
-        id={id}
-        tabIndex={-1}
-        className="scroll-mt-4 font-heading text-[1.375rem] leading-[1.3] font-semibold hyphens-auto focus:outline-none focus-visible:outline-2 md:text-[1.625rem] [html[lang=ar]_&]:leading-[1.6]"
-      >
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 function SubPart({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-[1.0625rem] font-semibold">{title}</h3>
       {children}
     </div>
-  );
-}
-
-function Bullets({ items, isHollow = false }: { items: ReactNode[]; isHollow?: boolean }) {
-  return (
-    <ul
-      className={`flex flex-col gap-2 ps-6 marker:text-primary-text ${isHollow ? "list-[circle]" : "list-disc"}`}
-    >
-      {items.map((item, index) => (
-        <li key={index}>{item}</li>
-      ))}
-    </ul>
-  );
-}
-
-/** Remplace le repère d'une phrase par un élément (lien, nom isolé). */
-function withValue(sentence: string, element: ReactNode, isArabic: boolean): ReactNode {
-  const [before = "", after = ""] = sentence.split(MARKER);
-  return (
-    <>
-      {isolateLatin(before, isArabic)}
-      {element}
-      {isolateLatin(after, isArabic)}
-    </>
   );
 }

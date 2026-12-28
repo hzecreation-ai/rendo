@@ -84,3 +84,5 @@ export * from "./subscription/subscription-entry";
 export * from "./subscription/subscription-settings";
 // Ticket 059-h : e-mail d'abonnement du jour, heure d'envoi, plafond et délai entre deux essais.
 export * from "./subscription/subscription-notice";
+// Ticket 059-p : adresse de la page « Conditions de l'abonnement ».
+export * from "./subscription/subscription-terms";
