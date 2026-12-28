@@ -106,6 +106,23 @@ describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléph
     expect(await otherCopy.issuePhoneLoginCode(auth, uniquePhone())).toMatch(/^\d{6}$/);
   });
 
+  it("demandes simultanées, des deux copies : chaque numéro reçoit son propre code, celui de personne d'autre", async () => {
+    vi.resetModules();
+    const otherCopy = await import("../auth/auth");
+    const phones = Array.from({ length: 20 }, (_, index) => `+2126750000${String(index).padStart(2, "0")}`);
+    const codes = await Promise.all(
+      phones.map((phone, index) =>
+        (index % 2 === 0 ? issuePhoneLoginCode : otherCopy.issuePhoneLoginCode)(auth, phone),
+      ),
+    );
+    const opened = await Promise.all(
+      phones.map((phoneNumber, index) =>
+        auth.api.verifyPhoneNumber({ body: { phoneNumber, code: codes[index]! }, headers: new Headers() }),
+      ),
+    );
+    expect(opened.map(({ user }) => user?.phoneNumber)).toEqual(phones);
+  });
+
   it("modèle `code_connexion` dans la langue de l'écran, code à 6 chiffres valable 5 minutes, compté en WA_AUTH", async () => {
     const phone = uniquePhone();
     const { whatsApp, run } = setup();
