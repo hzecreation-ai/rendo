@@ -299,6 +299,26 @@ const PLAIN_NUMBERS = ["+212 6 12 34 56 78", "+33 6 12 34 56 78"] as const;
 const WIDE_FONT_CSS = '* { font-family: Verdana, "DejaVu Sans" !important; }';
 
 /**
+ * Défauts de `layoutProblems` à 320 px dans cette police large, à 100 % puis à 200 % : les polices du système n'ont pas
+ * la même largeur partout, un mot qui tient ici peut dépasser sur un autre téléphone. La page est remise en état après.
+ */
+export async function wideFontProblems(page: Page): Promise<string[]> {
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 740 });
+  const problems: string[] = [];
+  for (const [size, css] of [
+    ["100 %", WIDE_FONT_CSS],
+    ["200 %", WIDE_FONT_CSS + LARGE_TEXT_CSS],
+  ] as const) {
+    const style = await page.addStyleTag({ content: css });
+    problems.push(...(await layoutProblems(page)).map((problem) => `${size} : ${problem}`));
+    await style.evaluate((element) => (element as Element).remove());
+  }
+  if (viewport) await page.setViewportSize(viewport);
+  return problems;
+}
+
+/**
  * Largeur de référence d'un numéro, en em, dans cette police large : elle ne dépend pas des polices du poste. Avec elle,
  * la réserve est vérifiée partout, même là où aucune des deux polices n'est installée.
  */

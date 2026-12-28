@@ -1,6 +1,32 @@
 # Maquettes
 
-## Administration et abonnement — trois maquettes à valider
+## Deux formules, sans visio et avec visio — validées
+
+*Préparé par le designer le 2026-12-28 (décision 59). Statut : **validé par le porteur le 2026-12-28** (décision 60). Textes fixés par le product-owner (`docs/revues/2026-12-28-deux-formules-po.md`). Aucun prix : « [prix] ».*
+
+### En bref
+- **« Vos créneaux » sans visio (P3)** : les plages en visio restent dans la semaine, marquées « Visio · fermée ». « Passer sur place » les rouvre une par une, « Tout sur place » d'un coup. Un bandeau dans l'agenda prévient avant la fermeture, et quand plus personne ne peut réserver.
+- **Ton administration** : la formule sous l'échéance ; demandée en premier dans « Noter un paiement », sans rien de coché d'avance ; nouvel écran « Activer la visio ».
+- **« Votre abonnement »** : une phrase de formule sous la date, une phrase de plus dans « Comment payer ».
+- **Côté client** : aucun écran nouveau.
+
+| # | Fichier | À regarder |
+|---|---|---|
+| 1 | `p3-sans-visio.html` *(nouveau)* | Tout |
+| 2 | `a1-a4-administration.html` | Vues « Nouveau » et « Modifié », partie « Activer la visio » |
+| 3 | `p12-votre-abonnement.html` | Partie 1 bis |
+
+### Trois questions (tu peux accepter toutes les propositions d'un coup)
+1. **Les plages en visio fermées restent à leur place dans la semaine**, heures non modifiables tant qu'elles sont fermées ?
+   **Par défaut : oui.** On les passe sur place, puis on change leurs heures.
+2. **« Noter un paiement » n'a plus rien de coché d'avance** (formule, durée, moyen) ?
+   **Par défaut : oui.** Deux gestes de plus, mais aucune formule notée par erreur.
+3. **Si « Sans visio » ferme la visio aussitôt, un simple avertissement au-dessus du bouton suffit**, sans seconde confirmation ?
+   **Par défaut : oui.** L'erreur se corrige en annulant la ligne.
+
+---
+
+## Administration et abonnement — trois maquettes validées
 
 *Préparé par le designer le 2026-12-28 (décision 57). Statut : **validé par le porteur le 2026-12-28** (décision 58). Textes fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`). Aucun prix : « [prix] ».*
 
@@ -473,4 +499,5 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-19 — étape 9 **validée par le porteur (décision 54)**. Versions 2 (designer), d'après les avis du PO et de l'architecte (`docs/revues/2026-12-19-maquettes-etape-9-po.md`, `…-architecte.md`) : numéro du professionnel en entier sur P9 et P11 (`p9-connexion-whatsapp`) ; planche 1d de C3, une ligne `booking.done.otherNumber` sans bouton ; texte retouché de `deleteConfirm.kept` (C7, 4a) ; planche 7a de C7 retirée, chargement C7 → C4 par `ProgressLink` (ticket 046) ; P2 : 2b sans `phoneTakenMeanwhile`, 2c « codes suspendus, vous pouvez continuer » (040-a CA7 bis) ; clés renommées (`clientAccount.addEmail.action`, `.addEmail.hint`, `.deleted.text`, `clientAppointments.noPhone.text`, `clientAppointment.myAppointments`, `booking.done.myAppointments`, `booking.footer.myAppointments`) et jeu commun `authCode.*` dans les six fiches, `c4-votre-rendez-vous.md`, `page-de-presentation.md` et `principes.md` 7 ter ; boutons « Recevoir un code… » et erreurs sans délai promis sur les planches C6 et C7.
 - 2026-12-23 — C6 version 3 à valider (designer) : bloc « ou » + « Continuer avec Google » + aide pour le client (décision 56, ticket 027-g), planche `c6-compte-client.html` parties 6 et 7, fiche partie 12. WhatsApp garde le seul bouton plein ; bloc gardé avec le formulaire e-mail (aide Google masquée alors) ; pas de bloc au second temps.
 - 2026-12-28 — administration et abonnement à valider (designer) : `a1-a4-administration`, `p12-votre-abonnement`, `c1-reservations-fermees` (décision 57, tickets 059-i à 059-o), avec leurs fiches et cinq questions au porteur ; quinze textes de l'administration à fixer par le PO.
+- 2026-12-28 — deux formules à valider (designer) : `p3-sans-visio` (nouveau), `a1-a4-administration` et `p12-votre-abonnement` complétées, fiche `c1-reservations-fermees` précisée (décision 59), avec trois questions au porteur.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.

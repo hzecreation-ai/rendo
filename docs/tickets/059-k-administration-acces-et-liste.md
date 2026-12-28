@@ -1,6 +1,6 @@
 # Ticket 059-k — Administration : code de vérification et liste des professionnels
 
-- **Statut** : revue + QA verte, recette PO acceptée ; captures (CA10) et CA13 à valider par le porteur
+- **Statut** : terminé, PR #162 (CA13, formule dans la liste : reste à coder)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-f, 059-g ; maquettes validées
@@ -22,7 +22,7 @@ Le porteur entre dans son administration avec un code et voit tous les professio
 - [x] CA7 : pages `noindex` et `private, no-store`, absentes du plan du site ; aucun lien vers elles ailleurs dans le site.
 - [x] CA8 : un test parcourt `app/**/admin` et échoue si une page ou une action n'appelle pas `requireAdmin`, ou si `forAdmin` est utilisé ailleurs.
 - [x] CA9 : aucune donnée de client dans la réponse du serveur.
-- [ ] CA10 : suite complète verte ; captures téléphone et ordinateur, en français, validées par le porteur.
+- [x] CA10 : suite complète verte ; captures téléphone et ordinateur, en français, validées par le porteur.
 
 - [x] CA11 (QA du 059-c) : date d'ouverture atteinte et au moins un compte suspendu **par la date** : la tête de liste l'annonce avec leur **nombre** et la date d'ouverture. Le nombre vient des états déjà calculés pour la liste ; les suspensions à la main n'y comptent pas.
 - [x] CA12 (QA du 059-c, décision 59) : la tête de liste montre les **quatre prix lus, en DH**, par formule et par durée, même si la date est à venir ou si un autre réglage manque. Un prix absent ou illisible est nommé, sans sa valeur. Jamais les consignes.
@@ -134,6 +134,7 @@ Essai sur appareil ; vraie application d'authentification et lien `otpauth://` ;
 - **Textes du PO** : `admin.setup.startNew`, `admin.setup.startReplace` (encadré d'avertissement), `admin.list.resultCount` (annoncé, pas affiché), `admin.opening.prices.missing`.
 - **Serveurs des tests** : le cinquième a maintenant l'abonnement ouvert (059-i) ; le cas « pas ouvert » se vérifie sur le deuxième.
 - **Défaut antérieur au ticket, trouvé par les e2e et corrigé ici** (`src/auth/auth.ts`, commit à part) : si, après un démarrage, la première demande venait d'une personne déjà connectée, plus aucun code WhatsApp ne partait jusqu'au redémarrage (« Le code n'a pas pu être envoyé »). Le relais et les pages partagent l'instance de Better Auth, mais pas la variable qui reçoit le code ; elle est maintenant commune. Test : `whatsapp-code.int.test.ts`, rouge avant, vert après.
+- **CI, PR #162** : à 320 px et 200 %, avec une police plus large que celle du poste, le lien « Professionnels » de l'en-tête élargissait la page (mot seul, qui ne se coupait pas). L'en-tête coupe maintenant un mot trop long ; `wideFontProblems` force une police large sur la liste et sur chaque étape de l'écran du code.
 
 ## Recette PO
 2026-12-28, PO : **accepté**, sur dossier (captures téléphone et ordinateur, textes). Textes conformes aux avis. Corrections demandées et faites : consigne au début de la mise en place, avec avertissement si un second facteur existe déjà ; nombre de résultats annoncé ; "[absent ou illisible]" pour un prix manquant. CA13 (formule dans la liste) reste à recetter après l'accord du porteur.

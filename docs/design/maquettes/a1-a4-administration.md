@@ -1,7 +1,8 @@
 # Maquette — A1 à A4 Administration (tickets 059-k à 059-n)
 
 *Version 1 du 2026-12-28, rédigée par le designer. Statut : **validé par le porteur le 2026-12-28** (décision 58). Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, partie 7).*
-*Planche : `a1-a4-administration.html`. Sources : décision 57 ; `docs/besoins.md` partie 10 (US-A1 à US-A10) ; ADR 010 ; `docs/architecture.md` 7.3 ; `docs/design/identite-du-produit.md`.*
+*Version 2 du 2026-12-28 : les deux formules (décision 59), partie 5 bis. Statut de cette partie : **validé par le porteur le 2026-12-28** (décision 60). Textes : `docs/revues/2026-12-28-deux-formules-po.md`, partie 6.*
+*Planche : `a1-a4-administration.html`. Sources : décisions 57 et 59 ; `docs/besoins.md` partie 10 (US-A1 à US-A10) ; ADR 010 ; `docs/architecture.md` 7.3 ; `docs/design/identite-du-produit.md`.*
 
 ---
 
@@ -31,6 +32,7 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 | A2 | Ouvrir un professionnel (la ligne ; aucun bouton plein) |
 | A3 | Noter un paiement |
 | Paiement / annulation / prolongation / suspension / réactivation | Enregistrer le paiement / Oui, annuler la ligne / Prolonger jusqu'au {date} / Oui, suspendre / Réactiver |
+| Activer la visio *(nouveau)* | Activer la visio jusqu'au {date} |
 | A4 | aucune |
 
 ## 5. États
@@ -56,6 +58,47 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 | Code de plus de 15 minutes | A1, puis retour au formulaire, saisie gardée | comme `a1-code-ordi` |
 | Situation changée depuis l'affichage | Nouvelle situation et encadré, rien d'enregistré (`admin.error.changed`) | non dessiné |
 
+## 5 bis. Nouveau (décision 59) : les deux formules — validé (décision 60)
+**Problème.** Se tromper de formule coupe la visio d'un professionnel qui l'a payée. Et un professionnel sans visio peut la demander avant son prochain paiement.
+
+**Proposition**
+- **Liste et fiche** : la formule est un texte sous l'échéance, pas une étiquette de plus. L'étiquette reste réservée à l'état.
+- **Noter un paiement** : « Formule » vient en premier. Rien n'est coché d'avance. Le montant reste vide et l'aperçu absent tant que formule et durée ne sont pas choisies.
+- **Aperçu** : la formule qui en résulte, sous l'échéance. Si la visio ferme aussitôt, un avertissement juste avant le bouton, sans seconde confirmation.
+- **Activer la visio** : action secondaire de la fiche, puis un écran comme « Prolonger ». Le bouton porte la date de fin.
+
+| État | Ce qu'on voit | Planche (`id`) |
+|---|---|---|
+| Liste | « Sans visio » ou « Avec visio » si un paiement a été noté | `a2-liste-ordi`, `a2-liste-tel` *(modifiés)* |
+| Abonnement pas ouvert | Les quatre prix dans ce qui manque | `a2-pas-ouvert-ordi` *(modifié)* |
+| Fiche sans visio | Ligne de formule, « Activer la visio » | `a3-fiche-tel` *(modifié)* |
+| Fiche, visio activée | « Visio activée » en dernière ligne de l'historique | `a3-fiche-visio-activee-tel` *(nouveau)* |
+| Fiche, essai ; changement déjà payé | « Visio comprise pendant l'essai » ; « … jusqu'au …, puis … » | `a3-fiche-essai-tel` *(nouveau)* |
+| Fiche suspendue à la main | Formule affichée, pas d'activation | `a3-suspendu-main-tel` *(modifié)* |
+| Paiement à l'arrivée | Rien de coché, montant vide | `a3-paiement-vide-tel` *(nouveau)* |
+| Paiement rempli | Formule choisie, aperçu complété | `a3-paiement-ordi`, `-tel`, `-suspendu-main-tel`, `-200-tel` *(modifiés)* |
+| La visio ferme aussitôt | Avertissement avant le bouton | `a3-paiement-visio-ferme-tel` *(nouveau)* |
+| Sans visio payé pendant l'essai | Formule en deux temps, sans avertissement | `a3-paiement-puis-sans-visio-tel` *(nouveau)* |
+| Choix oubliés | « Choisissez la formule. », « Choisissez la durée. », « Choisissez le moyen de paiement. » | `a3-paiement-erreurs-tel` *(modifié)* |
+| Prolonger | Formule gardée, aucun choix | `a3-prolonger-tel` *(modifié)* |
+| Activer la visio ; motif oublié | Effet, motif, bouton daté | `a3-activer-visio-ordi`, `a3-activer-visio-tel` *(nouveaux)* |
+| Annuler une activation | Échéance inchangée, formule, avertissement | `a3-annuler-visio-tel` *(nouveau)* |
+| Journal | « Paiement · 1 mois · sans visio », « Visio activée » | `a4-journal-ordi`, `a4-journal-tel` *(modifiés)* |
+
+**Critères d'acceptation**
+1. À l'arrivée sur « Noter un paiement », aucune formule, durée ni moyen n'est coché ; le montant est vide.
+2. Changer la formule ou la durée remet le montant au prix correspondant et refait l'aperçu.
+3. L'avertissement de fermeture n'apparaît que si la visio, ouverte aujourd'hui, ferme dès l'enregistrement.
+4. « Activer la visio » est absent en grâce, en suspension, pendant l'essai sans paiement et quand toute la période est déjà avec visio.
+5. Une fiche ou une ligne sans paiement valable ne montre aucune formule.
+6. Aucun bouton ni lien « Couper la visio ».
+
+**Textes fixés par le product-owner le 2026-12-28** : « Choisissez la durée. » et « Choisissez le moyen de paiement. » (`admin.payment.error.duration`, `.method`), sur `a3-paiement-erreurs-tel`.
+
+**Confirmé par le product-owner le 2026-12-28**
+- Aperçu d'une prolongation pendant l'essai : la planche reprend « Visio comprise pendant l'essai » (`admin.record.planTrial`).
+- Journal d'une activation : « Sans visio → Avec visio », avec les noms existants, comme « Actif → Suspendu à la main ».
+
 ## 6. Clavier et lecteur d'écran
 - Ordre : en-tête, retour, titre, situation, actions, historique, coordonnées, compteurs. Au téléphone, le bouton principal est affiché en bas ; dans le code, il suit la situation.
 - Une ligne de A2 est un seul lien, dont le nom contient le nom, l'état et l'échéance.
@@ -80,11 +123,11 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 8. axe sans violation critique ou sérieuse sur chaque écran.
 
 ## 9. Textes
-Les textes T1 à T15 ont été fixés par le product-owner le 2026-12-28 : avis `docs/revues/2026-12-28-admin-abonnement-po.md`, partie 7, avec leurs clés. La planche les reprend ; plus rien n'est marqué en jaune.
+Les textes T1 à T15 ont été fixés par le product-owner le 2026-12-28 : avis `docs/revues/2026-12-28-admin-abonnement-po.md`, partie 7, avec leurs clés. La planche les reprend. Ceux des deux formules : partie 5 bis. Aucun ne manque.
 
 Textes existants réemployés : confirmés par le product-owner (même partie). `{email}`, dans `admin.record.emailFailed`, est le nom court de l'e-mail (« début de la grâce »), ni son objet ni l'adresse.
 
-L'historique (A3) et le journal (A4) disent ce qui a été fait (« Paiement · 1 mois », « Prolongation · 7 jours », « Suspension »), pas le nom du bouton.
+L'historique (A3) et le journal (A4) disent ce qui a été fait (« Paiement · 1 mois · sans visio », « Prolongation · 7 jours », « Suspension »), pas le nom du bouton.
 
 ## 10. Points pour l'équipe
 - **Architecte** : l'architecture 7.3 nomme l'action de A1 « Valider » ; nos principes écartent ce mot, la planche dit « Continuer » (confirmé par le product-owner).
@@ -97,3 +140,4 @@ L'historique (A3) et le journal (A4) disent ce qui a été fait (« Paiement · 
 ## Historique
 - 2026-12-28 — création (designer).
 - 2026-12-28 — textes T1 à T15 fixés et reportés sur la planche ; libellés de l'historique et du journal ; ligne de l'e-mail non envoyé (product-owner).
+- 2026-12-28 — version 2 : deux formules (décision 59), partie 5 bis, à valider par le porteur (designer).

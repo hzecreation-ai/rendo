@@ -172,12 +172,13 @@ figure.large .legende{max-width:110ch}
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
 </svg>
 
 <div class="planche">
-  <p class="bandeau" role="note"><strong>Maquette de l'administration (écrans A1 à A4), à valider avant de la construire. Les personnes, adresses, numéros et dates sont inventés.</strong>C'est ton espace à toi, pas celui des professionnels&nbsp;: retrouver un professionnel, voir où en est son abonnement, noter un paiement reçu. Aucun client et aucun rendez-vous n'y apparaît, seulement des compteurs. Ce que tu valides&nbsp;: l'ordre des écrans, «&nbsp;Noter un paiement&nbsp;» en action principale, et l'aperçu «&nbsp;avant → après&nbsp;» avant d'enregistrer. «&nbsp;[prix]&nbsp;» et «&nbsp;[montant]&nbsp;»&nbsp;: aucun chiffre n'est décidé.</p>
+  <p class="bandeau" role="note"><strong>Maquette de l'administration (écrans A1 à A4), validée (décision 58). Nouveau, à valider&nbsp;: les deux formules (décision 59), dans les vues marquées «&nbsp;Nouveau&nbsp;» ou «&nbsp;Modifié&nbsp;».</strong>Ce que tu valides cette fois&nbsp;: la formule sous l'échéance (liste et fiche), la formule demandée en premier dans «&nbsp;Noter un paiement&nbsp;» sans rien de coché d'avance, et l'écran «&nbsp;Activer la visio&nbsp;». Les personnes, adresses, numéros et dates sont inventés. «&nbsp;[prix]&nbsp;» et «&nbsp;[montant]&nbsp;»&nbsp;: aucun chiffre n'est décidé.</p>
   <header>
-    <h1>A1 à A4 — Administration (décision 57, ADR 010)</h1>
+    <h1>A1 à A4 — Administration (décisions 57 et 59, ADR 010)</h1>
     <p class="chapeau">Identité du produit, aucun thème de professionnel, français seulement. Exemple&nbsp;: nous sommes le <strong>mardi 16 février 2027</strong>, l'abonnement est ouvert depuis le 5 janvier. Usage surtout sur ordinateur, vérifié aussi à 375 et 320&nbsp;px. Fiche&nbsp;: <code>a1-a4-administration.md</code>.</p>
   </header>
 
@@ -249,7 +250,7 @@ figure.large .legende{max-width:110ch}
 
   <!-- =============================== A2 =============================== -->
   <h2 class="section">A2. Professionnels</h2>
-  <p class="section-note">D'abord ceux à relancer (en grâce), puis essais et actifs par échéance la plus proche, puis suspendus, puis en suppression. Une ligne = un nom, un état en mots avec son icône, une échéance.</p>
+  <p class="section-note">D'abord ceux à relancer (en grâce), puis essais et actifs par échéance la plus proche, puis suspendus, puis en suppression. Une ligne = un nom, un état en mots avec son icône, une échéance. <strong>Modifié (décision 59)</strong>&nbsp;: sous l'échéance, la formule du jour, seulement si un paiement a été noté.</p>
   <div class="rangee">
     <figure class="large" id="a2-liste-ordi">
       <figcaption>A2-a. Liste, ordinateur</figcaption>
@@ -263,15 +264,15 @@ figure.large .legende{max-width:110ch}
               <li><a class="pro" href="#"><span class="nom">Nadia Tazi</span><span><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>En grâce</span></span><span class="ech"><span>Échéance&nbsp;: 11 février 2027</span><span class="susp">Suspension le 19 février 2027 à 0&nbsp;h</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
               <li><a class="pro" href="#"><span class="nom">Cabinet Exemple de traduction juridique et assermentée</span><span><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>En grâce</span></span><span class="ech"><span>Échéance&nbsp;: 14 février 2027</span><span class="susp">Suspension le 22 février 2027 à 0&nbsp;h</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
               <li><a class="pro" href="#"><span class="nom">Karim Alaoui</span><span><span class="tag tag-info"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Essai</span></span><span class="ech"><span>Échéance&nbsp;: 19 février 2027</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              <li><a class="pro" href="#"><span class="nom">Yasmine Berrada</span><span><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span></span><span class="ech"><span>Échéance&nbsp;: 4 mars 2027</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              <li><a class="pro" href="#"><span class="nom">Leïla Exemple</span><span><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span></span><span class="ech"><span>Échéance&nbsp;: 4 février 2028</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="pro" href="#"><span class="nom">Yasmine Berrada</span><span><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span></span><span class="ech"><span>Échéance&nbsp;: 4 mars 2027</span><span>Sans visio</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="pro" href="#"><span class="nom">Leïla Exemple</span><span><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span></span><span class="ech"><span>Échéance&nbsp;: 4 février 2028</span><span>Avec visio</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
               <li><a class="pro" href="#"><span class="nom">Samir Exemple</span><span><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Suspendu (impayé)</span></span><span class="ech"><span>Échéance&nbsp;: 4 février 2027</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-              <li><a class="pro" href="#"><span class="nom">Studio Exemple</span><span><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Suspendu à la main</span></span><span class="ech"><span>Échéance&nbsp;: 4 mars 2027</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+              <li><a class="pro" href="#"><span class="nom">Studio Exemple</span><span><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Suspendu à la main</span></span><span class="ech"><span>Échéance&nbsp;: 4 mars 2027</span><span>Avec visio</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
               <li><a class="pro" href="#"><span class="nom"><bdi>سلمى مثال</bdi></span><span><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>En suppression</span></span><span class="ech"></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
             </ul>
           </main>
         </div></div>
-      <p class="legende">Pas de bouton plein&nbsp;: l'action est d'ouvrir une ligne. La recherche filtre la liste pendant la frappe, sans bouton. Ni compteurs ni filtre par état ici&nbsp;: l'ordre de la liste met déjà les urgences en haut.</p>
+      <p class="legende">Pas de bouton plein&nbsp;: l'action est d'ouvrir une ligne. La recherche filtre la liste pendant la frappe, sans bouton. Ni compteurs ni filtre par état ici&nbsp;: l'ordre de la liste met déjà les urgences en haut. Pas de formule pour un essai, ni pour une grâce ou une suspension qui suit un essai&nbsp;: aucun paiement n'est noté.</p>
     </figure>
     <figure id="a2-liste-tel">
       <figcaption>A2-b. Liste, téléphone</figcaption>
@@ -283,7 +284,7 @@ figure.large .legende{max-width:110ch}
           <ul class="lst">
             <li><a class="pro" href="#"><span class="nom">Nadia Tazi</span><span class="tag tag-pending"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>En grâce</span><span class="ech"><span>Échéance&nbsp;: 11 février 2027</span><span class="susp">Suspension le 19 février 2027 à 0&nbsp;h</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
             <li><a class="pro" href="#"><span class="nom">Karim Alaoui</span><span class="tag tag-info"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Essai</span><span class="ech"><span>Échéance&nbsp;: 19 février 2027</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
-            <li><a class="pro" href="#"><span class="nom">Yasmine Berrada</span><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span><span class="ech"><span>Échéance&nbsp;: 4 mars 2027</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
+            <li><a class="pro" href="#"><span class="nom">Yasmine Berrada</span><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span><span class="ech"><span>Échéance&nbsp;: 4 mars 2027</span><span>Sans visio</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
             <li><a class="pro" href="#"><span class="nom">Samir Exemple</span><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Suspendu (impayé)</span><span class="ech"><span>Échéance&nbsp;: 4 février 2027</span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
           </ul>
         </main>
@@ -298,7 +299,7 @@ figure.large .legende{max-width:110ch}
           <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
           <main class="adm-main">
             <h1 class="h1">Professionnels</h1>
-            <div class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><div><p>L'abonnement n'est pas encore ouvert&nbsp;: aucun essai ne court.</p><p>Pour l'ouvrir, il manque&nbsp;: la date d'ouverture, le prix au mois, le prix à l'année.</p></div></div>
+            <div class="msg msg-info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><div><p>L'abonnement n'est pas encore ouvert&nbsp;: aucun essai ne court.</p><p>Pour l'ouvrir, il manque&nbsp;: la date d'ouverture, le prix au mois sans visio, le prix à l'année sans visio, le prix au mois avec visio, le prix à l'année avec visio.</p></div></div>
             <div class="field"><label for="q3">Nom, e-mail ou numéro</label><div class="recherche"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="q3" type="search"></div></div>
             <ul class="lst">
               <li><a class="pro" href="#"><span class="nom">Karim Alaoui</span><span><span class="tag tag-none"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>Pas encore ouvert</span></span><span></span><svg class="ic chev" aria-hidden="true"><use href="#i-next"/></svg></a></li>
@@ -394,33 +395,64 @@ figure.large .legende{max-width:110ch}
             </div>
           </main>
         </div></div>
-      <p class="legende">«&nbsp;Annuler cette ligne&nbsp;» n'apparaît que sur la dernière ligne valable (US-A5). Le motif est cité tel que saisi. Aucun lien vers l'espace du professionnel&nbsp;; ni client, ni rendez-vous.</p>
+      <p class="legende">Pas de ligne de formule&nbsp;: aucun paiement n'est noté, et l'essai est fini. «&nbsp;Annuler cette ligne&nbsp;» n'apparaît que sur la dernière ligne valable (US-A5). Le motif est cité tel que saisi. Aucun lien vers l'espace du professionnel&nbsp;; ni client, ni rendez-vous.</p>
     </figure>
     <figure id="a3-fiche-tel">
-      <figcaption>A3-b. Fiche active, avec une ligne annulée, téléphone</figcaption>
+      <figcaption>A3-b. Modifié&nbsp;: fiche active sans visio, avec une ligne annulée, téléphone</figcaption>
       <div class="tel"><div class="ecran" data-theme="brand" lang="fr">
         <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><button class="link" type="button">Se déconnecter</button><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav></header>
         <main class="adm-main">
           <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Professionnels</a>
           <h1 class="h1">Yasmine Berrada</h1>
           <p class="msg msg-success" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Vos changements sont enregistrés.</span></p>
-          <section class="card situation"><p><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span></p><p class="dates">Échéance&nbsp;: 4 mars 2027</p></section>
-          <div class="actions"><a class="btn btn-secondary" href="#">Prolonger</a><a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Suspendre</a></div>
+          <section class="card situation"><p><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span></p><p class="dates">Échéance&nbsp;: 4 mars 2027</p><p>Formule&nbsp;: Sans visio</p></section>
+          <div class="actions"><a class="btn btn-secondary" href="#"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Activer la visio</a><a class="btn btn-secondary" href="#">Prolonger</a><a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Suspendre</a></div>
           <h2 class="h2">Historique</h2>
           <ol class="lst histo">
-            <li><p class="small muted">2 février 2027</p><p class="t">Paiement · 1 mois</p><p>[montant] DH · Virement</p><p>Reçu le 2 février 2027</p><p>Échéance&nbsp;: 4 février 2027 → 4 mars 2027</p><p><a class="link" href="#">Annuler cette ligne</a></p></li>
-            <li><p><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé</span> <span class="small muted">2 février 2027</span></p><p class="t barre">Paiement · 1 an</p><p class="barre">[montant] DH · Virement</p><p class="barre">Échéance&nbsp;: 4 février 2027 → 4 février 2028</p><p class="muted">«&nbsp;Durée fausse&nbsp;»</p></li>
+            <li><p class="small muted">2 février 2027</p><p class="t">Paiement · 1 mois · sans visio</p><p>[montant] DH · Virement</p><p>Reçu le 2 février 2027</p><p>Échéance&nbsp;: 4 février 2027 → 4 mars 2027</p><p><a class="link" href="#">Annuler cette ligne</a></p></li>
+            <li><p><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Annulé</span> <span class="small muted">2 février 2027</span></p><p class="t barre">Paiement · 1 an · sans visio</p><p class="barre">[montant] DH · Virement</p><p class="barre">Échéance&nbsp;: 4 février 2027 → 4 février 2028</p><p class="muted">«&nbsp;Durée fausse&nbsp;»</p></li>
           </ol>
           <section class="card"><dl class="infos"><div><dt>Adresse e-mail</dt><dd>yasmine.berrada@exemple.ma</dd></div><div><dt>Numéro WhatsApp</dt><dd>+212 6 00 00 00 02</dd></div></dl><p class="small muted">… puis métier, langue, date de création et compteurs</p></section>
         </main>
         <div class="actionbar"><a class="btn btn-primary btn-block" href="#">Noter un paiement</a></div>
       </div></div>
-      <p class="legende">Au téléphone, le bouton principal reste en bas. La ligne annulée est barrée <em>et</em> porte le mot «&nbsp;Annulé&nbsp;», avec sa date et son motif.</p>
+      <p class="legende">Au téléphone, le bouton principal reste en bas. La ligne annulée est barrée <em>et</em> porte le mot «&nbsp;Annulé&nbsp;», avec sa date et son motif. «&nbsp;Activer la visio&nbsp;» est une action secondaire&nbsp;: elle n'apparaît que si l'échéance n'est pas dépassée et qu'il reste au moins un jour sans visio.</p>
+    </figure>
+    <figure id="a3-fiche-visio-activee-tel">
+      <figcaption>A3-o. Nouveau&nbsp;: la même fiche, visio activée (extrait)</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr" style="min-height:480px">
+        <main class="adm-main">
+          <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Professionnels</a>
+          <h1 class="h1">Yasmine Berrada</h1>
+          <p class="msg msg-success" role="status"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Vos changements sont enregistrés.</span></p>
+          <section class="card situation"><p><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span></p><p class="dates">Échéance&nbsp;: 4 mars 2027</p><p>Formule&nbsp;: Avec visio</p></section>
+          <div class="actions"><a class="btn btn-secondary" href="#">Prolonger</a><a class="btn btn-cancel" href="#"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Suspendre</a></div>
+          <h2 class="h2">Historique</h2>
+          <ol class="lst histo">
+            <li><p class="small muted">16 février 2027</p><p class="t">Visio activée</p><p class="muted">«&nbsp;Complément réglé en espèces&nbsp;: [montant] DH, le 16 février 2027&nbsp;»</p><p><a class="link" href="#">Annuler cette ligne</a></p></li>
+            <li><p class="small muted">2 février 2027</p><p class="t">Paiement · 1 mois · sans visio</p><p>[montant] DH · Virement</p><p>Reçu le 2 février 2027</p><p>Échéance&nbsp;: 4 février 2027 → 4 mars 2027</p></li>
+          </ol>
+        </main>
+        <div class="actionbar"><a class="btn btn-primary btn-block" href="#">Noter un paiement</a></div>
+      </div></div>
+      <p class="legende">Le paiement garde la formule payée. L'activation est la dernière ligne&nbsp;: c'est elle qu'on peut annuler. «&nbsp;Activer la visio&nbsp;» a disparu.</p>
+    </figure>
+    <figure id="a3-fiche-essai-tel">
+      <figcaption>A3-p. Nouveau&nbsp;: les deux autres lignes de formule (extraits)</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr" style="min-height:420px">
+        <main class="adm-main">
+          <p class="small muted">(Essai, sans paiement)</p>
+          <section class="card situation"><p><span class="tag tag-info"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Essai</span></p><p class="dates">Échéance&nbsp;: 19 février 2027</p><p>Visio comprise pendant l'essai</p></section>
+          <p class="small muted">(Un changement est déjà payé)</p>
+          <section class="card situation"><p><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span></p><p class="dates">Échéance&nbsp;: 19 mars 2027</p><p>Formule&nbsp;: Avec visio jusqu'au 19 février 2027, puis Sans visio</p></section>
+        </main>
+      </div></div>
+      <p class="legende">Deux cas sur la même vue. Dans le second, «&nbsp;Activer la visio&nbsp;» est proposé&nbsp;: il reste des jours sans visio.</p>
     </figure>
   </div>
 
   <h2 class="section">A3. Noter un paiement</h2>
-  <p class="section-note">Un écran à part, avec le nom du professionnel dans le lien de retour. L'aperçu se met à jour à chaque changement de durée ou de date&nbsp;; il est calculé par le serveur, comme l'enregistrement.</p>
+  <p class="section-note">Un écran à part, avec le nom du professionnel dans le lien de retour. L'aperçu se met à jour à chaque changement de formule, de durée ou de date&nbsp;; il est calculé par le serveur, comme l'enregistrement. <strong>Modifié (décision 59)</strong>&nbsp;: la formule vient en premier, rien n'est coché d'avance, et l'aperçu dit la formule qui en résulte.</p>
   <div class="rangee">
     <figure class="large" id="a3-paiement-ordi">
       <figcaption>A3-c. Noter un paiement, ordinateur</figcaption>
@@ -431,17 +463,67 @@ figure.large .legende{max-width:110ch}
             <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Nadia Tazi</a>
             <h1 class="h1">Noter un paiement</h1>
             <form class="card stack" action="#" novalidate>
+              <fieldset class="field"><legend>Formule</legend><div class="seg"><label><input type="radio" name="p1"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sans visio</label><label><input type="radio" name="p1" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Avec visio</label></div></fieldset>
               <fieldset class="field"><legend>Durée</legend><div class="seg"><label><input type="radio" name="d1" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 mois</label><label><input type="radio" name="d1"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 an</label></div></fieldset>
               <div class="field"><label for="m1">Montant reçu (DH)</label><input class="input" id="m1" inputmode="decimal" value="[prix]"></div>
               <fieldset class="field"><legend>Moyen</legend><div class="seg"><label><input type="radio" name="y1" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Virement</label><label><input type="radio" name="y1"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Espèces</label></div></fieldset>
               <div class="field"><label for="r1">Reçu le</label><input class="input" id="r1" value="16/02/2027"></div>
               <div class="field"><label for="n1">Note (facultatif)</label><input class="input" id="n1" aria-describedby="n1h"><p class="hint" id="n1h">N'écrivez pas de coordonnées bancaires ici.</p></div>
-              <div class="apercu" aria-live="polite"><p class="av">Échéance&nbsp;: 11 février 2027 → 11 mars 2027. État&nbsp;: Actif.</p></div>
+              <div class="apercu" aria-live="polite"><p class="av">Échéance&nbsp;: 11 février 2027 → 11 mars 2027. État&nbsp;: Actif.</p><p>Formule&nbsp;: Avec visio</p></div>
               <div><button class="btn btn-primary" type="submit">Enregistrer le paiement</button></div>
             </form>
           </main>
         </div></div>
-      <p class="legende">Montant rempli avec le prix de la durée choisie, modifiable. Date du jour par défaut. L'aperçu est juste au-dessus du bouton&nbsp;: on le lit avant d'enregistrer. Le lien de retour suffit pour renoncer.</p>
+      <p class="legende">Tout est rempli. Montant&nbsp;: le prix de la formule et de la durée choisies, modifiable. Date du jour par défaut. L'aperçu est juste au-dessus du bouton&nbsp;: on le lit avant d'enregistrer. Le lien de retour suffit pour renoncer.</p>
+    </figure>
+    <figure id="a3-paiement-vide-tel">
+      <figcaption>A3-q. Nouveau&nbsp;: à l'arrivée, rien n'est coché</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr">
+        <main class="adm-main">
+          <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Nadia Tazi</a>
+          <h1 class="h1">Noter un paiement</h1>
+          <fieldset class="field"><legend>Formule</legend><div class="seg"><label><input type="radio" name="p6"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sans visio</label><label><input type="radio" name="p6"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Avec visio</label></div></fieldset>
+          <fieldset class="field"><legend>Durée</legend><div class="seg"><label><input type="radio" name="d6"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 mois</label><label><input type="radio" name="d6"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 an</label></div></fieldset>
+          <div class="field"><label for="m6">Montant reçu (DH)</label><input class="input" id="m6" inputmode="decimal"></div>
+          <fieldset class="field"><legend>Moyen</legend><div class="seg"><label><input type="radio" name="y6"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Virement</label><label><input type="radio" name="y6"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Espèces</label></div></fieldset>
+          <div class="field"><label for="r6">Reçu le</label><input class="input" id="r6" value="16/02/2027"></div>
+          <div class="field"><label for="n6">Note (facultatif)</label><input class="input" id="n6" aria-describedby="n6h"><p class="hint" id="n6h">N'écrivez pas de coordonnées bancaires ici.</p></div>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="submit">Enregistrer le paiement</button></div>
+      </div></div>
+      <p class="legende">Le montant reste vide et l'aperçu absent tant que la formule et la durée ne sont pas choisies. Le bouton reste actif&nbsp;: appuyé trop tôt, il montre les erreurs.</p>
+    </figure>
+    <figure id="a3-paiement-visio-ferme-tel">
+      <figcaption>A3-r. Nouveau&nbsp;: «&nbsp;Sans visio&nbsp;» pendant la grâce, la visio ferme aussitôt</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr">
+        <main class="adm-main">
+          <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Nadia Tazi</a>
+          <h1 class="h1">Noter un paiement</h1>
+          <fieldset class="field"><legend>Formule</legend><div class="seg"><label><input type="radio" name="p7" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sans visio</label><label><input type="radio" name="p7"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Avec visio</label></div></fieldset>
+          <fieldset class="field"><legend>Durée</legend><div class="seg"><label><input type="radio" name="d7" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 mois</label><label><input type="radio" name="d7"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 an</label></div></fieldset>
+          <p class="small muted">… (montant, moyen, date, note&nbsp;: remplis)</p>
+          <div class="apercu" aria-live="polite"><p class="av">Échéance&nbsp;: 11 février 2027 → 11 mars 2027. État&nbsp;: Actif.</p><p>Formule&nbsp;: Sans visio</p></div>
+          <p class="msg msg-warning"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Dès l'enregistrement, ses clients ne pourront plus réserver en visio. Les visios déjà réservées auront lieu.</span></p>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="submit">Enregistrer le paiement</button></div>
+      </div></div>
+      <p class="legende">L'avertissement est juste avant le bouton. Pas de seconde confirmation.</p>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure id="a3-paiement-puis-sans-visio-tel">
+      <figcaption>A3-s. Nouveau&nbsp;: «&nbsp;Sans visio&nbsp;» payé avant la fin de l'essai</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr" style="min-height:480px">
+        <main class="adm-main">
+          <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Karim Alaoui</a>
+          <h1 class="h1">Noter un paiement</h1>
+          <fieldset class="field"><legend>Formule</legend><div class="seg"><label><input type="radio" name="p8" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sans visio</label><label><input type="radio" name="p8"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Avec visio</label></div></fieldset>
+          <p class="small muted">… (autres champs remplis, 1 mois)</p>
+          <div class="apercu" aria-live="polite"><p class="av">Échéance&nbsp;: 19 février 2027 → 19 mars 2027. État&nbsp;: Actif.</p><p>Formule&nbsp;: Avec visio jusqu'au 19 février 2027, puis Sans visio</p></div>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="submit">Enregistrer le paiement</button></div>
+      </div></div>
+      <p class="legende">La visio reste ouverte jusqu'au dernier jour de l'essai&nbsp;: pas d'avertissement.</p>
     </figure>
     <figure id="a3-paiement-tel">
       <figcaption>A3-d. Reçu à temps, noté tard&nbsp;: réservations rouvertes, téléphone</figcaption>
@@ -449,12 +531,13 @@ figure.large .legende{max-width:110ch}
         <main class="adm-main">
           <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Samir Exemple</a>
           <h1 class="h1">Noter un paiement</h1>
+          <fieldset class="field"><legend>Formule</legend><div class="seg"><label><input type="radio" name="p2"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sans visio</label><label><input type="radio" name="p2" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Avec visio</label></div></fieldset>
           <fieldset class="field"><legend>Durée</legend><div class="seg"><label><input type="radio" name="d2" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 mois</label><label><input type="radio" name="d2"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 an</label></div></fieldset>
           <div class="field"><label for="m2">Montant reçu (DH)</label><input class="input" id="m2" inputmode="decimal" value="[prix]"></div>
           <fieldset class="field"><legend>Moyen</legend><div class="seg"><label><input type="radio" name="y2"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Virement</label><label><input type="radio" name="y2" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Espèces</label></div></fieldset>
           <div class="field"><label for="r2">Reçu le</label><input class="input" id="r2" value="10/02/2027"></div>
           <div class="field"><label for="n2">Note (facultatif)</label><input class="input" id="n2" aria-describedby="n2h"><p class="hint" id="n2h">N'écrivez pas de coordonnées bancaires ici.</p></div>
-          <div class="apercu" aria-live="polite"><p class="av">Échéance&nbsp;: 4 février 2027 → 4 mars 2027. État&nbsp;: Actif.</p></div>
+          <div class="apercu" aria-live="polite"><p class="av">Échéance&nbsp;: 4 février 2027 → 4 mars 2027. État&nbsp;: Actif.</p><p>Formule&nbsp;: Avec visio</p></div>
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="submit">Enregistrer le paiement</button></div>
       </div></div>
@@ -468,7 +551,10 @@ figure.large .legende{max-width:110ch}
         <main class="adm-main">
           <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Nadia Tazi</a>
           <h1 class="h1">Noter un paiement</h1>
-          <div class="field is-error"><label for="m3">Montant reçu (DH)</label><input class="input is-focus" id="m3" value="0" aria-invalid="true" aria-describedby="m3e"><p class="field-error" id="m3e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Indiquez un montant supérieur à 0.</p></div>
+          <fieldset class="field is-error" aria-describedby="p3e"><legend>Formule</legend><div class="seg is-focus" style="border-color:var(--color-danger)"><label><input type="radio" name="p3" aria-invalid="true" aria-describedby="p3e"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sans visio</label><label><input type="radio" name="p3" aria-invalid="true" aria-describedby="p3e"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Avec visio</label></div><p class="field-error" id="p3e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Choisissez la formule.</p></fieldset>
+          <fieldset class="field is-error"><legend>Durée</legend><div class="seg" style="border-color:var(--color-danger)"><label><input type="radio" name="d3"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 mois</label><label><input type="radio" name="d3"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 an</label></div><p class="field-error"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Choisissez la durée.</p></fieldset>
+          <fieldset class="field is-error"><legend>Moyen</legend><div class="seg" style="border-color:var(--color-danger)"><label><input type="radio" name="y3"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Virement</label><label><input type="radio" name="y3"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Espèces</label></div><p class="field-error"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Choisissez le moyen de paiement.</p></fieldset>
+          <div class="field is-error"><label for="m3">Montant reçu (DH)</label><input class="input" id="m3" value="0" aria-invalid="true" aria-describedby="m3e"><p class="field-error" id="m3e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Indiquez un montant supérieur à 0.</p></div>
           <div class="field is-error"><label for="r3">Reçu le</label><input class="input" id="r3" value="20/02/2027" aria-invalid="true" aria-describedby="r3e"><p class="field-error" id="r3e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>La date de réception ne peut pas être dans le futur.</p></div>
           <p class="msg msg-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Vos changements n'ont pas pu être enregistrés. Réessayez dans un instant.</span></p>
           <p class="small muted">(Deux cas sur la même vue&nbsp;: champs refusés&nbsp;; échec du serveur. Sans date valable, l'aperçu disparaît.)</p>
@@ -485,7 +571,7 @@ figure.large .legende{max-width:110ch}
           <h1 class="h1">Noter un paiement</h1>
           <p class="msg msg-warning"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Ce compte est suspendu à la main. Le paiement ne rouvrira pas les réservations.</span></p>
           <p class="small muted">… (mêmes champs)</p>
-          <div class="apercu"><p class="av">Échéance&nbsp;: 4 mars 2027 → 4 avril 2027. État&nbsp;: Suspendu à la main.</p></div>
+          <div class="apercu"><p class="av">Échéance&nbsp;: 4 mars 2027 → 4 avril 2027. État&nbsp;: Suspendu à la main.</p><p>Formule&nbsp;: Avec visio</p></div>
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="submit">Enregistrer le paiement</button></div>
       </div></div>
@@ -495,8 +581,9 @@ figure.large .legende{max-width:110ch}
       <div class="tel"><div class="ecran x2" data-theme="brand" lang="fr">
         <main class="adm-main">
           <h1 class="h1" style="font-size:1.25em">Noter un paiement</h1>
+          <fieldset class="field"><legend>Formule</legend><div class="seg"><label><input type="radio" name="p5"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sans visio</label><label><input type="radio" name="p5" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Avec visio</label></div></fieldset>
           <fieldset class="field"><legend>Durée</legend><div class="seg"><label><input type="radio" name="d5" checked><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 mois</label><label><input type="radio" name="d5"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>1 an</label></div></fieldset>
-          <div class="apercu"><p class="av">Échéance&nbsp;: 11 février 2027 → 11 mars 2027. État&nbsp;: Actif.</p></div>
+          <div class="apercu"><p class="av">Échéance&nbsp;: 11 février 2027 → 11 mars 2027. État&nbsp;: Actif.</p><p>Formule&nbsp;: Avec visio</p></div>
           <button class="btn btn-primary btn-block" type="submit">Enregistrer le paiement</button>
         </main>
       </div></div>
@@ -529,11 +616,11 @@ figure.large .legende{max-width:110ch}
           <h1 class="h1">Prolonger</h1>
           <div class="field"><label for="j1">Nombre de jours (1 à 365)</label><input class="input" id="j1" inputmode="numeric" value="10" style="max-width:9em"></div>
           <div class="field is-error"><label for="f2">Motif (visible ici seulement)</label><input class="input" id="f2" aria-invalid="true" aria-describedby="f2e"><p class="field-error" id="f2e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Indiquez un motif.</p></div>
-          <div class="apercu" aria-live="polite"><p class="av">Échéance&nbsp;: 19 février 2027 → 1er mars 2027. État&nbsp;: Essai.</p></div>
+          <div class="apercu" aria-live="polite"><p class="av">Échéance&nbsp;: 19 février 2027 → 1er mars 2027. État&nbsp;: Essai.</p><p>Visio comprise pendant l'essai</p></div>
         </main>
         <div class="actionbar"><button class="btn btn-primary btn-block" type="submit">Prolonger jusqu'au 1er mars 2027</button></div>
       </div></div>
-      <p class="legende">Le bouton porte la nouvelle date. L'aperçu reprend la phrase du paiement, car l'état peut rester «&nbsp;En grâce&nbsp;» si l'on donne peu de jours. Nombre hors de 1 à 365&nbsp;: «&nbsp;Indiquez un nombre de jours entre 1 et 365.&nbsp;»</p>
+      <p class="legende">Le bouton porte la nouvelle date. L'aperçu reprend la phrase du paiement, car l'état peut rester «&nbsp;En grâce&nbsp;» si l'on donne peu de jours. Aucune formule à choisir&nbsp;: les jours offerts gardent celle de la dernière période, ou la visio de l'essai. Nombre hors de 1 à 365&nbsp;: «&nbsp;Indiquez un nombre de jours entre 1 et 365.&nbsp;»</p>
     </figure>
     <figure id="a3-suspendre-tel">
       <figcaption>A3-j. Suspendre</figcaption>
@@ -562,6 +649,57 @@ figure.large .legende{max-width:110ch}
       <p class="legende">Échéance encore valable&nbsp;: à la place de l'avertissement, «&nbsp;Les réservations rouvriront aussitôt. Aucun e-mail ne part au professionnel.&nbsp;»</p>
     </figure>
   </div>
+
+  <h2 class="section">A3. Activer la visio (nouveau, décision 59)</h2>
+  <p class="section-note">Pour un professionnel sans visio qui la demande avant son prochain paiement. Même forme que «&nbsp;Prolonger&nbsp;»&nbsp;: l'effet, un motif, un bouton qui porte la date. Prune, car l'action donne. Pas de montant&nbsp;: le complément s'écrit dans le motif.</p>
+  <div class="rangee">
+    <figure class="large" id="a3-activer-visio-ordi">
+      <figcaption>A3-t. Activer la visio, ordinateur</figcaption>
+      <div class="ordi"><div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/admin/professionnels/…</div></div>
+        <div class="ecran" data-theme="brand" lang="fr">
+          <header class="adm-head"><a class="p-logo" href="#"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><nav class="adm-nav" aria-label="Menu principal"><ul><li><a href="#" aria-current="page">Professionnels</a></li><li><a href="#">Journal</a></li></ul></nav><button class="link" type="button">Se déconnecter</button></header>
+          <main class="adm-main etroit">
+            <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Yasmine Berrada</a>
+            <h1 class="h1">Activer la visio</h1>
+            <form class="card stack" action="#" novalidate>
+              <p>La visio s'ouvre dès aujourd'hui, jusqu'au 4 mars 2027. L'échéance ne change pas. Aucun e-mail ne part au professionnel.</p>
+              <div class="field"><label for="f4">Motif (visible ici seulement)</label><input class="input" id="f4" aria-describedby="f4h"><p class="hint" id="f4h">Par exemple&nbsp;: complément réglé en espèces, avec le montant et la date. N'écrivez pas de coordonnées bancaires ici.</p></div>
+              <div><button class="btn btn-primary" type="submit">Activer la visio jusqu'au 4 mars 2027</button></div>
+            </form>
+          </main>
+        </div></div>
+      <p class="legende">Aucun écran «&nbsp;Couper la visio&nbsp;»&nbsp;: on passe à «&nbsp;Sans visio&nbsp;» au paiement suivant (US-A6 bis, CA6).</p>
+    </figure>
+    <figure id="a3-activer-visio-tel">
+      <figcaption>A3-u. Motif oublié, téléphone</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr">
+        <main class="adm-main">
+          <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Yasmine Berrada</a>
+          <h1 class="h1">Activer la visio</h1>
+          <p>La visio s'ouvre dès aujourd'hui, jusqu'au 4 mars 2027. L'échéance ne change pas. Aucun e-mail ne part au professionnel.</p>
+          <div class="field is-error"><label for="f5">Motif (visible ici seulement)</label><input class="input is-focus" id="f5" aria-invalid="true" aria-describedby="f5e f5h"><p class="field-error" id="f5e"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Indiquez un motif.</p><p class="hint" id="f5h">Par exemple&nbsp;: complément réglé en espèces, avec le montant et la date. N'écrivez pas de coordonnées bancaires ici.</p></div>
+        </main>
+        <div class="actionbar"><button class="btn btn-primary btn-block" type="submit">Activer la visio jusqu'au 4 mars 2027</button></div>
+      </div></div>
+    </figure>
+    <figure id="a3-annuler-visio-tel">
+      <figcaption>A3-v. Annuler une activation&nbsp;: la visio ferme aussitôt</figcaption>
+      <div class="tel"><div class="ecran" data-theme="brand" lang="fr">
+        <main class="adm-main">
+          <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Yasmine Berrada</a>
+          <h1 class="h1">Annuler cette ligne</h1>
+          <section class="card"><p class="small muted">16 février 2027</p><p style="font-weight:600">Visio activée</p></section>
+          <div class="field"><label for="f6">Motif (visible ici seulement)</label><input class="input" id="f6"></div>
+          <div class="apercu"><p class="av">L'échéance ne change pas. État&nbsp;: Actif.</p><p>Formule&nbsp;: Sans visio</p></div>
+          <p class="msg msg-warning"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Dès l'annulation, ses clients ne pourront plus réserver en visio. Les visios déjà réservées auront lieu.</span></p>
+        </main>
+        <div class="actionbar"><button class="btn btn-danger btn-block" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Oui, annuler la ligne</button></div>
+      </div></div>
+      <p class="legende">Annuler un paiement ou une prolongation montre la même ligne de formule sous l'échéance, s'il reste un paiement valable.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">A3. Fiche dans les autres états</h2>
   <div class="rangee">
     <figure id="a3-suspendu-main-tel">
       <figcaption>A3-l. Fiche suspendue à la main</figcaption>
@@ -569,13 +707,13 @@ figure.large .legende{max-width:110ch}
         <main class="adm-main">
           <a class="link" href="#" style="align-self:flex-start"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Professionnels</a>
           <h1 class="h1">Studio Exemple</h1>
-          <section class="card situation"><p><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Suspendu à la main</span></p><p class="dates">Échéance&nbsp;: 4 mars 2027</p></section>
+          <section class="card situation"><p><span class="tag tag-cancel"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Suspendu à la main</span></p><p class="dates">Échéance&nbsp;: 4 mars 2027</p><p>Formule&nbsp;: Avec visio</p></section>
           <div class="actions"><a class="btn btn-secondary" href="#">Réactiver</a></div>
           <p class="small muted">… (historique, coordonnées, compteurs)</p>
         </main>
         <div class="actionbar"><a class="btn btn-primary btn-block" href="#">Noter un paiement</a></div>
       </div></div>
-      <p class="legende">«&nbsp;Réactiver&nbsp;» remplace «&nbsp;Suspendre&nbsp;»&nbsp;; «&nbsp;Prolonger&nbsp;» disparaît (US-A6, CA4).</p>
+      <p class="legende">«&nbsp;Réactiver&nbsp;» remplace «&nbsp;Suspendre&nbsp;»&nbsp;; «&nbsp;Prolonger&nbsp;» disparaît (US-A6, CA4), «&nbsp;Activer la visio&nbsp;» aussi (US-A6 bis, CA1).</p>
     </figure>
     <figure id="a3-suppression-tel">
       <figcaption>A3-m. Compte en suppression</figcaption>
@@ -618,10 +756,11 @@ figure.large .legende{max-width:110ch}
           <main class="adm-main">
             <h1 class="h1">Journal</h1>
             <ol class="lst">
+              <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;18</p><p class="a">Visio activée</p><div><a class="link" href="#">Yasmine Berrada</a><p>Sans visio → Avec visio</p><p class="muted">«&nbsp;Complément réglé en espèces&nbsp;: [montant] DH, le 16 février 2027&nbsp;»</p></div></li>
               <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;12</p><p class="a">Suspension</p><div><a class="link" href="#">Studio Exemple</a><p>Actif → Suspendu à la main</p><p class="muted">«&nbsp;Page trompeuse&nbsp;»</p></div></li>
               <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;05</p><p class="a">Accès ouvert</p><div></div></li>
               <li class="jrn"><p class="q">3 février 2027, 11&nbsp;h&nbsp;20</p><p class="a">Prolongation · 7 jours</p><div><a class="link" href="#">Nadia Tazi</a><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p><p class="muted">«&nbsp;Virement annoncé&nbsp;»</p></div></li>
-              <li class="jrn"><p class="q">2 février 2027, 16&nbsp;h&nbsp;44</p><p class="a">Paiement · 1 mois</p><div><a class="link" href="#">Yasmine Berrada</a><p>Échéance&nbsp;: 4 février 2027 → 4 mars 2027</p></div></li>
+              <li class="jrn"><p class="q">2 février 2027, 16&nbsp;h&nbsp;44</p><p class="a">Paiement · 1 mois · sans visio</p><div><a class="link" href="#">Yasmine Berrada</a><p>Échéance&nbsp;: 4 février 2027 → 4 mars 2027</p></div></li>
               <li class="jrn"><p class="q">2 février 2027, 16&nbsp;h&nbsp;42</p><p class="a">Ligne annulée</p><div><a class="link" href="#">Yasmine Berrada</a><p>Échéance&nbsp;: 4 février 2028 → 4 février 2027</p><p class="muted">«&nbsp;Durée fausse&nbsp;»</p></div></li>
             </ol>
           </main>
@@ -635,6 +774,7 @@ figure.large .legende{max-width:110ch}
         <main class="adm-main">
           <h1 class="h1">Journal</h1>
           <ol class="lst">
+            <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;18</p><p class="a">Visio activée</p><div><a class="link" href="#">Yasmine Berrada</a><p>Sans visio → Avec visio</p><p class="muted">«&nbsp;Complément réglé en espèces&nbsp;: [montant] DH, le 16 février 2027&nbsp;»</p></div></li>
             <li class="jrn"><p class="q">16 février 2027, 10&nbsp;h&nbsp;12</p><p class="a">Suspension</p><div><a class="link" href="#">Studio Exemple</a><p>Actif → Suspendu à la main</p><p class="muted">«&nbsp;Page trompeuse&nbsp;»</p></div></li>
             <li class="jrn"><p class="q">3 février 2027, 11&nbsp;h&nbsp;20</p><p class="a">Prolongation · 7 jours</p><div><a class="link" href="#">Nadia Tazi</a><p>Échéance&nbsp;: 4 février 2027 → 11 février 2027</p><p class="muted">«&nbsp;Virement annoncé&nbsp;»</p></div></li>
           </ol>

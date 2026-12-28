@@ -15,7 +15,8 @@ export function AdminFrame({ current, children }: { current?: "list"; children: 
   const logo = <ProductLogo name={shared.productName} locale="fr" />;
   return (
     <div className="@container/admin flex flex-1 flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 border-b border-border bg-surface px-4 py-1.5 @min-[48em]/admin:px-10 @min-[48em]/admin:py-2">
+      {/* Un mot plus large que l'écran (police agrandie, police large du téléphone) se coupe au lieu d'élargir la page. */}
+      <header className="flex flex-wrap items-center justify-between gap-x-4 border-b border-border bg-surface px-4 py-1.5 [overflow-wrap:anywhere] @min-[48em]/admin:px-10 @min-[48em]/admin:py-2">
         {current ? (
           <>
             <a href={ADMIN_HOME_PATH} className={LOGO_CLASSES}>
@@ -26,11 +27,11 @@ export function AdminFrame({ current, children }: { current?: "list"; children: 
               className="order-last basis-full pb-1 @min-[48em]/admin:order-none @min-[48em]/admin:me-auto @min-[48em]/admin:basis-auto @min-[48em]/admin:pb-0"
             >
               <ul className="flex flex-wrap gap-1">
-                <li>
+                <li className="max-w-full">
                   <a
                     href={ADMIN_HOME_PATH}
                     aria-current={current === "list" ? "page" : undefined}
-                    className="inline-flex min-h-12 items-center rounded-slot px-4 text-text no-underline aria-[current=page]:bg-primary-soft aria-[current=page]:font-semibold aria-[current=page]:text-primary-text aria-[current=page]:shadow-[inset_0_0_0_2px_var(--color-primary-text)]"
+                    className="inline-flex min-h-12 max-w-full items-center rounded-slot px-[min(1rem,5cqi)] text-text no-underline aria-[current=page]:bg-primary-soft aria-[current=page]:font-semibold aria-[current=page]:text-primary-text aria-[current=page]:shadow-[inset_0_0_0_2px_var(--color-primary-text)]"
                   >
                     {list.title}
                   </a>
