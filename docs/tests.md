@@ -2611,6 +2611,10 @@ Commandes : `pnpm --filter @rdv/domain test src/subscription` ; `pnpm --filter @
 | 059M-18 | écrans d'action pour toute autre personne | réponse d'une adresse inconnue | `administration.spec.ts` |
 | 059M-19 | 320 px, police à 200 %, police large, clavier ; chaque état | rien de coupé ; aucun défaut bloquant d'axe | `administration-paiements.spec.ts` |
 | 059M-20 | téléphone : écrans de paiement et d'annulation ; fiche | bouton juste après l'aperçu et ses avertissements, jamais fixé ; la fiche garde sa barre fixée | `administration-paiements.spec.ts` |
+| 059M-21 | échéances à la main : jour de référence 31, 29 février, un an, dernier instant de grâce, suspension à la main ; annulation puis nouveau paiement | aperçu identique à la fiche ; jour de référence rendu | `admin-actions.int.test.ts` |
+| 059M-22 | deux onglets, même paiement, au même instant | un seul noté ; l'autre montre la suite | idem |
+| 059M-23 | annuler la ligne d'un autre compte, ou d'un compte en suppression | refusé, rien d'annulé | idem |
+| 059M-24 | aperçu, paiement et annulation envoyés directement : sans session, autre compte, code absent ou trop ancien | réponse d'une adresse inconnue, ou nouveau code demandé ; rien d'écrit | `administration-actions-directes.spec.ts` |
 
 Non couvert : essai sur appareil et lecteur d'écran ; vraie application d'authentification et vrai envoi d'e-mail ; écrans sans JavaScript.
 

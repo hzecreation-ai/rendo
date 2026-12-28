@@ -1,6 +1,6 @@
 # Ticket 059-m — Administration : noter un paiement, annuler une ligne
 
-- **Statut** : recette PO « à corriger », deux points corrigés, à revérifier en QA ; captures (CA12) à valider par le porteur
+- **Statut** : revue + QA verte, les deux points de la recette PO revérifiés ; captures (CA12) à valider par le porteur
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-d, 059-l ; maquettes validées
@@ -95,3 +95,19 @@ Tests : `docs/tests.md`, partie 7.102.
 Accepté : `admin.cancelEntry.emailMayFollow` en encadré d'information ; retour en arrière puis même saisie, compté comme un second paiement, sans avertissement ; au-delà de 2 heures, changer un choix renvoie au code et la saisie est perdue ; sans JavaScript, saisie perdue au nouveau code. CA2 l'emporte sur le critère 2 de la partie 5 bis de la maquette.
 
 **Corrections faites (28/12/2026)** : (1) dans `ActionForm`, repris par le 059-n, le bouton suit l'aperçu et ses avertissements et n'est plus jamais fixé ; la fiche garde sa barre ; maquette, parties 6 et 7, et test de bout en bout au téléphone ; (2) `admin.payment.error.amountFormat` = « Écrivez le montant en chiffres, avec deux décimales au plus. » pour des lettres, un signe ou plus de deux décimales ; vide ou 0 et montant trop haut inchangés ; (3) maquette, partie 5 bis, critère 2 : un montant corrigé à la main n'est pas écrasé.
+
+## Revue + QA (28/12/2026)
+**Verdict : vert.** Aucun défaut bloquant ni majeur. CA1 à CA11 et CA13 à CA19 vérifiés ; CA12 : suite verte, captures à valider par le porteur. Les deux corrections demandées par le PO sont faites et vérifiées.
+
+**Défauts mineurs, à trancher, sans bloquer la fusion**
+1. CA7, cas rare : si la base ou le site tombe juste après l'enregistrement du paiement et avant la réservation de l'e-mail, l'e-mail ne part pas et la fiche ne le montre pas. Le paiement reste noté. Un service d'e-mail en panne, mal réglé ou une adresse non prouvée se voient bien dans la fiche.
+2. Texte, cas rare, pour le PO : « Sans visio » payé d'avance alors que des périodes sans puis avec visio suivent déjà. L'aperçu et l'e-mail ne disent que le prochain changement, pas la réouverture de la visio entre les deux. Conforme aux textes validés ; dates et formules enregistrées justes.
+3. Affichage à 320 px, police à 200 % : dans l'aperçu, le « : » qui suit « Échéance » passe seul à la ligne. Rien n'est coupé.
+
+**Vérifié en plus** (tests ajoutés) : échéances calculées à la main à travers le vrai formulaire (jour 31, 29 février, un an, dernière milliseconde de grâce, suspension à la main), aperçu comparé à la fiche après chaque paiement ; annulation qui rend le jour de référence ; deux onglets au même instant ; ligne d'un autre compte ; les trois actions envoyées directement au serveur sans session, par un professionnel et sans code récent.
+
+**Contre-épreuves** : 15, dont 14 rouges, toutes remises. Jour limite de la grâce, jour de référence, décimales, effet montré non comparé, empreinte sans l'après, verrou, double envoi, ligne annulable, compte en suppression, second essai d'e-mail, e-mail d'un paiement annulé, avertissement de la visio, garde de l'aperçu, code récent du paiement et de l'annulation. Le contrôle du code récent n'est pas vu par les tests sans navigateur : pour l'annulation, aucun test ne le voyait avant `administration-actions-directes.spec.ts`. Pour le paiement, la contre-épreuve n'a été lancée que sans navigateur, où elle reste verte.
+
+**Résultats** : `pnpm check` vert (4 083 tests) ; e2e `administration` en entier : 168 réussis, 5 sautés (tests prévus pour un seul projet ou pour le téléphone), aucun échec ni relance ; nouveau test direct : 4 sur 4.
+
+**Non vérifié** : appareil réel, lecteur d'écran, vrai envoi d'e-mail, vraie application d'authentification, écrans sans JavaScript.
