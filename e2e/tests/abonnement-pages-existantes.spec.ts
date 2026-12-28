@@ -76,8 +76,8 @@ function paidUntil(locale: Locale): string {
   return `${locale === "fr" && day === 1 ? "1er" : day} ${MONTHS[locale][month]} ${year}`;
 }
 
-/** Aucun prix nulle part (décision 58) : ni montant des réglages des tests, ni devise. */
-const PRICE = /\d\s*(DH|MAD|درهم)|dirham/i;
+/** Aucun prix nulle part (décision 58) : ni montant des réglages des tests, ni devise. Bornes : un identifiant de Next.js n'est pas un prix. */
+const PRICE = /(?<![\w-])\d[\d\s.,]*(DH|MAD|درهم)(?![\w-])|dirham/i;
 
 async function expectNoProblem(page: Page) {
   expect(await blockingAxeViolations(page)).toEqual([]);
