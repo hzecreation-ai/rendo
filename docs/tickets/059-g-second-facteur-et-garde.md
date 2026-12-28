@@ -1,6 +1,6 @@
 # Ticket 059-g — Second facteur et garde de l'administration, sans écran
 
-- **Statut** : en revue
+- **Statut** : en revue (revue + QA verte)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-b, 059-c (059-f pour écrire au journal : sinon, la fonction d'ajout est créée ici)
@@ -141,3 +141,17 @@ Résultats après corrections, `develop` fusionné : `pnpm check` vert (3 569 te
 
 ### Non vérifié
 - `pnpm check`, e2e de connexion, CI ; remplacement du cookie dans un vrai navigateur (écran au 059-k) ; aucun essai sur appareil.
+
+## Revue + QA, seconde passe (28/12/2026)
+
+**Verdict : vert.** Différence depuis la première passe relue : les corrections demandées sont faites, aucun défaut nouveau à corriger.
+
+Revue de sécurité indépendante (relecteur, 28/12/2026) : verte après corrections.
+
+- **Tests** : `src/admin` et `admin-guard`, 60 réussis. `pnpm check` (3 569) et e2e de connexion (755) verts chez le développeur sur ce code, non relancés : la QA n'a changé que des documents.
+- **Critères** : CA1 à CA8 ✅. CA9 ⚠️ ouvert : la suite e2e complète revient à la CI.
+- **Essais répétés, tests temporaires non gardés** : double envoi du premier code, 50 fois, une seule réussite à chaque fois, avec son accès et sa ligne au journal ; mise en place refaite pendant une vérification, 60 fois, aucun accès restant ; ouverture et remise à zéro simultanées en base, 200 fois sur plusieurs sessions, aucun interblocage ni accès restant. Limite du jour : verte.
+- **Connexion pendant une mise en place commencée** : e-mail, WhatsApp et Google inchangés, second facteur toujours en attente (Google : test temporaire).
+- **Contre-épreuves, annulées, `git diff` vide** : limite du jour (1 test échoue), relecture du second facteur (1), remise en attente (2), marquage du compte (24).
+- **Correction de la QA** : deux précisions dans `docs/deploiement.md`, « Débloquer l'accès à l'administration ».
+- **Non vérifié** : parcours dans un vrai navigateur (écran au 059-k) ; essai sur appareil ; procédure de déblocage sur Render.

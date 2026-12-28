@@ -275,7 +275,7 @@ Avec `SEARCH_INDEXING=1`, le site refuse de se construire ou de démarrer, et la
 Quand l'administration répond « Trop d'essais », attendre le quart d'heure suivant suffit le plus souvent. La limite du jour se remet à zéro à 0 h GMT. Pour ne pas attendre, ou au moindre doute sur une session ouverte, dans cet ordre :
 
 1. **Vérifier l'accès à ton compte** : ta boîte e-mail, ton compte Google et ton WhatsApp ne sont ouverts que chez toi. Change leur mot de passe en cas de doute.
-2. **Ouvrir la base** avec `psql` et son adresse externe (tableau de bord Render, page de la base, *Connect*). Ne la coller dans aucun fichier ni message.
+2. **Ouvrir la base** avec `psql` et son adresse externe (tableau de bord Render, page de la base, *Connect*). Elle contient le mot de passe : ne la coller dans aucun fichier ni message, et ne pas la laisser dans l'historique du terminal. Donner à `psql` l'adresse **sans** le mot de passe, puis saisir celui-ci quand il le demande.
 3. **Fermer toutes tes sessions**, en remplaçant l'adresse par celle de `ADMIN_EMAIL`, en minuscules :
    ```sql
    DELETE FROM "Session" WHERE "userId" = (SELECT "id" FROM "User" WHERE "email" = 'adresse@example.com');
@@ -288,7 +288,7 @@ Quand l'administration répond « Trop d'essais », attendre le quart d'heure su
    Ne pas effacer les lignes `admin-code-used` : elles empêchent un code de servir deux fois.
 5. **Te reconnecter**, puis saisir un **nouveau** code.
 
-Aucune donnée d'un professionnel ni d'un client n'est touchée. Téléphone et codes de secours perdus : refaire la mise en place avec `ADMIN_SETUP_ALLOWED`, puis retirer ce réglage. Requêtes essayées sur une base de test, pas sur Render.
+Aucune donnée d'un professionnel ni d'un client n'est touchée. Téléphone et codes de secours perdus : refaire la mise en place avec `ADMIN_SETUP_ALLOWED`, puis retirer ce réglage. **Téléphone perdu ou volé : faire les étapes 1 à 3 avant de poser `ADMIN_SETUP_ALLOWED`.** Requêtes essayées sur une base de test, pas sur Render.
 
 ### Suppression de compte : page publique et engagements du porteur (ticket 036)
 - **Adresse à donner à Google Play** (fiche du Play Store, ticket 026, rubrique « Suppression des données ») : `https://<adresse du site>/suppression-compte` (en arabe : `/ar/suppression-compte`). Elle s'ouvre sans compte et explique comment supprimer son compte.
