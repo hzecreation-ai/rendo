@@ -304,6 +304,32 @@ describe("activer la visio (CA9)", () => {
     expect(voiding.warnings).toEqual(isAlreadyOpen ? [] : [ADMIN_TEXTS.cancelEntry.videoCloses]);
   });
 
+  it("aperçu au dernier instant de l'essai, envoi après minuit : l'effet dit maintenant qu'elle s'ouvre", async () => {
+    const id = await createPro();
+    await pay(id, "2027-01-20");
+    const { preview, sent } = await fillVideo(id, "2027-02-04T23:59:59.999Z");
+    expect(preview!.intro).toBe(ADMIN_TEXTS.video.effectAlreadyOpen("4 mars 2027"));
+    const state = formOf(await submitVideoActivation(on("2027-02-05T00:00:00Z"), id, sent));
+    expect(state).toMatchObject({
+      status: "CHANGED",
+      values: sent.values,
+      preview: { intro: ADMIN_TEXTS.video.effect("4 mars 2027") },
+    });
+    expect(await count(id)).toMatchObject({ entries: 1 });
+  });
+
+  it("« Avec visio » suivi d'un mois « Sans visio » déjà payé : déjà ouverte, puis gardée jusqu'au bout", async () => {
+    const id = await createPro();
+    await pay(id, "2027-01-20", "WITH_VIDEO");
+    await pay(id, "2027-02-10");
+    const { preview, sent } = await fillVideo(id, "2027-02-15");
+    expect(preview!.intro).toBe(ADMIN_TEXTS.video.effectAlreadyOpen("4 avril 2027"));
+    expect(await submitVideoActivation(on("2027-02-15"), id, sent)).toMatchObject({ kind: "SAVED" });
+    const { status } = await recordOf(id, "2027-03-20");
+    expect(status).toMatchObject({ state: "ACTIVE", isVideoIncluded: true, nextVideoChange: null });
+    expect((await fillVideo(id, "2027-03-20")).preview).toBeNull();
+  });
+
   it("un mois d'avance : jusqu'à la dernière échéance payée", async () => {
     const id = await createPro();
     await pay(id, "2027-01-20");
@@ -390,6 +416,38 @@ describe("suspendre et réactiver (CA2 à CA5)", () => {
     await pay(id, "2027-01-20");
     expect(await submitSuspension(on("2027-01-20"), id, sent)).toEqual({ kind: "SITUATION_CHANGED" });
     expect(await count(id)).toMatchObject({ suspensions: 0, actions: 1 });
+  });
+
+  it("suspendre : aperçu le dernier jour de grâce, envoi après minuit : retour à la fiche, puis possible", async () => {
+    const id = await createPro();
+    const { sent } = await fillSuspension(id, "2027-02-11T23:59:59.999Z");
+    const midnight = "2027-02-12T00:00:00Z";
+    expect(await submitSuspension(on(midnight), id, sent)).toEqual({ kind: "SITUATION_CHANGED" });
+    expect(await count(id)).toEqual(NOTHING);
+    await suspend(id, midnight);
+    expect(await situation(id, midnight)).toEqual(["2027-02-04", "SUSPENDED_MANUALLY"]);
+  });
+
+  it("prolongation et suspension au même instant, préparées sur la même fiche : une seule passe", async () => {
+    for (let round = 0; round < 6; round += 1) {
+      const id = await createPro();
+      const date = "2027-01-20";
+      const extending = await fillExtension(id, date, "10");
+      const suspending = await fillSuspension(id, date);
+      const outcomes = await Promise.all([
+        submitExtension(on(date), id, extending.sent),
+        submitSuspension(on(date), id, suspending.sent),
+      ]);
+      const isExtended = outcomes[0].kind === "SAVED";
+      expect(outcomes.map(({ kind }) => kind)).toEqual(
+        isExtended ? ["SAVED", "SITUATION_CHANGED"] : ["SITUATION_CHANGED", "SAVED"],
+      );
+      expect(await count(id)).toEqual({
+        entries: isExtended ? 1 : 0,
+        suspensions: isExtended ? 0 : 1,
+        actions: 1,
+      });
+    }
   });
 
   it("prolonger pendant une suspension à la main, posée depuis l'aperçu : refusé", async () => {

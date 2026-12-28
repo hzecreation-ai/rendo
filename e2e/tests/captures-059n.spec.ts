@@ -126,6 +126,11 @@ test.describe("captures du ticket 059-n", () => {
       await open(page, "yasmine", "suspendre");
       await reason(page).fill("Page trompeuse, signalée par un client");
       await capture(page, "08-suspendre", isMobile);
+      await open(page, "yasmine", "suspendre");
+      await submit(page).click();
+      await expect(reason(page)).toBeFocused();
+      await expect(reason(page)).toHaveAccessibleDescription("Indiquez un motif.");
+      await capture(page, "08-suspendre-motif-oublie", isMobile);
       await open(page, "studio", "reactiver");
       await capture(page, "09-reactiver", isMobile);
       await open(page, "atelier", "reactiver");
