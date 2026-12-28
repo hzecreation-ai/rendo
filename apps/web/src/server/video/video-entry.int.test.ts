@@ -4,7 +4,10 @@ import {
   createMigratedTestDatabase,
   createTestProfessional,
   dropTestDatabase,
+  suspendTestProfessional,
   testAppointmentData,
+  testPaymentData,
+  withoutSubscriptionTables,
 } from "@rdv/db/testing";
 import { VIDEO_ENTRY_RATE_LIMITS } from "@rdv/domain";
 import { FakeVideoService } from "@rdv/integrations";
@@ -353,6 +356,20 @@ describe("entrée dans la salle de visio (ticket 022-b)", () => {
       await enterVideoRoom({ ...asClient("AAAAAAAAAAAAAAAAAAAAAA"), ip: sameIp }, services),
     ).toMatchObject({
       reason: "RATE_LIMITED",
+    });
+  });
+});
+
+describe("réservations fermées après coup (ticket 059-e, CA6 et CA10)", () => {
+  it("suspendu et passé « Sans visio » : client et professionnel entrent, sans que l'abonnement soit lu", async () => {
+    const professional = await createTestProfessional(db);
+    const { appointment, token, startsAt } = await videoAppointment(professional);
+    await suspendTestProfessional(db, professional.id);
+    await db.subscriptionEntry.create({ data: testPaymentData(professional.id, { plan: "WITHOUT_VIDEO" }) });
+    const { services } = setup(new Date(startsAt.getTime() + MIN));
+    await withoutSubscriptionTables(db, async () => {
+      expect((await enterVideoRoom(asClient(token), services)).kind).toBe("granted");
+      expect((await enterVideoRoom(asPro(professional, appointment.id), services)).kind).toBe("granted");
     });
   });
 });

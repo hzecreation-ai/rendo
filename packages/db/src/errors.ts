@@ -8,11 +8,63 @@ export class SlotTakenError extends Error {
   }
 }
 
+/** Le professionnel ne prend plus de nouveau rendez-vous (ticket 059-e). La raison ne se dit jamais au client. */
+export class BookingClosedError extends Error {
+  constructor() {
+    super("Les réservations de ce professionnel sont fermées.");
+    this.name = "BookingClosedError";
+  }
+}
+
+/** Le professionnel ne prend plus de nouveau rendez-vous en visio ; sur place, oui (ticket 059-e). */
+export class VideoBookingClosedError extends Error {
+  constructor() {
+    super("Les réservations en visio de ce professionnel sont fermées.");
+    this.name = "VideoBookingClosedError";
+  }
+}
+
 /** L'enregistrement demandé n'existe pas chez ce professionnel (ou appartient à un autre). */
 export class RecordNotFoundError extends Error {
   constructor(readonly entity: string) {
     super(`${entity} introuvable pour ce professionnel.`);
     this.name = "RecordNotFoundError";
+  }
+}
+
+/**
+ * Pourquoi une action de l'administration est refusée (ticket 059-f, CA4) :
+ * - `NOT_FOUND` : compte inconnu ou effacé ; `DELETING` : compte en suppression ;
+ * - `NOT_OPEN` : abonnement pas ouvert ; `SUSPENDED_MANUALLY` : réactiver d'abord ;
+ * - `VIDEO_NOT_ACTIVATABLE` : pas actif, ou aucun jour sans visio jusqu'à l'échéance ;
+ * - `ALREADY_VOIDED`, `NOT_LAST_ENTRY` : ligne déjà annulée, ou qui n'est pas la dernière valable ;
+ * - `ALREADY_SUSPENDED`, `NOT_SUSPENDED` : suspension ou réactivation déjà faite ;
+ * - `INVALID_INPUT` : saisie refusée, voir `field`.
+ */
+export type AdminActionRefusal =
+  | "NOT_FOUND"
+  | "DELETING"
+  | "NOT_OPEN"
+  | "SUSPENDED_MANUALLY"
+  | "VIDEO_NOT_ACTIVATABLE"
+  | "ALREADY_VOIDED"
+  | "NOT_LAST_ENTRY"
+  | "ALREADY_SUSPENDED"
+  | "NOT_SUSPENDED"
+  | "INVALID_INPUT";
+
+/** Champ d'une saisie refusée. `submissionKey` : clé illisible, ou déjà utilisée pour une autre saisie. */
+export type AdminActionField =
+  "submissionKey" | "plan" | "months" | "amountCentimes" | "method" | "receivedOn" | "days" | "reason";
+
+/** Action de l'administration refusée : rien n'est écrit, ni ligne ni journal (ticket 059-f). */
+export class AdminActionRefusedError extends Error {
+  constructor(
+    readonly refusal: AdminActionRefusal,
+    readonly field: AdminActionField | null = null,
+  ) {
+    super(`Action de l'administration refusée : ${refusal}${field ? ` (${field})` : ""}.`);
+    this.name = "AdminActionRefusedError";
   }
 }
 

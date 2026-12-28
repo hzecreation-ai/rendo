@@ -12,11 +12,14 @@ describe("exports de @rdv/db", () => {
       .map(([name]) => name)
       .sort();
     expect(functions).toEqual([
+      "AdminActionRefusedError",
+      "BookingClosedError",
       "BookingKeyTakenError",
       "PhoneTakenError",
       "RecordNotFoundError",
       "SlotTakenError",
       "UpcomingAppointmentsChangedError",
+      "VideoBookingClosedError",
       "applyClientReplyByAccessLink",
       "claimDueReminderForJob",
       "claimSingleUseKey",
@@ -51,11 +54,13 @@ describe("exports de @rdv/db", () => {
       "findProfessionalBySlug",
       "findProfessionalByUserId",
       "findProvenPhoneOwnerId",
+      "forAdmin",
       "forClientAccount",
       "forProfessional",
       "generateAccessToken",
       "getAppointmentLocale",
       "getDb",
+      "getProfessionalSubscription",
       "grantAdminAccess",
       "hasPushSubscription",
       "hashAccessToken",
@@ -81,6 +86,7 @@ describe("exports de @rdv/db", () => {
       "savePushSubscription",
       "sendClaimedReminderForJob",
       "syncClientAccountLinks",
+      "toSubscriptionFacts",
       "verificationIdentifierHasher",
     ]);
   });

@@ -10,6 +10,7 @@ import { endSessionsOfDeletingAccount, isAccountDeletionRequested } from "./pro-
 import { type ProfessionalScope, forProfessional } from "./professional-scope";
 import { findProfessionalBySlug } from "./public-lookups";
 import {
+  SUBSCRIPTION_NOT_OPEN,
   allowUserDeletion,
   createMigratedTestDatabase,
   createTestProfessional,
@@ -250,15 +251,19 @@ describe("requestAccountDeletion (ticket 036, CA2, CA3, CA7)", () => {
   it("refuse ensuite toute réservation (même page C2 ouverte avant)", async () => {
     await scope.requestAccountDeletion(NOW);
     await expect(
-      scope.bookAppointment({
-        bookedName: "Tardif",
-        phoneE164: uniquePhone(),
-        startsAt: minutesFromNow(60 * 48),
-        endsAt: minutesFromNow(60 * 49),
-        mode: "VIDEO",
-        bookingKey: randomUUID(),
-        reminders: [],
-      }),
+      scope.bookAppointment(
+        {
+          bookedName: "Tardif",
+          phoneE164: uniquePhone(),
+          startsAt: minutesFromNow(60 * 48),
+          endsAt: minutesFromNow(60 * 49),
+          mode: "VIDEO",
+          bookingKey: randomUUID(),
+          reminders: [],
+        },
+        SUBSCRIPTION_NOT_OPEN,
+        new Date(),
+      ),
     ).rejects.toBeInstanceOf(RecordNotFoundError);
   });
 

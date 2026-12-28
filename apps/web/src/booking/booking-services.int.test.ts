@@ -1,8 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { createDbClient, type DbClient, forProfessional, type Professional } from "@rdv/db";
-import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
+import {
+  createDbClient,
+  type DbClient,
+  forProfessional,
+  type Professional,
+  type SubscriptionOpening,
+} from "@rdv/db";
+import {
+  SUBSCRIPTION_NOT_OPEN,
+  createMigratedTestDatabase,
+  createTestProfessional,
+  dropTestDatabase,
+  suspendTestProfessional,
+  testPaymentData,
+} from "@rdv/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type BookingRequest, runBooking } from "./booking-flow";
+import { type BookingRequest, type BookingServices, runBooking } from "./booking-flow";
 import { createBookingServices } from "./booking-services";
 import { checkSlotAt } from "./free-slots-loader";
 import { consumeRateLimit } from "../server/rate-limit";
@@ -52,8 +65,11 @@ function request(professional: Professional, startsAt: Date, overrides: Partial<
   };
 }
 
-function services(professional: Professional) {
-  return createBookingServices({ db, professional, rateLimitHashKey: "cle-de-test" });
+function services(
+  professional: Professional,
+  subscriptionOpening: SubscriptionOpening = SUBSCRIPTION_NOT_OPEN,
+) {
+  return createBookingServices({ db, professional, subscriptionOpening, rateLimitHashKey: "cle-de-test" });
 }
 
 describe("réservation par C2 (ticket 015)", () => {
@@ -210,11 +226,106 @@ describe("réservation par C2 (ticket 015)", () => {
 
   it("checkSlotAt : libre, pris, ou plus proposé", async () => {
     const { professional, startsAt } = await bookableProfessional();
-    expect((await checkSlotAt(db, professional, startsAt, new Date())).status).toBe("FREE");
+    expect((await checkSlotAt(db, professional, startsAt, SUBSCRIPTION_NOT_OPEN, new Date())).status).toBe(
+      "FREE",
+    );
     await runBooking(request(professional, startsAt), services(professional));
-    expect((await checkSlotAt(db, professional, startsAt, new Date())).status).toBe("TAKEN");
+    expect((await checkSlotAt(db, professional, startsAt, SUBSCRIPTION_NOT_OPEN, new Date())).status).toBe(
+      "TAKEN",
+    );
     expect(
-      (await checkSlotAt(db, professional, new Date(startsAt.getTime() + 30 * 60_000), new Date())).status,
+      (
+        await checkSlotAt(
+          db,
+          professional,
+          new Date(startsAt.getTime() + 30 * 60_000),
+          SUBSCRIPTION_NOT_OPEN,
+          new Date(),
+        )
+      ).status,
     ).toBe("UNAVAILABLE");
+  });
+});
+
+describe("réservations fermées pendant que le client réserve (ticket 059-e)", () => {
+  /**
+   * Services réels, sauf `onBooked`, noté : la fermeture arrive juste après la vérification du créneau, le dernier
+   * moment possible. C'est donc bien l'enregistrement qui refuse.
+   */
+  function closingAfterCheck(
+    professional: Professional,
+    close: () => Promise<unknown>,
+    opening: SubscriptionOpening = SUBSCRIPTION_NOT_OPEN,
+  ) {
+    const real = services(professional, opening);
+    const notified: string[] = [];
+    const wrapped: BookingServices = {
+      ...real,
+      async checkSlot(startsAt) {
+        const check = await real.checkSlot(startsAt);
+        expect(check.status).toBe("FREE");
+        await close();
+        return check;
+      },
+      onBooked: (appointmentId) => notified.push(appointmentId),
+    };
+    return { wrapped, notified };
+  }
+
+  it("suspension : « plus disponible », ni rendez-vous, ni rappel, ni notification (CA2)", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    const { wrapped, notified } = closingAfterCheck(professional, () =>
+      suspendTestProfessional(db, professional.id),
+    );
+    expect(await runBooking(request(professional, startsAt), wrapped)).toEqual({
+      kind: "backToSlots",
+      reason: "SLOT_UNAVAILABLE",
+    });
+    expect(notified).toEqual([]);
+    expect(await forProfessional(db, professional.id).listAppointments()).toEqual([]);
+    expect(await db.reminder.count({ where: { appointment: { professionalId: professional.id } } })).toBe(0);
+    // Page C2 restée ouverte, ou demande directe, plus tard : refusée avant même l'enregistrement.
+    expect(await runBooking(request(professional, startsAt), services(professional))).toEqual({
+      kind: "backToSlots",
+      reason: "SLOT_UNAVAILABLE",
+    });
+  });
+
+  it("visio fermée : « plus disponible », aucun rendez-vous (CA8, CA9)", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    const { wrapped } = closingAfterCheck(
+      professional,
+      async () => {
+        // Paiement « Sans visio » reçu après une grâce finie : la visio ferme dès qu'il est noté.
+        await db.professional.update({
+          where: { id: professional.id },
+          data: { createdAt: new Date(Date.now() - 60 * DAY_MS) },
+        });
+        await db.subscriptionEntry.create({
+          data: testPaymentData(professional.id, {
+            plan: "WITHOUT_VIDEO",
+            receivedOn: new Date(new Date().toISOString().slice(0, 10)),
+            recordedAt: new Date(),
+          }),
+        });
+      },
+      // Ouvert depuis assez longtemps pour que l'essai soit fini, quel que soit le jour où le test tourne.
+      { isOpen: true, startsOn: Date.UTC(2026, 0, 1) },
+    );
+    expect(await runBooking(request(professional, startsAt), wrapped)).toEqual({
+      kind: "backToSlots",
+      reason: "SLOT_UNAVAILABLE",
+    });
+    expect(await forProfessional(db, professional.id).listAppointments()).toEqual([]);
+  });
+
+  it("double envoi d'une réservation enregistrée avant la suspension : sa confirmation (CA3)", async () => {
+    const { professional, startsAt } = await bookableProfessional();
+    const same = request(professional, startsAt);
+    const first = await runBooking(same, services(professional));
+    expect(first.kind).toBe("booked");
+    await suspendTestProfessional(db, professional.id);
+    expect(await runBooking(same, services(professional))).toEqual(first);
+    expect(await forProfessional(db, professional.id).listAppointments()).toHaveLength(1);
   });
 });

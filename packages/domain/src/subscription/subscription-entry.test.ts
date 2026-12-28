@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canActivateVideo,
   checkReceivedOn,
   findVoidableEntry,
   isExtensionDaysValid,
@@ -9,10 +10,21 @@ import {
   previewExtension,
   previewPayment,
   previewReactivation,
+  previewVideoActivation,
   previewVoidLastEntry,
 } from "./subscription-entry";
+import { MAX_SUBSCRIPTION_AMOUNT_CENTIMES } from "./subscription-settings";
 import { getSubscriptionStatus } from "./subscription-status";
-import { at, day, extension, facts, payment, voided } from "./test-facts";
+import {
+  at,
+  day,
+  extension,
+  facts,
+  payment,
+  paymentWithoutVideo,
+  videoActivated,
+  voided,
+} from "./test-facts";
 
 describe("ligne annulable (CA8)", () => {
   it("rend la dernière ligne non annulée, quel que soit l'ordre reçu", () => {
@@ -30,11 +42,83 @@ describe("ligne annulable (CA8)", () => {
   });
 });
 
+describe("ligne annulable : visio activée (059-q, CA7)", () => {
+  const entries = [paymentWithoutVideo(1, 1, "2027-01-20"), videoActivated(2, "2027-02-15")];
+
+  it("une activation de la visio est annulable quand elle est la dernière, et rien avant elle", () => {
+    expect(findVoidableEntry(entries)).toMatchObject({ number: 2, kind: "VIDEO_ACTIVATED" });
+    expect(findVoidableEntry([...entries, extension(3, 10, "2027-02-16")])?.number).toBe(3);
+  });
+
+  it("l'aperçu de son annulation referme la visio sans changer l'échéance", () => {
+    expect(previewVoidLastEntry(facts({ entries }), at("2027-02-16"))).toMatchObject({
+      state: "ACTIVE",
+      dueOn: day("2027-03-04"),
+      plan: "WITHOUT_VIDEO",
+      isVideoIncluded: false,
+    });
+  });
+});
+
+describe("aperçus et activation de la visio (059-q, CA5)", () => {
+  const without = paymentWithoutVideo(1, 1, "2027-01-20"); // Sans visio du 5 février au 4 mars.
+
+  it("l'aperçu d'un paiement suit la formule reçue", () => {
+    const now = at("2027-02-09");
+    const draft = { months: 1, receivedOn: day("2027-02-09") } as const;
+    expect(previewPayment(facts(), { ...draft, plan: "WITHOUT_VIDEO" }, now)).toMatchObject({
+      dueOn: day("2027-03-04"),
+      plan: "WITHOUT_VIDEO",
+      isVideoIncluded: false,
+    });
+    expect(previewPayment(facts(), { ...draft, plan: "WITH_VIDEO" }, now)).toMatchObject({
+      dueOn: day("2027-03-04"),
+      plan: "WITH_VIDEO",
+      isVideoIncluded: true,
+    });
+  });
+
+  it("l'aperçu de l'activation donne le même résultat que la ligne une fois notée", () => {
+    const now = at("2027-02-15");
+    const before = facts({ entries: [without] });
+    const preview = previewVideoActivation(before, now);
+    expect(preview).toMatchObject({ dueOn: day("2027-03-04"), plan: "WITH_VIDEO", nextVideoChange: null });
+    const recorded = facts({ entries: [without, videoActivated(2, "2027-02-15")] });
+    expect(preview).toEqual(getSubscriptionStatus(recorded, now));
+  });
+
+  it.each<[string, boolean, Parameters<typeof facts>[0], string]>([
+    ["sans visio, en cours de période", true, { entries: [without] }, "2027-02-15"],
+    ["sans visio, le jour de l'échéance", true, { entries: [without] }, "2027-03-04"],
+    ["essai déjà suivi d'un paiement sans visio", true, { entries: [without] }, "2027-01-20"],
+    [
+      "avec visio, puis une période sans visio payée d'avance",
+      true,
+      { entries: [payment(1, 1, "2027-01-20"), paymentWithoutVideo(2, 1, "2027-02-10")] },
+      "2027-02-10",
+    ],
+    ["avec visio jusqu'à l'échéance", false, { entries: [payment(1, 1, "2027-01-20")] }, "2027-02-15"],
+    ["visio déjà activée", false, { entries: [without, videoActivated(2, "2027-02-15")] }, "2027-02-15"],
+    ["essai sans paiement", false, {}, "2027-01-20"],
+    ["grâce, le lendemain de l'échéance", false, { entries: [without] }, "2027-03-05"],
+    ["suspendu pour impayé", false, { entries: [without] }, "2027-03-12"],
+    ["suspendu à la main", false, { entries: [without], isManuallySuspended: true }, "2027-02-15"],
+    ["en suppression", false, { entries: [without], isDeletionRequested: true }, "2027-02-15"],
+    ["pas ouvert", false, { entries: [without], startsOn: null }, "2027-02-15"],
+  ])("activer la visio, %s : %s", (_label, expected, overrides, today) => {
+    expect(canActivateVideo(getSubscriptionStatus(facts(overrides), at(today)))).toBe(expected);
+  });
+});
+
 describe("aperçus « après » (CA7)", () => {
   it("un paiement donne le même résultat que la ligne une fois notée", () => {
     const now = at("2027-02-20");
     const before = facts({ entries: [voided(payment(7, 12, "2027-02-19"), "2027-02-20")] });
-    const preview = previewPayment(before, { months: 1, receivedOn: day("2027-02-20") }, now);
+    const preview = previewPayment(
+      before,
+      { plan: "WITH_VIDEO", months: 1, receivedOn: day("2027-02-20") },
+      now,
+    );
     expect(preview).toMatchObject({ state: "ACTIVE", dueOn: day("2027-03-20") });
     const recorded = facts({ entries: [...before.entries, payment(8, 1, "2027-02-20")] });
     expect(preview).toEqual(getSubscriptionStatus(recorded, now));
@@ -42,14 +126,22 @@ describe("aperçus « après » (CA7)", () => {
 
   it("la nouvelle ligne passe après toutes celles du registre", () => {
     const before = facts({ entries: [extension(5, 25, "2027-01-20")] });
-    const preview = previewPayment(before, { months: 1, receivedOn: day("2027-01-20") }, at("2027-01-20"));
+    const preview = previewPayment(
+      before,
+      { plan: "WITH_VIDEO", months: 1, receivedOn: day("2027-01-20") },
+      at("2027-01-20"),
+    );
     // 1er mars, puis + 1 mois. Dans l'ordre inverse : 4 mars + 25 jours = 29 mars.
     expect(preview.dueOn).toBe(day("2027-04-01"));
   });
 
   it("un paiement pendant une suspension à la main ne rouvre pas le compte", () => {
     const before = facts({ isManuallySuspended: true });
-    const preview = previewPayment(before, { months: 1, receivedOn: day("2027-01-20") }, at("2027-01-20"));
+    const preview = previewPayment(
+      before,
+      { plan: "WITH_VIDEO", months: 1, receivedOn: day("2027-01-20") },
+      at("2027-01-20"),
+    );
     expect(preview).toMatchObject({ state: "SUSPENDED_MANUALLY", dueOn: day("2027-03-04") });
   });
 
@@ -96,8 +188,9 @@ describe("contrôles des saisies (CA9)", () => {
     expect([0, 2, 3, 13, 1.5, -1, Number.NaN].some(isSubscriptionMonths)).toBe(false);
   });
 
-  it("montant : entier positif", () => {
-    expect([1, 100].every(isPaymentAmountValid)).toBe(true);
+  it("montant : entier positif, 100 000 DH au plus (059-q, CA6)", () => {
+    expect(isPaymentAmountValid(MAX_SUBSCRIPTION_AMOUNT_CENTIMES + 1)).toBe(false);
+    expect([1, 100, MAX_SUBSCRIPTION_AMOUNT_CENTIMES].every(isPaymentAmountValid)).toBe(true);
     expect([0, -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY].some(isPaymentAmountValid)).toBe(false);
   });
 

@@ -24,6 +24,7 @@ import { createBookingServices } from "../../../../booking/booking-services";
 import { clientIpFrom } from "../../../../server/client-ip";
 import { rateLimitHashKey } from "../../../../server/rate-limit";
 import { getVisibleProfessionalOfSlug } from "../../../../server/request-professional";
+import { readSubscriptionConfig } from "../../../../server/subscription-config";
 
 /** Texte d'un champ du formulaire, borné (rien d'énorme ne part vers la base ou les journaux). */
 function formText(formData: FormData, name: keyof typeof BOOKING_FIELD_LIMITS): string {
@@ -65,7 +66,12 @@ export async function bookAction(
       professionalId: professional.id,
       ip: clientIpFrom(requestHeaders),
     },
-    createBookingServices({ db: getDb(), professional, rateLimitHashKey: secret }),
+    createBookingServices({
+      db: getDb(),
+      professional,
+      subscriptionOpening: readSubscriptionConfig(),
+      rateLimitHashKey: secret,
+    }),
   );
 
   if (outcome.kind === "state") return outcome.state;

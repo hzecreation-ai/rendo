@@ -2323,6 +2323,76 @@ Contre-épreuves de la revue + QA (28/12/2026), neuf mutations toutes annulées 
 
 Non couvert : envoi réel par Resend, affichage dans de vraies messageries, consignes réelles en arabe (059-z, CA6 bis).
 
+### 7.90 Formules sans et avec visio (ticket 059-q) — besoins 10.3 bis, US-A6 bis ; ADR 010, partie 2 ter
+Commandes : `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/db test domain-enums`. Avec le seul filtre `src/subscription`, la commande sort en erreur à cause du seuil de couverture, même si tous les tests passent.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059Q-01 | les 15 exemples du besoin et les trois cas de l'ADR | visio, sur place ou rien, la veille à 23 h 59 et le jour à 0 h ; échéance du document | `reference-plans.test.ts` |
+| 059Q-02 | payé pendant l'essai, « Sans visio » | actif, aucune formule du jour, visio comprise jusqu'à la fin de l'essai, fermeture annoncée | `subscription-status.test.ts` |
+| 059Q-03 | plusieurs périodes payées d'avance | seul le prochain vrai changement est rendu | `subscription-status.test.ts` |
+| 059Q-04 | pas ouvert, même avec un paiement noté | visio comprise, aucune formule | `subscription-status.test.ts` |
+| 059Q-05 | suspension à la main, puis réactivation | aucune réservation, puis la formule des dates | `subscription-status.test.ts` |
+| 059Q-06 | activation le premier jour sans visio, le jour de l'échéance, le lendemain | ouverte, ouverte, sans effet | `subscription-status.test.ts` |
+| 059Q-07 | formule changée ou activation ajoutée à un registre | état, échéance et fin de grâce identiques | `subscription-status.test.ts` |
+| 059Q-08 | réserver en visio, dans chaque état | jamais si le compte est suspendu ou en suppression, ni si la visio n'est pas comprise | `subscription-status.test.ts` |
+| 059Q-09 | activer la visio | permis si actif avec au moins un jour sans visio jusqu'à l'échéance | `subscription-entry.test.ts` |
+| 059Q-10 | aperçus d'un paiement, d'une activation, de son annulation | résultat constaté une fois la ligne notée | `subscription-entry.test.ts` |
+| 059Q-11 | montant de 100 000 DH, puis un centime de plus | admis, refusé | `subscription-entry.test.ts` |
+| 059Q-12 | lignes rendues par la base | acceptées telles quelles ; formules et genres identiques des deux côtés | `domain-enums.test.ts` |
+
+**Règle pour les nouveaux tests** : ne jamais déduire la visio de l'état ni de `plan` ; lire `isVideoIncluded`, ou `isVideoBookingOpen` pour une réservation.
+
+Sonde indépendante et contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-q.
+
+Visio déjà réservée qui a lieu après la fermeture : prouvée au 059-e (partie 7.92).
+
+### 7.92 Réservations fermées, ou fermées en visio (ticket 059-e) — besoins 10.3 bis, US-C1 à US-C3 ; ADR 010, parties 2 ter et 3
+Commandes : `pnpm --filter @rdv/db test closed` ; `pnpm --filter @rdv/web test booking free-slots video-entry subscription reserver/actions` ; `pnpm --filter @rdv/jobs test send-due`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059E-01 | impayé, dernier jour de grâce à 23 h 59, puis 0 h | acceptée, puis refusée ; rien d'écrit | `booking-closed.int.test.ts` |
+| 059E-02 | suspendu à la main, abonnement pas ouvert, puis réactivé | refusée, puis acceptée | `booking-closed.int.test.ts` |
+| 059E-03 | suspension et réservation en même temps | la réservation attend, puis est refusée ; trente tours : avant, ou pas du tout | `booking-closed.int.test.ts` |
+| 059E-04 | formule sans visio, premier jour à 0 h | visio refusée, sur place acceptée | `booking-closed.int.test.ts` |
+| 059E-05 | visio déjà réservée, puis impayé, suspendu ou sans visio | lien, réponses, salle, « Mes rendez-vous », agenda, annulation : inchangés, tables de l'abonnement illisibles | `closed-bookings-unchanged.int.test.ts`, `video-entry.int.test.ts` |
+| 059E-06 | rappels d'un compte suspendu | envoyés tous les deux | `send-due-reminders.int.test.ts` |
+| 059E-07 | visio, rappels et réponses | aucun import de l'abonnement | `subscription-boundary.test.ts` |
+| 059E-08 | créneaux d'un compte fermé, ou sans visio | aucun, ou seulement sur place ; « fermé » distingué de « aucun créneau libre » ; jamais « pris » | `free-slots-loader.int.test.ts` |
+| 059E-09 | fermeture juste après la vérification du créneau | « plus disponible », ni rendez-vous, ni rappel, ni notification | `booking-services.int.test.ts` |
+| 059E-10 | double envoi après la suspension | sa confirmation | `booking-services.int.test.ts`, `booking-flow.test.ts` |
+| 059E-11 | action serveur appelée directement : réglages absents, un illisible, ouverts et impayé, suspendu à la main | acceptée, acceptée, refusée, refusée avec la même adresse de retour | `reserver/actions.int.test.ts` |
+
+**Règle pour les nouveaux tests** : `withoutSubscriptionTables` renomme des tables ; seulement dans une base jetable, sans autre test en même temps.
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-e.
+
+Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i) ; double envoi pendant la vérification du créneau (BUG-053, test désactivé).
+
+### 7.93 Lecture et écritures de l'administration (ticket 059-f) — besoins US-A1 à US-A8, US-A10 ; décision 59 ; ADR 010, parties 2 bis et 5
+Commande : `pnpm --filter @rdv/db test admin-scope` (base locale nécessaire).
+
+| Id | Cas | Attendu | Test (`admin-scope.int.test.ts`) |
+|---|---|---|---|
+| 059F-01 | liste, chaque état | ordre de US-A1 ; état identique à celui des réservations | « ordre de US-A1… » |
+| 059F-02 | payé « Sans visio » pendant l'essai | formule affichée « Avec visio », fermeture annoncée | même test |
+| 059F-03 | fiche | registre, motifs, échéance avant et après, e-mails non partis, sommes du mois et depuis le début | `findProfessional` |
+| 059F-04 | chaque action dans chaque état | effet attendu ou refus nommé ; un refus n'écrit rien | « écritures », « refus nommés » |
+| 059F-05 | même clé quatre fois à la fois, puis après d'autres actions | une ligne, une entrée au journal, même réponse | « double envoi… » |
+| 059F-06 | paiement et suspension simultanés | l'un part de l'état laissé par l'autre | « paiement et suspension simultanés » |
+| 059F-07 | annulation et paiement simultanés | jamais une autre ligne que la dernière | « annulation et paiement simultanés » |
+| 059F-08 | suppression du compte et paiement simultanés | noté avant la demande, ou refusé | « suppression du compte et paiement… » |
+| 059F-09 | motif ou note sans rien de visible | motif refusé ; note non gardée | « motif… », « note sans rien de visible » |
+| 059F-10 | journal | ordre, pages, motif de chaque action, compte effacé | `listActions` |
+| 059F-11 | clients et rendez-vous témoins | aucune valeur, aucune table de client dans les requêtes ; `refId` jamais lu | « aucune donnée de client » |
+
+**Règles pour les nouveaux tests** : une fonction ajoutée à `forAdmin` doit être appelée dans 059F-11, sinon le test échoue. Lire `shownPlan`, jamais `status.plan`, pour la formule affichée.
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-f.
+
+Non couvert : lignes d'accès écrites par les vraies fonctions du 059-g (CA6, après fusion) ; longueur des textes libres (059-m) ; durée de la liste (BUG-054).
+
 ### 7.91 Second facteur et garde de l'administration (ticket 059-g) — besoin 10.5 ; ADR 010, partie 4
 Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test rate-limit-counter` ; `pnpm --filter @rdv/domain test`. Vrai plugin de Better Auth, base jetable, heure simulée ; les codes de l'application sont calculés par le test d'après la RFC 6238.
 
