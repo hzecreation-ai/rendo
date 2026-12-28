@@ -1,6 +1,6 @@
 # Ticket 059-c — Réglages d'ouverture de l'abonnement et de l'administration
 
-- **Statut** : en revue (complément « formules » ; la QA ne repasse que sur la différence)
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
@@ -143,3 +143,12 @@ Huit, toutes rouges puis annulées (`git diff` vide) : ouverture le lendemain ; 
 - `.env.example`.
 - Chez Render : saisie sur plusieurs lignes, champs laissés vides à la création, lecture des plans par Render.
 - Avertissements dans un vrai journal (aucun appelant avant 059-e, 059-g et 059-h).
+
+### Complément « formules » (28/12/2026) : seconde passe, sur la différence
+**Verdict : vert.** Portée : commits `2760428` (code, plans Render) et `cca31a9` (documentation). Aucun défaut.
+- CA9 : ✅ chacun des sept réglages, seul absent ou illisible, ferme l'abonnement et est nommé. Anciens noms : plus que dans cette fiche. ⚠️ `.env.example` non lu, à poser par le porteur ; la liste de « Réalisation » est complète (neuf réglages, sans valeur).
+- CA10 : ✅ prix rangés par formule et durée, ouvert ou non. CA11 : ✅ 10 000 000 admis, 10 000 001 refusé ; le défaut « prix énorme » de la première passe est levé. CA12 : ✅ relu.
+- Plans Render : lus avec un analyseur YAML ; sept réglages en `sync: false` sur chaque service, aucun doublon.
+- `toEqual` devenu `toMatchObject` à quatre endroits (deux dans `domain`, un sur le site, un dans la tâche) : l'écart ne porte que sur `pricesCentimes`, comparé exactement par d'autres tests (ouvert, veille, aucun réglage, plusieurs problèmes). La liste `problems` reste comparée en entier.
+- Contre-épreuves, toutes rouges puis annulées : formules croisées (ouvert) ; durées croisées (fermé) ; mauvais nom lu ; borne exclue ; borne plus un ; un prix absent qui n'empêche plus l'ouverture.
+- Tests ciblés rejoués : domain 19, site 10, tâche 5, plans Render 50, tous verts. `pnpm check` non relancé : celui du développeur (3 308 tests, vert) couvre le code, inchangé depuis.
