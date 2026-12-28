@@ -2661,6 +2661,28 @@ Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/d
 
 Non couvert : bandeau d'un agenda resté ouvert au passage de minuit (il change au prochain chargement) ; lecteur d'écran et appareil réel.
 
+### 7.108 « Vos créneaux » sans visio et bandeaux (ticket 059-r) — besoins US-P3 (CA1, CA3), US-P6 ; maquette `p3-sans-visio.md`
+Commandes : `pnpm --filter @rdv/domain test slots subscription`, `pnpm --filter @rdv/web test slots-flow slots-services subscription-view`, `pnpm test:e2e creneaux-sans-visio`. Abonnement ouvert sur le cinquième serveur, fermé sur le premier. La visio (059R-11) demande le serveur LiveKit local.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059R-01 | sans visio, plages mêlées | aucun choix de mode ni « Tout en visio » ; plages en visio « fermées », à leur place dans le jour | `creneaux-sans-visio.spec.ts` |
+| 059R-02 | enregistrer sans toucher aux plages fermées | base inchangée | idem, `slots-services.int.test.ts` |
+| 059R-03 | ajout, proposition cochée, avec et sans JavaScript | plage sur place ; une proposition ne recouvre pas une plage fermée | idem, `slots-flow.test.ts`, `weekly-schedule.test.ts` |
+| 059R-04 | « Passer sur place » au clavier, « Tout sur place », « Retirer » | plage ordinaire, focus sur son heure de début ; « Tout sur place » disparaît avec la dernière plage fermée | `creneaux-sans-visio.spec.ts` |
+| 059R-05 | chevauchement avec une plage fermée, avant ou après elle | erreur sous la plage sur place | idem, `weekly-schedule.test.ts` |
+| 059R-06 | formule changée pendant que la page est ouverte ; page falsifiée ; plage nouvelle, heure ou jour changé, sur place passée en visio | refus, rien d'enregistré, saisie gardée, seules les plages en cause signalées | `creneaux-sans-visio.spec.ts`, `slots-flow.test.ts`, `slots-services.int.test.ts` |
+| 059R-07 | fin de la visio connue : 8 jours avant, 7 derniers jours, dernier jour, lendemain, à la minute près | P3 l'annonce dès qu'elle est connue ; bandeau les 7 derniers jours, s'il y a une plage en visio | `subscription-display.test.ts`, `subscription-view.test.ts`, `creneaux-sans-visio.spec.ts` |
+| 059R-08 | aucune plage sur place : en visio seulement, puis aucune plage, avec et sans rendez-vous | P3, agenda (trois vues) et « Votre lien » le disent ; carte sans créneaux seule quand elle s'affiche | `creneaux-sans-visio.spec.ts` |
+| 059R-09 | échéance, grâce, suspension en même temps | leur bandeau d'abord, un seul à la fois | `subscription-view.test.ts` |
+| 059R-10 | la visio revient | plages rouvertes sans rien refaire, visibles du client | `creneaux-sans-visio.spec.ts` |
+| 059R-11 | visio réservée, puis formule sans visio | rappel parti, visible dans l'agenda, les deux entrent en visio | idem |
+| 059R-12 | essai, formule avec visio, abonnement pas ouvert, réglages incomplets | P3 et Réglages comme avant | idem, `slots-services.int.test.ts` |
+| 059R-13 | abonnement illisible à l'enregistrement ; plages d'un autre compte | rien d'enregistré ; aucun droit tiré de l'autre compte | `slots-services.int.test.ts` |
+| 059R-14 | trois thèmes, fr et ar, heures longues, 320 px, 200 %, police large, axe | rien de coupé ni superposé ; heure jamais coupée au milieu | `creneaux-sans-visio.spec.ts` |
+
+Non couvert : page restée ouverte au passage de minuit (l'affichage change au prochain chargement ; l'enregistrement, lui, relit la formule) ; lecteur d'écran et appareil réel. Connu et antérieur : cartes de propositions de P3 à 320 px et 200 %, en police large.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

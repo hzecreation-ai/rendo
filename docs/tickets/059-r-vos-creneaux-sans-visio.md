@@ -1,6 +1,6 @@
 # Ticket 059-r — « Vos créneaux » sans visio
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-e, 059-j, 059-q ; maquette validée (P3 sans visio, bandeaux)
@@ -12,16 +12,16 @@
 Le professionnel en formule sans visio ne propose que des rendez-vous sur place, comprend ce que deviennent ses plages en visio, et il est prévenu avant.
 
 ## Critères d'acceptation
-- [ ] CA1 : visio non comprise : P3 n'a plus de choix de mode ni « Tout en visio ». « Tout sur place » reste tant qu'il y a une plage en visio fermée. Une plage ajoutée ou une proposition cochée est sur place.
-- [ ] CA2 : une plage en visio déjà enregistrée reste affichée, marquée « Visio · fermée », avec « Passer sur place » et « Retirer ». Elle n'est jamais changée ni perdue par un enregistrement qui ne la touche pas, et compte pour les chevauchements.
-- [ ] CA3 : le serveur refuse une plage en visio nouvelle ou modifiée. Une plage identique à une plage en visio enregistrée (jour, début, fin) est acceptée. La formule est relue à l'enregistrement : page ouverte avant le changement, erreur claire, saisie gardée.
-- [ ] CA4 : changement à venir déjà connu : P3 l'annonce avec sa date ; le choix « Visio » reste possible jusque-là.
-- [ ] CA5 : sans visio et sans aucune plage sur place : P3, l'agenda (bandeau) et « Votre lien » (`proLink.bookingsClosed`) disent que les clients ne peuvent pas réserver.
+- [x] CA1 : visio non comprise : P3 n'a plus de choix de mode ni « Tout en visio ». « Tout sur place » reste tant qu'il y a une plage en visio fermée. Une plage ajoutée ou une proposition cochée est sur place.
+- [x] CA2 : une plage en visio déjà enregistrée reste affichée, marquée « Visio · fermée », avec « Passer sur place » et « Retirer ». Elle n'est jamais changée ni perdue par un enregistrement qui ne la touche pas, et compte pour les chevauchements.
+- [x] CA3 : le serveur refuse une plage en visio nouvelle ou modifiée. Une plage identique à une plage en visio enregistrée (jour, début, fin) est acceptée. La formule est relue à l'enregistrement : page ouverte avant le changement, erreur claire, saisie gardée.
+- [x] CA4 : changement à venir déjà connu : P3 l'annonce avec sa date ; le choix « Visio » reste possible jusque-là.
+- [x] CA5 : sans visio et sans aucune plage sur place : P3, l'agenda (bandeau) et « Votre lien » (`proLink.bookingsClosed`) disent que les clients ne peuvent pas réserver.
   - 2026-12-28, PO : « Votre lien » : `proLink.bookingsClosed` s'il n'y a que des plages en visio ; sans aucune plage, `proLink.noSlots` (règle du 059-j). Agenda : pas de bandeau `noInPerson` quand la carte `proAgenda.noSlots` est affichée ; si elle ne l'est pas (l'agenda contient des rendez-vous), le bandeau reste.
-- [ ] CA5 bis : bandeau de l'agenda `videoEnds` les 7 derniers jours de visio, si une fin est connue et s'il existe une plage en visio. Un seul bandeau à la fois : suspension, grâce ou échéance d'abord.
-- [ ] CA6 : la visio revient (paiement ou activation) : les plages gardées rouvrent sans rien refaire.
-- [ ] CA7 : essai, abonnement pas ouvert, formule avec visio : P3 identique à aujourd'hui.
-- [ ] CA8 : visio déjà réservée, formule passée à « sans » : visible dans l'agenda, « Rejoindre la visio » marche pour les deux, le rappel part.
+- [x] CA5 bis : bandeau de l'agenda `videoEnds` les 7 derniers jours de visio, si une fin est connue et s'il existe une plage en visio. Un seul bandeau à la fois : suspension, grâce ou échéance d'abord.
+- [x] CA6 : la visio revient (paiement ou activation) : les plages gardées rouvrent sans rien refaire.
+- [x] CA7 : essai, abonnement pas ouvert, formule avec visio : P3 identique à aujourd'hui.
+- [x] CA8 : visio déjà réservée, formule passée à « sans » : visible dans l'agenda, « Rejoindre la visio » marche pour les deux, le rappel part.
 - [ ] CA9 : tests automatiques, axe dans les trois thèmes, suite complète verte ; captures validées par le porteur.
 
 ## Fichiers concernés
@@ -39,8 +39,8 @@ Plages mixtes, toutes en visio, aucune ; changement de formule pendant que la pa
 Le refus est sur le serveur. Aucun prix dans la page ni dans les données envoyées.
 
 ## Conditions de vérification
-- [ ] Trois thèmes, français et arabe, téléphone et ordinateur
-- [ ] Police à 200 %, clavier
+- [x] Trois thèmes, français et arabe, téléphone et ordinateur
+- [x] Police à 200 %, clavier
 
 ## Changement visible
 Oui, seulement en formule sans visio ou quand elle approche. Captures obligatoires.
@@ -59,3 +59,22 @@ Aucune.
 
 ## Décisions
 - 2026-12-28, architecte : les plages en visio sont gardées telles quelles. Les passer « sur place » d'office mettrait en ligne des rendez-vous que le professionnel n'a pas choisis.
+
+## Réalisation (2026-12-28)
+- **Formule** : lue par `readShownSubscription` à l'affichage et relue à chaque envoi (`readVideoAccess`). Réglages incomplets ou abonnement pas ouvert : visio ouverte, comme avant. Abonnement illisible : P3 s'affiche comme d'habitude, mais rien n'est enregistré (message de secours, saisie gardée).
+- **Domaine** : `isMissingInPersonSlots`, `getVideoEndsOn`, `isVideoEndingSoon` (`subscription-display.ts`) ; `findChangedVideoRanges`, mode des propositions et chevauchement signalé sur la plage sur place (`weekly-schedule.ts`).
+- **P3** : les messages décrivent ce qui est enregistré, pas ce qui est à l'écran. Plage fermée : heures en texte ; « Passer sur place » la rend ordinaire, focus sur son heure de début.
+- **Agenda** : `getAgendaBanner` choisit le seul bandeau ; les deux nouveaux mènent à « Vos créneaux ».
+- **« Votre lien »** : rien à changer, la règle du 059-j couvre CA5.
+- Aucune migration.
+
+### Choix à confirmer en recette
+- Compte suspendu : ni « fin de la visio » ni « aucune plage sur place », dans P3 comme dans l'agenda ; « vos plages en visio sont fermées » reste dans P3.
+- « Les 7 derniers jours de visio » : dernier jour compris (fin le 4 : du 29 au 4).
+- Refus de CA3 : les plages en cause ont une bordure et une icône, sans texte propre ni lien depuis l'encadré : aucun texte n'est prévu.
+
+### Écart avec la maquette
+- Très grande police sur téléphone : la corbeille d'une plage fermée passe sous « Passer sur place », sinon l'heure se coupait au milieu d'un nombre.
+
+### Vu en passant, hors de ce ticket
+- P3 à 320 px, police à 200 % : dans les cartes de propositions, une heure se coupe au milieu (« 18 h – 2 / 1 h »), et un mot dépasse avec une police large. Déjà le cas avant, avec ou sans visio.
