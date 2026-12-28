@@ -59,10 +59,10 @@ Aucune (page acceptée : décision 58.4).
   - ar : « إذا سبق لكم أداء اشتراك، نحتفظ فقط بتاريخ كل أداء ومبلغه ومدته وصيغته وطريقته، دون اسمكم. »
 
 ## Réalisation (2026-12-28)
-- **Page** : `apps/web/src/terms/`, routes `(landing)/conditions` et `ar/conditions`, rendues à chaque requête. En-tête, titre, encadré, parties et listes sont partagés avec « Confidentialité » (`components/reading-page.tsx`, sortis de `privacy-page.tsx` sans rien changer à l'écran).
+- **Page** : `apps/web/src/terms/`, routes `(landing)/conditions` et `ar/conditions`, rendues à chaque requête. En-tête, titre, encadré, parties et listes sont partagés avec « Confidentialité » (`components/reading-page.tsx`, sortis de `privacy-page.tsx` ; écran identique à la taille normale ; police agrandie : la marge de l'encadré « En bref » ne grandit plus, ce qui laisse plus de place au texte).
 - **Une seule règle de publication** : `areTermsPublished()` (sept réglages complets, même date à venir) pour la page, les liens, le plan du site et la ligne du CA6.
 - **Adresse** : `SUBSCRIPTION_TERMS_PATHS` dans `domain`, commune au site et à la tâche planifiée.
-- **Pied de la page de présentation** : cette page est rendue à l'avance (ADR 007), les réglages sont lus au démarrage du serveur. Deux variantes sont préparées ; le relais (`proxy.ts`) sert à la même adresse celle avec le lien quand l'abonnement est réglé. `/conditions/presentation`, adresse interne, renvoie à la page de présentation. Conséquence : le relais passe désormais aussi devant `/` et `/ar`, sans base ni session. **À relire par la QA ou l'architecte.**
+- **Pied de la page de présentation** : cette page est rendue à l'avance (ADR 007), les réglages sont lus au démarrage du serveur. Deux variantes sont préparées ; le relais (`proxy.ts`) sert à la même adresse celle avec le lien quand l'abonnement est réglé. `/conditions/presentation`, adresse interne, renvoie à la page de présentation. Conséquence : le relais passe désormais aussi devant `/` et `/ar`, sans base ni session. Raison et repli : ADR 007, complément du 2026-12-28.
 - **E-mails** : ligne `email.subscriptionTerms.line` avant la dernière ligne des e-mails « abonnement ouvert », relances, grâce, suspension pour impayé. La tâche a donc besoin de **`SITE_URL`** : absente ou illisible, la partie « e-mails d'abonnement » échoue en la nommant, les rappels partent.
 - **Vendeur** : nom ou contact absent, sa ligne est omise ; les deux absents, la partie entière disparaît (proposition de la maquette validée).
 
@@ -124,3 +124,17 @@ Douze modifications du code, toutes annulées ; chacune fait échouer au moins u
 
 ### Non vérifié
 Appareil réel, lecteur d'écran, appli Android, aperçu dans WhatsApp, vraie messagerie, règle de Google Play (059-z), arabe par une personne de langue maternelle, garde de production en marche réelle, CI.
+
+### Corrections (2026-12-28, développeur)
+- Défaut 1 : `opengraph-image.tsx` dans les deux dossiers `presentation/`, qui réexporte celui de la page. Les 41 balises `title`, `meta` et `link` des deux variantes sont identiques, sauf l'adresse de l'image ; test étendu à toutes ces balises et à l'image demandée sans cookie ni redirection.
+- Défaut 2 : phrase de la « Réalisation » nuancée. Défaut 3 : complément à l'ADR 007, consigne `SITE_URL` de la recette.
+- Césure de la liste « En bref » (recette PO) : la même que celle des titres, seulement quand l'encadré est très étroit pour sa police (moins de 12 em). « Confidentialité » comparée au pixel, avant et après, à la taille normale, de 320 à 1 280 px, fr et ar : identique.
+
+### Recette PO (2026-12-28) : accepté
+Sous réserve de la vérification par la QA de l'image d'aperçu corrigée. Textes fr et ar identiques à l'avis du 28/12 ; aucun prix affiché.
+
+- « Qui vend l'abonnement » absente si le nom et le contact manquent tous les deux : accepté, conforme à la maquette validée. En production, les deux réglages sont obligatoires.
+- Pied de la présentation sur trois lignes au téléphone en français : accepté, liens entiers et faciles à toucher.
+- Date « 28 décembre 2026 » / « 28 دجنبر 2026 » : gardée pour l'instant. **À remplacer au 059-z par le jour réel de publication**, en français et en arabe.
+- Pas de description pour les moteurs de recherche : accepté, comme « Confidentialité ».
+- Mineur : césure de la liste « En bref » à 320 px et 200 %, ajoutée avec la correction.

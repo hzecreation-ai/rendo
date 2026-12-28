@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { expect, type Page, test as commonTest } from "@playwright/test";
 import { allOn, type Locale, signInReadyProfessional, test, useLocale } from "./helpers/all-on";
 import { letTrialExpire, makeSubscriptionReadable, makeSubscriptionUnreadable } from "./helpers/subscription";
@@ -101,6 +103,13 @@ const TEXT = {
 
 const LOCALES: Locale[] = ["fr", "ar"];
 
+/** Balises `title`, `meta` et `link` d'une page préparée par `next build`, sans l'adresse des images d'aperçu. */
+function preparedHeadTags(file: string): string[] {
+  const html = readFileSync(path.join(import.meta.dirname, "../../apps/web/.next/server/app", file), "utf8");
+  const tags = html.match(/<title>[^<]*<\/title>|<(?:meta|link)\b[^>]*>/g) ?? [];
+  return tags.map((tag) => tag.replace(/https?:[^"]*\/opengraph-image[^"]*/, "[image d'aperçu]")).sort();
+}
+
 commonTest.describe.configure({ timeout: 120_000 });
 
 /** Lien au pied de la page de présentation, juste après « Confidentialité ». */
@@ -178,6 +187,11 @@ for (const locale of LOCALES) {
       await enlargeText(page);
       expect(await layoutProblems(page)).toEqual([]);
       expect(await orphanPunctuation(page)).toEqual([]);
+      // Encadré « En bref » : un mot trop large se coupe avec un trait d'union (recette PO).
+      await expect(page.locator('section[aria-labelledby="en-bref"] li span').first()).toHaveCSS(
+        "hyphens",
+        "auto",
+      );
       expect(await blockingAxeViolations(page)).toEqual([]);
       const skipLink = page.locator('a[href="#contenu"]');
       await skipLink.focus();
@@ -240,13 +254,22 @@ for (const locale of LOCALES) {
         await page.goto(text.home);
         await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
         const image = new URL((await page.locator('meta[property="og:image"]').getAttribute("content"))!);
-        const response = await page.request.get(new URL(image.pathname + image.search, baseURL).toString());
+        // Sans cookie ni redirection, comme le robot d'une messagerie.
+        await page.context().clearCookies();
+        const response = await page.request.get(new URL(image.pathname + image.search, baseURL).toString(), {
+          maxRedirects: 0,
+        });
         expect(response.status()).toBe(200);
         expect(response.headers()["content-type"]).toBe("image/png");
         await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
           "content",
           "summary_large_image",
         );
+        // Toutes les balises (titre, description, aperçu, texte et dimensions de l'image…) sont celles de la page.
+        const prefix = locale === "ar" ? "ar/" : "";
+        const original = preparedHeadTags(locale === "ar" ? "ar.html" : "index.html");
+        expect(original.filter((tag) => tag.includes("[image d'aperçu]"))).toHaveLength(2);
+        expect(preparedHeadTags(`${prefix}conditions/presentation.html`)).toEqual(original);
       },
     );
 

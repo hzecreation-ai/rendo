@@ -258,7 +258,7 @@ Avec `SEARCH_INDEXING=1`, le site refuse de se construire ou de démarrer, et la
 | `SUBSCRIPTION_INSTRUCTIONS_FR`, `SUBSCRIPTION_INSTRUCTIONS_AR` | texte non vide, sur plusieurs lignes si besoin ; numéro de compte **sans espaces** (en arabe, ses groupes s’afficheraient dans l’ordre inverse) | oui | oui |
 | `ADMIN_EMAIL` | adresse e-mail de ton compte | oui | non |
 | `ADMIN_SETUP_ALLOWED` | `true`, le temps de l'opération | oui | non |
-| `EMAIL_MODE`, `EMAIL_FROM`, `RESEND_API_KEY`, `CONTACT_EMAIL`, `SITE_URL` | comme sur le site ; servent aux e-mails d'abonnement envoyés par la tâche | déjà là | oui |
+| `EMAIL_MODE`, `EMAIL_FROM`, `RESEND_API_KEY`, `CONTACT_EMAIL`, `SITE_URL` | comme sur le site, sauf `SITE_URL` en recette (ci-dessous) ; servent aux e-mails d'abonnement envoyés par la tâche | déjà là | oui |
 
 - **Ordre** : prix et consignes d'abord, sur les deux services ; la date **en dernier**, après avoir relu le reste. L'abonnement s'ouvre à 0 h, heure du Maroc, le jour dit, si les sept réglages sont lisibles.
 - **Prix** : quatre, un par formule (sans visio, avec visio) et par durée (1 mois, 1 an). Ils se saisissent en centimes et **se contrôlent ensuite, en DH, dans l'administration** (ticket 059-k), avant de poser la date : un prix saisi en dirhams est accepté, mais cent fois trop petit. Rien ne compare les prix entre eux.
@@ -268,7 +268,7 @@ Avec `SEARCH_INDEXING=1`, le site refuse de se construire ou de démarrer, et la
 - **Valeur illisible** : le site et la tâche continuent, l'abonnement reste fermé et le journal nomme le réglage, jamais sa valeur.
 - **`ADMIN_SETUP_ALLOWED`** : à **supprimer** dès que le second facteur est en place, puis redéployer. Tant qu'il est posé, un avertissement revient au journal après chaque redémarrage du site.
 - **Production sans envoi réel d'e-mails sur la tâche** (`EMAIL_MODE` autre que `real`) : les rappels WhatsApp partent quand même ; seule la partie « e-mails d'abonnement » échoue (ticket 059-h).
-- **`SITE_URL` sur la tâche** (ticket 059-p) : obligatoire pour les e-mails d'abonnement, qui portent le lien vers les conditions. Absente ou illisible, aucun ne part et le journal la nomme ; les rappels partent.
+- **`SITE_URL` sur la tâche** (ticket 059-p) : obligatoire pour les e-mails d'abonnement, qui portent le lien vers les conditions. Absente ou illisible, aucun ne part et le journal la nomme ; les rappels partent. En production : `https://rendo.ma`. En recette, le **site** n'en a pas : saisir sur la **tâche** l'adresse `.onrender.com` du site de recette, comme l'écrit `render.yaml`, jamais celle du produit.
 - **Consignes sur plusieurs lignes chez Render** (vérifié le 2026-12-28 dans sa documentation, pas essayé dans son écran) : les variables sur plusieurs lignes sont prises en charge (https://feedback.render.com/features/p/multiline-environment-variables, annonce de Render du 2022-10-12). Coller le texte tel quel dans le champ *Value*, **sans guillemets**. Les guillemets doubles autour du texte ne servent qu'avec *Import from .env* (https://render.com/docs/configure-environment-variables). Le bon affichage des lignes se contrôle au 059-z, sur un e-mail d'essai.
 - **Service déjà créé** : Render ignore un `sync: false` ajouté à un Blueprint existant (https://render.com/docs/blueprint-spec, relu le 2026-12-28). Rien ne change en recette tant que rien n'y est saisi à la main.
 

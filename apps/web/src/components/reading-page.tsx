@@ -93,12 +93,15 @@ export function ReadingPageTitle({ locale, children }: { locale: AppLocale; chil
   );
 }
 
-/** Encadré « En bref » : une coche décorative par phrase. */
+/**
+ * Encadré « En bref » : une coche décorative par phrase. Césure des titres quand l'encadré est très étroit pour sa police
+ * (320 px, texte à 200 %) seulement : à la taille normale, aucun mot n'est coupé.
+ */
 export function Summary({ title, items }: { title: string; items: readonly string[] }) {
   return (
     <section
       aria-labelledby="en-bref"
-      className="flex flex-col gap-3 rounded-card bg-primary-soft px-[min(1.25rem,20px)] py-4.5"
+      className="@container flex flex-col gap-3 rounded-card bg-primary-soft px-[min(1.25rem,20px)] py-4.5"
     >
       <h2 id="en-bref" className="text-[1.0625rem] font-semibold">
         {title}
@@ -107,7 +110,7 @@ export function Summary({ title, items }: { title: string; items: readonly strin
         {items.map((item) => (
           <li key={item} className="flex items-start gap-2.5">
             <CheckIcon className="mt-[0.2em] text-primary-text" />
-            <span>{item}</span>
+            <span className="@max-[12em]:hyphens-auto">{item}</span>
           </li>
         ))}
       </ul>
