@@ -468,7 +468,7 @@ Fichiers : `packages/domain/src/professional/{slug,profile,pro-mobile,onboarding
 | T9-06 | unicité (CA6 ter) | numéro prouvé ou déclaré d'un autre compte → `phoneTaken` ; son propre numéro accepté ; deux envois simultanés → un seul passe, l'autre `phoneTaken` | intégration + e2e |
 | T9-07 | numéro privé (CA6 ter) | jamais dans `User.phoneNumber` ; page du lien et aperçu sans numéro ; `findProfessionalBySlug` ne le renvoie pas ; journaux masqués, sans message d'erreur de la base | intégration + unitaire + e2e |
 | T9-08 | contraintes de la base (CA6 quater) | quatre `CHECK` présentes et refusant une valeur fautive ; motif de la contrainte du numéro identique à `PRO_MOBILE_E164_PATTERN` (ajout QA) ; migration arrêtée avec un message clair si deux adresses ne diffèrent que par la casse | intégration |
-| T9-09 | garde de renvoi (CA6) | table complète de `getProOnboardingStep` ; profil sans numéro → `/pro` renvoie sur P2, nom gardé, lien inchangé ; profil complet → P2 renvoie à l'agenda | unitaire + e2e |
+| T9-09 | garde de renvoi (CA6) | table complète de `getProOnboardingStep` ; profil sans numéro → `/pro` renvoie sur P2, nom gardé, lien inchangé ; profil complet et créneaux enregistrés → P2 renvoie à l'agenda (avant tout créneau : partie 7.109) | unitaire + e2e |
 | T9-10 | bibliothèque côté serveur | sans objet depuis la règle de forme : `libphonenumber-js` retiré du projet (test e2e retiré) | — |
 | T9-11 | écran | fr et ar (RTL, « +212 » à gauche, numéro LTR), trois thèmes × axe avec et sans erreurs, 320 px à 200 % en Nuit et safran arabe, clavier seul, hors ligne, sans JavaScript, aperçu et compteur (ordinateur) | e2e |
 | T9-12 | textes | identiques au tableau « Textes exacts », fr et ar (52 textes, vérifié par script, QA) | script QA |
@@ -2574,7 +2574,7 @@ Commande : `pnpm test:e2e retour-apres-enregistrement`. Quatre navigateurs. Au r
 | B057-09 | P2 rouvert depuis P3, codes suspendus : nom changé, retour | nouveau nom | idem |
 | B057-10 | client : numéro ajouté, retour, envoi d'un autre numéro | renvoi à « Mes rendez-vous », numéro inchangé | idem |
 
-Non couvert : essai sur appareil ; deux onglets ou deux appareils ouverts en même temps ; P2 en première saisie (BUG-058).
+Non couvert : essai sur appareil ; deux onglets ou deux appareils ouverts en même temps. P2 en première saisie : partie 7.109.
 
 ### 7.100 Administration : fiche d'un professionnel et journal (ticket 059-l) — besoins US-A3, US-A10, US-P4 (CA7)
 Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes (`helpers/admin-history.ts`).
@@ -2756,6 +2756,34 @@ Commandes : `pnpm --filter @rdv/domain test slots subscription`, `pnpm --filter 
 | 059R-20 | clavier : ordre dans une plage fermée, « Retirer », « Tout sur place » | focus sur l'élément utile suivant | idem |
 
 Non couvert : page restée ouverte au passage de minuit (l'affichage change au prochain chargement ; l'enregistrement, lui, relit la formule) ; lecteur d'écran et appareil réel. Connu et antérieur : cartes de propositions de P3 à 320 px et 200 %, en police large.
+
+### 7.109 Retour vers « Votre profil » pendant la mise en route (BUG-058) — ticket 009 (CA6)
+Commandes : `pnpm test:e2e retour-mise-en-route` ; `pnpm --filter @rdv/web test pro-profile profil/actions`. Quatre navigateurs ; preuve du numéro éteinte, allumée, codes suspendus.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B058-01 | première saisie, retour depuis P3, tout corrigé (fr, ar) ; sans JavaScript | P2 rempli, étape 1 sur 2 ; corrections en base, lien inchangé ; P3 | `retour-mise-en-route.spec.ts` |
+| B058-02 | numéro d'un autre compte à la correction | refus sous le champ, saisie gardée, base inchangée | idem, `actions.int.test.ts` |
+| B058-03 | créneaux enregistrés : deux retours, ou adresse directe | agenda | idem |
+| B058-04 | numéro prouvé, ou compte ouvert par WhatsApp avec son adresse prouvée | P2 rempli, identifiant en lecture seule, aucun nouveau code, P3 | `retour-mise-en-route.spec.ts` |
+| B058-05 | code pas encore saisi, page rouverte, autre numéro | même parcours de preuve | idem |
+| B058-06 | `?retour=`, numéro prouvé, retour ; avec et sans créneaux | page demandée au départ ; nom changé avant la preuve gardé | idem, `actions.int.test.ts` |
+| B058-07 | codes suspendus : retour, autre numéro | P2 rempli, numéro déclaré remplacé, aucun code, P3 | `retour-mise-en-route.spec.ts` |
+| B058-08 | numéro déclaré pendant la suspension, prouvé avant tout créneau | P3, pas l'agenda | idem, `profile-next-path.test.ts` |
+| B058-09 | page restée ouverte, mise en route finie ailleurs | saisie différente : message, saisie gardée, rien d'écrit ; saisie identique : agenda | idem, `actions.int.test.ts`, `unsaved-input.test.ts` |
+| B058-10 | page restée ouverte, autre numéro ou autre adresse déjà prouvés | message, aucun code, identifiant prouvé inchangé ; puis « Continuer » enregistre le nom | idem |
+| B058-11 | deux envois simultanés ; deux comptes vers le même numéro | un envoi en entier ; un seul compte l'obtient | `actions.int.test.ts` |
+| B058-12 | second temps envoyé deux fois | P3, sans erreur | idem |
+| B058-13 | deux onglets à la saisie du code, deux numéros, l'un après l'autre | le second est refusé avec un message, le numéro prouvé reste | `retour-mise-en-route.spec.ts` (QA) |
+| B058-14 | compte ouvert par WhatsApp, autre adresse prouvée pendant la saisie du code | message, saisie gardée, adresse prouvée inchangée | idem (QA) |
+| B058-15 | `?retour=`, numéro prouvé dans un autre onglet, nom changé | message, saisie gardée, rien d'écrit, aucun code | idem (QA) |
+| B058-16 | sans JavaScript, autre numéro prouvé ailleurs | message, saisie gardée, rien d'écrit | idem (QA) |
+| B058-17 | sans JavaScript, page périmée : mise en route finie ailleurs ; `?retour=` et numéro prouvé ailleurs | message, saisie gardée, rien d'écrit | idem (QA) |
+| B058-18 | `?retour=`, autre numéro prouvé ailleurs, aucun créneau | message, puis numéro en lecture seule ; « Continuer » enregistre le nom, P3 | idem |
+| B058-19 | page de P2 en réponse à un envoi ; simple ouverture, en-tête interne envoyé par le navigateur | aucune redirection ; redirigée comme avant | `actions.int.test.ts` |
+| B058-20 | requêtes directes : ouverture avec l'en-tête interne forgé, envoi sans action, visiteur sans session | redirigée ; rien d'écrit ; connexion | `retour-mise-en-route.spec.ts`, `proxy.test.ts` (QA) |
+
+Non couvert : essai sur appareil ; page gardée telle quelle par Safari au retour.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

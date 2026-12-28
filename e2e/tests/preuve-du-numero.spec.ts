@@ -9,7 +9,13 @@ import {
   whatsAppMessagesTo,
 } from "./helpers/client-login";
 import { fillCodesCap } from "./helpers/codes-cap";
-import { createProfessionalProfile, readJson, runSql, uniqueMobile } from "./helpers/database";
+import {
+  addWeeklyAvailability,
+  createProfessionalProfile,
+  readJson,
+  runSql,
+  uniqueMobile,
+} from "./helpers/database";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 import { enlargeFont, messageLayout, narrowProblems, normalProblems } from "./support/message-layout";
 import { phoneFieldProblemsAtAllSizes } from "./support/page-checks";
@@ -304,6 +310,8 @@ test.describe("P2, garde-fous de la preuve du numéro (revue + QA) @pro-whatsapp
     const email = await signIn(page);
     const phone = uniqueMobile();
     createProfessionalProfile(email, "CLAY", `e2e-qa-${phone.slice(1)}`, phone);
+    // Mise en route finie : sans adresse de retour acceptée, l'agenda (sinon P3, BUG-058).
+    addWeeklyAvailability(email);
     for (const evil of [
       "https://evil.example/x",
       "//evil.example/x",
