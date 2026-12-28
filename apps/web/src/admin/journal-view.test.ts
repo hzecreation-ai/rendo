@@ -36,7 +36,7 @@ describe("journal (059-l, CA7)", () => {
     expect(itemOf(PAYMENT)).toEqual({
       key: "action-1",
       momentText: "16 février 2027, 10\u00A0h\u00A005",
-      title: "Paiement · 1 mois",
+      title: "Paiement · 1\u00A0mois",
       professional: { name: "Nadia Tazi", href: "/admin/professionnels/pro-1" },
       changes: ["Échéance\u00A0: 4 février 2027 → 4 mars 2027", "En grâce → Actif"],
       quote: null,

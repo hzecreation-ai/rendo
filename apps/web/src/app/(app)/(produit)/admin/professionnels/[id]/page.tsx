@@ -179,7 +179,7 @@ function CountersTable({ rows }: { rows: CounterRow[] }) {
                   key={label}
                   role="columnheader"
                   scope="col"
-                  className="px-1 py-2 text-end text-small font-normal text-text-muted"
+                  className="px-1 py-2 text-end text-small font-normal text-text-muted @min-[19em]/counters:whitespace-nowrap"
                 >
                   {label}
                 </th>

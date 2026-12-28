@@ -115,8 +115,8 @@ export const ADMIN_TEXTS = {
   } satisfies Record<AdminUnsentNotice["kind"], string>,
   /** Ce qui a été fait : mêmes mots dans l'historique et le journal, jamais le nom du bouton. */
   entry: {
-    paymentOneMonth: "Paiement · 1 mois",
-    paymentOneYear: "Paiement · 1 an",
+    paymentOneMonth: "Paiement · 1\u00A0mois",
+    paymentOneYear: "Paiement · 1\u00A0an",
     /** `null` : la ligne a été effacée avec le compte, le journal n'en garde pas la durée. */
     extension: (days: number | null) =>
       days === null ? "Prolongation" : `Prolongation · ${days}\u00A0jour${days === 1 ? "" : "s"}`,

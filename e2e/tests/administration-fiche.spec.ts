@@ -161,7 +161,7 @@ test(
       [formatDay(-10), "Suspension", due(8), `«${NO_BREAK}Page trompeuse${NO_BREAK}»`],
       [
         formatDay(-20),
-        "Paiement · 1 mois",
+        `Paiement · 1${NO_BREAK}mois`,
         `50,50${NO_BREAK}DH · Espèces`,
         `Reçu le ${formatDay(-20)}`,
         due(-23, 8),
@@ -170,7 +170,7 @@ test(
       [
         `Annulé le ${formatDay(-24)}`,
         formatDay(-25),
-        "Paiement · 1 an",
+        `Paiement · 1${NO_BREAK}an`,
         `1\u202F234,00${NO_BREAK}DH · Virement`,
         `Reçu le ${formatDay(-25)}`,
         due(-23, 342),
@@ -325,7 +325,7 @@ test(
     );
     const name = `Journal ${mark}`;
     expect(Object.fromEntries(byTitle)).toEqual({
-      "Paiement · 1 an": [name, due(-30, 335), "Suspendu (impayé) → Actif"],
+      [`Paiement · 1${NO_BREAK}an`]: [name, due(-30, 335), "Suspendu (impayé) → Actif"],
       "Ligne annulée": [
         name,
         due(335, -30),

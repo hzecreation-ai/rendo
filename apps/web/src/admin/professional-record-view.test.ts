@@ -180,7 +180,7 @@ describe("historique (CA4)", () => {
       }),
     );
     expect(history.map(({ dateText, title, quote }) => [dateText, title, quote])).toEqual([
-      ["5 février 2027", "Paiement · 1 an", null],
+      ["5 février 2027", "Paiement · 1\u00A0an", null],
       ["3 février 2027", "Réactivation", null],
       ["3 février 2027", "Suspension", "Litige"],
       ["1er février 2027", "Prolongation · 1\u00A0jour", "Virement annoncé"],
@@ -201,7 +201,7 @@ describe("historique (CA4)", () => {
       {
         key: "paiement",
         dateText: "2 février 2027",
-        title: "Paiement · 1 mois",
+        title: "Paiement · 1\u00A0mois",
         lines: ["1\u202F234,00\u00A0DH · Virement", "Reçu le 1er février 2027"],
         dueText: "Échéance\u00A0: 4 février 2027 → 4 mars 2027",
         quote: "Reçu en main propre",

@@ -2521,6 +2521,26 @@ Commande : `pnpm --filter @rdv/web test whatsapp-code.int attach-proven-email.in
 
 Vérifié à la main sur un serveur construit et neuf (28/12/2026), avec et sans le correctif. Non couvert : ce démarrage en e2e, car l'ordre des demandes n'y est pas fixé.
 
+### 7.100 Administration : fiche d'un professionnel et journal (ticket 059-l) — besoins US-A3, US-A10, US-P4 (CA7)
+Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes (`helpers/admin-history.ts`).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059L-01 | de la liste à la fiche, puis retour | un seul lien par ligne ; coordonnées, compteurs (ce mois-ci, depuis le début) ; ni bouton ni lien d'action | `administration-fiche.spec.ts` |
+| 059L-02 | chaque état ; abonnement pas ouvert, même suspendu à la main | mot, échéance, date de suspension en grâce seulement ; phrase « pas encore ouvert » ou « en suppression » | idem, `professional-record-view.test.ts` |
+| 059L-03 | e-mail en échec, ou réservé sans résultat | nom court et jour du dernier essai ; ni objet ni adresse | idem |
+| 059L-04 | historique : vide, long, tous les genres, ligne annulée, réactivation à la même heure que la suspension | le plus récent d'abord ; montants à deux décimales ; ligne barrée, « Annulé le… », effet et motif de l'annulation non barrés | idem |
+| 059L-05 | visio activée dans les données (CA10 en attente) | l'écran tient ; libellé seul | idem, `journal-view.test.ts` |
+| 059L-06 | identifiant inconnu, mal formé ; compte effacé après l'ouverture de la liste | même page « introuvable », 404 | `administration-fiche.spec.ts` |
+| 059L-07 | journal : chaque action, accès compris | date et heure du Maroc, valeurs changées seulement, motif, lien vers la fiche | idem, `journal-view.test.ts` |
+| 059L-08 | journal : compte effacé | « Compte effacé », sans lien, nom ni motif | idem |
+| 059L-09 | actions ajoutées entre deux pages ; repère inconnu ou illisible | rien de sauté ni de répété ; première page | idem, `admin-scope.int.test.ts` |
+| 059L-10 | client, rendez-vous, message compté | absents de la réponse de la fiche et du journal | `administration-fiche.spec.ts` |
+| 059L-11 | fiche et journal pour toute autre personne ; accès expiré | réponse d'une adresse inconnue ; écran du code | `administration.spec.ts`, `administration-fiche.spec.ts` |
+| 059L-12 | 320 px, police à 200 %, motif et note de 500 caractères sans espace, nom long, hors ligne, clavier | rien de coupé, aucun défaut bloquant d'axe | `administration-fiche.spec.ts` |
+
+Non couvert : essai sur appareil ; écrans « fiche illisible » et « journal illisible » ; compte effacé pendant la lecture, vérifié en base seulement (partie 7.93).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
