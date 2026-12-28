@@ -233,6 +233,23 @@ for (const locale of LOCALES) {
       },
     );
 
+    // Revue + QA : la variante est une autre page pour Next.js ; elle doit garder l'aperçu du lien (ticket 033, CA6).
+    commonTest(
+      "page de présentation : l'image d'aperçu du lien partagé est gardée",
+      async ({ page, baseURL }) => {
+        await page.goto(text.home);
+        await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
+        const image = new URL((await page.locator('meta[property="og:image"]').getAttribute("content"))!);
+        const response = await page.request.get(new URL(image.pathname + image.search, baseURL).toString());
+        expect(response.status()).toBe(200);
+        expect(response.headers()["content-type"]).toBe("image/png");
+        await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+          "content",
+          "summary_large_image",
+        );
+      },
+    );
+
     commonTest(
       "/suppression-compte : paiements gardés, entre l'effacement et les copies (CA6)",
       async ({ page }) => {
