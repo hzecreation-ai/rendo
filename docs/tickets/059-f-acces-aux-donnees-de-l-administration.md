@@ -1,6 +1,6 @@
 # Ticket 059-f — `forAdmin` : lire et noter, sans aucune donnée de client
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-a, 059-b, 059-q
