@@ -186,6 +186,7 @@ export {
   SubscriptionEntryKind,
   SubscriptionNoticeKind,
   SubscriptionNoticeStatus,
+  SubscriptionPlan,
   SubscriptionState,
   Theme,
   UsageKind,

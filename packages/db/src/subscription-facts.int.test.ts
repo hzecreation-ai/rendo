@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { loadSubscriptionFacts } from "./subscription-facts";
-import { createTestProfessional, testExtensionData, testPaymentData } from "./testing";
+import {
+  createTestProfessional,
+  testExtensionData,
+  testPaymentData,
+  testVideoActivationData,
+} from "./testing";
 
 // Ticket 059-b, CA4 : faits d'abonnement lus par le calcul de l'état.
 const db = createDbClient(inject("migratedDatabaseUrl"));
@@ -30,6 +35,7 @@ describe("loadSubscriptionFacts (ticket 059-b, CA4)", () => {
     // `recordedAt` va à rebours : c'est `number` qui donne l'ordre.
     const payment = await db.subscriptionEntry.create({
       data: testPaymentData(pro.id, {
+        plan: "WITHOUT_VIDEO",
         months: 12,
         note: "Note",
         recordedAt: new Date("2030-05-03T10:00:00Z"),
@@ -41,6 +47,7 @@ describe("loadSubscriptionFacts (ticket 059-b, CA4)", () => {
     const extension = await db.subscriptionEntry.create({
       data: testExtensionData(pro.id, { recordedAt: new Date("2030-05-01T10:00:00Z") }),
     });
+    const activation = await db.subscriptionEntry.create({ data: testVideoActivationData(pro.id) });
     await db.subscriptionSuspension.create({
       data: {
         professionalId: pro.id,
@@ -65,6 +72,7 @@ describe("loadSubscriptionFacts (ticket 059-b, CA4)", () => {
           recordedAt: payment.recordedAt,
           voidedAt,
           kind: "PAYMENT",
+          plan: "WITHOUT_VIDEO",
           months: 12,
           receivedOn: Date.UTC(2030, 4, 2),
         },
@@ -75,6 +83,13 @@ describe("loadSubscriptionFacts (ticket 059-b, CA4)", () => {
           voidedAt: null,
           kind: "EXTENSION",
           days: 10,
+        },
+        {
+          id: activation.id,
+          number: activation.number,
+          recordedAt: activation.recordedAt,
+          voidedAt: null,
+          kind: "VIDEO_ACTIVATED",
         },
       ],
       openSuspension: { id: open.id, suspendedAt: open.suspendedAt },

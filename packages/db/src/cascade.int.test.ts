@@ -2,7 +2,13 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { forProfessional } from "./professional-scope";
-import { createTestProfessional, testAppointmentData, testExtensionData, testPaymentData } from "./testing";
+import {
+  createTestProfessional,
+  testAppointmentData,
+  testExtensionData,
+  testPaymentData,
+  testVideoActivationData,
+} from "./testing";
 
 // Suppressions en cascade (ticket 002, CA6 ; architecture, partie 5.5). Aucun écran ici : on vérifie
 // seulement ce que la base efface d'elle-même.
@@ -121,6 +127,7 @@ describe("suppression du compte d'un professionnel abonné (ticket 059-b)", () =
       (id: string) => testPaymentData(id, { voidedAt: new Date(), voidReason: "Erreur" }),
     ],
     ["une prolongation", (id: string) => testExtensionData(id)],
+    ["une activation de la visio", (id: string) => testVideoActivationData(id)],
   ])("supprimer le compte sans passer par l'effacement prévu échoue s'il reste %s", async (_label, build) => {
     const { id, userId } = await createTestProfessional(db);
     await db.subscriptionEntry.create({ data: build(id) });

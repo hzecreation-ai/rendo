@@ -23,6 +23,7 @@ import {
   SubscriptionEntryKind,
   SubscriptionNoticeKind,
   SubscriptionNoticeStatus,
+  SubscriptionPlan,
   SubscriptionState,
   UsageKind,
 } from "./index";
@@ -149,7 +150,8 @@ describe("énumérations de l'abonnement (ADR 010)", () => {
       SubscriptionState,
       ["NOT_OPEN", "TRIAL", "ACTIVE", "GRACE", "SUSPENDED_UNPAID", "SUSPENDED_MANUALLY", "DELETING"],
     ],
-    ["SubscriptionEntryKind", SubscriptionEntryKind, ["PAYMENT", "EXTENSION"]],
+    ["SubscriptionEntryKind", SubscriptionEntryKind, ["PAYMENT", "EXTENSION", "VIDEO_ACTIVATED"]],
+    ["SubscriptionPlan", SubscriptionPlan, ["WITHOUT_VIDEO", "WITH_VIDEO"]],
     ["PaymentMethod", PaymentMethod, ["CASH", "BANK_TRANSFER"]],
     ["Currency", Currency, ["MAD"]],
     [
@@ -161,6 +163,7 @@ describe("énumérations de l'abonnement (ADR 010)", () => {
         "SECOND_FACTOR_SET_UP",
         "PAYMENT_RECORDED",
         "EXTENSION_GRANTED",
+        "VIDEO_ACTIVATED",
         "ENTRY_VOIDED",
         "SUSPENDED",
         "REACTIVATED",

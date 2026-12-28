@@ -4,7 +4,12 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { DEMO_PROFESSIONALS, seedDemoData } from "./demo-data";
 import { forProfessional, type ProfessionalScope } from "./professional-scope";
-import { createTestProfessional, testExtensionData, testPaymentData } from "./testing";
+import {
+  createTestProfessional,
+  testExtensionData,
+  testPaymentData,
+  testVideoActivationData,
+} from "./testing";
 
 // Jeu de démonstration (ticket 002, CA8).
 const db = createDbClient(inject("migratedDatabaseUrl"));
@@ -89,6 +94,7 @@ describe("seedDemoData", () => {
           testPaymentData(professionalId, { note: "Note" }),
           testPaymentData(professionalId, { voidedAt: new Date(), voidReason: "Erreur" }),
           testExtensionData(professionalId),
+          testVideoActivationData(professionalId),
         ],
       });
       await db.subscriptionSuspension.create({ data: { professionalId, reason: "Motif" } });
@@ -108,7 +114,7 @@ describe("seedDemoData", () => {
       [demo.id, 0],
       [other.id, 1],
     ] as const) {
-      expect(await db.subscriptionEntry.count({ where: { professionalId } })).toBe(3 * expected);
+      expect(await db.subscriptionEntry.count({ where: { professionalId } })).toBe(4 * expected);
       expect(await db.subscriptionSuspension.count({ where: { professionalId } })).toBe(expected);
       expect(await db.subscriptionNotice.count({ where: { professionalId } })).toBe(expected);
     }

@@ -18,6 +18,7 @@ import {
   testAppointmentData,
   testExtensionData,
   testPaymentData,
+  testVideoActivationData,
 } from "./testing";
 import { verificationIdentifierHasher } from "./verification-identifier";
 
@@ -356,6 +357,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     async function subscribe({ id: professionalId, userId }: Professional) {
       const payment = await db.subscriptionEntry.create({
         data: testPaymentData(professionalId, {
+          plan: "WITHOUT_VIDEO",
           months: 12,
           method: "BANK_TRANSFER",
           note: "Salma B., au bureau",
@@ -365,6 +367,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
         data: testPaymentData(professionalId, { voidedAt: NOW, voidReason: "Erreur sur Salma B." }),
       });
       const extension = await db.subscriptionEntry.create({ data: testExtensionData(professionalId) });
+      const activation = await db.subscriptionEntry.create({ data: testVideoActivationData(professionalId) });
       const suspension = await db.subscriptionSuspension.create({
         data: { professionalId, reason: "Demande de Salma B." },
       });
@@ -384,7 +387,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
         },
       });
       await db.twoFactor.create({ data: { userId, secret: "chiffre", backupCodes: "chiffre" } });
-      return { payment, voided, extension, suspension, notice, action };
+      return { payment, voided, extension, activation, suspension, notice, action };
     }
     /** Tout ce que la base garde de cet abonné, par identifiant de ligne. */
     async function readBack(rows: Awaited<ReturnType<typeof subscribe>>) {
@@ -393,6 +396,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
         payment: await db.subscriptionEntry.findUnique(byId(rows.payment)),
         voided: await db.subscriptionEntry.findUnique(byId(rows.voided)),
         extension: await db.subscriptionEntry.findUnique(byId(rows.extension)),
+        activation: await db.subscriptionEntry.findUnique(byId(rows.activation)),
         suspension: await db.subscriptionSuspension.findUnique(byId(rows.suspension)),
         notice: await db.subscriptionNotice.findUnique(byId(rows.notice)),
         action: await db.adminAction.findUnique(byId(rows.action)),
@@ -412,6 +416,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
       payment: { ...mine.payment, professionalId: null, note: null },
       voided: { ...mine.voided, professionalId: null, voidReason: null },
       extension: null,
+      activation: null,
       suspension: null,
       notice: null,
       action: { ...mine.action, professionalId: null },
@@ -451,6 +456,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
       data: testPaymentData(pro.id, { voidedAt: NOW, voidReason: mark, note: mark }),
     });
     await db.subscriptionEntry.create({ data: testExtensionData(pro.id, { reason: mark }) });
+    await db.subscriptionEntry.create({ data: testVideoActivationData(pro.id, { reason: mark }) });
     await db.subscriptionSuspension.create({ data: { professionalId: pro.id, reason: mark } });
     await db.subscriptionNotice.create({ data: { professionalId: pro.id, kind: "OPENED", eventKey: mark } });
     await db.adminAction.create({
