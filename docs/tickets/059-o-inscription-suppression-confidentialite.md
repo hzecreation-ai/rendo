@@ -101,10 +101,59 @@ Un redémarrage avec les réglages suffit donc. La nouvelle construction demand�
 
 **Résultat** : `pnpm check` vert, 3 941 tests. e2e : `abonnement-pages-existantes` et `confidentialite`, 67 réussis ; `pro-connexion`, `supprimer-son-compte` et `votre-compte`, 380 réussis, 20 sautés, aucun échec sur WebKit. Suite complète à la CI (CA7).
 
-## Revue + QA (28/12/2026) : **interrompue, à reprendre**
-Arrêtée en cours de route, sans verdict. Ce qui en reste :
-- **Échecs de `votre-compte` sur WebKit ordinateur** : piste BUG-056 (fiche à écrire) : un texte tapé avant la fin du chargement des scripts disparaît du champ. Test ajouté dans `votre-compte.spec.ts`, désactivé (`test.fixme`) tant que le bug n'est pas corrigé. Cause à confirmer.
-- **Question au PO** : la ligne sur l'abonnement, à la suppression du compte, ne s'affiche qu'à l'état actif. Un compte suspendu à la main peut avoir du temps payé.
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant ni important. Cette passe remplace celle qui avait été interrompue. Restent la suite e2e complète en CI et les captures à valider par le porteur (CA7).
+
+### Tests
+| Commande | Résultat |
+|---|---|
+| `pnpm check` | vert, 3 941 tests |
+| e2e `abonnement-pages-existantes`, `confidentialite` | 67 réussis |
+| e2e `pro-connexion`, `supprimer-son-compte`, `votre-compte` | 380 réussis, 20 sautés ; aucun échec sur WebKit |
+| e2e `axe-tous-les-ecrans`, `ponctuation-arabe`, `reservations-fermees` | 51 réussis, 8 échecs, sans lien avec le ticket (ci-dessous) |
+
+**Les 8 échecs** sont tous dans `ponctuation-arabe`, sur « Confidentialité » en arabe, à 320 px et 200 % : le point après l'adresse de contact passe seul à la ligne. Ils se reproduisent à l'identique sur un site construit depuis `develop`, alors que la CI de `develop` est verte (PR #162). Ils viennent donc de la machine de test ; les polices installées sont l'explication probable, non prouvée. À confirmer par la CI de ce ticket.
+
+### Critères d'acceptation
+- CA1 : ✅ mention sous l'introduction, e-mail et WhatsApp, sans prix ni lien, un seul champ. Absente à l'étape du code, par e-mail comme par WhatsApp.
+- CA2 : ✅ onze cas joués sur la vraie page. Ligne affichée : suspendu à la main avec du temps payé, jour de l'échéance (actif ou suspendu), essai déjà payé, un paiement annulé et un valable. Aucune ligne : lendemain de l'échéance, seul paiement annulé, essai, impayé.
+- CA3 : ✅ date d'ouverture en 2099 : même page que le jour de l'ouverture. Page rendue à chaque requête (`ƒ`), donc un redémarrage avec les réglages suffit.
+- CA4 : ✅ HTML comparé à celui de `develop`, hors scripts et liens de fichiers, sur P1, P11 (compte avec un paiement noté), « Confidentialité » et présentation, `fr` et `ar` : identique sans réglages, et avec un seul prix illisible. Date à venir : P1 et P11 identiques aussi.
+- CA5 : ✅ relu, conforme au code et à la décision 58.5.
+- CA6 : ✅ HTML de la présentation identique, abonnement ouvert.
+- CA7 : ⚠️ à cocher après la CI et la validation des captures.
+- Textes : ✅ identiques aux avis du PO, en français et en arabe, espaces insécables comprises.
+- Données envoyées au navigateur : ✅ ni prix, ni consignes, ni montant, note, motif, état ou formule, dans le HTML comme dans les données de navigation.
+- Conditions : ✅ téléphone et ordinateur, Chromium et WebKit, 320 px, 200 %, clavier, axe ; aucune erreur dans la console.
+
+### Contre-épreuves (toutes annulées)
+| Code cassé | Tests en échec |
+|---|---|
+| suspension à la main oubliée | 2 |
+| jour de l'échéance exclu | 1 |
+| lendemain encore annoncé | 1 |
+| paiement valable non vérifié | 2 |
+| « Confidentialité » attend la date d'ouverture | 5 |
+| réglages incomplets acceptés | 5 |
+| usage du numéro non remplacé | 4 |
+| espace insécable retirée | 1 |
+| ensemble : mention toujours affichée, abonnement lu sans réglages, ligne avant « effacé », espace fine retirée | 10 e2e |
+
+### Barre de côté sur les captures `2-suppression-*-ordinateur`
+Effet de la capture en pleine page, pas un défaut. À 1280 × 720, en haut, au milieu et en bas de la page, la barre occupe toute la hauteur de la fenêtre et reste en place, en français et en arabe, dans Chromium et WebKit ; même mesure sur `develop`. La barre est fixée à la fenêtre (`sticky`, haute comme elle) ; la capture, plus haute que la fenêtre, la montre là où elle était au défilement du moment. Le décalage vient du focus mis sur le titre de l'encadré, qui fait défiler la page.
+
+### BUG-056
+Conclusion confirmée : rejoué sur `develop`, même résultat dans les quatre navigateurs. Le ticket n'est pas en cause. Avis sur la gravité dans la fiche du bug.
+
+### Revue de code
+Bloquant : aucun. Important : aucun.
+
+Mineur :
+1. **Page publique `/suppression-compte`, au PO de décider avant le 059-z.** Elle dit « Dans l'heure, tout est effacé » sans parler des paiements gardés sans le nom, alors que « Confidentialité » le dit. C'est l'adresse de suppression donnée à Google Play. Le PO a jugé que cette phrase restait vraie sur P11 et « Confidentialité » ; il n'a pas cité cette page.
+2. **Date de « Confidentialité »** : `privacy.updatedOnWithSubscription` à changer au 059-z (déjà noté par le PO).
+
+**Non vérifié** : appareil réel, lecteur d'écran ; arabe non relu par une personne de langue maternelle.
 
 ## Recette PO (28/12/2026) : acceptée avec une correction de texte, **à faire**
 « Ce numéro sert seulement à vous connecter » devient faux quand l'abonnement est réglé. Si les sept réglages sont complets, remplacer `privacy.section.data.pro.2` par `privacy.section.data.pro.2WithSubscription` ; sinon, ne rien changer.

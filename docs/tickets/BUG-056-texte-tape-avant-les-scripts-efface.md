@@ -47,7 +47,7 @@ Le professionnel arrive le plus souvent sur P11 depuis les Réglages, scripts d�
 
 Preuve : chaque écriture de `value` relevée dans la page. Sur le champ du nom, une seule, de « Nadia Tazi » vers « Professionnel e2e », faite par `react-dom` ; aucune par notre code.
 
-**Antérieur au 059-o** : le `<textarea>` date du ticket 049 (18/12/2026). Les fichiers concernés et les versions des paquets sont identiques sur `develop` (`git diff` vide). Le bug n'a pas été rejoué sur un site construit depuis `develop`.
+**Antérieur au 059-o** : le `<textarea>` date du ticket 049 (18/12/2026). Les fichiers concernés et les versions des paquets sont identiques sur `develop` (`git diff` vide). Rejoué par la QA le 28/12/2026 sur un site construit depuis `develop` : même résultat dans les quatre navigateurs, y compris « Professionnel e2eazi ».
 
 Le commentaire de `account-form.tsx` et de `profile-form.tsx` (« ce qui est tapé avant le chargement des scripts reste dans les champs ») est donc faux depuis le 049 pour un champ rempli. Le test T9-13 ne le voit pas : il part d'un nom vide.
 
@@ -80,3 +80,4 @@ Tests :
 ## Fichiers modifiés
 
 ## Revue + QA
+**Avis de la QA sur la gravité (28/12/2026)** : « mineure » convient à P11, cas rare où le nom affiché se voit avant d'enregistrer. P2 est plus gênant : première visite, souvent sur réseau mobile, et le nom enregistré est celui que voient les clients. À corriger avant d'ouvrir la connexion Google aux professionnels ; ne bloque pas le 059-o.

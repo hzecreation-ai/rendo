@@ -2540,7 +2540,7 @@ Commandes : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-conne
 | 059O-09 | page de présentation, abonnement ouvert | rien sur l'abonnement | `abonnement-pages-existantes.spec.ts` |
 | 059O-10 | 320 px, police à 200 %, axe | rien de coupé, aucun défaut bloquant | idem |
 
-Vérifié à la main (28/12/2026) : HTML des pages comparé avant et après le ticket, et deux constructions du site (fiche 059-o). Non couvert : essai sur appareil, lecteur d'écran.
+Vérifié à la main (28/12/2026) : HTML des pages comparé avant et après le ticket, et deux constructions du site (fiche 059-o) ; par la QA, le même jour : comparaison avec `develop`, étape du code WhatsApp sans mention, onze cas du temps payé sur P11, barre de côté au défilement. Non couvert : essai sur appareil, lecteur d'écran.
 
 **BUG-056** (ouvert, antérieur au ticket) : dans « Votre compte », un texte tapé avant la fin du chargement des scripts est remplacé par l'ancien. Test « BUG-056 » de `votre-compte.spec.ts` en `test.fixme` ; T9-13 ne couvre qu'un nom vide au départ.
 
