@@ -2,6 +2,7 @@ import { type AdminProfessionalRow, forAdmin, getDb } from "@rdv/db";
 import type { SubscriptionSettings } from "@rdv/domain";
 import type { Metadata } from "next";
 import { ADMIN_HOME_PATH } from "../../../../admin/admin-address";
+import { ADMIN_TITLE_CLASSES, LoadError } from "../../../../admin/admin-parts";
 import { ADMIN_TEXTS } from "../../../../admin/admin-texts";
 import { ProfessionalList } from "../../../../admin/professional-list";
 import {
@@ -10,7 +11,6 @@ import {
   toProfessionalListItem,
 } from "../../../../admin/professional-list-view";
 import { describeAuthError } from "../../../../auth/auth-journal";
-import { buttonClassName } from "../../../../components/ui/button";
 import { Message } from "../../../../components/ui/message";
 import { requireAdmin } from "../../../../server/admin-guard";
 import { readSubscriptionConfig } from "../../../../server/subscription-config";
@@ -47,19 +47,12 @@ export default async function AdminListPage() {
   const { shared, list } = ADMIN_TEXTS;
   return (
     <AdminFrame current="list">
-      <h1 className="font-heading text-title leading-tight font-semibold @min-[48em]/admin:text-title-lg">
-        {list.title}
-      </h1>
+      <h1 className={ADMIN_TITLE_CLASSES}>{list.title}</h1>
       <OpeningSummary
         view={toOpeningView(settings, professionals?.map(({ status }) => status.state) ?? null)}
       />
       {professionals === null ? (
-        <>
-          <Message variant="error">{shared.genericError}</Message>
-          <a href={ADMIN_HOME_PATH} className={`${buttonClassName({ variant: "secondary" })} self-start`}>
-            {shared.retry}
-          </a>
-        </>
+        <LoadError href={ADMIN_HOME_PATH} />
       ) : professionals.length === 0 ? (
         <p className="rounded-card border border-border bg-surface p-5 shadow-card">{list.empty}</p>
       ) : (

@@ -1,4 +1,5 @@
-import type { SubscriptionSettingName, SubscriptionState } from "@rdv/domain";
+import type { AdminUnsentNotice } from "@rdv/db";
+import type { Locale, SubscriptionSettingName, SubscriptionState } from "@rdv/domain";
 
 /**
  * Textes de l'administration, en français seulement (ADR 010, partie 4) : hors de `packages/i18n`, dont chaque clé
@@ -23,10 +24,18 @@ export const ADMIN_TEXTS = {
     submit: "Continuer",
     checking: "Vérification…",
     wrongCode: "Ce code ne correspond pas. Vérifiez-le, puis réessayez.",
+    email: "Adresse e-mail",
+    phone: "Numéro WhatsApp",
+    language: "Langue",
+    languages: { fr: "Français", ar: "العربية" } satisfies Record<Locale, string>,
+    thisMonth: "Ce mois-ci",
+    allTime: "Depuis le début",
   },
   pageTitle: {
     verification: "Code de vérification · Rendo",
     list: "Professionnels · Rendo",
+    record: (name: string) => `${name} · Rendo`,
+    journal: "Journal · Rendo",
   },
   code: {
     help: "Ouvrez votre application d'authentification\u00A0: le code de Rendo s'y affiche.",
@@ -84,6 +93,56 @@ export const ADMIN_TEXTS = {
   record: {
     dueDate: (date: string) => `Échéance\u00A0: ${date}`,
     suspendsOn: (date: string) => `Suspension le ${date} à 0\u00A0h`,
+    job: "Métier",
+    createdOn: "Compte créé le",
+    /** `date` : jour de l'essai manqué. Toujours connue ; sans elle, la phrase reste lisible. */
+    emailFailed: (date: string | null, email: string) =>
+      `E-mail non envoyé${date === null ? "" : ` le ${date}`}\u00A0: ${email}.`,
+    deleting: "Compte en cours de suppression\u00A0: aucune action possible.",
+    countersCaption: "Messages WhatsApp, minutes de visio (par participant)",
+    whatsAppMessages: "Messages WhatsApp",
+    videoMinutes: "Minutes de visio (par participant)",
+  },
+  /** Nom court de l'e-mail, dans `record.emailFailed` : ni son objet, ni l'adresse. */
+  emailName: {
+    OPENED: "abonnement ouvert",
+    REMINDER_7: "relance 7 jours avant l'échéance",
+    REMINDER_1: "relance la veille de l'échéance",
+    GRACE: "début de la grâce",
+    SUSPENDED_UNPAID: "suspension pour impayé",
+    SUSPENDED_MANUALLY: "suspension à la main",
+    PAYMENT_RECEIVED: "paiement reçu",
+  } satisfies Record<AdminUnsentNotice["kind"], string>,
+  /** Ce qui a été fait : mêmes mots dans l'historique et le journal, jamais le nom du bouton. */
+  entry: {
+    paymentOneMonth: "Paiement · 1 mois",
+    paymentOneYear: "Paiement · 1 an",
+    /** `null` : la ligne a été effacée avec le compte, le journal n'en garde pas la durée. */
+    extension: (days: number | null) =>
+      days === null ? "Prolongation" : `Prolongation · ${days}\u00A0jour${days === 1 ? "" : "s"}`,
+    videoActivated: "Visio activée",
+    voided: "Ligne annulée",
+    suspension: "Suspension",
+    reactivation: "Réactivation",
+    accessOpened: "Accès ouvert",
+    codeRefused: "Code refusé",
+    secondFactorSet: "Second facteur mis en place",
+  },
+  payment: {
+    method: { BANK_TRANSFER: "Virement", CASH: "Espèces" },
+    receivedOn: (date: string) => `Reçu le ${date}`,
+  },
+  history: {
+    title: "Historique",
+    empty: "Aucune action pour le moment.",
+    voidedOn: (date: string) => `Annulé le ${date}`,
+  },
+  journal: {
+    title: "Journal",
+    empty: "Aucune action pour le moment.",
+    older: "Plus anciennes",
+    newer: "Plus récentes",
+    erasedAccount: "Compte effacé",
   },
   opening: {
     notOpen: "L'abonnement n'est pas encore ouvert\u00A0: aucun essai ne court.",
