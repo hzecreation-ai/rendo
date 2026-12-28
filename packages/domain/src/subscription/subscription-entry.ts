@@ -1,4 +1,5 @@
 import { type CalendarDay, DAY_MS, getCalendarDay } from "../slots/zoned-time";
+import { MAX_SUBSCRIPTION_AMOUNT_CENTIMES, type SubscriptionPlan } from "./subscription-settings";
 import {
   SUBSCRIPTION_MONTHS_CHOICES,
   SUBSCRIPTION_TIME_ZONE,
@@ -10,7 +11,7 @@ import {
 } from "./subscription-status";
 
 /**
- * Lignes du registre de l'abonnement (ticket 059-a ; ADR 010, partie 2 bis) : ligne annulable, aperçu du résultat
+ * Lignes du registre de l'abonnement (tickets 059-a et 059-q ; ADR 010, parties 2 bis et 2 ter) : ligne annulable, aperçu du résultat
  * avant d'enregistrer, contrôle des saisies. Les refus selon l'état du compte (pas ouvert, en suppression…)
  * appartiennent à celui qui enregistre (059-f). Fonctions pures.
  */
@@ -31,15 +32,16 @@ function draftEntry(facts: SubscriptionFacts, now: Date) {
   return { id: "preview", number: lastNumber + 1, recordedAt: now, voidedAt: null };
 }
 
-/** État après un paiement noté maintenant. */
+/** État et formule après un paiement noté maintenant. */
 export function previewPayment(
   facts: SubscriptionFacts,
-  payment: { months: SubscriptionMonths; receivedOn: CalendarDay },
+  payment: { plan: SubscriptionPlan; months: SubscriptionMonths; receivedOn: CalendarDay },
   now: Date,
 ): SubscriptionStatus {
   const entry: SubscriptionEntry = {
     ...draftEntry(facts, now),
     kind: "PAYMENT",
+    plan: payment.plan,
     months: payment.months,
     receivedOn: payment.receivedOn,
   };
@@ -49,6 +51,12 @@ export function previewPayment(
 /** État après une prolongation notée maintenant. */
 export function previewExtension(facts: SubscriptionFacts, days: number, now: Date): SubscriptionStatus {
   const entry: SubscriptionEntry = { ...draftEntry(facts, now), kind: "EXTENSION", days };
+  return getSubscriptionStatus({ ...facts, entries: [...facts.entries, entry] }, now);
+}
+
+/** État et formule après l'activation de la visio, notée maintenant. L'échéance ne change pas. */
+export function previewVideoActivation(facts: SubscriptionFacts, now: Date): SubscriptionStatus {
+  const entry: SubscriptionEntry = { ...draftEntry(facts, now), kind: "VIDEO_ACTIVATED" };
   return getSubscriptionStatus({ ...facts, entries: [...facts.entries, entry] }, now);
 }
 
@@ -67,6 +75,17 @@ export function previewReactivation(facts: SubscriptionFacts, now: Date): Subscr
   return getSubscriptionStatus({ ...facts, isManuallySuspended: false }, now);
 }
 
+/**
+ * Vrai si le porteur peut activer la visio : abonnement actif, et au moins un jour sans visio d'aujourd'hui à
+ * l'échéance (besoin US-A6 bis, CA1). En grâce ou suspendu, on note un paiement « Avec visio ».
+ */
+export function canActivateVideo(
+  status: Pick<SubscriptionStatus, "state" | "isVideoIncluded" | "nextVideoChange">,
+): boolean {
+  // Visio comprise aujourd'hui : un changement à venir ne peut être que sa fermeture, avant l'échéance.
+  return status.state === "ACTIVE" && (!status.isVideoIncluded || status.nextVideoChange !== null);
+}
+
 // --- Contrôles des saisies. Le serveur les refait toujours. ---
 
 export const EXTENSION_MIN_DAYS = 1;
@@ -77,9 +96,13 @@ export function isSubscriptionMonths(value: number): value is SubscriptionMonths
   return (SUBSCRIPTION_MONTHS_CHOICES as readonly number[]).includes(value);
 }
 
-/** Vrai pour un montant en centimes entier et supérieur à 0. */
+/** Vrai pour un montant en centimes entier, de 1 à `MAX_SUBSCRIPTION_AMOUNT_CENTIMES` (100 000 DH). */
 export function isPaymentAmountValid(amountCentimes: number): boolean {
-  return Number.isSafeInteger(amountCentimes) && amountCentimes > 0;
+  return (
+    Number.isInteger(amountCentimes) &&
+    amountCentimes > 0 &&
+    amountCentimes <= MAX_SUBSCRIPTION_AMOUNT_CENTIMES
+  );
 }
 
 /** Vrai pour un nombre entier de jours offerts, de 1 à 365. */

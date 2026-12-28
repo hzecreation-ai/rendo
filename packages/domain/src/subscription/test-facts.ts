@@ -1,4 +1,4 @@
-import type { SubscriptionEntry, SubscriptionFacts } from "./subscription-status";
+import type { SubscriptionEntry, SubscriptionFacts, SubscriptionPayment } from "./subscription-status";
 
 /** Outils des tests de l'abonnement : dates lisibles et registre construit ligne par ligne. */
 
@@ -12,19 +12,36 @@ export const at = (isoDate: string, time = "12:00"): Date => new Date(`${isoDate
 export const iso = (value: number | null): string | null =>
   value === null ? null : new Date(value).toISOString().slice(0, 10);
 
-/** Paiement reçu un jour donné, noté le même jour sauf indication contraire. */
+/** Paiement « Avec visio » reçu un jour donné, noté le même jour sauf indication contraire. */
 export function payment(
   number: number,
   months: 1 | 12,
   receivedOn: string,
   recordedOn: string = receivedOn,
-): SubscriptionEntry {
+): SubscriptionPayment {
   return {
     id: `entry-${number}`,
     number,
     kind: "PAYMENT",
+    plan: "WITH_VIDEO",
     months,
     receivedOn: day(receivedOn),
+    recordedAt: at(recordedOn),
+    voidedAt: null,
+  };
+}
+
+/** Le même paiement, « Sans visio ». */
+export function paymentWithoutVideo(...args: Parameters<typeof payment>): SubscriptionPayment {
+  return { ...payment(...args), plan: "WITHOUT_VIDEO" };
+}
+
+/** Visio activée en cours de période, un jour donné. */
+export function videoActivated(number: number, recordedOn: string): SubscriptionEntry {
+  return {
+    id: `entry-${number}`,
+    number,
+    kind: "VIDEO_ACTIVATED",
     recordedAt: at(recordedOn),
     voidedAt: null,
   };
