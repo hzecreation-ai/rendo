@@ -64,6 +64,16 @@ const HIDDEN_ADDRESSES = [
   ["/admin/reserver/x", "/zdmqn/reserver/x"],
 ] as const;
 
+/**
+ * Page dont les lignes de données de React sont triées : Next.js les envoie dès qu'elles sont prêtes, dans un ordre qui
+ * varie d'une demande à l'autre, même pour une seule adresse.
+ */
+function withSortedDataRows(html: string): string {
+  const pushes = /<script>self\.__next_f\.push\(\[1,(".*?")\]\)<\/script>/gs;
+  const data = [...html.matchAll(pushes)].map(([, text]) => JSON.parse(text!) as string).join("");
+  return [html.replace(pushes, ""), ...data.split("\n").sort()].join("\n");
+}
+
 /** Réponse entière, où seule l'adresse demandée est effacée. La date et la durée de la connexion n'en font pas partie. */
 async function answerOf(
   request: APIRequestContext,
@@ -84,7 +94,7 @@ async function answerOf(
       .headersArray()
       .filter(({ name }) => !/^(date|connection|keep-alive)$/i.test(name))
       .map(({ name, value }) => `${name}: ${withoutAddress(value)}`),
-    body: withoutAddress(await response.text()),
+    body: withSortedDataRows(withoutAddress(await response.text())),
   };
 }
 

@@ -1036,4 +1036,12 @@ describe("aucune donnée de client (CA7)", () => {
     expect(rows.length).toBeGreaterThan(4);
     expect(queries.filter((query) => query.startsWith("SELECT"))).toHaveLength(4);
   });
+
+  it("le journal : quatre requêtes par page, quel que soit le nombre d'actions", async () => {
+    const first = await forAdmin(watchedDb).listActions();
+    expect(first.hasOlder).toBe(true);
+    queries.length = 0;
+    await forAdmin(watchedDb).listActions({ olderThan: first.actions.at(-1)!.id });
+    expect(queries.filter((query) => query.startsWith("SELECT"))).toHaveLength(4);
+  });
 });

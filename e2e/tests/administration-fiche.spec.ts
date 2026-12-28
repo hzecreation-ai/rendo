@@ -17,11 +17,12 @@ import {
   createListedProfessional,
   listServer,
   notOpenServer,
+  openSession,
   signInAsAdmin,
 } from "./helpers/admin-login";
 import { addClientWithAppointments, uniqueMobile } from "./helpers/database";
 import { uniqueEmail } from "./helpers/pro-login";
-import { blockingAxeViolations, enlargeText, layoutProblems } from "./support/page-checks";
+import { blockingAxeViolations, enlargeText, layoutProblems, wideFontProblems } from "./support/page-checks";
 
 // Ticket 059-l : fiche d'un professionnel (A3) et journal (A4), en lecture seule. Page cachée aux autres :
 // `administration.spec.ts`. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes.
@@ -446,9 +447,123 @@ test(
 );
 
 test(
+  "données de navigation (RSC) : rien pour une autre personne ni après 2 heures, fiche existante ou non",
+  { tag: "@pro-codes-paused" },
+  async ({ request, context, baseURL }) => {
+    const mark = randomUUID().slice(0, 8);
+    const email = uniqueEmail();
+    createListedProfessional({ name: `Navigation ${mark}`, email, createdDaysAgo: 2 });
+    addSuspension(email, { daysAgo: 0, reason: `Litige ${mark}`, due: 28, state: "TRIAL" });
+    const record = recordPathOf(email);
+    const { secret, email: adminEmail } = listServer();
+    const cookieOf = ({ name, value }: { name: string; value: string }) => `${name}=${value}`;
+    /** Réponse aux en-têtes d'une navigation dans le site, puis d'un préchargement. */
+    const read = async (path: string, cookie: string, headers: Record<string, string>) => {
+      const options = { headers: { cookie, RSC: "1", ...headers }, maxRedirects: 0 };
+      let response = await request.get(`${path}?_rsc=e2e`, options);
+      // Next.js renvoie vers la même adresse au paramètre `_rsc` corrigé, la garde vers l'écran du code. Suivi à la main :
+      // Playwright ne renvoie pas le cookie donné ici.
+      for (let hop = 0; hop < 3 && response.headers()["location"]; hop += 1) {
+        response = await request.get(response.headers()["location"]!, options);
+      }
+      const body = (await response.text())
+        .replace(/admin|zdmqn/g, "[1]")
+        .replace(/journa[lx]|professionnel[sx]/g, "[2]")
+        // L'ordre des lignes varie d'une demande à l'autre.
+        .split("\n")
+        .sort()
+        .join("\n");
+      return { status: response.status(), type: response.headers()["content-type"], body };
+    };
+
+    await signInAsAdmin(context, baseURL, listServer());
+    const visitor = "";
+    const professional = cookieOf(openSession(email, secret));
+    const expired = cookieOf(openSession(adminEmail, secret, 121));
+    const valid = cookieOf(openSession(adminEmail, secret, 0));
+    for (const headers of [{}, { "Next-Router-Prefetch": "1" }] as Record<string, string>[]) {
+      for (const [path, unknown] of [
+        [record, record.replace("/admin/professionnels", "/zdmqn/professionnelx")],
+        [`/admin/professionnels/${UNKNOWN_ID}`, `/zdmqn/professionnelx/${UNKNOWN_ID}`],
+        ["/admin/professionnels/mal-forme", "/zdmqn/professionnelx/mal-forme"],
+        [JOURNAL_PATH, "/zdmqn/journax"],
+      ] as const) {
+        for (const cookie of [visitor, professional]) {
+          expect(await read(path, cookie, headers), path).toEqual(await read(unknown, cookie, headers));
+        }
+        for (const cookie of [visitor, professional, expired]) {
+          expect((await read(path, cookie, headers)).body, path).not.toContain(mark);
+        }
+      }
+    }
+    // Témoins : ces demandes sont bien des navigations ; avec un code récent, elles rendent la fiche et le journal.
+    for (const [path, text] of [
+      [record, `Navigation ${mark}`],
+      [JOURNAL_PATH, `Litige ${mark}`],
+    ] as const) {
+      const shown = await read(path, valid, {});
+      expect(shown).toMatchObject({
+        status: 200,
+        type: expect.stringContaining("text/x-component") as string,
+      });
+      expect(shown.body).toContain(text);
+      expect((await read(path, expired, {})).body, path).toMatch(/NEXT_REDIRECT;\w+;\/\[1\]\/verification;/);
+    }
+  },
+);
+
+test(
+  "nom, note et motif écrits comme du HTML ou un lien : montrés tels quels, sans élément créé",
+  { tag: "@pro-codes-paused" },
+  async ({ page, context, baseURL }) => {
+    const mark = randomUUID().slice(0, 8);
+    const email = uniqueEmail();
+    const html = (part: string) =>
+      `<img src=x onerror="window.injected=1"><a href="https://example.com">${part}</a></script><script>window.injected=1</script> https://example.com ${mark}`;
+    createListedProfessional({ name: `<b>Nom</b> ${mark}`, email, createdDaysAgo: 40 });
+    const effect = { due: [-10, 20], status: ["GRACE", "ACTIVE"] } satisfies Parameters<
+      typeof addEntries
+    >[1][number]["effect"];
+    addEntries(email, [
+      {
+        recordedDaysAgo: 0,
+        effect,
+        payment: { months: 1, amountCentimes: 1, method: "CASH", note: html("note") },
+      },
+      {
+        recordedDaysAgo: 0,
+        effect,
+        extension: { days: 1, reason: html("motif") },
+        voided: { daysAgo: 0, reason: html("annulation"), effect },
+      },
+    ]);
+    addSuspension(email, { daysAgo: 0, reason: html("suspension"), due: 20, state: "ACTIVE" });
+    await signInAsAdmin(context, baseURL, listServer());
+    for (const [path, parts] of [
+      [recordPathOf(email), ["note", "motif", "annulation", "suspension"]],
+      [JOURNAL_PATH, ["motif", "annulation", "suspension"]],
+    ] as const) {
+      await page.goto(path);
+      const main = page.locator("main");
+      for (const part of parts) await expect(main.getByText(html(part)).first(), part).toBeVisible();
+      await expect(main.locator("img, script, b")).toHaveCount(0);
+      await expect(page.locator('a[href*="example.com"]')).toHaveCount(0);
+      expect(await page.evaluate(() => "injected" in window), path).toBe(false);
+    }
+    await expect(
+      page
+        .locator("main")
+        .getByRole("link", { name: `<b>Nom</b> ${mark}` })
+        .first(),
+    ).toBeVisible();
+  },
+);
+
+test(
   "320 px, police à 200 %, motif et note de 500 caractères sans espace, nom long, long historique ; axe ; clavier",
   { tag: "@pro-codes-paused" },
   async ({ page, context, baseURL, browserName }) => {
+    test.slow(); // Beaucoup de largeurs et trois passages d'axe : 25 s sur ce poste avec WebKit.
     const mark = randomUUID().slice(0, 8);
     const email = `adresse-tres-longue-${"x".repeat(30)}-${mark}@example.com`;
     createListedProfessional({
@@ -494,6 +609,7 @@ test(
         await page.setViewportSize({ width, height: 740 });
         expect(await layoutProblems(page), `${path}, ${String(width)} px`).toEqual([]);
       }
+      expect(await wideFontProblems(page), `${path}, police large`).toEqual([]);
       await enlargeText(page);
       for (const width of [1280, 375, 320]) {
         await page.setViewportSize({ width, height: 740 });
