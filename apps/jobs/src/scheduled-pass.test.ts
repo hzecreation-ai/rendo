@@ -39,6 +39,10 @@ function pass(iso: string, overrides: (calls: string[]) => Partial<ScheduledPass
       calls.push("purge");
       return PURGED;
     },
+    sendSubscriptionNotices: async () => {
+      calls.push("e-mails");
+      return null;
+    },
     ...overrides(calls),
   };
   const run = runScheduledPass(
@@ -56,16 +60,26 @@ function pass(iso: string, overrides: (calls: string[]) => Partial<ScheduledPass
 describe("passage de la tâche planifiée", () => {
   it.each(["2027-01-12T03:00:00Z", "2027-01-12T03:55:00Z"])("%s : rappels, puis purge", async (iso) => {
     const { run, calls } = pass(iso);
-    expect(await run).toEqual({ reminders: NO_REMINDERS, erasedAccounts: 0, purge: PURGED });
-    expect(calls).toEqual(["rappels", "effacement", "purge"]);
+    expect(await run).toEqual({
+      reminders: NO_REMINDERS,
+      erasedAccounts: 0,
+      purge: PURGED,
+      subscriptionNotices: null,
+    });
+    expect(calls).toEqual(["rappels", "effacement", "purge", "e-mails"]);
   });
 
   it.each(["2027-01-12T02:55:00Z", "2027-01-12T04:00:00Z", "2027-01-12T12:00:00Z"])(
     "%s : rappels seulement",
     async (iso) => {
       const { run, calls } = pass(iso);
-      expect(await run).toEqual({ reminders: NO_REMINDERS, erasedAccounts: 0, purge: null });
-      expect(calls).toEqual(["rappels", "effacement"]);
+      expect(await run).toEqual({
+        reminders: NO_REMINDERS,
+        erasedAccounts: 0,
+        purge: null,
+        subscriptionNotices: null,
+      });
+      expect(calls).toEqual(["rappels", "effacement", "e-mails"]);
     },
   );
 
@@ -76,7 +90,7 @@ describe("passage de la tâche planifiée", () => {
       },
     }));
     await expect(run).rejects.toThrow("Passage incomplet : purge quotidienne.");
-    expect(calls).toEqual(["rappels", "effacement"]);
+    expect(calls).toEqual(["rappels", "effacement", "e-mails"]);
     expect(logs).toEqual(["Échec de la purge quotidienne : Error (P1001)."]);
   });
 
@@ -88,7 +102,7 @@ describe("passage de la tâche planifiée", () => {
       },
     }));
     await expect(run).rejects.toThrow("Passage incomplet : envoi des rappels.");
-    expect(calls).toEqual(["rappels", "effacement", "purge"]);
+    expect(calls).toEqual(["rappels", "effacement", "purge", "e-mails"]);
     expect(logs).toEqual(["Échec de l'envoi des rappels : Error."]);
   });
 
@@ -100,7 +114,30 @@ describe("passage de la tâche planifiée", () => {
       },
     }));
     await expect(run).rejects.toThrow("Passage incomplet : effacement des comptes supprimés.");
-    expect(calls).toEqual(["rappels", "effacement", "purge"]);
+    expect(calls).toEqual(["rappels", "effacement", "purge", "e-mails"]);
     expect(logs).toEqual(["Échec de l'effacement des comptes supprimés : Error (P1001)."]);
+  });
+
+  it("échec des e-mails d'abonnement : en dernier, journalisé sans donnée, passage en erreur", async () => {
+    const { run, calls, logs } = pass("2027-01-12T09:00:00Z", (calls) => ({
+      sendSubscriptionNotices: async () => {
+        calls.push("e-mails");
+        throw Object.assign(new Error("adresse pro@example.com"), { code: "P1001" });
+      },
+    }));
+    await expect(run).rejects.toThrow("Passage incomplet : e-mails d'abonnement.");
+    expect(calls).toEqual(["rappels", "effacement", "e-mails"]);
+    expect(logs).toEqual(["Échec des e-mails d'abonnement : Error (P1001)."]);
+  });
+
+  it("échec des rappels : les e-mails d'abonnement passent quand même", async () => {
+    const { run, calls } = pass("2027-01-12T09:00:00Z", (calls) => ({
+      sendReminders: async () => {
+        calls.push("rappels");
+        throw new Error("base injoignable");
+      },
+    }));
+    await expect(run).rejects.toThrow("Passage incomplet : envoi des rappels.");
+    expect(calls).toEqual(["rappels", "effacement", "e-mails"]);
   });
 });

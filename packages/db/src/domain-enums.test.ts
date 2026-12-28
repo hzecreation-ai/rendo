@@ -6,17 +6,31 @@ import type {
   Locale as DomainLocale,
   ReminderKind as DomainReminderKind,
   ReminderStatus as DomainReminderStatus,
+  SubscriptionEntry as DomainSubscriptionEntry,
+  SubscriptionFacts as DomainSubscriptionFacts,
+  SubscriptionPlan as DomainSubscriptionPlan,
+  SubscriptionState as DomainSubscriptionState,
   UsageKind as DomainUsageKind,
 } from "@rdv/domain";
+import { SUBSCRIPTION_PLANS, getSubscriptionStatus } from "@rdv/domain";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
+  AdminActionKind,
   AppointmentMode,
   AppointmentStatus,
   AuthCodeMessageStatus,
   CancelledBy,
+  Currency,
   Locale,
+  PaymentMethod,
   ReminderKind,
   ReminderStatus,
+  type StoredSubscriptionFacts,
+  SubscriptionEntryKind,
+  SubscriptionNoticeKind,
+  SubscriptionNoticeStatus,
+  SubscriptionPlan,
+  SubscriptionState,
   UsageKind,
 } from "./index";
 
@@ -89,6 +103,28 @@ function sortedValues(prismaEnum: Record<string, string>): string[] {
   return Object.values(prismaEnum).sort();
 }
 
+const DOMAIN_SUBSCRIPTION_STATES = {
+  NOT_OPEN: true,
+  TRIAL: true,
+  ACTIVE: true,
+  GRACE: true,
+  SUSPENDED_UNPAID: true,
+  SUSPENDED_MANUALLY: true,
+  DELETING: true,
+} satisfies Record<DomainSubscriptionState, true>;
+
+// Ticket 059-q : formules et genres du registre.
+const DOMAIN_SUBSCRIPTION_PLANS = { WITHOUT_VIDEO: true, WITH_VIDEO: true } satisfies Record<
+  DomainSubscriptionPlan,
+  true
+>;
+
+const DOMAIN_SUBSCRIPTION_ENTRY_KINDS = {
+  PAYMENT: true,
+  EXTENSION: true,
+  VIDEO_ACTIVATED: true,
+} satisfies Record<DomainSubscriptionEntry["kind"], true>;
+
 describe("types du domaine alignés sur les énumérations Prisma", () => {
   it("AppointmentMode : mêmes valeurs des deux côtés", () => {
     expectTypeOf<DomainAppointmentMode>().toEqualTypeOf<AppointmentMode>();
@@ -130,5 +166,107 @@ describe("types du domaine alignés sur les énumérations Prisma", () => {
   it("AuthCodeMessageStatus : mêmes valeurs des deux côtés", () => {
     expectTypeOf<DomainAuthCodeMessageStatus>().toEqualTypeOf<AuthCodeMessageStatus>();
     expect(sortedKeys(DOMAIN_AUTH_CODE_MESSAGE_STATUSES)).toEqual(sortedValues(AuthCodeMessageStatus));
+  });
+
+  it("SubscriptionState : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainSubscriptionState>().toEqualTypeOf<SubscriptionState>();
+    expect(sortedKeys(DOMAIN_SUBSCRIPTION_STATES)).toEqual(sortedValues(SubscriptionState));
+  });
+
+  it("SubscriptionPlan : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainSubscriptionPlan>().toEqualTypeOf<SubscriptionPlan>();
+    expect(sortedKeys(DOMAIN_SUBSCRIPTION_PLANS)).toEqual(sortedValues(SubscriptionPlan));
+    expect([...SUBSCRIPTION_PLANS].sort()).toEqual(sortedValues(SubscriptionPlan));
+  });
+
+  it("SubscriptionEntryKind : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainSubscriptionEntry["kind"]>().toEqualTypeOf<SubscriptionEntryKind>();
+    expect(sortedKeys(DOMAIN_SUBSCRIPTION_ENTRY_KINDS)).toEqual(sortedValues(SubscriptionEntryKind));
+  });
+
+  it("les lignes lues par `loadSubscriptionFacts` entrent telles quelles dans le calcul (059-q, CA8)", () => {
+    expectTypeOf<StoredSubscriptionFacts["entries"]>().toExtend<DomainSubscriptionFacts["entries"]>();
+    const stored: StoredSubscriptionFacts = {
+      createdAt: new Date("2027-01-05T12:00:00Z"),
+      deletionRequestedAt: null,
+      entries: [
+        {
+          id: "payment",
+          number: 1,
+          kind: "PAYMENT",
+          plan: "WITHOUT_VIDEO",
+          months: 1,
+          receivedOn: Date.UTC(2027, 0, 20),
+          recordedAt: new Date("2027-01-20T12:00:00Z"),
+          voidedAt: null,
+        },
+        {
+          id: "activation",
+          number: 2,
+          kind: "VIDEO_ACTIVATED",
+          recordedAt: new Date("2027-02-15T12:00:00Z"),
+          voidedAt: null,
+        },
+      ],
+      openSuspension: null,
+    };
+    const status = getSubscriptionStatus(
+      {
+        profileCreatedAt: stored.createdAt,
+        startsOn: Date.UTC(2026, 11, 1),
+        entries: stored.entries,
+        isManuallySuspended: stored.openSuspension !== null,
+        isDeletionRequested: stored.deletionRequestedAt !== null,
+      },
+      new Date("2027-02-15T12:00:00Z"),
+    );
+    expect(status).toMatchObject({
+      state: "ACTIVE",
+      dueOn: Date.UTC(2027, 2, 4),
+      plan: "WITH_VIDEO",
+      isVideoIncluded: true,
+    });
+  });
+});
+
+// Ticket 059-b : listes fixées par l'ADR 010 (parties 1, 2 et 6). L'état, les formules
+// et les genres du registre se comparent aussi aux types du domaine, ci-dessus.
+describe("énumérations de l'abonnement (ADR 010)", () => {
+  it.each<[string, Record<string, string>, string[]]>([
+    ["SubscriptionEntryKind", SubscriptionEntryKind, ["PAYMENT", "EXTENSION", "VIDEO_ACTIVATED"]],
+    ["SubscriptionPlan", SubscriptionPlan, ["WITHOUT_VIDEO", "WITH_VIDEO"]],
+    ["PaymentMethod", PaymentMethod, ["CASH", "BANK_TRANSFER"]],
+    ["Currency", Currency, ["MAD"]],
+    [
+      "AdminActionKind",
+      AdminActionKind,
+      [
+        "ACCESS_GRANTED",
+        "CODE_REFUSED",
+        "SECOND_FACTOR_SET_UP",
+        "PAYMENT_RECORDED",
+        "EXTENSION_GRANTED",
+        "VIDEO_ACTIVATED",
+        "ENTRY_VOIDED",
+        "SUSPENDED",
+        "REACTIVATED",
+      ],
+    ],
+    [
+      "SubscriptionNoticeKind",
+      SubscriptionNoticeKind,
+      [
+        "OPENED",
+        "REMINDER_7",
+        "REMINDER_1",
+        "GRACE",
+        "SUSPENDED_UNPAID",
+        "SUSPENDED_MANUALLY",
+        "PAYMENT_RECEIVED",
+      ],
+    ],
+    ["SubscriptionNoticeStatus", SubscriptionNoticeStatus, ["PLANNED", "SENT", "FAILED"]],
+  ])("%s : les valeurs de l'ADR, ni plus ni moins", (_name, prismaEnum, expected) => {
+    expect(sortedValues(prismaEnum)).toEqual([...expected].sort());
   });
 });

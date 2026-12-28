@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { createDbClient, type DbClient } from "./client";
 import type { Prisma, Professional } from "./generated/prisma/client";
+import type { SubscriptionOpening } from "./subscription-facts";
 
 /**
  * Base des tests d'intégration : la base `rdv_test` du service `db` de docker-compose.yml.
@@ -95,6 +96,85 @@ export function testAppointmentData(
     mode: "VIDEO",
     bookedName: "Client test",
   };
+}
+
+/** Paiement fictif d'un mois avec visio, à noter tel quel ou à modifier (ticket 059-b). */
+export function testPaymentData(
+  professionalId: string,
+  overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
+): Prisma.SubscriptionEntryUncheckedCreateInput {
+  return {
+    professionalId,
+    kind: "PAYMENT",
+    submissionKey: randomUUID(),
+    plan: "WITH_VIDEO",
+    months: 1,
+    amountCentimes: 12_345,
+    currency: "MAD",
+    method: "CASH",
+    receivedOn: new Date("2030-05-02T00:00:00Z"),
+    ...overrides,
+  };
+}
+
+/** Prolongation fictive de dix jours (ticket 059-b). */
+export function testExtensionData(
+  professionalId: string,
+  overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
+): Prisma.SubscriptionEntryUncheckedCreateInput {
+  return {
+    professionalId,
+    kind: "EXTENSION",
+    submissionKey: randomUUID(),
+    days: 10,
+    reason: "Geste commercial",
+    ...overrides,
+  };
+}
+
+/** Activation fictive de la visio en cours de période (ticket 059-b). */
+export function testVideoActivationData(
+  professionalId: string,
+  overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
+): Prisma.SubscriptionEntryUncheckedCreateInput {
+  return {
+    professionalId,
+    kind: "VIDEO_ACTIVATED",
+    submissionKey: randomUUID(),
+    reason: "Complément réglé",
+    ...overrides,
+  };
+}
+
+/** Réglages absents : l'abonnement n'est pas ouvert, comme aujourd'hui (ticket 059-e). */
+export const SUBSCRIPTION_NOT_OPEN: SubscriptionOpening = { isOpen: false };
+
+/** Abonnement ouvert depuis le 1er décembre 2026 (ticket 059-e). */
+export const SUBSCRIPTION_OPEN: SubscriptionOpening = { isOpen: true, startsOn: Date.UTC(2026, 11, 1) };
+
+/** Suspension à la main, en cours (ticket 059-e). */
+export async function suspendTestProfessional(
+  db: Pick<DbClient, "subscriptionSuspension">,
+  professionalId: string,
+): Promise<void> {
+  await db.subscriptionSuspension.create({ data: { professionalId, reason: "Test" } });
+}
+
+/**
+ * Rend l'abonnement **illisible** (tables renommées) le temps de `run` : tout ce qui y réussit ne lit ni le registre
+ * ni les suspensions (ticket 059-e, CA6 et CA10). **Base jetable seulement**, sans autre test en même temps.
+ */
+export async function withoutSubscriptionTables<T>(db: DbClient, run: () => Promise<T>): Promise<T> {
+  await db.$executeRawUnsafe('ALTER TABLE "SubscriptionEntry" RENAME TO "HiddenSubscriptionEntry"');
+  await db.$executeRawUnsafe('ALTER TABLE "SubscriptionSuspension" RENAME TO "HiddenSubscriptionSuspension"');
+  try {
+    return await run();
+  } finally {
+    await db.$executeRawUnsafe('ALTER TABLE "HiddenSubscriptionEntry" RENAME TO "SubscriptionEntry"');
+    await db.$executeRawUnsafe(
+      'ALTER TABLE "HiddenSubscriptionSuspension" RENAME TO "SubscriptionSuspension"',
+    );
+  }
 }
 
 /** Supprime une base créée par `createMigratedTestDatabase` (refuse toute autre base). */

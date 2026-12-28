@@ -28,6 +28,8 @@ export type {
 } from "./whatsapp-messages";
 // Ticket 024 : texte des notifications au professionnel (clés `push.*`), date entière toujours.
 export { calendarDateWords } from "./calendar";
+// Ticket 059-d : date avec son année, pour un texte qui se lit parfois tard.
+export { formatFullDate } from "./calendar";
 export type { CalendarDateWords } from "./calendar";
 export { buildProPushText, buildTestPushText, formatPushWhen } from "./push-messages";
 export type { ProPushEvent, ProPushText, ProPushVariables } from "./push-messages";
@@ -41,3 +43,21 @@ export type {
   WhatsAppTemplateComponent,
   WhatsAppTemplateSettings,
 } from "./whatsapp-templates";
+// Ticket 059-d : e-mails d'abonnement (clés `email.subscription*`).
+export {
+  buildSubscriptionGraceEmail,
+  buildSubscriptionOpenedEmail,
+  buildSubscriptionPaidEmail,
+  buildSubscriptionReminderEmail,
+  buildSubscriptionSuspendedEmail,
+  buildSubscriptionSuspendedManuallyEmail,
+} from "./subscription-emails";
+export type {
+  SubscriptionEmailDate,
+  SubscriptionEmailText,
+  SubscriptionPeriodKind,
+  SubscriptionPlanLine,
+  SubscriptionPrices,
+} from "./subscription-emails";
+// Ticket 059-h : prix écrits dans les e-mails d'abonnement.
+export { formatDirhams } from "./money";

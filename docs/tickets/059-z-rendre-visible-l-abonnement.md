@@ -28,8 +28,10 @@ L'administration s'ouvre d'abord, l'abonnement ensuite, chacun par des réglages
 - [ ] CA4 : les sept réglages `SUBSCRIPTION_…` saisis sur le site **et** sur la tâche, avec la même valeur. Date d'ouverture future. Nouvelle construction du site après la saisie, pour que « Confidentialité » soit à jour avant l'ouverture.
 - [ ] CA4 bis : **avant** la date d'ouverture, le porteur relit les quatre prix **en DH** dans l'administration. Un prix cent fois trop petit a été saisi en dirhams au lieu de centimes : le corriger sur le site et sur la tâche.
 - [ ] CA4 ter : formules essayées sur un compte d'essai : paiement « sans visio », plages en visio fermées au jour annoncé, visio déjà réservée tenue, puis visio activée depuis l'administration.
+- [ ] CA4 quater (QA du 059-h) : **avant** la date d'ouverture, compter les comptes inscrits : ils auront tous la même échéance. Au-delà de 50, passer Resend en payant et relever le plafond quotidien (`MAX_SUBSCRIPTION_NOTICES_PER_DAY`), sinon des relances partent en retard ; au-delà de 100, certaines ne partent jamais.
 - [ ] CA5 : **le jour de l'ouverture, avant toute autre chose** : aucune alerte de comptes suspendus en tête de l'administration (059-k, CA11), aucun compte en grâce ; chaque compte existant a 30 jours.
 - [ ] CA6 : e-mail « abonnement ouvert » reçu à 9 h sur un compte d'essai, en français et en arabe, avec les bons prix.
+- [ ] CA6 bis (QA du 059-d) : dans les consignes en **arabe**, le numéro de compte est saisi sans espace ; des groupes de chiffres séparés s'affichent dans l'ordre inverse. Le porteur compare le numéro reçu dans l'e-mail arabe à l'original, sur téléphone et sur ordinateur.
 - [ ] CA7 : paiement noté sur un compte d'essai, e-mail reçu, puis ligne annulée.
 - [ ] CA8 : « Votre abonnement » relu dans l'appli Android : ni prix, ni consignes, ni lien de paiement. Règle de Google relue ce jour-là, date notée.
 - [ ] CA9 : pages « Confidentialité » et « Conditions » à jour. Fiche « Sécurité des données » mise à jour par le porteur.

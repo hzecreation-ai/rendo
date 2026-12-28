@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { type DbClient, createDbClient } from "@rdv/db";
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { FakeEmailSender } from "@rdv/integrations";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type AttachProvenEmailRequest, attachProvenEmail } from "./attach-proven-email";
 import { createAttachProvenEmailServices } from "./attach-proven-email-services";
 import { type Auth, createAuth, issueEmailChangeCode, issuePhoneLoginCode } from "./auth";
@@ -80,6 +80,36 @@ function lastCode(emailSender: FakeEmailSender, email: string): string {
 }
 
 describe("attachProvenEmail (Better Auth, base réelle)", () => {
+  // BUG-055 : le relais et les pages ont chacun leur copie de `auth.ts`, mais partagent l'instance.
+  it("instance créée par une autre copie du module, demandes simultanées : chaque adresse reçoit son propre code", async () => {
+    vi.resetModules();
+    const otherCopy = await import("./auth");
+    expect(otherCopy.issueEmailChangeCode).not.toBe(issueEmailChangeCode);
+    const people = await Promise.all(
+      Array.from({ length: 10 }, async () => ({ ...(await signInByWhatsApp()), email: uniqueEmail() })),
+    );
+    const codes = await Promise.all(
+      people.map(({ email, requestHeaders }, index) =>
+        (index % 2 === 0 ? issueEmailChangeCode : otherCopy.issueEmailChangeCode)(
+          auth,
+          email,
+          requestHeaders,
+        ),
+      ),
+    );
+    await Promise.all(
+      people.map(({ email, requestHeaders }, index) =>
+        auth.api.changeEmailEmailOTP({
+          body: { newEmail: email, otp: codes[index]! },
+          headers: requestHeaders,
+        }),
+      ),
+    );
+    for (const { userId, email } of people) {
+      expect(await db.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({ email });
+    }
+  });
+
   it("adresse ajoutée : en minuscules, prouvée, l'adresse provisoire disparaît ; un code e-mail rouvre ce compte", async () => {
     const { userId, phone, requestHeaders } = await signInByWhatsApp();
     const before = await db.user.findUniqueOrThrow({ where: { id: userId } });

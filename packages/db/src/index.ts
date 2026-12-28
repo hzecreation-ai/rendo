@@ -19,7 +19,20 @@ export {
   recordAuthCodeMessage,
   type AuthCodeMessageState,
 } from "./auth-code-message";
+// Ticket 059-g : session, second facteur et journal des accès de l'administration (ni `Client` ni `Appointment`).
 export {
+  deactivateSecondFactor,
+  findAdminSession,
+  grantAdminAccess,
+  markSecondFactorPending,
+  recordAdminCodeRefused,
+  resetSecondFactor,
+  type AdminAccessGrant,
+  type AdminSessionFacts,
+} from "./admin-access";
+export {
+  // Ticket 059-g : code du second facteur utilisable une seule fois.
+  claimSingleUseKey,
   deleteExpiredRateLimitCounters,
   incrementRateLimitCounter,
   // Ticket 040-a : lecture du plafond général des codes WhatsApp, sans le consommer.
@@ -51,6 +64,53 @@ export {
 } from "./reminder-dispatch";
 // Ticket 036 : effacement des comptes dont la suppression est due, réservé à la tâche planifiée.
 export { type AccountErasureOutcome, eraseDueAccountsForJob } from "./account-erasure";
+// Ticket 059-b : faits d'abonnement d'un professionnel (aucune lecture de `Client` ni d'`Appointment`).
+// Ticket 059-e : l'état calculé, et l'assemblage des faits réutilisé par l'administration et la tâche planifiée.
+export {
+  getProfessionalSubscription,
+  loadSubscriptionFacts,
+  toSubscriptionFacts,
+  type StoredSubscriptionFacts,
+  type SubscriptionEntryFacts,
+  type SubscriptionFactsReader,
+  type SubscriptionOpening,
+} from "./subscription-facts";
+// Ticket 059-f : administration, quatrième exception au cloisonnement (architecture, partie 9.3) : tous les
+// professionnels, sans filtre, mais jamais `Client`, `Appointment`, `Reminder` ni `AccessLink`. Droits : `requireAdmin`.
+export {
+  forAdmin,
+  type AdminActionContext,
+  type AdminActionEffect,
+  type AdminActionResult,
+  type AdminJournalAction,
+  type AdminJournalPage,
+  type AdminPhone,
+  type AdminProfessionalRecord,
+  type AdminProfessionalRow,
+  type AdminScope,
+  type AdminUnsentNotice,
+  type AdminUsageTotals,
+  type NewExtension,
+  type NewPayment,
+  type NewVideoActivation,
+} from "./admin-scope";
+// Ticket 059-d : e-mails d'abonnement réservés avant l'envoi, puis marqués (aucune lecture de `Client` ni
+// d'`Appointment`).
+export {
+  INTERRUPTED_NOTICE_AFTER_MIN,
+  MAX_SUBSCRIPTION_NOTICE_ATTEMPTS,
+  // Ticket 059-h : lectures de la tâche planifiée.
+  countSubscriptionNoticesSince,
+  findSubscriptionNoticeRecipientForJob,
+  listSubscriptionFactsForJob,
+  listSubscriptionNoticesForJob,
+  markSubscriptionNotice,
+  reserveSubscriptionNotice,
+  type SubscriptionNoticeKey,
+  type SubscriptionNoticeRecipient,
+  type SubscriptionNoticeRefusal,
+  type SubscriptionNoticeReservation,
+} from "./subscription-notices";
 // Ticket 021-e : écran C4 « Votre rendez-vous » (lu et géré par le lien `MANAGE`, réponse du client partagée avec
 // 021-d).
 export {
@@ -84,12 +144,17 @@ export {
   type PublicProfessional,
 } from "./public-lookups";
 export {
+  AdminActionRefusedError,
+  BookingClosedError,
   BookingKeyTakenError,
   PhoneTakenError,
   RecordNotFoundError,
   SlotTakenError,
   UpcomingAppointmentsChangedError,
+  VideoBookingClosedError,
   isSlotOverlapError,
+  type AdminActionField,
+  type AdminActionRefusal,
 } from "./errors";
 // Ticket 027-a : compte du client, troisième exception au cloisonnement (architecture, partie 9.3) : fiches
 // reliées par un numéro prouvé seulement, lues par une seule porte filtrée par le compte **et** son numéro prouvé.
@@ -165,14 +230,22 @@ export {
 } from "./professional-scope";
 export {
   AccessLinkPurpose,
+  AdminActionKind,
   AuthCodeMessageStatus,
   AppointmentMode,
   AppointmentStatus,
   CancelledBy,
+  Currency,
   Locale,
+  PaymentMethod,
   Prisma,
   ReminderKind,
   ReminderStatus,
+  SubscriptionEntryKind,
+  SubscriptionNoticeKind,
+  SubscriptionNoticeStatus,
+  SubscriptionPlan,
+  SubscriptionState,
   Theme,
   UsageKind,
   WebhookEventKind,

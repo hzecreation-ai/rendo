@@ -20,6 +20,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { phoneNumber } from "better-auth/plugins/phone-number";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { safeAuthHandler, writeAuthJournal } from "./auth-journal";
 import {
   type GoogleCredentials,
@@ -87,12 +88,24 @@ export function temporaryAccountEmail(): string {
   return `u-${randomUUID()}@${CLIENT_ACCOUNT_EMAIL_DOMAIN}`;
 }
 
+type CodeCapture = AsyncLocalStorage<{ code?: string }>;
+
+/**
+ * Les deux contextes ci-dessous sont communs à tout le processus, comme l'instance de `getAuth` : le relais (`proxy.ts`)
+ * et les pages ont chacun leur copie de ce module. Sinon, l'instance créée par le relais remettrait le code à une copie
+ * que la page ne lit pas, et aucun code ne partirait plus jusqu'au redémarrage.
+ */
+const globalForCapture = globalThis as typeof globalThis & {
+  rdvPhoneCodeCapture?: CodeCapture;
+  rdvEmailChangeCodeCapture?: CodeCapture;
+};
+
 /**
  * Le plugin « numéro de téléphone » remet le code à `sendOTP` ; l'écran l'envoie ensuite lui-même par WhatsApp
  * (comme P1 pour l'e-mail), pour en connaître le résultat (numéro sans WhatsApp…) et le compter. Le code passe par ce
  * contexte propre à l'appel : `issuePhoneLoginCode` seule le reçoit.
  */
-const phoneCodeCapture = new AsyncLocalStorage<{ code?: string }>();
+const phoneCodeCapture = (globalForCapture.rdvPhoneCodeCapture ??= new AsyncLocalStorage());
 
 /**
  * Crée un nouveau code de connexion pour ce numéro (E.164) et le rend, **sans l'envoyer**. L'ancien code de ce numéro
@@ -111,7 +124,7 @@ export async function issuePhoneLoginCode(auth: Auth, phoneE164: string): Promis
  * (Better Auth avalerait l'erreur). Le code passe par ce contexte propre à l'appel : `issueEmailChangeCode` seule le
  * reçoit.
  */
-const emailChangeCodeCapture = new AsyncLocalStorage<{ code?: string }>();
+const emailChangeCodeCapture = (globalForCapture.rdvEmailChangeCodeCapture ??= new AsyncLocalStorage());
 
 /**
  * Crée le code qui prouvera `newEmail` (déjà en minuscules) pour la personne connectée (`requestHeaders` porte son
@@ -173,6 +186,19 @@ export function withNormalizedEmail<T extends object>(user: T): T {
   return typeof email === "string" ? { ...user, email: normalizeEmailAddress(email) } : user;
 }
 
+/**
+ * Second facteur de l'administration (ticket 059-g ; ADR 010, partie 4). Constaté dans Better Auth 1.7.30 : le plugin
+ * n'agit que sur les connexions par mot de passe, que Rendo n'a pas ; aucune connexion ne change donc, même celle du
+ * compte administrateur. Pour une personne déjà connectée, il ne compte pas les échecs et n'empêche pas de réutiliser
+ * un code encore valable : `admin/second-factor-flow.ts` fait les deux, et reste le **seul** appelant de ce plugin.
+ */
+const adminSecondFactor = () => twoFactor({ allowPasswordless: true });
+
+/** Adresses du plugin « double vérification », toutes fermées au navigateur. */
+export function secondFactorPaths(): string[] {
+  return Object.values(adminSecondFactor().endpoints).flatMap(({ path }) => (path ? [path] : []));
+}
+
 export function createAuth(settings: AuthSettings) {
   const phoneIdentifierHasher = verificationIdentifierHasher({
     BETTER_AUTH_SECRET: settings.secret,
@@ -206,6 +232,9 @@ export function createAuth(settings: AuthSettings) {
     // IP) est appliquée par les actions de P1 (ticket 008, CA6).
     rateLimit: { enabled: false },
     telemetry: { enabled: false },
+    // Ticket 059-g, CA8 : la route unique (`routeAuthRequest`) refuse déjà ces adresses ; Better Auth aussi, au cas où
+    // une autre route s'ouvrirait un jour. Les appels du serveur (`auth.api.…`) ne sont pas concernés.
+    disabledPaths: secondFactorPaths(),
     // ADR 005, complément 3 (ticket 027-a) : les identifiants qui portent un numéro sont rangés sous une empreinte ;
     // les autres (code e-mail de P1) restent en clair (point 1 de l'ADR).
     verification: {
@@ -313,6 +342,7 @@ export function createAuth(settings: AuthSettings) {
           getTempName: () => "",
         },
       }),
+      adminSecondFactor(),
       // Pose les cookies de session depuis les actions serveur de Next.js ; doit rester le dernier.
       nextCookies(),
     ],

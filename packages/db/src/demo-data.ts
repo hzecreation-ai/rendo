@@ -168,7 +168,11 @@ function demoInstant(now: Date, weekday: number, timeLocal: string, weekOffset: 
  */
 export async function seedDemoData(db: DbClient, now: Date = new Date()): Promise<void> {
   await db.$transaction(async (tx) => {
-    await tx.user.deleteMany({ where: { email: { in: DEMO_PROFESSIONALS.map((pro) => pro.email) } } });
+    const demoUsers = { email: { in: DEMO_PROFESSIONALS.map((pro) => pro.email) } };
+    // Registre et journal survivent à un compte effacé (ticket 059-b) : ceux de la démonstration partent avec elle.
+    await tx.subscriptionEntry.deleteMany({ where: { professional: { user: demoUsers } } });
+    await tx.adminAction.deleteMany({ where: { professional: { user: demoUsers } } });
+    await tx.user.deleteMany({ where: demoUsers });
 
     for (const demo of DEMO_PROFESSIONALS) {
       const user = await tx.user.create({

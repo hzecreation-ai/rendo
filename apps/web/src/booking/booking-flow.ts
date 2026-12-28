@@ -23,9 +23,9 @@ import type { SlotCheck } from "./free-slots-loader";
  * serveur de la page le branche sur les vrais services (`app/(app)/[slug]/reserver/actions.ts`).
  *
  * Ordre (réponse de l'architecte du 2026-12-15, questions 2 et 3) : clé de réservation déjà connue → C3 sans rien
- * compter (double appui, renvoi après coupure, « Retour ») ; limites par adresse IP ; champs ; créneau revérifié ;
- * limites par numéro et par professionnel ; enregistrement. Après un conflit à l'enregistrement, relecture par la
- * clé, hors de la transaction qui a échoué.
+ * compter (double appui, renvoi après coupure, « Retour ») ; limites par adresse IP ; champs ; créneau revérifié, et
+ * clé relue s'il n'est plus libre (BUG-053) ; limites par numéro et par professionnel ; enregistrement. Après un
+ * conflit à l'enregistrement, relecture par la clé, hors de la transaction qui a échoué.
  */
 
 /** Ce que le client a tapé (gardé à l'écran en cas d'erreur). */
@@ -98,8 +98,11 @@ export interface ValidBooking {
   reminders: NewBookingReminder[];
 }
 
-/** Erreurs d'enregistrement que le parcours sait reconnaître (les autres sont imprévues). */
-export type BookConflict = "SLOT_TAKEN" | "BOOKING_KEY_TAKEN";
+/**
+ * Erreurs d'enregistrement que le parcours sait reconnaître (les autres sont imprévues). `SLOT_UNAVAILABLE` : les
+ * réservations, ou celles en visio, ont fermé depuis l'affichage (ticket 059-e) ; la raison s'arrête aux services.
+ */
+export type BookConflict = "SLOT_TAKEN" | "SLOT_UNAVAILABLE" | "BOOKING_KEY_TAKEN";
 
 export interface BookingServices {
   now(): Date;
@@ -216,13 +219,16 @@ export async function runBooking(
     if (!checked.ok) return formState(values, null, checked.errors);
 
     const slotCheck = await services.checkSlot(startsAt);
-    if (slotCheck.status === "TAKEN") return { kind: "backToSlots", reason: "SLOT_TAKEN" };
+    if (slotCheck.status !== "FREE") {
+      // BUG-053 : l'heure a pu être prise par un autre envoi de ce même formulaire, enregistré depuis la première lecture.
+      const ownBooking = await services.findByBookingKey(bookingKey);
+      if (ownBooking?.phoneE164 === checked.phoneE164)
+        return { kind: "booked", appointmentId: ownBooking.appointmentId };
+      const reason = slotCheck.status === "TAKEN" ? "SLOT_TAKEN" : "SLOT_UNAVAILABLE";
+      return { kind: "backToSlots", reason };
+    }
     // Mode qui n'est plus celui de la plage : le professionnel l'a changé entre l'affichage et l'envoi.
-    if (
-      slotCheck.status === "UNAVAILABLE" ||
-      !MODES.includes(request.mode) ||
-      slotCheck.slot.mode !== request.mode
-    ) {
+    if (!MODES.includes(request.mode) || slotCheck.slot.mode !== request.mode) {
       return { kind: "backToSlots", reason: "SLOT_UNAVAILABLE" };
     }
     const { slot } = slotCheck;
@@ -252,11 +258,11 @@ export async function runBooking(
       return { kind: "booked", appointmentId: result.appointmentId };
     }
 
-    // Conflit : relu hors de la transaction qui a échoué. La clé a gagné → double envoi ; sinon, pris par un autre.
+    // Conflit : relu hors de la transaction qui a échoué. La clé a gagné → double envoi ; sinon, pris ou fermé.
     const winner = await services.findByBookingKey(bookingKey);
     if (winner?.phoneE164 === checked.phoneE164)
       return { kind: "booked", appointmentId: winner.appointmentId };
-    if (result.conflict === "SLOT_TAKEN") return { kind: "backToSlots", reason: "SLOT_TAKEN" };
+    if (result.conflict !== "BOOKING_KEY_TAKEN") return { kind: "backToSlots", reason: result.conflict };
     services.log("warn", "C2 : clé de réservation déjà utilisée avec un autre numéro", {
       phone: phoneForLog,
     });

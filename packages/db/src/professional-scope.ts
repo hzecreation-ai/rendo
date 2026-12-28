@@ -15,16 +15,20 @@ import {
   type InstantPeriod,
   type ProCancellationRefusal,
   decideProCancellation,
+  isBookingOpen,
+  isVideoBookingOpen,
   selectReminderTemplate,
 } from "@rdv/domain";
 import { getAppointmentLocale } from "./appointment-locale";
 import { findProvenPhoneOwnerId } from "./client-account";
 import type { DbClient } from "./client";
 import {
+  BookingClosedError,
   BookingKeyTakenError,
   RecordNotFoundError,
   SlotTakenError,
   UpcomingAppointmentsChangedError,
+  VideoBookingClosedError,
   isSlotOverlapError,
   isUniqueViolationError,
   translateSlotOverlap,
@@ -43,6 +47,7 @@ import type {
   Theme,
   WeeklyAvailability,
 } from "./generated/prisma/client";
+import { type SubscriptionOpening, getProfessionalSubscription } from "./subscription-facts";
 import { retryOnTransactionConflict } from "./transaction-retry";
 import {
   VIDEO_ROOM_APPOINTMENT_SELECT,
@@ -53,8 +58,11 @@ import {
 /**
  * Premier nombre du verrou consultatif des réservations (BUG-004) ; le second est tiré de l'identifiant du
  * professionnel. Valeur arbitraire, propre à ce verrou, pour ne croiser aucun autre verrou consultatif.
+ *
+ * Exporté pour `@rdv/db` seulement : ce qui ferme les réservations (suspension, registre de l'abonnement) prend le
+ * même verrou, pour passer avant ou après une réservation, jamais pendant (tickets 059-e et 059-f).
  */
-const BOOKING_LOCK_NAMESPACE = 15_004;
+export const BOOKING_LOCK_NAMESPACE = 15_004;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -985,10 +993,15 @@ export function forProfessional(db: DbClient, professionalId: string) {
      * et une transaction annulée par la base pour conflit (interblocage avec une autre écriture) est rejouée,
      * au plus trois essais en tout.
      *
-     * Erreurs : `SlotTakenError` (un autre rendez-vous non annulé chevauche ce créneau) ; `BookingKeyTakenError`
-     * (la clé a déjà servi : double envoi). Dans les deux cas, l'appelant relit par la clé, hors de la transaction.
+     * Abonnement (ticket 059-e ; ADR 010, partie 3) : seul endroit qui refuse une réservation. L'état est relu sous
+     * le verrou, à l'instant `now` ; `opening` vient des réglages du site et n'a pas de valeur par défaut, pour
+     * qu'aucun appel ne l'oublie.
+     *
+     * Erreurs : `BookingClosedError` (réservations fermées) ; `VideoBookingClosedError` (fermées en visio, rendez-vous
+     * en visio) ; `SlotTakenError` (un autre rendez-vous non annulé chevauche ce créneau) ; `BookingKeyTakenError`
+     * (la clé a déjà servi : double envoi). Dans tous ces cas, l'appelant relit par la clé, hors de la transaction.
      */
-    async bookAppointment(booking: NewBooking): Promise<string> {
+    async bookAppointment(booking: NewBooking, opening: SubscriptionOpening, now: Date): Promise<string> {
       const { bookedName, phoneE164, startsAt, endsAt, mode, bookingKey, reminders } = booking;
       if (!isUuid(bookingKey)) throw new Error("Clé de réservation invalide.");
       try {
@@ -1001,10 +1014,12 @@ export function forProfessional(db: DbClient, professionalId: string) {
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int, hashtext(${professionalId}::text))`;
             // Ticket 036 : la suppression du compte prend le même verrou. Une réservation qui passe après elle
             // (page C2 ouverte avant la demande) est refusée : aucun rendez-vous ne s'ajoute à un compte qui s'efface.
-            const deleting = await tx.professional.count({
-              where: { id: professionalId, deletionRequestedAt: { not: null } },
-            });
-            if (deleting > 0) throw new RecordNotFoundError("Professionnel");
+            const subscription = await getProfessionalSubscription(tx, professionalId, opening, now);
+            if (!subscription || subscription.state === "DELETING") {
+              throw new RecordNotFoundError("Professionnel");
+            }
+            if (!isBookingOpen(subscription.state)) throw new BookingClosedError();
+            if (mode === "VIDEO" && !isVideoBookingOpen(subscription)) throw new VideoBookingClosedError();
             // Ticket 027-a, CA3 : fiche reliée au compte qui a **prouvé** ce numéro (`client-account.ts`).
             const ownerId = await findProvenPhoneOwnerId(tx, phoneE164);
             await tx.client.createMany({

@@ -80,6 +80,71 @@ enum UsageKind {
   VIDEO_PARTICIPANT_MINUTES
 }
 
+/// État calculé d'un abonnement (ADR 010, partie 2). Gardé seulement comme trace dans le journal
+/// (`AdminAction`) : l'état courant se calcule à chaque lecture, il ne se lit jamais ici.
+enum SubscriptionState {
+  NOT_OPEN
+  TRIAL
+  ACTIVE
+  GRACE
+  SUSPENDED_UNPAID
+  SUSPENDED_MANUALLY
+  DELETING
+}
+
+/// Genre d'une ligne du registre : paiement reçu, jours offerts, ou visio activée en cours de période.
+enum SubscriptionEntryKind {
+  PAYMENT
+  EXTENSION
+  VIDEO_ACTIVATED
+}
+
+/// Formule payée (décision 59). Celle du jour se calcule depuis le registre ; elle n'est enregistrée nulle part.
+enum SubscriptionPlan {
+  WITHOUT_VIDEO
+  WITH_VIDEO
+}
+
+/// Moyen de paiement. Liste à étendre par une migration (paiement en ligne, plus tard).
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+}
+
+enum Currency {
+  MAD
+}
+
+/// Actions inscrites au journal de l'administration (ADR 010, partie 1).
+enum AdminActionKind {
+  ACCESS_GRANTED
+  CODE_REFUSED
+  SECOND_FACTOR_SET_UP
+  PAYMENT_RECORDED
+  EXTENSION_GRANTED
+  VIDEO_ACTIVATED
+  ENTRY_VOIDED
+  SUSPENDED
+  REACTIVATED
+}
+
+/// Les sept e-mails d'abonnement (ADR 010, partie 6).
+enum SubscriptionNoticeKind {
+  OPENED
+  REMINDER_7
+  REMINDER_1
+  GRACE
+  SUSPENDED_UNPAID
+  SUSPENDED_MANUALLY
+  PAYMENT_RECEIVED
+}
+
+enum SubscriptionNoticeStatus {
+  PLANNED
+  SENT
+  FAILED
+}
+
 enum WebhookProvider {
   WHATSAPP
   LIVEKIT
@@ -95,7 +160,7 @@ enum WebhookEventKind {
 
 // ---------------------------------------------------------------------------------------------------
 // Tables de connexion (Better Auth 1.7 : base + plugins « code par e-mail », « numéro de téléphone »,
-// fournisseur Google). Les champs suivent `getAuthTables` de Better Auth ; un test de `apps/web`
+// « double vérification », fournisseur Google). Les champs suivent `getAuthTables` de Better Auth ; un test de `apps/web`
 // vérifie qu'il n'en manque aucun. Identifiants en UUID : Better Auth doit laisser la base les créer
 // (réglage `advanced.database.generateId`, ticket 008).
 // ---------------------------------------------------------------------------------------------------
@@ -111,6 +176,8 @@ model User {
   image               String?
   phoneNumber         String?  @unique
   phoneNumberVerified Boolean?
+  /// Second facteur activé (greffon « double vérification », ticket 059-g) ; sert à la seule administration.
+  twoFactorEnabled    Boolean  @default(false)
   createdAt           DateTime @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
@@ -119,18 +186,21 @@ model User {
   professional      Professional?
   clients           Client[]
   pushSubscriptions PushSubscription[]
+  twoFactor         TwoFactor?
 }
 
 model Session {
-  id        String   @id @default(uuid()) @db.Uuid
-  expiresAt DateTime @db.Timestamptz(3)
-  token     String   @unique
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @db.Timestamptz(3)
-  ipAddress String?
-  userAgent String?
-  userId    String   @db.Uuid
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String    @id @default(uuid()) @db.Uuid
+  expiresAt       DateTime  @db.Timestamptz(3)
+  token           String    @unique
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  ipAddress       String?
+  userAgent       String?
+  userId          String    @db.Uuid
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Dernier second facteur réussi sur cette session (ADR 010, partie 4). Champ à nous : Better Auth ne le lit pas.
+  adminVerifiedAt DateTime? @db.Timestamptz(3)
 
   @@index([userId])
 }
@@ -165,6 +235,20 @@ model Verification {
   @@index([identifier])
 }
 
+/// Second facteur (code d'une application d'authentification et codes de secours) : table du greffon « double
+/// vérification » de Better Auth 1.7.30. `secret` et `backupCodes` sont chiffrés par le greffon.
+/// Un seul par personne : le greffon remplace la ligne existante, la base l'impose.
+model TwoFactor {
+  id                      String    @id @default(uuid()) @db.Uuid
+  secret                  String
+  backupCodes             String
+  userId                  String    @unique @db.Uuid
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime? @db.Timestamptz(3)
+}
+
 // ---------------------------------------------------------------------------------------------------
 // Données du produit (architecture, partie 5.2)
 // ---------------------------------------------------------------------------------------------------
@@ -194,6 +278,11 @@ model Professional {
   clients              Client[]
   appointments         Appointment[]
   usageEvents          UsageEvent[]
+
+  subscriptionEntries     SubscriptionEntry[]
+  subscriptionSuspensions SubscriptionSuspension[]
+  subscriptionNotices     SubscriptionNotice[]
+  adminActions            AdminAction[]
 }
 
 /// Plage hebdomadaire, en heures locales du professionnel, dans son fuseau.
@@ -342,6 +431,104 @@ model ProcessedWebhook {
   receivedAt DateTime         @default(now()) @db.Timestamptz(3)
 
   @@unique([provider, externalId])
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Abonnement et administration (ADR 010, partie 1 ; ticket 059-b). L'état et l'échéance se calculent
+// depuis ces lignes (`@rdv/domain`) : ils ne sont enregistrés nulle part.
+// Les règles entre colonnes (champs de chaque genre, annulation, compte effacé) et l'index unique
+// partiel des suspensions sont écrits à la main dans la migration.
+// ---------------------------------------------------------------------------------------------------
+
+/// Registre d'un abonnement : paiements notés, jours offerts et activations de la visio.
+/// Une ligne ne se modifie pas : elle s'annule.
+model SubscriptionEntry {
+  id             String                @id @default(uuid()) @db.Uuid
+  /// Numéro d'ordre donné par la base : le calcul applique les lignes dans cet ordre.
+  number         Int                   @unique @default(autoincrement())
+  /// Vide seulement pour un paiement gardé après l'effacement du compte (besoin 10.8), alors sans note ni motif.
+  professionalId String?               @db.Uuid
+  professional   Professional?         @relation(fields: [professionalId], references: [id], onDelete: SetNull)
+  kind           SubscriptionEntryKind
+  /// Clé tirée au rendu du formulaire : un double envoi ne note qu'une ligne.
+  submissionKey  String                @unique @db.Uuid
+  recordedAt     DateTime              @default(now()) @db.Timestamptz(3)
+  voidedAt       DateTime?             @db.Timestamptz(3)
+  /// Obligatoire quand la ligne est annulée ; vu du porteur seul.
+  voidReason     String?
+
+  /// Paiement : formule cochée par le porteur, sans valeur par défaut.
+  plan           SubscriptionPlan?
+  /// Paiement : 1 ou 12 mois.
+  months         Int?
+  amountCentimes Int?
+  currency       Currency?
+  method         PaymentMethod?
+  /// Jour civil de réception, au Maroc.
+  receivedOn     DateTime?         @db.Date
+  note           String?
+
+  /// Prolongation : 1 à 365 jours.
+  days   Int?
+  /// Motif d'une prolongation ou d'une activation de la visio ; vu du porteur seul.
+  reason String?
+
+  @@index([professionalId, number])
+}
+
+/// Suspension à la main. Ouverte tant que `liftedAt` est vide ; une seule ouverte par professionnel.
+model SubscriptionSuspension {
+  id             String       @id @default(uuid()) @db.Uuid
+  professionalId String       @db.Uuid
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  suspendedAt    DateTime     @default(now()) @db.Timestamptz(3)
+  /// Vu du porteur seul : ni le professionnel ni le client ne le lisent.
+  reason         String
+  liftedAt       DateTime?    @db.Timestamptz(3)
+
+  @@index([professionalId, suspendedAt])
+}
+
+/// Journal de l'administration : ajout et lecture seulement. Aucune donnée de client, aucun motif recopié.
+model AdminAction {
+  id             String             @id @default(uuid()) @db.Uuid
+  occurredAt     DateTime           @default(now()) @db.Timestamptz(3)
+  kind           AdminActionKind
+  /// Compte de l'administrateur ; pas de clé étrangère : le journal reste si ce compte disparaît.
+  actorUserId    String             @db.Uuid
+  /// Vide pour un accès à l'administration, et après l'effacement du compte.
+  professionalId String?            @db.Uuid
+  professional   Professional?      @relation(fields: [professionalId], references: [id], onDelete: SetNull)
+  /// Ligne du registre ou suspension visée, où se lit le motif ; pas de clé étrangère : deux tables possibles.
+  targetId       String?            @db.Uuid
+  /// Trace de l'effet, jamais relue par le calcul.
+  dueBefore      DateTime?          @db.Date
+  dueAfter       DateTime?          @db.Date
+  statusBefore   SubscriptionState?
+  statusAfter    SubscriptionState?
+
+  @@index([occurredAt])
+  @@index([professionalId, occurredAt])
+  @@index([targetId])
+}
+
+/// E-mail d'abonnement, réservé avant l'envoi : un même e-mail ne part qu'une fois par événement.
+model SubscriptionNotice {
+  id             String                   @id @default(uuid()) @db.Uuid
+  professionalId String                   @db.Uuid
+  professional   Professional             @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  kind           SubscriptionNoticeKind
+  /// L'échéance, la date d'ouverture, ou l'identifiant du paiement ou de la suspension.
+  eventKey       String
+  status         SubscriptionNoticeStatus @default(PLANNED)
+  /// 0 à 3 essais (vérifié par la base).
+  attempts       Int                      @default(0)
+  /// Posé à chaque réservation : distingue un envoi en cours d'un envoi interrompu.
+  lastAttemptAt  DateTime?                @db.Timestamptz(3)
+  sentAt         DateTime?                @db.Timestamptz(3)
+
+  @@unique([professionalId, kind, eventKey])
+  @@index([lastAttemptAt])
 }
 
 // ---------------------------------------------------------------------------------------------------

@@ -1,9 +1,13 @@
 import { findAccessLinkAppointment, getAppointmentLocale, getDb, hashAccessToken } from "@rdv/db";
 import { LOCALE_COOKIE } from "@rdv/i18n";
 import { type NextRequest, NextResponse } from "next/server";
+import { findAdminAccount } from "./admin/admin-account";
+import { isAdminPath, withAdminVisibility } from "./admin/admin-address";
 import { AUTH_COOKIE_PREFIX } from "./auth/auth";
+import { describeAuthError } from "./auth/auth-journal";
 import { getAuth } from "./auth/server";
 import { type AppointmentLink, withAppointmentLocale } from "./i18n/appointment-locale-header";
+import { readAdminSettings } from "./server/admin-config";
 import { withProRequestPath } from "./server/pro-request-path";
 
 /**
@@ -21,11 +25,35 @@ import { withProRequestPath } from "./server/pro-request-path";
  *    ne connaisse le rendez-vous : c'est donc ici qu'elle est trouvée.
  * 3. Espace du professionnel (`/pro…`, ticket 040-a, CA5) : l'adresse demandée est passée à la page dans un en-tête
  *    interne (`server/pro-request-path.ts`), pour revenir à cette page après la preuve du numéro sur P2.
+ * 4. Administration (`/admin…`, ticket 059-k, CA6) : pour toute autre personne que l'administrateur, la réponse est
+ *    celle d'une adresse inconnue (`admin/admin-address.ts`), sans prolonger la session ni écrire de cookie : rien ne
+ *    distingue ces adresses. L'accès lui-même reste décidé par `requireAdmin`, dans chaque page et chaque action.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname.startsWith("/rdv/") || pathname.startsWith("/visio/")) return withLinkLocale(request);
+  if (isAdminPath(pathname)) return withAdminHidden(request);
   return withSlidingSession(request);
+}
+
+async function withAdminHidden(request: NextRequest) {
+  const isAdmin = await isAdministrator(request);
+  const headers = withAdminVisibility(request.headers, isAdmin);
+  return isAdmin ? withSlidingSession(request, headers) : NextResponse.next({ request: { headers } });
+}
+
+/** En cas de panne : non, sans détail à l'écran. */
+async function isAdministrator(request: NextRequest): Promise<boolean> {
+  if (!hasSessionCookie(request)) return false;
+  try {
+    const settings = readAdminSettings();
+    if (settings.adminEmail === null) return false;
+    const deps = { auth: getAuth(), db: getDb(), requestHeaders: request.headers, settings };
+    return (await findAdminAccount(deps)) !== null;
+  } catch (error) {
+    console.error("Administration : compte illisible, adresse cachée.", describeAuthError([error]));
+    return false;
+  }
 }
 
 /**
@@ -49,8 +77,12 @@ async function withLinkLocale(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
-/** Suite de la requête ; pour `/pro…`, avec l'adresse demandée dans l'en-tête interne (point 3). */
-function next(request: NextRequest) {
+/**
+ * Suite de la requête ; pour `/pro…`, avec l'adresse demandée dans l'en-tête interne (point 3) ; pour l'administration,
+ * avec les en-têtes déjà préparés (`headers`, point 4).
+ */
+function next(request: NextRequest, headers?: Headers) {
+  if (headers) return NextResponse.next({ request: { headers } });
   const { pathname, search } = request.nextUrl;
   if (pathname !== "/pro" && !pathname.startsWith("/pro/")) return NextResponse.next();
   return NextResponse.next({
@@ -58,19 +90,22 @@ function next(request: NextRequest) {
   });
 }
 
-async function withSlidingSession(request: NextRequest) {
-  const hasSessionCookie = request.cookies
+function hasSessionCookie(request: NextRequest): boolean {
+  return request.cookies
     .getAll()
     .some((cookie) => cookie.name.endsWith(`${AUTH_COOKIE_PREFIX}.session_token`));
-  if (!hasSessionCookie) return next(request);
+}
+
+async function withSlidingSession(request: NextRequest, forwarded?: Headers) {
+  if (!hasSessionCookie(request)) return next(request, forwarded);
 
   try {
     const { headers } = await getAuth().api.getSession({ headers: request.headers, returnHeaders: true });
-    const response = next(request);
+    const response = next(request, forwarded);
     for (const cookie of headers.getSetCookie()) response.headers.append("set-cookie", cookie);
     return response;
   } catch {
-    return next(request);
+    return next(request, forwarded);
   }
 }
 
@@ -78,6 +113,8 @@ export const config = {
   matcher: [
     "/pro",
     "/pro/:path*",
+    "/admin",
+    "/admin/:path*",
     "/connexion",
     "/mes-rendez-vous",
     "/mes-rendez-vous/:path*",

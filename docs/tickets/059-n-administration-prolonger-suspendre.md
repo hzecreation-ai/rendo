@@ -53,3 +53,5 @@ Rendre automatiquement les jours de suspension.
 Aucune.
 
 ## Décisions
+- 2026-12-28, QA du 059-d : passer `maxAttempts: 1` à `reserveSubscriptionNotice` (un seul essai depuis le site ; la valeur par défaut est 3). Réserver **après** l'enregistrement de l'action, hors de sa transaction. Un résultat `FAILED`, ou `isRecorded` faux, n'annule rien.
+- 2026-12-28, QA du 059-f : CA6, le second envoi est refusé par `ALREADY_SUSPENDED` ou `NOT_SUSPENDED` : montrer la fiche à jour, pas une erreur. Motifs : même longueur maximale qu'au 059-m.

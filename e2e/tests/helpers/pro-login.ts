@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 
@@ -27,6 +27,11 @@ function outboxFile(email: string): string {
   const directory = process.env.E2E_OUTBOX_DIR;
   if (!directory) throw new Error("E2E_OUTBOX_DIR n'est pas posée (voir playwright.config.ts).");
   return path.join(directory, `${encodeURIComponent(email.toLowerCase())}.json`);
+}
+
+/** Oublie l'e-mail d'un lancement précédent : pour une adresse fixe, son vieux code serait lu à la place du nouveau. */
+export function forgetLastEmail(email: string): void {
+  rmSync(outboxFile(email), { force: true });
 }
 
 /** Code reçu dans le dernier e-mail envoyé à cette adresse (différent de `previousCode` si donné). */
