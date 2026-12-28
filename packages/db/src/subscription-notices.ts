@@ -16,7 +16,11 @@ import {
 } from "@rdv/domain";
 import type { DbClient } from "./client";
 import type { Locale, SubscriptionNoticeKind } from "./generated/prisma/client";
-import { SUBSCRIPTION_FACTS_SELECT, type StoredSubscriptionFacts, toStoredSubscriptionFacts } from "./subscription-facts";
+import {
+  SUBSCRIPTION_FACTS_SELECT,
+  type StoredSubscriptionFacts,
+  toStoredSubscriptionFacts,
+} from "./subscription-facts";
 
 const MINUTE_MS = 60_000;
 
