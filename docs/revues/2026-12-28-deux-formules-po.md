@@ -131,6 +131,7 @@ Aucun texte nouveau.
 | `admin.payment.error.plan` | Choisissez la formule. |
 | `admin.payment.error.duration` | Choisissez la durée. |
 | `admin.payment.error.method` | Choisissez le moyen de paiement. |
+| `admin.error.textTooLong` *(note et tous les motifs ; `{max}` = 500 ; sous le champ, saisie gardée)* | Raccourcissez ce texte : {max} caractères au plus. |
 | `admin.payment.videoCloses` *(la visio ferme dès l'enregistrement)* | Dès l'enregistrement, ses clients ne pourront plus réserver en visio. Les visios déjà réservées auront lieu. |
 | `admin.video.action` | Activer la visio |
 | `admin.video.effect` | La visio s'ouvre dès aujourd'hui, jusqu'au {date}. L'échéance ne change pas. Aucun e-mail ne part au professionnel. |
@@ -162,6 +163,7 @@ Textes ajoutés après le découpage (059-k, CA11 et CA12 ; 059-m, CA15) :
 
 - Aperçu d'un paiement, d'une prolongation ou d'une annulation : sous la ligne de l'échéance, `admin.record.plan` ou `.planThen`, calculé **après** l'action. Prolongation pendant l'essai, sans paiement : `admin.record.planTrial`.
 - Journal et historique d'une activation : « Visio activée », puis « Sans visio → Avec visio » (noms de `admin.plan.*`). Son annulation : « Ligne annulée », puis « Avec visio → Sans visio ».
+- Situation changée depuis l'affichage : `admin.error.changed` (avis précédent, 7.1), le même texte pour un paiement, une prolongation, une activation de la visio et une annulation. L'écran montre alors la nouvelle situation.
 - L'écran « Noter un paiement » demande la formule en premier ; ni formule, ni durée, ni moyen n'est coché d'avance ; le montant reste vide tant que formule et durée ne sont pas choisies.
 
 ## 7. Page « Confidentialité » et conditions
