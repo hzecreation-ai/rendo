@@ -17,6 +17,7 @@ import {
   findConfigWarnings,
   findProductionConfigProblems,
 } from "../apps/web/src/server/production-config";
+import { SUBSCRIPTION_SETTING_NAMES } from "../packages/domain/src/subscription/subscription-settings";
 
 // Garde-fous sur le plan de production (ticket 028-b). Dépôt public : aucune valeur secrète ne doit y entrer.
 // Lecture du texte, sans analyseur YAML (aucune bibliothèque de plus) : toute écriture d'une variable que ce lecteur
@@ -85,6 +86,8 @@ const JOB_PUBLIC_VALUES = {
   SEARCH_INDEXING: "1",
   WHATSAPP_MODE: "real",
   VIDEO_VISIBLE: "true",
+  EMAIL_MODE: "real",
+  SITE_URL: "https://rendo.ma",
 };
 
 /** Réglages techniques de l'hébergement, que les gardes ne contrôlent pas. */
@@ -93,7 +96,22 @@ const HOSTING_SETTINGS = ["PORT", "COREPACK_ENABLE_DOWNLOAD_PROMPT", "NEXT_TELEM
 const SITE_ADDRESS_SETTINGS = ["SEARCH_INDEXING", "SITE_URL", "BETTER_AUTH_URL"];
 const PRIVACY_SETTINGS = ["PRIVACY_CONTROLLER_NAME", "CONTACT_EMAIL"];
 /** Absents : un avertissement ou une ligne en moins, jamais un refus. */
-const OPTIONAL_SETTINGS = ["CNDP_RECEIPT", "ANDROID_CERT_SHA256"];
+const OPTIONAL_SETTINGS = [
+  "CNDP_RECEIPT",
+  "ANDROID_CERT_SHA256",
+  ...SUBSCRIPTION_SETTING_NAMES,
+  "ADMIN_EMAIL",
+  "ADMIN_SETUP_ALLOWED",
+];
+/** Tâche : e-mails et réglages de l'abonnement (ticket 059-c). Leur absence n'arrête pas les rappels. */
+const JOB_OPTIONAL_SETTINGS = [
+  "EMAIL_MODE",
+  "EMAIL_FROM",
+  "RESEND_API_KEY",
+  "CONTACT_EMAIL",
+  "SITE_URL",
+  ...SUBSCRIPTION_SETTING_NAMES,
+];
 
 /**
  * Valeurs factices de ce que Render ou le porteur fournit, avec la forme que les gardes exigent (BUG-041 : longueur
@@ -260,9 +278,15 @@ describe("render.production.yaml : réglages exigés par les gardes du ticket 02
     );
   });
 
-  it("tâche : déclare exactement les réglages de sa garde, la base et ceux de l'hébergement", () => {
+  it("tâche : déclare exactement les réglages de sa garde, ceux de l'abonnement, la base et ceux de l'hébergement", () => {
     expect(sorted(job.keys())).toEqual(
-      sorted([...requiredOnJob, "SEARCH_INDEXING", "DATABASE_URL", "COREPACK_ENABLE_DOWNLOAD_PROMPT"]),
+      sorted([
+        ...requiredOnJob,
+        ...JOB_OPTIONAL_SETTINGS,
+        "SEARCH_INDEXING",
+        "DATABASE_URL",
+        "COREPACK_ENABLE_DOWNLOAD_PROMPT",
+      ]),
     );
   });
 
@@ -279,6 +303,16 @@ describe("render.production.yaml : réglages exigés par les gardes du ticket 02
 
   it.each(requiredOnJob)("tâche sans %s : refus", (name) => {
     expect(() => assertJobEnvironment("scheduled", without(jobEnvironment, name))).toThrow(name);
+  });
+
+  // Ticket 059-c, CA5 et CA8 : ni l'abonnement, ni l'administration, ni les e-mails n'arrêtent un service.
+  it("sans les réglages facultatifs, le site et la tâche démarrent", () => {
+    const strip = (environment: Record<string, string>, names: string[]) =>
+      names.reduce((rest, name) => without(rest, name), environment);
+    expect(siteRefusals(strip(siteEnvironment, OPTIONAL_SETTINGS))).toEqual([]);
+    expect(() =>
+      assertJobEnvironment("scheduled", strip(jobEnvironment, JOB_OPTIONAL_SETTINGS)),
+    ).not.toThrow();
   });
 
   it("le marqueur de production active les gardes des deux services", () => {
