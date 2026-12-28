@@ -19,11 +19,12 @@ function createPeople() {
   runSql(
     `DELETE FROM "AdminAction"; DELETE FROM "SubscriptionEntry"; DELETE FROM "User" WHERE "email" LIKE '%@${DOMAIN}';`,
   );
+  let phone = 30;
   const create = (name: string, displayName: string, createdDaysAgo: number) =>
     createListedProfessional({
       name: displayName,
       email: emailOf(name),
-      phoneE164: "+212600000031",
+      phoneE164: `+2126000000${String((phone += 1))}`,
       createdDaysAgo,
     });
   create("yasmine", "Yasmine Exemple", 25);
@@ -66,7 +67,8 @@ function createPeople() {
   ]);
 }
 
-async function capture(page: Page, name: string, isMobile: boolean) {
+/** Page entière, barre du bas à la fin : fixée, elle cacherait un champ au milieu de l'image. `isScreen` : ce que montre l'écran. */
+async function capture(page: Page, name: string, isMobile: boolean, isScreen = false) {
   await page.mouse.move(0, 0);
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -78,9 +80,10 @@ async function capture(page: Page, name: string, isMobile: boolean) {
     const amount = document.querySelector<HTMLInputElement>("#payment-amount");
     if (amount && amount.value !== "") amount.value = "[prix]";
   });
+  if (!isScreen) await page.addStyleTag({ content: "main .sticky { position: static !important; }" });
   await page.screenshot({
     path: `${capturesDir}/${name}-${isMobile ? "telephone" : "ordinateur"}.png`,
-    fullPage: true,
+    fullPage: !isScreen,
   });
 }
 
@@ -128,6 +131,7 @@ test.describe("captures du ticket 059-m", () => {
       await capture(page, "03-paiement-oublis", isMobile);
       await openPayment(page, "yasmine");
       await fill(page, "Avec visio", year, "Virement");
+      if (isMobile) await capture(page, "04-ecran-barre-fixee", isMobile, true);
       await capture(page, "04-paiement-rempli-essai", isMobile);
 
       await openPayment(page, "nadia");
