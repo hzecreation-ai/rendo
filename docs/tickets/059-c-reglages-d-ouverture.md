@@ -1,6 +1,6 @@
 # Ticket 059-c — Réglages d'ouverture de l'abonnement et de l'administration
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
