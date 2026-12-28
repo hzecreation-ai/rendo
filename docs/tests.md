@@ -2345,7 +2345,30 @@ Commandes : `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/db test domai
 
 Sonde indépendante et contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-q.
 
-Non couvert : visio déjà réservée qui a lieu après la fermeture, à prouver au 059-e.
+Visio déjà réservée qui a lieu après la fermeture : prouvée au 059-e (partie 7.92).
+
+### 7.92 Réservations fermées, ou fermées en visio (ticket 059-e) — besoins 10.3 bis, US-C1 à US-C3 ; ADR 010, parties 2 ter et 3
+Commandes : `pnpm --filter @rdv/db test closed` ; `pnpm --filter @rdv/web test booking free-slots video-entry subscription reserver/actions` ; `pnpm --filter @rdv/jobs test send-due`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059E-01 | impayé, dernier jour de grâce à 23 h 59, puis 0 h | acceptée, puis refusée ; rien d'écrit | `booking-closed.int.test.ts` |
+| 059E-02 | suspendu à la main, abonnement pas ouvert, puis réactivé | refusée, puis acceptée | `booking-closed.int.test.ts` |
+| 059E-03 | suspension et réservation en même temps | la réservation attend, puis est refusée ; trente tours : avant, ou pas du tout | `booking-closed.int.test.ts` |
+| 059E-04 | formule sans visio, premier jour à 0 h | visio refusée, sur place acceptée | `booking-closed.int.test.ts` |
+| 059E-05 | visio déjà réservée, puis impayé, suspendu ou sans visio | lien, réponses, salle, « Mes rendez-vous », agenda, annulation : inchangés, tables de l'abonnement illisibles | `closed-bookings-unchanged.int.test.ts`, `video-entry.int.test.ts` |
+| 059E-06 | rappels d'un compte suspendu | envoyés tous les deux | `send-due-reminders.int.test.ts` |
+| 059E-07 | visio, rappels et réponses | aucun import de l'abonnement | `subscription-boundary.test.ts` |
+| 059E-08 | créneaux d'un compte fermé, ou sans visio | aucun, ou seulement sur place ; « fermé » distingué de « aucun créneau libre » ; jamais « pris » | `free-slots-loader.int.test.ts` |
+| 059E-09 | fermeture juste après la vérification du créneau | « plus disponible », ni rendez-vous, ni rappel, ni notification | `booking-services.int.test.ts` |
+| 059E-10 | double envoi après la suspension | sa confirmation | `booking-services.int.test.ts`, `booking-flow.test.ts` |
+| 059E-11 | action serveur appelée directement : réglages absents, un illisible, ouverts et impayé, suspendu à la main | acceptée, acceptée, refusée, refusée avec la même adresse de retour | `reserver/actions.int.test.ts` |
+
+**Règle pour les nouveaux tests** : `withoutSubscriptionTables` renomme des tables ; seulement dans une base jetable, sans autre test en même temps.
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-e.
+
+Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i) ; double envoi pendant la vérification du créneau (BUG-053, test désactivé).
 
 ### 7.93 Lecture et écritures de l'administration (ticket 059-f) — besoins US-A1 à US-A8, US-A10 ; décision 59 ; ADR 010, parties 2 bis et 5
 Commande : `pnpm --filter @rdv/db test admin-scope` (base locale nécessaire).
