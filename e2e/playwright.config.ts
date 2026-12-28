@@ -124,9 +124,32 @@ process.env.E2E_WHATSAPP_APP_SECRET = whatsAppAppSecret;
 const authSecret = "e2e-only-secret-value-not-used-anywhere-else-0123456789";
 process.env.E2E_AUTH_SECRET = authSecret;
 
+// Ticket 059-i : réglages de l'abonnement. Absents partout, quoi que dise `.env.local`, sauf sur le cinquième serveur :
+// ouvert, date et prix fictifs (centimes), pour prouver que les pages lisent bien ces réglages. Un compte créé par un
+// test est en essai : rien ne change pour lui (`tests/helpers/subscription.ts` crée les autres cas).
+const subscriptionNotOpen = {
+  SUBSCRIPTION_STARTS_ON: "",
+  SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES: "",
+  SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES: "",
+  SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES: "",
+  SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES: "",
+  SUBSCRIPTION_INSTRUCTIONS_FR: "",
+  SUBSCRIPTION_INSTRUCTIONS_AR: "",
+};
+const subscriptionOpen: typeof subscriptionNotOpen = {
+  SUBSCRIPTION_STARTS_ON: "2026-01-01",
+  SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES: "100",
+  SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES: "1000",
+  SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES: "200",
+  SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES: "2000",
+  SUBSCRIPTION_INSTRUCTIONS_FR: "Consignes fictives des tests",
+  SUBSCRIPTION_INSTRUCTIONS_AR: "تعليمات وهمية للاختبارات",
+};
+
 /** Environnement des serveurs des tests. */
 const serverEnvironment = {
   ...closedNetworkEnvironment,
+  ...subscriptionNotOpen,
   // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
   ENABLE_SAMPLE_PAGES: "1",
   DATABASE_URL: databaseUrl,
@@ -327,6 +350,7 @@ export default defineConfig({
         VIDEO_VISIBLE: "true",
         CLIENT_ACCOUNT_VISIBLE: "true",
         PRO_WHATSAPP_LOGIN_VISIBLE: "true",
+        ...subscriptionOpen,
         // Réglages interdits en production (`FORBIDDEN_SETTINGS`) : éteints ici aussi, quoi que dise `.env.local`.
         STAGING_MANAGE_LINK_VISIBLE: "",
         ENABLE_SAMPLE_PAGES: "",
