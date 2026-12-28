@@ -78,7 +78,7 @@ async function capture(page: Page, name: string, isMobile: boolean, isScreen = f
       currentNode.textContent = currentNode.textContent!.replace(/\d[\d\u202F]*,\d\d\u00A0DH/g, "[prix]");
     }
     const amount = document.querySelector<HTMLInputElement>("#payment-amount");
-    if (amount && amount.value !== "") amount.value = "[prix]";
+    if (amount && /\d/.test(amount.value)) amount.value = "[prix]";
   });
   if (!isScreen) await page.addStyleTag({ content: "main .sticky { position: static !important; }" });
   await page.screenshot({
@@ -109,6 +109,7 @@ async function openVoid(page: Page, name: string) {
 }
 
 test.describe("captures du ticket 059-m", () => {
+  test.use({ locale: "fr-FR" });
   test.skip(!capturesDir, "captures seulement sur demande (CAPTURES_DIR)");
   test.skip(({ browserName }) => browserName !== "chromium", "captures avec Chromium seulement");
 
@@ -121,6 +122,7 @@ test.describe("captures du ticket 059-m", () => {
       createPeople();
       await signInAsAdmin(context, baseURL, listServer());
       await page.goto(recordPathOf(emailOf("yasmine")));
+      if (isMobile) await capture(page, "01-fiche-ecran-barre-fixee", isMobile, true);
       await capture(page, "01-fiche-noter-un-paiement", isMobile);
 
       await openPayment(page, "yasmine");
@@ -131,8 +133,16 @@ test.describe("captures du ticket 059-m", () => {
       await capture(page, "03-paiement-oublis", isMobile);
       await openPayment(page, "yasmine");
       await fill(page, "Avec visio", year, "Virement");
-      if (isMobile) await capture(page, "04-ecran-barre-fixee", isMobile, true);
       await capture(page, "04-paiement-rempli-essai", isMobile);
+      await openPayment(page, "yasmine");
+      await fill(page, "Sans visio", month, "Espèces");
+      await expect(page.getByText(/jusqu'au .*, puis Sans visio$/)).toBeVisible();
+      await capture(page, "04b-paiement-puis-sans-visio-essai", isMobile);
+      await page.getByLabel("Montant reçu (DH)").fill("douze");
+      await save.click();
+      await expect(page.getByText(/^Écrivez le montant en chiffres/)).toBeVisible();
+      // Le montant refusé reste lisible sur cette image : ce n'est pas un prix.
+      await capture(page, "04c-paiement-montant-illisible", isMobile);
 
       await openPayment(page, "nadia");
       await fill(page, "Sans visio", month, "Espèces");

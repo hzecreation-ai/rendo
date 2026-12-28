@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   addEntries,
   addSuspension,
@@ -242,6 +242,7 @@ test(
     // Deux réponses qui se suivent ne disent jamais la même chose : chaque attente voit bien la sienne.
     for (const [value, text] of [
       ["", "Indiquez un montant supérieur à 0."],
+      ["douze", "Écrivez le montant en chiffres, avec deux décimales au plus."],
       ["100000,01", `Indiquez un montant de 100\u202F000${NO_BREAK}DH au plus.`],
       ["0", "Indiquez un montant supérieur à 0."],
       ["9".repeat(40), `Indiquez un montant de 100\u202F000${NO_BREAK}DH au plus.`],
@@ -585,6 +586,64 @@ test(
 );
 
 test(
+  "téléphone : le bouton suit l'aperçu et ses avertissements, jamais fixé ; la fiche garde sa barre fixée (US-A4)",
+  TAG,
+  async ({ page, context, baseURL, isMobile }) => {
+    test.skip(!isMobile, "écran de téléphone seulement");
+    const email = newPro(33);
+    addEntries(email, [
+      {
+        recordedDaysAgo: 1,
+        effect: { due: [-3, 11], status: ["TRIAL", "TRIAL"] },
+        extension: { days: 14, reason: "Geste" },
+      },
+    ]);
+    await signInAsAdmin(context, baseURL, listServer());
+    await page.goto(recordPathOf(email));
+    await expect(page.getByRole("link", { name: "Noter un paiement" }).locator("xpath=..")).toHaveCSS(
+      "position",
+      "sticky",
+    );
+    const voidPath = await page.getByRole("link", { name: "Annuler cette ligne" }).getAttribute("href");
+
+    /** Rien entre l'effet montré et le bouton, qui défile avec la page au lieu de rester sur l'écran. */
+    const expectButtonAfterPreview = async (button: Locator) => {
+      const place = await button.evaluate((element) => {
+        const shown = document.querySelector("[data-preview]")!;
+        const fixed = [];
+        for (let box: Element | null = element; box && box.tagName !== "MAIN"; box = box.parentElement) {
+          if (["fixed", "sticky"].includes(getComputedStyle(box).position)) fixed.push(box.className);
+        }
+        const topBefore = element.getBoundingClientRect().top;
+        const gap = topBefore - shown.getBoundingClientRect().bottom;
+        window.scrollTo(0, 0);
+        const topAtStart = element.getBoundingClientRect().top;
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        const moved = topAtStart - element.getBoundingClientRect().top;
+        const isAfter = Boolean(shown.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+        return { fixed, gap, isAfter, moved, scrollY: window.scrollY };
+      });
+      expect(place.fixed).toEqual([]);
+      expect(place.isAfter).toBe(true);
+      expect(place.gap).toBeGreaterThanOrEqual(0);
+      expect(place.gap).toBeLessThan(40);
+      expect(Math.abs(place.moved - place.scrollY)).toBeLessThan(2);
+    };
+
+    await openPayment(page, email);
+    await fillPayment(page, { plan: "Sans visio" });
+    await expect(preview(page).getByText(VIDEO_CLOSES)).toBeVisible();
+    await expectButtonAfterPreview(save(page));
+    // Page entière plus haute que l'écran : le bouton n'y est pas à l'arrivée.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(save(page)).not.toBeInViewport({ ratio: 1 });
+    await page.goto(voidPath!);
+    await expect(page.locator("form[data-hydrated]")).toBeVisible();
+    await expectButtonAfterPreview(confirmVoid(page));
+  },
+);
+
+test(
   "avant l'ouverture : ni « Noter un paiement » ni son écran (CA11)",
   { tag: "@views-off" },
   async ({ page, context, baseURL }) => {
@@ -598,7 +657,7 @@ test(
 );
 
 test(
-  "320 px, police à 200 % et police large : rien de coupé, choix l'un sous l'autre, barre non fixée",
+  "320 px, police à 200 % et police large : rien de coupé, choix l'un sous l'autre",
   TAG,
   async ({ page, context, baseURL }) => {
     test.slow();
@@ -630,7 +689,6 @@ test(
           ),
         );
         expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height);
-        await expect(save(page).locator("xpath=..")).toHaveCSS("position", "static");
       }
       await page.goto(path);
       if (path !== record) await expect(page.locator("form[data-hydrated]")).toBeVisible();
