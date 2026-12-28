@@ -74,7 +74,7 @@ function toEntryFacts(row: EntryRow): SubscriptionEntryFacts {
   throw new Error("Ligne du registre d'abonnement incohérente.");
 }
 
-/** Colonnes lues pour les faits, d'un professionnel ou de tous (tâche planifiée, 059-h). */
+/** Colonnes lues pour les faits d'un professionnel (interne au paquet : administration et tâche planifiée). */
 export const SUBSCRIPTION_FACTS_SELECT = {
   createdAt: true,
   deletionRequestedAt: true,
@@ -94,16 +94,17 @@ export const SUBSCRIPTION_FACTS_SELECT = {
   },
   // Une seule ouverte au plus (index unique partiel de la base).
   subscriptionSuspensions: { where: { liftedAt: null }, select: { id: true, suspendedAt: true } },
-} as const satisfies Prisma.ProfessionalSelect;
+} satisfies Prisma.ProfessionalSelect;
 
-export function toStoredFacts(
-  professional: Prisma.ProfessionalGetPayload<{ select: typeof SUBSCRIPTION_FACTS_SELECT }>,
+/** Range une ligne lue avec `SUBSCRIPTION_FACTS_SELECT` (interne au paquet). */
+export function toStoredSubscriptionFacts(
+  row: Prisma.ProfessionalGetPayload<{ select: typeof SUBSCRIPTION_FACTS_SELECT }>,
 ): StoredSubscriptionFacts {
   return {
-    createdAt: professional.createdAt,
-    deletionRequestedAt: professional.deletionRequestedAt,
-    entries: professional.subscriptionEntries.map(toEntryFacts),
-    openSuspension: professional.subscriptionSuspensions[0] ?? null,
+    createdAt: row.createdAt,
+    deletionRequestedAt: row.deletionRequestedAt,
+    entries: row.subscriptionEntries.map(toEntryFacts),
+    openSuspension: row.subscriptionSuspensions[0] ?? null,
   };
 }
 
@@ -117,7 +118,7 @@ export async function loadSubscriptionFacts(
     where: { id: professionalId },
     select: SUBSCRIPTION_FACTS_SELECT,
   });
-  return professional ? toStoredFacts(professional) : null;
+  return professional ? toStoredSubscriptionFacts(professional) : null;
 }
 
 /**

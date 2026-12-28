@@ -62,3 +62,7 @@ Aucune. Factures hors de l'appli : décision 58.2.
 
 ## Décisions
 - 2026-12-28, QA du 059-d : passer `maxAttempts: 1` à `reserveSubscriptionNotice` (un seul essai depuis le site ; la valeur par défaut est 3). Réserver **après** l'enregistrement de l'action, hors de sa transaction. Un résultat `FAILED`, ou `isRecorded` faux, n'annule rien.
+- 2026-12-28, QA du 059-f, **propositions, confirmées par le chef de projet le même jour** (détail dans la fiche 059-f) :
+  - CA9 : au début de ce ticket, comparer sous le verrou ce que l'écran montrait (avant **et** après), une fois le double envoi reconnu ;
+  - textes libres : 500 caractères au plus pour la note et les motifs, contrôlés par le serveur ; texte d'erreur à écrire par le PO ;
+  - CA5 : le second envoi d'une annulation est refusé par `ALREADY_VOIDED` : montrer la fiche à jour, pas une erreur.

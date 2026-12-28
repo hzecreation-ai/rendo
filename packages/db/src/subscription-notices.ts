@@ -16,7 +16,7 @@ import {
 } from "@rdv/domain";
 import type { DbClient } from "./client";
 import type { Locale, SubscriptionNoticeKind } from "./generated/prisma/client";
-import { SUBSCRIPTION_FACTS_SELECT, type StoredSubscriptionFacts, toStoredFacts } from "./subscription-facts";
+import { SUBSCRIPTION_FACTS_SELECT, type StoredSubscriptionFacts, toStoredSubscriptionFacts } from "./subscription-facts";
 
 const MINUTE_MS = 60_000;
 
@@ -158,7 +158,7 @@ export async function listSubscriptionFactsForJob(db: DbClient): Promise<{
   let unreadableCount = 0;
   for (const professional of professionals) {
     try {
-      accounts.push({ professionalId: professional.id, facts: toStoredFacts(professional) });
+      accounts.push({ professionalId: professional.id, facts: toStoredSubscriptionFacts(professional) });
     } catch {
       unreadableCount += 1;
     }

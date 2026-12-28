@@ -12,6 +12,7 @@ describe("exports de @rdv/db", () => {
       .map(([name]) => name)
       .sort();
     expect(functions).toEqual([
+      "AdminActionRefusedError",
       "BookingClosedError",
       "BookingKeyTakenError",
       "PhoneTakenError",
@@ -52,6 +53,7 @@ describe("exports de @rdv/db", () => {
       "findProfessionalByUserId",
       "findProvenPhoneOwnerId",
       "findSubscriptionNoticeRecipientForJob",
+      "forAdmin",
       "forClientAccount",
       "forProfessional",
       "generateAccessToken",
