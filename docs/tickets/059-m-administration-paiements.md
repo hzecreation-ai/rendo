@@ -28,6 +28,7 @@ Le porteur note un paiement ou corrige une erreur, en voyant l'effet **avant** d
 - [ ] CA13 (décision 59 ; textes : avis du PO sur les deux formules, parties 2.3 et 6) : choix de la formule en premier, « Sans visio » ou « Avec visio », obligatoire et **sans présélection**. Le montant se préremplit une fois formule et durée choisies ; la règle de CA2 vaut pour les deux.
 - [ ] CA14 : l'aperçu montre la formule après l'action et son prochain changement ; `admin.payment.videoCloses` si la visio ferme dès l'enregistrement. L'e-mail « paiement reçu » reçoit la phrase de formule qui correspond, choisie après l'enregistrement.
 - [ ] CA15 : montant au-delà de 100 000 DH (`MAX_SUBSCRIPTION_AMOUNT_CENTIMES`, 059-c et 059-q) : erreur à côté du champ, rien n'est enregistré. Texte : avis du PO sur les deux formules, partie 6.
+- [ ] CA16 : ni la formule, ni la durée, ni le moyen ne sont cochés d’avance ; oubliés, une erreur s’affiche à côté du champ et rien n’est enregistré (`admin.payment.error.plan`, `.duration`, `.method` ; avis du PO sur les deux formules, partie 6).
 - [ ] CA16 : « Annuler cette ligne » marche aussi sur « Visio activée », avec `admin.cancelEntry.dueUnchanged` et, si la visio ferme, `.videoCloses`.
 
 ## Fichiers concernés

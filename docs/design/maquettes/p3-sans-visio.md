@@ -83,7 +83,7 @@ Les messages décrivent ce qui est enregistré : `noInPerson` disparaît après 
 ## 10. Textes
 Clés nouvelles : `proSlots.week.helpInPerson`, `proSlots.video.*`, `proSettings.slots.hintInPerson`, `proAgenda.subscriptionBanner.videoEnds`, `.noInPerson`, `.slotsLink`. Aucun texte ne manque.
 
-**Pour le product-owner** : en arabe, le bouton affiche « تحويل إلى حضوري », mais son nom lu (`toInPersonLabel`) ne contient pas ces mots à la suite. Une personne qui commande à la voix risque de ne pas l'atteindre. En français, les deux concordent.
+Nom lu du bouton en arabe (`toInPersonLabel`) corrigé par le product-owner le 2026-12-28 : il commence par les mots affichés, « تحويل إلى حضوري », pour la commande à la voix.
 
 ## 11. Points à valider par le porteur
 1. Les plages fermées restent à leur place dans la semaine, avec « Passer sur place ». **Par défaut : oui.**

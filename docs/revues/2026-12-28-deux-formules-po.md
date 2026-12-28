@@ -91,7 +91,7 @@ Toujours ni prix, ni lien, ni bouton. `plan.addVideo` et `howToPay.plans` inform
 | `proSlots.video.noInPerson` *(sans visio, aucune plage sur place)* | Vous n'avez aucune plage sur place : vos clients ne peuvent pas réserver pour le moment. | ليست لديكم أي فترة حضورية: لا يمكن لزبائنكم الحجز حاليًا. |
 | `proSlots.video.closedTag` *(sur la plage)* | Visio · fermée | فيديو · مغلقة |
 | `proSlots.video.toInPerson` *(bouton de la plage)* | Passer sur place | تحويل إلى حضوري |
-| `proSlots.video.toInPersonLabel` *(nom lu)* | Passer sur place la plage du {day}, {hours} | تحويل فترة {day}، {hours} إلى حضورية |
+| `proSlots.video.toInPersonLabel` *(nom lu)* | Passer sur place la plage du {day}, {hours} | تحويل إلى حضوري، فترة {day}، {hours} |
 | `proSlots.error.videoClosed` *(059-r, CA3 : page ouverte avant le changement de formule)* | Votre formule est maintenant sans visio. Vos créneaux n'ont pas été enregistrés. Passez sur place, ou retirez, les plages en visio ajoutées ou modifiées, puis enregistrez. | صيغتكم الآن بدون فيديو. لم تُحفظ أوقاتكم. حوّلوا فترات الفيديو التي أضفتموها أو غيّرتموها إلى حضورية، أو احذفوها، ثم احفظوا. |
 | `proSettings.slots.hintInPerson` *(remplace `.hint` sans visio)* | Jours et heures | الأيام والساعات |
 | `proAgenda.subscriptionBanner.videoEnds` | Vos clients peuvent réserver en visio jusqu'au {videoEnd}. | يمكن لزبائنكم الحجز عبر الفيديو إلى غاية {videoEnd}. |
@@ -129,6 +129,8 @@ Aucun texte nouveau.
 | `admin.record.planTrial` *(essai sans paiement)* | Visio comprise pendant l'essai |
 | `admin.payment.plan` | Formule |
 | `admin.payment.error.plan` | Choisissez la formule. |
+| `admin.payment.error.duration` | Choisissez la durée. |
+| `admin.payment.error.method` | Choisissez le moyen de paiement. |
 | `admin.payment.videoCloses` *(la visio ferme dès l'enregistrement)* | Dès l'enregistrement, ses clients ne pourront plus réserver en visio. Les visios déjà réservées auront lieu. |
 | `admin.video.action` | Activer la visio |
 | `admin.video.effect` | La visio s'ouvre dès aujourd'hui, jusqu'au {date}. L'échéance ne change pas. Aucun e-mail ne part au professionnel. |
@@ -158,8 +160,9 @@ Textes ajoutés après le découpage (059-k, CA11 et CA12 ; 059-m, CA15) :
 - `admin.opening.suspendedByDate` reste affiché tant qu'un compte est suspendu pour impayé, même longtemps après l'ouverture : c'est une information, pas une erreur (ni rouge, ni `role="alert"`).
 - Prix toujours avec deux décimales et « DH » : un prix saisi en dirhams au lieu de centimes se voit alors cent fois trop petit. Avec un prix « [à corriger] », `admin.opening.missing` le nomme aussi.
 
-- Aperçu d'un paiement, d'une prolongation ou d'une annulation : sous la ligne de l'échéance, `admin.record.plan` ou `.planThen`, calculé **après** l'action.
-- L'écran « Noter un paiement » demande la formule en premier ; rien n'est coché ; le montant reste vide tant que formule et durée ne sont pas choisies.
+- Aperçu d'un paiement, d'une prolongation ou d'une annulation : sous la ligne de l'échéance, `admin.record.plan` ou `.planThen`, calculé **après** l'action. Prolongation pendant l'essai, sans paiement : `admin.record.planTrial`.
+- Journal et historique d'une activation : « Visio activée », puis « Sans visio → Avec visio » (noms de `admin.plan.*`). Son annulation : « Ligne annulée », puis « Avec visio → Sans visio ».
+- L'écran « Noter un paiement » demande la formule en premier ; ni formule, ni durée, ni moyen n'est coché d'avance ; le montant reste vide tant que formule et durée ne sont pas choisies.
 
 ## 7. Page « Confidentialité » et conditions
 

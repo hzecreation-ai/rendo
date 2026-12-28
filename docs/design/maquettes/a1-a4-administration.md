@@ -79,7 +79,7 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 | Paiement rempli | Formule choisie, aperçu complété | `a3-paiement-ordi`, `-tel`, `-suspendu-main-tel`, `-200-tel` *(modifiés)* |
 | La visio ferme aussitôt | Avertissement avant le bouton | `a3-paiement-visio-ferme-tel` *(nouveau)* |
 | Sans visio payé pendant l'essai | Formule en deux temps, sans avertissement | `a3-paiement-puis-sans-visio-tel` *(nouveau)* |
-| Choix oubliés | « Choisissez la formule. » | `a3-paiement-erreurs-tel` *(modifié)* |
+| Choix oubliés | « Choisissez la formule. », « Choisissez la durée. », « Choisissez le moyen de paiement. » | `a3-paiement-erreurs-tel` *(modifié)* |
 | Prolonger | Formule gardée, aucun choix | `a3-prolonger-tel` *(modifié)* |
 | Activer la visio ; motif oublié | Effet, motif, bouton daté | `a3-activer-visio-ordi`, `a3-activer-visio-tel` *(nouveaux)* |
 | Annuler une activation | Échéance inchangée, formule, avertissement | `a3-annuler-visio-tel` *(nouveau)* |
@@ -93,9 +93,9 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 5. Une fiche ou une ligne sans paiement valable ne montre aucune formule.
 6. Aucun bouton ni lien « Couper la visio ».
 
-**Textes manquants (product-owner)** : l'erreur quand la durée n'est pas choisie, et celle du moyen. Rien n'étant coché d'avance, ces deux cas deviennent possibles. Marqués en jaune sur `a3-paiement-erreurs-tel`.
+**Textes fixés par le product-owner le 2026-12-28** : « Choisissez la durée. » et « Choisissez le moyen de paiement. » (`admin.payment.error.duration`, `.method`), sur `a3-paiement-erreurs-tel`.
 
-**À confirmer par le product-owner**
+**Confirmé par le product-owner le 2026-12-28**
 - Aperçu d'une prolongation pendant l'essai : la planche reprend « Visio comprise pendant l'essai » (`admin.record.planTrial`).
 - Journal d'une activation : « Sans visio → Avec visio », avec les noms existants, comme « Actif → Suspendu à la main ».
 
@@ -123,7 +123,7 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 8. axe sans violation critique ou sérieuse sur chaque écran.
 
 ## 9. Textes
-Les textes T1 à T15 ont été fixés par le product-owner le 2026-12-28 : avis `docs/revues/2026-12-28-admin-abonnement-po.md`, partie 7, avec leurs clés. La planche les reprend. Deux textes nouveaux manquent (partie 5 bis).
+Les textes T1 à T15 ont été fixés par le product-owner le 2026-12-28 : avis `docs/revues/2026-12-28-admin-abonnement-po.md`, partie 7, avec leurs clés. La planche les reprend. Ceux des deux formules : partie 5 bis. Aucun ne manque.
 
 Textes existants réemployés : confirmés par le product-owner (même partie). `{email}`, dans `admin.record.emailFailed`, est le nom court de l'e-mail (« début de la grâce »), ni son objet ni l'adresse.
 
