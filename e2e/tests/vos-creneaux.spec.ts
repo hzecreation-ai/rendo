@@ -629,19 +629,20 @@ test.describe("P3 dans les trois thèmes (axe, petit écran)", () => {
             /\d{1,2}(?::\d\d|\u00a0h(?:\u00a0\d\d)?)\u00a0–\u2060\u00a0\d{1,2}(?::\d\d|\u00a0h(?:\u00a0\d\d)?)/g;
           const broken: string[] = [];
           let count = 0;
-          for (const element of document.querySelectorAll("main label span")) {
-            for (const node of element.childNodes) {
-              if (node.nodeType !== Node.TEXT_NODE) continue;
-              const text = node.textContent ?? "";
-              for (const match of text.matchAll(pattern)) {
-                count += 1;
-                const range = document.createRange();
-                range.setStart(node, match.index);
-                range.setEnd(node, match.index + match[0].length);
-                const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
-                if (tops.size > 1) broken.push(match[0]);
-              }
-            }
+          // Chaque plage est dans son propre élément, avec sa seule coupure permise (`<wbr>`, BUG-059).
+          for (const allowedBreak of document.querySelectorAll("main label wbr")) {
+            const element = allowedBreak.parentElement!;
+            const [written] = (element.textContent ?? "").match(pattern) ?? [];
+            if (!written) continue;
+            count += 1;
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const tops = new Set(
+              [...range.getClientRects()]
+                .filter(({ width }) => width > 0)
+                .map((rect) => Math.round(rect.top)),
+            );
+            if (tops.size > 1) broken.push(written);
           }
           return { count, broken };
         });

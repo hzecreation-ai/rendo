@@ -25,7 +25,7 @@ En français et en arabe, la ligne des heures ne se coupe qu'après le tiret, ja
 - Test qui doit échouer avant la correction : le test « heures les plus longues » de `e2e/tests/creneaux-sans-visio.spec.ts` tolère aujourd'hui ces mots (`presetProblems`) ; retirer cette tolérance.
 
 ## Correction
-- **Propositions de « Vos créneaux »** : une plage passe toujours entière à la ligne ; seulement si elle est plus large que la carte, elle se coupe après le tiret (`breakableRange`, la règle des plages fermées du 059-r). Les marges de la carte ne grandissent plus avec la police.
+- **Propositions de « Vos créneaux »** : une plage passe toujours entière à la ligne ; seulement si elle est plus large que la carte, elle se coupe après le tiret (même règle que les plages fermées du 059-r, avec `<wbr>` : le texte, gluon compris, ne change pas). Les marges de la carte ne grandissent plus avec la police.
 - **Agenda vide et agenda sans créneaux** : marges de la carte et de ses boutons réduites en très grande police. « réservation » tient, ainsi que « Indiquer vos créneaux », coupé lui aussi.
 - **Autres écrans mesurés**, sans heure coupée, donc non modifiés : agenda (Jour, Semaine, Mois), fiche d'un client, rendez-vous, annulation, avant la visio.
 - À taille normale, rien ne change (320 et 390 px, « Vos créneaux » et agenda vide) : captures identiques au pixel près dans Chromium ; dans WebKit, pages de même taille et mêmes textes.
@@ -34,6 +34,7 @@ En français et en arabe, la ligne des heures ne se coupe qu'après le tiret, ja
 
 ## Tests
 - `e2e/tests/heures-entieres.spec.ts` : rouge avant la correction dans les quatre cas (fr et ar, Chromium et WebKit), vert après. Trois thèmes.
+- `vos-creneaux.spec.ts` : la plage est maintenant dans son propre élément ; le test « une plage ne se coupe pas en fin de ligne » la mesure là, avec les mêmes attentes.
 - `creneaux-sans-visio.spec.ts` : la tolérance sur les propositions, en police large, est retirée.
 
 ## Comment tester
@@ -42,6 +43,6 @@ En français et en arabe, la ligne des heures ne se coupe qu'après le tiret, ja
 
 ## Fichiers modifiés
 - `apps/web/src/app/(app)/pro/(espace)/creneaux/slots-form.tsx`, `(menu)/agenda-screen.tsx`
-- `e2e/tests/heures-entieres.spec.ts` (nouveau), `creneaux-sans-visio.spec.ts`, `support/page-checks.ts` (`splitTexts`)
+- `e2e/tests/heures-entieres.spec.ts` (nouveau), `creneaux-sans-visio.spec.ts`, `vos-creneaux.spec.ts`, `support/page-checks.ts` (`splitTexts`)
 
 ## Revue + QA

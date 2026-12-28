@@ -23,10 +23,10 @@ import {
   timeChoices,
 } from "@rdv/domain";
 import {
+  Fragment,
   type FormEvent,
   type ReactNode,
   type Ref,
-  Fragment,
   startTransition,
   useActionState,
   useEffect,
@@ -667,16 +667,29 @@ export function SlotsForm({
 
 /**
  * Jours et heures d'une proposition. Une plage passe entière à la ligne (recette PO du ticket 010) ; si elle est plus
- * large que la carte (320 px, police à 200 %), elle se coupe après le tiret (BUG-059). Les plages n'ont que des
- * espaces insécables : chaque morceau entre deux espaces ordinaires est un mot, ou une plage avec ce qui la touche.
+ * large que la carte (320 px, police à 200 %), elle se coupe après le tiret (BUG-059) : `<wbr>` le permet sans changer
+ * le texte. Les plages n'ont que des espaces insécables : chaque morceau entre deux espaces ordinaires est un mot, ou
+ * une plage avec ce qui la touche.
  */
 function PresetDetail({ text }: { text: string }) {
-  return text.split(" ").map((part, index) => (
-    <Fragment key={index}>
-      {index > 0 ? " " : null}
-      {breakableRange(part) === part ? part : <span className="inline-block">{breakableRange(part)}</span>}
-    </Fragment>
-  ));
+  return text.split(" ").map((part, index) => {
+    // Le tiret est suivi du gluon de mots, puis d'une espace insécable (`formatTimeRange`).
+    const joiner = part.indexOf("\u2060");
+    return (
+      <Fragment key={index}>
+        {index > 0 ? " " : null}
+        {joiner < 0 ? (
+          part
+        ) : (
+          <span className="inline-block">
+            {part.slice(0, joiner + 2)}
+            <wbr />
+            {part.slice(joiner + 2)}
+          </span>
+        )}
+      </Fragment>
+    );
+  });
 }
 
 /** Lien de l'encadré des erreurs : il place le focus sur l'élément à corriger. */
