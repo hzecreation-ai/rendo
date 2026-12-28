@@ -4,7 +4,7 @@ import { findBookingReceipt, findBookingReceiptPhone } from "./booking-receipt";
 import { createDbClient } from "./client";
 import { BookingKeyTakenError, SlotTakenError } from "./errors";
 import { type NewBooking, forProfessional } from "./professional-scope";
-import { createTestProfessional } from "./testing";
+import { SUBSCRIPTION_NOT_OPEN, createTestProfessional } from "./testing";
 
 // Ticket 015 : réservation d'un client sur C2 (une transaction), page C3 et migration du ticket.
 const db = createDbClient(inject("migratedDatabaseUrl"));
@@ -47,7 +47,7 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);
     const input = booking();
-    const appointmentId = await scope.bookAppointment(input);
+    const appointmentId = await scope.bookAppointment(input, SUBSCRIPTION_NOT_OPEN, new Date());
 
     const appointment = await db.appointment.findUniqueOrThrow({
       where: { id: appointmentId },
@@ -70,9 +70,11 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
   it("fiche existante (même numéro) : retrouvée, son nom n'est pas remplacé ; le nom tapé reste sur le rendez-vous", async () => {
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);
-    await scope.bookAppointment(booking({ bookedName: "Yasmine" }));
+    await scope.bookAppointment(booking({ bookedName: "Yasmine" }), SUBSCRIPTION_NOT_OPEN, new Date());
     const secondId = await scope.bookAppointment(
       booking({ bookedName: "Adam", startsAt: new Date("2031-02-05T10:00:00Z") }),
+      SUBSCRIPTION_NOT_OPEN,
+      new Date(),
     );
     const clients = await scope.listClients();
     expect(clients).toHaveLength(1);
@@ -86,9 +88,9 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);
     const results = await Promise.allSettled([
-      scope.bookAppointment(booking({ phoneE164: "+212611111111" })),
-      scope.bookAppointment(booking({ phoneE164: "+212622222222" })),
-      scope.bookAppointment(booking({ phoneE164: "+33645129870" })),
+      scope.bookAppointment(booking({ phoneE164: "+212611111111" }), SUBSCRIPTION_NOT_OPEN, new Date()),
+      scope.bookAppointment(booking({ phoneE164: "+212622222222" }), SUBSCRIPTION_NOT_OPEN, new Date()),
+      scope.bookAppointment(booking({ phoneE164: "+33645129870" }), SUBSCRIPTION_NOT_OPEN, new Date()),
     ]);
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     for (const result of results) {
@@ -104,9 +106,21 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);
     await Promise.all([
-      scope.bookAppointment(booking({ startsAt: new Date("2031-03-04T10:00:00Z") })),
-      scope.bookAppointment(booking({ startsAt: new Date("2031-03-04T12:00:00Z") })),
-      scope.bookAppointment(booking({ startsAt: new Date("2031-03-04T14:00:00Z") })),
+      scope.bookAppointment(
+        booking({ startsAt: new Date("2031-03-04T10:00:00Z") }),
+        SUBSCRIPTION_NOT_OPEN,
+        new Date(),
+      ),
+      scope.bookAppointment(
+        booking({ startsAt: new Date("2031-03-04T12:00:00Z") }),
+        SUBSCRIPTION_NOT_OPEN,
+        new Date(),
+      ),
+      scope.bookAppointment(
+        booking({ startsAt: new Date("2031-03-04T14:00:00Z") }),
+        SUBSCRIPTION_NOT_OPEN,
+        new Date(),
+      ),
     ]);
     expect(await scope.listClients()).toHaveLength(1);
     expect(await scope.listAppointments()).toHaveLength(3);
@@ -116,13 +130,17 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);
     const input = booking();
-    const appointmentId = await scope.bookAppointment(input);
+    const appointmentId = await scope.bookAppointment(input, SUBSCRIPTION_NOT_OPEN, new Date());
     await expect(
-      scope.bookAppointment({
-        ...input,
-        startsAt: new Date("2031-02-06T10:00:00Z"),
-        endsAt: new Date("2031-02-06T11:00:00Z"),
-      }),
+      scope.bookAppointment(
+        {
+          ...input,
+          startsAt: new Date("2031-02-06T10:00:00Z"),
+          endsAt: new Date("2031-02-06T11:00:00Z"),
+        },
+        SUBSCRIPTION_NOT_OPEN,
+        new Date(),
+      ),
     ).rejects.toBeInstanceOf(BookingKeyTakenError);
     expect(await scope.findAppointmentByBookingKey(input.bookingKey)).toEqual({
       appointmentId,
@@ -135,18 +153,22 @@ describe("bookAppointment (ticket 015, CA2 à CA6)", () => {
     const a = forProfessional(db, (await createTestProfessional(db)).id);
     const b = forProfessional(db, (await createTestProfessional(db)).id);
     const input = booking();
-    await b.bookAppointment(input);
+    await b.bookAppointment(input, SUBSCRIPTION_NOT_OPEN, new Date());
     expect(await a.findAppointmentByBookingKey(input.bookingKey)).toBeNull();
     expect(await a.findAppointmentByBookingKey("pas-une-cle")).toBeNull();
   });
 
   it("nom vide ou de plus de 60 caractères : refusé par la base", async () => {
     const scope = forProfessional(db, (await createTestProfessional(db)).id);
-    await expect(scope.bookAppointment(booking({ bookedName: "" }))).rejects.toThrow();
-    await expect(scope.bookAppointment(booking({ bookedName: "a".repeat(61) }))).rejects.toThrow();
-    await expect(scope.bookAppointment(booking({ bookedName: "a".repeat(60) }))).resolves.toBeTypeOf(
-      "string",
-    );
+    await expect(
+      scope.bookAppointment(booking({ bookedName: "" }), SUBSCRIPTION_NOT_OPEN, new Date()),
+    ).rejects.toThrow();
+    await expect(
+      scope.bookAppointment(booking({ bookedName: "a".repeat(61) }), SUBSCRIPTION_NOT_OPEN, new Date()),
+    ).rejects.toThrow();
+    await expect(
+      scope.bookAppointment(booking({ bookedName: "a".repeat(60) }), SUBSCRIPTION_NOT_OPEN, new Date()),
+    ).resolves.toBeTypeOf("string");
   });
 });
 
@@ -191,23 +213,31 @@ describe("verrou des réservations d'un professionnel (BUG-004, ajout QA)", () =
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);
     const input = booking();
-    await scope.bookAppointment(input);
-    expect(await heldBookingLocks(professional.id)).toBe(0);
-    await expect(scope.bookAppointment(booking({ phoneE164: "+212622222222" }))).rejects.toBeInstanceOf(
-      SlotTakenError,
-    );
+    await scope.bookAppointment(input, SUBSCRIPTION_NOT_OPEN, new Date());
     expect(await heldBookingLocks(professional.id)).toBe(0);
     await expect(
-      scope.bookAppointment({
-        ...input,
-        startsAt: new Date("2031-02-07T10:00:00Z"),
-        endsAt: new Date("2031-02-07T11:00:00Z"),
-      }),
+      scope.bookAppointment(booking({ phoneE164: "+212622222222" }), SUBSCRIPTION_NOT_OPEN, new Date()),
+    ).rejects.toBeInstanceOf(SlotTakenError);
+    expect(await heldBookingLocks(professional.id)).toBe(0);
+    await expect(
+      scope.bookAppointment(
+        {
+          ...input,
+          startsAt: new Date("2031-02-07T10:00:00Z"),
+          endsAt: new Date("2031-02-07T11:00:00Z"),
+        },
+        SUBSCRIPTION_NOT_OPEN,
+        new Date(),
+      ),
     ).rejects.toBeInstanceOf(BookingKeyTakenError);
     expect(await heldBookingLocks(professional.id)).toBe(0);
     // Après ces échecs, une nouvelle réservation passe aussitôt.
     await expect(
-      scope.bookAppointment(booking({ startsAt: new Date("2031-02-08T10:00:00Z") })),
+      scope.bookAppointment(
+        booking({ startsAt: new Date("2031-02-08T10:00:00Z") }),
+        SUBSCRIPTION_NOT_OPEN,
+        new Date(),
+      ),
     ).resolves.toBeTypeOf("string");
   });
 
@@ -217,13 +247,15 @@ describe("verrou des réservations d'un professionnel (BUG-004, ajout QA)", () =
     const lock = await holdBookingLock(a.id);
     let isBookingOfADone = false;
     const bookingOfA = forProfessional(db, a.id)
-      .bookAppointment(booking())
+      .bookAppointment(booking(), SUBSCRIPTION_NOT_OPEN, new Date())
       .finally(() => {
         isBookingOfADone = true;
       });
     try {
       // B réserve pendant que le verrou de A est tenu.
-      await expect(forProfessional(db, b.id).bookAppointment(booking())).resolves.toBeTypeOf("string");
+      await expect(
+        forProfessional(db, b.id).bookAppointment(booking(), SUBSCRIPTION_NOT_OPEN, new Date()),
+      ).resolves.toBeTypeOf("string");
       await new Promise((resolve) => setTimeout(resolve, 300));
       expect(isBookingOfADone).toBe(false);
     } finally {
@@ -239,10 +271,10 @@ describe("verrou des réservations d'un professionnel (BUG-004, ajout QA)", () =
       const scope = forProfessional(db, professional.id);
       const doubleTap = booking({ phoneE164: "+212611111111" });
       const results = await Promise.allSettled([
-        scope.bookAppointment(doubleTap),
-        scope.bookAppointment(doubleTap),
-        scope.bookAppointment(booking({ phoneE164: "+212622222222" })),
-        scope.bookAppointment(booking({ phoneE164: "+33645129870" })),
+        scope.bookAppointment(doubleTap, SUBSCRIPTION_NOT_OPEN, new Date()),
+        scope.bookAppointment(doubleTap, SUBSCRIPTION_NOT_OPEN, new Date()),
+        scope.bookAppointment(booking({ phoneE164: "+212622222222" }), SUBSCRIPTION_NOT_OPEN, new Date()),
+        scope.bookAppointment(booking({ phoneE164: "+33645129870" }), SUBSCRIPTION_NOT_OPEN, new Date()),
       ]);
       const unexpected = results.flatMap((result) =>
         result.status === "rejected" &&
@@ -269,7 +301,11 @@ describe("findBookingReceipt (C3, ticket 015, CA7)", () => {
       phoneE164: "+33645129870",
       reminders: [{ ...booking().reminders[0]!, status: "SKIPPED" }, booking().reminders[1]!],
     });
-    const id = await forProfessional(db, professional.id).bookAppointment(input);
+    const id = await forProfessional(db, professional.id).bookAppointment(
+      input,
+      SUBSCRIPTION_NOT_OPEN,
+      new Date(),
+    );
     expect(await findBookingReceipt(db, professional.id, id)).toEqual({
       startsAt: input.startsAt,
       mode: "IN_PERSON",
@@ -284,7 +320,7 @@ describe("findBookingReceipt (C3, ticket 015, CA7)", () => {
   it("rendez-vous annulé : plus rien à montrer", async () => {
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);
-    const id = await scope.bookAppointment(booking());
+    const id = await scope.bookAppointment(booking(), SUBSCRIPTION_NOT_OPEN, new Date());
     await scope.updateAppointmentStatus(id, {
       status: "CANCELLED",
       cancelledAt: new Date(),
@@ -299,6 +335,8 @@ describe("findBookingReceiptPhone (C6 prérempli, ticket 027-x, CA5)", () => {
     const professional = await createTestProfessional(db);
     const id = await forProfessional(db, professional.id).bookAppointment(
       booking({ phoneE164: "+33645129870" }),
+      SUBSCRIPTION_NOT_OPEN,
+      new Date(),
     );
     expect(await findBookingReceiptPhone(db, id)).toBe("+33645129870");
     expect(await findBookingReceiptPhone(db, randomUUID())).toBeNull();
@@ -308,7 +346,7 @@ describe("findBookingReceiptPhone (C6 prérempli, ticket 027-x, CA5)", () => {
   it("rendez-vous annulé : rien", async () => {
     const professional = await createTestProfessional(db);
     const scope = forProfessional(db, professional.id);
-    const id = await scope.bookAppointment(booking());
+    const id = await scope.bookAppointment(booking(), SUBSCRIPTION_NOT_OPEN, new Date());
     await scope.updateAppointmentStatus(id, {
       status: "CANCELLED",
       cancelledAt: new Date(),

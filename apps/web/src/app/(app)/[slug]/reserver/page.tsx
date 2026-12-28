@@ -28,6 +28,7 @@ import { readCurrentBookingReceipt } from "../../../../booking/booking-receipt";
 import { checkSlotAt } from "../../../../booking/free-slots-loader";
 import { privacyPathOf } from "../../../../privacy/privacy-links";
 import { getVisibleProfessionalOfSlug } from "../../../../server/request-professional";
+import { readSubscriptionConfig } from "../../../../server/subscription-config";
 import { bookAction } from "./actions";
 
 type PageParams = Promise<{ slug: string }>;
@@ -75,7 +76,7 @@ export default async function BookingDetailsPage({
   const receipt = await readCurrentBookingReceipt(professional.id);
   if (receipt && receipt.startsAt.getTime() === startsAt.getTime()) redirect(bookingDonePath(slug));
 
-  const slotCheck = await checkSlotAt(getDb(), professional, startsAt, new Date());
+  const slotCheck = await checkSlotAt(getDb(), professional, startsAt, readSubscriptionConfig(), new Date());
   if (slotCheck.status !== "FREE") redirect(bookingDayPath(slug, calendarDateOf(startsAt, timeZone).isoDate));
   const { slot } = slotCheck;
 

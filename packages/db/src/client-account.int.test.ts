@@ -3,7 +3,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { forClientAccount, recordWhatsAppAuthCodeSent, syncClientAccountLinks } from "./client-account";
 import { type NewBooking, forProfessional } from "./professional-scope";
-import { createTestProfessional, testAppointmentData } from "./testing";
+import { SUBSCRIPTION_NOT_OPEN, createTestProfessional, testAppointmentData } from "./testing";
 import { hashWhatsAppMessageId } from "./whatsapp-message-id";
 
 // Ticket 027-a (CA3, CA4) : rattachement des fiches `Client` par un numéro **prouvé** seulement, et lecture par une
@@ -90,7 +90,11 @@ describe("rattachement des fiches à la preuve du numéro (CA3)", () => {
     expect(client.userId).toBe(user.id);
 
     const pro = await createTestProfessional(db);
-    const appointmentId = await forProfessional(db, pro.id).bookAppointment(booking(phone));
+    const appointmentId = await forProfessional(db, pro.id).bookAppointment(
+      booking(phone),
+      SUBSCRIPTION_NOT_OPEN,
+      new Date(),
+    );
     const booked = await db.appointment.findUniqueOrThrow({
       where: { id: appointmentId },
       select: { client: { select: { userId: true } } },
@@ -102,7 +106,7 @@ describe("rattachement des fiches à la preuve du numéro (CA3)", () => {
     const phone = uniquePhone();
     const { pro, client } = await clientAt(phone);
     const user = await provenAccount(phone);
-    await forProfessional(db, pro.id).bookAppointment(booking(phone));
+    await forProfessional(db, pro.id).bookAppointment(booking(phone), SUBSCRIPTION_NOT_OPEN, new Date());
     expect((await db.client.findUniqueOrThrow({ where: { id: client.id } })).userId).toBe(user.id);
   });
 

@@ -52,11 +52,15 @@ export {
 // Ticket 036 : effacement des comptes dont la suppression est due, réservé à la tâche planifiée.
 export { type AccountErasureOutcome, eraseDueAccountsForJob } from "./account-erasure";
 // Ticket 059-b : faits d'abonnement d'un professionnel (aucune lecture de `Client` ni d'`Appointment`).
+// Ticket 059-e : l'état calculé, et l'assemblage des faits réutilisé par l'administration et la tâche planifiée.
 export {
+  getProfessionalSubscription,
   loadSubscriptionFacts,
+  toSubscriptionFacts,
   type StoredSubscriptionFacts,
   type SubscriptionEntryFacts,
   type SubscriptionFactsReader,
+  type SubscriptionOpening,
 } from "./subscription-facts";
 // Ticket 021-e : écran C4 « Votre rendez-vous » (lu et géré par le lien `MANAGE`, réponse du client partagée avec
 // 021-d).
@@ -91,11 +95,13 @@ export {
   type PublicProfessional,
 } from "./public-lookups";
 export {
+  BookingClosedError,
   BookingKeyTakenError,
   PhoneTakenError,
   RecordNotFoundError,
   SlotTakenError,
   UpcomingAppointmentsChangedError,
+  VideoBookingClosedError,
   isSlotOverlapError,
 } from "./errors";
 // Ticket 027-a : compte du client, troisième exception au cloisonnement (architecture, partie 9.3) : fiches

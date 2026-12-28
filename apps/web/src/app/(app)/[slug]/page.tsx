@@ -28,6 +28,7 @@ import { privacyPathOf } from "../../../privacy/privacy-links";
 import { siteOrigin } from "../../../seo/site";
 import { isClientAccountVisible } from "../../../server/feature-flags";
 import { getVisibleProfessionalOfSlug } from "../../../server/request-professional";
+import { readSubscriptionConfig } from "../../../server/subscription-config";
 
 type PageParams = Promise<{ slug: string }>;
 type PageSearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -57,7 +58,8 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
 /** Créneaux libres, ou `null` s'ils n'ont pas pu être lus (état « n'ont pas pu s'afficher », CA5). */
 async function readFreeSlots(professional: PublicProfessional, now: Date): Promise<FreeSlot[] | null> {
   try {
-    return await loadFreeSlots(getDb(), professional, now);
+    // `isBookingClosed` servira à la page « réservations fermées » (ticket 059-i).
+    return (await loadFreeSlots(getDb(), professional, readSubscriptionConfig(process.env, now), now)).slots;
   } catch (error) {
     console.error("Écran C1 : créneaux illisibles", { name: (error as Error | null)?.name });
     return null;

@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import type { Client, Professional } from "./generated/prisma/client";
 import { forProfessional, type ProfessionalScope } from "./professional-scope";
-import { createTestProfessional, testAppointmentData } from "./testing";
+import { SUBSCRIPTION_NOT_OPEN, createTestProfessional, testAppointmentData } from "./testing";
 
 // Ticket 018 : écran P6, lecture d'un rendez-vous et annulation par le professionnel (CA3, CA4, CA5), chacune avec
 // son test « A ne peut rien faire chez B ».
@@ -200,27 +200,35 @@ describe("cancelAppointmentAsProfessional", () => {
   it("le créneau redevient libre : un autre client peut réserver la même heure", async () => {
     const created = await appointment(a);
     await expect(
-      a.scope.bookAppointment({
-        bookedName: "Autre",
-        phoneE164: "+212700000301",
-        startsAt: STARTS_AT,
-        endsAt: new Date(STARTS_AT.getTime() + 60 * MINUTE_MS),
-        mode: "VIDEO",
-        bookingKey: randomUUID(),
-        reminders: [],
-      }),
+      a.scope.bookAppointment(
+        {
+          bookedName: "Autre",
+          phoneE164: "+212700000301",
+          startsAt: STARTS_AT,
+          endsAt: new Date(STARTS_AT.getTime() + 60 * MINUTE_MS),
+          mode: "VIDEO",
+          bookingKey: randomUUID(),
+          reminders: [],
+        },
+        SUBSCRIPTION_NOT_OPEN,
+        new Date(),
+      ),
     ).rejects.toThrow();
     expect(await a.scope.cancelAppointmentAsProfessional(created.id, beforeStart(60))).toBe("CANCELLED");
     await expect(
-      a.scope.bookAppointment({
-        bookedName: "Autre",
-        phoneE164: "+212700000301",
-        startsAt: STARTS_AT,
-        endsAt: new Date(STARTS_AT.getTime() + 60 * MINUTE_MS),
-        mode: "VIDEO",
-        bookingKey: randomUUID(),
-        reminders: [],
-      }),
+      a.scope.bookAppointment(
+        {
+          bookedName: "Autre",
+          phoneE164: "+212700000301",
+          startsAt: STARTS_AT,
+          endsAt: new Date(STARTS_AT.getTime() + 60 * MINUTE_MS),
+          mode: "VIDEO",
+          bookingKey: randomUUID(),
+          reminders: [],
+        },
+        SUBSCRIPTION_NOT_OPEN,
+        new Date(),
+      ),
     ).resolves.toEqual(expect.any(String));
   });
 
