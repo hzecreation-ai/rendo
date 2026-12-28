@@ -15,7 +15,7 @@ import {
 } from "./helpers/pro-login";
 import { waitForHydratedField } from "./helpers/client-login";
 import { fillCodesCap } from "./helpers/codes-cap";
-import { LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
+import { holdScripts, LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
 import { enlargeText } from "./support/page-checks";
 
 // Ticket 034 : écran P11 « Votre compte » (maquette p11-votre-compte.md, décision 50) : corriger son nom affiché et
@@ -111,9 +111,9 @@ function storedProfile(slug: string): { displayName: string; profession: string;
   );
 }
 
-/** Page hydratée : le formulaire réagit (React a pris la main). */
+/** React a pris la main sur le formulaire : il réagit, et rien ne réécrit plus les champs (BUG-056). */
 async function waitForHydration(page: Page) {
-  await page.waitForLoadState("networkidle");
+  await waitForHydratedField(page.locator("#pro-account-name"));
 }
 
 /** « +212 6 61 23 45 67 » : le numéro enregistré, groupé comme sur P11. */
@@ -235,22 +235,74 @@ test.describe("règles de P11", () => {
     expect(storedProfile(slug)?.displayName).toBe("Professionnel e2e");
   });
 
-  // Désactivé : rouge tant que BUG-056 n'est pas corrigé.
-  test.fixme("BUG-056 : ce qui est tapé avant la fin du chargement des scripts reste dans le champ", async ({
+  test("BUG-056 : ce qui est tapé avant la fin du chargement des scripts reste dans le champ", async ({
+    page,
+  }) => {
+    const { slug } = await openAccount(page);
+    const releaseScripts = await holdScripts(page);
+    await page.goto(ACCOUNT_PATH, { waitUntil: "commit" });
+    await ui.name(page).fill("Nadia Tazi");
+    await ui.profession(page).fill("Coach en prise de parole");
+    releaseScripts();
+    await waitForHydration(page);
+    await expect(ui.name(page)).toHaveValue("Nadia Tazi");
+    await expect(ui.profession(page)).toHaveValue("Coach en prise de parole");
+    // C'est bien ce texte qui est enregistré.
+    await ui.save(page).click();
+    await expect(page).toHaveURL(/\/pro\/reglages\?enregistre=compte$/);
+    expect(storedProfile(slug)).toEqual({
+      displayName: "Nadia Tazi",
+      profession: "Coach en prise de parole",
+      slug,
+    });
+  });
+
+  test("BUG-056 : la frappe continue là où était le curseur ; un champ vidé reste vide", async ({ page }) => {
+    await openAccount(page);
+    const releaseScripts = await holdScripts(page);
+    await page.goto(ACCOUNT_PATH, { waitUntil: "commit" });
+    await ui.profession(page).fill("");
+    await ui.name(page).fill("Nadia zi");
+    // Curseur au milieu : après « Nadia ».
+    await ui.name(page).press("ArrowLeft");
+    await ui.name(page).press("ArrowLeft");
+    releaseScripts();
+    await waitForHydration(page);
+    await page.keyboard.type("Ta");
+    await expect(ui.name(page)).toHaveValue("Nadia Tazi");
+    await expect(ui.profession(page)).toHaveValue("");
+  });
+
+  test("BUG-056 : la hauteur du champ et le compteur suivent le texte gardé (320 px)", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "petit écran : sur téléphone");
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openAccount(page);
+    const releaseScripts = await holdScripts(page);
+    await page.goto(ACCOUNT_PATH, { waitUntil: "commit" });
+    await ui.name(page).fill(LONGEST_PROFILE_TEXTS.fr.name);
+    releaseScripts();
+    await waitForHydration(page);
+    await expect(ui.name(page)).toHaveValue(LONGEST_PROFILE_TEXTS.fr.name);
+    await expect(page.getByText("60 caractères sur 60")).toBeVisible();
+    const metrics = await wrappingFieldMetrics(ui.name(page));
+    expect(metrics.lines).toBeGreaterThan(1);
+    expect(metrics.hiddenHeight).toBeLessThanOrEqual(1);
+  });
+
+  test("BUG-056 : retour en arrière du navigateur : la valeur enregistrée, pas l'ancien brouillon", async ({
     page,
   }) => {
     await openAccount(page);
-    let releaseScripts = () => {};
-    const scriptsReleased = new Promise<void>((resolve) => (releaseScripts = resolve));
-    await page.route("**/_next/static/chunks/*.js", async (route) => {
-      await scriptsReleased;
-      await route.continue();
-    });
-    await page.goto(ACCOUNT_PATH, { waitUntil: "commit" });
-    await ui.name(page).fill("Nadia Tazi");
-    releaseScripts();
-    await waitForHydratedField(ui.name(page));
-    await expect(ui.name(page)).toHaveValue("Nadia Tazi");
+    await waitForHydration(page);
+    await ui.name(page).fill("Brouillon jamais enregistré");
+    // Vraie sortie de la page : au retour, le navigateur remet lui-même le brouillon dans le champ.
+    await page.goto("/confidentialite");
+    await page.goBack();
+    await waitForHydration(page);
+    await expect(ui.name(page)).toHaveValue("Professionnel e2e");
   });
 
   test("nom très long : le champ s'arrête à 60 caractères, compteur affiché", async ({ page }) => {

@@ -9,6 +9,7 @@ import {
   useEffect,
   useRef,
 } from "react";
+import { useIsHydrated } from "../browser-state";
 import { toSingleLineWithCaret } from "./single-line";
 import { describedByFor, FIELD_CONTROL_CLASS_NAME, FieldFrame, type FieldFrameProps } from "./text-field";
 
@@ -41,11 +42,19 @@ export function WrappingTextField({
   counter,
   className,
   ref,
+  defaultValue,
   onInput,
   onKeyDown,
   ...props
 }: WrappingTextFieldProps) {
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // BUG-056 : quand React prend la main sur un `<textarea>` prérempli, il y réécrit `defaultValue` et efface ce qui a
+  // été tapé avant le chargement des scripts (pas dans un `<input>`). Pour ce seul rendu, on lui donne donc le texte
+  // présent dans la page : il réécrit le même, curseur compris. Au rendu suivant, `defaultValue` redevient la valeur du
+  // serveur (celle d'une remise à neuf du formulaire), sans toucher au texte tapé.
+  const isHydrated = useIsHydrated();
+  const typedBeforeScripts = isHydrated ? undefined : readFieldInPage(id);
 
   // Réunit la référence interne (hauteur) et celle du formulaire (focus, valeur).
   const setRefs = useCallback(
@@ -98,6 +107,7 @@ export function WrappingTextField({
     <FieldFrame id={id} label={label} hint={hint} error={error} counter={counter} className={className}>
       <textarea
         {...props}
+        defaultValue={typedBeforeScripts ?? defaultValue}
         ref={setRefs}
         id={id}
         rows={1}
@@ -116,6 +126,18 @@ export function WrappingTextField({
       />
     </FieldFrame>
   );
+}
+
+/**
+ * Texte du champ présent dans la page avant la prise en main ; rien sur le serveur. Rien non plus après un retour en
+ * arrière : ce texte peut être un ancien brouillon remis par le navigateur, pas une frappe ; la valeur du serveur prime.
+ */
+function readFieldInPage(id: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  if (navigation?.type === "back_forward") return undefined;
+  const field = document.getElementById(id);
+  return field instanceof HTMLTextAreaElement ? field.value : undefined;
 }
 
 /** Hauteur du champ ajustée à son texte (bords compris), pour les navigateurs sans `field-sizing`. */
