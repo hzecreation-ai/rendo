@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { type AdminActionContext, type NewPayment, forAdmin } from "./admin-scope";
+import { grantAdminAccess, recordAdminCodeRefused } from "./admin-access";
+import { type AdminActionContext, type AdminJournalAction, type NewPayment, forAdmin } from "./admin-scope";
 import { createDbClient } from "./client";
 import { AdminActionRefusedError, BookingClosedError } from "./errors";
 import { PrismaClient } from "./generated/prisma/client";
@@ -746,6 +747,48 @@ describe("listActions (CA6)", () => {
         dueAfter: day("2090-03-04"),
       },
     ]);
+  });
+
+  it("accès écrits par le 059-g : relus dans le journal, sans professionnel ni motif", async () => {
+    const { id: userId } = await db.user.create({
+      data: { name: "Administrateur", email: `admin-${randomUUID()}@example.com`, twoFactorEnabled: true },
+    });
+    const { id: secondFactorId } = await db.twoFactor.create({
+      data: { userId, secret: "clé de test", backupCodes: "codes de test" },
+    });
+    const { id: sessionId } = await db.session.create({
+      data: { userId, token: randomUUID(), expiresAt: at("2099-01-01") },
+    });
+    const grant = { sessionId, userId, secondFactorId, verifiedAt: new Date() };
+    expect(await grantAdminAccess(db, { ...grant, kind: "SECOND_FACTOR_SET_UP" })).toBe("GRANTED");
+    await recordAdminCodeRefused(db, userId);
+    expect(await grantAdminAccess(db, { ...grant, kind: "ACCESS_GRANTED" })).toBe("GRANTED");
+
+    const written = await db.adminAction.findMany({ where: { actorUserId: userId }, select: { id: true } });
+    const ids = new Set(written.map(({ id }) => id));
+    // Écrites à l'heure réelle, donc derrière les actions des autres tests, datées plus tard : on suit les pages.
+    const foundById = new Map<string, AdminJournalAction>();
+    for (let page = 1, hasOlder = true; hasOlder; page += 1) {
+      const journal = await admin.listActions(page);
+      for (const action of journal.actions) if (ids.has(action.id)) foundById.set(action.id, action);
+      hasOlder = journal.hasOlder;
+    }
+    const found = [...foundById.values()];
+    expect(found.map(({ kind }) => kind).sort()).toEqual([
+      "ACCESS_GRANTED",
+      "CODE_REFUSED",
+      "SECOND_FACTOR_SET_UP",
+    ]);
+    for (const action of found) {
+      expect(action).toMatchObject({
+        professional: null,
+        isAccountErased: false,
+        entry: null,
+        reason: null,
+        statusBefore: null,
+        dueBefore: null,
+      });
+    }
   });
 
   it("par pages, sans trou ni doublon ; page illisible : la première", async () => {
