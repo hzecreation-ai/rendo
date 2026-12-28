@@ -540,15 +540,16 @@ export function expectSecurityHeaders(headers: Record<string, string>): void {
 
 /**
  * Heures (« 14 h 15 », « 09:00 ») et mots de `main` affichés sur deux lignes, donc coupés au milieu (BUG-059). Un mot
- * coupé avec un trait d'union (`hyphens: auto`) est accepté ; une heure, jamais.
+ * coupé avec un trait d'union (`hyphens: auto`) est accepté ; une heure, jamais. `within` : seulement dans ces éléments.
  */
-export async function splitTexts(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+export async function splitTexts(page: Page, within = "main"): Promise<string[]> {
+  return page.evaluate((within) => {
     const found: string[] = [];
     const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement!;
+      if (!parent.closest(within)) continue;
       if (parent.closest("option, script, style") || parent.getClientRects().length === 0) continue;
       const areWordsHyphenated = getComputedStyle(parent).hyphens === "auto";
       const text = node.textContent ?? "";
@@ -571,5 +572,5 @@ export async function splitTexts(page: Page): Promise<string[]> {
       }
     }
     return found;
-  });
+  }, within);
 }

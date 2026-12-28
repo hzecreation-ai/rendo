@@ -23,7 +23,7 @@ const NAMES = { fr: "Nadia Tazi", ar: "نادية التازي" } as const;
 const CLIENTS = { fr: "Salma", ar: "سلمى" } as const;
 const capturesDir = process.env.CAPTURES_DIR;
 
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: 240_000 });
 test.beforeEach(async ({ page }) => {
   await useOwnClientIp(page);
 });
@@ -61,17 +61,13 @@ for (const [locale, project] of [
         const { slug } = await signInReadyProfessional(page, { baseURL, locale, name: NAMES[locale] });
         const file = (view: string) => `${view}-${locale}-${project}`;
         const found: Record<string, string[]> = {};
-        const check = async (
-          path: string,
-          view: string,
-          isKept: (problem: string) => boolean = () => true,
-        ) => {
+        const check = async (path: string, view: string) => {
           await open(page, path);
           for (const width of [320, 390]) {
             await page.setViewportSize({ width, height: 640 });
             await open(page, path);
             await enlargeText(page);
-            const problems = (await problemsOf(page)).filter(isKept);
+            const problems = await problemsOf(page);
             if (problems.length > 0) found[`${view}, ${width} px`] = problems;
             if (width === 320) await shoot(page, file(`200-${view}`));
           }
@@ -116,10 +112,36 @@ for (const [locale, project] of [
           name: textOf(locale)("proAppointment", "cancel"),
           exact: true,
         });
-        // Ici, seules les heures comptent : des mots du message et du bouton s'y coupent, hors de ce bug.
-        await check((await cancel.getAttribute("href"))!, "annulation", (problem) =>
-          problem.startsWith("heure"),
-        );
+        await check((await cancel.getAttribute("href"))!, "annulation");
+        for (const width of [320, 390]) {
+          await page.setViewportSize({ width, height: 640 });
+          await open(page, `/pro/rendez-vous/${id}?annuler`);
+          await shoot(page, file(`100-annulation-${width}`));
+        }
+
+        // Boutons des autres écrans : seuls leurs mots comptent ici.
+        for (const [view, path] of [
+          ["clients", "/pro/clients"],
+          ["recherche sans résultat", "/pro/clients?q=zzzz"],
+          ["client, supprimer", `/pro/clients/${clientId}?supprimer`],
+          ["client introuvable", "/pro/clients/introuvable"],
+          ["rendez-vous introuvable", "/pro/rendez-vous/introuvable"],
+          ["lien", "/pro/lien"],
+          ["thème", "/pro/reglages/theme"],
+          ["notifications", "/pro/reglages/notifications"],
+          ["compte", "/pro/reglages/compte"],
+          ["compte, supprimer", "/pro/reglages/compte?supprimer"],
+          ["WhatsApp", "/pro/reglages/whatsapp"],
+          ["abonnement", "/pro/reglages/abonnement"],
+        ] as const) {
+          for (const width of [320, 390]) {
+            await page.setViewportSize({ width, height: 640 });
+            await open(page, path);
+            await enlargeText(page);
+            const problems = await splitTexts(page, "main button, main a.rounded-button");
+            if (problems.length > 0) found[`${view}, ${width} px`] = problems;
+          }
+        }
         expect(found).toEqual({});
       },
     );
@@ -128,9 +150,9 @@ for (const [locale, project] of [
 
 for (const locale of ["fr", "ar"] as const) {
   test(
-    `${locale} : propositions et cartes de l'agenda vide dans les deux autres thèmes, 320 px et police à 200 % (BUG-059)`,
+    `${locale} : propositions, cartes de l'agenda vide et annulation dans les deux autres thèmes, 320 px et police à 200 % (BUG-059)`,
     allOn("chromium-phone"),
-    async ({ page, baseURL }) => {
+    async ({ page, browser, baseURL, isMobile }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       for (const theme of ["NIGHT_SAFFRON", "INK"] as const) {
         await page.context().clearCookies();
@@ -141,6 +163,22 @@ for (const locale of ["fr", "ar"] as const) {
           await enlargeText(page);
           expect(await problemsOf(page), `${theme}, ${path}`).toEqual([]);
         }
+        setWeek(slug, [
+          { weekday: new Date(dayIn(2)).getUTCDay(), start: "10:15", end: "12:15", mode: "VIDEO" },
+        ]);
+        const other = await openOtherPerson(browser, { baseURL, isMobile, locale });
+        const id = await book(other.page, {
+          slug,
+          day: dayIn(2),
+          time: "10:15",
+          name: CLIENTS[locale],
+          phone: newClientPhone(),
+          locale,
+        });
+        await other.context.close();
+        await open(page, `/pro/rendez-vous/${id}?annuler`);
+        await enlargeText(page);
+        expect(await splitTexts(page, "[data-cancel-confirm]"), `${theme}, annulation`).toEqual([]);
       }
     },
   );

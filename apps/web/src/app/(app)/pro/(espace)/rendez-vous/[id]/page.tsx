@@ -300,7 +300,7 @@ export default async function ProAppointmentPage({
             lang={content.previewLocale}
             dir={textDirection(content.previewLocale)}
             data-message-preview=""
-            className="max-w-[34em] rounded-[4px_14px_14px_14px] border border-bubble-border bg-bubble-bg px-3.5 py-3 text-message leading-[1.45] whitespace-pre-line text-bubble-text [font-family:var(--font-system)] rtl:rounded-[14px_4px_14px_14px] rtl:leading-[1.7]"
+            className="max-w-[34em] rounded-[4px_14px_14px_14px] border border-bubble-border bg-bubble-bg px-3.5 py-3 @max-[13em]/frame:px-[8px] text-message leading-[1.45] whitespace-pre-line text-bubble-text [font-family:var(--font-system)] rtl:rounded-[14px_4px_14px_14px] rtl:leading-[1.7]"
           >
             {preview.body}
             <span className="mt-2 block text-[0.8125em] text-bubble-muted">{preview.footer}</span>

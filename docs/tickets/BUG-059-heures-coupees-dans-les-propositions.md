@@ -27,10 +27,11 @@ En français et en arabe, la ligne des heures ne se coupe qu'après le tiret, ja
 ## Correction
 - **Propositions de « Vos créneaux »** : une plage passe toujours entière à la ligne ; seulement si elle est plus large que la carte, elle se coupe après le tiret (même règle que les plages fermées du 059-r, avec `<wbr>` : le texte, gluon compris, ne change pas). Les marges de la carte ne grandissent plus avec la police.
 - **Agenda vide et agenda sans créneaux** : marges de la carte et de ses boutons réduites en très grande police. « réservation » tient, ainsi que « Indiquer vos créneaux », coupé lui aussi.
-- **Autres écrans mesurés**, sans heure coupée, donc non modifiés : agenda (Jour, Semaine, Mois), fiche d'un client, rendez-vous, annulation, avant la visio.
-- À taille normale, rien ne change (320 et 390 px, « Vos créneaux » et agenda vide) : captures identiques au pixel près dans Chromium ; dans WebKit, pages de même taille et mêmes textes.
+- **Écran d'annulation** (ajouté à la demande du chef de projet) : même solution, marges de l'encadré, du message et des boutons réduites, croix de « Oui, annuler le rendez-vous » cachée, sous 13 em de large.
+- **Autres écrans mesurés**, sans défaut, donc non modifiés : agenda (Jour, Semaine, Mois), fiche d'un client, rendez-vous, avant la visio ; et, pour leurs boutons, clients, suppression d'un client, « Votre lien », thème, notifications, compte et sa suppression, WhatsApp, abonnement, pages introuvables.
+- À taille normale, rien ne change (320 et 390 px, « Vos créneaux », agenda vide et annulation) : captures identiques au pixel près dans Chromium (à l'annulation, seuls diffèrent le numéro fictif et l'heure de réservation du jeu d'essai) ; dans WebKit, pages de même taille et mêmes textes.
 
-**Vu en passant, non corrigé** : à 320 px et 200 %, l'écran d'annulation coupe des mots (message au client, « Oui, annuler le rendez-vous »), mais aucune heure.
+**Vu en passant, non corrigé** : à 320 px et 200 %, thème « Nuit et safran », le mot « Réponse » (« Réponse du client : ») est coupé dans la carte « Messages WhatsApp » du rendez-vous.
 
 ## Tests
 - `e2e/tests/heures-entieres.spec.ts` : rouge avant la correction dans les quatre cas (fr et ar, Chromium et WebKit), vert après. Trois thèmes.
@@ -42,7 +43,8 @@ En français et en arabe, la ligne des heures ne se coupe qu'après le tiret, ja
 - Sur l'appareil de test : taille de police au maximum, « Vos créneaux », puis l'agenda sans rendez-vous
 
 ## Fichiers modifiés
-- `apps/web/src/app/(app)/pro/(espace)/creneaux/slots-form.tsx`, `(menu)/agenda-screen.tsx`
+- `apps/web/src/app/(app)/pro/(espace)/creneaux/slots-form.tsx`, `(menu)/agenda-screen.tsx`, `rendez-vous/[id]/page.tsx`
+- `apps/web/src/pro-appointment/cancel-controls.tsx`
 - `e2e/tests/heures-entieres.spec.ts` (nouveau), `creneaux-sans-visio.spec.ts`, `vos-creneaux.spec.ts`, `support/page-checks.ts` (`splitTexts`)
 
 ## Revue + QA
