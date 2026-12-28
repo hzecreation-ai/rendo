@@ -1,6 +1,6 @@
 # BUG-056 — « Votre compte » : un nom corrigé avant la fin du chargement des scripts est remplacé par l'ancien
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Gravité** : mineure (réseau lent seulement ; mais un nom faux peut être enregistré, voir « Obtenu »)
 - **Trouvé le** : 28/12/2026, par la QA du ticket 059-o
 - **Tickets liés** : 049 (origine), 034 (P11), 009 (P2), 013 (nom donné par Google)
@@ -102,3 +102,25 @@ Vérifié à la main sur le serveur de développement (Chromium et WebKit) : auc
 
 ## Revue + QA
 **Avis de la QA sur la gravité (28/12/2026)** : « mineure » convient à P11, cas rare où le nom affiché se voit avant d'enregistrer. P2 est plus gênant : première visite, souvent sur réseau mobile, et le nom enregistré est celui que voient les clients. À corriger avant d'ouvrir la connexion Google aux professionnels ; ne bloque pas le 059-o.
+
+### Verdict (28/12/2026) : VERTE
+Aucun défaut bloquant, majeur ou mineur dans la correction.
+
+**Contre-épreuve** (composant d'avant remis, site reconstruit) : les tests du bug sont rouges dans les quatre navigateurs, sauf « retour en arrière », vert avant comme après (il garde un comportement qui existait déjà). Avec la correction : `votre-compte` 152 réussis, 16 sautés ; `votre-profil` 92 réussis, 12 sautés.
+
+**Technique** : saine.
+- Lecture de la page pendant le rendu : impure, mais limitée à la prise en main, sans effet ; un rendu rejoué (mode strict, rendu interrompu) relit la valeur du moment.
+- Risque restant : une frappe entre la lecture et l'écriture de React. Non observé : 12 essais sur Chromium, réseau et processeur ralentis, une frappe toutes les 3 ms environ pendant la prise en main, aucune perdue.
+- Champs multiples : lecture par `id`, unique dans la page. Règles des hooks respectées.
+- Serveur de développement (Chromium ordinateur, WebKit téléphone ; P2 et P11 ; texte tapé, vidé, sur deux lignes, intact) : console sans erreur ni avertissement.
+- `defaultValue` redevient bien la valeur du serveur après la prise en main.
+
+**Essayé en plus, quatre navigateurs, vert** : frappe continue pendant la prise en main, curseur à la fin ; sélection gardée ; envoi en échec, puis nom trop court, puis enregistrement ; arabe à 320 px et police à 200 % ; P2 avec nom et métier, focus gardé. Brouillon puis rechargement : valeur enregistrée, avant comme après.
+
+**Test ajouté** : B056-06 (texte collé sur deux lignes, envoi en échec).
+
+**Remarque sans suite** : un retour à la ligne collé avant les scripts reste visible jusqu'à la frappe suivante ; le nom est enregistré sur une ligne.
+
+**Non vérifié** : appareil réel, Firefox, suite complète (CI).
+
+**Trouvé en passant** : BUG-057, antérieur et indépendant.
