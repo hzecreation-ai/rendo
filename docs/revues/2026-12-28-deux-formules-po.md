@@ -139,6 +139,7 @@ Aucun texte nouveau.
 | `admin.video.submit` | Activer la visio jusqu'au {date} |
 | `admin.cancelEntry.dueUnchanged` *(annuler une activation, à la place de `.preview`)* | L'échéance ne change pas. État : {status}. |
 | `admin.cancelEntry.videoCloses` | Dès l'annulation, ses clients ne pourront plus réserver en visio. Les visios déjà réservées auront lieu. |
+| `admin.cancelEntry.emailMayFollow` *(après l'annulation, compte en grâce, suspendu pour impayé ou à 7 jours ou moins de l'échéance)* | Un e-mail sur cette situation peut partir au professionnel dans les minutes qui suivent. Pour corriger une erreur, notez tout de suite la bonne ligne. |
 
 Textes de l'avis précédent **remplacés** :
 
