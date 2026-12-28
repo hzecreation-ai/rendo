@@ -3,11 +3,12 @@
 import { getDb } from "@rdv/db";
 import { type AuthCodeDelivery, readWaAuthDailyCap } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
-import { PRO_AFTER_PROFILE_PATH, PRO_LOGIN_PATH } from "../../../../../auth/paths";
+import { PRO_AFTER_PROFILE_PATH, PRO_LOGIN_PATH, PRO_PROFILE_PATH } from "../../../../../auth/paths";
 import { PRO_RETURN_PARAM } from "../../../../../auth/pro-return-path";
 import { getAuth, getEmailSender, getSessionUser } from "../../../../../auth/server";
 import { checkWhatsAppCodeDelivery } from "../../../../../auth-code/whatsapp-code-delivery-check";
@@ -33,6 +34,16 @@ import { getAuthCodeWhatsAppClient } from "../../../../../server/whatsapp/auth-c
 function formText(formData: FormData, name: keyof ProfileFormValues): string {
   const value = formData.get(name);
   return typeof value === "string" ? value.slice(0, PROFILE_FIELD_LIMITS[name]) : "";
+}
+
+/**
+ * Écran suivant, profil enregistré. P2 rouvert depuis P3 : au retour du navigateur, il est redemandé au serveur, avec
+ * les nouvelles valeurs (BUG-057). À la première saisie, non : la garde renverrait ce retour à l'agenda sans passer
+ * par P3, et un second envoi n'y réécrit de toute façon rien (CA6).
+ */
+function leaveProfile(path: string, isBackFromSlots: boolean): never {
+  if (isBackFromSlots) revalidatePath(PRO_PROFILE_PATH);
+  redirect(path);
 }
 
 /**
@@ -65,7 +76,7 @@ export async function saveProfileAction(
       values,
       createProfileServices({ db: getDb(), userId: user.id, locale }),
     );
-    if (outcome.kind === "saved") redirect(PRO_AFTER_PROFILE_PATH);
+    if (outcome.kind === "saved") leaveProfile(PRO_AFTER_PROFILE_PATH, isBackFromSlots);
     return outcome.state;
   }
 
@@ -128,7 +139,7 @@ export async function saveProfileAction(
       dailyCap: readWaAuthDailyCap(process.env.WA_AUTH_DAILY_CAP),
     }),
   );
-  if (outcome.kind === "done") redirect(outcome.path);
+  if (outcome.kind === "done") leaveProfile(outcome.path, isBackFromSlots);
   return outcome.state;
 }
 

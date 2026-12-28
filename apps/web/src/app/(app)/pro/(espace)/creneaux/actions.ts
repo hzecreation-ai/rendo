@@ -1,9 +1,15 @@
 "use server";
 
 import { getDb } from "@rdv/db";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
-import { PRO_AFTER_SLOTS_PATH, PRO_SETTINGS_AFTER_SLOTS_PATH } from "../../../../../auth/paths";
+import {
+  PRO_AFTER_SLOTS_PATH,
+  PRO_SETTINGS_AFTER_SLOTS_PATH,
+  PRO_SETTINGS_SLOTS_PATH,
+  PRO_SLOTS_PATH,
+} from "../../../../../auth/paths";
 import { type SlotsFormState, readSlotsForm, runSlotsStep } from "../../../../../pro-slots/slots-flow";
 import { createSlotsServices } from "../../../../../pro-slots/slots-services";
 import { requireReadyPro } from "../../../../../server/pro-guard";
@@ -26,6 +32,8 @@ export async function saveSlotsAction(
     createSlotsServices({ db: getDb(), professionalId: professional.id }),
   );
   if (outcome.kind === "saved") {
+    // BUG-057 : au retour du navigateur, l'écran est redemandé au serveur, avec les nouveaux créneaux.
+    revalidatePath(context === "settings" ? PRO_SETTINGS_SLOTS_PATH : PRO_SLOTS_PATH);
     redirect(context === "settings" ? PRO_SETTINGS_AFTER_SLOTS_PATH : PRO_AFTER_SLOTS_PATH);
   }
   return outcome.state;

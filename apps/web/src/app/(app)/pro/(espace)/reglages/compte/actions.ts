@@ -1,8 +1,13 @@
 "use server";
 
 import { RecordNotFoundError, forProfessional, getDb } from "@rdv/db";
+import { revalidatePath } from "next/cache";
 import { RedirectType, redirect } from "next/navigation";
-import { PRO_SETTINGS_AFTER_ACCOUNT_PATH, PRO_SETTINGS_PATH } from "../../../../../../auth/paths";
+import {
+  PRO_ACCOUNT_PATH,
+  PRO_SETTINGS_AFTER_ACCOUNT_PATH,
+  PRO_SETTINGS_PATH,
+} from "../../../../../../auth/paths";
 import { clearAuthCookies } from "../../../../../../auth/session-cookies";
 import {
   ACCOUNT_FIELD_LIMITS,
@@ -41,7 +46,11 @@ export async function saveAccountAction(
     { displayName: professional.displayName, profession: professional.profession },
     createAccountServices({ db: getDb(), professionalId: professional.id }),
   );
-  if (outcome.kind === "saved") redirect(PRO_SETTINGS_AFTER_ACCOUNT_PATH);
+  if (outcome.kind === "saved") {
+    // BUG-057 : au retour du navigateur, l'écran est redemandé au serveur, avec les nouvelles valeurs.
+    revalidatePath(PRO_ACCOUNT_PATH);
+    redirect(PRO_SETTINGS_AFTER_ACCOUNT_PATH);
+  }
   if (outcome.kind === "unchanged") redirect(PRO_SETTINGS_PATH);
   return outcome.state;
 }
