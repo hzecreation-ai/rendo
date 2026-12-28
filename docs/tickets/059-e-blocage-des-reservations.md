@@ -1,6 +1,6 @@
 # Ticket 059-e — Réservations fermées : blocage sur le serveur
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé, PR #154
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-a, 059-b, 059-c, 059-q
