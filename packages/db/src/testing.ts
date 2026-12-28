@@ -97,6 +97,39 @@ export function testAppointmentData(
   };
 }
 
+/** Paiement fictif d'un mois, à noter tel quel ou à modifier (ticket 059-b). */
+export function testPaymentData(
+  professionalId: string,
+  overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
+): Prisma.SubscriptionEntryUncheckedCreateInput {
+  return {
+    professionalId,
+    kind: "PAYMENT",
+    submissionKey: randomUUID(),
+    months: 1,
+    amountCentimes: 12_345,
+    currency: "MAD",
+    method: "CASH",
+    receivedOn: new Date("2030-05-02T00:00:00Z"),
+    ...overrides,
+  };
+}
+
+/** Prolongation fictive de dix jours (ticket 059-b). */
+export function testExtensionData(
+  professionalId: string,
+  overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
+): Prisma.SubscriptionEntryUncheckedCreateInput {
+  return {
+    professionalId,
+    kind: "EXTENSION",
+    submissionKey: randomUUID(),
+    days: 10,
+    reason: "Geste commercial",
+    ...overrides,
+  };
+}
+
 /** Supprime une base créée par `createMigratedTestDatabase` (refuse toute autre base). */
 export async function dropTestDatabase(
   databaseUrl: string,

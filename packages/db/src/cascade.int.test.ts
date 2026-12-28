@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { forProfessional } from "./professional-scope";
-import { createTestProfessional, testAppointmentData } from "./testing";
+import { createTestProfessional, testAppointmentData, testExtensionData, testPaymentData } from "./testing";
 
 // Suppressions en cascade (ticket 002, CA6 ; architecture, partie 5.5). Aucun écran ici : on vérifie
 // seulement ce que la base efface d'elle-même.
@@ -83,6 +83,49 @@ describe("suppression du compte (User) d'un professionnel", () => {
     expect(await db.appointment.count({ where: { id: other.appointment.id } })).toBe(1);
     expect(await db.usageEvent.count({ where: { id: other.usageEvent.id } })).toBe(1);
     expect(await db.pushSubscription.count({ where: { userId: other.userId } })).toBe(1);
+  });
+});
+
+describe("suppression du compte d'un professionnel abonné (ticket 059-b)", () => {
+  it("la base efface suspensions, e-mails et second facteur, garde le paiement et le journal sans lien", async () => {
+    const { id: professionalId, userId } = await createTestProfessional(db);
+    const payment = await db.subscriptionEntry.create({ data: testPaymentData(professionalId) });
+    await db.subscriptionSuspension.create({ data: { professionalId, reason: "Motif" } });
+    await db.subscriptionNotice.create({
+      data: { professionalId, kind: "PAYMENT_RECEIVED", eventKey: payment.id },
+    });
+    await db.twoFactor.create({ data: { userId, secret: "chiffre", backupCodes: "chiffre" } });
+    const action = await db.adminAction.create({
+      data: { kind: "PAYMENT_RECORDED", actorUserId: randomUUID(), professionalId, targetId: payment.id },
+    });
+
+    await db.user.delete({ where: { id: userId } });
+
+    expect(await db.subscriptionSuspension.count({ where: { professionalId } })).toBe(0);
+    expect(await db.subscriptionNotice.count({ where: { professionalId } })).toBe(0);
+    expect(await db.twoFactor.count({ where: { userId } })).toBe(0);
+    expect(await db.subscriptionEntry.findUniqueOrThrow({ where: { id: payment.id } })).toEqual({
+      ...payment,
+      professionalId: null,
+    });
+    expect(await db.adminAction.findUniqueOrThrow({ where: { id: action.id } })).toEqual({
+      ...action,
+      professionalId: null,
+    });
+  });
+
+  it.each([
+    ["une note", (id: string) => testPaymentData(id, { note: "Note" })],
+    [
+      "un motif d'annulation",
+      (id: string) => testPaymentData(id, { voidedAt: new Date(), voidReason: "Erreur" }),
+    ],
+    ["une prolongation", (id: string) => testExtensionData(id)],
+  ])("supprimer le compte sans passer par l'effacement prévu échoue s'il reste %s", async (_label, build) => {
+    const { id, userId } = await createTestProfessional(db);
+    await db.subscriptionEntry.create({ data: build(id) });
+    await expect(db.user.delete({ where: { id: userId } })).rejects.toThrow();
+    expect(await db.professional.count({ where: { id } })).toBe(1);
   });
 });
 
