@@ -24,8 +24,18 @@ export const ADMIN_HIDDEN_HEADER = "x-rdv-admin-hidden";
  */
 export const ADMIN_LOCALE_HEADER = "x-rdv-admin-locale";
 
+/** Adresse décodée ; mal encodée, elle est rendue telle quelle : Next.js la refuse lui-même. */
+function decodePath(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
 export function isAdminPath(pathname: string): boolean {
-  return pathname === ADMIN_HOME_PATH || pathname.startsWith(`${ADMIN_HOME_PATH}/`);
+  const decoded = decodePath(pathname);
+  return decoded === ADMIN_HOME_PATH || decoded.startsWith(`${ADMIN_HOME_PATH}/`);
 }
 
 /**
@@ -42,11 +52,22 @@ export function withAdminVisibility(requestHeaders: Headers, isAdmin: boolean): 
 
 const whenHidden = [{ type: "header" as const, key: ADMIN_HIDDEN_HEADER, value: "1" }];
 
+/**
+ * Pages qui existent sous le lien d'un professionnel (`app/(app)/[slug]/…`) : pour elles, une adresse inconnue de même
+ * forme rend l'autre page « introuvable ». `admin-address.test.ts` échoue si une page y apparaît sans être listée ici.
+ */
+export const PROFESSIONAL_SUBPAGES = ["reserver", "merci"] as const;
+
 /** Réécritures faites avant de chercher une page, seulement si le relais a posé l'en-tête. */
 export const HIDDEN_ADMIN_REWRITES = [
   // Un seul niveau : écrite ainsi, l'adresse échappe à la page `/admin` et arrive à celle des liens de professionnels,
   // où « admin » est un lien réservé, donc toujours inconnu.
   { source: ADMIN_HOME_PATH, has: whenHidden, destination: "/%61dmin" },
+  {
+    source: `${ADMIN_HOME_PATH}/:page(${PROFESSIONAL_SUBPAGES.join("|")})`,
+    has: whenHidden,
+    destination: "/%61dmin/:page",
+  },
   // Plusieurs niveaux : une adresse qui ne correspond à aucune page. `:path+` y est repris, sinon Next.js l'ajouterait
   // aux paramètres de l'adresse.
   {

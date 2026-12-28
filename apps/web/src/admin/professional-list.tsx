@@ -42,6 +42,8 @@ export interface ProfessionalListTexts {
   title: string;
   search: string;
   noResult: string;
+  resultCountOne: string;
+  resultCountMany: string;
   offline: string;
 }
 
@@ -91,17 +93,27 @@ export function ProfessionalList({
           />
         </div>
       </div>
-      {/* Toujours présent : un message ajouté dans une zone déjà là est lu par tous les lecteurs d'écran. */}
-      <div role="status" className="empty:hidden">
-        {shown.length === 0 ? <p className={`${CARD_CLASSES} p-5`}>{texts.noResult}</p> : null}
+      <div>
+        {/* Toujours présent et jamais masqué : un message ajouté dans une zone déjà là est lu par les lecteurs d'écran. */}
+        <div role="status">
+          {shown.length === 0 ? (
+            <p className={`${CARD_CLASSES} p-5`}>{texts.noResult}</p>
+          ) : typed.trim() === "" ? null : (
+            <span className="sr-only">
+              {shown.length === 1
+                ? texts.resultCountOne
+                : texts.resultCountMany.replace("{count}", String(shown.length))}
+            </span>
+          )}
+        </div>
+        {shown.length > 0 ? (
+          <ul aria-label={texts.title} className={`${CARD_CLASSES} divide-y divide-border overflow-hidden`}>
+            {shown.map((item) => (
+              <ProfessionalRow key={item.id} item={item} />
+            ))}
+          </ul>
+        ) : null}
       </div>
-      {shown.length > 0 ? (
-        <ul aria-label={texts.title} className={`${CARD_CLASSES} divide-y divide-border overflow-hidden`}>
-          {shown.map((item) => (
-            <ProfessionalRow key={item.id} item={item} />
-          ))}
-        </ul>
-      ) : null}
     </div>
   );
 }

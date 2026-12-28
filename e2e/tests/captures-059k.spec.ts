@@ -6,6 +6,7 @@ import {
   closedSetupServer,
   createListedProfessional,
   listServer,
+  notOpenServer,
   resetSecondFactor,
   setupServer,
   signInAsAdmin,
@@ -36,6 +37,13 @@ const PEOPLE = [
   { name: "Leïla Exemple", createdDaysAgo: 20, isDeleting: true },
 ];
 
+function createPeople() {
+  runSql(`DELETE FROM "User" WHERE "email" LIKE '%@${DOMAIN}';`);
+  PEOPLE.forEach((person, index) =>
+    createListedProfessional({ ...person, email: `compte-${String(index + 1)}@${DOMAIN}` }),
+  );
+}
+
 async function capture(page: Page, name: string, isMobile: boolean) {
   await page.mouse.move(0, 0);
   await page.evaluate(async () => {
@@ -65,10 +73,7 @@ base.describe("captures du ticket 059-k", () => {
   base.skip(({ browserName }) => browserName !== "chromium", "captures avec Chromium seulement");
 
   base("liste et code", { tag: "@pro-codes-paused" }, async ({ page, context, baseURL, isMobile }) => {
-    runSql(`DELETE FROM "User" WHERE "email" LIKE '%@${DOMAIN}';`);
-    PEOPLE.forEach((person, index) =>
-      createListedProfessional({ ...person, email: `compte-${String(index + 1)}@${DOMAIN}` }),
-    );
+    createPeople();
     await signInAsAdmin(context, baseURL, listServer());
     await page.goto(ADMIN_PATH);
     const field = page.getByRole("searchbox");
@@ -82,6 +87,13 @@ base.describe("captures du ticket 059-k", () => {
     await capture(page, "a1-code", isMobile);
     await page.getByRole("button", { name: "Utiliser un code de secours" }).click();
     await capture(page, "a1-code-de-secours", isMobile);
+  });
+
+  base("liste avant l'ouverture", { tag: "@views-off" }, async ({ page, context, baseURL, isMobile }) => {
+    createPeople();
+    await signInAsAdmin(context, baseURL, notOpenServer());
+    await page.goto(ADMIN_PATH);
+    await capture(page, "a2-avant-ouverture", isMobile);
   });
 
   base(
@@ -99,7 +111,7 @@ allOnTest.describe("captures du ticket 059-k, mise en place", () => {
   allOnTest.skip(!capturesDir, "captures seulement sur demande (CAPTURES_DIR)");
 
   allOnTest(
-    "mise en place et liste avant l'ouverture",
+    "mise en place et liste vide",
     allOn("chromium-phone", "chromium-desktop"),
     async ({ page, context, baseURL, isMobile }) => {
       const { email } = setupServer();
@@ -126,7 +138,10 @@ allOnTest.describe("captures du ticket 059-k, mise en place", () => {
       await hideSecrets(page);
       await capture(page, "a1-codes-de-secours", isMobile);
       await page.goto(ADMIN_PATH);
-      await capture(page, "a2-vide-avant-ouverture", isMobile);
+      await capture(page, "a2-vide", isMobile);
+      await page.goto(ADMIN_CODE_PATH);
+      await page.getByRole("button", { name: "Reliez votre application" }).click();
+      await capture(page, "a1-mise-en-place-debut-remplacement", isMobile);
     },
   );
 });

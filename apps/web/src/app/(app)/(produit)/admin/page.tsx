@@ -65,7 +65,7 @@ export default async function AdminListPage() {
       ) : (
         <ProfessionalList
           items={professionals.map(toProfessionalListItem)}
-          texts={{ title: list.title, search: list.search, noResult: list.noResult, offline: shared.offline }}
+          texts={{ ...list, offline: shared.offline }}
         />
       )}
     </AdminFrame>

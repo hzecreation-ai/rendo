@@ -132,8 +132,8 @@ describe("tête de la liste (CA4, CA11, CA12)", () => {
         "le prix au mois avec visio, le prix à l'année avec visio, les consignes en français, les consignes en arabe.",
     );
     expect(view.priceLines).toEqual([
-      "Sans visio\u00A0: [à corriger] par mois, [à corriger] par an",
-      "Avec visio\u00A0: [à corriger] par mois, [à corriger] par an",
+      "Sans visio\u00A0: [absent ou illisible] par mois, [absent ou illisible] par an",
+      "Avec visio\u00A0: [absent ou illisible] par mois, [absent ou illisible] par an",
     ]);
   });
 
@@ -152,7 +152,7 @@ describe("tête de la liste (CA4, CA11, CA12)", () => {
       "Pour l'ouvrir, il manque\u00A0: le prix à l'année sans visio.",
     ]);
     expect(view.priceLines).toEqual([
-      "Sans visio\u00A0: 1,23\u00A0DH par mois, [à corriger] par an",
+      "Sans visio\u00A0: 1,23\u00A0DH par mois, [absent ou illisible] par an",
       PRICE_LINES[1],
     ]);
   });

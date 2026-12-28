@@ -8,6 +8,7 @@ import {
   ensureSecondFactor,
   ensureUser,
   listServer,
+  notOpenServer,
   openSession,
   signInAsAdmin,
 } from "./helpers/admin-login";
@@ -57,6 +58,11 @@ const HIDDEN_ADDRESSES = [
   ["/admin/verification", "/zdmqn/verificatiox"],
   ["/admin/verification?a=1", "/zdmqn/verificatiox?a=1"],
   ["/admin/journal", "/zdmqn/journax"],
+  // Pages qui existent sous le lien d'un professionnel.
+  ["/admin/reserver", "/zdmqn/reserver"],
+  ["/admin/reserver?a=1", "/zdmqn/reserver?a=1"],
+  ["/admin/merci", "/zdmqn/merci"],
+  ["/admin/reserver/x", "/zdmqn/reserver/x"],
 ] as const;
 
 /** Réponse entière, où seule l'adresse demandée est effacée. La date et la durée de la connexion n'en font pas partie. */
@@ -298,12 +304,36 @@ test(
     await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
     const prices = page.getByRole("region", { name: "Prix lus dans les réglages" });
     await expect(prices).toContainText(
-      `Sans visio${NO_BREAK}: 0,01${NO_BREAK}DH par mois, 0,02${NO_BREAK}DH par an`,
+      `Sans visio${NO_BREAK}: 1,00${NO_BREAK}DH par mois, 10,00${NO_BREAK}DH par an`,
     );
     await expect(prices).toContainText(
-      `Avec visio${NO_BREAK}: 0,03${NO_BREAK}DH par mois, 1\u202F234,56${NO_BREAK}DH par an`,
+      `Avec visio${NO_BREAK}: 2,00${NO_BREAK}DH par mois, 20,00${NO_BREAK}DH par an`,
     );
-    expect(await page.content()).not.toContain("consignes e2e");
+    expect(await page.content()).not.toMatch(/Consignes fictives|تعليمات وهمية/);
+  },
+);
+
+test(
+  "abonnement pas ouvert : ce qui manque, « Pas encore ouvert », sans échéance",
+  { tag: "@views-off" },
+  async ({ page, context, baseURL }) => {
+    const mark = randomUUID().slice(0, 8);
+    createListedProfessional({ name: `Avant ${mark}`, email: uniqueEmail(), createdDaysAgo: 40 });
+    await signInAsAdmin(context, baseURL, notOpenServer());
+    await openList(page);
+    const main = page.locator("main");
+    await expect(main).toContainText(
+      `Pour l'ouvrir, il manque${NO_BREAK}: la date d'ouverture, le prix au mois sans visio, le prix à l'année sans ` +
+        "visio, le prix au mois avec visio, le prix à l'année avec visio, les consignes en français, les consignes en arabe.",
+    );
+    await expect(main).toContainText(
+      `Avec visio${NO_BREAK}: [absent ou illisible] par mois, [absent ou illisible] par an`,
+    );
+    await searchField(page).fill(mark);
+    expect((await rowOf(page, mark).innerText()).split(/\n+/)).toEqual([
+      `Avant ${mark}`,
+      "Pas encore ouvert",
+    ]);
   },
 );
 
@@ -337,6 +367,12 @@ test(
     }
     await searchField(page).fill(`سلمى مثال ${mark}`);
     await expect(rowOf(page, mark)).toHaveCount(1);
+    const announcement = page.locator("main").getByRole("status");
+    await expect(announcement).toHaveText("1 professionnel correspond.");
+    await searchField(page).fill(mark);
+    await expect(announcement).toHaveText("2 professionnels correspondent.");
+    await searchField(page).fill("  ");
+    await expect(announcement).toHaveText("");
 
     await searchField(page).fill(`personne-${randomUUID()}`);
     await expect(
@@ -408,6 +444,10 @@ test(
     const mark = randomUUID().slice(0, 8);
     createOnePerState(mark);
     createListedProfessional({ name: `${LONG_NAME} ${mark}`, email: uniqueEmail(), createdDaysAgo: 33 });
+    // La foule des lancements précédents : sans ce ménage, la liste grossirait jusqu'à dépasser le temps du test.
+    runSql(
+      `DELETE FROM "User" WHERE "email" LIKE 'foule-%' AND "createdAt" < now() - interval '10 minutes';`,
+    );
     runSql(
       `WITH u AS (INSERT INTO "User" ("id", "name", "email", "emailVerified", "updatedAt") ` +
         `SELECT gen_random_uuid(), 'Foule', 'foule-${mark}-' || n || '@example.com', true, now() ` +

@@ -54,6 +54,14 @@ test(
     await page.goto(ADMIN_PATH);
     await expect(page).toHaveURL(new RegExp(`${ADMIN_CODE_PATH}$`));
     await expect(page.getByRole("heading", { level: 1, name: "Reliez votre application" })).toBeVisible();
+    await expect(
+      page
+        .locator("main")
+        .getByText(
+          "Préparez votre téléphone, avec une application d'authentification installée, et de quoi noter vos codes de secours.",
+        ),
+    ).toBeVisible();
+    await expect(page.getByText("Un second facteur est déjà en place.")).toHaveCount(0);
     await expect(page.locator("[data-setup-key]")).toHaveCount(0);
     await hydrated(page);
     let posts = 0;
@@ -90,16 +98,10 @@ test(
     expect(await layoutProblems(page)).toEqual([]);
     expect(countActions("SECOND_FACTOR_SET_UP")).toBe(setUpBefore + 1);
 
-    // La liste, abonnement pas ouvert : ce qui manque, sans échéance.
+    // La liste.
     await page.locator("main").getByRole("link", { name: "Continuer" }).click();
     await expect(page).toHaveURL(new RegExp(`${ADMIN_PATH}$`));
-    await expect(page.locator("main")).toContainText(
-      "Pour l'ouvrir, il manque\u00A0: la date d'ouverture, le prix au mois sans visio, le prix à l'année sans visio, " +
-        "le prix au mois avec visio, le prix à l'année avec visio, les consignes en français, les consignes en arabe.",
-    );
-    await expect(page.locator("main")).toContainText(
-      "Avec visio\u00A0: [à corriger] par mois, [à corriger] par an",
-    );
+    await expect(page.getByRole("heading", { level: 1, name: "Professionnels" })).toBeVisible();
 
     // Retour en arrière : ni clé ni codes de secours.
     await page.goBack();
@@ -156,6 +158,13 @@ test(
 
     // Téléphone perdu : la mise en place est proposée, sans commencer d'elle-même.
     await page.getByRole("button", { name: "Reliez votre application" }).click();
+    await expect(
+      page.getByText(
+        "Un second facteur est déjà en place. Dès que vous continuez, il ne marchera plus, ni ses codes de secours. Préparez votre téléphone et de quoi noter les nouveaux codes.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByText("avec une application d'authentification installée")).toHaveCount(0);
+    expect(await blockingAxeViolations(page)).toEqual([]);
     await expect(page.locator("[data-setup-key]")).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();

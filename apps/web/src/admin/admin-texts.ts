@@ -42,6 +42,12 @@ export const ADMIN_TEXTS = {
   },
   setup: {
     title: "Reliez votre application",
+    startNew:
+      "Préparez votre téléphone, avec une application d'authentification installée, et de quoi noter vos codes de " +
+      "secours.",
+    startReplace:
+      "Un second facteur est déjà en place. Dès que vous continuez, il ne marchera plus, ni ses codes de secours. " +
+      "Préparez votre téléphone et de quoi noter les nouveaux codes.",
     help:
       "Ajoutez Rendo à votre application d'authentification\u00A0: ouvrez le lien sur votre téléphone, ou recopiez la " +
       "clé. Saisissez ensuite le code affiché.",
@@ -62,6 +68,9 @@ export const ADMIN_TEXTS = {
     search: "Nom, e-mail ou numéro",
     empty: "Aucun professionnel pour le moment.",
     noResult: "Aucun professionnel ne correspond.",
+    resultCountOne: "1 professionnel correspond.",
+    /** `{count}` est remplacé dans le navigateur : une fonction ne peut pas lui être envoyée. */
+    resultCountMany: "{count} professionnels correspondent.",
   },
   status: {
     NOT_OPEN: "Pas encore ouvert",
@@ -97,7 +106,7 @@ export const ADMIN_TEXTS = {
       title: "Prix lus dans les réglages",
       basic: (monthly: string, yearly: string) => `Sans visio\u00A0: ${monthly} par mois, ${yearly} par an`,
       video: (monthly: string, yearly: string) => `Avec visio\u00A0: ${monthly} par mois, ${yearly} par an`,
-      missing: "[à corriger]",
+      missing: "[absent ou illisible]",
     },
   },
 } as const;

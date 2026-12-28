@@ -66,7 +66,7 @@ export function VerificationPanel({
   confirmSetupAction: FormStateAction<AdminCodeState>;
 }) {
   const [step, setStep] = useState<Step>({ name: mode === "CODE" ? "code" : "setup" });
-  const { shared, setup } = texts;
+  const { setup } = texts;
 
   if (step.name === "code") {
     return (
@@ -91,8 +91,9 @@ export function VerificationPanel({
   }
   return (
     <StartStep
-      title={setup.title}
-      shared={shared}
+      texts={texts}
+      // Venu de l'écran du code : un second facteur est en place, et commencer le retire.
+      isReplacing={mode === "CODE"}
       action={startSetupAction}
       onStarted={(started) => setStep({ name: "link", setup: started })}
     />
@@ -101,13 +102,13 @@ export function VerificationPanel({
 
 /** Avant la clé : un appui, car commencer retire aussitôt l'ancien second facteur. */
 function StartStep({
-  title,
-  shared,
+  texts: { shared, setup: setupTexts },
+  isReplacing,
   action,
   onStarted,
 }: {
-  title: string;
-  shared: VerificationTexts["shared"];
+  texts: VerificationTexts;
+  isReplacing: boolean;
   action: () => Promise<SecondFactorSetup>;
   onStarted: (setup: StartedSetup) => void;
 }) {
@@ -138,7 +139,12 @@ function StartStep({
 
   return (
     <div className={PANEL_CLASSES} data-hydrated={isHydrated ? "" : undefined}>
-      <h1 className={TITLE_CLASSES}>{title}</h1>
+      <h1 className={TITLE_CLASSES}>{setupTexts.title}</h1>
+      {isReplacing ? (
+        <Message variant="warning">{setupTexts.startReplace}</Message>
+      ) : (
+        <p>{setupTexts.startNew}</p>
+      )}
       {isOnline ? null : <Message variant="offline">{shared.offline}</Message>}
       {hasFailed && !isPending ? <Message variant="error">{shared.genericError}</Message> : null}
       <div>

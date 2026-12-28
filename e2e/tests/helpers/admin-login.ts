@@ -26,6 +26,11 @@ export const listServer = (): AdminServer => ({
   email: requiredEnv("E2E_ADMIN_LIST_EMAIL"),
   secret: requiredEnv("E2E_CODES_PAUSED_SECRET"),
 });
+/** Deuxième serveur : abonnement pas ouvert, second facteur déjà en place. */
+export const notOpenServer = (): AdminServer => ({
+  email: requiredEnv("E2E_ADMIN_NOT_OPEN_EMAIL"),
+  secret: requiredEnv("E2E_AUTH_SECRET"),
+});
 /** Troisième serveur : ni second facteur, ni mise en place permise. */
 export const closedSetupServer = (): AdminServer => ({
   email: requiredEnv("E2E_ADMIN_CLOSED_EMAIL"),
