@@ -1,6 +1,6 @@
 # Ticket 059-i — La page du client quand les réservations sont fermées
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-e ; maquette validée (`docs/design/maquettes/`)
