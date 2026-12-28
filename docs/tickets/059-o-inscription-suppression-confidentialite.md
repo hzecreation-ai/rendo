@@ -1,6 +1,6 @@
 # Ticket 059-o — Inscription, suppression du compte et « Confidentialité »
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, recette PO acceptée, captures validées ; CI à passer
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-e ; maquettes validées
@@ -155,9 +155,13 @@ Mineur :
 
 **Non vérifié** : appareil réel, lecteur d'écran ; arabe non relu par une personne de langue maternelle.
 
-## Recette PO (28/12/2026) : acceptée avec une correction de texte, **à faire**
-« Ce numéro sert seulement à vous connecter » devient faux quand l'abonnement est réglé. Si les sept réglages sont complets, remplacer `privacy.section.data.pro.2` par `privacy.section.data.pro.2WithSubscription` ; sinon, ne rien changer.
-- fr : « Ce numéro sert à vous connecter et à suivre votre abonnement ; vos clients ne le voient jamais. » (espace fine insécable avant « ; »)
-- ar : « يُستعمل هذا الرقم لتسجيل دخولكم ولتتبع اشتراككم، ولا يراه زبائنكم أبدًا. »
+## Recette PO (28/12/2026) : **acceptée**
+2026-12-28, PO : **accepté**, sur dossier (captures en français et en arabe, téléphone et ordinateur, textes lus dans le code).
+- Correction demandée et faite, en français et en arabe : le numéro du professionnel sert « à vous connecter et à suivre votre abonnement », seulement quand les sept réglages sont complets.
+- CA2 : la ligne de l'abonnement s'affiche s'il reste du temps payé (paiement valable, échéance non passée, jour compris), y compris pour un compte suspendu à la main. Textes inchangés. Ce dernier cas, sans capture, est jugé sur le code et ses tests.
+- Place de la ligne sur les paiements gardés : confirmée.
+- À faire au 059-z : `privacy.updatedOnWithSubscription` (fr et ar), avant ou avec la pose des réglages.
+- Reste à faire : relecture de l'arabe par une personne de langue maternelle.
 
-Place de la ligne sur les paiements gardés : confirmée. Date de mise à jour : `privacy.updatedOnWithSubscription` à changer au 059-z (fr et ar), avant ou avec la pose des réglages.
+## Validation du porteur
+2026-12-28 : captures validées. Reste, pour CA7, la suite complète verte à la CI.
