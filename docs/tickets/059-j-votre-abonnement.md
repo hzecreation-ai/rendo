@@ -1,6 +1,6 @@
 # Ticket 059-j — « Votre abonnement », bandeau de l'agenda et « Votre lien »
 
-- **Statut** : en revue (QA verte et recette PO acceptée le 28/12/2026, corrections faites ; restent leur vérification, les captures corrigées à montrer et la CI)
+- **Statut** : en revue (QA verte et recette PO acceptée le 28/12/2026, corrections faites et vérifiées ; restent les captures corrigées à montrer et la CI)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-d, 059-e ; maquettes validées- **Besoins** : US-P2, US-P3, US-P5
@@ -174,3 +174,13 @@ Sur dossier : captures en français et en arabe, téléphone et ordinateur, text
 - Date coupée en fin de ligne : laissée telle quelle, hors ticket.
 - Tests : 059J-15 à 059J-17.
 - Résultat, site reconstruit : `votre-abonnement`, `votre-lien`, `reservations-fermees`, `agenda-*` : 408 réussis, 83 sautés, 0 échec. `pnpm check` vert, 4 055 tests, au second passage : au premier, un test sans lien (`client-account.int.test.ts`) avait tiré au hasard un numéro déjà pris ; seul, il passe trois fois sur trois.
+
+## Vérification des corrections (QA, 28/12/2026)
+**Verdict : vert.** Aucun défaut trouvé.
+- Agenda vide, réservations fermées : ✅ plus d'invitation, bouton secondaire, dans les trois affichages. Essai, échéance proche, grâce et carte sans créneaux inchangés.
+- « Votre lien » : ✅ un seul avertissement, dans l'ordre fixé par le PO. `isBookingPageClosed` et le calcul des créneaux n'ont pas changé.
+- Espace sous le bandeau : ✅ simple. Sans bandeau, les places de la grille sont les mêmes (lu dans le code ; ses trois largeurs).
+- Lecture des plages en plus à l'ouverture de l'agenda : ✅ seulement si l'abonnement est affiché (lu dans le code, sans mesure).
+- Captures refaites : regardées par échantillon, huit sur vingt-quatre ; aucun défaut visuel.
+- Tests, site reconstruit : e2e `votre-abonnement` et `votre-lien` : 157 réussis, 11 sautés, 0 échec ; tests unitaires et d'intégration touchés : 243 réussis. `pnpm check` non relancé.
+- Contre-épreuves : six, toutes rouges, toutes annulées : invitation toujours là ; invitation retirée en grâce ; bouton resté plein ; « aucune plage » avant l'arrêt ; plages en visio seulement non signalées ; ligne vide remise sous le bandeau.
