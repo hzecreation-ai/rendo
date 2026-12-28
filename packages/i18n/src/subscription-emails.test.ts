@@ -18,6 +18,8 @@ const PRICES = {
   videoYearlyPrice: "[prix 4]",
 };
 const INSTRUCTIONS = { instructions: "[consignes de paiement]" };
+/** Une ligne vide avant et après les consignes (recette PO du 2026-12-28). */
+const INSTRUCTIONS_BLOCK = ["", "[consignes de paiement]", ""];
 const CONTACT = { contact: "[adresse de contact]" };
 const PAYMENT = { ...PRICES, ...INSTRUCTIONS, ...CONTACT };
 const DUE = { date: { year: 2027, month: 2, dayOfMonth: 4 } };
@@ -92,7 +94,7 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         "Pour continuer, choisissez votre formule\u00A0:",
         ...PLANS_FR,
         ...PLANS_NOTE_FR,
-        "[consignes de paiement]",
+        ...INSTRUCTIONS_BLOCK,
         "Payer en avance ne vous fait perdre aucun jour.",
         "Si vous avez déjà payé, ignorez ce message\u00A0: nous noterons votre paiement.",
         "Une question\u202F? Écrivez-nous à [adresse de contact].",
@@ -114,7 +116,7 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         "Pour continuer, choisissez votre formule\u00A0:",
         ...PLANS_FR,
         ...PLANS_NOTE_FR,
-        "[consignes de paiement]",
+        ...INSTRUCTIONS_BLOCK,
         "Si vous avez déjà payé, écrivez-nous à [adresse de contact].",
       ),
     });
@@ -131,7 +133,7 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         "Pour rouvrir les réservations, choisissez votre formule\u00A0:",
         ...PLANS_FR,
         ...PLANS_NOTE_FR,
-        "[consignes de paiement]",
+        ...INSTRUCTIONS_BLOCK,
         "Si vous avez déjà payé, écrivez-nous à [adresse de contact].",
       ),
     });
@@ -209,7 +211,7 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
         "للاستمرار، اختاروا صيغتكم:",
         ...PLANS_AR,
         ...PLANS_NOTE_AR,
-        "[consignes de paiement]",
+        ...INSTRUCTIONS_BLOCK,
         "الأداء المسبق لا يُفقدكم أي يوم.",
         "إذا سبق لكم الأداء، تجاهلوا هذه الرسالة: سنسجّل أداءكم.",
         "لديكم سؤال؟ راسلونا على [adresse de contact].",
@@ -231,7 +233,7 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
         "للاستمرار، اختاروا صيغتكم:",
         ...PLANS_AR,
         ...PLANS_NOTE_AR,
-        "[consignes de paiement]",
+        ...INSTRUCTIONS_BLOCK,
         "إذا سبق لكم الأداء، راسلونا على [adresse de contact].",
       ),
     });
@@ -248,7 +250,7 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
         "لاستئناف الحجوزات، اختاروا صيغتكم:",
         ...PLANS_AR,
         ...PLANS_NOTE_AR,
-        "[consignes de paiement]",
+        ...INSTRUCTIONS_BLOCK,
         "إذا سبق لكم الأداء، راسلونا على [adresse de contact].",
       ),
     });
@@ -327,7 +329,7 @@ describe("valeurs reçues", () => {
         period: "TRIAL",
         instructions,
       });
-      expect(text).toContain(`\n${instructions}\n`);
+      expect(text).toContain(`\n\n${instructions}\n\n`);
     }
   });
 });

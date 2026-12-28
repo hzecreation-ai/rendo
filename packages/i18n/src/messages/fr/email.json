@@ -16,17 +16,17 @@
     "subjectActive": "Votre abonnement prend fin le {date}",
     "introTrial": "Votre essai gratuit de {product} prend fin le {date}.",
     "introActive": "Votre abonnement à {product} prend fin le {date}.",
-    "body": "Bonjour,\n{intro}\nPour continuer, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n{instructions}\nPayer en avance ne vous fait perdre aucun jour.\nSi vous avez déjà payé, ignorez ce message\u00A0: nous noterons votre paiement.\nUne question\u202F? Écrivez-nous à {contact}."
+    "body": "Bonjour,\n{intro}\nPour continuer, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n\n{instructions}\n\nPayer en avance ne vous fait perdre aucun jour.\nSi vous avez déjà payé, ignorez ce message\u00A0: nous noterons votre paiement.\nUne question\u202F? Écrivez-nous à {contact}."
   },
   "subscriptionGrace": {
     "subject": "Vos clients peuvent réserver jusqu'au {graceEnd}",
     "introTrial": "Votre essai gratuit de {product} a pris fin le {date}.",
     "introActive": "Votre abonnement à {product} a pris fin le {date}.",
-    "body": "Bonjour,\n{intro}\nNous n'avons pas encore noté de paiement. Vos clients peuvent réserver jusqu'au {graceEnd}.\nEnsuite, les nouvelles réservations s'arrêteront. Vos rendez-vous déjà pris et leurs rappels seront maintenus.\nPour continuer, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n{instructions}\nSi vous avez déjà payé, écrivez-nous à {contact}."
+    "body": "Bonjour,\n{intro}\nNous n'avons pas encore noté de paiement. Vos clients peuvent réserver jusqu'au {graceEnd}.\nEnsuite, les nouvelles réservations s'arrêteront. Vos rendez-vous déjà pris et leurs rappels seront maintenus.\nPour continuer, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n\n{instructions}\n\nSi vous avez déjà payé, écrivez-nous à {contact}."
   },
   "subscriptionSuspended": {
     "subject": "Les nouvelles réservations sont arrêtées",
-    "body": "Bonjour,\nNous n'avons pas noté de paiement pour votre abonnement à {product}.\nVos clients ne peuvent plus prendre de nouveau rendez-vous. Votre page ne leur dit pas pourquoi.\nVos rendez-vous déjà pris et leurs rappels sont maintenus.\nPour rouvrir les réservations, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n{instructions}\nSi vous avez déjà payé, écrivez-nous à {contact}."
+    "body": "Bonjour,\nNous n'avons pas noté de paiement pour votre abonnement à {product}.\nVos clients ne peuvent plus prendre de nouveau rendez-vous. Votre page ne leur dit pas pourquoi.\nVos rendez-vous déjà pris et leurs rappels sont maintenus.\nPour rouvrir les réservations, choisissez votre formule\u00A0:\n\n{plans}\n\n{plansNote}\n\n{instructions}\n\nSi vous avez déjà payé, écrivez-nous à {contact}."
   },
   "subscriptionSuspendedManually": {
     "subject": "Les nouvelles réservations sont arrêtées",
