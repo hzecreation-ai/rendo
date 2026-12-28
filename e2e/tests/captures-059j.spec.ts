@@ -103,6 +103,40 @@ test.describe("captures du ticket 059-j", () => {
     });
   }
 
+  // Second passage (corrections du 2026-12-28) : agenda vide et « Votre lien » sans plage, densité 2, navigateur dans la
+  // langue de l'écran.
+  for (const locale of ["fr", "ar"] as const) {
+    test.describe(`corrections, ${locale}`, () => {
+      test.use({ deviceScaleFactor: 2, locale: locale === "ar" ? "ar-MA" : "fr-FR" });
+      for (const [theme, name] of [
+        ["CLAY", "argile"],
+        ["NIGHT_SAFFRON", "nuit-safran"],
+        ["INK", "encre"],
+      ] as const) {
+        test(
+          `agenda vide arrêté et lien sans plage, ${name}, ${locale}`,
+          allOn("chromium-phone", "chromium-desktop"),
+          async ({ page, baseURL, isMobile }) => {
+            const { slug } = await signInReadyProfessional(page, {
+              baseURL,
+              locale,
+              name: NAMES[locale],
+              theme,
+            });
+            const suffix = `${name}-${locale}-${isMobile ? "telephone" : "ordinateur"}`;
+            setAccountAge(slug, 40);
+            await capture(page, "/pro?view=month", `12-bandeau-arrete-mois-${suffix}`);
+            setAccountAge(slug, 5);
+            runSql(
+              `DELETE FROM "WeeklyAvailability" WHERE "professionalId" = (SELECT "id" FROM "Professional" WHERE "slug" = '${slug}');`,
+            );
+            await capture(page, "/pro/lien", `21-votre-lien-sans-plage-${suffix}`);
+          },
+        );
+      }
+    });
+  }
+
   for (const locale of ["fr", "ar"] as const) {
     test(
       `police à 200 % et adresse très longue, ${locale}`,

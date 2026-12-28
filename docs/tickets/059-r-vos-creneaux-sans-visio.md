@@ -17,6 +17,7 @@ Le professionnel en formule sans visio ne propose que des rendez-vous sur place,
 - [ ] CA3 : le serveur refuse une plage en visio nouvelle ou modifiée. Une plage identique à une plage en visio enregistrée (jour, début, fin) est acceptée. La formule est relue à l'enregistrement : page ouverte avant le changement, erreur claire, saisie gardée.
 - [ ] CA4 : changement à venir déjà connu : P3 l'annonce avec sa date ; le choix « Visio » reste possible jusque-là.
 - [ ] CA5 : sans visio et sans aucune plage sur place : P3, l'agenda (bandeau) et « Votre lien » (`proLink.bookingsClosed`) disent que les clients ne peuvent pas réserver.
+  - 2026-12-28, PO : « Votre lien » : `proLink.bookingsClosed` s'il n'y a que des plages en visio ; sans aucune plage, `proLink.noSlots` (règle du 059-j). Agenda : pas de bandeau `noInPerson` quand la carte `proAgenda.noSlots` est affichée ; si elle ne l'est pas (l'agenda contient des rendez-vous), le bandeau reste.
 - [ ] CA5 bis : bandeau de l'agenda `videoEnds` les 7 derniers jours de visio, si une fin est connue et s'il existe une plage en visio. Un seul bandeau à la fois : suspension, grâce ou échéance d'abord.
 - [ ] CA6 : la visio revient (paiement ou activation) : les plages gardées rouvrent sans rien refaire.
 - [ ] CA7 : essai, abonnement pas ouvert, formule avec visio : P3 identique à aujourd'hui.

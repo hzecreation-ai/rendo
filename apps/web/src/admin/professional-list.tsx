@@ -115,6 +115,7 @@ function ProfessionalRow({ item }: { item: ProfessionalListItem }) {
         {item.dueText === null ? null : (
           <span className="col-start-1 flex flex-col text-message @min-[48em]/list:col-start-3">
             <span>{item.dueText}</span>
+            {item.planText === null ? null : <span>{item.planText}</span>}
             {item.suspensionText === null ? null : (
               <span className="font-semibold">{item.suspensionText}</span>
             )}

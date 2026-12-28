@@ -2542,7 +2542,21 @@ Commandes : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-conne
 
 Vérifié à la main (28/12/2026) : HTML des pages comparé avant et après le ticket, et deux constructions du site (fiche 059-o) ; par la QA, le même jour : comparaison avec `develop`, étape du code WhatsApp sans mention, onze cas du temps payé sur P11, barre de côté au défilement. Non couvert : essai sur appareil, lecteur d'écran.
 
-**BUG-056** (ouvert, antérieur au ticket) : dans « Votre compte », un texte tapé avant la fin du chargement des scripts est remplacé par l'ancien. Test « BUG-056 » de `votre-compte.spec.ts` en `test.fixme` ; T9-13 ne couvre qu'un nom vide au départ.
+**BUG-056** (antérieur au ticket) : partie 7.103.
+
+### 7.103 Nom et métier tapés avant le chargement des scripts (BUG-056) — complète T9-13
+Commande : `pnpm test:e2e votre-compte votre-profil`. Scripts retenus par `holdScripts` ; quatre navigateurs.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B056-01 | P11 prérempli, nom et métier changés avant les scripts | textes gardés, puis enregistrés | `votre-compte.spec.ts` |
+| B056-02 | curseur au milieu du nom, frappe continue ; métier vidé | suite insérée au curseur ; champ vide | idem |
+| B056-03 | 320 px, nom de 60 caractères | champ agrandi, rien de caché, compteur juste | idem |
+| B056-04 | brouillon non enregistré, sortie de la page, retour en arrière | valeur enregistrée, comme avant | idem |
+| B056-05 | P2, nom donné par Google, frappe continue | nom corrigé gardé | `votre-profil.spec.ts` |
+| B056-06 | texte collé sur deux lignes et métier en arabe avant les scripts, envoi en échec, puis réussi | saisie gardée ; nom enregistré sur une ligne | `votre-compte.spec.ts` |
+
+Vérifié à la main (28/12/2026) : aucun avertissement de React sur le serveur de développement. Non couvert : essai sur appareil ; frappe avant les scripts après un retour en arrière.
 
 ### 7.100 Administration : fiche d'un professionnel et journal (ticket 059-l) — besoins US-A3, US-A10, US-P4 (CA7)
 Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes (`helpers/admin-history.ts`).
@@ -2572,8 +2586,58 @@ Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter
 
 Non couvert : essai sur appareil ; écrans « fiche illisible » et « journal illisible » ; compte effacé pendant la lecture, vérifié en base seulement (partie 7.93).
 
+### 7.104 Administration : formule dans la liste (ticket 059-k, CA13) — besoins US-A1 (CA1) ; décisions 59 et 60
+Commandes : `pnpm --filter @rdv/web test src/admin/professional` ; `pnpm test:e2e administration.spec`. Serveurs : ceux de la partie 7.97.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059K-17 | aucun paiement (essai, grâce, suspendu à la main) ; seul paiement annulé | aucune formule | `professional-list-view.test.ts`, `administration.spec.ts` |
+| 059K-18 | essai déjà suivi d'un paiement sans visio, `plan` vide | « Avec visio », sans le changement à venir | idem |
+| 059K-19 | payé avec ou sans visio : actif, en grâce, suspendu pour impayé ou à la main | la formule, sous l'échéance et avant la date de suspension | idem |
+| 059K-20 | payé, en suppression | ni échéance ni formule | idem |
+| 059K-21 | comptes suivis par les vraies actions, au début et à la fin de chaque jour | même formule du jour que la fiche | `professional-history.int.test.ts` |
+| 059K-22 | 320 px, police à 200 %, police large, avec toutes ces lignes | rien de coupé, aucun défaut bloquant d'axe | `administration.spec.ts` |
+| 059K-23 | visio activée en cours de période | « Avec visio » | `administration.spec.ts`, `professional-history.int.test.ts` |
+| 059K-24 | dix comptes, un par situation : la liste, puis la fiche de chacun | même formule du jour, ou aucune des deux côtés | `administration.spec.ts` |
+| 059K-25 | nom du lien de chaque ligne pour un lecteur d'écran | nom, état, échéance, formule, suspension, séparés | idem |
+| 059K-26 | requêtes de la liste | quatre, quel que soit le nombre de professionnels | `admin-scope.int.test.ts` |
+
+Non couvert : essai sur appareil.
+
+### 7.102 Administration : noter un paiement, annuler une ligne (ticket 059-m) — besoins US-A4, US-A5, US-P4
+Commandes : `pnpm --filter @rdv/domain test src/subscription` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le cas du code ne tourne que dans un projet (un code ne sert qu'une fois).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059M-01 | exemple de US-A5 : « 1 an » par erreur, annulé avec un motif, puis « 1 mois » | échéances calculées à la main ; deux e-mails « paiement reçu », aucun pour l'annulation | `administration-paiements.spec.ts`, `admin-actions.int.test.ts` |
+| 059M-02 | formulaire à l'arrivée ; tout oublié | rien de coché, reçu aujourd'hui ; une erreur par champ, premier champ visé, saisie gardée | idem |
+| 059M-03 | montant : prérempli, corrigé à la main, puis formule et durée changées ; virgule, vide, 0, lettres, signe moins, trois décimales, plus de 100 000 DH | jamais écrasé ; erreur à côté du champ, propre à un montant illisible ; rien d'enregistré | idem |
+| 059M-04 | date de réception future, ou avant la création du compte | erreur, aperçu retiré | idem |
+| 059M-05 | paiement pendant l'essai, la grâce, après la suspension pour impayé, pendant une suspension à la main | échéance et état annoncés puis enregistrés ; « ne rouvrira pas » dans le dernier cas | idem |
+| 059M-06 | paiement après la suspension, puis annulation : page du client | créneaux rouverts aussitôt, puis refermés | `administration-paiements.spec.ts` |
+| 059M-07 | « Sans visio » pendant la grâce ; activation de la visio annulée, pendant l'essai ou non | avertissement seulement si la visio ferme aussitôt | idem, `admin-actions.int.test.ts` |
+| 059M-08 | double appui ; deux envois simultanés | un paiement, un e-mail | idem |
+| 059M-09 | réponse perdue, puis renvoi ; ou saisie corrigée | premier paiement reconnu ; ou premier paiement montré, rien de plus noté | idem |
+| 059M-10 | retour en arrière, puis même paiement | un second paiement | `administration-paiements.spec.ts` |
+| 059M-11 | situation changée entre l'aperçu et l'envoi, minuit compris | rien d'enregistré, nouvel effet montré, saisie gardée ; second envoi accepté | idem, `admin-scope.int.test.ts` |
+| 059M-12 | annulation : déjà faite ailleurs ; autre ligne notée entre-temps | fiche à jour sans erreur ; fiche avec « la situation a changé » | idem |
+| 059M-13 | annulation qui suspend, ou qui laisse à 7 jours ou moins de l'échéance | « suspendu aussitôt » ; « un e-mail peut partir » | idem |
+| 059M-14 | note et motif de plus de 500 caractères | refus à l'écran et par `forAdmin`, saisie gardée | idem |
+| 059M-15 | code de plus de 15 minutes : faux, puis juste | rien d'enregistré avant un nouvel appui ; saisie et aperçu gardés | `administration-paiements.spec.ts` |
+| 059M-16 | e-mail en échec, base en panne, paiement déjà annulé | paiement gardé, échec visible dans la fiche, un seul essai ; aucun e-mail pour un paiement annulé | `admin-actions.int.test.ts` |
+| 059M-17 | compte en suppression, abonnement pas ouvert, ligne ou compte inconnu, adresse directe | action absente et refusée ; retour à la fiche, ou « introuvable » | idem, `administration-paiements.spec.ts` |
+| 059M-18 | écrans d'action pour toute autre personne | réponse d'une adresse inconnue | `administration.spec.ts` |
+| 059M-19 | 320 px, police à 200 %, police large, clavier ; chaque état | rien de coupé ; aucun défaut bloquant d'axe | `administration-paiements.spec.ts` |
+| 059M-20 | téléphone : écrans de paiement et d'annulation ; fiche | bouton juste après l'aperçu et ses avertissements, jamais fixé ; la fiche garde sa barre fixée | `administration-paiements.spec.ts` |
+| 059M-21 | échéances à la main : jour de référence 31, 29 février, un an, dernier instant de grâce, suspension à la main ; annulation puis nouveau paiement | aperçu identique à la fiche ; jour de référence rendu | `admin-actions.int.test.ts` |
+| 059M-22 | deux onglets, même paiement, au même instant | un seul noté ; l'autre montre la suite | idem |
+| 059M-23 | annuler la ligne d'un autre compte, ou d'un compte en suppression | refusé, rien d'annulé | idem |
+| 059M-24 | aperçu, paiement et annulation envoyés directement : sans session, autre compte, code absent ou trop ancien | réponse d'une adresse inconnue, ou nouveau code demandé ; rien d'écrit | `administration-actions-directes.spec.ts` |
+
+Non couvert : essai sur appareil et lecteur d'écran ; vraie application d'authentification et vrai envoi d'e-mail ; écrans sans JavaScript.
+
 ### 7.101 « Votre abonnement », bandeau de l'agenda et « Votre lien » (ticket 059-j) — besoins US-P2, US-P3, US-P5 ; maquette `p12-votre-abonnement.md`
-Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/db test subscription-notices`, `pnpm --filter @rdv/web test pro-subscription subscription-view`, `pnpm test:e2e votre-abonnement`. Abonnement ouvert sur le cinquième serveur, fermé sur le premier. La visio (059J-10) demande le serveur LiveKit local.
+Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/db test subscription-notices`, `pnpm --filter @rdv/web test pro-subscription subscription-view subscription-cards`, `pnpm test:e2e votre-abonnement`. Abonnement ouvert sur le cinquième serveur, fermé sur le premier. La visio (059J-10) demande le serveur LiveKit local.
 
 | Id | Cas | Attendu | Test |
 |---|---|---|---|
@@ -2589,6 +2653,11 @@ Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/d
 | 059J-10 | compte suspendu : agenda, visio, annulation, clients, « Votre compte », suppression du compte | tout fonctionne | idem |
 | 059J-11 | abonnement illisible, puis rétabli ; hors ligne | erreur et « Réessayer » sur P12 ; agenda, « Votre lien » et Réglages s'affichent | idem, `pro-subscription.int.test.ts` |
 | 059J-12 | trois thèmes, fr et ar, 320 px, 200 %, adresse e-mail très longue, clavier, axe | rien de coupé ni superposé, point du bon côté | `votre-abonnement.spec.ts` |
+| 059J-13 | adresse de contact absente, ou très longue | seules les phrases qui la citent disparaissent ; adresse entière, en texte, de gauche à droite | `subscription-cards.test.tsx` |
+| 059J-14 | avec visio ; sans visio puis avec ; grâce après un mois payé, avec et sans visio ; consignes parties en grâce et suspendu | phrases et dates exactes ; captures avec `CAPTURES_DIR` | `votre-abonnement.spec.ts` |
+| 059J-15 | « Votre lien » sans plage : impayé, suspendu à la main, essai, grâce, sans visio, avec visio | un seul avertissement : arrêt d'abord, sinon « Vous n'avez pas encore indiqué vos créneaux » et son lien | idem |
+| 059J-16 | agenda vide en Jour, Semaine et Mois : essai, échéance proche, grâce, les deux suspensions, visio seule sans visio dans la formule, sans plage | invitation et bouton plein, sauf si aucun client ne peut réserver : phrase seule, bouton secondaire ; carte sans créneaux inchangée | idem |
+| 059J-17 | agenda vide sur téléphone, avec un bandeau | un seul espace sous le bandeau | idem |
 
 Non couvert : bandeau d'un agenda resté ouvert au passage de minuit (il change au prochain chargement) ; lecteur d'écran et appareil réel.
 

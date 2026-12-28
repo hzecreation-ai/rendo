@@ -32,3 +32,8 @@ export function formatAdminCount(count: number): string {
 export function formatAdminPrice(centimes: number): string {
   return `${formatAdminCount(Math.floor(centimes / 100))},${String(centimes % 100).padStart(2, "0")}\u00A0DH`;
 }
+
+/** Prix prêt pour un champ de saisie : « 1234,50 », toujours deux décimales comme `formatAdminPrice`. */
+export function formatAmountInput(centimes: number): string {
+  return `${Math.floor(centimes / 100)},${String(centimes % 100).padStart(2, "0")}`;
+}

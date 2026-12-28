@@ -66,6 +66,8 @@ export interface AgendaScreenProps {
   linkPath: string;
   /** Écran P3 « Vos créneaux ». */
   slotsPath: string;
+  /** Agenda vide : inviter à envoyer le lien. Faux quand il ne sert à aucun client (ticket 059-j). */
+  isLinkInvited: boolean;
   /** Bandeau d'abonnement, rendu par le serveur (ticket 059-j) ; le même dans les trois affichages. */
   subscriptionBanner?: ReactNode;
 }
@@ -94,6 +96,7 @@ export function AgendaScreen({
   viewsVisible,
   linkPath,
   slotsPath,
+  isLinkInvited,
   subscriptionBanner,
 }: AgendaScreenProps) {
   const t = useTranslations("proAgenda");
@@ -404,7 +407,14 @@ export function AgendaScreen({
 
   return (
     <div className="@container/agenda flex flex-col gap-4">
-      <div className={TOP_GRID_CLASSES} style={topGridAreas(viewsVisible, Boolean(subscriptionBanner))}>
+      <div
+        className={TOP_GRID_CLASSES}
+        style={topGridAreas({
+          viewsVisible,
+          hasBanner: Boolean(subscriptionBanner),
+          hasLink: !isCardWithLink,
+        })}
+      >
         <h1
           ref={titleRef}
           tabIndex={-1}
@@ -416,7 +426,7 @@ export function AgendaScreen({
         {isCardWithLink
           ? null
           : linkButton(
-              data.isAgendaEmpty ? "primary" : "secondary",
+              data.isAgendaEmpty && isLinkInvited ? "primary" : "secondary",
               "w-full [grid-area:link] @min-[48em]/frame:w-auto",
             )}
         {viewsVisible ? (
@@ -546,8 +556,8 @@ export function AgendaScreen({
           <span aria-hidden="true" className="h-15 rounded-card bg-border" />
         </div>
       ) : contentKind === "agendaEmpty" ? (
-        <EmptyCard title={t("empty")} text={t("linkHint")}>
-          {linkButton("primary", CARD_BUTTON_WIDTH)}
+        <EmptyCard title={t("empty")} text={isLinkInvited ? t("linkHint") : undefined}>
+          {linkButton(isLinkInvited ? "primary" : "secondary", CARD_BUTTON_WIDTH)}
         </EmptyCard>
       ) : contentKind === "noSlots" ? (
         <EmptyCard title={t("noSlots.title")} text={t("noSlots.text")}>
@@ -592,7 +602,7 @@ export function AgendaScreen({
 const CARD_BUTTON_WIDTH = "w-full @min-[48em]/frame:w-auto";
 
 /** Carte des agendas vides (4a, 4b) : icône, phrase, texte, puis les boutons. */
-function EmptyCard({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+function EmptyCard({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface px-6 py-8 shadow-card">
       <span
@@ -602,7 +612,7 @@ function EmptyCard({ title, text, children }: { title: string; text: string; chi
         <CalendarIcon className="size-7" />
       </span>
       <h3 className="text-subtitle font-semibold">{title}</h3>
-      <p className="text-text-muted">{text}</p>
+      {text ? <p className="text-text-muted">{text}</p> : null}
       {children}
     </div>
   );
@@ -626,7 +636,15 @@ const TOP_GRID_CLASSES =
   "@min-[48em]/frame:[grid-template-areas:var(--agenda-top-wide)]";
 
 /** Places de la grille du haut, une chaîne par ligne, pour les trois largeurs. */
-function topGridAreas(viewsVisible: boolean, hasBanner: boolean): CSSProperties {
+function topGridAreas({
+  viewsVisible,
+  hasBanner,
+  hasLink,
+}: {
+  viewsVisible: boolean;
+  hasBanner: boolean;
+  hasLink: boolean;
+}): CSSProperties {
   const areas = (...rows: (string | false)[]) =>
     rows
       .filter((row) => row !== false)
@@ -634,17 +652,19 @@ function topGridAreas(viewsVisible: boolean, hasBanner: boolean): CSSProperties 
       .join(" ");
   const views = viewsVisible && "views views views";
   const banner = hasBanner && "banner banner banner";
+  // Bouton du lien dans la carte de l'agenda vide : sous un bandeau, sa ligne vide doublerait l'espace.
+  const link = (hasLink || !hasBanner) && "link link link";
   return {
     "--agenda-top-small": areas(
       "title title title",
       banner,
-      "link link link",
+      link,
       views,
       "today today today",
       "prev . next",
       "period period period",
     ),
-    "--agenda-top-phone": areas("title title today", banner, "link link link", views, "prev period next"),
+    "--agenda-top-phone": areas("title title today", banner, link, views, "prev period next"),
     "--agenda-top-wide": areas(
       "title title title title title link",
       hasBanner && "banner banner banner banner banner banner",

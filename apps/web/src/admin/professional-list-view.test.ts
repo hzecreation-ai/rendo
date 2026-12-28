@@ -76,9 +76,43 @@ describe("ligne de la liste (CA2)", () => {
     });
   });
 
+  // `plan` reste `null` dans chaque ligne : la formule affichée vient de `shownPlan` seul. D'où vient `shownPlan`, sur de
+  // vraies lignes du registre : `professional-history.int.test.ts`.
+  it.each([
+    ["aucun paiement, essai", "TRIAL", null, null],
+    ["aucun paiement, grâce", "GRACE", null, null],
+    ["essai déjà suivi d'un paiement", "ACTIVE", "WITH_VIDEO", "Avec visio"],
+    ["sans visio", "ACTIVE", "WITHOUT_VIDEO", "Sans visio"],
+    ["seul paiement annulé", "TRIAL", null, null],
+    ["payé, en grâce", "GRACE", "WITHOUT_VIDEO", "Sans visio"],
+    ["payé, suspendu pour impayé", "SUSPENDED_UNPAID", "WITH_VIDEO", "Avec visio"],
+    ["payé, suspendu à la main", "SUSPENDED_MANUALLY", "WITHOUT_VIDEO", "Sans visio"],
+    ["suspendu à la main sans paiement", "SUSPENDED_MANUALLY", null, null],
+    ["payé, en suppression", "DELETING", "WITH_VIDEO", null],
+  ] as const)("formule (CA13), %s", (_case, state, shownPlan, planText) => {
+    expect(toProfessionalListItem({ ...row(state), shownPlan }).planText).toBe(planText);
+  });
+
+  it("formule (CA13), changement à venir : celle du jour seulement", () => {
+    const paid = row("ACTIVE");
+    const nextVideoChange = { startsOn: Date.UTC(2027, 1, 5), isVideoIncluded: false };
+    const status = { ...paid.status, hasValidPayment: true, nextVideoChange };
+    expect(toProfessionalListItem({ ...paid, status, shownPlan: "WITH_VIDEO" }).planText).toBe("Avec visio");
+  });
+
   it("seuls ces champs partent au navigateur (CA9)", () => {
     expect(Object.keys(toProfessionalListItem(row("ACTIVE"))).sort()).toEqual(
-      ["dueText", "email", "id", "name", "phoneE164", "state", "statusText", "suspensionText"].sort(),
+      [
+        "dueText",
+        "email",
+        "id",
+        "name",
+        "phoneE164",
+        "planText",
+        "state",
+        "statusText",
+        "suspensionText",
+      ].sort(),
     );
     expect(toProfessionalListItem({ ...row("ACTIVE"), phone: null }).phoneE164).toBeNull();
   });
