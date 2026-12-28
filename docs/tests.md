@@ -2399,6 +2399,31 @@ Commandes : `pnpm --filter @rdv/db test closed` ; `pnpm --filter @rdv/web test b
 
 Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-e.
 
+Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i) ; double envoi pendant la vérification du créneau (BUG-053, test désactivé).
+
+### 7.93 Lecture et écritures de l'administration (ticket 059-f) — besoins US-A1 à US-A8, US-A10 ; décision 59 ; ADR 010, parties 2 bis et 5
+Commande : `pnpm --filter @rdv/db test admin-scope` (base locale nécessaire).
+
+| Id | Cas | Attendu | Test (`admin-scope.int.test.ts`) |
+|---|---|---|---|
+| 059F-01 | liste, chaque état | ordre de US-A1 ; état identique à celui des réservations | « ordre de US-A1… » |
+| 059F-02 | payé « Sans visio » pendant l'essai | formule affichée « Avec visio », fermeture annoncée | même test |
+| 059F-03 | fiche | registre, motifs, échéance avant et après, e-mails non partis, sommes du mois et depuis le début | `findProfessional` |
+| 059F-04 | chaque action dans chaque état | effet attendu ou refus nommé ; un refus n'écrit rien | « écritures », « refus nommés » |
+| 059F-05 | même clé quatre fois à la fois, puis après d'autres actions | une ligne, une entrée au journal, même réponse | « double envoi… » |
+| 059F-06 | paiement et suspension simultanés | l'un part de l'état laissé par l'autre | « paiement et suspension simultanés » |
+| 059F-07 | annulation et paiement simultanés | jamais une autre ligne que la dernière | « annulation et paiement simultanés » |
+| 059F-08 | suppression du compte et paiement simultanés | noté avant la demande, ou refusé | « suppression du compte et paiement… » |
+| 059F-09 | motif ou note sans rien de visible | motif refusé ; note non gardée | « motif… », « note sans rien de visible » |
+| 059F-10 | journal | ordre, pages, motif de chaque action, compte effacé | `listActions` |
+| 059F-11 | clients et rendez-vous témoins | aucune valeur, aucune table de client dans les requêtes ; `refId` jamais lu | « aucune donnée de client » |
+| 059F-12 | accès ouvert, second facteur posé, code refusé, par les fonctions du 059-g | relus dans le journal, sans professionnel ni motif | « accès écrits par le 059-g » |
+
+**Règles pour les nouveaux tests** : une fonction ajoutée à `forAdmin` doit être appelée dans 059F-11, sinon le test échoue. Lire `shownPlan`, jamais `status.plan`, pour la formule affichée.
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-f.
+
+Non couvert : longueur des textes libres (059-m) ; durée de la liste (BUG-054).
 Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i).
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)

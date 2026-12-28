@@ -32,6 +32,42 @@ export class RecordNotFoundError extends Error {
   }
 }
 
+/**
+ * Pourquoi une action de l'administration est refusée (ticket 059-f, CA4) :
+ * - `NOT_FOUND` : compte inconnu ou effacé ; `DELETING` : compte en suppression ;
+ * - `NOT_OPEN` : abonnement pas ouvert ; `SUSPENDED_MANUALLY` : réactiver d'abord ;
+ * - `VIDEO_NOT_ACTIVATABLE` : pas actif, ou aucun jour sans visio jusqu'à l'échéance ;
+ * - `ALREADY_VOIDED`, `NOT_LAST_ENTRY` : ligne déjà annulée, ou qui n'est pas la dernière valable ;
+ * - `ALREADY_SUSPENDED`, `NOT_SUSPENDED` : suspension ou réactivation déjà faite ;
+ * - `INVALID_INPUT` : saisie refusée, voir `field`.
+ */
+export type AdminActionRefusal =
+  | "NOT_FOUND"
+  | "DELETING"
+  | "NOT_OPEN"
+  | "SUSPENDED_MANUALLY"
+  | "VIDEO_NOT_ACTIVATABLE"
+  | "ALREADY_VOIDED"
+  | "NOT_LAST_ENTRY"
+  | "ALREADY_SUSPENDED"
+  | "NOT_SUSPENDED"
+  | "INVALID_INPUT";
+
+/** Champ d'une saisie refusée. `submissionKey` : clé illisible, ou déjà utilisée pour une autre saisie. */
+export type AdminActionField =
+  "submissionKey" | "plan" | "months" | "amountCentimes" | "method" | "receivedOn" | "days" | "reason";
+
+/** Action de l'administration refusée : rien n'est écrit, ni ligne ni journal (ticket 059-f). */
+export class AdminActionRefusedError extends Error {
+  constructor(
+    readonly refusal: AdminActionRefusal,
+    readonly field: AdminActionField | null = null,
+  ) {
+    super(`Action de l'administration refusée : ${refusal}${field ? ` (${field})` : ""}.`);
+    this.name = "AdminActionRefusedError";
+  }
+}
+
 /** Code PostgreSQL d'une violation de contrainte d'exclusion. */
 const EXCLUSION_VIOLATION = "23P01";
 

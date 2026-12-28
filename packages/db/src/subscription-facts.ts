@@ -9,7 +9,7 @@ import {
   getSubscriptionStatus,
 } from "@rdv/domain";
 import type { DbClient } from "./client";
-import type { SubscriptionEntryKind, SubscriptionPlan } from "./generated/prisma/client";
+import type { Prisma, SubscriptionEntryKind, SubscriptionPlan } from "./generated/prisma/client";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -74,6 +74,40 @@ function toEntryFacts(row: EntryRow): SubscriptionEntryFacts {
   throw new Error("Ligne du registre d'abonnement incohérente.");
 }
 
+/** Colonnes lues pour les faits d'un professionnel (interne au paquet : liste et fiche de l'administration). */
+export const SUBSCRIPTION_FACTS_SELECT = {
+  createdAt: true,
+  deletionRequestedAt: true,
+  subscriptionEntries: {
+    orderBy: { number: "asc" },
+    select: {
+      id: true,
+      number: true,
+      kind: true,
+      recordedAt: true,
+      voidedAt: true,
+      plan: true,
+      months: true,
+      receivedOn: true,
+      days: true,
+    },
+  },
+  // Une seule ouverte au plus (index unique partiel de la base).
+  subscriptionSuspensions: { where: { liftedAt: null }, select: { id: true, suspendedAt: true } },
+} satisfies Prisma.ProfessionalSelect;
+
+/** Range une ligne lue avec `SUBSCRIPTION_FACTS_SELECT` (interne au paquet). */
+export function toStoredSubscriptionFacts(
+  row: Prisma.ProfessionalGetPayload<{ select: typeof SUBSCRIPTION_FACTS_SELECT }>,
+): StoredSubscriptionFacts {
+  return {
+    createdAt: row.createdAt,
+    deletionRequestedAt: row.deletionRequestedAt,
+    entries: row.subscriptionEntries.map(toEntryFacts),
+    openSuspension: row.subscriptionSuspensions[0] ?? null,
+  };
+}
+
 /** Faits d'abonnement de `professionalId`, ou `null` s'il n'existe pas (ou plus). */
 export async function loadSubscriptionFacts(
   db: SubscriptionFactsReader,
@@ -82,34 +116,9 @@ export async function loadSubscriptionFacts(
   if (!UUID_PATTERN.test(professionalId)) return null;
   const professional = await db.professional.findUnique({
     where: { id: professionalId },
-    select: {
-      createdAt: true,
-      deletionRequestedAt: true,
-      subscriptionEntries: {
-        orderBy: { number: "asc" },
-        select: {
-          id: true,
-          number: true,
-          kind: true,
-          recordedAt: true,
-          voidedAt: true,
-          plan: true,
-          months: true,
-          receivedOn: true,
-          days: true,
-        },
-      },
-      // Une seule ouverte au plus (index unique partiel de la base).
-      subscriptionSuspensions: { where: { liftedAt: null }, select: { id: true, suspendedAt: true } },
-    },
+    select: SUBSCRIPTION_FACTS_SELECT,
   });
-  if (!professional) return null;
-  return {
-    createdAt: professional.createdAt,
-    deletionRequestedAt: professional.deletionRequestedAt,
-    entries: professional.subscriptionEntries.map(toEntryFacts),
-    openSuspension: professional.subscriptionSuspensions[0] ?? null,
-  };
+  return professional ? toStoredSubscriptionFacts(professional) : null;
 }
 
 /**
