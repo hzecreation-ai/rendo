@@ -1,6 +1,6 @@
 # Ticket 059-p — Page « Conditions de l'abonnement »
 
-- **Statut** : revue + QA verte et recette PO acceptée (2026-12-28) ; en attente des captures validées par le porteur, puis de la PR
+- **Statut** : revue + QA verte, recette PO acceptée, captures validées ; CI à passer
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : textes écrits par le PO ; maquette validée ; 059-o (`areSubscriptionSettingsComplete`), 059-j (« Votre abonnement »).
@@ -148,3 +148,6 @@ Sous réserve de la vérification par la QA de l'image d'aperçu corrigée. Text
 - **Contre-épreuves** (quatre, annulées, toutes détectées) : image retirée de la variante française ; description changée dans la variante arabe ; césure retirée ; césure sans condition. Pour la dernière, contrôle ajouté à la taille normale.
 - **e2e**, site reconstruit : `conditions-abonnement` et `presentation`, 184 réussis, 36 sautés, aucun échec. `pnpm check` non rejoué (vert chez le développeur).
 - **Non vérifié** : vrai aperçu dans WhatsApp, CI, et les points déjà listés plus haut.
+
+## Validation du porteur
+2026-12-28 : captures validées (page en français et en arabe, liens, ligne de « Supprimer votre compte »).
