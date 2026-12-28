@@ -79,6 +79,8 @@ export async function loadSlotsScreen(professional: {
     toInPerson: t("video.toInPerson"),
     toInPersonLabel: t("video.toInPersonLabel", { day, hours }),
     videoRefused: t("error.videoClosed"),
+    videoRefusedRange: t("error.videoRange"),
+    videoRefusedLink: t("error.videoRangeLink", { day, hours }),
     days: WEEKDAY_KEYS.map((key) => tCommon(`day.${key}`)),
     rangeTo: t("range.to"),
     rangeStart: t("range.start", { day, n }),

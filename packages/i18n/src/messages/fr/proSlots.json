@@ -75,6 +75,8 @@
       "overlap": "Le {day}\u00A0: deux plages se chevauchent."
     },
     "videoClosed": "Votre formule est maintenant sans visio. Vos créneaux n'ont pas été enregistrés. Passez sur place, ou retirez, les plages en visio ajoutées ou modifiées, puis enregistrez.",
+    "videoRange": "Cette plage n'est pas enregistrée\u00A0: la visio est fermée.",
+    "videoRangeLink": "{day}, {hours}\u00A0: plage non enregistrée",
     "saveFailed": "Vos créneaux n'ont pas pu être enregistrés. Réessayez dans un instant."
   },
   "warning": {

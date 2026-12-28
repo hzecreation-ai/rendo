@@ -71,7 +71,7 @@ Aucune.
 ### Choix à confirmer en recette
 - Compte suspendu : ni « fin de la visio » ni « aucune plage sur place », dans P3 comme dans l'agenda ; « vos plages en visio sont fermées » reste dans P3.
 - « Les 7 derniers jours de visio » : dernier jour compris (fin le 4 : du 29 au 4).
-- Refus de CA3 : les plages en cause ont une bordure et une icône, sans texte propre ni lien depuis l'encadré : aucun texte n'est prévu.
+- Refus de CA3 : texte sous chaque plage et liens dans l'encadré, ajoutés après la recette PO (ci-dessous).
 
 ### Écart avec la maquette
 - Très grande police sur téléphone : la corbeille d'une plage fermée passe sous « Passer sur place », sinon l'heure se coupait au milieu d'un nombre.
@@ -129,3 +129,36 @@ Dix-sept mutations, toutes rouges, toutes annulées.
 ### Non vérifié
 - Appareil réel, lecteur d'écran, suite e2e complète ; arabe non relu par une personne de langue maternelle.
 - `agenda-semaine` et `agenda-mois` non rejoués ; le bandeau y est vérifié par `creneaux-sans-visio`.
+
+## Recette PO (2026-12-28) : à corriger, un point
+Faite sur dossier : captures fr et ar, téléphone et ordinateur, 320 px et 200 %, et code. Les 12 textes de l'avis « deux formules », partie 4, sont identiques en fr et en ar.
+
+**À corriger : plage en visio refusée (CA3)**
+1. Sous les heures de chaque plage refusée, un texte d'erreur, avec l'icône et la forme de l'erreur de chevauchement. Il est relié au bouton « Passer sur place » pour le lecteur d'écran.
+2. Dans l'encadré, sous `proSlots.error.videoClosed` (inchangé), un lien par plage refusée. Il place le focus sur son bouton « Passer sur place ».
+
+| Clé | Français | Arabe |
+|---|---|---|
+| `proSlots.error.videoRange` (sous la plage) | Cette plage n'est pas enregistrée : la visio est fermée. | هذه الفترة غير محفوظة: الفيديو مغلق. |
+| `proSlots.error.videoRangeLink` (encadré) | {day}, {hours} : plage non enregistrée | {day}، {hours}: فترة غير محفوظة |
+
+`{day}` s'écrit avec une majuscule en français (« Samedi, 9 h – 13 h : … »). Les heures restent de gauche à droite en arabe. Le texte et le lien disparaissent quand la plage passe sur place ou est retirée. Refaire la capture 05.
+
+**Accepté**
+- **Compte suspendu** : ni « fin de la visio » ni « aucune plage sur place », dans P3 comme dans l'agenda. « Vos plages en visio sont fermées » reste dans P3, seulement si la dernière formule est sans visio.
+- **7 derniers jours de visio**, dernier jour compris (fin le 4 : du 29 au 4).
+- **Abonnement illisible à l'enregistrement** : rien n'est enregistré, message de secours, saisie gardée.
+- **Deux encadrés l'un sous l'autre** : conforme à la maquette validée.
+- **Très grande police, corbeille sous « Passer sur place »** : accepté. Écart à noter dans la maquette.
+
+**Hors ticket** : les heures coupées dans les propositions à 320 px et 200 % font l'objet du BUG-059 (CA7 : P3 reste identique avec la visio).
+
+### Avis PO sur les remarques de la QA (2026-12-28) : acceptées
+1. **Sans JavaScript, proposition cochée sur une page ouverte avant le changement de formule** : accepté comme limite connue. Il faut trois conditions rares à la fois. Le professionnel a bien demandé ces heures, elles restent des plages permises par sa formule, et les plages en visio déjà enregistrées ne sont pas touchées. Le risque restant est qu'un client réserve sur place à une heure pensée pour la visio. Le professionnel peut retirer ou changer ces plages dans « Vos créneaux ».
+2. **Proposition décochée puis recochée** : accepté, c'est la règle. Décocher retire les plages, cocher en ajoute sur place. Ce sont deux gestes du professionnel, visibles avant « Enregistrer », et rien n'est changé en base tant qu'il n'enregistre pas. Aucun message à ajouter.
+
+## Correction après la recette PO (2026-12-28)
+- Plage refusée : texte sous les heures (sous la ligne entière sur ordinateur), avec l'icône ; il décrit le bouton « Passer sur place » à la place de l'encadré.
+- Encadré : un lien par plage refusée, dans l'ordre de la semaine, vers son bouton.
+- Écart de la corbeille noté dans la maquette `p3-sans-visio.md` ; défaut mineur 3 de la QA corrigé (commentaires de `weekly-schedule.ts`).
+- BUG-059 créé, non corrigé ici.

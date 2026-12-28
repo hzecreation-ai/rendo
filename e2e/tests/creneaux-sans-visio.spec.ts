@@ -59,6 +59,11 @@ const TEXT = {
     toInPersonMonday: /^Passer sur place la plage du lundi, 9\sh\s–\u2060\s12\sh$/,
     refused:
       "Votre formule est maintenant sans visio. Vos créneaux n'ont pas été enregistrés. Passez sur place, ou retirez, les plages en visio ajoutées ou modifiées, puis enregistrez.",
+    refusedRange: "Cette plage n'est pas enregistrée\u00A0: la visio est fermée.",
+    refusedLinks: [
+      /^Mardi, 9\sh\s–\s11\sh\s: plage non enregistrée$/,
+      /^Samedi, 9\sh\s–\s13\sh\s: plage non enregistrée$/,
+    ],
     hint: "Jours et heures",
     fullHint: "Jours, heures, visio ou sur place",
     bannerEnds: (d: string) => `Vos clients peuvent réserver en visio jusqu'au ${d}.`,
@@ -77,6 +82,11 @@ const TEXT = {
     toInPersonMonday: /^تحويل إلى حضوري، فترة الاثنين، \u206609:00\s–\u2060\s12:00\u2069$/,
     refused:
       "صيغتكم الآن بدون فيديو. لم تُحفظ أوقاتكم. حوّلوا فترات الفيديو التي أضفتموها أو غيّرتموها إلى حضورية، أو احذفوها، ثم احفظوا.",
+    refusedRange: "هذه الفترة غير محفوظة: الفيديو مغلق.",
+    refusedLinks: [
+      /^الثلاثاء، \u206609:00\s–\s11:00\u2069: فترة غير محفوظة$/,
+      /^السبت، \u206609:00\s–\s13:00\u2069: فترة غير محفوظة$/,
+    ],
     hint: "الأيام والساعات",
     fullHint: "الأيام والساعات، فيديو أو حضوريًا",
     bannerEnds: (d: string) => `يمكن لزبائنكم الحجز عبر الفيديو إلى غاية ${d}.`,
@@ -360,7 +370,7 @@ for (const [locale, project] of [
       payWithoutVideo(slug);
       await button(page, locale, "save").click();
       const summary = page.locator("main [role=alert]");
-      await expect(summary).toHaveText(text.refused);
+      await expect(summary.locator("p")).toHaveText(text.refused);
       await expect(summary).toBeFocused();
       expect(savedWeek(slug)).toEqual(before);
 
@@ -368,19 +378,35 @@ for (const [locale, project] of [
       await expect(modeChoices(page)).toHaveCount(0);
       await expect(mainText(page, text.closed)).toBeVisible();
       await expect(closedRows(page)).toHaveCount(3);
-      const inCause = page.locator('main [data-closed-range] button[aria-describedby="slots-error-summary"]');
+      const inCause = page.locator("main [data-closed-range] button[aria-describedby]");
+      const links = summary.getByRole("link");
       await expect(inCause).toHaveCount(2);
+      await expect(mainText(page, text.refusedRange)).toHaveCount(2);
+      await expect(links).toHaveText([...text.refusedLinks]);
+      // Chaque lien, au clavier, mène au bouton de sa plage, qui dit pourquoi elle est refusée.
+      for (const index of [0, 1]) {
+        await links.nth(index).focus();
+        await page.keyboard.press("Enter");
+        await expect(inCause.nth(index)).toBeFocused();
+        await expect(inCause.nth(index)).toHaveAccessibleDescription(text.refusedRange);
+      }
+      expect(await misplacedPunctuation(page)).toEqual([]);
       expect(await blockingAxeViolations(page)).toEqual([]);
       expect(await layoutProblems(page)).toEqual([]);
 
       // Renvoyée telle quelle : refusée encore. Mardi passé sur place, samedi retiré : enregistré.
       await button(page, locale, "save").click();
-      await expect(summary).toHaveText(text.refused);
+      await expect(summary.locator("p")).toHaveText(text.refused);
       expect(savedWeek(slug)).toEqual(before);
       await inCause.first().click();
       await expect(inCause).toHaveCount(1);
+      await expect(links).toHaveText([text.refusedLinks[1]]);
+      await expect(mainText(page, text.refusedRange)).toHaveCount(1);
       await closedRows(page).last().getByRole("button").last().click();
       await expect(inCause).toHaveCount(0);
+      await expect(links).toHaveCount(0);
+      await expect(mainText(page, text.refusedRange)).toHaveCount(0);
+      await expect(summary.locator("p")).toHaveText(text.refused);
       await save(page, locale);
       expect(savedWeek(slug)).toEqual([
         "1 09:00-12:00 VIDEO",
@@ -405,7 +431,7 @@ test(
       .locator('input[type="hidden"][name^="mode."][value="IN_PERSON"]')
       .evaluate((input) => ((input as HTMLInputElement).value = "VIDEO"));
     await button(page, "fr", "save").click();
-    await expect(page.locator("main [role=alert]")).toHaveText(TEXT.fr.refused);
+    await expect(page.locator("main [role=alert]")).toContainText(TEXT.fr.refused);
     expect(savedWeek(slug)).toEqual(before);
 
     const storageState = await page.context().storageState();
@@ -844,3 +870,32 @@ test(
     await expect(page.getByLabel("Début, mercredi, plage 1", { exact: true })).toBeFocused();
   },
 );
+
+for (const [locale, project] of [
+  ["fr", "webkit-phone"],
+  ["ar", "chromium-phone"],
+] as const) {
+  test(
+    `${locale} : plages refusées aux heures longues, 320 px et police à 200 % : rien n'est coupé (recette PO, CA3)`,
+    allOn(project),
+    async ({ page, baseURL }) => {
+      const { slug } = await signInReadyProfessional(page, { baseURL, locale, name: NAME });
+      setWeek(slug, [{ weekday: 3, start: "14:15", end: "23:30", mode: "VIDEO" }]);
+      await openSlots(page);
+      await page.locator('select[name^="end."]').selectOption("23:45");
+      payWithoutVideo(slug);
+      await button(page, locale, "save").click();
+      const link = page.locator("main [role=alert]").getByRole("link");
+      await expect(link).toBeVisible();
+      await page.setViewportSize({ width: 320, height: 640 });
+      expect(await layoutProblems(page)).toEqual([]);
+      await enlargeText(page);
+      await expect(mainText(page, TEXT[locale].refusedRange)).toBeVisible();
+      expect(await layoutProblems(page)).toEqual([]);
+      expect(await misplacedPunctuation(page)).toEqual([]);
+      expect(await blockingAxeViolations(page)).toEqual([]);
+      await link.click();
+      await expect(closedRows(page).getByRole("button").first()).toBeFocused();
+    },
+  );
+}

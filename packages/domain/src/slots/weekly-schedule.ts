@@ -177,8 +177,8 @@ function overlaps(a: { startMin: number; endMin: number }, b: { startMin: number
  * Contrôles de l'enregistrement (ticket 010, CA4 ; décision PO du 2026-12-15), faits à l'identique par le
  * navigateur et par le serveur. Pour chaque plage, dans cet ordre : heure vide → `timeRequired` ; heure hors
  * quart d'heure → `quarterHour` (impossible depuis les listes : seulement un navigateur contourné) ; fin pas après le
- * début (égalité comprise ; 00:00 – 24:00 est la journée entière) → `endBeforeStart` ; puis chevauchement avec une plage du même jour placée
- * avant elle à l'écran → `overlap`. Aucune plage → `isEmpty`.
+ * début (égalité comprise ; 00:00 – 24:00 est la journée entière) → `endBeforeStart` ; puis chevauchement avec une
+ * plage du même jour placée avant elle à l'écran → `overlap`. Aucune plage → `isEmpty`.
  *
  * `isVideoClosed` (ticket 059-r) : les heures d'une plage en visio ne se changent plus à l'écran. Un chevauchement est
  * donc toujours signalé sur la plage sur place, même placée avant.
@@ -283,8 +283,8 @@ export function sortDraftRanges(ranges: readonly DraftRange[]): DraftRange[] {
 }
 
 /**
- * Coche une proposition : ajoute ses plages, en visio (CA3) ou dans le mode donné (sur place sans visio, 059-r), sauf celles qui chevaucheraient une plage déjà là
- * (seules les plages aux heures valides comptent) ; `isPartlySkipped` demande le message `preset.kept`.
+ * Coche une proposition : ajoute ses plages, en visio (CA3) ou dans le mode donné (sur place sans visio, 059-r), sauf
+ * celles qui chevaucheraient une plage déjà là (seules les plages aux heures valides comptent) ; `isPartlySkipped` demande le message `preset.kept`.
  */
 export function applyPreset(
   ranges: readonly DraftRange[],

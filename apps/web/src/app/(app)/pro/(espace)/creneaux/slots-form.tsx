@@ -11,6 +11,7 @@ import {
   type SlotPresetId,
   WEEKDAYS_FROM_MONDAY,
   applyPreset,
+  capitalizeFirst,
   checkWeeklySchedule,
   formatTimeRange,
   isRangeShorterThan,
@@ -86,6 +87,9 @@ export interface SlotsLabels {
   toInPersonLabel: string;
   /** Plages en visio refusées à l'enregistrement. */
   videoRefused: string;
+  /** Sous chaque plage refusée, puis son lien dans l'encadré. */
+  videoRefusedRange: string;
+  videoRefusedLink: string;
   /** Noms des jours, rangés comme `WeeklyAvailability.weekday` (0 = dimanche). */
   days: string[];
   rangeTo: string;
@@ -116,13 +120,15 @@ export interface SlotsLabels {
   saveFailed: string;
 }
 
+/** Très grande police : des heures ne se coupent qu'après le tiret, jamais au milieu d'une heure. */
+function breakableRange(text: string): string {
+  return text.replace(/\u2060\s/, " ");
+}
+
 /** Repère d'une plage ajoutée dans le navigateur. */
 function newRangeKey(): string {
   return `n-${Math.random().toString(36).slice(2, 10)}`;
 }
-
-/** Encadré des erreurs : il décrit aussi les plages refusées. */
-const SUMMARY_ID = "slots-error-summary";
 
 const ids = {
   /** Premier élément à atteindre d'une plage : son heure de début, ou « Passer sur place » si elle est fermée. */
@@ -220,6 +226,9 @@ export function SlotsForm({
   const hasSummary = check.isEmpty || issues.length > 0;
   // Le message reste jusqu'au prochain envoi : rien n'est encore enregistré.
   const isVideoRefused = state.refusedKeys.length > 0 && !clientCheck;
+  const refusedRanges = draft.ranges.filter(
+    (range) => range.mode === "VIDEO" && state.refusedKeys.includes(range.key),
+  );
   const hasClosedRow = video.isClosed && draft.ranges.some((range) => range.mode === "VIDEO");
 
   const announce = (text: string) => setStatus((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
@@ -432,7 +441,21 @@ export function SlotsForm({
           {hasSummary || isVideoRefused ? (
             <ErrorSummary ref={summaryRef}>
               {isVideoRefused ? (
-                <p>{labels.videoRefused}</p>
+                <>
+                  <p>{labels.videoRefused}</p>
+                  {refusedRanges.length > 0 ? (
+                    <ul className="flex flex-col">
+                      {refusedRanges.map((range) => (
+                        <SummaryLink key={range.key} targetId={ids.start(range.key)}>
+                          {fillTemplate(labels.videoRefusedLink, {
+                            day: capitalizeFirst(dayName(range.weekday)),
+                            hours: breakableRange(rangeText(range)),
+                          })}
+                        </SummaryLink>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
               ) : check.isEmpty ? (
                 <p>{labels.noRange}</p>
               ) : (
@@ -440,18 +463,9 @@ export function SlotsForm({
                   <p className="font-semibold">{labels.summaryTitle}</p>
                   <ul className="flex flex-col">
                     {issues.map((issue) => (
-                      <li key={issue.key}>
-                        <a
-                          href={`#${ids.start(issue.key)}`}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            document.getElementById(ids.start(issue.key))?.focus();
-                          }}
-                          className="inline-flex min-h-10 items-center font-semibold text-primary-text underline underline-offset-[3px]"
-                        >
-                          {fillTemplate(labels.summaryErrors[issue.code], { day: dayName(issue.weekday) })}
-                        </a>
-                      </li>
+                      <SummaryLink key={issue.key} targetId={ids.start(issue.key)}>
+                        {fillTemplate(labels.summaryErrors[issue.code], { day: dayName(issue.weekday) })}
+                      </SummaryLink>
                     ))}
                   </ul>
                 </>
@@ -594,7 +608,7 @@ export function SlotsForm({
                               tooShortText={fillTemplate(labels.tooShort, { n: draft.durationMin })}
                               modeRevision={modeRevision}
                               isVideoClosed={video.isClosed}
-                              isRefused={state.refusedKeys.includes(range.key)}
+                              isRefused={refusedRanges.includes(range)}
                               locale={locale}
                               onMoveInPerson={() => moveInPerson(range.key)}
                               onTimeChange={(change) => updateRange(range.key, change)}
@@ -651,12 +665,29 @@ export function SlotsForm({
   );
 }
 
+/** Lien de l'encadré des erreurs : il place le focus sur l'élément à corriger. */
+function SummaryLink({ targetId, children }: { targetId: string; children: ReactNode }) {
+  return (
+    <li>
+      <a
+        href={`#${targetId}`}
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById(targetId)?.focus();
+        }}
+        className="inline-flex min-h-10 items-center font-semibold text-primary-text underline underline-offset-[3px]"
+      >
+        {children}
+      </a>
+    </li>
+  );
+}
+
 /** Encadré des erreurs (maquette, états 3b et 3c) : lu tout de suite, reçoit le focus. */
 function ErrorSummary({ children, ref }: { children: ReactNode; ref: Ref<HTMLDivElement> }) {
   return (
     <div
       ref={ref}
-      id={SUMMARY_ID}
       role="alert"
       tabIndex={-1}
       className="flex scroll-mt-4 items-start gap-[min(0.625rem,10px)] rounded-lg border-s-4 border-danger bg-danger-bg px-[min(0.875rem,14px)] py-3 text-message text-text"
@@ -747,15 +778,18 @@ function RangeRow({
       <input type="hidden" name={SLOTS_FIELDS.origin(key)} value={range.presetId ?? ""} />
     </>
   );
-  const issueLine = issue ? (
-    <p
-      id={ids.error(key)}
-      className="col-span-2 flex basis-full items-start gap-1.5 text-message font-semibold text-danger wrap-anywhere"
-    >
-      <AlertIcon className="mt-[0.15em]" />
-      <span>{issueText}</span>
-    </p>
-  ) : null;
+  // Un seul texte à la fois : l'erreur de la saisie, sinon le refus de la plage en visio.
+  const errorText = issue ? issueText : isRefused ? labels.videoRefusedRange : null;
+  const errorLine = (className = "") =>
+    errorText ? (
+      <p
+        id={ids.error(key)}
+        className={`col-span-2 flex basis-full items-start gap-1.5 text-message font-semibold text-danger wrap-anywhere ${className}`}
+      >
+        <AlertIcon className="mt-[0.15em]" />
+        <span>{errorText}</span>
+      </p>
+    ) : null;
 
   if (isVideoClosed && range.mode === "VIDEO") {
     // Plage fermée (ticket 059-r ; maquette « sans visio ») : heures en texte. Au téléphone, la corbeille est à côté des
@@ -777,13 +811,12 @@ function RangeRow({
         <input type="hidden" name={SLOTS_FIELDS.mode(key)} value={range.mode} />
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 min-[56em]:flex min-[56em]:flex-wrap min-[56em]:gap-x-3">
           <p className="col-start-1 row-start-1 @max-[13em]/range:col-span-2 flex min-h-12 min-w-0 items-center gap-1.5 font-semibold text-text-muted tabular-nums wrap-anywhere min-[56em]:min-w-[10.5em] min-[56em]:ps-2.5">
-            {isRefused ? <AlertIcon className="text-danger" /> : null}
-            {/* Très grande police : la ligne ne se coupe qu'après le tiret, jamais au milieu d'une heure. */}
             <bdi dir="ltr" className="min-w-0">
-              {rangeText.replace(/\u2060\s/, " ")}
+              {breakableRange(rangeText)}
             </bdi>
           </p>
-          <span className="col-span-2 row-start-2 inline-flex max-w-full items-center gap-1 justify-self-start rounded-tag bg-cancelled-bg px-2.5 py-0.5 text-small font-semibold text-cancelled @max-[13em]/range:rounded-control">
+          {errorLine("min-[56em]:order-last")}
+          <span className="col-span-2 inline-flex max-w-full items-center gap-1 justify-self-start rounded-tag bg-cancelled-bg px-2.5 py-0.5 text-small font-semibold text-cancelled @max-[13em]/range:rounded-control">
             <VideoIcon className="size-[1.1em] stroke-2 @max-[13em]/range:hidden" />
             {labels.closedTag}
           </span>
@@ -792,19 +825,15 @@ function RangeRow({
             variant="secondary"
             onClick={onMoveInPerson}
             aria-label={fillTemplate(labels.toInPersonLabel, { day: dayName, hours: rangeText })}
-            aria-describedby={
-              [isRefused ? SUMMARY_ID : null, issue ? ids.error(key) : null].filter(Boolean).join(" ") ||
-              undefined
-            }
-            className="col-span-2 row-start-3 min-h-12! px-4! text-message"
+            aria-describedby={errorText ? ids.error(key) : undefined}
+            className="col-span-2 min-h-12! px-4! text-message"
           >
             <PinIcon className="@max-[13em]/range:hidden" />
             {labels.toInPerson}
           </Button>
           {trash(
-            "col-start-2 row-start-1 grid min-[56em]:ms-auto @max-[13em]/range:row-start-4 @max-[13em]/range:justify-self-end",
+            "col-start-2 row-start-1 grid min-[56em]:ms-auto @max-[13em]/range:[grid-area:auto/1/auto/3] @max-[13em]/range:justify-self-end",
           )}
-          {issueLine}
         </div>
       </li>
     );
@@ -884,7 +913,7 @@ function RangeRow({
         </fieldset>
       )}
       {trash(`hidden min-[56em]:grid ${isVideoClosed ? "min-[56em]:ms-auto" : ""}`)}
-      {issueLine}
+      {errorLine()}
       {isTooShort ? (
         <div id={ids.tooShort(key)} className="col-span-2 basis-full">
           <Message variant="info">{tooShortText}</Message>
