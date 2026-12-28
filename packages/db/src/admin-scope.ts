@@ -15,6 +15,7 @@ import {
   canActivateVideo,
   checkReceivedOn,
   findVoidableEntry,
+  getPlanSummary,
   getSubscriptionStatus,
   getUsageMonth,
   isExtensionDaysValid,
@@ -211,14 +212,14 @@ type IdentityRow = Prisma.ProfessionalGetPayload<{ select: typeof IDENTITY_SELEC
 function toProfessionalRow(row: IdentityRow, status: SubscriptionStatus): AdminProfessionalRow {
   const { phoneNumber } = row.user; // Toujours prouvé (contrainte de la base).
   const e164 = phoneNumber ?? row.declaredPhoneE164;
-  const isPlanShown = status.hasValidPayment && status.dueOn !== null;
+  const summary = getPlanSummary(status);
   return {
     id: row.id,
     displayName: row.displayName,
     email: row.user.email,
     phone: e164 === null ? null : { e164, isProven: phoneNumber !== null },
     status,
-    shownPlan: isPlanShown ? (status.isVideoIncluded ? "WITH_VIDEO" : "WITHOUT_VIDEO") : null,
+    shownPlan: summary?.kind === "PLAN" ? summary.plan : null,
   };
 }
 
