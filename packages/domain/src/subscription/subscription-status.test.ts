@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type SubscriptionEntry,
   type SubscriptionState,
+  getPlanSummary,
   getSubscriptionStatus,
   isBookingOpen,
   isVideoBookingOpen,
@@ -376,5 +377,50 @@ describe("réservations en visio (059-q, CA4)", () => {
     expect(isVideoBookingOpen(statusOn(facts({ startsOn: null }), "2027-01-10"))).toBe(true);
     const suspended = facts({ startsOn: null, isManuallySuspended: true });
     expect(isVideoBookingOpen(statusOn(suspended, "2027-01-10"))).toBe(false);
+  });
+});
+
+describe("formule à montrer (059-l, CA10)", () => {
+  const summaryOn = (input: ReturnType<typeof facts>, today: string) =>
+    getPlanSummary(statusOn(input, today));
+  const without = paymentWithoutVideo(1, 1, "2027-01-20");
+
+  it("sans paiement valable : visio comprise pendant l'essai, puis rien ; rien avant l'ouverture", () => {
+    expect(summaryOn(facts(), "2027-02-04")).toEqual({ kind: "TRIAL" });
+    expect(summaryOn(facts({ entries: [voided(without, "2027-01-21")] }), "2027-01-22")).toEqual({
+      kind: "TRIAL",
+    });
+    expect(summaryOn(facts(), "2027-02-05")).toBeNull();
+    expect(summaryOn(facts(), "2027-02-12")).toBeNull();
+    expect(summaryOn(facts({ isManuallySuspended: true }), "2027-01-10")).toBeNull();
+    expect(summaryOn(facts({ startsOn: null, entries: [without] }), "2027-01-22")).toBeNull();
+  });
+
+  it("payé sans visio pendant l'essai : avec visio jusqu'au dernier jour de l'essai, puis sans visio", () => {
+    const input = facts({ entries: [without] });
+    const next = { plan: "WITHOUT_VIDEO", planEndsOn: day("2027-02-04") };
+    for (const today of ["2027-01-20", "2027-02-04"]) {
+      expect(summaryOn(input, today), today).toEqual({ kind: "PLAN", plan: "WITH_VIDEO", next });
+    }
+    // De la bascule à la grâce, puis suspendu : la formule payée, sans suite connue.
+    for (const today of ["2027-02-05", "2027-03-04", "2027-03-05", "2027-03-12"]) {
+      expect(summaryOn(input, today), today).toEqual({ kind: "PLAN", plan: "WITHOUT_VIDEO", next: null });
+    }
+  });
+
+  it("payé avec visio pendant l'essai, ou visio activée : aucun changement à annoncer", () => {
+    const expected = { kind: "PLAN", plan: "WITH_VIDEO", next: null };
+    expect(summaryOn(facts({ entries: [payment(1, 1, "2027-01-20")] }), "2027-01-20")).toEqual(expected);
+    const activated = facts({ entries: [without, videoActivated(2, "2027-02-10")] });
+    expect(summaryOn(activated, "2027-02-10")).toEqual(expected);
+  });
+
+  it("sans visio, puis avec visio déjà payé : le dernier jour sans visio", () => {
+    const input = facts({ entries: [without, payment(2, 1, "2027-02-20")] });
+    expect(summaryOn(input, "2027-02-20")).toEqual({
+      kind: "PLAN",
+      plan: "WITHOUT_VIDEO",
+      next: { plan: "WITH_VIDEO", planEndsOn: day("2027-03-04") },
+    });
   });
 });

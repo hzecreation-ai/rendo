@@ -1,4 +1,4 @@
-import type { CalendarDay } from "@rdv/domain";
+import { type CalendarDay, SUBSCRIPTION_TIME_ZONE, formatTimeOfDay, getCalendarDay } from "@rdv/domain";
 import { formatFullDate } from "@rdv/i18n";
 
 /** « 4 février 2027 », « 1er mars 2027 ». Un jour du calendrier n'a pas de fuseau : lu en UTC (ADR 008, point 4). */
@@ -10,11 +10,25 @@ export function formatAdminDate(day: CalendarDay): string {
   );
 }
 
+/** Jour d'un instant, au Maroc : « 4 février 2027 ». */
+export function formatAdminDay(instant: Date): string {
+  return formatAdminDate(getCalendarDay(instant, SUBSCRIPTION_TIME_ZONE));
+}
+
+/** Jour et heure d'un instant, au Maroc : « 16 février 2027, 10 h 12 ». */
+export function formatAdminMoment(instant: Date): string {
+  return `${formatAdminDay(instant)}, ${formatTimeOfDay(instant, SUBSCRIPTION_TIME_ZONE, "fr")}`;
+}
+
+/** Nombre entier, milliers séparés par une fine insécable : « 2 760 ». */
+export function formatAdminCount(count: number): string {
+  return String(count).replace(/\B(?=(\d{3})+$)/g, "\u202F");
+}
+
 /**
  * Prix en DH, **toujours avec deux décimales** (CA12) : un prix saisi en dirhams au lieu de centimes se voit alors cent
  * fois trop petit. Milliers séparés par une fine insécable.
  */
 export function formatAdminPrice(centimes: number): string {
-  const dirhams = String(Math.floor(centimes / 100)).replace(/\B(?=(\d{3})+$)/g, "\u202F");
-  return `${dirhams},${String(centimes % 100).padStart(2, "0")}\u00A0DH`;
+  return `${formatAdminCount(Math.floor(centimes / 100))},${String(centimes % 100).padStart(2, "0")}\u00A0DH`;
 }

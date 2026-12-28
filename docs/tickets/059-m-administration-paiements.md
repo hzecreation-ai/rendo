@@ -69,3 +69,4 @@ Aucune. Factures hors de l'appli : décision 58.2.
   - CA9 : au début de ce ticket, comparer sous le verrou ce que l'écran montrait (avant **et** après), une fois le double envoi reconnu ;
   - textes libres : 500 caractères au plus pour la note et les motifs, contrôlés par le serveur ; texte d'erreur à écrire par le PO ;
   - CA5 : le second envoi d'une annulation est refusé par `ALREADY_VOIDED` : montrer la fiche à jour, pas une erreur.
+- 2026-12-28, PO (recette du 059-l) : à l'annulation d'une activation, `admin.cancelEntry.videoCloses` seulement si la visio ferme vraiment aussitôt ; pas si l'essai ou une période avec visio la garde ouverte.

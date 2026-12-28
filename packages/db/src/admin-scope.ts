@@ -15,6 +15,7 @@ import {
   canActivateVideo,
   checkReceivedOn,
   findVoidableEntry,
+  getPlanSummary,
   getSubscriptionStatus,
   getUsageMonth,
   isExtensionDaysValid,
@@ -54,8 +55,6 @@ const MINUTE_MS = 60_000;
 
 /** Nombre d'actions par page du journal. */
 const JOURNAL_PAGE_SIZE = 50;
-/** Au-delà, un numéro de page tapé à la main ferait déborder le décalage de la requête. */
-const JOURNAL_MAX_PAGE = 1_000_000;
 
 /** Ce qu'il faut pour calculer un état : réglages du site et instant présent. */
 type StatusContext = { opening: SubscriptionOpening; now: Date };
@@ -169,7 +168,10 @@ export type AdminJournalAction = Omit<AdminActionEffect, "occurredAt"> & {
   reason: string | null;
 };
 
-export type AdminJournalPage = { actions: AdminJournalAction[]; page: number; hasOlder: boolean };
+/** Page voisine d'une action déjà affichée : la dernière de la page pour `olderThan`, la première pour `newerThan`. */
+export type AdminJournalCursor = { olderThan: string } | { newerThan: string };
+
+export type AdminJournalPage = { actions: AdminJournalAction[]; hasNewer: boolean; hasOlder: boolean };
 
 export type NewPayment = {
   /** UUID tiré au rendu du formulaire : un double envoi ne note qu'une ligne. */
@@ -210,14 +212,14 @@ type IdentityRow = Prisma.ProfessionalGetPayload<{ select: typeof IDENTITY_SELEC
 function toProfessionalRow(row: IdentityRow, status: SubscriptionStatus): AdminProfessionalRow {
   const { phoneNumber } = row.user; // Toujours prouvé (contrainte de la base).
   const e164 = phoneNumber ?? row.declaredPhoneE164;
-  const isPlanShown = status.hasValidPayment && status.dueOn !== null;
+  const summary = getPlanSummary(status);
   return {
     id: row.id,
     displayName: row.displayName,
     email: row.user.email,
     phone: e164 === null ? null : { e164, isProven: phoneNumber !== null },
     status,
-    shownPlan: isPlanShown ? (status.isVideoIncluded ? "WITH_VIDEO" : "WITHOUT_VIDEO") : null,
+    shownPlan: summary?.kind === "PLAN" ? summary.plan : null,
   };
 }
 
@@ -297,6 +299,49 @@ async function findUnsentNotices(
     ...notice,
     outcome: status === "FAILED" ? "FAILED" : "OUTCOME_UNKNOWN",
   }));
+}
+
+const JOURNAL_SELECT = {
+  ...EFFECT_SELECT,
+  id: true,
+  kind: true,
+  targetId: true,
+  professional: { select: { id: true, displayName: true } },
+} satisfies Prisma.AdminActionSelect;
+
+/**
+ * Lignes d'une page du journal. On part d'une action et non d'un numéro de page : une action ajoutée entre deux pages
+ * ne décale rien. Repère inconnu ou illisible, ou plus rien de ce côté : la première page.
+ */
+async function readJournalRows(db: DbClient, cursor: AdminJournalCursor | null) {
+  const query = {
+    orderBy: [{ occurredAt: "desc" as const }, { id: "desc" as const }],
+    select: JOURNAL_SELECT,
+  };
+  const oneMore = JOURNAL_PAGE_SIZE + 1; // Dit s'il existe une page de plus de ce côté.
+  if (cursor && "olderThan" in cursor && UUID_PATTERN.test(cursor.olderThan)) {
+    const rows = await db.adminAction.findMany({
+      ...query,
+      cursor: { id: cursor.olderThan },
+      skip: 1,
+      take: oneMore,
+    });
+    if (rows.length > 0) {
+      return { rows: rows.slice(0, JOURNAL_PAGE_SIZE), hasNewer: true, hasOlder: rows.length === oneMore };
+    }
+  }
+  if (cursor && "newerThan" in cursor && UUID_PATTERN.test(cursor.newerThan)) {
+    const rows = await db.adminAction.findMany({
+      ...query,
+      cursor: { id: cursor.newerThan },
+      skip: 1,
+      take: -oneMore,
+    });
+    // Moins d'une page plus récente : la première page les montre toutes, et reste pleine.
+    if (rows.length === oneMore) return { rows: rows.slice(1), hasNewer: true, hasOlder: true };
+  }
+  const rows = await db.adminAction.findMany({ ...query, take: oneMore });
+  return { rows: rows.slice(0, JOURNAL_PAGE_SIZE), hasNewer: false, hasOlder: rows.length === oneMore };
 }
 
 /** Motif de l'action elle-même : l'annulation et la ligne annulée ont chacune le leur. */
@@ -571,25 +616,10 @@ export function forAdmin(db: DbClient) {
       };
     },
 
-    /** Journal, accès compris, les actions les plus récentes d'abord. Page inconnue ou illisible : la première. */
-    async listActions(requestedPage = 1): Promise<AdminJournalPage> {
-      const isPageValid =
-        Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= JOURNAL_MAX_PAGE;
-      const page = isPageValid ? requestedPage : 1;
-      const rows = await db.adminAction.findMany({
-        orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
-        skip: (page - 1) * JOURNAL_PAGE_SIZE,
-        take: JOURNAL_PAGE_SIZE + 1, // Une de plus : dit s'il en existe de plus anciennes.
-        select: {
-          ...EFFECT_SELECT,
-          id: true,
-          kind: true,
-          targetId: true,
-          professional: { select: { id: true, displayName: true } },
-        },
-      });
-      const shown = rows.slice(0, JOURNAL_PAGE_SIZE);
-      const targetIds = shown.flatMap(({ targetId }) => targetId ?? []);
+    /** Journal, accès compris, les actions les plus récentes d'abord, par pages (`readJournalRows`). */
+    async listActions(cursor: AdminJournalCursor | null = null): Promise<AdminJournalPage> {
+      const { rows, hasNewer, hasOlder } = await readJournalRows(db, cursor);
+      const targetIds = rows.flatMap(({ targetId }) => targetId ?? []);
       const [entries, suspensions] = await Promise.all([
         db.subscriptionEntry.findMany({
           where: { id: { in: targetIds } },
@@ -611,9 +641,9 @@ export function forAdmin(db: DbClient) {
       const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
       const suspensionsById = new Map(suspensions.map((suspension) => [suspension.id, suspension]));
       return {
-        page,
-        hasOlder: rows.length > JOURNAL_PAGE_SIZE,
-        actions: shown.map((row) => {
+        hasNewer,
+        hasOlder,
+        actions: rows.map((row) => {
           const entry = entriesById.get(row.targetId ?? "");
           return {
             ...toEffect(row),
