@@ -88,12 +88,24 @@ export function temporaryAccountEmail(): string {
   return `u-${randomUUID()}@${CLIENT_ACCOUNT_EMAIL_DOMAIN}`;
 }
 
+type CodeCapture = AsyncLocalStorage<{ code?: string }>;
+
+/**
+ * Les deux contextes ci-dessous sont communs à tout le processus, comme l'instance de `getAuth` : le relais (`proxy.ts`)
+ * et les pages ont chacun leur copie de ce module. Sinon, l'instance créée par le relais remettrait le code à une copie
+ * que la page ne lit pas, et aucun code ne partirait plus jusqu'au redémarrage.
+ */
+const globalForCapture = globalThis as typeof globalThis & {
+  rdvPhoneCodeCapture?: CodeCapture;
+  rdvEmailChangeCodeCapture?: CodeCapture;
+};
+
 /**
  * Le plugin « numéro de téléphone » remet le code à `sendOTP` ; l'écran l'envoie ensuite lui-même par WhatsApp
  * (comme P1 pour l'e-mail), pour en connaître le résultat (numéro sans WhatsApp…) et le compter. Le code passe par ce
  * contexte propre à l'appel : `issuePhoneLoginCode` seule le reçoit.
  */
-const phoneCodeCapture = new AsyncLocalStorage<{ code?: string }>();
+const phoneCodeCapture = (globalForCapture.rdvPhoneCodeCapture ??= new AsyncLocalStorage());
 
 /**
  * Crée un nouveau code de connexion pour ce numéro (E.164) et le rend, **sans l'envoyer**. L'ancien code de ce numéro
@@ -112,7 +124,7 @@ export async function issuePhoneLoginCode(auth: Auth, phoneE164: string): Promis
  * (Better Auth avalerait l'erreur). Le code passe par ce contexte propre à l'appel : `issueEmailChangeCode` seule le
  * reçoit.
  */
-const emailChangeCodeCapture = new AsyncLocalStorage<{ code?: string }>();
+const emailChangeCodeCapture = (globalForCapture.rdvEmailChangeCodeCapture ??= new AsyncLocalStorage());
 
 /**
  * Crée le code qui prouvera `newEmail` (déjà en minuscules) pour la personne connectée (`requestHeaders` porte son

@@ -7,11 +7,9 @@ import {
   findAdminAccount,
   isSecondFactorFresh,
 } from "../admin/admin-account";
+import { ADMIN_VERIFICATION_PATH } from "../admin/admin-address";
 import { getAuth } from "../auth/server";
 import { readAdminSettings } from "./admin-config";
-
-/** Écran A1, saisie du code (page au ticket 059-k). */
-export const ADMIN_VERIFICATION_PATH = "/admin/verification";
 
 /**
  * Garde de l'écran A1 et de ses actions : l'administrateur, avec ou sans second facteur récent. Toute autre personne,

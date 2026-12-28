@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 const repositoryRoot = path.resolve(import.meta.dirname, "..");
 const webSource = path.join(repositoryRoot, "apps/web/src");
 
-/** Classes Tailwind physiques : `ml-2`, `pr-4`, `left-0`, `border-r`, `rounded-tl-lg`, `text-left`… */
+/** Classes Tailwind physiques : `ml-2`, `pr-4`, `left-0`, `border-r`, `rounded-tl-lg`, `text-left`… `\p{L}` : « prévue » n'est pas `pr`. */
 const PHYSICAL_TAILWIND_CLASS =
-  /(?<![\w-])-?(?:m[lr]|p[lr]|scroll-m[lr]|scroll-p[lr]|left|right|border-[lr]|rounded-[lr]|rounded-[tb][lr]|text-left|text-right|float-left|float-right|clear-left|clear-right)(?:-|(?![\w-]))/;
+  /(?<![\w-])-?(?:m[lr]|p[lr]|scroll-m[lr]|scroll-p[lr]|left|right|border-[lr]|rounded-[lr]|rounded-[tb][lr]|text-left|text-right|float-left|float-right|clear-left|clear-right)(?:-|(?![\p{L}\w-]))/u;
 
 /** Propriétés CSS physiques, en CSS (`margin-left`) ou en style React (`marginLeft`). */
 const PHYSICAL_CSS_PROPERTY =
@@ -72,6 +72,7 @@ describe("propriétés logiques seulement (droite à gauche)", () => {
       ['<div className="ms-2 pe-4 start-0 text-start border-s-4 rounded-s-lg">', false],
       ['<div className="mx-auto px-4 my-2">', false],
       ['<div className="items-center rounded-lg font-semibold">', false],
+      ["scheduled: (date) => `Ouverture prévue le ${date}.`,", false],
       [".x { margin-inline-start: 4px; inset-inline-end: 0; text-align: end; }", true],
       ["/* à gauche en français : margin-left interdit */", true],
     ])("laisse passer %s", (code, isCss) => {

@@ -53,6 +53,11 @@ export interface ClosedSubscriptionSettings {
   isOpen: false;
   /** Tout ce qui manque, dans l'ordre de `SUBSCRIPTION_SETTING_NAMES`. Vide : la date n'est pas encore atteinte. */
   problems: readonly SubscriptionSettingProblem[];
+  /**
+   * Jour d'ouverture lu, `null` s'il manque ou est illisible : annoncé par l'administration quand il est à venir
+   * (ticket 059-k). Pas une ouverture : `isOpen` seul la décide.
+   */
+  startsOn: CalendarDay | null;
   /** Prix lisibles, `null` pour les autres : seule l'administration les affiche avant l'ouverture (ticket 059-k). */
   pricesCentimes: SubscriptionPrices<number | null>;
 }
@@ -110,6 +115,7 @@ export function readSubscriptionSettings(
     return {
       isOpen: false,
       problems,
+      startsOn,
       pricesCentimes: {
         WITHOUT_VIDEO: { 1: monthlyWithoutVideo, 12: yearlyWithoutVideo },
         WITH_VIDEO: { 1: monthlyWithVideo, 12: yearlyWithVideo },

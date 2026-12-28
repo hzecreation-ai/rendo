@@ -1,6 +1,6 @@
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Revue + QA du BUG-013 : le relais lit le lien **de l'usage de la page** (C4 `MANAGE`, C5 `JOIN_VIDEO`), et
 // seulement sur ces deux adresses, sans cookie de langue. La base est simulée : aucune connexion réelle.
@@ -8,6 +8,7 @@ const db = vi.hoisted(() => ({
   findAccessLinkAppointment: vi.fn(),
   getAppointmentLocale: vi.fn(),
   getSession: vi.fn(),
+  findAdminAccount: vi.fn(),
 }));
 
 vi.mock("@rdv/db", () => ({
@@ -17,6 +18,7 @@ vi.mock("@rdv/db", () => ({
   getAppointmentLocale: db.getAppointmentLocale,
 }));
 vi.mock("./auth/auth", () => ({ AUTH_COOKIE_PREFIX: "rdv" }));
+vi.mock("./admin/admin-account", () => ({ findAdminAccount: db.findAdminAccount }));
 vi.mock("./auth/server", () => ({ getAuth: () => ({ api: { getSession: db.getSession } }) }));
 
 const { proxy, config } = await import("./proxy");
@@ -104,6 +106,9 @@ describe("adresses où passe le relais (`config.matcher`)", () => {
     ["/connexion", true],
     ["/mes-rendez-vous", true],
     [`/mes-rendez-vous/${TOKEN}`, true],
+    ["/admin", true],
+    ["/admin/verification", true],
+    ["/administration", false],
     ["/connexion-faux", false],
     ["/demo-salma", false],
     ["/api/visio/entree", false],
@@ -136,5 +141,62 @@ describe("relais : adresse demandée d'une page de l'espace (ticket 040-a, CA5)"
 
   it("hors de l'espace du professionnel : rien n'est passé", async () => {
     expect(forwardedPath(await proxy(request("/connexion")))).toBeNull();
+  });
+});
+
+describe("relais : administration cachée (ticket 059-k, CA6)", () => {
+  const COOKIE = "rdv.session_token=abc";
+  const seenByPage = (response: Response) => ({
+    hidden: response.headers.get("x-middleware-request-x-rdv-admin-hidden"),
+    locale: response.headers.get("x-middleware-request-x-rdv-admin-locale"),
+  });
+  const HIDDEN = { hidden: "1", locale: null };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("ADMIN_EMAIL", "chef@example.com");
+    db.getSession.mockResolvedValue({ headers: new Headers({ "set-cookie": "rdv.session_token=neuf" }) });
+    db.findAdminAccount.mockResolvedValue(null);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("visiteur sans session : cachée, sans rien lire", async () => {
+    expect(seenByPage(await proxy(request("/admin")))).toEqual(HIDDEN);
+    expect(db.findAdminAccount).not.toHaveBeenCalled();
+  });
+
+  it("autre personne connectée : cachée, session ni prolongée ni réécrite", async () => {
+    const response = await proxy(request("/admin/verification", { cookie: COOKIE }));
+    expect(seenByPage(response)).toEqual(HIDDEN);
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(db.getSession).not.toHaveBeenCalled();
+  });
+
+  it("ADMIN_EMAIL absent : cachée, sans rien lire, même pour qui serait l'administrateur", async () => {
+    vi.stubEnv("ADMIN_EMAIL", "");
+    db.findAdminAccount.mockResolvedValue({ userId: "u" });
+    expect(seenByPage(await proxy(request("/admin", { cookie: COOKIE })))).toEqual(HIDDEN);
+    expect(db.findAdminAccount).not.toHaveBeenCalled();
+  });
+
+  it("administrateur : pas cachée, en français, session glissante ; un en-tête forgé est retiré", async () => {
+    db.findAdminAccount.mockResolvedValue({ userId: "u" });
+    const forged = new NextRequest("https://rendo.test/admin", {
+      headers: { cookie: COOKIE, "x-rdv-admin-hidden": "1" },
+    });
+    const response = await proxy(forged);
+    expect(seenByPage(response)).toEqual({ hidden: null, locale: "fr" });
+    expect(response.headers.get("set-cookie")).toBe("rdv.session_token=neuf");
+  });
+
+  it("panne : cachée, une ligne au journal sans le texte de l'erreur", async () => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.findAdminAccount.mockRejectedValue(new Error("adresse chef@example.com"));
+    expect(seenByPage(await proxy(request("/admin", { cookie: COOKIE })))).toEqual(HIDDEN);
+    expect(journal).toHaveBeenCalledOnce();
+    expect(JSON.stringify(journal.mock.calls)).not.toContain("chef@");
+    journal.mockRestore();
   });
 });

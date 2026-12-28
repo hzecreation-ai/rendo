@@ -124,7 +124,22 @@ process.env.E2E_WHATSAPP_APP_SECRET = whatsAppAppSecret;
 const authSecret = "e2e-only-secret-value-not-used-anywhere-else-0123456789";
 process.env.E2E_AUTH_SECRET = authSecret;
 
-// Ticket 059-i : réglages de l'abonnement. Absents partout, quoi que dise `.env.local`, sauf sur le cinquième serveur :
+// Administration (ticket 059-k) : un administrateur par serveur, compte fictif. Premier serveur : aucun
+// (`ADMIN_EMAIL` vide), l'administration n'existe pas. Deuxième : second facteur en place, abonnement pas ouvert.
+// Troisième : second facteur absent et mise en place non permise. Quatrième : second facteur en place et abonnement
+// ouvert ; les professionnels des autres tests, créés le jour même, y sont en essai. Cinquième : mise en place permise.
+const adminEmails = {
+  notOpen: "admin-avant-ouverture@example.com",
+  closed: "admin-sans-mise-en-place@example.com",
+  list: "admin-liste@example.com",
+  setup: "admin-mise-en-place@example.com",
+};
+process.env.E2E_ADMIN_NOT_OPEN_EMAIL = adminEmails.notOpen;
+process.env.E2E_ADMIN_CLOSED_EMAIL = adminEmails.closed;
+process.env.E2E_ADMIN_LIST_EMAIL = adminEmails.list;
+process.env.E2E_ADMIN_SETUP_EMAIL = adminEmails.setup;
+
+// Ticket 059-i : réglages de l'abonnement. Absents partout, quoi que dise `.env.local`, sauf sur le quatrième (059-k) et le cinquième :
 // ouvert, date et prix fictifs (centimes), pour prouver que les pages lisent bien ces réglages. Un compte créé par un
 // test est en essai : rien ne change pour lui (`tests/helpers/subscription.ts` crée les autres cas).
 const subscriptionNotOpen = {
@@ -150,6 +165,8 @@ const subscriptionOpen: typeof subscriptionNotOpen = {
 const serverEnvironment = {
   ...closedNetworkEnvironment,
   ...subscriptionNotOpen,
+  ADMIN_EMAIL: "",
+  ADMIN_SETUP_ALLOWED: "",
   // Pages d'exemple internes (ticket 007) : absentes en production, montrées seulement aux tests.
   ENABLE_SAMPLE_PAGES: "1",
   DATABASE_URL: databaseUrl,
@@ -285,6 +302,7 @@ export default defineConfig({
         ...serverEnvironment,
         BETTER_AUTH_URL: viewsBaseURL,
         SITE_URL: viewsBaseURL,
+        ADMIN_EMAIL: adminEmails.notOpen,
         AGENDA_VIEWS_VISIBLE: "false",
         REMINDERS_VISIBLE: "true",
         VIDEO_VISIBLE: "true",
@@ -309,6 +327,7 @@ export default defineConfig({
         ...serverEnvironment,
         BETTER_AUTH_URL: proWhatsAppBaseURL,
         SITE_URL: proWhatsAppBaseURL,
+        ADMIN_EMAIL: adminEmails.closed,
         PRO_WHATSAPP_LOGIN_VISIBLE: "true",
         // Ticket 040-b : compte client visible aussi (C6), pour vérifier qu'un compte ouvert par son numéro sur C6
         // n'atteint que P2 quand l'entrée du professionnel par WhatsApp est allumée.
@@ -327,6 +346,8 @@ export default defineConfig({
         ...serverEnvironment,
         BETTER_AUTH_URL: codesPausedBaseURL,
         SITE_URL: codesPausedBaseURL,
+        ...subscriptionOpen,
+        ADMIN_EMAIL: adminEmails.list,
         BETTER_AUTH_SECRET: CODES_PAUSED_SECRET,
         PRO_WHATSAPP_LOGIN_VISIBLE: "true",
         WA_AUTH_DAILY_CAP: "1",
@@ -345,6 +366,8 @@ export default defineConfig({
         DATABASE_URL: allOnDatabaseUrl,
         BETTER_AUTH_URL: allOnBaseURL,
         SITE_URL: allOnBaseURL,
+        ADMIN_EMAIL: adminEmails.setup,
+        ADMIN_SETUP_ALLOWED: "true",
         AGENDA_VIEWS_VISIBLE: "true",
         REMINDERS_VISIBLE: "true",
         VIDEO_VISIBLE: "true",

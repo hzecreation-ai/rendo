@@ -207,6 +207,8 @@ Si le compte est suspendu à la main au moment du paiement, la ligne « Votre ab
 | T6 | `admin.setup.title` | Reliez votre application |
 | T6 | `admin.setup.help` | Ajoutez Rendo à votre application d'authentification : ouvrez le lien sur votre téléphone, ou recopiez la clé. Saisissez ensuite le code affiché. |
 | T6 | `admin.setup.openApp` / `.keyLabel` | Ouvrir l'application d'authentification / Clé à recopier |
+| T6 | `admin.setup.startNew` *(aucun second facteur, avant « Continuer » ; recette du 059-k)* | Préparez votre téléphone, avec une application d'authentification installée, et de quoi noter vos codes de secours. |
+| T6 | `admin.setup.startReplace` *(second facteur déjà en place, en encadré d'avertissement ; recette du 059-k)* | Un second facteur est déjà en place. Dès que vous continuez, il ne marchera plus, ni ses codes de secours. Préparez votre téléphone et de quoi noter les nouveaux codes. |
 | T7 | `admin.backupCodes.title` | Vos codes de secours |
 | T7 | `admin.backupCodes.help` | Notez-les maintenant, ailleurs que sur ce téléphone : ils ne seront plus affichés. Chacun sert une seule fois, si vous n'avez plus votre application. |
 | T8 | `admin.setup.notAllowed` | Le second facteur n'est pas en place. Autorisez sa mise en place dans les réglages de l'hébergeur, puis rechargez cette page. |
@@ -222,6 +224,8 @@ Si le compte est suspendu à la main au moment du paiement, la ligne « Votre ab
 | T14 | `admin.journal.erasedAccount` *(à la place du nom, sans lien)* | Compte effacé |
 | T15 | `admin.error.changed` | La situation de ce compte a changé. Rien n'a été enregistré. Vérifiez-la, puis recommencez. |
 | T15 | `admin.code.again` *(sur A1, avant une action)* | Pour enregistrer, saisissez un nouveau code. Votre saisie est gardée. |
+| — | `admin.list.resultCount` *(annoncé par `role="status"` ; zéro : `admin.list.noResult` ; champ vide : aucune annonce ; recette du 059-k)* | 1 professionnel correspond. / {count} professionnels correspondent. |
+| — | `admin.opening.prices.missing` *(remplace « [à corriger] » de l'avis sur les deux formules ; recette du 059-k)* | [absent ou illisible] |
 | — | `admin.payment.error.date` *(date vide ou illisible)* | Indiquez la date de réception. |
 
 **Ce qui a été fait** : mêmes mots dans l'historique (A3), le journal (A4) et l'écran d'annulation. Jamais le nom du bouton.
