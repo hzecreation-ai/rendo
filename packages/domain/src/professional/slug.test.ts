@@ -55,6 +55,7 @@ describe("mots réservés (ticket 009, CA4)", () => {
       "mes-rendez-vous",
       "compte-supprime",
       "confidentialite",
+      "conditions",
       "suppression-compte",
       "langue",
       "exemples",

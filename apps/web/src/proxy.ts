@@ -7,8 +7,10 @@ import { AUTH_COOKIE_PREFIX } from "./auth/auth";
 import { describeAuthError } from "./auth/auth-journal";
 import { getAuth } from "./auth/server";
 import { type AppointmentLink, withAppointmentLocale } from "./i18n/appointment-locale-header";
+import { LANDING_VARIANTS } from "./landing/landing-variant";
 import { readAdminSettings } from "./server/admin-config";
 import { withProRequestPath } from "./server/pro-request-path";
+import { areTermsPublished } from "./terms/terms-links";
 
 /**
  * Relais qui passe avant certaines pages (`config.matcher`).
@@ -28,12 +30,28 @@ import { withProRequestPath } from "./server/pro-request-path";
  * 4. Administration (`/admin…`, ticket 059-k, CA6) : pour toute autre personne que l'administrateur, la réponse est
  *    celle d'une adresse inconnue (`admin/admin-address.ts`), sans prolonger la session ni écrire de cookie : rien ne
  *    distingue ces adresses. L'accès lui-même reste décidé par `requireAdmin`, dans chaque page et chaque action.
+ * 5. Page de présentation (`/`, `/ar`, ticket 059-p) : sa variante avec le lien vers les conditions de l'abonnement,
+ *    dès que celui-ci est réglé (`landing/landing-variant.ts`). Ni base, ni session.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname.startsWith("/rdv/") || pathname.startsWith("/visio/")) return withLinkLocale(request);
+  const variant = LANDING_VARIANTS.find(({ path, withTerms }) => pathname === path || pathname === withTerms);
+  if (variant) return withLandingVariant(request, variant);
   if (isAdminPath(pathname)) return withAdminHidden(request);
   return withSlidingSession(request);
+}
+
+/** La variante n'a pas d'adresse à elle : demandée directement, elle renvoie à la page de présentation. */
+function withLandingVariant(request: NextRequest, { path, withTerms }: (typeof LANDING_VARIANTS)[number]) {
+  const url = request.nextUrl.clone();
+  if (url.pathname === withTerms) {
+    url.pathname = path;
+    return NextResponse.redirect(url);
+  }
+  if (!areTermsPublished()) return NextResponse.next();
+  url.pathname = withTerms;
+  return NextResponse.rewrite(url);
 }
 
 async function withAdminHidden(request: NextRequest) {
@@ -111,6 +129,10 @@ async function withSlidingSession(request: NextRequest, forwarded?: Headers) {
 
 export const config = {
   matcher: [
+    "/",
+    "/ar",
+    "/conditions/presentation",
+    "/ar/conditions/presentation",
     "/pro",
     "/pro/:path*",
     "/admin",
