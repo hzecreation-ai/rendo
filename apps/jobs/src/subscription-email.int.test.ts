@@ -35,10 +35,10 @@ async function reminderOfNewProfessional() {
     instructions: "[consignes de paiement]",
     contact: "[adresse de contact]",
   });
-  const send = (sender: EmailSender, at: Date, mark = markSubscriptionNotice) =>
+  const send = (sender: EmailSender, at: Date, mark = markSubscriptionNotice, body = text.text) =>
     sendSubscriptionEmail({
       sender,
-      message: { to: "nadia.tazi@example.com", locale: "ar", ...text },
+      message: { to: "nadia.tazi@example.com", locale: "ar", subject: text.subject, text: body },
       isAddressProven: true,
       tracking: {
         reserve: () =>
@@ -48,7 +48,7 @@ async function reminderOfNewProfessional() {
       log: () => {},
     });
   const readRow = () => db.subscriptionNotice.findFirstOrThrow({ where: { professionalId } });
-  return { send, readRow };
+  return { professionalId, send, readRow };
 }
 
 const crashBeforeMark = () => Promise.reject(new Error("processus arrêté"));
@@ -106,5 +106,35 @@ describe("e-mail d'abonnement, de la réservation à l'envoi", () => {
     expect(await send(sender, after(48 * 60))).toEqual({ status: "SKIPPED", reason: "OUTCOME_UNKNOWN" });
     expect(sender.sentMessages).toHaveLength(1);
     expect(await readRow()).toMatchObject({ status: "PLANNED", attempts: 1, lastAttemptAt: NOW });
+  });
+
+  it("contenu changé entre la panne et la reprise : pas de second e-mail, la ligne passe à « échec »", async () => {
+    const { send, readRow } = await reminderOfNewProfessional();
+    const sender = new FakeEmailSender({ log: () => {} });
+    await send(sender, NOW, crashBeforeMark);
+    expect(await send(sender, after(15), markSubscriptionNotice, "Autre prix")).toEqual({
+      status: "FAILED",
+      cause: "REJECTED",
+      isRecorded: true,
+    });
+    expect(sender.sentMessages).toHaveLength(1);
+    expect(await readRow()).toMatchObject({ status: "FAILED", attempts: 2 });
+  });
+
+  it("professionnel effacé pendant l'envoi, puis à la réservation : rien n'est levé, rien d'autre ne part", async () => {
+    const { professionalId, send } = await reminderOfNewProfessional();
+    const sender = new FakeEmailSender({ log: () => {} });
+    const eraseThenMark: typeof markSubscriptionNotice = async (...args) => {
+      await db.professional.delete({ where: { id: professionalId } });
+      await markSubscriptionNotice(...args);
+    };
+    expect(await send(sender, NOW, eraseThenMark)).toEqual({ status: "SENT", isRecorded: true });
+    expect(await send(sender, after(15))).toEqual({
+      status: "FAILED",
+      cause: "NOT_RESERVED",
+      isRecorded: false,
+    });
+    expect(sender.sentMessages).toHaveLength(1);
+    expect(await db.subscriptionNotice.count({ where: { professionalId } })).toBe(0);
   });
 });
