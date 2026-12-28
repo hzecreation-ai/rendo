@@ -38,6 +38,13 @@ describe("ouverture de l'abonnement", () => {
     });
   });
 
+  it("date d'ouverture illisible : pas ouvert, personne n'est suspendu (ADR 010, partie 7)", () => {
+    expect(statusOn(facts({ startsOn: Number.NaN }), "2027-06-01")).toMatchObject({
+      state: "NOT_OPEN",
+      dueOn: null,
+    });
+  });
+
   it("ouvre le jour dit à 0 h, pas la veille", () => {
     const input = facts({ startsOn: day("2027-03-01") });
     expect(statusOn(input, "2027-02-28", "23:59")).toMatchObject({ state: "NOT_OPEN", dueOn: null });
@@ -89,6 +96,9 @@ describe("limites des lignes du registre (CA2)", () => {
   it("paiement reçu et noté après la grâce, à des jours différents : part du jour où il est noté", () => {
     const input = facts({ entries: [payment(1, 1, "2027-02-15", "2027-02-20")] });
     expect(dueOn(input, "2027-02-20")).toBe("2027-03-20");
+    // Reçu en février, noté en mars : c'est bien le mois où il est noté qui compte.
+    const nextMonth = facts({ entries: [payment(1, 1, "2027-02-28", "2027-03-03")] });
+    expect(dueOn(nextMonth, "2027-03-03")).toBe("2027-04-03");
   });
 
   it("prolongation notée le dernier jour de grâce : depuis l'échéance ; le lendemain : depuis ce jour-là", () => {
@@ -125,6 +135,19 @@ describe("limites des lignes du registre (CA2)", () => {
       payment(2, 1, "2027-02-09", "2027-02-10"),
     ];
     expect(dueOn(facts({ entries }), "2027-02-10")).toBe("2027-03-04");
+  });
+
+  it("annuler une prolongation rend aussi le jour de référence d'avant (US-A5, CA2)", () => {
+    const base = facts({ profileCreatedAt: at("2027-01-01") }); // Échéance le 31 janvier, jour de référence 31.
+    const cancelled = voided(extension(1, 10, "2027-01-20"), "2027-01-21");
+    const entries = [cancelled, payment(2, 1, "2027-01-21"), payment(3, 1, "2027-01-21")];
+    expect(dueOn({ ...base, entries: entries.slice(0, 2) }, "2027-01-21")).toBe("2027-02-28");
+    expect(dueOn({ ...base, entries }, "2027-01-21")).toBe("2027-03-31");
+  });
+
+  it("prolongation d'un compte qui a déjà payé, suspendu pour impayé : redevient actif, pas en essai", () => {
+    const input = facts({ entries: [payment(1, 1, "2027-01-20"), extension(2, 10, "2027-03-20")] });
+    expect(statusOn(input, "2027-03-20")).toMatchObject({ state: "ACTIVE", dueOn: day("2027-03-30") });
   });
 
   it("paiement reçu à temps mais noté si tard que l'échéance est déjà dépassée : reste suspendu", () => {

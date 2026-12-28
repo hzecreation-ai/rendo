@@ -133,7 +133,7 @@ export function getSubscriptionStatus(facts: SubscriptionFacts, now: Date): Subs
   const validEntries = facts.entries.filter((entry) => entry.voidedAt === null);
   const hasValidPayment = validEntries.some((entry) => entry.kind === "PAYMENT");
   const dueOn =
-    facts.startsOn === null || today < facts.startsOn
+    facts.startsOn === null || !(today >= facts.startsOn) // `!(>=)` : une date illisible (NaN) compte comme pas ouverte.
       ? null
       : computeDueOn(facts.profileCreatedAt, facts.startsOn, validEntries);
 
