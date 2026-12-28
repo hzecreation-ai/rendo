@@ -6,6 +6,8 @@
  * - envoi (`POST /emails`, corps `from`, `to`, `subject`, `text`, `html`, en-tête `Idempotency-Key` de
  *   256 caractères au plus, gardé 24 heures) : https://resend.com/docs/api-reference/emails/send-email
  * - erreurs (statut HTTP, `name`, `message`) : https://resend.com/docs/api-reference/errors
+ * - clés d'idempotence (même clé et même contenu : même réponse, sans second e-mail ; même clé et contenu différent :
+ *   409 `invalid_idempotent_request`), relu le 2026-12-28 : https://resend.com/docs/dashboard/emails/idempotency-keys
  * - débit et quotas (`retry-after` en secondes) : https://resend.com/docs/api-reference/rate-limit
  */
 import { randomUUID } from "node:crypto";
@@ -79,8 +81,8 @@ export class ResendEmailSender implements EmailSender {
       throw new EmailSendError("REJECTED", "Adresse sans boîte aux lettres (.invalid) : rien n'est envoyé.");
     }
     // Une seule clé pour toutes les tentatives : si une tentative « ratée » était en fait passée, Resend ne renvoie
-    // pas l'e-mail une deuxième fois.
-    const idempotencyKey = randomUUID();
+    // pas l'e-mail une deuxième fois. Celle de l'appelant (ticket 059-d) protège aussi d'un appel à l'autre.
+    const idempotencyKey = message.idempotencyKey ?? randomUUID();
     for (let attempt = 0; ; attempt += 1) {
       const failure = await this.tryOnce(message, idempotencyKey);
       if (!failure) return;

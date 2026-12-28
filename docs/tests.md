@@ -2301,6 +2301,52 @@ Contre-épreuves de la revue + QA (28/12/2026), toutes annulées : dans la fiche
 
 Non couvert : écran de Render (plusieurs lignes, champs vides), à contrôler au 059-z.
 
+### 7.89 E-mails d'abonnement : textes, envoi une seule fois, suivi (ticket 059-d) — besoin US-P4 ; ADR 010, partie 6 ; avis du PO du 2026-12-28 (deux avis)
+Commandes : `pnpm --filter @rdv/i18n test subscription-emails` ; `pnpm --filter @rdv/integrations test email` ; `pnpm --filter @rdv/db test subscription-notices` ; `pnpm --filter @rdv/jobs test subscription-email`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059D-01 | les sept e-mails, essai ou abonnement, en français et en arabe | objet et corps entiers, dates avec l'année, « Rendo » isolé en arabe, ligne vide autour des prix et des consignes | `subscription-emails.test.ts` |
+| 059D-02 | « paiement reçu » : quatre phrases de formule, compte suspendu à la main ou non | bonne phrase, bonne date ; ligne « restent arrêtées » seulement si suspendu | `subscription-emails.test.ts` |
+| 059D-03 | consigne avec `$&` ou `{date}` | recopiée telle quelle | `subscription-emails.test.ts` |
+| 059D-04 | clé d'idempotence fournie, puis absente | transmise à chaque tentative ; absente : une clé par appel, comme avant | `resend-email-sender.test.ts` |
+| 059D-05 | dix réservations simultanées | une seule obtient l'envoi | `subscription-notices.int.test.ts` |
+| 059D-06 | échec, envoi interrompu, essais épuisés, un seul essai (site) | reprise avec le même identifiant, dans la limite de 3 essais et de 11 heures | `subscription-notices.int.test.ts` |
+| 059D-07 | panne avant l'envoi, puis après | ni perte, ni doublon | `subscription-email.int.test.ts` |
+| 059D-08 | contenu changé avant la reprise ; professionnel effacé pendant l'envoi | un seul e-mail ; rien n'est levé | `subscription-email.int.test.ts` |
+| 059D-09 | adresse non prouvée ou en `.invalid` ; base injoignable | aucun appel au service ; cause rendue, rien n'est levé | `send-subscription-email.test.ts` |
+| 059D-10 | journal | adresse masquée ; ni prix, ni consigne, ni erreur d'origine | `send-subscription-email.test.ts` |
+
+**Règle pour les nouveaux tests** : prix et consignes en repères (« [prix] », « [consignes de paiement] »), jamais une coordonnée bancaire, même fausse.
+
+Contre-épreuves de la revue + QA (28/12/2026), neuf mutations toutes annulées : dans la fiche 059-d.
+
+Non couvert : envoi réel par Resend, affichage dans de vraies messageries, consignes réelles en arabe (059-z, CA6 bis).
+
+### 7.90 Formules sans et avec visio (ticket 059-q) — besoins 10.3 bis, US-A6 bis ; ADR 010, partie 2 ter
+Commandes : `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/db test domain-enums`. Avec le seul filtre `src/subscription`, la commande sort en erreur à cause du seuil de couverture, même si tous les tests passent.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059Q-01 | les 15 exemples du besoin et les trois cas de l'ADR | visio, sur place ou rien, la veille à 23 h 59 et le jour à 0 h ; échéance du document | `reference-plans.test.ts` |
+| 059Q-02 | payé pendant l'essai, « Sans visio » | actif, aucune formule du jour, visio comprise jusqu'à la fin de l'essai, fermeture annoncée | `subscription-status.test.ts` |
+| 059Q-03 | plusieurs périodes payées d'avance | seul le prochain vrai changement est rendu | `subscription-status.test.ts` |
+| 059Q-04 | pas ouvert, même avec un paiement noté | visio comprise, aucune formule | `subscription-status.test.ts` |
+| 059Q-05 | suspension à la main, puis réactivation | aucune réservation, puis la formule des dates | `subscription-status.test.ts` |
+| 059Q-06 | activation le premier jour sans visio, le jour de l'échéance, le lendemain | ouverte, ouverte, sans effet | `subscription-status.test.ts` |
+| 059Q-07 | formule changée ou activation ajoutée à un registre | état, échéance et fin de grâce identiques | `subscription-status.test.ts` |
+| 059Q-08 | réserver en visio, dans chaque état | jamais si le compte est suspendu ou en suppression, ni si la visio n'est pas comprise | `subscription-status.test.ts` |
+| 059Q-09 | activer la visio | permis si actif avec au moins un jour sans visio jusqu'à l'échéance | `subscription-entry.test.ts` |
+| 059Q-10 | aperçus d'un paiement, d'une activation, de son annulation | résultat constaté une fois la ligne notée | `subscription-entry.test.ts` |
+| 059Q-11 | montant de 100 000 DH, puis un centime de plus | admis, refusé | `subscription-entry.test.ts` |
+| 059Q-12 | lignes rendues par la base | acceptées telles quelles ; formules et genres identiques des deux côtés | `domain-enums.test.ts` |
+
+**Règle pour les nouveaux tests** : ne jamais déduire la visio de l'état ni de `plan` ; lire `isVideoIncluded`, ou `isVideoBookingOpen` pour une réservation.
+
+Sonde indépendante et contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-q.
+
+Non couvert : visio déjà réservée qui a lieu après la fermeture, à prouver au 059-e.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
