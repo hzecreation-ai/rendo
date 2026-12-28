@@ -29,6 +29,9 @@ Le porteur note un paiement ou corrige une erreur, en voyant l'effet **avant** d
 - [ ] CA14 : l'aperçu montre la formule après l'action et son prochain changement ; `admin.payment.videoCloses` si la visio ferme dès l'enregistrement. L'e-mail « paiement reçu » reçoit la phrase de formule qui correspond, choisie après l'enregistrement.
 - [ ] CA15 : montant au-delà de 100 000 DH (`MAX_SUBSCRIPTION_AMOUNT_CENTIMES`, 059-c et 059-q) : erreur à côté du champ, rien n'est enregistré. Texte : avis du PO sur les deux formules, partie 6.
 - [ ] CA16 : « Annuler cette ligne » marche aussi sur « Visio activée », avec `admin.cancelEntry.dueUnchanged` et, si la visio ferme, `.videoCloses`.
+- [ ] CA17 : ni la formule, ni la durée, ni le moyen ne sont cochés d’avance ; oubliés, une erreur s’affiche à côté du champ et rien n’est enregistré (`admin.payment.error.plan`, `.duration`, `.method` ; avis du PO sur les deux formules, partie 6).
+- [ ] CA18 : écran d'annulation : `admin.cancelEntry.emailMayFollow` si, après l'annulation, le compte est en grâce, suspendu pour impayé ou à 7 jours ou moins de l'échéance (PO, recette du 059-h).
+- [ ] CA19 : note et motifs de 500 caractères au plus, contrôlés par le serveur, saisie gardée (`admin.error.textTooLong`).
 
 ## Fichiers concernés
 - `apps/web/src/app/(app)/(produit)/admin/professionnels/[id]/` : `paiement/`, `annuler/`, `actions.ts`

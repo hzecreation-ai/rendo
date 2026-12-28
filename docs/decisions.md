@@ -230,6 +230,16 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     5. Les visios déjà réservées ont toujours lieu, même après un passage à « Sans visio ».
     6. Changer de formule se fait au paiement suivant. Pour ajouter la visio en cours de période, le porteur l’active depuis l’administration ; le complément se règle hors de l’appli.
 
+60. **Formules, premiers écrans et conditions de l’abonnement validés** (2026-12-28). Le chef de projet présente les captures (page du client quand les réservations sont fermées, administration : code et liste), les maquettes des deux formules, deux règles et cinq règles pour la page des conditions, avec sa recommandation, ainsi que la fusion des PR #153 à #156 et #158 à #162. Réponse du porteur : « je valide tout ». Donc :
+    1. La visio se ferme **selon le jour où le client réserve**, pas selon le jour du rendez-vous : une visio réservée à temps a toujours lieu.
+    2. Le complément payé pour ajouter la visio en cours de période se note dans le motif, avec son montant ; il n’entre pas dans les paiements enregistrés.
+    3. `CLAUDE.md` dit désormais que la visio dépend de la formule.
+    4. **Remboursement** : rien si le professionnel arrête ou supprime son compte ; un paiement en double ou par erreur est remboursé ; les jours restants le sont si Rendo s’arrête.
+    5. **Visio ajoutée en cours de période** : montant annoncé avant le paiement, sans calcul sur la page.
+    6. **Usage abusif ou illégal** : le compte peut être suspendu, avec un e-mail ; la page ne dit rien du remboursement dans ce cas.
+    7. **Changement de prix ou de conditions** : 30 jours de préavis par e-mail, envoyé par le porteur lui-même.
+    8. **Accord** : payer vaut acceptation des conditions, sans case à cocher.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
