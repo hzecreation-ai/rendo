@@ -1,6 +1,6 @@
 # Ticket 059-p — Page « Conditions de l'abonnement »
 
-- **Statut** : codé, en attente de la revue + QA, de la recette PO et des captures validées
+- **Statut** : à corriger (revue + QA du 2026-12-28 : un défaut important), puis recette PO et captures validées
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : textes écrits par le PO ; maquette validée ; 059-o (`areSubscriptionSettingsComplete`), 059-j (« Votre abonnement »).
@@ -71,3 +71,56 @@ Aucune (page acceptée : décision 58.4).
 - **Lien réservé** : vérifier en recette et en production qu'aucun professionnel ne porte « conditions » (aucune base distante consultée ici).
 - **Google Play** : règle sur les paiements à relire à la source au 059-z.
 - **Description de la page** pour les moteurs de recherche : aucun texte fourni, donc aucune, comme « Confidentialité ».
+
+## Revue + QA (2026-12-28)
+**Verdict : à corriger.** Un défaut important, correction courte. Le reste est conforme.
+
+### Critères
+- CA1 : ✅ deux adresses, modèle de « Confidentialité », lien réservé. Bases de recette et de production non vérifiées.
+- CA2 : ✅ textes comparés mot pour mot à l'avis du PO (fr, ar) ; ni prix, ni consigne, ni `mailto:`, ni bouton.
+- CA3 : ✅ réglages incomplets ou illisibles : 404 dans la langue, aucun lien. HTML de `/`, `/ar`, `/suppression-compte` et `/ar/suppression-compte` identique à celui d'avant le ticket (deux constructions comparées, scripts exclus).
+- CA4 : ❌ liens bien placés, mais la page de présentation perd son image d'aperçu (défaut 1).
+- CA5 : voir « Résultats » ; captures regardées, conformes à la maquette ; validation du porteur à venir.
+- CA6 : ✅ une seule ligne ajoutée, au bon endroit ; page identique sinon.
+
+### Défauts
+1. **Important — l'aperçu du lien de la page de présentation disparaît dès que l'abonnement est réglé.** La variante `conditions/presentation/page.tsx` est dans un autre dossier que `opengraph-image.tsx`, et son `openGraph` remplace celui du dossier parent. `/` et `/ar` n'ont donc plus `og:image` ni `twitter:image`, et `twitter:card` passe à `summary` : un lien `rendo.ma` partagé sur WhatsApp n'a plus d'image (régression du 033, CA6). *Correction essayée hors du dépôt, concluante* : un `opengraph-image.tsx` dans chacun des deux dossiers `presentation/` (image servie, 200). Le test « l'image d'aperçu du lien partagé est gardée » (`conditions-abonnement.spec.ts`) est **rouge jusqu'à la correction**, dans 8 cas : quatre navigateurs, deux langues.
+2. **Mineur — « Confidentialité » change un peu avec une police agrandie** : marge de l'encadré « En bref » passée de `px-5` à `px-[min(1.25rem,20px)]`. Identique à la taille normale, plus de place pour le texte à 200 %. À garder ; la phrase « sans rien changer à l'écran » de la « Réalisation » est à nuancer.
+3. **Mineur — documentation** : l'ADR 007 (rendu de `/` et `/ar`) ne dit rien du relais ni des deux variantes. `docs/deploiement.md` dit `SITE_URL` « comme sur le site », alors que le site de recette n'en a pas : y saisir l'adresse `.onrender.com`, comme l'écrit `render.yaml`.
+
+### Avis sur le relais (`proxy.ts`) devant `/` et `/ar` : accepté, une fois le défaut 1 corrigé
+Il n'est pas indispensable, mais les autres choix sont moins bons :
+- **Réglage lu à la construction** : plus simple (ni variante ni relais), prévu par l'ADR 007 pour « Mes rendez-vous ». Mais la page des conditions suit le réglage au redémarrage et le lien le suivrait à la reconstruction : lien absent, ou menant à une 404, après un « Save and deploy ». Le cas « avec le lien » ne serait pas testable dans le navigateur, les cinq serveurs partageant une construction. **C'est le repli** si l'architecte ne veut pas du relais.
+- **Rendu à chaque requête** : contraire à l'ADR 007 et à ses tests.
+- **Régénération périodique** : une ancienne version servie pendant le délai, tests instables.
+
+Mesuré :
+- cache : page toujours servie d'avance (`x-nextjs-cache: HIT`), mêmes en-têtes ; `ETag` propre à chaque variante, donc pas d'ancienne page après un changement de réglage ;
+- langue : celle de l'adresse, quel que soit le cookie ;
+- référencement : canonique et `hreflang` inchangés ; adresse interne jamais servie en 200 (307 vers la page, y compris `.rsc`, barre finale, paramètres ; 404 pour les autres écritures), absente du plan du site. Seul l'en-tête `x-middleware-rewrite` la nomme : sans conséquence ;
+- vitesse : médiane d'environ 5 à 7 ms avec ou sans relais (300 requêtes, écart dans le bruit) ;
+- robustesse : base injoignable, `DATABASE_URL` ou `BETTER_AUTH_SECRET` vides, prix illisible : `/` et `/ar` répondent 200 ;
+- site installable et appli Android : départ sur `/pro`, non concernés ; leurs tests passent.
+
+### Tâche planifiée sans `SITE_URL`
+- Abonnement pas ouvert : jamais lue, rien ne change.
+- Ouvert : les rappels, l'effacement des comptes et la purge passent **avant** ; puis la partie « e-mails d'abonnement » échoue en nommant le réglage. Rien n'est envoyé ni noté « envoyé » : les e-mails encore dus partent après correction. Le passage finit en erreur, donc visible chez Render.
+- La variable est déjà prévue pour la tâche : `render.production.yaml` (`https://rendo.ma`), bloc commenté de `render.yaml`, tableau de `docs/deploiement.md`.
+
+### Contre-épreuves
+Douze modifications du code, toutes annulées ; chacune fait échouer au moins un test : page fermée avant la date, variante servie sans condition, variante ouverte directement, partie « Qui vend » (deux), contact en `mailto:`, texte arabe modifié, `SITE_URL` absente tolérée, ligne retirée d'un e-mail arabe, lien réservé retiré, plan du site sans les conditions, plan du site avec elles sans réglage. Les deux dernières n'étaient vues par aucun test : `sitemap.xml/route.test.ts` ajouté.
+
+### Tests ajoutés
+`terms-page.test.tsx` (vendeur ou contact absent), `sitemap.xml/route.test.ts`, aperçu du lien dans `conditions-abonnement.spec.ts`.
+
+### Résultats
+- `pnpm check` : vert (format, lint, types, 4 098 tests, construction).
+- e2e, machine chargée, deux tests à la fois :
+  - `conditions-abonnement`, `adresse-inconnue`, `presentation`, `home` : 260 réussis, 52 sautés, **8 échecs, tous le défaut 1** ;
+  - `confidentialite`, `supprimer-son-compte`, `abonnement-pages-existantes`, `votre-abonnement` : 189 réussis, 2 sautés, 2 échecs (visio du compte suspendu) parce que le serveur LiveKit, partagé, a été arrêté pendant le passage ; relancés avec un serveur dédié : 2 réussis ;
+  - `icones-du-site`, `site-installable`, `reseau-ferme`, `parcours-reservation`, `axe-tous-les-ecrans`, `apercu-du-lien`, `appli-android` : 158 réussis, 10 sautés ;
+  - `indicateur-de-chargement`, `proposition-compte-client`, `ponctuation-arabe`, `reservations-fermees` : passage coupé à 10 minutes, au 204e test sur 227 ; `reservations-fermees` relancé en entier : 19 réussis. Un échec de délai dans `indicateur-de-chargement`, réussi relancé seul. Les 8 échecs connus de `ponctuation-arabe` (polices de cette machine) sont **les mêmes sur le code d'avant le ticket**.
+- Specs qui lisent `/`, `/ar`, le pied de page ou le plan du site : relues ; sur les serveurs où l'abonnement est réglé, seules `parcours-reservation`, `abonnement-pages-existantes` et `conditions-abonnement` ouvrent la page de présentation. Seul rouge attendu à la CI : le défaut 1.
+
+### Non vérifié
+Appareil réel, lecteur d'écran, appli Android, aperçu dans WhatsApp, vraie messagerie, règle de Google Play (059-z), arabe par une personne de langue maternelle, garde de production en marche réelle, CI.

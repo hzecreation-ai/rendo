@@ -2608,9 +2608,11 @@ Commandes : `pnpm --filter @rdv/i18n test subscription-emails`, `pnpm --filter @
 | 059P-09 | e-mails : ouvert, relances, grâce, impayé ; suspendu à la main, paiement reçu | lien de la langue avant la dernière ligne ; aucun | `subscription-emails.test.ts`, `send-subscription-notices.int.test.ts` |
 | 059P-10 | `SITE_URL` absente, illisible, autre protocole | échec visible, réglage nommé sans sa valeur, rien de noté | `send-subscription-notices.int.test.ts` |
 | 059P-11 | `/suppression-compte`, réglé ou non (CA6) | ligne des paiements entre l'effacement et les copies ; sinon absente | `conditions-abonnement.spec.ts` |
-| 059P-12 | lien réservé « conditions » ; plan du site | refusé à un professionnel ; pages listées en production si réglé | `slug.test.ts`, `reserved-slugs.test.ts`, `site.test.ts` |
+| 059P-12 | lien réservé « conditions » ; plan du site | refusé à un professionnel ; pages listées en production si réglé, jamais la variante | `slug.test.ts`, `reserved-slugs.test.ts`, `site.test.ts`, `sitemap.xml/route.test.ts` (QA) |
+| 059P-13 | nom du vendeur ou contact absent ou illisible, puis les deux, fr et ar | sa ligne omise ; partie entière omise, titre compris | `terms-page.test.tsx` (QA) |
+| 059P-14 | page de présentation, abonnement réglé : balises de l'aperçu du lien | image d'aperçu gardée, comme sans l'abonnement | `conditions-abonnement.spec.ts` (QA) |
 
-Non couvert : nom du vendeur ou contact absent (partie omise) ; vraie messagerie ; lecteur d'écran et appareil réel ; règle de Google Play (059-z) ; bases de recette et de production.
+Non couvert : vraie messagerie ; lecteur d'écran et appareil réel ; règle de Google Play (059-z) ; bases de recette et de production.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
