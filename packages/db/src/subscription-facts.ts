@@ -74,7 +74,7 @@ function toEntryFacts(row: EntryRow): SubscriptionEntryFacts {
   throw new Error("Ligne du registre d'abonnement incohérente.");
 }
 
-/** Colonnes lues pour les faits d'un professionnel (interne au paquet : liste et fiche de l'administration). */
+/** Colonnes lues pour les faits d'un professionnel (interne au paquet : administration et tâche planifiée). */
 export const SUBSCRIPTION_FACTS_SELECT = {
   createdAt: true,
   deletionRequestedAt: true,

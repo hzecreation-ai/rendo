@@ -8,25 +8,30 @@
 //
 // Ne lit ni `Client` ni `Appointment`. L'appelant a déjà vérifié de quel professionnel il s'agit.
 import { randomUUID } from "node:crypto";
+import {
+  DATED_SUBSCRIPTION_NOTICE_KINDS,
+  INTERRUPTED_NOTICE_RETRY_WITHIN_MIN,
+  MAX_SUBSCRIPTION_NOTICE_ATTEMPTS,
+  type PastSubscriptionNotice,
+} from "@rdv/domain";
 import type { DbClient } from "./client";
-import type { SubscriptionNoticeKind } from "./generated/prisma/client";
+import type { Locale, SubscriptionNoticeKind } from "./generated/prisma/client";
+import {
+  SUBSCRIPTION_FACTS_SELECT,
+  type StoredSubscriptionFacts,
+  toStoredSubscriptionFacts,
+} from "./subscription-facts";
 
 const MINUTE_MS = 60_000;
 
-/** Essais au plus pour un même e-mail (contrainte de la base). */
-export const MAX_SUBSCRIPTION_NOTICE_ATTEMPTS = 3;
+/** Règle des reprises, dans `@rdv/domain` depuis le 059-h : la tâche planifiée décide avec les mêmes bornes. */
+export { INTERRUPTED_NOTICE_RETRY_WITHIN_MIN, MAX_SUBSCRIPTION_NOTICE_ATTEMPTS };
 
 /**
  * Âge à partir duquel un envoi réservé et jamais marqué est tenu pour interrompu. Un envoi vivant dure moins d'une
  * minute (trois tentatives de 10 s et leurs attentes) ; même seuil que l'alerte de l'administration (059-f).
  */
 export const INTERRUPTED_NOTICE_AFTER_MIN = 10;
-
-/**
- * Âge au-delà duquel un envoi interrompu n'est plus repris. Deux reprises au plus tiennent ainsi en 22 heures : la clé,
- * gardée 24 heures par Resend à partir du premier essai, vaut encore à la dernière.
- */
-export const INTERRUPTED_NOTICE_RETRY_WITHIN_MIN = 11 * 60;
 
 export interface SubscriptionNoticeKey {
   professionalId: string;
@@ -127,5 +132,105 @@ export async function markSubscriptionNotice(
   await db.subscriptionNotice.updateMany({
     where: { id: noticeId, status: "PLANNED", attempts: attempt },
     data: { status },
+  });
+}
+
+// --- Lectures réservées à la tâche planifiée (ticket 059-h) : tous les professionnels, sans filtre. ---
+
+const PAST_NOTICE_SELECT = {
+  kind: true,
+  eventKey: true,
+  status: true,
+  attempts: true,
+  lastAttemptAt: true,
+} as const;
+
+/**
+ * Faits d'abonnement des comptes à examiner : ni en suppression, ni suspendus à la main. Un registre incohérent
+ * n'écarte que son compte ; `unreadableCount` les compte.
+ */
+export async function listSubscriptionFactsForJob(db: DbClient): Promise<{
+  accounts: { professionalId: string; facts: StoredSubscriptionFacts }[];
+  unreadableCount: number;
+}> {
+  const professionals = await db.professional.findMany({
+    where: { deletionRequestedAt: null, subscriptionSuspensions: { none: { liftedAt: null } } },
+    orderBy: { id: "asc" },
+    select: { id: true, ...SUBSCRIPTION_FACTS_SELECT },
+  });
+  const accounts: { professionalId: string; facts: StoredSubscriptionFacts }[] = [];
+  let unreadableCount = 0;
+  for (const professional of professionals) {
+    try {
+      accounts.push({ professionalId: professional.id, facts: toStoredSubscriptionFacts(professional) });
+    } catch {
+      unreadableCount += 1;
+    }
+  }
+  return { accounts, unreadableCount };
+}
+
+/** E-mails liés aux dates de ces professionnels, par professionnel. */
+export async function listSubscriptionNoticesForJob(
+  db: DbClient,
+  professionalIds: readonly string[],
+): Promise<Map<string, PastSubscriptionNotice[]>> {
+  const byProfessional = new Map<string, PastSubscriptionNotice[]>();
+  if (professionalIds.length === 0) return byProfessional;
+  const rows = await db.subscriptionNotice.findMany({
+    where: {
+      professionalId: { in: [...professionalIds] },
+      kind: { in: [...DATED_SUBSCRIPTION_NOTICE_KINDS] },
+    },
+    select: { professionalId: true, ...PAST_NOTICE_SELECT },
+  });
+  for (const { professionalId, ...notice } of rows) {
+    const notices = byProfessional.get(professionalId);
+    if (notices) notices.push(notice);
+    else byProfessional.set(professionalId, [notice]);
+  }
+  return byProfessional;
+}
+
+export interface SubscriptionNoticeRecipient {
+  email: string;
+  /** Adresse prouvée par son titulaire. */
+  isEmailVerified: boolean;
+  locale: Locale;
+  profileCreatedAt: Date;
+  notices: PastSubscriptionNotice[];
+}
+
+/** Destinataire et e-mails déjà notés, relus juste avant un envoi ; `null` si le compte n'existe plus. */
+export async function findSubscriptionNoticeRecipientForJob(
+  db: DbClient,
+  professionalId: string,
+): Promise<SubscriptionNoticeRecipient | null> {
+  const professional = await db.professional.findUnique({
+    where: { id: professionalId },
+    select: {
+      createdAt: true,
+      locale: true,
+      user: { select: { email: true, emailVerified: true } },
+      subscriptionNotices: { select: PAST_NOTICE_SELECT },
+    },
+  });
+  if (!professional) return null;
+  return {
+    email: professional.user.email,
+    isEmailVerified: professional.user.emailVerified,
+    locale: professional.locale,
+    profileCreatedAt: professional.createdAt,
+    notices: professional.subscriptionNotices,
+  };
+}
+
+/**
+ * E-mails d'abonnement partis depuis `since`, ceux du site compris. Un envoi en cours ou interrompu compte : il est
+ * peut-être parti. Un échec ne compte pas.
+ */
+export async function countSubscriptionNoticesSince(db: DbClient, since: Date): Promise<number> {
+  return db.subscriptionNotice.count({
+    where: { lastAttemptAt: { gte: since }, status: { in: ["SENT", "PLANNED"] } },
   });
 }
