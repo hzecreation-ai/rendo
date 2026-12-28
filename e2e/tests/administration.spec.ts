@@ -337,7 +337,12 @@ function createOnePerPlan(mark: string) {
   const create = (
     name: string,
     createdDaysAgo: number,
-    paid: { plan: "WITHOUT_VIDEO" | "WITH_VIDEO"; daysAgo: number; isVoided?: boolean } | null,
+    paid: {
+      plan: "WITHOUT_VIDEO" | "WITH_VIDEO";
+      daysAgo: number;
+      isVoided?: boolean;
+      videoDaysAgo?: number;
+    } | null,
     flags: { isSuspendedManually?: boolean; isDeleting?: boolean } = {},
   ) => {
     const email = uniqueEmail();
@@ -351,12 +356,17 @@ function createOnePerPlan(mark: string) {
         payment: { plan: paid.plan, months: 1, amountCentimes: 100, method: "CASH" },
         ...(paid.isVoided ? { voided: { daysAgo: paid.daysAgo, reason: "Erreur", effect } } : {}),
       },
+      ...(paid.videoDaysAgo === undefined
+        ? []
+        : [{ recordedDaysAgo: paid.videoDaysAgo, effect, videoReason: "Complément" }]),
     ]);
   };
   create("Essai", 20, null);
   create("Essai payé", 20, { plan: "WITHOUT_VIDEO", daysAgo: 2 });
   create("Avec", 40, { plan: "WITH_VIDEO", daysAgo: 10 });
   create("Sans", 40, { plan: "WITHOUT_VIDEO", daysAgo: 10 });
+  // Un mois sans visio, visio activée en cours de période : la formule de la dernière ligne notée ne suffit pas.
+  create("Activée", 40, { plan: "WITHOUT_VIDEO", daysAgo: 10, videoDaysAgo: 3 });
   create("Annulé", 20, { plan: "WITH_VIDEO", daysAgo: 2, isVoided: true });
   create("Grâce", 64, { plan: "WITHOUT_VIDEO", daysAgo: 34 });
   create("Impayé", 90, { plan: "WITH_VIDEO", daysAgo: 60 });
@@ -368,6 +378,7 @@ test(
   "liste : la formule du jour sous l'échéance, seulement avec un paiement valable (CA13)",
   { tag: "@pro-codes-paused" },
   async ({ page, context, baseURL }) => {
+    test.slow(); // Dix comptes, et la fiche de chacun.
     const mark = randomUUID().slice(0, 8);
     createOnePerPlan(mark);
     await signInAsAdmin(context, baseURL, listServer());
@@ -375,11 +386,13 @@ test(
     await searchField(page).fill(mark);
 
     const due = expect.stringMatching(/^Échéance/);
+    const recordPlans: { name: string; path: string; plan: string | null }[] = [];
     for (const [name, ...lines] of [
       ["Essai", "Essai", due],
       ["Essai payé", "Actif", due, "Avec visio"],
       ["Avec", "Actif", due, "Avec visio"],
       ["Sans", "Actif", due, "Sans visio"],
+      ["Activée", "Actif", due, "Avec visio"],
       ["Annulé", "Essai", due],
       ["Grâce", "En grâce", due, "Sans visio", expect.stringMatching(/^Suspension le/)],
       ["Impayé", "Suspendu (impayé)", due, "Avec visio"],
@@ -388,6 +401,23 @@ test(
     ]) {
       const text = await rowOf(page, `${String(name)} ${mark}`).innerText();
       expect(text.split(/\n+/).filter(Boolean), String(name)).toEqual([`${String(name)} ${mark}`, ...lines]);
+      // Lecteur d'écran : le nom du lien reprend chaque ligne, séparée de la suivante, sans rien d'autre.
+      const link = rowOf(page, `${String(name)} ${mark}`).getByRole("link");
+      await expect(link).toHaveAccessibleName(text.split(/\s+/).filter(Boolean).join(" "));
+      recordPlans.push({
+        name: String(name),
+        path: (await link.getAttribute("href"))!,
+        plan: /^(Avec|Sans) visio$/m.exec(text)?.[0] ?? null,
+      });
+    }
+    expect(recordPlans).toHaveLength(10);
+    // La fiche dit la même formule du jour ; elle ajoute seule le changement à venir.
+    for (const { name, path, plan } of recordPlans) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1, name: `${name} ${mark}` })).toBeVisible();
+      const situation = page.locator("main").getByText(/^Formule/);
+      if (plan === null) await expect(situation, name).toHaveCount(0);
+      else await expect(situation, name).toHaveText(new RegExp(`^Formule\\s: ${plan}`));
     }
   },
 );
