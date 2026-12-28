@@ -38,7 +38,7 @@ L'administration s'ouvre d'abord, l'abonnement ensuite, chacun par des réglages
 - [ ] CA10 : `docs/deploiement.md` décrit l'ouverture et le retour en arrière : retirer la date referme tout et rouvre les réservations, sans perdre les lignes notées.
 - [ ] « Conditions de l'abonnement » : remplacer la date de mise à jour (fr et ar) par le jour de publication.
 - [ ] Relire à la source la règle de Google Play sur l'abonnement réglé hors de l'appli.
-- [ ] Vérifier en recette puis en production que l'adresse « conditions » ne peut pas être prise par un professionnel.
+- [ ] Vérifier en recette puis en production qu'aucun professionnel ne porte déjà l'adresse « conditions » (les nouveaux ne peuvent plus la prendre).
 - [ ] Faire relire l'arabe de la page.
 
 ## Fichiers concernés

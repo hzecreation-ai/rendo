@@ -1,6 +1,6 @@
 # Ticket 059-p — Page « Conditions de l'abonnement »
 
-- **Statut** : à corriger (revue + QA du 2026-12-28 : un défaut important), puis recette PO et captures validées
+- **Statut** : revue + QA verte et recette PO acceptée (2026-12-28) ; en attente des captures validées par le porteur, puis de la PR
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : textes écrits par le PO ; maquette validée ; 059-o (`areSubscriptionSettingsComplete`), 059-j (« Votre abonnement »).
@@ -138,3 +138,13 @@ Sous réserve de la vérification par la QA de l'image d'aperçu corrigée. Text
 - Date « 28 décembre 2026 » / « 28 دجنبر 2026 » : gardée pour l'instant. **À remplacer au 059-z par le jour réel de publication**, en français et en arabe.
 - Pas de description pour les moteurs de recherche : accepté, comme « Confidentialité ».
 - Mineur : césure de la liste « En bref » à 320 px et 200 %, ajoutée avec la correction.
+
+### Vérification des corrections (2026-12-28, QA)
+**Verdict : vert.** Les trois défauts sont corrigés (`fab8204`) ; CA4 : ✅.
+
+- **Image d'aperçu**, fr et ar, site construit avec une adresse publique fictive : `og:image` et `twitter:image` en adresse absolue, `summary_large_image`, PNG de 1200 × 630 conforme aux balises ; 200 sans cookie ni redirection, y compris avec les agents de WhatsApp et de Facebook. La variante demandée directement renvoie toujours vers la page (307).
+- **Césure de « En bref »** : active à 320 px et 200 %, absente à la taille normale. « Confidentialité » identique au pixel avec et sans elle, à 320, 360, 768 et 1 280 px, fr et ar.
+- **Documentation** : ADR 007 et `docs/deploiement.md` justes. Au 059-z, case du lien réservé précisée : le code empêche déjà de prendre « conditions » ; il reste à vérifier que personne ne le porte **déjà**.
+- **Contre-épreuves** (quatre, annulées, toutes détectées) : image retirée de la variante française ; description changée dans la variante arabe ; césure retirée ; césure sans condition. Pour la dernière, contrôle ajouté à la taille normale.
+- **e2e**, site reconstruit : `conditions-abonnement` et `presentation`, 184 réussis, 36 sautés, aucun échec. `pnpm check` non rejoué (vert chez le développeur).
+- **Non vérifié** : vrai aperçu dans WhatsApp, CI, et les points déjà listés plus haut.
