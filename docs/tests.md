@@ -2450,6 +2450,18 @@ Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-h.
 
 Non couvert : vrai envoi, débit et quota réels de Resend (059-z) ; plus de 50 comptes à la même échéance (mesuré dans la fiche, sans test permanent).
 
+### 7.95 Calculateurs gardés par fuseau (BUG-054) — ADR 006
+Commande : `pnpm --filter @rdv/domain test time-zone`.
+
+| Id | Cas | Attendu | Test (`time-zone.test.ts`) |
+|---|---|---|---|
+| B054-01 | plusieurs appels, un puis deux fuseaux | une création de `Intl.DateTimeFormat` par fuseau | « une seule création… » |
+| B054-02 | fuseau inconnu, deux fois | `RangeError` à chaque appel | « un fuseau inconnu… » |
+| B054-03 | plus de 50 fuseaux | le plus ancien sort ; juste s'il revient | « le nombre de fuseaux gardés est borné… » |
+| B054-04 | cinq changements d'heure, à la milliseconde | décalage d'avant, d'après, puis d'avant | « change d'heure exactement… » |
+
+Durée de la liste de l'administration : mesurée à la main (fiche BUG-054), pas de test de durée, qui serait instable.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
