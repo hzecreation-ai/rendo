@@ -48,7 +48,7 @@ Oui, seulement en formule sans visio ou quand elle approche. Captures obligatoir
 Avec 059-k à 059-n. **Après 059-j** : mêmes fichiers (bandeau, « Votre lien », Réglages).
 
 ## Textes exacts
-`docs/revues/2026-12-28-deux-formules-po.md`, partie 4. L'erreur de CA3 (page ouverte avant le changement) reste à écrire par le PO.
+`docs/revues/2026-12-28-deux-formules-po.md`, partie 4. L'erreur de CA3 (page ouverte avant le changement) : `proSlots.error.videoClosed`, même partie.
 
 ## Hors périmètre
 Bouton pour changer de formule ou payer : la formule se dit au porteur (décision 59).

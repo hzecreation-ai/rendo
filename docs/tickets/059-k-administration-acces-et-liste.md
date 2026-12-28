@@ -50,7 +50,7 @@ Oui, au porteur seul, une fois `ADMIN_EMAIL` posé. Captures obligatoires.
 Avec 059-i et 059-j. Aucun fichier commun.
 
 ## Textes exacts
-Avis PO, parties 7 et 7.1 (A1 : T1 à T8). CA13 : avis du PO sur les deux formules, partie 6. **CA11 et CA12 : textes à écrire par le PO.** Captures : prix remplacés par « [prix] ».
+Avis PO, parties 7 et 7.1 (A1 : T1 à T8). CA13 : avis du PO sur les deux formules, partie 6. CA11 et CA12 : même avis, partie 6. Captures : prix remplacés par « [prix] ».
 
 ## Hors périmètre
 Fiche (059-l), filtres, export, statistiques de revenus.
