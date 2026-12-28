@@ -608,19 +608,13 @@ for (const [locale, project] of [
     allOn(project),
     async ({ page, baseURL }) => {
       const { slug } = await signInReadyProfessional(page, { baseURL, locale, name: NAME });
-      // Déjà le cas de P3 avec la visio, hors de ce ticket : en police large à 200 %, un mot des cartes « Vos horaires
-      // habituels » dépasse. Ces cartes ne changent pas ici : on vérifie qu'il n'y a rien de plus.
-      await openSlots(page);
-      const presetProblems = (await layoutProblems(page, wideFontProblems)).filter((problem) =>
-        /^200 % : texte qui déborde : label# « En semaine, /.test(problem),
-      );
       payWithoutVideo(slug);
       setWeek(slug, [
         { weekday: 3, start: "10:15", end: "12:45", mode: "IN_PERSON" },
         { weekday: 3, start: "14:15", end: "23:45", mode: "VIDEO" },
       ]);
       await openSlots(page);
-      expect(await layoutProblems(page, wideFontProblems)).toEqual(presetProblems);
+      expect(await layoutProblems(page, wideFontProblems)).toEqual([]);
       await page.setViewportSize({ width: 320, height: 640 });
       expect(await layoutProblems(page)).toEqual([]);
       await enlargeText(page);

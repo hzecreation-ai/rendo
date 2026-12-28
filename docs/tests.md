@@ -2755,7 +2755,21 @@ Commandes : `pnpm --filter @rdv/domain test slots subscription`, `pnpm --filter 
 | 059R-19 | compte suspendu : après l'essai, fin de la visio connue, avec visio, sans visio | bandeau de suspension seul ; « fermées » seulement sans visio | idem |
 | 059R-20 | clavier : ordre dans une plage fermée, « Retirer », « Tout sur place » | focus sur l'élément utile suivant | idem |
 
-Non couvert : page restée ouverte au passage de minuit (l'affichage change au prochain chargement ; l'enregistrement, lui, relit la formule) ; lecteur d'écran et appareil réel. Connu et antérieur : cartes de propositions de P3 à 320 px et 200 %, en police large.
+Non couvert : page restée ouverte au passage de minuit (l'affichage change au prochain chargement ; l'enregistrement, lui, relit la formule) ; lecteur d'écran et appareil réel.
+
+### 7.110 Heures entières en très grande police (BUG-059) — complète 7.108
+Commande : `pnpm test:e2e heures-entieres`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B059-01 | « Vos créneaux », 320 et 390 px, police à 200 %, fr et ar, Chromium et WebKit | aucune heure coupée au milieu ; une plage ne se coupe qu'après le tiret ; aucun mot coupé ni dépassant | `heures-entieres.spec.ts` |
+| B059-02 | agenda vide et agenda sans créneaux, mêmes réglages | boutons sans mot coupé | idem |
+| B059-03 | agenda Jour, Semaine, Mois ; client ; rendez-vous ; avant la visio | ni heure ni mot coupé, rien ne dépasse | idem |
+| B059-04 | écran d'annulation | aucune heure coupée | idem |
+| B059-05 | propositions et cartes de l'agenda vide, thèmes « Nuit et safran » et « Encre » | comme B059-01 et B059-02 | idem |
+| B059-06 | propositions en police large, 320 px, 100 % et 200 % | rien ne dépasse | `creneaux-sans-visio.spec.ts` |
+
+Non couvert : mots coupés de l'écran d'annulation à 320 px et 200 % (connu) ; appareil réel.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

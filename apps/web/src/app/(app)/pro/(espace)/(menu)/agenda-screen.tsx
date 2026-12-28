@@ -561,14 +561,14 @@ export function AgendaScreen({
         </div>
       ) : contentKind === "agendaEmpty" ? (
         <EmptyCard title={t("empty")} text={isLinkInvited ? t("linkHint") : undefined}>
-          {linkButton(isLinkInvited ? "primary" : "secondary", CARD_BUTTON_WIDTH)}
+          {linkButton(isLinkInvited ? "primary" : "secondary", CARD_BUTTON_CLASSES)}
         </EmptyCard>
       ) : contentKind === "noSlots" ? (
         <EmptyCard title={t("noSlots.title")} text={t("noSlots.text")}>
-          <a href={slotsPath} className={`${buttonClassName()} ${CARD_BUTTON_WIDTH}`}>
+          <a href={slotsPath} className={`${buttonClassName()} ${CARD_BUTTON_CLASSES}`}>
             {t("noSlots.action")}
           </a>
-          {linkButton("secondary", CARD_BUTTON_WIDTH)}
+          {linkButton("secondary", CARD_BUTTON_CLASSES)}
         </EmptyCard>
       ) : data.view === "week" && data.week ? (
         <AgendaWeek
@@ -603,12 +603,18 @@ export function AgendaScreen({
 }
 
 /** Boutons des cartes vides : pleine largeur sur téléphone, largeur de leur texte sur ordinateur. */
-const CARD_BUTTON_WIDTH = "w-full @min-[48em]/frame:w-auto";
+/**
+ * Boutons de la carte. Les marges de la carte et du bouton ne grandissent pas avec la police, et se réduisent sous
+ * 13 em de large : à 320 px et police à 200 %, « réservation » se coupait au milieu (BUG-059). À taille normale, ce
+ * sont celles du bouton de base.
+ */
+const CARD_BUTTON_CLASSES =
+  "w-full px-[clamp(12px,5vw,1.5rem)]! @max-[13em]/frame:px-[12px]! @min-[48em]/frame:w-auto";
 
 /** Carte des agendas vides (4a, 4b) : icône, phrase, texte, puis les boutons. */
 function EmptyCard({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface px-6 py-8 shadow-card">
+    <div className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface px-[min(1.5rem,24px)] py-8 shadow-card @max-[13em]/frame:px-[16px]">
       <span
         aria-hidden="true"
         className="grid size-14 place-items-center rounded-full bg-primary-soft text-primary-text"

@@ -26,6 +26,7 @@ import {
   type FormEvent,
   type ReactNode,
   type Ref,
+  Fragment,
   startTransition,
   useActionState,
   useEffect,
@@ -503,7 +504,7 @@ export function SlotsForm({
               {SLOT_PRESET_IDS.map((presetId) => (
                 <label
                   key={`${presetId}-${presetRevision}`}
-                  className="group relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-card border-[1.5px] border-border-input bg-surface px-4 py-3.5 has-checked:border-2 has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-focus"
+                  className="group relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-[min(0.75rem,12px)] rounded-card border-[1.5px] border-border-input bg-surface px-[min(1rem,16px)] py-3.5 has-checked:border-2 has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-focus"
                 >
                   <input
                     type="checkbox"
@@ -520,10 +521,9 @@ export function SlotsForm({
                     <CheckIcon className="invisible size-4 stroke-3 group-has-checked:visible" />
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold">{labels.presets[presetId].label}</span>
-                    {/* Plages insécables (recette PO) ; coupées seulement si elles ne tiennent pas sur une ligne (320 px, texte à 200 %). */}
+                    <span className="font-semibold wrap-anywhere">{labels.presets[presetId].label}</span>
                     <span className="text-message text-text-muted wrap-anywhere">
-                      {labels.presets[presetId].detail}
+                      <PresetDetail text={labels.presets[presetId].detail} />
                     </span>
                   </span>
                 </label>
@@ -663,6 +663,20 @@ export function SlotsForm({
       </div>
     </main>
   );
+}
+
+/**
+ * Jours et heures d'une proposition. Une plage passe entière à la ligne (recette PO du ticket 010) ; si elle est plus
+ * large que la carte (320 px, police à 200 %), elle se coupe après le tiret (BUG-059). Les plages n'ont que des
+ * espaces insécables : chaque morceau entre deux espaces ordinaires est un mot, ou une plage avec ce qui la touche.
+ */
+function PresetDetail({ text }: { text: string }) {
+  return text.split(" ").map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 ? " " : null}
+      {breakableRange(part) === part ? part : <span className="inline-block">{breakableRange(part)}</span>}
+    </Fragment>
+  ));
 }
 
 /** Lien de l'encadré des erreurs : il place le focus sur l'élément à corriger. */
