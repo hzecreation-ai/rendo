@@ -59,3 +59,5 @@ export type {
   SubscriptionPlanLine,
   SubscriptionPrices,
 } from "./subscription-emails";
+// Ticket 059-h : prix écrits dans les e-mails d'abonnement.
+export { formatDirhams } from "./money";

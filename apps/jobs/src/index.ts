@@ -57,7 +57,8 @@ function reminderDeps(): SendDueRemindersDeps {
 
 /** Tâches lançables par leur nom. */
 export const JOBS: Record<string, () => Promise<unknown>> = {
-  // Ticket 021-c : passage toutes les 5 minutes (messages dus, puis purge pendant l'heure de 03:00 GMT).
+  // Ticket 021-c : passage toutes les 5 minutes (messages dus, puis purge pendant l'heure de 03:00 GMT ; e-mails
+  // d'abonnement à partir de 9 h, ticket 059-h).
   scheduled: () => runScheduledPass(reminderDeps()),
   // Ticket 021-c : envoi des messages dus seul (à la main).
   "send-reminders": () => sendDueReminders(reminderDeps()),
