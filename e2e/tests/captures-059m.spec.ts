@@ -9,6 +9,18 @@ import { enlargeText } from "./support/page-checks";
 // `CAPTURES_DIR=… E2E_DATABASE_URL=…/rdv_e2e_captures_059m pnpm test:e2e captures-059m --workers=1`.
 // Avant chaque image, les montants deviennent « [prix] », dans les textes comme dans le champ.
 const capturesDir = process.env.CAPTURES_DIR;
+
+// Chromium écrit les champs de date dans sa propre langue, pas dans celle de la page : jj/mm/aaaa comme chez le porteur.
+if (capturesDir) {
+  const env = Object.entries(process.env).filter(
+    (entry): entry is [string, string] => entry[1] !== undefined,
+  );
+  test.use({
+    locale: "fr-FR",
+    launchOptions: { env: { ...Object.fromEntries(env), LANGUAGE: "fr_FR", LANG: "fr_FR.UTF-8" } },
+  });
+}
+
 const DOMAIN = "captures-059m.example";
 const emailOf = (name: string) => `${name}@${DOMAIN}`;
 
@@ -109,7 +121,6 @@ async function openVoid(page: Page, name: string) {
 }
 
 test.describe("captures du ticket 059-m", () => {
-  test.use({ locale: "fr-FR" });
   test.skip(!capturesDir, "captures seulement sur demande (CAPTURES_DIR)");
   test.skip(({ browserName }) => browserName !== "chromium", "captures avec Chromium seulement");
 

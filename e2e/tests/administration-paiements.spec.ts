@@ -590,12 +590,13 @@ test(
   TAG,
   async ({ page, context, baseURL, isMobile }) => {
     test.skip(!isMobile, "écran de téléphone seulement");
-    const email = newPro(33);
+    // Un jour offert n'a pas suffi : toujours en grâce, « Sans visio » ferme la visio.
+    const email = newPro(34);
     addEntries(email, [
       {
         recordedDaysAgo: 1,
-        effect: { due: [-3, 11], status: ["TRIAL", "TRIAL"] },
-        extension: { days: 14, reason: "Geste" },
+        effect: { due: [-4, -3], status: ["TRIAL", "TRIAL"] },
+        extension: { days: 1, reason: "Geste" },
       },
     ]);
     await signInAsAdmin(context, baseURL, listServer());
