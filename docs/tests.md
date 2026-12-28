@@ -2604,6 +2604,38 @@ Commandes : `pnpm --filter @rdv/web test src/admin/professional` ; `pnpm test:e2
 
 Non couvert : essai sur appareil.
 
+### 7.102 Administration : noter un paiement, annuler une ligne (ticket 059-m) — besoins US-A4, US-A5, US-P4
+Commandes : `pnpm --filter @rdv/domain test src/subscription` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le cas du code ne tourne que dans un projet (un code ne sert qu'une fois).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059M-01 | exemple de US-A5 : « 1 an » par erreur, annulé avec un motif, puis « 1 mois » | échéances calculées à la main ; deux e-mails « paiement reçu », aucun pour l'annulation | `administration-paiements.spec.ts`, `admin-actions.int.test.ts` |
+| 059M-02 | formulaire à l'arrivée ; tout oublié | rien de coché, reçu aujourd'hui ; une erreur par champ, premier champ visé, saisie gardée | idem |
+| 059M-03 | montant : prérempli, corrigé à la main, puis formule et durée changées ; virgule, vide, 0, lettres, signe moins, trois décimales, plus de 100 000 DH | jamais écrasé ; erreur à côté du champ, propre à un montant illisible ; rien d'enregistré | idem |
+| 059M-04 | date de réception future, ou avant la création du compte | erreur, aperçu retiré | idem |
+| 059M-05 | paiement pendant l'essai, la grâce, après la suspension pour impayé, pendant une suspension à la main | échéance et état annoncés puis enregistrés ; « ne rouvrira pas » dans le dernier cas | idem |
+| 059M-06 | paiement après la suspension, puis annulation : page du client | créneaux rouverts aussitôt, puis refermés | `administration-paiements.spec.ts` |
+| 059M-07 | « Sans visio » pendant la grâce ; activation de la visio annulée, pendant l'essai ou non | avertissement seulement si la visio ferme aussitôt | idem, `admin-actions.int.test.ts` |
+| 059M-08 | double appui ; deux envois simultanés | un paiement, un e-mail | idem |
+| 059M-09 | réponse perdue, puis renvoi ; ou saisie corrigée | premier paiement reconnu ; ou premier paiement montré, rien de plus noté | idem |
+| 059M-10 | retour en arrière, puis même paiement | un second paiement | `administration-paiements.spec.ts` |
+| 059M-11 | situation changée entre l'aperçu et l'envoi, minuit compris | rien d'enregistré, nouvel effet montré, saisie gardée ; second envoi accepté | idem, `admin-scope.int.test.ts` |
+| 059M-12 | annulation : déjà faite ailleurs ; autre ligne notée entre-temps | fiche à jour sans erreur ; fiche avec « la situation a changé » | idem |
+| 059M-13 | annulation qui suspend, ou qui laisse à 7 jours ou moins de l'échéance | « suspendu aussitôt » ; « un e-mail peut partir » | idem |
+| 059M-14 | note et motif de plus de 500 caractères | refus à l'écran et par `forAdmin`, saisie gardée | idem |
+| 059M-15 | code de plus de 15 minutes : faux, puis juste | rien d'enregistré avant un nouvel appui ; saisie et aperçu gardés | `administration-paiements.spec.ts` |
+| 059M-16 | e-mail en échec, base en panne, paiement déjà annulé | paiement gardé, échec visible dans la fiche, un seul essai ; aucun e-mail pour un paiement annulé | `admin-actions.int.test.ts` |
+| 059M-17 | compte en suppression, abonnement pas ouvert, ligne ou compte inconnu, adresse directe | action absente et refusée ; retour à la fiche, ou « introuvable » | idem, `administration-paiements.spec.ts` |
+| 059M-18 | écrans d'action pour toute autre personne | réponse d'une adresse inconnue | `administration.spec.ts` |
+| 059M-19 | 320 px, police à 200 %, police large, clavier ; chaque état | rien de coupé ; aucun défaut bloquant d'axe | `administration-paiements.spec.ts` |
+| 059M-20 | téléphone : écrans de paiement et d'annulation ; fiche | bouton juste après l'aperçu et ses avertissements, jamais fixé ; la fiche garde sa barre fixée | `administration-paiements.spec.ts` |
+| 059M-21 | échéances à la main : jour de référence 31, 29 février, un an, dernier instant de grâce, suspension à la main ; annulation puis nouveau paiement | aperçu identique à la fiche ; jour de référence rendu | `admin-actions.int.test.ts` |
+| 059M-22 | deux onglets, même paiement, au même instant | un seul noté ; l'autre montre la suite | idem |
+| 059M-23 | annuler la ligne d'un autre compte, ou d'un compte en suppression | refusé, rien d'annulé | idem |
+| 059M-24 | aperçu, paiement et annulation envoyés directement : sans session, autre compte, code absent ou trop ancien | réponse d'une adresse inconnue, ou nouveau code demandé ; rien d'écrit | `administration-actions-directes.spec.ts` |
+
+Non couvert : essai sur appareil et lecteur d'écran ; vraie application d'authentification et vrai envoi d'e-mail ; écrans sans JavaScript.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

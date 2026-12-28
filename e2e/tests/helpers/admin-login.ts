@@ -1,4 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import type { BrowserContext } from "@playwright/test";
 import { runSql } from "./database";
 
@@ -8,6 +11,8 @@ import { runSql } from "./database";
 
 export const ADMIN_PATH = "/admin";
 export const ADMIN_CODE_PATH = "/admin/verification";
+
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 /** Administrateur du serveur (`playwright.config.ts`) et clé qui signe ses cookies. */
 export interface AdminServer {
@@ -61,6 +66,28 @@ export function ensureSecondFactor(email: string): void {
   );
 }
 
+/**
+ * Second facteur dont les codes marchent, clé tirée ici et chiffrée comme par Better Auth ; rend la clé (`appCode`). Essais
+ * comptés oubliés. Une clé par serveur et par lancement au plus : un seul test, dans un seul projet, peut s'en servir.
+ */
+export async function setUsableSecondFactor({ email, secret }: AdminServer): Promise<string> {
+  const webPackage = path.resolve(import.meta.dirname, "../../../apps/web/package.json");
+  const entry = createRequire(webPackage).resolve("better-auth/crypto");
+  const { symmetricEncrypt } = (await import(pathToFileURL(entry).href)) as {
+    symmetricEncrypt: (input: { key: string; data: string }) => Promise<string>;
+  };
+  const data = randomBytes(16).toString("hex");
+  ensureUser(email);
+  ensureSecondFactor(email);
+  runSql(
+    `UPDATE "TwoFactor" SET "secret" = '${await symmetricEncrypt({ key: secret, data })}' ` +
+      `WHERE "userId" = (SELECT "id" FROM "User" WHERE "email" = '${email}'); ` +
+      `DELETE FROM "RateLimitCounter" WHERE "key" LIKE 'admin-code-%';`,
+  );
+  const bits = [...Buffer.from(data)].map((byte) => byte.toString(2).padStart(8, "0")).join("");
+  return (bits.match(/.{1,5}/g) ?? []).map((five) => BASE32[parseInt(five.padEnd(5, "0"), 2)]!).join("");
+}
+
 /** Ouvre une session de ce compte et rend son cookie, signé comme par Better Auth. `verifiedMinutesAgo` : dernier code. */
 export function openSession(
   email: string,
@@ -109,8 +136,7 @@ export function forgetSentCodes({ email, secret }: AdminServer): void {
 
 /** Code de l'application d'authentification, calculé d'après la RFC 6238. */
 export function appCode(key: string, at = Date.now()): string {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const bits = [...key].map((char) => alphabet.indexOf(char).toString(2).padStart(5, "0")).join("");
+  const bits = [...key].map((char) => BASE32.indexOf(char).toString(2).padStart(5, "0")).join("");
   const bytes = (bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2));
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));

@@ -24,6 +24,23 @@ export const JOURNAL_NEWER_PARAM = "apres";
 /** Écran A3, fiche d'un professionnel. */
 export const adminRecordPath = (professionalId: string) => `/admin/professionnels/${professionalId}`;
 
+/** « Noter un paiement » et « Annuler cette ligne » (ticket 059-m), sous la fiche. */
+export const adminPaymentPath = (professionalId: string) => `${adminRecordPath(professionalId)}/paiement`;
+export const VOID_ENTRY_PARAM = "ligne";
+export const adminVoidEntryPath = (professionalId: string, entryId: string) =>
+  `${adminRecordPath(professionalId)}/annuler?${VOID_ENTRY_PARAM}=${entryId}`;
+
+/** Fiche après une action : enregistrée, ou refusée parce que la situation a changé. Dit une fois, puis retiré. */
+export const ACTION_RESULT_PARAM = "resultat";
+const ACTION_RESULTS = { SAVED: "enregistre", CHANGED: "change" } as const;
+export type ActionResult = keyof typeof ACTION_RESULTS;
+export const adminRecordResultPath = (professionalId: string, result: ActionResult) =>
+  `${adminRecordPath(professionalId)}?${ACTION_RESULT_PARAM}=${ACTION_RESULTS[result]}`;
+export function parseActionResult(value: unknown): ActionResult | null {
+  if (value === ACTION_RESULTS.SAVED) return "SAVED";
+  return value === ACTION_RESULTS.CHANGED ? "CHANGED" : null;
+}
+
 /** Posé par le relais : la personne n'est pas l'administrateur. */
 export const ADMIN_HIDDEN_HEADER = "x-rdv-admin-hidden";
 /**

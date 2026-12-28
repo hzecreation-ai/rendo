@@ -10,19 +10,20 @@
 import {
   type CalendarDay,
   SUBSCRIPTION_PLANS,
+  SUBSCRIPTION_TEXT_MAX_LENGTH,
   type SubscriptionFacts,
   type SubscriptionStatus,
   canActivateVideo,
   checkReceivedOn,
+  cleanSubscriptionText,
   findVoidableEntry,
   getPlanSummary,
+  getShownEffectKey,
   getSubscriptionStatus,
   getUsageMonth,
   isExtensionDaysValid,
   isPaymentAmountValid,
-  isReasonFilled,
   isSubscriptionMonths,
-  normalizeProfileText,
 } from "@rdv/domain";
 import type { DbClient } from "./client";
 import { type AdminActionField, AdminActionRefusedError, isUniqueViolationError } from "./errors";
@@ -136,6 +137,8 @@ export type AdminUsageTotals = { whatsAppMessages: number; videoParticipantMinut
 export type AdminProfessionalRecord = AdminProfessionalRow & {
   profession: string;
   locale: Locale;
+  /** Adresse prouvée par son titulaire ; sinon aucun e-mail ne part. */
+  isEmailProven: boolean;
   createdAt: Date;
   /** Faits du calcul, pour les aperçus de `@rdv/domain` (`previewPayment`…) sans autre lecture. */
   facts: SubscriptionFacts;
@@ -173,7 +176,13 @@ export type AdminJournalCursor = { olderThan: string } | { newerThan: string };
 
 export type AdminJournalPage = { actions: AdminJournalAction[]; hasNewer: boolean; hasOlder: boolean };
 
-export type NewPayment = {
+/**
+ * Effet que l'écran montrait (`getShownEffectKey` de `@rdv/domain`). Obligatoire, pour qu'aucun écran ne l'oublie : sous
+ * le verrou, un autre effet est refusé par `SITUATION_CHANGED`, sans rien écrire.
+ */
+type ShownEffect = { shownEffect: string };
+
+export type NewPayment = ShownEffect & {
   /** UUID tiré au rendu du formulaire : un double envoi ne note qu'une ligne. */
   submissionKey: string;
   plan: SubscriptionPlan;
@@ -183,8 +192,9 @@ export type NewPayment = {
   receivedOn: CalendarDay;
   note: string | null;
 };
-export type NewExtension = { submissionKey: string; days: number; reason: string };
-export type NewVideoActivation = { submissionKey: string; reason: string };
+export type NewExtension = ShownEffect & { submissionKey: string; days: number; reason: string };
+export type NewVideoActivation = ShownEffect & { submissionKey: string; reason: string };
+export type EntryToVoid = ShownEffect & { entryId: string; reason: string };
 
 /** Ligne notée ou visée, et abonnement avant et après l'action. */
 export type AdminActionResult = { targetId: string; before: SubscriptionStatus; after: SubscriptionStatus };
@@ -204,7 +214,7 @@ const IDENTITY_SELECT = {
   id: true,
   displayName: true,
   declaredPhoneE164: true,
-  user: { select: { email: true, phoneNumber: true } },
+  user: { select: { email: true, emailVerified: true, phoneNumber: true } },
 } satisfies Prisma.ProfessionalSelect;
 
 type IdentityRow = Prisma.ProfessionalGetPayload<{ select: typeof IDENTITY_SELECT }>;
@@ -367,16 +377,18 @@ function refuseInput(field: AdminActionField): never {
   throw new AdminActionRefusedError("INVALID_INPUT", field);
 }
 
-/** Texte libre nettoyé (espaces insécables compris), ou `null` s'il ne reste rien de visible. */
-function cleanFreeText(raw: string): string | null {
-  const text = normalizeProfileText(raw);
-  // `\p{Cf}` : caractères sans largeur, que ni `trim` ni la base ne tiennent pour vides.
-  return isReasonFilled(text.replace(/\p{Cf}/gu, "")) ? text : null;
+/** Texte libre nettoyé, ou `null` s'il ne reste rien de visible. */
+function cleanFreeText(raw: string, field: "note" | "reason"): string | null {
+  const text = cleanSubscriptionText(raw);
+  if (text !== null && text.length > SUBSCRIPTION_TEXT_MAX_LENGTH) {
+    throw new AdminActionRefusedError("TEXT_TOO_LONG", field);
+  }
+  return text;
 }
 
 /** Motif nettoyé, obligatoire. */
 function cleanReason(raw: string): string {
-  return cleanFreeText(raw) ?? refuseInput("reason");
+  return cleanFreeText(raw, "reason") ?? refuseInput("reason");
 }
 
 function checkSubmissionKey(submissionKey: string): void {
@@ -452,6 +464,8 @@ export function forAdmin(db: DbClient) {
       /** Refuse selon l'état, sinon écrit. Rend l'identifiant de la ligne visée. */
       write: (tx: Tx, stored: StoredSubscriptionFacts, before: SubscriptionStatus) => Promise<string>;
       journalKind: AdminActionKind;
+      /** `null` : l'action ne montre pas d'échéance à comparer (suspendre, réactiver). */
+      shownEffect: string | null;
     },
   ): Promise<AdminActionResult> {
     // Le verrou porte sur le texte de l'identifiant : en majuscules, ce ne serait pas celui des réservations.
@@ -469,6 +483,11 @@ export function forAdmin(db: DbClient) {
         const targetId = await action.write(tx, stored, before);
         const after = await getProfessionalSubscription(tx, professionalId, opening, now);
         if (!after) throw new AdminActionRefusedError("NOT_FOUND");
+        // Comparé après l'écriture, que ce refus annule : l'effet est celui qui serait enregistré, et un refus plus
+        // précis (ligne déjà annulée…) passe avant.
+        if (action.shownEffect !== null && action.shownEffect !== getShownEffectKey(before, after)) {
+          throw new AdminActionRefusedError("SITUATION_CHANGED");
+        }
         await tx.adminAction.create({
           data: {
             kind: action.journalKind,
@@ -491,7 +510,7 @@ export function forAdmin(db: DbClient) {
   async function recordEntry(
     context: AdminActionContext,
     professionalId: string,
-    submissionKey: string,
+    { submissionKey, shownEffect }: ShownEffect & { submissionKey: string },
     fields: EntryFields,
     journalKind: AdminActionKind,
     refuseByState: (before: SubscriptionStatus, stored: StoredSubscriptionFacts) => void,
@@ -499,6 +518,7 @@ export function forAdmin(db: DbClient) {
     try {
       return await act(context, professionalId, {
         journalKind,
+        shownEffect,
         findRepeated: (tx, stored) =>
           findRepeatedResult(tx, professionalId, stored, submissionKey, fields, context.opening),
         async write(tx, stored, before) {
@@ -597,6 +617,7 @@ export function forAdmin(db: DbClient) {
         ...toProfessionalRow(row, status),
         profession: row.profession,
         locale: row.locale,
+        isEmailProven: row.user.emailVerified,
         createdAt: row.createdAt,
         facts,
         entries: row.subscriptionEntries.map(({ receivedOn, ...entry }) => ({
@@ -674,11 +695,11 @@ export function forAdmin(db: DbClient) {
       if (!Object.values(PaymentMethod).includes(method)) refuseInput("method");
       const receivedOnDate = new Date(receivedOn);
       if (Number.isNaN(receivedOnDate.getTime())) refuseInput("receivedOn");
-      const note = cleanFreeText(payment.note ?? "");
+      const note = cleanFreeText(payment.note ?? "", "note");
       return recordEntry(
         context,
         professionalId,
-        submissionKey,
+        payment,
         {
           kind: "PAYMENT",
           plan,
@@ -700,15 +721,16 @@ export function forAdmin(db: DbClient) {
     async grantExtension(
       context: AdminActionContext,
       professionalId: string,
-      { submissionKey, days, reason }: NewExtension,
+      extension: NewExtension,
     ): Promise<AdminActionResult> {
-      checkSubmissionKey(submissionKey);
+      const { days, reason } = extension;
+      checkSubmissionKey(extension.submissionKey);
       if (!isExtensionDaysValid(days)) refuseInput("days");
       const fields: EntryFields = { kind: "EXTENSION", days, reason: cleanReason(reason) };
       return recordEntry(
         context,
         professionalId,
-        submissionKey,
+        extension,
         fields,
         "EXTENSION_GRANTED",
         refuseIfSuspendedManually,
@@ -719,11 +741,11 @@ export function forAdmin(db: DbClient) {
     async activateVideo(
       context: AdminActionContext,
       professionalId: string,
-      { submissionKey, reason }: NewVideoActivation,
+      activation: NewVideoActivation,
     ): Promise<AdminActionResult> {
-      checkSubmissionKey(submissionKey);
-      const fields: EntryFields = { kind: "VIDEO_ACTIVATED", reason: cleanReason(reason) };
-      return recordEntry(context, professionalId, submissionKey, fields, "VIDEO_ACTIVATED", (before) => {
+      checkSubmissionKey(activation.submissionKey);
+      const fields: EntryFields = { kind: "VIDEO_ACTIVATED", reason: cleanReason(activation.reason) };
+      return recordEntry(context, professionalId, activation, fields, "VIDEO_ACTIVATED", (before) => {
         refuseIfSuspendedManually(before);
         if (!canActivateVideo(before)) throw new AdminActionRefusedError("VIDEO_NOT_ACTIVATABLE");
       });
@@ -731,16 +753,17 @@ export function forAdmin(db: DbClient) {
 
     /**
      * Annule la dernière ligne valable (US-A5). `entryId` : celle que l'écran montrait ; refusé si une autre est devenue
-     * la dernière. Un double envoi est refusé par `ALREADY_VOIDED`.
+     * la dernière. Un double envoi est refusé par `ALREADY_VOIDED`, avant toute comparaison de l'effet montré.
      */
     async voidLastEntry(
       context: AdminActionContext,
       professionalId: string,
-      { entryId, reason }: { entryId: string; reason: string },
+      { entryId, reason, shownEffect }: EntryToVoid,
     ): Promise<AdminActionResult> {
       const voidReason = cleanReason(reason);
       return act(context, professionalId, {
         journalKind: "ENTRY_VOIDED",
+        shownEffect,
         async write(tx, stored, before) {
           if (before.dueOn === null) throw new AdminActionRefusedError("NOT_OPEN");
           const entry = stored.entries.find(({ id }) => id === entryId);
@@ -767,6 +790,7 @@ export function forAdmin(db: DbClient) {
       const cleanedReason = cleanReason(reason);
       return act(context, professionalId, {
         journalKind: "SUSPENDED",
+        shownEffect: null,
         async write(tx, stored) {
           if (stored.openSuspension) throw new AdminActionRefusedError("ALREADY_SUSPENDED");
           const { id } = await tx.subscriptionSuspension.create({
@@ -782,6 +806,7 @@ export function forAdmin(db: DbClient) {
     async reactivate(context: AdminActionContext, professionalId: string): Promise<AdminActionResult> {
       return act(context, professionalId, {
         journalKind: "REACTIVATED",
+        shownEffect: null,
         async write(tx, { openSuspension }) {
           if (!openSuspension) throw new AdminActionRefusedError("NOT_SUSPENDED");
           // Deux actions presque simultanées : l'heure lue avant le verrou peut précéder celle de la suspension.

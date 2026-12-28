@@ -6,6 +6,7 @@ import {
   createMigratedTestDatabase,
   createTestProfessional,
   dropTestDatabase,
+  forAdminUpToDate,
 } from "@rdv/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { toJournalView } from "./journal-view";
@@ -49,7 +50,7 @@ const pay = (
   receivedOn = date,
   plan: "WITHOUT_VIDEO" | "WITH_VIDEO" = "WITHOUT_VIDEO",
 ) =>
-  forAdmin(db).recordPayment(on(date), id, {
+  forAdminUpToDate(db).recordPayment(on(date), id, {
     submissionKey: randomUUID(),
     plan,
     months,
@@ -59,12 +60,12 @@ const pay = (
     note: null,
   });
 const extend = (id: string, date: string, days: number) =>
-  forAdmin(db).grantExtension(on(date), id, { submissionKey: randomUUID(), days, reason: "Geste" });
+  forAdminUpToDate(db).grantExtension(on(date), id, { submissionKey: randomUUID(), days, reason: "Geste" });
 const cancel = (id: string, date: string, entryId: string) =>
-  forAdmin(db).voidLastEntry(on(date), id, { entryId, reason: "Erreur" });
+  forAdminUpToDate(db).voidLastEntry(on(date), id, { entryId, reason: "Erreur" });
 
 const activate = (id: string, date: string) =>
-  forAdmin(db).activateVideo(on(date), id, { submissionKey: randomUUID(), reason: "Complément" });
+  forAdminUpToDate(db).activateVideo(on(date), id, { submissionKey: randomUUID(), reason: "Complément" });
 
 /**
  * Situation d'un jour, à sa première et à sa dernière milliseconde (le Maroc est à l'heure GMT) : état, échéance,
@@ -160,10 +161,9 @@ describe("historique et journal comparés à un calcul à la main", () => {
   });
 
   it("payé après la suspension, visio activée, puis un an d'avance ; le journal dit la même chose", async () => {
-    const admin = forAdmin(db);
     const id = await createPro("Compte C");
     await pay(id, "2027-02-20", 1);
-    await admin.activateVideo(on("2027-03-01"), id, { submissionKey: randomUUID(), reason: "Complément" });
+    await activate(id, "2027-03-01");
     await pay(id, "2027-03-02", 12, "2027-03-01");
 
     expect(await readHistory(id, "2027-03-03")).toEqual({
@@ -177,7 +177,7 @@ describe("historique et journal comparés à un calcul à la main", () => {
         ["20 février 2027", "Paiement · 1 mois · sans visio", "Échéance : 4 février 2027 → 20 mars 2027"],
       ],
     });
-    const journal = toJournalView(await admin.listActions());
+    const journal = toJournalView(await forAdmin(db).listActions());
     expect(
       journal.items
         .filter(({ professional }) => professional?.name === "Compte C")
