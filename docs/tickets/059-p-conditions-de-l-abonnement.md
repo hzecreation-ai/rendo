@@ -1,6 +1,6 @@
 # Ticket 059-p — Page « Conditions de l'abonnement »
 
-- **Statut** : à faire
+- **Statut** : maquette et textes validés, à coder après le 059-j
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : textes écrits par le PO ; maquette validée ; 059-o (`areSubscriptionSettingsComplete`), 059-j (« Votre abonnement »).

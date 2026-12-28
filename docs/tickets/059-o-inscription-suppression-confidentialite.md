@@ -1,6 +1,6 @@
 # Ticket 059-o — Inscription, suppression du compte et « Confidentialité »
 
-- **Statut** : revue + QA verte, recette PO acceptée, captures validées ; CI à passer
+- **Statut** : terminé, PR #165
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-e ; maquettes validées
@@ -18,7 +18,7 @@ Les pages existantes disent la vérité sur l'abonnement, et n'en parlent pas ta
 - [x] CA4 : réglages absents : les trois pages sont identiques à aujourd'hui.
 - [x] CA5 : `docs/play-store/securite-des-donnees.md` relu : ce que l'appli demande et ce qu'elle garde sur les paiements. Le porteur saisit lui-même dans la Play Console.
 - [x] CA6 : page de présentation inchangée.
-- [ ] CA7 : suite complète verte ; captures validées par le porteur.
+- [x] CA7 : suite complète verte ; captures validées par le porteur.
 
 ## Fichiers concernés
 - `apps/web/src/app/(app)/(produit)/pro/connexion/page.tsx`
@@ -168,3 +168,4 @@ Mineur :
 
 ## CI, PR #165 (28/12/2026)
 Premier passage : un seul test en échec, dans les quatre navigateurs. `proposition-compte-client.spec.ts` (027-x) lit « Confidentialité » sur le quatrième serveur des tests, où l'abonnement est réglé, et attendait encore l'ancienne date. Attente adaptée à ce serveur (date et ligne de Resend) ; les autres serveurs gardent la leur. Rejoué : 170 réussis. Les huit échecs locaux de `ponctuation-arabe` n'existent pas à la CI.
+Second passage : entièrement vert (18 réussies, 1 sautée). PR #165 fusionnée dans `develop` le 28/12/2026.
