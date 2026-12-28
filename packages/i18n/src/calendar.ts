@@ -111,3 +111,9 @@ export function formatMonthYear(date: CalendarDateParts, locale: AppLocale): str
   const month = pick(MONTHS[locale], date.month - 1);
   return `${locale === "fr" ? capitalize(month) : month} ${date.year}`;
 }
+
+/** Date entière sans jour de la semaine : « 4 février 2027 » / « 4 فبراير 2027 » (ticket 059-d). */
+export function formatFullDate(date: Omit<CalendarDateParts, "weekday">, locale: AppLocale): string {
+  const { day, month } = calendarDateWords({ ...date, weekday: 0 }, locale);
+  return `${day} ${month} ${date.year}`;
+}

@@ -58,6 +58,17 @@ export {
   type SubscriptionEntryFacts,
   type SubscriptionFactsReader,
 } from "./subscription-facts";
+// Ticket 059-d : e-mails d'abonnement réservés avant l'envoi, puis marqués (aucune lecture de `Client` ni
+// d'`Appointment`).
+export {
+  INTERRUPTED_NOTICE_AFTER_MIN,
+  MAX_SUBSCRIPTION_NOTICE_ATTEMPTS,
+  markSubscriptionNotice,
+  reserveSubscriptionNotice,
+  type SubscriptionNoticeKey,
+  type SubscriptionNoticeRefusal,
+  type SubscriptionNoticeReservation,
+} from "./subscription-notices";
 // Ticket 021-e : écran C4 « Votre rendez-vous » (lu et géré par le lien `MANAGE`, réponse du client partagée avec
 // 021-d).
 export {

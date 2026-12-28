@@ -24,6 +24,15 @@ export {
   type EmailMode,
   type EmailSenderConfig,
 } from "./email/create-email-sender";
+// Ticket 059-d : e-mail d'abonnement, envoyé une seule fois et suivi.
+export {
+  sendSubscriptionEmail,
+  type SubscriptionEmailFailure,
+  type SubscriptionEmailInput,
+  type SubscriptionEmailResult,
+  type SubscriptionEmailTracking,
+  type SubscriptionNoticeClaim,
+} from "./email/send-subscription-email";
 
 // Ticket 021-a : WhatsApp (interface, faux, vrai client non branché avant le 021-z, webhooks).
 export {

@@ -188,6 +188,21 @@ describe("vrai service d'e-mail (Resend), sans réseau", () => {
     expect(headersOf(fetchFn, 1)["Idempotency-Key"]).not.toBe(headersOf(fetchFn, 0)["Idempotency-Key"]);
   });
 
+  it("059-d, CA4 : la clé de l'appelant est transmise à chaque tentative et à chaque appel, jamais dans le corps", async () => {
+    const fetchFn = fetchPlaying(networkDown, accepted);
+    const sender = new ResendEmailSender({ apiKey: API_KEY, from: FROM, fetch: fetchFn });
+    const withKey = { ...message, idempotencyKey: "0b8f1c2e-1111-4222-8333-944455556666" };
+    const first = sender.send(withKey);
+    await vi.runAllTimersAsync();
+    await first;
+    await sender.send(withKey);
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+    for (const call of [0, 1, 2]) {
+      expect(headersOf(fetchFn, call)["Idempotency-Key"]).toBe(withKey.idempotencyKey);
+      expect(fetchFn.mock.calls[call]![1]!.body).not.toContain(withKey.idempotencyKey);
+    }
+  });
+
   it.each([
     ["2", 2_000],
     ["0", 0],
