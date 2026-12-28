@@ -72,6 +72,13 @@ function services(
   return createBookingServices({ db, professional, subscriptionOpening, rateLimitHashKey: "cle-de-test" });
 }
 
+/** Promesse résolue à la demande, pour imposer l'ordre de deux envois. */
+function signal() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => (resolve = done));
+  return { promise, resolve };
+}
+
 describe("réservation par C2 (ticket 015)", () => {
   it("deux clients en même temps sur le même créneau : l'un réserve, l'autre revient à C1 avec « créneau pris » (CA2)", async () => {
     const { professional, startsAt } = await bookableProfessional();
@@ -129,8 +136,8 @@ describe("réservation par C2 (ticket 015)", () => {
     for (let round = 0; round < 25; round += 1) {
       const { professional, startsAt } = await bookableProfessional();
       const same = request(professional, startsAt);
-      const keyRead = Promise.withResolvers<void>();
-      const firstDone = Promise.withResolvers<void>();
+      const keyRead = signal();
+      const firstDone = signal();
       const real = services(professional);
       const notified: string[] = [];
       const onBooked = (appointmentId: string) => void notified.push(appointmentId);
