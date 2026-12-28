@@ -31,6 +31,7 @@ const ENVIRONMENT = {
   SUBSCRIPTION_INSTRUCTIONS_FR: "[consignes fr]",
   SUBSCRIPTION_INSTRUCTIONS_AR: "[consignes ar]",
   CONTACT_EMAIL: "contact@example.invalid",
+  SITE_URL: "https://site.example.invalid/",
 };
 const at = (isoDate: string, time = "09:00") => new Date(`${isoDate}T${time}:00Z`);
 const plusMinutes = (date: Date, minutes: number) => new Date(date.getTime() + minutes * 60_000);
@@ -155,6 +156,7 @@ describe("e-mails selon la date", () => {
       "456,50\u00A0DH pour un mois, ou 4\u00A0567\u00A0DH pour un an",
       "[consignes fr]",
       "contact@example.invalid",
+      "\nAvant de payer, lisez les conditions de l'abonnement\u00A0: https://site.example.invalid/conditions\n",
     ]) {
       expect(text).toContain(part);
     }
@@ -162,6 +164,9 @@ describe("e-mails selon la date", () => {
     expect(arabicMessage?.locale).toBe("ar");
     expect(arabicMessage?.text).toContain("[consignes ar]");
     expect(arabicMessage?.text).toContain("1\u00A0234\u00A0درهم");
+    expect(arabicMessage?.text).toContain(
+      "\nقبل الأداء، اطلعوا على شروط الاشتراك: https://site.example.invalid/ar/conditions\n",
+    );
   });
 
   it("abonnement déjà payé : la relance parle d'abonnement, plus d'essai", async () => {
@@ -600,6 +605,9 @@ describe("réglages et journal", () => {
       "RESEND_API_KEY",
     ],
     ["contact illisible", { CONTACT_EMAIL: "VALEUR-secrète" }, "CONTACT_EMAIL"],
+    ["adresse du site absente", { SITE_URL: "" }, "SITE_URL"],
+    ["adresse du site illisible", { SITE_URL: "VALEUR-secrète" }, "SITE_URL"],
+    ["adresse du site d'un autre protocole", { SITE_URL: "ftp://VALEUR-secrète.invalid" }, "SITE_URL"],
   ])("%s : échec visible, réglage nommé sans sa valeur, rien de noté", async (_, extra, setting) => {
     await createPro();
     const logs: string[] = [];

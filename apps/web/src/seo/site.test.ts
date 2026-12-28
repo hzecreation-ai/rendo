@@ -62,4 +62,14 @@ describe("indexation", () => {
     expect(sitemap).toContain('hreflang="ar" href="https://rendo.ma/ar/confidentialite"');
     expect(sitemap).toContain('hreflang="x-default" href="https://rendo.ma/confidentialite"');
   });
+
+  it("pages publiées selon un réglage (ticket 059-p) : listées seulement si elles sont données", () => {
+    const terms = { fr: "/conditions", ar: "/ar/conditions" };
+    const sitemap = buildSitemapXml(PRODUCTION, [terms]) ?? "";
+    expect(sitemap.match(/<url>/g)).toHaveLength(6);
+    expect(sitemap).toContain("<loc>https://rendo.ma/conditions</loc>");
+    expect(sitemap).toContain("<loc>https://rendo.ma/ar/conditions</loc>");
+    expect(buildSitemapXml(PRODUCTION)).not.toContain("conditions");
+    expect(buildSitemapXml({ SITE_URL: "https://rendo.ma" }, [terms])).toBeNull();
+  });
 });

@@ -30,6 +30,7 @@ import {
   type DueSubscriptionNotice,
   MAX_SUBSCRIPTION_NOTICES_PER_DAY,
   type OpenSubscriptionSettings,
+  SUBSCRIPTION_TERMS_PATHS,
   type SubscriptionStatus,
   getDueSubscriptionNotice,
   getSubscriptionDayStart,
@@ -118,6 +119,7 @@ export async function sendSubscriptionNotices(
     ...deps,
     settings,
     contact: config.contact,
+    siteOrigin: config.siteOrigin,
     sender: deps.sender ?? config.sender,
   };
 
@@ -220,6 +222,7 @@ async function findProfessionalsWithDueNotice(db: DbClient, settings: OpenSubscr
 interface SendContext extends SendSubscriptionNoticesDeps {
   settings: OpenSubscriptionSettings;
   contact: string;
+  siteOrigin: string;
   sender: EmailSender;
 }
 
@@ -287,7 +290,7 @@ function toEmailDate(day: CalendarDay): SubscriptionEmailDate {
 }
 
 function buildEmail(
-  { settings, contact }: SendContext,
+  { settings, contact, siteOrigin }: SendContext,
   { locale }: SubscriptionNoticeRecipient,
   { dueOn, graceEndsOn, hasValidPayment }: SubscriptionStatus,
   { kind }: DueSubscriptionNotice,
@@ -302,11 +305,12 @@ function buildEmail(
     videoYearlyPrice: formatDirhams(video[12], locale),
   };
   const date = toEmailDate(dueOn);
-  const payment = { ...prices, contact, instructions: settings.instructions[locale] };
+  const termsUrl = `${siteOrigin}${SUBSCRIPTION_TERMS_PATHS[locale]}`;
+  const payment = { ...prices, contact, termsUrl, instructions: settings.instructions[locale] };
   const period = hasValidPayment ? "ACTIVE" : "TRIAL";
   switch (kind) {
     case "OPENED":
-      return buildSubscriptionOpenedEmail(locale, { ...prices, contact, date });
+      return buildSubscriptionOpenedEmail(locale, { ...prices, contact, termsUrl, date });
     case "REMINDER_7":
     case "REMINDER_1":
       return buildSubscriptionReminderEmail(locale, { ...payment, period, date });

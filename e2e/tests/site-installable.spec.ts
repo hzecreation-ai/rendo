@@ -187,6 +187,7 @@ test.describe("manifeste et icônes (CA1, CA4)", () => {
       `/${slug}`,
       `/rdv/${token}`,
       "/confidentialite",
+      "/conditions",
       "/suppression-compte",
       "/ar/suppression-compte",
       "/hors-ligne",

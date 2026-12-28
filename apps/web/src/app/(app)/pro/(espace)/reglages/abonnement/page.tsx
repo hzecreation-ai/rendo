@@ -16,6 +16,7 @@ import { readContactEmail } from "../../../../../../server/contact-email";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
 import { readSubscriptionPage } from "../../../../../../server/pro-subscription";
 import { getProfessionalOfUser } from "../../../../../../server/request-professional";
+import { areTermsPublished, termsPathFromSubscription } from "../../../../../../terms/terms-links";
 import { ProMenuFrame } from "../../menu-frame";
 
 /** Une seule lecture par requête, pour le titre de l'onglet et pour la page. */
@@ -53,6 +54,8 @@ export default async function ProSubscriptionPage() {
     getLocale(),
   ]);
 
+  const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
+
   return (
     <ProMenuFrame
       current="settings"
@@ -75,7 +78,7 @@ export default async function ProSubscriptionPage() {
           <SubscriptionCards
             view={view}
             addresses={{ contact: readContactEmail(), email: user.email }}
-            locale={isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE}
+            locale={locale}
           />
         ) : (
           <>
@@ -89,6 +92,15 @@ export default async function ProSubscriptionPage() {
             </form>
           </>
         )}
+        {/* Ticket 059-p : seul lien de la page, hors de « Comment payer » : il ne mène à aucun paiement. */}
+        {areTermsPublished() ? (
+          <a
+            href={termsPathFromSubscription(locale)}
+            className="inline-flex min-h-12 max-w-full items-center self-start px-1 font-semibold text-primary-text underline underline-offset-[3px] [overflow-wrap:anywhere]"
+          >
+            {tCommon("terms")}
+          </a>
+        ) : null}
       </main>
     </ProMenuFrame>
   );
