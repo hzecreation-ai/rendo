@@ -1,6 +1,6 @@
 # Ticket 059-e — Réservations fermées : blocage sur le serveur
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-a, 059-b, 059-c, 059-q
@@ -95,3 +95,66 @@ Sur C1 et C2, elles partent en même temps que la lecture des plages et des rend
 - 059-i : page fermée si `isBookingClosed` ; avec `?erreur=`, montrer `booking.error.closed`. Le parcours de C2 n'a rien à distinguer de plus.
 - 059-j : `getProfessionalSubscription(db, id, readSubscriptionConfig(process.env, now), now)`. « Votre lien » doit suivre la règle d'`isBookingClosed` (visio fermée et aucune plage sur place).
 - 059-r : `isVideoBookingOpen` est faux aussi pour un compte suspendu ; pour marquer les plages en visio, lire `isVideoIncluded`.
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Le blocage est au bon endroit, sous le verrou, et rien ne change tant que l'abonnement n'est pas ouvert. Aucun défaut bloquant ni important. Reste la CI, qui lance la suite e2e complète (CA7).
+
+### Tests
+- `pnpm check` : vert, 3 617 tests réussis, 2 désactivés (BUG-053).
+- e2e, Chromium et WebKit, téléphone et ordinateur : 621 réussis, 163 sautés, 0 échec. Réservation (C1, C2, C3, parcours complet), « Votre rendez-vous » (confirmer, annuler), annulation par le professionnel, « Mes rendez-vous », visio et rappels.
+- Compte suspendu pendant que C2 est ouverte, essayé dans Chromium (téléphone) et WebKit (ordinateur) par un test temporaire, retiré ensuite : retour à C1 avec « aucun créneau libre », aucun rendez-vous, aucun mot sur la suspension dans la page. C2 rouverte renvoie à C1.
+
+### Critères d'acceptation
+- CA1 : ✅ état relu après la prise du verrou ; la réservation attend une suspension en cours, puis est refusée ; trente tours simultanés. Les deux paramètres sont obligatoires. `bookAppointment` est le seul chemin de réservation du site ; `createAppointment` n'est appelée que par des tests.
+- CA2 : ✅ parcours, action serveur appelée directement et navigateur.
+- CA3 : ✅ envoi suivant et envoi en conflit. Un cas de vitesse, plus ancien que ce ticket, reste ouvert : BUG-053.
+- CA4 : ✅ l'écart d'emplacement (`@rdv/db`) est justifié : la transaction et la tâche en ont besoin.
+- CA5 : ✅ une heure déjà prise n'est plus dite « prise » quand tout est fermé.
+- CA6, CA10 : ✅ mêmes gestes réussis avec les tables de l'abonnement illisibles, et aucun import.
+- CA7 : ⚠️ aucun réglage, réglage illisible, abonnement pas ouvert : réservation acceptée, `pnpm check` vert. À cocher quand la suite e2e complète est verte en CI.
+- CA8, CA9 : ✅ refus à 0 h le premier jour sans visio, sur place accepté, plages en visio gardées en base.
+
+### Requêtes et verrou : acceptables
+- Sous le verrou, relevé au pilote `pg` : 3 lectures (profil, registre, suspension) au lieu d'une. Avec 24 lignes au registre, elles prennent environ 2 ms sur 10,5 ms de réservation, sur le poste. Le verrou est propre à chaque professionnel, donc aucun autre n'attend.
+- Page publique : 3 lectures courtes, par clé ou par index, en même temps que les autres. Elles servent aussi avant l'ouverture, pour la suspension à la main. Rien à regrouper maintenant.
+
+### Revue de code
+Bloquant : aucun. Important : aucun.
+
+Mineur :
+- `booking-flow.ts`, `runBooking` : la clé n'est pas relue quand le créneau revérifié n'est plus libre. Un second envoi peut donc répondre « créneau pris » au client qui vient de réserver. Présent avant ce ticket : `BUG-053`.
+- `[slug]/page.tsx` et `reserver/page.tsx` : aucun test ne prouve qu'elles lisent les réglages. Une erreur montrerait des créneaux que le serveur refuse. À couvrir au 059-i, avec la page fermée.
+- Une ligne incohérente du registre arrêterait la réservation, même abonnement pas ouvert. Les contraintes de la base l'empêchent (059-b) : rien à faire.
+
+### Règle en attente du porteur : le jour où le client réserve
+Le code passe bien par `isVideoBookingOpen`, à deux endroits : `bookAppointment` et `free-slots-loader.ts`. Mais cette fonction ne reçoit que l'état du jour. Si c'est le **jour du rendez-vous** qui compte, il faudra lui donner cette date, et filtrer les créneaux un par un au lieu des plages.
+
+Tests à changer dans ce cas :
+- `booking-closed.int.test.ts` : « visio acceptée le dernier jour de l'essai… » (visio du 21 février acceptée le 4) ;
+- `free-slots-loader.int.test.ts` : « sans visio : seules les plages sur place restent… » et « sans visio et aucune plage sur place… » (créneaux en visio encore montrés le 4 février) ;
+- dans `domain` (059-q) : les tests d'`isVideoBookingOpen`.
+
+Les tests de suspension et de visio déjà réservée ne changeraient pas.
+
+### Ajouts de la QA
+- `reserver/actions.int.test.ts`, 4 tests : l'action serveur appelée directement, avec les vrais réglages (absents, un illisible, ouverts et impayé, suspendu à la main). Avant, rien ne prouvait que l'action lisait les réglages.
+- `booking-flow.test.ts`, 2 cas désactivés `BUG-053`, rouges quand on les active.
+
+### Contre-épreuves
+Six mutations, toutes annulées, `git diff` vide ensuite.
+
+| Mutation | Tests rouges |
+|---|---|
+| état lu avant le verrou | 2 (`db`) |
+| refus de la visio retiré de `bookAppointment` | 5 (`db`), 1 (`web`) |
+| abonnement toujours considéré ouvert | 2 (`db`), 2 (`web`) |
+| clé non relue après une fermeture | 1 (`web`) |
+| l'action ne lit plus les réglages | 1 (`web`), le test ajouté par la QA |
+| plages en visio non écartées | 2 (`web`) |
+
+### Non vérifié
+- Suite e2e complète : laissée à la CI.
+- Site construit avec l'abonnement ouvert, dans un navigateur : prouvé seulement par l'action serveur et la base. À faire au 059-i.
+- Appareil réel : sans objet, rien de visible ne change.
+- Durées mesurées sur le poste, pas sur Render.
