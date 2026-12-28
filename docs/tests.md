@@ -2423,6 +2423,28 @@ Contre-épreuves (28/12/2026), toutes annulées : usage unique, limites, adresse
 
 Non couvert : parcours dans un navigateur (écran au 059-k).
 
+### 7.94 Administration : code et liste (ticket 059-k) — besoins US-A1, US-A2, US-A9 ; ADR 010, partie 4
+Commandes : `pnpm --filter @rdv/web test src/admin admin-guard proxy` ; `pnpm test:e2e administration`.
+
+**Serveurs** : premier et deuxième sans `ADMIN_EMAIL` ; troisième sans second facteur ni mise en place permise ; quatrième avec la liste et l'abonnement ouvert ; cinquième avec la mise en place permise. Un seul administrateur par serveur : sa session est écrite en base (`helpers/admin-login.ts`), sauf dans le parcours complet.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059K-01 | visiteur, client, professionnel ; `ADMIN_EMAIL` absent, même pour le compte de l'administrateur ; `fr` et `ar` ; GET, POST, HEAD ; six adresses | statut, en-têtes et contenu identiques à ceux d'une adresse inconnue de même forme | `administration.spec.ts` |
+| 059K-02 | relais : sans session, autre compte, en-tête forgé, panne | cachée ; rien lu sans session ; journal sans adresse | `proxy.test.ts` |
+| 059K-03 | connexion, mise en place, premier code, codes de secours, liste, retour en arrière | une seule clé malgré un double appui ; codes montrés une fois ; rien de secret dans une adresse | `administration-code.spec.ts` |
+| 059K-04 | code vide, faux, code de secours déjà utilisé, sixième essai | textes du PO, saisie gardée, focus sur le champ | idem |
+| 059K-05 | code de 119 et de 121 minutes, jamais saisi | liste, puis écran du code | `administration.spec.ts` |
+| 059K-06 | second facteur absent, mise en place non permise | consigne, ni champ ni bouton | idem |
+| 059K-07 | un professionnel par état | mot, icône propre, échéance, suspension, ordre de US-A1 | idem, `professional-list-view.test.ts` |
+| 059K-08 | recherche par nom, e-mail, numéro sous toutes ses formes, arabe | bon résultat ; aucune requête, rien dans l'adresse | idem, `professional-search.test.ts` |
+| 059K-09 | tête : ouvert, date à venir, réglages manquants, prix illisible, suspendus | textes du PO ; quatre prix, deux décimales ; jamais les consignes ; suspensions à la main non comptées | `professional-list-view.test.ts` |
+| 059K-10 | client d'un professionnel | absent de la réponse | `administration.spec.ts` |
+| 059K-11 | chaque page et action sous `/admin` ; `forAdmin` ailleurs ; `loading.tsx` | garde en première instruction, sinon échec | `admin-guard-placement.test.ts` |
+| 059K-12 | 320 px, police à 200 %, nom très long, 120 lignes, clavier, hors ligne | rien de coupé, aucun défaut bloquant d'axe | `administration.spec.ts` |
+
+Non couvert : essai sur appareil ; vraie application d'authentification.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
