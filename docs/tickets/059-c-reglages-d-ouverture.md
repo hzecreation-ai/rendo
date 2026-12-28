@@ -1,6 +1,6 @@
 # Ticket 059-c — Réglages d'ouverture de l'abonnement et de l'administration
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé, PR #150
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
