@@ -1,5 +1,25 @@
 # Maquettes
 
+## Page « Conditions de l'abonnement » — à valider
+
+*Préparé par le designer le 2026-12-28 (décisions 58 à 60, ticket 059-p). Statut : **à valider par le porteur**. Textes fixés par le product-owner (`docs/revues/2026-12-28-conditions-abonnement-po.md`). Aucun prix.*
+
+| # | Fichier | Ce que c'est | Ticket |
+|---|---|---|---|
+| 1 | `conditions-abonnement.html` | La page publique, en français et en arabe, et ses trois liens : page de présentation, « Votre abonnement », e-mails | 059-p |
+
+### Quatre questions (tu peux accepter toutes les propositions d'un coup)
+1. **« Les nouvelles conditions s'appliquent à partir de votre paiement suivant. »** : on garde cette phrase (partie 1 de la planche) ?
+   **Par défaut : oui.** Celui qui vient de payer un an garde les anciennes conditions presque un an.
+2. **Une seule colonne, sans sommaire** ?
+   **Par défaut : oui.** La page est courte.
+3. **Un lien en bas de « Votre abonnement », dans l'appli Android aussi** ?
+   **Par défaut : oui.** La page ne mène à aucun paiement ; règle de Google à relire avant la publication.
+4. **L'adresse de contact est du texte, pas un lien** ?
+   **Par défaut : oui**, comme sur « Votre abonnement ».
+
+---
+
 ## Deux formules, sans visio et avec visio — validées
 
 *Préparé par le designer le 2026-12-28 (décision 59). Statut : **validé par le porteur le 2026-12-28** (décision 60). Textes fixés par le product-owner (`docs/revues/2026-12-28-deux-formules-po.md`). Aucun prix : « [prix] ».*
@@ -500,4 +520,5 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-23 — C6 version 3 à valider (designer) : bloc « ou » + « Continuer avec Google » + aide pour le client (décision 56, ticket 027-g), planche `c6-compte-client.html` parties 6 et 7, fiche partie 12. WhatsApp garde le seul bouton plein ; bloc gardé avec le formulaire e-mail (aide Google masquée alors) ; pas de bloc au second temps.
 - 2026-12-28 — administration et abonnement à valider (designer) : `a1-a4-administration`, `p12-votre-abonnement`, `c1-reservations-fermees` (décision 57, tickets 059-i à 059-o), avec leurs fiches et cinq questions au porteur ; quinze textes de l'administration à fixer par le PO.
 - 2026-12-28 — deux formules à valider (designer) : `p3-sans-visio` (nouveau), `a1-a4-administration` et `p12-votre-abonnement` complétées, fiche `c1-reservations-fermees` précisée (décision 59), avec trois questions au porteur.
+- 2026-12-28 — page « Conditions de l'abonnement » à valider (designer) : `conditions-abonnement` (ticket 059-p), avec quatre questions au porteur.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.

@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maquette - Page « Conditions de l'abonnement » (ticket 059-p) - Rendo</title>
+<style>
+/* Identité du produit « Carnet » (identite-du-produit.md) ; aucune ressource externe */
+.prod{--p:#5B2A63;--txt:#2A1830;--txt2:#5E4F63;--bg:#F6F1E9;--surf:#FFFFFF;--soft:#EFE4F0;--border:#E4DCE6;--sys:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;--head:Fraunces,Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+body{margin:0;background:#E6E6EA;color:#26262B;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5}
+.planche{max-width:1880px;margin:0 auto;padding:24px 24px 80px}
+.bandeau{background:#FFF4C2;border:2px solid #8A6A00;color:#2B2300;border-radius:12px;padding:14px 18px;margin:0 0 24px;max-width:1180px;font-size:1.0625rem}
+.bandeau strong{display:block;font-size:1.25rem}
+.planche>header h1{font-size:1.75rem;margin:0 0 .25rem;line-height:1.25}
+.chapeau{max-width:100ch;color:#3D3D44;margin:.25rem 0 .5rem}
+h2.section{font-size:1.25rem;margin:56px 0 4px;padding-block-start:16px;border-block-start:1px solid #C4C4CC}
+.section-note{margin:0 0 8px;color:#3D3D44;max-width:110ch}
+.rangee{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-block-start:20px}
+figure{margin:0}
+figcaption{font-weight:600;font-size:.9375rem;margin-block-end:.6rem;max-width:380px}
+figure.large figcaption{max-width:none}
+.legende{font-size:.875rem;color:#3D3D44;margin:.6rem 0 0;max-width:380px}
+figure.large .legende{max-width:110ch}
+.planche code{font-family:ui-monospace,Consolas,monospace;font-size:.875em;background:#fff;border-radius:4px;padding:0 4px}
+.ordi{width:1180px;border-radius:12px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.16);border:1px solid #C4C4CC;background:#fff}
+.navigateur{height:38px;background:#E2E2E7;display:flex;align-items:center;gap:8px;padding-inline:14px}
+.navigateur i{width:11px;height:11px;border-radius:50%;background:#BDBDC5;display:block}
+.navigateur .adresse{flex:1;max-width:440px;margin-inline:auto;height:24px;border-radius:6px;background:#fff;font-size:12px;color:#55555D;display:flex;align-items:center;padding-inline:10px;direction:ltr}
+.prod{font-family:var(--sys);color:var(--txt);background:var(--bg);font-size:16px;line-height:1.55;text-align:start}
+.prod[lang="ar"]{line-height:1.75}
+.prod.x2{font-size:32px}
+.prod :where(h1,h2,h3,p,ul,ol,dl,dd,dt){margin:0;padding:0}
+.prod :where(ul,ol){list-style:none}
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .ic-sens{transform:scaleX(-1)}
+.prod :focus-visible,.prod .is-focus{outline:3px solid var(--p);outline-offset:3px}
+.marque{display:flex;align-items:center;gap:.5em;color:var(--txt);text-decoration:none;font-family:var(--head);font-weight:600;font-size:1.25em}
+.prod[lang="ar"] .marque{font-family:"Noto Naskh Arabic","Times New Roman",serif}
+.marque svg{width:1.6em;height:1.6em}
+.lien{color:var(--p);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:3em;display:inline-flex;align-items:center;gap:.35em;padding-inline:.25em}
+.lang{font-family:var(--sys)}
+.prod[lang="ar"] .t1,.prod[lang="ar"] .t2{font-family:"Noto Naskh Arabic","Times New Roman",var(--sys)}
+.t3{font-weight:600;font-size:1.0625em}
+.muted{color:var(--txt2)}
+.bloc{display:flex;flex-direction:column;gap:.75em}
+.bref{background:var(--soft);border-radius:18px;padding:1.125em 1.25em;display:flex;flex-direction:column;gap:.6em}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.reglage{display:inline;background:#E7F0FB;border:1.5px dashed #24508C;color:#132B4D;border-radius:6px;padding:.05em .35em;font-family:ui-monospace,Consolas,monospace;font-size:.85em}
+/* 360 px utiles + 2 x 10 px de cadre ; 320 px utiles pour .w320 */
+.tel{width:380px;border:10px solid #1F1F24;border-radius:40px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.18);background:#fff}
+.tel.w320{width:340px}
+/* Extraits de « Votre abonnement » (p12-votre-abonnement.html), thème Argile */
+[data-theme]{--color-success:#1E6B45;--color-success-bg:#E4F3EA;--color-pending:#8A5300;--color-pending-bg:#FDF0D5;--color-cancelled:#4F4F5A;--color-cancelled-bg:#ECECEF;--color-danger:#B0144A;--color-danger-bg:#FCE8EE;--color-on-danger:#FFFFFF;--font-fallback:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme="clay"]{--color-primary:#A63D1F;--color-on-primary:#FFFFFF;--color-primary-soft:#F6E3DA;--color-primary-text:#A63D1F;--color-text:#2B1D17;--color-text-muted:#6B5348;--color-bg:#FBF6F1;--color-surface:#FFFFFF;--color-nav-bg:#FBF6F1;--color-border-input:#9A8478;--color-border:#EADFD6;--color-focus:#A63D1F;--color-avatar-bg:#F6E3DA;--color-avatar-text:#A63D1F;--radius-control:16px;--radius-button:16px;--radius-slot:999px;--radius-tag:999px;--radius-card:20px;--radius-avatar:18px;--shadow-card:0 2px 6px rgba(43,29,23,.06),0 10px 24px rgba(43,29,23,.07);--nav-active-mark:0px;--font-body:"Cairo",var(--font-fallback);--font-heading:var(--font-body)}
+.tel>.ecran{min-height:640px;display:flex;flex-direction:column}
+.ecran{font-family:var(--font-body);color:var(--color-text);background:var(--color-bg);font-size:16px;line-height:1.5;text-align:start}
+.ecran[lang="ar"]{line-height:1.7}
+.ecran.x2{font-size:32px}
+.ecran :where(h1,h2,h3,p,ul,ol){margin:0;padding:0}
+.ecran :where(ul,ol){list-style:none}
+.h1{font-family:var(--font-heading);font-size:1.5em;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.h2{font-size:1.125em;font-weight:600;line-height:1.35}
+.link{color:var(--color-primary-text);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:.35em;min-height:3em;padding-inline:.25em;background:none;border:0;cursor:pointer;text-align:start}
+.ecran :focus-visible,.ecran .is-focus{outline:3px solid var(--color-focus);outline-offset:3px}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:1.25em}
+.tag{display:inline-flex;align-items:center;gap:.3em;padding:.125em .625em;border-radius:var(--radius-tag);font-size:.875em;font-weight:600;line-height:1.5}
+.tag .ic{width:1em;height:1em;stroke-width:2.25}
+.tag-pending{color:var(--color-pending);background:var(--color-pending-bg)}
+.tag-ok{color:var(--color-success);background:var(--color-success-bg)}
+.tag-cancel{color:var(--color-cancelled);background:var(--color-cancelled-bg)}
+.tag-info{color:var(--color-primary-text);background:var(--color-primary-soft)}
+.topbar{display:flex;align-items:center;gap:.25em;min-height:3.5em;padding:.25em .75em;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.topbar .h1{font-size:1.25em;flex:1;min-width:0}
+.ibtn{display:inline-grid;place-items:center;width:3em;height:3em;flex:none;color:var(--color-text)}
+.content{flex:1;padding:1em 1em 1.5em;display:flex;flex-direction:column;gap:1.25em;min-width:0}
+.abo{display:flex;flex-direction:column;gap:1.25em;max-width:40em}
+.abo .card{display:flex;flex-direction:column;gap:.75em;align-items:flex-start}
+.abo .fort{font-size:1.125em;font-weight:600;line-height:1.45}
+.ecran[lang="ar"] .abo .fort{line-height:1.65}
+.tel>.ecran{min-height:0}
+/* ---------- Propre à cette page ---------- */
+.hdr{border-block-end:1px solid var(--border)}
+.pied{border-block-start:1px solid var(--border);font-size:.9375em}
+.large-hdr{max-width:64em;margin-inline:auto;display:flex;flex-wrap:wrap;align-items:center;gap:0 1em;padding:.375em 1em}
+.hdr .large-hdr>:first-child,.pres .marque{margin-inline-end:auto}
+.ordi .large-hdr{padding:.625em 2.5em}
+.lang{color:var(--txt);font-size:.9375em}
+.lien2{color:var(--txt2);text-decoration:underline;text-underline-offset:3px;min-height:3em;display:inline-flex;align-items:center;padding-inline:.25em}
+.page{max-width:42.5em;margin-inline:auto;padding:2em 1.25em 3em;display:flex;flex-direction:column;gap:2.5em}
+.ordi .page{padding-block-start:3em}
+.bloc{gap:1em}
+.page>.bloc:first-child{gap:.75em}
+.page>.bref{margin-block-start:-.5em}
+.ordi .chapo{font-size:1.125em}
+.t1{font-family:var(--head);font-weight:600;font-size:1.875em;line-height:1.18;overflow-wrap:anywhere;hyphens:auto}
+.ordi .t1{font-size:2.375em}
+.t2{font-family:var(--head);font-weight:600;font-size:1.375em;line-height:1.3;overflow-wrap:anywhere;hyphens:auto}
+.ordi .t2{font-size:1.625em}
+.prod[lang="ar"] .t1{font-size:1.75em;line-height:1.55}
+.ordi .prod[lang="ar"] .t1{font-size:2.25em}
+.prod[lang="ar"] .t2{line-height:1.6}
+.bref li{display:flex;gap:.625em;align-items:flex-start}
+.bref li .ic{color:var(--p);margin-block-start:.2em}
+.puces{display:flex;flex-direction:column;gap:.5em;padding-inline-start:1.5em!important;list-style:disc!important}
+.puces li::marker{color:var(--p)}
+.prod p,.prod li{overflow-wrap:break-word}
+.prod.x2 .page{padding:1em .625em 1.5em;gap:1.5em}
+.prod.x2 .bref{padding:.75em .625em}
+.prod.x2 .large-hdr{padding:.25em .625em}
+.prod.x2 .lien{min-height:1.75em}
+.extrait{width:44em;max-width:100%;padding:1.75em 2em;border-radius:18px;border:1px solid #C4C4CC}
+/* Repères de la planche : absents de la vraie page */
+.a-lire{background:#FFF4C2;box-shadow:0 0 0 8px #FFF4C2,0 0 0 11px #8A6A00;border-radius:2px;font-weight:600;margin-block:.75em!important}
+.neuf{outline:3px dashed #8A6A00;outline-offset:3px;border-radius:2px}
+.cadre-lire{display:grid;grid-template-columns:auto minmax(18em,30em);gap:28px;align-items:start}
+.cadre-lire .col{display:flex;flex-direction:column;gap:20px}
+.note-lire{background:#FFF4C2;border:2px solid #8A6A00;border-radius:12px;padding:16px 18px;color:#2B2300}
+.note-lire h3{margin:0 0 .4em;font-size:1.0625rem}.note-lire p{margin:.5em 0 0}
+.mail{width:600px;max-width:100%;background:#fff;border:1px solid #C4C4CC;border-radius:12px;padding:20px 24px;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;color:#1F1F1F;line-height:1.6;text-align:start}
+.mail[lang="ar"]{line-height:1.8}
+.mail .objet{font-weight:600;font-size:1.125rem;margin:0 0 .75em;padding-block-end:.6em;border-block-end:1px solid #E2E2E7}
+.mail a{color:#1A4FB4}
+.mail .neuf{outline:0;background:#FFF4C2;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:.15em .25em;margin-inline:-.25em}
+.page .bloc .lien{padding-inline:0}
+.pied .large-hdr{max-width:68.27em}
+.pied .large-hdr>.lien:first-child{padding-inline-start:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s3" viewBox="0 0 64 64"><path style="fill:none;stroke:#5B2A63;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" d="M57 13C48 9.5 25 10.5 14.5 22.5C7 31.5 11 48 29 51C46 53.5 57.5 45 56 32C55 22 47.5 12.5 35 8"/><circle style="fill:#5B2A63" cx="33" cy="31.5" r="5.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
+
+<div class="planche">
+  <p class="bandeau" role="note"><strong>Maquette à valider&nbsp;: page «&nbsp;Conditions de l'abonnement&nbsp;» (ticket 059-p).</strong>Une page courte et publique, aux couleurs de Rendo, sur le modèle de «&nbsp;Confidentialité&nbsp;». Les textes sont ceux du product-owner, mot pour mot. Le vendeur («&nbsp;Exemple SARL&nbsp;»), l'adresse et la date sont fictifs&nbsp;: les vrais viendront des réglages du site. <strong>En jaune</strong>&nbsp;: les repères de la planche, absents de la vraie page.</p>
+  <header>
+    <h1>Page «&nbsp;Conditions de l'abonnement&nbsp;» <code>/conditions</code> et <code>/ar/conditions</code></h1>
+    <p class="chapeau">Fiche&nbsp;: <code>conditions-abonnement.md</code>.</p>
+  </header>
+
+  <h2 class="section">1. La phrase à relire</h2>
+  <p class="section-note">Dernière phrase de la page. Toutes les autres règles t'ont déjà été présentées (décision 60)&nbsp;; pas celle-ci.</p>
+  <div class="rangee">
+    <figure class="large" id="terms-phrase">
+      <div class="cadre-lire">
+        <div class="col"><div class="prod extrait" lang="fr" dir="ltr"><section class="bloc" aria-labelledby="d0-updates"><h2 class="t2" id="d0-updates">Si les prix ou ces conditions changent</h2>
+              <p>Un nouveau prix s'applique seulement aux paiements suivants. Une période déjà payée ne change pas de prix.</p>
+              <p>Nous vous prévenons par e-mail au moins 30&nbsp;jours avant un changement de prix ou de conditions.</p>
+              <p class="a-lire">Les nouvelles conditions s'appliquent à partir de votre paiement suivant.</p></section></div>
+        <div class="prod extrait" lang="ar" dir="rtl"><section class="bloc" aria-labelledby="d1-updates"><h2 class="t2" id="d1-updates">إذا تغيرت الأثمان أو هذه الشروط</h2>
+              <p>يُطبَّق الثمن الجديد على الأداءات الموالية فقط. ولا يتغير ثمن فترة سبق أداؤها.</p>
+              <p>نُعلمكم عبر البريد الإلكتروني قبل 30 يومًا على الأقل من أي تغيير في الأثمان أو الشروط.</p>
+              <p class="a-lire">تُطبَّق الشروط الجديدة ابتداءً من أدائكم الموالي.</p></section></div></div>
+        <div class="note-lire"><h3>Ce que la phrase veut dire</h3>
+          <p>Tu changes une règle&nbsp;: tu préviens 30&nbsp;jours avant. Celui qui a déjà payé garde les anciennes conditions jusqu'à son paiement suivant.</p>
+          <p><strong>Conséquence</strong>&nbsp;: un professionnel qui vient de payer un an peut garder les anciennes conditions presque un an.</p>
+          <p><strong>Recommandation&nbsp;: la garder.</strong> Elle va avec «&nbsp;En payant, vous acceptez ces conditions&nbsp;»&nbsp;: on accepte les nouvelles en payant de nouveau. Les prix suivent la même règle.</p></div>
+      </div>
+    </figure>
+  </div>
+
+  <h2 class="section">2. Ordinateur</h2>
+  <p class="section-note">Une seule colonne de lecture, sans sommaire&nbsp;: la page est courte. Aucun bouton.</p>
+  <div class="rangee">
+    <figure class="large" id="terms-ordi">
+      <figcaption>2a. Français, ouverte depuis la page de présentation ou un e-mail</figcaption>
+      <div class="ordi"><div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/conditions</div></div>
+        <div class="prod" lang="fr" dir="ltr">
+          <header class="hdr"><div class="large-hdr"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></div></header>
+          <main class="page">
+              <div class="bloc"><h1 class="t1">Conditions de l'abonnement</h1><p class="muted">Mise à jour le 28 décembre 2026.</p><p class="chapo">Cette page s'adresse aux professionnels abonnés à Rendo. Leurs clients ne paient rien à Rendo.</p></div>
+              <section class="bref" aria-labelledby="a-bref"><h2 class="t3" id="a-bref">En bref</h2><ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>30&nbsp;jours gratuits, sans carte bancaire.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>L'abonnement ne se renouvelle pas tout seul.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Sans paiement, seules les nouvelles réservations s'arrêtent.</span></li></ul></section>
+              <section class="bloc" aria-labelledby="a-seller"><h2 class="t2" id="a-seller">Qui vend l'abonnement</h2>
+              <p>L'abonnement à Rendo est vendu par <bdi class="val">Exemple SARL</bdi>.</p>
+              <p>Pour toute question, écrivez à <bdi class="ltr val">contact@exemple.ma</bdi>.</p></section>
+              <section class="bloc" aria-labelledby="a-trial"><h2 class="t2" id="a-trial">L'essai gratuit</h2>
+              <p>L'essai dure 30&nbsp;jours. Tout est ouvert, visio comprise.</p>
+              <p>Il commence quand vous créez votre compte. Si votre compte existait avant l'ouverture de l'abonnement, il commence le jour de cette ouverture.</p>
+              <p>Si vous payez pendant l'essai, vous gardez vos jours gratuits. La visio reste ouverte jusqu'au dernier jour de l'essai.</p></section>
+              <section class="bloc" aria-labelledby="a-plans"><h2 class="t2" id="a-plans">Les formules et le paiement</h2>
+              <ul class="puces"><li>Sans visio&nbsp;: vos clients réservent des rendez-vous sur place.</li><li>Avec visio&nbsp;: vos clients réservent sur place et en visio.</li></ul>
+              <p>Chaque formule se paie pour un mois ou pour un an. Vous dites votre choix en payant.</p>
+              <p>L'abonnement se règle par virement ou en espèces, en dehors de l'appli.</p>
+              <p>Les prix et les consignes de paiement vous sont envoyés par e-mail avant la fin de l'essai, puis avant chaque échéance.</p>
+              <p>Un e-mail confirme chaque paiement noté. Il ne remplace pas une facture.</p>
+              <p>En payant, vous acceptez ces conditions.</p></section>
+              <section class="bloc" aria-labelledby="a-end"><h2 class="t2" id="a-end">À la fin de votre période</h2>
+              <p>Après la fin de l'essai ou de la période payée, vous avez 7&nbsp;jours pour payer. Pendant ces 7&nbsp;jours, rien ne change.</p>
+              <p>Sans paiement après ces 7&nbsp;jours, vos clients ne peuvent plus prendre de nouveau rendez-vous.</p>
+              <p>Vos rendez-vous déjà pris, leurs rappels et leurs visios sont maintenus. Vous gardez votre agenda, vos clients et vos réglages.</p>
+              <p>Si vous payez en avance ou pendant ces 7&nbsp;jours, la nouvelle période commence à la suite de l'ancienne.</p>
+              <p>Si vous payez plus tard, elle commence le jour où nous notons votre paiement. Les réservations rouvrent ce jour-là.</p></section>
+              <section class="bloc" aria-labelledby="a-change"><h2 class="t2" id="a-change">Changer de formule</h2>
+              <p>Vous changez de formule au paiement suivant. La période déjà payée garde la sienne.</p>
+              <p>Si vous passez à «&nbsp;Sans visio&nbsp;» une fois votre période finie, la visio ferme dès que nous notons votre paiement.</p>
+              <p>Pour ajouter la visio plus tôt, écrivez-nous. Elle ouvre le jour où nous l'activons, jusqu'à la fin de la période payée.</p>
+              <p>Un complément est à régler. Nous vous disons son montant avant d'activer la visio.</p>
+              <p>Sans visio, vos plages en visio sont fermées, pas effacées.</p>
+              <p>Les visios déjà réservées sont maintenues. C'est le jour où votre client réserve qui compte, pas le jour du rendez-vous.</p></section>
+              <section class="bloc" aria-labelledby="a-stop"><h2 class="t2" id="a-stop">Arrêter, et remboursement</h2>
+              <p>Pour arrêter, il suffit de ne plus payer. Vous n'avez rien à résilier.</p>
+              <p>Si vous arrêtez ou supprimez votre compte avant la fin de la période payée, le temps restant n'est pas remboursé.</p>
+              <p>Si vous avez payé deux fois ou par erreur, écrivez-nous&nbsp;: nous vous remboursons.</p>
+              <p>Si nous arrêtons Rendo, nous vous remboursons les jours payés qui restent.</p>
+              <p>Nous pouvons arrêter les nouvelles réservations d'un compte en cas d'usage abusif ou illégal. Nous prévenons alors le professionnel par e-mail. Ses rendez-vous déjà pris sont maintenus.</p></section>
+              <section class="bloc" aria-labelledby="a-delete"><h2 class="t2" id="a-delete">Supprimer votre compte</h2>
+              <p>Vous pouvez supprimer votre compte à tout moment. Votre abonnement prend alors fin et vos rendez-vous à venir sont annulés.</p>
+              <p>Nous gardons vos paiements sans votre nom&nbsp;: date, montant, durée, formule et moyen.</p>
+              <p><a class="lien" href="#">Comment supprimer votre compte</a></p></section>
+              <section class="bloc" aria-labelledby="a-updates"><h2 class="t2" id="a-updates">Si les prix ou ces conditions changent</h2>
+              <p>Un nouveau prix s'applique seulement aux paiements suivants. Une période déjà payée ne change pas de prix.</p>
+              <p>Nous vous prévenons par e-mail au moins 30&nbsp;jours avant un changement de prix ou de conditions.</p>
+              <p>Les nouvelles conditions s'appliquent à partir de votre paiement suivant.</p></section>
+          </main>
+          <footer class="pied"><div class="large-hdr"><a class="lien" href="#">Confidentialité</a><a class="lien" href="#">Accueil</a><span class="muted">Rendo</span></div></footer>
+        </div></div>
+      <p class="legende">Logo en haut, vers l'accueil. L'adresse de contact est du texte, pas un lien, comme sur «&nbsp;Votre abonnement&nbsp;».</p>
+    </figure>
+    <figure class="large" id="terms-ar-ordi">
+      <figcaption>2b. Arabe, ouverte depuis «&nbsp;Votre abonnement&nbsp;»</figcaption>
+      <div class="ordi"><div class="navigateur" aria-hidden="true"><i></i><i></i><i></i><div class="adresse">rendo.ma/ar/conditions</div></div>
+        <div class="prod" lang="ar" dir="rtl">
+          <header class="hdr"><div class="large-hdr"><a class="lien retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg><span>العودة إلى اشتراككم</span></a><a class="lien lang" href="#" lang="fr" hreflang="fr">Français</a></div></header>
+          <main class="page">
+              <div class="bloc"><h1 class="t1">شروط الاشتراك</h1><p class="muted">آخر تحديث: 28 دجنبر 2026.</p><p class="chapo">هذه الصفحة موجهة إلى المهنيين المشتركين في <bdi>Rendo</bdi>. أما زبائنهم فلا يؤدون أي مبلغ لـ <bdi>Rendo</bdi>.</p></div>
+              <section class="bref" aria-labelledby="b-bref"><h2 class="t3" id="b-bref">باختصار</h2><ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>30 يومًا مجانًا، دون بطاقة بنكية.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>لا يتجدد الاشتراك تلقائيًا.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>دون أداء، تتوقف الحجوزات الجديدة فقط.</span></li></ul></section>
+              <section class="bloc" aria-labelledby="b-seller"><h2 class="t2" id="b-seller">من يبيع الاشتراك</h2>
+              <p>الاشتراك في <bdi>Rendo</bdi> يبيعه <bdi class="val">Exemple SARL</bdi>.</p>
+              <p>لأي سؤال، راسلونا على <bdi class="ltr val">contact@exemple.ma</bdi>.</p></section>
+              <section class="bloc" aria-labelledby="b-trial"><h2 class="t2" id="b-trial">التجربة المجانية</h2>
+              <p>تستمر التجربة 30 يومًا. كل شيء متاح، بما في ذلك الفيديو.</p>
+              <p>تبدأ عند إنشاء حسابكم. وإذا كان حسابكم موجودًا قبل إطلاق الاشتراك، فتبدأ يوم إطلاقه.</p>
+              <p>إذا أديتم خلال التجربة، تحتفظون بأيامكم المجانية. ويبقى الفيديو مفتوحًا إلى آخر يوم من التجربة.</p></section>
+              <section class="bloc" aria-labelledby="b-plans"><h2 class="t2" id="b-plans">الصيغ والأداء</h2>
+              <ul class="puces"><li>بدون فيديو: يحجز زبائنكم مواعيد حضورية.</li><li>مع الفيديو: يحجز زبائنكم مواعيد حضورية وعبر الفيديو.</li></ul>
+              <p>تُؤدى كل صيغة لشهر واحد أو لسنة كاملة. تخبروننا باختياركم عند الأداء.</p>
+              <p>يُؤدى الاشتراك بتحويل بنكي أو نقدًا، خارج التطبيق.</p>
+              <p>نرسل إليكم الأثمان وتعليمات الأداء عبر البريد الإلكتروني قبل نهاية التجربة، ثم قبل كل تاريخ انتهاء.</p>
+              <p>تؤكد رسالة إلكترونية كل أداء نسجّله. وهي لا تعوّض الفاتورة.</p>
+              <p>بأدائكم الاشتراك، تقبلون هذه الشروط.</p></section>
+              <section class="bloc" aria-labelledby="b-end"><h2 class="t2" id="b-end">عند نهاية فترتكم</h2>
+              <p>بعد نهاية التجربة أو الفترة المؤداة، لديكم 7 أيام للأداء. خلال هذه الأيام السبعة، لا يتغير أي شيء.</p>
+              <p>إذا لم نتوصل بالأداء بعد هذه الأيام السبعة، لا يعود بإمكان زبائنكم حجز مواعيد جديدة.</p>
+              <p>تستمر المواعيد المحجوزة سابقًا وتذكيراتها ومكالمات الفيديو الخاصة بها. وتحتفظون بجدول مواعيدكم وزبائنكم وإعداداتكم.</p>
+              <p>إذا أديتم مسبقًا أو خلال هذه الأيام السبعة، تبدأ الفترة الجديدة مباشرة بعد السابقة.</p>
+              <p>إذا أديتم بعد ذلك، تبدأ يوم تسجيل أدائكم. وتُستأنف الحجوزات في اليوم نفسه.</p></section>
+              <section class="bloc" aria-labelledby="b-change"><h2 class="t2" id="b-change">تغيير الصيغة</h2>
+              <p>تغيّرون الصيغة عند الأداء الموالي. وتحتفظ الفترة المؤداة بصيغتها.</p>
+              <p>إذا انتقلتم إلى «بدون فيديو» بعد نهاية فترتكم، يُغلق الفيديو بمجرد تسجيل أدائكم.</p>
+              <p>لإضافة الفيديو قبل ذلك، راسلونا. يُفتح يوم تفعيله، إلى غاية نهاية الفترة المؤداة.</p>
+              <p>يجب أداء مبلغ تكميلي. نخبركم بقيمته قبل تفعيل الفيديو.</p>
+              <p>بدون فيديو، تُغلق فترات الفيديو دون حذفها.</p>
+              <p>تبقى مواعيد الفيديو المحجوزة سابقًا قائمة. المعتبر هو اليوم الذي يحجز فيه زبونكم، وليس يوم الموعد.</p></section>
+              <section class="bloc" aria-labelledby="b-stop"><h2 class="t2" id="b-stop">التوقف واسترداد المبالغ</h2>
+              <p>للتوقف، يكفي عدم الأداء من جديد. لا حاجة إلى أي إجراء لإلغاء الاشتراك.</p>
+              <p>إذا توقفتم أو حذفتم حسابكم قبل نهاية الفترة المؤداة، لا يُسترد مقابل المدة المتبقية.</p>
+              <p>إذا أديتم مرتين أو عن طريق الخطأ، راسلونا: نعيد إليكم المبلغ.</p>
+              <p>إذا أوقفنا <bdi>Rendo</bdi>، نعيد إليكم مقابل الأيام المؤداة المتبقية.</p>
+              <p>يمكننا إيقاف الحجوزات الجديدة لحساب ما في حالة استعمال مسيء أو غير قانوني. ونُعلم المهني بذلك عبر البريد الإلكتروني. وتبقى مواعيده المحجوزة سابقًا قائمة.</p></section>
+              <section class="bloc" aria-labelledby="b-delete"><h2 class="t2" id="b-delete">حذف حسابكم</h2>
+              <p>يمكنكم حذف حسابكم في أي وقت. ينتهي حينها اشتراككم وتُلغى مواعيدكم القادمة.</p>
+              <p>نحتفظ بأداءاتكم دون اسمكم: التاريخ والمبلغ والمدة والصيغة وطريقة الأداء.</p>
+              <p><a class="lien" href="#">كيف تحذفون حسابكم</a></p></section>
+              <section class="bloc" aria-labelledby="b-updates"><h2 class="t2" id="b-updates">إذا تغيرت الأثمان أو هذه الشروط</h2>
+              <p>يُطبَّق الثمن الجديد على الأداءات الموالية فقط. ولا يتغير ثمن فترة سبق أداؤها.</p>
+              <p>نُعلمكم عبر البريد الإلكتروني قبل 30 يومًا على الأقل من أي تغيير في الأثمان أو الشروط.</p>
+              <p>تُطبَّق الشروط الجديدة ابتداءً من أدائكم الموالي.</p></section>
+          </main>
+          <footer class="pied"><div class="large-hdr"><a class="lien" href="#">الخصوصية</a><a class="lien" href="#">الصفحة الرئيسية</a><span class="muted">روندو</span></div></footer>
+        </div></div>
+      <p class="legende">«&nbsp;Retour à votre abonnement&nbsp;» remplace le logo. Le lien «&nbsp;Français&nbsp;» garde ce retour.</p>
+    </figure>
+  </div>
+
+  <h2 class="section">3. Téléphone</h2>
+  <div class="rangee">
+    <figure id="terms-tel">
+      <figcaption>3a. Français, 360 px, depuis «&nbsp;Votre abonnement&nbsp;»</figcaption>
+      <div class="tel"><div class="prod" lang="fr" dir="ltr">
+          <header class="hdr"><div class="large-hdr"><a class="lien retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg><span>Retour à votre abonnement</span></a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></div></header>
+          <main class="page">
+              <div class="bloc"><h1 class="t1">Conditions de l'abonnement</h1><p class="muted">Mise à jour le 28 décembre 2026.</p><p class="chapo">Cette page s'adresse aux professionnels abonnés à Rendo. Leurs clients ne paient rien à Rendo.</p></div>
+              <section class="bref" aria-labelledby="c-bref"><h2 class="t3" id="c-bref">En bref</h2><ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>30&nbsp;jours gratuits, sans carte bancaire.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>L'abonnement ne se renouvelle pas tout seul.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Sans paiement, seules les nouvelles réservations s'arrêtent.</span></li></ul></section>
+              <section class="bloc" aria-labelledby="c-seller"><h2 class="t2" id="c-seller">Qui vend l'abonnement</h2>
+              <p>L'abonnement à Rendo est vendu par <bdi class="val">Exemple SARL</bdi>.</p>
+              <p>Pour toute question, écrivez à <bdi class="ltr val">contact@exemple.ma</bdi>.</p></section>
+              <section class="bloc" aria-labelledby="c-trial"><h2 class="t2" id="c-trial">L'essai gratuit</h2>
+              <p>L'essai dure 30&nbsp;jours. Tout est ouvert, visio comprise.</p>
+              <p>Il commence quand vous créez votre compte. Si votre compte existait avant l'ouverture de l'abonnement, il commence le jour de cette ouverture.</p>
+              <p>Si vous payez pendant l'essai, vous gardez vos jours gratuits. La visio reste ouverte jusqu'au dernier jour de l'essai.</p></section>
+              <section class="bloc" aria-labelledby="c-plans"><h2 class="t2" id="c-plans">Les formules et le paiement</h2>
+              <ul class="puces"><li>Sans visio&nbsp;: vos clients réservent des rendez-vous sur place.</li><li>Avec visio&nbsp;: vos clients réservent sur place et en visio.</li></ul>
+              <p>Chaque formule se paie pour un mois ou pour un an. Vous dites votre choix en payant.</p>
+              <p>L'abonnement se règle par virement ou en espèces, en dehors de l'appli.</p>
+              <p>Les prix et les consignes de paiement vous sont envoyés par e-mail avant la fin de l'essai, puis avant chaque échéance.</p>
+              <p>Un e-mail confirme chaque paiement noté. Il ne remplace pas une facture.</p>
+              <p>En payant, vous acceptez ces conditions.</p></section>
+              <section class="bloc" aria-labelledby="c-end"><h2 class="t2" id="c-end">À la fin de votre période</h2>
+              <p>Après la fin de l'essai ou de la période payée, vous avez 7&nbsp;jours pour payer. Pendant ces 7&nbsp;jours, rien ne change.</p>
+              <p>Sans paiement après ces 7&nbsp;jours, vos clients ne peuvent plus prendre de nouveau rendez-vous.</p>
+              <p>Vos rendez-vous déjà pris, leurs rappels et leurs visios sont maintenus. Vous gardez votre agenda, vos clients et vos réglages.</p>
+              <p>Si vous payez en avance ou pendant ces 7&nbsp;jours, la nouvelle période commence à la suite de l'ancienne.</p>
+              <p>Si vous payez plus tard, elle commence le jour où nous notons votre paiement. Les réservations rouvrent ce jour-là.</p></section>
+              <section class="bloc" aria-labelledby="c-change"><h2 class="t2" id="c-change">Changer de formule</h2>
+              <p>Vous changez de formule au paiement suivant. La période déjà payée garde la sienne.</p>
+              <p>Si vous passez à «&nbsp;Sans visio&nbsp;» une fois votre période finie, la visio ferme dès que nous notons votre paiement.</p>
+              <p>Pour ajouter la visio plus tôt, écrivez-nous. Elle ouvre le jour où nous l'activons, jusqu'à la fin de la période payée.</p>
+              <p>Un complément est à régler. Nous vous disons son montant avant d'activer la visio.</p>
+              <p>Sans visio, vos plages en visio sont fermées, pas effacées.</p>
+              <p>Les visios déjà réservées sont maintenues. C'est le jour où votre client réserve qui compte, pas le jour du rendez-vous.</p></section>
+              <section class="bloc" aria-labelledby="c-stop"><h2 class="t2" id="c-stop">Arrêter, et remboursement</h2>
+              <p>Pour arrêter, il suffit de ne plus payer. Vous n'avez rien à résilier.</p>
+              <p>Si vous arrêtez ou supprimez votre compte avant la fin de la période payée, le temps restant n'est pas remboursé.</p>
+              <p>Si vous avez payé deux fois ou par erreur, écrivez-nous&nbsp;: nous vous remboursons.</p>
+              <p>Si nous arrêtons Rendo, nous vous remboursons les jours payés qui restent.</p>
+              <p>Nous pouvons arrêter les nouvelles réservations d'un compte en cas d'usage abusif ou illégal. Nous prévenons alors le professionnel par e-mail. Ses rendez-vous déjà pris sont maintenus.</p></section>
+              <section class="bloc" aria-labelledby="c-delete"><h2 class="t2" id="c-delete">Supprimer votre compte</h2>
+              <p>Vous pouvez supprimer votre compte à tout moment. Votre abonnement prend alors fin et vos rendez-vous à venir sont annulés.</p>
+              <p>Nous gardons vos paiements sans votre nom&nbsp;: date, montant, durée, formule et moyen.</p>
+              <p><a class="lien" href="#">Comment supprimer votre compte</a></p></section>
+              <section class="bloc" aria-labelledby="c-updates"><h2 class="t2" id="c-updates">Si les prix ou ces conditions changent</h2>
+              <p>Un nouveau prix s'applique seulement aux paiements suivants. Une période déjà payée ne change pas de prix.</p>
+              <p>Nous vous prévenons par e-mail au moins 30&nbsp;jours avant un changement de prix ou de conditions.</p>
+              <p>Les nouvelles conditions s'appliquent à partir de votre paiement suivant.</p></section>
+          </main>
+          <footer class="pied"><div class="large-hdr"><a class="lien" href="#">Confidentialité</a><a class="lien" href="#">Accueil</a><span class="muted">Rendo</span></div></footer>
+        </div></div>
+    </figure>
+    <figure id="terms-ar-tel">
+      <figcaption>3b. Arabe, 360 px, depuis un e-mail</figcaption>
+      <div class="tel"><div class="prod" lang="ar" dir="rtl">
+          <header class="hdr"><div class="large-hdr"><a class="marque" href="#" aria-label="روندو، الصفحة الرئيسية"><svg aria-hidden="true"><use href="#s3"/></svg>روندو</a><a class="lien lang" href="#" lang="fr" hreflang="fr">Français</a></div></header>
+          <main class="page">
+              <div class="bloc"><h1 class="t1">شروط الاشتراك</h1><p class="muted">آخر تحديث: 28 دجنبر 2026.</p><p class="chapo">هذه الصفحة موجهة إلى المهنيين المشتركين في <bdi>Rendo</bdi>. أما زبائنهم فلا يؤدون أي مبلغ لـ <bdi>Rendo</bdi>.</p></div>
+              <section class="bref" aria-labelledby="d-bref"><h2 class="t3" id="d-bref">باختصار</h2><ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>30 يومًا مجانًا، دون بطاقة بنكية.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>لا يتجدد الاشتراك تلقائيًا.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>دون أداء، تتوقف الحجوزات الجديدة فقط.</span></li></ul></section>
+              <section class="bloc" aria-labelledby="d-seller"><h2 class="t2" id="d-seller">من يبيع الاشتراك</h2>
+              <p>الاشتراك في <bdi>Rendo</bdi> يبيعه <bdi class="val">Exemple SARL</bdi>.</p>
+              <p>لأي سؤال، راسلونا على <bdi class="ltr val">contact@exemple.ma</bdi>.</p></section>
+              <section class="bloc" aria-labelledby="d-trial"><h2 class="t2" id="d-trial">التجربة المجانية</h2>
+              <p>تستمر التجربة 30 يومًا. كل شيء متاح، بما في ذلك الفيديو.</p>
+              <p>تبدأ عند إنشاء حسابكم. وإذا كان حسابكم موجودًا قبل إطلاق الاشتراك، فتبدأ يوم إطلاقه.</p>
+              <p>إذا أديتم خلال التجربة، تحتفظون بأيامكم المجانية. ويبقى الفيديو مفتوحًا إلى آخر يوم من التجربة.</p></section>
+              <section class="bloc" aria-labelledby="d-plans"><h2 class="t2" id="d-plans">الصيغ والأداء</h2>
+              <ul class="puces"><li>بدون فيديو: يحجز زبائنكم مواعيد حضورية.</li><li>مع الفيديو: يحجز زبائنكم مواعيد حضورية وعبر الفيديو.</li></ul>
+              <p>تُؤدى كل صيغة لشهر واحد أو لسنة كاملة. تخبروننا باختياركم عند الأداء.</p>
+              <p>يُؤدى الاشتراك بتحويل بنكي أو نقدًا، خارج التطبيق.</p>
+              <p>نرسل إليكم الأثمان وتعليمات الأداء عبر البريد الإلكتروني قبل نهاية التجربة، ثم قبل كل تاريخ انتهاء.</p>
+              <p>تؤكد رسالة إلكترونية كل أداء نسجّله. وهي لا تعوّض الفاتورة.</p>
+              <p>بأدائكم الاشتراك، تقبلون هذه الشروط.</p></section>
+              <section class="bloc" aria-labelledby="d-end"><h2 class="t2" id="d-end">عند نهاية فترتكم</h2>
+              <p>بعد نهاية التجربة أو الفترة المؤداة، لديكم 7 أيام للأداء. خلال هذه الأيام السبعة، لا يتغير أي شيء.</p>
+              <p>إذا لم نتوصل بالأداء بعد هذه الأيام السبعة، لا يعود بإمكان زبائنكم حجز مواعيد جديدة.</p>
+              <p>تستمر المواعيد المحجوزة سابقًا وتذكيراتها ومكالمات الفيديو الخاصة بها. وتحتفظون بجدول مواعيدكم وزبائنكم وإعداداتكم.</p>
+              <p>إذا أديتم مسبقًا أو خلال هذه الأيام السبعة، تبدأ الفترة الجديدة مباشرة بعد السابقة.</p>
+              <p>إذا أديتم بعد ذلك، تبدأ يوم تسجيل أدائكم. وتُستأنف الحجوزات في اليوم نفسه.</p></section>
+              <section class="bloc" aria-labelledby="d-change"><h2 class="t2" id="d-change">تغيير الصيغة</h2>
+              <p>تغيّرون الصيغة عند الأداء الموالي. وتحتفظ الفترة المؤداة بصيغتها.</p>
+              <p>إذا انتقلتم إلى «بدون فيديو» بعد نهاية فترتكم، يُغلق الفيديو بمجرد تسجيل أدائكم.</p>
+              <p>لإضافة الفيديو قبل ذلك، راسلونا. يُفتح يوم تفعيله، إلى غاية نهاية الفترة المؤداة.</p>
+              <p>يجب أداء مبلغ تكميلي. نخبركم بقيمته قبل تفعيل الفيديو.</p>
+              <p>بدون فيديو، تُغلق فترات الفيديو دون حذفها.</p>
+              <p>تبقى مواعيد الفيديو المحجوزة سابقًا قائمة. المعتبر هو اليوم الذي يحجز فيه زبونكم، وليس يوم الموعد.</p></section>
+              <section class="bloc" aria-labelledby="d-stop"><h2 class="t2" id="d-stop">التوقف واسترداد المبالغ</h2>
+              <p>للتوقف، يكفي عدم الأداء من جديد. لا حاجة إلى أي إجراء لإلغاء الاشتراك.</p>
+              <p>إذا توقفتم أو حذفتم حسابكم قبل نهاية الفترة المؤداة، لا يُسترد مقابل المدة المتبقية.</p>
+              <p>إذا أديتم مرتين أو عن طريق الخطأ، راسلونا: نعيد إليكم المبلغ.</p>
+              <p>إذا أوقفنا <bdi>Rendo</bdi>، نعيد إليكم مقابل الأيام المؤداة المتبقية.</p>
+              <p>يمكننا إيقاف الحجوزات الجديدة لحساب ما في حالة استعمال مسيء أو غير قانوني. ونُعلم المهني بذلك عبر البريد الإلكتروني. وتبقى مواعيده المحجوزة سابقًا قائمة.</p></section>
+              <section class="bloc" aria-labelledby="d-delete"><h2 class="t2" id="d-delete">حذف حسابكم</h2>
+              <p>يمكنكم حذف حسابكم في أي وقت. ينتهي حينها اشتراككم وتُلغى مواعيدكم القادمة.</p>
+              <p>نحتفظ بأداءاتكم دون اسمكم: التاريخ والمبلغ والمدة والصيغة وطريقة الأداء.</p>
+              <p><a class="lien" href="#">كيف تحذفون حسابكم</a></p></section>
+              <section class="bloc" aria-labelledby="d-updates"><h2 class="t2" id="d-updates">إذا تغيرت الأثمان أو هذه الشروط</h2>
+              <p>يُطبَّق الثمن الجديد على الأداءات الموالية فقط. ولا يتغير ثمن فترة سبق أداؤها.</p>
+              <p>نُعلمكم عبر البريد الإلكتروني قبل 30 يومًا على الأقل من أي تغيير في الأثمان أو الشروط.</p>
+              <p>تُطبَّق الشروط الجديدة ابتداءً من أدائكم الموالي.</p></section>
+          </main>
+          <footer class="pied"><div class="large-hdr"><a class="lien" href="#">الخصوصية</a><a class="lien" href="#">الصفحة الرئيسية</a><span class="muted">روندو</span></div></footer>
+        </div></div>
+    </figure>
+    <figure id="terms-200-tel">
+      <figcaption>3c. Français, 320 px, police à 200&nbsp;%</figcaption>
+      <div class="tel w320"><div class="prod x2" lang="fr" dir="ltr">
+          <header class="hdr"><div class="large-hdr"><a class="lien retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg><span>Retour à votre abonnement</span></a><a class="lien lang" href="#" lang="ar" hreflang="ar">العربية</a></div></header>
+          <main class="page">
+              <div class="bloc"><h1 class="t1">Condi&shy;tions de l'abon&shy;ne&shy;ment</h1><p class="muted">Mise à jour le 28 décembre 2026.</p><p class="chapo">Cette page s'adresse aux professionnels abonnés à Rendo. Leurs clients ne paient rien à Rendo.</p></div>
+              <section class="bref" aria-labelledby="e-bref"><h2 class="t3" id="e-bref">En bref</h2><ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>30&nbsp;jours gratuits, sans carte bancaire.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>L'abonnement ne se renouvelle pas tout seul.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Sans paiement, seules les nouvelles réservations s'arrêtent.</span></li></ul></section>
+              <section class="bloc" aria-labelledby="e-seller"><h2 class="t2" id="e-seller">Qui vend l'abon&shy;ne&shy;ment</h2>
+              <p>L'abonnement à Rendo est vendu par <bdi class="val">Exemple SARL</bdi>.</p>
+              <p>Pour toute question, écrivez à <bdi class="ltr val">contact@exemple.ma</bdi>.</p></section>
+              <section class="bloc" aria-labelledby="e-trial"><h2 class="t2" id="e-trial">L'essai gratuit</h2>
+              <p>L'essai dure 30&nbsp;jours. Tout est ouvert, visio comprise.</p>
+              <p>Il commence quand vous créez votre compte. Si votre compte existait avant l'ouverture de l'abonnement, il commence le jour de cette ouverture.</p>
+              <p>Si vous payez pendant l'essai, vous gardez vos jours gratuits. La visio reste ouverte jusqu'au dernier jour de l'essai.</p></section>
+              <section class="bloc" aria-labelledby="e-plans"><h2 class="t2" id="e-plans">Les formules et le paiement</h2>
+              <ul class="puces"><li>Sans visio&nbsp;: vos clients réservent des rendez-vous sur place.</li><li>Avec visio&nbsp;: vos clients réservent sur place et en visio.</li></ul>
+              <p>Chaque formule se paie pour un mois ou pour un an. Vous dites votre choix en payant.</p>
+              <p>L'abonnement se règle par virement ou en espèces, en dehors de l'appli.</p>
+              <p>Les prix et les consignes de paiement vous sont envoyés par e-mail avant la fin de l'essai, puis avant chaque échéance.</p>
+              <p>Un e-mail confirme chaque paiement noté. Il ne remplace pas une facture.</p>
+              <p>En payant, vous acceptez ces conditions.</p></section>
+              <section class="bloc" aria-labelledby="e-end"><h2 class="t2" id="e-end">À la fin de votre période</h2>
+              <p>Après la fin de l'essai ou de la période payée, vous avez 7&nbsp;jours pour payer. Pendant ces 7&nbsp;jours, rien ne change.</p>
+              <p>Sans paiement après ces 7&nbsp;jours, vos clients ne peuvent plus prendre de nouveau rendez-vous.</p>
+              <p>Vos rendez-vous déjà pris, leurs rappels et leurs visios sont maintenus. Vous gardez votre agenda, vos clients et vos réglages.</p>
+              <p>Si vous payez en avance ou pendant ces 7&nbsp;jours, la nouvelle période commence à la suite de l'ancienne.</p>
+              <p>Si vous payez plus tard, elle commence le jour où nous notons votre paiement. Les réservations rouvrent ce jour-là.</p></section>
+              <section class="bloc" aria-labelledby="e-change"><h2 class="t2" id="e-change">Changer de formule</h2>
+              <p>Vous changez de formule au paiement suivant. La période déjà payée garde la sienne.</p>
+              <p>Si vous passez à «&nbsp;Sans visio&nbsp;» une fois votre période finie, la visio ferme dès que nous notons votre paiement.</p>
+              <p>Pour ajouter la visio plus tôt, écrivez-nous. Elle ouvre le jour où nous l'activons, jusqu'à la fin de la période payée.</p>
+              <p>Un complément est à régler. Nous vous disons son montant avant d'activer la visio.</p>
+              <p>Sans visio, vos plages en visio sont fermées, pas effacées.</p>
+              <p>Les visios déjà réservées sont maintenues. C'est le jour où votre client réserve qui compte, pas le jour du rendez-vous.</p></section>
+              <section class="bloc" aria-labelledby="e-stop"><h2 class="t2" id="e-stop">Arrêter, et rembour&shy;se&shy;ment</h2>
+              <p>Pour arrêter, il suffit de ne plus payer. Vous n'avez rien à résilier.</p>
+              <p>Si vous arrêtez ou supprimez votre compte avant la fin de la période payée, le temps restant n'est pas remboursé.</p>
+              <p>Si vous avez payé deux fois ou par erreur, écrivez-nous&nbsp;: nous vous remboursons.</p>
+              <p>Si nous arrêtons Rendo, nous vous remboursons les jours payés qui restent.</p>
+              <p>Nous pouvons arrêter les nouvelles réservations d'un compte en cas d'usage abusif ou illégal. Nous prévenons alors le professionnel par e-mail. Ses rendez-vous déjà pris sont maintenus.</p></section>
+              <section class="bloc" aria-labelledby="e-delete"><h2 class="t2" id="e-delete">Suppri&shy;mer votre compte</h2>
+              <p>Vous pouvez supprimer votre compte à tout moment. Votre abonnement prend alors fin et vos rendez-vous à venir sont annulés.</p>
+              <p>Nous gardons vos paiements sans votre nom&nbsp;: date, montant, durée, formule et moyen.</p>
+              <p><a class="lien" href="#">Comment supprimer votre compte</a></p></section>
+              <section class="bloc" aria-labelledby="e-updates"><h2 class="t2" id="e-updates">Si les prix ou ces condi&shy;tions changent</h2>
+              <p>Un nouveau prix s'applique seulement aux paiements suivants. Une période déjà payée ne change pas de prix.</p>
+              <p>Nous vous prévenons par e-mail au moins 30&nbsp;jours avant un changement de prix ou de conditions.</p>
+              <p>Les nouvelles conditions s'appliquent à partir de votre paiement suivant.</p></section>
+          </main>
+          <footer class="pied"><div class="large-hdr"><a class="lien" href="#">Confidentialité</a><a class="lien" href="#">Accueil</a><span class="muted">Rendo</span></div></footer>
+        </div></div>
+      <p class="legende">Une colonne, titres coupés par un trait d'union, rien ne déborde.</p>
+    </figure>
+    <figure id="terms-200-ar-tel">
+      <figcaption>3d. Arabe, 320 px, police à 200&nbsp;%</figcaption>
+      <div class="tel w320"><div class="prod x2" lang="ar" dir="rtl">
+          <header class="hdr"><div class="large-hdr"><a class="lien retour" href="#"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg><span>العودة إلى اشتراككم</span></a><a class="lien lang" href="#" lang="fr" hreflang="fr">Français</a></div></header>
+          <main class="page">
+              <div class="bloc"><h1 class="t1">شروط الاشتراك</h1><p class="muted">آخر تحديث: 28 دجنبر 2026.</p><p class="chapo">هذه الصفحة موجهة إلى المهنيين المشتركين في <bdi>Rendo</bdi>. أما زبائنهم فلا يؤدون أي مبلغ لـ <bdi>Rendo</bdi>.</p></div>
+              <section class="bref" aria-labelledby="f-bref"><h2 class="t3" id="f-bref">باختصار</h2><ul>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>30 يومًا مجانًا، دون بطاقة بنكية.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>لا يتجدد الاشتراك تلقائيًا.</span></li>
+                <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>دون أداء، تتوقف الحجوزات الجديدة فقط.</span></li></ul></section>
+              <section class="bloc" aria-labelledby="f-seller"><h2 class="t2" id="f-seller">من يبيع الاشتراك</h2>
+              <p>الاشتراك في <bdi>Rendo</bdi> يبيعه <bdi class="val">Exemple SARL</bdi>.</p>
+              <p>لأي سؤال، راسلونا على <bdi class="ltr val">contact@exemple.ma</bdi>.</p></section>
+              <section class="bloc" aria-labelledby="f-trial"><h2 class="t2" id="f-trial">التجربة المجانية</h2>
+              <p>تستمر التجربة 30 يومًا. كل شيء متاح، بما في ذلك الفيديو.</p>
+              <p>تبدأ عند إنشاء حسابكم. وإذا كان حسابكم موجودًا قبل إطلاق الاشتراك، فتبدأ يوم إطلاقه.</p>
+              <p>إذا أديتم خلال التجربة، تحتفظون بأيامكم المجانية. ويبقى الفيديو مفتوحًا إلى آخر يوم من التجربة.</p></section>
+              <section class="bloc" aria-labelledby="f-plans"><h2 class="t2" id="f-plans">الصيغ والأداء</h2>
+              <ul class="puces"><li>بدون فيديو: يحجز زبائنكم مواعيد حضورية.</li><li>مع الفيديو: يحجز زبائنكم مواعيد حضورية وعبر الفيديو.</li></ul>
+              <p>تُؤدى كل صيغة لشهر واحد أو لسنة كاملة. تخبروننا باختياركم عند الأداء.</p>
+              <p>يُؤدى الاشتراك بتحويل بنكي أو نقدًا، خارج التطبيق.</p>
+              <p>نرسل إليكم الأثمان وتعليمات الأداء عبر البريد الإلكتروني قبل نهاية التجربة، ثم قبل كل تاريخ انتهاء.</p>
+              <p>تؤكد رسالة إلكترونية كل أداء نسجّله. وهي لا تعوّض الفاتورة.</p>
+              <p>بأدائكم الاشتراك، تقبلون هذه الشروط.</p></section>
+              <section class="bloc" aria-labelledby="f-end"><h2 class="t2" id="f-end">عند نهاية فترتكم</h2>
+              <p>بعد نهاية التجربة أو الفترة المؤداة، لديكم 7 أيام للأداء. خلال هذه الأيام السبعة، لا يتغير أي شيء.</p>
+              <p>إذا لم نتوصل بالأداء بعد هذه الأيام السبعة، لا يعود بإمكان زبائنكم حجز مواعيد جديدة.</p>
+              <p>تستمر المواعيد المحجوزة سابقًا وتذكيراتها ومكالمات الفيديو الخاصة بها. وتحتفظون بجدول مواعيدكم وزبائنكم وإعداداتكم.</p>
+              <p>إذا أديتم مسبقًا أو خلال هذه الأيام السبعة، تبدأ الفترة الجديدة مباشرة بعد السابقة.</p>
+              <p>إذا أديتم بعد ذلك، تبدأ يوم تسجيل أدائكم. وتُستأنف الحجوزات في اليوم نفسه.</p></section>
+              <section class="bloc" aria-labelledby="f-change"><h2 class="t2" id="f-change">تغيير الصيغة</h2>
+              <p>تغيّرون الصيغة عند الأداء الموالي. وتحتفظ الفترة المؤداة بصيغتها.</p>
+              <p>إذا انتقلتم إلى «بدون فيديو» بعد نهاية فترتكم، يُغلق الفيديو بمجرد تسجيل أدائكم.</p>
+              <p>لإضافة الفيديو قبل ذلك، راسلونا. يُفتح يوم تفعيله، إلى غاية نهاية الفترة المؤداة.</p>
+              <p>يجب أداء مبلغ تكميلي. نخبركم بقيمته قبل تفعيل الفيديو.</p>
+              <p>بدون فيديو، تُغلق فترات الفيديو دون حذفها.</p>
+              <p>تبقى مواعيد الفيديو المحجوزة سابقًا قائمة. المعتبر هو اليوم الذي يحجز فيه زبونكم، وليس يوم الموعد.</p></section>
+              <section class="bloc" aria-labelledby="f-stop"><h2 class="t2" id="f-stop">التوقف واسترداد المبالغ</h2>
+              <p>للتوقف، يكفي عدم الأداء من جديد. لا حاجة إلى أي إجراء لإلغاء الاشتراك.</p>
+              <p>إذا توقفتم أو حذفتم حسابكم قبل نهاية الفترة المؤداة، لا يُسترد مقابل المدة المتبقية.</p>
+              <p>إذا أديتم مرتين أو عن طريق الخطأ، راسلونا: نعيد إليكم المبلغ.</p>
+              <p>إذا أوقفنا <bdi>Rendo</bdi>، نعيد إليكم مقابل الأيام المؤداة المتبقية.</p>
+              <p>يمكننا إيقاف الحجوزات الجديدة لحساب ما في حالة استعمال مسيء أو غير قانوني. ونُعلم المهني بذلك عبر البريد الإلكتروني. وتبقى مواعيده المحجوزة سابقًا قائمة.</p></section>
+              <section class="bloc" aria-labelledby="f-delete"><h2 class="t2" id="f-delete">حذف حسابكم</h2>
+              <p>يمكنكم حذف حسابكم في أي وقت. ينتهي حينها اشتراككم وتُلغى مواعيدكم القادمة.</p>
+              <p>نحتفظ بأداءاتكم دون اسمكم: التاريخ والمبلغ والمدة والصيغة وطريقة الأداء.</p>
+              <p><a class="lien" href="#">كيف تحذفون حسابكم</a></p></section>
+              <section class="bloc" aria-labelledby="f-updates"><h2 class="t2" id="f-updates">إذا تغيرت الأثمان أو هذه الشروط</h2>
+              <p>يُطبَّق الثمن الجديد على الأداءات الموالية فقط. ولا يتغير ثمن فترة سبق أداؤها.</p>
+              <p>نُعلمكم عبر البريد الإلكتروني قبل 30 يومًا على الأقل من أي تغيير في الأثمان أو الشروط.</p>
+              <p>تُطبَّق الشروط الجديدة ابتداءً من أدائكم الموالي.</p></section>
+          </main>
+          <footer class="pied"><div class="large-hdr"><a class="lien" href="#">الخصوصية</a><a class="lien" href="#">الصفحة الرئيسية</a><span class="muted">روندو</span></div></footer>
+        </div></div>
+    </figure>
+  </div>
+
+  <h2 class="section">4. Où se trouve le lien vers cette page</h2>
+  <p class="section-note">Trois endroits fixés par le product-owner. Le lien n'existe pas tant que l'abonnement n'est pas ouvert dans les réglages. Contour en tirets ou fond jaune&nbsp;: ce qui s'ajoute.</p>
+  <div class="rangee">
+    <figure class="large" id="terms-lien-presentation-ordi">
+      <figcaption>4a. Pied de la page de présentation, ordinateur</figcaption>
+      <div class="ordi"><div class="prod " lang="fr" dir="ltr" style="min-height:0"><footer class="pied pres"><div class="large-hdr"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien2" href="#">Confidentialité</a><a class="lien2 neuf" href="#">Conditions de l'abonnement</a><a class="lien2" href="#">Se connecter</a><a class="lien2" href="#">العربية</a></div></footer></div></div>
+      <p class="legende">Après «&nbsp;Confidentialité&nbsp;».</p>
+    </figure>
+    <figure id="terms-lien-presentation-tel">
+      <figcaption>4b. Le même, 360 px</figcaption>
+      <div class="tel"><div class="prod " lang="fr" dir="ltr" style="min-height:0"><footer class="pied pres"><div class="large-hdr"><a class="marque" href="#" aria-label="Rendo, accueil"><svg aria-hidden="true"><use href="#s3"/></svg>Rendo</a><a class="lien2" href="#">Confidentialité</a><a class="lien2 neuf" href="#">Conditions de l'abonnement</a><a class="lien2" href="#">Se connecter</a><a class="lien2" href="#">العربية</a></div></footer></div></div>
+    </figure>
+    <figure id="terms-lien-presentation-ar-tel">
+      <figcaption>4c. Le même, arabe</figcaption>
+      <div class="tel"><div class="prod " lang="ar" dir="rtl" style="min-height:0"><footer class="pied pres"><div class="large-hdr"><a class="marque" href="#" aria-label="روندو، الصفحة الرئيسية"><svg aria-hidden="true"><use href="#s3"/></svg>روندو</a><a class="lien2" href="#">الخصوصية</a><a class="lien2 neuf" href="#">شروط الاشتراك</a><a class="lien2" href="#">تسجيل الدخول</a><a class="lien2" href="#">Français</a></div></footer></div></div>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure id="terms-lien-abonnement-tel">
+      <figcaption>4d. «&nbsp;Votre abonnement&nbsp;», dernière ligne, dans tous les états</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="fr" dir="ltr">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="Retour aux réglages"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">Votre abonnement</h1></header>
+        <main class="content abo">
+          <section class="card"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Actif</span><p class="fort">Votre abonnement est valable jusqu'au 4 mars 2027.</p><p>Formule&nbsp;: avec visio.</p><p>Il ne se renouvelle pas tout seul.</p></section>
+          <section class="card"><h2 class="h2">Comment payer</h2><p>L'abonnement se règle par virement ou en espèces, en dehors de l'appli.</p><p>Il existe deux formules&nbsp;: sans visio et avec visio. Dites-nous votre choix en payant.</p><p>Vous recevrez les consignes par e-mail, à <span class="ltr">karim.alaoui@exemple.ma</span>, 7 jours avant cette date.</p><p class="muted">Une question&#8239;? Écrivez-nous à <span class="ltr">contact@exemple.ma</span>.</p></section>
+        <p><a class="link neuf" href="#">Conditions de l'abonnement</a></p>
+        </main>
+      </div></div>
+      <p class="legende">Sous les deux cartes, jamais dans «&nbsp;Comment payer&nbsp;»&nbsp;: le lien ne doit pas passer pour un moyen de payer.</p>
+    </figure>
+    <figure id="terms-lien-abonnement-ar-tel">
+      <figcaption>4e. Le même, arabe</figcaption>
+      <div class="tel"><div class="ecran m" data-theme="clay" lang="ar" dir="rtl">
+        <header class="topbar"><a class="ibtn" href="#" aria-label="العودة إلى الإعدادات"><svg class="ic ic-sens" aria-hidden="true"><use href="#i-back"/></svg></a><h1 class="h1">اشتراككم</h1></header>
+        <main class="content abo">
+          <section class="card"><span class="tag tag-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>مفعّل</span><p class="fort">اشتراككم صالح إلى غاية 4 مارس 2027.</p><p>الصيغة: مع الفيديو.</p><p>لا يتجدد تلقائيًا.</p></section>
+          <section class="card"><h2 class="h2">كيفية الأداء</h2><p>يُؤدى الاشتراك بتحويل بنكي أو نقدًا، خارج التطبيق.</p><p>هناك صيغتان: بدون فيديو ومع الفيديو. أخبرونا باختياركم عند الأداء.</p><p>ستتوصلون بالتعليمات عبر البريد الإلكتروني، على <bdi class="ltr">yasmine.berrada@exemple.ma</bdi>، قبل 7 أيام من هذا التاريخ.</p><p class="muted">لديكم سؤال؟ راسلونا على <bdi class="ltr">contact@exemple.ma</bdi>.</p></section>
+        <p><a class="link neuf" href="#">شروط الاشتراك</a></p>
+        </main>
+      </div></div>
+    </figure>
+  </div>
+  <div class="rangee">
+    <figure class="large" id="terms-lien-email">
+      <figcaption>4f. E-mail de relance (texte simple)</figcaption>
+      <div class="mail" lang="fr" dir="ltr"><p class="objet">Votre essai gratuit prend fin le 4 février 2027</p><div class="mail-corps">Bonjour,<br>Votre essai gratuit de Rendo prend fin le 4 février 2027.<br>Pour continuer, choisissez votre formule :<br><br>Sans visio (rendez-vous sur place seulement) : <bdi>[prix]</bdi> pour un mois, ou <bdi>[prix]</bdi> pour un an.<br>Avec visio (sur place et en visio) : <bdi>[prix]</bdi> pour un mois, ou <bdi>[prix]</bdi> pour un an.<br><br>Dites-nous la formule choisie en payant.<br>Sans visio, vos plages en visio seront fermées aux nouvelles réservations. Vos visios déjà réservées auront lieu.<br><br><span class="reglage" lang="fr" dir="ltr">{instructions}</span><br><br>Payer en avance ne vous fait perdre aucun jour.<br>Si vous avez déjà payé, ignorez ce message : nous noterons votre paiement.<br><span class="neuf">Avant de payer, lisez les conditions de l'abonnement : <a class="ltr" href="#">https://rendo.ma/conditions</a></span><br>Une question ? Écrivez-nous à <bdi class="ltr">contact@exemple.ma</bdi>.</div></div>
+      <p class="legende">Ligne seule, avant la dernière. Même ligne dans «&nbsp;abonnement ouvert&nbsp;», la grâce et la suspension pour impayé.</p>
+    </figure>
+    <figure class="large" id="terms-lien-email-ar">
+      <figcaption>4g. Le même, arabe</figcaption>
+      <div class="mail" lang="ar" dir="rtl"><p class="objet">تنتهي تجربتكم المجانية في 4 فبراير 2027</p><div class="mail-corps">مرحبًا،<br>تنتهي تجربتكم المجانية في <bdi>Rendo</bdi> في 4 فبراير 2027.<br>للاستمرار، اختاروا صيغتكم:<br><br>بدون فيديو (مواعيد حضورية فقط): <bdi>[prix]</bdi> لشهر واحد، أو <bdi>[prix]</bdi> لسنة كاملة.<br>مع الفيديو (حضوريًا وعبر الفيديو): <bdi>[prix]</bdi> لشهر واحد، أو <bdi>[prix]</bdi> لسنة كاملة.<br><br>أخبرونا بالصيغة التي اخترتموها عند الأداء.<br>بدون فيديو، ستُغلق فترات الفيديو أمام الحجوزات الجديدة. أما مواعيد الفيديو المحجوزة سابقًا فستتم.<br><br><span class="reglage" lang="fr" dir="ltr">{instructions}</span><br><br>الأداء المسبق لا يُفقدكم أي يوم.<br>إذا سبق لكم الأداء، تجاهلوا هذه الرسالة: سنسجّل أداءكم.<br><span class="neuf">قبل الأداء، اطلعوا على شروط الاشتراك: <a class="ltr" href="#">https://rendo.ma/ar/conditions</a></span><br>لديكم سؤال؟ راسلونا على <bdi class="ltr">contact@exemple.ma</bdi>.</div></div>
+    </figure>
+  </div>
+</div>
+</body>
+</html>
