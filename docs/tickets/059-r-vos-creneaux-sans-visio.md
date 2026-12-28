@@ -1,6 +1,6 @@
 # Ticket 059-r — « Vos créneaux » sans visio
 
-- **Statut** : en revue (QA verte le 28/12/2026, correction demandée par le PO vérifiée ; restent les captures à valider et la CI)
+- **Statut** : revue + QA verte, recette PO acceptée, captures validées ; PR #174, CI finale à passer
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-e, 059-j, 059-q ; maquette validée (P3 sans visio, bandeaux)
@@ -189,3 +189,13 @@ Faite sur dossier : captures fr et ar, téléphone et ordinateur, 320 px et 200 
 2. `weekly-schedule.ts`, commentaire d'`applyPreset` : une ligne dépasse encore 110 colonnes.
 
 **Non vérifié** : `pnpm check` après la correction et la fusion de `develop` (à la CI), appareil réel, lecteur d'écran.
+
+### Recette PO, verdict final (2026-12-28) : accepté
+Captures 05 refaites, vues dans le thème Argile (fr et ar, téléphone et ordinateur). `videoRange` et `videoRangeLink` sont identiques aux textes demandés, en fr et en ar. « Samedi » a sa majuscule, les heures arabes se lisent de gauche à droite, rien n'est coupé.
+
+**Écarts acceptés**
+1. Sur ordinateur, le texte est sous la ligne entière : il reste dans le cadre de la plage, donc sans ambiguïté.
+2. Après « Passer sur place », la phrase générale de l'encadré reste jusqu'au prochain envoi : elle reste vraie, rien n'est encore enregistré, et elle rappelle d'enregistrer. Le lien et le texte de la plage disparaissent.
+
+### Validation du porteur (2026-12-28)
+Captures validées (« Valider 059-r »). Les deux remarques mineures de la dernière vérification (ordre des liens, commentaire trop long) sont traitées avec BUG-059.
