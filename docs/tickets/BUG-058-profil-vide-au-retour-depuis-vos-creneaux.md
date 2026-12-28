@@ -1,6 +1,6 @@
 # BUG-058 — Mise en route : au retour du navigateur depuis « Vos créneaux », « Votre profil » est vide, et ce qui est retapé est perdu sans message
 
-- **Statut** : point rouge de la QA corrigé, à repasser en revue + QA
+- **Statut** : revue + QA verte, prêt pour la PR
 - **Gravité** : majeure (une correction faite pendant la mise en route est perdue en silence, et l'étape « Vos créneaux » est sautée ; ce qui est déjà en base reste intact)
 - **Trouvé le** : 28/12/2026, par le développeur du BUG-057 ; reproduit par sa QA
 - **Tickets liés** : 009 (P2, CA6), 010 (P3), 040-a (preuve du numéro, CA5), BUG-057
@@ -184,3 +184,28 @@ Sans JavaScript, l'envoi refusé d'une page périmée montre maintenant P2 avec 
 - Avec `?retour=` et un autre numéro prouvé ailleurs, la page se rafraîchit aussi et montre le numéro prouvé (avant, l'ancien champ restait).
 
 Tests : les deux essais rouges de la QA sont verts ; un essai e2e (B058-18) et deux essais d'intégration (B058-19) ajoutés. Site reconstruit, quatre navigateurs : `retour-mise-en-route` 84 réussis ; `votre-profil` et `preuve-du-numero` 172 réussis, 12 sautés. `pnpm check` : vert, 4 230 tests. Non rejoués : les autres écrans (CI).
+
+## Vérification des corrections (28/12/2026)
+**Verdict : vert.** Le point important de la QA est corrigé (`16e82ef`), sans défaut nouveau.
+
+- **Page périmée sans JavaScript** : ✅ les deux essais rouges sont verts ; message, saisie gardée, rien d'écrit.
+- **En-tête interne** : ✅ toujours écrasé sur `/pro` et `/pro/…`, avec ou sans session, et si la session est illisible. Une ouverture avec cet en-tête forgé redirige comme avant. Autres écritures de l'adresse : redirigées ou page introuvable, jamais P2.
+- **Envoi direct sur P2** : ✅ sans session, compte supprimé, en cours de suppression ou seulement client : connexion, comme avant. Compte prêt : il voit son propre profil, rien n'est écrit.
+- **Envoi sans action, ou action inconnue** : ✅ rien d'exposé, rien d'écrit.
+- **Avec JavaScript** : ✅ redirections après réussite inchangées ; avec `?retour=` et un numéro prouvé ailleurs, la page rafraîchie garde le message et la saisie.
+- **Autres pages `/pro…`** : ✅ leur garde ne lit pas cet en-tête ; mise en route pas finie, elles renvoient toujours à P2.
+
+Résultats, site reconstruit, quatre navigateurs, aucun délai dépassé : `retour-mise-en-route` 88 réussis ; `votre-profil` et `preuve-du-numero` 172 réussis, 12 sautés. Tests unitaires et d'intégration touchés : 285 réussis. `pnpm check` non relancé par la QA.
+
+Tests ajoutés : `proxy.test.ts` (méthode toujours écrasée) et un essai e2e de requêtes directes (B058-20).
+
+Contre-épreuves, annulées (e2e sur téléphone Chromium) :
+
+| Mutation | Tests ciblés rouges | e2e rouges |
+|---|---|---|
+| la page redirige aussi après un envoi | 1 | 3 |
+| en-tête du navigateur gardé | 2 | 1 |
+| P2 ne redirige jamais | 3 | 4 |
+| page non rafraîchie avec `?retour=` | 0 | 1 |
+
+Non vérifié : appareil réel, page gardée par Safari au retour, suite e2e complète (CI).

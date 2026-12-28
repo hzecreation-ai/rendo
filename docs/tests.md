@@ -2753,6 +2753,7 @@ Commandes : `pnpm test:e2e retour-mise-en-route` ; `pnpm --filter @rdv/web test 
 | B058-17 | sans JavaScript, page périmée : mise en route finie ailleurs ; `?retour=` et numéro prouvé ailleurs | message, saisie gardée, rien d'écrit | idem (QA) |
 | B058-18 | `?retour=`, autre numéro prouvé ailleurs, aucun créneau | message, puis numéro en lecture seule ; « Continuer » enregistre le nom, P3 | idem |
 | B058-19 | page de P2 en réponse à un envoi ; simple ouverture, en-tête interne envoyé par le navigateur | aucune redirection ; redirigée comme avant | `actions.int.test.ts` |
+| B058-20 | requêtes directes : ouverture avec l'en-tête interne forgé, envoi sans action, visiteur sans session | redirigée ; rien d'écrit ; connexion | `retour-mise-en-route.spec.ts`, `proxy.test.ts` (QA) |
 
 Non couvert : essai sur appareil ; page gardée telle quelle par Safari au retour.
 
