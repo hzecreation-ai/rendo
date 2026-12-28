@@ -16,6 +16,8 @@ import {
   dropTestDatabase,
   refuseUserDeletion,
   testAppointmentData,
+  testExtensionData,
+  testPaymentData,
 } from "./testing";
 import { verificationIdentifierHasher } from "./verification-identifier";
 
@@ -347,6 +349,97 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     // Le code de connexion de cette adresse est effacé ; celui d'une autre adresse qui lui ressemble reste.
     expect(await db.verification.count({ where: { identifier: `sign-in-otp-${user.email}` } })).toBe(0);
     expect(await db.verification.count({ where: { identifier: `sign-in-otp-autre-${user.email}` } })).toBe(1);
+  });
+
+  it("abonnement (ticket 059-b, CA5) : paiements gardés sans identité, le reste effacé ; rien chez un autre", async () => {
+    /** Un abonné complet : paiement noté, paiement annulé, prolongation, suspension, e-mail, journal, second facteur. */
+    async function subscribe({ id: professionalId, userId }: Professional) {
+      const payment = await db.subscriptionEntry.create({
+        data: testPaymentData(professionalId, {
+          months: 12,
+          method: "BANK_TRANSFER",
+          note: "Salma B., au bureau",
+        }),
+      });
+      const voided = await db.subscriptionEntry.create({
+        data: testPaymentData(professionalId, { voidedAt: NOW, voidReason: "Erreur sur Salma B." }),
+      });
+      const extension = await db.subscriptionEntry.create({ data: testExtensionData(professionalId) });
+      const suspension = await db.subscriptionSuspension.create({
+        data: { professionalId, reason: "Demande de Salma B." },
+      });
+      const notice = await db.subscriptionNotice.create({
+        data: { professionalId, kind: "PAYMENT_RECEIVED", eventKey: payment.id },
+      });
+      const action = await db.adminAction.create({
+        data: {
+          kind: "PAYMENT_RECORDED",
+          actorUserId: randomUUID(),
+          professionalId,
+          targetId: payment.id,
+          dueBefore: new Date("2030-06-01T00:00:00Z"),
+          dueAfter: new Date("2031-06-01T00:00:00Z"),
+          statusBefore: "TRIAL",
+          statusAfter: "ACTIVE",
+        },
+      });
+      await db.twoFactor.create({ data: { userId, secret: "chiffre", backupCodes: "chiffre" } });
+      return { payment, voided, extension, suspension, notice, action };
+    }
+    /** Tout ce que la base garde de cet abonné, par identifiant de ligne. */
+    async function readBack(rows: Awaited<ReturnType<typeof subscribe>>) {
+      const byId = (row: { id: string }) => ({ where: { id: row.id } });
+      return {
+        payment: await db.subscriptionEntry.findUnique(byId(rows.payment)),
+        voided: await db.subscriptionEntry.findUnique(byId(rows.voided)),
+        extension: await db.subscriptionEntry.findUnique(byId(rows.extension)),
+        suspension: await db.subscriptionSuspension.findUnique(byId(rows.suspension)),
+        notice: await db.subscriptionNotice.findUnique(byId(rows.notice)),
+        action: await db.adminAction.findUnique(byId(rows.action)),
+      };
+    }
+    const other = await createTestProfessional(db);
+    const [mine, others] = [await subscribe(pro), await subscribe(other)];
+    await scope.requestAccountDeletion(NOW);
+
+    expect(await eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier)).toEqual({
+      erasedCount: 1,
+      failedCount: 0,
+    });
+
+    expect((await remainingOf(pro)).users).toBe(0);
+    expect(await readBack(mine)).toEqual({
+      payment: { ...mine.payment, professionalId: null, note: null },
+      voided: { ...mine.voided, professionalId: null, voidReason: null },
+      extension: null,
+      suspension: null,
+      notice: null,
+      action: { ...mine.action, professionalId: null },
+    });
+    expect(await db.twoFactor.count({ where: { userId: pro.userId } })).toBe(0);
+    // Cloisonnement : rien n'a changé chez l'autre professionnel.
+    expect(await readBack(others)).toEqual(others);
+    expect(await db.twoFactor.count({ where: { userId: other.userId } })).toBe(1);
+  });
+
+  it("abonnement (ticket 059-b, CA5) : un effacement qui échoue laisse le registre intact", async () => {
+    const payment = await db.subscriptionEntry.create({ data: testPaymentData(pro.id, { note: "Note" }) });
+    const extension = await db.subscriptionEntry.create({ data: testExtensionData(pro.id) });
+    await scope.requestAccountDeletion(NOW);
+    await refuseUserDeletion(db, pro.userId);
+    try {
+      expect(await eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier)).toEqual({
+        erasedCount: 0,
+        failedCount: 1,
+      });
+    } finally {
+      await allowUserDeletion(db);
+    }
+    expect(
+      await db.subscriptionEntry.findMany({ where: { professionalId: pro.id }, orderBy: { number: "asc" } }),
+    ).toEqual([payment, extension]);
+    // Passage suivant, la cause levée : le compte est effacé.
+    expect((await eraseDueAccountsForJob(db, minutesFromNow(10), hashIdentifier)).erasedCount).toBe(1);
   });
 
   it("un message en échec ou sauté ne retient pas l'effacement ; sans rendez-vous, effacement au passage suivant", async () => {
