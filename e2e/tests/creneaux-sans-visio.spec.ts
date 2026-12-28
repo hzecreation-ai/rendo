@@ -17,7 +17,16 @@ import {
 } from "./helpers/all-on";
 import { type ProfessionalTheme, readJson } from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
-import { addPayment, changePlan, payWithoutVideo, setAccountAge, setWeek } from "./helpers/subscription";
+import {
+  addPayment,
+  changePlan,
+  makeSubscriptionReadable,
+  makeSubscriptionUnreadable,
+  payWithoutVideo,
+  setAccountAge,
+  setWeek,
+  suspendProfessional,
+} from "./helpers/subscription";
 import {
   blockingAxeViolations,
   enlargeText,
@@ -635,3 +644,203 @@ for (const locale of ["fr", "ar"] as const) {
     },
   );
 }
+
+// --- Ajouts de la revue + QA ------------------------------------------------------------------------------------------
+
+const TUESDAY_VIDEO = { ...MONDAY_VIDEO, weekday: 2 } as const;
+
+for (const project of ["chromium-phone", "webkit-desktop"] as const) {
+  test(
+    `${project} : page ouverte sans visio, la visio revient avant l'envoi : seule la plage passée sur place change (CA2, CA6)`,
+    allOn(project),
+    async ({ page, baseURL }) => {
+      const { slug } = await signInReadyProfessional(page, { baseURL, locale: "fr", name: NAME });
+      payWithoutVideo(slug);
+      setWeek(slug, [MONDAY_VIDEO, TUESDAY_VIDEO]);
+      await openSlots(page);
+      changePlan(slug, "WITH_VIDEO");
+      await save(page, "fr");
+      expect(savedWeek(slug)).toEqual(["1 09:00-12:00 VIDEO", "2 09:00-12:00 VIDEO"]);
+
+      changePlan(slug, "WITHOUT_VIDEO");
+      await openSlots(page);
+      await page.getByRole("button", { name: TEXT.fr.toInPersonMonday }).click();
+      changePlan(slug, "WITH_VIDEO");
+      await save(page, "fr");
+      expect(savedWeek(slug)).toEqual(["1 09:00-12:00 IN_PERSON", "2 09:00-12:00 VIDEO"]);
+    },
+  );
+}
+
+test(
+  "sans JavaScript, formule changée pendant que la page est ouverte : refusée à chaque envoi, saisie gardée, acceptée au retour de la visio (CA3)",
+  allOn("chromium-desktop"),
+  async ({ page, browser, baseURL }) => {
+    const { slug } = await signInReadyProfessional(page, { baseURL, locale: "fr", name: NAME });
+    setWeek(slug, [MONDAY_VIDEO, TUESDAY_VIDEO]);
+    const before = savedWeek(slug);
+    const storageState = await page.context().storageState();
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL, storageState });
+    const plain = await context.newPage();
+    await useOwnClientIp(plain);
+    const send = () => plain.getByRole("button", { name: "Enregistrer", exact: true }).click();
+
+    // Rien de changé : la page d'avant s'enregistre, les plages restent en visio.
+    await plain.goto(SLOTS);
+    await expect(modeChoices(plain)).toHaveCount(4);
+    payWithoutVideo(slug);
+    await send();
+    await expect(plain).toHaveURL(/\/pro\/reglages\?/);
+    expect(savedWeek(slug)).toEqual(before);
+
+    changePlan(slug, "WITH_VIDEO");
+    await plain.goto(SLOTS);
+    await plain.locator('select[name^="end."]').nth(1).selectOption("11:00");
+    changePlan(slug, "WITHOUT_VIDEO");
+    for (const attempt of [1, 2]) {
+      await send();
+      await expect(plain.locator("main [role=alert]"), `envoi ${attempt}`).toContainText(TEXT.fr.refused);
+      await expect(closedRows(plain)).toHaveCount(2);
+      await expect(closedRows(plain).nth(1).locator("bdi")).toHaveText(/^9\sh\s–\s11\sh$/);
+      expect(savedWeek(slug), `envoi ${attempt}`).toEqual(before);
+    }
+    changePlan(slug, "WITH_VIDEO");
+    await send();
+    await expect(plain).toHaveURL(/\/pro\/reglages\?/);
+    expect(savedWeek(slug)).toEqual(["1 09:00-12:00 VIDEO", "2 09:00-11:00 VIDEO"]);
+    await context.close();
+  },
+);
+
+test(
+  "double envoi, puis page plus ancienne : une plage fermée n'est ni doublée ni remise après son retrait (CA2, CA3)",
+  allOn("chromium-desktop"),
+  async ({ page, baseURL }) => {
+    const { slug } = await signInReadyProfessional(page, { baseURL, locale: "fr", name: NAME });
+    payWithoutVideo(slug);
+    setWeek(slug, [MONDAY_VIDEO, MONDAY_IN_PERSON, TUESDAY_VIDEO]);
+    const before = savedWeek(slug);
+    const older = await page.context().newPage();
+    await useOwnClientIp(older);
+    await openSlots(older);
+    await openSlots(page);
+    await button(page, "fr", "save").evaluate((element) => {
+      (element as HTMLButtonElement).click();
+      (element as HTMLButtonElement).click();
+    });
+    await expect(page).toHaveURL(/\/pro\/reglages\?/);
+    expect(savedWeek(slug)).toEqual(before);
+
+    await openSlots(page);
+    await page.getByRole("button", { name: /^Retirer la plage du mardi/ }).click();
+    await save(page, "fr");
+    const after = ["1 09:00-12:00 VIDEO", "1 14:00-17:00 IN_PERSON"];
+    expect(savedWeek(slug)).toEqual(after);
+    await button(older, "fr", "save").click();
+    await expect(older.locator("main [role=alert]")).toContainText(TEXT.fr.refused);
+    expect(savedWeek(slug)).toEqual(after);
+  },
+);
+
+test(
+  "abonnement illisible au moment de l'envoi : rien d'enregistré, saisie gardée, puis le nouvel envoi passe (CA3)",
+  allOn("webkit-phone"),
+  async ({ page, baseURL }) => {
+    const { slug } = await signInReadyProfessional(page, { baseURL, locale: "fr", name: NAME });
+    payWithoutVideo(slug);
+    setWeek(slug, [MONDAY_VIDEO, TUESDAY_VIDEO]);
+    const before = savedWeek(slug);
+    await openSlots(page);
+    await page.getByRole("button", { name: TEXT.fr.toInPersonMonday }).click();
+    makeSubscriptionUnreadable(slug);
+    await button(page, "fr", "save").click();
+    await expect(mainText(page, textOf("fr")("proSlots", "error.saveFailed"))).toBeVisible();
+    await expect(closedRows(page)).toHaveCount(1);
+    await expect(modeChoices(page)).toHaveCount(0);
+    expect(savedWeek(slug)).toEqual(before);
+    makeSubscriptionReadable(slug);
+    await save(page, "fr");
+    expect(savedWeek(slug)).toEqual(["1 09:00-12:00 IN_PERSON", "2 09:00-12:00 VIDEO"]);
+  },
+);
+
+for (const [locale, project] of [
+  ["fr", "chromium-phone"],
+  ["ar", "chromium-desktop"],
+] as const) {
+  test(
+    `${locale} : compte suspendu : son bandeau seul ; P3 ne dit « fermées » que si la dernière formule est sans visio (CA5)`,
+    allOn(project),
+    async ({ page, baseURL }) => {
+      const text = TEXT[locale];
+      const { slug } = await signInReadyProfessional(page, { baseURL, locale, name: NAME });
+      setWeek(slug, [MONDAY_VIDEO]);
+      const shoot = async (file: string) => {
+        const directory = process.env.CAPTURES_DIR;
+        if (directory) await page.screenshot({ path: `${directory}/${file}-${locale}.png`, fullPage: true });
+      };
+      const check = async (name: string, isClosed: boolean) => {
+        for (const view of ["day", "week", "month"]) {
+          await page.goto(`/pro?view=${view}`);
+          await expect(banner(page), `${name}, ${view}`).toHaveCount(1);
+          await expect(banner(page).locator("p"), `${name}, ${view}`).toHaveText(
+            textOf(locale)("proAgenda", "subscriptionBanner.suspended"),
+          );
+        }
+        await shoot(`60-suspendu-${name}-agenda`);
+        await openSlots(page);
+        await expect(mainText(page, text.closed), name).toHaveCount(isClosed ? 1 : 0);
+        await expect(closedRows(page), name).toHaveCount(isClosed ? 1 : 0);
+        await expect(modeChoices(page), name).toHaveCount(isClosed ? 0 : 2);
+        await expect(mainText(page, text.noInPerson), name).toHaveCount(0);
+        await expect(page.locator("main"), name).not.toContainText(text.endsOn("").slice(0, 25));
+        await shoot(`61-suspendu-${name}-creneaux`);
+        await page.goto("/pro/lien");
+        await expect(mainText(page, text.linkClosed), name).toHaveCount(1);
+      };
+
+      // Impayé après l'essai : aucune formule, la visio était comprise.
+      setAccountAge(slug, 60);
+      await check("impaye-apres-essai", false);
+      // À la main, dernier jour de visio : la fin de la visio est connue, mais ne se dit pas.
+      setAccountAge(slug, 30);
+      addPayment(slug, { plan: "WITHOUT_VIDEO", months: 12, daysAgo: 1 });
+      suspendProfessional(slug);
+      await check("fin-de-visio-connue", false);
+      setAccountAge(slug, 60);
+      changePlan(slug, "WITH_VIDEO");
+      await check("avec-visio", false);
+      changePlan(slug, "WITHOUT_VIDEO");
+      await check("sans-visio", true);
+      await openSlots(page);
+      await save(page, locale);
+      expect(savedWeek(slug)).toEqual(["1 09:00-12:00 VIDEO"]);
+    },
+  );
+}
+
+test(
+  "au clavier : ordre dans une plage fermée, focus après « Retirer » et « Tout sur place »",
+  allOn("chromium-desktop", "chromium-phone"),
+  async ({ page, baseURL }) => {
+    const { slug } = await signInReadyProfessional(page, { baseURL, locale: "fr", name: NAME });
+    payWithoutVideo(slug);
+    setWeek(slug, [MONDAY_IN_PERSON, TUESDAY_VIDEO, { ...MONDAY_VIDEO, weekday: 3 }]);
+    await openSlots(page);
+    const tuesday = closedRows(page).first();
+    await tuesday.getByRole("button").first().focus();
+    await page.keyboard.press("Tab");
+    await expect(tuesday.getByRole("button", { name: /^Retirer la plage du mardi/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(closedRows(page)).toHaveCount(1);
+    const addOnTuesday = page
+      .locator("main section > ul > li")
+      .filter({ has: page.getByRole("heading", { level: 3, name: "mardi", exact: true }) })
+      .getByRole("button", { name: "Ajouter une plage" });
+    await expect(addOnTuesday).toBeFocused();
+    await button(page, "fr", "allModes.inPerson").focus();
+    await page.keyboard.press("Enter");
+    // La plage changée, pas la première de la semaine, déjà sur place.
+    await expect(page.getByLabel("Début, mercredi, plage 1", { exact: true })).toBeFocused();
+  },
+);
