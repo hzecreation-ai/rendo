@@ -8,8 +8,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { BACK_FROM_SLOTS_PARAM, BACK_FROM_SLOTS_VALUE } from "../../../../../auth/back-from-slots";
-import { PRO_AFTER_PROFILE_PATH, PRO_LOGIN_PATH, PRO_PROFILE_PATH } from "../../../../../auth/paths";
-import { PRO_RETURN_PARAM } from "../../../../../auth/pro-return-path";
+import {
+  PRO_AFTER_PROFILE_PATH,
+  PRO_HOME_PATH,
+  PRO_LOGIN_PATH,
+  PRO_PROFILE_PATH,
+} from "../../../../../auth/paths";
+import { PRO_RETURN_PARAM, safeProReturnPath } from "../../../../../auth/pro-return-path";
 import { getAuth, getEmailSender, getSessionUser } from "../../../../../auth/server";
 import { checkWhatsAppCodeDelivery } from "../../../../../auth-code/whatsapp-code-delivery-check";
 import { parseEmailProofIntent, runEmailProofStep } from "../../../../../pro-profile/email-proof-flow";
@@ -24,9 +29,15 @@ import {
   runProfileStep,
 } from "../../../../../pro-profile/profile-flow";
 import { createProfileServices } from "../../../../../pro-profile/profile-services";
+import {
+  type SentProfile,
+  hasUnsavedIdentifier,
+  hasUnsavedInput,
+  refusedProfileState,
+} from "../../../../../pro-profile/unsaved-input";
 import { clientIpFrom } from "../../../../../server/client-ip";
 import { isProWhatsAppLoginVisible } from "../../../../../server/feature-flags";
-import { requireProfileStep } from "../../../../../server/pro-guard";
+import { readProfileStep } from "../../../../../server/pro-guard";
 import { rateLimitHashKey } from "../../../../../server/rate-limit";
 import { getAuthCodeWhatsAppClient } from "../../../../../server/whatsapp/auth-code-whatsapp-client";
 
@@ -36,20 +47,29 @@ function formText(formData: FormData, name: keyof ProfileFormValues): string {
   return typeof value === "string" ? value.slice(0, PROFILE_FIELD_LIMITS[name]) : "";
 }
 
+/** Champs présents dans l'envoi : le second temps (code) n'en renvoie qu'une partie. */
+function sentProfile(formData: FormData): SentProfile {
+  const sent: SentProfile = {};
+  for (const name of ["displayName", "profession", "phone", "email"] as const) {
+    if (formData.has(name)) sent[name] = formText(formData, name);
+  }
+  return sent;
+}
+
 /**
- * Écran suivant, profil enregistré. P2 rouvert depuis P3 : au retour du navigateur, il est redemandé au serveur, avec
- * les nouvelles valeurs (BUG-057). À la première saisie, non : la garde renverrait ce retour à l'agenda sans passer
- * par P3, et un second envoi n'y réécrit de toute façon rien (CA6).
+ * Écran suivant, profil enregistré. Au retour du navigateur, P2 est redemandé au serveur : il montre ce qui est
+ * enregistré (BUG-057, BUG-058), ou mène plus loin si la mise en route est finie (`requireProfileStep`).
  */
-function leaveProfile(path: string, isBackFromSlots: boolean): never {
-  if (isBackFromSlots) revalidatePath(PRO_PROFILE_PATH);
+function leaveProfile(path: string): never {
+  revalidatePath(PRO_PROFILE_PATH);
   redirect(path);
 }
 
 /**
  * Action de l'écran P2 (ticket 009) : vérifie et enregistre le nom, le métier et le numéro déclaré, crée le lien,
- * puis ouvre l'écran suivant. Le compte vient de la session ; un profil déjà complet n'est pas réécrit (CA6). Elle
- * marche aussi sans JavaScript (formulaire envoyé au serveur, page renvoyée).
+ * puis ouvre l'écran suivant. Le compte vient de la session ; une fois la mise en route finie, un profil complet n'est
+ * plus réécrit (CA6). Une page périmée qui ferait perdre une saisie montre l'encadré d'échec (BUG-058). Elle marche
+ * aussi sans JavaScript (formulaire envoyé au serveur, page renvoyée).
  *
  * Ticket 040-a : interrupteur `PRO_WHATSAPP_LOGIN_VISIBLE` allumé (relu ici), le numéro est prouvé par un code
  * WhatsApp sur le même écran (`runPhoneProofStep`), puis P3, ou la page demandée (`?retour=`) pour un compte qui
@@ -59,8 +79,15 @@ export async function saveProfileAction(
   previous: ProfileFormState,
   formData: FormData,
 ): Promise<ProfileFormState> {
-  const isBackFromSlots = formData.get(BACK_FROM_SLOTS_PARAM) === BACK_FROM_SLOTS_VALUE;
-  const { user, account } = await requireProfileStep({ isBackFromSlots });
+  const { user, account, isBackFromSlots, hasSlots, isClosed } = await readProfileStep(
+    formData.get(BACK_FROM_SLOTS_PARAM) === BACK_FROM_SLOTS_VALUE,
+  );
+  const sent = sentProfile(formData);
+  const returnPath = safeProReturnPath(formData.get(PRO_RETURN_PARAM));
+  if (isClosed) {
+    if (hasUnsavedInput(sent, account, user.email)) return refusedProfileState(sent, account);
+    leaveProfile(returnPath ?? PRO_HOME_PATH);
+  }
   const requestLocale = await getLocale();
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
 
@@ -76,13 +103,13 @@ export async function saveProfileAction(
       values,
       createProfileServices({ db: getDb(), userId: user.id, locale }),
     );
-    if (outcome.kind === "saved") leaveProfile(PRO_AFTER_PROFILE_PATH, isBackFromSlots);
+    if (outcome.kind === "saved") leaveProfile(PRO_AFTER_PROFILE_PATH);
     return outcome.state;
   }
 
   const requestHeaders = await headers();
   const code = formData.get("code");
-  const nextPath = profileNextPath(account, { isBackFromSlots, returnPath: formData.get(PRO_RETURN_PARAM) });
+  const nextPath = profileNextPath(account, { isBackFromSlots, hasSlots, returnPath });
   const savedValues = {
     displayName: account.professional?.displayName ?? values.displayName,
     profession: account.professional?.profession ?? values.profession,
@@ -110,8 +137,19 @@ export async function saveProfileAction(
         rateLimitHashKey: rateLimitHashKey(process.env),
       }),
     );
-    if (emailOutcome.kind === "done") redirect(emailOutcome.path);
+    if (emailOutcome.kind === "done") leaveProfile(emailOutcome.path);
     return emailOutcome.state;
+  }
+
+  // Numéro et adresse déjà prouvés : P2 ne les change jamais (040-a, CA6). Page périmée qui en propose un autre :
+  // refusée, et rafraîchie pour montrer le numéro prouvé.
+  if (account.hasProvenPhone) {
+    if (hasUnsavedIdentifier(sent, account, user.email)) {
+      revalidatePath(PRO_PROFILE_PATH);
+      return refusedProfileState(sent, account);
+    }
+    // Second temps envoyé deux fois : le nom et le métier sont déjà enregistrés, il n'y a rien d'autre à faire.
+    if (sent.displayName === undefined) leaveProfile(nextPath);
   }
 
   const outcome = await runPhoneProofStep(
@@ -139,7 +177,7 @@ export async function saveProfileAction(
       dailyCap: readWaAuthDailyCap(process.env.WA_AUTH_DAILY_CAP),
     }),
   );
-  if (outcome.kind === "done") leaveProfile(outcome.path, isBackFromSlots);
+  if (outcome.kind === "done") leaveProfile(outcome.path);
   return outcome.state;
 }
 

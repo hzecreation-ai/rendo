@@ -146,6 +146,27 @@ describe("relais : adresse demandée d'une page de l'espace (ticket 040-a, CA5)"
     expect(forwardedPath(await proxy(forged))).toBe("/pro/lien");
   });
 
+  it("BUG-058 : la méthode est toujours celle de la requête, même forgée, avec ou sans session", async () => {
+    const methodSeenByPage = async (method: string, path: string, cookie = "") => {
+      const headers = { "x-rdv-pro-request-method": method === "POST" ? "GET" : "POST", cookie };
+      const response = await proxy(new NextRequest(`https://rendo.test${path}`, { method, headers }));
+      return response.headers.get("x-middleware-request-x-rdv-pro-request-method");
+    };
+    for (const path of [
+      "/pro",
+      "/pro/profil",
+      "/pro/profil?retour=%2Fpro%2Fclients",
+      "/pro/reglages/compte",
+    ]) {
+      expect(await methodSeenByPage("GET", path)).toBe("GET");
+      expect(await methodSeenByPage("GET", path, "rdv.session_token=abc")).toBe("GET");
+      expect(await methodSeenByPage("POST", path, "rdv.session_token=abc")).toBe("POST");
+    }
+    // Session illisible (panne) : écrasée aussi.
+    db.getSession.mockRejectedValue(new Error("panne"));
+    expect(await methodSeenByPage("GET", "/pro/profil", "rdv.session_token=abc")).toBe("GET");
+  });
+
   it("hors de l'espace du professionnel : rien n'est passé", async () => {
     expect(forwardedPath(await proxy(request("/connexion")))).toBeNull();
   });
