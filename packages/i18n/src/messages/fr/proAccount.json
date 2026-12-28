@@ -31,6 +31,7 @@
     "message": "Le message WhatsApp d'annulation habituel sera envoyé aux clients concernés.",
     "noMessage": "Pensez à prévenir vous-même les clients concernés.",
     "erase": "{n, plural, =0 {Dans l'heure, tout sera effacé\u00A0: votre page, votre lien et vos créneaux.} one {Dans l'heure, tout sera effacé\u00A0: votre page, votre lien, vos créneaux, votre client et son historique.} other {Dans l'heure, tout sera effacé\u00A0: votre page, votre lien, vos créneaux, vos {n} clients et leur historique.}}",
+    "subscription": "Votre abonnement, valable jusqu'au {date}, prendra fin.",
     "final": "Cette suppression est définitive.",
     "yes": "Oui, supprimer mon compte",
     "no": "Non, garder mon compte"

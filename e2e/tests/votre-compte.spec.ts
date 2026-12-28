@@ -13,6 +13,7 @@ import {
   signIn,
   useOwnClientIp,
 } from "./helpers/pro-login";
+import { waitForHydratedField } from "./helpers/client-login";
 import { fillCodesCap } from "./helpers/codes-cap";
 import { LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
 import { enlargeText } from "./support/page-checks";
@@ -232,6 +233,24 @@ test.describe("règles de P11", () => {
     expect(requests).toEqual([]);
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`));
     expect(storedProfile(slug)?.displayName).toBe("Professionnel e2e");
+  });
+
+  // Désactivé : rouge tant que BUG-056 n'est pas corrigé.
+  test.fixme("BUG-056 : ce qui est tapé avant la fin du chargement des scripts reste dans le champ", async ({
+    page,
+  }) => {
+    await openAccount(page);
+    let releaseScripts = () => {};
+    const scriptsReleased = new Promise<void>((resolve) => (releaseScripts = resolve));
+    await page.route("**/_next/static/chunks/*.js", async (route) => {
+      await scriptsReleased;
+      await route.continue();
+    });
+    await page.goto(ACCOUNT_PATH, { waitUntil: "commit" });
+    await ui.name(page).fill("Nadia Tazi");
+    releaseScripts();
+    await waitForHydratedField(ui.name(page));
+    await expect(ui.name(page)).toHaveValue("Nadia Tazi");
   });
 
   test("nom très long : le champ s'arrête à 60 caractères, compteur affiché", async ({ page }) => {

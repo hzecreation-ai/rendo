@@ -39,6 +39,8 @@ test.describe("P1 en français", () => {
     // aucune mention des thèmes.
     await expect(page.getByRole("button", { name: "Continuer avec Google" })).toHaveCount(1);
     await expect(page.locator("body")).not.toContainText(/thème|Argile/i);
+    // Ticket 059-o, CA4 : abonnement pas réglé, aucune mention de l'essai.
+    await expect(page.locator("body")).not.toContainText(/abonnement|gratuit/i);
 
     const email = uniqueEmail();
     await requestCode(page, email);

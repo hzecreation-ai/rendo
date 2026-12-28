@@ -515,15 +515,34 @@ test.describe("/suppression-compte avec le compte client (CA8) @client-account-o
   });
 });
 
-// Page « Confidentialité » : une combinaison des deux interrupteurs par serveur des tests (CA8, CA9, CA12).
+// Page « Confidentialité » : une combinaison des deux interrupteurs par serveur des tests (CA8, CA9, CA12). Le
+// quatrième serveur a aussi l'abonnement réglé (ticket 059-o) : date et ligne de Resend changent avec lui.
 const COMBINATIONS = [
-  { tag: "", name: "les deux éteints", hasClient: false, hasCodes: false },
-  { tag: " @client-account-on", name: "compte client seul", hasClient: true, hasCodes: true },
-  { tag: " @pro-codes-paused", name: "codes du professionnel seuls", hasClient: false, hasCodes: true },
-  { tag: " @pro-whatsapp-on", name: "les deux allumés", hasClient: true, hasCodes: true },
+  { tag: "", name: "les deux éteints", hasClient: false, hasCodes: false, hasSubscription: false },
+  {
+    tag: " @client-account-on",
+    name: "compte client seul",
+    hasClient: true,
+    hasCodes: true,
+    hasSubscription: false,
+  },
+  {
+    tag: " @pro-codes-paused",
+    name: "codes du professionnel seuls",
+    hasClient: false,
+    hasCodes: true,
+    hasSubscription: true,
+  },
+  {
+    tag: " @pro-whatsapp-on",
+    name: "les deux allumés",
+    hasClient: true,
+    hasCodes: true,
+    hasSubscription: false,
+  },
 ] as const;
 
-for (const { tag, name, hasClient, hasCodes } of COMBINATIONS) {
+for (const { tag, name, hasClient, hasCodes, hasSubscription } of COMBINATIONS) {
   test(`« Confidentialité » : ${name}${tag}`, async ({ page }) => {
     await page.goto("/confidentialite");
     const main = page.locator("main");
@@ -534,7 +553,7 @@ for (const { tag, name, hasClient, hasCodes } of COMBINATIONS) {
       );
 
     // Toujours affichés.
-    await expectShown("Mise à jour le 25 décembre 2026.", true);
+    await expectShown(`Mise à jour le ${hasSubscription ? "28" : "25"} décembre 2026.`, true);
     await expectShown(
       "L'image et le son de la visio, seulement pendant qu'elle a lieu, et sa durée. LiveKit garde aussi des données techniques sur la connexion et sa qualité, sans image ni son. Il les garde en principe 60 jours au plus, et s'en sert aussi pour améliorer et protéger son propre service.",
       true,
@@ -574,7 +593,6 @@ for (const { tag, name, hasClient, hasCodes } of COMBINATIONS) {
     // Compte client : son seul interrupteur.
     for (const text of [
       "Votre compte regroupe les rendez-vous pris avec votre numéro chez tous vos professionnels. Chaque professionnel ne voit que les siens.",
-      "L'adresse e-mail du professionnel, ou du client qui en a donné une, pour lui envoyer un code de connexion.",
       "Le compte d'un client\u00a0: jusqu'à ce qu'il le supprime, depuis «\u00a0Mes rendez-vous\u00a0». Il est alors effacé aussitôt\u202f; les rendez-vous restent chez chaque professionnel.",
       "Si vous avez un compte, vous pouvez le supprimer vous-même dans «\u00a0Mes rendez-vous\u00a0».",
       "Votre réservation, gardée 10 minutes au plus pour remplir votre numéro quand vous créez votre compte.",
@@ -583,7 +601,15 @@ for (const { tag, name, hasClient, hasCodes } of COMBINATIONS) {
     }
     await expectShown(
       "L'adresse e-mail du professionnel, pour lui envoyer un code de connexion.",
-      !hasClient,
+      !hasClient && !hasSubscription,
+    );
+    await expectShown(
+      "L'adresse e-mail du professionnel, ou du client qui en a donné une, pour lui envoyer un code de connexion.",
+      hasClient && !hasSubscription,
+    );
+    await expectShown(
+      "L'adresse e-mail, pour envoyer un code de connexion et, au professionnel, les messages sur son abonnement.",
+      hasSubscription,
     );
     expect(await blockingAxeViolations(page)).toEqual([]);
   });
