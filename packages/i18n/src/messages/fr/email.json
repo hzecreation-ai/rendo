@@ -6,5 +6,37 @@
   "addEmailCode": {
     "subject": "Votre code pour ajouter cette adresse\u00A0: {code}",
     "body": "Bonjour,\nVoici votre code pour ajouter cette adresse e-mail à votre compte {product}\u00A0: {code}\nIl est valable 5 minutes.\nNe communiquez ce code à personne.\nSi vous n'avez rien demandé, ignorez ce message\u00A0: cette adresse ne sera pas ajoutée."
+  },
+  "subscriptionOpened": {
+    "subject": "{product}\u00A0: votre essai gratuit jusqu'au {date}",
+    "body": "Bonjour,\n{product} passe à l'abonnement.\nVous avez 30 jours gratuits, jusqu'au {date}. Rien ne change d'ici là.\nEnsuite, l'abonnement coûte {monthlyPrice} par mois ou {yearlyPrice} par an.\nNous vous enverrons les consignes de paiement 7 jours avant cette date.\nUne question\u202F? Écrivez-nous à {contact}."
+  },
+  "subscriptionReminder": {
+    "subjectTrial": "Votre essai gratuit prend fin le {date}",
+    "subjectActive": "Votre abonnement prend fin le {date}",
+    "introTrial": "Votre essai gratuit de {product} prend fin le {date}.",
+    "introActive": "Votre abonnement à {product} prend fin le {date}.",
+    "body": "Bonjour,\n{intro}\nPour continuer\u00A0: {monthlyPrice} pour un mois, ou {yearlyPrice} pour un an.\n{instructions}\nPayer en avance ne vous fait perdre aucun jour.\nSi vous avez déjà payé, ignorez ce message\u00A0: nous noterons votre paiement.\nUne question\u202F? Écrivez-nous à {contact}."
+  },
+  "subscriptionGrace": {
+    "subject": "Vos clients peuvent réserver jusqu'au {graceEnd}",
+    "introTrial": "Votre essai gratuit de {product} a pris fin le {date}.",
+    "introActive": "Votre abonnement à {product} a pris fin le {date}.",
+    "body": "Bonjour,\n{intro}\nNous n'avons pas encore noté de paiement. Vos clients peuvent réserver jusqu'au {graceEnd}.\nEnsuite, les nouvelles réservations s'arrêteront. Vos rendez-vous déjà pris et leurs rappels seront maintenus.\nPour continuer\u00A0: {monthlyPrice} pour un mois, ou {yearlyPrice} pour un an.\n{instructions}\nSi vous avez déjà payé, écrivez-nous à {contact}."
+  },
+  "subscriptionSuspended": {
+    "subject": "Les nouvelles réservations sont arrêtées",
+    "body": "Bonjour,\nNous n'avons pas noté de paiement pour votre abonnement à {product}.\nVos clients ne peuvent plus prendre de nouveau rendez-vous. Votre page ne leur dit pas pourquoi.\nVos rendez-vous déjà pris et leurs rappels sont maintenus.\nPour rouvrir les réservations\u00A0: {monthlyPrice} pour un mois, ou {yearlyPrice} pour un an.\n{instructions}\nSi vous avez déjà payé, écrivez-nous à {contact}."
+  },
+  "subscriptionSuspendedManually": {
+    "subject": "Les nouvelles réservations sont arrêtées",
+    "body": "Bonjour,\nNous avons arrêté les nouvelles réservations sur votre page {product}.\nVos rendez-vous déjà pris et leurs rappels sont maintenus.\nPour en parler avec nous, écrivez à {contact}."
+  },
+  "subscriptionPaid": {
+    "subject": "Paiement reçu\u00A0: votre abonnement jusqu'au {date}",
+    "methodTransfer": "par virement",
+    "methodCash": "en espèces",
+    "body": "Bonjour,\nNous avons reçu votre paiement\u00A0: {amount}, {method}, le {receivedDate}.\nVotre abonnement à {product} est valable jusqu'au {date}.\n{stillClosed}\nCe message confirme votre paiement. Il ne remplace pas une facture.\nUne erreur\u202F? Écrivez-nous à {contact}.",
+    "stillClosed": "Les nouvelles réservations restent arrêtées\u00A0: écrivez-nous à {contact}."
   }
 }
