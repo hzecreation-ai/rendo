@@ -123,6 +123,48 @@ describe("réservation par C2 (ticket 015)", () => {
     }
   }, 120_000);
 
+  // BUG-053 : l'ordre est imposé, car le hasard le produit trop rarement. Le second envoi cherche la clé avant que le
+  // premier soit enregistré, puis vérifie le créneau après.
+  it("BUG-053 : vingt-cinq doubles envois simultanés, le second vérifie le créneau pris par le premier : même confirmation", async () => {
+    for (let round = 0; round < 25; round += 1) {
+      const { professional, startsAt } = await bookableProfessional();
+      const same = request(professional, startsAt);
+      const keyRead = Promise.withResolvers<void>();
+      const firstDone = Promise.withResolvers<void>();
+      const real = services(professional);
+      const notified: string[] = [];
+      const onBooked = (appointmentId: string) => void notified.push(appointmentId);
+      const first = runBooking(same, {
+        ...real,
+        onBooked,
+        async book(booking) {
+          await keyRead.promise;
+          return real.book(booking);
+        },
+      }).finally(() => firstDone.resolve());
+      const second = runBooking(same, {
+        ...real,
+        onBooked,
+        async findByBookingKey(bookingKey) {
+          const found = await real.findByBookingKey(bookingKey);
+          keyRead.resolve();
+          return found;
+        },
+        async checkSlot(slotStartsAt) {
+          await firstDone.promise;
+          const check = await real.checkSlot(slotStartsAt);
+          expect(check.status).toBe("TAKEN");
+          return check;
+        },
+      });
+      const outcomes = await Promise.all([first, second]);
+      expect(outcomes[0]?.kind, `tour ${round + 1}`).toBe("booked");
+      expect(outcomes[1], `tour ${round + 1}`).toEqual(outcomes[0]);
+      expect(notified, `tour ${round + 1}`).toHaveLength(1);
+      expect(await forProfessional(db, professional.id).listAppointments()).toHaveLength(1);
+    }
+  }, 120_000);
+
   it("BUG-004 : quatre clients en même temps sur le même créneau, un seul réserve, les trois autres « créneau pris »", async () => {
     const { professional, startsAt } = await bookableProfessional();
     const outcomes = await Promise.all(
