@@ -21,6 +21,7 @@ export interface AdminAccount {
   userId: string;
   sessionId: string;
   secondFactor: AdminSessionFacts["secondFactor"];
+  secondFactorId: string | null;
   adminVerifiedAt: Date | null;
 }
 
@@ -43,7 +44,8 @@ export async function findAdminAccount(deps: AdminAccountDependencies): Promise<
   const { id: sessionId, userId } = current.session;
   const facts = await findAdminSession(deps.db, { sessionId, userId });
   if (!facts || !facts.isEmailVerified || !isAdminEmail(deps.settings, facts.email)) return null;
-  return { userId, sessionId, secondFactor: facts.secondFactor, adminVerifiedAt: facts.adminVerifiedAt };
+  const { secondFactor, secondFactorId, adminVerifiedAt } = facts;
+  return { userId, sessionId, secondFactor, secondFactorId, adminVerifiedAt };
 }
 
 /** Second facteur en place, et code assez récent pour ce que la personne veut faire (limite comprise). */

@@ -1,4 +1,11 @@
-import { claimSingleUseKey, grantAdminAccess, recordAdminCodeRefused, resetSecondFactor } from "@rdv/db";
+import {
+  claimSingleUseKey,
+  deactivateSecondFactor,
+  grantAdminAccess,
+  markSecondFactorPending,
+  recordAdminCodeRefused,
+  resetSecondFactor,
+} from "@rdv/db";
 import { ADMIN_CODE_RATE_LIMITS, type RateLimitRule } from "@rdv/domain";
 import { isAPIError } from "better-auth/api";
 import { describeAuthError } from "../auth/auth-journal";
@@ -72,19 +79,18 @@ function reportUnexpected(error: unknown): "UNAVAILABLE" {
   return "UNAVAILABLE";
 }
 
-/** Compte l'essai dans toutes les limites ; au premier refus d'une fenêtre seulement, une ligne au journal. */
+/**
+ * Compte l'essai. La limite du jour n'est touchée que si celles du quart d'heure acceptent : un essai refusé ne l'use
+ * pas. Au premier refus d'une fenêtre seulement, une ligne au journal.
+ */
 async function isAttemptAllowed(deps: SecondFactorDependencies, userId: string, now: Date): Promise<boolean> {
   const { perAccount, perAccountDay, perIp } = ADMIN_CODE_RATE_LIMITS;
-  const consume = (rule: RateLimitRule, subject: string) =>
-    consumeRateLimit(deps.db, deps.rateLimitHashKey, rule, subject, now).then((decision) => ({
-      isAllowed: decision.isAllowed,
-      isFirstRefusal: decision.count === rule.limit + 1,
-    }));
-  const decisions = [
-    await consume(perAccount, userId),
-    await consume(perAccountDay, userId),
-    await consume(perIp, deps.clientIp),
-  ];
+  const consume = async (rule: RateLimitRule, subject: string) => {
+    const { isAllowed, count } = await consumeRateLimit(deps.db, deps.rateLimitHashKey, rule, subject, now);
+    return { isAllowed, isFirstRefusal: count === rule.limit + 1 };
+  };
+  const decisions = [await consume(perAccount, userId), await consume(perIp, deps.clientIp)];
+  if (decisions.every(({ isAllowed }) => isAllowed)) decisions.push(await consume(perAccountDay, userId));
   if (decisions.every(({ isAllowed }) => isAllowed)) return true;
   if (decisions.some(({ isFirstRefusal }) => isFirstRefusal)) await recordAdminCodeRefused(deps.db, userId);
   return false;
@@ -104,68 +110,80 @@ function claimAppCode(
   });
 }
 
-/** Réponse de Better Auth à un code : en-têtes si le code est juste, `null` s'il est refusé. Toute panne est levée. */
-async function verifyWithPlugin(
+/** Better Auth accepte-t-il ce code ? Toute panne est levée. La session en cours n'est jamais remplacée. */
+async function isAcceptedByPlugin(
   deps: SecondFactorDependencies,
   method: SecondFactorMethod,
   code: string,
-): Promise<Headers | null> {
-  const request = { body: { code }, headers: deps.requestHeaders, returnHeaders: true } as const;
+): Promise<boolean> {
+  const request = { body: { code }, headers: deps.requestHeaders };
   try {
-    const { headers } =
-      method === "APP"
-        ? await deps.auth.api.verifyTOTP(request)
-        : await deps.auth.api.verifyBackupCode(request);
-    return headers;
+    if (method === "APP") await deps.auth.api.verifyTOTP(request);
+    else await deps.auth.api.verifyBackupCode(request);
+    return true;
   } catch (error) {
-    if (isAPIError(error) && error.statusCode < 500) return null;
+    if (isAPIError(error) && error.statusCode < 500) return false;
     throw error;
   }
 }
 
-/**
- * Session en cours après la vérification. Au premier code juste, Better Auth **remplace** la session (constaté en
- * 1.7.30) : la nouvelle est lue par le cookie qu'il vient de poser, l'ancienne n'existe plus.
- */
-async function sessionIdAfter(
-  deps: SecondFactorDependencies,
-  responseHeaders: Headers,
-  account: AdminAccount,
-): Promise<string> {
-  const cookie = responseHeaders
-    .getSetCookie()
-    .map((setCookie) => setCookie.split(";")[0])
-    .join("; ");
-  const replaced = cookie ? await deps.auth.api.getSession({ headers: new Headers({ cookie }) }) : null;
-  return replaced?.session.userId === account.userId ? replaced.session.id : account.sessionId;
-}
-
-/** Suite commune à la vérification et à la confirmation : limites, code, usage unique, accès et journal. */
+/** Suite commune à la vérification et à la confirmation : limites, usage unique, code, accès et journal. */
 async function checkCode(
   deps: SecondFactorDependencies,
-  account: AdminAccount,
+  { userId, sessionId, secondFactorId }: AdminAccount & { secondFactorId: string },
   { method, code: typed }: { method: SecondFactorMethod; code: string },
   kind: "ACCESS_GRANTED" | "SECOND_FACTOR_SET_UP",
 ): Promise<SecondFactorResult> {
-  const { userId } = account;
   if (typed.trim() === "") return "EMPTY";
   const now = new Date();
   if (!(await isAttemptAllowed(deps, userId, now))) return "TOO_MANY_ATTEMPTS";
 
   const code = normalizeCode(method, typed);
-  const responseHeaders = code === null ? null : await verifyWithPlugin(deps, method, code);
-  // Un code de secours est retiré par Better Auth, en une seule requête ; un code de l'application, par nous.
-  const isAccepted =
-    code !== null &&
-    responseHeaders !== null &&
-    (method === "BACKUP" || (await claimAppCode(deps, userId, code, now)));
-  if (!isAccepted) {
-    await recordAdminCodeRefused(deps.db, userId);
-    return "WRONG_CODE";
+  // Un code de l'application est réservé **avant** d'être contrôlé : deux envois simultanés n'atteignent jamais tous deux
+  // Better Auth. Un code de secours est retiré par Better Auth lui-même, en une seule requête.
+  const isUsable = code !== null && (method === "BACKUP" || (await claimAppCode(deps, userId, code, now)));
+  const outcome =
+    code !== null && isUsable
+      ? await openAccess(deps, method, code, { sessionId, userId, secondFactorId, verifiedAt: now, kind })
+      : "WRONG_CODE";
+  if (outcome === "WRONG_CODE") await recordAdminCodeRefused(deps.db, userId);
+  return outcome;
+}
+
+/**
+ * Contrôle le code, puis ouvre l'accès. Pendant une mise en place, Better Auth active le second facteur dès que le code
+ * est juste : si l'accès échoue ensuite, il est remis en attente.
+ */
+async function openAccess(
+  deps: SecondFactorDependencies,
+  method: SecondFactorMethod,
+  code: string,
+  request: Parameters<typeof grantAdminAccess>[1],
+): Promise<"VERIFIED" | "WRONG_CODE" | "NOT_FOUND" | "NOT_SET_UP"> {
+  let isSettled = false;
+  try {
+    if (!(await isAcceptedByPlugin(deps, method, code))) {
+      isSettled = true;
+      return "WRONG_CODE";
+    }
+    const grant = await grantAdminAccess(deps.db, request);
+    isSettled = grant === "GRANTED";
+    if (grant === "GRANTED") return "VERIFIED";
+    return grant === "SESSION_GONE" ? "NOT_FOUND" : "NOT_SET_UP";
+  } finally {
+    if (!isSettled && request.kind === "SECOND_FACTOR_SET_UP") {
+      await deactivateSecondFactor(deps.db, request.secondFactorId);
+    }
   }
-  const sessionId = await sessionIdAfter(deps, responseHeaders, account);
-  const isGranted = await grantAdminAccess(deps.db, { sessionId, userId, verifiedAt: now, kind });
-  return isGranted ? "VERIFIED" : "NOT_FOUND";
+}
+
+/** Second facteur de ce compte dans l'état attendu, ou `null`. */
+function withSecondFactor(
+  account: AdminAccount,
+  state: AdminAccount["secondFactor"],
+): (AdminAccount & { secondFactorId: string }) | null {
+  const { secondFactor, secondFactorId } = account;
+  return secondFactor === state && secondFactorId !== null ? { ...account, secondFactorId } : null;
 }
 
 /** Vérifie un code et ouvre l'accès sur cette session. Une mise en place non confirmée ne compte pas. */
@@ -176,8 +194,9 @@ export async function verifySecondFactor(
   try {
     const account = await findAdminAccount(deps);
     if (!account) return "NOT_FOUND";
-    if (account.secondFactor !== "ACTIVE") return "NOT_SET_UP";
-    return await checkCode(deps, account, input, "ACCESS_GRANTED");
+    const active = withSecondFactor(account, "ACTIVE");
+    if (!active) return "NOT_SET_UP";
+    return await checkCode(deps, active, input, "ACCESS_GRANTED");
   } catch (error) {
     return reportUnexpected(error);
   }
@@ -197,6 +216,7 @@ export async function startSecondFactorSetup(deps: SecondFactorDependencies): Pr
       body: { method: "totp" },
       headers: deps.requestHeaders,
     });
+    await markSecondFactorPending(deps.db, account.userId);
     const otpauthUri = "totpURI" in enabled ? enabled.totpURI : null;
     const key = otpauthUri ? new URL(otpauthUri).searchParams.get("secret") : null;
     if (!("backupCodes" in enabled) || !otpauthUri || !key) return { status: "UNAVAILABLE" };
@@ -216,8 +236,9 @@ export async function confirmSecondFactorSetup(
     const account = await findAdminAccount(deps);
     if (!account) return "NOT_FOUND";
     if (!deps.settings.isSetupAllowed) return "SETUP_NOT_ALLOWED";
-    if (account.secondFactor !== "PENDING") return "NOT_SET_UP";
-    return await checkCode(deps, account, { method: "APP", code }, "SECOND_FACTOR_SET_UP");
+    const pending = withSecondFactor(account, "PENDING");
+    if (!pending) return "NOT_SET_UP";
+    return await checkCode(deps, pending, { method: "APP", code }, "SECOND_FACTOR_SET_UP");
   } catch (error) {
     return reportUnexpected(error);
   }

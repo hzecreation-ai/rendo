@@ -25,6 +25,7 @@ const accountVerified = (minutesAgo: number | null): AdminAccount => ({
   userId: "u",
   sessionId: "s",
   secondFactor: "ACTIVE",
+  secondFactorId: "f",
   adminVerifiedAt: minutesAgo === null ? null : new Date(NOW.getTime() - minutesAgo * 60_000),
 });
 

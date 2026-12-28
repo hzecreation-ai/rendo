@@ -84,8 +84,9 @@ export const WHATSAPP_CODE_RATE_LIMITS = {
 
 /**
  * Règles du second facteur de l'administration (ticket 059-g). Chaque essai compte, juste ou faux, code de
- * l'application ou code de secours, mise en place comprise. Seul le compte de l'administrateur peut essayer : personne
- * d'autre ne peut le bloquer.
+ * l'application ou code de secours, mise en place comprise. Les limites valent pour toutes les sessions du compte ;
+ * déblocage : `docs/deploiement.md`, « Débloquer l'accès à l'administration ». Un essai refusé par une limite du quart
+ * d'heure ne compte pas dans la journée.
  * - par compte : 5 par quart d'heure et 50 par jour (une journée de travail redemande un code tous les quarts d'heure) ;
  * - par adresse IP : 10 par quart d'heure.
  */

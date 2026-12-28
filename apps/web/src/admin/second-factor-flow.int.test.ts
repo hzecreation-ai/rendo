@@ -207,24 +207,88 @@ describe("mise en place (CA5)", () => {
     for (const secret of [setup.key, ...setup.backupCodes]) expect(stored).not.toContain(secret);
   });
 
-  it("premier code juste : session remplacée, accès ouvert sur la nouvelle seulement, une ligne au journal", async () => {
+  it("premier code juste : même session gardée, accès ouvert sur elle seulement, une ligne au journal", async () => {
     const email = uniqueEmail();
     const elsewhere = await signIn(email);
     const { cookie, userId } = await signIn(email);
+    const idsBefore = (await db.session.findMany({ where: { userId } })).map(({ id }) => id).sort();
     const before = await findAdminAccount(depsFor(cookie, email));
     const setup = started(await startSecondFactorSetup(depsFor(cookie, email)));
     expect(await confirmSecondFactorSetup(depsFor(cookie, email), appCode(setup.key))).toBe("VERIFIED");
 
-    const sessions = await db.session.findMany({ where: { userId } });
-    expect(sessions).toHaveLength(2);
-    expect(sessions.map(({ id }) => id)).not.toContain(before?.sessionId);
-    expect(sessions.filter(({ adminVerifiedAt }) => adminVerifiedAt !== null)).toHaveLength(1);
-    expect(await findAdminAccount(depsFor(cookie, email))).toBeNull();
+    // Le même cookie sert encore : la page rendue par la même requête reconnaît l'administrateur.
+    expect((await db.session.findMany({ where: { userId } })).map(({ id }) => id).sort()).toEqual(idsBefore);
+    expect(await findAdminAccount(depsFor(cookie, email))).toMatchObject({
+      sessionId: before?.sessionId,
+      secondFactor: "ACTIVE",
+      adminVerifiedAt: new Date(),
+    });
     expect(await findAdminAccount(depsFor(elsewhere.cookie, email))).toMatchObject({
       secondFactor: "ACTIVE",
       adminVerifiedAt: null,
     });
     expect(await actionsOf(userId)).toEqual(["SECOND_FACTOR_SET_UP"]);
+  });
+
+  it("commencée, pas confirmée : la connexion par code e-mail et par WhatsApp ne change pas", async () => {
+    const email = uniqueEmail();
+    const { cookie, userId } = await signIn(email);
+    started(await startSecondFactorSetup(depsFor(cookie, email)));
+    const pending = { userId, secondFactor: "PENDING", adminVerifiedAt: null };
+    expect(await findAdminAccount(depsFor((await signIn(email)).cookie, email))).toMatchObject(pending);
+    const phoneNumber = `+21268${randomInt(1_000_000, 9_999_999)}`;
+    await db.user.update({ where: { id: userId }, data: { phoneNumber, phoneNumberVerified: true } });
+    const code = await issuePhoneLoginCode(auth, phoneNumber);
+    const { headers } = await auth.api.verifyPhoneNumber({
+      body: { phoneNumber, code },
+      returnHeaders: true,
+    });
+    expect(await findAdminAccount(depsFor(cookiesOf(headers), email))).toMatchObject(pending);
+  });
+
+  it.each(["session disparue", "journal en panne"])(
+    "accès impossible à ouvrir (%s) : reste en attente",
+    async (cause) => {
+      const email = uniqueEmail();
+      const { cookie, userId } = await signIn(email);
+      const deps = depsFor(cookie, email);
+      const setup = started(await startSecondFactorSetup(deps));
+      const { verifyTOTP } = auth.api;
+      const failing =
+        cause === "journal en panne"
+          ? vi.spyOn(db, "$transaction").mockRejectedValueOnce(new Error("panne de test"))
+          : vi.spyOn(auth.api, "verifyTOTP").mockImplementationOnce((async (request: never) => {
+              const accepted = await verifyTOTP(request);
+              await db.session.deleteMany({ where: { userId } });
+              return accepted;
+            }) as never);
+      expect(await confirmSecondFactorSetup(deps, appCode(setup.key))).toBe(
+        cause === "journal en panne" ? "UNAVAILABLE" : "NOT_FOUND",
+      );
+      failing.mockRestore();
+      const again = depsFor((await signIn(email)).cookie, email);
+      expect(await findAdminAccount(again)).toMatchObject({ secondFactor: "PENDING", adminVerifiedAt: null });
+      expect(await actionsOf(userId)).toEqual([]);
+      advance(30);
+      expect(await confirmSecondFactorSetup(again, appCode(setup.key))).toBe("VERIFIED");
+      expect(await actionsOf(userId)).toEqual(["SECOND_FACTOR_SET_UP"]);
+    },
+  );
+
+  it("refaite pendant le contrôle d'un code : ce code n'ouvre aucun accès", async () => {
+    const { deps, setup, userId } = await adminWithSecondFactor();
+    const { verifyTOTP } = auth.api;
+    const spy = vi.spyOn(auth.api, "verifyTOTP").mockImplementationOnce((async (request: never) => {
+      const accepted = await verifyTOTP(request);
+      const fresh = started(await startSecondFactorSetup(deps));
+      expect(await confirmSecondFactorSetup(deps, appCode(fresh.key))).toBe("VERIFIED");
+      await db.session.updateMany({ where: { userId }, data: { adminVerifiedAt: null } });
+      return accepted;
+    }) as never);
+    expect(await verifySecondFactor(deps, { method: "APP", code: appCode(setup.key) })).toBe("NOT_SET_UP");
+    spy.mockRestore();
+    expect(await findAdminAccount(deps)).toMatchObject({ secondFactor: "ACTIVE", adminVerifiedAt: null });
+    expect(await actionsOf(userId)).not.toContain("ACCESS_GRANTED");
   });
 
   it("premier code faux : rien n'est activé, le bon code passe ensuite", async () => {
@@ -238,21 +302,29 @@ describe("mise en place (CA5)", () => {
     expect(await actionsOf(userId)).toEqual(["CODE_REFUSED", "SECOND_FACTOR_SET_UP"]);
   });
 
-  it("deux envois simultanés du premier code : un seul accès au plus, le second facteur reste utilisable", async () => {
-    const email = uniqueEmail();
-    const { cookie } = await signIn(email);
-    const deps = depsFor(cookie, email);
-    const setup = started(await startSecondFactorSetup(deps));
-    const code = appCode(setup.key);
-    const results = await Promise.all([
-      confirmSecondFactorSetup(deps, code),
-      confirmSecondFactorSetup(deps, code),
-    ]);
-    expect(results.filter((result) => result === "VERIFIED").length).toBeLessThanOrEqual(1);
-    advance(60);
-    const again = depsFor((await signIn(email)).cookie, email);
-    expect(await verifySecondFactor(again, { method: "APP", code: appCode(setup.key) })).toBe("VERIFIED");
-  });
+  it("deux envois simultanés du premier code : un seul aboutit, avec son accès et sa ligne au journal", async () => {
+    // Répété : le croisement des deux envois change d'une fois à l'autre.
+    for (let round = 0; round < 25; round += 1) {
+      const email = uniqueEmail();
+      const { cookie, userId } = await signIn(email);
+      const deps = depsFor(cookie, email);
+      const setup = started(await startSecondFactorSetup(deps));
+      const code = appCode(setup.key);
+      const results = await Promise.all([
+        confirmSecondFactorSetup(deps, code),
+        confirmSecondFactorSetup(deps, code),
+      ]);
+      expect(results.filter((result) => result === "VERIFIED")).toHaveLength(1);
+      expect(await findAdminAccount(deps)).toMatchObject({
+        secondFactor: "ACTIVE",
+        adminVerifiedAt: new Date(),
+      });
+      expect((await actionsOf(userId)).filter((kind) => kind === "SECOND_FACTOR_SET_UP")).toHaveLength(1);
+      advance(60);
+      const again = depsFor((await signIn(email)).cookie, email);
+      expect(await verifySecondFactor(again, { method: "APP", code: appCode(setup.key) })).toBe("VERIFIED");
+    }
+  }, 60_000);
 
   it("commencée mais pas confirmée : ni un code ni un code de secours n'ouvrent l'accès", async () => {
     const email = uniqueEmail();
@@ -277,7 +349,7 @@ describe("mise en place (CA5)", () => {
     expect(await confirmSecondFactorSetup(deps, appCode(old.key))).toBe("WRONG_CODE");
     expect(await confirmSecondFactorSetup(deps, appCode(fresh.key))).toBe("VERIFIED");
     expect(await db.twoFactor.count({ where: { userId } })).toBe(1);
-    expect(await findAdminAccount(depsFor(cookie, email))).toBeNull();
+    expect(await findAdminAccount(depsFor(cookie, email))).toMatchObject({ secondFactor: "ACTIVE" });
 
     advance(20 * 60);
     const again = depsFor((await signIn(email)).cookie, email);
@@ -440,6 +512,15 @@ describe("limites d'essais (CA7)", () => {
     expect(await attempt(appCode(setup.key))).toBe("TOO_MANY_ATTEMPTS");
     vi.setSystemTime(new Date("2030-04-03T00:00:10Z"));
     expect(await attempt(appCode(setup.key))).toBe("VERIFIED");
+  });
+
+  it("un essai refusé n'use pas la limite du jour : 60 envois, puis le bon code passe au quart d'heure suivant", async () => {
+    const { deps, setup } = await adminWithSecondFactor();
+    vi.setSystemTime(new Date("2030-05-02T00:00:10Z"));
+    const code = wrongCode(setup.key);
+    for (let i = 0; i < 60; i += 1) await verifySecondFactor(deps, { method: "APP", code });
+    advance(15 * 60);
+    expect(await verifySecondFactor(deps, { method: "APP", code: appCode(setup.key) })).toBe("VERIFIED");
   });
 
   it("les essais de la mise en place comptent aussi", async () => {

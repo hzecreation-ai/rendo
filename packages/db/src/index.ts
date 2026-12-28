@@ -21,10 +21,13 @@ export {
 } from "./auth-code-message";
 // Ticket 059-g : session, second facteur et journal des accès de l'administration (ni `Client` ni `Appointment`).
 export {
+  deactivateSecondFactor,
   findAdminSession,
   grantAdminAccess,
+  markSecondFactorPending,
   recordAdminCodeRefused,
   resetSecondFactor,
+  type AdminAccessGrant,
   type AdminSessionFacts,
 } from "./admin-access";
 export {
