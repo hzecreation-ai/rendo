@@ -74,6 +74,11 @@ export function previewVoidLastEntry(facts: SubscriptionFacts, now: Date): Subsc
   );
 }
 
+/** État après une suspension à la main : l'échéance ne change pas. */
+export function previewSuspension(facts: SubscriptionFacts, now: Date): SubscriptionStatus {
+  return getSubscriptionStatus({ ...facts, isManuallySuspended: true }, now);
+}
+
 /** État après la levée de la suspension à la main : celui des dates, sans aucun jour rendu. */
 export function previewReactivation(facts: SubscriptionFacts, now: Date): SubscriptionStatus {
   return getSubscriptionStatus({ ...facts, isManuallySuspended: false }, now);
@@ -170,6 +175,13 @@ export function checkPaymentAmount(typed: string): PaymentAmountError | null {
 /** Vrai pour un nombre entier de jours offerts, de 1 à 365. */
 export function isExtensionDaysValid(days: number): boolean {
   return Number.isInteger(days) && days >= EXTENSION_MIN_DAYS && days <= EXTENSION_MAX_DAYS;
+}
+
+/** Nombre de jours tapé, de 1 à 365, ou `null` : vide, illisible, à virgule ou hors des bornes. */
+export function parseExtensionDays(typed: string): number | null {
+  const text = toWesternDigits(typed).trim();
+  const days = /^\d+$/.test(text) ? Number(text) : 0;
+  return isExtensionDaysValid(days) ? days : null;
 }
 
 /** Vrai si le motif contient autre chose que des espaces. */

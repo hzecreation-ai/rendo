@@ -6,18 +6,28 @@ import type { AdminAccount } from "../../../../../../admin/admin-account";
 import type { ActionOutcome, AdminActionDependencies } from "../../../../../../admin/action-flow";
 import {
   type ActionPreview,
+  EXTENSION_FIELDS,
+  type ExtensionState,
   PAYMENT_FIELDS,
   type PaymentState,
+  REASON_FIELDS,
+  type ReactivateState,
+  type ReasonState,
   SHOWN_EFFECT_FIELD,
   SUBMISSION_KEY_FIELD,
-  VOID_FIELDS,
-  type VoidState,
   keepSent,
   readValues,
 } from "../../../../../../admin/action-state";
 import { adminRecordPath, adminRecordResultPath } from "../../../../../../admin/admin-address";
+import { previewExtensionEffect, submitExtension } from "../../../../../../admin/extension-flow";
 import { previewPaymentEffect, submitPayment } from "../../../../../../admin/payment-flow";
-import { sendPaymentReceivedEmail } from "../../../../../../admin/subscription-email-sender";
+import {
+  type AdminEmailDependencies,
+  sendManualSuspensionEmail,
+  sendPaymentReceivedEmail,
+} from "../../../../../../admin/subscription-email-sender";
+import { submitReactivation, submitSuspension } from "../../../../../../admin/suspension-flow";
+import { submitVideoActivation } from "../../../../../../admin/video-flow";
 import { submitVoidEntry } from "../../../../../../admin/void-entry-flow";
 import { getEmailSender } from "../../../../../../auth/server";
 import { sentText } from "../../../../../../components/send-failure";
@@ -26,7 +36,7 @@ import { readContactEmail } from "../../../../../../server/contact-email";
 import { readSubscriptionConfig } from "../../../../../../server/subscription-config";
 
 /**
- * Actions de la fiche (ticket 059-m). Chacune passe d'abord par la garde. Celles qui enregistrent veulent un code de moins
+ * Actions de la fiche (tickets 059-m et 059-n). Chacune passe d'abord par la garde. Celles qui enregistrent veulent un code de moins
  * de 15 minutes ; sinon elles rendent la saisie et demandent un nouveau code, sans rien lire ni écrire.
  */
 
@@ -38,6 +48,10 @@ function toDependencies(account: AdminAccount): AdminActionDependencies {
     opening: readSubscriptionConfig(process.env, now),
     now,
   };
+}
+
+function toEmailDependencies({ admin, opening }: AdminActionDependencies): AdminEmailDependencies {
+  return { db: getDb(), admin, opening, contact: readContactEmail(), getSender: getEmailSender };
 }
 
 const readSent = (formData: FormData) => ({
@@ -88,17 +102,7 @@ export async function recordPaymentAction(
     ...readSent(formData),
   });
   if (outcome.kind === "SAVED") {
-    await sendPaymentReceivedEmail(
-      {
-        db: getDb(),
-        admin: dependencies.admin,
-        opening: dependencies.opening,
-        contact: readContactEmail(),
-        getSender: getEmailSender,
-      },
-      professionalId,
-      outcome.targetId,
-    );
+    await sendPaymentReceivedEmail(toEmailDependencies(dependencies), professionalId, outcome.targetId);
   }
   return showOutcome(outcome, professionalId);
 }
@@ -106,13 +110,84 @@ export async function recordPaymentAction(
 export async function voidEntryAction(
   professionalId: string,
   entryId: string,
-  previous: VoidState,
+  previous: ReasonState,
   formData: FormData,
-): Promise<VoidState> {
+): Promise<ReasonState> {
   const account = await findAdminForWriting();
-  if (!account) return keepSent(previous, VOID_FIELDS, formData, "CODE_REQUIRED");
+  if (!account) return keepSent(previous, REASON_FIELDS, formData, "CODE_REQUIRED");
   const outcome = await submitVoidEntry(toDependencies(account), professionalId, entryId, {
-    values: readValues(VOID_FIELDS, formData),
+    values: readValues(REASON_FIELDS, formData),
+    ...readSent(formData),
+  });
+  return showOutcome(outcome, professionalId);
+}
+
+/** Effet d'une prolongation, recalculé à chaque nombre de jours. N'enregistre rien. */
+export async function previewExtensionAction(
+  professionalId: string,
+  input: { days: string },
+): Promise<ActionPreview | null> {
+  const account = await requireAdmin("READ");
+  return previewExtensionEffect(toDependencies(account), String(professionalId), {
+    days: String(input.days),
+  });
+}
+
+export async function extendAction(
+  professionalId: string,
+  previous: ExtensionState,
+  formData: FormData,
+): Promise<ExtensionState> {
+  const account = await findAdminForWriting();
+  if (!account) return keepSent(previous, EXTENSION_FIELDS, formData, "CODE_REQUIRED");
+  const outcome = await submitExtension(toDependencies(account), professionalId, {
+    values: readValues(EXTENSION_FIELDS, formData),
+    ...readSent(formData),
+  });
+  return showOutcome(outcome, professionalId);
+}
+
+export async function suspendAction(
+  professionalId: string,
+  previous: ReasonState,
+  formData: FormData,
+): Promise<ReasonState> {
+  const account = await findAdminForWriting();
+  if (!account) return keepSent(previous, REASON_FIELDS, formData, "CODE_REQUIRED");
+  const dependencies = toDependencies(account);
+  const outcome = await submitSuspension(dependencies, professionalId, {
+    values: readValues(REASON_FIELDS, formData),
+    ...readSent(formData),
+  });
+  if (outcome.kind === "SAVED") {
+    await sendManualSuspensionEmail(toEmailDependencies(dependencies), professionalId, outcome.targetId);
+  }
+  return showOutcome(outcome, professionalId);
+}
+
+export async function reactivateAction(
+  professionalId: string,
+  previous: ReactivateState,
+  formData: FormData,
+): Promise<ReactivateState> {
+  const account = await findAdminForWriting();
+  if (!account) return keepSent(previous, [], formData, "CODE_REQUIRED");
+  const outcome = await submitReactivation(toDependencies(account), professionalId, {
+    values: {},
+    ...readSent(formData),
+  });
+  return showOutcome(outcome, professionalId);
+}
+
+export async function activateVideoAction(
+  professionalId: string,
+  previous: ReasonState,
+  formData: FormData,
+): Promise<ReasonState> {
+  const account = await findAdminForWriting();
+  if (!account) return keepSent(previous, REASON_FIELDS, formData, "CODE_REQUIRED");
+  const outcome = await submitVideoActivation(toDependencies(account), professionalId, {
+    values: readValues(REASON_FIELDS, formData),
     ...readSent(formData),
   });
   return showOutcome(outcome, professionalId);

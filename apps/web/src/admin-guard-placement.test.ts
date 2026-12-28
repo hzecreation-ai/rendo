@@ -162,6 +162,15 @@ describe("gardes de l'administration (059-k, CA8)", () => {
         "previewPaymentAction",
         "recordPaymentAction",
         "voidEntryAction",
+        "AdminExtendPage",
+        "AdminSuspendPage",
+        "AdminReactivatePage",
+        "AdminActivateVideoPage",
+        "previewExtensionAction",
+        "extendAction",
+        "suspendAction",
+        "reactivateAction",
+        "activateVideoAction",
       ]),
     );
   });

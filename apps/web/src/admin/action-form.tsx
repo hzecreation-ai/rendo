@@ -12,7 +12,6 @@ import {
 import { useIsHydrated, useIsOnline } from "../components/browser-state";
 import { type FormStateAction, useSendFailureSafeAction } from "../components/send-failure";
 import { Button } from "../components/ui/button";
-import { CrossIcon } from "../components/ui/icons";
 import { Message } from "../components/ui/message";
 import {
   type ActionPreview,
@@ -95,18 +94,48 @@ export function useActionForm<State extends ActionState<string>>(
   };
 }
 
+/**
+ * Demande l'effet au serveur quand la saisie change (ticket 059-m) ; l'ancien disparaît aussitôt. `null` : rien à
+ * demander encore. Seule la dernière demande compte.
+ */
+export function usePreviewRequest<State extends ActionState<string>>({
+  state,
+  setPreview,
+}: Pick<ActionFormControl<State>, "state" | "setPreview">) {
+  const requestRef = useRef(0);
+
+  // La réponse du serveur porte son propre aperçu : une demande encore en route ne doit pas le remplacer.
+  useEffect(() => {
+    if (state.status !== "FAILED" && state.status !== "CODE_REQUIRED" && state.status !== "IDLE") {
+      requestRef.current += 1;
+    }
+  }, [state]);
+
+  return async (readPreview: (() => Promise<ActionPreview | null>) | null) => {
+    const request = ++requestRef.current;
+    setPreview(null);
+    if (readPreview === null) return;
+    // Sans réponse, pas d'aperçu : à l'envoi, le serveur le montrera d'abord.
+    const preview = await readPreview().catch(() => null);
+    if (request === requestRef.current) setPreview(preview);
+  };
+}
+
 export function ActionForm<State extends ActionState<string>>({
   control,
   texts,
   codeAction,
   isDanger = false,
+  icon,
   children,
 }: {
   control: ActionFormControl<State>;
   texts: ActionFormTexts;
   codeAction: FormStateAction<AdminCodeState>;
-  /** Action qui défait : bouton framboise, avec une croix. */
+  /** Action qui retire : bouton framboise. */
   isDanger?: boolean;
+  /** Devant le texte du bouton. */
+  icon?: ReactNode;
   children: ReactNode;
 }) {
   const { state, formAction, isPending, formRef, preview } = control;
@@ -180,6 +209,7 @@ export function ActionForm<State extends ActionState<string>>({
       >
         <input type="hidden" name={SUBMISSION_KEY_FIELD} value={state.submissionKey} readOnly />
         <input type="hidden" name={SHOWN_EFFECT_FIELD} value={preview?.shownEffect ?? ""} />
+        {preview?.intro ? <p data-intro="">{preview.intro}</p> : null}
         {children}
         {isOnline ? null : <Message variant="offline">{shared.offline}</Message>}
         {isPending || (state.status !== "CHANGED" && state.status !== "FAILED") ? null : (
@@ -206,8 +236,8 @@ export function ActionForm<State extends ActionState<string>>({
             loadingLabel={shared.saving}
             className="w-full @min-[48em]/admin:w-auto"
           >
-            {isDanger ? <CrossIcon /> : null}
-            {texts.submit}
+            {icon}
+            {preview?.submitText ?? texts.submit}
           </Button>
         </div>
       </form>
@@ -218,10 +248,12 @@ export function ActionForm<State extends ActionState<string>>({
 function PreviewBox({ preview: { sentence, planText, warnings, infos } }: { preview: ActionPreview }) {
   return (
     <>
-      <div className="flex flex-col gap-1 rounded-card border-2 border-primary bg-surface px-4 py-3.5">
-        <p className="text-[1.125rem] leading-snug font-semibold">{sentence}</p>
-        {planText === null ? null : <p>{planText}</p>}
-      </div>
+      {sentence === null ? null : (
+        <div className="flex flex-col gap-1 rounded-card border-2 border-primary bg-surface px-4 py-3.5">
+          <p className="text-[1.125rem] leading-snug font-semibold">{sentence}</p>
+          {planText === null ? null : <p>{planText}</p>}
+        </div>
+      )}
       {warnings.map((text) => (
         <Message key={text} variant="warning">
           {text}

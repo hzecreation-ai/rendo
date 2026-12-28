@@ -8,8 +8,12 @@ import { ActionBar } from "../../../../../../admin/action-bar";
 import {
   ACTION_RESULT_PARAM,
   ADMIN_HOME_PATH,
+  adminExtendPath,
   adminPaymentPath,
+  adminReactivatePath,
   adminRecordPath,
+  adminSuspendPath,
+  adminVideoPath,
   adminVoidEntryPath,
   parseActionResult,
 } from "../../../../../../admin/admin-address";
@@ -18,11 +22,12 @@ import { ADMIN_TEXTS } from "../../../../../../admin/admin-texts";
 import {
   type CounterRow,
   type HistoryItem,
+  type SecondaryAction,
   toProfessionalRecordView,
 } from "../../../../../../admin/professional-record-view";
 import { CARD_CLASSES, StatusTag, Tag } from "../../../../../../admin/status-tag";
-import { buttonClassName } from "../../../../../../components/ui/button";
-import { CrossIcon } from "../../../../../../components/ui/icons";
+import { type ButtonVariant, buttonClassName } from "../../../../../../components/ui/button";
+import { CrossIcon, PauseIcon, VideoIcon } from "../../../../../../components/ui/icons";
 import { Message } from "../../../../../../components/ui/message";
 import { OfflineNotice } from "../../../../../../pro-clients/list-helpers";
 import { requireAdmin } from "../../../../../../server/admin-guard";
@@ -106,16 +111,25 @@ export default async function AdminRecordPage({
               {view.situation.planText === null ? null : <p>{view.situation.planText}</p>}
               {view.situation.suspensionText === null ? null : <p>{view.situation.suspensionText}</p>}
             </div>
-            {view.canRecordPayment ? (
-              <ActionBar>
-                <a
-                  href={adminPaymentPath(id)}
-                  className={`${buttonClassName()} w-full @min-[48em]/admin:w-auto`}
-                >
-                  {payment.action}
-                </a>
-              </ActionBar>
-            ) : null}
+            <div className="contents @min-[48em]/admin:flex @min-[48em]/admin:flex-wrap @min-[48em]/admin:gap-3">
+              {view.canRecordPayment ? (
+                <ActionBar>
+                  <a
+                    href={adminPaymentPath(id)}
+                    className={`${buttonClassName()} w-full @min-[48em]/admin:w-auto`}
+                  >
+                    {payment.action}
+                  </a>
+                </ActionBar>
+              ) : null}
+              {view.secondaryActions.length === 0 ? null : (
+                <div className="flex flex-wrap gap-3 @min-[48em]/admin:contents">
+                  {view.secondaryActions.map((action) => (
+                    <SecondaryActionLink key={action} action={action} id={id} />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
           {view.notice === null ? null : <Message variant="info">{view.notice}</Message>}
           {view.failedEmails.length === 0 ? null : (
@@ -171,6 +185,35 @@ export default async function AdminRecordPage({
         </>
       )}
     </AdminFrame>
+  );
+}
+
+/** « Suspendre » reste à contour ici : il n'est plein que sur son écran (maquette, partie 3). */
+const SECONDARY_ACTIONS: Record<
+  SecondaryAction,
+  { text: string; toPath: (id: string) => string; variant: ButtonVariant; Icon?: typeof PauseIcon }
+> = {
+  ACTIVATE_VIDEO: {
+    text: ADMIN_TEXTS.video.action,
+    toPath: adminVideoPath,
+    variant: "secondary",
+    Icon: VideoIcon,
+  },
+  EXTEND: { text: ADMIN_TEXTS.extend.action, toPath: adminExtendPath, variant: "secondary" },
+  SUSPEND: { text: ADMIN_TEXTS.suspend.action, toPath: adminSuspendPath, variant: "cancel", Icon: PauseIcon },
+  REACTIVATE: { text: ADMIN_TEXTS.reactivate.action, toPath: adminReactivatePath, variant: "secondary" },
+};
+
+function SecondaryActionLink({ action, id }: { action: SecondaryAction; id: string }) {
+  const { text, toPath, variant, Icon } = SECONDARY_ACTIONS[action];
+  return (
+    <a
+      href={toPath(id)}
+      className={`${buttonClassName({ variant })} flex-auto no-underline @min-[48em]/admin:flex-none`}
+    >
+      {Icon ? <Icon /> : null}
+      {text}
+    </a>
   );
 }
 

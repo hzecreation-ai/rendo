@@ -6,7 +6,9 @@ import {
   doesCloseVideoOnly,
   getShownEffectKey,
   parseAmountCentimes,
+  parseExtensionDays,
   previewPayment,
+  previewSuspension,
   previewVoidLastEntry,
 } from "./subscription-entry";
 import { mayDatedNoticeFollow } from "./subscription-notice";
@@ -201,5 +203,39 @@ describe("phrase de formule de l'e-mail « paiement reçu » (CA14)", () => {
     expect(line([payment(1, 1, "2027-01-20")], "2027-01-20", "autre")).toBeNull();
     const closed = facts({ entries: [payment(1, 1, "2027-01-20")], startsOn: null });
     expect(getPaidPlanLine(closed, "entry-1", at("2027-01-20"))).toBeNull();
+  });
+});
+
+describe("nombre de jours d'une prolongation (059-n, CA1)", () => {
+  it.each([
+    ["1", 1],
+    ["365", 365],
+    [" 10 ", 10],
+    ["007", 7],
+    ["١٠", 10],
+  ])("« %s » : %d", (typed, days) => {
+    expect(parseExtensionDays(typed)).toBe(days);
+  });
+
+  it.each(["", " ", "0", "366", "-1", "+5", "1,5", "1.5", "1e2", "dix", "10 jours", "9".repeat(400)])(
+    "« %.20s » : refusé",
+    (typed) => {
+      expect(parseExtensionDays(typed)).toBeNull();
+    },
+  );
+});
+
+describe("suspension à la main (059-n, CA2 et CA3)", () => {
+  it("l'état seul change, ni l'échéance ni la formule ; avant l'ouverture aussi", () => {
+    const now = at("2027-02-20");
+    const input = facts({ entries: [paymentWithoutVideo(1, 1, "2027-01-20")] });
+    expect(previewSuspension(input, now)).toEqual({
+      ...getSubscriptionStatus(input, now),
+      state: "SUSPENDED_MANUALLY",
+    });
+    expect(previewSuspension(facts({ startsOn: null }), now)).toMatchObject({
+      state: "SUSPENDED_MANUALLY",
+      dueOn: null,
+    });
   });
 });

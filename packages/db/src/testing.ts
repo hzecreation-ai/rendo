@@ -9,6 +9,8 @@ import {
   getShownEffectKey,
   previewExtension,
   previewPayment,
+  previewReactivation,
+  previewSuspension,
   previewVideoActivation,
   previewVoidLastEntry,
 } from "@rdv/domain";
@@ -19,6 +21,7 @@ import {
   type EntryToVoid,
   type NewExtension,
   type NewPayment,
+  type NewSuspension,
   type NewVideoActivation,
   forAdmin,
 } from "./admin-scope";
@@ -223,6 +226,28 @@ export async function readShownVoidEffect(
   );
 }
 
+/** Même chose pour une suspension à la main (ticket 059-n). */
+export async function readShownSuspensionEffect(
+  db: DbClient,
+  context: AdminActionContext,
+  professionalId: string,
+): Promise<string> {
+  return readShownEffect(forAdmin(db), context, professionalId, ({ facts }) =>
+    previewSuspension(facts, context.now),
+  );
+}
+
+/** Même chose pour une réactivation. */
+export async function readShownReactivationEffect(
+  db: DbClient,
+  context: AdminActionContext,
+  professionalId: string,
+): Promise<string> {
+  return readShownEffect(forAdmin(db), context, professionalId, ({ facts }) =>
+    previewReactivation(facts, context.now),
+  );
+}
+
 async function readShownEffect(
   scope: AdminScope,
   context: AdminActionContext,
@@ -266,6 +291,13 @@ export function forAdminUpToDate(db: DbClient) {
         ...entry,
         shownEffect: await readShownVoidEffect(db, context, id),
       }),
+    suspend: async (context: AdminActionContext, id: string, suspension: Unshown<NewSuspension>) =>
+      scope.suspend(context, id, {
+        ...suspension,
+        shownEffect: await readShownSuspensionEffect(db, context, id),
+      }),
+    reactivate: async (context: AdminActionContext, id: string) =>
+      scope.reactivate(context, id, { shownEffect: await readShownReactivationEffect(db, context, id) }),
   };
 }
 

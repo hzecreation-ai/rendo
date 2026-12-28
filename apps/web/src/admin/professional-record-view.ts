@@ -1,5 +1,5 @@
 import type { AdminProfessionalRecord, AdminUnsentNotice } from "@rdv/db";
-import { formatClientPhone } from "@rdv/domain";
+import { canActivateVideo, formatClientPhone } from "@rdv/domain";
 import { dueChangeText, entryLabel, planText, videoActivationText } from "./action-labels";
 import { formatAdminCount, formatAdminDate, formatAdminDay, formatAdminPrice } from "./admin-format";
 import { ADMIN_TEXTS } from "./admin-texts";
@@ -46,6 +46,7 @@ export interface ProfessionalRecordView {
   notice: string | null;
   /** « Noter un paiement » : jamais avant l'ouverture ni pour un compte en suppression (059-m, CA11). */
   canRecordPayment: boolean;
+  secondaryActions: SecondaryAction[];
   failedEmails: UnsentEmail[];
   /** Résultat inconnu : peut-être partis. */
   unconfirmedEmails: UnsentEmail[];
@@ -67,6 +68,7 @@ export function toProfessionalRecordView(record: AdminProfessionalRecord): Profe
     // Sans échéance, l'abonnement n'est pas ouvert, même si une suspension à la main l'emporte dans l'état.
     notice: state === "DELETING" ? texts.deleting : dueOn === null ? opening.notOpen : null,
     canRecordPayment: canActOn(record),
+    secondaryActions: toSecondaryActions(record),
     failedEmails: toUnsentEmails(record, "FAILED", texts.emailFailed),
     unconfirmedEmails: toUnsentEmails(record, "OUTCOME_UNKNOWN", texts.emailUnconfirmed),
     history: toHistory(record),
@@ -104,6 +106,25 @@ export function toProfessionalRecordView(record: AdminProfessionalRecord): Profe
 /** Un paiement peut être noté : abonnement ouvert, compte pas en suppression. Suspendu à la main compris. */
 export const canActOn = ({ status }: Pick<AdminProfessionalRecord, "status">): boolean =>
   status.state !== "DELETING" && status.dueOn !== null;
+
+/** Actions à contour de la fiche (ticket 059-n). */
+export type SecondaryAction = "ACTIVATE_VIDEO" | "EXTEND" | "SUSPEND" | "REACTIVATE";
+
+/**
+ * Actions secondaires possibles, dans l'ordre de l'écran. Leurs propres écrans s'y fient aussi, et le serveur refuse les
+ * autres (`forAdmin`). Suspendre et réactiver ne dépendent pas de l'ouverture de l'abonnement ; jamais les deux (CA5).
+ */
+export function toSecondaryActions(
+  record: Pick<AdminProfessionalRecord, "status" | "facts">,
+): SecondaryAction[] {
+  if (record.status.state === "DELETING") return [];
+  if (record.facts.isManuallySuspended) return ["REACTIVATE"];
+  return [
+    ...(canActivateVideo(record.status) ? (["ACTIVATE_VIDEO"] as const) : []),
+    ...(canActOn(record) ? (["EXTEND"] as const) : []),
+    "SUSPEND",
+  ];
+}
 
 function toUnsentEmails(
   { unsentNotices }: AdminProfessionalRecord,

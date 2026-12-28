@@ -218,6 +218,30 @@ describe("actions possibles (059-m, CA8 et CA11)", () => {
     }
   });
 
+  it("actions secondaires, dans l'ordre de l'écran ; « Suspendre » ou « Réactiver », jamais les deux (059-n)", () => {
+    const actionsOf = (status: Partial<SubscriptionStatus>, isManuallySuspended = false) =>
+      toProfessionalRecordView(
+        record({
+          status: { ...record().status, ...status },
+          facts: { isManuallySuspended } as AdminProfessionalRecord["facts"],
+        }),
+      ).secondaryActions;
+    const closed = { plan: "WITHOUT_VIDEO", isVideoIncluded: false } as const;
+    const closing = { nextVideoChange: { startsOn: day("2027-02-05"), isVideoIncluded: false } };
+    expect(actionsOf(closed)).toEqual(["ACTIVATE_VIDEO", "EXTEND", "SUSPEND"]);
+    // Essai déjà suivi d'un paiement « Sans visio » : `plan` est vide, la visio va fermer.
+    expect(actionsOf({ plan: null, ...closing })).toEqual(["ACTIVATE_VIDEO", "EXTEND", "SUSPEND"]);
+    expect(actionsOf({})).toEqual(["EXTEND", "SUSPEND"]);
+    for (const state of ["TRIAL", "GRACE", "SUSPENDED_UNPAID"] as const) {
+      expect(actionsOf({ ...closed, state }), state).toEqual(["EXTEND", "SUSPEND"]);
+    }
+    expect(actionsOf({ state: "NOT_OPEN", dueOn: null })).toEqual(["SUSPEND"]);
+    expect(actionsOf({ ...closed, state: "SUSPENDED_MANUALLY" }, true)).toEqual(["REACTIVATE"]);
+    expect(actionsOf({ state: "SUSPENDED_MANUALLY", dueOn: null }, true)).toEqual(["REACTIVATE"]);
+    expect(actionsOf({ state: "DELETING" }, true)).toEqual([]);
+    expect(actionsOf({ state: "DELETING" })).toEqual([]);
+  });
+
   it("« Annuler cette ligne » sur la seule ligne désignée par la base", () => {
     const entries = [EXTENSION, PAYMENT];
     const voidable = (voidableEntryId: string | null) =>
