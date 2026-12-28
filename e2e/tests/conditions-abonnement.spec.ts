@@ -184,14 +184,14 @@ for (const locale of LOCALES) {
       await page.goto(text.path);
       expect(await wideFontProblems(page)).toEqual([]);
       await page.setViewportSize({ width: 320, height: 640 });
+      // Taille normale : aucun mot de « En bref » n'est coupé, même à 320 px.
+      const summaryLine = page.locator('section[aria-labelledby="en-bref"] li span').first();
+      await expect(summaryLine).toHaveCSS("hyphens", "manual");
       await enlargeText(page);
       expect(await layoutProblems(page)).toEqual([]);
       expect(await orphanPunctuation(page)).toEqual([]);
       // Encadré « En bref » : un mot trop large se coupe avec un trait d'union (recette PO).
-      await expect(page.locator('section[aria-labelledby="en-bref"] li span').first()).toHaveCSS(
-        "hyphens",
-        "auto",
-      );
+      await expect(summaryLine).toHaveCSS("hyphens", "auto");
       expect(await blockingAxeViolations(page)).toEqual([]);
       const skipLink = page.locator('a[href="#contenu"]');
       await skipLink.focus();
