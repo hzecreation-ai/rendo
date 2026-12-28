@@ -535,6 +535,12 @@ describe("refus nommés, sans aucune écriture (CA4)", () => {
   });
 });
 
+it.each(["", " \n ", "\u00a0", "\u200b"])("note sans rien de visible (%j) : aucune note", async (note) => {
+  const id = await createPro();
+  const { targetId } = await admin.recordPayment(on("2027-01-20"), id, payment({ note }));
+  expect(await db.subscriptionEntry.findUnique({ where: { id: targetId } })).toMatchObject({ note: null });
+});
+
 describe("double envoi et actions simultanées (CA5)", () => {
   it.each(["paiement", "prolongation", "visio"])("%s : une ligne, une entrée, même réponse", async (kind) => {
     const id = await createPro();
@@ -623,6 +629,58 @@ describe("double envoi et actions simultanées (CA5)", () => {
       suspensions: 1,
       actions: 4,
     });
+  });
+
+  it("paiement et suspension simultanés : l'un part toujours de l'état laissé par l'autre", async () => {
+    for (let round = 0; round < 8; round += 1) {
+      const id = await createPro();
+      const now = on("2027-01-20");
+      const [paid, suspended] = await Promise.all([
+        admin.recordPayment(now, id, payment()),
+        admin.suspend(now, id, { reason: "Litige" }),
+      ]);
+      const isPaidFirst = paid.before.state === "TRIAL";
+      expect(isPaidFirst ? suspended.before : paid.before).toEqual(
+        isPaidFirst ? paid.after : suspended.after,
+      );
+      expect(isPaidFirst ? suspended.after : paid.after).toMatchObject({
+        state: "SUSPENDED_MANUALLY",
+        dueOn: day("2027-03-04"),
+      });
+    }
+  });
+
+  it("annulation et paiement simultanés : jamais une autre ligne que la dernière", async () => {
+    for (let round = 0; round < 8; round += 1) {
+      const id = await createPro();
+      const now = on("2027-01-20");
+      const { targetId: entryId } = await admin.recordPayment(now, id, payment());
+      const [voided, paid] = await Promise.allSettled([
+        admin.voidLastEntry(now, id, { entryId, reason: "Erreur" }),
+        admin.recordPayment(now, id, payment()),
+      ]);
+      expect(paid.status).toBe("fulfilled");
+      const isVoided = voided.status === "fulfilled";
+      if (!isVoided) expect(voided.reason).toMatchObject({ refusal: "NOT_LAST_ENTRY" });
+      expect(paid).toMatchObject({
+        value: { after: { dueOn: day(isVoided ? "2027-03-04" : "2027-04-04") } },
+      });
+      expect(await countWritten(id)).toMatchObject({ entries: 2, voided: isVoided ? 1 : 0 });
+    }
+  });
+
+  it("suppression du compte et paiement simultanés : noté avant la demande, ou refusé", async () => {
+    for (let round = 0; round < 8; round += 1) {
+      const id = await createPro();
+      const now = on("2027-01-20");
+      const [paid] = await Promise.allSettled([
+        admin.recordPayment(now, id, payment()),
+        forProfessional(db, id).requestAccountDeletion(now.now),
+      ]);
+      const isPaid = paid.status === "fulfilled";
+      if (!isPaid) expect(paid.reason).toMatchObject({ refusal: "DELETING" });
+      expect(await countWritten(id)).toMatchObject({ entries: isPaid ? 1 : 0, actions: isPaid ? 1 : 0 });
+    }
   });
 
   it("attend le verrou des réservations, puis relit l'état ; identifiant en majuscules compris", async () => {

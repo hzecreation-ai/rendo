@@ -315,11 +315,16 @@ function refuseInput(field: AdminActionField): never {
   throw new AdminActionRefusedError("INVALID_INPUT", field);
 }
 
-/** Motif nettoyé (espaces insécables compris) ; refusé s'il ne reste rien de visible. */
-function cleanReason(raw: string): string {
-  const reason = normalizeProfileText(raw);
+/** Texte libre nettoyé (espaces insécables compris), ou `null` s'il ne reste rien de visible. */
+function cleanFreeText(raw: string): string | null {
+  const text = normalizeProfileText(raw);
   // `\p{Cf}` : caractères sans largeur, que ni `trim` ni la base ne tiennent pour vides.
-  return isReasonFilled(reason.replace(/\p{Cf}/gu, "")) ? reason : refuseInput("reason");
+  return isReasonFilled(text.replace(/\p{Cf}/gu, "")) ? text : null;
+}
+
+/** Motif nettoyé, obligatoire. */
+function cleanReason(raw: string): string {
+  return cleanFreeText(raw) ?? refuseInput("reason");
 }
 
 function checkSubmissionKey(submissionKey: string): void {
@@ -627,7 +632,7 @@ export function forAdmin(db: DbClient) {
       if (!Object.values(PaymentMethod).includes(method)) refuseInput("method");
       const receivedOnDate = new Date(receivedOn);
       if (Number.isNaN(receivedOnDate.getTime())) refuseInput("receivedOn");
-      const note = normalizeProfileText(payment.note ?? "") || null;
+      const note = cleanFreeText(payment.note ?? "");
       return recordEntry(
         context,
         professionalId,
