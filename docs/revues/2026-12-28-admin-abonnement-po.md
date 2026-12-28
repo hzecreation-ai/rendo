@@ -2,6 +2,8 @@
 
 *2026-12-28, product-owner. **Statut : validé par le porteur le 2026-12-28 (décision 58).** Cadre : décision 57. Besoin et règles : `docs/besoins.md`, partie 10. Sources : `docs/sources.md`, S-083 à S-091.*
 
+> **Complété le 2026-12-28 par `docs/revues/2026-12-28-deux-formules-po.md` (décision 59, deux formules)**, qui l'emporte pour les textes qu'il remplace : e-mails avec prix, « paiement reçu », « Votre abonnement », confidentialité, administration.
+
 ## 1. À savoir pour le designer et le développeur
 
 - **Administration : français seulement**, le porteur en est le seul utilisateur. Ses textes ne passent pas par une traduction arabe (partie 7).

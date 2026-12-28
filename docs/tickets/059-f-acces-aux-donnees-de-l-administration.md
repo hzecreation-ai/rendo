@@ -3,7 +3,7 @@
 - **Statut** : à faire
 - **Taille** : M
 - **Ticket parent** : 059
-- **Dépendances** : 059-a, 059-b
+- **Dépendances** : 059-a, 059-b, 059-q
 - **Besoins** : US-A1 à US-A8, US-A10 ; ADR 010, parties 2 bis et 5
 - **Recette PO** : sans objet (écrans aux 059-k à 059-n)
 - **Branche** : `feature/059-f-for-admin`
@@ -20,6 +20,10 @@ Une seule porte d'entrée en base sert toute l'administration. Aucun écran ne l
 - [ ] CA6 : `listActions` (journal, les plus récentes d'abord, par pages) et `appendAccessAction` pour le 059-g. Aucune fonction ne modifie ni n'efface une entrée.
 - [ ] CA7 : avec des clients et des rendez-vous témoins, aucun nom, numéro ni identifiant de client, de rendez-vous ou de message ne sort. Les requêtes émises ne citent jamais `Client`, `Appointment`, `Reminder` ni `AccessLink`, et `UsageEvent.refId` n'est jamais lu.
 - [ ] CA8 : `pnpm check` vert.
+
+**Formules (décision 59)**
+- [ ] CA9 : `recordPayment` exige une formule ; liste et fiche rendent la formule du jour, la fiche rend aussi le prochain changement et la formule de chaque paiement.
+- [ ] CA10 : `activateVideo` : motif obligatoire, mêmes règles que CA3 et CA5 ; refusée si `canActivateVideo` est faux ; échéance inchangée ; annulable par `voidLastEntry`.
 
 ## Fichiers concernés
 - Nouveau : `packages/db/src/admin-scope.ts` et `admin-scope.int.test.ts`

@@ -3,7 +3,7 @@
 - **Statut** : à faire
 - **Taille** : S
 - **Ticket parent** : 059
-- **Dépendances** : 059-e ; maquettes validées ; réponse du porteur à la question 5 (hypothèse : paiements gardés sans le nom)
+- **Dépendances** : 059-e ; maquettes validées
 - **Besoins** : US-P1 ; besoin 10.8 (suppression) et 10.9 (point 3)
 - **Recette PO** : requise
 - **Branche** : `feature/059-o-inscription-confidentialite`
@@ -14,7 +14,7 @@ Les pages existantes disent la vérité sur l'abonnement, et n'en parlent pas ta
 ## Critères d'acceptation
 - [ ] CA1 : abonnement ouvert : `proLogin.trialNotice` sur la page de connexion du professionnel, sans prix ni lien. Aucune étape ni champ de plus à l'inscription.
 - [ ] CA2 : suppression du compte (P11) : `proAccount.deleteConfirm.subscription` seulement si l'état est actif.
-- [ ] CA3 : page « Confidentialité », en français et en arabe : les lignes de l'avis PO, partie 6, **dès que les cinq réglages sont complets, même si la date d'ouverture est à venir** ; date de mise à jour changée avec elles. Cette page lit les réglages à la construction du site : sans cela, elle ne changerait pas le jour de l'ouverture.
+- [ ] CA3 : page « Confidentialité », en français et en arabe : les lignes de l'avis PO, partie 6, **dès que les sept réglages sont complets, même si la date d'ouverture est à venir** ; date de mise à jour changée avec elles. Cette page lit les réglages à la construction du site : sans cela, elle ne changerait pas le jour de l'ouverture.
 - [ ] CA4 : réglages absents : les trois pages sont identiques à aujourd'hui.
 - [ ] CA5 : `docs/play-store/securite-des-donnees.md` relu : ce que l'appli demande et ce qu'elle garde sur les paiements. Le porteur saisit lui-même dans la Play Console.
 - [ ] CA6 : page de présentation inchangée.
@@ -49,6 +49,7 @@ Avis PO, partie 3 (`proLogin`, `proAccount`) et partie 6.
 Conditions de l'abonnement (059-p).
 
 ## Questions au porteur
-Question 5 du PO. *Proposition : garder date, montant, durée et moyen, sans le nom.* Autre réponse : le PO réécrit deux textes existants.
+Aucune (paiements gardés sans le nom : décision 58.5).
 
 ## Décisions
+- 2026-12-28, architecte (décision 59) : deux textes de « Confidentialité » citent la formule (`docs/revues/2026-12-28-deux-formules-po.md`, partie 7, qui remplace ceux de l'avis précédent). Aucun autre changement.
