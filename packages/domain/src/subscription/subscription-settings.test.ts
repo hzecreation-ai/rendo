@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import {
+  SUBSCRIPTION_SETTING_NAMES,
+  type SubscriptionSettingName,
+  readSubscriptionSettings,
+} from "./subscription-settings";
+
+// Ticket 059-c. Montants quelconques et consignes sans coordonnées : aucune valeur réelle dans le dépôt.
+const complete: Record<SubscriptionSettingName, string> = {
+  SUBSCRIPTION_STARTS_ON: "2027-02-04",
+  SUBSCRIPTION_MONTHLY_PRICE_CENTIMES: "123",
+  SUBSCRIPTION_YEARLY_PRICE_CENTIMES: "456",
+  SUBSCRIPTION_INSTRUCTIONS_FR: "[consignes de paiement]",
+  SUBSCRIPTION_INSTRUCTIONS_AR: "[consignes de paiement en arabe]",
+};
+const openingDay = Date.UTC(2027, 1, 4);
+
+describe("readSubscriptionSettings", () => {
+  it("réglages complets, jour de l'ouverture : ouvert, avec date, prix et consignes", () => {
+    expect(readSubscriptionSettings(complete, openingDay)).toEqual({
+      isOpen: true,
+      startsOn: openingDay,
+      monthlyPriceCentimes: 123,
+      yearlyPriceCentimes: 456,
+      instructions: { fr: "[consignes de paiement]", ar: "[consignes de paiement en arabe]" },
+    });
+  });
+
+  it("veille de l'ouverture : pas ouvert et rien ne manque ; lendemain : ouvert", () => {
+    expect(readSubscriptionSettings(complete, Date.UTC(2027, 1, 3))).toEqual({ isOpen: false, problems: [] });
+    expect(readSubscriptionSettings(complete, Date.UTC(2027, 1, 5)).isOpen).toBe(true);
+  });
+
+  it("aucun réglage : pas ouvert, les cinq sont nommés", () => {
+    expect(readSubscriptionSettings({}, openingDay)).toEqual({
+      isOpen: false,
+      problems: SUBSCRIPTION_SETTING_NAMES.map((setting) => ({ setting, problem: "MISSING" })),
+    });
+  });
+
+  it.each(SUBSCRIPTION_SETTING_NAMES)(
+    "%s absent, vide ou fait d'espaces : nommé comme manquant",
+    (setting) => {
+      for (const value of [undefined, "", " \n "]) {
+        expect(readSubscriptionSettings({ ...complete, [setting]: value }, openingDay)).toEqual({
+          isOpen: false,
+          problems: [{ setting, problem: "MISSING" }],
+        });
+      }
+    },
+  );
+
+  it.each([
+    [
+      "SUBSCRIPTION_STARTS_ON",
+      ["04/02/2027", "2027-2-4", "2027-02-30", "2027-13-01", "0027-02-04", "2027-02-04T00:00", "demain"],
+    ],
+    [
+      "SUBSCRIPTION_MONTHLY_PRICE_CENTIMES",
+      ["0", "-5", "+5", "1,5", "1.5", "1 000", "1e3", "12 DH", "9".repeat(20)],
+    ],
+    [
+      "SUBSCRIPTION_YEARLY_PRICE_CENTIMES",
+      ["0", "-5", "+5", "1,5", "1.5", "1 000", "1e3", "12 DH", "9".repeat(20)],
+    ],
+  ])("%s mal écrit : nommé comme illisible", (setting, values) => {
+    for (const value of values) {
+      expect(readSubscriptionSettings({ ...complete, [setting]: value }, openingDay), value).toEqual({
+        isOpen: false,
+        problems: [{ setting, problem: "UNREADABLE" }],
+      });
+    }
+  });
+
+  it("plusieurs problèmes à la fois : tous nommés, dans l'ordre, sans aucune valeur, même avant l'ouverture", () => {
+    const settings = readSubscriptionSettings(
+      {
+        ...complete,
+        SUBSCRIPTION_STARTS_ON: "VALEUR-date",
+        SUBSCRIPTION_YEARLY_PRICE_CENTIMES: "VALEUR-prix",
+        SUBSCRIPTION_INSTRUCTIONS_FR: "VALEUR-consignes",
+        SUBSCRIPTION_INSTRUCTIONS_AR: "",
+      },
+      Date.UTC(2027, 0, 1),
+    );
+    expect(settings).toEqual({
+      isOpen: false,
+      problems: [
+        { setting: "SUBSCRIPTION_STARTS_ON", problem: "UNREADABLE" },
+        { setting: "SUBSCRIPTION_YEARLY_PRICE_CENTIMES", problem: "UNREADABLE" },
+        { setting: "SUBSCRIPTION_INSTRUCTIONS_AR", problem: "MISSING" },
+      ],
+    });
+    expect(JSON.stringify(settings)).not.toContain("VALEUR-");
+  });
+
+  it("espaces autour ignorés ; consignes sur plusieurs lignes gardées, fins de ligne ramenées à \\n", () => {
+    const settings = readSubscriptionSettings(
+      {
+        ...complete,
+        SUBSCRIPTION_STARTS_ON: " 2027-02-04\n",
+        SUBSCRIPTION_MONTHLY_PRICE_CENTIMES: " 123 ",
+        SUBSCRIPTION_INSTRUCTIONS_FR: "\r\nPremière ligne\r\n\r\nDeuxième ligne\n",
+      },
+      openingDay,
+    );
+    expect(settings).toMatchObject({
+      isOpen: true,
+      startsOn: openingDay,
+      monthlyPriceCentimes: 123,
+      instructions: { fr: "Première ligne\n\nDeuxième ligne" },
+    });
+  });
+});

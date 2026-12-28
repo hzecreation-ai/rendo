@@ -73,3 +73,6 @@ export * from "./clients/client-list";
 
 // BUG-031 : durée de conservation des événements de webhook déjà traités.
 export * from "./webhooks/processed-webhook";
+
+// Ticket 059-c : réglages d'ouverture de l'abonnement, lus par le site et par la tâche planifiée.
+export * from "./subscription/subscription-settings";
