@@ -220,7 +220,10 @@ describe("noter un paiement", () => {
 
   it.each([
     [{ amount: "0" }, "amount", ADMIN_TEXTS.payment.error.amount],
-    [{ amount: "douze" }, "amount", ADMIN_TEXTS.payment.error.amount],
+    [{ amount: "" }, "amount", ADMIN_TEXTS.payment.error.amount],
+    [{ amount: "douze" }, "amount", ADMIN_TEXTS.payment.error.amountFormat],
+    [{ amount: "-5" }, "amount", ADMIN_TEXTS.payment.error.amountFormat],
+    [{ amount: "12,345" }, "amount", ADMIN_TEXTS.payment.error.amountFormat],
     [{ amount: "100000,01" }, "amount", ADMIN_TEXTS.payment.error.amountTooHigh],
     [{ receivedOn: "2027-01-21" }, "receivedOn", ADMIN_TEXTS.payment.error.future],
     [{ receivedOn: "2027-01-04" }, "receivedOn", ADMIN_TEXTS.payment.error.tooEarly],

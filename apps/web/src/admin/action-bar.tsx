@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { useIsBarSticky } from "../components/browser-state";
 
 /**
- * Bouton principal d'un écran de l'administration (maquette, `.actionbar`) : au téléphone, barre du bas, fixée si
- * l'écran a assez de hauteur ; sur ordinateur, à sa place dans la page. Dans le code, elle suit ce qu'elle engage.
+ * Bouton principal de la fiche (maquette, `.actionbar`) : au téléphone, barre du bas, fixée si
+ * l'écran a assez de hauteur ; sur ordinateur, à sa place dans la page. Dans le code, elle suit la
+ * situation. Pas pour les écrans d'action : leur bouton suit l'effet montré, sans être fixé (`ActionForm`).
  */
 export function ActionBar({ children }: { children: ReactNode }) {
   const isBarSticky = useIsBarSticky();

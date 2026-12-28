@@ -153,11 +153,16 @@ export function parseAmountCentimes(typed: string): number | null {
   return Number(parts[1]) * 100 + Number((parts[2] ?? "").padEnd(2, "0"));
 }
 
-export type PaymentAmountError = "amountInvalid" | "amountTooHigh";
+/** `amountInvalid` : vide ou nul ; `amountUnreadable` : tapé, mais pas en chiffres avec deux décimales au plus. */
+export type PaymentAmountError = "amountInvalid" | "amountUnreadable" | "amountTooHigh";
 
-/** Erreur d'un montant lu par `parseAmountCentimes`. */
-export function checkPaymentAmount(amountCentimes: number | null): PaymentAmountError | null {
-  if (amountCentimes === null || amountCentimes <= 0) return "amountInvalid";
+/** Erreur d'un montant tapé en dirhams. */
+export function checkPaymentAmount(typed: string): PaymentAmountError | null {
+  // `\p{Cf}` : caractères sans largeur ; un champ qui n'a qu'eux paraît vide.
+  if (/^[\s\p{Cf}]*$/u.test(typed)) return "amountInvalid";
+  const amountCentimes = parseAmountCentimes(typed);
+  if (amountCentimes === null) return "amountUnreadable";
+  if (amountCentimes === 0) return "amountInvalid";
   if (amountCentimes > MAX_SUBSCRIPTION_AMOUNT_CENTIMES) return "amountTooHigh";
   return null;
 }

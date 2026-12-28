@@ -38,18 +38,23 @@ describe("montant saisi (CA2, CA10)", () => {
     ["100000", MAX_SUBSCRIPTION_AMOUNT_CENTIMES],
   ])("« %s » : %i centimes", (typed, centimes) => {
     expect(parseAmountCentimes(typed)).toBe(centimes);
-    expect(checkPaymentAmount(parseAmountCentimes(typed))).toBeNull();
+    expect(checkPaymentAmount(typed)).toBeNull();
   });
 
-  it.each(["", "  ", "0", "0,00", "-5", "abc", "12,345", "1.234,50", "12DH", "1e3", ",5"])(
-    "« %s » : vide, nul ou illisible",
+  it.each(["", "  ", "\u00a0\u200b", "0", "0,00"])("« %s » : vide ou nul", (typed) => {
+    expect(checkPaymentAmount(typed)).toBe("amountInvalid");
+  });
+
+  it.each(["-5", "-0", "abc", "12,345", "0,001", "1.234,50", "12DH", "1e3", ",5", "+5"])(
+    "« %s » : illisible",
     (typed) => {
-      expect(checkPaymentAmount(parseAmountCentimes(typed))).toBe("amountInvalid");
+      expect(parseAmountCentimes(typed)).toBeNull();
+      expect(checkPaymentAmount(typed)).toBe("amountUnreadable");
     },
   );
 
   it.each(["100000,01", "999999999999", "9".repeat(400)])("« %.20s » : trop haut", (typed) => {
-    expect(checkPaymentAmount(parseAmountCentimes(typed))).toBe("amountTooHigh");
+    expect(checkPaymentAmount(typed)).toBe("amountTooHigh");
   });
 });
 

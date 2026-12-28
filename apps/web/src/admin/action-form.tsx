@@ -14,7 +14,6 @@ import { type FormStateAction, useSendFailureSafeAction } from "../components/se
 import { Button } from "../components/ui/button";
 import { CrossIcon } from "../components/ui/icons";
 import { Message } from "../components/ui/message";
-import { ActionBar } from "./action-bar";
 import {
   type ActionPreview,
   type ActionState,
@@ -177,7 +176,7 @@ export function ActionForm<State extends ActionState<string>>({
         noValidate
         hidden={isCodeShown}
         data-hydrated={isHydrated ? "" : undefined}
-        className="flex flex-1 flex-col gap-5 @min-[48em]/admin:flex-none @min-[48em]/admin:rounded-card @min-[48em]/admin:border @min-[48em]/admin:border-border @min-[48em]/admin:bg-surface @min-[48em]/admin:p-6 @min-[48em]/admin:shadow-card"
+        className="flex flex-col gap-5 @min-[48em]/admin:rounded-card @min-[48em]/admin:border @min-[48em]/admin:border-border @min-[48em]/admin:bg-surface @min-[48em]/admin:p-6 @min-[48em]/admin:shadow-card"
       >
         <input type="hidden" name={SUBMISSION_KEY_FIELD} value={state.submissionKey} readOnly />
         <input type="hidden" name={SHOWN_EFFECT_FIELD} value={preview?.shownEffect ?? ""} />
@@ -197,7 +196,8 @@ export function ActionForm<State extends ActionState<string>>({
         >
           {preview === null ? null : <PreviewBox preview={preview} />}
         </div>
-        <ActionBar>
+        {/* Jamais fixé : le bouton vient juste après l'effet et ses avertissements, qu'on lit donc avant d'enregistrer. */}
+        <div>
           <Button
             ref={submitRef}
             type="submit"
@@ -209,7 +209,7 @@ export function ActionForm<State extends ActionState<string>>({
             {isDanger ? <CrossIcon /> : null}
             {texts.submit}
           </Button>
-        </ActionBar>
+        </div>
       </form>
     </>
   );

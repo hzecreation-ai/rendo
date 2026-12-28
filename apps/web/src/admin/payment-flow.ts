@@ -64,6 +64,12 @@ function parseChoices({ plan, months, receivedOn }: PreviewInput) {
   };
 }
 
+const AMOUNT_ERRORS = {
+  amountInvalid: ADMIN_TEXTS.payment.error.amount,
+  amountUnreadable: ADMIN_TEXTS.payment.error.amountFormat,
+  amountTooHigh: ADMIN_TEXTS.payment.error.amountTooHigh,
+};
+
 const RECEIVED_ON_ERRORS = {
   dateInvalid: ADMIN_TEXTS.payment.error.date,
   dateInFuture: ADMIN_TEXTS.payment.error.future,
@@ -121,16 +127,11 @@ function findErrors(
 ): PaymentState["errors"] {
   const { error } = ADMIN_TEXTS.payment;
   const { plan, months, receivedOn } = parseChoices(values);
-  const amountProblem = checkPaymentAmount(parseAmountCentimes(values.amount));
+  const amountProblem = checkPaymentAmount(values.amount);
   const errors: PaymentState["errors"] = {
     plan: plan === null ? error.plan : undefined,
     months: months === null ? error.duration : undefined,
-    amount:
-      amountProblem === null
-        ? undefined
-        : amountProblem === "amountTooHigh"
-          ? error.amountTooHigh
-          : error.amount,
+    amount: amountProblem === null ? undefined : AMOUNT_ERRORS[amountProblem],
     method: PAYMENT_METHODS.some((method) => method === values.method) ? undefined : error.method,
     receivedOn: receivedOnError(receivedOn, record, now),
     note: freeTextError(values.note, { isRequired: false }),

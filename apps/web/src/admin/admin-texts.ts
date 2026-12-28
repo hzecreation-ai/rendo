@@ -174,6 +174,7 @@ export const ADMIN_TEXTS = {
       duration: "Choisissez la durée.",
       method: "Choisissez le moyen de paiement.",
       amount: "Indiquez un montant supérieur à 0.",
+      amountFormat: "Écrivez le montant en chiffres, avec deux décimales au plus.",
       amountTooHigh: "Indiquez un montant de 100\u202F000\u00A0DH au plus.",
       future: "La date de réception ne peut pas être dans le futur.",
       tooEarly: "La date de réception est antérieure à la création du compte.",
