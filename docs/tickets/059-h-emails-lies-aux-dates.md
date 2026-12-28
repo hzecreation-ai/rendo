@@ -1,6 +1,6 @@
 # Ticket 059-h — E-mails liés aux dates, par la tâche planifiée
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-a, 059-c, 059-d, 059-q
