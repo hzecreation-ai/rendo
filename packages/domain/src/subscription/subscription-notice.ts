@@ -23,7 +23,6 @@ export const DATED_SUBSCRIPTION_NOTICE_KINDS = [
 ] as const;
 export type DatedSubscriptionNoticeKind = (typeof DATED_SUBSCRIPTION_NOTICE_KINDS)[number];
 
-<<<<<<< HEAD
 /** E-mails d'abonnement qui portent les consignes de paiement ; leur `eventKey` est l'échéance. */
 export const PAYMENT_INSTRUCTIONS_NOTICE_KINDS = [
   "REMINDER_7",
@@ -31,10 +30,6 @@ export const PAYMENT_INSTRUCTIONS_NOTICE_KINDS = [
   "GRACE",
   "SUSPENDED_UNPAID",
 ] as const satisfies readonly DatedSubscriptionNoticeKind[];
-=======
-/** Première relance : à tant de jours de l'échéance, ou moins. */
-const FIRST_REMINDER_DAYS = 7;
->>>>>>> develop
 
 /** Heure du premier envoi de la journée, au Maroc (besoin US-P4, CA1). */
 export const SUBSCRIPTION_NOTICE_START_HOUR = 9;
@@ -110,7 +105,7 @@ export function mayDatedNoticeFollow(
   return (
     (state === "TRIAL" || state === "ACTIVE") &&
     dueOn !== null &&
-    dueOn - today(now) <= FIRST_REMINDER_DAYS * DAY_MS
+    dueOn - today(now) <= DUE_SOON_DAYS * DAY_MS
   );
 }
 
@@ -126,11 +121,7 @@ function getNoticeOfTheDay(
 
   const daysLeft = (dueOn - today(now)) / DAY_MS;
   if (daysLeft <= 1) return { kind: "REMINDER_1", eventKey };
-<<<<<<< HEAD
   if (daysLeft <= DUE_SOON_DAYS) return { kind: "REMINDER_7", eventKey };
-=======
-  if (daysLeft <= FIRST_REMINDER_DAYS) return { kind: "REMINDER_7", eventKey };
->>>>>>> develop
   // « Vous avez 30 jours gratuits » : vrai pendant l'essai seulement, et pour un compte plus ancien que l'ouverture.
   const isOlderThanOpening = getCalendarDay(profileCreatedAt, SUBSCRIPTION_TIME_ZONE) < startsOn;
   return state === "TRIAL" && isOlderThanOpening
