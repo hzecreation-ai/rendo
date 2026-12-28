@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { type APIResponse, expect, type Page } from "@playwright/test";
 import {
   allOn,
+  appointmentRow,
+  book,
   dayIn,
   EVERY_DAY,
   fillBooking,
@@ -12,12 +14,14 @@ import {
   textOf,
   useLocale,
 } from "./helpers/all-on";
+import { signInAsClient } from "./helpers/client-login";
 import {
   bookAppointment,
   createBookableProfessional,
   createManagedAppointment,
   type ProfessionalTheme,
   readAppointments,
+  readManagedAppointment,
   type TestRange,
 } from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
@@ -288,6 +292,36 @@ test(
       focused.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ""));
     }
     expect(focused).toEqual(["العربية", t("booking", "footer.myAppointments"), t("common", "privacy")]);
+  },
+);
+
+test(
+  "déjà réservé avant la fermeture : C3, « Votre rendez-vous » et « Mes rendez-vous » inchangés (US-C2, CA1)",
+  allOn("chromium-phone"),
+  async ({ page, context, baseURL }) => {
+    await useLocale(context, baseURL, "fr");
+    const t = textOf("fr");
+    const slug = newProfessional();
+    const phone = newClientPhone();
+    const day = dayIn(3);
+    const id = await book(page, { slug, day, time: "09:00", name: "Salma", phone, locale: "fr" });
+    const token = createManagedAppointment({ slug, startsAt: new Date(`${dayIn(4)}T10:00:00Z`) });
+    suspendProfessional(slug);
+
+    // C3 rechargée, puis C2 rouverte sur la même heure : la confirmation, jamais la page fermée.
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("booking", "done.title"));
+    await page.goto(`/${slug}/reserver?creneau=${day}T09:00Z`);
+    await expect(page).toHaveURL(`/${slug}/merci`);
+
+    await page.goto(`/rdv/${token}`);
+    await page.getByRole("button", { name: t("clientAppointment", "confirm"), exact: true }).click();
+    await expect(page.getByText(t("clientAppointment", "confirmed"), { exact: true })).toBeVisible();
+    expect(readManagedAppointment(token).status).toBe("CONFIRMED");
+
+    await signInAsClient(page, phone);
+    await page.goto("/mes-rendez-vous");
+    await expect(appointmentRow(page, id)).toContainText(PRO_NAME);
   },
 );
 

@@ -2369,9 +2369,9 @@ Commandes : `pnpm --filter @rdv/db test closed` ; `pnpm --filter @rdv/web test b
 
 Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-e.
 
-Lecture des réglages par C1 et C2, site construit avec l'abonnement ouvert : partie 7.93.
+Lecture des réglages par C1 et C2, site construit avec l'abonnement ouvert : partie 7.96.
 
-### 7.93 Page du client quand les réservations sont fermées (ticket 059-i) — besoins US-C1 à US-C3 ; maquette `c1-reservations-fermees.md`
+### 7.96 Page du client quand les réservations sont fermées (ticket 059-i) — besoins US-C1 à US-C3 ; maquette `c1-reservations-fermees.md`
 Commande : `pnpm test:e2e reservations-fermees`. Cinquième serveur (partie 7.75) : l'abonnement y est ouvert depuis le 1er janvier 2026, avec des prix fictifs. Un professionnel créé par un test est en essai ; `helpers/subscription.ts` crée les autres cas.
 
 | Id | Cas | Attendu |
