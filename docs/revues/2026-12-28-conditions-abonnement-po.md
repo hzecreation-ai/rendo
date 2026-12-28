@@ -1,6 +1,6 @@
 # Page « Conditions de l'abonnement » : textes exacts et avis du PO
 
-*2026-12-28, product-owner. Ticket : 059-p. Cadre : décisions 57 à 59 ; règles : `docs/besoins.md`, partie 10. **Statut : textes proposés ; les phrases marquées T1 à T6 attendent le porteur (partie 5).***
+*2026-12-28, product-owner. Ticket : 059-p. Cadre : décisions 57 à 59 ; règles : `docs/besoins.md`, partie 10. **Statut : T1 à T6 tranchés par le porteur le 2026-12-28, avec les phrases proposées (décision 60).** Seule la phrase `terms` (nouvelles conditions à partir du paiement suivant) ne lui a pas été lue mot pour mot : à lui montrer avec la maquette.*
 
 ## 1. À savoir
 

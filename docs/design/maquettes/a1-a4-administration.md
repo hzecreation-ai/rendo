@@ -1,7 +1,7 @@
 # Maquette — A1 à A4 Administration (tickets 059-k à 059-n)
 
 *Version 1 du 2026-12-28, rédigée par le designer. Statut : **validé par le porteur le 2026-12-28** (décision 58). Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, partie 7).*
-*Version 2 du 2026-12-28 : les deux formules (décision 59), partie 5 bis. Statut de cette partie : **à valider par le porteur**. Textes : `docs/revues/2026-12-28-deux-formules-po.md`, partie 6.*
+*Version 2 du 2026-12-28 : les deux formules (décision 59), partie 5 bis. Statut de cette partie : **validé par le porteur le 2026-12-28** (décision 60). Textes : `docs/revues/2026-12-28-deux-formules-po.md`, partie 6.*
 *Planche : `a1-a4-administration.html`. Sources : décisions 57 et 59 ; `docs/besoins.md` partie 10 (US-A1 à US-A10) ; ADR 010 ; `docs/architecture.md` 7.3 ; `docs/design/identite-du-produit.md`.*
 
 ---
@@ -58,7 +58,7 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 | Code de plus de 15 minutes | A1, puis retour au formulaire, saisie gardée | comme `a1-code-ordi` |
 | Situation changée depuis l'affichage | Nouvelle situation et encadré, rien d'enregistré (`admin.error.changed`) | non dessiné |
 
-## 5 bis. Nouveau (décision 59) : les deux formules — à valider par le porteur
+## 5 bis. Nouveau (décision 59) : les deux formules — validé (décision 60)
 **Problème.** Se tromper de formule coupe la visio d'un professionnel qui l'a payée. Et un professionnel sans visio peut la demander avant son prochain paiement.
 
 **Proposition**

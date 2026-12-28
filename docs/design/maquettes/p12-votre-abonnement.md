@@ -1,7 +1,7 @@
 # Maquette — P12 Votre abonnement et ses rappels (tickets 059-j et 059-o)
 
 *Version 1 du 2026-12-28, rédigée par le designer. Statut : **validé par le porteur le 2026-12-28** (décision 58). Textes : fixés par le product-owner (`docs/revues/2026-12-28-admin-abonnement-po.md`, parties 2 et 3) ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
-*Version 2 du 2026-12-28 : la formule (décision 59), partie 5 bis. Statut de cette partie : **à valider par le porteur**.*
+*Version 2 du 2026-12-28 : la formule (décision 59), partie 5 bis. Statut de cette partie : **validé par le porteur le 2026-12-28** (décision 60).*
 *Planche : `p12-votre-abonnement.html`. Sources : décision 57 ; `docs/besoins.md` partie 10 (US-P1 à US-P5) ; ADR 010 ; `p9-reglages.md`, `p5-agenda.md`, `p4-votre-lien.md`, `p1-connexion.md`, `p11-votre-compte.md`.*
 
 ---
@@ -49,7 +49,7 @@ Aucune : page à lire (US-P2, CA5). Les écrans qui reçoivent un bandeau garden
 | Suppression du compte, abonnement actif | Ligne en plus | `p12-suppression-tel`, `p12-suppression-ar-tel` |
 | Abonnement pas ouvert, compte non suspendu | Rien de tout cela n'existe | sans objet |
 
-## 5 bis. Nouveau (décision 59) : la formule — à valider par le porteur
+## 5 bis. Nouveau (décision 59) : la formule — validé (décision 60)
 **Problème.** Le professionnel doit savoir si ses clients peuvent réserver en visio, et quand cela change.
 
 **Proposition.** Une phrase sous la date, sans étiquette de plus : l'étiquette reste réservée à l'état. Seul le prochain changement est annoncé. « Comment payer » gagne une phrase. Toujours ni prix, ni lien, ni bouton.

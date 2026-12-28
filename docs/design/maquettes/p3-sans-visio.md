@@ -1,6 +1,6 @@
 # Maquette — P3 Vos créneaux sans visio
 
-*Version 1 du 2026-12-28, rédigée par le designer. Statut : **nouveau, à valider par le porteur** (décision 59). Textes : fixés par le product-owner (`docs/revues/2026-12-28-deux-formules-po.md`, partie 4) ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
+*Version 1 du 2026-12-28, rédigée par le designer. Statut : **validé par le porteur le 2026-12-28** (décisions 59 et 60). Textes : fixés par le product-owner (`docs/revues/2026-12-28-deux-formules-po.md`, partie 4) ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
 *Planche : `p3-sans-visio.html`. Sources : décision 59 ; `docs/besoins.md` 10.3 bis et US-P6 ; `p3-vos-creneaux.md` (validée), `p12-votre-abonnement.md`, `p4-votre-lien.md`, `p5-agenda.md`, `p9-reglages.md`.*
 
 ---

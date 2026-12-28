@@ -1,6 +1,6 @@
 # Ticket 059-k — Administration : code de vérification et liste des professionnels
 
-- **Statut** : revue + QA verte, recette PO acceptée ; captures (CA10) et CA13 à valider par le porteur
+- **Statut** : terminé, PR #162 (CA13, formule dans la liste : reste à coder)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-f, 059-g ; maquettes validées
@@ -22,7 +22,7 @@ Le porteur entre dans son administration avec un code et voit tous les professio
 - [x] CA7 : pages `noindex` et `private, no-store`, absentes du plan du site ; aucun lien vers elles ailleurs dans le site.
 - [x] CA8 : un test parcourt `app/**/admin` et échoue si une page ou une action n'appelle pas `requireAdmin`, ou si `forAdmin` est utilisé ailleurs.
 - [x] CA9 : aucune donnée de client dans la réponse du serveur.
-- [ ] CA10 : suite complète verte ; captures téléphone et ordinateur, en français, validées par le porteur.
+- [x] CA10 : suite complète verte ; captures téléphone et ordinateur, en français, validées par le porteur.
 
 - [x] CA11 (QA du 059-c) : date d'ouverture atteinte et au moins un compte suspendu **par la date** : la tête de liste l'annonce avec leur **nombre** et la date d'ouverture. Le nombre vient des états déjà calculés pour la liste ; les suspensions à la main n'y comptent pas.
 - [x] CA12 (QA du 059-c, décision 59) : la tête de liste montre les **quatre prix lus, en DH**, par formule et par durée, même si la date est à venir ou si un autre réglage manque. Un prix absent ou illisible est nommé, sans sa valeur. Jamais les consignes.

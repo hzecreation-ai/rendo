@@ -122,7 +122,7 @@ Le PO et le chef de projet filtrent les propositions qui contredisent ces princi
 1. **Pas de paiement dans l'appli pour l'instant.** Au Maroc on paie en espèces ; le sujet sera étudié plus tard. Ne pas le proposer et ne pas en faire un blocage. (décision du 2026-12-13)
 2. **Pas de fonctions propres à un métier.** Le métier n'est qu'une information du profil. En particulier, pas de fonctions propres aux vétérinaires pour l'instant (carnet de santé de l'animal, rappels de vaccins). (décisions du 2026-12-13 et du 2026-12-14)
 3. **Pas d'annuaire** où les clients cherchent un professionnel : chaque professionnel amène ses propres clients avec son lien. (décision du 2026-12-14)
-4. **Rien n'est facturé au client.** Les rappels et la visio sont inclus dans l'abonnement du professionnel, avec un plafond mensuel à fixer après le pilote. (décision du 2026-12-14)
+4. **Rien n'est facturé au client.** Les rappels sont inclus dans l'abonnement du professionnel ; la visio l'est dans la formule « Avec visio » seulement. Plafond mensuel à fixer après le pilote. (décisions du 2026-12-14 et du 2026-12-28, n° 59 et 60)
 
 Et aussi : **rien en dehors du périmètre de la première version** sans décision du porteur. Ne pas inventer de fonctions.
 

@@ -1,8 +1,8 @@
 # Maquettes
 
-## Deux formules, sans visio et avec visio — à valider
+## Deux formules, sans visio et avec visio — validées
 
-*Préparé par le designer le 2026-12-28 (décision 59). Statut : **à valider par le porteur**. Textes fixés par le product-owner (`docs/revues/2026-12-28-deux-formules-po.md`). Aucun prix : « [prix] ».*
+*Préparé par le designer le 2026-12-28 (décision 59). Statut : **validé par le porteur le 2026-12-28** (décision 60). Textes fixés par le product-owner (`docs/revues/2026-12-28-deux-formules-po.md`). Aucun prix : « [prix] ».*
 
 ### En bref
 - **« Vos créneaux » sans visio (P3)** : les plages en visio restent dans la semaine, marquées « Visio · fermée ». « Passer sur place » les rouvre une par une, « Tout sur place » d'un coup. Un bandeau dans l'agenda prévient avant la fermeture, et quand plus personne ne peut réserver.
