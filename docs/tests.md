@@ -2301,6 +2301,30 @@ Contre-épreuves de la revue + QA (28/12/2026), toutes annulées : dans la fiche
 
 Non couvert : écran de Render (plusieurs lignes, champs vides), à contrôler au 059-z.
 
+### 7.90 Formules sans et avec visio (ticket 059-q) — besoins 10.3 bis, US-A6 bis ; ADR 010, partie 2 ter
+Commandes : `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/db test domain-enums`. Avec le seul filtre `src/subscription`, la commande sort en erreur à cause du seuil de couverture, même si tous les tests passent.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059Q-01 | les 15 exemples du besoin et les trois cas de l'ADR | visio, sur place ou rien, la veille à 23 h 59 et le jour à 0 h ; échéance du document | `reference-plans.test.ts` |
+| 059Q-02 | payé pendant l'essai, « Sans visio » | actif, aucune formule du jour, visio comprise jusqu'à la fin de l'essai, fermeture annoncée | `subscription-status.test.ts` |
+| 059Q-03 | plusieurs périodes payées d'avance | seul le prochain vrai changement est rendu | `subscription-status.test.ts` |
+| 059Q-04 | pas ouvert, même avec un paiement noté | visio comprise, aucune formule | `subscription-status.test.ts` |
+| 059Q-05 | suspension à la main, puis réactivation | aucune réservation, puis la formule des dates | `subscription-status.test.ts` |
+| 059Q-06 | activation le premier jour sans visio, le jour de l'échéance, le lendemain | ouverte, ouverte, sans effet | `subscription-status.test.ts` |
+| 059Q-07 | formule changée ou activation ajoutée à un registre | état, échéance et fin de grâce identiques | `subscription-status.test.ts` |
+| 059Q-08 | réserver en visio, dans chaque état | jamais si le compte est suspendu ou en suppression, ni si la visio n'est pas comprise | `subscription-status.test.ts` |
+| 059Q-09 | activer la visio | permis si actif avec au moins un jour sans visio jusqu'à l'échéance | `subscription-entry.test.ts` |
+| 059Q-10 | aperçus d'un paiement, d'une activation, de son annulation | résultat constaté une fois la ligne notée | `subscription-entry.test.ts` |
+| 059Q-11 | montant de 100 000 DH, puis un centime de plus | admis, refusé | `subscription-entry.test.ts` |
+| 059Q-12 | lignes rendues par la base | acceptées telles quelles ; formules et genres identiques des deux côtés | `domain-enums.test.ts` |
+
+**Règle pour les nouveaux tests** : ne jamais déduire la visio de l'état ni de `plan` ; lire `isVideoIncluded`, ou `isVideoBookingOpen` pour une réservation.
+
+Sonde indépendante et contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-q.
+
+Non couvert : visio déjà réservée qui a lieu après la fermeture, à prouver au 059-e.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

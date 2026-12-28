@@ -60,3 +60,4 @@ Aucune.
 
 ## Décisions
 - 2026-12-28, architecte : textes de l'administration en français, hors de `packages/i18n` (chaque clé y existe dans les deux langues).
+- 2026-12-28, QA et PO du 059-q : pendant un essai déjà suivi d'un paiement, `plan` vaut `null` ; lire `isVideoIncluded` et `nextVideoChange` pour afficher la formule.
