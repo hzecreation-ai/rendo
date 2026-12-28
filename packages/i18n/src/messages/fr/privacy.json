@@ -44,6 +44,7 @@
         "title": "Si vous êtes professionnel",
         "1": "Votre nom affiché, votre métier, votre adresse e-mail et votre numéro WhatsApp.",
         "2": "Ce numéro sert seulement à vous connecter\u202F; vos clients ne le voient jamais.",
+        "2WithSubscription": "Ce numéro sert à vous connecter et à suivre votre abonnement\u202F; vos clients ne le voient jamais.",
         "3": "Votre langue, vos créneaux, la durée de vos rendez-vous et votre thème.",
         "4": "Le nombre de vos messages WhatsApp et les minutes de vos visios.",
         "5": "Les appareils où vous avez activé les notifications.",

@@ -58,17 +58,19 @@ describe("privacyVariants", () => {
     expect(privacyVariants(env, NOT_SET)).toEqual({
       ...expected,
       hasSubscription: false,
+      proPhoneKey: "2",
       googleDataKey: "data",
     });
   });
 
-  // Ticket 059-o, CA3 : l'abonnement ne change que ses lignes, la date et le texte de Resend.
+  // Ticket 059-o, CA3 : l'abonnement ne change que ses lignes, la date, le texte de Resend et l'usage du numéro.
   it.each(COMBINATIONS)("$name, abonnement réglé", ({ env, expected }) => {
     // La veille de l'ouverture comme le jour même : la page informe avant.
     for (const today of [DAY_BEFORE, OPENING_DAY]) {
       expect(privacyVariants(env, readSubscriptionSettings(COMPLETE, today))).toEqual({
         ...expected,
         hasSubscription: true,
+        proPhoneKey: "2WithSubscription",
         updatedOnKey: "updatedOnWithSubscription",
         resendDataKey: "dataWithSubscription",
         googleDataKey: "data",

@@ -248,7 +248,9 @@ export async function PrivacyPage({
             <SubPart title={t("section.data.pro.title")}>
               <Bullets
                 items={[
-                  ...LIST_ITEMS.proData.map((n) => text(t(`section.data.pro.${n}`))),
+                  ...LIST_ITEMS.proData.map((n) =>
+                    text(t(`section.data.pro.${n === "2" ? variants.proPhoneKey : n}`)),
+                  ),
                   ...(hasSubscription
                     ? [text(t("section.data.pro.subscription")), text(t("section.data.pro.admin"))]
                     : []),

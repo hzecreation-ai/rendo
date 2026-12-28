@@ -19,7 +19,8 @@ export function googleRecipientDataKey(env: Environment): "data" | "dataWithClie
  * - codes de connexion par WhatsApp (ligne de Meta, durée des codes) : dès que le client **ou** le professionnel peut
  *   en recevoir (`CLIENT_ACCOUNT_VISIBLE` ou `PRO_WHATSAPP_LOGIN_VISIBLE`).
  * - `hasSubscription` (ticket 059-o, CA3) : lignes de l'abonnement, dès que ses sept réglages sont complets
- *   (`areSubscriptionSettingsComplete`). Le texte de Resend vaut alors avec ou sans compte client.
+ *   (`areSubscriptionSettingsComplete`). Le texte de Resend vaut alors avec ou sans compte client, et le numéro du
+ *   professionnel ne sert plus « seulement » à se connecter.
  */
 export function privacyVariants(env: Environment, subscription: SubscriptionSettings) {
   const hasClientAccount = isClientAccountVisible(env);
@@ -39,6 +40,7 @@ export function privacyVariants(env: Environment, subscription: SubscriptionSett
       : hasClientAccount
         ? "dataWithClientAccount"
         : "data",
+    proPhoneKey: hasSubscription ? "2WithSubscription" : "2",
     googleDataKey: googleRecipientDataKey(env),
     loginCodesRetentionKey: hasWhatsAppCodes ? "4WithLoginCodes" : "4",
   } as const;
