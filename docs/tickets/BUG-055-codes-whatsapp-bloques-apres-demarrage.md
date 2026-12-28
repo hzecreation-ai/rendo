@@ -1,6 +1,6 @@
 # BUG-055 — Plus aucun code WhatsApp ne part si la première demande après un démarrage vient d'une personne connectée
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #161
 - **Gravité** : majeure
 - **Trouvé le** : 28/12/2026, par le développeur du 059-k
 - **Tickets liés** : 021-e, 040, 057, 059-k
