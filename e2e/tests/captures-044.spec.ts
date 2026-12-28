@@ -1,6 +1,6 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { createBookableProfessional, type TestRange } from "./helpers/database";
+import { createBookableProfessional, type TestRange, uniqueMobile } from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
 
 // Ticket 044 : captures de C3 avec le lien « Ouvrir la page de votre rendez-vous » (interrupteur de recette
@@ -49,9 +49,7 @@ test.describe("captures du ticket 044 @video-on", () => {
       const day = new Date(Date.now() + 3 * DAY_MS).toISOString().slice(0, 10);
       await page.goto(`/${slug}/reserver?creneau=${day}T09:00Z`);
       await page.getByLabel(TEXT[locale].name, { exact: true }).fill(locale === "fr" ? "Salma" : "سلمى");
-      await page
-        .getByLabel(TEXT[locale].phone, { exact: true })
-        .fill(`+212 6${String(randomInt(10_000_000, 99_999_999))}`);
+      await page.getByLabel(TEXT[locale].phone, { exact: true }).fill(uniqueMobile());
       await page.getByRole("button", { name: TEXT[locale].submit }).click();
       await expect(page).toHaveURL(`/${slug}/merci`, { timeout: 15_000 });
       await expect(page.getByRole("button", { name: TEXT[locale].link })).toBeVisible();

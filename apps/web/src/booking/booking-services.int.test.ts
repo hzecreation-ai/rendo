@@ -13,6 +13,7 @@ import {
   dropTestDatabase,
   suspendTestProfessional,
   testPaymentData,
+  uniquePhone,
 } from "@rdv/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type BookingRequest, type BookingServices, runBooking } from "./booking-flow";
@@ -52,15 +53,18 @@ async function bookableProfessional(): Promise<{ professional: Professional; sta
   return { professional, startsAt: new Date(`${day}T09:00:00Z`) };
 }
 
+let requests = 0;
+
+/** Demande de réservation ; numéro et adresse IP différents à chaque appel (limites de débit). */
 function request(professional: Professional, startsAt: Date, overrides: Partial<BookingRequest> = {}) {
   return {
-    values: { name: "Salma", phone: `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}` },
+    values: { name: "Salma", phone: uniquePhone() },
     startsAt,
     mode: "VIDEO",
     bookingKey: randomUUID(),
     locale: "fr" as const,
     professionalId: professional.id,
-    ip: `198.51.100.${Math.floor(Math.random() * 250)}`,
+    ip: `198.51.100.${(requests += 1)}`,
     ...overrides,
   };
 }

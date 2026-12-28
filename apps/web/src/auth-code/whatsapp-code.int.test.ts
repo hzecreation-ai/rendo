@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
   type DbClient,
   createDbClient,
@@ -7,7 +7,12 @@ import {
   hashWhatsAppMessageId,
   verificationIdentifierHasher,
 } from "@rdv/db";
-import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
+import {
+  createMigratedTestDatabase,
+  createTestProfessional,
+  dropTestDatabase,
+  uniquePhone,
+} from "@rdv/db/testing";
 import { formatClientPhone, parseClientPhone } from "@rdv/domain";
 import { FakeWhatsAppClient, signWhatsAppWebhookBody } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -51,9 +56,6 @@ afterAll(async () => {
   await db?.$disconnect();
   if (databaseUrl) await dropTestDatabase(databaseUrl);
 });
-
-/** Mobile marocain fictif, différent à chaque appel. */
-const uniquePhone = () => `+21267${String(randomInt(1_000_000, 9_999_999))}`;
 
 /**
  * Heure des tests qui attendent un refus de débit : fixe, pour qu'un quart d'heure ou un jour réel qui passe pendant le
@@ -349,8 +351,8 @@ async function services_verify(phone: string, code: string): Promise<string> {
 
 // Passe « revue + QA » du 2026-12-19 : essais de contournement des limites et du code (fiche 027-a, priorité 1).
 describe("contournements (revue + QA)", () => {
-  /** Partie nationale d'un mobile marocain fictif (« 6 7x xx xx xx »), pour l'écrire sous plusieurs formes. */
-  const uniqueNational = () => `67${String(randomInt(1_000_000, 9_999_999))}`;
+  /** Partie nationale d'un mobile marocain fictif (« 6 8x xx xx xx »), pour l'écrire sous plusieurs formes. */
+  const uniqueNational = () => uniquePhone().slice("+212".length);
 
   it("le même numéro écrit sous cinq formes partage le même compteur : 3 codes au plus par quart d'heure", async () => {
     const national = uniqueNational();

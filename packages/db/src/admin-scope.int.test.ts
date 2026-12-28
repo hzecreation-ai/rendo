@@ -25,6 +25,7 @@ import {
   readShownVoidEffect,
   testAppointmentData,
   testPaymentData,
+  uniquePhone,
 } from "./testing";
 
 // Ticket 059-f : lecture et écritures de l'administration, sans aucune donnée de client.
@@ -151,12 +152,11 @@ describe("listProfessionals (CA1, CA9)", () => {
 
   it("numéro prouvé, sinon déclaré, sinon aucun", async () => {
     const [proven, declared, none] = [await createPro(), await createPro(), await createPro()];
-    const digits = () => String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
-    const [provenPhone, declaredPhone] = [`+2126${digits()}`, `+2127${digits()}`];
+    const [provenPhone, declaredPhone] = [uniquePhone(), uniquePhone()];
     await db.professional.update({
       where: { id: proven },
       data: {
-        declaredPhoneE164: `+2127${digits()}`,
+        declaredPhoneE164: uniquePhone(),
         user: { update: { phoneNumber: provenPhone, phoneNumberVerified: true } },
       },
     });

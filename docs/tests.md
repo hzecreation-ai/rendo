@@ -2729,6 +2729,19 @@ Commandes : celles de la partie 7.102. Le cas du code ne tourne que dans un proj
 
 Non couvert : essai sur appareil et lecteur d'écran ; vrai envoi d'e-mail ; écrans sans JavaScript.
 
+### 7.111 Tests instables : numéros de test, choix de l'affichage de l'agenda (BUG-060)
+Commandes : `pnpm --filter @rdv/db test client-account.int.test.ts` ; `pnpm test:e2e agenda-mois -g "mémoire par appareil|sans relire" --repeat-each=20 --workers=2`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B060-01 | choisir « Mois », puis rouvrir l'agenda aussitôt | la page demandée s'ouvre, en « Mois » ; rien ne ramène à l'ancienne adresse | `agenda-mois.spec.ts` |
+| B060-02 | choisir « Mois », mois suivant, puis « Jour » | choix retenus ; la page entière n'est jamais relue | idem |
+| B060-03 | `POST` : affichage connu ; inconnu, absent, interrupteur éteint | même cookie que sans JavaScript, réponse 204 ; sinon aucun cookie | `affichage/route.test.ts` |
+
+**Règle** : aucun numéro ni adresse au hasard dans un test. Intégration : `uniquePhone()` (`@rdv/db/testing`). e2e : `uniqueMobile()`, `uniqueSpacedMobile()`, `uniqueCanadianPhone()`, `uniqueClientIp()` (`helpers/database.ts`), `uniqueEmail()`. Le préfixe 068 leur est réservé : ne pas l'employer pour un numéro fixe enregistré en base.
+
+Non couvert : Safari sur un vrai iPhone ou un vrai Mac.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

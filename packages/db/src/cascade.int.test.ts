@@ -8,6 +8,7 @@ import {
   testExtensionData,
   testPaymentData,
   testVideoActivationData,
+  uniquePhone,
 } from "./testing";
 
 // Suppressions en cascade (ticket 002, CA6 ; architecture, partie 5.5). Aucun écran ici : on vérifie
@@ -144,7 +145,7 @@ describe("suppression d'un client par son professionnel", () => {
         name: "Client",
         email: `client-${randomUUID()}@example.com`,
         // Numéro de connexion : toujours vérifié (contrainte du ticket 009).
-        phoneNumber: `+2126${String(Date.now() % 1e8).padStart(8, "0")}`,
+        phoneNumber: uniquePhone(),
         phoneNumberVerified: true,
       },
     });

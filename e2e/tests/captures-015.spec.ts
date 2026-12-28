@@ -1,6 +1,12 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { createBookableProfessional, type ProfessionalTheme, type TestRange } from "./helpers/database";
+import {
+  createBookableProfessional,
+  type ProfessionalTheme,
+  type TestRange,
+  uniqueSpacedMobile,
+  uniqueCanadianPhone,
+} from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
 
 // Ticket 015 : captures de C2 et C3 pour la validation du porteur (matrice réduite de l'ADR 007, puis les états).
@@ -60,7 +66,7 @@ test.describe("captures du ticket 015", () => {
     return `/${slug}/reserver?creneau=${iso}T${hour}:00Z`;
   }
 
-  const phone = () => `+212 6 ${String(randomInt(10, 99))} ${String(randomInt(10, 99))} 56 78`;
+  const phone = () => uniqueSpacedMobile().typed;
 
   async function fill(page: Page, locale: "fr" | "ar", name: string, number: string) {
     await page.getByLabel(LABELS[locale].name, { exact: true }).fill(name);
@@ -140,12 +146,7 @@ test.describe("captures du ticket 015", () => {
 
     // Nom très long, deux écritures ; numéro canadien ; C3 sur place.
     await page.goto(c2Path("CLAY"));
-    await fill(
-      page,
-      "fr",
-      "Maman de Yasmine et Adam Bennani — ياسمين وآدم بناني",
-      `+1 514 555 ${randomInt(1000, 9999)}`,
-    );
+    await fill(page, "fr", "Maman de Yasmine et Adam Bennani — ياسمين وآدم بناني", uniqueCanadianPhone());
     await shoot(page, "c2-etat-nom-long-numero-canadien-fr-telephone");
     await page.getByRole("button", { name: "Réserver" }).click();
     await expect(page).toHaveURL(/\/merci$/, { timeout: 15_000 });

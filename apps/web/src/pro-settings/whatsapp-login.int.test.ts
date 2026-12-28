@@ -1,6 +1,12 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type DbClient, createDbClient, forProfessional, hashWhatsAppMessageId } from "@rdv/db";
-import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
+import {
+  createMigratedTestDatabase,
+  createTestProfessional,
+  dropTestDatabase,
+  uniquePhone,
+} from "@rdv/db/testing";
+import { formatClientPhone } from "@rdv/domain";
 import { FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Auth, createAuth, issuePhoneLoginCode } from "../auth/auth";
@@ -43,7 +49,6 @@ afterAll(async () => {
 });
 
 /** Mobile marocain fictif, différent à chaque appel (série des tests). */
-const uniquePhone = () => `+21267${String(randomInt(1_000_000, 9_999_999))}`;
 /** Saisie à la marocaine (« 06… ») du numéro E.164. */
 const typed = (e164: string) => `0${e164.slice(4)}`;
 
@@ -146,7 +151,7 @@ describe("Changer de numéro (ticket 040-c)", () => {
     const ui = screen(userId, cookie);
     expect(await ui.submit("send", { phone: typed(newPhone) })).toMatchObject({
       kind: "state",
-      state: { step: "code", sentTo: expect.stringContaining("+212 6 7") },
+      state: { step: "code", sentTo: formatClientPhone(newPhone) },
     });
     // Le code part sur le **nouveau** numéro, compté en WA_AUTH ; rien vers l'ancien.
     const message = ui.whatsApp.lastMessageTo(newPhone);

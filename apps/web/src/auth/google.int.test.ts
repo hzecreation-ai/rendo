@@ -1,7 +1,12 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { type DbClient, createDbClient } from "@rdv/db";
-import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
+import {
+  createMigratedTestDatabase,
+  createTestProfessional,
+  dropTestDatabase,
+  uniquePhone,
+} from "@rdv/db/testing";
 import { FakeEmailSender } from "@rdv/integrations";
 import { betterAuth } from "better-auth";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -49,8 +54,6 @@ afterAll(async () => {
 });
 
 const uniqueEmail = (prefix = "pro") => `${prefix}-${randomUUID()}@example.com`;
-const uniquePhone = () => `+21267${String(randomInt(1_000_000, 9_999_999))}`;
-
 /** Ce que Google dirait de la personne (contenu de l'`id_token`). */
 interface GoogleProfile {
   sub: string;

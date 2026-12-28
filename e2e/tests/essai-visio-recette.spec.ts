@@ -1,6 +1,12 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { createBookableProfessional, readJson, runSql, type TestRange } from "./helpers/database";
+import {
+  createBookableProfessional,
+  readJson,
+  runSql,
+  type TestRange,
+  uniqueMobile,
+} from "./helpers/database";
 import { canRunVideo } from "./helpers/media";
 import { useOwnClientIp } from "./helpers/pro-login";
 import { blockingAxeViolations, layoutProblems, singleThemeOf } from "./support/page-checks";
@@ -69,9 +75,7 @@ async function bookThroughC2(
   const day = new Date(Date.now() + 3 * DAY_MS).toISOString().slice(0, 10);
   await page.goto(`/${slug}/reserver?creneau=${day}T${hour}:00Z`);
   await page.getByLabel(TEXT[locale].nameLabel, { exact: true }).fill("Essai visio");
-  await page
-    .getByLabel(TEXT[locale].phoneLabel, { exact: true })
-    .fill(`+212 6${String(randomInt(10_000_000, 99_999_999))}`);
+  await page.getByLabel(TEXT[locale].phoneLabel, { exact: true }).fill(uniqueMobile());
   await page.getByRole("button", { name: TEXT[locale].submit }).click();
   await expect(page).toHaveURL(`/${slug}/merci`, AFTER_SUBMIT);
   await expect(page.getByRole("heading", { level: 1, name: TEXT[locale].doneTitle })).toBeVisible();

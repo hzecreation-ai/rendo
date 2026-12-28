@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
   type DbClient,
   createDbClient,
@@ -6,7 +6,12 @@ import {
   hashWhatsAppMessageId,
   verificationIdentifierHasher,
 } from "@rdv/db";
-import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
+import {
+  createMigratedTestDatabase,
+  createTestProfessional,
+  dropTestDatabase,
+  uniquePhone,
+} from "@rdv/db/testing";
 import { FakeEmailSender, FakeWhatsAppClient } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { initialWhatsAppCodeState } from "../auth-code/whatsapp-code-flow";
@@ -56,7 +61,6 @@ afterAll(async () => {
 });
 
 /** Mobile marocain fictif, différent à chaque appel. */
-const uniquePhone = () => `+21266${String(randomInt(1_000_000, 9_999_999))}`;
 const uniqueEmail = () => `pro-${randomUUID()}@example.com`;
 /** Le numéro tel qu'un professionnel le tape sur P1 (« 06 61 23 45 67 »). */
 const typed = (e164: string) => `0${e164.slice(4, 5)} ${e164.slice(5)}`;

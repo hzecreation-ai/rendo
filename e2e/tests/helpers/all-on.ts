@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -178,9 +178,9 @@ export async function refreshAgenda(page: Page) {
 
 // --- Le client ------------------------------------------------------------------------------------------------------
 
-/** Numéro marocain fictif, au format enregistré. */
+/** Numéro marocain fictif, au format enregistré, différent à chaque appel. */
 export function newClientPhone(): string {
-  return `+2126${randomInt(10_000_000, 99_999_999)}`;
+  return uniqueMobile();
 }
 
 /** Jour (Maroc = UTC) dans `offset` jours ; avec `isWeekday`, le premier jour ouvré à partir de là. */

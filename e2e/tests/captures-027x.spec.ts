@@ -1,10 +1,11 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { signInAsClient } from "./helpers/client-login";
 import {
   createBookableProfessional,
   createManagedAppointment,
   type ProfessionalTheme,
+  uniqueSpacedMobile,
 } from "./helpers/database";
 import { useOwnClientIp } from "./helpers/pro-login";
 import { enlargeText } from "./support/page-checks";
@@ -45,7 +46,7 @@ async function shoot(page: Page, name: string) {
 }
 
 function newPhone(): string {
-  return `+212 6 12 ${[0, 0, 0].map(() => String(randomInt(10, 99))).join(" ")}`;
+  return uniqueSpacedMobile().typed;
 }
 
 function newProfessional(theme: ProfessionalTheme, locale: Locale): string {

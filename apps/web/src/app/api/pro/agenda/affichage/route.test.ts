@@ -1,10 +1,14 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GET } from "./route";
+import { GET, POST } from "./route";
 
 // Ticket 016-a, CA7 ; ticket 016-c, CA11 ; ADR 008, point 2 : la route du sélecteur sans JavaScript, sur le modèle du lien de langue.
 function visit(query: string) {
   return GET(new NextRequest(`http://localhost/api/pro/agenda/affichage${query}`));
+}
+
+function remember(query: string) {
+  return POST(new NextRequest(`http://localhost/api/pro/agenda/affichage${query}`, { method: "POST" }));
 }
 
 afterEach(() => {
@@ -74,5 +78,28 @@ describe("route du sélecteur d'affichage", () => {
       vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3100");
       expect(visit("?view=day").cookies.get("agendaView")?.secure).toBeFalsy();
     });
+  });
+});
+
+// BUG-060 : avec JavaScript, le choix est retenu par cette requête, sans relire la page.
+describe("choix retenu avec JavaScript (POST)", () => {
+  it("retient l'affichage, avec les mêmes options que sans JavaScript, et répond sans contenu", () => {
+    vi.stubEnv("AGENDA_VIEWS_VISIBLE", "true");
+    const response = remember("?view=month");
+    expect(response.status).toBe(204);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.cookies.get("agendaView")).toEqual(visit("?view=month").cookies.get("agendaView"));
+  });
+
+  it.each([
+    ["interrupteur éteint", "false", "?view=week"],
+    ["affichage inconnu", "true", "?view=year"],
+    ["affichage absent", "true", ""],
+  ])("%s : aucun cookie", (_, visible, query) => {
+    vi.stubEnv("AGENDA_VIEWS_VISIBLE", visible);
+    const response = remember(query);
+    expect(response.status).toBe(204);
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 });

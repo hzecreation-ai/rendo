@@ -688,16 +688,9 @@ test.describe("agenda : mise en service des trois affichages (interrupteur allum
     const opening: View = isMobile ? "day" : "week";
     await expect(ui.view(page, opening)).toHaveAttribute("aria-current", "true");
     await waitForHydration(page);
-    // Choix « Mois » au sélecteur : retenu sur cet appareil. L'action `rememberAgendaView` pose un cookie, donc
-    // Next.js renvoie aussi la page dans sa réponse (rafraîchissement). Le cookie arrive avec les en-têtes, avant la
-    // fin de cette réponse : recharger trop tôt coupe le rafraîchissement, et Next.js retombe alors sur un
-    // chargement complet de l'adresse courante, qui interrompt le `goto` (vu en CI sur webkit-phone). On attend
-    // donc la fin de la réponse de l'action.
-    const actionAnswered = page.waitForResponse(
-      (response) => response.request().method() === "POST" && "next-action" in response.request().headers(),
-    );
+    // Choix « Mois » au sélecteur : retenu sur cet appareil. Aucune attente avant de rouvrir l'agenda, comme un
+    // professionnel pressé : la page n'est plus relue après le choix, rien ne ramène à l'ancienne adresse (BUG-060).
     await ui.view(page, "month").click();
-    await (await actionAnswered).finished();
     await expect(page).toHaveURL(/\/pro\?view=month&date=/);
     await expect(ui.view(page, "month")).toHaveAttribute("aria-current", "true");
     await expect.poll(() => agendaViewCookie(context)).toBe("month");
@@ -711,6 +704,34 @@ test.describe("agenda : mise en service des trois affichages (interrupteur allum
     await expect(ui.view(other.page, "week")).toHaveAttribute("aria-current", "true");
     expect(await agendaViewCookie(other.context)).toBeUndefined();
     await other.context.close();
+  });
+
+  // BUG-060 : la page entière était relue après chaque choix ; quitter l'agenda à ce moment ramenait dessus.
+  test("choix de l'affichage : retenu sans relire la page entière en arrière-plan", async ({
+    page,
+    context,
+    isMobile,
+  }) => {
+    await openAgenda(page, { path: AGENDA_PATH });
+    const opening: View = isMobile ? "day" : "week";
+    await expect(ui.view(page, opening)).toHaveAttribute("aria-current", "true");
+    await waitForHydration(page);
+    const pageReads: string[] = [];
+    page.on("request", (request) => {
+      const headers = request.headers();
+      const isAgendaPage = new URL(request.url()).pathname === AGENDA_PATH;
+      if (isAgendaPage && "rsc" in headers && !("next-router-prefetch" in headers))
+        pageReads.push(request.url());
+    });
+    await ui.view(page, "month").click();
+    await expect.poll(() => agendaViewCookie(context)).toBe("month");
+    await expect(ui.period(page)).toHaveText(monthTitle(monthStart(0), "fr"));
+    await ui.next(page).click();
+    await expect(ui.period(page)).toHaveText(monthTitle(monthStart(1), "fr"));
+    await ui.view(page, "day").click();
+    await expect.poll(() => agendaViewCookie(context)).toBe("day");
+    await expect(ui.view(page, "day")).toHaveAttribute("aria-current", "true");
+    expect(pageReads).toEqual([]);
   });
 
   test("affichage Jour, interrupteur allumé : flèches et « Aujourd'hui » gardent ?view=day", async ({
