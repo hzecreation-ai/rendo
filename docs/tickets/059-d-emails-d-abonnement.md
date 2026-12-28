@@ -1,6 +1,6 @@
 # Ticket 059-d — E-mails d'abonnement : contenus, envoi une seule fois, suivi
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé, PR #152
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-b
