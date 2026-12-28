@@ -18,6 +18,7 @@ import {
   signIn,
   useOwnClientIp,
 } from "./helpers/pro-login";
+import { payWithoutVideo } from "./helpers/subscription";
 import { enlargeText } from "./support/page-checks";
 
 // Ticket 036 : le professionnel supprime son compte depuis P11 (maquette p11-votre-compte.md, parties 8 et 9 ;
@@ -268,6 +269,19 @@ for (const locale of ["fr", "ar"] as const) {
 test.describe("règles de la suppression", () => {
   test("sans rendez-vous ni client : « aucun rendez-vous », pas de ligne de messages", async ({ page }) => {
     await openAccount(page);
+    await openConfirm(page);
+    await expect(confirmBox(page).locator("[data-confirm-line]")).toHaveText([
+      TEXT.fr.noUpcoming,
+      TEXT.fr.erase0,
+    ]);
+  });
+
+  test("abonnement pas réglé, même avec un paiement noté : aucune ligne de plus (059-o, CA4)", async ({
+    page,
+  }) => {
+    const { slug } = await openAccount(page);
+    payWithoutVideo(slug);
+    await page.reload();
     await openConfirm(page);
     await expect(confirmBox(page).locator("[data-confirm-line]")).toHaveText([
       TEXT.fr.noUpcoming,

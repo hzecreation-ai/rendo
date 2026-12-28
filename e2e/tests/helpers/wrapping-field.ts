@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /**
  * Mesures d'un champ qui passe à la ligne (ticket 049, `WrappingTextField`) : nombre de lignes affichées, texte
@@ -32,3 +32,17 @@ export const LONGEST_PROFILE_TEXTS = {
     profession: "مترجمة محلفة لدى محكمة الاستئناف ومتخصصة في العقود التجارية والوثائق الرسمية لكم",
   },
 } as const;
+
+/**
+ * Retient les scripts des pages ouvertes ensuite (BUG-056, réseau lent) : la page se lit et se remplit, mais React n'a
+ * pas encore pris la main. La fonction rendue les laisse passer.
+ */
+export async function holdScripts(page: Page): Promise<() => void> {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    await released;
+    await route.continue();
+  });
+  return release;
+}

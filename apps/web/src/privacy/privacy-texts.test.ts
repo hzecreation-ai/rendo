@@ -76,6 +76,15 @@ describe("textes de la page « Confidentialité »", () => {
     },
   );
 
+  it("ticket 059-o, CA3 : date de la page avec l'abonnement, la même dans les deux langues", () => {
+    const { fr, ar } = { fr: MESSAGES.fr.privacy, ar: MESSAGES.ar.privacy };
+    expect(fr.updatedOnWithSubscription).toMatch(/^\d{1,2} \S+ \d{4}$/);
+    expect(fr.updatedOnWithSubscription).not.toBe(fr.updatedOnWithClientAccount);
+    const [frDay, , frYear] = fr.updatedOnWithSubscription.split(" ");
+    const [arDay, , arYear] = ar.updatedOnWithSubscription.split(" ");
+    expect([arDay, arYear]).toEqual([frDay, frYear]);
+  });
+
   it.each(["fr", "ar"] as const)("%s : ticket 058, le fuseau horaire n'est plus cité", (locale) => {
     expect(JSON.stringify(MESSAGES[locale].privacy)).not.toMatch(/fuseau|المنطقة الزمنية/i);
   });

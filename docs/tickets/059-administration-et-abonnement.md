@@ -1,6 +1,6 @@
 # Ticket 059 — Administration et abonnement (fiche parent)
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Besoins** : décision 57 du porteur (2026-12-28) ; `docs/besoins.md`, partie 10 (validée le 2026-12-28, décision 58)
 - **ADR** : 010 (acceptée) ; textes : `docs/revues/2026-12-28-admin-abonnement-po.md`, puis `docs/revues/2026-12-28-deux-formules-po.md`, qui l'emporte (décision 59)
 
@@ -13,24 +13,24 @@ Ouvrir ton administration avec un code de ton téléphone, voir chaque professio
 ## Découpage
 | Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Dépend de | Statut |
 |---|---|---|---|---|---|
-| 059-a | Règle de l'abonnement dans `domain` : échéance, état, réservations ouvertes ou non | rien | M | aucune | à faire |
-| 059-b | Tables, lecture des faits d'abonnement, effacement d'un compte | rien | M | aucune | à faire |
-| 059-c | Réglages d'ouverture et d'administration, lus au même endroit par le site et la tâche | rien | S | aucune | à faire |
-| 059-q | Formules sans et avec visio : la règle dans `domain` | rien | S | 059-a, b, c | à faire |
-| 059-d | E-mails d'abonnement : contenus, envoi une seule fois, suivi | rien | M | 059-b | à faire |
-| 059-e | Réservations fermées, et réservations en visio fermées : blocage sur le serveur | rien (caché) | S | 059-a, b, c, q | à faire |
-| 059-f | `forAdmin` : lire et noter, sans aucune donnée de client | rien | M | 059-a, b, q | à faire |
-| 059-g | Second facteur et garde de l'administration, sans écran | rien (caché) | M | 059-b, c | à faire |
-| 059-h | E-mails liés aux dates, par la tâche planifiée | rien (caché) | M | 059-a, c, d, q | à faire |
-| 059-i | Page du client quand les réservations sont fermées | écran (caché) | S | 059-e ; maquette | à faire |
-| 059-j | « Votre abonnement », bandeau de l'agenda, « Votre lien » | écrans (cachés) | M | 059-d, e ; maquette | à faire |
+| 059-a | Règle de l'abonnement dans `domain` : échéance, état, réservations ouvertes ou non | rien | M | aucune | terminé, PR #149 |
+| 059-b | Tables, lecture des faits d'abonnement, effacement d'un compte | rien | M | aucune | terminé, PR #151 |
+| 059-c | Réglages d'ouverture et d'administration, lus au même endroit par le site et la tâche | rien | S | aucune | terminé, PR #150 |
+| 059-q | Formules sans et avec visio : la règle dans `domain` | rien | S | 059-a, b, c | terminé, PR #153 |
+| 059-d | E-mails d'abonnement : contenus, envoi une seule fois, suivi | rien | M | 059-b | terminé, PR #152 |
+| 059-e | Réservations fermées, et réservations en visio fermées : blocage sur le serveur | rien (caché) | S | 059-a, b, c, q | terminé, PR #154 |
+| 059-f | `forAdmin` : lire et noter, sans aucune donnée de client | rien | M | 059-a, b, q | terminé, PR #155 |
+| 059-g | Second facteur et garde de l'administration, sans écran | rien (caché) | M | 059-b, c | terminé, PR #157 |
+| 059-h | E-mails liés aux dates, par la tâche planifiée | rien (caché) | M | 059-a, c, d, q | terminé, PR #158 |
+| 059-i | Page du client quand les réservations sont fermées | écran (caché) | S | 059-e ; maquette | terminé, PR #160 |
+| 059-j | « Votre abonnement », bandeau de l'agenda, « Votre lien » | écrans (cachés) | M | 059-d, e ; maquette | en revue |
 | 059-r | « Vos créneaux » sans visio, bandeaux de la visio | écrans (cachés) | M | 059-e, j, q ; maquette | à faire |
-| 059-k | Administration : code de vérification et liste | écrans (cachés) | M | 059-f, g ; maquette | à faire |
-| 059-l | Administration : fiche, historique, journal | écrans (cachés) | M | 059-k ; maquette | à faire |
-| 059-m | Administration : noter un paiement, annuler une ligne | écrans (cachés) | M | 059-d, l ; maquette | à faire |
+| 059-k | Administration : code de vérification et liste | écrans (cachés) | M | 059-f, g ; maquette | terminé, PR #162 ; CA13 en cours |
+| 059-l | Administration : fiche, historique, journal | écrans (cachés) | M | 059-k ; maquette | terminé, PR #164 |
+| 059-m | Administration : noter un paiement, annuler une ligne | écrans (cachés) | M | 059-d, l ; maquette | en cours |
 | 059-n | Administration : prolonger, suspendre, réactiver, activer la visio | écrans (cachés) | M | 059-m ; maquette | à faire |
-| 059-o | Inscription, suppression du compte, « Confidentialité » | textes (cachés) | S | 059-e ; maquette | à faire |
-| 059-p | Page « Conditions de l'abonnement » | page publique | S | textes du PO ; maquette | à faire |
+| 059-o | Inscription, suppression du compte, « Confidentialité » | textes (cachés) | S | 059-e ; maquette | terminé, PR #165 |
+| 059-p | Page « Conditions de l'abonnement » | page publique | S | textes du PO ; maquette | maquette validée |
 | 059-z | **Rendre visible** : réglages, essais réels, contrôle | tout apparaît | S | tous ; **prix, comptes** | à faire |
 
 ## Comment la fonction reste cachée

@@ -240,6 +240,12 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     7. **Changement de prix ou de conditions** : 30 jours de préavis par e-mail, envoyé par le porteur lui-même.
     8. **Accord** : payer vaut acceptation des conditions, sans case à cocher.
 
+61. **Page « Conditions de l'abonnement » : maquette validée** (2026-12-28). Le chef de projet présente la maquette en français et en arabe (`docs/design/maquettes/conditions-abonnement.md`), la phrase « Les nouvelles conditions s'appliquent à partir de votre paiement suivant » avec sa conséquence, et trois choix de présentation. Réponse du porteur : « Valider la maquette ». Donc :
+    1. La phrase est gardée : un professionnel qui vient de payer un an garde les anciennes conditions jusqu'à son paiement suivant.
+    2. Une seule colonne, sans sommaire.
+    3. Lien vers la page en bas de « Votre abonnement », dans l'appli Android aussi. La règle de Google Play est à relire à la source avant la publication.
+    4. Adresse de contact en texte simple, non cliquable.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

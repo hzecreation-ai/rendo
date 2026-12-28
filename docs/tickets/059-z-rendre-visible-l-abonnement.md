@@ -61,3 +61,4 @@ Accord explicite pour ouvrir l'abonnement en production.
 
 ## Décisions
 - 2026-12-28, architecte : deux temps, pour que le porteur se serve de son administration sans attendre le prix.
+- 2026-12-28, QA du 059-o, **à trancher par le PO avant ce ticket** : la page publique `/suppression-compte` dit « Dans l'heure, tout est effacé » sans citer les paiements gardés sans le nom, que « Confidentialité » annonce.

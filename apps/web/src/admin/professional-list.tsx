@@ -1,42 +1,25 @@
 "use client";
 
-import type { SubscriptionState } from "@rdv/domain";
 import { type KeyboardEvent, useMemo, useState } from "react";
 import { useIsHydrated, useIsOnline } from "../components/browser-state";
-import {
-  AlertIcon,
-  CheckIcon,
-  ClockIcon,
-  DotsIcon,
-  LockIcon,
-  PauseIcon,
-  SearchIcon,
-  TrashIcon,
-} from "../components/ui/icons";
+import { NextIcon, SearchIcon } from "../components/ui/icons";
 import { Message } from "../components/ui/message";
+import { adminRecordPath } from "./admin-address";
 import type { ProfessionalListItem } from "./professional-list-view";
 import { matchesProfessionalSearch } from "./professional-search";
+import { CARD_CLASSES, StatusTag } from "./status-tag";
 
 const SEARCH_ID = "admin-search";
 
-/** L'état porte toujours une icône et un mot ; deux états de même couleur n'ont jamais la même icône (maquette A2). */
-const STATUS_TAGS: Record<SubscriptionState, { classes: string; Icon: typeof AlertIcon }> = {
-  GRACE: { classes: "bg-pending-bg text-pending", Icon: AlertIcon },
-  TRIAL: { classes: "bg-primary-soft text-primary-text", Icon: ClockIcon },
-  ACTIVE: { classes: "bg-success-bg text-success", Icon: CheckIcon },
-  SUSPENDED_UNPAID: { classes: "bg-cancelled-bg text-cancelled", Icon: PauseIcon },
-  SUSPENDED_MANUALLY: { classes: "bg-cancelled-bg text-cancelled", Icon: LockIcon },
-  DELETING: { classes: "bg-cancelled-bg text-cancelled", Icon: TrashIcon },
-  NOT_OPEN: {
-    classes: "bg-surface text-text-muted shadow-[inset_0_0_0_1px_var(--color-border-input)]",
-    Icon: DotsIcon,
-  },
-};
-
-/** Même gabarit que les lignes de P7 : une ligne sur ordinateur, trois au téléphone. */
+/**
+ * Même gabarit que les lignes de P7 : une ligne sur ordinateur, trois au téléphone, où le chevron occupe le bout. Sous
+ * 21 em (petit écran, police agrandie), pas de chevron. Contour du focus vers l'intérieur : la liste coupe ce qui dépasse.
+ */
 const ROW_CLASSES =
-  "grid grid-cols-[minmax(0,1fr)] items-center gap-x-5 gap-y-1 px-4 py-3.5 @min-[48em]/list:min-h-16 " +
-  "@min-[48em]/list:grid-cols-[minmax(0,1.6fr)_13em_minmax(0,1.4fr)] @min-[48em]/list:px-5 @min-[48em]/list:py-3";
+  "grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1 px-4 py-3.5 text-text no-underline " +
+  "hover:bg-primary-soft focus-visible:-outline-offset-3 @max-[21em]/list:grid-cols-[minmax(0,1fr)] " +
+  "@min-[48em]/list:min-h-16 @min-[48em]/list:grid-cols-[minmax(0,1.6fr)_13em_minmax(0,1.4fr)_auto] " +
+  "@min-[48em]/list:px-5 @min-[48em]/list:py-3";
 
 export interface ProfessionalListTexts {
   title: string;
@@ -118,28 +101,27 @@ export function ProfessionalList({
   );
 }
 
-const CARD_CLASSES = "rounded-card border border-border bg-surface shadow-card";
-
-/** Pas encore un lien : la fiche (A3) arrive au ticket 059-l, qui ajoute aussi le chevron de la maquette. */
+/** Toute la ligne est un seul lien vers la fiche (A3) ; lien ordinaire : aucune fiche n'est chargée d'avance. */
 function ProfessionalRow({ item }: { item: ProfessionalListItem }) {
-  const { classes, Icon } = STATUS_TAGS[item.state];
   return (
-    <li className={ROW_CLASSES}>
-      <span className="font-semibold [overflow-wrap:anywhere]">
-        <bdi dir="auto">{item.name}</bdi>
-      </span>
-      <span
-        className={`inline-flex max-w-full items-center gap-1 justify-self-start rounded-tag px-2.5 py-0.5 text-small leading-normal font-semibold ${classes}`}
-      >
-        <Icon className="size-[1em]" strokeWidth={2.25} />
-        {item.statusText}
-      </span>
-      {item.dueText === null ? null : (
-        <span className="flex flex-col text-message">
-          <span>{item.dueText}</span>
-          {item.suspensionText === null ? null : <span className="font-semibold">{item.suspensionText}</span>}
+    <li>
+      <a href={adminRecordPath(item.id)} className={ROW_CLASSES}>
+        <span className="col-start-1 font-semibold [overflow-wrap:anywhere]">
+          <bdi dir="auto">{item.name}</bdi>
         </span>
-      )}
+        <span className="col-start-1 @min-[48em]/list:col-start-2">
+          <StatusTag state={item.state} text={item.statusText} />
+        </span>
+        {item.dueText === null ? null : (
+          <span className="col-start-1 flex flex-col text-message @min-[48em]/list:col-start-3">
+            <span>{item.dueText}</span>
+            {item.suspensionText === null ? null : (
+              <span className="font-semibold">{item.suspensionText}</span>
+            )}
+          </span>
+        )}
+        <NextIcon className="col-start-2 row-span-3 row-start-1 text-text-muted @max-[21em]/list:hidden @min-[48em]/list:col-start-4 @min-[48em]/list:row-span-1" />
+      </a>
     </li>
   );
 }

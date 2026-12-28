@@ -4,10 +4,12 @@ import {
   createProfessionalProfile,
   type ProfessionalTheme,
   readJson,
+  runSql,
   uniqueMobile,
 } from "./helpers/database";
+import { waitForHydratedField } from "./helpers/client-login";
 import { blockingAxeViolations, horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
-import { LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
+import { holdScripts, LONGEST_PROFILE_TEXTS, wrappingFieldMetrics } from "./helpers/wrapping-field";
 import { enlargeText } from "./support/page-checks";
 
 // Ticket 009 : écran P2 « Votre profil » (nom, métier, numéro WhatsApp déclaré), fr et ar, trois thèmes.
@@ -288,6 +290,23 @@ test.describe("P2 en français", () => {
     // En sortant du champ, la saisie gardée est remise en groupes (les scripts tournent).
     await field.phone(page).blur();
     await expect(field.phone(page)).toHaveValue("6 61 23 45 67");
+  });
+
+  test("BUG-056 : réseau lent, nom prérempli (compte ouvert avec Google) : le nom corrigé reste", async ({
+    page,
+  }) => {
+    // Nom du compte tel que Google le donne ; le profil n'existe pas encore.
+    const email = await signIn(page);
+    runSql(`UPDATE "User" SET "name" = 'nadia.tazi' WHERE "email" = '${email}';`);
+    await page.goto(PROFILE_PATH);
+    await expect(field.name(page)).toHaveValue("nadia.tazi");
+    const releaseScripts = await holdScripts(page);
+    await page.goto(PROFILE_PATH, { waitUntil: "commit" });
+    await field.name(page).fill("Nadia T");
+    releaseScripts();
+    await waitForHydratedField(field.name(page));
+    await page.keyboard.type("azi");
+    await expect(field.name(page)).toHaveValue("Nadia Tazi");
   });
 });
 

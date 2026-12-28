@@ -17,6 +17,7 @@ import {
 } from "../../../../../auth/pro-return-path";
 import { getSessionUser } from "../../../../../auth/server";
 import { GoogleContinueForm } from "../../../../../components/google-continue-form";
+import { isolateLatin } from "../../../../../components/ui/isolated-latin";
 import { isolateName } from "../../../../../components/ui/isolated-name";
 import { LanguageSwitcher } from "../../../../../components/ui/language-switcher";
 import { Message } from "../../../../../components/ui/message";
@@ -24,6 +25,7 @@ import { INSTALLABLE_APP_METADATA } from "../../../../../installable/web-manifes
 import { privacyPathOf } from "../../../../../privacy/privacy-links";
 import { isProWhatsAppLoginVisible } from "../../../../../server/feature-flags";
 import { readPhoneProofSettings } from "../../../../../server/pro-phone-proof";
+import { readSubscriptionConfig } from "../../../../../server/subscription-config";
 import { proGoogleSignInAction } from "./actions";
 import { type LoginLabels, LoginForm } from "./login-form";
 import { ProLoginMethods } from "./pro-login-methods";
@@ -61,6 +63,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * avant le séparateur « ou » et le formulaire du code ; sans elles, P1 reste comme au ticket 008 (CA4). Après un
  * refus, une annulation ou un échec chez Google, Better Auth revient ici avec `?error=…` : encadré d'erreur au-dessus
  * du bouton (jamais le code brut).
+ *
+ * Ticket 059-o : une fois l'abonnement ouvert, une phrase annonce l'essai gratuit, sans prix ni lien.
  */
 export default async function ProLoginPage({
   searchParams,
@@ -201,6 +205,10 @@ export default async function ProLoginPage({
     </>
   ) : null;
 
+  const trialNotice = readSubscriptionConfig().isOpen ? (
+    <p data-trial-notice="">{isolateLatin(t("trialNotice"), locale === "ar")}</p>
+  ) : null;
+
   return (
     <div className="flex flex-1 flex-col min-[56em]:grid min-[56em]:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
       {/* Sur ordinateur, colonne du produit ; sur téléphone, simple bandeau (nom et langue). */}
@@ -228,6 +236,7 @@ export default async function ProLoginPage({
                 <p className="text-text-muted">{t("intro")}</p>
               </>
             }
+            notice={trialNotice}
             emailLabels={labels}
             whatsAppLabels={whatsAppLabels()}
             switchLabels={{
@@ -248,6 +257,7 @@ export default async function ProLoginPage({
         ) : (
           <LoginForm
             labels={labels}
+            emailStepNotice={trialNotice}
             returnPath={returnPath}
             emailStepLead={
               googleLead ? (

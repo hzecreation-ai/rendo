@@ -11,7 +11,7 @@ function allTexts(node: unknown): string[] {
 
 describe("textes de l'administration (ticket 059-k)", () => {
   it("les textes réemployés sont ceux du reste du site, mot pour mot", () => {
-    const { authCode, common, product, proNav, proSettings } = MESSAGES.fr;
+    const { authCode, common, proAccount, proClients, product, proNav, proSettings } = MESSAGES.fr;
     expect(ADMIN_TEXTS.shared).toEqual({
       productName: product.name,
       menuLabel: proNav.label,
@@ -25,6 +25,11 @@ describe("textes de l'administration (ticket 059-k)", () => {
       submit: authCode.submit,
       checking: authCode.checking,
       wrongCode: authCode.error.wrongCode,
+      email: proAccount.login.email,
+      phone: proAccount.login.phone,
+      language: common.language.label,
+      thisMonth: proClients.totals.thisMonth,
+      allTime: proClients.totals.allTime,
     });
   });
 

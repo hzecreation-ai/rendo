@@ -64,6 +64,14 @@ export interface ClosedSubscriptionSettings {
 
 export type SubscriptionSettings = OpenSubscriptionSettings | ClosedSubscriptionSettings;
 
+/**
+ * Les sept réglages sont présents et lisibles, que la date d'ouverture soit atteinte ou à venir (ticket 059-o, CA3) :
+ * les pages qui informent sur l'abonnement sont à jour avant l'ouverture. Ce n'est pas une ouverture.
+ */
+export function areSubscriptionSettingsComplete(settings: SubscriptionSettings): boolean {
+  return settings.isOpen || settings.problems.length === 0;
+}
+
 /** Prix en centimes : chiffres seulement (ni espace, ni virgule, ni signe), de 1 à `MAX_SUBSCRIPTION_AMOUNT_CENTIMES`. */
 function parsePriceCentimes(value: string): number | null {
   if (!/^[0-9]+$/.test(value)) return null;
