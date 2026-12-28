@@ -148,7 +148,7 @@ Essai sur appareil ; lecteur d'écran ; polices de la CI, approchées par la pol
 
 ### Vérifié
 - **Textes du PO** : ✅ mot pour mot. Non confirmé et échec dans deux encadrés, avec et sans date ; « Pas encore vérifié » pour un numéro déclaré seulement ; « Noté le » avant « Annulé le », sur une ligne annulée seulement ; « Français » et « Arabe ».
-- **CA10, situation** : ✅ huit comptes suivis par les vraies actions, comparés à un calcul à la main, à la première et à la dernière milliseconde de chaque jour : essai seul ou prolongé, essai déjà payé, deux changements de formule de suite, visio activée puis annulée (pendant l'essai payé et après), paiement annulé, payé pendant la grâce, impayé, suspendu à la main, en suppression, pas ouvert.
+- **CA10, situation** : ✅ huit comptes suivis par les vraies actions, comparés à un calcul à la main, à la première et à la dernière milliseconde de chaque jour vérifié : essai seul ou prolongé, essai déjà payé, deux changements de formule de suite, visio activée puis annulée (pendant l'essai payé et après), paiement annulé, payé pendant la grâce, impayé, suspendu à la main, en suppression, pas ouvert.
 - **CA10, historique et journal** : ✅ formule de chaque paiement, activation et annulation avec leur motif. Compte effacé : la formule des paiements reste, sans nom, lien ni motif.
 - **Effets de bord** : ✅ `shownPlan` garde la même règle et suit la fiche dans chaque cas. `getPlanSummary` n'est appelé que par l'administration, jamais par la tâche planifiée ni les e-mails ; `getSubscriptionStatus` n'a pas changé.
 - **CA8 et accès** : ✅ aucune donnée de client, aucun bouton ; réponses refusées inchangées.
@@ -167,7 +167,7 @@ Mineur, à trancher en recette PO :
 ### Contre-épreuves
 Treize, annulées, `git diff` vide sur le code ; chacune fait échouer au moins un test.
 - Calcul : dernier jour décalé d'un jour, essai annoncé hors de l'essai, formule lue dans `plan`, formule montrée en suppression.
-- Textes : échecs et envois non confirmés mêlés, numéro vérifié inversé, « Noté le » partout, effet d'une activation inversé, journal sans formule, motif d'un compte effacé.
+- Textes : échecs et envois non confirmés inversés, numéro vérifié inversé, « Noté le » partout, effet d'une activation inversé, journal sans formule, motif d'un compte effacé.
 - Page : formule sans retour à la ligne, encadré des envois non confirmés faux, « Annulé le » avant « Noté le ».
 
 ### Non vérifié
