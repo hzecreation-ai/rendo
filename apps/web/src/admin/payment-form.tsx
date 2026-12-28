@@ -168,6 +168,8 @@ export function PaymentForm({
             max={lastDay}
             onChange={() => void refreshPreview()}
             textDirection="ltr"
+            // Police agrandie sur petit écran : l'année tient à côté de l'icône du calendrier.
+            inputClassName="@max-[20em]/admin:px-2"
           />
           <WrappingTextField
             id="payment-note"
