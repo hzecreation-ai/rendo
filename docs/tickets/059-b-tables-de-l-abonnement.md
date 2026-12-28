@@ -1,6 +1,6 @@
 # Ticket 059-b — Tables de l'abonnement, du journal et du second facteur
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
@@ -82,3 +82,65 @@ Aucune colonne ne manque pour 059-d, f, g, h, l, m et n. À savoir :
 - Supprimer un `User` abonné sans passer par `eraseAccountForJob` échoue s'il reste une prolongation, une note ou un motif. C'est voulu ; les tests e2e à venir qui suppriment des comptes doivent en tenir compte.
 - Le site et la tâche se déploient **après** la migration : le nouveau client Prisma écrit `twoFactorEnabled` à la création d'un compte.
 - `packages/db/src/testing.ts`, absent de la liste des fichiers, reçoit deux fabriques de lignes de test.
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Migration additive et courte, effacement complet et repris après une erreur ; aucun bloquant ni important.
+
+### Suite complète
+- `pnpm check` : vert. Racine 180 tests, `domain` 581, `i18n` 239, `integrations` 244, `db` 410 (dont 2 ajoutés), `web` 1 568, `jobs` 107.
+- E2e ciblés (suppression du compte du professionnel, du compte client, d'un client ; parcours corriger/supprimer et historique ; connexions du professionnel et du client) : 451 réussis, 5 sautés, 0 échec.
+
+### Critères d'acceptation
+- CA1 : ✅ tables et champs relus contre l'ADR et contre le greffon installé ; `auth-tables.test.ts`.
+- CA2 : ✅ voir « Migration ».
+- CA3 : ✅ `schema.int.test.ts`, et une vingtaine d'essais en SQL direct (création, changement de genre, détachement, réouverture d'une suspension).
+- CA4 : ✅ `subscription-facts.int.test.ts`. Mêmes champs et mêmes valeurs que les lignes attendues par le 059-a (branche lue).
+- CA5 : ✅ `account-deletion.int.test.ts`, dont deux tests ajoutés.
+- CA6 : ✅ `demo-data.int.test.ts`, et rechargement réel sur une base qui avait des lignes d'abonnement.
+- CA7 : ✅ `pnpm check`.
+
+### Conditions de vérification
+Sans objet : rien n'est visible.
+
+### Migration
+Essayée sur une base à part, supprimée ensuite ; rien appliqué à `rdv`.
+- Base de `develop` avec la démonstration, 100 000 comptes et autant de sessions : **90 ms**. `User` et `Session` ne sont pas réécrites ; professionnels et rendez-vous identiques avant et après. Aucun écart avec `schema.prisma`.
+- Verrous : exclusifs sur `Session` et `User`, bloquants en écriture sur `Professional`, le temps de la migration. Les contraintes et les index portent sur des tables vides.
+- **Ancien code, nouveau schéma** : tests de `db` et `jobs` de `develop` rejoués sur le schéma migré, tous verts, sauf celui qui compte les tables (attendu).
+- **Nouveau code, ancien schéma** : le site ne peut pas créer de compte ; il ne démarre qu'après la migration. Tâche planifiée : voir mineur 1.
+
+### Chemins qui suppriment un compte
+| Chemin | Constat |
+|---|---|
+| Tâche planifiée | nettoie, puis efface, dans une transaction et sous verrou |
+| Démonstration | supprime d'abord le registre et le journal de ses comptes |
+| Compte client | refusé si la personne a aussi un espace professionnel (test existant) : jamais de ligne d'abonnement |
+| Tests e2e | un seul effacement direct (`supprimer-son-compte.spec.ts`), sur un compte sans abonnement : passe |
+| Better Auth | suppression de compte non activée |
+
+### Revue de code
+Bloquant : aucun. Important : aucun.
+
+Mineur :
+1. **Tâche planifiée en production** : elle se déploie sans attendre la migration (`docs/deploiement.md`), contrairement à ce que dit la « Réalisation ». Dans cet intervalle, les rappels et la purge passent, l'effacement des comptes échoue sans rien perdre et le passage est signalé incomplet ; il reprend une fois la migration faite. Rien à corriger ; à savoir le jour du déploiement.
+2. **059-f** : la base accepte un motif fait d'une seule espace insécable. Le formulaire doit nettoyer le texte avant de l'enregistrer.
+3. **059-a** : `SubscriptionState` a les mêmes sept valeurs des deux côtés ; ajouter la comparaison à `domain-enums.test.ts` après la fusion.
+
+### Tests ajoutés par la QA (commit séparé)
+`account-deletion.int.test.ts` :
+- après l'effacement, aucune table de la base ne contient l'identifiant, l'adresse, le nom ni les textes de la personne (la recherche est d'abord vérifiée avant l'effacement) ;
+- un paiement et une prolongation notés pendant que l'effacement attend le verrou sont nettoyés aussi.
+
+### Contre-épreuves
+Toutes annulées, `git diff` vide ensuite.
+- Note laissée sur le paiement : la base refuse l'effacement, 11 tests échouent.
+- Note laissée et contrainte retirée : 7 échecs, dont la recherche dans toutes les tables.
+- Nettoyage hors de la transaction : « un effacement qui échoue laisse le registre intact » échoue.
+- Verrou du professionnel retiré : le test de la ligne notée en même temps échoue.
+- Journal laissé par la démonstration : le test de CA6 échoue.
+- Index des suspensions non unique et durée libre : 3 échecs.
+
+### Non vérifié
+- Migration sur la base de recette et de production (Render).
+- Suite e2e complète : seuls les fichiers cités ont été lancés.
