@@ -18,6 +18,7 @@ Le porteur entre dans son administration avec un code et voit tous les professio
 - [ ] CA4 : en tête : abonnement ouvert depuis telle date, ou pas ouvert et ce qui manque (noms en français, sans aucune valeur). Tout est réglé et la date est à venir : `admin.opening.scheduled`.
 - [ ] CA5 : liste vide et recherche sans résultat ont leur texte.
 - [ ] CA6 : visiteur, client, autre professionnel, ou `ADMIN_EMAIL` absent : « introuvable », même page et même code que toute adresse inconnue, pour toutes les adresses sous `/admin`.
+  - Précision de la revue du 059-g : `/admin` et `/admin/verification` répondent **à l'identique** d'une adresse inconnue de même forme (un segment, deux segments) : statut, titre, contenu et en-têtes. À comparer en e2e, en français et en arabe, pour un visiteur, un client et un professionnel. L'application a aujourd'hui **deux** pages « introuvable » (`global-not-found.tsx` et `(app)/not-found.tsx`) : choisir la bonne pour chaque adresse, ou les réunir.
 - [ ] CA7 : pages `noindex` et `private, no-store`, absentes du plan du site ; aucun lien vers elles ailleurs dans le site.
 - [ ] CA8 : un test parcourt `app/**/admin` et échoue si une page ou une action n'appelle pas `requireAdmin`, ou si `forAdmin` est utilisé ailleurs.
 - [ ] CA9 : aucune donnée de client dans la réponse du serveur.
