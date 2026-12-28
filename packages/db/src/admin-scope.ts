@@ -191,6 +191,13 @@ type Tx = Prisma.TransactionClient;
 
 // --- Lecture --------------------------------------------------------------------------------------------
 
+/**
+ * Prisma lit chaque relation par une requête à part. Une seule vue de la base pour toutes : sans elle, un compte effacé
+ * entre deux requêtes arrive sans son `User` ou sans son registre. Seulement avec `$transaction(async (tx) => …)` :
+ * Prisma ignore ce réglage pour un tableau d'une seule requête.
+ */
+const ONE_SNAPSHOT = { isolationLevel: "RepeatableRead" } as const;
+
 const IDENTITY_SELECT = {
   id: true,
   displayName: true,
@@ -474,9 +481,10 @@ export function forAdmin(db: DbClient) {
   return {
     /** Tous les professionnels qui ont un profil, dans l'ordre de US-A1. */
     async listProfessionals({ opening, now }: StatusContext): Promise<AdminProfessionalRow[]> {
-      const rows = await db.professional.findMany({
-        select: { ...IDENTITY_SELECT, ...SUBSCRIPTION_FACTS_SELECT },
-      });
+      const rows = await db.$transaction(
+        (tx) => tx.professional.findMany({ select: { ...IDENTITY_SELECT, ...SUBSCRIPTION_FACTS_SELECT } }),
+        ONE_SNAPSHOT,
+      );
       return rows
         .map((row) =>
           toProfessionalRow(
@@ -493,24 +501,28 @@ export function forAdmin(db: DbClient) {
       { opening, now }: StatusContext,
     ): Promise<AdminProfessionalRecord | null> {
       if (!UUID_PATTERN.test(professionalId)) return null;
-      const row = await db.professional.findUnique({
-        where: { id: professionalId },
-        select: {
-          ...IDENTITY_SELECT,
-          profession: true,
-          locale: true,
-          createdAt: true,
-          deletionRequestedAt: true,
-          subscriptionEntries: {
-            orderBy: { number: "desc" },
-            omit: { professionalId: true, submissionKey: true },
-          },
-          subscriptionSuspensions: {
-            orderBy: [{ suspendedAt: "desc" }, { id: "asc" }],
-            omit: { professionalId: true },
-          },
-        },
-      });
+      const row = await db.$transaction(
+        (tx) =>
+          tx.professional.findUnique({
+            where: { id: professionalId },
+            select: {
+              ...IDENTITY_SELECT,
+              profession: true,
+              locale: true,
+              createdAt: true,
+              deletionRequestedAt: true,
+              subscriptionEntries: {
+                orderBy: { number: "desc" },
+                omit: { professionalId: true, submissionKey: true },
+              },
+              subscriptionSuspensions: {
+                orderBy: [{ suspendedAt: "desc" }, { id: "asc" }],
+                omit: { professionalId: true },
+              },
+            },
+          }),
+        ONE_SNAPSHOT,
+      );
       if (!row) return null;
       const [actions, unsentNotices, thisMonth, allTime] = await Promise.all([
         // Lu après le registre : une ligne déjà lue a toujours son entrée au journal.

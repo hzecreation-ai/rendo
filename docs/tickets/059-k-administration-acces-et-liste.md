@@ -75,7 +75,7 @@ Aucune.
 - **CA8** (`src/admin-guard-placement.test.ts`) : lecture de l'arbre du code ; la garde doit être la **première** instruction, attendue. `requireAdminAccount` n'est admise que pour A1.
 - **Hors de la liste des fichiers** : `packages/domain/src/subscription/subscription-settings.ts` rend aussi la date quand l'abonnement est fermé (nécessaire à `admin.opening.scheduled`) ; `components/ui/message.tsx` (variante `warning` de la maquette) et `icons.tsx` (pause) ; `i18n/request.ts` (administration en français, quelle que soit la langue choisie) ; `admin-account.ts` (la session est prolongée par le relais, pas par la page) ; `tests/logical-properties.test.ts` (« prévue » y était pris pour la classe `pr`).
 
-**Comment tester** : `pnpm --filter @rdv/web test src/admin admin-guard proxy` ; `pnpm test:e2e administration`. Plan : `docs/tests.md`, 7.94. Captures : commande en tête de `captures-059k.spec.ts`.
+**Comment tester** : `pnpm --filter @rdv/web test src/admin admin-guard proxy` ; `pnpm test:e2e administration`. Plan : `docs/tests.md`, 7.97. Captures : commande en tête de `captures-059k.spec.ts`.
 
 **Écarts avec la maquette**
 - Les lignes ne sont pas des liens et l'en-tête n'a pas « Journal » : ces pages arrivent au 059-l.
