@@ -1,6 +1,6 @@
 # Ticket 059-g — Second facteur et garde de l'administration, sans écran
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-b, 059-c (059-f pour écrire au journal : sinon, la fonction d'ajout est créée ici)
@@ -12,14 +12,14 @@
 `requireAdmin` laisse passer le seul compte désigné, avec un second facteur récent. Les fonctions de mise en place et de vérification existent, sans page.
 
 ## Critères d'acceptation
-- [ ] CA1 : greffon « double vérification » de Better Auth branché, sans mot de passe. Aucune dépendance nouvelle.
-- [ ] CA2 : les connexions par e-mail, Google et WhatsApp, du professionnel comme du client, ne changent pas. Tests existants verts sans modification.
-- [ ] CA3 : `requireAdmin` répond « introuvable » si : `ADMIN_EMAIL` absent, personne connecté, autre compte, adresse non prouvée. Bon compte mais second facteur absent ou de plus de 2 heures : renvoi vers la vérification.
-- [ ] CA4 : `requireAdmin` pour une action qui écrit : code de moins de 15 minutes, sinon nouvelle vérification.
-- [ ] CA5 : mise en place seulement si `ADMIN_SETUP_ALLOWED` est posé : rend la clé, le lien `otpauth://` et les codes de secours **une seule fois**. Activée après un premier code juste. Refaire la mise en place remplace l'ancienne.
-- [ ] CA6 : vérification par code ou par code de secours (utilisable une fois) ; réussite : `Session.adminVerifiedAt` posé sur cette session seulement.
-- [ ] CA7 : chaque essai compte dans une limite par compte **et** par adresse IP ; au-delà, refus sans vérifier le code. Réussite, échec et mise en place vont au journal, sans le code.
-- [ ] CA8 : aucune route du greffon n'est joignable depuis le navigateur.
+- [x] CA1 : greffon « double vérification » de Better Auth branché, sans mot de passe. Aucune dépendance nouvelle.
+- [x] CA2 : les connexions par e-mail, Google et WhatsApp, du professionnel comme du client, ne changent pas. Tests existants verts sans modification.
+- [x] CA3 : `requireAdmin` répond « introuvable » si : `ADMIN_EMAIL` absent, personne connecté, autre compte, adresse non prouvée. Bon compte mais second facteur absent ou de plus de 2 heures : renvoi vers la vérification.
+- [x] CA4 : `requireAdmin` pour une action qui écrit : code de moins de 15 minutes, sinon nouvelle vérification.
+- [x] CA5 : mise en place seulement si `ADMIN_SETUP_ALLOWED` est posé : rend la clé, le lien `otpauth://` et les codes de secours **une seule fois**. Activée après un premier code juste. Refaire la mise en place remplace l'ancienne.
+- [x] CA6 : vérification par code ou par code de secours (utilisable une fois) ; réussite : `Session.adminVerifiedAt` posé sur cette session seulement.
+- [x] CA7 : chaque essai compte dans une limite par compte **et** par adresse IP ; au-delà, refus sans vérifier le code. Réussite, échec et mise en place vont au journal, sans le code.
+- [x] CA8 : aucune route du greffon n'est joignable depuis le navigateur.
 - [ ] CA9 : `pnpm check` et `pnpm test:e2e` verts.
 
 ## Fichiers concernés
@@ -51,3 +51,43 @@ Pages `/admin` ; clé d'accès ; deuxième administrateur.
 Second facteur par application d'authentification, avec codes de secours. *Proposition : oui* (ADR 010).
 
 ## Décisions
+- 2026-12-28 (développeur) : limites d'essais : **5 par quart d'heure et 50 par jour par compte, 10 par quart d'heure par adresse IP**. Chaque essai compte, juste ou faux, mise en place comprise. Seul l'administrateur connecté peut essayer : personne d'autre ne peut le bloquer.
+- 2026-12-28 (développeur) : la mise en place refaite retire l'ancien second facteur **dès son début**, et non au premier code juste : la table n'admet qu'une ligne par personne. Commencée puis abandonnée, elle laisse l'administration fermée jusqu'à une nouvelle mise en place.
+- 2026-12-28 (développeur) : les fonctions du journal dont ce ticket a besoin sont créées ici (`packages/db/src/admin-access.ts`), le 059-f n'étant pas fait.
+
+## Réalisation
+**Aucune migration, aucune dépendance nouvelle.** Aucun écran : `/admin` n'existe pas encore.
+
+### Ce que fait le plugin (Better Auth 1.7.30, lu dans le paquet installé et vérifié par les tests)
+- Il n'agit que sur les connexions par mot de passe : celles de Rendo ne changent pas, même pour l'administrateur.
+- Pour une personne déjà connectée, il ne limite pas les essais et ne retient pas les codes utilisés. Notre code fait les deux.
+- Il retire lui-même un code de secours utilisé, en une seule requête.
+- Au premier code juste, il remplace la session : l'accès est posé sur la nouvelle, lue par le cookie qu'il vient d'écrire.
+
+### Fichiers
+- `packages/db/src/admin-access.ts` : session et état du second facteur, remise à zéro, accès **et** ligne de journal dans la même transaction, code refusé au journal.
+- `packages/db/src/rate-limit-counter.ts` : `claimSingleUseKey`, clé à usage unique dans `RateLimitCounter` (empreinte seulement, sans coupure entre deux fenêtres, purgée comme les autres).
+- `packages/domain/src/rate-limit/rate-limit.ts` : `ADMIN_CODE_RATE_LIMITS`.
+- `apps/web/src/auth/auth.ts` : plugin branché ; toutes ses adresses désactivées aussi dans Better Auth, en plus de la route unique.
+- `apps/web/src/admin/admin-account.ts` : reconnaître l'administrateur, durées de 2 heures et de 15 minutes.
+- `apps/web/src/admin/second-factor-flow.ts` : commencer, confirmer, vérifier. Chaque fonction revérifie elle-même le compte.
+- `apps/web/src/server/admin-guard.ts` : `requireAdmin("READ" | "WRITE")`, `requireAdminAccount()` (écran A1), `findAdminForWriting()` (écriture, sans perdre la saisie).
+
+### Tester
+`pnpm --filter @rdv/web test src/admin admin-guard` et `pnpm --filter @rdv/db test rate-limit-counter`. Plan de test : `docs/tests.md`, partie 7.89.
+
+Résultats du 2026-12-28 : `pnpm check` vert (3 504 tests). E2e liés à la connexion : 754 réussis, 1 échec (`votre-compte.spec.ts`, WebKit ordinateur, paramètre d'adresse déjà retiré au moment du contrôle) ; rejoué seul, 10 fois sur 10 réussi, non rejoué sur `develop`. **CA9 reste ouvert** : la suite e2e complète n'a pas été lancée, elle revient à la CI.
+
+### Points d'attention pour la revue
+- Une panne ou une clé illisible refuse l'accès (`UNAVAILABLE`) ; l'erreur est résumée au journal, sans son texte.
+- Code faux, mal formé ou déjà utilisé : même réponse.
+- Au-delà d'une limite, une seule ligne au journal par fenêtre, pour ne pas le remplir.
+- Le début d'une mise en place est écrit au journal du serveur (sans donnée) ; celui de l'administration n'a de genre que pour la mise en place réussie.
+- **Non vérifié** : le remplacement du cookie dans un vrai navigateur, faute d'écran (059-k). Aucun essai sur appareil.
+
+### Pour le 059-k
+- Chaque page et chaque action appelle une garde en premier ; un test du 059-k le vérifie en parcourant le dossier.
+- Résultat `NOT_FOUND` d'une fonction : l'action répond `notFound()`.
+- Pas de `loading.tsx` sous `/admin` : la réponse partirait avant la garde, avec un statut 200. Vérifier en e2e que la réponse est celle d'une adresse inconnue.
+- `private, no-store` et `noindex` restent à poser sur les pages, mais sans rendre la page « introuvable » différente pour les autres.
+- La clé, le lien et les codes de secours ne viennent que de la réponse de l'action : ni adresse de page, ni cookie, ni journal.
