@@ -10,7 +10,7 @@ import {
 import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
 import { formatClientPhone, parseClientPhone } from "@rdv/domain";
 import { FakeWhatsAppClient, signWhatsAppWebhookBody } from "@rdv/integrations";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Auth, SESSION_EXPIRES_IN_S, createAuth, issuePhoneLoginCode } from "../auth/auth";
 import { handleWhatsAppWebhook } from "../server/whatsapp/whatsapp-webhook-handler";
 import { authCodePhoneKey, readWhatsAppCodeDelivery } from "./whatsapp-code-delivery";
@@ -97,6 +97,15 @@ function lastCode(whatsApp: FakeWhatsAppClient, phone: string): string {
 }
 
 describe("code de connexion WhatsApp (Better Auth, plugin « numéro de téléphone »)", () => {
+  // Le relais (`proxy.ts`) et les pages ont chacun leur copie de `auth.ts`, mais partagent l'instance de `getAuth` : le
+  // code doit passer de l'une à l'autre, sinon plus aucun envoi ne réussit quand le relais a créé l'instance.
+  it("instance créée par une autre copie du module (relais) : le code WhatsApp arrive quand même", async () => {
+    vi.resetModules();
+    const otherCopy = await import("../auth/auth");
+    expect(otherCopy.issuePhoneLoginCode).not.toBe(issuePhoneLoginCode);
+    expect(await otherCopy.issuePhoneLoginCode(auth, uniquePhone())).toMatch(/^\d{6}$/);
+  });
+
   it("modèle `code_connexion` dans la langue de l'écran, code à 6 chiffres valable 5 minutes, compté en WA_AUTH", async () => {
     const phone = uniquePhone();
     const { whatsApp, run } = setup();
