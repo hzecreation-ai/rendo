@@ -22,7 +22,7 @@ Un seul écran donne la situation d'un professionnel, en lecture seule. Le journ
 - [x] CA8 : aucune donnée de client ni de rendez-vous ; aucun lien vers l'espace du professionnel.
 - [ ] CA9 : suite complète verte ; captures validées par le porteur.
 
-- [ ] CA10 (décision 59) : la fiche montre la formule du jour et le changement à venir avec sa date ; l'historique montre la formule de chaque paiement et les lignes « Visio activée » avec leur motif ; le journal aussi. Textes : avis du PO sur les deux formules, partie 6.
+- [x] CA10 (décision 59) : la fiche montre la formule du jour et le changement à venir avec sa date ; l'historique montre la formule de chaque paiement et les lignes « Visio activée » avec leur motif ; le journal aussi. Textes : avis du PO sur les deux formules, partie 6.
 
 ## Fichiers concernés
 - Nouveaux, sous `apps/web/src/app/(app)/(produit)/admin/` : `professionnels/[id]/page.tsx`, `journal/page.tsx`
@@ -56,10 +56,11 @@ Aucune.
 
 ## Décisions
 - 2026-12-28, chef de projet : CA10 (formules) attend la validation du porteur ; pas codé.
+- 2026-12-28, porteur (décision 60) : formules validées, CA10 à coder.
 
 ## Réalisation (2026-12-28)
 
-**Fait** : CA1 à CA8. **Reste** : CA9 (captures à valider par le porteur, suite e2e complète à la CI) et CA10 (en attente).
+**Fait** : CA1 à CA8, puis CA10 et les quatre textes du PO (« Seconde passe », plus bas). **Reste** : CA9 (captures à valider par le porteur, suite e2e complète à la CI).
 
 - **A3** (`admin/professionnels/[id]/page.tsx`, `src/admin/professional-record-view.ts`) : situation, e-mails non partis, historique, coordonnées, compteurs. Une seule lecture par demande, partagée avec le titre de l'onglet.
 - **A4** (`admin/journal/page.tsx`, `src/admin/journal-view.ts`) : 50 actions par page.
@@ -71,9 +72,7 @@ Aucune.
 - **Ligne annulée** : elle garde sa place ; l'effet et le motif de l'annulation suivent, non barrés (CA4).
 - **Échéance inchangée** (suspension, réactivation) : une seule date dans l'historique, rien dans le journal.
 - **Journal** : l'état avant et après s'ajoute à l'échéance quand il change (US-A10).
-- **Visio activée** : libellé seul, sans motif ni formule, pour ne pas cacher une action ; le reste vient avec CA10.
 - **Compte effacé** : la durée d'une prolongation est effacée avec elle ; le journal dit « Prolongation ».
-- **E-mail au résultat inconnu** : même phrase qu'un échec, alors qu'il est peut-être parti.
 - **Compte ancien sans numéro** : la ligne « Numéro WhatsApp » n'apparaît pas.
 
 **Comment tester** : `docs/tests.md`, 7.100. Captures : commande en tête de `captures-059l.spec.ts`.
@@ -84,9 +83,19 @@ Aucune.
 - État avant et après dans le journal pour un paiement, une prolongation ou une annulation qui le change.
 
 **Points d'attention pour la revue**
-- Langue arabe écrite « العربية », texte déjà employé sur le site : à confirmer par le PO.
-- Un numéro déclaré mais pas encore prouvé ne se distingue pas : aucun texte n'est fixé.
 - **Non vérifié sur appareil.**
+
+### Seconde passe (2026-12-28) : textes du PO et CA10
+- **Quatre textes du PO** : faits, mot pour mot. L'envoi non confirmé a son propre encadré, d'avertissement ; l'encadré d'erreur ne garde que les échecs.
+- **Formule de la situation** : calculée par `getPlanSummary` (`packages/domain`), d'après `isVideoIncluded` et `nextVideoChange`, jamais `plan`. `shownPlan` (`packages/db`), prévu pour la liste (059-k, CA13), s'en sert aussi. Phrase : `planText` (`src/admin/action-labels.ts`), à réemployer pour les aperçus du 059-m.
+- **Historique et journal** : « Paiement · 1 mois · sans visio » ; « Visio activée », « Sans visio → Avec visio » et le motif ; annulation : « Avec visio → Sans visio ».
+- **Journal** : colonne de l'action élargie, pour que le nouveau libellé tienne sur une ligne.
+
+**Choix à confirmer en recette PO**
+- Sans paiement valable, la formule ne s'affiche que pendant l'essai : rien en grâce, suspendu (à la main compris, même pendant les 30 jours), ni avant l'ouverture. Rien non plus pour un compte en suppression, comme l'échéance.
+- Suspendu pour impayé après un paiement : la dernière formule payée reste affichée.
+- L'historique d'une activation montre aussi « Sans visio → Avec visio » (avis du PO, partie 6) ; la planche A3-o ne le dessine pas.
+- Compte effacé : l'annulation d'une activation dit « Ligne annulée » sans la formule, car la ligne est effacée avec le compte.
 
 ## Revue + QA (28/12/2026)
 
