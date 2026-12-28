@@ -83,6 +83,20 @@ export const WHATSAPP_CODE_RATE_LIMITS = {
 } as const satisfies Record<string, RateLimitRule>;
 
 /**
+ * Règles du second facteur de l'administration (ticket 059-g). Chaque essai compte, juste ou faux, code de
+ * l'application ou code de secours, mise en place comprise. Les limites valent pour toutes les sessions du compte ;
+ * déblocage : `docs/deploiement.md`, « Débloquer l'accès à l'administration ». Un essai refusé par une limite du quart
+ * d'heure ne compte pas dans la journée.
+ * - par compte : 5 par quart d'heure et 50 par jour (une journée de travail redemande un code tous les quarts d'heure) ;
+ * - par adresse IP : 10 par quart d'heure.
+ */
+export const ADMIN_CODE_RATE_LIMITS = {
+  perAccount: { name: "admin-code-account", limit: 5, windowMs: 15 * MINUTE_MS },
+  perAccountDay: { name: "admin-code-account-day", limit: 50, windowMs: DAY_MS },
+  perIp: { name: "admin-code-ip", limit: 10, windowMs: 15 * MINUTE_MS },
+} as const satisfies Record<string, RateLimitRule>;
+
+/**
  * Plafond général des codes WhatsApp par 24 h (fenêtre fixe), tous numéros et tous écrans confondus : valeur par
  * défaut du réglage `WA_AUTH_DAILY_CAP`. Meta limite un compte neuf à 250 destinataires par 24 h, **partagés avec
  * les rappels** : 50 codes laissent la place aux rappels et bornent le pire cas à ≈ 12 DH par jour. À remonter
