@@ -1,6 +1,6 @@
 # Maquettes
 
-## Page « Conditions de l'abonnement » — à valider
+## Page « Conditions de l'abonnement » — validée (décision 61)
 
 *Préparé par le designer le 2026-12-28 (décisions 58 à 60, ticket 059-p). Statut : **à valider par le porteur**. Textes fixés par le product-owner (`docs/revues/2026-12-28-conditions-abonnement-po.md`). Aucun prix.*
 
@@ -522,3 +522,4 @@ Tu peux tout valider d'un coup, ou me dire en vrac ce qui te plaît et ce qui te
 - 2026-12-28 — deux formules à valider (designer) : `p3-sans-visio` (nouveau), `a1-a4-administration` et `p12-votre-abonnement` complétées, fiche `c1-reservations-fermees` précisée (décision 59), avec trois questions au porteur.
 - 2026-12-28 — page « Conditions de l'abonnement » à valider (designer) : `conditions-abonnement` (ticket 059-p), avec quatre questions au porteur.
 - 2026-12-15 — P5 version 2 (designer) : agenda en trois affichages Jour, Semaine, Mois (décision 40), sur téléphone et ordinateur, fr et ar ; semaine en liste sur téléphone ; états vides par affichage ; nouvelles clés de texte dans `p5-agenda.md`.
+- 2026-12-28 — page « Conditions de l'abonnement » **validée par le porteur (décision 61)** ; une phrase du PO ajoutée ensuite sur le complément pour la visio.

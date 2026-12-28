@@ -1,6 +1,6 @@
 # Maquette — Page « Conditions de l'abonnement » (ticket 059-p)
 
-*Version 1 du 2026-12-28, rédigée par le designer. Statut : **à valider par le porteur**. Textes : fixés par le product-owner (`docs/revues/2026-12-28-conditions-abonnement-po.md`), repris mot pour mot ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
+*Version 1 du 2026-12-28, rédigée par le designer. Statut : **validée par le porteur le 2026-12-28 (décision 61)**. Textes : fixés par le product-owner (`docs/revues/2026-12-28-conditions-abonnement-po.md`), repris mot pour mot ; l'arabe est à faire relire par une personne de langue maternelle arabe.*
 *Planche : `conditions-abonnement.html`. Sources : décisions 58 à 60 ; ticket 059-p ; `docs/besoins.md` partie 10 ; `docs/sources.md` S-083 et S-084 ; `identite-du-produit.md` ; `confidentialite.md` et la page en ligne (modèle) ; `p12-votre-abonnement.md`.*
 
 ---
@@ -95,3 +95,6 @@ Tous les textes de la page et des liens sont fixés. À préciser par le product
 
 ## Historique
 - 2026-12-28 — création (designer).
+
+## Ajout du PO après la validation (2026-12-28)
+Le complément pour la visio n'est pas un « paiement suivant ». Phrase ajoutée juste après `terms`, montrée au porteur : « Régler le complément pour la visio ne change pas les conditions de votre période en cours. » Reportée sur la planche.
