@@ -296,6 +296,119 @@ test(
   },
 );
 
+/** `count` mois après `isoDay`, le même jour du mois ou le dernier (besoin 10.3, règle 3). */
+function monthsAfter(isoDay: string, count: number): string {
+  const [year, month, day] = isoDay.split("-").map(Number) as [number, number, number];
+  const lastDay = new Date(Date.UTC(year, month - 1 + count + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + count, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+/** Phrases de la formule, de la grâce après un paiement et des consignes parties, absentes de `TEXT`. */
+const PLAN_TEXT = {
+  fr: {
+    activeUntil: (d: string) => `Votre abonnement est valable jusqu'au ${d}.`,
+    video: "Formule\u00A0: avec visio.",
+    basicThenVideo: (d: string) => `Formule\u00A0: sans visio jusqu'au ${d}, puis avec visio.`,
+    ended: (d: string) => `Votre abonnement a pris fin le ${d}.`,
+  },
+  ar: {
+    activeUntil: (d: string) => `اشتراككم صالح إلى غاية ${d}.`,
+    video: "الصيغة: مع الفيديو.",
+    basicThenVideo: (d: string) => `الصيغة: بدون فيديو إلى غاية ${d}، ثم مع الفيديو.`,
+    ended: (d: string) => `انتهى اشتراككم في ${d}.`,
+  },
+} as const;
+
+for (const { theme, locale, project } of [
+  { theme: "INK", locale: "fr", project: "chromium-phone" },
+  { theme: "CLAY", locale: "ar", project: "chromium-phone" },
+  { theme: "CLAY", locale: "fr", project: "chromium-desktop" },
+  { theme: "NIGHT_SAFFRON", locale: "ar", project: "webkit-desktop" },
+] as const satisfies readonly { theme: ProfessionalTheme; locale: Locale; project: string }[]) {
+  test(
+    `${DATA_THEME[theme]}, ${locale} : avec visio, sans visio puis avec, grâce après un abonnement, consignes parties en grâce et suspendu (CA1, CA3, CA10)`,
+    allOn(project),
+    async ({ page, baseURL }) => {
+      const text = TEXT[locale];
+      const plan = PLAN_TEXT[locale];
+      const { slug, email } = await signInReadyProfessional(page, { baseURL, locale, name: NAME, theme });
+      const pay = [text.payText, text.plans];
+      const sent = [...pay, text.sent(email), text.contact];
+      const clearPayments = () =>
+        runSql(
+          `DELETE FROM "SubscriptionEntry" WHERE "professionalId" = (SELECT "id" FROM "Professional" WHERE "slug" = '${slug}');`,
+        );
+      const look = async (
+        name: string,
+        status: "active" | "grace" | "suspended",
+        situation: string[],
+        howToPay: string[],
+      ) => {
+        await page.goto(PATH);
+        await expectPage(page, locale, status, situation, howToPay);
+        expect(await layoutProblems(page), name).toEqual([]);
+        expect(await misplacedPunctuation(page), name).toEqual([]);
+        expect(await blockingAxeViolations(page), name).toEqual([]);
+        // Captures sur demande, dossier hors du dépôt.
+        if (process.env.CAPTURES_DIR) {
+          await page.screenshot({
+            path: `${process.env.CAPTURES_DIR}/${name}-${DATA_THEME[theme]}-${locale}-${project}.png`,
+            fullPage: true,
+          });
+        }
+      };
+
+      // Essai fini il y a 10 jours ; un mois avec visio payé pendant l'essai.
+      const trialEnd = setAccountAge(slug, 40);
+      let paidUntil = monthsAfter(trialEnd, 1);
+      addPayment(slug, { plan: "WITH_VIDEO", months: 1, daysAgo: 30 });
+      const active = (due: string, line: string) => [
+        plan.activeUntil(written(due, locale)),
+        line,
+        text.activeNext,
+      ];
+      await look("50-actif-avec-visio", "active", active(paidUntil, plan.video), [
+        ...pay,
+        text.before(email),
+        text.contact,
+      ]);
+
+      // Un mois sans visio en cours, puis un an avec visio déjà payé.
+      clearPayments();
+      addPayment(slug, { plan: "WITHOUT_VIDEO", months: 1, daysAgo: 30 });
+      addPayment(slug, { plan: "WITH_VIDEO", months: 12, daysAgo: 1 });
+      await look(
+        "51-actif-sans-visio-puis-avec",
+        "active",
+        active(monthsAfter(trialEnd, 13), plan.basicThenVideo(written(paidUntil, locale))),
+        [...pay, text.before(email), text.contact],
+      );
+
+      // Grâce après un mois payé, avec puis sans visio, consignes parties pour cette échéance.
+      paidUntil = monthsAfter(setAccountAge(slug, 65), 1);
+      markInstructionsSent(slug, paidUntil);
+      for (const [name, chosen, line] of [
+        ["52-grace-apres-avec-visio", "WITH_VIDEO", plan.video],
+        ["53-grace-apres-sans-visio", "WITHOUT_VIDEO", text.planBasic],
+      ] as const) {
+        clearPayments();
+        addPayment(slug, { plan: chosen, months: 1, daysAgo: 40 });
+        await look(
+          name,
+          "grace",
+          [plan.ended(written(paidUntil, locale)), line, text.graceNext(written(paidUntil, locale, 7))],
+          sent,
+        );
+      }
+
+      // Suspendu après l'essai, consignes parties.
+      clearPayments();
+      markInstructionsSent(slug, setAccountAge(slug, 45));
+      await look("54-suspendu-consignes-parties", "suspended", [text.stopped, text.kept, text.reopen], sent);
+    },
+  );
+}
+
 /** Ce que le serveur ne doit jamais envoyer (CA2) : réglages fictifs du serveur, montants, motif, champs internes. */
 const FORBIDDEN =
   /Consignes fictives|تعليمات وهمية|MAD|dirham|درهم|SUBSCRIPTION_|PRICE|amountCentimes|priceCentimes|SubscriptionEntry|submissionKey|adminNote/i;
