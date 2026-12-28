@@ -54,6 +54,7 @@ describe("readSubscriptionSettings", () => {
     expect(readSubscriptionSettings(complete, Date.UTC(2027, 1, 3))).toEqual({
       isOpen: false,
       problems: [],
+      startsOn: openingDay,
       pricesCentimes: completePrices,
     });
     expect(readSubscriptionSettings(complete, Date.UTC(2027, 1, 5)).isOpen).toBe(true);
@@ -63,6 +64,7 @@ describe("readSubscriptionSettings", () => {
     expect(readSubscriptionSettings({}, openingDay)).toEqual({
       isOpen: false,
       problems: SUBSCRIPTION_SETTING_NAMES.map((setting) => ({ setting, problem: "MISSING" })),
+      startsOn: null,
       pricesCentimes: { WITHOUT_VIDEO: { 1: null, 12: null }, WITH_VIDEO: { 1: null, 12: null } },
     });
   });
@@ -115,6 +117,12 @@ describe("readSubscriptionSettings", () => {
     }
   });
 
+  it("date réglée mais un autre réglage manque : la date est rendue, l'abonnement reste fermé", () => {
+    expect(
+      readSubscriptionSettings({ ...complete, SUBSCRIPTION_INSTRUCTIONS_AR: "" }, openingDay),
+    ).toMatchObject({ isOpen: false, startsOn: openingDay });
+  });
+
   it("29 février d'une année bissextile : une vraie date", () => {
     const leapDay = Date.UTC(2028, 1, 29);
     expect(
@@ -140,6 +148,7 @@ describe("readSubscriptionSettings", () => {
         { setting: "SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES", problem: "UNREADABLE" },
         { setting: "SUBSCRIPTION_INSTRUCTIONS_AR", problem: "MISSING" },
       ],
+      startsOn: null,
       pricesCentimes: { WITHOUT_VIDEO: { 1: 123, 12: null }, WITH_VIDEO: { 1: 789, 12: 1011 } },
     });
     expect(JSON.stringify(settings)).not.toContain("VALEUR-");

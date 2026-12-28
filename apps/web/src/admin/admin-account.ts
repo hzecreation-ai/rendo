@@ -39,7 +39,11 @@ export interface AdminAccountDependencies {
  */
 export async function findAdminAccount(deps: AdminAccountDependencies): Promise<AdminAccount | null> {
   if (deps.settings.adminEmail === null) return null;
-  const current = await deps.auth.api.getSession({ headers: deps.requestHeaders });
+  // Lecture seule : prolonger la session est le rôle du relais (`proxy.ts`), qui peut écrire le cookie.
+  const current = await deps.auth.api.getSession({
+    headers: deps.requestHeaders,
+    query: { disableRefresh: true },
+  });
   if (!current) return null;
   const { id: sessionId, userId } = current.session;
   const facts = await findAdminSession(deps.db, { sessionId, userId });

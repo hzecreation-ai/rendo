@@ -2,6 +2,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import createNextIntlPlugin from "next-intl/plugin";
+import { HIDDEN_ADMIN_REWRITES } from "./src/admin/admin-address";
 import { loadRootEnv } from "./src/load-root-env";
 import { buildSecurityHeaders } from "./src/security-headers";
 import { assertProductionConfig } from "./src/server/production-config";
@@ -40,6 +41,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  // Administration cachée (ticket 059-k, CA6) : voir `src/admin/admin-address.ts`.
+  async rewrites() {
+    return { beforeFiles: HIDDEN_ADMIN_REWRITES, afterFiles: [], fallback: [] };
   },
 };
 

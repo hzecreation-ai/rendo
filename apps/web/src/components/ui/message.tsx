@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { AlertIcon, InfoIcon, OfflineIcon, SuccessIcon } from "./icons";
 
-export type MessageVariant = "info" | "success" | "error" | "offline";
+export type MessageVariant = "info" | "success" | "warning" | "error" | "offline";
 
 const VARIANTS: Record<
   MessageVariant,
@@ -20,6 +20,13 @@ const VARIANTS: Record<
     iconClasses: "text-success",
     role: "status",
     Icon: SuccessIcon,
+  },
+  // À lire avant de continuer (maquette de l'administration, ticket 059-k) : couleurs de « en attente ».
+  warning: {
+    boxClasses: "border-pending bg-pending-bg",
+    iconClasses: "text-pending",
+    role: undefined,
+    Icon: AlertIcon,
   },
   // Échec d'une action : annoncé tout de suite par le lecteur d'écran.
   error: {
