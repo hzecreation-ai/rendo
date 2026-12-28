@@ -78,3 +78,54 @@ Aucune.
 
 ### Vu en passant, hors de ce ticket
 - P3 à 320 px, police à 200 % : dans les cartes de propositions, une heure se coupe au milieu (« 18 h – 2 / 1 h »), et un mot dépasse avec une police large. Déjà le cas avant, avec ou sans visio.
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant ni important ; trois remarques mineures. Aucune plage n'est effacée ni changée sans un geste du professionnel. Restent CA9 (suite e2e complète en CI, captures à valider) et la demande du PO sur CA3 : un texte sous chaque plage refusée et un lien depuis l'encadré. Ce complément sera à revérifier.
+
+### Tests
+| Commande | Résultat |
+|---|---|
+| `pnpm check`, avec les tests de la QA | vert, 4 199 tests |
+| e2e `creneaux-sans-visio`, avec LiveKit local | 38 réussis, dont 9 ajoutés |
+| e2e `retour-apres-enregistrement`, `votre-abonnement`, `captures-059r` | 94 réussis |
+| e2e `vos-creneaux`, `votre-lien`, `reservations-fermees` | 266 réussis, 13 sautés |
+| e2e `reglages*` | 179 réussis, 9 sautés |
+| e2e `agenda-jour`, Chromium téléphone et WebKit ordinateur | 60 réussis, 2 sautés |
+| e2e `parcours-reservation`, `logo-espace-pro`, `ponctuation-arabe` | 46 réussis, 10 sautés, 8 échecs sans lien |
+
+**Les 8 échecs** sont ceux déjà décrits au 059-o : `ponctuation-arabe`, « Confidentialité » en arabe, 320 px à 200 %, sur cette machine seulement. Ce ticket ne touche pas cette page, et la CI de `develop` est verte.
+
+### Critères d'acceptation
+- CA1, CA2 : ✅ y compris double envoi et page plus ancienne : une plage fermée n'est ni doublée, ni remise après son retrait.
+- CA3 : ✅ refus au serveur, répété à chaque envoi, avec et sans JavaScript ; saisie gardée. Abonnement illisible à l'envoi : rien d'enregistré, le nouvel envoi passe.
+- CA4, CA5 bis : ✅ bords vérifiés à la minute, heure du Maroc. La formule est lue par `isVideoIncluded` et `nextVideoChange`, jamais par `plan`.
+- CA5 : ✅ un seul bandeau ; pas de `noInPerson` avec la carte « sans créneaux » ; « Votre lien » suit la même règle.
+- CA6 : ✅ aussi quand la visio revient pendant que la page est ouverte : seule la plage passée sur place change.
+- CA7 : ✅ réglages absents ou incomplets : mêmes écrans, par lecture du code et par `vos-creneaux`, non modifié. Pas de comparaison d'images avec `develop`. Mise en route inchangée.
+- CA8 : ✅.
+- CA9 : ⚠️ axe vert dans les trois thèmes ; CI et captures en attente.
+- **Compte suspendu** : ✅ vu à l'écran, en français et en arabe. Bandeau de suspension seul ; ni « fin de la visio » ni « aucune plage sur place ». « Vos plages en visio sont fermées » n'apparaît que si la dernière formule est sans visio : pas après un essai impayé, ni avec visio, ni le dernier jour de visio. Captures `60-` et `61-`, avec `CAPTURES_DIR`.
+- Textes : ✅ les 12 clés comparées à l'avis du PO par un script, en français et en arabe, aux espaces insécables près.
+- Clavier : ✅ focus après « Passer sur place », « Tout sur place » (première plage changée) et « Retirer » (« Ajouter une plage » du jour).
+- `creneaux/actions.ts` : ✅ conflit bien résolu, `revalidatePath` avant la redirection, seulement après un enregistrement.
+
+### Défauts mineurs, non bloquants
+1. **Sans JavaScript**, page ouverte avant le changement de formule, proposition cochée puis envoyée : ses plages sont enregistrées **sur place**, avec le message de réussite, sans dire que la formule a changé (mesuré). Avec JavaScript, l'envoi est refusé avec l'erreur claire. Cas très rare.
+2. Décocher puis recocher une proposition dont les plages sont fermées les remplace par des plages sur place (mesuré). C'est conforme aux règles et visible avant « Enregistrer », mais les plages gardées sont perdues. Au PO de dire si cela convient.
+3. `weekly-schedule.ts`, commentaire d'`applyPreset` : une ligne dépasse largement 110 colonnes.
+
+### Contre-épreuves
+Dix-sept mutations, toutes rouges, toutes annulées.
+
+| Où | Mutations |
+|---|---|
+| Refus | jamais appliqué ; heure de fin ignorée ; mode enregistré ignoré ; abonnement illisible pris pour une visio ouverte |
+| Dates et formule | formule lue dans `plan` ; huit derniers jours au lieu de sept ; fin de la visio dite à un compte suspendu |
+| Bandeaux | `noInPerson` malgré une suspension ; `noInPerson` avant la grâce ; `videoEnds` sans plage en visio |
+| Plages | chevauchement signalé sur la plage fermée |
+| Navigateur, site reconstruit | plage fermée envoyée sur place ; proposition sans JavaScript en visio ; focus perdu après « Tout sur place », puis après « Passer sur place » ; bandeau avec la carte « sans créneaux » ; aide des Réglages inchangée |
+
+### Non vérifié
+- Appareil réel, lecteur d'écran, suite e2e complète ; arabe non relu par une personne de langue maternelle.
+- `agenda-semaine` et `agenda-mois` non rejoués ; le bandeau y est vérifié par `creneaux-sans-visio`.

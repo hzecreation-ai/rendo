@@ -2698,6 +2698,12 @@ Commandes : `pnpm --filter @rdv/domain test slots subscription`, `pnpm --filter 
 | 059R-12 | essai, formule avec visio, abonnement pas ouvert, réglages incomplets | P3 et Réglages comme avant | idem, `slots-services.int.test.ts` |
 | 059R-13 | abonnement illisible à l'enregistrement ; plages d'un autre compte | rien d'enregistré ; aucun droit tiré de l'autre compte | `slots-services.int.test.ts` |
 | 059R-14 | trois thèmes, fr et ar, heures longues, 320 px, 200 %, police large, axe | rien de coupé ni superposé ; heure jamais coupée au milieu | `creneaux-sans-visio.spec.ts` |
+| 059R-15 | page ouverte sans visio, la visio revient avant l'envoi | seule la plage passée sur place change | `creneaux-sans-visio.spec.ts` (QA) |
+| 059R-16 | sans JavaScript, formule changée page ouverte, deux envois, puis retour de la visio | refus à chaque envoi, saisie gardée, puis enregistrée | idem |
+| 059R-17 | double envoi ; page plus ancienne envoyée après un retrait | plage fermée ni doublée ni remise | idem |
+| 059R-18 | abonnement illisible à l'envoi, à l'écran | échec dit, saisie gardée, nouvel envoi accepté | idem |
+| 059R-19 | compte suspendu : après l'essai, fin de la visio connue, avec visio, sans visio | bandeau de suspension seul ; « fermées » seulement sans visio | idem |
+| 059R-20 | clavier : ordre dans une plage fermée, « Retirer », « Tout sur place » | focus sur l'élément utile suivant | idem |
 
 Non couvert : page restée ouverte au passage de minuit (l'affichage change au prochain chargement ; l'enregistrement, lui, relit la formule) ; lecteur d'écran et appareil réel. Connu et antérieur : cartes de propositions de P3 à 320 px et 200 %, en police large.
 
