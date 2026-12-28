@@ -1,4 +1,4 @@
-import { buildAgendaHref } from "@rdv/domain";
+import { buildAgendaHref, isBookingPageClosed } from "@rdv/domain";
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
@@ -33,7 +33,12 @@ export async function generateMetadata(): Promise<Metadata> {
 const TITLE_CLASSES = "font-heading text-title leading-tight font-semibold @min-[48em]/frame:text-title-lg";
 
 type FirstAgenda =
-  | { payload: AgendaPayload; viewsVisible: boolean; banner: SubscriptionBannerView | null }
+  | {
+      payload: AgendaPayload;
+      viewsVisible: boolean;
+      banner: SubscriptionBannerView | null;
+      isLinkInvited: boolean;
+    }
   | { payload: null; retryHref: string };
 
 /** Premier affichage : les données de la période, ou `null` si elles n'ont pas pu être lues (état 4i). */
@@ -43,10 +48,11 @@ async function readFirstAgenda(params: AgendaSearchParams): Promise<FirstAgenda>
   const now = new Date();
   const request = await readAgendaRequest(params, professional, now);
   try {
+    const scope = agendaScopeOf(professional);
     const [subscription, payload] = await Promise.all([
       readShownSubscription(professional.id, now),
       loadAgenda({
-        scope: agendaScopeOf(professional),
+        scope,
         timeZone: professional.timeZone,
         locale: await requestLocale(),
         view: request.view,
@@ -58,8 +64,13 @@ async function readFirstAgenda(params: AgendaSearchParams): Promise<FirstAgenda>
         isRemindersVisible: areRemindersVisible(),
       }),
     ]);
+    // Agenda vide : pas d'invitation à envoyer un lien par lequel aucun client ne peut réserver (ticket 059-j, PO).
+    const isLinkInvited =
+      subscription.kind !== "SHOWN" ||
+      !isBookingPageClosed(subscription.status, await scope.listWeeklyAvailabilities());
     return {
       payload,
+      isLinkInvited,
       viewsVisible: request.viewsVisible,
       // Lecture impossible : l'agenda s'affiche sans bandeau (ticket 059-j, CA8).
       banner: subscription.kind === "SHOWN" ? getSubscriptionBanner(subscription.status, now) : null,
@@ -130,6 +141,7 @@ export default async function ProAgendaPage({ searchParams }: { searchParams: Pr
         viewsVisible={first.viewsVisible}
         linkPath={PRO_LINK_PATH}
         slotsPath={PRO_SLOTS_PATH}
+        isLinkInvited={first.isLinkInvited}
         subscriptionBanner={
           first.banner ? <SubscriptionBanner banner={first.banner} locale={locale} /> : null
         }

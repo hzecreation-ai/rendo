@@ -87,8 +87,8 @@ function AccountValue({ name, profession }: { name: string; profession: string }
  * en deux groupes, puis « Se déconnecter » à part. Pas de bouton plein : l'action de l'écran est d'ouvrir une
  * ligne (règle 3).
  * - « Votre activité » : Votre compte (P11, ticket 034), Vos créneaux (P3 sous les Réglages), Votre lien (P4, avec
- *   la barre de retour), Thème (P10, ticket 032-z ; valeur : nom du thème actuel), Votre abonnement (P12, ticket 059-j ; valeur : l'état ; absente
- *   tant que l'abonnement n'est pas ouvert et le compte non suspendu).
+ *   la barre de retour), Thème (P10, ticket 032-z ; valeur : nom du thème actuel), Votre abonnement
+ *   (P12, ticket 059-j ; valeur : l'état ; absente tant que l'abonnement n'est pas ouvert et le compte non suspendu).
  * - « Préférences » : la langue, changée d'un appui (CA4) ; puis Notifications (024 ; absente si le serveur n'a
  *   pas de clés de notification), Connexion par WhatsApp (040-c), Confidentialité (037).
  * - « Se déconnecter » : sans confirmation, retour à P1 (CA5 ; décision du PO du 2026-12-18).

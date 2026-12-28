@@ -1,5 +1,5 @@
 import { forProfessional, getDb } from "@rdv/db";
-import { isBookingPageClosed } from "@rdv/domain";
+import { type AppointmentMode, isBookingOpen, isBookingPageClosed } from "@rdv/domain";
 import type { AppLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { ProgressLink } from "../../../../../navigation/progress-link";
@@ -18,7 +18,7 @@ import {
 } from "../../../../../pro-settings/settings-flow";
 import { siteOrigin } from "../../../../../seo/site";
 import { requireReadyPro } from "../../../../../server/pro-guard";
-import { readShownSubscription } from "../../../../../server/pro-subscription";
+import { type ShownSubscription, readShownSubscription } from "../../../../../server/pro-subscription";
 import { ProMenuFrame } from "../menu-frame";
 import { LinkShare } from "./link-share";
 
@@ -39,15 +39,30 @@ const SETTINGS_BACK_CLASSES =
 const TEXT_LINK_CLASSES =
   "inline-flex min-h-12 items-center gap-1.5 px-1 font-semibold text-primary-text underline underline-offset-[3px]";
 
+type LinkNotice = "bookingsClosed" | "noSlots";
+
 /**
- * Ce que l'écran lit dans la base : le lien du professionnel, s'il a au moins une plage horaire et la langue de son
+ * Un seul avertissement sur l'écran, le premier qui s'applique (ticket 059-j, CA5 ; PO, 2026-12-28) : réservations
+ * arrêtées, puis aucune plage, puis plages en visio seulement alors que la visio est fermée. Sans plage, le
+ * professionnel sait quoi faire : les indiquer.
+ */
+function getLinkNotice(
+  subscription: ShownSubscription,
+  slots: readonly { mode: AppointmentMode }[],
+): LinkNotice | null {
+  const status = subscription.kind === "SHOWN" ? subscription.status : null;
+  if (status && !isBookingOpen(status.state)) return "bookingsClosed";
+  if (slots.length === 0) return "noSlots";
+  return status && isBookingPageClosed(status, slots) ? "bookingsClosed" : null;
+}
+
+/**
+ * Ce que l'écran lit dans la base : le lien du professionnel, l'avertissement à montrer et la langue de son
  * compte (`Professional.locale`), celle du message prérempli (ticket 045).
  */
 async function readLinkScreen(): Promise<{
   slug: string;
-  hasSlots: boolean;
-  /** Aucun client ne peut réserver par ce lien : la règle de la page qu'il ouvre (ticket 059-j, CA5). */
-  isBookingClosed: boolean;
+  notice: LinkNotice | null;
   accountLocale: AppLocale;
 } | null> {
   try {
@@ -58,8 +73,7 @@ async function readLinkScreen(): Promise<{
     ]);
     return {
       slug: professional.slug,
-      hasSlots: slots.length > 0,
-      isBookingClosed: subscription.kind === "SHOWN" && isBookingPageClosed(subscription.status, slots),
+      notice: getLinkNotice(subscription, slots),
       accountLocale: professional.locale,
     };
   } catch (error) {
@@ -112,7 +126,7 @@ export default async function ProLinkPage({
         </a>
       ) : null}
       <h1 className={TITLE_CLASSES}>{t("title")}</h1>
-      {screen?.isBookingClosed ? (
+      {screen?.notice === "bookingsClosed" ? (
         // Le partage reste possible : le lien ne change pas et remarchera (maquette P12, partie 7).
         <div className="my-2">
           <Message variant="warning" Icon={PauseIcon}>
@@ -142,7 +156,7 @@ export default async function ProLinkPage({
       shareMessageLocale={screen.accountLocale}
       top={top}
       notice={
-        screen.hasSlots ? null : (
+        screen.notice !== "noSlots" ? null : (
           <Message variant="info">
             <p>{t("noSlots")}</p>
             <ProgressLink href={PRO_SLOTS_PATH} className={`${TEXT_LINK_CLASSES} -ms-1`}>
