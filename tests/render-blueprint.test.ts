@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { SUBSCRIPTION_SETTING_NAMES } from "../packages/domain/src/subscription/subscription-settings";
 
 // Garde-fous sur la description de la recette Render (ticket 005). Le dépôt est public : aucune valeur
 // secrète ne doit y entrer. Lecture du texte, sans analyseur YAML (aucune bibliothèque de plus).
@@ -83,5 +84,14 @@ describe("render.yaml (recette)", () => {
   it("prend l'adresse de la base chez Render, jamais en clair", () => {
     expect(blueprint).toMatch(/- key: DATABASE_URL\n\s+fromDatabase:/);
     expect(blueprint).not.toMatch(/postgres(ql)?:\/\//);
+  });
+
+  // Ticket 059-c : saisis par le porteur chez l'hébergeur ; `sync: false` ne change rien au service en ligne.
+  it("déclare les réglages de l'abonnement et de l'administration sans valeur", () => {
+    for (const name of [...SUBSCRIPTION_SETTING_NAMES, "ADMIN_EMAIL", "ADMIN_SETUP_ALLOWED"]) {
+      const index = lines.findIndex((line) => line.trim() === `- key: ${name}`);
+      expect(index, name).toBeGreaterThan(-1);
+      expect(lines[index + 1]?.trim(), name).toBe("sync: false");
+    }
   });
 });
