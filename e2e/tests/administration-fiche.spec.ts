@@ -502,10 +502,8 @@ test(
       [JOURNAL_PATH, `Litige ${mark}`],
     ] as const) {
       const shown = await read(path, valid, {});
-      expect(shown).toMatchObject({
-        status: 200,
-        type: expect.stringContaining("text/x-component") as string,
-      });
+      expect(shown.status, path).toBe(200);
+      expect(shown.type, path).toContain("text/x-component");
       expect(shown.body).toContain(text);
       expect((await read(path, expired, {})).body, path).toMatch(/NEXT_REDIRECT;\w+;\/\[1\]\/verification;/);
     }
