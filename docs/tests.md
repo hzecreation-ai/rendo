@@ -2401,6 +2401,67 @@ Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-e.
 
 Lecture des réglages par C1 et C2, site construit avec l'abonnement ouvert : partie 7.96.
 
+### 7.93 Lecture et écritures de l'administration (ticket 059-f) — besoins US-A1 à US-A8, US-A10 ; décision 59 ; ADR 010, parties 2 bis et 5
+Commande : `pnpm --filter @rdv/db test admin-scope` (base locale nécessaire).
+
+| Id | Cas | Attendu | Test (`admin-scope.int.test.ts`) |
+|---|---|---|---|
+| 059F-01 | liste, chaque état | ordre de US-A1 ; état identique à celui des réservations | « ordre de US-A1… » |
+| 059F-02 | payé « Sans visio » pendant l'essai | formule affichée « Avec visio », fermeture annoncée | même test |
+| 059F-03 | fiche | registre, motifs, échéance avant et après, e-mails non partis, sommes du mois et depuis le début | `findProfessional` |
+| 059F-04 | chaque action dans chaque état | effet attendu ou refus nommé ; un refus n'écrit rien | « écritures », « refus nommés » |
+| 059F-05 | même clé quatre fois à la fois, puis après d'autres actions | une ligne, une entrée au journal, même réponse | « double envoi… » |
+| 059F-06 | paiement et suspension simultanés | l'un part de l'état laissé par l'autre | « paiement et suspension simultanés » |
+| 059F-07 | annulation et paiement simultanés | jamais une autre ligne que la dernière | « annulation et paiement simultanés » |
+| 059F-08 | suppression du compte et paiement simultanés | noté avant la demande, ou refusé | « suppression du compte et paiement… » |
+| 059F-09 | motif ou note sans rien de visible | motif refusé ; note non gardée | « motif… », « note sans rien de visible » |
+| 059F-10 | journal | ordre, pages, motif de chaque action, compte effacé | `listActions` |
+| 059F-11 | clients et rendez-vous témoins | aucune valeur, aucune table de client dans les requêtes ; `refId` jamais lu | « aucune donnée de client » |
+| 059F-12 | accès ouvert, second facteur posé, code refusé, par les fonctions du 059-g | relus dans le journal, sans professionnel ni motif | « accès écrits par le 059-g » |
+
+**Règles pour les nouveaux tests** : une fonction ajoutée à `forAdmin` doit être appelée dans 059F-11, sinon le test échoue. Lire `shownPlan`, jamais `status.plan`, pour la formule affichée.
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-f.
+
+Non couvert : longueur des textes libres (059-m) ; durée de la liste (BUG-054).
+Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i).
+
+### 7.94 E-mails d'abonnement liés aux dates (ticket 059-h) — besoins US-P4, 10.8 ; ADR 010, parties 6 et 7
+Commandes : `pnpm --filter @rdv/jobs test send-subscription scheduled-pass` ; `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/db test subscription` (base locale nécessaire).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059H-01 | échéance le 4 février 2027 | 28 janvier, 3, 5 et 12 février, à 9 h | `subscription-notice.test.ts`, « de l'inscription à la suspension… » |
+| 059H-02 | neuf comptes suivis deux mois : payé, prolongé, suspendu, supprimé… | exactement les jours du besoin | `send-subscription-notices.int.test.ts`, « neuf comptes suivis… » |
+| 059H-03 | jour d'ouverture | « Abonnement ouvert » aux anciens comptes en essai, une fois | « jour de l'ouverture… » |
+| 059H-04 | avant 9 h, ou abonnement pas ouvert | rien, base non lue | « rien, et aucune lecture de la base… » |
+| 059H-05 | tâche arrêtée 10 jours | un seul e-mail, celui du jour | « tâche arrêtée 10 jours » |
+| 059H-06 | deux passages simultanés | un seul e-mail par compte | « deux passages en même temps » |
+| 059H-07 | paiement, suspension ou suppression pendant le passage | e-mail annulé | « … entre la liste et l'envoi » |
+| 059H-08 | service en panne une heure, puis toute la journée | un essai perdu ; troisième essai le lendemain | « pannes et limites » |
+| 059H-09 | quota épuisé, plafond atteint | reprise le lendemain, le plus pressé d'abord | « pannes et limites » |
+| 059H-10 | e-mails en panne, rappel WhatsApp dû | rappel envoyé, passage en erreur | « un vrai rappel dû part… », `scheduled-pass.test.ts` |
+| 059H-11 | production sans envoi réel, réglage illisible | échec visible, réglage nommé, rien de noté | « réglages et journal » |
+| 059H-12 | journal | ni nom, ni adresse entière, ni prix, ni consigne | « ni nom, ni adresse entière… » |
+
+**Règle pour les nouveaux tests** : écrire les jours attendus à la main d'après US-P4, jamais avec le calcul du code. Passer `environment` et `sender` : aucun test ne lit les réglages du poste ni n'envoie d'e-mail.
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-h.
+
+Non couvert : vrai envoi, débit et quota réels de Resend (059-z) ; plus de 50 comptes à la même échéance (mesuré dans la fiche, sans test permanent).
+
+### 7.95 Calculateurs gardés par fuseau (BUG-054) — ADR 006
+Commande : `pnpm --filter @rdv/domain test time-zone`.
+
+| Id | Cas | Attendu | Test (`time-zone.test.ts`) |
+|---|---|---|---|
+| B054-01 | plusieurs appels, un puis deux fuseaux | une création de `Intl.DateTimeFormat` par fuseau | « une seule création… » |
+| B054-02 | fuseau inconnu, deux fois | `RangeError` à chaque appel | « un fuseau inconnu… » |
+| B054-03 | plus de 50 fuseaux | le plus ancien sort ; juste s'il revient | « le nombre de fuseaux gardés est borné… » |
+| B054-04 | cinq changements d'heure, à la milliseconde | décalage d'avant, d'après, puis d'avant | « change d'heure exactement… » |
+
+Durée de la liste de l'administration : mesurée à la main (fiche BUG-054), pas de test de durée, qui serait instable.
+
 ### 7.96 Page du client quand les réservations sont fermées (ticket 059-i) — besoins US-C1 à US-C3 ; maquette `c1-reservations-fermees.md`
 Commande : `pnpm test:e2e reservations-fermees`. Cinquième serveur (partie 7.75) : l'abonnement y est ouvert depuis le 1er janvier 2026, avec des prix fictifs. Un professionnel créé par un test est en essai ; `helpers/subscription.ts` crée les autres cas.
 
@@ -2419,6 +2480,7 @@ Commande : `pnpm test:e2e reservations-fermees`. Cinquième serveur (partie 7.75
 Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-i.
 
 **Échecs groupés et sans rapport entre eux** (page d'erreur, « n'ont pas pu s'afficher ») : chercher « too many clients already » dans `docker logs rdv-pro-db-1`. La base locale accepte 100 connexions, partagées par les tests de tous les worktrees.
+Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i) ; double envoi pendant la vérification du créneau (BUG-053, test désactivé).
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

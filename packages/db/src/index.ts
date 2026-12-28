@@ -75,14 +75,39 @@ export {
   type SubscriptionFactsReader,
   type SubscriptionOpening,
 } from "./subscription-facts";
+// Ticket 059-f : administration, quatrième exception au cloisonnement (architecture, partie 9.3) : tous les
+// professionnels, sans filtre, mais jamais `Client`, `Appointment`, `Reminder` ni `AccessLink`. Droits : `requireAdmin`.
+export {
+  forAdmin,
+  type AdminActionContext,
+  type AdminActionEffect,
+  type AdminActionResult,
+  type AdminJournalAction,
+  type AdminJournalPage,
+  type AdminPhone,
+  type AdminProfessionalRecord,
+  type AdminProfessionalRow,
+  type AdminScope,
+  type AdminUnsentNotice,
+  type AdminUsageTotals,
+  type NewExtension,
+  type NewPayment,
+  type NewVideoActivation,
+} from "./admin-scope";
 // Ticket 059-d : e-mails d'abonnement réservés avant l'envoi, puis marqués (aucune lecture de `Client` ni
 // d'`Appointment`).
 export {
   INTERRUPTED_NOTICE_AFTER_MIN,
   MAX_SUBSCRIPTION_NOTICE_ATTEMPTS,
+  // Ticket 059-h : lectures de la tâche planifiée.
+  countSubscriptionNoticesSince,
+  findSubscriptionNoticeRecipientForJob,
+  listSubscriptionFactsForJob,
+  listSubscriptionNoticesForJob,
   markSubscriptionNotice,
   reserveSubscriptionNotice,
   type SubscriptionNoticeKey,
+  type SubscriptionNoticeRecipient,
   type SubscriptionNoticeRefusal,
   type SubscriptionNoticeReservation,
 } from "./subscription-notices";
@@ -119,6 +144,7 @@ export {
   type PublicProfessional,
 } from "./public-lookups";
 export {
+  AdminActionRefusedError,
   BookingClosedError,
   BookingKeyTakenError,
   PhoneTakenError,
@@ -127,6 +153,8 @@ export {
   UpcomingAppointmentsChangedError,
   VideoBookingClosedError,
   isSlotOverlapError,
+  type AdminActionField,
+  type AdminActionRefusal,
 } from "./errors";
 // Ticket 027-a : compte du client, troisième exception au cloisonnement (architecture, partie 9.3) : fiches
 // reliées par un numéro prouvé seulement, lues par une seule porte filtrée par le compte **et** son numéro prouvé.
