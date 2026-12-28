@@ -22,6 +22,8 @@ Un seul écran donne la situation d'un professionnel, en lecture seule. Le journ
 - [ ] CA8 : aucune donnée de client ni de rendez-vous ; aucun lien vers l'espace du professionnel.
 - [ ] CA9 : suite complète verte ; captures validées par le porteur.
 
+- [ ] CA10 (décision 59) : la fiche montre la formule du jour et le changement à venir avec sa date ; l'historique montre la formule de chaque paiement et les lignes « Visio activée » avec leur motif ; le journal aussi. Textes : avis du PO sur les deux formules, partie 6.
+
 ## Fichiers concernés
 - Nouveaux, sous `apps/web/src/app/(app)/(produit)/admin/` : `professionnels/[id]/page.tsx`, `journal/page.tsx`
 - `apps/web/src/admin/` : vues et textes

@@ -3,7 +3,7 @@
 - **Statut** : à faire
 - **Taille** : M
 - **Ticket parent** : 059
-- **Dépendances** : 059-a, 059-c, 059-d
+- **Dépendances** : 059-a, 059-c, 059-d, 059-q
 - **Besoins** : US-P4 ; besoin 10.8 (adresse changée, tâche en panne) ; ADR 010, partie 6
 - **Recette PO** : requise (jours d'envoi), sur les résultats des tests
 - **Branche** : `feature/059-h-emails-dates`
@@ -52,3 +52,4 @@ Aucune.
 
 ## Décisions
 - 2026-12-28, architecte : plafond de 50, soit la moitié des 100 e-mails quotidiens gratuits de Resend.
+- 2026-12-28, architecte (décision 59) : jours d'envoi inchangés ; la tâche transmet les quatre prix aux e-mails. Une ligne « visio activée » ne déclenche aucun e-mail et, comme elle ne change pas l'échéance, n'en répète aucun.

@@ -3,7 +3,7 @@
 - **Statut** : à faire
 - **Taille** : S
 - **Ticket parent** : 059
-- **Dépendances** : 059-a, 059-b, 059-c
+- **Dépendances** : 059-a, 059-b, 059-c, 059-q
 - **Besoins** : US-C1 (CA4), US-C2, US-P5 (CA2) ; ADR 010, partie 3
 - **Recette PO** : sans objet (textes au 059-i)
 - **Branche** : `feature/059-e-blocage-reservations`
@@ -19,6 +19,11 @@ Un professionnel suspendu, par la date ou à la main, ne peut plus recevoir de n
 - [ ] CA5 : `loadFreeSlots` ne rend aucun créneau si les réservations sont fermées. En attendant le 059-i, le client voit les textes existants (« aucun créneau libre », « créneau plus disponible »), jamais « pris ».
 - [ ] CA6 : compte suspendu, par la date **et** à la main : rappel envoyé, « Je confirme », « J'annule », annulation par le professionnel, lien personnel, visio, « Mes rendez-vous » et agenda inchangés.
 - [ ] CA7 : aucun réglage posé et aucune suspension : comportement identique à aujourd'hui ; `pnpm check` et `pnpm test:e2e` verts.
+
+**Formules (décision 59 ; ADR 010, partie 2 ter)**
+- [ ] CA8 : `bookAppointment` lève `VideoBookingClosedError` pour un rendez-vous en visio si `isVideoBookingOpen` est faux : même lecture et même verrou que CA1, juste après. Sur place : accepté.
+- [ ] CA9 : `loadFreeSlots` écarte les plages en visio dans ce cas. Page C2 déjà ouverte sur une visio : texte existant « créneau plus disponible », jamais la raison. `loadFreeSlots` dit aussi quand il n'existe **aucune plage ouverte** (sans visio et aucune sur place) : le 059-i montre alors la page fermée, et non « aucun créneau libre » (US-C3, CA2).
+- [ ] CA10 : visio déjà réservée, formule passée à « sans visio » : rappel, réponses, « Rejoindre », salle, agenda et double envoi de la réservation inchangés. Un test vérifie que le code de la visio et des rappels n'importe rien de l'abonnement.
 
 ## Fichiers concernés
 - `packages/db/src/professional-scope.ts` (`bookAppointment`), `errors.ts`, `index.ts`, `index.test.ts`, `booking.int.test.ts`

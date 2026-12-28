@@ -21,6 +21,12 @@ Le site et la tâche savent, par la même fonction, si l'abonnement est ouvert e
 - [x] CA7 : `docs/deploiement.md` dit : quoi saisir, sur quels services ; ne plus changer la date une fois passée ; ne jamais la poser dans le passé ; retirer `ADMIN_SETUP_ALLOWED` après usage. Saisie de consignes sur plusieurs lignes chez Render vérifiée dans sa documentation, avec la date.
 - [x] CA8 : aucun réglage posé : comportement du site et de la tâche inchangé ; `pnpm check` vert.
 
+**Complément « formules » (décision 59) et retour de QA, avant la fusion**
+- [ ] CA9 : quatre prix remplacent les deux de CA2, qui passe donc à **sept réglages** : `SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES`. Un seul absent ou illisible : abonnement fermé, réglage nommé. Les anciens noms disparaissent partout (code, `render*.yaml`, `.env.example`, `docs/deploiement.md`, tests).
+- [ ] CA10 : ouvert, la fonction rend les prix rangés par formule (`WITHOUT_VIDEO`, `WITH_VIDEO`) puis par durée (1 ou 12 mois). Pas encore ouvert, elle rend de même les prix lisibles, et `null` pour les autres : le 059-k les affiche avant l'ouverture. Aucun autre appelant ne s'en sert.
+- [ ] CA11 : `MAX_SUBSCRIPTION_AMOUNT_CENTIMES` = 10 000 000 (100 000 DH), exportée par `domain`. Un prix au-delà est illisible. Testé à la borne et juste après.
+- [ ] CA12 : `docs/deploiement.md` dit que les prix se saisissent en centimes et se contrôlent ensuite, en DH, dans l'administration.
+
 ## Fichiers concernés
 - Nouveau : `packages/domain/src/subscription/subscription-settings.ts` et son test (reçoit des chaînes, ne lit pas l'environnement) ; `packages/domain/src/index.ts`
 - Nouveaux : `apps/web/src/server/subscription-config.ts`, `apps/web/src/server/admin-config.ts`, `apps/jobs/src/subscription-config.ts`, avec leurs tests
@@ -51,6 +57,8 @@ Aucune.
 
 ## Décisions
 - 2026-12-28, architecte : une valeur illisible ferme l'abonnement au lieu d'arrêter le site. Une faute de frappe ne doit ni suspendre un professionnel ni couper le service.
+- 2026-12-28, architecte : les quatre prix entrent ici, pas dans une fiche à part. Fusionner d'abord deux prix obligerait à renommer aussitôt des réglages déclarés à cinq endroits. La QA ne repasse que sur la différence.
+- 2026-12-28, QA puis architecte : un prix saisi en dirhams au lieu de centimes reste lisible, aucune borne ne le détecte sûrement. Parade : affichage en DH (059-k) et contrôle (059-z).
 
 ## Réalisation (2026-12-28)
 **Fait**

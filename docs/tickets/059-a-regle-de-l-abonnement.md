@@ -52,3 +52,4 @@ Aucune.
 ## Décisions
 - 2026-12-28, architecte : après une suspension, le jour de référence est celui du jour où le paiement est noté (ADR 010, précision).
 - 2026-12-28, PO : confirmé (besoin 10.3, règle 4).
+- 2026-12-28, architecte (décision 59, deux formules) : **rien à changer ici**. La règle des formules et la borne d'un montant s'ajoutent au 059-q.

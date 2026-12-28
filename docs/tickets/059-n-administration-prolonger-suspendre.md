@@ -1,7 +1,7 @@
-# Ticket 059-n — Administration : prolonger, suspendre, réactiver
+# Ticket 059-n — Administration : prolonger, suspendre, réactiver, activer la visio
 
 - **Statut** : à faire
-- **Taille** : S
+- **Taille** : M (S avant la décision 59)
 - **Ticket parent** : 059
 - **Dépendances** : 059-m ; maquettes validées
 - **Besoins** : US-A6, US-A7, US-A8, US-P4 (« suspendu à la main »)
@@ -9,7 +9,7 @@
 - **Branche** : `feature/059-n-admin-prolonger-suspendre`
 
 ## Objectif
-Trois actions secondaires de la fiche, chacune avec une confirmation qui montre l'effet.
+Quatre actions secondaires de la fiche, chacune avec une confirmation qui montre l'effet.
 
 ## Critères d'acceptation
 - [ ] CA1 : prolonger : 1 à 365 jours, motif obligatoire, échéance avant et après et état montrés avant de confirmer, bouton « Prolonger jusqu'au {date} ». Aucun e-mail. Absent et refusé pendant une suspension à la main et avant l'ouverture.
@@ -21,8 +21,10 @@ Trois actions secondaires de la fiche, chacune avec une confirmation qui montre 
 - [ ] CA7 : la prolongation apparaît dans l'historique et peut être annulée comme une ligne (059-m).
 - [ ] CA8 : suite complète verte ; captures validées par le porteur.
 
+- [ ] CA9 (décision 59, US-A6 bis) : « Activer la visio » : proposé seulement si `canActivateVideo` (échéance pas dépassée, au moins un jour sans visio jusqu'à elle, pas de suspension à la main), et refusé ailleurs par le serveur. Motif obligatoire, aucun champ de montant. Son écran montre jusqu'à quelle date la visio s'ouvre et que l'échéance ne change pas. Aucun e-mail. Annulable comme une ligne (059-m). Textes `admin.video.*` : avis du PO sur les deux formules, partie 6.
+
 ## Fichiers concernés
-- `apps/web/src/app/(app)/(produit)/admin/professionnels/[id]/` : `prolonger/`, `suspendre/`, `reactiver/`, `actions.ts`
+- `apps/web/src/app/(app)/(produit)/admin/professionnels/[id]/` : `prolonger/`, `suspendre/`, `reactiver/`, `activer-la-visio/`, `actions.ts`
 - `apps/web/src/admin/` : parcours et textes
 - `e2e/tests/administration-suspension.spec.ts`, `captures-059n.spec.ts`
 
