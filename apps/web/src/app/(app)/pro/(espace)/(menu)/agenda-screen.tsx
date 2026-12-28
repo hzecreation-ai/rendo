@@ -15,7 +15,16 @@ import {
   shiftAgendaDay,
 } from "@rdv/domain";
 import { useLocale, useTranslations } from "next-intl";
-import { type MouseEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import type { AgendaPayload } from "../../../../../agenda/agenda-payload";
 import { useIsOnline } from "../../../../../components/browser-state";
 import { Button, buttonClassName } from "../../../../../components/ui/button";
@@ -57,6 +66,8 @@ export interface AgendaScreenProps {
   linkPath: string;
   /** Écran P3 « Vos créneaux ». */
   slotsPath: string;
+  /** Bandeau d'abonnement, rendu par le serveur (ticket 059-j) ; le même dans les trois affichages. */
+  subscriptionBanner?: ReactNode;
 }
 
 /** Clic ordinaire (pas d'ouverture dans un nouvel onglet) : la navigation peut être faite sans recharger. */
@@ -78,7 +89,13 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
  * adresse mise à jour, « retour » du navigateur suivi, mise à jour toutes les 30 s et au retour sur l'onglet,
  * nouveaux rendez-vous annoncés une fois, encadré pour ceux hors du jour affiché.
  */
-export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: AgendaScreenProps) {
+export function AgendaScreen({
+  initial,
+  viewsVisible,
+  linkPath,
+  slotsPath,
+  subscriptionBanner,
+}: AgendaScreenProps) {
   const t = useTranslations("proAgenda");
   const tCommon = useTranslations("common");
   const locale = useLocale() as Locale;
@@ -387,7 +404,7 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
 
   return (
     <div className="@container/agenda flex flex-col gap-4">
-      <div className={topGridClasses(viewsVisible)}>
+      <div className={TOP_GRID_CLASSES} style={topGridAreas(viewsVisible, Boolean(subscriptionBanner))}>
         <h1
           ref={titleRef}
           tabIndex={-1}
@@ -395,6 +412,7 @@ export function AgendaScreen({ initial, viewsVisible, linkPath, slotsPath }: Age
         >
           {t("title")}
         </h1>
+        {subscriptionBanner ? <div className="min-w-0 [grid-area:banner]">{subscriptionBanner}</div> : null}
         {isCardWithLink
           ? null
           : linkButton(
@@ -597,22 +615,40 @@ function EmptyCard({ title, text, children }: { title: string; text: string; chi
  * - ordinateur (48 em et plus) : titre et lien, puis sélecteur, « Aujourd'hui », flèches et période sur une ligne ;
  * - téléphone : titre et « Aujourd'hui », le lien, le sélecteur, puis la période entre les deux flèches ;
  * - très petit écran ou police agrandie (moins de 21 em) : « Aujourd'hui » seul, les flèches, puis la période dessous.
+ * Le bandeau d'abonnement (ticket 059-j) prend la ligne sous le titre ; sans lui, cette ligne n'existe pas.
  */
-function topGridClasses(viewsVisible: boolean): string {
-  const views = viewsVisible;
-  return [
-    "grid items-center gap-x-2 gap-y-3",
-    // Très petit écran : une colonne de flèches de chaque côté.
-    "grid-cols-[auto_minmax(0,1fr)_auto]",
-    views
-      ? "[grid-template-areas:'title_title_title'_'link_link_link'_'views_views_views'_'today_today_today'_'prev_._next'_'period_period_period']"
-      : "[grid-template-areas:'title_title_title'_'link_link_link'_'today_today_today'_'prev_._next'_'period_period_period']",
-    views
-      ? "@min-[21em]/frame:[grid-template-areas:'title_title_today'_'link_link_link'_'views_views_views'_'prev_period_next']"
-      : "@min-[21em]/frame:[grid-template-areas:'title_title_today'_'link_link_link'_'prev_period_next']",
-    "@min-[48em]/frame:grid-cols-[auto_auto_auto_auto_minmax(0,1fr)_auto]",
-    views
-      ? "@min-[48em]/frame:[grid-template-areas:'title_title_title_title_title_link'_'views_today_prev_next_period_period']"
-      : "@min-[48em]/frame:[grid-template-areas:'title_title_title_title_title_link'_'today_prev_next_period_period_period']",
-  ].join(" ");
+const TOP_GRID_CLASSES =
+  "grid items-center gap-x-2 gap-y-3 " +
+  // Très petit écran : une colonne de flèches de chaque côté.
+  "grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:var(--agenda-top-small)] " +
+  "@min-[21em]/frame:[grid-template-areas:var(--agenda-top-phone)] " +
+  "@min-[48em]/frame:grid-cols-[auto_auto_auto_auto_minmax(0,1fr)_auto] " +
+  "@min-[48em]/frame:[grid-template-areas:var(--agenda-top-wide)]";
+
+/** Places de la grille du haut, une chaîne par ligne, pour les trois largeurs. */
+function topGridAreas(viewsVisible: boolean, hasBanner: boolean): CSSProperties {
+  const areas = (...rows: (string | false)[]) =>
+    rows
+      .filter((row) => row !== false)
+      .map((row) => `"${row}"`)
+      .join(" ");
+  const views = viewsVisible && "views views views";
+  const banner = hasBanner && "banner banner banner";
+  return {
+    "--agenda-top-small": areas(
+      "title title title",
+      banner,
+      "link link link",
+      views,
+      "today today today",
+      "prev . next",
+      "period period period",
+    ),
+    "--agenda-top-phone": areas("title title today", banner, "link link link", views, "prev period next"),
+    "--agenda-top-wide": areas(
+      "title title title title title link",
+      hasBanner && "banner banner banner banner banner banner",
+      viewsVisible ? "views today prev next period period" : "today prev next period period period",
+    ),
+  } as CSSProperties;
 }

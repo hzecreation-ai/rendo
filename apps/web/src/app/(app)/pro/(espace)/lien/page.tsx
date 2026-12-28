@@ -1,4 +1,5 @@
 import { forProfessional, getDb } from "@rdv/db";
+import { isBookingPageClosed } from "@rdv/domain";
 import type { AppLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { ProgressLink } from "../../../../../navigation/progress-link";
@@ -6,7 +7,7 @@ import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PRO_LINK_PATH, PRO_SETTINGS_PATH, PRO_SLOTS_PATH } from "../../../../../auth/paths";
 import { Button } from "../../../../../components/ui/button";
-import { BackIcon } from "../../../../../components/ui/icons";
+import { BackIcon, PauseIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
 import { bookingLinkOf } from "../../../../../pro-link/booking-link";
 import {
@@ -17,6 +18,7 @@ import {
 } from "../../../../../pro-settings/settings-flow";
 import { siteOrigin } from "../../../../../seo/site";
 import { requireReadyPro } from "../../../../../server/pro-guard";
+import { readShownSubscription } from "../../../../../server/pro-subscription";
 import { ProMenuFrame } from "../menu-frame";
 import { LinkShare } from "./link-share";
 
@@ -44,12 +46,22 @@ const TEXT_LINK_CLASSES =
 async function readLinkScreen(): Promise<{
   slug: string;
   hasSlots: boolean;
+  /** Aucun client ne peut réserver par ce lien : la règle de la page qu'il ouvre (ticket 059-j, CA5). */
+  isBookingClosed: boolean;
   accountLocale: AppLocale;
 } | null> {
   try {
     const { professional } = await requireReadyPro();
-    const slots = await forProfessional(getDb(), professional.id).listWeeklyAvailabilities();
-    return { slug: professional.slug, hasSlots: slots.length > 0, accountLocale: professional.locale };
+    const [slots, subscription] = await Promise.all([
+      forProfessional(getDb(), professional.id).listWeeklyAvailabilities(),
+      readShownSubscription(professional.id, new Date()),
+    ]);
+    return {
+      slug: professional.slug,
+      hasSlots: slots.length > 0,
+      isBookingClosed: subscription.kind === "SHOWN" && isBookingPageClosed(subscription.status, slots),
+      accountLocale: professional.locale,
+    };
   } catch (error) {
     // Redirections de la garde (P1, P2) : laissées à Next.js. Le reste : état « n'a pas pu s'afficher ».
     unstable_rethrow(error);
@@ -100,6 +112,14 @@ export default async function ProLinkPage({
         </a>
       ) : null}
       <h1 className={TITLE_CLASSES}>{t("title")}</h1>
+      {screen?.isBookingClosed ? (
+        // Le partage reste possible : le lien ne change pas et remarchera (maquette P12, partie 7).
+        <div className="my-2">
+          <Message variant="warning" Icon={PauseIcon}>
+            {t("bookingsClosed")}
+          </Message>
+        </div>
+      ) : null}
       {screen ? <p className="text-text-muted">{t("intro")}</p> : null}
     </div>
   );

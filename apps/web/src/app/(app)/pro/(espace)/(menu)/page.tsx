@@ -8,6 +8,11 @@ import { PRO_LINK_PATH, PRO_SLOTS_PATH } from "../../../../../auth/paths";
 import { buttonClassName } from "../../../../../components/ui/button";
 import { LinkIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
+import { SubscriptionBanner } from "../../../../../pro-subscription/subscription-banner";
+import {
+  type SubscriptionBannerView,
+  getSubscriptionBanner,
+} from "../../../../../pro-subscription/subscription-view";
 import {
   type AgendaSearchParams,
   agendaScopeOf,
@@ -16,6 +21,7 @@ import {
   requestLocale,
 } from "../../../../../server/agenda/agenda-request-context";
 import { areRemindersVisible, isVideoVisible } from "../../../../../server/feature-flags";
+import { readShownSubscription } from "../../../../../server/pro-subscription";
 import { requireReadyPro } from "../../../../../server/pro-guard";
 import { AgendaScreen } from "./agenda-screen";
 
@@ -26,7 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const TITLE_CLASSES = "font-heading text-title leading-tight font-semibold @min-[48em]/frame:text-title-lg";
 
-type FirstAgenda = { payload: AgendaPayload; viewsVisible: boolean } | { payload: null; retryHref: string };
+type FirstAgenda =
+  | { payload: AgendaPayload; viewsVisible: boolean; banner: SubscriptionBannerView | null }
+  | { payload: null; retryHref: string };
 
 /** Premier affichage : les données de la période, ou `null` si elles n'ont pas pu être lues (état 4i). */
 async function readFirstAgenda(params: AgendaSearchParams): Promise<FirstAgenda> {
@@ -35,19 +43,27 @@ async function readFirstAgenda(params: AgendaSearchParams): Promise<FirstAgenda>
   const now = new Date();
   const request = await readAgendaRequest(params, professional, now);
   try {
-    const payload = await loadAgenda({
-      scope: agendaScopeOf(professional),
-      timeZone: professional.timeZone,
-      locale: await requestLocale(),
-      view: request.view,
-      day: request.day,
-      // « Nouveau » = enregistré après cet instant du serveur (S-036), gardé par le navigateur tant que la page vit.
-      since: now,
-      now,
-      isVideoVisible: isVideoVisible(),
-      isRemindersVisible: areRemindersVisible(),
-    });
-    return { payload, viewsVisible: request.viewsVisible };
+    const [subscription, payload] = await Promise.all([
+      readShownSubscription(professional.id, now),
+      loadAgenda({
+        scope: agendaScopeOf(professional),
+        timeZone: professional.timeZone,
+        locale: await requestLocale(),
+        view: request.view,
+        day: request.day,
+        // « Nouveau » = enregistré après cet instant du serveur (S-036), gardé par le navigateur tant que la page vit.
+        since: now,
+        now,
+        isVideoVisible: isVideoVisible(),
+        isRemindersVisible: areRemindersVisible(),
+      }),
+    ]);
+    return {
+      payload,
+      viewsVisible: request.viewsVisible,
+      // Lecture impossible : l'agenda s'affiche sans bandeau (ticket 059-j, CA8).
+      banner: subscription.kind === "SHOWN" ? getSubscriptionBanner(subscription.status, now) : null,
+    };
   } catch (error) {
     unstable_rethrow(error);
     console.error("Agenda : premier affichage impossible", { name: (error as Error | null)?.name });
@@ -97,11 +113,14 @@ export default async function ProAgendaPage({ searchParams }: { searchParams: Pr
   }
 
   // Textes dont l'agenda a besoin dans le navigateur (dates, nombres, annonces) : seulement ceux-là.
-  const messages = await getMessages();
+  const [messages, locale] = await Promise.all([getMessages(), requestLocale()]);
+  // Le bandeau d'abonnement est rendu ici : ses textes ne partent pas dans le navigateur.
+  const agendaMessages: Partial<typeof messages.proAgenda> = { ...messages.proAgenda };
+  delete agendaMessages.subscriptionBanner;
   return (
     <NextIntlClientProvider
       messages={{
-        proAgenda: messages.proAgenda,
+        proAgenda: agendaMessages,
         proSlots: { mode: messages.proSlots.mode },
         common: { retry: messages.common.retry, loading: messages.common.loading },
       }}
@@ -111,6 +130,9 @@ export default async function ProAgendaPage({ searchParams }: { searchParams: Pr
         viewsVisible={first.viewsVisible}
         linkPath={PRO_LINK_PATH}
         slotsPath={PRO_SLOTS_PATH}
+        subscriptionBanner={
+          first.banner ? <SubscriptionBanner banner={first.banner} locale={locale} /> : null
+        }
       />
     </NextIntlClientProvider>
   );

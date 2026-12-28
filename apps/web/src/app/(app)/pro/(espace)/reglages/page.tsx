@@ -7,10 +7,12 @@ import {
   PRO_LINK_FROM_SETTINGS_PATH,
   PRO_NOTIFICATIONS_PATH,
   PRO_SETTINGS_SLOTS_PATH,
+  PRO_SUBSCRIPTION_PATH,
   PRO_THEME_PATH,
   PRO_WHATSAPP_LOGIN_PATH,
 } from "../../../../../auth/paths";
 import {
+  CalendarCheckIcon,
   ChatIcon,
   ClockIcon,
   LinkIcon,
@@ -30,10 +32,12 @@ import {
   otherLocaleOf,
   settingsNoticeOf,
 } from "../../../../../pro-settings/settings-flow";
+import { getSubscriptionStatusKey } from "../../../../../pro-subscription/subscription-view";
 import { siteOrigin } from "../../../../../seo/site";
 import { isProWhatsAppLoginVisible } from "../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../server/pro-guard";
 import { proLoginPhoneOf } from "../../../../../server/pro-login-phone";
+import { readShownSubscription } from "../../../../../server/pro-subscription";
 import { readPushPublicKey } from "../../../../../server/push/push-setup";
 import { SignOutForm } from "../sign-out-form";
 import { ProMenuFrame } from "../menu-frame";
@@ -83,28 +87,35 @@ function AccountValue({ name, profession }: { name: string; profession: string }
  * en deux groupes, puis « Se déconnecter » à part. Pas de bouton plein : l'action de l'écran est d'ouvrir une
  * ligne (règle 3).
  * - « Votre activité » : Votre compte (P11, ticket 034), Vos créneaux (P3 sous les Réglages), Votre lien (P4, avec
- *   la barre de retour), Thème (P10, ticket 032-z ; valeur : nom du thème actuel).
+ *   la barre de retour), Thème (P10, ticket 032-z ; valeur : nom du thème actuel), Votre abonnement (P12, ticket 059-j ; valeur : l'état ; absente
+ *   tant que l'abonnement n'est pas ouvert et le compte non suspendu).
  * - « Préférences » : la langue, changée d'un appui (CA4) ; puis Notifications (024 ; absente si le serveur n'a
  *   pas de clés de notification), Connexion par WhatsApp (040-c), Confidentialité (037).
  * - « Se déconnecter » : sans confirmation, retour à P1 (CA5 ; décision du PO du 2026-12-18).
  */
 export default async function ProSettingsPage({ searchParams }: { searchParams: SearchParams }) {
   const { user, account, professional } = await requireReadyPro();
-  const [query, t, tCommon, tSlots, tAccount, tTheme, requestLocale] = await Promise.all([
-    searchParams,
-    getTranslations("proSettings"),
-    getTranslations("common"),
-    getTranslations("proSlots"),
-    getTranslations("proAccount"),
-    getTranslations("proTheme"),
-    getLocale(),
-  ]);
+  const [query, subscription, t, tCommon, tSlots, tAccount, tTheme, tSubscription, requestLocale] =
+    await Promise.all([
+      searchParams,
+      readShownSubscription(professional.id, new Date()),
+      getTranslations("proSettings"),
+      getTranslations("common"),
+      getTranslations("proSlots"),
+      getTranslations("proAccount"),
+      getTranslations("proTheme"),
+      getTranslations("proSubscription"),
+      getLocale(),
+    ]);
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
   const otherLocale = otherLocaleOf(locale);
   const notice = settingsNoticeOf(query[SAVED_PARAM]);
   const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), professional.slug));
   // Ticket 040-c : ligne « Connexion par WhatsApp », seulement avec l'interrupteur allumé.
   const loginPhone = isProWhatsAppLoginVisible() ? proLoginPhoneOf(account) : null;
+  // Lecture impossible : la ligne reste, sans l'état ; la page dit ce qui se passe.
+  const subscriptionStatus =
+    subscription.kind === "SHOWN" ? getSubscriptionStatusKey(subscription.status) : null;
 
   return (
     <ProMenuFrame current="settings">
@@ -157,6 +168,16 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
               value={tTheme(`name.${THEME_MESSAGE_KEYS[shownThemeOf(professional.theme)]}`)}
             />
           </li>
+          {subscription.kind === "HIDDEN" ? null : (
+            <li>
+              <SettingsRow
+                href={PRO_SUBSCRIPTION_PATH}
+                Icon={CalendarCheckIcon}
+                label={t("subscription.label")}
+                value={subscriptionStatus ? tSubscription(`status.${subscriptionStatus}`) : undefined}
+              />
+            </li>
+          )}
         </SettingsGroup>
 
         <SettingsGroup id="settings-preferences" title={t("group.preferences")}>
