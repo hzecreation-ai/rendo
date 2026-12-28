@@ -62,6 +62,20 @@ describe("faux service d'e-mail", () => {
     expect(stored.subject).toBe("Votre code de connexion\u00A0: 111111");
   });
 
+  it("059-d, CA4 : même clé d'idempotence deux fois, un seul e-mail ; autre contenu refusé ; sans clé, rien ne change", async () => {
+    const sender = new FakeEmailSender({ log: () => {} });
+    await sender.send({ ...message, idempotencyKey: "cle-1" });
+    await sender.send({ ...message, idempotencyKey: "cle-1" });
+    expect(sender.sentMessages).toHaveLength(1);
+    await expect(
+      sender.send({ ...message, text: "Autre texte", idempotencyKey: "cle-1" }),
+    ).rejects.toMatchObject({ kind: "REJECTED" });
+    await sender.send({ ...message, idempotencyKey: "cle-2" });
+    await sender.send(message);
+    await sender.send(message);
+    expect(sender.sentMessages).toHaveLength(4);
+  });
+
   it("simule un envoi refusé", async () => {
     const sender = new FakeEmailSender({ log: () => {}, shouldFail: true });
     await expect(sender.send(message)).rejects.toBeInstanceOf(EmailSendError);

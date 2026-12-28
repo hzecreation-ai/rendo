@@ -38,7 +38,7 @@ const TITLE_KEYS: Record<ProPushEvent, "booked" | "confirmed" | "cancelled"> = {
 };
 
 /** Remplace les `{nom}` d'un texte ; une valeur n'est jamais relue (aucun `$` ni `{` interprété dedans). */
-function fill(template: string, values: Readonly<Record<string, string>>): string {
+export function fill(template: string, values: Readonly<Record<string, string>>): string {
   return template.replace(/\{(\w+)\}/g, (match: string, name: string) => values[name] ?? match);
 }
 
