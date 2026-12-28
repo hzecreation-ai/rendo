@@ -177,15 +177,27 @@ function overlaps(a: { startMin: number; endMin: number }, b: { startMin: number
  * Contrôles de l'enregistrement (ticket 010, CA4 ; décision PO du 2026-12-15), faits à l'identique par le
  * navigateur et par le serveur. Pour chaque plage, dans cet ordre : heure vide → `timeRequired` ; heure hors
  * quart d'heure → `quarterHour` (impossible depuis les listes : seulement un navigateur contourné) ; fin pas après le
- * début (égalité comprise ; 00:00 – 24:00 est la journée entière) → `endBeforeStart` ; puis chevauchement avec une plage du même jour placée
- * avant elle à l'écran → `overlap`. Aucune plage → `isEmpty`.
+ * début (égalité comprise ; 00:00 – 24:00 est la journée entière) → `endBeforeStart` ; puis chevauchement avec une
+ * plage du même jour placée avant elle à l'écran → `overlap`. Aucune plage → `isEmpty`.
+ *
+ * `isVideoClosed` (ticket 059-r) : les heures d'une plage en visio ne se changent plus à l'écran. Un chevauchement est
+ * donc toujours signalé sur la plage sur place, même placée avant.
  */
-export function checkWeeklySchedule(ranges: readonly DraftRange[]): WeeklyScheduleCheck {
+export function checkWeeklySchedule(
+  ranges: readonly DraftRange[],
+  { isVideoClosed = false }: { isVideoClosed?: boolean } = {},
+): WeeklyScheduleCheck {
   if (ranges.length === 0) return { ok: false, isEmpty: true, issues: [] };
 
   const issues: RangeIssue[] = [];
   const checked: Array<{ range: DraftRange; startMin: number; endMin: number }> = [];
-  for (const range of ranges) {
+  const inCheckOrder = isVideoClosed
+    ? [
+        ...ranges.filter((range) => range.mode === "VIDEO"),
+        ...ranges.filter((range) => range.mode !== "VIDEO"),
+      ]
+    : ranges;
+  for (const range of inCheckOrder) {
     const start = parseTimeInput(range.start);
     const end = parseEndInput(range.end);
     let code: RangeErrorCode | null = null;
@@ -271,13 +283,14 @@ export function sortDraftRanges(ranges: readonly DraftRange[]): DraftRange[] {
 }
 
 /**
- * Coche une proposition : ajoute ses plages, en visio (CA3), sauf celles qui chevaucheraient une plage déjà là
- * (seules les plages aux heures valides comptent) ; `isPartlySkipped` demande le message `preset.kept`.
+ * Coche une proposition : ajoute ses plages, en visio (CA3) ou dans le mode donné (sur place sans visio, 059-r), sauf
+ * celles qui chevaucheraient une plage déjà là (seules les plages aux heures valides comptent) ; `isPartlySkipped` demande le message `preset.kept`.
  */
 export function applyPreset(
   ranges: readonly DraftRange[],
   presetId: SlotPresetId,
   newKey: () => string,
+  mode: AppointmentMode = "VIDEO",
 ): { ranges: DraftRange[]; isPartlySkipped: boolean } {
   const added: DraftRange[] = [];
   let isPartlySkipped = false;
@@ -292,7 +305,7 @@ export function applyPreset(
       isPartlySkipped = true;
       continue;
     }
-    added.push({ key: newKey(), ...candidate, mode: "VIDEO", presetId });
+    added.push({ key: newKey(), ...candidate, mode, presetId });
   }
   return { ranges: sortDraftRanges([...ranges, ...added]), isPartlySkipped };
 }
@@ -414,4 +427,23 @@ export type WeekdayKey = (typeof WEEKDAY_KEYS)[number];
 /** Toutes les plages dans le même mode (« Tout en visio », « Tout sur place »). */
 export function setAllModes(ranges: readonly DraftRange[], mode: AppointmentMode): DraftRange[] {
   return ranges.map((range) => ({ ...range, mode }));
+}
+
+/**
+ * Plages en visio nouvelles ou modifiées (ticket 059-r, CA3), refusées quand la formule est sans visio : celles qui n'ont
+ * pas, parmi les plages enregistrées, une plage en visio du même jour et aux mêmes heures. Rend leurs repères.
+ */
+export function findChangedVideoRanges(
+  ranges: readonly DraftRange[],
+  saved: readonly CheckedRange[],
+): string[] {
+  const isSaved = (range: DraftRange) =>
+    saved.some(
+      ({ weekday, startLocal, endLocal, mode }) =>
+        mode === "VIDEO" &&
+        weekday === range.weekday &&
+        parseTimeInput(startLocal) === parseTimeInput(range.start) &&
+        parseEndInput(endLocal) === parseEndInput(range.end),
+    );
+  return ranges.filter((range) => range.mode === "VIDEO" && !isSaved(range)).map(({ key }) => key);
 }

@@ -92,3 +92,27 @@ export function payWithoutVideo(slug: string): void {
       `'WITHOUT_VIDEO', 12, 1000, 'MAD', 'CASH', (now() - interval '40 days')::date);`,
   );
 }
+
+/** Tous les paiements de ce professionnel changent de formule (ticket 059-r) : la visio revient, ou se ferme. */
+export function changePlan(slug: string, plan: "WITH_VIDEO" | "WITHOUT_VIDEO"): void {
+  runSql(
+    `UPDATE "SubscriptionEntry" SET "plan" = '${plan}' WHERE "kind" = 'PAYMENT' AND "professionalId" = ${professionalOf(slug)};`,
+  );
+}
+
+/** Remplace la semaine type de ce professionnel (ticket 059-r). */
+export function setWeek(
+  slug: string,
+  ranges: readonly { weekday: number; start: string; end: string; mode: "VIDEO" | "IN_PERSON" }[],
+): void {
+  runSql(
+    `DELETE FROM "WeeklyAvailability" WHERE "professionalId" = ${professionalOf(slug)}; ` +
+      ranges
+        .map(
+          ({ weekday, start, end, mode }) =>
+            `INSERT INTO "WeeklyAvailability" ("id", "professionalId", "weekday", "startLocal", "endLocal", "mode") ` +
+            `VALUES (gen_random_uuid(), ${professionalOf(slug)}, ${weekday}, '${start}', '${end}', '${mode}');`,
+        )
+        .join(" "),
+  );
+}

@@ -2729,6 +2729,34 @@ Commandes : celles de la partie 7.102. Le cas du code ne tourne que dans un proj
 
 Non couvert : essai sur appareil et lecteur d'écran ; vrai envoi d'e-mail ; écrans sans JavaScript.
 
+### 7.108 « Vos créneaux » sans visio et bandeaux (ticket 059-r) — besoins US-P3 (CA1, CA3), US-P6 ; maquette `p3-sans-visio.md`
+Commandes : `pnpm --filter @rdv/domain test slots subscription`, `pnpm --filter @rdv/web test slots-flow slots-services subscription-view`, `pnpm test:e2e creneaux-sans-visio`. Abonnement ouvert sur le cinquième serveur, fermé sur le premier. La visio (059R-11) demande le serveur LiveKit local.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059R-01 | sans visio, plages mêlées | aucun choix de mode ni « Tout en visio » ; plages en visio « fermées », à leur place dans le jour | `creneaux-sans-visio.spec.ts` |
+| 059R-02 | enregistrer sans toucher aux plages fermées | base inchangée | idem, `slots-services.int.test.ts` |
+| 059R-03 | ajout, proposition cochée, avec et sans JavaScript | plage sur place ; une proposition ne recouvre pas une plage fermée | idem, `slots-flow.test.ts`, `weekly-schedule.test.ts` |
+| 059R-04 | « Passer sur place » au clavier, « Tout sur place », « Retirer » | plage ordinaire, focus sur son heure de début ; « Tout sur place » disparaît avec la dernière plage fermée | `creneaux-sans-visio.spec.ts` |
+| 059R-05 | chevauchement avec une plage fermée, avant ou après elle | erreur sous la plage sur place | idem, `weekly-schedule.test.ts` |
+| 059R-06 | formule changée pendant que la page est ouverte ; page falsifiée ; plage nouvelle, heure ou jour changé, sur place passée en visio | refus, rien d'enregistré, saisie gardée ; sous chaque plage en cause, un texte lu avec son bouton, et un lien dans l'encadré, jusqu'à ce qu'elle passe sur place ou soit retirée | `creneaux-sans-visio.spec.ts`, `slots-flow.test.ts`, `slots-services.int.test.ts` |
+| 059R-07 | fin de la visio connue : 8 jours avant, 7 derniers jours, dernier jour, lendemain, à la minute près | P3 l'annonce dès qu'elle est connue ; bandeau les 7 derniers jours, s'il y a une plage en visio | `subscription-display.test.ts`, `subscription-view.test.ts`, `creneaux-sans-visio.spec.ts` |
+| 059R-08 | aucune plage sur place : en visio seulement, puis aucune plage, avec et sans rendez-vous | P3, agenda (trois vues) et « Votre lien » le disent ; carte sans créneaux seule quand elle s'affiche | `creneaux-sans-visio.spec.ts` |
+| 059R-09 | échéance, grâce, suspension en même temps | leur bandeau d'abord, un seul à la fois | `subscription-view.test.ts` |
+| 059R-10 | la visio revient | plages rouvertes sans rien refaire, visibles du client | `creneaux-sans-visio.spec.ts` |
+| 059R-11 | visio réservée, puis formule sans visio | rappel parti, visible dans l'agenda, les deux entrent en visio | idem |
+| 059R-12 | essai, formule avec visio, abonnement pas ouvert, réglages incomplets | P3 et Réglages comme avant | idem, `slots-services.int.test.ts` |
+| 059R-13 | abonnement illisible à l'enregistrement ; plages d'un autre compte | rien d'enregistré ; aucun droit tiré de l'autre compte | `slots-services.int.test.ts` |
+| 059R-14 | trois thèmes, fr et ar, heures longues, 320 px, 200 %, police large, axe | rien de coupé ni superposé ; heure jamais coupée au milieu | `creneaux-sans-visio.spec.ts` |
+| 059R-15 | page ouverte sans visio, la visio revient avant l'envoi | seule la plage passée sur place change | `creneaux-sans-visio.spec.ts` (QA) |
+| 059R-16 | sans JavaScript, formule changée page ouverte, deux envois, puis retour de la visio | refus à chaque envoi, saisie gardée, puis enregistrée | idem |
+| 059R-17 | double envoi ; page plus ancienne envoyée après un retrait | plage fermée ni doublée ni remise | idem |
+| 059R-18 | abonnement illisible à l'envoi, à l'écran | échec dit, saisie gardée, nouvel envoi accepté | idem |
+| 059R-19 | compte suspendu : après l'essai, fin de la visio connue, avec visio, sans visio | bandeau de suspension seul ; « fermées » seulement sans visio | idem |
+| 059R-20 | clavier : ordre dans une plage fermée, « Retirer », « Tout sur place » | focus sur l'élément utile suivant | idem |
+
+Non couvert : page restée ouverte au passage de minuit (l'affichage change au prochain chargement ; l'enregistrement, lui, relit la formule) ; lecteur d'écran et appareil réel. Connu et antérieur : cartes de propositions de P3 à 320 px et 200 %, en police large.
+
 ### 7.109 Retour vers « Votre profil » pendant la mise en route (BUG-058) — ticket 009 (CA6)
 Commandes : `pnpm test:e2e retour-mise-en-route` ; `pnpm --filter @rdv/web test pro-profile profil/actions`. Quatre navigateurs ; preuve du numéro éteinte, allumée, codes suspendus.
 

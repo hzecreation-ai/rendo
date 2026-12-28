@@ -66,6 +66,8 @@ Les messages décrivent ce qui est enregistré : `noInPerson` disparaît après 
 ## 8. Thèmes, mode sombre, police, petit écran
 - Argile, Nuit et safran, Encre : mêmes places. `color-scheme: light`, comme le reste du produit.
 - Téléphone : la plage fermée tient sur trois lignes (heures et corbeille ; étiquette ; bouton sur toute la largeur).
+- Très grande police au téléphone : les heures prennent toute la largeur et la corbeille passe sous « Passer sur place » ; sinon une heure se coupait au milieu (accepté par le PO le 2026-12-28).
+- Plage refusée à l'enregistrement : texte `proSlots.error.videoRange` sous les heures, et un lien par plage dans l'encadré (PO, 2026-12-28).
 - 320 px et 200 % : aucun défilement horizontal ; les icônes doublées d'un mot peuvent disparaître à 200 %. Zones à toucher de 48 px au moins.
 
 ## 9. Critères d'acceptation
@@ -95,3 +97,4 @@ Nom lu du bouton en arabe (`toInPersonLabel`) corrigé par le product-owner le 2
 
 ## Historique
 - 2026-12-28 — création (designer), décision 59.
+- 2026-12-28 — corbeille en très grande police et plage refusée (recette PO du 059-r).

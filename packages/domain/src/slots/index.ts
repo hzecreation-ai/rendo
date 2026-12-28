@@ -25,6 +25,7 @@ export {
   WEEKDAY_KEYS,
   applyPreset,
   checkWeeklySchedule,
+  findChangedVideoRanges,
   formatClockTime,
   formatTimeChoice,
   formatTimeRange,

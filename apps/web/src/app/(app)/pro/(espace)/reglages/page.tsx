@@ -23,6 +23,7 @@ import {
 } from "../../../../../components/ui/icons";
 import { privacyPathFromSettings } from "../../../../../privacy/privacy-links";
 import { bookingLinkOf, displayedLinkOf } from "../../../../../pro-link/booking-link";
+import { isPlanWithoutVideo } from "../../../../../pro-slots/slots-services";
 import { THEME_MESSAGE_KEYS, shownThemeOf } from "../../../../../pro-theme/theme-flow";
 import {
   LANGUAGE_CHANGED_PARAM,
@@ -149,7 +150,7 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
               href={PRO_SETTINGS_SLOTS_PATH}
               Icon={ClockIcon}
               label={t("slots.label")}
-              value={t("slots.hint")}
+              value={t(isPlanWithoutVideo(subscription) ? "slots.hintInPerson" : "slots.hint")}
             />
           </li>
           <li>
