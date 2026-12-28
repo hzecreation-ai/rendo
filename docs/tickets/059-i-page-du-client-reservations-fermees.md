@@ -21,6 +21,8 @@ Le client comprend qu'il ne peut pas réserver en ligne pour le moment, sans jam
 - [ ] CA7 : tests automatiques, axe dans les trois thèmes, suite complète verte.
 - [ ] CA8 : 6 captures (matrice habituelle) validées par le porteur.
 
+- [ ] CA9 (décision 59, US-C3) : même page quand le professionnel est sans visio et n'a aucune plage sur place. Si cela arrive pendant une réservation : retour sur cette page avec `booking.error.closed`. S'il reste des plages sur place sans créneau libre : texte existant `booking.chooseSlot.noSlot`.
+
 ## Fichiers concernés
 - `apps/web/src/app/(app)/[slug]/page.tsx`, `reserver/page.tsx`, `reserver/actions.ts`
 - `apps/web/src/booking/booking-flow.ts` (`BookingFormError`), `booking-form.tsx`, un composant nouveau
@@ -49,7 +51,7 @@ Avis PO, partie 4.
 Prévenir le professionnel (059-j).
 
 ## Questions au porteur
-CA3 : retour sur la page fermée (question 5 des maquettes). *Proposition : oui.*
+Aucune (CA3 tranché, décision 58.10).
 
 ## Décisions
 - 2026-12-28, chef de projet : proposition du designer retenue pour CA3, validée par le porteur (décision 58). Raison : sur C2, « Réserver » échouerait à chaque appui.

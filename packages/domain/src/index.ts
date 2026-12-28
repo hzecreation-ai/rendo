@@ -77,3 +77,5 @@ export * from "./webhooks/processed-webhook";
 // Ticket 059-a : règle de l'abonnement (échéance, état, réservations ouvertes, aperçus, contrôles des saisies).
 export * from "./subscription/subscription-status";
 export * from "./subscription/subscription-entry";
+// Ticket 059-c : réglages d'ouverture de l'abonnement, lus par le site et par la tâche planifiée.
+export * from "./subscription/subscription-settings";

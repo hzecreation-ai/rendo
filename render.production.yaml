@@ -134,6 +134,28 @@ services:
       # Appli Android : empreinte(s) du certificat de signature (absente = appli non reconnue par le site).
       - key: ANDROID_CERT_SHA256
         sync: false
+      # Abonnement (ticket 059-c) : date d'ouverture, quatre prix et consignes de paiement, saisis par le porteur, jamais
+      # écrits ici, avec les mêmes valeurs sur la tâche. Un seul absent ou illisible = abonnement fermé, sans erreur.
+      - key: SUBSCRIPTION_STARTS_ON
+        sync: false
+      - key: SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_INSTRUCTIONS_FR
+        sync: false
+      - key: SUBSCRIPTION_INSTRUCTIONS_AR
+        sync: false
+      # Administration (ticket 059-c) : adresse du seul compte administrateur (absente = pas d'administration) ;
+      # ADMIN_SETUP_ALLOWED se pose à `true` le temps de la mise en place du second facteur, puis se retire.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_SETUP_ALLOWED
+        sync: false
 
   # Tâche planifiée unique (rappels, message d'annulation, purge de 03:00 GMT), toutes les 5 minutes, en UTC ; jamais
   # deux passages en même temps (https://render.com/docs/cronjobs, lu le 2026-12-24).
@@ -181,6 +203,33 @@ services:
       - key: WHATSAPP_TOKEN
         sync: false
       - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      # E-mails d'abonnement (tickets 059-c et 059-h) : mêmes valeurs que sur le site. Leur absence n'arrête jamais les
+      # rappels WhatsApp : seule la partie « e-mails d'abonnement » échoue.
+      - key: EMAIL_MODE
+        value: real
+      - key: SITE_URL
+        value: https://rendo.ma
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      # Abonnement : les mêmes sept réglages que sur le site, avec les mêmes valeurs.
+      - key: SUBSCRIPTION_STARTS_ON
+        sync: false
+      - key: SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_INSTRUCTIONS_FR
+        sync: false
+      - key: SUBSCRIPTION_INSTRUCTIONS_AR
         sync: false
 
 databases:

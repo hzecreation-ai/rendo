@@ -23,8 +23,11 @@ Le porteur entre dans son administration avec un code et voit tous les professio
 - [ ] CA9 : aucune donnée de client dans la réponse du serveur.
 - [ ] CA10 : suite complète verte ; captures téléphone et ordinateur, en français, validées par le porteur.
 
-## Fichiers concernés
-- Nouveaux : `apps/web/src/app/(app)/(produit)/admin/` (mise en page, `page.tsx`, `verification/`), `apps/web/src/admin/` (textes en français, vue de la liste, recherche), `apps/web/src/admin-guard-placement.test.ts`
+- [ ] CA11 (QA du 059-c) : date d'ouverture atteinte et au moins un compte suspendu **par la date** : la tête de liste l'annonce avec leur **nombre** et la date d'ouverture. Le nombre vient des états déjà calculés pour la liste ; les suspensions à la main n'y comptent pas.
+- [ ] CA12 (QA du 059-c, décision 59) : la tête de liste montre les **quatre prix lus, en DH**, par formule et par durée, même si la date est à venir ou si un autre réglage manque. Un prix absent ou illisible est nommé, sans sa valeur. Jamais les consignes.
+- [ ] CA13 (décision 59) : la liste montre la formule du jour à côté de l'état, s'il existe un paiement valable (US-A1, CA1).
+
+## Fichiers concernés- Nouveaux : `apps/web/src/app/(app)/(produit)/admin/` (mise en page, `page.tsx`, `verification/`), `apps/web/src/admin/` (textes en français, vue de la liste, recherche), `apps/web/src/admin-guard-placement.test.ts`
 - `packages/domain/src/professional/pro-mobile.ts` : à réutiliser pour le numéro
 - `e2e/tests/administration.spec.ts`, `captures-059k.spec.ts`, une aide `e2e/tests/helpers/admin-login.ts` (nouveaux) ; `e2e/playwright.config.ts` si un réglage est à poser
 - « admin » est déjà un lien réservé (`packages/domain/src/professional/slug.ts`)
@@ -47,7 +50,7 @@ Oui, au porteur seul, une fois `ADMIN_EMAIL` posé. Captures obligatoires.
 Avec 059-i et 059-j. Aucun fichier commun.
 
 ## Textes exacts
-Avis PO, parties 7 et 7.1 (A1 : T1 à T8).
+Avis PO, parties 7 et 7.1 (A1 : T1 à T8). CA13 : avis du PO sur les deux formules, partie 6. **CA11 et CA12 : textes à écrire par le PO.** Captures : prix remplacés par « [prix] ».
 
 ## Hors périmètre
 Fiche (059-l), filtres, export, statistiques de revenus.

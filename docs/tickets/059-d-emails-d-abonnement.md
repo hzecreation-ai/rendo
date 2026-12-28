@@ -21,6 +21,11 @@ Le site et la tâche disposent des sept e-mails, en français et en arabe, et d'
 - [ ] CA7 : aucun e-mail ne cite un client ni un rendez-vous ; adresse masquée dans les journaux.
 - [ ] CA8 : `pnpm check` vert (dont clés égales en français et en arabe, espaces insécables).
 
+**Complément « formules » (décision 59)**
+- [ ] CA9 : les e-mails qui citent les prix reçoivent les **quatre** prix en paramètre, rangés par formule et par durée (059-c, CA10).
+- [ ] CA10 : « paiement reçu » reçoit en paramètre l'une des quatre phrases de formule (`planVideo`, `planVideoLater`, `planBasicLater`, `planBasicNow`) et sa date. Le choix de la phrase se fait au 059-m.
+- [ ] CA11 : toujours sept e-mails : aucun pour l'activation de la visio.
+
 ## Fichiers concernés
 - `packages/i18n/src/messages/fr/email.json`, `ar/email.json` ; nouveau `packages/i18n/src/subscription-emails.ts` et son test (modèle : `push-messages.ts`) ; `packages/i18n/src/index.ts`
 - `packages/integrations/src/email/email-sender.ts`, `resend-email-sender.ts`, leurs tests ; nouveau `packages/integrations/src/email/send-subscription-email.ts`, qui **reçoit** les fonctions « réserver » et « marquer » en paramètres : `integrations` et `db` ne peuvent pas s'importer (`tests/module-boundaries.test.ts`)
@@ -39,7 +44,7 @@ Non à l'écran. Le PO relit les textes produits.
 Avec 059-e et 059-f (exports de `@rdv/db` : petite fusion). Pas en même temps qu'un ticket qui modifie `email.json`.
 
 ## Textes exacts
-Avis PO, partie 5, repris tels quels.
+Avis PO, partie 5, repris tels quels, sauf ce que remplace `docs/revues/2026-12-28-deux-formules-po.md`, partie 2.
 
 ## Hors périmètre
 Choisir le jour d'envoi (059-h) ; appeler l'envoi depuis l'administration (059-m, 059-n).

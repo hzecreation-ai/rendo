@@ -1,6 +1,6 @@
 # ADR 010 — Administration et abonnement : état calculé depuis les dates, administration dans le même site
 
-- **Statut** : accepté par le porteur le 2026-12-28 (décision 58)
+- **Statut** : accepté par le porteur le 2026-12-28 (décision 58) ; complété le même jour par les deux formules (décision 59 : parties 1, 2 ter, 7 et 8)
 - **Besoins** : décision 57 du 2026-12-28 (`docs/decisions.md`) ; `docs/besoins.md`, partie 10 ; textes dans `docs/revues/2026-12-28-admin-abonnement-po.md`. ADR liées : 002, 005, 006, 009.
 - **Ticket** : 059 (fiche parent, sous-tickets 059-a à 059-z)
 
@@ -53,15 +53,30 @@ Documentation et code vérifiés le 2026-12-28 :
 ## Décision
 
 ### 1. Modèle de données
-- **`SubscriptionEntry`** (registre) : `id`, `number` (numéro d'ordre, unique, donné par la base), `professionalId?` (remis à vide à l'effacement du compte), `kind` (`PAYMENT`, `EXTENSION`), `submissionKey` (UUID unique : un double envoi ne note qu'une ligne), `recordedAt`, `voidedAt?`, `voidReason?`.
-  - Paiement : `months` (1 ou 12), `amountCentimes` (entier positif), `currency` (`MAD`), `method` (`CASH`, `BANK_TRANSFER`), `receivedOn` (date civile), `note?`.
-  - Prolongation : `days` (1 à 365), `reason`.
+- **`SubscriptionEntry`** (registre) : `id`, `number` (numéro d'ordre, unique, donné par la base), `professionalId?` (remis à vide à l'effacement du compte), `kind` (`PAYMENT`, `EXTENSION`, `VIDEO_ACTIVATED`), `submissionKey` (UUID unique : un double envoi ne note qu'une ligne), `recordedAt`, `voidedAt?`, `voidReason?`.
+  - Paiement : `plan` (`WITHOUT_VIDEO`, `WITH_VIDEO` ; obligatoire, sans valeur par défaut), `months` (1 ou 12), `amountCentimes` (entier positif), `currency` (`MAD`), `method` (`CASH`, `BANK_TRANSFER`), `receivedOn` (date civile), `note?`.
+  - Prolongation : `days` (1 à 365), `reason`. Pas de `plan` : elle prolonge la formule en cours.
+  - Activation de la visio en cours de période : `reason` (obligatoire) seulement. Ni montant (le complément se règle hors de l'appli et se note dans le motif), ni durée, ni `plan`.
   - Des contraintes de la base imposent les champs de chaque genre. Aucune fonction de modification : noter ou annuler.
 - **`SubscriptionSuspension`** (à la main) : `id`, `professionalId` (cascade), `suspendedAt`, `reason` (obligatoire, vu du porteur seul), `liftedAt?`. Une seule ouverte par professionnel (index unique partiel). Réactiver pose `liftedAt`.
-- **`AdminAction`** (journal) : `id`, `occurredAt`, `kind` (liste fermée : accès ouvert, code refusé, second facteur posé, paiement noté, prolongation, ligne annulée, suspension, réactivation), `actorUserId`, `professionalId?`, `targetId?`, `dueBefore?`, `dueAfter?`, `statusBefore?`, `statusAfter?`. Écrit dans la **même transaction** que l'action ; ajout et lecture seulement. Le motif n'y est pas recopié : il se lit sur la ligne visée. Les valeurs « avant » et « après » sont une trace, **jamais relues par le calcul**.
+- **`AdminAction`** (journal) : `id`, `occurredAt`, `kind` (liste fermée : accès ouvert, code refusé, second facteur posé, paiement noté, prolongation, visio activée, ligne annulée, suspension, réactivation), `actorUserId`, `professionalId?`, `targetId?`, `dueBefore?`, `dueAfter?`, `statusBefore?`, `statusAfter?`. La formule se lit sur la ligne visée : pas de colonne de plus. Écrit dans la **même transaction** que l'action ; ajout et lecture seulement. Le motif n'y est pas recopié : il se lit sur la ligne visée. Les valeurs « avant » et « après » sont une trace, **jamais relues par le calcul**.
 - **`SubscriptionNotice`** (e-mails) : `id`, `professionalId` (cascade), `kind`, `eventKey` (l'échéance, la date d'ouverture, ou l'identifiant du paiement ou de la suspension), `status` (`PLANNED`, `SENT`, `FAILED`), `attempts`, `lastAttemptAt?`, `sentAt?`. Unique (`professionalId`, `kind`, `eventKey`).
 - **`TwoFactor`** et `User.twoFactorEnabled` : tables du greffon. **`Session.adminVerifiedAt?`** : dernier second facteur réussi sur cette session.
-- **Pas de table « abonnement »** : elle ne contiendrait que des valeurs calculées.
+- **Pas de table « abonnement »** : elle ne contiendrait que des valeurs calculées. La formule du jour non plus n'est stockée nulle part (partie 2 ter).
+
+**Formules : à mettre dans la migration du 059-b, avant sa fusion** (2026-12-28, décision 59). Après la fusion, il faudrait une seconde migration et une valeur inventée pour les paiements déjà notés. Changement exact :
+
+| Objet | Changement |
+|---|---|
+| `SubscriptionPlan` | nouvelle énumération : `WITHOUT_VIDEO`, `WITH_VIDEO` |
+| `SubscriptionEntryKind` | + `VIDEO_ACTIVATED` |
+| `AdminActionKind` | + `VIDEO_ACTIVATED` |
+| `SubscriptionEntry.plan` | nouvelle colonne, vide permise par la colonne, imposée par les contraintes |
+| contrainte « paiement » | + `plan` présent |
+| contrainte « prolongation » | + `plan` vide |
+| nouvelle contrainte « visio activée » | `reason` non vide ; `plan`, `months`, `amountCentimes`, `currency`, `method`, `receivedOn`, `note` et `days` vides |
+| contrainte « compte effacé » | inchangée : seuls des paiements restent, avec leur formule |
+| effacement d'un compte | supprime tout ce qui n'est pas un paiement, donc aussi les lignes `VIDEO_ACTIVATED` |
 
 ### 2. Règle de l'état (`packages/domain`, fonctions pures, « aujourd'hui » fourni par l'appelant)
 Jours civils au fuseau `Africa/Casablanca`, calculés sur le serveur (ADR 006). Le calcul tient deux valeurs : l'**échéance** E (dernier jour couvert, compris) et le **jour de référence** R (1 à 31).
@@ -109,10 +124,51 @@ Précision ajoutée par l'architecte : après une suspension, le jour de référ
 - Chaque action se fait sous le **même verrou par professionnel que les réservations**, relit l'état, écrit la ligne et le journal. Un double envoi n'a qu'un effet.
 - L'écran d'administration montre l'échéance et l'état **avant et après** avec la même fonction que celle qui enregistre.
 
+### 2 ter. Formule du jour (ajouté le 2026-12-28, décision 59)
+**Toujours calculée, jamais stockée**, par la même fonction que l'échéance. En appliquant les lignes non annulées dans l'ordre de `number`, le calcul tient aussi la **suite des formules**, chacune avec son premier jour. E et N ont le sens de la partie 2.
+
+| Ligne | Effet sur la formule |
+|---|---|
+| Départ (essai) | visio comprise, à partir de D |
+| Paiement reçu à temps (`receivedOn` ≤ E + 7) | sa formule vaut à partir de **E + 1**, E étant l'échéance d'avant ce paiement |
+| Paiement reçu après | sa formule vaut à partir de **N** |
+| Prolongation | aucun : la formule en cours continue |
+| Activation de la visio | tout ce qui est sans visio, de **N** à l'échéance atteinte, passe avec visio, périodes déjà payées d'avance comprises ; le paiement suivant fixe de nouveau la formule |
+
+La formule du jour est la dernière commencée. Pendant la grâce, c'est celle de la période finie. Abonnement pas ouvert : **tout est ouvert**, quelle que soit la formule.
+
+Le calcul rend, avec l'état : la formule du jour (aucune pendant l'essai et avant l'ouverture), si la visio est comprise aujourd'hui, et le **prochain changement** déjà connu (jour, visio comprise ou non), qui sert à prévenir avant.
+
+Un compte qui a payé pendant son essai est `ACTIVE` mais garde la visio jusqu'à la fin de l'essai : ne jamais déduire la visio de l'état seul.
+
+**Vérification sur les 15 exemples du besoin** (partie 10.3 bis) : le calcul, déroulé à la main, les donne tous. Ils deviennent des cas de test du 059-q, avec trois cas de plus (« sans visio » jusqu'au 04/03/2027, visio activée le 15/02) :
+
+| Cas | Visio |
+|---|---|
+| puis 1 mois « sans visio » reçu le 01/03 | ouverte du 15/02 au 04/03, fermée le 05/03 |
+| puis aucun paiement | ouverte aussi pendant la grâce (du 05 au 11/03), puis tout est fermé |
+| puis + 10 jours | ouverte jusqu'au 14/03 |
+
+**Activer la visio** (US-A6 bis) : permis seulement si l'état est `ACTIVE` et s'il reste au moins un jour sans visio d'aujourd'hui à l'échéance. En grâce ou suspendu, on note un paiement « Avec visio ». Mêmes verrou, double envoi, journal et annulation que les autres lignes ; l'échéance ne bouge pas. Pour la retirer en cours de période : annuler la ligne, si elle est encore la dernière.
+
+**Un point de décision** : `isVideoBookingOpen(état calculé)`, à côté d'`isBookingOpen` : vrai si les réservations sont ouvertes **et** si la visio est comprise ce jour. **Un point de blocage** : `bookAppointment`, juste après le contrôle de la suspension, sous le même verrou, quand le mode du rendez-vous est `VIDEO`. Erreur nommée `VideoBookingClosedError`, présentée au client comme un créneau plus disponible, sans raison.
+
+La règle porte sur le **jour où le client réserve**, pas sur le jour du rendez-vous, comme pour la suspension : une visio prise la veille du changement, pour une date plus lointaine, a lieu.
+
+| Endroit | Effet de « Sans visio » |
+|---|---|
+| Créneaux du client (C1) | les plages en visio sont écartées avant le calcul des créneaux ; aucune plage sur place : la page « réservations fermées » (US-C3) |
+| P3 « Vos créneaux » | plus de choix « visio » ; toute plage nouvelle ou cochée est sur place ; les plages en visio déjà enregistrées restent, marquées fermées, à passer sur place ou à supprimer ; le serveur refuse une plage en visio qui n'était pas déjà enregistrée |
+| Plages en visio gardées | jamais modifiées d'office : elles rouvrent d'elles-mêmes si la visio revient |
+| Lien et aperçu du lien | inchangés |
+| Visios déjà réservées, rappels, « Rejoindre », salle, annulation, rendez-vous de l'agenda, statistiques | **ne lisent jamais la formule** |
+
+**Prévenir avant** : « paiement reçu » dit la formule et la date où la visio s'arrête ; P12 et P3 l'annoncent dès que le changement est connu ; un bandeau de l'agenda le redit les 7 derniers jours ; les relances disent l'effet de « Sans visio » avant le choix. Aucun genre d'e-mail de plus. Limite : un paiement « sans » noté pendant la grâce ferme les plages tout de suite, l'e-mail part au même moment.
+
 ### 3. Suspension
 - **Un point de décision** : `isBookingOpen`, dans `domain` ; faux pour `SUSPENDED_UNPAID`, `SUSPENDED_MANUALLY` et `DELETING`.
 - **Un point de blocage** : `bookAppointment`, sous le verrou existant, à côté du refus d'un compte en cours de suppression. Erreur nommée `BookingClosedError`.
-- **La page du client suit la même décision**, avec ses textes propres (avis PO, partie 4) : aucun créneau, ni raison ; à l'envoi de C2, `booking.error.closed`. L'aperçu du lien ne change pas.
+- **La page du client suit la même décision**, avec ses textes propres (avis PO, partie 4) : aucun créneau, ni raison ; à l'envoi de C2, retour sur cette page avec `booking.error.closed` (décision 58.10). L'aperçu du lien ne change pas.
 - **Rien d'autre ne lit l'abonnement** : rendez-vous pris, rappels, réponses, annulation, liens personnels, visio, « Mes rendez-vous ». Le double envoi d'une réservation déjà enregistrée rend toujours sa confirmation.
 - **Le professionnel suspendu garde tout son espace.** Bandeau dans l'agenda, avertissement sur « Votre lien », page « Votre abonnement ».
 
@@ -152,17 +208,18 @@ Précision ajoutée par l'architecte : après une suspension, le jour de référ
 - **Recette gratuite** : la tâche n'y tourne pas, ses e-mails ne partent pas ; l'état reste juste.
 
 ### 7. Réglages et ouverture
-- `SUBSCRIPTION_STARTS_ON` (date), `SUBSCRIPTION_MONTHLY_PRICE_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_CENTIMES`, `SUBSCRIPTION_INSTRUCTIONS_FR`, `SUBSCRIPTION_INSTRUCTIONS_AR` : les mêmes sur le site **et** la tâche, saisis par le porteur chez l'hébergeur.
-- **Une seule lecture**, `readSubscriptionSettings` : l'abonnement est ouvert si les cinq sont présents et lisibles et si la date est atteinte. Sinon il est `NOT_OPEN` et la fonction **nomme** ce qui manque, que l'administration affiche. Une valeur illisible compte comme manquante : une faute de frappe laisse les réservations ouvertes, elle ne suspend personne et n'arrête pas le site.
+- Sept réglages, les mêmes sur le site **et** la tâche, saisis par le porteur chez l'hébergeur : `SUBSCRIPTION_STARTS_ON` (date) ; quatre prix, `SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES` ; `SUBSCRIPTION_INSTRUCTIONS_FR`, `SUBSCRIPTION_INSTRUCTIONS_AR`. Aucun contrôle entre les prix.
+- **Borne d'un prix et d'un montant** : de 1 à **10 000 000 centimes** (100 000 DH), une seule constante dans `domain`, lue par les réglages (au-delà : illisible) et par le contrôle d'un paiement (au-delà : refusé). Elle reste loin sous la limite de la colonne entière (2 147 483 647). Un prix saisi en dirhams au lieu de centimes reste acceptable pour la machine : l'administration affiche donc les quatre prix en DH, contrôlés au 059-z.
+- **Une seule lecture**, `readSubscriptionSettings` : l'abonnement est ouvert si les sept sont présents et lisibles et si la date est atteinte. Sinon il est `NOT_OPEN` et la fonction **nomme** ce qui manque, que l'administration affiche. Une valeur illisible compte comme manquante : une faute de frappe laisse les réservations ouvertes, elle ne suspend personne et n'arrête pas le site.
 - **Aucune reprise de données** : les comptes déjà inscrits ont 30 jours à partir de l'ouverture, par le calcul.
 - L'administration s'ouvre à part, par `ADMIN_EMAIL`, donc avant l'abonnement.
 - Démonstration : comptes recréés à chaque déploiement, traités comme les autres.
 
 ### 8. Suppression d'un compte
-L'effacement supprime les prolongations, vide `note` et `voidReason`, puis efface le compte : les **paiements restent** avec `professionalId` vide (date, montant, durée, moyen). Le journal perd le lien avec la personne ; suspensions et e-mails partent en cascade. Une nouvelle inscription repart avec un essai neuf (accepté par le PO).
+L'effacement supprime les prolongations et les activations de la visio, vide `note` et `voidReason`, puis efface le compte : les **paiements restent** avec `professionalId` vide (date, montant, durée, formule, moyen). Le journal perd le lien avec la personne ; suspensions et e-mails partent en cascade. Une nouvelle inscription repart avec un essai neuf (accepté par le PO).
 
 ### 9. Page « Votre abonnement » et appli Android
-**Hypothèse de travail, question 1 du porteur** : une page unique, la même dans le navigateur et dans l'appli, **sans prix, ni consignes, ni lien de paiement**, donc sans détection de l'appli. Prix et consignes partent par e-mail. Accessible quand l'abonnement est ouvert, ou quand le compte est suspendu à la main. Règle de Google à relire avant la publication.
+Validé par le porteur (décision 58.1) : une page unique, la même dans le navigateur et dans l'appli, **sans prix, ni consignes, ni lien de paiement**, donc sans détection de l'appli. Prix et consignes partent par e-mail. Accessible quand l'abonnement est ouvert, ou quand le compte est suspendu à la main. Règle de Google à relire avant la publication.
 
 ### 10. Ce qui prépare le paiement en ligne, sans le construire
 Montants en centimes avec leur monnaie, clé d'envoi unique, moyen de paiement en liste extensible, et une seule fonction qui note un paiement.
@@ -170,13 +227,15 @@ Montants en centimes avec leur monnaie, clé d'envoi unique, moyen de paiement e
 **Hors périmètre** : liste 10.10 du besoin.
 
 ## Limites des règles du PO (rien n'est contourné)
-1. **« La date d'ouverture ne se change plus »** : l'application ne peut pas l'empêcher, c'est un réglage de l'hébergeur. Elle l'affiche ; l'interdiction est une consigne de `docs/deploiement.md`. **Danger** : posée par erreur loin dans le passé, elle suspend d'un coup les comptes anciens. À contrôler dans l'administration juste après (059-z).
+1. **« La date d'ouverture ne se change plus »** : l'application ne peut pas l'empêcher, c'est un réglage de l'hébergeur. Elle l'affiche ; l'interdiction est une consigne de `docs/deploiement.md`. **Danger** : posée par erreur loin dans le passé, elle suspend d'un coup les comptes anciens. L'administration l'annonce en tête de la liste, avec le nombre de comptes suspendus par la date (059-k) ; à contrôler juste après la saisie (059-z).
 2. **Reçu pendant la grâce mais noté plus d'un mois après** : la nouvelle échéance peut être déjà dépassée, et le compte rester fermé malgré le paiement. L'écran montre le résultat avant d'enregistrer ; le porteur prolonge pour compenser.
 3. **Corriger un paiement reçu après la grâce** : la ligne renotée part du jour de la correction. Quelques jours offerts au professionnel, jamais perdus.
 4. **« Le journal ne se modifie pas »** : une exception, l'effacement d'un compte, qui retire le lien avec la personne.
 
 ## Choix du porteur
-Le 2026-12-28 (décision 58) : oui aux cinq questions de l'avis du PO (partie 9) et au second facteur par application d'authentification, avec codes de secours.
+Le 2026-12-28 (décision 58) : oui aux cinq questions de l'avis du PO (partie 9) et au second facteur par application d'authentification, avec codes de secours. Le même jour (décision 59) : deux formules, « Sans visio » et « Avec visio ».
+
+Options écartées pour les formules : une case « visio » sur le professionnel (une deuxième vérité à tenir d'accord avec les paiements, sans historique) ; un paiement sans montant pour activer la visio (fausse les paiements gardés) ; passer d'office les plages en visio « sur place » (modifie le planning du professionnel sans son accord).
 
 ## Conséquences
 - \+ L'état est juste sans tâche planifiée, et une correction le recalcule d'elle-même.
@@ -189,6 +248,7 @@ Le 2026-12-28 (décision 58) : oui aux cinq questions de l'avis du PO (partie 9)
 - Garde-fous :
   - les 13 exemples, plus la veille, le jour et le lendemain de chaque limite ;
   - compte suspendu, par la date **ou** à la main, mêmes tests : réservation refusée, y compris page déjà ouverte ; rappel, réponse, annulation, visio et liens inchangés ;
+  - les cas de la partie 2 ter ; formule sans visio : réservation en visio refusée sur le serveur, sur place acceptée ; visio déjà prise : rappel, « Rejoindre » et salle inchangés ;
   - `forAdmin` : avec des clients et des rendez-vous témoins, aucun de leurs noms, numéros ou identifiants ne sort, et les requêtes émises ne citent aucune des tables `Client`, `Appointment`, `Reminder`, `AccessLink` ;
   - chaque page et action de `/admin` appelle la garde (test qui parcourt le dossier) ; même réponse 404 pour un visiteur, un client et un professionnel ;
   - les connexions du professionnel et du client ne changent pas quand le greffon est posé ;

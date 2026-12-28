@@ -25,6 +25,11 @@ Le porteur note un paiement ou corrige une erreur, en voyant l'effet **avant** d
 - [ ] CA11 : actions absentes avant l'ouverture et pour un compte en suppression, et refusées par le serveur.
 - [ ] CA12 : suite complète verte ; captures validées par le porteur.
 
+- [ ] CA13 (décision 59 ; textes : avis du PO sur les deux formules, parties 2.3 et 6) : choix de la formule en premier, « Sans visio » ou « Avec visio », obligatoire et **sans présélection**. Le montant se préremplit une fois formule et durée choisies ; la règle de CA2 vaut pour les deux.
+- [ ] CA14 : l'aperçu montre la formule après l'action et son prochain changement ; `admin.payment.videoCloses` si la visio ferme dès l'enregistrement. L'e-mail « paiement reçu » reçoit la phrase de formule qui correspond, choisie après l'enregistrement.
+- [ ] CA15 : montant au-delà de 100 000 DH (`MAX_SUBSCRIPTION_AMOUNT_CENTIMES`, 059-c et 059-q) : erreur à côté du champ, rien n'est enregistré. Texte à écrire par le PO.
+- [ ] CA16 : « Annuler cette ligne » marche aussi sur « Visio activée », avec `admin.cancelEntry.dueUnchanged` et, si la visio ferme, `.videoCloses`.
+
 ## Fichiers concernés
 - `apps/web/src/app/(app)/(produit)/admin/professionnels/[id]/` : `paiement/`, `annuler/`, `actions.ts`
 - `apps/web/src/admin/payment-flow.ts`, `void-entry-flow.ts`, `subscription-email-sender.ts`, avec leurs tests
@@ -53,6 +58,6 @@ Avis PO, parties 5, 7 et 7.1 (CA9 : `admin.error.changed` ; CA10 : `admin.code.a
 Facture, remboursement, paiement en ligne.
 
 ## Questions au porteur
-Aucune ici. Factures : question 2 du PO.
+Aucune. Factures hors de l'appli : décision 58.2.
 
 ## Décisions

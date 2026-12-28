@@ -115,7 +115,7 @@ La personne qui prend rendez-vous : élève ou parent, client d'un coach, patien
 
 ## 10. Administration et abonnement
 
-*Rédigée le 2026-12-28 (PO). **Statut : validé par le porteur le 2026-12-28 (décision 58).** Cadre : décision 57 (`docs/decisions.md`). Textes exacts : `docs/revues/2026-12-28-admin-abonnement-po.md`. Sources : `docs/sources.md`, S-083 à S-091. Les règles sont des choix du projet [P], sauf mention [F].*
+*Rédigée le 2026-12-28 (PO). **Statut : validé par le porteur le 2026-12-28 (décision 58).** Cadre : décision 57 (`docs/decisions.md`). Textes exacts : `docs/revues/2026-12-28-admin-abonnement-po.md`. **Complétée le 2026-12-28 par les deux formules (décision 59)** : règles en 10.3 bis, textes dans `docs/revues/2026-12-28-deux-formules-po.md`, qui l'emporte sur l'avis précédent là où ils diffèrent. Sources : `docs/sources.md`, S-083 à S-092. Les règles sont des choix du projet [P], sauf mention [F].*
 
 ### 10.1 But et périmètre
 
@@ -155,6 +155,14 @@ L'**échéance** est le dernier jour couvert, **compris**. L'état se déduit de
 
 Une suspension à la main l'emporte sur les dates : un paiement noté pendant ce temps avance l'échéance, mais ne rouvre pas les réservations.
 
+**La formule n'est pas un état.** Elle dit seulement si un client peut réserver **en visio**, quand l'état permet de réserver :
+
+| État | Réserver en visio |
+|---|---|
+| Pas encore ouvert, Essai | oui |
+| Actif, Grâce | selon la formule du jour (10.3 bis) |
+| Suspendu (les deux), En suppression | non : aucune réservation |
+
 ### 10.3 Règles de dates
 
 Toutes les dates sont des **jours du calendrier marocain** (`Africa/Casablanca`, GMT toute l'année). Un jour commence à 0 h et finit à minuit.
@@ -185,10 +193,48 @@ Toutes les dates sont des **jours du calendrier marocain** (`Africa/Casablanca`,
 | Prolongation après suspension | échéance le 4 février 2027, on est le 20 | + 10 jours | 2 mars 2027 |
 | Minuit | profil enregistré le 5 janvier à 23 h 59, ou le 6 à 0 h | aucune | 4 février, ou 5 février 2027 |
 
+### 10.3 bis Deux formules : sans visio, avec visio
+
+Décision 59. La formule ne change **aucune échéance** : les règles et exemples de 10.3 restent vrais. Chaque règle tient en une phrase à dire au professionnel.
+
+1. **Paiement** : « Chaque période garde la formule que vous avez payée pour elle. » La période d'un paiement va du lendemain de l'ancienne échéance à la nouvelle ; pour un paiement reçu après la grâce, du jour où il est noté à la nouvelle échéance.
+2. **Essai** : « La visio est comprise jusqu'au dernier jour de l'essai », même si un paiement « Sans visio » est noté avant.
+3. **Grâce** : « Pendant les 7 jours de grâce, rien ne change » : la formule de la dernière période continue ; après un essai, la visio reste ouverte. Une suspension arrête toutes les réservations, visio ou non.
+4. **Prolongation** : « Les jours offerts gardent la formule de votre dernière période. » Pendant ou après un essai sans paiement : visio comprise. Sur un compte suspendu pour impayé, les jours partent d'aujourd'hui, avec cette même formule.
+5. **Activer la visio** (porteur) : « La visio est ouverte dès aujourd'hui, jusqu'à votre échéance. » L'échéance ne bouge pas. Tout ce qui est déjà payé passe avec visio ; le paiement suivant choisit de nouveau sa formule.
+6. **Réservation en visio** : « Tant que la visio est ouverte, vos clients peuvent réserver en visio, et ces rendez-vous auront lieu. » C'est le **jour où le client réserve** qui compte, pas le jour du rendez-vous.
+7. **Plages en visio** : « Sans visio, vos plages en visio sont fermées, pas effacées. » Elles rouvrent telles quelles au retour de la visio.
+
+Pourquoi le jour de la réservation (règle 6) :
+- pour le client, ce qui est affiché se réserve, et ce qui est réservé a lieu ; aucune visio ne tombe à cause d'un paiement ;
+- c'est déjà la règle d'une suspension ; une seule logique à expliquer ;
+- avec le jour du rendez-vous, un professionnel payé au mois verrait ses créneaux en visio disparaître peu à peu avant chaque échéance, alors qu'il va renouveler ;
+- le coût est borné : on réserve 30 jours à l'avance au plus, donc aucune visio n'a lieu plus de 30 jours après la fermeture.
+
+Point de départ des exemples, sauf mention : essai jusqu'au 4 février 2027.
+
+| Cas | Situation | Action | Formule et échéance |
+|---|---|---|---|
+| Payé pendant l'essai | essai en cours | 1 mois sans visio, reçu le 20 janvier | visio jusqu'au 4 février ; sans visio du 5 février au 4 mars |
+| En avance, vers sans visio | avec visio jusqu'au 4 mars | 1 mois sans visio, reçu le 1er mars | visio jusqu'au 4 mars ; sans visio du 5 mars au 4 avril |
+| En avance, vers avec visio | sans visio jusqu'au 4 mars | 1 mois avec visio, reçu le 1er mars | sans visio jusqu'au 4 mars ; visio du 5 mars au 4 avril |
+| Grâce après « Avec visio » | avec visio jusqu'au 4 mars | aucune | visio ouverte du 5 au 11 mars ; tout s'arrête le 12 à 0 h |
+| Grâce, vers sans visio | essai fini le 4 février, visio ouverte | 1 mois sans visio, reçu et noté le 9 février | la visio ferme le 9 février, dès l'enregistrement ; échéance le 4 mars |
+| Reçu à temps, noté tard | essai fini le 4 février, suspendu le 12 | 1 mois sans visio, reçu le 10 février, noté le 14 | réservations rouvertes le 14, sans visio ; échéance le 4 mars |
+| Après suspension | essai fini le 4 février, suspendu | 1 mois sans visio, reçu et noté le 20 février | sans visio du 20 février au 20 mars |
+| Prolongation, avec visio | avec visio jusqu'au 4 mars | + 10 jours | visio jusqu'au 14 mars |
+| Prolongation pendant l'essai | essai, aucun paiement | + 10 jours | essai et visio jusqu'au 14 février |
+| Prolongation, essai déjà suivi d'un paiement | essai, puis 1 mois sans visio payé (4 mars) | + 10 jours le 25 janvier | visio jusqu'au 4 février, inchangé ; sans visio jusqu'au 14 mars |
+| Activer la visio | sans visio jusqu'au 4 mars | activée le 15 février | visio du 15 février au 4 mars ; échéance inchangée |
+| Activer, avec un mois d'avance | sans visio, payé jusqu'au 4 avril | activée le 15 février | visio du 15 février au 4 avril |
+| Annuler l'activation | visio activée le 15 février | annulée le 16 | sans visio dès le 16 ; une visio réservée le 15 a lieu |
+| Annuler une mauvaise formule | 1 mois avec visio noté par erreur pendant l'essai (4 mars) | annulé, puis noté sans visio | échéance le 4 mars ; sans visio dès le 5 février |
+| Dernier jour de visio | visio jusqu'au 4 mars, puis sans visio | un client réserve le 4 mars une visio pour le 20 mars | acceptée, et elle a lieu ; le 5 mars, plus aucun créneau en visio |
+
 ### 10.4 Ouverture de l'abonnement et prix pas encore fixé
 
 - Tant que le porteur n'a pas **ouvert l'abonnement**, rien ne change : pas de compte à rebours, pas de suspension, pas d'e-mail, pas de page « Votre abonnement », pas de mention d'essai à l'inscription.
-- L'ouverture exige : prix au mois, prix à l'année, consignes de paiement en français et en arabe. S'il en manque un, l'abonnement ne s'ouvre pas et ce qui manque est nommé.
+- L'ouverture exige : **quatre prix** (sans visio au mois et à l'année, avec visio au mois et à l'année), consignes de paiement en français et en arabe. S'il en manque un, l'abonnement ne s'ouvre pas et ce qui manque est nommé.
 - **Aucun prix, aucun exemple de prix, aucun « 0 DH »** n'apparaît dans un écran, un e-mail, un test visible ou une maquette. Les maquettes écrivent « [prix] ».
 - **Comptes déjà existants** : leur essai de 30 jours part du **jour de l'ouverture**, pas de leur création. Personne n'est suspendu par surprise.
 - Un changement de prix vaut pour les paiements suivants ; les paiements déjà notés gardent leur montant.
@@ -199,7 +245,7 @@ Toutes les dates sont des **jours du calendrier marocain** (`Africa/Casablanca`,
 L'administration est **en français seulement** : le porteur en est le seul utilisateur. L'accès est réservé à son compte, avec double vérification (voir `docs/architecture.md`).
 
 **US-A1 — Voir la liste.** En tant que porteur, je vois tous les professionnels et leur état, pour savoir qui relancer.
-- CA1. Chaque ligne donne : nom affiché, état (un mot, jamais la couleur seule), échéance.
+- CA1. Chaque ligne donne : nom affiché, état (un mot, jamais la couleur seule), échéance, et la formule du jour (« Avec visio » ou « Sans visio ») s'il existe un paiement valable.
 - CA2. Ordre : en grâce, puis essai et actif par échéance la plus proche, puis suspendus, puis en suppression.
 - CA3. Aucun nom, numéro ni rendez-vous de client n'apparaît, ni à l'écran ni dans les données envoyées au navigateur.
 - CA4. Liste vide : « Aucun professionnel pour le moment. »
@@ -212,16 +258,16 @@ L'administration est **en français seulement** : le porteur en est le seul util
 
 **US-A3 — Ouvrir une fiche.** Je vois la situation d'un professionnel sur un seul écran.
 - CA1. Coordonnées : nom affiché, métier, e-mail, numéro, langue, date de création.
-- CA2. Abonnement : état, échéance, et la date de suspension prévue pendant la grâce.
+- CA2. Abonnement : état, échéance, formule du jour et prochain changement de formule déjà payé (« Avec visio jusqu'au 4 mars 2027, puis Sans visio »), et la date de suspension prévue pendant la grâce.
 - CA3. Compteurs seulement, ce mois-ci et depuis le début : messages WhatsApp et minutes de visio (par participant). Ils suffisent à voir si le compte sert et ce qu'il coûte, sans lire les clients ni les rendez-vous.
-- CA4. Historique, le plus récent en premier : paiements (durée, montant, moyen, date de réception, note), annulations, prolongations, suspensions, réactivations, avec date, motif et échéance avant et après. Chaque ligne dit ce qui a été fait (« Paiement · 1 mois »), pas le nom du bouton.
-- CA5. Une action principale : « Noter un paiement ». Prolonger et suspendre (ou réactiver) sont secondaires.
+- CA4. Historique, le plus récent en premier : paiements (durée, formule, montant, moyen, date de réception, note), activations de la visio, annulations, prolongations, suspensions, réactivations, avec date, motif et échéance avant et après. Chaque ligne dit ce qui a été fait (« Paiement · 1 mois · sans visio »), pas le nom du bouton.
+- CA5. Une action principale : « Noter un paiement ». Prolonger, activer la visio et suspendre (ou réactiver) sont secondaires.
 
 **US-A4 — Noter un paiement.**
-- CA1. Je saisis : durée (1 mois ou 1 an), montant en DH, moyen (virement ou espèces), date de réception (aujourd'hui par défaut), note facultative.
-- CA2. Le montant est rempli d'avance avec le prix de la durée choisie et reste modifiable. Il est obligatoire et supérieur à 0.
+- CA1. Je saisis : formule (sans visio ou avec visio), durée (1 mois ou 1 an), montant en DH, moyen (virement ou espèces), date de réception (aujourd'hui par défaut), note facultative.
+- CA2. La formule est obligatoire et **jamais cochée d'avance** : une erreur couperait la visio. Le montant se remplit avec le prix de la formule et de la durée choisies, et reste modifiable. Il est obligatoire et supérieur à 0.
 - CA3. Une date future, ou antérieure à la création du compte, est refusée.
-- CA4. **Avant** d'enregistrer, l'écran montre l'échéance actuelle, la nouvelle, et l'état qui en résulte.
+- CA4. **Avant** d'enregistrer, l'écran montre l'échéance actuelle, la nouvelle, l'état et la formule qui en résultent. Si la visio ferme dès l'enregistrement (« Grâce, vers sans visio »), il le dit.
 - CA5. Un double appui ne crée qu'un paiement.
 - CA6. Si le compte était suspendu pour impayé et que la nouvelle échéance n'est pas dépassée, les réservations rouvrent aussitôt.
 - CA7. Si le compte est suspendu à la main, l'écran prévient que le paiement ne le rouvre pas.
@@ -229,8 +275,8 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA9. Une aide sous la note rappelle de ne pas y écrire de coordonnées bancaires.
 
 **US-A5 — Corriger une erreur de saisie.** On annule la ligne fausse, puis on note la bonne ; on ne modifie jamais une ligne.
-- CA1. Seule la **dernière** ligne non annulée (paiement ou prolongation) peut être annulée, avec un motif obligatoire.
-- CA2. L'échéance et le jour de référence reviennent à leur valeur d'avant ; l'état est recalculé. L'écran montre le résultat avant de confirmer, y compris « Ce compte sera suspendu aussitôt ».
+- CA1. Seule la **dernière** ligne non annulée (paiement, prolongation ou activation de la visio) peut être annulée, avec un motif obligatoire.
+- CA2. L'échéance, le jour de référence et la formule reviennent à leur valeur d'avant ; l'état est recalculé. L'écran montre le résultat avant de confirmer, y compris « Ce compte sera suspendu aussitôt » ou la fermeture de la visio. Les visios réservées entre-temps ont lieu.
 - CA3. La ligne annulée reste visible, barrée, avec le mot « Annulé », la date et le motif.
 - CA4. Aucun e-mail ne part tout seul à l'annulation.
 - CA5. Exemple : échéance le 4 février 2027 ; « 1 an » noté par erreur (4 février 2028) ; annulation (4 février 2027) ; « 1 mois » noté (4 mars 2027).
@@ -240,6 +286,16 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA2. Une prolongation n'est pas un paiement : aucun montant.
 - CA3. Pas d'e-mail ; la nouvelle date se voit sur « Votre abonnement ».
 - CA4. Indisponible pendant une suspension à la main : réactiver d'abord.
+- CA5. Les jours gardent la formule de la dernière période ; pas de formule à choisir.
+
+**US-A6 bis — Activer la visio en cours de période.** Un professionnel sans visio la demande avant son prochain paiement.
+- CA1. Proposé seulement si l'échéance n'est pas dépassée et s'il reste au moins un jour sans visio jusqu'à elle. Absent pendant une suspension à la main.
+- CA2. Motif obligatoire, sans montant : le complément se règle en dehors de l'appli et se note dans le motif.
+- CA3. Effet immédiat, jusqu'à l'échéance, montrée avant de confirmer. L'échéance ne change pas.
+- CA4. S'annule comme une autre ligne (US-A5). Un double appui n'active qu'une fois.
+- CA5. Pas d'e-mail ; « Votre abonnement » et « Vos créneaux » le montrent aussitôt.
+- CA6. Pas d'action « Couper la visio » : on passe à « Sans visio » au paiement suivant.
+- CA7. En grâce ou suspendu pour impayé : on note un paiement « Avec visio ».
 
 **US-A7 — Suspendre à la main.**
 - CA1. Confirmation avec motif obligatoire, qui redit l'effet : plus de nouvelles réservations, rendez-vous et rappels maintenus.
@@ -251,7 +307,7 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA2. L'état redevient celui des dates. Si l'échéance est dépassée depuis plus de 7 jours, l'écran prévient avant : « Ce compte restera suspendu pour impayé. Notez un paiement ou prolongez-le. »
 - CA3. Les jours de suspension ne sont pas rendus automatiquement ; « Prolonger » sert à cela.
 
-**US-A9 — Régler et ouvrir l'abonnement.** Date d'ouverture, prix et consignes sont des réglages saisis chez l'hébergeur (ADR 010), pas un écran : ils changent rarement.
+**US-A9 — Régler et ouvrir l'abonnement.** Date d'ouverture, quatre prix et consignes en deux langues (sept réglages) sont saisis chez l'hébergeur (ADR 010), pas un écran : ils changent rarement.
 - CA1. L'administration montre, en lecture seule, si l'abonnement est ouvert, depuis quand, et ce qui manque pour l'ouvrir. Les consignes de paiement ne sont pas affichées en entier.
 - CA2. L'administration fonctionne avant l'ouverture : l'état affiché est « Pas encore ouvert ». Seules actions possibles alors : suspendre à la main et réactiver. Un professionnel suspendu ainsi voit « Votre abonnement » et le bandeau, sans date.
 - CA3. Une fois passée, la date d'ouverture ne se change plus : elle déplacerait la fin des essais en cours.
@@ -265,15 +321,16 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA2. L'inscription ne compte ni étape ni champ en plus.
 
 **US-P2 — Consulter « Votre abonnement ».** La page est dans les Réglages.
-- CA1. Elle montre : l'état en un mot, l'échéance en toutes lettres (jour, mois, année), ce qui se passe ensuite, comment payer.
+- CA1. Elle montre : l'état en un mot, l'échéance en toutes lettres (jour, mois, année), la formule et son prochain changement déjà payé, ce qui se passe ensuite, comment payer. Elle dit qu'il existe deux formules et que le choix se fait au paiement.
 - CA2. « Comment payer » dit que l'abonnement se règle par virement ou en espèces, en dehors de l'appli, et que les consignes arrivent par e-mail.
 - CA3. **Ni prix, ni coordonnées bancaires, ni lien ou bouton de paiement** sur cette page : elle s'ouvre aussi dans l'appli Android (S-083, S-084). La page est la même partout.
 - CA4. Elle s'ouvre dans tous les états, y compris suspendu.
 - CA5. C'est un écran de consultation : aucun bouton principal.
 
 **US-P3 — Être prévenu dans l'agenda.** Un bandeau, avec un lien « Voir votre abonnement ».
-- CA1. Affiché : de l'échéance − 7 jours à l'échéance, pendant la grâce, et tant que le compte est suspendu. Jamais en dehors.
+- CA1. Affiché : de l'échéance − 7 jours à l'échéance, pendant la grâce, tant que le compte est suspendu, et dans les deux cas de US-P6 (CA4 et CA5). Jamais en dehors.
 - CA2. Il ne cache rien et ne bloque aucune action.
+- CA3. Un seul bandeau à la fois : suspension, grâce ou échéance d'abord, puis la visio.
 
 **US-P4 — Recevoir les e-mails.** Envoyés dans la langue du professionnel, à l'adresse de son compte.
 
@@ -291,7 +348,8 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA2. Juste avant l'envoi, l'état est relu : un paiement noté entre-temps annule la relance.
 - CA3. Après une panne, seul l'e-mail qui correspond à la situation du jour part ; jamais deux relances d'un coup.
 - CA4. Prix et consignes viennent des réglages au moment de l'envoi.
-- CA5. L'e-mail « paiement reçu » donne le montant, le moyen, la date et la nouvelle échéance. Il dit qu'il **ne remplace pas une facture**.
+- CA4 bis. Les e-mails qui donnent les prix montrent les deux formules, une par ligne, avec ce que chacune permet. Relances, grâce et suspension pour impayé ajoutent l'effet de « Sans visio » et demandent de dire la formule choisie.
+- CA5. L'e-mail « paiement reçu » donne le montant, le moyen, la date, la formule, la nouvelle échéance et, s'il y a lieu, le jour où la visio s'arrête ou commence. Il dit qu'il **ne remplace pas une facture**.
 - CA6. Aucun e-mail ne parle d'un client ni d'un rendez-vous.
 - CA7. Un e-mail en échec est visible dans la fiche de l'administration et ne change ni l'échéance ni l'état.
 
@@ -299,7 +357,15 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA1. Restent ouverts : agenda, fiches des clients, annulation d'un rendez-vous, visio, réglages, suppression du compte.
 - CA2. Les rendez-vous déjà pris sont maintenus ; leurs rappels, réponses, messages d'annulation et visios fonctionnent.
 - CA3. La page « Votre lien » prévient que les clients ne peuvent pas réserver pour le moment.
-- CA4. Après réouverture, le lien, les créneaux et le thème sont ceux d'avant.
+- CA4. Après réouverture, le lien, les créneaux et le thème sont ceux d'avant. Les plages en visio rouvrent si la formule la comprend.
+
+**US-P6 — Travailler sans visio.**
+- CA1. Dans « Vos créneaux », le choix « Visio » disparaît ; toute nouvelle plage est sur place.
+- CA2. Les plages en visio restent dans la liste, marquées « Visio · fermée ». On peut les retirer ou les passer sur place, une par une ou toutes à la fois. Enregistrer sans y toucher les garde. Elles comptent toujours pour les chevauchements.
+- CA3. Au retour de la visio, les plages restées en visio rouvrent sans rien faire. Une plage passée sur place le reste.
+- CA4. **Prévenu avant** : les relances disent l'effet de « Sans visio » avant qu'il choisisse ; l'e-mail « paiement reçu » donne la date ; « Vos créneaux » l'affiche dès le paiement noté ; un bandeau dans l'agenda le redit les 7 derniers jours, s'il a au moins une plage en visio. S'il choisit « Sans visio » pendant la grâce ou après une suspension, l'effet est immédiat et l'e-mail le dit.
+- CA5. Sans visio et **sans aucune plage sur place**, plus personne ne peut réserver : l'agenda, « Vos créneaux » et « Votre lien » le disent, tant que cela dure. Le cas sera courant : une nouvelle plage est en visio par défaut.
+- CA6. Les visios déjà réservées ne changent pas : rappels, bouton « Rejoindre la visio », annulation.
 
 ### 10.7 Le client
 
@@ -313,31 +379,41 @@ L'administration est **en français seulement** : le porteur en est le seul util
 - CA1. Rappels, « Je confirme », « J'annule », page « Votre rendez-vous », « Mes rendez-vous » et visio marchent comme avant.
 - CA2. « Choisir un autre créneau » mène à la page de US-C1.
 
+**US-C3 — Réserver chez un professionnel sans visio.**
+- CA1. Seuls les créneaux sur place sont affichés, avec la mention « Sur place » comme aujourd'hui. Rien ne dit que la visio existe, a existé ou manque ; jamais les mots « formule » ni « abonnement ».
+- CA2. Aucune plage sur place : le client voit la page de US-C1 (« Pas de nouveau rendez-vous en ligne »), et non « Revenez un peu plus tard », qui le ferait revenir pour rien.
+- CA3. La visio ferme pendant qu'il réserve une visio : aucun rendez-vous n'est créé ; il revient au choix du créneau avec « Ce créneau n'est plus disponible. Choisissez-en un autre. » (ou à la page de US-C1 s'il n'y a aucune plage sur place). Le serveur refuse aussi une demande directe.
+- CA4. Une visio déjà réservée a lieu, avec ses rappels, même si le professionnel est passé à « Sans visio ».
+
 ### 10.8 Cas limites
 
 | Cas | Règle |
 |---|---|
 | Compte en suppression | aucune action possible dans l'administration, aucun e-mail d'abonnement ; la fiche disparaît une fois le compte effacé |
-| Paiements d'un compte supprimé | gardés sans lien avec la personne : date, montant, moyen, durée ; ni nom, ni e-mail, ni numéro, ni note (question 5) |
+| Paiements d'un compte supprimé | gardés sans lien avec la personne : date, montant, moyen, durée, formule ; ni nom, ni e-mail, ni numéro, ni note (question 5) |
 | Suppression avec du temps payé restant | la confirmation dit que l'abonnement prend fin ; un remboursement éventuel se fait en dehors de l'appli |
 | Nouvelle inscription après suppression | nouvel essai de 30 jours ; accepté (rien n'est gardé pour le détecter) |
 | Comptes existants à l'ouverture | essai de 30 jours à partir de l'ouverture (10.4) |
 | Comptes de démonstration | refusés en production ; ailleurs, traités comme les autres |
 | Compte de test pour la validation Google Play | « Prolonger » jusqu'à 365 jours ; pas d'état « exempté » |
 | Remboursement | en dehors de l'appli ; dans l'administration, annuler le paiement avec le motif |
-| Montant différent du prix | accepté et noté tel quel ; la durée choisie fait foi |
-| Paiement de 3 mois en une fois | noter trois fois 1 mois |
+| Montant différent du prix | accepté et noté tel quel ; la formule et la durée choisies font foi |
+| Paiement de 3 mois en une fois | noter trois fois 1 mois, avec la même formule |
+| Formule non précisée par le professionnel | le porteur la lui demande avant de noter ; rien ne la devine d'après le montant |
+| Compte pas encore ouvert à l'abonnement | visio ouverte, aucune mention de formule |
+| Suspendu à la main avec « Avec visio » | rien ne se réserve ; à la réactivation, la formule est celle du jour |
+| Professionnel qui n'utilise que « sur place » avec « Avec visio » | rien à signaler ; il choisit à son prochain paiement |
 | Adresse e-mail changée | les e-mails suivants partent à la nouvelle adresse |
 | Tâche planifiée en panne | l'état se calcule à la lecture : une réouverture ou une suspension ne dépend jamais de la tâche |
 
 ### 10.9 Avant d'ouvrir l'abonnement (hors code)
 
-1. Prix fixés après les entretiens.
+1. Quatre prix fixés après les entretiens.
 2. Statut fiscal du vendeur connu ; façon d'établir les factures décidée (S-086, S-087).
 3. Page « Confidentialité » mise à jour (paiements, e-mails, administration), textes dans l'avis PO.
-4. Conditions de l'abonnement écrites (question 4).
+4. Conditions de l'abonnement écrites (question 4), avec les deux formules.
 5. Arabe relu par une personne de langue maternelle.
 
 ### 10.10 Écarté pour l'instant
 
-Paiement en ligne ; plusieurs offres, codes de réduction, durée de 3 mois ; factures produites par l'appli ; liste des paiements sur la page du professionnel ; bouton « J'ai payé » ou envoi d'un justificatif ; relances par WhatsApp ; statistiques de revenus, filtres et export dans l'administration ; accès pour un deuxième administrateur ; connexion à la place d'un professionnel ; suppression automatique des comptes longtemps suspendus ; prix sur la page de présentation (à revoir quand il sera fixé).
+Paiement en ligne ; une troisième formule, changement de formule par le professionnel dans l'appli, calcul du complément au prorata, montant du complément au registre, coupure de la visio en cours de période ; codes de réduction, durée de 3 mois ; factures produites par l'appli ; liste des paiements sur la page du professionnel ; bouton « J'ai payé » ou envoi d'un justificatif ; relances par WhatsApp ; statistiques de revenus, filtres et export dans l'administration ; accès pour un deuxième administrateur ; connexion à la place d'un professionnel ; suppression automatique des comptes longtemps suspendus ; prix sur la page de présentation (à revoir quand il sera fixé).
